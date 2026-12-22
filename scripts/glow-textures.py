@@ -16,14 +16,14 @@ What glows is chosen from the model (geo JSON), face by face, so it lines up wit
 Palette only (docs/THEME.md): abyss cyan #3FE6D2, pale #C8FFF6, star-gold #E8DFAE. The strength in game is config
 (look.glow.*); these files hold the shape and the relative brightness.
 
-  textures/entity/glow/<name>.png for cluster_dragon, wild_dragon, their dragon_age variants, sky_dragon, young_dragon,
-  wyrm, elder_wyrm, wyrm_shadow, void_drifter; threshold_keeper_chain and threshold_keeper_eye, which only show as the
+  textures/entity/glow/<name>.png for young_dragon,
+  wyrm, elder_wyrm, wyrm_shadow, void_drifter (the grown dragons' are painted by scripts/models/eyrie_sovereign.py, ragwing.py and veilwing.py); threshold_keeper_chain and threshold_keeper_eye, which only show as the
   Keeper winds up (its chain in star-gold with its runes, its Eye in cyan); custodian (only the seams of its
   slab, lit as it raises it)
 
 Run from the repo root: python3 scripts/glow-textures.py
 """
-import copy, json, math, random
+import json, math
 from PIL import Image
 
 ROOT = 'src/main/resources/assets/endoverhaul/'
@@ -135,86 +135,6 @@ def size(c):
     return sorted(c['size'])
 
 
-def dragon(geo):
-    w, h, bs = bones(geo)
-    m = Mask(w, h)
-    for b in bs:
-        n = b['name']
-        cubes = b.get('cubes', [])
-        for i, c in enumerate(cubes):
-            s = c['size']
-            lo, mid, hi = size(c)
-            fs = faces(c)
-            main = i == 0
-            if n.startswith('heart_plate'):
-                for f in fs:
-                    m.fill(f, CYAN, 0.42)
-                    m.rim(f, PALE, 0.85)
-            elif n.startswith('eye_'):
-                for f in fs:
-                    m.fill(f, OWN, 0.55)
-            elif n in ('tongue', 'tongue_tip'):
-                pass
-            elif n in ('head', 'jaw') and hi <= 2.0 and c['origin'][1] < 75:
-                for f in fs:  # teeth
-                    m.fill(f, GOLD, 0.45)
-            elif n == 'head' and c.get('rotation') and hi >= 6 and mid <= 4:
-                for f in fs:  # the swept-back horns
-                    m.rim(f, GOLD, 0.4)
-            elif n.startswith('wing_') and main:
-                for f in fs:  # the wing's bone
-                    m.rim(f, CYAN, 0.42)
-            elif n.startswith('wing_') and lo <= 0.45:
-                for f in fs:  # the fingers through the membrane
-                    m.fill(f, CYAN, 0.62)
-            elif n.startswith('wing_') and lo <= 1.0 and hi >= 14:
-                for f in fs:  # a membrane panel: lit from its trailing edge inward, so the panels read as one wing
-                    if f[0] in ('up', 'down'):
-                        m.edge(f, CYAN, 0.36)
-            elif n.startswith('wing_') and mid <= 1.6 and hi >= 10:
-                for f in fs:  # the trailing edge
-                    m.fill(f, CYAN, 0.4)
-            elif (n.startswith(('body', 'neck', 'tail', 'hips', 'chest')) and not main and c['origin'][1] >= 56
-                  and hi <= 7.2 and not (lo <= 1.2 and hi >= 9)):
-                for f in fs:  # the dorsal ridge
-                    m.rim(f, CYAN, 0.55)
-                    if f[0] == 'up':
-                        m.fill(f, CYAN, 0.22)
-            elif n == 'face' and mid >= 1.6 and hi >= 7 and c['origin'][1] >= 80 and c.get('rotation') \
-                    or n in ('pauldrons', 'mace') and lo == mid and hi <= 11:
-                for f in fs:  # the Sovereign's crown and the spikes on its shoulders and tail
-                    m.rim(f, GOLD, 0.4)
-            elif n == 'mace' or n == 'pauldrons':
-                for f in fs:
-                    m.rim(f, CYAN, 0.16)
-            elif n == 'chest' and not main and lo <= 1.8 and mid >= 7.2 and hi <= 15 and c['origin'][1] >= 62 \
-                    or n.startswith(('body', 'chest', 'neck', 'tail_')) and not main and lo <= 1.6 and mid <= 2 and hi >= 11 and c['origin'][1] >= 48:
-                for f in fs:  # a Ragwing's quills, a Veilwing's long keel
-                    m.rim(f, CYAN, 0.4)
-            elif n == 'head' and lo <= 1.0 and mid >= 10:
-                for f in fs:  # a Veilwing's crest
-                    m.rim(f, CYAN, 0.5)
-            elif n.startswith('vane_'):
-                for f in fs:  # its second wings
-                    if main:
-                        m.rim(f, CYAN, 0.42)
-                    elif f[0] in ('up', 'down'):
-                        m.edge(f, CYAN, 0.36)
-            elif n.startswith('streamer_'):
-                for f in fs:
-                    m.rim(f, CYAN, 0.55)
-            elif n in ('fin_right', 'fin_left', 'tail_fin', 'frill_right', 'frill_left'):
-                for f in fs:
-                    m.rim(f, CYAN, 0.45)
-            elif main and n.startswith(('body', 'chest', 'hips', 'neck', 'tail', 'head', 'jaw', 'fore', 'hind')):
-                for f in fs:  # a faint rim on the big blocks: the silhouette
-                    m.rim(f, CYAN, 0.16)
-            elif n.startswith(('forefoot', 'hindfoot')) and not main:
-                for f in fs:  # claws
-                    m.fill(f, GOLD, 0.3)
-    return m
-
-
 def wyrm(geo):
     """The Wyrms and the Wyrm's shadow: their eyes, and a breath of light in the thin parts (frills, fins, whiskers, the
     lines on the shadow's skirt)."""
@@ -246,23 +166,6 @@ def eyes_only(geo):
             for c in b['cubes']:
                 for f in faces(c):
                     m.fill(f, OWN, 0.6)
-    return m
-
-
-def starred(mask, geo):
-    """A Veilwing's glow: a dragon's, a little stronger, with faint stars strewn over its wing membranes (docs/22)."""
-    m = copy.deepcopy(mask)
-    m.px = [[(min(1.0, a * 1.4), c) for a, c in row] for row in m.px]  # it flies far off, against a dark sky
-    rnd = random.Random(447)
-    for b in bones(geo)[2]:
-        for c in b.get('cubes', [])[1:]:
-            lo, mid, hi = size(c)
-            if not (b['name'].startswith(('wing_', 'vane_')) and lo <= 1.0 and hi >= 14):
-                continue
-            for n, x0, y0, x1, y1 in faces(c):
-                if n in ('up', 'down') and x1 - x0 > 4 and y1 - y0 > 4:
-                    for _ in range((x1 - x0) * (y1 - y0) // 28):
-                        m.put(rnd.randrange(x0 + 1, x1 - 1), rnd.randrange(y0 + 1, y1 - 1), PALE, rnd.choice((0.35, 0.5, 0.9)))
     return m
 
 
@@ -366,14 +269,6 @@ def keeper(base):
 def main():
     import os
     os.makedirs(OUT, exist_ok=True)
-    cluster = dragon('cluster_dragon.geo.json')
-    wild = dragon('wild_dragon.geo.json')
-    for mask, names in ((cluster, ['cluster_dragon', 'dragon_age/cluster_dragon_young', 'dragon_age/cluster_dragon_old']),
-                        (wild, ['wild_dragon', 'dragon_age/wild_dragon_young', 'dragon_age/wild_dragon_old'])):
-        for name in names:
-            base = Image.open(TEX + name + '.png').convert('RGBA')
-            mask.save(OUT + name.split('/')[-1] + '.png', base)
-    starred(dragon('sky_dragon.geo.json'), 'sky_dragon.geo.json').save(OUT + 'sky_dragon.png', Image.open(TEX + 'sky_dragon.png').convert('RGBA'))
     eyes_only('young_dragon.geo.json').save(OUT + 'young_dragon.png', Image.open(TEX + 'young_dragon.png').convert('RGBA'))
     for name in ('wyrm', 'elder_wyrm', 'wyrm_shadow'):
         wyrm(name + '.geo.json').save(OUT + name + '.png', Image.open(TEX + name + '.png').convert('RGBA'))

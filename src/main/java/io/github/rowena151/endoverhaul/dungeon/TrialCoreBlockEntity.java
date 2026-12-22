@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.dungeon;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.anim.TrialPose;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
+import io.github.rowena151.endoverhaul.fx.Stir;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
@@ -71,6 +72,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
     /** Client only: how long the server's runs last. */
     private int runTicks;
     private final List<UUID> mobs = new ArrayList<>();
+    /** How each wave creature is getting on toward the fighters (not saved: after a reload each gets its full time again). */
+    private final Map<UUID, Approach> approaches = new HashMap<>();
     private final List<Arrival> arrivals = new ArrayList<>();
     /** The last tick the wave's arrivals were looked after (not saved: a gap means the arena was unloaded). */
     private long arriving;
@@ -89,6 +92,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
     private String ground;
     /** Whether this is a free-standing arena's core, whose vault pays no Threshold Keys ({@code dungeons.wildPaysKeys}). */
     private boolean wild;
+    /** How far from the core creatures come in where its room is smaller than an arena, or 0 ({@code dungeons.spawnRadiusMax}). */
+    private int reach;
 
     public TrialCoreBlockEntity(BlockPos pos, BlockState state) {
         super(ModDungeons.TRIAL_CORE_ENTITY.get(), pos, state);
@@ -207,6 +212,21 @@ public class TrialCoreBlockEntity extends BlockEntity {
     public void setWild() {
         wild = true;
         setChanged();
+    }
+
+    /** World gen: this core stands in a room only this far across from it, so its creatures come in no farther. */
+    public void setReach(int blocks) {
+        reach = blocks;
+        setChanged();
+    }
+
+    /** The nearest and farthest from the core a creature comes in. */
+    private int spawnMin() {
+        return Math.min(DungeonConfig.spawnRadiusMin(), spawnMax());
+    }
+
+    private int spawnMax() {
+        return reach > 0 ? Math.min(reach, DungeonConfig.spawnRadiusMax()) : DungeonConfig.spawnRadiusMax();
     }
 
     /** Whether a clear here may pay Threshold Keys. */
@@ -461,7 +481,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
             }
             int n = ThemeTable.squadSize(s, DungeonConfig.mobFactor() * (run.keyed() ? DungeonConfig.keyedMobFactor() : 1.0));
             for (int i = 0; i < n && arrivals.size() < cap; i++) {
-                double[] spot = s.from().spot(i, n, gate, sl.random.nextDouble(), sl.random.nextDouble(), DungeonConfig.spawnRadiusMin(), DungeonConfig.spawnRadiusMax());
+                double[] spot = s.from().spot(i, n, gate, sl.random.nextDouble(), sl.random.nextDouble(), spawnMin(), spawnMax());
                 BlockPos at = standing(sl, worldPosition.getX() + (int) Math.round(Math.cos(spot[0]) * spot[1]), worldPosition.getZ() + (int) Math.round(Math.sin(spot[0]) * spot[1]));
                 if (at == null) at = spawnSpot(sl);
                 // One after another within a squad, so a wave is heard and seen coming.
@@ -495,10 +515,24 @@ public class TrialCoreBlockEntity extends BlockEntity {
     private void arrive(ServerLevel sl, long now) {
         List<Arrival> due = new ArrayList<>();
         arrivals.removeIf(a -> now >= a.lands() && due.add(a));
+        if (now % 2 == 0) for (Arrival a : arrivals) if (now >= a.marked()) stir(sl, a, now);
         if (due.isEmpty()) return;
         List<ServerPlayer> fighters = arenaPlayers(sl);
         for (Arrival a : due) bringIn(sl, a, fighters);
         sync();
+    }
+
+    /** Where a creature is about to step out: the ground shivers, and sparks of the void are drawn up out of it, faster as it nears; more of both for a leader. */
+    private void stir(ServerLevel sl, Arrival a, long now) {
+        double f = Math.min(1, (now - a.marked()) / (double) Math.max(1, a.lands() - a.marked())), r = a.lead() ? 1.6 : 0.9;
+        net.minecraft.world.phys.Vec3 at = net.minecraft.world.phys.Vec3.atBottomCenterOf(a.at());
+        Stir.shake(sl, at, r, 0.3 + 0.7 * f);
+        for (int i = 0; i < (a.lead() ? 10 : 6); i++) {
+            double turn = sl.random.nextDouble() * Math.PI * 2, out = r * (0.3 + 0.7 * sl.random.nextDouble());
+            double dx = Math.cos(turn) * out, dz = Math.sin(turn) * out;
+            // no count: the three offsets are its velocity, in to the middle and up
+            sl.sendParticles(ModWeather.VOID_SPARK.get(), at.x + dx, at.y + 0.1, at.z + dz, 0, -dx * 0.04, 0.03 + 0.07 * f, -dz * 0.04, 1);
+        }
     }
 
     /** Brings in every creature of the wave still to come at once (game tests). */
@@ -547,6 +581,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
             return;
         }
         if (a.lead()) lead = e.getUUID();
+        Stir.burst(sl, e.position(), 0, a.lead() ? 1.6 : 0.9, a.lead() ? 1 : 0.6);
         sl.sendParticles(ModWeather.VOID_SPARK.get(), e.getX(), e.getY() + 0.5, e.getZ(), a.lead() ? 40 : 16, 0.3, 0.5, 0.3, 0.05);
         sl.playSound(null, at, ModSounds.TRIAL_CORE_SUMMON.get(), SoundSource.HOSTILE, 1.0F, a.lead() ? 0.6F : 1.0F);
         aim(e, fighters);
@@ -594,7 +629,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
 
     /** A standing spot in the arena ring round the core, or just over the core. */
     private BlockPos spawnSpot(ServerLevel sl) {
-        int min = DungeonConfig.spawnRadiusMin(), max = DungeonConfig.spawnRadiusMax();
+        int min = spawnMin(), max = spawnMax();
         for (int tries = 0; tries < 16; tries++) {
             double a = sl.random.nextDouble() * Math.PI * 2, r = min + sl.random.nextDouble() * (max - min);
             BlockPos p = standing(sl, worldPosition.getX() + (int) Math.round(Math.cos(a) * r), worldPosition.getZ() + (int) Math.round(Math.sin(a) * r));
@@ -606,16 +641,59 @@ public class TrialCoreBlockEntity extends BlockEntity {
     /** Drops the fallen from the wave, brings strays back into the arena and keeps every creature on a fighter. */
     private void keepMobs(ServerLevel sl, List<ServerPlayer> fighters) {
         int leash = DungeonConfig.leashRadius();
+        if (fighters.isEmpty()) approaches.clear(); // nobody to come closer to
         mobs.removeIf(id -> {
             Entity e = sl.getEntity(id);
             if (e == null || !e.isAlive()) return true;
-            if (e.distanceToSqr(worldPosition.getCenter()) > (double) leash * leash) {
-                BlockPos at = spawnSpot(sl);
-                e.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-            }
+            if (e.distanceToSqr(worldPosition.getCenter()) > (double) leash * leash || !fighters.isEmpty() && stuck(e, fighters, sl.getGameTime())) fetch(sl, e);
             aim(e, fighters);
             return false;
         });
+        approaches.keySet().retainAll(mobs);
+    }
+
+    /** @param nearest the closest it has come to a fighter since {@code since}, when it last got closer or a blow last fell; @param seen when it last had one in sight */
+    private record Approach(double nearest, long since, long seen) {}
+
+    /**
+     * Whether {@code e} has long neither fought nor come any closer to a fighter, out of sight of them all: behind a wall,
+     * in a pit, lost. One that has them in sight (kited, stared at, missing its shots) gets {@link #IN_SIGHT} times as long.
+     */
+    private boolean stuck(Entity e, List<ServerPlayer> fighters, long now) {
+        int limit = DungeonConfig.stuckTicks();
+        if (limit <= 0) return false;
+        double d = Double.MAX_VALUE;
+        boolean sees = false;
+        for (ServerPlayer p : fighters) {
+            d = Math.min(d, p.distanceTo(e));
+            sees |= e instanceof Mob m && m.getSensing().hasLineOfSight(p);
+        }
+        Approach a = approaches.get(e.getUUID());
+        if (a == null || d < a.nearest() - 1) a = new Approach(d, now, now);
+        else if (sees) a = new Approach(a.nearest(), a.since(), now);
+        approaches.put(e.getUUID(), a);
+        return now - a.seen() >= limit || now - a.since() >= (long) limit * IN_SIGHT;
+    }
+
+    private static final int IN_SIGHT = 4;
+
+    /** Brings a wave creature back into the arena, beside the core. */
+    private void fetch(ServerLevel sl, Entity e) {
+        approaches.remove(e.getUUID());
+        BlockPos at = spawnSpot(sl);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
+        e.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        if (e instanceof Mob m) m.getNavigation().stop();
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), e.getX(), e.getY() + 0.5, e.getZ(), 16, 0.3, 0.5, 0.3, 0.05);
+        sl.playSound(null, at, ModSounds.TRIAL_CORE_SUMMON.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+    }
+
+    /** The core {@code e} fights for while its run is on, or null. */
+    private static TrialCoreBlockEntity coreOf(Entity e) {
+        if (!(e.level() instanceof ServerLevel sl) || !e.getPersistentData().contains(CORE_KEY)) return null;
+        BlockPos at = BlockPos.of(e.getPersistentData().getLong(CORE_KEY));
+        return sl.isLoaded(at) && sl.getBlockEntity(at) instanceof TrialCoreBlockEntity core && core.run.phase() == TrialRun.Phase.ACTIVE
+                && core.mobs.contains(e.getUUID()) ? core : null;
     }
 
     private static void aim(Entity e, List<ServerPlayer> fighters) {
@@ -661,11 +739,10 @@ public class TrialCoreBlockEntity extends BlockEntity {
      * Standing in the arena alone (or AFK) earns nothing.
      */
     public static void creatureHurt(Entity victim, Entity attacker) {
-        if (!(attacker instanceof ServerPlayer p) || !(victim.level() instanceof ServerLevel sl) || !victim.getTags().contains(MOB_TAG)) return;
-        if (!victim.getPersistentData().contains(CORE_KEY)) return;
-        BlockPos at = BlockPos.of(victim.getPersistentData().getLong(CORE_KEY));
-        if (sl.isLoaded(at) && sl.getBlockEntity(at) instanceof TrialCoreBlockEntity core && core.run.phase() == TrialRun.Phase.ACTIVE
-                && core.mobs.contains(victim.getUUID())) {
+        if (!(attacker instanceof ServerPlayer p) || !victim.getTags().contains(MOB_TAG)) return;
+        TrialCoreBlockEntity core = coreOf(victim);
+        if (core != null) {
+            core.approaches.remove(victim.getUUID());
             core.run.join(p.getUUID());
             core.setChanged();
         }
@@ -683,6 +760,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
     public static void creatureStrikes(LivingIncomingDamageEvent e) {
         Entity by = e.getSource().getEntity();
         if (by == null || !(e.getEntity() instanceof ServerPlayer) || !by.getPersistentData().contains(WAVE_KEY)) return;
+        TrialCoreBlockEntity core = coreOf(by);
+        if (core != null) core.approaches.remove(by.getUUID());
         e.setAmount((float) (e.getAmount() * (1 + DungeonConfig.waveDamageStep() * by.getPersistentData().getInt(WAVE_KEY))));
         float kept = (float) (1 - DungeonConfig.armorPierce());
         e.addReductionModifier(DamageContainer.Reduction.ARMOR, (c, less) -> less * kept);
@@ -751,6 +830,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         tag.putBoolean("cleared", cleared);
         if (ground != null) tag.putString("ground", ground);
         tag.putBoolean("wild", wild);
+        tag.putInt("reach", reach);
         tag.putLong("nextWaveAt", nextWaveAt);
         tag.putLong("lastFighterSeen", lastFighterSeen);
         ListTag f = new ListTag();
@@ -790,6 +870,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         }
         ground = tag.contains("ground") ? tag.getString("ground") : null;
         wild = tag.getBoolean("wild");
+        reach = tag.getInt("reach");
         TrialRun.Phase phase;
         try {
             phase = TrialRun.Phase.valueOf(tag.getString("phase"));

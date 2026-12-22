@@ -112,6 +112,12 @@
           "picture": "elder_aerie"
         },
         {
+          "page": "starward_observatory",
+          "icon": "minecraft:spyglass",
+          "title": "guide.endoverhaul.title.starward_observatory",
+          "picture": "starward_observatory"
+        },
+        {
           "page": "rift_gate"
         },
         {
@@ -156,10 +162,16 @@
           "page": "upfall_crystal"
         },
         {
+          "page": "veined_end_stone"
+        },
+        {
           "page": "upfall_shard"
         },
         {
           "page": "gravity_crystal"
+        },
+        {
+          "page": "second_skin"
         },
         {
           "page": "gravity_set",
@@ -518,6 +530,22 @@
           "zoom": 0.8
         },
         {
+          "page": "tideray_spawn_egg",
+          "zoom": 0.75
+        },
+        {
+          "page": "bellfish_spawn_egg",
+          "zoom": 0.8
+        },
+        {
+          "page": "deepwisp_spawn_egg",
+          "zoom": 0.7
+        },
+        {
+          "page": "reedlance_spawn_egg",
+          "zoom": 0.65
+        },
+        {
           "page": "custodian_spawn_egg",
           "zoom": 0.88
         },
@@ -531,8 +559,15 @@
           "page": "yoked_spawn_egg"
         },
         {
+          "page": "knucklebone_spawn_egg",
+          "zoom": 1.4
+        },
+        {
           "page": "young_dragon_spawn_egg",
           "zoom": 2.2
+        },
+        {
+          "page": "rasp_spawn_egg"
         },
         {
           "page": "sky_dragon_spawn_egg",
@@ -748,6 +783,21 @@
           "picture": "hushed_shoals"
         },
         {
+          "page": "bone_shoals",
+          "icon": "endoverhaul:marrow_bone",
+          "title": "guide.endoverhaul.title.bone_shoals",
+          "picture": "bone_shoals"
+        },
+        {
+          "page": "marrow_bone"
+        },
+        {
+          "page": "dragon_marrow"
+        },
+        {
+          "page": "bone_plume"
+        },
+        {
           "page": "abyss_moss"
         },
         {
@@ -767,6 +817,9 @@
         },
         {
           "page": "moth_roost"
+        },
+        {
+          "page": "moth_cocoon"
         },
         {
           "page": "crystal_hollow",
@@ -821,6 +874,18 @@
         },
         {
           "page": "stormglass"
+        },
+        {
+          "page": "the_moult",
+          "icon": "endoverhaul:dragon_slough",
+          "title": "guide.endoverhaul.title.the_moult",
+          "picture": "the_moult"
+        },
+        {
+          "page": "dragon_slough"
+        },
+        {
+          "page": "slough_tatters"
         },
         {
           "page": "fixed_star",

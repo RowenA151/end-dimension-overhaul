@@ -103,6 +103,7 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         boolean any = walls(level, s, x0, z0, m);
         any |= rim(level, s, x0, z0, m);
+        any |= CaveLandmarks.place(level, s, x0, z0);
         any |= ledges(level, s, x0, z0, alive, r, m);
         any |= fangs(level, s, x0, z0, m);
         any |= slab(level, s, x0, z0, alive, r, m);

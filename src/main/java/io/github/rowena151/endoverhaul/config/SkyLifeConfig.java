@@ -9,13 +9,13 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class SkyLifeConfig {
     private SkyLifeConfig() {}
 
-    /** Caps are in this order: High Roost, Halo, Wyrm Cradle, Starward Shoals ({@code SkyLayout.Biome}). */
-    private static final String[] BIOMES = {"Roost", "Halo", "Cradle", "Shoals"};
-    private static final int[] DRAGON_CAPS = {1, 1, 1, 1}, WYRM_CAPS = {5, 4, 8, 4}, ELDER_CAPS = {1, 0, 1, 0};
-    private static final ModConfigSpec.IntValue[] DRAGON_CAP = new ModConfigSpec.IntValue[4], WYRM_CAP = new ModConfigSpec.IntValue[4], ELDER_CAP = new ModConfigSpec.IntValue[4];
+    /** Caps are in this order: High Roost, Halo, Wyrm Cradle, Starward Shoals, Moult ({@code SkyLayout.Biome}). */
+    private static final String[] BIOMES = {"Roost", "Halo", "Cradle", "Shoals", "Moult"};
+    private static final int[] DRAGON_CAPS = {1, 1, 1, 1, 1}, WYRM_CAPS = {5, 4, 8, 4, 3}, ELDER_CAPS = {1, 0, 1, 0, 0};
+    private static final ModConfigSpec.IntValue[] DRAGON_CAP = new ModConfigSpec.IntValue[5], WYRM_CAP = new ModConfigSpec.IntValue[5], ELDER_CAP = new ModConfigSpec.IntValue[5];
     private static ModConfigSpec.IntValue DRAGON_EVERY, WYRM_EVERY, ELDER_EVERY, DRAGON_MIN, DRAGON_MAX, WYRM_MIN, WYRM_MAX, WYRM_SKEIN,
             ELDER_MIN, ELDER_MAX, DESPAWN, XP, CIRCLE_MIN, CIRCLE_MAX, OVER_MIN, OVER_MAX, SOAR_MIN, SOAR_MAX, PERCH_MIN, PERCH_MAX, ESCORT_RANGE, ESCORT_TICKS, VISIT_STILL, VISIT_TICKS,
-            ESCORT_RADIUS, WARY, AGGRO, ATTACK_EVERY, BREATHS, INHALE, REAR, STOOP_LOCK, MISS_TICKS, FURY_GAP, LANDMARK_RANGE, WYRM_FAR, TOP, WYRM_DRIFT, ELDER_FAR, OVER_PLAYER, HUNT_R, HUNT_H, HUNT_FAR, STOOP_MAX, BREATH_MIN, COOLDOWN;
+            ESCORT_RADIUS, WARY, NOTICE, SNAP, AGGRO, ATTACK_EVERY, BREATHS, INHALE, REAR, STOOP_LOCK, MISS_TICKS, FURY_GAP, LANDMARK_RANGE, WYRM_FAR, TOP, WYRM_DRIFT, ELDER_FAR, OVER_PLAYER, HUNT_R, HUNT_H, HUNT_FAR, STOOP_MAX, BREATH_MIN, COOLDOWN, WARN;
     private static ModConfigSpec.DoubleValue ELDER_CHANCE, SCALE, HEALTH, SPEED, HUNT_SPEED, STOOP_SPEED, STOOP_REACH, FURY, MISS_SPEED, DAMAGE, PERCH_CHANCE, NEST_CHANCE, ESCORT_CHANCE, SHED, WYRM_SPEED;
 
     private static ModConfigSpec.IntValue GUARD_RANGE, GUARDS;
@@ -25,7 +25,7 @@ public final class SkyLifeConfig {
     static void define(ModConfigSpec.Builder b) {
         b.comment("The dragons' sky (docs/22): sky dragons, Wyrms and Elder Wyrms that fly in the sky biomes round a player who is up there,",
                 "whatever has become of the domain below.").push("skyLife");
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < BIOMES.length; i++) {
             DRAGON_CAP[i] = b.comment("Most sky dragons near a player (0: none; dragonCoupleChance may bring one more).").defineInRange("dragons" + BIOMES[i], DRAGON_CAPS[i], 0, 32);
             WYRM_CAP[i] = b.comment("Most Wyrms near a player (0: none).").defineInRange("wyrms" + BIOMES[i], WYRM_CAPS[i], 0, 64);
             ELDER_CAP[i] = b.comment("Most wild Elder Wyrms near a player (0: none).").defineInRange("elderWyrms" + BIOMES[i], ELDER_CAPS[i], 0, 16);
@@ -67,7 +67,11 @@ public final class SkyLifeConfig {
         PERCH_MIN = b.comment("Fewest ticks a sky dragon sits perched.").defineInRange("dragonPerchMin", 400, 20, 72000);
         PERCH_MAX = b.comment("Most ticks a sky dragon sits perched.").defineInRange("dragonPerchMax", 1200, 20, 72000);
         SHED = b.comment("Chance a sky dragon leaves a Dragon Scale on the perch it rises from.").defineInRange("dragonShedChance", 0.25, 0.0, 1.0);
+        NOTICE = b.comment("Already this near its side it raises its head at them, growls once and watches them (0: it does not). One who sneaks gets nearer, for both (dragonMood.sneakShare).")
+                .defineInRange("dragonNoticeDistance", 28, 0, 256);
+        SNAP = b.comment("A fish that came this near its jaws and still got away: they snap shut on nothing (0: they do not).").defineInRange("dragonSnapDistance", 8, 0, 32);
         WARY = b.comment("A perched sky dragon rises when a player comes this near its side, and circles them (0: it stays).").defineInRange("dragonWaryDistance", 10, 0, 128);
+        WARN = b.comment("Ticks it stands over them with its wings up and its beak clapping before it goes; whoever backs off in that time is let be (0: it goes at once).").defineInRange("dragonWarnTicks", 50, 0, 1200);
         ESCORT_CHANCE = b.comment("Chance that a sky dragon done with a circle goes to look a player over, circling them.").defineInRange("dragonEscortChance", 0.35, 0.0, 1.0);
         ESCORT_RANGE = b.comment("Farthest a player may be for that, blocks.").defineInRange("dragonEscortRange", 128, 8, 512);
         ESCORT_TICKS = b.comment("Ticks it circles them.").defineInRange("dragonEscortTicks", 320, 20, 72000);
@@ -165,6 +169,9 @@ public final class SkyLifeConfig {
     public static int perchMin() { return i(PERCH_MIN, 400); }
     public static int perchMax() { return Math.max(perchMin(), i(PERCH_MAX, 1200)); }
     public static double shedChance() { return d(SHED, 0.25); }
+    public static int snapDistance() { return i(SNAP, 8); }
+    public static int noticeDistance() { return i(NOTICE, 28); }
+    public static int warnTicks() { return i(WARN, 50); }
     public static int waryDistance() { return i(WARY, 10); }
     public static double escortChance() { return d(ESCORT_CHANCE, 0.35); }
     public static int escortRange() { return i(ESCORT_RANGE, 128); }

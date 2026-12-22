@@ -100,7 +100,7 @@ public class DriftCrystalBlock extends TooltipBlock implements net.minecraft.wor
     @Override
     protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
             net.minecraft.world.phys.BlockHitResult hit) {
-        if (state.getValue(NATURAL) || !player.getMainHandItem().isEmpty()) return net.minecraft.world.InteractionResult.PASS;
+        if (state.getValue(NATURAL) || !player.getMainHandItem().isEmpty() && !io.github.rowena151.endoverhaul.gravity.WingsInHand.wings(player.getMainHandItem())) return net.minecraft.world.InteractionResult.PASS;
         if (!(level.getBlockEntity(pos) instanceof DriftCrystalBlockEntity be)) return net.minecraft.world.InteractionResult.PASS;
         if (level.isClientSide) return net.minecraft.world.InteractionResult.SUCCESS;
         if (player.isSecondaryUseActive()) feed(level, pos, player, be);

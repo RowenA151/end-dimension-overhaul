@@ -13,7 +13,10 @@ public final class SkyShapes {
         END_STONE, OBSIDIAN, VOID_SLATE, END_STONE_BRICKS, BONE, BONE_X, BONE_Z, STORMGLASS, STORMGLASS_TIP, FIXED_STAR, END_ROD, DRIFT_CRYSTAL, WYRM_EGG,
         BREATH_MOSS, SCALE_PILE, SCALE_HEAP, BRICK_POST,
         SCORCHED, HOARD, VINE, VINE_RIPE, VINE_TIP, SHELF_CRYSTAL, CRYSTAL_CLUSTER_DOWN, BREATHBLOOM, CHORUS, CHORUS_FLOWER, TEARS, SPORE_PUFF,
-        TRIAL_CORE, TRIAL_VAULT_NORTH, TRIAL_VAULT_EAST, TRIAL_VAULT_SOUTH, TRIAL_VAULT_WEST, URN, CHAIN
+        TRIAL_CORE, TRIAL_VAULT_NORTH, TRIAL_VAULT_EAST, TRIAL_VAULT_SOUTH, TRIAL_VAULT_WEST, URN, CHAIN,
+        SLOUGH, TATTERS, TATTERS_TIP, MOULT_URN,
+        PURPUR, CRUMBLED_PURPUR, PURPUR_PILLAR, PURPUR_SLAB, MAGENTA_GLASS, CRACKED_BRICKS, RUIN_URN, SHULKER, OBSERVATORY_CORE, STAR_URN,
+        CITY_CHEST_NORTH, CITY_CHEST_EAST, CITY_CHEST_SOUTH, CITY_CHEST_WEST
     }
 
     /** Where a shape writes. */
@@ -393,7 +396,7 @@ public final class SkyShapes {
 
     static final int STAR_RISE = 5;
 
-    /** The ring spot a Fixed Star lock lands on: the inner ring where the spoke meets it, {x, y, z} (y: the ring's top). */
+    /** The ring spot a trip to a Fixed Star comes out on: the inner ring where the spoke meets it, {x, y, z} (y: the ring's top). */
     public static int[] haloLanding(SkyLayout.Halo h) {
         double a = spoke(h), r = innerRing(h);
         return new int[] {h.x() + (int) Math.round(Math.cos(a) * r), h.y() + tilt(h, 0, a), h.z() + (int) Math.round(Math.sin(a) * r)};

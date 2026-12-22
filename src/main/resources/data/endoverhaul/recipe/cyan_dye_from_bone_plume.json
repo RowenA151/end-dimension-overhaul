@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "cyan_dye",
+  "ingredients": [
+    {
+      "item": "endoverhaul:bone_plume"
+    }
+  ],
+  "result": {
+    "id": "minecraft:cyan_dye",
+    "count": 2
+  }
+}

@@ -12,7 +12,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
-/** A moth comes to the light a player carries and flutters round it, for as long as it is held out. */
+/** A moth comes to the light a player carries, or to the fruit it is fed, and flutters round it for as long as it is held out. */
 final class MothLight extends Goal {
     private final PathfinderMob moth;
     @Nullable private Player bearer;
@@ -30,19 +30,23 @@ final class MothLight extends Goal {
         return s.getItem() instanceof BlockItem b && b.getBlock().defaultBlockState().getLightEmission() >= MobLifeConfig.mothLightLevel();
     }
 
-    static boolean lit(Player p) {
-        return !p.isSpectator() && p.isAlive() && (lit(p.getMainHandItem()) || lit(p.getOffhandItem()));
+    static boolean draws(Player p) {
+        return !p.isSpectator() && p.isAlive() && (draws(p.getMainHandItem()) || draws(p.getOffhandItem()));
+    }
+
+    private static boolean draws(ItemStack s) {
+        return lit(s) || s.is(ChorusMoth.FOOD);
     }
 
     private boolean busy() {
-        return moth.hurtTime > 0 || moth instanceof ChorusMoth m && m.resting();
+        return moth.hurtTime > 0 || moth instanceof ChorusMoth m && m.resting(); // a full one comes too, until it sees a wall for its cocoon
     }
 
     @Override
     public boolean canUse() {
         int r = MobLifeConfig.mothLightRange();
         if (r <= 0 || moth.getRandom().nextInt(reducedTickDelay(20)) != 0 || busy()) return false;
-        bearer = moth.level().getNearestPlayer(moth.getX(), moth.getY(), moth.getZ(), r, e -> e instanceof Player p && lit(p));
+        bearer = moth.level().getNearestPlayer(moth.getX(), moth.getY(), moth.getZ(), r, e -> e instanceof Player p && draws(p));
         return bearer != null && moth.hasLineOfSight(bearer)
                 && moth.level().getEntitiesOfClass(ChorusMoth.class, bearer.getBoundingBox().inflate(4), m -> m != moth).size() < MobLifeConfig.mothLightCap();
     }
@@ -50,7 +54,7 @@ final class MothLight extends Goal {
     @Override
     public boolean canContinueToUse() {
         double r = MobLifeConfig.mothLightRange() + 4;
-        return bearer != null && lit(bearer) && bearer.level() == moth.level() && !busy() && moth.distanceToSqr(bearer) < r * r;
+        return bearer != null && draws(bearer) && bearer.level() == moth.level() && !busy() && moth.distanceToSqr(bearer) < r * r;
     }
 
     @Override

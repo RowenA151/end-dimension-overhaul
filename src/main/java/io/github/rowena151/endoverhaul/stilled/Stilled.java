@@ -12,6 +12,7 @@ import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.config.StilledConfig;
 import io.github.rowena151.endoverhaul.registry.ModCities;
+import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -83,6 +84,11 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
     public static final TagKey<Block> MENDS = TagKey.create(Registries.BLOCK, EndOverhaul.id("stilled_mends"));
 
     private static final EntityDataAccessor<Boolean> FREE = SynchedEntityData.defineId(Stilled.class, EntityDataSerializers.BOOLEAN);
+    /** Which irons it still wears, a bit each by {@link CastOff.Part}. */
+    private static final EntityDataAccessor<Byte> WORN = SynchedEntityData.defineId(Stilled.class, EntityDataSerializers.BYTE);
+    private static final byte ALL_WORN = 0b1111;
+    /** When each falls once it is freed, in ticks from then: before it lifts its hands to look at them. */
+    private static final int[] FALLS = {2, 9, 16, 23};
     private static final EntityDataAccessor<Boolean> CARRYING = SynchedEntityData.defineId(Stilled.class, EntityDataSerializers.BOOLEAN);
 
     private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_shift", "idle_hands", "idle_up");
@@ -145,6 +151,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(FREE, false);
+        b.define(WORN, ALL_WORN);
         b.define(CARRYING, false);
     }
 
@@ -215,9 +222,18 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
         domainKey = key;
     }
 
+    /** One a Trial Core brings in has broken its irons to fight: no dragon's death stops it halfway. */
+    @Override
+    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty,
+            net.minecraft.world.entity.MobSpawnType reason, @Nullable net.minecraft.world.entity.SpawnGroupData group) {
+        if (reason == net.minecraft.world.entity.MobSpawnType.TRIAL_SPAWNER) setFree();
+        return super.finalizeSpawn(level, difficulty, reason, group);
+    }
+
     /** Without its irons from the start (a Decaying City's). {@link #release} is the moment itself. */
     public void setFree() {
         entityData.set(FREE, true);
+        entityData.set(WORN, (byte) 0);
         setCarrying(false);
         mends.clear();
     }
@@ -236,6 +252,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
         super.aiStep();
         if (!(level() instanceof ServerLevel sl) || !isAlive()) return;
         if (freedLeft > 0) freedLeft--;
+        if (isFree() && entityData.get(WORN) != 0) shed(sl);
         if (cracksLeft > 0 && --cracksLeft == 0) healCracks(sl);
         led();
         LivingEntity t = getTarget();
@@ -273,11 +290,28 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
     public void release(ServerLevel sl) {
         setTarget(null);
         if (isCarrying()) dropLoad();
+        byte wore = entityData.get(WORN);
         setFree();
+        entityData.set(WORN, wore);
         freedLeft = FREED_TICKS;
         playAction("freed");
         playSound(ModSounds.STILLED_FREED.get(), 1.4F, 1.0F);
-        sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.CHAIN.defaultBlockState()), getX(), getY() + 1.6, getZ(), 40, 0.35, 0.4, 0.35, 0.1);
+    }
+
+    /** Whether it still wears {@code p}. */
+    public boolean wears(CastOff.Part p) {
+        return (entityData.get(WORN) >> p.ordinal() & 1) != 0;
+    }
+
+    /** Its irons fall one by one after it is freed. */
+    private void shed(ServerLevel sl) {
+        for (int i = 0; i < FALLS.length; i++) {
+            CastOff.Part p = CastOff.Part.values()[i];
+            if (!wears(p) || FREED_TICKS - freedLeft < FALLS[i]) continue;
+            entityData.set(WORN, (byte) (entityData.get(WORN) & ~(1 << i)));
+            CastOff.drop(this, p);
+            sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.CHAIN.defaultBlockState()), getX(), getY() + p.height, getZ(), 6, 0.25, 0.1, 0.25, 0.05);
+        }
     }
 
     // ---------------------------------------------------------------- what it remembers
@@ -320,7 +354,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
             if (!WindUp.of(this)) playAction("hurt");
             if (source.getEntity() instanceof LivingEntity a && !(a instanceof Stilled) && canAttack(a)) {
                 if (getTarget() == null) setTarget(a);
-                rouse(sl, a);
+                if (!getTags().contains(TrialCoreBlockEntity.MOB_TAG)) rouse(sl, a); // one fought in a trial brings no others down from the city
             }
         }
         return hit;
@@ -352,8 +386,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
 
     private void dropLoad() {
         setCarrying(false);
-        playSound(ModSounds.STILLED_LAY.get(), 1.0F, 0.8F);
-        dust(position().add(0, 0.3, 0));
+        CastOff.drop(this, CastOff.Part.LOAD);
     }
 
     private void dust(Vec3 at) {
@@ -694,6 +727,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
         tag.putString("HomeDimension", homeDimension.location().toString());
         if (domainKey != UNKNOWN) tag.putLong("Domain", domainKey);
         tag.putBoolean("Free", isFree());
+        tag.putByte("Worn", entityData.get(WORN));
         tag.putBoolean("Carrying", isCarrying());
         tag.putBoolean("Settled", settled);
         tag.putBoolean("Led", wasLed);
@@ -719,6 +753,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
         if (dim != null && !dim.getPath().isEmpty()) homeDimension = ResourceKey.create(Registries.DIMENSION, dim);
         if (tag.contains("Domain")) domainKey = tag.getLong("Domain");
         entityData.set(FREE, tag.getBoolean("Free"));
+        entityData.set(WORN, tag.contains("Worn") ? tag.getByte("Worn") : isFree() ? 0 : ALL_WORN);
         setCarrying(tag.getBoolean("Carrying"));
         settled = tag.getBoolean("Settled");
         wasLed = tag.getBoolean("Led");

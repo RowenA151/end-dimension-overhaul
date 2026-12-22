@@ -17,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li><b>The Halo</b>: rings round a Fixed Star, at most one per {@code haloCell} square, out past
  *       {@code haloClear} times every domain's radius (the wild Wastes).</li>
  *   <li><b>The Wyrm Cradle</b>: the band from {@code cradleBottom} up, over any dragon domain (the Roost aside).</li>
+ *   <li><b>The Moult</b>: a stand of needles hung with shed skins ({@link SkyMoult}), at most one per {@code moult.cell} square, over any land.</li>
  *   <li><b>The Starward Shoals</b>: the rest of the sky.</li>
  * </ul>
  * The islands themselves are {@link SkyShapes}; this class says where they stand.
@@ -29,17 +30,18 @@ public final class SkyLayout {
             int glassMin, int glassMax, int haloCell, double haloChance, double haloClear, int haloY, int haloRadius,
             int cradleBottom, int cradleCell, double cradleChance, int shoalCell, double shoalChance, double shoalCrystal, int shoalTopMin, int shoalTopMax,
             int thermalsMin, int thermalsMax, int cragGapMin, int cragGapMax, double cragStep, double cragLinks, int nestScalePiles,
-            int shoalChainMin, int shoalChainMax, int shoalGapMin, int shoalGapMax, SkyDressing.Params dressing, SkyAerie.Params aerie) {
+            int shoalChainMin, int shoalChainMax, int shoalGapMin, int shoalGapMax, SkyDressing.Params dressing, SkyAerie.Params aerie, SkyMoult.Params moult, SkyRuins.Params ruins, SkyObservatory.Params observatory) {
         public static final Params DEFAULT = new Params(304, 0.45, 320, 64, 6, 14, 352, 392, 4, 12, 1536, 0.35, 1.15, 364, 64,
-                392, 112, 0.45, 144, 0.6, 0.35, 324, 380, 3, 6, 10, 20, 0.6, 0.8, 4, 5, 9, 4, 9, SkyDressing.Params.DEFAULT, SkyAerie.Params.DEFAULT);
+                392, 112, 0.45, 144, 0.6, 0.35, 324, 380, 3, 6, 10, 20, 0.6, 0.8, 4, 5, 9, 4, 9, SkyDressing.Params.DEFAULT, SkyAerie.Params.DEFAULT, SkyMoult.Params.DEFAULT, SkyRuins.Params.DEFAULT, SkyObservatory.Params.DEFAULT);
     }
 
     /** What a sky column is, from above {@code biomeBottom}. */
-    public enum Kind { ROOST, HALO, OPEN }
+    public enum Kind { ROOST, HALO, MOULT, OPEN }
 
-    /** The four sky biomes, as the dimension JSON names their rules. */
+    /** The sky biomes, as the dimension JSON names their rules. */
     public enum Biome {
-        HIGH_ROOST("endoverhaul:high_roost"), HALO("endoverhaul:halo"), WYRM_CRADLE("endoverhaul:wyrm_cradle"), STARWARD_SHOALS("endoverhaul:starward_shoals");
+        HIGH_ROOST("endoverhaul:high_roost"), HALO("endoverhaul:halo"), WYRM_CRADLE("endoverhaul:wyrm_cradle"), STARWARD_SHOALS("endoverhaul:starward_shoals"),
+        MOULT("endoverhaul:moult");
 
         public final String id;
 
@@ -264,7 +266,39 @@ public final class SkyLayout {
         return dx * dx + dz * dz <= r * r ? h : null;
     }
 
-    /** Where a Fixed Star lock lands: on the Halo's inner ring, at its spoke. */
+    /**
+     * The Halos nearest the straight way from End (ax, az) to (bx, bz), nearest to it first: at most {@code max}, none
+     * farther from it than {@code range}. Pure.
+     */
+    public static List<Halo> halosAlong(ClusterLattice lattice, Params p, double ax, double az, double bx, double bz, double range, int max) {
+        List<Halo> out = new ArrayList<>();
+        if (max <= 0 || range <= 0) return out;
+        int cell = p.haloCell(), reach = (int) Math.ceil(range / cell) + 1;
+        double dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
+        int steps = (int) Math.min(64, Math.ceil(len / cell));
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        for (int k = 0; k <= steps; k++) {
+            double f = steps == 0 ? 0 : k / (double) steps;
+            int ci = Math.floorDiv((int) Math.floor(ax + dx * f), cell), cj = Math.floorDiv((int) Math.floor(az + dz * f), cell);
+            for (int i = ci - reach; i <= ci + reach; i++)
+                for (int j = cj - reach; j <= cj + reach; j++) {
+                    if (!seen.add((long) i << 32 | j & 0xFFFFFFFFL)) continue;
+                    Halo h = halo(lattice, p, i, j);
+                    if (h != null && offWay(h.x(), h.z(), ax, az, bx, bz) <= range) out.add(h);
+                }
+        }
+        out.sort(java.util.Comparator.comparingDouble(h -> offWay(h.x(), h.z(), ax, az, bx, bz)));
+        return out.size() > max ? new ArrayList<>(out.subList(0, max)) : out;
+    }
+
+    /** Distance from (x, z) to the segment from (ax, az) to (bx, bz). */
+    static double offWay(double x, double z, double ax, double az, double bx, double bz) {
+        double dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+        double t = l2 <= 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+        return Math.hypot(x - ax - dx * t, z - az - dz * t);
+    }
+
+    /** Where a trip to a Fixed Star comes out: on the Halo's inner ring, at its spoke. */
     public static int[] haloLanding(Halo h) {
         return SkyShapes.haloLanding(h);
     }
@@ -275,6 +309,7 @@ public final class SkyLayout {
     public static Kind kind(ClusterLattice lattice, Params p, double x, double z) {
         if (roostAt(lattice, p, x, z) != null) return Kind.ROOST;
         if (haloAt(lattice, p, x, z, 0) != null) return Kind.HALO;
+        if (SkyMoult.at(lattice, p, x, z, 0) != null) return Kind.MOULT;
         return Kind.OPEN;
     }
 
@@ -314,13 +349,14 @@ public final class SkyLayout {
         else {
             double cx = (qx << 2) + 2, cz = (qz << 2) + 2;
             Kind k = kind(lattice, p, cx, cz);
-            v = k == Kind.ROOST ? 0 : k == Kind.HALO ? 1 : inDomain(lattice, cx, cz) ? 2 : 3;
+            v = k == Kind.ROOST ? 0 : k == Kind.HALO ? 1 : k == Kind.MOULT ? 4 : inDomain(lattice, cx, cz) ? 2 : 3;
             keys[slot] = key;
             vals[slot] = (byte) v;
         }
         return switch (v) {
             case 0 -> Biome.HIGH_ROOST;
             case 1 -> Biome.HALO;
+            case 4 -> Biome.MOULT;
             case 2 -> y >= p.cradleBottom() ? Biome.WYRM_CRADLE : Biome.STARWARD_SHOALS;
             default -> Biome.STARWARD_SHOALS;
         };
@@ -338,7 +374,7 @@ public final class SkyLayout {
         int cell = p.cradleCell(), m = Math.min(cell / 2 - 1, 12);
         int x = i * cell + m + (int) (unit(mix(h + 1)) * Math.max(1, cell - 2 * m));
         int z = j * cell + m + (int) (unit(mix(h + 2)) * Math.max(1, cell - 2 * m));
-        if (!inDomain(lattice, x, z) || nearRoost(lattice, p, x, z, 16)) return null;
+        if (!inDomain(lattice, x, z) || nearRoost(lattice, p, x, z, 16) || SkyMoult.at(lattice, p, x, z, 20) != null) return null;
         int r = 7 + (int) (unit(mix(h + 3)) * 4);
         int top = Math.min(436, p.cradleBottom() + 10 + (int) (unit(mix(h + 4)) * 26));
         int eggs = 3 + (int) (unit(mix(h + 5)) * 3);
@@ -390,7 +426,7 @@ public final class SkyLayout {
             last = r;
             if (Math.hypot(x - mx, z - mz) > CHAIN_SPAN) break;
             int ix = (int) Math.round(x), iz = (int) Math.round(z);
-            if (nearRoost(lattice, p, ix, iz, 16) || haloAt(lattice, p, ix, iz, 16) != null) continue;
+            if (nearRoost(lattice, p, ix, iz, 16) || haloAt(lattice, p, ix, iz, 16) != null || SkyMoult.at(lattice, p, ix, iz, 16) != null) continue;
             int t = (int) Math.round(Math.max(p.shoalTopMin(), Math.min(p.shoalTopMax(), top)));
             boolean crystal = (out.isEmpty() || k == big || unit(mix(q + 4)) < p.shoalCrystal()) && !inDomain(lattice, ix, iz);
             out.add(new Rock(ix, iz, t, r, (int) Math.round(r * (1.2 + unit(mix(q + 5)) * 0.8)) + 1, false, crystal ? 1 : 0, mix(q + 6)));
@@ -403,7 +439,7 @@ public final class SkyLayout {
 
     /**
      * The sky islands with room for a dragon to circle and perch on, whose middle lies within {@code range} of End (x, z):
-     * {x, top y, z, radius} each (crags, the Elder Perch's nest with radius {@link #NEST}, Halos, brood rocks and the larger islets).
+     * {x, top y, z, radius} each (crags, the Elder Perch's nest with radius {@link #NEST}, Halos, a Moult's broken needles, brood rocks and the larger islets).
      */
     public static List<int[]> landmarks(ClusterLattice lattice, Params p, double x, double z, int range) {
         List<int[]> out = new ArrayList<>();
@@ -413,6 +449,12 @@ public final class SkyLayout {
             for (Crag c : r.crags()) if (c.radius() >= 9) landmark(out, x, z, range, c.x(), c.top(), c.z(), c.radius());
             if (!r.crags().isEmpty()) landmark(out, x, z, range, r.nest()[0], r.nest()[1], r.nest()[2], NEST);
         }
+        int mc = p.moult().cell();
+        for (int i = Math.floorDiv((int) Math.floor(x) - range, mc); i <= Math.floorDiv((int) Math.floor(x) + range, mc); i++)
+            for (int j = Math.floorDiv((int) Math.floor(z) - range, mc); j <= Math.floorDiv((int) Math.floor(z) + range, mc); j++) {
+                SkyMoult.Moult m = SkyMoult.moult(lattice, p, i, j);
+                if (m != null) for (int[] s : m.seats()) landmark(out, x, z, range, s[0], s[1], s[2], s[3]);
+            }
         int[] cells = {p.haloCell(), p.cradleCell(), p.shoalCell()};
         for (int k = 0; k < 3; k++) {
             int cell = cells[k], reach = range + (k == 2 ? CHAIN_REACH : 0);
@@ -476,15 +518,24 @@ public final class SkyLayout {
                 int reach = HALO_REACH;
                 if (h.x() + reach < x0 || h.x() - reach > x1 || h.z() + reach < z0 || h.z() - reach > z1) continue;
                 out.add(new SkyShapes.HaloShape(h, p.dressing()));
+                SkyObservatory.Observatory o = SkyObservatory.at(p.observatory(), h);
+                int near = SkyObservatory.R;
+                if (o != null && h.x() + near >= x0 && h.x() - near <= x1 && h.z() + near >= z0 && h.z() - near <= z1) out.add(new SkyObservatory.ObservatoryShape(o));
             }
+        SkyMoult.Moult moult = SkyMoult.at(lattice, p, x0 + 8, z0 + 8, 12);
+        if (moult != null) out.add(new SkyMoult.MoultShape(moult));
         // cradle rocks and shoal islets
         int cc = p.cradleCell();
         for (int i = Math.floorDiv(x0 - 24, cc); i <= Math.floorDiv(x1 + 24, cc); i++)
             for (int j = Math.floorDiv(z0 - 24, cc); j <= Math.floorDiv(z1 + 24, cc); j++) addRock(out, cradleRock(lattice, p, i, j), p, x0, z0);
         int sc = p.shoalCell();
         for (int i = Math.floorDiv(x0 - CHAIN_REACH, sc); i <= Math.floorDiv(x1 + CHAIN_REACH, sc); i++)
-            for (int j = Math.floorDiv(z0 - CHAIN_REACH, sc); j <= Math.floorDiv(z1 + CHAIN_REACH, sc); j++)
+            for (int j = Math.floorDiv(z0 - CHAIN_REACH, sc); j <= Math.floorDiv(z1 + CHAIN_REACH, sc); j++) {
                 for (Rock r : shoals(lattice, p, i, j)) addRock(out, r, p, x0, z0);
+                SkyRuins.Ruin u = SkyRuins.ruin(lattice, p, i, j);
+                int reach = SkyRuins.R;
+                if (u != null && u.x() + reach >= x0 && u.x() - reach <= x1 && u.z() + reach >= z0 && u.z() - reach <= z1) out.add(new SkyRuins.RuinShape(u));
+            }
         return out;
     }
 

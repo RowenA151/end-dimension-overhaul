@@ -69,6 +69,9 @@ public class Wick extends CityKin {
     /** Ticks of the {@code opened} clip, and when in it the door lies on the ground. */
     private static final int OPENED_TICKS = 100, DOOR_DOWN = 30, DEATH_TICKS = 48;
 
+    /** For the client: how bright its lamp looks. */
+    private float lamp = 1, lampBefore = 1;
+
     /** Where its light stands in the world. */
     @Nullable
     private BlockPos glow;
@@ -124,6 +127,11 @@ public class Wick extends CityKin {
 
     public boolean isWarning() {
         return mood() == Mood.WARN;
+    }
+
+    /** How bright its lamp looks, 1 to 0 as it folds up over it. */
+    public float lamp(float partial) {
+        return Mth.lerp(partial, lampBefore, lamp);
     }
 
     public boolean isCowering() {
@@ -206,11 +214,13 @@ public class Wick extends CityKin {
     @Override
     public void aiStep() {
         super.aiStep();
+        lampBefore = lamp;
+        lamp = Mth.approach(lamp, isCowering() ? 0 : 1, 0.12F);
         if (!(level() instanceof ServerLevel sl) || !isAlive()) return;
         if (openedLeft == OPENED_TICKS - DOOR_DOWN) entityData.set(DOOR, false);
         if (tickCount % 5 == 0) {
-            shine(sl);
             fear();
+            shine(sl);
         }
     }
 
@@ -235,6 +245,7 @@ public class Wick extends CityKin {
 
     private void shine(ServerLevel sl) {
         int light = isOpen() ? WickConfig.light() : WickConfig.cagedLight();
+        if (mood() == Mood.COWER) light = Math.min(light, WickConfig.cowerLight());
         BlockPos at = BlockPos.containing(getX(), getY() + 1, getZ());
         BlockState mine = ModCityFolk.WICK_GLOW.get().defaultBlockState().setValue(WickGlowBlock.LEVEL, light);
         if (glow != null && light > 0 && glow.distManhattan(at) <= 1 && sl.getBlockState(glow) == mine) return; // near enough: light is slow to lay
@@ -244,10 +255,7 @@ public class Wick extends CityKin {
             for (BlockPos p : new BlockPos[] {at, at.above(), at.below()}) {
                 BlockState there = sl.getBlockState(p);
                 if (!there.isAir() && !there.is(ModCityFolk.WICK_GLOW.get())) continue;
-                if (!there.isAir() && there.getValue(WickGlowBlock.LEVEL) > light) { // another's, and brighter: enough for both
-                    if (p.equals(old)) old = null;
-                    break;
-                }
+                if (!there.isAir() && there.getValue(WickGlowBlock.LEVEL) > light && !p.equals(old)) break; // another's, and brighter: enough for both
                 sl.setBlock(p, mine, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
                 glow = p;
                 break;

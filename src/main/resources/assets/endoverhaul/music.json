@@ -17,10 +17,12 @@
     "endoverhaul:deep_breach": "deep",
     "endoverhaul:deep_shelf": "deep",
     "endoverhaul:hushed_shoals": "hushed",
+    "endoverhaul:bone_shoals": "bones",
     "endoverhaul:hanging_waters": "waters",
     "endoverhaul:high_roost": "sky_roost",
     "endoverhaul:halo": "sky_halo",
     "endoverhaul:wyrm_cradle": "sky_cradle",
+    "endoverhaul:moult": "sky_moult",
     "endoverhaul:starward_shoals": "sky_shoals"
   },
   "quiet": [
@@ -32,6 +34,11 @@
     "after": {
       "after_the_fall": 1
     },
+    "bones": {
+      "bones_still_breathing": 6,
+      "deep_hushed": 1,
+      "deep_no_floor": 1
+    },
     "crystal_cave": {
       "shelf_held_in_air": 2,
       "shelf_refraction": 2,
@@ -40,6 +47,7 @@
     },
     "deep": {
       "waters_hanging": 1,
+      "bones_still_breathing": 1,
       "deep_hushed": 3,
       "alone_the_long_dark": 2,
       "obsidian_black_glass": 1,
@@ -149,13 +157,15 @@
       "sky_high_roost": 1,
       "sky_halo": 1,
       "sky_cradle": 1,
+      "sky_old_skins": 1,
       "sky_loose_stars": 1
     },
     "sky_cradle": {
       "sky_unchained": 3,
       "fen_breath_on_moss": 1,
       "cave_small_lights": 1,
-      "sky_cradle": 5
+      "sky_cradle": 5,
+      "sky_old_skins": 1
     },
     "sky_halo": {
       "shelf_held_in_air": 1,
@@ -166,11 +176,15 @@
       "sky_halo": 5,
       "sky_loose_stars": 1
     },
+    "sky_moult": {
+      "sky_old_skins": 5
+    },
     "sky_roost": {
       "domain_what_sleeps": 1,
       "sky_unchained": 3,
       "domain_wingbeat": 2,
-      "sky_high_roost": 5
+      "sky_high_roost": 5,
+      "sky_old_skins": 1
     },
     "sky_shoals": {
       "kelp_slow_water": 1,
@@ -200,6 +214,7 @@
     },
     "withered": {
       "wastes_far_shore": 2,
+      "bones_still_breathing": 1,
       "alone_no_one_here": 2,
       "alone_the_long_dark": 2,
       "withered_what_was_here": 5,
@@ -213,6 +228,7 @@
     "shelf_held_in_air": 2,
     "kelp_slow_water": -4,
     "waters_hanging": -3,
+    "bones_still_breathing": 2,
     "deep_hushed": 0,
     "sky_unchained": 2,
     "alone_no_one_here": 0,
@@ -240,6 +256,7 @@
     "sky_high_roost": -4,
     "sky_halo": 0,
     "sky_cradle": 5,
+    "sky_old_skins": 2,
     "sky_loose_stars": -3,
     "fight_the_chain_breaks": 0,
     "fight_stormfall": -2,
@@ -327,7 +344,11 @@
         "endoverhaul:skyray",
         "endoverhaul:moonfish",
         "endoverhaul:skylance",
-        "endoverhaul:gloamfish"
+        "endoverhaul:gloamfish",
+        "endoverhaul:tideray",
+        "endoverhaul:bellfish",
+        "endoverhaul:deepwisp",
+        "endoverhaul:reedlance"
       ],
       "items": []
     },

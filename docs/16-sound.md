@@ -12,7 +12,7 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 | The Roost | Storm rumble, lightning cracks on the pillars, crystal hum | As any living domain until you strike the dragon; then the fight's own two pieces, and one more when it dies |
 | Cleared domain | The bed thins over days as the ecology dies; wind without breath | The biome's pieces alone. A withered Grove has its own, rare; a dead Breath Fen none |
 | The Wastes | Near silence; an occasional far First call; void-tear lapping near the ocean | Sparse piano, bowed glass, long gaps |
-| The sky biomes | Thin high wind; wings at the Roost, ringing at a Halo, Wyrms at the Cradle, sighing air over the Shoals | Each sky biome its own, over a shared one of high strings and far cries |
+| The sky biomes | Thin high wind; wings at the Roost, ringing at a Halo, Wyrms at the Cradle, hung skins filling and falling slack at the Moult, sighing air over the Shoals | Each sky biome its own, over a shared one of high strings and far cries |
 | First well | Low resonance from the Well Heart, First voices nearby | The Margin's own, very rare |
 | The Lattice | Nothing at all. No ambient, no music, no footsteps | None |
 | The Dead Lattice | A single cold tone, barely there | None |
@@ -81,17 +81,39 @@ Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the v
 | Dragons and Wyrms | Deep chest growls. The Eyrie Sovereign is the largest, the Ragwing the same throat torn (higher, quicker, a rasp over all of it; `sound/DragonVoice` picks it), the Veilwing higher with storm wind in it, the Eyas a chirring small one, the Wyrm mostly hiss, the Elder Wyrm a slow rumble, the Wyrm-shadow only air |
 | The Stilled | A slow, worn-out throat under iron and stone: breath let out, never drawn in until it is roused. Freed, the same throat starts on a tune |
 | The Wick | A dove's throat over a small flame, with glass that sings when it is glad. It warns of an edge by striking its lamp twice like a bell |
+| The Knucklebone | Dry legs ticking inside a hollow bone. Shut in, nothing; the others wake to its claw knocking twice on its own house |
 | The Yoked | A cow's chest a storey deep, breathing through iron; bone creaks and baskets knock with every step. Freed, it lows with its mouth open for the first time |
 | Threshold Keeper, Shellward, Custodian, Lith | Stone on stone. Chain for the Keeper, shell plates for the Shellward, a cracked bell for the Custodian |
 | Tear Frog, Tear Cube, Void Drifter, Shellless Shulker | Wet: croaks, squish, long low calls, whimpers |
 | End Brewer, Ingestor | Glass, bubbles and a cauldron's gulp |
 | Skyray, Moonfish | Quick soft wingbeats; bubbles in glass |
+| Rasp | Its tongue: a dry, quick scrape. Between, a gecko's chirps and clicks, and the snap of its fans opening |
 | Skylance, Gloamfish | Wind singing over a taut sail; a slow gulp and a glassy hum that goes out |
+| Tideray, Bellfish, Deepwisp, Reedlance | Ripples in a basin and sliding silt; slow burbles, one long gulp and a rush of bubbles; a stretching bell over a glass rim; creaking wood, a rush and a gulp |
 | Breath Grazer, Puffwisp, Void Mote, Onlooker, Vaulter, prey | Hums, sighs, faint chimes, and small clicks, flutters and snuffles |
 
 - Sounds that vanilla's own code plays through a creature built on a vanilla mob (Enderman teleport and stare, dragon flap, growl and fireball, phantom flap and bite, frog jump and tongue, golem damage) are swapped by small mixins (`mixin/*VoiceMixin`) and `sound/TearFrogVoice`. A vanilla Enderman, dragon, phantom or frog keeps its own.
 - Still vanilla on purpose: blocks a creature handles (chains, cages, anvils), buckets and bottles, saddles and shears, the dragon's fireball blast, a tethered mob's recall (the ender pearl's sound), and the splashes and falls every vanilla mob shares.
 - `SoundAssetsTest` fails if a creature event names a vanilla sound; `CreatureVoiceGameTests` listens as every creature calls, takes a blow and is killed, and checks the swapped sounds.
+
+## Built (2026-12-22): creatures sound alive between their calls
+
+Rowen: the calls are not bad, "they are just so dead between". So every creature now makes small sounds of its own as well, quieter than its calls and only heard close by (8 to 40 blocks, by its size).
+
+| Kind | What it is | When |
+| --- | --- | --- |
+| `breath` | A breath out | As the drawn chest falls; quicker and louder after a run or a blow |
+| `sleep` | The same asleep, a snore where it has the nose for it | In place of `breath` while it sleeps |
+| `fidget` | An antenna, fang, frill, finger or fin stirs | With that twitch on the model, at that bone |
+| `shift` | Coils, plates, feet or folded wings settle | As it comes to rest or turns about, and now and then |
+| `murmur` | Its voice under its breath | Now and then; not in a fight, asleep, alert or just after a call |
+
+- `sound/SmallTable` has a row per creature: which kinds it has, how often, how far they carry, and the bone that is its mouth. The Keeper, Custodian and Lith have no lungs or voice: only their stone moves. An alert creature holds still, so a herd that goes quiet has heard something.
+- `client/SmallSounds` plays them, on the client only. The life layer says when a breath turns or a twitch starts; one behind you, with no picture to go by, keeps its own time.
+- A herd is a few animals near you, never a wall of noise: only the seven nearest creatures make small sounds, three of a kind, each softer than the one before, and creatures of a kind call at least 8 ticks apart (one waits its turn, no call is lost). All of it is in the client config, `look.smallSounds`.
+- Calls come from the mouth, not from between the feet, and the same take never plays twice running. Each creature's call has three to five more takes than before.
+- Recipes are in `scripts/small_sounds.py` (`mob-sounds.py` renders them with the rest). `SoundAssetsTest` fails for a creature without them. They show no subtitle: they would fill the list and hide the calls that matter.
+- To hear one in the game: `PLAY_AUDIO=1 scripts/play.sh mob_wyrm herd_scutter` stands beside it for half a minute and logs each sound.
 
 ## Built (2026-12-22): the deep layer's own sounds
 
@@ -100,6 +122,9 @@ Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the v
 - `ambient.deep.*`: a slow hollow breath and one low beating note; far off, a shoal settles, a drop falls, a pebble ticks down a keel.
 - `ambient.hushed.*`: the same dark with a slow double pulse in the sculk; dry clicks run through it.
 - `ambient.waters.*`: laps and bubbles; now and then the lake turns over.
+- `ambient.bones.*` (Bone Shoals): wind over the open ends of hollow bones, breathy notes that come and go; a rib knocks on its neighbour. As the
+  light passes, `creak`; then the skull's `inhale` and `breath`, heard far across the biome (`boneshoals/BoneBreath`).
+- `block.bone_plume.shut` and `.open`, `block.marrow_bone.scoop` and `.fill`, `item.dragon_marrow.fed`.
 - `block.tearspout.rush`, `block.tearspout.catch` and `block.hanging_waters.pour` are heard where they stand (`client/DeepSounds`, `deepWaterSoundReach`).
 
 ## Built (2026-12-22): every block has its own sounds
@@ -161,7 +186,7 @@ Before this most biomes borrowed a re-pitched Nether loop or another zone's, and
 | Lantern Hollow | Small wings everywhere | A flutter close by, a glass note |
 | Heart Hollow | Low and alive, under the Heart's beat | The hollow settles |
 | Deep Breach | The draught out of the deep | It breathes; stones go down |
-| High Roost, Halo, Wyrm Cradle, Starward Shoals | Hard high wind; still air ringing; wind softened by nests; air rolling in like slow surf | Thunder and gusts; bells; twigs and feathers; sighs |
+| High Roost, Halo, Wyrm Cradle, Moult, Starward Shoals | Hard high wind; still air ringing; wind softened by nests; wind over hung skins; air rolling in like slow surf | Thunder and gusts; bells; twigs and feathers; a sheet filling, the draught down the hollow hide; sighs |
 
 - **The music comes first.** While music plays, a bed drops to `sound.bedUnderMusic` of its volume over `sound.bedEaseSeconds`, and comes back after it (`client/AmbientBeds`). The Hush shuts beds off, as before.
 - Levels: a bed carries about as far as a Nether biome's (-54 to -57 dB, A-weighted; the Wastes -60, a storm -47).

@@ -42,30 +42,40 @@ Shelf's vertical band and the deep layer's `deep_shelf` get their biome. Registe
   changes what `level.getBiome(pos)` says at that height, nothing else.
 - Unit tests: `VerticalBiomeRulesTest`; game test: `VerticalBiomeGameTests` (a test-only rule, removed afterwards).
 
-## How often the cave biomes turn up (2026-12-22, Rowen: "way too rare")
-Measured over six seeds, 9,000 blocks a side round the first Eyrie (`CaveCensusTest` guards a smaller count; median blocks from a random spot of land in the first dragon's domain to the
-nearest way in):
+## How often the cave biomes turn up (2026-12-22, Rowen: "way too rare", then "cave biomes are still to rare")
+Measured over six seeds, 9,000 blocks a side round the first Eyrie (`CaveCensusTest` guards a smaller count): median blocks from a
+random spot of land in the first dragon's domain to the nearest way in.
 
-| | Before | Now |
-|---|---|---|
-| Any cave biome | 1,310 | 210 |
-| Weeping Grotto | 2,560 | 430 |
-| Crystal Hollow | 1,890 | 490 |
-| Lantern Hollow | 5,220 | 530 |
-| Deep Breach | 2,920 | 720 |
-| Heart Hollow | 7,990 | 1,690 |
+| | At first | First raise | Now |
+|---|---|---|---|
+| Any cave biome | 1,310 | 210 | 100 |
+| Weeping Grotto | 2,560 | 430 | 320 |
+| Crystal Hollow | 1,890 | 490 | 290 |
+| Lantern Hollow | 5,220 | 530 | 410 |
+| Deep Breach | 2,920 | 720 | 460 |
+| Heart Hollow | 7,990 | 1,690 | 970 |
 
-Far out in the Wastes, where there is less than half as much land, the nearest of any kind is about 400 off (was 1,640).
-- **Why they were rare**: a site needs a big island, and those cover about 1% of the End. Each grid cell tried 8 spots
-  and gave up, so nearly every big island was missed. It now tries `caveBiomes.siteTries` 100, and the wall of a chamber
-  may stand on slightly lower ground than its middle (`hostRimHeightExtra` 6, `hostHeightExtra` 12).
+Far out in the Wastes, with less than half as much land, the nearest of any kind is about 190 off (400 after the first raise).
+What counts is how often someone who is exploring sees one. After the first raise a straight walk passed a way in close enough to
+notice (30 blocks) about every 5,300 blocks; now it passes one within sight of its landmark (100 blocks) about every 770.
+- **Landmarks** (`under/CaveLandmarks`, `landmarkHeightMin`-`Max`, `landmarkThickness`): over every way in stands something 12 to 17
+  blocks tall, dark on the pale ground: a hooked slate horn that ends in Weeping Stone (grotto), giant amethyst (Crystal Hollow),
+  a root arch (Lantern Hollow), a ring of slate fangs (Deep Breach), a tall cage of Heartvein (Heart Hollow).
+  Planned from the seed, hills included, and rooted `ROOT` 9 down since shears and terraces move the real ground; the smoke check
+  "Cave biomes" follows each from its top to the ground. A Rookery Stack, a wind-worn stack or an islet never stands in a way in. In a Grove or
+  a Duskcap Forest the trees stand `mouthTreeClearance` 8 back, so the way in lies in a glade.
+- **Which islands hold one**: over a third of a domain's land is thick enough for a room. The real rock decides
+  (`CaveBiomeDensity.room`), so the island need only reach `caves.minIslandHeight` (`hostHeightExtra` 0, `hostRimHeightExtra` -8);
+  each cell tries `siteTries` 100 spots. Crystal Shelves and First Margins hold some now too.
+- **Rarest first**: where two kinds would share an island the rarer keeps it (Heart Hollow, Breach, Lantern, Crystal, Grotto).
+- **Finding one by command**: `/locate biome` looks at heights 64 blocks apart and stepped over nearly every room.
+  `ClusterBiomeSource.findClosestBiome3d` answers from the planned sites.
 - **Anywhere in a domain**: the rule against a domain's inner half (some 3,300 blocks round the first nest) is gone.
   They keep `eyrieClearance` 480 from an Eyrie, `satelliteClearance` 96 from an arrival room and `structureClearance` 12
-  from cities, relays, Keeper dungeons, rift outposts, wells and Big Spires, and `wildNestClearance` 64 from a wild nest. Heart Hollows still stay out of a domain's inner half and are thin in its rim.
+  from cities, relays, Keeper dungeons, rift outposts, wells and Big Spires, and `wildNestClearance` 64 from a wild nest. No Breach breaks an Inverted Shelf. Heart Hollows still stay out of a domain's inner half and are thin in its rim.
 - **The way in is easier to see**: Weeping Grottos and Crystal Hollows opened by a hole three blocks wide in flat ground.
-  All mouths but the Deep Breach's are wider, those two stand among crags (`mouthCrags*`: Weeping Stone, or amethyst with
-  clusters), and chorus trees and giant Duskcaps stand back so their crowns don't roof a mouth
-  (`mouthTreeClearance`; a pocket's one Elder keeps its place).
+  All mouths but the Deep Breach's are wider, and those two stand among crags (`mouthCrags*`: Weeping Stone, or amethyst with
+  clusters). A pocket's one Elder keeps its place, however near.
 - **They fit their island**: a site's floor and height are drawn, then moved to where the island's underside and top leave
   room (`CaveBiomeDensity.room`, which reads the island's own noise through `IslandRock`; no site where there is none).
   Where a dip between the points it reads still bites, the roof sinks with the ground over it and Void Slate foots the floor (`CaveWalls.footing`), so no tree or pool hangs over the void.
@@ -162,6 +172,34 @@ the deep, in stretches about `scale` 190 across.
   player down there.
 - Tests: `DeepLayerGameTests.theHushedShoalsTakeTheirOwnColumns`, smoke `Deep: Hushed Shoals`, tour `hush`.
 
+## The Bone Shoals (2026-12-22, Rowen: "maybe 1 more deep biome ... good distinct and feature filled")
+A fourth deep biome, `bone_shoals`: where a great dragon fell through the deep layer and struck. It is a whale fall: something vast came
+down, and the deep has been living off it since. The design is Claude's (Rowen left it open). Config `deepLayer.boneShoals`.
+
+- **Where.** One at most in each 640-block cell (`cell`, `chance` 0.9), over open void only (no surface island above, no breach near). The deep
+  layer's shoals and the Hanging Waters keep off it. Shape: `terrain/Dragonfall` (pure), density step `endoverhaul:dragonfall`.
+- **The ground** is one shelf of Void Slate shattered into tilted plates, with cracks to the void between them, a trough where the body struck
+  and the ground thrown up on both sides of it; the plates at the edge have partly fallen away. Pale End Stone dust and lumps lie on it in
+  patches; they settle after every other feature (`dragonfall_dust`), and `EyrieGen.clear` keeps the surface's plants off, so nothing of the islands grows there.
+- **The skeleton** (`terrain/DragonBones`, pure) is about 185 blocks from horns to tail, one of a kind each time: walk up the
+  tail, through the ribs like a nave, along the neck into the skull. One wing's fingers bridge the cracks; the other is broken. Some ribs are
+  snapped. In the brain case stands a chest (`chests/dragonfall`: Dragon Marrow, wing membrane, now and then a Dragon Scale).
+- **The breath still in it** (`boneshoals/BoneBreath`). While someone is there, every `breathTicks` 3600 a pale star-gold light runs through the Marrow
+  Bones from the tail to the skull in `travelTicks` 260, creaking as it goes. The eyes light; the jaws draw air in and breathe out, `blowReach` 18
+  blocks, and push whoever stands before them. A little of the marrow swells full (`fullMost` 10), and pistons do not move it. The time comes from the game's clock and the seed, so nothing is saved.
+- **Dragon Marrow** (`boneshoals/DragonMarrow`), scooped by hand out of full Marrow Bone: fed to a beast of your own it heals 20 and adds 4 health for good, five
+  times. Pets with an owner, tamed horses and `#endoverhaul:takes_dragon_marrow` (Void Drifter, Yoked, Wick, young dragon) take it; whatever has eaten it no longer despawns, and a Drifter keeps it in its bucket. A Marrow Bone taken
+  home with Silk Touch is filled again by a bottle of Dragon's Breath.
+- **Bone Plumes** (`boneshoals/BonePlumeBlock`): tube worms with cyan crowns in colonies on the bones. They draw in when a player comes within 4.5 blocks (1.4
+  sneaking) or something brushes them; a comparator reads 15 out, 0 in, so one is a hidden proximity sensor. Picked while out; drawn in, only by shears.
+- **The Knucklebone** (`boneshoals/Knucklebone`, config `knucklebone`): a crab with gold eyes that wears a loose knuckle of the dragon (one in five a Bone
+  Block). A player who walks within `shyRange` 6 sees only a bone: it shuts itself in, solid, `shutDamage` 0.15 of any blow reaching it. Sneak, or hold out a house, and
+  it looks out. A Bone Block or a Skeleton Skull makes it move house: it leaves the old one with its hoard (`gameplay/knucklebone_hoard`, marrow six times in ten) and hoards
+  again for `hoardTicks`, a day. Hurt one and the rest within `rouseRange` 14 get up, knock on their houses and come for you; one alone fights for itself.
+  `KnuckleboneSpawner` brings them out near a player, `spawnCap` 7 to a skeleton. Model: `scripts/models/knucklebone.py`, `knucklebone_anims.py`. Film: `scripts/film.sh knucklebone`.
+- **Its look**: a pale grey haze of bone dust in place of the deep's teal (`fogColor`), white flecks sinking. Sounds and music: docs/16.
+- Tests: `DragonfallTest`, `BoneShoalsGameTests`, smoke `Deep: Bone Shoals`, tour `bones`. Textures: `scripts/bone-shoals-textures.py`.
+
 ## The Hanging Waters (2026-12-22, Rowen: "levitating water that sticks to the bottom of a lot of these islands ... lanes of water are connected to each other. And beneath that is the void")
 Rowen picked "4 or 5" of five mock-ups (lakes and lanes, or two levels with falls): this is 4, with 5 in places. Biome
 `hanging_waters`, every column with water in it. Shape: `terrain/HangingWaters` (pure), config `deepLayer.hangingWaters`; the world
@@ -181,6 +219,22 @@ is fed to it by `worldgen/HangingWatersSource`.
   cairn of the First and a chest (`chests/drowned_cairn`).
 - **Life** (`under/HangingWatersLife`): Tropical Fish in cyan, blue, purple and black, and Glow Squid, spawned near players. They
   turn back at the water's edge.
+- **Water kin** (`waterkin/`, Rowen 2026-12-22: "variants of the flying air mobs for the water ... like a species that evolved for two
+  different environments"): sisters of the sky's creatures (docs/22). Same ancestor, same first idea of a body; water changed the rest.
+  They come near players by their own spawner (`WaterKinSpawner`, config `deepLayer.waterKin`), steer themselves, and turn before the
+  water ends.
+  - They notice you and one another (`alive/FishCompany`, shared with the sky's fish, docs/22): clips `scripts/models/fish_moods.py`.
+  - **Tideray** (the Skyray's): a round, rippling disc instead of wings. A few trail one another low over the reefs and lie down on
+    them; come close without sneaking and one lifts off in a cloud of silt. Its wake tows a swimmer (Dolphin's Grace), as the
+    Skyrays' slipstream carries a glider. Prismarine Shard, sometimes.
+  - **Bellfish** (the Moonfish's): the clear skin is left only over the brow, a store of air round its gold heart, on a dark fish that
+    tapers to two veils (a barreleye; Rowen sent a first, plated one back). It comes to a swimmer under `breathBelow` 0.6 of their
+    air and gives it all, once; the brow hangs slack until it has gulped at the surface. It looks at the silt a Tideray stirs up,
+    flees a Reedlance's strike, and hides from what hurts it among a Deepwisp's threads, unstung. Pufferfish, sometimes.
+  - **Deepwisp** (the Puffwisp's): no gas to float on, so a bell that clenches to rise and sinks between strokes. It throws up what
+    swims over it (sneak and it doesn't), and its long threads sting and slow what swims under it. Breath Gel.
+  - **Reedlance** (the Skylance's): no room to race, so it waits upright and nose down among Void Tendrils, draws back into an S and
+    strikes at small fish (`#endoverhaul:reedlance_prey`; never a kept or named one). It never goes for a player. Raw Cod.
 - **Look**: `client/WaterSheen` shades the open faces, runs slow light over them and bright streaks down the falls (`fallGlow`), with spray where they land; under water the fog is `waterFogColor`.
 - Tests: `HangingWatersTest`, `DeepLayerGameTests.hangingWaterNeverFlowsOutOfItsShape`, smoke `Deep: Hanging Waters`
-  (stirs every open face of a lake), tour `waters`.
+  (stirs every open face of a lake), tour `waters` (`waters-kin` for the water kin), `WaterKinGameTests`.

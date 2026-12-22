@@ -63,13 +63,30 @@
           }
         ]
       }
+    },
+    "bone_shoals": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:bone_shoals"
+              }
+            }
+          }
+        ]
+      }
     }
   },
   "requirements": [
     [
       "deep_shelf",
       "hushed_shoals",
-      "hanging_waters"
+      "hanging_waters",
+      "bone_shoals"
     ]
   ]
 }

@@ -4,8 +4,8 @@ import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * The sky layer (docs/22, Rowen 2026-12-21: "build the air / sky biomes"): the End's top raised to y 447, four sky
- * biomes chosen by height (High Roost, the Halo, the Wyrm Cradle, the Starward Shoals), their islands, the Starveil that
+ * The sky layer (docs/22, Rowen 2026-12-21: "build the air / sky biomes"): the End's top raised to y 447, the sky
+ * biomes chosen by height (High Roost, the Halo, the Wyrm Cradle, the Moult, the Starward Shoals), their islands, the Starveil that
  * hides them from below, and the runtime rules (Breath Thermals, the veil catch, the sky chain, Stormglass, the Fixed
  * Star, the Elder Perch's scale offering). In {@link EndOverhaulConfig}'s STARTUP spec under {@code skyLayer}; its own
  * class so the big config file only gains a line.
@@ -124,6 +124,9 @@ public final class SkyConfig {
         NEST_REACH = b.comment("The Elder Perch: blocks from the nest's middle an offering counts.").defineInRange("nestReach", 6, 1, 32);
         SkyDressingConfig.define(b);
         SkyAerieConfig.define(b);
+        SkyMoultConfig.define(b);
+        SkyRuinsConfig.define(b);
+        SkyObservatoryConfig.define(b);
         SkyStormConfig.define(b);
         b.pop();
     }
@@ -207,7 +210,7 @@ public final class SkyConfig {
                 i(CRADLE_BOTTOM, 392), i(CRADLE_CELL, 112), d(CRADLE_CHANCE, 0.45),
                 i(SHOAL_CELL, 144), d(SHOAL_CHANCE, 0.6), d(SHOAL_CRYSTAL, 0.35), syMin, Math.max(syMin, i(SHOAL_Y_MAX, 380)),
                 tMin, Math.max(tMin, i(THERMALS_MAX, 6)), gapMin, Math.max(gapMin, i(CRAG_GAP_MAX, 20)), d(CRAG_STEP, 0.6), d(CRAG_LINKS, 0.8),
-                i(NEST_PILES, 4), chMin, Math.max(chMin, i(CHAIN_MAX, 9)), sgMin, Math.max(sgMin, i(SHOAL_GAP_MAX, 9)), SkyDressingConfig.params(biomeBottom()), SkyAerieConfig.params());
+                i(NEST_PILES, 4), chMin, Math.max(chMin, i(CHAIN_MAX, 9)), sgMin, Math.max(sgMin, i(SHOAL_GAP_MAX, 9)), SkyDressingConfig.params(biomeBottom()), SkyAerieConfig.params(), SkyMoultConfig.params(), SkyRuinsConfig.params(), SkyObservatoryConfig.params());
         if (EndOverhaulConfig.STARTUP_SPEC.isLoaded()) cache = p;
         return p;
     }

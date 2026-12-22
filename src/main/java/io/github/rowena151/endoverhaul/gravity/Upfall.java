@@ -37,7 +37,11 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  * {@link Entity#getGravity()} sees it), eased over {@code gravity.easeTicks}, and nobody rises faster than
  * {@code gravity.riseSpeed}, so a field with no ceiling over it bobs you at its top rather than flinging you at the sky.
  * Only players, the mounts they ride and those riding flip: never mobs on their own, never Void Drifters (a Drifter's rider
- * keeps the Drifter's gravity), never anyone gliding on an Elytra. The held Gravity Crystal flips its holder the same way.
+ * keeps the Drifter's gravity). The held Gravity Crystal flips its holder the same way.
+ *
+ * <p>Someone gliding on an Elytra is pulled up too, and keeps their speed: the glide itself turns over ({@link #glide}), so
+ * climbing gathers speed and diving spends it, while the view stays the right way up. Touching the ceiling is their landing:
+ * the wings fold and they stand on it head-down. They leave a field flying as they were, with no Slow Falling.
  *
  * <p>Leaving a field gives Slow Falling and a guarded fall: until you next land, no fall counts for more than
  * {@code gravity.guardFallCap} blocks. Runtime only: fields are found from cluster POIs at play time, nothing is baked into
@@ -51,7 +55,13 @@ public final class Upfall {
     public static final String CRYSTAL = "endoverhaul.gravityCrystal";
 
     /** One crystal's field near an entity, as last looked up. */
-    private record Field(BlockPos pos, Direction way, double radius, double length, double behind) {
+    private record Field(BlockPos pos, Direction way, double radius, double length, double behind, boolean pushes) {
+        /** Whether {@code at} lies in the field grown by {@code reach} blocks every way. */
+        boolean by(Vec3 at, double reach) {
+            return FlipMath.inField(at.x - pos.getX() - 0.5, at.y - pos.getY() - 0.5, at.z - pos.getZ() - 0.5,
+                    way.getStepX(), way.getStepY(), way.getStepZ(), radius + reach, length + reach, reach);
+        }
+
         boolean holds(Vec3 at, boolean behindToo) {
             return FlipMath.inField(at.x - pos.getX() - 0.5, at.y - pos.getY() - 0.5, at.z - pos.getZ() - 0.5,
                     way.getStepX(), way.getStepY(), way.getStepZ(), radius, length, behindToo ? behind : 0);
@@ -61,6 +71,8 @@ public final class Upfall {
     /** What is known of an entity that may flip (server thread only). */
     private static final class State {
         boolean flipped;
+        /** Whether a beam on its side carries it ({@link Push}). */
+        boolean pushed;
         /** The fields that may reach it soon, and where, when and at which {@link #changes} they were looked up. */
         List<Field> near = List.of();
         Vec3 lookedAt;
@@ -73,6 +85,8 @@ public final class Upfall {
         double rise;
         /** The game time its guarded fall began and ends (0: none), and when the Slow Falling we gave it runs out (0: none of ours). */
         long guardFrom, guardUntil, slowUntil;
+        /** How many ticks of Slow Falling we last gave. */
+        int slowFor;
     }
 
     private static final Map<Entity, State> STATES = new WeakHashMap<>();
@@ -98,6 +112,11 @@ public final class Upfall {
         return e instanceof LivingEntity && e.getGravity() < 0;
     }
 
+    /** Whether {@code e} hangs head-down from its flipped gravity (on either side): not while it glides, when up stays up. */
+    public static boolean headDown(Entity e) {
+        return flipped(e) && !((LivingEntity) e).isFallFlying();
+    }
+
     /** Whether the cluster at {@code p} holds a field now: a grown one in the End, a placed one per config; whichever way it points. */
     public static boolean holdsField(Level level, BlockPos p, BlockState s) {
         if (!s.is(ModGravity.UPFALL_CLUSTER.get())) return false;
@@ -105,17 +124,18 @@ public final class Upfall {
         return !s.getValue(UpfallClusterBlock.NATURAL) && GravityConfig.placedWorksAnywhere();
     }
 
-    /** The field's {radius, length} in front of the cluster at {@code p}: a chandelier tip's, a grown cluster's or a placed one's. */
+    /** The field's {radius, length} in front of the cluster at {@code p}: a chandelier tip's, a grown cluster's or a placed one's, and more with veins round it. */
     public static double[] size(Level level, BlockPos p, BlockState s) {
         int span = s.getValue(UpfallClusterBlock.SPAN);
         if (span > 0) return new double[] {GravityConfig.beamFieldWidth(), span * UpfallClusterBlock.SPAN_STEP};
-        if (!s.getValue(UpfallClusterBlock.NATURAL)) return new double[] {GravityConfig.placedFieldWidth(), GravityConfig.placedFieldLength()};
+        double veins = UpfallVeins.scale(level, p, s.getValue(UpfallClusterBlock.FACING));
+        if (!s.getValue(UpfallClusterBlock.NATURAL)) return new double[] {GravityConfig.placedFieldWidth() * veins, GravityConfig.placedFieldLength() * veins};
         boolean prism = level.getBlockState(p.relative(s.getValue(UpfallClusterBlock.FACING).getOpposite())).is(ModGravity.UPFALL_CRYSTAL.get());
         double r = prism ? GravityConfig.prismFieldWidth() : GravityConfig.clusterFieldWidth();
         double d = prism ? GravityConfig.prismFieldLength() : GravityConfig.clusterFieldLength();
-        double scale = 1.0;
+        double scale = veins;
         if (level instanceof ServerLevel sl && level.dimension() == Level.END)
-            scale = FlipMath.lifeScale(io.github.rowena151.endoverhaul.domain.Domains.life(sl, p.getX() + 0.5, p.getZ() + 0.5), GravityConfig.quietFieldShare());
+            scale *= FlipMath.lifeScale(io.github.rowena151.endoverhaul.domain.Domains.life(sl, p.getX() + 0.5, p.getZ() + 0.5), GravityConfig.quietFieldShare());
         return new double[] {r * scale, d * scale};
     }
 
@@ -124,7 +144,7 @@ public final class Upfall {
         Direction way = s.getValue(UpfallClusterBlock.FACING);
         // rolling ground: a grown crystal on a ceiling still holds those walking the ceiling where it rises behind the crystal
         double behind = way == Direction.DOWN && s.getValue(UpfallClusterBlock.NATURAL) ? GravityConfig.ceilingReach() : 0;
-        return new Field(p.immutable(), way, sz[0], sz[1], behind);
+        return new Field(p.immutable(), way, sz[0], sz[1], behind, Push.pushes(s));
     }
 
     /** Whether the field of the cluster at {@code p} holds the point {@code at}. */
@@ -134,7 +154,7 @@ public final class Upfall {
 
     /** Whether any working Upfall field holds {@code at}. */
     public static boolean inField(ServerLevel level, Vec3 at) {
-        for (Field f : look(level, at, 0)) if (f.holds(at, false)) return true;
+        for (Field f : look(level, at, 0)) if (!f.pushes() && f.holds(at, false)) return true;
         return false;
     }
 
@@ -164,6 +184,7 @@ public final class Upfall {
         }
         boolean roof = false, asked = false;
         for (Field f : st.near) {
+            if (f.pushes()) continue;
             if (f.holds(at, false)) return true;
             if (!st.flipped || !f.holds(at, true)) continue;
             // behind the crystal: only someone already walking the ceiling, so nobody on the island's top is ever caught
@@ -176,6 +197,21 @@ public final class Upfall {
         return false;
     }
 
+    /** Whether a beam on its side carries {@code p} now; its client is told of the one it is near. */
+    private static boolean pushed(net.minecraft.server.level.ServerPlayer p, State st) {
+        Push.Beam near = null;
+        boolean in = false;
+        if (st.lookedIn == p.level()) for (Field f : st.near) {
+            if (!f.pushes() || !f.by(p.position(), Push.tellWithin())) continue;
+            boolean here = f.holds(p.position(), false);
+            if (near != null && !here) continue;
+            near = new Push.Beam(f.pos(), f.way(), (float) f.radius(), (float) f.length());
+            in |= here;
+        }
+        Push.tell(p, near);
+        return in && Push.takes(p);
+    }
+
     /** Whether something solid lies within a jump over {@code ent}'s head end. */
     private static boolean roofOver(ServerLevel level, Entity ent) {
         AABB b = ent.getBoundingBox();
@@ -185,17 +221,19 @@ public final class Upfall {
     /** Whether {@code e} is being carried by a field, or drifting down from one and not landed yet. */
     public static boolean carried(Entity e) {
         State st = STATES.get(e);
-        return st != null && (st.flipped || st.guardUntil > 0 && e.level().getGameTime() <= st.guardUntil);
+        return st != null && (st.flipped || st.pushed || st.guardUntil > 0 && e.level().getGameTime() <= st.guardUntil);
     }
 
     /** A crystal was set or turned: everyone looks their fields up again. */
     static void changed() {
         changes++;
+        UpfallVeins.forget();
     }
 
     /** The cluster at {@code p} is gone: everything in its field gets Slow Falling and a guarded fall, so a break is never a death. */
     public static void broken(ServerLevel level, BlockPos p, BlockState s) {
         changed();
+        UpfallVeins.starve(level, p, s.getValue(UpfallClusterBlock.FACING));
         if (!holdsField(level, p, s)) return;
         Field f = field(level, p, s);
         int ticks = GravityConfig.breakSlowFall();
@@ -217,6 +255,10 @@ public final class Upfall {
         if (ent.isPassenger()) {
             // The crystal cannot be used while riding (GravityCrystalItem), so mounting lets it go: no free flip after.
             if (ent instanceof Player p && crystalOn(p)) GravityCrystalItem.release(level, p);
+            if (ent instanceof net.minecraft.server.level.ServerPlayer p && STATES.get(p) instanceof State st && st.pushed) { // whoever mounts in a beam leaves it
+                st.pushed = false;
+                Push.tell(p, null);
+            }
             return;
         }
         if (ent instanceof Player p && crystalOn(p)) GravityCrystalItem.tickHeld(level, p);
@@ -240,16 +282,35 @@ public final class Upfall {
             st.lastY = ent.getY();
             st.lastWhen = now;
         }
-        boolean immune = ent instanceof io.github.rowena151.endoverhaul.entity.VoidDrifter || ent instanceof LivingEntity le && le.isFallFlying()
+        boolean immune = ent instanceof io.github.rowena151.endoverhaul.entity.VoidDrifter
                 || player && (((Player) ent).isSpectator() || ((Player) ent).getAbilities().flying);
         boolean crystal = player && crystalOn((Player) ent);
         boolean flip = !immune && (player || ridden) && (crystal || held(level, ent, st));
+        if (ent instanceof net.minecraft.server.level.ServerPlayer p) {
+            boolean pushed = pushed(p, st);
+            if (st.pushed && !pushed && !flip) soften(level, p, GravityConfig.leaveSlowFall());
+            st.pushed = pushed;
+            if (pushed) {
+                flip = false; // where a beam up meets one on its side, the one on its side takes over
+                lifted(p);
+                p.resetFallDistance();
+            }
+        }
         if (st.flipped && !flip) {
             int t = GravityConfig.leaveSlowFall();
             soften(level, ent, t);
             for (Entity r : ent.getIndirectPassengers()) soften(level, r, t);
         }
         st.flipped = flip;
+        // wings opened on the way down: they carry now, and our Slow Falling would make the glide endless
+        if (st.slowUntil > 0 && ent instanceof LivingEntity le && le.isFallFlying()) {
+            if (ours(le, st, now)) le.removeEffect(MobEffects.SLOW_FALLING);
+            st.slowUntil = 0;
+        }
+        if (crystalsNear(ent, st)) {
+            renew(level, ent, now);
+            for (Entity r : ent.getIndirectPassengers()) renew(level, r, now);
+        }
         if (flip) {
             lifted(ent);
             for (Entity r : ent.getIndirectPassengers()) lifted(r);
@@ -257,7 +318,9 @@ public final class Upfall {
         int ticks = flip ? FlipMath.easeTicks(st.rise, GravityConfig.riseSpeed(), GravityConfig.easeTicks()) : GravityConfig.easeTicks();
         ease(ent, flip, ticks);
         for (Entity r : ent.getIndirectPassengers()) ease(r, flip, ticks);
-        if (st.guardUntil > 0 && !flip) land(ent, st, now);
+        if (flip) return;
+        land(ent, ent, st, now);
+        for (Entity r : ent.getIndirectPassengers()) if (STATES.get(r) instanceof State rs) land(r, ent, rs, now);
     }
 
     /** A long rise is no cheating: the server's "floating too long" count starts over, or it would kick them as gravity turns back. */
@@ -273,22 +336,41 @@ public final class Upfall {
         State st = STATES.get(e);
         if (st == null) return;
         st.flipped = false;
+        st.near = List.of();
         st.lookedAt = null;
     }
 
     /**
      * Lets {@code e} down gently after a flip: {@code ticks} of Slow Falling, and a guarded fall (no landing counts for more
-     * than {@code gravity.guardFallCap} blocks) until it next lands, for {@code gravity.guardTicks} at most.
+     * than {@code gravity.guardFallCap} blocks) until it next lands, for {@code gravity.guardTicks} at most. A glider gets
+     * only the guarded fall. Public for tests.
      */
-    static void soften(ServerLevel level, Entity e, int ticks) {
+    public static void soften(ServerLevel level, Entity e, int ticks) {
         if (!(e instanceof LivingEntity le)) return;
         State st = STATES.computeIfAbsent(e, k -> new State());
         long now = level.getGameTime();
         st.guardFrom = now;
         st.guardUntil = now + Math.max(1, GravityConfig.guardTicks());
-        if (ticks <= 0) return;
-        if (!le.hasEffect(MobEffects.SLOW_FALLING) || ours(le, st, now)) st.slowUntil = Math.max(st.slowUntil, now + ticks);
+        if (ticks <= 0 || le.isFallFlying()) return;
+        if (!le.hasEffect(MobEffects.SLOW_FALLING) || ours(le, st, now)) {
+            st.slowUntil = Math.max(st.slowUntil, now + ticks);
+            st.slowFor = ticks;
+        }
         le.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, ticks, 0, false, true));
+    }
+
+    /** Whether {@code ent} is in or within {@code gravity.renewReach} blocks of a working field, as last looked up. */
+    private static boolean crystalsNear(Entity ent, State st) {
+        if (st.lookedIn != ent.level()) return false;
+        for (Field f : st.near) if (f.by(ent.position(), GravityConfig.renewReach())) return true;
+        return false;
+    }
+
+    /** Near the crystals our Slow Falling never runs low: at {@code gravity.slowFallRenewAt} of its time it starts over, and the guarded fall with it. */
+    private static void renew(ServerLevel level, Entity e, long now) {
+        State st = STATES.get(e);
+        if (st == null || st.slowUntil <= 0 || st.slowUntil - now > st.slowFor * GravityConfig.slowFallRenewAt()) return;
+        if (e instanceof LivingEntity le && ours(le, st, now)) soften(level, e, st.slowFor);
     }
 
     /** Whether the Slow Falling {@code le} has is what we gave it, not a potion that lasts longer. */
@@ -297,10 +379,11 @@ public final class Upfall {
         return has != null && st.slowUntil > 0 && has.getAmplifier() == 0 && !has.isInfiniteDuration() && now + has.getDuration() <= st.slowUntil + 20;
     }
 
-    /** Ends a guarded fall once {@code e} is down (or it ran out): what is left of our Slow Falling goes with it, so nobody walks off floating. */
-    private static void land(Entity e, State st, long now) {
+    /** Ends a guarded fall once {@code e}, or the mount that {@code stands} for it, is down (or it ran out): what is left of our Slow Falling goes with it, so nobody walks off floating. */
+    private static void land(Entity e, Entity stands, State st, long now) {
+        if (st.guardUntil <= 0) return;
         // the first ticks still see the ceiling it stood on as ground
-        boolean down = now - st.guardFrom > 10 && !flipped(e) && (e.onGround() || e.isInWater());
+        boolean down = now - st.guardFrom > 10 && !flipped(e) && (stands.onGround() || stands.isInWater());
         if (!down && now < st.guardUntil) return;
         st.guardUntil = 0;
         if (down && e instanceof LivingEntity le && ours(le, st, now)) le.removeEffect(MobEffects.SLOW_FALLING);
@@ -318,10 +401,36 @@ public final class Upfall {
 
     /** One tick of {@code e}'s own motion, on the side that moves it (a player's client): a field lifts only so fast, and catches a fast faller. */
     public static void steady(LivingEntity e) {
-        if (!e.isControlledByLocalInstance() || !flipped(e) || !hasModifier(e)) return;
+        if (Push.carry(e)) return;
+        if (!e.isControlledByLocalInstance() || !headDown(e) || !hasModifier(e)) return;
         Vec3 v = e.getDeltaMovement();
         double y = FlipMath.speed(v.y, GravityConfig.riseSpeed(), GravityConfig.fallBrake());
         if (y != v.y) e.setDeltaMovement(v.x, y, v.z);
+    }
+
+    /**
+     * One tick of {@code e}'s glide, on the side that moves it: {@code vanilla} as it is, or while its gravity is flipped the
+     * same glide upside down. {@code e} still has the speed it came into this tick with.
+     */
+    public static Vec3 glide(LivingEntity e, Vec3 vanilla) {
+        if (!flipped(e)) return vanilla;
+        Vec3 v = e.getDeltaMovement(), look = e.getLookAngle();
+        double[] n = FlipMath.glide(v.x, v.y, v.z, look.x, look.y, look.z, -e.getGravity(), GravityConfig.glideRiseSpeed());
+        return new Vec3(n[0], n[1], n[2]);
+    }
+
+    /**
+     * How far down {@code p} must move for its box to grow to {@code height}: vanilla grows it upward from where it is, so
+     * head-down on a ceiling it must sink by what the ceiling leaves no room for. Only a player's own client asks: the
+     * server keeps the short box until the client's lower position arrives, or it would stand in the rock and refuse every
+     * move until then.
+     */
+    public static double sink(Player p, float height) {
+        if (p.getAttributes() == null || p.isPassenger() || !headDown(p) || !hasModifier(p)) return 0;
+        double more = height - p.getBbHeight();
+        if (more <= 0) return 0;
+        double room = Entity.collideBoundingBox(p, new Vec3(0, more, 0), p.getBoundingBox(), p.level(), List.of()).y;
+        return room >= more ? 0 : more - room + 1.0E-4;
     }
 
     private static boolean hasPlayer(Entity vehicle) {
@@ -354,10 +463,10 @@ public final class Upfall {
         }
     }
 
-    /** A flipped player's eye sits near its box's bottom (its head hangs down), on both sides. */
+    /** A head-down player's eye sits near its box's bottom, on both sides. */
     private static void onSize(EntityEvent.Size e) {
         if (!(e.getEntity() instanceof Player p) || p.getAttributes() == null) return;
-        if (!(p.getAttribute(Attributes.GRAVITY) instanceof AttributeInstance g) || g.getModifier(MODIFIER) == null || p.getGravity() >= 0) return;
+        if (!(p.getAttribute(Attributes.GRAVITY) instanceof AttributeInstance g) || g.getModifier(MODIFIER) == null || !headDown(p)) return;
         var size = e.getNewSize();
         e.setNewSize(size.withEyeHeight(FlipMath.flippedEye(size.height(), size.eyeHeight())));
     }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Tear Cube's moods: doze (a puddle, its core sunk in it), doze_in, wake, perk, greet and play, over the first pose
+"""The Tear Cube's moods: doze (a puddle, its core sunk in it), doze_in, wake, perk, look_up, greet and play, over the first pose
 of its idle (moments.Moments). The skin moves first and the inside follows a beat behind, as in tear_cube_anims.py; the
 core's steady turn and the motes' orbits are the life layer's.
 
@@ -133,6 +133,21 @@ def main():
         lean(p, -5 * a, 0)
         return p
 
+    def look_up(t):
+        """Something great goes over: it tips back off its front edge, drawn up tall, the core risen to the top and
+        swelling as it stares; a shudder runs down it, and it comes down flat on its base."""
+        p = {}
+        up = sst(0.04, 0.34, t) * (1 - sst(1.18, 1.44, t))
+        c = sst(0.12, 0.46, t) * (1 - sst(1.2, 1.5, t))
+        fear = window(t, 0.66, 0.8, 1.1, 1.22)
+        ring = settle(t, 1.42, 1, 4, 6.5) * (1 - ss(1.56, 1.68, t))
+        body(p, 0.18 * up - 0.10 * fear + 0.03 * fear * math.sin(TAU * t / 0.09) - 0.16 * ring, 0.5 * c - 0.4 * fear, 0, 0.5 * up)
+        lean(p, -13 * up, 1.2 * fear * math.sin(TAU * t / 0.11))
+        scl(p, "core", *[1 + 0.3 * c] * 3)
+        spread(p, 0.4 * c - 0.5 * fear, 0.4 * c)
+        drips(p, 1, 1 + 0.9 * up)
+        return p
+
     def greet(t):
         """To another cube: it gathers, reaches up and over toward it on its front edge, its core pressed to that side
         and flaring twice, and rocks back flat with a wobble."""
@@ -175,7 +190,7 @@ def main():
     sleep = clips["doze"]
     clips["doze_in"] = m.once(1.7, doze_in, fps=30, end=sleep, loop="hold", over={}, ease=0.1)
     clips["wake"] = m.once(1.2, wake, fps=40, start=sleep, over={}, ease=0.1)
-    for n, length, fn in (("perk", 0.6, perk), ("greet", 1.2, greet), ("play", 2.0, play)):
+    for n, length, fn in (("perk", 0.6, perk), ("look_up", 1.7, look_up), ("greet", 1.2, greet), ("play", 2.0, play)):
         clips[n] = m.once(length, fn, fps=50 if n == "perk" else 40, ease=0.06)
     write(M, clips)
 

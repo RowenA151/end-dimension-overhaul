@@ -1,0 +1,35 @@
+package io.github.rowena151.endoverhaul.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
+import java.util.Locale;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
+
+/** The Knucklebone's model (GeckoLib, scripts/models/knucklebone.py), in the one of its three houses it wears. */
+public class KnuckleboneRenderer extends GeoEntityRenderer<Knucklebone> {
+    public KnuckleboneRenderer(EntityRendererProvider.Context ctx) {
+        super(ctx, new NamedGeoModel<>(Knucklebone.MODEL));
+        shadowRadius = 0.45F;
+        addRenderLayer(new AutoGlowingGeoLayer<>(this)); // its eyes
+    }
+
+    @Override
+    public void preRender(PoseStack pose, Knucklebone k, BakedGeoModel model, MultiBufferSource buffers, VertexConsumer buffer, boolean isReRender,
+            float partialTick, int light, int overlay, int colour) {
+        // Bones are shared by every Knucklebone on this model: each shows its own house.
+        for (Knucklebone.House h : Knucklebone.House.values())
+            getGeoModel().getBone("shell_" + h.name().toLowerCase(Locale.ROOT)).ifPresent(b -> b.setHidden(h != k.house()));
+        super.preRender(pose, k, model, buffers, buffer, isReRender, partialTick, light, overlay, colour);
+    }
+
+    /** It goes down by its own death animation, not vanilla's sideways tip. */
+    @Override
+    protected float getDeathMaxRotation(Knucklebone k) {
+        return 0.0F;
+    }
+}

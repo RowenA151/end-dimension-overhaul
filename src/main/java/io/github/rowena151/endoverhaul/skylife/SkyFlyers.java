@@ -40,7 +40,7 @@ public final class SkyFlyers {
 
     private static SkySpawner.Kind kind(String id, Supplier<? extends EntityType<? extends Mob>> type, SkyFlyersConfig.Spawns s, double w, double h) {
         return SkySpawner.register(SkySpawner.kind(id, type).in(SkyLayout.Biome.STARWARD_SHOALS, s::capShoals).in(SkyLayout.Biome.HALO, s::capHalo)
-                .in(SkyLayout.Biome.WYRM_CRADLE, s::capCradle).in(SkyLayout.Biome.HIGH_ROOST, s::capRoost).every(s::interval, s::chance)
+                .in(SkyLayout.Biome.WYRM_CRADLE, s::capCradle).in(SkyLayout.Biome.HIGH_ROOST, s::capRoost).in(SkyLayout.Biome.MOULT, s::capMoult).every(s::interval, s::chance)
                 .distance(s::min, s::max, false).count(s::countMin, s::countMax).air(() -> w, () -> h).clearOfPerch());
     }
 

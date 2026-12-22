@@ -1,0 +1,36 @@
+{
+  "parent": "endoverhaul:under_the_islands",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:marrow_bone"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.bone_shoals.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.bone_shoals.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "entered": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:bone_shoals"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -49,20 +49,26 @@ public enum Moment implements StringRepresentable {
     HOME_FIELD_BUD("home_field_bud"),
     /** A Scutter they fed Chorus Fruit dug up a find. */
     SCUTTER_DIG("scutter_dig"),
+    /** A Knucklebone moved into a house they gave it. */
+    KNUCKLEBONE_MOVED("knucklebone_moved"),
     /** Sank into a First well's liquid and was carried through the Lattice (first.WellSink). */
     WELL_ENTERED("well_entered"),
     /** Handed a Wellkeeper the whole of what its well asked that day (first.WellAskOffer). */
     WELL_ASK_ANSWERED("well_ask_answered"),
     /** Broke a wild Wyrm Egg on a brood rock in the sky, and drew its Wyrms. */
     BROOD_ROBBED("brood_robbed"),
-    /** Locked a Fixed Star as their star. */
-    FIXED_STAR_LOCKED("fixed_star_locked"),
+    /** Touched a Fixed Star, so the Lattice shows it to them from anywhere. */
+    FIXED_STAR_TOUCHED("fixed_star_touched"),
     /** Fought in a dungeon's trial that was cleared, and was owed its vault. */
     TRIAL_CLEARED("trial_cleared"),
     /** Took the chains off a satellite's gate to the Eyrie with a Threshold Key. */
     GATE_UNCHAINED("gate_unchained"),
     /** Glided a long way along a Skyray flyway without leaving it (migration.Migrations). */
-    FLYWAY_RIDDEN("flyway_ridden");
+    FLYWAY_RIDDEN("flyway_ridden"),
+    /** Slipped out of a Second Skin and a hunter went for it. */
+    SKIN_LEFT("skin_left"),
+    /** Took the Elytra out of an open Moth Cocoon. */
+    WINGS_TAKEN("wings_taken");
 
     public static final Codec<Moment> CODEC = StringRepresentable.fromEnum(Moment::values);
 

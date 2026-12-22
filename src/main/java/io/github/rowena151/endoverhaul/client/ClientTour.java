@@ -1340,23 +1340,24 @@ public final class ClientTour {
             STOPS.add(new Stop("anim-dragon-floor", List.of(
                     ow1 + "fill " + (dx - 16) + " " + dy + " " + (dz - 12) + " " + (dx + 16) + " " + dy + " " + (dz + 12) + " minecraft:smooth_stone"), 20));
             // clip, frames, ticks between frames
-            Object[][] dshots = {{"perch_idle", 1, 1}, {"perch_wing_stretch", 8, 12}, {"perch_roar", 7, 9}, {"land", 11, 5},
-                    {"takeoff", 9, 5}, {"fly", 9, 3}, {"fly_loose", 8, 12}, {"hover", 5, 6}, {"glide", 1, 1}, {"bank_left", 2, 40},
-                    {"strafe", 7, 7}, {"charge_windup", 5, 6}, {"breath", 8, 9}, {"replant", 7, 8}, {"lie_down", 9, 10},
-                    {"rest_curled", 2, 80}, {"wake_up", 8, 9}, {"resummon", 9, 10}};
+            Object[][] dshots = {{"perch_idle", 1, 1}, {"wing_stretch+perch_idle", 8, 12}, {"perch_roar+perch_idle", 7, 9}, {"land", 11, 5},
+                    {"takeoff", 9, 5}, {"fly", 9, 3}, {"fly_tired", 8, 4}, {"hover", 5, 6}, {"glide", 1, 1}, {"bank_left+glide", 1, 1},
+                    {"dive", 2, 10}, {"breath+perch_idle", 8, 9}, {"replant+perch_idle", 7, 8}, {"lie_down", 9, 10},
+                    {"rest_curled", 2, 80}, {"wake_up", 8, 9}, {"walk", 8, 5}, {"warn", 2, 20}, {"resummon", 9, 10}};
             // A dragon outside its cluster's record leaves on its 100th tick, so each frame is a fresh dragon shot
             // `wait` ticks into its clip (the clip starts when it is summoned).
             for (Object[] dshot : dshots) {
                 String a = (String) dshot[0];
                 int frames = (Integer) dshot[1], gap = (Integer) dshot[2];
                 for (int f = 0; f < frames; f++)
-                    STOPS.add(new Stop("anim-dragon-" + a + "-" + f, List.of("kill @e[type=endoverhaul:cluster_dragon]",
+                    STOPS.add(new Stop("anim-dragon-" + a.replace('+', '-') + "-" + f, List.of("kill @e[type=endoverhaul:cluster_dragon]",
                             ow1 + "summon endoverhaul:cluster_dragon " + (dx + 0.5) + " " + (dy + 1 + io.github.rowena151.endoverhaul.dragon.ClusterDragon.DROP) + " " + (dz + 0.5)
                                     + " {NoAI:1b,PersistenceRequired:1b,CustomName:'\"anim:" + a + "\"'}", dview), Math.min(95, 8 + f * gap)));
             }
             STOPS.add(new Stop("anim-dragon-clear", List.of("kill @e[type=endoverhaul:cluster_dragon]"), 20));
         }
         if (has(onlys, "st-lean")) StructTourLean.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-under")) StructTourUndercroft.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-cities")) StructTourCities.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-strong")) StructTourKeeper.strongholdStops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-keeper")) StructTourKeeper.keeperStops(server, "st-keeper", (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
@@ -1379,6 +1380,7 @@ public final class ClientTour {
         if ((has(onlys, "st-extra") || has(onlys, "st-heart")))
             StructTourExtras.stops(server, onlys.stream().filter(o -> o.startsWith("st-extra") || o.startsWith("st-heart")).findFirst().orElseThrow(), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "hush")) HushedShoalsTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the deep layer's sculk
+        if (has(onlys, "bones")) BoneShoalsTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the deep layer's fallen dragon
         if (has(onlys, "waters")) HangingWatersTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the deep layer's water
         if (has(onlys, "stray")) HangingWatersTour.stray(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Void Tendrils under ordinary islands
         if (has(onlys, "swim")) SwimTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // swimming in the End's water and tears
@@ -1387,6 +1389,7 @@ public final class ClientTour {
         if (has(onlys, "inv")) InvertedShelfTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "wfx")) WorldFixesTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Dec 21 world fixes
         if (has(onlys, "ctower")) TowerTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the crystal towers, one of each kind
+        if (has(onlys, "citylift")) CityLiftTour.stops(server, l, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the crystal towers, one of each kind
         if (has(onlys, "sight")) FirstSightTour.stops(server, ax, az, c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20
         if (has(onlys, "pk")) IrisPackTour.stops(c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: under a real shader pack
         if (has(onlys, "seen")) SeenTour.stops(server, ax, az, c, e, first(onlys, "seen"), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
@@ -1410,6 +1413,7 @@ public final class ClientTour {
         if (has(onlys, "music")) MusicTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/16: which piece plays where
         if (has(onlys, "ambience")) AmbienceTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/16: what each biome sounds like
         if (has(onlys, "trial")) TrialTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Trial Core and Vault looks
+        if (has(onlys, "cocoon")) CocoonTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the Moth Cocoon and a ship's wings
         if (has(onlys, "textures")) TextureTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // redrawn block and item textures
         if (has(onlys, "guide")) GuideTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the guide book and creative tabs
         if (has(onlys, "maps")) MapTour.stops(ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: portal icons in the map mods
@@ -1700,6 +1704,22 @@ public final class ClientTour {
         }));
         STOPS.add(new Stop("lattice-ride-2", List.of(), 30));
         STOPS.add(new Stop("lattice-ride-look", List.of(), 16, () -> perTick = ClientTour::lookAtPassingWell));
+        STOPS.add(new Stop("lattice-ride-star", List.of(), 16, () -> perTick = () -> lookAtFixedStar(false)));
+        STOPS.add(new Stop("lattice-ride-star-open", List.of(), 16, () -> perTick = () -> lookAtFixedStar(true)));
+    }
+
+    /** The tourist's gaze on the first Fixed Star of their sky; {@code known}: as one who has touched it. */
+    private static void lookAtFixedStar(boolean known) {
+        var p = player0();
+        if (p == null) return;
+        var trip = p.getData(io.github.rowena151.endoverhaul.registry.ModLattice.TRIP);
+        if (!trip.active()) return;
+        int[] s = io.github.rowena151.endoverhaul.travel.LatticeRoad.stars(p, trip);
+        if (s.length < 3) return;
+        if (known) p.setData(io.github.rowena151.endoverhaul.registry.ModLattice.KNOWN_STARS,
+                io.github.rowena151.endoverhaul.skylayer.KnownStars.of(p).with(s[0], s[1]));
+        var c = io.github.rowena151.endoverhaul.travel.LatticeRoad.starDirs(List.<int[]>of(new int[] {s[0], s[1]}), trip.x(), trip.z(), trip.targetX(), trip.targetZ()).get(0);
+        p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), (float) Math.toDegrees(Math.atan2(-c.x(), c.z())), (float) -Math.toDegrees(Math.asin(c.y())));
     }
 
     /** The tourist's gaze on the nearest passing well that can be picked, as a player tracking it would hold it. */

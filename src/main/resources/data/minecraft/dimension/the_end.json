@@ -24,6 +24,10 @@
           "biome": "endoverhaul:halo"
         },
         {
+          "rule": "endoverhaul:moult",
+          "biome": "endoverhaul:moult"
+        },
+        {
           "rule": "endoverhaul:wyrm_cradle",
           "biome": "endoverhaul:wyrm_cradle"
         },
@@ -54,6 +58,10 @@
         {
           "rule": "endoverhaul:inverted_shelf",
           "biome": "endoverhaul:inverted_shelf"
+        },
+        {
+          "rule": "endoverhaul:bone_shoals",
+          "biome": "endoverhaul:bone_shoals"
         },
         {
           "rule": "endoverhaul:hanging_waters",

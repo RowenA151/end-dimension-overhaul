@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "endoverhaul:block/dragon_slough",
+        "weight": 4
+      },
+      {
+        "model": "endoverhaul:block/dragon_slough_1"
+      },
+      {
+        "model": "endoverhaul:block/dragon_slough_2"
+      }
+    ]
+  }
+}

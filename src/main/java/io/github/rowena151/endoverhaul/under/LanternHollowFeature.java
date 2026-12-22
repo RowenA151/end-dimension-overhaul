@@ -91,7 +91,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
     private static boolean dress(WorldGenLevel level, ClusterLattice l, CaveSites.Site s, int x0, int z0, RandomSource r) {
         boolean alive = EndBiomes.potential(l, s.x(), s.z()) >= UnderConfig.lanternAlivePotential();
         EndZones.Zone host = EndBiomes.zone(l, s.x(), s.z());
-        boolean any = mouth(level, s, x0, z0, host);
+        boolean any = mouth(level, s, x0, z0, host) | CaveLandmarks.place(level, s, x0, z0);
         double reach = Math.max(s.rx(), s.rz()) * 1.2 + 2;
         if (x0 + 16 < s.x() - reach || x0 > s.x() + reach || z0 + 16 < s.z() - reach || z0 > s.z() + reach) return any;
         CaveWalls.paint(level, s, x0, z0);
@@ -100,6 +100,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
         any |= roosts(level, s, x0, z0, alive, r);
         any |= rootlets(level, s, x0, z0);
         any |= sacs(level, s, x0, z0, alive ? UnderConfig.lanternAliveSacs() : UnderConfig.lanternQuietSacs());
+        any |= cocoons(level, s, x0, z0, alive);
         if (in(s.x(), s.z(), x0, z0)) {
             niche(level, s, r);
             DRESSED.addFirst(new BlockPos(s.x(), s.floor(), s.z()));
@@ -166,6 +167,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
             if (clear) spots.add(new int[] {x, z});
         }
         for (int[] p : patches) spots.add(new int[] {p[0], p[1]});
+        java.util.Map<BlockPos, BlockState> hung = hung(level, s, x0, z0, m);
         for (int[] q : spots) {
             int x = q[0], z = q[1];
             if (!in(x, z, x0, z0)) continue;
@@ -174,6 +176,9 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
             level.setBlock(m.set(x, y, z), Blocks.END_STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
             if (!level.getBlockState(m.set(x, y + 1, z)).isAir()) level.setBlock(m, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             ChorusFlowerBlock.generatePlant(level, m.set(x, y + 1, z), grow, 6);
+            hung.forEach((at, roost) -> {
+                if (level.getBlockState(at) != roost) level.setBlock(at, roost, Block.UPDATE_CLIENTS);
+            });
             if (UnderConfig.gardenOpenFlowers()) open(level, x, y + 1, z, m);
         }
         if (host == EndZones.Zone.GROVE && in(gx, gz, x0, z0)) {
@@ -322,6 +327,20 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
         return out;
     }
 
+    /** The roosts the neighbouring chunks have hung already, with their twigs: a chorus plant's top grows into whatever is over it (Dec 22, seed 77: one took a roost's place). */
+    private static java.util.Map<BlockPos, BlockState> hung(WorldGenLevel level, CaveSites.Site s, int x0, int z0, BlockPos.MutableBlockPos m) {
+        java.util.Map<BlockPos, BlockState> out = new java.util.HashMap<>();
+        for (int[] spot : roostSpots(EndLattice.activeOrNull(), s))
+            for (int[] c : roostCandidates(s, spot)) {
+                if (Math.abs((c[0] >> 4) - (x0 >> 4)) > 1 || Math.abs((c[1] >> 4) - (z0 >> 4)) > 1) continue;
+                for (int y = s.floor(); y <= s.top() + 8; y++) {
+                    BlockState b = level.getBlockState(m.set(c[0], y, c[1]));
+                    if (b.is(ModUnder.MOTH_ROOST.get()) || b.is(ModChorusWood.CHORUS_FENCE.get())) out.put(m.immutable(), b);
+                }
+            }
+        return out;
+    }
+
     /** The real ceiling over column (x, z): the lowest air with rock over it, looking down from a little over the dome's maths; MIN_VALUE where uncut. */
     private static int ceiling(WorldGenLevel level, CaveSites.Site s, int x, int z, BlockPos.MutableBlockPos m) {
         return ceiling(level, s, x, z, m, false);
@@ -424,6 +443,54 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
                     any = true;
                 }
                 break;
+            }
+        }
+        return any;
+    }
+
+    /** A cocoon planned on the wall {@code out} of the middle, {@code side} blocks to the side of it, at height {@code y}. */
+    public record CocoonSpot(Direction out, int side, int y, int stage) {}
+
+    /** The hollow's cocoons as its seed plans them. */
+    public static java.util.List<CocoonSpot> cocoonSpots(CaveSites.Site s) {
+        SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0xC0C0L));
+        java.util.List<CocoonSpot> out = new java.util.ArrayList<>();
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            boolean here = r.nextDouble() < io.github.rowena151.endoverhaul.config.CocoonConfig.hollowChance();
+            CocoonSpot c = new CocoonSpot(d, r.nextInt(-3, 4), s.floor() + 3 + r.nextInt(3), r.nextInt(2));
+            if (here) out.add(c);
+        }
+        return out;
+    }
+
+    /**
+     * Cocoons the hollow's moths have spun: on each of its four sides, with {@code cocoon.hollowChance}, one on the first
+     * wall outward from the middle, a stage or two grown and glowing where there is life. A player who finds one learns
+     * what a well-fed moth turns into.
+     */
+    private static boolean cocoons(WorldGenLevel level, CaveSites.Site s, int x0, int z0, boolean alive) {
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        boolean any = false;
+        for (CocoonSpot c : cocoonSpots(s)) {
+            Direction d = c.out();
+            int y = c.y(), side = c.side(), stage = alive ? c.stage() : 0;
+            boolean open = false;
+            for (int i = 2; i < Math.max(s.rx(), s.rz()) * 1.3 + 2; i++) {
+                int x = s.x() + d.getStepX() * i + d.getStepZ() * side, z = s.z() + d.getStepZ() * i + d.getStepX() * side;
+                if (Math.abs((x >> 4) - (x0 >> 4)) > 1 || Math.abs((z >> 4) - (z0 >> 4)) > 1) continue; // another chunk's to look at
+                if (level.getBlockState(m.set(x, y, z)).isAir()) {
+                    open = true;
+                    continue;
+                }
+                boolean wall = level.getBlockState(m).isFaceSturdy(level, m, d.getOpposite());
+                BlockPos at = m.relative(d.getOpposite());
+                if (open && wall && in(at.getX(), at.getZ(), x0, z0) && level.getBlockState(at.below()).isAir()) {
+                    level.setBlock(at, ModUnder.MOTH_COCOON.get().defaultBlockState().setValue(io.github.rowena151.endoverhaul.moth.MothCocoonBlock.FACING, d.getOpposite())
+                            .setValue(io.github.rowena151.endoverhaul.moth.MothCocoonBlock.STAGE, stage)
+                            .setValue(io.github.rowena151.endoverhaul.moth.MothCocoonBlock.LIT, alive), Block.UPDATE_CLIENTS);
+                    any = true;
+                }
+                if (wall) break; // past a stem or a vine, on to the wall
             }
         }
         return any;

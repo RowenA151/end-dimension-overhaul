@@ -70,6 +70,16 @@ public final class LookConfig {
             "The biome fog colour times this is the End's fog under the open sky (vanilla 0.15). Higher: a lighter haze at the horizon.");
     public static final Num FOG_SCALE_CAVE = d("endSky", "caveFogScale", 0.26, 0.0, 1.0, "The same inside a cave.");
     public static final Num SKY_BRIGHT = d("endSky", "skyBrightness", 1.0, 0.0, 4.0, "The sky dome's colour (the biome's sky colour) times this.");
+    public static final Num CLOUD_LIGHT = t("clouds", "light", 1, 0, 1, "1: the storm clouds are lit by their own shape, fade with distance and are soft where they meet the land (the numbers below). 0: flat faces, as fast as can be (footShade and the heaps of far storms stay).");
+    public static final Num CLOUD_FOLDS = d("clouds", "folds", 0.75, 0.0, 1.0, "How dark the folds between a cloud's heaps are.");
+    public static final Num CLOUD_CRESTS = d("clouds", "crests", 0.8, 0.0, 4.0, "How much light the crests of its heaps catch.");
+    public static final Num CLOUD_CREST_COLOUR = t("clouds", "crestColour", 0xE6DCFF, 0, 0xFFFFFF, "That light's colour (0xRRGGBB).");
+    public static final Num CLOUD_RELIEF_SIZE = d("clouds", "reliefSize", 14.0, 1.0, 64.0, "How broad the folds and crests are, blocks.");
+    public static final Num CLOUD_BILLOWS = d("clouds", "billows", 0.13, 0.0, 1.0, "How much lighter and darker patches of a cloud are than the rest.");
+    public static final Num CLOUD_BODY = d("clouds", "body", 0.7, 0.05, 1.0, "Where this much of a cloud's boxes covers what is behind, it is solid cloud; thinner, it is a soft edge (1: as thin as the boxes make it).");
+    public static final Num CLOUD_FOOT = d("clouds", "footShade", 0.3, 0.0, 1.0, "How much darker each box's sides are at the foot than at the top.");
+    public static final Num CLOUD_AIR = d("clouds", "airDistance", 1100.0, 0.0, 16384.0, "How far off a cloud has mostly melted into the sky behind it, blocks (0: never).");
+    public static final Num CLOUD_CONTACT = d("clouds", "contact", 7.0, 0.0, 64.0, "A cloud thins over this many blocks before the land it touches (0: cut off in a line).");
     public static final Num FAR_AIR = d("endSky", "farAir", 1.0, 0.0, 1.0,
             "With Distant Horizons: the End's own air over its far land, which fades with distance into the sky behind it in place of that mod's fog (0: that mod's own fog; between, thinner air).");
     public static final Num FAR_AIR_START = d("endSky", "farAirStart", 96, 0, 4096, "How far off that air starts, blocks.");
@@ -126,8 +136,13 @@ public final class LookConfig {
     public static final Num DRIFTER_TRAIL_OPACITY = d("drifter", "trailOpacity", 0.7, 0.0, 1.0, "Client: how solid those trails are at full speed.");
     public static final Num DRIFTER_SPARKS = d("drifter", "glideSparks", 0.35, 0.0, 4.0, "Client: sparks a gliding Void Drifter sheds from its tail each tick.");
     public static final Num DRIFTER_FLARE = d("drifter", "flareDegrees", 22.0, 0.0, 60.0, "Client: how far its fins flare as a glide opens, as it pulls up, and now and then on the way down.");
+    public static final Num DRIFTER_WING = d("drifter", "wingSize", 1.0, 0.0, 2.0, "Client: size of the small wings a Void Drifter unfolds from under its fins as it glides (0: none).");
     public static final Num DRIFTER_FED = t("drifter", "fedTicks", 34, 0, 200, "Client: ticks the light of a berry takes to run through a Void Drifter that was fed (0: none).");
     public static final Num CITY_GLOW = d("glow", "cityFolk", 1.0, 0.0, 1.0, "Strength of the light in the Wick's cage and lamp, and of its eyes and the Stilled's.");
+    public static final Num BREWER_GLOW = d("glow", "brewer", 1.0, 0.0, 1.0, "Strength of the End Brewer's and the Ingestor's glints (eyes, stopper, buds, the shine on their glass).");
+    public static final Num BREW_LIGHT = d("glow", "brewLight", 5.0, 0.0, 15.0, "The light a Brewer's or an Ingestor's brew gives itself, so it shows in the dark (light levels).");
+    public static final Num BREW_LIGHT_BUSY = d("glow", "brewLightBusy", 10.0, 0.0, 15.0, "The same while a Brewer is brewing.");
+    public static final Num CHANGE_FLASH = d("glow", "changeFlash", 0.65, 0.0, 1.0, "How white a Brewer goes at the moment it becomes an Ingestor, and back.");
     public static final Num GLOW_FAR = d("glow", "farBoost", 2.0, 0.0, 6.0,
             "Extra strength the dragons' glow gains with distance (none within 32 blocks, all of it from 96), so their shape still reads when the lines are thinner than a pixel.");
     public static final Num GLOW_FLARE = d("glow", "keeperFlare", 2.0, 0.0, 6.0, "How brightly the Threshold Keeper's chain, or its Eye, burns as it winds up a blow.");
@@ -135,6 +150,14 @@ public final class LookConfig {
     public static final Num GLOW_GATHER = d("glow", "gather", 2.5, 0.0, 6.0, "Extra strength the dragon's glow builds up to as it gathers an attack.");
     public static final Num GLOW_SLAB = d("glow", "custodianSlab", 1.1, 0.0, 6.0, "How brightly the seams of a Custodian's slab shine when it is about to fall (past 1 is brighter still).");
     public static final Num GLOW_PULSE = d("glow", "pulse", 0.18, 0.0, 1.0, "How much the glows breathe (0: steady).");
+
+    // ---- the small sounds between a creature's calls (client/SmallSounds) ----
+    public static final Num SMALL_VOLUME = d("smallSounds", "volume", 1.0, 0.0, 1.0, "How loud creatures breathe, stir and murmur between their calls (0: not at all).");
+    public static final Num SMALL_VOICES = t("smallSounds", "creatures", 7, 0, 64, "Only this many creatures make them at once, the nearest.");
+    public static final Num SMALL_PER_KIND = t("smallSounds", "ofOneKind", 3, 0, 64, "And only this many of one kind, so a herd never becomes a wall of noise.");
+    public static final Num SMALL_HERD = d("smallSounds", "herdFade", 0.65, 0.0, 1.0, "The second of a kind is this much as loud as the nearest, the third this much again.");
+    public static final Num SMALL_QUIET = t("smallSounds", "quietTicks", 30, 0, 400, "Ticks a creature doesn't breathe out loud or murmur after a call.");
+    public static final Num CALL_GAP = t("smallSounds", "callGapTicks", 8, 0, 200, "Creatures of one kind call at least this many ticks apart; one that would call at the same time waits its turn (0: all at once if they like).");
 
     // ---- the dragon's ground marks (server) ----
     public static final Num MARK_SCALE = d("marks", "scale", 1.6, 0.2, 6.0, "A glowing mote's size (a chain's gold), times the attack's own.");

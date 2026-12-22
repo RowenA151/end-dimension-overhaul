@@ -88,9 +88,13 @@ function cityPlan(seed=5){
   for (let y=8;y<=15;y++) put(10,y,22,'pil','ship'); for (let x=7;x<=13;x++) put(x,13,22,'trim','ship');
   for (let x=8;x<=12;x++) for (let y=8;y<=10;y++) if (!(x>8 && x<12 && y<10)) put(x,y,28,'pur','ship');
   put(10,9,15,'rod','ship'); put(10,16,22,'rod','ship');
+  for (const [dx,dz] of [[-2,-2],[2,-2],[-2,2],[2,2]]){ put(-11+dx,24,dz,'pil','fatTop'); put(-11+dx,25,dz,'pil','fatTop'); put(-11+dx,26,dz,'rod','fatTop'); } // the lit posts round the altar
   return V;
 }
 const PLAN = cityPlan(5);
+const PLAN_AT = new Map(PLAN.map(v => [v.x+','+v.y+','+v.z, v]));
+// a rod falls with whatever it stood on
+const cityStands = (v, st) => { if (!cityLook(v, st)) return false; const u = v.k === 'rod' && PLAN_AT.get(v.x+','+(v.y-1)+','+v.z); return !u || cityStands(u, st); };
 const lightK = k => k === 'glass' || k === 'rod';
 // What a block looks like: null when it has fallen away. st = {am: dressed in amethyst, front: chunks behind it are decayed, gen: generated decayed}
 function cityLook(v, st){
@@ -99,17 +103,17 @@ function cityLook(v, st){
   if (!dec) return base();
   if (st.gen && (v.pc === 'topA' || v.pc === 'br1')) return null;           // a tower top lost, a bridge span gone
   if (!ship && v.q < .15 && !lightK(v.k)){ const r2 = hn(v.x, v.y, v.z + 9); return r2 < .05 ? [P.cry] : r2 < .35 ? [P.obs] : [P.esb]; } // First patches
-  const sc = ship ? 1.8 : 1, holes = .07*sc, cr = Math.min(1, .35*sc);
+  const sc = ship ? 1.8 : 1, holes = v.pc === 'fat' || v.pc === 'fatTop' ? 0 : .07*sc, cr = Math.min(1, .35*sc);
   if (v.k === 'pur' || v.k === 'pil'){ if (v.r < holes) return null; if (v.r < holes + cr) return [v.k === 'pil' ? P.crum2 : P.crum]; }
   else if (v.k === 'trim'){ if (v.r < holes*2) return null; if (v.r < holes*2 + cr) return [P.crum]; }
-  else if (lightK(v.k)){ if (v.r < .7) return null; }
+  else if (lightK(v.k)){ if (v.r < .7 && !(v.pc === 'fatTop' && v.x === -13 && v.z === 2)) return null; } // the altar's tower keeps its floors and one lit post
   return base();
 }
 function cityGroup(st, cache){
   const key = `${st.am?1:0}|${st.front}|${st.gen?1:0}`;
   if (cache[key]) return cache[key];
   const g = new TH.Group(), vb = new VB();
-  for (const v of PLAN){ const lk = cityLook(v, st); if (lk) vb.add(v.x, v.y, v.z, lk[0], lk[1] && (lk[1].op || lk[1].glow) ? lk[1] : undefined); }
+  for (const v of PLAN){ const lk = cityLook(v, st); if (lk && cityStands(v, st)) vb.add(v.x, v.y, v.z, lk[0], lk[1] && (lk[1].op || lk[1].glow) ? lk[1] : undefined); }
   if (st.gen){
     for (let x=-3;x<=3;x++) for (let z=-3;z<=3;z++) if (!(Math.abs(x)<=1 && Math.abs(z)<=1) && hn(x>>1, z>>1, 77) < .2) tears(g,x,.02,z);
     for (const [x,z] of [[-6,2],[-2,-3],[6,1],[3,3],[-13,-1],[12,-2]]) vb.add(x,1,z,'fragment_rubble');
@@ -119,7 +123,7 @@ function cityGroup(st, cache){
   return cache[key] = g;
 }
 // the places in the city things stand (block tops)
-const SPOT = {altar:V3(0,.5,0), vaultA:V3(10,8,-1), topVault:V3(-11,20,-2), cage:V3(10,7.5,21), elytra:V3(10,9,27.4), fatDoor:V3(-11,1,4), bridge:V3(10,7.5,9)};
+const SPOT = {altar:V3(-11,23.5,0), vaultA:V3(10,8,-1), topVault:V3(-11,20,-2), cage:V3(10,7.5,21), elytra:V3(10,9,27.4), fatDoor:V3(-11,1,4), bridge:V3(10,7.5,9)};
 const SHULK = [V3(-6,.5,3), V3(3,.5,-3), V3(10,7.5,1), V3(-9,19.5,1), V3(9,7.5,25), V3(-13,.5,-3)];
 // the Void Altar: a dais with a crystal whose colour names its rune
 function altarObj(g, col){
@@ -144,8 +148,7 @@ function cityScene(s, o={}){
   const vA = vaultObj(s, SPOT.vaultA.x, SPOT.vaultA.y, SPOT.vaultA.z);
   const vT = vaultObj(s, SPOT.topVault.x, SPOT.topVault.y, SPOT.topVault.z, 0, 'top_vault');
   const cage = cagedBrewer(); cage.scale.setScalar(.62); cage.position.copy(SPOT.cage); s.add(cage);
-  const fr = new TH.Group(); W.blk(fr,'item_frame',0,0,-.6,{s:1.3}); const ely = new TH.Group(); fr.add(ely);
-  const em = itemModel('ct-elytra',.06); em.position.z = .06; ely.add(em);
+  const fr = new TH.Group(), ely = new TH.Group(); fr.add(ely); W.blk(ely,'moth_cocoon',0,0,.65,{s:1.3, ry:Math.PI});
   fr.position.copy(SPOT.elytra); fr.rotation.y = Math.PI; s.add(fr);
   const sh = SHULK.map((p,i) => { const m = shulkerModel(); m.position.copy(p); m.rotation.y = i*1.3; s.add(m); const c = shulkerModel({cracked:true, col:'#8a6e8a', col2:'#6a556a'}); c.position.copy(p); c.rotation.y = i*1.3; c.visible = false; s.add(c); const b = shelllessModel(); b.scale.setScalar(.8); b.position.copy(p); b.visible = false; s.add(b); return {m, c, b, p}; });
   return {show, alt, vA, vT, cage, fr, ely, sh, cache};
@@ -159,15 +162,15 @@ SC.cities_tour = () => {
   const L = L5(6), H = hudL('');
   const P_ = [[0,-2,.5,7],[5,1.5,.5,3],[9,8,.5,4],[11,9.5,7.5,3],[16,9.5,7.5,3],[18,-11,1,5],[20,-11,19.5,1],[25,-10,19.5,1],[26,10,7.5,10],[31,10,7.5,19],[33,10,7.5,24],[44,10,7.5,24]];
   return filmOf(s, [...L, H], 44, [
-    [0,'A Domain City stands at the outer edge of a living domain. Vanilla’s layout, dressed in amethyst pillars and purple glass.'],
-    [5,'The middle of the base floor holds the city’s Void Altar. The crystal’s colour names its rune before you read it.'],
+    [0,'A Domain City stands inside a living domain, well away from the Eyrie. Vanilla’s layout, dressed in amethyst pillars and purple glass.'],
+    [5,'The Void Altar stands on the roof of the tallest tower, among four lit posts you can see from below. The crystal’s colour names its rune.'],
     [10,'Every chest is a vault now. This tower room’s Guarded Vault stays chained while any shulker lives within 12 blocks of it.'],
-    [18,'The fat tower is the tallest. Its top room keeps the top vault: the city’s best table and a sure Void Enchantment.'],
+    [18,'Under the altar, the tower’s top room keeps the top vault: the city’s best table and a sure Void Enchantment. A hatch and a Chorus Ladder lead on up to the roof.'],
     [26,'Over the bridge, the ship. Its brewing stand is gone: a caged End Brewer stands in its place and brews through the bars.'],
-    [32,'The elytra still hangs in its frame. In a living domain shulkers aim true, so the walk out is the hard part.'],
+    [32,'The Elytra hangs in the open cocoon it grew in. In a living domain shulkers aim true, so the walk out is the hard part.'],
     [38,'No chests, no brewing stand, no ender chest: nothing a city generates opens a screen.']],
-    t => ({p:kf([[0,34,30,48],[3,30,28,44],[5.5,5,4.5,8],[8.5,6,5,9],[10,15,4,10],[11.5,16,12,8],[16,16,12,8],[18,-3,26,12],[25,-4,25,10],[27.5,18,14,16],[31,16,11,15],[34,14,12,21],[37,13,11,22],[40,34,30,48],[44,36,32,50]],t),
-            t:kf([[0,-1,8,6],[3,-1,8,6],[5.5,0,1.2,0],[8.5,0,1.2,0],[10,10,6,0],[11.5,10,8,-1],[16,10,8,-1],[18,-11,20,-2],[25,-11,20,-2],[27.5,10,8,21],[31,10,8,21],[34,10,9,27],[37,10,9,27],[40,-1,8,6],[44,-1,8,6]],t)}),
+    t => ({p:kf([[0,34,30,48],[3,30,28,44],[5.5,-10,28.4,9],[8.5,-13,28,8.6],[10,15,4,10],[11.5,16,12,8],[16,16,12,8],[18,-3,26,12],[25,-4,25,10],[27.5,18,14,16],[31,16,11,15],[34,14,12,21],[37,13,11,22],[40,34,30,48],[44,36,32,50]],t),
+            t:kf([[0,-1,8,6],[3,-1,8,6],[5.5,-11,24.6,0],[8.5,-11,24.6,0],[10,10,6,0],[11.5,10,8,-1],[16,10,8,-1],[18,-11,20,-2],[25,-11,20,-2],[27.5,10,8,21],[31,10,8,21],[34,10,9,27],[37,10,9,27],[40,-1,8,6],[44,-1,8,6]],t)}),
     function(T){
       const t = this.ft, a = T*.25;
       dr.position.set(Math.cos(a)*55, 42, Math.sin(a)*55 - 10); dr.rotation.y = -a; dr.userData.anim(T);
@@ -178,11 +181,11 @@ SC.cities_tour = () => {
       K.alt.userData.cr.rotation.y = T; K.alt.userData.halo.scale.setScalar(1 + Math.sin(T*2)*.08);
       bl.forEach((b,i) => { const src = K.sh[[2,3,4][i]].p, u = ((T*.35 + i*.33) % 1); const to = pl.position.clone().add(V3(0,1.2,0)); const q = vlerp(src.clone().add(V3(0,.9,0)), to, u); q.y += Math.sin(u*Math.PI)*1.5; b.position.copy(q); b.visible = src.distanceTo(pl.position) < 14; });
       L.forEach(l => l.hide = true);
-      if (t > 4 && t < 10) lab(L,0,'Void Altar · its rune: Sharpness VI',0,2.6,0);
+      if (t > 4 && t < 10) lab(L,0,'Void Altar · its rune: Sharpness VI',-11,27,0);
       if (t > 9 && t < 18) { lab(L,1,'Guarded Vault · 3 guards within 12 blocks',10,9.4,-1); lab(L,2,'Shulker',10,9,1.5); }
       if (t > 17 && t < 26) lab(L,3,'Top vault · the fat tower’s top room',-11,21.6,-2);
       if (t > 26 && t < 32) lab(L,4,'Caged End Brewer',10,9.6,21);
-      if (t > 31 && t < 38) lab(L,5,'Elytra in its frame',10,10.4,27.2);
+      if (t > 31 && t < 38) lab(L,5,'Elytra in its cocoon',10,10.4,27.2);
       if (t < 4 || t > 38) { lab(L,0,'Fat tower',-11,26,0); lab(L,1,'Tower',10,20,0); lab(L,2,'Ship',10,17,22); lab(L,3,'Base floor',0,1.5,-4); }
       H.t = 'Domain End City · dragon alive';
     });
@@ -205,11 +208,11 @@ SC.cities_decay = () => {
     [13,'Day 7: the shulkers’ grace runs out. Each sheds a Cracked Shulker Shell, and a Shellless Shulker crawls out of it. A placed Dragon Heart within 48 blocks would have sheltered them.'],
     [19,'Day 10: the city decays where it stands, a couple of chunks at a time, wherever a player comes near.'],
     [25,'Purpur crumbles (35%) or falls away (7%), most lights go out (70%), the ship crumbles 1.8 times as hard. The amethyst crumbles with the purpur.'],
-    [31,'The Guarded Vaults rust through and become Cracked Vaults. The altar is left as it was.'],
-    [36,'First architecture has grown over 15% of the purpur in 4-block patches: End Stone Bricks, obsidian, a little crying obsidian, sculk veins where they walked.'],
-    [42,'A city that first generates after day 10 is born decayed, and worse: 60% of tower tops lost, 30% of bridge spans gone, void tears seeping up through the base floor.'],
+    [31,'The Guarded Vaults rust through and become Cracked Vaults.'],
+    [36,'First architecture has grown over 15% of the purpur in 4-block patches: End Stone Bricks, obsidian, a little crying obsidian, sculk veins where they walked. The altar’s tower crumbles but never falls.'],
+    [42,'A city that first generates after day 10 is born decayed, and worse: 60% of tower tops lost (never the altar’s), 30% of bridge spans gone, void tears seeping up through the base floor.'],
     [49,'Its ship keeps the elytra only half the time, at about a fifth of its durability.']],
-    t => t < 42 ? {p:kf([[0,30,26,42],[6,26,24,40],[8,8,9,16],[13,8,9,16],[14.5,6,8,14],[18.5,6,8,14],[21,28,24,38],[28,26,22,36],[30,16,13,9],[34,16,13,9],[36,-2,26,14],[41,-2,26,14]],t), t:kf([[0,-1,8,4],[6,-1,10,4],[8,-1,1,1],[13,-1,1,1],[14.5,-2,1,1],[18.5,-2,1,1],[21,0,6,4],[28,-1,8,4],[30,10,8,-1],[34,10,8,-1],[36,-11,17,0],[41,-11,17,0]],t)}
+    t => t < 42 ? {p:kf([[0,30,26,42],[6,26,24,40],[8,8,9,16],[13,8,9,16],[14.5,6,8,14],[18.5,6,8,14],[21,28,24,38],[28,26,22,36],[30,16,13,9],[34,16,13,9],[36,0,27,17],[41,0,27,17]],t), t:kf([[0,-1,8,4],[6,-1,10,4],[8,-1,1,1],[13,-1,1,1],[14.5,-2,1,1],[18.5,-2,1,1],[21,0,6,4],[28,-1,8,4],[30,10,8,-1],[34,10,8,-1],[36,-11,21,0],[41,-11,21,0]],t)}
       : {p:kf([[42,32,28,44],[48,22,16,34],[54,30,26,42]],t), t:kf([[42,-1,8,4],[48,6,6,10],[54,-1,8,4]],t)},
     function(T){
       const t = this.ft, d = day(t), gen = t >= 42;
@@ -241,8 +244,8 @@ SC.cities_decay = () => {
       if (t > 7 && t < 13) lab(L,0,'Bullets lose their lock and fall away',K.sh[1].p.clone().add(V3(0,3,0)));
       if (t > 13 && t < 19) { lab(L,0,'Cracked Shulker Shell',K.sh[0].p.clone().add(V3(.9,1,-.5))); lab(L,1,'Shellless Shulker',K.sh[1].p.clone().add(V3(0,2,0))); }
       if (t > 19 && t < 37) lab(L,2,'You: chunks near you decay',pl.position.clone().add(V3(0,2.6,0)));
-      if (t > 29 && t < 37) { lab(L,3, K.vA.st === 'cracked' ? 'Cracked Vault: chains rusted through' : 'Still chained',10,9.4,-1); lab(L,4,'The altar is left as it was',0,2.6,0); }
-      if (t > 35 && t < 42) lab(L,5,'First stonework over the purpur',-11,14,3.5);
+      if (t > 29 && t < 37) { lab(L,3, K.vA.st === 'cracked' ? 'Cracked Vault: chains rusted through' : 'Still chained',10,9.4,-1); }
+      if (t > 35 && t < 42){ lab(L,5,'First stonework over the purpur',-11,14,3.5); lab(L,4,'The altar is left as it was',-11,26,0); }
       if (gen) { lab(L,0,'Tower top lost',10,15,0); lab(L,1,'A bridge span gone',10,9,11); lab(L,2,'Void tears seeping up',2,1.2,-2); lab(L,3,'Fragment Rubble',-6,2,2); lab(L,4,'Cracked shell, poor aim',K.sh[1].p.clone().add(V3(0,2.4,0))); }
       H.t = gen ? 'Generated after day 10 · Decaying End City' : `Day ${d}` + (t < 4 ? ' · dragon alive' : t < 7 ? ' · the kill' : t < 13 ? ' · shulkers lose their aim' : t < 19 ? ' · shulkers shed' : ' · the city decays');
     });

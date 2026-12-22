@@ -22,6 +22,8 @@ FSD50K dataset, whose metadata gives each clip's licence. Only a recording that 
 | bath | [BathHit_02.wav](https://freesound.org/s/336482/) | Faulkin | 0 to 1 |
 | beaker | [Glass_breaking_with_water_layered.wav](https://freesound.org/s/272489/) | Ferguido | 0 to 1.2 |
 | beast_roar | [Beast Roar from raw to finish.wav](https://freesound.org/s/326743/) | cylon8472 | 2.9 to 4.6 |
+| bedsheet | [Pressing mic into bedsheets, crackling sponge rumble](https://freesound.org/s/431655/) | scenes | 0 to 9.8 |
+| bell_charm | [tiny bell2.wav](https://freesound.org/s/323729/) | Reitanna | 0 to 6.1 |
 | bells_hand | [highest.mp3](https://freesound.org/s/376422/) | vision_m | 0 to 15 |
 | big_gurgle | [Big Liquid Gurgle Pour Splash FF204.aif](https://freesound.org/s/162894/) | martinimeniscus | 3.9 to 9 |
 | blast | [Explosion of mine-clearing line charge (MCLC)](https://freesound.org/s/162261/) | qubodup | 0 to 1.2 |
@@ -38,16 +40,25 @@ FSD50K dataset, whose metadata gives each clip's licence. Only a recording that 
 | bowl_hit | [singing bell hit 1.wav](https://freesound.org/s/202018/) | ryancacophony | 0 to 12 |
 | bowl_low | [singing bowl - single strike 4](https://freesound.org/s/415137/) | s-light | 0 to 11 |
 | bowl_mid | [Singing bowl](https://freesound.org/s/280206/) | SuzyFox | 0 to 6 |
+| box_growl | [rustle.box-growl_3.aif](https://freesound.org/s/10381/) | batchku | 0.5 to 6.4 |
 | branch | [wood breaking.aiff](https://freesound.org/s/109359/) | SoundCollectah | 0.9 to 1.7 |
 | branch_break | [destruction of tree branch.wav](https://freesound.org/s/378292/) | 13GPanska_Langerova_Lucie | 0 to 4.4 |
 | branch_small | [single small branch snapping, close up, high frequency, H6.wav](https://freesound.org/s/354102/) | Bini_trns | 0 to 1.43 |
+| breath_a | [31. Respiración 3.wav](https://freesound.org/s/409747/) | las98 | 0 to 2.1 |
+| breath_b | [9 agitada.wav](https://freesound.org/s/409192/) | rosmerypillcofarfan | 0 to 1.9 |
+| breath_drown | [6_veryheavybreath.wav](https://freesound.org/s/238494/) | mariiao2 | 0 to 2.3 |
+| breath_scared | [Sudden breathing](https://freesound.org/s/233259/) | xavimuse | 0 to 1.6 |
 | bubble_a | [Bubbles 10032015.aif](https://freesound.org/s/317654/) | bernalchaves | 0 to 1.1 |
 | bubble_b | [Bubbles 10032015_1.aif](https://freesound.org/s/317656/) | bernalchaves | 0 to 0.9 |
+| burp | [Burp 19](https://freesound.org/s/399762/) | tehteho | 0 to 2.7 |
+| cage_wings | [Birds in Cage Wings](https://freesound.org/s/316917/) | Rudmer_Rotteveel | 0 to 11 |
 | card_rip | [rip-tear-cardboard-box-slowly.wav](https://freesound.org/s/364738/) | newagesoup | 0.1 to 5.3 |
 | cardboard | [Cardboard Box with Tape](https://freesound.org/s/334214/) | Sethroph | 0 to 4.96 |
+| cat_chew | [Cat eating.mp3](https://freesound.org/s/365651/) | Caitlin_100 | 1 to 8.2 |
 | cat_growl | [Cat Growling_001.WAV](https://freesound.org/s/363104/) | FractalStudios | 2.3 to 7 |
 | cat_howl | [catHowlingAndGrowls.wav](https://freesound.org/s/146966/) | Zabuhailo | 2.1 to 5.9 |
 | cat_moan | [moaning cat](https://freesound.org/s/268649/) | thenis | 1.3 to 3.8 |
+| cat_prr | [cat Prr and Meow.wav](https://freesound.org/s/407188/) | Spyboticer | 0 to 3 |
 | cat_rasp | [catGrowls.wav](https://freesound.org/s/146968/) | Zabuhailo | 0 to 2.4 |
 | cave_drips | [Ambience INT water drip dropping cave grotto spooky (quinta da regaleira portugal).flac](https://freesound.org/s/392668/) | corkob | 0 to 19.7 |
 | cave_melt | [cave 02](https://freesound.org/s/343741/) | rucisko | 0 to 24 |
@@ -64,6 +75,7 @@ FSD50K dataset, whose metadata gives each clip's licence. Only a recording that 
 | chain_ground | [metal on concrete](https://freesound.org/s/263619/) | zaneclampett | 0 to 9 |
 | chain_small | [Rattling_chain_necklace_01.wav](https://freesound.org/s/431156/) | _Stregone_ | 0 to 5.77 |
 | chain_up | [Chain pulley 750kg - Pulled up 1 short](https://freesound.org/s/386172/) | ldezem | 0 to 0.75 |
+| chew | [CHEWING_1-2.aif](https://freesound.org/s/154689/) | mistorcaveman | 0 to 6.1 |
 | chime_deep | [Chime2.wav](https://freesound.org/s/75337/) | Neotone | 0 to 5 |
 | chime_one | [Single chime](https://freesound.org/s/185822/) | LloydEvans09 | 0 to 3.2 |
 | chime_rub | [Solfeggio Wind Chimes Mi 528 Hz single-cut](https://freesound.org/s/239040/) | the_very_Real_Horst | 1.5 to 6.5 |
@@ -72,6 +84,7 @@ FSD50K dataset, whose metadata gives each clip's licence. Only a recording that 
 | chug | [Human Chugging Swallowing Drinking Liquid](https://freesound.org/s/383734/) | deleted_user_7146007 | 0.8 to 6 |
 | cicada | [Cicada 1 euroblues.wav](https://freesound.org/s/20062/) | euroblues | 2 to 6 |
 | clay_pot | [bell clay pot.wav](https://freesound.org/s/380669/) | SnazzySFX | 0 to 4 |
+| cloth_flap | [flapping cloth.wav](https://freesound.org/s/280205/) | memuse | 0 to 9.2 |
 | cloth_rip | [ripping cloth.wav](https://freesound.org/s/266190/) | cognito perceptu | 0 to 5.5 |
 | concrete_fist | [VSH-49-plastic-crack-bright-slam-med.wav](https://freesound.org/s/369106/) | newagesoup | 0 to 1.32 |
 | concrete_slap | [VSH-14-fist-slam-concrete wall-short.wav](https://freesound.org/s/369109/) | newagesoup | 0 to 1.13 |
@@ -88,6 +101,9 @@ FSD50K dataset, whose metadata gives each clip's licence. Only a recording that 
 | debris | [Explosion and Rubble/Debris](https://freesound.org/s/132929/) | CkSned | 0 to 5 |
 | dino | [Dinosaur 0 - Khủng Long 0.wav](https://freesound.org/s/401257/) | SieuAmThanh | 0.1 to 0.9 |
 | dino_hiss | [Dino Hiss Dragon Roar](https://freesound.org/s/320345/) | syrvive | 1.5 to 5.2 |
+| dog_nose | [20170520 Chihuahua Dog Breathing and Licking 1](https://freesound.org/s/393569/) | kijjaz | 2.4 to 6.6 |
+| dog_pant | [Tired dog.wav](https://freesound.org/s/365596/) | djpablochiriboga | 2.5 to 12.2 |
+| dog_pant_b | [Tired dog.wav](https://freesound.org/s/365596/) | djpablochiriboga | 16.8 to 24.7 |
 | dog_sniff | [Dog Sniffing.wav](https://freesound.org/s/118965/) | esperri | 0 to 3.6 |
 | dog_whine | [whining01.wav](https://freesound.org/s/235926/) | KFerentchak | 0.1 to 3.1 |
 | dove | [genova_dove.wav](https://freesound.org/s/55054/) | suonidigenova | 0 to 4.5 |
@@ -100,6 +116,7 @@ FSD50K dataset, whose metadata gives each clip's licence. Only a recording that 
 | embers | [Brasa.wav](https://freesound.org/s/429967/) | manimato2 | 2 to 7 |
 | fence | [Fence Rattle 2 Front.wav](https://freesound.org/s/189224/) | Starvolt | 1.5 to 3.9 |
 | fire_camp | [Brasa.wav](https://freesound.org/s/429967/) | manimato2 | 0 to 23.1 |
+| fizz | [c02 bubbles edit.wav](https://freesound.org/s/55246/) | jasonmchl | 5 to 12 |
 | flap_a | [Bird Flap B 05.wav](https://freesound.org/s/330967/) | Adam_N | 0.3 to 1.4 |
 | flap_b | [Bird Flap B 03.wav](https://freesound.org/s/330964/) | Adam_N | 0.5 to 1.5 |
 | flasks | [flasks.mp3](https://freesound.org/s/94987/) | j1987 | 0.1 to 11 |
@@ -118,6 +135,7 @@ FSD50K dataset, whose metadata gives each clip's licence. Only a recording that 
 | glass_c | [Glas D9.wav](https://freesound.org/s/339646/) | prodepha | 0 to 4.3 |
 | glass_pane_a | [GlassHit_01.wav](https://freesound.org/s/336488/) | Faulkin | 0 to 1.35 |
 | glass_pane_b | [GlassHit_03.wav](https://freesound.org/s/336492/) | Faulkin | 0 to 1 |
+| glass_strings | [cinkani sklicek na provazku.wav](https://freesound.org/s/379138/) | 13GPanska_Novakova_Klara | 0 to 6.5 |
 | gnaw | [Rat Nibbling_1-2.aif](https://freesound.org/s/154477/) | lucaslara | 0 to 2.6 |
 | gongs | [Gong_Hits_slow.wav](https://freesound.org/s/235459/) | jcdecha | 0 to 22 |
 | goose | [Goose - Squeak 1 - 96kHz.wav](https://freesound.org/s/233100/) | JarredGibb | 0.4 to 1.1 |
@@ -135,6 +153,11 @@ FSD50K dataset, whose metadata gives each clip's licence. Only a recording that 
 | ice_b | [Ice 4  - Slow](https://freesound.org/s/263925/) | JarredGibb | 0.7 to 8.5 |
 | ice_c | [Ice 1](https://freesound.org/s/263905/) | JarredGibb | 0 to 2.6 |
 | ice_drop | [Ice Cubes Glass Drop Sink 03.wav](https://freesound.org/s/380279/) | Glitchedtones | 0 to 1.15 |
+| kept_breath | [Contained breathing](https://freesound.org/s/233260/) | xavimuse | 0 to 9.8 |
+| kitten_a | [kitten10.wav](https://freesound.org/s/64005/) | Department64 | 0 to 0.6 |
+| kitten_b | [kitten11.wav](https://freesound.org/s/64006/) | Department64 | 0 to 0.5 |
+| kitten_c | [kitten19.wav](https://freesound.org/s/64014/) | Department64 | 0 to 0.6 |
+| kitten_d | [kitten20.wav](https://freesound.org/s/64015/) | Department64 | 0 to 0.8 |
 | knuckles | [366-knuckles.mp3](https://freesound.org/s/134842/) | Dlenti1 | 0.8 to 7 |
 | leaf_crush | [Crumple Dry Leaf 2](https://freesound.org/s/235754/) | elliotlp | 0 to 0.929 |
 | leaf_pile | [leafpilehit.wav](https://freesound.org/s/106130/) | j1987 | 0 to 1.17 |
@@ -186,7 +209,10 @@ FSD50K dataset, whose metadata gives each clip's licence. Only a recording that 
 | pigeons | [Pigeons Taking Off](https://freesound.org/s/138029/) | AMTR | 0.3 to 5.3 |
 | pipe_thump | [VSH-09-fist-thump-metal pipe-med.wav](https://freesound.org/s/369082/) | newagesoup | 0.1 to 1.6 |
 | plop | [Object Drops In Water.wav](https://freesound.org/s/272392/) | danhelbling | 0.2 to 0.9 |
+| pony | [ponies.wav.wav](https://freesound.org/s/398091/) | gipsi | 14.5 to 20.7 |
 | purr | [Purr.wav](https://freesound.org/s/34947/) | Guilleyz | 3 to 8 |
+| purr_b | [cat.flac](https://freesound.org/s/238753/) | arseniiv | 2 to 17 |
+| rainstick | [Rainmaker_03 RAW](https://freesound.org/s/382744/) | cabled_mess | 1.4 to 12 |
 | raptor_growl | [Velociraptor_Growls.aif](https://freesound.org/s/154637/) | crcavol | 4.3 to 7.5 |
 | rat_a | [ratSqueak.wav](https://freesound.org/s/143125/) | Zabuhailo | 6.1 to 8.3 |
 | rat_b | [ratSqueak.wav](https://freesound.org/s/143125/) | Zabuhailo | 8.3 to 10.4 |
@@ -207,8 +233,10 @@ FSD50K dataset, whose metadata gives each clip's licence. Only a recording that 
 | slow_dog | [Very angry dog](https://freesound.org/s/395921/) | locontrario23 | 0 to 5 |
 | slow_growl | [Slowmo Voice Growl.wav](https://freesound.org/s/261336/) | Stereo Surgeon | 0.2 to 1.6 |
 | slow_voice | [dinner.aif](https://freesound.org/s/863/) | memexikon | 0.1 to 3.2 |
+| snore | [05 - Snore male.wav](https://freesound.org/s/419783/) | 14GPanskaMuzatko_Matej | 1.8 to 16.5 |
 | splash_a | [splash10.wav](https://freesound.org/s/190127/) | tran5ient | 0 to 1.9 |
 | splash_b | [splash7.wav](https://freesound.org/s/190080/) | tran5ient | 0.1 to 1.5 |
+| spoons | [Copper Teaspoons.wav](https://freesound.org/s/331965/) | dmunk | 0 to 7.6 |
 | spray_a | [Spray Bottle.mp3](https://freesound.org/s/344664/) | daymonjlong | 0 to 1.2 |
 | spray_b | [Spray Bottle.mp3](https://freesound.org/s/344664/) | daymonjlong | 1.3 to 2.3 |
 | spray_c | [Spray 3.wav](https://freesound.org/s/164685/) | Adam_N | 0 to 0.94 |
@@ -243,6 +271,8 @@ FSD50K dataset, whose metadata gives each clip's licence. Only a recording that 
 | swish_c | [FX_017_sword_swing_3.wav](https://freesound.org/s/390775/) | d00121058 | 0.1 to 0.5 |
 | swoosh | [Simple Swoosh_06.wav](https://freesound.org/s/402245/) | s-cheremisinov | 0.1 to 2.7 |
 | teacup | [teasounds_click.02.wav](https://freesound.org/s/60468/) | thumpmonk | 0 to 0.4 |
+| throat_a | [Growl 4](https://freesound.org/s/389615/) | _stubb | 0 to 1.1 |
+| throat_b | [Growl 2](https://freesound.org/s/389617/) | _stubb | 0 to 1.4 |
 | thunder_a | [thunder2.aif](https://freesound.org/s/394070/) | sophoclesarvanitis | 0.8 to 4.4 |
 | thunder_b | [thunder_1.wav](https://freesound.org/s/405481/) | penetrermind | 0 to 4 |
 | thunder_far | [thunder - thunder roll 01.wav](https://freesound.org/s/399327/) | Anthousai | 0 to 25.7 |
@@ -273,3 +303,4 @@ FSD50K dataset, whose metadata gives each clip's licence. Only a recording that 
 | wolf | [Howl_Echo.wav](https://freesound.org/s/380156/) | taure | 2.4 to 6.2 |
 | wood_knock | [wood knocking](https://freesound.org/s/395282/) | Sejebel | 0 to 3 |
 | wood_tap | [Tapping Wood1.wav](https://freesound.org/s/217391/) | 18hiltc | 0 to 1.46 |
+| zombie_breath | [Zombie Breathing Groan](https://freesound.org/s/377337/) | xSylviaMoonx | 0.4 to 15.7 |

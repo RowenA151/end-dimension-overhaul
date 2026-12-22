@@ -5,9 +5,12 @@ import io.github.rowena151.endoverhaul.command.LocateStructures;
 import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
 import io.github.rowena151.endoverhaul.dragon.DragonArena;
+import io.github.rowena151.endoverhaul.dragon.DragonFightPlan;
+import io.github.rowena151.endoverhaul.entity.ThresholdKeeper;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.skylayer.SkyGround;
@@ -39,6 +42,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.level.ClipContext;
@@ -61,13 +65,21 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 final class PlayTour {
     private PlayTour() {}
 
-    private enum Bot { OFF, STAND, WANDER, FIGHT, CLIMB, GLIDE, HUNT }
+    private enum Bot { OFF, STAND, WANDER, FIGHT, CLIMB, GLIDE, HUNT, LISTEN, WALK, FEED, SEEK }
 
     private static final String END = "execute in minecraft:the_end run ";
     private static final int FRAME_EVERY = 4;
     private static final double EDGE = 4;
+    /** On the name of an arena, a Keeper's hall or a fight on the ground: the bot runs aside from the dragon's attacks, and backs off from a creature winding up close to it, once it has had {@link #NOTICE} ticks to see them. */
+    private static final String CAREFUL = "_careful";
+    private static final int NOTICE = 5;
+    /** On a scene's name: plain iron armour and sword. */
+    private static final String IRON = "_iron";
     /** Enough land in a biome, of the 81 spots {@link #room} looks at, for a minute's walk. */
     private static final int ROOMY = 45;
+
+    /** On a dungeon's name: once its fight is on (core) or won (vault), the bot breaks the block with its bare tools. */
+    private static final String BREAK_CORE = "breakcore", BREAK_VAULT = "breakvault";
 
     private static MinecraftServer server;
     private static ServerLevel end;
@@ -78,18 +90,49 @@ final class PlayTour {
     private static ExecutorService writer;
     private static int frame, ticks, headingTicks, drawTicks, stuck;
     private static float heading;
-    private static boolean forward, jump, left, right;
+    private static boolean forward, back, jump, left, right;
     private static Vec3 lastPos = Vec3.ZERO;
     /** Where the bot last died, until it has been put back there. */
-    private static Vec3 fell;
+    private static volatile Vec3 fell;
+    private static boolean asked;
+    private static Vec3 died;
     /** Where a fight is fought from: the bot stays within a few steps of it. */
     private static volatile Vec3 home;
     /** Up a tower or in the air: where a CLIMB or GLIDE bot starts, and goes back to once it has been brought down. */
     private static volatile Vec3 perched;
     private static int downTicks, unreached;
+    /** HUNT: how long the target has been out of sight with the bot getting nowhere, since when, and how long it still walks round. */
+    private static int blocked, detour;
+    private static Vec3 blockedAt = Vec3.ZERO;
+    private static volatile boolean careful;
+    /** For a careful bot: where the nearest creature is that is about to strike it; null if none. */
+    private static volatile Vec3 threat;
+    private static int threatTicks;
+    /** For a careful bot in a dragon fight: where the dragon is while one of its attacks goes on; null if none does. */
+    private static volatile Vec3 dodge;
+    private static int dodgeTicks, side;
+    /** The answer to a Downdraft: it crouches and shoots on. */
+    private static volatile boolean crouch;
+    /** The Keeper whose fist is drawn back at the bot, and what {@link #blow} knows of that punch. */
+    private static ThresholdKeeper puncher;
+    private static long punchAt, steppedAway, keeperHurt;
+    private static double punchGap, gap;
     /** The Trial Core of the arena being played, or null. */
     private static TrialCoreBlockEntity core;
     private static String lastTrial = "";
+    /** The level the scene is played in: the End, or the Dead Lattice in a Strayed Hall. */
+    private static ServerLevel where;
+    /** A block the bot goes to between blows: to break it ({@link #dig}), else to use it. */
+    private static volatile BlockPos errand;
+    private static volatile boolean dig;
+    private static boolean breakCore, breakVault;
+    /** WALK: where it is going; SEEK: what it last flew to, and when. */
+    private static volatile Vec3 goal;
+    private static Vec3 walked = Vec3.ZERO;
+    private static int sought, soughtTicks;
+    /** The stray doorway being played, and its hall's plan and middle. */
+    private static io.github.rowena151.endoverhaul.stray.StrayLayout.Plan hall;
+    private static BlockPos doorway, middle;
     /** How much land the last {@link #room} had. */
     private static int land;
     private static String lastDragon = "", lastMusic = "";
@@ -114,13 +157,14 @@ final class PlayTour {
                 EndOverhaul.LOGGER.warn("PLAY no such scene: {}", scene);
                 continue;
             }
-            switch (scene) {
+            String name = scene.replace(CAREFUL, "").replace(IRON, ""); // what is played; the rest says how
+            switch (name) {
                 case "arrive" -> scene(sink, scene, () -> stand(ax - 5.5, az - 7.5), 2400, Bot.WANDER);
                 // the dragon's three phases: its towers standing, its towers down, and down to its last quarter
                 case "fight", "fight2", "fight3" -> scene(sink, scene, () -> {
                     arena(perch);
-                    if (!scene.equals("fight")) for (Entity x : near(EndCrystal.class, perch)) x.discard();
-                    if (scene.equals("fight3")) for (ClusterDragon d : near(ClusterDragon.class, perch)) d.setHealth(d.getMaxHealth() * 0.3F);
+                    if (!name.equals("fight")) for (Entity x : near(EndCrystal.class, perch)) x.discard();
+                    if (name.equals("fight3")) for (ClusterDragon d : near(ClusterDragon.class, perch)) d.setHealth(d.getMaxHealth() * 0.3F);
                 }, 3600, Bot.FIGHT);
                 // for the attacks only a player off the ground meets: up a tower by its crystal, and gliding with the towers down
                 case "fighttower" -> scene(sink, scene, () -> {
@@ -133,15 +177,38 @@ final class PlayTour {
                     perched = home.add(0, 45, 0);
                 }, 2000, Bot.GLIDE);
                 // the Threshold Keeper in its hall
-                case "keeper" -> scene(sink, scene, () -> keeper(ax, az), 2400, Bot.HUNT);
+                case "keeper", "keeper2", "keeper3" ->
+                        scene(sink, scene, () -> keeper(ax, az, name.equals("keeper2") ? 1 : name.equals("keeper3") ? 2 : 0), 1700, Bot.HUNT);
+                // the trial hall under an End City, and the arenas' Core or Vault broken: mid-fight, or with loot still owed
+                case "undercroft" -> scene(sink, scene, () -> undercroft(c), 2400, Bot.HUNT);
+                case BREAK_CORE, BREAK_VAULT -> scene(sink, scene, () -> trial(name.equals(BREAK_CORE) ? ArenaStyle.CHAIN_FORGE : ArenaStyle.WAYFARER, c), name.equals(BREAK_CORE) ? 1200 : 3600, Bot.HUNT);
+                // from a cave through a stray doorway, by the drawing doors to the last platform, and its fight
+                case "stray" -> scene(sink, scene, () -> stray(c), 4000, Bot.WALK);
+                case "cocoon" -> scene(sink, scene, () -> cocoon(ax, az), 2400, Bot.FEED);
+                // on an elytra: at the giant Puffwisps and Skyrays that live in a sky biome, and in the pull of an Inverted Shelf
+                case "skyglide" -> scene(sink, scene, () -> {
+                    biome("starward_shoals");
+                    home = player().position();
+                    perched = home.add(0, 40, 0);
+                }, 3600, Bot.SEEK);
+                case "shelfglide" -> scene(sink, scene, PlayTour::shelf, 2400, Bot.GLIDE);
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
+                // the sky's dungeons, their Trial Cores started as the bot comes in
+                case "aerie", "observatory" -> scene(sink, scene, () -> skyTrial(name.equals("aerie"), c), 4800, Bot.HUNT);
                 default -> {
+                    // beside one creature, or a herd of eight, for half a minute, to hear what it sounds like: mob_scutter, herd_scutter
+                    if (scene.startsWith("mob_") || scene.startsWith("herd_")) {
+                        listen(sink, scene, ax, az);
+                        break;
+                    }
                     // an arena of each kind, its Trial Core started as the bot comes in: trial_chain_forge ...
                     ArenaStyle style = null;
-                    for (ArenaStyle a : ArenaStyle.values()) if (scene.equals("trial_" + a.name().toLowerCase(java.util.Locale.ROOT))) style = a;
+                    for (ArenaStyle a : ArenaStyle.values()) if (name.equals("trial_" + a.name().toLowerCase(java.util.Locale.ROOT))) style = a;
                     ArenaStyle arena = style;
-                    if (arena != null) scene(sink, scene, () -> trial(arena, c), 2400, Bot.HUNT);
-                    else scene(sink, scene, () -> biome(scene), 1200, Bot.WANDER);
+                    if (arena != null) scene(sink, scene, () -> trial(arena, c), 1900, Bot.HUNT);
+                    else scene(sink, scene, () -> {
+                        if (!structure(name)) biome(name);
+                    }, 1200, Bot.WANDER);
                 }
             }
         }
@@ -157,8 +224,22 @@ final class PlayTour {
         sink.add("play-" + scene + "-place", kit, 160, () -> {
             cut();
             core = null;
-            unreached = drawTicks = 0;
+            home = null;
+            fell = died = null;
+            puncher = null;
+            dodge = null;
+            crouch = false;
+            dodgeTicks = 0;
+            dug = 0;
+            unreached = drawTicks = blocked = detour = 0;
             lastTrial = "";
+            where = end;
+            errand = null;
+            goal = null;
+            hall = null;
+            doorway = middle = null;
+            breakCore = scene.startsWith(BREAK_CORE);
+            breakVault = scene.startsWith(BREAK_VAULT);
             place.run();
         });
         List<String> gear = new ArrayList<>(List.of("gamemode survival @s",
@@ -169,7 +250,11 @@ final class PlayTour {
                 "item replace entity @s hotbar.0 with diamond_sword[enchantments={levels:{'minecraft:sharpness':4}}]",
                 "item replace entity @s hotbar.1 with bow[enchantments={levels:{'minecraft:power':4,'minecraft:infinity':1}}]",
                 "give @s arrow 64", "effect give @s instant_health 1 4", "effect give @s saturation 1 10"));
-        if (how == Bot.GLIDE) {
+        if (scene.contains(IRON)) gear.replaceAll(g -> g.startsWith("item replace") && g.contains("diamond_") ? g.replaceAll("\\[enchantments.*", "").replace("diamond_", "iron_") : g);
+        if (scene.startsWith(BREAK_CORE)) gear.addAll(List.of("effect give @s resistance 600 4", "effect give @s haste 600 19")); // or six creatures kill it long before the Core gives
+        if (how == Bot.SEEK) gear.add("advancement grant @s only minecraft:end/kill_dragon"); // or the dragon's chain pulls it down from the sky
+        if (how == Bot.FEED) gear.add("item replace entity @s hotbar.3 with endoverhaul:stabilised_chorus_fruit 16");
+        if (how == Bot.GLIDE || how == Bot.SEEK) {
             gear.add("item replace entity @s armor.chest with elytra");
             gear.add("item replace entity @s hotbar.2 with firework_rocket[fireworks={flight_duration:1}] 64");
         }
@@ -177,10 +262,61 @@ final class PlayTour {
             var p = player();
             p.fallDistance = 0;
             roll(scene);
+            careful = scene.contains(CAREFUL);
+            walked = p.position();
+            sought = -1;
+            soughtTicks = 0;
+            if (scene.startsWith("keeper")) fresh(p);
             if (core != null) EndOverhaul.LOGGER.info("PLAY trial started: {}", core.tryStart(p, net.minecraft.world.item.ItemStack.EMPTY));
             bot = how;
         });
-        sink.add("play-" + scene + "-cut", List.of(), 10, PlayTour::cut);
+        sink.add("play-" + scene + "-cut", how == Bot.FEED ? List.of("gamerule randomTickSpeed 3") : List.of(), 10, () -> {
+            for (var i : player().getInventory().items) if (!i.isEmpty()) note("HAS", i.getCount() + " " + BuiltInRegistries.ITEM.getKey(i.getItem()));
+            cut();
+        });
+    }
+
+    /** What {@link Bot#LISTEN} stands beside. */
+    private static final List<Mob> company = new ArrayList<>();
+
+    private static void listen(VisualPassTour.Sink sink, String scene, int ax, int az) {
+        String creature = scene.substring(scene.indexOf('_') + 1);
+        var type = BuiltInRegistries.ENTITY_TYPE.stream().filter(t -> {
+            var id = BuiltInRegistries.ENTITY_TYPE.getKey(t);
+            return id.getNamespace().equals(EndOverhaul.MODID) && io.github.rowena151.endoverhaul.sound.SmallTable.creature(id.getPath(), false).equals(creature);
+        }).findFirst().orElseThrow(() -> new IllegalArgumentException("no creature " + creature));
+        sink.add("play-" + scene + "-place", List.of("gamemode spectator @s", "clear @s", "gamerule doMobSpawning false", "stopsound @s"), 60, () -> {
+            cut();
+            stand(ax - 45.5, az - 7.5); // open ground, off the arrival court
+            onClient(() -> Minecraft.getInstance().options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MUSIC).set(0.0));
+        });
+        sink.add("play-" + scene + "-start", List.of("gamemode creative @s"), 560, () -> {
+            var p = player();
+            alone(p);
+            for (int i = 0; i < (scene.startsWith("herd_") ? 8 : 1); i++) {
+                if (!(type.create(end) instanceof Mob m)) return;
+                double far = 3 + m.getBbWidth() / 2 + i / 3 * 2;
+                m.moveTo(p.getX() + (i % 3) * 2, p.getY() + 0.1, p.getZ() + far, 180, 0);
+                m.setPersistenceRequired();
+                end.addFreshEntity(m);
+                company.add(m);
+            }
+            roll(scene);
+            note("CLOCK", Long.toString(System.currentTimeMillis())); // to find the scene in PLAY_AUDIO's recording
+            bot = Bot.LISTEN;
+        });
+        sink.add("play-" + scene + "-cut", List.of(), 10, () -> {
+            cut();
+            company.forEach(Entity::discard);
+            company.clear();
+            end.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(true, server);
+            onClient(() -> Minecraft.getInstance().options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MUSIC).set(1.0));
+        });
+    }
+
+    /** No other creature near, so what is heard is the company's. */
+    private static void alone(ServerPlayer p) {
+        for (Mob m : end.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(48))) if (!company.contains(m)) m.discard();
     }
 
     private static ServerPlayer player() {
@@ -284,10 +420,129 @@ final class PlayTour {
         EndOverhaul.LOGGER.warn("PLAY no {} arena", style);
     }
 
-    /** In the nearest Keeper's dungeon to the spawn cluster, across the hall from its post. */
-    private static void keeper(int ax, int az) {
+    /** Beside the Trial Core of the hall under the End City nearest the spawn cluster. */
+    private static void undercroft(Cluster c) {
+        double e = EndLattice.get(server).settings().endScale();
+        for (var u : io.github.rowena151.endoverhaul.command.LocateUndercrofts.near(end, BlockPos.containing(c.centerX() * e, 64, c.centerZ() * e), 12)) {
+            BlockPos at = u.core();
+            for (int cx = -3; cx <= 3; cx++) for (int cz = -3; cz <= 3; cz++) end.getChunk((at.getX() >> 4) + cx, (at.getZ() >> 4) + cz);
+            if (!(end.getBlockEntity(at) instanceof TrialCoreBlockEntity t)) {
+                EndOverhaul.LOGGER.warn("PLAY undercroft without a core at {}", at);
+                continue;
+            }
+            core = t;
+            beside(at, 5);
+            return;
+        }
+        EndOverhaul.LOGGER.warn("PLAY no undercroft");
+    }
+
+    /** In a cave, some steps before the nearest stray doorway. */
+    private static void stray(Cluster c) {
+        var lat = EndLattice.get(server);
+        double e = lat.settings().endScale();
+        for (var d : io.github.rowena151.endoverhaul.command.LocateDoorways.find(io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.sites(lat), BlockPos.containing(c.centerX() * e, 80, c.centerZ() * e), 8000, 6)) {
+            BlockPos at = d.pos();
+            for (int cx = -2; cx <= 2; cx++) for (int cz = -2; cz <= 2; cz++) end.getChunk((at.getX() >> 4) + cx, (at.getZ() >> 4) + cz);
+            for (int y = at.getY() - 7; y <= at.getY() + 7; y++) {
+                if (!end.getBlockState(at.atY(y)).is(io.github.rowena151.endoverhaul.registry.ModStray.STRAY_DOOR.get())) continue;
+                doorway = at.atY(y);
+                for (int out = 8; out > 1; out--)
+                    for (int dy = 3; dy >= -3; dy--) {
+                        BlockPos p = doorway.relative(d.door().face(), out).above(dy);
+                        if (!free(p) || !free(p.above()) || free(p.below())) continue;
+                        player().teleportTo(end, p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0, 0);
+                        home = player().position();
+                        EndOverhaul.LOGGER.info("PLAY {} blocks before the stray doorway at {} ({})", out, doorway, d.site().kind().id());
+                        return;
+                    }
+            }
+        }
+        EndOverhaul.LOGGER.warn("PLAY no stray doorway");
+    }
+
+    private static boolean free(BlockPos p) {
+        return where.getBlockState(p).getCollisionShape(where, p).isEmpty();
+    }
+
+    /** On open ground by a wall, with a Chorus Moth; blocks tick two hundred times as fast, so the cocoon's half hour is over in seconds. */
+    private static void cocoon(int ax, int az) {
+        stand(ax - 45.5, az - 7.5);
+        BlockPos at = player().blockPosition();
+        for (int x = -3; x <= 3; x++) for (int y = 0; y <= 5; y++) end.setBlockAndUpdate(at.offset(x, y, 6), net.minecraft.world.level.block.Blocks.END_STONE.defaultBlockState());
+        end.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_RANDOMTICKING).set(600, server);
+        var moth = io.github.rowena151.endoverhaul.registry.ModPrey.CHORUS_MOTH.get().create(end);
+        moth.moveTo(at.getX() + 0.5, at.getY() + 1.5, at.getZ() + 3.5, 180, 0);
+        end.addFreshEntity(moth);
+        home = player().position();
+    }
+
+    /** Off the rim of the nearest plain Inverted Shelf, level with the air under it, to circle in and out of its pull. */
+    private static void shelf() {
+        int[] at = InvertedShelfTour.plainSpot(EndLattice.get(server));
+        if (at == null) {
+            EndOverhaul.LOGGER.warn("PLAY no Inverted Shelf");
+            return;
+        }
+        for (int cx = -5; cx <= 5; cx++) for (int cz = -5; cz <= 5; cz++) end.getChunk((at[0] >> 4) + cx, (at[1] >> 4) + cz);
+        InvertedShelfTour.place(end, at[0], at[1], 2, -22);
+        perched = player().position();
+        home = perched.add(-14, 0, 0);
+        EndOverhaul.LOGGER.info("PLAY gliding round {}", home);
+    }
+
+    /** In the Elder Aerie over the spawn Eyrie, or in the nearest Starward Observatory, a few steps from its Trial Core. */
+    private static void skyTrial(boolean aerie, Cluster c) {
+        var lat = EndLattice.get(server);
+        var p = io.github.rowena151.endoverhaul.config.SkyConfig.layout();
+        int[] at = null;
+        if (aerie) {
+            var a = io.github.rowena151.endoverhaul.skylayer.SkyLayout.roost(lat, p, c).aerie();
+            if (a != null) at = a.core();
+        } else
+            for (int i = -6; i <= 6; i++)
+                for (int j = -6; j <= 6; j++) {
+                    var h = io.github.rowena151.endoverhaul.skylayer.SkyLayout.halo(lat, p, i, j);
+                    var o = h == null ? null : io.github.rowena151.endoverhaul.skylayer.SkyObservatory.at(p.observatory(), h);
+                    if (o != null && (at == null || Math.hypot(o.x(), o.z()) < Math.hypot(at[0], at[2]))) at = o.core();
+                }
+        if (at == null) {
+            EndOverhaul.LOGGER.warn("PLAY no such dungeon in the sky");
+            return;
+        }
+        for (int cx = -3; cx <= 3; cx++) for (int cz = -3; cz <= 3; cz++) end.getChunk((at[0] >> 4) + cx, (at[2] >> 4) + cz);
+        BlockPos core0 = new BlockPos(at[0], at[1], at[2]);
+        if (end.getBlockEntity(core0) instanceof TrialCoreBlockEntity t) core = t;
+        beside(core0, 5);
+    }
+
+    /** Beside the nearest structure of this name (ours, or the End's own such as end_city), to walk about it; false if there is none. */
+    private static boolean structure(String name) {
+        var all = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+        for (var id : List.of(EndOverhaul.id(name), net.minecraft.resources.ResourceLocation.withDefaultNamespace(name))) {
+            var holder = all.getHolder(id).orElse(null);
+            if (holder == null) continue;
+            for (var hit : LocateStructures.nearest(end, holder, new BlockPos(1500, 64, 1500), 1, 16000)) {
+                var chunk = end.getChunk(hit.pos().getX() >> 4, hit.pos().getZ() >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS);
+                var start = end.structureManager().getStartForStructure(net.minecraft.core.SectionPos.bottomOf(chunk), holder.value(), chunk);
+                if (start == null || !start.isValid()) continue;
+                var box = start.getBoundingBox();
+                for (int cx = (box.minX() >> 4) - 2; cx <= (box.maxX() >> 4) + 2; cx++) for (int cz = (box.minZ() >> 4) - 2; cz <= (box.maxZ() >> 4) + 2; cz++) end.getChunk(cx, cz);
+                stand(box.minX() - 3, box.getCenter().getZ());
+                home = Vec3.atCenterOf(box.getCenter()).multiply(1, 0, 1).add(0, player().getY(), 0);
+                EndOverhaul.LOGGER.info("PLAY {} at {}", name, box);
+                return true;
+            }
+            EndOverhaul.LOGGER.warn("PLAY no {} within reach", name);
+            return true;
+        }
+        return false;
+    }
+
+    /** In the {@code nth} nearest Keeper's dungeon to the spawn cluster (0: the nearest), across the hall from its post. */
+    private static void keeper(int ax, int az, int nth) {
         var holder = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getHolderOrThrow(KeeperDungeonStructure.KEY);
-        for (var hit : LocateStructures.nearest(end, holder, new BlockPos(ax, 64, az), 1, 24000)) {
+        for (var hit : LocateStructures.nearest(end, holder, new BlockPos(ax, 64, az), nth + 1, 24000).stream().skip(nth).toList()) {
             var chunk = end.getChunk(hit.pos().getX() >> 4, hit.pos().getZ() >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS);
             var start = end.structureManager().getStartForStructure(net.minecraft.core.SectionPos.bottomOf(chunk), holder.value(), chunk);
             if (start == null || !start.isValid() || !(start.getPieces().get(0) instanceof KeeperDungeonPiece piece)) continue;
@@ -299,6 +554,16 @@ final class PlayTour {
         EndOverhaul.LOGGER.warn("PLAY no Keeper's dungeon");
     }
 
+    /** A Keeper saved with the world keeps the strength it was made with: gives the ones about the player the config's. */
+    private static void fresh(ServerPlayer p) {
+        for (ThresholdKeeper k : end.getEntitiesOfClass(ThresholdKeeper.class, p.getBoundingBox().inflate(32))) {
+            k.getAttribute(Attributes.MAX_HEALTH).setBaseValue(EndOverhaulConfig.keeperHealth());
+            k.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(EndOverhaulConfig.keeperAttack());
+            k.setHealth(k.getMaxHealth());
+            EndOverhaul.LOGGER.info("PLAY Keeper health {}, attack {}", k.getMaxHealth(), EndOverhaulConfig.keeperAttack());
+        }
+    }
+
     /** On a floor about {@code away} from {@code at} and near its height, facing it; the bot then stays about there. */
     private static void beside(BlockPos at, int away) {
         home = Vec3.atBottomCenterOf(at);
@@ -306,9 +571,9 @@ final class PlayTour {
             for (int dy = 2; dy >= -3; dy--) {
                 double a = k % 16 * Math.PI / 8, d = away - k / 16;
                 BlockPos p = at.offset(Mth.floor(Math.cos(a) * d), dy, Mth.floor(Math.sin(a) * d));
-                if (!end.getBlockState(p).getCollisionShape(end, p).isEmpty() || !end.getBlockState(p.above()).getCollisionShape(end, p.above()).isEmpty()
-                        || end.getBlockState(p.below()).getCollisionShape(end, p.below()).isEmpty()) continue;
-                player().teleportTo(end, p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0, 0);
+                if (!where.getBlockState(p).getCollisionShape(where, p).isEmpty() || !where.getBlockState(p.above()).getCollisionShape(where, p.above()).isEmpty()
+                        || where.getBlockState(p.below()).getCollisionShape(where, p.below()).isEmpty()) continue;
+                player().teleportTo(where, p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0, 0);
                 EndOverhaul.LOGGER.info("PLAY placed at {}, beside {}", p, at);
                 return;
             }
@@ -390,20 +655,35 @@ final class PlayTour {
         NeoForge.EVENT_BUS.addListener((MovementInputUpdateEvent e) -> {
             if (bot == Bot.OFF) return;
             var in = e.getInput();
-            in.forwardImpulse = forward ? 1 : 0;
+            in.forwardImpulse = forward ? 1 : back ? -1 : 0;
             in.leftImpulse = (left ? 1 : 0) - (right ? 1 : 0);
             in.up = forward;
-            in.jumping = jump;
+            in.down = back;
+            in.jumping = jump && !crouch;
+            in.shiftKeyDown = crouch;
         });
         NeoForge.EVENT_BUS.addListener((PlaySoundEvent e) -> sound(e.getSound()));
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
             var from = e.getSource().getEntity();
+            if (from instanceof ThresholdKeeper && e.getEntity() instanceof ServerPlayer) keeperHurt = end.getGameTime();
             if (e.getEntity() instanceof ServerPlayer p)
                 note("HURT", String.format("%.1f by %s (%s) health %.1f", e.getNewDamage(), e.getSource().getMsgId(),
                         from == null ? "-" : BuiltInRegistries.ENTITY_TYPE.getKey(from.getType()), p.getHealth()));
             else if (from instanceof ServerPlayer)
                 note("HIT", String.format("%.1f to %s health %.1f", e.getNewDamage(), BuiltInRegistries.ENTITY_TYPE.getKey(e.getEntity().getType()), e.getEntity().getHealth()));
         });
+        // told by the server: the client can have its new body before it ever saw itself dead
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
+            if (bot == Bot.OFF || !(e.getEntity() instanceof ServerPlayer p)) return;
+            note("DEAD", String.format("at %.0f %.0f %.0f in %s", p.getX(), p.getY(), p.getZ(), p.level().dimension().location().getPath()));
+            died = p.position();
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent e) -> {
+            fell = died;
+            died = null;
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Post e) ->
+                note("LOOT", e.getOriginalStack().getCount() + " " + BuiltInRegistries.ITEM.getKey(e.getOriginalStack().getItem())));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> dragonTick());
     }
 
@@ -421,16 +701,31 @@ final class PlayTour {
         double vol = file == null ? 0 : s.getVolume();
         double reach = file == null ? 0 : Math.max(vol, 1) * file.getAttenuationDistance();
         String how = s.getAttenuation() == SoundInstance.Attenuation.NONE || d <= reach ? "heard" : "too far";
-        note("SOUND", String.format("%s %s vol %.2f pitch %.2f dist %.0f %s", s.getLocation(), s.getSource().getName(), vol, file == null ? 0 : s.getPitch(), d, how));
+        note("SOUND", String.format("%s %s vol %.2f pitch %.2f dist %.0f %s at %.1f %.1f %.1f", s.getLocation(), s.getSource().getName(), vol, file == null ? 0 : s.getPitch(), d, how, s.getX(), s.getY(), s.getZ()));
     }
 
     /** The dragon's attack, phase and health, whenever they change. */
     private static void dragonTick() {
         if (log == null) return;
+        if (bot == Bot.LISTEN && end.getGameTime() % 10 == 0) {
+            alone(player());
+            for (Mob m : company) { // one that wanders or flies off is brought back
+                Vec3 by = player().position();
+                double far = 3 + m.getBbWidth() / 2;
+                if (m.isAlive() && m.position().distanceTo(by) > far + 6) m.teleportTo(by.x, by.y + 0.1, by.z + far);
+            }
+        }
+        threat = careful ? winding(player()) : null;
+        blow(player());
+        if (bot == Bot.WALK) lead(player());
+        if (bot == Bot.SEEK || bot == Bot.GLIDE && perched != null) flight(player());
+        // its chunk may have been away while the bot was dead: the one that stands there now
+        if (core != null && where.isLoaded(core.getBlockPos()) && where.getBlockEntity(core.getBlockPos()) instanceof TrialCoreBlockEntity t) core = t;
         if (core != null) {
             String now = core.run().phase() + " wave " + core.run().wave() + " mobs " + core.liveMobs().size();
             if (!now.equals(lastTrial)) note("TRIAL", now);
             lastTrial = now;
+            chores(player());
         }
         var ds = new ArrayList<ClusterDragon>();
         end.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(ClusterDragon.class), d -> true, ds, 1);
@@ -439,11 +734,113 @@ final class PlayTour {
         ServerPlayer p = player();
         // up there the bot doesn't fight, and a dragon nobody troubles goes back to sleep
         if ((bot == Bot.CLIMB || bot == Bot.GLIDE) && end.getGameTime() % 200 == 0) d.provoke();
-        String now = d.fightPhase() + " " + d.getPhaseManager().getCurrentPhase().getPhase() + " attack " + d.attacks().current() + " crystals " + d.crystalsAlive();
+        String now = d.fightPhase() + " " + d.getPhaseManager().getCurrentPhase().getPhase() + " attack " + d.attacks().playing() + " crystals " + d.crystalsAlive();
         if (!now.equals(lastDragon) || end.getGameTime() % 100 == 0) note("DRAGON", now + String.format(" at %.0f %.0f %.0f, %.0f from the player", d.getX(), d.getY(), d.getZ(), d.distanceTo(p)));
         lastDragon = now;
+        var attack = d.isAlive() ? d.attacks().playing() : null;
+        // a strafe is answered by shooting on, as the plain bot does
+        dodgeTicks = careful && attack != null && attack != DragonFightPlan.Attack.BREATH_STRAFE ? dodgeTicks + 1 : 0;
+        crouch = dodgeTicks > NOTICE && attack == DragonFightPlan.Attack.DOWNDRAFT;
+        dodge = dodgeTicks > NOTICE && !crouch ? d.position() : null;
         if (d.getHealth() != lastDragonHealth) note("DRAGON_HP", String.format("%.1f / %.0f", d.getHealth(), d.getMaxHealth()));
         lastDragonHealth = d.getHealth();
+    }
+
+    /** What there is to do at a Trial Core besides fighting: break it as its fight goes on, or open or break the vault that owes loot. */
+    private static void chores(ServerPlayer p) {
+        ServerLevel l = where;
+        BlockPos at = core.getBlockPos(), was = errand;
+        var run = core.run();
+        errand = null;
+        if (breakCore) {
+            if (l.getBlockEntity(at) == core && run.phase() == io.github.rowena151.endoverhaul.dungeon.TrialRun.Phase.ACTIVE) errand = at;
+            dig = true;
+        } else if (run.phase() != io.github.rowena151.endoverhaul.dungeon.TrialRun.Phase.ACTIVE) {
+            var vault = was != null && l.getBlockEntity(was) instanceof io.github.rowena151.endoverhaul.dungeon.TrialVaultBlockEntity v ? v : was == null && end.getGameTime() % 20 == 0 ? core.nearestVault(l) : null;
+            if (vault != null && vault.owes(p.getUUID())) errand = vault.getBlockPos();
+            dig = breakVault;
+        }
+        if (!java.util.Objects.equals(was, errand)) note("CHORE", errand == null ? "done" : (dig ? "break " : "use ") + BuiltInRegistries.BLOCK.getKey(l.getBlockState(errand).getBlock()) + " at " + errand.toShortString());
+    }
+
+    /** WALK: to the doorway, then by the doors that lead on, and to the fight once on the last platform. */
+    private static void lead(ServerPlayer p) {
+        if (p.position().distanceTo(walked) > 6) note("DOOR", String.format("%.0f %.0f %.0f to %.0f %.0f %.0f in %s", walked.x, walked.y, walked.z, p.getX(), p.getY(), p.getZ(), p.level().dimension().location().getPath()));
+        walked = p.position();
+        if (doorway == null) return;
+        if (p.level() == end) {
+            goal = Vec3.atBottomCenterOf(doorway);
+            return;
+        }
+        if (!io.github.rowena151.endoverhaul.deadlattice.DeadLattice.isDead(p.level())) return; // died on the way: on its way back
+        where = p.serverLevel();
+        if (hall == null) {
+            var halls = io.github.rowena151.endoverhaul.stray.StrayHalls.halls(server);
+            int i = halls.indexAt(p.blockPosition());
+            if (i < 0) return;
+            hall = halls.hall(i).plan();
+            middle = halls.middle(i);
+        }
+        int room = 0;
+        for (int i = 1; i < hall.rooms().size(); i++) if (off(p, i) < off(p, room)) room = i;
+        if (room < io.github.rowena151.endoverhaul.stray.StrayLayout.ARENA) {
+            for (var d : hall.doors())
+                if (d.room() == room && d.to() == io.github.rowena151.endoverhaul.stray.StrayLayout.To.ON) goal = Vec3.atBottomCenterOf(middle.offset(d.x(), d.y(), d.z()));
+            return;
+        }
+        var a = hall.rooms().get(room);
+        BlockPos at = middle.offset(a.x(), a.y() + 1, a.z());
+        if (!(where.getBlockEntity(at) instanceof TrialCoreBlockEntity t)) return;
+        core = t;
+        home = Vec3.atBottomCenterOf(at);
+        note("START", "trial " + t.tryStart(p, net.minecraft.world.item.ItemStack.EMPTY));
+        bot = Bot.HUNT;
+    }
+
+    private static double off(ServerPlayer p, int room) {
+        var r = hall.rooms().get(room);
+        return p.distanceToSqr(middle.getX() + r.x(), middle.getY() + r.y(), middle.getZ() + r.z());
+    }
+
+    /** How a glide goes: speed, climb and what holds it up, twice a second. */
+    private static void flight(ServerPlayer p) {
+        if (end.getGameTime() % 10 != 0) return;
+        Vec3 v = p.getKnownMovement();
+        StringBuilder b = new StringBuilder();
+        p.getActiveEffects().forEach(x -> b.append(' ').append(x.getEffect().getRegisteredName().replaceAll(".*:", "")));
+        note("FLY", String.format("%s at %.0f %.0f %.0f speed %.2f climb %.2f gravity %.3f%s", p.isFallFlying() ? "gliding" : p.onGround() ? "standing" : "falling", p.getX(), p.getY(), p.getZ(), v.length(), v.y, p.getGravity(), b));
+    }
+
+    /** Each punch of a Keeper: how far off the bot was as the fist went back and as it came, when it first stepped away, and whether it was hit. */
+    private static void blow(ServerPlayer p) {
+        if (puncher == null) {
+            for (ThresholdKeeper k : p.serverLevel().getEntitiesOfClass(ThresholdKeeper.class, p.getBoundingBox().inflate(8), k -> k.isAlive() && k.isPunching())) puncher = k;
+            if (puncher == null) return;
+            punchAt = end.getGameTime();
+            punchGap = gap = puncher.distanceTo(p);
+            steppedAway = -1;
+            return;
+        }
+        long now = end.getGameTime() - punchAt;
+        double was = gap;
+        gap = puncher.distanceTo(p);
+        if (steppedAway < 0 && gap > was + 0.03) steppedAway = now;
+        if (puncher.isPunching() && puncher.isAlive() && now < 200) return;
+        note("BLOW", String.format("after %d ticks, gap %.2f then %.2f, first step away %s, %s, %s", now, punchGap, gap,
+                steppedAway < 0 ? "never" : "at " + steppedAway, p.isSprinting() ? "sprinting" : "walking", end.getGameTime() - keeperHurt <= 1 ? "HIT" : "missed"));
+        puncher = null;
+    }
+
+    /** The nearest creature within 7 blocks of the player that has been winding up a blow for {@link #NOTICE} ticks. */
+    private static Vec3 winding(ServerPlayer p) {
+        Mob near = null;
+        for (Mob m : p.serverLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(7), Mob::isAlive)) {
+            boolean up = m instanceof ThresholdKeeper k ? k.isWindingUp() || k.isPunching()
+                    : WindUp.of(m);
+            if (up && (near == null || m.distanceToSqr(p) < near.distanceToSqr(p))) near = m;
+        }
+        threatTicks = near == null ? 0 : threatTicks + 1;
+        return threatTicks > NOTICE ? near.position() : null;
     }
 
     private static void roll(String scene) {
@@ -464,7 +861,7 @@ final class PlayTour {
 
     private static void cut() {
         bot = Bot.OFF;
-        forward = jump = left = right = false;
+        forward = back = jump = left = right = false;
         folder = null;
         onClient(() -> Minecraft.getInstance().options.keyUse.setDown(false));
         if (log != null) log.close();
@@ -480,18 +877,16 @@ final class PlayTour {
         if (mc.screen != null) mc.setScreen(null);
         ticks++;
         if (me.isDeadOrDying()) {
-            if (fell == null) {
-                note("DEAD", String.format("at %.0f %.0f %.0f", me.getX(), me.getY(), me.getZ()));
-                fell = me.position();
-                me.respawn();
-            }
+            if (!asked) me.respawn();
+            asked = true;
             return;
         }
+        asked = false;
         if (fell != null) {
             // the server has a new player for it now: back to where it died, to carry on
             Vec3 at = fell;
             fell = null;
-            boolean inside = bot == Bot.HUNT && home != null; // an arena or a hall, maybe under the ground
+            boolean inside = (bot == Bot.HUNT || bot == Bot.WALK) && home != null || where != end; // an arena or a hall, maybe under the ground
             server.execute(() -> {
                 if (inside) beside(BlockPos.containing(home), 8);
                 else stand(at.x, at.z);
@@ -500,13 +895,34 @@ final class PlayTour {
         }
         if (ticks % 100 == 0) census(mc, me);
         if (ticks % FRAME_EVERY == 0) shoot(mc);
-        forward = jump = left = right = false;
+        forward = back = jump = left = right = false;
         switch (bot) {
             case WANDER -> wander(mc, me);
             case FIGHT -> fight(mc, me);
             case HUNT -> hunt(mc, me);
             case CLIMB -> climb(mc, me);
             case GLIDE -> glide(mc, me);
+            case WALK -> {
+                Vec3 to = goal;
+                if (to == null) break;
+                look(me, to.add(0, 1.2, 0), 0.4F);
+                if (detour > 0) detour--;
+                else heading = yawTo(me, to);
+                walk(mc, me, heading);
+                if (stuck == 0 && headingTicks == 60) { // it got nowhere and turned away: round whatever it is
+                    headingTicks = 0;
+                    detour = 25;
+                }
+            }
+            case FEED -> feed(mc, me);
+            case SEEK -> seek(mc, me);
+            case LISTEN -> {
+                for (Entity e : mc.level.entitiesForRendering())
+                    if (e instanceof Mob) {
+                        look(me, e.getBoundingBox().getCenter(), 0.1F);
+                        break;
+                    }
+            }
             default -> {}
         }
     }
@@ -560,22 +976,62 @@ final class PlayTour {
             swing(mc, me, foe);
             return;
         }
-        if (headingTicks-- <= 0) turn(me, me.getRandom().nextFloat() * 90 - 45, 160);
+        if (home != null && me.position().distanceTo(home) > 28 && headingTicks <= 0) {
+            heading = yawTo(me, home);
+            headingTicks = 160;
+        } else if (headingTicks-- <= 0) turn(me, me.getRandom().nextFloat() * 90 - 45, 160);
         walk(mc, me, heading);
         aim(me, heading, 6, 0.15F);
     }
 
     /** Goes after every monster about, the nearest first, and keeps to the arena it was put in. */
     private static void hunt(Minecraft mc, LocalPlayer me) {
+        Vec3 from = threat;
+        if (from != null) {
+            mc.options.keyUse.setDown(false);
+            heading = yawTo(me, me.position().scale(2).subtract(from));
+            look(me, from.add(0, 1.5, 0), 0.5F); // it keeps its eyes on it and backs away
+            walk(mc, me, heading);
+            return;
+        }
+        BlockPos job = errand;
+        if (job != null) {
+            mc.options.keyUse.setDown(false);
+            if (reach(mc, me, job)) {
+                var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(job), net.minecraft.core.Direction.UP, job, false);
+                if (dig) {
+                    me.getInventory().selected = 0;
+                    dig(mc, me, job);
+                } else if (ticks % 20 == 0) mc.gameMode.useItemOn(me, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+            } else dug = 0;
+            return;
+        }
         Mob foe = null;
         for (Entity e : mc.level.entitiesForRendering())
-            if (e instanceof Mob m && m.isAlive() && (m instanceof Enemy || m.isAggressive()) && !(m instanceof net.minecraft.world.entity.monster.EnderMan && !m.isAggressive())
+            if (e instanceof Mob m && m.isAlive() && (m instanceof Enemy || m.isAggressive() || angry(m)) && !(m instanceof net.minecraft.world.entity.monster.EnderMan && !m.isAggressive())
                     && m.distanceTo(me) < 24 && Math.abs(m.getY() - me.getY()) < 6 && (foe == null || m.distanceTo(me) < foe.distanceTo(me))) foe = m;
+        if (foe != null && detour > 0) {
+            detour--;
+            walk(mc, me, heading);
+            aim(me, heading, 6, 0.3F);
+            return;
+        }
         if (foe != null) {
+            // behind a wall: after two seconds on the same spot it walks round
+            if (me.hasLineOfSight(foe) || me.position().distanceToSqr(blockedAt) > 2.25) {
+                blocked = 0;
+                blockedAt = me.position();
+            } else if (++blocked > 40) {
+                blocked = 0;
+                detour = 50;
+                mc.options.keyUse.setDown(false);
+                turn(me, me.getRandom().nextBoolean() ? 100 : -100, 60);
+                return;
+            }
             // it can't be walked to (up a ledge, over a drop): three arrows, then it tries to walk again
             if (unreached > 115) unreached = 0;
             unreached = foe.distanceTo(me) > 3.5 && me.position().distanceToSqr(me.xo, me.yo, me.zo) < 0.001 ? unreached + 1 : Math.max(0, unreached - 4);
-            if (unreached > 40) shootAt(mc, me, foe.getBoundingBox().getCenter());
+            if (unreached > 40 || angry(foe) && foe.distanceTo(me) > 5) shootAt(mc, me, foe.getBoundingBox().getCenter());
             else swing(mc, me, foe);
             return;
         }
@@ -585,6 +1041,11 @@ final class PlayTour {
         else if (headingTicks-- <= 0) turn(me, me.getRandom().nextFloat() * 120 - 60, 60);
         walk(mc, me, heading);
         aim(me, heading, 6, 0.15F);
+    }
+
+    /** An angered Wyrm is no monster and never says it is aggressive; it is shot at until it dives within reach. */
+    private static boolean angry(Mob m) {
+        return m instanceof io.github.rowena151.endoverhaul.entity.Wyrm w && w.state() == io.github.rowena151.endoverhaul.entity.Wyrm.STATE_ANGRY;
     }
 
     /** The nearest hostile that is after the player or has just hurt it. */
@@ -615,6 +1076,19 @@ final class PlayTour {
             if (e instanceof ClusterDragon d && d.isAlive()) dragon = d;
             if (e instanceof EndCrystal c && c.distanceTo(me) < 90 && sees(mc, me, c.position().add(0, 1, 0)) && (crystal == null || c.distanceTo(me) < crystal.distanceTo(me))) crystal = c;
         }
+        // an attack is on: it runs across the dragon's line, to the side its home is on, and keeps to that side
+        Vec3 from = dodge;
+        if (from != null && dragon != null) {
+            mc.options.keyUse.setDown(false);
+            float line = yawTo(me, from);
+            if (side == 0) side = home != null && Mth.wrapDegrees(yawTo(me, home) - line) < 0 ? -1 : 1;
+            heading = Mth.wrapDegrees(line + 90 * side);
+            aim(me, heading, 0, 0.6F);
+            walk(mc, me, heading);
+            me.setSprinting(forward);
+            return;
+        }
+        side = 0;
         Mob foe = foe(mc, me, 5);
         if (foe != null) {
             swing(mc, me, foe);
@@ -629,6 +1103,14 @@ final class PlayTour {
         if (home != null && me.position().distanceTo(home) > 14) {
             heading = yawTo(me, home);
             headingTicks = 30;
+        }
+        // Breath on the ground: it walks out of all of it at once, still shooting, unless it is getting round something.
+        Vec3 out = Vec3.ZERO;
+        for (Entity e : mc.level.entitiesForRendering())
+            if (e instanceof net.minecraft.world.entity.AreaEffectCloud c && me.position().distanceTo(c.position()) < c.getRadius() + 1) out = out.add(me.position().subtract(c.position()));
+        if (out.lengthSqr() > 1e-4 && headingTicks <= 10) {
+            heading = yawTo(me, me.position().add(out));
+            headingTicks = 10;
         }
         // Sidesteps the way it is going, turning back at a ledge.
         if (headingTicks-- <= 0) turn(me, 60 + me.getRandom().nextFloat() * 90, 50);
@@ -653,6 +1135,98 @@ final class PlayTour {
             mc.options.keyUse.setDown(false);
             drawTicks = 0;
         } else mc.options.keyUse.setDown(true);
+    }
+
+    /** How far through a block it is. */
+    private static float dug;
+
+    /** One tick of mining, told to the server as a client's own is: the game's mining stops by itself while the mouse isn't held in its window. */
+    private static void dig(Minecraft mc, LocalPlayer me, BlockPos at) {
+        var tell = net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK;
+        boolean start = dug == 0;
+        dug += mc.level.getBlockState(at).getDestroyProgress(me, mc.level, at);
+        if (dug >= 1) {
+            tell = net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK;
+            dug = 0;
+        }
+        if (start || dug == 0) me.connection.send(new net.minecraft.network.protocol.game.ServerboundPlayerActionPacket(tell, at, net.minecraft.core.Direction.UP));
+        me.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+    }
+
+    /** Walks up to a block, looking at it; true once it is within reach. */
+    private static boolean reach(Minecraft mc, LocalPlayer me, BlockPos at) {
+        Vec3 to = Vec3.atCenterOf(at);
+        look(me, to, 0.5F);
+        if (me.getEyePosition().distanceTo(to) < 3.2) return true;
+        if (detour > 0) detour--;
+        else heading = yawTo(me, to);
+        float was = heading;
+        walk(mc, me, heading);
+        if (heading != was && detour == 0) detour = 20;
+        return false;
+    }
+
+    private static int stage = -1;
+
+    /** Feeds the moth all it takes, watches it spin, and takes the wings out of the cocoon once it has opened. */
+    private static void feed(Minecraft mc, LocalPlayer me) {
+        for (BlockPos p : BlockPos.betweenClosed(me.blockPosition().offset(-10, -4, -10), me.blockPosition().offset(10, 8, 10))) {
+            var s = mc.level.getBlockState(p);
+            if (!(s.getBlock() instanceof io.github.rowena151.endoverhaul.moth.MothCocoonBlock)) continue;
+            int now = s.getValue(io.github.rowena151.endoverhaul.moth.MothCocoonBlock.STAGE);
+            if (now != stage) note("COCOON", "stage " + now + " lit " + s.getValue(io.github.rowena151.endoverhaul.moth.MothCocoonBlock.LIT) + " at " + p.toShortString());
+            stage = now;
+            BlockPos at = p.immutable();
+            me.getInventory().selected = 5;
+            if (reach(mc, me, at) && now == io.github.rowena151.endoverhaul.moth.MothCocoonBlock.OPEN && ticks % 20 == 0)
+                mc.gameMode.useItemOn(me, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false));
+            return;
+        }
+        if (stage >= 0) note("COCOON", "gone");
+        stage = -1;
+        io.github.rowena151.endoverhaul.prey.ChorusMoth moth = null;
+        for (Entity e : mc.level.entitiesForRendering())
+            if (e instanceof io.github.rowena151.endoverhaul.prey.ChorusMoth m && m.isAlive() && (moth == null || m.distanceTo(me) < moth.distanceTo(me))) moth = m;
+        if (moth == null) return;
+        if (ticks % 40 == 0) note("MOTH", String.format("meals %d, %.1f away, y %.1f", moth.meals(), moth.distanceTo(me), moth.getY() - me.getY()));
+        me.getInventory().selected = 3;
+        look(me, moth.getBoundingBox().getCenter(), 0.5F);
+        if (moth.full()) { // back to the wall, the fruit still in its hand
+            if (home != null && me.position().distanceTo(home) > 3) walk(mc, me, yawTo(me, home));
+            return;
+        }
+        if (moth.distanceTo(me) > 2.5) walk(mc, me, yawTo(me, moth.position()));
+        else if (ticks % 10 == 0) mc.gameMode.interact(me, moth, net.minecraft.world.InteractionHand.MAIN_HAND);
+    }
+
+    /** Glides at the nearest giant Puffwisp, from above, or into the nearest Skyrays; then at another. */
+    private static void seek(Minecraft mc, LocalPlayer me) {
+        Entity to = null;
+        for (Entity e : mc.level.entitiesForRendering())
+            if ((e instanceof io.github.rowena151.endoverhaul.puffwisp.Puffwisp w && w.giant() || e.getType() == io.github.rowena151.endoverhaul.skylife.Skyfish.type(io.github.rowena151.endoverhaul.skylife.Skyfish.Species.SKYRAY))
+                    && e.getId() != sought && e.distanceTo(me) < 110 && (to == null || e.distanceTo(me) < to.distanceTo(me))) to = e;
+        if (perched != null && me.getY() < perched.y - 70) lift(); // too low for anything that lives up there
+        if (!me.isFallFlying() || to == null) {
+            glide(mc, me);
+            return;
+        }
+        downTicks = 0;
+        Vec3 at = to.getBoundingBox().getCenter(), off = at.subtract(me.position());
+        boolean giant = to instanceof io.github.rowena151.endoverhaul.puffwisp.Puffwisp;
+        if (giant && off.horizontalDistance() > 10) at = at.add(0, 12, 0);
+        else if (!giant) at = at.add(to.position().subtract(to.xo, to.yo, to.zo).scale(10));
+        look(me, at, 0.2F);
+        if (ticks % 40 == 0) note("SEEK", String.format("%s %.0f away, %.0f below", giant ? "giant Puffwisp" : "Skyray", to.distanceTo(me), -off.y));
+        // touched, or flown round for too long: another one next
+        if (to.distanceTo(me) < 4 && giant || ++soughtTicks > (giant ? 300 : 500)) {
+            note("SEEK", (to.distanceTo(me) < 8 ? "reached " : "gave up on ") + to.getType().toShortString());
+            sought = to.getId();
+            soughtTicks = 0;
+        }
+        if (me.getDeltaMovement().length() < 0.7 && ticks % 20 == 0) {
+            me.getInventory().selected = 2;
+            mc.gameMode.useItem(me, net.minecraft.world.InteractionHand.MAIN_HAND);
+        }
     }
 
     /** Stays by the crystal it has climbed to, facing the dragon, and climbs back ten seconds after being knocked off. */
@@ -727,6 +1301,7 @@ final class PlayTour {
         if (!safe(mc, me, yaw)) return;
         float off = Mth.wrapDegrees(yaw - me.getYRot());
         forward = Math.abs(off) < 67;
+        back = Math.abs(off) > 113;
         right = off > 22 && off < 158;
         left = off < -22 && off > -158;
         jump = me.horizontalCollision || me.isInWater();

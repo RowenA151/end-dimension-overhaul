@@ -49,6 +49,7 @@
     "PlayerWingsMixin",
     "EndCityPlacementMixin",
     "EndCityPieceMixin",
+    "EndCityPiecesMixin",
     "EndCityStructureMixin",
     "DragonDeathRoarMixin",
     "DragonVoiceMixin",
@@ -74,6 +75,7 @@
     "DriftProjectileGravityMixin",
     "UpfallMoveMixin",
     "UpfallJumpMixin",
+    "UpfallPoseMixin",
     "ServerGamePacketListenerAccessor",
     "LithMoveCheckMixin",
     "SculkCatalystWellMixin",
@@ -100,6 +102,7 @@
     "GroveParticleLifeMixin",
     "CryingObsidianLifeMixin",
     "LevelRendererSkyCullMixin",
+    "IrisNightVisionMixin",
     "SodiumSkyCullMixin",
     "LevelRendererRiderMixin"
   ]

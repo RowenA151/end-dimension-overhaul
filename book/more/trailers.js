@@ -301,8 +301,11 @@ function stage(id, o){
     // swing(t, t0): the game's own sword swing begun at t0, with the shoulders turning into it; k tones it down
     P.swing = (t, t0, k=1) => { const u = (t - t0)/.34; if (u <= 0 || u >= 1) return; const b = P.parts, tw = Math.sin(Math.sqrt(u)*6.283)*.2*k, f = 1 - Math.pow(1 - u, 4), a = Math.sin(f*Math.PI), c = Math.sin(u*Math.PI)*.7*.75; b.body.rotation.y = tw; b.right_arm.rotation.x -= (a*1.2 + c)*k; b.right_arm.rotation.y += tw*2; b.right_arm.rotation.z += Math.sin(u*Math.PI)*-.4*k; b.left_arm.rotation.y += tw; };
     P.arm = (x, z=0) => { P.parts.right_arm.rotation.set(-x, 0, -z); };
-    P.hold = (n, sc=.045) => { const i = itemModel(n, sc); i.position.set(0, -.62, .22); i.rotation.set(Math.PI/2, Math.PI/2, 0); P.parts.right_arm.add(i); i.traverse(m => { if (m.isMesh) m.castShadow = true; }); return i; };
-    if (FILM()) window.FRESHRIG.player(P, X); return P; };
+    P.hold = (n, sc=.045) => { const i = itemModel(n, sc); i.position.set(0, -.62, .22); i.rotation.set(Math.PI/2, Math.PI/2, 0); P.parts.right_arm.add(i); (X.held = X.held || []).push(i); i.traverse(m => { if (m.isMesh) m.castShadow = true; }); return i; };
+    if (FILM()){ // Fresh Moves leans a sneaking player so far that his hips end a quarter block behind his legs; as in the game's own crouch, the legs go back under them
+      const b = P.parts, y0 = b.body.position.y, hip = V3(); let k = 0; X.fresh.push({back(){}, draw(){ k = P.sneak !== undefined ? cl(+P.sneak) : b.body.rotation.x > .02 ? cl((y0 - b.body.position.y)/.2) : 0; }});
+      window.FRESHRIG.player(P, X); X.fresh.push({back(){}, draw(){ if (!P.rig || k < .02) return; hip.set(0,-.75,.06).applyEuler(b.body.rotation).add(b.body.position); const L = [b.right_leg, b.left_leg], d = Math.min(0, hip.z - (L[0].position.z + L[1].position.z)/2)*k*(1 - P.rig.seat); for (const l of L) l.position.z += d; }}); }
+    return P; };
   // particles: real sprites from the game, pooled; they age through the particle's own frames
   const POOL = [];
   const sprite = () => { let p = POOL.find(q => !q.on); if (!p){ if (POOL.length > 260) return null; const m = new TH.Sprite(new TH.SpriteMaterial({transparent:true, depthWrite:false})); s.add(m); p = {m}; POOL.push(p); } p.on = true; p.m.visible = true; return p; };
@@ -383,6 +386,8 @@ function stage(id, o){
     },
     go(t){
       const back = t < X.t, step = back ? 0 : Math.min(.1, t - X.t);
+      if (!X.hands) X.hands = new Map((X.held || []).map(i => [i, i.visible]));
+      if (back) (X.held || []).forEach(i => { i.visible = X.hands.get(i) || false; }); // and with what they held then: a sword drawn in the last chapter isn't there in the first
       if (!X.cast) X.cast = X.mobs.concat(X.people).map(A => A.g.userData.away ? A.g.userData.was : A.g.visible); // who was on stage before the first frame: a loop or a jump back starts with the same cast, not with the last chapter's
       if (back){ X.mobs.concat(X.people).forEach((A, i) => { if (A.g.userData.away) A.g.userData.was = X.cast[i]; else A.g.visible = X.cast[i]; }); POOL.forEach(p => { p.on = false; p.m.visible = false; }); chips.splice(0).forEach(c => { c.m.visible = false; free[c.b].push(c.m); }); }
       const t0 = back ? -1 : X.t; X.t = t; X.dt = step; X.wind.value = t; X.fresh.forEach(f => f.back()); o.upd(t, X, step); X.mobs.forEach((A, i) => { alive(A, X, i, step); weight(A, i, t, step, back); }); X.fresh.forEach(f => f.draw(t, step, back));
@@ -459,7 +464,7 @@ const flyOf = A => (K, t, q={}) => { const p = line(K, t), v = line(K, t+.12).su
 const chapters = o => {
   if (!o.more) return o; let at = 0; const P = [o, ...o.more].map(q => { const p = {q, t0:at, t1:at + q.dur}; at = p.t1; return p; }), local = (p, f) => typeof f !== 'function' ? f : (X, t, u) => f(X, t - p.t0, u), here = (p, k, w) => (p.q[k] || []).map(([t, ...r]) => [t + p.t0, ...(w ? w(r) : r)]);
   const part = t => P.find(p => t < p.t1) || P[P.length-1], put = (X, now) => { const use = new Set((now.q.uses ? now.q.uses(X) : []).filter(Boolean).map(a => a.g || a)); for (const p of P) for (const g of p.own){ const on = p === now || use.has(g); if (!on && !g.userData.away){ g.userData.away = true; g.userData.was = g.visible; g.visible = false; } else if (on && g.userData.away){ g.userData.away = false; g.visible = g.userData.was; } } };
-  return {...o, dur:at, breaks:P.slice(1).map(p => p.t0), slow:P.flatMap(p => (p.q.slow || []).map(([a, b, k]) => [a + p.t0, b + p.t0, k])),
+  return {...o, dur:at, breaks:P.flatMap(p => (p === P[0] ? [] : [p.t0]).concat((p.q.dips || []).map(t => t + p.t0))), slow:P.flatMap(p => (p.q.slow || []).map(([a, b, k]) => [a + p.t0, b + p.t0, k])),
     set(X, ...z){ for (const p of P){ const was = new Set(X.s.children); if (p.q.set) p.q.set(X, ...z); p.own = X.s.children.filter(c => !was.has(c) && (p !== P[0] || X.mobs.some(A => A.g === c) || X.people.some(A => A.g === c))); } },
     upd(t, X, dt){ const p = part(t); put(X, p); X.lt = t - p.t0; p.q.upd(X.lt, X, dt); if (p !== P[0]) for (const A of P.flatMap(q => q.own)) if (A.userData.away) A.visible = false; },
     shots:P.flatMap(p => here(p, 'shots', ([q, ...r]) => [p === P[0] ? q : {...q, on:q.on && local(p, q.on), at:local(p, q.at), focus:local(p, q.focus), roll:local(p, q.roll)}, ...r])),

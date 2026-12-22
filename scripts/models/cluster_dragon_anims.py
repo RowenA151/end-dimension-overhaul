@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""The Cluster Dragon's clips. Every clip is written here; the earlier clips (hand-written JSON with no script, and
-creature_anims.py's perch idles) are replaced deliberately, keeping their names, lengths and the root offsets the game
+"""Poses the Eyas still builds on (the grown dragons' own clips are in eyrie_sovereign_anims.py, ragwing_anims.py and veilwing_anims.py).
+The earlier clips (hand-written JSON with no script, and
+creature_anims.py's perch idles) were replaced deliberately, keeping their names, lengths and the root offsets the game
 relies on (flight poses ride 28-30 px up on the root, perched poses stand on the ground, the curl sinks the body 33 px).
 
 Personality: old, vast and unhurried. It moves like something that weighs as much as a hill: every wingbeat is a heave
@@ -13,8 +14,6 @@ on a wall: breathing slow, looking round, stretching, curling up to sleep.
 Conventions (GeckoLib JSON, right side; the left mirrors with Y and Z negated): wing Z + raises a wing segment,
 wing arm Y + sweeps it back, fore Z - and tip Z + fold the hand back along the arm; neck X + bends down; legs X +
 swings a hanging limb back.
-
-Usage: python3 scripts/models/cluster_dragon_anims.py
 """
 import math
 
@@ -857,47 +856,3 @@ def faced(name, fn):
         tongue(p, t)
         return p
     return g
-
-
-def main():
-    clips = {
-        "fly": clip(4.0, faced("fly", flap_loop(4.0, 3)), fps=20),
-        "fly_loose": clip(4.8, faced("fly_loose", flap_loop(4.8, 3, glide=0.35, amp=28.0, sway=6.0)), fps=20),
-        "fly_lazy": clip(6.0, faced("fly_lazy", flap_loop(6.0, 2, glide=0.55, amp=24.0, sway=7.0)), fps=16),
-        "glide": clip(8.0, faced("glide", glide), fps=10),
-        "soar": clip(10.0, faced("soar", soar), fps=10),
-        "bank_left": clip(4.0, faced("bank_left", bank("left")), fps=16),
-        "bank_right": clip(4.0, faced("bank_right", bank("right")), fps=16),
-        "hover": clip(1.4, faced("hover", hover), fps=30),
-        "charge": clip(1.0, faced("charge", charge), fps=24),
-        "charge_windup": clip(1.4, faced("charge_windup", charge_windup), loop=False, fps=24),
-        "strafe": clip(2.4, faced("strafe", strafe), loop=False, fps=24),
-        "perch_idle": clip(PL, faced("perch_idle", perch_idle), fps=8),
-        "perch_breathe": clip(PL, faced("perch_breathe", perch_breathe), fps=12),
-        "perch_look": clip(PL, faced("perch_look", perch_look), fps=12),
-        "perch_wing_stretch": clip(PL, faced("perch_wing_stretch", perch_wing_stretch), fps=16),
-        "perch_tail_sweep": clip(PL, faced("perch_tail_sweep", perch_tail_sweep), fps=12),
-        "perch_roar": clip(3.0, faced("perch_roar", perch_roar), loop=False, fps=20),
-        "land": clip(2.6, faced("land", land), loop=False, fps=30),
-        "takeoff": clip(2.2, faced("takeoff", takeoff), loop=False, fps=30),
-        "lie_down": clip(4.2, faced("lie_down", lie_down), loop=False, fps=16),
-        "rest_curled": clip(10.0, faced("rest_curled", rest_curled), fps=10),
-        "wake_up": clip(3.4, faced("wake_up", wake_up), loop=False, fps=20),
-        "breath": clip(3.6, faced("breath", breath), loop=False, fps=20),
-        "roar": clip(2.0, faced("roar", roar), loop=False, fps=24),
-        "crystal_heal": clip(2.0, faced("crystal_heal", crystal_heal), fps=12),
-        "spit": clip(0.9, faced("spit", spit), loop=False, fps=30),
-        "hurt": clip(0.55, faced("hurt", hurt), loop=False, fps=30),
-        "shed_scale": clip(1.8, faced("shed_scale", shed_scale), loop=False, fps=24),
-        "replant": clip(2.6, faced("replant", replant), loop=False, fps=20),
-        "death": clip(10.0, faced("death", death), loop="hold", fps=12),
-        "resummon": clip(4.0, faced("resummon", resummon), loop=False, fps=20),
-    }
-    for n, c in clips.items():
-        if c.get("loop") is True:
-            check_loop(n, c)
-    write(M, clips)
-
-
-if __name__ == "__main__":
-    main()

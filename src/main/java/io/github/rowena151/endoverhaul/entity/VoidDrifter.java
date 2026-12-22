@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.entity;
 
+import io.github.rowena151.endoverhaul.compat.AileronCompat;
 import io.github.rowena151.endoverhaul.config.GravityConfig;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
@@ -528,6 +529,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
                 double cruise = Math.max(GravityConfig.drifterGlideSpeed(), Math.sqrt(carryX * carryX + carryZ * carryZ));
                 double[] g = DrifterLeap.glide(v.x, v.y, v.z, getYRot() * Mth.DEG_TO_RAD, ridden ? DrifterLeap.dive(getControllingPassenger().getXRot()) : 0.0,
                         cruise, finGlide > 0 ? GravityConfig.drifterGlideRatio() : GravityConfig.drifterPlainGlideRatio(), GravityConfig.drifterGlideDiveSpeed(), ridden ? trim(input, control) : DrifterLeap.Trim.NONE);
+                if (ridden && AileronCompat.on()) g = aileron(g, v, input);
                 step = new Vec3(g[0], g[1], g[2]);
                 if (finGlide > 0) finGlide -= step.horizontalDistance();
             }
@@ -591,6 +593,16 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             }
         }
         calculateEntityAnimation(false);
+    }
+
+    /** With Aileron installed: its glide {@code g} leant towards an elytra's, momentum and all, and lifted by campfires as an elytra is there. Braking stays its own. */
+    private double[] aileron(double[] g, Vec3 v, Vec3 input) {
+        double lean = GravityConfig.drifterAileronLean();
+        if (lean <= 0) return g;
+        if (input.z >= 0) g = DrifterLeap.lean(g, DrifterLeap.elytra(v.x, v.y, v.z, getYRot() * Mth.DEG_TO_RAD, getControllingPassenger().getXRot() * Mth.DEG_TO_RAD, control()), lean);
+        double push = AileronCompat.updraft(level(), blockPosition()) * lean;
+        if (push > 0) g[1] = Math.max(g[1], Math.min(g[1] + push, 1.0));
+        return g;
     }
 
     /** How closely it answers its rider: 1, or more with a saddle. */
@@ -806,12 +818,9 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     public boolean breach() {
         double surface = tearsSurface();
         if (leaping || isNoAi() || isVehicle() || isInLove() || Double.isNaN(surface) || getY() > surface) return false;
+        if (!tearsAhead(getYRot())) return false;
         float yaw = getYRot() * Mth.DEG_TO_RAD;
-        double fx = -Mth.sin(yaw), fz = Mth.cos(yaw), half = getBbWidth() * 0.5;
-        for (int i = 0; i <= 10; i += 2) {
-            double x = getX() + fx * i, z = getZ() + fz * i;
-            if (!tearsAt(x + fz * half, z - fx * half) || !tearsAt(x - fz * half, z + fx * half)) return false;
-        }
+        double fx = -Mth.sin(yaw), fz = Mth.cos(yaw);
         if (!level().noBlockCollision(this, getBoundingBox().move(0, 1, 0).expandTowards(fx * 8, 5, fz * 8))) return false;
         leaping = breaching = true;
         finGlide = 0;
@@ -820,6 +829,27 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         setDeltaMovement(getDeltaMovement().x + fx * EndOverhaulConfig.drifterLeapForward() * power * 0.6, EndOverhaulConfig.drifterLeapPower() * power,
                 getDeltaMovement().z + fz * EndOverhaulConfig.drifterLeapForward() * power * 0.6);
         return true;
+    }
+
+    /** Whether there are ten blocks of tears for it to leap over that way, as wide as it is. */
+    private boolean tearsAhead(float degrees) {
+        float yaw = degrees * Mth.DEG_TO_RAD;
+        double fx = -Mth.sin(yaw), fz = Mth.cos(yaw), half = getBbWidth() * 0.5;
+        for (int i = 0; i <= 10; i += 2) {
+            double x = getX() + fx * i, z = getZ() + fz * i;
+            if (!tearsAt(x + fz * half, z - fx * half) || !tearsAt(x - fz * half, z + fx * half)) return false;
+        }
+        return true;
+    }
+
+    /** It means to leap and a shore is in its way: it turns, as little as it must, to where the tears are open. */
+    public void turnToOpenTears() {
+        for (int i = 0; i <= 8; i++) {
+            float to = getYRot() + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * 45;
+            if (!tearsAhead(to)) continue;
+            if (i > 0) swimTo(to, 40);
+            return;
+        }
     }
 
     private void turnToDriftYaw() {
@@ -1270,11 +1300,15 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     @Override
     public void saveToBucketTag(ItemStack stack) {
         Bucketable.saveDefaultDataToBucketTag(this, stack);
-        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.BUCKET_ENTITY_DATA, stack, t -> t.putInt("Age", getAge()));
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.BUCKET_ENTITY_DATA, stack, t -> {
+            t.putInt("Age", getAge());
+            t.putDouble("Marrow", io.github.rowena151.endoverhaul.boneshoals.DragonMarrow.added(this));
+        });
     }
 
     @Override
     public void loadFromBucketTag(CompoundTag tag) {
+        io.github.rowena151.endoverhaul.boneshoals.DragonMarrow.add(this, tag.getDouble("Marrow")); // before its health, which may need the room
         Bucketable.loadDefaultDataFromBucketTag(this, tag);
         if (tag.contains("Age")) setAge(tag.getInt("Age"));
     }

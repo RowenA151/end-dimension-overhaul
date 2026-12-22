@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
+import io.github.rowena151.endoverhaul.terrain.Dragonfall;
 import io.github.rowena151.endoverhaul.worldgen.BigSpireDensity;
 import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
 import io.github.rowena151.endoverhaul.worldgen.SpireShape;
@@ -46,6 +47,8 @@ final class TerrainStackSmoke {
         SpireShape spire = BigSpireDensity.nearest(l, ox, oz, 60);
         if (spire != null) spots.add(new int[] {(int) spire.x(), (int) spire.z()});
         for (int[] s : new int[][] {VerticalTerrainSmoke.ribbonSpot(l), VerticalTerrainSmoke.liftedSpot(l)}) if (s != null) spots.add(s);
+        Dragonfall.Site fall = BoneShoalsSmoke.nearest(l);
+        if (fall != null) for (int u = -40; u <= 40; u += 40) spots.add(new int[] {(int) fall.wx(u, 20), (int) fall.wz(u, 20)});
         int[] moved = new int[stack.steps().size()];
         int cells = 0;
         for (int[] s : spots)

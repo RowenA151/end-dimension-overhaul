@@ -57,6 +57,10 @@ public final class ModUnder {
             lines.add(io.github.rowena151.endoverhaul.nest.Nests.count(stack, "dust", io.github.rowena151.endoverhaul.under.MothRoostBlock.DUST, 0, io.github.rowena151.endoverhaul.under.MothRoostBlock.FULL_DUST));
         }
     });
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.moth.MothCocoonBlock> MOTH_COCOON = BLOCKS.register("moth_cocoon",
+            () -> new io.github.rowena151.endoverhaul.moth.MothCocoonBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(0.3F)
+                    .noOcclusion().noCollission().randomTicks().pushReaction(PushReaction.DESTROY).lightLevel(io.github.rowena151.endoverhaul.moth.MothCocoonBlock::light)));
+    public static final DeferredItem<BlockItem> MOTH_COCOON_ITEM = ITEMS.register("moth_cocoon", () -> new TooltipBlockItem(MOTH_COCOON.get(), new Item.Properties()));
     public static final DeferredHolder<Feature<?>, io.github.rowena151.endoverhaul.under.LanternHollowFeature> LANTERN_HOLLOW = FEATURES.register("lantern_hollow",
             io.github.rowena151.endoverhaul.under.LanternHollowFeature::new);
     public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<io.github.rowena151.endoverhaul.under.ChimeCrawler>> CHIME_CRAWLER =
@@ -108,6 +112,7 @@ public final class ModUnder {
 
     static {
         DENSITY_TYPES.register("deep_layer", () -> io.github.rowena151.endoverhaul.worldgen.DeepLayerDensity.MAP_CODEC);
+        DENSITY_TYPES.register("dragonfall", () -> io.github.rowena151.endoverhaul.worldgen.DragonfallSource.MAP_CODEC);
         DENSITY_TYPES.register("cave_biomes", () -> io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.MAP_CODEC);
         DENSITY_TYPES.register("deep_breach", () -> io.github.rowena151.endoverhaul.worldgen.BreachRockDensity.MAP_CODEC);
     }

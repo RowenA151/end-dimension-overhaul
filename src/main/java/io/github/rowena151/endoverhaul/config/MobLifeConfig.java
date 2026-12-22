@@ -10,8 +10,8 @@ public final class MobLifeConfig {
     private MobLifeConfig() {}
 
     private static ModConfigSpec.BooleanValue ENABLED;
-    private static ModConfigSpec.IntValue HERD_RANGE, HERD_SPREAD, HEAR_RANGE, NOTICE_TICKS, NOTICE_COOLDOWN, ALARM_COOLDOWN, CALL_INTERVAL, GREET_INTERVAL, GREET_COOLDOWN, PLAY_INTERVAL, PLAY_TICKS, CURIOUS_INTERVAL, CURIOUS_RANGE, CURIOUS_COOLDOWN, DOZE_AFTER, DOZE_INTERVAL, DOZE_TICKS, WAKE_RANGE, DREAD_RANGE, DREAD_TICKS, DREAD_COOLDOWN, SATED_TICKS, STALK_RANGE, MOTH_LIGHT_RANGE, MOTH_LIGHT_LEVEL, MOTH_LIGHT_CAP, POD_RANGE, BREACH_INTERVAL, POD_BOLT_TICKS, FROG_ANSWER_RANGE, FROG_HUSH_RANGE, FROG_HUSH_TICKS, ONLOOKER_HEAR_RANGE, ONLOOKER_GLANCE_TICKS, MOTE_SCATTER_RANGE, ENCOUNTER_COOLDOWN, WAKE_LOOK_TICKS, LITH_BREACH_INTERVAL, DEATH_LOOK_RANGE, GREET_TICKS, GREET_WAIT, HUNTER_SIGHT, DREAD_LOW, DREAD_HIGH, BOLT_TICKS, DUCK_RANGE, DUCK_TICKS, MOTH_DOZE_TICKS;
-    private static ModConfigSpec.DoubleValue YOUNG_CHANCE, ENCOUNTER_RATE, MOTE_SLEEPER_CHANCE, BOLT_SPEED, BREACH_POWER, FIRST_COMER_BOOST, MOTH_DOZE_CHANCE;
+    private static ModConfigSpec.IntValue HERD_RANGE, HERD_SPREAD, HEAR_RANGE, NOTICE_TICKS, NOTICE_COOLDOWN, ALARM_COOLDOWN, CALL_INTERVAL, GREET_INTERVAL, GREET_COOLDOWN, PLAY_INTERVAL, PLAY_TICKS, CURIOUS_INTERVAL, CURIOUS_RANGE, CURIOUS_COOLDOWN, DOZE_AFTER, DOZE_INTERVAL, DOZE_TICKS, WAKE_RANGE, DREAD_RANGE, DREAD_TICKS, DREAD_COOLDOWN, SATED_TICKS, STALK_RANGE, MOTH_LIGHT_RANGE, MOTH_LIGHT_LEVEL, MOTH_LIGHT_CAP, POD_RANGE, BREACH_INTERVAL, POD_BOLT_TICKS, FROG_ANSWER_RANGE, FROG_HUSH_RANGE, FROG_HUSH_TICKS, ONLOOKER_HEAR_RANGE, ONLOOKER_GLANCE_TICKS, MOTE_SCATTER_RANGE, ENCOUNTER_COOLDOWN, WAKE_LOOK_TICKS, LITH_BREACH_INTERVAL, DEATH_LOOK_RANGE, GREET_TICKS, GREET_WAIT, HUNTER_SIGHT, DREAD_LOW, DREAD_HIGH, BOLT_TICKS, DUCK_RANGE, DUCK_TICKS, MOTH_DOZE_TICKS, CUBE_RIDE_TICKS, WYRM_DANCE_TICKS, WYRM_WELCOME_AFTER, LITH_WAIT_TICKS, LITH_WAIT_RANGE, LITH_GREET_RANGE, CUBE_COMPANY_RANGE, WYRM_DANCE_RANGE, WYRM_DANCE_RISE, FISH_NOTICE_RANGE, FISH_PLAY_INTERVAL, FISH_PLAY_SPREAD, FISH_SEEN, FISH_GREET_RANGE, FISH_PLAY_RANGE, FISH_LOOK_HEIGHT, FISH_START_COOLDOWN, FISH_LOOK_COOLDOWN;
+    private static ModConfigSpec.DoubleValue YOUNG_CHANCE, ENCOUNTER_RATE, MOTE_SLEEPER_CHANCE, BOLT_SPEED, BREACH_POWER, FIRST_COMER_BOOST, MOTH_DOZE_CHANCE, WYRM_REST_COMPANY;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -40,9 +40,9 @@ public final class MobLifeConfig {
         DREAD_COOLDOWN = b.comment("Fewest ticks before a dragon overhead stills the same creature again, so a herd under a nest still lives.").defineInRange("dreadCooldown", 3600, 0, 720000);
         SATED_TICKS = b.comment("Ticks a Seam Crawler that has caught small prey leaves the rest alone.").defineInRange("satedTicks", 6000, 0, 720000);
         STALK_RANGE = b.comment("Blocks from which a Seam Crawler with no player about goes after small prey (entity tag endoverhaul:crawler_prey; 0: never).").defineInRange("stalkRange", 12, 0, 48);
-        MOTH_LIGHT_RANGE = b.comment("Blocks from which Chorus Moths come to a light in a player's hand (0: never).").defineInRange("mothLightRange", 14, 0, 48);
+        MOTH_LIGHT_RANGE = b.comment("Blocks from which Chorus Moths come to a light, or their food, in a player's hand (0: never).").defineInRange("mothLightRange", 14, 0, 48);
         MOTH_LIGHT_LEVEL = b.comment("Least light a held block must give to draw a moth.").defineInRange("mothLightLevel", 7, 1, 15);
-        MOTH_LIGHT_CAP = b.comment("Most moths round one player's light.").defineInRange("mothLightCap", 5, 0, 64);
+        MOTH_LIGHT_CAP = b.comment("Most moths round one player's light or food.").defineInRange("mothLightCap", 5, 0, 64);
         POD_RANGE = b.comment("Blocks within which Void Drifters swim as one pod (0: each alone).").defineInRange("podRange", 18, 0, 48);
         BREACH_INTERVAL = b.comment("A wild Void Drifter leaps clear of the tears about once in this many ticks, and its pod after it (0: never).").defineInRange("breachInterval", 2400, 0, 720000);
         POD_BOLT_TICKS = b.comment("Ticks a pod swims hard away when one of it is hurt.").defineInRange("podBoltTicks", 120, 0, 6000);
@@ -72,6 +72,25 @@ public final class MobLifeConfig {
         DUCK_TICKS = b.comment("Ticks they stay down.").defineInRange("duckTicks", 32, 8, 600);
         MOTH_DOZE_CHANCE = b.comment("Chance a Chorus Moth that lands on a flower or an End Rod with nobody about sleeps there; twice that beside one that sleeps (0: never).").defineInRange("mothDozeChance", 0.35, 0.0, 1.0);
         MOTH_DOZE_TICKS = b.comment("Longest a moth sleeps, ticks (the shortest is a third of it).").defineInRange("mothDozeTicks", 1200, 60, 720000);
+        CUBE_RIDE_TICKS = b.comment("Longest a small Tear Cube rides about on the back of one twice its size or more, ticks (0: never).").defineInRange("cubeRideTicks", 700, 0, 72000);
+        WYRM_DANCE_TICKS = b.comment("Ticks two Wyrms that meet spiral up round each other (how often: greetInterval).").defineInRange("wyrmDanceTicks", 320, 40, 6000);
+        CUBE_COMPANY_RANGE = b.comment("Blocks within which two Tear Cubes that cannot join look for each other's company.").defineInRange("cubeCompanyRange", 9, 1, 48);
+        WYRM_DANCE_RANGE = b.comment("Blocks within which a Wyrm finds another to spiral up with.").defineInRange("wyrmDanceRange", 14, 1, 64);
+        WYRM_DANCE_RISE = b.comment("Blocks they rise as they do.").defineInRange("wyrmDanceRise", 6, 0, 48);
+        WYRM_REST_COMPANY = b.comment("How many times likelier a Wyrm goes to rest where another already sleeps (1: no likelier).").defineInRange("wyrmRestCompany", 3.0, 0.0, 100.0);
+        WYRM_WELCOME_AFTER = b.comment("A tended Wyrm that has seen nobody for this many ticks comes down and circles whoever comes home (0: never).").defineInRange("wyrmWelcomeAfter", 2400, 0, 720000);
+        LITH_WAIT_TICKS = b.comment("Longest a Lith about to leave waits for a player who is on the way to it, ticks (0: it waits for nobody).").defineInRange("lithWaitTicks", 160, 0, 6000);
+        LITH_WAIT_RANGE = b.comment("Blocks from which it sees them coming.").defineInRange("lithWaitRange", 14, 1, 64);
+        LITH_GREET_RANGE = b.comment("Blocks within which two Liths that pass greet each other (0: never).").defineInRange("lithGreetRange", 28, 0, 96);
+        FISH_NOTICE_RANGE = b.comment("Blocks from which a skyfish or a fish of the Hanging Waters starts at a player who comes up, not sneaking (0: never).").defineInRange("fishNoticeRange", 7, 0, 48);
+        FISH_PLAY_INTERVAL = b.comment("One of them starts a game about once in this many ticks (0: never).").defineInRange("fishPlayInterval", 2400, 0, 720000);
+        FISH_PLAY_SPREAD = b.comment("Most of those beside it that join in.").defineInRange("fishPlaySpread", 4, 0, 40);
+        FISH_SEEN = b.comment("Blocks within which somebody must be for the fish of the sky and the Hanging Waters to keep company at all.").defineInRange("fishSeenRange", 40, 0, 128);
+        FISH_GREET_RANGE = b.comment("Blocks between two of them that greet (how often: greetInterval).").defineInRange("fishGreetRange", 5, 1, 48);
+        FISH_PLAY_RANGE = b.comment("Blocks from one that starts a game to those that join in.").defineInRange("fishPlayRange", 6, 1, 48);
+        FISH_LOOK_HEIGHT = b.comment("Blocks over them within which they look up at a player or something big that passes (0: never).").defineInRange("fishLookHeight", 18, 0, 64);
+        FISH_START_COOLDOWN = b.comment("Fewest ticks between two times the same fish starts at somebody.").defineInRange("fishStartCooldown", 300, 0, 72000);
+        FISH_LOOK_COOLDOWN = b.comment("Fewest ticks between two times it looks up.").defineInRange("fishLookCooldown", 900, 0, 72000);
         b.pop();
     }
 
@@ -138,5 +157,24 @@ public final class MobLifeConfig {
     public static int duckTicks() { return safe(DUCK_TICKS, 32); }
     public static double mothDozeChance() { return enabled() ? safe(MOTH_DOZE_CHANCE, 0.35) : 0; }
     public static int mothDozeTicks() { return safe(MOTH_DOZE_TICKS, 1200); }
+    public static int cubeRideTicks() { return enabled() ? safe(CUBE_RIDE_TICKS, 700) : 0; }
+    public static int wyrmDanceTicks() { return safe(WYRM_DANCE_TICKS, 320); }
+    public static int cubeCompanyRange() { return safe(CUBE_COMPANY_RANGE, 9); }
+    public static int wyrmDanceRange() { return safe(WYRM_DANCE_RANGE, 14); }
+    public static int wyrmDanceRise() { return safe(WYRM_DANCE_RISE, 6); }
+    public static double wyrmRestCompany() { return safe(WYRM_REST_COMPANY, 3.0); }
+    public static int wyrmWelcomeAfter() { return safe(WYRM_WELCOME_AFTER, 2400); }
+    public static int lithWaitTicks() { return enabled() ? safe(LITH_WAIT_TICKS, 160) : 0; }
+    public static int lithWaitRange() { return safe(LITH_WAIT_RANGE, 14); }
+    public static int lithGreetRange() { return enabled() ? safe(LITH_GREET_RANGE, 28) : 0; }
+    public static int fishNoticeRange() { return safe(FISH_NOTICE_RANGE, 7); }
+    public static int fishPlayInterval() { return safe(FISH_PLAY_INTERVAL, 2400); }
+    public static int fishPlaySpread() { return safe(FISH_PLAY_SPREAD, 4); }
+    public static int fishSeenRange() { return safe(FISH_SEEN, 40); }
+    public static int fishGreetRange() { return safe(FISH_GREET_RANGE, 5); }
+    public static int fishPlayRange() { return safe(FISH_PLAY_RANGE, 6); }
+    public static int fishLookHeight() { return safe(FISH_LOOK_HEIGHT, 18); }
+    public static int fishStartCooldown() { return safe(FISH_START_COOLDOWN, 300); }
+    public static int fishLookCooldown() { return safe(FISH_LOOK_COOLDOWN, 900); }
     public static double youngChance() { return safe(YOUNG_CHANCE, 0.25); }
 }

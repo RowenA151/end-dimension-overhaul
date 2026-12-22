@@ -30,7 +30,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class MobLifeGameTests {
     /** A walled floor {@code r} blocks out from the middle of the template, open above. */
-    private static void pen(GameTestHelper h, int r) {
+    static void pen(GameTestHelper h, int r) {
         // The pen can reach into a chunk next to the template's, where nothing would tick.
         force(h, true);
         for (int x = 2 - r - 1; x <= 2 + r + 1; x++) for (int z = 2 - r - 1; z <= 2 + r + 1; z++) {
@@ -41,7 +41,7 @@ public class MobLifeGameTests {
     }
 
     /** Over a {@link #pen} of the same {@code r}, for one that flies. */
-    private static void roof(GameTestHelper h, int r, net.minecraft.world.level.block.Block b) {
+    static void roof(GameTestHelper h, int r, net.minecraft.world.level.block.Block b) {
         for (int x = 1 - r; x <= 3 + r; x++) for (int z = 1 - r; z <= 3 + r; z++) h.setBlock(new BlockPos(x, 4, z), b);
     }
 
@@ -79,7 +79,7 @@ public class MobLifeGameTests {
         return g.getClass().getName();
     }
 
-    private static void clear(GameTestHelper h) {
+    static void clear(GameTestHelper h) {
         h.getLevel().getEntitiesOfClass(PathfinderMob.class, new AABB(h.absolutePos(new BlockPos(2, 2, 2))).inflate(12)).forEach(PathfinderMob::discard);
         force(h, false);
     }
@@ -280,6 +280,25 @@ public class MobLifeGameTests {
             roof(h, 5, Blocks.AIR);
             clear(h);
             h.succeed();
+        });
+    }
+
+    /** The fruit it is fed draws a moth too. */
+    @GameTest(template = "empty5", batch = "moblife_moth_food", timeoutTicks = 200)
+    public static void aMothComesToTheFruitItIsFed(GameTestHelper h) {
+        pen(h, 5);
+        roof(h, 5, Blocks.GLASS);
+        var moth = put(h, ModPrey.CHORUS_MOTH.get(), -1.5, -1.5);
+        moth.setMeals(1);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        Vec3 at = h.absoluteVec(new Vec3(4.5, 1, 4.5));
+        p.moveTo(at.x, at.y, at.z);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.STABILISED_CHORUS_FRUIT.get()));
+        h.succeedWhen(() -> {
+            h.assertTrue(doing(moth, "MothLight") && moth.distanceTo(p) < 3.5, "it does not come: " + moth.distanceTo(p) + " away");
+            roof(h, 5, Blocks.AIR);
+            clear(h);
         });
     }
 

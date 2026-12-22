@@ -12,7 +12,7 @@ public final class SkyFlyersConfig {
 
     /** One kind's caps by sky biome, how often it comes, how many at once and how big its patch of air is. */
     public static final class Spawns {
-        private ModConfigSpec.IntValue shoals, halo, cradle, roost, interval, min, max, countMin, countMax, radius, height, lap;
+        private ModConfigSpec.IntValue shoals, halo, cradle, roost, moult, interval, min, max, countMin, countMax, radius, height, lap;
         private ModConfigSpec.DoubleValue chance;
         private final int[] d;
         private final double dChance;
@@ -27,6 +27,7 @@ public final class SkyFlyersConfig {
             halo = b.comment("Most near one player at a Halo.").defineInRange("capHalo", d[1], 0, 128);
             cradle = b.comment("Most near one player in the Wyrm Cradle.").defineInRange("capCradle", d[2], 0, 128);
             roost = b.comment("Most near one player at the High Roost.").defineInRange("capRoost", d[3], 0, 128);
+            moult = b.comment("Most near one player in a Moult.").defineInRange("capMoult", d[12], 0, 128);
             interval = b.comment("Ticks between spawn tries near each player up there.").defineInRange("spawnInterval", d[4], 1, 24000);
             chance = b.comment("Chance per try (0: none spawn).").defineInRange("spawnChance", dChance, 0.0, 1.0);
             min = b.comment("Nearest (sideways) to a player they appear.").defineInRange("spawnMin", d[5], 8, 200);
@@ -42,6 +43,7 @@ public final class SkyFlyersConfig {
         public int capHalo() { return safe(halo, d[1]); }
         public int capCradle() { return safe(cradle, d[2]); }
         public int capRoost() { return safe(roost, d[3]); }
+        public int capMoult() { return safe(moult, d[12]); }
         public int interval() { return safe(interval, d[4]); }
         public double chance() { return safeD(chance, dChance); }
         public int min() { return safe(min, d[5]); }
@@ -53,12 +55,12 @@ public final class SkyFlyersConfig {
         public int lap() { return safe(lap, d[11]); }
     }
 
-    // capShoals, capHalo, capCradle, capRoost, interval, min, max, countMin, countMax, radius, height, lap
-    public static final Spawns SKYRAYS = new Spawns(0.6, 32, 16, 18, 16, 200, 40, 80, 12, 16, 40, 14, 55);
-    public static final Spawns MOONFISH = new Spawns(0.5, 18, 20, 12, 8, 180, 32, 72, 7, 12, 26, 12, 90);
-    public static final Spawns SKYLANCES = new Spawns(0.4, 9, 7, 12, 14, 260, 40, 80, 5, 8, 34, 24, 40);
-    public static final Spawns ONLOOKERS = new Spawns(0.35, 6, 6, 4, 3, 240, 40, 80, 3, 5, 24, 10, 80);
-    public static final Spawns PUFFWISPS = new Spawns(0.6, 20, 14, 12, 10, 160, 32, 72, 6, 10, 30, 14, 120);
+    // capShoals, capHalo, capCradle, capRoost, interval, min, max, countMin, countMax, radius, height, lap, capMoult
+    public static final Spawns SKYRAYS = new Spawns(0.6, 32, 16, 18, 16, 200, 40, 80, 12, 16, 40, 14, 55, 16);
+    public static final Spawns MOONFISH = new Spawns(0.5, 18, 20, 12, 8, 180, 32, 72, 7, 12, 26, 12, 90, 0);
+    public static final Spawns SKYLANCES = new Spawns(0.4, 9, 7, 12, 14, 260, 40, 80, 5, 8, 34, 24, 40, 9);
+    public static final Spawns ONLOOKERS = new Spawns(0.35, 6, 6, 4, 3, 240, 40, 80, 3, 5, 24, 10, 80, 8);
+    public static final Spawns PUFFWISPS = new Spawns(0.6, 20, 14, 12, 10, 160, 32, 72, 6, 10, 30, 14, 120, 0);
 
     private static ModConfigSpec.DoubleValue RAY_SPEED, MOON_SPEED, LANCE_SPEED, GLOAM_SPEED, LANCE_PUSH, LANCE_PUSH_MAX, RAY_SPREAD, RAY_MIN, RAY_MAX, WISP_MIN, WISP_MAX, GLIDE_BOUNCE, GLIDE_SPEED, COMPANY_SPEED, CARRY_VIEW, DART, CHASE, HEALTH, SPREAD, PUSH, PUSH_MAX, LIFT, LIFT_MAX, EYE_MIN, EYE_MAX, GIANT_CHANCE,
             GIANT_MIN, GIANT_MAX, GIANT_HEALTH, BOUNCE, LITH_CHANCE, LITH_SPEED, LITH_CLIMB;

@@ -31,8 +31,8 @@ class SwingWatchTest {
         feet("ingestor", "walk", 8, "leg_front_left", "leg_front_right");
         for (String clip : new String[] {"stalk", "stretch_walk"}) feet("the_first", clip, 20, "thigh_left", "thigh_right");
         assertEquals(1, turns("cluster_dragon", "hover", "wing_arm_left", 2, 22).size());
-        assertEquals(3, turns("cluster_dragon", "fly", "wing_arm_left", 2, 22).size());
-        assertEquals(3, turns("wild_dragon", "fly", "wing_arm_left", 2, 22).size());
+        assertEquals(1, turns("cluster_dragon", "fly", "wing_arm_left", 2, 22).size());
+        assertEquals(1, turns("wild_dragon", "fly", "wing_arm_left", 2, 22).size());
         assertTrue(turns("wild_dragon", "glide", "wing_arm_left", 2, 22).isEmpty(), "still wings are silent");
         assertTrue(!turns("wyrm_shadow", "climb", "skirt_left_2", 2, 14).isEmpty());
     }

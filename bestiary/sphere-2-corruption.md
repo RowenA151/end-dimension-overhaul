@@ -206,6 +206,26 @@ _Creature (Enderman-kin, hollowed out for a light) · Passive · **Built** (2026
 | Left far behind | Blinks to its friend's side |
 | Dragon slain | The cage opens by itself; it follows the first who uses it |
 
+## The Knucklebone
+_Creature (a crab of the deep) · Neutral · **Built** (2026-12-22)_ — A crab that wears a loose bone of the dragon that fell in the Bone Shoals.
+
+**Look.** A dragon's knuckle on six slate-blue legs, one great claw, two gold eyes on stalks. Some wear a Bone Block; one that was given a skull looks out from under it.
+
+**Habitat.** The Bone Shoals, among the bones it looks like.
+
+**Field notes.** Sifts the dust with its small claw. A bone that was not there a moment ago is probably one of these.
+
+**Behaviours**
+- Shuts itself in when a player walks up, and looks out once they sneak or go.
+- Hoards what it finds in its house.
+- When one is hurt, the others get up and come.
+
+| Input | Response |
+| --- | --- |
+| Offered a Bone Block or a Skeleton Skull | Climbs out, goes over the new house and moves in; the old one falls apart round its hoard |
+| Hit while shut in | Hardly feels it, and wakes the rest |
+| Hit alone | Rears, claw wide open, and pinches |
+
 ## The Yoked
 _Creature (Enderman-kin, bent to a beast of burden) · Passive · **Built** (2026-12-22)_ — It carried the End Cities up from below, block by block, until it went down on all fours and stayed there.
 

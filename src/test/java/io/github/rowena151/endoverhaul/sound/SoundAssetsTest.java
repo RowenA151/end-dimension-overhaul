@@ -105,6 +105,32 @@ class SoundAssetsTest {
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 
+    /** The small sounds between calls: every kind a creature's row names is there with several takes and its reach, and no other. */
+    @Test
+    void everySmallSoundIsThere() throws IOException {
+        JsonObject sounds = json("sounds.json");
+        List<String> bad = new ArrayList<>();
+        java.util.Set<String> creatures = new java.util.TreeSet<>();
+        for (String k : sounds.keySet()) if (k.startsWith("entity.")) creatures.add(k.split("\\.")[1]);
+        for (String c : creatures) {
+            SmallTable.Row row = SmallTable.of(c);
+            if (row == null) {
+                bad.add(c + " has no small sounds: it is dead between its calls");
+                continue;
+            }
+            for (SmallTable.Kind k : SmallTable.Kind.values()) {
+                JsonObject def = sounds.getAsJsonObject("entity." + c + "." + k.id);
+                if ((def != null) != row.has(k)) bad.add(c + "." + k.id + (def == null ? " has no sound" : " is never played"));
+                if (def == null) continue;
+                if (def.getAsJsonArray("sounds").size() < 5) bad.add(c + "." + k.id + " has too few takes: it would show that they repeat");
+                for (JsonElement s : def.getAsJsonArray("sounds"))
+                    if (s.getAsJsonObject().get("attenuation_distance").getAsInt() != row.reach()) bad.add(c + "." + k.id + " does not carry " + row.reach() + " blocks");
+            }
+        }
+        for (String c : SmallTable.all().keySet()) if (!creatures.contains(c)) bad.add("no such creature: " + c);
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
     /** Rowen, 2026-12-22: biomes and weather sound like themselves. Nothing ambient may point at a vanilla sound again. */
     @Test
     void ambienceAndWeatherAreOurOwn() throws IOException {
@@ -149,6 +175,20 @@ class SoundAssetsTest {
                 String name = s.isJsonPrimitive() ? s.getAsString() : s.getAsJsonObject().get("name").getAsString();
                 if (!name.startsWith("endoverhaul:")) bad.add(e.getKey() + " plays " + name);
             }
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
+    /** Code that plays a chain or crystal by hand uses the End's own (the dragon's chain rattled like vanilla's, 2026-12-22). */
+    @Test
+    void codePlaysOurChainsAndCrystals() throws IOException {
+        java.util.regex.Pattern vanilla = java.util.regex.Pattern.compile("SoundEvents\\.(CHAIN|AMETHYST)_\\w+");
+        List<String> bad = new ArrayList<>();
+        try (var files = Files.walk(ROOT.resolve("src/main/java"))) {
+            for (Path f : files.filter(q -> q.toString().endsWith(".java")).sorted().toList()) {
+                var hit = vanilla.matcher(Files.readString(f));
+                while (hit.find()) bad.add(f.getFileName() + " plays " + hit.group());
+            }
+        }
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 

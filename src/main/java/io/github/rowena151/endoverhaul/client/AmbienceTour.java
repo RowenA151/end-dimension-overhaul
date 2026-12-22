@@ -32,7 +32,7 @@ final class AmbienceTour {
         sink.add("ambience-go", List.of("gamemode creative @s", "gamerule doMobSpawning false", "execute in minecraft:the_end run tp @s 3000 120 3000",
                 "execute at @s run fill ~-3 ~-1 ~-3 ~3 ~-1 ~3 minecraft:end_stone"), 100, () -> {});
         for (String b : List.of("end_wastes", "obsidian_wastes", "ribbons", "first_margin", "crystal_shelf", "chorus_grove", "void_kelp_forest", "duskcap_forest", "breath_fen",
-                "inverted_shelf", "weeping_grotto", "crystal_hollow", "lantern_hollow", "heart_hollow", "deep_breach", "high_roost", "halo", "wyrm_cradle", "starward_shoals")) {
+                "inverted_shelf", "weeping_grotto", "crystal_hollow", "lantern_hollow", "heart_hollow", "deep_breach", "high_roost", "halo", "wyrm_cradle", "moult", "starward_shoals")) {
             sink.add("ambience-" + b, List.of(HERE + b), 100, () -> {});
             sink.add("ambience-heard-" + b, List.of(), 2, () -> report(b));
         }

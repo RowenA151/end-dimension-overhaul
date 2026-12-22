@@ -19,7 +19,7 @@
     },
     {
       "entries": ["endoverhaul:sky_dragon", "endoverhaul:wyrm", "endoverhaul:wyrm_shadow"],
-      "values": ["endoverhaul:high_roost", "endoverhaul:halo", "endoverhaul:wyrm_cradle", "endoverhaul:starward_shoals"]
+      "values": ["endoverhaul:high_roost", "endoverhaul:halo", "endoverhaul:wyrm_cradle", "endoverhaul:starward_shoals", "endoverhaul:moult"]
     },
     {
       "entries": ["endoverhaul:elder_wyrm"],
@@ -42,12 +42,20 @@
       "values": ["endoverhaul:chorus_grove", "endoverhaul:end_wastes"]
     },
     {
+      "entries": ["endoverhaul:skyray", "endoverhaul:skylance", "endoverhaul:onlooker"],
+      "values": ["endoverhaul:moult"]
+    },
+    {
       "entries": ["endoverhaul:skyray", "endoverhaul:moonfish", "endoverhaul:skylance", "endoverhaul:lith", "endoverhaul:onlooker", "endoverhaul:puffwisp"],
       "values": ["endoverhaul:starward_shoals", "endoverhaul:halo", "endoverhaul:wyrm_cradle", "endoverhaul:high_roost"]
     },
     {
       "entries": ["endoverhaul:gloamfish"],
-      "values": ["endoverhaul:deep_shelf", "endoverhaul:hushed_shoals", "endoverhaul:hanging_waters"]
+      "values": ["endoverhaul:deep_shelf", "endoverhaul:hushed_shoals", "endoverhaul:bone_shoals", "endoverhaul:hanging_waters"]
+    },
+    {
+      "entries": ["endoverhaul:tideray", "endoverhaul:bellfish", "endoverhaul:deepwisp", "endoverhaul:reedlance"],
+      "values": ["endoverhaul:hanging_waters"]
     },
     {
       "entries": ["endoverhaul:void_drifter", "endoverhaul:lith"],
@@ -100,6 +108,14 @@
     {
       "entries": ["endoverhaul:stilled", "endoverhaul:wick", "endoverhaul:yoked"],
       "values": ["endoverhaul:end_wastes", "endoverhaul:first_margin"]
+    },
+    {
+      "entries": ["endoverhaul:knucklebone"],
+      "values": ["endoverhaul:bone_shoals"]
+    },
+    {
+      "entries": ["endoverhaul:rasp"],
+      "values": ["endoverhaul:moult"]
     }
   ]
 }
