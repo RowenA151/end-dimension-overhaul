@@ -92,7 +92,7 @@ beast('ingestor', 'The Ingestor', 'Wherever you grow one, in a living domain', [
  ['Drops','3 to 6 Brewer Residue']]),
 beast('shardmole', 'Shardmole', 'The Crystal Shelf', ['A low digger with the Shelf growing out of its back. Walk up without crouching and it buries itself until only the crystals show.', 'Buried, it takes a quarter of the damage. Leave it six quiet seconds and up it comes.'], [
  ['Health','5 hearts'],
- ['Finds ore','Feed it an Amethyst Shard, in any dimension. It walks to stand over the nearest buried ore within about ten blocks, digs in, and throws up bits of that ore. Dig straight down there.'],
+ ['Finds ore','Feed it an Amethyst Shard, in any dimension. It walks to the nearest buried ore within about ten blocks, points at the ground like a hunting dog, digs in, and throws up bits of that ore. Dig straight down there.'],
  ['Another shard','Finds another ore. With none below, it shakes itself and you keep the shard.'],
  ['Drops','A Small Shelf Crystal Bud, about one time in three']]),
 beast('puffwisp', 'Puffwisp', 'Over the Wastes and the Shelf, and in the sky biomes', ['A gas sac with a glowing heart. Everything near it floats. Hold it on a lead and you fall as slowly as it does.', 'In the sky they drift in groups of six to ten, most of them round a giant or two. Land on a giant, or glide into it, and it throws you back up with your wings still open. Crouch to pass through.'], [

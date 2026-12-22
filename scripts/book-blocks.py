@@ -206,6 +206,9 @@ SHOALS = {'bone_block_x': ('minecraft:block/bone_block', 90, 90), 'bone_block_z'
           **{'bone_plume' + k + a: ('endoverhaul:block/bone_plume' + k, x, y) for k in ('', '_shut') for a, x, y in (('', 0, 0), ('_n', 90, 0), ('_e', 90, 90), ('_s', 90, 180), ('_w', 90, 270))}}
 for n, (m, x, y) in SHOALS.items(): blocks[n] = {'e': block('endoverhaul', n, [{'model': m, 'x': x, 'y': y}]), **({'glow': 1} if n.startswith('marrow_bone_') and ('lit' in n or 'full' in n) or n.startswith('bone_plume') and 'shut' not in n else {})}
 
+# a field at every step of its growth
+for n in ('farmland_moist', *('wheat_stage%d' % k for k in range(8))): blocks[n] = {'e': block('minecraft', n, [{'model': 'minecraft:block/' + n}])}
+
 particles = {}
 for p in PARTICLES:
     ns_dir = os.path.join(ASSETS['minecraft'], 'particles', p + '.json')

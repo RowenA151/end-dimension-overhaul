@@ -38,7 +38,7 @@ public class ArrivalCourtPiece extends BuildPiece {
     /** How far the ledge hangs below its floor at its deepest. */
     private static final int DEPTH = 13;
     /** Air cleared over the court, room for the arch's crown. */
-    private static final int HEADROOM = 8;
+    private static final int HEADROOM = 12;
     /** Where the Wayfinder stone stands, on the avenue past the court's middle (away from the room). */
     static final int CAIRN_C = 6;
     public static final ResourceKey<LootTable> POT_LOOT = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("pots/arrival_court"));
@@ -184,14 +184,13 @@ public class ArrivalCourtPiece extends BuildPiece {
 
     /**
      * The First's standing stones either side of the way, each with a light to find the court by (the gates' old camp
-     * stones): obsidian, crying obsidian at the foot now and then. Never crying obsidian under the light, so the only
-     * Wayfinder stone in the court is the cairn's.
+     * stones): pale, a carved one under the light. No crying obsidian, so the only Wayfinder stone in the court is the cairn's.
      */
     private void campStones() {
         for (int side = -1; side <= 1; side += 2) {
             int h = 2 + (int) (rand(60 + side) * 2), a = side < 0 ? -2 : 3, c = side * 6;
             if (c == CAIRN_C) a = side < 0 ? -3 : 4; // clear of the Wayfinder stone's plinth
-            for (int y = 0; y < h; y++) put(a, y, c, (y == 0 && rand(70 + side) < 0.5 ? Blocks.CRYING_OBSIDIAN : Blocks.OBSIDIAN).defaultBlockState());
+            for (int y = 0; y < h; y++) put(a, y, c, y == h - 1 ? io.github.rowena151.endoverhaul.registry.ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState() : ArrivalCourtForms.masonry(this, a, y, c));
             put(a, h, c, ArrivalCourtForms.rod(Direction.UP));
             put(a, -1, c + (side < 0 ? 1 : -1), Blocks.SCULK.defaultBlockState());
         }

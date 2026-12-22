@@ -47,6 +47,8 @@ final class StructTourNest {
         sink.add(p + "wide", List.of(tp(x - 55.5, y + 24, z + 38.5, x, y, z)), 220, null);
         sink.add(p + "side", List.of(tp(x + 34.5, y + 6, z + 6.5, x, y + 2, z)), 140, null);
         sink.add(p + "hollow", List.of(tp(x + 7.5, y + 9, z + 7.5, x, y, z)), 120, null);
+        // From over the breach, down into the hollow: the ribs round it and the hoard at its back.
+        sink.add(p + "crown", List.of(tp(x + 0.5, y + 17, z - 15.5, x, y + 3, z + 3)), 120, null);
         sink.add(p + "breach", List.of(tp(x + 2.5, y + 2, z - 24.5, x, y + 4, z)), 120, null);
         sink.add(p + "socket", List.of(tp(x + 2.5, y + 4, z + 2.5, x, y + 1, z)), 80, null);
     }
