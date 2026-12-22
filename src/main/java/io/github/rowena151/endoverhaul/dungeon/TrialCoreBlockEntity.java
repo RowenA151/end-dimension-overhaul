@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.anim.TrialPose;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -391,7 +392,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         for (Entity e : sl.getEntitiesOfClass(Entity.class, new AABB(worldPosition).inflate(leash), this::ours))
             if (!gone.contains(e)) gone.add(e);
         for (Entity e : gone) {
-            sl.sendParticles(ParticleTypes.REVERSE_PORTAL, e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
+            sl.sendParticles(ModWeather.VOID_SPARK.get(), e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
             e.discard();
         }
         mobs.clear();
@@ -548,7 +549,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
             return;
         }
         if (a.lead()) lead = e.getUUID();
-        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, e.getX(), e.getY() + 0.5, e.getZ(), a.lead() ? 40 : 16, 0.3, 0.5, 0.3, 0.05);
+        sl.sendParticles(ModWeather.VOID_SPARK.get(), e.getX(), e.getY() + 0.5, e.getZ(), a.lead() ? 40 : 16, 0.3, 0.5, 0.3, 0.05);
         sl.playSound(null, at, ModSounds.TRIAL_CORE_SUMMON.get(), SoundSource.HOSTILE, 1.0F, a.lead() ? 0.6F : 1.0F);
         aim(e, fighters);
     }
