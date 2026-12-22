@@ -108,6 +108,10 @@
     {
       "entries": ["endoverhaul:stilled", "endoverhaul:wick", "endoverhaul:yoked"],
       "values": ["endoverhaul:end_wastes", "endoverhaul:first_margin"]
+    },
+    {
+      "entries": ["endoverhaul:rasp"],
+      "values": ["endoverhaul:moult"]
     }
   ]
 }

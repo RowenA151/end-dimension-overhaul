@@ -61,6 +61,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | The Wick | 2 (in Sphere 3 cities) | A small Enderman-kin hollowed out to hold a light, caged in the cities as a lamp; open it and it walks ahead of you, lights your way and stops you at drops; never fights | Built (2026-12-22) |
 | The Yoked | 2 (at Sphere 3 cities) | Huge Enderman-kin on all fours that hauls purpur, chained at a city's foot; break its irons with a pickaxe and it follows you, carries 27 stacks and unloads into chests; never fights | Built (2026-12-22) |
 | The Onlooker | 1 | Drifting eye, common in the Wastes; an XP bank with one shared sight, covers a death, warns of threats | Built (2026-12-19) |
+| The Rasp | Sky (the Moult) | A flat gliding lizard that clings to the needles and scrapes the loose skin off resting Veilwings, so that a scale is sure to come with it; fed Dragon Slough it rides on your back and mends your Elytra | Built (2026-12-22) |
 | Aberrant Enderman | 2 | A converted First; hunts on sight with a telegraphed blink-strike and a Darkness shriek; hunted by its kin | Core |
 | Endermite | 2 | Drawn to portal use; 2–5% Eye of Ender drop closes the pearl loop; a player kill gives an Ender Pearl 20% of the time | Core |
 | Breath Grazer | 3 | Filter feeder; Domain Coral and Chorus Hives near it grow and work faster; needs an active domain or a Heart | Core |
