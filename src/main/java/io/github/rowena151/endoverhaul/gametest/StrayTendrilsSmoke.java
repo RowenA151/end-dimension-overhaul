@@ -29,21 +29,35 @@ public final class StrayTendrilsSmoke {
             if (!end.getBlockState(p).canSurvive(end, p)) throw new IllegalStateException("a tendril holds on to nothing at " + p);
     }
 
+    /**
+     * Island chunks looked under round one place, and how far (in chunks) round it. One chunk alone brings 528 others
+     * part-made with it, so 80 of them scattered over the End loaded 43,000 chunks and the smoke server ran out of memory
+     * (Dec 22); ten side by side share theirs.
+     */
+    private static final int PER_PLACE = 10, REACH = 3;
+
     /** The top tendril of a clump in each of up to {@code chunks} island chunks that has one; {@code looked} gets how many were looked under. */
     public static List<BlockPos> find(ServerLevel end, ClusterLattice l, int chunks, int[] looked) {
         var rnd = new java.util.Random(11);
         List<BlockPos> out = new ArrayList<>();
         for (int i = 0; i < 40000 && looked[0] < chunks; i++) {
             int x = rnd.nextInt(40000) - 20000, z = rnd.nextInt(40000) - 20000;
-            double ground = ClusterIslandsDensity.height(l, x, z);
-            if (ground < 20) continue;
-            var ch = end.getChunk(x >> 4, z >> 4);
-            if (!end.getBiome(new BlockPos(x, (int) ground - 4, z)).is(StrayTendrilsFeature.BIOMES)) continue;
-            looked[0]++;
-            BlockPos best = null;
-            for (BlockPos q : BlockPos.betweenClosed(ch.getPos().getMinBlockX(), 1, ch.getPos().getMinBlockZ(), ch.getPos().getMaxBlockX(), 140, ch.getPos().getMaxBlockZ()))
-                if (ch.getBlockState(q).is(ModWorldgen.VOID_TENDRIL.get()) && (best == null || q.getY() > best.getY())) best = q.immutable();
-            if (best != null) out.add(best);
+            if (ClusterIslandsDensity.height(l, x, z) < 20) continue;
+            int here = 0;
+            for (int cx = -REACH; cx <= REACH && here < PER_PLACE && looked[0] < chunks; cx++)
+                for (int cz = -REACH; cz <= REACH && here < PER_PLACE && looked[0] < chunks; cz++) {
+                    int bx = x + cx * 16, bz = z + cz * 16;
+                    double ground = ClusterIslandsDensity.height(l, bx, bz);
+                    if (ground < 20) continue;
+                    here++; // counted before the biome is known: a place in the wrong biome is left after PER_PLACE chunks
+                    var ch = end.getChunk(bx >> 4, bz >> 4);
+                    if (!end.getBiome(new BlockPos(bx, (int) ground - 4, bz)).is(StrayTendrilsFeature.BIOMES)) continue;
+                    looked[0]++;
+                    BlockPos best = null;
+                    for (BlockPos q : BlockPos.betweenClosed(ch.getPos().getMinBlockX(), 1, ch.getPos().getMinBlockZ(), ch.getPos().getMaxBlockX(), 140, ch.getPos().getMaxBlockZ()))
+                        if (ch.getBlockState(q).is(ModWorldgen.VOID_TENDRIL.get()) && (best == null || q.getY() > best.getY())) best = q.immutable();
+                    if (best != null) out.add(best);
+                }
         }
         return out;
     }
