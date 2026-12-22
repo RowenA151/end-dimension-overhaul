@@ -96,9 +96,8 @@ public final class WaterSheen {
         int cx = Mth.floor(cam.x) >> 4, cz = Mth.floor(cam.z) >> 4, range = Mth.clamp(Mth.ceil(UnderConfig.deepFogEnd() / 16.0) + 1, 2, mc.options.getEffectiveRenderDistance() + 1);
         CHUNKS.keySet().removeIf((long k) -> Math.abs(ChunkPos.getX(k) - cx) > range || Math.abs(ChunkPos.getZ(k) - cz) > range);
         FALLS.keySet().removeIf((long k) -> !CHUNKS.containsKey(k));
-        int side = 2 * range + 1, fresh = NEW_PER_TICK;
-        int again = (mc.level.getGameTime() & 1) == 0 ? -1 : cursor;
-        // a chunk round the camera again (what a player digs or pours there shows within half a second), and every other tick one of all the others
+        int side = 2 * range + 1, fresh = NEW_PER_TICK, again = -1;
+        // a chunk round the camera again (what a player digs or pours there shows within half a second), and one of all the others
         near = (near + 1) % 9;
         LevelChunk close = mc.level.getChunkSource().getChunk(cx - 1 + near % 3, cz - 1 + near / 3, false);
         if (close != null) CHUNKS.put(close.getPos().toLong(), scan(close));

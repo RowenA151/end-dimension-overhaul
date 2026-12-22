@@ -129,10 +129,10 @@ public final class DragonCollision {
         return out;
     }
 
-    /** Whether a block at (x, y, z) could touch one of {@code boxes}: its shape may stand half a block out of its cell (a fence's, a wall's). */
+    /** Whether a block at (x, y, z) could touch one of {@code boxes}: its shape may stand up to a whole block out of its cell (a moving piston's; a fence's half). */
     private static boolean mayTouch(List<AABB> boxes, int x, int y, int z) {
         for (AABB b : boxes)
-            if (x - 0.5 <= b.maxX && x + 1.5 >= b.minX && y - 0.5 <= b.maxY && y + 1.5 >= b.minY && z - 0.5 <= b.maxZ && z + 1.5 >= b.minZ) return true;
+            if (x - 1 <= b.maxX && x + 2 >= b.minX && y - 1 <= b.maxY && y + 2 >= b.minY && z - 1 <= b.maxZ && z + 2 >= b.minZ) return true;
         return false;
     }
 

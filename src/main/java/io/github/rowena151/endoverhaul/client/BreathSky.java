@@ -263,7 +263,9 @@ public final class BreathSky {
             take();
         }
         StormBoxes.Scene was = shown.scene;
-        if (pending == null && (key != was.key() || time - was.time() >= EndOverhaulConfig.deckRebuildTicks() * WeatherClient.deckRate()
+        // On the deck's own clock, so more often in a storm: a flash's glow is baked into each build and lasts only about
+        // ten of its ticks, and the drift has to be put right before a snap shows.
+        if (pending == null && (key != was.key() || time - was.time() >= EndOverhaulConfig.deckRebuildTicks()
                 || cam.distanceToSqr(was.cam()) > MOVE_REBUILD * MOVE_REBUILD || above != shown.above)) {
             pending = start(scene(mc, cam, time, cx, cz, radius, view, fast, p, deck, hearts, key, cached));
             if (!EndOverhaulConfig.deckOffThread()) take();
