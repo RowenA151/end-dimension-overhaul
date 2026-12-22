@@ -128,6 +128,10 @@ public final class LookConfig {
     public static final Num DRIFTER_FLARE = d("drifter", "flareDegrees", 22.0, 0.0, 60.0, "Client: how far its fins flare as a glide opens, as it pulls up, and now and then on the way down.");
     public static final Num DRIFTER_FED = t("drifter", "fedTicks", 34, 0, 200, "Client: ticks the light of a berry takes to run through a Void Drifter that was fed (0: none).");
     public static final Num CITY_GLOW = d("glow", "cityFolk", 1.0, 0.0, 1.0, "Strength of the light in the Wick's cage and lamp, and of its eyes and the Stilled's.");
+    public static final Num BREWER_GLOW = d("glow", "brewer", 1.0, 0.0, 1.0, "Strength of the End Brewer's and the Ingestor's glints (eyes, stopper, buds, the shine on their glass).");
+    public static final Num BREW_LIGHT = d("glow", "brewLight", 5.0, 0.0, 15.0, "The light a Brewer's or an Ingestor's brew gives itself, so it shows in the dark (light levels).");
+    public static final Num BREW_LIGHT_BUSY = d("glow", "brewLightBusy", 10.0, 0.0, 15.0, "The same while a Brewer is brewing.");
+    public static final Num CHANGE_FLASH = d("glow", "changeFlash", 0.65, 0.0, 1.0, "How white a Brewer goes at the moment it becomes an Ingestor, and back.");
     public static final Num GLOW_FAR = d("glow", "farBoost", 2.0, 0.0, 6.0,
             "Extra strength the dragons' glow gains with distance (none within 32 blocks, all of it from 96), so their shape still reads when the lines are thinner than a pixel.");
     public static final Num GLOW_FLARE = d("glow", "keeperFlare", 2.0, 0.0, 6.0, "How brightly the Threshold Keeper's chain, or its Eye, burns as it winds up a blow.");

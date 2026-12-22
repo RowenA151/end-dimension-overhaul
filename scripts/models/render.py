@@ -27,6 +27,9 @@ FACES = {
     "up": ((0, 1, 1), (1, 1, 1), (0, 1, 0)), "down": ((0, 0, 0), (1, 0, 0), (0, 0, 1)),
 }
 
+# A per-face "west" is the box layout's "east" in the game (checked on the Moonfish's tail, pale end outward).
+SWAP = {"west": "east", "east": "west"}
+
 
 def box_uv(uv, size):
     u, v = uv
@@ -47,7 +50,7 @@ def quads(rig):
                 p, r = c.get("pivot", (0, 0, 0)), c["rotation"]
                 m = _t(-p[0], p[1], p[2]) @ _r("z", r[2]) @ _r("y", -r[1]) @ _r("x", -r[0]) @ _t(p[0], -p[1], -p[2])
             uv = c.get("uv", [0, 0])
-            rects = box_uv(uv, s) if isinstance(uv, list) else {f: (*d["uv"], *d["uv_size"]) for f, d in uv.items()}
+            rects = box_uv(uv, s) if isinstance(uv, list) else {SWAP.get(f, f): (*d["uv"], *d["uv_size"]) for f, d in uv.items()}
             mirror = c.get("mirror", b.get("mirror", False)) and isinstance(uv, list)
             if mirror:
                 rects["west"], rects["east"] = rects["east"], rects["west"]

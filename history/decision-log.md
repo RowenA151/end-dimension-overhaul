@@ -1781,3 +1781,7 @@ Optional, data only plus one guard in the Tear Cube; targets Spelunkery 1.21.1-0
 ## Rowen, 2026-12-22: Tear Cubes combine and absorb
 - "Make the little cube guys work more like slimes where they can also combine or absorb liquid or something." They could already merge, but nobody saw it: they spawned alone, never looked for each other and joined only at exactly the same size.
 - Now they spawn in groups, seek each other out, join at any sizes and drink Void Tears and water (docs/12). Claude's calls: the liquid always comes back (bucket, burst or despawn) so pools don't drain, and joining, bursting and drinking never create cube out of nothing.
+
+## Rowen, 2026-12-22: the Elytra leaves its item frame
+- "remove elytra from a frame and have it just be placed or something the frame is weird. Your choice on how to address that. Or possibly rework how you get it, less reliance on an end city, maybe even turning a mob into the item."
+- Built both: a Chorus Moth fed by hand spins a Moth Cocoon that opens on an Elytra, and an End Ship has an open cocoon where the frame was (docs/10, docs/12). Claude's calls: the Chorus Moth, Stabilised Chorus Fruit as its food, eight meals, half an hour of growing, a rare wild cocoon in Lantern Hollows, ships keeping vanilla's rate.
