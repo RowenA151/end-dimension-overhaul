@@ -64,7 +64,7 @@ public final class DeepSounds {
                     spout = at;
                     spoutQuiet = quiet;
                 }
-            } else if (pourIn == 0 && fall(s) && level.getBiome(m).is(UnderBiomes.WATERS_KEY)) {
+            } else if (pourIn == 0 && fall(s) && (!s.getFluidState().is(net.minecraft.tags.FluidTags.WATER) || level.getBiome(m).is(UnderBiomes.WATERS_KEY))) {
                 Vec3 at = nearest(level, m, ear);
                 if (closer(at, fall, ear, reach)) fall = at;
             }
@@ -85,8 +85,10 @@ public final class DeepSounds {
         return d < (double) reach * reach && (best == null || d < best.distanceToSqr(ear));
     }
 
+    /** Falling water, or tears falling down a Weeping Grotto or over the lips of its pools. */
     private static boolean fall(BlockState s) {
-        return s.getBlock() instanceof LiquidBlock && s.getFluidState().is(net.minecraft.tags.FluidTags.WATER) && s.getFluidState().getValue(FlowingFluid.FALLING);
+        return s.getBlock() instanceof LiquidBlock && s.getFluidState().hasProperty(FlowingFluid.FALLING) && (s.getFluidState().is(net.minecraft.tags.FluidTags.WATER)
+                || io.github.rowena151.endoverhaul.entity.VoidDrifter.isTears(s.getFluidState())) && s.getFluidState().getValue(FlowingFluid.FALLING);
     }
 
     /** The middle of the block of {@code at}'s column nearest the ear. */

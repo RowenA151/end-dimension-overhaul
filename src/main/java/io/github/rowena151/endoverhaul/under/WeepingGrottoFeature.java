@@ -34,7 +34,8 @@ import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
  * Dresses a Weeping Grotto (plan Dec 21) inside the chamber {@link CaveSites} cut: the Weeping Stair (terraces of still,
- * one-deep tear pools on sealed Void Slate, each 2 blocks below the last, toward the middle), Weeping Stone over the
+ * one-deep tear pools on sealed Void Slate, each 2 blocks below the last, toward the middle, their tears running over
+ * the lips), the Weep (tears falling from the horn over the way in, down to the pools: the lift in and out), Weeping Stone over the
  * shaft's foot with stalactites hanging from it, froglight rims (host colour), a ring of Weeping Stone round the Weep
  * (the sinkhole on the island top), the Cistern cache behind the lowest pool and a few Tear Frogs that stay.
  *
@@ -51,8 +52,8 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
     /** Grottos dressed so far and their centres (smoke diagnostics; never read by world gen). */
     public static final java.util.concurrent.ConcurrentLinkedDeque<BlockPos> DRESSED = new java.util.concurrent.ConcurrentLinkedDeque<>();
 
-    /** What a column of the stair holds: rock to {@code top}, then a rim block, a pool, or open floor. */
-    public enum Kind { OUTSIDE, ROCK, RIM, POOL, FLOOR }
+    /** What a column of the stair holds: rock to {@code top}, then a rim block, a pool, a gap in the rim the pool runs over, or open floor. */
+    public enum Kind { OUTSIDE, ROCK, RIM, POOL, SPILL, FLOOR }
 
     public record Cell(Kind kind, int top, int ring) {}
 
@@ -83,8 +84,30 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
         return new Cell(Kind.POOL, top, ring);
     }
 
-    /** {@link #base}, with pools that would spill into a lower neighbour turned to rim. */
+    /** The Cistern's bearing from the middle of the stair. */
+    private static double cisternAngle(CaveSites.Site s) {
+        return (s.seed() & 0xFFFF) / 65536.0 * Math.PI * 2;
+    }
+
+    /** Whether the tears of terrace {@code ring} run over its lip at column (x, z); over the lowest lip they fall before the Cistern. */
+    private static boolean spills(CaveSites.Site s, int x, int z, int ring) {
+        int n = UnderConfig.grottoCascades();
+        if (ring < 1 || n == 0) return false;
+        double dx = x + 0.5 - s.x(), dz = z + 0.5 - s.z(), t = Math.atan2(dz, dx), half = UnderConfig.grottoCascadeWidth() / 2;
+        for (int i = 0; i < n; i++) {
+            double a = cisternAngle(s) + (ring - 1) * 2.399963 + i * Math.PI * 2 / n, off = Math.atan2(Math.sin(t - a), Math.cos(t - a));
+            if (Math.abs(off) < 1 && Math.abs(Math.sin(off)) * Math.hypot(dx, dz) < half) return true;
+        }
+        return false;
+    }
+
+    /** {@link #base}, with pools that would spill into a lower neighbour turned to rim, but for the gaps their tears run out of. */
     public static Cell cell(CaveSites.Site s, int x, int z) {
+        Cell c = held(s, x, z);
+        return c.kind() == Kind.RIM && spills(s, x, z, c.ring()) ? new Cell(Kind.SPILL, c.top(), c.ring()) : c;
+    }
+
+    private static Cell held(CaveSites.Site s, int x, int z) {
         Cell c = base(s, x, z);
         if (c.kind() != Kind.POOL) return c;
         for (Direction d : Direction.Plane.HORIZONTAL) {
@@ -129,8 +152,7 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
         EndZones.Zone host = EndBiomes.zone(l, s.x(), s.z());
         BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState(), weeping = ModUnder.WEEPING_STONE.get().defaultBlockState();
         BlockState tears = ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState();
-        BlockState froglight = (host == EndZones.Zone.DEEP ? TearFrog.Colour.TEAL : host == EndZones.Zone.GROVE ? TearFrog.Colour.VIOLET : TearFrog.Colour.PALE)
-                .froglight().defaultBlockState();
+        BlockState froglight = colour(host).froglight().defaultBlockState();
         double frogShare = alive ? UnderConfig.grottoFroglightAlive() : UnderConfig.grottoFroglightQuiet();
         double glow = UnderConfig.grottoPoolGlow(alive), wet = UnderConfig.grottoRimWeeping();
         CaveWalls.paint(level, s, x0, z0);
@@ -156,8 +178,9 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
                 if (c.kind() == Kind.RIM) {
                     boolean light = (h & 1023) / 1024.0 < frogShare;
                     level.setBlock(m.set(x, c.top() + 1, z), light ? froglight : CaveWalls.damp(s, x, c.top(), z) < wet ? weeping : slate, Block.UPDATE_CLIENTS);
-                } else if (c.kind() == Kind.POOL) {
+                } else if (c.kind() == Kind.POOL || c.kind() == Kind.SPILL) {
                     level.setBlock(m.set(x, c.top() + 1, z), tears, Block.UPDATE_CLIENTS);
+                    if (c.kind() == Kind.SPILL) level.scheduleTick(m.immutable(), ModFluids.VOID_TEARS.get(), 1); // it starts to run when someone comes near
                     if ((h & 1023) / 1024.0 < glow) level.setBlock(m.set(x, c.top(), z), froglight, Block.UPDATE_CLIENTS); // light up through the tears
                 }
                 // Weeping Stone over the shaft's foot: the ceiling within 9 blocks drips
@@ -170,6 +193,7 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
             }
         any |= stalactites(level, s, x0, z0, weeping);
         any |= weepRim(level, s, x0, z0);
+        any |= weepFall(level, s, x0, z0);
         if ((s.x() >> 4) == (x0 >> 4) && (s.z() >> 4) == (z0 >> 4)) {
             cistern(level, s, r);
             frogs(level, s, r, host);
@@ -177,6 +201,16 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
             while (DRESSED.size() > 16) DRESSED.pollLast();
         }
         return any;
+    }
+
+    /** The colour of a grotto's frogs and lamps, by the biome over it. */
+    private static TearFrog.Colour colour(EndZones.Zone host) {
+        return host == EndZones.Zone.DEEP ? TearFrog.Colour.TEAL : host == EndZones.Zone.GROVE ? TearFrog.Colour.VIOLET : TearFrog.Colour.PALE;
+    }
+
+    /** The colour of the frogs in a grotto at block (x, z). */
+    public static TearFrog.Colour frogColour(ClusterLattice l, int x, int z) {
+        return colour(EndBiomes.zone(l, x, z));
     }
 
     private static long mix(long z) {
@@ -219,13 +253,15 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
     private static boolean stalactites(WorldGenLevel level, CaveSites.Site s, int x0, int z0, BlockState weeping) {
         BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        int[] weep = weep(s);
         boolean any = false;
         for (Drip p : drips(s)) {
             int c = (int) Math.ceil(p.r() * 1.5);
             for (int x = Math.max(x0, p.x() - c); x <= Math.min(x0 + 15, p.x() + c); x++)
                 for (int z = Math.max(z0, p.z() - c); z <= Math.min(z0 + 15, p.z() + c); z++) {
                     Cell cell = cell(s, x, z);
-                    if (cell.kind() == Kind.ROCK || cell.kind() == Kind.OUTSIDE || CaveSites.inShaft(s, x, s.top(), z, 0.5)) continue;
+                    if (cell.kind() == Kind.ROCK || cell.kind() == Kind.OUTSIDE || CaveSites.inShaft(s, x, s.top(), z, 0.5)
+                            || weep != null && Math.max(Math.abs(x - weep[0]), Math.abs(z - weep[1])) <= 1) continue;
                     double d = Math.hypot(x - p.x(), z - p.z());
                     int floor = cell.top() + 1, roof = (int) Math.floor(CaveSites.roofAt(s, x, z)) + 1;
                     while (roof > floor && roof <= s.top() + 4 && level.getBlockState(m.set(x, roof, z)).isAir()) roof++; // a cave took some of the roof
@@ -255,6 +291,60 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
         return 0.5 + 0.7 * CaveWalls.n(s, x, y / 6, z, 2.4, 8) < share;
     }
 
+    /** How far up from the room's roof the way in is looked at for the fall, blocks. */
+    private static final int WAY = 28;
+
+    /**
+     * The column {x, z} the tears fall down from the horn's tip to the pools: over a pool, where the least rock of the winding
+     * way in stands in it. Null where no pool lies under the way in, or falls are off. Pure.
+     */
+    static int[] weep(CaveSites.Site s) {
+        if (!UnderConfig.grottoWeepFalls()) return null;
+        int[] best = null;
+        int least = Integer.MAX_VALUE;
+        for (int dx = -2; dx <= 2; dx++)
+            for (int dz = -2; dz <= 2; dz++) {
+                int x = s.sx() + dx, z = s.sz() + dz;
+                if (cell(s, x, z).kind() != Kind.POOL) continue;
+                int rock = dx * dx + dz * dz;
+                for (int y = s.top() - 3; y < s.top() + WAY; y++) if (!CaveSites.inShaft(s, x, y, z, 0)) rock += 4;
+                if (rock < least) {
+                    least = rock;
+                    best = new int[] {x, z};
+                }
+            }
+        return best;
+    }
+
+    /**
+     * The Weep: tears well out of the horn's tip ({@link CaveLandmarks#hornTip}), fall down the way in and into the pools. The
+     * one source sits in the stone, closed in on its sides, so the fall is a single running column that heals itself; it
+     * lifts like any sealed tear-fall. The three by three round it are cleared so nobody catches on a ledge.
+     */
+    private static boolean weepFall(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
+        int[] w = weep(s);
+        if (w == null || w[0] + 1 < x0 || w[0] - 1 > x0 + 15 || w[1] + 1 < z0 || w[1] - 1 > z0 + 15) return false;
+        BlockPos tip = CaveLandmarks.hornTip(s);
+        if (tip == null) return false;
+        BlockState air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), weeping = ModUnder.WEEPING_STONE.get().defaultBlockState();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int x = Math.max(x0, w[0] - 1); x <= Math.min(x0 + 15, w[0] + 1); x++)
+            for (int z = Math.max(z0, w[1] - 1); z <= Math.min(z0 + 15, w[1] + 1); z++) {
+                boolean middle = x == w[0] && z == w[1];
+                for (int y = s.top() - 3; y < tip.getY() - (middle ? 0 : 3); y++)
+                    if (!level.getBlockState(m.set(x, y, z)).isAir()) level.setBlock(m, air, Block.UPDATE_CLIENTS);
+                if (Math.abs(x - w[0]) + Math.abs(z - w[1]) <= 1) for (int y = tip.getY(); y <= tip.getY() + 1; y++) level.setBlock(m.set(x, y, z), weeping, Block.UPDATE_CLIENTS);
+            }
+        if (w[0] < x0 || w[0] > x0 + 15 || w[1] < z0 || w[1] > z0 + 15) return true;
+        int y = tip.getY() - 1;
+        while (y > s.floor() - 1 && level.getBlockState(m.set(w[0], y, w[1])).isAir()) y--;
+        if (!level.getBlockState(m).is(ModFluids.VOID_TEARS_BLOCK.get())) return true; // the island's rock stands higher here than the stair: no pool to fall into
+        BlockState tears = ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState(), falling = tears.setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 8);
+        for (int k = y + 1; k < tip.getY(); k++) level.setBlock(m.set(w[0], k, w[1]), falling, Block.UPDATE_CLIENTS);
+        level.setBlock(tip, tears, Block.UPDATE_CLIENTS);
+        return true;
+    }
+
     /** A ring of Weeping Stone round the Weep's mouth on the island top. */
     private static boolean weepRim(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
         BlockState weeping = ModUnder.WEEPING_STONE.get().defaultBlockState();
@@ -277,7 +367,7 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
 
     /** The Cistern cache: a Polished Void Slate mark in the riser of the first terrace, the sealed pot behind it. */
     private static void cistern(WorldGenLevel level, CaveSites.Site s, RandomSource r) {
-        double a = (s.seed() & 0xFFFF) / 65536.0 * Math.PI * 2;
+        double a = cisternAngle(s);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         int y = s.floor();
         for (int d = 1; d < s.rx(); d++) {
@@ -296,7 +386,7 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
     /** {@code frogsMin..Max} Tear Frogs on the stair's pools, in the host's colour; grotto frogs never fade. */
     private static void frogs(WorldGenLevel level, CaveSites.Site s, RandomSource r, EndZones.Zone host) {
         int lo = UnderConfig.grottoFrogsMin(), n = lo + r.nextInt(UnderConfig.grottoFrogsMax() - lo + 1);
-        TearFrog.Colour colour = host == EndZones.Zone.DEEP ? TearFrog.Colour.TEAL : host == EndZones.Zone.GROVE ? TearFrog.Colour.VIOLET : TearFrog.Colour.PALE;
+        TearFrog.Colour colour = colour(host);
         for (int i = 0; i < n; i++) {
             int x = (s.x() & ~15) + r.nextInt(16), z = (s.z() & ~15) + r.nextInt(16);
             Cell c = cell(s, x, z);

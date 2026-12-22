@@ -44,7 +44,7 @@ public final class ModFluids {
 
     public static final DeferredBlock<VoidTearsBlock> VOID_TEARS_BLOCK = ModBlocks.BLOCKS.register("void_tears",
             () -> new VoidTearsBlock(VOID_TEARS.get(), BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).replaceable()
-                    .noCollission().strength(100.0F).pushReaction(PushReaction.DESTROY).noLootTable().liquid().lightLevel(s -> 2)));
+                    .noCollission().strength(100.0F).pushReaction(PushReaction.DESTROY).noLootTable().liquid().lightLevel(s -> s.getValue(net.minecraft.world.level.block.LiquidBlock.LEVEL) == 8 ? 8 : 2) /* falling tears shine */));
 
     public static void register(IEventBus bus) {
         TYPES.register(bus);

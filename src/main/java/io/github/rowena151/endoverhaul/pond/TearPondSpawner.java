@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.pond;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.TearCubeConfig;
+import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.entity.VoidDrifter;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import java.util.ArrayList;
@@ -50,13 +51,22 @@ public final class TearPondSpawner {
         int frogCap = EndOverhaulConfig.pondFrogCap(), cubeCap = EndOverhaulConfig.pondCubeCap();
         if (frogs >= frogCap && cubes >= cubeCap) return out;
         RandomSource r = level.random;
+        boolean grotto = grotto(level, p.blockPosition());
         for (int t = 0; t < EndOverhaulConfig.pondTries(); t++) {
-            double angle = r.nextDouble() * Math.PI * 2, dist = range / 4.0 + r.nextDouble() * range * 0.75;
+            double angle = r.nextDouble() * Math.PI * 2, dist = grotto ? 6 + r.nextDouble() * 18 : range / 4.0 + r.nextDouble() * range * 0.75; // a grotto is a room, some 20 blocks across from its middle
             int x = Mth.floor(p.getX() + Math.cos(angle) * dist), z = Mth.floor(p.getZ() + Math.sin(angle) * dist);
             BlockPos column = new BlockPos(x, 0, z);
             if (tickingOnly ? !level.isPositionEntityTicking(column) : !level.hasChunkAt(column)) continue;
-            BlockPos pool = poolSurface(level, x, z);
-            if (pool == null) continue;
+            BlockPos pool = grotto ? null : poolSurface(level, x, z);
+            if (pool == null) {
+                // the open sky's pools are seen from above; a Weeping Grotto's only from inside it
+                pool = roofedPool(level, new BlockPos(x, p.getBlockY() + ROOFED, z));
+                if (pool == null || !grotto(level, pool)) continue;
+                Mob one = inGrotto(level, pool, around);
+                if (one == null) continue;
+                out.add(one);
+                return out;
+            }
             String biome = level.getBiome(pool).unwrapKey().map(k -> k.location().toString()).orElse("");
             if (cubes < cubeCap && level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL && EndOverhaulConfig.pondCubeBiomes().contains(biome) && r.nextDouble() < EndOverhaulConfig.pondCubeChance()) {
                 int min = TearCubeConfig.groupMin(), n = Math.min(min + r.nextInt(TearCubeConfig.groupMax() - min + 1), cubeCap - cubes);
@@ -84,6 +94,42 @@ public final class TearPondSpawner {
             }
         }
         return out;
+    }
+
+    /** How far over and under a player's feet a grotto's pools are looked for, blocks. */
+    private static final int ROOFED = 14;
+
+    private static boolean grotto(ServerLevel level, BlockPos at) {
+        return level.getBiome(at).is(io.github.rowena151.endoverhaul.under.UnderBiomes.GROTTO_KEY);
+    }
+
+    /** The highest pool with open air over it from {@code from} down to twice {@link #ROOFED} under it, whatever rock lies between; null if none. */
+    @Nullable
+    private static BlockPos roofedPool(ServerLevel level, BlockPos from) {
+        BlockPos.MutableBlockPos m = from.mutable();
+        for (int i = 0; i <= 2 * ROOFED; i++, m.move(Direction.DOWN))
+            if (level.getFluidState(m).isSource() && VoidDrifter.isTears(level.getFluidState(m)) && level.getBlockState(m.above()).isAir() && level.getBlockState(m.above(2)).isAir()) return m.immutable();
+        return null;
+    }
+
+    /**
+     * What comes up in a Weeping Grotto's pool: a frog where its own have gone, else a grown Tear Cube, few enough that the
+     * drip can bud small ones off it ({@link io.github.rowena151.endoverhaul.under.WeepingStoneBlock#brood}) for the frogs to eat. Null if there are enough of both.
+     */
+    @Nullable
+    public static Mob inGrotto(ServerLevel level, BlockPos pool, AABB around) {
+        if (level.getEntitiesOfClass(TearFrog.class, around).size() < UnderConfig.grottoFrogsMin()) {
+            List<BlockPos> rim = rim(level, pool, EndOverhaulConfig.pondRimReach());
+            var l = io.github.rowena151.endoverhaul.lattice.EndLattice.activeOrNull();
+            if (rim.isEmpty() || !(spawn(level, ModTearPond.TEAR_FROG.get().create(level), rim.get(level.random.nextInt(rim.size()))) instanceof TearFrog frog)) return null;
+            if (l != null) frog.setColour(io.github.rowena151.endoverhaul.under.WeepingGrottoFeature.frogColour(l, pool.getX(), pool.getZ()));
+            return frog;
+        }
+        if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL || level.random.nextDouble() >= EndOverhaulConfig.pondCubeChance()
+                || level.getEntitiesOfClass(TearCube.class, around).size() >= UnderConfig.grottoCubes()) return null;
+        if (!(spawn(level, ModTearPond.TEAR_CUBE.get().create(level), pool.above()) instanceof TearCube cube)) return null;
+        cube.setSize(2, true);
+        return cube;
     }
 
     /**

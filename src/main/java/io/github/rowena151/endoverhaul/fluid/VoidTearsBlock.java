@@ -56,6 +56,18 @@ public class VoidTearsBlock extends LiquidBlock {
         else for (Entity rider : entity.getIndirectPassengers()) if (rider instanceof ServerPlayer p) carryHome((ServerLevel) level, p);
     }
 
+    /** Spray where falling tears land on a pool. */
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource r) {
+        super.animateTick(state, level, pos, r);
+        if (state.getValue(LEVEL) < 8 || !level.getFluidState(pos.below()).isSource()) return;
+        for (int i = 0; i < 3; i++) {
+            double t = r.nextDouble() * Math.PI * 2, out = 0.45 + 0.25 * r.nextDouble();
+            level.addParticle(io.github.rowena151.endoverhaul.registry.ModWeather.TEAR_SPRAY.get(), pos.getX() + 0.5 + Math.cos(t) * out, pos.getY() + 0.05, pos.getZ() + 0.5 + Math.sin(t) * out,
+                    Math.cos(t) * 0.05, 0.08 + 0.08 * r.nextDouble(), Math.sin(t) * 0.05);
+        }
+    }
+
     /** Whether the tears at {@code pos} are a shallow pool: solid ground right under them, not more tears or open void. */
     public static boolean shallow(Level level, BlockPos pos) {
         BlockPos below = pos.below();

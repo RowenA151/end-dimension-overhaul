@@ -27,6 +27,11 @@ public class VoidTendrilFeature extends Feature<NoneFeatureConfiguration> {
         return u >= DungeonConfig.hallTendrils() && TrialHallsPiece.near(level, p, 0);
     }
 
+    /** Whether it would hang from the roof of a cave biome's room and isn't one of the few ({@code weepingGrotto.roomTendrils}) that do: a curtain of them hides the room. */
+    static boolean inCave(io.github.rowena151.endoverhaul.lattice.ClusterLattice l, BlockPos p, double u) {
+        return u >= io.github.rowena151.endoverhaul.config.UnderConfig.roomTendrils() && CaveBiomeDensity.sites(l).at(p.getX(), p.getY(), p.getZ(), 1) != null;
+    }
+
     public VoidTendrilFeature(Codec<NoneFeatureConfiguration> codec) {
         super(codec);
     }
@@ -51,8 +56,8 @@ public class VoidTendrilFeature extends Feature<NoneFeatureConfiguration> {
             p.setY(y);
             boolean s = level.getBlockState(p).isSolid();
             if (s && !solid) surface = y;
-            if (solid && level.getBlockState(p).isAir() && inHalls(level, p, r.nextDouble())) {
-                solid = false; // a trial dungeon's room: a few strands find their way in, the rest hang under the island
+            if (solid && level.getBlockState(p).isAir() && (inHalls(level, p, r.nextDouble()) || inCave(lattice, p, r.nextDouble()))) {
+                solid = false; // a trial dungeon's or a cave biome's room: a few strands find their way in, the rest hang under the island
                 continue;
             }
             if (solid && level.getBlockState(p).isAir()) {

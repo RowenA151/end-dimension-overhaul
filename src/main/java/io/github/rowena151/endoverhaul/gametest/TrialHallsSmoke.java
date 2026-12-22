@@ -9,6 +9,8 @@ import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
 import io.github.rowena151.endoverhaul.registry.ModEnchanting;
 import io.github.rowena151.endoverhaul.structure.TrialHallsPiece;
+import io.github.rowena151.endoverhaul.terrain.CaveSites;
+import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
 import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -32,6 +34,8 @@ final class TrialHallsSmoke {
         Cluster c0 = l.cluster(0, 0);
         double e = l.settings().endScale();
         List<String> bad = new ArrayList<>();
+        String cave = besideCaves(end, l, c0.centerX() * e, c0.centerZ() * e);
+        if (cave != null) bad.add(cave);
         Map<TrialHalls.Chamber, Integer> kinds = new EnumMap<>(TrialHalls.Chamber.class);
         for (WildDungeonSites.Site s : WildDungeonSites.near(l, c0.centerX() * e, c0.centerZ() * e, 40_000)) {
             if (built >= want) break;
@@ -58,6 +62,49 @@ final class TrialHallsSmoke {
         if (built == 0 || open > 2 + sites / 2) throw new IllegalStateException("only " + built + " of " + sites + " free-standing dungeons have halls");
         if (!bad.isEmpty()) throw new IllegalStateException(bad.size() + " of " + built + " trial halls are not whole: " + bad);
     }
+
+    /** Dungeons looked at for how they lie beside the cave biomes (planned only, so this is quick). */
+    private static final int BESIDE = 60;
+
+    /** The first of the nearest dungeons with a room in a cave biome's room, its way in or what stands over that; null if every one keeps clear. */
+    private static String besideCaves(ServerLevel end, ClusterLattice l, double x, double z) {
+        CaveSites sites = CaveBiomeDensity.sites(l);
+        int looked = 0, near = 0;
+        double least = Double.MAX_VALUE;
+        String wrong = null;
+        for (WildDungeonSites.Site s : WildDungeonSites.near(l, x, z, 40_000)) {
+            if (looked >= BESIDE) break;
+            List<TrialHallsPiece> halls = TrialHallsPiece.in(end, s.chunkX(), s.chunkZ());
+            if (halls.isEmpty()) continue;
+            looked++;
+            boolean close = false;
+            for (TrialHallsPiece p : halls) {
+                var b = p.getBoundingBox();
+                for (int k = 0; k < sites.kinds().size(); k++) {
+                    CaveSites.Site c = sites.nearest(k, b.getCenter().getX(), b.getCenter().getZ(), 128);
+                    if (c == null) continue;
+                    double dx = Math.max(0, Math.max(b.minX() - c.sx(), c.sx() - b.maxX())), dz = Math.max(0, Math.max(b.minZ() - c.sz(), c.sz() - b.maxZ()));
+                    double gap = Math.hypot(dx, dz) - c.kind().mouthR() * 1.3;
+                    least = Math.min(least, gap);
+                    close |= gap < 48;
+                    String at = "the " + (p.chamber() == null ? p.kind() : p.chamber()) + " at " + b.getCenter().toShortString() + " and the " + c.kind().id() + " at " + c.sx() + " " + c.sz();
+                    if (p == halls.get(0) && gap < CLEAR) wrong = at + " lie only " + (int) gap + " blocks apart";
+                    for (int qx = b.minX(); qx <= b.maxX() && wrong == null; qx += 2)
+                        for (int qz = b.minZ(); qz <= b.maxZ() && wrong == null; qz += 2)
+                            for (int qy = b.minY(); qy <= b.maxY(); qy += 2) if (sites.at(qx, qy, qz, 1) != null) {
+                                wrong = at + " run into each other at " + qx + " " + qy + " " + qz;
+                                break;
+                            }
+                }
+            }
+            if (close) near++;
+        }
+        EndOverhaul.LOGGER.info("SMOKE trial halls: of {} dungeons {} lie within 48 blocks of a cave biome's way in, the nearest {} blocks from its rim", looked, near, (int) least);
+        return wrong;
+    }
+
+    /** Blocks between a court and the rim of a cave biome's way in: what stands over that has its foot in them. */
+    private static final int CLEAR = 10;
 
     /** What is wrong with one dungeon of {@code ground}'s themes ({@code keys}: whether its first core pays Threshold Keys), or null. */
     static String wrong(ServerLevel end, String name, String ground, boolean keys, List<TrialHallsPiece> halls) {
