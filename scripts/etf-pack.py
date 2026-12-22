@@ -51,6 +51,7 @@ MOBS = {
     'custodian': None,
     'stilled': None,
     'wick': None,
+    'knucklebone': None,  # its three houses are its variants
     'yoked': None,
     'shellless_shulker': ([E + 'end_wastes'], [E + 'obsidian_wastes']),
     'tear_cube': ([E + 'end_wastes'], [E + 'void_kelp_forest']),
@@ -69,6 +70,7 @@ MOBS = {
     'onlooker': ([E + 'crystal_shelf', E + 'ribbons'], [E + 'void_kelp_forest', E + 'obsidian_wastes']),
     'skyray': None,
     'moonfish': None,
+    'rasp': None,
     'skylance': None,
     'gloamfish': None,
     'tideray': None,

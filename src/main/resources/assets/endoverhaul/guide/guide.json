@@ -559,8 +559,15 @@
           "page": "yoked_spawn_egg"
         },
         {
+          "page": "knucklebone_spawn_egg",
+          "zoom": 1.4
+        },
+        {
           "page": "young_dragon_spawn_egg",
           "zoom": 2.2
+        },
+        {
+          "page": "rasp_spawn_egg"
         },
         {
           "page": "sky_dragon_spawn_egg",
@@ -774,6 +781,21 @@
           "icon": "minecraft:sculk",
           "title": "guide.endoverhaul.title.hushed_shoals",
           "picture": "hushed_shoals"
+        },
+        {
+          "page": "bone_shoals",
+          "icon": "endoverhaul:marrow_bone",
+          "title": "guide.endoverhaul.title.bone_shoals",
+          "picture": "bone_shoals"
+        },
+        {
+          "page": "marrow_bone"
+        },
+        {
+          "page": "dragon_marrow"
+        },
+        {
+          "page": "bone_plume"
         },
         {
           "page": "abyss_moss"

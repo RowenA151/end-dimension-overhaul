@@ -63,6 +63,7 @@ public final class TripClient {
             FirstSightTrip.clientTargets = new FirstSightTrip.Targets(List.of());
             FirstSightTrip.clientState = FirstSightTrip.State.NONE;
             spied = 0;
+            io.github.rowena151.endoverhaul.gravity.Push.forget();
         });
     }
 

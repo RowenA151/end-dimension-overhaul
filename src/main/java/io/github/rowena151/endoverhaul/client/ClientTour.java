@@ -1380,6 +1380,7 @@ public final class ClientTour {
         if ((has(onlys, "st-extra") || has(onlys, "st-heart")))
             StructTourExtras.stops(server, onlys.stream().filter(o -> o.startsWith("st-extra") || o.startsWith("st-heart")).findFirst().orElseThrow(), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "hush")) HushedShoalsTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the deep layer's sculk
+        if (has(onlys, "bones")) BoneShoalsTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the deep layer's fallen dragon
         if (has(onlys, "waters")) HangingWatersTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the deep layer's water
         if (has(onlys, "stray")) HangingWatersTour.stray(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Void Tendrils under ordinary islands
         if (has(onlys, "swim")) SwimTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // swimming in the End's water and tears
@@ -1388,6 +1389,7 @@ public final class ClientTour {
         if (has(onlys, "inv")) InvertedShelfTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "wfx")) WorldFixesTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Dec 21 world fixes
         if (has(onlys, "ctower")) TowerTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the crystal towers, one of each kind
+        if (has(onlys, "citylift")) CityLiftTour.stops(server, l, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the crystal towers, one of each kind
         if (has(onlys, "sight")) FirstSightTour.stops(server, ax, az, c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20
         if (has(onlys, "pk")) IrisPackTour.stops(c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: under a real shader pack
         if (has(onlys, "seen")) SeenTour.stops(server, ax, az, c, e, first(onlys, "seen"), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));

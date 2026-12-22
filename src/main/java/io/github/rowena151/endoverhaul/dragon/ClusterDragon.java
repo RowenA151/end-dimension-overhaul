@@ -31,77 +31,23 @@ import software.bernie.geckolib.animation.RawAnimation;
 public class ClusterDragon extends EnderDragon implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     private static final String ACTION = "action";
 
-    /**
-     * The clips for one model: the Eyrie Dragon's (cluster_dragon), or a wild dragon's (wild_dragon, its own model with
-     * the same clip names and three perch idles of its own). Which one plays follows {@link #isWild()}.
-     */
-    private static final class Clips {
-        final String model;
-        final RawAnimation soar, fly, hover, flyLoose, flyLazy, heal, charge, rest, wake, land, breath, roar, death, bankLeft, bankRight, resummon;
-        /** The fight's attacks (DragonAttacks): a roar or a breath in the air, then hovering; the dive's charge loop. */
-        final RawAnimation roarAir, breathAir, dive;
-        /** Its three wingbeats, and strafe and takeoff ending in each (index = {@link #wingbeat()}). */
-        final RawAnimation[] strafes = new RawAnimation[3], takeoffs = new RawAnimation[3];
-        /** Sitting up on its perch: its idle and the variations it takes turns with (T13a). */
-        final io.github.rowena151.endoverhaul.anim.Anims.Idles perch;
-
-        Clips(String model, String... ownIdles) {
-            this.model = model;
-            soar = loop("soar");
-            fly = loop("fly");
-            hover = loop("hover");
-            flyLoose = loop("fly_loose");
-            flyLazy = loop("fly_lazy");
-            heal = loop("crystal_heal");
-            // the wind-up telegraphs the charge before the dragon commits to it
-            charge = RawAnimation.begin().thenPlay(name("charge_windup")).thenLoop(name("charge"));
-            rest = RawAnimation.begin().thenPlay(name("lie_down")).thenLoop(name("rest_curled"));
-            wake = RawAnimation.begin().thenPlay(name("wake_up")).thenLoop(name("perch_idle"));
-            land = RawAnimation.begin().thenPlay(name("land")).thenLoop(name("perch_idle"));
-            breath = RawAnimation.begin().thenPlay(name("breath")).thenLoop(name("perch_idle"));
-            roar = RawAnimation.begin().thenPlay(name("roar")).thenLoop(name("perch_idle"));
-            death = RawAnimation.begin().thenPlayAndHold(name("death"));
-            roarAir = RawAnimation.begin().thenPlay(name("roar")).thenLoop(name("hover"));
-            breathAir = RawAnimation.begin().thenPlay(name("breath")).thenLoop(name("hover"));
-            dive = loop("charge");
-            bankLeft = loop("bank_left");
-            bankRight = loop("bank_right");
-            resummon = RawAnimation.begin().thenPlay(name("resummon")).thenLoop(name("fly"));
-            for (int i = 0; i < 3; i++) {
-                strafes[i] = RawAnimation.begin().thenPlay(name("strafe")).thenLoop(name(WINGBEATS[i]));
-                takeoffs[i] = RawAnimation.begin().thenPlay(name("takeoff")).thenLoop(name(WINGBEATS[i]));
-            }
-            String[] idles = new String[4 + ownIdles.length];
-            System.arraycopy(new String[] {"perch_breathe", "perch_look", "perch_wing_stretch", "perch_tail_sweep"}, 0, idles, 0, 4);
-            System.arraycopy(ownIdles, 0, idles, 4, ownIdles.length);
-            perch = io.github.rowena151.endoverhaul.anim.Anims.idles(model, "perch_idle", idles);
-        }
-
-        String name(String anim) {
-            return io.github.rowena151.endoverhaul.anim.Anims.name(model, anim);
-        }
-
-        RawAnimation loop(String anim) {
-            return RawAnimation.begin().thenLoop(name(anim));
-        }
-    }
-
-    private static final String[] WINGBEATS = {"fly", "fly_loose", "fly_lazy"};
-    private static final Clips WILD_CLIPS = new Clips("wild_dragon", "perch_sniff", "perch_scratch", "perch_shake");
     /** The one-shots the server can trigger. */
     private static final String[] ACTIONS = {"hurt", "shed_scale", "spit", "perch_roar", "replant"};
 
     /** The Eyrie Sovereign's ways (client/DragonPoser plays it): beats, cruising speed, and what it does for no reason. */
     public static final DragonMotion.Nature SOVEREIGN = new DragonMotion.Nature(
             2.0F, 1.45F, 16, 2.0F, java.util.List.of("look_about", "shift_feet", "tail_sweep", "yawn", "wing_stretch", "sniff", "preen", "shake", "scratch"), 7);
-    /** What it is told to do over whatever it is doing. */
-    private static final java.util.List<String> SOVEREIGN_CALLS = java.util.List.of("hurt", "flinch_left", "flinch_right", "shed_scale", "spit", "perch_roar", "replant",
+    /** The Ragwing's: a quicker beat, and it is never still for long. */
+    public static final DragonMotion.Nature RAGWING = new DragonMotion.Nature(
+            1.4F, 1.05F, 15, 2.2F, java.util.List.of("look_about", "listen", "listen", "sniff", "gnaw", "bristle", "scratch", "shake", "shift_feet", "yawn", "tail_sweep", "wing_stretch"), 4.5F);
+    /** What either is told to do over whatever it is doing. */
+    private static final java.util.List<String> CALLS = java.util.List.of("hurt", "flinch_left", "flinch_right", "shed_scale", "spit", "perch_roar", "replant",
             "roar_air", "breath_air", "stagger", "stagger_air", "hesitate", "recoil");
 
     static {
-        // so a test finds a clip missing from the file
-        DragonMotion.names(SOVEREIGN, SOVEREIGN_CALLS)
-                .forEach(n -> io.github.rowena151.endoverhaul.anim.Anims.name("cluster_dragon", n));
+        // so a test finds a clip missing from the files
+        DragonMotion.names(SOVEREIGN, CALLS).forEach(n -> io.github.rowena151.endoverhaul.anim.Anims.name("cluster_dragon", n));
+        DragonMotion.names(RAGWING, CALLS).forEach(n -> io.github.rowena151.endoverhaul.anim.Anims.name("wild_dragon", n));
     }
 
     /** Client: one-shots not yet drawn. */
@@ -330,7 +276,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
                 io.github.rowena151.endoverhaul.config.DragonAttackConfig.PHASE3.get()));
     }
 
-    /** Hanging in the air before a charge (synced; the client plays charge_windup, then the charge). */
+    /** Hanging in the air before a charge (synced; it gathers itself, then dives). */
     private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> WINDUP =
             net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
     /** Server: ticks of wind-up left, and where the charge will fly (where its target stood when the wind-up began). */
@@ -344,8 +290,6 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     private static final double WINDUP_RISE = 8.0;
     /** Server: game time its perch cycle next brings it down (0 = not yet scheduled). */
     private long nextPerchAt;
-    /** Client: the bank it is playing (-1 left, 0 level, 1 right). */
-    private int bank;
     /** Curled up on its perch while no one is near (synced; the client plays lie_down then rest_curled). */
     private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> RESTING =
             net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
@@ -357,40 +301,6 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     private int waking;
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
 
-    /** The Ragwing's base animation for a fight phase (synced to clients by vanilla). */
-    private software.bernie.geckolib.animation.RawAnimation forPhase() {
-        Clips c = WILD_CLIPS;
-        if (isDeadOrDying()) return c.death;
-        String tour = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this); // dev only: null outside the tour
-        if (tour != null) return software.bernie.geckolib.animation.RawAnimation.begin().thenLoop(c.name(tour));
-        if (rebornTicks() < REBORN_TICKS) return c.resummon;
-        if (entityData.get(WINDUP)) return c.charge;
-        switch (entityData.get(ATTACK_POSE)) {
-            case DragonAttacks.POSE_HOVER, DragonAttacks.POSE_SETTLE -> { return c.hover; }
-            case DragonAttacks.POSE_FLY -> { return c.fly; }
-            case DragonAttacks.POSE_ROAR -> { return c.roarAir; }
-            case DragonAttacks.POSE_BREATH -> { return c.breathAir; }
-            case DragonAttacks.POSE_DIVE -> { return c.dive; }
-            default -> {}
-        }
-        var phase = getPhaseManager().getCurrentPhase().getPhase();
-        int pose = bankPose();
-        if (pose != 0) return pose < 0 ? c.bankLeft : c.bankRight;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN) return c.soar; // its circle over the Eyrie: a slow soar that rolls by itself
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.STRAFE_PLAYER) return c.strafes[wingbeat()];
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING_APPROACH
-                || phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING) return c.hover;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING) return c.land;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF) return c.takeoffs[wingbeat()];
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) return entityData.get(RESTING) ? c.rest : wakeTicks > 0 ? c.wake : c.perch.pick(this);
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_FLAMING) return c.breath;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_ATTACKING) return c.roar;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER) return c.charge;
-        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.DYING) return c.death;
-        int pick = wingbeat();
-        return pick == 0 ? c.fly : pick == 1 ? c.flyLoose : c.flyLazy;
-    }
-
     /**
      * Whether a crystal is healing it now. Vanilla points nearestCrystal at any crystal within 32 blocks, on the client
      * too, whether or not it heals; the overlay drives head and chest, so it must play only while the beam mends a
@@ -400,28 +310,17 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         return nearestCrystal != null && !nearestCrystal.isRemoved() && !isDeadOrDying() && getHealth() < getMaxHealth();
     }
 
-    /** Ordinary flight: one of three wingbeats, changing every half minute or so, so it never reads as one loop. */
-    private int wingbeat() {
-        return (int) Math.floorMod((level().getGameTime() / 600) * 31 + getId(), 3L);
-    }
-
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        // the Eyrie Sovereign is posed by DragonPoser: these are the Ragwing's
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 6,
-                state -> isWild() ? state.setAndContinue(forPhase()) : software.bernie.geckolib.animation.PlayState.STOP));
-        // Laid over any pose while an End Crystal's beam heals it: the heart plates open and the chest pulses.
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "heal", 6,
-                state -> isWild() && healing() ? state.setAndContinue(WILD_CLIPS.heal) : software.bernie.geckolib.animation.PlayState.STOP));
+        // DragonPoser poses it: this only carries the server's one-shots to the client
         var action = new software.bernie.geckolib.animation.AnimationController<>(this, ACTION, 3, state -> software.bernie.geckolib.animation.PlayState.STOP) {
             @Override
             public boolean tryTriggerAnimation(String anim) {
-                if (isWild()) return super.tryTriggerAnimation(anim);
                 if (level().isClientSide) call(anim);
                 return true;
             }
         };
-        for (String a : ACTIONS) action.triggerableAnim(a, RawAnimation.begin().thenPlay(WILD_CLIPS.name(a)));
+        for (String a : ACTIONS) action.triggerableAnim(a, RawAnimation.begin().thenPlay(io.github.rowena151.endoverhaul.anim.Anims.name("cluster_dragon", a)));
         controllers.add(action);
     }
 
@@ -907,22 +806,18 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             levelling += ((stance() == DragonMotion.Stance.HANG ? 0.25F : 1) - levelling) * 0.12F;
             float target = flyingPose() ? DROP : 0.0F;
             // up with the spring of takeoff (0.6 s in), down in time for land's feet to take the ground
-            boolean crouched = !isWild() && stance() == DragonMotion.Stance.TAKEOFF && ++springing < 11;
+            boolean crouched = stance() == DragonMotion.Stance.TAKEOFF && ++springing < 11;
             if (stance() != DragonMotion.Stance.TAKEOFF) springing = 0;
-            if (!crouched) drop += (target - drop) * (target == 0 && !isWild() ? 0.2F : 0.12F);
+            if (!crouched) drop += (target - drop) * (target == 0 ? 0.2F : 0.12F);
             int posed = entityData.get(ATTACK_POSE);
-            if (posed != poseWas && !isWild()) {
+            if (posed != poseWas) {
                 if (posed == DragonAttacks.POSE_ROAR) call("roar_air");
                 else if (posed == DragonAttacks.POSE_BREATH) call("breath_air");
             }
             poseWas = posed;
-            if (!isWild()) moveTick();
+            moveTick();
             waiting = calls.isEmpty() ? 0 : waiting + 1;
             if (waiting > 5) calls.clear(); // nobody was looking
-            bank = flyingPose() && !isDeadOrDying() ? DragonFlight.bank(bank, net.minecraft.util.Mth.wrapDegrees(
-                    (float) (getLatencyPos(5, 1.0F)[0] - getLatencyPos(10, 1.0F)[0]))) : 0;
-            rollScaleO = rollScale;
-            rollScale += ((bankPose() != 0 ? 0.4F : 1.0F) - rollScale) * 0.2F;
         }
         // A dragon that is not its cluster's recorded dragon (a stale copy reloaded with an old chunk, or a leftover
         // in a slain domain) leaves, so a cluster never has two.
@@ -949,24 +844,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             yHeadRot = getYRot(); // vanilla's takeoff and fireball read where its head points
         }
         // its body is drawn at the heading it had a moment ago, and a dragon's heading points out behind it
-        if (level().isClientSide && !isDeadOrDying()) Gaze.turn(this, isWild() && mood() == DragonMood.REST_WATCH ? Gaze.NOTHING : entityData.get(WATCHING), // the Ragwing has no clip yet for curled up with its head up
+        if (level().isClientSide && !isDeadOrDying()) Gaze.turn(this, entityData.get(WATCHING),
                      (float) getLatencyPos(7, 1.0F)[0] + 180.0F, head.position().with(net.minecraft.core.Direction.Axis.Y, flyingPose() ? head.getY(0.5) : getY() + Gaze.STANDING * (entityData.get(RESTING) ? 0.5 : 1) * renderScale()));
-    }
-
-    /** Client: the bank pose playing now (-1 left, 0 none, 1 right): only soaring or strafing bank. */
-    public int bankPose() {
-        if (bank == 0 || entityData.get(WINDUP) || isDeadOrDying() || rebornTicks() < REBORN_TICKS) return 0;
-        var phase = getPhaseManager().getCurrentPhase().getPhase();
-        return phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN
-                || phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.STRAFE_PLAYER ? bank : 0;
-    }
-
-    /** Client: how much of the renderer's own roll to keep, eased (the bank pose blends in over a few ticks and
-     *  rolls the body itself). */
-    private float rollScale = 1.0F, rollScaleO = 1.0F;
-
-    public float rollScale(float partialTick) {
-        return net.minecraft.util.Mth.lerp(partialTick, rollScaleO, rollScale);
     }
 
     /** True while it hangs in the air winding up a charge. */
@@ -977,7 +856,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     /**
      * Server, each tick: telegraphs its charges and keeps its perch cycle. Vanilla's dragon charges straight off its
      * perch the moment its scan picks a player out beyond 20 blocks; a cluster dragon first rears up off the perch for
-     * {@code dragon.chargeWindup} ticks, turns on its target and growls (charge_windup on the client), then charges
+     * {@code dragon.chargeWindup} ticks, turns on its target and growls, gathering itself, then charges
      * at where the target stood (as vanilla, the charge never re-aims, so the wind-up is the warning to move). Its perch cycle brings it down to its perch every {@code dragon.perchEveryMin..Max} ticks it
      * flies awake (vanilla lands only by chance, which with standing crystals can take a long time).
      */
@@ -2181,7 +2060,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             hover.endoverhaul$setTargetLocation(new Vec3(getX(), getY() - io.github.rowena151.endoverhaul.config.DragonCollisionConfig.staggerDrop(), getZ()));
         Vec3 back = heading.lengthSqr() > 1.0E-6 ? heading.normalize().scale(-0.4) : Vec3.ZERO;
         setDeltaMovement(back.x, -0.1, back.z);
-        playAction(isWild() ? "hurt" : "stagger_air");
+        playAction("stagger_air");
         if (!isSilent()) {
             playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_HURT.get(), 6.0F, 0.85F);
             playSound(net.minecraft.sounds.SoundEvents.ANVIL_LAND, 3.0F, 0.5F);

@@ -80,7 +80,17 @@ What it has that the others don't: height instead of ground, a floor that is sof
 - **Second Skin** (7 slough round a Dragon Scale make 2): slip out of your skin. It stands where you stood (`EmptySkin`) for
   `secondSkinTicks` 200, and whoever hunted you, or would, goes for it; your fire and every harmful effect milk cures stay with it. One you hit sees through it, and
   so do the great ones (tag `not_fooled_by_skins`). Then it can't be done again for `secondSkinCooldown` 600 ticks.
-- Life: Veilwings and up to three Wyrms, Skyrays, Skylances and Onlookers; no Moonfish or Puffwisps. `/endoverhaul locate moult`, tour `skyx-moult`.
+- **The Rasp** (`rasp/`, config `rasp`): the Moult's own creature, a flat lizard with a rough tongue and folding side fans.
+  - It clings to any face, up to `cap` 8 of them round a player, runs over it and round its corners (`Holds`), and glides from
+    needle to needle on a course checked for rock first. It has no pathfinding: a hold is the block under its belly, and one that loses it opens its fans and circles down.
+  - A player within `waryRange` 5 sends it off, and the others near it (`alarmRange` 6). Sneak, or hold Dragon Slough, and it stays.
+  - **It grooms dragons**: up to two (`groomers`) glide to a perched Veilwing and scrape the loose skin from its back. Each second is worth
+    `groomHelp` 40 ticks of the dragon's own rubbing, so it leaves its skin even if scared off early, and one groomed for a whole
+    moult's worth always leaves a Dragon Scale with it (`groomedShedChance` 1; else half the time).
+  - **It keeps your wings**: fed one Dragon Slough it is your friend; bare-handed you lift it onto your back, where it mends the Elytra you wear
+    (chest or a Curios back slot), a point each `mendTicks` 30, `mealMends` 120 points a slough, `mealMax` 480 ahead. Feed it in the air by
+    using slough. It comes with you through portals and log-outs, and lets go if you die. Crouch and look straight up and it climbs off.
+- Life: Rasps, Veilwings and up to three Wyrms, Skyrays, Skylances and Onlookers; no Moonfish or Puffwisps. `/endoverhaul locate moult`, tour `skyx-moult`.
 
 ## On the islands (`skylayer/SkyDressing`, config `skyLayer.dressing`)
 Rowen, 2026-12-22: the sky biomes "need to get fleshed out". Existing blocks, each with a use up there; pure maths from the
@@ -243,6 +253,10 @@ veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder
 - **Skylance** (Rowen 2026-12-22: "maybe one more high and low fish type"): the high one. A silver blade with a long bill and a tall sail,
   in ranks, commonest at the High Roost and the Wyrm Cradle.
 - **Gloamfish**: the low one. Small, near-black, with a pale lamp on a stalk; only in the deep void, only along its undertows. Glow Ink Sac, sometimes.
+- **Company** (`alive/FishCompany`, Rowen 2026-12-22: "i want these mobs to feel ALIVE"): a skyfish starts when you come near without
+  sneaking, looks up at what passes over it, greets one beside it, and now and then starts a game that those round it join.
+  It only shows, and never steers. Numbers: `mobLife.fish*`. Clips: `scripts/models/skyfish_moods.py`, `fish_moods.py`; films:
+  `scripts/film.sh fish-skyray shoal-skyray` (any skyfish or water kin but the Moonfish).
 - **What a school is for** (`Slipstream`): glide with three or more within 9 blocks and Skyrays push you on, Moonfish lift you,
   Skylances push you on while you look up. Three Gloamfish slow a fall in the deep void, gliding or not.
   It shows (Rowen, 2026-12-22: "give an effect so its obvious"): Skyrays give **Slipstream** and Moonfish **Buoyancy**, status effects that last

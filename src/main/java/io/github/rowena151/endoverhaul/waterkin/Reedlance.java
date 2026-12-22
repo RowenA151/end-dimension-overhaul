@@ -41,8 +41,9 @@ public class Reedlance extends WaterKin {
     public static final byte SWIMS = 0, LURKS = 1, COILS = 2, STRIKES = 3;
     private static final EntityDimensions UPRIGHT = EntityDimensions.scalable(0.5F, 2.4F).withEyeHeight(0.6F);
     private static final String MODEL = "reedlance";
-    private static final RawAnimation SWIM = Anims.loop(MODEL, "swim"), GLIDE = Anims.loop(MODEL, "glide"), LURK = Anims.loop(MODEL, "lurk"),
-            COIL = Anims.hold(MODEL, "coil"), DART = Anims.loop(MODEL, "dart"), DEATH = Anims.hold(MODEL, "death");
+    private static final RawAnimation SWIM = Anims.loop(MODEL, "swim"), COIL = Anims.hold(MODEL, "coil"), DART = Anims.loop(MODEL, "dart"), DEATH = Anims.hold(MODEL, "death");
+
+    private static final Anims.Idles GLIDE = Anims.idles(MODEL, "glide", "glide_ripple", "glide_yawn"), LURK = Anims.idles(MODEL, "lurk", "lurk_peek", "lurk_gust");
 
     /** Ticks in this state, the tick it is hungry again, and the one it moves to another stand. */
     private int since, hungryAt, moveAt;
@@ -67,6 +68,14 @@ public class Reedlance extends WaterKin {
         return entityData.get(STATE);
     }
 
+    @Override
+    public boolean calm() {
+        return super.calm() && state() == SWIMS;
+    }
+
+    /** Client: when it took up this state. */
+    private long stateSince;
+
     private void enter(byte state) {
         entityData.set(STATE, state);
         since = 0;
@@ -75,7 +84,9 @@ public class Reedlance extends WaterKin {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (STATE.equals(key)) refreshDimensions();
+        if (!STATE.equals(key)) return;
+        refreshDimensions();
+        stateSince = level().getGameTime();
     }
 
     @Override
@@ -261,6 +272,7 @@ public class Reedlance extends WaterKin {
             state.setControllerSpeed(pose == SWIM ? Anims.gait(this, 2.2, 0.7F, 1.8F) : 1.0F);
             return state.setAndContinue(pose);
         }));
+        controllers.add(Anims.shoalMoods(this, MODEL, r -> r.state() != SWIMS));
         controllers.add(Anims.actions(this, MODEL, "hurt", "gape"));
     }
 
@@ -270,10 +282,10 @@ public class Reedlance extends WaterKin {
         if (tour != null) return Anims.loopOrHold(MODEL, tour);
         double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo, v = Math.sqrt(dx * dx + dy * dy + dz * dz);
         return switch (state()) {
-            case LURKS -> LURK;
+            case LURKS -> LURK.pick(this, COAST, 0.5, stateSince);
             case COILS -> COIL;
             case STRIKES -> DART;
-            default -> v > 0.25 ? DART : v > 0.03 ? SWIM : GLIDE;
+            default -> v > 0.25 ? DART : v > 0.03 && Anims.strokes(this, COAST, 0.6) ? SWIM : GLIDE.pick(this, COAST, 0.4);
         };
     }
 }

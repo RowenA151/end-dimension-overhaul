@@ -66,6 +66,13 @@ public final class Anims {
             return clips[IdleCycle.pick(e.level().getGameTime(), e.getUUID().hashCode(), clips.length, slotTicks, mainShare)];
         }
 
+        /** As above, for a pose it took up at {@code since} (game time), which may be in the middle of a slot: it holds the main one until the next begins. */
+        public RawAnimation pick(net.minecraft.world.entity.Entity e, int slotTicks, double mainShare, long since) {
+            long now = e.level().getGameTime();
+            boolean late = now - since < IdleCycle.phase(now, e.getUUID().hashCode(), slotTicks) * slotTicks;
+            return late && forcedIdle < 0 ? clips[0] : pick(e, slotTicks, mainShare);
+        }
+
         public int size() {
             return clips.length;
         }
@@ -182,6 +189,27 @@ public final class Anims {
         for (String a : new String[] {"wake", "perk", "look_up", "greet", "play"}) c.triggerableAnim(a, once(model, a));
         if (cowers) c.triggerableAnim("cower", loop(model, "cower"));
         return c;
+    }
+
+    /**
+     * As {@link #moods}, for what swims without rest ({@link io.github.rowena151.endoverhaul.alive.FishCompany}): being on the
+     * move doesn't cut it short, only dying or {@code busy} (fleeing, lying down; asked on the client) does. It never sleeps.
+     */
+    public static <T extends net.minecraft.world.entity.LivingEntity & GeoAnimatable> AnimationController<T> shoalMoods(T owner, String model,
+            java.util.function.Predicate<T> busy) {
+        AnimationController<T> c = new AnimationController<>(owner, MOOD, 5, state ->
+                state.getController().isPlayingTriggeredAnimation() && !owner.isDeadOrDying() && !busy.test(owner) ? PlayState.CONTINUE : PlayState.STOP);
+        c.receiveTriggeredAnimations();
+        for (String a : new String[] {"perk", "look_up", "greet", "play"}) c.triggerableAnim(a, once(model, a));
+        return c;
+    }
+
+    /**
+     * For what swims a few strokes and then coasts, each at its own time: whether it is in the first {@code share} of its
+     * slot. Its {@link Idles} picked in slots as long begin with the slot, so one shorter than the rest of it is never cut off.
+     */
+    public static boolean strokes(net.minecraft.world.entity.Entity e, int slotTicks, double share) {
+        return IdleCycle.phase(e.level().getGameTime(), e.getUUID().hashCode(), slotTicks) < share;
     }
 
     /** Whether a {@link #moods} controller is playing "cower". */

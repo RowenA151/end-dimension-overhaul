@@ -1652,6 +1652,66 @@ def _(R, v):
                (rec("bubble_b", 0.12, 0.5, [(0, 1.3 * p), (1, 2.2 * p)]), 0.55, 0.35), (rec("chime_one", 0.05, 0.9, 2.3 * p, fade=(0.01, 0.6)), 1.12, 0.4), (rec("chime_one", 0.05, 0.9, 3.4 * p, fade=(0.01, 0.6)), 1.22, 0.25))
 
 
+# ---------------------------------------------------------------- The Rasp: a gecko's chirp, a file, dry little feet
+
+@sound("rasp.ambient", -27, 5, "Rasp chirps")
+def _(R, v):
+    p = [1.0, 1.12, 0.94, 1.06, 0.9][v]
+    n = 2 + v % 3
+    chirps = [(rec("gecko", [0.08, 2.68, 0.4][(v + i) % 3], [0.16, 0.17, 0.32][(v + i) % 3], [(0, p), (0.4, 1.12 * p), (1, 0.85 * p)], fade=(0.01, 0.08)), 0.24 * i, 1 - 0.18 * i) for i in range(n)]
+    return space(R, mix(*chirps), 0.6, 0.22, 5200)
+
+
+@sound("rasp.hurt", -20, 4, "Rasp hurts")
+def _(R, v):
+    p = [1.25, 1.38, 1.15, 1.3][v]
+    return space(R, mix((rec("gecko", [0.08, 2.68][v % 2], 0.17, [(0, p), (0.2, 1.35 * p), (1, 0.8 * p)], fade=(0.002, 0.08)), 0, 1), (rec("cat_rasp", 0.3 + 0.2 * v, 0.2, 1.7 * p, fade=(0.002, 0.1)), 0, 0.6)), 0.4, 0.18, 5200)
+
+
+@sound("rasp.death", -20, 2, "Rasp dies")
+def _(R, v):  # a chirp that runs down; it rolls over at 0.45 s
+    p = [1.1, 1.0][v]
+    cry = rec("gecko", [2.68, 0.08][v], 0.18, [(0, 1.0 * p), (0.3, 0.8 * p), (1, 0.4 * p)], fade=(0.003, 0.1))
+    return space(R, mix((cry, 0, 1), (rec("cloth_flap", 1.2, 0.3, 1.3 * p, fade=(0.005, 0.15)), 0.45, 0.6), (rec("sandpaper", 0.6 + v, 0.35, 1.1, fade=(0.03, 0.2)), 0.4, 0.4)), 0.7, 0.25, 4200)
+
+
+@sound("rasp.step", -34, 5, STEP)
+def _(R, v):
+    return hits(R, "mints", 2, 0.05, 0.05, [1.3, 1.45, 1.2, 1.38, 1.26][v])
+
+
+@sound("rasp.leap", -25, 3, "Rasp leaps")
+def _(R, v):  # claws let go, and the fans snap open at 0.15 s
+    p = [1.2, 1.3, 1.1][v]
+    return space(R, mix((rec("sandpaper", 0.4 + v, 0.12, 1.5 * p, fade=(0.003, 0.05)), 0, 0.6), (rec("cloth_flap", 1.2 + 1.5 * v, 0.4, 1.35 * p, fade=(0.005, 0.2)), 0.12, 1), (rec("swish_b", 0.02, 0.3, 1.2 * p), 0.15, 0.5)), 0.5, 0.2, 4800)
+
+
+@sound("rasp.land", -27, 3, "Rasp lands")
+def _(R, v):  # feet at 0.12 s with its clip
+    p = [1.1, 1.2, 1.0][v]
+    return mix((hits(R, "mints", 4, 0.018, 0.06, 1.1 * p), 0.1, 1), (rec("cloth_flap", 1.4 + 1.3 * v, 0.3, 1.2 * p, fade=(0.02, 0.15)), 0, 0.5))
+
+
+@sound("rasp.startle", -20, 3, "Rasp flares")
+def _(R, v):
+    p = [1.0, 1.1, 0.92][v]
+    return space(R, mix((rec("cat_rasp", 0.2 + 0.3 * v, 0.5, 1.6 * p, fade=(0.01, 0.2)), 0, 0.9), (rec("cloth_flap", 1.2 + 1.5 * v, 0.35, 1.5 * p, fade=(0.003, 0.2)), 0, 0.8), (rec("gecko", [0.08, 2.68, 0.08][v], 0.17, 1.5 * p, fade=(0.01, 0.1)), 0.12, 0.7)), 0.5, 0.2, 5200)
+
+
+@sound("rasp.eat", -24, 3, "Rasp eats")
+def _(R, v):  # a snap at 0.1 s, three dry chews
+    p = [1.2, 1.3, 1.1][v]
+    chew = [(rec("leaves_crumple", 0.2 + 0.3 * i + 0.2 * v, 0.14, 1.3 * p, fade=(0.005, 0.06)), 0.32 + 0.28 * i, 0.8 - 0.1 * i) for i in range(3)]
+    return mix((hit("mints", v, 0.08, 0.9 * p), 0.1, 1), *chew)
+
+
+@sound("rasp.rasp", -23, 4, "Rasp scrapes")
+def _(R, v):  # its chin on loose skin: three strokes there and back, and a strip torn off
+    p = [1.0, 1.08, 0.93, 1.03][v]
+    strokes = [(rec("sandpaper", 0.3 + 0.5 * ((v + i) % 6), 0.2, [(0, (0.9 + 0.2 * (i % 2)) * p), (1, (1.1 - 0.2 * (i % 2)) * p)], fade=(0.03, 0.06)), 0.167 * i, 1 - 0.3 * (i % 2)) for i in range(6)]
+    return space(R, mix(*strokes, (rec("leaves_crumple", 0.4 + 0.3 * v, 0.3, 1.0 * p, fade=(0.01, 0.12)), 1.25, 0.6)), 0.4, 0.15, 4800)
+
+
 @sound("skylance.ambient", -33, 5, "Skylance sings")
 def _(R, v):  # wind over the edge of a sail: a glass rim rubbed till it speaks, and the air the blade cuts under it
     p = R.uniform(0.94, 1.06)
@@ -2462,6 +2522,76 @@ def _(R, v):  # a breath of glass, there and here
     away = rec("sing_glass", 0.4 + 0.3 * v, 0.45, [(0, 0.8 * p), (1, 1.5 * p)], fade=(0.1, 0.05))
     here = rec("tiny_chimes_a", 0.05 + 0.1 * v, 0.6, 0.9 * p, fade=(0.002, 0.3))
     return space(R, mix((away, 0, 0.8), (rec("swish_c", 0.02, 0.3, 1.1 * p), 0.25, 0.5), (here, 0.42, 0.8)), 0.9, 0.3, 5000)
+
+
+# ---------------------------------------------------------------- The Knucklebone: loose bones, and dry legs ticking inside them
+
+@sound("knucklebone.ambient", -30, 5, "Knucklebone ticks")
+def _(R, v):  # mouthparts at work, and its house knocking as it shifts
+    p = [1, 1.12, 0.92, 1.06, 0.96][v]
+    return space(R, mix((hits(R, "nutshell", 5 + v % 3, 0.07, 0.08, 1.35 * p, slow=0.9), 0, 0.8), (hit("bones_rattle", v, 0.22, 0.8 * p), 0.3, 0.6)), 0.6, 0.2, 5000)
+
+
+@sound("knucklebone.hurt", -18, 4, "Knucklebone hurts")
+def _(R, v):  # a knock on hollow bone, and a squeak of legs in it
+    p = [1, 0.93, 1.08, 1.03][v]
+    return mix((hit("bones_crunch", v, 0.3, 0.9 * p), 0, 1), (hit("wood_knock", v, 0.2, 0.8 * p), 0, 0.5), (rec("rat_b", 0.05 + 0.1 * v, 0.18, 0.8 * p, fade=(0.005, 0.08)), 0.02, 0.35))
+
+
+@sound("knucklebone.death", -18, 2, "Knucklebone dies")
+def _(R, v):  # 1.4 s: struck, its legs go one by one, the house comes down at 0.55 s, and it slides out of it
+    p = [1, 0.92][v]
+    down = mix((hit("bones_crunch", v + 1, 0.5, 0.6 * p), 0, 1), (hit("wood_knock", v, 0.3, 0.55 * p), 0, 0.7))
+    return space(R, mix((hit("bones_crunch", v, 0.25, 1.0 * p), 0, 0.8), (hits(R, "nutshell", 6, 0.06, 0.03, 1.1 * p, slow=1.1), 0.22, 0.6), (down, 0.55, 0.9), (rec("rock_scrape", 0.1 + 0.2 * v, 0.6, 1.1 * p, fade=(0.05, 0.3)), 0.75, 0.35)), 0.8, 0.22, 3800)
+
+
+@sound("knucklebone.step", -36, 5, STEP)
+def _(R, v):  # points of legs, several to a step
+    return mix((hits(R, "nutshell", 3, 0.035, 0.03, 1.6 + 0.08 * v, slow=0.9), 0, 1), (hit("bones_rattle", v, 0.1, 1.2), 0.04, 0.2))
+
+
+@sound("knucklebone.hide", -21, 3, "Knucklebone shuts itself in")
+def _(R, v):  # legs snapped up, the bone down on the ground at 0.2 s, rocking once
+    p = [1, 0.93, 1.07][v]
+    down = mix((hit("wood_knock", v, 0.3, 0.6 * p), 0, 1), (hit("bones_rattle", v, 0.3, 0.7 * p), 0, 0.8))
+    return space(R, mix((hits(R, "nutshell", 5, 0.03, 0.02, 1.4 * p, slow=0.9), 0, 0.7), (down, 0.2, 1), (hit("bones_rattle", v + 1, 0.15, 0.9 * p), 0.33, 0.35)), 0.6, 0.2, 4200)
+
+
+@sound("knucklebone.out", -27, 3, "Knucklebone looks out")
+def _(R, v):  # 1.4 s: the bone stirs, a pause while the eyes look round, then the legs
+    p = [1, 1.08, 0.94][v]
+    return space(R, mix((rec("rock_scrape", 0.1 + 0.25 * v, 0.35, 1.3 * p, fade=(0.05, 0.15)), 0.02, 0.5), (hit("bones_rattle", v, 0.2, 0.9 * p), 0.1, 0.4), (hits(R, "nutshell", 8, 0.045, 0.04, 1.4 * p, slow=0.95), 0.95, 0.9)), 0.6, 0.2, 4800)
+
+
+@sound("knucklebone.clack", -17, 3, "Knucklebone knocks on its house")
+def _(R, v):  # its claw against the bone at 0.3 s and at 0.55
+    p = [1, 0.94, 1.06][v]
+    knock = mix((hit("wood_knock", v, 0.25, 0.85 * p), 0, 1), (hit("ceramic_a", 0, 0.2, 0.8 * p), 0, 0.4), (hit("bones_rattle", v, 0.25, 0.8 * p), 0.01, 0.5))
+    return space(R, mix((knock, 0.3, 1), (knock, 0.55, 0.9)), 1.0, 0.28, 4200)
+
+
+@sound("knucklebone.windup", -24, 3, "Knucklebone opens its claw")
+def _(R, v):  # drawn back: a dry creak, and the legs bracing
+    p = [1, 0.94, 1.06][v]
+    return mix((rec("creak_a", 0.3 + 0.5 * v, 0.4, [(0, 1.0 * p), (1, 1.5 * p)], fade=(0.04, 0.08)), 0, 0.8), (hits(R, "nutshell", 4, 0.05, 0.03, 1.3 * p), 0.02, 0.5))
+
+
+@sound("knucklebone.pinch", -18, 3, "Knucklebone's claw snaps shut")
+def _(R, v):
+    p = [1, 0.93, 1.07][v]
+    return mix((hit("walnut", v, 0.2, 0.75 * p), 0, 1), (hit("knuckles", v, 0.15, 0.9 * p), 0, 0.7), (hit("wood_tap", v, 0.12, 0.9 * p), 0, 0.5))
+
+
+@sound("knucklebone.move", -20, 2, "Knucklebone moves house")
+def _(R, v):  # 4 s, with the clip: the house down at 0.2, the crab out of it, the old one to pieces at 1.8, taps on the new one, in at 3.1, and shaken into place at 3.6
+    p = [1, 0.94][v]
+    down = mix((hit("wood_knock", v, 0.3, 0.6 * p), 0, 1), (hit("bones_rattle", v, 0.3, 0.7 * p), 0, 0.7))
+    walk = hits(R, "nutshell", 11, 0.06, 0.03, 1.45 * p, slow=1.0)
+    soft = rec("wet_cloth", 0.1 + 0.2 * v, 0.6, 1.2 * p, fade=(0.1, 0.3))
+    pieces = mix((hit("bones_crunch", v, 0.6, 0.75 * p), 0, 1), (rec("pebbles", 0.1 + 0.4 * v, 0.7, 1.1 * p, fade=(0.005, 0.4)), 0.03, 0.5))
+    tap = hit("wood_tap", v, 0.12, 1.2 * p)
+    return space(R, mix((down, 0.2, 0.7), (walk, 0.4, 0.5), (soft, 0.45, 0.3), (pieces, 1.8, 1), (tap, 2.02, 0.5), (tap, 2.28, 0.5), (hits(R, "nutshell", 9, 0.06, 0.03, 1.35 * p, slow=1.0), 2.4, 0.5), (soft, 2.85, 0.35),
+                         (hit("wood_knock", v + 1, 0.25, 0.7 * p), 3.1, 0.5), (hit("bones_rattle", v + 1, 0.3, 0.8 * p), 3.6, 0.7), (hit("bones_rattle", v + 2, 0.2, 0.9 * p), 3.8, 0.4)), 0.8, 0.22, 4600)
 
 
 # ---------------------------------------------------------------- the small sounds between calls (small_sounds.py)

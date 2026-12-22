@@ -674,4 +674,25 @@ public class SkyFlyersGameTests {
             done(h);
         });
     }
+
+    /** A game one Moonfish starts goes round those beside it; and a school's fish point their noses up and down as they swim. */
+    @GameTest(template = "empty5", timeoutTicks = 500, batch = "skygame")
+    public static void aGameGoesRoundASchool(GameTestHelper h) {
+        inOpenSky(h, () -> {
+            List<Skyfish> all = Skyfish.place(h.getLevel(), Skyfish.type(Skyfish.Species.MOONFISH), Skyfish.Species.MOONFISH, h.absoluteVec(new Vec3(2.5, 40, 2.5)), 5);
+            all.forEach(Skyfish::setPersistenceRequired);
+            boolean[] tilted = {false};
+            every(h, 1, 100, () -> tilted[0] |= all.stream().anyMatch(f -> Math.abs(f.getXRot()) > 4), () -> {
+                h.assertTrue(tilted[0], "none of them ever pitched up or down");
+                int joins = all.get(0).company().game(h.getLevel());
+                h.assertTrue(joins > 0, "nobody joined in");
+                h.runAfterDelay(40, () -> {
+                    long play = all.stream().filter(f -> "play".equals(f.company().shown())).count();
+                    h.assertTrue(play > joins, "only " + play + " played, " + joins + " were to join in");
+                    all.forEach(Skyfish::discard);
+                    done(h);
+                });
+            });
+        });
+    }
 }

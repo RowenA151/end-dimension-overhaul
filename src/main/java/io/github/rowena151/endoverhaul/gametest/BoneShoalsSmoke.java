@@ -1,0 +1,130 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.boneshoals.BoneBreath;
+import io.github.rowena151.endoverhaul.boneshoals.MarrowBoneBlock;
+import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
+import io.github.rowena151.endoverhaul.boneshoals.KnuckleboneSpawner;
+import io.github.rowena151.endoverhaul.config.BoneShoalsConfig;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.registry.ModBoneShoals;
+import io.github.rowena151.endoverhaul.registry.ModGround;
+import io.github.rowena151.endoverhaul.terrain.DragonBones;
+import io.github.rowena151.endoverhaul.terrain.DragonBones.Marrow;
+import io.github.rowena151.endoverhaul.terrain.Dragonfall;
+import io.github.rowena151.endoverhaul.under.UnderBiomes;
+import io.github.rowena151.endoverhaul.worldgen.DragonfallSource;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+
+/** The smoke test's check of the Bone Shoals (2026-12-22): the nearest fallen dragon lies as its maths says, and breathes. */
+public final class BoneShoalsSmoke {
+    private BoneShoalsSmoke() {}
+
+    private static void require(boolean ok, String message) {
+        if (!ok) throw new IllegalStateException(message);
+    }
+
+    /** The fall nearest the spawn Eyrie, or null within 12 grid cells. */
+    @Nullable
+    public static Dragonfall.Site nearest(ClusterLattice l) {
+        Dragonfall falls = DragonfallSource.falls(l);
+        Cluster c0 = l.cluster(0, 0);
+        int e = l.settings().endScale(), cell = falls.settings().cell();
+        double cx = c0.centerX() * e, cz = c0.centerZ() * e, best = Double.MAX_VALUE;
+        int ox = (int) Math.floor(cx / cell), oz = (int) Math.floor(cz / cell);
+        Dragonfall.Site found = null;
+        for (int r = 0; r <= 12 && (found == null || (r - 1) * (double) cell < Math.sqrt(best)); r++)
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    Dragonfall.Site s = falls.site(ox + dx, oz + dz);
+                    if (s == null) continue;
+                    double d = (s.x() - cx) * (s.x() - cx) + (s.z() - cz) * (s.z() - cz);
+                    if (d < best) {
+                        best = d;
+                        found = s;
+                    }
+                }
+        return found;
+    }
+
+    public static void check(ServerLevel end, ClusterLattice l) {
+        Dragonfall falls = DragonfallSource.falls(l);
+        if (!falls.settings().enabled()) return;
+        Dragonfall.Site site = nearest(l);
+        require(site != null, "no fallen dragon within 12 grid cells");
+        DragonBones bones = DragonfallSource.bones(l, site);
+        int reach = (int) Math.ceil(site.half() + site.reach()), x0 = (int) site.x(), z0 = (int) site.z();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        java.util.Map<String, Integer> others = new java.util.TreeMap<>();
+        int want = 0, stand = 0, marrow = 0, plumes = 0, slate = 0, ground = 0;
+        for (int cx = (x0 - reach) >> 4; cx <= (x0 + reach) >> 4; cx++)
+            for (int cz = (z0 - reach) >> 4; cz <= (z0 + reach) >> 4; cz++) {
+                if (!bones.in(cx, cz)) continue;
+                end.getChunk(cx, cz, ChunkStatus.FULL, true);
+                for (int x = cx << 4; x < (cx << 4) + 16; x++)
+                    for (int z = cz << 4; z < (cz << 4) + 16; z++) {
+                        for (int y = DragonBones.BOTTOM; y <= DragonBones.TOP; y++) {
+                            BlockState s = end.getBlockState(m.set(x, y, z));
+                            byte what = bones.at(x, y, z);
+                            if (what != DragonBones.NONE) {
+                                want++;
+                                boolean isMarrow = (what & DragonBones.MARROW) != 0;
+                                if (s.is(isMarrow ? ModBoneShoals.MARROW_BONE.get() : Blocks.BONE_BLOCK)) stand++;
+                                if (isMarrow) marrow++;
+                            } else if (!s.isAir() && !s.is(ModBoneShoals.BONE_PLUME.get())) {
+                                others.merge(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath(), 1, Integer::sum);
+                            } else if (s.is(ModBoneShoals.BONE_PLUME.get())) {
+                                plumes++;
+                                require(s.canSurvive(end, m), "a plume with no bone under it at " + m);
+                            }
+                        }
+                        Dragonfall.Column c = DragonfallSource.column(falls, site, x, z);
+                        if (site.outside(x + 0.5, z + 0.5) > 0 || !c.rock() || c.hi - c.lo < 3) continue;
+                        ground++;
+                        BlockState s = end.getBlockState(m.set(x, (int) Math.floor((c.hi + c.lo) / 2), z));
+                        if (s.is(ModGround.VOID_SLATE.get()) || s.is(Blocks.BONE_BLOCK) || s.is(ModBoneShoals.MARROW_BONE.get()) || s.is(Blocks.END_STONE)) slate++;
+                    }
+            }
+        require(want > 4000 && stand >= want * 0.995, "only " + stand + " of " + want + " bones stand at " + x0 + " " + z0);
+        require(ground > 2000 && slate >= ground * 0.98, "only " + slate + " of " + ground + " columns of the broken ground are there at " + x0 + " " + z0);
+        require(plumes > 40, "only " + plumes + " Bone Plumes at " + x0 + " " + z0);
+        require(end.getBiome(new BlockPos(x0, (int) falls.settings().top(), z0)).is(UnderBiomes.BONE_KEY), "the fallen dragon's biome is wrong");
+        int[] room = bones.room();
+        require(end.getBlockEntity(new BlockPos(room[0], room[1], room[2])) instanceof ChestBlockEntity, "no chest in the skull at " + java.util.Arrays.toString(room));
+
+        Knucklebone crab = null;
+        for (int i = 0; i < 40 && crab == null; i++) crab = KnuckleboneSpawner.trySpawn(end, l, site, new BlockPos(x0, 0, z0));
+        require(crab != null, "no Knucklebone finds room among the bones at " + x0 + " " + z0);
+        require(end.noCollision(crab) && !end.getBlockState(crab.blockPosition().below()).isAir(), "a Knucklebone turned up in the air or in the ground at " + crab.blockPosition());
+        crab.discard();
+
+        int travel = BoneShoalsConfig.travelTicks(), glow = BoneShoalsConfig.glowTicks();
+        BoneBreath.runForTests(end, bones, 0, Math.min(travel, glow) / 2);
+        int[] half = count(end, bones);
+        require(half[1] > marrow / 5 && half[0] > marrow / 5, "half way through the breath " + half[1] + " marrow is lit and " + half[0] + " is dim, of " + marrow);
+        BoneBreath.runForTests(end, bones, Math.min(travel, glow) / 2, travel + glow + 1);
+        int[] after = count(end, bones);
+        require(after[1] == 0, after[1] + " marrow still lit after the breath has gone");
+        require(after[2] > 0 && after[2] <= 2 * BoneShoalsConfig.fullMost(), after[2] + " marrow left full by one breath");
+        EndOverhaul.LOGGER.info("SMOKE round the fallen dragon: {}", others);
+        EndOverhaul.LOGGER.info("SMOKE fallen dragon at {} {} ({} bones, {} marrow, {} full after a breath, {} plumes, chest {})", x0, z0, want, marrow, after[2], plumes, java.util.Arrays.toString(room));
+    }
+
+    /** How much of its marrow is dim, lit and full. */
+    private static int[] count(ServerLevel end, DragonBones bones) {
+        int[] n = new int[3];
+        for (Marrow m : bones.allMarrow()) {
+            BlockState s = end.getBlockState(new BlockPos(m.x(), m.y(), m.z()));
+            if (s.is(ModBoneShoals.MARROW_BONE.get())) n[s.getValue(MarrowBoneBlock.MARROW)]++;
+        }
+        return n;
+    }
+}

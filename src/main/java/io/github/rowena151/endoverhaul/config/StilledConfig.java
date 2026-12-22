@@ -10,7 +10,7 @@ public final class StilledConfig {
     private StilledConfig() {}
 
     private static ModConfigSpec.DoubleValue ROOM_CHANCE, DECAYED_CHANCE, HEALTH, SPEED, DAMAGE, KNOCKBACK, LEASH, REACH;
-    private static ModConfigSpec.IntValue XP, HOME, HOME_HEIGHT, ROUSE, REST_MIN, REST_MAX, MEND_RADIUS, MEND_DELAY, MEND_MOST, CHECK, FREE_MEND_RADIUS, FREE_RETRY, MEND_DAILY;
+    private static ModConfigSpec.IntValue XP, HOME, HOME_HEIGHT, ROUSE, REST_MIN, REST_MAX, MEND_RADIUS, CAST_OFF, MEND_DELAY, MEND_MOST, CHECK, FREE_MEND_RADIUS, FREE_RETRY, MEND_DAILY;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -32,6 +32,7 @@ public final class StilledConfig {
         REACH = b.comment("Blocks it can reach to set a block, from its eyes.").defineInRange("reach", 3.5, 1.0, 8.0);
         MEND_RADIUS = b.comment("Blocks from its place in which it puts back city blocks a player breaks (block tag endoverhaul:stilled_mends; 0: never). Needs mobGriefing.")
                 .defineInRange("mendRadius", 12, 0, 64);
+        CAST_OFF = b.comment("Ticks what falls off it lies on the floor before it crumbles: its irons when it is freed, its block when it is struck (0: none falls).").defineInRange("castOffTicks", 1200, 0, 72000);
         MEND_DELAY = b.comment("Ticks after a block is broken before it comes to put it back.").defineInRange("mendDelayTicks", 600, 0, 240000);
         MEND_MOST = b.comment("Most broken blocks one of them remembers.").defineInRange("mendMost", 16, 0, 256);
         MEND_DAILY = b.comment("Most blocks one of them puts back or makes whole in a day, so that it never becomes a purpur farm.").defineInRange("mendPerDay", 16, 0, 4096);
@@ -49,6 +50,7 @@ public final class StilledConfig {
         }
     }
 
+    public static int castOffTicks() { return get(CAST_OFF, 1200); }
     public static double roomChance() { return get(ROOM_CHANCE, 0.5); }
     public static double decayedRoomChance() { return get(DECAYED_CHANCE, 0.3); }
     public static double health() { return get(HEALTH, 30.0); }

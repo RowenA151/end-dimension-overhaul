@@ -90,6 +90,8 @@ public record Nature(Set<Trait> traits, double ahead, Predicate<PathfinderMob> f
                 Trait.DOZES, Trait.GUARDS, Trait.CALLS, Trait.STALKS));
         m.put(io.github.rowena151.endoverhaul.registry.ModUnder.CHIME_CRAWLER.get(), of(0.3, always, Trait.DOZES, Trait.GUARDS, Trait.NESTS));
         m.put(io.github.rowena151.endoverhaul.registry.ModShellless.SHELLLESS.get(), of(0.2, e -> !(e instanceof ShelllessShulker s) || !s.lodged(), Trait.GREETS, Trait.DOZES));
+        m.put(io.github.rowena151.endoverhaul.registry.ModBoneShoals.KNUCKLEBONE.get(), of(0.5, e -> !(e instanceof io.github.rowena151.endoverhaul.boneshoals.Knucklebone k) || k.free() && k.getTarget() == null,
+                Trait.GREETS, Trait.CALLS, Trait.DREADS));
         return Map.copyOf(m);
     }
 }

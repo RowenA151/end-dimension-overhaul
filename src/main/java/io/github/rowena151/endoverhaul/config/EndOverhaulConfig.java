@@ -292,7 +292,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SHELLLESS_SPEED, SHELLLESS_LITH_RANGE, SHELLLESS_LODGED_DAMAGE, SHELLLESS_LODGED_LEAVE, SHELLLESS_LODGED_REACH;
     private static final ModConfigSpec.IntValue SHELLLESS_LITH_PITS, SHELLLESS_RELODGE;
     private static final ModConfigSpec.IntValue BUNDLE_COOLDOWN;
-    private static final ModConfigSpec.DoubleValue CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD;
+    private static final ModConfigSpec.DoubleValue CITY_TOWER_LIFTS, CITY_SHIP_LIFTS, CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD;
     private static final ModConfigSpec.DoubleValue STARE_HOLD_WIDTH, DRAGON_HEAD_VISIBILITY;
     private static final ModConfigSpec.IntValue ASCENT_DURATION, ASCENT_ABOVE, ASCENT_CLOUD, ASCENT_LIFT, ASCENT_MAX_LAUNCH, ASCENT_STALL, ASCENT_LANDING,
             ASCENT_GRACE;
@@ -721,8 +721,8 @@ public final class EndOverhaulConfig {
                 .defineInRange("seekSeconds", 10, 1, 600);
         DRAGON_BAR_RANGE = b.comment("Its boss bar and fight music show only to players who have attacked it. One who dies or goes further",
                 "than this many blocks from it must attack it again to see them. The Threshold Keeper uses the same range.").defineInRange("barRange", 200, 16, 2048);
-        DRAGON_CHARGE_WINDUP = b.comment("Ticks the dragon rears up off its perch, growling, before it charges a player (the charge_windup animation",
-                "runs 28). 0 charges at once, as vanilla.").defineInRange("chargeWindup", 28, 0, 200);
+        DRAGON_CHARGE_WINDUP = b.comment("Ticks the dragon rears up off its perch, growling, before it charges a player: it hangs in the air,",
+                "gathering itself. 0 charges at once, as vanilla.").defineInRange("chargeWindup", 28, 0, 200);
         DRAGON_STRAFE_AIM = b.comment("Ticks the dragon must hold its line on a player, breath gathering at its jaws, before it spits a fireball",
                 "(vanilla 5).").defineInRange("strafeAim", 20, 1, 200);
         DRAGON_PERCH_MIN = b.comment("Its perch cycle: an awake dragon lands on its perch at least this often (ticks; vanilla's random landings",
@@ -982,6 +982,8 @@ public final class EndOverhaulConfig {
         CITY_ELYTRA = b.comment("Chance a Decaying City ship still holds its (damaged) elytra.").defineInRange("elytraChance", 0.5, 0.0, 1.0);
         CITY_ELYTRA_LEFT = b.comment("Average durability left on a Decaying City elytra (0 to 1).").defineInRange("elytraDurability", 0.2, 0.01, 1.0);
         CITY_ALTARS = b.comment("Each End City holds a one-time enchanting altar on the roof of its tallest tower, which still stands in a Decaying City.").define("altars", true);
+        CITY_TOWER_LIFTS = b.comment("Chance an End City has a gravity lift on the ground beside its altar's tower, up to the roof (where a side of it is clear).").defineInRange("towerLifts", 1.0, 0.0, 1.0);
+        CITY_SHIP_LIFTS = b.comment("Chance the bridge an End Ship lies off, in a Domain City, ends in a gravity lift that carries you out to the ship.").defineInRange("shipLifts", 0.6, 0.0, 1.0);
         CITY_TOP_VAULT = b.comment("A Domain City's fat tower keeps its top vault in its top room: the best table and a guaranteed Void Enchantment, chained while its guards live.").define("topVault", true);
         CITY_ELYTRA_SPREAD = b.comment("How far the durability left varies either way, as a share of the average.").defineInRange("elytraSpread", 0.5, 0.0, 1.0);
         CITY_GUARD_RADIUS = b.comment("A Domain City's Guarded Vault stays chained while a shulker lives this close to it (shellless ones count).").defineInRange("vaultGuardRadius", 12.0, 2.0, 48.0);
@@ -2070,6 +2072,7 @@ public final class EndOverhaulConfig {
         ANIM_SLOT = b.comment("Ticks each pick of a creature's idle lasts before it may change to another (each creature changes at its own moment).").defineInRange("idleSlotTicks", 200, 20, 12000);
         ANIM_MAIN = b.comment("Chance a pick is the creature's main idle rather than one of its variations.").defineInRange("idleMainShare", 0.4, 0.0, 1.0);
         ANIM_LIFE = b.comment("Whether creatures get the life layer over their clips (client): heads that look at you, breathing, blinking, tails and tendrils that trail their motion.").define("lifeLayer", true);
+        CLIP_EASE = b.comment("Ticks a creature takes to ease out of a clip that ends or is cut short: a greeting, a blow, a flinch (client; 0: it jumps back at once).").defineInRange("clipEaseTicks", 5, 0, 40);
         ANIM_LIFE_STRENGTH = b.comment("How strongly the life layer moves creatures (1 as made; 0.5 calmer; 2 exaggerated).").defineInRange("lifeStrength", 1.0, 0.0, 3.0);
         ANIM_GRIP = b.comment("Crawlers within this many blocks of you lean round edges and corners, and each foot finds its own hold on uneven ground (client; 0: only their clips move them).").defineInRange("crawlerGripRange", 40.0, 0.0, 256.0);
         STIR_CHANCE = b.comment("Chance per second that a calm dragon curled up on its perch stirs: it gets up, looks about, stretches, and lies down again.").defineInRange("dragonStirChance", 0.01, 0.0, 1.0);
@@ -2285,7 +2288,9 @@ public final class EndOverhaulConfig {
         StructureLootConfig.define(b); // structure audit ticket D: structureLoot
         StilledConfig.define(b); // 2026-12-22: stilled
         UndercroftConfig.define(b); // 2026-12-22: undercroft
+        RaspConfig.define(b);
         WickConfig.define(b); // 2026-12-22: wick
+        KnuckleboneConfig.define(b); // 2026-12-22: knucklebone
         YokedConfig.define(b); // 2026-12-22: yoked
         QuarryConfig.define(b); // w4 audit ticket C: quarry
         WaypostConfig.define(b); // Ribbons landmark (Dec 21): waypost
@@ -2926,6 +2931,8 @@ public final class EndOverhaulConfig {
     public static double skyFigureLines() { return safeD(SKY_FIGURE_LINES, 0.22); }
     public static double skyFigureScopedLines() { return safeD(SKY_FIGURE_SCOPED_LINES, 0.4); }
     public static int cityEyrieClearance() { return safe(CITY_EYRIE_CLEAR, 500); }
+    public static double cityTowerLifts() { return safeD(CITY_TOWER_LIFTS, 1.0); }
+    public static double cityShipLifts() { return safeD(CITY_SHIP_LIFTS, 0.6); }
     public static int cityMinSurface() { return safe(CITY_MIN_SURFACE, 56); }
     public static int citySatelliteClearance() { return safe(CITY_SAT_CLEAR, 200); }
     public static double cityDomainEdge() { return safeD(CITY_EDGE, 1.15); }
@@ -3870,6 +3877,8 @@ public final class EndOverhaulConfig {
     public static double animIdleMainShare() { return safeD(ANIM_MAIN, 0.4); }
     private static ModConfigSpec.BooleanValue ANIM_LIFE;
     private static ModConfigSpec.DoubleValue ANIM_LIFE_STRENGTH, ANIM_GRIP, CRAWLER_LEDGE;
+    private static ModConfigSpec.IntValue CLIP_EASE;
+    public static int clipEaseTicks() { return safe(CLIP_EASE, 5); }
     public static boolean animLife() { return safeB(ANIM_LIFE, true); }
     public static double crawlerGripRange() { return safeD(ANIM_GRIP, 40.0); }
     public static double animLifeStrength() { return safeD(ANIM_LIFE_STRENGTH, 1.0); }

@@ -1,0 +1,30 @@
+{
+  "parent": "endoverhaul:bone_shoals",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:dragon_marrow"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.dragon_marrow.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.dragon_marrow.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_marrow": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "endoverhaul:dragon_marrow"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,26 +1,10 @@
 package io.github.rowena151.endoverhaul.dragon;
 
 /**
- * Pure rules for how a cluster dragon flies (no Minecraft types): when it banks into a turn, when its perch cycle
- * brings it down, and the ring of waypoints its patrol flies over its domain.
+ * Pure rules for how a cluster dragon flies (no Minecraft types): when its perch cycle brings it down, and the ring of waypoints its patrol flies over its domain.
  */
 public final class DragonFlight {
     private DragonFlight() {}
-
-    /** Heading swing (degrees over five ticks) that tips the dragon into a bank, and the swing it levels out below.
-     *  A steady circle over the Eyrie swings about 5 degrees, so it stays level; a sharp turn banks. */
-    public static final float BANK_IN = 12.0F, BANK_OUT = 6.0F;
-
-    /**
-     * The bank to play: -1 left, 0 level, 1 right. {@code turn} is the heading swing in degrees (positive = turning
-     * right, as Minecraft's yaw grows clockwise). Hysteresis keeps it from flickering at the edge.
-     */
-    public static int bank(int current, float turn) {
-        float a = Math.abs(turn);
-        int side = turn > 0 ? 1 : -1;
-        if (current != 0 && current == side && a >= BANK_OUT) return current;
-        return a >= BANK_IN ? side : 0;
-    }
 
     /** Ticks until the next perch: uniform in [min, max] from a roll in [0, 1). */
     public static int perchDelay(int min, int max, double roll) {
