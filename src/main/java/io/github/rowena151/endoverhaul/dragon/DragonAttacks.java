@@ -41,7 +41,9 @@ import org.joml.Vector3f;
 
 /**
  * Plays the dragon's fight ({@link DragonFightPlan}) in the world: one attack at a time, each telegraphed and then
- * struck, with {@code dragonAttacks.attackGapTicks} between. The director only starts an attack while the dragon is
+ * struck. They come in strings that grow with the fight ({@code string*}): attacks that flow into each other
+ * ({@link DragonFightPlan#follows}), then a rest ({@code breather*}) for the players. As a phase begins it stops to roar,
+ * then opens with that phase's own attack. It flies into place before a telegraph begins. The director only starts an attack while the dragon is
  * awake, provoked and circling free (HOLDING_PATTERN), so its perch cycle carries on in every phase and it still lands
  * now and then. A scripted attack holds it in HOVERING and flies it itself ({@link #drive}); anything that knocks it out
  * of that (a stagger, an anchor's chain, the sitting-damage takeoff) ends the attack. Not saved: a reload starts clean.
@@ -58,10 +60,32 @@ public final class DragonAttacks {
     public static final int POSE_NONE = 0, POSE_HOVER = 1, POSE_ROAR = 2, POSE_BREATH = 3, POSE_DIVE = 4;
     /** No attack: gliding down to its perch, still well over it (ClusterDragon.settle). */
     public static final int POSE_SETTLE = 5;
+    /** Flying into place for an attack. */
+    public static final int POSE_FLY = 6;
+    /** Close enough to its place for a telegraph to begin. */
+    private static final double IN_PLACE = 8.0;
 
     private final ClusterDragon d;
     @Nullable private Attack current, last;
     private int t, tele, stage, stageT;
+    /** Attacks begun in this string before the current one ends; ticks spent flying into place, and whether it is there. */
+    private int step, approach;
+    private boolean begun;
+    /** The furthest {@link DragonFightPlan#rank} its fight has reached (-1: nobody to fight yet), and the attack its last roar promised. */
+    private int rank = -1;
+    @Nullable private Attack opener;
+    /** Stopped to roar at a new phase. */
+    private boolean roaring;
+    /** A strafe or a charge under way, which vanilla's own phases fly. */
+    @Nullable private Attack vanilla;
+    private long vanillaAt;
+    /** Ticks left of its climb over what holds it ({@link #climbOver}). */
+    private int climb;
+    /** Ticks held before it climbs, how long, and how fast. */
+    private static final int CLIMB_AFTER = 6, CLIMB_TICKS = 8;
+    private static final double CLIMB_SPEED = 0.9;
+    /** The Talon Rake's passes so far. */
+    private int passes;
     @Nullable private ServerPlayer victim;
     @Nullable private UUID lastTarget;
     private long nextAt;
@@ -91,6 +115,12 @@ public final class DragonAttacks {
         return current;
     }
 
+    /** The attack under way, those that vanilla's own phases fly (the strafe, the charge) too. */
+    @Nullable
+    public Attack playing() {
+        return current != null ? current : vanilla;
+    }
+
     /** Whether it is diving (a Starfall Dive): it rams, so a tower in the way staggers it. */
     public boolean diving() {
         return diving;
@@ -99,7 +129,8 @@ public final class DragonAttacks {
     /** Server, from its move: the motion a scripted attack wants instead of vanilla's, or null to leave vanilla's. */
     @Nullable
     Vec3 drive() {
-        if (current == null || drive == null) return null;
+        if (!busy() || drive == null) return null;
+        if (climb > 0) return new Vec3(0, CLIMB_SPEED, 0);
         Vec3 to = drive.subtract(d.position());
         double len = to.length();
         if (len < 0.05 || driveSpeed <= 0) return Vec3.ZERO;
@@ -108,8 +139,18 @@ public final class DragonAttacks {
 
     /** Ends the attack under way at once (a stagger, a chain, a test). Leaves its phase to whoever changed it. */
     public void abort() {
-        if (current == null) return;
+        if (!busy()) return;
         end(false);
+    }
+
+    /** An attack of its own, or a phase's roar, under way: it flies itself. */
+    private boolean busy() {
+        return current != null || roaring;
+    }
+
+    /** Whether it has stopped to roar at a new phase. */
+    public boolean roaring() {
+        return roaring;
     }
 
     public Set<UUID> struckForTests() {
@@ -125,6 +166,17 @@ public final class DragonAttacks {
         tick(level);
     }
 
+    /** Tests: the motion its attack wants this tick. */
+    @Nullable
+    public Vec3 driveForTests() {
+        return drive();
+    }
+
+    /** Tests: on a Talon Rake's pass now. */
+    public boolean raking() {
+        return current == Attack.TALON_RAKE && stage == 1;
+    }
+
     /** Tests: its phase-3 landing is due now. */
     public void landDueForTests() {
         landAt = 1;
@@ -134,11 +186,12 @@ public final class DragonAttacks {
     public void readyNow() {
         nextAt = 0;
         readyAt.clear();
+        vanilla = null;
     }
 
     /** Tests: starts {@code attack} at once on {@code p} (it must be one the director runs); false if it cannot. */
     public boolean startForTests(ServerLevel level, Attack attack, ServerPlayer p) {
-        if (current != null) end(false);
+        if (busy()) end(false);
         return start(level, attack, p, List.of(p));
     }
 
@@ -148,34 +201,54 @@ public final class DragonAttacks {
         poolsTick(level);
         long gameTime = level.getGameTime();
         if (d.getPhaseManager().getCurrentPhase().isSitting()) landAt = gameTime + P3_LAND.i(); // a ground window counts from its last
-        if (current != null) {
+        if (busy()) {
             if (!stillOn()) end(false);
+            else if (roaring) roar(level);
             else run(level);
             return;
         }
         long now = gameTime;
-        if (now < nextAt || !canStart()) return;
+        if (vanilla != null && now - vanillaAt > FLIGHT.i() && vanillaFlying()) d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+        if (!canStart()) return;
+        if (vanilla != null && now > vanillaAt) { // back on its circle: the rest counts from here, not from where the charge began
+            rest(vanilla, true);
+            vanilla = null;
+        }
+        if (rank >= 0 && now < nextAt && now % 5 != 0) return;
         List<ServerPlayer> targets = targets(level);
         if (targets.isEmpty()) return;
+        double share = d.getHealth() / Math.max(1.0F, d.getMaxHealth());
+        boolean wild = d.isWild(), cornered = wild && share <= WILD_CORNER.get();
+        Phase phase = d.fightPhase();
+        int reached = DragonFightPlan.rank(phase, wild, cornered);
+        if (reached > rank) {
+            boolean first = rank < 0;
+            rank = reached;
+            if (!first && TURN.i() > 0) {
+                startRoar(level, targets);
+                return;
+            }
+        }
+        if (now < nextAt) return;
         // Phase 3 still lands now and then (Rowen, Dec 21): short ground windows between its airborne attacks, at least
         // every phase3LandEveryTicks whatever its perch cycle says (that cycle is minutes long, longer than phase 3 lasts).
-        if (!d.isWild() && P3_LAND.i() > 0 && d.fightPhase() == Phase.UNBOUND && !d.isPatrolling()) {
+        if (!wild && step == 0 && opener == null && P3_LAND.i() > 0 && phase == Phase.UNBOUND && !d.isPatrolling()) {
             if (landAt == 0) landAt = now + P3_LAND.i();
             else if (now >= landAt) {
                 landAt = now + P3_LAND.i();
                 d.getPhaseManager().setPhase(EnderDragonPhase.LANDING_APPROACH);
-                nextAt = now + gap();
+                nextAt = now + BREATHER[rank].i();
                 return;
             }
         }
-        double share = d.getHealth() / Math.max(1.0F, d.getMaxHealth());
-        boolean wild = d.isWild();
-        Phase phase = d.fightPhase();
-        List<Attack> pool = DragonFightPlan.pool(phase, wild, wild && share <= WILD_CORNER.get());
+        List<Attack> pool = DragonFightPlan.pool(phase, wild, cornered);
         Attack pick = null;
-        if (pool.contains(Attack.LAST_BREATH) && ready(Attack.LAST_BREATH, now) && suits(level, Attack.LAST_BREATH, targets)) pick = Attack.LAST_BREATH;
-        if (pick == null) pick = DragonFightPlan.pick(pool, x -> ready(x, now) && suits(level, x, targets), last, d.getRandom().nextDouble());
+        if (opener != null && pool.contains(opener) && suits(level, opener, targets)) pick = opener;
+        opener = null;
+        if (pick == null && pool.contains(Attack.LAST_BREATH) && ready(Attack.LAST_BREATH, now) && suits(level, Attack.LAST_BREATH, targets)) pick = Attack.LAST_BREATH;
+        if (pick == null) pick = DragonFightPlan.compose(pool, x -> ready(x, now) && suits(level, x, targets), last, step, STRING[rank].i(), d.getRandom().nextDouble());
         if (pick == null) {
+            step = 0; // nothing to go on with: the string ends here
             nextAt = now + 20;
             return;
         }
@@ -188,6 +261,12 @@ public final class DragonAttacks {
         if (!d.isAlive() || d.isDeadOrDying() || d.huntTarget() != null || d.calm() || d.isResting()) return false;
         if (d.isWindingUp() || d.isStaggered() || d.isBound()) return false;
         return d.getPhaseManager().getCurrentPhase().getPhase() == EnderDragonPhase.HOLDING_PATTERN;
+    }
+
+    /** Still lining up a strafe or a charge of its own (vanilla's have no end if it never does); a hunt's are the hunt's. */
+    private boolean vanillaFlying() {
+        var phase = d.getPhaseManager().getCurrentPhase().getPhase();
+        return d.huntTarget() == null && !d.isWindingUp() && (phase == EnderDragonPhase.STRAFE_PLAYER || phase == EnderDragonPhase.CHARGING_PLAYER);
     }
 
     private boolean stillOn() {
@@ -255,8 +334,12 @@ public final class DragonAttacks {
         return (int) Math.round(base * (d.isWild() ? WILD_COOLDOWN.get() : 1.0));
     }
 
-    private int gap() {
-        return d.fightPhase() == Phase.UNBOUND ? GAP_P3.i() : GAP.i();
+    /** {@code done} is over (cut short, if not {@code whole}): on to the string's next attack, or a rest once the string is done. */
+    private void rest(Attack done, boolean whole) {
+        int r = Math.max(0, rank);
+        boolean over = !whole || DragonFightPlan.stringOver(done, step, STRING[r].i());
+        step = over ? 0 : step + 1;
+        nextAt = d.level().getGameTime() + (over ? BREATHER[r].i() : LINK.i());
     }
 
     private int telegraph(int base) {
@@ -279,131 +362,185 @@ public final class DragonAttacks {
         readyAt.put(x, now + cooldown(x));
         if (x == Attack.BREATH_STRAFE) {
             d.strafeAt(p);
-            nextAt = now + gap() + 60;
+            vanilla = x;
+            vanillaAt = now;
             return true;
         }
         if (x == Attack.LANE_CHARGE) {
             // Vanilla's charge: the dragon's wind-up holds it (dragon.chargeWindup) and draws the lane (laneTicks).
             phases.setPhase(EnderDragonPhase.CHARGING_PLAYER);
             phases.getPhase(EnderDragonPhase.CHARGING_PLAYER).setTarget(p.position());
-            nextAt = now + gap() + 80;
+            vanilla = x;
+            vanillaAt = now;
             return true;
         }
         if (!x.picked() || x.run != DragonFightPlan.Run.SCRIPTED) return false;
         current = x;
         victim = p;
-        t = stage = stageT = 0;
+        t = stage = stageT = approach = passes = climb = 0;
+        begun = false;
         hit.clear();
         lastHit.clear();
         orbs.clear();
         diving = false;
         phases.setPhase(EnderDragonPhase.HOVERING);
         hold(d.position(), 0.0);
+        turn = d.getRandom().nextBoolean() ? 1.0 : -1.0;
+        return place(level, targets) || cancel();
+    }
+
+    /**
+     * Lays out the attack under way on where its target is now: its marks, and where it flies to begin (again and again
+     * while it flies there, so what it marks is where they are once its telegraph begins). False if it no longer can.
+     */
+    private boolean place(ServerLevel level, List<ServerPlayer> targets) {
+        ServerPlayer p = victim;
+        if (current == null || p == null) return false;
+        orbs.clear();
         look = p.position();
         groundY = ground(level, p.position());
-        switch (x) {
+        switch (current) {
             case STORM_CALL -> {
                 tele = telegraph(STORM_TELE.i());
                 hold(d.position().add(0, 10, 0), 0.5);
                 int n = DragonFightPlan.count(STORM_RINGS.i(), STORM_PER.i(), targets.size());
-                List<double[]> xz = new ArrayList<>();
-                for (ServerPlayer q : targets) xz.add(new double[] {q.getX(), q.getZ()});
-                for (double[] s : DragonFightPlan.barrage(xz, n, STORM_SPREAD.get(), d.getRandom().nextLong()))
-                    orbs.add(new Vec3(s[0], ground(level, new Vec3(s[0], p.getY(), s[1])), s[1]));
-                pose(POSE_ROAR);
-                sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_ROAR.get(), 8.0F, 0.9F);
+                scatter(level, targets, n, STORM_SPREAD.get());
             }
             case TOWER_SWEEP -> {
                 EndCrystal c = tower(level, p);
-                if (c == null) return cancel();
+                if (c == null) return false;
                 tele = telegraph(SWEEP_T_TELE.i());
                 spot = new Vec3(c.getX(), p.getY() + 1.0, c.getZ()); // the band's centre, on the tower's axis
                 Vec3 out = flat(d.position().subtract(spot));
-                hold(spot.add(out.scale(SWEEP_T_STANDOFF.get())), 1.0);
+                hold(spot.add(out.scale(SWEEP_T_STANDOFF.get())), APPROACH_SPEED.get());
                 look = spot;
-                pose(POSE_HOVER);
-                sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 6.0F, 1.35F);
             }
             case BREATH_SWEEP -> {
                 tele = telegraph(BS_TELE.i());
                 spot = new Vec3(p.getX(), groundY, p.getZ());
                 Vec3 out = flat(d.position().subtract(spot));
                 Vec3 hang = spot.add(out.scale(8.0));
-                hold(new Vec3(hang.x, groundY + BS_HEIGHT.get(), hang.z), 1.2);
-                angle0 = DragonFightPlan.yaw(hang.x, hang.z, spot.x, spot.z) - BS_ARC.get() / 2.0;
+                hold(new Vec3(hang.x, groundY + BS_HEIGHT.get(), hang.z), APPROACH_SPEED.get());
+                angle0 = DragonFightPlan.yaw(hang.x, hang.z, spot.x, spot.z) - turn * BS_ARC.get() / 2.0; // from either side
                 look = spot;
-                pose(POSE_BREATH);
-                sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 6.0F, 0.8F);
             }
             case TALON_RAKE -> {
                 tele = telegraph(RAKE_TELE.i());
-                Vec3 dir = flat(p.position().subtract(d.position()));
-                double half = RAKE_LENGTH.get() / 2.0, y = groundY + RAKE_HEIGHT.get();
-                a = new Vec3(p.getX() - dir.x * half, y, p.getZ() - dir.z * half);
-                b = new Vec3(p.getX() + dir.x * half, y, p.getZ() + dir.z * half);
-                hold(a, 1.6);
-                look = b;
-                pose(POSE_HOVER);
+                rakeAt(p, flat(p.position().subtract(d.position())));
             }
             case DOWNDRAFT -> {
                 tele = telegraph(DD_TELE.i());
                 spot = new Vec3(p.getX(), groundY, p.getZ());
-                hold(spot.add(0, DD_HEIGHT.get(), 0), 1.2);
-                pose(POSE_ROAR);
-                sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 6.0F, 1.0F);
+                hold(spot.add(0, DD_HEIGHT.get(), 0), APPROACH_SPEED.get());
             }
-            case GROUNDING_CHAIN -> {
-                tele = telegraph(GC_TELE.i());
-                pose(POSE_HOVER);
-            }
+            case GROUNDING_CHAIN -> tele = telegraph(GC_TELE.i());
             case STARFALL_DIVE -> {
                 tele = telegraph(DIVE_TELE.i());
-                spot = new Vec3(p.getX(), groundY, p.getZ());
-                hold(spot.add(0, DIVE_CLIMB.get(), 0), 1.6);
-                look = spot;
-                pose(POSE_HOVER);
-                sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_ROAR.get(), 8.0F, 1.15F);
+                aimDive(p);
             }
             case ABYSS_BARRAGE -> {
                 tele = telegraph(BAR_WARN.i());
-                List<double[]> xz = new ArrayList<>();
                 double cx = 0, cz = 0;
                 for (ServerPlayer q : targets) {
-                    xz.add(new double[] {q.getX(), q.getZ()});
                     cx += q.getX() / targets.size();
                     cz += q.getZ() / targets.size();
                 }
                 spot = new Vec3(cx, groundY, cz);
-                int n = DragonFightPlan.count(BAR_ORBS.i(), BAR_PER.i(), targets.size());
-                for (double[] s : DragonFightPlan.barrage(xz, n, rad(BAR_SPREAD.get()), d.getRandom().nextLong()))
-                    orbs.add(new Vec3(s[0], ground(level, new Vec3(s[0], p.getY(), s[1])), s[1]));
-                hold(spot.add(0, BAR_HEIGHT.get(), 0), 1.2);
-                pose(POSE_HOVER);
-                sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 8.0F, 0.9F);
+                scatter(level, targets, DragonFightPlan.count(BAR_ORBS.i(), BAR_PER.i(), targets.size()), rad(BAR_SPREAD.get()));
+                hold(spot.add(12, BAR_HEIGHT.get(), 0), APPROACH_SPEED.get()); // where its circle begins
             }
             case SPIRAL_BREATH -> {
                 tele = telegraph(SP_TELE.i());
                 BlockPos o = d.getFightOrigin();
                 groundY = ground(level, Vec3.atBottomCenterOf(o).add(0, 8, 0));
                 spot = new Vec3(o.getX() + 0.5, groundY, o.getZ() + 0.5);
-                hold(spot.add(0, SP_HEIGHT.get(), 0), 1.2);
+                hold(spot.add(0, SP_HEIGHT.get(), 0), APPROACH_SPEED.get());
                 angle0 = d.getRandom().nextDouble() * 360.0;
-                turn = d.getRandom().nextBoolean() ? 1.0 : -1.0;
-                pose(POSE_HOVER);
             }
             case LAST_BREATH -> {
                 tele = telegraph(LB_CHARGE.i());
                 BlockPos o = d.getFightOrigin();
                 spot = new Vec3(o.getX() + 0.5, o.getY(), o.getZ() + 0.5);
                 hold(spot.add(0, LB_HEIGHT.get(), 0), 1.5);
-                pose(POSE_ROAR);
-                sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_ROAR.get(), 10.0F, 0.8F);
             }
             default -> {
-                return cancel();
+                return false;
             }
         }
         return true;
+    }
+
+    /** Strike spots on the ground near {@code targets}, one on each of them first. */
+    private void scatter(ServerLevel level, List<ServerPlayer> targets, int n, double spread) {
+        List<double[]> xz = new ArrayList<>();
+        for (ServerPlayer q : targets) xz.add(new double[] {q.getX(), q.getZ()});
+        for (double[] s : DragonFightPlan.barrage(xz, n, spread, d.getRandom().nextLong()))
+            orbs.add(new Vec3(s[0], ground(level, new Vec3(s[0], victim.getY(), s[1])), s[1]));
+    }
+
+    /** Lays a rake's pass over {@code p} along {@code dir}. */
+    private void rakeAt(ServerPlayer p, Vec3 dir) {
+        double half = RAKE_LENGTH.get() / 2.0, y = groundY + RAKE_HEIGHT.get();
+        a = new Vec3(p.getX() - dir.x * half, y, p.getZ() - dir.z * half);
+        b = new Vec3(p.getX() + dir.x * half, y, p.getZ() + dir.z * half);
+        hold(a, APPROACH_SPEED.get());
+        look = b;
+    }
+
+    /** Puts a dive's mark on {@code p} and itself over it. */
+    private void aimDive(ServerPlayer p) {
+        spot = new Vec3(p.getX(), groundY, p.getZ());
+        hold(spot.add(0, DIVE_CLIMB.get(), 0), APPROACH_SPEED.get());
+        look = spot;
+    }
+
+    /** Whether the attack under way waits for it to be in its place (the rest begin from wherever it is). */
+    private boolean needsPlace() {
+        return switch (current) {
+            case TOWER_SWEEP, BREATH_SWEEP, TALON_RAKE, DOWNDRAFT, ABYSS_BARRAGE, SPIRAL_BREATH -> true;
+            default -> false;
+        };
+    }
+
+    /** Its telegraph begins: the pose and the cry that go with it. */
+    private void begin(ServerLevel level) {
+        SoundEvent growl = io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(),
+                roar = io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_ROAR.get();
+        switch (current) {
+            case STORM_CALL -> cry(level, POSE_ROAR, roar, 8.0F, 0.9F);
+            case TOWER_SWEEP -> cry(level, POSE_HOVER, growl, 6.0F, 1.35F);
+            case BREATH_SWEEP -> cry(level, POSE_BREATH, growl, 6.0F, 0.8F);
+            case DOWNDRAFT -> cry(level, POSE_ROAR, growl, 6.0F, 1.0F);
+            case STARFALL_DIVE -> cry(level, POSE_HOVER, roar, 8.0F, 1.15F);
+            case ABYSS_BARRAGE -> cry(level, POSE_HOVER, growl, 8.0F, 0.9F);
+            case LAST_BREATH -> cry(level, POSE_ROAR, roar, 10.0F, 0.8F);
+            default -> pose(POSE_HOVER);
+        }
+    }
+
+    private void cry(ServerLevel level, int pose, SoundEvent s, float volume, float pitch) {
+        pose(pose);
+        sound(level, s, volume, pitch);
+    }
+
+    // ---- a new phase ----
+
+    /** Its fight enters a new phase: it stops where it is and roars, and its next attack is that phase's own. */
+    private void startRoar(ServerLevel level, List<ServerPlayer> targets) {
+        roaring = true;
+        t = stage = stageT = step = climb = 0;
+        opener = DragonFightPlan.opener(rank, d.isWild());
+        look = targets.get(0).position();
+        d.getPhaseManager().setPhase(EnderDragonPhase.HOVERING);
+        hold(d.position().add(0, 4, 0), 0.3);
+        cry(level, POSE_ROAR, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_ROAR.get(), 12.0F, 0.7F);
+    }
+
+    private void roar(ServerLevel level) {
+        steer();
+        // pale rings run out from it: pale marks hurt no one
+        if (t % 12 < 8 && t % 2 == 0) ring(level, d.position().add(0, 2, 0), 4 + t % 12 * 2.0, mark(PALE, 2.0F), 24);
+        if (++t >= TURN.i()) end(true);
     }
 
     private boolean cancel() {
@@ -413,8 +550,12 @@ public final class DragonAttacks {
         return false;
     }
 
-    private void end(boolean normal) {
+    /** Over: played out ({@code whole}), or cut short by a stagger or a chain. */
+    private void end(boolean whole) {
+        Attack done = current;
+        boolean roared = roaring;
         current = null;
+        roaring = false;
         diving = false;
         drive = null;
         victim = null;
@@ -423,15 +564,39 @@ public final class DragonAttacks {
         if (!d.isStaggered() && !d.isBound() && d.isAlive() && !d.isDeadOrDying()
                 && d.getPhaseManager().getCurrentPhase().getPhase() == EnderDragonPhase.HOVERING)
             d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
-        nextAt = d.level().getGameTime() + gap();
+        if (done != null) rest(done, whole);
+        else if (roared) nextAt = d.level().getGameTime() + LINK.i();
     }
 
     // ---- each attack's ticks ----
 
-    private void run(ServerLevel level) {
+    /** Held against a wall or a tower on its way, it goes up over it, rather than pushing at it until it slips through. */
+    private void climbOver() {
+        if (climb > 0) climb--;
+        else if (!diving && d.stuckTicks() >= CLIMB_AFTER) climb = CLIMB_TICKS;
+    }
+
+    /** Turns it to what it looks at and holds vanilla's hover to its own height. */
+    private void steer() {
         if (look != null) d.face(look);
         if (d.getPhaseManager().getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.DragonHoverAccessor hover)
             hover.endoverhaul$setTargetLocation(look != null ? new Vec3(look.x, d.getY(), look.z) : d.position());
+    }
+
+    private void run(ServerLevel level) {
+        steer();
+        climbOver();
+        if (!begun) {
+            if (needsPlace() && d.position().distanceTo(drive) > IN_PLACE && approach < APPROACH.i()) {
+                pose(POSE_FLY);
+                if (++approach % 5 != 0) return;
+                List<ServerPlayer> targets = targets(level);
+                if (!targets.contains(victim) || !place(level, targets)) end(false); // they left, or died
+                return;
+            }
+            begun = true;
+            begin(level);
+        }
         switch (current) {
             case STORM_CALL -> stormCall(level);
             case TOWER_SWEEP -> towerSweep(level);
@@ -451,19 +616,22 @@ public final class DragonAttacks {
 
     private void next() {
         stage++;
-        stageT = 0;
+        stageT = -1; // counted on at this tick's end: the stage's first tick is 0
     }
 
     private void stormCall(ServerLevel level) {
         double r = rad(STORM_RADIUS.get());
-        if (t < tele) {
-            if (t % 3 == 0) for (Vec3 s : orbs) {
-                ring(level, s.add(0, 0.2, 0), r, mark(CYAN, 1.3F), 16);
-                send(level, ParticleTypes.END_ROD, s.x, s.y + 0.5, s.z, 2, r * 0.4, 0.2, r * 0.4, 0.04);
-            }
-            if (t == tele / 2) for (Vec3 s : orbs) send(level, mark(PALE, 2.0F), s.x, s.y + 24, s.z, 12, 1.5, 0.2, 1.5, 0.0);
-        } else if (t == tele) {
-            for (Vec3 s : orbs) {
+        int spacing = STORM_SPACING.i();
+        for (int i = 0; i < orbs.size(); i++) {
+            Vec3 s = orbs.get(i);
+            int land = tele + i * spacing; // one after another, the first on its target
+            if (t < land) {
+                if (t % 3 == 0) {
+                    ring(level, s.add(0, 0.2, 0), r, mark(CYAN, 1.3F), 16);
+                    send(level, ParticleTypes.END_ROD, s.x, s.y + 0.5, s.z, 2, r * 0.4, 0.2, r * 0.4, 0.04);
+                }
+                if (t == land - tele / 2) send(level, mark(PALE, 2.0F), s.x, s.y + 24, s.z, 12, 1.5, 0.2, 1.5, 0.0);
+            } else if (t == land) {
                 LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
                 if (bolt != null) {
                     bolt.moveTo(s.x, s.y, s.z);
@@ -474,7 +642,8 @@ public final class DragonAttacks {
                 for (ServerPlayer p : near(level, s, r + 1))
                     if (flatDist(p.position(), s) <= r && Math.abs(p.getY() - s.y) <= 3) strike(p, dmg(STORM_BOLT.get()), physical());
             }
-        } else if (t >= tele + 10) end(true);
+        }
+        if (t >= tele + (orbs.size() - 1) * spacing + 10) end(true);
     }
 
     private void towerSweep(ServerLevel level) {
@@ -504,6 +673,9 @@ public final class DragonAttacks {
         if (t < tele) {
             if (t % 3 == 0) stream(level, c, angle0, blind, len, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), 1);
             send(level, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), mouth().x, mouth().y, mouth().z, 3, 1.5, 1.0, 1.5, 0.0);
+            // which way it will turn: a mark runs along the arc, over and over
+            Vec3 at = c.add(dir(DragonFightPlan.sweepAngle(angle0, turn * BS_ARC.get(), t % 15, 15)).scale(len * 0.6));
+            send(level, mark(CYAN, 2.0F), at.x, at.y + 0.4, at.z, 2, 0.1, 0.1, 0.1, 0.0);
             return;
         }
         int s = t - tele;
@@ -512,7 +684,7 @@ public final class DragonAttacks {
             return;
         }
         if (s >= sweep) return;
-        double ang = DragonFightPlan.sweepAngle(angle0, BS_ARC.get(), s, sweep);
+        double ang = DragonFightPlan.sweepAngle(angle0, turn * BS_ARC.get(), s, sweep);
         look = c.add(dir(ang).scale(10));
         if (s % 2 == 0) {
             stream(level, c, ang, blind, len, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), 3);
@@ -527,9 +699,9 @@ public final class DragonAttacks {
     private void talonRake(ServerLevel level) {
         double gap = rad(RAKE_GAP.get()), strip = rad(RAKE_STRIP.get());
         if (stage == 0) {
-            if (t % 3 == 0) rakeStrips(level, gap, strip);
-            if (t % 10 == 0) sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 5.0F, 1.1F + 0.01F * t);
-            if (t >= tele && (d.position().distanceTo(a) < 4 || t >= tele + 40)) {
+            if (stageT % 3 == 0) rakeStrips(level, gap, strip);
+            if (stageT % 10 == 0) sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 5.0F, 1.1F + 0.01F * stageT);
+            if (stageT >= tele && (d.position().distanceTo(a) < 4 || stageT >= tele + 40)) {
                 next();
                 hold(b, RAKE_SPEED.get());
                 pose(POSE_DIVE);
@@ -546,7 +718,22 @@ public final class DragonAttacks {
                 send(level, ParticleTypes.CRIT, p.getX(), p.getY() + 1, p.getZ(), 10, 0.4, 0.4, 0.4, 0.2);
             }
         }
-        if (d.position().distanceTo(b) < 3 || stageT > RAKE_LENGTH.get() / Math.max(0.2, RAKE_SPEED.get()) + 20) end(true);
+        if ((d.position().distanceTo(b) < 3 || stageT > RAKE_LENGTH.get() / Math.max(0.2, RAKE_SPEED.get()) + 20) && !rakeAgain(level)) end(true);
+    }
+
+    /** Hurt, it turns at the end of its first pass and lays a second across it. False if this was its last. */
+    private boolean rakeAgain(ServerLevel level) {
+        if (++passes > 1 || d.getHealth() > RAKE_SECOND.get() * d.getMaxHealth() || !targets(level).contains(victim)) return false;
+        Vec3 f = flat(b.subtract(a)), across = new Vec3(-f.z, 0, f.x);
+        if (across.dot(victim.position().subtract(d.position())) < 0) across = across.scale(-1); // from its own side of them
+        stage = 0;
+        stageT = -1;
+        tele = telegraph(RAKE_SECOND_TELE.i());
+        hit.clear();
+        groundY = ground(level, victim.position());
+        rakeAt(victim, across);
+        pose(POSE_HOVER);
+        return true;
     }
 
     private void rakeStrips(ServerLevel level, double gap, double strip) {
@@ -573,10 +760,13 @@ public final class DragonAttacks {
             return;
         }
         if (stage == 1) {
+            // a ring closes in on each beat to come
+            if (stageT % 3 == 1 && stageT < every * (beats - 1))
+                ring(level, spot.add(0, 0.2, 0), DragonFightPlan.ring(r, 1.5, stageT % every / (double) every), mark(CYAN, 1.2F), 20);
             if (stageT % every == 0) {
                 sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_FLAP.get(), 10.0F, 0.8F);
                 ring(level, spot.add(0, 0.4, 0), r * 0.6, ParticleTypes.CLOUD, 24);
-                Vec3 c = new Vec3(d.getX(), groundY, d.getZ());
+                Vec3 c = spot; // where the ring lies, wherever a gust has it
                 for (ServerPlayer p : near(level, c, r + 2)) {
                     if (flatDist(p.position(), c) > r || p.getY() > d.getY() + 2 || p.getY() < groundY - 3) continue;
                     double push = DragonFightPlan.downdraftPush(DD_PUSH.get(), p.isShiftKeyDown(), DD_CROUCH.get());
@@ -621,6 +811,14 @@ public final class DragonAttacks {
 
     private void starfallDive(ServerLevel level) {
         if (stage == 0) {
+            int lock = tele - DIVE_LOCK.i();
+            if (t < lock && victim != null && victim.isAlive() && victim.level() == level && victim.distanceTo(d) <= RANGE.get()) {
+                groundY = ground(level, victim.position());
+                aimDive(victim);
+            } else if (t == lock) { // it has its mark: from here the ring stays put
+                send(level, mark(PALE, 2.0F), spot.x, spot.y + 0.4, spot.z, 24, 0.4, 0.2, 0.4, 0.0);
+                sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 8.0F, 1.4F);
+            }
             double r = DragonFightPlan.ring(rad(DIVE_RING_FROM.get()), rad(DIVE_RING_TO.get()), t / (double) Math.max(1, tele));
             if (t % 2 == 0) ring(level, spot.add(0, 0.2, 0), r, mark(CYAN, 1.5F), 28);
             send(level, mark(PALE, 2.2F), mouth().x, mouth().y + 0.1, mouth().z, 3, 0.3, 0.3, 0.3, 0.0);
@@ -636,6 +834,7 @@ public final class DragonAttacks {
         }
         if (stage == 1) {
             ring(level, spot.add(0, 0.2, 0), rad(DIVE_RING_TO.get()), mark(CYAN, 1.5F), 28);
+            if (stageT % 4 == 0) ring(level, spot.add(0, 0.2, 0), rad(DIVE_OUTER_R.get()), mark(CYAN, 0.8F), 32); // how far the shock will run
             if (d.getY() <= groundY + 3 || d.position().distanceTo(spot) < 3 || stageT > 80) {
                 diving = false;
                 impact(level);
@@ -645,25 +844,42 @@ public final class DragonAttacks {
             }
             return;
         }
-        if (stageT >= DIVE_RECOVER.i()) end(true); // down on the ground: in reach of swords
+        shock(level);
+        if (stageT >= Math.max(DIVE_RECOVER.i(), DIVE_WAVE.i() + 1)) end(true); // down on the ground: in reach of swords
     }
 
     private void impact(ServerLevel level) {
         Vec3 c = new Vec3(d.getX(), groundY, d.getZ());
-        double in = rad(DIVE_INNER_R.get()), out = rad(DIVE_OUTER_R.get());
+        double in = rad(DIVE_INNER_R.get());
+        spot = c;
         sound(level, SoundEvents.DRAGON_FIREBALL_EXPLODE, 10.0F, 0.6F);
         sound(level, SoundEvents.ANVIL_LAND, 6.0F, 0.5F);
         ring(level, c.add(0, 0.3, 0), in, mark(CYAN, 2.0F), 32);
-        ring(level, c.add(0, 0.3, 0), out, mark(CYAN, 1.6F), 40);
         send(level, ParticleTypes.CRIT, c.x, c.y + 1, c.z, 60, in * 0.5, 0.5, in * 0.5, 0.4);
-        for (ServerPlayer p : near(level, c, out + 2)) {
-            double dist = flatDist(p.position(), c);
-            if (Math.abs(p.getY() - groundY) > 6 || dist > out) continue;
-            strike(p, dmg(dist <= in ? DIVE_INNER.get() : DIVE_OUTER.get()), physical());
-            Vec3 push = flat(p.position().subtract(c)).scale(0.8);
-            p.push(push.x, 0.4, push.z);
-            p.hurtMarked = true;
+        for (ServerPlayer p : near(level, c, in + 2)) {
+            if (Math.abs(p.getY() - groundY) > 6 || flatDist(p.position(), c) > in) continue;
+            hit.add(p.getUUID()); // the shock passes over whoever the landing struck
+            strike(p, dmg(DIVE_INNER.get()), physical());
+            fling(p, c, 0.8, 0.4);
         }
+    }
+
+    /** The shock of its landing, running out along the ground: it catches whoever stands on it as it passes. */
+    private void shock(ServerLevel level) {
+        if (stageT > DIVE_WAVE.i()) return;
+        double wave = DragonFightPlan.ring(rad(DIVE_INNER_R.get()), rad(DIVE_OUTER_R.get()), stageT / (double) DIVE_WAVE.i());
+        ring(level, spot.add(0, 0.3, 0), wave, mark(CYAN, 1.8F), 36);
+        for (ServerPlayer p : near(level, spot, wave + 2)) {
+            if (Math.abs(p.getY() - groundY) > 4 || !DragonFightPlan.onWave(flatDist(p.position(), spot), wave, p.getY() - ground(level, p.position())) || !hit.add(p.getUUID())) continue;
+            strike(p, dmg(DIVE_OUTER.get()), physical());
+            fling(p, spot, 0.5, 0.35);
+        }
+    }
+
+    private static void fling(ServerPlayer p, Vec3 from, double out, double up) {
+        Vec3 push = flat(p.position().subtract(from)).scale(out);
+        p.push(push.x, up, push.z);
+        p.hurtMarked = true;
     }
 
     private void abyssBarrage(ServerLevel level) {

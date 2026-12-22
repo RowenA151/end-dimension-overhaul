@@ -1,0 +1,106 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.DragonAttackConfig;
+import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
+import io.github.rowena151.endoverhaul.dragon.ClusterFights;
+import io.github.rowena151.endoverhaul.dragon.DragonCollision;
+import io.github.rowena151.endoverhaul.dragon.DragonFightPlan.Attack;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.skylayer.SkyGround;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.ServerLevelData;
+import net.minecraft.world.phys.AABB;
+
+/**
+ * A whole fight on a real nest, flown tick by tick at someone standing in it (Rowen, 2026-12-22: attacks "reasonably
+ * coreographed"): each phase begins with a roar and its own attack, attacks come in strings no longer than set, and it
+ * rests between them. The log holds the fight's whole score.
+ */
+final class DragonFightSmoke {
+    private DragonFightSmoke() {}
+
+    static void run(MinecraftServer server, ServerLevel end, ClusterLattice l) {
+        ClusterDragon d = ClusterFights.ensureDragon(end, l.cluster(0, 0), true);
+        SmokeTest.require(d != null, "no dragon came");
+        var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "dragon_fighter"), false);
+        var p = new ServerPlayer(server, end, cookie.gameProfile(), cookie.clientInformation());
+        var conn = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(conn);
+        server.getPlayerList().placeNewPlayer(conn, p, cookie);
+        var clock = (ServerLevelData) server.overworld().getLevelData();
+        long was = clock.getGameTime();
+        try {
+            var o = d.getFightOrigin();
+            int x = o.getX() + 12, z = o.getZ();
+            p.teleportTo(end, x + 0.5, SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, x, z), z + 0.5, 0, 0);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.setInvulnerable(true);
+            d.seenForTests();
+            List<String> score = new ArrayList<>();
+            EnumSet<Attack> seen = EnumSet.noneOf(Attack.class);
+            int roars = 0, attacks = 0, string = 0, longest = 0, quiet = 0, slowest = 0;
+            String now = "";
+            int since = 0, caught = 0;
+            Attack opened = null;
+            boolean awaiting = false, slipping = false;
+            List<String> slips = new ArrayList<>();
+            for (int t = 0; t < 7200; t++) {
+                clock.setGameTime(clock.getGameTime() + 1);
+                if (t % 100 == 0) d.provoke();
+                if (t == 2000) end.getEntitiesOfClass(EndCrystal.class, new AABB(o).inflate(160)).forEach(EndCrystal::discard);
+                if (t == 4600) d.setHealth(d.getMaxHealth() * 0.3F);
+                else if (t % 200 == 0) d.setHealth(t < 4600 ? d.getMaxHealth() : d.getMaxHealth() * 0.3F);
+                d.tickCount++;
+                d.tick();
+                if (d.slippingThrough() && !slipping) slips.add(d.getPhaseManager().getCurrentPhase().getPhase() + " " + d.attacks().playing() + " at " + d.blockPosition().toShortString());
+                slipping = d.slippingThrough();
+                var phase = d.getPhaseManager().getCurrentPhase();
+                boolean down = phase.isSitting() || phase.getPhase() == EnderDragonPhase.LANDING || phase.getPhase() == EnderDragonPhase.TAKEOFF;
+                caught = !down && DragonCollision.embedded(d) ? caught + 1 : 0;
+                SmokeTest.require(caught < 40, "it hangs caught in blocks in " + phase.getPhase() + " at " + d.blockPosition().toShortString() + ", " + t + " ticks in: " + score);
+                Attack a = d.attacks().playing();
+                String is = d.attacks().roaring() ? "ROAR" : a != null ? a.name() : d.isWindingUp() ? "windup" : down ? "perch" : "-";
+                if (is.equals(now)) continue;
+                score.add(now + " " + (t - since));
+                if (!now.equals("-") && !now.equals("perch")) slowest = Math.max(slowest, t - since);
+                if (is.equals("ROAR")) {
+                    roars++;
+                    awaiting = true;
+                    string = 0;
+                } else if (a != null) {
+                    if (awaiting) opened = a;
+                    awaiting = false;
+                    attacks++;
+                    seen.add(a);
+                    string = now.equals("perch") || now.equals("-") && t - since > DragonAttackConfig.LINK.i() + 25 ? 1 : string + 1;
+                    longest = Math.max(longest, string);
+                }
+                if (now.equals("-")) quiet += t - since;
+                now = is;
+                since = t;
+            }
+            score.add(now + " " + (7200 - since));
+            EndOverhaul.LOGGER.info("SMOKE fight: {} attacks, {} kinds, {} roars, {} quiet ticks of 7200, longest string {}, struck {}, slipped through blocks {}: {}", attacks, seen.size(), roars, quiet,
+                    longest, !d.attacks().struckForTests().isEmpty(), slips, score);
+            SmokeTest.require(slips.isEmpty(), "it was wedged and slipped through the land: " + slips);
+            SmokeTest.require(roars == 2, "it roared " + roars + " times over three phases");
+            SmokeTest.require(opened == Attack.STARFALL_DIVE, "phase 3 opened with " + opened);
+            SmokeTest.require(attacks >= 20 && seen.size() >= 7, attacks + " attacks of " + seen + " in six minutes");
+            SmokeTest.require(slowest <= DragonAttackConfig.FLIGHT.i() + 100, "something went on for " + slowest + " ticks: " + score);
+            SmokeTest.require(longest <= DragonAttackConfig.STRING[2].i(), "a string of " + longest);
+        } finally {
+            clock.setGameTime(was);
+            server.getPlayerList().remove(p);
+            if (!d.isRemoved()) d.discard();
+        }
+    }
+}

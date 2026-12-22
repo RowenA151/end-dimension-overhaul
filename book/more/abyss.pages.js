@@ -162,7 +162,7 @@ ${tb(['Rule','What happens'],[
 ['Look-ahead','Three probes 16 blocks ahead pull it up and slow it before a wall; a second nose probe tells a wall it can climb from one it must turn away from; wing tips tuck in tight spots'],
 ['Wall stagger','A charge into a wall faster than 0.6 blocks a tick staggers it for 3 s: it recoils, sinks 4 blocks, and takes 1.5× damage. During a charge the probes are off: that is your chance to bait it'],
 ['Never breaks blocks','Obsidian, End Stone, towers and your base stay whole (one config switch turns breaking back on)'],
-['Never trapped','Wedged 2 s it climbs; 4 s and it slips free for 2 s. Landing on and taking off from its own nest use the old ghost body']])}
+['Never trapped','Wedged 2 s it climbs; 4 s and it slips free for 2 s. Landing on its own nest uses the old ghost body, and it rises straight up out of it before it flies off']])}
 <p class="small">Wild and Eyrie dragons both have it; young dragons don’t fight.</p>`},
 {title:'Crystal towers', html:`
 <h2>Climb to the crystal</h2>
@@ -186,25 +186,25 @@ ${blk('chain-anchor','Chain Anchor','Built','A broken tower crystal leaves one o
 <h2>Phase 1: Tower Watch</h2>
 ${tb(['Attack','Tell','Counter'],[
 ['Breath Strafe','Vanilla’s strafe line','Step out of the line'],
-['Storm Call','Cyan rings on the ground, then bolts','Leave the rings (no fire)'],
+['Storm Call','Cyan rings on the ground, then bolts one after another','Leave the rings (no fire)'],
 ['Tower Sweep','A wing sweep at climbers 6+ blocks up','The cage shields you; the push is into the tower, not off it'],
 ['Crystal Ward','A gold ring spins round a crystal','Get below it or behind something']])}
 <h2>Phase 2: The Hunt</h2>
 ${tb(['Attack','Tell','Counter'],[
 ['Lane Charge','A cyan lane on the ground','Leave the lane, or put a tower in it and stagger it'],
-['Breath Sweep','A 120° stream','The blind cone under its chest; purple pools stay a while'],
-['Talon Rake','Two strips marked','The safe gap between them'],
-['Downdraft','Three wing beats','Crouch: no damage, 20% push; it deflects arrows, then hovers low (your window)'],
+['Breath Sweep','A 120° arc drawn on the ground, a mark running the way the stream will go','The blind cone under its chest; purple pools stay a while'],
+['Talon Rake','Two strips marked','The safe gap between them. Below 60% health it turns and rakes again, across the first pass'],
+['Downdraft','Three wing beats, a ring closing in on each','Crouch: no damage, 20% push; it deflects arrows, then hovers low (your window)'],
 ['Grounding Chain','The drawn chain','Cover, or a sharp turn']])}`},
 {title:'Fourteen attacks', html:`
 <h2>Phase 3: Unbound</h2>
 ${tb(['Attack','Tell','Counter'],[
-['Starfall Dive','A shrinking ring where it will land','Out of the inner ring; a tower in its path staggers it for 4 s. It stays down 2 s after'],
+['Starfall Dive','A ring that follows you, then locks a second before it lands','Out of the inner ring, then jump the shock that runs out from it; a tower in its path staggers it for 4 s. It stays down 2 s after'],
 ['Abyss Barrage','Rings in order, gold pips number each','Read the order and move with it'],
 ['Spiral Breath','Two turning arms of breath','The clear centre'],
 ['Anchor and Thrash','It coils, a purple flash','Use a Chain Anchor first; while bound its head takes 1.5×'],
 ['Last Breath','From 15% health','Two blocks of cover']])}
-<p>One attack at a time, 2 s apart (1.5 s in Phase 3), only while the dragon is provoked and circling. Targets rotate between fighters. Old dragons telegraph faster, but never under a floor.</p>
+<p>Attacks come in strings: one at a time in Phase 1, two in Phase 2, three in Phase 3, then a rest (2 s, 3.5 s, 4 s) that is your window. It stops to roar as each new phase begins, then opens with that phase’s own attack. Only while the dragon is provoked and circling. Targets rotate between fighters. Old dragons telegraph faster, but never under a floor.</p>
 <h3>Wild dragons</h3>
 <p>A subset: strafe, charge, rake and chain, plus Starfall and the Sweep once cornered under 30% health. While hunting for their young they only strafe and charge.</p>
 ${sheet('plan-dragon-attacks-1','The attack board: fourteen attacks across three phases.')}`},

@@ -196,6 +196,7 @@ public final class DragonCollision {
         List<AABB> boxes = hull(d, d.getX(), d.getY(), d.getZ(), was);
         // what it already overlaps never holds it (spawned inside, or the switch flipped on in flight): it can fly out
         List<VoxelShape> hits = new ArrayList<>(all.size());
+        boolean caught = false;
         for (VoxelShape s : all) {
             boolean inside = false;
             for (AABB b : boxes)
@@ -203,7 +204,8 @@ public final class DragonCollision {
                     inside = true;
                     break;
                 }
-            if (!inside) hits.add(s);
+            if (inside) caught = true;
+            else hits.add(s);
         }
         if (yaw != was) {
             List<AABB> turned = hull(d, d.getX(), d.getY(), d.getZ(), yaw);
@@ -239,6 +241,8 @@ public final class DragonCollision {
             d.stagger(new Vec3(want.x, 0, want.z));
         // wedged: it climbs out, then slips through for a moment, so it is never trapped for good
         int stuck = DragonHull.stuckTicks(d.stuckTicks(), Math.hypot(want.x, want.z), Math.hypot(dx, dz), MIN_WANT);
+        // caught in blocks and held by the ones round them: a wall takes its speed, so it no longer looks as if it wants to fly on
+        if (caught && (hitX || hitY || hitZ) && Math.abs(dx) + Math.abs(dy) + Math.abs(dz) < 0.02) stuck = d.stuckTicks() + 1;
         int unstick = DragonCollisionConfig.unstickTicks();
         if (stuck >= unstick * 2) {
             d.slipThrough(GHOST_TICKS);

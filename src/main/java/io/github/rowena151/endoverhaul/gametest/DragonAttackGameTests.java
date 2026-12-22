@@ -132,7 +132,7 @@ public final class DragonAttackGameTests {
         h.assertTrue(d.attacks().startForTests(h.getLevel(), Attack.STORM_CALL, in), "Storm Call did not start");
         h.onEachTick(() -> d.attacks().tickForTests(h.getLevel()));
         h.runAfterDelay(15, () -> h.assertTrue(d.attacks().struckForTests().isEmpty(), "a bolt fell before its telegraph ended"));
-        h.runAfterDelay(55, () -> {
+        h.runAfterDelay(65, () -> {
             h.assertTrue(d.attacks().struckForTests().contains(in.getUUID()), "the player in the ring was not struck");
             h.assertFalse(d.attacks().struckForTests().contains(out.getUUID()), "a player far from every ring was struck");
             done(h, d, in, out);
@@ -189,6 +189,86 @@ public final class DragonAttackGameTests {
             h.assertFalse(d.attacks().struckForTests().contains(far.getUUID()), "the dive struck a player outside its outer ring");
             h.assertTrue(d.attacks().current() == Attack.STARFALL_DIVE, "it did not stay down after the dive");
             done(h, d, near, far);
+        });
+    }
+
+    /** The landing's shock runs out along the ground after it: it catches the one standing there and passes under the one in the air. */
+    @GameTest(template = "empty27", timeoutTicks = 120)
+    public static void aStarfallDivesShockIsJumped(GameTestHelper h) {
+        for (int x = 0; x < 27; x++) for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
+        ServerPlayer mark = player(h, new Vec3(13.5, 1, 13.5)), stood = player(h, new Vec3(21.5, 1, 13.5)), jumped = player(h, new Vec3(5.5, 2.2, 13.5));
+        jumped.setNoGravity(true);
+        ClusterDragon d = dragon(h, new Vec3(13.5, 1 + 45, 13.5));
+        h.assertTrue(d.attacks().startForTests(h.getLevel(), Attack.STARFALL_DIVE, mark), "Starfall Dive did not start");
+        int[] landed = {-1};
+        h.onEachTick(() -> {
+            if (d.attacks().diving()) d.moveTo(mark.getX(), mark.getY() + 1, mark.getZ());
+            d.attacks().tickForTests(h.getLevel());
+            if (landed[0] < 0 && d.attacks().struckForTests().contains(mark.getUUID())) {
+                landed[0] = 0;
+                h.assertFalse(d.attacks().struckForTests().contains(stood.getUUID()), "the shock reached 8 blocks out as it landed, with no time to jump");
+            }
+        });
+        h.runAfterDelay(70, () -> {
+            h.assertTrue(landed[0] == 0, "the dive never landed");
+            h.assertTrue(d.attacks().struckForTests().contains(stood.getUUID()), "the shock passed the player standing in its way");
+            h.assertFalse(d.attacks().struckForTests().contains(jumped.getUUID()), "the shock struck a player in the air");
+            done(h, d, mark, stood, jumped);
+        });
+    }
+
+    /** As its fight enters a new phase it stops to roar, hurting nobody, then opens with that phase's own attack. */
+    @GameTest(template = "empty27", timeoutTicks = 160)
+    public static void aNewPhaseBeginsWithARoarThenItsOwnAttack(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));
+        ServerPlayer p = player(h, new Vec3(5.5, 1, 5.5));
+        d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+        d.provoke();
+        d.attacks().readyNow();
+        d.attacks().tickForTests(h.getLevel()); // the fight is on
+        h.assertFalse(d.attacks().roaring(), "it roared at the phase it began in");
+        d.attacks().abort();
+        d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+        d.setHealth(d.getMaxHealth() * 0.3F);
+        d.attacks().readyNow();
+        d.attacks().clearStruckForTests();
+        d.attacks().tickForTests(h.getLevel());
+        h.assertTrue(d.attacks().roaring() && d.attacks().current() == null, "it did not stop to roar as phase 3 began");
+        Attack[] next = {null};
+        h.onEachTick(() -> {
+            if (next[0] != null) return;
+            if (d.attacks().roaring()) h.assertTrue(d.attacks().struckForTests().isEmpty(), "its roar struck a player");
+            d.attacks().tickForTests(h.getLevel());
+            next[0] = d.attacks().current();
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(next[0] != null, "it never attacked after its roar");
+            h.assertTrue(next[0] == Attack.STARFALL_DIVE, "phase 3 opened with " + next[0]);
+            done(h, d, p);
+        });
+    }
+
+    /** Badly hurt, its Talon Rake turns and comes a second time, across the first. */
+    @GameTest(template = "empty27", timeoutTicks = 200)
+    public static void aHurtDragonRakesTwice(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(1.5, 5, 13.5));
+        d.setHealth(d.getMaxHealth() * 0.5F);
+        ServerPlayer p = player(h, new Vec3(13.5, 1, 13.5));
+        h.assertTrue(d.attacks().startForTests(h.getLevel(), Attack.TALON_RAKE, p), "Talon Rake did not start");
+        var went = new java.util.ArrayList<Vec3>();
+        h.onEachTick(() -> {
+            if (d.attacks().current() == null) return;
+            Vec3 was = d.position();
+            Vec3 by = d.attacks().driveForTests(); // no AI: it is flown by hand
+            if (by != null) d.moveTo(was.x + by.x, was.y + by.y, was.z + by.z);
+            if (d.attacks().raking()) went.add(by == null ? Vec3.ZERO : by);
+            d.attacks().tickForTests(h.getLevel());
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(went.size() > 10 && d.attacks().current() == null, "still raking after " + went.size() + " ticks of passes");
+            Vec3 first = went.get(5), last = went.get(went.size() - 5);
+            h.assertTrue(Math.abs(first.normalize().multiply(1, 0, 1).dot(last.normalize().multiply(1, 0, 1))) < 0.3, "no second pass across the first: " + first + " then " + last);
+            done(h, d, p);
         });
     }
 

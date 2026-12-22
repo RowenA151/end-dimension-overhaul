@@ -168,6 +168,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (entityData.get(WINDUP)) return c.charge;
         switch (entityData.get(ATTACK_POSE)) {
             case DragonAttacks.POSE_HOVER, DragonAttacks.POSE_SETTLE -> { return c.hover; }
+            case DragonAttacks.POSE_FLY -> { return c.fly; }
             case DragonAttacks.POSE_ROAR -> { return c.roarAir; }
             case DragonAttacks.POSE_BREATH -> { return c.breathAir; }
             case DragonAttacks.POSE_DIVE -> { return c.dive; }
@@ -1766,6 +1767,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             return v;
         }
         boolean dying = takenLastBlow();
+        if (!dying && getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF) return liftOff(o.getY(), was);
         if (!dying && getPhaseManager().getCurrentPhase().getPhase() != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING) return null;
         if (fromUnder != null) {
             Vec3 left = new Vec3(fromUnder.x - getX(), 0, fromUnder.z - getZ());
@@ -1811,6 +1813,19 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     }
 
     /** Keeps the heading its hull stands at (vanilla's phase has already turned it this tick). */
+    /**
+     * Getting up: straight up out of its nest, a wingbeat faster each tick, then vanilla's own flight (null). Vanilla's
+     * takeoff sinks and slides off through the rim, and left it held fast in the nest once its body was solid again.
+     */
+    @org.jetbrains.annotations.Nullable
+    private Vec3 liftOff(int nest, Vec3 was) {
+        double up = getY() - nest;
+        int height = EndOverhaulConfig.dragonLiftOff();
+        if (height <= 0 || up >= height && (up >= height + 24 || !DragonCollision.embeddedAfter(this, Vec3.ZERO))) return null;
+        holdHeading();
+        return new Vec3(0, Mth.clamp(was.y + 0.04, 0.1, EndOverhaulConfig.dragonArrivalSpeed()), 0);
+    }
+
     private void holdHeading() {
         setYRot(hullYaw());
         yRotA = 0.0F;
