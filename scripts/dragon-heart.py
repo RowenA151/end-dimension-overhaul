@@ -112,7 +112,7 @@ def main():
     plain = "--plain" in sys.argv
     crystal_texture().save(A / "textures/block/dragon_heart.png")
     shell_texture().save(A / "textures/block/dragon_heart_shell.png")
-    strand_texture().save(A / "textures/entity/dragon_heart_strand.png")
+    strand_texture().save(A / "textures/effect/dragon_heart_strand.png")
     shell = [] if plain else [box(b, "#shell", i) for i, b in enumerate(CUP + WALL)]
     shards = [] if plain else [box(b, "#shell", i + 2) for i, b in enumerate(SHARDS)]
     model("dragon_heart", crystal() + shell)

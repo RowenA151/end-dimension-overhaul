@@ -37,7 +37,7 @@ import org.joml.Vector3f;
  */
 public final class DragonHeartRenderer implements BlockEntityRenderer<DragonHeartBlockEntity> {
     private static final ModelResourceLocation CRYSTAL = part("crystal"), SHELL = part("shell"), SHARDS = part("shards");
-    private static final RenderType STRAND = RenderType.entityCutoutNoCull(EndOverhaul.id("textures/entity/dragon_heart_strand.png"));
+    private static final RenderType STRAND = RenderType.entityCutoutNoCull(EndOverhaul.id("textures/effect/dragon_heart_strand.png"));
 
     public DragonHeartRenderer(BlockEntityRendererProvider.Context ctx) {}
 

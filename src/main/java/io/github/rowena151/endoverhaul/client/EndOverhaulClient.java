@@ -16,12 +16,12 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 public final class EndOverhaulClient {
     private EndOverhaulClient() {}
 
-    /** Amethyst's soft glow in the End. */
     @SubscribeEvent
     static void onRegisterModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional e) {
         DragonHeartRenderer.models(e);
     }
 
+    /** Amethyst's soft glow in the End. */
     @SubscribeEvent
     static void onModifyBaking(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult e) {
         AmethystGlow.onModifyBaking(e);
