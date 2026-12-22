@@ -62,6 +62,9 @@ final class FilmTour {
             new Film("ingestor", "endoverhaul:ingestor", Set.FLOOR, null, 9, 1.6, ""),
             new Film("frog", "endoverhaul:tear_frog", Set.FLOOR, null, 4, 1.6, ""),
             new Film("cube", "endoverhaul:tear_cube", Set.FLOOR, "minecraft:pig", 5, 1.6, ",Size:1"),
+            new Film("bigcube", "endoverhaul:tear_cube", Set.FLOOR, "minecraft:pig", 7, 1.6, ",Size:3,MergeCooldown:9999,DrinkCooldown:9999"),
+            new Film("wyrm", "endoverhaul:wyrm", Set.FLOOR, "minecraft:pig", 10, 1.6, ""),
+            new Film("shadow", "endoverhaul:wyrm_shadow", Set.FLOOR, "minecraft:pig", 11, 1.6, ""),
             // No Lith: it lives only on a lane LithManager laid, and leaves at once anywhere else (tour: anim-lith).
             new Film("first", "endoverhaul:the_first", Set.FLOOR, null, 8, 1.6, ""),
             new Film("hollow", "endoverhaul:hollow", Set.FLOOR, null, 8, 1.6, ""),
@@ -165,17 +168,17 @@ final class FilmTour {
         String n = "film-fight-" + f.mob();
         Mob[] prey = new Mob[1];
         List<Mob> pack = new ArrayList<>();
-        sink.add(n + "-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + (Y + 0.9) + " " + (Z - 4.5) + " 0 12"), 30, () -> {
+        sink.add(n + "-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + (Y + 0.9) + " " + (Z + 1.5 - Math.max(6, f.dist())) + " 0 12"), 30, () -> {
             cut();
             strike(end);
             pack.clear();
             build(end, Set.FLOOR);
         });
         sink.add(n + "-roll", List.of("tick rate 10"), 10, () -> {
-            fixed = new Vec3(X + 0.5, Y + 0.9, Z + 2.5);
+            fixed = new Vec3(X + 0.5, Y + (f.dist() > 8 ? 2.6 : 0.9), Z + 2.5); // the flyers need sky
             prey[0] = bring(end, "minecraft:villager", ",NoAI:1b,Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000}]", X + 0.5, Z + 2.5, 90);
             pack.add(bring(end, f.type(), f.nbt(), X - 3.5, Z + 2.5, -90));
-            pack.forEach(m -> m.setTarget(prey[0]));
+            pack.forEach(m -> hunt(m, prey[0]));
         });
         sink.add(n + "-stand", List.of(), 220, () -> roll("fight-" + f.mob()));
         for (int i = 0; i < 9; i++) {
@@ -188,7 +191,7 @@ final class FilmTour {
             pack.add(bring(end, f.type(), f.nbt(), X + 3.5, Z - 0.5, 45));
         });
         for (int i = 0; i < 18; i++) sink.add(n + "-pack-" + i, List.of(), 20, () -> pack.forEach(m -> {
-            if (m.isAlive() && m.getTarget() == null) m.setTarget(prey[0]);
+            hunt(m, prey[0]);
         }));
         sink.add(n + "-cut", List.of("tick rate 20"), 5, () -> {
             fixed = null;
@@ -199,9 +202,13 @@ final class FilmTour {
     /** The villager's sidestep: two blocks to one side of where it stood, then back ({@code i} < 0: to the middle). */
     private static void step(Mob prey, int i, List<Mob> pack) {
         prey.moveTo(X + 0.5, Y, Z + 2.5 + (i < 0 ? 0 : i % 2 == 0 ? 2.2 : -0.6), prey.getYRot(), 0);
-        pack.forEach(m -> {
-            if (m.isAlive() && m.getTarget() == null) m.setTarget(prey);
-        });
+        pack.forEach(m -> hunt(m, prey));
+    }
+
+    private static void hunt(Mob m, Mob prey) {
+        if (!m.isAlive() || m.getTarget() != null) return;
+        if (m instanceof io.github.rowena151.endoverhaul.entity.Wyrm w) w.provoke(prey); // it hunts no one who left it alone
+        else m.setTarget(prey);
     }
 
     /** Tear Cubes together (scripts/film.sh cubes): they gather and join, drink a pool of tears and a block of water, and burst. */
