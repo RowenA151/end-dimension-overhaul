@@ -112,7 +112,7 @@ Rowen: the calls are not bad, "they are just so dead between". So every creature
 A creature's one-off moments are heard too: greeting, play, yawns, sniffs, a look up, grooming, a shake, a stretch and the
 variants of its idle. `sound/ClipTable` picks the sound by the words in the clip's name, and `sound/ClipPeaks` finds the
 clip's own strongest movements to time it by, so an animator who changes a clip has nothing to retime (`client/ClipSounds`).
-A yawn goes by the jaw. The dragons' and Wyrms' own habits come from `anim/motion` (`BodyMotion.begun`). Poses that go round
+A yawn goes by the jaw or lips. A quiet look about stays quiet, and so does a creature behind you: these sounds go with the picture. The dragons' and Wyrms' own habits come from `anim/motion` (`BodyMotion.begun`). Poses that go round
 and attacks are left out. `PLAY_AUDIO=1 scripts/play.sh moments_<creature>` plays some of them one after the other; idle
 variants come round by themselves.
 

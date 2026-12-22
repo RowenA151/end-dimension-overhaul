@@ -25,6 +25,7 @@ public final class ClipTable {
     /** Timed by the jaw where there is one. */
     public static final Cue YAWN = new Cue(Kind.BREATH, 1, true, 1.6F, 0.75F);
     private static final Cue SNIFF = new Cue(Kind.BREATH, 2, false, 1.1F, 1.25F);
+    private static final Cue SNEEZE = new Cue(Kind.BREATH, 1, false, 1.6F, 1.4F);
     private static final Cue START = new Cue(Kind.FIDGET, 1, true, 1.1F, 1);
     private static final Cue PICK = new Cue(Kind.FIDGET, 3, false, 1, 1);
     private static final Cue SHAKE = new Cue(Kind.SHIFT, 2, false, 1.3F, 1.1F);
@@ -39,6 +40,8 @@ public final class ClipTable {
             Map.entry("groom", PICK), Map.entry("preen", PICK), Map.entry("scratch", PICK), Map.entry("polish", PICK), Map.entry("tend", PICK), Map.entry("lick", PICK),
             Map.entry("wrists", PICK), Map.entry("hands", PICK), Map.entry("pick", PICK), Map.entry("twitch", PICK), Map.entry("sift", PICK), Map.entry("comb", PICK),
             Map.entry("shake", SHAKE), Map.entry("shiver", SHAKE), Map.entry("ruffle", SHAKE), Map.entry("rattle", SHAKE), Map.entry("bury", SHAKE),
+            Map.entry("bristle", SHAKE), Map.entry("sneeze", SNEEZE), Map.entry("gnaw", PICK), Map.entry("rub", PICK), Map.entry("wonder", START), Map.entry("listen", START),
+            Map.entry("feet", MOVE), Map.entry("sweep", MOVE), Map.entry("flick", MOVE), Map.entry("practise", MOVE), Map.entry("unfurl", MOVE), Map.entry("sail", MOVE),
             Map.entry("stretch", MOVE), Map.entry("wake", MOVE));
 
     /** First words of the variants a creature plays now and then over its base pose: one with no word of its own is heard as a move. */
@@ -50,7 +53,10 @@ public final class ClipTable {
         if (words[words.length - 1].equals("hurt") || words[words.length - 1].equals("roar")) return null; // they have their own
         for (int i = words.length - 1; i >= 0; i--) {
             Cue c = WORDS.get(words[i]);
-            if (c != null && (!words[i].equals("up") || i > 0 && (words[i - 1].equals("look") || words[i - 1].equals("idle")))) return c;
+            if (c == null) continue;
+            String before = i > 0 ? words[i - 1] : "";
+            if (words[i].equals("up") && !before.equals("look") && !before.equals("idle") || words[i].equals("sweep") && !before.equals("tail")) continue; // swell_up, the Keeper's sweep
+            return c;
         }
         return words.length > 1 && BASES.contains(words[0]) && !words[1].equals("walk") && !words[1].equals("idle") ? MOVE : null;
     }

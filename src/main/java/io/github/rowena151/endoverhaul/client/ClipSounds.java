@@ -32,7 +32,7 @@ final class ClipSounds {
     /** Seconds a yawn's breath begins before the jaw is at its widest. */
     private static final float YAWNS = 0.6F;
 
-    /** By controller, or by the clip itself for one laid over a dragon's motion ({@link #called}). */
+    /** By controller, or by the clip itself for one laid over a dragon's motion ({@link #begun}). */
     private static final DataTicket<Map<Object, Playing>> PLAYING = ticket();
 
     /** Sounds of a clip, {@code at} in seconds. By the very clip: a resource reload makes new ones. */
@@ -69,20 +69,26 @@ final class ClipSounds {
         for (AnimationController<?> c : manager.getAnimationControllers().values()) {
             Playing p = all.computeIfAbsent(c, k -> new Playing());
             var current = c.getAnimationState() == AnimationController.State.RUNNING ? c.getCurrentAnimation() : null;
-            // what is queued to go round is a pose; a variant played once is one whatever its file says
+            // what is queued to go round is a pose; an idle variant is a moment, even one whose file repeats it till its turn is over
             p.play(current == null || current.loopType() == Animation.LoopType.LOOP ? null : current.animation());
             sound(e, p, now, (float) c.getAnimationSpeed());
+            if (p.clip != null && p.clip.loopType() == Animation.LoopType.LOOP && p.time >= p.clip.length() / 20) { // again
+                p.time %= (float) (p.clip.length() / 20);
+                p.next = 0;
+            }
         }
     }
 
-    /** {@code clip} (null: none) starts over a dragon's own motion, which no controller plays. */
-    static void begun(AnimatableManager<?> manager, @Nullable Animation clip) {
+    /** {@code clip} (null: none) starts {@code from} seconds in, over a dragon's own motion, which no controller plays; below zero it is broken off. */
+    static void begun(AnimatableManager<?> manager, @Nullable Animation clip, float from) {
         if (clip == null) return;
         Map<Object, Playing> all = manager.getData(PLAYING);
         if (all == null) manager.setData(PLAYING, all = new IdentityHashMap<>());
         Playing p = new Playing();
         p.play(clip);
-        all.put(clip, p);
+        p.time = from;
+        if (from < 0) all.remove(clip);
+        else all.put(clip, p);
     }
 
     /** Moves {@code p} on to {@code now} and sounds what it has come to; true once nothing of it is left to hear. */
@@ -115,18 +121,20 @@ final class ClipSounds {
         return new Heard(cue, at);
     }
 
-    /** When {@code clip} opens the jaw widest, in seconds; -1 if it has none that moves. */
+    /** When {@code clip} opens the jaw (or lips) widest, in seconds; -1 if it has none that moves. */
     private static float widest(Animation clip) {
         float at = -1;
         double most = 0;
         for (BoneAnimation b : clip.boneAnimations()) {
-            if (!b.boneName().equals("jaw")) continue;
-            float t = 0;
-            for (Keyframe<MathValue> k : b.rotationKeyFrames().xKeyframes()) {
-                t += (float) k.length() / 20;
-                if (k.endValue().isMutable() || Math.abs(k.endValue().get()) <= most) continue;
-                most = Math.abs(k.endValue().get());
-                at = t;
+            if (!b.boneName().equals("jaw") && !b.boneName().startsWith("lip_")) continue;
+            for (var turn : List.of(b.rotationKeyFrames().xKeyframes(), b.rotationKeyFrames().zKeyframes())) {
+                float t = 0;
+                for (Keyframe<MathValue> k : turn) {
+                    t += (float) k.length() / 20;
+                    if (k.endValue().isMutable() || Math.abs(k.endValue().get()) <= most) continue;
+                    most = Math.abs(k.endValue().get());
+                    at = t;
+                }
             }
         }
         return at;

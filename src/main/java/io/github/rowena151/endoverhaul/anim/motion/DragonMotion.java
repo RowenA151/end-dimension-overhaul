@@ -95,7 +95,7 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
     }
 
     @Override
-    public List<String> begun() {
+    public List<Begun> begun() {
         return overlays.begun();
     }
 
@@ -140,7 +140,7 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
             case HANG -> { if (was == Stance.FLY || was == Stance.CHARGE) call("brake"); }
             case ROAR -> call("roar");
             case ALERT -> call("notice");
-            case WAKE -> overlays.began("wake_up");
+            case WAKE -> overlays.began("wake_up", in);
             default -> {}
         }
     }
