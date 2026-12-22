@@ -20,13 +20,13 @@ window.BOOK.add('domains', [
 <p class="lede">Almost every system in the End asks the same thing before it acts: is this spot inside an active domain, and how long has that been true?</p>
 <p>The answer lives in the domain registry, one entry per cluster. Each holds the domain’s centre (the Eyrie), its radius (the farthest satellite plus a margin), its state, the game time that state began, and where its Roost is. Biomes can’t change after world gen, so the registry is what changes when a dragon dies or comes back.</p>
 ${tb(['State','What it means'],[
-['<b>Active</b>','The dragon lives. Posts hold, breath settles, the dome and storm are up, domain creatures thrive.'],
+['<b>Active</b>','The dragon lives. Posts hold, Breathblooms open, the dome and storm are up, domain creatures thrive.'],
 ['<b>Slain</b>','The dragon is dead. Its creatures are Destabilised, its cities start to decay, its posts crumble.'],
 ['<b>Abandoned</b>','Fully decayed: a state the registry has room for. A kill sets Slain; an admin can set either.']])}
 <h3>Who asks</h3>
 ${tb(['System','The question'],[
 [I('chain-post','Chain Posts'),'May I ground this flier? Only in an active domain.'],
-[I('breath','Breath clouds'),'May a cloud settle here, and how often?'],
+[I('breath','Breathblooms'),'May a bloom open here, and be bottled?'],
 [I('breathbloom','Breathblooms'),'How strong am I? 15 at the centre, 1 at the edge, 0 in a dead domain.'],
 [I('coral','Domain Coral'),'Do I glow, or start to bleach, and how far from the Eyrie am I?'],
 [I('ender-relay','Relays'),'Do I share the communal pool? Only in a living domain, on the private preset.'],
@@ -132,26 +132,20 @@ ${tb(['Part','Default'],[
 {title:'The storm deck', html:`
 ${pfig('dragon_deck','The deck at full and new moon, the thinning overhead seen from the perch (no clear eye), the far wall seen from outside, and the breath storm a kill leaves: 12 clouds and 48 blocks of sight for a young domain, 40 clouds and 16 blocks for an old one.')}`},
 
-{title:'Breath clouds', html:`
+{title:'Bottling breath', html:`
 <h2>Dragon’s breath without a fight</h2>
-<p>Harmless clouds of dragon’s breath settle over the land of a living domain on their own. A glass bottle fills from one just as it would from the dragon’s own breath, so a player can farm it without killing anything. The price is the Chain Posts: the clouds are where the grounding is. ${st('Built')}</p>
-${tb(['Where','How often','Most hanging'],[
-['Domain edge','40% chance every 15 s','4 within 32 blocks'],
-['At the Eyrie','60% (1.5× the edge)','4 within 32 blocks'],
-['The Roost','4× as often, 60% each time','16 within 32 blocks'],
-['A placed Heart’s zone','The edge rate','4 within 32 blocks']])}
-<p>Each cloud hangs for 1,200 ticks (a minute) and then thins away. Every player gets their own chance, so a group exploring together sees more clouds than one player alone.</p>
-<h3>Other sources</h3>
-<ul class="pr">
-<li><b>The dragon’s trail.</b> Flying over its domain it may leave a cloud behind it: every 80 ticks a 35% chance, unless three already hang within 24 blocks.</li>
-<li><b>Breath Grazers.</b> Right-click one with a bottle for concentrated breath, worth several bottles.</li>
-<li><b>The breath storm.</b> After a kill, 12 to 40 clouds collapse round the perch.</li>
-</ul>
-<p>In the Roost the clouds come thick enough to fill bottles just by walking through them with one in hand.</p>
-<p class="small">Config: <code>domain.breathInterval</code> 15 s, <code>breathChance</code> 0.4, <code>breathMaxNearby</code> 4, <code>breathDuration</code> 1200, <code>roost.roostBreathFactor</code> 4, <code>roostBreathChance</code> 0.6.</p>`},
+<p>Use a glass bottle on an open Breathbloom and it fills with Dragon’s Breath, so a player can farm it without killing anything. The price is the Chain Posts: blooms open only where a dragon lives, and that is where the grounding is. ${st('Built')}</p>
+<p>The bloom then shuts for a day, as it does when a Breath Grazer eats it. Break and replant it and it is still shut. A bottle of Dragon’s Breath on a bloom plants another bud, which opens after a day, so a small bed grows into a steady supply. A Dragon Storm opens them all early.</p>
+<p class="small">Config: <code>breathbloom.spentTicks</code> 24000.</p>`},
 
-{title:'Where breath settles', html:`
-${pfig('dragon_clouds','One interval a second, a cloud’s minute as four seconds. Compare the edge, the Eyrie and the Roost, then walk through the Roost with a bottle.')}`},
+{title:'Breath on the ground', html:`
+<h2>If it is on the ground, a dragon put it there</h2>
+<p>No breath settles over a calm domain. A patch on the ground is one of two things:</p>
+<ul class="pr">
+<li><b>An attack.</b> The dragon’s own breath and its fireballs’ pools hurt. Step out.</li>
+<li><b>The breath storm.</b> After a kill, 12 to 40 harmless clouds collapse round the perch. Bottle them.</li>
+</ul>
+<p>The breath layer still hangs overhead. Grazers rise to feed in it, and an Elder Wyrm carries its rider up to it, where it can be tamed. Domain Coral and Chorus Hives near a Breath Grazer grow and fill faster.</p>`},
 
 {title:'The Roost storm', html:`
 <h2>The most dangerous, most valuable place</h2>
@@ -163,7 +157,7 @@ ${pfig('dragon_clouds','One interval a second, a cloud’s minute as four second
 ${tb(['What','How much'],[
 ['XP orbs from the flying dragon','4 XP every 100 ticks (5 s)'],
 [I('dragon-scale','Dragon Scale'),'One per perch cycle (every 6,000 to 9,600 ticks), unless 16 lie loose already'],
-[I('breath','Breath clouds'),'4× as often and 4× as many as elsewhere'],
+[I('breath','Dragon’s breath'),'From the dragon’s attacks, and from its storm when it dies'],
 ['Grazer herds, Wyrms, coral on every surface','Densest here']])}
 <p>A patient player can sit in the Roost and leave with levels, scales and bottles without striking the dragon once. An hour there matches the scales of a kill.</p>
 <p class="small">Config: <code>roost.roostRadius</code> 80, <code>stormCalm</code> 600, <code>stormWild</code> 100, <code>xpTrailInterval</code> 100, <code>xpTrailValue</code> 4, <code>maxLooseScales</code> 16.</p>`},
@@ -195,7 +189,7 @@ ${film('dragon_stare','The meter over the Enderman is the 60-tick clock. Looking
 <li><b>Fly high, not long.</b> Under the cloud, keep glides near posts to short hops under two seconds. Above it, fly as far as you like.</li>
 <li><b>Clear a corridor.</b> Mine the posts along a route you use and it stays free until the timer or the dragon finds the gap. Check it after a patrol.</li>
 <li><b>Carry Ascent.</b> One Potion of Ascent puts you 40 blocks above the cloud from anywhere.</li>
-<li><b>Bottle on the way.</b> Breath clouds hang a minute. Keep glass bottles in your hotbar.</li>
+<li><b>Bottle on the way.</b> Open Breathblooms fill one each. Keep glass bottles in your hotbar.</li>
 <li><b>Mind the Roost.</b> Its rewards come without a fight, but it is where the dragon circles, and where a wind-up turns into a charge.</li>
 <li><b>Wear the head.</b> After the first kill, a dragon head makes every Enderman calm.</li>
 <li><b>Know a dead domain.</b> No dome on the horizon, no cloud overhead, grey coral: posts have crumbled and the sky is free, but the Grazers are gone and the cities are rotting.</li>
@@ -215,8 +209,6 @@ ${tb(['Setting','Default','What it does'],[
 ['domain.dragTicks / dragSpeed','100 / 1.2','Longest drag, blocks per tick'],
 ['domain.postReplantInterval','6000','Timer replant (0: none)'],
 ['domain.postReplantChunks','6','Timer reach round a player'],
-['domain.breathInterval / Chance','15 s / 0.4','Cloud chance at the edge'],
-['domain.breathMaxNearby / Duration','4 / 1200','Cloud cap and life'],
 ['domain.domeStrength / domeInside','0.22 / 0.4','Dome opacity outside, share inside'],
 ['domain.domeCurve','48','Curve over the layer'],
 ['domain.deckDriftTicks','72000','Rim to centre, ticks (three days)'],
@@ -224,7 +216,6 @@ ${tb(['Setting','Default','What it does'],[
 ['domain.deckWallReach','3000','The storm’s far wall drawn this far'],
 ['roost.roostRadius','80','The Roost round the perch'],
 ['roost.stormCalm / stormWild','600 / 100','Strike interval, all crystals / none'],
-['roost.roostBreathFactor','4','Clouds as often and as many'],
 ['endermen.stareTicks','60','Stare before offence']])}`}
 ]);
 
@@ -259,7 +250,6 @@ ${tb(['Step','Detail'],[
 ['Stay inside','Any waypoint past the edge is pulled in to 24 blocks inside the domain'],
 ['Height','28 blocks above the ground under each waypoint'],
 ['Only loaded land','It keeps only one unbroken run of waypoints over ticking chunks, so it never hangs at an unloaded edge'],
-['Trail breath','Every 80 ticks, a 35% chance of a cloud behind it'],
 ['Replant','Over a chunk that lost its post, within 32 blocks, it sets one back'],
 ['Give up','A loop not done in 4,800 ticks (4 min) is abandoned'],
 ['Home','A last leg to the nearest node of its outer ring, then its circle again']])}
@@ -267,7 +257,7 @@ ${tb(['Step','Detail'],[
 <p class="small">Config: <code>dragon.patrol</code> on, <code>patrolEveryMin/Max</code> 3600/7200, <code>patrolRadiusMin/Max</code> 120/200, <code>patrolWaypoints</code> 8, <code>patrolHeight</code> 28, <code>patrolMargin</code> 24, <code>patrolMaxTicks</code> 4800.</p>`},
 
 {title:'The patrol', html:`
-${film('dragon_patrol','One patrol from above: out from its circle, round eight waypoints (the gold one pulled in from past the edge), trailing breath, dipping to replant a lost post, and home again.')}`},
+${film('dragon_patrol','One patrol from above: out from its circle, round eight waypoints (the gold one pulled in from past the edge), dipping to replant a lost post, and home again.')}`},
 
 {title:'Charge and fireball', html:`
 <h2>Every attack has a tell</h2>
@@ -470,7 +460,6 @@ ${tb(['Setting','Default','What it does'],[
 ['dragon.patrolEveryMin / Max','3600 / 7200','Between patrols'],
 ['dragon.patrolRadiusMin / Max','120 / 200','Patrol loop size'],
 ['dragon.replantReach / Interval','32 / 2400','Replanting in person'],
-['dragon.breathTrailInterval / Chance','80 / 0.35','Its breath trail'],
 ['dragon.deathRoarRange','512','How far the death roar carries'],
 ['kill.scalesMin / Max','4 / 8','Scales from a kill'],
 ['kill.firstKillXp / repeatKillXp','12000 / 500','XP from a kill'],

@@ -565,7 +565,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
 
     /**
      * The daily round in a living domain: rise to the breath layer overhead and drift through it grazing for a long
-     * while (its clouds settle below as it exhales), then come down and rest packed close at the nest.
+     * while, then come down and rest packed close at the nest.
      */
     private class LayerGoal extends Goal {
         private int repath, stuck;
@@ -654,15 +654,12 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
         }
     }
 
-    /** Breathes out a fresh cloud nearby (net-positive breath); returns it, or null if the clouds around are at their cap. */
-    @Nullable
-    public AreaEffectCloud exhale(ServerLevel level) {
-        AreaEffectCloud c = Breath.settle(level, blockPosition(), EndOverhaulConfig.grazerCloudCapFactor());
-        if (c != null) {
-            level.playSound(null, blockPosition(), SoundEvents.DRAGON_FIREBALL_EXPLODE, SoundSource.NEUTRAL, 0.3F, 1.6F);
-            triggerAnim(ACTION, "exhale");
-        }
-        return c;
+    /** Breathes out: a puff at its mouth that thins away in the air, never a cloud on the ground. */
+    public void exhale(ServerLevel level) {
+        Vec3 mouth = position().add(getLookAngle().scale(getBbWidth() * 0.6)).add(0, getBbHeight() * 0.5, 0);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, mouth.x, mouth.y, mouth.z, 8, 0.2, 0.15, 0.2, 0.01);
+        level.playSound(null, blockPosition(), SoundEvents.DRAGON_FIREBALL_EXPLODE, SoundSource.NEUTRAL, 0.3F, 1.6F);
+        triggerAnim(ACTION, "exhale");
     }
 
     public int feedTicks() {

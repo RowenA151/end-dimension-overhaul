@@ -86,13 +86,13 @@ public class DomainCoralBlock extends TooltipBlock {
     }
 
     /**
-     * A roll for growth at base {@code chance}, multiplied near a breath cloud (8 blocks): coral grows toward breath.
-     * Rolls first, so the cloud lookup runs only for a roll that the multiplier could make good.
+     * A roll for growth at base {@code chance}, multiplied near a breath cloud or a Breath Grazer (8 blocks): coral grows toward breath.
+     * Rolls first, so the lookup runs only for a roll that the multiplier could make good.
      */
     private static boolean grows(ServerLevel level, BlockPos pos, RandomSource r, double chance) {
         double roll = r.nextDouble();
         if (roll < chance) return true;
-        return roll < chance * EndOverhaulConfig.coralBreathFactor() && !Breath.nearby(level, pos, 8).isEmpty();
+        return roll < chance * EndOverhaulConfig.coralBreathFactor() && Breath.breathed(level, pos, 8);
     }
 
     /** Living coral (plants and floor fans) within 3 blocks (1 up or down) of {@code pos}. */
