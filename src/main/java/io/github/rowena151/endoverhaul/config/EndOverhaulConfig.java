@@ -2245,8 +2245,8 @@ public final class EndOverhaulConfig {
         OBS_CROWN_BLADES_MIN = b.comment("Fewest blades round the tallest in a Shard Crown.").defineInRange("crownBladesMin", 3, 0, 8);
         OBS_CROWN_BLADES_MAX = b.comment("Most blades round the tallest in a Shard Crown.").defineInRange("crownBladesMax", 5, 0, 8);
         OBS_CROWN_LEAN = b.comment("Most blocks a Shard Crown's outer blade leans out per block up (the tallest leans a quarter of this).").defineInRange("crownLean", 0.5, 0.0, 0.7);
-        OBS_CRYING = b.comment("Share of obsidian placed as crying obsidian where no dragon gives life (world gen reads the seeded life).").defineInRange("cryingQuiet", 0.08, 0.0, 1.0);
-        OBS_CRYING_ALIVE = b.comment("Share of obsidian placed as crying obsidian where a dragon's life is full.").defineInRange("cryingAlive", 0.3, 0.0, 1.0);
+        OBS_CRYING = b.comment("Share of obsidian placed as crying obsidian where no dragon gives life (world gen reads the seeded life); the ground's glowing veins (glassVein*) come on top.").defineInRange("cryingQuiet", 0.08, 0.0, 1.0);
+        OBS_CRYING_ALIVE = b.comment("Share of obsidian placed as crying obsidian where a dragon's life is full; the ground's glowing veins (glassVein*) come on top.").defineInRange("cryingAlive", 0.3, 0.0, 1.0);
         OBS_EDGE_RAMP = b.comment("How far in from a patch's edge its ground cover and formations ramp up to full, patch-rank units (0.08 is about 24 blocks; 0: a hard edge).").defineInRange("edgeRamp", 0.08, 0.0, 1.0);
         OBS_EDGE_SPILL = b.comment("How far out past a patch's edge a little of its ground spills onto the End Wastes next door as scattered specks, patch-rank units (0.05 is about 14 blocks).").defineInRange("edgeSpill", 0.05, 0.0, 1.0);
         OBS_SPILL_SHARE = b.comment("Share of the patch's full ground cover at its very edge, inside and out (the spill thins from this to none over edgeSpill).").defineInRange("spillShare", 0.25, 0.0, 1.0);

@@ -25,7 +25,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * The Obsidian Wastes' ground and formations (docs/11, V1-I). End Stone stays the most of the ground: obsidian lies
  * melted into it in sheets with burnt edges ({@code obsidian.groundShare}, {@link MeltedGlass}), low outcrops break it, now and then a jagged ridge runs across an
  * island, leaning shards stand on it and, rarely, the stump of a small obsidian spike. Crying obsidian is mixed in, more
- * of it where a dragon's seeded life is high ({@code obsidian.cryingQuiet} to {@code cryingAlive}); world gen never
+ * of it where a dragon's seeded life is high ({@code obsidian.cryingQuiet} to {@code cryingAlive}, and the ground's veins on top of that); world gen never
  * reads the live state. That share is fixed once placed, deliberately: crying obsidian is a plain block that gives a
  * little light, so swapping it later would mean a light update per block over a whole patch. What follows the live
  * life instead is how hard it weeps ({@code obsidian.weepBoost}, client particles only, CryingObsidianLifeMixin). The ground patches are a pure function of seed and position, so chunks agree at their seams.
