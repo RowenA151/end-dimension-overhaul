@@ -282,13 +282,14 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
     private static boolean vent(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
         double[] a = CaveSites.axis(s, s.top() + 10);
         int ax = (int) Math.floor(a[0]), az = (int) Math.floor(a[1]);
-        if (x0 + 16 < ax - 6 || x0 > ax + 6 || z0 + 16 < az - 6 || z0 > az + 6) return false;
+        int wide = (int) Math.ceil(s.kind().mouthR() * 1.3), far = wide + 6;
+        if (x0 + 16 < ax - far || x0 > ax + far || z0 + 16 < az - far || z0 > az + far) return false;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        boolean any = false;
+        boolean any = CaveWalls.crags(level, s, x0, z0, Blocks.AMETHYST_BLOCK.defaultBlockState(), cluster(Direction.UP));
         SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x7E47L));
         int lo = UnderConfig.ventClustersMin(), n = lo + r.nextInt(UnderConfig.ventClustersMax() - lo + 1);
         for (int i = 0; i < n; i++) {
-            double t = r.nextDouble() * Math.PI * 2, d = s.kind().shaftR() + 1 + r.nextDouble() * 2.5;
+            double t = r.nextDouble() * Math.PI * 2, d = CaveSites.shaftRadius(s, s.top() + 20, t) + 1 + r.nextDouble() * 2.5;
             int x = ax + (int) Math.round(Math.cos(t) * d), z = az + (int) Math.round(Math.sin(t) * d);
             if (!in(x, z, x0, z0)) continue;
             int top = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
@@ -297,8 +298,8 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
             any = true;
         }
         // buds on the walls: open shaft cells next to rock
-        for (int x = Math.max(x0, ax - 4); x < Math.min(x0 + 16, ax + 5); x++)
-            for (int z = Math.max(z0, az - 4); z < Math.min(z0 + 16, az + 5); z++) {
+        for (int x = Math.max(x0, ax - wide - 2); x < Math.min(x0 + 16, ax + wide + 3); x++)
+            for (int z = Math.max(z0, az - wide - 2); z < Math.min(z0 + 16, az + wide + 3); z++) {
                 int surf = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
                 for (int y = s.top(); y < Math.min(surf, s.top() + 40); y++) {
                     if (!CaveSites.inShaft(s, x, y, z, 0) || !level.getBlockState(m.set(x, y, z)).isAir()) continue;

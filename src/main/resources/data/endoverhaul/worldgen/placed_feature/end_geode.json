@@ -21,6 +21,9 @@
       }
     },
     {
+      "type": "endoverhaul:cave_clear"
+    },
+    {
       "type": "minecraft:biome"
     }
   ]
