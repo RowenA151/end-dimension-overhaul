@@ -16,7 +16,7 @@ lands in a ground hollow and coils down to rest, and wakes with a stretch and a 
 import copy
 import math
 
-from animlib import TAU, add, base_of, bump, env, fresh, load, mul, over, sn, write
+from animlib import TAU, add, base_of, bump, closing, env, fresh, load, mul, over, sn, write
 
 M = "wyrm"
 BODY = ["body_%d" % i for i in range(1, 8)] + ["tail_tip"]
@@ -59,12 +59,35 @@ def flight(L, amp, beats=1, lag=0.62, grow=0.11, vert=0.18, neck_counter=0.6, sc
     return b
 
 
+# ------------------------------------------------------------------ the face
+def lids(b, shut):
+    """Eyes shut by shut(t) (0 open .. 1 shut); the life layer's blinks go on top."""
+    for side in ("left", "right"):
+        b["eye_" + side] = {"scale": lambda t: [1, 1 - 0.86 * min(1.0, max(0.0, shut(t))), 1]}
+    return b
+
+
+def flick(b, out, reach, jaw=None):
+    """The forked tongue slid out by out(t) (0 in the mouth .. 1 out, quivering up and down), the jaw parting for it."""
+    b["tongue"] = {"position": lambda t: [0, 0, -reach * out(t)],
+                   "rotation": lambda t: [out(t) * (4 + 11 * math.sin(TAU * t * 7)), 0, 0]}
+    f = b.get("jaw", {}).get("rotation", lambda t: [0, 0, 0])
+    b["jaw"] = {"rotation": lambda t: [f(t)[0] + 7 * out(t), 0, 0]}
+    return b
+
+
+def tastes(*at):
+    """Tongue flicks at the given times: out quickly, a quiver, back in."""
+    return lambda t: sum(env(0.55, 0.2, 0.25, start=a, end=a + 0.55)(t) for a in at)
+
+
 # ------------------------------------------------------------------ flight
 def hover():
     """Hanging in the air: a slow wave barely moving it, legs half tucked and paddling lazily (fore and hind on the
     diagonal), the throat swelling with each breath."""
     L = 5.0
-    return clip(L, flight(L, 3.0, paddle=9, tuck=0.75, scale_flare=5, jaw=1.6, bob=0.7, whisk=7, throat=0.12))
+    b = flight(L, 3.0, paddle=9, tuck=0.75, scale_flare=5, jaw=1.6, bob=0.7, whisk=7, throat=0.12)
+    return clip(L, flick(b, tastes(1.4, 2.05), 3.6))
 
 
 def drift():
@@ -155,7 +178,7 @@ def curl_pose():
 
 def curl():
     L, b = curl_pose()
-    return clip(L, b)
+    return clip(L, lids(b, lambda t: 1.0))
 
 
 def coil():
@@ -186,6 +209,7 @@ def coil():
     for leg, foot, _ in LEGS:
         f = b[leg]["rotation"]
         b[leg] = {"rotation": lambda t, f=f: [f(t)[0] - 60 * reach(t), 0, 0]}
+    lids(b, lambda t: ease((t - 1.3) / 0.6))
     rp = b["root"]["position"]
     b["root"]["position"] = lambda t: [rp(t)[0], rp(t)[1] - 0.8 * touch(t), rp(t)[2]]
     return clip(L, b, loop=False)
@@ -227,6 +251,7 @@ def wake():
             if ch not in b.get(bone, {}):
                 v, rest = f(0.0), (1.0 if ch == "scale" else 0.0)
                 b.setdefault(bone, {})[ch] = lambda t, v=v, rest=rest: [rest + (x - rest) * out(t) for x in v]
+    lids(b, lambda t: 1 - ease((t - 0.1) / 0.25) + 0.9 * bump(0.75, 0.18)(t))  # open, then screwed shut through the yawn
     return clip(L, knuckled(b), loop=False)
 
 
@@ -236,13 +261,13 @@ def look_around():
     L = 3.2
     e = env(L, 0.15, 0.2)
     look = lambda t: 38 * math.sin(TAU * t / L) * e(t)
-    return clip(L, {
+    return clip(L, flick({
         "neck": {"rotation": lambda t: [-6 * e(t), look(t) * 0.5, 0]},
         "head": {"rotation": lambda t: [-4 * e(t) + 4 * math.sin(TAU * t / L * 2) * e(t), look(t) * 0.6, 6 * math.sin(TAU * t / L) * e(t)]},
         "cheek_frill_right": {"rotation": lambda t: [0, -14 * e(t), 0]},
         "cheek_frill_left": {"rotation": lambda t: [0, 14 * e(t), 0]},
         "whisker_right": {"rotation": lambda t: [0, 8 * math.sin(TAU * t / L * 3) * e(t), 0]},
-        "whisker_left": {"rotation": lambda t: [0, -8 * math.sin(TAU * t / L * 3) * e(t), 0]}}, loop=False)
+        "whisker_left": {"rotation": lambda t: [0, -8 * math.sin(TAU * t / L * 3) * e(t), 0]}}, tastes(0.75, 2.2), 3.6), loop=False)
 
 
 def stretch():
@@ -259,7 +284,7 @@ def stretch():
         b[bone] = {"rotation": lambda t, i=i: [(-4 if i < 3 else 3) * e(t), 1.5 * shiver(t - 0.03 * i), 0]}
     for leg, side in (("foreleg_right", -1), ("foreleg_left", 1), ("hindleg_right", -1), ("hindleg_left", 1)):
         b[leg] = {"rotation": lambda t, side=side: [-40 * e(t), 0, side * 25 * e(t)]}
-    return clip(L, b, loop=False)
+    return clip(L, lids(b, lambda t: e(t) ** 2), loop=False)
 
 
 def preen():
@@ -274,7 +299,7 @@ def preen():
          "body_3": {"rotation": lambda t: [0, 6 * e(t), 0]}}
     for i in range(1, 8):
         b["back_scale_%d" % i] = {"rotation": lambda t, i=i: [10 * e(t) * max(0.0, math.sin(TAU * t / L * 5 - i * 0.6)), 0, 0]}
-    return clip(L, b, loop=False)
+    return clip(L, lids(b, lambda t: 0.5 * e(t)), loop=False)
 
 
 def tail_flick():
@@ -303,7 +328,7 @@ def scratch():
          "body_3": {"rotation": lambda t: [0, 18 * e(t), 0]},
          "body_4": {"rotation": lambda t: [0, 16 * e(t), 0]},
          "body_5": {"rotation": lambda t: [0, -14 * e(t), 0]}}
-    return clip(L, b, loop=False)
+    return clip(L, lids(b, lambda t: 0.75 * e(t)), loop=False)
 
 
 def shake():
@@ -321,7 +346,7 @@ def shake():
         b[bone] = {"rotation": lambda t, i=i: [0, 9 * (1 + 0.1 * i) * sh(t, 0.08 + 0.06 * i), 5 * sh(t, 0.1 + 0.06 * i)]}
     for k, s in enumerate(SCALES):
         b[s] = {"rotation": lambda t, k=k: [-24 * abs(sh(t, 0.06 * k)), 0, 0]}
-    return clip(L, b, loop=False)
+    return clip(L, lids(b, env(L, 0.08, 0.3, end=0.9)), loop=False)
 
 
 # ------------------------------------------------------------------ reactions (T10, kept)
@@ -340,7 +365,7 @@ def anger():
         b["back_scale_%d" % i] = {"rotation": lambda t, i=i: [-30 * e(t) - 4 * math.sin(TAU * t / L * 8 + i) * e(t), 0, 0]}
     for i, bone in enumerate(BODY[3:]):
         b[bone] = {"rotation": lambda t, i=i: [0, 14 * e(t) * math.sin(TAU * t / L * 4 - i * 0.8), 0]}
-    return clip(L, b, loop=False)
+    return clip(L, flick(lids(b, lambda t: 0.4 * e(t)), lambda t: e(t) ** 2, 4.2), loop=False)
 
 
 def bite():
@@ -374,7 +399,7 @@ def rear():
         b[s] = {"rotation": lambda t, i=i: [-34 * up(t) - 2 * q(t), 0, 0]}
     for i, bone in enumerate(BODY):  # an S that tightens towards the tail
         b[bone] = {"rotation": lambda t, i=i: [9 * up(t) * (1 if i < 5 else -1.5), 30 * up(t) * math.sin(1.25 * i + 0.4) + 1.5 * q(t), 0]}
-    return clip(L, b, loop="hold")
+    return clip(L, flick(lids(b, lambda t: 0.4 * up(t)), lambda t: up(t) ** 2, 4.2), loop="hold")
 
 
 def lunge():
@@ -408,7 +433,7 @@ def reel():
          "cheek_frill_left": {"rotation": lambda t: [0, -14 * e(t) - 20 * sh(t), 0]}}
     for i, bone in enumerate(BODY):
         b[bone] = {"rotation": lambda t, i=i: [5 * e(t) * math.sin(TAU * t / 0.9 - 0.7 * i), 17 * e(t) * math.sin(TAU * t / 0.7 - 0.9 * i), 0]}
-    return clip(L, b, loop=False)
+    return clip(L, lids(b, lambda t: 0.6 * e(t)), loop=False)
 
 
 def knuckled_kept(name):
@@ -439,7 +464,7 @@ def knuckled_kept(name):
 
 
 def main():
-    write(M, {"shed": knuckled_kept("shed"),"hover": hover(), "drift": drift(), "swim": swim(), "hunt": hunt(), "swoop": swoop(),
+    write(M, {"shed": knuckled_kept("shed"), "death": closing(M, "death", 0.8, 1.6), "hover": hover(), "drift": drift(), "swim": swim(), "hunt": hunt(), "swoop": swoop(),
               "curl": curl(), "coil": coil(), "wake": wake(),
               "look_around": look_around(), "stretch": stretch(), "preen": preen(), "tail_flick": tail_flick(),
               "scratch": scratch(), "shake": shake(), "anger": anger(), "bite": bite(), "rear": rear(), "lunge": lunge(), "reel": reel()})

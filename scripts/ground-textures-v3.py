@@ -8,7 +8,7 @@ Every ground block now starts from End Stone's own pale yellow palette and textu
   chorus_loam(_top)        soft mauve-grey soil with a few chorus specks (less saturated, no grid)
   breath_moss              clumpy moss in muted lilac, 3 frames that breathe (same mcmeta)
   void_slate_top           deepslate-like top, irregular cracks (no repeated spiral)
-  scorched_end_stone       End Stone darkened to soot with a few faint embers (no orange swirl grid)
+  (scorched_end_stone moved to block-texture-pass.py)
 Run from the repo root: python3 scripts/ground-textures-v3.py
 """
 import os
@@ -192,22 +192,6 @@ def slate_top(seed):
     return img
 
 
-def scorched(seed):
-    rng = random.Random(seed)
-    img = end_stone_base(rng)
-    soot = fbm(rng, ((4, 0.6), (8, 0.4)))
-    char = [(120, 112, 90), (98, 90, 74), (80, 73, 62), (64, 58, 52), (50, 45, 42)]
-    for y in range(N):
-        for x in range(N):
-            t = soot[y][x]
-            img[y][x] = mix(img[y][x], ramp(char, 1 - t), min(1, 0.55 + t * 0.5))
-    for _ in range(3):  # faint embers in the darkest pits
-        x, y = rng.randrange(N), rng.randrange(N)
-        img[y][x] = (196, 104, 52)
-        img[y][(x + 1) % N] = (150, 84, 50)
-    return img
-
-
 def main():
     save(crusted(11, False), "crusted_end_stone_top")
     save(crusted(11, True), "crusted_end_stone")
@@ -217,7 +201,6 @@ def main():
     save(chorus_loam(32, True), "chorus_loam")
     save(moss_frames(41), "breath_moss")
     save(slate_top(51), "void_slate_top")
-    save(scorched(61), "scorched_end_stone")
 
 
 if __name__ == "__main__":

@@ -76,7 +76,7 @@ public final class TrinketOffer {
         f.speak();
         sl.sendParticles(ParticleTypes.SCULK_SOUL, f.getX(), f.getY() + 1.4, f.getZ(), 8, 0.3, 0.2, 0.3, 0.02);
         sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, player.getX(), player.getY() + 1.2, player.getZ(), 10, 0.4, 0.4, 0.4, 0.0);
-        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1.0, player.getZ(), 16, 0.3, 0.3, 0.3, 0.02);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), player.getX(), player.getY() + 1.0, player.getZ(), 16, 0.3, 0.3, 0.3, 0.02);
         sl.playSound(null, f.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1.2F, 0.7F);
         sl.playSound(null, player.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.5F, 0.8F);
         return InteractionResult.SUCCESS;

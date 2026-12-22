@@ -2,108 +2,139 @@
   "ambient.domain.loop": {
     "sounds": [
       {
-        "name": "minecraft:ambient.soul_sand_valley.loop",
-        "type": "event",
-        "volume": 0.45,
-        "pitch": 0.7
+        "name": "endoverhaul:ambient/domain/loop",
+        "stream": true,
+        "volume": 0.251
       }
     ]
   },
   "ambient.domain.additions": {
+    "subtitle": "subtitles.endoverhaul.ambient.domain.additions",
     "sounds": [
+      {
+        "name": "endoverhaul:ambient/domain/additions1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/domain/additions2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/domain/additions3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/domain/additions4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/domain/additions5",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/domain/additions6",
+        "volume": 0.251
+      },
       {
         "name": "endoverhaul:entity.cluster_dragon.flap",
         "type": "event",
         "volume": 0.15,
-        "pitch": 0.6,
-        "weight": 3
-      },
-      {
-        "name": "minecraft:block/chain/break1",
-        "volume": 0.06,
-        "pitch": 0.5,
-        "weight": 1
-      },
-      {
-        "name": "minecraft:block.chorus_flower.grow",
-        "type": "event",
-        "volume": 0.12,
-        "pitch": 0.6,
-        "weight": 1
-      },
-      {
-        "name": "minecraft:entity.breeze.idle_air",
-        "type": "event",
-        "volume": 0.1,
-        "pitch": 0.5,
-        "weight": 2
+        "pitch": 0.6
       }
-    ],
-    "subtitle": "subtitles.endoverhaul.ambient.domain"
+    ]
   },
   "ambient.wastes.additions": {
+    "subtitle": "subtitles.endoverhaul.ambient.wastes.additions",
     "sounds": [
+      {
+        "name": "endoverhaul:ambient/wastes/additions1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/wastes/additions2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/wastes/additions3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/wastes/additions4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/wastes/additions5",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/wastes/additions6",
+        "volume": 0.251
+      },
       {
         "name": "endoverhaul:entity.the_first.ambient",
         "type": "event",
         "volume": 0.12,
-        "pitch": 0.5,
-        "weight": 3
-      },
-      {
-        "name": "minecraft:block.amethyst_block.chime",
-        "type": "event",
-        "volume": 0.1,
-        "pitch": 0.3,
-        "weight": 1
+        "pitch": 0.5
       }
-    ],
-    "subtitle": "subtitles.endoverhaul.ambient.wastes"
+    ]
   },
   "ambient.shelf.additions": {
+    "subtitle": "subtitles.endoverhaul.ambient.shelf.additions",
     "sounds": [
       {
-        "name": "minecraft:block.amethyst_block.resonate",
-        "type": "event",
-        "volume": 0.35,
-        "pitch": 0.6,
-        "weight": 2
+        "name": "endoverhaul:ambient/shelf/additions1",
+        "volume": 0.251
       },
       {
-        "name": "minecraft:block.amethyst_block.chime",
-        "type": "event",
-        "volume": 0.9,
-        "pitch": 0.5,
-        "weight": 2
+        "name": "endoverhaul:ambient/shelf/additions2",
+        "volume": 0.251
       },
       {
-        "name": "minecraft:block.beacon.ambient",
-        "type": "event",
-        "volume": 0.2,
-        "pitch": 1.5,
-        "weight": 1
+        "name": "endoverhaul:ambient/shelf/additions3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/shelf/additions4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/shelf/additions5",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/shelf/additions6",
+        "volume": 0.251
       }
-    ],
-    "subtitle": "subtitles.endoverhaul.ambient.shelf"
+    ]
   },
   "ambient.kelp.additions": {
+    "subtitle": "subtitles.endoverhaul.ambient.kelp.additions",
     "sounds": [
       {
-        "name": "minecraft:ambient.underwater.loop.additions",
-        "type": "event",
-        "volume": 0.3,
-        "pitch": 0.5,
-        "weight": 3
+        "name": "endoverhaul:ambient/kelp/additions1",
+        "volume": 0.251
       },
       {
-        "name": "minecraft:block.bubble_column.upwards_ambient",
-        "type": "event",
-        "volume": 0.2,
-        "pitch": 0.6,
-        "weight": 1
+        "name": "endoverhaul:ambient/kelp/additions2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/kelp/additions3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/kelp/additions4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/kelp/additions5",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/kelp/additions6",
+        "volume": 0.251
       }
-    ],
-    "subtitle": "subtitles.endoverhaul.ambient.kelp"
+    ]
   },
   "domain.grounded": {
     "sounds": [
@@ -194,30 +225,35 @@
     "subtitle": "subtitles.endoverhaul.well.pulse"
   },
   "ambient.margin.additions": {
+    "subtitle": "subtitles.endoverhaul.ambient.margin.additions",
     "sounds": [
       {
-        "name": "endoverhaul:entity.cluster_dragon.flap",
-        "type": "event",
-        "volume": 0.12,
-        "pitch": 0.6,
-        "weight": 2
+        "name": "endoverhaul:ambient/margin/additions1",
+        "volume": 0.251
       },
       {
-        "name": "minecraft:block.sculk.spread",
-        "type": "event",
-        "volume": 0.15,
-        "pitch": 0.5,
-        "weight": 2
+        "name": "endoverhaul:ambient/margin/additions2",
+        "volume": 0.251
       },
       {
-        "name": "minecraft:block.sculk_sensor.clicking",
+        "name": "endoverhaul:ambient/margin/additions3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/margin/additions4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/margin/additions5",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:entity.the_first.ambient",
         "type": "event",
-        "volume": 0.08,
-        "pitch": 0.6,
-        "weight": 1
+        "volume": 0.1,
+        "pitch": 0.55
       }
-    ],
-    "subtitle": "subtitles.endoverhaul.ambient.margin"
+    ]
   },
   "block.breathbloom.open": {
     "sounds": [
@@ -2201,174 +2237,216 @@
   "weather.storm.loop": {
     "sounds": [
       {
-        "name": "minecraft:ambient.basalt_deltas.loop",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 0.6
+        "name": "endoverhaul:weather/storm/loop",
+        "stream": true,
+        "volume": 0.251
       }
     ]
   },
   "weather.storm.rumble": {
+    "subtitle": "subtitles.endoverhaul.weather.storm.rumble",
     "sounds": [
       {
-        "name": "minecraft:entity.lightning_bolt.thunder",
-        "type": "event",
-        "volume": 0.25,
-        "pitch": 0.5
+        "name": "endoverhaul:weather/storm/rumble1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:weather/storm/rumble2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:weather/storm/rumble3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:weather/storm/rumble4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:weather/storm/rumble5",
+        "volume": 0.251
       }
-    ],
-    "subtitle": "subtitles.endoverhaul.weather.storm.rumble"
+    ]
   },
   "weather.hush.onset": {
+    "subtitle": "subtitles.endoverhaul.weather.hush.onset",
     "sounds": [
       {
-        "name": "minecraft:ambient.underwater.enter",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 0.6
+        "name": "endoverhaul:weather/hush/onset1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:weather/hush/onset2",
+        "volume": 0.251
       }
-    ],
-    "subtitle": "subtitles.endoverhaul.weather.hush.onset"
+    ]
   },
   "weather.ember.crackle": {
+    "subtitle": "subtitles.endoverhaul.weather.ember.crackle",
     "sounds": [
       {
-        "name": "minecraft:block.campfire.crackle",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 1.3
+        "name": "endoverhaul:weather/ember/crackle1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:weather/ember/crackle2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:weather/ember/crackle3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:weather/ember/crackle4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:weather/ember/crackle5",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:weather/ember/crackle6",
+        "volume": 0.251
       }
-    ],
-    "subtitle": "subtitles.endoverhaul.weather.ember.crackle"
+    ]
   },
   "weather.swarm.chime": {
+    "subtitle": "subtitles.endoverhaul.weather.swarm.chime",
     "sounds": [
       {
-        "name": "minecraft:block.amethyst_block.chime",
-        "type": "event",
-        "volume": 0.4,
-        "pitch": 1.7
+        "name": "endoverhaul:weather/swarm/chime1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:weather/swarm/chime2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:weather/swarm/chime3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:weather/swarm/chime4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:weather/swarm/chime5",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:weather/swarm/chime6",
+        "volume": 0.251
       }
-    ],
-    "subtitle": "subtitles.endoverhaul.weather.swarm.chime"
+    ]
   },
   "ambient.domain.mood": {
+    "subtitle": "subtitles.endoverhaul.ambient.domain.mood",
     "sounds": [
-      {
-        "name": "minecraft:ambient.warped_forest.mood",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 0.7
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.ambient.mood"
+      "endoverhaul:ambient/domain/mood1",
+      "endoverhaul:ambient/domain/mood2",
+      "endoverhaul:ambient/domain/mood3"
+    ]
   },
   "ambient.margin.mood": {
+    "subtitle": "subtitles.endoverhaul.ambient.margin.mood",
     "sounds": [
-      {
-        "name": "minecraft:ambient.soul_sand_valley.mood",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 0.6
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.ambient.mood"
+      "endoverhaul:ambient/margin/mood1",
+      "endoverhaul:ambient/margin/mood2",
+      "endoverhaul:ambient/margin/mood3"
+    ]
   },
   "ambient.wastes.mood": {
+    "subtitle": "subtitles.endoverhaul.ambient.wastes.mood",
     "sounds": [
-      {
-        "name": "minecraft:ambient.cave",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 0.5
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.ambient.mood"
+      "endoverhaul:ambient/wastes/mood1",
+      "endoverhaul:ambient/wastes/mood2",
+      "endoverhaul:ambient/wastes/mood3"
+    ]
   },
   "ambient.shelf.mood": {
+    "subtitle": "subtitles.endoverhaul.ambient.shelf.mood",
     "sounds": [
       {
-        "name": "minecraft:ambient.basalt_deltas.mood",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 0.8
+        "name": "endoverhaul:ambient/shelf/mood1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/shelf/mood2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/shelf/mood3",
+        "volume": 0.251
       }
-    ],
-    "subtitle": "subtitles.endoverhaul.ambient.mood"
+    ]
   },
   "ambient.kelp.mood": {
+    "subtitle": "subtitles.endoverhaul.ambient.kelp.mood",
     "sounds": [
-      {
-        "name": "minecraft:ambient.underwater.loop.additions.rare",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 0.6
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.ambient.mood"
+      "endoverhaul:ambient/kelp/mood1",
+      "endoverhaul:ambient/kelp/mood2",
+      "endoverhaul:ambient/kelp/mood3"
+    ]
   },
   "ambient.margin.loop": {
     "sounds": [
       {
-        "name": "minecraft:ambient.crimson_forest.loop",
-        "type": "event",
-        "volume": 0.25,
-        "pitch": 0.5
+        "name": "endoverhaul:ambient/margin/loop",
+        "stream": true,
+        "volume": 0.251
       }
     ]
   },
   "ambient.shelf.loop": {
     "sounds": [
       {
-        "name": "minecraft:ambient.warped_forest.loop",
-        "type": "event",
-        "volume": 0.25,
-        "pitch": 0.8
+        "name": "endoverhaul:ambient/shelf/loop",
+        "stream": true,
+        "volume": 0.251
       }
     ]
   },
   "ambient.kelp.loop": {
     "sounds": [
       {
-        "name": "minecraft:ambient.underwater.loop",
-        "type": "event",
-        "volume": 0.3,
-        "pitch": 0.7
+        "name": "endoverhaul:ambient/kelp/loop",
+        "stream": true,
+        "volume": 0.251
       }
     ]
   },
   "ambient.eyrie.additions": {
+    "subtitle": "subtitles.endoverhaul.ambient.eyrie.additions",
     "sounds": [
+      {
+        "name": "endoverhaul:ambient/eyrie/additions1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/eyrie/additions2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/eyrie/additions3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/eyrie/additions4",
+        "volume": 0.251
+      },
       {
         "name": "endoverhaul:entity.cluster_dragon.growl",
         "type": "event",
         "volume": 0.08,
-        "pitch": 0.6,
-        "weight": 1
+        "pitch": 0.6
       },
       {
         "name": "endoverhaul:entity.cluster_dragon.flap",
         "type": "event",
         "volume": 0.25,
-        "pitch": 0.7,
-        "weight": 3
-      },
-      {
-        "name": "minecraft:block.amethyst_block.resonate",
-        "type": "event",
-        "volume": 0.3,
-        "pitch": 0.5,
-        "weight": 2
-      },
-      {
-        "name": "minecraft:block.chain.step",
-        "type": "event",
-        "volume": 0.2,
-        "pitch": 0.5,
-        "weight": 1
+        "pitch": 0.7
       }
-    ],
-    "subtitle": "subtitles.endoverhaul.ambient.eyrie"
+    ]
   },
   "entity.the_first.answer": {
     "subtitle": "subtitles.endoverhaul.entity.the_first.answer",
@@ -2870,15 +2948,12 @@
     ]
   },
   "heart_hollow.beat": {
+    "subtitle": "subtitles.endoverhaul.heart_hollow.beat",
     "sounds": [
-      {
-        "name": "minecraft:entity.warden.heartbeat",
-        "type": "event",
-        "volume": 1.0,
-        "pitch": 0.7
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.heart_hollow.beat"
+      "endoverhaul:heart_hollow/beat1",
+      "endoverhaul:heart_hollow/beat2",
+      "endoverhaul:heart_hollow/beat3"
+    ]
   },
   "entity.chorus_crawler.gather": {
     "subtitle": "subtitles.endoverhaul.entity.chorus_crawler.gather",
@@ -3659,137 +3734,162 @@
       "endoverhaul:entity/chainbound_crawler/hatch3"
     ]
   },
-  "ambient.sky.loop": {
+  "ambient.sky.mood": {
+    "subtitle": "subtitles.endoverhaul.ambient.sky.mood",
     "sounds": [
       {
-        "name": "minecraft:item.elytra.flying",
-        "type": "event",
-        "volume": 0.1,
-        "pitch": 0.5
-      }
-    ]
-  },
-  "ambient.sky.mood": {
-    "sounds": [
+        "name": "endoverhaul:ambient/sky/mood1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/sky/mood2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/sky/mood3",
+        "volume": 0.251
+      },
       {
         "name": "endoverhaul:entity.sky_dragon.growl",
         "type": "event",
         "volume": 0.12,
         "pitch": 0.5
       }
-    ],
-    "subtitle": "subtitles.endoverhaul.ambient.sky.mood"
+    ]
   },
   "ambient.roost.additions": {
+    "subtitle": "subtitles.endoverhaul.ambient.roost.additions",
     "sounds": [
+      {
+        "name": "endoverhaul:ambient/roost/additions1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/roost/additions2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/roost/additions3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/roost/additions4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/roost/additions5",
+        "volume": 0.251
+      },
       {
         "name": "endoverhaul:entity.sky_dragon.flap",
         "type": "event",
         "volume": 0.2,
-        "pitch": 0.6,
-        "weight": 3
+        "pitch": 0.6
       },
       {
         "name": "endoverhaul:entity.cluster_dragon.roar",
         "type": "event",
         "volume": 0.06,
-        "pitch": 0.6,
-        "weight": 1
-      },
-      {
-        "name": "minecraft:entity.lightning_bolt.thunder",
-        "type": "event",
-        "volume": 0.05,
-        "pitch": 0.5,
-        "weight": 1
-      },
-      {
-        "name": "minecraft:block.amethyst_block.resonate",
-        "type": "event",
-        "volume": 0.25,
-        "pitch": 0.5,
-        "weight": 2
+        "pitch": 0.6
       }
-    ],
-    "subtitle": "subtitles.endoverhaul.ambient.roost"
+    ]
   },
   "ambient.halo.additions": {
+    "subtitle": "subtitles.endoverhaul.ambient.halo.additions",
     "sounds": [
       {
-        "name": "minecraft:block.amethyst_block.chime",
-        "type": "event",
-        "volume": 0.7,
-        "pitch": 0.5,
-        "weight": 3
+        "name": "endoverhaul:ambient/halo/additions1",
+        "volume": 0.251
       },
       {
-        "name": "minecraft:block.amethyst_block.resonate",
-        "type": "event",
-        "volume": 0.3,
-        "pitch": 0.7,
-        "weight": 2
+        "name": "endoverhaul:ambient/halo/additions2",
+        "volume": 0.251
       },
       {
-        "name": "minecraft:block.beacon.ambient",
-        "type": "event",
-        "volume": 0.2,
-        "pitch": 1.6,
-        "weight": 1
+        "name": "endoverhaul:ambient/halo/additions3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/halo/additions4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/halo/additions5",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/halo/additions6",
+        "volume": 0.251
       }
-    ],
-    "subtitle": "subtitles.endoverhaul.ambient.halo"
+    ]
   },
   "ambient.cradle.additions": {
+    "subtitle": "subtitles.endoverhaul.ambient.cradle.additions",
     "sounds": [
+      {
+        "name": "endoverhaul:ambient/cradle/additions1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/cradle/additions2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/cradle/additions3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/cradle/additions4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/cradle/additions5",
+        "volume": 0.251
+      },
       {
         "name": "endoverhaul:entity.wyrm.ambient",
         "type": "event",
         "volume": 0.12,
-        "pitch": 1.5,
-        "weight": 3
+        "pitch": 1.5
       },
       {
         "name": "endoverhaul:entity.wyrm_shadow.flap",
         "type": "event",
         "volume": 0.2,
-        "pitch": 0.7,
-        "weight": 2
-      },
-      {
-        "name": "minecraft:block.sniffer_egg.plop",
-        "type": "event",
-        "volume": 0.15,
-        "pitch": 0.6,
-        "weight": 1
+        "pitch": 0.7
       }
-    ],
-    "subtitle": "subtitles.endoverhaul.ambient.cradle"
+    ]
   },
   "ambient.shoals.additions": {
+    "subtitle": "subtitles.endoverhaul.ambient.shoals.additions",
     "sounds": [
       {
-        "name": "minecraft:entity.breeze.idle_air",
-        "type": "event",
-        "volume": 0.15,
-        "pitch": 0.5,
-        "weight": 3
+        "name": "endoverhaul:ambient/shoals/additions1",
+        "volume": 0.251
       },
       {
-        "name": "minecraft:block.amethyst_block.chime",
-        "type": "event",
-        "volume": 0.35,
-        "pitch": 0.4,
-        "weight": 1
+        "name": "endoverhaul:ambient/shoals/additions2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/shoals/additions3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/shoals/additions4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/shoals/additions5",
+        "volume": 0.251
       },
       {
         "name": "endoverhaul:entity.sky_dragon.flap",
         "type": "event",
         "volume": 0.08,
-        "pitch": 0.5,
-        "weight": 1
+        "pitch": 0.5
       }
-    ],
-    "subtitle": "subtitles.endoverhaul.ambient.shoals"
+    ]
   },
   "entity.tear_cube.drink": {
     "subtitle": "subtitles.endoverhaul.entity.tear_cube.drink",
@@ -3951,6 +4051,412 @@
       "endoverhaul:entity/the_first/strike1",
       "endoverhaul:entity/the_first/strike2",
       "endoverhaul:entity/the_first/strike3"
+    ]
+  },
+  "ambient.obsidian.loop": {
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/obsidian/loop",
+        "stream": true,
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.fen.additions": {
+    "subtitle": "subtitles.endoverhaul.ambient.fen.additions",
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/fen/additions1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/fen/additions2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/fen/additions3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/fen/additions4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/fen/additions5",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/fen/additions6",
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.cradle.loop": {
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/cradle/loop",
+        "stream": true,
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.crystal_hollow.additions": {
+    "subtitle": "subtitles.endoverhaul.ambient.crystal_hollow.additions",
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/crystal_hollow/additions1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/crystal_hollow/additions2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/crystal_hollow/additions3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/crystal_hollow/additions4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/crystal_hollow/additions5",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/crystal_hollow/additions6",
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.shoals.loop": {
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/shoals/loop",
+        "stream": true,
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.heart_hollow.loop": {
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/heart_hollow/loop",
+        "stream": true,
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.breach.loop": {
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/breach/loop",
+        "stream": true,
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.roost.loop": {
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/roost/loop",
+        "stream": true,
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.wastes.loop": {
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/wastes/loop",
+        "stream": true,
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.halo.loop": {
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/halo/loop",
+        "stream": true,
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.inverted.additions": {
+    "subtitle": "subtitles.endoverhaul.ambient.inverted.additions",
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/inverted/additions1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/inverted/additions2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/inverted/additions3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/inverted/additions4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/inverted/additions5",
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.fen.loop": {
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/fen/loop",
+        "stream": true,
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.crystal_hollow.loop": {
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/crystal_hollow/loop",
+        "stream": true,
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.breach.additions": {
+    "subtitle": "subtitles.endoverhaul.ambient.breach.additions",
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/breach/additions1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/breach/additions2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/breach/additions3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/breach/additions4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/breach/additions5",
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.inverted.loop": {
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/inverted/loop",
+        "stream": true,
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.grotto.loop": {
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/grotto/loop",
+        "stream": true,
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.duskcap.loop": {
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/duskcap/loop",
+        "stream": true,
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.ribbons.additions": {
+    "subtitle": "subtitles.endoverhaul.ambient.ribbons.additions",
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/ribbons/additions1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/ribbons/additions2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/ribbons/additions3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/ribbons/additions4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/ribbons/additions5",
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.cave.mood": {
+    "subtitle": "subtitles.endoverhaul.ambient.cave.mood",
+    "sounds": [
+      "endoverhaul:ambient/cave/mood1",
+      "endoverhaul:ambient/cave/mood2",
+      "endoverhaul:ambient/cave/mood3",
+      "endoverhaul:ambient/cave/mood4"
+    ]
+  },
+  "ambient.obsidian.additions": {
+    "subtitle": "subtitles.endoverhaul.ambient.obsidian.additions",
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/obsidian/additions1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/obsidian/additions2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/obsidian/additions3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/obsidian/additions4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/obsidian/additions5",
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.heart_hollow.additions": {
+    "subtitle": "subtitles.endoverhaul.ambient.heart_hollow.additions",
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/heart_hollow/additions1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/heart_hollow/additions2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/heart_hollow/additions3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/heart_hollow/additions4",
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.grotto.additions": {
+    "subtitle": "subtitles.endoverhaul.ambient.grotto.additions",
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/grotto/additions1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/grotto/additions2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/grotto/additions3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/grotto/additions4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/grotto/additions5",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/grotto/additions6",
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.lantern.loop": {
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/lantern/loop",
+        "stream": true,
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.duskcap.additions": {
+    "subtitle": "subtitles.endoverhaul.ambient.duskcap.additions",
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/duskcap/additions1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/duskcap/additions2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/duskcap/additions3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/duskcap/additions4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/duskcap/additions5",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/duskcap/additions6",
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.ribbons.loop": {
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/ribbons/loop",
+        "stream": true,
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.lantern.additions": {
+    "subtitle": "subtitles.endoverhaul.ambient.lantern.additions",
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/lantern/additions1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/lantern/additions2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/lantern/additions3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/lantern/additions4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/lantern/additions5",
+        "volume": 0.251
+      }
     ]
   },
   "entity.wyrm.rear": {
