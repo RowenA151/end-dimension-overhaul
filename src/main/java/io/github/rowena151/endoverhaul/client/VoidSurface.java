@@ -79,7 +79,8 @@ public final class VoidSurface {
         // that look already covers the tears.
         float deep = DeepVeil.depth(e.getCamera()), shown = 1 - deep * deep * deep * deep;
         if (shown <= 0) return;
-        float fogStart = RenderSystem.getShaderFogStart(), fogEnd = Math.max(fogStart + 1, RenderSystem.getShaderFogEnd());
+        FogReach planes = FogReach.now();
+        float fogStart = planes.start(), fogEnd = planes.end();
         // Tiles out to the fog's end (past it every tile is the same colour); the rest of the way is the outer ring.
         int range = Mth.clamp(Mth.ceil(fogEnd / 16.0F) + 1, 2, 64);
         // The far plane is 4 render distances out (GameRenderer.getDepthFar); stay inside it.

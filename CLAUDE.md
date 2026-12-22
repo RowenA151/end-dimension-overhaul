@@ -16,6 +16,7 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
 - `scripts/tour.sh [stop-prefix ...]`: screenshot tour under Xvfb (`client/ClientTour`): makes a world with the smoke test, copies it
   to `run-tour/saves/tour`, runs `runTourClient` once per prefix (e.g. `dome rough biome`); shots land in `run-tour/screenshots/`.
 - `python3 scripts/mob-sounds.py [creature ...]`: renders the creatures' sounds (numpy + ffmpeg) and writes sounds.json and subtitles. A new creature gets its sounds there; borrowing a vanilla creature's fails `SoundAssetsTest`.
+- `scripts/dh-check.sh [both|dh|c2me|none ...]`: the End with Distant Horizons and C2ME loaded: a flight over fresh land, then leaving mid-generation. Run it after changes to sky, fog or sheet rendering, or to chunk mixins.
 - `./gradlew runServer`: dedicated server in `run/` for manual checks (`/endoverhaul ...` admin commands).
 - Decompiled Minecraft + NeoForge sources: `build/moddev/artifacts/neoforge-*-sources.jar` after the first build.
 
