@@ -3,8 +3,7 @@
 
 - Breath Moss: read as a loud violet carpet over a wide area. Lower saturation, darker mid-tones and more pixel to
   pixel variation (some greyer, some bluer, some warmer), same three breathing frames.
-- Void Slate and its set: nearly black in End light. Lifted a little (it stays the darkest stone, blue-black), and its
-  bright flecks are now faint violet instead of bright blue-white.
+(Void Slate and its set moved to block-texture-pass.py.)
 - Chorus Hive: was a plain grey box. Now woven chorus husk (over-under strands in the Chorus Planks / litter palette)
   with a rounded entrance hole on each side, Crawlers' eyes in it (c1..c3), and a full hive's chorus cells glowing
   through the weave; its top is a honeycomb of chorus cells.
@@ -57,30 +56,6 @@ def breath_moss():
             r2, g2, b2 = colorsys.hsv_to_rgb(hh, clamp(s), clamp(v))
             px[x, y] = (round(r2 * 255), round(g2 * 255), round(b2 * 255), a)
     im.save(os.path.join(BLOCK, 'breath_moss.png'))
-
-
-# ---- Void Slate ----------------------------------------------------------------------------------------------------
-SLATE = ['void_slate', 'void_slate_top', 'cobbled_void_slate', 'polished_void_slate', 'void_slate_bricks', 'void_slate_tiles']
-
-
-def void_slate(name):
-    im = original(name)
-    px = im.load()
-    for y in range(im.height):
-        for x in range(im.width):
-            r, g, b, a = px[x, y]
-            hh, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
-            if v > 0.5 and s > 0.15:
-                # A fleck: faint violet, not a bright star.
-                hh, s, v = 0.74 + (h(x, y, 7) - 0.5) * 0.04, 0.42, 0.5 + 0.12 * (v - 0.5) / 0.5
-            else:
-                # The stone: lifted a little, blue-black.
-                v = clamp(v * 1.22 + 0.035)
-                hh = hh + (0.665 - hh) * 0.3 if s > 0.05 else 0.665
-                s = clamp(s * 0.95 + 0.04)
-            r2, g2, b2 = colorsys.hsv_to_rgb(hh % 1.0, s, v)
-            px[x, y] = (round(r2 * 255), round(g2 * 255), round(b2 * 255), a)
-    im.save(os.path.join(BLOCK, name + '.png'))
 
 
 # ---- Chorus Hive ---------------------------------------------------------------------------------------------------
@@ -188,8 +163,6 @@ def hive_top():
 
 def main():
     breath_moss()
-    for n in SLATE:
-        void_slate(n)
     hive_side(0, False).save(os.path.join(BLOCK, 'chorus_hive_side.png'))
     for c in (1, 2, 3):
         hive_side(c, False).save(os.path.join(BLOCK, 'chorus_hive_side_c%d.png' % c))

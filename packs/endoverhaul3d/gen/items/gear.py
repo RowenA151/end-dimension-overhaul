@@ -302,15 +302,23 @@ def tuning_fork(ctx):
 # ---------------------------------------------------------------- trial key
 
 def trial_key(ctx):
+    """A gate in small: a gold ring round a lit crystal, on a purpur shaft with two teeth."""
     T = 'layer0'
-    els = [
-        sbox(T, 4, 0, 12, 5, 7.0, 9.0),          # the bow
-        sbox(T, 5, 1, 11, 4, 6.6, 9.4),          # its raised centre
-        sbox(T, 5, 5, 11, 8, 7.2, 8.8),          # collar
-        sbox(T, 6, 8, 10, 16, 7.3, 8.7),         # shaft
-        sbox(T, 10, 11, 12, 13, 7.4, 8.6),       # bit
-        sbox(T, 10, 14, 11, 15, 7.4, 8.6),
-    ]
+    gold, pale, dark = px(5, 1), px(7, 1), px(4, 7)
+    lit, purpur, shade, line = px(5, 4), px(7, 11), px(8, 11), px(6, 10)
+    cy = 11.6
+    els = polyline(octagon(8, cy, 3.6), 1.5, T, gold, closed=True)
+    for x, y in ((8, cy + 3.6), (8, cy - 3.6), (8 - 3.6, cy), (8 + 3.6, cy)):  # a paler stud on each side of the ring
+        els.append(cbox((x - 0.95, y - 0.95, 6.9), (x + 0.95, y + 0.95, 9.1), T, pale if y > cy - 1 and x < 9 else dark))
+    # the way through: a crystal that hangs in the ring
+    els.append(cbox((6.9, cy - 1.7, 7.1), (9.1, cy + 1.7, 8.9), T, px(8, 5), uvs={'up': px(7, 4), 'west': px(7, 4), 'east': px(8, 6)}))
+    els.append(cbox((6.4, cy - 1.1, 7.4), (9.6, cy + 1.1, 8.6), T, px(8, 4), uvs={'up': lit, 'west': lit, 'east': px(8, 6)}))
+    side = {'west': purpur, 'south': purpur, 'up': purpur, 'east': shade, 'north': shade, 'down': shade}
+    els.append(cbox((6.3, 6.3, 6.7), (9.7, 7.5, 9.3), T, gold, uvs={'up': pale, 'down': dark}))       # collar
+    els.append(cbox((7.1, 0.6, 7.1), (8.9, 6.3, 8.9), T, purpur, uvs=side))                            # shaft
+    els.append(cbox((6.8, 0.0, 6.8), (9.2, 0.9, 9.2), T, line))                                        # its foot
+    els.append(cbox((8.9, 3.6, 7.35), (11.3, 4.8, 8.65), T, shade, uvs={'up': purpur, 'south': purpur}))  # teeth
+    els.append(cbox((8.9, 1.2, 7.3), (12.2, 2.5, 8.7), T, shade, uvs={'up': purpur, 'south': purpur}))
     return mc.model({'layer0': ctx.layer0}, els, display=mc.DISPLAY_TOOL)
 
 
@@ -353,17 +361,30 @@ def tether(cols, kind):
             els.append(cbox((12.2, 1.2, 9.6), (14.0, 2.4, 9.9), 'layer0', px(13, 13)))
             els.append(cbox((12.6, 0.2, 7.6), (14.2, 0.6, 9.2), 'layer0', px(13, 14)))
         else:
-            # a "9": a loop with its tail running down the right and back along the bottom
-            loop = octagon(7.8, 10.6, 4.2)
-            els += polyline(loop, 1.7, T, U, closed=True)
-            r = loop[3]
-            tail = [r, (r[0], 5.6), (r[0] - 2.4, 3.2), (5.2, 3.2), (3.6, 4.8)]
-            els += polyline(tail, 1.7, T, U, z=8.5)
+            # a hank of rope: two turns bound by a knot, both ends hanging out of it
+            tex['layer0'] = ctx.layer0
+            wide, tight = octagon(8, 10.0, 5.0), octagon(8, 9.6, 2.7)
+            if kind == 'severed':  # cut through at the upper left, the ends sprung apart
+                els += polyline([wide[7], wide[6], wide[5], wide[4], wide[3], wide[2], wide[1], (7.2, 15.0)], 1.7, T, U)
+                els += polyline([tight[7], tight[6], tight[5], tight[4], tight[3], tight[2], tight[1]], 1.6, T, U, z=8.7)
+                frays = [((7.2, 15.0), ((-1.7, 0.7), (-2.0, -0.4))), (wide[7], ((-1.0, 1.7), (0.4, 1.9), (0.0, 1.3))),
+                         (tight[7], ((-0.7, 1.4), (0.5, 1.5)))]
+            else:
+                els += polyline(wide, 1.7, T, U, closed=True)
+                els += polyline(tight, 1.6, T, U, z=8.7, closed=True)
+                frays = []
+            left, right = [(7.2, 4.6), (5.0, 2.6), (3.8, 0.8)], [(8.8, 4.6), (10.8, 2.8), (11.8, 1.0)]
+            els += polyline(left, 1.6, T, U, z=7.6) + polyline(right, 1.6, T, U, z=8.6)
+            els.append(cbox((6.1, 3.7, 6.3), (9.9, 6.7, 9.9), 'layer0', px(6, 10) if kind == 'severed' else px(6, 9),
+                            uvs={'down': px(6, 11)}))
             if kind == 'severed':
-                end = tail[-1]
-                for dx, dy in ((-1.6, 1.6), (-2.2, 0.0), (-0.6, 2.2)):
-                    els += bar(end, (end[0] + dx, end[1] + dy), 0.6, T, (0, 0, 2, 2), z=8.5, round_=False,
-                               extra=0.1)
+                frays += [(right[-1], ((-0.8, -1.2), (0.8, -1.1))), (left[-1], ((-0.9, -1.0), (0.6, -1.1)))]
+                for end, ways in frays:
+                    for i, (dx, dy) in enumerate(ways):
+                        els += bar(end, (end[0] + dx, end[1] + dy), 0.55, T, (0, 0, 2, 2), z=8.2 + 0.35 * i, round_=False, extra=0.1)
+            else:
+                els.append(cbox((7.0, 4.5, 6.0), (9.0, 6.0, 10.2), 'layer0', px(7, 10)))
+                els.append(cbox((10.8, 0.0, 7.6), (13.0, 1.9, 9.6), 'layer0', px(6, 9), uvs={'up': px(7, 10), 'south': px(7, 10)}))
         return mc.model(tex, els, display=mc.DISPLAY_ITEM)
     return build
 
@@ -597,8 +618,8 @@ MODELS = {
     'tuning_fork': tuning_fork,
     'trial_key': trial_key,
     'ender_bundle': ender_bundle,
-    'rift_tether': tether(((0x92, 0x63, 0xbd), (0x6e, 0x4d, 0x8d), (0x65, 0x47, 0x82), (0x3a, 0x2c, 0x48)), 'loop'),
-    'severed_tether': tether(((0x49, 0x49, 0x49), (0x34, 0x34, 0x34), (0x2f, 0x2f, 0x2f), (0x16, 0x16, 0x16)),
+    'rift_tether': tether(((0xb4, 0x87, 0xdc), (0x8a, 0x5f, 0xb0), (0x74, 0x4e, 0x98), (0x4c, 0x32, 0x68)), 'loop'),
+    'severed_tether': tether(((0x9a, 0x95, 0xa2), (0x72, 0x6d, 0x7c), (0x5c, 0x57, 0x66), (0x3a, 0x36, 0x44)),
                              'severed'),
     'tether_lead': tether(((0xde, 0xce, 0xe8), (0xc4, 0xa6, 0xda), (0x96, 0x70, 0xb0), (0x5c, 0x40, 0x70)), 'lead'),
     'first_trinket': first_trinket,
