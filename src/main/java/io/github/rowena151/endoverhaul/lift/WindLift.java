@@ -83,11 +83,18 @@ public final class WindLift {
         return over < -8 ? Mth.clamp((24 + over) / 16, 0, 1) : 1;
     }
 
-    /** A glider's speed after a tick of lift {@code strength} (0..1): pushed up, but never past {@code lift.climb}. */
-    public static Vec3 lifted(Vec3 v, double strength) {
+    /**
+     * A glider's speed after a tick of lift {@code strength} (0..1): pushed up, but never past {@code lift.climb}. Wings make their speed
+     * from falling, and the wind stops the fall, so it carries them on as well, the way they look, up to {@code lift.carry}.
+     */
+    public static Vec3 lifted(Vec3 v, Vec3 look, double strength) {
+        if (strength <= 0) return v;
         double most = OpenLandConfig.liftClimb() * strength;
-        if (strength <= 0 || v.y >= most) return v;
-        return new Vec3(v.x, Math.min(most, v.y + OpenLandConfig.liftPush() * strength), v.z);
+        // wings turn speed into climb: with their nose up past the fastest climb it adds nothing
+        double carry = OpenLandConfig.liftCarryPush() * strength * (most <= 0 ? 0 : Mth.clamp(1 - (v.y - most) / (0.1 * most), 0, 1));
+        if (v.y < most) v = new Vec3(v.x, Math.min(most, v.y + OpenLandConfig.liftPush() * strength), v.z);
+        double on = Math.min(carry, OpenLandConfig.liftCarry() - v.horizontalDistance());
+        return on <= 0 ? v : v.add(look.x * on, 0, look.z * on);
     }
 
     /** How hard the wind lifts at a spot in the air, 0..1. */
@@ -103,6 +110,6 @@ public final class WindLift {
         Player p = e.getEntity();
         if (!p.isLocalPlayer() || !p.isFallFlying()) return;
         double s = strength(p.level(), p.getX(), p.getY(), p.getZ());
-        if (s > 0) p.setDeltaMovement(lifted(p.getDeltaMovement(), s));
+        if (s > 0) p.setDeltaMovement(lifted(p.getDeltaMovement(), p.getLookAngle(), s));
     }
 }

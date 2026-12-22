@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.rowena151.endoverhaul.command.LocateStructures;
+import io.github.rowena151.endoverhaul.gametest.TourRoute;
 import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.EndOverhaul;
@@ -65,7 +66,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 final class PlayTour {
     private PlayTour() {}
 
-    private enum Bot { OFF, STAND, WANDER, FIGHT, CLIMB, GLIDE, HUNT, LISTEN, WALK, FEED, SEEK, TREK }
+    enum Bot { OFF, STAND, WANDER, FIGHT, CLIMB, GLIDE, HUNT, LISTEN, WALK, FEED, SEEK, TREK, CHASE, SWIM, CLIFF }
 
     private static final String END = "execute in minecraft:the_end run ";
     private static final int FRAME_EVERY = 4;
@@ -82,24 +83,25 @@ final class PlayTour {
     private static final String BREAK_CORE = "breakcore", BREAK_VAULT = "breakvault";
 
     private static MinecraftServer server;
-    private static ServerLevel end;
+    static ServerLevel end;
     private static boolean registered;
-    private static volatile Bot bot = Bot.OFF;
+    static volatile Bot bot = Bot.OFF;
     private static volatile PrintWriter log;
     private static volatile File folder;
     private static ExecutorService writer;
-    private static int frame, ticks, headingTicks, drawTicks, stuck;
+    static int ticks;
+    private static int frame, headingTicks, drawTicks, stuck;
     private static float heading;
-    private static boolean forward, back, jump, left, right;
+    static boolean forward, back, jump, left, right, sneak;
     private static Vec3 lastPos = Vec3.ZERO;
     /** Where the bot last died, until it has been put back there. */
     private static volatile Vec3 fell;
     private static boolean asked;
     private static Vec3 died;
     /** Where a fight is fought from: the bot stays within a few steps of it. */
-    private static volatile Vec3 home;
+    static volatile Vec3 home;
     /** Up a tower or in the air: where a CLIMB or GLIDE bot starts, and goes back to once it has been brought down. */
-    private static volatile Vec3 perched;
+    static volatile Vec3 perched;
     private static int downTicks, unreached;
     /** HUNT: how long the target has been out of sight with the bot getting nowhere, since when, and how long it still walks round. */
     private static int blocked, detour;
@@ -195,6 +197,8 @@ final class PlayTour {
                 // from the islet over the stepping stones into a ruin of the Starward Shoals, to its loot and back
                 case "torntower" -> scene(sink, scene, () -> ruin(io.github.rowena151.endoverhaul.skylayer.SkyRuins.Kind.TORN_TOWER, c), 2400, Bot.TREK);
                 case "mooring" -> scene(sink, scene, () -> ruin(io.github.rowena151.endoverhaul.skylayer.SkyRuins.Kind.SLIPPED_MOORING, c), 2400, Bot.TREK);
+                // the newest places, on foot, in the water and on the wing (PlayPlaces)
+                case "moult", "boneshoals", "waters", "cliffglide", "cityaltar", "journey" -> PlayPlaces.scene(sink, scene, name, ax, az, perch, c);
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
                 // the sky's dungeons, their Trial Cores started as the bot comes in
                 case "aerie", "observatory" -> scene(sink, scene, () -> skyTrial(name.equals("aerie"), c), 4800, Bot.HUNT);
@@ -222,7 +226,7 @@ final class PlayTour {
     }
 
     /** One scene: put down kitted out as a player who has got this far would be, then left to the bot. */
-    private static void scene(VisualPassTour.Sink sink, String scene, Runnable place, int length, Bot how) {
+    static void scene(VisualPassTour.Sink sink, String scene, Runnable place, int length, Bot how, String... more) {
         List<String> kit = new ArrayList<>(List.of("gamemode spectator @s", "clear @s", "effect clear @s"));
         sink.add("play-" + scene + "-place", kit, 160, () -> {
             cut();
@@ -243,7 +247,10 @@ final class PlayTour {
             doorway = middle = null;
             sights.clear();
             route = null;
+            PlayPlaces.reset();
+            TourRoute.avoid.clear();
             opened = false;
+            linger = 0;
             lost = 0;
             breakCore = scene.startsWith(BREAK_CORE);
             breakVault = scene.startsWith(BREAK_VAULT);
@@ -265,6 +272,7 @@ final class PlayTour {
             gear.add("item replace entity @s armor.chest with elytra");
             gear.add("item replace entity @s hotbar.2 with firework_rocket[fireworks={flight_duration:1}] 64");
         }
+        gear.addAll(List.of(more));
         sink.add("play-" + scene + "-start", gear, length, () -> {
             var p = player();
             p.fallDistance = 0;
@@ -326,7 +334,7 @@ final class PlayTour {
         for (Mob m : end.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(48))) if (!company.contains(m)) m.discard();
     }
 
-    private static ServerPlayer player() {
+    static ServerPlayer player() {
         return server.getPlayerList().getPlayers().get(0);
     }
 
@@ -335,7 +343,7 @@ final class PlayTour {
     }
 
     /** On the ground at (x, z), or at the nearest land to it. */
-    private static void stand(double x, double z) {
+    static void stand(double x, double z) {
         for (int ring = 0; ring < 12; ring++)
             for (int k = 0; k < Math.max(1, ring * 6); k++) {
                 double a = k * Math.PI * 2 / Math.max(1, ring * 6);
@@ -357,7 +365,7 @@ final class PlayTour {
     }
 
     /** On the flattest open ground 26 to 62 blocks from the perch, where most of the tower crystals can be seen: a spot a player would pick to fight from. */
-    private static void arena(int[] perch) {
+    static void arena(int[] perch) {
         for (int cx = (perch[0] - 80) >> 4; cx <= (perch[0] + 80) >> 4; cx++) for (int cz = (perch[1] - 80) >> 4; cz <= (perch[1] + 80) >> 4; cz++) end.getChunk(cx, cz);
         List<EndCrystal> crystals = near(EndCrystal.class, perch);
         Vec3 best = null;
@@ -524,7 +532,7 @@ final class PlayTour {
     }
 
     /** Beside the nearest structure of this name (ours, or the End's own such as end_city), to walk about it; false if there is none. */
-    private static boolean structure(String name) {
+    static boolean structure(String name) {
         var all = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
         for (var id : List.of(EndOverhaul.id(name), net.minecraft.resources.ResourceLocation.withDefaultNamespace(name))) {
             var holder = all.getHolder(id).orElse(null);
@@ -666,8 +674,8 @@ final class PlayTour {
             in.leftImpulse = (left ? 1 : 0) - (right ? 1 : 0);
             in.up = forward;
             in.down = back;
-            in.jumping = jump && !crouch;
-            in.shiftKeyDown = crouch;
+            in.jumping = jump && !crouch && !sneak;
+            in.shiftKeyDown = crouch || sneak;
         });
         NeoForge.EVENT_BUS.addListener((PlaySoundEvent e) -> sound(e.getSound()));
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
@@ -694,7 +702,7 @@ final class PlayTour {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> dragonTick());
     }
 
-    private static synchronized void note(String kind, String what) {
+    static synchronized void note(String kind, String what) {
         PrintWriter out = log;
         if (out != null && end != null) out.println(end.getGameTime() + "\t" + kind + "\t" + what);
     }
@@ -726,6 +734,7 @@ final class PlayTour {
         blow(player());
         if (bot == Bot.WALK) lead(player());
         if (bot == Bot.TREK) trek(player());
+        PlayPlaces.serverTick(player());
         if (bot == Bot.SEEK || bot == Bot.GLIDE && perched != null) flight(player());
         // its chunk may have been away while the bot was dead: the one that stands there now
         if (core != null && where.isLoaded(core.getBlockPos()) && where.getBlockEntity(core.getBlockPos()) instanceof TrialCoreBlockEntity t) core = t;
@@ -811,10 +820,10 @@ final class PlayTour {
     }
 
     /** TREK: what is left to visit, the way to the first of it, and where the walk began. */
-    private static final List<BlockPos> sights = new java.util.concurrent.CopyOnWriteArrayList<>();
-    private static volatile List<Vec3> route;
-    private static volatile int leg;
-    private static int lost;
+    static final List<BlockPos> sights = new java.util.concurrent.CopyOnWriteArrayList<>();
+    static volatile List<Vec3> route;
+    static volatile int leg;
+    private static int lost, stay, stayLeg;
 
     /** On the islet the nearest ruin of this kind lies off, before its stepping stones, with its chest or urns to visit. */
     private static void ruin(io.github.rowena151.endoverhaul.skylayer.SkyRuins.Kind kind, Cluster c) {
@@ -856,6 +865,15 @@ final class PlayTour {
                 note("DROPS", b.isEmpty() ? "none left" : b.substring(1));
             }
             Vec3 to = on.get(Math.min(leg, on.size() - 1));
+            stay = leg == stayLeg && leg < on.size() ? stay + 1 : 0;
+            stayLeg = leg;
+            if (stay > 80) { // it can't make this step: another way round it
+                note("STUCK", String.format("at %.2f %.2f %.2f, can't step to %.1f %.1f %.1f", p.getX(), p.getY(), p.getZ(), to.x, to.y, to.z));
+                TourRoute.avoid.add(BlockPos.containing(to));
+                stay = 0;
+                route = null;
+                return;
+            }
             lost = p.getY() < to.y - 5 || p.position().distanceTo(to) > 6 ? lost + 1 : 0;
             if (lost > 60) {
                 note("LOST", String.format("at %.0f %.0f %.0f, step %d of %d", p.getX(), p.getY(), p.getZ(), leg, on.size()));
@@ -866,10 +884,11 @@ final class PlayTour {
             return;
         }
         if (!p.onGround() || end.getGameTime() % 10 != 0) return;
+        if (sight == null && PlayPlaces.next()) return;
         lost = 0;
         BlockPos to = sight == null ? BlockPos.containing(home) : sight, from = TourRoute.footing(end, BlockPos.containing(p.position().add(0, 0.1, 0)), 1);
-        var way = from == null ? null : TourRoute.find(end, from, to, sight == null ? 2 : 3.2);
-        note("ROUTE", (sight == null ? "back to " : "to ") + to.toShortString() + (way == null ? ": NO WAY" : ": " + way.size() + " steps"));
+        var way = from == null ? null : TourRoute.find(end, from, to, sight == null ? 2 : 4, PlayPlaces.level);
+        note("ROUTE", (sight == null ? "back to " : "to ") + to.toShortString() + (way == null ? ": NO WAY" + (from == null ? "" : " past " + TourRoute.nearest.toShortString()) : ": " + way.size() + " steps"));
         if (way == null) {
             if (sight == null) bot = Bot.STAND;
             else sights.remove(0);
@@ -890,9 +909,13 @@ final class PlayTour {
             return;
         }
         mc.options.keyUse.setDown(false);
-        List<Vec3> way = route;
-        if (way == null) return;
-        if (leg >= way.size()) {
+        Mob after = foe(mc, me, 4);
+        if (after != null) {
+            swing(mc, me, after);
+            return;
+        }
+        if (route == null) return;
+        if (along(mc, me)) {
             if (sights.isEmpty()) {
                 note("TREK", "back where it began");
                 bot = Bot.STAND;
@@ -901,12 +924,21 @@ final class PlayTour {
             BlockPos at = sights.get(0);
             look(me, Vec3.atCenterOf(at), 0.5F);
             me.getInventory().selected = 0;
-            if (mc.level.getBlockState(at).isAir()) {
+            if (linger > 0 && mc.level.getBlockState(at).isAir()) {
                 if (--linger > 0) { // up to what fell out of it
                     if (me.position().distanceTo(Vec3.atBottomCenterOf(at)) > 0.8) walk(mc, me, yawTo(me, Vec3.atCenterOf(at)));
                     return;
                 }
                 dug = 0;
+                sights.remove(0);
+                route = null;
+                return;
+            }
+            var there = mc.level.getBlockState(at);
+            if (!there.is(net.minecraft.world.level.block.Blocks.CHEST) && !there.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) {
+                note("REACHED", BuiltInRegistries.BLOCK.getKey(there.getBlock()) + " at " + at.toShortString());
+                if (there.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get()))
+                    mc.gameMode.useItemOn(me, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false));
                 sights.remove(0);
                 route = null;
                 return;
@@ -920,11 +952,18 @@ final class PlayTour {
             dig(mc, me, at);
             return;
         }
+    }
+
+    /** One tick along the way found; true at its end. */
+    static boolean along(Minecraft mc, LocalPlayer me) {
+        List<Vec3> way = route;
+        if (way == null) return false;
+        if (leg >= way.size()) return true;
         Vec3 to = way.get(leg), off = to.subtract(me.position());
         boolean vine = me.onClimbable();
         if (off.horizontalDistance() < 0.3 && Math.abs(off.y) < (vine ? 0.5 : 0.8)) {
             leg++;
-            return;
+            return leg >= way.size();
         }
         // on a vine: let go to slide, jump to climb; else straight at the next step, whatever lies beside it
         boolean plumb = vine && off.horizontalDistance() < 0.3;
@@ -932,7 +971,15 @@ final class PlayTour {
             aim(me, yawTo(me, to), 15, 0.6F);
             forward = Math.abs(Mth.wrapDegrees(yawTo(me, to) - me.getYRot())) < 25;
         }
-        jump = vine && off.y > 0.3 || me.onGround() && (off.y > 0.6 && off.horizontalDistance() < 1.6 || off.horizontalDistance() > 1.7 || me.horizontalCollision && forward);
+        jump = vine && off.y > 0.3 || me.onGround() && (off.y > 0.6 && off.horizontalDistance() < 1.6 || off.horizontalDistance() > 1.7 && forward && brink(me, off) || me.horizontalCollision && forward);
+        me.setSprinting(forward && off.horizontalDistance() > 2.2);
+        return false;
+    }
+
+    /** Whether the next stride that way would leave the ground: the place to leap from. */
+    private static boolean brink(LocalPlayer me, Vec3 off) {
+        Vec3 ahead = off.multiply(1, 0, 1).normalize().scale(0.25);
+        return me.level().noCollision(me, me.getBoundingBox().inflate(-0.25, 0, -0.25).move(ahead.x, -0.6, ahead.z));
     }
 
     private static int linger;
@@ -997,6 +1044,7 @@ final class PlayTour {
 
     private static void cut() {
         bot = Bot.OFF;
+        sneak = false;
         forward = back = jump = left = right = false;
         folder = null;
         onClient(() -> Minecraft.getInstance().options.keyUse.setDown(false));
@@ -1053,6 +1101,9 @@ final class PlayTour {
             case FEED -> feed(mc, me);
             case SEEK -> seek(mc, me);
             case TREK -> follow(mc, me);
+            case CHASE -> PlayPlaces.chase(mc, me);
+            case SWIM -> PlayPlaces.swim(mc, me);
+            case CLIFF -> PlayPlaces.cliff(mc, me);
             case LISTEN -> {
                 for (Entity e : mc.level.entitiesForRendering())
                     if (e instanceof Mob) {
@@ -1186,7 +1237,7 @@ final class PlayTour {
     }
 
     /** The nearest hostile that is after the player or has just hurt it. */
-    private static Mob foe(Minecraft mc, LocalPlayer me, double range) {
+    static Mob foe(Minecraft mc, LocalPlayer me, double range) {
         Mob best = null;
         for (Entity e : mc.level.entitiesForRendering())
             if (e instanceof Mob m && !(e instanceof ClusterDragon) && m.isAlive() && (m.isAggressive() || m == me.getLastHurtByMob() || m instanceof Enemy && me.hurtTime > 0)
@@ -1194,7 +1245,7 @@ final class PlayTour {
         return best;
     }
 
-    private static void swing(Minecraft mc, LocalPlayer me, Entity foe) {
+    static void swing(Minecraft mc, LocalPlayer me, Entity foe) {
         mc.options.keyUse.setDown(false);
         me.getInventory().selected = 0;
         look(me, foe.getBoundingBox().getCenter(), 0.5F);
@@ -1265,7 +1316,7 @@ final class PlayTour {
     }
 
     /** One tick of drawing the bow at a point and letting go once it is fully drawn. */
-    private static void shootAt(Minecraft mc, LocalPlayer me, Vec3 at) {
+    static void shootAt(Minecraft mc, LocalPlayer me, Vec3 at) {
         me.getInventory().selected = 1;
         aim(me, yawTo(me, at), arc(at.subtract(me.getEyePosition())), 0.6F);
         if (me.getUseItem().getItem() instanceof BowItem && ++drawTicks > 22) {
@@ -1375,7 +1426,7 @@ final class PlayTour {
     }
 
     /** Circles the fight ground on an elytra, rockets keeping it up, and is back in the air five seconds after being brought down. */
-    private static void glide(Minecraft mc, LocalPlayer me) {
+    static void glide(Minecraft mc, LocalPlayer me) {
         if (perched == null || home == null) return;
         if (!me.isFallFlying()) {
             downTicks = me.onGround() ? downTicks + 1 : 0;
@@ -1393,7 +1444,7 @@ final class PlayTour {
         }
     }
 
-    private static void lift() {
+    static void lift() {
         downTicks = 0;
         Vec3 to = perched;
         server.execute(() -> {
@@ -1433,7 +1484,7 @@ final class PlayTour {
     }
 
     /** Moves along {@code yaw} whatever way the player faces: jumps what it can, turns from ledges and walls. */
-    private static void walk(Minecraft mc, LocalPlayer me, float yaw) {
+    static void walk(Minecraft mc, LocalPlayer me, float yaw) {
         for (int i = 0; i < 12 && !safe(mc, me, yaw); i++) yaw = heading = Mth.wrapDegrees(heading + 30);
         if (!safe(mc, me, yaw)) return;
         float off = Mth.wrapDegrees(yaw - me.getYRot());
@@ -1466,16 +1517,16 @@ final class PlayTour {
         return true;
     }
 
-    private static float yawTo(LocalPlayer me, Vec3 at) {
+    static float yawTo(LocalPlayer me, Vec3 at) {
         return (float) (Mth.atan2(at.z - me.getZ(), at.x - me.getX()) * Mth.RAD_TO_DEG) - 90;
     }
 
-    private static void look(LocalPlayer me, Vec3 at, float share) {
+    static void look(LocalPlayer me, Vec3 at, float share) {
         Vec3 d = at.subtract(me.getEyePosition());
         aim(me, yawTo(me, at), (float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG), share);
     }
 
-    private static void aim(LocalPlayer me, float yaw, float pitch, float share) {
+    static void aim(LocalPlayer me, float yaw, float pitch, float share) {
         me.setYRot(me.getYRot() + Mth.wrapDegrees(yaw - me.getYRot()) * share);
         me.setXRot(me.getXRot() + (pitch - me.getXRot()) * share);
     }

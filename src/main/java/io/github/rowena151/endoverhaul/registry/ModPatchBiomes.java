@@ -40,6 +40,18 @@ public final class ModPatchBiomes {
             () -> new DuskcapBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).instrument(NoteBlockInstrument.BASS)
                     .strength(0.2F).sound(SoundType.WOOD).ignitedByLava().lightLevel(s -> s.getValue(DuskcapBlock.LIT) ? 11 : 0)));
     public static final DeferredItem<TooltipBlockItem> DUSKCAP_ITEM = ITEMS.register("duskcap", () -> new TooltipBlockItem(DUSKCAP.get(), new Item.Properties()));
+    /** The pale flesh of a Duskcap's stalk. */
+    public static final DeferredBlock<net.minecraft.world.level.block.RotatedPillarBlock> DUSKCAP_STEM = BLOCKS.register("duskcap_stem",
+            () -> new net.minecraft.world.level.block.RotatedPillarBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).instrument(NoteBlockInstrument.BASS)
+                    .strength(0.4F).sound(SoundType.WOOD).ignitedByLava()));
+    public static final DeferredItem<TooltipBlockItem> DUSKCAP_STEM_ITEM = ITEMS.register("duskcap_stem", () -> new TooltipBlockItem(DUSKCAP_STEM.get(), new Item.Properties()));
+    /** Little Duskcaps on the forest floor, one to three to a block: picked, cooked, or grown into a giant. */
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.patchbiome.DuskcapSproutBlock> DUSKCAP_SPROUTS = BLOCKS.register("duskcap_sprouts",
+            () -> new io.github.rowena151.endoverhaul.patchbiome.DuskcapSproutBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE)
+                    .instabreak().sound(SoundType.FUNGUS).noCollission().noOcclusion().offsetType(BlockBehaviour.OffsetType.XZ)
+                    .lightLevel(io.github.rowena151.endoverhaul.patchbiome.DuskcapSproutBlock::light)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+    public static final DeferredItem<TooltipBlockItem> DUSKCAP_SPROUTS_ITEM = ITEMS.register("duskcap_sprouts", () -> new TooltipBlockItem(DUSKCAP_SPROUTS.get(), new Item.Properties()));
     /** The Spore Puff (change plan Dec 20): a pod on Duskcap mycelium that bursts to lift you, then lets you down slowly. */
     public static final DeferredBlock<io.github.rowena151.endoverhaul.patchbiome.SporePuffBlock> SPORE_PUFF = BLOCKS.register("spore_puff",
             () -> new io.github.rowena151.endoverhaul.patchbiome.SporePuffBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE)

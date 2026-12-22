@@ -57,7 +57,7 @@ public final class BlockSounds {
         set(ModSounds.GROVE_SPROUT, "grove_sprout", "stable_grove_sprout", "unstable_grove_sprout");
         set(ModSounds.DRIFTVINE, "void_tendril");
         set(ModSounds.BREWER_CAGE, "culture_cauldron");
-        set(ModSounds.DUSKCAP, "duskcap", "spore_puff");
+        set(ModSounds.DUSKCAP, "duskcap", "duskcap_stem", "duskcap_sprouts", "spore_puff");
         set(ModSounds.HEARTVEIN, "heartvein", "pulse_pod", "dragon_heart", "breath_glazed_grazer_block");
         set(ModSounds.BREATHBLOOM, "culture_bloom", "breathbloom");
         set(ModSounds.BLEACHED_CORAL, "bleached_domain_coral*");

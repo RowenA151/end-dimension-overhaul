@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "endoverhaul:block/duskcap_stem"
+    },
+    "axis=x": {
+      "model": "endoverhaul:block/duskcap_stem",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "endoverhaul:block/duskcap_stem",
+      "x": 90
+    }
+  }
+}

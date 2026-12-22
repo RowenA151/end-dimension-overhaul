@@ -15,7 +15,7 @@ public final class OpenLandConfig {
     private static ModConfigSpec.DoubleValue RING_VOLUME, ISLET_MIN, ISLET_MAX, ISLET_SHARD, ISLET_ROOT, ISLET_ROOT_DEPTH, ISLET_TIP,
             FAN_LEAN, CRACK_COVER, CRACK_WIDTH, CRACK_GLOW, CLUSTER_LEAN, STACK_COVER, STACK_BEDS, STACK_SCOUR,
             CURL_H, CURL_COVER, TRACK_W, TRACK_COVER, CAIRN, CAIRN_FALLEN, CAIRN_LIT, GUST_DUST, GUST_SPEED, GUST_VOLUME, GUST_WASTES, GUST_OBSIDIAN, GUST_MARGIN, GUST_FRONT, GUST_BED, STACK_FIELD, STACK_LONE,
-            LIFT_PUSH, LIFT_CLIMB, LIFT_REACH, FIN, SPLIT, SPLIT_MIN, SPLIT_MAX, SPLIT_GAP, SPLIT_GLOW, SPLIT_HOARD, TRAIL, CAIRN_GREAT, PULSE_SPEED, THICKET_COVER, THICKET_LONE, THICKET_DENSITY;
+            LIFT_PUSH, LIFT_CLIMB, LIFT_REACH, LIFT_CARRY, LIFT_CARRY_PUSH, FIN, SPLIT, SPLIT_MIN, SPLIT_MAX, SPLIT_GAP, SPLIT_GLOW, SPLIT_HOARD, TRAIL, CAIRN_GREAT, PULSE_SPEED, THICKET_COVER, THICKET_LONE, THICKET_DENSITY;
     private static ModConfigSpec.IntValue RING, RING_GAP, TRAIL_MOST, FAN_MIN_H, FAN_MAX_H, FAN_MIN, FAN_MAX, FAN_FLOW, CRACK_SCALE, CLUSTER_MIN_H, CLUSTER_MAX_H, CLUSTER_MIN, CLUSTER_MAX, WIND, STACK_SCALE,
             CURL_LEN, CAIRN_RANGE, CAIRN_H, GUST_RANGE, GLINTS, GUST_PERIOD, FIN_MIN_H, FIN_MAX_H, PULSE_RANGE, CAIRN_GREAT_H, PULSE_PERIOD, PULSE_MOTES, THICKET_SCALE;
 
@@ -66,6 +66,8 @@ public final class OpenLandConfig {
         LIFT_PUSH = b.comment("Speed upward it gives a glider each tick at a gust's height, blocks a tick (0: no wind lift).").defineInRange("push", 0.05, 0.0, 1.0);
         LIFT_CLIMB = b.comment("Fastest it makes a glider climb, blocks a tick.").defineInRange("climb", 0.35, 0.0, 2.0);
         LIFT_REACH = b.comment("Farthest over the wall's top it is felt, blocks.").defineInRange("reach", 28.0, 7.0, 128.0);
+        LIFT_CARRY = b.comment("Speed over the ground it keeps a glider up to, the way they look, blocks a tick (0: it only lifts, and a glider it holds up slows to a stop).").defineInRange("carry", 0.7, 0.0, 2.0);
+        LIFT_CARRY_PUSH = b.comment("Speed the way they look it gives such a glider each tick at a gust's height, blocks a tick.").defineInRange("carryPush", 0.03, 0.0, 1.0);
         b.pop();
         b.comment("What the wind has done to the Ribbons.").push("ribbons");
         FIN = b.comment("Chance that a chunk tries a wind fin, a tall blade of rock edge-on to the wind (one stands only where its spot lies on a strip).").defineInRange("finChance", 0.17, 0.0, 1.0);
@@ -180,6 +182,8 @@ public final class OpenLandConfig {
 
     public static double liftPush() { return get(LIFT_PUSH, 0.05); }
     public static double liftClimb() { return get(LIFT_CLIMB, 0.35); }
+    public static double liftCarry() { return get(LIFT_CARRY, 0.7); }
+    public static double liftCarryPush() { return get(LIFT_CARRY_PUSH, 0.03); }
     public static double liftReach() { return get(LIFT_REACH, 28.0); }
     public static double finChance() { return get(FIN, 0.17); }
     public static int finMinHeight() { return Math.min(get(FIN_MIN_H, 9), get(FIN_MAX_H, 17)); }

@@ -246,6 +246,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
             for (Rasp o : server.getEntitiesOfClass(Rasp.class, getBoundingBox().inflate(RaspConfig.alarm()), o -> o != this && o.mode() == LYING && o.scared == 0)) o.startle(14 + random.nextInt(14));
             return;
         }
+        if (modeTicks % 20 == 0 && tempter(server) instanceof Player p && toFood(server, p)) return;
         if (modeTicks < stay) return;
         stay = Mth.nextInt(random, RaspConfig.stayMin(), RaspConfig.stayMax());
         modeTicks = 0;
@@ -281,6 +282,22 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     @Nullable
     private Player tempter(ServerLevel server) {
         return server.getNearestPlayer(getX(), getY(), getZ(), RaspConfig.tempt(), e -> e instanceof Player p && !p.isSpectator() && holdsFood(p));
+    }
+
+    /** Off to a hold within reach of {@code p}, who holds what it eats, unless it or another is there already. Public for tests. */
+    public boolean toFood(ServerLevel server, Player p) {
+        double close = RaspConfig.temptClose();
+        // only one that would take it, and not to somebody who has one already
+        if (close <= 0 || !hungry() || friend() != null || carriedBy(p) != null || !server.getEntitiesOfClass(Rasp.class, getBoundingBox().inflate(RaspConfig.tempt() * 2),
+                o -> o.mode() != CARRIED && (o.mode() == GLIDING && o.length > 0 && o.toHost == null ? o.to : o.middle()).distanceTo(p.getEyePosition()) < close + 0.5).isEmpty()) return false;
+        Vec3 eye = p.getEyePosition();
+        for (int i = 0; i < 16; i++) {
+            Vec3 way = Vec3.directionFromRotation(random.nextFloat() * 110 - 20, random.nextFloat() * 360);
+            BlockHitResult hit = clip(eye, eye.add(way.scale(close)));
+            if (hit.getType() == HitResult.Type.BLOCK && hit.getDirection() != Direction.DOWN && hit.getLocation().distanceToSqr(eye) > 1 && holds(level(), hit.getLocation(), hit.getDirection())
+                    && glideTo(hit.getLocation(), hit.getDirection(), null)) return true;
+        }
+        return false;
     }
 
     private static boolean holdsFood(Player p) {

@@ -93,6 +93,7 @@ public final class LifeRules {
         s.add(ModUnder.BREATHING_SLATE.get());
         s.add(ModBloom.BREATHBLOOM.get());
         s.add(ModPatchBiomes.DUSKCAP.get());
+        s.add(ModPatchBiomes.DUSKCAP_SPROUTS.get());
         cares = s;
         return s;
     }
@@ -265,6 +266,12 @@ public final class LifeRules {
             Set<BlockPos> cluster = settleCap(level, pos, spot.lookAt != null ? spot.lookAt : p -> spot.look, changed);
             if (spot.capsDone != null) spot.capsDone.addAll(cluster);
             return changed[0];
+        }
+        if (b == ModPatchBiomes.DUSKCAP_SPROUTS.get()) {
+            boolean glow = LifeLook.glow(spot.look);
+            if (s.getValue(DuskcapBlock.LIT) == glow) return 0;
+            level.setBlock(pos, s.setValue(DuskcapBlock.LIT, glow), Block.UPDATE_CLIENTS);
+            return 1;
         }
         // A Breathbloom re-reads its domain on its own tick: wake that tick when it shows the wrong state.
         if (b == ModBloom.BREATHBLOOM.get()) {

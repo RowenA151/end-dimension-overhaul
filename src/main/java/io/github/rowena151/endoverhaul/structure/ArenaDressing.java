@@ -93,7 +93,7 @@ final class ArenaDressing {
             case LANTERN_CRYPT -> new BlockState[] {b(ModGround.VOID_SLATE_TILES.get()), b(Blocks.END_STONE_BRICKS), b(ModGround.VOID_SLATE_BRICKS.get())};
             case CHIME_WARREN -> new BlockState[] {b(Blocks.CALCITE), b(Blocks.AMETHYST_BLOCK), b(Blocks.AMETHYST_BLOCK)};
             case HOLLOW_PITH -> new BlockState[] {b(ModChorusWood.STRIPPED_CHORUS_PITH.get()), b(ModChorusWood.CHORUS_PLANKS.get()), b(ModChorusWood.CHORUS_WOOD.get())};
-            case SPOREHALL -> new BlockState[] {b(ModGround.CHORUS_LOAM.get()), b(ModEndStone.MOSSY_END_STONE_BRICKS.get()), b(Blocks.MUSHROOM_STEM)};
+            case SPOREHALL -> new BlockState[] {b(ModGround.CHORUS_LOAM.get()), b(ModEndStone.MOSSY_END_STONE_BRICKS.get()), b(ModPatchBiomes.DUSKCAP_STEM.get())};
             case CHAIN_FORGE -> new BlockState[] {b(ModGround.POLISHED_VOID_SLATE.get()), b(Blocks.OBSIDIAN), b(Blocks.OBSIDIAN)};
             case DROWNED_CISTERN -> new BlockState[] {b(ModEndStone.MOSSY_END_STONE_BRICKS.get()), b(ModGround.VOID_SLATE_BRICKS.get()), b(ModUnder.WEEPING_STONE.get())};
             case DROWNED_CURTAIN -> new BlockState[] {b(ModGround.VOID_SLATE_BRICKS.get()), b(ModWorldgen.TENDRIL_MAT.get()), b(ModGround.VOID_SLATE.get())};
@@ -448,7 +448,7 @@ final class ArenaDressing {
 
     /** Sporehall: a ring of giant Duskcaps whose caps close over the arena like a hall's roof. */
     private void spores() {
-        BlockState stem = b(Blocks.MUSHROOM_STEM);
+        BlockState stem = b(ModPatchBiomes.DUSKCAP_STEM.get());
         for (int i = 0; i < 7; i++) {
             double a = back + Math.PI + 0.62 + i * (Math.PI * 2 - 1.24) / 6 + (p.rand(2400 + i) - 0.5) * 0.12;
             double r = 11.3 + p.rand(2410 + i) * 1.4;

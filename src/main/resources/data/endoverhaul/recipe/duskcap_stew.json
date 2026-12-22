@@ -2,9 +2,14 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "endoverhaul:duskcap"
-    },
+    [
+      {
+        "item": "endoverhaul:duskcap"
+      },
+      {
+        "item": "endoverhaul:duskcap_sprouts"
+      }
+    ],
     {
       "item": "minecraft:chorus_fruit"
     },
