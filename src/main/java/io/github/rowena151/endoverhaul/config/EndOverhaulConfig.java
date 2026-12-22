@@ -2072,6 +2072,7 @@ public final class EndOverhaulConfig {
         ANIM_SLOT = b.comment("Ticks each pick of a creature's idle lasts before it may change to another (each creature changes at its own moment).").defineInRange("idleSlotTicks", 200, 20, 12000);
         ANIM_MAIN = b.comment("Chance a pick is the creature's main idle rather than one of its variations.").defineInRange("idleMainShare", 0.4, 0.0, 1.0);
         ANIM_LIFE = b.comment("Whether creatures get the life layer over their clips (client): heads that look at you, breathing, blinking, tails and tendrils that trail their motion.").define("lifeLayer", true);
+        CLIP_EASE = b.comment("Ticks a creature takes to ease out of a clip that ends or is cut short: a greeting, a blow, a flinch (client; 0: it jumps back at once).").defineInRange("clipEaseTicks", 5, 0, 40);
         ANIM_LIFE_STRENGTH = b.comment("How strongly the life layer moves creatures (1 as made; 0.5 calmer; 2 exaggerated).").defineInRange("lifeStrength", 1.0, 0.0, 3.0);
         ANIM_GRIP = b.comment("Crawlers within this many blocks of you lean round edges and corners, and each foot finds its own hold on uneven ground (client; 0: only their clips move them).").defineInRange("crawlerGripRange", 40.0, 0.0, 256.0);
         STIR_CHANCE = b.comment("Chance per second that a calm dragon curled up on its perch stirs: it gets up, looks about, stretches, and lies down again.").defineInRange("dragonStirChance", 0.01, 0.0, 1.0);
@@ -3875,6 +3876,8 @@ public final class EndOverhaulConfig {
     public static double animIdleMainShare() { return safeD(ANIM_MAIN, 0.4); }
     private static ModConfigSpec.BooleanValue ANIM_LIFE;
     private static ModConfigSpec.DoubleValue ANIM_LIFE_STRENGTH, ANIM_GRIP, CRAWLER_LEDGE;
+    private static ModConfigSpec.IntValue CLIP_EASE;
+    public static int clipEaseTicks() { return safe(CLIP_EASE, 5); }
     public static boolean animLife() { return safeB(ANIM_LIFE, true); }
     public static double crawlerGripRange() { return safeD(ANIM_GRIP, 40.0); }
     public static double animLifeStrength() { return safeD(ANIM_LIFE_STRENGTH, 1.0); }

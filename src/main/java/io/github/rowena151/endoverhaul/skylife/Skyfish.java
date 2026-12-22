@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.skylife;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.alive.FishCompany;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.config.SkyFlyersConfig;
@@ -43,17 +44,17 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * ({@link #FLEE}) and closes up again. A player gliding among them is carried ({@link Slipstream}). Wild ones are not
  * saved; a named or egg-spawned one is, with its patch.
  */
-public class Skyfish extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
+public class Skyfish extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, FishCompany.Shoaler {
     /** What skyfish scatter from: dragons and Wyrms. */
     public static final TagKey<EntityType<?>> FLEE = TagKey.create(Registries.ENTITY_TYPE, EndOverhaul.id("skyfish_flee"));
     private static final EntityDataAccessor<Boolean> DARTING = SynchedEntityData.defineId(Skyfish.class, EntityDataSerializers.BOOLEAN);
     /** An egg-spawned fish joins a school whose patch holds it, up to this many fish. */
     private static final int SCHOOL_MAX = 40;
-    /** Ticks from one of a Moonfish's antics to the next; the longest (`blow`, 5 s) fits in the part it hangs still. */
-    private static final int ANTIC = 200;
+    /** Ticks from one coast of a fish's to the next; its longest idle (a Gloamfish's `glide_angle`, 5.1 s) fits in the part it coasts. */
+    private static final int COAST = 200;
 
     public enum Species {
-        SKYRAY("bank", 14, 0.55), MOONFISH("puff", 5, 0.65), SKYLANCE("roll", 9, 0.45), GLOAMFISH("flare", 4, 0.7);
+        SKYRAY("bank", 14, 0.55), MOONFISH("puff", 5, 0.45), SKYLANCE("roll", 9, 0.45), GLOAMFISH("flare", 4, 0.44);
 
         /** Its idle clip, and how much of its time it swims rather than glides. */
         final String idle;
@@ -98,6 +99,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     @Nullable
     private SkyHome home;
     private Vec3 slot = Vec3.ZERO;
+    private final FishCompany company = new FishCompany(this);
     private float bob;
 
     public Skyfish(EntityType<? extends Skyfish> type, Level level, Species species) {
@@ -107,7 +109,19 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         swim = Anims.loop(m, "swim");
         dart = Anims.loop(m, "dart");
         death = Anims.hold(m, "death");
-        glide = species == Species.MOONFISH ? Anims.idles(m, "glide", species.idle, "blow", "tumble", "lap", "dizzy") : Anims.idles(m, "glide", species.idle);
+        glide = switch (species) {
+            case SKYRAY -> Anims.idles(m, "glide", species.idle, "glide_skim", "glide_shiver");
+            case MOONFISH -> Anims.idles(m, "glide", species.idle, "blow", "tumble", "lap", "dizzy");
+            case SKYLANCE -> Anims.idles(m, "glide", species.idle, "glide_fan", "glide_slash");
+            case GLOAMFISH -> Anims.idles(m, "glide", species.idle, "glide_angle", "glide_flicker", "glide_yawn");
+        };
+        // it points its own nose: the usual look control would level it off again every tick
+        lookControl = new net.minecraft.world.entity.ai.control.LookControl(this) {
+            @Override
+            protected boolean resetXRotOnTick() {
+                return false;
+            }
+        };
         setNoGravity(true);
         var hp = getAttribute(Attributes.MAX_HEALTH);
         if (hp != null && hp.getBaseValue() != SkyFlyersConfig.fishHealth()) {
@@ -134,6 +148,16 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(DARTING, false);
+    }
+
+    @Override
+    public FishCompany company() {
+        return company;
+    }
+
+    @Override
+    public boolean calm() {
+        return !darting() && !isPassenger();
     }
 
     /** Whether it is fleeing something. */
@@ -296,6 +320,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         long now = sl.getGameTime();
         boolean scared = school.scared(now);
         if (darting() != scared) entityData.set(DARTING, scared);
+        company.tick(sl);
         Vec3 v = getDeltaMovement(), want;
         if (scared && school.threat() != null) {
             // Every fish its own way out, all of them away from what came.
@@ -557,6 +582,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
             state.setControllerSpeed(pose == swim || pose == dart ? Anims.gait(this, pose == dart ? 13 : species.speed() * 22, 0.7F, 1.7F) : 1.0F);
             return state.setAndContinue(pose);
         }));
+        controllers.add(Anims.shoalMoods(this, species.id(), f -> !f.calm()));
         controllers.add(Anims.actions(this, species.id(), "hurt"));
     }
 
@@ -566,10 +592,8 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         if (tour != null) return Anims.loopOrHold(species.id(), tour);
         if (darting()) return dart;
         // Swim a few strokes, then glide a while: each fish at its own time.
-        if (species == Species.MOONFISH) // a Moonfish then mostly gets up to something
-            return io.github.rowena151.endoverhaul.anim.IdleCycle.phase(level().getGameTime(), getUUID().hashCode(), ANTIC) < 0.45 ? swim : glide.pick(this, ANTIC, 0.2);
-        long t = level().getGameTime() + (getUUID().hashCode() & 0xFF);
-        return t % 200 < 200 * species.swims ? swim : glide.pick(this);
+        // A Moonfish then mostly gets up to something.
+        return Anims.strokes(this, COAST, species.swims) ? swim : glide.pick(this, COAST, species == Species.MOONFISH ? 0.2 : 0.4);
     }
 
     @Override
