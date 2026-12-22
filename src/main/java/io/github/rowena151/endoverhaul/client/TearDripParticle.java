@@ -77,7 +77,7 @@ public class TearDripParticle extends TextureSheetParticle {
         @Override
         public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double vx, double vy, double vz) {
             TearDripParticle p = new TearDripParticle(level, x, y, z, sprites);
-            if (dx != 0 || dy != 0 || dz != 0) p.spray(dx, dy, dz);
+            if (vx != 0 || vy != 0 || vz != 0) p.spray(vx, vy, vz);
             return p;
         }
     }
