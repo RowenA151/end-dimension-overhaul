@@ -21,7 +21,7 @@ Set in italics, one line at a time, starting a moment after the sound. They are 
 4. They count where a person would say how they feel.
 5. Looking at something is how they ask its name.
 6. Islands are "stones". A visitor is a number, small and quick.
-7. Short plain sentences. No contractions, idioms, jokes, sayings, advice, politeness or "please". They say what is there.
+7. Short plain sentences. No contractions, idioms, jokes, sayings, politeness or "please". They say what is there, or give a bare order ("Stand behind stone.").
 8. Not mystical either. No prophecy, no "ancient", no riddles. The strangeness is in what they notice.
 
 Rules 3, 5 and 6 come from the lore series' mourner. Its hands arriving before it does is that series' own; use it freely.
