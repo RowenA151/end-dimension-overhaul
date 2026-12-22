@@ -76,16 +76,17 @@ def standing(root, edge, seed, glow=0.4, col=(0x3F, 0xE6, 0xD2), rays=2, cut=1.4
 class Look:
     """What a Wyrm is covered in."""
 
-    def __init__(self, hide, fine, belly, plates, scales, fin, bone):
-        self.hide, self.fine, self.belly, self.plates, self.scales, self.fin, self.bone = hide, fine, belly, plates, scales, fin, bone
+    def __init__(self, hide, fine, belly, plates, scales, fin, bone, sail=None):
+        self.hide, self.fine, self.belly, self.plates, self.scales, self.fin, self.bone, self.sail = hide, fine, belly, plates, scales, fin, bone, sail
 
 
-def link(m, i, parent, at, size, L, look, fin=0.0, scale=1.0, flank=True, name=None):
+def link(m, i, parent, at, size, L, look, fin=0.0, scale=1.0, flank=True, sail=0.0, back=True):
     """One link of the body, growing back from `at`: a rounded trunk, belly plate, a shingled plate over its back, two
-    along each flank, and its loose parts as bones of their own."""
+    along each flank, and its loose parts as bones of their own. sail: how high a fin of skin stands along its spine; back
+    False leaves its back bare (a saddle goes there)."""
     x, y, z = at
     w, h = size
-    b = m.bone(name or "body_%d" % i, parent, at)
+    b = m.bone("body_%d" % i, parent, at)
     b.cube([-w * 0.42, y - h / 2, z - OVER], [w * 0.84, h, L + OVER], look.hide)
     b.cube([-w / 2, y - h * 0.34, z - OVER * 0.8], [w, h * 0.66, L + OVER * 0.8], look.fine)
     b.cube([-w * 0.33, y - h / 2 - 0.55, z - 0.4], [w * 0.66, 1.1, L + 0.9], look.belly, rotation=[-5, 0, 0], pivot=[0, y - h / 2, z])
@@ -95,14 +96,18 @@ def link(m, i, parent, at, size, L, look, fin=0.0, scale=1.0, flank=True, name=N
             b.cube([sx * w * 0.47 - 0.3, y - h * 0.36, z + 1.0], [0.6, h * 0.34, L + 0.9], look.plates[(i + 1) % 2], rotation=[0, 9 * sx, 12 * sx], pivot=[sx * w * 0.47, y - h * 0.2, z])
     s = m.bone("spine_%d" % i, b, (0, y + h / 2 - 0.3, z + 0.3))
     top = y + h / 2
-    s.cube([-w * 0.3, top - 0.5, z - 0.2], [w * 0.6, 0.9, L + 2.0], look.plates[i % 2], rotation=[9, 0, 0], pivot=[0, top, z])
-    if scale > 0:
-        k = scale * (0.86 + 0.28 * (i % 2))
-        p = ray(s, (0, top + 0.1, z + 0.6), 4.0 * k, 1.5 * min(1, w / 5), look.scales[0], 34, 0, 1, h=2.0 * k)
-        ray(s, tuple(a + (c - a) * 0.8 for a, c in zip((0, top + 0.1, z + 0.6), p)), 2.9 * k, 0.9 * min(1, w / 5), look.scales[1], 20, 0, 1, h=1.3 * k)
-        if w > 4.4:
-            for sx in (-1, 1):
-                ray(s, (w * 0.23 * sx, top - 0.3, z + 0.4), 3.2 * k, 0.9, look.scales[0], 24, 16, sx, h=1.2)
+    if back:
+        s.cube([-w * 0.3, top - 0.5, z - 0.2], [w * 0.6, 0.9, L + 2.0], look.plates[i % 2], rotation=[9, 0, 0], pivot=[0, top, z])
+        if scale > 0:
+            k = scale * (0.86 + 0.28 * (i % 2))
+            p = ray(s, (0, top + 0.1, z + 0.6), 4.0 * k, 1.5 * min(1, w / 5), look.scales[0], 34, 0, 1, h=2.0 * k)
+            ray(s, tuple(a + (c - a) * 0.8 for a, c in zip((0, top + 0.1, z + 0.6), p)), 2.9 * k, 0.9 * min(1, w / 5), look.scales[1], 20, 0, 1, h=1.3 * k)
+            if w > 4.4:
+                for sx in (-1, 1):
+                    ray(s, (w * 0.23 * sx, top - 0.3, z + 0.4), 3.2 * k, 0.9, look.scales[0], 24, 16, sx, h=1.2)
+        if sail:
+            s.cube([-0.1, top + 0.2, z - 0.2], [0.2, sail, L + 1.4], look.sail(i), rotation=[7, 0, 0], pivot=[0, top, z])
+            ray(s, (0, top, z + 0.2), sail + 1.6, 0.5, look.bone, 62, 0, 1, h=0.6)
     if fin:
         for side, sx in (("left", 1), ("right", -1)):
             f = m.bone("fin_%s_%d" % (side, i), b, (sx * w * 0.48, y - h * 0.18, z))
