@@ -50,7 +50,7 @@ costs a few hash lookups (`SkyLayout.shapesNear`); an empty sky section stays a 
   pieces still drifting in the gaps, a few End Rod lamps on top), stepped up and down by at most 5, a one-block spoke from the inner ring to a platform under the **Fixed Star**, which hangs in a crown of
   End Rods.
 - **Brood rocks** (Wyrm Cradle): small rocks shaped as a nest: a bowl lined with Breath Moss, a woven lip of End Stone
-  Bricks and obsidian, curved tusks closing over 3-5 natural Wyrm Eggs. The feature starts each egg's clock (world gen skips
+  Bricks and obsidian, curved tusks closing over 3-5 natural Wyrm Eggs. The feature lays them `fresh`: an egg's first tick starts its clock (world gen skips
   `onPlace`). In a living domain the eggs hatch, so Wyrms come down out of the sky.
 - **Shoals chains** (`shoals`): at most one per `shoalCell` 144 square at `shoalChance` 0.6, each 5-9 islets
   (`shoalChainMin/Max`) a hop of `shoalGapMin`-`shoalGapMax` (4-9) blocks apart, winding, one or two large among stepping
@@ -72,7 +72,7 @@ costs a few hash lookups (`SkyLayout.shapesNear`); an empty sky section stays a 
   survival player without `minecraft:end/kill_dragon` (slay any cluster dragon) who glides above the floor is caught by
   the dragon's chain (`Grounding.chainGround`: elytra folded, drawn down, no fall damage) and the veil catch; a thermal
   only buoys them at the floor. Elder Wyrm riders and Lift Pads are not held: they are earned.
-- **Breath Thermals** (`thermals`): beside up to `thermalsMax` of the Roost's satellite crags, 3 x 3 columns from
+- **Breath Thermals** (`thermals`): beside up to `thermalsMax` of the Roost's satellite crags, off the rim where no crag or causeway blocks the way up, 3 x 3 columns from
   `thermalBottom` 176 (the storm deck's top) to 4 over the crag. While the domain's dragon lives they lift at
   `thermalRise` 0.5 b/t; while it fights (hurt within `thermalFightTicks`) they drag down at `thermalDowndraft` 0.6.
   `ThermalSync` tells players within `thermalViewDistance` 288 of a Roost where they stand and which way they blow, once

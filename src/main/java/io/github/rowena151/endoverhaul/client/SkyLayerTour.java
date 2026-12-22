@@ -168,6 +168,7 @@ final class SkyLayerTour {
         sink.add("skyx-thermal-foot", List.of(), 140, () -> eye(t[0] + Math.cos(a) * 34, SkyConfig.thermalBottom() + 16, t[1] + Math.sin(a) * 34, t[0], SkyConfig.thermalBottom() + 8, t[1]));
         sink.add("skyx-thermal-ground", List.of(), 140, () -> eye(t[0] + Math.cos(a) * 70, 110, t[1] + Math.sin(a) * 70, t[0], SkyConfig.thermalBottom() + 10, t[1]));
         sink.add("skyx-thermal-near", List.of(), 140, () -> eye(t[0] + Math.cos(a) * 14, t[2] - 12, t[1] + Math.sin(a) * 14, t[0], t[2] - 8, t[1]));
+        sink.add("skyx-thermal-inside", List.of(), 100, () -> eye(t[0] + 0.5, t[2] - 40, t[1] + 0.5, t[0] + 0.5 + Math.cos(a) * 10, t[2] - 36, t[1] + 0.5 + Math.sin(a) * 10));
         // as it looks while the dragon fights (told to the client by hand: no fight is staged)
         sink.add("skyx-thermal-fight", List.of(), 60, () -> {
             var v = ThermalSync.client;

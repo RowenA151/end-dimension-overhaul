@@ -29,6 +29,9 @@ public final class ThermalView {
     private static final float[] UP = {0x3F / 255F, 0xE6 / 255F, 0xD2 / 255F}, UP_TIP = {0xC8 / 255F, 1.0F, 0xF6 / 255F};
     private static final float[] DOWN = {0x7A / 255F, 0x5C / 255F, 0xE6 / 255F}, DOWN_TIP = {0xD8 / 255F, 0xCC / 255F, 1.0F};
     private static final int RING = 20;
+    /** The wall round an eye in the column: this many steps of so many blocks up and down from it. */
+    private static final int WALL = 10;
+    private static final float WALL_STEP = 1.6F;
     private static final float[] COS = new float[RING + 1], SIN = new float[RING + 1];
 
     static {
@@ -89,6 +92,7 @@ public final class ThermalView {
                 sheet(h0, h1, sx, sz, 3.2F, a0 * 0.30F * in, a1 * 0.30F * in, body);
                 sheet(h0, h1, sx, sz, 1.1F, a0 * 0.34F * in, a1 * 0.34F * in, tip);
             }
+            if (in < 1) round((float) (camY - bottom), tall, 1 - in, body, tip);
             // the streaks: each climbs its own line up the column, winding slowly, bright at its head
             int n = SkyConfig.thermalStreaks();
             float thin = Math.max(0.035F, d * 0.0011F);
@@ -128,6 +132,31 @@ public final class ThermalView {
             // where it lets go, over the crag: one ring opening out
             float t = (float) ((time * 0.5) % 1);
             hoop(tall - 4 + 4 * t, 1.7F + 1.6F * t, 1.8F + 1.9F * t, 0.4F, glow * 0.6F * (1 - t) * seen(tall), tip);
+        }
+
+        /** The column's wall as seen from in it or right beside it ({@code k} 1 inside): veils of breath winding up all round the eye. */
+        private void round(float eye, float tall, float k, float[] body, float[] tip) {
+            for (int p = -WALL; p < WALL; p++) {
+                float h0 = eye + p * WALL_STEP, h1 = h0 + WALL_STEP;
+                if (h0 < 0 || h1 > tall) continue;
+                for (int i = 0; i < RING; i++) {
+                    wall(eye, h0, i, tall, k, body, tip);
+                    wall(eye, h0, i + 1, tall, k, body, tip);
+                    wall(eye, h1, i + 1, tall, k, body, tip);
+                    wall(eye, h1, i, tall, k, body, tip);
+                }
+            }
+        }
+
+        private void wall(float eye, float h, int i, float tall, float k, float[] body, float[] tip) {
+            double a = i % RING * Math.PI * 2 / RING, up = down ? -time : time;
+            float veil = (float) (0.5 + 0.3 * Math.sin(2 * a + h * 0.22 - up * 2.2) + 0.2 * Math.sin(3 * a - h * 0.41 + up * 3.7));
+            veil *= veil;
+            float off = Math.abs(h - eye) / (WALL * WALL_STEP), ends = Mth.clamp(h / 8, 0, 1) * Mth.clamp((tall - h) / 10, 0, 1);
+            float al = glow * k * seen(h) * ends * (0.05F + 0.5F * veil) * (1 - off * off);
+            float t = veil * 0.6F;
+            b.addVertex(x + COS[i] * 1.9F, y(h), z + SIN[i] * 1.9F).setColor(Mth.lerp(t, body[0], tip[0]), Mth.lerp(t, body[1], tip[1]), Mth.lerp(t, body[2], tip[2]),
+                    Mth.clamp(al, 0, 1));
         }
 
         /** The shaft's strength up its height: full at the foot, easing off to the top. */

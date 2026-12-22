@@ -102,7 +102,7 @@ public final class SkyConfig {
         THERMAL_BOTTOM = b.comment("Breath Thermals: lowest y (the storm deck's top).").defineInRange("thermalBottom", 176, 0, 440);
         THERMAL_RISE = b.comment("Breath Thermals: rising speed, blocks a tick.").defineInRange("thermalRise", 0.5, 0.05, 4.0);
         THERMAL_DOWN = b.comment("Breath Thermals: downdraft speed while the dragon fights, blocks a tick.").defineInRange("thermalDowndraft", 0.6, 0.0, 4.0);
-        THERMAL_VIEW = b.comment("Client: Breath Thermals are drawn within this many blocks (0: never).").defineInRange("thermalViewDistance", 288, 0, 1024);
+        THERMAL_VIEW = b.comment("Breath Thermals are drawn within this many blocks (0: never). The server tells players this near a Roost where they stand.").defineInRange("thermalViewDistance", 288, 0, 1024);
         THERMAL_STREAKS = b.comment("Client: streaks of light in one Breath Thermal.").defineInRange("thermalStreaks", 72, 0, 512);
         THERMAL_GLOW = b.comment("Client: how bright a Breath Thermal is drawn (0 none, 1 full).").defineInRange("thermalGlow", 1.0, 0.0, 1.0);
         THERMAL_FIGHT = b.comment("Breath Thermals: ticks after the dragon was last hurt that it counts as fighting.").defineInRange("thermalFightTicks", 600, 0, 24000);

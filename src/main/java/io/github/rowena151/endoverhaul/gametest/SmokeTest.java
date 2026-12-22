@@ -2452,7 +2452,7 @@ public final class SmokeTest {
                 if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModDragon.SCALE_PILE.get())) scales++;
             }
             require(scales == p.nestScalePiles(), "the Elder Perch's nest holds " + scales + " Scale Piles");
-            // the Breath Thermals stand in open air, so what the client draws is a way up
+            // the client is told of every Breath Thermal
             var living = io.github.rowena151.endoverhaul.skylayer.ThermalSync.view(end, main.x(), main.z());
             require(living.columns().length == roost.thermals().size() * 4, "the client is told of " + living.columns().length / 4 + " of " + roost.thermals().size() + " thermals");
             // a brood rock's eggs have their clocks running

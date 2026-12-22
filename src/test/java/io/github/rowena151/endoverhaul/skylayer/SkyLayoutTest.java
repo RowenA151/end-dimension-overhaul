@@ -140,6 +140,22 @@ class SkyLayoutTest {
     }
 
     @Test
+    void thermalsRiseThroughOpenSky() {
+        for (long seed : new long[] {20261214L, 4, 7}) {
+            ClusterLattice l = lattice(seed);
+            for (int i = -2; i <= 2; i++) {
+                SkyLayout.Roost r = SkyLayout.roost(l, P, l.cluster(i, 1));
+                for (int[] t : r.thermals())
+                    for (int cx = (t[0] - 1) >> 4; cx <= (t[0] + 1) >> 4; cx++)
+                        for (int cz = (t[1] - 1) >> 4; cz <= (t[1] + 1) >> 4; cz++)
+                            for (SkyShapes.Shape s : SkyLayout.shapesNear(l, P, cx * 16, cz * 16))
+                                s.fill(cx * 16, cz * 16, (x, y, z, m) -> assertFalse(Math.abs(x - t[0]) <= 1 && Math.abs(z - t[1]) <= 1,
+                                        () -> m + " at " + x + "," + y + "," + z + " blocks a thermal"));
+            }
+        }
+    }
+
+    @Test
     void shoalsLieInChainsAHopApart() {
         ClusterLattice l = lattice(20261214L);
         int chains = 0, islets = 0, crystals = 0;

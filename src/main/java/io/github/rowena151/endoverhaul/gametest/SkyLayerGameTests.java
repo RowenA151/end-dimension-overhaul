@@ -88,6 +88,19 @@ public final class SkyLayerGameTests {
         h.succeed();
     }
 
+    /** A world-gen Wyrm Egg's first tick, which comes at once, only starts its clock: it doesn't crack it. */
+    @GameTest(template = "empty5")
+    public static void aFreshEggWaitsItsFullTime(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 1, 2);
+        var egg = io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get();
+        h.setBlock(at, egg.defaultBlockState().setValue(io.github.rowena151.endoverhaul.entity.WyrmEggBlock.FRESH, true));
+        h.getBlockState(at).tick(h.getLevel(), h.absolutePos(at), h.getLevel().random);
+        h.assertFalse(h.getBlockState(at).getValue(io.github.rowena151.endoverhaul.entity.WyrmEggBlock.FRESH), "its clock never started");
+        h.assertTrue(h.getBlockState(at).getValue(io.github.rowena151.endoverhaul.entity.WyrmEggBlock.HATCH) == 0, "it cracked at once");
+        h.assertTrue(h.getLevel().getBlockTicks().hasScheduledTick(h.absolutePos(at), egg), "no first crack to come");
+        h.succeed();
+    }
+
     /** What a player near a Roost is told of its Breath Thermals: four numbers each, from the deck to over a crag, and it survives the wire. */
     @GameTest(template = "empty5")
     public static void thermalsAreToldToTheClient(GameTestHelper h) {

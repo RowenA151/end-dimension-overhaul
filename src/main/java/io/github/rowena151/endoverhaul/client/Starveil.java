@@ -295,6 +295,8 @@ public final class Starveil {
             lit = near * (body - (float) patch(px + 0.35, pz + 0.25)); // the side toward the light
         }
         float t = smooth(Mth.clamp((cloud - 0.22F) / 0.56F, 0, 1)), far = smooth(Mth.clamp((d - 90) / (reach * 0.8F - 90), 0, 1));
+        // nor may a bright bank stand edge-on at the horizon, where a hundred blocks fold into a line: by how flat the eye looks, too
+        far = Math.max(far, smooth(Mth.clamp((0.5F - up / Math.max(1, d)) / 0.3F, 0, 1)));
         // out past the last islands the sheet climbs, until it meets the eye's own level at its end
         float climb = Mth.clamp((d - 200) / Math.max(1, reach - 200), 0, 1);
         v[o] = x;

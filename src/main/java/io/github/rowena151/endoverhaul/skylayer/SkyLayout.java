@@ -149,11 +149,37 @@ public final class SkyLayout {
         int want = p.thermalsMin() + (int) (unit(mix(seed + 3)) * (p.thermalsMax() - p.thermalsMin() + 1));
         for (int i = 1; i < crags.size() && thermals.size() < want; i++) {
             Crag g = crags.get(i);
-            double a = Math.atan2(cz - g.z(), cx - g.x());
-            int tx = g.x() + (int) Math.round(Math.cos(a) * (g.radius() + 3)), tz = g.z() + (int) Math.round(Math.sin(a) * (g.radius() + 3));
-            thermals.add(new int[] {tx, tz, g.top() + 4});
+            int[] at = thermalSpot(g, Math.atan2(cz - g.z(), cx - g.x()), crags, links);
+            if (at != null) thermals.add(new int[] {at[0], at[1], g.top() + 4});
         }
         return new Roost(cx, cz, fr, List.copyOf(crags), List.copyOf(links), wind, nest, List.copyOf(thermals), p.nestScalePiles(), p.glassMin(), p.glassMax());
+    }
+
+    /** Where a thermal rises off crag {@code g}'s rim: at bearing {@code to} or the nearest one to it with open sky all the way up; null if none has. */
+    private static int[] thermalSpot(Crag g, double to, List<Crag> crags, List<Link> links) {
+        for (int k = 0; k < 24; k++) {
+            double a = to + (k % 2 == 0 ? 1 : -1) * ((k + 1) / 2) * Math.PI / 12;
+            double rim = SkyShapes.rim(g, a);
+            for (int out = 2; out <= 5; out++) {
+                int x = g.x() + (int) Math.round(Math.cos(a) * (rim + out)), z = g.z() + (int) Math.round(Math.sin(a) * (rim + out));
+                if (open(x, z, crags, links)) return new int[] {x, z};
+            }
+        }
+        return null;
+    }
+
+    /** Whether no crag or causeway stands over or under the 5 x 5 columns round (x, z): the thermal's three and one to spare. */
+    private static boolean open(int x, int z, List<Crag> crags, List<Link> links) {
+        for (Crag c : crags)
+            for (int i = -2; i <= 2; i++)
+                for (int j = -2; j <= 2; j++) if (Math.hypot(x + i - c.x(), z + j - c.z()) <= SkyShapes.rim(c, Math.atan2(z + j - c.z(), x + i - c.x()))) return false;
+        for (Link l : links) {
+            double dx = l.b().x() - l.a().x(), dz = l.b().z() - l.a().z();
+            double t = Math.max(0, Math.min(1, ((x - l.a().x()) * dx + (z - l.a().z()) * dz) / (dx * dx + dz * dz)));
+            // a causeway keeps within 3 of its line, and the square's corner lies 2.9 from its middle
+            if (Math.hypot(x - l.a().x() - dx * t, z - l.a().z() - dz * t) < 6) return false;
+        }
+        return true;
     }
 
     /** The Roost whose footprint holds End (x, z), or null. */

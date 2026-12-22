@@ -64,6 +64,11 @@ public final class SkyShapes {
     /** How far a crag's rim wanders, as a share of its radius. */
     private static final double RIM = 0.22;
 
+    /** How far crag {@code c} reaches at bearing {@code a}. */
+    static double rim(SkyLayout.Crag c, double a) {
+        return c.radius() * (1 + RIM * wobble(c.seed(), a));
+    }
+
     /** Where the Elder Perch stands on a main crag: its base (x, z) and the nest's floor y, as {x, y, z} (nest centre). */
     public static int[] perchNest(SkyLayout.Crag c) {
         int[] b = perchBase(c);
@@ -100,7 +105,7 @@ public final class SkyShapes {
         /** The crag's top at column (x, z), or Integer.MIN_VALUE off it. */
         int top(int x, int z) {
             double dx = x - c.x(), dz = z - c.z(), d = Math.sqrt(dx * dx + dz * dz);
-            double rw = c.radius() * (1 + RIM * wobble(c.seed(), Math.atan2(dz, dx)));
+            double rw = rim(c, Math.atan2(dz, dx));
             if (d > rw) return Integer.MIN_VALUE;
             double t = d / rw;
             int dome = c.main() ? 0 : (int) Math.round(2 * (1 - t * t));
@@ -124,7 +129,7 @@ public final class SkyShapes {
         private void column(int x, int z, Sink sink) {
             double dx = x - c.x(), dz = z - c.z(), d = Math.sqrt(dx * dx + dz * dz);
             double a = Math.atan2(dz, dx);
-            double rw = c.radius() * (1 + RIM * wobble(c.seed(), a));
+            double rw = rim(c, a);
             if (d > rw) return;
             double t = d / rw;
             int top = top(x, z);

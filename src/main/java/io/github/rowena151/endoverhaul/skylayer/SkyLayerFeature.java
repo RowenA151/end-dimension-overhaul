@@ -61,9 +61,9 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
             s.fill(x0, z0, (x, y, z, m) -> {
                 if (y < bottom || y > top || x < x0 || x > x0 + 15 || z < z0 || z > z0 + 15) return;
                 level.setBlock(p.set(x, y, z), state(m), 2);
-                // world gen places a block without its onPlace, which starts an egg's clock: start it here, so the brood hatches
+                // world gen places a block without its onPlace, which starts an egg's clock: a fresh egg starts it on its first tick
                 if (m == SkyShapes.Mat.WYRM_EGG)
-                    level.scheduleTick(p.immutable(), io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get(), io.github.rowena151.endoverhaul.entity.WyrmEggBlock.stage());
+                    level.scheduleTick(p.immutable(), io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get(), 0);
                 any[0] = true;
                 n[0]++;
             });
@@ -91,7 +91,8 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
             case END_ROD -> Blocks.END_ROD.defaultBlockState().setValue(net.minecraft.world.level.block.EndRodBlock.FACING, Direction.UP);
             case DRIFT_CRYSTAL -> io.github.rowena151.endoverhaul.registry.ModShelf.DRIFT_CRYSTAL.get().defaultBlockState()
                     .setValue(io.github.rowena151.endoverhaul.shelf.DriftCrystalBlock.NATURAL, true);
-            case WYRM_EGG -> io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get().defaultBlockState();
+            case WYRM_EGG -> io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get().defaultBlockState()
+                    .setValue(io.github.rowena151.endoverhaul.entity.WyrmEggBlock.FRESH, true);
         };
     }
 }
