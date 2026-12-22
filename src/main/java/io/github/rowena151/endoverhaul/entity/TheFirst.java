@@ -153,7 +153,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
                     ? strideSpeed((io.github.rowena151.endoverhaul.anim.GaitController<?>) state.getController(), state.getPartialTick()) : 1F);
             return state.setAndContinue(pose);
         }));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "offering", "bow", "phase_in", "flicker", "attack", "convert"));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "offering", "bow", "nod", "phase_in", "flicker", "attack", "convert"));
     }
 
     /** Dead, mourning, hunting an Aberrant, walking (the long reach), listening to a player close by, or at rest (its idles). */
@@ -236,6 +236,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
                 }
             });
         goalSelector.addGoal(4, new AttendGoal());
+        goalSelector.addGoal(4, new io.github.rowena151.endoverhaul.first.FirstDays.SearchGoal(this));
         // Their days by the well (1.0.0; the vigil, stillness, meetings and greetings 2026-12-22): a rite or a load of orbs
         // first, then a player come to the well, then the vigil, then each one's own work, and home again.
         goalSelector.addGoal(4, new io.github.rowena151.endoverhaul.first.WellLife.RiteGoal(this));
@@ -317,7 +318,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
 
     /** Nothing presses on it: it is free to be met, called to a rite, or to turn to a guest. */
     public boolean idle() {
-        return isAlive() && !mourning() && !watchingNow() && !escorting() && attending <= 0 && carried == 0 && getTarget() == null && doing() == Doing.NONE
+        return isAlive() && !mourning() && !watchingNow() && !escorting() && !searching && lostPrey == null && attending <= 0 && carried == 0 && getTarget() == null && doing() == Doing.NONE
                 && (getMainHandItem().isEmpty() || role() == io.github.rowena151.endoverhaul.first.FirstRole.WELLKEEPER); // not while it carries a stone
     }
 
@@ -539,6 +540,27 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
                 k -> k != this && k.isAlive() && k.role() == io.github.rowena151.endoverhaul.first.FirstRole.MOURNER && k.hasLineOfSight(a)).isEmpty();
     }
 
+    /** The Shardmole it is after, and where the last one dug itself in (until it goes to look: {@code FirstDays.SearchGoal}). */
+    @Nullable
+    private io.github.rowena151.endoverhaul.prey.Shardmole hunted;
+    @Nullable
+    private BlockPos lostPrey;
+    private long lostAt;
+    /** Whether it is on its way to such a spot, or bent over it. */
+    private boolean searching;
+
+    /** Where prey has just dug itself in, once: asking forgets it. Null too when that was a while ago, or far from here. */
+    @Nullable
+    public BlockPos takeLostPrey() {
+        BlockPos p = lostPrey;
+        lostPrey = null;
+        return p != null && level().getGameTime() - lostAt <= 100 && p.distToCenterSqr(position()) <= 16 * 16 ? p : null;
+    }
+
+    public void setSearching(boolean s) {
+        searching = s;
+    }
+
     /** Whether {@code e} is something the First hunt for food: the small prey, a wild Breath Grazer or Void Drifter. */
     public static boolean quarry(@Nullable net.minecraft.world.entity.Entity e) {
         return e instanceof io.github.rowena151.endoverhaul.prey.EndPrey || e instanceof io.github.rowena151.endoverhaul.entity.BreathGrazer
@@ -601,7 +623,16 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
                     * (pilgrim() ? EndOverhaulConfig.visitWalkSpeed() : 1.0));
         if (tickCount % EndOverhaulConfig.firstDomainCheckTicks() == 0 && level() instanceof ServerLevel sl && domainCheck(sl) != null) return;
         // Prey that got away (a moth took off, a Shardmole dug in, it fled too far) is let go.
+        if (getTarget() instanceof io.github.rowena151.endoverhaul.prey.Shardmole m) hunted = m;
         if (quarry(getTarget()) && !huntsNow(getTarget())) setTarget(null);
+        if (hunted != null && getTarget() != hunted) {
+            // One that dug itself in under its hands is looked for a while.
+            if (getTarget() == null && hunted.isAlive() && hunted.burrowed() && hunted.distanceToSqr(this) <= 16 * 16) {
+                lostPrey = hunted.blockPosition();
+                lostAt = level().getGameTime();
+            }
+            hunted = null;
+        }
         if (getTarget() instanceof io.github.rowena151.endoverhaul.aberrant.Aberrant a && level() instanceof ServerLevel sl) {
             if (Domains.isActive(sl, a.getX(), a.getZ())) setTarget(null); // it fled into a domain: let it go
             else if (!a.getUUID().equals(mourned)) {

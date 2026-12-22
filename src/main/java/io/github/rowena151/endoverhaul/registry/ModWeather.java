@@ -65,6 +65,9 @@ public final class ModWeather {
     /** Air a Breath Grazer sucks in: flies to its mouth (client/DrawnAir). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DRAWN_AIR = PARTICLES.register("drawn_air", () -> new SimpleParticleType(true));
 
+    /** The same in a void spark's violet: what gathers in an arm drawn back, or pours across ahead of a blink. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DRAWN_SPARK = PARTICLES.register("drawn_spark", () -> new SimpleParticleType(true));
+
     /** A bit of the block it starts on, sucked in the same way (client/DrawnGrit). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DRAWN_GRIT = PARTICLES.register("drawn_grit", () -> new SimpleParticleType(true));
 
