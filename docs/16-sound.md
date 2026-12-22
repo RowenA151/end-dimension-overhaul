@@ -81,6 +81,7 @@ Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the v
 | Dragons and Wyrms | Deep chest growls. The Eyrie Sovereign is the largest, the Ragwing the same throat torn (higher, quicker, a rasp over all of it; `sound/DragonVoice` picks it), the Veilwing higher with storm wind in it, the Eyas a chirring small one, the Wyrm mostly hiss, the Elder Wyrm a slow rumble, the Wyrm-shadow only air |
 | The Stilled | A slow, worn-out throat under iron and stone: breath let out, never drawn in until it is roused. Freed, the same throat starts on a tune |
 | The Wick | A dove's throat over a small flame, with glass that sings when it is glad. It warns of an edge by striking its lamp twice like a bell |
+| The Knucklebone | Dry legs ticking inside a hollow bone. Shut in, nothing; the others wake to its claw knocking twice on its own house |
 | The Yoked | A cow's chest a storey deep, breathing through iron; bone creaks and baskets knock with every step. Freed, it lows with its mouth open for the first time |
 | Threshold Keeper, Shellward, Custodian, Lith | Stone on stone. Chain for the Keeper, shell plates for the Shellward, a cracked bell for the Custodian |
 | Tear Frog, Tear Cube, Void Drifter, Shellless Shulker | Wet: croaks, squish, long low calls, whimpers |
@@ -121,6 +122,9 @@ Rowen: the calls are not bad, "they are just so dead between". So every creature
 - `ambient.deep.*`: a slow hollow breath and one low beating note; far off, a shoal settles, a drop falls, a pebble ticks down a keel.
 - `ambient.hushed.*`: the same dark with a slow double pulse in the sculk; dry clicks run through it.
 - `ambient.waters.*`: laps and bubbles; now and then the lake turns over.
+- `ambient.bones.*` (Bone Shoals): wind over the open ends of hollow bones, breathy notes that come and go; a rib knocks on its neighbour. As the
+  light passes, `creak`; then the skull's `inhale` and `breath`, heard far across the biome (`boneshoals/BoneBreath`).
+- `block.bone_plume.shut` and `.open`, `block.marrow_bone.scoop` and `.fill`, `item.dragon_marrow.fed`.
 - `block.tearspout.rush`, `block.tearspout.catch` and `block.hanging_waters.pour` are heard where they stand (`client/DeepSounds`, `deepWaterSoundReach`).
 
 ## Built (2026-12-22): every block has its own sounds

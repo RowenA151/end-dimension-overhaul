@@ -209,6 +209,18 @@ def rumble(R, dur, lo=30, hi=160, amp=((0, 0), (0.3, 1), (1, 0)), churn=14):
     return x / (np.std(x) + 1e-9) * curve(amp, n) * (0.7 + 0.3 * wander(R, n, churn))
 
 
+def whoosh(R, dur, f, width=1.0, amp=((0, 0), (0.4, 1), (1, 0))):
+    """Air going past: noise in a band that follows f (Hz, or points of it); width is how far it spreads, in octaves."""
+    n = n_of(dur)
+    x, at = noise(R, dur), np.log2(np.maximum(20, curve(f, n)))
+    out, weight = np.zeros(n), np.zeros(n)
+    for c in np.arange(np.floor(at.min() * 2) / 2 - 0.5, at.max() + 1, 0.5):  # half an octave apart, faded over
+        w = np.exp(-(((at - c) / (0.5 * width)) ** 2))
+        out += unit(band(x, 2 ** (c - 0.3), min(2 ** (c + 0.3), SR * 0.45))) * w
+        weight += w
+    return unit(out / np.maximum(weight, 1e-6)) * curve(amp, n)
+
+
 def tone(dur, f, amp=((0, 0), (0.2, 1), (1, 0)), partials=((1, 1.0),), beat=0.0, vib=0.0, vib_rate=5):
     """A held pure-ish tone: a hum, a bell without its strike. beat (Hz) adds a second, detuned copy."""
     n = n_of(dur)

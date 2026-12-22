@@ -51,7 +51,7 @@
     },
     {
       "entries": ["endoverhaul:gloamfish"],
-      "values": ["endoverhaul:deep_shelf", "endoverhaul:hushed_shoals", "endoverhaul:hanging_waters"]
+      "values": ["endoverhaul:deep_shelf", "endoverhaul:hushed_shoals", "endoverhaul:bone_shoals", "endoverhaul:hanging_waters"]
     },
     {
       "entries": ["endoverhaul:tideray", "endoverhaul:bellfish", "endoverhaul:deepwisp", "endoverhaul:reedlance"],
@@ -108,6 +108,10 @@
     {
       "entries": ["endoverhaul:stilled", "endoverhaul:wick", "endoverhaul:yoked"],
       "values": ["endoverhaul:end_wastes", "endoverhaul:first_margin"]
+    },
+    {
+      "entries": ["endoverhaul:knucklebone"],
+      "values": ["endoverhaul:bone_shoals"]
     },
     {
       "entries": ["endoverhaul:rasp"],

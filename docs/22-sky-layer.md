@@ -253,6 +253,10 @@ veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder
 - **Skylance** (Rowen 2026-12-22: "maybe one more high and low fish type"): the high one. A silver blade with a long bill and a tall sail,
   in ranks, commonest at the High Roost and the Wyrm Cradle.
 - **Gloamfish**: the low one. Small, near-black, with a pale lamp on a stalk; only in the deep void, only along its undertows. Glow Ink Sac, sometimes.
+- **Company** (`alive/FishCompany`, Rowen 2026-12-22: "i want these mobs to feel ALIVE"): a skyfish starts when you come near without
+  sneaking, looks up at what passes over it, greets one beside it, and now and then starts a game that those round it join.
+  It only shows, and never steers. Numbers: `mobLife.fish*`. Clips: `scripts/models/skyfish_moods.py`, `fish_moods.py`; films:
+  `scripts/film.sh fish-skyray shoal-skyray` (any skyfish or water kin but the Moonfish).
 - **What a school is for** (`Slipstream`): glide with three or more within 9 blocks and Skyrays push you on, Moonfish lift you,
   Skylances push you on while you look up. Three Gloamfish slow a fall in the deep void, gliding or not.
   It shows (Rowen, 2026-12-22: "give an effect so its obvious"): Skyrays give **Slipstream** and Moonfish **Buoyancy**, status effects that last
