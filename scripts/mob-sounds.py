@@ -1586,6 +1586,12 @@ def _(R, v):
     return mix((rec("flap_a", 0.12, 0.5, 0.78 * p), 0, 1), (rec("low_woosh", 0, 0.58, 0.8 * p), 0.02, 0.8), (rec("swish_a", 0.05, 0.5, 0.8 * p), 0.05, 0.3))
 
 
+@sound("sky_dragon.moult", -20, 3, "Veilwing rubs its skin off")
+def _(R, v):  # scale dragged along rock, and the old hide giving
+    drag = rec("rock_scrape", 0.1 + 0.3 * v, 0.9, [0.6, 0.54, 0.66][v], fade=(0.12, 0.3))
+    return mix((drag, 0, 0.6), (rec("cloth_rip", 0.5 + 0.6 * v, 0.8, 0.5, fade=(0.1, 0.3)), 0.25, 0.8), (rec("low_growl", 0.4 + 0.8 * v, 0.9, 0.85, fade=(0.2, 0.4)), 0.1, 0.3))
+
+
 @sound("sky_dragon.shoot", -13, 3, "Veilwing spits breath")
 def _(R, v):
     p = [1, 0.93, 1.06][v]

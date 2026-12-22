@@ -94,7 +94,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue PATROL_MIN, PATROL_MAX, PATROL_RADIUS_MIN, PATROL_RADIUS_MAX, PATROL_WAYPOINTS, PATROL_HEIGHT,
             PATROL_MARGIN, PATROL_MAX_TICKS, DRAGON_REPLANT_REACH, DRAGON_REPLANT_INTERVAL, DRAGON_REPLANT_RETRY, STORM_FOG_DISTANCE, STORM_FOG_MIN, STORM_FOG_BAND, STORM_FOG_FADE;
     private static final ModConfigSpec.DoubleValue STORM_FOG_PER_DAY;
-    private static final ModConfigSpec.IntValue CITY_SAT_CLEAR;
+    private static final ModConfigSpec.IntValue CITY_EYRIE_CLEAR, CITY_MIN_SURFACE, CITY_SAT_CLEAR;
     private static final ModConfigSpec.IntValue ARRIVAL_HEIGHT, ARRIVAL_WATCH, ARRIVAL_CLOUD, GLIDE_CLEARANCE, OVERHANG_REACH, LIFT_OFF, DEATH_FLIGHT;
     private static final ModConfigSpec.DoubleValue ARRIVAL_RADIUS, ARRIVAL_SPEED, SETTLE_SPEED;
     private static final ModConfigSpec.IntValue PERCH_OFFSET, PERCH_RISE, PILLAR_COUNT, PILLAR_RING, ARENA_RADIUS, DRAGON_LINK_DELAY,
@@ -292,7 +292,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SHELLLESS_SPEED, SHELLLESS_LITH_RANGE, SHELLLESS_LODGED_DAMAGE, SHELLLESS_LODGED_LEAVE, SHELLLESS_LODGED_REACH;
     private static final ModConfigSpec.IntValue SHELLLESS_LITH_PITS, SHELLLESS_RELODGE;
     private static final ModConfigSpec.IntValue BUNDLE_COOLDOWN;
-    private static final ModConfigSpec.DoubleValue CITY_INNER, CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD;
+    private static final ModConfigSpec.DoubleValue CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD;
     private static final ModConfigSpec.DoubleValue STARE_HOLD_WIDTH, DRAGON_HEAD_VISIBILITY;
     private static final ModConfigSpec.IntValue ASCENT_DURATION, ASCENT_ABOVE, ASCENT_CLOUD, ASCENT_LIFT, ASCENT_MAX_LAUNCH, ASCENT_STALL, ASCENT_LANDING,
             ASCENT_GRACE;
@@ -966,9 +966,9 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("End Cities in two states: Domain Cities in living domains, Decaying Cities in the Wastes.").push("cities");
-        CITY_INNER = b.comment("No End City starts closer to its cluster's centre than the domain radius times this: cities ring a domain's outer edge (and stand in the Wastes beyond), never on the Eyrie. At or above cities.domainEdge there are no Domain Cities at all; 0 lets cities stand on Eyries.")
-                .defineInRange("innerLimit", 0.8, 0.0, 2.0);
-        CITY_SAT_CLEAR = b.comment("No End City starts within this many End blocks of a satellite island's edge.").defineInRange("satelliteClearance", 200, 0, 4000);
+        CITY_EYRIE_CLEAR = b.comment("No End City starts within this many End blocks of a cluster's centre, so none stands on or over its Eyrie; the rest of a domain is theirs.").defineInRange("eyrieClearance", 500, 0, 10000);
+        CITY_MIN_SURFACE = b.comment("Lowest ground, by its Y, an End City may start on. Vanilla's 60 rules out most of a domain's land, which lies just under it.").defineInRange("minSurface", 56, 0, 60);
+        CITY_SAT_CLEAR = b.comment("No End City starts within this many End blocks of a satellite's or a wild nest's island edge.").defineInRange("satelliteClearance", 200, 0, 4000);
         CITY_EDGE = b.comment("A city within the domain radius times this is a Domain City (the domain's edge counts).").defineInRange("domainEdge", 1.15, 0.0, 4.0);
         CITY_DECAY_DAYS = b.comment("In-game days after a dragon's death before cities generating in its domain are Decaying.").defineInRange("decayDays", 10, 0, 1000);
         CITY_TOPS = b.comment("Chance a Decaying City tower loses its top.").defineInRange("topsLost", 0.6, 0.0, 1.0);
@@ -980,7 +980,7 @@ public final class EndOverhaulConfig {
         CITY_SHIP = b.comment("Decay multiplier on a Decaying City's ship.").defineInRange("shipDecay", 1.8, 0.0, 10.0);
         CITY_ELYTRA = b.comment("Chance a Decaying City ship still holds its (damaged) elytra.").defineInRange("elytraChance", 0.5, 0.0, 1.0);
         CITY_ELYTRA_LEFT = b.comment("Average durability left on a Decaying City elytra (0 to 1).").defineInRange("elytraDurability", 0.2, 0.01, 1.0);
-        CITY_ALTARS = b.comment("Each End City holds a one-time enchanting altar in the middle of its base floor.").define("altars", true);
+        CITY_ALTARS = b.comment("Each End City holds a one-time enchanting altar on the roof of its tallest tower, which still stands in a Decaying City.").define("altars", true);
         CITY_TOP_VAULT = b.comment("A Domain City's fat tower keeps its top vault in its top room: the best table and a guaranteed Void Enchantment, chained while its guards live.").define("topVault", true);
         CITY_ELYTRA_SPREAD = b.comment("How far the durability left varies either way, as a share of the average.").defineInRange("elytraSpread", 0.5, 0.0, 1.0);
         CITY_GUARD_RADIUS = b.comment("A Domain City's Guarded Vault stays chained while a shulker lives this close to it (shellless ones count).").defineInRange("vaultGuardRadius", 12.0, 2.0, 48.0);
@@ -2923,7 +2923,8 @@ public final class EndOverhaulConfig {
     public static double skyStarNear() { return safeD(SKY_FIGURE_NEAR, 0.35); }
     public static double skyFigureLines() { return safeD(SKY_FIGURE_LINES, 0.22); }
     public static double skyFigureScopedLines() { return safeD(SKY_FIGURE_SCOPED_LINES, 0.4); }
-    public static double cityInnerLimit() { return safeD(CITY_INNER, 0.8); }
+    public static int cityEyrieClearance() { return safe(CITY_EYRIE_CLEAR, 500); }
+    public static int cityMinSurface() { return safe(CITY_MIN_SURFACE, 56); }
     public static int citySatelliteClearance() { return safe(CITY_SAT_CLEAR, 200); }
     public static double cityDomainEdge() { return safeD(CITY_EDGE, 1.15); }
     public static int cityDecayDays() { return safe(CITY_DECAY_DAYS, 10); }

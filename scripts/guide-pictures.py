@@ -54,6 +54,7 @@ PHOTOS = {
     'elder_perch': ('sky/01-high-roost-and-elder-perch.png', 0.44, 0.50, 0.85, 1.4),
     'sky_layer': ('shots/g2-sky-roost-all.png', 0.62, 0.55, 0.85, 1.5),
     'fixed_star': ('sky/07-the-fixed-star.png', 0.50, 0.40, 0.90, 1.2),
+    'the_moult': ('moult/skyx-moult.png', 0.52, 0.45, 0.80, 1.45),
     'chain_anchor': ('shots/gal-extra-atk-spiral-breath-2.png', 0.45, 0.30, 0.60, 1.2),
 }
 

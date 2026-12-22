@@ -32,6 +32,8 @@ public final class ModWeather {
 
     /** A puff of a Breath Thermal's smoke. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> THERMAL_SMOKE = PARTICLES.register("thermal_smoke", () -> new SimpleParticleType(true));
+    /** A dry flake of shed dragon skin turning over as it falls (the Moult's air, docs/22). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SLOUGH_FLAKE = PARTICLES.register("slough_flake", () -> new SimpleParticleType(false));
     /** An Ember Fall's warm drifting mote. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> EMBER_MOTE = PARTICLES.register("ember_mote", () -> new SimpleParticleType(false));
     /** A Mote Swarm's glowing river light (also the glint of a mote set down as a light). */

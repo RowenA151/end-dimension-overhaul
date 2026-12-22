@@ -28,9 +28,6 @@ public final class EndCities {
     public static final ThreadLocal<CityState> CURRENT = new ThreadLocal<>();
     /** The state of the city whose pieces this thread is laying out (structure starts). */
     public static final ThreadLocal<CityState> LAYING_OUT = new ThreadLocal<>();
-    /** Set while a city is laid out until its first piece (the start's base floor) takes the altar. */
-    public static final ThreadLocal<Boolean> ALTAR_UNCLAIMED = new ThreadLocal<>();
-
     /** The Overworld's game time as of the last server tick, for world-gen threads (structure starts carry no level). */
     private static volatile long gameTime;
 
@@ -48,19 +45,20 @@ public final class EndCities {
     }
 
     /**
-     * Whether an End City may start at End (x, z): never inside {@code cities.innerLimit} of its domain's radius (so
-     * never on an Eyrie or among its satellites; cities ring a domain's outer edge or stand in the Wastes beyond), and
-     * never within {@code cities.satelliteClearance} End blocks of a satellite island's edge.
+     * Whether an End City may start at End (x, z): never within {@code cities.eyrieClearance} End blocks of its
+     * cluster's centre (so never on an Eyrie; the rest of the domain is theirs, and so are the Wastes beyond), and never within {@code cities.satelliteClearance} End blocks of a satellite's or a wild nest's island.
      */
     public static boolean allowedAt(long seed, double x, double z) {
         ClusterLattice l = EndLattice.forSeed(seed);
         int e = l.settings().endScale();
         double lx = x / e, lz = z / e;
         Cluster c = l.nearestCluster(lx, lz);
-        if (c.distance(lx, lz) < c.domainRadius() * EndOverhaulConfig.cityInnerLimit()) return false;
+        if (c.distance(lx, lz) * e < EndOverhaulConfig.cityEyrieClearance()) return false;
         double clear = (EndOverhaulConfig.satelliteIslandRadius() + EndOverhaulConfig.citySatelliteClearance()) / e;
         for (var s : c.satellites())
             if (Math.hypot(s.x() - lx, s.z() - lz) < clear) return false;
+        for (var nest : l.domainsAround(lx, lz))
+            if (nest.isWild() && nest.distance(lx, lz) < clear) return false;
         return true;
     }
 
@@ -162,18 +160,22 @@ public final class EndCities {
      * worn, never collapsed with the towers (it flies apart from them), never grown over.
      */
     public static StructurePlaceSettings decaying(StructurePlaceSettings vanilla, String template, long seed, int baseY) {
-        return decaying(vanilla, template, seed, baseY, CityPiece.NO_CUT);
+        return decaying(vanilla, template, seed, baseY, CityPiece.NO_CUT, false);
     }
 
-    /** As {@link #decaying(StructurePlaceSettings, String, long, int)}, for a piece of a tower whose top leans or fell from {@code leanCut} up. */
-    public static StructurePlaceSettings decaying(StructurePlaceSettings vanilla, String template, long seed, int baseY, int leanCut) {
-        boolean ship = "ship".equals(template);
+    /**
+     * As {@link #decaying(StructurePlaceSettings, String, long, int)}, for a piece of a tower whose top leans or fell from
+     * {@code leanCut} up. A {@code sound} piece ({@link CityTops}) never breaks off; a tower or bridge on the way to the altar
+     * crumbles and is overgrown, but no hole opens in it, so the way holds.
+     */
+    public static StructurePlaceSettings decaying(StructurePlaceSettings vanilla, String template, long seed, int baseY, int leanCut, boolean sound) {
+        boolean ship = "ship".equals(template), narrow = sound && CityTops.narrow(template);
         StructurePlaceSettings s = vanilla.copy();
         double scale = ship ? EndOverhaulConfig.cityShipDecay() : 1.0;
-        var ruin = new CityDecayProcessor.Ruin(baseY, ship ? 0f : (float) EndOverhaulConfig.cityCollapse(), (float) EndOverhaulConfig.citySag(),
-                (float) EndOverhaulConfig.cityDebris(), ship ? 0f : (float) EndOverhaulConfig.cityOvergrowth(), "base_floor".equals(template), leanCut);
+        var ruin = new CityDecayProcessor.Ruin(baseY, ship || sound ? 0f : (float) EndOverhaulConfig.cityCollapse(), narrow ? 0f : (float) EndOverhaulConfig.citySag(),
+                (float) EndOverhaulConfig.cityDebris(), ship ? 0f : (float) EndOverhaulConfig.cityOvergrowth(), leanCut);
         s.addProcessor(new CityDecayProcessor(seed, (float) Math.min(1, EndOverhaulConfig.cityCrumble() * scale),
-                (float) Math.min(1, EndOverhaulConfig.cityHoles() * scale), (float) EndOverhaulConfig.cityTrimHoles(),
+                narrow ? 0f : (float) Math.min(1, EndOverhaulConfig.cityHoles() * scale), (float) EndOverhaulConfig.cityTrimHoles(),
                 (float) EndOverhaulConfig.cityLightsLost(), ship ? 0f : (float) EndOverhaulConfig.cityRubble(),
                 "base_floor".equals(template) ? (float) EndOverhaulConfig.cityTearPools() : 0f, false,
                 ship ? 0f : (float) EndOverhaulConfig.cityFirstGrowth(), ruin)); // a crashed ship is wreck, not a place the First build
@@ -319,39 +321,6 @@ public final class EndCities {
             if (!level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP)) continue;
             io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity.placeSpent(level, at, state == CityState.DOMAIN);
             return;
-        }
-    }
-
-    /** The base floor's middle, where each city's one-time altar stands (local to the base_floor template). */
-    static final BlockPos ALTAR_LOCAL = new BlockPos(4, 1, 4);
-
-    /**
-     * Each city's one-time enchanting altar, in the middle of its base floor. A Domain City's names one enchantment
-     * from the allow-list (weighted, rolled from the seed and position); a Decaying City's rune is worn away.
-     */
-    public static void altar(WorldGenLevel level, BlockPos templatePos, StructurePlaceSettings settings, CityState state) {
-        BlockPos at = templatePos.offset(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.calculateRelativePosition(settings, ALTAR_LOCAL));
-        var box = settings.getBoundingBox();
-        if (box != null && !box.isInside(at)) return;
-        if (!EndOverhaulConfig.cityAltars() || !level.getBlockState(at).isAir()) return; // only ever into the floor's open middle
-        level.setBlock(at, io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get().defaultBlockState(), 2);
-        if (state != CityState.DOMAIN || !(level.getBlockEntity(at) instanceof io.github.rowena151.endoverhaul.block.VoidAltarBlockEntity altar)) return;
-        var tag = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
-                .getTagOrEmpty(io.github.rowena151.endoverhaul.enchant.VoidEnchanting.ALLOWED);
-        java.util.List<net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment>> all = new java.util.ArrayList<>();
-        int total = 0;
-        for (var h : tag) {
-            all.add(h);
-            total += Math.max(1, h.value().getWeight());
-        }
-        if (all.isEmpty()) return;
-        int roll = (int) (CityState.roll(level.getSeed(), at.getX(), at.getY(), at.getZ(), 3) * total);
-        for (var h : all) {
-            roll -= Math.max(1, h.value().getWeight());
-            if (roll < 0) {
-                h.unwrapKey().ifPresent(altar::setRune);
-                return;
-            }
         }
     }
 }
