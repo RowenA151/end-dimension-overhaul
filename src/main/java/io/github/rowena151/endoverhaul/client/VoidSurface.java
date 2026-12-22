@@ -56,9 +56,14 @@ public final class VoidSurface {
         tilesRange = range;
         tilesTime = time;
         TILES.clear();
-        for (int dx = -range; dx <= range; dx++)
-            for (int dz = -range; dz <= range; dz++)
+        for (int dx = -range; dx <= range; dx += step(range))
+            for (int dz = -range; dz <= range; dz += step(range))
                 TILES.add(ChunkPos.asLong(ccx + dx, ccz + dz));
+    }
+
+    /** How many chunks wide a tile is: over far land (Distant Horizons) the shade fades slowly, and wide tiles hold it as well. */
+    private static int step(int range) {
+        return Math.max(1, range / 16);
     }
 
     private static final net.minecraft.resources.ResourceLocation STAR = io.github.rowena151.endoverhaul.EndOverhaul.id("textures/environment/void_star.png");
@@ -80,7 +85,8 @@ public final class VoidSurface {
         FogReach planes = FogReach.now();
         float fogStart = planes.start(), fogEnd = planes.end();
         // Tiles out to the fog's end (past it every tile is the same colour); the rest of the way is the outer ring.
-        int range = Mth.clamp(Mth.ceil(fogEnd / 16.0F) + 1, 2, 64);
+        int range = Mth.clamp(Mth.ceil(fogEnd / 16.0F) + 1, 2, 64), wide = step(range) * 16;
+        range = range / step(range) * step(range); // whole tiles from the middle one out
         // The far plane is 4 render distances out (GameRenderer.getDepthFar); stay inside it.
         float reach = Math.min(EndOverhaulConfig.voidSurfaceReach(), mc.options.getEffectiveRenderDistance() * 64 - 16);
         int ccx = Mth.floor(cam.x) >> 4, ccz = Mth.floor(cam.z) >> 4;
@@ -111,14 +117,14 @@ public final class VoidSurface {
             long t = TILES.getLong(i);
             float x0 = (float) ((ChunkPos.getX(t) << 4) - cam.x), z0 = (float) ((ChunkPos.getZ(t) << 4) - cam.z);
             wash(b, pose, x0, y, z0, tint, fog, fogStart, fogEnd);
-            wash(b, pose, x0, y, z0 + 16, tint, fog, fogStart, fogEnd);
-            wash(b, pose, x0 + 16, y, z0 + 16, tint, fog, fogStart, fogEnd);
-            wash(b, pose, x0 + 16, y, z0, tint, fog, fogStart, fogEnd);
+            wash(b, pose, x0, y, z0 + wide, tint, fog, fogStart, fogEnd);
+            wash(b, pose, x0 + wide, y, z0 + wide, tint, fog, fogStart, fogEnd);
+            wash(b, pose, x0 + wide, y, z0, tint, fog, fogStart, fogEnd);
         }
         // The outer ring, from the tiled square out to a round horizon at the reach: rays from the camera, each from
         // where it leaves the square to the reach, joined into quads. All past the fog, so all one colour.
-        float in0 = (float) (((ccx - range) << 4) - cam.x), in1 = (float) (((ccx + range + 1) << 4) - cam.x);
-        float jn0 = (float) (((ccz - range) << 4) - cam.z), jn1 = (float) (((ccz + range + 1) << 4) - cam.z);
+        float in0 = (float) (((ccx - range) << 4) - cam.x), in1 = (float) (((ccx + range) << 4) + wide - cam.x);
+        float jn0 = (float) (((ccz - range) << 4) - cam.z), jn1 = (float) (((ccz + range) << 4) + wide - cam.z);
         float out = Math.max(reach, (float) Math.sqrt(Math.max(in0 * in0, in1 * in1) + Math.max(jn0 * jn0, jn1 * jn1)) + 16);
         double[] ang = new double[RING + 4];
         for (int k = 0; k < RING; k++) ang[k] = k * Math.PI * 2 / RING;

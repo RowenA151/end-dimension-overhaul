@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.compat.dh;
 
+import com.seibel.distanthorizons.api.enums.config.EDhApiVerticalQuality;
 import com.seibel.distanthorizons.api.DhApi;
 import com.seibel.distanthorizons.api.enums.rendering.EDhApiFogFalloff;
 import com.seibel.distanthorizons.api.enums.rendering.EDhApiHeightFogMixMode;
@@ -40,8 +41,14 @@ public final class DistantHorizonsBridge {
     /** Its fog of the far land, where one of ours closes in. */
     private static void fog(DhApiBeforeFogRenderEvent.EventParam e) {
         float[] planes = FarLand.closeFog();
-        if (planes == null) return;
         var fog = e.getFogRenderParam();
+        if (planes == null) {
+            if (!FarLand.airy()) return;
+            fog.setFarFogMinThickness(0);
+            fog.setFarFogMaxThickness(0);
+            fog.setHeightFogMixingMode(EDhApiHeightFogMixMode.SPHERICAL);
+            return;
+        }
         float reach = farLandReach();
         fog.setFarFogFalloff(EDhApiFogFalloff.LINEAR);
         fog.setFarFogStartPercent(planes[0] / reach);
@@ -65,8 +72,18 @@ public final class DistantHorizonsBridge {
         var configs = DhApi.Delayed.configs;
         if (configs == null) return;
         var value = configs.graphics().fog().enableVanillaFog();
-        if (keep) value.setValue(true);
-        else value.clearValue();
+        if (!keep) value.clearValue();
+        else if (!value.getValue()) value.setValue(true);
+    }
+
+    /** Raises its Vertical Quality to High where it is lower, or gives it back; false: it isn't ready to be asked. Only for this session, like {@link #keepFog}. */
+    public static boolean moreLayers(boolean more) {
+        var configs = DhApi.Delayed.configs;
+        if (configs == null) return false;
+        var value = configs.graphics().verticalQuality();
+        if (!more) value.clearValue();
+        else if (value.getValue().ordinal() < EDhApiVerticalQuality.HIGH.ordinal()) value.setValue(EDhApiVerticalQuality.HIGH);
+        return true;
     }
 
     /** The far land's depth texture; 0 when there is none. */
