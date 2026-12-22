@@ -93,6 +93,7 @@ def blockstate_models(ns, name):
         # the plain look: an upright, floor-standing, straight, bottom/lower, unturned variant where the state has one
         pref = ('facing=up', 'shape=straight', 'face=floor', 'attachment=floor', 'axis=y', 'half=lower', 'half=bottom',
                 'type=bottom', 'age=0', 'lit=false', 'powered=false', 'open=false')
+        if name == 'moth_cocoon': pref = ('facing=north', 'stage=3') # open, with the wings out
         def score(k):
             m = v[k]; m = m[0] if isinstance(m, list) else m
             return (sum(p in k.split(',') for p in pref), -bool(m.get('x') or m.get('y')))
