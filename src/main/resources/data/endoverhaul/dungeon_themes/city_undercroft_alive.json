@@ -8,15 +8,9 @@
   "waves": [
     [
       {
-        "entity": "minecraft:shulker",
-        "count": 2,
-        "from": "flanks"
-      },
-      {
         "entity": "endoverhaul:shellless_shulker",
-        "count": 2,
-        "from": "gate",
-        "after": 80
+        "count": 3,
+        "from": "gate"
       }
     ],
     [
@@ -26,23 +20,23 @@
         "from": "back"
       },
       {
-        "entity": "minecraft:shulker",
-        "count": 1,
+        "entity": "endoverhaul:shellless_shulker",
+        "count": 2,
         "from": "flanks",
         "after": 100
       }
     ],
     [
       {
-        "entity": "endoverhaul:stilled",
+        "entity": "minecraft:shulker",
         "count": 1,
-        "from": "back",
+        "from": "flanks",
         "lead": true
       },
       {
-        "entity": "minecraft:shulker",
-        "count": 2,
-        "from": "flanks",
+        "entity": "endoverhaul:stilled",
+        "count": 1,
+        "from": "back",
         "after": 60
       },
       {

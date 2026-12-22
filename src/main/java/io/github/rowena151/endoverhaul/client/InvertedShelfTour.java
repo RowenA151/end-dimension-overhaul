@@ -93,7 +93,7 @@ final class InvertedShelfTour {
     }
 
     /** The nearest hanging range under a broad island at its ordinary height (not one V1-J lifted): what most of them look like. */
-    private static int[] plainSpot(ClusterLattice l) {
+    static int[] plainSpot(ClusterLattice l) {
         InvertedShelf.Column col = new InvertedShelf.Column();
         var c0 = l.cluster(0, 0);
         int e = l.settings().endScale();
@@ -213,7 +213,7 @@ final class InvertedShelfTour {
     }
 
     /** Puts the player under the plainest ceiling near (x0, z0) ({@code how} 0), on the island's edge along +x (1) or {@code up} over the void past it (2). */
-    private static void place(ServerLevel end, int x0, int z0, int how, int up) {
+    static void place(ServerLevel end, int x0, int z0, int how, int up) {
         var l = EndLattice.get(end.getServer());
         InvertedShelf.Column col = new InvertedShelf.Column();
         if (how == 0) {

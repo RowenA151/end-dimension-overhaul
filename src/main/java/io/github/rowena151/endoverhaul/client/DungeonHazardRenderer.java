@@ -16,10 +16,10 @@ import org.joml.Matrix4f;
  * dotted line). A blink trap is a dark well in a bright violet ring with a wall of light standing on it; stepped on, a
  * second ring closes on its middle until it blinks. A pushing beam lights its whole lane on the floor, chevrons running
  * the way it will shove, filling as the shot nears, then stands as a wall of cyan light as it fires. Cyan is always where
- * a hit lands (pulses, falls, lifts); a violet ring is only a creature about to step out, a star-gold one the wave's leader.
+ * a hit lands (pulses, falls, lifts). Where a creature is about to step out nothing is drawn: the floor stirs there ({@code TrialCoreBlockEntity.stir}).
  */
 final class DungeonHazardRenderer {
-    private static final int VIOLET = 0xB77BFF, PALE = 0xEBDCFF, CYAN = 0x3FE6D2, ICE = 0xC8FFF6, DARK = 0x12061F, GOLD = 0xF2DA8A;
+    private static final int VIOLET = 0xB77BFF, PALE = 0xEBDCFF, CYAN = 0x3FE6D2, ICE = 0xC8FFF6, DARK = 0x12061F;
     /** Ticks a falling block is in sight before it lands. */
     private static final float FALL_TICKS = 14;
     private static final int SEGMENTS = 40;
@@ -28,7 +28,7 @@ final class DungeonHazardRenderer {
 
     /** Whether {@code core}'s arena has anything of this to draw. */
     static boolean any(TrialCoreBlockEntity core) {
-        return !core.arrivals().isEmpty() || !core.hazards().strikes().isEmpty() || !core.hazards().traps().isEmpty() || !core.hazards().beams().isEmpty() || !core.hazards().fired().isEmpty();
+        return !core.hazards().strikes().isEmpty() || !core.hazards().traps().isEmpty() || !core.hazards().beams().isEmpty() || !core.hazards().fired().isEmpty();
     }
 
     static void render(TrialCoreBlockEntity core, float partial, PoseStack pose, MultiBufferSource buffers) {
@@ -45,7 +45,6 @@ final class DungeonHazardRenderer {
         for (DungeonHazards.Trap t : h.traps()) ring(glow, m, t, o, now, base);
         for (DungeonHazards.Beam b : h.beams()) lane(glow, m, b, o, now, base);
         for (DungeonHazards.Beam b : h.fired()) shot(glow, m, b, o, now, base);
-        for (TrialCoreBlockEntity.Arrival a : core.arrivals()) arrival(glow, m, a, o, now, base);
         for (DungeonHazards.Strike s : h.strikes())
             switch (s.kind()) {
                 case PULSE -> pulse(glow, m, s, o, now, base);
@@ -54,21 +53,6 @@ final class DungeonHazardRenderer {
             }
         // the falling blocks themselves, last: they are drawn from the block atlas
         for (DungeonHazards.Strike s : h.strikes()) if (s.kind() == DungeonHazards.Kind.FALL) falling(core, s, h.fall(), o, now, base, pose, buffers);
-    }
-
-    /** Where a creature is about to step out: a thin violet ring closing on its spot under a rising thread of light; a leader's is wider, in star-gold. */
-    private static void arrival(VertexConsumer c, Matrix4f m, TrialCoreBlockEntity.Arrival a, Vec3 o, float now, long base) {
-        float all = Math.max(1, a.lands() - a.marked()), f = (now - (a.marked() - base)) / all;
-        if (f < 0) return;
-        f = Mth.clamp(f, 0, 1);
-        float x = (float) (a.at().getX() + 0.5 - o.x), y = (float) (a.at().getY() - o.y) + 0.03F, z = (float) (a.at().getZ() + 0.5 - o.z);
-        float r = a.lead() ? 1.3F : 0.7F, q = r + (1 - f) * 0.9F;
-        int rgb = a.lead() ? GOLD : VIOLET;
-        annulus(c, m, x, y, z, 0, r, rgb, 0.1F + 0.5F * f, rgb, 0.12F * f);
-        arc(c, m, x, y + 0.01F, z, r - 0.07F, r, rgb, 0.9F, 0, 1);
-        arc(c, m, x, y + 0.02F, z, q - 0.08F, q, PALE, 0.35F + 0.6F * f, 0, 1);
-        curtain(c, m, x, y, z, r * 0.9F, 0.3F + 1.3F * f, rgb, 0.45F * f);
-        curtain(c, m, x, y, z, 0.1F, (a.lead() ? 5F : 3F) * f, PALE, 0.7F * f);
     }
 
     /** A pulse: rings gathering on the core while it warns, then a low wall of light running out over the floor. */
