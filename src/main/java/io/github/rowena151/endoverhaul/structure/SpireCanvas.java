@@ -109,6 +109,8 @@ final class SpireCanvas {
     static BlockState esbStairs(Direction facing, boolean top) {
         return Blocks.END_STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, facing).setValue(StairBlock.HALF, top ? Half.TOP : Half.BOTTOM);
     }
+    static BlockState crackedBricks() { return io.github.rowena151.endoverhaul.registry.ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState(); }
+    static BlockState carvedBricks() { return io.github.rowena151.endoverhaul.registry.ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState(); }
     static BlockState crying() { return Blocks.CRYING_OBSIDIAN.defaultBlockState(); }
     static BlockState obsidian() { return Blocks.OBSIDIAN.defaultBlockState(); }
     static BlockState slab(boolean top) { return Blocks.PURPUR_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, top ? SlabType.TOP : SlabType.BOTTOM); }
@@ -179,7 +181,7 @@ final class SpireCanvas {
 
     /**
      * A wall block of the Spire at (x, y, z): the dark Void Slate family near the ground giving way, in noisy patches
-     * (never bands), to weathered purpur higher up; a rare crying obsidian vein.
+     * (never bands), to pale End Stone Brick and then weathered purpur higher up; a rare crying obsidian vein.
      */
     BlockState stone(int x, int y, int z) {
         double t = Math.max(0, Math.min(1, (y - 4) / 32.0));
@@ -189,6 +191,9 @@ final class SpireCanvas {
         if (h > .07) {
             // One coursed wall of brick with rough patches in it: the ribs are the dressed stone, so they stand out.
             if (k > .985) return y < 8 ? obsidian() : crying();
+            // over the slate root the First's own pale brick, its lower edge ragged, so the dark ribs stand out on it
+            // (the lower tower only: a lone pale block in the upper one's purpur looked like a mistake)
+            if (y <= 17 && y > 2 + 3.5 * smooth(x / 3.0, 0, z / 3.0, 38)) return k < .12 ? crackedBricks() : esb();
             return smooth(x / 3.0, y / 2.0, z / 3.0, 37) > .62 ? cobbledSlate() : slateBricks();
         }
         // the seam between the two: weathered purpur, crumbling where it meets the slate
@@ -217,6 +222,7 @@ final class SpireCanvas {
     static BlockState stairOf(BlockState m, Direction facing) {
         if (m.is(Blocks.PURPUR_BLOCK)) return stairs(facing, false);
         if (m.is(ModCities.CRUMBLED_PURPUR.get())) return crumbledStairs(facing, false);
+        if (m.is(Blocks.END_STONE_BRICKS) || m.is(crackedBricks().getBlock())) return esbStairs(facing, false);
         if (m.is(ModGround.POLISHED_VOID_SLATE.get())) return polishedSlateStairs(facing, false);
         if (m.is(ModGround.VOID_SLATE_BRICKS.get()) || m.is(ModGround.VOID_SLATE_TILES.get())) return slateBrickStairs(facing, false);
         if (m.is(ModGround.COBBLED_VOID_SLATE.get())) return cobbledSlateStairs(facing, false);

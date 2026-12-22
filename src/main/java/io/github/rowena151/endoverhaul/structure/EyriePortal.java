@@ -50,12 +50,12 @@ public final class EyriePortal {
     }
 
     /**
-     * The forecourt's dais round a frame built by {@link #build} at the same corner: a step of polished void slate
+     * The forecourt's dais round a frame built by {@link #build} at the same corner: a step of End Stone Brick
      * stairs climbing to the frame on all four sides, and a lamp post (slate wall, End Rod) at each corner.
      */
     public static void surround(Setter set, int x, int y, int z) {
         int x0 = x - 2, x1 = x + SIZE + 1, z0 = z - 2, z1 = z + SIZE + 1;
-        BlockState stair = ModGround.POLISHED_VOID_SLATE_STAIRS.get().defaultBlockState();
+        BlockState stair = Blocks.END_STONE_BRICK_STAIRS.defaultBlockState();
         for (int i = x0; i <= x1; i++)
             for (int k = z0; k <= z1; k++) {
                 boolean ex = i == x0 || i == x1, ez = k == z0 || k == z1;

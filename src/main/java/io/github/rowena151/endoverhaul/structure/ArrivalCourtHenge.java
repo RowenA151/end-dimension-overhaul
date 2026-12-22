@@ -4,7 +4,10 @@ import static io.github.rowena151.endoverhaul.structure.ArrivalCourtForms.b;
 import static io.github.rowena151.endoverhaul.structure.ArrivalCourtForms.rod;
 import static io.github.rowena151.endoverhaul.structure.ArrivalCourtForms.slab;
 
+import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModGround;
+import io.github.rowena151.endoverhaul.registry.ModLith;
+import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -23,7 +26,9 @@ final class ArrivalCourtHenge {
     /** The sarsen ring's centre line and half width, from the court's middle. */
     private static final double RING = 7.2, BAND = 0.55;
     /** Lintels sit on uprights {@link #UP} high (y 0 to UP - 1). */
-    private static final int UP = 4;
+    private static final int UP = 5;
+    /** The great trilithon's uprights. */
+    private static final int GREAT = 7;
     private static final int FULL = 0, BROKEN = 1, FALLEN = 2, TENON = 3;
     /** Cells the plan has used (a, c from -{@link #G} to +{@link #G}), so later pieces keep clear of earlier ones. */
     private static final int G = 13;
@@ -81,15 +86,14 @@ final class ArrivalCourtHenge {
 
     // ---- the frame's own posts ----
 
-    /** Low obsidian posts against the fallen frame's sides, an End Rod on each, stepped feet across the plane. */
+    /** Low purpur posts against the fallen frame's sides, an End Rod on each, stepped feet across the plane. */
     private static void framePosts(Plan q) {
         for (int side = -1; side <= 1; side += 2) {
             int a = side < 0 ? -2 : 3;
             q.put(a, 0, 0, b(ModGround.VOID_SLATE_BRICKS.get()));
-            // Crying obsidian low in the post, never under the light: the court's only Wayfinder stone is its cairn.
-            q.put(a, 1, 0, b(Blocks.CRYING_OBSIDIAN));
-            q.put(a, 2, 0, b(Blocks.OBSIDIAN));
-            q.put(a, 3, 0, b(Blocks.OBSIDIAN));
+            q.put(a, 1, 0, b(Blocks.PURPUR_PILLAR));
+            q.put(a, 2, 0, b(Blocks.PURPUR_PILLAR));
+            q.put(a, 3, 0, b(ModEndStone.CHISELED_END_STONE_BRICKS.get()));
             q.put(a, 4, 0, rod(Direction.UP));
             for (int dc = -1; dc <= 1; dc += 2) q.put(a, 0, dc, q.stair(ModGround.POLISHED_VOID_SLATE_STAIRS.get(), 0, -dc, false));
         }
@@ -98,7 +102,7 @@ final class ArrivalCourtHenge {
     // ---- the horseshoe ----
 
     /**
-     * Three trilithons behind the frame: the great one straight behind it, uprights two deep and five high under a
+     * Three trilithons behind the frame: the great one straight behind it, uprights two deep and seven high under a
      * lintel with stepped ends, the court seen through its slot; a lower one either side, across the court's edge.
      * An altar stone lies flat inside. Any of them may have lost its lintel or an upright.
      */
@@ -110,7 +114,7 @@ final class ArrivalCourtHenge {
         int brokenSide = p.rand(8011) < 0.5 ? -1 : 1;
         for (int c = -1; c <= 1; c += 2) {
             boolean broken = greatBroken && c == brokenSide;
-            int h = broken ? 2 + (int) (p.rand(8012) * 2) : 5;
+            int h = broken ? 2 + (int) (p.rand(8012) * 2) : GREAT;
             for (int y = 0; y < h; y++) {
                 q.put(q.ha(-4), y, c, sarsen(p, true, -4, y, c));
                 if (y < h - 1 || broken) q.put(q.ha(-5), y, c, sarsen(p, true, -5, y, c));
@@ -125,11 +129,11 @@ final class ArrivalCourtHenge {
             q.put(q.ha(-5), -1, c, b(ModGround.VOID_SLATE_BRICKS.get()));
         }
         if (!greatBroken) {
-            for (int c = -1; c <= 1; c++) q.put(q.ha(-4), 5, c, c == 0 && p.rand(8013) < 0.3 ? b(ModGround.VOID_SLATE_BRICKS.get()) : b(polished));
-            for (int c = -2; c <= 2; c += 4) q.put(q.ha(-4), 5, c, q.stair(ModGround.POLISHED_VOID_SLATE_STAIRS.get(), 0, -c / 2, true));
-            q.put(q.ha(-4), 6, 0, b(Blocks.CRYING_OBSIDIAN));
-            q.put(q.ha(-4), 7, 0, rod(Direction.UP));
-            for (int c = -1; c <= 1; c += 2) q.put(q.ha(-4), 6, c, slab(ModGround.POLISHED_VOID_SLATE_SLAB.get(), false));
+            for (int c = -1; c <= 1; c++) q.put(q.ha(-4), GREAT, c, c == 0 && p.rand(8013) < 0.3 ? b(ModGround.VOID_SLATE_BRICKS.get()) : b(polished));
+            for (int c = -2; c <= 2; c += 4) q.put(q.ha(-4), GREAT, c, q.stair(ModGround.POLISHED_VOID_SLATE_STAIRS.get(), 0, -c / 2, true));
+            q.put(q.ha(-4), GREAT + 1, 0, b(ModTearPond.PALE_FROGLIGHT.get()));
+            q.put(q.ha(-4), GREAT + 2, 0, rod(Direction.UP));
+            for (int c = -1; c <= 1; c += 2) q.put(q.ha(-4), GREAT + 1, c, slab(ModGround.POLISHED_VOID_SLATE_SLAB.get(), false));
         } else {
             // Its lintel lies across the court's back, cracked in two.
             int c0 = -brokenSide;
@@ -166,11 +170,11 @@ final class ArrivalCourtHenge {
         q.p.put(q.ha(-3), -1, 0, b(Blocks.SCULK));
     }
 
-    /** A block of a stone: obsidian veined with crying obsidian, or (the void slate stones) polished slate patched with bricks. */
-    private static BlockState sarsen(ArrivalCourtPiece p, boolean obsidian, int a, int y, int c) {
+    /** A block of a stone: the dressed ones ({@code cut}) End Stone Bricks with a carved one now and then, the rough ones bare worn End Stone. */
+    private static BlockState sarsen(ArrivalCourtPiece p, boolean cut, int a, int y, int c) {
         double n = p.rand(a * 131 + c * 17 + y * 7 + 8100);
-        if (obsidian) return n < 0.1 + y * 0.03 ? b(Blocks.CRYING_OBSIDIAN) : b(Blocks.OBSIDIAN);
-        return n < 0.62 ? b(ModGround.POLISHED_VOID_SLATE.get()) : n < 0.88 ? b(ModGround.VOID_SLATE_BRICKS.get()) : b(ModGround.VOID_SLATE_TILES.get());
+        if (cut) return y == 2 && n < 0.4 ? b(ModEndStone.CHISELED_END_STONE_BRICKS.get()) : ArrivalCourtForms.masonry(p, a, y, c);
+        return n < 0.55 ? b(ModLith.WORN_END_STONE.get()) : b(Blocks.END_STONE);
     }
 
     // ---- the sarsen ring ----
@@ -185,11 +189,11 @@ final class ArrivalCourtHenge {
         int n = 12 + (int) (p.rand(8200) * 3);
         double turn = p.rand(8201) * Math.PI * 2;
         int[] state = new int[n];
-        boolean[] obsidian = new boolean[n];
+        boolean[] cut = new boolean[n];
         for (int u = 0; u < n; u++) {
             double r = p.rand(8210 + u);
             state[u] = r < 0.58 ? FULL : r < 0.78 ? BROKEN : r < 0.9 ? FALLEN : TENON;
-            obsidian[u] = p.rand(8260 + u) < 0.65;
+            cut[u] = p.rand(8260 + u) < 0.65;
         }
         int bound = (int) Math.ceil(RING + BAND) + 1;
         for (int a = -bound; a <= bound + 1; a++)
@@ -203,7 +207,7 @@ final class ArrivalCourtHenge {
                 int u = (int) t;
                 double frac = t - u;
                 int out = outA(a, c), outC = outC(a, c);
-                if (frac < 0.5) upright(q, a, c, u, state[u], obsidian[u], out, outC);
+                if (frac < 0.5) upright(q, a, c, u, state[u], cut[u], out, outC);
                 else {
                     int next = (u + 1) % n;
                     // The gap: lintelled over when both its stones are whole, and most of those spans still hold.
@@ -216,37 +220,37 @@ final class ArrivalCourtHenge {
     }
 
     /** One cell of ring stone {@code u} at (a, c), outward along a by {@code oa} and along c by {@code oc}. */
-    private static void upright(Plan q, int a, int c, int u, int state, boolean obsidian, int oa, int oc) {
+    private static void upright(Plan q, int a, int c, int u, int state, boolean cut, int oa, int oc) {
         ArrivalCourtPiece p = q.p;
         q.put(a, -1, c, b(ModGround.VOID_SLATE_BRICKS.get())); // the socket
         switch (state) {
             case FULL -> {
-                for (int y = 0; y < UP; y++) q.put(a, y, c, sarsen(p, obsidian, a, y, c));
+                for (int y = 0; y < UP; y++) q.put(a, y, c, sarsen(p, cut, a, y, c));
                 q.put(a, UP, c, lintel(p, a, c));
             }
             case TENON -> {
-                for (int y = 0; y < UP; y++) q.put(a, y, c, sarsen(p, obsidian, a, y, c));
+                for (int y = 0; y < UP; y++) q.put(a, y, c, sarsen(p, cut, a, y, c));
                 q.put(a, UP, c, b(ModGround.POLISHED_VOID_SLATE_WALL.get()));
             }
             case BROKEN -> {
                 int h = 2 + (int) (p.rand(a * 7 + c * 13 + 8400) * 2);
-                for (int y = 0; y < h; y++) q.put(a, y, c, sarsen(p, obsidian, a, y, c));
+                for (int y = 0; y < h; y++) q.put(a, y, c, sarsen(p, cut, a, y, c));
                 double top = p.rand(a * 11 + c * 3 + 8410);
-                if (top < 0.45) q.put(a, h, c, q.stair(obsidian ? ModGround.COBBLED_VOID_SLATE_STAIRS.get() : ModGround.POLISHED_VOID_SLATE_STAIRS.get(),
+                if (top < 0.45) q.put(a, h, c, q.stair(cut ? Blocks.END_STONE_BRICK_STAIRS : ModEndStone.END_STONE_STAIRS.get(),
                         top < 0.22 ? oa : -oa, top < 0.22 ? oc : -oc, false));
-                else if (top < 0.75) q.put(a, h, c, slab(ModGround.COBBLED_VOID_SLATE_SLAB.get(), false));
+                else if (top < 0.75) q.put(a, h, c, slab(cut ? Blocks.END_STONE_BRICK_SLAB : ModEndStone.END_STONE_SLAB.get(), false));
                 // A chip broken off at its foot.
                 int fa = a + oa, fc = c + oc;
                 if (p.rand(a * 5 + c * 19 + 8420) < 0.5 && p.onIsland(fa, fc) && !q.taken(fa, fc))
-                    q.put(fa, 0, fc, slab(ModGround.COBBLED_VOID_SLATE_SLAB.get(), false));
+                    q.put(fa, 0, fc, slab(ModEndStone.END_COBBLESTONE_SLAB.get(), false));
             }
             default -> {
                 // A stump, and the stone lying outward across the ditch, its broken end a step.
-                q.put(a, 0, c, slab(obsidian ? ModGround.COBBLED_VOID_SLATE_SLAB.get() : ModGround.POLISHED_VOID_SLATE_SLAB.get(), false));
+                q.put(a, 0, c, slab(cut ? Blocks.END_STONE_BRICK_SLAB : ModEndStone.END_STONE_SLAB.get(), false));
                 for (int i = 1; i <= 3; i++) {
                     int la = a + oa * i, lc = c + oc * i;
                     if (!p.onIsland(la, lc) || q.taken(la, lc)) break;
-                    BlockState s = i == 3 ? q.stair(ModGround.POLISHED_VOID_SLATE_STAIRS.get(), -oa, -oc, false) : obsidian ? b(Blocks.OBSIDIAN) : b(ModGround.POLISHED_VOID_SLATE.get());
+                    BlockState s = i == 3 ? q.stair(cut ? Blocks.END_STONE_BRICK_STAIRS : ModEndStone.END_STONE_STAIRS.get(), -oa, -oc, false) : sarsen(p, cut, la, 0, lc);
                     q.put(la, 0, lc, s);
                     q.p.put(la, -1, lc, b(ModGround.COBBLED_VOID_SLATE.get()));
                 }
@@ -273,7 +277,7 @@ final class ArrivalCourtHenge {
     // ---- where the avenue crosses the ring ----
 
     /**
-     * Taller stones either side of the avenue where it crosses the ring, five high under a lintel across the way when
+     * Taller stones either side of the avenue where it crosses the ring, a block over it under a lintel across the way when
      * both stand. An End Rod post either side of the
      * avenue beyond, where the island reaches.
      */
@@ -284,24 +288,23 @@ final class ArrivalCourtHenge {
             for (int a : new int[] {-2, 3}) {
                 if (!p.onIsland(a, c)) continue;
                 q.put(a, -1, c, b(ModGround.VOID_SLATE_BRICKS.get()));
-                for (int y = 0; y <= 4; y++) q.put(a, y, c, sarsen(p, true, a, y, c));
+                for (int y = 0; y <= UP; y++) q.put(a, y, c, sarsen(p, true, a, y, c));
                 int oa = a < 0 ? -1 : 1;
-                q.put(a + oa, 0, c, q.stair(ModGround.VOID_SLATE_BRICK_STAIRS.get(), -oa, 0, false));
-                q.put(a + oa, 1, c, slab(ModGround.VOID_SLATE_BRICK_SLAB.get(), false));
+                q.put(a + oa, 0, c, q.stair(Blocks.END_STONE_BRICK_STAIRS, -oa, 0, false));
             }
             if (p.onIsland(-2, c) && p.onIsland(3, c)) {
-                for (int a = -2; a <= 3; a++) q.put(a, 5, c, a == 0 || a == 1 ? b(Blocks.CRYING_OBSIDIAN) : b(ModGround.POLISHED_VOID_SLATE.get()));
-                for (int a = -3; a <= 4; a += 7) q.put(a, 5, c, q.stair(ModGround.POLISHED_VOID_SLATE_STAIRS.get(), a < 0 ? 1 : -1, 0, true));
-                q.put(0, 6, c, slab(ModGround.POLISHED_VOID_SLATE_SLAB.get(), false));
-                q.put(1, 6, c, slab(ModGround.POLISHED_VOID_SLATE_SLAB.get(), false));
-                q.put(-2, 6, c, rod(Direction.UP));
-                q.put(3, 6, c, rod(Direction.UP));
+                for (int a = -2; a <= 3; a++) q.put(a, UP + 1, c, b(ModGround.POLISHED_VOID_SLATE.get()));
+                for (int a = -3; a <= 4; a += 7) q.put(a, UP + 1, c, q.stair(ModGround.POLISHED_VOID_SLATE_STAIRS.get(), a < 0 ? 1 : -1, 0, true));
+                q.put(0, UP + 2, c, slab(ModGround.POLISHED_VOID_SLATE_SLAB.get(), false));
+                q.put(1, UP + 2, c, slab(ModGround.POLISHED_VOID_SLATE_SLAB.get(), false));
+                q.put(-2, UP + 2, c, rod(Direction.UP));
+                q.put(3, UP + 2, c, rod(Direction.UP));
             }
             // Low lamp posts out along the avenue.
             for (int a : new int[] {-2, 3}) {
                 int lc = end * 9;
                 if (!p.onIsland(a, lc) || !p.onIsland(a, lc + end) || q.taken(a, lc)) continue;
-                q.put(a, 0, lc, b(ModGround.POLISHED_VOID_SLATE_WALL.get()));
+                q.put(a, 0, lc, b(Blocks.END_STONE_BRICK_WALL));
                 q.put(a, 1, lc, rod(Direction.UP));
             }
         }
