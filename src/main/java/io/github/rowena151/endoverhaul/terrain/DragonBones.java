@@ -310,6 +310,10 @@ public final class DragonBones {
             boolean chin = a > 20.5 && b < jb + 0.9 && Math.abs(c - jc) < 1.1;
             if (chin || Math.abs(b - jb) < 1.05 && Math.abs(c - jc) < 1.25 + 0.5 * Math.max(0, 1 - Math.abs(a - 5) / 4)) return X;
         }
+        // the tongue bone: from the ground between the jaws up into the gap in the palate, the way in
+        double tongue = 4.4 - 0.78 * Math.abs(a - 8.2); // over the palate's edge, and down again into the brain case's hollow
+        if (a > 5 && a < 21 && b < 1.5 && c < tongue && c > tongue - 1.25) return X;
+        if (a > 6 && a < 11 && b < 1.6 && c >= tongue && c < 6.3) return CUT;
         // hinge posts, and the cheekbones that run forward from them under the eyes
         if (Math.abs(a - 2.2) < 1.3 && Math.abs(b - 5.4) < 1.2 && c > -0.6 && c < 5) return Y;
         if (a > 1.5 && a < 14 && Math.abs(b - lerp(6.3, 4.6, (a - 1.5) / 12.5)) < 0.85 && Math.abs(c - 4.3) < 0.9) return X;

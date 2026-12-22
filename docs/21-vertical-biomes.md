@@ -182,7 +182,7 @@ down, and the deep has been living off it since. The design is Claude's (Rowen l
   and the ground thrown up on both sides of it; the plates at the edge have partly fallen away. Pale End Stone dust and lumps lie on it in
   patches; they settle after every other feature (`dragonfall_dust`), and `EyrieGen.clear` keeps the surface's plants off, so nothing of the islands grows there.
 - **The skeleton** (`terrain/DragonBones`, pure) is about 185 blocks from horns to tail, one of a kind each time: walk up the
-  tail, through the ribs like a nave, along the neck into the skull. One wing's fingers bridge the cracks; the other is broken. Some ribs are
+  tail, through the ribs like a nave, along the neck to the skull. Its tongue bone runs from the ground between the jaws up into the brain case, the way in on foot. One wing's fingers bridge the cracks; the other is broken. Some ribs are
   snapped. In the brain case stands a chest (`chests/dragonfall`: Dragon Marrow, wing membrane, now and then a Dragon Scale).
 - **The breath still in it** (`boneshoals/BoneBreath`). While someone is there, every `breathTicks` 3600 a pale star-gold light runs through the Marrow
   Bones from the tail to the skull in `travelTicks` 260, creaking as it goes. The eyes light; the jaws draw air in and breathe out, `blowReach` 18

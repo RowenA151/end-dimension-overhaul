@@ -15,6 +15,7 @@ import io.github.rowena151.endoverhaul.terrain.DragonBones.Marrow;
 import io.github.rowena151.endoverhaul.terrain.Dragonfall;
 import io.github.rowena151.endoverhaul.under.UnderBiomes;
 import io.github.rowena151.endoverhaul.worldgen.DragonfallSource;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.phys.Vec3;
 
 /** The smoke test's check of the Bone Shoals (2026-12-22): the nearest fallen dragon lies as its maths says, and breathes. */
 public final class BoneShoalsSmoke {
@@ -99,6 +101,14 @@ public final class BoneShoalsSmoke {
         require(end.getBiome(new BlockPos(x0, (int) falls.settings().top(), z0)).is(UnderBiomes.BONE_KEY), "the fallen dragon's biome is wrong");
         int[] room = bones.room();
         require(end.getBlockEntity(new BlockPos(room[0], room[1], room[2])) instanceof ChestBlockEntity, "no chest in the skull at " + java.util.Arrays.toString(room));
+        double[] mouth = bones.mouth(), way = bones.facing();
+        List<Vec3> in = null;
+        BlockPos from = null;
+        for (int out = 4; out < 14 && in == null; out++) {
+            BlockPos p = TourRoute.footing(end, BlockPos.containing(mouth[0] + way[0] * out, mouth[1] - 1, mouth[2] + way[1] * out), 1);
+            if (p != null) in = TourRoute.find(end, from = p, new BlockPos(room[0], room[1], room[2]), 3.2);
+        }
+        require(in != null, "nobody can walk from " + from + " before the jaws up to the chest in the skull at " + java.util.Arrays.toString(room));
 
         Knucklebone crab = null;
         for (int i = 0; i < 40 && crab == null; i++) crab = KnuckleboneSpawner.trySpawn(end, l, site, new BlockPos(x0, 0, z0));

@@ -139,4 +139,35 @@ class DragonfallTest {
         }
         return false;
     }
+
+    /** On foot, a jump up at a time, from the brain case down the tongue bone to the ground; and so up to the chest as well. */
+    @Test
+    void theSkullIsEnteredOnFoot() {
+        for (long seed = -12; seed < 12; seed++) {
+            Dragonfall.Site s = any(falls(seed));
+            DragonBones b = DragonBones.of(s, S, 0.04);
+            int[] room = b.room();
+            ArrayDeque<int[]> open = new ArrayDeque<>();
+            Set<Long> seen = new HashSet<>();
+            open.add(room);
+            int low = room[1];
+            while (!open.isEmpty()) {
+                int[] p = open.poll();
+                if (!seen.add((long) p[0] << 40 ^ (long) (p[2] & 0xFFFFF) << 16 ^ p[1] & 0xFFFF)) continue;
+                low = Math.min(low, p[1]);
+                for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}})
+                    for (int up = -1; up <= 1; up++) { // both ways: the higher end needs room over the lower one's head
+                        int x = p[0] + d[0], y = p[1] + up, z = p[2] + d[1];
+                        if (b.at(x, y - 1, z) == DragonBones.NONE || !clear(b, x, y, z) || !clear(b, x, y + 1, z)) continue;
+                        if (up == 1 && !clear(b, p[0], p[1] + 2, p[2]) || up == -1 && !clear(b, x, y + 2, z)) continue;
+                        open.add(new int[] {x, y, z});
+                    }
+            }
+            assertTrue(low <= S.top() + 2, "the lowest step under the skull is at y " + low + ", the ground at " + S.top() + ", seed " + seed);
+        }
+    }
+
+    private static boolean clear(DragonBones b, int x, int y, int z) {
+        return b.at(x, y, z) == DragonBones.NONE;
+    }
 }
