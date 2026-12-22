@@ -41,7 +41,7 @@ jobs:
     name: build
     runs-on: ubuntu-latest
     # Takes 2 to 4 minutes, longer with a cold cache; past this the server is stuck.
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       # Only what the build reads: the book, research shots and history are most of the checkout.
       - uses: actions/checkout@v4
@@ -85,7 +85,7 @@ jobs:
     if: inputs.ref || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # Takes 2 to 4 minutes, longer with a cold cache; past this the server is stuck.
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
