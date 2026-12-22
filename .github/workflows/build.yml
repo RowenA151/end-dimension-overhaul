@@ -6,14 +6,25 @@ name: Build
 # test (real world generation on eight seeds) runs on demand instead: see smoke.yml.
 # One run per pushed commit: PRs show the checks of their head commit, so there is no separate pull_request run.
 # A newer push to a branch cancels the older, superseded run; main runs every merge to the end (it writes the
-# Gradle cache). Branches are tested as pushed, not merged with main: rebase on main before merging.
+# Gradle cache). Branches are tested as pushed, not merged with main: scripts/merge/land.sh merges main in first.
+# Every job first asks .github/scripts/ci_scope.py what the change can affect: the book, docs and tools skip all of it
+# and edited models, animations and textures skip the game tests. The jobs still run and pass, so the four checks are
+# always there. Anything else, or any doubt, runs everything.
 on:
   push:
   workflow_dispatch:
+  # Another workflow can run these checks on any commit that is on GitHub.
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Commit or branch to test, compared with main (empty: what the caller runs on)'
+        type: string
+        required: false
+        default: ''
 
 concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: build-${{ inputs.ref || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !inputs.ref }}
 
 permissions:
   contents: read
@@ -31,21 +42,34 @@ jobs:
       # Only what the build reads: the book, research shots and history are most of the checkout.
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.ref }}
           sparse-checkout: |
             src
             gradle
+            .github/scripts
           filter: blob:none
+      - name: What does this change need?
+        id: scope
+        run: python3 .github/scripts/ci_scope.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          TEST_REF: ${{ inputs.ref }}
       - uses: actions/setup-java@v4
+        if: steps.scope.outputs.build == 'true'
         with:
           java-version: '21'
           distribution: 'temurin'
       # Caches ~/.gradle (dependencies, NeoForm/Minecraft artifacts and assets, build cache). Main writes it from
       # this job only; branches and the game-test jobs read it.
       - uses: gradle/actions/setup-gradle@v4
+        if: steps.scope.outputs.build == 'true'
       # Unit test classes on four threads (a runner has four cores; build.gradle, test task).
       - name: Build and unit tests
+        if: steps.scope.outputs.build == 'true'
         run: ./gradlew build -PtestThreads=4 $RETRY
       - uses: actions/upload-artifact@v4
+        if: steps.scope.outputs.build == 'true'
         with:
           name: endoverhaul-jar
           path: build/libs/*.jar
@@ -60,20 +84,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.ref }}
           sparse-checkout: |
             src
             gradle
+            .github/scripts
           filter: blob:none
+      - name: What does this change need?
+        id: scope
+        run: python3 .github/scripts/ci_scope.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          TEST_REF: ${{ inputs.ref }}
       - uses: actions/setup-java@v4
+        if: steps.scope.outputs.gametest == 'true'
         with:
           java-version: '21'
           distribution: 'temurin'
       - uses: gradle/actions/setup-gradle@v4
+        if: steps.scope.outputs.gametest == 'true'
         with:
           cache-read-only: true
       # A mod-loading error ends the game-test server with exit code 0 (NeoForge 21.1) without running a test, so
       # the job also needs the server's own all-passed line.
       - name: Game tests (headless server)
+        if: steps.scope.outputs.gametest == 'true'
         run: |
           set -o pipefail
           ./gradlew runGameTestServer -PgameTestShard=${{ matrix.shard }}/3 $RETRY 2>&1 | tee gametest.log
