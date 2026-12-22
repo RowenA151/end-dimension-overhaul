@@ -31,6 +31,8 @@ final class TelegraphMark extends GroundDraw {
     private final TextureAtlasSprite fill, curtain, arrow, solid;
     private final float[] color, light, bed;
     private Vec3 from, to, fromO, toO;
+    /** A strip's way and length on the ground; a swing's change as its owner turns. */
+    private double fx, fz, len;
     private int fadeFrom = Integer.MAX_VALUE;
 
     private TelegraphMark(ClientLevel level, double x, double y, double z, TelegraphParticle o, SpriteSet sprites) {
@@ -50,6 +52,12 @@ final class TelegraphMark extends GroundDraw {
             to = from;
             aim();
         }
+        len = Math.hypot(o.dx(), o.dz());
+        if (len > 0) {
+            fx = o.dx() / len;
+            fz = o.dz() / len;
+        }
+        if (o.shape() == Shape.SWING) follow(1);
         fromO = from;
         toO = to;
     }
@@ -101,6 +109,21 @@ final class TelegraphMark extends GroundDraw {
         if (t != null && age <= o.warn()) to = t.getBoundingBox().getCenter();
     }
 
+    /** A swing's start and way now: its owner's, until it lands. */
+    private void follow(float partial) {
+        Entity owner = level.getEntity(o.owner());
+        if (owner == null || age > o.warn()) return;
+        Vec3 at = owner.getPosition(partial);
+        if (Math.abs(at.y - y) > 0.5) forgetGround(); // it climbed: look for the ground round there
+        else at = new Vec3(at.x, y, at.z);
+        x = at.x;
+        y = at.y;
+        z = at.z;
+        float yaw = Mth.rotLerp(partial, owner.yRotO, owner.getYRot()) * Mth.DEG_TO_RAD;
+        fx = -Mth.sin(yaw);
+        fz = Mth.cos(yaw);
+    }
+
     @Override
     double expected(double px, double pz) {
         double len2 = o.dx() * o.dx() + o.dz() * o.dz();
@@ -111,6 +134,7 @@ final class TelegraphMark extends GroundDraw {
     @Override
     public AABB getRenderBoundingBox(float partial) {
         return switch (o.shape()) {
+            case SWING -> new AABB(x, y, z, x, y, z).inflate(o.dx() + 3, 12, o.dx() + 3);
             case STRIP, BEAM -> new AABB(from, to).inflate(o.size() + 3, 12, o.size() + 3);
             default -> new AABB(x, y, z, x, y, z).inflate(o.size() + 3, 12, o.size() + 3);
         };
@@ -131,6 +155,10 @@ final class TelegraphMark extends GroundDraw {
             case DISC -> disc(b, cam, full, show * blink, flash, t);
             case RING -> edge(b, cam, o.size(), show, 0.6F, t);
             case STRIP -> strip(b, cam, full, show * blink, flash, t);
+            case SWING -> {
+                follow(partial);
+                strip(b, cam, full, show * blink, flash, t);
+            }
             case BEAM -> beam(b, cam, fromO.lerp(from, partial), toO.lerp(to, partial), full, show, flash, t);
             default -> { }
         }
@@ -142,9 +170,9 @@ final class TelegraphMark extends GroundDraw {
     }
 
     /** The height of the light on an edge {@code dist} from the eye, before a warning's own {@code times}. */
-    private static float high(double dist, float times) {
+    private float high(double dist, float times) {
         float h = LookConfig.TELE_EDGE.f();
-        return h <= 0.01F ? 0 : (h + LookConfig.TELE_EDGE_FAR.f() * (float) dist) * times;
+        return h <= 0.01F ? 0 : (h * Math.min(1, o.size() / LookConfig.TELE_SMALL.f()) + LookConfig.TELE_EDGE_FAR.f() * (float) dist) * times;
     }
 
     private static int around(double r) {
@@ -208,9 +236,8 @@ final class TelegraphMark extends GroundDraw {
     }
 
     private void strip(VertexConsumer b, Vec3 cam, float full, float show, boolean flash, float t) {
-        double len = Math.hypot(o.dx(), o.dz());
         if (len < 0.1) return;
-        double fx = o.dx() / len, fz = o.dz() / len, sx = -fz, sz = fx, half = o.size() / 2.0;
+        double sx = -fz, sz = fx, half = o.size() / 2.0;
         double dist = near(cam, len, fx, fz);
         float body = LookConfig.TELE_BODY.f(), high = high(dist, flash ? 2.2F : 0.6F + 0.5F * full);
         int n = Math.max(1, Mth.ceil(len)), across = Math.max(1, Mth.ceil(o.size()));
@@ -232,7 +259,7 @@ final class TelegraphMark extends GroundDraw {
         }
         if (flash) return;
         // arrows running the way it will come
-        double size = Mth.clamp(o.size() * 0.7, 1.0, 4.0), gap = size * 1.8;
+        double size = Mth.clamp(o.size() * 0.7, 0.5, 4.0), gap = size * 1.8;
         for (double r = t * 0.12 % 1 * gap; r + size <= len; r += gap)
             lane(b, arrow, cam, fx, fz, sx, sz, r, r + size, -size / 2, size / 2, 0.1, WHITE, show * 0.9F);
     }

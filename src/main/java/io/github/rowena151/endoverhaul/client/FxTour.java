@@ -178,6 +178,10 @@ final class FxTour {
                 List<Entity> stands = new java.util.ArrayList<>();
                 for (Entity e : lv.getAllEntities()) if (e.getTags().contains("fx")) stands.add(e);
                 if (stands.size() == 2) Telegraph.beam(lv, stands.get(0), stands.get(0).getEyePosition(), stands.get(1), 0.4, Telegraph.CYAN, 30);
+                if (!stands.isEmpty()) {
+                    stands.get(0).setYRot(60);
+                    Telegraph.swing(lv, stands.get(0), 3.2, 0.9, Telegraph.CYAN, 30);
+                }
                 freezeIn = stop;
             });
             sink.add(n + "-eye", List.of(), 12, null);

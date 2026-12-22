@@ -14,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
  * lands, then flash. Call once, when the wind-up starts (never every tick). Server side; the client draws the rest.
  * <ul>
  * <li>{@link #disc}: a hit lands everywhere inside. {@link #ring}: only an edge, for a safe circle or a reach.
- * <li>{@link #strip}: a lane on the ground, chevrons running its way. {@link #beam}: a line in the air that can follow its target.
+ * <li>{@link #strip}: a lane on the ground, chevrons running its way. {@link #swing}: the same, turning with its attacker. {@link #beam}: a line in the air that can follow its target.
  * <li>{@link #cancel}: the attack was broken off, or the attacker died (one that only goes out of sight keeps its warnings).
  * </ul>
  * One colour rule: {@link #CYAN} is breath or where a hit lands, {@link #PALE} hurts no one, {@link #GOLD} is only a chain.
@@ -38,6 +38,11 @@ public final class Telegraph {
     public static void strip(ServerLevel level, @Nullable Entity owner, Vec3 from, Vec3 to, double width, int color, int warn) {
         Vec3 d = to.subtract(from);
         send(level, from, new TelegraphParticle(Shape.STRIP, id(owner), -1, (float) d.x, (float) d.y, (float) d.z, (float) width, color, warn, LookConfig.TELE_FLASH.i()));
+    }
+
+    /** A lane {@code length} long out of {@code owner}'s middle the way it faces, turning and moving with it until the hit in {@code warn} ticks. */
+    public static void swing(ServerLevel level, Entity owner, double length, double width, int color, int warn) {
+        send(level, owner.position(), new TelegraphParticle(Shape.SWING, id(owner), -1, (float) length, 0, 0, (float) width, color, warn, LookConfig.TELE_FLASH.i()));
     }
 
     /** A line of light from {@code from} (it moves with {@code owner}) to the middle of {@code target}, growing toward it over {@code warn} ticks. */

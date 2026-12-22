@@ -91,6 +91,11 @@ abstract class GroundDraw extends Particle {
         return y;
     }
 
+    /** The shape moved to other ground: columns are looked up anew. */
+    void forgetGround() {
+        tops.clear();
+    }
+
     /** The top of the ground in the column at (x, z), near its {@link #expected} height; that height itself over the void or in a wall. */
     double top(double px, double pz) {
         int bx = Mth.floor(px), bz = Mth.floor(pz);

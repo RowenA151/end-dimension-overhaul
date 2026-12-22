@@ -111,6 +111,7 @@ public final class LookConfig {
     public static final Num TELE_FLASH = t("telegraph", "flashTicks", 8, 0, 40, "Ticks a warning flashes as its hit lands (0: it just fades).");
     public static final Num TELE_BODY = d("telegraph", "opacity", 0.5, 0.0, 1.0, "Client: how solid a warning's ground is.");
     public static final Num TELE_EDGE = d("telegraph", "edgeHeight", 1.2, 0.0, 6.0, "Client: how high the light stands on a warning's edge, blocks (0: flat).");
+    public static final Num TELE_SMALL = d("telegraph", "smallBelow", 3.0, 0.1, 32.0, "Client: a warning less than this many blocks across its radius or lane has a lower light on its edge, in proportion, so a small creature's blow is not walled in.");
     public static final Num TELE_EDGE_FAR = d("telegraph", "farEdge", 0.025, 0.0, 0.2, "Client: the light on the edge grows by this many blocks for each block it is away, so it still shows from eye level across an arena.");
     public static final Num TELE_LINE = d("telegraph", "lineWidth", 0.2, 0.02, 2.0, "Client: a warning's edge line close up, blocks.");
     public static final Num TELE_FAR = d("telegraph", "farLine", 0.01, 0.0, 0.1, "Client: the edge line grows by this many blocks for each block it is away, so it never thins out of sight (0: no growth).");
