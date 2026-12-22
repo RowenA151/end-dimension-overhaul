@@ -87,7 +87,7 @@ public class TrialCoreRenderer implements BlockEntityRenderer<TrialCoreBlockEnti
     @Override
     public AABB getRenderBoundingBox(TrialCoreBlockEntity be) {
         BlockPos p = be.getBlockPos();
-        if (DungeonHazardRenderer.any(be)) return new AABB(p).inflate(DungeonConfig.arenaRadius() + 2, 6, DungeonConfig.arenaRadius() + 2);
+        if (DungeonHazardRenderer.any(be)) return new AABB(p).inflate(DungeonConfig.arenaRadius() + 2, 12, DungeonConfig.arenaRadius() + 2);
         return new AABB(p).inflate(0.1).expandTowards(0, 0.3, 0);
     }
 }
