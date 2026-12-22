@@ -157,9 +157,12 @@ public final class DragonFightPlan {
         return closes(done) || step >= length - 1;
     }
 
-    /** Whether a shock running outward, {@code wave} out now, reaches someone {@code dist} from its middle who stands {@code up} off the ground. */
-    public static boolean onWave(double dist, double wave, double up) {
-        return Math.abs(dist - wave) <= 1.0 && up < 0.4;
+    /**
+     * Whether a shock running outward, from {@code before} to {@code wave} this tick, reaches someone {@code dist} from
+     * its middle who stands {@code up} off the ground.
+     */
+    public static boolean onWave(double dist, double before, double wave, double up) {
+        return dist >= before - 1.0 && dist <= wave + 1.0 && up < 0.4;
     }
 
     /**

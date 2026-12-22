@@ -1767,7 +1767,12 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             return v;
         }
         boolean dying = takenLastBlow();
-        if (!dying && getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF) return liftOff(o.getY(), was);
+        if (!dying && getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF) {
+            if (!liftingOff()) return null;
+            holdHeading();
+            return new Vec3(0, Mth.clamp(was.y + 0.04, 0.1, EndOverhaulConfig.dragonArrivalSpeed()), 0);
+        }
+        liftFrom = Double.NaN;
         if (!dying && getPhaseManager().getCurrentPhase().getPhase() != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING) return null;
         if (fromUnder != null) {
             Vec3 left = new Vec3(fromUnder.x - getX(), 0, fromUnder.z - getZ());
@@ -1812,20 +1817,23 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         return v;
     }
 
-    /** Keeps the heading its hull stands at (vanilla's phase has already turned it this tick). */
+    /** Server: the height it is getting up from (NaN: it is not). A hunt moves its fight origin first, so not its perch's. */
+    private double liftFrom = Double.NaN;
+
     /**
-     * Getting up: straight up out of its nest, a wingbeat faster each tick, then vanilla's own flight (null). Vanilla's
-     * takeoff sinks and slides off through the rim, and left it held fast in the nest once its body was solid again.
+     * Whether it is still getting up: straight up out of its nest, a wingbeat faster each tick, and only then does
+     * vanilla's takeoff begin (DragonTakeoffMixin). That one sinks and slides off through the rim, and left it held fast
+     * in the nest once its body was solid again.
      */
-    @org.jetbrains.annotations.Nullable
-    private Vec3 liftOff(int nest, Vec3 was) {
-        double up = getY() - nest;
+    public boolean liftingOff() {
         int height = EndOverhaulConfig.dragonLiftOff();
-        if (height <= 0 || up >= height && (up >= height + 24 || !DragonCollision.embeddedAfter(this, Vec3.ZERO))) return null;
-        holdHeading();
-        return new Vec3(0, Mth.clamp(was.y + 0.04, 0.1, EndOverhaulConfig.dragonArrivalSpeed()), 0);
+        if (height <= 0 || isDeadOrDying()) return false;
+        if (Double.isNaN(liftFrom)) liftFrom = getY();
+        double up = getY() - liftFrom;
+        return up < height || up < height + 24 && DragonCollision.embeddedAfter(this, Vec3.ZERO);
     }
 
+    /** Keeps the heading its hull stands at (vanilla's phase has already turned it this tick). */
     private void holdHeading() {
         setYRot(hullYaw());
         yRotA = 0.0F;

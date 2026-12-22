@@ -90,9 +90,10 @@ class DragonFightPlanTest {
 
     @Test
     void theShockCatchesOnlyThoseOnTheGroundAsItPasses() {
-        assertTrue(DragonFightPlan.onWave(8.0, 7.5, 0.0));
-        assertFalse(DragonFightPlan.onWave(8.0, 7.5, 1.0), "jumped");
-        assertFalse(DragonFightPlan.onWave(8.0, 6.0, 0.0), "not there yet");
+        assertTrue(DragonFightPlan.onWave(8.0, 7.0, 7.5, 0.0));
+        assertFalse(DragonFightPlan.onWave(8.0, 7.0, 7.5, 1.0), "jumped");
+        assertFalse(DragonFightPlan.onWave(8.0, 5.0, 6.0, 0.0), "not there yet");
+        assertTrue(DragonFightPlan.onWave(8.0, 4.0, 20.0, 0.0), "a fast shock skips nobody");
     }
 
     @Test

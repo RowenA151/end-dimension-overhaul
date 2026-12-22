@@ -11,9 +11,11 @@ import io.github.rowena151.endoverhaul.skylayer.SkyGround;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -38,25 +40,35 @@ final class DragonFightSmoke {
         server.getPlayerList().placeNewPlayer(conn, p, cookie);
         var clock = (ServerLevelData) server.overworld().getLevelData();
         long was = clock.getGameTime();
+        List<CompoundTag> crystals = new ArrayList<>(); // put back after: other checks count them
         try {
             var o = d.getFightOrigin();
             int x = o.getX() + 12, z = o.getZ();
             p.teleportTo(end, x + 0.5, SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, x, z), z + 0.5, 0, 0);
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-            p.setInvulnerable(true);
+            var life = p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+            life.setBaseValue(1000); // it can be hit and aimed at, but outlives the fight
+            d.getRandom().setSeed(20261222L);
             d.seenForTests();
             List<String> score = new ArrayList<>();
             EnumSet<Attack> seen = EnumSet.noneOf(Attack.class);
             int roars = 0, attacks = 0, string = 0, longest = 0, quiet = 0, slowest = 0;
             String now = "";
-            int since = 0, caught = 0;
+            int since = 0, caught = 0, rising = 0;
             Attack opened = null;
             boolean awaiting = false, slipping = false;
             List<String> slips = new ArrayList<>();
             for (int t = 0; t < 7200; t++) {
                 clock.setGameTime(clock.getGameTime() + 1);
                 if (t % 100 == 0) d.provoke();
-                if (t == 2000) end.getEntitiesOfClass(EndCrystal.class, new AABB(o).inflate(160)).forEach(EndCrystal::discard);
+                p.setHealth(1000);
+                p.invulnerableTime = 0;
+                if (t == 2000) for (EndCrystal c : end.getEntitiesOfClass(EndCrystal.class, new AABB(o).inflate(160))) {
+                    CompoundTag tag = new CompoundTag();
+                    c.save(tag);
+                    crystals.add(tag);
+                    c.discard();
+                }
                 if (t == 4600) d.setHealth(d.getMaxHealth() * 0.3F);
                 else if (t % 200 == 0) d.setHealth(t < 4600 ? d.getMaxHealth() : d.getMaxHealth() * 0.3F);
                 d.tickCount++;
@@ -66,12 +78,14 @@ final class DragonFightSmoke {
                 var phase = d.getPhaseManager().getCurrentPhase();
                 boolean down = phase.isSitting() || phase.getPhase() == EnderDragonPhase.LANDING || phase.getPhase() == EnderDragonPhase.TAKEOFF;
                 caught = !down && DragonCollision.embedded(d) ? caught + 1 : 0;
+                rising = phase.getPhase() == EnderDragonPhase.TAKEOFF ? rising + 1 : 0;
+                SmokeTest.require(rising < 100, "it never got up off its perch, " + t + " ticks in: " + score);
                 SmokeTest.require(caught < 40, "it hangs caught in blocks in " + phase.getPhase() + " at " + d.blockPosition().toShortString() + ", " + t + " ticks in: " + score);
                 Attack a = d.attacks().playing();
-                String is = d.attacks().roaring() ? "ROAR" : a != null ? a.name() : d.isWindingUp() ? "windup" : down ? "perch" : "-";
+                String is = d.attacks().roaring() ? "ROAR" : a != null ? a.name() : d.isWindingUp() ? "windup" : down ? "perch" : phase.getPhase() == EnderDragonPhase.LANDING_APPROACH ? "landing" : "-";
                 if (is.equals(now)) continue;
                 score.add(now + " " + (t - since));
-                if (!now.equals("-") && !now.equals("perch")) slowest = Math.max(slowest, t - since);
+                if (!now.equals("-") && !now.equals("perch") && !now.equals("landing")) slowest = Math.max(slowest, t - since);
                 if (is.equals("ROAR")) {
                     roars++;
                     awaiting = true;
@@ -81,7 +95,7 @@ final class DragonFightSmoke {
                     awaiting = false;
                     attacks++;
                     seen.add(a);
-                    string = now.equals("perch") || now.equals("-") && t - since > DragonAttackConfig.LINK.i() + 25 ? 1 : string + 1;
+                    string = now.equals("perch") || now.equals("landing") || now.equals("-") && t - since > DragonAttackConfig.LINK.i() + 25 ? 1 : string + 1;
                     longest = Math.max(longest, string);
                 }
                 if (now.equals("-")) quiet += t - since;
@@ -92,13 +106,15 @@ final class DragonFightSmoke {
             EndOverhaul.LOGGER.info("SMOKE fight: {} attacks, {} kinds, {} roars, {} quiet ticks of 7200, longest string {}, struck {}, slipped through blocks {}: {}", attacks, seen.size(), roars, quiet,
                     longest, !d.attacks().struckForTests().isEmpty(), slips, score);
             SmokeTest.require(slips.isEmpty(), "it was wedged and slipped through the land: " + slips);
-            SmokeTest.require(roars == 2, "it roared " + roars + " times over three phases");
+            int turns = crystals.isEmpty() ? 1 : 2; // a nest with no crystals begins in the Hunt
+            SmokeTest.require(roars == turns, "it roared " + roars + " times over " + (turns + 1) + " phases");
             SmokeTest.require(opened == Attack.STARFALL_DIVE, "phase 3 opened with " + opened);
             SmokeTest.require(attacks >= 20 && seen.size() >= 7, attacks + " attacks of " + seen + " in six minutes");
             SmokeTest.require(slowest <= DragonAttackConfig.FLIGHT.i() + 100, "something went on for " + slowest + " ticks: " + score);
             SmokeTest.require(longest <= DragonAttackConfig.STRING[2].i(), "a string of " + longest);
         } finally {
             clock.setGameTime(was);
+            for (CompoundTag tag : crystals) EntityType.create(tag, end).ifPresent(end::addFreshEntity);
             server.getPlayerList().remove(p);
             if (!d.isRemoved()) d.discard();
         }

@@ -79,6 +79,8 @@ public final class DragonAttacks {
     /** A strafe or a charge under way, which vanilla's own phases fly. */
     @Nullable private Attack vanilla;
     private long vanillaAt;
+    /** That strafe or charge was cut short (a tower dazed it, a chain caught it). */
+    private boolean vanillaCut;
     /** Ticks left of its climb over what holds it ({@link #climbOver}). */
     private int climb;
     /** Ticks held before it climbs, how long, and how fast. */
@@ -200,7 +202,8 @@ public final class DragonAttacks {
     void tick(ServerLevel level) {
         poolsTick(level);
         long gameTime = level.getGameTime();
-        if (d.getPhaseManager().getCurrentPhase().isSitting()) landAt = gameTime + P3_LAND.i(); // a ground window counts from its last
+        var flying = d.getPhaseManager().getCurrentPhase();
+        if (flying.isSitting() && flying.getPhase() != EnderDragonPhase.HOVERING) landAt = gameTime + P3_LAND.i(); // a ground window counts from its last
         if (busy()) {
             if (!stillOn()) end(false);
             else if (roaring) roar(level);
@@ -208,11 +211,21 @@ public final class DragonAttacks {
             return;
         }
         long now = gameTime;
-        if (vanilla != null && now - vanillaAt > FLIGHT.i() && vanillaFlying()) d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+        if (d.calm() || d.fighters().isEmpty() && targets(level).isEmpty()) forget();
+        if (vanilla == null && directs() && vanillaFlying()) { // one vanilla began of itself (off its perch) counts as its own
+            vanilla = flying.getPhase() == EnderDragonPhase.STRAFE_PLAYER ? Attack.BREATH_STRAFE : Attack.LANE_CHARGE;
+            vanillaAt = now;
+        }
+        if (vanilla != null) {
+            if (d.isWindingUp()) vanillaAt = now; // its time in the air counts from the wind-up's end
+            else if (now - vanillaAt > FLIGHT.i() && vanillaFlying()) d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+            if (d.isStaggered() || d.isBound()) vanillaCut = true;
+        }
         if (!canStart()) return;
         if (vanilla != null && now > vanillaAt) { // back on its circle: the rest counts from here, not from where the charge began
-            rest(vanilla, true);
+            rest(vanilla, !vanillaCut);
             vanilla = null;
+            vanillaCut = false;
         }
         if (rank >= 0 && now < nextAt && now % 5 != 0) return;
         List<ServerPlayer> targets = targets(level);
@@ -256,9 +269,22 @@ public final class DragonAttacks {
         if (p == null || !start(level, pick, p, targets)) nextAt = now + 20;
     }
 
+    /** The fight is over: the next one begins from its first phase again. */
+    private void forget() {
+        rank = -1;
+        step = 0;
+        opener = null;
+        landAt = 0;
+    }
+
+    /** Whether its attacks are chosen here now, not by vanilla's own rolls (nor by a hunt). */
+    public boolean directs() {
+        return DragonAttackConfig.enabled() && (!d.isWild() || wildAttacks()) && d.huntTarget() == null;
+    }
+
     private boolean canStart() {
-        if (!DragonAttackConfig.enabled() || d.isWild() && !wildAttacks()) return false;
-        if (!d.isAlive() || d.isDeadOrDying() || d.huntTarget() != null || d.calm() || d.isResting()) return false;
+        if (!directs()) return false;
+        if (!d.isAlive() || d.isDeadOrDying() || d.calm() || d.isResting()) return false;
         if (d.isWindingUp() || d.isStaggered() || d.isBound()) return false;
         return d.getPhaseManager().getCurrentPhase().getPhase() == EnderDragonPhase.HOLDING_PATTERN;
     }
@@ -290,6 +316,12 @@ public final class DragonAttacks {
         List<ServerPlayer> out = fighters.isEmpty() ? all : fighters;
         out.sort((x, y) -> x.getUUID().compareTo(y.getUUID()));
         return out;
+    }
+
+    /** Whether its victim can still be attacked. */
+    private boolean stillThere(ServerLevel level) {
+        return victim != null && victim.isAlive() && victim.level() == level && !victim.isSpectator() && !victim.getAbilities().instabuild
+                && victim.distanceTo(d) <= RANGE.get();
     }
 
     private boolean suits(ServerLevel level, Attack x, List<ServerPlayer> targets) {
@@ -591,7 +623,7 @@ public final class DragonAttacks {
                 pose(POSE_FLY);
                 if (++approach % 5 != 0) return;
                 List<ServerPlayer> targets = targets(level);
-                if (!targets.contains(victim) || !place(level, targets)) end(false); // they left, or died
+                if (!stillThere(level) || !place(level, targets)) end(false); // they left, or died
                 return;
             }
             begun = true;
@@ -723,7 +755,7 @@ public final class DragonAttacks {
 
     /** Hurt, it turns at the end of its first pass and lays a second across it. False if this was its last. */
     private boolean rakeAgain(ServerLevel level) {
-        if (++passes > 1 || d.getHealth() > RAKE_SECOND.get() * d.getMaxHealth() || !targets(level).contains(victim)) return false;
+        if (++passes > 1 || d.getHealth() > RAKE_SECOND.get() * d.getMaxHealth() || !stillThere(level)) return false;
         Vec3 f = flat(b.subtract(a)), across = new Vec3(-f.z, 0, f.x);
         if (across.dot(victim.position().subtract(d.position())) < 0) across = across.scale(-1); // from its own side of them
         stage = 0;
@@ -867,10 +899,14 @@ public final class DragonAttacks {
     /** The shock of its landing, running out along the ground: it catches whoever stands on it as it passes. */
     private void shock(ServerLevel level) {
         if (stageT > DIVE_WAVE.i()) return;
-        double wave = DragonFightPlan.ring(rad(DIVE_INNER_R.get()), rad(DIVE_OUTER_R.get()), stageT / (double) DIVE_WAVE.i());
+        double in = rad(DIVE_INNER_R.get()), out = rad(DIVE_OUTER_R.get());
+        double before = DragonFightPlan.ring(in, out, Math.max(0, stageT - 1) / (double) DIVE_WAVE.i()), wave = DragonFightPlan.ring(in, out, stageT / (double) DIVE_WAVE.i());
         ring(level, spot.add(0, 0.3, 0), wave, mark(CYAN, 1.8F), 36);
         for (ServerPlayer p : near(level, spot, wave + 2)) {
-            if (Math.abs(p.getY() - groundY) > 4 || !DragonFightPlan.onWave(flatDist(p.position(), spot), wave, p.getY() - ground(level, p.position())) || !hit.add(p.getUUID())) continue;
+            double floor = ground(level, p.position());
+            BlockPos under = BlockPos.containing(p.getX(), floor - 0.5, p.getZ());
+            if (Math.abs(p.getY() - groundY) > 4 || level.getBlockState(under).getCollisionShape(level, under).isEmpty()) continue; // over the void
+            if (!DragonFightPlan.onWave(flatDist(p.position(), spot), before, wave, p.getY() - floor) || !hit.add(p.getUUID())) continue;
             strike(p, dmg(DIVE_OUTER.get()), physical());
             fling(p, spot, 0.5, 0.35);
         }

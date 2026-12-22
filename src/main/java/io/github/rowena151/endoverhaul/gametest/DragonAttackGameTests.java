@@ -163,10 +163,10 @@ public final class DragonAttackGameTests {
         p.setNoGravity(true);
         h.assertTrue(d.attacks().startForTests(h.getLevel(), Attack.GROUNDING_CHAIN, p), "Grounding Chain did not start");
         h.onEachTick(() -> d.attacks().tickForTests(h.getLevel()));
-        h.runAfterDelay(10, () -> h.assertTrue(h.getLevel().getEntitiesOfClass(ChainShot.class, new AABB(d.blockPosition()).inflate(40)).isEmpty(),
+        h.runAfterDelay(10, () -> h.assertTrue(h.getLevel().getEntitiesOfClass(ChainShot.class, h.getBounds().inflate(1)).isEmpty(),
                 "the chain flew before its telegraph"));
         h.runAfterDelay(30, () -> {
-            var shots = h.getLevel().getEntitiesOfClass(ChainShot.class, new AABB(d.blockPosition()).inflate(40));
+            var shots = h.getLevel().getEntitiesOfClass(ChainShot.class, h.getBounds().inflate(1));
             h.assertFalse(shots.isEmpty(), "no chain flew at the flier");
             shots.forEach(net.minecraft.world.entity.Entity::discard);
             done(h, d, p);

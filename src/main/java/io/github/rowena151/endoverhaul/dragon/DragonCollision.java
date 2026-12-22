@@ -37,6 +37,8 @@ public final class DragonCollision {
 
     /** Blocks a tick across below which it is hovering, not flying, so a wall cannot wedge it. */
     private static final double MIN_WANT = 0.1;
+    /** Blocks from where it is flying at which a dragon held still by a wall is wedged, not arrived. */
+    private static final double HELD_SHORT = 6.0;
     /** Ticks it slips through blocks once wedged for twice {@code unstickTicks}. */
     private static final int GHOST_TICKS = 40;
 
@@ -241,8 +243,12 @@ public final class DragonCollision {
             d.stagger(new Vec3(want.x, 0, want.z));
         // wedged: it climbs out, then slips through for a moment, so it is never trapped for good
         int stuck = DragonHull.stuckTicks(d.stuckTicks(), Math.hypot(want.x, want.z), Math.hypot(dx, dz), MIN_WANT);
-        // caught in blocks and held by the ones round them: a wall takes its speed, so it no longer looks as if it wants to fly on
-        if (caught && (hitX || hitY || hitZ) && Math.abs(dx) + Math.abs(dy) + Math.abs(dz) < 0.02) stuck = d.stuckTicks() + 1;
+        // A wall takes its speed each tick, so a dragon pressed against one never wants MIN_WANT again: held on the spot while
+        // caught in blocks, or well short of where its phase is flying, counts as wedged too.
+        if ((hitX || hitY || hitZ) && Math.abs(dx) + Math.abs(dy) + Math.abs(dz) < 0.02) {
+            Vec3 to = d.getPhaseManager().getCurrentPhase().getFlyTargetLocation();
+            if (caught || to != null && to.distanceToSqr(d.position()) > HELD_SHORT * HELD_SHORT) stuck = d.stuckTicks() + 1;
+        }
         int unstick = DragonCollisionConfig.unstickTicks();
         if (stuck >= unstick * 2) {
             d.slipThrough(GHOST_TICKS);
