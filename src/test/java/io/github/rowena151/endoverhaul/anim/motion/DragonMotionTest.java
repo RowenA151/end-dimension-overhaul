@@ -35,6 +35,13 @@ abstract class DragonMotionTest {
         }
     }
 
+    @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+    static class VeilwingTest extends DragonMotionTest {
+        VeilwingTest() {
+            super("sky_dragon", new DragonMotion.Nature(2.7F, 1.8F, 12, 2.0F, List.of("nod", "set_sail", "comb", "ruffle", "preen", "wingover"), 9), 0.13F);
+        }
+    }
+
     private final String model;
     private final DragonMotion.Nature nature;
     private final float trunk;
