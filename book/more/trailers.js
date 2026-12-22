@@ -17,6 +17,26 @@ let pack = null; // sounds.json holds every cue as base64 mp3; it is fetched the
 const bytes = b => { const s = atob(b), a = new Uint8Array(s.length); for (let i=0;i<s.length;i++) a[i] = s.charCodeAt(i); return a.buffer; };
 const buf = n => BUF[n] || (BUF[n] = (pack = pack || fetch('sounds.json').then(r => r.json())).then(p => new Promise((ok, no) => AC.decodeAudioData(bytes(p[n]), ok, no))).catch(() => null));
 const marks = () => document.querySelectorAll('[data-act=sound]').forEach(b => { const v = b.closest('figure').querySelector('.v3d')?._v, me = on && v && v.S === live; b.setAttribute('aria-pressed', me); b.textContent = me ? 'Sound on' : 'Sound'; });
+// ---------- restart button and timeline, along the bottom of every trailer (they go to full screen with it) ----------
+const css = document.createElement('style'); css.textContent = `
+.tbar{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;gap:10px;padding:14px 10px 4px;background:linear-gradient(transparent,rgba(10,6,18,.78));color:#f4efff;font:500 13px/1 "Pixelify Sans",sans-serif}
+.tbar button{font:inherit;min-height:40px;padding:0 10px;border-radius:7px;border:1px solid #6a5a7a;background:rgba(20,12,32,.62);color:inherit;cursor:pointer}
+.tbar input{flex:1;min-width:0;height:40px;margin:0;accent-color:#b98cff;cursor:pointer;touch-action:none}
+.tbar .tc{color:inherit;font-size:13px;min-width:5.6em;text-align:right}
+.f3.trailer .v3d .capt{bottom:60px}.f3.trailer .v3d .ttl{bottom:max(24%,72px)}`; document.head.appendChild(css);
+// arrow keys on the timeline: listened for ahead of the full-screen view, which keeps keys to itself
+addEventListener('keydown', e => { const d = e.target.nudge && {ArrowRight:2, ArrowUp:2, ArrowLeft:-2, ArrowDown:-2, PageUp:10, PageDown:-10, Home:-1e4, End:1e4}[e.key]; if (d){ e.preventDefault(); e.stopPropagation(); e.target.nudge(d); } }, true);
+function bar(S, v){
+  const el = document.createElement('div'), F = S.film; el.className = 'tbar';
+  el.innerHTML = '<button type="button">Restart</button><input type="range" min="0" max="1000" step="1" value="0" aria-label="Timeline"><span class="tc"></span>'; v.el.appendChild(el);
+  const [b, sk, tc] = el.children; let held = null; v.tc = tc; v.sk = {set value(x){ if (held === null) sk.value = x; }}; // the view moves the handle, except while it is held
+  const show = () => { v.dirty = true; window.WORLD.mount(v.el); };
+  const grab = () => { if (held === null){ held = S.playing; S.playing = false; } }, drop = () => { if (held !== null){ S.playing = held; held = null; show(); } };
+  b.addEventListener('click', e => { e.stopPropagation(); hush(); S.redo = true; S.ft = 0; S.playing = true; show(); });
+  sk.addEventListener('pointerdown', grab); for (const n of ['pointerup', 'pointercancel', 'change', 'blur']) sk.addEventListener(n, drop);
+  sk.addEventListener('input', e => { e.stopPropagation(); S.ft = sk.value/1000*F.dur; show(); });
+  sk.nudge = d => { S.ft = Math.max(0, Math.min(F.dur - .1, S.ft + d)); show(); };
+}
 window.TRAILER = {
   sound(S){
     if (on && live === S){ on = false; marks(); return; }
@@ -26,8 +46,9 @@ window.TRAILER = {
 function play(S, n, vol=1, rate=1){
   if (!on) return;
   if (live !== S){ if (window.WORLD.views().some(v => v.S === live)) return; live = S; marks(); } // the page was turned: the next trailer takes over
-  buf(n).then(b => { if (!b || !on) return; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol*.8; s.connect(g); g.connect(AC.destination); s.start(); });
+  buf(n).then(b => { if (!b || !on) return; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol*.8; s.connect(g); g.connect(AC.destination); s.start(); NOW.add(s); s.onended = () => NOW.delete(s); });
 }
+const NOW = new Set(), hush = () => { NOW.forEach(s => s.stop()); NOW.clear(); }; // what is sounding right now, so a jump along the timeline can cut it off
 
 // ---------- the sky: the mod's own dome (shaders/core/abyss_sky.fsh), so it has the same cloudy grain ----------
 const SKY_F = `precision highp float; precision highp int;
@@ -280,7 +301,7 @@ function stage(id, o){
   // breath: a cone of the game's dragon breath from a mouth along dir
   X.breath = (k, at, dir, q={}) => X.pour(k, q.rate || 70, n => X.emit('dragon_breath', at, {n, r:.15, v:dir.clone().multiplyScalar(q.speed || 12).toArray(), sp:q.wide || 2, drag:q.drag ?? .6, g:q.g ?? 0, life:q.life || 1.1, size:q.size || .8, grow:1.4, col:q.col || '#4fc6d6', op:.42}));
   let shk = 0; X.shake = a => { shk = Math.max(shk, a); };
-  X.snd = (n, v, r) => play(S, n, v, r);
+  X.snd = (n, v, r) => { if (!X.mute) play(S, n, v, r); };
   o.set(X);
   if (X.noBuild !== true) X.build();
   s.traverse(m => { if (m.isInstancedMesh) m.frustumCulled = false; });
@@ -309,7 +330,21 @@ function stage(id, o){
       if (!X.mobs.every(m => m.ready)){ if (!RM) this.ft = 0; return; }
       if (!X.lit){ X.lit = true; if (v) v.dirty = true; X.mobs.forEach(A => A.g.traverse(m => { if (m.isMesh && !m.material.transparent) m.castShadow = m.receiveShadow = true; })); }
       let t = this.ft; if (t > o.dur){ t = this.ft = 0; }
+      if (this.redo || t < X.t - .01 && t > .05 || t > X.t + .4){ if (!window.REEL) return this.jump(t); this.redo = false; }
       if (o.slow && this.playing && !window.REEL && t > X.t && t - X.t < .12) for (const [a, b, k] of o.slow) if (X.t >= a && X.t < b){ t = this.ft = X.t + (t - X.t)*k; break; } // slow: [[from, to, speed], ...] stretches a moment
+      this.go(t);
+    },
+    init(v){ bar(this, v); },
+    // a jump along the timeline: everything the trailer set up on the way is set again without sound or sparks, then the last second and a half runs, so the pose, the springs and the particles are what they would have been
+    jump(t){
+      const from = Math.max(0, t - 1.5), had = this.redo || t < X.t ? -1 : X.t, keep = [X.emit, X.bits, X.flash, X.shake]; this.redo = false; hush(); X.mute = true;
+      if (had < 0){ X.t = 1e9; this.go(0); }
+      if (t > 0){
+        X.emit = X.bits = X.flash = X.shake = () => {}; for (const [a, f] of cues) if (a > Math.max(0, had) && a <= from){ X.t = a; f(X); }
+        [X.emit, X.bits, X.flash, X.shake] = keep; X.t = Math.max(from, had); this.go(X.t + 1e-4); while (X.t < t - 1e-3) this.go(Math.min(t, X.t + .05)); }
+      X.mute = false;
+    },
+    go(t){
       const back = t < X.t, step = back ? 0 : Math.min(.1, t - X.t);
       if (back){ POOL.forEach(p => { p.on = false; p.m.visible = false; }); chips.splice(0).forEach(c => { c.m.visible = false; free[c.b].push(c.m); }); }
       const t0 = back ? -1 : X.t; X.t = t; X.dt = step; X.wind.value = t; X.fresh.forEach(f => f.back()); o.upd(t, X, step); X.mobs.forEach((A, i) => { alive(A, X, i, step); weight(A, i, t, step, back); }); X.fresh.forEach(f => f.draw(t, step, back));
