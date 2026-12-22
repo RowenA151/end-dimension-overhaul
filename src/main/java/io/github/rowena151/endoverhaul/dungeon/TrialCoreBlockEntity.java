@@ -51,7 +51,9 @@ public class TrialCoreBlockEntity extends BlockEntity {
     public static final String MOB_TAG = "endoverhaul.trial_mob";
     /** Persistent-data key on each wave creature: its core's position, so a hit on it joins the hitter to that core's run. */
     public static final String CORE_KEY = "endoverhaul.trial_core";
-    private static final ResourceLocation KEYED_HEALTH = EndOverhaul.id("keyed_trial_health");
+    private static final ResourceLocation KEYED_HEALTH = EndOverhaul.id("keyed_trial_health"), LEAD = EndOverhaul.id("trial_leader");
+    private static final net.minecraft.core.particles.DustParticleOptions CROWN =
+            new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.95F, 0.86F, 0.55F), 0.8F);
 
     private final TrialRun run = new TrialRun();
     private String theme = "";
@@ -60,9 +62,14 @@ public class TrialCoreBlockEntity extends BlockEntity {
     /** Client only: the shutters', crystal's and lights' eased pose. */
     public final TrialPose.State drawn = new TrialPose.State();
     private final List<UUID> mobs = new ArrayList<>();
+    private final List<Arrival> arrivals = new ArrayList<>();
+    /** The wave's leader while it stands, or null. */
+    private UUID lead;
     /** Game tick the next wave comes in, or -1 while a wave is being fought. */
     private long nextWaveAt = -1;
     private long lastFighterSeen;
+    /** The second of the clock last ticked aloud. */
+    private long lastTold = -1;
     /** The arena's traps for the run being fought (themes with hazards). */
     private final DungeonHazards hazards = new DungeonHazards();
     /** The underground biomes round the island (world gen is fixed, so found once), or null before the first look. */
@@ -144,6 +151,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         nextWaveAt = -1;
         cleared = false;
         spawnWave(sl, t);
+        lastTold = -1;
         hazards.lay(sl, worldPosition, t.hazards(), () -> spawnSpot(sl));
         setState(sl, TrialCoreBlock.CoreState.ACTIVE);
         sl.playSound(null, worldPosition, keyed ? SoundEvents.TRIAL_SPAWNER_OMINOUS_ACTIVATE : SoundEvents.TRIAL_SPAWNER_DETECT_PLAYER, SoundSource.BLOCKS, 1.0F, 1.0F);
@@ -244,8 +252,10 @@ public class TrialCoreBlockEntity extends BlockEntity {
             ThemeTable.Theme ht = DungeonThemes.byId(theme).orElse(null);
             // After a restart or reload the run is still on but its traps (kept in memory) are gone: lay them again.
             if (ht != null && ht.hazards().any() && !hazards.laid()) hazards.lay(sl, worldPosition, ht.hazards(), () -> spawnSpot(sl));
-            hazards.tick(sl, worldPosition, arenaPlayers(sl));
+            hazards.tick(sl, worldPosition, arenaPlayers(sl), liveMobs(), (x, z) -> standing(sl, x, z),
+                    run.wave() + 1 >= DungeonConfig.volleysFromWave() && arrivals.isEmpty() && nextWaveAt < 0);
         }
+        if (!arrivals.isEmpty() && arenaEntitiesLoaded(sl)) arrive(sl, now);
         if ((now + worldPosition.hashCode()) % 10 != 0) return;
         // Only with every creature's chunk loaded: right after a chunk load or a restart the wave's creatures come back a
         // little after the core, and counting them gone then would clear waves nobody fought.
@@ -272,11 +282,22 @@ public class TrialCoreBlockEntity extends BlockEntity {
             }
         } else {
             keepMobs(sl, here);
-            if (mobs.isEmpty()) waveDown(sl, now, rules);
+            if (lead != null && !mobs.contains(lead)) leaderFell(sl);
+            crown(sl);
+            if (mobs.isEmpty()) {
+                if (arrivals.isEmpty()) waveDown(sl, now, rules);
+                else hurryNextSquad(now);
+            }
         }
         if (run.phase() == TrialRun.Phase.ACTIVE && (now / 10) % 2 == 0) {
             long left = run.timeLeft(now) / 20;
-            Component clock = Component.translatable("message.endoverhaul.dungeon.clock", run.wave() + 1, run.waves(), String.format("%d:%02d", left / 60, left % 60));
+            boolean last = left < DungeonConfig.lastSeconds();
+            if (last && left != lastTold) {
+                sl.playSound(null, worldPosition, SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.BLOCKS, 1.5F, left < 10 ? 1.6F : 1.0F);
+                lastTold = left;
+            }
+            Component clock = Component.translatable("message.endoverhaul.dungeon.clock", run.wave() + 1, run.waves(), String.format("%d:%02d", left / 60, left % 60))
+                    .withStyle(last ? net.minecraft.ChatFormatting.GOLD : net.minecraft.ChatFormatting.WHITE);
             for (ServerPlayer p : here) p.displayClientMessage(clock, true);
         }
     }
@@ -284,6 +305,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
     /** The wave being fought is down: the next one after a pause, or the run is cleared and the fighters are paid. */
     public void waveDown(ServerLevel sl, long now, TrialRun.Rules rules) {
         Set<UUID> owed = new LinkedHashSet<>();
+        boolean swift = run.timeLeft(now) >= rules.runTicks() * DungeonConfig.swiftClearShare();
         TrialRun.Outcome o = run.waveCleared(now, rules, owed);
         if (o == TrialRun.Outcome.NEXT_WAVE) {
             nextWaveAt = now + DungeonConfig.waveDelayTicks();
@@ -296,11 +318,12 @@ public class TrialCoreBlockEntity extends BlockEntity {
             setState(sl, TrialCoreBlock.CoreState.CLEARED);
             sl.sendParticles(ParticleTypes.END_ROD, worldPosition.getX() + 0.5, worldPosition.getY() + 1.1, worldPosition.getZ() + 0.5, 12, 0.2, 0.2, 0.2, 0.05);
             sl.playSound(null, worldPosition, SoundEvents.TRIAL_SPAWNER_EJECT_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
-            pay(sl, owed);
+            pay(sl, owed, swift);
             for (UUID f : run.fighters()) {
                 if (sl.getPlayerByUUID(f) instanceof ServerPlayer p)
                     p.sendSystemMessage(Component.translatable(!owed.contains(f) ? "message.endoverhaul.dungeon.cleared_cooldown"
                             : paysKeys() ? "message.endoverhaul.dungeon.cleared" : "message.endoverhaul.dungeon.cleared_wild"));
+                if (swift && owed.contains(f) && sl.getPlayerByUUID(f) instanceof ServerPlayer p) p.sendSystemMessage(Component.translatable("message.endoverhaul.dungeon.swift"));
             }
         } else if (o == TrialRun.Outcome.FAILED) {
             failed(sl);
@@ -319,6 +342,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
             e.discard();
         }
         mobs.clear();
+        arrivals.clear();
+        lead = null;
         hazards.clear();
         nextWaveAt = -1;
         cleared = false;
@@ -330,11 +355,11 @@ public class TrialCoreBlockEntity extends BlockEntity {
     }
 
     /** Hands {@code owed} to the nearest Trial Vault round the core, or pays them at the core when there is none. */
-    private void pay(ServerLevel sl, Set<UUID> owed) {
+    private void pay(ServerLevel sl, Set<UUID> owed, boolean swift) {
         if (owed.isEmpty()) return;
         TrialVaultBlockEntity vault = nearestVault(sl);
         if (vault != null) {
-            vault.owe(owed, theme, run.keyed(), paysKeys());
+            vault.owe(owed, theme, run.keyed(), paysKeys(), swift);
             // A line of light from the core to the vault: where the winners go next.
             net.minecraft.world.phys.Vec3 a = worldPosition.getCenter().add(0, 0.6, 0), d = vault.getBlockPos().getCenter().subtract(a);
             int steps = Math.max(1, (int) d.length());
@@ -346,7 +371,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         }
         for (UUID id : owed)
             if (sl.getPlayerByUUID(id) instanceof ServerPlayer p)
-                TrialVaultBlockEntity.eject(sl, worldPosition, Direction.UP, TrialVaultBlockEntity.rewards(sl, worldPosition, p, theme, run.keyed(), paysKeys()));
+                TrialVaultBlockEntity.eject(sl, worldPosition, Direction.UP, TrialVaultBlockEntity.rewards(sl, worldPosition, p, theme, run.keyed(), paysKeys(), swift));
     }
 
     /** The Trial Vault nearest the core within {@code dungeons.vaultSearch}, or null. */
@@ -367,57 +392,155 @@ public class TrialCoreBlockEntity extends BlockEntity {
 
     // ---------------------------------------------------------------- the waves
 
+    /** One creature on its way in: its spot is marked from {@code marked}, and it steps out at {@code lands}. */
+    public record Arrival(String entity, BlockPos at, long marked, long lands, boolean lead) {}
+
+    /** The creatures of this wave still to come, marks shown or not. */
+    public List<Arrival> arrivals() {
+        return arrivals;
+    }
+
+    /** Lays the wave out: every squad's creatures get their spots now, their marks show when the squad is due. */
     private void spawnWave(ServerLevel sl, ThemeTable.Theme t) {
         List<ThemeTable.Spawn> wave = t.waves().get(Math.min(run.wave(), t.waves().size() - 1));
-        int cap = DungeonConfig.waveCap(), made = 0;
-        List<ServerPlayer> fighters = arenaPlayers(sl);
+        arrivals.clear();
+        lead = null;
+        long now = sl.getGameTime();
+        int cap = DungeonConfig.waveCap(), warn = DungeonConfig.arriveWarnTicks();
+        double gate = gateBearing(sl);
         for (ThemeTable.Spawn s : wave) {
-            EntityType<?> type = EntityType.byString(s.entity()).orElse(null);
-            if (type == null) {
+            if (EntityType.byString(s.entity()).isEmpty()) {
                 EndOverhaul.LOGGER.warn("Dungeon theme {} names no such creature: {}", t.id(), s.entity());
                 continue;
             }
+            // A leader comes alone however hard the run: its squad's others grow in number, not it.
             int n = run.keyed() ? ThemeTable.keyedCount(s.count(), DungeonConfig.keyedMobFactor()) : s.count();
-            for (int i = 0; i < n && made < cap; i++) {
-                Entity e = type.create(sl);
-                if (e == null) continue;
-                BlockPos at = spawnSpot(sl);
-                e.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, sl.random.nextFloat() * 360F, 0F);
-                if (e instanceof Mob m) {
-                    m.finalizeSpawn(sl, sl.getCurrentDifficultyAt(at), MobSpawnType.TRIAL_SPAWNER, null);
-                    m.setPersistenceRequired();
-                }
-                if (run.keyed() && e instanceof LivingEntity le && le.getAttribute(Attributes.MAX_HEALTH) != null) {
-                    le.getAttribute(Attributes.MAX_HEALTH).addOrReplacePermanentModifier(new AttributeModifier(KEYED_HEALTH, DungeonConfig.keyedHealthBonus(),
-                            AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
-                    le.setHealth(le.getMaxHealth());
-                }
-                e.addTag(MOB_TAG);
-                e.getPersistentData().putLong(CORE_KEY, worldPosition.asLong());
-                mobs.add(e.getUUID()); // before it joins, so creatureJoined keeps it
-                if (!sl.addFreshEntity(e)) {
-                    mobs.remove(e.getUUID());
-                    continue;
-                }
-                made++;
-                sl.sendParticles(ParticleTypes.REVERSE_PORTAL, e.getX(), e.getY() + 0.5, e.getZ(), 16, 0.3, 0.5, 0.3, 0.05);
-                aim(e, fighters);
+            for (int i = 0; i < n && arrivals.size() < cap; i++) {
+                double[] spot = s.from().spot(i, n, gate, sl.random.nextDouble(), sl.random.nextDouble(), DungeonConfig.spawnRadiusMin(), DungeonConfig.spawnRadiusMax());
+                BlockPos at = standing(sl, worldPosition.getX() + (int) Math.round(Math.cos(spot[0]) * spot[1]), worldPosition.getZ() + (int) Math.round(Math.sin(spot[0]) * spot[1]));
+                if (at == null) at = spawnSpot(sl);
+                // One after another within a squad, so a wave is heard and seen coming.
+                long marked = now + s.after() + i * 3L;
+                arrivals.add(new Arrival(s.entity(), at, marked, marked + warn, s.lead() && i == 0));
             }
         }
-        setChanged();
+        if (!arrivals.isEmpty()) sl.playSound(null, worldPosition, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.HOSTILE, 1.0F, 0.6F);
+        sync();
     }
 
-    /** A standing spot in the arena ring round the core (two blocks of air over a floor), or just over the core. */
+    /** The bearing of the way in: away from the vault, which always stands across the core from it (north with no vault). */
+    private double gateBearing(ServerLevel sl) {
+        TrialVaultBlockEntity v = nearestVault(sl);
+        return v == null ? -Math.PI / 2 : Math.atan2(worldPosition.getZ() - v.getBlockPos().getZ(), worldPosition.getX() - v.getBlockPos().getX());
+    }
+
+    /** Brings in every creature whose time has come. */
+    private void arrive(ServerLevel sl, long now) {
+        List<Arrival> due = new ArrayList<>();
+        arrivals.removeIf(a -> now >= a.lands() && due.add(a));
+        if (due.isEmpty()) return;
+        List<ServerPlayer> fighters = arenaPlayers(sl);
+        for (Arrival a : due) bringIn(sl, a, fighters);
+        sync();
+    }
+
+    /** Brings in every creature of the wave still to come at once (game tests). */
+    public void arriveNow(ServerLevel sl) {
+        arrive(sl, Long.MAX_VALUE);
+    }
+
+    /** With the squads that came down, the next one need not wait out its time: its marks show now. */
+    private void hurryNextSquad(long now) {
+        long next = Long.MAX_VALUE;
+        for (Arrival a : arrivals) next = Math.min(next, a.marked());
+        if (next == Long.MAX_VALUE || next <= now) return;
+        long early = next - now;
+        arrivals.replaceAll(a -> new Arrival(a.entity(), a.at(), a.marked() - early, a.lands() - early, a.lead()));
+        sync();
+    }
+
+    private void bringIn(ServerLevel sl, Arrival a, List<ServerPlayer> fighters) {
+        EntityType<?> type = EntityType.byString(a.entity()).orElse(null);
+        Entity e = type == null ? null : type.create(sl);
+        if (e == null) return;
+        BlockPos at = a.at();
+        // It steps out facing the core.
+        float yaw = (float) Math.toDegrees(Math.atan2(worldPosition.getZ() - at.getZ(), worldPosition.getX() - at.getX())) - 90F;
+        e.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw, 0F);
+        e.setYHeadRot(yaw);
+        if (e instanceof Mob m) {
+            m.finalizeSpawn(sl, sl.getCurrentDifficultyAt(at), MobSpawnType.TRIAL_SPAWNER, null);
+            m.setPersistenceRequired();
+        }
+        if (e instanceof LivingEntity le) {
+            if (run.keyed()) raise(le, Attributes.MAX_HEALTH, KEYED_HEALTH, DungeonConfig.keyedHealthBonus());
+            if (a.lead()) {
+                raise(le, Attributes.MAX_HEALTH, LEAD, DungeonConfig.leadHealthBonus());
+                raise(le, Attributes.SCALE, LEAD, DungeonConfig.leadScaleBonus());
+                raise(le, Attributes.ATTACK_DAMAGE, LEAD, DungeonConfig.leadDamageBonus());
+            }
+            le.setHealth(le.getMaxHealth());
+        }
+        e.addTag(MOB_TAG);
+        e.getPersistentData().putLong(CORE_KEY, worldPosition.asLong());
+        mobs.add(e.getUUID()); // before it joins, so creatureJoined keeps it
+        if (!sl.addFreshEntity(e)) {
+            mobs.remove(e.getUUID());
+            return;
+        }
+        if (a.lead()) lead = e.getUUID();
+        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, e.getX(), e.getY() + 0.5, e.getZ(), a.lead() ? 40 : 16, 0.3, 0.5, 0.3, 0.05);
+        sl.playSound(null, at, SoundEvents.TRIAL_SPAWNER_SPAWN_MOB, SoundSource.HOSTILE, 1.0F, a.lead() ? 0.6F : 1.0F);
+        aim(e, fighters);
+    }
+
+    private static void raise(LivingEntity e, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> what, ResourceLocation id, double by) {
+        var attr = e.getAttribute(what);
+        if (attr != null && by > 0) attr.addOrReplacePermanentModifier(new AttributeModifier(id, by, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+    }
+
+    /** The wave's leader is down: the rest falter, weak and slow for a while. */
+    private void leaderFell(ServerLevel sl) {
+        lead = null;
+        int ticks = DungeonConfig.loseHeartTicks();
+        List<Entity> rest = liveMobs();
+        if (ticks <= 0 || rest.isEmpty()) return;
+        for (Entity e : rest)
+            if (e instanceof LivingEntity le) {
+                le.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WEAKNESS, ticks));
+                le.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, ticks, 1));
+            }
+        sl.playSound(null, worldPosition, SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 1.2F, 0.8F);
+        for (ServerPlayer p : arenaPlayers(sl)) p.sendSystemMessage(Component.translatable("message.endoverhaul.dungeon.leader_down"));
+    }
+
+    /** A thin ring of star-gold over the leader's head: the one to bring down first. */
+    private void crown(ServerLevel sl) {
+        Entity e = lead == null ? null : sl.getEntity(lead);
+        if (e == null || !e.isAlive()) return;
+        double r = e.getBbWidth() * 0.45 + 0.1, y = e.getY() + e.getBbHeight() + 0.25;
+        for (int i = 0; i < 8; i++) {
+            double a = i * Math.PI / 4;
+            sl.sendParticles(CROWN, e.getX() + Math.cos(a) * r, y, e.getZ() + Math.sin(a) * r, 1, 0, 0, 0, 0);
+        }
+    }
+
+    /** The block a creature would stand in at column (x, z) of the arena (two blocks of air over a floor), or null. */
+    private BlockPos standing(ServerLevel sl, int x, int z) {
+        for (int y = worldPosition.getY() + 4; y >= worldPosition.getY() - 4; y--) {
+            BlockPos p = new BlockPos(x, y, z);
+            if (sl.getBlockState(p).isAir() && sl.getBlockState(p.above()).isAir() && sl.getBlockState(p.below()).isFaceSturdy(sl, p.below(), Direction.UP)) return p;
+        }
+        return null;
+    }
+
+    /** A standing spot in the arena ring round the core, or just over the core. */
     private BlockPos spawnSpot(ServerLevel sl) {
         int min = DungeonConfig.spawnRadiusMin(), max = DungeonConfig.spawnRadiusMax();
         for (int tries = 0; tries < 16; tries++) {
             double a = sl.random.nextDouble() * Math.PI * 2, r = min + sl.random.nextDouble() * (max - min);
-            int x = worldPosition.getX() + (int) Math.round(Math.cos(a) * r), z = worldPosition.getZ() + (int) Math.round(Math.sin(a) * r);
-            for (int y = worldPosition.getY() + 4; y >= worldPosition.getY() - 4; y--) {
-                BlockPos p = new BlockPos(x, y, z);
-                if (sl.getBlockState(p).isAir() && sl.getBlockState(p.above()).isAir() && sl.getBlockState(p.below()).isFaceSturdy(sl, p.below(), Direction.UP))
-                    return p;
-            }
+            BlockPos p = standing(sl, worldPosition.getX() + (int) Math.round(Math.cos(a) * r), worldPosition.getZ() + (int) Math.round(Math.sin(a) * r));
+            if (p != null) return p;
         }
         return worldPosition.above();
     }
@@ -559,6 +682,18 @@ public class TrialCoreBlockEntity extends BlockEntity {
         ListTag m = new ListTag();
         for (UUID id : mobs) m.add(NbtUtils.createUUID(id));
         tag.put("mobs", m);
+        ListTag in = new ListTag();
+        for (Arrival a : arrivals) {
+            CompoundTag e = new CompoundTag();
+            e.putString("entity", a.entity());
+            e.putLong("at", a.at().asLong());
+            e.putLong("marked", a.marked());
+            e.putLong("lands", a.lands());
+            e.putBoolean("lead", a.lead());
+            in.add(e);
+        }
+        tag.put("arrivals", in);
+        if (lead != null) tag.putUUID("lead", lead);
         ListTag c = new ListTag();
         run.cooldowns().forEach((id, until) -> {
             CompoundTag e = new CompoundTag();
@@ -597,5 +732,11 @@ public class TrialCoreBlockEntity extends BlockEntity {
         lastFighterSeen = tag.getLong("lastFighterSeen");
         mobs.clear();
         for (Tag t : tag.getList("mobs", Tag.TAG_INT_ARRAY)) mobs.add(NbtUtils.loadUUID(t));
+        arrivals.clear();
+        for (Tag t : tag.getList("arrivals", Tag.TAG_COMPOUND)) {
+            CompoundTag e = (CompoundTag) t;
+            arrivals.add(new Arrival(e.getString("entity"), BlockPos.of(e.getLong("at")), e.getLong("marked"), e.getLong("lands"), e.getBoolean("lead")));
+        }
+        lead = tag.hasUUID("lead") ? tag.getUUID("lead") : null;
     }
 }

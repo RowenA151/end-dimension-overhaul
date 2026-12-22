@@ -89,6 +89,7 @@ public class DungeonGameTests {
         ServerPlayer p = player(h);
         TrialCoreBlockEntity core = core(h);
         h.assertTrue(core.tryStart(p, ItemStack.EMPTY), "the core did not start a run");
+        core.arriveNow(h.getLevel());
         h.assertTrue(core.run().phase() == TrialRun.Phase.ACTIVE && core.run().waves() == 3, "no three-wave run: " + core.run().phase() + " " + core.run().waves());
         h.assertTrue(!core.liveMobs().isEmpty(), "the first wave brought nothing in");
         h.assertBlockProperty(CORE, TrialCoreBlock.STATE, TrialCoreBlock.CoreState.ACTIVE);
@@ -144,6 +145,7 @@ public class DungeonGameTests {
         ServerPlayer p = player(h);
         TrialCoreBlockEntity core = core(h);
         h.assertTrue(core.tryStart(p, ItemStack.EMPTY), "the core did not start a run");
+        core.arriveNow(h.getLevel());
         long now = h.getLevel().getGameTime();
         TrialRun r = core.run();
         // Wind the clock to 1 second left.
@@ -172,6 +174,7 @@ public class DungeonGameTests {
         h.getLevel().getBlockState(h.absolutePos(CORE)).useItemOn(key, h.getLevel(), p, InteractionHand.MAIN_HAND,
                 new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(h.absolutePos(CORE)), net.minecraft.core.Direction.UP, h.absolutePos(CORE), false));
         h.assertTrue(core.run().phase() == TrialRun.Phase.ACTIVE && core.run().keyed(), "the key did not wake a keyed run");
+        core.arriveNow(h.getLevel());
         h.assertTrue(p.getMainHandItem().getCount() == 1, "the key was not used up: " + p.getMainHandItem());
         var theme = DungeonThemes.byId(core.theme()).orElseThrow();
         int asked = theme.waves().get(0).stream().mapToInt(s -> s.count()).sum();
@@ -192,6 +195,7 @@ public class DungeonGameTests {
         ServerPlayer starter = player(h), hitter = player(h), idle = player(h);
         TrialCoreBlockEntity core = core(h);
         h.assertTrue(core.tryStart(starter, ItemStack.EMPTY), "the core did not start a run");
+        core.arriveNow(h.getLevel());
         h.onEachTick(() -> {
             if (core.run().phase() != TrialRun.Phase.ACTIVE) return;
             for (Entity e : core.liveMobs()) {
@@ -217,6 +221,7 @@ public class DungeonGameTests {
         ServerPlayer p = player(h);
         TrialCoreBlockEntity core = core(h);
         h.assertTrue(core.tryStart(p, ItemStack.EMPTY), "the core did not start a run");
+        core.arriveNow(h.getLevel());
         Entity mob = core.liveMobs().get(0);
         h.assertFalse(TrialCoreBlockEntity.strayCreature(mob), "a creature of the running wave counts as a stray");
         core.run().fail(h.getLevel().getGameTime(), DungeonConfig.rules());
@@ -253,12 +258,137 @@ public class DungeonGameTests {
             for (var sp : w) h.assertFalse(sp.entity().equals("endoverhaul:seam_crawler"), "the Chime Warren still sends Seam Crawlers");
         ServerPlayer p = player(h);
         h.assertTrue(core.tryStart(p, ItemStack.EMPTY, warren), "the core did not start a Chime Warren run");
+        core.arriveNow(h.getLevel());
         h.assertTrue(core.liveMobs().stream().allMatch(e -> e instanceof io.github.rowena151.endoverhaul.under.ChimeCrawler),
                 "the Chime Warren's first wave is " + core.liveMobs());
         for (Entity e : core.liveMobs()) e.discard();
         core.run().fail(l.getGameTime(), DungeonConfig.rules());
         h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
+    }
+
+    /** A wave is laid out before it comes: marks on the floor first, squads where the theme puts them, the leader last wave's. */
+    @GameTest(template = "empty27", batch = "dungeon_arrivals", timeoutTicks = 200)
+    public static void aWavesCreaturesAreMarkedBeforeTheyStepOut(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        p.getAbilities().invulnerable = true;
+        TrialCoreBlockEntity core = core(h);
+        var forge = DungeonThemes.byId("endoverhaul:chain_forge_alive").orElseThrow();
+        long began = h.getLevel().getGameTime();
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY, forge), "no run");
+        int asked = forge.waves().get(0).stream().mapToInt(s -> s.count()).sum();
+        h.assertTrue(core.liveMobs().isEmpty() && core.arrivals().size() == asked, core.liveMobs().size() + " came unmarked, " + core.arrivals().size() + " of " + asked + " are marked");
+        // the second squad comes from the far side: the vault's (the way in lies across the core from it)
+        BlockPos c = h.absolutePos(CORE);
+        for (var a : core.arrivals()) if (a.marked() - began >= 100) h.assertTrue(a.at().getZ() > c.getZ(), "the back squad comes in at " + a.at() + ", core " + c);
+        var sent = core.getUpdateTag(h.getLevel().registryAccess());
+        TrialCoreBlockEntity client = new TrialCoreBlockEntity(core.getBlockPos(), core.getBlockState());
+        client.loadWithComponents(sent, h.getLevel().registryAccess());
+        h.assertTrue(client.arrivals().equals(core.arrivals()), "a client is told of " + client.arrivals());
+        int first = forge.waves().get(0).get(0).count();
+        h.runAfterDelay(DungeonConfig.arriveWarnTicks() + 12, () -> {
+            h.assertTrue(core.liveMobs().size() == first, core.liveMobs().size() + " of the first squad's " + first + " stepped out");
+            // with the first squad down, the next need not wait out its time
+            killWave(core);
+        });
+        h.runAfterDelay(DungeonConfig.arriveWarnTicks() * 2 + 40, () -> {
+            h.assertTrue(core.run().wave() == 0 && core.arrivals().isEmpty() && core.liveMobs().size() == asked - first,
+                    "the second squad did not come early: " + core.arrivals() + ", " + core.liveMobs());
+            endRun(h, core, p);
+            h.succeed();
+        });
+    }
+
+    private static void endRun(GameTestHelper h, TrialCoreBlockEntity core, ServerPlayer... players) {
+        for (Entity e : core.liveMobs()) e.discard();
+        core.run().fail(h.getLevel().getGameTime(), DungeonConfig.rules());
+        for (ServerPlayer q : players) h.getLevel().getServer().getPlayerList().remove(q);
+    }
+
+    /** Every theme's last wave has one leader, tougher and bigger than its kind; when it falls the rest lose heart. */
+    @GameTest(template = "empty27", batch = "dungeon_leader", timeoutTicks = 200)
+    public static void theLastWavesLeaderHoldsTheRestTogether(GameTestHelper h) {
+        for (var t : DungeonThemes.all()) {
+            long leads = t.waves().stream().flatMap(java.util.List::stream).filter(s -> s.lead()).count();
+            h.assertTrue(leads == 1 && t.waves().get(2).stream().anyMatch(s -> s.lead()), t.id() + " has " + leads + " leaders, or not in its last wave");
+        }
+        arena(h);
+        ServerPlayer p = player(h);
+        p.getAbilities().invulnerable = true;
+        TrialCoreBlockEntity core = core(h);
+        var one = java.util.List.of(new io.github.rowena151.endoverhaul.dungeon.ThemeTable.Spawn("endoverhaul:peeled", 3,
+                io.github.rowena151.endoverhaul.dungeon.ThemeTable.From.RING, 0, true));
+        var theme = new io.github.rowena151.endoverhaul.dungeon.ThemeTable.Theme("endoverhaul:chain_forge_quiet", java.util.List.of(),
+                io.github.rowena151.endoverhaul.dungeon.ThemeTable.Life.ANY, 1, java.util.List.of(one), "");
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY, theme), "no run");
+        core.arriveNow(h.getLevel());
+        LivingEntity lead = null;
+        double least = Double.MAX_VALUE;
+        for (Entity e : core.liveMobs()) {
+            LivingEntity le = (LivingEntity) e;
+            if (lead == null || le.getMaxHealth() > lead.getMaxHealth()) lead = le;
+            least = Math.min(least, le.getMaxHealth());
+        }
+        h.assertTrue(lead.getMaxHealth() > least * 1.5 && lead.getScale() > 1.2, "the leader has " + lead.getMaxHealth() + " health to " + least + ", scale " + lead.getScale());
+        lead.discard();
+        h.succeedWhen(() -> {
+            h.assertTrue(core.liveMobs().size() == 2, core.liveMobs().size() + " left");
+            for (Entity e : core.liveMobs())
+                h.assertTrue(((LivingEntity) e).hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS), "the rest fight on as before");
+            endRun(h, core, p);
+        });
+    }
+
+    /** A pulse catches whoever stands on the floor as it passes and not who has jumped it; a fall and a lift land on their marks only. */
+    @GameTest(template = "empty27", batch = "dungeon_strikes", timeoutTicks = 200)
+    public static void pulsesFallsAndLiftsHitWhereTheyAreMarked(GameTestHelper h) {
+        arena(h);
+        var l = h.getLevel();
+        var hz = new io.github.rowena151.endoverhaul.dungeon.DungeonHazards();
+        ServerPlayer on = player(h), up = player(h);
+        for (ServerPlayer q : new ServerPlayer[] {on, up}) {
+            q.getAbilities().invulnerable = false;
+            q.invulnerableTime = 0;
+        }
+        BlockPos c = h.absolutePos(CORE);
+        Vec3 mid = Vec3.atBottomCenterOf(c), spot = mid.add(4, 0, 0), high = mid.add(-4, 1.2, 0);
+        var players = java.util.List.of(on, up);
+        hz.lay(l, c, new io.github.rowena151.endoverhaul.dungeon.ThemeTable.Hazards(0, 0, 1, 1, 1, "minecraft:purpur_block"), () -> c.above());
+        // a player who has just joined can't be hurt for three seconds
+        h.runAfterDelay(70, () -> hz.mark(l, io.github.rowena151.endoverhaul.dungeon.DungeonHazards.Kind.PULSE, mid, 2));
+        int[] hurt = {0};
+        float full = on.getHealth();
+        h.onEachTick(() -> {
+            if (hurt[0] > 0) return;
+            on.teleportTo(spot.x, spot.y, spot.z);
+            up.teleportTo(high.x, high.y, high.z);
+            hz.tick(l, c, players, java.util.List.of(), (x, z) -> new BlockPos(x, c.getY(), z), false);
+            if (on.getHealth() >= full) {
+                h.assertTrue(up.getHealth() >= full, "a pulse caught a player in the air");
+                return;
+            }
+            hurt[0]++;
+        });
+        h.runAfterDelay(130, () -> {
+            h.assertTrue(hurt[0] == 1 && up.getHealth() >= full, "the pulse left them at " + on.getHealth() + " and " + up.getHealth() + " of " + full);
+            hz.clear();
+            hz.lay(l, c, new io.github.rowena151.endoverhaul.dungeon.ThemeTable.Hazards(0, 0, 0, 1, 1, "minecraft:purpur_block"), () -> c.above());
+            on.teleportTo(spot.x, spot.y, spot.z);
+            up.teleportTo(mid.x - 4, mid.y, mid.z);
+            on.setDeltaMovement(Vec3.ZERO);
+            up.setDeltaMovement(Vec3.ZERO);
+            on.invulnerableTime = 0;
+            on.setHealth(full);
+            hz.mark(l, io.github.rowena151.endoverhaul.dungeon.DungeonHazards.Kind.LIFT, spot, 0);
+            hz.mark(l, io.github.rowena151.endoverhaul.dungeon.DungeonHazards.Kind.FALL, spot, 0);
+            hz.tick(l, c, players, java.util.List.of(), (x, z) -> new BlockPos(x, c.getY(), z), false);
+            h.assertTrue(on.getHealth() < full && on.getDeltaMovement().y > 0.5, "on both marks: health " + on.getHealth() + ", moving " + on.getDeltaMovement());
+            h.assertTrue(up.getHealth() >= full && up.getDeltaMovement().y < 0.1, "off both marks: health " + up.getHealth() + ", moving " + up.getDeltaMovement());
+            h.assertTrue(hz.strikes().isEmpty(), "strikes left over: " + hz.strikes());
+            for (ServerPlayer q : players) l.getServer().getPlayerList().remove(q);
+            h.succeed();
+        });
     }
 
     /** The quiet Hollow Pith's floor hides blink traps: one stepped on throws its player away and goes dark a while. */
@@ -271,6 +401,7 @@ public class DungeonGameTests {
         var pith = DungeonThemes.byId("endoverhaul:hollow_pith_quiet").orElseThrow();
         h.assertTrue(pith.hazards().blinkTraps() > 0 && pith.hazards().beams() > 0, "the quiet Hollow Pith has no traps: " + pith.hazards());
         h.assertTrue(core.tryStart(p, ItemStack.EMPTY, pith), "the core did not start a quiet Hollow Pith run");
+        core.arriveNow(h.getLevel());
         for (Entity e : core.liveMobs()) e.discard();
         var traps = core.hazards().traps();
         h.assertTrue(!traps.isEmpty(), "the run laid no blink traps");
@@ -328,6 +459,7 @@ public class DungeonGameTests {
         ServerPlayer p = player(h);
         TrialCoreBlockEntity core = core(h);
         h.assertTrue(core.tryStart(p, ItemStack.EMPTY, DungeonThemes.byId("endoverhaul:hollow_pith_alive").orElseThrow()), "no run");
+        core.arriveNow(h.getLevel());
         h.assertTrue(core.hazards().traps().isEmpty() && !core.hazards().laid(), "an alive Hollow Pith laid traps");
         for (Entity e : core.liveMobs()) e.discard();
         core.run().fail(h.getLevel().getGameTime(), DungeonConfig.rules());
@@ -408,6 +540,7 @@ public class DungeonGameTests {
         core.setWild();
         var vault = (TrialVaultBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(VAULT));
         h.assertTrue(core.tryStart(p, ItemStack.EMPTY), "the core did not start a run");
+        core.arriveNow(h.getLevel());
         for (int wave = 0; wave < 3; wave++) core.waveDown(h.getLevel(), h.getLevel().getGameTime(), DungeonConfig.rules());
         h.assertTrue(vault.owes(p.getUUID()), "the free-standing arena's vault owes its fighter nothing");
         h.assertTrue(core.run().onCooldown(p.getUUID(), h.getLevel().getGameTime()), "the clear did not spend the arena for its fighter");
@@ -485,6 +618,7 @@ public class DungeonGameTests {
                 p.setGameMode(GameType.SURVIVAL);
                 p.moveTo(at[i].getX() + 0.5, at[i].getY() + 1, at[i].getZ() + 2.5, 0, 0);
                 h.assertTrue(be.tryStart(p, ItemStack.EMPTY), which + " does not start a run");
+                be.arriveNow(l);
                 h.assertTrue(be.run().phase() == TrialRun.Phase.ACTIVE && !be.liveMobs().isEmpty() && be.theme().startsWith("endoverhaul:fallen_spire"),
                         which + " runs " + be.theme() + " with " + be.liveMobs().size() + " creatures");
                 be.liveMobs().forEach(Entity::discard);

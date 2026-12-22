@@ -15,11 +15,11 @@ public final class DungeonConfig {
 
     private static ModConfigSpec.BooleanValue ON, FIRST_KEY, WILD, WILD_KEYS, DRESS;
     private static ModConfigSpec.IntValue RUN_SECONDS, WAVE_DELAY, COOLDOWN_MINUTES, CLEAR_REST, FAIL_REST, ARENA, SPAWN_MIN, SPAWN_MAX, LEASH, ABANDON,
-            WAVE_CAP, VAULT_SEARCH, ISLAND_RADIUS, CAVE_REACH, CAVE_DEPTH, CAVE_STEP, HAZARD_TICKS, BLINK_RANGE, BLINK_REARM, BEAM_INTERVAL, BEAM_WARN,
+            WAVE_CAP, VAULT_SEARCH, ISLAND_RADIUS, CAVE_REACH, CAVE_DEPTH, CAVE_STEP, HAZARD_TICKS, BLINK_RANGE, BLINK_REARM, VOLLEY_INTERVAL, VOLLEY_WAVE, BEAM_WARN,
             SKIRT, TERRACE_STEP, GROUND_STEP, WILD_SPACING, WILD_TRIES, WILD_CAVE_CELLS, WILD_CLEAR, WILD_EYRIE, WILD_CENTRE, BLINK_WINDUP, BEAM_SHOW,
-            DRESS_HEIGHT, RENDER_DISTANCE;
+            DRESS_HEIGHT, RENDER_DISTANCE, ARRIVE, LOSE_HEART, LAST_SECONDS, PULSE_WARN, PULSE_GAP, FALL_WARN, LIFT_WARN;
     private static ModConfigSpec.DoubleValue KEYED_FACTOR, KEYED_HEALTH, ALIVE_LIFE, CAVE_SHARE, BLINK_RADIUS, BEAM_WIDTH, BEAM_PUSH, BEAM_LIFT, BEAM_OFFSET, BEAM_HEIGHT,
-            EDGE_WOBBLE, WEAR, RUBBLE, BROKEN_PILLARS, DRESS_LIGHTS, DRESS_LIGHTS_QUIET;
+            EDGE_WOBBLE, WEAR, RUBBLE, BROKEN_PILLARS, DRESS_LIGHTS, DRESS_LIGHTS_QUIET, LEAD_HEALTH, LEAD_SCALE, LEAD_DAMAGE, SWIFT, PULSE_SPEED, PULSE_HEIGHT, PULSE_DAMAGE, FALL_RADIUS, FALL_DAMAGE, LIFT_RADIUS, LIFT_SPEED;
     private static ModConfigSpec.ConfigValue<String> COMMON_LOOT, KEYED_LOOT;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -70,7 +70,29 @@ public final class DungeonConfig {
         BLINK_RADIUS = b.comment("Blocks from a blink trap's middle a player sets it off.").defineInRange("blinkTrapRadius", 1.0, 0.3, 4.0);
         BLINK_RANGE = b.comment("Farthest (blocks) a blink trap throws a player, like a chorus fruit.").defineInRange("blinkRange", 8, 2, 32);
         BLINK_REARM = b.comment("Seconds a blink trap stays spent before it can blink again.").defineInRange("blinkRearmSeconds", 6, 0, 600);
-        BEAM_INTERVAL = b.comment("Seconds between one pushing beam firing and the next starting to glow.").defineInRange("beamIntervalSeconds", 7, 1, 600);
+        VOLLEY_INTERVAL = b.comment("Seconds between one volley of an arena's traps (pushing beams, pulses, falls or lifts, taking turns) landing and the next being marked.")
+                .defineInRange("volleyIntervalSeconds", 7, 1, 600);
+        VOLLEY_WAVE = b.comment("The wave from which those volleys come (1: from the start). Until then a fighter meets the arena and its creatures alone.")
+                .defineInRange("volleysFromWave", 2, 1, 20);
+        PULSE_WARN = b.comment("Ticks the core's ring glows before a pulse leaves it.").defineInRange("pulseWarnTicks", 30, 0, 200);
+        PULSE_GAP = b.comment("Ticks between two pulses of one volley.").defineInRange("pulseGapTicks", 24, 1, 200);
+        PULSE_SPEED = b.comment("How fast a pulse runs out over the floor, blocks a tick.").defineInRange("pulseSpeed", 0.35, 0.05, 3.0);
+        PULSE_HEIGHT = b.comment("Height of a pulse over the floor, blocks: a player whose feet are over it as it passes has jumped it.").defineInRange("pulseHeight", 0.5, 0.1, 4.0);
+        PULSE_DAMAGE = b.comment("Damage a pulse does to a player it catches (2 is one heart).").defineInRange("pulseDamage", 4.0, 0.0, 100.0);
+        FALL_WARN = b.comment("Ticks a falling block's spot is marked before it lands.").defineInRange("fallWarnTicks", 34, 0, 200);
+        FALL_RADIUS = b.comment("Blocks round its mark a falling block hits.").defineInRange("fallRadius", 1.4, 0.25, 6.0);
+        FALL_DAMAGE = b.comment("Damage a falling block does to players and to the wave's creatures alike.").defineInRange("fallDamage", 6.0, 0.0, 100.0);
+        LIFT_WARN = b.comment("Ticks a lift's spot is marked before it goes off.").defineInRange("liftWarnTicks", 30, 0, 200);
+        LIFT_RADIUS = b.comment("Blocks round its mark a lift throws players and creatures up.").defineInRange("liftRadius", 1.75, 0.25, 6.0);
+        LIFT_SPEED = b.comment("Upward speed a lift gives, blocks a tick (1.0 is about six blocks up).").defineInRange("liftSpeed", 1.0, 0.0, 4.0);
+        ARRIVE = b.comment("Ticks a creature's spot is marked on the floor before it comes in (0: at once).").defineInRange("arriveWarnTicks", 30, 0, 200);
+        LEAD_HEALTH = b.comment("A wave leader's extra max health (1.0: twice as much).").defineInRange("leadHealthBonus", 1.0, 0.0, 10.0);
+        LEAD_SCALE = b.comment("How much bigger a wave leader stands (0.35: a third bigger).").defineInRange("leadScaleBonus", 0.35, 0.0, 2.0);
+        LEAD_DAMAGE = b.comment("A wave leader's extra attack damage (0.25: a quarter more).").defineInRange("leadDamageBonus", 0.25, 0.0, 10.0);
+        LOSE_HEART = b.comment("Ticks the rest of a wave is weak and slow after its leader falls (0: they fight on).").defineInRange("loseHeartTicks", 120, 0, 2400);
+        LAST_SECONDS = b.comment("Seconds left at which a run's clock turns gold and ticks aloud (0: never).").defineInRange("lastSeconds", 30, 0, 600);
+        SWIFT = b.comment("Share of the clock that must be left at the clear for the vault to roll the arena's loot once more (1: never).")
+                .defineInRange("swiftClearShare", 0.5, 0.0, 1.0);
         BEAM_WARN = b.comment("Ticks a pushing beam glows along its line before it fires.").defineInRange("beamWarnTicks", 40, 0, 400);
         BEAM_WIDTH = b.comment("Blocks either side of a pushing beam's line a player is caught by it.").defineInRange("beamWidth", 1.25, 0.25, 8.0);
         BEAM_PUSH = b.comment("Sideways speed a pushing beam gives a caught player, away from the core (blocks a tick).").defineInRange("beamPush", 1.6, 0.0, 6.0);
@@ -154,7 +176,26 @@ public final class DungeonConfig {
     public static double blinkTrapRadius() { return get(BLINK_RADIUS, 1.0); }
     public static int blinkRange() { return get(BLINK_RANGE, 8); }
     public static int blinkRearmTicks() { return get(BLINK_REARM, 6) * 20; }
-    public static int beamIntervalTicks() { return get(BEAM_INTERVAL, 7) * 20; }
+    public static int volleyIntervalTicks() { return get(VOLLEY_INTERVAL, 7) * 20; }
+    public static int volleysFromWave() { return get(VOLLEY_WAVE, 2); }
+    public static int pulseWarnTicks() { return get(PULSE_WARN, 30); }
+    public static int pulseGapTicks() { return get(PULSE_GAP, 24); }
+    public static double pulseSpeed() { return get(PULSE_SPEED, 0.35); }
+    public static double pulseHeight() { return get(PULSE_HEIGHT, 0.5); }
+    public static double pulseDamage() { return get(PULSE_DAMAGE, 4.0); }
+    public static int fallWarnTicks() { return get(FALL_WARN, 34); }
+    public static double fallRadius() { return get(FALL_RADIUS, 1.4); }
+    public static double fallDamage() { return get(FALL_DAMAGE, 6.0); }
+    public static int liftWarnTicks() { return get(LIFT_WARN, 30); }
+    public static double liftRadius() { return get(LIFT_RADIUS, 1.75); }
+    public static double liftSpeed() { return get(LIFT_SPEED, 1.0); }
+    public static int arriveWarnTicks() { return get(ARRIVE, 30); }
+    public static double leadHealthBonus() { return get(LEAD_HEALTH, 1.0); }
+    public static double leadScaleBonus() { return get(LEAD_SCALE, 0.35); }
+    public static double leadDamageBonus() { return get(LEAD_DAMAGE, 0.25); }
+    public static int loseHeartTicks() { return get(LOSE_HEART, 120); }
+    public static int lastSeconds() { return get(LAST_SECONDS, 30); }
+    public static double swiftClearShare() { return get(SWIFT, 0.5); }
     public static int beamWarnTicks() { return get(BEAM_WARN, 40); }
     public static double beamWidth() { return get(BEAM_WIDTH, 1.25); }
     public static double beamPush() { return get(BEAM_PUSH, 1.6); }
