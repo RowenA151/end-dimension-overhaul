@@ -41,7 +41,7 @@ play() {
   TOUR_KEEP_WORLD=1 TOUR_GRADLE_ARGS="-PtourSize=640x360 ${TOUR_GRADLE_ARGS:-}" scripts/tour.sh "play-go,$(printf 'play-%s,' "$@")play-done"
 }
 walks=() careful=() iron=()
-for s in "$@"; do case $s in fight*|*_careful_iron) play "$s" ;; *_careful) careful+=("$s") ;; *_iron) iron+=("$s") ;; *) walks+=("$s") ;; esac; done
+for s in "$@"; do case $s in fight*|eyrie*|journey*|*_careful_iron) play "$s" ;; *_careful) careful+=("$s") ;; *_iron) iron+=("$s") ;; *) walks+=("$s") ;; esac; done
 [ ${#careful[@]} = 0 ] || play "${careful[@]}"
 [ ${#iron[@]} = 0 ] || play "${iron[@]}"
 [ ${#walks[@]} = 0 ] || play "${walks[@]}"

@@ -389,6 +389,7 @@ final class PlayPlaces {
 
     private static void fightOn() {
         var p = player();
+        PlayTour.home = p.position(); // a fall on the climb starts again from here
         var ds = PlayTour.end.getEntitiesOfClass(ClusterDragon.class, AABB.ofSize(p.position(), 300, 300, 300), Entity::isAlive);
         BlockPos from = TourRoute.footing(PlayTour.end, BlockPos.containing(p.position().add(0, 0.1, 0)), 1);
         load(eyrie[0], eyrie[1], 6);
@@ -424,15 +425,15 @@ final class PlayPlaces {
     private static void fight(ServerPlayer p, long now) {
         if (stage == 2) {
             var ds = PlayTour.end.getEntitiesOfClass(ClusterDragon.class, AABB.ofSize(PlayTour.home, 600, 500, 600), Entity::isAlive);
-            if (now % 200 == 0 && p.onGround()) { // whether it stands in a hole nobody walks out of
-                BlockPos from = TourRoute.footing(PlayTour.end, BlockPos.containing(p.position().add(0, 0.1, 0)), 1);
+            BlockPos from = now % 600 == 0 && p.onGround() ? TourRoute.footing(PlayTour.end, BlockPos.containing(p.position().add(0, 0.1, 0)), 1) : null;
+            if (from != null) { // whether it stands in a hole nobody walks out of
                 double a = Math.atan2(p.getZ() - eyrie[1], p.getX() - eyrie[0]);
                 boolean out = false;
-                for (int k = 0; k < 6 && !out && from != null; k++) {
+                for (int k = 0; k < 6 && !out; k++) {
                     int x = (int) (eyrie[0] + Math.cos(a + k) * 45), z = (int) (eyrie[1] + Math.sin(a + k) * 45);
                     out = TourRoute.find(PlayTour.end, from, new BlockPos(x, SkyGround.height(PlayTour.end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z), 6, 5) != null;
                 }
-                PlayTour.note("GROUND", p.blockPosition().toShortString() + (out ? " walks down from the Eyrie" : " NO WAY off the Eyrie on foot, the farthest is " + TourRoute.nearest));
+                PlayTour.note("GROUND", p.blockPosition().toShortString() + (out ? " walks down from the Eyrie" : " NO WAY off the Eyrie on foot"));
             }
             if (!ds.isEmpty() && now - since < 4800) return;
             PlayTour.note("JOURNEY", ds.isEmpty() ? "the dragon is dead by the bot's hand" : String.format("the dragon still has %.0f health: ended for the bot", ds.get(0).getHealth()));
