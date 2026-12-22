@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.gametest;
 
+import java.util.List;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
@@ -173,6 +174,62 @@ public final class EyrieGameTests {
                     h.succeed();
                 });
             });
+        });
+    }
+
+    /**
+     * Its temper (docs/05): it sleeps while no one is near, gets up to look at a visitor, stands over one who comes close
+     * and growls, all without a fight; whoever sneaks is noticed later, and its eyes follow them.
+     */
+    @GameTest(template = "empty5", batch = "dragon_temper", timeoutTicks = 100)
+    public static void aCalmDragonNoticesAVisitorAndWarnsThemOff(GameTestHelper h) {
+        ClusterDragon d = h.spawn(ModDragon.CLUSTER_DRAGON.get(), new BlockPos(2, 70, 2));
+        d.setNoAi(true);
+        d.setPersistenceRequired();
+        d.setFightOrigin(h.absolutePos(new BlockPos(2, 1, 2)).offset(0, 200, 0)); // no one is on its perch; high up, away from other tests' players
+        List.copyOf(h.getLevel().players()).forEach(o -> { if (o.distanceTo(d) < 128) o.discard(); }); // finished tests leave theirs lying about; this batch runs alone
+        var p = h.makeMockServerPlayerInLevel();
+        p.setShiftKeyDown(true);
+        p.moveTo(d.getX() + 40, d.getY(), d.getZ());
+        d.restNow();
+        d.lookAround(h.getLevel());
+        h.assertTrue(d.mood() == io.github.rowena151.endoverhaul.dragon.DragonMood.ASLEEP && d.watching() == null, "sneaking 40 blocks off, it took them as " + d.mood());
+        p.setShiftKeyDown(false);
+        d.lookAround(h.getLevel());
+        h.assertTrue(d.isStirring() && d.watching() == p, "it did not get up for a visitor, or looks at " + d.watching());
+        p.moveTo(d.getX() + 10, d.getY(), d.getZ());
+        d.lookAround(h.getLevel());
+        h.assertTrue(d.mood() == io.github.rowena151.endoverhaul.dragon.DragonMood.WARN && d.watching() == p && d.calm(), "10 blocks off it took them as " + d.mood());
+        d.provoke();
+        d.lookAround(h.getLevel());
+        h.assertTrue(d.mood() == io.github.rowena151.endoverhaul.dragon.DragonMood.FIGHTING, "provoked, it is " + d.mood());
+        p.discard();
+        d.discard();
+        h.succeed();
+    }
+
+    /** A calm dragon that has had its look at someone standing 18 blocks off lies down again: vanilla's scan would breathe on them. */
+    @GameTest(template = "empty5", batch = "dragon_visitor", timeoutTicks = 200)
+    public static void aCalmDragonLeavesAVisitorWhoKeepsOffAlone(GameTestHelper h) {
+        ClusterDragon d = h.spawn(ModDragon.CLUSTER_DRAGON.get(), new BlockPos(2, 70, 2));
+        d.setPersistenceRequired();
+        d.setFightOrigin(h.absolutePos(new BlockPos(2, 1, 2)).offset(0, 200, 0));
+        List.copyOf(h.getLevel().players()).forEach(o -> { if (o.distanceTo(d) < 128) o.discard(); }); // finished tests leave theirs lying about; this batch runs alone
+        var p = h.makeMockServerPlayerInLevel();
+        p.getAbilities().instabuild = false;
+        p.getAbilities().invulnerable = false;
+        p.setNoGravity(true);
+        p.moveTo(d.getX() + 18, d.getY() + 2, d.getZ());
+        d.neverStirForTests();
+        d.restNow();
+        h.runAfterDelay(45, () -> d.stirNow(20)); // once its sit has begun
+        h.onEachTick(() -> h.assertTrue(d.calm() && d.getPhaseManager().getCurrentPhase().getPhase() == EnderDragonPhase.SITTING_SCANNING,
+                "it turned on them: " + d.getPhaseManager().getCurrentPhase().getPhase()));
+        h.runAfterDelay(150, () -> {
+            h.assertTrue(d.isResting(), "it did not lie down again");
+            p.discard();
+            d.discard();
+            h.succeed();
         });
     }
 }
