@@ -92,6 +92,9 @@ function cityPlan(seed=5){
   return V;
 }
 const PLAN = cityPlan(5);
+const PLAN_AT = new Map(PLAN.map(v => [v.x+','+v.y+','+v.z, v]));
+// a rod falls with whatever it stood on
+const cityStands = (v, st) => { if (!cityLook(v, st)) return false; const u = v.k === 'rod' && PLAN_AT.get(v.x+','+(v.y-1)+','+v.z); return !u || cityStands(u, st); };
 const lightK = k => k === 'glass' || k === 'rod';
 // What a block looks like: null when it has fallen away. st = {am: dressed in amethyst, front: chunks behind it are decayed, gen: generated decayed}
 function cityLook(v, st){
@@ -100,17 +103,17 @@ function cityLook(v, st){
   if (!dec) return base();
   if (st.gen && (v.pc === 'topA' || v.pc === 'br1')) return null;           // a tower top lost, a bridge span gone
   if (!ship && v.q < .15 && !lightK(v.k)){ const r2 = hn(v.x, v.y, v.z + 9); return r2 < .05 ? [P.cry] : r2 < .35 ? [P.obs] : [P.esb]; } // First patches
-  const sc = ship ? 1.8 : 1, holes = .07*sc, cr = Math.min(1, .35*sc);
+  const sc = ship ? 1.8 : 1, holes = v.pc === 'fat' || v.pc === 'fatTop' ? 0 : .07*sc, cr = Math.min(1, .35*sc);
   if (v.k === 'pur' || v.k === 'pil'){ if (v.r < holes) return null; if (v.r < holes + cr) return [v.k === 'pil' ? P.crum2 : P.crum]; }
   else if (v.k === 'trim'){ if (v.r < holes*2) return null; if (v.r < holes*2 + cr) return [P.crum]; }
-  else if (lightK(v.k)){ if (v.r < .7) return null; }
+  else if (lightK(v.k)){ if (v.r < .7 && !(v.pc === 'fatTop' && v.x === -13 && v.z === 2)) return null; } // the altar's tower keeps its floors and one lit post
   return base();
 }
 function cityGroup(st, cache){
   const key = `${st.am?1:0}|${st.front}|${st.gen?1:0}`;
   if (cache[key]) return cache[key];
   const g = new TH.Group(), vb = new VB();
-  for (const v of PLAN){ const lk = cityLook(v, st); if (lk) vb.add(v.x, v.y, v.z, lk[0], lk[1] && (lk[1].op || lk[1].glow) ? lk[1] : undefined); }
+  for (const v of PLAN){ const lk = cityLook(v, st); if (lk && cityStands(v, st)) vb.add(v.x, v.y, v.z, lk[0], lk[1] && (lk[1].op || lk[1].glow) ? lk[1] : undefined); }
   if (st.gen){
     for (let x=-3;x<=3;x++) for (let z=-3;z<=3;z++) if (!(Math.abs(x)<=1 && Math.abs(z)<=1) && hn(x>>1, z>>1, 77) < .2) tears(g,x,.02,z);
     for (const [x,z] of [[-6,2],[-2,-3],[6,1],[3,3],[-13,-1],[12,-2]]) vb.add(x,1,z,'fragment_rubble');
@@ -209,7 +212,7 @@ SC.cities_decay = () => {
     [36,'First architecture has grown over 15% of the purpur in 4-block patches: End Stone Bricks, obsidian, a little crying obsidian, sculk veins where they walked. The altar’s tower crumbles but never falls.'],
     [42,'A city that first generates after day 10 is born decayed, and worse: 60% of tower tops lost (never the altar’s), 30% of bridge spans gone, void tears seeping up through the base floor.'],
     [49,'Its ship keeps the elytra only half the time, at about a fifth of its durability.']],
-    t => t < 42 ? {p:kf([[0,30,26,42],[6,26,24,40],[8,8,9,16],[13,8,9,16],[14.5,6,8,14],[18.5,6,8,14],[21,28,24,38],[28,26,22,36],[30,16,13,9],[34,16,13,9],[36,-2,26,14],[41,-2,26,14]],t), t:kf([[0,-1,8,4],[6,-1,10,4],[8,-1,1,1],[13,-1,1,1],[14.5,-2,1,1],[18.5,-2,1,1],[21,0,6,4],[28,-1,8,4],[30,10,8,-1],[34,10,8,-1],[36,-11,17,0],[41,-11,17,0]],t)}
+    t => t < 42 ? {p:kf([[0,30,26,42],[6,26,24,40],[8,8,9,16],[13,8,9,16],[14.5,6,8,14],[18.5,6,8,14],[21,28,24,38],[28,26,22,36],[30,16,13,9],[34,16,13,9],[36,0,27,17],[41,0,27,17]],t), t:kf([[0,-1,8,4],[6,-1,10,4],[8,-1,1,1],[13,-1,1,1],[14.5,-2,1,1],[18.5,-2,1,1],[21,0,6,4],[28,-1,8,4],[30,10,8,-1],[34,10,8,-1],[36,-11,21,0],[41,-11,21,0]],t)}
       : {p:kf([[42,32,28,44],[48,22,16,34],[54,30,26,42]],t), t:kf([[42,-1,8,4],[48,6,6,10],[54,-1,8,4]],t)},
     function(T){
       const t = this.ft, d = day(t), gen = t >= 42;
@@ -242,7 +245,7 @@ SC.cities_decay = () => {
       if (t > 13 && t < 19) { lab(L,0,'Cracked Shulker Shell',K.sh[0].p.clone().add(V3(.9,1,-.5))); lab(L,1,'Shellless Shulker',K.sh[1].p.clone().add(V3(0,2,0))); }
       if (t > 19 && t < 37) lab(L,2,'You: chunks near you decay',pl.position.clone().add(V3(0,2.6,0)));
       if (t > 29 && t < 37) { lab(L,3, K.vA.st === 'cracked' ? 'Cracked Vault: chains rusted through' : 'Still chained',10,9.4,-1); }
-      if (t > 35 && t < 42){ lab(L,5,'First stonework over the purpur',-11,14,3.5); lab(L,4,'The altar is left as it was',-11,27,0); }
+      if (t > 35 && t < 42){ lab(L,5,'First stonework over the purpur',-11,14,3.5); lab(L,4,'The altar is left as it was',-11,26,0); }
       if (gen) { lab(L,0,'Tower top lost',10,15,0); lab(L,1,'A bridge span gone',10,9,11); lab(L,2,'Void tears seeping up',2,1.2,-2); lab(L,3,'Fragment Rubble',-6,2,2); lab(L,4,'Cracked shell, poor aim',K.sh[1].p.clone().add(V3(0,2.4,0))); }
       H.t = gen ? 'Generated after day 10 · Decaying End City' : `Day ${d}` + (t < 4 ? ' · dragon alive' : t < 7 ? ' · the kill' : t < 13 ? ' · shulkers lose their aim' : t < 19 ? ' · shulkers shed' : ' · the city decays');
     });
