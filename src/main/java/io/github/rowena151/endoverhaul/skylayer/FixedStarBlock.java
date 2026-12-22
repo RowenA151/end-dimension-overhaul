@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * The Fixed Star (docs/22): the Halo's landmark, an unbreakable pale core in a crown of End Rods. Use it and it is
+ * The Fixed Star (docs/22): the Halo's landmark, a pale core (mined, it drops nothing) in a crown of End Rods. Use it and it is
  * locked as your star (the same lock a First-sight scan sets): a Sealed First Liquid in the End or a Potion of
  * Dimensional Phase from the Overworld then lands you on the Halo's inner ring, the fast-travel anchor of a Wastes region.
  */

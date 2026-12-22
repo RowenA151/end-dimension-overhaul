@@ -15,6 +15,7 @@
     "endoverhaul:ingestor",
     "endoverhaul:custodian",
     "endoverhaul:stilled",
-    "endoverhaul:wick"
+    "endoverhaul:wick",
+    "endoverhaul:yoked"
   ]
 }
