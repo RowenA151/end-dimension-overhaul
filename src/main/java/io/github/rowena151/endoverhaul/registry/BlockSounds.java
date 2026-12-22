@@ -30,7 +30,7 @@ public final class BlockSounds {
 
     static {
         set(ModSounds.END_STONE_BRICKS, "cracked_end_stone_bricks", "chiseled_end_stone_bricks", "mossy_end_stone_brick*", "end_furnace");
-        set(ModSounds.END_STONE, "worn_end_stone", "suspended_end_stone", "crusted_end_stone", "steeped_end_stone", "end_stone_*", "end_cobblestone*",
+        set(ModSounds.END_STONE, "worn_end_stone", "suspended_end_stone", "crusted_end_stone", "steeped_end_stone", "veined_end_stone", "end_stone_*", "end_cobblestone*",
                 "mossy_end_cobblestone*", "weeping_stone", "tearspout");
         set(ModSounds.PINSTONE, "pinstone");
         set(ModSounds.CRUMBLED_PURPUR, "crumbled_purpur*", "fragment_rubble");
