@@ -3,6 +3,9 @@ package io.github.rowena151.endoverhaul.stray;
 import io.github.rowena151.endoverhaul.config.StrayHallConfig;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
+import io.github.rowena151.endoverhaul.under.CaveShapes;
+import io.github.rowena151.endoverhaul.under.CaveWalls;
+import io.github.rowena151.endoverhaul.under.CrystalHollowFeature;
 import io.github.rowena151.endoverhaul.under.WeepingGrottoFeature;
 import java.util.SplittableRandom;
 import net.minecraft.core.BlockPos;
@@ -25,6 +28,12 @@ public final class StrayDoors {
 
     /** Steps the footprint reaches: to each side of the opening's middle, behind the frame, and in front of it. */
     private static final int SIDE = 3, BEHIND = 2, FRONT = 4;
+
+    /** How much worse a spot under a giant crystal is than an uneven one: more than any unevenness let through. */
+    private static final int CROSSED = 10;
+
+    /** Blocks over a planned foot up to which raised ground is still ground; rock that reaches higher fills the room. */
+    private static final int OVERHEAD = 4;
 
     /** A planned doorway: its opening's middle column, the way it faces, and about how high its foot lies. */
     public record Door(int x, int z, Direction face, int y) {
@@ -51,6 +60,9 @@ public final class StrayDoors {
         boolean breach = s.kind().breach() != null;
         boolean stair = !breach && s.kind().form() == CaveSites.Form.PLAIN; // a grotto's terraces leave little level ground far out
         double turn = r.nextDouble() * Math.PI * 2;
+        boolean shards = !breach && s.kind().form() == CaveSites.Form.SHARDS;
+        var pods = shards ? CrystalHollowFeature.podsOf(s) : java.util.List.<CrystalHollowFeature.Pod>of();
+        var crystals = shards ? CrystalHollowFeature.crystals(s) : java.util.List.<CaveShapes.Crystal>of();
         Door best = null;
         int rough = Integer.MAX_VALUE;
         for (int i = 0; i < 96; i++) {
@@ -66,7 +78,10 @@ public final class StrayDoors {
             double wx = cx - x, wz = cz - z;
             Direction face = Math.abs(wx) >= Math.abs(wz) ? (wx > 0 ? Direction.EAST : Direction.WEST) : (wz > 0 ? Direction.SOUTH : Direction.NORTH);
             int lift = breach ? slab(s, x, z, face, t) : room(s, x, z, face);
-            if (lift < 0 || lift >= rough) continue;
+            if (lift < 0 || onPod(pods, x, z, face)) continue;
+            // a giant crystal in the way is cut through only where nothing better is found
+            if (shards && !CrystalHollowFeature.clear(crystals, x + face.getStepX(), 1.5 + ground(s, x, z), z + face.getStepZ())) lift += CROSSED;
+            if (lift >= rough) continue;
             rough = lift;
             best = new Door(x, z, face, 1 + (breach ? CaveSites.slabTop(s) : ground(s, x, z)));
             if (rough == 0) break;
@@ -93,6 +108,18 @@ public final class StrayDoors {
 
     private static int gz(int z, Direction face, int side, int out) {
         return z + face.getClockWise().getStepZ() * side + face.getStepZ() * out;
+    }
+
+    /** Whether the footprint, with a step to spare, runs into a nest pod: the doorway would stand on its roof. */
+    private static boolean onPod(java.util.List<CrystalHollowFeature.Pod> pods, int x, int z, Direction face) {
+        for (int side = -SIDE; side <= SIDE; side++)
+            for (int out = -BEHIND; out <= FRONT + 1; out++) if (inPod(pods, gx(x, face, side, out), gz(z, face, side, out))) return true;
+        return false;
+    }
+
+    private static boolean inPod(java.util.List<CrystalHollowFeature.Pod> pods, int x, int z) {
+        for (var p : pods) if (Math.abs(x - p.x()) <= 2 && Math.abs(z - p.z()) <= 2) return true;
+        return false;
     }
 
     /** Whether the footprint lies in one chunk. */
@@ -142,16 +169,59 @@ public final class StrayDoors {
         return 0;
     }
 
-    /** World gen, after a cave is dressed: builds its doorway if it has one in this chunk. */
+    /** World gen, after a cave is dressed whose dressing makes its floor: finds and builds its doorway if it has one in this chunk. */
     public static boolean place(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
+        return build(level, s, find(level, s, x0, z0));
+    }
+
+    /**
+     * World gen, every chunk of a cave before it is dressed: where the island's own rock fills the room to over head height, cuts
+     * a passage from its doorway toward the middle, three wide and three high over the planned floor. Ground that is only
+     * raised is left as it is, and all that grows or is built comes after, so nothing of it is cut.
+     */
+    public static boolean passage(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
         double reach = s.kind().reach() * 1.3 + 8;
         if (Math.abs(x0 + 8 - s.x()) > reach + 8 || Math.abs(z0 + 8 - s.z()) > reach + 8 || !rolled(s)) return false;
         Door d = of(s);
-        if (d == null || d.x >> 4 != x0 >> 4 || d.z >> 4 != z0 >> 4) return false;
-        int y = foot(level, s, d);
-        if (y == Integer.MIN_VALUE) return false;
+        if (d == null) return false;
+        boolean breach = s.kind().breach() != null, any = false;
+        if (!breach) CaveWalls.footing(level, s, x0, z0); // first: it would fill the passage again, and a cave under the room would be read as its floor
+        double[] mid = breach ? CaveSites.slabCentre(s) : new double[] {s.x(), s.z()};
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int out = FRONT; out <= FRONT + StrayHallConfig.passage(); out++) {
+            if (Math.hypot(gx(d.x, d.face, 0, out) - mid[0], gz(d.z, d.face, 0, out) - mid[1]) < 3) break;
+            for (int side = -1; side <= 1; side++) {
+                int x = gx(d.x, d.face, side, out), z = gz(d.z, d.face, side, out);
+                if (x >> 4 != x0 >> 4 || z >> 4 != z0 >> 4) continue;
+                int g = !breach ? ground(s, x, z) : CaveSites.inSlab(s, x, CaveSites.slabTop(s) - 1, z) ? CaveSites.slabTop(s) : Integer.MIN_VALUE;
+                if (g == Integer.MIN_VALUE || !level.getBlockState(m.set(x, g + 1 + OVERHEAD, z)).isCollisionShapeFullBlock(level, m)) continue;
+                for (int y = g + 1; y <= Math.max(g, d.y - 1) + 3; y++) {
+                    if (!level.getBlockState(m.set(x, y, z)).isCollisionShapeFullBlock(level, m)) continue;
+                    level.setBlock(m, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    any = true;
+                }
+            }
+        }
+        return any;
+    }
+
+    /**
+     * World gen: the doorway of a site in this chunk with the y its foot stands at on the floor as it is now, or null; {@link #passage} comes first. A cave
+     * whose floor the noise cut asks before it is dressed, or the top of a crystal or a root would count as ground.
+     */
+    public static Door find(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
+        double reach = s.kind().reach() * 1.3 + 8;
+        if (Math.abs(x0 + 8 - s.x()) > reach + 8 || Math.abs(z0 + 8 - s.z()) > reach + 8 || !rolled(s)) return null;
+        Door d = of(s);
+        if (d == null || d.x >> 4 != x0 >> 4 || d.z >> 4 != z0 >> 4) return null;
+        return new Door(d.x, d.z, d.face, foot(level, s, d));
+    }
+
+    /** World gen, after the cave is dressed: builds what {@link #find} found, over anything that grew there. */
+    public static boolean build(WorldGenLevel level, CaveSites.Site s, Door d) {
+        if (d == null) return false;
         StraySkin skin = StraySkin.of(s.kind().id());
-        BlockPos foot = new BlockPos(d.x, y, d.z);
+        BlockPos foot = d.about();
         BlockState air = Blocks.AIR.defaultBlockState();
         // room for it: nothing in front, no pool that would run in
         for (int side = -SIDE; side <= SIDE; side++)
@@ -190,7 +260,7 @@ public final class StrayDoors {
         return true;
     }
 
-    /** The y a doorway's foot really stands at: one over the commonest high ground of its footprint, or MIN_VALUE with none. */
+    /** The y a doorway's foot really stands at: one over the commonest high ground of its footprint, or as planned where too little of it is open. */
     private static int foot(WorldGenLevel level, CaveSites.Site s, Door d) {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         int[] tops = new int[5 * FRONT];
@@ -198,14 +268,15 @@ public final class StrayDoors {
         for (int side = -2; side <= 2; side++)
             for (int out = 0; out < FRONT; out++) {
                 int x = gx(d.x, d.face, side, out), z = gz(d.z, d.face, side, out);
-                for (int y = d.y + 4; y >= d.y - 5; y--) {
+                for (int y = d.y + OVERHEAD; y >= d.y - 5; y--) {
                     BlockState b = level.getBlockState(m.set(x, y, z));
+                    if (y == d.y + OVERHEAD && b.isCollisionShapeFullBlock(level, m)) break; // rock to over head height, not ground
                     if (b.isAir() || b.getFluidState().isEmpty() && !b.isCollisionShapeFullBlock(level, m)) continue;
                     tops[n++] = y;
                     break;
                 }
             }
-        if (n < 5 * FRONT / 2) return Integer.MIN_VALUE;
+        if (n < 5 * FRONT / 2) return d.y;
         java.util.Arrays.sort(tops, 0, n);
         return tops[(int) (n * 0.7)] + 1;
     }

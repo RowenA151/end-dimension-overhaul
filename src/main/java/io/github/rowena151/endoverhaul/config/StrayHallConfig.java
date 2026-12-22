@@ -8,7 +8,7 @@ public final class StrayHallConfig {
 
     private static ModConfigSpec.BooleanValue ON;
     private static ModConfigSpec.DoubleValue CHANCE;
-    private static ModConfigSpec.IntValue SPACING, FALL, LIGHT;
+    private static ModConfigSpec.IntValue SPACING, FALL, LIGHT, PASSAGE;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("Strayed Halls: now and then a cave biome (Weeping Grotto, Crystal Hollow, Lantern Hollow, Heart Hollow, Deep Breach) holds a",
@@ -19,6 +19,7 @@ public final class StrayHallConfig {
                 .defineInRange("hallSpacing", 512, 256, 4096);
         FALL = b.comment("Blocks under the lowest platform at which a falling player is put back on the first one.").defineInRange("fallDepth", 24, 8, 80);
         LIGHT = b.comment("Light a doorway gives.").defineInRange("doorLight", 8, 0, 15);
+        PASSAGE = b.comment("Blocks before a doorway that are cut free where the island's own rock fills that part of the cave.").defineInRange("passage", 10, 0, 24);
         b.pop();
     }
 
@@ -52,6 +53,10 @@ public final class StrayHallConfig {
 
     public static int fallDepth() {
         return safe(FALL, 24);
+    }
+
+    public static int passage() {
+        return safe(PASSAGE, 10);
     }
 
     public static int doorLight() {

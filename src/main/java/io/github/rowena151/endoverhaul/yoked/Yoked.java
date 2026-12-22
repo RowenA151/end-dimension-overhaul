@@ -74,7 +74,7 @@ public class Yoked extends CityKin {
     /** Stacks it carries for its friend. */
     private static final EntityDataAccessor<Integer> CARRIED = SynchedEntityData.defineId(Yoked.class, EntityDataSerializers.INT);
 
-    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_hitch", "idle_nod"), FREE_IDLES = Anims.idles(MODEL, "free_idle", "free_scent");
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_hitch", "idle_nod", "idle_strain", "idle_shift"), FREE_IDLES = Anims.idles(MODEL, "free_idle", "free_scent", "free_shake", "free_stretch", "free_heed");
     private static final RawAnimation WALK = Anims.loop(MODEL, "walk"), FREE_WALK = Anims.loop(MODEL, "free_walk"), TROT = Anims.loop(MODEL, "trot"), KNEEL = Anims.loop(MODEL, "kneel"),
             HUNKER = Anims.loop(MODEL, "hunker"), DEATH = Anims.hold(MODEL, "death");
     /** Blocks a second its clips' feet are planted at (yoked_anims.py prints them), and the speed from which it trots. */
@@ -121,11 +121,12 @@ public class Yoked extends CityKin {
         goalSelector.addGoal(1, new StandGoal(() -> openedLeft > 0, false));
         goalSelector.addGoal(2, new StandGoal(this::isHunkered, false));
         goalSelector.addGoal(3, new StandGoal(this::isKneeling, true));
-        goalSelector.addGoal(4, new FollowGoal());
-        goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, HAULING));
-        goalSelector.addGoal(6, new RandomStrollGoal(this, HAULING, 160));
-        goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
-        goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+        goalSelector.addGoal(4, new StandGoal(() -> company().holding(), false));
+        goalSelector.addGoal(5, new FollowGoal());
+        goalSelector.addGoal(6, new MoveTowardsRestrictionGoal(this, HAULING));
+        goalSelector.addGoal(7, new RandomStrollGoal(this, HAULING, 160));
+        goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        goalSelector.addGoal(8, new RandomLookAroundGoal(this));
     }
 
     // ---------------------------------------------------------------- state
@@ -143,6 +144,21 @@ public class Yoked extends CityKin {
 
     public boolean isHunkered() {
         return entityData.get(HUNKERED);
+    }
+
+    @Override
+    public boolean calm() {
+        return !isHunkered() && openedLeft <= 0;
+    }
+
+    @Override
+    public String waiting() {
+        return isKneeling() ? "kneel" : null;
+    }
+
+    @Override
+    public SoundEvent cringeSound() {
+        return ModSounds.YOKED_HUNKER.get();
     }
 
     /** Stacks it carries for its friend. */
@@ -245,7 +261,7 @@ public class Yoked extends CityKin {
             return;
         }
         held.setCount(left.getCount());
-        playAction("stow");
+        playAction(isKneeling() ? "kneel_stow" : "stow");
         playSound(ModSounds.YOKED_STOW.get(), 0.9F, 0.95F + 0.1F * random.nextFloat());
     }
 
@@ -256,7 +272,7 @@ public class Yoked extends CityKin {
             if (s.isEmpty()) continue;
             pack.setChanged();
             ItemHandlerHelper.giveItemToPlayer(to, s, to.getInventory().selected);
-            playAction("tip");
+            playAction(isKneeling() ? "kneel_tip" : "tip");
             playSound(ModSounds.YOKED_TIP.get(), 0.9F, 0.95F + 0.1F * random.nextFloat());
             return;
         }
@@ -337,7 +353,7 @@ public class Yoked extends CityKin {
                 if (left.getCount() == s.getCount()) continue; // no room for this kind
                 pack.setItem(i, left);
                 getLookControl().setLookAt(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5);
-                playAction("tip");
+                playAction("kneel_tip");
                 playSound(ModSounds.YOKED_TIP.get(), 0.8F, 0.95F + 0.1F * random.nextFloat());
                 return;
             }
@@ -418,8 +434,9 @@ public class Yoked extends CityKin {
         boolean covered = isHunkered() && !source.is(DamageTypeTags.BYPASSES_ARMOR);
         boolean hit = super.hurt(source, covered ? amount * (float) YokedConfig.hunkerDamage() : amount);
         if (hit && isAlive() && !level().isClientSide && openedLeft <= 0) {
-            playAction("hurt");
-            if (YokedConfig.hunkerTicks() > 0 && source.getEntity() instanceof LivingEntity) {
+            boolean draws = YokedConfig.hunkerTicks() > 0 && source.getEntity() instanceof LivingEntity;
+            playAction(draws || isHunkered() ? "hunker_hurt" : isOpen() ? "free_hurt" : "hurt");
+            if (draws) {
                 if (!isHunkered()) playSound(ModSounds.YOKED_HUNKER.get(), 1.2F, getVoicePitch());
                 hunkerLeft = YokedConfig.hunkerTicks();
                 entityData.set(HUNKERED, true);
@@ -452,7 +469,8 @@ public class Yoked extends CityKin {
             state.setControllerSpeed(nominal > 0 ? Anims.gait(this, nominal, 0.5F, 2.2F) : 1F);
             return state.setAndContinue(pose);
         }));
-        controllers.add(Anims.fightActions(this, MODEL, "freed", "stow", "tip", "hurt"));
+        controllers.add(Anims.folkMoods(this, MODEL, Yoked::isHunkered, Yoked::waiting, "glad", "kneel_glad"));
+        controllers.add(Anims.fightActions(this, MODEL, "freed", "stow", "tip", "kneel_stow", "kneel_tip", "hurt", "free_hurt", "hunker_hurt"));
     }
 
     private RawAnimation basePose(boolean moving) {

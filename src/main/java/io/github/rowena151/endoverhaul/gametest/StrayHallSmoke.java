@@ -21,6 +21,9 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 final class StrayHallSmoke {
     private StrayHallSmoke() {}
 
+    /** Doorways of each cave looked at ({@code -Dendoverhaul.strayDoors} for a wider look). */
+    private static final int EACH = Integer.getInteger("endoverhaul.strayDoors", 3);
+
     static void check(ServerLevel end, ClusterLattice l) {
         CaveSites sites = CaveBiomeDensity.sites(l);
         Cluster c0 = l.cluster(0, 0);
@@ -48,7 +51,7 @@ final class StrayHallSmoke {
                 continue;
             }
             String why = null;
-            for (LocateDoorways.Place p : own.subList(0, Math.min(3, own.size()))) {
+            for (LocateDoorways.Place p : own.subList(0, Math.min(EACH, own.size()))) {
                 String w = look(end, p);
                 EndOverhaul.LOGGER.info("SMOKE stray doorway in {} at {}: {}", kind.id(), p.pos().toShortString(), w == null ? "whole" : w);
                 if (w != null) why = kind.id() + " at " + p.pos().toShortString() + ": " + w;
@@ -103,7 +106,7 @@ final class StrayHallSmoke {
             for (int up = 0; up < 3; up++) {
                 BlockPos at = foot.relative(right, side).above(up);
                 if (!end.getBlockState(at).is(ModStray.STRAY_DOOR.get())) return "its opening is broken at " + at.toShortString() + " by " + end.getBlockState(at);
-                if (!end.getBlockState(at.relative(face.getOpposite())).isSolid()) return "nothing behind it at " + at.toShortString();
+                if (!end.getBlockState(at.relative(face.getOpposite())).isSolid()) return "nothing behind it at " + at.toShortString() + " but " + end.getBlockState(at.relative(face.getOpposite())) + " (faces " + face + ")";
                 for (int out = 1; out <= 2; out++)
                     if (up < 2 && !end.getBlockState(at.relative(face, out)).getCollisionShape(end, at.relative(face, out)).isEmpty())
                         return "the way in is shut at " + at.relative(face, out).toShortString() + " by " + end.getBlockState(at.relative(face, out));
