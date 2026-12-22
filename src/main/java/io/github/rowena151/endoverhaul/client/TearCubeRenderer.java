@@ -42,6 +42,12 @@ public class TearCubeRenderer extends GeoEntityRenderer<TearCube> {
         pose.scale(k * size, 1.0F / k * size, k * size);
     }
 
+    /** It lights up inside as it gathers for a slam. */
+    @Override
+    public void render(TearCube e, float yaw, float partial, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        super.render(e, yaw, partial, pose, buffers, LitWithin.light(e, "slam_windup", partial, light));
+    }
+
     @Override
     protected float getShadowRadius(TearCube cube) {
         return 0.25F * cube.shownSize(1.0F);

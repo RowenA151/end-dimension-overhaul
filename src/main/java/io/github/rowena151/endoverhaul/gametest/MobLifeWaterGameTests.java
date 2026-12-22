@@ -36,6 +36,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public class MobLifeWaterGameTests {
     /** What a pen or pool covers can reach past the template's own chunks, where nothing would tick. */
     private static void force(GameTestHelper h, boolean on) {
+        if (on) MobLifeGameTests.dismiss(h);
         ChunkPos c = new ChunkPos(h.absolutePos(new BlockPos(2, 0, 2)));
         for (int cx = -2; cx <= 2; cx++) for (int cz = -2; cz <= 3; cz++) h.getLevel().setChunkForced(c.x + cx, c.z + cz, on);
     }
@@ -143,6 +144,13 @@ public class MobLifeWaterGameTests {
     }
 
     /** Puts two creatures down, asks for the meeting, and waits for {@code done}. */
+    private static String why(GameTestHelper h, net.minecraft.world.entity.PathfinderMob a) {
+        var m = io.github.rowena151.endoverhaul.alive.Minds.of(a);
+        return " [" + (m == null ? "no mind" : m.about()) + ", target " + a.getTarget() + ", doing "
+                + a.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList()
+                + ", players near " + h.getLevel().players().stream().filter(p -> p.distanceToSqr(a) < 40 * 40).map(p -> p.getName().getString() + " " + (int) p.distanceTo(a) + " " + p.getMainHandItem()).toList() + "]";
+    }
+
     private static void meet(GameTestHelper h, String name, net.minecraft.world.entity.PathfinderMob a, net.minecraft.world.entity.LivingEntity b, java.util.function.BooleanSupplier done) {
         boolean[] began = {false};
         h.runAfterDelay(15, () -> h.assertTrue(Encounters.ask(a, name, b), "it has no such meeting"));
@@ -152,8 +160,8 @@ public class MobLifeWaterGameTests {
         });
         float health = b.getHealth();
         h.succeedWhen(() -> {
-            h.assertTrue(began[0], name + " never began");
-            h.assertTrue(done.getAsBoolean(), name + " came to nothing");
+            h.assertTrue(began[0], name + " never began" + why(h, a));
+            h.assertTrue(done.getAsBoolean(), name + " came to nothing" + why(h, a) + " to " + a.distanceTo(b));
             h.assertTrue(b.getHealth() >= health, "it was hurt");
             clear(h);
         });
@@ -276,6 +284,60 @@ public class MobLifeWaterGameTests {
         h.succeedWhen(() -> {
             h.assertTrue(m.distanceToSqr(was) > 0.8, "it stayed put");
             m.discard();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "moblife_podmeet", timeoutTicks = 600)
+    public static void twoDriftersDrawUpAndPart(GameTestHelper h) {
+        pool(h);
+        VoidDrifter a = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 12, 0), b = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 20, 180);
+        a.setLarge(false);
+        b.setLarge(false);
+        boolean[] asked = {false}, met = {false}, up = {false, false};
+        double[] moved = {0};
+        Vec3[] at = {null};
+        h.onEachTick(() -> {
+            if (h.getTick() >= 25 && !asked[0]) asked[0] = a.pod().meet(b);
+            if (a.pod().meeting() && b.pod().meeting()) {
+                met[0] = true;
+                if (at[0] == null) at[0] = a.position();
+                moved[0] = Math.max(moved[0], a.position().distanceTo(at[0]));
+            } else if (met[0]) {
+                up[0] |= a.pod().rising();
+                up[1] |= b.pod().rising();
+            }
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(met[0], "they never drew up to each other: " + a.distanceTo(b));
+            h.assertTrue(!a.pod().meeting() && !b.pod().meeting(), "they never parted");
+            h.assertTrue(up[0] && up[1], "only one of them went on to leap: " + up[0] + " " + up[1]);
+            h.assertTrue(moved[0] < 2, "it drifted off by " + moved[0] + " in the middle of it");
+            clear(h);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "moblife_podlow", timeoutTicks = 300)
+    public static void aDrifterLiesLowUnderADragon(GameTestHelper h) {
+        pool(h);
+        VoidDrifter a = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 14, 0);
+        a.setLarge(false);
+        var d = EntityType.ENDER_DRAGON.create(h.getLevel());
+        for (int y = 3; y < 30; y++) for (int x = -1; x < 6; x++) for (int z = 11; z < 18; z++) h.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        Vec3 up = h.absoluteVec(new Vec3(2, 16, 14));
+        d.moveTo(up.x, up.y, up.z);
+        d.setNoAi(true);
+        h.getLevel().addFreshEntity(d);
+        boolean[] low = {false};
+        h.onEachTick(() -> {
+            if (!low[0] && a.pod().cowering()) {
+                low[0] = true;
+                d.discard();
+            }
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(low[0], "it swam on under the dragon");
+            h.assertTrue(!a.pod().still(), "it lies there with the dragon gone");
+            clear(h);
         });
     }
 }
