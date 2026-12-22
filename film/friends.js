@@ -25,9 +25,11 @@ window.TR.friends = (X, SAY=[]) => { const C = {}, L = window.LINES || {}, F = {
   const point = to => !to ? null : to.isVector3 ? to : C[to] ? C[to].eyeP() : null;
   X.o_say = SAY; const said = new Set();
   F.at = t => { let cur = null; for (const s of SAY){ const l = L[s[1]]; if (l && t >= s[0] - .15 && t < s[0] + l.dur + .5) cur = s; } return cur; };
-  F.upd = t => { const s = F.at(t), who = s && L[s[1]].who, dt = X.dt > .3 || X.dt === 0 ? 9 : X.dt;
+  // people talk over each other: each speaker has their own line; everyone else looks at whoever spoke up last
+  const own = (n, t) => { let c = null; for (const s of SAY){ const l = L[s[1]]; if (l && l.who === n && t >= s[0] - .15 && t < s[0] + l.dur + .5) c = s; } return c; };
+  F.upd = t => { const last = F.at(t), dt = X.dt > .3 || X.dt === 0 ? 9 : X.dt;
     for (const q of SAY){ if (q[0] > t - X.dt && q[0] <= t && X.dt > 0 && X.dt < .3){ const P = C[L[q[1]].who]; X.snd('vo/' + q[1], q[3] ?? 1, 1 + (P && X.pan ? cl(X.pan(P), -.3, .3) : 0)); } }
-    for (const n in C){ const P = C[n], pt = P.parts, me = who === n, l = me && L[s[1]], i = me ? Math.floor((t - s[0])*24) : -1, e = i >= 0 && i < l.mouth.length ? l.mouth[i] : 0;
+    for (const n in C){ const P = C[n], pt = P.parts, mine = own(n, t), me = !!mine, s = mine || last, who = s && L[s[1]].who, l = me && L[s[1]], i = me ? Math.floor((t - s[0])*24) : -1, e = i >= 0 && i < l.mouth.length ? l.mouth[i] : 0;
       P.k += ((me && t < s[0] + l.dur ? 1 : 0) - P.k)*(1 - Math.exp(-dt*7)); P.e = P.e === undefined || dt > 1 ? e : P.e + (e - P.e)*(1 - Math.exp(-dt*22));
       P.mouth.visible = P.g.visible && P.e > .07; P.mouth.scale.set(.115, .02 + .062*P.e, 1); P.mouth.position.y = .1 - (.02 + .062*P.e)/2 + .012;
       const to = P.eyesOn || (me ? point(s[2]) : who && C[who] ? C[who].eyeP() : P.idle || null), wait = me ? 1 : cl((t - (s ? s[0] : 0) - .1 - (P.seed % 5)*.06)*5);

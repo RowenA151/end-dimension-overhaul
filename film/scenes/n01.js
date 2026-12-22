@@ -11,25 +11,65 @@ const walk = (X, pts, t0, speed, hold=60) => { const P = [], h = (x, z) => { let
 const mapIn = (X, P) => { const g = new TH.Group(), w = .78; const a = new TH.Mesh(new TH.PlaneGeometry(w, w), X.V.map.material.clone()), b = new TH.Mesh(new TH.PlaneGeometry(w, w), new TH.MeshLambertMaterial({color:'#cdbb8c', roughness:1})); b.rotation.y = Math.PI; b.position.z = -.012; g.add(a, b); g.rotation.x = -2.45; g.position.set(0, -.5, .52); P.parts.body.add(g); g.hands = k => { g.updateMatrixWorld(true); P.reach(g.localToWorld(V3(-.36,.1,0)), k, 'right'); P.reach(g.localToWorld(V3(.36,.1,0)), k, 'left'); }; return g; };
 const hd = P => P.eyeP(), at = (n, dy=0) => X => X.F.C[n].eyeP().add(V3(0,dy,0));
 
-// ---------- the green, by the well, late afternoon ----------
-scene('n01a', place('village', X => { X.F = friends(X, [[5.3,'b_sheep','hob'],[7.1,'h_half','bett'],[9.1,'b_bet','hob'],[11.7,'h_map','corrie'],[15.7,'c_diff','hob'],[18.1,'b_boat','corrie'],[21.1,'c_trader','bett']]); ['corrie','hob','bett'].forEach(n => X.F.add(n)); X.map = mapIn(X, X.F.C.corrie);
-    X.sheep = [animal(X,'sheep',{id:3}), animal(X,'sheep',{id:8})]; X.hens = [1,2,3].map(i => animal(X,'chicken',{id:i})); X.K = walk(X, [[-11,-2],[-7.4,-1.7],[-7.4,3],[-6.7,6],[-4.5,6.7]], 9.6, 2.35); X.H = X.hens.map((h, i) => walk(X, [[[3,7],[1.4,8.6],[2.6,10.4],[5,10]],[[4,9],[2.2,8],[.6,10],[-1,9]],[[-8,8],[-7,10],[-5,10.5],[-3,10]]][i], i*1.3, .8)); }, {lit:[-4, 3, 12], dur:27.5,
-  upd(t, X){ const {corrie, hob, bett} = X.F.C, line = window.TR.line; X.town.tick(t, X);
-    put(bett, [-5.02,1,4], .12, t); bett.sit(1); put(hob, [-3.86,1,4], -.12, t); hob.sit(1); corrie.go(X.K, t, {yaw:t > X.K.end - .3 ? Math.PI : undefined, turn:5}); X.map.visible = true; X.map.hands(1 - .55*ss(seg(t,20.2,21)));  X.map.rotation.x = -2.45 - .35*ss(seg(t,20.2,21));
-    X.sheep[0].at(-2.05, 0, 5.3, -1.05); X.sheep[0].look = t < 11 ? hd(hob) : t < 24.6 ? hd(corrie) : hd(hob); X.sheep[1].at(-8.6, 0, 7.6, .6); X.sheep[1].graze = 1; X.hens.forEach((h, i) => { const p = line(X.H[i], t), q = line(X.H[i], t+.1), d = q.clone().sub(p), s = Math.hypot(d.x, d.z)*10; h.speed = Math.min(1, s*.7); h.at(p.x, p.y, p.z, s > .1 ? Math.atan2(d.x, d.z) : undefined); h.graze = s < .1 ? .5+.5*Math.sin(t*4+i) : 0; });
-    bett.idle = t < 5 ? hd(hob) : t > 24.3 ? hd(hob) : t > 11.2 ? hd(corrie) : hd(hob); hob.idle = t < 4.4 ? X.sheep[0].g.position.clone().add(V3(0,1,0)) : t > 25.1 ? hd(bett) : t > 11.2 ? hd(corrie) : hd(bett); corrie.idle = t < 14.6 ? X.map.getWorldPosition(V3()).add(V3(0,-.3,0)) : hd(bett); corrie.eyesOn = t > 19.6 && t < 21 ? X.map.getWorldPosition(V3()) : t > 23 && t < 24.3 ? hd(hob) : null;
-    X.F.upd(t); },
+// ---------- the pen, dusk ----------
+const PEN = [-19, -9, 23, 31], HOLE = [-21, 26.4], BOOM = 25.3;
+scene('n01a', place('village_dusk', X => { X.F = friends(X, [[.5,'b1_lump'],[6.3,'c1_money','bett'],[8,'b1_off','corrie'],[9.3,'c1_borrow','bett'],[14.35,'b1_grab','corrie'],[15.5,'c1_bites','bett'],[17.6,'h1_corrie','corrie'],[18.3,'c1_doing','hob'],[19.8,'h1_corrie2','corrie'],[20.5,'h1_here','corrie'],[23.1,'c1_what','hob'],[23.95,'b1_shit'],[24.3,'h1_move','corrie'],[28,'b1_gap','hob'],[28.8,'b_hob','hob'],[33.4,'b1_come']]); ['corrie','hob','bett'].forEach(n => X.F.add(n));
+    const [x0, x1, z0, z1] = PEN, f = X.floorOf, gate = (x, z) => z === z0 && (x === -17 || x === -16), post = (x, z) => (x === x0 || x === x1) && z >= z0 && z <= z1 || (z === z0 || z === z1) && x >= x0 && x <= x1, wild = /plant|leaves|log/;
+    for (let x=x0-9;x<=x1+2;x++) for (let z=z0-2;z<=z1+2;z++) for (let y=f(x,z)+1;y<9;y++) if (wild.test(X.cell(x,y,z) || '')) X.put(x, y, z, null);
+    // what the blast takes away is built loose, over a hole that is already there
+    X.before = new TH.Group(); X.s.add(X.before); const dep = (x, z) => { const d = Math.hypot(x-HOLE[0], z-HOLE[1]) + .5*window.TR.hn(x, z, 5); return d < 1.5 ? 2 : d < 2.75 ? 1 : 0; };
+    for (let x=x0;x<=x1;x++) for (let z=z0;z<=z1;z++) if (post(x, z) && !gate(x, z)){ const k = (a, b) => post(a, b) && !gate(a, b), id = 'oak_fence_wall_' + ((k(x,z-1)?1:0) | (k(x+1,z)?2:0) | (k(x,z+1)?4:0) | (k(x-1,z)?8:0)); if (x === x0 && z > 23 && z < 30) X.blk(id, x, .5, z, {g:X.before}); else X.put(x, 1, z, id); }
+    for (let x=-25;x<=-17;x++) for (let z=22;z<=31;z++){ const h = f(x, z), n = dep(x, z); if (n){ X.put(x, h, z, null); X.blk('grass_block', x, h-.5, z, {g:X.before}); if (n > 1) X.put(x, h-1, z, null); X.put(x, h-n, z, 'coarse_dirt'); X.put(x, h-n-1, z, 'dirt'); } else for (let y=1;y<4;y++) X.put(x, h-y, z, 'dirt'); }
+    X.ewe = animal(X, 'sheep', {id:3}); X.ewe.g.scale.setScalar(1.22); X.flock = [0,1,2,3,4,5,6,7,8].map(i => animal(X, 'sheep', {id:11+i*3})); X.C = animal(X, 'creeper', {id:5});
+    const R = window.TR.hn; X.home = X.flock.map((s, i) => [-11.2 - (i%3)*1.9 + R(i,1,2)*.7, 26.5 + (i/3|0)*1.6 + R(i,2,2)*.5, R(i,3,2)*6]);
+    X.run = X.flock.map((s, i) => { const h = X.home[i], z = i % 2 ? 29.3 : 23.9 - .2*(i%3); return walk(X, [[h[0],h[1]],[-17.2, i%2 ? 28.8 : 24.6],[-19.6,z],[-23.4,z+(i%2?.6:-.4)],[-30,25+R(i,4,2)*6-3],[-40,21+R(i,5,2)*9],[-52,17+R(i,6,2)*12]], 26.7+i*.3, 5.6); });
+    X.K = walk(X, [[-18.2,26],[-17.6,25.4],[-16.9,24.6]], 16.1, 1.5); X.cr = walk(X, [[-33,24],[-26,25.6],[-20.1,26.1]], 7.5, 1.35);
+    X.H1 = walk(X, [[-15.5,24.4],[-16.4,25]], 24, 3); X.H2 = walk(X, [[-13.6,24.6],[-17.6,26.6]], 27.6, 4.4); X.H3 = walk(X, [[-17.6,26.6],[-18.6,24],[-23,23.6],[-30,24.4],[-38,22]], 34.2, 4.2);
+    X.B1 = walk(X, [[-16.5,20.6],[-19.6,21.6],[-24,22.6],[-32,23]], 27.7, 3.7); X.C2 = walk(X, [[-12.2,25.1],[-17,27.6],[-19.6,29.6],[-24,29.6],[-32,27]], 34.8, 3.6); X.fill = X.lamp(V3(-13.4,3.6,21.6), '#ffc890', .045, 11); },
+  {lit:[-14, 24, 13], dur:41, tune:{shadow:26, hemi:.6, key:1.15},
+  upd(t, X){ const C = X.F.C, {corrie, hob, bett} = C, line = window.TR.line, hn = window.TR.hn, boom = t >= BOOM; X.town.tick(t, X); X.V.sun([-16,26]); X.before.visible = !boom;
+    // the fat one: shoved along an inch at a time, and that's all
+    const push = Math.min(1, t/6), ez = lerp(21.4, 22.9, push) + .05*Math.sin(t*5)*(t < 14.6 ? 1 : 0), E = X.ewe; E.at(-16.5, 0, ez, 0); E.speed = t < 6 ? .22 : 0; E.graze = t > 36.6 ? 1 : 0; E.look = t < 27 ? V3(-16.5,.7,30) : t < 36 ? V3(-24,1,24) : null;
+    X.flock.forEach((s, i) => { const h = X.home[i], K = X.run[i]; if (t < K.start){ s.at(h[0], 0, h[1], h[2] + .3*Math.sin(t*.3+i)); s.speed = 0; s.graze = !boom && hn(i,7,1) > .4 ? .5+.5*Math.sin(t*.5+i) : 0; s.look = boom ? V3(...[HOLE[0],1,HOLE[1]]) : null; } else { const p = line(K, t), q = line(K, t+.12), d = q.clone().sub(p); s.speed = 1; s.graze = 0; s.look = null; s.at(p.x, p.y + .12*Math.abs(Math.sin(t*11+i)), p.z, Math.atan2(d.x, d.z)); } });
+    // the creeper comes over the rise while they argue
+    { const p = line(X.cr, t), d = line(X.cr, t+.12).sub(p), sp = Math.hypot(d.x, d.z)/.12, c = X.C, sw = ss(seg(t,23,BOOM)); c.g.visible = t > 7 && !boom; c.at(p.x, p.y, p.z, sp > .1 ? Math.atan2(d.x, d.z) : Math.PI/2); c.speed = Math.min(1, sp*.35); c.look = t > 14 ? hd(corrie) : null; const k = 1 + .22*sw + .05*sw*Math.sin(t*40); c.g.scale.set(k, 1 + .1*sw, k); c.g.traverse(m => { if (m.isMesh){ m.material.emissive.set('#ffffff'); m.material.emissiveIntensity = sw > 0 && Math.sin(t*26) > 0 ? .55*sw : 0; } }); }
+    // Corrie: on the fence, down off it, and then a long way through the air
+    if (t < 15.4){ put(corrie, [-18.95,1,26], Math.PI/2, t); corrie.sit(1); const k = Math.sin(t*3.4)*.16; corrie.parts.right_leg.rotation.x += k; corrie.parts.left_leg.rotation.x -= k; }
+    else if (t < 16.1){ const u = seg(t,15.4,15.9); put(corrie, [lerp(-18.95,-18.2,u), (1-u*u) + .25*Math.sin(u*Math.PI), 26], Math.PI/2, t); corrie.sit(1-u); }
+    else if (t < 24.72) corrie.go(X.K, t, {yaw:t > X.K.end - .3 ? (t > 23.2 ? -1.4 : t > 19.9 ? 1.6 : .1) : undefined, turn:t > 23 ? 9 : 5});
+    else if (t < 34.8){ const u = seg(t,24.72,25.55); put(corrie, [lerp(-16.9,-12.2,u), 1.15*Math.sin(u*Math.PI), lerp(24.6,25.1,u)], -1.3, t); const dn = ss(seg(t,24.72,25.1))*(1 - ss(seg(t,33.6,34.6))); corrie.g.rotation.x = -.75*Math.sin(u*Math.PI); corrie.sit(dn); if (u >= 1) corrie.g.position.y += .1*dn; if (u < 1){ corrie.parts.left_arm.rotation.z = 1.7; corrie.parts.right_arm.rotation.z = -1.7; } }
+    else corrie.go(X.C2, t, {turn:6});
+    if (t > 16.9 && t < 19.8){ corrie.reach(V3(-16.5,1.1,ez+.7), ss(seg(t,16.9,17.4))*(1-ss(seg(t,19.3,19.8)))*(.8+.2*Math.sin(t*6)), 'left'); }
+    // Hob: at the gate; throws her; goes over; stands in the gap with his arms out for all the good it does
+    if (t < 24.9) hob.go(X.H1, t, {yaw:t < 24 ? (t > 16.8 ? -1.35 : -1.9) : undefined, turn:8}); else if (t < 27.6){ const u = seg(t,BOOM,BOOM+.7), up = ss(seg(t,26.7,27.5)); put(hob, [lerp(-16.4,-13.6,u), .8*Math.sin(u*Math.PI), lerp(25,24.6,u)], -1.5, t); hob.g.rotation.x = -.9*Math.sin(u*Math.PI); hob.crouch(u*(1-up)); if (u > .5) hob.sit((1-up)*seg(u,.5,1)); } else if (t < 34.2) hob.go(X.H2, t, {yaw:t > X.H2.end - .2 ? 1.5 : undefined, turn:9}); else hob.go(X.H3, t, {turn:7});
+    if (t > 24.35 && t < 24.95) hob.reach(corrie.g.position.clone().add(V3(0,1.2,0)), seg(t,24.35,24.6), 'right'), hob.reach(corrie.g.position.clone().add(V3(0,1.2,0)), seg(t,24.35,24.6), 'left');
+    if (t > 28.4 && t < 34.4){ const k = ss(seg(t,28.4,28.8))*(1-ss(seg(t,33.8,34.4))), w = .25*Math.sin(t*7); hob.parts.left_arm.rotation.set(0,0,1.45*k+w*k); hob.parts.right_arm.rotation.set(0,0,-1.45*k+w*k); hob.busy = true; hob.g.position.z += .9*Math.sin(t*2.3)*k; }
+    // Bett: her shoulder to it
+    const down = ss(seg(t,BOOM,BOOM+.3))*(1-ss(seg(t,27,27.7))); if (t < 27.8) put(bett, [-16.5, 0, lerp(ez-1.35, 20.6, ss(seg(t,BOOM,BOOM+.5)))], 0, t); else bett.go(X.B1, t, {turn:7}); if (t < 14.9){ const w = Math.max(0, Math.sin(t*5))*.06; bett.g.rotation.x = .42 + w; const b = V3(-16.5,1.05,ez-.75); bett.reach(b.clone().add(V3(-.25,0,0)), 1, 'right'); bett.reach(b.clone().add(V3(.25,0,0)), 1, 'left'); bett.parts.right_leg.rotation.x += .35*Math.sin(t*2.5); bett.parts.left_leg.rotation.x -= .35*Math.sin(t*2.5); } bett.crouch(down*1.1);
+    const cr = X.C.g.position.clone().add(V3(0,1.3,0)), hole = V3(HOLE[0],.5,HOLE[1]), away = V3(-40,6,22);
+    bett.idle = t < 6 ? V3(-16.5,.8,ez+1) : t < 9.2 ? hd(corrie) : t < 14.3 ? V3(-16.5,.6,ez+.6) : t < 17.5 ? hd(corrie) : t < 23.3 ? V3(-16.5,.8,ez) : t < 27.4 ? cr : away; bett.eyesOn = t < 6 ? V3(-16.5,.9,ez+1) : t > 23.6 && t < 25.3 ? cr : t > 33 ? away : null;
+    corrie.idle = t < 5 ? V3(-15.5,.6,33) : t < 16 ? hd(bett) : t < 23.1 ? V3(-16.5,.8,ez+.6) : t < 25.3 ? cr : t < 28 ? hole : V3(-23,1,24); corrie.eyesOn = t > 6 && t < 6.6 ? V3(-15,.4,28) : t > 10.6 && t < 12.6 ? V3(-17,.3,27.4) : t > 23.3 && t < 25.3 ? cr : null;
+    hob.idle = t < 6 ? hd(bett) : t < 9.4 ? hd(corrie) : t < 13 ? hd(bett) : t < 16.4 ? hd(corrie) : t < 25.3 ? cr : t < 28 ? hole : away; hob.eyesOn = t > 17 && t < 24.2 ? (t < 19.5 || t > 20.9 ? cr : hd(corrie)) : null;
+    X.pan = P => (P.g.position.x + 16)*.04; X.F.upd(t); if (boom){ X.pour('sm', t < 31 ? 9 : 4, n => X.emit('cloud', V3(HOLE[0],-.4,HOLE[1]), {n, r:1.4, v:[.3,1.2,.1], sp:.3, drag:.3, life:3.4, size:.9, grow:1.6, add:false, op:.3, col:'#6b625c'})); } },
   shots:[
-    [0, {eye:[[2.4,5.4,27],[.8,3.3,18.6]], at:[[-1,1.8,0],[-2,1.6,2]], fov:46, fi:1.2, ap:.1, foc:() => V3(-4,1.4,4)}],
-    [5, {eye:[[-3.1,1.55,8.5],[-3.4,1.5,8]], at:[[-3.9,1.72,4],[-4,1.72,4]], fov:38}],
-    [7, {eye:[[-5,2.05,6.6],[-4.95,2.03,6.4]], at:[[-3.8,1.88,4],[-3.8,1.88,4]], fov:34, foc:at('hob')}],
-    [9, {eye:[[-3.9,2.05,6.6],[-3.95,2.03,6.4]], at:[[-5.05,1.84,4],[-5.05,1.84,4]], fov:34, foc:at('bett')}],
-    [11.3, {eye:[[-4.2,1.95,7.3],[-4.2,1.95,7.2]], at:[[-4.7,1.72,4],[-4.7,1.72,4]], fov:42}],
-    [12.8, {eye:[[-3.2,2.5,1.7],[-3.3,2.5,1.8]], at:[[-7.4,1.5,1.4],[-6.4,1.5,5.4]], fov:46, foc:at('corrie')}],
-    [14.3, {eye:[[-4.4,2.95,1.5],[-4.42,2.9,1.7]], at:[[-4.48,1.75,6.7],[-4.48,1.75,6.7]], fov:36, foc:at('corrie')}],
-    [17.8, {eye:[[-3.9,2.05,6.2],[-4,2.03,6]], at:[[-5.05,1.86,4],[-5.05,1.86,4]], fov:32, foc:at('bett')}],
-    [20, {eye:[[-5.2,1.65,4.75],[-5.1,1.62,4.85]], at:[[-4.5,1.42,6.7],[-4.5,1.45,6.7]], fov:42, foc:at('corrie')}],
-    [24.3, {eye:[[-3.3,2,7.4],[-3.4,2,7.2]], at:[[-4.4,1.78,4],[-4.4,1.78,4]], fov:36, fo:.7}]]}));
+    [0, {eye:[[-13.7,1.75,19.9],[-13.9,1.7,20.2]], at:[[-16.6,.95,20.5],[-16.6,1,20.9]], fov:46, fi:.4, foc:at('bett',-.4), hand:2.2}],
+    [3.4, {eye:[[-10.4,2.9,32.6],[-11,2.7,32]], at:[[-16.8,.9,24.2],[-17,.9,24.4]], fov:46, ap:.12, foc:at('bett'), hand:1.4}],
+    [6.1, {eye:[[-16.6,1.75,24.7],[-16.7,1.75,24.8]], at:[[-19.1,1.95,26.1],[-19.1,1.95,26.1]], fov:42, foc:at('corrie')}],
+    [8, {eye:[[-18.9,1.5,22.3],[-18.9,1.5,22.2]], at:[[-16.6,1.15,21.6],[-16.6,1.15,21.6]], fov:44, foc:at('bett'), hand:1.8}],
+    [9.35, {eye:[[-16.7,1.7,25],[-17.1,1.75,25.25]], at:[[-19.1,1.9,26],[-19.2,1.9,26]], fov:44, foc:at('corrie'), ap:.16}],
+    [14.3, {eye:[[-18.7,1.4,22.2],[-18.6,1.4,22.3]], at:[[-16.6,1.15,21.6],[-16.6,1.15,21.6]], fov:42, foc:at('bett'), hand:2}],
+    [15.35, {eye:[[-15.6,1.6,26.5],[-15.5,1.6,26.3]], at:[[-18.6,1.3,25.9],[-17.2,1.15,25]], fov:44, foc:at('corrie'), hand:1.6}],
+    [17.4, {eye:[[-17.3,1.75,25.9],[-17.2,1.75,25.8]], at:[[-15.5,1.65,24.4],[-15.5,1.65,24.4]], fov:36, foc:at('hob')}],
+    [18.4, {eye:[[-14.9,1.8,25.3],[-15.1,1.8,25.3]], at:[[-18.4,1.35,25.4],[-18.6,1.35,25.5]], fov:40, foc:X => X.C.g.position.clone().add(V3(0,1.4,0)), ap:.3}],
+    [20.4, {eye:[[-17,1.75,25.7],[-16.9,1.75,25.6]], at:[[-15.5,1.7,24.4],[-15.5,1.7,24.4]], fov:34, foc:at('hob')}],
+    [22.9, {eye:[[-21.7,1.95,27.1],[-21.6,1.95,27]], at:[[-17.4,1.35,24.9],[-17.4,1.35,24.9]], fov:42, foc:at('corrie'), ap:.25, hand:1.4}],
+    [23.9, {eye:[[-18.1,1.5,25.3],[-18.2,1.5,25.35]], at:[[-20.1,1.3,26.1],[-20.1,1.3,26.1]], fov:48, foc:X => X.C.g.position.clone().add(V3(0,1.4,0)), hand:3}],
+    [24.5, {eye:[[-10.4,1.75,24.3],[-10.3,1.6,24.2]], at:[[-17,1.3,25.4],[-16,1,25.2]], fov:50, foc:at('hob'), hand:2.4, under:1}],
+    [27.3, {eye:[[-21.4,1.2,21.6],[-22.6,1.2,22.2]], at:[[-16.6,1.1,21.2],[-18,1.1,22]], fov:50, foc:at('bett'), hand:2.6}],
+    [29.7, {eye:[[-24.4,1.8,26.4],[-24.7,1.7,26.4]], at:[[-17.8,1.1,26.6],[-18.2,1.1,26.6]], fov:50, foc:at('hob'), hand:2.6, under:1}],
+    [33.1, {eye:[X => X.F.C.bett.eyeP().add(V3(-2.6,-.35,-1.1)), X => X.F.C.bett.eyeP().add(V3(-2.4,-.3,-1.2))], at:[X => X.F.C.bett.eyeP().add(V3(0,-.1,.35)), X => X.F.C.bett.eyeP().add(V3(0,-.1,.35))], fov:42, foc:at('bett'), hand:1.8}],
+    [36.2, {eye:[[-13.2,.95,20.3],[-13.5,1,20.5]], at:[[-18,1,23.4],[-18,1.05,23.4]], fov:50, ap:.2, foc:() => V3(-16.5,.9,23), fo:.7}]],
+  cues:[[.2, X => X.snd('fx/ewe', .7)], [23, X => X.snd('fx/fuse', 1)], [BOOM, X => { X.snd('fx/blast', 1.1); X.snd('fx/flock', .9); X.shake(2.6); const p = V3(HOLE[0],.6,HOLE[1]); X.flash(p, '#ffe2b8', 5, .5); X.emit('poof', p, {n:80, r:1.2, sp:8, v:[1,2.8,0], drag:1.9, size:2.4, life:2, grow:1.1, add:false, op:.85, col:'#6d6256'}); X.emit('flame', p, {n:50, r:.8, sp:9, v:[0,2,0], drag:2.4, size:.9, life:.4, col:'#ffd9a0'}); X.bits('dirt', p, 46, {sp:15, up:9}); X.bits('grass_block', p, 14, {sp:13, up:8}); X.bits('oak_planks', p.clone().add(V3(1.6,0,0)), 24, {sp:12, up:8}); }], [BOOM+.5, X => X.snd('fx/bodyfall', .8)], [36.5, X => X.snd('fx/chew', 1)], [38.4, X => X.snd('fx/ewe', .6, .95)]]}));
 
 // ---------- Corrie's table, dusk ----------
 scene('n01b', place('village_dusk', X => { X.F = friends(X, [[1.6,'h_thatsit','corrie'],[4.5,'b_lambs','corrie'],[8.7,'c_iknow','bett'],[10.8,'c_watch','bett'],[14.6,'b_doing','corrie'],[16.6,'c_same','bett'],[21.9,'h_look','corrie'],[25,'b_there','corrie'],[27,'c_stops','bett'],[31.9,'t_well','bett'],[34,'b_nothere','tuck']]); ['corrie','hob','bett','tuck'].forEach(n => X.F.add(n)); X.E = eyeOf(X); X.el = X.lamp(V3(), '#6df5cf', .12, 4); X.E.scale.setScalar(.66); X.fill = X.lamp(V3(-15.3,2.9,-2.4), '#ffc890', .035, 7); X.V.lamps.forEach(l => { if (l.position.x < -13 && l.position.x > -22 && l.position.z < 3 && l.position.z > -8) l.userData.i *= l === X.V.hearth ? .6 : .38; }); }, {lit:[-17, -2, 9], dur:37.5, tune:{glowK:3.5, hemi:.42},
