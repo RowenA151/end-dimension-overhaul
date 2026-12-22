@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.gravity.Push;
 import io.github.rowena151.endoverhaul.gravity.Upfall;
 import io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock;
 import io.github.rowena151.endoverhaul.lift.LiftPadBlock;
@@ -484,6 +485,21 @@ public final class GravityGameTests {
         p.stopRiding();
         d.discard();
         h.destroyBlock(ROOF.below());
+        h.succeed();
+    }
+
+    /** A beam on its side (an End City's lift to its ship) brings you to its end, in its middle, whichever way you came in. */
+    @GameTest(template = "empty5")
+    public static void aBeamOnItsSideSetsYouDownWhereItEnds(GameTestHelper h) {
+        for (Direction way : Direction.Plane.HORIZONTAL) {
+            var beam = new Push.Beam(BlockPos.ZERO, way, 2.5F, 40);
+            Vec3 out = Vec3.atLowerCornerOf(way.getNormal()), side = Vec3.atLowerCornerOf(way.getClockWise().getNormal());
+            Vec3 at = Vec3.atCenterOf(BlockPos.ZERO).add(out.scale(3)).add(side.scale(1.5)).add(0, -1.2, 0), v = side.scale(0.5).add(0, 0.9, 0);
+            int ticks = 0;
+            for (; ticks < 200 && at.subtract(Vec3.atCenterOf(BlockPos.ZERO)).dot(out) < 40; ticks++) at = at.add(v = Push.motion(beam, at, v));
+            Vec3 off = at.subtract(Vec3.atCenterOf(BlockPos.ZERO).add(out.scale(40)));
+            h.assertTrue(ticks < 150 && off.length() < 0.3 && v.length() < 0.2, "going " + way + " it let go " + off + " off its end after " + ticks + " ticks at " + v);
+        }
         h.succeed();
     }
 }

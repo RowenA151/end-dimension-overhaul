@@ -22,6 +22,8 @@ final class FilmCity {
     static void stops(ServerLevel end, List<String> onlys, VisualPassTour.Sink sink) {
         if (onlys.contains("film-stilled-work-")) stilledWork(end, sink);
         if (onlys.contains("film-wick-walk-")) wickWalk(end, sink);
+        if (onlys.contains("film-stilled-irons-")) stilledIrons(end, sink);
+        if (onlys.contains("film-wick-cower-")) wickCower(end, sink);
         if (onlys.contains("film-yoked-freed-")) yokedFreed(end, sink);
         if (onlys.contains("film-yoked-pack-")) yokedPack(end, sink);
     }
@@ -83,6 +85,61 @@ final class FilmCity {
             FilmTour.ease = 0.08;
             FilmTour.cut();
         });
+    }
+
+    /** What falls off a Stilled (scripts/film.sh stilled-irons): the block out of its hands when it is struck, then its irons, one by one. */
+    private static void stilledIrons(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-stilled-irons";
+        var s = new Stilled[1];
+        sink.add(n + "-set", List.of("tick rate 20", FilmTour.END + "tp @s " + (X + 0.5) + " " + Y + " " + (Z - 3.5) + " 0 12"), 60, () -> {
+            FilmTour.cut();
+            FilmTour.strike(end);
+            FilmTour.build(end, FilmTour.Set.FLOOR);
+        });
+        sink.add(n + "-roll", List.of("tick rate 10"), 10, () -> {
+            s[0] = (Stilled) FilmTour.bring(end, "endoverhaul:stilled", "", X + 0.5, Z + 0.5, 200);
+            s[0].setHome(s[0].blockPosition());
+            s[0].setNoAi(true);
+            s[0].setCarrying(true);
+            FilmTour.follow(s[0]);
+        });
+        sink.add(n + "-carry", List.of(), 40, () -> FilmTour.roll("stilled-irons"));
+        sink.add(n + "-struck", List.of(), 60, () -> {
+            var husk = net.minecraft.world.entity.EntityType.HUSK.create(end);
+            husk.moveTo(X + 0.5, Y, Z - 2);
+            s[0].hurt(end.damageSources().mobAttack(husk), 3);
+            s[0].setTarget(husk);
+        });
+        sink.add(n + "-freed", List.of(), 180, () -> s[0].release(end));
+        sink.add(n + "-cut", List.of("tick rate 20"), 5, FilmTour::cut);
+    }
+
+    /** A Wick near a hunter (scripts/film.sh wick-cower): it folds up over its lamp and the light sinks, and comes back once the hunter is gone. */
+    private static void wickCower(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-wick-cower";
+        var w = new Wick[1];
+        var hunter = new net.minecraft.world.entity.Mob[1];
+        sink.add(n + "-set", List.of("tick rate 20", FilmTour.END + "tp @s " + (X + 0.5) + " " + Y + " " + (Z - 3.5) + " 0 12"), 60, () -> {
+            FilmTour.cut();
+            FilmTour.strike(end);
+            FilmTour.build(end, FilmTour.Set.FLOOR);
+        });
+        sink.add(n + "-roll", List.of("tick rate 10"), 10, () -> {
+            w[0] = (Wick) FilmTour.bring(end, "endoverhaul:wick", "", X + 0.5, Z + 0.5, 200);
+            w[0].setOpen();
+            FilmTour.follow(w[0]);
+        });
+        sink.add(n + "-lit", List.of(), 50, () -> FilmTour.roll("wick-cower"));
+        sink.add(n + "-hunted", List.of(), 90, () -> {
+            var pig = FilmTour.bring(end, "minecraft:pig", "", X + 4.5, Z + 4.5, 0);
+            hunter[0] = FilmTour.bring(end, "minecraft:husk", "", X + 3.5, Z + 1.5, 0);
+            pig.setNoAi(true);
+            hunter[0].setNoAi(true);
+            hunter[0].setTarget(pig);
+            FilmTour.follow(w[0]);
+        });
+        sink.add(n + "-safe", List.of(), 70, () -> hunter[0].discard());
+        sink.add(n + "-cut", List.of("tick rate 20"), 5, FilmTour::cut);
     }
 
     private static ServerPlayer me(ServerLevel end) {

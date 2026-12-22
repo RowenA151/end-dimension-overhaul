@@ -86,6 +86,7 @@ Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the v
 | Tear Frog, Tear Cube, Void Drifter, Shellless Shulker | Wet: croaks, squish, long low calls, whimpers |
 | End Brewer, Ingestor | Glass, bubbles and a cauldron's gulp |
 | Skyray, Moonfish | Quick soft wingbeats; bubbles in glass |
+| Rasp | Its tongue: a dry, quick scrape. Between, a gecko's chirps and clicks, and the snap of its fans opening |
 | Skylance, Gloamfish | Wind singing over a taut sail; a slow gulp and a glassy hum that goes out |
 | Tideray, Bellfish, Deepwisp, Reedlance | Ripples in a basin and sliding silt; slow burbles, one long gulp and a rush of bubbles; a stretching bell over a glass rim; creaking wood, a rush and a gulp |
 | Breath Grazer, Puffwisp, Void Mote, Onlooker, Vaulter, prey | Hums, sighs, faint chimes, and small clicks, flutters and snuffles |

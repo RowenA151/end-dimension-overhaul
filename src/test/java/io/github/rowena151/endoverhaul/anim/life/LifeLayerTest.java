@@ -161,6 +161,8 @@ class LifeLayerTest {
      * Crawler's are the Seam Crawler's plus its own lash clips, over extra plate and chain bones): every base bone must
      * still be there, hinged in the same place.
      */
+    /** Models of things that aren't alive. */
+    private static final java.util.Set<String> THINGS = java.util.Set.of("stilled_irons");
     private static final java.util.Map<String, String> SHARED_RIGS = java.util.Map.of();
 
     private static java.util.Map<String, String> bonePivots(String model) throws IOException {
@@ -190,6 +192,7 @@ class LifeLayerTest {
         List<String> missing = new ArrayList<>();
         try (var files = Files.list(ROOT.resolve("src/main/resources/assets/endoverhaul/geo"))) {
             files.map(f -> f.getFileName().toString()).filter(n -> n.endsWith(".geo.json")).map(n -> n.substring(0, n.length() - 9))
+                    .filter(m -> !THINGS.contains(m))
                     .filter(m -> Lives.get(SHARED_RIGS.getOrDefault(m, m)) == null).forEach(missing::add);
         }
         assertTrue(missing.isEmpty(), "creatures without a life profile: " + missing);
