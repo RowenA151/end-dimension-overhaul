@@ -365,6 +365,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
             else if ("run".equals(a)) state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(ground, RUN_BPS, 0.6F, 1.8F));
             return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL_NAME, a));
         }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.moods(this, MODEL, false, s -> s.entityData.get(DATA_LODGED)));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.fightActions(this, MODEL, "leap_windup", "leap", "splat", "bite_windup", "bite", "emerge", "hurt"));
     }
 

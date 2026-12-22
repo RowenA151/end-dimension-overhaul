@@ -132,9 +132,24 @@ public final class AbyssSky {
         return c;
     }
 
+    /** What this frame's sky was drawn with; null: vanilla or a pack drew it. */
+    @Nullable
+    private static float[] drawn;
+
+    /** Gives {@code s} this frame's sky, so it can paint with it ({@link FarLand#air}); where the sky isn't ours, the fog's one colour. */
+    static void colours(ShaderInstance s) {
+        float[] f = RenderSystem.getShaderFogColor(), c = drawn != null ? drawn : new float[] {f[0], f[1], f[2], f[0], f[1], f[2], 1, 0.5F, 0, 0};
+        s.safeGetUniform("SkyColor").set(c[0], c[1], c[2]);
+        s.safeGetUniform("HazeColor").set(c[3], c[4], c[5]);
+        s.safeGetUniform("Haze").set(c[6], c[7]);
+        s.safeGetUniform("Darken").set(c[8]);
+        s.safeGetUniform("Grain").set(c[9]);
+    }
+
     /** Draws the sky; false leaves it to vanilla (config off). */
     public static boolean render(ClientLevel level, float partial, Matrix4f modelView, Camera camera) {
         // Under a shader pack the pack draws its own End sky (docs/14): leave it to vanilla's call, which the pack replaces.
+        drawn = null;
         if (!LookConfig.endSky() || DeckMesh.shaderPackInUse()) return false;
         FogRenderer.levelFogColor();
         float[] fog = RenderSystem.getShaderFogColor();
@@ -154,12 +169,9 @@ public final class AbyssSky {
         RenderSystem.disableCull();
         Matrix4f pose = new Matrix4f(modelView);
         RenderSystem.disableBlend();
+        drawn = new float[] {s[0], s[1], s[2], fr, fg, fb, horizon, up, dark, grain};
         if (shader != null) {
-            shader.safeGetUniform("SkyColor").set(s[0], s[1], s[2]);
-            shader.safeGetUniform("HazeColor").set(fr, fg, fb);
-            shader.safeGetUniform("Haze").set(horizon, up);
-            shader.safeGetUniform("Darken").set(dark);
-            shader.safeGetUniform("Grain").set(grain);
+            colours(shader);
             if (box == null) box = buildBox();
             box.bind();
             box.drawWithShader(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(pose), RenderSystem.getProjectionMatrix(), shader);

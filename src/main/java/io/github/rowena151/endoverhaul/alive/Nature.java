@@ -9,6 +9,7 @@ import io.github.rowena151.endoverhaul.registry.ModGrazers;
 import io.github.rowena151.endoverhaul.registry.ModPrey;
 import io.github.rowena151.endoverhaul.registry.ModPuffwisps;
 import io.github.rowena151.endoverhaul.registry.ModVaulters;
+import io.github.rowena151.endoverhaul.shellless.ShelllessShulker;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
@@ -33,8 +34,14 @@ public record Nature(Set<Trait> traits, double ahead, Predicate<PathfinderMob> f
         GREETS,
         /** Its young chase each other. */
         PLAYS,
+        /** Grown ones chase each other too. */
+        FROLICS,
         /** Sleeps when left in peace. */
         DOZES,
+        /** Sleeps only while another of its kind near it keeps watch, sees nobody till it wakes, and is woken when the watch finds somebody. */
+        GUARDS,
+        /** Sleeps only at its nest. */
+        NESTS,
         /** Comes to look at a player who stands still. */
         CURIOUS,
         /** Calls, and is answered. */
@@ -69,19 +76,20 @@ public record Nature(Set<Trait> traits, double ahead, Predicate<PathfinderMob> f
         Predicate<PathfinderMob> always = e -> true;
         m.put(ModPrey.SCUTTER.get(), of(0.4, always, Trait.HERD, Trait.GREETS, Trait.PLAYS, Trait.DOZES, Trait.CALLS, Trait.DREADS));
         m.put(ModPrey.SHARDMOLE.get(), of(0.3, always, Trait.HERD, Trait.GREETS, Trait.DOZES, Trait.CALLS, Trait.DREADS));
+        // it sleeps on its perch (ChorusMoth.SettleGoal)
         m.put(ModPrey.CHORUS_MOTH.get(), of(0, always, Trait.LIGHT));
         m.put(ModVaulters.VAULTER.get(), of(1.4, e -> !(e instanceof Vaulter v) || !v.isOrderedToSit() && v.charge() == 0,
                 Trait.HERD, Trait.GREETS, Trait.PLAYS, Trait.DOZES, Trait.CURIOUS, Trait.CALLS, Trait.DREADS));
         m.put(ModGrazers.BREATH_GRAZER.get(), of(0.7, e -> !(e instanceof BreathGrazer g) || !g.isFeeding(), Trait.GREETS, Trait.PLAYS, Trait.CALLS));
         m.put(ModPuffwisps.PUFFWISP.get(), of(0.2, e -> !(e instanceof Puffwisp p) || !p.giant() && p.skyHome() == null,
-                Trait.GREETS, Trait.CURIOUS, Trait.CALLS, Trait.DREADS));
-        m.put(io.github.rowena151.endoverhaul.registry.ModBrewer.END_BREWER.get(), of(0.1, e -> !(e instanceof EndBrewer b) || b.state() == EndBrewer.IDLE,
                 Trait.GREETS, Trait.DOZES, Trait.CURIOUS, Trait.CALLS, Trait.DREADS));
-        m.put(ModCrawlers.CHORUS_CRAWLER.get(), of(0.3, always, Trait.GREETS, Trait.DOZES, Trait.CURIOUS, Trait.CALLS, Trait.DREADS));
-        m.put(io.github.rowena151.endoverhaul.registry.ModCaves.SEAM_CRAWLER.get(), of(0.3, always, Trait.CALLS, Trait.STALKS));
-        // these only listen, and turn their heads
-        m.put(io.github.rowena151.endoverhaul.registry.ModUnder.CHIME_CRAWLER.get(), new Nature(EnumSet.noneOf(Trait.class), 0, always));
-        m.put(io.github.rowena151.endoverhaul.registry.ModShellless.SHELLLESS.get(), new Nature(EnumSet.noneOf(Trait.class), 0, always));
+        m.put(io.github.rowena151.endoverhaul.registry.ModBrewer.END_BREWER.get(), of(0.1, e -> !(e instanceof EndBrewer b) || b.state() == EndBrewer.IDLE && b.change() == EndBrewer.STEADY,
+                Trait.GREETS, Trait.DOZES, Trait.CURIOUS, Trait.CALLS, Trait.DREADS));
+        m.put(ModCrawlers.CHORUS_CRAWLER.get(), of(0.3, always, Trait.GREETS, Trait.PLAYS, Trait.DOZES, Trait.CURIOUS, Trait.CALLS, Trait.DREADS));
+        m.put(io.github.rowena151.endoverhaul.registry.ModCaves.SEAM_CRAWLER.get(), of(0.3, always, Trait.GREETS, Trait.PLAYS, Trait.FROLICS,
+                Trait.DOZES, Trait.GUARDS, Trait.CALLS, Trait.STALKS));
+        m.put(io.github.rowena151.endoverhaul.registry.ModUnder.CHIME_CRAWLER.get(), of(0.3, always, Trait.DOZES, Trait.GUARDS, Trait.NESTS));
+        m.put(io.github.rowena151.endoverhaul.registry.ModShellless.SHELLLESS.get(), of(0.2, e -> !(e instanceof ShelllessShulker s) || !s.lodged(), Trait.GREETS, Trait.DOZES));
         return Map.copyOf(m);
     }
 }

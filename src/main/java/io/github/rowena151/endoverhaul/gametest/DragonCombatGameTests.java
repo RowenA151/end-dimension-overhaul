@@ -112,6 +112,25 @@ public final class DragonCombatGameTests {
         done(h, d, p);
     }
 
+    /** Co-op: everyone in the fight frees the End when an Eyrie dragon dies, whoever strikes last; a bystander does not. */
+    @GameTest(template = "empty5")
+    public static void everyFighterFreesTheEnd(GameTestHelper h) {
+        var level = h.getLevel();
+        ClusterDragon d = asleep(h, new BlockPos(2, 2, 2));
+        Vec3 at = d.position();
+        ServerPlayer a = playerAt(h, at), b = playerAt(h, at.add(1, 0, 0)), c = playerAt(h, at.add(0, 0, 1));
+        d.hurt(d.head, level.damageSources().playerAttack(a), 1.0F);
+        d.invulnerableTime = 0;
+        d.hurt(d.head, level.damageSources().playerAttack(b), 1.0F);
+        d.setHealth(0);
+        d.die(level.damageSources().playerAttack(a));
+        var free = level.getServer().getAdvancements().get(net.minecraft.resources.ResourceLocation.withDefaultNamespace("end/kill_dragon"));
+        h.assertTrue(a.getAdvancements().getOrStartProgress(free).isDone(), "the slayer did not free the End");
+        h.assertTrue(b.getAdvancements().getOrStartProgress(free).isDone(), "the other fighter did not free the End");
+        h.assertFalse(c.getAdvancements().getOrStartProgress(free).isDone(), "a bystander freed the End");
+        done(h, d, a, b, c);
+    }
+
     /** Co-op: a second fighter grows its max health by healthPerFighter, keeping its share; a save keeps it; a fight that is over gives it back. */
     @GameTest(template = "empty5")
     public static void healthScalesWithTheFighters(GameTestHelper h) {
