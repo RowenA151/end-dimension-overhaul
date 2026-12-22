@@ -1962,6 +1962,7 @@
   "jade.endoverhaul.pulse_pod.ripe": "Ripe: right-click to pick",
   "jade.endoverhaul.pulse_pod.ripening": "Ripening where a Heart's life reaches",
   "jade.endoverhaul.pulse_pod.spent_vein": "Not ripening: its Heartvein is spent",
+  "config.jade.plugin_endoverhaul.rasp": "Rasp",
   "config.jade.plugin_endoverhaul.pulse_pod": "Pulse Pod",
   "info.endoverhaul.pulse_pod": "The Heart Tree's cyan fruit. Pick a glowing one with a right-click; it ripens again in about a day near a Dragon Heart.\n\nEat it for a little Regeneration, brew it into an Awkward Potion for a Potion of Regeneration, or feed it to Breath Grazers to breed them anywhere. Wellkeepers ask for it. Set it on the side of a Heartvein to plant it.",
   "guide.endoverhaul.title.trial_core": "Trial Core",

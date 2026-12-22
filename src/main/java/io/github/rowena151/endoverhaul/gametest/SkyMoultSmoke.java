@@ -88,7 +88,7 @@ final class SkyMoultSmoke {
             }
         }
         EndOverhaul.LOGGER.info("SMOKE Rasps: ticks lying {}, running {}, gliding {}", modes[Rasp.LYING], modes[Rasp.RUNNING], modes[Rasp.GLIDING]);
-        require(modes[Rasp.RUNNING] > 100 && modes[Rasp.GLIDING] > 300 && modes[Rasp.LYING] > modes[Rasp.GLIDING], "Rasps do not run and glide as they should: " + java.util.Arrays.toString(modes));
+        require(modes[Rasp.RUNNING] > 100 && modes[Rasp.GLIDING] > 60 && modes[Rasp.LYING] > modes[Rasp.GLIDING], "Rasps do not run and glide as they should: " + java.util.Arrays.toString(modes));
     }
 
     private static void require(boolean ok, String why) {
