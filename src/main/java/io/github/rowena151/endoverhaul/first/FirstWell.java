@@ -254,6 +254,7 @@ public final class FirstWell {
                 take(level, pos, item, stack);
                 ItemStack gift = gift(r);
                 giveOut(level, centre, gift);
+                io.github.rowena151.endoverhaul.block.WellHeartBlockEntity.shine(level, pos);
                 level.sendParticles(ParticleTypes.SCULK_SOUL, centre.x, centre.y + 0.3, centre.z, 10, 0.3, 0.2, 0.3, 0.02);
                 level.playSound(null, pos, gift.isEmpty() ? SoundEvents.SCULK_CLICKING : SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 1.0F, 0.8F);
                 level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.WELL_SWALLOW.get(), SoundSource.BLOCKS, 0.8F, 1.0F);

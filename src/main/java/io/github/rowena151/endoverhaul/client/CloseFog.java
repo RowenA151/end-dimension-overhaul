@@ -67,6 +67,7 @@ public final class CloseFog {
         // before any of our fogs, and after all of them (cancelled events too: that is how ours take effect)
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, ViewportEvent.RenderFog.class, e -> {
             if (e.getMode() == FogRenderer.FogMode.FOG_TERRAIN) plain = e.getFarPlaneDistance();
+            EndLight.haze(e);
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, ViewportEvent.RenderFog.class, e -> {
             if (e.getMode() != FogRenderer.FogMode.FOG_TERRAIN) return;
@@ -74,6 +75,7 @@ public final class CloseFog {
             boolean air = level != null && level.dimension() == Level.END && e.getCamera().getFluidInCamera() == FogType.NONE;
             share = air && plain > 0 ? Math.min(1, e.getFarPlaneDistance() / plain) : 1;
             around = air ? Math.max(DeepVeil.depth(e.getCamera()), Math.max(StormFog.drawn(), Starveil.band(e.getCamera()))) : 0;
+            EndLight.keepHaze(e);
             FarLand.fog(e);
         });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {

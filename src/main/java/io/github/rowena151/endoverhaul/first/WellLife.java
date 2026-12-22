@@ -394,6 +394,7 @@ public final class WellLife {
                 if (w != null) {
                     Cairns c = Cairns.get(sl);
                     c.well(w).lastRite = sl.getGameTime();
+                    io.github.rowena151.endoverhaul.block.WellHeartBlockEntity.shine(sl, w);
                     c.setDirty();
                 }
                 perform(sl, totem.top(), f.getRandom());

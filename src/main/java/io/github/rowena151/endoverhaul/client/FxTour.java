@@ -27,6 +27,7 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
  * its warning and again as it strikes, each seen from the ground beside it and from a little way up. {@code fx-far}: the
  * dragon's body against the sky, the land and the void at 40, 80 and 120 blocks. {@code fx-mark}: every
  * shape {@code telegraph/Telegraph} draws, half filled and as it lands, from beside it and from far off. {@code fx-glow}: the void's blocks and bursts.
+ * {@code fx-air}: what creatures do to the world round them ({@link CreatureAir}), and the light over a well that answers.
  */
 final class FxTour {
     private FxTour() {}
@@ -58,6 +59,7 @@ final class FxTour {
         if (!listening) {
             listening = true;
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> {
+                swimOn();
                 if (freezeIn > 0 && --freezeIn == 0) {
                     e.getServer().tickRateManager().setFrozen(true);
                     freezeIn = -1;
@@ -71,6 +73,7 @@ final class FxTour {
         if (onlys.stream().anyMatch("fx-far"::startsWith)) far(sink);
         if (onlys.stream().anyMatch("fx-mark"::startsWith)) marks(sink);
         if (onlys.stream().anyMatch("fx-glow"::startsWith)) glows(sink);
+        if (onlys.stream().anyMatch("fx-air"::startsWith)) air(sink);
         sink.add("fx-done", List.of("tick unfreeze", END + "kill @e[tag=fx]"), 5, null);
     }
 
@@ -237,6 +240,71 @@ final class FxTour {
     }
 
     /** Puts the eye at {@code from}, looking at {@code to}. */
+    /** A Drifter on its run over the pool: the tick it is at, below 0 for none. */
+    private static int swim = -1;
+    private static Entity swimmer;
+
+    private static Entity cast(net.minecraft.world.entity.EntityType<?> type, Vec3 at, boolean still) {
+        Entity e = type.create(end());
+        e.moveTo(at.x, at.y, at.z, 90, 0);
+        e.addTag("fx");
+        if (still && e instanceof net.minecraft.world.entity.Mob m) m.setNoAi(true);
+        end().addFreshEntity(e);
+        return e;
+    }
+
+    private static void air(VisualPassTour.Sink sink) {
+        sink.add("fx-air-dragon", List.of("tick unfreeze", "difficulty normal"), 60, () -> {
+            clear();
+            cast(io.github.rowena151.endoverhaul.registry.ModDragon.CLUSTER_DRAGON.get(), SPOT.add(0, 5 + ClusterDragon.DROP, 0), true);
+            see(SPOT.add(-20, 1.62, -14), SPOT.add(0, 3, 0));
+        });
+        sink.add("fx-air-lith", List.of(), 80, () -> {
+            clear();
+            Entity lith = cast(io.github.rowena151.endoverhaul.registry.ModLith.LITH.get(), SPOT.add(0, 9, 0), true);
+            lith.setCustomName(net.minecraft.network.chat.Component.literal("anim:idle")); // one with no lane would leave
+            see(SPOT.add(-10, 1.62, -8), SPOT.add(0, 7, 0));
+        });
+        sink.add("fx-air-keeper-set", List.of(), 20, () -> {
+            clear();
+            cast(io.github.rowena151.endoverhaul.registry.ModEntities.THRESHOLD_KEEPER.get(), SPOT, true);
+            see(SPOT.add(-7, 1.62, -5), SPOT.add(0, 1.5, 0));
+        });
+        sink.add("fx-air-keeper", List.of(), 26, () -> {
+            for (Entity e : end().getAllEntities()) if (e instanceof io.github.rowena151.endoverhaul.entity.ThresholdKeeper k && k.getTags().contains("fx")) k.awaken();
+        });
+        sink.add("fx-air-well", List.of(), 18, () -> {
+            clear();
+            BlockPos w = BlockPos.containing(SPOT);
+            end().setBlock(w, io.github.rowena151.endoverhaul.registry.ModFirst.VOID_WELL.get().defaultBlockState(), 2);
+            see(SPOT.add(-12, 1.62, -9), SPOT.add(0, 4, 0));
+            io.github.rowena151.endoverhaul.block.WellHeartBlockEntity.shine(end(), w);
+        });
+        sink.add("fx-air-pool", List.of(), 60, () -> {
+            end().setBlock(BlockPos.containing(SPOT), Blocks.AIR.defaultBlockState(), 2);
+            for (BlockPos p : BlockPos.betweenClosed(X - 20, Y - 2, Z - 6, X + 20, Y, Z + 6))
+                end().setBlock(p, p.getY() == Y - 2 ? Blocks.END_STONE.defaultBlockState() : io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS.get().defaultFluidState().createLegacyBlock(), 2);
+            swimmer = cast(io.github.rowena151.endoverhaul.registry.ModDrifters.VOID_DRIFTER.get(), new Vec3(X - 16, Y + 0.3, Z + 0.5), true);
+            see(SPOT.add(-6, 2.6, -11), SPOT.add(0, 0, 0));
+        });
+        // it swims the pool, then goes up through the surface and comes down
+        for (int[] at : new int[][] {{22, 0}, {34, 1}, {52, 2}})
+            sink.add("fx-air-drifter-" + new String[] {"wake", "breach", "splash"}[at[1]], List.of(), at[0], () -> swim = 0);
+        sink.add("fx-air-end", List.of(), 5, FxTour::clear);
+    }
+
+    private static void swimOn() {
+        if (swim < 0 || swimmer == null) return;
+        int t = swim++;
+        if (t > 60) {
+            swim = -1;
+            return;
+        }
+        double up = t < 26 ? 0 : Math.max(0, 0.42 * (t - 26) - 0.018 * (t - 26) * (t - 26));
+        swimmer.setPos(X - 12 + t * 0.4, Y + 0.3 + up, Z + 0.5);
+        swimmer.setYRot(-90);
+    }
+
     private static void see(Vec3 from, Vec3 to) {
         Vec3 l = to.subtract(from);
         ServerPlayer p = server.getPlayerList().getPlayers().get(0);

@@ -104,7 +104,7 @@ public final class DeepVeil {
     }
 
     /** Blindness and Darkness bring their own fog. */
-    private static boolean blind(net.minecraft.client.Camera camera) {
+    static boolean blind(net.minecraft.client.Camera camera) {
         return camera.getEntity() instanceof net.minecraft.world.entity.LivingEntity p
                 && (p.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) || p.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS));
     }

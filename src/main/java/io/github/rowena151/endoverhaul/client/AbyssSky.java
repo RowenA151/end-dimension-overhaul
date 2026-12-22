@@ -88,12 +88,17 @@ public final class AbyssSky {
 
     /** The End's fog from a biome fog colour (vanilla: 0.15 of it). */
     public static Vec3 fogScale(Vec3 fog) {
-        return fog.scale(LookConfig.endSky() ? LookConfig.FOG_SCALE.get() : 0.15);
+        return fog.scale(LookConfig.endSky() ? Mth.lerp(EndLight.open(), LookConfig.FOG_SCALE_CAVE.get(), LookConfig.FOG_SCALE.get()) : 0.15);
     }
 
     private static boolean applies(Camera camera) {
         var level = Minecraft.getInstance().level;
         return LookConfig.endSky() && level != null && level.dimension() == Level.END && camera.getFluidInCamera() == FogType.NONE;
+    }
+
+    /** The life at the camera as last eased, 0..1. */
+    static float life() {
+        return Float.isNaN(life) ? 0 : life;
     }
 
     /** The life at the camera (0 quiet .. 1 a living domain), eased over {@code look.endSky.easeSeconds}. */
@@ -160,6 +165,7 @@ public final class AbyssSky {
             shader.safeGetUniform("Haze").set(horizon, up);
             shader.safeGetUniform("Darken").set(dark);
             shader.safeGetUniform("Grain").set(grain);
+            shader.safeGetUniform("Glow").set((float) LookConfig.SIDE_GLOW.get() * EndLight.open() * (1 - deep), (float) Math.toRadians(LookConfig.SIDE_GLOW_UP.get()));
             if (box == null) box = buildBox();
             box.bind();
             box.drawWithShader(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(pose), RenderSystem.getProjectionMatrix(), shader);
