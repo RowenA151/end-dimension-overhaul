@@ -113,7 +113,7 @@ public record PortalScan(Map<BlockPos, Portal> portals, Set<BlockPos> seen, Boun
             for (Direction d : Direction.values()) {
                 BlockPos q = p.relative(d);
                 if (visited.contains(q)) continue;
-                if (!level.isLoaded(q)) whole = false;
+                if (!ready(level, q)) whole = false;
                 else if (level.getBlockState(q).is(block)) {
                     visited.add(q);
                     open.add(q);
@@ -150,11 +150,21 @@ public record PortalScan(Map<BlockPos, Portal> portals, Set<BlockPos> seen, Boun
         return Component.translatable("map.endoverhaul." + key);
     }
 
+    /** Whether a block can be read at once. {@code isLoaded} also says yes to a chunk that is still generating. */
+    private static boolean ready(ServerLevel level, BlockPos pos) {
+        return level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;
+    }
+
     private static boolean sees(ServerLevel level, ServerPlayer player, BlockPos pos, int sight, int close) {
         Vec3 eye = player.getEyePosition(), to = new Vec3(pos.getX() + 0.5, pos.getY() + 0.95, pos.getZ() + 0.5);
         double d = eye.distanceToSqr(to);
         if (d <= (double) close * close) return true;
         if (d > (double) sight * sight) return false;
+        // The ray crosses no chunk outside this rectangle; one still generating would be waited for.
+        BlockPos from = BlockPos.containing(eye);
+        for (int cx = Math.min(from.getX(), pos.getX()) >> 4; cx <= Math.max(from.getX(), pos.getX()) >> 4; cx++)
+            for (int cz = Math.min(from.getZ(), pos.getZ()) >> 4; cz <= Math.max(from.getZ(), pos.getZ()) >> 4; cz++)
+                if (level.getChunkSource().getChunkNow(cx, cz) == null) return false;
         BlockHitResult hit = level.clip(new ClipContext(eye, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(pos);
     }

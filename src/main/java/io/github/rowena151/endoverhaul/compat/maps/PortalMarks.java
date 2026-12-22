@@ -5,7 +5,9 @@ import io.github.rowena151.endoverhaul.config.MapMarksConfig;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -27,10 +29,13 @@ public final class PortalMarks {
 
     private static final List<Target> TARGETS = new ArrayList<>();
 
-    public static void register() {
+    public static void register(IEventBus modBus) {
         if (ModList.get().isLoaded("moonlight")) {
-            MoonlightIcons.register();
-            if (FMLEnvironment.dist.isClient()) MoonlightIcons.Client.register();
+            // Queued: mods are constructed in parallel, and Moonlight's tables are plain maps. Worlds read them later.
+            modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> {
+                MoonlightIcons.register();
+                if (FMLEnvironment.dist.isClient()) MoonlightIcons.Client.register();
+            }));
         }
         if (ModList.get().isLoaded("map_atlases")) TARGETS.add(MapAtlasesMarks::update);
         if (ModList.get().isLoaded("surveyor")) {
