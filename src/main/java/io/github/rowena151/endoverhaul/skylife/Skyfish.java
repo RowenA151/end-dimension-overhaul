@@ -127,11 +127,41 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         return out;
     }
 
+    /**
+     * Places a school on its migration: at {@code at} on {@code track} (whole legs, then how far along that one),
+     * {@code pace} blocks a tick, flying in a skein. It is let go where the ticking world ends. See migration/Migrations.
+     */
+    public static java.util.List<Skyfish> migrate(ServerLevel level, Species species, io.github.rowena151.endoverhaul.migration.Migrations.Track track, double at, double pace, int count) {
+        School school = School.migrating(species, track, at, pace);
+        java.util.List<Skyfish> out = new java.util.ArrayList<>();
+        if (school == null) return out;
+        for (int i = 0; i < count; i++) {
+            Skyfish f = SkySpawner.add(level, type(species), school.place(skein(i, species)));
+            if (f == null) continue;
+            f.join(school);
+            f.face(school.heading());
+            out.add(f);
+        }
+        return out;
+    }
+
+    /** Whether it is passing through on a migration route, with no patch of its own. */
+    public boolean migrating() {
+        return school != null && school.migrates();
+    }
+
+    /** Its school's journey ends here (the edge of the ticking world): a wild fish goes with it, a kept one stays. */
+    void letGo() {
+        school = null;
+        if (!isPersistenceRequired() && !hasCustomName()) discard();
+    }
+
     void join(School s) {
         if (school != null) school.leave(this);
         school = s;
-        home = s.home;
-        slot = station(s.join(this), species);
+        int i = s.join(this);
+        home = s.migrates() ? null : s.home();
+        slot = s.migrates() ? skein(i, species) : station(i, species);
         bob = random.nextFloat() * Mth.TWO_PI;
     }
 
@@ -146,6 +176,17 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         return new Vec3(Math.cos(a) * out * Math.sqrt(1 - up * up * 0.8), up * out * 0.8, Math.sin(a) * out * Math.sqrt(1 - up * up * 0.8));
     }
 
+    /** The {@code i}th place in a migrating school: Skyrays in arrowheads one behind the other, Moonfish in a long cloud. */
+    static Vec3 skein(int i, Species species) {
+        double gap = SkyFlyersConfig.spacing();
+        if (species == Species.MOONFISH) {
+            Vec3 s = station(i, species);
+            return new Vec3(s.x * 1.7, s.y * 0.8, s.z * 0.8);
+        }
+        int row = i % 3, rank = (i / 3 + 1) / 2, side = (i / 3 & 1) == 0 ? 1 : -1;
+        return new Vec3(rank * gap * 0.95 + row * gap * 1.5, Math.sin(i * 1.7) * 0.5 - row * 0.7, side * rank * gap);
+    }
+
     @Nullable
     public SkyHome home() {
         return home;
@@ -157,8 +198,8 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
 
     /** A fish with no school (from an egg, /summon or a save) joins one of its kind near it, or starts one where it is. */
     private School findSchool(ServerLevel level) {
-        for (Skyfish f : level.getEntitiesOfClass(Skyfish.class, getBoundingBox().inflate(16), f -> f != this && f.species == species && f.school != null))
-            if (f.school.size() < SCHOOL_MAX && (home == null || home.holds(f.school.home.center()))) return f.school;
+        for (Skyfish f : level.getEntitiesOfClass(Skyfish.class, getBoundingBox().inflate(16), f -> f != this && f.species == species && f.school != null && !f.school.migrates()))
+            if (f.school.size() < SCHOOL_MAX && (home == null || home.holds(f.school.home().center()))) return f.school;
         SkyFlyersConfig.Spawns s = species.spawns();
         SkyHome h = home != null ? home : SkyHome.at(position(), s.radius(), s.height());
         return new School(h, species, position(), random.nextDouble() * Math.PI * 2);
@@ -176,6 +217,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         }
         if (school == null) join(findSchool(sl));
         school.tick(sl);
+        if (school == null) return; // let go
         long now = sl.getGameTime();
         boolean scared = school.scared(now);
         if (darting() != scared) entityData.set(DARTING, scared);
@@ -186,17 +228,15 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
             Vec3 own = new Vec3(Math.cos(bob * 3), Math.sin(bob * 5) * 0.6, Math.sin(bob * 3));
             want = off.lengthSqr() < 1e-4 ? own : off.normalize().add(own.scale(0.8));
             // Not past the edge of its patch for good: the farther out, the more it curls back.
-            double out = school.home.out(position());
-            if (out > 1.3) want = want.add(school.home.center().subtract(position()).normalize().scale(out));
+            double out = school.home().out(position());
+            if (out > 1.3) want = want.add(school.home().center().subtract(position()).normalize().scale(out));
             // A burst, easing off once it is well clear, so the school doesn't lose itself.
             double left = Mth.clamp((SkyFlyersConfig.fleeRange() + 8 - off.length()) / 12, 0.12, 1);
             want = want.normalize().scale(SkyFlyersConfig.dartSpeed() * left);
         } else {
             Vec3 h = school.heading();
-            double flat = Math.max(1e-4, Math.sqrt(h.x * h.x + h.z * h.z)), hx = h.x / flat, hz = h.z / flat;
             double sway = Math.sin(now * 0.045 + bob), rise = Math.sin(now * (species == Species.MOONFISH ? 0.07 : 0.04) + bob * 2);
-            double back = slot.x + sway * 0.4, side = slot.z + sway * 0.6;
-            Vec3 at = school.point().add(-hx * back - hz * side, slot.y + rise * (species == Species.MOONFISH ? 0.6 : 0.3), -hz * back + hx * side);
+            Vec3 at = school.place(slot.add(sway * 0.4, rise * (species == Species.MOONFISH ? 0.6 : 0.3), sway * 0.6));
             Vec3 to = at.subtract(position());
             double most = Math.max(school.speed() * 1.6, species.speed() * 2.5);
             want = h.scale(school.speed()).add(to.scale(0.07));
@@ -306,6 +346,35 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         return super.finalizeSpawn(level, difficulty, type, data);
     }
 
+    /** Every skyfish in a server's world, those in unloaded chunks too (onRemovedFromLevel comes for them as well, so {@link #sweep} clears it). */
+    private static final java.util.Set<Skyfish> ALL = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        if (!level().isClientSide) ALL.add(this);
+    }
+
+    /**
+     * Takes the wild schools with nobody left near them out of the world. They are never saved, and the game leaves such
+     * entities in memory when their chunks unload; with none of a school ticking, it can't go by itself.
+     */
+    public static void sweep() {
+        java.util.Set<School> on = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        java.util.List<Skyfish> still = new java.util.ArrayList<>();
+        ALL.removeIf(Skyfish::isRemoved);
+        for (Skyfish f : ALL) {
+            if (((ServerLevel) f.level()).isPositionEntityTicking(f.blockPosition())) on.add(f.school);
+            else if (!f.shouldBeSaved()) still.add(f);
+        }
+        for (Skyfish f : still) if (f.school == null || !on.contains(f.school)) f.discard();
+    }
+
+    /** The server has stopped. */
+    public static void forget() {
+        ALL.clear();
+    }
+
     @Override
     public boolean shouldBeSaved() {
         return super.shouldBeSaved() && (isPersistenceRequired() || hasCustomName());
@@ -315,6 +384,13 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     @Override
     public boolean removeWhenFarAway(double distance) {
         return !isPersistenceRequired() && !hasCustomName() && distance > 144 * 144;
+    }
+
+    /** A small body, but a school is worth seeing from afar. */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        double far = SkyFlyersConfig.seenFrom() * getViewScale();
+        return distance < far * far;
     }
 
     @Override

@@ -98,6 +98,10 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
     @Nullable
     private UUID angeredBy;
     private int windupLeft, openLeft, attackCooldown, reachCheck;
+    /** Ticks until its raised slab lands (-1: it is not raised), and on whom. */
+    private int swingLeft = -1;
+    @Nullable
+    private LivingEntity swingAt;
     private long lastBlink = -100000;
     private boolean reachable = true;
     /** Players its co-op health counts this fight: those on its floors when it turned on someone, and anyone who hurt it. */
@@ -253,6 +257,10 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
             fighters.clear();
             rescale();
         }
+        if (swingLeft >= 0) {
+            getNavigation().stop(); // it plants itself behind the slab
+            if (--swingLeft < 0) land();
+        }
         if (attackCooldown > 0) attackCooldown--;
         int every = EndOverhaulConfig.custodianCheckTicks();
         if ((tickCount + getId()) % every == 0) {
@@ -393,7 +401,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
                 }
             }
             case STILL -> {
-                if (t == null) return;
+                if (t == null || swingLeft >= 0) return; // the raised slab comes down first
                 double d = distanceTo(t);
                 if (CustodianRules.mayBlink(true, watched, pinned, now - lastBlink, EndOverhaulConfig.custodianBlinkCooldown(), d,
                         EndOverhaulConfig.custodianBlinkMinDistance())) {
@@ -406,6 +414,11 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         }
     }
 
+    /** Its slab is raised and about to come down. */
+    public boolean isSwinging() {
+        return swingLeft >= 0;
+    }
+
     private boolean inReach(LivingEntity t) {
         double r = EndOverhaulConfig.custodianReach();
         return distanceToSqr(t) <= r * r && hasLineOfSight(t);
@@ -413,11 +426,21 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
 
     /** Its slab: a hard hit at arm's length that throws you back. */
     private void swing(LivingEntity t) {
-        if (attackCooldown > 0) return;
+        if (attackCooldown > 0 || swingLeft >= 0) return;
         attackCooldown = EndOverhaulConfig.custodianAttackCooldown();
         playAction("attack");
+        swingAt = t;
+        swingLeft = EndOverhaulConfig.custodianSwingWindup();
+        if (swingLeft == 0) land();
+    }
+
+    /** The slab comes down where its clip does: on its mark if they are still in reach, else on nothing. */
+    private void land() {
+        LivingEntity t = swingAt;
+        swingAt = null;
+        swingLeft = -1;
         playSound(ModSounds.CUSTODIAN_ATTACK.get(), 1.2F, 1.0F);
-        doHurtTarget(t);
+        if (t != null && t.isAlive() && t.level() == level() && inReach(t)) doHurtTarget(t);
     }
 
     /**

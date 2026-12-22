@@ -21,13 +21,18 @@ final class TextureTour {
             List.of("minecraft:moss_block", "endoverhaul:abyss_moss", "endoverhaul:abyss_moss[quiet=true]", "endoverhaul:tendril_mat",
                     "endoverhaul:domain_coral_block", "minecraft:tube_coral_block", "endoverhaul:chorus_litter_block"),
             List.of("endoverhaul:stable_chorus_litter_block", "endoverhaul:unstable_chorus_litter_block", "endoverhaul:lift_pad", "endoverhaul:chain_anchor",
-                    "endoverhaul:ender_relay", "endoverhaul:fixed_star", "minecraft:crying_obsidian"));
+                    "endoverhaul:ender_relay", "endoverhaul:fixed_star", "minecraft:crying_obsidian"),
+            List.of("endoverhaul:ashen_moss", "endoverhaul:heartvein", "endoverhaul:heartvein[spent=true]", "endoverhaul:well_heart",
+                    "endoverhaul:stripped_chorus_pith", "minecraft:stripped_birch_log", "endoverhaul:chorus_pith"),
+            List.of("minecraft:red_mushroom_block", "endoverhaul:duskcap", "endoverhaul:duskcap[lit=true]", "endoverhaul:dimensional_tear", "endoverhaul:moth_roost",
+                    "endoverhaul:moth_roost[moths=2]", "minecraft:bee_nest"));
     private static final List<String> SMALL = List.of("minecraft:amethyst_cluster", "endoverhaul:small_shelf_crystal_bud", "endoverhaul:medium_shelf_crystal_bud",
             "endoverhaul:large_shelf_crystal_bud", "endoverhaul:shelf_crystal_cluster", "endoverhaul:upfall_cluster", "endoverhaul:upfall_cluster[ripe=true]",
-            "endoverhaul:spore_puff", "endoverhaul:spore_puff[charged=false]", "endoverhaul:fen_ash", "endoverhaul:lift_pad[powered=true]");
-    private static final List<String> ITEMS = List.of("upfall_shard", "architectural_fragment", "husk_segment", "chorus_door", "coral_dust", "first_trinket",
+            "endoverhaul:spore_puff", "endoverhaul:spore_puff[charged=false]", "endoverhaul:fen_ash", "endoverhaul:lift_pad[powered=true]", "endoverhaul:chorus_trapdoor", "endoverhaul:grove_sprout");
+    private static final List<String> ITEMS = List.of("void_drifter_bucket", "upfall_shard", "architectural_fragment", "husk_segment", "chorus_door", "coral_dust", "first_trinket",
             "brewer_residue", "chorus_saddle", "dragonwing_elytra", "rift_tether", "severed_tether", "broken_rift_gate", "void_tears_bottle", "void_tears_bucket",
-            "domain_coral", "domain_coral_fan", "shelf_crystal_cluster", "upfall_cluster");
+            "domain_coral", "domain_coral_fan", "shelf_crystal_cluster", "upfall_cluster", "tuning_fork",
+            "driftberries", "tendril_pods", "grove_sprout", "stable_grove_sprout", "unstable_grove_sprout");
 
     static void stops(VisualPassTour.Sink sink) {
         sink.add("textures-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "effect clear @s", "clear @s",

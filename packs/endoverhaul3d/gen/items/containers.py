@@ -362,26 +362,31 @@ def void_tears_bucket(ctx):
 
 def void_drifter_bucket(ctx):
     c = sprite_px(ctx)
-    liquid = [c(3, 3), c(4, 4), c(5, 4), c(10, 4), c(11, 5), c(6, 6)]
-    # the drifter: a grey-green fish leaning out of the water, dark eye, tail fin on the other side
+    liquid = [c(5, 6), c(6, 6), c(9, 6), c(8, 7), c(8, 9), c(10, 6)]
+    # the Drifter, leaning out of the tears: glass plates down its back, a lilac head, three lures standing up behind
+    glass, pane, stalk, light, head, eye = c(4, 3), c(4, 4), c(4, 2), c(3, 0), c(10, 3), c(11, 4)
     im = blank()
-    fill(im, (0, 0, 16, 8), [c(4, 1), c(6, 1), c(5, 2), c(7, 2)], 23)
-    fill(im, (0, 8, 16, 16), [c(7, 3), c(9, 3), c(10, 5)], 24)
-    im.putpixel((1, 1), tuple(c(6, 2)))
+    fill(im, (0, 0, 8, 8), [glass], 23)
+    for x, y in ((1, 1), (2, 1), (4, 1), (5, 1), (1, 2), (2, 2), (4, 2), (5, 2)):
+        im.putpixel((x, y), tuple(pane))
+    fill(im, (8, 0, 16, 8), [head, c(10, 2), head], 24)
+    fill(im, (0, 8, 8, 16), [stalk], 25)
+    fill(im, (8, 8, 12, 16), [light], 26)
+    fill(im, (12, 8, 16, 16), [eye], 27)
     fish = ctx.save_texture('void_drifter_bucket_fish', im)
-    rot = ((7.0, 10.5, 8.0), 'z', 22.5)
+    rot = ((8.0, 10.5, 8.0), 'z', 22.5)
+
+    def part(a, b, uv, turn=rot):
+        return mc.box(a, b, {d: mc.face('f', uv) for d in mc.FACES}, turn)
     extra = [
-        mc.box((4.4, 9.6, 6.6), (8.2, 13.6, 9.6), {
-            'south': mc.face('f', (0, 0, 4, 4)), 'north': mc.face('f', (4, 0, 8, 4)),
-            'west': mc.face('f', (0, 4, 3, 8)), 'east': mc.face('f', (3, 4, 6, 8)),
-            'up': mc.face('f', (8, 8, 12, 11))}, rot),
-        mc.box((4.9, 11.7, 9.6), (5.9, 12.7, 9.8), {'south': mc.face('f', (1, 1, 2, 2))}, rot),
-        mc.box((4.9, 11.7, 6.4), (5.9, 12.7, 6.6), {'north': mc.face('f', (1, 1, 2, 2))}, rot),
-        mc.box((9.6, 10.8, 7.7), (12.6, 13.0, 8.3), {
-            'south': mc.face('f', (8, 8, 11, 10)), 'north': mc.face('f', (11, 8, 14, 10)),
-            'up': mc.face('f', (8, 10, 11, 11)), 'east': mc.face('f', (12, 10, 13, 12))},
-            ((10, 10.8, 8), 'z', -22.5)),
+        part((4.2, 10.4, 5.8), (9.4, 13.0, 10.2), (0, 0, 7, 4)),            # plates
+        part((9.4, 10.0, 6.2), (12.4, 13.4, 9.8), (8, 0, 11, 3)),           # head
+        part((10.8, 11.6, 9.8), (11.8, 12.6, 10.0), (12, 8, 13, 9)),
+        part((10.8, 11.6, 6.0), (11.8, 12.6, 6.2), (12, 8, 13, 9)),
     ]
+    for x, z, h in ((5.0, 6.6, 1.5), (6.2, 8.0, 2.1), (5.0, 9.4, 1.5)):
+        extra += [part((x - 0.3, 13.0, z - 0.3), (x + 0.3, 13.0 + h, z + 0.3), (0, 8, 1, 12)),
+                  part((x - 0.6, 13.0 + h, z - 0.6), (x + 0.6, 14.2 + h, z + 0.6), (8, 8, 9, 9))]
     model_ = bucket(ctx, liquid, 22, extra)
     model_['textures']['f'] = fish
     return model_
@@ -736,8 +741,8 @@ def driftberries(ctx):
 
     def berry(p, r=1.5):
         x, y, z = p
-        els.append(cube('s', (x - r, y - 2 * r + 0.3, z - r), (x + r, y + 0.3, z + r), (3, 5, 6, 8),
-                        {'up': (3, 5, 6, 6), 'down': (4, 8, 5, 9)}))
+        els.append(cube('s', (x - r, y - 2 * r + 0.3, z - r), (x + r, y + 0.3, z + r), (2, 6, 5, 9),
+                        {'up': (2, 6, 5, 7), 'down': (2, 8, 5, 9)}))
     els.append(cube('k', (7.7, 14.0, 7.7), (8.3, 16.0, 8.3), (0, 0, 1, 2), rotation=((8, 14, 8), 'z', -22.5),
                     skip=('down',)))
     berry(stem(j, 'z', -45, 5.0))

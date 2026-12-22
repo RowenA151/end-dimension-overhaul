@@ -571,6 +571,189 @@ def _(R, v):
     return space(R, mix((rec("dino", 0.05, 0.6, [(0, 0.8 * p), (1, 0.55 * p)]), 0, 0.8), (rec("torch", [1.15, 2.9, 1.15][v], 0.75, 0.62 * p), 0.02, 1), (rec("spray_c", 0.05, 0.8, 0.45 * p), 0.05, 0.4)), 0.7, 0.2, 2400)
 
 
+# Its attacks, a call for each: a voice of its own at the start, so you know what comes, and a build-up that is fullest when
+# the attack goes off (seconds in sound/ChargeSounds, the telegraphs of config dragonAttacks at their usual lengths).
+
+def attack_call(R, secs, voices, swells, room=1.4):
+    build = shape(mix(*swells)[: n_of(secs + 0.04)], [(0, 0.12), (0.55, 0.4), (0.96, 1), (1, 0.5)])
+    return space(R, mix((unit(mix(*voices)), 0, 0.85), (unit(build), 0, 1)), room, 0.24, 2300)
+
+
+def dive_call(R, k, rasp=0.0):  # a scream that falls, and the wind it will come down on
+    p = R.uniform(0.96, 1.04) * k
+    return attack_call(R, 2.0, [(rec("scream_hiss", 0.25, 1.1, [(0, 0.8 * p), (0.2, 0.95 * p), (1, 0.45 * p)], fade=(0.02, 0.7)), 0, 1), (rec("lion_c", 0.1, 1.1, [(0, 0.8 * p), (1, 0.45 * p)], fade=(0.02, 0.5)), 0, 0.8), (rec("cat_rasp", 0.5, 1.0, 0.8 * p), 0, rasp)],
+                       [(rec("gale", 0.6, 2.6, [(0, 0.8), (1, 1.9)]), 0, 1), (rec("whoosh_long", 0.6, 1.2, [(0, 0.6), (1, 1.3)]), 0.9, 0.7)])
+
+
+def rake_call(R, k, rasp=0.0):  # two barks, and the talons spread
+    p = R.uniform(0.96, 1.04) * k
+    return attack_call(R, 1.5, [(rec("lion_c", 0.3, 0.3, [(0, 0.8 * p), (0.3, 1.0 * p), (1, 0.65 * p)], fade=(0.005, 0.12)), 0, 1), (rec("beast_roar", 0.5, 0.35, [(0, 0.75 * p), (0.3, 1.0 * p), (1, 0.6 * p)], fade=(0.005, 0.15)), 0.36, 1), (rec("cat_rasp", 0.6, 0.6, 0.9 * p), 0, rasp)],
+                       [(rec("raptor_growl", 1.6, min(1.6, 1.36 * p), [(0, 0.7 * p), (1, 1.05 * p)]), 0, 1), (rec("rock_scrape", 0.1, 1.3, [(0, 0.7), (1, 1.1)], fade=(0.2, 0.05)), 0, 0.5)], 1.0)
+
+
+def sweep_call(R, k, rasp=0.0):  # a long breath in, over a growl deep in the chest
+    p = R.uniform(0.96, 1.04) * k
+    return attack_call(R, 1.5, [(rec("low_growl", 3.5, 1.0, 0.7 * p, fade=(0.02, 0.4)), 0, 1), (rec("cat_rasp", 0.5, 0.8, 0.7 * p), 0, rasp)],
+                       [(rec("long_breath", 1.3, 1.45 * p, [(0, 0.7 * p), (1, 1.15 * p)], back=True, fade=(0.2, 0.03)), 0, 1), (rec("torch", 1.15, 1.2, [(0, 0.6), (1, 0.95)], fade=(0.4, 0.03)), 0, 0.45)], 1.0)
+
+
+def phase_call(R, k, rasp=0.0):  # its fight turns: a roar in two surges, the second over the first
+    p = k * R.uniform(0.98, 1.02)
+    one = rec("beast_roar", 0.45, 0.8, [(0, 0.5 * p), (0.3, 0.68 * p), (1, 0.42 * p)], fade=(0.02, 0.4))
+    two_ = rec("dino_hiss", 1.4, 2.1, [(0, 0.7 * p), (0.2, 0.95 * p), (0.6, 0.8 * p), (1, 0.45 * p)], fade=(0.1, 0.8))
+    chest = rec("lion_c", 0.1, 2.0, [(0, 0.45 * p), (0.45, 0.7 * p), (1, 0.4 * p)], fade=(0.03, 0.7))
+    hi = rec("scream_hiss", 0.3, 1.9, [(0, 0.45 * p), (0.2, 0.62 * p), (1, 0.35 * p)], fade=(0.2, 1.0))
+    return space(R, mix((one, 0, 0.9), (two_, 0.85, 1), (chest, 0, 0.8), (hi, 0.9, 0.45), (rec("cat_rasp", 0.4, 1.8, 0.6 * p), 0.85, rasp), (rec("thunder_a", 0.45, 2.4, 0.6), 0.85, 0.45), (unit(rumble(R, 3.6, 24, 95)), 0, 0.45)), 2.6, 0.36, 2000)
+
+
+@sound("cluster_dragon.dive", -8, 2, "Dragon screams from above")
+def _(R, v):
+    return dive_call(R, 0.8)
+
+
+@sound("cluster_dragon.rake", -9, 2, "Dragon spreads its talons")
+def _(R, v):
+    return rake_call(R, 0.8)
+
+
+@sound("cluster_dragon.sweep", -9, 2, "Dragon breathes in")
+def _(R, v):
+    return sweep_call(R, 0.8)
+
+
+@sound("cluster_dragon.barrage", -9, 2, "Dragon gathers fire")
+def _(R, v):
+    # growls that come faster and faster, fire rising behind them
+    p = R.uniform(0.96, 1.04)
+    pulses = [(rec("low_growl", 3.6 + 0.12 * i, 0.16, (0.62 + 0.05 * i) * p, fade=(0.01, 0.06)), t, 0.75 + 0.04 * i) for i, t in enumerate([0, 0.32, 0.6, 0.84, 1.04, 1.2, 1.33])]
+    return attack_call(R, 1.5, pulses, [(rec("torch", [1.15, 2.4][v], 1.3, [(0, 0.6), (1, 1.05)], fade=(0.2, 0.03)), 0, 1), (rec("low_growl", 3.0, 1.2, [(0, 0.6 * p), (1, 0.95 * p)]), 0, 0.8)], 1.2)
+
+
+@sound("cluster_dragon.spiral", -9, 2, "Dragon howls and coils")
+def _(R, v):
+    # a howl that turns round and round
+    p = R.uniform(0.96, 1.04)
+    turn = [(i / 8, (0.5 + 0.09 * (i % 2) + 0.015 * i) * p) for i in range(9)]
+    return attack_call(R, 2.0, [(rec("dino_hiss", 1.45, 1.1, [(q, 1.15 * f) for q, f in turn], fade=(0.03, 0.4)), 0, 1), (rec("lion_c", 0.1, 1.1, [(q, 1.05 * f) for q, f in turn], fade=(0.03, 0.4)), 0, 0.8), (rec("howler", 0.3, 1.05, turn, fade=(0.03, 0.2)), 0, 0.3)],
+                       [(rec("spray_a", 0.0, 1.15, [(0, 0.45), (1, 0.75)], fade=(0.4, 0.03)), 0, 0.7), (rec("whoosh_long", 0.4, 1.6, [(0, 0.6), (0.3, 0.9), (0.5, 0.7), (0.75, 1.1), (1, 0.9)]), 0, 0.9)])
+
+
+@sound("cluster_dragon.downdraft", -9, 2, "Dragon lifts its wings")
+def _(R, v):
+    # a heavy grunt, the skin of the wings stretched tight, the air drawn up under them
+    p = [1, 0.94][v]
+    return attack_call(R, 1.5, [(rec("beast_roar", 0.48, 0.5, [(0, 0.6 * p), (1, 0.42 * p)], fade=(0.01, 0.3)), 0, 1), (rec("lion_c", 0.1, 0.6, 0.5 * p, fade=(0.01, 0.3)), 0, 0.8)],
+                       [(rec("creak_a", 0.4 + 1.2 * v, 1.1, [(0, 0.45), (1, 0.75)], fade=(0.2, 0.03)), 0, 0.3), (rec("swoosh", 0.5, 1.2, [(0, 0.65), (1, 0.95)], back=True, fade=(0.3, 0.02)), 0, 1)], 1.2)
+
+
+@sound("cluster_dragon.tower_sweep", -9, 2, "Dragon calls to its towers")
+def _(R, v):
+    # two notes like a horn, the second higher, and stone grinding up under them
+    p = [1, 0.95][v]
+    return attack_call(R, 2.0, [(rec("tube_roar", 1.5, 0.55, 0.6 * p, fade=(0.03, 0.15)), 0, 0.9), (rec("tube_roar", 1.6, 0.8, [(0, 0.76 * p), (1, 0.82 * p)], fade=(0.03, 0.25)), 0.88, 1)],
+                       [(rec("rock_scrape", 0.1, 1.3, [(0, 0.5), (1, 0.85)], fade=(0.3, 0.03)), 0, 1), (rec("debris", 0.0, 1.0, 0.6, fade=(0.6, 0.03)), 0.35, 0.4)])
+
+
+@sound("cluster_dragon.storm", -7, 2, "Dragon calls the storm")
+def _(R, v):
+    # a roar at the sky, and thunder that rolls in towards you
+    p = [1, 0.94][v]
+    return attack_call(R, 2.0, [(rec("lion_c", 0.1, 1.0, [(0, 0.5 * p), (0.4, 0.72 * p), (1, 0.55 * p)], fade=(0.03, 0.4)), 0, 1), (rec("dino_hiss", 1.4, 1.1, [(0, 0.55 * p), (1, 0.75 * p)], fade=(0.05, 0.5)), 0, 0.8)],
+                       [(rec("thunder_a", 0.45, 1.7, [(0, 0.8), (1, 0.9)], back=True, fade=(0.3, 0.01)), 0, 1), (rec("gale", 1.0, 1.8, [(0, 0.7), (1, 1.1)]), 0, 0.5)], 2.0)
+
+
+@sound("cluster_dragon.last_breath", -6, 1, "Dragon draws its Last Breath")
+def _(R, v):
+    # five seconds of breath going in, everything rising with it
+    air = rec("long_breath", 0.4, 3.4, [(0, 0.5), (1, 0.88)], back=True, fade=(0.6, 0.02))
+    chest = rec("low_growl", 2.6, 2.4, [(0, 0.4), (1, 0.6)], fade=(0.3, 0.05))
+    ring_ = rec("bowed_glass", 0.1, 3.9, [(0, 0.55), (1, 1.05)], fade=(1.0, 0.02))
+    wind = rec("gale", 0.1, 4.8, [(0, 0.7), (1, 1.25)], fade=(0.5, 0.02))
+    air, ring_ = shape(air, [(0, 0.5), (1, 1)]), shape(ring_, [(0, 0.3), (1, 1)])
+    return attack_call(R, 5.0, [(rec("beast_roar", 0.45, 0.7, [(0, 0.55), (1, 0.4)], fade=(0.02, 0.4)), 0, 1), (rec("lion_c", 0.1, 1.3, 0.45, fade=(0.02, 0.8)), 0, 0.8)],
+                       [(air, 0, 1), (chest, 0, 0.7), (ring_, 0, 0.35), (wind, 0, 0.6), (unit(rumble(R, 5.0, 26, 100, ((0, 0), (1, 1)))), 0, 0.4), (rec("beast_roar", 0.4, 0.8, [(0, 0.35), (1, 0.6)], back=True, fade=(0.6, 0.02)), 3.4, 0.9)], 2.4)
+
+
+@sound("cluster_dragon.phase", -4, 1, "Dragon roars in fury")
+def _(R, v):
+    return phase_call(R, 0.9)
+
+
+@sound("cluster_dragon.toll", -14, 1, "The Last Breath nears")
+def _(R, v):
+    # one note of the count to the Last Breath: the game plays it five times, each higher
+    note = mix((rec("chime_deep", 0.0, 2.2, 1.0, fade=(0.002, 1.2)), 0, 0.6), (hit("chime_one", 0, 0.7, 0.5, fade=(0.002, 0.8)), 0, 1), (hit("wine_glass", 0, 0.8, 0.8, fade=(0.002, 0.6)), 0, 0.6))
+    return space(R, shape(note, [(0, 1), (0.12, 0.6), (0.4, 0.35), (1, 0)]), 1.6, 0.3, 3200)
+
+
+# The wild dragon (Ragwing): the same throat, thinner and torn. Higher, quicker, a rasp over all of it.
+
+@sound("wild_dragon.growl", -11, 5, "Ragwing growls")
+def _(R, v):
+    p = R.uniform(0.95, 1.06)
+    name, at, d, k = [("raptor_growl", 1.7, 1.1, 0.8), ("lion_c", 0.1, 1.0, 0.95), ("dino_hiss", 1.4, 1.1, 1.05), ("raptor_growl", 2.0, 1.0, 0.72), ("lion_c", 1.4, 0.9, 1.0)][v]
+    throat = rec(name, at, d, [(0, k * p), (0.25, 1.2 * k * p), (1, 0.8 * k * p)], fade=(0.05, 0.3))
+    return space(R, mix((throat, 0, 1), (rec("cat_rasp", 0.3 + 0.25 * v, 0.9, 0.9 * p), 0, 0.6), (rec("slow_growl", 0.05, 0.9, 0.95 * p), 0.03, 0.4)), 0.9, 0.22, 2300)
+
+
+@sound("wild_dragon.roar", -8, 3, "Ragwing shrieks")
+def _(R, v):
+    p = [1, 0.93, 1.07][v]
+    a = rec("dino_hiss", 1.4, 1.6, [(0, 1.0 * p), (0.15, 1.35 * p), (0.6, 1.15 * p), (1, 0.7 * p)], fade=(0.02, 0.5))
+    hi = rec("scream_hiss", [0.25, 1.5, 0.5][v], 1.1, [(0, 0.65 * p), (0.15, 0.9 * p), (1, 0.5 * p)], fade=(0.03, 0.6))
+    b = rec("lion_c", [0.1, 1.4, 0.3][v], 1.1, [(0, 0.8 * p), (0.2, 1.05 * p), (1, 0.65 * p)], fade=(0.02, 0.5))
+    return space(R, mix((a, 0, 1), (b, 0, 0.7), (hi, 0.02, 0.55), (rec("cat_rasp", 0.4, 1.2, 0.85 * p), 0, 0.5)), 1.6, 0.3, 2600)
+
+
+@sound("wild_dragon.hurt", -10, 4, "Ragwing hurts")
+def _(R, v):
+    p = R.uniform(0.95, 1.06)
+    name, at, d, k = [("beast_roar", 0.45, 0.6, 1.0), ("lion_c", 0.2, 0.6, 1.05), ("dino", 0.05, 0.5, 0.95), ("beast_roar", 0.55, 0.55, 0.92)][v]
+    return space(R, mix((cry(name, at, d, k * p, 1.3), 0, 1), (cry("cat_rasp", 0.6 + 0.3 * v, 0.6, 1.0 * p), 0, 0.6), (cry("pig_scream_b", 0.5 + 0.3 * v, 0.5, 0.65 * p), 0.01, 0.3)), 0.6, 0.18, 2700)
+
+
+@sound("wild_dragon.death", -6, 1, "Ragwing dies")
+def _(R, v):
+    a = rec("dino_hiss", 1.4, 1.9, [(0, 0.95), (0.15, 1.3), (1, 0.6)], fade=(0.02, 0.6))
+    hi = rec("scream_hiss", 0.25, 2.1, [(0, 0.6), (0.15, 0.85), (1, 0.4)], fade=(0.03, 1.2))
+    b = rec("beast_roar", 0.4, 1.0, [(0, 0.8), (1, 0.5)], fade=(0.05, 0.5))
+    rattle = shape(rec("cat_rasp", 0.3, 2.0, [(0, 0.8), (1, 0.45)]), [(0, 0.6), (0.4, 1), (1, 0)])
+    last = shape(rec("dying_breath", 1.0, 2.8, [(0, 1.0), (1, 0.65)]), [(0, 0.2), (0.2, 1), (1, 0)])
+    return space(R, mix((a, 0, 1), (hi, 0.02, 0.55), (b, 1.3, 0.8), (rattle, 1.6, 0.7), (last, 2.4, 0.45), (unit(rumble(R, 4, 28, 100)), 0, 0.2)), 2.2, 0.32, 2200)
+
+
+@sound("wild_dragon.flap", -18, 5, "Ragwing flaps")
+def _(R, v):
+    p = R.uniform(0.93, 1.08)  # torn wings: the skin snaps and flutters
+    return mix((rec("flap_a", 0.12, 0.5, 0.82 * p), 0, 1), (rec("low_woosh", 0, 0.55, 0.85 * p), 0.02, 0.6), (rec("cloth_rip", 0.5 + 0.8 * v, 0.2, 0.8 * p), 0.05, 0.3))
+
+
+@sound("wild_dragon.shoot", -13, 3, "Ragwing spits breath")
+def _(R, v):
+    p = [1, 0.93, 1.06][v]
+    return space(R, mix((rec("dino", 0.05, 0.55, [(0, 1.2 * p), (1, 0.85 * p)]), 0, 0.9), (rec("torch", [1.15, 2.9, 1.15][v], 0.7, 0.85 * p), 0.02, 0.9), (rec("cat_rasp", 0.6, 0.5, 1.1 * p), 0, 0.4)), 0.6, 0.18, 2700)
+
+
+@sound("wild_dragon.dive", -9, 2, "Ragwing screams from above")
+def _(R, v):
+    return dive_call(R, 1.15, 0.6)
+
+
+@sound("wild_dragon.rake", -10, 2, "Ragwing spreads its talons")
+def _(R, v):
+    return rake_call(R, 1.15, 0.6)
+
+
+@sound("wild_dragon.sweep", -10, 2, "Ragwing breathes in")
+def _(R, v):
+    return sweep_call(R, 1.15, 0.6)
+
+
+@sound("wild_dragon.phase", -5, 1, "Ragwing shrieks in fury")
+def _(R, v):
+    return phase_call(R, 1.3, 0.6)
+
+
 @sound("young_dragon.ambient", -23, 5, "Young Dragon chirrs")
 def _(R, v):
     p = R.uniform(0.94, 1.07)

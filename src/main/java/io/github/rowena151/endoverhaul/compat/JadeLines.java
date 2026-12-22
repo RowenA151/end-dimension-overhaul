@@ -563,14 +563,15 @@ final class JadeLines {
         }
     }
 
-    /** A cauldron of an Ingestor's culture: what is in it and how many bottles (both synced already). */
+    /** A cauldron or a Breathbloom of an Ingestor's culture: what is in it and how many bottles (both synced already). */
     enum CultureInfo implements IBlockComponentProvider {
         INSTANCE;
 
         @Override
         public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
             if (!(a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.brewer.CultureCauldronBlockEntity be) || be.culture().isEmpty()) return;
-            grey(t, "culture_cauldron", be.culture().getHoverName(), a.getBlockState().getValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL), 3);
+            if (a.getBlock() instanceof io.github.rowena151.endoverhaul.brewer.CultureBloomBlock) grey(t, "culture_bloom", be.culture().getHoverName());
+            else grey(t, "culture_cauldron", be.culture().getHoverName(), a.getBlockState().getValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL), 3);
         }
 
         @Override

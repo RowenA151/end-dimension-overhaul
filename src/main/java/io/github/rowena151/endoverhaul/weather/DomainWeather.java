@@ -84,6 +84,11 @@ public final class DomainWeather extends SavedData {
     /** The weather each player was last told about. Server thread only. */
     private static final Map<UUID, Sync> sent = new HashMap<>();
 
+    /** Storm strikes told to the players and not yet fallen. Server thread only. */
+    private static final List<Pending> pending = new ArrayList<>();
+
+    private record Pending(BlockPos at, long due) {}
+
     private record Present(io.github.rowena151.endoverhaul.lattice.Domain domain, List<ServerPlayer> players) {}
 
     public static DomainWeather get(MinecraftServer server) {
@@ -199,16 +204,37 @@ public final class DomainWeather extends SavedData {
         }
     }
 
+    /** A Dragon Storm's bolt will fall on {@code at} (the air over its column) in {@code ticks}. */
+    public record StrikeWarning(BlockPos at, int ticks) implements CustomPacketPayload {
+        public static final Type<StrikeWarning> TYPE = new Type<>(EndOverhaul.id("strike_warning"));
+        public static final StreamCodec<FriendlyByteBuf, StrikeWarning> STREAM_CODEC = StreamCodec.of((buf, p) -> {
+            buf.writeBlockPos(p.at());
+            buf.writeVarInt(p.ticks());
+        }, buf -> new StrikeWarning(buf.readBlockPos(), buf.readVarInt()));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** On the client: what shows a coming strike (client/StormGround); nothing on a server. */
+    public static volatile java.util.function.Consumer<StrikeWarning> clientWarn = w -> {};
+    /** On the client: what shows a purple bolt landing on a spot; nothing on a server. */
+    public static volatile java.util.function.Consumer<BlockPos> clientStruck = at -> {};
+
     /** On the client: the last weather the server sent. Plain data, no client classes. */
     public static volatile Sync clientSync = Sync.NONE;
 
     public static void register(IEventBus modBus) {
         modBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1")
-                .playToClient(Sync.TYPE, Sync.STREAM_CODEC, (payload, ctx) -> clientSync = payload));
+                .playToClient(Sync.TYPE, Sync.STREAM_CODEC, (payload, ctx) -> clientSync = payload)
+                .playToClient(StrikeWarning.TYPE, StrikeWarning.STREAM_CODEC, (payload, ctx) -> clientWarn.accept(payload)));
         NeoForge.EVENT_BUS.addListener(DomainWeather::onLevelTick);
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             present = Map.of();
             strikeIn.clear();
+            pending.clear();
             sent.clear();
             brought.clear();
         });
@@ -264,6 +290,7 @@ public final class DomainWeather extends SavedData {
         if (!(e.getLevel() instanceof ServerLevel level) || level.dimension() != Level.END) return;
         long now = level.getGameTime();
         if (now % 20 == 0) second(level, now);
+        land(level, now);
         if (!EndOverhaulConfig.weatherEnabled()) return;
         DomainWeather data = get(level.getServer());
         boolean night = WeatherMath.night(level.getDayTime());
@@ -312,7 +339,8 @@ public final class DomainWeather extends SavedData {
                 int left = strikeIn.getOrDefault(key, -1);
                 if (left < 0) left = WeatherMath.strikeGap(end.random.nextDouble(), EndOverhaulConfig.stormStrikeMin(), EndOverhaulConfig.stormStrikeMax());
                 if (--left <= 0) {
-                    stormStrike(end, p.domain(), p.players());
+                    BlockPos at = strikeTarget(end, p.domain(), p.players());
+                    if (at != null) warnOf(end, at, now);
                     left = WeatherMath.strikeGap(end.random.nextDouble(), EndOverhaulConfig.stormStrikeMin(), EndOverhaulConfig.stormStrikeMax());
                 }
                 strikeIn.put(key, left);
@@ -334,6 +362,13 @@ public final class DomainWeather extends SavedData {
 
     /** As {@link #stormStrike(ServerLevel, Cluster, List)} for any domain: a wild dragon's has no pillars, so its own strikes fall on its nest. */
     public static BlockPos stormStrike(ServerLevel end, io.github.rowena151.endoverhaul.lattice.Domain c, List<ServerPlayer> players) {
+        BlockPos at = strikeTarget(end, c, players);
+        if (at != null) strike(end, at);
+        return at;
+    }
+
+    /** Where the storm's next strike falls, or null (nothing loaded or only void there). */
+    private static BlockPos strikeTarget(ServerLevel end, io.github.rowena151.endoverhaul.lattice.Domain c, List<ServerPlayer> players) {
         BlockPos at = null;
         List<ServerPlayer> on = players.stream().filter(sp -> !sp.isSpectator()).toList();
         if (!on.isEmpty() && end.random.nextDouble() < EndOverhaulConfig.stormGroundShare()) {
@@ -348,9 +383,32 @@ public final class DomainWeather extends SavedData {
             int[] perch = Domains.perch(end, c);
             at = c.isWild() ? Roost.ground(end, perch[0], perch[1]) : Roost.stormTarget(end, c.cell(), perch);
         }
-        if (at == null) return null;
-        strike(end, at);
         return at;
+    }
+
+    /** Tells the players near {@code at} that a bolt is coming, and strikes there once the warning has run (at once with none). */
+    public static void warnOf(ServerLevel level, BlockPos at, long now) {
+        int ticks = io.github.rowena151.endoverhaul.config.DomainSkyConfig.strikeWarnTicks();
+        if (ticks <= 0) {
+            strike(level, at);
+            return;
+        }
+        pending.add(new Pending(at, now + ticks));
+        StrikeWarning w = new StrikeWarning(at, ticks);
+        for (ServerPlayer p : level.players())
+            if (p.distanceToSqr(Vec3.atCenterOf(at)) <= 256.0 * 256.0 && p.connection != null && p.connection.hasChannel(StrikeWarning.TYPE))
+                PacketDistributor.sendToPlayer(p, w);
+    }
+
+    /** Lets the warned strikes fall that are due (a chunk unloaded meanwhile is not struck). */
+    private static void land(ServerLevel end, long now) {
+        if (pending.isEmpty()) return;
+        for (java.util.Iterator<Pending> it = pending.iterator(); it.hasNext();) {
+            Pending s = it.next();
+            if (now < s.due()) continue;
+            it.remove();
+            if (end.isLoaded(s.at())) strike(end, s.at());
+        }
     }
 
     /** A purple bolt at {@code at} (the top of its column), and the End Stone round it scorched. Returns the blocks scorched. */

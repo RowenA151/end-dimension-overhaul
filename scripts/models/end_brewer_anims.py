@@ -888,22 +888,50 @@ def catch_pour(t):
     into the bowl, eyes screwed up; the bulb claps shut on a hiccup, it shakes and settles."""
     p = catch_pose(t)
     w = window(t, CATCH[0] - 0.08, CATCH[0] - 0.02, CATCH[1] + 0.01, CATCH[1] + 0.09)
-    if w:  # it bobs under the stream, but the way in stays where the stream comes down
+    if w:  # the bowl is driven down and rides back up under the stream; the collar stretches so that the way in stays put
         dip = -0.45 + 0.45 * math.cos(TAU * (t - 1.15) / 0.24) if t < 2.3 else 0.0
-        d = (RIM_AT + [0.2 * math.sin(TAU * 7 * t), dip * 0.9, 0] - rim(p)) * w
-        pos(p, "body", -d[0], d[1], d[2])
-    # what stands in the open collar: a bubble spread into a pool of brew
-    pool = ss(1.12, 1.24, t) * (1 - ss(2.30, 2.40, t))
+        goal = RIM_AT + [0.2 * math.sin(TAU * 7 * t), dip * 0.9, 0]
+        for _ in range(4):
+            m = mats(p)
+            f = 1 + w * (goal[1] - rim(p)[1]) / (2.2 * np.linalg.norm(m["neck"][:3, 1]))
+            scl(p, "neck", 1, f, 1)
+            scl(p, "head", 1, 1 / f, 1)
+            p["head"]["position"][1] /= f
+            d = (goal - rim(p)) * w
+            pos(p, "body", -d[0], 0, d[2])
+    joined(p, window(t, 0.36, 0.5, 2.5, 2.7))
+    # what stands in the open collar: a bubble bursts as the lid comes up, and is a pool of brew in the shaft, rising with
+    # each gulp
+    gone = window(t, 0.46, 0.56, 2.44, 2.56)
+    if gone > 0:
+        scl(p, "bubble_4", *[max(0.02, 1 - gone)] * 3)
+    pool = ss(0.56, 0.62, t) * (1 - ss(2.40, 2.44, t))
     if pool > 0:
         m = mats(p)
-        at = (np.linalg.inv(m["liquid"]) @ m["neck"] @ [0, 15.9, 0, 1])[:3]
+        a = np.linalg.inv(m["liquid"]) @ m["neck"]
+        level = 14.95 + 0.35 * ss(1.15, 1.3, t) + 0.3 * sum(window(t, g - 0.06, g + 0.02, g + 0.04, g + 0.2) for g in GULPS)
+        at, size = (a @ [0, level, 0, 1])[:3], np.linalg.norm(a[:3, :3], axis=0)
+        r = a[:3, :3] / size
         x, y, z = RIG.bones["bubble_4"]["pivot"]
-        old = p["bubble_4"]
-        want = [-(at[0] + x), at[1] - y, at[2] - z]
-        old["position"] = [a + (b - a) * ss(0.0, 0.15, pool) for a, b in zip(old["position"], want)]
-        k = 5.8 * pool
-        old["scale"] = [k, 0.9 * pool + 0.05, k]
+        turn = (-math.degrees(math.atan2(r[2, 1], r[2, 2])), -math.degrees(math.asin(clamp(-r[2, 0], -1, 1))), math.degrees(math.atan2(r[1, 0], r[0, 0])))
+        p["bubble_4"] = {"position": [-(at[0] + x), at[1] - y, at[2] - z], "rotation": list(turn),
+                         "scale": [2.44 * size[0] * pool, 0.4 * size[1] * pool, 2.44 * size[2] * pool]}
     return p
+
+
+def joined(p, w):
+    """Each peg brought to its socket in the bowl, however the bowl squashes, tips and bobs: the peg gives or stretches
+    over a foot that stays where it is."""
+    m = mats(p)
+    for n in LEGS:
+        c = RIG.bones[n]["cubes"][0]
+        top = np.array([-(c["origin"][0] + 0.6), 4.7, c["origin"][2] + 0.6, 1.0])  # where it stands in the bowl's foot
+        gap = ((m["body"] @ (top - [0, 0.2, 0, 0]))[1] - (m[n] @ top)[1]) * w
+        up = RIG.local(n, p[n].get("rotation", (0, 0, 0)))[:3, 1]
+        more = gap / (up[1] * 4.7)
+        s = p[n].setdefault("scale", [1.0, 1.0, 1.0])
+        s[1] += more
+        pos(p, n, -up[0] * PEG * more, up[1] * PEG * more, up[2] * PEG * more)
 
 
 def report():

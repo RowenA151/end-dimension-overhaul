@@ -398,7 +398,7 @@
         },
         {
           "page": "seam_cache",
-          "icon": "minecraft:decorated_pot",
+          "icon": "endoverhaul:first_urn",
           "title": "guide.endoverhaul.seam_cache.title"
         },
         {
@@ -783,6 +783,11 @@
           "picture": "sky_layer"
         },
         {
+          "page": "migration",
+          "icon": "minecraft:phantom_membrane",
+          "title": "guide.endoverhaul.title.migration"
+        },
+        {
           "page": "elder_perch",
           "icon": "minecraft:bone_block",
           "title": "guide.endoverhaul.title.elder_perch",
@@ -1081,6 +1086,9 @@
         },
         {
           "page": "chiseled_end_stone_bricks"
+        },
+        {
+          "page": "first_urn"
         },
         {
           "page": "mossy_end_stone_bricks"
