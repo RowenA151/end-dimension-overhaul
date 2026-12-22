@@ -9,6 +9,7 @@ public class WyrmShadowRenderer extends GeoEntityRenderer<WyrmShadow> {
     public WyrmShadowRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("wyrm_shadow", "wyrm_shadow", true));
         shadowRadius = 0.0F; // a shadow casts none
+        addRenderLayer(new GlowLayer<>(this, io.github.rowena151.endoverhaul.config.LookConfig.WYRM_GLOW::get));
     }
 
     /** Pitched with its dive, as vanilla's phantom is. */

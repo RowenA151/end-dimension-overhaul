@@ -168,6 +168,12 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel sl)) return;
+        if (isPassenger()) { // caught: no school of its own any more
+            if (school != null) school.leave(this);
+            school = null;
+            if (!darting()) entityData.set(DARTING, true);
+            return;
+        }
         if (school == null) join(findSchool(sl));
         school.tick(sl);
         long now = sl.getGameTime();
