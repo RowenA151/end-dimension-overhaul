@@ -919,7 +919,7 @@ public final class DragonAttacks {
     }
 
     private void sound(ServerLevel level, SoundEvent s, float volume, float pitch) {
-        if (!d.isSilent()) level.playSound(null, d.getX(), d.getY(), d.getZ(), s, SoundSource.HOSTILE, volume, pitch);
+        if (!d.isSilent()) level.playSound(null, d.getX(), d.getY(), d.getZ(), io.github.rowena151.endoverhaul.sound.DragonVoice.of(d, s), SoundSource.HOSTILE, volume, pitch);
     }
 
     /** Sends particles only to players within {@code dragonAttacks.markerRange}, from far off. */

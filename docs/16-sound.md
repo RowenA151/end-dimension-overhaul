@@ -71,6 +71,7 @@ Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the v
 - **In time with the picture** ("making sure sounds and effects make sense", Rowen, 2026-12-22):
   - A blow's sound hits in its first hundredths of a second and is played on the tick the damage lands. Hurt sounds answer at once.
   - A charge-up (Keeper sweep, raise and Glare, Shellward Glare, Seam Crawler and Chainbound wind-ups, Chime hum, Chorus swell) lands at a set time, and `sound/ChargeSounds.pitch` plays it faster or slower so that it lands with the blow whatever the wind-up is set to.
+  - Each of the dragon's scripted attacks has its own call: a voice at the start that says which one comes, then a build-up that is fullest as it goes off (`ChargeSounds`). A new phase has a bigger roar, and five rising notes count down to the Last Breath.
   - Footsteps of the Keeper, Custodian, Peeled, First, Shellward and Ingestor, and the wingbeats of dragons and Wyrm-shadows, follow the model: `sound/MotionSounds` reads the legs and wings as drawn and sounds each as it comes down, in any clip at any speed; a glide is silent. For one behind you they go by ground covered and by the clock.
 - What each family is made of:
 
@@ -78,7 +79,7 @@ Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the v
 | --- | --- |
 | Crawlers | Dry chitin ticks and rasps. Chorus: woody and hollow, spores puffing. Seam: stone clicks, near silent before the pounce. Chime: thin glass. Chainbound: a rattling iron chain |
 | The First, Hollow, Peeled, Aberrant | One throat, at four stages: soft backward vowels; breath with no voice; a raw mutter and scream; two voices out of step |
-| Dragons and Wyrms | Deep chest growls. The dragon is the largest, the Sky Dragon higher with storm wind in it, the Young Dragon a chirring small one, the Wyrm mostly hiss, the Elder Wyrm a slow rumble, the Wyrm-shadow only air |
+| Dragons and Wyrms | Deep chest growls. The Eyrie dragon is the largest, the wild one the same throat torn (higher, quicker, a rasp over all of it; `sound/DragonVoice` picks it), the Sky Dragon higher with storm wind in it, the Young Dragon a chirring small one, the Wyrm mostly hiss, the Elder Wyrm a slow rumble, the Wyrm-shadow only air |
 | Threshold Keeper, Shellward, Custodian, Lith | Stone on stone. Chain for the Keeper, shell plates for the Shellward, a cracked bell for the Custodian |
 | Tear Frog, Tear Cube, Void Drifter, Shellless Shulker | Wet: croaks, squish, long low calls, whimpers |
 | End Brewer, Ingestor | Glass, bubbles and a cauldron's gulp |

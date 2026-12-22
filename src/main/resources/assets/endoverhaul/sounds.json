@@ -4053,6 +4053,158 @@
       "endoverhaul:entity/the_first/strike3"
     ]
   },
+  "entity.cluster_dragon.dive": {
+    "subtitle": "subtitles.endoverhaul.entity.cluster_dragon.dive",
+    "sounds": [
+      "endoverhaul:entity/cluster_dragon/dive1",
+      "endoverhaul:entity/cluster_dragon/dive2"
+    ]
+  },
+  "entity.cluster_dragon.rake": {
+    "subtitle": "subtitles.endoverhaul.entity.cluster_dragon.rake",
+    "sounds": [
+      "endoverhaul:entity/cluster_dragon/rake1",
+      "endoverhaul:entity/cluster_dragon/rake2"
+    ]
+  },
+  "entity.cluster_dragon.sweep": {
+    "subtitle": "subtitles.endoverhaul.entity.cluster_dragon.sweep",
+    "sounds": [
+      "endoverhaul:entity/cluster_dragon/sweep1",
+      "endoverhaul:entity/cluster_dragon/sweep2"
+    ]
+  },
+  "entity.cluster_dragon.barrage": {
+    "subtitle": "subtitles.endoverhaul.entity.cluster_dragon.barrage",
+    "sounds": [
+      "endoverhaul:entity/cluster_dragon/barrage1",
+      "endoverhaul:entity/cluster_dragon/barrage2"
+    ]
+  },
+  "entity.cluster_dragon.spiral": {
+    "subtitle": "subtitles.endoverhaul.entity.cluster_dragon.spiral",
+    "sounds": [
+      "endoverhaul:entity/cluster_dragon/spiral1",
+      "endoverhaul:entity/cluster_dragon/spiral2"
+    ]
+  },
+  "entity.cluster_dragon.downdraft": {
+    "subtitle": "subtitles.endoverhaul.entity.cluster_dragon.downdraft",
+    "sounds": [
+      "endoverhaul:entity/cluster_dragon/downdraft1",
+      "endoverhaul:entity/cluster_dragon/downdraft2"
+    ]
+  },
+  "entity.cluster_dragon.tower_sweep": {
+    "subtitle": "subtitles.endoverhaul.entity.cluster_dragon.tower_sweep",
+    "sounds": [
+      "endoverhaul:entity/cluster_dragon/tower_sweep1",
+      "endoverhaul:entity/cluster_dragon/tower_sweep2"
+    ]
+  },
+  "entity.cluster_dragon.storm": {
+    "subtitle": "subtitles.endoverhaul.entity.cluster_dragon.storm",
+    "sounds": [
+      "endoverhaul:entity/cluster_dragon/storm1",
+      "endoverhaul:entity/cluster_dragon/storm2"
+    ]
+  },
+  "entity.cluster_dragon.last_breath": {
+    "subtitle": "subtitles.endoverhaul.entity.cluster_dragon.last_breath",
+    "sounds": [
+      "endoverhaul:entity/cluster_dragon/last_breath1"
+    ]
+  },
+  "entity.cluster_dragon.phase": {
+    "subtitle": "subtitles.endoverhaul.entity.cluster_dragon.phase",
+    "sounds": [
+      "endoverhaul:entity/cluster_dragon/phase1"
+    ]
+  },
+  "entity.cluster_dragon.toll": {
+    "subtitle": "subtitles.endoverhaul.entity.cluster_dragon.toll",
+    "sounds": [
+      "endoverhaul:entity/cluster_dragon/toll1"
+    ]
+  },
+  "entity.wild_dragon.growl": {
+    "subtitle": "subtitles.endoverhaul.entity.wild_dragon.growl",
+    "sounds": [
+      "endoverhaul:entity/wild_dragon/growl1",
+      "endoverhaul:entity/wild_dragon/growl2",
+      "endoverhaul:entity/wild_dragon/growl3",
+      "endoverhaul:entity/wild_dragon/growl4",
+      "endoverhaul:entity/wild_dragon/growl5"
+    ]
+  },
+  "entity.wild_dragon.roar": {
+    "subtitle": "subtitles.endoverhaul.entity.wild_dragon.roar",
+    "sounds": [
+      "endoverhaul:entity/wild_dragon/roar1",
+      "endoverhaul:entity/wild_dragon/roar2",
+      "endoverhaul:entity/wild_dragon/roar3"
+    ]
+  },
+  "entity.wild_dragon.hurt": {
+    "subtitle": "subtitles.endoverhaul.entity.wild_dragon.hurt",
+    "sounds": [
+      "endoverhaul:entity/wild_dragon/hurt1",
+      "endoverhaul:entity/wild_dragon/hurt2",
+      "endoverhaul:entity/wild_dragon/hurt3",
+      "endoverhaul:entity/wild_dragon/hurt4"
+    ]
+  },
+  "entity.wild_dragon.death": {
+    "subtitle": "subtitles.endoverhaul.entity.wild_dragon.death",
+    "sounds": [
+      "endoverhaul:entity/wild_dragon/death1"
+    ]
+  },
+  "entity.wild_dragon.flap": {
+    "subtitle": "subtitles.endoverhaul.entity.wild_dragon.flap",
+    "sounds": [
+      "endoverhaul:entity/wild_dragon/flap1",
+      "endoverhaul:entity/wild_dragon/flap2",
+      "endoverhaul:entity/wild_dragon/flap3",
+      "endoverhaul:entity/wild_dragon/flap4",
+      "endoverhaul:entity/wild_dragon/flap5"
+    ]
+  },
+  "entity.wild_dragon.shoot": {
+    "subtitle": "subtitles.endoverhaul.entity.wild_dragon.shoot",
+    "sounds": [
+      "endoverhaul:entity/wild_dragon/shoot1",
+      "endoverhaul:entity/wild_dragon/shoot2",
+      "endoverhaul:entity/wild_dragon/shoot3"
+    ]
+  },
+  "entity.wild_dragon.dive": {
+    "subtitle": "subtitles.endoverhaul.entity.wild_dragon.dive",
+    "sounds": [
+      "endoverhaul:entity/wild_dragon/dive1",
+      "endoverhaul:entity/wild_dragon/dive2"
+    ]
+  },
+  "entity.wild_dragon.rake": {
+    "subtitle": "subtitles.endoverhaul.entity.wild_dragon.rake",
+    "sounds": [
+      "endoverhaul:entity/wild_dragon/rake1",
+      "endoverhaul:entity/wild_dragon/rake2"
+    ]
+  },
+  "entity.wild_dragon.sweep": {
+    "subtitle": "subtitles.endoverhaul.entity.wild_dragon.sweep",
+    "sounds": [
+      "endoverhaul:entity/wild_dragon/sweep1",
+      "endoverhaul:entity/wild_dragon/sweep2"
+    ]
+  },
+  "entity.wild_dragon.phase": {
+    "subtitle": "subtitles.endoverhaul.entity.wild_dragon.phase",
+    "sounds": [
+      "endoverhaul:entity/wild_dragon/phase1"
+    ]
+  },
   "ambient.obsidian.loop": {
     "sounds": [
       {

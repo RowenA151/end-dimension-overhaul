@@ -126,6 +126,27 @@ public final class CreatureVoiceGameTests {
         mob.discard();
     }
 
+    /** The wild dragon (Ragwing) has a voice of its own; the Eyrie's keeps its. */
+    @GameTest(template = "empty5")
+    public static void aWildDragonSpeaksInItsOwnVoice(GameTestHelper h) {
+        var dragon = io.github.rowena151.endoverhaul.registry.ModDragon.CLUSTER_DRAGON.get().create(h.getLevel());
+        dragon.moveTo(h.absolutePos(new BlockPos(2, 2, 2)).getCenter());
+        for (int wild = 0; wild < 2; wild++) {
+            dragon.setWild(wild);
+            String own = wild == 1 ? "entity.wild_dragon." : "entity.cluster_dragon.";
+            List<ResourceLocation> heard = heard(() -> {
+                dragon.playAmbientSound();
+                dragon.playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_RAKE.get(), 1, 1);
+                dragon.playSound(voice(dragon, "getHurtSound", h.getLevel().damageSources().generic()), 1, 1);
+            });
+            h.assertTrue(heard.size() == 3 && heard.stream().allMatch(s -> s.getPath().startsWith(own)), (wild == 1 ? "a wild dragon played " : "an Eyrie dragon played ") + heard);
+        }
+        // the Tower Sweep is the Eyrie dragon's alone, so there is no wild call for it
+        h.assertTrue(io.github.rowena151.endoverhaul.sound.DragonVoice.of(dragon, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_TOWER_SWEEP.get())
+                == io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_TOWER_SWEEP.get(), "a sound with no wild one was lost");
+        h.succeed();
+    }
+
     /** Entities are equal by their number alone: a creature that takes another's number must not take its footsteps too. */
     @GameTest(template = "empty5")
     public static void aCreatureWithAnotherOnesNumberHasItsOwnSteps(GameTestHelper h) {
