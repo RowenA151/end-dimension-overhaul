@@ -29,12 +29,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * An Upfall Cluster: pearl-white crystal with a lilac core. Hanging from a ceiling it holds a flip field under it (see
+ * An Upfall Cluster: pearl-white crystal with a lilac core. It holds a flip field that runs the way it points (see
  * {@link Upfall}); mined it gives Upfall Shards (Silk Touch keeps it, and a placed one holds a small home field). In a
  * working field it slowly grows fresh shards, which glow and can be picked by hand, so shards are renewable.
  */
@@ -44,6 +45,9 @@ public class UpfallClusterBlock extends TooltipBlock {
     public static final BooleanProperty NATURAL = BooleanProperty.create("natural");
     /** Fresh shards have grown on it. */
     public static final BooleanProperty RIPE = BooleanProperty.create("ripe");
+    /** A narrow beam set by world gen beside something to climb: its length in {@link #SPAN_STEP}s of blocks (0: the usual field). */
+    public static final IntegerProperty SPAN = IntegerProperty.create("span", 0, 15);
+    public static final int SPAN_STEP = 4;
     private static final Map<Direction, VoxelShape> SHAPES = Map.of(
             Direction.UP, box(3, 0, 3, 13, 13, 13),
             Direction.DOWN, box(3, 3, 3, 13, 16, 13),
@@ -54,12 +58,12 @@ public class UpfallClusterBlock extends TooltipBlock {
 
     public UpfallClusterBlock(Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.DOWN).setValue(NATURAL, false).setValue(RIPE, false));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.DOWN).setValue(NATURAL, false).setValue(RIPE, false).setValue(SPAN, 0));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(FACING, NATURAL, RIPE);
+        b.add(FACING, NATURAL, RIPE, SPAN);
     }
 
     @Override
@@ -123,6 +127,12 @@ public class UpfallClusterBlock extends TooltipBlock {
     }
 
     @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
+        super.onPlace(state, level, pos, old, moving);
+        if (!level.isClientSide && old != state) Upfall.changed();
+    }
+
+    @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moving) {
         if (!now.is(this) && level instanceof ServerLevel sl) Upfall.broken(sl, pos, state);
         super.onRemove(state, level, pos, now, moving);
@@ -130,9 +140,18 @@ public class UpfallClusterBlock extends TooltipBlock {
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (state.getValue(FACING) != Direction.DOWN || random.nextInt(state.getValue(RIPE) ? 2 : 5) != 0) return;
-        // Motes fall upward into the crystal: the field's tell.
-        double x = pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 4, z = pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * 4;
-        level.addParticle(ParticleTypes.END_ROD, x, pos.getY() - 1 - random.nextDouble() * 4, z, 0.0, 0.04 + random.nextDouble() * 0.04, 0.0);
+        if (!Upfall.holdsField(level, pos, state)) return;
+        // Motes rise all through the field, so its column shows: how wide it is, and which way it runs.
+        double[] sz = Upfall.size(level, pos, state);
+        Direction way = state.getValue(FACING);
+        for (int i = 0; i < GravityConfig.fieldMotes(); i++) {
+            double along = random.nextDouble() * Math.min(sz[1], 24), a = random.nextDouble() * 2 * Math.PI, r = sz[0] * Math.sqrt(random.nextDouble());
+            double u = Math.cos(a) * r, v = Math.sin(a) * r;
+            Direction.Axis ax = way.getAxis();
+            double x = pos.getX() + 0.5 + way.getStepX() * along + (ax == Direction.Axis.X ? 0 : u);
+            double y = pos.getY() + 0.5 + way.getStepY() * along + (ax == Direction.Axis.X ? u : ax == Direction.Axis.Z ? v : 0);
+            double z = pos.getZ() + 0.5 + way.getStepZ() * along + (ax == Direction.Axis.Z ? 0 : v);
+            if (level.getBlockState(BlockPos.containing(x, y, z)).isAir()) level.addParticle(ParticleTypes.END_ROD, x, y, z, 0.0, 0.05 + random.nextDouble() * 0.05, 0.0);
+        }
     }
 }
