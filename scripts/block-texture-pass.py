@@ -373,25 +373,26 @@ def ashen_moss():
     save(im, 'block/ashen_moss')
 
 
-VEINS = ['..v.......v.....', '..v......v......', '...v.....v......', '...vv...v.......', '..v..v..v.......', '..v...vv......v.',
-         '.v.....v.....v..', '.v.....v.....v..', '..v.....v...v...', '..v.....v...vv..', '...v.....v.v..v.', '...v......vv....',
-         '...vv......v....', '...v.v....v.....', '..v.......v.....', '..v.......v.....']
+# v a full vein, w a thin one sunk in the wood: no knot stands out, so a wall of it shows no rows.
+VEINS = ['..v.......w.....', '..v.......v.....', '...v......v.....', '...vw....v......', '...v.w...v......', '..v...w..v....w.',
+         '..v.....w.v..w..', '.v........v.w...', '.v........vw....', '..v......v......', '..v......v......', '..vw......v.....',
+         '...vw.....w.....', '...v.w....w.....', '..v...w..w......', '..v......w......']
 
 
 def heartvein():
-    """Dark heartwood with branching veins that swell where they meet; spent, the veins have gone to ash."""
+    """Dark heartwood with veins running up it and thin side branches; spent, the veins have gone to ash."""
     sets = {'': (['1c1030', '271744', '331f55', '412a68'], ['8a3cb8', 'c45be0', 'eda4ff']),
             '_spent': (['232326', '2e2e32', '3a3a3e', '48484c'], ['5b5b60', '77777c', '94949a'])}
     for suffix, (wood, vein) in sets.items():
         side = ramp(clumps('heartvein', 36, (0.8, 1.6), 2.4, 1.5), wood, [20, 34, 30, 16])
         for y, row in enumerate(VEINS):
             for x, ch in enumerate(row):
-                if ch != 'v':
-                    continue
-                n = sum(VEINS[(y + j) % 16][(x + i) % 16] == 'v' for i in (-1, 0, 1) for j in (-1, 0, 1)) - 1
-                put(side, x, y, vein[2] if n > 3 else vein[1])
-                if VEINS[y][(x + 1) % 16] != 'v':
-                    put(side, x + 1, y, vein[0] if n > 2 else wood[0], True)
+                if ch == 'w':
+                    put(side, x, y, vein[0])
+                elif ch == 'v':
+                    put(side, x, y, vein[2] if (x * 5 + y * 3) % 7 == 0 else vein[1])
+                    if row[(x + 1) % 16] == '.':
+                        put(side, x + 1, y, wood[0], True)
         save(side, 'block/heartvein' + suffix)
         top = canvas()
         for y in range(16):
