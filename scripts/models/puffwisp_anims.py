@@ -18,7 +18,6 @@ import math
 
 from animlib import TAU, Base, bump, env, fresh, write
 from clipends import pin, report
-from followers import follow
 import posekit as pk
 from posekit import arrive, pos, rot, scl, settle, ss, sst, window
 
@@ -70,15 +69,20 @@ def idle_parts(L=IL, k=1):
     the heart rising and falling inside it, the frill rippling, and on each tendril a wave running down its three
     joints (each tendril at its own phase), the tips curling a touch."""
     c = lambda n: n * k
-    b = {"root": {"position": lambda t: [0, 1.8 * s(c(1), t, L), 0]},
-         "body": {"rotation": lambda t: [5 * s(c(1), t, L, 1.2), 14 * s(c(1), t, L, 0.4), 6 * s(c(1), t, L, 2.4)]},
-         "sac": {"scale": lambda t: [1 + 0.07 * s(c(2), t, L, 0.6), 1 + 0.09 * s(c(2), t, L, 0.6 + math.pi), 1 + 0.07 * s(c(1), t, L, 0.6)]},
+    breath = lambda t, ph=0.0: math.sin(TAU * c(2) * t / L + ph + 0.55 * math.sin(TAU * c(2) * t / L + ph))  # quicker in than out
+    b = {"root": {"position": lambda t: [0.4 * s(c(1), t, L, 0.7), 1.6 * s(c(1), t, L) + 0.5 * breath(t, -0.9), 0]},
+         "body": {"rotation": lambda t: [6 * s(c(1), t, L, 1.2), 14 * s(c(1), t, L, 0.4), 7 * s(c(1), t, L, 2.4)]},
+         "sac": {"scale": lambda t: [1 + 0.085 * breath(t), 1 - 0.085 * breath(t), 1 + 0.085 * breath(t)]},
+         "cap": {"position": lambda t: [0, -0.54 * breath(t), 0], "rotation": lambda t: [0, 0, 5 * s(c(1), t, L, 1.6)]},
          "heart": {"position": lambda t: [0, 0.8 * s(c(1), t, L, 0.9), 0]},
-         "frill": {"scale": lambda t: [1 + 0.10 * s(c(2), t, L), 1, 1 + 0.10 * s(c(2), t, L)]}}
+         "frill": {"scale": lambda t: [1 + 0.15 * breath(t, -1.0), 1, 1 + 0.15 * breath(t, -1.0)]}}
     for i in range(5):
         for j in range(3):
-            ph = 1.3 * i + 0.9 * j
-            b[tb(i, j)] = {"rotation": (lambda ph, j: lambda t: [(8 + 5 * j) * s(c(1), t, L, -ph), 0, (5 + 3 * j) * s(c(1), t, L, 1.1 - ph)])(ph, j)}
+            ph = TAU / 5 * i + 0.95 * j  # round the ring, and down each one
+            x, z = splay(i, 1.0)
+            b[tb(i, j)] = {"rotation": (lambda ph, j, x, z: lambda t: [
+                (6 + 5 * j) * x * s(c(1), t, L, -ph) + (4 + 3 * j) * s(c(1), t, L, 0.8 - ph), 0,
+                (6 + 5 * j) * z * s(c(1), t, L, -ph) + (4 + 3 * j) * s(c(1), t, L, 1.9 - ph)])(ph, j, x, z)}
     return b
 
 
@@ -165,27 +169,169 @@ def idle_sink():
 
 
 # ------------------------------------------------------------------ moving
+def stroke(u):
+    """One stroke of the bell, u 0 to 1, as (open, squeeze, stream): it opens wide to take hold of the air, claps shut
+    fast, and coasts long on that, drawn out thin, ringing once before it is round again."""
+    u %= 1.0
+    opened = sst(0.0, 0.2, u) * (1 - sst(0.22, 0.36, u))
+    shut = sst(0.22, 0.38, u) * (1 - sst(0.42, 0.95, u)) + 0.16 * math.sin(TAU * 2 * (u - 0.5)) * sst(0.5, 0.6, u) * (1 - sst(0.75, 1.0, u))
+    stream = sst(0.26, 0.45, u) * (1 - sst(0.5, 1.0, u))
+    return opened, shut, stream
+
+
+def seat(p):
+    """The crown sits on the sac and the hem and tendrils hang from it, however it is squeezed: they go where its top and
+    bottom went."""
+    k = p["sac"]["scale"][1] - 1
+    pos(p, "cap", 0, 6.3 * k, 0)
+    scl(p, "cap", p["sac"]["scale"][0], 1, p["sac"]["scale"][2])
+    for bone in ["frill"] + [tb(i, 0) for i in range(5)]:
+        pos(p, bone, 0, -5.6 * k, 0)
+    return p
+
+
+def swim(L, big):
+    """Swimming as a jellyfish does (1 stroke of L seconds): crown first, thrown on by each clap of the bell and falling
+    behind as it coasts, tendrils spread as it opens and dragged out long after it, each joint later than the one above."""
+    tilt, throw, late = (30, 5.0, 0.075) if big else (24, 3.2, 0.06)
+
+    def f(t):
+        u = t / L
+        o, q, st = stroke(u)
+        p = {}
+        rot(p, "body", tilt - 9 * o + 15 * st, 5 * math.sin(TAU * (u + 0.1)), 4 * math.sin(TAU * (u + 0.35)))
+        gone = sst(0.24, 0.6, u) - u  # thrown ahead of its even pace, then behind it
+        pos(p, "root", 0, 1.1 * st - 0.7 * o, -throw * gone * 1.7)
+        scl(p, "sac", 1 + 0.13 * o - 0.20 * q, 1 - 0.13 * o + 0.19 * q, 1 + 0.13 * o - 0.20 * q)
+        o2, q2, _ = stroke(u - 0.05)  # the hem and the crown a beat behind the bell
+        scl(p, "frill", 1 + 0.26 * o2 - 0.30 * q2, 1 + 0.25 * q2, 1 + 0.26 * o2 - 0.30 * q2)
+        rot(p, "cap", -7 * o2 + 6 * q2, 0, 0)
+        pos(p, "heart", 0, -0.9 * q2 + 0.5 * o2, 0.9 * st)
+        scl(p, "heart", *[1 + 0.32 * q - 0.06 * o] * 3)
+        for i in range(5):
+            for j in range(3):
+                v = u - late * (j + 1) - 0.012 * i
+                oj, qj, sj = stroke(v)
+                x, z = splay(i, (30, -12, -26)[j] * oj - (6, 4, 0)[j] * qj)
+                ripple = (3 + 3.5 * j) * math.sin(TAU * (2 * v + 0.2 * i))
+                rot(p, tb(i, j), x + (3, 7, 9)[j] * (1 - sj) + ripple, 0, z + 0.7 * ripple * (1 if i % 2 else -1))
+        return seat(p)
+    return pk.clip(L, f, fps=20 if big else 30)
+
+
 def drift():
-    """Swimming through the air (made for ~1.5 blocks/s): a jellyfish stroke each 1.2 s, the sac squeezing quickly
-    (the power stroke) and refilling slowly, the body surging and pitched into its way, the tendrils trailing back
-    and rippling with each stroke."""
-    L = 1.2
-    def squeeze(t):
-        u = (t / L) % 1.0
-        return math.sin(math.pi * u / 0.3) if u < 0.3 else 0.0  # quick squeeze, then refill
-    refill = lambda t: 0.5 - 0.5 * math.cos(TAU * t / L)
-    b = {"body": {"rotation": lambda t: [13 + 9 * squeeze(t), 0, 4 * s(1, t, L, 0.8)]},
-         "root": {"position": lambda t: [0, 1.3 * squeeze(t), -1.6 * squeeze(t)]},
-         "sac": {"scale": lambda t: [1 - 0.2 * squeeze(t) + 0.06 * refill(t), 1 + 0.16 * squeeze(t), 1 - 0.2 * squeeze(t) + 0.06 * refill(t)]},
-         "heart": {"scale": lambda t: [1 + 0.15 * squeeze(t)] * 3},
-         "frill": {"scale": lambda t: [1 - 0.24 * squeeze(t), 1, 1 - 0.24 * squeeze(t)]}}
+    """The small one's stroke (made for ~1.5 blocks/s)."""
+    return swim(1.6, False)
+
+
+# ------------------------------------------------------------------ the giants of the sky
+# Five to nine times a small one's size, so everything about it is as much slower: clips of its own, not the small ones'.
+GL = 8.0
+
+
+def hang(t):
+    """A giant hanging in the air: one long breath in and a longer one out, twice a loop; a wave goes round its ring of
+    tendrils and down each of them; its heart gives a double beat at the end of each breath."""
+    b = 2 * t / GL
+    breath = lambda q: math.sin(TAU * (q + 0.09 * math.sin(TAU * q)))  # quicker in than out
+    beat = lambda q: bump(0.30, 0.05)(q % 1.0) + 0.6 * bump(0.42, 0.05)(q % 1.0)
+    p = {}
+    pos(p, "root", 0.5 * math.sin(TAU * t / GL), 1.3 * breath(b - 0.12), 0)
+    rot(p, "body", 4 * math.sin(TAU * t / GL + 1.2), 10 * math.sin(TAU * t / GL), 5 * math.sin(TAU * t / GL + 2.6))
+    k = breath(b)
+    scl(p, "sac", 1 + 0.075 * k + 0.03 * beat(b), 1 - 0.07 * k + 0.02 * beat(b), 1 + 0.075 * k + 0.03 * beat(b))
+    scl(p, "frill", 1 + 0.14 * breath(b - 0.16), 1 - 0.12 * breath(b - 0.16), 1 + 0.14 * breath(b - 0.16))
+    rot(p, "cap", 0, 0, 4 * math.sin(TAU * t / GL + 1.8))
+    pos(p, "heart", 0.4 * math.sin(TAU * t / GL + 0.5), 0.8 * breath(b - 0.25), 0)
+    scl(p, "heart", *[1 + 0.34 * beat(b)] * 3)
     for i in range(5):
         for j in range(3):
-            # trail back (+X), a wave down each tendril after the stroke, the inward pull as the sac squeezes
-            x, z = splay(i, -6 * (j == 0))
-            b[tb(i, j)] = {"rotation": (lambda i, j, x, z: lambda t: [(14 + 6 * j) + (9 + 6 * j) * s(1, t, L, -1.1 * j - 0.6 * i) + x * squeeze(t),
-                                                                     0, (3 + j) * s(1, t, L, 0.9 - 1.1 * j - 0.6 * i) + z * squeeze(t)])(i, j, x, z)}
-    return clip(L, b)
+            q = b - 0.2 * i - 0.17 * j
+            x, z = splay(i, (7, 9, 13)[j] * math.sin(TAU * q) + (3, -5, -9)[j])
+            side = (3, 6, 10)[j] * math.sin(TAU * (t / GL - 0.2 * i - 0.12 * j))
+            rot(p, tb(i, j), x + 0.3 * side, 0, z + side)
+    return p
+
+
+def giant(L, over):
+    """A giant's idle variation: the hanging, with `over(p, t)` on top of it. It begins and ends as the hanging does."""
+    def f(t):
+        p = hang(t)
+        over(p, t)
+        return seat(p)
+    return pk.clip(L, f, loop=False, fps=20)
+
+
+def giant_unfurl():
+    """It winds its tendrils up under itself one after another, holds them there like a fist, and lets them down in
+    turn, each unrolling from the top and swinging past where it hangs."""
+    def over(p, t):
+        for i in range(5):
+            for j in range(3):
+                e = sst(0.6 + 0.35 * i + 0.12 * (2 - j), 1.9 + 0.35 * i + 0.12 * (2 - j), t) * (1 - sst(4.1 + 0.3 * i + 0.22 * j, 5.0 + 0.3 * i + 0.22 * j, t))
+                ring = settle(t, 4.9 + 0.3 * i + 0.22 * j, 1.0, 0.8, 1.9) * (1 - sst(7.0, GL, t))
+                x, z = splay(i, (34, 62, 74)[j] * e - (9, 13, 16)[j] * ring)
+                rot(p, tb(i, j), x, 0, z)
+        k = window(t, 0.8, 3.2, 4.2, 5.6)
+        scl(p, "sac", 1 + 0.05 * k, 1 - 0.05 * k, 1 + 0.05 * k)
+        pos(p, "root", 0, 0.9 * k, 0)
+    return giant(GL, over)
+
+
+def giant_roll():
+    """It lets itself tip slowly over on its side, as a sleeper does, hangs there with everything trailing, and comes
+    up again past level."""
+    def over(p, t):
+        lean = lambda q: sst(0.5, 3.0, q) * (1 - sst(4.2, 6.2, q)) - 0.16 * settle(q, 6.1, 1.0, 0.5, 1.5) * (1 - sst(7.2, GL, q))
+        rot(p, "body", -14 * lean(t), 22 * lean(t), 58 * lean(t))
+        pos(p, "heart", -1.0 * lean(t - 0.2), -0.8 * lean(t - 0.2), 0)
+        for i in range(5):
+            for j in range(3):  # they go on hanging down, late, while the body lies over
+                rot(p, tb(i, j), 5 * lean(t), 0, -(26, 15, 9)[j] * lean(t - 0.3 * (j + 1) - 0.06 * i))
+    return giant(GL, over)
+
+
+def giant_flare():
+    """A deep breath: it swells and swells, tendrils drawn in, holds; then its heart goes off like a lamp and the breath
+    leaves it in one long shudder that runs out to the tendrils' ends."""
+    def over(p, t):
+        fill = sst(0.5, 3.0, t) * (1 - sst(3.5, 3.95, t))
+        out = settle(t, 3.9, 1.0, 0.7, 1.1) * (1 - sst(6.8, GL, t))
+        scl(p, "sac", 1 + 0.13 * fill - 0.13 * out, 1 + 0.10 * fill + 0.10 * out, 1 + 0.13 * fill - 0.13 * out)
+        scl(p, "frill", 1 - 0.12 * fill + 0.3 * settle(t, 4.05, 1.0, 0.7, 1.1) * (1 - sst(6.8, GL, t)), 1, 1 - 0.12 * fill + 0.3 * settle(t, 4.05, 1.0, 0.7, 1.1) * (1 - sst(6.8, GL, t)))
+        scl(p, "heart", *[1 - 0.25 * fill + 0.9 * window(t, 3.55, 3.8, 4.0, 5.4)] * 3)
+        pos(p, "root", 0, 1.6 * fill + 1.2 * out, 0)
+        for i in range(5):
+            for j in range(3):
+                q = settle(t, 4.0 + 0.2 * j + 0.03 * i, 1.0, 0.7, 1.1) * (1 - sst(6.8, GL, t))
+                x, z = splay(i, (-9, -7, 0)[j] * fill + (30, 14, -12)[j] * q)
+                rot(p, tb(i, j), x, 0, z)
+    return giant(GL, over)
+
+
+def giant_bounce():
+    """Something lands on it: the crown is driven down and the whole sac spreads flat under it, throws it off, stands up
+    tall after it, and wobbles itself round again; the tendrils are flung out below, late, and swing."""
+    L = 2.6
+    r = hang(0.0)
+
+    def f(t):
+        end = 1 - sst(2.0, L, t)
+        down = ss(0.0, 0.1, t) * (1 - ss(0.12, 0.3, t))
+        wob = settle(t, 0.2, 1.0, 1.6, 2.0) * end
+        p = pk.merge(r)
+        k = -0.34 * down + 0.24 * wob
+        scl(p, "sac", 1 - 0.75 * k, 1 + k, 1 - 0.75 * k)
+        scl(p, "frill", 1 + 0.35 * down - 0.2 * wob, 1, 1 + 0.35 * down - 0.2 * wob)
+        scl(p, "heart", *[1 + 0.45 * window(t, 0.0, 0.1, 0.25, 1.2)] * 3)
+        pos(p, "heart", 0, -2.0 * down + 1.2 * wob, 0)
+        pos(p, "root", 0, -1.6 * settle(t, 0.02, 1.0, 0.8, 1.6) * end, 0)
+        for i in range(5):
+            for j in range(3):
+                x, z = splay(i, (34, 14, -16)[j] * settle(t, 0.08 + 0.1 * j + 0.015 * i, 1.0, 0.9, 1.7) * end)
+                rot(p, tb(i, j), x, 0, z)
+        return seat(p)
+    return pk.clip(L, f, loop=False, fps=30)
 
 
 def tethered():
@@ -545,32 +691,9 @@ def main():
     main_idle = idle()
     write(M, {"idle": main_idle, "idle_pulse": idle_pulse(), "idle_curl": idle_curl(), "idle_twirl": idle_twirl(),
               "idle_stretch": idle_stretch(), "idle_sink": idle_sink(), "drift": drift(), "tethered": tethered(),
-              "pulse": pulse(), "hurt": hurt(), "breed": breed(), **moods(main_idle)})
-    follow(M, giant_parts(), rest="idle")
-
-
-def giant_parts():
-    """The giant's own parts (giant_* in puffwisp.py): slow, for it is the size of a house. Its skirt ripples round and
-    opens as the frill does, its frilled arms and strands swim after the body, its sparks go round inside it."""
-    swell = lambda p, lag=0.0: 100 * (p("frill", lag, "scale")[0] - 1)
-    rules = {"giant_motes_1": lambda p: [6 * p.wave(0.2), 26 * p.wave(0.2, 1.0) + p.trail("body", 0.3)[1], 0],
-             "giant_motes_2": lambda p: [0, -30 * p.wave(0.2) + p.trail("body", 0.45)[1], 6 * p.wave(0.2, 2.0)],
-             "giant_heart": lambda p: [4 * p.wave(0.4), 8 * p.wave(0.2, 0.8), 4 * p.wave(0.4, 1.4)],
-             "giant_crown": lambda p: [3 * p.wave(0.2, 1.0), 0, 3 * p.wave(0.2)]}
-    for k in range(12):
-        rules["giant_skirt_%d" % (k + 1)] = lambda p, k=k: [-8 - 11 * p.wave(0.4, -TAU * k / 6) - 0.9 * swell(p, 0.12) + 0.7 * p.trail("tendril_1_1", 0.1)[0], 0, 4 * p.wave(0.2, 0.9 * k)]
-    for k in range(4):
-        for j in range(3):
-            rules["giant_arm_%d_%d" % (k + 1, j + 1)] = lambda p, k=k, j=j: [
-                (5 + 4 * j) * p.wave(0.4, -1.5 * k - 0.9 * j) + 0.8 * p.trail("body", 0.15 + 0.12 * j)[0] - 0.3 * swell(p, 0.1 + 0.12 * j), 0,
-                (4 + 3 * j) * p.wave(0.2, -1.1 * k - 0.8 * j) + 0.8 * p.trail("body", 0.15 + 0.12 * j)[2]]
-    for k in range(10):
-        i, a = k // 2, math.radians(36 * k + 18)  # each strand goes with the tendril nearest it, later and further
-        for j in range(2):
-            rules["giant_strand_%d_%d" % (k + 1, j + 1)] = lambda p, i=i, k=k, j=j, a=a: [
-                0.8 * p(tb(i, j + 1), 0.25 + 0.2 * j)[0] + (4 + 4 * j) * p.wave(0.2, -0.8 * k - j) - 3 * math.cos(a), 0,
-                0.8 * p(tb(i, j + 1), 0.25 + 0.2 * j)[2] + (4 + 4 * j) * p.wave(0.2, -0.8 * k - j + 1.6) - 3 * math.sin(a)]
-    return rules
+              "pulse": pulse(), "hurt": hurt(), "breed": breed(), **moods(main_idle),
+              "giant_idle": pk.clip(GL, lambda t: seat(hang(t)), fps=16), "giant_drift": swim(4.0, True), "giant_unfurl": giant_unfurl(),
+              "giant_roll": giant_roll(), "giant_flare": giant_flare(), "giant_bounce": giant_bounce()})
 
 
 if __name__ == "__main__":

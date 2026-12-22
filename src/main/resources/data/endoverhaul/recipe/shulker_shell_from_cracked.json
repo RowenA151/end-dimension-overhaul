@@ -1,9 +1,0 @@
-{
-  "type": "minecraft:crafting_shapeless",
-  "category": "misc",
-  "ingredients": [
-    { "item": "endoverhaul:cracked_shulker_shell" },
-    { "item": "endoverhaul:cracked_shulker_shell" }
-  ],
-  "result": { "count": 1, "id": "minecraft:shulker_shell" }
-}

@@ -57,7 +57,15 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
 
     public Puffwisp(EntityType<? extends Puffwisp> type, Level level) {
         super(type, level);
-        moveControl = new FlyingMoveControl(this, 6, true);
+        moveControl = new FlyingMoveControl(this, 6, true) {
+            @Override
+            public void tick() {
+                float was = getYRot();
+                super.tick();
+                // Vanilla lets a flyer spin round in two ticks. A small one comes about in under a second, a giant in three.
+                setYRot(Mth.approachDegrees(was, getYRot(), giant() ? 3 : 12));
+            }
+        };
         setNoGravity(true);
         var speed = getAttribute(Attributes.FLYING_SPEED);
         if (speed != null) speed.setBaseValue(EndOverhaulConfig.puffwispFlyingSpeed());
@@ -153,11 +161,11 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
         return getScale() >= 2.0F;
     }
 
-    /** A giant's strands trail far below its hit box: they stay in sight when the rest of it is above the view. */
+    /** A giant's tendrils trail far below its hit box: they stay in sight when the rest of it is above the view. */
     @Override
     public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
         var box = super.getBoundingBoxForCulling();
-        return giant() ? box.inflate(0.2 * getScale()).expandTowards(0, -0.4 * getScale(), 0) : box;
+        return giant() ? box.inflate(0.3 * getScale()).expandTowards(0, -0.4 * getScale(), 0) : box;
     }
 
     /** Whether {@code e} is coming down on this giant's sac: over its middle, falling or still, and not sneaking to sink through; or gliding into it, from any side. */
@@ -208,7 +216,7 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
             }
             if (tickCount - lastBounce < 8) continue;
             lastBounce = tickCount;
-            triggerAnim(Anims.ACTION, "pulse");
+            triggerAnim(Anims.ACTION, "giant_bounce");
             playSound(ModSounds.PUFFWISP_PULSE.get(), 1.4F, 0.6F);
         }
     }
@@ -505,6 +513,9 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
     private static final String MODEL = "puffwisp";
     private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_pulse", "idle_curl", "idle_twirl", "idle_stretch", "idle_sink");
     private static final RawAnimation DRIFT = Anims.loop(MODEL, "drift");
+    /** A giant is five to nine times the size, and everything about it as much slower: clips of its own. */
+    private static final Anims.Idles GIANT_IDLES = Anims.idles(MODEL, "giant_idle", "giant_unfurl", "giant_roll", "giant_flare");
+    private static final RawAnimation GIANT_DRIFT = Anims.loop(MODEL, "giant_drift");
     private static final RawAnimation TETHERED = Anims.loop(MODEL, "tethered");
     private static final RawAnimation POP = Anims.hold(MODEL, "pop");
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
@@ -515,21 +526,24 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
         // the sac at a time, as fast as it goes (the drift made for ~1.5 blocks/s).
         controllers.add(Anims.gaitController(this, "base", 6, state -> {
             RawAnimation pose = basePose();
-            state.setControllerSpeed(pose == DRIFT ? Anims.gait(this, 1.5, 0.6F, 1.6F) : 1.0F);
+            state.setControllerSpeed(pose == DRIFT ? Anims.gait(this, 1.5, 0.6F, 1.6F) : pose == GIANT_DRIFT ? Anims.gait(this, 1.5, 0.8F, 1.3F) : 1.0F);
+            state.getController().transitionLength(giant() ? 20 : 6);
             return state.setAndContinue(pose);
         }));
         controllers.add(Anims.moods(this, MODEL, true, Puffwisp::isLeashed));
-        controllers.add(Anims.actions(this, MODEL, "pulse", "hurt", "breed"));
+        controllers.add(Anims.actions(this, MODEL, "pulse", "hurt", "breed", "giant_bounce"));
     }
 
-    /** Client: swimming along (on above 0.5 blocks/s, off below 0.3, so it doesn't flicker between clips). */
-    private boolean swimming;
+    /** Client: the tick it last went faster than 0.5 blocks/s. Its speed comes in steps (a still tick or two between), so it counts as swimming for a while after. */
+    private int lastFast = -100;
 
     private RawAnimation basePose() {
         if (isDeadOrDying()) return POP;
         if (isLeashed()) return TETHERED;
         double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo, sp = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        swimming = swimming ? sp > 0.015 : sp > 0.025;
+        if (sp > 0.025) lastFast = tickCount;
+        boolean swimming = tickCount - lastFast < (giant() ? 30 : 10);
+        if (giant()) return swimming ? GIANT_DRIFT : GIANT_IDLES.pick(this);
         return swimming ? DRIFT : IDLES.pick(this);
     }
 

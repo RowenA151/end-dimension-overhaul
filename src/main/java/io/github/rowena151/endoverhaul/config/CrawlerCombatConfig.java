@@ -40,12 +40,12 @@ public final class CrawlerCombatConfig {
         RETREAT_RANGE = b.comment("Blocks it runs away within.").defineInRange("retreatRange", 10, 1, 32);
         DROP_WARN = b.comment("Ticks it clings with dust falling from under it before it lets go of a wall above its target.").defineInRange("dropWarning", 12, 0, 100);
         b.pop();
-        b.comment("Chime Crawler, the pack: a couple bite while the rest circle, and one at a time rings its crystals into a burst. Step out of the",
-                "ring of motes, hit it hard or ring amethyst to stop it.").push("chime");
+        b.comment("Chime Crawler, the pack: a couple bite while the rest circle, and one at a time rings its crystals into a burst. It",
+                "glints and shakes the ground harder and harder first: step back, hit it hard or ring amethyst to stop it.").push("chime");
         BITERS = b.comment("Most Chime Crawlers that close in on one target; the rest circle (0: they never circle).").defineInRange("biters", 2, 0, 16);
         CIRCLE_RADIUS = b.comment("Blocks from the target the others circle at.").defineInRange("circleRadius", 5.0, 2.0, 16.0);
         BURST_TRIGGER = b.comment("It starts its burst with its target this close, blocks (0: never).").defineInRange("burstTrigger", 3.5, 0.0, 16.0);
-        BURST_RADIUS = b.comment("Blocks the burst reaches (the ring of motes shows it).").defineInRange("burstRadius", 4.0, 0.5, 16.0);
+        BURST_RADIUS = b.comment("Blocks the burst reaches (the ground shivers that far while it rings).").defineInRange("burstRadius", 4.0, 0.5, 16.0);
         BURST_WINDUP = b.comment("Ticks its crystals ring, rising, before the burst.").defineInRange("burstWindup", 30, 1, 200);
         BURST_DAMAGE = b.comment("Damage of the burst.").defineInRange("burstDamage", 4.0, 0.0, 256.0);
         BURST_ECHO = b.comment("Extra damage for each other Chime Crawler within the burst's reach (the pack rings with it)...").defineInRange("burstEcho", 1.0, 0.0, 256.0);

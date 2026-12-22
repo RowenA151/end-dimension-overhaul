@@ -199,7 +199,7 @@ final class PlayTour {
                 case "torntower" -> scene(sink, scene, () -> ruin(io.github.rowena151.endoverhaul.skylayer.SkyRuins.Kind.TORN_TOWER, c), 2400, Bot.TREK);
                 case "mooring" -> scene(sink, scene, () -> ruin(io.github.rowena151.endoverhaul.skylayer.SkyRuins.Kind.SLIPPED_MOORING, c), 2400, Bot.TREK);
                 // the newest places, on foot, in the water and on the wing (PlayPlaces)
-                case "moult", "boneshoals", "waters", "cliffglide", "cityaltar", "journey" -> PlayPlaces.scene(sink, scene, name, ax, az, perch, c);
+                case "moult", "boneshoals", "waters", "cliffglide", "cityaltar", "journey", "eyriebow", "eyriesword" -> PlayPlaces.scene(sink, scene, name, ax, az, perch, c);
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
                 // the sky's dungeons, their Trial Cores started as the bot comes in
                 case "aerie", "observatory" -> scene(sink, scene, () -> skyTrial(name.equals("aerie"), c), 4800, Bot.HUNT);
@@ -249,6 +249,7 @@ final class PlayTour {
             sights.clear();
             route = null;
             PlayPlaces.reset();
+            atRest = false;
             TourRoute.avoid.clear();
             opened = false;
             linger = 0;
@@ -1271,6 +1272,9 @@ final class PlayTour {
         }
     }
 
+    /** Until the dragon has left its perch the bot attacks nothing but it, with the bow if it has one. */
+    static boolean atRest;
+
     /** The dragon's fight as a fair player plays it: crystals first with the bow, then the dragon, the sword when it sits; always moving. */
     private static void fight(Minecraft mc, LocalPlayer me) {
         ClusterDragon dragon = null;
@@ -1297,7 +1301,7 @@ final class PlayTour {
             swing(mc, me, foe);
             return;
         }
-        if (dragon != null && dragon.getPhaseManager().getCurrentPhase().isSitting() && dragon.distanceTo(me) < 40) {
+        if (dragon != null && dragon.getPhaseManager().getCurrentPhase().isSitting() && dragon.distanceTo(me) < 40 && !(atRest && me.getInventory().hasAnyMatching(i -> i.getItem() instanceof BowItem))) {
             Entity part = dragon.head;
             for (var x : dragon.getSubEntities()) if (x.distanceTo(me) < part.distanceTo(me)) part = x;
             swing(mc, me, part);
@@ -1317,6 +1321,8 @@ final class PlayTour {
         }
         // Sidesteps the way it is going, turning back at a ledge.
         if (headingTicks-- <= 0) turn(me, 60 + me.getRandom().nextFloat() * 90, 50);
+        if (dragon != null && !dragon.getPhaseManager().getCurrentPhase().isSitting()) atRest = false;
+        if (atRest) crystal = null; // first the dragon itself, to see what that does
         Entity target = crystal != null ? crystal : dragon != null && dragon.distanceTo(me) < 90 ? dragon : null;
         if (target == null) {
             mc.options.keyUse.setDown(false);

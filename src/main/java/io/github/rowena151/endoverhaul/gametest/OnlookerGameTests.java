@@ -208,6 +208,7 @@ public class OnlookerGameTests {
 
     @GameTest(template = "empty5", batch = "onlooker", timeoutTicks = 100)
     public static void hitItSpillsAQuarterAndBlinksKilledItPoursOut(GameTestHelper h) {
+        TestChunks.force(h, OnlookerConfig.blinkRange() + 8); // XP that pours out in a chunk not yet ticking can't be found there
         Onlooker o = eye(h, new Vec3(2.5, 2.0, 2.5));
         o.setStray(400);
         Vec3 before = o.position();

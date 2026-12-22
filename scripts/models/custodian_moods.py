@@ -7,7 +7,6 @@ Run after custodian_anims.py:  python3 scripts/models/custodian_moods.py
 """
 from animlib import write
 from custodian_anims import HALOS, PLATES, crack
-from followers import follow
 from moments import Moments, snap
 from posekit import pos, rot, settle, sst
 
@@ -105,41 +104,6 @@ def greet(t):
     return p
 
 
-def loose_parts():
-    """The finer parts of custodian.py in every clip (followers.py). The set stone jerks; what hangs from it does not, and
-    swings on after each jerk. Looked at, even the loose pieces round it all but stop."""
-    calm = lambda p: 0.12 if p.name == "idle_watched" or p.name.startswith("watched_") else 1.0
-    hips = lambda p, lag: [a + b for a, b in zip(p.trail("root", lag), p.trail("pelvis", lag))]
-    chest = lambda p, lag: [a + b + c for a, b, c in zip(hips(p, lag), p.trail("torso", lag), p.trail("chest", lag))]
-    rules = {}
-    for k in range(3):
-        for j, part in enumerate("ab"):
-            lag = 0.14 + 0.13 * j + 0.02 * k
-            rules["strip_%d_%s" % (k + 1, part)] = lambda p, lag=lag, k=k, j=j: [
-                max(-3.0, 1.3 * hips(p, lag)[0] + (0.16 - 0.05 * j) * max(0.0, p("thigh_left")[0], p("thigh_right")[0]) + 2 + (2 + 2 * j) * calm(p) * p.wave(0.25, 0.8 * k - 1.2 * j)),
-                0, 1.5 * hips(p, lag)[2] + (1.5 + 2 * j) * calm(p) * p.wave(0.25, 1.3 * k - j)]
-        rules["finger_%d" % (k + 1)] = lambda p, k=k: [min(30.0, 0.5 * abs(p.trail("forearm_left", 0.12)[0]) + 0.35 * abs(p.trail("upper_arm_left", 0.12)[0])) + 4 * calm(p) * p.wave(0.2, -0.8 * k), 0, 0]
-        rules["finger_%d_tip" % (k + 1)] = lambda p, k=k: [min(40.0, 0.7 * abs(p.trail("forearm_left", 0.16)[0]) + 0.5 * abs(p.trail("upper_arm_left", 0.16)[0])) + 9 * calm(p) * max(0.0, p.wave(0.2, -0.8 * k - 0.5)), 0, 0]
-    for k in range(2):
-        rules["tassel_%d" % (k + 1)] = lambda p, k=k: [min(2.0, 2.0 * hips(p, 0.16)[0] - 0.4 * abs(p("thigh_right" if k == 0 else "thigh_left")[0]) + 2 * calm(p) * p.wave(0.25, k)), 0, 2.0 * hips(p, 0.16)[2] + 3 * calm(p) * p.wave(0.25, 1.4 * k)]
-    for k in range(7):
-        arm = k < 2
-        def shard(p, k=k, arm=arm):
-            pull = [0.9 * x for x in (p.trail("forearm_right", 0.3) if arm else chest(p, 0.3 + 0.03 * k))]
-            hang, fall = calm(p), [0.0] * 3
-            if p.name == "death":  # what held them up is gone: they drop straight down and lie there
-                since = max(0.0, p.t - 0.3 - 0.12 * k)
-                hang = max(0.0, 1 - 3 * since)
-                fall = p.fallen("shard_%d" % (k + 1), 0.5 * 160 * since ** 2, 0.8)
-                pull = [hang * x for x in pull]
-            at = [1.1 * hang * p.wave(0.2, 1.9 * k) + 0.14 * pull[2], 1.5 * hang * p.wave(0.2, 1.3 * k), 1.1 * hang * p.wave(0.2, 1.9 * k + 1.57) - 0.14 * pull[0]]
-            return {"position": [a + b for a, b in zip(at, fall)],
-                    "rotation": [18 * hang * p.wave(0.2, k) + pull[0], 26 * hang * p.wave(0.2, 0.7 * k) + pull[1], 14 * hang * p.wave(0.2, 2.1 * k) + pull[2]]}
-        rules["shard_%d" % (k + 1)] = shard
-    return rules
-
-
 if __name__ == "__main__":
     m = Moments(M, "idle", legs=[[("thigh_" + side, (0, 2)), ("shin_" + side, (0,)), ("foot_" + side, (0, 1, 2))] for side, _ in SIDES])
     write(M, {"perk": m.once(0.6, perk, fps=50), "look_up": m.once(2.5, look_up, fps=32), "greet": m.once(1.2, greet, fps=40)})
-    follow(M, loose_parts(), rest="idle")

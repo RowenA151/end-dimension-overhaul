@@ -2,27 +2,17 @@ package io.github.rowena151.endoverhaul.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.puffwisp.Puffwisp;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
-/** The Puffwisp (T20): a translucent pale-violet sac with a glowing heart and trailing tendrils; a calf is half size, and a sky giant wears more. */
+/** The Puffwisp (T20): a translucent pale-violet sac with a glowing heart and trailing tendrils; a calf is half size. */
 public class PuffwispRenderer extends GeoEntityRenderer<Puffwisp> implements QuickCubes<Puffwisp> {
     public PuffwispRenderer(EntityRendererProvider.Context ctx) {
-        super(ctx, new NamedGeoModel<>("puffwisp", "puffwisp", true) {
-            // The same bones and clips, with the ribs, lace and strands that only a body that size has room for.
-            private final ResourceLocation giant = EndOverhaul.id("geo/puffwisp_giant.geo.json");
-
-            @Override
-            public ResourceLocation getModelResource(Puffwisp wisp) {
-                return wisp.giant() ? giant : super.getModelResource(wisp);
-            }
-        });
+        super(ctx, new NamedGeoModel<>("puffwisp", "puffwisp", true));
         addRenderLayer(new AutoGlowingGeoLayer<>(this)); // its heart and tendril tips
         shadowRadius = 0.2F;
     }

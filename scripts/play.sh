@@ -10,7 +10,8 @@
 # torntower and mooring (on foot from the islet to a Starward Shoals ruin's loot and back),
 # moult (through the Great Skin to its urns, then a Rasp fed and flown with), boneshoals (up into the fallen dragon's skull, its breath, a
 # Knucklebone), waters (a swim with each water creature), cliffglide (the wind lift along a cliff, no rockets), cityaltar (an End City on foot
-# to its roof), journey (a new player's road: the arrival court, a dragon, the sky).
+# to its roof), journey (a new player's road: the arrival court, a dragon, the sky), eyriebow and eyriesword (up to a resting
+# dragon on foot, and what an arrow or a sword at it starts).
 # Each scene lands in run-tour/play/<scene>/: log.tsv (game time, kind, what), five frames a second, and sheet.jpg (one frame
 # every 5 seconds). Needs a tour world: scripts/tour.sh makes one (or copy one to run-tour/saves/tour).
 # PLAY_AUDIO=1 also keeps what the game sounded like, as play/audio.wav for the whole run.
@@ -40,7 +41,7 @@ play() {
   TOUR_KEEP_WORLD=1 TOUR_GRADLE_ARGS="-PtourSize=640x360 ${TOUR_GRADLE_ARGS:-}" scripts/tour.sh "play-go,$(printf 'play-%s,' "$@")play-done"
 }
 walks=() careful=() iron=()
-for s in "$@"; do case $s in fight*|*_careful_iron) play "$s" ;; *_careful) careful+=("$s") ;; *_iron) iron+=("$s") ;; *) walks+=("$s") ;; esac; done
+for s in "$@"; do case $s in fight*|eyrie*|journey*|*_careful_iron) play "$s" ;; *_careful) careful+=("$s") ;; *_iron) iron+=("$s") ;; *) walks+=("$s") ;; esac; done
 [ ${#careful[@]} = 0 ] || play "${careful[@]}"
 [ ${#iron[@]} = 0 ] || play "${iron[@]}"
 [ ${#walks[@]} = 0 ] || play "${walks[@]}"

@@ -24,7 +24,7 @@ const marks = () => document.querySelectorAll('[data-act=sound]').forEach(b => {
 // (scripts/book-film-trailer.js). The packs may be shown in a film but not handed on, so the page gets the film and never their files:
 // uploaded beside the book (/_blob/<id>, a version of the book holds only 256 MiB), or films/<id>.mp4 where no address is given.
 // The film lies over the live scene and takes its clock, so the timeline, keys, sound and full screen work alike; if it can't load, the live scene plays.
-const FILMS = {peeled:'/_blob/58e9f5f4cfa4f5812f0bb448b60ecfaa', onlooker:'/_blob/4a91e2e3ddca35a1465561c7f63ec61d', custodian:'/_blob/908818c3aa9abecdf56e435055cc7c31', lith:'/_blob/2c0dd3b09d92ab8083ce653efd22ac8e', 'shellless-shulker':'/_blob/f260c9b4d7ea711084beecacf5f7aaf1', 'wyrm-shadow':'/_blob/daaefc60433957be0b8b46da399565b9'}; // the ones with an Enderman, a shulker or a cat in them
+const FILMS = {peeled:'/_blob/58e9f5f4cfa4f5812f0bb448b60ecfaa', onlooker:'/_blob/4a91e2e3ddca35a1465561c7f63ec61d', custodian:'/_blob/02c357361612560829c063829db8d858', lith:'/_blob/e55ce59a16295f09dbf6d5299d882ce8', 'shellless-shulker':'', 'wyrm-shadow':'/_blob/daaefc60433957be0b8b46da399565b9'}; // the ones with an Enderman, a shulker or a cat in them
 const REELS = new Map(); // whole films in memory, the last two: many hosts can't start a film from its middle, so the slider needs all of it
 async function reel(id, e){
   if (REELS.has(id)) return REELS.get(id); const ctl = new AbortController(), gone = setInterval(() => { if (!e.isConnected) ctl.abort(); }, 700);

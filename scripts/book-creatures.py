@@ -51,7 +51,7 @@ for d in sorted(os.listdir(src)):
     for name,a in A.items():
         bs=[]
         for bn,b in a.get('bones',{}).items():
-            if bn not in have: continue  # a part only another body of these clips has (the giant Puffwisp's ribs)
+            if bn not in have: continue  # a part this body doesn't have
             ch={}
             for c,spec in b.items():
                 sg=(lambda v:[-v[0],-v[1],v[2]]) if c=='rotation' else (lambda v:[-v[0],v[1],v[2]]) if c=='position' else (lambda v:v)

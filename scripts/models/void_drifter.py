@@ -7,9 +7,9 @@ creature's right, +Z lifts its right side (a left fin rises on -Z, a right fin o
 head toward -z. The body is a chain body_1 (front) .. body_4, tail_fan, three filaments of two links off the fan and a
 pair of fins on each body segment.
 
-Who it is: the End's fish, wrong to look at, not cute. It drifts more than it swims, a slow undulation running from the
-head to the filaments, its fins rippling like a ray's (front to back, left and right out of step). Ridden it pulls
-steadily, boosted it thrashes; a leap arcs nose-up then glides nose-down, fins spread, and slaps down. Stranded it
+Who it is: the End's fish, wrong to look at, not cute. It swims in strokes and glides: a wave running from the
+head out through the tail, the fins beating as wings with a ray's ripple along them (front to back, left and right out
+of step), then a coast with the fins spread. Ridden it pulls in long strokes, boosted it thrashes; a leap arcs nose-up then glides nose-down, fins spread, and slaps down. Stranded it
 flops and gasps. Its idles are slow and a little unsettling: a jaw that unhinges too far, a roll that shows its belly, a
 lure-like fan of its filaments, a dip of the head under the tears.
 
@@ -20,7 +20,6 @@ import math
 
 from animlib import TAU, Base, add, base_of, bump, env, fresh, mul, over, sn, write
 from clipends import pin, report
-from followers import follow
 import posekit as pk
 from posekit import arrive, pos, rot, scl, settle, ss, sst, window
 
@@ -36,22 +35,38 @@ def fresh_clip(L, b, loop=True, rate=30):
                  loop=loop, steps=max(16, int(round(L * rate))))
 
 
-def swim(L, amp, beats=1, lag=0.75, grow=0.22, pitch=0.0, roll=0.0, fin=10.0, fin_lag=0.55, fin_skew=0.37, fin_up=0.0,
-         fil_amp=8.0, stream=0.0, jaw=2.0, head_counter=0.55, bob=0.0):
-    """A travelling wave from the head to the filaments (`beats` per clip), fins rippling front to back with the right
-    side `fin_skew` of a cycle behind the left (a ray's ripple, never mirrored), the head held steadier than the body,
-    filaments a further beat behind the fan and streaming back `stream` degrees (negative: down into the tears)."""
-    w = lambda t, ph=0.0: math.sin(TAU * beats * t / L - ph)
-    b = {"root": {"rotation": lambda t: [pitch + 0.8 * w(t, 1.3), 0, roll * w(t, 0.4)], "position": lambda t: [0, bob * w(t, 2.0), 0]}}
+def beat(u):
+    """A wing's stroke, once per unit of u, -1 down to 1 up: a slow lift, then the quicker push down."""
+    return math.sin(TAU * u - 0.55 * math.sin(TAU * u + 0.4))
+
+
+def swim(L, amp, beats=1, lag=0.75, head=0.35, pitch=0.0, roll=0.0, fin=10.0, flap=0.0, flaps=None, fin_lag=0.55, fin_skew=0.37,
+         fin_up=0.0, sweep=0.0, fil_amp=8.0, stream=0.0, jaw=2.0, bob=0.0, surge=0.0, power=lambda t: 1.0):
+    """A travelling wave from the head to the filaments (`beats` per clip): hardly there at the head and `amp` at the
+    tail fan, each segment behind the one before it, as an eel swims. The fins ripple front to back, the right side
+    `fin_skew` of a cycle behind the left (a ray's ripple, never mirrored), and over that all eight beat as wings do
+    (`flap` degrees, `flaps` times a clip), each pair after the one ahead of it and swept back on the push; the body
+    rises (`bob`) and draws forward (`surge`) on each push. Filaments are a further beat behind the fan and stream back
+    `stream` degrees (negative: down into the tears). `power` (0 to 1 over the clip) lets it stop stroking and glide."""
+    flaps = flaps or beats
+    pw = lambda t, d=0.0: power((t - d * L / beats / TAU) % L)      # the strength reaches the tail as late as the wave does
+    w = lambda t, ph=0.0: pw(t, ph) * math.sin(TAU * beats * t / L - ph)
+    f = lambda t, i=0: pw(t, 0.5 * i) * beat(flaps * t / L - 0.09 * i)
+    push = lambda t: pw(t) * math.sin(TAU * flaps * t / L - 1.9)    # after the wings go down
+    b = {"root": {"rotation": lambda t: [pitch - 0.10 * flap * f(t, 1), 0, roll * w(t, 0.4)],
+                  "position": lambda t: [0, bob * push(t), -surge * push(t - 0.05)]}}
     for i, bone in enumerate(BODY):
-        a = amp * (1 + grow * i)
-        b[bone] = {"rotation": lambda t, i=i, a=a: [0.15 * a * w(t, lag * i + 1.6), a * w(t, lag * i), 0]}
-    b["head"] = {"rotation": lambda t: [0, -head_counter * amp * w(t, -0.3), 0]}
+        a = amp * (head + (1 - head) * (i / 4) ** 1.3)
+        b[bone] = {"rotation": lambda t, i=i, a=a: [0.15 * a * w(t, lag * i + 1.6) + 0.07 * flap * f(t, i + 2), a * w(t, lag * i), 0.35 * a * w(t, lag * i + 0.8)]}
+    b["head"] = {"rotation": lambda t: [0.08 * flap * f(t, 2), -0.8 * head * amp * w(t, -0.3), -0.5 * roll * w(t, 0.4)]}
     b["jaw"] = {"rotation": lambda t: [jaw * (1 + math.sin(TAU * t / L - 0.5)), 0, 0]}
+    rip = lambda t, ph: (0.35 + 0.65 * pw(t)) * math.sin(TAU * beats * t / L - ph)
     for i, (l, r) in enumerate(FINS):
-        a = fin * (1 + 0.12 * i)
-        b[l] = {"rotation": lambda t, i=i, a=a: [0, 0.25 * a * w(t, fin_lag * i + 1.2), -(fin_up + a * w(t, fin_lag * i))]}
-        b[r] = {"rotation": lambda t, i=i, a=a: [0, -0.25 * a * w(t, fin_lag * i + 1.2 + TAU * fin_skew), fin_up + a * 0.94 * w(t, fin_lag * i + TAU * fin_skew)]}
+        a, g = fin * (1 + 0.12 * i), flap * (1 - 0.14 * i)
+        b[l] = {"rotation": lambda t, i=i, a=a, g=g: [0.35 * g * f(t, i + 2), -sweep + 0.25 * a * rip(t, fin_lag * i + 1.2) + 0.45 * g * f(t, i + 2.5),
+                                                      -(fin_up + a * rip(t, fin_lag * i) + g * f(t, i))]}
+        b[r] = {"rotation": lambda t, i=i, a=a, g=g: [0.35 * g * f(t, i + 2.3), sweep - 0.25 * a * rip(t, fin_lag * i + 1.2 + TAU * fin_skew) - 0.45 * g * f(t, i + 2.8),
+                                                      fin_up + a * 0.94 * rip(t, fin_lag * i + TAU * fin_skew) + g * f(t, i + 0.3)]}
     for k, (fa, fb) in enumerate(FILS):
         side = (1, 0, -1)[k]
         ph = lag * len(BODY) + 0.4 * k
@@ -62,86 +77,97 @@ def swim(L, amp, beats=1, lag=0.75, grow=0.22, pitch=0.0, roll=0.0, fin=10.0, fi
 
 # ------------------------------------------------------------------ base states
 def drift():
-    """Drifting (the main idle, and its pace while it wanders at ~1.5 blocks/s): a slow undulation, the body bobbing and
-    rolling on the tears, the jaw working like gills, fins rippling, filaments trailing a beat behind."""
-    L = 4.0
-    b = swim(L, 3.0, fin=9, fil_amp=7, roll=1.6, bob=0.35, jaw=2.2, stream=-3)
+    """Drifting (the main idle, and its pace while it wanders at ~1.5 blocks/s): two slow strokes, the wave running out
+    through the tail, then a long glide with the fins held out and only their edges rippling, the body settling lower
+    until the next stroke lifts it."""
+    L = 6.0
+    power = lambda t: 0.16 + 0.84 * ss(0.0, 0.9, t) * (1 - ss(3.3, 4.7, t))
+    b = swim(L, 9.0, beats=3, fin=6, flap=17, fil_amp=10, roll=2.2, bob=0.7, surge=0.6, jaw=2.2, stream=-3, fin_up=3, power=power)
+    pos_, glide = b["root"]["position"], lambda t: ss(3.4, 5.0, t) * (1 - ss(5.2, 6.0, t))
+    b["root"]["position"] = lambda t: [0, pos_(t)[1] - 0.7 * glide(t), pos_(t)[2]]
     return fresh_clip(L, b)
 
 
 def swim_fast():
-    """Hurrying unridden (fleeing, led; ~3 blocks/s): a strong wave, fins sculling hard, filaments streaming."""
+    """Hurrying unridden (fleeing, led; ~3 blocks/s): a strong wave, the wings driving, filaments streaming."""
     L = 4.0 / 3
-    return fresh_clip(L, swim(L, 8.5, fin=22, fil_amp=12, stream=-8, roll=1.0, jaw=1.5))
+    return fresh_clip(L, swim(L, 15.0, fin=9, flap=26, sweep=8, fil_amp=14, stream=-8, roll=2.5, jaw=1.5, bob=0.8, surge=0.8))
 
 
 def ridden():
-    """Under a rider (~5.5 blocks/s): a steady pull, planing a little nose-up, a long deep wave and broad fin strokes."""
-    L = 1.5
-    return fresh_clip(L, swim(L, 5.5, fin=17, fil_amp=9, stream=-12, pitch=-3, roll=0.8, jaw=1.0, head_counter=0.7))
+    """Under a rider (~5.5 blocks/s): planing a little nose-up, two long wing strokes and a glide on spread fins, the
+    back kept quiet for the rider and the wave going out through the tail."""
+    L = 3.0
+    power = lambda t: 0.35 + 0.65 * ss(0.0, 0.4, t) * (1 - ss(1.7, 2.4, t))
+    return fresh_clip(L, swim(L, 11.0, beats=2, head=0.18, fin=6, flap=24, sweep=6, fin_up=3, fil_amp=10, stream=-12, pitch=-3, roll=1.2, jaw=1.0, bob=0.4,
+                              power=power))
 
 
 def boost():
-    """Urged on with Chorus Fruit on a Stick: it thrashes, nose up, the whole body whipping, fins beating fast."""
+    """Urged on with Chorus Fruit on a Stick: it thrashes, nose up, the tail whipping, wings swept back and beating fast."""
     L = 0.8
-    return fresh_clip(L, swim(L, 10.0, fin=26, fil_amp=13, stream=-16, pitch=-6, roll=1.5, jaw=3.0, grow=0.28, head_counter=0.75))
+    return fresh_clip(L, swim(L, 17.0, head=0.3, fin=9, flap=30, sweep=16, fil_amp=14, stream=-16, pitch=-6, roll=2.5, jaw=3.0, bob=0.5))
 
 
 def turn(side):
-    """A banking curl into the turn (side +1 right, -1 left): the front swings into it and the rear bends after, the
-    body rolls into it, the outside fins scull harder while the inside ones hold, the filaments swing wide."""
+    """A banking curl into the turn (side +1 right, -1 left): the head leads, the front swings into it and the rear bends
+    after, the body banks like a wing, the outside fins reach up and pull while the inside ones are held low to pivot
+    on, the filaments swing wide."""
     L = 2.0
-    b = swim(L, 2.5, fin=8, fil_amp=6, stream=-6, jaw=1.5)
-    curve = [9, -5, -6, -7, -8]
+    b = swim(L, 6.0, fin=6, flap=12, fil_amp=8, stream=-6, jaw=1.5, bob=0.4)
+    curve = [11, -7, -9, -10, -11]
     for i, bone in enumerate(BODY):
         f = b[bone]["rotation"]
         b[bone] = {"rotation": lambda t, f=f, c=curve[i]: [f(t)[0], f(t)[1] + side * c, f(t)[2]]}
-    b["head"] = {"rotation": lambda t: [0, side * 6 + 1.5 * sn(L, t), side * -4]}
+    b["head"] = {"rotation": lambda t: [-3, side * 13 + 1.5 * sn(L, t), side * 7]}     # looks where it is going, kept nearer level
     rf = b["root"]["rotation"]
-    b["root"] = {"rotation": lambda t: [rf(t)[0], 0, rf(t)[2] - side * 9], "position": b["root"]["position"]}
+    b["root"] = {"rotation": lambda t: [rf(t)[0], 0, rf(t)[2] - side * 17], "position": b["root"]["position"]}
     for i, (l, r) in enumerate(FINS):
         outer, inner = (l, r) if side > 0 else (r, l)
+        up = -1 if side > 0 else 1                                                      # which way lifts the outer fin
         fo, fi = b[outer]["rotation"], b[inner]["rotation"]
-        b[outer] = {"rotation": lambda t, f=fo: [f(t)[0], f(t)[1], 1.8 * f(t)[2]]}
-        b[inner] = {"rotation": lambda t, f=fi: [f(t)[0], f(t)[1], 0.4 * f(t)[2]]}
+        b[outer] = {"rotation": lambda t, f=fo, up=up: [f(t)[0], f(t)[1], 1.6 * f(t)[2] + 9 * up]}
+        b[inner] = {"rotation": lambda t, f=fi, up=up: [f(t)[0], f(t)[1], 0.35 * f(t)[2] + 7 * up]}
     for k, (fa, fb) in enumerate(FILS):
         f = b[fa]["rotation"]
-        b[fa] = {"rotation": lambda t, f=f: [f(t)[0], f(t)[1] - side * 12, 0]}
+        b[fa] = {"rotation": lambda t, f=f: [f(t)[0], f(t)[1] - side * 14, 0]}
     return fresh_clip(L, b)
 
 
 def leap():
-    """Rising out of the tears: nose up, arched, fins swept back and spread, filaments hanging and fluttering, jaw open."""
+    """Rising out of the tears: nose up and arched, a last wave whipping out through the tail, the wings rowing the air
+    from swept back to wide, filaments hanging and fluttering, jaw open."""
     L = 1.0
-    b = {"root": {"rotation": lambda t: [-17 + 2 * sn(L, t), 0, 1.5 * sn(L, t, 0.7)]},
-         "head": {"rotation": lambda t: [-8, 0, 0]},
+    b = {"root": {"rotation": lambda t: [-17 + 2.5 * sn(L, t), 0, 3 * sn(L, t, 0.7)]},
+         "head": {"rotation": lambda t: [-8 + 2 * sn(L, t, 1.0), 0, -2 * sn(L, t, 0.7)]},
          "jaw": {"rotation": lambda t: [12 + 4 * sn(L / 2, t), 0, 0]}}
     for i, bone in enumerate(BODY[1:]):
-        b[bone] = {"rotation": lambda t, i=i: [5 + 2 * sn(L, t, -0.7 * i), 3 * sn(L, t, -0.8 * i - 0.5), 0]}
+        b[bone] = {"rotation": lambda t, i=i: [5 + 2.5 * sn(L, t, -0.7 * i), (3 + 2.2 * i) * sn(L, t, -0.8 * i - 0.5), 0]}
     for i, (l, r) in enumerate(FINS):
-        b[l] = {"rotation": lambda t, i=i: [0, -28, -22 - 4 * sn(L / 2, t, -0.5 * i)]}
-        b[r] = {"rotation": lambda t, i=i: [0, 29, 21 + 4 * sn(L / 2, t, -0.5 * i - 0.8)]}
+        b[l] = {"rotation": lambda t, i=i: [0, -24 + 9 * beat(t / L - 0.09 * i - 0.2), -18 - 17 * beat(t / L - 0.09 * i)]}
+        b[r] = {"rotation": lambda t, i=i: [0, 25 - 9 * beat(t / L - 0.09 * i - 0.24), 17 + 17 * beat(t / L - 0.09 * i - 0.04)]}
     for k, (fa, fb) in enumerate(FILS):
-        b[fa] = {"rotation": lambda t, k=k: [-20 + 5 * sn(L / 2, t, -k), 4 * sn(L, t, -k), 0]}
-        b[fb] = {"rotation": lambda t, k=k: [-8 + 7 * sn(L / 2, t, -k - 0.9), 0, 0]}
+        b[fa] = {"rotation": lambda t, k=k: [-20 + 5 * sn(L / 2, t, -k), 6 * sn(L, t, -k - 3.4), 0]}
+        b[fb] = {"rotation": lambda t, k=k: [-8 + 7 * sn(L / 2, t, -k - 0.9), 6 * sn(L, t, -k - 4.2), 0]}
     return fresh_clip(L, b)
 
 
 def leap_fall():
-    """Coming down from a leap: nose down, fins spread wide like wings and trembling in the rush of air, filaments
-    blown up behind, jaw open."""
-    L = 1.0
-    b = {"root": {"rotation": lambda t: [16 + 2 * sn(L, t), 0, 2 * sn(L, t, 0.4)]},
-         "head": {"rotation": lambda t: [-6, 0, 0]},
-         "jaw": {"rotation": lambda t: [16 + 3 * sn(L / 4, t), 0, 0]}}
+    """Coming down from a leap, a glide: nose down, all eight fins spread flat to the air, tipping slowly from one wing
+    to the other with the fins correcting and their edges trembling, the long body swinging after, filaments blown up
+    behind, jaw open."""
+    L = 2.0
+    b = {"root": {"rotation": lambda t: [15 + 3 * sn(L, t, 0.6), 0, 7 * sn(L, t, 0.4)]},
+         "head": {"rotation": lambda t: [-6 - 2 * sn(L, t, 0.6), -4 * sn(L, t), -5 * sn(L, t, 0.4)]},
+         "jaw": {"rotation": lambda t: [16 + 3 * sn(L / 8, t), 0, 0]}}
     for i, bone in enumerate(BODY[1:]):
-        b[bone] = {"rotation": lambda t, i=i: [-3 + 1.5 * sn(L, t, -0.7 * i), 2 * sn(L, t, -0.8 * i), 0]}
+        b[bone] = {"rotation": lambda t, i=i: [-3 + 2 * sn(L, t, -0.6 * i), (3 + 1.3 * i) * sn(L, t, -0.6 * i - 0.5), 0]}
     for i, (l, r) in enumerate(FINS):
-        b[l] = {"rotation": lambda t, i=i: [0, -10, -26 + 3 * sn(L / 4, t, -0.6 * i)]}
-        b[r] = {"rotation": lambda t, i=i: [0, 10, 25 - 3 * sn(L / 4, t, -0.6 * i - 1.0)]}
+        b[l] = {"rotation": lambda t, i=i: [4 * sn(L, t, -0.3 * i), -10, -26 + 9 * sn(L, t, -0.35 * i - 0.2) + 2 * sn(L / 8, t, -0.6 * i)]}
+        b[r] = {"rotation": lambda t, i=i: [-4 * sn(L, t, -0.3 * i), 10, 25 + 9 * sn(L, t, -0.35 * i - 0.2) - 2 * sn(L / 8, t, -0.6 * i - 1.0)]}
     for k, (fa, fb) in enumerate(FILS):
-        b[fa] = {"rotation": lambda t, k=k: [22 + 5 * sn(L / 2, t, -k), 3 * sn(L, t, -k), 0]}
-        b[fb] = {"rotation": lambda t, k=k: [12 + 8 * sn(L / 2, t, -k - 1.0), 0, 0]}
+        b[fa] = {"rotation": lambda t, k=k: [22 + 5 * sn(L / 4, t, -k), 7 * sn(L, t, -k - 2.6), 0]}
+        b[fb] = {"rotation": lambda t, k=k: [12 + 8 * sn(L / 4, t, -k - 1.0), 6 * sn(L, t, -k - 3.4), 0]}
     return fresh_clip(L, b)
 
 
@@ -169,7 +195,7 @@ def stranded():
 def love():
     """In love: slow rolls from side to side, the fins fluttering quick and small, filaments curling up and over."""
     L = 2.4
-    b = swim(L, 3.0, fin=5, fil_amp=6, jaw=3.0)
+    b = swim(L, 6.0, fin=5, fil_amp=7, jaw=3.0)
     b["root"] = {"rotation": lambda t: [0, 0, 11 * sn(L, t)], "position": lambda t: [0, 0.6 * sn(L / 2, t), 0]}
     for i, (l, r) in enumerate(FINS):
         b[l] = {"rotation": lambda t, i=i: [0, 0, -8 - 7 * sn(L / 8, t, -0.7 * i)]}
@@ -200,7 +226,7 @@ def splash():
 
 
 # ------------------------------------------------------------------ idle variations (over drift)
-# Each is 12 s (three drift loops), its gesture over by 8.5 s: the game holds an idle pick for a 10 s slot (config
+# Each is 12 s (two drift loops), its gesture over by 8.5 s: the game holds an idle pick for a 10 s slot (config
 # animation.idleSlotTicks), so a slot never ends part way through a gesture, and never starts it twice.
 IDLE_LEN = 12.0
 DENSE = int(IDLE_LEN * 30)
@@ -581,29 +607,6 @@ def main():
              "leap": leap(), "leap_fall": leap_fall(), "stranded": stranded(), "love": love(), "splash": splash(),
              "drift_roll": drift_roll(base), "drift_yawn": drift_yawn(base), "drift_filaments": drift_filaments(base), "drift_dip": drift_dip(base), **moods(main_idle)}
     write(M, clips)
-    follow(M, loose_parts(), rest="drift")
-
-
-def loose_parts():
-    """What the parts of void_drifter_details.py do in every clip, read off the parts they hang from (followers.py)."""
-    rules = {}
-    for side, s in (("left", 1), ("right", -1)):
-        for k in range(3):  # gills: pumped by the jaw, blown back when the head rears, a ripple of their own
-            rules["gill_%s_%d" % (side, k + 1)] = lambda p, s=s, k=k: [
-                0.5 * p.trail("head", 0.12)[0] + 4 * p.wave(0.5, 0.9 * k), s * (-7 - 0.9 * p("jaw", 0.06 + 0.05 * k)[0] - 5 * p.wave(0.5, 0.7 * k + s)) + 0.9 * p.trail("body_1", 0.15)[1],
-                s * (0.35 * p("jaw", 0.1)[0] + 5 * p.wave(0.25, 1.1 * k + 0.5 * s)) + 0.5 * p.trail("root", 0.15)[2]]
-        rules["feeler_%s_a" % side] = lambda p, s=s: [6 * p.wave(0.25, s) - 0.5 * p("jaw", 0.08)[0] + 1.1 * p.trail("head", 0.15)[0] + 0.8 * p.trail("root", 0.15)[0],
-                                                      s * 5 * p.wave(0.25, 1.4) + 1.2 * p.trail("head", 0.16)[1], 0]
-        rules["feeler_%s_b" % side] = lambda p, s=s: [10 * p.wave(0.25, s - 1.1) + 1.7 * p.trail("head", 0.27)[0] + 1.2 * p.trail("root", 0.27)[0],
-                                                      s * 9 * p.wave(0.25, 0.3) + 1.8 * p.trail("head", 0.28)[1], 0]
-        for i in range(1, 5):  # a hem whips after its fin: as the fin goes up its back edge hangs down, and over again
-            rules["hem_%s_%d" % (side, i)] = lambda p, s=s, i=i: [
-                -s * 1.1 * p.trail("fin_%s_%d" % ("left" if s > 0 else "right", i), 0.13)[2] + 6 * p.wave(0.5, -0.9 * i + s),
-                0.5 * p.trail("body_%d" % i, 0.12)[1], 0]
-        rules["fan_hem_%s" % side] = lambda p, s=s: [1.4 * p.trail("tail_fan", 0.12)[0] + 7 * p.wave(0.5, 1.2 * s), 1.3 * p.trail("tail_fan", 0.14)[1] + s * 3 * p.wave(0.25), 0]
-    rules["comb_head"] = lambda p: [5 * p.wave(0.25, 0.6) - 0.7 * p("head", 0.05)[0] - 0.4 * p("jaw", 0.05)[0], 0, 0.8 * p.trail("head", 0.1)[1]]
-    rules["comb_tail"] = lambda p: [6 * p.wave(0.25, 2.0) + 0.8 * p.trail("body_4", 0.12)[0], 0, 1.2 * p.trail("body_4", 0.12)[1]]
-    return rules
 
 
 if __name__ == "__main__":

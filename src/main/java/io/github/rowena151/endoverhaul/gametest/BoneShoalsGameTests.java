@@ -289,4 +289,98 @@ public class BoneShoalsGameTests {
                 })
                 .thenSucceed();
     }
+
+    // ---------------------------------------------------------------- Knucklebones among themselves
+    /** One on a wide floor, that goes nowhere unasked. */
+    private static Knucklebone out(GameTestHelper h, double x, double z, Knucklebone.House house) {
+        for (int i = -3; i < 8; i++) for (int j = -3; j < 8; j++) {
+            h.setBlock(new BlockPos(i, 0, j), Blocks.STONE);
+            for (int y = 1; y < 4; y++) h.setBlock(new BlockPos(i, y, j), Blocks.AIR);
+        }
+        Knucklebone k = h.spawn(ModBoneShoals.KNUCKLEBONE.get(), new Vec3(x, 1, z));
+        k.setHouse(house);
+        k.setPersistenceRequired();
+        k.goalSelector.removeAllGoals(g -> g instanceof net.minecraft.world.entity.ai.goal.RandomStrollGoal);
+        return k;
+    }
+
+    /** Two in houses of different kinds come together, greet and trade: both draw in, both look out again, and each has kept house and hoard. */
+    @GameTest(template = "empty5", timeoutTicks = 700, batch = "knucklebone_trades")
+    public static void twoKnucklebonesTradeHouses(GameTestHelper h) {
+        TestChunks.force(h, 8);
+        Knucklebone a = out(h, 0.5, 2.5, Knucklebone.House.KNUCKLE), b = out(h, 5.5, 2.5, Knucklebone.House.SKULL);
+        boolean[] traded = {false};
+        double[] gap = {0};
+        h.onEachTick(() -> {
+            if (!a.company().busy() && !traded[0] && h.getTick() > 5 && a.free() && b.free()) a.company().meetToTrade(b);
+            if (!a.company().trading()) return;
+            traded[0] = true;
+            gap[0] = Math.max(gap[0], Math.abs(a.distanceTo(b) - io.github.rowena151.endoverhaul.boneshoals.CrabCompany.GAP));
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(traded[0], "they never traded; apart " + a.distanceTo(b));
+            h.assertTrue(!a.company().busy() && !b.company().busy() && a.free() && b.free(), "they are still at it");
+            h.assertTrue(gap[0] < 0.06, "they stood " + gap[0] + " off the distance the clip is drawn for");
+            h.assertTrue(a.house() == Knucklebone.House.KNUCKLE && b.house() == Knucklebone.House.SKULL && a.ready() && b.ready(), "a house or a hoard is gone");
+            a.discard();
+            b.discard();
+        });
+    }
+
+    /** One of two is lost in the middle of a trade: the other shuts itself in, and looks out as ever. */
+    @GameTest(template = "empty5", timeoutTicks = 700, batch = "knucklebone_trade_cut")
+    public static void aTradeCutShortLeavesAWholeCrab(GameTestHelper h) {
+        TestChunks.force(h, 8);
+        Knucklebone a = out(h, 1.5, 2.5, Knucklebone.House.KNUCKLE), b = out(h, 3.8, 2.5, Knucklebone.House.SKULL);
+        boolean[] gone = {false};
+        h.onEachTick(() -> {
+            if (gone[0]) return;
+            if (!a.company().busy() && h.getTick() > 5 && a.free() && b.free()) a.company().meetToTrade(b);
+            if (a.company().trading() && (gone[0] = true)) h.runAfterDelay(30, () -> {
+                b.discard();
+                h.runAfterDelay(3, () -> h.assertTrue(a.shut() && !a.moving() && !a.company().busy(), "it is still out for a house that is gone"));
+            });
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(gone[0] && b.isRemoved() && a.free(), "it never looks out again");
+            a.discard();
+        });
+    }
+
+    /** Somebody who sneaks and keeps still is looked at from close by. */
+    @GameTest(template = "empty5", timeoutTicks = 500, batch = "knucklebone_visits")
+    public static void aKnuckleboneComesToLookAtSomebodyStill(GameTestHelper h) {
+        TestChunks.force(h, 8);
+        ServerPlayer p = player(h, new Vec3(6.5, 1, 2.5));
+        p.setShiftKeyDown(true);
+        Knucklebone k = out(h, -0.5, 2.5, Knucklebone.House.KNUCKLE);
+        h.succeedWhen(() -> {
+            h.assertTrue(k.company().visiting() && Math.hypot(k.getX() - p.getX(), k.getZ() - p.getZ()) < 2.2, "it keeps away: " + k.distanceTo(p) + ", shut " + k.shut());
+            p.discard();
+            k.discard();
+        });
+    }
+
+    /** A Seam Crawler makes it hide, knocks, gives up and goes; then it looks out. */
+    @GameTest(template = "empty5", timeoutTicks = 700, batch = "knucklebone_prodded")
+    public static void aSeamCrawlerKnocksAndGivesUp(GameTestHelper h) {
+        TestChunks.force(h, 16);
+        Knucklebone k = out(h, 2.5, 2.5, Knucklebone.House.KNUCKLE);
+        var c = h.spawn(io.github.rowena151.endoverhaul.registry.ModCaves.SEAM_CRAWLER.get(), new Vec3(-1.5, 1, 2.5));
+        c.setPersistenceRequired();
+        c.goalSelector.removeAllGoals(g -> g.getClass().getSimpleName().equals("FleeLightGoal")); // the floor is in broad daylight
+        float health = k.getHealth();
+        int[] met = {0};
+        h.onEachTick(() -> {
+            boolean at = io.github.rowena151.endoverhaul.alive.Encounters.at(c, "prod");
+            if (met[0] < 60 && !at && h.getTick() % 20 == 10) io.github.rowena151.endoverhaul.alive.Encounters.ask(c, "prod", k);
+            if (at && c.distanceTo(k) < 2.2 && k.shut()) met[0]++;
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(met[0] >= 60, "it never stood knocking: " + met[0] + ", " + c.distanceTo(k) + " away, shut " + k.shut());
+            c.discard();
+            h.assertTrue(k.free() && k.getHealth() == health, "it does not look out again, or was hurt");
+            k.discard();
+        });
+    }
 }

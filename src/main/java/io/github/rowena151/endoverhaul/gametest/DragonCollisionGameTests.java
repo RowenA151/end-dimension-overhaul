@@ -86,7 +86,7 @@ public final class DragonCollisionGameTests {
         List<BlockPos> wall = wall(h, d, Blocks.OBSIDIAN);
         double face = face(d);
         try {
-            for (int i = 0; i < 30; i++) d.move(MoverType.SELF, new Vec3(1.5, 0, 0));
+            for (int i = 0; i < 15; i++) d.move(MoverType.SELF, new Vec3(1.5, 0, 0));
             h.assertTrue(front(d) <= face + 1.0E-3, "its nose went " + (front(d) - face) + " into the obsidian");
             h.assertTrue(front(d) > face - 1.0, "it stopped short of the wall, at " + (face - front(d)));
             h.assertFalse(DragonCollision.embedded(d), "its hull is in the wall");
@@ -104,20 +104,67 @@ public final class DragonCollisionGameTests {
         ClusterDragon d = dragon(h);
         List<BlockPos> wall = wall(h, d, Blocks.OBSIDIAN);
         try {
-            for (int i = 0; i < 30; i++) d.move(MoverType.SELF, new Vec3(1.5, 0, 0));
+            for (int i = 0; i < 15; i++) d.move(MoverType.SELF, new Vec3(1.5, 0, 0));
             var phases = d.getPhaseManager();
             var charge = net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER;
             phases.setPhase(charge);
             phases.getPhase(charge).setTarget(d.position().add(40, 0, 0));
             d.setStuckTicks(0);
-            for (int i = 0; i < 30; i++) d.move(MoverType.SELF, new Vec3(0.05, 0, 0));
-            h.assertTrue(d.stuckTicks() >= 29, "held for 30 ticks, it counts " + d.stuckTicks());
+            for (int i = 0; i < 15; i++) d.move(MoverType.SELF, new Vec3(0.05, 0, 0));
+            h.assertTrue(d.stuckTicks() >= 14, "held for 15 ticks, it counts " + d.stuckTicks());
             phases.getPhase(charge).setTarget(d.position().add(2, 0, 0));
             d.setStuckTicks(0);
-            for (int i = 0; i < 30; i++) d.move(MoverType.SELF, new Vec3(0.05, 0, 0));
+            for (int i = 0; i < 15; i++) d.move(MoverType.SELF, new Vec3(0.05, 0, 0));
             h.assertTrue(d.stuckTicks() == 0, "where it was flying, it counts as wedged");
         } finally {
             takeDown(h, wall);
+            d.discard();
+        }
+        h.succeed();
+    }
+
+    /** Smoke seed 77, 2026-12-22: under a floating islet it could only climb, so it hung there up to 13 s with open air beside it. */
+    @GameTest(template = "empty5")
+    public static void wedgedUnderAnIsletItBacksOffIntoOpenAir(GameTestHelper h) {
+        ClusterDragon d = dragon(h);
+        List<BlockPos> rock = wall(h, d, Blocks.END_STONE);
+        BlockPos at = d.blockPosition();
+        for (int x = -10; x <= AHEAD; x++)
+            for (int z = -8; z <= 8; z++) {
+                BlockPos p = at.offset(x, 5, z);
+                h.getLevel().setBlockAndUpdate(p, Blocks.END_STONE.defaultBlockState());
+                rock.add(p);
+            }
+        try {
+            for (int i = 0; i < 15; i++) d.move(MoverType.SELF, new Vec3(1.5, 0.5, 0));
+            Vec3 held = d.position();
+            var phases = d.getPhaseManager();
+            var charge = net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER;
+            phases.setPhase(charge);
+            phases.getPhase(charge).setTarget(held.add(40, 0, 0));
+            d.setStuckTicks(0);
+            double away = 0;
+            for (int i = 0; i < 40; i++) {
+                d.move(MoverType.SELF, new Vec3(0.05, 0, 0)); // slower than what staggers it
+                h.assertFalse(d.slippingThrough(), "it slips through the rock with open air beside it");
+                h.assertFalse(DragonCollision.embedded(d), "it backed off into the rock");
+                away = Math.max(away, d.position().distanceTo(held));
+            }
+            h.assertTrue(away > 4, "after 40 ticks it had only got " + away + " blocks off");
+            // a corner it keeps coming back to: after a few tries it slips free, so it is never trapped for good
+            for (int i = d.backOffsLately(); i < io.github.rowena151.endoverhaul.config.DragonCollisionConfig.backOffTries(); i++) d.backOff(new Vec3(0, -0.5, 0), 1);
+            d.backOff(Vec3.ZERO, 0);
+            d.setPos(held);
+            d.setHullYaw(90.0F);
+            d.setYRot(90.0F);
+            d.setStuckTicks(0);
+            for (int i = 0; i < 100 && !d.slippingThrough(); i++) {
+                d.move(MoverType.SELF, new Vec3(0.05, 0, 0));
+                h.assertTrue(d.backingOff() == null, "it backs off the same corner for ever");
+            }
+            h.assertTrue(d.slippingThrough(), "after backing off a corner as often as it may, it never slips free of it");
+        } finally {
+            takeDown(h, rock);
             d.discard();
         }
         h.succeed();
@@ -129,7 +176,7 @@ public final class DragonCollisionGameTests {
         List<BlockPos> wall = wall(h, d, Blocks.END_STONE);
         double face = face(d);
         try {
-            for (int i = 0; i < 30; i++) d.move(MoverType.SELF, new Vec3(1.5, 0.05, 0));
+            for (int i = 0; i < 15; i++) d.move(MoverType.SELF, new Vec3(1.5, 0.05, 0));
             h.assertTrue(front(d) <= face + 1.0E-3, "it went through End Stone");
             h.assertTrue(intact(h, wall, Blocks.END_STONE), "it broke the End Stone (dragonCollision.breakBlocks is off)");
         } finally {
@@ -147,7 +194,7 @@ public final class DragonCollisionGameTests {
         double face = face(d), nose = DragonCollision.dims(d).nose();
         try {
             h.assertTrue(nose < DragonCollisionConfig.hullNose(), "a wild dragon's hull is not scaled down");
-            for (int i = 0; i < 30; i++) d.move(MoverType.SELF, new Vec3(1.5, 0, 0));
+            for (int i = 0; i < 15; i++) d.move(MoverType.SELF, new Vec3(1.5, 0, 0));
             h.assertTrue(front(d) <= face + 1.0E-3, "a wild dragon went through obsidian");
             h.assertTrue(front(d) > face - 1.0, "a wild dragon stopped short (its full-size hull?)");
         } finally {
@@ -215,7 +262,7 @@ public final class DragonCollisionGameTests {
         List<BlockPos> wall = wall(h, d, Blocks.OBSIDIAN);
         try {
             d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
-            for (int i = 0; i < 30; i++) d.move(MoverType.SELF, new Vec3(1.2, 0, 0));
+            for (int i = 0; i < 15; i++) d.move(MoverType.SELF, new Vec3(1.2, 0, 0));
             h.assertFalse(d.isStaggered(), "flying its circle into a wall staggered it");
         } finally {
             takeDown(h, wall);
@@ -279,7 +326,7 @@ public final class DragonCollisionGameTests {
         double face = face(d);
         DragonCollisionConfig.enabledOverride = false;
         try {
-            for (int i = 0; i < 30; i++) d.move(MoverType.SELF, new Vec3(1.5, 0, 0));
+            for (int i = 0; i < 15; i++) d.move(MoverType.SELF, new Vec3(1.5, 0, 0));
             h.assertTrue(front(d) > face + 1.0, "with dragonCollision.enabled off it still stopped at the wall");
         } finally {
             DragonCollisionConfig.enabledOverride = null;

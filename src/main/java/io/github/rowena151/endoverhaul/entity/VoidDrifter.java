@@ -172,6 +172,9 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         return 1.0F;
     }
 
+    /** Client: the tick it last hurried. */
+    private int lastFast = -100;
+
     /** Dead, in the air from a leap (rising or coming down), stranded out of the tears, boosted, ridden, in love, turning, swimming, or drifting. */
     private software.bernie.geckolib.animation.RawAnimation basePose() {
         if (isDeadOrDying()) return DEATH;
@@ -181,7 +184,8 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         if (loveTicks > 0) return LOVE;
         if (turning != 0) return turning > 0 ? TURN_RIGHT : TURN_LEFT;
         double dx = getX() - xo, dz = getZ() - zo;
-        if (dx * dx + dz * dz > 0.012) return SWIM; // hurrying (fleeing, led, pushed along): the strong stroke
+        if (dx * dx + dz * dz > 0.012) lastFast = tickCount;
+        if (tickCount - lastFast < 10) return SWIM; // hurrying (fleeing, led, pushed along): the strong stroke, kept up through a slower tick
         return IDLES.pick(this);
     }
 

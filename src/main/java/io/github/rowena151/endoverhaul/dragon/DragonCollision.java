@@ -41,6 +41,8 @@ public final class DragonCollision {
     private static final double HELD_SHORT = 6.0;
     /** Ticks it slips through blocks once wedged for twice {@code unstickTicks}. */
     private static final int GHOST_TICKS = 40;
+    /** Less open air than this (blocks) all round it is no way out. */
+    private static final int MIN_BACK_OFF = 3;
 
     /** Its hull size now, scaled with its model (wild dragons, age). */
     public static DragonHull.Dims dims(ClusterDragon d) {
@@ -201,8 +203,16 @@ public final class DragonCollision {
      */
     public static Vec3 collide(ClusterDragon d, Vec3 want) {
         DragonHull.Dims dims = dims(d);
+        Vec3 off = d.backingOff();
+        if (off != null) {
+            // it keeps its heading and slides out: a turn could swing its body back into what held it
+            want = off;
+            d.setDeltaMovement(off);
+            d.setYRot(d.hullYaw());
+            d.yRotA = 0.0F;
+        }
         // the look-ahead first: it climbs, slows and turns before the wall (never in a charge: that is the players' bait)
-        if (!d.isRamming()) want = steer(d, want, dims);
+        else if (!d.isRamming()) want = steer(d, want, dims);
         float yaw = d.getYRot(), was = d.hullYaw();
         double reach = Math.max(dims.nose(), dims.length() - dims.nose()) + dims.width();
         AABB area = new AABB(d.getX() - reach, d.getY(), d.getZ() - reach, d.getX() + reach, d.getY() + dims.height(), d.getZ() + reach)
@@ -255,9 +265,9 @@ public final class DragonCollision {
         d.setHullYaw(d.getYRot());
         Vec3 v = d.getDeltaMovement();
         if (hitX || hitY || hitZ) d.setDeltaMovement(hitX ? 0 : v.x, hitY ? 0 : v.y, hitZ ? 0 : v.z);
-        if ((hitX || hitZ) && DragonHull.staggers(d.isRamming(), want.x, want.z, dx, dz, DragonCollisionConfig.staggerSpeed()))
+        if (off == null && (hitX || hitZ) && DragonHull.staggers(d.isRamming(), want.x, want.z, dx, dz, DragonCollisionConfig.staggerSpeed()))
             d.stagger(new Vec3(want.x, 0, want.z));
-        // wedged: it climbs out, then slips through for a moment, so it is never trapped for good
+        // wedged: it backs off into open air; with none about it climbs out, then slips through for a moment, so it is never trapped for good
         int stuck = DragonHull.stuckTicks(d.stuckTicks(), Math.hypot(want.x, want.z), Math.hypot(dx, dz), MIN_WANT);
         // A wall takes its speed each tick, so a dragon pressed against one never wants MIN_WANT again: held on the spot while
         // caught in blocks, or well short of where its phase is flying, counts as wedged too.
@@ -269,11 +279,37 @@ public final class DragonCollision {
         if (stuck >= unstick * 2) {
             d.slipThrough(GHOST_TICKS);
             stuck = 0;
+        } else if (off != null) {
+            if (dx * dx + dy * dy + dz * dz < off.lengthSqr() / 4) d.backOff(Vec3.ZERO, 0); // something is in the way after all
+        } else if (stuck >= DragonCollisionConfig.backOffAfter() && stuck % 10 == 0 && !d.isBound() && !d.isStaggered()
+                && d.backOffsLately() < DragonCollisionConfig.backOffTries() && backOff(d)) {
+            stuck = 0;
         } else if (stuck >= unstick && stuck % 10 == 0) {
             d.setDeltaMovement(d.getDeltaMovement().add(0, 0.35, 0));
         }
         d.setStuckTicks(stuck);
         return new Vec3(dx, dy, dz);
+    }
+
+    /** Sends it off the way with the most open air for its whole body, of those the nearest to where it is flying; false if it is shut in. */
+    private static boolean backOff(ClusterDragon d) {
+        int reach = DragonCollisionConfig.backOffReach(), best = 0, bearings = 16;
+        Vec3 to = d.getPhaseManager().getCurrentPhase().getFlyTargetLocation(), go = null;
+        Vec3 aim = to == null ? Vec3.ZERO : to.subtract(d.position()).normalize();
+        for (int i = -1; i <= bearings; i++) { // straight up, all round, straight down
+            double a = i * Math.PI * 2 / bearings;
+            Vec3 way = i < 0 ? new Vec3(0, 1, 0) : i == bearings ? new Vec3(0, -1, 0) : new Vec3(Math.cos(a), 0, Math.sin(a));
+            int clear = 0;
+            while (clear < reach && !embeddedAfter(d, way.scale(clear + 1))) clear++;
+            if (clear > best || clear == best && go != null && way.dot(aim) > go.dot(aim)) {
+                best = clear;
+                go = way;
+            }
+        }
+        if (go == null || best < Math.min(MIN_BACK_OFF, reach)) return false;
+        double speed = DragonCollisionConfig.backOffSpeed();
+        d.backOff(go.scale(speed), (int) Math.ceil(best / speed) + 1); // its tick counts one off before the first move
+        return true;
     }
 
     private static double clip(Direction.Axis axis, List<AABB> boxes, List<VoxelShape> shapes, double want) {

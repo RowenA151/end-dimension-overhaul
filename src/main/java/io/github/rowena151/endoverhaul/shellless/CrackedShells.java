@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.shellless;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModShellless;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -8,6 +9,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.monster.Shulker;
+import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -49,13 +51,18 @@ public final class CrackedShells {
                     var level = ctx.player().level();
                     if (level.getEntity(payload.entity()) instanceof Shulker s) crack(s);
                 })));
-        // A cracked shell drops as a Cracked Shulker Shell, not a whole one (whole shells key a Domain City's vaults).
-        // Last of all the listeners, so shells another mod adds to a shulker's drops are swapped too.
+        // A cracked shell mostly breaks up: each shell it would drop is kept only at shellless.shellChance.
+        // Last of all the listeners, so shells another mod adds to a shulker's drops are thinned too.
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.LivingDropsEvent e) -> {
             if (!(e.getEntity() instanceof Shulker s) || !cracked(s)) return;
-            for (var drop : e.getDrops())
-                if (drop.getItem().is(net.minecraft.world.item.Items.SHULKER_SHELL))
-                    drop.setItem(new net.minecraft.world.item.ItemStack(ModShellless.CRACKED_SHELL.get(), drop.getItem().getCount()));
+            double keep = EndOverhaulConfig.shelllessShellChance();
+            e.getDrops().removeIf(drop -> {
+                if (!drop.getItem().is(Items.SHULKER_SHELL)) return false;
+                int kept = 0;
+                for (int i = 0; i < drop.getItem().getCount(); i++) if (s.getRandom().nextDouble() < keep) kept++;
+                if (kept > 0) drop.setItem(drop.getItem().copyWithCount(kept));
+                return kept == 0;
+            });
         });
         // A cracked shulker hit by its own kind's bullet splits like any other: the new one's shell is cracked too.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {

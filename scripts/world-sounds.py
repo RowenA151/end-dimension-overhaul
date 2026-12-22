@@ -526,6 +526,12 @@ def _(R, v):
     return space(R, shape(rec("sing_glass", 0.3 + 1.0 * v, 1.6, pick(v, 0.8, 0.9, 0.72)), [(0, 0), (0.25, 1), (1, 0)]), 1.2, 0.4, 5000)
 
 
+@sound("block.crystal.note", -20, 1, "A great crystal rings")
+def _(R, v):  # one take, so that a note's height is its pitch and nothing else; the bowl is tuned to the glass
+    return space(R, mix((rec("glass_b", 0.0, 3.6, fade=(0.002, 1.5)), 0, 0.8), (rec("bowl_mid", 0.0, 3.6, 438.6 / 663.3, fade=(0.02, 2.2)), 0, 0.5),
+                        (rec("glass_b", 0.0, 1.8, 2, fade=(0.002, 1.2)), 0.02, 0.2)), 2.2, 0.5, 7000)
+
+
 @sound("sky.star", -20, 4, "A star answers")
 def _(R, v):  # one clear note, very far and very near
     p = pick(v, 1.0, 1.125, 1.25, 0.9)

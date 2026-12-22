@@ -88,6 +88,10 @@ What it has that the others don't: height instead of ground, a floor that is sof
   - **It grooms dragons**: up to two (`groomers`) glide to a perched Veilwing and scrape the loose skin from its back. Each second is worth
     `groomHelp` 40 ticks of the dragon's own rubbing, so it leaves its skin even if scared off early, and one groomed for a whole
     moult's worth always leaves a Dragon Scale with it (`groomedShedChance` 1; else half the time).
+  - **With its own kind** (`rasp/RaspCompany`): two on one face go nose to nose and show off, push-up for push-up with the throat flag out, until one bolts and the other is after
+    it: tag, `tags` 4 catches, round where it began. Now and then one lies down beside another and both doze, tails curled round (`napTicks` 700); a scare wakes both.
+    When a dragon goes over it lays its head on one side to watch. Now and then one leaps onto a passing Skyray (`rideRange` 24) and rides on its back,
+    fans half open, until there is a hold in reach to glide to after `rideTicks` 500. Films: `scripts/film.sh rasps raspride`.
   - **It keeps your wings**: fed one Dragon Slough it is your friend; bare-handed you lift it onto your back, where it mends the Elytra you wear
     (chest or a Curios back slot), a point each `mendTicks` 30, `mealMends` 120 points a slough, `mealMax` 480 ahead. Feed it in the air by
     using slough. It comes with you through portals and log-outs, and lets go if you die. Crouch and look straight up and it climbs off.
@@ -287,7 +291,7 @@ veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder
 - **Onlooker flocks**: one full-size eye and small ones (0.4 to 0.7) circling together. They keep experience like any Onlooker.
 - **Puffwisp drifts**: 6 to 10, the plain ones 0.5 to 1.3 in size, 75% with one or two giants (`giantChance`, `giantsMax`), 5 to 9 times the size. A giant throws up what lands on it (sneak to sink through) and any glider
   who flies into its sac, still gliding (`glideBounce`, Rowen: "big jellys let you elyra bounce"; about 30 blocks up), spares
-  the fall, and pops into 8 more Breath Gel. No lead, no breeding.
+  the fall, and pops into 8 more Breath Gel. No lead, no breeding. A giant has clips of its own (`giant_*` in `scripts/models/puffwisp_anims.py`): it swims a slow stroke of the sac at a time, takes three seconds to come about, and hanging still it winds up its tendrils, rolls on its side or swells and lights.
 - **Wandering Liths** (`lith/LithRoute`, `SkyRoutes`): the sky is cut into 448-block squares, most with one Lith, on a
   closed winding loop about 1100 to 1700 blocks round that calls at 2 to 5 islands and climbs over the rest. Planned from the
   seed alone, off the server thread. Ride it; brought down with a rider aboard, it lasts to its next island.

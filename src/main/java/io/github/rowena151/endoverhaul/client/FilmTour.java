@@ -81,7 +81,7 @@ final class FilmTour {
             new Film("yoked", "endoverhaul:yoked", Set.FLOOR, null, 7, 2.0, ""),
             new Film("custodian", "endoverhaul:custodian", Set.FLOOR, "minecraft:pig", 8, 1.6, ""),
             new Film("puffwisp", "endoverhaul:puffwisp", Set.FLOOR, null, 5, 1.6, ""),
-            new Film("giantwisp", "endoverhaul:puffwisp", Set.FLOOR, null, 13, 3.0, ",attributes:[{id:\"minecraft:generic.scale\",base:5.0}]"),
+            new Film("giantwisp", "endoverhaul:puffwisp", Set.FLOOR, null, 16, 3.0, ",attributes:[{id:\"minecraft:generic.scale\",base:5.0}]"),
             new Film("mote", "endoverhaul:void_mote", Set.FLOOR, null, 3, 1.6, ""));
 
     static final int FPS = 30, X = 1400, Y = 100, Z = 300;
