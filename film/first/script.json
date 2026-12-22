@@ -510,5 +510,109 @@
     "Something is up there."
    ]
   ]
+ },
+ "s5d": {
+  "lines": [
+   [
+    "young",
+    "Where does the drifter go?"
+   ],
+   [
+    "gatherer",
+    "To the trees."
+   ]
+  ],
+  "seed": 8
+ },
+ "s7e": {
+  "lines": [
+   [
+    "young",
+    "It throws an eye."
+   ],
+   [
+    "wellkeeper",
+    "That is not its eye."
+   ]
+  ],
+  "seed": 10
+ },
+ "s7f": {
+  "lines": [
+   [
+    "young",
+    "The Keeper sits down."
+   ],
+   [
+    "wellkeeper",
+    "The Keeper does not sit."
+   ]
+  ],
+  "seed": 10
+ },
+ "s8e": {
+  "lines": [
+   [
+    "young",
+    "It falls up."
+   ],
+   [
+    "gatherer",
+    "That is the right way."
+   ]
+  ],
+  "seed": 11
+ },
+ "s8f": {
+  "lines": [
+   [
+    "young",
+    "The stick thing is two."
+   ],
+   [
+    "gatherer",
+    "Now it has two."
+   ]
+  ],
+  "seed": 11
+ },
+ "s9e": {
+  "lines": [
+   [
+    "young",
+    "It is flat now."
+   ],
+   [
+    "gatherer",
+    "Up. Up."
+   ]
+  ],
+  "seed": 12
+ },
+ "s9f": {
+  "lines": [
+   [
+    "wellkeeper",
+    "The chain is hot."
+   ],
+   [
+    "young",
+    "Who pulls it?"
+   ]
+  ],
+  "seed": 12
+ },
+ "s10e": {
+  "lines": [
+   [
+    "young",
+    "The ground is soft."
+   ],
+   [
+    "mourner",
+    "It is the old ground."
+   ]
+  ],
+  "seed": 14
  }
 }

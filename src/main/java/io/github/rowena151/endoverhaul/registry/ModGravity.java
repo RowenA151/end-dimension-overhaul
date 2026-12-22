@@ -41,6 +41,11 @@ public final class ModGravity {
             () -> new UpfallCrystalBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(1.5F, 6.0F)
                     .sound(SoundType.AMETHYST).lightLevel(s -> 10).requiresCorrectToolForDrops()));
 
+    /** End Stone with a cluster's veins in it, which carry its field further. */
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.gravity.VeinedEndStoneBlock> VEINED_END_STONE = BLOCKS.register("veined_end_stone",
+            () -> new io.github.rowena151.endoverhaul.gravity.VeinedEndStoneBlock(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.END_STONE).lightLevel(s -> 4)));
+
+    public static final DeferredItem<BlockItem> VEINED_END_STONE_ITEM = ITEMS.registerSimpleBlockItem(VEINED_END_STONE);
     public static final DeferredItem<BlockItem> UPFALL_CLUSTER_ITEM = ITEMS.registerSimpleBlockItem(UPFALL_CLUSTER);
     public static final DeferredItem<BlockItem> UPFALL_CRYSTAL_ITEM = ITEMS.registerSimpleBlockItem(UPFALL_CRYSTAL);
     public static final DeferredItem<TooltipItem> UPFALL_SHARD = ITEMS.register("upfall_shard", () -> new TooltipItem(new Item.Properties()));
@@ -56,5 +61,6 @@ public final class ModGravity {
         ITEMS.register(bus);
         POI_TYPES.register(bus);
         Upfall.register();
+        io.github.rowena151.endoverhaul.gravity.WingsInHand.register();
     }
 }

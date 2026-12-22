@@ -180,6 +180,9 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SKYRAY_AMBIENT = reg("entity.skyray.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> SKYRAY_HURT = reg("entity.skyray.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> SKYRAY_DEATH = reg("entity.skyray.death");
+    /** They take a glider into their slipstream; the Moonfish take one up. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKYRAY_CARRY = reg("entity.skyray.carry");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOONFISH_CARRY = reg("entity.moonfish.carry");
     public static final DeferredHolder<SoundEvent, SoundEvent> MOONFISH_AMBIENT = reg("entity.moonfish.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> MOONFISH_HURT = reg("entity.moonfish.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> MOONFISH_DEATH = reg("entity.moonfish.death");
@@ -189,6 +192,25 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> GLOAMFISH_AMBIENT = reg("entity.gloamfish.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> GLOAMFISH_HURT = reg("entity.gloamfish.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> GLOAMFISH_DEATH = reg("entity.gloamfish.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIDERAY_AMBIENT = reg("entity.tideray.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIDERAY_HURT = reg("entity.tideray.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIDERAY_DEATH = reg("entity.tideray.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIDERAY_STIR = reg("entity.tideray.stir");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BELLFISH_AMBIENT = reg("entity.bellfish.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BELLFISH_HURT = reg("entity.bellfish.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BELLFISH_DEATH = reg("entity.bellfish.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BELLFISH_GULP = reg("entity.bellfish.gulp");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BELLFISH_GIVE = reg("entity.bellfish.give");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DEEPWISP_AMBIENT = reg("entity.deepwisp.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DEEPWISP_HURT = reg("entity.deepwisp.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DEEPWISP_DEATH = reg("entity.deepwisp.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DEEPWISP_CLENCH = reg("entity.deepwisp.clench");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DEEPWISP_STING = reg("entity.deepwisp.sting");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REEDLANCE_AMBIENT = reg("entity.reedlance.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REEDLANCE_HURT = reg("entity.reedlance.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REEDLANCE_DEATH = reg("entity.reedlance.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REEDLANCE_STRIKE = reg("entity.reedlance.strike");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REEDLANCE_SNAP = reg("entity.reedlance.snap");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_AMBIENT = reg("entity.chorus_moth.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_HURT = reg("entity.chorus_moth.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_EAT = reg("entity.chorus_moth.eat");
