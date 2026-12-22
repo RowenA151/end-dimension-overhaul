@@ -117,7 +117,12 @@ public final class DragonMotion {
             if (o.t < 0.2F) return;
             if (o.t < clip.length() * 0.7F) strength = 0.55F;
         }
+        if (!nature.habits.contains(name)) dropHabits(); // it leaves off what it was at, or the two poses add up
         overlays.add(new Overlay(clip, strength, false));
+    }
+
+    private void dropHabits() {
+        for (Overlay o : overlays) if (!o.held && nature.habits.contains(o.clip.name())) o.wanted = false;
     }
 
     private boolean busy() {
@@ -170,7 +175,7 @@ public final class DragonMotion {
         in = fresh ? SETTLED : 0; // come upon already doing it: not just lying down, or landing
         habitAt = -1;
         // what it was about to do of its own accord, it leaves
-        if (was != null) for (Overlay o : overlays) if (!o.held && nature.habits.contains(o.clip.name())) o.wanted = false;
+        if (was != null) dropHabits();
         if (fresh) return;
         if (stance == Stance.REST && was == Stance.REST_WATCH) in = SETTLED; // it only lays its head down again
         if (stance == Stance.WAKE && was == Stance.REST_WATCH) in = HEAD_UP;

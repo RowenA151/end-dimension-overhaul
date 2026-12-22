@@ -48,7 +48,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     public static final String MODEL = "young_dragon";
     /** Its beat, and what it does of its own accord on its perch (anim/motion/DragonMotion): it is never still for long. */
     public static final DragonMotion.Nature NATURE = new DragonMotion.Nature(0.66F, 0.5F, 8, 1.0F,
-            List.of("practise", "practise", "wonder", "wonder", "chase_tail", "nod_off", "sneeze", "stretch", "scratch", "shake", "sniff", "yawn", "shift_feet", "beg"), 3.5F);
+            List.of("practise", "practise", "wonder", "wonder", "chase_tail", "nod_off", "sneeze", "stretch", "scratch", "shake", "sniff", "yawn", "shift_feet"), 3.5F);
     /** The one-shots the server can trigger, and those its client adds. */
     private static final String[] ACTIONS = {"hurt", "call", "beg", "eat", "wiggle", "pounce"};
     private static final List<String> CALLS = List.of("hurt", "flinch_left", "flinch_right", "call", "beg", "eat", "wiggle", "pounce");
@@ -100,6 +100,8 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     @Nullable private java.util.UUID friend;
     /** Game time before which it does not look for a spot beside them again (there was none), nor pounce again. */
     private long friendAgain, pounceAgain;
+    /** Ticks this nap has lasted, and that it has sat awake since it came down or woke. */
+    private int napped, awake;
     /** What it pounces at, and how long it still sits after. */
     @Nullable private net.minecraft.world.entity.LivingEntity toy;
     private int sitLeft;
@@ -203,6 +205,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     private void setMode(int m, int length) {
         crouch = mode() == PERCH_MODE && m != PERCH_MODE && m != POUNCE_MODE ? CROUCH : 0;
         napping = false;
+        awake = 0;
         entityData.set(MODE, m);
         modeTicks = 0;
         modeLength = length;
@@ -211,8 +214,8 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
 
     /** Ticks from the start of its takeoff clip to its feet leaving the ground, and it shakes its rump before it pounces. */
     private static final int CROUCH = 6, WIGGLE = 16;
-    /** Ticks it sits before it may nap, and that it needs to get up again. */
-    private static final int SETTLES = 100, GETS_UP = 60;
+    /** Ticks it needs to get up from a nap before it can fly. */
+    private static final int GETS_UP = 60;
 
     private void mannerNow() {
         entityData.set(MANNER, switch (mode()) {
@@ -390,7 +393,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         long now = server.getGameTime();
         calmUntil = now + YoungDragonConfig.fedCalmTicks();
         napping = false;
-        begAgain = BEGS;
+        begAgain = YoungDragonConfig.begEvery();
         if (isPerched()) playAction("eat");
         fleeing = null;
         friend = by.getUUID();
@@ -398,6 +401,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         if (home == null) home = blockPosition();
         if (mode() == FLEE_MODE) startGlide();
         else if (mode() == PERCH_MODE) modeLength = Math.max(modeLength, modeTicks + YoungDragonConfig.fedCalmTicks());
+        else if (mode() == POUNCE_MODE) sitLeft = Math.max(sitLeft, YoungDragonConfig.fedCalmTicks());
         playSound(io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_EAT.get(), 0.8F, 1.0F);
         server.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, getX(), getY() + getBbHeight(), getZ(), 3, 0.4, 0.2, 0.4, 0.0);
         io.github.rowena151.endoverhaul.ModAdvancements.moment(by, io.github.rowena151.endoverhaul.advancement.Moment.YOUNG_DRAGON_FED);
@@ -557,12 +561,20 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     /** While it is calm it comes down beside whoever fed it, if they are about its island and there is room. */
     private boolean landByFriend() {
         long now = level().getGameTime();
-        if (!isCalm() || friend == null || now < friendAgain) return false;
-        Player p = level().getPlayerByUUID(friend);
-        if (p != null && p.isAlive() && !p.isSpectator() && distanceTo(p) > 18
-                && p.position().distanceTo(Vec3.atBottomCenterOf(home)) <= YoungDragonConfig.roamRadius() && landNear(p.blockPosition(), p)) return true;
+        if (now < friendAgain) return false;
+        Player p = leftBehind();
+        if (p != null && landNear(p.blockPosition(), p)) return true;
         friendAgain = now + 100;
         return false;
+    }
+
+    /** Who fed it, once they have walked off without leaving its island. */
+    @Nullable
+    private Player leftBehind() {
+        if (!isCalm() || friend == null || home == null) return null;
+        Player p = level().getPlayerByUUID(friend);
+        return p != null && p.isAlive() && !p.isSpectator() && distanceTo(p) > 18
+                && p.position().distanceTo(Vec3.atBottomCenterOf(home)) <= YoungDragonConfig.roamRadius() ? p : null;
     }
 
     /** Sits it down where it is for {@code ticks}. Public for tests and films. */
@@ -573,9 +585,6 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     }
 
     // ---- at play ----
-
-    /** Ticks between two pounces. */
-    private static final int POUNCE_REST = 300;
 
     /** Pounces at something small near its perch, if there is any. Public for tests. */
     public boolean goPounce(ServerLevel server) {
@@ -597,7 +606,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     public void pounceAt(net.minecraft.world.entity.LivingEntity e) {
         toy = e;
         sitLeft = Math.max(100, modeLength - modeTicks);
-        pounceAgain = level().getGameTime() + POUNCE_REST;
+        pounceAgain = level().getGameTime() + YoungDragonConfig.pounceEvery();
         setMode(POUNCE_MODE, 40 + WIGGLE);
         playAction("wiggle");
     }
@@ -606,8 +615,8 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     private void pounce() {
         var e = toy;
         boolean gone = e == null || !e.isAlive() || e.level() != level();
-        Vec3 to = gone ? Vec3.ZERO : e.position().subtract(position());
-        if (!gone && modeTicks < WIGGLE) { // low in front, high behind, and it cannot keep that still
+        Vec3 to = gone ? getForward() : e.position().subtract(position()); // nothing there any more: it leaps all the same
+        if (modeTicks < WIGGLE) { // low in front, high behind, and it cannot keep that still
             setDeltaMovement(Vec3.ZERO);
             faceTo(to, 14);
             return;
@@ -616,12 +625,16 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
             playAction("pounce");
             playSound(io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_FLAP.get(), 0.8F, 1.3F);
         }
-        if (!gone && modeTicks < WIGGLE + 6) {
+        if (modeTicks < WIGGLE + 6) {
             steer(to.multiply(1, 0, 1).normalize().scale(0.35).add(0, 0.4, 0), 0.4);
             return;
         }
         if (!gone && modeTicks < modeLength && to.lengthSqr() > 2.5 && !(onGround() && modeTicks > WIGGLE + 10)) {
             steer(to.normalize().scale(0.6), 0.3);
+            return;
+        }
+        if (gone && modeTicks < modeLength && !onGround()) {
+            steer(new Vec3(0, -0.5, 0), 0.3);
             return;
         }
         toy = null;
@@ -648,10 +661,11 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         setDeltaMovement(Vec3.ZERO);
         nap();
         if (napping) return;
+        awake++;
         begAgain--;
         if (begAgain <= 0 && startledBy == null && modeTicks % 10 == 0) beg();
         if (startledBy == null && modeTicks % 20 == 10 && level().getGameTime() >= pounceAgain && random.nextDouble() < YoungDragonConfig.pounceChance() && goPounce(server)) return;
-        if (modeTicks > 60 && landByFriend()) return;
+        if (modeTicks > 60 && awake > GETS_UP && landByFriend()) return;
         if (perchSpot != null && distanceToSqr(perchSpot) > 0.25) moveTo(perchSpot.x, perchSpot.y, perchSpot.z, getYRot(), 0);
         if (modeTicks >= modeLength) {
             startGlide();
@@ -661,26 +675,36 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     /** Left alone, or beside one it trusts, it curls up now and then, and is up again before it has to fly. */
     private void nap() {
         if (napping) {
-            if (modeTicks >= modeLength - GETS_UP) napping = false;
-        } else if (startledBy == null && modeTicks >= SETTLES && modeTicks % 20 == 0 && modeLength - modeTicks > 2 * SETTLES && random.nextDouble() < YoungDragonConfig.napChance()) napNow();
+            napped++;
+            if (modeTicks >= modeLength - GETS_UP || napped >= YoungDragonConfig.napTicks() || modeTicks % 10 == 0 && wanted()) napping = false;
+        } else if (startledBy == null && awake >= YoungDragonConfig.napAfter() && modeTicks % 20 == 0 && modeLength - modeTicks > 3 * GETS_UP
+                && random.nextDouble() < YoungDragonConfig.napChance() && !wanted()) napNow();
+    }
+
+    /** Something is better than sleep: its food held out, or whoever fed it walking off. */
+    private boolean wanted() {
+        return offeredBy() != null || leftBehind() != null;
     }
 
     /** Curls up where it sits. Public for tests and films. */
     public void napNow() {
         if (mode() != PERCH_MODE) return;
         napping = true;
+        napped = 0;
+        awake = 0;
         mannerNow();
     }
 
-    /** How near someone must hold its food for it to beg, and ticks before it does again. */
-    private static final double BEG_RANGE = 14;
-    private static final int BEGS = 110;
+    /** Who near it holds its food out, if anyone. */
+    @Nullable
+    private Player offeredBy() {
+        return level().getNearestPlayer(getX(), getY(), getZ(), YoungDragonConfig.begRange(), e -> e instanceof Player pl && !pl.isSpectator() && (offering(pl) || isCalm() && holdsFood(pl)));
+    }
 
     /** Its food in reach: mouth open, wings shivering, until it gets it. */
     private void beg() {
-        Player p = level().getNearestPlayer(getX(), getY(), getZ(), BEG_RANGE, e -> e instanceof Player pl && !pl.isSpectator() && (offering(pl) || isCalm() && holdsFood(pl)));
-        if (p == null) return;
-        begAgain = BEGS;
+        if (offeredBy() == null) return;
+        begAgain = YoungDragonConfig.begEvery();
         playAction("beg");
         playSound(io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_AMBIENT.get(), 1.0F, 1.35F);
     }
@@ -729,6 +753,10 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
             YoungDragons.onHurt((ServerLevel) level(), this, p);
             calmUntil = 0; // a hurt undoes any trust a meal bought
             if (mode() != LEAVE_MODE && isAlive()) fleeFrom(p);
+        }
+        if (hurt && !level().isClientSide) {
+            napping = false; // whatever hurt it, it does not sleep through it
+            mannerNow();
             playAction("hurt");
         }
         return hurt;

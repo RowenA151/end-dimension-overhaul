@@ -321,6 +321,31 @@ public final class YoungDragonGameTests {
                 .thenSucceed();
     }
 
+    /** Asleep it still flinches awake at any blow, and gets up when whoever fed it walks off. */
+    @GameTest(template = "empty27", batch = "young15", timeoutTicks = 200)
+    public static void aNappingYoungDragonIsWokenByWhatMatters(GameTestHelper h) {
+        YoungDragon d = sitting(h);
+        d.sit(4000);
+        d.napNow();
+        d.hurt(d.damageSources().generic(), 1);
+        h.assertTrue(!d.isAsleep(), "it slept through a blow");
+        var p = h.makeMockServerPlayerInLevel();
+        p.moveTo(d.getX() + 2, d.getY(), d.getZ());
+        d.feed(h.getLevel(), p, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CHORUS_FRUIT));
+        d.napNow();
+        h.startSequence()
+                .thenExecuteAfter(30, () -> {
+                    h.assertTrue(d.isAsleep(), "it does not sleep beside whoever fed it");
+                    p.moveTo(d.getX() + 24, d.getY(), d.getZ());
+                })
+                .thenExecuteAfter(15, () -> h.assertTrue(!d.isAsleep(), "it sleeps on while whoever fed it walks off"))
+                .thenExecute(() -> {
+                    d.discard();
+                    p.discard();
+                })
+                .thenSucceed();
+    }
+
     /** It pounces at a small creature in play, hurting nothing, and sits again where it came down. */
     @GameTest(template = "empty27", batch = "young9", timeoutTicks = 200)
     public static void aYoungDragonPouncesInPlay(GameTestHelper h) {
