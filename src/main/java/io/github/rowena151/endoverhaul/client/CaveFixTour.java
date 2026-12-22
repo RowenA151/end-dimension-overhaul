@@ -65,7 +65,7 @@ final class CaveFixTour {
                     Minecraft.getInstance().options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
-        for (String part : List.of("heart", "lantern", "crystal", "grotto", "dun", "trap")) {
+        for (String part : List.of("heart", "lantern", "crystal", "grotto", "dun", "trap", "fight")) {
             String p = "cvf-" + part;
             if (onlys.stream().noneMatch(o -> o.startsWith(p) || p.startsWith(o))) continue;
             switch (part) {
@@ -74,6 +74,7 @@ final class CaveFixTour {
                 case "crystal" -> cave(sink, UnderBiomes.CRYSTAL_HOLLOW, part);
                 case "grotto" -> cave(sink, UnderBiomes.WEEPING_GROTTO, part);
                 case "dun" -> arenas(sink, onlys);
+                case "fight" -> fights(sink);
                 default -> traps(sink);
             }
         }
@@ -453,6 +454,7 @@ final class CaveFixTour {
                 p.onUpdateAbilities();
                 if (k == 0 && be.hazards().traps().isEmpty()) {
                     boolean ok = be.tryStart(p, net.minecraft.world.item.ItemStack.EMPTY, io.github.rowena151.endoverhaul.dungeon.DungeonThemes.byId("endoverhaul:hollow_pith_quiet").orElseThrow());
+                    be.arriveNow(end);
                     be.liveMobs().forEach(net.minecraft.world.entity.Entity::discard);
                     EndOverhaul.LOGGER.info("TOUR cvf quiet pith started {}, {} traps", ok, be.hazards().traps().size());
                 }
@@ -476,6 +478,51 @@ final class CaveFixTour {
                 freezeIn = k == 3 ? DungeonConfig.beamWarnTicks() + 3 : DungeonConfig.beamWarnTicks() * 2 / 3;
             });
             sink.add("cvf-trap-" + shots[k], List.of(), 20, () -> player().setGameMode(net.minecraft.world.level.GameType.SPECTATOR));
+        }
+    }
+
+    /** The arena fights: squads marked and stepping out, the last wave's leader, and each kind of strike marked and landing. */
+    private static void fights(VisualPassTour.Sink sink) {
+        record Shot(String name, ArenaStyle style, String theme, int wave, int freeze, io.github.rowena151.endoverhaul.dungeon.DungeonHazards.Kind kind) {}
+        var pulse = io.github.rowena151.endoverhaul.dungeon.DungeonHazards.Kind.PULSE;
+        var fall = io.github.rowena151.endoverhaul.dungeon.DungeonHazards.Kind.FALL;
+        var lift = io.github.rowena151.endoverhaul.dungeon.DungeonHazards.Kind.LIFT;
+        int warn = DungeonConfig.arriveWarnTicks();
+        List<Shot> shots = List.of(new Shot("marks", ArenaStyle.CHAIN_FORGE, "chain_forge_alive", 0, warn * 2 / 3, null), new Shot("squad", ArenaStyle.CHAIN_FORGE, "chain_forge_alive", 0, warn + 8, null),
+                new Shot("leader-mark", ArenaStyle.CHAIN_FORGE, "chain_forge_alive", 2, 60 + warn * 2 / 3, null), new Shot("leader", ArenaStyle.CHAIN_FORGE, "chain_forge_alive", 2, 60 + warn + 20, null),
+                new Shot("pulse-warn", ArenaStyle.CHAIN_FORGE, "chain_forge_alive", 1, 24, pulse), new Shot("pulse", ArenaStyle.CHAIN_FORGE, "chain_forge_alive", 1, DungeonConfig.pulseWarnTicks() + 16, pulse),
+                new Shot("fall-mark", ArenaStyle.FALLEN_SPIRE, "fallen_spire_alive", 1, 18, fall), new Shot("fall", ArenaStyle.FALLEN_SPIRE, "fallen_spire_alive", 1, DungeonConfig.fallWarnTicks() - 5, fall),
+                new Shot("lift-mark", ArenaStyle.SPOREHALL, "sporehall_alive", 1, 20, lift), new Shot("lift", ArenaStyle.SPOREHALL, "sporehall_alive", 1, DungeonConfig.liftWarnTicks() - 1, lift));
+        ArenaStyle before = null;
+        for (Shot sh : shots) {
+            boolean moved = sh.style() != before;
+            before = sh.style();
+            sink.add("cvf-fight-" + sh.name() + "-go", List.of(), moved ? 320 : 20, () -> {
+                server.tickRateManager().setFrozen(false);
+                player().setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                player().getAbilities().flying = true;
+                player().onUpdateAbilities();
+                BlockPos c = core(sh.style());
+                if (c != null) view(Vec3.atBottomCenterOf(c).add(0, 1, 0), 10.5, 4, 5, 200);
+            });
+            sink.add("cvf-fight-" + sh.name() + "-start", List.of(), 130, () -> {
+                BlockPos c = core(sh.style());
+                if (c == null || !(end.getBlockEntity(c) instanceof TrialCoreBlockEntity be)) return;
+                long now = end.getGameTime();
+                be.liveMobs().forEach(net.minecraft.world.entity.Entity::discard);
+                be.run().restore(io.github.rowena151.endoverhaul.dungeon.TrialRun.Phase.IDLE, 0, 0, 0, 0, false, java.util.Set.of(), java.util.Map.of());
+                var t = io.github.rowena151.endoverhaul.dungeon.DungeonThemes.byId("endoverhaul:" + sh.theme()).orElseThrow();
+                // a run of only the wave wanted, so that it comes first
+                var one = new io.github.rowena151.endoverhaul.dungeon.ThemeTable.Theme(t.id(), t.biomes(), t.life(), t.weight(), List.of(t.waves().get(sh.wave())), t.loot(), t.hazards());
+                EndOverhaul.LOGGER.info("TOUR cvf fight {} started {}", sh.name(), be.tryStart(player(), net.minecraft.world.item.ItemStack.EMPTY, one));
+                if (sh.kind() == pulse) be.hazards().mark(end, pulse, Vec3.atBottomCenterOf(c), DungeonConfig.pulseWarnTicks());
+                else if (sh.kind() != null)
+                    for (int i = 0; i < 3; i++)
+                        be.hazards().mark(end, sh.kind(), Vec3.atBottomCenterOf(c.offset(i == 0 ? 4 : i == 1 ? -4 : 1, 0, i == 0 ? 2 : i == 1 ? 3 : -5)),
+                                (sh.kind() == fall ? DungeonConfig.fallWarnTicks() : DungeonConfig.liftWarnTicks()) + i * 4);
+                freezeIn = sh.freeze();
+            });
+            sink.add("cvf-fight-" + sh.name(), List.of(), 20, () -> player().setGameMode(net.minecraft.world.level.GameType.SPECTATOR));
         }
     }
 }
