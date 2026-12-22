@@ -106,7 +106,7 @@ public final class DrifterLeap {
 
     /**
      * What a rider does with a glide besides looking. {@code grip} is how quickly it answers (1 plain, more with a saddle);
-     * {@code tuck} above 1 folds the fins: it plunges, up to that many times faster; {@code brake} (0..1) spreads them
+     * {@code tuck} above 1 folds the fins once tipped down ({@link #fold}): it plunges, up to that many times faster; {@code brake} (0..1) spreads them
      * against the air: it slows, to set down where it is wanted; {@code swoop} is the share of the speed gathered in a dive
      * that nose up turns into climb (0: it only flattens out).
      */
@@ -114,11 +114,16 @@ public final class DrifterLeap {
         public static final Trim NONE = new Trim(1.0, 1.0, 0.0, 0.0);
     }
 
+    /** How far (0..1) a sprinting rider's Drifter folds its fins at {@code dive}: level not at all, for a rider who sprinted up to the leap still holds sprint. */
+    public static double fold(double dive) {
+        return Math.clamp(dive / 0.15, 0.0, 1.0);
+    }
+
     /** As {@link #glide(double, double, double, double, double, double, double, double)}, trimmed. Height a swoop wins is always less than its dive lost. */
     public static double[] glide(double vx, double vy, double vz, double yaw, double dive, double cruise, double ratio, double diveSpeed, Trim trim) {
         double want = cruise * (dive > 0 ? 1 + (diveSpeed - 1) * dive : 1 + 0.4 * dive), ease = Math.min(0.5, 0.08 * trim.grip);
-        boolean tucked = trim.tuck > 1.0 && dive >= 0;
-        if (tucked) want *= 1 + (trim.tuck - 1) * (0.4 + 0.6 * dive);
+        double fold = trim.tuck > 1.0 ? fold(dive) : 0.0;
+        want *= 1 + (trim.tuck - 1) * (0.4 + 0.6 * dive) * fold;
         want *= 1 - 0.65 * trim.brake;
         double spare = Math.hypot(vx, vz) - cruise * 1.1;
         boolean swoops = dive < 0 && spare > 0 && trim.swoop > 0 && trim.brake <= 0;
@@ -126,7 +131,7 @@ public final class DrifterLeap {
         double x = vx + (-Math.sin(yaw) * want - vx) * ease, z = vz + (Math.cos(yaw) * want - vz) * ease;
         double speed = Math.hypot(x, z), stall = Math.min(2.0, Math.max(1.0, cruise / Math.max(speed, 1.0E-6)));
         double sink = cruise / Math.max(1.0, ratio) * (dive > 0 ? 1 + 3 * dive : 1 + 0.6 * dive) * stall;
-        if (tucked) sink *= 2.2;
+        sink *= 1 + 1.2 * fold;
         if (trim.brake > 0) sink = Math.min(sink, cruise / Math.max(1.0, ratio)); // fins spread: slow, not stalling
         if (swoops) return new double[] {x, vy + (spare * trim.swoop * -dive - vy) * (vy < 0 ? 0.25 : 0.12), z};
         return new double[] {x, vy + (-sink - vy) * 0.1, z};

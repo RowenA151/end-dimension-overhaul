@@ -114,6 +114,8 @@ class DrifterLeapTest {
                     assertTrue(down[1] + up[2] < 0, "after " + d + " ticks down at " + tip + " it swoops above where it began: " + (down[1] + up[2]));
                 }
         double[] braked = trimmed(new double[] {0, -0.25, 0.5}, 0.0, trim(1, 0.7), 40), level = trimmed(new double[] {0, -0.25, 0.5}, 0.0, trim(1, 0), 40);
+        // Still holding sprint from the run-up, looking ahead: the long glide, not a plunge.
+        assertEquals(level[1], trimmed(new double[] {0, -0.25, 0.5}, 0.0, trim(1.7, 0), 40)[1], 1.0E-9);
         assertTrue(braked[0] < level[0] * 0.65 && braked[1] >= level[1] - 0.5, "braking does not slow it: " + braked[0]);
     }
 

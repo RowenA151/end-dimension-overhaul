@@ -595,9 +595,9 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
                 back ? Math.min(1.0, GravityConfig.drifterGlideBrake() * (isChorusSaddled() ? 1.25 : 1.0)) : 0.0, GravityConfig.drifterSwoop());
     }
 
-    /** Its rider holds sprint (in a glide: fins folded). */
+    /** Its rider looks down and holds sprint (in a glide: fins folded). */
     public boolean plunging() {
-        return getControllingPassenger() instanceof Player p && p.isSprinting();
+        return getControllingPassenger() instanceof Player p && p.isSprinting() && DrifterLeap.fold(DrifterLeap.dive(p.getXRot())) > 0;
     }
 
     /**
@@ -654,7 +654,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             new RidingLessons.Step("saddle", p -> isLarge() && !io.github.rowena151.endoverhaul.mount.Mounts.steers(this) && RidingLessons.pushing(p), null, 0),
             new RidingLessons.Step("drifter.ashore", p -> RidingLessons.jumping(p) && fed() <= 0 && onLand(), null, 0),
             new RidingLessons.Step("drifter.glide", p -> aloft() && sinkingUnderRider(), p -> aloft() && sinkingUnderRider() && Math.abs(p.getXRot()) > 25.0F, 15),
-            new RidingLessons.Step("drifter.plunge", p -> aloft() && sinkingUnderRider(), p -> aloft() && p.isSprinting(), 10, RidingLessons.FORWARD, RidingLessons.SPRINT),
+            new RidingLessons.Step("drifter.plunge", p -> aloft() && sinkingUnderRider(), p -> aloft() && plunging(), 10, RidingLessons.FORWARD, RidingLessons.SPRINT),
             new RidingLessons.Step("drifter.brake", p -> aloft() && sinkingUnderRider(), p -> aloft() && p.zza < 0, 10, RidingLessons.BACK),
             new RidingLessons.Step("drifter.swim", p -> getControllingPassenger() == p && inWater(), p -> inWater() && RidingLessons.forward(p) && Math.abs(p.getXRot()) > 25.0F, 15),
             new RidingLessons.Step("go", p -> getControllingPassenger() == p && !aloft(), RidingLessons::forward, 20, RidingLessons.FORWARD),
