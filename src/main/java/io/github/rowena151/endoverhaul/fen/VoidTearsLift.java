@@ -45,7 +45,7 @@ public final class VoidTearsLift {
         return n;
     }
 
-    /** Whether at least {@code least} blocks of the column of tears through {@code pos} stand alone, with no tears beside them: a fall, not a pool. */
+    /** Whether at least {@code least} blocks of the column of tears through {@code pos} stand alone, with no still tears beside them: a fall, not a pool. (A fall something disturbed spills sideways; it is still a fall.) */
     public static boolean fall(Level level, BlockPos pos, int least) {
         int n = alone(level, pos) ? 1 : 0;
         for (int step = -1; step <= 1; step += 2) {
@@ -56,7 +56,10 @@ public final class VoidTearsLift {
     }
 
     private static boolean alone(Level level, BlockPos pos) {
-        for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) if (tears(level.getBlockState(pos.relative(d)))) return false;
+        for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            BlockState s = level.getBlockState(pos.relative(d));
+            if (tears(s) && s.getFluidState().isSource()) return false;
+        }
         return true;
     }
 

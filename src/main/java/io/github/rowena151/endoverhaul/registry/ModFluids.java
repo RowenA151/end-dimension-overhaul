@@ -25,7 +25,13 @@ public final class ModFluids {
                     .lightLevel(2).canSwim(true).canDrown(false).canExtinguish(true).supportsBoating(false)
                     .motionScale(0.002).fallDistanceModifier(0F)
                     .sound(net.neoforged.neoforge.common.SoundActions.BUCKET_FILL, net.minecraft.sounds.SoundEvents.BUCKET_FILL)
-                    .sound(net.neoforged.neoforge.common.SoundActions.BUCKET_EMPTY, net.minecraft.sounds.SoundEvents.BUCKET_EMPTY)));
+                    .sound(net.neoforged.neoforge.common.SoundActions.BUCKET_EMPTY, net.minecraft.sounds.SoundEvents.BUCKET_EMPTY)) {
+        /** Players only: a mob that could swim would float on the tear sea for good instead of sinking out of the world. */
+        @Override
+        public boolean canSwim(net.minecraft.world.entity.Entity entity) {
+            return entity instanceof net.minecraft.world.entity.player.Player;
+        }
+    });
 
     private static BaseFlowingFluid.Properties props() {
         return new BaseFlowingFluid.Properties(VOID_TEARS_TYPE, ModFluids.VOID_TEARS, ModFluids.FLOWING_VOID_TEARS)
