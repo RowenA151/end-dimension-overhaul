@@ -63,6 +63,9 @@ public class LifeParticle extends TextureSheetParticle {
     public record Provider(SpriteSet sprites, boolean waking) implements ParticleProvider<SimpleParticleType> {
         @Override
         public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double vx, double vy, double vz) {
+            // Sent whatever the distance, so the Particles setting is asked here.
+            var shown = net.minecraft.client.Minecraft.getInstance().options.particles().get();
+            if (shown == net.minecraft.client.ParticleStatus.MINIMAL || shown == net.minecraft.client.ParticleStatus.DECREASED && level.random.nextBoolean()) return null;
             return new LifeParticle(level, x, y, z, sprites, waking);
         }
     }

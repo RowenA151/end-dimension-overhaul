@@ -15,7 +15,7 @@ import net.minecraft.world.level.Level;
 /**
  * Dev-only stops for life catch-up (Dec 21): an alive fen and an alive Grove pocket, the same views while their domain
  * dies (abandoned: its life gone at once) and the loaded land greys a patch at a time, then while it comes back. The
- * player stays a spectator the whole time (no random ticks run near a spectator: only catch-up changes the land). Paces
+ * player hangs in the air in creative, with random ticks as fast as the pace, so blocks turning ahead of the front show. Paces
  * are sped up tenfold with {@code /endoverhaul life pace 0.1}. Run with {@code scripts/tour.sh life}.
  */
 final class LifeTour {
@@ -32,8 +32,8 @@ final class LifeTour {
         Domain d = EndBiomes.domainNear(l, fen[0], fen[1]);
         int[] at = FenTour.focus(end, fen);
         EndOverhaul.LOGGER.info("TOUR life: fen focus {} in domain {}", java.util.Arrays.toString(at), d);
-        sink.add("life-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "effect clear @s", "gamerule doMobSpawning false",
-                "gamerule randomTickSpeed 0", "endoverhaul life pace 0.1"), 40, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true));
+        sink.add("life-go", List.of("gamerule sendCommandFeedback false", "gamemode creative @s", "attribute @s minecraft:generic.gravity base set 0", "time set noon", "effect clear @s", "gamerule doMobSpawning false",
+                "gamerule randomTickSpeed 30", "endoverhaul life pace 0.1"), 40, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true));
         views(sink, at, "life-1-alive-", 300);
         sink.add("life-2-slain", List.of("endoverhaul domain set " + d.cell().i() + " " + d.cell().j() + " abandoned"), 20, null);
         front(sink, at, "life-3-dying-");
@@ -41,7 +41,7 @@ final class LifeTour {
         sink.add("life-5-return", List.of("endoverhaul domain set " + d.cell().i() + " " + d.cell().j() + " active"), 20, null);
         front(sink, at, "life-6-reviving-");
         views(sink, at, "life-7-revived-", 1500);
-        sink.add("life-restore", List.of("endoverhaul life pace 1", "gamerule randomTickSpeed 3"), 10, null);
+        sink.add("life-restore", List.of("endoverhaul life pace 1", "gamerule randomTickSpeed 3", "attribute @s minecraft:generic.gravity base set 0.08", "gamemode spectator @s"), 10, null);
     }
 
     /** The front crossing the fen: the same view from above every five seconds, then one from the ground. */

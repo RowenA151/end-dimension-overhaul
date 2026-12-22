@@ -364,7 +364,8 @@ public final class LifeCatchup {
             chunk.setData(ModLife.CHUNK_LIFE.get(), new ChunkLife(target, key, target, 0, -1));
             return;
         }
-        boolean dying = LifeLook.dying(shown, target);
+        // Part way, what the land was turning to counts too: life back before it was all grey is life coming back.
+        boolean dying = LifeLook.dying(partial ? data.target() : shown, target);
         double minutes = env.minutes(fresh, dying);
         if (redo && target == shown && !partial) minutes = 0; // a clock ran out (coral): look the chunk over at once
         int progress = !fresh && data.target() == target && data.catchingUp() ? data.progress() : 0;
@@ -380,8 +381,8 @@ public final class LifeCatchup {
                 speed /= paceScale; // the test pace: the front keeps its width
                 order = front.order(chunk.getPos().x, chunk.getPos().z, dying, speed, duration);
                 start = now + front.delay(chunk.getPos().x, chunk.getPos().z, dying, speed, LifeCatchupConfig.frontSpan());
-                // Its target moved on while it waited (a fading domain): it does not wait again.
-                if (job != null && job.dying == dying && job.progress == 0) start = Math.min(start, job.start);
+                // Its target moved on (a fading domain) after the front had come, or while it waited: it does not wait again.
+                if (job != null && job.dying == dying) start = job.progress > 0 ? now : Math.min(start, job.start);
             }
         }
         job = new Job(pos, target, start, duration, dying, mask, order != null ? order : CatchupPace.order(pos));
@@ -538,6 +539,14 @@ public final class LifeCatchup {
             it.remove();
         }
         st.sweep = null;
+    }
+
+    /**
+     * Whether a catch-up has the chunk at {@code pos} in hand, under way or waiting for its front: the blocks' own random
+     * ticks then leave their look alone, or they would turn at random ahead of it. Server thread only.
+     */
+    public static boolean holds(ServerLevel level, BlockPos pos) {
+        return catchingUp(level, new ChunkPos(pos));
     }
 
     /** Whether a catch-up is under way in this chunk. */

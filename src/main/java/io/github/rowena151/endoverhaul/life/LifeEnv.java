@@ -128,8 +128,8 @@ public interface LifeEnv extends LifeRules.Where {
             double e = l.settings().endScale(), x = at.getX() / e, z = at.getZ() / e;
             Domain d = Domains.nearestEdge(l, x, z);
             // Past a domain's reach (a clutch or Heart Hollow out in the Wastes) no dragon is the cause.
-            if (d == null || d.distance(x, z) > d.radius() * 1.1) return null;
-            return new LifeFront(d.centerX() * e, d.centerZ() * e, d.radius() * e);
+            if (d == null || d.distance(x, z) > d.radius() * io.github.rowena151.endoverhaul.config.EndOverhaulConfig.lifeShape().cutoff() + 16 / e) return null;
+            return new LifeFront(d.centerX() * e, d.centerZ() * e, d.radius() * e * io.github.rowena151.endoverhaul.config.EndOverhaulConfig.lifeShape().cutoff());
         }
 
         @Override
