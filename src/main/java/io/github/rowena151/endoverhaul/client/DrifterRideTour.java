@@ -34,7 +34,7 @@ final class DrifterRideTour {
     /** Client: ticks jump is still held, whether forward is held, the look, and the flight's record. */
     private static volatile int jumpTicks;
     private static volatile boolean forward, back, sprint, track, riding;
-    private static volatile float look, yaw;
+    private static volatile float look, yaw, turn;
     /** A film: no second rider. */
     private static boolean alone;
     private static double startY, peak, lastY, topX, topZ;
@@ -105,14 +105,22 @@ final class DrifterRideTour {
             server.execute(() -> mount.setFed(0));
             view(CameraType.THIRD_PERSON_BACK);
             jumpTicks = 40;
+            track = true;
         });
         sink.add("clip-glide", List.of(), 70, () -> roll("2-glide"));
         sink.add("clip-glide-front", List.of(), 44, () -> {
             view(CameraType.THIRD_PERSON_FRONT);
             roll("3-front");
         });
+        sink.add("clip-turn", List.of(), 36, () -> {
+            view(CameraType.THIRD_PERSON_BACK);
+            turn = -2.5F;
+            roll("3-turn");
+        });
+        sink.add("clip-turn-back", List.of(), 36, () -> turn = 2.5F);
         sink.add("clip-plunge", List.of(), 34, () -> {
             view(CameraType.THIRD_PERSON_BACK);
+            turn = 0.0F;
             look = 45.0F;
             forward = sprint = true;
             roll("4-plunge");
@@ -124,6 +132,8 @@ final class DrifterRideTour {
         });
         sink.add("clip-lake", List.of(), 900, () -> {
             cut();
+            track = false;
+            turn = 0.0F;
             look = 0.0F;
             riding = false;
             mount.ejectPassengers();
@@ -218,6 +228,7 @@ final class DrifterRideTour {
         mc.options.keyUp.setDown(forward);
         mc.options.keyDown.setDown(back);
         mc.options.keySprint.setDown(sprint);
+        yaw += turn;
         mc.player.setYRot(yaw);
         mc.player.setXRot(look);
         if (!track || !(mc.player.getVehicle() instanceof VoidDrifter d)) return;
@@ -259,6 +270,10 @@ final class DrifterRideTour {
                     BlockPos b = sea.offset(dx, y, dz);
                     if (!end.getBlockState(b).isAir()) end.setBlock(b, Blocks.AIR.defaultBlockState(), 2);
                 }
+        if (alone) // room for the film's turn to the left
+            for (BlockPos b : BlockPos.betweenClosed(sea.offset(-40, 85, 30), sea.offset(70, 130, 125))) {
+                if (!end.getBlockState(b).isAir()) end.setBlock(b, Blocks.AIR.defaultBlockState(), 2);
+            }
         // A curtain of strands 16 ahead (wide, for it drifts a little before the client is aboard), hung from 60 up down to 20 up: the leap passes about 40 up there.
         for (int dx = -12; dx <= 12; dx++) {
             end.setBlock(sea.offset(dx, 60, 16), Blocks.END_STONE.defaultBlockState(), 2);
