@@ -28,7 +28,8 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private static final ResourceKey<net.minecraft.world.level.storage.loot.LootTable> URN_LOOT = ResourceKey.create(
-            net.minecraft.core.registries.Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id("pots/elder_aerie"));
+            net.minecraft.core.registries.Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id("pots/elder_aerie")),
+            MOULT_LOOT = ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id("pots/moult"));
 
     /** Cost counters for the smoke test's report: [chunks, nanos, chunks with a shape, nanos in those, blocks set]. */
     public static final java.util.concurrent.atomic.AtomicLongArray STATS = new java.util.concurrent.atomic.AtomicLongArray(5);
@@ -77,7 +78,8 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
                     core.setGround(SkyLayout.Biome.HIGH_ROOST.id); // its themes are the Roost's own, whatever a pack does to the biome there
                     core.setWild(); // like the other dungeons with no gate home, it pays no Threshold Keys
                 }
-                if (m == SkyShapes.Mat.URN) net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, ctx.random(), p.immutable(), URN_LOOT);
+                if (m == SkyShapes.Mat.URN) net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, ctx.random(), p.immutable(),
+                        s instanceof SkyMoult.MoultShape ? MOULT_LOOT : URN_LOOT);
                 any[0] = true;
                 n[0]++;
             });
@@ -139,6 +141,9 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
             case TRIAL_VAULT_WEST -> vault(Direction.WEST);
             case URN -> io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState();
             case CHAIN -> Blocks.CHAIN.defaultBlockState();
+            case SLOUGH -> io.github.rowena151.endoverhaul.registry.ModMoult.DRAGON_SLOUGH.get().defaultBlockState();
+            case TATTERS -> io.github.rowena151.endoverhaul.registry.ModMoult.SLOUGH_TATTERS.get().defaultBlockState().setValue(SloughTattersBlock.TIP, false);
+            case TATTERS_TIP -> io.github.rowena151.endoverhaul.registry.ModMoult.SLOUGH_TATTERS.get().defaultBlockState();
             case SPORE_PUFF -> io.github.rowena151.endoverhaul.registry.ModPatchBiomes.SPORE_PUFF.get().defaultBlockState();
             case WYRM_EGG -> io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get().defaultBlockState()
                     .setValue(io.github.rowena151.endoverhaul.entity.WyrmEggBlock.FRESH, true);

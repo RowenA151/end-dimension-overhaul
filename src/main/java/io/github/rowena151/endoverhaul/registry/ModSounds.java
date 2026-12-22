@@ -271,6 +271,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SKY_MOOD = reg("ambient.sky.mood");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_ROOST_ADDITIONS = reg("ambient.roost.additions");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_HALO_ADDITIONS = reg("ambient.halo.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_MOULT_ADDITIONS = reg("ambient.moult.additions");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_CRADLE_ADDITIONS = reg("ambient.cradle.additions");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SHOALS_ADDITIONS = reg("ambient.shoals.additions");
 
@@ -300,6 +301,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_BREACH_LOOP = reg("ambient.breach.loop");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_ROOST_LOOP = reg("ambient.roost.loop");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_HALO_LOOP = reg("ambient.halo.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_MOULT_LOOP = reg("ambient.moult.loop");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_CRADLE_LOOP = reg("ambient.cradle.loop");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SHOALS_LOOP = reg("ambient.shoals.loop");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_OBSIDIAN_ADDITIONS = reg("ambient.obsidian.additions");
@@ -468,6 +470,9 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> GRAVITY_CRYSTAL_RELEASE = reg("item.gravity_crystal.release");
     public static final DeferredHolder<SoundEvent, SoundEvent> SKY_CATCH = reg("sky.catch");
     public static final DeferredHolder<SoundEvent, SoundEvent> SKY_GUST = reg("sky.gust");
+    /** The Moult (docs/22): a skin slipped off, an empty one falling in, a dragon rubbing off its own. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SECOND_SKIN_SLIP = reg("item.second_skin.slip"), SECOND_SKIN_SAG = reg("item.second_skin.sag"),
+            SKY_DRAGON_MOULT = reg("entity.sky_dragon.moult");
     public static final DeferredHolder<SoundEvent, SoundEvent> SKY_STAR = reg("sky.star");
     public static final DeferredHolder<SoundEvent, SoundEvent> BREATHBLOOM_GIVE = reg("block.breathbloom.give");
     public static final DeferredHolder<SoundEvent, SoundEvent> WELL_ANSWER = reg("block.well.answer");
@@ -594,6 +599,7 @@ public final class ModSounds {
     public static final SoundType SHELF_CRYSTAL = blockSet("shelf_crystal");
     public static final SoundType GRAVITY_CRYSTAL = blockSet("gravity_crystal");
     public static final SoundType HOARD_CRYSTAL = blockSet("hoard_crystal");
+    public static final SoundType DRAGON_SLOUGH = blockSet("dragon_slough");
     public static final SoundType STORMGLASS = blockSet("stormglass");
     public static final SoundType LATTICE_GLASS = blockSet("lattice_glass");
     public static final SoundType DIMENSIONAL_TEAR = blockSet("dimensional_tear");

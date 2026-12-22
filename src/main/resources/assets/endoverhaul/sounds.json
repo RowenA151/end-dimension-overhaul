@@ -1036,6 +1036,14 @@
       }
     ]
   },
+  "music.end.sky_old_skins": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/sky_old_skins",
+        "stream": true
+      }
+    ]
+  },
   "music.end.sky_loose_stars": {
     "sounds": [
       {
@@ -7154,6 +7162,120 @@
       "endoverhaul:block/trial_core/crystal1",
       "endoverhaul:block/trial_core/crystal2",
       "endoverhaul:block/trial_core/crystal3"
+    ]
+  },
+  "ambient.moult.loop": {
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/moult/loop",
+        "stream": true,
+        "volume": 0.251
+      }
+    ]
+  },
+  "ambient.moult.additions": {
+    "subtitle": "subtitles.endoverhaul.ambient.moult.additions",
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/moult/additions1",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/moult/additions2",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/moult/additions3",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/moult/additions4",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/moult/additions5",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:ambient/moult/additions6",
+        "volume": 0.251
+      },
+      {
+        "name": "endoverhaul:entity.sky_dragon.flap",
+        "type": "event",
+        "volume": 0.12,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "item.second_skin.slip": {
+    "subtitle": "subtitles.endoverhaul.item.second_skin.slip",
+    "sounds": [
+      "endoverhaul:item/second_skin/slip1",
+      "endoverhaul:item/second_skin/slip2",
+      "endoverhaul:item/second_skin/slip3"
+    ]
+  },
+  "item.second_skin.sag": {
+    "subtitle": "subtitles.endoverhaul.item.second_skin.sag",
+    "sounds": [
+      "endoverhaul:item/second_skin/sag1",
+      "endoverhaul:item/second_skin/sag2"
+    ]
+  },
+  "block.dragon_slough.break": {
+    "sounds": [
+      "endoverhaul:block/dragon_slough/break1",
+      "endoverhaul:block/dragon_slough/break2",
+      "endoverhaul:block/dragon_slough/break3",
+      "endoverhaul:block/dragon_slough/break4"
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.dragon_slough.step": {
+    "sounds": [
+      "endoverhaul:block/dragon_slough/step1",
+      "endoverhaul:block/dragon_slough/step2",
+      "endoverhaul:block/dragon_slough/step3",
+      "endoverhaul:block/dragon_slough/step4",
+      "endoverhaul:block/dragon_slough/step5"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.dragon_slough.place": {
+    "sounds": [
+      "endoverhaul:block/dragon_slough/break1",
+      "endoverhaul:block/dragon_slough/break2",
+      "endoverhaul:block/dragon_slough/break3",
+      "endoverhaul:block/dragon_slough/break4"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.dragon_slough.hit": {
+    "sounds": [
+      "endoverhaul:block/dragon_slough/step1",
+      "endoverhaul:block/dragon_slough/step2",
+      "endoverhaul:block/dragon_slough/step3",
+      "endoverhaul:block/dragon_slough/step4",
+      "endoverhaul:block/dragon_slough/step5"
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.dragon_slough.fall": {
+    "sounds": [
+      "endoverhaul:block/dragon_slough/step1",
+      "endoverhaul:block/dragon_slough/step2",
+      "endoverhaul:block/dragon_slough/step3",
+      "endoverhaul:block/dragon_slough/step4",
+      "endoverhaul:block/dragon_slough/step5"
+    ]
+  },
+  "entity.sky_dragon.moult": {
+    "subtitle": "subtitles.endoverhaul.entity.sky_dragon.moult",
+    "sounds": [
+      "endoverhaul:entity/sky_dragon/moult1",
+      "endoverhaul:entity/sky_dragon/moult2",
+      "endoverhaul:entity/sky_dragon/moult3"
     ]
   }
 }

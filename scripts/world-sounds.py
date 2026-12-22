@@ -196,6 +196,12 @@ def _(R, n):  # wind softened by nests
     return both(lambda s: lowpass(air("air_grass", n, s, 0.6, 0.9), 700)) * swell(R, n, 0.2, 0.7) + 0.4 * both(lambda s: lowpass(air("air_leaves", n, s, 0.45, 0.9), 900)) * swell(R, n, 0.3, 1)
 
 
+@bed("ambient.moult.loop", -54)
+def _(R, n):  # wind in a hundred hung skins: it goes over them, and they stir after it
+    wind = swell(R, n, 0.2, 0.75)
+    return both(lambda s: band(air("air_window", n, s, 0.7, 0.4), 120, 900)) * wind + 0.5 * both(lambda s: band(air("air_leaves", n, s, 0.38, 0.8), 300, 2600)) * wind ** 2 + 0.16 * both(lambda s: lowpass(air("blown_bottle", n, s, 0.3, 0.9), 420)) * swell(R, n, 0.15, 1)
+
+
 @bed("ambient.shoals.loop", -56)
 def _(R, n):  # air rolling in over cloud, as slow as surf
     return both(lambda s: lowpass(air("water_shore", n, s, 0.35, 0.2), 700)) + 0.4 * both(lambda s: lowpass(air("air_desert", n, s, 0.6, 0.9), 500)) * swell(R, n, 0.15, 0.8)
@@ -371,6 +377,15 @@ def _(R, v):
     if v < 3:  # twigs under a turning weight
         return far(R, shape(rec("bough", pick(v, 1.0, 4.0, 6.0), 1.4, 0.8), [(0, 0.3), (0.4, 1), (1, 0)]), 1, 0.3)
     return far(R, lowpass(shape(rec("pigeon_wings", 0.3 + 1.4 * (v - 3), 1.2, 0.55), [(0, 0), (0.3, 1), (1, 0)]), 1600), 1.2, 0.4)
+
+
+@sound("ambient.moult.additions", -40, 6, "Shed skins stir", also=[("endoverhaul:entity.sky_dragon.flap", 0.12, 0.6)])
+def _(R, v):
+    if v < 3:  # a sheet fills, holds and lets go
+        return far(R, shape(mix((rec("velvet_bag", 0.2 + 0.7 * v, 1.0, 0.5), 0, 1), (rec("cloth_rip", 0.7 + 0.5 * v, 0.6, 0.36), 0.5, 0.3)), [(0, 0), (0.35, 1), (1, 0)]), 1.4, 0.45, 1500)
+    if v < 5:  # the draught down the hollow hide
+        return far(R, shape(rec("blown_bottle", 0.4 + 0.6 * (v - 3), 3.0, pick(v - 3, 0.34, 0.29)), [(0, 0), (0.5, 1), (1, 0)]), 3, 0.8, 900, 1200)
+    return far(R, hits(R, "leaf_crush", 7, 0.12, 0.3, 0.55), 1.2, 0.4)
 
 
 @sound("ambient.shoals.additions", -42, 5, "Air sighs over the shoals", also=[("endoverhaul:entity.sky_dragon.flap", 0.08, 0.5)])
@@ -550,6 +565,16 @@ def _(R, v):
 @sound("item.void_mote.release", -21, 3, "Void Mote slips free")
 def _(R, v):
     return ring(R, [("cork", 1.1, 0, 0.9), ("tiny_chimes_a", 1.2 + 0.06 * v, 0.08, 0.5)], 1.0, 0.4)
+
+
+@sound("item.second_skin.slip", -17, 3, "Skin slips off")
+def _(R, v):  # it parts down the back, and then you are out of it
+    return mix((rec("cloth_rip", 0.6 + 0.6 * v, 0.35, 0.8 + 0.05 * v, fade=(0.005, 0.08)), 0, 0.7), (core("swish_b", 0.4, 0.75 + 0.05 * v), 0.22, 0.8), (hit("wet_cloth", v, 0.35, 0.8), 0.3, 0.4), (hit("gasp_a", 0, 0.5, 0.8), 0.3, 0.18))
+
+
+@sound("item.second_skin.sag", -21, 2, "Empty skin falls in")
+def _(R, v):
+    return mix((shape(rec("velvet_bag", 0.3 + 0.8 * v, 0.8, 0.7), [(0, 0.2), (0.5, 1), (1, 0)]), 0, 0.8), (hits(R, "leaf_crush", 5, 0.05, 0.12, 0.7), 0.25, 0.4), (hit("wet_cloth", v + 1, 0.3, 0.6), 0.6, 0.6))
 
 
 @sound("item.swingline.throw", -20, 3, "Swingline flies")

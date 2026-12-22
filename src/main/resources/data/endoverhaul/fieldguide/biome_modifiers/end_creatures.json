@@ -19,7 +19,7 @@
     },
     {
       "entries": ["endoverhaul:sky_dragon", "endoverhaul:wyrm", "endoverhaul:wyrm_shadow"],
-      "values": ["endoverhaul:high_roost", "endoverhaul:halo", "endoverhaul:wyrm_cradle", "endoverhaul:starward_shoals"]
+      "values": ["endoverhaul:high_roost", "endoverhaul:halo", "endoverhaul:wyrm_cradle", "endoverhaul:starward_shoals", "endoverhaul:moult"]
     },
     {
       "entries": ["endoverhaul:elder_wyrm"],
@@ -40,6 +40,10 @@
     {
       "entries": ["endoverhaul:chorus_crawler"],
       "values": ["endoverhaul:chorus_grove", "endoverhaul:end_wastes"]
+    },
+    {
+      "entries": ["endoverhaul:skyray", "endoverhaul:skylance", "endoverhaul:onlooker"],
+      "values": ["endoverhaul:moult"]
     },
     {
       "entries": ["endoverhaul:skyray", "endoverhaul:moonfish", "endoverhaul:skylance", "endoverhaul:lith", "endoverhaul:onlooker", "endoverhaul:puffwisp"],

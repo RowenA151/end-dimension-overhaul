@@ -9,10 +9,10 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class SkyLifeConfig {
     private SkyLifeConfig() {}
 
-    /** Caps are in this order: High Roost, Halo, Wyrm Cradle, Starward Shoals ({@code SkyLayout.Biome}). */
-    private static final String[] BIOMES = {"Roost", "Halo", "Cradle", "Shoals"};
-    private static final int[] DRAGON_CAPS = {1, 1, 1, 1}, WYRM_CAPS = {5, 4, 8, 4}, ELDER_CAPS = {1, 0, 1, 0};
-    private static final ModConfigSpec.IntValue[] DRAGON_CAP = new ModConfigSpec.IntValue[4], WYRM_CAP = new ModConfigSpec.IntValue[4], ELDER_CAP = new ModConfigSpec.IntValue[4];
+    /** Caps are in this order: High Roost, Halo, Wyrm Cradle, Starward Shoals, Moult ({@code SkyLayout.Biome}). */
+    private static final String[] BIOMES = {"Roost", "Halo", "Cradle", "Shoals", "Moult"};
+    private static final int[] DRAGON_CAPS = {1, 1, 1, 1, 1}, WYRM_CAPS = {5, 4, 8, 4, 3}, ELDER_CAPS = {1, 0, 1, 0, 0};
+    private static final ModConfigSpec.IntValue[] DRAGON_CAP = new ModConfigSpec.IntValue[5], WYRM_CAP = new ModConfigSpec.IntValue[5], ELDER_CAP = new ModConfigSpec.IntValue[5];
     private static ModConfigSpec.IntValue DRAGON_EVERY, WYRM_EVERY, ELDER_EVERY, DRAGON_MIN, DRAGON_MAX, WYRM_MIN, WYRM_MAX, WYRM_SKEIN,
             ELDER_MIN, ELDER_MAX, DESPAWN, XP, CIRCLE_MIN, CIRCLE_MAX, OVER_MIN, OVER_MAX, SOAR_MIN, SOAR_MAX, PERCH_MIN, PERCH_MAX, ESCORT_RANGE, ESCORT_TICKS, VISIT_STILL, VISIT_TICKS,
             ESCORT_RADIUS, WARY, AGGRO, ATTACK_EVERY, BREATHS, INHALE, REAR, STOOP_LOCK, MISS_TICKS, FURY_GAP, LANDMARK_RANGE, WYRM_FAR, TOP, WYRM_DRIFT, ELDER_FAR, OVER_PLAYER, HUNT_R, HUNT_H, HUNT_FAR, STOOP_MAX, BREATH_MIN, COOLDOWN;
@@ -25,7 +25,7 @@ public final class SkyLifeConfig {
     static void define(ModConfigSpec.Builder b) {
         b.comment("The dragons' sky (docs/22): sky dragons, Wyrms and Elder Wyrms that fly in the sky biomes round a player who is up there,",
                 "whatever has become of the domain below.").push("skyLife");
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < BIOMES.length; i++) {
             DRAGON_CAP[i] = b.comment("Most sky dragons near a player (0: none; dragonCoupleChance may bring one more).").defineInRange("dragons" + BIOMES[i], DRAGON_CAPS[i], 0, 32);
             WYRM_CAP[i] = b.comment("Most Wyrms near a player (0: none).").defineInRange("wyrms" + BIOMES[i], WYRM_CAPS[i], 0, 64);
             ELDER_CAP[i] = b.comment("Most wild Elder Wyrms near a player (0: none).").defineInRange("elderWyrms" + BIOMES[i], ELDER_CAPS[i], 0, 16);

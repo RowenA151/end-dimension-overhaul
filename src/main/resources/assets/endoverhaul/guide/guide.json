@@ -162,6 +162,9 @@
           "page": "gravity_crystal"
         },
         {
+          "page": "second_skin"
+        },
+        {
           "page": "gravity_set",
           "icon": "endoverhaul:drift_crystal",
           "title": "guide.endoverhaul.title.gravity_set",
@@ -821,6 +824,18 @@
         },
         {
           "page": "stormglass"
+        },
+        {
+          "page": "the_moult",
+          "icon": "endoverhaul:dragon_slough",
+          "title": "guide.endoverhaul.title.the_moult",
+          "picture": "the_moult"
+        },
+        {
+          "page": "dragon_slough"
+        },
+        {
+          "page": "slough_tatters"
         },
         {
           "page": "fixed_star",

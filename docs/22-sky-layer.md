@@ -18,12 +18,14 @@ The sky is the finale of the journey (docs/THEME.md) and where the dragons come 
 | Shoals islets | tops 324-380 | `shoal*` |
 
 ## Biomes by height (docs/21)
-Four `VerticalBiomeRule`s over every surface zone, listed first in `the_end.json`'s `"vertical"` list (their band lies over
+Five `VerticalBiomeRule`s over every surface zone, listed first in `the_end.json`'s `"vertical"` list (their band lies over
 every other rule's). `SkyLayout.biomeAt` decides a quart from y and its column, cached per thread by quart column:
 - **High Roost** (`high_roost`): the column lies within the Roost's footprint over an Eyrie (radius `roostRadiusShare` 0.45
   of the domain radius, capped at `roostRadiusMax` 320). From `biomeBottom` to the top.
 - **The Halo** (`halo`): within `haloRadius` 64 of a Halo's star. One per `haloCell` 1536 square at `haloChance` 0.35,
   only out past `haloDomainClear` 1.15 times every domain's radius (the wild Wastes).
+- **The Moult** (`moult`): within `moultRadius` 92 of a Moult's great needle, at every height. One per `moultCell` 1152 square at `moultChance` 0.5,
+  clear of every Roost and Halo by its radius and 24 blocks more; no brood rock or shoal stands in it.
 - **Wyrm Cradle** (`wyrm_cradle`): from `cradleBottom` 392 up, over any dragon domain (main or wild), the Roost aside.
   The top of the sky over the dragons' lands: where Wyrms are born.
 - **Starward Shoals** (`starward_shoals`): every other sky quart.
@@ -31,7 +33,7 @@ every other rule's). `SkyLayout.biomeAt` decides a quart from y and its column, 
 Below `biomeBottom` the column's own biome stands. The biomes give no effects; their fog is navy-cyan.
 
 ## Islands (features, not noise)
-`skylayer/SkyLayerFeature` (placed feature `endoverhaul:sky_layer`, the top-layer step, the only feature of the four
+`skylayer/SkyLayerFeature` (placed feature `endoverhaul:sky_layer`, the top-layer step, the only feature of the
 sky biomes) fills each chunk from pure shape maths (`skylayer/SkyShapes`), inside that chunk only: no neighbour, no
 level state, C2ME safe. It runs last, so no earlier feature's heightmap sees the sky. A chunk with nothing overhead
 costs a few hash lookups (`SkyLayout.shapesNear`); an empty sky section stays a single-value palette and is never meshed.
@@ -56,6 +58,29 @@ costs a few hash lookups (`SkyLayout.shapesNear`); an empty sky section stays a 
   (`shoalChainMin/Max`) a hop of `shoalGapMin`-`shoalGapMax` (4-9) blocks apart, winding, one or two large among stepping
   stones. Outside the dragon domains (where a Drift Crystal lies still) a chain's first and largest islet carry a natural
   Drift Crystal, the others at `shoalCrystalChance` 0.35: its field makes the hops easy. `DriftFields.nearShelf` counts the whole sky.
+
+## The Moult (`skylayer/SkyMoult`, config `skyLayer.moult`)
+Where the sky's dragons come to rub off their old skins (Rowen, 2026-12-22: one more air biome, "good distinct and feature filled").
+What it has that the others don't: height instead of ground, a floor that is soft and hung, and a dragon you walk through.
+- **Needles**: 9-13 tall End Stone needles over a Void Slate heart, leaning down one wind, a dark groove wound round each by dragons'
+  flanks. Every one but the great needle hangs within a skin's length of another. `brokenNeedles` 3 are broken off flat, 15-19 across: the dragons' seats.
+- **Skins**: every needle wears a collar of Dragon Slough; swags sag from collar to collar and can all be walked (never steeper than a
+  step a block, never worn through along the middle). Torn sheets stream from the tips, Slough Tatters hang from the undersides.
+- **The Great Skin**: one dragon's whole hide wound `greatSkinTurns` 3 times up the great needle, hollow. In at the tail from the collar, up
+  inside it, past its spread wings, out between the jaws of the empty head some 35 blocks up. First's Urns (`pots/moult`: Second Skins,
+  scales, slough) stand in its throat, Scale Piles along the way.
+- A stand is worked out once (about 30 ms) as a volume and cached; each chunk writes its share. `SkyMoultTest` walks 40 stands from
+  every seat to the tail, the jaws and each urn.
+- **Shedding**: a Veilwing in a Moult perches far more often (`moultPerchChance` 0.8) and rubs itself on the rock, flakes coming away.
+  Having sat 10 seconds, it leaves its skin when it rises: slough grows back wherever the Moult's own skins were cut within `skinRenewReach` 48,
+  nearest first, `skinRenewBlocks` 96 at most, and a Dragon Scale half the time. So the skins can be harvested for good, by
+  leaving dragons in peace. Scared off early, it keeps its skin.
+- **Dragon Slough**: soft (no fall damage from any height, `sloughSpring` 0.35 of the speed given back), and hushed like wool (steps on it reach no
+  sculk; it stops vibrations). **Slough Tatters**: a climbable rope let down from above, a block for each one used on it.
+- **Second Skin** (7 slough round a Dragon Scale make 2): slip out of your skin. It stands where you stood (`EmptySkin`) for
+  `secondSkinTicks` 200, and whoever hunted you, or would, goes for it; your fire and every harmful effect milk cures stay with it. One you hit sees through it, and
+  so do the great ones (tag `not_fooled_by_skins`). Then it can't be done again for `secondSkinCooldown` 600 ticks.
+- Life: Veilwings and up to three Wyrms, Skyrays, Skylances and Onlookers; no Moonfish or Puffwisps. `/endoverhaul locate moult`, tour `skyx-moult`.
 
 ## On the islands (`skylayer/SkyDressing`, config `skyLayer.dressing`)
 Rowen, 2026-12-22: the sky biomes "need to get fleshed out". Existing blocks, each with a use up there; pure maths from the
@@ -86,11 +111,11 @@ dragon's domain". Every sky biome has both, seen as soon as a player is up there
 the rules' sense: no breath, grounding or life value comes of it, and it does not depend on the domain below (the first
 kill opens the sky, so a sky that emptied with its domain would be empty when players first see it).
 
-| Most near a player | High Roost | Halo | Wyrm Cradle | Shoals |
-|---|---|---|---|---|
-| Veilwings (`sky_dragon`) | 1 | 1 | 1 | 1 |
-| Wyrms | 5 | 4 | 8 | 4 |
-| Elder Wyrms (rare) | 1 | 0 | 1 | 0 |
+| Most near a player | High Roost | Halo | Wyrm Cradle | Shoals | Moult |
+|---|---|---|---|---|---|
+| Veilwings (`sky_dragon`) | 1 | 1 | 1 | 1 | 1 |
+| Wyrms | 5 | 4 | 8 | 4 | 3 |
+| Elder Wyrms (rare) | 1 | 0 | 1 | 0 | 0 |
 
 - **How rare a dragon is** (Rowen, 2026-12-22: "fewer dragons", four had been seen at once): one at a time. With none about, each
   `dragonInterval` 200 ticks has a `dragonChance` 0.08 of bringing one, so about two minutes apart; `dragonCoupleChance` 0.15 of those are
@@ -122,7 +147,8 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
 - **Elder Wyrms** fly there without breath, ridden or not, so a tamed one is a way round the sky over a dead domain too.
 - `SkyHold` is the one rule for all of it: the End, from `biomeBottom` up.
 
-## New blocks (both have a use)
+## New blocks (all have a use)
+- **Dragon Slough**, **Slough Tatters**: see "The Moult".
 - **Stormglass** (`stormglass`): a lit, slanted crystal; under more glass or a Lift Pad a straight shaft (`tip` false); light 9 while the domain below lives, 2 when quiet (any light keeps hostiles off in the
   End); natural clusters grow a block on a random tick at `stormglassGrowChance` while the domain lives, never past 3 tall.
   A Lift Pad set on Stormglass reaches `skyLiftReach` 320 (the Sky Lift: a permanent player-built way up). Drops itself.
@@ -267,7 +293,7 @@ The Starward Observatory dungeon, a First-sight map from the Halo, Wing Membrane
 Stormglass as a Wellkeeper ask / well offering, and seeing the Fixed Star through the veil with First-sight.
 
 ## Tests
-Unit: `SkyLayoutTest` (biomes by height, crags in their footprint and clear of the Eyrie, shapes stay in their chunk and in
-the sky band, all that hangs, stands or is poured on an island is held there, Halos only in the wild Wastes, an empty chunk costs nothing). `MigrationMapTest` (every route is open air, runs on from leg to leg and is the same each time). `SkyRoutesTest` (loops are open air end to end and call at real ground). Game tests: `SkyLayerGameTests`, `SkyFlyersGameTests`. Smoke: the
+Unit: `SkyMoultTest`, `SkyLayoutTest` (biomes by height, crags in their footprint and clear of the Eyrie, shapes stay in their chunk and in
+the sky band, all that hangs, stands or is poured on an island is held there, Halos only in the wild Wastes, an empty chunk costs nothing). `MigrationMapTest` (every route is open air, runs on from leg to leg and is the same each time). `SkyRoutesTest` (loops are open air end to end and call at real ground). Game tests: `MoultGameTests`, `SkyLayerGameTests`, `SkyFlyersGameTests`. Smoke: the
 sky layer check in `SmokeTest`. The dragons' sky: `SkyLifeGameTests`, and the slain-domain smoke check (a Wyrm in the sky is spared).
-Tour: `scripts/tour.sh skyx` (`skyx-life`: who a player finds in each sky biome; `skyx-fly`: skyfish, flocks, drifts and Liths up close; `skyx-dress`: what is on the islands; `skyx-migrate`: the routes, their schools and a ride on one; `skyx-aerie`: the Elder Aerie in each form).
+Tour: `scripts/tour.sh skyx` (`skyx-life`: who a player finds in each sky biome; `skyx-fly`: skyfish, flocks, drifts and Liths up close; `skyx-dress`: what is on the islands; `skyx-migrate`: the routes, their schools and a ride on one; `skyx-moult`: the Moult, whole, walked and shed in; `skyx-aerie`: the Elder Aerie in each form).

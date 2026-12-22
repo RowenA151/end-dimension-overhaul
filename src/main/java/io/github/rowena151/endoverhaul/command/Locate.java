@@ -123,6 +123,7 @@ public final class Locate {
                 LocateConfig::entityNear, LocateConfig::entityFar, true));
         root.then(Commands.literal("migration").executes(LocateMigrations::run));
         root.then(withReach(Commands.literal("aerie"), LocateAeries::run, LocateConfig::domainNear, LocateConfig::domainFar, true));
+        root.then(withReach(Commands.literal("moult"), LocateMoults::run, LocateConfig::domainNear, LocateConfig::domainFar, true));
         root.then(Commands.literal("doorway").executes(LocateDoorways::run));
         root.then(withReach(Commands.literal("domain"), LocateDomains::run, LocateConfig::domainNear, LocateConfig::domainFar, true));
         return root;

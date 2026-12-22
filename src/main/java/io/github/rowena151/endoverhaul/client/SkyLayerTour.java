@@ -12,6 +12,7 @@ import io.github.rowena151.endoverhaul.migration.MigrationMap;
 import io.github.rowena151.endoverhaul.migration.MigrationRoute;
 import io.github.rowena151.endoverhaul.migration.Migrations;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
+import io.github.rowena151.endoverhaul.skylayer.SkyMoult;
 import io.github.rowena151.endoverhaul.skylife.Skyfish;
 import io.github.rowena151.endoverhaul.skylayer.SkyShapes;
 import io.github.rowena151.endoverhaul.skylayer.ThermalSync;
@@ -57,7 +58,7 @@ final class SkyLayerTour {
         p = SkyConfig.layout();
     }
 
-    /** Where to stand (x, y, z) and look (x, y, z) in one of the sky biomes: "roost", "halo", "cradle" or "shoal". */
+    /** Where to stand (x, y, z) and look (x, y, z) in one of the sky biomes: "roost", "halo", "cradle", "moult" or "shoal". */
     static double[] spot(MinecraftServer srv, String biome) {
         use(srv);
         return lifeSpot(biome);
@@ -72,7 +73,7 @@ final class SkyLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("skyx"));
-        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal", "life", "fly", "carry", "migrate", "storms", "dress", "forms", "deeds", "film", "aerie")) {
+        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "moult", "shoal", "veil", "thermal", "life", "fly", "carry", "migrate", "storms", "dress", "forms", "deeds", "film", "aerie")) {
             String n = "skyx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(n) || n.startsWith(o))) continue;
             switch (part) {
@@ -81,6 +82,7 @@ final class SkyLayerTour {
                 case "glass" -> glass(sink);
                 case "halo" -> halo(sink);
                 case "cradle" -> cradle(sink);
+                case "moult" -> moult(sink);
                 case "shoal" -> shoal(sink);
                 case "veil" -> veil(sink);
                 case "thermal" -> thermal(sink);
@@ -719,7 +721,7 @@ final class SkyLayerTour {
      */
     private static void life(VisualPassTour.Sink sink) {
         sink.add("skyx-life-go", List.of("gamemode creative @s", "gamerule doMobSpawning true"), 20, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true));
-        for (String biome : List.of("roost", "halo", "cradle", "shoal")) {
+        for (String biome : List.of("roost", "halo", "cradle", "moult", "shoal")) {
             String n = "skyx-life-" + biome;
             sink.add(n, List.of(), 900, () -> {
                 double[] at = lifeSpot(biome);
@@ -766,6 +768,11 @@ final class SkyLayerTour {
             case "halo" -> {
                 SkyLayout.Halo h = nearHalo();
                 return new double[] {h.x() + 54, h.y() + 14, h.z() + 36, h.x(), h.y() + 6, h.z()};
+            }
+            case "moult" -> {
+                SkyMoult.Moult m = nearMoult();
+                int[] s = m.seats().get(0), j = m.jaws();
+                return new double[] {s[0], s[1] + 6, s[2], j[0], j[1], j[2]};
             }
             default -> {
                 SkyLayout.Rock k = find(biome.equals("cradle"));
@@ -870,6 +877,69 @@ final class SkyLayerTour {
             int[] s = SkyShapes.fixedStar(h);
             int[] land = SkyLayout.haloLanding(h);
             eye(land[0] + (h.x() - land[0]) * 0.55, land[1] + 3.5, land[2] + (h.z() - land[2]) * 0.55, s[0], s[1], s[2]);
+        });
+    }
+
+    private static SkyMoult.Moult nearMoult() {
+        Cluster c = lat.cluster(0, 0);
+        int e = lat.settings().endScale();
+        return SkyMoult.around(lat, p, c.centerX() * e, c.centerZ() * e, 6).get(0);
+    }
+
+    /** The Moult: whole from two sides and from below, a swag underfoot, in the Great Skin, its jaws, a Veilwing on a seat, a Second Skin left standing. */
+    private static void moult(VisualPassTour.Sink sink) {
+        sink.add("skyx-moult", List.of(), 500, () -> {
+            SkyMoult.Moult m = nearMoult();
+            load(m.x(), m.z(), 110);
+            int[] j = m.jaws();
+            double a = Math.atan2(j[2] - m.z(), j[0] - m.x());
+            eye(m.x() + Math.cos(a) * 74, j[1] + 6, m.z() + Math.sin(a) * 74, m.x(), j[1] - 14, m.z());
+        });
+        sink.add("skyx-moult-far", List.of(), 160, () -> {
+            SkyMoult.Moult m = nearMoult();
+            eye(m.x() - 96, m.jaws()[1] - 6, m.z() + 84, m.x(), m.jaws()[1] - 22, m.z());
+        });
+        sink.add("skyx-moult-under", List.of(), 120, () -> {
+            SkyMoult.Moult m = nearMoult();
+            int[] s = m.seats().get(0);
+            eye(s[0] + 22, s[1] - 26, s[2] + 14, m.x(), s[1] + 6, m.z());
+        });
+        sink.add("skyx-moult-walk", List.of(), 120, () -> {
+            SkyMoult.Moult m = nearMoult();
+            int[] s = m.seats().get(0);
+            eye(s[0], s[1] + 3.6, s[2], m.x(), m.needles().get(0).collar() + 4, m.z());
+        });
+        sink.add("skyx-moult-tail", List.of(), 120, () -> {
+            SkyMoult.Moult m = nearMoult();
+            int[] t = m.tail();
+            double dx = t[0] - m.x(), dz = t[2] - m.z(), d = Math.hypot(dx, dz);
+            eye(t[0] + dx / d * 6 + dz / d * 7, t[1] + 4, t[2] + dz / d * 6 - dx / d * 7, t[0], t[1] + 2, t[2]);
+        });
+        sink.add("skyx-moult-inside", List.of(), 120, () -> {
+            int[] j = nearMoult().jaws(), u = nearMoult().urns().get(nearMoult().urns().size() - 1);
+            double dx = u[0] - j[0], dz = u[2] - j[2], d = Math.hypot(dx, dz);
+            eye(j[0] + dx * 0.35, j[1] + 2.8, j[2] + dz * 0.35, u[0] + dx / d * 3, u[1] + 0.8, u[2] + dz / d * 3);
+        });
+        sink.add("skyx-moult-jaws", List.of(), 120, () -> {
+            int[] j = nearMoult().jaws(), u = nearMoult().urns().get(0);
+            double dx = j[0] - u[0], dz = j[2] - u[2], d = Math.hypot(dx, dz);
+            eye(j[0] + dx / d * 25 - dz / d * 9, j[1] + 3, j[2] + dz / d * 25 + dx / d * 9, j[0] - dx / d * 3, j[1] + 3, j[2] - dz / d * 3);
+        });
+        sink.add("skyx-moult-dragon", List.of(), 700, () -> {
+            int[] s = nearMoult().seats().get(0);
+            SkyDragon d = ModSkyLife.SKY_DRAGON.get().create(end);
+            d.moveTo(s[0] + 30, s[1] + 24, s[2] - 30, 0, 0);
+            d.keepTo(new BlockPos(s[0], s[1], s[2]), 12);
+            end.addFreshEntity(d);
+            d.comeDown(end);
+            eye(s[0] + 17, s[1] + 7, s[2] + 13, s[0], s[1] + 3, s[2]);
+        });
+        sink.add("skyx-moult-skin", List.of(), 60, () -> {
+            int[] s = nearMoult().seats().get(1);
+            for (SkyDragon d : end.getEntities(ModSkyLife.SKY_DRAGON.get(), e -> true)) d.discard();
+            player().teleportTo(end, s[0] + 0.5, s[1] + 1, s[2] + 0.5, 0, 0);
+            var skin = io.github.rowena151.endoverhaul.skylayer.SecondSkinItem.slip(end, player());
+            if (skin != null) eye(skin.getX() + 1.4, skin.getY() + 1.9, skin.getZ() + 3.2, skin.getX(), skin.getY() + 1, skin.getZ());
         });
     }
 

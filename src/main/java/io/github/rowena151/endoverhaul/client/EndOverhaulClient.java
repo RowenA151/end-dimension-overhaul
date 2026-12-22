@@ -136,6 +136,7 @@ public final class EndOverhaulClient {
     @SuppressWarnings({"unchecked", "rawtypes"})
     static void dragonRenderer(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) {
         // The Cluster Dragon's final model (GeckoLib).
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModMoult.EMPTY_SKIN.get(), EmptySkinRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDragon.CLUSTER_DRAGON.get(), ClusterDragonRenderer::new);
     }
 
@@ -202,6 +203,7 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent e) {
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.EMBER_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, false));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.SLOUGH_FLAKE.get(), SloughFlake.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.WIND_DUST.get(), sprites -> new WindDust.Provider(sprites, 0.98F, 0.98F, 0.86F));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.WIND_ASH.get(), sprites -> new WindDust.Provider(sprites, 0.62F, 0.5F, 0.8F));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.STORM_DUST.get(), sprites -> new StormParticle.Provider(sprites, false));
