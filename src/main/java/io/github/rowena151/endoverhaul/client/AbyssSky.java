@@ -133,7 +133,7 @@ public final class AbyssSky {
         RenderSystem.disableBlend();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        dome(b, pose, s, fr, fg, fb, horizon, up, dark, 1 - grain, false);
+        dome(b, pose, s, fr, fg, fb, horizon, up, dark, grain, false);
         BufferUploader.drawWithShader(b.buildOrThrow());
         // Its grain, added over it: the colour again times the grain texture.
         if (grain > 0.001F) {
@@ -268,17 +268,19 @@ public final class AbyssSky {
     }
 
     private static final int GRID = 8;
+    /** How high over the horizon the grain is at full strength: the grid's first row above it. */
+    private static final float GRAIN_UP = (float) Math.asin(2.0 / GRID / Math.sqrt(1 + 4.0 / (GRID * GRID)));
     private static final float R = 100F;
 
-    /** The six faces of the sky cube, each a GRID x GRID of quads, coloured by height (times {@code k}). */
-    private static void dome(BufferBuilder b, Matrix4f pose, float[] s, float fr, float fg, float fb, float horizon, float up, float dark, float k, boolean tex) {
+    /** The six faces of the sky cube, each a GRID x GRID of quads, coloured by height: the plain share, or the share its grain is drawn over ({@code tex}). */
+    private static void dome(BufferBuilder b, Matrix4f pose, float[] s, float fr, float fg, float fb, float horizon, float up, float dark, float grain, boolean tex) {
         for (int face = 0; face < 6; face++)
             for (int i = 0; i < GRID; i++)
                 for (int j = 0; j < GRID; j++) {
-                    vert(b, pose, face, i, j, s, fr, fg, fb, horizon, up, dark, k, tex);
-                    vert(b, pose, face, i, j + 1, s, fr, fg, fb, horizon, up, dark, k, tex);
-                    vert(b, pose, face, i + 1, j + 1, s, fr, fg, fb, horizon, up, dark, k, tex);
-                    vert(b, pose, face, i + 1, j, s, fr, fg, fb, horizon, up, dark, k, tex);
+                    vert(b, pose, face, i, j, s, fr, fg, fb, horizon, up, dark, grain, tex);
+                    vert(b, pose, face, i, j + 1, s, fr, fg, fb, horizon, up, dark, grain, tex);
+                    vert(b, pose, face, i + 1, j + 1, s, fr, fg, fb, horizon, up, dark, grain, tex);
+                    vert(b, pose, face, i + 1, j, s, fr, fg, fb, horizon, up, dark, grain, tex);
                 }
     }
 
@@ -311,7 +313,7 @@ public final class AbyssSky {
     }
 
     private static void vert(BufferBuilder b, Matrix4f pose, int face, int i, int j, float[] s, float fr, float fg, float fb, float horizon, float up,
-            float dark, float k, boolean tex) {
+            float dark, float grain, boolean tex) {
         float u = i / (float) GRID * 2 - 1, v = j / (float) GRID * 2 - 1;
         int o = ((face * (GRID + 1) + i) * (GRID + 1) + j) * 4;
         float x = DOME[o], y = DOME[o + 1], z = DOME[o + 2];
@@ -323,8 +325,9 @@ public final class AbyssSky {
         r = Mth.lerp(t, r, fr);
         g = Mth.lerp(t, g, fg);
         bl = Mth.lerp(t, bl, fb);
-        // the grain fades out below the horizon: the void is smooth
-        float kk = tex && elev < 0 ? k * Mth.clamp(1 + elev * 6, 0, 1) : k;
+        // the grain comes in over the first row of the grid above the horizon; at and under it the dome is the plain fog
+        // colour, the same as the far sea (client/VoidSurface), so no ring shows between them
+        float gr = grain * Mth.clamp(elev / GRAIN_UP, 0, 1), kk = tex ? gr : 1 - gr;
         var vx = b.addVertex(pose, x * R, y * R, z * R);
         if (tex) vx.setUv((u + 1) * 4, (v + 1) * 4);
         vx.setColor(r * kk, g * kk, bl * kk, 1.0F);
