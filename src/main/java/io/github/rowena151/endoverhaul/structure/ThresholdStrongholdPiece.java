@@ -477,7 +477,7 @@ public class ThresholdStrongholdPiece extends RuinBuild {
             int idx = chosen.indexOf(i);
             set(r.getX(), r.getY(), r.getZ(), frame.setValue(ThresholdFrameBlock.SOCKET, idx >= 0).setValue(ThresholdFrameBlock.EYE, idx >= 0 && idx < prefilled));
         }
-        for (BlockPos o : ThresholdFrameBlock.opening(corner)) set(o.getX(), 0, o.getZ(), Blocks.BEDROCK.defaultBlockState());
+        for (BlockPos o : ThresholdFrameBlock.opening(corner)) set(o.getX(), 0, o.getZ(), Blocks.OBSIDIAN.defaultBlockState());
         // Columns at the corners, the builders' End-stone mural over the far wall, iron-barred windows.
         for (int[] c : new int[][] {{5, 38}, {17, 38}, {5, 48}, {17, 48}})
             for (int y = 1; y <= 8; y++) set(c[0], y, c[1], pillar(c[0], y, c[1]));

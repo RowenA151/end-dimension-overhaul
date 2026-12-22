@@ -76,4 +76,10 @@ public class TrialVaultBlock extends BaseEntityBlock {
             vault.open(sp);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
+        if (!state.is(next.getBlock()) && level instanceof ServerLevel sl && sl.getBlockEntity(pos) instanceof TrialVaultBlockEntity be) be.broken(sl);
+        super.onRemove(state, level, pos, next, moved);
+    }
 }

@@ -106,6 +106,12 @@
           "picture": "strayed_halls"
         },
         {
+          "page": "elder_aerie",
+          "icon": "minecraft:bone_block",
+          "title": "guide.endoverhaul.title.elder_aerie",
+          "picture": "elder_aerie"
+        },
+        {
           "page": "rift_gate"
         },
         {
@@ -520,6 +526,9 @@
         },
         {
           "page": "wick_spawn_egg"
+        },
+        {
+          "page": "yoked_spawn_egg"
         },
         {
           "page": "young_dragon_spawn_egg",
