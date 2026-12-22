@@ -11,7 +11,7 @@ const LIST = [['the-first'],['hollow'],['void-mote'],['onlooker'],['peeled'],['e
   ['skyray'],['moonfish'],
   ['seam-crawler'],['chime-crawler'],['chainbound-crawler'],['shellward'],['threshold-keeper'],['shellless-shulker'],['custodian'],
   ['skylance'],['gloamfish'],['stilled'],['wick'],['yoked','free_idle'],
-  ['tideray'],['bellfish'],['deepwisp'],['reedlance'],['rasp']];
+  ['tideray'],['bellfish'],['deepwisp'],['reedlance'],['rasp'],['knucklebone']];
 const server = http.createServer((q, r) => fs.readFile(path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')), (e, d) => {
   if (e){ r.writeHead(404); return r.end(); }
   r.writeHead(200, {'content-type': types[path.extname(q.url.split('?')[0]) || '.html'] || 'application/octet-stream'}); r.end(d);

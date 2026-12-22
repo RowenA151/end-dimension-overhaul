@@ -235,7 +235,7 @@ W.SC.dragon_tide = () => {
       L0.g.position.y = Y(y); L0.mat.opacity = .08 + .2*str; L0.drift(dt);
       mk.position.y = Y(y);
       const a = T*.22; fl.position.set(Math.cos(a)*22, Y(170), Math.sin(a)*22); fl.lookAt(Math.cos(a+.1)*22, Y(170), Math.sin(a+.1)*22);
-      const b = T*.3; along(D, u => V3(Math.cos(-u*.3)*10, 11 + Math.sin(u)*.6, Math.sin(-u*.3)*10), T); D.pose(['soar', T]);
+      const b = T*.3; along(D, u => V3(Math.cos(-u*.3)*10, 11 + Math.sin(u)*.6, Math.sin(-u*.3)*10), T); D.pose(['glide', T]);
       const under = y > 170;
       L[0].t = `Day ${Math.min(8, Math.floor(day)+1)} · ${names[Math.floor(day) % 8]} · layer at Y ${Math.round(y)} · storm ${Math.round(str*100)}%`;
       L[1].t = under ? 'Glider at Y 170: under the cloud, posts can ground it' : 'Glider at Y 170: above the cloud, free'; L[1].p.copy(fl.position).add(V3(0,1.4,0));
