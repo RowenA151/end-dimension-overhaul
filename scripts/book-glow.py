@@ -10,7 +10,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC, OUT = os.path.join(ROOT, 'src/main/resources/assets/endoverhaul/textures/entity'), os.path.join(ROOT, 'book/creatures')
 # book skin name -> mod file, where they differ
-NAMES = {'tear-frog': 'tear_frog_violet_glowmask.png', 'wild-dragon-sky': 'glow/sky_dragon.png'}
+NAMES = {'wild-dragon-young': 'glow/young_dragon.png', 'tear-frog': 'tear_frog_violet_glowmask.png', 'wild-dragon-sky': 'glow/sky_dragon.png'}
 made = []
 for f in sorted(glob.glob(OUT + '/*.png')):
     n = os.path.basename(f)[:-4]

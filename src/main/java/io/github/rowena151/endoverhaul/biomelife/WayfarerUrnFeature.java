@@ -115,7 +115,7 @@ public class WayfarerUrnFeature extends Feature<NoneFeatureConfiguration> {
             level.setBlock(s, Blocks.END_STONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM), Block.UPDATE_CLIENTS);
         }
         level.getChunk(pot).removeBlockEntity(pot); // a ProtoChunk keeps stale block entities
-        level.setBlock(pot, Blocks.DECORATED_POT.defaultBlockState()
+        level.setBlock(pot, io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState()
                 .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, side.getClockWise()), Block.UPDATE_CLIENTS);
         net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, r, pot, lootTable(biome));
         return pot;

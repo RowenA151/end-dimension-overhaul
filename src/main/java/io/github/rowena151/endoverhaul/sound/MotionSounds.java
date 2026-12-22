@@ -107,6 +107,6 @@ public final class MotionSounds {
     }
 
     private static void play(Entity e, Beat b) {
-        e.level().playLocalSound(e.getX(), e.getY(), e.getZ(), b.sound.get(), e.getSoundSource(), b.volume, 0.92F + e.level().random.nextFloat() * 0.16F, false);
+        e.level().playLocalSound(e.getX(), e.getY(), e.getZ(), DragonVoice.of(e, b.sound.get()), e.getSoundSource(), b.volume, 0.92F + e.level().random.nextFloat() * 0.16F, false);
     }
 }

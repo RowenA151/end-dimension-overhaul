@@ -2149,6 +2149,11 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     // ---- its own voice (scripts/mob-sounds.py), not vanilla's; the growl between is swapped in DragonVoiceMixin ----
 
     @Override
+    public void playSound(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+        super.playSound(io.github.rowena151.endoverhaul.sound.DragonVoice.of(this, sound), volume, pitch);
+    }
+
+    @Override
     protected net.minecraft.sounds.SoundEvent getAmbientSound() {
         return io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get();
     }
@@ -2168,6 +2173,6 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     public void onFlap() {
         // drawn, its wings sound as they beat (sound/MotionSounds); this clock is for one behind you
         if (level().isClientSide && !isSilent() && !io.github.rowena151.endoverhaul.sound.MotionSounds.drawn(this) && !getPhaseManager().getCurrentPhase().isSitting())
-            level().playLocalSound(getX(), getY(), getZ(), io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_FLAP.get(), getSoundSource(), 5.0F, 0.9F + random.nextFloat() * 0.2F, false);
+            level().playLocalSound(getX(), getY(), getZ(), io.github.rowena151.endoverhaul.sound.DragonVoice.of(this, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_FLAP.get()), getSoundSource(), 5.0F, 0.9F + random.nextFloat() * 0.2F, false);
     }
 }

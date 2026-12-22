@@ -3,6 +3,8 @@ package io.github.rowena151.endoverhaul.chain;
 import io.github.rowena151.endoverhaul.config.ChainConfig;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
 import io.github.rowena151.endoverhaul.registry.ModChains;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.sound.DragonVoice;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -11,6 +13,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -52,6 +55,8 @@ public class ChainShot extends Entity {
     private double speed = 1.2, flown;
     private float damage;
     private int foldTicks, holdLeft;
+    /** What the dragon whose chain it is growls when it catches a player. */
+    private SoundEvent growl = ModSounds.CLUSTER_DRAGON_GROWL.get();
     /** The block it is fixed to (post or anchor), or null (crystal, dragon). */
     @Nullable private BlockPos fixedTo;
     /** Tests: whether it has caught anything. */
@@ -77,10 +82,17 @@ public class ChainShot extends Entity {
         c.damage = damage;
         c.foldTicks = foldTicks;
         c.fixedTo = fixedTo;
+        c.growl = DragonVoice.at(level, from.x, from.z, ModSounds.CLUSTER_DRAGON_GROWL.get());
         c.setDeltaMovement(aim(target).subtract(from).normalize().scale(speed));
         level.addFreshEntity(c);
         level.playSound(null, BlockPos.containing(from), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 1.6F, 0.6F);
         return c;
+    }
+
+    /** The dragon that threw it, whose voice it then is, wherever it hunts. */
+    public ChainShot thrownBy(ClusterDragon d) {
+        growl = DragonVoice.of(d, ModSounds.CLUSTER_DRAGON_GROWL.get());
+        return this;
     }
 
     /** Where a chain aims on {@code e}: its middle. */
@@ -170,7 +182,7 @@ public class ChainShot extends Entity {
         } else if (e instanceof ServerPlayer p) {
             if (damage > 0) p.hurt(server.damageSources().magic(), damage);
             // over a void gap a post's chain draws the player toward the post; a crystal's or the dragon's toward where it was thrown from
-            io.github.rowena151.endoverhaul.domain.Grounding.chainGround(p, fixedTo != null ? fixedTo : BlockPos.containing(origin()), foldTicks);
+            io.github.rowena151.endoverhaul.domain.Grounding.chainGround(p, fixedTo != null ? fixedTo : BlockPos.containing(origin()), foldTicks, growl);
             hold = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.dragTicks();
         } else {
             retract(server);

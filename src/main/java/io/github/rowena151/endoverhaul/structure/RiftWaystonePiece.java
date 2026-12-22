@@ -365,7 +365,7 @@ public class RiftWaystonePiece extends BuildPiece {
         if (inClip(URN.getX(), URN.getY(), URN.getZ())) {
             BlockPos at = at(URN.getX(), URN.getY(), URN.getZ());
             level().getChunk(at).removeBlockEntity(at);
-            set(URN.getX(), URN.getY(), URN.getZ(), Blocks.DECORATED_POT.defaultBlockState());
+            set(URN.getX(), URN.getY(), URN.getZ(), io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState());
             net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level(), RandomSource.create(seed ^ at.asLong()), at, SHRINE_URN);
         }
         if (inClip(ALTAR.getX(), ALTAR.getY(), ALTAR.getZ()) && rand(90) < io.github.rowena151.endoverhaul.config.EndOverhaulConfig.riftExtraShrineAltarChance())
