@@ -659,7 +659,13 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             sweepWindup = EndOverhaulConfig.keeperSweepWindup();
             getNavigation().stop();
             play("sweep");
-            level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_SWEEP.get(), SoundSource.HOSTILE, 2.0F, 1.0F);
+            swingSound();
+        }
+
+        /** The chain winding back, then the swing, which lands with the blow. */
+        private void swingSound() {
+            var sound = io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_SWEEP.get();
+            level().playSound(null, blockPosition(), sound, SoundSource.HOSTILE, 2.0F, io.github.rowena151.endoverhaul.sound.ChargeSounds.pitch(sound, sweepWindup));
         }
 
         @Override
@@ -689,6 +695,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
                 sweepsLeft--;
                 sweepWindup = Math.max(4, EndOverhaulConfig.keeperSweepWindup() / 2); // the second sweep comes quicker
                 play("sweep");
+                swingSound();
                 return;
             }
             sweepCooldown = EndOverhaulConfig.keeperSweepCooldown();
@@ -721,7 +728,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             slamWindup = EndOverhaulConfig.keeperSlamWindup();
             getNavigation().stop();
             play("slam");
-            level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_RAISE.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+            level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_RAISE.get(), SoundSource.HOSTILE, 1.0F,
+                    io.github.rowena151.endoverhaul.sound.ChargeSounds.pitch(io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_RAISE.get(), slamWindup));
         }
 
         @Override
@@ -786,7 +794,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             glareWindup = EndOverhaulConfig.keeperGlareWindup();
             getNavigation().stop();
             play("glare");
-            level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_GLARE.get(), SoundSource.HOSTILE, 1.5F, 1.0F);
+            level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_GLARE.get(), SoundSource.HOSTILE, 1.5F,
+                    io.github.rowena151.endoverhaul.sound.ChargeSounds.pitch(io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_GLARE.get(), glareWindup));
         }
 
         @Override
@@ -835,9 +844,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     }
 
     @Override
-    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
-        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_STEP.get(), 1.0F, 1.0F);
-    }
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {} // its steps sound as its feet come down: sound/MotionSounds
 
     @Override
     protected net.minecraft.sounds.SoundEvent getAmbientSound() {
