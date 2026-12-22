@@ -19,7 +19,8 @@ Republish it with every file in this folder, `creatures/` included.
 - `more/fresh.js` and `packs/fresh-moves/`: the trailers' players wear Fresh Moves (CC BY-NC-SA 4.0: keep the credit on the
   Bestiary page and `LICENSE.md`; repack with `scripts/book-fresh-moves.py`). Fresh Animations may only be shown in videos, so its
   files never go in here: trailers with vanilla mobs are filmed (`scripts/book-film-trailer.js`) and listed in `FILMS` in
-  `more/trailers.js`; their mp4s go in `films/<id>.mp4` in the published book, not in git.
+  `more/trailers.js`; their mp4s go in `films/<id>.mp4` in the published book, not in git, and are kept in the project files
+  (`book-films/trailers/`). A published version holds 256 MiB at most, so keep a trailer's film under about 5 MB.
 - `sounds.json` holds the creatures' sounds (`scripts/book-sounds.py`), `shots/beasts.png` the portraits (`scripts/book-portraits.js`).
 - `creatures/`: the mod's GeckoLib creature models, animations and textures, converted for the viewer.
   Regenerate with `python3 scripts/book-creatures.py <src> book/creatures`, where `<src>` has one folder per

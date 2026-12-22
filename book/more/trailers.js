@@ -23,7 +23,7 @@ const marks = () => document.querySelectorAll('[data-act=sound]').forEach(b => {
 // ---------- filmed trailers: the same trailer, filmed with the player and the game's own mobs on Fresh Moves and Fresh Animations ----------
 // (scripts/book-film-trailer.js). The packs may be shown in a film but not handed on, so the page gets films/<id>.mp4 and never their files.
 // The film lies over the live scene and takes its clock, so the timeline, keys, sound and full screen work alike; if it can't load, the live scene plays.
-const FILMS = new Set([]);
+const FILMS = new Set(['peeled', 'onlooker', 'lith', 'shellless-shulker', 'custodian', 'wyrm-shadow']); // the ones with an Enderman, a shulker or a cat in them
 const REELS = new Map(); // whole films in memory, the last two: many hosts can't start a film from its middle, so the slider needs all of it
 async function reel(id, e){
   if (REELS.has(id)) return REELS.get(id); const ctl = new AbortController(), gone = setInterval(() => { if (!e.isConnected) ctl.abort(); }, 700);
@@ -34,7 +34,8 @@ function tape(S, v, id){
   if (window.REEL) return; if (S.tape){ S.tape.pause(); S.tape = null; Object.assign(S.film, S.real.film); S.dark = S.real.dark; S.redo = true; } S.real = S.real || {film:{...S.film}, dark:S.dark};
   const e = document.createElement('video'); e.className = 'tape'; e.muted = e.defaultMuted = true; e.playsInline = true; e.setAttribute('playsinline', ''); e.preload = 'auto'; e.style.opacity = 0; v.cv.after(e);
   e.addEventListener('loadeddata', () => { if (S.tape || !e.isConnected || !(e.duration > 1)) return; hush(S); S.film.dur = e.duration; S.film.cam = () => ({p:V3(0,1,9), t:V3()}); S.dark = null; e.currentTime = Math.min(S.ft, e.duration - .1); S.tape = e; e.style.opacity = 1; v.el.classList.add('taped'); window.WORLD.mount(v.el); });
-  e.addEventListener('error', () => e.remove()); setTimeout(() => reel(id, e).then(u => { if (u && e.isConnected) e.src = u; else e.remove(); }), 400);
+  // a host that won't play a film from memory gets it the plain way
+  e.addEventListener('error', () => { if (e.src.startsWith('blob:')) e.src = `films/${id}.mp4`; else e.remove(); }); setTimeout(() => reel(id, e).then(u => { if (u && e.isConnected) e.src = u; else e.remove(); }), 400);
   const w = setInterval(() => { if (!e.isConnected) return clearInterval(w); if (S.tape === e && !e.paused && performance.now() - S.rolled > 500) e.pause(); }, 400); // out of sight: stop
 }
 function roll(S){
@@ -375,14 +376,15 @@ function stage(id, o){
       const from = Math.max(0, t - 1.5), had = this.redo || t < X.t ? -1 : X.t, keep = [X.emit, X.bits, X.flash, X.shake]; this.redo = false; hush(this); X.mute = true;
       if (had < 0){ X.t = 1e9; this.go(0); }
       if (t > 0){
-        X.emit = X.bits = X.flash = X.shake = () => {}; for (const [a, f] of cues) if (a > Math.max(0, had) && a <= from){ X.t = a; f(X); }
+        X.emit = X.bits = X.flash = X.shake = () => {}; const ends = (o.breaks || []).map(b => b - .02).filter(b => b > had && b < from); // the end of every part passed over, so its creatures are left as it leaves them
+        for (const [a, f] of cues) if (a > Math.max(0, had) && a <= from){ while (ends.length && ends[0] < a) this.go(ends.shift()); X.t = a; f(X); } ends.forEach(b => this.go(b));
         [X.emit, X.bits, X.flash, X.shake] = keep; X.t = Math.max(from, had); this.go(X.t + 1e-4); while (X.t < t - 1e-3) this.go(Math.min(t, X.t + .05)); }
       X.mute = false;
     },
     go(t){
       const back = t < X.t, step = back ? 0 : Math.min(.1, t - X.t);
-      if (!X.cast) X.cast = X.mobs.concat(X.people).map(A => A.g.visible); // who was on stage before the first frame: a loop or a jump back starts with the same cast, not with the last chapter's
-      if (back){ X.mobs.concat(X.people).forEach((A, i) => { A.g.visible = X.cast[i]; }); POOL.forEach(p => { p.on = false; p.m.visible = false; }); chips.splice(0).forEach(c => { c.m.visible = false; free[c.b].push(c.m); }); }
+      if (!X.cast) X.cast = X.mobs.concat(X.people).map(A => A.g.userData.away ? A.g.userData.was : A.g.visible); // who was on stage before the first frame: a loop or a jump back starts with the same cast, not with the last chapter's
+      if (back){ X.mobs.concat(X.people).forEach((A, i) => { if (A.g.userData.away) A.g.userData.was = X.cast[i]; else A.g.visible = X.cast[i]; }); POOL.forEach(p => { p.on = false; p.m.visible = false; }); chips.splice(0).forEach(c => { c.m.visible = false; free[c.b].push(c.m); }); }
       const t0 = back ? -1 : X.t; X.t = t; X.dt = step; X.wind.value = t; X.fresh.forEach(f => f.back()); o.upd(t, X, step); X.mobs.forEach((A, i) => { alive(A, X, i, step); weight(A, i, t, step, back); }); X.fresh.forEach(f => f.draw(t, step, back));
       (X.crystals || []).forEach(c => c.tick(t)); for (const [a, f] of cues) if (a > t0 && a <= t) f(X);
       for (const p of POOL){ if (!p.on) continue; p.a += step; if (p.a >= p.life){ p.on = false; p.m.visible = false; continue; }
