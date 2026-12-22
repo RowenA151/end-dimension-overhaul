@@ -485,7 +485,7 @@
   "info.endoverhaul.cracked_vault": "A vault whose lock is broken: it opens by hand, once for each visitor. Found in Decaying Cities, Rift crypts and the bottom face of the First's quarries in the Obsidian Wastes.",
   "info.endoverhaul.crafted_ender_relay": "Seven Obsidian, an Eye of Ender and an Architectural Fragment. Crouch and use to store your held stack, use to take it back. It joins the shared store in a living domain; elsewhere it is your own. Mine it with a diamond pickaxe.",
   "info.endoverhaul.ender_relay": "Crouch and use to store the stack you hold; use to take the latest kind back. In a living domain all Relays share one store; elsewhere it is your own, also reached from an ender chest's Relay panel. Found ones can't be broken, so craft your own.",
-  "info.endoverhaul.ender_bundle": "Reaches your own Relay store from anywhere. Hold it in your main hand: crouch and use to store your off-hand stack, use to take the latest out.",
+  "info.endoverhaul.ender_bundle": "Reaches your own Relay store from anywhere. Hold it in your main hand: crouch and use to store your off-hand stack, use to take the latest out. Craft it from leather or rabbit hide, or from any empty bundle.",
   "info.endoverhaul.end_respawn_anchor": "Found at First villages, given by wells, or crafted. Use it to wake here. While it is charged, all you carried returns here when you die.\n\nCharge it with sculk, First Liquid, Bottled Void Motes (four a charge) or your XP (sneak, empty hand). A Sealed First Liquid fills it.",
   "info.endoverhaul.void_tears_bucket": "Catches a small Void Drifter swimming in Void Tears.",
   "info.endoverhaul.chorus_fruit_on_a_stick": "Steers a ridden large Void Drifter over the tears; use it to urge it on.",
