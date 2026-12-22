@@ -67,6 +67,11 @@ public final class WellLife {
             return ready(sl);
         }
 
+        /** The well's still spell: nobody works or goes visiting in it. */
+        final boolean stillNow(ServerLevel sl) {
+            return f.well() != null && !f.hurried(getClass()) && FirstDays.phase(sl, f.well()) == FirstDay.Phase.STILL;
+        }
+
         /** Tests: try now. */
         public void hurry() {
             nextTry = 1;
@@ -142,7 +147,7 @@ public final class WellLife {
         @Override
         protected boolean ready(ServerLevel sl) {
             BlockPos w = f.well();
-            if (w == null || !EndOverhaulConfig.cairnsOn() || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(sl, f)) return false;
+            if (w == null || stillNow(sl) || !EndOverhaulConfig.cairnsOn() || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(sl, f)) return false;
             Cairns c = Cairns.get(sl);
             if (!c.allowance(c.well(w), sl.getGameTime(), false)) return false;
             stack = c.pick(sl, w, f.role(), f.getRandom());
@@ -258,7 +263,7 @@ public final class WellLife {
         @Override
         protected boolean ready(ServerLevel sl) {
             BlockPos w = f.well();
-            if (w == null || !EndOverhaulConfig.cropsOn() || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(sl, f)) return false;
+            if (w == null || stillNow(sl) || !EndOverhaulConfig.cropsOn() || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(sl, f)) return false;
             var crops = Cairns.get(sl).well(w).crops;
             to = crops.isEmpty() ? w : crops.get(f.getRandom().nextInt(crops.size()));
             return true;
@@ -481,7 +486,7 @@ public final class WellLife {
 
         @Override
         protected boolean ready(ServerLevel sl) {
-            if (f.getRandom().nextDouble() >= EndOverhaulConfig.moteEatChance()) return false;
+            if (stillNow(sl) || f.getRandom().nextDouble() >= EndOverhaulConfig.moteEatChance()) return false;
             mote = sl.getEntitiesOfClass(io.github.rowena151.endoverhaul.mote.VoidMote.class, new AABB(f.blockPosition()).inflate(10, 4, 10),
                     m -> m.isAlive() && m.perch() == null && !m.hasCustomName()).stream().findFirst().orElse(null);
             return mote != null;
@@ -543,7 +548,7 @@ public final class WellLife {
         @Override
         protected boolean ready(ServerLevel sl) {
             BlockPos w = f.well();
-            if (w == null) return false;
+            if (w == null || stillNow(sl)) return false;
             var next = Wells.nearest(sl, w.getX(), w.getZ(), EndOverhaulConfig.rodWayfinderIgnoreWithin());
             double a = next.map(n -> Math.atan2(n.z() - w.getZ(), n.x() - w.getX())).orElse(f.getRandom().nextDouble() * Math.PI * 2);
             double reach = Math.max(4, EndOverhaulConfig.firstWellRadius() * 0.75);

@@ -88,6 +88,49 @@ public class FirstDaysGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty27", batch = "first_kin_fight", timeoutTicks = 200)
+    public static void kinInAFightMournOnlyAfterIt(GameTestHelper h) {
+        WellHeartBlockEntity be = well(h);
+        TheFirst dead = first(h, be, FirstRole.GATHERER, 9, 9), fighter = first(h, be, FirstRole.MENDER, 12, 9), onlooker = first(h, be, FirstRole.ELDER, 9, 12);
+        var foe = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(20, 1, 20));
+        fighter.setTarget(foe);
+        dead.kill();
+        h.assertFalse(fighter.mourning(), "one in a fight stopped to mourn");
+        h.assertTrue(onlooker.mourning(), "one in no fight did not mourn");
+        onlooker.setTarget(foe);
+        h.runAfterDelay(5, () -> {
+            h.assertFalse(fighter.mourning() || onlooker.mourning(), "mourning held one of them still in a fight");
+            fighter.setTarget(null);
+            onlooker.setTarget(null);
+            foe.discard();
+            h.runAfterDelay(5, () -> {
+                h.assertTrue(fighter.mourning() && onlooker.mourning(), "the fight over, they did not mourn");
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "empty27", batch = "first_still")
+    public static void noOneWorksInTheStillSpell(GameTestHelper h) {
+        WellHeartBlockEntity be = well(h);
+        TheFirst k = first(h, be, FirstRole.WELLKEEPER, 17, 13);
+        first(h, be, FirstRole.ELDER, 15, 10);
+        try {
+            for (var phase : new io.github.rowena151.endoverhaul.first.FirstDay.Phase[] {io.github.rowena151.endoverhaul.first.FirstDay.Phase.STILL,
+                    io.github.rowena151.endoverhaul.first.FirstDay.Phase.WORK}) {
+                FirstDays.forced = phase;
+                boolean work = phase == io.github.rowena151.endoverhaul.first.FirstDay.Phase.WORK;
+                for (var g : java.util.List.<io.github.rowena151.endoverhaul.first.WellLife.Paced>of(new FirstDays.RimGoal(k), new FirstDays.MeetGoal(k))) {
+                    g.hurry();
+                    h.assertTrue(g.canUse() == work, g.getClass().getSimpleName() + " in " + phase + ": " + !work);
+                }
+            }
+        } finally {
+            FirstDays.forced = null;
+        }
+        h.succeed();
+    }
+
     @SuppressWarnings("removal")
     @GameTest(template = "empty27", batch = "first_regard")
     public static void aWellRemembersGiftsAndHarmThroughASave(GameTestHelper h) {

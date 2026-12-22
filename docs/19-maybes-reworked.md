@@ -43,6 +43,12 @@ The Peeled is an Enderman unwinding back toward what it used to be. The well fin
 - **Unchanged:** a Peeled only steps into a well whose village still has First in it. An empty village stays empty.
 - **As built (2026-12-18):** `Peeled.stepIn` supercharges the well and tells its Heart a First is coming (`WellHeartBlockEntity.peeledSteppedIn`). `peeled.stepOutTicks` (40) later the First rises out of a free well block (else open ground beside the well) with the First's arrival animation and the well's portal sound and light, is given the village's next role with the Elder chance set to nothing, and joins through the same `join` a restored Hollow uses: counted in the village's number, kept as a member, never despawned. The ceiling counts the village's number, its living members and any First still to step out; it is checked when the Peeled steps in and again when the First steps out. A First still to come is saved with the Heart; if the well's chunk loads before its First do, it waits for them rather than taking the village for empty. A village that has gone quiet or lost all its First takes no Peeled, as before. Game tests: `PeeledGameTests` (a First steps out and joins, never Elder, the cap, an empty village).
 
+## The Peeled beyond the Wastes, and their stare (2026-12-18, Rowen)
+
+- **Overworld:** a natural Overworld Enderman spawn is a Peeled instead `peeled.overworldChance` of the time (0.02; Rowen asked for 1-3%). It takes the Enderman's spot, despawns like one, and can be leashed home to a First well like any Peeled. Spawners, eggs and commands are never swapped.
+- **Dragon domains:** the Peeled used to be kept out of every active domain. Now a roll that lands inside one spawns a Peeled at `peeled.domainSpawnChance` (0.02 a roll, against 0.12 in the Wastes since combat audit 2), on any ground there. The well distance and alone radius still hold.
+- **The stare:** a glance still does nothing. Hold its eyes for `peeled.stareTicks` (3 s, tracked with the Enderman stare in `EndermanCalm`) and it stops, turns its head on you with a low mutter and holds the look for `peeled.lookBackTicks` (1.5 s), then attacks. Looking away during the look back is too late. A carved pumpkin or a dragon head hides the gaze; a leashed Peeled pays stares no mind.
+
 ## The Vaulter (leaping mount)
 
 _Sphere 2 · Passive, tameable · Built (2026-12-16)_

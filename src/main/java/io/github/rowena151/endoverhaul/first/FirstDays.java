@@ -261,7 +261,7 @@ public final class FirstDays {
         @Override
         protected boolean ready(ServerLevel sl) {
             BlockPos w = f.well();
-            if (w == null || f.heart() == null || f.hurriedAway(getClass())) return false;
+            if (w == null || f.heart() == null || f.hurriedAway(getClass()) || stillNow(sl)) return false;
             from = Math.atan2(f.getZ() - w.getZ() - 0.5, f.getX() - w.getX() - 0.5);
             sides = 0;
             return next(sl, w);
@@ -327,7 +327,7 @@ public final class FirstDays {
         @Override
         protected boolean ready(ServerLevel sl) {
             WellHeartBlockEntity heart = f.heart();
-            if (heart == null || f.hurriedAway(getClass())) return false;
+            if (heart == null || f.hurriedAway(getClass()) || stillNow(sl)) return false;
             List<TheFirst> idle = heart.first(sl).stream().filter(k -> k != f && k.idle() && k.distanceToSqr(f) < 14 * 14).toList();
             if (idle.isEmpty()) return false;
             kin = idle.get(f.getRandom().nextInt(idle.size()));
@@ -402,7 +402,7 @@ public final class FirstDays {
         protected boolean ready(ServerLevel sl) {
             WellHeartBlockEntity heart = f.heart();
             if (heart == null || FirstDaysConfig.mendHealth() <= 0) return false;
-            kin = heart.first(sl).stream().filter(k -> k != f && k.getHealth() < k.getMaxHealth() - 0.5F && k.getTarget() == null && !k.escorting() && k.distanceToSqr(f) < 20 * 20)
+            kin = heart.first(sl).stream().filter(k -> k != f && k.getHealth() < k.getMaxHealth() - 0.5F && k.getTarget() == null && !k.escorting() && !k.attending() && k.distanceToSqr(f) < 20 * 20)
                     .min(Comparator.comparingDouble(TheFirst::getHealth)).orElse(null);
             return kin != null;
         }
@@ -441,8 +441,11 @@ public final class FirstDays {
             kin.heal((float) FirstDaysConfig.mendHealth());
             sl.sendParticles(ParticleTypes.SCULK_SOUL, kin.getX(), kin.getY() + 1.4, kin.getZ(), 6, 0.3, 0.6, 0.3, 0.02);
             sl.playSound(null, kin.blockPosition(), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.NEUTRAL, 0.6F, 1.4F);
-            kin.attend(null, 0, Doing.NONE);
-            kin.playAction("bow");
+            // Unless a rite or an offering has called it away meanwhile.
+            if (kin.attending(f)) {
+                kin.attend(null, 0, Doing.NONE);
+                kin.playAction("bow");
+            }
             kin = null;
         }
     }

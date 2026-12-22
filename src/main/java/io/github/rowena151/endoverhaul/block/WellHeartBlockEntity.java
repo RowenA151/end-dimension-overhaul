@@ -681,6 +681,7 @@ public class WellHeartBlockEntity extends BlockEntity {
     private final java.util.Map<java.util.UUID, Long> greeted = new java.util.HashMap<>();
 
     private io.github.rowena151.endoverhaul.first.Regard regardOf(java.util.UUID player, long now) {
+        regards.values().removeIf(r -> r.spent(now, io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardFade())); // the forgotten
         return regards.computeIfAbsent(player, k -> new io.github.rowena151.endoverhaul.first.Regard(0, now, now, 0));
     }
 
@@ -704,7 +705,7 @@ public class WellHeartBlockEntity extends BlockEntity {
     /** {@code p} harmed one of the First here. */
     public void wronged(Player p, long now, double worth) {
         if (worth <= 0) return;
-        regardOf(p.getUUID(), now).wrong(now, worth, io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardMax(),
+        regardOf(p.getUUID(), now).wrong(now, worth, io.github.rowena151.endoverhaul.config.FirstDaysConfig.wrongedAt(), io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardMax(),
                 io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardFade());
         setChanged();
     }
@@ -958,7 +959,7 @@ public class WellHeartBlockEntity extends BlockEntity {
         tag.put("AskAnswered", answered);
         net.minecraft.nbt.ListTag held = new net.minecraft.nbt.ListTag();
         regards.forEach((id, r) -> {
-            if (r.rawScore() == 0 && r.gainedToday() == 0) return;
+            if (level != null && r.spent(level.getGameTime(), io.github.rowena151.endoverhaul.config.FirstDaysConfig.regardFade())) return;
             CompoundTag e = new CompoundTag();
             e.putUUID("Id", id);
             e.putDouble("Score", r.rawScore());

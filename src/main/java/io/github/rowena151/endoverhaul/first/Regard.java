@@ -60,10 +60,19 @@ public final class Regard {
         score = Math.max(score, Math.min(max, score + g));
     }
 
-    /** Harm worth {@code by}: all of it counts, down to {@code -max}. */
-    public void wrong(long now, double by, double max, double fadePerDay) {
+    /**
+     * Harm worth {@code by}: it wipes out whatever good was held, then all of it counts, down to {@code -max}, and it
+     * always leaves the player wronged (at most {@code -wronged}): a friend who strikes is no friend.
+     */
+    public void wrong(long now, double by, double wronged, double max, double fadePerDay) {
         settle(now, fadePerDay);
-        score = Math.max(-max, score - Math.max(0, by));
+        if (by > 0) score = Math.min(-wronged, Math.max(-max, Math.min(0, score) - by));
+    }
+
+    /** Whether nothing is left to remember: the score has faded away and the day its gains count toward is over. */
+    public boolean spent(long now, double fadePerDay) {
+        double faded = Math.max(0, now - at) / (double) DAY * Math.max(0, fadePerDay);
+        return Math.abs(score) <= faded && now - dayStart >= DAY;
     }
 
     public static Tier tier(double score, double wronged, double known, double friend) {

@@ -41,8 +41,8 @@ public final class FirstDaysConfig {
         TRINKET = b.comment("Regard a First Trinket handed over earns.").defineInRange("trinket", 2.0, 0.0, 100.0);
         ABERRANT = b.comment("Regard an Aberrant laid to rest in their sight earns.").defineInRange("aberrant", 3.0, 0.0, 100.0);
         PER_DAY = b.comment("Most regard one player gains at a well in a day (24000 ticks).").defineInRange("perDay", 4.0, 0.0, 1000.0);
-        HURT = b.comment("Regard lost for striking one of the First.").defineInRange("hurt", 4.0, 0.0, 100.0);
-        KILL = b.comment("Regard lost for killing one.").defineInRange("kill", 10.0, 0.0, 100.0);
+        HURT = b.comment("Regard lost for striking one of the First, after any good regard is wiped out; it always leaves them wronged.").defineInRange("hurt", 4.0, 0.0, 100.0);
+        KILL = b.comment("Regard lost for killing one, counted the same way.").defineInRange("kill", 10.0, 0.0, 100.0);
         FADE = b.comment("Regard, good or bad, that fades in a day.").defineInRange("fadePerDay", 0.5, 0.0, 100.0);
         MAX = b.comment("Most regard either way.").defineInRange("max", 16.0, 0.0, 1000.0);
         WRONGED = b.comment("They turn from a player this far below nothing.").defineInRange("wrongedAt", 3.0, 0.1, 1000.0);

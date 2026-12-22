@@ -216,7 +216,9 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         goalSelector.addGoal(3, new io.github.rowena151.endoverhaul.first.Wayfinder.EscortGoal(this));
         goalSelector.addGoal(4, new io.github.rowena151.endoverhaul.first.Gatherer.GatherGoal(this));
         // Their only hostility: an Aberrant, once mourned.
-        goalSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.MeleeAttackGoal(this, 1.2, true));
+        goalSelector.addGoal(2, new io.github.rowena151.endoverhaul.combat.SwingGoal(this, 1.2,
+                new io.github.rowena151.endoverhaul.combat.Swing(io.github.rowena151.endoverhaul.config.MobCombatConfig.FIRST_STRIKE, null, "attack", null, 10,
+                        null, io.github.rowena151.endoverhaul.registry.ModSounds.FIRST_STRIKE, -1, false, false)));
         // Seen, not sensed through walls; never followed into an active domain.
         targetSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal<>(this,
                 io.github.rowena151.endoverhaul.aberrant.Aberrant.class, 10, true, false,
@@ -308,6 +310,11 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         return attending > 0 && attended == e;
     }
 
+    /** Whether it is attending to anything now: kin, a player, a rite, an offering. */
+    public boolean attending() {
+        return attending > 0;
+    }
+
     /** Nothing presses on it: it is free to be met, called to a rite, or to turn to a guest. */
     public boolean idle() {
         return isAlive() && !mourning() && !watchingNow() && !escorting() && attending <= 0 && carried == 0 && getTarget() == null && doing() == Doing.NONE
@@ -364,6 +371,11 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         return hurriedAt != null && hurriedAt != from && level().getGameTime() < hurriedUntil;
     }
 
+    /** Tests: whether a goal of {@code kind} was hurried, so it does not wait for its part of the day. */
+    public boolean hurried(Class<?> kind) {
+        return hurriedAt == kind && level().getGameTime() < hurriedUntil;
+    }
+
     /** Tests: the next try of each of its well-life goals of {@code kind} comes now. */
     public void hurry(Class<?> kind) {
         hurriedUntil = level().getGameTime() + 1200;
@@ -375,9 +387,46 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
     public void mourn(int ticks, Vec3 toward) {
         mourning = Math.max(mourning, ticks);
         mournAt = toward;
+        forKin = false;
         entityData.set(MOURNING, true);
         getNavigation().stop();
         getLookControl().setLookAt(toward);
+    }
+
+    /** Whether it mourns one of its kin now, and the mourning a fight put off: ticks, and what it will face. */
+    private boolean forKin;
+    private int owed;
+    private Vec3 owedAt = Vec3.ZERO;
+
+    /** Mourns one of its kin, fallen at {@code at}: now, or once the fight it is in is over. */
+    public void mournKin(int ticks, Vec3 at) {
+        if (fighting()) {
+            owed = Math.max(owed, ticks);
+            owedAt = at;
+            return;
+        }
+        mourn(ticks, at);
+        forKin = true;
+    }
+
+    private boolean fighting() {
+        return getTarget() != null && !quarry(getTarget());
+    }
+
+    /** A fight breaks off the mourning of kin; what is left of it comes after. */
+    private void mournAfterTheFight() {
+        if (forKin && mourning > 0 && fighting()) {
+            owed = Math.max(owed, mourning);
+            owedAt = mournAt == null ? position() : mournAt;
+            mourning = 0;
+            mournAt = null;
+            forKin = false;
+            entityData.set(MOURNING, false);
+        } else if (owed > 0 && !fighting() && mourning <= 0) {
+            int ticks = owed;
+            owed = 0;
+            mournKin(ticks, owedAt);
+        }
     }
 
     /** Ticks left listening to music near the well (a horn, note block or jukebox), and where it comes from. */
@@ -531,6 +580,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
             mournAt = null;
             entityData.set(MOURNING, false);
         }
+        mournAfterTheFight();
         if (attending > 0) attending--;
         if (soon != null && --soonIn <= 0) {
             playAction(soon);
@@ -668,9 +718,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
 
     @Override
     public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
-        boolean hit = super.doHurtTarget(target);
-        if (hit) playAction("attack");
-        return hit;
+        return super.doHurtTarget(target);
     }
 
     @Override
@@ -682,7 +730,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
             return true;
         }
         boolean hit = super.hurt(source, amount);
-        if (hit && isAlive()) playAction("hurt");
+        if (hit && isAlive() && !io.github.rowena151.endoverhaul.combat.WindUp.of(this)) playAction("hurt");
         if (hit && level() instanceof ServerLevel && heart() != null && source.getEntity() instanceof Player p && !(p instanceof net.neoforged.neoforge.common.util.FakePlayer))
             heart().wronged(p, level().getGameTime(), isAlive() ? io.github.rowena151.endoverhaul.config.FirstDaysConfig.hurtRegard()
                     : io.github.rowena151.endoverhaul.config.FirstDaysConfig.killRegard());
@@ -712,11 +760,11 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         super.die(source);
         if (!(level() instanceof ServerLevel sl)) return;
         if (heart() != null) heart().lost(getUUID()); // the village becomes less
-        // Its kin who see it stop, bow to where it fell, and mourn.
+        // Its kin who see it stop, bow to where it fell, and mourn (after the fight, if they are in one).
         int ticks = io.github.rowena151.endoverhaul.config.FirstDaysConfig.kinMournTicks();
         if (ticks > 0 && well != null && !pilgrim())
             for (TheFirst k : sl.getEntitiesOfClass(TheFirst.class, getBoundingBox().inflate(16), k -> k != this && k.isAlive() && well.equals(k.well()) && k.hasLineOfSight(this)))
-                k.mourn(k.role() == io.github.rowena151.endoverhaul.first.FirstRole.MOURNER ? ticks * 2 : ticks, position().add(0, 0.5, 0));
+                k.mournKin(k.role() == io.github.rowena151.endoverhaul.first.FirstRole.MOURNER ? ticks * 2 : ticks, position().add(0, 0.5, 0));
     }
 
     /** A well drained again and again: they drift toward the one who drains it, more insistently. */

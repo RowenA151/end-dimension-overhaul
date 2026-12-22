@@ -1,0 +1,25 @@
+name: Merge tools
+
+# The tests of the scripts that merge branches and decide what CI runs. Pure Python, a few seconds.
+on:
+  push:
+    paths:
+      - 'scripts/merge/**'
+      - '.github/**'
+      - '.gitattributes'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: merge tools
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/merge
+            .github
+      - run: python3 -m unittest discover -s scripts/merge -v
