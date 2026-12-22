@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.shelf;
 
 import io.github.rowena151.endoverhaul.block.TooltipBlock;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
@@ -127,7 +128,7 @@ public class DriftCrystalBlock extends TooltipBlock implements net.minecraft.wor
             // A nearly full crystal takes only what fits; the rest goes back to the player.
             if (!free && took < points) player.giveExperiencePoints(points - took);
         }
-        level.playSound(null, pos, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_RESONATE, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1.4F);
+        level.playSound(null, pos, ModSounds.CRYSTAL_HUM.get(), net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.2F);
         report(player, level.getBlockState(pos), be);
         return true;
     }

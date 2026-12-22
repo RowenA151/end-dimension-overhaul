@@ -52,6 +52,11 @@ public final class EndOverhaulClient {
             }
 
             @Override
+            public ResourceLocation getRenderOverlayTexture(net.minecraft.client.Minecraft mc) {
+                return ResourceLocation.withDefaultNamespace("textures/misc/underwater.png");
+            }
+
+            @Override
             public int getTintColor() {
                 return 0xE02A0E4A;
             }
@@ -96,6 +101,8 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModYoungDragons.YOUNG_DRAGON.get(), YoungDragonRenderer::new); // docs/20
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModSkyfish.SKYRAY.get(), SkyfishRenderer::skyray);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get(), SkyfishRenderer::moonfish);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModSkyfish.SKYLANCE.get(), SkyfishRenderer::skylance);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModSkyfish.GLOAMFISH.get(), SkyfishRenderer::gloamfish);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModSkyLife.SKY_DRAGON.get(), SkyDragonRenderer::new); // docs/22
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPrey.SCUTTER.get(), PreyRenderer::scutter);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPrey.CHORUS_MOTH.get(), PreyRenderer::moth);
@@ -202,6 +209,7 @@ public final class EndOverhaulClient {
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.LIFE_MOTE.get(), sprites -> new LifeParticle.Provider(sprites, true));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.THERMAL_SMOKE.get(), ThermalSmokeParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.TEAR_DRIP.get(), TearDripParticle.Provider::new);
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.SKY_BUBBLE.get(), SkyBubbleParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.SWARM_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, true));
         // All dragon's breath is abyss cyan (one colour rule, Dec 21): the dragon's attacks, and vanilla's own breath
         // particle wherever it shows (lingering clouds, fireball pools, the breath in the air). Only its colour changes
@@ -212,6 +220,9 @@ public final class EndOverhaulClient {
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> new BreathBand(level, x, y, z, o, sprites));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.TELEGRAPH.get(),
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> TelegraphMark.of(level, x, y, z, o, sprites));
+        e.registerSpecial(io.github.rowena151.endoverhaul.registry.ModWeather.DRAWN_GRIT.get(), (o, level, x, y, z, vx, vy, vz) -> DrawnGrit.at(level, x, y, z, vx, vy, vz));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.DRAWN_AIR.get(),
+                sprites -> (o, level, x, y, z, vx, vy, vz) -> new DrawnAir(level, x, y, z, vx, vy, vz, sprites));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(),
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> new VoidSpark(level, x, y, z, vx, vy, vz, sprites));
         // A dragon telegraph's mark: dust in its palette colour, full-bright so it reads on the End's dark ground.
@@ -274,6 +285,7 @@ public final class EndOverhaulClient {
         // and the dome wall must draw over them.
         FarLand.register(); // docs/14: Distant Horizons' far land hides and is hidden by what follows
         PackPass.register();
+        TearsView.register(); // eyes under Void Tears; before CloseFog, which keeps its fog under packs
         CloseFog.register(); // docs/14: our own fogs, kept under Distant Horizons and shader packs
         VoidSurface.register();
         WaterSheen.register(); // after VoidSurface: the water hangs over it

@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.overcharge;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModOvercharge;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -11,7 +12,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Unit;
 import net.minecraft.world.InteractionHand;
@@ -86,8 +86,8 @@ public final class GoldenChorus {
         stack.shrink(1);
         if (stack.isEmpty()) player.setItemInHand(hand, one);
         else if (!player.getInventory().add(one)) player.drop(one, false);
-        level.playSound(null, altar, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 1.0F, 1.3F);
-        level.playSound(null, altar, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.BLOCKS, 0.7F, 1.4F);
+        level.playSound(null, altar, ModSounds.OVERCHARGE_START.get(), SoundSource.BLOCKS, 1.0F, 1.1F);
+        level.playSound(null, altar, ModSounds.VOID_SLIP.get(), SoundSource.BLOCKS, 0.7F, 1.4F);
         level.sendParticles(GOLD, altar.getX() + 0.5, altar.getY() + 1.2, altar.getZ() + 0.5, 20, 0.3, 0.4, 0.3, 0.0);
         level.sendParticles(VIOLET, altar.getX() + 0.5, altar.getY() + 1.2, altar.getZ() + 0.5, 20, 0.3, 0.4, 0.3, 0.0);
         return Component.translatable("message.endoverhaul.golden_chorus.done", one.getHoverName());
@@ -157,8 +157,8 @@ public final class GoldenChorus {
             e.teleportTo(ev.getTargetX(), ev.getTargetY(), ev.getTargetZ());
             e.resetFallDistance();
             level.gameEvent(GameEvent.TELEPORT, from, GameEvent.Context.of(e));
-            level.playSound(null, from.x, from.y, from.z, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.3F);
-            level.playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.3F);
+            level.playSound(null, from.x, from.y, from.z, ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 1.3F);
+            level.playSound(null, e.getX(), e.getY(), e.getZ(), ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 1.3F);
             if (level instanceof ServerLevel sl) {
                 sl.sendParticles(GOLD, from.x, from.y + 1.0, from.z, 16, 0.3, 0.5, 0.3, 0.0);
                 sl.sendParticles(GOLD, e.getX(), e.getY() + 1.0, e.getZ(), 16, 0.3, 0.5, 0.3, 0.0);

@@ -3,12 +3,12 @@ package io.github.rowena151.endoverhaul.first;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
 import io.github.rowena151.endoverhaul.registry.ModMotes;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -166,7 +166,7 @@ public final class Wayfinder {
             Player p = f.escortPlayer();
             if (arrived && p != null) {
                 p.displayClientMessage(Component.translatable("message.endoverhaul.wayfinder.here"), true);
-                sl.playSound(null, f.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1.2F, 0.7F);
+                sl.playSound(null, f.blockPosition(), ModSounds.FIRST_BLESS.get(), SoundSource.NEUTRAL, 1.2F, 1.0F);
             }
             // Home again, the way the First travel: out of phase, back by its well.
             BlockPos home = f.home();

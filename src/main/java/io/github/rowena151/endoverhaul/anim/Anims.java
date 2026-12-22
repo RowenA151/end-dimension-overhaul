@@ -60,6 +60,12 @@ public final class Anims {
                     io.github.rowena151.endoverhaul.config.EndOverhaulConfig.animIdleMainShare())];
         }
 
+        /** As {@link #pick(net.minecraft.world.entity.Entity)}, but in slots of its own length, the main idle in {@code mainShare} of them. */
+        public RawAnimation pick(net.minecraft.world.entity.Entity e, int slotTicks, double mainShare) {
+            if (forcedIdle >= 0 || e.getPose() == io.github.rowena151.endoverhaul.alive.Mind.DOZING || e.getPose() == io.github.rowena151.endoverhaul.alive.Mind.ALERT) return pick(e);
+            return clips[IdleCycle.pick(e.level().getGameTime(), e.getUUID().hashCode(), clips.length, slotTicks, mainShare)];
+        }
+
         public int size() {
             return clips.length;
         }
