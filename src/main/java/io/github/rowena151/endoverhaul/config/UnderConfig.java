@@ -26,7 +26,7 @@ public final class UnderConfig {
             D_ROD_CHANCE, D_BLEND, D_LIGHT, SEA_OPACITY, SEA_RIPPLE, SEA_RIPPLE_SPEED, SEA_RIPPLE_SIZE, D_FOG_NEAR, D_SPRAY_COVER, D_VINE_LIFE, F_STACK_GAP, F_TETHER_BODY, F_TETHER_ROOT, F_TETHER_FLARE, F_STACK_UNDER,
             F_SHARD_CLEAR, F_CEIL_SOFT, D_TIDE_SPRAY;
     private static ModConfigSpec.IntValue CELL, WIDTH_MIN, WIDTH_MAX, SPOUT_MIN_WIDTH, SPOUT_RADIUS, CROWN_MIN, CROWN_MAX, GREAT_CELL, GREAT_SEARCH,
-            BIOME_TOP, BIOME_BOTTOM, CLEARANCE, HOARD_TRIES, POOL_MIN, POOL_MAX, VEIL_BOTTOM, VEIL_TOP, VEIL_LAYERS, DEEP_FOG, GREAT_REACH;
+            BIOME_TOP, BIOME_BOTTOM, CLEARANCE, HOARD_TRIES, POOL_MIN, POOL_MAX, VEIL_BOTTOM, VEIL_TOP, VEIL_SAMPLES, DEEP_FOG, GREAT_REACH;
     private static ModConfigSpec.DoubleValue COVER, COVER_DENSE, COVER_INNER, THICK_MIN, THICK_MAX, TOP_MIN, TOP_MAX, BOTTOM_MIN, SPOUT_CHANCE,
             GREAT_CHANCE, WOBBLE, MOSS_FALL_CUT, ALIVE_LIFE, RISE, RISE_QUIET, SINK, ACCEL, POOL_CHANCE, VEIL_OPACITY, VEIL_FROM_BELOW,
             HOARD_CHANCE;
@@ -134,7 +134,7 @@ public final class UnderConfig {
         VEIL = b.comment("Client: draw the fog veil that hides the deep layer from the surface.").define("veil", true);
         VEIL_BOTTOM = b.comment("Client: the veil's lower face, y.").defineInRange("veilBottom", -6, -56, 60);
         VEIL_TOP = b.comment("Client: the veil's upper face, y.").defineInRange("veilTop", 8, -56, 60);
-        VEIL_LAYERS = b.comment("Client: sheets the veil is drawn as.").defineInRange("veilLayers", 4, 1, 12);
+        VEIL_SAMPLES = b.comment("Client: points a pixel's view through the veil is worked out at (more: smoother into the distance, dearer).").defineInRange("veilSamples", 8, 1, 32);
         VEIL_OPACITY = b.comment("Client: how much of the layer the veil hides seen from above (1: all; a little less leaves a faint hint).").defineInRange("veilOpacity", 0.93, 0.0, 1.0);
         VEIL_FROM_BELOW = b.comment("Client: the veil's opacity looking up from inside the layer, as a share of veilOpacity (the islands show dim).")
                 .defineInRange("veilFromBelow", 0.55, 0.0, 1.0);
@@ -793,7 +793,7 @@ public final class UnderConfig {
     public static boolean veil() { return get(VEIL, true); }
     public static int veilBottom() { return get(VEIL_BOTTOM, -6); }
     public static int veilTop() { return Math.max(veilBottom() + 1, get(VEIL_TOP, 8)); }
-    public static int veilLayers() { return get(VEIL_LAYERS, 4); }
+    public static int veilSamples() { return get(VEIL_SAMPLES, 8); }
     public static double veilOpacity() { return get(VEIL_OPACITY, 0.93); }
     public static double veilFromBelow() { return get(VEIL_FROM_BELOW, 0.55); }
     public static int deepFogEnd() { return get(DEEP_FOG, 128); }

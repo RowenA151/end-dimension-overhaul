@@ -1,37 +1,71 @@
 package io.github.rowena151.endoverhaul.client;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FogRenderer;
-import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL30;
 
 /**
  * The fog veil over the deep layer (plan "Deep layer": "below, obscured by fog so it doesn't ruin the theme of a biome
- * above it"): a few stacked navy sheets between {@code deepLayer.veilBottom} and {@code veilTop}, keyed only to the
- * camera's height (it reads no world data). From above they hide the slabs, all but a faint hint; from inside the layer
- * they are thinner, so the islands' undersides show dim overhead. Below the veil the fog closes to
+ * above it"): a bank of navy fog between {@code deepLayer.veilBottom} and {@code veilTop}, worked out per pixel from the
+ * frame's depth ({@code shaders/core/deep_veil}), so it thickens smoothly down whatever stands in it. It is keyed only to
+ * the camera's height (it reads no world data). From above it hides the slabs, all but a faint hint; from inside the layer
+ * it is thinner, so the islands' undersides show dim overhead. Below the veil the fog closes to
  * {@code deepFogEnd} and turns deep blue, lifting to teal near the sea ({@code deepFogColor}, {@code deepFogColorSea}),
  * so the next slabs show.
  */
+@EventBusSubscriber(modid = EndOverhaul.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class DeepVeil {
     private DeepVeil() {}
 
-    /** The veil sheets' own navy (they hide the layer from above, so they stay dark whatever the fog below). */
+    @Nullable
+    private static ShaderInstance veil;
+    @Nullable
+    private static RenderTarget depth;
+
+    /** The veil's own navy (it hides the layer from above, so it stays dark whatever the fog below). */
     private static final float NR = 0x0E / 255F, NG = 0x2A / 255F, NB = 0x3A / 255F;
 
+    @SubscribeEvent
+    static void shaders(RegisterShadersEvent e) {
+        veil = null;
+        try {
+            e.registerShader(new ShaderInstance(e.getResourceProvider(), EndOverhaul.id("deep_veil"), DefaultVertexFormat.POSITION), s -> veil = s);
+        } catch (Exception | LinkageError ex) {
+            EndOverhaul.LOGGER.warn("The deep veil's shader did not load: the deep layer shows from above", ex);
+        }
+    }
+
     public static void register() {
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
+            // the copy is the frame's size and only needed in a world: free it on the way out
+            RenderTarget d = depth;
+            depth = null;
+            if (d != null) RenderSystem.recordRenderCall(d::destroyBuffers);
+        });
         NeoForge.EVENT_BUS.addListener(DeepVeil::render);
         PackPass.replay(DeepVeil::render);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, true, ViewportEvent.RenderFog.class, e -> {
@@ -85,55 +119,62 @@ public final class DeepVeil {
     }
 
     private static void render(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || !UnderConfig.veil() || PackPass.deferred()) return;
+        ShaderInstance shader = veil;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || shader == null || !UnderConfig.veil() || !UnderConfig.deepOn()) return;
+        // a pack's own pipeline would lose this shader: only the replay after it draws the veil
+        if (DeckMesh.shaderPackInUse() && !PackPass.replaying()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.level.dimension() != Level.END) return;
-        var cam = e.getCamera().getPosition();
-        int lo = UnderConfig.veilBottom(), hi = UnderConfig.veilTop(), n = Math.max(1, UnderConfig.veilLayers());
-        double total = UnderConfig.veilOpacity() * (cam.y < lo ? UnderConfig.veilFromBelow() : 1.0);
+        double y = e.getCamera().getPosition().y;
+        int lo = UnderConfig.veilBottom(), hi = Math.max(lo + 1, UnderConfig.veilTop());
+        // thinner from inside the layer; it eases between the two while the camera passes through the bank
+        double up = Mth.clamp((y - lo) / (hi - lo), 0, 1);
+        double total = Math.min(0.999, UnderConfig.veilOpacity() * Mth.lerp(up, UnderConfig.veilFromBelow(), 1.0));
         if (total <= 0.001) return;
-        float alpha = (float) (1 - Math.pow(1 - Math.min(0.999, total), 1.0 / n));
+
         float fogStart = RenderSystem.getShaderFogStart(), fogEnd = Math.max(fogStart + 1, RenderSystem.getShaderFogEnd());
-        float[] fog = RenderSystem.getShaderFogColor();
         float reach = Math.min(fogEnd, mc.options.getEffectiveRenderDistance() * 16F);
-        int rings = 24;
-        Matrix4f pose = new Matrix4f();
+        if (y - hi > reach || lo - y > reach) return;
+
+        // The world's depth, copied: the frame's own can't be read while it is drawn on. Fabulous graphics draws this stage
+        // on the translucent layer's target, whose depth has the glass and water too.
+        RenderTarget from = mc.getMainRenderTarget(), layer = e.getLevelRenderer().getTranslucentTarget();
+        if (layer != null && Minecraft.useShaderTransparency() && !PackPass.replaying()) from = layer;
+        int drawingOn = GlStateManager.getBoundFramebuffer();
+        if (depth == null) depth = new TextureTarget(from.width, from.height, true, Minecraft.ON_OSX);
+        else if (depth.width != from.width || depth.height != from.height) depth.resize(from.width, from.height, Minecraft.ON_OSX);
+        if (from.isStencilEnabled() && !depth.isStencilEnabled()) depth.enableStencil(); // a blit of depth needs matching formats
+        depth.copyDepthFrom(from);
+        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, drawingOn);
+        GlStateManager._viewport(0, 0, from.width, from.height);
+
+        float[] fog = RenderSystem.getShaderFogColor();
+        shader.setSampler("DepthSampler", depth.getDepthTextureId());
+        shader.safeGetUniform("InverseMat").set(new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).invert());
+        shader.safeGetUniform("Slab").set((float) (lo - y), (float) (hi - y));
+        shader.safeGetUniform("Density").set((float) (-Math.log(1 - total) / (hi - lo)));
+        shader.safeGetUniform("Samples").set(UnderConfig.veilSamples());
+        shader.safeGetUniform("VeilColor").set(NR, NG, NB);
+        shader.safeGetUniform("AirColor").set(fog[0], fog[1], fog[2]);
+        shader.safeGetUniform("AirFog").set(fogStart, fogEnd, reach);
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
         RenderSystem.disableCull();
         RenderSystem.enableBlend();
-        RenderSystem.blendFuncSeparate(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
-                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ZERO,
-                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
-        RenderSystem.depthMask(false);
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        int steps = 16;
-        for (int k = 0; k < n; k++) {
-            float y = (float) (lo + (hi - lo) * (k + 0.5) / n - cam.y);
-            // concentric rings round the camera: navy near by, into the fog colour (and fading out) toward the fog's end
-            for (int ri = 0; ri < rings; ri++) {
-                float r0 = reach * ri / rings, r1 = reach * (ri + 1) / rings;
-                for (int si = 0; si < steps * 2; si++) {
-                    double a0 = si * Math.PI / steps, a1 = (si + 1) * Math.PI / steps;
-                    vert(b, pose, r0, a0, y, alpha, fog, fogStart, fogEnd);
-                    vert(b, pose, r1, a0, y, alpha, fog, fogStart, fogEnd);
-                    vert(b, pose, r1, a1, y, alpha, fog, fogStart, fogEnd);
-                    vert(b, pose, r0, a1, y, alpha, fog, fogStart, fogEnd);
-                }
-            }
-        }
+        // the alpha too: on Fabulous's translucent layer a pixel left at 0 is dropped, and with it the veil over plain rock
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        RenderSystem.setShader(() -> shader);
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        b.addVertex(0, 0, 0);
+        b.addVertex(1, 0, 0);
+        b.addVertex(1, 1, 0);
+        b.addVertex(0, 1, 0);
         BufferUploader.drawWithShader(b.buildOrThrow());
-        RenderSystem.depthMask(true);
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
         RenderSystem.enableCull();
-    }
-
-    private static void vert(BufferBuilder b, Matrix4f pose, float r, double a, float y, float alpha, float[] fog, float fogStart, float fogEnd) {
-        float x = (float) (Math.cos(a) * r), z = (float) (Math.sin(a) * r);
-        float d = (float) Math.sqrt(x * x + y * y + z * z);
-        float f = Mth.clamp((d - fogStart) / (fogEnd - fogStart), 0, 1);
-        b.addVertex(pose, x, y, z).setColor(Mth.lerp(f, NR, fog[0]), Mth.lerp(f, NG, fog[1]), Mth.lerp(f, NB, fog[2]), alpha * (1 - f * f));
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
     }
 }

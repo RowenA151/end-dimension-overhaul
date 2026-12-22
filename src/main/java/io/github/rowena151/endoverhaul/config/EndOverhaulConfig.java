@@ -823,7 +823,7 @@ public final class EndOverhaulConfig {
         DECK_CACHED_MESH = b.comment("Upload the storm's boxes to the graphics card once per rebuild and let it heave and swell them each frame (false: build them again every frame, slower, the same look; client).")
                 .define("deckCachedMesh", true);
         DECK_TIMING_LOG = b.comment("Debug: log how long drawing the storm takes per frame, every few seconds (client).").define("deckTimingLog", false);
-        PACK_POST_EFFECTS = b.comment("With an Iris shader pack: draw the storm and breath deck, the void sea's shade and the dome's edge after the pack has finished the frame, against its depth, as without a pack (inside its pipeline a real pack fogs and darkens them out of sight; false: leave them to the pack; client).")
+        PACK_POST_EFFECTS = b.comment("With an Iris shader pack: draw the storm and breath deck, the void sea's shade, the deep layer's veil and the dome's edge after the pack has finished the frame, against its depth, as without a pack (inside its pipeline a real pack fogs and darkens them out of sight; false: leave them to the pack, and the deep veil is not drawn; client).")
                 .define("shaderPackPostEffects", true);
         DECK_GREEN_TINT = b.comment("How green the storm's green boxes are: about a quarter of them, more near the tops, lean from violet to the End's pale green (0: all violet; client).").defineInRange("deckGreenTint", 0.8, 0.0, 1.0);
         DECK_WALL_OPACITY = b.comment("Opacity of the storm's far wall: the storm past where its cells are drawn, seen from a domain's edge or from outside it (0: none; client).").defineInRange("deckWallOpacity", 0.9, 0.0, 1.0);

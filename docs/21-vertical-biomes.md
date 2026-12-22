@@ -59,6 +59,9 @@ The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) i
   `sprayMossReach` of a spout: the moss grows where the spray falls); slate needles on flat tops; End Rods on drip tips;
   Driftvine (thicker with seeded life) and now and then an Upfall Cluster on undersides; Hoard veins and tear pools as before.
 - The deep fog reaches `deepFogEnd` 128 blocks (was 64), starting at `deepFogStart` 0.3 of it.
+- The veil is one bank of navy fog between `veilBottom` and `veilTop`, worked out per pixel from the frame's depth
+  (`shaders/core/deep_veil`, `veilSamples` 8), so it thickens smoothly down a pillar that stands in it; the flat sheets it
+  was drawn as before each cut a line across the Inverted Shelf.
 - Inside the deep layer the sky is the fog's own colour, so far rock fades out instead of standing as cut-outs, and the
   tear sea is dark teal with a slow ripple of cyan light (`deepSeaColor`, `deepSeaOpacity`, `deepSeaRipple`,
   `deepSeaRippleSpeed`, `deepSeaRippleSize`; `deepSea` off: the bare tears) instead of the black it shows from the islands. The sea's glow lifts unlit rock a little
