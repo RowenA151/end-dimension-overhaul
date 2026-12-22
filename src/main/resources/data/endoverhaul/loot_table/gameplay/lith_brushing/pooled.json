@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:gift",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:crying_obsidian",
+          "weight": 1
+        }
+      ]
+    }
+  ],
+  "random_sequence": "endoverhaul:gameplay/lith_brushing/pooled"
+}

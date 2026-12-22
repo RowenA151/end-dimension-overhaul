@@ -55,6 +55,7 @@ final class FilmHerds {
         meet(end, onlys, "nose", "minecraft:fox", "", "endoverhaul:scutter", "", 5, 330, sink);
         if (wanted(onlys, "film-uses-")) uses(end, sink);
         if (wanted(onlys, "film-led-")) led(end, sink);
+        if (wanted(onlys, "film-own-")) own(end, sink);
         if (wanted(onlys, "film-crabs-")) crabs(end, sink);
         if (wanted(onlys, "film-rasps-")) rasps(end, sink);
         if (wanted(onlys, "film-raspride-")) raspRide(end, sink);
@@ -466,6 +467,66 @@ final class FilmHerds {
             FilmTour.follow(ray);
         });
         sink.add(n + "race", List.of(), 340, () -> io.github.rowena151.endoverhaul.alive.Encounters.ask((net.minecraft.world.entity.PathfinderMob) who[0], "race", fish.get(0)));
+        end(n, sink);
+    }
+
+    /** A Chime Crawler is tuned and rings at a Zombie; a tended Wyrm's shadow hunts one; a small Lith is fed breath till it is grown. */
+    private static void own(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-own-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        Mob[] m = new Mob[3];
+        io.github.rowena151.endoverhaul.lith.Lith[] lith = new io.github.rowena151.endoverhaul.lith.Lith[1];
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 1.2) + " " + (z - 4) + " 0 12"), 30, () -> stage(end, 10));
+        sink.add(n + "roll", List.of("tick rate 10"), 10, () -> {
+            FilmTour.fixed = new Vec3(x + 0.5, y + 0.6, z + 1.5);
+            m[0] = FilmTour.bring(end, "endoverhaul:chime_crawler", "", x - 1.5, z + 1, -90);
+            ((io.github.rowena151.endoverhaul.under.ChimeCrawler) m[0]).tune();
+        });
+        sink.add(n + "watch", List.of(), 60, () -> FilmTour.roll("own"));
+        sink.add(n + "zombie", List.of(), 170, () -> {
+            m[1] = EntityType.ZOMBIE.create(end);
+            m[1].moveTo(x + 6, y + 0.1, z + 3, 90, 0);
+            end.addFreshEntity(m[1]);
+            m[1].getNavigation().moveTo(x + 1.5, y, z + 1.5, 0.8);
+        });
+        sink.add(n + "wyrm", List.of(FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 2.6) + " " + (z - 9) + " 0 0"), 100, () -> {
+            m[0].discard();
+            m[1].discard();
+            FilmTour.fixed = new Vec3(x + 0.5, y + 2.6, z + 2);
+            m[0] = FilmTour.bring(end, "endoverhaul:wyrm", "", x + 0.5, z + 2, 90);
+            m[0].moveTo(x + 0.5, y + 4, z + 2, 90, 0);
+            ((io.github.rowena151.endoverhaul.entity.Wyrm) m[0]).setTended(m[0].blockPosition());
+            m[0].setNoAi(true);
+            var s = io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_SHADOW.get().create(end);
+            s.moveTo(x + 4, y + 8, z + 2, 0, 0);
+            end.addFreshEntity(s);
+            io.github.rowena151.endoverhaul.entity.WyrmShadows.shade(s);
+            s.castBy((io.github.rowena151.endoverhaul.entity.Wyrm) m[0]);
+            m[2] = s;
+        });
+        sink.add(n + "hunt", List.of(), 260, () -> {
+            m[1] = FilmTour.bring(end, "minecraft:zombie", "", x - 3, z + 2, 0);
+            m[2].setTarget(m[1]);
+        });
+        sink.add(n + "lith", List.of(FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 4) + " " + (z - 8) + " 0 25"), 40, () -> {
+            for (Mob e : m) e.discard();
+            FilmTour.fixed = new Vec3(x + 0.5, y + 1.5, z + 2);
+            var lanes = io.github.rowena151.endoverhaul.lith.LithLanes.get(end);
+            var lane = lanes.add(new Vec3(x - 1.5, y + 0.5, z + 2), new Vec3(x + 30, y + 0.5, z + 2), io.github.rowena151.endoverhaul.lith.LithVariant.SHELF, 100, end.getGameTime());
+            lane.held = end.getGameTime();
+            lith[0] = io.github.rowena151.endoverhaul.lith.LithManager.spawn(end, lane, end.getGameTime(), false);
+        });
+        for (int i = 0; i < 4; i++) sink.add(n + "breath" + i, List.of(), 45, () -> {
+            var p = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(end);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DRAGON_BREATH));
+            lith[0].interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+            say("own", p.getMainHandItem().is(net.minecraft.world.item.Items.GLASS_BOTTLE));
+        });
+        sink.add(n + "brush", List.of(), 70, () -> lith[0].brush(end, io.github.rowena151.endoverhaul.lith.LithLanes.get(end).lane(lith[0].laneId())));
+        sink.add(n + "gone", List.of(), 2, () -> {
+            io.github.rowena151.endoverhaul.lith.LithLanes.get(end).removeLane(lith[0].laneId());
+            lith[0].discard();
+        });
         end(n, sink);
     }
 

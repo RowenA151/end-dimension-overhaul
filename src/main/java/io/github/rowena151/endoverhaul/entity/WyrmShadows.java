@@ -23,7 +23,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 /**
  * Wyrm-shadow phantoms: in the End, phantoms don't come from lost sleep. They are the shadows Wyrms cast, and they
  * spawn only near Wyrms, at low density: weaker than the Overworld's (half the health and bite) and with less
- * membrane. A tamed cat keeps them off a base-sized area around it.
+ * membrane. The shadow of a tended Wyrm guards people instead ({@link WyrmShadow#isGuard}). A tamed cat keeps them off a base-sized area around it.
  */
 public final class WyrmShadows {
     private WyrmShadows() {}
@@ -32,10 +32,11 @@ public final class WyrmShadows {
     private static final net.minecraft.resources.ResourceLocation WEAKER = EndOverhaul.id("wyrm_shadow");
 
     public static void onLevelTick(LevelTickEvent.Post e) {
-        if (!(e.getLevel() instanceof ServerLevel level) || level.dimension() != Level.END) return;
+        if (!(e.getLevel() instanceof ServerLevel level)) return;
         if (level.getGameTime() % EndOverhaulConfig.shadowInterval() != 0 || !level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING)) return;
         for (ServerPlayer p : level.players())
-            if (!p.isSpectator() && level.random.nextDouble() < EndOverhaulConfig.shadowChance()) trySpawnNear(level, p);
+            // Away from the End (Wyrms hatched by a Heart there) only by night: a phantom burns by day.
+            if (!p.isSpectator() && (level.dimension() == Level.END || level.isNight()) && level.random.nextDouble() < EndOverhaulConfig.shadowChance()) trySpawnNear(level, p);
     }
 
     /** Whether a tamed cat within the configured radius keeps shadows off {@code at}. */
@@ -65,6 +66,7 @@ public final class WyrmShadows {
         net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(ph, level, level.getCurrentDifficultyAt(ph.blockPosition()), MobSpawnType.NATURAL, null);
         if (ph.isSpawnCancelled()) return null;
         shade(ph);
+        if (ph instanceof WyrmShadow shadow) shadow.castBy(w);
         if (!level.addFreshEntity(ph)) return null;
         if (ph instanceof WyrmShadow shadow) shadow.unfold();
         return ph;

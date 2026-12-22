@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.lith;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.config.SkyFlyersConfig;
 import io.github.rowena151.endoverhaul.registry.ModLith;
 import javax.annotation.Nullable;
@@ -474,17 +475,54 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
 
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        if (growth() < 1.0F && held.is(Items.DRAGON_BREATH) && MobUsesConfig.lithBreathGrowth() > 0) return breathe(player, hand, held);
         if (player.isSecondaryUseActive() || growth() < 1.0F) return InteractionResult.PASS;
         LithLanes.Lane lane = lane();
+        if (held.canPerformAction(net.neoforged.neoforge.common.ItemAbilities.BRUSH_BRUSH) && MobUsesConfig.lithBrushTicks() > 0) {
+            if (level() instanceof ServerLevel sl && lane != null && !lane.dying && brush(sl, lane)) held.hurtAndBreak(8, player, getSlotForHand(hand));
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (lane != null && lane.dying) return InteractionResult.PASS;
         // A Lodestone Compass linked to a Lith Mooring points the lane's far end at it.
-        net.minecraft.core.BlockPos target = LithMoorings.compassTarget(player.getItemInHand(hand), level());
+        net.minecraft.core.BlockPos target = LithMoorings.compassTarget(held, level());
         if (target != null) {
             if (level() instanceof ServerLevel sl && lane != null) LithMoorings.retarget(sl, this, lane, target, player);
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
         if (getPassengers().size() < 2 && !level().isClientSide) player.startRiding(this);
         return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** Dragon's Breath makes a small one grow faster. */
+    private InteractionResult breathe(Player player, InteractionHand hand, ItemStack held) {
+        LithLanes.Lane lane = lane();
+        if (level() instanceof ServerLevel sl && lane != null && !lane.dying) {
+            lane.bornAt -= MobUsesConfig.lithBreathGrowth();
+            LithLanes.get(sl).changed();
+            updateGrowth(lane, sl.getGameTime());
+            if (!player.getAbilities().instabuild) player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(held, player, new ItemStack(Items.GLASS_BOTTLE)));
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, getX(), getY() + getBbHeight(), getZ(), 30, getBbWidth() / 4, 0.1, getBbWidth() / 4, 0.02);
+            triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "settle");
+            playSound(io.github.rowena151.endoverhaul.registry.ModSounds.LITH_DRIFT.get(), 1.0F, 1.2F);
+        }
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** Brushes loose what gathered in its pits and cracks since the last time: what, goes by what it carries. Returns whether there was anything. */
+    public boolean brush(ServerLevel sl, LithLanes.Lane lane) {
+        playSound(net.minecraft.sounds.SoundEvents.BRUSH_GENERIC, 1.0F, 0.9F);
+        if (sl.getGameTime() < lane.brushAt) return false;
+        lane.brushAt = sl.getGameTime() + MobUsesConfig.lithBrushTicks();
+        LithLanes.get(sl).changed();
+        var table = sl.getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                io.github.rowena151.endoverhaul.EndOverhaul.id("gameplay/lith_brushing/" + variant().id())));
+        var ctx = new net.minecraft.world.level.storage.loot.LootParams.Builder(sl).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, position())
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, this)
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.GIFT);
+        for (ItemStack s : table.getRandomItems(ctx)) spawnAtLocation(s, getBbHeight() + 0.1F);
+        triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "settle");
+        return true;
     }
 
     @Override
@@ -713,6 +751,17 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
             item.setDeltaMovement(item.getDeltaMovement().multiply(0.6, 0.0, 0.6));
         }
         return item;
+    }
+
+    /** A small one, like any young creature, leaves nothing. */
+    @Override
+    protected boolean shouldDropLoot() {
+        return growth() >= 1.0F && super.shouldDropLoot();
+    }
+
+    @Override
+    public boolean shouldDropExperience() {
+        return growth() >= 1.0F && super.shouldDropExperience();
     }
 
     @Override

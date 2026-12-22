@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BlockSoundAccessor",
+    "PhantomAnchorAccessor",
     "LocateCommandMixin",
     "ChunkAccessPendingAccessor",
     "TearSeaNoLavaMixin",
@@ -104,6 +105,9 @@
     "GroveParticleLifeMixin",
     "CryingObsidianLifeMixin",
     "LevelRendererSkyCullMixin",
+    "SectionGraphTallMixin",
+    "SectionNodeAccessor",
+    "FrustumAccessor",
     "IrisNightVisionMixin",
     "SodiumSkyCullMixin",
     "LevelRendererRiderMixin"
