@@ -82,6 +82,9 @@ the site's seed; each chunk sets only its own columns.
   (`natural`) live while its Heart is in the cradle, however far off they are; before, all past `veinReach` 8 went grey
   within about twenty minutes. Each beat sends a ring of light out through the living wood (`client/HeartPulse`, `beatWave*`), by a
   block event so the light starts with the thump; it runs through a player's own cradle and joined veins too.
+  The Heart itself (`scripts/dragon-heart.py` makes its textures and models) is a blocky cyan crystal breaking out of a dark,
+  cracked shell, boxes and pixels only; in a cradle it is larger (`heartSize`), hangs in four strands, and each beat throws its
+  loose shell pieces outward.
 - **Crystal Hollow** (`under.crystalHollow`): `crystalsMin`-`crystalsMax` giant six-sided amethyst crystals lean in from the walls'
   foot, some from the roof (`crystalHangShare`); a higher room; little amethyst left in the walls, so the crystals stand out.
 - **Weeping Grotto** (`under.weepingGrotto`): thick stalactites with stalagmites under the longest, `pillarsMin`-`pillarsMax`

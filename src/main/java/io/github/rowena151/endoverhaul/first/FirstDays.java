@@ -147,7 +147,7 @@ public final class FirstDays {
 
     /** A thread of light from {@code f}'s hands to {@code to}. */
     static void thread(ServerLevel sl, TheFirst f, Vec3 to) {
-        Vec3 from = f.position().add(f.getLookAngle().multiply(1, 0, 1).normalize().scale(0.6)).add(0, f.getBbHeight() * 0.55, 0);
+        Vec3 from = f.position().add(Vec3.directionFromRotation(0, f.yBodyRot).scale(0.6)).add(0, f.getBbHeight() * 0.55, 0);
         for (int i = 0; i <= 10; i++) {
             Vec3 p = from.lerp(to, i / 10.0);
             sl.sendParticles(ParticleTypes.REVERSE_PORTAL, p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0.0);

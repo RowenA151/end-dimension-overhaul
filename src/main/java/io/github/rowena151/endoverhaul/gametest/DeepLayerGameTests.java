@@ -102,17 +102,17 @@ public final class DeepLayerGameTests {
     }
 
     /** Seam Crawlers want the deep's rock wholly dark: Abyss Moss, lit or quiet, keeps them off. */
-    @GameTest(template = "empty5", timeoutTicks = 400)
+    @GameTest(template = "empty5", timeoutTicks = 2000)
     public static void mossLightKeepsSeamCrawlersOff(GameTestHelper h) {
         // a sealed 1-block hollow, so the lights of the tests next door don't reach it
         var spot = new BlockPos(2, 2, 2);
         BlockPos.betweenClosed(1, 1, 1, 3, 3, 3).forEach(p -> { if (!p.equals(spot)) h.setBlock(p, ModGround.VOID_SLATE.get()); });
-        h.runAfterDelay(20, () -> {
-            h.assertTrue(SeamCrawlerSpawner.darkInTheDeep(h.getLevel(), h.absolutePos(spot)), "the bare rock is not dark");
-            h.setBlock(spot.east(), ModUnder.ABYSS_MOSS.get());
-            // the light engine runs on its own thread, and on a busy server its light can take a while to arrive
-            h.succeedWhen(() -> h.assertFalse(SeamCrawlerSpawner.darkInTheDeep(h.getLevel(), h.absolutePos(spot)), "a crawler could spawn in the moss's light"));
-        });
+        // light is worked out on its own thread while the test server ticks as fast as it can: wait for it, never a set time
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(SeamCrawlerSpawner.darkInTheDeep(h.getLevel(), h.absolutePos(spot)), "the bare rock is not dark"))
+                .thenExecute(() -> h.setBlock(spot.east(), ModUnder.ABYSS_MOSS.get()))
+                .thenWaitUntil(() -> h.assertFalse(SeamCrawlerSpawner.darkInTheDeep(h.getLevel(), h.absolutePos(spot)), "a crawler could spawn in the moss's light"))
+                .thenSucceed();
     }
 
     /** More Drifters for a player down in the deep layer; a cap of 0 turns them off there too. */

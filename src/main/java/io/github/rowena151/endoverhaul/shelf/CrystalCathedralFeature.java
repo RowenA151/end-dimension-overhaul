@@ -185,7 +185,7 @@ public class CrystalCathedralFeature extends Feature<NoneFeatureConfiguration> {
                 }
         // the urn in the corner farthest from the door
         BlockPos urn = new BlockPos(x - door.getStepX() * 2 + (door.getStepZ() != 0 ? 2 : 0), top, z - door.getStepZ() * 2 + (door.getStepX() != 0 ? 2 : 0));
-        level.setBlock(urn, Blocks.DECORATED_POT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(urn, io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState(), Block.UPDATE_CLIENTS);
         net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, r, urn, URN_LOOT);
     }
 }

@@ -23,13 +23,13 @@ public abstract class DragonDeathRoarMixin {
     @WrapOperation(method = "tickDeath", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;globalLevelEvent(ILnet/minecraft/core/BlockPos;I)V"))
     private void endoverhaul$localRoar(Level level, int event, BlockPos pos, int data, Operation<Void> original) {
-        if (!((Object) this instanceof ClusterDragon)) {
+        if (!((Object) this instanceof ClusterDragon d)) {
             original.call(level, event, pos, data);
             return;
         }
         // Sound range is 16 blocks per unit of volume.
         float volume = (float) (EndOverhaulConfig.dragonRoarRange() / 16.0);
-        level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_DEATH.get(), SoundSource.HOSTILE, volume, 1.0F);
+        level.playSound(null, pos, io.github.rowena151.endoverhaul.sound.DragonVoice.of(d, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_DEATH.get()), SoundSource.HOSTILE, volume, 1.0F);
     }
 
     @WrapOperation(method = "tickDeath", at = @At(value = "INVOKE",

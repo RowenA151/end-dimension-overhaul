@@ -1,0 +1,26 @@
+{
+  "parent": "endoverhaul:where_dragons_go",
+  "display": {
+    "icon": {
+      "id": "minecraft:phantom_membrane"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.with_the_rays.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.with_the_rays.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "ridden": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "flyway_ridden"
+      }
+    }
+  }
+}

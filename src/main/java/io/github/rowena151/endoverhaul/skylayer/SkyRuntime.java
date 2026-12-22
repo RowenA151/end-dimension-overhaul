@@ -168,7 +168,8 @@ public final class SkyRuntime {
 
     /** The dragon's chain pulls {@code p} back under the veil: elytra folded, drawn down, no fall damage. */
     static void chain(ServerPlayer p, State s, long now) {
-        io.github.rowena151.endoverhaul.domain.Grounding.chainGround(p, null, io.github.rowena151.endoverhaul.config.ChainConfig.elytraFoldTicks());
+        io.github.rowena151.endoverhaul.domain.Grounding.chainGround(p, null, io.github.rowena151.endoverhaul.config.ChainConfig.elytraFoldTicks(),
+                io.github.rowena151.endoverhaul.sound.DragonVoice.at(p.serverLevel(), p.getX(), p.getZ(), io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get()));
         if (p.isFallFlying()) {
             // over the void the post chain lets go (it would drop them in): the sky's chain only folds them down to the veil's catch
             p.stopFallFlying();
