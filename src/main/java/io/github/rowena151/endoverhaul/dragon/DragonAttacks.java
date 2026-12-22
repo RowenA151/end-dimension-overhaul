@@ -84,7 +84,7 @@ public final class DragonAttacks {
     /** Ticks left of its climb over what holds it ({@link #climbOver}). */
     private int climb;
     /** Ticks held before it climbs, how long, and how fast. */
-    private static final int CLIMB_AFTER = 6, CLIMB_TICKS = 8;
+    private static final int CLIMB_AFTER = 6, CLIMB_TICKS = 16;
     private static final double CLIMB_SPEED = 0.9;
     /** The Talon Rake's passes so far. */
     private int passes;
@@ -218,15 +218,15 @@ public final class DragonAttacks {
         }
         if (vanilla != null) {
             if (d.isWindingUp()) vanillaAt = now; // its time in the air counts from the wind-up's end
-            else if (now - vanillaAt > FLIGHT.i() && vanillaFlying()) d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+            else if (vanillaFlying() && (now - vanillaAt > FLIGHT.i() || pastItsMark())) d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
             if (d.isStaggered() || d.isBound()) vanillaCut = true;
+            else if (now > vanillaAt && !d.isWindingUp() && !vanillaFlying()) { // over: the rest counts from here, not from where the charge began
+                rest(vanilla, !vanillaCut);
+                vanilla = null;
+                vanillaCut = false;
+            }
         }
         if (!canStart()) return;
-        if (vanilla != null && now > vanillaAt) { // back on its circle: the rest counts from here, not from where the charge began
-            rest(vanilla, !vanillaCut);
-            vanilla = null;
-            vanillaCut = false;
-        }
         if (rank >= 0 && now < nextAt && now % 5 != 0) return;
         List<ServerPlayer> targets = targets(level);
         if (targets.isEmpty()) return;
@@ -261,8 +261,8 @@ public final class DragonAttacks {
         if (pick == null && pool.contains(Attack.LAST_BREATH) && ready(Attack.LAST_BREATH, now) && suits(level, Attack.LAST_BREATH, targets)) pick = Attack.LAST_BREATH;
         if (pick == null) pick = DragonFightPlan.compose(pool, x -> ready(x, now) && suits(level, x, targets), last, step, STRING[rank].i(), d.getRandom().nextDouble());
         if (pick == null) {
-            step = 0; // nothing to go on with: the string ends here
-            nextAt = now + 20;
+            nextAt = now + (step > 0 ? BREATHER[rank].i() : 20); // nothing to go on with: the string ends here
+            step = 0;
             return;
         }
         ServerPlayer p = aim(level, pick, targets);
@@ -293,6 +293,14 @@ public final class DragonAttacks {
     private boolean vanillaFlying() {
         var phase = d.getPhaseManager().getCurrentPhase().getPhase();
         return d.huntTarget() == null && !d.isWindingUp() && (phase == EnderDragonPhase.STRAFE_PLAYER || phase == EnderDragonPhase.CHARGING_PLAYER);
+    }
+
+    /** Charging, it has flown by the spot it charged at (vanilla would turn and circle it until it came close enough). */
+    private boolean pastItsMark() {
+        var phase = d.getPhaseManager().getCurrentPhase();
+        Vec3 to = phase.getFlyTargetLocation(), v = d.getDeltaMovement();
+        if (phase.getPhase() != EnderDragonPhase.CHARGING_PLAYER || to == null || v.horizontalDistance() < 0.2) return false;
+        return (to.x - d.getX()) * v.x + (to.z - d.getZ()) * v.z < 0;
     }
 
     private boolean stillOn() {
@@ -545,6 +553,7 @@ public final class DragonAttacks {
             case DOWNDRAFT -> cry(level, POSE_ROAR, growl, 6.0F, 1.0F);
             case STARFALL_DIVE -> cry(level, POSE_HOVER, roar, 8.0F, 1.15F);
             case ABYSS_BARRAGE -> cry(level, POSE_HOVER, growl, 8.0F, 0.9F);
+            case SPIRAL_BREATH -> cry(level, POSE_HOVER, growl, 8.0F, 0.7F);
             case LAST_BREATH -> cry(level, POSE_ROAR, roar, 10.0F, 0.8F);
             default -> pose(POSE_HOVER);
         }
@@ -732,7 +741,8 @@ public final class DragonAttacks {
         double gap = rad(RAKE_GAP.get()), strip = rad(RAKE_STRIP.get());
         if (stage == 0) {
             if (stageT % 3 == 0) rakeStrips(level, gap, strip);
-            if (stageT % 10 == 0) sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 5.0F, 1.1F + 0.01F * stageT);
+            // one growl as the strips appear, a higher one just before it comes
+            if (stageT == 0 || stageT == tele - 10) sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 6.0F, stageT == 0 ? 1.0F : 1.4F);
             if (stageT >= tele && (d.position().distanceTo(a) < 4 || stageT >= tele + 40)) {
                 next();
                 hold(b, RAKE_SPEED.get());
@@ -877,7 +887,7 @@ public final class DragonAttacks {
             return;
         }
         shock(level);
-        if (stageT >= Math.max(DIVE_RECOVER.i(), DIVE_WAVE.i() + 1)) end(true); // down on the ground: in reach of swords
+        if (stageT >= Math.max(DIVE_RECOVER.i(), DIVE_WAVE_DELAY.i() + DIVE_WAVE.i() + 1)) end(true); // down on the ground: in reach of swords
     }
 
     private void impact(ServerLevel level) {
@@ -898,15 +908,16 @@ public final class DragonAttacks {
 
     /** The shock of its landing, running out along the ground: it catches whoever stands on it as it passes. */
     private void shock(ServerLevel level) {
-        if (stageT > DIVE_WAVE.i()) return;
+        int run = stageT - DIVE_WAVE_DELAY.i(); // a moment to see it coming, then it runs
+        if (run < 0 || run > DIVE_WAVE.i()) return;
         double in = rad(DIVE_INNER_R.get()), out = rad(DIVE_OUTER_R.get());
-        double before = DragonFightPlan.ring(in, out, Math.max(0, stageT - 1) / (double) DIVE_WAVE.i()), wave = DragonFightPlan.ring(in, out, stageT / (double) DIVE_WAVE.i());
+        double before = DragonFightPlan.ring(in, out, Math.max(0, run - 1) / (double) DIVE_WAVE.i()), wave = DragonFightPlan.ring(in, out, run / (double) DIVE_WAVE.i());
         ring(level, spot.add(0, 0.3, 0), wave, mark(CYAN, 1.8F), 36);
         for (ServerPlayer p : near(level, spot, wave + 2)) {
             double floor = ground(level, p.position());
             BlockPos under = BlockPos.containing(p.getX(), floor - 0.5, p.getZ());
             if (Math.abs(p.getY() - groundY) > 4 || level.getBlockState(under).getCollisionShape(level, under).isEmpty()) continue; // over the void
-            if (!DragonFightPlan.onWave(flatDist(p.position(), spot), before, wave, p.getY() - floor) || !hit.add(p.getUUID())) continue;
+            if (flatDist(p.position(), spot) > out || !DragonFightPlan.onWave(flatDist(p.position(), spot), before, wave, p.getY() - floor) || !hit.add(p.getUUID())) continue;
             strike(p, dmg(DIVE_OUTER.get()), physical());
             fling(p, spot, 0.5, 0.35);
         }
@@ -988,7 +999,8 @@ public final class DragonAttacks {
             send(level, mark(PALE, 2.0F), mouth().x, mouth().y - 0.1, mouth().z, 4, 0.3, 0.3, 0.3, 0.0);
             int chime = Math.max(1, tele / 5);
             if (stageT % chime == 0 && stageT / chime < 5)
-                sound(level, SoundEvents.AMETHYST_BLOCK_CHIME, 10.0F, 0.6F + 0.25F * (stageT / chime));
+                for (ServerPlayer p : near(level, d.position(), LB_RANGE.get())) // it hangs too high for a chime to carry: everyone it will reach hears the count
+                    p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.0F, 0.6F + 0.25F * (stageT / chime));
             if (stageT >= tele) {
                 breathe(level);
                 next();

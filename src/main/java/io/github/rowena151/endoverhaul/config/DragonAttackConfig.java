@@ -160,6 +160,7 @@ public final class DragonAttackConfig {
     public static final Num DIVE_RING_FROM = d("starfallDive", "ringFrom", 12.0, 1.0, 64.0, "The ring's radius when it shows.");
     public static final Num DIVE_RING_TO = d("starfallDive", "ringTo", 6.0, 1.0, 64.0, "The ring's radius as it dives.");
     public static final Num DIVE_LOCK = t("starfallDive", "lockTicks", 20, 0, 400, "The ring follows its target until this many ticks before the telegraph ends, then stays put: the moment to run.");
+    public static final Num DIVE_WAVE_DELAY = t("starfallDive", "waveDelayTicks", 6, 0, 100, "The shock starts to run this long after it lands, so it can be seen coming.");
     public static final Num DIVE_WAVE = t("starfallDive", "waveTicks", 12, 1, 100, "The shock runs along the ground from innerRadius to outerRadius over this long; jump it.");
     public static final Num DIVE_INNER = d("starfallDive", "innerDamage", 10.0, 0.0, 100.0, "Damage within innerRadius of where it lands.");
     public static final Num DIVE_INNER_R = d("starfallDive", "innerRadius", 6.0, 1.0, 32.0, "The inner radius.");

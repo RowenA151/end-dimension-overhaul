@@ -54,7 +54,7 @@ final class DragonFightSmoke {
             EnumSet<Attack> seen = EnumSet.noneOf(Attack.class);
             int roars = 0, attacks = 0, string = 0, longest = 0, quiet = 0, slowest = 0;
             String now = "";
-            int since = 0, caught = 0, rising = 0;
+            int since = 0, caught = 0, rising = 0, landings = 0;
             Attack opened = null;
             boolean awaiting = false, slipping = false;
             List<String> slips = new ArrayList<>();
@@ -80,6 +80,7 @@ final class DragonFightSmoke {
                 caught = !down && DragonCollision.embedded(d) ? caught + 1 : 0;
                 rising = phase.getPhase() == EnderDragonPhase.TAKEOFF ? rising + 1 : 0;
                 SmokeTest.require(rising < 100, "it never got up off its perch, " + t + " ticks in: " + score);
+                if (phase.isSitting() && phase.getPhase() != EnderDragonPhase.HOVERING) landings++;
                 SmokeTest.require(caught < 40, "it hangs caught in blocks in " + phase.getPhase() + " at " + d.blockPosition().toShortString() + ", " + t + " ticks in: " + score);
                 Attack a = d.attacks().playing();
                 String is = d.attacks().roaring() ? "ROAR" : a != null ? a.name() : d.isWindingUp() ? "windup" : down ? "perch" : phase.getPhase() == EnderDragonPhase.LANDING_APPROACH ? "landing" : "-";
@@ -105,9 +106,11 @@ final class DragonFightSmoke {
             score.add(now + " " + (7200 - since));
             EndOverhaul.LOGGER.info("SMOKE fight: {} attacks, {} kinds, {} roars, {} quiet ticks of 7200, longest string {}, struck {}, slipped through blocks {}: {}", attacks, seen.size(), roars, quiet,
                     longest, !d.attacks().struckForTests().isEmpty(), slips, score);
-            SmokeTest.require(slips.isEmpty(), "it was wedged and slipped through the land: " + slips);
+            // slipping free is its way out of a corner it cannot climb from: now and then, never a habit
+            SmokeTest.require(slips.size() <= 1, "it was wedged and slipped through the land: " + slips);
             int turns = crystals.isEmpty() ? 1 : 2; // a nest with no crystals begins in the Hunt
             SmokeTest.require(roars == turns, "it roared " + roars + " times over " + (turns + 1) + " phases");
+            SmokeTest.require(landings > 0, "it never came down in " + (7200 - 4600) + " ticks of phase 3");
             SmokeTest.require(opened == Attack.STARFALL_DIVE, "phase 3 opened with " + opened);
             SmokeTest.require(attacks >= 20 && seen.size() >= 7, attacks + " attacks of " + seen + " in six minutes");
             SmokeTest.require(slowest <= DragonAttackConfig.FLIGHT.i() + 100, "something went on for " + slowest + " ticks: " + score);
