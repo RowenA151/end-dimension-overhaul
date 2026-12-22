@@ -149,6 +149,7 @@ const CH = [
 ['vaults', 'Dungeons', () => [
   one('dungeons', {shot:['dg-real', 'A Trial Core waiting in its arena'], title:'Dungeons'}),
   page('In a trial', `<div class="shots one low">${[['dg-chime','The Chime Warren'],['dg-crypt','The Lantern Crypt'],['dg-beam','A Hollow Pith’s sweeping beam: jump it']].map(([f, c]) => `<figure><img src="shots/g-${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div>`),
+  one('strayed_halls', {shot:['stray-door', 'A stray doorway in a Crystal Hollow'], more:`<div class="shots">${[['stray-platform','Three doors: one of them leads on'],['stray-arena','The arena at the end']].map(([f, c]) => `<figure><img src="shots/g-${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div>`}),
   one('dungeon_themes', {bare:1}),
   ...cards('The core and the vault', ['trial_core','trial_vault'])]],
 ['travel', 'Getting about', () => [

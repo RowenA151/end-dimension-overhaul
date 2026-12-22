@@ -32,9 +32,11 @@ window.SESSION = [
 window.TALES = {
 lore: [
   page('What happened here', `<p class="lede">Nobody tells you any of this. It is lying about for you to find.</p>
-<p><b>The First.</b> They lived at wells of their own liquid, where space was loose, and it suited them. Sculk grew where they walked.</p>
-<p><b>Then the dragons.</b> A dragon holds space still wherever it roosts. For the First that was a slow disaster. Their wells soured into Void Tears and they began to lose their shape.</p>
-<p><b>The last work.</b> Before they finished coming apart they built the purpur cities, heavy and square, because for the first time the ground held. Then they forgot themselves. Endermen are what is left.</p>
+<p><b>The First.</b> Pale stone in black air, some chorus, and them, at wells of their own liquid. The islands drifted. It suited them.</p>
+<p><b>The egg.</b> It fell from somewhere above, and round it the ground held still. They set it on a stone and kept it. Then what had laid it came looking.</p>
+<p><b>The country above.</b> The dragons had a world of their own up there, wet and full of life. Through the hole one of them made, all of it came down into the End. Nearly everything that grazes, hunts or swims here came with it. What did not fit is still up there: the sky layer.</p>
+<p><b>What went under.</b> The old islands could not carry a second land. The oldest sank with their wells still lit, and four hundred and twelve of the First would not leave them. Sculk grows where a First fades, so it lies thick down there.</p>
+<p><b>The last work.</b> Ground that held still was an illness to the First. Their wells soured into Void Tears and they began to set. Before they finished they built the purpur cities, heavy and square. Then they forgot themselves, and the dragons kept what was left. Those are the Endermen.</p>
 <p><b>The way out.</b> Some of them got as far as the Deep Dark and built the Ancient Cities, each round a great door. It did not open.</p>
 <p><b>The builders.</b> Much later people came down from the Overworld, followed the Eyes, drew maps, set a guard, and left.</p>`),
   reel('lore_history', 'The same, as a film', 'Five ages in a minute and a half.'),
@@ -54,8 +56,9 @@ lore: [
     ['A Keeper’s Survey','The builders kept a close eye on their own guards.']])),
   page('Vanilla, reread', `<p>Nothing about the old game changes. It just turns out to have had reasons.</p>${tb(['You always knew','Why'],[
     ['Enderman sounds are speech played backwards','It was a language. The First still speak it forwards.'],
-    ['Endermen carry blocks','They were builders.'],
+    ['Endermen carry blocks','The dragons had them carry stone. Nobody has told them to stop.'],
     ['Phantom Membrane mends an elytra','Both came from here. Phantoms are the shadows of Wyrms.'],
+    ['Endermen attack when you look at them','Looking is how the First ask a name, and an Enderman has none.'],
     ['Cats keep phantoms off','Cats can see them properly.'],
     ['Chorus fruit moves you at random','Space is loose. Grown where a dragon holds it still, the fruit goes straight.'],
     ['Sculk, and the Warden','What the First leave behind them, and what became of a lot of it.']])}`)],
