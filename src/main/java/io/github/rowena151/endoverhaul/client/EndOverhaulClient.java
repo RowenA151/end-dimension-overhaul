@@ -315,6 +315,7 @@ public final class EndOverhaulClient {
         SkyStorms.register(); // docs/22: the storm banks that drift through the sky layer, over the veil
         ThermalView.register(); // docs/22: the Breath Thermals
         MigrationView.register(); // docs/22: the migration routes' currents
+        DrifterTrail.register(); // a gliding Void Drifter's trails
         DomeEdge.register();
         io.github.rowena151.endoverhaul.compat.SpyglassImprovementsCompat.register();
         e.enqueueWork(() -> {

@@ -2141,6 +2141,7 @@ public final class EndOverhaulConfig {
         MOUNT_SADDLE_REQUIRED = b.comment("Whether a Void Drifter or a Vaulter needs a Chorus Saddle to be steered (without one a rider can sit on it but not steer). Off: anyone may steer one, and a saddle only makes it handle better.").define("saddleRequired", false);
         MOUNT_SADDLE_SPEED = b.comment("Speed of a saddled mount, as a multiple of its unsaddled speed.").defineInRange("saddleSpeedMultiplier", 1.15, 0.1, 4.0);
         MOUNT_SADDLE_TURN = b.comment("Turn rate of a saddled mount, as a multiple of its unsaddled turn rate.").defineInRange("saddleTurnMultiplier", 1.5, 0.1, 4.0);
+        MOUNT_SADDLE_CONTROL = b.comment("How much more closely a saddled Void Drifter answers its rider: sideways and back in the water, and every way in the air.").defineInRange("saddleControlMultiplier", 1.7, 1.0, 4.0);
         MOUNT_TURN_EASE = b.comment("Share of the angle left to the rider's heading a mount turns through each tick (capped by its turn rate), so a turn eases out rather than stopping dead.").defineInRange("turnEase", 0.35, 0.01, 1.0);
         MOUNT_DRIFTER_TURN = b.comment("Most degrees a ridden Void Drifter turns in a tick, unsaddled.").defineInRange("drifterTurnDegrees", 12.0, 1.0, 180.0);
         MOUNT_VAULTER_TURN = b.comment("Most degrees a ridden Vaulter turns in a tick, unsaddled.").defineInRange("vaulterTurnDegrees", 15.0, 1.0, 180.0);
@@ -3953,13 +3954,14 @@ public final class EndOverhaulConfig {
     // ---- mounts, tetherLead (T17) ----
 
     private static final ModConfigSpec.BooleanValue MOUNT_SADDLE_REQUIRED;
-    private static final ModConfigSpec.DoubleValue MOUNT_SADDLE_SPEED, MOUNT_SADDLE_TURN, MOUNT_TURN_EASE, MOUNT_DRIFTER_TURN, MOUNT_VAULTER_TURN, MOUNT_DRIFTER_PITCH,
+    private static final ModConfigSpec.DoubleValue MOUNT_SADDLE_SPEED, MOUNT_SADDLE_TURN, MOUNT_SADDLE_CONTROL, MOUNT_TURN_EASE, MOUNT_DRIFTER_TURN, MOUNT_VAULTER_TURN, MOUNT_DRIFTER_PITCH,
             TETHER_FOLLOW, TETHER_BREAK;
     private static final ModConfigSpec.IntValue MOUNT_DRIFTER_DISMOUNT_FALL, TETHER_RADIUS, TETHER_TRIES, TETHER_WATER_RADIUS;
 
     public static boolean saddleRequired() { return safeB(MOUNT_SADDLE_REQUIRED, false); }
     public static double saddleSpeedMultiplier() { return safeD(MOUNT_SADDLE_SPEED, 1.15); }
     public static double saddleTurnMultiplier() { return safeD(MOUNT_SADDLE_TURN, 1.5); }
+    public static double saddleControlMultiplier() { return safeD(MOUNT_SADDLE_CONTROL, 1.7); }
     public static double mountTurnEase() { return safeD(MOUNT_TURN_EASE, 0.35); }
     public static double drifterTurnDegrees() { return safeD(MOUNT_DRIFTER_TURN, 12.0); }
     public static double vaulterTurnDegrees() { return safeD(MOUNT_VAULTER_TURN, 15.0); }
