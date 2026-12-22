@@ -52,7 +52,7 @@ The Sift checkpoint: build on NeoForge 1.21.1 through M3. When Mojang shows how 
 | 29 | Lattice dimension (fixed position, virtual travel, skybox, the Eye); the gates were cut 2026-12-19 and the Sealed First Liquid opens it | 1 | Cross 200,000 End blocks with no chunk loading |
 | 30 | Drifting Ender Eye | 26, 29 | Drifts toward the nearest First well (Lattice Gates cut 2026-12-19) |
 | 31 | The First: stretch-phase, voice, well offerings, sculk trail | — | Throw a nether star in the well and something happens |
-| 32 | First village, Void Well, Well Heart, First Liquid | 31 | Bottle from the cloud without draining the well |
+| 32 | First well site, Void Well, Well Heart, First Liquid | 31 | Bottle from the cloud without draining the well |
 | 33 | Potion of Spatial Anchoring, real recipe | 18, 32 | Lattice to 200,000, drink, arrive at Overworld 200,000 |
 | 34 | End Respawn Anchor | 32 | Die charged, items at the anchor |
 | 35 | Dead Lattice: Ancient City side frames, dead dimension, Echo Shard tuning (built last in M5) | 11, 29 | A private void room per tuned pair |

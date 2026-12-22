@@ -12,7 +12,7 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 | The Roost | Storm rumble, lightning cracks on the pillars, crystal hum | None while the dragon lives; the boss fight uses its own track |
 | Cleared domain | The bed thins over days as the ecology dies; wind without breath | None |
 | The Wastes | Near silence; an occasional far First call; void-tear lapping near the ocean | Very rare, sparse piano |
-| First village | Low resonance from the Well Heart, First voices nearby | None |
+| First well | Low resonance from the Well Heart, First voices nearby | None |
 | The Lattice | Nothing at all. No ambient, no music, no footsteps | None |
 | The Dead Lattice | A single cold tone, barely there | None |
 | Ancient City side frame | The Deep Dark's own ambience, untouched | Vanilla |

@@ -204,7 +204,7 @@ The first Onlooker was rare, kept its distance, and helped only a player who hap
 
 **Look.** Unchanged: one eye about two blocks across, a violet iris, a pupil that is a hole into the void, no body, a thin trail of fading lines behind it, a lid that never closes.
 
-**How many.** Common, not rare. From most islands in the Wastes one is in view, high up; most of the time one is within about 128 blocks of a player there. In the deep Wastes they drift in twos and threes. Still never inside a domain, and still never near a First village. At most two near one player, four in the deep Wastes (`onlooker.cap`, `onlooker.deepCap`).
+**How many.** Common, not rare. From most islands in the Wastes one is in view, high up; most of the time one is within about 128 blocks of a player there. In the deep Wastes they drift in twos and threes. Still never inside a domain, and still never near a First well. At most two near one player, four in the deep Wastes (`onlooker.cap`, `onlooker.deepCap`).
 
 **One sight between them.** What one Onlooker has seen, all of them have seen. This is the change that makes the rest work: whatever an Onlooker keeps for you, any Onlooker anywhere in the End can give back.
 

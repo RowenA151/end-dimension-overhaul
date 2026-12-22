@@ -26,7 +26,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 /**
  * Onlookers are common in the Wastes (docs/19): most of the time one is within about 128 blocks of a player there,
  * high up, up to {@code onlooker.cap} near one player; in the deep Wastes they drift in twos and threes, up to
- * {@code deepCap}. Never inside a living domain, never near a First village, never over a Chorus Grove or a First
+ * {@code deepCap}. Never inside a living domain, never near a First well, never over a Chorus Grove or a First
  * Margin.
  */
 public final class OnlookerSpawner {
@@ -98,7 +98,7 @@ public final class OnlookerSpawner {
         return level.addFreshEntity(o) ? o : null;
     }
 
-    /** The Wastes (any of their biomes), outside every living domain, far from every First village's well. */
+    /** The Wastes (any of their biomes), outside every living domain, far from every First well's well. */
     public static boolean fits(ServerLevel level, BlockPos at) {
         if (!level.isLoaded(at) || !wastes(level.getBiome(at))) return false;
         if (Domains.isActive(level, at.getX(), at.getZ())) return false;
