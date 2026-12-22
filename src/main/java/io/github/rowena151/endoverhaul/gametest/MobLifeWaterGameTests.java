@@ -365,6 +365,32 @@ public class MobLifeWaterGameTests {
         });
     }
 
+    @GameTest(template = "empty5", batch = "moblife_podslide", timeoutTicks = 500)
+    public static void aDrifterFreshFromALeapStopsBeforeItGreets(GameTestHelper h) {
+        pool(h);
+        VoidDrifter a = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 4, 0), b = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 14, 180);
+        a.setLarge(false);
+        b.setLarge(false);
+        Vec3[] at = {null};
+        boolean[] leapt = {false}, met = {false};
+        h.onEachTick(() -> {
+            if (h.getTick() < 25) return;
+            if (!leapt[0]) {
+                if (!a.breach()) return;
+                leapt[0] = true;
+                h.assertFalse(a.pod().meet(b), "it turned to another in the middle of its leap");
+            } else if (!met[0]) a.pod().meet(b);
+            if (a.pod().meeting() && !met[0]) {
+                met[0] = true;
+                at[0] = a.position();
+            } else if (a.pod().meeting()) h.assertTrue(a.position().distanceTo(at[0]) < 2, "it slid on by " + a.position().distanceTo(at[0]));
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(met[0] && !a.pod().meeting(), "leapt " + leapt[0] + ", met " + met[0]);
+            clear(h);
+        });
+    }
+
     @GameTest(template = "empty5", batch = "moblife_podlow", timeoutTicks = 300)
     public static void aDrifterLiesLowUnderADragon(GameTestHelper h) {
         pool(h);
