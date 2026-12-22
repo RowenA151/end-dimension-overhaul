@@ -135,7 +135,10 @@ public final class WellListening {
         Vec3 c = a.position().add(0, 1, 0);
         for (TheFirst f : near) {
             var heart = f.heart();
-            if (heart != null && wells.add(heart)) heart.aberrantLaidToRest(now);
+            if (heart != null && wells.add(heart)) {
+                heart.aberrantLaidToRest(now);
+                heart.pleased(killer, now, io.github.rowena151.endoverhaul.config.FirstDaysConfig.aberrantRegard());
+            }
             if (f.getTarget() == a) f.setTarget(null);
             // The Mourner bows longest; the rest stand a moment.
             f.listen(f.role() == FirstRole.MOURNER ? FirstConfig.listenTicks() * 2 : FirstConfig.listenTicks(), c);

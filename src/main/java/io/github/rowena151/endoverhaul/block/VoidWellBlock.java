@@ -76,7 +76,7 @@ public class VoidWellBlock extends TooltipBlock {
 
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        if (level instanceof ServerLevel sl && entity instanceof ItemEntity item && item.isAlive()) FirstWell.offer(sl, pos, item);
+        if (level instanceof ServerLevel sl && entity instanceof ItemEntity item && item.isAlive()) FirstWell.receive(sl, pos, item);
     }
 
     @Override
