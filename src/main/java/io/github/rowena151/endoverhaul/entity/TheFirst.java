@@ -369,7 +369,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         if (tickCount % EndOverhaulConfig.pinstoneFirstCheckTicks() == 0 && level() instanceof ServerLevel psl) {
             BlockPos pin = io.github.rowena151.endoverhaul.pinstone.Pinstone.nearest(psl, getX(), getY() + getBbHeight() * 0.5, getZ());
             fieldPin = pin;
-            if (pin != null) leavePinField(pin);
+            if (pin != null && leavingField) leavePinField(pin); // only while leaving is what it does: never a mourner's or a fighter's feet
         }
         if (pilgrim() && level() instanceof ServerLevel psl && pilgrimTick(psl)) return;
         // At rest it now and then slips briefly out of phase.
@@ -454,9 +454,16 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
     /** The Pinstone whose field it stood in at its last check, or null. */
     @Nullable
     private BlockPos fieldPin;
+    /** Whether {@link LeaveFieldGoal} has its feet now. */
+    private boolean leavingField;
 
     public boolean inPinField() {
         return fieldPin != null;
+    }
+
+    /** Whether it is walking out of a Pinstone field now, not mourning, watching or fighting in it. */
+    public boolean leavingPinField() {
+        return leavingField;
     }
 
     /** Holds its feet while it leaves a Pinstone field, so a stroll or a chore started on the way can't turn it back in. */
@@ -472,7 +479,13 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
 
         @Override
         public void start() {
-            leavePinField(fieldPin); // whatever this goal took over from stopped the walk as it ended
+            leavingField = true;
+            leavePinField(fieldPin); // each check after this sets the way out anew
+        }
+
+        @Override
+        public void stop() {
+            leavingField = false;
         }
     }
 

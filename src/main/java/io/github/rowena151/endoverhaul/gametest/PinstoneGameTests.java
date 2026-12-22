@@ -147,16 +147,50 @@ public class PinstoneGameTests {
         h.setBlock(PIN, ModPinstone.PINSTONE.get());
         TheFirst f = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(1, 1, 1));
         f.setPersistenceRequired();
-        h.runAfterDelay(EndOverhaulConfig.pinstoneFirstCheckTicks() + 2, () -> {
+        h.runAfterDelay(EndOverhaulConfig.pinstoneFirstCheckTicks() + 4, () -> {
             try {
-                h.assertTrue(f.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning() && g.getFlags().contains(net.minecraft.world.entity.ai.goal.Goal.Flag.MOVE)).count() == 1,
-                        "something besides leaving the field moves the First");
                 h.assertTrue(f.inPinField(), "the First did not notice the Pinstone field");
+                h.assertTrue(f.leavingPinField(), "something besides leaving the field has the First's feet");
                 var target = f.getNavigation().getTargetPos();
                 if (target != null)
                     h.assertTrue(Vec3.atCenterOf(target).distanceTo(Vec3.atCenterOf(h.absolutePos(PIN))) > EndOverhaulConfig.pinstoneRadius(),
                             "the First is heading somewhere still in the field: " + target);
                 h.assertFalse(f.phaseTo(f.getX() + 10, f.getY(), f.getZ()), "a First phased out of a Pinstone field");
+            } finally {
+                f.discard();
+                h.setBlock(PIN, Blocks.AIR);
+            }
+            h.succeed();
+        });
+    }
+
+    /** Mourning comes first: a First in a field stands still until it is done, and only then walks out. */
+    @GameTest(template = "empty5", batch = "pinstone", timeoutTicks = 200)
+    public static void aMourningFirstStaysInAPinstoneFieldUntilItIsDone(GameTestHelper h) {
+        floor(h);
+        h.setBlock(PIN, ModPinstone.PINSTONE.get());
+        TheFirst f = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(1, 1, 1));
+        f.setPersistenceRequired();
+        int check = EndOverhaulConfig.pinstoneFirstCheckTicks(), mourn = 2 * check + 6;
+        Vec3 from = f.position();
+        f.mourn(mourn, h.absoluteVec(new Vec3(4, 2, 4)));
+        h.runAfterDelay(2 * check + 2, () -> {
+            boolean ok = false;
+            try {
+                h.assertTrue(f.mourning() && f.inPinField(), "the First is not mourning in the field");
+                double gone = f.position().subtract(from).horizontalDistance();
+                h.assertTrue(!f.leavingPinField() && gone < 0.1, "a mourning First walked " + gone + " blocks");
+                ok = true;
+            } finally {
+                if (!ok) {
+                    f.discard();
+                    h.setBlock(PIN, Blocks.AIR);
+                }
+            }
+        });
+        h.runAfterDelay(mourn + 6, () -> {
+            try {
+                h.assertTrue(f.leavingPinField(), "done mourning, the First does not leave the field");
             } finally {
                 f.discard();
                 h.setBlock(PIN, Blocks.AIR);
