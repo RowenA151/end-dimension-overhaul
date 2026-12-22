@@ -153,7 +153,7 @@ PLANT = disp(mc.DISPLAY_OBJECT)
 # ---------------------------------------------------------------------------------------------------- coral
 
 CORAL = {  # stem top, stem bottom, tip, base
-    'domain_coral': ('b450dc', '7832aa', '78f0ff', '5e2788'),
+    'domain_coral': ('d866ba', '922a7c', '8ff3ff', '6e1d5e'),
     'bleached_domain_coral': ('f0eef4', 'bebac6', 'ffffff', 'a8a3b2'),
 }
 # Branches of a coral bush: (foot, [(length, (axis, angle))...]); each ends in a glowing tip.
@@ -353,9 +353,9 @@ def breathbloom(ctx):
 
 
 SPROUT = {  # stem top, stem bottom, glow tip
-    'grove_sprout': ('542668', '3a184a', '78f0ff'),
-    'stable_grove_sprout': ('354665', '1e223c', 'ecfaff'),
-    'unstable_grove_sprout': ('24061f', '0e040e', 'ff78cd'),
+    'grove_sprout': ('7a3a9a', '4a1f62', '78f0ff'),
+    'stable_grove_sprout': ('4a6a92', '24344f', 'ecfaff'),
+    'unstable_grove_sprout': ('7a1656', '2a0a22', 'ff78cd'),
 }
 
 
@@ -696,7 +696,7 @@ def stone_texture(light, mid, dark, groove):
 
 
 def architectural_fragment(ctx):
-    tex = ctx.save_texture('architectural_fragment', stone_texture('788687', '647173', '465055', '586467'))
+    tex = ctx.save_texture('architectural_fragment', stone_texture('94a5a4', '7d8f90', '49585c', '2bb0a8'))
     def blk(frm, to, rot=None):
         w, h, d = (to[i] - frm[i] for i in range(3))
         f = lambda a, b: (0, 0, min(16, a), min(16, b))

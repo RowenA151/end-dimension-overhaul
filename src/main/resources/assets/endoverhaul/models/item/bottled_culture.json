@@ -1,0 +1,1 @@
+{ "parent": "minecraft:item/generated", "textures": { "layer0": "endoverhaul:item/bottled_culture_liquid", "layer1": "endoverhaul:item/bottled_culture" } }

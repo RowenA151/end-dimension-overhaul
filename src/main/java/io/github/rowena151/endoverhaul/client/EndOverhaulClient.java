@@ -16,6 +16,11 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 public final class EndOverhaulClient {
     private EndOverhaulClient() {}
 
+    @SubscribeEvent
+    static void onRegisterModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional e) {
+        DragonHeartRenderer.models(e);
+    }
+
     /** Amethyst's soft glow in the End. */
     @SubscribeEvent
     static void onModifyBaking(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult e) {
@@ -89,6 +94,8 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModYoungDragons.YOUNG_DRAGON.get(), YoungDragonRenderer::new); // docs/20
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModSkyfish.SKYRAY.get(), SkyfishRenderer::skyray);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get(), SkyfishRenderer::moonfish);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModSkyfish.SKYLANCE.get(), SkyfishRenderer::skylance);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModSkyfish.GLOAMFISH.get(), SkyfishRenderer::gloamfish);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModSkyLife.SKY_DRAGON.get(), SkyDragonRenderer::new); // docs/22
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPrey.SCUTTER.get(), PreyRenderer::scutter);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPrey.CHORUS_MOTH.get(), PreyRenderer::moth);
@@ -103,6 +110,7 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModHollow.HOLLOW.get(), HollowRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPeeled.PEELED.get(), PeeledRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCustodian.CUSTODIAN.get(), CustodianRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCityFolk.STILLED.get(), StilledRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModAberrant.ABERRANT.get(), AberrantRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModShellless.SHELLLESS.get(), ShelllessRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModTearPond.TEAR_FROG.get(), TearFrogRenderer::new);
@@ -144,6 +152,11 @@ public final class EndOverhaulClient {
         // A potion clump takes its potion's colour on its overlay layer.
         e.register((stack, layer) -> layer != 1 ? -1 : 0xFF000000 | stack.getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS,
                 net.minecraft.world.item.alchemy.PotionContents.EMPTY).getColor(), io.github.rowena151.endoverhaul.registry.ModBrewer.POTION_CLUMP.get());
+        // A bottled culture's liquid takes its ingredient's colour.
+        e.register((stack, layer) -> {
+            var level = net.minecraft.client.Minecraft.getInstance().level;
+            return layer != 0 || level == null ? -1 : 0xFF000000 | io.github.rowena151.endoverhaul.brewer.Cultures.color(level, io.github.rowena151.endoverhaul.brewer.Cultures.real(stack));
+        }, io.github.rowena151.endoverhaul.registry.ModBrewer.BOTTLED_CULTURE.get());
         // A Void Altar in hand has no rune yet: its crystal is a worn one's.
         e.register((stack, layer) -> layer == 0 ? 0xFF000000 | io.github.rowena151.endoverhaul.enchant.AltarColours.WORN : -1,
                 io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR_ITEM.get());
@@ -159,6 +172,12 @@ public final class EndOverhaulClient {
             return 0xFF000000 | (state.getValue(io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT)
                     ? io.github.rowena151.endoverhaul.enchant.AltarColours.SPENT : io.github.rowena151.endoverhaul.enchant.AltarColours.WORN);
         }, io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get());
+        // A cauldron or a Breathbloom of an Ingestor's culture: the culture's colour.
+        e.register((state, level, pos, tint) -> {
+            var world = net.minecraft.client.Minecraft.getInstance().level;
+            return tint == 0 && world != null && level != null && pos != null && level.getBlockEntity(pos) instanceof io.github.rowena151.endoverhaul.brewer.CultureCauldronBlockEntity be
+                    ? 0xFF000000 | io.github.rowena151.endoverhaul.brewer.Cultures.color(world, be.culture()) : -1;
+        }, io.github.rowena151.endoverhaul.registry.ModBrewer.CULTURE_CAULDRON.get(), io.github.rowena151.endoverhaul.registry.ModBrewer.CULTURE_BLOOM.get());
         // Seeped Sculk: vanilla sculk with the First's violet through it.
         e.register((state, level, pos, tint) -> tint == 0 ? 0xFFC9A6F2 : -1, io.github.rowena151.endoverhaul.registry.ModRift.SEEPED_SCULK.get());
     }
@@ -173,6 +192,15 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent e) {
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.EMBER_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, false));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.WIND_DUST.get(), sprites -> new WindDust.Provider(sprites, 0.98F, 0.98F, 0.86F));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.WIND_ASH.get(), sprites -> new WindDust.Provider(sprites, 0.62F, 0.5F, 0.8F));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.STORM_DUST.get(), sprites -> new StormParticle.Provider(sprites, false));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.STORM_SPARK.get(), sprites -> new StormParticle.Provider(sprites, true));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModGrowth.PETAL.get(), PetalParticle.Provider::new);
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModGrowth.DRIFT_MOTE.get(), DriftMoteParticle.Provider::new);
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.LIFE_ASH.get(), sprites -> new LifeParticle.Provider(sprites, false));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.LIFE_MOTE.get(), sprites -> new LifeParticle.Provider(sprites, true));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.THERMAL_SMOKE.get(), ThermalSmokeParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.TEAR_DRIP.get(), TearDripParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.SWARM_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, true));
         // All dragon's breath is abyss cyan (one colour rule, Dec 21): the dragon's attacks, and vanilla's own breath
@@ -182,6 +210,13 @@ public final class EndOverhaulClient {
         e.registerSpriteSet(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, EndOverhaulClient::breath);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.BREATH_BAND.get(),
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> new BreathBand(level, x, y, z, o, sprites));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.TELEGRAPH.get(),
+                sprites -> (o, level, x, y, z, vx, vy, vz) -> TelegraphMark.of(level, x, y, z, o, sprites));
+        e.registerSpecial(io.github.rowena151.endoverhaul.registry.ModWeather.DRAWN_GRIT.get(), (o, level, x, y, z, vx, vy, vz) -> DrawnGrit.at(level, x, y, z, vx, vy, vz));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.DRAWN_AIR.get(),
+                sprites -> (o, level, x, y, z, vx, vy, vz) -> new DrawnAir(level, x, y, z, vx, vy, vz, sprites));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(),
+                sprites -> (o, level, x, y, z, vx, vy, vz) -> new VoidSpark(level, x, y, z, vx, vy, vz, sprites));
         // A dragon telegraph's mark: dust in its palette colour, full-bright so it reads on the End's dark ground.
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.MARK.get(), sprites -> (o, level, x, y, z, vx, vy, vz) ->
                 new net.minecraft.client.particle.DustParticle(level, x, y, z, vx, vy, vz, new net.minecraft.core.particles.DustParticleOptions(o.color(), o.scale()), sprites) {
@@ -207,6 +242,11 @@ public final class EndOverhaulClient {
     }
 
     @SubscribeEvent
+    static void musicBook(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent e) {
+        e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) EndMusic::load);
+    }
+
+    @SubscribeEvent
     static void setup(FMLClientSetupEvent e) {
         ClientTour.registerIfEnabled();
         LatticeClient.register();
@@ -214,18 +254,30 @@ public final class EndOverhaulClient {
         StormFog.register();
         WeatherClient.register();
         WeatherSounds.register();
+        DeepSounds.register();
         GroveAmbience.register();
+        AmbientBeds.register(); // the biomes' beds make room for the music
         PatchBiomeAmbience.register();
+        OpenAir.register(); // the open biomes: gusts, dust, glints
+        KelpAmbience.register();
         FenAmbience.register(); // docs/20: the Breath Fen's air
+        CaveAir.register(); // docs/21: the cave biomes' air
+        HeartPulse.register(); // docs/21: a cradled Heart's beat running through its Heartvein
         EndMusic.register();
         SkyRenderer.register();
         FirstSightClient.register();
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post tick) -> {
+            var mc = net.minecraft.client.Minecraft.getInstance(); // footsteps and wingbeats of the big creatures not on screen
+            if (mc.level != null && !mc.isPaused()) mc.level.entitiesForRendering().forEach(io.github.rowena151.endoverhaul.sound.MotionSounds::tick);
+        });
         TripClient.register(); // the First-sight trip (2026-12-21): End horizon figures, the charge pings, the price on the XP bar
         UpfallClient.register(); // change plan 2026-12-20 (E2): flipped gravity
         WaymastLampsClient.register(); // Dec 21: the Waymast lamps
         // The sea's wash and stars first: they share BreathSky's and DomeEdge's stage and none writes depth, so the clouds
         // and the dome wall must draw over them.
+        FarLand.register(); // docs/14: Distant Horizons' far land hides and is hidden by what follows
         PackPass.register();
+        CloseFog.register(); // docs/14: our own fogs, kept under Distant Horizons and shader packs
         VoidSurface.register();
         WaterSheen.register(); // after VoidSurface: the water hangs over it
         DeepVeil.register(); // plan Dec 21: the veil over the deep layer
@@ -235,6 +287,7 @@ public final class EndOverhaulClient {
         Starveil.registerOver(); // from over the veil the storm lies under it: the sheet goes on top
         SkyStorms.register(); // docs/22: the storm banks that drift through the sky layer, over the veil
         ThermalView.register(); // docs/22: the Breath Thermals
+        MigrationView.register(); // docs/22: the migration routes' currents
         DomeEdge.register();
         io.github.rowena151.endoverhaul.compat.SpyglassImprovementsCompat.register();
         e.enqueueWork(() -> {

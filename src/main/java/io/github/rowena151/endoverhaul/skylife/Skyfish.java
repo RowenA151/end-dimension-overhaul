@@ -4,7 +4,6 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.SkyFlyersConfig;
 import io.github.rowena151.endoverhaul.registry.ModSkyfish;
-import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -37,7 +36,8 @@ import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * A skyfish of the sky biomes (docs/22): the Skyray, a small manta, or the Moonfish, a living bubble. They live in the
+ * A skyfish (docs/22): the Skyray, a small manta, the Moonfish, a living bubble, the Skylance, a silver blade of the high
+ * air, or the Gloamfish, a pale lamp of the deep void. They live in the
  * open air and need no land: a {@link School} of them swims round its own patch of sky, scatters from dragons and Wyrms
  * ({@link #FLEE}) and closes up again. A player gliding among them is carried ({@link Slipstream}). Wild ones are not
  * saved; a named or egg-spawned one is, with its patch.
@@ -50,18 +50,40 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     private static final int SCHOOL_MAX = 40;
 
     public enum Species {
-        SKYRAY, MOONFISH;
+        SKYRAY("bank", 14, 0.55), MOONFISH("puff", 5, 0.65), SKYLANCE("roll", 9, 0.45), GLOAMFISH("flare", 4, 0.7);
+
+        /** Its idle clip, and how much of its time it swims rather than glides. */
+        final String idle;
+        final double swims;
+        /** Blocks a migrating school keeps its point ahead of a glider, to be all round them. */
+        final double lead;
+
+        Species(String idle, double lead, double swims) {
+            this.idle = idle;
+            this.lead = lead;
+            this.swims = swims;
+        }
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
         }
 
         public double speed() {
-            return this == SKYRAY ? SkyFlyersConfig.skyraySpeed() : SkyFlyersConfig.moonfishSpeed();
+            return switch (this) {
+                case SKYRAY -> SkyFlyersConfig.skyraySpeed();
+                case MOONFISH -> SkyFlyersConfig.moonfishSpeed();
+                case SKYLANCE -> SkyFlyersConfig.skylanceSpeed();
+                case GLOAMFISH -> SkyFlyersConfig.gloamfishSpeed();
+            };
         }
 
         public SkyFlyersConfig.Spawns spawns() {
-            return this == SKYRAY ? SkyFlyersConfig.SKYRAYS : SkyFlyersConfig.MOONFISH;
+            return switch (this) {
+                case SKYRAY -> SkyFlyersConfig.SKYRAYS;
+                case SKYLANCE -> SkyFlyersConfig.SKYLANCES;
+                // no wild Gloamfish but those on their undertows; one from an egg keeps to a patch like a Moonfish's
+                case MOONFISH, GLOAMFISH -> SkyFlyersConfig.MOONFISH;
+            };
         }
     }
 
@@ -82,7 +104,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         swim = Anims.loop(m, "swim");
         dart = Anims.loop(m, "dart");
         death = Anims.hold(m, "death");
-        glide = Anims.idles(m, "glide", species == Species.SKYRAY ? "bank" : "puff");
+        glide = Anims.idles(m, "glide", species.idle);
         setNoGravity(true);
         var hp = getAttribute(Attributes.MAX_HEALTH);
         if (hp != null && hp.getBaseValue() != SkyFlyersConfig.fishHealth()) {
@@ -94,6 +116,11 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 6.0).add(Attributes.MOVEMENT_SPEED, 0.2);
+    }
+
+    /** Whether it bobs along rather than cuts through the air. */
+    private boolean soft() {
+        return species == Species.MOONFISH || species == Species.GLOAMFISH;
     }
 
     public Species species() {
@@ -127,23 +154,69 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         return out;
     }
 
+    /**
+     * Places a school on its migration: at {@code at} on {@code track} (whole legs, then how far along that one),
+     * {@code pace} blocks a tick, flying in a skein. It is let go where the ticking world ends. See migration/Migrations.
+     */
+    public static java.util.List<Skyfish> migrate(ServerLevel level, Species species, io.github.rowena151.endoverhaul.migration.Migrations.Track track, double at, double pace, int count) {
+        School school = School.migrating(species, track, at, pace);
+        java.util.List<Skyfish> out = new java.util.ArrayList<>();
+        if (school == null) return out;
+        for (int i = 0; i < count; i++) {
+            Skyfish f = SkySpawner.add(level, type(species), school.place(skein(i, species)));
+            if (f == null) continue;
+            f.join(school);
+            f.face(school.heading());
+            out.add(f);
+        }
+        return out;
+    }
+
+    /** Whether it is passing through on a migration route, with no patch of its own. */
+    public boolean migrating() {
+        return school != null && school.migrates();
+    }
+
+    /** Its school's journey ends here (the edge of the ticking world): a wild fish goes with it, a kept one stays. */
+    void letGo() {
+        school = null;
+        if (!isPersistenceRequired() && !hasCustomName()) discard();
+    }
+
     void join(School s) {
         if (school != null) school.leave(this);
         school = s;
-        home = s.home;
-        slot = station(s.join(this), species);
+        int i = s.join(this);
+        home = s.migrates() ? null : s.home();
+        slot = s.migrates() ? skein(i, species) : station(i, species);
         bob = random.nextFloat() * Mth.TWO_PI;
     }
 
     /**
      * The {@code i}th place in a school, off its point: x back, y up, z to the side. Skyrays fly in a loose flat wedge,
-     * Moonfish hang in a round cloud.
+     * Skylances side by side in ranks like thrown spears, Moonfish and Gloamfish hang in a round cloud.
      */
     static Vec3 station(int i, Species species) {
         double gap = SkyFlyersConfig.spacing(), a = i * 2.399963, r = gap * 0.75 * Math.sqrt(i);
+        if (species == Species.SKYLANCE) {
+            int file = (i % 5 + 1) / 2 * ((i % 5 & 1) == 0 ? 1 : -1);
+            return new Vec3(Math.abs(file) * gap * 0.7 + i / 5 * gap * 1.2 + Math.sin(i * 4.1) * gap * 0.4, (i / 5 % 2) * gap * 0.8 + Math.sin(i * 1.7) * 0.4, file * gap * 0.75);
+        }
         if (species == Species.SKYRAY) return new Vec3(Math.cos(a) * r * 1.3 + Math.abs(Math.sin(a) * r) * 0.5, Math.sin(i * 1.7) * gap * 0.55, Math.sin(a) * r * 1.2);
         double up = Math.sin(i * 2.1), out = Math.cbrt(i) * gap * 0.95;
         return new Vec3(Math.cos(a) * out * Math.sqrt(1 - up * up * 0.8), up * out * 0.8, Math.sin(a) * out * Math.sqrt(1 - up * up * 0.8));
+    }
+
+    /** The {@code i}th place in a migrating school: Skyrays in arrowheads one behind the other, Skylances in their ranks, the others in a long cloud. */
+    static Vec3 skein(int i, Species species) {
+        double gap = SkyFlyersConfig.spacing();
+        if (species == Species.SKYLANCE) return station(i, species);
+        if (species != Species.SKYRAY) {
+            Vec3 s = station(i, species);
+            return new Vec3(s.x * 1.7, s.y * 0.8, s.z * 0.8);
+        }
+        int row = i % 3, rank = (i / 3 + 1) / 2, side = (i / 3 & 1) == 0 ? 1 : -1;
+        return new Vec3(rank * gap * 0.95 + row * gap * 1.5, Math.sin(i * 1.7) * 0.5 - row * 0.7, side * rank * gap);
     }
 
     @Nullable
@@ -157,8 +230,8 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
 
     /** A fish with no school (from an egg, /summon or a save) joins one of its kind near it, or starts one where it is. */
     private School findSchool(ServerLevel level) {
-        for (Skyfish f : level.getEntitiesOfClass(Skyfish.class, getBoundingBox().inflate(16), f -> f != this && f.species == species && f.school != null))
-            if (f.school.size() < SCHOOL_MAX && (home == null || home.holds(f.school.home.center()))) return f.school;
+        for (Skyfish f : level.getEntitiesOfClass(Skyfish.class, getBoundingBox().inflate(16), f -> f != this && f.species == species && f.school != null && !f.school.migrates()))
+            if (f.school.size() < SCHOOL_MAX && (home == null || home.holds(f.school.home().center()))) return f.school;
         SkyFlyersConfig.Spawns s = species.spawns();
         SkyHome h = home != null ? home : SkyHome.at(position(), s.radius(), s.height());
         return new School(h, species, position(), random.nextDouble() * Math.PI * 2);
@@ -168,8 +241,15 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel sl)) return;
+        if (isPassenger()) { // caught: no school of its own any more
+            if (school != null) school.leave(this);
+            school = null;
+            if (!darting()) entityData.set(DARTING, true);
+            return;
+        }
         if (school == null) join(findSchool(sl));
         school.tick(sl);
+        if (school == null) return; // let go
         long now = sl.getGameTime();
         boolean scared = school.scared(now);
         if (darting() != scared) entityData.set(DARTING, scared);
@@ -180,17 +260,15 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
             Vec3 own = new Vec3(Math.cos(bob * 3), Math.sin(bob * 5) * 0.6, Math.sin(bob * 3));
             want = off.lengthSqr() < 1e-4 ? own : off.normalize().add(own.scale(0.8));
             // Not past the edge of its patch for good: the farther out, the more it curls back.
-            double out = school.home.out(position());
-            if (out > 1.3) want = want.add(school.home.center().subtract(position()).normalize().scale(out));
+            double out = school.home().out(position());
+            if (out > 1.3) want = want.add(school.home().center().subtract(position()).normalize().scale(out));
             // A burst, easing off once it is well clear, so the school doesn't lose itself.
             double left = Mth.clamp((SkyFlyersConfig.fleeRange() + 8 - off.length()) / 12, 0.12, 1);
             want = want.normalize().scale(SkyFlyersConfig.dartSpeed() * left);
         } else {
             Vec3 h = school.heading();
-            double flat = Math.max(1e-4, Math.sqrt(h.x * h.x + h.z * h.z)), hx = h.x / flat, hz = h.z / flat;
-            double sway = Math.sin(now * 0.045 + bob), rise = Math.sin(now * (species == Species.MOONFISH ? 0.07 : 0.04) + bob * 2);
-            double back = slot.x + sway * 0.4, side = slot.z + sway * 0.6;
-            Vec3 at = school.point().add(-hx * back - hz * side, slot.y + rise * (species == Species.MOONFISH ? 0.6 : 0.3), -hz * back + hx * side);
+            double sway = Math.sin(now * 0.045 + bob), rise = Math.sin(now * (soft() ? 0.07 : 0.04) + bob * 2);
+            Vec3 at = school.place(slot.add(sway * 0.4, rise * (soft() ? 0.6 : 0.3), sway * 0.6));
             Vec3 to = at.subtract(position());
             double most = Math.max(school.speed() * 1.6, species.speed() * 2.5);
             want = h.scale(school.speed()).add(to.scale(0.07));
@@ -300,6 +378,41 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         return super.finalizeSpawn(level, difficulty, type, data);
     }
 
+    /** Seconds a fish may be out of the ticking world before {@link #sweep} takes it: chunks just loaded take a moment to tick. */
+    private static final int STRANDED = 10;
+    private int stranded;
+
+    /** Every skyfish in a server's world, those in unloaded chunks too (onRemovedFromLevel comes for them as well, so {@link #sweep} clears it). */
+    private static final java.util.Set<Skyfish> ALL = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        if (!level().isClientSide) ALL.add(this);
+    }
+
+    /**
+     * Takes the wild schools with nobody left near them out of the world. They are never saved, and the game leaves such
+     * entities in memory when their chunks unload; with none of a school ticking, it can't go by itself. Called once a second.
+     */
+    public static void sweep() {
+        java.util.Set<School> on = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        java.util.List<Skyfish> still = new java.util.ArrayList<>();
+        ALL.removeIf(Skyfish::isRemoved);
+        for (Skyfish f : ALL) {
+            if (((ServerLevel) f.level()).isPositionEntityTicking(f.blockPosition())) {
+                on.add(f.school);
+                f.stranded = 0;
+            } else if (!f.shouldBeSaved() && ++f.stranded >= STRANDED) still.add(f);
+        }
+        for (Skyfish f : still) if (f.school == null || !on.contains(f.school)) f.discard();
+    }
+
+    /** The server has stopped. */
+    public static void forget() {
+        ALL.clear();
+    }
+
     @Override
     public boolean shouldBeSaved() {
         return super.shouldBeSaved() && (isPersistenceRequired() || hasCustomName());
@@ -309,6 +422,13 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     @Override
     public boolean removeWhenFarAway(double distance) {
         return !isPersistenceRequired() && !hasCustomName() && distance > 144 * 144;
+    }
+
+    /** A small body, but a school is worth seeing from afar. */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        double far = SkyFlyersConfig.seenFrom() * getViewScale();
+        return distance < far * far;
     }
 
     @Override
@@ -325,19 +445,24 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
 
     // ---- sounds ----
 
+    /** Its own sound (registry/ModSounds) for {@code call}. */
+    private SoundEvent voice(String call) {
+        return net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(EndOverhaul.id("entity." + species.id() + "." + call));
+    }
+
     @Override
     protected SoundEvent getAmbientSound() {
-        return (species == Species.SKYRAY ? ModSounds.SKYRAY_AMBIENT : ModSounds.MOONFISH_AMBIENT).get();
+        return voice("ambient");
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return (species == Species.SKYRAY ? ModSounds.SKYRAY_HURT : ModSounds.MOONFISH_HURT).get();
+        return voice("hurt");
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return (species == Species.SKYRAY ? ModSounds.SKYRAY_DEATH : ModSounds.MOONFISH_DEATH).get();
+        return voice("death");
     }
 
     /** A school is a dozen voices: each speaks seldom. */
@@ -367,7 +492,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         if (darting()) return dart;
         // Swim a few strokes, then glide a while: each fish at its own time.
         long t = level().getGameTime() + (getUUID().hashCode() & 0xFF);
-        return t % 200 < (species == Species.SKYRAY ? 110 : 130) ? swim : glide.pick(this);
+        return t % 200 < 200 * species.swims ? swim : glide.pick(this);
     }
 
     @Override
@@ -377,6 +502,11 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
 
     /** The registered type of {@code s}. */
     public static EntityType<Skyfish> type(Species s) {
-        return s == Species.SKYRAY ? ModSkyfish.SKYRAY.get() : ModSkyfish.MOONFISH.get();
+        return switch (s) {
+            case SKYRAY -> ModSkyfish.SKYRAY.get();
+            case MOONFISH -> ModSkyfish.MOONFISH.get();
+            case SKYLANCE -> ModSkyfish.SKYLANCE.get();
+            case GLOAMFISH -> ModSkyfish.GLOAMFISH.get();
+        };
     }
 }

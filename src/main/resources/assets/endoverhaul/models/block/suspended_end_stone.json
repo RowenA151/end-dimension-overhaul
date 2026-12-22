@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:block/cube_bottom_top",
   "textures": {
-    "top": "endoverhaul:block/suspended_end_stone_bottom",
+    "top": "endoverhaul:block/suspended_end_stone_top",
     "bottom": "endoverhaul:block/suspended_end_stone_bottom",
     "side": "endoverhaul:block/suspended_end_stone"
   }

@@ -1,0 +1,11 @@
+{
+    "vertex": "endoverhaul:far_land",
+    "fragment": "endoverhaul:far_land_cut",
+    "samplers": [
+        { "name": "FarSampler" }
+    ],
+    "uniforms": [
+        { "name": "FarToWorld", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+        { "name": "Keep", "type": "float", "count": 2, "values": [ -1.0e9, 1.0e9 ] }
+    ]
+}

@@ -6,13 +6,13 @@
 Its legs are long and its feet stay where they land (gaitlib: numeric IK over the real model, the three segments of a
 leg solved together), so a model with other leg lengths gets its own angles for the same steps. A burst is a fast
 alternating tripod (L1 R2 L3 against R1 L2 R3) with the body held low and level; when it is in no hurry it stalks in a
-slow wave, one leg at a time; it turns on the spot and climbs walls with the same feet. Its stillness is the point: the
-idles and the freeze hold dead still and break it with small, sudden moves.
+slow wave, one leg at a time; it turns on the spot and climbs walls with the same feet. Standing about it breathes, sways and
+looks round; hunting, its stillness is the point: the freeze holds dead still, broken by small, sudden moves.
 Directions in the JSON: +X pitches nose-down, -Y turns a bone to the creature's left; left legs are geo +x.
 """
 import math
 
-from animlib import TAU, add, bump, env, fresh, sn
+from animlib import TAU, add, bump, env, fresh, hand_over, sn
 from animcheck import Rig
 from gaitlib import legs_gait, speed_bps, stand_legs
 
@@ -54,27 +54,39 @@ def jerk(t, at, width=0.05):
     return u / width if u < width else math.exp(-(u - width) / (3 * width))
 
 
+def glide(a, b, t):
+    """0 before a, 1 after b, eased between."""
+    u = min(1.0, max(0.0, (t - a) / (b - a)))
+    return u * u * (3 - 2 * u)
+
+
 tripod = [0.5 * ((i + (0 if side == "left" else 1)) % 2) for side, _ in SIDES for i in (1, 2, 3)]  # each foot's phase in the alternating tripod
 # (cycle seconds, share of it a foot is planted, stride px) per gait; degrees a stance for the turn
 WALK, STALK, TURN, CLIMB = (0.26, 0.5, 7.0), (1.0, 0.8, 5.0), (0.34, 0.55, 13.0), (0.34, 0.55, 6.0)
 
 
-def crawler_clips(model, belly_up=7.0):
-    """All the shared clips for `model` (its geo must be written first). belly_up: px its body lifts as it dies on its back."""
+def crawler_clips(model, belly_up=7.0, idle=(0.7, 0.8, 5.0, 12.0)):
+    """All the shared clips for `model` (its geo must be written first). belly_up: px its body lifts as it dies on its back.
+    idle: how it stands (px it rises and falls, px it sways, degrees its belly heaves, degrees it looks about)."""
     rig = Rig(model)
     stand = lambda *a, **k: stand_on(rig, *a, **k)
     clips = {}
 
-    # ------------------------------------------------------------------ idles: still, and then not
+    # ------------------------------------------------------------------ idles
+    # Standing: its weight goes from side to side over planted feet as the belly heaves; it sweeps its slits one way, then
+    # the other, and tests the ground with a foreleg. Big enough to read from six blocks (1-3 px); the freeze is the still one.
     L = 5.0
+    bob, sway, belly, sweep = idle
+    look = lambda t: glide(0.7, 0.95, t) - glide(1.9, 2.1, t) * 1.7 + glide(3.5, 3.9, t) * 0.7
     pose = {
-        "body": {"position": lambda t: [0, -0.3 + 0.08 * sn(L, t), 0], "rotation": lambda t: [0.4 * sn(L, t, 1), 0, 0]},
-        "abdomen": {"rotation": lambda t: [1.2 * sn(L / 2, t), 0, 0]},
-        "fang_left": {"rotation": lambda t: [0, -18 * jerk(t, 2.1, 0.04), 0]},
-        "fang_right": {"rotation": lambda t: [0, 18 * jerk(t, 2.12, 0.04), 0]},
-        "head": {"rotation": lambda t: [0, 5 * jerk(t, 3.6, 0.06) * (1 - jerk(t, 4.3, 0.1)), 0]},
+        "body": {"position": lambda t: [sway * sn(L, t), -0.5 + bob * sn(L / 2, t), 0.3 * sway * sn(L, t, 1)],
+                 "rotation": lambda t: [1.4 * bob * sn(L / 2, t, 1), 0.25 * sweep * look(t - 0.12), -1.6 * sway * sn(L, t)]},
+        "abdomen": {"rotation": lambda t: [belly * sn(L / 2, t, -0.8), -0.5 * belly * sn(L, t, 0.6), 0]},
+        "fang_left": {"rotation": lambda t: [0, -20 * jerk(t, 2.3, 0.04) - 14 * jerk(t, 2.6, 0.04), 0]},
+        "fang_right": {"rotation": lambda t: [0, 20 * jerk(t, 2.32, 0.04) + 14 * jerk(t, 2.62, 0.04), 0]},
+        "head": {"rotation": lambda t: [2 * bob * sn(L / 2, t, 2), sweep * look(t), 0]},
     }
-    clips["idle"] = clip(L, pose, stand(L, pose, 60, taps=[((1, "left"), 3.0, 0.2, 0.8)]), steps=60)
+    clips["idle"] = clip(L, pose, stand(L, pose, 80, taps=[((1, "left"), 1.2, 0.3, 2.2), ((1, "right"), 2.7, 0.3, 2.2), ((3, "left"), 4.2, 0.25, 1.4)]), steps=80)
 
     # Groom: it draws a foreleg through its fangs, one side then the other, then sets each foot back exactly.
     L = 4.4
@@ -207,6 +219,45 @@ def crawler_clips(model, belly_up=7.0):
         mods[f"leg_{side}_1_2"] = {"rotation": add(lambda t, s=s: [0, 0, s * (30 * rear(t) - 20 * lunge(t))])}
     clips["attack"] = fresh(L, mods, loop=False, steps=33)
 
+    # The bite, in two halves (combat/SwingGoal): it rears with its forelegs up and spread, fangs wide, and holds there
+    # trembling (relaxing by itself if no strike comes); then the lunge, its blow 0.15 s in, carried on into a skid.
+    def bite(rear, lunge, extra=lambda t: 0.0):
+        mods = {
+            "body": {"rotation": add(lambda t: [-22 * rear(t) + 13 * lunge(t), 0, 1.2 * extra(t)]), "position": add(lambda t: [0, 2.0 * rear(t) - 0.6 * lunge(t), 2.2 * rear(t) - 4.2 * lunge(t)])},
+            "head": {"rotation": add(lambda t: [-4 * rear(t) + 16 * lunge(t), 0, 0])},
+            "fang_left": {"rotation": add(lambda t: [0, -40 * rear(t) + 20 * lunge(t) - 6 * abs(extra(t)), 0])},
+            "fang_right": {"rotation": add(lambda t: [0, 40 * rear(t) - 20 * lunge(t) + 6 * abs(extra(t)), 0])},
+            "abdomen": {"rotation": add(lambda t: [16 * rear(t) - 10 * lunge(t), 0, 0])},
+        }
+        for side, s in SIDES:
+            mods[f"leg_{side}_1_1"] = {"rotation": add(lambda t, s=s: [0, s * (26 * rear(t) + 34 * lunge(t)), s * (-62 * rear(t) + 10 * lunge(t) + 4 * extra(t))])}
+            mods[f"leg_{side}_1_2"] = {"rotation": add(lambda t, s=s: [0, 0, s * (42 * rear(t) - 22 * lunge(t))])}
+            mods[f"leg_{side}_2_1"] = {"rotation": add(lambda t, s=s: [0, s * (10 * rear(t) + 10 * lunge(t)), s * 6 * rear(t)])}
+            mods[f"leg_{side}_3_1"] = {"rotation": add(lambda t, s=s: [0, s * (-6 * rear(t) - 16 * lunge(t)), s * (14 * rear(t) - 8 * lunge(t))])}
+        return mods
+    L = 2.4
+    hold = lambda t: glide(0.0, 0.22, t) * (1 - glide(1.9, 2.4, t))
+    clips["bite_windup"] = fresh(L, bite(hold, lambda t: 0.0, lambda t: hold(t) * math.sin(TAU * t / 0.11)), loop=False, steps=96)
+    L = 0.6
+    clips["bite"] = fresh(L, bite(lambda t: 1 - glide(0.02, 0.13, t), lambda t: glide(0.04, 0.15, t) * (1 - glide(0.24, 0.6, t))), loop=False, steps=40)
+
+    # Missed: it overruns, nose down, forelegs splayed and slipping, shakes its head and gathers its legs under it.
+    L = 0.85
+    down = lambda t: glide(0.0, 0.08, t) * (1 - glide(0.5, 0.85, t))
+    shake = lambda t: down(t) * math.sin(TAU * t / 0.16) * (1 if t > 0.2 else 0)
+    mods = {
+        "body": {"rotation": add(lambda t: [15 * down(t), 0, 5 * down(t) + 3 * shake(t)]), "position": add(lambda t: [0, -2.0 * down(t), -2.6 * down(t)])},
+        "head": {"rotation": add(lambda t: [10 * down(t), 14 * shake(t), 0])},
+        "abdomen": {"rotation": add(lambda t: [-20 * down(t), -6 * shake(t), 0])},
+        "fang_left": {"rotation": add(lambda t: [0, 8 * shake(t), 0])}, "fang_right": {"rotation": add(lambda t: [0, 8 * shake(t), 0])},
+    }
+    for side, s in SIDES:
+        mods[f"leg_{side}_1_1"] = {"rotation": add(lambda t, s=s: [0, s * 32 * down(t), s * 18 * down(t)])}
+        mods[f"leg_{side}_1_2"] = {"rotation": add(lambda t, s=s: [0, 0, s * -30 * down(t)])}
+        mods[f"leg_{side}_2_1"] = {"rotation": add(lambda t, s=s: [0, s * 12 * down(t), s * 12 * down(t)])}
+        mods[f"leg_{side}_3_1"] = {"rotation": add(lambda t, s=s: [0, s * -14 * down(t), s * -8 * down(t)])}
+    clips["bite_miss"] = fresh(L, mods, loop=False, steps=50)
+
     # Spin: abdomen raised, spinnerets working, the back legs drawing silk out in turn.
     L = 2.4
     e = env(L, 0.15, 0.2)
@@ -245,6 +296,7 @@ def crawler_clips(model, belly_up=7.0):
             mods[f"leg_{side}_{i}_2"] = {"rotation": add(lambda t, s=s, fold=fold: [0, 0, s * (60 * fold(t))])}
             mods[f"leg_{side}_{i}_3"] = {"rotation": add(lambda t, s=s, fold=fold: [0, 0, s * (30 * fold(t))])}
     clips["death"] = fresh(L, mods, loop="hold", steps=48)
+    hand_over(clips)
     return clips
 
 

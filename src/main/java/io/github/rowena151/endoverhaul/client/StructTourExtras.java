@@ -91,24 +91,9 @@ final class StructTourExtras {
                 boolean under = top > g.getY() + 4;
                 int gx = g.getX(), gy = g.getY(), gz = g.getZ();
                 EndOverhaul.LOGGER.info("TOUR extra gate {} {} at {} ({})", x.ref(), x.kind(), g, under ? "crypt" : "shrine");
-                if (under && !crypt) {
+                if (x.kind() == RiftExtras.Kind.CRYPT && !crypt) {
                     crypt = true;
-                    int f = gy - 2;
-                    sink.add("st-extra-crypt-island", List.of(tp(gx + 24.5, top + 18, gz - 30.5, gx, top, gz - 8)), 200, null);
-                    sink.add("st-extra-crypt-mouth", List.of(tp(gx + 6.5, top + 4, gz - 22.5, gx, top, gz - 12)), 60, null);
-                    sink.add("st-extra-crypt-chamber", List.of(tp(gx + 3.5, f + 3.2, gz + 3.5, gx, f + 2, gz)), 60, null);
-                    sink.add("st-extra-crypt-chamber2", List.of(tp(gx + 0.5, f + 2.5, gz + 4.2, gx, f + 2.5, gz - 5)), 60, null);
-                    sink.add("st-extra-crypt-gallery", List.of(tp(gx - 5.5, f + 2.6, gz + 0.5, gx - 11, f + 1, gz)), 60, null);
-                    sink.add("st-extra-crypt-reliquary", List.of(tp(gx + 6.5, f + 2.6, gz + 0.5, gx + 12, f + 2, gz)), 60, null);
-                    // The reliquary's Cracked Vault (structure audit ticket D), close, and one opening's worth of its loot before it.
-                    sink.add("st-extra-crypt-vault", List.of(tp(gx + 8.5, f + 3.2, gz + 1.5, gx + 11, f + 2.5, gz)), 60, null);
-                    sink.add("st-extra-crypt-vault-loot", List.of(END + "loot spawn " + (gx + 9.5) + " " + (f + 1.5) + " " + (gz + 0.5) + " loot endoverhaul:vault/rift_crypt",
-                            END + "loot spawn " + (gx + 8.5) + " " + (f + 1.5) + " " + (gz - 1.5) + " loot endoverhaul:vault/rift_crypt",
-                            tp(gx + 7.5, f + 3.4, gz + 0.5, gx + 9.5, f + 1, gz)), 60, null);
-                    sink.add("st-extra-crypt-ossuary", List.of(tp(gx + 0.5, f + 2.6, gz + 6.5, gx, f + 1, gz + 12)), 60, null);
-                    sink.add("st-extra-crypt-stair", List.of(tp(gx + 0.5, f + 2.5, gz - 4.5, gx, f + 6, gz - 12)), 60, null);
-                    sink.add("st-extra-crypt-dark", List.of("effect clear @s minecraft:night_vision", tp(gx + 3.5, f + 3.2, gz + 3.5, gx, f + 2, gz)), 80, null);
-                    sink.add("st-extra-crypt-nv", List.of("effect give @s minecraft:night_vision infinite 0 true"), 5, null);
+                    cryptStops(sink, gx, gy - 2, gz, top);
                 } else if (!under && shrines < 2) {
                     shrines++;
                     String n = "st-extra-shrine-" + shrines;
@@ -123,6 +108,32 @@ final class StructTourExtras {
                 }
             }
         }
+        if (!crypt) {
+            // The dungeon islands took the crypts' place (riftExtras.dungeons), so none stands by default: one is built in the open.
+            int cx = spawn.centerX() * e + 3000, cz = spawn.centerZ() * e + 40, f = 120;
+            sink.add("st-extra-crypt-go", List.of(tp(cx, f + 20, cz, cx, f, cz)), 200, null);
+            sink.add("st-extra-crypt-build", List.of(END + "endoverhaul spawn rift_crypt " + cx + " " + (f + 1) + " " + cz), 60, null);
+            cryptStops(sink, cx, f, cz, f + 9);
+        }
+    }
+
+    /** A crypt from outside and room by room: its gate chamber's floor middle at (gx, f, gz), its stair's mouth at {@code top}. */
+    private static void cryptStops(VisualPassTour.Sink sink, int gx, int f, int gz, int top) {
+        sink.add("st-extra-crypt-island", List.of(tp(gx + 24.5, top + 18, gz - 30.5, gx, top, gz - 8)), 200, null);
+        sink.add("st-extra-crypt-mouth", List.of(tp(gx + 6.5, top + 4, gz - 22.5, gx, top, gz - 12)), 60, null);
+        sink.add("st-extra-crypt-chamber", List.of(tp(gx + 3.5, f + 3.2, gz + 3.5, gx, f + 2, gz)), 60, null);
+        sink.add("st-extra-crypt-chamber2", List.of(tp(gx + 0.5, f + 2.5, gz + 4.2, gx, f + 2.5, gz - 5)), 60, null);
+        sink.add("st-extra-crypt-gallery", List.of(tp(gx - 5.5, f + 2.6, gz + 0.5, gx - 11, f + 1, gz)), 60, null);
+        sink.add("st-extra-crypt-reliquary", List.of(tp(gx + 6.5, f + 2.6, gz + 0.5, gx + 12, f + 2, gz)), 60, null);
+        // The reliquary's Cracked Vault (structure audit ticket D), close, and one opening's worth of its loot before it.
+        sink.add("st-extra-crypt-vault", List.of(tp(gx + 8.5, f + 3.2, gz + 1.5, gx + 11, f + 2.5, gz)), 60, null);
+        sink.add("st-extra-crypt-vault-loot", List.of(END + "loot spawn " + (gx + 9.5) + " " + (f + 1.5) + " " + (gz + 0.5) + " loot endoverhaul:vault/rift_crypt",
+                END + "loot spawn " + (gx + 8.5) + " " + (f + 1.5) + " " + (gz - 1.5) + " loot endoverhaul:vault/rift_crypt",
+                tp(gx + 7.5, f + 3.4, gz + 0.5, gx + 9.5, f + 1, gz)), 60, null);
+        sink.add("st-extra-crypt-ossuary", List.of(tp(gx + 0.5, f + 2.6, gz + 6.5, gx, f + 1, gz + 12)), 60, null);
+        sink.add("st-extra-crypt-stair", List.of(tp(gx + 0.5, f + 2.5, gz - 4.5, gx, f + 6, gz - 12)), 60, null);
+        sink.add("st-extra-crypt-dark", List.of("effect clear @s minecraft:night_vision", tp(gx + 3.5, f + 3.2, gz + 3.5, gx, f + 2, gz)), 80, null);
+        sink.add("st-extra-crypt-nv", List.of("effect give @s minecraft:night_vision infinite 0 true"), 5, null);
     }
 
     /** A Heart set in the Wastes past the spawn domain, and one on the Eyrie's ground under the deck. */

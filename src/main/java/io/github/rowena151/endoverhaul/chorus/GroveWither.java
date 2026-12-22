@@ -42,7 +42,7 @@ public final class GroveWither {
             if (p.isSpectator()) continue;
             for (int i = 0; i < GroveConfig.witherTries(); i++) {
                 int x = p.getBlockX() + r.nextInt(2 * radius + 1) - radius, z = p.getBlockZ() + r.nextInt(2 * radius + 1) - radius;
-                tryColumn(level, x, z);
+                if (!io.github.rowena151.endoverhaul.life.LifeCatchup.holds(level, new BlockPos(x, 0, z))) tryColumn(level, x, z);
             }
         }
     }
@@ -83,6 +83,11 @@ public final class GroveWither {
      * {@link io.github.rowena151.endoverhaul.life.LifeRules}). Keeps the shape (stem joins, flower age). The number turned.
      */
     public static int turn(ServerLevel level, BlockPos start, ChorusType to) {
+        return turn(level, start, to, s -> true);
+    }
+
+    /** {@link #turn(ServerLevel, BlockPos, ChorusType)}, spreading only through blocks {@code only} accepts. */
+    public static int turn(ServerLevel level, BlockPos start, ChorusType to, java.util.function.Predicate<BlockState> only) {
         int max = GroveConfig.witherMaxBlocks();
         Set<BlockPos> seen = new HashSet<>();
         ArrayDeque<BlockPos> todo = new ArrayDeque<>();
@@ -93,7 +98,7 @@ public final class GroveWither {
             BlockPos at = todo.poll();
             BlockState s = level.getBlockState(at);
             ChorusType t = ChorusType.living(s);
-            if (t == null) continue;
+            if (t == null || !only.test(s)) continue;
             if (t != to && (to == ChorusType.UNSTABLE || t == ChorusType.UNSTABLE)) {
                 // No shape updates, since the whole plant turns together.
                 level.setBlock(at, ChorusType.turned(s, to), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);

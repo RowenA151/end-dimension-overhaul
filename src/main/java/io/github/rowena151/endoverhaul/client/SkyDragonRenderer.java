@@ -14,7 +14,8 @@ public class SkyDragonRenderer extends GeoEntityRenderer<SkyDragon> {
     public SkyDragonRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>(SkyDragon.MODEL, SkyDragon.MODEL, "sky_dragon", false));
         shadowRadius = 0.0F;
-        addRenderLayer(new GlowLayer<>(this, io.github.rowena151.endoverhaul.config.LookConfig.DRAGON_GLOW::get));
+        addRenderLayer(new GlowLayer<>(this, io.github.rowena151.endoverhaul.config.LookConfig.DRAGON_GLOW::get, true));
+        addRenderLayer(new CatchLayer(this));
     }
 
     @Override

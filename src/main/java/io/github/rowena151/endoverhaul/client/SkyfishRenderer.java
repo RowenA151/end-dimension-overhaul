@@ -10,7 +10,7 @@ import net.minecraft.util.Mth;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
-/** The skyfish (scripts/models/skyray.py, moonfish.py): nose along their flight, glowing marks, the Moonfish see-through. */
+/** The skyfish (scripts/models/skyray.py, moonfish.py, skylance.py, gloamfish.py): nose along their flight, glowing marks, the Moonfish see-through. */
 public class SkyfishRenderer extends GeoEntityRenderer<Skyfish> {
     /** Block light they never drop below, so a school reads against the End's black sky. */
     private static final int SELF_LIGHT = 8;
@@ -29,9 +29,25 @@ public class SkyfishRenderer extends GeoEntityRenderer<Skyfish> {
         return new SkyfishRenderer(ctx, "moonfish", true);
     }
 
+    public static SkyfishRenderer skylance(EntityRendererProvider.Context ctx) {
+        return new SkyfishRenderer(ctx, "skylance", false);
+    }
+
+    public static SkyfishRenderer gloamfish(EntityRendererProvider.Context ctx) {
+        SkyfishRenderer r = new SkyfishRenderer(ctx, "gloamfish", true);
+        r.withScale(1.35F);
+        return r;
+    }
+
     @Override
     public void render(Skyfish fish, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         super.render(fish, yaw, partialTick, pose, buffers, LightTexture.pack(Math.max(SELF_LIGHT, LightTexture.block(light)), LightTexture.sky(light)));
+    }
+
+    /** One in a dragon's jaws is drawn there, by {@link CatchLayer}. */
+    @Override
+    public boolean shouldRender(Skyfish fish, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+        return !CatchLayer.draws(fish) && super.shouldRender(fish, frustum, x, y, z);
     }
 
     /** It pitches about its middle, up or down the way it swims. */

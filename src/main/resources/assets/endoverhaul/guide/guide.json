@@ -15,6 +15,11 @@
           "picture": "getting_there"
         },
         {
+          "chapter": "the_road",
+          "icon": "endoverhaul:trial_key",
+          "picture": "gates"
+        },
+        {
           "page": "end_guide"
         },
         {
@@ -345,6 +350,10 @@
           "icon": "endoverhaul:breath_grazer_spawn_egg"
         },
         {
+          "chapter": "riding",
+          "icon": "endoverhaul:chorus_saddle"
+        },
+        {
           "page": "chorus_fruit_on_a_stick"
         },
         {
@@ -359,6 +368,9 @@
         },
         {
           "page": "ingestor_spawn_egg"
+        },
+        {
+          "page": "bottled_culture"
         },
         {
           "page": "tear_frog_spawn_egg",
@@ -386,7 +398,7 @@
         },
         {
           "page": "seam_cache",
-          "icon": "minecraft:decorated_pot",
+          "icon": "endoverhaul:first_urn",
           "title": "guide.endoverhaul.seam_cache.title"
         },
         {
@@ -486,8 +498,19 @@
           "zoom": 0.8
         },
         {
+          "page": "skylance_spawn_egg",
+          "zoom": 0.8
+        },
+        {
+          "page": "gloamfish_spawn_egg",
+          "zoom": 0.8
+        },
+        {
           "page": "custodian_spawn_egg",
           "zoom": 0.88
+        },
+        {
+          "page": "stilled_spawn_egg"
         },
         {
           "page": "young_dragon_spawn_egg",
@@ -507,6 +530,16 @@
           "chapter": "biomes",
           "icon": "endoverhaul:breath_moss",
           "picture": "biomes"
+        },
+        {
+          "chapter": "below",
+          "icon": "endoverhaul:abyss_moss",
+          "picture": "deep_breach"
+        },
+        {
+          "chapter": "the_sky",
+          "icon": "endoverhaul:stormglass",
+          "picture": "sky_layer"
         },
         {
           "page": "elder_pith",
@@ -756,6 +789,11 @@
           "icon": "endoverhaul:stormglass",
           "title": "guide.endoverhaul.title.sky_layer",
           "picture": "sky_layer"
+        },
+        {
+          "page": "migration",
+          "icon": "minecraft:phantom_membrane",
+          "title": "guide.endoverhaul.title.migration"
         },
         {
           "page": "elder_perch",
@@ -1056,6 +1094,9 @@
         },
         {
           "page": "chiseled_end_stone_bricks"
+        },
+        {
+          "page": "first_urn"
         },
         {
           "page": "mossy_end_stone_bricks"

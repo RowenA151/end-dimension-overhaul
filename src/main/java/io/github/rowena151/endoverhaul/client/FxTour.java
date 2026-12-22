@@ -1,0 +1,246 @@
+package io.github.rowena151.endoverhaul.client;
+
+import com.mojang.authlib.GameProfile;
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
+import io.github.rowena151.endoverhaul.dragon.DragonFightPlan.Attack;
+import io.github.rowena151.endoverhaul.telegraph.Telegraph;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+
+/**
+ * Tour stops for judging effects as a fighter sees them: the End's own light (no night vision), eye height, real fight
+ * distance. {@code fx-atk[-name]}: each dragon attack on a big End Stone stage, stopped with {@code tick freeze} late in
+ * its warning and again as it strikes, each seen from the ground beside it and from a little way up. {@code fx-far}: the
+ * dragon's body against the sky, the land and the void at 40, 80 and 120 blocks. {@code fx-mark}: every
+ * shape {@code telegraph/Telegraph} draws, half filled and as it lands, from beside it and from far off. {@code fx-glow}: the void's blocks and bursts.
+ */
+final class FxTour {
+    private FxTour() {}
+
+    private static final String END = "execute in minecraft:the_end run ";
+    private static final int X = 2600, Y = 110, Z = -2600, R = 34;
+    private static final Vec3 SPOT = new Vec3(X + 0.5, Y + 1, Z + 0.5);
+
+    private static MinecraftServer server;
+    private static ServerPlayer fake;
+    private static volatile int freezeIn = -1;
+    private static boolean listening;
+
+    /** An attack, where its dragon starts (from the spot), and the ticks after its start it is stopped at: warning, strike. */
+    private record Shot(Attack attack, Vec3 from, int warn, int strike) {}
+
+    private static final List<Shot> SHOTS = List.of(
+            new Shot(Attack.STORM_CALL, new Vec3(0, 14, 20), 30, 42),
+            new Shot(Attack.BREATH_SWEEP, new Vec3(0, 12, 14), 22, 50),
+            new Shot(Attack.TALON_RAKE, new Vec3(0, 12, 22), 22, 46),
+            new Shot(Attack.DOWNDRAFT, new Vec3(0, 12, 6), 18, 26),
+            new Shot(Attack.STARFALL_DIVE, new Vec3(0, 26, 6), 30, 62),
+            new Shot(Attack.ABYSS_BARRAGE, new Vec3(0, 24, 6), 34, 48),
+            new Shot(Attack.SPIRAL_BREATH, new Vec3(0, 14, 8), 30, 70),
+            new Shot(Attack.LAST_BREATH, new Vec3(0, 22, 8), 60, 130));
+
+    static void stops(MinecraftServer srv, List<String> onlys, VisualPassTour.Sink sink) {
+        server = srv;
+        if (!listening) {
+            listening = true;
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> {
+                if (freezeIn > 0 && --freezeIn == 0) {
+                    e.getServer().tickRateManager().setFrozen(true);
+                    freezeIn = -1;
+                }
+            });
+        }
+        sink.add("fx-go", List.of("gamerule sendCommandFeedback false", "gamerule doMobSpawning false", "gamemode spectator @s", "time set noon", "weather clear",
+                "effect clear @s", END + "tp @s " + X + " " + (Y + 12) + " " + (Z - 24) + " 0 20"), 240, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true));
+        sink.add("fx-stage", List.of(), 60, FxTour::stage);
+        if (onlys.stream().anyMatch(o -> "fx-atk".startsWith(o) || o.startsWith("fx-atk"))) attacks(onlys, sink);
+        if (onlys.stream().anyMatch("fx-far"::startsWith)) far(sink);
+        if (onlys.stream().anyMatch("fx-mark"::startsWith)) marks(sink);
+        if (onlys.stream().anyMatch("fx-glow"::startsWith)) glows(sink);
+        sink.add("fx-done", List.of("tick unfreeze", END + "kill @e[tag=fx]"), 5, null);
+    }
+
+    private static ServerLevel end() {
+        return server.getLevel(Level.END);
+    }
+
+    private static void stage() {
+        BlockState stone = Blocks.END_STONE.defaultBlockState(), dark = Blocks.OBSIDIAN.defaultBlockState();
+        for (BlockPos p : BlockPos.betweenClosed(X - R, Y, Z - R, X + R, Y, Z + R))
+            // one corner of it dark ground, and a few steps: marks must read on both and follow the land
+            end().setBlock(p, p.getX() > X + 6 && p.getZ() > Z + 6 ? dark : stone, 2);
+        for (BlockPos p : BlockPos.betweenClosed(X - 9, Y + 1, Z + 3, X - 6, Y + 1, Z + 9)) end().setBlock(p, stone, 2);
+    }
+
+    private static void attacks(List<String> onlys, VisualPassTour.Sink sink) {
+        for (Shot s : SHOTS) {
+            String n = "fx-atk-" + s.attack().name().toLowerCase(Locale.ROOT).replace('_', '-');
+            if (onlys.stream().noneMatch(o -> n.startsWith(o) || o.startsWith(n))) continue;
+            for (int k = 0; k < 2; k++) {
+                int stop = k == 0 ? s.warn() : s.strike();
+                String f = n + (k == 0 ? "-warn" : "-hit");
+                sink.add(f + "-set", List.of("tick unfreeze"), 20, () -> {
+                    see(SPOT.add(-15, 1.62, -9), SPOT.add(0, 3, 0));
+                    cast(s);
+                });
+                sink.add(f + "-run", List.of(), stop + 8, () -> {
+                    ClusterDragon d = dragon();
+                    if (d == null) return;
+                    freezeIn = stop;
+                    EndOverhaul.LOGGER.info("TOUR fx {} started {}", s.attack(), d.attacks().startForTests(end(), s.attack(), fake));
+                });
+                sink.add(f + "-eye", List.of(), 12, () -> see(SPOT.add(-15, 1.62, -9), SPOT.add(0, 3, 0)));
+                sink.add(f + "-up", List.of(), 12, () -> see(SPOT.add(-24, 15, -20), SPOT.add(0, 1, 0)));
+            }
+        }
+        sink.add("fx-atk-end", List.of("tick unfreeze", END + "kill @e[tag=fx]"), 5, null);
+    }
+
+    private static ClusterDragon dragon() {
+        for (Entity e : end().getAllEntities()) if (e instanceof ClusterDragon d && d.getTags().contains("fx") && d.isAlive()) return d;
+        EndOverhaul.LOGGER.warn("TOUR fx no dragon");
+        return null;
+    }
+
+    /** Takes the last stop's actors away here, not by command: a stop's commands run after its action. */
+    private static void clear() {
+        List<Entity> old = new java.util.ArrayList<>();
+        for (Entity e : end().getAllEntities()) if (e.getTags().contains("fx") || e instanceof net.minecraft.world.entity.LightningBolt) old.add(e);
+        old.forEach(Entity::discard);
+    }
+
+    private static void cast(Shot s) {
+        ServerLevel lv = end();
+        clear();
+        fake = FakePlayerFactory.get(lv, new GameProfile(UUID.fromString("6a1e7c2e-0000-4000-8000-000000000a12"), "fx_target"));
+        fake.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        fake.setHealth(fake.getMaxHealth());
+        fake.moveTo(SPOT.x, SPOT.y, SPOT.z, 0, 0);
+        var stand = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(lv);
+        stand.moveTo(SPOT.x, SPOT.y, SPOT.z, 90, 0);
+        stand.addTag("fx");
+        stand.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE));
+        lv.addFreshEntity(stand);
+        ClusterDragon d = (ClusterDragon) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(EndOverhaul.id("cluster_dragon")).create(lv);
+        d.addTag("fx");
+        Vec3 at = SPOT.add(s.from());
+        d.moveTo(at.x, at.y, at.z, 0, 0);
+        d.setFightOrigin(BlockPos.containing(SPOT));
+        lv.addFreshEntity(d);
+        d.getPhaseManager().setPhase(EnderDragonPhase.HOVERING);
+    }
+
+    private static void far(VisualPassTour.Sink sink) {
+        String dragon = END + "summon endoverhaul:cluster_dragon " + SPOT.x + " " + (Y + 30) + " " + SPOT.z + " {NoAI:1b,Tags:[\"fx\"],CustomName:'\"anim:fly\"'}";
+        sink.add("fx-far-set", List.of("tick unfreeze", END + "kill @e[tag=fx]", dragon), 60, () -> see(SPOT.add(-28, 1.62, -28), SPOT.add(0, 30, 0)));
+        for (int dist : new int[] {40, 80, 120}) {
+            double k = dist / Math.sqrt(2);
+            sink.add("fx-far-" + dist + "-below", List.of(), 30, () -> see(SPOT.add(-k, 1.62, -k), SPOT.add(0, 30, 0)));
+            sink.add("fx-far-" + dist + "-side", List.of(), 30, () -> see(SPOT.add(-dist, 31, 0), SPOT.add(0, 31, 0)));
+            sink.add("fx-far-" + dist + "-above", List.of(), 30, () -> see(SPOT.add(k * 0.8, 30 + dist * 0.6, k * 0.8), SPOT.add(0, 30, 0)));
+        }
+    }
+
+    private static void marks(VisualPassTour.Sink sink) {
+        sink.add("fx-mark-set", List.of("tick unfreeze"), 20, () -> {
+            clear();
+            for (int i = 0; i < 2; i++) {
+                var stand = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(end());
+                stand.moveTo(SPOT.x + 4 + i * 9, SPOT.y, SPOT.z - 12 + i * 4, 90, 0);
+                stand.addTag("fx");
+                end().addFreshEntity(stand);
+            }
+        });
+        for (int k = 0; k < 3; k++) {
+            int stop = new int[] {12, 26, 32}[k];
+            String n = "fx-mark-" + new String[] {"half", "late", "hit"}[k];
+            sink.add(n + "-set", List.of("tick unfreeze"), 60, () -> see(SPOT.add(-14, 1.62, -14), SPOT.add(2, 0, 0)));
+            sink.add(n + "-run", List.of(), stop + 8, () -> {
+                var lv = end();
+                Telegraph.disc(lv, null, SPOT, 4, Telegraph.CYAN, 30);
+                Telegraph.disc(lv, null, SPOT.add(12, 0, 12), 5, Telegraph.VIOLET, 30); // on the dark ground
+                Telegraph.ring(lv, null, SPOT.add(-7.5, 0, 6), 3, Telegraph.PALE, 40); // over the step
+                Telegraph.strip(lv, null, SPOT.add(-4, 0, -6), SPOT.add(18, 0, -6), 3, Telegraph.CYAN, 30);
+                List<Entity> stands = new java.util.ArrayList<>();
+                for (Entity e : lv.getAllEntities()) if (e.getTags().contains("fx")) stands.add(e);
+                if (stands.size() == 2) Telegraph.beam(lv, stands.get(0), stands.get(0).getEyePosition(), stands.get(1), 0.4, Telegraph.CYAN, 30);
+                freezeIn = stop;
+            });
+            sink.add(n + "-eye", List.of(), 12, null);
+            sink.add(n + "-up", List.of(), 12, () -> see(SPOT.add(-14, 12, -20), SPOT.add(4, 0, 0)));
+            sink.add(n + "-far", List.of(), 12, () -> see(SPOT.add(-32, 1.62, -32), SPOT.add(2, 0, 0)));
+        }
+    }
+
+    /** The void's blocks and bursts in a row: Void Altar, Chain Post, full Void Wells, a Rift Gate; then vanilla's mote beside ours. */
+    private static void glows(VisualPassTour.Sink sink) {
+        sink.add("fx-glow-set", List.of("tick unfreeze"), 100, () -> {
+            clear();
+            var lv = end();
+            String[] row = {"void_altar", "chain_post", "void_well"};
+            for (int i = 0; i < row.length; i++) {
+                BlockState s = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(EndOverhaul.id(row[i])).defaultBlockState();
+                if (s.hasProperty(io.github.rowena151.endoverhaul.block.VoidWellBlock.FULL)) s = s.setValue(io.github.rowena151.endoverhaul.block.VoidWellBlock.FULL, true);
+                BlockPos at = BlockPos.containing(SPOT).offset(-9 + i * 4, 0, 0);
+                lv.setBlock(at, s, 3);
+                if (i == 2) for (int k = 1; k < 4; k++) lv.setBlock(at.offset(k % 2, 0, k / 2), s, 3);
+            }
+            FirstSightTour.pair(lv, BlockPos.containing(SPOT).offset(4, 0, 0), lv, BlockPos.containing(SPOT).offset(8, 0, 0), "fx-glow");
+            see(SPOT.add(-1, 1.62, -8), SPOT.add(-1, 1, 0));
+        });
+        sink.add("fx-glow-near", List.of(), 30, null);
+        sink.add("fx-glow-far", List.of(), 40, () -> see(SPOT.add(-1, 1.62, -20), SPOT.add(-1, 1, 0)));
+        // a tower crystal's wind-up at a flier (ChainWard's own line)
+        sink.add("fx-glow-ward-set", List.of(), 40, () -> {
+            var c = new net.minecraft.world.entity.boss.enderdragon.EndCrystal(end(), SPOT.x + 12, SPOT.y + 14, SPOT.z);
+            var stand = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(end());
+            stand.moveTo(SPOT.x - 8, SPOT.y + 17, SPOT.z - 4, 90, 0);
+            stand.setNoGravity(true);
+            for (Entity e : List.of(c, stand)) {
+                e.addTag("fx");
+                end().addFreshEntity(e);
+            }
+            see(SPOT.add(0, 1.62, -22), SPOT.add(2, 13, 0));
+        });
+        sink.add("fx-glow-ward", List.of(), 16, () -> {
+            Entity c = null, t = null;
+            for (Entity e : end().getAllEntities()) {
+                if (!e.getTags().contains("fx")) continue;
+                if (e instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal) c = e;
+                else t = e;
+            }
+            if (c != null && t != null) Telegraph.beam(end(), c, c.position().add(0, 1, 0), t, io.github.rowena151.endoverhaul.config.ChainConfig.crystalWardAimWidth(), Telegraph.GOLD, 20);
+        });
+        for (int k = 0; k < 2; k++) {
+            double back = k == 0 ? 8 : 20;
+            sink.add("fx-glow-burst-" + (int) back + "-set", List.of(), 40, () -> see(SPOT.add(0, 1.62, -9 - back), SPOT.add(0, 1, -9)));
+            sink.add("fx-glow-burst-" + (int) back, List.of(), 14, () -> {
+                var kinds = List.of(net.minecraft.core.particles.ParticleTypes.PORTAL, net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL,
+                        io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get());
+                for (int i = 0; i < 3; i++) end().sendParticles(kinds.get(i), SPOT.x - 3 + i * 3, SPOT.y + 1, SPOT.z - 9, 40, 0.4, 0.8, 0.4, 0.05);
+            });
+        }
+    }
+
+    /** Puts the eye at {@code from}, looking at {@code to}. */
+    private static void see(Vec3 from, Vec3 to) {
+        Vec3 l = to.subtract(from);
+        ServerPlayer p = server.getPlayerList().getPlayers().get(0);
+        p.teleportTo(end(), from.x, from.y - p.getEyeHeight(), from.z, (float) (Math.toDegrees(Math.atan2(l.z, l.x)) - 90),
+                (float) -Math.toDegrees(Math.atan2(l.y, l.horizontalDistance())));
+    }
+}

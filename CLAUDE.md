@@ -1,7 +1,7 @@
 # End Dimension Overhaul: notes for agents
 
 NeoForge 1.21.1 mod (mod id `endoverhaul`, package `io.github.rowena151.endoverhaul`), JDK 21, ModDevGradle.
-The design plan lives in `docs/` (start with `docs/15-build-order.md`); `docs/FULL-PLAN.md` is the whole design.
+The design plan lives in `docs/` (start with `docs/15-build-order.md`); `docs/FULL-PLAN.md` is the whole design (generated).
 
 **Read `docs/THEME.md` (the theme bible) before any work.** It holds the standing design rules (colour, ground,
 biomes, usefulness, scope, compat); reviewers check every PR against it.
@@ -12,18 +12,38 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
   `gametest/` and exits non-zero on failure. Templates live in `src/main/resources/data/endoverhaul/structure/`.
 - `./gradlew runGameTestServer -PgameTestOnly=text`: only the tests whose name holds the text (several: `text,text`), for a quick local check; CI runs them all.
 - `./gradlew runSmokeTest`: dedicated server on a fresh normal world (seed 20261214) that runs `gametest/SmokeTest`
-  and exits non-zero on failure (`-PsmokeSeed=N` for another seed, `-PsmokeOnly="text|text"` for only the checks whose name holds a text; `scripts/smoke-seeds.sh` runs the seven CI seeds). Needed for anything the superflat game-test world can't show (End terrain, dimension overrides).
+  and exits non-zero on failure (`-PsmokeSeed=N` for another seed, `-PsmokeOnly="text|text"` for only the checks whose name holds a text; `scripts/smoke-seeds.sh` runs the eight CI seeds). Needed for anything the superflat game-test world can't show (End terrain, dimension overrides).
 - `scripts/tour.sh [stop-prefix ...]`: screenshot tour under Xvfb (`client/ClientTour`): makes a world with the smoke test, copies it
   to `run-tour/saves/tour`, runs `runTourClient` once per prefix (e.g. `dome rough biome`); shots land in `run-tour/screenshots/`.
-- `python3 scripts/mob-sounds.py [creature ...]`: renders the creatures' sounds (numpy + ffmpeg) and writes sounds.json and subtitles. Build voices and wet, glass or cloth sounds from the CC0 recordings in `scripts/sound-sources/`, not from synthesized tones; a new recording must be CC0 and get a line in its `CREDITS.md`. A new creature gets its sounds there; borrowing a vanilla creature's fails `SoundAssetsTest`.
+- `scripts/tour.sh perf` (or `perf-domain`, `perf-storm`, `perf-sky`, `perf-waters`, `perf-fly`): stands in the busiest places and logs a `TOUR PERF` line for each: server tick, frames, entities, particles (`client/PerfTour`). Without a GPU, judge frames by a JFR profile (`-PtourJvmArgs`), not by their time.
+- `python3 scripts/mob-sounds.py [creature ...]`: renders the creatures' sounds (numpy + ffmpeg) and writes sounds.json and subtitles. Build every sound from the CC0 recordings in `scripts/sound-sources/`, not from synthesized tones; a blow's sound hits at 0 s, a charge-up lands when `sound/ChargeSounds` says, big feet and wings are timed by `sound/MotionSounds`; a new recording must be CC0 and get a line in its `CREDITS.md`. A new creature gets its sounds there; borrowing a vanilla creature's fails `SoundAssetsTest`.
+- `python3 scripts/world-sounds.py [name-prefix ...]`: the same for biome ambience and weather. Every biome has its own bed and far-off sounds; a new biome gets its recipe there (`SoundAssetsTest` checks).
+- `scripts/music/tracks.py [piece ...] | --catalogue`: renders the End's music from recorded instruments (`scripts/music/fetch.py` gets them; numpy, scipy, soundfile, ffmpeg) and writes music.json and sounds.json (docs/16).
+- `scripts/play.sh <scene> ...`: a survival bot plays a scene (`arrive`, `fight`, `fighttower`, `fightglide`, `keeper`, `trial_<arena>`, `domain` or a biome's name; `client/PlayTour`) and logs every sound, hit and dragon attack with its game time, plus five frames a second, in `run-tour/play/<scene>/`. Needs a tour world in `run-tour/saves/tour`.
 - `scripts/dh-check.sh [both|dh|c2me|none ...]`: the End with Distant Horizons and C2ME loaded: a flight over fresh land, then leaving mid-generation. Run it after changes to sky, fog or sheet rendering, or to chunk mixins.
+- `scripts/shader-check.sh PACK.zip[+dh] ...`: the screenshot tour under real Iris shader packs (`none` = Iris and Sodium without one), with or without Distant Horizons; look at the shots by eye. Run it after adding a see-through effect or a sky or fog change.
 - `./gradlew runServer`: dedicated server in `run/` for manual checks (`/endoverhaul ...` admin commands).
 - Decompiled Minecraft + NeoForge sources: `build/moddev/artifacts/neoforge-*-sources.jar` after the first build.
 
 ## Rules
 - Keep pure logic (lattice, scale maths) free of Minecraft types so it unit tests and ports to 26.x cheaply.
 - World-gen code must be thread safe (C2ME runs it in parallel) and must not touch `ServerLevel` during noise/feature gen.
+- A new terrain shape is a step of the `endoverhaul:terrain_stack` in `noise_settings/cluster_end.json` and implements `CellFold` (leave a far cell with one test); `-PsmokeOnly="terrain stack"` checks it, `-PsmokeOnly=benchmark` times it (also with `-PwithC2me`).
 - Every number in the design is a config value (`config/EndOverhaulConfig`); lattice/scale are STARTUP config.
+- An attack's effects must look like part of the creature's ability (docs/THEME.md, Rowen 2026-12-22): pose, gathering glow, breath, dragged dust, broken ground, sound. No drawn rings, discs, lanes or aiming lines: `telegraph/Telegraph`, `combat/Tell` and `dragon/MarkParticle` shapes are being taken out, so add no new calls. Smoke and vanilla portal particles vanish in the End's dark: use lit ones (`ModWeather.VOID_SPARK`, `ABYSS_BREATH`) or bits of the real ground block. Check it with `scripts/tour.sh fx` (no night vision, eye height).
 - New items get one-line tooltips and never a GUI. The one exception is the guide book (`client/GuideScreen`, Rowen 2026-12-19); its contents are `assets/endoverhaul/guide/guide.json`, and a new info page must be added there too (GuideGameTests checks).
 - A guide page can name a picture (`"picture"` in guide.json, `textures/gui/guide/<name>.png`, made by `scripts/guide-pictures.py`); without one it shows its creature or item large.
 - No backward compatibility for now (early beta): no migrations, no old config keys or ids kept for old saves, no old-world tests or caveats. Saving and reloading a current world must still work. (Rowen, 2026-12-21)
+
+## Merging (many branches at once)
+- Run `scripts/merge/setup.sh` once per clone. It turns on merge drivers for the files every branch touches (en_us.json, guide.json, sounds.json,
+  the config and registration classes, docs): they keep both sides' additions and leave a conflict only where both changed the same thing.
+  On a branch from before it: `git fetch origin main && git show origin/main:scripts/merge/setup.sh | bash`.
+- `scripts/merge/land.sh <pr>` puts a reviewed PR on the merge train (`.github/workflows/land.yml`, label `land`) and you are done: the train merges
+  every waiting PR with main, tests them together once and squashes them. Never merge by hand or merge main in just to land. A PR that conflicts
+  or fails loses the label and gets a comment: fix it, push, run it again. Only a PR that changes `.github/` is merged by hand, once its checks pass.
+- Never commit `docs/FULL-PLAN.md`: edit the `docs/NN-*.md` files, and the "Full plan" workflow writes it on main.
+- A push to a branch runs one check, `build` (compile, unit and game tests, about 5 minutes). Changes only to book/, docs/, research/, bestiary/, history/, packs/, scripts/ or top-level *.md pass at once; edits to existing
+  animations, geo, models and textures skip the game tests (`.github/scripts/ci_scope.py`). Keep the book in its own PR to profit.
+- Runners are shared (about 20 jobs at once): push when a piece is done, not every commit. On a branch, run the smoke workflow only for
+  world-gen changes, with `seeds` or `only` set where that is enough.

@@ -89,6 +89,7 @@ public final class SmokeTest {
             }
         }));
         add.accept(new Check("a new dragon flies in clear of all land, waits to be seen and settles in its nest", () -> DragonArrivalSmoke.run(end, l)));
+        add.accept(new Check("a dragon's fight has its rhythm: strings of attacks with rests, a roar as each phase begins", () -> DragonFightSmoke.run(server, end, l)));
         add.accept(new Check("a Breathbloom's power follows its distance from the centre of its living domain", () -> {
             int cx = spawn.centerX() * e, cz = spawn.centerZ() * e, rad = spawn.domainRadius() * e;
             int bonus = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.bloomTideBonus();
@@ -701,9 +702,17 @@ public final class SmokeTest {
             for (BlockPos q : BlockPos.betweenClosed(v.offset(-4, 0, -2), v.offset(4, 0, 0))) {
                 var bs = end.getBlockState(q);
                 require(!bs.is(net.minecraft.world.level.block.Blocks.CHEST) && !bs.is(net.minecraft.world.level.block.Blocks.BARREL), "Overworld furniture in the Keeper's vault room at " + q);
-                if (bs.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)) urns++;
+                if (bs.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) urns++;
             }
             require(urns == 4, urns + " urns round the Keeper's vault at " + v);
+            for (BlockPos q : BlockPos.betweenClosed(hallPost.offset(-9, 0, -7), hallPost.offset(9, 7, 7)))
+                require(!end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.CALCITE) && !end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK)
+                        && !end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.SMOOTH_BASALT), "a geode has grown into the Keeper's hall at " + q);
+            // The binders' cell off the corridor: its two urns, and a way in from the corridor.
+            BlockPos o = new BlockPos(box.minX(), hallPost.getY() - 1, box.minZ() + 2);
+            for (BlockPos q : new BlockPos[] {o.offset(3, 1, 6), o.offset(3, 1, 10)})
+                require(end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get()), "no urn in the binders' cell at " + q + ": " + end.getBlockState(q));
+            for (int x = 4; x <= 10; x++) require(end.getBlockState(o.offset(x, 1, 8)).isAir() && end.getBlockState(o.offset(x, 2, 8)).isAir(), "the way into the binders' cell is blocked at " + o.offset(x, 1, 8));
             if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperDungeonSpawner()) {
                 BlockPos sp = new BlockPos(box.minX(), hallPost.getY() - 1, box.minZ() + 2).offset(io.github.rowena151.endoverhaul.structure.KeeperDungeonPiece.COCOON);
                 require(end.getBlockState(sp).is(io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.BOUND_COCOON.get()), "no Bound Cocoon at " + sp);
@@ -1083,9 +1092,12 @@ public final class SmokeTest {
             EndOverhaul.LOGGER.info("SMOKE sea floor at {} {}: y {}", x, z, floor);
             require(end.getBlockState(new BlockPos(x, sl + 2, z)).isAir(), "ocean above the sea level");
             // Tear spires break the surface here and there (rare and short, so the sea still reads as void): count needles 3 blocks above the tears.
-            int spires = 0;
-            for (int cx = -4; cx <= 4; cx++)
-                for (int cz = -4; cz <= 4; cz++) {
+            // Shoals and Tearspouts keep them off in places, so the search widens ring by ring until it has one (at least 4 rings).
+            int spires = 0, rings = 0;
+            for (; rings <= 8 && (rings <= 4 || spires == 0); rings++)
+            for (int cx = -rings; cx <= rings; cx++)
+                for (int cz = -rings; cz <= rings; cz++) {
+                    if (Math.max(Math.abs(cx), Math.abs(cz)) != rings) continue;
                     var ch = end.getChunk((x >> 4) + cx, (z >> 4) + cz, ChunkStatus.FULL, true);
                     boolean found = false;
                     for (int bx = 0; bx < 16 && !found; bx++)
@@ -1096,7 +1108,7 @@ public final class SmokeTest {
                         }
                     if (found) spires++;
                 }
-            EndOverhaul.LOGGER.info("SMOKE tear spires: {} of 81 chunks near {} {}", spires, x, z);
+            EndOverhaul.LOGGER.info("SMOKE tear spires: {} within {} chunks of {} {}", spires, rings - 1, x, z);
             require(spires > 0, "no tear spires break the sea near " + x + " " + z);
         }));
         add.accept(new Check("falling into void tears at End (8000, 8000) lands in the Overworld at (1000, 1000)", () -> {
@@ -1960,6 +1972,17 @@ public final class SmokeTest {
                     require(alive ? crackedShells == 0 && shellless == 0 : crackedShells == shulkers,
                             "the " + (alive ? "Domain" : "Decaying") + " City's shulkers: " + crackedShells + " of " + shulkers + " cracked, " + shellless + " shellless");
                     EndOverhaul.LOGGER.info("SMOKE city near {} domain at {}: {} purpur, {} crumbled, {} shulkers, {} vaults, {} top vaults (of {} fat tower tops), {} cracked vaults, {} altars ({} room altars), {} rubble, {} tear pool blocks, {} Brewer cages", alive ? "living" : "dead", at, purpur, crumbled, shulkers, vaults, tops, fatTops, cracked, altars, roomAltars, rubble, pools, cages);
+                    // Its people (city/CityFolk): one of the Stilled at most to a room, held while the dragon lives, free in the ruins.
+                    var stilled = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.stilled.Stilled.class, net.minecraft.world.phys.AABB.of(box).inflate(2));
+                    int rooms = 0;
+                    for (var piece : start.getPieces()) if (piece.createTag(ctx).getString("Template").matches(".*(base|second|third)_floor.*")) rooms++;
+                    EndOverhaul.LOGGER.info("SMOKE {} Stilled in the {} rooms of the {} City at {}: {}", stilled.size(), rooms, alive ? "Domain" : "Decaying", at, stilled.stream().map(s -> s.blockPosition().toShortString()).toList());
+                    require(stilled.size() <= rooms, stilled.size() + " Stilled in " + rooms + " rooms");
+                    for (var s : stilled) {
+                        require(s.isFree() != alive && s.isPersistenceRequired() && s.blockPosition().equals(s.home()), "the Stilled at " + s.blockPosition() + " is " + (s.isFree() ? "free" : "held") + ", or off its place, or may despawn");
+                        require(!alive || s.domainKey() == c.cell().key(), "the Stilled at " + s.blockPosition() + " is held by " + s.domainKey() + ", not by its city's domain");
+                        require(end.noCollision(s), "the Stilled at " + s.blockPosition() + " stands in a block");
+                    }
                     if (alive) {
                         require(purpur > 100 && crumbled == 0 && rubble == 0 && pools == 0, "the Domain City is not intact: " + purpur + " purpur, " + crumbled + " crumbled, " + rubble + " rubble, " + pools + " tears");
                         domainShulkers = shulkers;
@@ -2073,7 +2096,7 @@ public final class SmokeTest {
                         rods++;
                         if (st.getValue(net.minecraft.world.level.block.EndRodBlock.FACING) == net.minecraft.core.Direction.UP) up++;
                     }
-                    if (st.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)) pots++;
+                    if (st.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) pots++;
                 }
                 BlockPos o = court.originForTest();
                 for (int dy = 1; dy <= 14; dy++) if (end.getBlockState(o.below(dy)).isSolid()) ground++;
@@ -3422,7 +3445,7 @@ public final class SmokeTest {
                             for (int y = top; y > top - 40 && y > 8; y--) {
                                 var st = ch.getBlockState(new BlockPos(wx, y, wz));
                                 if (st.is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.SPORE_PUFF.get())) puffs++;
-                                if (holds && !found && st.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)
+                                if (holds && !found && st.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())
                                         && ch.getBlockState(new BlockPos(wx, y - 1, wz)).is(io.github.rowena151.endoverhaul.registry.ModPatchBiomes.DUSKCAP.get())) {
                                     found = true;
                                     EndOverhaul.LOGGER.info("SMOKE Elder Duskcap urn at {} {} {}", wx, y, wz);
@@ -3732,7 +3755,7 @@ public final class SmokeTest {
             require(mouthsOk > 0, String.valueOf(bad));
             int cachesOk = 0;
             for (BlockPos c : io.github.rowena151.endoverhaul.worldgen.CaveDecorFeature.CACHES) {
-                if (!end.getBlockState(c).is(net.minecraft.world.level.block.Blocks.DECORATED_POT)
+                if (!end.getBlockState(c).is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())
                         || !io.github.rowena151.endoverhaul.crawler.SeamCaches.isCache(end.getBlockEntity(c))) {
                     if (bad == null) bad = "no sealed pot at the cache " + c.toShortString() + ": " + end.getBlockState(c);
                     continue;
@@ -3765,6 +3788,7 @@ public final class SmokeTest {
         add.accept(new Check("Life catch-up (Dec 21): the nearest alive fen greys in place when its dragon is slain and greens when it returns", () -> LifeSmoke.check(end, l)));
         add.accept(new Check("Thin biomes (w3-biomes): wayfarers' urns on their ground; Aberrants in the Margin, Shellless on the Shelf, Crawlers under dim Duskcaps, Peeled on the Ribbons, Tear Cubes in an alive Fen", () -> BiomeLifeSmoke.check(end, l)));
         add.accept(new Check("dragon domains (Rowen, Dec 21): Endermen, Grazers and Wyrms spawn in a living domain, Endermen in a quiet one, none in the breath zone", () -> DomainSpawnSmoke.check(end, l)));
+        add.accept(new Check("terrain stack (perf, Dec 22): the End's shapes laid over whole noise cells give what they give block by block", () -> TerrainStackSmoke.check(end, l)));
         add.accept(new Check("world-gen timing (logged only)", () -> {
             int[] rib = VerticalTerrainSmoke.ribbonSpot(l), lift = VerticalTerrainSmoke.liftedSpot(l);
             // fresh chunks beside (not on) the spots the checks above generated

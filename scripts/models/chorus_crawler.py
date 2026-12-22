@@ -3,19 +3,23 @@
 feeds on. Model, textures and clips.
 
 Seven segments in a chain that bends (fore_1 and fore_2 before the body, tail_1 to tail_4 after it), a pair of legs on
-each, a dark head with long antennae and two feelers behind. A row of spots down each side: dim while it is empty, bright
+each, pale scales with a lobe over each flank, a dark head under a pale shield with a lit eye each side (bones eye_*: squash
+one on Y and it shuts), long antennae and two feelers behind. A row of spots down each side: dim while it is empty, bright
 when it is full (its own texture, chorus_crawler_full), when its tail segments also swell (bones swell_*, scaled by the
 renderer and by no clip; the clips scale husk_*). A nymph has a paler texture and is drawn small.
+
+This starts the animation file afresh: run chorus_crawler_moods.py after it, or its mood clips are lost.
 
 It moves in waves. A bend runs back along the body and the feet step in a ripple behind it, every foot planted while it
 is down (gaitlib IK over the real model). The entity picks the clips by name and plays them at the speed the feet need.
 Directions in the JSON: +X pitches nose-down (so it lifts a tail segment, which hangs from its front joint), -Y turns a
 bone to the creature's left; left legs are geo +x.
 """
+import copy
 import math
 
 from animcheck import Rig
-from animlib import TAU, add, bump, env, fresh, sn, write
+from animlib import TAU, add, bump, env, fresh, hand_over, sn, write
 from crawler_kit import Skin, ramp, write_model
 from gaitlib import legs_gait, speed_bps, stand_legs
 from mobgen import Model, hexc
@@ -33,11 +37,70 @@ HEAD_Z = -5.0                                # where the head joins fore_1
 SPOT = {"empty": (hexc('9a6cc4'), (112, 70, 160, 255)), "full": (hexc('e6c4ff'), (222, 176, 255, 255))}
 
 
+def tile(tones, key, plain=0.0, spot=None):
+    """A back scale: dark where it slides out from under the one before, paling to a bright worn hind edge, a sheen down
+    the middle line. (An up face's row 0 is its hind edge.) spot: (column 0 or -1, colour, glow) of a spot on its middle row."""
+    here = lambda face, x, y, w, h: spot and face == 'up' and h > 2 and y == h // 2 and x == spot[0] % w
+
+    def paint(face, x, y, w, h):
+        if here(face, x, y, w, h):
+            return spot[1]
+        if face == 'up':
+            v = .99 - .5 * (y / max(1, h - 1)) + (.1 if w > 2 and abs(x - (w - 1) / 2) < .6 else 0) - plain
+        elif face == 'south':
+            v = .8 - plain                               # the lit edge itself
+        elif face == 'down':
+            v = .05
+        else:
+            v = .5 - .3 * y / max(1, h - 1) - plain
+        return tones[min(len(tones) - 1, max(0, int(v * len(tones))))]
+    return Skin(tones, key, face_fn=paint, glow_fn=lambda *a: spot[2] if here(*a) else None)
+
+
+def limb(tones, key, hi, lo):
+    """A leg joint whose tone runs along its length (its x): hi at the hip end, lo at the foot end; lit on top."""
+    def paint(face, x, y, w, h):
+        along = x / max(1, w - 1) if face in ('up', 'down', 'north', 'south') else .5
+        return along, face
+    def fn(side):
+        def f(face, x, y, w, h):
+            a = paint(face, x, y, w, h)[0]
+            if side < 0:
+                a = 1 - a
+            if face == 'south':
+                a = 1 - a
+            v = hi + (lo - hi) * a + (.14 if face == 'up' else -.14 if face == 'down' else 0)
+            return tones[min(len(tones) - 1, max(0, int(v * len(tones))))]
+        return f
+    return {s: Skin(tones, f'{key}{s}', face_fn=fn(s)) for s in (1, -1)}
+
+
+# An eye: a dark violet bead lit from inside, darkest behind, with one white glint high at the front.
+IRIS, IRIS_LOW, PUPIL, GLINT = hexc('c79bff'), hexc('8f5fd0'), hexc('2a1440'), hexc('ffffff')
+
+
+def eye_at(side):
+    """side: 1 the creature's left eye, -1 its right. 2 x 2 texels a face."""
+    def tex(face, x, y, w, h):
+        if face == 'down' or face == 'south':
+            return PUPIL
+        if face == 'up':
+            return IRIS
+        front = (x == w - 1) if face == 'west' else (x == 0) if face == 'east' else (x == (w - 1 if side > 0 else 0))
+        if y == 0:
+            return GLINT if front else IRIS
+        return PUPIL if front else IRIS_LOW
+    lit = lambda f, x, y, w, h: None if (c := tex(f, x, y, w, h)) == PUPIL else c
+    return Skin(DEEP, f'twine_eye{side}', face_fn=tex, glow_fn=lit)
+
+
 def build(texture, tones, spots):
     mid, pale, deep = tones
     dot, glow = SPOT[spots]
     m = Model(M, bounds=(1.4, 0.8, 0.2))
-    legs, feeler, dark = Skin(deep, 'twine_legs', lift=.14), Skin(deep, 'twine_feeler', lift=.22), Skin(deep, 'twine_head')
+    legs, feeler, dark = Skin(deep, 'twine_legs', lift=.14), Skin(deep, 'twine_feeler', lift=.22), Skin(deep, 'twine_head', rough=.2)
+    thigh, shin, knee_cap = limb(deep, 'twine_thigh', .3, .75), limb(deep, 'twine_shin', .95, .1), Skin(mid, 'twine_knee', rough=.1, lift=.1)
+    bone_pale = Skin(pale, 'twine_tip', rough=.1, lift=.05)
     side = lambda f, x, y, w: f in ('east', 'west') and y == 1 and x == w // 2
     root = m.bone('root')
     body = m.bone('body', root, pivot=(0, Y, -1))
@@ -57,27 +120,43 @@ def build(texture, tones, spots):
         skin = Skin(mid, f'twine_{i}', rough=.3, lift=.03, face_fn=lambda f, x, y, w_, h: dot if side(f, x, y, w_) else None,
                     glow_fn=lambda f, x, y, w_, h: glow if side(f, x, y, w_) else None)
         husk.cube((-w / 2, Y - 1.2, z - 1.05), (w, 2.4, 2.1), skin)
-        # the husk's plate: tilted like a roof tile, its hind edge standing over the next one's front
-        husk.cube((-w / 2 + .35, Y + 1.05, z - 1.1), (w - .7, .6, 2.5), Skin(pale, f'twine_plate_{i}', rough=.3, lift=-.06), rotation=(-9, 0, 0), pivot=(0, Y + 1.2, z - 1))
+        # the scale over it: a tilted middle tile, its hind edge standing over the next one's front, and a lobe drooping
+        # past the flank on each side, swept back, with one of its row of spots on it
+        t = w / 2 - .6
+        husk.cube((-t, Y + 1.1, z - 1.1), (2 * t, .65, 2.55), tile(pale, f'twine_plate_{i}'), rotation=(-9, 0, 0), pivot=(0, Y + 1.2, z - 1))
+        for s in (1, -1):
+            husk.cube((t * s if s > 0 else -t - 1.35, Y + 1.12, z - .85), (1.35, .5, 2.1), tile(pale, f'twine_lobe_{i}', .12, (-1 if s > 0 else 0, dot, glow)),
+                      rotation=(-9, -9 * s, 30 * s), pivot=(t * s, Y + 1.6, z - .85))
         if i in (1, 3, 5):
-            husk.cube((-.4, Y + 1.7, z - .3), (.8, .7, 1.2), Skin(pale, f'twine_bud_{i}', lift=.15), rotation=(-16, 0, 0), pivot=(0, Y + 1.7, z))
+            husk.cube((-.5, Y + 1.6, z - .3), (1, .6, 1.2), Skin(mid, f'twine_bud_{i}', lift=.2, rough=.1), rotation=(-16, 0, 0), pivot=(0, Y + 1.7, z))
+            husk.cube((-.3, Y + 2.1, z + .15), (.6, .55, .7), bone_pale, rotation=(-24, 0, 0), pivot=(0, Y + 1.9, z))
         for s, sd in ((1, 'left'), (-1, 'right')):
             hip = w / 2 * s
             yaw = -24 + i * 8
+            along = lambda x0, ln: x0 if s > 0 else x0 - ln      # noqa: B023  a cube's corner from its hip end
             a = m.bone(f'leg_{sd}_{i + 1}_1', bones[n], pivot=(hip, Y - .4, z), rotation=(0, -yaw * s, -20 * s))
-            a.cube((hip if s > 0 else hip - 2, Y - .75, z - .35), (2, .7, .7), legs)
+            a.cube((along(hip, 2), Y - .75, z - .35), (2, .7, .7), legs)
+            a.cube((along(hip - .1 * s, 1.35), Y - .95, z - .5), (1.35, 1.05, 1), thigh[s])
             knee = hip + 2 * s
             b = m.bone(f'leg_{sd}_{i + 1}_2', a, pivot=(knee, Y - .4, z), rotation=(0, 0, 88 * s))
-            b.cube((knee if s > 0 else knee - 3.2, Y - .7, z - .3), (3.2, .6, .6), legs)
+            b.cube((along(knee, 3.2), Y - .7, z - .3), (3.2, .6, .6), shin[s])      # the first cube: its end is the foot
+            b.cube((along(knee - .3 * s, 1.1), Y - .85, z - .42), (.95, .8, .8), knee_cap)
 
     head = m.bone('head', bones['fore_1'], pivot=(0, Y, HEAD_Z))
-    head.box((0, Y - .1, HEAD_Z - 1.2), (3.4, 2, 2.6), dark)
-    head.cube((-1.3, Y + .8, HEAD_Z - 2.3), (2.6, .5, 2.6), Skin(mid, 'twine_brow', lift=.12), rotation=(6, 0, 0), pivot=(0, Y + .8, HEAD_Z))
+    head.box((0, Y - .1, HEAD_Z - 1.2), (3.2, 2, 2.5), dark)
+    head.cube((-1.1, Y - 1.05, HEAD_Z - 3.2), (2.2, 1.3, 1), Skin(deep, 'twine_snout', lift=.12, rough=.15), rotation=(10, 0, 0), pivot=(0, Y - .4, HEAD_Z - 2.4))
+    # the head shield, in two scales like the back's: the hind one broad, the front one a brow over the eyes
+    head.cube((-1.7, Y + .85, HEAD_Z - 1.5), (3.4, .6, 1.9), tile(pale, 'twine_crown'), rotation=(-4, 0, 0), pivot=(0, Y + .9, HEAD_Z))
+    head.cube((-1.45, Y + .7, HEAD_Z - 2.95), (2.9, .5, 1.8), tile(pale, 'twine_brow', .1), rotation=(12, 0, 0), pivot=(0, Y + .9, HEAD_Z - 1.4))
     for s, sd in ((1, 'left'), (-1, 'right')):
+        eye = m.bone(f'eye_{sd}', head, pivot=(1.4 * s, Y, HEAD_Z - 2.2))     # its own bone: squashed on Y it shuts
+        eye.cube((1.4 * s - .55, Y - .5, HEAD_Z - 2.75), (1.1, 1.15, 1.15), eye_at(s))
         j = m.bone(f'mandible_{sd}', head, pivot=(1.3 * s, Y - .7, HEAD_Z - 2.2))
-        j.cube((1.3 * s - .4, Y - 1.1, HEAD_Z - 3.9), (.8, .8, 1.9), legs, rotation=(0, 16 * s, 0), pivot=(1.3 * s, Y - .7, HEAD_Z - 2.2))
+        j.cube((1.3 * s - .45, Y - 1.2, HEAD_Z - 3.7), (.9, .85, 1.7), legs, rotation=(0, -10 * s, 0), pivot=(1.3 * s, Y - .7, HEAD_Z - 2.2))
+        j.cube((1.55 * s - .3, Y - 1.1, HEAD_Z - 5.0), (.6, .6, 1.6), bone_pale, rotation=(0, 34 * s, 0), pivot=(1.55 * s, Y - .7, HEAD_Z - 3.5))
         a = m.bone(f'antenna_{sd}', head, pivot=(.9 * s, Y + .7, HEAD_Z - 2.2), rotation=(-30, -24 * s, 0))
         a.cube((.9 * s - .2, Y + .5, HEAD_Z - 7.2), (.4, .4, 5), feeler)
+        a.cube((.9 * s - .35, Y + .35, HEAD_Z - 3.6), (.7, .7, 1.5), knee_cap)
         t = m.bone(f'feeler_{sd}', bones['tail_4'], pivot=(.7 * s, Y, 9), rotation=(12, 18 * s, 0))
         t.cube((.7 * s - .2, Y - .2, 9), (.4, .4, 3), feeler)
     return m
@@ -227,11 +306,12 @@ for name, sign in (("turn_left", 1), ("turn_right", -1)):
     clips[name] = clip(L, pose, legs_gait(rig, L, LEGS, ripple(1.5, .5), duty, 24, pose=pose, turn=deg * sign, lift=1.2, ground=GROUND), steps=24)
 
 # Climb: up a stalk, winding from side to side of it as it goes, the whole length of it gripping.
+ON_STALK = {"root": {"rotation": lambda t, b: [-82, 0, 0], "position": lambda t, b: [0, 3.0, -3.8]}}  # belly to the stalk
 L, duty, stride = CLIMB
 pose = feelers(wave(20, L * 2, .95, roll=5), L * 2, antenna=(8, 7), base=(-14, 8), tail=12)
 pose["body"]["position"] = lambda t: [.5 * sn(L * 2, t), 0, 0]
 two = legs_gait(rig, L * 2, LEGS, [p for p in ripple(1.5, .5)], duty, 40, pose=pose, stride=stride * 2 * .6, lift=1.2, ground=GROUND)
-clips["climb"] = clip(L * 2, pose, two, extra={"root": {"rotation": lambda t, b: [-82, 0, 0], "position": lambda t, b: [0, 3.0, -3.8]}}, steps=40)
+clips["climb"] = clip(L * 2, pose, two, extra=ON_STALK, steps=40)
 
 # ------------------------------------------------------------------ work
 # Chew: braced, its front bent down into the plant, jaws working fast; each swallow runs back along it as a bulge.
@@ -257,6 +337,11 @@ legs = stand(L, pose, 48)
 draw = all_legs(lambda t, s, i: (10 + 24 * sn(L / 2, t, .8 * i + (0 if s > 0 else math.pi)), 6 + 14 * sn(L / 2, t, .8 * i + .8 + (0 if s > 0 else math.pi)), 26 + 16 * sn(L / 2, t, .8 * i + 1.8 + (0 if s > 0 else math.pi))))
 legs.update({k: v for k, v in draw.items() if k.split('_')[2] in ('1', '2')})
 clips["weave"] = clip(L, pose, legs, steps=48)
+
+# The same standing, chewing and weaving with the stalk for a floor, for one that clings to it.
+for name, on in (("idle", "cling"), ("chew", "cling_chew"), ("weave", "cling_weave")):
+    clips[on] = copy.deepcopy(clips[name])
+    clips[on]["bones"]["root"] = fresh(clips[on]["animation_length"], ON_STALK, steps=1)["bones"]["root"]
 
 # ------------------------------------------------------------------ one-shots over the base
 # Groom: it draws one antenna and then the other down through its front feet, twice, and shakes them out.
@@ -351,7 +436,7 @@ for s, sd in ((1, "left"), (-1, "right")):
 clips["death"] = fresh(L, mods, loop="hold", steps=48)
 
 if __name__ == "__main__":
-    write(M, clips)
+    write(M, hand_over(clips))
     feet = [l[-1][0] for l in LEGS]
     for name, (L, duty, stride) in (("walk", WALK), ("scurry", SCURRY)):
         worst = Rig(M).foot_report(name, feet, stride / (duty * L))

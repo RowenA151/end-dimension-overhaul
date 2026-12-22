@@ -11,7 +11,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * The mod's own sounds (docs/16). Every creature's ({@code entity.*}) is made from scratch by
- * scripts/mob-sounds.py; the rest are re-pitched vanilla sounds (assets/endoverhaul/sounds.json). Each has its own subtitle. Zone beds play through the biomes' ambient and additions sounds.
+ * scripts/mob-sounds.py, every biome's and the weather's by scripts/world-sounds.py; what is left is re-pitched vanilla sounds
+ * (assets/endoverhaul/sounds.json). Each has its own subtitle. Zone beds play through the biomes' ambient and additions sounds.
  */
 public final class ModSounds {
     private ModSounds() {}
@@ -25,6 +26,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_DOMAIN_LOOP = reg("ambient.domain.loop");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_DOMAIN_ADDITIONS = reg("ambient.domain.additions");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_MARGIN_ADDITIONS = reg("ambient.margin.additions");
+    /** A gust of the End's wind over the open land (client/OpenAir fades it in and out). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_WIND_GUST = reg("ambient.wind.gust");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_WASTES_ADDITIONS = reg("ambient.wastes.additions");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SHELF_ADDITIONS = reg("ambient.shelf.additions");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_KELP_ADDITIONS = reg("ambient.kelp.additions");
@@ -78,6 +81,20 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> PEELED_SCREAM = reg("entity.peeled.scream");
     public static final DeferredHolder<SoundEvent, SoundEvent> PEELED_HURT = reg("entity.peeled.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> PEELED_DEATH = reg("entity.peeled.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_AMBIENT = reg("entity.stilled.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_FREE = reg("entity.stilled.free");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_HURT = reg("entity.stilled.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_DEATH = reg("entity.stilled.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_STEP = reg("entity.stilled.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_CHAIN = reg("entity.stilled.chain");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_LIFT = reg("entity.stilled.lift");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_LAY = reg("entity.stilled.lay");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_CALLED = reg("entity.stilled.called");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_FREED = reg("entity.stilled.freed");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_WINDUP = reg("entity.stilled.windup");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_SHOVE = reg("entity.stilled.shove");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_HAUL = reg("entity.stilled.haul");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_SLAM = reg("entity.stilled.slam");
     public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_AMBIENT = reg("entity.custodian.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_CRACK = reg("entity.custodian.crack");
     public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_BLINK = reg("entity.custodian.blink");
@@ -144,6 +161,12 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> MOONFISH_AMBIENT = reg("entity.moonfish.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> MOONFISH_HURT = reg("entity.moonfish.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> MOONFISH_DEATH = reg("entity.moonfish.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKYLANCE_AMBIENT = reg("entity.skylance.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKYLANCE_HURT = reg("entity.skylance.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKYLANCE_DEATH = reg("entity.skylance.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GLOAMFISH_AMBIENT = reg("entity.gloamfish.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GLOAMFISH_HURT = reg("entity.gloamfish.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GLOAMFISH_DEATH = reg("entity.gloamfish.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_AMBIENT = reg("entity.chorus_moth.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_HURT = reg("entity.chorus_moth.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_DEATH = reg("entity.chorus_moth.death");
@@ -197,12 +220,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CHAINBOUND_STIR = reg("entity.chainbound_crawler.stir");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHAINBOUND_HATCH = reg("entity.chainbound_crawler.hatch");
 
-    // Music (docs/16): first-pass synthesized tracks (scripts/music-synth.py), streamed. Swap the .ogg files to replace them.
-    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_DOMAIN = reg("music.end.domain");
-    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_WASTES = reg("music.end.wastes");
-    /** The sky biomes' own track: high strings, far cries. */
-    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_SKY = reg("music.end.sky");
-    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_FIGHT = reg("music.end.fight");
+    // The End's pieces and phrases (music.end.*, scripts/music/tracks.py) are client-side only: client/EndMusic names them by assets/endoverhaul/music.json.
     /** No sounds at all: chosen as the music of a silent zone, so the music timer keeps counting there. */
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_SILENCE = reg("music.end.silence");
 
@@ -225,12 +243,51 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_EYRIE_ADDITIONS = reg("ambient.eyrie.additions");
 
     // The sky biomes (docs/22; biome JSON): thin high wind over all four, and each one's own.
-    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SKY_LOOP = reg("ambient.sky.loop");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SKY_MOOD = reg("ambient.sky.mood");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_ROOST_ADDITIONS = reg("ambient.roost.additions");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_HALO_ADDITIONS = reg("ambient.halo.additions");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_CRADLE_ADDITIONS = reg("ambient.cradle.additions");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SHOALS_ADDITIONS = reg("ambient.shoals.additions");
+
+    // The deep layer (docs/21; biome JSON, client/DeepSounds), all made by scripts/deep-sounds.py.
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_DEEP_LOOP = reg("ambient.deep.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_DEEP_MOOD = reg("ambient.deep.mood");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_DEEP_ADDITIONS = reg("ambient.deep.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_HUSHED_LOOP = reg("ambient.hushed.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_HUSHED_ADDITIONS = reg("ambient.hushed.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_WATERS_LOOP = reg("ambient.waters.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_WATERS_ADDITIONS = reg("ambient.waters.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TEARSPOUT_RUSH = reg("block.tearspout.rush");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TEARSPOUT_CATCH = reg("block.tearspout.catch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HANGING_WATERS_POUR = reg("block.hanging_waters.pour");
+
+    // 2026-12-22: a bed and far-off sounds for every biome that had none of its own (scripts/world-sounds.py).
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_WASTES_LOOP = reg("ambient.wastes.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_OBSIDIAN_LOOP = reg("ambient.obsidian.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_RIBBONS_LOOP = reg("ambient.ribbons.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_DUSKCAP_LOOP = reg("ambient.duskcap.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_FEN_LOOP = reg("ambient.fen.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_INVERTED_LOOP = reg("ambient.inverted.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_GROTTO_LOOP = reg("ambient.grotto.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_CRYSTAL_HOLLOW_LOOP = reg("ambient.crystal_hollow.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_LANTERN_LOOP = reg("ambient.lantern.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_HEART_HOLLOW_LOOP = reg("ambient.heart_hollow.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_BREACH_LOOP = reg("ambient.breach.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_ROOST_LOOP = reg("ambient.roost.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_HALO_LOOP = reg("ambient.halo.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_CRADLE_LOOP = reg("ambient.cradle.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SHOALS_LOOP = reg("ambient.shoals.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_OBSIDIAN_ADDITIONS = reg("ambient.obsidian.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_RIBBONS_ADDITIONS = reg("ambient.ribbons.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_DUSKCAP_ADDITIONS = reg("ambient.duskcap.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_FEN_ADDITIONS = reg("ambient.fen.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_INVERTED_ADDITIONS = reg("ambient.inverted.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_GROTTO_ADDITIONS = reg("ambient.grotto.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_CRYSTAL_HOLLOW_ADDITIONS = reg("ambient.crystal_hollow.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_LANTERN_ADDITIONS = reg("ambient.lantern.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_HEART_HOLLOW_ADDITIONS = reg("ambient.heart_hollow.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_BREACH_ADDITIONS = reg("ambient.breach.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_CAVE_MOOD = reg("ambient.cave.mood");
 
     // T19: weather (client/WeatherSounds).
     public static final DeferredHolder<SoundEvent, SoundEvent> WEATHER_STORM_LOOP = reg("weather.storm.loop");
@@ -268,6 +325,32 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_FADE = reg("entity.hollow.fade");
     public static final DeferredHolder<SoundEvent, SoundEvent> PEELED_STEP = reg("entity.peeled.step");
     public static final DeferredHolder<SoundEvent, SoundEvent> PEELED_STARE = reg("entity.peeled.stare");
+    // the blows of the common creatures (combat/SwingGoal)
+    public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_REAR = reg("entity.seam_crawler.rear");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_BITE = reg("entity.seam_crawler.bite");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHIME_CRAWLER_REAR = reg("entity.chime_crawler.rear");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHIME_CRAWLER_BITE = reg("entity.chime_crawler.bite");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAINBOUND_REAR = reg("entity.chainbound_crawler.rear");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAINBOUND_BITE = reg("entity.chainbound_crawler.bite");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHELLLESS_SHULKER_WINDUP = reg("entity.shellless_shulker.windup");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHELLLESS_SHULKER_BITE = reg("entity.shellless_shulker.bite");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHELLLESS_SHULKER_LEAP = reg("entity.shellless_shulker.leap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHELLLESS_SHULKER_SPLAT = reg("entity.shellless_shulker.splat");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHELLWARD_REAR = reg("entity.shellward.rear");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHELLWARD_LUNGE = reg("entity.shellward.lunge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEELED_WINDUP = reg("entity.peeled.windup");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEELED_SWIPE = reg("entity.peeled.swipe");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEELED_STRETCH = reg("entity.peeled.stretch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEELED_WHIP = reg("entity.peeled.whip");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_WINDUP = reg("entity.aberrant.windup");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_CLAW = reg("entity.aberrant.claw");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FIRST_STRIKE = reg("entity.the_first.strike");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TEAR_CUBE_SLAM = reg("entity.tear_cube.slam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TEAR_CUBE_GATHER = reg("entity.tear_cube.gather");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WYRM_SHADOW_FLARE = reg("entity.wyrm_shadow.flare");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WYRM_BITE = reg("entity.wyrm.bite");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WYRM_DIVE = reg("entity.wyrm.dive");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WYRM_REAR = reg("entity.wyrm.rear");
     public static final DeferredHolder<SoundEvent, SoundEvent> PEELED_TELEPORT = reg("entity.peeled.teleport");
     public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_STARE = reg("entity.aberrant.stare");
     public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_STEP = reg("entity.aberrant.step");
@@ -277,6 +360,28 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_DEATH = reg("entity.cluster_dragon.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_FLAP = reg("entity.cluster_dragon.flap");
     public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_SHOOT = reg("entity.cluster_dragon.shoot");
+    // a call for each of its attacks; a wild dragon's own are picked by sound/DragonVoice
+    public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_DIVE = reg("entity.cluster_dragon.dive");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_RAKE = reg("entity.cluster_dragon.rake");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_SWEEP = reg("entity.cluster_dragon.sweep");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_BARRAGE = reg("entity.cluster_dragon.barrage");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_SPIRAL = reg("entity.cluster_dragon.spiral");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_DOWNDRAFT = reg("entity.cluster_dragon.downdraft");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_TOWER_SWEEP = reg("entity.cluster_dragon.tower_sweep");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_STORM = reg("entity.cluster_dragon.storm");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_LAST_BREATH = reg("entity.cluster_dragon.last_breath");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_PHASE = reg("entity.cluster_dragon.phase");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_TOLL = reg("entity.cluster_dragon.toll");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WILD_DRAGON_GROWL = reg("entity.wild_dragon.growl");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WILD_DRAGON_ROAR = reg("entity.wild_dragon.roar");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WILD_DRAGON_HURT = reg("entity.wild_dragon.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WILD_DRAGON_DEATH = reg("entity.wild_dragon.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WILD_DRAGON_FLAP = reg("entity.wild_dragon.flap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WILD_DRAGON_SHOOT = reg("entity.wild_dragon.shoot");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WILD_DRAGON_DIVE = reg("entity.wild_dragon.dive");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WILD_DRAGON_RAKE = reg("entity.wild_dragon.rake");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WILD_DRAGON_SWEEP = reg("entity.wild_dragon.sweep");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WILD_DRAGON_PHASE = reg("entity.wild_dragon.phase");
     public static final DeferredHolder<SoundEvent, SoundEvent> YOUNG_DRAGON_AMBIENT = reg("entity.young_dragon.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> YOUNG_DRAGON_FLAP = reg("entity.young_dragon.flap");
     public static final DeferredHolder<SoundEvent, SoundEvent> YOUNG_DRAGON_HURT = reg("entity.young_dragon.hurt");
@@ -322,6 +427,11 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> INGESTOR_SHRINK = reg("entity.ingestor.shrink");
     public static final DeferredHolder<SoundEvent, SoundEvent> VOID_DRIFTER_EAT = reg("entity.void_drifter.eat");
     public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_EXHALE = reg("entity.breath_grazer.exhale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_CALL = reg("entity.breath_grazer.call");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_SWELL = reg("entity.breath_grazer.swell");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_INHALE = reg("entity.breath_grazer.inhale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_GULP = reg("entity.breath_grazer.gulp");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_CHOKE = reg("entity.breath_grazer.choke");
     public static final DeferredHolder<SoundEvent, SoundEvent> SCUTTER_STEP = reg("entity.scutter.step");
     public static final DeferredHolder<SoundEvent, SoundEvent> SCUTTER_DIG = reg("entity.scutter.dig");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHARDMOLE_STEP = reg("entity.shardmole.step");

@@ -62,6 +62,11 @@ public final class WeatherClient {
         return deckClock + partial * deckRate;
     }
 
+    /** How many ticks of {@link #deckTime} pass in a game tick now. */
+    static double deckRate() {
+        return Math.max(1, deckRate);
+    }
+
     /** The End's sky, with the weather's soft light added to the dark (a Mote Swarm's, an Ember Fall's). */
     public static final class EndEffects extends DimensionSpecialEffects.EndEffects {
         @Override
@@ -79,6 +84,12 @@ public final class WeatherClient {
         public void adjustLightmapColors(ClientLevel level, float partialTicks, float skyDarken, float blockLightRedFlicker, float skyLight, int pixelX,
                 int pixelY, Vector3f colors) {
             DeepVeil.light(colors);
+            float strike = StormGround.flash(partialTicks);
+            if (strike > 0) {
+                colors.x += (1 - colors.x) * strike * 0.75F;
+                colors.y += (1 - colors.y) * strike * 0.55F;
+                colors.z += (1 - colors.z) * strike;
+            }
             float swarm = factor(WeatherKind.MOTE_SWARM) * (float) EndOverhaulConfig.swarmLight();
             float ember = factor(WeatherKind.EMBER_FALL) * (float) EndOverhaulConfig.emberLight();
             if (swarm <= 0 && ember <= 0) return;
@@ -95,7 +106,10 @@ public final class WeatherClient {
             java.util.Arrays.fill(shown, 0);
             farStorm = 0;
             hushed = false;
+            StormGround.clear();
         });
+        DomainWeather.clientWarn = StormGround::warn;
+        DomainWeather.clientStruck = StormGround::struck;
         // The Hush: no ambient sound, no weather, no music.
         NeoForge.EVENT_BUS.addListener((PlaySoundEvent e) -> {
             if (factor(WeatherKind.HUSH) < 0.3F || e.getSound() == null) return;
@@ -135,7 +149,9 @@ public final class WeatherClient {
         boolean hush = factor(WeatherKind.HUSH) >= 0.3F;
         if (hush && !hushed) mc.getMusicManager().stopPlaying();
         hushed = hush;
+        if (!end) StormGround.clear();
         if (!end || mc.isPaused()) return;
+        StormGround.tick(level);
         RandomSource r = level.random;
         double px = mc.player.getX(), py = mc.player.getY(), pz = mc.player.getZ();
         float ember = factor(WeatherKind.EMBER_FALL);

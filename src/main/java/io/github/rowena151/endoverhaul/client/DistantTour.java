@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.client;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.SkyConfig;
 import java.util.List;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.Level;
@@ -23,6 +24,21 @@ final class DistantTour {
                     "execute in minecraft:the_end run tp @s 3850 150 3450 -45 12"), 1600, null);
             sink.add("distant-stand-out", List.of("execute in minecraft:the_end run tp @s 3850 150 3450 135 12"), 200, null);
             sink.add("distant-stand-sky", List.of("execute in minecraft:the_end run tp @s 3850 330 3450 -45 25"), 300, null);
+            return;
+        }
+        if (only.startsWith("distant-look")) { // the far land against our own effects: the void sea, the storm, both veils and the deep's fog
+            String at = "execute in minecraft:the_end run tp @s 3850 ";
+            sink.add("distant-look-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "effect clear @s", at + "150 3450 -45 12"), 1500,
+                    () -> net.minecraft.client.Minecraft.getInstance().execute(() -> net.minecraft.client.Minecraft.getInstance().options.hideGui = true));
+            sink.add("distant-look-high", List.of(at + "240 3450 -45 22"), 100, null);
+            sink.add("distant-look-out", List.of(at + "240 3450 135 22"), 100, null);
+            sink.add("distant-look-up", List.of(at + "150 3450 -45 -30"), 100, null);
+            sink.add("distant-look-band", List.of(at + (SkyConfig.veilY() - 6) + " 3450 -45 0"), 100, null);
+            sink.add("distant-look-sky", List.of(at + "420 3450 -45 20"), 100, null);
+            sink.add("distant-look-deep", List.of(at + "-30 3450 -45 0"), 160, null);
+            sink.add("distant-look-deep-up", List.of(at + "-30 3450 135 -20"), 100, null);
+            // sky islands past the loaded chunks, from the ground: none may show
+            sink.add("distant-look-under", List.of("execute in minecraft:the_end run tp @s 3494 150 3350 180 -50"), 900, null);
             return;
         }
         if (only.startsWith("distant-quit")) {

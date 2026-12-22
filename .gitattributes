@@ -3,3 +3,23 @@
 # are changed when only line endings change.
 src/generated/**/.cache/* text eol=lf
 src/generated/**/*.json text eol=lf
+
+# Merge drivers for the files every branch touches (scripts/merge/setup.sh turns them on; without it git merges as usual).
+src/main/resources/assets/endoverhaul/lang/en_us.json merge=eo-json
+src/main/resources/assets/endoverhaul/guide/guide.json merge=eo-json
+src/main/resources/assets/endoverhaul/sounds.json merge=eo-json
+src/main/resources/assets/endoverhaul/music.json merge=eo-json
+src/main/resources/endoverhaul.mixins.json merge=eo-json
+book/creatures/index.js merge=eo-json
+**/endoverhaul/config/EndOverhaulConfig.java merge=eo-append
+**/endoverhaul/EndOverhaul.java merge=eo-append
+**/endoverhaul/registry/*.java merge=eo-append
+**/endoverhaul/client/EndOverhaulClient.java merge=eo-append
+**/endoverhaul/client/ClientTour.java merge=eo-append
+**/endoverhaul/compat/EndInfo.java merge=eo-append
+**/endoverhaul/compat/JadeCompat.java merge=eo-append
+**/endoverhaul/compat/JadeLines.java merge=eo-append
+**/endoverhaul/gametest/SmokeTest.java merge=eo-append
+**/endoverhaul/gametest/CoverageGameTests.java merge=eo-append
+*.md merge=eo-append
+docs/FULL-PLAN.md merge=eo-theirs

@@ -99,6 +99,11 @@ public final class DeepBreachSmoke {
         BlockPos core = io.github.rowena151.endoverhaul.under.DrownedReliquary.core(s), vault = io.github.rowena151.endoverhaul.under.DrownedReliquary.vault(s);
         require(end.getBlockState(core).is(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_CORE.get()),
                 "no Trial Core in the Drowned Reliquary at " + core + ": " + end.getBlockState(core));
+        // The dais' four corner lights: all of them or (quiet) none, whichever chunks it lies across.
+        int lights = 0;
+        for (int[] q : new int[][] {{-1, -1}, {1, 1}, {-1, 1}, {1, -1}})
+            if (end.getBlockState(core.offset(q[0], -1, q[1])).is(io.github.rowena151.endoverhaul.registry.ModTearPond.TEAL_FROGLIGHT.get())) lights++;
+        require(lights == 0 || lights == 4, "the Reliquary's dais at " + core + " has " + lights + " of its 4 lights");
         require(end.getBlockState(vault).is(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_VAULT.get()),
                 "no Trial Vault in the Drowned Reliquary at " + vault + ": " + end.getBlockState(vault));
         var be = end.getBlockEntity(core);

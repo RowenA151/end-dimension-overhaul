@@ -75,6 +75,8 @@ public final class VoidSurface {
         if (mc.level == null || mc.level.dimension() != Level.END) return;
         var cam = e.getCamera().getPosition();
         if (cam.y <= Y + 0.05) return; // in the tears (or level with them): their own view
+        // Under water a pack has laid its water's fog over the frame already: the shade on top cut black holes in it.
+        if (PackPass.afterPack() && e.getCamera().getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE) return;
         FogReach planes = FogReach.now();
         float fogStart = planes.start(), fogEnd = planes.end();
         // Tiles out to the fog's end (past it every tile is the same colour); the rest of the way is the outer ring.
@@ -95,10 +97,12 @@ public final class VoidSurface {
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
         RenderSystem.depthMask(false);
+        PackPass.lay(true);
         RenderSystem.setShaderColor(1, 1, 1, 1);
 
         // The shade: near-black over the tears near by, into the fog's colour with distance.
         float tint = (float) EndOverhaulConfig.voidSurfaceTint();
+        packFog = CloseFog.allRound();
         dim = (float) EndOverhaulConfig.voidSurfaceFogDim(); // read once a frame, not once a vertex
         float[] fog = RenderSystem.getShaderFogColor();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
@@ -178,6 +182,7 @@ public final class VoidSurface {
         }
         RenderSystem.setShaderColor(1, 1, 1, 1);
         RenderSystem.defaultBlendFunc();
+        PackPass.lay(false);
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
         RenderSystem.enableCull();
@@ -207,7 +212,7 @@ public final class VoidSurface {
         return t;
     }
 
-    private static float dim = 1.0F;
+    private static float dim = 1.0F, packFog;
 
     private static void wash(BufferBuilder b, Matrix4f pose, float x, float y, float z, float tint, float[] fog, float fogStart, float fogEnd) {
         float d = (float) Math.sqrt(x * x + y * y + z * z);
@@ -215,8 +220,11 @@ public final class VoidSurface {
         // Under a shader pack (drawn after it, client/PackPass) the pack's own sky and fog meet the horizon, not
         // vanilla's dark fog: the shade fades out with distance instead, so the far sea is left to the pack and no black
         // rim cuts across its sky.
-        if (PackPass.replaying()) {
-            b.addVertex(pose, x, y, z).setColor(VR, VG, VB, tint * (1.0F - f));
+        // Where our own fog closes in, though, it is laid over the pack's (client/CloseFog), and the sea goes into that.
+        if (PackPass.afterPack()) {
+            float own = f * packFog;
+            b.addVertex(pose, x, y, z).setColor(Mth.lerp(own, VR, fog[0]), Mth.lerp(own, VG, fog[1]), Mth.lerp(own, VB, fog[2]),
+                    Mth.lerp(packFog, tint * (1.0F - f), Mth.lerp(f, tint, 1.0F)));
             return;
         }
         // Into the fog's own colour, which is the sky's at the horizon (client/AbyssSky): a dimmed one drew a black ring

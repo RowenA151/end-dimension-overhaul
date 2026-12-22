@@ -74,6 +74,29 @@ Far out in the Wastes, where there is less than half as much land, the nearest o
 - To change how common one is, set the `chance...` keys of its own config section.
 - The smoke check "Cave biomes" generates the two nearest of each kind and looks that they are cut whole and open to the sky.
 
+## Inside the caves (2026-12-22, Rowen: "working on every biome")
+Shapes that cross chunks (limbs, leaning crystals, cones, pillars) come from `under/CaveShapes`: pure maths, planned whole from
+the site's seed; each chunk sets only its own columns.
+- **Heart Hollow** (`under.heartHollow`): a fluted trunk, `branches` limbs arching to the roof with Driftvine on them
+  (`limbThickness`), roots winding over the real floor (`rootThickness`), ribs bent in over the mouth. Its own veins
+  (`natural`) live while its Heart is in the cradle, however far off they are; before, all past `veinReach` 8 went grey
+  within about twenty minutes. Each beat sends a ring of light out through the living wood (`client/HeartPulse`, `beatWave*`), by a
+  block event so the light starts with the thump; it runs through a player's own cradle and joined veins too.
+  The Heart itself (`scripts/dragon-heart.py` makes its textures and models) is a blocky cyan crystal breaking out of a dark,
+  cracked shell, boxes and pixels only; in a cradle it is larger (`heartSize`), hangs in four strands, and each beat throws its
+  loose shell pieces outward.
+- **Crystal Hollow** (`under.crystalHollow`): `crystalsMin`-`crystalsMax` giant six-sided amethyst crystals lean in from the walls'
+  foot, some from the roof (`crystalHangShare`); a higher room; little amethyst left in the walls, so the crystals stand out.
+- **Weeping Grotto** (`under.weepingGrotto`): thick stalactites with stalagmites under the longest, `pillarsMin`-`pillarsMax`
+  pillars, wet runs in long streaks. A Void Tear is heard where it is seen to land.
+- **Lantern Hollow** (`under.lanternHollow`): great chorus roots arch from the roof to the foot of the walls (`rootsMin`-`rootsMax`),
+  rootlets between them, never in a Moth Roost's column; the walls are calmer.
+- **Deep Breach** (`under.deepBreach`): the landing slab's moss is patches (`slabMossCover`), with fangs fallen from the lip
+  standing round the pool (`fallenFangs*`), clear of the Reliquary's door.
+- **Air** (`client/CaveAir`, `under.caveAir`): motes lift in the Lantern Hollow and glints run over the Crystal Hollow, both by the
+  live life value; the Breach's draft carries flecks up the shaft.
+- Tests: `CaveShapesTest`, `HeartHollowGameTests.theBeatRunsOutAlongLivingVeinsOnly`, the caves' smoke checks. Tour `cvf-<cave>`.
+
 ## The deep layer's forms (2026-12-21, Rowen: "too flat and basic")
 The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) is no longer flat lens slabs:
 - **Shoals**: two to five overlapping lobes strung along an axis, each with its own top, so tops step in terraces,
@@ -90,6 +113,14 @@ The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) i
 - Dressing (`under/DeepLayerFeature`): Abyss Moss only in patches (`abyssMossCover` 0.22, thicker within
   `sprayMossReach` of a spout: the moss grows where the spray falls); slate needles on flat tops; End Rods on drip tips;
   Driftvine (thicker with seeded life) and now and then an Upfall Cluster on undersides; Hoard veins and tear pools as before.
+  Moss creeps over `keelMossCover` 0.2 of the undersides too, up to `keelMossClimb` 4 blocks up a drip spike, so a keel's shape
+  shows from below (2026-12-22: they were plain black).
+- **Tearspouts** glow while the dragons above live: ribbons of light climb them and the top blocks (`crown`) break into foam and
+  spray, highest in the middle (`spoutCrownDome` 2, light `spoutCrownLight` 12). A quiet one is dark and has no spray.
+- **Sound** (`scripts/deep-sounds.py`): each of the three biomes has its own bed and far-off noises; Tearspouts rush and the
+  Hanging Waters' falls pour where they stand (`client/DeepSounds`), and a spout is heard when it catches someone falling.
+- Crystal spires (`worldgen/TearSpireFeature`) stand on the sea floor wherever there is open air over the tears, also (shorter) under a
+  shoal or a lake, never within `spout_clear` of a Tearspout.
 - The deep fog reaches `deepFogEnd` 128 blocks (was 64), starting at `deepFogStart` 0.3 of it.
 - The veil is one bank of navy fog between `veilBottom` and `veilTop`, worked out per pixel from the frame's depth
   (`shaders/core/deep_veil`, `veilSamples` 8), so it thickens smoothly down a pillar that stands in it; the flat sheets it
@@ -98,7 +129,8 @@ The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) i
   is the black void there too, as from the islands (Rowen 2026-12-22: the blue sea it had for a day "removes the normal
   void everywhere"). A faint glow lifts unlit rock a little
   (`deepLight` 0.4, `deepLightColor`). All of it eases in over `deepBlend` 6 blocks under the veil.
-  Under a shader pack, or with `look.endSky` off, the sky is not ours, so far rock can still stand out against it.
+  Under a shader pack the same fog is laid over the pack's sky (`client/CloseFog`). With `look.endSky` off the sky is not
+  ours, so far rock can still stand out against it.
 
 ## The Hushed Shoals (2026-12-22, Rowen: "parts of the underground dark biomes where there's more skulk used")
 A second deep biome, `hushed_shoals`, in `deep_shelf`'s band (`under/HushedShoals`, config `deepLayer.hushed`): `share` 0.25 of
@@ -129,6 +161,6 @@ is fed to it by `worldgen/HangingWatersSource`.
   cairn of the First and a chest (`chests/drowned_cairn`).
 - **Life** (`under/HangingWatersLife`): Tropical Fish in cyan, blue, purple and black, and Glow Squid, spawned near players. They
   turn back at the water's edge.
-- **Look**: `client/WaterSheen` shades the open faces and runs slow light over them; under water the fog is `waterFogColor`.
+- **Look**: `client/WaterSheen` shades the open faces, runs slow light over them and bright streaks down the falls (`fallGlow`), with spray where they land; under water the fog is `waterFogColor`.
 - Tests: `HangingWatersTest`, `DeepLayerGameTests.hangingWaterNeverFlowsOutOfItsShape`, smoke `Deep: Hanging Waters`
   (stirs every open face of a lake), tour `waters`.
