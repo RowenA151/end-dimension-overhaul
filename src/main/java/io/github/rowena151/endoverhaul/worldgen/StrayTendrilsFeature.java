@@ -38,22 +38,28 @@ public class StrayTendrilsFeature extends Feature<NoneFeatureConfiguration> {
         if (r.nextDouble() >= KelpBellConfig.strayChance()) return false;
         int x = (ctx.origin().getX() & ~15) + r.nextInt(16), z = (ctx.origin().getZ() & ~15) + r.nextInt(16);
         int top = ctx.level().getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
-        return top > 0 && ctx.level().getBiome(new BlockPos(x, top, z)).is(BIOMES) && clump(ctx.level(), x, z, 0, r) > 0;
+        return top > 0 && ctx.level().getBiome(new BlockPos(x, top, z)).is(BIOMES) && clump(ctx.level(), x, z, 0, r,
+                (sx, sz) -> EyrieGen.clear(ctx.level().getSeed(), sx + 0.5, sz + 0.5)) > 0; // nothing lives in the breath zone (T13)
     }
 
-    /** Hangs one clump round (x, z), inside that column's chunk, under rock above y {@code floor}; returns the blocks placed. */
-    public static int clump(WorldGenLevel level, int x, int z, int floor, RandomSource r) {
+    /** A column (block x, z) that may carry a strand. */
+    @FunctionalInterface
+    public interface Column {
+        boolean test(int x, int z);
+    }
+
+    /** Hangs one clump round (x, z), inside that column's chunk, under rock above y {@code floor}, in the columns {@code clear} allows; returns the blocks placed. */
+    public static int clump(WorldGenLevel level, int x, int z, int floor, RandomSource r, Column clear) {
         int strands = 1 + r.nextInt(KelpBellConfig.strayStrands()), placed = 0;
         for (int k = 0; k < strands; k++) {
             int sx = k == 0 ? x : x + r.nextInt(5) - 2, sz = k == 0 ? z : z + r.nextInt(5) - 2;
             int length = KelpBellConfig.strayMin() + r.nextInt(KelpBellConfig.strayMax() - KelpBellConfig.strayMin() + 1);
-            if (sx >> 4 == x >> 4 && sz >> 4 == z >> 4) placed += strand(level, sx, sz, floor, length, r);
+            if (sx >> 4 == x >> 4 && sz >> 4 == z >> 4 && clear.test(sx, sz)) placed += strand(level, sx, sz, floor, length, r);
         }
         return placed;
     }
 
     private static int strand(WorldGenLevel level, int x, int z, int floor, int length, RandomSource r) {
-        if (!EyrieGen.clear(level.getSeed(), x + 0.5, z + 0.5)) return 0; // nothing lives in the breath zone (T13)
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), under = floor;
         while (under < top && level.getBlockState(p.set(x, under + 1, z)).isAir()) under++; // the first rock from below is the true underside

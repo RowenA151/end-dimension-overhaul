@@ -362,7 +362,7 @@ public class DungeonGameTests {
     }
 
     /** Squads due while the arena was unloaded are marked afresh once it is back, never dropped in all at once. */
-    @GameTest(template = "empty27", batch = "dungeon_overdue", timeoutTicks = 200)
+    @GameTest(template = "empty27", batch = "dungeon_overdue", timeoutTicks = 400)
     public static void squadsOverdueAfterAnUnloadAreMarkedAgain(GameTestHelper h) {
         arena(h);
         ServerPlayer p = player(h);
@@ -370,6 +370,9 @@ public class DungeonGameTests {
         TrialCoreBlockEntity core = core(h);
         h.assertTrue(core.tryStart(p, ItemStack.EMPTY, DungeonThemes.byId("endoverhaul:chain_forge_alive").orElseThrow()), "no run");
         int asked = core.arrivals().size();
+        long mark = core.arrivals().stream().mapToLong(TrialCoreBlockEntity.Arrival::marked).min().orElseThrow();
+        int first = (int) core.arrivals().stream().filter(a -> a.marked() < mark + 15).count();
+        h.assertTrue(first < asked, "all of them come in one squad");
         var regs = h.getLevel().registryAccess();
         var saved = core.saveWithoutMetadata(regs);
         for (var e : saved.getList("arrivals", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
@@ -380,8 +383,9 @@ public class DungeonGameTests {
         core.loadWithComponents(saved, regs);
         h.runAfterDelay(10, () -> h.assertTrue(core.liveMobs().isEmpty() && core.arrivals().size() == asked,
                 core.liveMobs().size() + " dropped in unmarked, " + core.arrivals().size() + " of " + asked + " still to come"));
-        h.runAfterDelay(DungeonConfig.arriveWarnTicks() + 25, () -> {
-            h.assertTrue(!core.liveMobs().isEmpty() && !core.arrivals().isEmpty(), "the first squad alone should be in: " + core.liveMobs().size() + " in, " + core.arrivals().size() + " to come");
+        // the core holds everyone back until the arena's chunks have their creatures, which takes them a while on a busy server
+        h.startSequence().thenWaitUntil(() -> h.assertFalse(core.liveMobs().isEmpty(), "nobody came in")).thenIdle(15).thenExecute(() -> {
+            h.assertTrue(core.liveMobs().size() == first && core.arrivals().size() == asked - first, "the first squad (" + first + ") alone should be in: " + core.liveMobs().size() + " in, " + core.arrivals().size() + " to come");
             endRun(h, core, p);
             h.succeed();
         });

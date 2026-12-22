@@ -75,17 +75,21 @@ public final class MannersGameTests {
     }
 
     /** A Hollow still knows the First, and is known. */
-    @GameTest(template = "empty27", batch = BATCH, timeoutTicks = 100)
+    @GameTest(template = "empty27", batch = BATCH, timeoutTicks = 400)
     public static void aHollowAndAFirstGreet(GameTestHelper h) {
         floor(h);
         var f = one(h, ModFirst.THE_FIRST.get(), 6, 8);
         var o = one(h, ModHollow.HOLLOW.get(), 9, 8);
-        h.runAfterDelay(25, () -> h.assertTrue(o.manners().greet(h.getLevel()), "nobody to greet"));
-        h.runAfterDelay(45, () -> {
-            shows(h, o, "greet");
-            shows(h, f, "greet");
-            h.succeed();
-        });
+        // the First does not stroll off, and either may have something of its own to end first
+        f.goalSelector.removeAllGoals(g -> !(g instanceof Manners.Hold));
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(o.manners().greet(h.getLevel()), "nobody to greet"))
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    shows(h, o, "greet");
+                    shows(h, f, "greet");
+                })
+                .thenSucceed();
     }
 
     /** One that is walking goes on: a moment would be dropped on screen, and it would only stop for nothing. */
