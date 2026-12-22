@@ -141,6 +141,14 @@ public final class LookConfig {
     public static final Num GLOW_SLAB = d("glow", "custodianSlab", 1.1, 0.0, 6.0, "How brightly the seams of a Custodian's slab shine when it is about to fall (past 1 is brighter still).");
     public static final Num GLOW_PULSE = d("glow", "pulse", 0.18, 0.0, 1.0, "How much the glows breathe (0: steady).");
 
+    // ---- the small sounds between a creature's calls (client/SmallSounds) ----
+    public static final Num SMALL_VOLUME = d("smallSounds", "volume", 1.0, 0.0, 1.0, "How loud creatures breathe, stir and murmur between their calls (0: not at all).");
+    public static final Num SMALL_VOICES = t("smallSounds", "creatures", 7, 0, 64, "Only this many creatures make them at once, the nearest.");
+    public static final Num SMALL_PER_KIND = t("smallSounds", "ofOneKind", 3, 0, 64, "And only this many of one kind, so a herd never becomes a wall of noise.");
+    public static final Num SMALL_HERD = d("smallSounds", "herdFade", 0.65, 0.0, 1.0, "The second of a kind is this much as loud as the nearest, the third this much again.");
+    public static final Num SMALL_QUIET = t("smallSounds", "quietTicks", 30, 0, 400, "Ticks a creature doesn't breathe out loud or murmur after a call.");
+    public static final Num CALL_GAP = t("smallSounds", "callGapTicks", 8, 0, 200, "Creatures of one kind call at least this many ticks apart; one that would call at the same time waits its turn (0: all at once if they like).");
+
     // ---- the dragon's ground marks (server) ----
     public static final Num MARK_SCALE = d("marks", "scale", 1.6, 0.2, 6.0, "A glowing mote's size (a chain's gold), times the attack's own.");
 
