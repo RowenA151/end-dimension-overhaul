@@ -6,6 +6,7 @@
   "mixins": [
     "ChunkAccessPendingAccessor",
     "TearSeaNoLavaMixin",
+    "HeldWaterMixin",
     "ChunkMapHoldersInvoker",
     "ChunkMapUnloadSpinMixin",
     "ItemStackOverchargeMixin",

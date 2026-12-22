@@ -685,6 +685,12 @@
           "picture": "deep_layer"
         },
         {
+          "page": "hanging_waters",
+          "icon": "minecraft:glow_ink_sac",
+          "title": "guide.endoverhaul.title.hanging_waters",
+          "picture": "hanging_waters"
+        },
+        {
           "page": "hushed_shoals",
           "icon": "minecraft:sculk",
           "title": "guide.endoverhaul.title.hushed_shoals",
