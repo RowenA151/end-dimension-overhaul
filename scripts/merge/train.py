@@ -97,12 +97,15 @@ def plan():
             # Clean on main, but not with a PR ahead of it: it keeps its label and meets that PR on main next time.
             print(f'#{n} waits for the next train: conflicts in {files}')
             continue
+        r = git('push', '-q', '--force', 'origin', f'{alone}:refs/heads/land/alone-{n}', check=False)
+        if r.returncode:
+            drop(n, f'GitHub refused the merge with main: `{r.stderr.strip()[-300:]}`. Merge main into the branch yourself.')
+            continue
         pr.update(alone=alone, tree=git('rev-parse', merged + '^{tree}'))
         prs.append(pr)
         tip = merged
     if prs:
-        git('push', '-q', '--force', 'origin', f'{tip}:refs/heads/{TRAIN}',
-            *(f"{p['alone']}:refs/heads/land/alone-{p['n']}" for p in prs))
+        git('push', '-q', '--force', 'origin', f'{tip}:refs/heads/{TRAIN}')
     with open('plan.json', 'w') as f:
         json.dump({'main': main, 'prs': prs}, f)
     print('train:', [p['n'] for p in prs])
@@ -115,19 +118,29 @@ def again():
         api('actions/workflows/land.yml/dispatches', 'POST', ref='main')
 
 
+def main_now():
+    return git('ls-remote', 'origin', 'refs/heads/main').split()[0]
+
+
 def squash(prs, main):
     """Lands tested trees: each PR's branch gets a merge with exactly the tested tree, then is squashed into main."""
     for p in prs:
         now = api(f"pulls/{p['n']}")
-        if git('ls-remote', 'origin', 'refs/heads/main').split()[0] != main or now['head']['sha'] != p['head'] \
+        if main_now() != main or now['head']['sha'] != p['head'] \
                 or now['state'] != 'open' or LABEL not in [x['name'] for x in now['labels']]:
             print(f"#{p['n']}: main, the PR or its label changed since the test; the rest go again")
             return
         git('fetch', '-q', 'origin', main)
         c = git('commit-tree', p['tree'], '-p', p['head'], '-p', main, '-m', 'Merge main (merge train)')
-        git('push', '-q', 'origin', f"{c}:refs/heads/{p['branch']}")
+        r = git('push', '-q', 'origin', f"{c}:refs/heads/{p['branch']}", check=False)
+        if r.returncode:
+            drop(p['n'], f'its tests passed, but its branch could not be updated: `{r.stderr.strip()[-300:]}`')
+            return
         for i in range(12):  # GitHub needs a few seconds to see the new head and work out that it merges
             time.sleep(3 + i)
+            if main_now() != main:
+                print(f"#{p['n']}: main moved while landing; the rest go again")
+                return
             r = api(f"pulls/{p['n']}/merge", 'PUT', check=False, merge_method='squash', sha=c,
                     commit_title=f"{p['title']} (#{p['n']})")
             if r and r.get('merged'):
@@ -137,6 +150,12 @@ def squash(prs, main):
             return
         main = r['sha']
         print(f"landed #{p['n']} as {main}")
+        git('fetch', '-q', 'origin', main)
+        if git('rev-parse', main + '^{tree}') != p['tree']:
+            # Something reached main in the same second. The next tested tree would undo it, so stop and test main.
+            print('main is not what was tested: testing it now, the rest go again')
+            api('actions/workflows/build.yml/dispatches', 'POST', ref='main')
+            return
 
 
 def clean(prs):
@@ -145,7 +164,7 @@ def clean(prs):
 
 def verdict(prs, main):
     if len(prs) == 1:
-        drop(prs[0]['n'], f'its tests failed on top of main: {RUN_URL}')
+        drop(prs[0]['n'], f'its tests did not pass on top of main: {RUN_URL}')
         return
     jobs, page = [], 1
     while True:
@@ -159,8 +178,8 @@ def verdict(prs, main):
         mine = [j for j in jobs if j['name'].startswith(f"alone #{p['n']} /")]
         if mine and all(j['conclusion'] in ('success', 'skipped') for j in mine):
             good.append(p)
-        elif any(j['conclusion'] == 'failure' for j in mine):
-            drop(p['n'], f'its tests failed on top of main: {RUN_URL}')
+        else:  # failed, timed out, cancelled or missing: never keep it, or the same train would run for ever
+            drop(p['n'], f'its tests did not pass on top of main: {RUN_URL}')
     if good:
         first = dict(good[0], tree=git('rev-parse', good[0]['alone'] + '^{tree}'))
         squash([first], main)
@@ -175,4 +194,6 @@ if __name__ == '__main__':
         git('fetch', '-q', 'origin', TRAIN, *(f"land/alone-{p['n']}" for p in d['prs']))
         squash(d['prs'], d['main']) if sys.argv[1] == 'land' else verdict(d['prs'], d['main'])
         clean(d['prs'])
+        # Merges made with the job's token start no workflows; the four checks ran on this very tree, this one did not.
+        api('actions/workflows/pack3d.yml/dispatches', 'POST', ref='main')
         again()

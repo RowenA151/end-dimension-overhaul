@@ -141,6 +141,35 @@ class TrainTest(unittest.TestCase):
         self.assertEqual(self.gh.prs[1]['state'], 'open')
         self.assertTrue(self.gh.prs[1]['labels'])
 
+    def test_main_moving_while_landing_stops_the_train(self):
+        self.pr(1, {'a.txt': 'one\n'})
+        self.pr(2, {'b.txt': 'two\n'})
+        d = self.plan()
+        real = self.gh
+
+        def race(path, method='GET', check=True, **f):
+            if path == 'pulls/1/merge':
+                r = real(path, method, check, **f)
+                self.commit('main', {'c.txt': 'by hand\n'}, 'origin/main')
+                sh('git', 'fetch', '-q', 'origin')
+                return {**r, 'sha': real.tip('main')}  # as if both had landed at once
+            return real(path, method, check, **f)
+
+        with mock.patch.object(train, 'api', race):
+            train.squash(d['prs'], d['main'])
+        self.assertEqual(self.main_file('c.txt'), 'by hand')
+        self.assertEqual(self.gh.prs[2]['state'], 'open')
+        self.assertEqual(self.gh.dispatched, 1)
+
+    def test_cancelled_or_missing_tests_drop_the_pr(self):
+        self.pr(1, {'1.txt': 'x\n'})
+        self.pr(2, {'2.txt': 'x\n'})
+        d = self.plan()
+        self.gh.jobs = [{'name': 'alone #1 / build', 'conclusion': 'cancelled'}]
+        train.verdict(d['prs'], d['main'])
+        self.assertEqual(set(self.gh.comments), {1, 2})
+        self.assertEqual([p['labels'] for p in self.gh.prs.values()], [[], []])
+
     def test_failed_train_drops_the_bad_one_and_lands_the_first_good_one(self):
         for n in (1, 2, 3):
             self.pr(n, {f'{n}.txt': 'x\n'})

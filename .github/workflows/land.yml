@@ -84,7 +84,7 @@ jobs:
   alone:
     name: 'alone #${{ matrix.pr }}'
     needs: [plan, test]
-    if: failure() && needs.test.result == 'failure' && needs.plan.outputs.count != '1'
+    if: ${{ !cancelled() && needs.plan.outputs.count > 1 && needs.test.result != 'success' }}
     strategy:
       fail-fast: false
       matrix:
@@ -96,7 +96,7 @@ jobs:
   verdict:
     name: sort out
     needs: [plan, test, alone]
-    if: always() && needs.test.result == 'failure'
+    if: ${{ !cancelled() && needs.plan.outputs.count > 0 && needs.test.result != 'success' }}
     runs-on: ubuntu-latest
     permissions: *write
     env: *env
