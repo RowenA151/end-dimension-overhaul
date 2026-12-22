@@ -5,6 +5,7 @@ const {tb, film, pfilm, fig} = window.CK;
 const page = (title, html) => ({title, html:`<h2>${title}</h2>${html}`});
 const reel = (scene, title, cap, pick) => ({title, html:(pick ? pfilm : film)(scene, cap)});
 const pic = (f, cap) => `<figure class="shot low"><img src="shots/${f}.jpg" alt="${cap}" loading="lazy"><figcaption>${cap}</figcaption></figure>`;
+const tunes = L => `<ul class="tunes">${L.map(([f, n, w]) => `<li><button type="button" data-tune="${f}" aria-pressed="false"><span><b>${n}</b> <i>${w}</i></span></button></li>`).join('')}</ul>`; // tunes.js plays them
 
 window.SESSION = [
   page('A first session', `<p class="lede">What the first few nights look like, if you do not read the rest of this book.</p>
@@ -67,6 +68,11 @@ sound: [
     ['Crystal Shelf','The crystals ring'],
     ['Void Kelp Forest','Tears lapping under the islands'],
     ['The Lattice','A hum that climbs as you go faster']])}`),
+  page('The End’s music', `<p>It has its own music: thirty-four pieces, and one tune of five notes runs through all of it, the call of the First. Some pieces are nearly empty on purpose.</p><p>The land picks what plays. A living domain blends its own in, a fight takes over, and now and then a creature close by brings in a phrase of its own.</p>${tunes([
+    ['wastes_far_shore','Far Shore','The Wastes, on slow piano'], ['alone_no_one_here','No One Here','The Wastes, with almost nothing in it'], ['margin_they_remember','They Remember','The First Margin'],
+    ['grove_grown_thick','Grown Thick','The Chorus Grove'], ['kelp_slow_water','Slow Water','The Void Kelp Forest'], ['shelf_held_in_air','Held in Air','The Crystal Shelf, on glass'],
+    ['inverted_upfall','Upfall','The Inverted Shelf: the tune upside down'], ['cave_small_lights','Small Lights','A Lantern Hollow'], ['deep_no_floor','No Floor','The deep layer'],
+    ['domain_wingbeat','Wingbeat','A living dragon’s land, on horns'], ['fight_the_chain_breaks','The Chain Breaks','A dragon fight'], ['sky_unchained','Unchained','The sky']])}`),
   reel('sound_horn', 'The horn', 'Blow a goat horn in the End and it comes back twice, lower each time.')],
 mods: [
   page('With other mods', `<p>None of these is needed. Each works better with the End if you have it.</p>${tb(['Mod','What it gets'],[

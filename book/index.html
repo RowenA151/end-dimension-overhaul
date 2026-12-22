@@ -101,6 +101,12 @@ ol.brew li .ic svg{width:2.1em;height:2.1em}
 ol.brew small{display:block;color:var(--mute)}
 ol.brew li+li::before{content:"›";margin-right:.1em;color:var(--pur);font-weight:700}
 .toc{list-style:none;padding:0;margin:.4em 0;columns:1}
+.tunes{list-style:none;margin:.5em 0 0;padding:0}
+.tunes button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:28px 1fr;gap:0 .6em;align-items:center;width:100%;min-height:34px;padding:.18em .3em;border-bottom:1px solid #0002;font-size:.84em;line-height:1.25}
+.tunes button:focus-visible{outline:2px solid #6a3f8f}
+.tunes button::before{content:'\25B6';display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#2a1d3b;color:#f4efff;font-size:10px}
+.tunes button[aria-pressed=true]::before{content:'\25A0';background:#1f7a6c}
+.tunes i{font-style:normal;opacity:.75}
 .toc button{all:unset;cursor:pointer;display:flex;gap:.4em;align-items:baseline;width:100%;padding:.32em 0;min-height:30px;font-size:1.02em}
 .toc button i{flex:1;border-bottom:2px dotted rgba(36,26,46,.25);transform:translateY(-.25em)}
 .toc button b{font-family:"Pixelify Sans",sans-serif;color:var(--pur)}
@@ -258,6 +264,7 @@ ol.steps .ic svg{width:2.4em;height:2.4em}
 <script src="more/trailers.sky.js"></script>
 <script src="more/trailers.wastes.js"></script>
 <script src="more/trailers.grove.js"></script>
+<script src="tunes.js"></script>
 <script src="boot.js"></script>
 </body>
 </html>

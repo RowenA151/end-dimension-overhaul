@@ -32,9 +32,12 @@ const page = (title, html) => ({title, html:`<h2>${title}</h2>${html}`});
 // a biome: its shot, what it is like, and the landmark's own guide entry
 const land = (name, shot, cap, body, mark, facts, folk) => { if (mark) seen.add(mark); return {title:name, html:`<h2>${name}</h2>${pic('g-' + shot, cap)}<p>${body}</p>${mark ? `<h4 class="wh">${E[mark].t}</h4>${text(E[mark].x)}` : ''}${facts ? tb(['',''], facts, 'facts') : ''}${who(folk)}`}; };
 
+seen.add('below').add('the_sky'); // told by 'Caves of the End' and 'Getting up there'
+
 const CH = [
 ['start', 'Welcome to the End', () => [
   one('welcome', {}),
+  one('the_road', {}),
   {title:'A cluster', html:fig('domain','The Eyrie under its storm, ringed by satellite islands inside the dragon’s domain.','', 'tall')},
   page('From the sea to the sky', `<p>The End is stacked in layers, and each is a different kind of place.</p>${tb(['Height','What is there'],[
     ['304 to 447','<b>The sky.</b> The dragons’ own islands above the Starveil: High Roosts, Halos, Wyrm Cradles, Starward Shoals.'],
