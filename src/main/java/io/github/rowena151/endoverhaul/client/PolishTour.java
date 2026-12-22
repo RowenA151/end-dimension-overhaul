@@ -40,6 +40,10 @@ final class PolishTour {
         // The sky from the deck: toward the horizon and up.
         sink.add("polish-sky", List.of(END + "kill @e[tag=pol]", END + "tp @s " + X + " " + (Y + 2) + " " + Z + " 30 -12"), 40, null);
         sink.add("polish-sky-up", List.of(END + "tp @s " + X + " " + (Y + 2) + " " + Z + " 120 -55"), 30, null);
+        // Straight at where a sky box would show its seams: a face's middle, an upright edge, a corner, a top edge, the zenith.
+        String[][] looks = {{"face", "0 -20"}, {"edge", "45 -15"}, {"corner", "45 -35"}, {"top-edge", "0 -45"}, {"zenith", "0 -90"}};
+        for (String[] l : looks)
+            sink.add("polish-sky-" + l[0], List.of(END + "tp @s " + X + " 330 " + Z + " " + l[1]), 30, null);
         sink.add("polish-done", List.of(END + "kill @e[tag=pol]"), 5, null);
     }
 }
