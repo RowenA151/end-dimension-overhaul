@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Nettlecombe's tune, four ways, for the friends' first trailer: python3 audio/home_theme.py [green table forge hill]
+"""Nettlecombe's tune, five ways, for the friends' trailers: python3 audio/home_theme.py [green table forge hill sneak]
 D major in three, on the End music's recorded instruments (scripts/music/fetch.py gets them). It ends on the First's call
 (1 5 4 2 1, the five notes all the End's music is built on), so home and the far side already share a tune."""
 import os, subprocess, sys
@@ -48,8 +48,17 @@ def hill():   # walking out: plucked strings under, then everyone
     for i in (0, 4, 8, 12, 16, 18): s.play('d', timpani(), 'd2' if i != 16 else 'a2', t2 + i*3*b, None, 60, .4)
     line(s, 'v', violins, [('d5',1*b),('a5',2*b),('g5',1*b),('e5',2*b),('d5',9*b)], t2 + 48*b, .7, -.2, .14, 1.5); line(s, 'n', horn, [('d4',1*b),('a4',2*b),('g4',1*b),('e4',2*b),('d4',9*b)], t2 + 48*b, .5, .2, .14, 1.5)
     return s.mix({'z':dict(dry=.45, wet=.25, rt=2.5), 'h':dict(dry=.45, wet=.3, rt=3), 'c':dict(dry=.3, wet=.4, rt=4), 'v':dict(dry=.4, wet=.4, rt=4), 'n':dict(dry=.25, wet=.5, rt=5, lp=2600), 's':dict(dry=.35, wet=.4, rt=5), 'd':dict(dry=.4, wet=.4, rt=4)}, -20, .1, 6)
+def sneak():   # the tune on tiptoe, in its own minor: plucked basses, a low clarinet, and two empty bars while a sandwich is in the air
+    b = .5; s = Song(50, 9); t = .6; B = 'Bm Bm F#m Bm G Em F#m F#m Bm Bm G D Em G F#m F#m Bm Bm F#m Bm G - - Bm Em Bm F#m F#m Bm Em F#m Bm'.split()
+    for i, c in enumerate(B):
+        if c == '-': continue
+        c = CH[c]; at = t + i*3*b; s.play('z', pizz_c(), c[0], at, None, 60, .62, .2)
+        for j in ((2,) if i < 16 else (1, 2)): s.play('z', pizz_c(), up(c[1 + j % 2], 1), at + j*b, None, 40, .32, -.1)
+    line(s, 'c', clarinet, [('b3',2*b),('d4',b),('f#4',3*b),('e4',b),('d4',b),('c#4',b),('b3',3*b)], t + 12*b, .5, .3, .1, .5); line(s, 'c', clarinet, [('g3',2*b),('b3',b),('e4',3*b),('d4',2*b),('c#4',4*b)], t + 33*b, .45, .3, .1, .6)
+    pluck(s, 'k', kalimba, [('b4',b),('d5',b),('f#5',b),('e5',2*b),('d5',b),('c#5',3*b)], t + 48*b, .45, -.3, 45); line(s, 'c', clarinet, [('b3',2*b),('d4',b),('f#4',3*b),('g4',b),('f#4',b),('e4',b),('d4',3*b),('c#4',3*b),('b3',6*b)], t + 69*b, .5, .3, .1, 1)
+    return s.mix({'z':dict(dry=.5, wet=.22, rt=2.2), 'k':dict(dry=.4, wet=.35, rt=3, lp=5500), 'c':dict(dry=.35, wet=.35, rt=3, lp=3000)}, -23, .1, 3)
 if __name__ == '__main__':
     Song.scale = {2, 4, 6, 7, 9, 11, 1}
-    for k in sys.argv[1:] or ['green', 'table', 'forge', 'hill']:
+    for k in sys.argv[1:] or ['green', 'table', 'forge', 'hill', 'sneak']:
         x = globals()[k](); p = f'{HERE}/friends/home_{k}.mp3'
         subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-map_metadata', '-1', '-b:a', '160k', p], input=x.astype('f4').tobytes(), check=True); print(p, len(x)/SR)
