@@ -2,12 +2,12 @@ package io.github.rowena151.endoverhaul.lift;
 
 import com.mojang.serialization.MapCodec;
 import io.github.rowena151.endoverhaul.registry.ModLift;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.ExperienceOrb;
@@ -84,7 +84,7 @@ public class LiftPadBlock extends BaseEntityBlock {
         level.setBlock(pos, state.setValue(FACING, to), 3);
         if (level.getBlockEntity(pos) instanceof LiftPadBlockEntity pad) pad.rescan(level);
         if (!player.getAbilities().instabuild && io.github.rowena151.endoverhaul.config.GravityConfig.turnUsesShard()) stack.shrink(1);
-        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.8F, 1.2F);
+        level.playSound(null, pos, ModSounds.CRYSTAL_HUM.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         player.displayClientMessage(Component.translatable("message.endoverhaul.lift_pad.turned",
                 Component.translatable("message.endoverhaul.lift_pad.facing." + to.getSerializedName())), true);
         return net.minecraft.world.ItemInteractionResult.CONSUME;
@@ -121,7 +121,7 @@ public class LiftPadBlock extends BaseEntityBlock {
         int took = pad.store(points);
         // A nearly full pad takes only what fits; the rest goes back to the player.
         if (!free && took < points) player.giveExperiencePoints(points - took);
-        level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.6F, 1.6F);
+        level.playSound(null, pos, ModSounds.CRYSTAL_HUM.get(), SoundSource.BLOCKS, 0.6F, 1.3F);
         report(player, pad);
         return true;
     }

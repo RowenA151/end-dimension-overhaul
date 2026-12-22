@@ -54,10 +54,9 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 
 ## Built (2026-12-16, T19)
 
-- The overnight build's blocks have sound types of their own (`ModSounds.blockSet`, five events each, re-pitched vanilla): Void Slate (deepslate, lower), Chorus Loam, Scorched End Stone, Breath Gel Block, Lift Pad, Pith Joint, Driftvine, Mote Light, Brewer's Cage, Scale Pile, chorus litter, unstable chorus. The Ingestor has its own voice; the Chorus Crawler its own step.
+- The overnight build's blocks have sound types of their own (`ModSounds.blockSet`, five events each; re-recorded on 2026-12-22, below): Void Slate (deepslate, lower), Chorus Loam, Scorched End Stone, Breath Gel Block, Lift Pad, Pith Joint, Driftvine, Mote Light, Brewer's Cage, Scale Pile, chorus litter, unstable chorus. The Ingestor has its own voice; the Chorus Crawler its own step.
 - Each zone has a mood sound and a few ambient particles (the beds were replaced on 2026-12-22, below). The Enhanced Grove adds far dragon sounds and a crystal hum, played by the server (`sound/EyrieAmbience`).
-- Weather: a storm bed with far rumbles, the Hush's muffled onset, Ember Fall's crackle, a Mote Swarm's chimes (`client/WeatherSounds`, `sound.weatherSounds`).
-- `scripts/t19-sounds.py` writes the block sets into sounds.json and lang, checking every vanilla event it names.
+- Weather: a storm bed with far rumbles, the Hush's muffled onset, Ember Fall's crackle, a Mote Swarm's chimes (`client/WeatherSounds`, `sound.weatherSounds`). Rock within 24 blocks overhead shuts out the embers and motes and leaves a fifth of a storm (`roofReach`, `stormUnderRoof`).
 - The creatures of the overnight build have their own events and subtitles too: the Vaulter (ambient, step, leap, land, eat, refuse, and a rising chime as each spine nub lights), the Puffwisp (a sigh, a pulse, a pop), the Ingestor and the Chorus Crawler's step; the T22a sweep checks every registered sound has a subtitle and every subtitle a lang line.
 
 ## Built (2026-12-22): every creature has its own sounds
@@ -99,6 +98,44 @@ Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the v
 - `ambient.hushed.*`: the same dark with a slow double pulse in the sculk; dry clicks run through it.
 - `ambient.waters.*`: laps and bubbles; now and then the lake turns over.
 - `block.tearspout.rush`, `block.tearspout.catch` and `block.hanging_waters.pour` are heard where they stand (`client/DeepSounds`, `deepWaterSoundReach`).
+
+## Built (2026-12-22): every block has its own sounds
+
+Every block the mod adds now breaks, steps, places, hits and falls with sounds made for it: 45 families, 4 breaks and 5 steps each, layered from public-domain recordings. No block plays a vanilla block's any more, and vanilla's own End Stone, End Stone Bricks and chorus plants have sets too, so the whole ground of the End sounds like one place.
+
+| Family | Heard as |
+| --- | --- |
+| End Stone, its bricks | A dry, chalky knock and a little grit; the bricks tighter |
+| Void Slate and its cuts | Heavier and colder; tiles the tightest |
+| Scorched End Stone, Pinstone, crumbled purpur | Clinker; pins ticking; broken ceramic |
+| Loam, Fen Silt, Fen Ash, mosses | Roots and earth; sucking mud; powder; damp and quiet |
+| Shelf, gravity and Hoard Crystal, Stormglass, lattice glass | Ice and glass that ring in different keys; a hum; a heavy pane |
+| Chorus wood, pith, litter, fronds, unstable chorus | Hollow, light, close to bamboo; dry leaves; wood holding itself together badly |
+| Duskcap, Heartvein, Breathbloom, corals, gel, silk | Cork; flesh; a wet sigh; wet clicks living and dry ones bleached; slime; torn cloth |
+| Chains, vaults, Rift Gate, Lift Pad, altars, well sculk | Iron; iron on stone; stone that rings when it moves; something damp that whispers |
+
+- `scripts/block-sounds.py` makes them, one line a family. `registry/BlockSounds` says which block has which. Shelf Crystal buds play the crystal's, higher the younger they are.
+- A block has one set of sounds wherever it stands, so End Stone and chorus built into an Overworld base sound like this too.
+- The game test `everyBlockSoundsLikeTheEnd` fails for a block with a vanilla block's sounds; `SoundAssetsTest` checks the files. Loudness matches the vanilla block each stands closest to.
+
+## Built (2026-12-22): gates, wells, altars, vaults and items have their own sounds
+
+About 75 events for what things do, from the same recordings (`scripts/world-sounds.py`). They replace some 150 places that played an amethyst chime, a beacon, a sculk catalyst or a chorus teleport, so that a sound now means one thing:
+
+| Heard | Means |
+| --- | --- |
+| Air drawn in backwards and a snap of cloth (`void.slip`) | Something slipped through the void: chorus fruit, tears, Void Phase, Blink, a hive's Crawlers, a tethered mount |
+| Singing bowls | The First's work: Rift Gates, relays, the Respawn Anchor, thresholds. Low is waking, high is done |
+| A bowl, a whisper and something wet | A well answers; without the bowl, it only stirs |
+| A whisper drawn in, then a weight set down | The void binds to an item: Void and XP Altars, Void Enchantments |
+| One clear glass note | A star answers: Star Lock, First-sight |
+| A note that rises while stone ticks faster (`block.hazard.arm`) | A dungeon trap is about to go off. The same shape every time, so it can be learned, and pitched to end as the hit lands (`ModSounds.armPitch`) |
+| Two low thuds and a growl (`block.trial_core.arrivals`) | A wave is on its way. Kept apart from the trap's warning |
+| A heavy fall and a bowl that sinks (`block.trial_core.lead_down`) | The wave's leader is down, and the rest lose heart |
+| Iron | Chains: they rattle, they snap, an anchor fires |
+
+- Vanilla's sounds stay for vanilla's own acts: bottles, buckets, books, saddles, shears, eating, picking things up, and the End Furnace's fire (it is vanilla's furnace in End Stone).
+- `SoundAssetsTest.nothingBorrowsAVanillaSound` fails if any event of the mod points at a vanilla sound.
 
 ## Built (2026-12-22): every biome has its own sound
 
