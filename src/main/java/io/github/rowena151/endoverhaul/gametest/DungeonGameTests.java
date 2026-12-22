@@ -640,9 +640,9 @@ public class DungeonGameTests {
         });
     }
 
-    /** A pushing beam shoves a player on its line away from the core, toward the drop; one off its line stays put. */
+    /** A pushing beam sweeps a player on its line the way it blows, toward the drop; one off its line stays put. */
     @GameTest(template = "empty27", batch = "dungeon_beam", timeoutTicks = 100)
-    public static void aPushingBeamShovesPlayersOnItsLineAwayFromTheCore(GameTestHelper h) {
+    public static void aPushingBeamSweepsPlayersOnItsLineAlong(GameTestHelper h) {
         arena(h);
         ServerPlayer on = player(h), off = player(h);
         TrialCoreBlockEntity core = core(h);
@@ -654,18 +654,51 @@ public class DungeonGameTests {
         on.setDeltaMovement(Vec3.ZERO);
         off.setDeltaMovement(Vec3.ZERO);
         var beam = core.hazards().aim(l, new Vec3(c.getX() - 8, c.getY(), c.getZ() - 2.5), new Vec3(c.getX() + 9, c.getY(), c.getZ() - 2.5), 0);
-        int hit = io.github.rowena151.endoverhaul.dungeon.DungeonHazards.fire(l, c, beam, java.util.List.of(on, off));
+        int hit = io.github.rowena151.endoverhaul.dungeon.DungeonHazards.fire(l, beam, java.util.List.of(on, off));
         h.assertTrue(hit == 1, "the beam caught " + hit + " players");
         Vec3 v = on.getDeltaMovement();
-        h.assertTrue(v.z < -0.5 && v.y > 0, "the caught player was pushed " + v + ", not away from the core");
+        h.assertTrue(v.x > 0.5 && Math.abs(v.z) < 0.1 && v.y > 0, "the caught player was pushed " + v + ", not the way the beam blows");
         h.assertTrue(off.getDeltaMovement().lengthSqr() < 1.0e-6, "a player off the beam's line was pushed " + off.getDeltaMovement());
-        // over the drawn wall of light, and past the ends of the drawn lane: not caught
+        // over its rolling breath, and past its end: not caught
         on.teleportTo(c.getX() + 2.5, c.getY() + DungeonConfig.beamHeight() + 0.2, c.getZ() - 2.5);
         off.teleportTo(c.getX() + 9.6, c.getY(), c.getZ() - 2.5);
-        hit = io.github.rowena151.endoverhaul.dungeon.DungeonHazards.fire(l, c, beam, java.util.List.of(on, off));
-        h.assertTrue(hit == 0, "the beam caught " + hit + " players outside the light it shows");
+        hit = io.github.rowena151.endoverhaul.dungeon.DungeonHazards.fire(l, beam, java.util.List.of(on, off));
+        h.assertTrue(hit == 0, "the beam caught " + hit + " players outside its breath");
         for (ServerPlayer q : new ServerPlayer[] {on, off}) l.getServer().getPlayerList().remove(q);
         h.succeed();
+    }
+
+    /** The ceiling is no place to sit a wave out: a fighter who hangs head-down over the arena loses their hold after a while. */
+    @GameTest(template = "empty27", batch = "dungeon_hang", timeoutTicks = 400)
+    public static void aFighterHangingOverTheArenaLosesTheirHold(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        p.getAbilities().invulnerable = true;
+        TrialCoreBlockEntity core = core(h);
+        var l = h.getLevel();
+        BlockPos roof = CORE.offset(5, 8, 0);
+        h.setBlock(roof, Blocks.END_STONE);
+        h.setBlock(roof.below(), io.github.rowena151.endoverhaul.registry.ModGravity.UPFALL_CLUSTER.get().defaultBlockState()
+                .setValue(io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock.FACING, net.minecraft.core.Direction.DOWN)
+                .setValue(io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock.SPAN, 2));
+        Vec3 up = Vec3.atBottomCenterOf(h.absolutePos(roof.below(4)));
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY, DungeonThemes.byId("endoverhaul:upturned").orElseThrow()), "no run");
+        core.arriveNow(l);
+        long[] hung = {-1};
+        h.onEachTick(() -> {
+            p.teleportTo(up.x, up.y, up.z);
+            io.github.rowena151.endoverhaul.gravity.Upfall.update(l, p);
+            if (hung[0] < 0 && io.github.rowena151.endoverhaul.gravity.Upfall.headDown(p)) hung[0] = l.getGameTime();
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(hung[0] >= 0, "the beam never flipped the fighter");
+            h.assertTrue(!io.github.rowena151.endoverhaul.gravity.Upfall.headDown(p), "the fighter still hangs there");
+            long held = l.getGameTime() - hung[0];
+            h.assertTrue(held >= DungeonConfig.hangTicks() - 5, "the fighter lost their hold after only " + held + " ticks");
+            for (Entity e : core.liveMobs()) e.discard();
+            core.run().fail(l.getGameTime(), DungeonConfig.rules());
+            l.getServer().getPlayerList().remove(p);
+        });
     }
 
     /** Only the themes that have traps lay them: an alive Hollow Pith run's floor is plain. */
