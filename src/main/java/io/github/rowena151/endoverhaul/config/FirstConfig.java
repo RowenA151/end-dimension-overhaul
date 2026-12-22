@@ -47,7 +47,7 @@ public final class FirstConfig {
         HOARD_RARE = b.comment("Hoard Crystal: chance of the rarer answer (a Sealed First Liquid) instead of three First Liquid.").defineInRange("hoardRareChance", 0.25, 0.0, 1.0);
         HOARDS_PER_DAY = b.comment("Hoard Crystals one well takes in a day (24000 ticks from the first); more float back (0: none taken). A Hoard Crystal",
                 "can be steeped from any XP, so this is what keeps an XP farm from pouring out First Liquid without limit.").defineInRange("hoardsPerDay", 3, 0, 64);
-        HOARD_CHARGE = b.comment("Sculk charge an offered Hoard Crystal gives the village's catalyst (the XP in it spent).").defineInRange("hoardCatalystCharge", 40, 0, 1000);
+        HOARD_CHARGE = b.comment("Sculk charge an offered Hoard Crystal gives the well's catalyst (the XP in it spent).").defineInRange("hoardCatalystCharge", 40, 0, 1000);
         CLUSTER_RARE = b.comment("Shelf Crystal Cluster: chance of the rarer answer (a Drifting Ender Eye) instead of a Bottled Void Mote.")
                 .defineInRange("clusterRareChance", 0.15, 0.0, 1.0);
         CLUSTERS_PER_DAY = b.comment("Shelf Crystal Clusters one well takes in a day; more float back (0: none taken). Clusters grow from XP in a placed",
@@ -84,7 +84,7 @@ public final class FirstConfig {
         ABERRANT_TICKS = b.comment("Ticks that credit lasts (24000: a day).").defineInRange("aberrantCreditTicks", 24000, 0, 720000);
         ABERRANT_SHARD = b.comment("Chance such an Aberrant leaves an Echo Shard (what a First leaves when it fades).").defineInRange("aberrantShardChance", 0.5, 0.0, 1.0);
         MEND_TICKS = b.comment("Ticks between the First's mending of a worn Rift Gate placed near their well: one move of wear each time (half as long",
-                "with a Mender in the village; 0: never).").defineInRange("gateMendTicks", 6000, 0, 720000);
+                "with a Mender at the well; 0: never).").defineInRange("gateMendTicks", 6000, 0, 720000);
         MEND_RADIUS = b.comment("A placed Rift Gate within this many blocks of a well's heart is mended by its First.").defineInRange("gateMendRadius", 12, 1, 64);
         b.pop();
         b.comment("The Wellkeeper asks (w6 ticket B, docs/07): each well asks one of the End's everyday drops a day, shown by what its Wellkeeper holds.",

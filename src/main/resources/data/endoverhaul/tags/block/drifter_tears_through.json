@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "endoverhaul:driftvine",
+    "endoverhaul:driftvine_plant",
+    "endoverhaul:void_tendril",
+    "minecraft:vine",
+    "minecraft:cave_vines",
+    "minecraft:cave_vines_plant",
+    "minecraft:weeping_vines",
+    "minecraft:weeping_vines_plant",
+    "minecraft:twisting_vines",
+    "minecraft:twisting_vines_plant"
+  ]
+}

@@ -14,7 +14,7 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * The End's music by zone (docs/16): the domain theme, rare, in a living domain; very rare sparse piano in the Wastes;
- * the fight's own track while a dragon's bar is up; nothing in a cleared domain or by a First village. Everywhere else
+ * the fight's own track while a dragon's bar is up; nothing in a cleared domain or by a First well. Everywhere else
  * in the End vanilla's End music stays. The Lattice silences all of it (LatticeClient runs after this).
  */
 public final class EndMusic {
@@ -68,7 +68,7 @@ public final class EndMusic {
         if (DomainSync.clientLife(mc.level.dimension(), mc.player.getX(), mc.player.getZ()) >= EndOverhaulConfig.lifeMusicMin()) return domainMusic();
         var biome = mc.level.getBiome(mc.player.blockPosition());
         if (biome.is(EndOverhaul.id("chorus_grove")) || biome.is(EndOverhaul.id("first_margin")) || biome.is(EndOverhaul.id("breath_fen")))
-            return silence(); // cleared domain, First village, a dead Breath Fen (docs/20: no sound)
+            return silence(); // cleared domain, First well, a dead Breath Fen (docs/20: no sound)
         if (biome.is(EndOverhaul.id("end_wastes")) || biome.is(EndOverhaul.id("obsidian_wastes")) || biome.is(EndOverhaul.id("duskcap_forest"))
                 || biome.is(EndOverhaul.id("inverted_shelf")))
             return wastesMusic(); // the Wastes, their V1-I patches and the Inverted Shelf

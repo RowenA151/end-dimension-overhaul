@@ -27,7 +27,7 @@ import net.minecraft.world.phys.AABB;
 /**
  * The Peeled (bestiary sphere 2): an Enderman far from every anchor, unwinding toward the First it once was. It wanders
  * alone and takes no blocks. A glance does nothing, but hold its eyes a few seconds and it slowly looks back, then comes
- * for you; struck, it fights like an Enderman. Unlike an Enderman it can be leashed; led to a First village's Void Well
+ * for you; struck, it fights like an Enderman. Unlike an Enderman it can be leashed; led to a First well's Void Well
  * it steps in, and the well is supercharged.
  */
 public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
