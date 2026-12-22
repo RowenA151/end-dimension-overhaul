@@ -13,6 +13,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
@@ -76,6 +77,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
 
     private static final EntityDataAccessor<Boolean> WATCHED = SynchedEntityData.defineId(Custodian.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> PHASE = SynchedEntityData.defineId(Custodian.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Boolean> RAISED = SynchedEntityData.defineId(Custodian.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> SHED = SynchedEntityData.defineId(Custodian.class, EntityDataSerializers.INT);
     private static final ResourceLocation SLOW = io.github.rowena151.endoverhaul.EndOverhaul.id("custodian_watched");
     private static final ResourceLocation COOP_HEALTH = io.github.rowena151.endoverhaul.EndOverhaul.id("custodian_coop_health");
@@ -103,6 +105,8 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
     private int swingLeft = -1;
     @Nullable
     private LivingEntity swingAt;
+    /** Client: how far its raised slab has lit up, 0..1, this tick and last. */
+    private float slabLit, slabLitBefore;
     private long lastBlink = -100000;
     private boolean reachable = true;
     /** Players its co-op health counts this fight: those on its floors when it turned on someone, and anyone who hurt it. */
@@ -132,6 +136,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         super.defineSynchedData(b);
         b.define(WATCHED, false);
         b.define(PHASE, (byte) 0);
+        b.define(RAISED, false);
         b.define(SHED, 0);
     }
 
@@ -244,6 +249,11 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
     @Override
     public void aiStep() {
         super.aiStep();
+        if (level().isClientSide) {
+            slabLitBefore = slabLit;
+            boolean up = entityData.get(RAISED) && isAlive();
+            slabLit = net.minecraft.util.Mth.clamp(slabLit + (up ? 1.0F / Math.max(1, EndOverhaulConfig.custodianSwingWindup()) : -0.25F), 0, 1);
+        }
         if (!(level() instanceof ServerLevel sl) || !isAlive()) return;
         if (home == null) setHome(blockPosition());
         else if (!hasRestriction()) restrictTo(home, EndOverhaulConfig.custodianHomeRadius());
@@ -261,6 +271,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         if (swingLeft >= 0) {
             getNavigation().stop(); // it plants itself behind the slab
             if (--swingLeft < 0) land();
+            else heave(sl);
         }
         if (attackCooldown > 0) attackCooldown--;
         int every = EndOverhaulConfig.custodianCheckTicks();
@@ -427,12 +438,35 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
 
     /** Its slab: a hard hit at arm's length that throws you back. */
     private void swing(LivingEntity t) {
-        if (attackCooldown > 0 || swingLeft >= 0) return;
+        if (attackCooldown > 0 || swingLeft >= 0 || phase() != Phase.STILL) return; // never with a blink on its way
         attackCooldown = EndOverhaulConfig.custodianAttackCooldown();
         playAction("attack");
         swingAt = t;
         swingLeft = EndOverhaulConfig.custodianSwingWindup();
-        if (swingLeft == 0) land();
+        if (swingLeft == 0) {
+            land();
+            return;
+        }
+        entityData.set(RAISED, true);
+        playSound(ModSounds.CUSTODIAN_CRACK.get(), 1.0F, 0.75F);
+    }
+
+    /** The strain of holding the slab up: grit runs off it and the void's light is drawn into its seams, more as the blow nears. */
+    private void heave(ServerLevel sl) {
+        if (swingAt != null) { // it turns with whoever it means to hit
+            lookAt(swingAt, 20F, 30F);
+            setYBodyRot(getYRot());
+        }
+        Vec3 ahead = Vec3.directionFromRotation(0, yBodyRot), slab = position().add(ahead.scale(-0.5)).add(-ahead.z * 0.1, 3.7, ahead.x * 0.1);
+        float near = 1 - (float) swingLeft / Math.max(1, EndOverhaulConfig.custodianSwingWindup());
+        sl.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST, net.minecraft.world.level.block.Blocks.PURPUR_BLOCK.defaultBlockState()), slab.x, slab.y, slab.z,
+                1 + Math.round(3 * near), 0.25, 0.3, 0.25, 0);
+        io.github.rowena151.endoverhaul.combat.Effort.gather(sl, random, slab, 1.6, 1 + Math.round(2 * near));
+    }
+
+    /** Client: how brightly the seams of its raised slab shine, 0..1. */
+    public float slabLit(float partial) {
+        return net.minecraft.util.Mth.lerp(partial, slabLitBefore, slabLit);
     }
 
     /** The slab comes down where its clip does: on its mark if they are still in reach, else on nothing. */
@@ -440,7 +474,13 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         LivingEntity t = swingAt;
         swingAt = null;
         swingLeft = -1;
+        entityData.set(RAISED, false);
         playSound(ModSounds.CUSTODIAN_ATTACK.get(), 1.2F, 1.0F);
+        if (level() instanceof ServerLevel sl) { // the floor in front of it breaks under the blow, hit or miss
+            Vec3 ahead = Vec3.directionFromRotation(0, yBodyRot);
+            io.github.rowena151.endoverhaul.combat.Effort.lash(sl, position(), ahead, 2.6);
+            io.github.rowena151.endoverhaul.fx.Stir.burst(sl, position().add(ahead.scale(1.6)), 0, 1.4, 0.7);
+        }
         if (t != null && t.isAlive() && t.level() == level() && inReach(t)) doHurtTarget(t);
     }
 
@@ -563,7 +603,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
             amount *= (float) CustodianRules.damageShare(isOpen(), EndOverhaulConfig.custodianShutDamage());
         boolean hit = super.hurt(source, amount);
         if (hit && isAlive()) {
-            playAction("hurt");
+            if (!isSwinging()) playAction("hurt"); // a flinch would wipe the raised slab that warns you
             if (source.getEntity() instanceof Player p && getTarget() != null) count(p);
             if (source.getEntity() instanceof Player p && !p.getAbilities().instabuild && getTarget() == null && onFloors(p.position(), EndOverhaulConfig.custodianLeashMargin()))
                 provoke(p, false);
