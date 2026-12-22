@@ -123,9 +123,11 @@ public final class Locate {
                 LocateConfig::entityNear, LocateConfig::entityFar, true));
         root.then(Commands.literal("undercroft").executes(LocateUndercrofts::run));
         root.then(Commands.literal("migration").executes(LocateMigrations::run));
-        root.then(withReach(Commands.literal("aerie"), LocateAeries::run, LocateConfig::domainNear, LocateConfig::domainFar, true));
         root.then(withReach(Commands.literal("moult"), LocateMoults::run, LocateConfig::domainNear, LocateConfig::domainFar, true));
         root.then(Commands.literal("doorway").executes(LocateDoorways::run));
+        root.then(withReach(Commands.literal("aerie"), LocateSky::aeries, LocateConfig::domainNear, LocateConfig::domainFar, true));
+        root.then(withReach(Commands.literal("observatory"), LocateSky::observatories, LocateConfig::domainNear, LocateConfig::domainFar, true));
+        root.then(withReach(Commands.literal("skyruin"), LocateSky::ruins, LocateConfig::domainNear, LocateConfig::domainFar, true));
         root.then(withReach(Commands.literal("domain"), LocateDomains::run, LocateConfig::domainNear, LocateConfig::domainFar, true));
         return root;
     }
@@ -359,7 +361,7 @@ public final class Locate {
         if (k.startsWith("poi")) return LocateConfig.poiFar();
         if (k.startsWith("block")) return LocateConfig.blockFar();
         if (k.startsWith("entity")) return LocateConfig.entityFar();
-        if (k.startsWith("domain") || k.startsWith("aerie")) return LocateConfig.domainFar();
+        if (k.startsWith("domain") || k.startsWith("aerie") || k.startsWith("skyruin") || k.startsWith("observatory")) return LocateConfig.domainFar();
         return LocateConfig.structureFar();
     }
 
@@ -452,7 +454,9 @@ public final class Locate {
                 {"migration", "The nearest skyfish migration routes"},
                 {"doorway", "The nearest stray doorways, in caves that hold one"},
                 {"domain", "Dragon domains: Eyries and wild nests, with their state"},
-                {"aerie", "The nearest Elder Aeries, the dungeons in the High Roosts"}};
+                {"aerie", "The nearest Elder Aeries, the dungeons in the High Roosts"},
+                {"observatory", "The nearest Starward Observatories, the dungeons under the Halos' stars"},
+                {"skyruin", "The nearest ruins adrift in the Starward Shoals"}};
         for (String[] r : rows)
             src.sendSuccess(() -> Component.literal(" ").append(button("/endoverhaul locate " + r[0], r[1], "/endoverhaul locate " + r[0]).withStyle(ChatFormatting.AQUA))
                     .append(Component.literal("  " + r[1]).withStyle(ChatFormatting.GRAY)), false);

@@ -30,9 +30,9 @@ public final class SkyLayout {
             int glassMin, int glassMax, int haloCell, double haloChance, double haloClear, int haloY, int haloRadius,
             int cradleBottom, int cradleCell, double cradleChance, int shoalCell, double shoalChance, double shoalCrystal, int shoalTopMin, int shoalTopMax,
             int thermalsMin, int thermalsMax, int cragGapMin, int cragGapMax, double cragStep, double cragLinks, int nestScalePiles,
-            int shoalChainMin, int shoalChainMax, int shoalGapMin, int shoalGapMax, SkyDressing.Params dressing, SkyAerie.Params aerie, SkyMoult.Params moult) {
+            int shoalChainMin, int shoalChainMax, int shoalGapMin, int shoalGapMax, SkyDressing.Params dressing, SkyAerie.Params aerie, SkyMoult.Params moult, SkyRuins.Params ruins, SkyObservatory.Params observatory) {
         public static final Params DEFAULT = new Params(304, 0.45, 320, 64, 6, 14, 352, 392, 4, 12, 1536, 0.35, 1.15, 364, 64,
-                392, 112, 0.45, 144, 0.6, 0.35, 324, 380, 3, 6, 10, 20, 0.6, 0.8, 4, 5, 9, 4, 9, SkyDressing.Params.DEFAULT, SkyAerie.Params.DEFAULT, SkyMoult.Params.DEFAULT);
+                392, 112, 0.45, 144, 0.6, 0.35, 324, 380, 3, 6, 10, 20, 0.6, 0.8, 4, 5, 9, 4, 9, SkyDressing.Params.DEFAULT, SkyAerie.Params.DEFAULT, SkyMoult.Params.DEFAULT, SkyRuins.Params.DEFAULT, SkyObservatory.Params.DEFAULT);
     }
 
     /** What a sky column is, from above {@code biomeBottom}. */
@@ -518,6 +518,9 @@ public final class SkyLayout {
                 int reach = HALO_REACH;
                 if (h.x() + reach < x0 || h.x() - reach > x1 || h.z() + reach < z0 || h.z() - reach > z1) continue;
                 out.add(new SkyShapes.HaloShape(h, p.dressing()));
+                SkyObservatory.Observatory o = SkyObservatory.at(p.observatory(), h);
+                int near = SkyObservatory.R;
+                if (o != null && h.x() + near >= x0 && h.x() - near <= x1 && h.z() + near >= z0 && h.z() - near <= z1) out.add(new SkyObservatory.ObservatoryShape(o));
             }
         SkyMoult.Moult moult = SkyMoult.at(lattice, p, x0 + 8, z0 + 8, 12);
         if (moult != null) out.add(new SkyMoult.MoultShape(moult));
@@ -527,8 +530,12 @@ public final class SkyLayout {
             for (int j = Math.floorDiv(z0 - 24, cc); j <= Math.floorDiv(z1 + 24, cc); j++) addRock(out, cradleRock(lattice, p, i, j), p, x0, z0);
         int sc = p.shoalCell();
         for (int i = Math.floorDiv(x0 - CHAIN_REACH, sc); i <= Math.floorDiv(x1 + CHAIN_REACH, sc); i++)
-            for (int j = Math.floorDiv(z0 - CHAIN_REACH, sc); j <= Math.floorDiv(z1 + CHAIN_REACH, sc); j++)
+            for (int j = Math.floorDiv(z0 - CHAIN_REACH, sc); j <= Math.floorDiv(z1 + CHAIN_REACH, sc); j++) {
                 for (Rock r : shoals(lattice, p, i, j)) addRock(out, r, p, x0, z0);
+                SkyRuins.Ruin u = SkyRuins.ruin(lattice, p, i, j);
+                int reach = SkyRuins.R;
+                if (u != null && u.x() + reach >= x0 && u.x() - reach <= x1 && u.z() + reach >= z0 && u.z() - reach <= z1) out.add(new SkyRuins.RuinShape(u));
+            }
         return out;
     }
 

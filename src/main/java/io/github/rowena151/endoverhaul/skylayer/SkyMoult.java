@@ -527,7 +527,7 @@ public final class SkyMoult {
             // what was laid in its throat, against the walls: the way between stays open
             for (int k = line.size() - 4, sd = 1; k > line.size() / 2 && urns.size() < p.urns(); k -= 10, sd = -sd) {
                 double[] c = line.get(k);
-                stow(i(c[0] - hz * 1.45 * sd), i(c[1]), i(c[2] + hx * 1.45 * sd), Mat.URN);
+                stow(i(c[0] - hz * 1.45 * sd), i(c[1]), i(c[2] + hx * 1.45 * sd), Mat.MOULT_URN);
             }
             for (int k = 0; k < (p.scales() + 1) / 2; k++) {
                 double[] c = line.get((int) (line.size() * (0.35 + 0.18 * k + 0.1 * u(s, 60 + k))) % line.size());
@@ -540,7 +540,7 @@ public final class SkyMoult {
             for (int h = y + 2; h >= y - 1; h--) {
                 if (get(x, h, z) != Mat.SLOUGH || !inside.get(Math.max(0, at(x, h + 1, z)))) continue;
                 set(x, h + 1, z, mat);
-                if (mat == Mat.URN) urns.add(new int[] {x, h + 1, z});
+                if (mat == Mat.MOULT_URN) urns.add(new int[] {x, h + 1, z});
                 return;
             }
         }

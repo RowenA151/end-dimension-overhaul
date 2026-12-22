@@ -112,6 +112,12 @@
           "picture": "elder_aerie"
         },
         {
+          "page": "starward_observatory",
+          "icon": "minecraft:spyglass",
+          "title": "guide.endoverhaul.title.starward_observatory",
+          "picture": "starward_observatory"
+        },
+        {
           "page": "rift_gate"
         },
         {

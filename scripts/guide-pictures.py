@@ -29,6 +29,7 @@ PHOTOS = {
     'drowned_reliquary': ('deep/12-reliquary-dais.png', 0.45, 0.58, 0.75, 1.5),
     'elder_aerie': ('hanging-ribcage-outside.png', 0.52, 0.50, 0.85, 1.45),
     'strayed_halls': ('crystal-doorway.png', 0.47, 0.46, 0.72, 1.2),
+    'starward_observatory': ('observatory-outside.png', 0.47, 0.52, 0.72, 1.45),
     'domains': ('surface/26-revived-fen-from-above.png', 0.50, 0.45, 1.00, 1.2),
     'the_dragon': ('shots/sovereign-hovering.png', 0.50, 0.33, 0.62, 1.35),
     'crystal_towers': ('after/ctower-caged-ladder-foot.png', 0.55, 0.62, 0.78, 1.45),
