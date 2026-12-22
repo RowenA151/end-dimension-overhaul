@@ -64,7 +64,9 @@ public enum Moment implements StringRepresentable {
     /** Glided a long way along a Skyray flyway without leaving it (migration.Migrations). */
     FLYWAY_RIDDEN("flyway_ridden"),
     /** Slipped out of a Second Skin and a hunter went for it. */
-    SKIN_LEFT("skin_left");
+    SKIN_LEFT("skin_left"),
+    /** Took the Elytra out of an open Moth Cocoon. */
+    WINGS_TAKEN("wings_taken");
 
     public static final Codec<Moment> CODEC = StringRepresentable.fromEnum(Moment::values);
 

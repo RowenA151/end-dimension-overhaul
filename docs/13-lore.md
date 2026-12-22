@@ -37,6 +37,7 @@ The builders. Overworld people found Eyes of Ender and learned where they pointe
 | The Ancient City frame, Echo Shards, the Recovery Compass | The First's door onward (vanilla's to open, likely to the Sift); what a fading First leaves; a First artifact that finds what is lost |
 | Sculk spreads on death; the Warden is sculk | First residue; residue given shape |
 | Phantoms, insomnia, cats | Wyrm shadows bleeding through a thinned boundary; cats sense presences; in the End the shadows need no insomnia |
+| Elytra on End Ships | The city builders raised Chorus Moths for their wings; the ships carried the cocoons, and the last ones opened with nobody left to take them |
 | Phantom Membrane repairs elytra | End material repairing End material |
 | Chorus fruit teleports | Dimensional permeability; stabilised in a domain, it teleports with intent |
 | Piglins zombify in the Overworld | The First convert inside a resummoned domain |
