@@ -18,7 +18,8 @@
     },
     "particle": {
       "options": {
-        "type": "minecraft:reverse_portal"
+        "type": "endoverhaul:drift_mote",
+        "color": -4944641
       },
       "probability": 0.0012
     },
