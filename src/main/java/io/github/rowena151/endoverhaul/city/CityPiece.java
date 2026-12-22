@@ -6,8 +6,28 @@ public interface CityPiece {
 
     void endoverhaul$setCityState(CityState state);
 
-    /** Whether this is the city's first base floor, the one that holds its altar (the house towers reuse the template). */
+    /** Whether this is the top of the city's tallest tower, whose roof holds the altar ({@link CityTops}). */
     boolean endoverhaul$holdsAltar();
+
+    default void endoverhaul$setHoldsAltar() {}
+
+    /**
+     * Whether this piece is the altar's tower or part of the way to it from the city's foot ({@link CityTops}): it
+     * wears like the rest of a Decaying City, but never breaks off or leans.
+     */
+    default boolean endoverhaul$sound() {
+        return false;
+    }
+
+    default void endoverhaul$setSound() {}
+
+    /** The piece this one was built onto as the city was laid out; null for the first, and for any read from a save. */
+    @javax.annotation.Nullable
+    default CityPiece endoverhaul$builtOn() {
+        return null;
+    }
+
+    default void endoverhaul$setBuiltOn(CityPiece onto) {}
 
     /** No lean cut: the piece's tower stands, or breaks only where its quarter's ruin breaks it ({@link CityRuin}). */
     int NO_CUT = Integer.MIN_VALUE;

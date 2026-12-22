@@ -51,6 +51,22 @@ class CaveSitesTest {
     }
 
     @Test
+    void theNearestSiteIsTheNearestOfAll() {
+        CaveSites cs = new CaveSites(7L, List.of(GROTTO), (k, x, z, r) -> 0.15);
+        int c = GROTTO.cell();
+        for (int[] p : new int[][] {{0, 0}, {c - 1, 5}, {-3 * c + 7, 2 * c - 2}, {40, -9 * c}}) {
+            CaveSites.Site best = null;
+            for (int i = -30; i <= 30; i++)
+                for (int j = -30; j <= 30; j++) {
+                    CaveSites.Site s = cs.site(0, i, j);
+                    if (s != null && (best == null || Math.hypot(s.x() - p[0], s.z() - p[1]) < Math.hypot(best.x() - p[0], best.z() - p[1]))) best = s;
+                }
+            assertSame(best, cs.nearest(0, p[0], p[1], 20 * c));
+        }
+        assertNull(new CaveSites(7L, List.of(GROTTO), (k, x, z, r) -> 0).nearest(0, 0, 0, 5 * c));
+    }
+
+    @Test
     void aFlaredShaftWidensToItsMouth() {
         CaveSites cs = new CaveSites(3L, List.of(HOLLOW), (k, x, z, r) -> 1);
         CaveSites.Site s = cs.site(0, 1, 1);

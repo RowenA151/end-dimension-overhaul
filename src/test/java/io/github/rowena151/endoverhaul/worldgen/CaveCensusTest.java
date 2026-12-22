@@ -16,9 +16,9 @@ import org.junit.jupiter.api.Test;
 
 /**
  * How often the cave biomes turn up (Rowen, Dec 22: "way too rare"; until then the nearest of any kind lay 1,300 blocks
- * from land in the first domain, and nearly every cell's few tries missed the big islands). From a random spot of land
- * in the first dragon's domain, the way in of the nearest cave of any kind should be about 200 blocks off, each hollow
- * a few hundred, and the Deep Breach and Heart Hollow the rarest. CAVE_CENSUS=half width in End blocks for a wider count.
+ * from land in the first domain, and nearly every cell's few tries missed the big islands; then "still to rare" at 210).
+ * From a random spot of land in the first dragon's domain, the way in of the nearest cave of any kind should be about 100
+ * blocks off, in sight of its landmark, each hollow a few hundred, and the Deep Breach and Heart Hollow the rarest. CAVE_CENSUS=half width in End blocks for a wider count.
  */
 class CaveCensusTest {
     @Test
@@ -56,12 +56,12 @@ class CaveCensusTest {
         double nearest = median(any), breach = median(near.get(UnderConfig.BREACH.id()));
         System.out.println("CAVES median blocks to the nearest: any " + (int) nearest);
         near.forEach((id, d) -> System.out.println("CAVES " + id + " " + (int) median(d)));
-        assertTrue(nearest > 100 && nearest < 320, "the nearest cave biome is " + nearest + " blocks off");
+        assertTrue(nearest > 60 && nearest < 160, "the nearest cave biome is " + nearest + " blocks off");
         for (CaveSites.Kind k : List.of(UnderConfig.GROTTO, UnderConfig.LANTERN, UnderConfig.CRYSTAL)) {
             double d = median(near.get(k.id()));
-            assertTrue(d < 900, k.id() + " is " + d + " blocks off");
+            assertTrue(d < 550, k.id() + " is " + d + " blocks off");
         }
-        assertTrue(breach < 1400, "a Deep Breach is " + breach + " blocks off");
+        assertTrue(breach < 900, "a Deep Breach is " + breach + " blocks off");
         // a living domain needs no Heart, so none stands in this window: count them far out instead
         int hearts = 0, cells = 0;
         for (long seed : new long[] {20261214L, 1, 77}) {
@@ -71,7 +71,7 @@ class CaveCensusTest {
                 for (int j = 0; j < 16; j++, cells++) if (sites.site(k, 80 + i, 40 + j) != null) hearts++;
         }
         System.out.println("CAVES heart hollows: " + hearts + " in " + cells + " cells");
-        assertTrue(hearts > 0 && hearts < cells / 10, hearts + " Heart Hollows in " + cells + " cells");
+        assertTrue(hearts > 0 && hearts < cells / 5, hearts + " Heart Hollows in " + cells + " cells");
     }
 
     private static double median(List<Double> d) {
