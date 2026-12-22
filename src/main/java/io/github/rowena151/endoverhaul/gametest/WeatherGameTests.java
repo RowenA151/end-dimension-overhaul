@@ -245,8 +245,9 @@ public final class WeatherGameTests {
             }
             h.runAfterDelay(45, () -> {
                 try {
-                    h.assertTrue(d.getPhaseManager().getCurrentPhase().getPhase() == EnderDragonPhase.HOLDING_PATTERN,
-                            "it came down to land in the storm (" + d.getPhaseManager().getCurrentPhase().getPhase() + ")");
+                    // still up: circling, or on a vanilla strafe past some neighbouring test's player
+                    var phase = d.getPhaseManager().getCurrentPhase().getPhase();
+                    h.assertTrue(phase == EnderDragonPhase.HOLDING_PATTERN || phase == EnderDragonPhase.STRAFE_PLAYER, "it came down to land in the storm (" + phase + ")");
                 } finally {
                     DomainWeather.clearTest(z);
                     d.discard();

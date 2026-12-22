@@ -1,0 +1,13 @@
+{
+  "values": [
+    "minecraft:ender_dragon",
+    "minecraft:wither",
+    "minecraft:warden",
+    "minecraft:elder_guardian",
+    "endoverhaul:cluster_dragon",
+    "endoverhaul:sky_dragon",
+    "endoverhaul:elder_wyrm",
+    "endoverhaul:threshold_keeper",
+    "endoverhaul:custodian"
+  ]
+}

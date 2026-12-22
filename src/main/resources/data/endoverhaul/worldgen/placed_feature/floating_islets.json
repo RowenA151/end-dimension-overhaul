@@ -9,6 +9,7 @@
     { "type": "minecraft:in_square" },
     { "type": "endoverhaul:well_clear" },
     { "type": "minecraft:height_range", "height": { "type": "minecraft:uniform", "min_inclusive": { "absolute": 40 }, "max_inclusive": { "absolute": 90 } } },
+    { "type": "endoverhaul:cave_clear" },
     { "type": "minecraft:surface_relative_threshold_filter", "heightmap": "OCEAN_FLOOR_WG", "min_inclusive": 40 },
     { "type": "minecraft:biome" }
   ]

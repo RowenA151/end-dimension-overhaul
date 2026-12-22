@@ -9,6 +9,7 @@ import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
 import io.github.rowena151.endoverhaul.dragon.DragonArena;
+import io.github.rowena151.endoverhaul.dragon.DragonFightPlan;
 import io.github.rowena151.endoverhaul.entity.ThresholdKeeper;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
@@ -69,7 +70,7 @@ final class PlayTour {
     private static final String END = "execute in minecraft:the_end run ";
     private static final int FRAME_EVERY = 4;
     private static final double EDGE = 4;
-    /** On the name of an arena or a Keeper's hall: the bot backs off from a creature winding up close to it, once it has had {@link #NOTICE} ticks to see them. */
+    /** On the name of an arena, a Keeper's hall or a fight on the ground: the bot runs aside from the dragon's attacks, and backs off from a creature winding up close to it, once it has had {@link #NOTICE} ticks to see them. */
     private static final String CAREFUL = "_careful";
     private static final int NOTICE = 5;
     /** On a scene's name: plain iron armour and sword. */
@@ -104,6 +105,11 @@ final class PlayTour {
     /** For a careful bot: where the nearest creature is that is about to strike it; null if none. */
     private static volatile Vec3 threat;
     private static int threatTicks;
+    /** For a careful bot in a dragon fight: where the dragon is while one of its attacks goes on; null if none does. */
+    private static volatile Vec3 dodge;
+    private static int dodgeTicks, side;
+    /** The answer to a Downdraft: it crouches and shoots on. */
+    private static volatile boolean crouch;
     /** The Keeper whose fist is drawn back at the bot, and what {@link #blow} knows of that punch. */
     private static ThresholdKeeper puncher;
     private static long punchAt, steppedAway, keeperHurt;
@@ -192,6 +198,9 @@ final class PlayTour {
             home = null;
             fell = died = null;
             puncher = null;
+            dodge = null;
+            crouch = false;
+            dodgeTicks = 0;
             unreached = drawTicks = blocked = detour = 0;
             lastTrial = "";
             place.run();
@@ -533,7 +542,8 @@ final class PlayTour {
             in.leftImpulse = (left ? 1 : 0) - (right ? 1 : 0);
             in.up = forward;
             in.down = back;
-            in.jumping = jump;
+            in.jumping = jump && !crouch;
+            in.shiftKeyDown = crouch;
         });
         NeoForge.EVENT_BUS.addListener((PlaySoundEvent e) -> sound(e.getSound()));
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
@@ -600,9 +610,14 @@ final class PlayTour {
         ServerPlayer p = player();
         // up there the bot doesn't fight, and a dragon nobody troubles goes back to sleep
         if ((bot == Bot.CLIMB || bot == Bot.GLIDE) && end.getGameTime() % 200 == 0) d.provoke();
-        String now = d.fightPhase() + " " + d.getPhaseManager().getCurrentPhase().getPhase() + " attack " + d.attacks().current() + " crystals " + d.crystalsAlive();
+        String now = d.fightPhase() + " " + d.getPhaseManager().getCurrentPhase().getPhase() + " attack " + d.attacks().playing() + " crystals " + d.crystalsAlive();
         if (!now.equals(lastDragon) || end.getGameTime() % 100 == 0) note("DRAGON", now + String.format(" at %.0f %.0f %.0f, %.0f from the player", d.getX(), d.getY(), d.getZ(), d.distanceTo(p)));
         lastDragon = now;
+        var attack = d.isAlive() ? d.attacks().playing() : null;
+        // a strafe is answered by shooting on, as the plain bot does
+        dodgeTicks = careful && attack != null && attack != DragonFightPlan.Attack.BREATH_STRAFE ? dodgeTicks + 1 : 0;
+        crouch = dodgeTicks > NOTICE && attack == DragonFightPlan.Attack.DOWNDRAFT;
+        dodge = dodgeTicks > NOTICE && !crouch ? d.position() : null;
         if (d.getHealth() != lastDragonHealth) note("DRAGON_HP", String.format("%.1f / %.0f", d.getHealth(), d.getMaxHealth()));
         lastDragonHealth = d.getHealth();
     }
@@ -846,6 +861,19 @@ final class PlayTour {
             if (e instanceof ClusterDragon d && d.isAlive()) dragon = d;
             if (e instanceof EndCrystal c && c.distanceTo(me) < 90 && sees(mc, me, c.position().add(0, 1, 0)) && (crystal == null || c.distanceTo(me) < crystal.distanceTo(me))) crystal = c;
         }
+        // an attack is on: it runs across the dragon's line, to the side its home is on, and keeps to that side
+        Vec3 from = dodge;
+        if (from != null && dragon != null) {
+            mc.options.keyUse.setDown(false);
+            float line = yawTo(me, from);
+            if (side == 0) side = home != null && Mth.wrapDegrees(yawTo(me, home) - line) < 0 ? -1 : 1;
+            heading = Mth.wrapDegrees(line + 90 * side);
+            aim(me, heading, 0, 0.6F);
+            walk(mc, me, heading);
+            me.setSprinting(forward);
+            return;
+        }
+        side = 0;
         Mob foe = foe(mc, me, 5);
         if (foe != null) {
             swing(mc, me, foe);

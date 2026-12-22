@@ -12,7 +12,7 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 | The Roost | Storm rumble, lightning cracks on the pillars, crystal hum | As any living domain until you strike the dragon; then the fight's own two pieces, and one more when it dies |
 | Cleared domain | The bed thins over days as the ecology dies; wind without breath | The biome's pieces alone. A withered Grove has its own, rare; a dead Breath Fen none |
 | The Wastes | Near silence; an occasional far First call; void-tear lapping near the ocean | Sparse piano, bowed glass, long gaps |
-| The sky biomes | Thin high wind; wings at the Roost, ringing at a Halo, Wyrms at the Cradle, sighing air over the Shoals | Each sky biome its own, over a shared one of high strings and far cries |
+| The sky biomes | Thin high wind; wings at the Roost, ringing at a Halo, Wyrms at the Cradle, hung skins filling and falling slack at the Moult, sighing air over the Shoals | Each sky biome its own, over a shared one of high strings and far cries |
 | First well | Low resonance from the Well Heart, First voices nearby | The Margin's own, very rare |
 | The Lattice | Nothing at all. No ambient, no music, no footsteps | None |
 | The Dead Lattice | A single cold tone, barely there | None |
@@ -181,7 +181,7 @@ Before this most biomes borrowed a re-pitched Nether loop or another zone's, and
 | Lantern Hollow | Small wings everywhere | A flutter close by, a glass note |
 | Heart Hollow | Low and alive, under the Heart's beat | The hollow settles |
 | Deep Breach | The draught out of the deep | It breathes; stones go down |
-| High Roost, Halo, Wyrm Cradle, Starward Shoals | Hard high wind; still air ringing; wind softened by nests; air rolling in like slow surf | Thunder and gusts; bells; twigs and feathers; sighs |
+| High Roost, Halo, Wyrm Cradle, Moult, Starward Shoals | Hard high wind; still air ringing; wind softened by nests; wind over hung skins; air rolling in like slow surf | Thunder and gusts; bells; twigs and feathers; a sheet filling, the draught down the hollow hide; sighs |
 
 - **The music comes first.** While music plays, a bed drops to `sound.bedUnderMusic` of its volume over `sound.bedEaseSeconds`, and comes back after it (`client/AmbientBeds`). The Hush shuts beds off, as before.
 - Levels: a bed carries about as far as a Nether biome's (-54 to -57 dB, A-weighted; the Wastes -60, a storm -47).

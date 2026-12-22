@@ -204,6 +204,24 @@ public final class CaveSites {
         return false;
     }
 
+    /** The site of kind index {@code k} whose centre is nearest to (x, z), within {@code radius} blocks, or null. Looks outward ring by ring of cells. */
+    public Site nearest(int k, int x, int z, int radius) {
+        int cell = kinds.get(k).cell(), cx = Math.floorDiv(x, cell), cz = Math.floorDiv(z, cell);
+        Site best = null;
+        double least = radius;
+        // a site in ring n lies at least (n - 1) cells off
+        for (int n = 0; (n - 1.0) * cell <= least; n++)
+            for (int i = -n; i <= n; i++)
+                for (int j = -n; j <= n; j += Math.abs(i) == n || n == 0 ? 1 : 2 * n) {
+                    Site s = site(k, cx + i, cz + j);
+                    double d = s == null ? Double.MAX_VALUE : Math.hypot(s.x() - x, s.z() - z);
+                    if (d > least) continue;
+                    least = d;
+                    best = s;
+                }
+        return best;
+    }
+
     /** The site of kind index {@code k} whose chamber or shaft may reach End block column (x, z), or null. */
     public Site near(int k, int x, int z) {
         Kind kind = kinds.get(k);

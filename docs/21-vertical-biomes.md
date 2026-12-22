@@ -42,30 +42,40 @@ Shelf's vertical band and the deep layer's `deep_shelf` get their biome. Registe
   changes what `level.getBiome(pos)` says at that height, nothing else.
 - Unit tests: `VerticalBiomeRulesTest`; game test: `VerticalBiomeGameTests` (a test-only rule, removed afterwards).
 
-## How often the cave biomes turn up (2026-12-22, Rowen: "way too rare")
-Measured over six seeds, 9,000 blocks a side round the first Eyrie (`CaveCensusTest` guards a smaller count; median blocks from a random spot of land in the first dragon's domain to the
-nearest way in):
+## How often the cave biomes turn up (2026-12-22, Rowen: "way too rare", then "cave biomes are still to rare")
+Measured over six seeds, 9,000 blocks a side round the first Eyrie (`CaveCensusTest` guards a smaller count): median blocks from a
+random spot of land in the first dragon's domain to the nearest way in.
 
-| | Before | Now |
-|---|---|---|
-| Any cave biome | 1,310 | 210 |
-| Weeping Grotto | 2,560 | 430 |
-| Crystal Hollow | 1,890 | 490 |
-| Lantern Hollow | 5,220 | 530 |
-| Deep Breach | 2,920 | 720 |
-| Heart Hollow | 7,990 | 1,690 |
+| | At first | First raise | Now |
+|---|---|---|---|
+| Any cave biome | 1,310 | 210 | 100 |
+| Weeping Grotto | 2,560 | 430 | 320 |
+| Crystal Hollow | 1,890 | 490 | 290 |
+| Lantern Hollow | 5,220 | 530 | 410 |
+| Deep Breach | 2,920 | 720 | 460 |
+| Heart Hollow | 7,990 | 1,690 | 970 |
 
-Far out in the Wastes, where there is less than half as much land, the nearest of any kind is about 400 off (was 1,640).
-- **Why they were rare**: a site needs a big island, and those cover about 1% of the End. Each grid cell tried 8 spots
-  and gave up, so nearly every big island was missed. It now tries `caveBiomes.siteTries` 100, and the wall of a chamber
-  may stand on slightly lower ground than its middle (`hostRimHeightExtra` 6, `hostHeightExtra` 12).
+Far out in the Wastes, with less than half as much land, the nearest of any kind is about 190 off (400 after the first raise).
+What counts is how often someone who is exploring sees one. After the first raise a straight walk passed a way in close enough to
+notice (30 blocks) about every 5,300 blocks; now it passes one within sight of its landmark (100 blocks) about every 770.
+- **Landmarks** (`under/CaveLandmarks`, `landmarkHeightMin`-`Max`, `landmarkThickness`): over every way in stands something 12 to 17
+  blocks tall, dark on the pale ground: a hooked slate horn that ends in Weeping Stone (grotto), giant amethyst (Crystal Hollow),
+  a root arch (Lantern Hollow), a ring of slate fangs (Deep Breach), a tall cage of Heartvein (Heart Hollow).
+  Planned from the seed, hills included, and rooted `ROOT` 9 down since shears and terraces move the real ground; the smoke check
+  "Cave biomes" follows each from its top to the ground. A Rookery Stack, a wind-worn stack or an islet never stands in a way in. In a Grove or
+  a Duskcap Forest the trees stand `mouthTreeClearance` 8 back, so the way in lies in a glade.
+- **Which islands hold one**: over a third of a domain's land is thick enough for a room. The real rock decides
+  (`CaveBiomeDensity.room`), so the island need only reach `caves.minIslandHeight` (`hostHeightExtra` 0, `hostRimHeightExtra` -8);
+  each cell tries `siteTries` 100 spots. Crystal Shelves and First Margins hold some now too.
+- **Rarest first**: where two kinds would share an island the rarer keeps it (Heart Hollow, Breach, Lantern, Crystal, Grotto).
+- **Finding one by command**: `/locate biome` looks at heights 64 blocks apart and stepped over nearly every room.
+  `ClusterBiomeSource.findClosestBiome3d` answers from the planned sites.
 - **Anywhere in a domain**: the rule against a domain's inner half (some 3,300 blocks round the first nest) is gone.
   They keep `eyrieClearance` 480 from an Eyrie, `satelliteClearance` 96 from an arrival room and `structureClearance` 12
-  from cities, relays, Keeper dungeons, rift outposts, wells and Big Spires, and `wildNestClearance` 64 from a wild nest. Heart Hollows still stay out of a domain's inner half and are thin in its rim.
+  from cities, relays, Keeper dungeons, rift outposts, wells and Big Spires, and `wildNestClearance` 64 from a wild nest. No Breach breaks an Inverted Shelf. Heart Hollows still stay out of a domain's inner half and are thin in its rim.
 - **The way in is easier to see**: Weeping Grottos and Crystal Hollows opened by a hole three blocks wide in flat ground.
-  All mouths but the Deep Breach's are wider, those two stand among crags (`mouthCrags*`: Weeping Stone, or amethyst with
-  clusters), and chorus trees and giant Duskcaps stand back so their crowns don't roof a mouth
-  (`mouthTreeClearance`; a pocket's one Elder keeps its place).
+  All mouths but the Deep Breach's are wider, and those two stand among crags (`mouthCrags*`: Weeping Stone, or amethyst with
+  clusters). A pocket's one Elder keeps its place, however near.
 - **They fit their island**: a site's floor and height are drawn, then moved to where the island's underside and top leave
   room (`CaveBiomeDensity.room`, which reads the island's own noise through `IslandRock`; no site where there is none).
   Where a dip between the points it reads still bites, the roof sinks with the ground over it and Void Slate foots the floor (`CaveWalls.footing`), so no tree or pool hangs over the void.
