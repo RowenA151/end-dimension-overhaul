@@ -323,6 +323,7 @@ public final class DragonAttackGameTests {
         h.assertFalse(d.attacks().beat() == DragonAttacks.Beat.RECOIL, "a scratch threw it");
         d.attacks().abort();
         d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+        d.attacks().readyNow(); // the first tick may have begun a strafe, and no blow cuts one short
         d.invulnerableTime = 0;
         d.hurt(d.head, d.damageSources().playerAttack(p), 20);
         d.attacks().tickForTests(h.getLevel());

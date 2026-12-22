@@ -382,14 +382,6 @@ public final class YoungDragons {
         return entry != null && entry.state() == DomainState.ACTIVE;
     }
 
-    /** The living parent of {@code d}, if it is loaded; else null. */
-    @javax.annotation.Nullable
-    static ClusterDragon parent(ServerLevel end, YoungDragon d) {
-        DomainRegistry.Young y = d.domainKey() == 0 ? null : DomainRegistry.get(end.getServer()).young(d.domainKey());
-        ClusterDragon p = y == null ? null : ClusterFights.find(end, y.parentKey());
-        return p == null || !p.isAlive() ? null : p;
-    }
-
     /** Where the parent of {@code d} fell, as near as anyone here knows (its nest, over the horizon), if it was slain; else null. For an Eyas first seen after. */
     @javax.annotation.Nullable
     static net.minecraft.world.phys.Vec3 slainParent(ServerLevel end, YoungDragon d) {

@@ -133,7 +133,7 @@ public final class DragonAttackConfig {
     public static final Num LANE_CD = t("laneCharge", "cooldown", 200, 0, 12000, "Ticks before it is picked again.");
     public static final Num BS_TELE = t("breathSweep", "telegraphTicks", 30, 1, 400, "The long inhale, its head turned to the side it will start at and breath spilling down there.");
     public static final Num BS_HEIGHT = d("breathSweep", "hoverHeight", 12.0, 2.0, 64.0, "It hovers this high over the ground while it sweeps.");
-    public static final Num BS_DPS = d("breathSweep", "streamDps", 8.0, 0.0, 100.0, "Damage a second to anyone in the stream.");
+    public static final Num BS_DPS = d("breathSweep", "streamDps", 7.0, 0.0, 100.0, "Damage a second to anyone in the stream.");
     public static final Num BS_WIDTH = d("breathSweep", "streamWidth", 3.0, 0.5, 16.0, "The stream's width.");
     public static final Num BS_ARC = d("breathSweep", "arcDegrees", 120.0, 10.0, 360.0, "How far the stream turns.");
     public static final Num BS_LENGTH = d("breathSweep", "length", 22.0, 4.0, 64.0, "The stream's reach.");
@@ -182,7 +182,7 @@ public final class DragonAttackConfig {
     public static final Num DIVE_LOCK = t("starfallDive", "lockTicks", 20, 0, 400, "The trembling ground follows its target until this many ticks before the telegraph ends, then stays put: the moment to run.");
     public static final Num DIVE_WAVE_DELAY = t("starfallDive", "waveDelayTicks", 6, 0, 100, "The shock starts to run this long after it lands, so it can be seen coming.");
     public static final Num DIVE_WAVE = t("starfallDive", "waveTicks", 12, 1, 100, "The shock runs along the ground from innerRadius to outerRadius over this long; jump it.");
-    public static final Num DIVE_INNER = d("starfallDive", "innerDamage", 18.0, 0.0, 100.0, "Damage within innerRadius of where it lands.");
+    public static final Num DIVE_INNER = d("starfallDive", "innerDamage", 16.0, 0.0, 100.0, "Damage within innerRadius of where it lands.");
     public static final Num DIVE_INNER_R = d("starfallDive", "innerRadius", 6.0, 1.0, 32.0, "The inner radius.");
     public static final Num DIVE_OUTER = d("starfallDive", "outerDamage", 7.0, 0.0, 100.0, "Damage of the shock to anyone standing on the ground as it passes.");
     public static final Num DIVE_OUTER_R = d("starfallDive", "outerRadius", 10.0, 1.0, 32.0, "The outer radius.");
@@ -196,7 +196,7 @@ public final class DragonAttackConfig {
     public static final Num BAR_RISE = d("abyssBarrage", "lobRise", 6.0, 0.0, 64.0, "Each orb rises this high out of its mouth before it falls.");
     public static final Num BAR_WARN = t("abyssBarrage", "warnTicks", 30, 1, 400, "Each orb is spat this long before it lands, in sight the whole way, the ground trembling under it.");
     public static final Num BAR_SPACING = t("abyssBarrage", "spacingTicks", 5, 1, 100, "Orbs land this many ticks apart, in order.");
-    public static final Num BAR_DAMAGE = d("abyssBarrage", "orbDamage", 6.0, 0.0, 100.0, "Damage of an orb to anyone it lands on.");
+    public static final Num BAR_DAMAGE = d("abyssBarrage", "orbDamage", 5.0, 0.0, 100.0, "Damage of an orb to anyone it lands on.");
     public static final Num BAR_R = d("abyssBarrage", "orbRadius", 2.8, 0.5, 16.0, "How far round it an orb splashes.");
     public static final Num BAR_SPREAD = d("abyssBarrage", "spread", 10.0, 0.0, 64.0, "Orbs past one per fighter fall within this of a fighter.");
     public static final Num BAR_POOL_DPS = d("abyssBarrage", "poolDps", 2.0, 0.0, 100.0, "Damage a second in an orb's pool.");

@@ -69,8 +69,6 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     public static final int SOARING = 0, ESCORTING = 1, LANDING = 2, PERCHED = 3, HUNTING = 4, STOOPING = 5, FEEDING = 6, WINGING = 7, ASLEEP = 8, REARING = 9, LABOURING = 10;
     /** Ticks into its spit clip that the breath leaves its jaws. */
     private static final int SPIT_LEAD = 7;
-    /** Blocks from its jaws a fish must have come for them to snap at it. */
-    private static final double SNAP_AT = 8;
     /** Ticks between its looks at how a player moves. */
     private static final int STEP = 10;
 
@@ -104,7 +102,9 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     @Nullable private LivingEntity pending;
     private boolean again;
     /** How near the fish it falls on has come, and whether it has had its turn at leading as two fly together. */
-    private double nearest;
+    private double nearest, farthest;
+    /** Game time before which it does not growl at someone from its perch again. */
+    private long growlAgain;
     private boolean led;
     /** Who has caught its eye from its perch. */
     @Nullable private Player noticed;
@@ -630,7 +630,10 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         Player near = modeTicks % 10 == 0 ? within(server, SkyLifeConfig.waryDistance()) : null;
         if (near == null && mode() == PERCHED && modeTicks % 10 == 0) {
             Player p = within(server, SkyLifeConfig.noticeDistance());
-            if (p != null && noticed == null && !isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 3.0F, 0.75F);
+            if (p != null && noticed == null && !isSilent() && server.getGameTime() >= growlAgain) {
+                playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 3.0F, 0.75F);
+                growlAgain = server.getGameTime() + 400;
+            }
             noticed = p;
             if (p != null) drowsy = false; // no sleep with someone about
         }
@@ -694,6 +697,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         if (found == null) return false;
         prey = found;
         nearest = Double.MAX_VALUE;
+        farthest = 0;
         setMode(FEEDING, SkyLifeConfig.feedTicks());
         return true;
     }
@@ -722,8 +726,9 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         }
         Vec3 to = prey.position().subtract(mouth());
         nearest = Math.min(nearest, to.length());
-        if (nearest < SNAP_AT && to.length() > nearest + 2) { // past it: its jaws shut on nothing
-            misses++;
+        if (nearest == to.length() || farthest == 0) farthest = Math.max(farthest, nearest);
+        if (nearest < SkyLifeConfig.snapDistance() && farthest > nearest + 4 && to.length() > nearest + 2) { // past it: its jaws shut on nothing
+            misses++; // it had been closing in on it
             snap();
             leaveOff(server);
             return;

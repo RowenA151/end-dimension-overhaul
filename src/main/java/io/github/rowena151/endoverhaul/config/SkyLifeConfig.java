@@ -15,7 +15,7 @@ public final class SkyLifeConfig {
     private static final ModConfigSpec.IntValue[] DRAGON_CAP = new ModConfigSpec.IntValue[4], WYRM_CAP = new ModConfigSpec.IntValue[4], ELDER_CAP = new ModConfigSpec.IntValue[4];
     private static ModConfigSpec.IntValue DRAGON_EVERY, WYRM_EVERY, ELDER_EVERY, DRAGON_MIN, DRAGON_MAX, WYRM_MIN, WYRM_MAX, WYRM_SKEIN,
             ELDER_MIN, ELDER_MAX, DESPAWN, XP, CIRCLE_MIN, CIRCLE_MAX, OVER_MIN, OVER_MAX, SOAR_MIN, SOAR_MAX, PERCH_MIN, PERCH_MAX, ESCORT_RANGE, ESCORT_TICKS, VISIT_STILL, VISIT_TICKS,
-            ESCORT_RADIUS, WARY, NOTICE, AGGRO, ATTACK_EVERY, BREATHS, INHALE, REAR, STOOP_LOCK, MISS_TICKS, FURY_GAP, LANDMARK_RANGE, WYRM_FAR, TOP, WYRM_DRIFT, ELDER_FAR, OVER_PLAYER, HUNT_R, HUNT_H, HUNT_FAR, STOOP_MAX, BREATH_MIN, COOLDOWN;
+            ESCORT_RADIUS, WARY, NOTICE, SNAP, AGGRO, ATTACK_EVERY, BREATHS, INHALE, REAR, STOOP_LOCK, MISS_TICKS, FURY_GAP, LANDMARK_RANGE, WYRM_FAR, TOP, WYRM_DRIFT, ELDER_FAR, OVER_PLAYER, HUNT_R, HUNT_H, HUNT_FAR, STOOP_MAX, BREATH_MIN, COOLDOWN;
     private static ModConfigSpec.DoubleValue ELDER_CHANCE, SCALE, HEALTH, SPEED, HUNT_SPEED, STOOP_SPEED, STOOP_REACH, FURY, MISS_SPEED, DAMAGE, PERCH_CHANCE, NEST_CHANCE, ESCORT_CHANCE, SHED, WYRM_SPEED;
 
     private static ModConfigSpec.IntValue GUARD_RANGE, GUARDS;
@@ -69,6 +69,7 @@ public final class SkyLifeConfig {
         SHED = b.comment("Chance a sky dragon leaves a Dragon Scale on the perch it rises from.").defineInRange("dragonShedChance", 0.25, 0.0, 1.0);
         NOTICE = b.comment("Already this near its side it raises its head at them, growls once and watches them (0: it does not). One who sneaks gets nearer, for both (dragonMood.sneakShare).")
                 .defineInRange("dragonNoticeDistance", 28, 0, 256);
+        SNAP = b.comment("A fish that came this near its jaws and still got away: they snap shut on nothing (0: they do not).").defineInRange("dragonSnapDistance", 8, 0, 32);
         WARY = b.comment("A perched sky dragon rises when a player comes this near its side, and circles them (0: it stays).").defineInRange("dragonWaryDistance", 10, 0, 128);
         ESCORT_CHANCE = b.comment("Chance that a sky dragon done with a circle goes to look a player over, circling them.").defineInRange("dragonEscortChance", 0.35, 0.0, 1.0);
         ESCORT_RANGE = b.comment("Farthest a player may be for that, blocks.").defineInRange("dragonEscortRange", 128, 8, 512);
@@ -167,6 +168,7 @@ public final class SkyLifeConfig {
     public static int perchMin() { return i(PERCH_MIN, 400); }
     public static int perchMax() { return Math.max(perchMin(), i(PERCH_MAX, 1200)); }
     public static double shedChance() { return d(SHED, 0.25); }
+    public static int snapDistance() { return i(SNAP, 8); }
     public static int noticeDistance() { return i(NOTICE, 28); }
     public static int waryDistance() { return i(WARY, 10); }
     public static double escortChance() { return d(ESCORT_CHANCE, 0.35); }

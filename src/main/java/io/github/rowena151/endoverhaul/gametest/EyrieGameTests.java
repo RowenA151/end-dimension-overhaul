@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.gametest;
 
+import java.util.List;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
@@ -186,6 +187,7 @@ public final class EyrieGameTests {
         d.setNoAi(true);
         d.setPersistenceRequired();
         d.setFightOrigin(h.absolutePos(new BlockPos(2, 1, 2)).offset(0, 200, 0)); // no one is on its perch; high up, away from other tests' players
+        List.copyOf(h.getLevel().players()).forEach(o -> { if (o.distanceTo(d) < 128) o.discard(); }); // finished tests leave theirs lying about; this batch runs alone
         var p = h.makeMockServerPlayerInLevel();
         p.setShiftKeyDown(true);
         p.moveTo(d.getX() + 40, d.getY(), d.getZ());
@@ -212,6 +214,7 @@ public final class EyrieGameTests {
         ClusterDragon d = h.spawn(ModDragon.CLUSTER_DRAGON.get(), new BlockPos(2, 70, 2));
         d.setPersistenceRequired();
         d.setFightOrigin(h.absolutePos(new BlockPos(2, 1, 2)).offset(0, 200, 0));
+        List.copyOf(h.getLevel().players()).forEach(o -> { if (o.distanceTo(d) < 128) o.discard(); }); // finished tests leave theirs lying about; this batch runs alone
         var p = h.makeMockServerPlayerInLevel();
         p.getAbilities().instabuild = false;
         p.getAbilities().invulnerable = false;
