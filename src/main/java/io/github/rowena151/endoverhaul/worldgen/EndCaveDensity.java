@@ -317,7 +317,7 @@ public final class EndCaveDensity {
      * The caves themselves: negative is open. Far from any room it is 1, so the min with the island leaves the island.
      * Per block it reads only the interpolated room, fissure and chamber, the flat-cached gate and one roughness octave.
      */
-    public record Carve(DensityFunction room, DensityFunction fissure, DensityFunction chamber, DensityFunction gate) implements DensityFunction {
+    public record Carve(DensityFunction room, DensityFunction fissure, DensityFunction chamber, DensityFunction gate) implements CellFold {
         public static final MapCodec<Carve> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 DensityFunction.HOLDER_HELPER_CODEC.fieldOf("room").forGetter(Carve::room),
                 DensityFunction.HOLDER_HELPER_CODEC.fieldOf("fissure").forGetter(Carve::fissure),
@@ -333,6 +333,27 @@ public final class EndCaveDensity {
             Knobs k = knobs();
             SimplexNoise rough = n[3];
             return shape(k, rough, ctx.blockX(), ctx.blockY(), ctx.blockZ(), room, fissure.compute(ctx), chamber.compute(ctx), gate.compute(ctx));
+        }
+
+        @Override
+        public boolean foldsMax() {
+            return false;
+        }
+
+        @Override
+        public void fold(double[] a, Cell cell) {
+            Knobs k = knobs();
+            // no room at a corner this far out of the band (Room), so none between two such corners either
+            if (!k.enabled || cell.y0 >= k.maxY + 4 || cell.y0 + cell.h <= k.minY - 4) return;
+            double[] rooms = cell.scratch.length == a.length ? cell.scratch : (cell.scratch = new double[a.length]);
+            room.fillArray(rooms, cell.provider);
+            SimplexNoise[] n = null;
+            for (int i = 0; i < a.length; i++) {
+                if (rooms[i] <= 0) continue;
+                if (n == null && (n = activeNoise()) == null) return;
+                FunctionContext ctx = cell.provider.forIndex(i);
+                a[i] = Math.min(a[i], shape(k, n[3], ctx.blockX(), ctx.blockY(), ctx.blockZ(), rooms[i], fissure.compute(ctx), chamber.compute(ctx), gate.compute(ctx)));
+            }
         }
 
         @Override
