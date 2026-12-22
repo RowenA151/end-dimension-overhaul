@@ -100,7 +100,7 @@ ICONS = {
  'worn-end-stone':'item:endoverhaul:worn_end_stone', 'wyrm-egg':'item:endoverhaul:wyrm_egg',
  'wyrm-scale':'m:item/wyrm_scale', 'xp-altar':'item:endoverhaul:xp_altar', 'xp-bottle':'v:item/experience_bottle',
  'xp-orb':'orb',
- 'bucket':'v:item/bucket', 'water-bucket':'v:item/water_bucket', 'lead':'v:item/lead', 'shears':'v:item/shears', 'cobweb':'v:block/cobweb',
+ 'potion-invisibility':'potion:f6f6f6', 'brush':'v:item/brush', 'bucket':'v:item/bucket', 'water-bucket':'v:item/water_bucket', 'lead':'v:item/lead', 'shears':'v:item/shears', 'cobweb':'v:block/cobweb',
  'bellfish-bucket':'m:item/bellfish_bucket', 'tideray-bucket':'m:item/tideray_bucket', 'reedlance-bucket':'m:item/reedlance_bucket', 'deepwisp-bucket':'m:item/deepwisp_bucket',
 }
 # 3D block colour (the book's palette) -> [texture, tint]
