@@ -285,4 +285,52 @@ public final class LanternHollowGameTests {
                 "a roost broken without Silk Touch dropped something");
         h.succeed();
     }
+
+    /** A campfire under it calms it as a light does, and keeps its moths in at night. */
+    @GameTest(template = "empty5")
+    public static void aCampfiresSmokeCalmsARoost(GameTestHelper h) {
+        h.setBlock(ROOST, roost(3, 5));
+        BlockPos abs = h.absolutePos(ROOST);
+        h.assertFalse(MothRoostBlock.calm(h.getLevel(), abs), "a roost over nothing is calm");
+        // out of the light's reach (3), within the smoke's (5)
+        BlockPos fire = ROOST.below(4);
+        BlockState under = h.getLevel().getBlockState(h.absolutePos(fire));
+        h.getLevel().setBlockAndUpdate(h.absolutePos(fire), Blocks.CAMPFIRE.defaultBlockState());
+        boolean calm = MothRoostBlock.calm(h.getLevel(), abs);
+        h.getLevel().setBlockAndUpdate(h.absolutePos(fire), under);
+        h.assertTrue(calm, "smoke does not calm it");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void fireDrivesTheMothsOutOfARoostAndNoneGoBackIn(GameTestHelper h) {
+        h.setBlock(ROOST, roost(3, 2));
+        BlockPos abs = h.absolutePos(ROOST);
+        h.setBlock(ROOST.east(), Blocks.FIRE);
+        h.assertTrue(h.getBlockState(ROOST).is(ModUnder.MOTH_ROOST.get()) && h.getBlockState(ROOST).getValue(MothRoostBlock.MOTHS) == 0, "the moths stayed in the fire");
+        var out = h.getLevel().getEntitiesOfClass(ChorusMoth.class, new AABB(abs).inflate(3));
+        h.assertTrue(out.size() == 3, out.size() + " moths came out");
+        h.assertFalse(MothRoostBlock.enter(h.getLevel(), abs, out.get(0)), "a moth went into a burning roost");
+        out.forEach(net.minecraft.world.entity.Entity::discard);
+        h.setBlock(ROOST.east(), Blocks.AIR);
+        h.assertTrue(((net.minecraft.world.level.block.FireBlock) Blocks.FIRE).canCatchFire(h.getLevel(), abs, Direction.UP), "a roost does not burn");
+        h.succeed();
+    }
+
+    /** A dispenser's shears take a calm roost's dust, and a comparator reads how full it is. */
+    @GameTest(template = "empty5")
+    public static void aDispenserShearsARoost(GameTestHelper h) {
+        BlockPos disp = ROOST.east();
+        h.setBlock(ROOST, roost(1, 5));
+        h.setBlock(ROOST.below(), Blocks.END_ROD);
+        h.assertTrue(h.getBlockState(ROOST).getAnalogOutputSignal(h.getLevel(), h.absolutePos(ROOST)) == 5, "a comparator does not read the dust");
+        h.setBlock(disp, Blocks.DISPENSER.defaultBlockState().setValue(net.minecraft.world.level.block.DispenserBlock.FACING, Direction.WEST));
+        var be = (net.minecraft.world.level.block.entity.DispenserBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(disp));
+        be.setItem(0, new ItemStack(Items.SHEARS));
+        h.setBlock(disp.above(), Blocks.REDSTONE_BLOCK);
+        h.succeedWhen(() -> {
+            h.assertTrue(h.getBlockState(ROOST).getValue(MothRoostBlock.DUST) == 0, "the dispenser did not shear it");
+            h.assertTrue(be.getItem(0).getDamageValue() == 1, "the shears did not wear");
+        });
+    }
 }

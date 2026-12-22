@@ -49,6 +49,7 @@ public final class ModCaves {
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
             lines.add(Component.translatable("tooltip.endoverhaul.crawler_sac").withStyle(ChatFormatting.GRAY));
+            lines.add(io.github.rowena151.endoverhaul.nest.Nests.count(stack, "eggs", CrawlerSacBlock.EGGS, CrawlerSacBlock.FULL, CrawlerSacBlock.FULL));
         }
     });
 
