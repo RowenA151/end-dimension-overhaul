@@ -67,8 +67,9 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
     private int pounceCooldown = 30;
     /** Ticks it still lies sprawled after a missed pounce, and ticks it still runs from the one it pounced on. */
     private int sprawled, retreating;
-    /** Ticks in a row its prey has had it in view, and ticks its nerve stays broken after too long of that. */
+    /** Ticks its prey has had it in view (running down again while it looks away), and ticks its nerve stays broken after too long of that. */
     private int stared, bold;
+    private boolean watched;
     /** Clinging to a wall with its grip loosening (server side): it neither slides nor lets go until the warning ends. */
     private boolean hanging;
 
@@ -522,7 +523,7 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
         if (freeze <= 0 || !onGround() || isClimbing()) return false;
         LivingEntity t = getTarget();
         if (t != null && distanceToSqr(t) < 9) return false;
-        if (stared > 0 && bold <= 0) return true;
+        if (isStaredDown()) return true;
         return (tickCount + getId() * 7) % (burst + freeze) >= burst;
     }
 
@@ -542,7 +543,8 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
     private void feelGaze() {
         if (bold > 0) bold--;
         int nerve = CrawlerCombatConfig.gazeNerveTicks();
-        if (nerve <= 0 || !mindsTheGaze() || !(getTarget() instanceof Player p) || !inViewOf(p)) stared = 0;
+        watched = nerve > 0 && mindsTheGaze() && getTarget() instanceof Player p && inViewOf(p) && !isBright(blockPosition()); // light sends it running, watched or not
+        if (!watched) stared = Math.max(0, stared - 1); // a glance aside doesn't give it its nerve back
         else if (bold <= 0 && ++stared > nerve) {
             stared = 0;
             bold = CrawlerCombatConfig.gazeBoldTicks();
@@ -551,7 +553,7 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
 
     /** Is it holding still because its prey looks at it? */
     public boolean isStaredDown() {
-        return stared > 0 && bold <= 0;
+        return watched && bold <= 0;
     }
 
     @Override
