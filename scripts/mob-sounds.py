@@ -1002,11 +1002,21 @@ def _(R, v):
     return space(R, mix((rec("rock_scrape", 0.3, 0.6, 0.9), 0, 1), (rec("glass_a", 0.02, 0.4, 0.5), 0.38, 0.8), (rec("wet_shake_b", 0.08, 0.4, 0.55), 0.4, 0.7), (rec("chime_deep", 0.02, 1.8, 0.8, fade=(0.01, 1.4)), 0.45, 0.7), (rec("long_breath", 0.8, 1.0, 0.6, fade=(0.1, 0.8)), 0.4, 0.5)), 1.0, 0.24, 3000)
 
 
+@sound("threshold_keeper.coil", -16, 2, "Threshold Keeper draws its chain back")
+def _(R, v):
+    # links gathered up fast, tight at 0.55 s, when it lets fly (ChargeSounds)
+    links = mix((rec(["chain_up", "chain_down"][v], 0, 0.5, [(0, 0.85), (1, 1.15)]), 0, 1), (rec(["chain_down", "chain_up"][v], 0, 0.4, 1.2), 0.2, 0.8))
+    x = mix((links, 0, 1), (rec("rock_scrape", 0.2 + 0.3 * v, 0.5, [(0, 0.55), (1, 0.85)], fade=(0.1, 0.03)), 0, 0.5))[: n_of(0.6)]
+    return space(R, shape(x, [(0, 0.2), (0.5, 0.45), (0.92, 1), (1, 0.4)]), 0.3, 0.14, 2700)
+
+
 @sound("threshold_keeper.pull", -14, 3, "Threshold Keeper hauls its chain")
 def _(R, v):
-    p = [0.72, 0.66, 0.78][v]
-    return space(R, mix((rec(["chain_up", "chain_down", "chain_up"][v], 0, 0.7, p), 0, 1), (rec(["chain_down", "chain_up", "chain_down"][v], 0, 0.6, p * 0.9), 0.32, 0.8),
-                        (rec("rock_scrape", 0.2 + 0.3 * v, 0.8, 0.6), 0.05, 0.4), (rec("chain_drop", 0, 0.6, 0.65), 0.95, 0.8)), 0.8, 0.22, 2600)
+    # the chain flies out, bites at 0.45 s, when it hauls you in, and drags home
+    p = [0.95, 0.88, 1.02][v]
+    fly = mix((rec("chain_drop", 0, 0.4, p), 0, 0.5), (rec("swoosh", 0.55, 0.45, 0.9, fade=(0.05, 0.1)), 0, 0.5))[: n_of(0.45)]
+    return space(R, mix((fly, 0, 0.7), (hit("chain_drop", 0, 0.6, 0.6 * p), 0.45, 1), (hit("anvil_b", 0, 0.4, 0.5), 0.45, 0.4), (rec(["chain_up", "chain_down", "chain_up"][v], 0, 0.7, 0.7 * p), 0.52, 0.7),
+                        (rec("rock_scrape", 0.2 + 0.3 * v, 0.7, 0.6), 0.5, 0.4)), 0.8, 0.22, 2600)
 
 
 @sound("threshold_keeper.sweep", -14, 3, "Threshold Keeper swings wide")

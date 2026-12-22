@@ -4521,6 +4521,13 @@
       }
     ]
   },
+  "entity.threshold_keeper.coil": {
+    "subtitle": "subtitles.endoverhaul.entity.threshold_keeper.coil",
+    "sounds": [
+      "endoverhaul:entity/threshold_keeper/coil1",
+      "endoverhaul:entity/threshold_keeper/coil2"
+    ]
+  },
   "block.end_stone.break": {
     "sounds": [
       "endoverhaul:block/end_stone/break1",
