@@ -1,0 +1,110 @@
+package io.github.rowena151.endoverhaul.client;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.dragon.DragonArena;
+import io.github.rowena151.endoverhaul.gametest.HangingWatersSmoke;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import java.util.List;
+import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+/**
+ * Dev: {@code ENDOVERHAUL_TOUR_ONLY=perf} hovers for a while in a domain, by its dragon in a Dragon Storm, in the sky
+ * layer and at a Hanging Waters lake ({@code perf-storm}: only there), then flies out over fresh land, logging the server's mean and worst tick, the
+ * client's frames and what is loaded for each ({@code TOUR PERF} lines). Run it with
+ * {@code -PtourJvmArgs=-XX:StartFlightRecording=...} for where the time goes, and a small {@code -PtourSize} so that
+ * software rendering does not drown the client's own work.
+ */
+final class PerfTour {
+    private PerfTour() {}
+
+    /** Ticks to let a place load and settle, then to measure it. */
+    private static final int SETTLE = 400, MEASURE = 400;
+
+    private static MinecraftServer server;
+    private static long frames, frames0, nanos0;
+    private static String what;
+    private static List<String> only;
+
+    static void stops(MinecraftServer srv, ClusterLattice l, Cluster c, String end, List<String> onlys, VisualPassTour.Sink sink) {
+        server = srv;
+        only = onlys;
+        int e = l.settings().endScale();
+        int cx = c.centerX() * e, cz = c.centerZ() * e;
+        String cell = c.cell().i() + " " + c.cell().j() + " ";
+        NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Post ev) -> frames++);
+        spot(sink, "domain", "in a domain", List.of("effect give @s minecraft:night_vision infinite 0 true",
+                "effect give @s minecraft:resistance infinite 4 true"), () -> new double[] {cx + 2650, 110, cz - 1450, cx + 2600, 90, cz - 1400});
+        int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
+        spot(sink, "storm", "by the dragon in a Dragon Storm", List.of("time set 18000", "endoverhaul domain set " + cell + "active",
+                        "endoverhaul weather " + cell + "dragon_storm 600", "endoverhaul dragon " + cell + "spawn"),
+                () -> new double[] {perch[0] - 60, 130, perch[1] - 60, perch[0], 150, perch[1]});
+        spot(sink, "sky", "in the sky layer", List.of("endoverhaul weather " + cell + "clear 1"), () -> SkyLayerTour.spot(server, "roost"));
+        spot(sink, "waters", "at a Hanging Waters lake", List.of(), () -> {
+            var k = HangingWatersSmoke.nearestCairn(l);
+            return new double[] {k.x() + 30, k.floor() + 9, k.z() + 30, k.x(), k.floor() + 4, k.z()};
+        });
+        if (!skipped("fly")) sink.add("perf-fly", List.of(end + "tp @s " + (cx + 2650) + " 110 " + (cz - 1450) + " 30 25"), 600, () -> {
+            start("flying over fresh land");
+            ClientTour.eachTick(() -> {
+                var p = server.getPlayerList().getPlayers().get(0);
+                // 8 blocks a tick (about an elytra's top speed): a chunk every 2 ticks
+                p.teleportTo(server.getLevel(Level.END), p.getX() + 8, 110, p.getZ(), 30, 25);
+            });
+        });
+        if (!skipped("fly")) sink.add("perf-fly-done", List.of(), 5, PerfTour::report);
+    }
+
+    /** One place: go there and hover ({@code at}: x, y, z and the point to look at), let it settle, then measure. */
+    private static void spot(VisualPassTour.Sink sink, String name, String label, List<String> commands, Supplier<double[]> at) {
+        if (skipped(name)) return;
+        sink.add("perf-" + name + "-go", commands, SETTLE, () -> {
+            // not a spectator: nothing spawns round one
+            server.getPlayerList().getPlayers().get(0).setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            double[] a = at.get();
+            double dx = a[3] - a[0], dy = a[4] - a[1], dz = a[5] - a[2];
+            var p = server.getPlayerList().getPlayers().get(0);
+            p.teleportTo(server.getLevel(Level.END), a[0], a[1], a[2], (float) Math.toDegrees(Math.atan2(-dx, dz)), (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))));
+            p.getAbilities().flying = p.getAbilities().mayfly = true;
+            p.onUpdateAbilities();
+        });
+        sink.add("perf-" + name, List.of(), MEASURE, () -> start(label));
+        sink.add("perf-" + name + "-done", List.of(), 1, PerfTour::report);
+    }
+
+    private static boolean skipped(String name) {
+        return !only.contains("perf") && !only.contains("perf-" + name);
+    }
+
+    private static void start(String label) {
+        what = label;
+        frames0 = frames;
+        nanos0 = System.nanoTime();
+    }
+
+    private static void report() {
+        if (what == null) return;
+        long[] t = server.getTickTimesNanos();
+        double sum = 0, max = 0;
+        for (long v : t) {
+            sum += v / 1e6;
+            max = Math.max(max, v / 1e6);
+        }
+        double secs = (System.nanoTime() - nanos0) / 1e9;
+        long n = frames - frames0;
+        ServerLevel end = server.getLevel(Level.END);
+        int mobs = 0;
+        for (var ignored : end.getAllEntities()) mobs++;
+        EndOverhaul.LOGGER.info("TOUR PERF [{}]: server tick mean {} ms, worst {} ms (last {} ticks); client {} frames in {} s ({} ms a frame); {} entities, {} chunks, {} particles",
+                what, String.format("%.2f", sum / t.length), String.format("%.1f", max), t.length, n, String.format("%.1f", secs),
+                String.format("%.1f", secs * 1000 / Math.max(1, n)), mobs, end.getChunkSource().getLoadedChunksCount(), Minecraft.getInstance().particleEngine.countParticles());
+        what = null;
+    }
+}

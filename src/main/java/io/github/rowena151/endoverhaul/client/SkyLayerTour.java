@@ -50,11 +50,21 @@ final class SkyLayerTour {
     private static ClusterLattice lat;
     private static SkyLayout.Params p;
 
-    static void stops(MinecraftServer srv, List<String> onlys, VisualPassTour.Sink sink) {
+    private static void use(MinecraftServer srv) {
         server = srv;
         end = srv.getLevel(Level.END);
         lat = EndLattice.get(srv);
         p = SkyConfig.layout();
+    }
+
+    /** Where to stand (x, y, z) and look (x, y, z) in one of the sky biomes: "roost", "halo", "cradle" or "shoal". */
+    static double[] spot(MinecraftServer srv, String biome) {
+        use(srv);
+        return lifeSpot(biome);
+    }
+
+    static void stops(MinecraftServer srv, List<String> onlys, VisualPassTour.Sink sink) {
+        use(srv);
         sink.add("skyx-go", List.of("gamerule sendCommandFeedback false", "gamerule doDaylightCycle false", "gamerule doMobSpawning false",
                 "gamemode spectator @s", "time set noon", "weather clear", "effect clear @s minecraft:night_vision"), 40,
                 () -> Minecraft.getInstance().execute(() -> {

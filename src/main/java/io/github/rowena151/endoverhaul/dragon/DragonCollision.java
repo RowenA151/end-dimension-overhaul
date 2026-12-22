@@ -86,6 +86,11 @@ public final class DragonCollision {
 
     /** The collision shapes of every solid block in {@code area} (in world space), skipping empty sections and unloaded chunks. */
     public static List<VoxelShape> shapes(ClusterDragon d, AABB area) {
+        return shapes(d, area, List.of(area));
+    }
+
+    /** {@link #shapes(ClusterDragon, AABB)}, only those that may touch one of {@code near} (boxes inside {@code area}). */
+    private static List<VoxelShape> shapes(ClusterDragon d, AABB area, List<AABB> near) {
         Level level = d.level();
         List<VoxelShape> out = new ArrayList<>();
         int x0 = net.minecraft.util.Mth.floor(area.minX), x1 = net.minecraft.util.Mth.floor(area.maxX);
@@ -112,6 +117,7 @@ public final class DragonCollision {
                     for (int x = bx0; x <= bx1; x++)
                         for (int y = by0; y <= by1; y++)
                             for (int z = bz0; z <= bz1; z++) {
+                                if (!mayTouch(near, x, y, z)) continue;
                                 pos.set(x, y, z);
                                 BlockState state = chunk.getBlockState(pos);
                                 if (!solid(d, state, pos)) continue;
@@ -121,6 +127,13 @@ public final class DragonCollision {
                 }
             }
         return out;
+    }
+
+    /** Whether a block at (x, y, z) could touch one of {@code boxes}: its shape may stand half a block out of its cell (a fence's, a wall's). */
+    private static boolean mayTouch(List<AABB> boxes, int x, int y, int z) {
+        for (AABB b : boxes)
+            if (x - 0.5 <= b.maxX && x + 1.5 >= b.minX && y - 0.5 <= b.maxY && y + 1.5 >= b.minY && z - 0.5 <= b.maxZ && z + 1.5 >= b.minZ) return true;
+        return false;
     }
 
     /** Whether any of {@code boxes} overlaps any of {@code shapes}. */
@@ -194,8 +207,12 @@ public final class DragonCollision {
         double reach = Math.max(dims.nose(), dims.length() - dims.nose()) + dims.width();
         AABB area = new AABB(d.getX() - reach, d.getY(), d.getZ() - reach, d.getX() + reach, d.getY() + dims.height(), d.getZ() + reach)
                 .expandTowards(want).inflate(1.0);
-        List<VoxelShape> all = shapes(d, area);
-        List<AABB> boxes = hull(d, d.getX(), d.getY(), d.getZ(), was);
+        List<AABB> boxes = hull(d, d.getX(), d.getY(), d.getZ(), was), turned = yaw != was ? hull(d, d.getX(), d.getY(), d.getZ(), yaw) : boxes;
+        // The body is long and thin, so most of that square is out of its way: only what this move can sweep over counts.
+        List<AABB> swept = new ArrayList<>(boxes.size() * 2);
+        for (AABB b : boxes) swept.add(b.expandTowards(want).inflate(0.1));
+        if (turned != boxes) for (AABB b : turned) swept.add(b.expandTowards(want).inflate(0.1));
+        List<VoxelShape> all = shapes(d, area, swept);
         // what it already overlaps never holds it (spawned inside, or the switch flipped on in flight): it can fly out
         List<VoxelShape> hits = new ArrayList<>(all.size());
         boolean caught = false;
@@ -210,7 +227,6 @@ public final class DragonCollision {
             else hits.add(s);
         }
         if (yaw != was) {
-            List<AABB> turned = hull(d, d.getX(), d.getY(), d.getZ(), yaw);
             if (overlaps(turned, hits)) {
                 // the turn would swing its body into a wall: it keeps its heading this tick
                 d.setYRot(was);
