@@ -13,10 +13,10 @@ public final class OpenLandConfig {
     private OpenLandConfig() {}
 
     private static ModConfigSpec.DoubleValue RING_VOLUME, ISLET_MIN, ISLET_MAX, ISLET_SHARD, ISLET_ROOT, ISLET_ROOT_DEPTH, ISLET_TIP,
-            FAN_LEAN, CRACK_COVER, CRACK_WIDTH, CRACK_GLOW, CLUSTER_LEAN, STACK_COVER, STACK_BEDS, STACK_SCOUR,
+            FAN_LEAN, CRACK_COVER, CRACK_WIDTH, CRACK_GLOW, CLUSTER_LEAN, STACK_COVER, STACK_BEDS, STACK_SCOUR, RIDGE_COVER, RIDGE_CHANCE, RIDGE_MIN, RIDGE_MAX,
             CURL_H, CURL_COVER, TRACK_W, TRACK_COVER, CAIRN, CAIRN_FALLEN, CAIRN_LIT, GUST_DUST, GUST_SPEED, GUST_VOLUME, GUST_WASTES, GUST_OBSIDIAN, GUST_MARGIN, GUST_FRONT, GUST_BED, STACK_FIELD, STACK_LONE,
             LIFT_PUSH, LIFT_CLIMB, LIFT_REACH, LIFT_CARRY, LIFT_CARRY_PUSH, FIN, SPLIT, SPLIT_MIN, SPLIT_MAX, SPLIT_GAP, SPLIT_GLOW, SPLIT_HOARD, TRAIL, CAIRN_GREAT, PULSE_SPEED, THICKET_COVER, THICKET_LONE, THICKET_DENSITY;
-    private static ModConfigSpec.IntValue RING, RING_GAP, TRAIL_MOST, FAN_MIN_H, FAN_MAX_H, FAN_MIN, FAN_MAX, FAN_FLOW, CRACK_SCALE, CLUSTER_MIN_H, CLUSTER_MAX_H, CLUSTER_MIN, CLUSTER_MAX, WIND, STACK_SCALE,
+    private static ModConfigSpec.IntValue RING, RING_GAP, TRAIL_MOST, FAN_MIN_H, FAN_MAX_H, FAN_MIN, FAN_MAX, FAN_FLOW, CRACK_SCALE, CLUSTER_MIN_H, CLUSTER_MAX_H, CLUSTER_MIN, CLUSTER_MAX, WIND, STACK_SCALE, RIDGE_SCALE,
             CURL_LEN, CAIRN_RANGE, CAIRN_H, GUST_RANGE, GLINTS, GUST_PERIOD, FIN_MIN_H, FIN_MAX_H, PULSE_RANGE, CAIRN_GREAT_H, PULSE_PERIOD, PULSE_MOTES, THICKET_SCALE;
 
     static void define(ModConfigSpec.Builder b) {
@@ -45,6 +45,13 @@ public final class OpenLandConfig {
         STACK_LONE = b.comment("The same outside the fields.").defineInRange("loneDensity", 0.4, 0.0, 10.0);
         STACK_BEDS = b.comment("Share of a stack's beds that are Worn End Stone.").defineInRange("wornBeds", 0.28, 0.0, 1.0);
         STACK_SCOUR = b.comment("Length of the worn ground downwind of a stack, blocks (0: none).").defineInRange("scourLength", 6.0, 0.0, 12.0);
+        b.pop();
+        b.comment("Low ridges that wind has carved out of the End Wastes' ground: a blunt nose into it, a back running out downwind, a scoop round the nose.").push("ridges");
+        RIDGE_COVER = b.comment("Share of the land in ridge fields (0: no ridges); the rest lies open.").defineInRange("cover", 0.6, 0.0, 1.0);
+        RIDGE_SCALE = b.comment("Rough size of a ridge field, blocks.").defineInRange("scale", 120, 16, 4096);
+        RIDGE_CHANCE = b.comment("Chance of a ridge in each 30 by 15 blocks of a field.").defineInRange("chance", 0.75, 0.0, 1.0);
+        RIDGE_MIN = b.comment("Height of the smallest ridges' nose, blocks.").defineInRange("minHeight", 1.5, 0.5, 8.0);
+        RIDGE_MAX = b.comment("Height of the greatest ridges' nose, blocks.").defineInRange("maxHeight", 4.0, 0.5, 8.0);
         b.pop();
         b.comment("Gusts of that wind, seen as dust streaming over the ground and off the edges, and heard (client; looks and sound only).").push("gusts");
         GUST_DUST = b.comment("Specks of dust a tick round the player at the height of a gust on the Ribbons (0: none).").defineInRange("dust", 22.0, 0.0, 64.0);
@@ -156,6 +163,7 @@ public final class OpenLandConfig {
     public static double stackFieldDensity() { return get(STACK_FIELD, 2.4); }
     public static double stackLoneDensity() { return get(STACK_LONE, 0.4); }
     public static double stackBedShare() { return get(STACK_BEDS, 0.28); }
+    public static io.github.rowena151.endoverhaul.terrain.WindRidge.Settings ridges() { return new io.github.rowena151.endoverhaul.terrain.WindRidge.Settings(get(RIDGE_COVER, 0.6), get(RIDGE_SCALE, 120), get(RIDGE_CHANCE, 0.75), get(RIDGE_MIN, 1.5), get(RIDGE_MAX, 4.0), windDegrees()); }
     public static double stackScour() { return get(STACK_SCOUR, 6.0); }
 
     public static double gustDust() { return get(GUST_DUST, 22.0); }

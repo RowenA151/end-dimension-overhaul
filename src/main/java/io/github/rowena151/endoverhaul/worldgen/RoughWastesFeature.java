@@ -7,7 +7,10 @@ import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
 import io.github.rowena151.endoverhaul.registry.ModFluids;
+import io.github.rowena151.endoverhaul.terrain.WindRidge;
 import io.github.rowena151.endoverhaul.terrain.WindStack;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
@@ -23,7 +26,7 @@ import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 
 /**
  * Rough terrain outside the domains (v2 ecosystem plan, "Rougher terrain in the Wastes"): once per chunk, before
- * anything else decorates it, islands are sheared (one side of a cut lifted 2-6 blocks), slopes come out stepped, a
+ * anything else decorates it, islands are sheared (one side of a cut lifted 2-6 blocks), slopes come out stepped, low ridges lie along the wind, a
  * wind-worn stack may stand on top with a hanging spire underneath, and in the deep Wastes a crater may hold a void-tear
  * pool. How rough depends on the zone: domains are smooth (the grove never runs this), the First Margin a little, the
  * Wastes more, the deep Wastes most.
@@ -78,15 +81,16 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
         EndZones.Zone zone = zone(lattice, x0 + 8, z0 + 8);
         double rough = roughness(zone);
         if (rough <= 0) return false;
-        // Leave structures' ground alone: this chunk and its neighbours must carry no structure reference.
+        int minY = level.getMinBuildHeight(), maxY = Math.min(level.getMaxBuildHeight() - 1, io.github.rowena151.endoverhaul.config.SkyConfig.groundCeiling()); // the ground only: the sky layer is drawn after (docs/22)
+        // Leave structures' ground alone: this chunk and its neighbours must carry no structure reference. (A wind ridge
+        // keeps clear of the building itself instead, or one would end in a straight wall where these chunks begin.)
         for (int i = -1; i <= 1; i++)
             for (int j = -1; j <= 1; j++) {
                 if (!level.hasChunk(cx + i, cz + j)) continue;
                 ChunkAccess c = level.getChunk(cx + i, cz + j);
-                if (!c.getAllReferences().isEmpty() || !c.getAllStarts().isEmpty()) return false;
+                if (!c.getAllReferences().isEmpty() || !c.getAllStarts().isEmpty()) return ridges(level, lattice, x0, z0, minY, maxY) && prime(level, cx, cz);
             }
         long seed = lattice.seed();
-        int minY = level.getMinBuildHeight(), maxY = Math.min(level.getMaxBuildHeight() - 1, io.github.rowena151.endoverhaul.config.SkyConfig.groundCeiling()); // the ground only: the sky layer is drawn after (docs/22)
         // V1-J: a lifted island's cliffs are already the rough ground; shears and steps would only shred them
         boolean lifted = TallTerrainDensity.liftedIn(lattice, cx, cz);
         // 1.0.0: nor under the Inverted Shelf's hanging range, which a shear would lift whole (spires, shelves and all)
@@ -94,7 +98,7 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
         if (sheared) STATS.incrementAndGet(0);
         boolean stepped = !lifted && terrace(level, seed, x0, z0, rough, minY);
         if (stepped) STATS.incrementAndGet(1);
-        boolean changed = sheared | stepped;
+        boolean changed = sheared | stepped | ridges(level, lattice, x0, z0, minY, maxY);
         // Per-chunk features roll from the seed and the chunk, not the decorator's random: same world, same spires.
         RandomSource r = RandomSource.create(seed ^ (cx * 341873128712L + cz * 132897987541L) ^ 0x2545F4914F6CDD1DL);
         if (zone == EndZones.Zone.DEEP && r.nextDouble() < EndOverhaulConfig.roughCraterChance() * rough)
@@ -108,11 +112,17 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
             STATS.incrementAndGet(3);
             changed = true;
         }
-        // Features later in this chunk find the ground by the world-gen heightmaps, which a block change at this stage
-        // no longer updates: bring them up to the cut and lifted terrain, or they set things in the air or buried.
-        if (changed) net.minecraft.world.level.levelgen.Heightmap.primeHeightmaps(level.getChunk(cx, cz),
+        return changed && prime(level, cx, cz);
+    }
+
+    /**
+     * Features later in this chunk find the ground by the world-gen heightmaps, which a block change at this stage
+     * no longer updates: brings them up to the changed terrain, or they set things in the air or buried.
+     */
+    private static boolean prime(WorldGenLevel level, int cx, int cz) {
+        net.minecraft.world.level.levelgen.Heightmap.primeHeightmaps(level.getChunk(cx, cz),
                 java.util.EnumSet.of(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG));
-        return changed;
+        return true;
     }
 
     /** Whether (x, z) lies in a field of wind-worn stacks. */
@@ -239,6 +249,67 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
                 if (top > cut) changed = true;
             }
         return changed;
+    }
+
+    // ---- wind ridges ----
+
+    /** The End Wastes' ridges ({@link WindRidge}) that reach into this chunk, carved on the ground as it lies. */
+    private static boolean ridges(WorldGenLevel level, ClusterLattice lattice, int x0, int z0, int minY, int maxY) {
+        WindRidge.Settings set = OpenLandConfig.ridges();
+        if (set.cover() <= 0) return false;
+        List<WindRidge> near = new ArrayList<>();
+        WindRidge.near(set, lattice.seed(), x0 + 8, z0 + 8, WindRidge.REACH + 12, near);
+        near.removeIf(r -> Math.max(Math.abs(r.x() - x0 - 8), Math.abs(r.z() - z0 - 8)) > WindRidge.REACH + 8 || !stands(level, lattice, r));
+        if (near.isEmpty()) return false;
+        long seed = lattice.seed();
+        BlockState stone = Blocks.END_STONE.defaultBlockState(), worn = io.github.rowena151.endoverhaul.registry.ModLith.WORN_END_STONE.get().defaultBlockState(),
+                slab = io.github.rowena151.endoverhaul.registry.ModEndStone.END_STONE_SLAB.get().defaultBlockState(), air = Blocks.AIR.defaultBlockState();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        boolean changed = false;
+        for (int x = x0; x < x0 + 16; x++)
+            for (int z = z0; z < z0 + 16; z++) {
+                int up = 0, down = 0;
+                for (WindRidge r : near) {
+                    int h = r.halves(x, z);
+                    up = Math.max(up, h);
+                    down = Math.min(down, h);
+                }
+                if (up == 0 && down == 0) continue;
+                int top = top(level, p, x, z, minY, maxY);
+                if (top < minY || top + 1 + up / 2 > maxY || !level.getBlockState(p.set(x, top, z)).is(Blocks.END_STONE)) continue;
+                boolean thick = true; // an island's rim and a ledge over a cave stay as they are
+                for (int k = 1; k <= 3 && thick; k++) thick = level.getBlockState(p.set(x, top - k, z)).is(Blocks.END_STONE);
+                if (!thick) continue;
+                if (up > 0) {
+                    for (int k = 1; k <= up / 2; k++) level.setBlock(p.set(x, top + k, z), k < up / 2 && WindStack.bed(seed, x, top + k, z, OpenLandConfig.stackBedShare()) ? worn : stone, 2);
+                    if ((up & 1) == 1) level.setBlock(p.set(x, top + 1 + up / 2, z), slab, 2);
+                } else level.setBlock(p.set(x, top, z), down == -1 ? slab : air, 2);
+                changed = true;
+            }
+        return changed;
+    }
+
+    /**
+     * Whether a ridge stands: all of it in the End Wastes, off a Ragwing's nest and a cave's way in, and clear of any
+     * structure. It asks the starts round its own middle, which every chunk it crosses can see, so they all agree.
+     */
+    public static boolean stands(net.minecraft.world.level.LevelReader level, ClusterLattice lattice, WindRidge r) {
+        int x = (int) Math.floor(r.x()), z = (int) Math.floor(r.z()), reach = WindRidge.REACH + 4;
+        if (!inWastes(lattice, r)) return false;
+        if (EyrieGen.onWildNest(lattice.seed(), x - reach, z - reach, x + reach, z + reach, 2)) return false;
+        if (CaveBiomeDensity.sites(lattice).nearMouth(x, z, reach)) return false;
+        return !RibbonEdgeFeature.built(level, x, z, reach);
+    }
+
+    /** Whether the End Wastes lie under and all round a ridge. */
+    public static boolean inWastes(ClusterLattice lattice, WindRidge r) {
+        int x = (int) Math.floor(r.x()), z = (int) Math.floor(r.z()), reach = WindRidge.REACH + 4;
+        for (int i = -1; i <= 1; i++)
+            for (int j = -1; j <= 1; j++) {
+                EndZones.Zone zone = zone(lattice, x + i * reach, z + j * reach);
+                if (zone != EndZones.Zone.WASTES && zone != EndZones.Zone.DEEP) return false;
+            }
+        return true;
     }
 
     // ---- craters ----
