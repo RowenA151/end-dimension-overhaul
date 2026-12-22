@@ -88,10 +88,13 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
 
 | Most near a player | High Roost | Halo | Wyrm Cradle | Shoals |
 |---|---|---|---|---|
-| Sky Dragons | 3 | 2 | 2 | 2 |
+| Sky Dragons | 1 | 1 | 1 | 1 |
 | Wyrms | 5 | 4 | 8 | 4 |
 | Elder Wyrms (rare) | 1 | 0 | 1 | 0 |
 
+- **How rare a dragon is** (Rowen, 2026-12-22: "fewer dragons", four had been seen at once): one at a time. With none about, each
+  `dragonInterval` 200 ticks has a `dragonChance` 0.08 of bringing one, so about two minutes apart; `dragonCoupleChance` 0.15 of those are
+  a pair, the only way to see two. Dragons in chunks that no longer tick count too: they used not to, which is how four gathered.
 - **Sky Dragon** (`sky_dragon`, `SkyDragon`): a grown dragon at `dragonScale` 0.8 of the Eyrie dragon (a wild one is 0.6),
   on the wild dragon's rig, with a storm-blue hide and stars in its wings (`scripts/dragon-age-textures.py`,
   `glow-textures.py`). It appears 48-144 blocks off, the farthest ticking spot first, so it flies in rather than pops up.
@@ -177,6 +180,10 @@ Rowen, 2026-12-22: the dragon domain's clouds in the sky biomes too, at random, 
   `winds` 3 cross the sky at about `windSpeed` 0.07 b/t, each with at most one bank per `bankCell` 350 square at `bankChance` 0.75.
 - Each bank also climbs and sinks through the whole layer (foot at y 308-412, `bankClimbTicks` 24000 up and back), so banks
   hang at every height; it gathers and thins away over `bankLifeTicks` 36000 and is rolled again elsewhere.
+- **The storm sea** (Rowen, 2026-12-22: "domain clouds up top even when not in a domain, its the land of the dragons"): the domain's
+  storm deck under every sky biome, over a living domain or not. The same banks, broad and close (`seaCell` 150 at `seaChance` 0.95),
+  their feet at y 300-310 and their towers standing up to about 360 among the islands, with rents that show the veil. Its boxes grow
+  coarser from `seaDetail` 0.5 of the drifting banks' distance on, at most `seaDrawMax` 40 banks are drawn, and `sea` turns it off.
 - A pure function of game time, the same for every player, nothing sent. The server can ask `SkyBanks.density(x, y, z, time, params)`.
 - They touch nothing (no effect, no damage); inside one the storm's violet fog closes to `bankFogDistance` 40. Seen only from
   over the Starveil. Clouds: Off hides them, Fast thins them.
@@ -193,7 +200,7 @@ anyway. Not built.
 ## Life in the open air (`skylife`, Rowen 2026-12-22)
 Creatures that need no land, each group in its own patch of air (`SkyHome`). `SkySpawner` places them near players over the
 veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder Perch. Every number is in `SkyFlyersConfig`.
-- **Skyray** (`Skyfish`, `School`): a small manta, in wedges of a dozen or so. **Moonfish**: a see-through bubble with a small
+- **Skyray** (`Skyfish`, `School`): a small manta, in packs of 12 to 16 that fly as one V, `skyraySpacing` apart: each follows the path the first one took, so a turn runs back through the pack; the V narrows where islands crowd it and closes up when one is lost. **Moonfish**: a see-through bubble with a small
   fish in it, in round clouds. A school swims a loop of its patch, turns from islands, and scatters from anything in
   `#endoverhaul:skyfish_flee` (dragons, Wyrms) or when one is hit. These and the Skylance are in `#endoverhaul:sky_prey`. Phantom Membrane, sometimes.
 - **Skylance** (Rowen 2026-12-22: "maybe one more high and low fish type"): the high one. A silver blade with a long bill and a tall sail,
@@ -201,7 +208,11 @@ veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder
 - **Gloamfish**: the low one. Small, near-black, with a pale lamp on a stalk; only in the deep void, only along its undertows. Glow Ink Sac, sometimes.
 - **What a school is for** (`Slipstream`): glide with three or more within 9 blocks and Skyrays push you on, Moonfish lift you,
   Skylances push you on while you look up. Three Gloamfish slow a fall in the deep void, gliding or not.
-  The school closes in round a glider inside its patch.
+  It shows (Rowen, 2026-12-22: "give an effect so its obvious"): Skyrays give **Slipstream** and Moonfish **Buoyancy**, status effects that last
+  `carryTicks` past the school, and `client/CarryView` draws threads of light off your wingtips and theirs, or their bubbles streaming up
+  round you, with a sound as they take hold and, for Slipstream, a wider view (`carryView`).
+  A school lives its own life (Rowen: "the damn mentas just follow you"): it never turns after a glider. One flying its way
+  within `escortRange` it hurries along beside, on its own loop, for `companyTicks` 120 at most, then not again for `companyRest` 900.
 - **Migration** (`migration/`, config `migration`, Rowen 2026-12-22: "long distance migration patterns baked into the map so the
   player can use those (for the rays) the fish can have shorter ones"). Routes come from the seed alone (`MigrationMap`), planned
   off the server thread and bent clear of every island (`RouteFinder`, dynamic programming over places beside and over the line).
@@ -222,7 +233,8 @@ veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder
     as pale streaks; the bare eye gets only a small puff of wind now and then within `puffRange` 22 (Rowen 2026-12-22: "make sure migration
     routes arent visible without first sight", "maybe some tiny effects ... but not the whole path"). `/endoverhaul locate migration` finds the nearest.
 - **Onlooker flocks**: one full-size eye and small ones (0.4 to 0.7) circling together. They keep experience like any Onlooker.
-- **Puffwisp drifts**: 30% have a giant, 5 to 9 times the size. It throws up what lands on it (sneak to sink through), spares
+- **Puffwisp drifts**: 6 to 10, the plain ones 0.5 to 1.3 in size, 75% with one or two giants (`giantChance`, `giantsMax`), 5 to 9 times the size. A giant throws up what lands on it (sneak to sink through) and any glider
+  who flies into its sac, still gliding (`glideBounce`, Rowen: "big jellys let you elyra bounce"; about 30 blocks up), spares
   the fall, and pops into 8 more Breath Gel. No lead, no breeding.
 - **Wandering Liths** (`lith/LithRoute`, `SkyRoutes`): the sky is cut into 448-block squares, most with one Lith, on a
   closed winding loop about 1100 to 1700 blocks round that calls at 2 to 5 islands and climbs over the rest. Planned from the

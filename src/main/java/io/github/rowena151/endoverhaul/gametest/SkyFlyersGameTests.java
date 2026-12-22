@@ -60,6 +60,15 @@ public class SkyFlyersGameTests {
         then.run();
     }
 
+    /** Runs {@code each} every {@code step} ticks, {@code times} times, then {@code end}. One at a time: many at once, added from a running step, break the test's own list of them. */
+    private static void every(GameTestHelper h, int step, int times, Runnable each, Runnable end) {
+        h.runAfterDelay(step, () -> {
+            each.run();
+            if (times > 1) every(h, step, times - 1, each, end);
+            else end.run();
+        });
+    }
+
     private static void hold(GameTestHelper h, boolean on) {
         var c = new net.minecraft.world.level.ChunkPos(h.absolutePos(net.minecraft.core.BlockPos.ZERO));
         for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) h.getLevel().setChunkForced(c.x + x, c.z + z, on);
@@ -283,22 +292,20 @@ public class SkyFlyersGameTests {
             int[] near = {0};
             double[] gone = {0};
             Vec3[] was = {middle(pack)};
-            for (int t = 100; t <= 400; t += 10)
-                h.runAfterDelay(t, () -> {
-                    p.setPos(at);
-                    p.startFallFlying();
-                    Vec3 now = middle(pack);
-                    gone[0] += now.distanceTo(was[0]);
-                    was[0] = now;
-                    if (now.distanceTo(at) < 8) near[0]++;
-                });
-            h.runAfterDelay(402, () -> {
+            h.runAfterDelay(90, () -> every(h, 10, 31, () -> {
+                p.setPos(at);
+                p.startFallFlying();
+                Vec3 now = middle(pack);
+                gone[0] += now.distanceTo(was[0]);
+                was[0] = now;
+                if (now.distanceTo(at) < 8) near[0]++;
+            }, () -> {
                 h.assertTrue(near[0] < 20, "the pack hung round the glider in " + near[0] + " of 31 looks");
                 h.assertTrue(gone[0] > 30, "it went only " + gone[0] + " blocks on its way");
                 pack.forEach(Entity::discard);
                 p.discard();
                 done(h);
-            });
+            }));
         });
     }
 
