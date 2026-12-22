@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # A survival bot plays the End (client/PlayTour) and writes down what a player hears, sees and is hit by.
 # Usage: scripts/play.sh <scene> ...   scenes: arrive, domain, fight (fight2 towers down, fight3 nearly dead, fighttower up a tower,
-# fightglide on an elytra), keeper, trial_<arena> (trial_chain_forge ..., see dungeon/ArenaStyle; with
-# _careful on the end it steps out of the warnings on the ground, with _iron it wears plain iron), a structure's name (end_city, first_well ...), or any End biome's name (end_wastes, high_roost ...)
+# fightglide on an elytra), keeper (keeper2, keeper3: other halls), trial_<arena> (trial_chain_forge ..., see dungeon/ArenaStyle; with
+# _careful on the end it backs off from wind-ups, with _iron it wears plain iron), a structure's name (end_city, first_well ...), or any End biome's name (end_wastes, high_roost ...)
 # Each scene lands in run-tour/play/<scene>/: log.tsv (game time, kind, what), five frames a second, and sheet.jpg (one frame
 # every 5 seconds). Needs a tour world: scripts/tour.sh makes one (or copy one to run-tour/saves/tour).
 # PLAY_AUDIO=1 also keeps what the game sounded like, as play/audio.wav for the whole run.
@@ -31,7 +31,7 @@ play() {
   TOUR_KEEP_WORLD=1 TOUR_GRADLE_ARGS="-PtourSize=640x360 ${TOUR_GRADLE_ARGS:-}" scripts/tour.sh "play-go,$(printf 'play-%s,' "$@")play-done"
 }
 walks=()
-for s in "$@"; do case $s in fight*|keeper*) play "$s" ;; *) walks+=("$s") ;; esac; done
+for s in "$@"; do case $s in fight*|*_careful) play "$s" ;; *) walks+=("$s") ;; esac; done
 [ ${#walks[@]} = 0 ] || play "${walks[@]}"
 for s in "$@"; do
   d=run-tour/play/$s

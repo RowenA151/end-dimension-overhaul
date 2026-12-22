@@ -5,9 +5,11 @@ import io.github.rowena151.endoverhaul.command.LocateStructures;
 import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
 import io.github.rowena151.endoverhaul.dragon.DragonArena;
+import io.github.rowena151.endoverhaul.entity.ThresholdKeeper;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.skylayer.SkyGround;
@@ -39,6 +41,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.level.ClipContext;
@@ -66,7 +69,7 @@ final class PlayTour {
     private static final String END = "execute in minecraft:the_end run ";
     private static final int FRAME_EVERY = 4;
     private static final double EDGE = 4;
-    /** On a scene's name: the bot steps out of the warnings on the ground, once it has had {@link #NOTICE} ticks to see them. */
+    /** On a scene's name: the bot backs off from a creature winding up close to it, once it has had {@link #NOTICE} ticks to see them. */
     private static final String CAREFUL = "_careful";
     private static final int NOTICE = 6;
     /** On a scene's name: plain iron armour and sword. */
@@ -93,6 +96,9 @@ final class PlayTour {
     private static volatile Vec3 perched;
     private static int downTicks, unreached;
     private static volatile boolean careful;
+    /** For a careful bot: where the nearest creature is that is about to strike it; null if none. */
+    private static volatile Vec3 threat;
+    private static int threatTicks;
     /** The Trial Core of the arena being played, or null. */
     private static TrialCoreBlockEntity core;
     private static String lastTrial = "";
@@ -139,7 +145,8 @@ final class PlayTour {
                     perched = home.add(0, 45, 0);
                 }, 2000, Bot.GLIDE);
                 // the Threshold Keeper in its hall
-                case "keeper", "keeper_careful" -> scene(sink, scene, () -> keeper(ax, az), 2400, Bot.HUNT);
+                case "keeper", "keeper2", "keeper3", "keeper_careful", "keeper2_careful", "keeper3_careful" ->
+                        scene(sink, scene, () -> keeper(ax, az, scene.startsWith("keeper2") ? 1 : scene.startsWith("keeper3") ? 2 : 0), 1700, Bot.HUNT);
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
                 default -> {
                     // an arena of each kind, its Trial Core started as the bot comes in: trial_chain_forge ...
@@ -188,6 +195,7 @@ final class PlayTour {
             p.fallDistance = 0;
             roll(scene);
             careful = scene.contains(CAREFUL);
+            if (scene.startsWith("keeper")) fresh(p);
             if (core != null) EndOverhaul.LOGGER.info("PLAY trial started: {}", core.tryStart(p, net.minecraft.world.item.ItemStack.EMPTY));
             bot = how;
         });
@@ -318,10 +326,10 @@ final class PlayTour {
         return false;
     }
 
-    /** In the nearest Keeper's dungeon to the spawn cluster, across the hall from its post. */
-    private static void keeper(int ax, int az) {
+    /** In the {@code nth} nearest Keeper's dungeon to the spawn cluster (0: the nearest), across the hall from its post. */
+    private static void keeper(int ax, int az, int nth) {
         var holder = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getHolderOrThrow(KeeperDungeonStructure.KEY);
-        for (var hit : LocateStructures.nearest(end, holder, new BlockPos(ax, 64, az), 1, 24000)) {
+        for (var hit : LocateStructures.nearest(end, holder, new BlockPos(ax, 64, az), nth + 1, 24000).stream().skip(nth).toList()) {
             var chunk = end.getChunk(hit.pos().getX() >> 4, hit.pos().getZ() >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS);
             var start = end.structureManager().getStartForStructure(net.minecraft.core.SectionPos.bottomOf(chunk), holder.value(), chunk);
             if (start == null || !start.isValid() || !(start.getPieces().get(0) instanceof KeeperDungeonPiece piece)) continue;
@@ -331,6 +339,16 @@ final class PlayTour {
             return;
         }
         EndOverhaul.LOGGER.warn("PLAY no Keeper's dungeon");
+    }
+
+    /** A Keeper saved with the world keeps the strength it was made with: gives the ones about the player the config's. */
+    private static void fresh(ServerPlayer p) {
+        for (ThresholdKeeper k : end.getEntitiesOfClass(ThresholdKeeper.class, p.getBoundingBox().inflate(32))) {
+            k.getAttribute(Attributes.MAX_HEALTH).setBaseValue(EndOverhaulConfig.keeperHealth());
+            k.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(EndOverhaulConfig.keeperAttack());
+            k.setHealth(k.getMaxHealth());
+            EndOverhaul.LOGGER.info("PLAY Keeper health {}, attack {}", k.getMaxHealth(), EndOverhaulConfig.keeperAttack());
+        }
     }
 
     /** On a floor about {@code away} from {@code at} and near its height, facing it; the bot then stays about there. */
@@ -461,6 +479,7 @@ final class PlayTour {
     /** The dragon's attack, phase and health, whenever they change. */
     private static void dragonTick() {
         if (log == null) return;
+        threat = careful ? winding(player()) : null;
         if (core != null) {
             String now = core.run().phase() + " wave " + core.run().wave() + " mobs " + core.liveMobs().size();
             if (!now.equals(lastTrial)) note("TRIAL", now);
@@ -478,6 +497,18 @@ final class PlayTour {
         lastDragon = now;
         if (d.getHealth() != lastDragonHealth) note("DRAGON_HP", String.format("%.1f / %.0f", d.getHealth(), d.getMaxHealth()));
         lastDragonHealth = d.getHealth();
+    }
+
+    /** The nearest creature within 7 blocks of the player that has been winding up a blow for {@link #NOTICE} ticks. */
+    private static Vec3 winding(ServerPlayer p) {
+        Mob near = null;
+        for (Mob m : end.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(7), Mob::isAlive)) {
+            boolean up = m instanceof ThresholdKeeper k ? k.isWindingUp() || k.isPunching()
+                    : WindUp.of(m);
+            if (up && (near == null || m.distanceToSqr(p) < near.distanceToSqr(p))) near = m;
+        }
+        threatTicks = near == null ? 0 : threatTicks + 1;
+        return threatTicks > NOTICE ? near.position() : null;
     }
 
     private static void roll(String scene) {
@@ -604,10 +635,10 @@ final class PlayTour {
 
     /** Goes after every monster about, the nearest first, and keeps to the arena it was put in. */
     private static void hunt(Minecraft mc, LocalPlayer me) {
-        Vec3 out = careful ? TelegraphMark.wayOut(me.position(), NOTICE) : null;
-        if (out != null) {
+        Vec3 from = threat;
+        if (from != null) {
             mc.options.keyUse.setDown(false);
-            heading = yawTo(me, me.position().add(out));
+            heading = yawTo(me, me.position().scale(2).subtract(from));
             aim(me, heading, 6, 0.6F);
             walk(mc, me, heading);
             return;
