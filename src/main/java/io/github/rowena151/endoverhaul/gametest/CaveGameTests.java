@@ -261,6 +261,7 @@ public final class CaveGameTests {
                     level.setBlockAndUpdate(box.offset(dx, dy, dz), dx == 1 && dy == 1 && dz == 1 ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState());
         BlockPos sac = box.offset(0, 1, 1), inside = box.offset(1, 1, 1);
         level.setBlockAndUpdate(sac, ModCaves.CRAWLER_SAC.get().defaultBlockState());
+        level.setBlockAndUpdate(sac.west(), Blocks.STONE.defaultBlockState()); // a sac lets light through
         String[] result = {null};
         h.succeedWhen(() -> {
             if (result[0] == null) {

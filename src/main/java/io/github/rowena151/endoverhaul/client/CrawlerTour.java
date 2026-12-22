@@ -34,6 +34,8 @@ final class CrawlerTour {
         row(sink, x, y, z, "chorus_crawler", 1.5, "scurry", "idle_scan", "idle_settle", "weave", "swell");
         List<String> nests = new ArrayList<>(List.of("kill @e[type=!player]", "time set noon"));
         String[] at = {"crawler_sac", "chime_nest", "chime_nest[egg=true]", "chorus_nest[full=true,crawlers=2,fill=5]"};
+        nests.add(OW + String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", x - 5, y + 2, z + 6, x + 7, y + 4, z + 7));
+        nests.add(OW + String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:end_stone", x - 5, y + 2, z + 7, x + 7, y + 4, z + 7));
         for (int i = 0; i < 4; i++) nests.add(OW + String.format(Locale.ROOT, "setblock %d %d %d endoverhaul:%s", x - 4 + i * 2, y + 2, z + 7, at[i]));
         for (int i = 0; i < 2; i++) {
             nests.add(OW + String.format(Locale.ROOT, "setblock %d %d %d minecraft:end_stone", x + 4 + i * 2, y + 4, z + 6));
