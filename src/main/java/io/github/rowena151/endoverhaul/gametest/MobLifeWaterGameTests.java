@@ -306,7 +306,7 @@ public class MobLifeWaterGameTests {
         h.runAfterDelay(5, () -> h.assertTrue(Onlooker.hear(h.getLevel(), at, 24, 60) >= 1, "it is deaf"));
         h.succeedWhen(() -> {
             Vec3 to = at.subtract(o.getEyePosition()).normalize();
-            h.assertTrue(o.tickCount > 5 && o.getViewVector(1).dot(to) > 0.9, "it looks elsewhere");
+            h.assertTrue(o.tickCount > 5 && o.getViewVector(1).dot(to) > 0.9, "it looks elsewhere: " + o + " aged " + o.tickCount + ", " + o.getViewVector(1).dot(to));
             clear(h);
         });
     }
