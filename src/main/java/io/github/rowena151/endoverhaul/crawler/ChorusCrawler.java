@@ -88,9 +88,11 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     private boolean walkable;
     private int stuckTicks, repathTicks;
     private double lastGoalDist;
-    /** Ticks its grip on the stalk still lasts: whatever holds it there renews it every tick. */
+    /** Ticks a grip on the stalk lasts unless renewed: enough to outlast a goal's last ticks. */
+    private static final int GRIP = 5;
+    /** Ticks its grip still lasts: whatever holds it there renews it every tick. */
     private int gripTicks;
-    /** {@link #moveToward} steers it this tick. */
+    /** Something here steers it this tick, so its navigation must not run on by itself. */
     private boolean steered;
     /** The free spot by a block it goes to, kept while it goes there. */
     @Nullable private BlockPos approach, approachFor;
@@ -128,7 +130,12 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         goalSelector.addGoal(3, new HomeGoal());
         goalSelector.addGoal(4, new WeaveGoal());
         goalSelector.addGoal(5, new FeedGoal());
-        goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.8));
+        goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.8) {
+            @Override
+            public boolean canUse() {
+                return !clinging() && super.canUse();
+            }
+        });
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
     }
 
@@ -260,14 +267,19 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         if (io.github.rowena151.endoverhaul.pinstone.Pinstone.pinned(this) || io.github.rowena151.endoverhaul.pinstone.Pinstone.pinned(level, to)) return false;
         Vec3 d = to.subtract(position());
         double range = hopRange();
-        Vec3 aim = d.length() <= range ? to : position().add(d.normalize().scale(range));
+        boolean whole = d.length() <= range;
+        Vec3 aim = whole ? to : position().add(d.normalize().scale(range));
         BlockPos c = BlockPos.containing(aim);
         Vec3 best = null;
         double bestD = Double.MAX_VALUE;
-        for (BlockPos q : BlockPos.betweenClosed(c.offset(-1, -1, -1), c.offset(1, 1, 1))) {
+        // Part of the way only: it looks wider about, for somewhere to hold on and go on from.
+        int about = whole ? 1 : 3;
+        for (BlockPos q : BlockPos.betweenClosed(c.offset(-about, -about, -about), c.offset(about, about, about))) {
             Vec3 at = new Vec3(q.getX() + 0.5, q.getY(), q.getZ() + 0.5);
             if (at.distanceTo(position()) > range + 1.5 || !fits(at)) continue;
-            double dd = at.distanceToSqr(to);
+            boolean hold = foothold(q);
+            if (!whole && !hold) continue;
+            double dd = at.distanceToSqr(to) + (hold ? 0 : 4); // rather not into thin air
             if (dd < bestD) {
                 bestD = dd;
                 best = at;
@@ -281,6 +293,10 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         teleportTo(best.x, best.y, best.z);
         setDeltaMovement(Vec3.ZERO);
         getNavigation().stop();
+        if (!grips(level, blockPosition().below())) {
+            setOnGround(false);
+            clingHere();
+        }
         level.gameEvent(GameEvent.TELEPORT, from, GameEvent.Context.of(this));
         level.playSound(null, best.x, best.y, best.z, io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_HOP.get(), SoundSource.NEUTRAL, 0.3F, 1.0F);
         hopCooldown = 10;
@@ -300,12 +316,14 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         double d = position().distanceTo(to);
         // Up or down: by a stalk (or a wall) that runs all the way beside the spot's column.
         Direction stalk = Math.abs(to.y - getY()) > 0.1 || clinging() && !onGround() ? stalkBy(level, goal) : null;
+        boolean inColumn = blockPosition().getX() == goal.getX() && blockPosition().getZ() == goal.getZ();
+        if (clinging() && !inColumn) stalk = null; // it holds on somewhere else, and can't step across
         if (!goal.equals(walkGoal)) {
             // A path is only found from the ground: in the air it judges once it stands again.
             boolean footing = onGround();
             net.minecraft.world.level.pathfinder.Path path = footing ? getNavigation().createPath(goal, 0) : null;
             walkGoal = footing || clinging() ? goal : null;
-            walkable = stalk != null || (path == null ? !footing : path.canReach());
+            walkable = stalk != null || (path == null ? !footing && !clinging() : path.canReach() && path.getTarget().getY() >= goal.getY() - 1); // for a spot in the air it finds the floor below
             stuckTicks = 0;
             repathTicks = 0;
             lastGoalDist = d;
@@ -322,12 +340,19 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         // A last resort, long after: stuck for stuckLastResortTicks it phases even over a narrow gap, so a spot it can
         // never walk to does not hold it for good.
         boolean hopeless = stuckTicks >= EndOverhaulConfig.crawlerStuckLastResortTicks();
-        if (hopCooldown <= 0 && (stuck && (far || rise) || hopeless || !walkable && (far || rise))) {
+        // Clinging with no way along its stalk: it phases across rather than drop off.
+        boolean across = clinging() && stalk == null;
+        if (hopCooldown <= 0 && (stuck && (far || rise) || hopeless || across || !walkable && (far || rise))) {
             if (hopTo(level, to)) return;
             hopCooldown = 10;
         }
+        if (across) {
+            if (Pinstone.pinned(this)) letGo(); // it can't phase here: down, and on foot
+            else clingHere();
+            return;
+        }
         if (stalk != null) {
-            if (blockPosition().getX() == goal.getX() && blockPosition().getZ() == goal.getZ()) {
+            if (inColumn) {
                 double step = EndOverhaulConfig.crawlerClimbSpeed() / 20;
                 cling(stalk, net.minecraft.util.Mth.clamp(to.y - getY(), -step, step));
                 return;
@@ -367,8 +392,9 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             for (int y = top; y >= bottom; y--) {
                 q.setY(y);
                 if (grips(level, q)) {
-                    if (y >= spot.getY()) continue side; // the spot itself, or the way down to it, is blocked
-                    break; // a floor below the spot: it climbs from there
+                    // The spot itself or the way down to it is blocked, or the floor below it is a branch far overhead.
+                    if (y >= spot.getY() || y > blockPosition().getY()) continue side;
+                    break; // the floor by the stalk's foot: it climbs from there
                 }
                 if (!grips(level, q.relative(d))) continue side;
             }
@@ -399,7 +425,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     /** Grips the stalk on side {@code d} for this tick, moving {@code dy} along it. */
     private void cling(Direction d, double dy) {
         getNavigation().stop();
-        gripTicks = 2;
+        gripTicks = GRIP;
         entityData.set(DATA_STALK, d.get2DDataValue());
         // Centred on the stalk and pressed against it.
         double x = d.getStepX() != 0 ? d.getStepX() * 0.1 : (blockPosition().getX() + 0.5 - getX()) * 0.3;
@@ -411,6 +437,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
 
     /** Off the ground with something to grip beside it: it holds on there. */
     private void clingHere() {
+        steered = true;
         if (onGround()) return;
         Direction now = stalkSide();
         if (now != null && grips(level(), blockPosition().relative(now))) {
@@ -422,6 +449,13 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             cling(d, 0);
             return;
         }
+    }
+
+    /** Whether it could stand or cling at {@code p}. */
+    private boolean foothold(BlockPos p) {
+        if (grips(level(), p.below())) return true;
+        for (Direction d : Direction.Plane.HORIZONTAL) if (grips(level(), p.relative(d))) return true;
+        return false;
     }
 
     private void letGo() {
@@ -906,8 +940,8 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         if (feedCooldown > 0) feedCooldown--;
         if (hopCooldown > 0) hopCooldown--;
         if (level() instanceof ServerLevel here) tickPuff(here);
-        // Between two feeds it rests where it clings.
-        if (clinging() && gripTicks < 2 && feedCooldown > 0 && !isInLove()) clingHere();
+        // It rests where it clings, unless a flower or a mate calls it down.
+        if (clinging() && gripTicks < GRIP && goalSelector.getAvailableGoals().stream().noneMatch(g -> g.isRunning() && (g.getGoal() instanceof TemptGoal || g.getGoal() instanceof BreedGoal))) clingHere();
         // An idle moment now and then: it grooms its antennae.
         if (!isFeeding() && !isWeaving() && getNavigation().isDone() && random.nextInt(400) == 0) playAction("groom");
         // Too far from home, or in another dimension: it forgets the hive (and never loads chunks looking for it).
