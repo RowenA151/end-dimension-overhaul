@@ -16,6 +16,7 @@ public final class WyrmLife {
                 .chain("whisker_right").turn(Y, 0.05F, 1).drag(5, -3).sway(Z, -4, 2.5F, 0).feel(2, 0.3F, 1, 25).done()
                 .twitch("cheek_frill_left", Y, 12, 5).twitch("cheek_frill_right", Y, -12, 5.5F)
                 .lean("body_1", 0.025F, 1, 3, 15)
+                .blink(5F, 0.2F, "eye_left", "eye_right")
                 .runSpeed(8)
                 .build();
     }
