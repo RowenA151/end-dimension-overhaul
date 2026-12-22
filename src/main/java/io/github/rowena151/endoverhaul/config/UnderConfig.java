@@ -85,7 +85,7 @@ public final class UnderConfig {
         F_NEEDLE_MIN = b.comment("Shortest slate needle, blocks.").defineInRange("needleHeightMin", 3, 1, 24);
         F_NEEDLE_MAX = b.comment("Tallest slate needle, blocks.").defineInRange("needleHeightMax", 9, 1, 24);
         D_CLUSTER_CHANCE = b.comment("Chance an open underside block of a shoal grows an Upfall Cluster (its field flips you up to walk the underside).")
-                .defineInRange("upfallClusterChance", 0.0025, 0.0, 0.1);
+                .defineInRange("upfallCrystalChance", 0.0008, 0.0, 0.1);
         D_VINE_CHANCE = b.comment("Chance an open underside block hangs Driftvine (at full seeded life; half of it where the dragons above are gone).")
                 .defineInRange("driftvineChance", 0.012, 0.0, 0.5);
         F_VINE_MIN = b.comment("Shortest Driftvine under a shoal, blocks.").defineInRange("driftvineMin", 2, 1, 32);
@@ -823,7 +823,7 @@ public final class UnderConfig {
     public static int needlesPerChunk() { return get(F_NEEDLES_MAX, 2); }
     public static int needleHeightMin() { return get(F_NEEDLE_MIN, 3); }
     public static int needleHeightMax() { return Math.max(needleHeightMin(), get(F_NEEDLE_MAX, 9)); }
-    public static double upfallClusterChance() { return get(D_CLUSTER_CHANCE, 0.0025); }
+    public static double upfallClusterChance() { return get(D_CLUSTER_CHANCE, 0.0008); }
     public static double driftvineChance() { return get(D_VINE_CHANCE, 0.012); }
     public static int driftvineMin() { return get(F_VINE_MIN, 2); }
     public static int driftvineMax() { return Math.max(driftvineMin(), get(F_VINE_MAX, 7)); }

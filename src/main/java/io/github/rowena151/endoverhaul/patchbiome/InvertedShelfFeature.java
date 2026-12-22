@@ -29,8 +29,9 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * shelves and terraces of {@link io.github.rowena151.endoverhaul.terrain.InvertedShelf}); this feature dresses its
  * downward faces: Driftvine (thick where the seeded life is high, {@code vineQuiet} to {@code vineAlive}, ripe in
  * {@code berryShare} of it at full life), End Rod lanterns on the spires' needle tips ({@code lanternQuiet} to
- * {@code lanternAlive}) and Upfall Clusters (change plan 2026-12-20: pearl crystals whose fields flip gravity), each with
- * at least {@code vinesPerCluster} Driftvine within {@code vineReach} reaching down past its field, and an Upfall
+ * {@code lanternAlive}) and Upfall Clusters (pearl crystals whose fields flip gravity), one per {@code crystalCell}
+ * so their fields join and the whole underside can be walked round to the island's edge, each with
+ * at least {@code vinesPerCluster} Driftvine within {@code vineReach}, and an Upfall
  * Chandelier of pearl prisms under a big island's underside, one per {@code chandelierCell} at most. The Shelf is a
  * vertical biome now: an underside is dressed where the biome just under it is the Shelf. World gen reads only the seeded life, never the
  * live state; the live life shows in the upfall motes on the client ({@code client/PatchBiomeAmbience}).
@@ -56,13 +57,13 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
         double vine = lerp(InvertedShelfConfig.vineQuiet(), InvertedShelfConfig.vineAlive(), life);
         double lantern = lerp(InvertedShelfConfig.lanternQuiet(), InvertedShelfConfig.lanternAlive(), life);
         double berries = InvertedShelfConfig.berryShare() * life;
-        double crystal = InvertedShelfConfig.upfallClusterChance();
         int vineMax = Math.max(1, InvertedShelfConfig.vineMaxLength()), vineMin = Math.max(1, InvertedShelfConfig.vineMinLength());
-        Growth g = new Growth(vine, vineMin, vineMax, InvertedShelfConfig.vineTipAgeMin(), InvertedShelfConfig.vineTipAgeMax(), berries, lantern, crystal);
+        Growth g = new Growth(vine, vineMin, vineMax, InvertedShelfConfig.vineTipAgeMin(), InvertedShelfConfig.vineTipAgeMax(), berries, lantern);
         // nothing hangs below the range's floor: start the scan just under it, not at the bottom of the world
         int minY = Math.max(level.getMinBuildHeight() + 2, (int) Math.floor(InvertedShelfConfig.shape().floor()) - 1);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(), n = new BlockPos.MutableBlockPos();
         boolean changed = chandelier(level, r, l, x0, z0, g);
+        changed |= crystals(level, r, l, x0, z0, g);
         for (int i = 0; i < 256; i++) {
             int lx = i & 15, lz = i >> 4, x = x0 + lx, z = z0 + lz;
             int top = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
@@ -102,9 +103,9 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** What a chunk's undersides grow (its config values, with the seeded life already applied). */
-    private record Growth(double vine, int vineMin, int vineMax, int ageMin, int ageMax, double berries, double lantern, double crystal) {}
+    private record Growth(double vine, int vineMin, int vineMax, int ageMin, int ageMax, double berries, double lantern) {}
 
-    /** Dresses one underside block at {@code at}: a lantern on a needle tip, else maybe a vine or a crystal bud. */
+    /** Dresses one underside block at {@code at}: a lantern on a needle tip, else maybe a vine. */
     private static boolean dress(WorldGenLevel level, RandomSource r, BlockPos at, BlockPos.MutableBlockPos n, Growth g) {
         BlockPos below = at.below();
         if (!level.getBlockState(below).isAir()) return false;
@@ -124,11 +125,6 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
             int len = g.vineMin() + r.nextInt(Math.max(1, g.vineMax() - g.vineMin() + 1));
             return hang(level, r, at, len, g.ageMin(), g.ageMax(), g.berries()) > 0;
         }
-        if (roll < g.vine() + g.crystal()) {
-            level.setBlock(below, upfall(), Block.UPDATE_CLIENTS);
-            vinesNear(level, r, below, (int) Math.ceil(io.github.rowena151.endoverhaul.config.GravityConfig.clusterFieldDepth()), g);
-            return true;
-        }
         return false;
     }
 
@@ -146,10 +142,85 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
         return ModGravity.UPFALL_CLUSTER.get().defaultBlockState().setValue(UpfallClusterBlock.FACING, Direction.DOWN).setValue(UpfallClusterBlock.NATURAL, true);
     }
 
+    /** Each crystal cell's spot ({x, z}, or none), per seed: pure, so cached and shared by the chunks round it. */
+    private static final java.util.concurrent.ConcurrentHashMap<CrystalKey, int[]> SPOTS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private record CrystalKey(long seed, int cell, int i, int j) {}
+
+    /**
+     * Where cell (i, j)'s Upfall Cluster hangs: a spot by the cell's middle where the underside is plain (no spire or shelf
+     * under it), so its field starts at the ceiling you walk; where the range covers only a corner of the cell (an
+     * island's edge), any such spot in the cell. Null where no range hangs. Pure seed and lattice maths.
+     */
+    public static int[] crystalSpot(io.github.rowena151.endoverhaul.lattice.ClusterLattice l, int i, int j) {
+        int cell = InvertedShelfConfig.crystalCell();
+        if (SPOTS.size() > 16384) SPOTS.clear();
+        int[] p = SPOTS.computeIfAbsent(new CrystalKey(l.seed(), cell, i, j), k -> {
+            var col = new io.github.rowena151.endoverhaul.terrain.InvertedShelf.Column();
+            RandomSource r = RandomSource.create(mix(l.seed() ^ 0x6A09E667F3BCC909L ^ ((long) i << 32) ^ (j & 0xFFFFFFFFL)));
+            int x0 = i * cell, z0 = j * cell, mid = cell / 2;
+            int[] best = NONE;
+            double highest = Double.NEGATIVE_INFINITY;
+            int start = r.nextInt(9);
+            for (int t = 0; t < 9; t++) {
+                int q = (start + t * 4) % 9;
+                int x = x0 + mid + (q % 3 - 1) * Math.max(1, cell / 6), z = z0 + mid + (q / 3 - 1) * Math.max(1, cell / 6);
+                TallTerrainDensity.hangingColumn(l, x, z, col);
+                if (!col.any()) continue;
+                if (col.shelves == 0 && col.bottom >= col.base - 1) return new int[] {x, z};
+                if (col.minY() > highest) {
+                    highest = col.minY();
+                    best = new int[] {x, z};
+                }
+            }
+            if (best.length > 0) return best;
+            // the island's edge: the range reaches only part of the cell
+            for (int x = x0; x < x0 + cell; x += 2)
+                for (int z = z0; z < z0 + cell; z += 2) {
+                    TallTerrainDensity.hangingColumn(l, x, z, col);
+                    if (col.any() && col.minY() > highest) {
+                        highest = col.minY();
+                        best = new int[] {x, z};
+                    }
+                }
+            return best;
+        });
+        return p.length == 0 ? null : p;
+    }
+
+    /** Hangs the Upfall Clusters whose cells pick a spot in this chunk, each with its Driftvine. */
+    private static boolean crystals(WorldGenLevel level, RandomSource r, io.github.rowena151.endoverhaul.lattice.ClusterLattice l, int x0, int z0, Growth g) {
+        int cell = InvertedShelfConfig.crystalCell();
+        var col = new io.github.rowena151.endoverhaul.terrain.InvertedShelf.Column();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        boolean any = false;
+        for (int i = Math.floorDiv(x0, cell); i <= Math.floorDiv(x0 + 15, cell); i++)
+            for (int j = Math.floorDiv(z0, cell); j <= Math.floorDiv(z0 + 15, cell); j++) {
+                int[] p = crystalSpot(l, i, j);
+                if (p == null || (p[0] & ~15) != x0 || (p[1] & ~15) != z0) continue;
+                TallTerrainDensity.hangingColumn(l, p[0], p[1], col);
+                if (!col.any()) continue;
+                // the underside, from a little below where the maths puts it (what is left of a keel hangs lower at a patch's
+                // edge), up past anything a cave took
+                int from = (int) Math.floor(Math.min(col.minY(), TallTerrainDensity.fadedKeelBottom(l, p[0], p[1], col.strength))) - 3;
+                for (int y = from; y <= from + 24; y++) {
+                    BlockState st = level.getBlockState(m.set(p[0], y, p[1]));
+                    if (st.isAir() || !level.isEmptyBlock(m.set(p[0], y - 1, p[1]))) continue;
+                    if (!st.isFaceSturdy(level, m.set(p[0], y, p[1]), Direction.DOWN)) break; // a chandelier's tip or a vine is here already
+                    BlockPos at = new BlockPos(p[0], y - 1, p[1]);
+                    level.setBlock(at, upfall(), Block.UPDATE_CLIENTS);
+                    vinesNear(level, r, at, InvertedShelfConfig.guardVineLength(), g);
+                    any = true;
+                    break;
+                }
+            }
+        return any;
+    }
+
     /**
      * Hangs {@code vinesPerCluster} Driftvine within {@code vineReach} of the cluster at {@code c} (in this chunk), from the
-     * underside over each spot, long enough to reach one block past the bottom of a field {@code depth} deep (a break never
-     * leaves you without one to grab). Returns how many it hung.
+     * underside over each spot, reaching {@code depth} blocks below the cluster (a break never leaves you without one to
+     * grab). Returns how many it hung.
      */
     static int vinesNear(WorldGenLevel level, RandomSource r, BlockPos c, int depth, Growth g) {
         int want = InvertedShelfConfig.vinesPerCluster(), reach = InvertedShelfConfig.vineReach(), got = 0;

@@ -21,7 +21,7 @@ public final class InvertedShelf {
      * @param fullRadius   islands this big or bigger hang fully; between, the range grows with the island
      * @param rimF         island height where hanging starts (the thin rim hangs nothing)
      * @param baseMax      deepest the terraced underside hangs below the vanilla bottom
-     * @param baseStep     height of one downward terrace
+     * @param baseStep     height of one downward step of the underside (1: rolling ground a flipped player can walk)
      * @param baseJagScale size of the patches where the underside hangs deeper or shallower
      * @param spireCell    grid that may hold one spire per cell
      * @param spireChance  chance per cell of a spire
@@ -42,13 +42,15 @@ public final class InvertedShelf {
      * @param fadeRadius   share of a spire's radius left where the range fades out (the rest grows with strength)
      * @param reachUp      blocks the hanging rock reaches up into the island past its vanilla bottom (one piece of rock)
      * @param shelfTaper   share of {@code shelfOut} a spire's deepest shelf loses (shelves narrow down the spire)
+     * @param innerF       island height past which the range hangs fully; from {@code rimF} in to here it grows from nothing, so
+     *                     toward the island's edge the spires shrink and go and a bare, smooth lip is left to walk round
      */
     public record Settings(boolean enabled, double edgeRamp, double minRadius, double fullRadius, double rimF, double baseMax, double baseStep,
             int baseJagScale, int spireCell, double spireChance, double spireMinR, double spireMaxR, double spireMinLen, double spireMaxLen,
             double tierHeight, double shelfChance, int shelfEvery, double shelfOut, double shelfThick, double floor, double thickExp, double thinDepth,
-            double jagShare, double thinSpire, double fadeRadius, double reachUp, double shelfTaper) {
-        public static final Settings DEFAULT = new Settings(true, 0.05, 26, 48, 10, 10, 4, 47, 21, 0.7, 3, 8, 22, 56, 3, 0.65, 3, 3, 2, -36,
-                0.7, 0.25, 0.35, 0.45, 0.6, 3, 0.4);
+            double jagShare, double thinSpire, double fadeRadius, double reachUp, double shelfTaper, double innerF) {
+        public static final Settings DEFAULT = new Settings(true, 0.05, 18, 32, 10, 13, 1, 40, 20, 0.7, 3, 7, 14, 42, 3, 0.5, 3, 2.5, 2, -36,
+                0.7, 0.4, 0.75, 0.5, 0.5, 3, 0.4, 34);
 
         /** Farthest a spire's rock reaches from its axis. */
         public double reach() {
@@ -169,13 +171,14 @@ public final class InvertedShelf {
         double size = smooth((radius - s.minRadius()) / Math.max(1, s.fullRadius() - s.minRadius()));
         double k = strength * size;
         if (k <= 0.02) return;
+        double inner = smooth((f - s.rimF()) / Math.max(1, s.innerF() - s.rimF()));
         double vb = TallTerrain.vanillaBottom(f);
         if (Double.isNaN(vb)) return;
         double thick = Math.pow(Math.min(1, (f - s.rimF()) / Math.max(1, 80 - s.rimF())), s.thickExp());
         double j = 0.5 + 0.5 * jag.noise(x / (double) Math.max(1, s.baseJagScale()), z / (double) Math.max(1, s.baseJagScale()));
         double step = Math.max(1, s.baseStep());
-        double depth = s.baseMax() * k * (s.thinDepth() + (1 - s.thinDepth()) * thick) * (1 - s.jagShare() + s.jagShare() * j);
-        // flat terraces at the same heights across the island: the underside's ground, mirrored
+        double depth = s.baseMax() * k * (s.thinDepth() + (1 - s.thinDepth()) * thick) * (1 - s.jagShare() + s.jagShare() * j) * inner;
+        // the underside's ground, mirrored: rolling in steps a flipped player can walk
         double base = Math.floor((vb - depth) / step) * step;
         if (base > vb - 1) base = vb - 1;
         out.strength = k;
@@ -183,7 +186,7 @@ public final class InvertedShelf {
         out.base = base;
         double bottom = base - 0.5;
         // the spires of the cells round the column (and their shelves)
-        double kk = k * (s.thinSpire() + (1 - s.thinSpire()) * thick);
+        double kk = k * (s.thinSpire() + (1 - s.thinSpire()) * thick) * inner;
         int cell = Math.max(4, s.spireCell());
         double reach = s.reach();
         double th = Math.max(1, s.tierHeight());
