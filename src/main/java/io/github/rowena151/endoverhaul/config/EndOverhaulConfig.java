@@ -2095,7 +2095,7 @@ public final class EndOverhaulConfig {
         b.pop();
         b.comment("The Elder Wyrm (docs/19): a rare, larger Wyrm of old living domains, the only one that can be ridden. It hovers and climbs",
                 "slowly (heights, not distance) and flies only in a living domain or a Heart's zone; outside one it lands and slithers.",
-                "Tamed by feeding it Coral Dust while riding it through breath; steered with a Breathbloom on a Stick.").push("elderWyrm");
+                "Tamed by feeding it Coral Dust while riding it through breath; then it goes where its rider looks, and a Breathbloom on a Stick spurs it.").push("elderWyrm");
         EW_HEALTH = b.comment("Its health points.").defineInRange("health", 60.0, 1.0, 1024.0);
         EW_WALK = b.comment("Its movement speed attribute on the ground, where it slithers (a horse walks at about 0.17-0.25).").defineInRange("walkSpeed", 0.12, 0.01, 1.0);
         EW_FLY = b.comment("Most blocks a tick a ridden Elder Wyrm flies forward (0.2 is 4 blocks a second: it is slow on purpose).").defineInRange("flySpeed", 0.2, 0.01, 2.0);
@@ -2251,6 +2251,7 @@ public final class EndOverhaulConfig {
         CrawlerCombatConfig.define(b); // 2026-12-22: crawlerCombat
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
         DragonCollisionConfig.define(b); // change plan Dec 21 (dragon track): dragonCollision
+        RidingConfig.define(b); // 2026-12-22: riding
         ElderWyrmSafetyConfig.define(b); // audit 2026-12-19 (combat B): elderWyrmSafety
         AberrantConfig.define(b); // audit 2 ticket E: aberrant
         KelpBellConfig.define(b); // Dec 21 biomes: kelpBell

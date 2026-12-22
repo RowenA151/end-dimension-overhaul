@@ -1299,6 +1299,7 @@ public final class ClientTour {
         if (has(onlys, "home")) HomeFieldTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // gameplay audit C: Drift field at home
         if (has(onlys, "pack3d")) Pack3dTour.stops(ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "polish")) PolishTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // polish Dec 21: End light, sky, glows
+        if (has(onlys, "mounts")) MountRideTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // real keys on a Vaulter and an Elder Wyrm
         if (has(onlys, "ride")) DrifterRideTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // a real ridden Drifter: leap height, glide, creep
         if (has(onlys, "trial")) TrialTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Trial Core and Vault looks
         if (has(onlys, "guide")) GuideTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the guide book and creative tabs

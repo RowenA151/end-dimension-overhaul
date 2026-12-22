@@ -345,6 +345,10 @@
           "icon": "endoverhaul:breath_grazer_spawn_egg"
         },
         {
+          "chapter": "riding",
+          "icon": "endoverhaul:chorus_saddle"
+        },
+        {
           "page": "chorus_fruit_on_a_stick"
         },
         {
