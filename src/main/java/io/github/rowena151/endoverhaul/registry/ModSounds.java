@@ -181,6 +181,11 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> TIDERAY_HURT = reg("entity.tideray.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> TIDERAY_DEATH = reg("entity.tideray.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> TIDERAY_STIR = reg("entity.tideray.stir");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BELLFISH_AMBIENT = reg("entity.bellfish.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BELLFISH_HURT = reg("entity.bellfish.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BELLFISH_DEATH = reg("entity.bellfish.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BELLFISH_GULP = reg("entity.bellfish.gulp");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BELLFISH_GIVE = reg("entity.bellfish.give");
     public static final DeferredHolder<SoundEvent, SoundEvent> DEEPWISP_AMBIENT = reg("entity.deepwisp.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> DEEPWISP_HURT = reg("entity.deepwisp.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> DEEPWISP_DEATH = reg("entity.deepwisp.death");

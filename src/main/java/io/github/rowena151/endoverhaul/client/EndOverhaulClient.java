@@ -104,6 +104,7 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModSkyfish.SKYLANCE.get(), SkyfishRenderer::skylance);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModSkyfish.GLOAMFISH.get(), SkyfishRenderer::gloamfish);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModWaterKin.TIDERAY.get(), WaterKinRenderer.of("tideray", false));
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModWaterKin.BELLFISH.get(), WaterKinRenderer.of("bellfish", true));
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModWaterKin.DEEPWISP.get(), WaterKinRenderer.of("deepwisp", true));
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModWaterKin.REEDLANCE.get(), WaterKinRenderer.of("reedlance", false));
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModSkyLife.SKY_DRAGON.get(), SkyDragonRenderer::new); // docs/22

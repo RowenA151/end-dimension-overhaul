@@ -32,6 +32,7 @@ public final class WaterKinSpawner {
 
     public static List<Kind> kinds() {
         return List.of(new Kind(ModWaterKin.TIDERAY.get(), WaterKinConfig.tiderayCap(), WaterKinConfig.tiderayGroupMax()),
+                new Kind(ModWaterKin.BELLFISH.get(), WaterKinConfig.bellfishCap(), WaterKinConfig.bellfishGroupMax()),
                 new Kind(ModWaterKin.DEEPWISP.get(), WaterKinConfig.deepwispCap(), WaterKinConfig.deepwispGroupMax()),
                 new Kind(ModWaterKin.REEDLANCE.get(), WaterKinConfig.reedlanceCap(), WaterKinConfig.reedlanceGroupMax()));
     }

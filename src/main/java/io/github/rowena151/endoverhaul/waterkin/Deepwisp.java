@@ -29,7 +29,7 @@ import software.bernie.geckolib.animation.RawAnimation;
 /**
  * The Deepwisp, the Puffwisp's sister in the water: a wide bell that sinks, open, and clenches to rise. As a giant Puffwisp
  * throws up what lands on it, a Deepwisp throws up what swims over its bell, hard enough to clear the surface (sneak and
- * it lets you be). Under the bell hang five long threads that sting.
+ * it lets you be). Under the bell hang five long threads that sting, and Bellfish shelter among them.
  */
 public class Deepwisp extends WaterKin {
     private static final String MODEL = "deepwisp";
@@ -94,6 +94,11 @@ public class Deepwisp extends WaterKin {
         return new AABB(b.minX + 0.1, b.minY - 0.1, b.minZ + 0.1, b.maxX - 0.1, b.minY + b.getYsize() * 0.55, b.maxZ - 0.1);
     }
 
+    /** The spot among its threads where a Bellfish hides. */
+    Vec3 shelter() {
+        return position().add(0, getBbHeight() * 0.2, 0);
+    }
+
     /** Whether it throws {@code e}: something living over its bell, in the water, that isn't sneaking. */
     private boolean throwsUp(Entity e) {
         return e instanceof LivingEntity && !(e instanceof Deepwisp) && e.isAlive() && e.isInWater() && !e.isSpectator() && !e.isShiftKeyDown() && !e.isPassenger()
@@ -142,10 +147,10 @@ public class Deepwisp extends WaterKin {
         for (Player p : level().getEntitiesOfClass(Player.class, crown().inflate(0.4), Player::isLocalPlayer)) if (throwsUp(p)) p.setDeltaMovement(thrown(p));
     }
 
-    /** Its threads sting what blunders into them: not its own kind. Returns how many. Public for tests. */
+    /** Its threads sting what blunders into them: not its own kind, nor the Bellfish that hide there. Returns how many. Public for tests. */
     public int sting(ServerLevel level) {
         int n = 0;
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, threads(), e -> e != this && e.isAlive() && !e.isSpectator() && !(e instanceof Deepwisp))) {
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, threads(), e -> e != this && e.isAlive() && !e.isSpectator() && !(e instanceof Deepwisp || e instanceof Bellfish))) {
             if (!e.hurt(damageSources().mobAttack(this), (float) WaterKinConfig.stingDamage())) continue;
             e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, WaterKinConfig.stingTicks(), 0), this);
             n++;

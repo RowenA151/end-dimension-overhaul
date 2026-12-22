@@ -28,7 +28,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * The water kin (docs/21, Rowen 2026-12-22: "a species that evolved for two different environements"): the sisters of the
- * sky's Skyray, Puffwisp and Skylance that live in the Hanging Waters. This holds what they all share: they
+ * sky's Skyray, Moonfish, Puffwisp and Skylance that live in the Hanging Waters. This holds what they all share: they
  * steer themselves a tick at a time, look ahead and never swim out of the water into the void, bolt when one of them is
  * hurt, and flop like any fish on dry land. What each does with its day is {@link #drive}.
  */

@@ -1757,6 +1757,37 @@ def _(R, v):
     return space(R, mix((rec("wet_shake_a", 0.0, 0.5, 0.7 * p, fade=(0.01, 0.2)), 0, 0.9), (rec("water_basin", 9.9 + v, 0.8, [(0, 0.5 * p), (0.4, 0.9 * p), (1, 0.6 * p)], fade=(0.05, 0.4)), 0.08, 0.9), (rec("bubble_a", 0.2, 0.6, 1.2 * p), 0.2, 0.4)), 0.7, 0.25, 2600)
 
 
+@sound("bellfish.ambient", -35, 4, "Bellfish burbles")
+def _(R, v):
+    p = R.uniform(0.62, 0.75)
+    return space(R, mix((rec(["bubble_a", "bubble_b", "straw", "bubble_a"][v], [0.2, 0.1, 0.4, 0.3][v], 0.55, p, fade=(0.02, 0.2)), 0, 1), (rec("lips_a", 0.05, 0.25, 0.7 * p, fade=(0.02, 0.15)), 0.3, 0.3)), 0.9, 0.3, 2200)
+
+
+@sound("bellfish.hurt", -23, 4, "Bellfish hurts")
+def _(R, v):
+    p = R.uniform(0.8, 0.95)
+    return space(R, mix((rec(["lips_b", "wet_shake_b", "lips_c", "wet_shake_a"][v], [0.12, 0.1, 0.0, 0.08][v], 0.25, p), 0, 1), (rec("bubble_b", 0.12, 0.35, 1.1 * p), 0.02, 0.8)), 0.5, 0.22, 2800)
+
+
+@sound("bellfish.death", -21, 2, "Bellfish bursts")
+def _(R, v):
+    p = [0.85, 0.77][v]
+    return space(R, mix((rec("cork", 0.6, 0.25, 0.75 * p, fade=(0.002, 0.1)), 0, 1), (rec("big_gurgle", 1.4, 1.1, [(0, 1.2 * p), (1, 0.7 * p)], fade=(0.02, 0.5)), 0.03, 0.9)), 1.0, 0.32, 2400)
+
+
+@sound("bellfish.gulp", -21, 3, "Bellfish gulps air")
+def _(R, v):
+    # the pout breaks the surface, then one long swallow as the brow swells (0.95 s in the clip)
+    p = [1, 0.93, 1.07][v]
+    return mix((rec("lips_a", 0.02, 0.25, 0.8 * p), 0.3, 0.6), (rec("gurgle_pour", 0.4 + 0.5 * v, 0.6, [(0, 0.8 * p), (1, 1.3 * p)], fade=(0.05, 0.1)), 0.45, 0.8), (rec("cork", 0.6, 0.2, 0.7 * p, fade=(0.002, 0.08)), 0.95, 0.9))
+
+
+@sound("bellfish.give", -20, 3, "Bellfish gives its air")
+def _(R, v):
+    p = [1, 0.93, 1.07][v]
+    return space(R, mix((rec("big_gurgle", 1.35, 0.9, [(0, 0.9 * p), (1, 1.6 * p)], fade=(0.01, 0.4)), 0, 1), (rec("bubble_a", 0.2, 0.7, 1.4 * p), 0.25, 0.6), (rec("balloon", 0.6, 0.45, 0.8 * p, fade=(0.02, 0.2)), 0, 0.35)), 0.7, 0.25, 3400)
+
+
 @sound("deepwisp.ambient", -36, 4, "Deepwisp swells")
 def _(R, v):
     p = R.uniform(0.6, 0.72)

@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.WaterKinConfig;
 import io.github.rowena151.endoverhaul.registry.ModWaterKin;
 import io.github.rowena151.endoverhaul.registry.ModWorldgen;
+import io.github.rowena151.endoverhaul.waterkin.Bellfish;
 import io.github.rowena151.endoverhaul.waterkin.Deepwisp;
 import io.github.rowena151.endoverhaul.waterkin.Reedlance;
 import io.github.rowena151.endoverhaul.waterkin.Tideray;
@@ -49,11 +50,11 @@ public class WaterKinGameTests {
     @GameTest(template = "empty27", timeoutTicks = 700)
     public static void waterKinKeepToTheWater(GameTestHelper h) {
         tank(h);
-        WaterKin[] all = {put(h, ModWaterKin.TIDERAY.get(), 4, 5, 4), put(h, ModWaterKin.REEDLANCE.get(), 10, 6, 10), put(h, ModWaterKin.DEEPWISP.get(), 7, 5, 10)};
+        WaterKin[] all = {put(h, ModWaterKin.TIDERAY.get(), 4, 5, 4), put(h, ModWaterKin.REEDLANCE.get(), 10, 6, 10), put(h, ModWaterKin.DEEPWISP.get(), 7, 5, 10), put(h, ModWaterKin.BELLFISH.get(), 4, 5, 10)};
         double[] gone = new double[all.length];
         int[] sank = {0};
         boolean[] tilted = {false};
-        Vec3[] was = {all[0].position(), all[1].position(), all[2].position()};
+        Vec3[] was = java.util.Arrays.stream(all).map(WaterKin::position).toArray(Vec3[]::new);
         h.onEachTick(() -> {
             for (int i = 0; i < all.length; i++) {
                 gone[i] += all[i].position().distanceTo(was[i]);
@@ -172,6 +173,61 @@ public class WaterKinGameTests {
                 })
                 .thenWaitUntil(() -> h.assertTrue(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.animal.Cod.class, l.getBoundingBox().inflate(6), c -> !c.isPersistenceRequired()).isEmpty(), "it never caught the fish"))
                 .thenSucceed();
+    }
+
+    /** A Bellfish comes to a drowning swimmer, gives them its air once, and fills up again at the surface. */
+    @GameTest(template = "empty27", timeoutTicks = 800)
+    public static void aBellfishGivesItsAir(GameTestHelper h) {
+        tank(h);
+        Bellfish b = put(h, ModWaterKin.BELLFISH.get(), 4, 5, 4);
+        var p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.setNoGravity(true);
+        boolean[] given = {false};
+        p.moveTo(h.absoluteVec(new Vec3(9, 4, 4)));
+        h.startSequence()
+                .thenExecuteFor(400, () -> {
+                    // a mock player isn't ticked: hold them there, under water and short of air until they are helped
+                    p.baseTick();
+                    if (b.full()) p.setAirSupply(60);
+                })
+                .thenExecute(() -> h.assertTrue(given[0], "it never gave its air"))
+                .thenSucceed();
+        h.onEachTick(() -> {
+            if (!b.full() && !given[0]) {
+                given[0] = true;
+                h.assertTrue(p.getAirSupply() > 250, "it spent its air on nobody: " + p.getAirSupply());
+                h.assertFalse(b.give(p), "it gave twice");
+                p.discard();
+            }
+        });
+    }
+
+    /** A spent Bellfish goes up and gulps its brow full, and stays in the water doing it. */
+    @GameTest(template = "empty27", timeoutTicks = 800)
+    public static void aSpentBellfishRefillsAtTheSurface(GameTestHelper h) {
+        tank(h);
+        Bellfish b = put(h, ModWaterKin.BELLFISH.get(), 7, 3, 7);
+        b.setFull(false);
+        h.succeedWhen(() -> {
+            h.assertTrue(b.full(), "still out of air at " + h.relativeVec(b.position()));
+            h.assertTrue(h.relativeVec(b.position()).y > TOP - 1, "it filled up under water at " + h.relativeVec(b.position()));
+            h.assertTrue(b.isInWater(), "it left the water");
+        });
+    }
+
+    /** Frightened, a Bellfish hides among a Deepwisp's threads, and isn't stung. */
+    @GameTest(template = "empty27", timeoutTicks = 300)
+    public static void aBellfishSheltersUnderADeepwisp(GameTestHelper h) {
+        tank(h);
+        Deepwisp w = put(h, ModWaterKin.DEEPWISP.get(), 11, 5, 11);
+        w.setNoAi(true);
+        Bellfish b = put(h, ModWaterKin.BELLFISH.get(), 5, 5, 5);
+        h.runAfterDelay(5, () -> b.scare(h.absoluteVec(new Vec3(3, 5, 3))));
+        h.succeedWhen(() -> {
+            h.assertTrue(b.distanceTo(w) < 1.5, "it is " + b.distanceTo(w) + " off");
+            h.assertValueEqual(w.sting(h.getLevel()), 0, "stings");
+        });
     }
 
     /** One of them hurt: its kind bolts with it. */
