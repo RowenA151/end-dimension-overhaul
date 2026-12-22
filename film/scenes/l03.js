@@ -22,11 +22,11 @@ scene('l03a', {dur:84, biome:'end_wastes', air:true, look:{...L.old, key:1.2, sh
   },
   upd(t, X){
     const D = X.D, T = X.T, k = Math.sin, stop = 1-seg(t,24,29); X.F.forEach((g, i) => { L.drift(g, t*(t < 24 ? 1 : 1), (i < 5 ? .1 : 1.5)*stop, i+1); });
-    const open = ss(seg(t,30,40)), w = ss(seg(t,38,60)); L.mix(X, {...L.old, key:1.15}, {...L.now, key:t > 74 ? 2 : 1.25}, w); X.key.position.set(-26,30,14).add(X.key.target.position);
-    X.Rf.open(.5+.5*seg(t,0,4), t < 30 ? 12*ss(seg(t,.5,4)) : 12+74*open+30*seg(t,40,56), 1.15*(1-.75*seg(t,56,66)), t); X.Rf.visible = t < 72; X.bm.set((.42+.25*open)*(1-seg(t,54,62)), t); X.up.intensity = 1.5*(1-.6*w);
+    const open = ss(seg(t,30,40)), w = ss(seg(t,38,60)); t > 72.4 ? L.mix(X, L.now, L.above, 1) : L.mix(X, {...L.old, key:1.15}, {...L.now, key:1.05}, w); X.key.position.set(...(t > 72.4 ? [-50,26,-70] : [-26,30,14])).add(X.key.target.position);
+    X.Rf.open(.5+.5*seg(t,0,4), t < 30 ? 12*ss(seg(t,.5,4)) : 12+74*open+30*seg(t,40,56), 1.15*(1-.75*seg(t,56,66)), t); X.Rf.visible = t < 72; X.bm.set((.42+.25*open)*(1-seg(t,54,62)), t); X.up.intensity = t > 72.4 ? .4 : (.45+.9*open)*(1-.7*w); if (t > 72.4) { X.A.visible = false; X.F.forEach(g => g.visible = false); X.S.set(0); X.E.position.y = -200; };
     // the dragon: through, round, down on the stand; it pulls; it lies down round it
     const F = [[0,10,150,-150],[3.4,8,96,-92],[6,-14,40,-50],[8,-26,17,-10],[9.6,-6,13,20],[11,20,14,16],[12.4,24,13,-8],[13.6,12,10.4,-14],[14.6,5,6.6,-7]]; const yw = -.35;
-    if (t < 14.6) D.fly(F, t, {mid:3, bank:1.3, pitch:.7, yaw:t > 13.6 ? lerp(D.fy || 0, yw, ss(seg(t,13.6,14.6))) : undefined}); else { D.inner.position.y = 0; const lie = ss(seg(t,22.6,25)); D.g.rotation.set(0, yw+.9*lie, 0); D.g.position.set(lerp(5,5.4,lie), lerp(6.4,.1,lie), lerp(-7,-9.4,lie)); }
+    if (t < 14.6) D.fly(F, t, {mid:3, bank:1.3, pitch:.7, yaw:t > 13.6 ? lerp(D.fy || 0, yw, ss(seg(t,13.6,14.6))) : undefined}); else { D.inner.position.y = 0; const lie = ss(seg(t,22.6,25)); D.g.rotation.set(0, yw+.9*lie, 0); D.g.position.set(lerp(5,5.6,lie), lerp(6.4,.1,lie), lerp(-7,-12,lie)); }
     D.seq2([[0,'charge'],[4.4,'glide'],[8,'fly'],[12.8,'hover'],[13.6,'land'],[16.2,'perch_wing_stretch',2.2],[18.8,'perch_roar'],[21.8,'takeoff',.8],[23.4,'lie_down',1.4],[26.4,'rest_curled']], t, .5); D.g.visible = t < 52 || t > 56; const pull = t > 16 && t < 19 ? .05*k(t*34) : 0; X.E.position.set(P0.x+pull, 6.02+Math.abs(pull), P0.z); X.E.glow(.4+(t > 16 && t < 22 ? .9 : 0)+.1*k(t*2)); X.dl.position.copy(X.E.position).add(V3(0,1.6,1)); X.dl.intensity = 9*(t > 13 && t < 23 ? .25 : .07);
     if (t > 16 && t < 19) X.pour('pl', 30, n => X.emit('reverse_portal', X.E.position, {n, r:1.6, shell:true, v:[0,0,0], sp:-1.2, size:.16, life:.8, col:'#d8a4ff'}));
     X.far.forEach((f, i) => { const at = u => { const a = u*(.1+.02*i)+i*2.1, r = 26+i*11; return t > 72 ? [Math.cos(a*2.2)*r*1.1-6, 128+i*8+k(u*.4+i)*4, -128+Math.sin(a*2.2)*r] : [10+Math.cos(a)*r, 118+i*9, -105+Math.sin(a)*r]; }; f.fly([-1,-.5,0,.5,1].map(d => [t+d, ...at(t+d)]), t, {mid:3, bank:1.2}); f.seq2([[0,'soar']], t+i*2); f.g.visible = t > 29 && t < 40 || t > 72; });
@@ -48,17 +48,17 @@ scene('l03a', {dur:84, biome:'end_wastes', air:true, look:{...L.old, key:1.2, sh
   },
   shots:[
     [0, {eye:[[10.6,1.2,7],[10,1.4,6.4]], at:[[6,16,-20],[4,13,-20]], fov:66, fi:1.6, ap:.05, foc:X => X.ep}],
-    [5.2, {eye:[[13,2.2,12],[12.4,2,12.6]], at:[X => X.d.clone().lerp(X.ep,.25), X => X.d.clone().lerp(X.ep,.35)], fov:60, ap:.05, follow:5, foc:X => X.d}],
+    [5.2, {eye:[[15,4.2,-17],[15.6,4.4,-17.6]], at:[X => X.d.clone().lerp(X.ep,.3), X => X.d.clone().lerp(X.ep,.5)], fov:64, ap:.05, follow:5, foc:X => X.d}],
     [12.6, {eye:[[17.5,3.4,3.6],[15.5,3,4.6]], at:[[5.4,7.4,-6.4],[5.2,7.2,-6]], fov:54, ap:.12, foc:X => X.ep}],
-    [16.8, {eye:[[8.6,6.5,-.6],[8.2,6.7,-1.4]], at:[[5,7,-6],[5,7.1,-6]], fov:46, ap:.3, foc:X => X.ep}],
+    [16.8, {eye:[[13.6,6.4,5.4],[13,6.6,4.6]], at:[[4.4,10,-6],[4.4,10.2,-6]], fov:60, ap:.12, foc:X => X.ep}],
     [20.6, {eye:[[15.4,2.7,7.6],[16.6,3.2,8.6]], at:[[6,3.4,-6],[5.6,2.4,-7]], fov:54, ap:.12, foc:X => X.ep}],
-    [27, {eye:[[-3.5,1.3,3.4],[-2.8,1.5,2.8]], at:[[5,2,-7],[5,2.2,-7]], fov:46, ap:.3, foc:X => X.dh}],
+    [27, {eye:[[-5.4,2.4,-15.6],[-4.6,2.7,-16.4]], at:[[4.6,2.4,-9],[4.6,2.7,-9]], fov:54, ap:.16, foc:X => X.dh}],
     [30.6, {eye:[[8.4,1.1,8.4],[8.4,1.3,9.4]], at:[[9,14,-14],[9,17,-22]], fov:68, ap:.03, foc:X => X.ep}],
     [38, {eye:[[6,24,66],[2,17,54]], at:[[8,34,-80],[6,16,-80]], fov:58, ap:0}],
     [47, {eye:[[-11,3.4,11],[-13,3.8,13]], at:[[6,14,-60],[12,10,-60]], fov:58, ap:.03, foc:X => X.ep}],
     [54, {eye:[[4.4,2.9,8.4],[4,3,7.8]], at:[[1.2,3,3],[1.2,2.7,3.4]], fov:46, ap:.4, foc:X => X.hd}],
     [58.4, {eye:[[-1.6,.8,17.2],[-.8,.8,16.6]], at:[[2.4,1.6,8],[2.4,1.3,8]], fov:52, ap:.16, foc:() => V3(1,1,9.4)}],
     [66, {eye:[[11.4,1.5,16.4],[8.4,1.3,15.8]], at:[[1,1.5,6],[1,1.5,6]], fov:50, ap:.14, foc:() => V3(2,1,8)}],
-    [72.4, {eye:[[24,96,-30],[14,112,-40]], at:[[0,112,-140],[0,122,-140]], fov:56, ap:0, fi:.8, fo:2}]],
+    [72.4, {eye:[[30,104,-44],[16,117,-58]], at:[[2,112,-150],[0,122,-150]], fov:54, ap:0, fi:.8, fo:2}]],
   cues:[[.6,X => X.snd('fx/crack',1.2,.4)],[1.6,X => X.snd('cluster_dragon/roar',.7,.8)],[4.4,X => X.snd('fx/whoosh',.9,.7)],[7.4,X => X.snd('cluster_dragon/flap',.8)],[8.4,X => X.snd('cluster_dragon/flap',.9)],[9.6,X => X.snd('fx/whoosh',.8,.8)],[13,X => X.snd('cluster_dragon/flap',1)],[13.8,X => X.snd('cluster_dragon/flap',1)],[14.6,X => { X.snd('fx/slam',.9); X.shake(1.6); X.bits('end_stone_bricks', V3(5,5,-5), 18, {sp:5}); }],[16.4,X => X.snd('cluster_dragon/growl',.9)],[19.2,X => { X.snd('cluster_dragon/roar',1); X.shake(1.4); }],[24.6,X => { X.snd('fx/bodyfall',.9,.8); X.shake(.9); }],[27.6,X => X.snd('cluster_dragon/growl',.4,.8)],[30.4,X => { X.snd('fx/crack',1.2,.35); X.shake(.8); }],[33,X => X.snd('fx/crack',1,.3)],[38.6,X => { X.snd('fx/blast',.9,.6); X.shake(1); }],[49.6,X => { X.snd('fx/slam',1.1,.6); X.shake(1.8); }],[52,X => { X.snd('fx/slam',1.1,.55); X.shake(2); }],[53.4,X => X.snd('fx/slam',.8,.5)],[54,X => X.snd('the_first/arrive',.6,1.2)],...[0,1,2,3,4,5].map(i => [[58.6,59.4,60.2,60.8,59.9,58.9][i], X => { const c = X.C[i]; X.snd('fx/land',.7,.9+i*.05); X.emit('poof', V3(c.x,.1,c.z), {n:12, flat:true, v:[0,.4,0], sp:2, r:.3, size:.4, life:.8, col:'#a8dce4', add:false, op:.5}); X.shake(.4); }]),[63.6,X => X.snd('breath_grazer/ambient',.7)],[65,X => X.snd('scutter/ambient',.6)],[67,X => X.snd('void_drifter/ambient',.7)],[69.6,X => X.snd('tear_frog/ambient',.7)],[74.6,X => X.snd('cluster_dragon/roar',.35,.9)],[78,X => X.snd('sky_dragon/growl',.6)]]});
 }

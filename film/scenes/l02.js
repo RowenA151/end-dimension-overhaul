@@ -32,22 +32,22 @@ scene('l02a', {dur:72, biome:'end_wastes', air:true, look:{...L.old, key:1.2},
     // hands that come before their owners, until they don't: at first the limbs shake loose, near the egg they are quiet
     [T, ...O].forEach((A, i) => { const j = (t < 6 ? 1-seg(t,3.4+i*.3,5.6) : 0)*.35; if (j > 0) L.bend(A, {forearm_right:[k(t*23+i)*j,0,k(t*31)*j], forearm_left:[k(t*27+i*2)*j,0,0], hand_right:[0,k(t*37)*j*2,0]}); });
     X.blocks.forEach((g, i) => { const A = O[i], c = t > 42.4 && t < 45.5+i*.65+1.2 && A.ready; g.visible = !!c; if (c){ const p = A.wpos('hand_right').lerp(A.wpos('hand_left'), .5), u = seg(t,45.5+i*.65,46.6+i*.65); g.position.copy(p).add(V3(k(A.yw)*.6, .2, Math.cos(A.yw)*.6)).lerp(V3(P0.x, X.S.top(b)+.4, P0.z), ss(u)); g.scale.setScalar(1-.9*seg(u,.8,1)); } });
-    X.D.forEach((g, i) => { const u = ss(seg(t,30+i*.5,41+i*.3)), m = 1-u; g.position.copy(g.a).lerp(g.b, u); g.position.y += k(t*.7+i)*m*.8; g.rotation.set(k(t*.5+i)*.05*m, g.yy*m, k(t*.4+i)*.05*m); const p = g.worldToLocal(V3(0,0,0)); g.p.at(V3(2.6,0,1.6), Math.atan2(p.x-2.6, p.z-1.6)); g.p.seq2([[0,'idle_sway'],[37,'idle_reach'],[43,'listen']], t+i*.4); if (i < 3) L.bend(g.p, L.armsUp, t < 39 ? ss(seg(t,33+i,35+i))*(1-ss(seg(t,37.5,39))) : 0); });
+    X.D.forEach((g, i) => { const u = ss(seg(t,30+i*.5,41+i*.3)), m = 1-u; g.position.copy(g.a).lerp(g.b, u); g.position.y += k(t*.7+i)*m*.8; g.rotation.set(k(t*.5+i)*.05*m, g.yy*m, k(t*.4+i)*.05*m); g.updateMatrixWorld(true); const p = g.worldToLocal(V3(0,0,0)); g.g0 = (x,y,z) => { const a = Math.atan2(p.x-2.6, p.z-1.6), c = Math.cos(a), s = Math.sin(a); return g.localToWorld(V3(2.6 + (x-2.6)*c*1 + (z+1)*s, y, 1.6 - (x-2.6)*s + (z+1)*c)); }; g.p.at(V3(2.6,0,1.6), Math.atan2(p.x-2.6, p.z-1.6)); g.p.seq2([[0,'idle_sway'],[37,'idle_reach'],[43,'listen']], t+i*.4); if (i < 3) L.bend(g.p, L.armsUp, t < 39 ? ss(seg(t,33+i,35+i))*(1-ss(seg(t,37.5,39))) : 0); });
     // light, where none has been
     const c = seg(t,59,72); X.Rf.open(c > 0 ? .02+c*.5 : 0, 0, .7+.5*c, t); X.bm.set(.5*ss(seg(t,60,68)), t); X.up.intensity = 1.5*ss(seg(t,59.6,66)); X.look.glow = new TH.Color('#2a2148').lerp(new TH.Color('#4f9fb0'), ss(c)*.8); X.look.hor = new TH.Color('#17122a').lerp(new TH.Color('#1c3a4c'), ss(c)*.7);
     X.tp = T.g.position.clone(); X.hd = T.ready ? T.wpos('head') : V3(0,3,0); X.fc.position.copy(X.hd).add(V3(k(T.yw)*1.6,.1,Math.cos(T.yw)*1.6)); X.fc.intensity = 9*.2; X.ep = X.E.position.clone().add(V3(0,.5,0));
   },
   shots:[
     [0, {eye:[[3.2,.7,-1.4],[2.4,.9,-1.6]], at:[[6,1.3,-5.6],[6,1.4,-5.4]], fov:52, fi:1.8, ap:.35, foc:X => X.ep}],
-    [5.6, {eye:[[4.6,1.7,-3.4],[4.4,1.5,-3.8]], at:[[6.2,1.2,-5],[6.1,1.1,-5.1]], fov:42, ap:.6, foc:X => X.T.ready ? X.T.wpos('hand_left') : X.ep}],
+    [5.6, {eye:[[2.4,2.5,-.6],[2.8,2.2,-1.2]], at:[[6.2,1.5,-5],[6.1,1.3,-5.1]], fov:48, ap:.4, foc:X => X.T.ready ? X.T.wpos('hand_left') : X.ep}],
     [11.4, {eye:[[-9,3.4,8],[-7,3,6.6]], at:[[6,1.2,-3],[8,1.1,-2]], fov:44, ap:.12, foc:X => X.ep}],
     [18, {eye:[[10,.8,4.8],[12.4,.9,4.6]], at:[[7,1.4,.5],[13,1.4,.5]], fov:46, ap:.3, foc:X => X.tp.clone().add(V3(0,1.4,0))}],
     [23.4, {eye:[[24,2.4,-4.6],[24.4,2.2,-4]], at:[[14.6,1.6,.5],[17.4,1.6,.5]], fov:42, ap:.3, foc:X => X.tp.clone().add(V3(0,1.6,0))}],
     [26.8, {eye:[[38.4,3.6,6.4],[37.4,3,5.4]], at:[[28,1.2,0],[30,1.2,0]], fov:44, ap:.2, foc:X => X.tp.clone().add(V3(0,1.6,0))}],
-    [31, {eye:[[9,3.4,13],[6,4.6,15]], at:[[-34,5,-34],[-20,1,-22]], fov:50, ap:.03}],
-    [37.4, {eye:[X => X.D[0].localToWorld(V3(-1.6,2.7,-1.6)), X => X.D[0].localToWorld(V3(-1.2,2.8,-1.4))], at:[X => X.D[0].localToWorld(V3(4,2.2,3)), X => X.D[0].localToWorld(V3(4,2.2,3))], fov:48, ap:.2}],
+    [31, {eye:[[2,8.5,17],[1,10.5,20]], at:[[-34,6,-36],[-17,-1,-24]], fov:58, ap:.03}],
+    [37.4, {eye:[X => X.D[0].g0(-1.6,3.2,-2.6), X => X.D[0].g0(-1,3.3,-2.2)], at:[X => X.D[0].g0(3.6,2.5,3), X => X.D[0].g0(3.6,2.4,3)], fov:52, ap:.2}],
     [42.4, {eye:[[13.4,1.3,3.6],[11.4,1.8,4.2]], at:[[5,2,-6],[5,3.4,-6]], fov:50, ap:.16, foc:X => X.ep}],
-    [52.8, {eye:[[-6.8,2.7,-5.6],[-6.2,2.8,-5.2]], at:[[-2.6,2.6,-2.6],[-2.6,2.9,-2.6]], fov:42, ap:.45, foc:X => X.O[4].g.position.clone().add(V3(0,2.8,0))}],
+    [52.8, {eye:[[.6,2.7,.6],[.2,2.8,.2]], at:[[-3.4,2.7,-2.6],[-3.4,2.9,-2.6]], fov:44, ap:.45, foc:X => X.O[4].g.position.clone().add(V3(0,2.8,0))}],
     [58.6, {eye:[[9.4,1.3,5],[9.8,1.1,5.8]], at:[[4,6,-10],[6,12,-16]], fov:66, ap:.06, foc:X => X.ep}],
     [66, {eye:[X => X.hd.clone().add(V3(-1.7,-.1,-2.7)), X => X.hd.clone().add(V3(-1.5,0,-2.4))], at:[X => X.hd.clone().add(V3(0,.05,0)), X => X.hd.clone().add(V3(0,.1,0))], fov:40, ap:.7, fo:1.6, foc:X => X.hd}]],
   cues:[[.6,X => X.snd('the_first/step',.5)],[2,X => X.snd('the_first/step',.5)],[19,X => X.snd('the_first/step',.6)],[21,X => X.snd('the_first/step',.6)],[24.4,X => X.snd('the_first/step',.6)],[26,X => X.snd('the_first/step',.6)],[28,X => X.snd('the_first/step',.6)],[29.6,X => X.snd('the_first/step',.6)],[40.6,X => X.snd('fx/land',.5,.5)],[41.4,X => X.snd('fx/land',.4,.6)],...[0,1,2,3,4,5].map(i => [42.8+i*1.63+1.2, X => { X.snd('fx/eye_set',.6,.8+i*.05); X.emit('poof', V3(P0.x,i+.4,P0.z), {n:8, flat:true, v:[0,.2,0], sp:1.4, r:1.2, size:.24, life:.7, col:'#cfc9b0', add:false, op:.4}); }]),[59,X => X.snd('fx/crack',1.1,.5)],[61.5,X => X.snd('fx/crack',.7,.42)]]});

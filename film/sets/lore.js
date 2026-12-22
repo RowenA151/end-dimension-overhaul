@@ -6,6 +6,8 @@ const {SET, TH, V3, hn, rng, ss, seg, cl, lerp, line} = window.TR, W = window.WK
 const LORE = window.LORE = {};
 // the look of the old End: no sky yet, one pale light, violet in the shade
 LORE.old = {top:'#04030a', hor:'#17122a', low:'#020105', glow:'#2a2148', stars:.12, neb:.1, hemi:.2, hemiSky:'#a9a4d8', hemiGnd:'#3c2f5e', key:1.15, keyCol:'#e9e6e0', keyAt:[-26,20,14], rim:1.5, rimCol:'#7d6ae0', rimAt:[14,8,-16], shadow:30, far:120, fog:[24,150], shaft:'#2c2546', shLen:34, ex:1.08, bloom:.17, motes:150, moteR:18, moteH:10, moteSize:.04, moteCol:'#c9bcff', moteK:.8, ap:.35};
+// above the storm: the part of their land that did not fit
+LORE.above = {...LORE.old, top:'#065a7c', hor:'#a9b59c', low:'#4f7086', glow:'#ffdb8e', stars:.4, neb:.3, hemi:.42, hemiSky:'#c4dcea', hemiGnd:'#a08a9a', key:2.6, keyCol:'#ffe3ae', rim:.45, rimCol:'#a8b4ff', far:260, fog:[120,900], shaft:'#4a3f26', ex:.92};
 const kSort = (x,y,z) => x + ',' + y + ',' + z;
 // an island's cells round 0,0 with its flat top at y 0. o: seed, hill, flat (radius kept level), deep, top(x,z,n) block, add: more cells
 LORE.rock = (R, o={}) => { const m = new Map(), sd = o.seed || 5, H = LORE.H = (x, z) => { const d = Math.hypot(x,z); return d < (o.flat ?? 5) ? 0 : Math.max(0, Math.round((SET.vein(x+sd*7, z, sd, 5)-.45)*(o.hill ?? 3)*cl((d-(o.flat ?? 5))/4))) - (d > R*.88 ? 1 : 0); };

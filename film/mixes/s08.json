@@ -1,4 +1,1 @@
-{"title":"8. The Eyrie","dur":73,"clips":[{"id":"s08a","at":0,"len":73}],
- "vo":[["s8a",1.8],["s8b",14.2],["s8c",52.4]],
- "beds":[["sfx/wind.mp3",0,73,7,1.5,2],["sfx/storm.mp3",61,73,-1,6,1]],
- "music":[["domain_wingbeat.flac",0.5,20.6,6,2,1.5],["fight_stormfall.flac",20.3,73,4,1,3]]}
+{"title": "8. The Eyrie", "dur": 73, "clips": [{"id": "s08a", "at": 0, "len": 73}], "vo": [["s8a", 1.8], ["s8b", 14.2], ["s8c", 51.6]], "beds": [["sfx/wind.mp3", 0, 73, 7, 1.5, 2], ["sfx/storm.mp3", 61, 73, -1, 6, 1]], "music": [["domain_wingbeat.flac", 0.5, 20.6, 6, 2, 1.5], ["fight_stormfall.flac", 20.3, 73, 4, 1, 3]], "vo_verb": -13}
