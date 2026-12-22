@@ -4751,5 +4751,122 @@
       "endoverhaul:ambient/deep/hanging_waters_pour3"
     ],
     "subtitle": "subtitles.endoverhaul.block.hanging_waters.pour"
+  },
+  "entity.stilled.ambient": {
+    "subtitle": "subtitles.endoverhaul.entity.stilled.ambient",
+    "sounds": [
+      "endoverhaul:entity/stilled/ambient1",
+      "endoverhaul:entity/stilled/ambient2",
+      "endoverhaul:entity/stilled/ambient3",
+      "endoverhaul:entity/stilled/ambient4"
+    ]
+  },
+  "entity.stilled.free": {
+    "subtitle": "subtitles.endoverhaul.entity.stilled.free",
+    "sounds": [
+      "endoverhaul:entity/stilled/free1",
+      "endoverhaul:entity/stilled/free2",
+      "endoverhaul:entity/stilled/free3",
+      "endoverhaul:entity/stilled/free4"
+    ]
+  },
+  "entity.stilled.hurt": {
+    "subtitle": "subtitles.endoverhaul.entity.stilled.hurt",
+    "sounds": [
+      "endoverhaul:entity/stilled/hurt1",
+      "endoverhaul:entity/stilled/hurt2",
+      "endoverhaul:entity/stilled/hurt3",
+      "endoverhaul:entity/stilled/hurt4"
+    ]
+  },
+  "entity.stilled.death": {
+    "subtitle": "subtitles.endoverhaul.entity.stilled.death",
+    "sounds": [
+      "endoverhaul:entity/stilled/death1",
+      "endoverhaul:entity/stilled/death2"
+    ]
+  },
+  "entity.stilled.step": {
+    "subtitle": "subtitles.block.generic.footsteps",
+    "sounds": [
+      "endoverhaul:entity/stilled/step1",
+      "endoverhaul:entity/stilled/step2",
+      "endoverhaul:entity/stilled/step3",
+      "endoverhaul:entity/stilled/step4",
+      "endoverhaul:entity/stilled/step5"
+    ]
+  },
+  "entity.stilled.chain": {
+    "subtitle": "subtitles.endoverhaul.entity.stilled.chain",
+    "sounds": [
+      "endoverhaul:entity/stilled/chain1",
+      "endoverhaul:entity/stilled/chain2",
+      "endoverhaul:entity/stilled/chain3",
+      "endoverhaul:entity/stilled/chain4"
+    ]
+  },
+  "entity.stilled.lift": {
+    "subtitle": "subtitles.endoverhaul.entity.stilled.lift",
+    "sounds": [
+      "endoverhaul:entity/stilled/lift1",
+      "endoverhaul:entity/stilled/lift2",
+      "endoverhaul:entity/stilled/lift3"
+    ]
+  },
+  "entity.stilled.lay": {
+    "subtitle": "subtitles.endoverhaul.entity.stilled.lay",
+    "sounds": [
+      "endoverhaul:entity/stilled/lay1",
+      "endoverhaul:entity/stilled/lay2",
+      "endoverhaul:entity/stilled/lay3",
+      "endoverhaul:entity/stilled/lay4"
+    ]
+  },
+  "entity.stilled.called": {
+    "subtitle": "subtitles.endoverhaul.entity.stilled.called",
+    "sounds": [
+      "endoverhaul:entity/stilled/called1",
+      "endoverhaul:entity/stilled/called2",
+      "endoverhaul:entity/stilled/called3"
+    ]
+  },
+  "entity.stilled.freed": {
+    "subtitle": "subtitles.endoverhaul.entity.stilled.freed",
+    "sounds": [
+      "endoverhaul:entity/stilled/freed1",
+      "endoverhaul:entity/stilled/freed2"
+    ]
+  },
+  "entity.stilled.windup": {
+    "subtitle": "subtitles.endoverhaul.entity.stilled.windup",
+    "sounds": [
+      "endoverhaul:entity/stilled/windup1",
+      "endoverhaul:entity/stilled/windup2",
+      "endoverhaul:entity/stilled/windup3"
+    ]
+  },
+  "entity.stilled.shove": {
+    "subtitle": "subtitles.endoverhaul.entity.stilled.shove",
+    "sounds": [
+      "endoverhaul:entity/stilled/shove1",
+      "endoverhaul:entity/stilled/shove2",
+      "endoverhaul:entity/stilled/shove3"
+    ]
+  },
+  "entity.stilled.haul": {
+    "subtitle": "subtitles.endoverhaul.entity.stilled.haul",
+    "sounds": [
+      "endoverhaul:entity/stilled/haul1",
+      "endoverhaul:entity/stilled/haul2",
+      "endoverhaul:entity/stilled/haul3"
+    ]
+  },
+  "entity.stilled.slam": {
+    "subtitle": "subtitles.endoverhaul.entity.stilled.slam",
+    "sounds": [
+      "endoverhaul:entity/stilled/slam1",
+      "endoverhaul:entity/stilled/slam2",
+      "endoverhaul:entity/stilled/slam3"
+    ]
   }
 }
