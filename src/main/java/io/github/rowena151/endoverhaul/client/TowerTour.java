@@ -88,7 +88,7 @@ final class TowerTour {
         int cx = x + f[0] * (r + CrystalTowers.LIFT_OUT), cz = z + f[1] * (r + CrystalTowers.LIFT_OUT);
         double sx = cx + 0.5 + f[0], sz = cz + 0.5 + f[1];
         sink.add(n + "-0", List.of("gamemode survival @s", "effect give @s minecraft:resistance 600 4 true", tp(sx, foot, sz, x + 0.5, foot + 1.62, z + 0.5)),
-                18, () -> Minecraft.getInstance().execute(() -> rider = new Rider(n, x, z, feet)));
+                18, () -> Minecraft.getInstance().execute(() -> rider = new Rider(n, x + 0.5 + f[0] * (r + 1), z + 0.5 + f[1] * (r + 1), feet)));
         sink.add(n + "-1", List.of(), 20, null);
         sink.add(n + "-2", List.of(), 40, null);
         sink.add(n + "-3", List.of(), 160, null);
@@ -101,11 +101,13 @@ final class TowerTour {
     /** Drives the ride: forward once over the landing, until the rider stands on something by it. */
     private static final class Rider {
         final String name;
-        final int x, z, feet;
+        /** The middle of the landing, which the rider steers for. */
+        final double x, z;
+        final int feet;
         int ticks;
         boolean landed;
 
-        Rider(String name, int x, int z, int feet) {
+        Rider(String name, double x, double z, int feet) {
             this.name = name;
             this.x = x;
             this.z = z;
@@ -117,10 +119,13 @@ final class TowerTour {
             if (mc.player == null) return;
             ticks++;
             landed |= mc.player.onGround() && Math.abs(mc.player.getY() - feet) < 1.2 && mc.player.getGravity() > 0;
-            mc.options.keyUp.setDown(!landed && mc.player.getY() > feet + 0.2);
+            double dx = x - mc.player.getX(), dz = z - mc.player.getZ();
+            boolean steer = !landed && mc.player.getY() > feet + 0.2 && Math.hypot(dx, dz) > 0.6;
+            if (steer) mc.player.setYRot((float) Math.toDegrees(Math.atan2(-dx, dz)));
+            mc.options.keyUp.setDown(steer);
             if (ticks % 10 == 0 && ticks <= 240) io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.info(
                     "TOUR ride {} t={} feet {} y={} out={} health={} landed={}", name, ticks, feet, String.format(Locale.ROOT, "%.1f", mc.player.getY()),
-                    String.format(Locale.ROOT, "%.1f", Math.hypot(mc.player.getX() - x - 0.5, mc.player.getZ() - z - 0.5)), mc.player.getHealth(), landed);
+                    String.format(Locale.ROOT, "%.1f", Math.hypot(mc.player.getX() - x, mc.player.getZ() - z)), mc.player.getHealth(), landed);
         }
     }
 

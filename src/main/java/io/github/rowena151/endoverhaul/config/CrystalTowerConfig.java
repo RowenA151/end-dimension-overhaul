@@ -10,7 +10,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class CrystalTowerConfig {
     private CrystalTowerConfig() {}
 
-    private static ModConfigSpec.IntValue KEYSTONES, GUARDS, LAMP_SPACING;
+    private static ModConfigSpec.IntValue KEYSTONES, GUARDS, CRYSTAL_SPACING;
     private static ModConfigSpec.DoubleValue RUINED, BLAST;
     private static ModConfigSpec.BooleanValue BLAST_BLOCKS, LAMPS, CROWN, LIFT;
 
@@ -26,9 +26,10 @@ public final class CrystalTowerConfig {
                 "Crystals players set down keep vanilla's.").defineInRange("towerCrystalBlast", 2.0, 0.0, 6.0);
         BLAST_BLOCKS = b.comment("Whether a tower crystal's blast breaks blocks (off: the towers survive the fight for Chain Anchors and cover).")
                 .define("towerCrystalBlastBreaksBlocks", false);
-        LAMPS = b.comment("Whether the towers carry Teal Void Froglights: one a side under the collar, one over the caged crystal, and one now and then behind",
-                "the ladder (a ruined pillar keeps two in its highest rune band). The gravity crystals light the foot.").define("towerLamps", true);
-        LAMP_SPACING = b.comment("Blocks between the lamps behind a tower's ladder (0: none).").defineInRange("ladderLampSpacing", 9, 0, 64);
+        LAMPS = b.comment("Whether the towers carry Teal Void Froglights: one a side under the collar and one over the caged crystal (a ruined",
+                "pillar keeps two in its highest rune band).").define("towerLamps", true);
+        CRYSTAL_SPACING = b.comment("Blocks between the glowing Upfall Crystals set into a tower's face beside its lift (0: none; a ruin has lost half).")
+                .defineInRange("liftCrystalSpacing", 9, 0, 64);
         LIFT = b.comment("Whether each tower has a gravity crystal (an Upfall Cluster) at its foot whose beam carries players up to the top.")
                 .define("towerLift", true);
         CROWN = b.comment("Whether a standing tower's top is crowned: a crenellated parapet over the collar with End Rod finials, and an End Rod",
@@ -66,7 +67,7 @@ public final class CrystalTowerConfig {
     public static double towerCrystalBlast() { return safeD(BLAST, 2.0); }
     public static boolean towerCrystalBlastBreaksBlocks() { return safeB(BLAST_BLOCKS, false); }
     public static boolean towerLamps() { return safeB(LAMPS, true); }
-    public static int ladderLampSpacing() { return safe(LAMP_SPACING, 9); }
+    public static int liftCrystalSpacing() { return safe(CRYSTAL_SPACING, 9); }
     public static boolean towerLift() { return safeB(LIFT, true); }
     public static boolean towerCrown() { return safeB(CROWN, true); }
 }

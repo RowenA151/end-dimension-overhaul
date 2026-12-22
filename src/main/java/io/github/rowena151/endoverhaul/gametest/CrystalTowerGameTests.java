@@ -42,6 +42,9 @@ public final class CrystalTowerGameTests {
         BlockPos o = h.absolutePos(new BlockPos(13, 1, 13));
         var piece = new EyriePillarPiece(o, level.getSeed(), 0, new DragonArena.Pillar(40, 0, RADIUS, HEIGHT, false), 0, 0, kind);
         BoundingBox box = piece.getBoundingBox();
+        // the game test's own barrier ceiling runs through a tower this tall
+        for (BlockPos p : BlockPos.betweenClosed(o.offset(-9, 0, -4), o.offset(9, HEIGHT + 4, 4)))
+            if (level.getBlockState(p).is(Blocks.BARRIER)) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
         for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
             for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
                 var clip = new BoundingBox(cx << 4, level.getMinBuildHeight(), cz << 4, (cx << 4) + 15, level.getMaxBuildHeight(), (cz << 4) + 15);
@@ -83,13 +86,17 @@ public final class CrystalTowerGameTests {
         Vec3 c = Vec3.atBottomCenterOf(crystal);
         for (int y = foot; y <= feet - 3; y++) {
             h.assertTrue(Upfall.holds(level, crystal, s, c.add(dx * 1.0, y - foot, 0)), "the beam does not hold a rider at height " + y);
-            h.assertTrue(level.noCollision(new AABB(c.add(-dx * 2.4, y - foot + 1.2, 0), c.add(dx * 2.4, y - foot + 3, 0.1))), "the beam is blocked at height " + y);
+            for (int k = -2; k <= 2; k++) {
+                BlockPos p = crystal.offset(k, y - foot + 1, 0);
+                h.assertTrue(level.getBlockState(p).isAir(), "the beam is blocked by " + level.getBlockState(p) + " at " + p.subtract(o));
+            }
         }
         for (int k = 1; k <= CrystalTowers.LANDING_OUT; k++) {
             Vec3 on = Vec3.atBottomCenterOf(o.offset(dx * (RADIUS + k), feet, 0));
             h.assertFalse(Upfall.holds(level, crystal, s, on), "the beam reaches onto the landing " + k + " out");
             h.assertTrue(level.getBlockState(BlockPos.containing(on).below()).is(ModGround.POLISHED_VOID_SLATE.get()), "no landing " + k + " out at " + feet);
-            h.assertTrue(level.getBlockState(BlockPos.containing(on)).isAir(), "the way in from the landing is blocked");
+            h.assertTrue(level.getBlockState(BlockPos.containing(on)).isAir(),
+                    "the way in from the landing is blocked by " + level.getBlockState(BlockPos.containing(on)) + " at " + BlockPos.containing(on).subtract(o));
         }
     }
 

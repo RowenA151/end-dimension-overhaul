@@ -201,10 +201,9 @@ public class EyriePillarPiece extends BuildPiece {
 
     /**
      * A tower's few lamps, each set into the stone ({@code towerLamps}): Teal Void Froglights under the collar, one a
-     * side, and one now and then behind the ladder, whose rungs stand dark against it ({@code ladderLampSpacing}). A
-     * ruined pillar keeps two in its highest rune band. The lamp over the caged crystal is {@link #cage}'s, and the gravity
-     * crystals light the foot. On a standing tower also a crenellated parapet round the top with End Rod finials, and an End
-     * Rod spike on the cage's roof ({@code towerCrown}).
+     * side; a ruined pillar keeps two in its highest rune band. The lamp over the caged crystal is {@link #cage}'s, and the
+     * way up is lit by {@link #lift}'s own crystals. On a standing tower also a crenellated parapet round the top with End
+     * Rod finials, and an End Rod spike on the cage's roof ({@code towerCrown}).
      */
     private void lights() {
         int r = radius, h = height;
@@ -284,11 +283,7 @@ public class EyriePillarPiece extends BuildPiece {
     private void ladderFrom(int[] f, int from, int top) {
         int[] c = ladderColumn(f);
         BlockState ladder = ladderState(f);
-        int every = CrystalTowerConfig.towerLamps() ? CrystalTowerConfig.ladderLampSpacing() : 0;
-        for (int y = from; y <= top; y++) {
-            set(c[0], y, c[1], ladder);
-            if (every > 0 && y > from + 2 && y < top - 4 && Math.floorMod(height - y, every) == 0) set(c[0] - f[0], y, c[1] - f[1], lamp());
-        }
+        for (int y = from; y <= top; y++) set(c[0], y, c[1], ladder);
     }
 
     private static BlockState ladderState(int[] f) {
@@ -335,6 +330,10 @@ public class EyriePillarPiece extends BuildPiece {
                 if (onGround) for (int d = 1; d <= 3; d++) out(f, CrystalTowers.LIFT_OUT + k, s, ground - d, bricks);
                 for (int d = 1; d <= 3; d++) out(f, CrystalTowers.LIFT_OUT + k, s, ground + d, Blocks.AIR.defaultBlockState());
             }
+        // the way up is lit by Upfall Crystals set into the face beside the beam (a ruin has lost half of them)
+        int every = CrystalTowerConfig.liftCrystalSpacing();
+        if (every > 0) for (int y = ground + every; y < feet - 5; y += every)
+            if (kind != CrystalTowers.Kind.RUINED_STAIR || rand(7700 + y * 7) < .5) out(f, 0, 0, y, ModGravity.UPFALL_CRYSTAL.get().defaultBlockState());
         out(f, CrystalTowers.LIFT_OUT, 0, ground + 1, ModGravity.UPFALL_CLUSTER.get().defaultBlockState().setValue(UpfallClusterBlock.FACING, Direction.UP)
                 .setValue(UpfallClusterBlock.NATURAL, true).setValue(UpfallClusterBlock.SPAN, steps));
     }
