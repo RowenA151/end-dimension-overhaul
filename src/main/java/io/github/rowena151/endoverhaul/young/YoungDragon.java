@@ -227,7 +227,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     /** It rises a little, hangs there facing its slain parent, and calls to it: no one answers. */
     private void mourn() {
         modeTicks = 0; // it has not left yet
-        setDeltaMovement(getDeltaMovement().scale(0.85).add(0, onGround() ? 0.06 : 0.006, 0));
+        setDeltaMovement(getDeltaMovement().scale(0.85).add(0, onGround() ? 0.06 : 0.003, 0));
         Vec3 to = mourned.subtract(position());
         if (to.horizontalDistanceSqr() > 1.0e-4) {
             setYRot(Mth.approachDegrees(getYRot(), (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90.0F, 10.0F));

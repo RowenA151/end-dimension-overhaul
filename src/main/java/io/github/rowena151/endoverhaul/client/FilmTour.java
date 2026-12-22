@@ -340,20 +340,21 @@ final class FilmTour {
 
     /** A Sky Dragon circling the player, who stands still until it has come down and sniffed at them (scripts/film.sh skyvisit). */
     private static void visit(ServerLevel end, VisualPassTour.Sink sink) {
-        sink.add("film-skyvisit-set", List.of("tick rate 20", "gamemode creative @s", END + "tp @s " + (X + 0.5) + " " + Y + " " + (Z - 14.5) + " 0 0"), 30, () -> {
+        sink.add("film-skyvisit-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + Y + " " + (Z + 0.5) + " 0 0"), 30, () -> {
             cut();
             strike(end);
             build(end, Set.FLOOR);
         });
-        sink.add("film-skyvisit-roll", List.of("tick rate 10"), 10, () -> {
+        sink.add("film-skyvisit-roll", List.of("tick rate 10", "gamemode survival @s", END + "tp @s " + (X + 0.5) + " " + Y + " " + (Z + 0.5) + " 0 0"), 10, () -> {
             var me = end.getServer().getPlayerList().getPlayers().get(0);
             var d = (io.github.rowena151.endoverhaul.skylife.SkyDragon) bring(end, "endoverhaul:sky_dragon", "", X + 0.5, Z + 22.5, 180);
             d.moveTo(X + 0.5, Y + 14, Z + 22.5, 180, 0);
             d.keepTo(new BlockPos(X, Y, Z), 0);
             d.lookOver(me);
             fixed = null;
+            star = d.getId();
         });
-        sink.add("film-skyvisit-play", List.of(), 760, () -> roll("skyvisit"));
+        sink.add("film-skyvisit-play", List.of(), 540, () -> roll("skyvisit"));
         sink.add("film-skyvisit-cut", List.of("tick rate 20", "gamemode spectator @s"), 5, () -> cut());
     }
 
@@ -368,7 +369,8 @@ final class FilmTour {
             var d = (io.github.rowena151.endoverhaul.young.YoungDragon) bring(end, "endoverhaul:young_dragon", "", X + 0.5, Z + 0.5, 180);
             d.moveTo(X + 0.5, Y + 3, Z + 0.5, 180, 0);
             d.leave(new Vec3(X + 14.5, Y, Z - 4.5));
-            fixed = new Vec3(X + 0.5, Y + 3, Z + 0.5);
+            fixed = null;
+            star = d.getId();
         });
         sink.add("film-eyasmourns-play", List.of(), 340, () -> roll("eyasmourns"));
         sink.add("film-eyasmourns-cut", List.of("tick rate 20"), 5, () -> {
