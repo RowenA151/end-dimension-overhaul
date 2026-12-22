@@ -165,11 +165,33 @@ def membrane(bone, i, cube):
     return bone.startswith('fin') and hi >= 6 and lo < 0.75 or bone == 'tail_fan' and hi >= 5
 
 
+# the bones scripts/models/void_drifter_details.py adds
+DRIFTER_DETAIL = ('trim_', 'rays_', 'hem_', 'gill_', 'feeler_', 'comb_', 'fan_hem_', 'barbs_')
+
+
+def own_light(m, f, base):
+    """A part whose paint says how much it glows: its lights full, its membranes and feathers faint."""
+    _, x0, y0, x1, y1 = f
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            r, g, b, a = base[x, y]
+            if g > 235 and b > 225:
+                m.put(x, y, PALE, 1.0)
+            elif g > r + 40 and b > r + 40:
+                m.put(x, y, CYAN, 0.12 + 0.24 * (g / 255.0) ** 2)
+
+
 def drifter():
+    base = Image.open(TEX + 'void_drifter.png').convert('RGBA').load()
     w, h, bs = bones('void_drifter.geo.json')
     m = Mask(w, h)
     for b in bs:
         n = b['name']
+        if n.startswith(DRIFTER_DETAIL):
+            for c in b.get('cubes', []):
+                for f in faces(c):
+                    own_light(m, f, base)
+            continue
         for i, c in enumerate(b.get('cubes', [])):
             lo, mid, hi = size(c)
             fs = faces(c)

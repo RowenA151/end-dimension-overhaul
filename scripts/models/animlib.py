@@ -201,6 +201,43 @@ def closing(model, name, start, end, shut=0.86):
     return c
 
 
+def fewer(keys, slack):
+    """The same track with as few evenly spaced keys as stay within `slack` of it when the
+    game's curve runs through them: a slow sway needs four keys a second, not fifteen."""
+    times, ks = list(keys), list(keys.values())
+    vs, n = [k["post"]["vector"] for k in ks], len(ks) - 1
+    for step in range(n // 4, 1, -1):
+        if n % step:
+            continue
+        at = list(range(0, n + 1, step))
+        worst = 0.0
+        for j in range(len(at) - 1):
+            b, c = vs[at[j]], vs[at[j + 1]]
+            a, d = vs[at[max(0, j - 1)]], vs[at[min(len(at) - 1, j + 2)]]
+            for m in range(1, step):
+                u = m / step
+                for x in range(3):
+                    y = 0.5 * (2 * b[x] + (c[x] - a[x]) * u + (2 * a[x] - 5 * b[x] + 4 * c[x] - d[x]) * u * u + (3 * b[x] - a[x] - 3 * c[x] + d[x]) * u ** 3)
+                    worst = max(worst, abs(y - vs[at[j] + m][x]))
+        if worst <= slack:
+            return {times[i]: ks[i] for i in at}
+    return keys
+
+
+def thin(clip):
+    """Drops the keys a clip can do without (see fewer): a big body costs the files and the game's memory far less. Only tracks
+    of more than 11 keys a second, so a clip that is kept and written again is not worn down."""
+    for tracks in clip["bones"].values():
+        for ch, keys in tracks.items():
+            if not isinstance(keys, dict) or len(keys) < 9 or not all(isinstance(k, dict) and k.get("lerp_mode") == "catmullrom" for k in keys.values()):
+                continue
+            ts = [float(t) for t in keys]
+            gaps = [b - a for a, b in zip(ts, ts[1:])]
+            if max(gaps) < 0.09 and max(gaps) - min(gaps) < 0.002 and all(isinstance(x, (int, float)) for k in keys.values() for x in k["post"]["vector"]):
+                tracks[ch] = fewer(keys, {"rotation": 0.25, "position": 0.04, "scale": 0.004}[ch])
+    return clip
+
+
 def write(model, clips):
     """Adds or replaces `clips` ({short name: clip}) in the model's animation file; every other clip is kept as it is."""
     path = os.path.join(ROOT, model + ".animation.json")

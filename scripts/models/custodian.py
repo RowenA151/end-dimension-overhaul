@@ -220,7 +220,140 @@ def build_new():
         s = rng.uniform(1.0, 1.7)
         b.cube([centre[0] - s / 2, centre[1] - s / 2, centre[2] - s / 2], [s, s * rng.uniform(0.8, 1.4), s], M_NODULE,
                rotation=[rng.uniform(-30, 30), rng.uniform(0, 45), rng.uniform(-30, 30)], pivot=list(centre))
+    finer_parts(m)
     return m
+
+
+def finer_parts(m):
+    """What makes it four blocks of old wall and not a dozen boxes (2026-12-22): laid tiles standing off every plate (they
+    are the plate's own cubes, so they fall with it), a spine and ribs in the bare frame, jointed fingers, cloth in strips
+    behind it, bands and broken courses on the slab, a crown of spires, and loose pieces of the city that hang about it.
+    Bones that move: finger_1..3(_tip), strip_1..3_a/b, tassel_1..2, shard_1..7 (custodian_moods.py writes them)."""
+    R = random.Random('custodian finer')
+    of = {b.name: b for b in m.bones}
+    cloth = Material((52, 40, 66), var=7, edge=0.3, stripes=((36, 27, 48, 255), 3, 'u'), seed=31)
+    frame = Material((40, 34, 52), var=6, edge=0.3, seed=32)
+    seam = Material((*CORE, 255), var=10, edge=0, seed=33, glow=(*CORE, 170))
+    claw = Material((112, 72, 156), var=8, edge=0.15, seed=34)
+
+    def at(b, p, size, mat, rot=(0, 0, 0), pivot=None):
+        return b.box(p, size, mat, rotation=rot, pivot=pivot or p)
+
+    def tiles(name, x0, x1, y0, y1, z, cols, rows, d=0.55, mat=M_PURPUR, out=-1, skip=0.18):
+        """Tiles in rows over a plate's face at depth z, some gone, some lifting."""
+        w, h = (x1 - x0) / cols, (y1 - y0) / rows
+        for r in range(rows):
+            for c in range(cols):
+                if R.random() < skip:
+                    continue
+                shift = w * 0.5 * (r % 2) if cols > 1 else 0
+                x = min(x1 - w / 2, x0 + w * (c + 0.5) + shift)
+                at(of[name], (x, y0 + h * (r + 0.5), z + out * R.uniform(0, 0.25)), (w - 0.3, h - 0.3, d), mat,
+                   (R.uniform(-5, 5), R.uniform(-4, 4), R.uniform(-3, 3)))
+
+    for s, n in ((1, 'left'), (-1, 'right')):
+        lo, hi = sorted((s * 0.5, s * 5.0))
+        tiles('plate_chest_' + n, lo, hi, 34.6, 40.8, -3.95, 2, 4)
+        lo, hi = sorted((s * 1.1, s * 4.3))
+        tiles('plate_hip_' + n, lo, hi, 16.6, 24.6, -2.75, 1, 4, skip=0.0)
+        lo, hi = sorted((s * 1.3, s * 4.0))
+        tiles('plate_shin_' + n, lo, hi, 3.8, 10.8, -2.55, 1, 4, skip=0.0)
+        b = of['plate_shoulder_' + n]
+        for k in range(3):  # courses round the pauldron, a broken crest on it
+            at(b, (s * 9.5, 38.4 + 1.6 * k, 0), (0.7, 1.4, 4.4 - 0.7 * k), M_PURPUR, (0, 0, s * R.uniform(-6, 2)))
+            at(b, (s * (5.8 + 1.5 * k), 40.4 + 0.3 * (k % 2), -2.9), (1.3, 2.6 - 0.7 * (k % 2), 0.7), M_PURPUR, (R.uniform(-5, 3), 0, 0))
+            at(b, (s * (5.8 + 1.4 * k), 43.0 + 0.3 * k, 1.6), (1.1, 1.0 + 0.5 * k, 1.1), M_NODULE, (R.uniform(-9, 9), 20 * k, s * -8))
+        at(b, (s * 7.2, 37.5, -2.6), (3.6, 0.7, 0.6), M_MORTAR)
+        # elbow, knee and ankle, the city's joints
+        at(m.bone('joint_knee_' + n, 'shin_' + n, [s * 2.6, 13, 0]), (s * 2.65, 12.9, -2.3), (2.4, 2.4, 1.0), M_PURPUR_BIG, (0, 0, 45))
+        e = m.bone('joint_elbow_' + n, 'forearm_' + n, [s * 7.2, 27.5, 0])
+        at(e, (s * 7.2, 27.0, 1.5), (2.2, 2.4, 1.2), M_PURPUR, (14, 0, 0))
+        at(e, (s * 7.2, 27.0, 2.2), (0.9, 1.0, 0.7), M_NODULE, (14, 0, 45))
+        b = m.bone('frame_ribs_' + n, 'torso', [0, 30, 0])
+        for k in range(4):
+            at(b, (s * (2.5 - 0.12 * k), 29.4 + 1.35 * k, -0.6), (1.2, 0.7, 3.4), frame, (0, s * 14, s * -14))
+            at(b, (s * 1.35, 29.2 + 1.35 * k, -2.1), (1.5, 0.5, 0.5), frame, (0, s * -10, s * -10))
+    tiles('plate_back', -4.1, 4.1, 33.8, 42.2, 4.4, 3, 5, out=1, skip=0.3, mat=M_PURPUR_BIG)
+    tiles('plate_tabard', -2.5, 2.5, 14.0, 26.0, -3.85, 2, 6, skip=0.12)
+    for k in range(3):
+        at(of['plate_tabard'], (-1.2 + 1.2 * k, 11.0 - 0.4 * (k == 1), -3.4), (0.9, 1.6, 0.6), M_SHELL, (0, 0, R.uniform(-5, 5)))
+    b = m.bone('frame_spine', 'chest', [0, 36, 0])
+    for k in range(5):
+        at(b, (0, 43.0 - 0.1 * k + 0.9 * k, 1.1 + 0.05 * k), (1.1, 0.7, 1.1), frame, (-22, 0, 0))
+    b = m.bone('frame_back', 'torso', [0, 30, 0])
+    for k in range(4):
+        at(b, (0, 29.2 + 1.35 * k, 2.0), (1.4, 0.9, 1.2), frame, (-20, 0, 0))
+        at(b, (0, 29.2 + 1.35 * k, 2.5), (0.5, 0.5, 0.5), seam)
+
+    # its head: a ledge over the eyes, cheek tiles, a crown of broken spires
+    b = of['plate_head']
+    for k, (x, z, h) in enumerate(((-2.6, -2.7, 2.2), (-1.3, -3.1, 3.4), (0.1, -3.2, 2.6), (1.5, -3.0, 4.3), (2.9, -2.4, 3.0), (3.1, 0.2, 2.2), (-2.8, 0.6, 2.8), (1.2, 2.6, 2.4), (-1.0, 2.5, 3.2))):
+        at(b, (x, 56.6 + h / 2, z), (0.95, h, 0.95), M_PILLAR, (-5 if z < 0 else 6, 0, -4 * x), (x, 56.6, z))
+        at(b, (x * 1.04, 56.7 + h, z), (1.2, 0.5, 1.2), M_PURPUR, (-5 if z < 0 else 6, 0, -4 * x), (x, 56.6, z))
+    for k in range(4):
+        at(b, (3.75, 50.2 + 1.35 * k, -0.6 + 0.8 * (k % 2)), (0.6, 1.15, 2.6), M_PURPUR, (0, 0, R.uniform(-4, 4)))
+    b = m.bone('frame_head', 'head', [0, 47, -0.5])
+    for k in range(3):
+        at(b, (-2.75, 47.6 + 2.1 * k, -0.4), (0.5, 1.7, 3.6 - 0.5 * k), M_NODULE, (0, 0, 3))
+        at(b, (0, 47.8 + 2.4 * k, 2.35), (3.6 - 0.5 * k, 1.8, 0.6), frame)
+    at(b, (0, 53.4, -4.1), (4.4, 0.7, 0.7), M_NODULE, (8, 0, 0))
+    at(b, (-1.7, 47.2, -3.5), (0.8, 2.6, 0.6), M_NODULE, (0, 0, -7))
+    at(b, (1.7, 47.2, -3.5), (0.8, 2.6, 0.6), M_NODULE, (0, 0, 7))
+
+    # the left hand: three fingers in two joints and what is left of a thumb
+    base = m.bone('hand_bare', 'hand_left', [7.4, 14, 0])
+    for k in range(3):
+        at(base, (6.75 + 0.65 * k, 10.2, -1.5), (0.55, 1.6, 0.5), M_NODULE)
+    for k, (x, z, L) in enumerate(((6.6, -0.6, 3.0), (7.35, 0.0, 3.5), (8.05, 0.6, 2.8))):
+        f = m.bone(f'finger_{k + 1}', 'hand_left', [x, 9.6, z], [-7 + 4 * k, 0, 3 - 3 * k])
+        f.box((x, 9.6 - L / 2, z), (0.72, L, 0.72), claw)
+        f.box((x, 9.5 - L, z), (0.9, 0.6, 0.9), M_MORTAR)
+        t = m.bone(f'finger_{k + 1}_tip', f, [x, 9.6 - L, z], [16, 0, 0])
+        t.box((x, 9.6 - 1.45 * L, z), (0.58, 0.9 * L, 0.58), claw)
+        t.box((x, 9.5 - 2.0 * L, z), (0.36, 0.5 * L, 0.36), claw)
+
+    # the slab: bands of laid stone at each end, the course it broke from, a lit seam behind
+    b = m.bone('slab_trim', 'slab', [-7.2, 27.5, 0])
+    for y, n in ((23.6, 3), (11.4, 3)):
+        for k in range(n):
+            at(b, (-9.3 + 2.0 * k, y, -2.75), (1.8, 1.0, 0.7), M_PURPUR, (0, 0, R.uniform(-3, 3)))
+            at(b, (-9.3 + 2.0 * k, y, 2.75), (1.8, 1.0, 0.7), M_PURPUR, (0, 0, R.uniform(-3, 3)))
+    for k in range(7):
+        x, z = R.uniform(-9.6, -5.4), R.uniform(-2.2, 2.2)
+        h = R.uniform(0.8, 2.4)
+        at(b, (x, 9.0 - h / 2 + 0.2, z), (R.uniform(1.0, 1.7), h, R.uniform(1.0, 1.7)), R.choice((M_PILLAR, M_PURPUR)), (R.uniform(-8, 8), R.uniform(0, 40), R.uniform(-8, 8)))
+    for k in range(5):
+        at(b, (-7.6, 13.4 + 2.2 * k, 2.6), (0.5 + 0.7 * (k % 2), 1.6, 0.35), seam, (0, 0, 24 * (-1) ** k))
+    for y in (10.1, 25.1):
+        for k in range(2):
+            for z in (-2.95, 2.95):
+                at(b, (-8.8 + 2.4 * k, y, z), (0.7, 0.7, 0.5), M_MORTAR, (0, 0, 45))
+
+    # behind it, the cloth it wore, gone to strips; two tassels of shell at the belt
+    for k in range(3):
+        x = -2.0 + 2.0 * k
+        a = m.bone(f'strip_{k + 1}_a', 'pelvis', [x, 26.6, 2.9])
+        a.box((x, 22.9, 3.0), (1.8, 7.4, 0.35), cloth)
+        c = m.bone(f'strip_{k + 1}_b', a, [x, 19.4, 3.0])
+        L = 5.4 + 2.0 * (k != 1)
+        c.box((x, 19.4 - L / 2, 3.05), (1.6, L, 0.3), cloth)
+        c.box((x - 0.4, 19.2 - L, 3.05), (0.6, 1.2, 0.25), cloth)
+    b = m.bone('belt', 'pelvis', [0, 26, 0])
+    for k in range(5):
+        at(b, (-3.6 + 1.8 * k, 28.4, -2.75), (1.5, 1.3, 0.6), M_PURPUR if k % 2 else M_SHELL, (0, 0, R.uniform(-3, 3)))
+        at(b, (-3.6 + 1.8 * k, 28.4, 2.75), (1.5, 1.3, 0.6), M_SHELL if k % 2 else M_PURPUR)
+    for k, x in enumerate((-3.9, 4.0)):
+        t = m.bone(f'tassel_{k + 1}', 'pelvis', [x, 27.6, -2.6])
+        for j in range(3):
+            at(t, (x, 26.6 - 1.7 * j, -2.9), (0.9 - 0.12 * j, 1.4, 0.7), M_SHELL if j % 2 else M_MORTAR, (0, 0, 0))
+        at(t, (x, 22.0, -2.9), (1.1, 1.1, 0.6), M_SHELL, (0, 0, 45))
+
+    # loose pieces of the city that its slab arm and its back have not let go of
+    for k, (x, y, z, s) in enumerate(((-11.6, 27.6, 2.6, 1.5), (-12.2, 20.0, -3.4, 1.1), (-10.8, 32.4, -2.4, 0.9), (9.6, 45.4, 3.0, 1.3), (-9.0, 46.6, 3.4, 1.0), (6.6, 34.0, 5.4, 1.2), (-5.8, 36.6, 6.4, 0.9))):
+        b = m.bone(f'shard_{k + 1}', 'forearm_right' if k < 2 else 'chest', [x, y, z])
+        spin = [R.uniform(-30, 30), R.uniform(0, 90), R.uniform(-30, 30)]
+        b.box((x, y, z), (1.6 * s, 1.2 * s, 1.3 * s), M_PURPUR, rotation=spin, pivot=[x, y, z])
+        b.box((x + 0.5 * s, y + 0.6 * s, z), (0.9 * s, 0.7 * s, 1.0 * s), M_PILLAR if k % 2 else M_MORTAR, rotation=spin, pivot=[x, y, z])
 
 
 # ---------------------------------------------------------------- the First's texture, set and recoloured
@@ -285,6 +418,8 @@ def main():
             b['rotation'] = [6, 0, -17]  # tipped to one side, and set there
         if b['name'] == 'hand_right':
             b['cubes'] = b['cubes'][:1]  # the long fingers are gone into the slab
+        if b['name'] == 'hand_left':
+            b['cubes'] = b['cubes'][:1] + b['cubes'][4:]  # and these are jointed (finger_*)
 
     m = build_new()
     # Pack the new cubes into their own area (128 wide), painted by mobgen.
