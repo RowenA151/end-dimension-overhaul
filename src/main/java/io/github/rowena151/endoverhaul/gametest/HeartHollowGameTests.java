@@ -61,6 +61,20 @@ public final class HeartHollowGameTests {
     }
 
     @GameTest(template = "empty5", batch = "heart_hollow") // its own batch: a Heart shelters the world round it
+    public static void theBeatRunsOutAlongLivingVeinsOnly(GameTestHelper h) {
+        plate(h, new BlockPos(2, 1, 2), false);
+        BlockPos heart = h.absolutePos(new BlockPos(2, 2, 2));
+        for (int y = 2; y <= 4; y++) h.setBlock(new BlockPos(4, y, 2), HeartveinBlock.living(ModUnder.HEARTVEIN.get()));
+        h.setBlock(new BlockPos(4, 1, 2), HeartveinBlock.living(ModUnder.HEARTVEIN.get()));
+        h.setBlock(new BlockPos(0, 1, 2), HeartveinBlock.living(ModUnder.HEARTVEIN.get()).setValue(HeartveinBlock.SPENT, true));
+        var steps = io.github.rowena151.endoverhaul.under.HeartVessels.steps(h.getLevel(), heart, 16, 1000);
+        h.assertTrue(steps.size() == 5, "the limb is 4 veins long but the beat ran " + (steps.size() - 1) + " steps");
+        h.assertTrue(steps.get(0).length == 9, "the beat starts from " + steps.get(0).length + " veins, not the plate's 9");
+        h.assertTrue(steps.get(4).length == 1 && steps.get(4)[0] == h.absolutePos(new BlockPos(4, 4, 2)).asLong(), "the beat does not end at the limb's tip");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "heart_hollow") // its own batch: a Heart shelters the world round it
     public static void oneSpentVeinBreaksTheCradle(GameTestHelper h) {
         plate(h, new BlockPos(2, 1, 2), true);
         h.setBlock(new BlockPos(2, 2, 2), ModDomain.DRAGON_HEART.get());

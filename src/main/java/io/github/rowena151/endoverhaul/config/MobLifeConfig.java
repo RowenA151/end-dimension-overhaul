@@ -1,0 +1,100 @@
+package io.github.rowena151.endoverhaul.config;
+
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * What the End's creatures do when nobody is fighting ({@code alive/}, Rowen 2026-12-22): herds, alarms, greetings, play,
+ * sleep, curiosity, dread of dragons and small hunts. In {@link EndOverhaulConfig}'s STARTUP spec under {@code mobLife}.
+ */
+public final class MobLifeConfig {
+    private MobLifeConfig() {}
+
+    private static ModConfigSpec.BooleanValue ENABLED;
+    private static ModConfigSpec.IntValue HERD_RANGE, HERD_SPREAD, HEAR_RANGE, NOTICE_TICKS, NOTICE_COOLDOWN, ALARM_COOLDOWN, CALL_INTERVAL, GREET_INTERVAL, GREET_COOLDOWN, PLAY_INTERVAL, PLAY_TICKS, CURIOUS_INTERVAL, CURIOUS_RANGE, CURIOUS_COOLDOWN, DOZE_AFTER, DOZE_INTERVAL, DOZE_TICKS, WAKE_RANGE, DREAD_RANGE, DREAD_TICKS, DREAD_COOLDOWN, SATED_TICKS, STALK_RANGE, MOTH_LIGHT_RANGE, MOTH_LIGHT_LEVEL, MOTH_LIGHT_CAP, GREET_TICKS, GREET_WAIT, HUNTER_SIGHT, DREAD_LOW, DREAD_HIGH, BOLT_TICKS;
+    private static ModConfigSpec.DoubleValue YOUNG_CHANCE, BOLT_SPEED;
+
+    /** Defines the section; called while the STARTUP spec is built. */
+    static void define(ModConfigSpec.Builder b) {
+        b.comment("Creatures aware of each other, of you and of dragons overhead.").push("mobLife");
+        ENABLED = b.comment("The whole of it. Off, each creature goes about alone as before.").define("enabled", true);
+        HERD_RANGE = b.comment("Blocks within which creatures of a kind count as one herd: they keep together, share alarms and answer calls.").defineInRange("herdRange", 16, 0, 48);
+        HERD_SPREAD = b.comment("Blocks a herd member may be from the one that leads before it walks back to it.").defineInRange("herdSpread", 7, 2, 48);
+        HEAR_RANGE = b.comment("Blocks within which a creature hears a block broken, a door, a landing (game event tag endoverhaul:startling) and turns to it (0: deaf).").defineInRange("hearRange", 12, 0, 48);
+        NOTICE_TICKS = b.comment("Ticks it stares toward a sound.").defineInRange("noticeTicks", 45, 1, 600);
+        NOTICE_COOLDOWN = b.comment("Fewest ticks between two sounds the same creature turns to.").defineInRange("noticeCooldown", 100, 0, 72000);
+        ALARM_COOLDOWN = b.comment("Fewest ticks between two times an alarm sends the same creature running.").defineInRange("alarmCooldown", 200, 20, 72000);
+        CALL_INTERVAL = b.comment("A creature calls to its kind about once in this many ticks, and one that hears it looks up and answers (0: never).").defineInRange("callInterval", 1200, 0, 720000);
+        GREET_INTERVAL = b.comment("Two of a kind that are close and free walk up and greet each other about once in this many ticks (0: never).").defineInRange("greetInterval", 900, 0, 720000);
+        GREET_COOLDOWN = b.comment("Fewest ticks between two greetings by the same creature.").defineInRange("greetCooldown", 2400, 0, 720000);
+        PLAY_INTERVAL = b.comment("A young one starts a chase about once in this many ticks (0: never).").defineInRange("playInterval", 400, 0, 720000);
+        PLAY_TICKS = b.comment("Ticks a chase lasts.").defineInRange("playTicks", 240, 20, 6000);
+        CURIOUS_INTERVAL = b.comment("A curious creature comes to look at a player who stands still about once in this many ticks (0: never).").defineInRange("curiousInterval", 160, 0, 720000);
+        CURIOUS_RANGE = b.comment("Blocks from which a curious creature comes over.").defineInRange("curiousRange", 12, 1, 48);
+        CURIOUS_COOLDOWN = b.comment("Fewest ticks before the same creature is curious again.").defineInRange("curiousCooldown", 1800, 0, 720000);
+        DOZE_AFTER = b.comment("Ticks without a disturbance before a creature may lie down to sleep (0: they never sleep).").defineInRange("dozeAfter", 1600, 0, 720000);
+        DOZE_INTERVAL = b.comment("Once undisturbed for that long, it lies down about once in this many ticks.").defineInRange("dozeInterval", 500, 1, 720000);
+        DOZE_TICKS = b.comment("Longest sleep, ticks (the shortest is a third of it).").defineInRange("dozeTicks", 2400, 60, 720000);
+        WAKE_RANGE = b.comment("Blocks from which a player who is not sneaking wakes a sleeper.").defineInRange("wakeRange", 7, 0, 48);
+        DREAD_RANGE = b.comment("Blocks to the side within which a dragon passing overhead makes small creatures freeze, curl up or dig in (0: never).").defineInRange("dreadRange", 36, 0, 128);
+        DREAD_TICKS = b.comment("Longest they hold still for one, ticks.").defineInRange("dreadTicks", 140, 20, 6000);
+        DREAD_COOLDOWN = b.comment("Fewest ticks before a dragon overhead stills the same creature again, so a herd under a nest still lives.").defineInRange("dreadCooldown", 3600, 0, 720000);
+        SATED_TICKS = b.comment("Ticks a Seam Crawler that has caught small prey leaves the rest alone.").defineInRange("satedTicks", 6000, 0, 720000);
+        STALK_RANGE = b.comment("Blocks from which a Seam Crawler with no player about goes after small prey (entity tag endoverhaul:crawler_prey; 0: never).").defineInRange("stalkRange", 12, 0, 48);
+        MOTH_LIGHT_RANGE = b.comment("Blocks from which Chorus Moths come to a light in a player's hand (0: never).").defineInRange("mothLightRange", 14, 0, 48);
+        MOTH_LIGHT_LEVEL = b.comment("Least light a held block must give to draw a moth.").defineInRange("mothLightLevel", 7, 1, 15);
+        MOTH_LIGHT_CAP = b.comment("Most moths round one player's light.").defineInRange("mothLightCap", 5, 0, 64);
+        GREET_TICKS = b.comment("Ticks two that greet stand face to face.").defineInRange("greetTicks", 60, 1, 6000);
+        GREET_WAIT = b.comment("Ticks they give each other to walk up before they let it be.").defineInRange("greetWait", 220, 20, 6000);
+        HUNTER_SIGHT = b.comment("Blocks from which a herd member sees a hunter turn on it, and bolts.").defineInRange("hunterSight", 12, 0, 48);
+        DREAD_LOW = b.comment("A dragon must be more than this many blocks above a creature to count as overhead.").defineInRange("dreadLow", 5, 0, 512);
+        DREAD_HIGH = b.comment("And less than this many.").defineInRange("dreadHigh", 96, 1, 1024);
+        BOLT_TICKS = b.comment("Longest a bolting creature runs, ticks.").defineInRange("boltTicks", 60, 20, 6000);
+        BOLT_SPEED = b.comment("How fast it runs, times its walk.").defineInRange("boltSpeed", 1.4, 0.1, 4.0);
+        YOUNG_CHANCE = b.comment("Chance one of a wild group is young, when a grown one of its kind is already there.").defineInRange("youngChance", 0.25, 0.0, 1.0);
+        b.pop();
+    }
+
+    private static <T> T safe(ModConfigSpec.ConfigValue<T> v, T fallback) {
+        try {
+            return v == null ? fallback : v.get();
+        } catch (IllegalStateException e) {
+            return fallback;
+        }
+    }
+
+    public static boolean enabled() { return safe(ENABLED, true); }
+    public static int herdRange() { return safe(HERD_RANGE, 16); }
+    public static int herdSpread() { return safe(HERD_SPREAD, 7); }
+    public static int hearRange() { return safe(HEAR_RANGE, 12); }
+    public static int noticeTicks() { return safe(NOTICE_TICKS, 45); }
+    public static int noticeCooldown() { return safe(NOTICE_COOLDOWN, 100); }
+    public static int alarmCooldown() { return safe(ALARM_COOLDOWN, 200); }
+    public static int callInterval() { return safe(CALL_INTERVAL, 1200); }
+    public static int greetInterval() { return safe(GREET_INTERVAL, 900); }
+    public static int greetCooldown() { return safe(GREET_COOLDOWN, 2400); }
+    public static int playInterval() { return safe(PLAY_INTERVAL, 400); }
+    public static int playTicks() { return safe(PLAY_TICKS, 240); }
+    public static int curiousInterval() { return safe(CURIOUS_INTERVAL, 160); }
+    public static int curiousRange() { return safe(CURIOUS_RANGE, 12); }
+    public static int curiousCooldown() { return safe(CURIOUS_COOLDOWN, 1800); }
+    public static int dozeAfter() { return safe(DOZE_AFTER, 1600); }
+    public static int dozeInterval() { return safe(DOZE_INTERVAL, 500); }
+    public static int dozeTicks() { return safe(DOZE_TICKS, 2400); }
+    public static int wakeRange() { return safe(WAKE_RANGE, 7); }
+    public static int dreadRange() { return safe(DREAD_RANGE, 36); }
+    public static int dreadTicks() { return safe(DREAD_TICKS, 140); }
+    public static int dreadCooldown() { return safe(DREAD_COOLDOWN, 3600); }
+    public static int satedTicks() { return safe(SATED_TICKS, 6000); }
+    public static int stalkRange() { return safe(STALK_RANGE, 12); }
+    public static int mothLightRange() { return safe(MOTH_LIGHT_RANGE, 14); }
+    public static int mothLightLevel() { return safe(MOTH_LIGHT_LEVEL, 7); }
+    public static int mothLightCap() { return safe(MOTH_LIGHT_CAP, 5); }
+    public static int greetTicks() { return safe(GREET_TICKS, 60); }
+    public static int greetWait() { return safe(GREET_WAIT, 220); }
+    public static int hunterSight() { return safe(HUNTER_SIGHT, 12); }
+    public static int dreadLow() { return safe(DREAD_LOW, 5); }
+    public static int dreadHigh() { return safe(DREAD_HIGH, 96); }
+    public static int boltTicks() { return safe(BOLT_TICKS, 60); }
+    public static double boltSpeed() { return safe(BOLT_SPEED, 1.4); }
+    public static double youngChance() { return safe(YOUNG_CHANCE, 0.25); }
+}

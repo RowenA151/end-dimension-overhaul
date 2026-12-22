@@ -347,6 +347,9 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             playSound(io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_REAR.get(), 1.5F, getVoicePitch());
         }
 
+        /** Blocks before the spot at which the dive comes low enough to bite someone standing. */
+        private static final double MARK_BEFORE = 2.5;
+
         private void rear(net.minecraft.world.entity.LivingEntity t) {
             if (time > FlyerCombatConfig.rearLock()) spot = t.position().add(0, t.getBbHeight() * 0.5, 0);
             Vec3 to = spot.subtract(position()), flat = to.multiply(1, 0, 1).normalize();
@@ -356,7 +359,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             net.minecraft.world.phys.BlockHitResult ground = level().clip(new net.minecraft.world.level.ClipContext(spot, spot.add(0, -5, 0),
                     net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, Wyrm.this));
             if (level() instanceof ServerLevel sl && ground.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && flat != Vec3.ZERO)
-                Tell.strip(sl, ground.getLocation().subtract(flat.scale(2.5)), flat, 5, getBbWidth() + 2 * FlyerCombatConfig.diveReach(), FlyerCombatConfig.rearTicks(), time);
+                Tell.strip(sl, ground.getLocation().subtract(flat.scale(MARK_BEFORE)), flat, MARK_BEFORE + FlyerCombatConfig.divePast(), getBbWidth() + 2 * FlyerCombatConfig.diveReach(), FlyerCombatConfig.rearTicks(), time);
             if (--time > 0) return;
             way = to.lengthSqr() < 1.0E-4 ? new Vec3(0, -1, 0) : to.normalize();
             enter(Phase.DIVE, (int) Math.ceil((to.length() + FlyerCombatConfig.divePast()) / FlyerCombatConfig.diveSpeed()));
