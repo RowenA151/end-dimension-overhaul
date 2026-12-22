@@ -301,17 +301,20 @@ def void_well():
     return im, ac
 
 
-def village():
-    """A First village: their low domed houses round a totem."""
+def well():
+    """A First well: the basin in its broken rim, a totem behind it and a cairn on either side."""
     im, d = canvas()
-    for x, y, r in ((9, 18, 6), (23, 18, 6), (16, 21, 7)):
-        d.pieslice([x - r, y - r, x + r, y + r], 180, 360, fill=LIGHT, outline=INK)
-        d.rectangle([x - r, y, x + r, y + 5], fill=LIGHT, outline=INK)
-        d.line([(x - r + 1, y), (x + r - 1, y)], fill=DARK)
-        d.rectangle([x + r - 2, y - 1, x + r - 1, y + 4], fill=MID)
-        d.rectangle([x - 1, y + 1, x + 1, y + 5], fill=INK)
-    d.rectangle([15, 3, 17, 13], fill=MID, outline=INK)
+    d.rectangle([15, 3, 17, 15], fill=MID, outline=INK)
     d.rectangle([13, 5, 19, 7], fill=PALE, outline=INK)
+    for x, y in ((5, 15), (27, 17)):
+        d.rectangle([x - 3, y + 3, x + 3, y + 6], fill=MID, outline=INK)
+        d.rectangle([x - 2, y, x + 2, y + 3], fill=LIGHT, outline=INK)
+        d.rectangle([x - 1, y - 2, x + 1, y], fill=PALE, outline=INK)
+    d.ellipse([6, 16, 26, 28], fill=LIGHT, outline=INK)
+    d.ellipse([9, 18, 23, 26], fill=DARK, outline=INK)
+    d.line([(13, 21), (17, 21)], fill=PALE)
+    for x, y in ((8, 25), (24, 19), (20, 27)):  # stones gone from the rim
+        d.point([(x, y), (x + 1, y)], fill=INK)
     return im
 
 
@@ -330,7 +333,7 @@ def spire():
 
 MARKERS = {k: globals()[k] for k in KINDS}
 # Structures a traveller sees standing on the islands. Hidden ones (strongholds, dungeons) stay for players to find.
-STRUCTURES = {"first_village": village, "eyrie_spire": spire}
+STRUCTURES = {"first_well": well, "eyrie_spire": spire}
 
 
 def glow(im):

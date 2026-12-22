@@ -100,10 +100,14 @@ public class HoardCrystalBlock extends io.github.rowena151.endoverhaul.block.Too
         return 0;
     }
 
-    /** XP one block gives with {@code fortune} levels of Fortune (before Silk Touch, which NeoForge applies after). */
+    /**
+     * XP one block gives with {@code fortune} levels of Fortune (before Silk Touch, which NeoForge applies after). Never
+     * more than steeping one costs, so no config or Fortune level turns pour-and-mine into an XP farm.
+     */
     public static int xpFor(RandomSource random, int fortune) {
         int lo = EndOverhaulConfig.hoardCrystalXpMin(), hi = Math.max(lo, EndOverhaulConfig.hoardCrystalXpMax());
-        return lo + random.nextInt(hi - lo + 1) + Math.max(0, fortune) * EndOverhaulConfig.hoardCrystalFortuneXp();
+        int xp = lo + random.nextInt(hi - lo + 1) + Math.max(0, fortune) * EndOverhaulConfig.hoardCrystalFortuneXp();
+        return Math.min(xp, EndOverhaulConfig.hoardCrystalSteepXp());
     }
 
     @Override

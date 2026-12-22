@@ -24,7 +24,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The heart of a First village (docs/07): it keeps the well's First Liquid (refilled over one day after a drain), the
+ * The heart of a First well (docs/07): it keeps the well's First Liquid (refilled over one day after a drain), the
  * village's number (2 to 5, smaller for each First killed and for a well drained again and again), how often it has
  * been drained (fading over days), and when the village's First may return after a shriek.
  */

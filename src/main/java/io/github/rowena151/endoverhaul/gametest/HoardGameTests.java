@@ -51,6 +51,9 @@ public class HoardGameTests {
             int sx = EnchantmentHelper.processBlockExperience(level, silk, state.getExpDrop(level, abs, null, null, silk));
             h.assertTrue(sx == 0, "Silk Touch XP " + sx);
         }
+        // however much Fortune, mining one never gives back more than pouring one costs
+        int most = io.github.rowena151.endoverhaul.hoard.HoardCrystalBlock.xpFor(level.getRandom(), 255);
+        h.assertTrue(most <= EndOverhaulConfig.hoardCrystalSteepXp(), "mined for " + most + ", more than it costs to make");
         h.succeed();
     }
 

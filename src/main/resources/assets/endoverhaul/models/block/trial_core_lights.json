@@ -1,0 +1,345 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "t": "endoverhaul:block/trial_light",
+  "particle": "endoverhaul:block/trial_light"
+ },
+ "elements": [
+  {
+   "from": [
+    -0.1,
+    -0.1,
+    -0.1
+   ],
+   "to": [
+    2,
+    2,
+    2
+   ],
+   "faces": {
+    "west": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    },
+    "north": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    }
+   }
+  },
+  {
+   "from": [
+    -0.1,
+    -0.1,
+    14
+   ],
+   "to": [
+    2,
+    2,
+    16.1
+   ],
+   "faces": {
+    "west": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    },
+    "south": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    }
+   }
+  },
+  {
+   "from": [
+    -0.1,
+    14,
+    -0.1
+   ],
+   "to": [
+    2,
+    16.1,
+    2
+   ],
+   "faces": {
+    "west": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    },
+    "north": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    },
+    "up": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    }
+   }
+  },
+  {
+   "from": [
+    -0.1,
+    14,
+    14
+   ],
+   "to": [
+    2,
+    16.1,
+    16.1
+   ],
+   "faces": {
+    "west": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    },
+    "south": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    },
+    "up": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    }
+   }
+  },
+  {
+   "from": [
+    14,
+    -0.1,
+    -0.1
+   ],
+   "to": [
+    16.1,
+    2,
+    2
+   ],
+   "faces": {
+    "east": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    },
+    "north": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    }
+   }
+  },
+  {
+   "from": [
+    14,
+    -0.1,
+    14
+   ],
+   "to": [
+    16.1,
+    2,
+    16.1
+   ],
+   "faces": {
+    "east": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    },
+    "south": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    }
+   }
+  },
+  {
+   "from": [
+    14,
+    14,
+    -0.1
+   ],
+   "to": [
+    16.1,
+    16.1,
+    2
+   ],
+   "faces": {
+    "east": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    },
+    "north": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    },
+    "up": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    }
+   }
+  },
+  {
+   "from": [
+    14,
+    14,
+    14
+   ],
+   "to": [
+    16.1,
+    16.1,
+    16.1
+   ],
+   "faces": {
+    "east": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    },
+    "south": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    },
+    "up": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    }
+   }
+  },
+  {
+   "from": [
+    7,
+    16,
+    7
+   ],
+   "to": [
+    9,
+    16.1,
+    9
+   ],
+   "faces": {
+    "up": {
+     "texture": "#t",
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "tintindex": 0
+    }
+   }
+  }
+ ]
+}
