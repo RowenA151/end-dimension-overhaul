@@ -469,7 +469,10 @@ function grazerModel(v){
   return mobG(vr ? 'breath-grazer@' + vr : 'breath-grazer', {clip:'drift'});
 }
 // a Wyrm; the old long pale one with whiskers and a saddle is the Elder Wyrm. Children 2..6 mark the seat.
-const wyrmModel = (o={}) => (o.whiskers || (o.n || 10) > 12) ? mobG('elder-wyrm', {clip:'hover', seat:V3(0,1.3,0)}) : mobG('wyrm', {clip:'swim', seat:V3(0,1.1,0)});
+// Their spine is in no clip (anim/motion/SerpentMotion): give it a swimmer's wave. n links, w blocks a wave, sway degrees, v turns a second
+const swims = (g, n, w, sway, v) => { const U = g.userData, play = U.play, T = Math.PI*2; let at = 0; U.play = (c, t) => { at = t; play(c, t); };
+  U.after = M => { let s0 = 0, v0 = 0; for (let i=0;i<=n;i++){ const b = M.bones[i < n ? 'body_'+(i+1) : 'tail_tip'], k = (i+.5)*.3125/w, a = sway*.7*(.25 + .95*Math.sqrt(i/n)), s = a*Math.sin(T*(at*v-k)), d = a*.3*Math.sin(T*(at*v*.6-k*.8)); if (b){ b.rotation.y -= (s-s0)/57.3; b.rotation.x += (d-v0)/57.3; } s0 = s; v0 = d; } }; return g; };
+const wyrmModel = (o={}) => (o.whiskers || (o.n || 10) > 12) ? swims(mobG('elder-wyrm', {clip:'swim', seat:V3(0,1.3,0)}), 20, 5.6, 24, .7) : swims(mobG('wyrm', {clip:'swim', seat:V3(0,1.1,0)}), 14, 4.5, 28, .9);
 const shadowModel = () => mobG('wyrm-shadow', {clip:'glide'});
 const shelllessModel = () => mobG('shellless-shulker', {clip:'idle'});
 // The dragons: the Eyrie (cluster) dragon by default; the old wild colours give a Ragwing, the pale ones an Eyas.
