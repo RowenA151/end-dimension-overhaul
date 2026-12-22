@@ -86,7 +86,7 @@ public final class CrystalTowers {
     /**
      * A ruined pillar's spiral stair: steps round the ring from the column on {@code face}, rising one block a step from
      * {@code fromY} until a step stands at {@code topY} (the shaft's top block, so the last step leads onto the ledge).
-     * Two steps (picked by {@code seed}, never the first three or last three) are missing: the stair does not rise
+     * Up to two steps (picked by {@code seed}, never the first three or last three) are missing: the stair does not rise
      * across a gap, so each is a one-block hop, and never at a corner of the shaft, which would be in the hop's way. Each step is {x, y, z, dirX, dirZ}: dir is the way the stair climbs.
      */
     public static List<int[]> spiral(int r, int[] face, int fromY, int topY, long seed) {

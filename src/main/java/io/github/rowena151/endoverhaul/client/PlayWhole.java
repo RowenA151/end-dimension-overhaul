@@ -50,11 +50,16 @@ final class PlayWhole {
     /** What the bot shoots at, and what lift it rides; read by the client. */
     private static volatile Vec3 mark;
     private static volatile Lift ride;
+    /** Crystals it could not shoot from the ground, and towers whose crystal it could not break at the top either. */
     private static final List<BlockPos> passed = new ArrayList<>();
+    private static final List<Integer> given = new ArrayList<>();
+    private static int gone;
 
     static void reset() {
         step = Step.OFF;
         passed.clear();
+        given.clear();
+        gone = 0;
         mark = null;
         ride = null;
         tower = null;
@@ -142,7 +147,12 @@ final class PlayWhole {
                 }
             }
             case BREAK -> {
-                EndCrystal c = of(p.position());
+                if (p.getY() < ride.landing.y - 6) {
+                    say("knocked off tower " + tower.index + " before it broke the crystal");
+                    to(Step.PICK, Bot.TREK);
+                    return;
+                }
+                EndCrystal c = near().stream().filter(x -> towerOf(x) instanceof Tower t && t.index == tower.index).findFirst().orElse(null);
                 if (c == null) {
                     say(String.format("broke the crystal of tower %d, health %.1f; %d left", tower.index, p.getHealth(), near().size()));
                     hops = 0;
@@ -152,7 +162,7 @@ final class PlayWhole {
                 mark = c.position().add(0, 1, 0);
                 if (spent > 400) {
                     say("could not break the crystal of tower " + tower.index);
-                    passed.add(BlockPos.containing(mark));
+                    given.add(tower.index);
                     to(Step.DOWN, Bot.TREK);
                 }
             }
@@ -168,7 +178,9 @@ final class PlayWhole {
                 List<ClusterDragon> ds = new ArrayList<>();
                 PlayTour.end.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(ClusterDragon.class), Entity::isAlive, ds, 1);
                 if (spent % 600 == 0 && !ds.isEmpty()) say(String.format("the dragon has %.0f of %.0f, %d deaths", ds.get(0).getHealth(), ds.get(0).getMaxHealth(), deaths));
-                if (!ds.isEmpty()) return;
+                // out of sight is not dead: its chunks may be away while the bot is on its way back
+                gone = ds.isEmpty() && p.level() == PlayTour.end && Math.hypot(p.getX() - perch[0], p.getZ() - perch[1]) < 100 ? gone + 1 : 0;
+                if (gone < 100) return;
                 say("THE DRAGON IS DEAD after " + spent / 20 + " s with the towers down; " + deaths + " deaths in all");
                 to(Step.OVER, Bot.WANDER);
             }
@@ -219,7 +231,7 @@ final class PlayWhole {
 
     private static void pick(ServerPlayer p) {
         List<EndCrystal> left = near();
-        left.removeIf(c -> passed.contains(BlockPos.containing(c.position().add(0, 1, 0))) && towerOf(c) == null);
+        left.removeIf(c -> towerOf(c) instanceof Tower t ? given.contains(t.index) : passed.contains(BlockPos.containing(c.position().add(0, 1, 0))));
         if (left.isEmpty()) {
             say("no crystal left, " + near().size() + " passed over");
             hops = 0;
@@ -299,11 +311,6 @@ final class PlayWhole {
 
     private static boolean clear(ServerPlayer p, Vec3 at) {
         return PlayTour.end.clip(new ClipContext(p.getEyePosition(), at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getType() == HitResult.Type.MISS;
-    }
-
-    /** The crystal of the tower the bot stands on. */
-    private static EndCrystal of(Vec3 at) {
-        return near().stream().filter(c -> c.position().distanceTo(at) < 14).min(Comparator.comparingDouble(c -> c.position().distanceTo(at))).orElse(null);
     }
 
     private static Tower towerOf(EndCrystal c) {
