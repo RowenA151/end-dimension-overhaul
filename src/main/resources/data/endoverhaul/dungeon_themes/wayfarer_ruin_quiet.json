@@ -32,7 +32,7 @@
         "lead": true
       },
       {
-        "entity": "endoverhaul:peeled",
+        "entity": "endoverhaul:aberrant_enderman",
         "count": 1,
         "from": "flanks",
         "after": 120

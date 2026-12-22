@@ -607,38 +607,50 @@ public class TrialCoreBlockEntity extends BlockEntity {
     /** Drops the fallen from the wave, brings strays back into the arena and keeps every creature on a fighter. */
     private void keepMobs(ServerLevel sl, List<ServerPlayer> fighters) {
         int leash = DungeonConfig.leashRadius();
+        if (fighters.isEmpty()) approaches.clear(); // nobody to come closer to
         mobs.removeIf(id -> {
             Entity e = sl.getEntity(id);
             if (e == null || !e.isAlive()) return true;
-            if (e.distanceToSqr(worldPosition.getCenter()) > (double) leash * leash || stuck(e, fighters, sl.getGameTime())) fetch(sl, e);
+            if (e.distanceToSqr(worldPosition.getCenter()) > (double) leash * leash || !fighters.isEmpty() && stuck(e, fighters, sl.getGameTime())) fetch(sl, e);
             aim(e, fighters);
             return false;
         });
         approaches.keySet().retainAll(mobs);
     }
 
-    /** @param nearest the closest it has come to a fighter since {@code since}, when it last got closer or a blow last fell */
-    private record Approach(double nearest, long since) {}
+    /** @param nearest the closest it has come to a fighter since {@code since}, when it last got closer or a blow last fell; @param seen when it last had one in sight */
+    private record Approach(double nearest, long since, long seen) {}
 
-    /** Whether {@code e} has long neither fought nor come any closer to a fighter: behind a wall, in a pit, lost. */
+    /**
+     * Whether {@code e} has long neither fought nor come any closer to a fighter, out of sight of them all: behind a wall,
+     * in a pit, lost. One that has them in sight (kited, stared at, missing its shots) gets {@link #IN_SIGHT} times as long.
+     */
     private boolean stuck(Entity e, List<ServerPlayer> fighters, long now) {
-        if (DungeonConfig.stuckTicks() <= 0 || fighters.isEmpty()) return false;
+        int limit = DungeonConfig.stuckTicks();
+        if (limit <= 0) return false;
         double d = Double.MAX_VALUE;
-        for (ServerPlayer p : fighters) d = Math.min(d, p.distanceTo(e));
+        boolean sees = false;
+        for (ServerPlayer p : fighters) {
+            d = Math.min(d, p.distanceTo(e));
+            sees |= e instanceof Mob m && m.getSensing().hasLineOfSight(p);
+        }
         Approach a = approaches.get(e.getUUID());
-        if (a == null || d < a.nearest() - 1) approaches.put(e.getUUID(), new Approach(d, now));
-        else return now - a.since() >= DungeonConfig.stuckTicks();
-        return false;
+        if (a == null || d < a.nearest() - 1) a = new Approach(d, now, now);
+        else if (sees) a = new Approach(a.nearest(), a.since(), now);
+        approaches.put(e.getUUID(), a);
+        return now - a.seen() >= limit || now - a.since() >= (long) limit * IN_SIGHT;
     }
+
+    private static final int IN_SIGHT = 4;
 
     /** Brings a wave creature back into the arena, beside the core. */
     private void fetch(ServerLevel sl, Entity e) {
         approaches.remove(e.getUUID());
         BlockPos at = spawnSpot(sl);
-        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
         e.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         if (e instanceof Mob m) m.getNavigation().stop();
-        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, e.getX(), e.getY() + 0.5, e.getZ(), 16, 0.3, 0.5, 0.3, 0.05);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), e.getX(), e.getY() + 0.5, e.getZ(), 16, 0.3, 0.5, 0.3, 0.05);
         sl.playSound(null, at, ModSounds.TRIAL_CORE_SUMMON.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
     }
 

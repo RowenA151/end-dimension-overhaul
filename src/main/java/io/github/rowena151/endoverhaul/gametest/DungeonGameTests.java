@@ -177,6 +177,8 @@ public class DungeonGameTests {
         var stuck = (net.minecraft.world.entity.Mob) mobs.get(0);
         stuck.setNoAi(true);
         BlockPos cell = h.absolutePos(new BlockPos(2, 1, 2));
+        for (BlockPos q : BlockPos.betweenClosed(cell.offset(-1, 0, -1), cell.offset(1, 3, 1)))
+            if (q.getX() != cell.getX() || q.getZ() != cell.getZ() || q.getY() == cell.getY() + 3) h.getLevel().setBlockAndUpdate(q, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
         stuck.teleportTo(cell.getX() + 0.5, cell.getY(), cell.getZ() + 0.5);
         h.runAfterDelay(DungeonConfig.stuckTicks() / 2, () -> h.assertTrue(stuck.blockPosition().closerThan(cell, 2), "fetched too soon"));
         h.succeedWhen(() -> {

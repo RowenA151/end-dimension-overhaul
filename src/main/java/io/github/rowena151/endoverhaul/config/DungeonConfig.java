@@ -41,7 +41,7 @@ public final class DungeonConfig {
         SPAWN_MIN = b.comment("Nearest to the core (blocks) a wave's creature comes in.").defineInRange("spawnRadiusMin", 4, 1, 32);
         SPAWN_MAX = b.comment("Farthest from the core (blocks) a wave's creature comes in.").defineInRange("spawnRadiusMax", 9, 1, 48);
         LEASH = b.comment("A wave's creature that strays this far from the core is brought back into the arena.").defineInRange("leashRadius", 28, 8, 128);
-        STUCK = b.comment("Seconds a wave's creature may go without a blow given or taken and without coming closer to a fighter before it is brought back beside the core (0: never), so none holds a wave up from behind a wall.")
+        STUCK = b.comment("Seconds a wave's creature may go without a blow given or taken and without coming closer to a fighter, out of their sight, before it is brought back beside the core (0: never), so none holds a wave up from behind a wall. In sight it gets four times as long.")
                 .defineInRange("stuckSeconds", 15, 0, 600);
         ABANDON = b.comment("Seconds a run lasts with no living fighter in the arena before it fails.").defineInRange("abandonSeconds", 20, 1, 600);
         WAVE_CAP = b.comment("Most creatures one wave sends, whatever the theme and a keyed run ask.").defineInRange("waveCap", 16, 1, 64);
