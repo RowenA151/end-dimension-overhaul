@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.patchbiome;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.registry.ModGrowth;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -38,8 +39,8 @@ public class DuskcapBlock extends Block {
     /** A glowing cap now and then lets a glowing spore fall from its underside (client). */
     @Override
     public void animateTick(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, RandomSource r) {
-        if (!state.getValue(LIT) || r.nextInt(10) != 0 || !level.getBlockState(pos.below()).isAir()) return;
-        level.addParticle(net.minecraft.core.particles.ParticleTypes.END_ROD, pos.getX() + r.nextDouble(), pos.getY() - 0.05, pos.getZ() + r.nextDouble(),
+        if (!state.getValue(LIT) || r.nextDouble() >= io.github.rowena151.endoverhaul.config.GrowthConfig.capSpore() || !level.getBlockState(pos.below()).isAir()) return;
+        level.addParticle(ModGrowth.mote(ModGrowth.LILAC), pos.getX() + r.nextDouble(), pos.getY() - 0.05, pos.getZ() + r.nextDouble(),
                 (r.nextDouble() - 0.5) * 0.01, -0.02 - r.nextDouble() * 0.02, (r.nextDouble() - 0.5) * 0.01);
     }
 
@@ -56,7 +57,15 @@ public class DuskcapBlock extends Block {
      */
     @Override
     public void fallOn(net.minecraft.world.level.Level level, BlockState state, BlockPos pos, net.minecraft.world.entity.Entity entity, float fall) {
-        if (bouncy(state) && !entity.isSuppressingBounce()) entity.causeFallDamage(fall, 0.0F, level.damageSources().fall());
+        if (bouncy(state) && !entity.isSuppressingBounce()) {
+            entity.causeFallDamage(fall, 0.0F, level.damageSources().fall());
+            // what lands knocks the spores loose: more of them, and a deeper thump, the harder it fell
+            int n = (int) (Math.min(fall, 10) * io.github.rowena151.endoverhaul.config.GrowthConfig.bounceSpores());
+            if (n > 0 && level instanceof ServerLevel sl) {
+                sl.sendParticles(ModGrowth.mote(ModGrowth.LILAC), entity.getX(), pos.getY() + 1.1, entity.getZ(), n, 0.7, 0.1, 0.7, 0.05);
+                sl.playSound(null, pos, net.minecraft.sounds.SoundEvents.FUNGUS_FALL, net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.1F - 0.05F * Math.min(fall, 10));
+            }
+        }
         else super.fallOn(level, state, pos, entity, fall);
     }
 

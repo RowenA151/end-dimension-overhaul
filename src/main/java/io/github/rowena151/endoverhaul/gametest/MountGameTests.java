@@ -5,11 +5,13 @@ import io.github.rowena151.endoverhaul.brewer.BrewerCageBlock;
 import io.github.rowena151.endoverhaul.brewer.BrewerCageItem;
 import io.github.rowena151.endoverhaul.brewer.EndBrewer;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.RidingConfig;
 import io.github.rowena151.endoverhaul.entity.BreathGrazer;
 import io.github.rowena151.endoverhaul.entity.Vaulter;
 import io.github.rowena151.endoverhaul.entity.VoidDrifter;
 import io.github.rowena151.endoverhaul.mount.ChorusSaddleable;
 import io.github.rowena151.endoverhaul.mount.Mounts;
+import io.github.rowena151.endoverhaul.mount.RidingLessons;
 import io.github.rowena151.endoverhaul.mount.Tether;
 import io.github.rowena151.endoverhaul.registry.ModBrewer;
 import io.github.rowena151.endoverhaul.registry.ModDrifters;
@@ -64,6 +66,120 @@ public class MountGameTests {
 
     private static void done(GameTestHelper h, ServerPlayer p) {
         h.getLevel().getServer().getPlayerList().remove(p);
+    }
+
+    // ---- riding lessons (Rowen 2026-12-22) ----
+
+    @GameTest(template = "empty5", batch = "mount_lessons", timeoutTicks = 60)
+    public static void aRiderIsToldEachControlUntilTheyHaveUsedIt(GameTestHelper h) {
+        floor(h);
+        Vaulter v = ModVaulters.VAULTER.get().create(h.getLevel());
+        Vec3 at = h.absoluteVec(new Vec3(2.5, 1, 2.5));
+        v.moveTo(at.x, at.y, at.z, 0, 0);
+        v.setNoAi(true);
+        h.getLevel().addFreshEntity(v);
+        ServerPlayer p = survivor(h, new Vec3(2.5, 2, 2.5));
+        v.tame(p);
+        h.assertTrue(p.startRiding(v, true), "could not get on");
+        var lessons = v.lessons();
+        int delay = RidingConfig.lessonDelay();
+        for (int i = 0; i < delay - 1; i++) lessons.tick();
+        h.assertTrue(lessons.showing() == null, "a line shows before vanilla's dismount line is done: " + lessons.showing());
+        lessons.tick();
+        h.assertTrue("go".equals(lessons.showing()), "the first line is " + lessons.showing() + ", not how to go");
+        // Forward held a while: that one is learnt, for good, and the leap comes next.
+        p.setPlayerInput(0, 1, false, false);
+        for (int i = 0; i < 60; i++) lessons.tick();
+        h.assertTrue(RidingLessons.learnt(p, "go"), "riding forward did not teach it");
+        h.assertTrue("vaulter.leap".equals(lessons.showing()), "after going, the line is " + lessons.showing() + ", not the leap's");
+        // Off and on again, and through a death: still learnt.
+        p.stopRiding();
+        lessons.tick();
+        h.assertTrue(lessons.showing() == null, "a line shows with nobody aboard");
+        p.startRiding(v, true);
+        for (int i = 0; i < delay + 1; i++) lessons.tick();
+        h.assertTrue("vaulter.leap".equals(lessons.showing()), "back on, the line is " + lessons.showing());
+        h.assertTrue(p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).contains("endoverhaul_riding"), "lessons are not kept through death");
+        p.stopRiding();
+        v.discard();
+        // An Elder Wyrm that won't take off says why.
+        var w = io.github.rowena151.endoverhaul.registry.ModElderWyrms.ELDER_WYRM.get().create(h.getLevel());
+        w.moveTo(at.x, at.y, at.z, 0, 0);
+        w.setNoAi(true);
+        h.getLevel().addFreshEntity(w);
+        w.tame(p);
+        w.refreshAirworthy();
+        p.startRiding(w, true);
+        p.setPlayerInput(0, 0, true, false);
+        for (int i = 0; i < delay + 1; i++) w.lessons().tick();
+        h.assertTrue("elder_wyrm.grounded".equals(w.lessons().showing()), "asked to climb out of the breath, the line is " + w.lessons().showing());
+        // Tapping jump does not send it again each time.
+        int first = w.lessons().lastSent("elder_wyrm.grounded");
+        for (int i = 0; i < 10; i++) {
+            p.setPlayerInput(0, 0, i % 2 == 1, false);
+            w.lessons().tick();
+        }
+        h.assertTrue(first > 0 && w.lessons().lastSent("elder_wyrm.grounded") == first, "each tap of jump sends the line again");
+        p.stopRiding();
+        w.discard();
+        done(h, p);
+        h.succeed();
+    }
+
+    /** What a server hears of a ridden leap: jump let go, and the mount already off the ground. */
+    @GameTest(template = "empty5", batch = "mount_lessons", timeoutTicks = 80)
+    public static void aRiddenLeapIsSeenByTheServer(GameTestHelper h) {
+        floor(h);
+        Vaulter v = ModVaulters.VAULTER.get().create(h.getLevel());
+        Vec3 at = h.absoluteVec(new Vec3(2.5, 1, 2.5));
+        v.moveTo(at.x, at.y, at.z, 0, 0);
+        h.getLevel().addFreshEntity(v);
+        ServerPlayer p = survivor(h, new Vec3(2.5, 2, 2.5));
+        v.tame(p);
+        p.startRiding(v, true);
+        p.setPlayerInput(0, 0, true, false);
+        h.runAfterDelay(v.fullCharge() + 10, () -> {
+            h.assertTrue(v.chargeFraction() >= 1.0, "held that long, its charge is " + v.chargeFraction());
+            p.setPlayerInput(0, 0, false, false);
+            v.setPos(at.x, at.y + 1.03, at.z);
+            v.setOnGround(false);
+        });
+        h.runAfterDelay(v.fullCharge() + 12, () -> {
+            h.assertTrue(v.isLeaping() && v.phase() != Vaulter.GROUND, "the server missed its leap (phase " + v.phase() + ")");
+            p.stopRiding();
+            v.discard();
+            done(h, p);
+            h.succeed();
+        });
+    }
+
+    /** Knocked off a ledge with a charge held: letting go while it falls is no leap (its rider's client does not leap). */
+    @GameTest(template = "empty5", batch = "mount_riding", timeoutTicks = 100)
+    public static void aFallingVaulterLetGoOfIsNoLeap(GameTestHelper h) {
+        floor(h);
+        Vaulter v = ModVaulters.VAULTER.get().create(h.getLevel());
+        Vec3 at = h.absoluteVec(new Vec3(2.5, 3.5, 2.5));
+        v.moveTo(at.x, h.absoluteVec(new Vec3(0, 1, 0)).y, at.z, 0, 0);
+        h.getLevel().addFreshEntity(v);
+        ServerPlayer p = survivor(h, new Vec3(2.5, 2, 2.5));
+        v.tame(p);
+        p.startRiding(v, true);
+        p.setPlayerInput(0, 0, true, false);
+        h.runAfterDelay(v.fullCharge() + 10, () -> {
+            v.setPos(at.x, at.y, at.z);
+            v.setOnGround(false);
+        });
+        h.runAfterDelay(v.fullCharge() + 11, () -> {
+            p.setPlayerInput(0, 0, false, false);
+            v.setPos(at.x, at.y - 0.6, at.z);
+        });
+        h.runAfterDelay(v.fullCharge() + 13, () -> {
+            h.assertTrue(!v.isLeaping() && v.phase() == Vaulter.GROUND, "falling off a ledge counted as a leap");
+            p.stopRiding();
+            v.discard();
+            done(h, p);
+            h.succeed();
+        });
     }
 
     // ---- the Chorus Saddle ----
