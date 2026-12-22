@@ -266,12 +266,17 @@ public class LithGameTests {
         else LithLanes.get(level).removeMooring(m);
     }
 
+    @BeforeBatch(batch = "lith_mooring_grown")
+    public static void clearLeftoverLanesForTheGrown(ServerLevel level) {
+        clearLeftoverLanes(level);
+    }
+
     /** Dragon's Breath on a Mooring outside the End: a small Lith on a lane to the other one, that breath makes grow and a brush cleans once. */
-    @GameTest(template = "empty5", batch = "lith_mooring_far")
+    @GameTest(template = "empty5", batch = "lith_mooring_grown")
     public static void dragonsBreathOnAMooringGrowsALithToTheNextOne(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         LithLanes lanes = LithLanes.get(level);
-        var m = h.absolutePos(new net.minecraft.core.BlockPos(2, 14, 40)); // clear of the other tests of the batch
+        var m = h.absolutePos(new net.minecraft.core.BlockPos(2, 14, 2)); // over its own plot: only there are the chunks sure to stay loaded, and the Lith found by its id
         var far = m.offset(28, 2, 0);
         // It stands outside the test's structure: in a chunk still hidden from searches the crumbling Lith was not found.
         TestChunks.force(h, new net.minecraft.world.phys.AABB(m).minmax(new net.minecraft.world.phys.AABB(far)).inflate(8));
