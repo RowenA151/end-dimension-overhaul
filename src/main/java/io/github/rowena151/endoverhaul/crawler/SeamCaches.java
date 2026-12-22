@@ -47,10 +47,10 @@ public final class SeamCaches {
     /** The block-entity tag (in its NeoForge persistent data) that marks a pot as a world-gen seam cache. */
     public static final String TAG = "endoverhaul:seam_cache";
 
-    /** Natural cave stone a cache may be cut into: a full solid block with no block entity, not bedrock. */
+    /** Natural cave stone a cache may be cut into: a full solid block with no block entity, not bedrock or a set piece. */
     public static boolean stone(LevelReader level, BlockPos pos) {
         var s = level.getBlockState(pos);
-        return s.isSolidRender(level, pos) && !s.hasBlockEntity() && !s.is(Blocks.BEDROCK) && s.getDestroySpeed(level, pos) >= 0;
+        return s.isSolidRender(level, pos) && !s.hasBlockEntity() && !s.is(Blocks.BEDROCK) && !s.is(net.minecraft.tags.BlockTags.WITHER_IMMUNE);
     }
 
     /** Whether {@code pos} can hold a sealed pot: cave stone with solid stone on every side but the mark's. */
@@ -72,7 +72,7 @@ public final class SeamCaches {
     /** As {@link #seal}, on another table (a cave biome's own cache: the grotto's cistern, the hollow's niche). */
     public static void seal(WorldGenLevel level, BlockPos pos, Direction facing, RandomSource r, ResourceKey<LootTable> table) {
         level.getChunk(pos).removeBlockEntity(pos); // a ProtoChunk keeps stale block entities
-        level.setBlock(pos, Blocks.DECORATED_POT.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, facing), Block.UPDATE_CLIENTS);
+        level.setBlock(pos, io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, facing), Block.UPDATE_CLIENTS);
         RandomizableContainer.setBlockEntityLootTable(level, r, pos, table);
         if (level.getBlockEntity(pos) instanceof DecoratedPotBlockEntity pot) pot.getPersistentData().putBoolean(TAG, true);
     }
@@ -110,12 +110,12 @@ public final class SeamCaches {
 
     /** A cache's pot is sealed: nothing goes in (that would spill its table into the pot's one slot). */
     public static void onUse(PlayerInteractEvent.RightClickBlock e) {
-        if (e.getLevel().isClientSide() || !e.getLevel().getBlockState(e.getPos()).is(Blocks.DECORATED_POT)) return;
+        if (e.getLevel().isClientSide() || !e.getLevel().getBlockState(e.getPos()).is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) return;
         if (e.getLevel().getBlockEntity(e.getPos()) instanceof DecoratedPotBlockEntity pot && (LOOT.equals(pot.getLootTable()) || pot.getPersistentData().getBoolean(TAG))) e.setCanceled(true);
     }
 
     public static void onBreak(BlockEvent.BreakEvent e) {
-        if (e.isCanceled() || !(e.getLevel() instanceof ServerLevel level) || !e.getState().is(Blocks.DECORATED_POT)) return;
+        if (e.isCanceled() || !(e.getLevel() instanceof ServerLevel level) || !e.getState().is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) return;
         BlockEntity be = level.getBlockEntity(e.getPos());
         if (!isCache(be)) return;
         broken(level, e.getPos(), (DecoratedPotBlockEntity) be, e.getPlayer());

@@ -14,12 +14,12 @@ public final class DungeonConfig {
     private DungeonConfig() {}
 
     private static ModConfigSpec.BooleanValue ON, FIRST_KEY, WILD, WILD_KEYS, DRESS;
-    private static ModConfigSpec.IntValue RUN_SECONDS, WAVE_DELAY, COOLDOWN_MINUTES, CLEAR_REST, FAIL_REST, ARENA, SPAWN_MIN, SPAWN_MAX, LEASH, ABANDON,
+    private static ModConfigSpec.IntValue RUN_SECONDS, WAVE_DELAY, COOLDOWN_MINUTES, CLEAR_REST, FAIL_REST, ARENA, SPAWN_MIN, SPAWN_MAX, LEASH, STUCK, ABANDON,
             WAVE_CAP, VAULT_SEARCH, ISLAND_RADIUS, CAVE_REACH, CAVE_DEPTH, CAVE_STEP, HAZARD_TICKS, BLINK_RANGE, BLINK_REARM, VOLLEY_INTERVAL, VOLLEY_WAVE, BEAM_WARN,
             SKIRT, TERRACE_STEP, GROUND_STEP, WILD_SPACING, WILD_TRIES, WILD_CAVE_CELLS, WILD_CLEAR, WILD_EYRIE, WILD_CENTRE, BLINK_WINDUP, BEAM_SHOW,
             DRESS_HEIGHT, RENDER_DISTANCE, ARRIVE, LOSE_HEART, LAST_SECONDS, PULSE_WARN, PULSE_GAP, FALL_WARN, LIFT_WARN, ARRIVE_STAGGER, STRIKE_STAGGER;
     private static ModConfigSpec.DoubleValue KEYED_FACTOR, KEYED_HEALTH, ALIVE_LIFE, CAVE_SHARE, BLINK_RADIUS, BEAM_WIDTH, BEAM_PUSH, BEAM_LIFT, BEAM_OFFSET, BEAM_HEIGHT,
-            EDGE_WOBBLE, WEAR, RUBBLE, BROKEN_PILLARS, DRESS_LIGHTS, DRESS_LIGHTS_QUIET, LEAD_HEALTH, LEAD_SCALE, LEAD_DAMAGE, SWIFT, PULSE_SPEED, PULSE_HEIGHT, PULSE_DAMAGE, PULSE_PUSH, PULSE_TOSS, FALL_RADIUS, FALL_DAMAGE, LIFT_RADIUS, LIFT_SPEED;
+            EDGE_WOBBLE, WEAR, RUBBLE, BROKEN_PILLARS, DRESS_LIGHTS, DRESS_LIGHTS_QUIET, LEAD_HEALTH, LEAD_SCALE, LEAD_DAMAGE, MOB_FACTOR, WAVE_HEALTH, WAVE_DAMAGE, ARMOR_PIERCE, SWIFT, PULSE_SPEED, PULSE_HEIGHT, PULSE_DAMAGE, PULSE_PUSH, PULSE_TOSS, FALL_RADIUS, FALL_DAMAGE, LIFT_RADIUS, LIFT_SPEED;
     private static ModConfigSpec.ConfigValue<String> COMMON_LOOT, KEYED_LOOT;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -41,9 +41,17 @@ public final class DungeonConfig {
         SPAWN_MIN = b.comment("Nearest to the core (blocks) a wave's creature comes in.").defineInRange("spawnRadiusMin", 4, 1, 32);
         SPAWN_MAX = b.comment("Farthest from the core (blocks) a wave's creature comes in.").defineInRange("spawnRadiusMax", 9, 1, 48);
         LEASH = b.comment("A wave's creature that strays this far from the core is brought back into the arena.").defineInRange("leashRadius", 28, 8, 128);
+        STUCK = b.comment("Seconds a wave's creature may go without a blow given or taken and without coming closer to a fighter, out of their sight, before it is brought back beside the core (0: never), so none holds a wave up from behind a wall. In sight it gets four times as long.")
+                .defineInRange("stuckSeconds", 15, 0, 600);
         ABANDON = b.comment("Seconds a run lasts with no living fighter in the arena before it fails.").defineInRange("abandonSeconds", 20, 1, 600);
         WAVE_CAP = b.comment("Most creatures one wave sends, whatever the theme and a keyed run ask.").defineInRange("waveCap", 16, 1, 64);
-        KEYED_FACTOR = b.comment("A keyed run sends this many times each wave's creatures (rounded up).").defineInRange("keyedMobFactor", 1.5, 1.0, 5.0);
+        MOB_FACTOR = b.comment("Every run sends this many times each squad the theme asks for (rounded up; a leader still comes alone).").defineInRange("mobFactor", 1.4, 1.0, 5.0);
+        WAVE_HEALTH = b.comment("Extra max health of every wave creature (0.5: +50%), so a squad lives long enough to strike.").defineInRange("waveHealthBonus", 0.5, 0.0, 10.0);
+        WAVE_DAMAGE = b.comment("How much harder wave creatures hit with each wave after the first (0.2: +20% in the second, +40% in the third).")
+                .defineInRange("waveDamageStep", 0.2, 0.0, 5.0);
+        ARMOR_PIERCE = b.comment("Share of a player's armour a wave creature's blow goes through (0: none, 1: all of it). Without it a full set of enchanted",
+                "diamond turns every blow into a scratch; enchantments and shields still count in full.").defineInRange("armorPierce", 0.5, 0.0, 1.0);
+        KEYED_FACTOR = b.comment("A keyed run sends this many times each wave's creatures again (rounded up).").defineInRange("keyedMobFactor", 1.5, 1.0, 5.0);
         KEYED_HEALTH = b.comment("A keyed run's creatures get this much more max health (0.5: +50%).").defineInRange("keyedHealthBonus", 0.5, 0.0, 10.0);
         ALIVE_LIFE = b.comment("Dragon life (0..1) at the core from which a run takes its biome's alive themes; below it, the quiet ones.")
                 .defineInRange("aliveLife", 0.25, 0.0, 1.0);
@@ -94,7 +102,7 @@ public final class DungeonConfig {
         LEAD_SCALE = b.comment("How much bigger a wave leader stands (0.35: a third bigger).").defineInRange("leadScaleBonus", 0.35, 0.0, 2.0);
         LEAD_DAMAGE = b.comment("A wave leader's extra attack damage (0.25: a quarter more).").defineInRange("leadDamageBonus", 0.25, 0.0, 10.0);
         LOSE_HEART = b.comment("Ticks the rest of a wave is weak and slow after its leader falls (0: they fight on).").defineInRange("loseHeartTicks", 120, 0, 2400);
-        LAST_SECONDS = b.comment("Seconds left at which a run's clock turns gold and ticks aloud (0: never).").defineInRange("lastSeconds", 30, 0, 600);
+        LAST_SECONDS = b.comment("Seconds left at which the light in the Trial Core flickers and it ticks aloud (0: never).").defineInRange("lastSeconds", 30, 0, 600);
         SWIFT = b.comment("Share of the clock that must be left at the clear for the vault to roll the arena's loot once more (1: never).")
                 .defineInRange("swiftClearShare", 0.5, 0.0, 1.0);
         BEAM_WARN = b.comment("Ticks a pushing beam glows along its line before it fires.").defineInRange("beamWarnTicks", 40, 0, 400);
@@ -162,8 +170,13 @@ public final class DungeonConfig {
     public static int spawnRadiusMin() { return Math.min(get(SPAWN_MIN, 4), get(SPAWN_MAX, 9)); }
     public static int spawnRadiusMax() { return Math.max(get(SPAWN_MIN, 4), get(SPAWN_MAX, 9)); }
     public static int leashRadius() { return get(LEASH, 28); }
+    public static int stuckTicks() { return get(STUCK, 15) * 20; }
     public static int abandonTicks() { return get(ABANDON, 20) * 20; }
     public static int waveCap() { return get(WAVE_CAP, 16); }
+    public static double mobFactor() { return get(MOB_FACTOR, 1.4); }
+    public static double waveHealthBonus() { return get(WAVE_HEALTH, 0.5); }
+    public static double waveDamageStep() { return get(WAVE_DAMAGE, 0.2); }
+    public static double armorPierce() { return get(ARMOR_PIERCE, 0.5); }
     public static double keyedMobFactor() { return get(KEYED_FACTOR, 1.5); }
     public static double keyedHealthBonus() { return get(KEYED_HEALTH, 0.5); }
     public static double aliveLife() { return get(ALIVE_LIFE, 0.25); }

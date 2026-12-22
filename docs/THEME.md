@@ -8,6 +8,9 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 ## The feel
 - **Cold, vast, lonely, old.** The End is a place to live in, cross and change. It is not a dungeon or a quest.
   It gathers a story instead of telling one (lore = the End was the First's home before the Sift).
+  History (Rowen, 2026-12-22): the End was once like the vanilla End; then the dragons' whole dimension merged into it from
+  above, bringing the creatures and the stability. Endermen and the End City mobs are the First, regressed and enslaved by the
+  dragons. The deep layer's sculk is the First who sank with the oldest islands. Full version: docs/13-lore.md.
 - **Austere, not whimsical.** Mojang's Sift (2027) is pastel and crowded; the End wins by contrast. Cut cute
   ideas rather than dress them up. A "mystical" biome is epic and vanilla-feeling, never cartoonish.
 - **Vanilla plus.** Everything should look like something Mojang could have shipped, built from vanilla ideas
@@ -23,9 +26,13 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 - **Abyss cyan `#3FE6D2` is the End's main new colour** (locked 2026-12-20). Keep it bright and pale-edged,
   never Warped's dark teal.
 - **Pale star-gold is the accent**, used sparingly. Jade verdigris was the runner-up, not in use.
+- **The game looks like its videos** (Rowen 2026-12-22: "look as good and can play as good as these do in the videos").
+  Open land is pale and lit from one side, the south-east; the air thickens to teal with distance, and the sky stays dark
+  overhead. Caves and the deep layer keep their dark. It is all `client/EndLight` and `look.light`: no light levels change.
 - **Keep red and orange out of new art.** They are the Nether's colours (Rowen: "be very careful"); ask before
   using any warm red or orange. Existing warm touches (Ember Fall, crying obsidian, scorched ground) stay.
   Purples and End Stone tones stay as the base.
+  End structures use the First's Urn (`endoverhaul:first_urn`), never vanilla's orange Decorated Pot.
 - **No random breath on the ground** (Rowen 2026-12-22). Breath patches come only from a dragon's attacks and the
   breath storm after its death, never as ambient decoration in a domain.
 - Exceptions: Inverted Shelf (Upfall) crystals are white-pink, never cyan (Rowen 2026-12-21; built as pearl
@@ -50,12 +57,15 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   part of the End, not a mob-free zone.
 - The Wastes biomes (End Wastes, Obsidian, Ribbons) together cover about 40-50% of the End (Rowen
   2026-12-20). Void and emptiness are part of the look.
-- Sky layer biomes (where dragons come from) are built, at Rowen's ask (2026-12-20): see `docs/22-sky-layer.md`. Same palette, same rules; the sky stays shut until a player's first dragon kill.
+- Sky layer biomes (where dragons come from) are built, at Rowen's ask (2026-12-20): see `docs/22-sky-layer.md`. Same palette, same rules; the sky stays shut until a player's first dragon kill,
+  or until they wear a Dragonwing Elytra (Rowen 2026-12-22). Everyone still in the fight when it dies has the kill (built that way, not Rowen's ruling).
 
 ## Scale and travel
 - **The End is 8x the Overworld** (1 Nether : 8 Overworld : 64 End). Crossing it on foot is slow on purpose.
 - It is a shortcut only through infrastructure (Rift Gates, the First's wells and the Lattice, First-sight)
   or the Potion of Spatial Anchoring's one-time trip. Never make plain traversal fast.
+- **Travel is chosen, never taken over** (Rowen 2026-12-22). Using a landmark adds a place you can pick; it never redirects your
+  next trip by itself. Only an aim the player takes on purpose (a First-sight scan) sets a target.
 - **Choice over gates.** Nothing is locked behind a mandatory kill. Killing a dragon and leaving it alive
   both pay, in different things. The arrival room's dragon portal stays locked until the player
   brings a key from an offshoot dungeon, and it must be clear which portal is which; a real stronghold portal
@@ -66,11 +76,30 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   Prefer giving an existing thing a job over adding a new one. Dead-end items get cut or given a use.
 - **Tooltips, never UI.** Items get a one-line tooltip saying what they do (no lore, no numbers). Nothing the
   mod adds or generates opens a screen (players may still place vanilla screen blocks). The one exception is the guide book; new info pages go in `guide.json`.
+- **Anything can be broken, not everything can be taken** (Rowen 2026-12-22: "anything can be broken just not
+  everthing taken"). Every block mines in survival. Special ones (vaults, Trial Cores, altars, frames, found Relays)
+  take as long as vanilla's vault (`registry/Sturdy`) and drop nothing. Only portal films and tears, which are no blocks,
+  stay out of reach.
 - **Every number is a config value.**
 - **Every creature has its own sounds** (Rowen 2026-12-22): idle, step, hurt, death and each special move, with
   subtitles, never a vanilla creature's sound however re-pitched. Recipes live in `scripts/mob-sounds.py`.
+- **So do blocks, biomes and weather** (2026-12-22): no block, bed or storm of the mod plays a vanilla sound. Made from CC0
+  recordings by `scripts/block-sounds.py` and `scripts/world-sounds.py`; nothing loud outside the Roost and the fight.
 - **Music is lonely first** (Rowen 2026-12-22): every biome has its own pieces, loosely picked, some of them nearly empty.
   A new biome needs a mood in `scripts/music/tracks.py`. Recorded CC0 instruments, never bare synths.
+- **Every creature is alive to what is round it** (Rowen 2026-12-22: "ALIVE ALIVE ALIVE"): its own kind, its hunters, noise,
+  the player and a dragon overhead. A new creature gets a line in `alive/Nature` (or its own equal). Animal behaviour
+  only: no cartoon gestures.
+- **Creatures of different kinds deal with each other** (Rowen 2026-12-22): a row a pair in `alive/Encounters`. The less
+  likely two are to meet, the more unusual what they do.
+- **An attack's effects belong to the creature** (Rowen 2026-12-22: "effects should appear as if they are part of the
+  mobs ability rather than some drawn attack breaking the like immersion"). Never draw a ring, disc, lane, arrow or
+  aiming line to show where a blow will land. The warning is what the creature does or causes: its pose and wind-up, glow gathering in its
+  body, breath, spit or sparks coming off it, air and dust dragged toward it, ground that shakes, lifts or cracks,
+  and its sound. The fight must stay readable and fair with that alone: if you can't tell what is coming, make the wind-up
+  bigger, longer or louder. Colours still say what it is: cyan is breath, gold is a chain.
+  This holds inside dungeons too: a creature's blow gets no floor mark. A trap that is part of the room (a blink well, a beam's vent)
+  may keep a glow of its own on the block that makes it.
 - Ambient End life is computed from the world, appears when observed and is never saved. Only what players
   deliberately keep (leashed, tamed, the First) persists.
 - The First are neutral to players. All roles are still called "the First"; roles show in looks and builds.
@@ -107,5 +136,5 @@ general guideline when designing, polishing and reviewing. Don't build hard lock
 
 ## For reviewers
 Check each PR for: anything that reads as a village (houses, streets, lamps, plots) in the End; a new item or mob with no clear use; a biome that applies an effect; vanilla kelp or seagrass in an End biome; whole-biome ground
-cover; red/orange in new art; a creature borrowing a vanilla sound; a new screen; a hard-coded number; world gen touching a level or reading live domain state; code for old
+cover; red/orange in new art; a creature borrowing a vanilla sound; an attack marked by a drawn shape instead of by what the creature does; a new screen; a hard-coded number; world gen touching a level or reading live domain state; code for old
 worlds; a recipe missing from JEI/REI/EMI or a block missing a Jade line where it shows state.

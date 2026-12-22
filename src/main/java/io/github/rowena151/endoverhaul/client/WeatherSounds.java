@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.client;
 
+import io.github.rowena151.endoverhaul.config.AmbienceConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.weather.WeatherKind;
@@ -7,17 +8,22 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * Domain weather's sounds (T19), from what {@link WeatherClient} shows: a Dragon Storm's low bed with far rumbles, the
  * Hush's soft onset (then nothing, which the Hush already does), Ember Fall's crackle and a Mote Swarm's chimes. All
- * quiet and all re-pitched vanilla sounds (sounds.json), faded with the weather.
+ * quiet and made from recordings (scripts/world-sounds.py), faded with the weather and with the rock overhead: in a cave
+ * the embers and motes are not heard, and a storm only faintly ({@link AmbienceConfig#stormUnderRoof}).
  */
 public final class WeatherSounds {
     private WeatherSounds() {}
@@ -25,6 +31,9 @@ public final class WeatherSounds {
     private static StormLoop loop;
     private static boolean hushHeard;
     private static int retry;
+    /** 1 under open sky, 0 with rock over every side; {@code open} eases after {@code openNow}. */
+    private static float open = 1, openNow = 1;
+    private static final int[][] LOOK_UP = {{0, 0}, {5, 0}, {-5, 0}, {0, 5}, {0, -5}};
 
     static void register() {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
@@ -45,11 +54,13 @@ public final class WeatherSounds {
             hushHeard = false;
             return;
         }
+        if (mc.level.getGameTime() % 10 == 0) openNow = openness(mc.level, mc.player.blockPosition());
+        open += Mth.clamp(openNow - open, -0.05F, 0.05F);
         RandomSource r = mc.level.random;
-        if (r.nextDouble() < EndOverhaulConfig.stormRumbleChance() * storm) play(ModSounds.WEATHER_STORM_RUMBLE.get(), storm, r);
-        float ember = WeatherClient.factor(WeatherKind.EMBER_FALL);
+        if (r.nextDouble() < EndOverhaulConfig.stormRumbleChance() * storm) play(ModSounds.WEATHER_STORM_RUMBLE.get(), storm * stormShare(), r);
+        float ember = WeatherClient.factor(WeatherKind.EMBER_FALL) * open;
         if (r.nextDouble() < EndOverhaulConfig.emberCrackleChance() * ember) play(ModSounds.WEATHER_EMBER_CRACKLE.get(), ember, r);
-        float swarm = WeatherClient.factor(WeatherKind.MOTE_SWARM);
+        float swarm = WeatherClient.factor(WeatherKind.MOTE_SWARM) * open;
         if (r.nextDouble() < EndOverhaulConfig.swarmChimeChance() * swarm) play(ModSounds.WEATHER_SWARM_CHIME.get(), swarm, r);
         // The Hush comes in with a soft muffle, once, before its silence takes the ambient channel.
         float hush = WeatherClient.factor(WeatherKind.HUSH);
@@ -57,6 +68,32 @@ public final class WeatherSounds {
             hushHeard = true;
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forAmbientAddition(ModSounds.WEATHER_HUSH_ONSET.get()));
         } else if (hush <= 0) hushHeard = false;
+    }
+
+    static float open() {
+        return open;
+    }
+
+    private static float stormShare() {
+        return Mth.lerp(open, AmbienceConfig.stormUnderRoof(), 1.0F);
+    }
+
+    /**
+     * How much of the sky just above {@code from} is open, over five columns around it. Only the nearest blocks count, so
+     * an island far overhead is no roof, and leaves let sound through.
+     */
+    private static float openness(Level level, BlockPos from) {
+        int clear = 0, reach = AmbienceConfig.roofReach();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int[] o : LOOK_UP) {
+            boolean roof = false;
+            for (int y = 1; y <= reach && !roof; y++) {
+                BlockState s = level.getBlockState(p.setWithOffset(from, o[0], y, o[1]));
+                roof = s.blocksMotion() && !s.is(BlockTags.LEAVES);
+            }
+            if (!roof) clear++;
+        }
+        return (float) clear / LOOK_UP.length;
     }
 
     /** A one-shot a few blocks off, in a random direction, as loud as the weather is strong. */
@@ -86,7 +123,7 @@ public final class WeatherSounds {
                 stop();
                 return;
             }
-            volume = f;
+            volume = f * stormShare();
         }
 
         @Override

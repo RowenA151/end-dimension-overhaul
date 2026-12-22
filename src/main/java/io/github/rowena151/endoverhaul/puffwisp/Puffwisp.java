@@ -48,7 +48,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * (a vanilla Lead or a Tether Lead) gets the stronger {@code leashAmplifier}: a steady slow fall while held. Every
  * {@code pulseTicks} it pulses, giving small creatures under it a little lift. It breeds and is fed on Breath Gel, and
  * pops when it dies, dropping a little Breath Gel (loot table).
- * In the sky biomes (docs/22) groups of them drift in a patch of air of their own, now and then with a giant: whatever
+ * In the sky biomes (docs/22) groups of them drift in a patch of air of their own, most with a giant or two: whatever
  * comes down on a giant's sac is thrown back up ({@link #bounces}), and it pops into much more gel.
  */
 public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
@@ -153,11 +153,16 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
         return getScale() >= 2.0F;
     }
 
-    /** Whether {@code e} is coming down on this giant's sac: over its middle, falling or still, and not sneaking to sink through. */
+    /** Whether {@code e} is coming down on this giant's sac: over its middle, falling or still, and not sneaking to sink through; or gliding into it, from any side. */
     public boolean bounces(Entity e) {
         if (!giant() || !isAlive() || e == this || isFlyer(e) || e.isPassenger() || e.noPhysics || e.isSpectator() || e.isShiftKeyDown()) return false;
-        if (e instanceof Player p && p.getAbilities().flying || e.getDeltaMovement().y > 0.05) return false;
+        if (e instanceof Player p && p.getAbilities().flying) return false;
         net.minecraft.world.phys.AABB b = getBoundingBox(), o = e.getBoundingBox();
+        // The server does not simulate a player: what it knows of their speed is how they last moved.
+        double up = e instanceof net.minecraft.server.level.ServerPlayer p ? p.getKnownMovement().y : e.getDeltaMovement().y;
+        if (gliding(e)) return io.github.rowena151.endoverhaul.config.SkyFlyersConfig.glideBounce() > 0 && up < io.github.rowena151.endoverhaul.config.SkyFlyersConfig.glideBounce() * 0.5
+                && b.setMinY(b.minY + b.getYsize() * 0.35).intersects(o);
+        if (up > 0.05 || io.github.rowena151.endoverhaul.config.SkyFlyersConfig.bounce() <= 0) return false;
         return o.minY <= b.maxY + 0.1 && o.minY >= b.maxY - Math.max(1.5, b.getYsize() * 0.4) && o.maxX > b.minX && o.minX < b.maxX && o.maxZ > b.minZ && o.minZ < b.maxZ;
     }
 
@@ -167,9 +172,18 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
                 || e instanceof net.minecraft.world.entity.FlyingMob || e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon;
     }
 
-    /** The throw {@code e} gets off its sac: up, keeping its way on. */
+    private static boolean gliding(Entity e) {
+        return e instanceof net.minecraft.world.entity.LivingEntity l && l.isFallFlying();
+    }
+
+    /** The throw {@code e} gets off its sac: up, keeping its way on; a glider at a good speed the way they look, so they fly on from it. */
     public static Vec3 thrown(Entity e) {
         Vec3 v = e.getDeltaMovement();
+        if (gliding(e)) {
+            double speed = Math.max(v.horizontalDistance(), io.github.rowena151.endoverhaul.config.SkyFlyersConfig.glideBounceSpeed());
+            Vec3 way = Vec3.directionFromRotation(0, e.getYRot()).scale(speed);
+            return new Vec3(way.x, io.github.rowena151.endoverhaul.config.SkyFlyersConfig.glideBounce(), way.z);
+        }
         return new Vec3(v.x, io.github.rowena151.endoverhaul.config.SkyFlyersConfig.bounce(), v.z);
     }
 
@@ -178,7 +192,7 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
      * their own client (skylife/Slipstream), which moves them. Public for tests.
      */
     public void bounceAll() {
-        if (!giant() || io.github.rowena151.endoverhaul.config.SkyFlyersConfig.bounce() <= 0) return;
+        if (!giant()) return;
         for (Entity e : level().getEntities(this, getBoundingBox().inflate(0.2), this::bounces)) {
             e.resetFallDistance();
             if (!(e instanceof Player)) {
@@ -497,6 +511,7 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
             state.setControllerSpeed(pose == DRIFT ? Anims.gait(this, 1.5, 0.6F, 1.6F) : 1.0F);
             return state.setAndContinue(pose);
         }));
+        controllers.add(Anims.moods(this, MODEL, true, Puffwisp::isLeashed));
         controllers.add(Anims.actions(this, MODEL, "pulse", "hurt", "breed"));
     }
 

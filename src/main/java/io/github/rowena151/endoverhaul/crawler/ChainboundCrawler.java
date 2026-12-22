@@ -1,8 +1,13 @@
 package io.github.rowena151.endoverhaul.crawler;
 
+import io.github.rowena151.endoverhaul.combat.AttackTurns;
+import io.github.rowena151.endoverhaul.combat.Swing;
+import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.CrawlerCombatConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
 import java.util.EnumSet;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -47,6 +52,11 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
                 .add(Attributes.ARMOR, EndOverhaulConfig.chainboundArmor())
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.3)
                 .add(Attributes.FOLLOW_RANGE, 24.0);
+    }
+
+    @Override
+    protected Swing bite() {
+        return Swing.of(MobCombatConfig.CHAINBOUND_BITE, "bite_windup", "bite", "bite_miss", 3, ModSounds.CHAINBOUND_REAR, ModSounds.CHAINBOUND_BITE);
     }
 
     @Override
@@ -154,7 +164,7 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
         if (level() instanceof ServerLevel sl) {
             for (int i = 0; i <= 8; i++) {
                 Vec3 p = position().add(0, 0.4, 0).lerp(t.position().add(0, t.getBbHeight() * 0.5, 0), i / 8.0);
-                sl.sendParticles(ParticleTypes.REVERSE_PORTAL, p.x, p.y, p.z, 2, 0.04, 0.04, 0.04, 0);
+                sl.sendParticles(ModWeather.VOID_SPARK.get(), p.x, p.y, p.z, 2, 0.04, 0.04, 0.04, 0);
             }
         }
     }
@@ -164,7 +174,7 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
      * target (range with {@code lashReachSlack}, sight, not creative or spectator); otherwise the swing misses and it waits
      * {@code lashMissCooldown}. A change of target during the wind-up drops the swing.
      */
-    static final class LashGoal extends Goal {
+    static final class LashGoal extends Goal implements WindUp {
         private final ChainboundCrawler crawler;
         private LivingEntity aim;
         private int windup;
@@ -176,7 +186,13 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
 
         @Override
         public boolean canUse() {
-            return crawler.canLash(crawler.getTarget());
+            LivingEntity t = crawler.getTarget();
+            return crawler.canLash(t) && AttackTurns.claim(crawler, t, EndOverhaulConfig.chainboundLashWindup());
+        }
+
+        @Override
+        public boolean windingUp() {
+            return aim != null && windup >= 0;
         }
 
         @Override
@@ -191,12 +207,13 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
             crawler.exposed = windup + CrawlerCombatConfig.exposedTicks();
             if (windup > 0) {
                 crawler.playAction("lash_windup");
-                crawler.playSound(ModSounds.CHAINBOUND_WINDUP.get(), 1.0F, 1.0F);
+                crawler.playSound(ModSounds.CHAINBOUND_WINDUP.get(), 1.0F, io.github.rowena151.endoverhaul.sound.ChargeSounds.pitch(ModSounds.CHAINBOUND_WINDUP.get(), windup));
             }
         }
 
         @Override
         public void stop() {
+            if (aim != null) AttackTurns.release(crawler, aim);
             aim = null;
             windup = -1;
         }

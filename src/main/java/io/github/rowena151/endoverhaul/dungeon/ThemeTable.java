@@ -230,8 +230,13 @@ public final class ThemeTable {
         return c.get(c.size() - 1);
     }
 
-    /** How many of a wave's creature come in a keyed run: {@code count} times {@code factor}, rounded up, at least the count. */
-    public static int keyedCount(int count, double factor) {
+    /** How many creatures a squad brings: its count times {@code factor}, rounded up; a leader always comes alone, only the others with it grow. */
+    public static int squadSize(Spawn s, double factor) {
+        return s.lead() ? 1 + grown(s.count() - 1, factor) : grown(s.count(), factor);
+    }
+
+    /** {@code count} times {@code factor}, rounded up, at least the count. */
+    public static int grown(int count, double factor) {
         return Math.max(count, (int) Math.ceil(count * Math.max(1.0, factor) - 1.0e-9));
     }
 }

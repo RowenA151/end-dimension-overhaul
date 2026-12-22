@@ -8,6 +8,7 @@ import io.github.rowena151.endoverhaul.config.SkyConfig;
 import io.github.rowena151.endoverhaul.config.SkyStormConfig;
 import io.github.rowena151.endoverhaul.domain.BreathDeck;
 import io.github.rowena151.endoverhaul.domain.SkyBanks;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -25,7 +26,7 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * The storm banks that drift through the sky layer ({@link SkyBanks}, docs/22), in the look of the storm deck over a
- * dragon's domain ({@link BreathSky} makes their boxes and lends its layer). Unlike the deck, which is worked out again
+ * dragon's domain ({@link StormBoxes} makes their boxes, {@link BreathSky} lends its layer), and the storm sea under the islands, made of the same banks. Unlike the deck, which is worked out again
  * several times a second, a bank keeps its shape for its whole life: its boxes are sent to the graphics card once and
  * only moved, and are made again (at most {@link #BAKES} banks a frame) when the eye has gone far enough round it that
  * they would be drawn in the wrong order. Only from over the Starveil; drawn after its sheet, which lies under them.
@@ -54,6 +55,8 @@ public final class SkyStorms {
         }
     }
 
+    /** Makes the banks' boxes, on the render thread. */
+    private static final StormBoxes BOXES = new StormBoxes();
     private static final Map<Long, Baked> BAKED = new HashMap<>();
     /** Banks made or made again in one frame, at most, the nearest first: coming up through the veil never makes them all at once. */
     private static final int BAKES = 2;
@@ -82,7 +85,7 @@ public final class SkyStorms {
 
     /** How much of the banks shows to an eye at {@code y}: none from under the veil, all from over it. */
     private static float show(Minecraft mc, double y) {
-        if (mc.level == null || mc.level.dimension() != Level.END || !SkyStormConfig.banks() || BreathSky.clouds(mc) == CloudStatus.OFF) return 0;
+        if (mc.level == null || mc.level.dimension() != Level.END || !SkyStormConfig.banks() && !SkyStormConfig.sea() || BreathSky.clouds(mc) == CloudStatus.OFF) return 0;
         return SkyConfig.veil() ? Starveil.over(y) : 1;
     }
 
@@ -94,7 +97,31 @@ public final class SkyStorms {
     static float haze(Vec3 eye) {
         Minecraft mc = Minecraft.getInstance();
         float show = SkyStormConfig.fogDistance() > 0 ? show(mc, eye.y) : 0;
-        return show <= 0 ? 0 : show * (float) SkyBanks.density(eye.x, eye.y, eye.z, time(mc, 0), SkyStormConfig.params());
+        if (show <= 0) return 0;
+        double time = time(mc, 0), in = SkyStormConfig.banks() ? SkyBanks.density(eye.x, eye.y, eye.z, time, SkyStormConfig.params()) : 0;
+        if (SkyStormConfig.sea()) in = Math.max(in, SkyBanks.density(eye.x, eye.y, eye.z, time, SkyStormConfig.seaParams()));
+        return show * (float) in;
+    }
+
+    /** A bank in view: how far off, where sight of its kind ends, how far a bank of its kind may reach, how tall its kind stands, and the distance its boxes grow fewer toward. */
+    private record Seen(SkyBanks.Bank bank, float distance, float sight, float reach, double tall, float detail) {}
+
+    /** Adds the banks of {@code p} in view to {@code out}, at most the {@code most} nearest. */
+    private static void look(List<Seen> out, RenderLevelStageEvent e, Vec3 cam, float limit, double time, SkyBanks.Params p, int most, float detail) {
+        List<SkyBanks.Bank> banks = SkyBanks.near(cam.x, cam.z, limit, time, p);
+        banks.sort(Comparator.comparingDouble(b -> cam.distanceToSqr(b.x(), b.y(), b.z())));
+        // Past the most that are drawn, sight ends at the first bank left out, so the cut is a soft fade, never a pop.
+        float sight = limit;
+        if (banks.size() > most) {
+            SkyBanks.Bank past = banks.get(most);
+            sight = Math.min(limit, (float) Math.sqrt(cam.distanceToSqr(past.x(), past.y(), past.z())));
+            banks = banks.subList(0, most);
+        }
+        double reach = SkyBanks.reach(p);
+        // Out of sight: not drawn (they keep their boxes a while).
+        for (SkyBanks.Bank b : banks)
+            if (e.getFrustum().isVisible(new net.minecraft.world.phys.AABB(b.x() - reach, b.y() - 50, b.z() - reach, b.x() + reach, b.y() + 150, b.z() + reach)))
+                out.add(new Seen(b, (float) Math.sqrt(cam.distanceToSqr(b.x(), b.y(), b.z())), sight, (float) reach, p.tall(), detail));
     }
 
     private static void render(RenderLevelStageEvent e) {
@@ -108,23 +135,12 @@ public final class SkyStorms {
         }
         long now = System.nanoTime();
         double time = time(mc, e.getPartialTick().getGameTimeDeltaPartialTick(false));
-        SkyBanks.Params p = SkyStormConfig.params();
         float limit = (float) Math.min(SkyStormConfig.drawDistance(), Math.max(128, mc.gameRenderer.getDepthFar() * 0.9));
-        List<SkyBanks.Bank> banks = SkyBanks.near(cam.x, cam.z, limit, time, p);
-        Comparator<SkyBanks.Bank> byDistance = Comparator.comparingDouble(b -> cam.distanceToSqr(b.x(), b.y(), b.z()));
-        banks.sort(byDistance);
-        // Past the most that are drawn, sight ends at the first bank left out, so the cut is a soft fade, never a pop.
-        int most = SkyStormConfig.drawMax();
-        float sight = limit;
-        if (banks.size() > most) {
-            SkyBanks.Bank out = banks.get(most);
-            sight = Math.min(limit, (float) Math.sqrt(cam.distanceToSqr(out.x(), out.y(), out.z())));
-            banks = banks.subList(0, most);
-        }
-        // Out of sight: not drawn (they keep their boxes a while).
-        double reach = SkyBanks.reach(p);
         long start = System.nanoTime();
-        banks.removeIf(b -> !e.getFrustum().isVisible(new net.minecraft.world.phys.AABB(b.x() - reach, b.y() - 50, b.z() - reach, b.x() + reach, b.y() + 150, b.z() + reach)));
+        List<Seen> banks = new ArrayList<>();
+        if (SkyStormConfig.banks()) look(banks, e, cam, limit, time, SkyStormConfig.params(), SkyStormConfig.drawMax(), limit);
+        if (SkyStormConfig.sea()) look(banks, e, cam, limit, time, SkyStormConfig.seaParams(), SkyStormConfig.seaDrawMax(), limit * SkyStormConfig.seaDetail());
+        banks.sort(Comparator.comparingDouble(Seen::distance));
         BAKED.values().removeIf(b -> {
             if (now - b.seen <= KEEP) return false;
             b.close();
@@ -134,7 +150,7 @@ public final class SkyStorms {
         boolean direct = DeckMesh.shaderPackInUse() && !PackPass.replaying(); // as BreathSky: a pack's own target can't take the layer
         boolean mesh = EndOverhaulConfig.deckCachedMesh() && DeckMesh.available(), fast = BreathSky.clouds(mc) == CloudStatus.FAST;
         int left = BAKES;
-        for (SkyBanks.Bank b : banks) if (bake(b, cam, limit, fast, mesh, left > 0, now)) left--;
+        for (Seen b : banks) if (bake(b.bank(), b.tall(), cam, b.detail(), fast, mesh, left > 0, now)) left--;
 
         float opacity = (float) SkyStormConfig.opacity() * show, inside = haze(cam);
         float heave = (float) ((time * 0.04) % (Math.PI * 2)), swell = (float) ((time * 0.052) % (Math.PI * 2));
@@ -151,7 +167,9 @@ public final class SkyStorms {
         } else target = BreathSky.beginLayer(mc);
         // Far to near: a nearer bank goes over a farther one.
         for (int k = banks.size() - 1; k >= 0; k--) {
-            SkyBanks.Bank b = banks.get(k);
+            Seen one = banks.get(k);
+            SkyBanks.Bank b = one.bank();
+            float sight = one.sight(), reach = one.reach();
             Baked m = BAKED.get(b.shape());
             if (m == null || !m.any) continue;
             float x = (float) (b.x() - cam.x), y = (float) (b.y() - cam.y), z = (float) (b.z() - cam.z);
@@ -159,7 +177,7 @@ public final class SkyStorms {
             float d = Mth.sqrt(x * x + y * y + z * z);
             float a = (float) b.weight() * smooth((sight - d) / (sight * 0.35F)) * smooth((now - m.born) / GATHER);
             // From inside a bank its fog hides the others.
-            a *= 1 - inside * smooth((d - (float) reach) / (float) reach);
+            a *= 1 - inside * smooth((d - reach) / reach);
             if (a < 0.01F) continue;
             float churn = churn(b), glow = 1 + 0.7F * (float) BreathDeck.flash(b.shape(), 0, time, b.strength(), EndOverhaulConfig.deckFlashChance());
             RenderSystem.setShaderColor(glow, glow, glow, direct ? 1 : a);
@@ -196,7 +214,7 @@ public final class SkyStorms {
     }
 
     /** With {@code may}, makes the bank's boxes if they are missing or the eye has gone too far round them. True if it did. */
-    private static boolean bake(SkyBanks.Bank b, Vec3 cam, float limit, boolean fast, boolean mesh, boolean may, long now) {
+    private static boolean bake(SkyBanks.Bank b, double tall, Vec3 cam, float limit, boolean fast, boolean mesh, boolean may, long now) {
         Baked m = BAKED.get(b.shape());
         double x = b.x() - cam.x, y = b.y() - cam.y, z = b.z() - cam.z;
         boolean above = y < -BreathDeck.SHEET_Y;
@@ -213,7 +231,7 @@ public final class SkyStorms {
             BAKED.put(b.shape(), m);
         }
         long start = System.nanoTime();
-        float[] boxes = BreathSky.bankBoxes(b, x, y, z, limit, fast);
+        float[] boxes = BOXES.bankBoxes(b, tall, x, y, z, limit, fast);
         m.x = x;
         m.y = y;
         m.z = z;

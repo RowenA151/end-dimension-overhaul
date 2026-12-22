@@ -9,6 +9,7 @@ import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.Satellite;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import io.github.rowena151.endoverhaul.registry.ModRift;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.rift.RiftNetwork.Refusal;
 import java.util.List;
 import java.util.Optional;
@@ -16,7 +17,6 @@ import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -24,7 +24,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Leashable;
@@ -95,7 +94,7 @@ public final class RiftGates {
     /**
      * Makes the half at {@code pos} show its pair's chained state; returns whether it changed. Only the side the chains
      * hold shows them ({@link RiftNetwork.Pair#lockedFrom}: a chained lattice link's Eyrie half); both halves are bound
-     * (unmineable) while the pair is chained.
+     * (mined, they drop nothing) while the pair is chained.
      */
     public static boolean syncChains(ServerLevel level, BlockPos pos, UUID pair) {
         BlockState st = level.getBlockState(pos);
@@ -227,7 +226,7 @@ public final class RiftGates {
         ItemStack drop = looseStack(r.value(), tuning);
         if (!player.getInventory().add(drop)) Block.popResource(level, pos, drop);
         if (r.value().broken()) {
-            level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_CRACK.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+            level.playSound(null, pos, ModSounds.RIFT_CRACK.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             say(player, "broke");
         }
     }
@@ -260,8 +259,8 @@ public final class RiftGates {
         String tuning = n.pair(ref.get().pair()).map(RiftNetwork.Pair::tuning).orElse(RiftNetwork.END);
         ItemStack t = looseStack(r.value(), tuning);
         if (!player.getInventory().add(t)) Block.popResource(level, pos.above(), t);
-        level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_RECALL.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 30, 0.3, 0.4, 0.3, 0.05);
+        level.playSound(null, pos, ModSounds.RIFT_RECALL.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 30, 0.3, 0.4, 0.3, 0.05);
         say(player, "recalled");
     }
 
@@ -344,9 +343,9 @@ public final class RiftGates {
         RiftRegistry.edit(server, n -> n.openWithPortalKey(ref.get().pair()));
         key.consume(1, player);
         syncChains(level, pos, ref.get().pair());
-        level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_UNCHAIN.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
-        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.5F, 0.8F);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 30, 0.4, 0.4, 0.4, 0.05);
+        level.playSound(null, pos, ModSounds.RIFT_UNCHAIN.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
+        level.playSound(null, pos, ModSounds.RIFT_WAKE.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
+        level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 30, 0.4, 0.4, 0.4, 0.05);
         say(player, "dragon_opened");
         io.github.rowena151.endoverhaul.ModAdvancements.moment(player, io.github.rowena151.endoverhaul.advancement.Moment.GATE_UNCHAINED);
         return true;
@@ -374,8 +373,8 @@ public final class RiftGates {
         }
         key.consume(1, player);
         syncChains(level, pos, ref.get().pair());
-        level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_UNCHAIN.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
-        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.5F, 1.0F);
+        level.playSound(null, pos, ModSounds.RIFT_UNCHAIN.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
+        level.playSound(null, pos, ModSounds.RIFT_WAKE.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
         ServerLevel[] out = new ServerLevel[1];
         RiftNetwork.Pair p = RiftRegistry.network(server).pair(ref.get().pair()).orElseThrow();
         halfPos(server, p, 1 - ref.get().side(), out).ifPresent(other -> syncChains(out[0], other, ref.get().pair()));
@@ -417,7 +416,7 @@ public final class RiftGates {
         }
         ServerLevel dest = out[0];
         Vec3 arrive = besideGate(dest, other.get());
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, mob.getX(), mob.getY() + 0.5, mob.getZ(), 20, 0.3, 0.5, 0.3, 0.05);
+        level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), mob.getX(), mob.getY() + 0.5, mob.getZ(), 20, 0.3, 0.5, 0.3, 0.05);
         mob.setPortalCooldown(EndOverhaulConfig.riftMobCooldown());
         Entity moved = mob.level() == dest ? mob : mob.changeDimension(new DimensionTransition(dest, arrive, Vec3.ZERO, mob.getYRot(), mob.getXRot(),
                 DimensionTransition.DO_NOTHING));
@@ -427,7 +426,7 @@ public final class RiftGates {
         }
         if (moved == mob) mob.teleportTo(arrive.x, arrive.y, arrive.z);
         moved.setPortalCooldown(EndOverhaulConfig.riftMobCooldown());
-        dest.playSound(null, other.get(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.NEUTRAL, 0.6F, 1.4F);
+        dest.playSound(null, other.get(), ModSounds.VOID_SLIP.get(), SoundSource.NEUTRAL, 0.6F, 1.2F);
         return true;
     }
 
@@ -464,8 +463,8 @@ public final class RiftGates {
             leashed = List.of();
         }
 
-        level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_TRAVEL.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1, player.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+        level.playSound(null, pos, ModSounds.RIFT_TRAVEL.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), player.getX(), player.getY() + 1, player.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
         // The crossing's residue can leave an Endermite at the half left behind, more often the more it is cracked.
         io.github.rowena151.endoverhaul.mite.Endermites.residue(level, player.blockPosition(),
                 io.github.rowena151.endoverhaul.mite.Endermites.gateChance(n.crackStage(pair.half(ref.get().side()).moves())));
@@ -487,8 +486,8 @@ public final class RiftGates {
             if (moved == m) m.teleportTo(arrive.x, arrive.y, arrive.z);
             if (moved instanceof Leashable lm) lm.setLeashedTo(player, true);
         }
-        dest.playSound(null, other.get(), io.github.rowena151.endoverhaul.registry.ModSounds.RIFT_ARRIVE.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
-        dest.sendParticles(ParticleTypes.REVERSE_PORTAL, arrive.x, arrive.y + 1, arrive.z, 40, 0.4, 0.8, 0.4, 0.05);
+        dest.playSound(null, other.get(), ModSounds.RIFT_ARRIVE.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        dest.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), arrive.x, arrive.y + 1, arrive.z, 40, 0.4, 0.8, 0.4, 0.05);
         RiftRegistry.edit(server, net -> {
             net.noteTravel(ref.get().pair(), ref.get().side());
             return null;

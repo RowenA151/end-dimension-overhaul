@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.compat;
 
+import io.github.rowena151.endoverhaul.moth.MothCocoonBlock;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.block.EndRespawnAnchorBlock;
 import io.github.rowena151.endoverhaul.block.GuardedVaultBlock;
@@ -34,7 +35,7 @@ final class JadeLines {
     }
 
     enum Blocks implements IBlockComponentProvider {
-        RIFT_GATE("rift_gate"), VOID_WELL("void_well"), VAULT("guarded_vault"), VAULT_OPENS("vault_opens");
+        RIFT_GATE("rift_gate"), VOID_WELL("void_well"), VAULT("guarded_vault"), VAULT_OPENS("vault_opens"), COCOON("moth_cocoon");
 
         private final ResourceLocation uid;
 
@@ -60,6 +61,8 @@ final class JadeLines {
                 case VAULT -> {
                     if (s.hasProperty(GuardedVaultBlock.SEALED)) grey(t, s.getValue(GuardedVaultBlock.SEALED) ? "vault.sealed" : "vault.open");
                 }
+                case COCOON -> grey(t, s.getValue(MothCocoonBlock.STAGE) == MothCocoonBlock.OPEN ? "cocoon.open" : s.getValue(MothCocoonBlock.LIT) ? "cocoon.growing" : "cocoon.quiet",
+                        s.getValue(MothCocoonBlock.STAGE) + 1, MothCocoonBlock.OPEN);
                 // What opens it: one line per kind of vault, so the five never read alike.
                 case VAULT_OPENS -> grey(t, "vault_opens." + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath());
             }
@@ -179,6 +182,48 @@ final class JadeLines {
         }
     }
 
+    /** A Moth Roost or Crawler Sac: what is inside, whether shears work, and whether it is calm enough for them. */
+    enum NestInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor a) {
+            // the server's config, which clients don't get
+            data.putInt("Max", io.github.rowena151.endoverhaul.config.UnderConfig.roostCapacity());
+            if (a.getBlock() instanceof io.github.rowena151.endoverhaul.under.MothRoostBlock)
+                data.putBoolean("Calm", io.github.rowena151.endoverhaul.under.MothRoostBlock.calm(a.getLevel(), a.getPosition()));
+            else if (a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl)
+                data.putBoolean("Calm", io.github.rowena151.endoverhaul.crawler.CrawlerSacBlock.calm(sl, a.getPosition()));
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            BlockState s = a.getBlockState();
+            CompoundTag d = a.getServerData();
+            boolean full;
+            if (s.getBlock() instanceof io.github.rowena151.endoverhaul.under.MothRoostBlock) {
+                int dust = s.getValue(io.github.rowena151.endoverhaul.under.MothRoostBlock.DUST), most = io.github.rowena151.endoverhaul.under.MothRoostBlock.FULL_DUST;
+                line(t, "moths", s.getValue(io.github.rowena151.endoverhaul.under.MothRoostBlock.MOTHS), d.contains("Max") ? d.getInt("Max") : 3);
+                line(t, "dust", dust, most);
+                full = dust >= most;
+            } else {
+                int eggs = s.getValue(io.github.rowena151.endoverhaul.crawler.CrawlerSacBlock.EGGS), most = io.github.rowena151.endoverhaul.crawler.CrawlerSacBlock.FULL;
+                line(t, "eggs", eggs, most);
+                full = eggs >= most;
+            }
+            if (full && d.contains("Calm")) grey(t, d.getBoolean("Calm") ? "nest.ready" : "nest.restless");
+        }
+
+        private static void line(ITooltip t, String what, int n, int most) {
+            t.add(Component.translatable("tooltip.endoverhaul.nest." + what, n, most).withStyle(ChatFormatting.GRAY));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("nest");
+        }
+    }
+
     /** What a Trial Core or Trial Vault means to the player looking at it (both sync what their renderers show). */
     enum TrialInfo implements IBlockComponentProvider {
         INSTANCE;
@@ -191,7 +236,7 @@ final class JadeLines {
                 var run = core.run();
                 switch (core.look(viewer, now)) {
                     case READY -> grey(t, "trial_core.ready");
-                    case FIGHTING -> grey(t, "trial_core.fighting", run.wave() + 1, run.waves());
+                    case FIGHTING -> grey(t, "trial_core.fighting");
                     case DONE -> {
                         if (run.onCooldown(viewer, now)) grey(t, "trial_core.done", (run.cooldownLeft(viewer, now) + 1199) / 1200);
                         else grey(t, "trial_core.cleared");
@@ -355,7 +400,11 @@ final class JadeLines {
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
             switch (a.getEntity()) {
                 case io.github.rowena151.endoverhaul.prey.Scutter s -> grey(t, s.curled() ? "scutter.curled" : "scutter.wild");
-                case io.github.rowena151.endoverhaul.prey.ChorusMoth m -> grey(t, m.resting() ? "chorus_moth.resting" : "chorus_moth.wild");
+                case io.github.rowena151.endoverhaul.prey.ChorusMoth m -> {
+                    if (m.full()) grey(t, "chorus_moth.full");
+                    else if (m.fed()) grey(t, "chorus_moth.fed", m.meals(), io.github.rowena151.endoverhaul.config.CocoonConfig.meals());
+                    else grey(t, m.resting() ? "chorus_moth.resting" : "chorus_moth.wild");
+                }
                 case io.github.rowena151.endoverhaul.prey.Shardmole m -> grey(t, m.burrowed() ? "shardmole.burrowed" : "shardmole.wild");
                 default -> {
                 }
@@ -380,6 +429,24 @@ final class JadeLines {
         @Override
         public ResourceLocation getUid() {
             return EndOverhaul.id("skyfish");
+        }
+    }
+
+    /** The water kin (docs/21): what each does for you or to you. */
+    enum WaterKinInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.waterkin.Tideray r) grey(t, r.resting() ? "tideray.resting" : "tideray.rule");
+            else if (a.getEntity() instanceof io.github.rowena151.endoverhaul.waterkin.Bellfish b) grey(t, b.full() ? "bellfish.full" : "bellfish.spent");
+            else if (a.getEntity() instanceof io.github.rowena151.endoverhaul.waterkin.Deepwisp) grey(t, "deepwisp.rule");
+            else if (a.getEntity() instanceof io.github.rowena151.endoverhaul.waterkin.Reedlance l) grey(t, l.state() == io.github.rowena151.endoverhaul.waterkin.Reedlance.LURKS ? "reedlance.lurking" : "reedlance.rule");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("water_kin");
         }
     }
 
@@ -563,6 +630,23 @@ final class JadeLines {
         }
     }
 
+    /** A cauldron or a Breathbloom of an Ingestor's culture: what is in it and how many bottles (both synced already). */
+    enum CultureInfo implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            if (!(a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.brewer.CultureCauldronBlockEntity be) || be.culture().isEmpty()) return;
+            if (a.getBlock() instanceof io.github.rowena151.endoverhaul.brewer.CultureBloomBlock) grey(t, "culture_bloom", be.culture().getHoverName());
+            else grey(t, "culture_cauldron", be.culture().getHoverName(), a.getBlockState().getValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL), 3);
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("culture_cauldron");
+        }
+    }
+
     /** Steeped End Stone (Hoard Crystal, T-hoard): how much XP it holds of what it needs to set. */
     enum SteepedInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
         INSTANCE;
@@ -649,6 +733,53 @@ final class JadeLines {
         @Override
         public ResourceLocation getUid() {
             return EndOverhaul.id("peeled");
+        }
+    }
+
+    /** The Stilled: what holds it, or that it is free to be led. */
+    enum StilledInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.stilled.Stilled s) grey(t, s.isFree() ? "stilled.free" : "stilled.held");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("stilled");
+        }
+    }
+
+    /** The Yoked: what breaks its irons; then how much it carries, and what a hand does. */
+    enum YokedInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.yoked.Yoked y)) return;
+            grey(t, !y.isOpen() ? "yoked.held" : y.isKneeling() ? "yoked.kneeling" : "yoked.free");
+            if (y.isOpen()) t.add(Component.translatable("jade.endoverhaul.yoked.load", y.carried(), io.github.rowena151.endoverhaul.config.YokedConfig.packSlots()).withStyle(ChatFormatting.GRAY));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("yoked");
+        }
+    }
+
+    /** The Wick: how to open its cage, and what a hand does after that. Whose it is stays its own business. */
+    enum WickInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.wick.Wick w) grey(t, !w.isOpen() ? "wick.caged" : w.isResting() ? "wick.resting" : "wick.free");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("wick");
         }
     }
 
@@ -742,7 +873,7 @@ final class JadeLines {
         @Override
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
             if (a.getEntity() instanceof io.github.rowena151.endoverhaul.skylife.SkyDragon d)
-                grey(t, d.isPerched() ? "sky_dragon.perched" : d.isHunting() ? "sky_dragon.hunting" : "sky_dragon.calm");
+                grey(t, d.mode() == io.github.rowena151.endoverhaul.skylife.SkyDragon.ASLEEP ? "sky_dragon.asleep" : d.mode() == io.github.rowena151.endoverhaul.skylife.SkyDragon.FEEDING ? "sky_dragon.feeding" : d.isPerched() ? "sky_dragon.perched" : d.isHunting() ? "sky_dragon.hunting" : "sky_dragon.calm");
         }
 
         @Override

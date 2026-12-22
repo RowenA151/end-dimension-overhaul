@@ -107,9 +107,18 @@ public final class Starveil {
         return (SkyConfig.biomeBottom() >> 4) << 4;
     }
 
-    /** When the vanilla renderer last ran the sky cull (the mixin calls {@link #cullFrom}); Sodium never does. */
+    /** When the vanilla renderer last ran the sky cull (the mixin calls {@link #cullFrom}). */
     private static volatile long lastCull;
+    /** Sodium's own culling asks {@link #sodiumHides}: it then hides the sky too (it asks only when the view changes). */
+    private static volatile boolean sodiumCulls;
     private static Boolean sodium;
+
+    /** Sodium's culling ({@code mixin/SodiumSkyCullMixin}): whether the section whose floor is at {@code y} is of the hidden sky. */
+    public static boolean sodiumHides(int y) {
+        sodiumCulls = true;
+        var renderer = Minecraft.getInstance().gameRenderer;
+        return y >= SkyConfig.biomeBottom() >> 4 << 4 && y >= cullFrom(renderer.getMainCamera());
+    }
 
     /** Whether the sky sections are really being culled now: the vanilla renderer is drawing and the cull ran this second. */
     static boolean culling() {
@@ -117,11 +126,11 @@ public final class Starveil {
             var mods = net.neoforged.fml.ModList.get();
             sodium = mods != null && (mods.isLoaded("sodium") || mods.isLoaded("embeddium") || mods.isLoaded("rubidium"));
         }
-        return SkyConfig.veilCull() && !sodium && System.nanoTime() - lastCull < 1_000_000_000L;
+        return SkyConfig.veilCull() && (sodium ? sodiumCulls : System.nanoTime() - lastCull < 1_000_000_000L);
     }
 
     /**
-     * Where the cull can't hide the sky (Sodium replaces the section renderer; or veilCull off), from under the veil the
+     * Where the cull can't hide the sky (a Sodium whose culling we don't know; or veilCull off), from under the veil the
      * terrain fog turns round (spherical) and ends short of biomeBottom overhead, so the islands fade into the fog colour
      * and Sodium's fog occlusion drops their sections. Sideways sight is cut only when the islands are near overhead.
      */
@@ -151,7 +160,7 @@ public final class Starveil {
         float reach = Math.max(fogEnd * 1.15F, 64);
         float y = (float) (veil - cam.y);
         // a grid fixed in the world (so the cloud patches don't swim as you move), drawn round the camera
-        int cell = CELL, n = (int) Math.ceil(reach / cell) + 1;
+        int cell = CELL * Math.max(1, Mth.ceil(reach / 400)), n = (int) Math.ceil(reach / cell) + 1;
         int gx = Mth.floor(cam.x / cell), gz = Mth.floor(cam.z / cell);
         Matrix4f pose = new Matrix4f();
         RenderSystem.disableCull();
@@ -242,7 +251,7 @@ public final class Starveil {
             if (at >= reach) break;
         }
         // the haze over the horizon: the far sheet's own colour, thinning upward into the sky (a shader pack's sky keeps its own)
-        for (int k = 1; k <= SKIRT && !PackPass.replaying(); k++) {
+        for (int k = 1; k <= SKIRT && !PackPass.afterPack(); k++) {
             float t = k / (float) SKIRT;
             for (int i = 0; i < AROUND; i++) {
                 int o = i * 7;
@@ -311,7 +320,7 @@ public final class Starveil {
         float k = alpha * (0.82F + 0.4F * t);
         v[o + 6] = Mth.clamp(k + (1 - k) * Math.max(grazing * 0.85F, far), 0, 1) * show;
         // a shader pack paints its own sky and fog: there the far sheet thins into them instead of ending in our haze
-        if (PackPass.replaying()) v[o + 6] *= 1 - far;
+        if (PackPass.afterPack()) v[o + 6] *= 1 - far;
     }
 
     private static float smooth(float t) {

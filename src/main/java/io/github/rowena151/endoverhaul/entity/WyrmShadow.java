@@ -1,6 +1,9 @@
 package io.github.rowena151.endoverhaul.entity;
 
 import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.combat.AttackTurns;
+import io.github.rowena151.endoverhaul.config.FlyerCombatConfig;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -34,7 +37,7 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
             state.setControllerSpeed(poseSpeed(pose));
             return state.setAndContinue(pose);
         }));
-        controllers.add(Anims.actions(this, MODEL, "spawn", "bite", "recoil", "hurt"));
+        controllers.add(Anims.actions(this, MODEL, "spawn", "bite", "recoil", "hurt", "flare"));
     }
 
     /**
@@ -61,6 +64,62 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
             if (Math.abs(turnRate) > 1.6F) turning = turnRate > 0 ? 1 : -1;
             else if (Math.abs(turnRate) < 0.7F || Math.signum(turnRate) != turning) turning = 0;
         }
+    }
+
+    /** Ticks it still hangs in the air before the swoop it has called, and how much longer it may wait for its turn. */
+    private int flare, wait;
+    /** Whom it holds a turn on, from the end of its flare to the end of its swoop. */
+    @javax.annotation.Nullable private net.minecraft.world.entity.LivingEntity turnOn;
+
+    /** Vanilla drops the target as each swoop ends, whether it bit, was struck or met a wall: its turn is over then. */
+    @Override
+    public void setTarget(@javax.annotation.Nullable net.minecraft.world.entity.LivingEntity target) {
+        if (turnOn != null && target != turnOn) {
+            AttackTurns.release(this, turnOn);
+            turnOn = null;
+        }
+        super.setTarget(target);
+    }
+
+    /** Is it hanging there, about to swoop? */
+    public boolean isFlaring() {
+        return flare > 0;
+    }
+
+    /** The swoop begins (vanilla calls out as it does): first it hangs there, wings spread, for all to see. */
+    private void beginFlare() {
+        if (FlyerCombatConfig.flareTicks() <= 0) {
+            super.playSound(ModSounds.WYRM_SHADOW_SWOOP.get(), 10.0F, 1.0F);
+            return;
+        }
+        flare = FlyerCombatConfig.flareTicks();
+        wait = FlyerCombatConfig.flareWait();
+        triggerAnim(Anims.ACTION, "flare");
+        super.playSound(ModSounds.WYRM_SHADOW_FLARE.get(), 4.0F, 0.95F + random.nextFloat() * 0.1F);
+    }
+
+    @Override
+    public void travel(net.minecraft.world.phys.Vec3 input) {
+        if (flare > 0 && !level().isClientSide) {
+            net.minecraft.world.entity.LivingEntity t = getTarget();
+            if (t == null || !isAlive()) {
+                flare = 0;
+                stopTriggeredAnim(Anims.ACTION, "flare");
+            }
+            else {
+                setDeltaMovement(getDeltaMovement().multiply(0.7, 0.5, 0.7).add(0, 0.015, 0));
+                float yaw = (float) (net.minecraft.util.Mth.atan2(t.getZ() - getZ(), t.getX() - getX()) * net.minecraft.util.Mth.RAD_TO_DEG) - 90.0F;
+                setYRot(net.minecraft.util.Mth.approachDegrees(getYRot(), yaw, 15.0F));
+                yBodyRot = getYRot();
+                // The last tick waits for its turn, a while.
+                boolean mine = flare <= 1 && AttackTurns.claim(this, t, 20);
+                if (mine) turnOn = t;
+                if (flare > 1 || mine || --wait <= 0) flare--;
+                if (flare == 0) stopTriggeredAnim(Anims.ACTION, "flare");
+                if (flare == 0) super.playSound(ModSounds.WYRM_SHADOW_SWOOP.get(), 10.0F, 0.95F + random.nextFloat() * 0.1F);
+            }
+        }
+        super.travel(input);
     }
 
     /** Dead, diving on its prey, climbing away after it, circling (banked into the turn), or gliding (with its idles). */
@@ -109,6 +168,11 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
 
     @Override
     public boolean doHurtTarget(Entity target) {
+        if (flare > 0) { // brushed against as it hangs there: no bite out of a warning; vanilla breaks the swoop off
+            flare = 0;
+            stopTriggeredAnim(Anims.ACTION, "flare");
+            return false;
+        }
         boolean hit = super.doHurtTarget(target);
         if (hit && !level().isClientSide) triggerAnim(Anims.ACTION, "bite");
         return hit;
@@ -116,7 +180,8 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        boolean hit = super.hurt(source, amount);
+        boolean flared = flare > 0, hit = super.hurt(source, amount);
+        if (hit && flared) flare = 0; // struck as it hangs there: vanilla breaks its swoop off
         // A hit while it swoops throws it back up; any other hit is a flinch.
         if (hit && isAlive() && !level().isClientSide) triggerAnim(Anims.ACTION, getDeltaMovement().y < -0.15 ? "recoil" : "hurt");
         return hit;
@@ -150,6 +215,8 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
 
     @Override
     public void playSound(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
-        super.playSound(sound == net.minecraft.sounds.SoundEvents.PHANTOM_SWOOP ? io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_SHADOW_SWOOP.get() : sound, volume, pitch);
+        if (sound == net.minecraft.sounds.SoundEvents.PHANTOM_SWOOP) {
+            if (!level().isClientSide) beginFlare();
+        } else super.playSound(sound, volume, pitch);
     }
 }

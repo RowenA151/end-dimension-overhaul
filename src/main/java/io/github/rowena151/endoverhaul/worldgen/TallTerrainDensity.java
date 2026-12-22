@@ -34,7 +34,7 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
  * concurrent and each worker thread keeps its own last chunk of columns (noise fills a chunk cell by cell, so nearly
  * every lookup hits it). Never touches a level.
  */
-public final class TallTerrainDensity implements DensityFunction.SimpleFunction {
+public final class TallTerrainDensity implements DensityFunction.SimpleFunction, CellFold {
     public static final TallTerrainDensity INSTANCE = new TallTerrainDensity();
     public static final MapCodec<TallTerrainDensity> MAP_CODEC = MapCodec.unit(INSTANCE);
     public static final KeyDispatchDataCodec<TallTerrainDensity> CODEC = KeyDispatchDataCodec.of(MAP_CODEC);
@@ -95,20 +95,57 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
      */
     private static volatile int generation;
 
+    /** This thread's columns of chunk (cx, cz), its stacked islands and arches worked out; null when the vertical terrain is all switched off. */
+    private static ChunkCache chunk(ClusterLattice l, int cx, int cz) {
+        TallTerrain.Settings ts = TerrainShapeConfig.tallTerrain();
+        Ribbons.Settings rs = TerrainShapeConfig.ribbons();
+        if (!ts.enabled() && !rs.enabled() && !InvertedShelfConfig.shape().enabled()) return null;
+        ChunkCache c = CACHE.get();
+        if (c.lattice != l || c.generation != generation || c.cx != cx || c.cz != cz) c.reset(l, cx, cz, ts, rs);
+        if (c.features == null) features(c, l, ts);
+        return c;
+    }
+
+    /** The place of column (x, z) in {@code c}, worked out if it wasn't yet. */
+    private static int column(ChunkCache c, ClusterLattice l, int x, int z) {
+        int i = ((x & 15) << 4) | (z & 15);
+        if (!c.valid[i]) fill(c, l, TerrainShapeConfig.tallTerrain(), TerrainShapeConfig.ribbons(), x, z, i);
+        return i;
+    }
+
     @Override
     public double compute(FunctionContext ctx) {
         ClusterLattice l = EndLattice.activeOrNull();
         if (l == null) return -1;
-        int x = ctx.blockX(), y = ctx.blockY(), z = ctx.blockZ();
-        TallTerrain.Settings ts = TerrainShapeConfig.tallTerrain();
-        Ribbons.Settings rs = TerrainShapeConfig.ribbons();
-        if (!ts.enabled() && !rs.enabled() && !InvertedShelfConfig.shape().enabled()) return -1;
-        ChunkCache c = CACHE.get();
-        int cx = x >> 4, cz = z >> 4;
-        if (c.lattice != l || c.generation != generation || c.cx != cx || c.cz != cz) c.reset(l, cx, cz, ts, rs);
-        int i = ((x & 15) << 4) | (z & 15);
-        if (!c.valid[i]) fill(c, l, ts, rs, x, z, i);
-        if (c.features == null) features(c, l, ts);
+        int x = ctx.blockX(), z = ctx.blockZ();
+        ChunkCache c = chunk(l, x >> 4, z >> 4);
+        return c == null ? -1 : at(c, column(c, l, x, z), x, ctx.blockY(), z);
+    }
+
+    @Override
+    public boolean foldsMax() {
+        return true;
+    }
+
+    @Override
+    public void fold(double[] a, Cell cell) {
+        ClusterLattice l = EndLattice.activeOrNull();
+        ChunkCache c = l == null ? null : chunk(l, cell.x0 >> 4, cell.z0 >> 4);
+        if (c == null) return;
+        boolean feat = !c.features.isEmpty() && cell.yTop() >= c.featLo && cell.y0 <= c.featHi;
+        for (int dx = 0; dx < cell.w; dx++)
+            for (int dz = 0; dz < cell.w; dz++) {
+                int x = cell.x0 + dx, z = cell.z0 + dz, i = column(c, l, x, z);
+                if (!feat && (cell.yTop() < c.lo[i] - 1 || cell.y0 > c.hi[i] + 1)) continue;
+                for (int dy = 0; dy < cell.h; dy++) {
+                    int k = cell.index(dx, dy, dz);
+                    a[k] = Math.max(a[k], at(c, i, x, cell.y0 + dy, z));
+                }
+            }
+    }
+
+    /** The density at (x, y, z), a block of column {@code i} of {@code c}. */
+    private static double at(ChunkCache c, int i, int x, int y, int z) {
         boolean inCol = y >= c.lo[i] - 1 && y <= c.hi[i] + 1;
         boolean inFeat = !c.features.isEmpty() && y >= c.featLo && y <= c.featHi;
         if (!inCol && !inFeat) return -1;
@@ -573,16 +610,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
                     if (ClusterIslandsDensity.height(l, bx, bz) <= 0) continue;
                     best = Math.min(best, Math.hypot(x - bx, z - bz) - START_REACH);
                 }
-        // Keeper dungeons: the footprint the start will most likely take (it searches up to four chunks out)
-        int keeper = Math.max(8, EndOverhaulConfig.keeperDungeonSpacing() / 16);
-        Sites ks = new Sites(keeper, keeper / 2, KEEPER_SALT, RandomSpreadType.TRIANGULAR);
-        int kr = KeeperDungeonSites.SEARCH + 3; // chunks: the search, and the footprint's 40 blocks
-        for (int i = Math.floorDiv(c0x - kr, keeper); i <= Math.floorDiv(c1x + kr, keeper); i++)
-            for (int j = Math.floorDiv(c0z - kr, keeper); j <= Math.floorDiv(c1z + kr, keeper); j++) {
-                int[] at = start(r, seed, ks, i, j);
-                if (at[0] < c0x - kr || at[0] > c1x + kr || at[1] < c0z - kr || at[1] > c1z + kr) continue;
-                for (KeeperDungeonSites.Site site : KeeperDungeonSites.planned(l, at[0], at[1])) best = Math.min(best, site.distance(x, z));
-            }
+        best = Math.min(best, keeperDistance(l, x, z, reach));
         // rift outposts: the far halves of the satellites' extra gates (seed-only plans)
         if (EndOverhaulConfig.riftExtras()) {
             double e = l.settings().endScale();
@@ -594,6 +622,23 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
                         if (d <= reach) best = Math.min(best, d);
                     }
         }
+        return best;
+    }
+
+    /** Distance from (x, z) to the nearest Keeper dungeon's footprint, the one its start will most likely take (it searches up to four chunks out), looking {@code reach} blocks round; infinite if none. From the seed alone. */
+    public static double keeperDistance(ClusterLattice l, int x, int z, int reach) {
+        double best = Double.POSITIVE_INFINITY;
+        int c0x = (x - reach) >> 4, c1x = (x + reach) >> 4, c0z = (z - reach) >> 4, c1z = (z + reach) >> 4;
+        WorldgenRandom r = new WorldgenRandom(new LegacyRandomSource(0L));
+        int keeper = Math.max(8, EndOverhaulConfig.keeperDungeonSpacing() / 16);
+        Sites ks = new Sites(keeper, keeper / 2, KEEPER_SALT, RandomSpreadType.TRIANGULAR);
+        int kr = KeeperDungeonSites.SEARCH + 3; // chunks: the search, and the footprint's 40 blocks
+        for (int i = Math.floorDiv(c0x - kr, keeper); i <= Math.floorDiv(c1x + kr, keeper); i++)
+            for (int j = Math.floorDiv(c0z - kr, keeper); j <= Math.floorDiv(c1z + kr, keeper); j++) {
+                int[] at = start(r, l.seed(), ks, i, j);
+                if (at[0] < c0x - kr || at[0] > c1x + kr || at[1] < c0z - kr || at[1] > c1z + kr) continue;
+                for (KeeperDungeonSites.Site site : KeeperDungeonSites.planned(l, at[0], at[1])) best = Math.min(best, site.distance(x, z));
+            }
         return best;
     }
 

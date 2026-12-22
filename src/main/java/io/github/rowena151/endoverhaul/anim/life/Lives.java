@@ -11,9 +11,10 @@ public final class Lives {
     private static final Map<String, LifeProfile> BY_MODEL = new LinkedHashMap<>();
 
     static {
-        for (LifeProfile p : new LifeProfile[] {GrazerLife.profile(), ChorusCrawlerLife.profile(), ClusterDragonLife.profile(), WildDragonLife.profile(), EndBrewerLife.profile(),
-                CustodianLife.profile(), HollowLife.profile(), IngestorLife.profile(), LithLife.profile(), PeeledLife.profile(), PuffwispLife.profile(), OnlookerLife.profile(), SkyrayLife.profile(), MoonfishLife.profile(), ScutterLife.profile(), ChorusMothLife.profile(), ShardmoleLife.profile(), SeamCrawlerLife.profile(), ChimeCrawlerLife.profile(), ChainboundCrawlerLife.profile(),
-                ShelllessLife.profile(), ShellwardLife.profile(), TearCubeLife.profile(), TearFrogLife.profile(), TheFirstLife.profile(), ThresholdKeeperLife.profile(),
+        for (LifeProfile p : new LifeProfile[] {GrazerLife.profile(), ChorusCrawlerLife.profile(), ClusterDragonLife.profile(), WildDragonLife.profile(), SkyDragonLife.profile(), YoungDragonLife.profile(), EndBrewerLife.profile(),
+                CustodianLife.profile(), HollowLife.profile(), IngestorLife.profile(), LithLife.profile(), PeeledLife.profile(), PuffwispLife.profile(), OnlookerLife.profile(), SkyrayLife.profile(), MoonfishLife.profile(), SkylanceLife.profile(), GloamfishLife.profile(), ScutterLife.profile(), ChorusMothLife.profile(), ShardmoleLife.profile(), SeamCrawlerLife.profile(), ChimeCrawlerLife.profile(), ChainboundCrawlerLife.profile(),
+                TiderayLife.profile(), BellfishLife.profile(), DeepwispLife.profile(), ReedlanceLife.profile(),
+                StilledLife.profile(), WickLife.profile(), YokedLife.profile(), ShelllessLife.profile(), ShellwardLife.profile(), TearCubeLife.profile(), TearFrogLife.profile(), TheFirstLife.profile(), ThresholdKeeperLife.profile(),
                 VaulterLife.profile(), VoidDrifterLife.profile(), VoidMoteLife.profile(), WyrmLife.profile(), WyrmShadowLife.profile(), ElderWyrmLife.profile()})
             BY_MODEL.put(p.model, p);
     }

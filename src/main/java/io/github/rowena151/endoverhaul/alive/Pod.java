@@ -1,0 +1,245 @@
+package io.github.rowena151.endoverhaul.alive;
+
+import io.github.rowena151.endoverhaul.config.MobLifeConfig;
+import io.github.rowena151.endoverhaul.entity.VoidDrifter;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * One Void Drifter's place in its pod (server only, never saved): it swims with the others near it, the way the one they
+ * go by is going; when one leaps clear of the tears the rest follow it up one after another; hurt one and all of them
+ * make off from there together. A Drifter with a rider leads any wild ones it passes. Now and then two draw up nose to nose
+ * and greet; small ones play, and go up out of the tears after it; and under a dragon each lies still and folds itself up.
+ */
+public final class Pod {
+    private final VoidDrifter self;
+    private List<VoidDrifter> near = List.of();
+    private int breachIn, tries, boltTicks;
+    /** Whom it has turned to, to greet or to play with; how long they have been together, and until when it tries (its own ticks). */
+    @Nullable private VoidDrifter friend;
+    private boolean plays, asked;
+    private int met, until, companyReady;
+    /** Ticks into lying low under a dragon (0: it isn't), and when it may again. */
+    private int low, lowReady;
+    @Nullable private Entity dread;
+
+    public Pod(VoidDrifter self) {
+        this.self = self;
+        companyReady = 200 + self.getRandom().nextInt(400);
+    }
+
+    /** Others of its kind close enough to swim with, as of its last look round. */
+    public List<VoidDrifter> near() {
+        return near;
+    }
+
+    private void look() {
+        int r = MobLifeConfig.podRange();
+        near = !MobLifeConfig.enabled() || r <= 0 ? List.of()
+                : self.level().getEntitiesOfClass(VoidDrifter.class, self.getBoundingBox().inflate(r, 6, r), d -> d != self && d.isAlive() && !d.isNoAi());
+    }
+
+    /** The one it goes by: a ridden one, else a grown one before a young one, a large one before a small one, the eldest first; null when that is itself. */
+    @Nullable
+    public VoidDrifter leader() {
+        VoidDrifter best = self;
+        for (VoidDrifter d : near) if (d.isAlive() && rank(d) > rank(best)) best = d;
+        return best == self ? null : best;
+    }
+
+    private static long rank(VoidDrifter d) {
+        return (d.isVehicle() ? 4L << 32 : 0) + (d.isBaby() ? 0 : 2L << 32) + (d.isLarge() ? 1L << 32 : 0) - d.getId();
+    }
+
+    /** Once a server tick while it floats with nobody steering. */
+    public void tick() {
+        if ((self.tickCount + self.getId()) % 20 == 0) look();
+        if (boltTicks > 0) boltTicks--;
+        cower();
+        company();
+        if (still()) return;
+        if (breachIn > 0 && --breachIn == 0 && !self.breach() && tries-- > 0) { // no room just now: it turns, and tries again
+            self.turnToOpenTears();
+            breachIn = 8;
+        }
+        int every = MobLifeConfig.breachInterval(), lith = MobLifeConfig.lithBreachInterval();
+        if (lith > 0 && self.underLith()) every = every <= 0 ? lith : Math.min(every, lith); // they go up to it as it passes
+        if (breachIn == 0 && every > 0 && MobLifeConfig.enabled() && !self.isLeashed() && self.getRandom().nextInt(every) == 0 && self.breach()) follow();
+    }
+
+    /** It has leapt: the others go up after it, the nearest first. Public for tests and films. */
+    public void follow() {
+        look();
+        for (VoidDrifter d : near)
+            if (!d.isVehicle() && !d.isLeashed() && d.pod().breachIn == 0 && d.getRandom().nextInt(4) != 0) {
+                d.pod().breachIn = 6 + (int) (d.distanceTo(self) * 2) + d.getRandom().nextInt(12);
+                d.pod().tries = 12;
+            }
+    }
+
+    /** It lies where it is: folded up under a dragon, or face to face with another. */
+    public boolean still() {
+        return low > 0 || friend != null && met > 0;
+    }
+
+    /** Lying low under a dragon. */
+    public boolean cowering() {
+        return low >= FOLD;
+    }
+
+    /** Face to face with another. */
+    public boolean meeting() {
+        return friend != null && met > 0;
+    }
+
+    private static final int GLIDE_OUT = 8, FOLD = 34;
+
+    private boolean free() {
+        return self.isAlive() && !self.isNoAi() && !self.isVehicle() && !self.isLeashed() && !self.isInLove() && !self.underLith() && self.hurtTime == 0 && !bolting()
+                && breachIn == 0 && low == 0;
+    }
+
+    /** A dragon goes over: it stops, looks up, and folds itself small till it has gone. */
+    private void cower() {
+        if (low == 0) {
+            if ((self.tickCount + self.getId()) % 10 != 0 || self.tickCount < lowReady || !MobLifeConfig.enabled() || self.isVehicle() || bolting()) return;
+            dread = Minds.terrorOver(self);
+            if (dread == null) return;
+            drop();
+        }
+        low++;
+        if (low == GLIDE_OUT) self.mood("look_up"); // once it has lost its way
+        if (low == FOLD) self.mood("cower");
+        if (low < MobLifeConfig.dreadTicks() && dread != null && Minds.over(self, dread, MobLifeConfig.dreadRange() + 8.0) && !self.isVehicle() && self.hurtTime == 0) return;
+        if (low >= FOLD) self.endMood("cower");
+        low = 0;
+        dread = null;
+        lowReady = self.tickCount + MobLifeConfig.dreadCooldown();
+    }
+
+    /** Draws up to another and greets it, or, both of them small, plays with it. */
+    private void company() {
+        if (friend == null) {
+            int every = Math.min(rate(MobLifeConfig.greetInterval()), small(self) ? rate(MobLifeConfig.playInterval()) : Integer.MAX_VALUE);
+            if (near.isEmpty() || every == Integer.MAX_VALUE || self.tickCount < companyReady || self.getRandom().nextInt(every) != 0) return;
+            for (VoidDrifter d : near)
+                if (d.distanceToSqr(self) < 12 * 12 && d.tickCount >= d.pod().companyReady && meet(d)) return;
+            return;
+        }
+        Pod o = friend.pod();
+        if (o.friend != self || !free() || !friend.isAlive() || self.tickCount > until && met == 0) {
+            drop();
+            return;
+        }
+        double want = room(friend) + 0.4;
+        self.swimTo(toward(friend.position().subtract(self.position())), 20);
+        if (met == 0 && friend.distanceToSqr(self) > want * want) return;
+        met++;
+        if (plays) {
+            if (met == (asked ? 14 : 50) || met == (asked ? 86 : 122)) self.mood("play"); // by turns
+            if (met < 160) return;
+            part();
+        } else {
+            if (met == (asked ? 14 : 40)) {
+                self.mood("greet");
+                self.playAmbientSound();
+            }
+            if (met > MobLifeConfig.greetTicks() + 30) part();
+        }
+    }
+
+    /** The end of it, for both at once: each turns away, and two that played leap, one after the other. */
+    private void part() {
+        VoidDrifter other = friend;
+        other.pod().leave(self);
+        leave(other);
+    }
+
+    private void leave(VoidDrifter other) {
+        boolean played = plays;
+        drop();
+        self.swimTo(toward(self.position().subtract(other.position())), played ? 90 : 60);
+        if (!played) return;
+        breachIn = asked ? 60 : 72;
+        tries = 12;
+    }
+
+    /** About to leap. */
+    public boolean rising() {
+        return breachIn > 0;
+    }
+
+    private static int rate(int every) {
+        return every <= 0 ? Integer.MAX_VALUE : every;
+    }
+
+    private static boolean small(VoidDrifter d) {
+        return d.isBaby() || !d.isLarge();
+    }
+
+    /** Sets the two drawing up to each other: to play if both are small, else to greet. Returns whether both were free to. */
+    public boolean meet(VoidDrifter d) {
+        if (friend != null || d.pod().friend != null || !free() || !d.pod().free()) return false;
+        turnTo(d, true);
+        d.pod().turnTo(self, false);
+        return true;
+    }
+
+    private void turnTo(VoidDrifter d, boolean first) {
+        friend = d;
+        asked = first;
+        plays = small(self) && small(d) && MobLifeConfig.playInterval() > 0;
+        met = 0;
+        until = self.tickCount + MobLifeConfig.greetWait();
+    }
+
+    private void drop() {
+        if (friend == null) return;
+        friend = null;
+        companyReady = self.tickCount + MobLifeConfig.greetCooldown() / 2 + self.getRandom().nextInt(MobLifeConfig.greetCooldown() + 1);
+    }
+
+    /** How far apart the two lie so that neither's head is in the other: a head reaches a third of its body's width past the hit box. */
+    private double room(VoidDrifter d) {
+        return (self.getBbWidth() + d.getBbWidth()) * 0.9 + 0.8;
+    }
+
+    /** The heading that keeps it with its pod; NaN when it leads, is alone, or is in its place. */
+    public float heading() {
+        if (friend != null) return toward(friend.position().subtract(self.position()));
+        VoidDrifter lead = leader();
+        if (lead == null || self.isLeashed()) return Float.NaN;
+        for (VoidDrifter d : near) { // room for each one's body
+            double want = room(d);
+            if (d.distanceToSqr(self) < want * want) return toward(self.position().subtract(d.position()));
+        }
+        double keep = 4 + room(lead);
+        return lead.distanceToSqr(self) > keep * keep ? toward(lead.position().subtract(self.position())) : lead.getYRot();
+    }
+
+    private static float toward(Vec3 to) {
+        return (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90;
+    }
+
+    /** One of the pod was hurt from {@code from}: all of them turn away and go. */
+    public void bolt(Vec3 from) {
+        look();
+        flee(from);
+        for (VoidDrifter d : near) if (!d.isVehicle() && !d.isLeashed()) d.pod().flee(from);
+    }
+
+    private void flee(Vec3 from) {
+        if (!MobLifeConfig.enabled()) return;
+        drop();
+        boltTicks = MobLifeConfig.podBoltTicks();
+        self.swimTo(toward(self.position().subtract(from)), boltTicks);
+    }
+
+    /** Making off from something: it swims harder. */
+    public boolean bolting() {
+        return boltTicks > 0;
+    }
+}

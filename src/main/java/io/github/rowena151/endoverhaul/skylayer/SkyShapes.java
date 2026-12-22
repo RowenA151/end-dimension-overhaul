@@ -12,7 +12,8 @@ public final class SkyShapes {
     public enum Mat {
         END_STONE, OBSIDIAN, VOID_SLATE, END_STONE_BRICKS, BONE, BONE_X, BONE_Z, STORMGLASS, STORMGLASS_TIP, FIXED_STAR, END_ROD, DRIFT_CRYSTAL, WYRM_EGG,
         BREATH_MOSS, SCALE_PILE, SCALE_HEAP, BRICK_POST,
-        SCORCHED, HOARD, VINE, VINE_RIPE, VINE_TIP, SHELF_CRYSTAL, CRYSTAL_CLUSTER_DOWN, BREATHBLOOM, CHORUS, CHORUS_FLOWER, TEARS, SPORE_PUFF
+        SCORCHED, HOARD, VINE, VINE_RIPE, VINE_TIP, SHELF_CRYSTAL, CRYSTAL_CLUSTER_DOWN, BREATHBLOOM, CHORUS, CHORUS_FLOWER, TEARS, SPORE_PUFF,
+        TRIAL_CORE, TRIAL_VAULT_NORTH, TRIAL_VAULT_EAST, TRIAL_VAULT_SOUTH, TRIAL_VAULT_WEST, URN, CHAIN
     }
 
     /** Where a shape writes. */
@@ -392,7 +393,7 @@ public final class SkyShapes {
 
     static final int STAR_RISE = 5;
 
-    /** The ring spot a Fixed Star lock lands on: the inner ring where the spoke meets it, {x, y, z} (y: the ring's top). */
+    /** The ring spot a trip to a Fixed Star comes out on: the inner ring where the spoke meets it, {x, y, z} (y: the ring's top). */
     public static int[] haloLanding(SkyLayout.Halo h) {
         double a = spoke(h), r = innerRing(h);
         return new int[] {h.x() + (int) Math.round(Math.cos(a) * r), h.y() + tilt(h, 0, a), h.z() + (int) Math.round(Math.sin(a) * r)};
@@ -477,6 +478,7 @@ public final class SkyShapes {
             SkyDressing.Growth growth = SkyDressing.growth(dress, r);
             double pool = growth == SkyDressing.Growth.POOL ? SkyDressing.poolRadius(r) : 0;
             int level = pool > 0 ? poolLevel(pool) : 0;
+            SkyDressing.Form form = SkyDressing.form(dress, r);
             for (int x = Math.max(x0, r.x() - reach); x <= Math.min(x0 + 15, r.x() + reach); x++)
                 for (int z = Math.max(z0, r.z() - reach); z <= Math.min(z0 + 15, r.z() + reach); z++) {
                     double t = spread(x, z, 0.24);
@@ -490,14 +492,24 @@ public final class SkyShapes {
                         top = off > pool ? level : level - (off < pool * 0.5 ? 2 : 1);
                         bottom = Math.min(bottom, level - 4);
                     }
-                    for (int y = bottom; y <= top; y++) sink.set(x, y, z, y > top - skin ? Mat.END_STONE : Mat.VOID_SLATE);
+                    double split = form == SkyDressing.Form.CLEFT ? SkyDressing.cleft(r, x, z) : 9;
+                    if (split < 1.3) { // the cleft: deep in the middle, crystal grown along its floor
+                        int floor = Math.max(bottom, top - 2 - (int) Math.round(4 * (1 - t)));
+                        for (int y = bottom; y <= floor; y++) sink.set(x, y, z, y == floor && split < 0.8 ? Mat.SHELF_CRYSTAL : Mat.VOID_SLATE);
+                        continue;
+                    }
+                    for (int y = bottom; y <= top; y++) sink.set(x, y, z, y > top - skin && split > 2.2 ? Mat.END_STONE : Mat.VOID_SLATE);
                     if (off <= pool && pool > 0) for (int y = top + 1; y <= level; y++) sink.set(x, y, z, Mat.TEARS);
                     if (t < 0.75) SkyDressing.vine(dress, r.seed(), x, z, bottom, dress.vines() * 2, sink);
                 }
+            java.util.function.IntBinaryOperator land = (x, z) -> isletTop(x, z, spread(x, z, 0.24));
+            if (form == SkyDressing.Form.ARCH) SkyDressing.arch(r, land, x0, z0, sink);
+            if (form == SkyDressing.Form.NEEDLES) SkyDressing.needles(r, land, x0, z0, sink);
+            if (r.radius() >= 6) pebbles(dress.pebbles(), x0, z0, sink);
             if (growth == SkyDressing.Growth.CHORUS)
                 for (SkyDressing.Stalk s : SkyDressing.chorus(r)) {
                     double t = spread(s.x(), s.z(), 0.24);
-                    if (t <= 0.9) SkyDressing.stalk(s, (x, z) -> isletTop(x, z, spread(x, z, 0.24)), x0, z0, sink);
+                    if (t <= 0.9 && SkyDressing.clear(r, form, s)) SkyDressing.stalk(s, land, x0, z0, sink);
                 }
             if (growth == SkyDressing.Growth.SPORE_PUFF && inChunk(r.x(), r.z(), x0, z0)) sink.set(r.x(), isletTop(r.x(), r.z(), 0) + 1, r.z(), Mat.SPORE_PUFF);
             if (r.extra() > 0) {
@@ -547,9 +559,10 @@ public final class SkyShapes {
                     // the bowl: flat in the middle, sweeping up to the lip
                     int floor = r.top() - 3 + (int) Math.round(3 * Math.pow(Math.min(1, t / 0.8), 2.6));
                     double keel = r.depth() * Math.pow(1 - t, 1.1) * (0.75 + 0.5 * noise(r.seed() + 5, x / 2.5, z / 2.5));
-                    int bottom = floor - Math.max(1, (int) Math.round(keel)) - (t < 0.3 && SkyLayout.unit(cell) < 0.2 ? 3 : 0);
+                    int bottom = floor - Math.max(1, (int) Math.round(keel + (t > 0.55 ? 3 * noise(r.seed() + 15, x / 1.6, z / 1.6) - 0.5 : 0))) - (t < 0.3 && SkyLayout.unit(cell) < 0.2 ? 3 : 0);
+                    int skin = 1 + (int) (3.2 * noise(r.seed() + 17, x / 2.2, z / 2.2)); // a ragged edge where stone gives way to slate
                     for (int y = bottom; y <= floor; y++) {
-                        Mat m = y > floor - 2 ? Mat.END_STONE : y <= bottom + 2 || noise(r.seed() + 9, (x + z) / 4.0, y / 2.0) > 0.62 ? Mat.VOID_SLATE : Mat.END_STONE;
+                        Mat m = y > floor - skin ? Mat.END_STONE : y <= bottom + 2 || noise(r.seed() + 9, (x + z) / 4.0, y / 2.0) > 0.62 ? Mat.VOID_SLATE : Mat.END_STONE;
                         sink.set(x, y, z, m);
                     }
                     if (t < 0.5 || t < 0.62 && SkyLayout.unit(SkyLayout.mix(cell + 7)) < 0.6) {
@@ -581,17 +594,24 @@ public final class SkyShapes {
                 int x = r.x() + s[0], z = r.z() + s[1];
                 if (inChunk(x, z, x0, z0)) sink.set(x, r.top() - 2, z, Mat.WYRM_EGG);
             }
-            // pebbles drifting round it
-            for (int k = 0; k < 3; k++) {
+            pebbles(3, x0, z0, sink);
+        }
+
+        /** Small stones drifting round the rock; an islet's hang low, clear of who lands on it and of a Lith's berth. */
+        private void pebbles(int n, int x0, int z0, Sink sink) {
+            int R = r.radius();
+            for (int k = 0; k < n; k++) {
                 long h = SkyLayout.mix(r.seed() + 101 + k);
                 double a = SkyLayout.unit(h) * 6.283, dist = R + 3 + SkyLayout.unit(SkyLayout.mix(h + 9)) * 5;
                 int px = r.x() + (int) Math.round(Math.cos(a) * dist), pz = r.z() + (int) Math.round(Math.sin(a) * dist);
-                int py = r.top() - 6 + (int) (SkyLayout.unit(SkyLayout.mix(h + 17)) * 10), pr = 1 + (int) (SkyLayout.unit(SkyLayout.mix(h + 23)) * 2);
+                int py = r.top() - (r.cradle() ? 6 : 16) + (int) (SkyLayout.unit(SkyLayout.mix(h + 17)) * 10), pr = 1 + (int) (SkyLayout.unit(SkyLayout.mix(h + 23)) * 2);
                 for (int x = Math.max(x0, px - pr); x <= Math.min(x0 + 15, px + pr); x++)
                     for (int z = Math.max(z0, pz - pr); z <= Math.min(z0 + 15, pz + pr); z++) {
-                        int q = Math.abs(x - px) + Math.abs(z - pz);
-                        if (q > pr) continue;
-                        for (int y = py - (pr - q); y <= py; y++) sink.set(x, y, z, y == py ? Mat.END_STONE : Mat.VOID_SLATE);
+                        // ragged and longer one way, so no two are alike
+                        double along = (x - px) * Math.cos(a) + (z - pz) * Math.sin(a), over = (z - pz) * Math.cos(a) - (x - px) * Math.sin(a);
+                        double q = Math.hypot(along * 1.35, over * 0.85) + 0.9 * SkyLayout.unit(SkyLayout.hash(h, x, z, 0x9EB)) - 0.3;
+                        if (q > pr && (x != px || z != pz)) continue;
+                        for (int y = py - (int) Math.max(0, Math.round(pr - q)); y <= py; y++) sink.set(x, y, z, y == py ? Mat.END_STONE : Mat.VOID_SLATE);
                     }
             }
         }

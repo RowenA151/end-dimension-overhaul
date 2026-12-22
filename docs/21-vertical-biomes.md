@@ -74,6 +74,47 @@ Far out in the Wastes, where there is less than half as much land, the nearest o
 - To change how common one is, set the `chance...` keys of its own config section.
 - The smoke check "Cave biomes" generates the two nearest of each kind and looks that they are cut whole and open to the sky.
 
+## Inside the caves (2026-12-22, Rowen: "working on every biome")
+Shapes that cross chunks (limbs, leaning crystals, cones, pillars) come from `under/CaveShapes`: pure maths, planned whole from
+the site's seed; each chunk sets only its own columns.
+- **Heart Hollow** (`under.heartHollow`): a fluted trunk, `branches` limbs arching to the roof with Driftvine on them
+  (`limbThickness`), roots winding over the real floor (`rootThickness`), ribs bent in over the mouth. Its own veins
+  (`natural`) live while its Heart is in the cradle, however far off they are; before, all past `veinReach` 8 went grey
+  within about twenty minutes. Each beat sends a ring of light out through the living wood (`client/HeartPulse`, `beatWave*`), by a
+  block event so the light starts with the thump; it runs through a player's own cradle and joined veins too.
+  The Heart itself (`scripts/dragon-heart.py` makes its textures and models) is a blocky cyan crystal breaking out of a dark,
+  cracked shell, boxes and pixels only; in a cradle it is larger (`heartSize`), hangs in four strands, and each beat throws its
+  loose shell pieces outward.
+- **Crystal Hollow** (`under.crystalHollow`): `crystalsMin`-`crystalsMax` giant six-sided amethyst crystals lean in from the walls'
+  foot, some from the roof (`crystalHangShare`); a higher room; little amethyst left in the walls, so the crystals stand out.
+- **Weeping Grotto** (`under.weepingGrotto`): thick stalactites with stalagmites under the longest, `pillarsMin`-`pillarsMax`
+  pillars, wet runs in long streaks. A Void Tear is heard where it is seen to land.
+- **Lantern Hollow** (`under.lanternHollow`): great chorus roots arch from the roof to the foot of the walls (`rootsMin`-`rootsMax`),
+  rootlets between them, never in a Moth Roost's column; the walls are calmer.
+- **Deep Breach** (`under.deepBreach`): the landing slab's moss is patches (`slabMossCover`), with fangs fallen from the lip
+  standing round the pool (`fallenFangs*`), clear of the Reliquary's door.
+- **Air** (`client/CaveAir`, `under.caveAir`): motes lift in the Lantern Hollow and glints run over the Crystal Hollow, both by the
+  live life value; the Breach's draft carries flecks up the shaft.
+- Tests: `CaveShapesTest`, `HeartHollowGameTests.theBeatRunsOutAlongLivingVeinsOnly`, the caves' smoke checks. Tour `cvf-<cave>`.
+
+## Strayed Halls (2026-12-22, Rowen: "some teleport dungeons in these cave biomes rarely as well")
+About one cave in ten holds a **stray doorway** (`strayedHalls.chance`, before the few caves with no level ground for it): a frame of
+the First with a lamp in its lintel, built of that cave's stone, whose air streams in. All five cave biomes can have one.
+- **Behind it** lies a hall torn out of the End: three platforms and an arena adrift in the dark of the Dead Lattice, joined only by
+  doors. A platform has three. One draws the air in and leads on; the still, dim ones lead back to the first platform, and so does a
+  fall (`fallDepth`). A way out stands at both ends. Which door is right comes from the hall's seed.
+- **The arena** has a Trial Core and Vault. Its two side doors lead to each other, blink traps throw a fighter about and beams push toward
+  the edge. Each cave has its own three waves (`dungeon_themes/strayed_*.json`, ground `endoverhaul:strayed/<cave>`) and all share
+  one loot table (`dungeon/strayed_hall`). Like a free-standing arena, a core here pays no Threshold Keys
+  (`wildPaysKeys`).
+- **One hall for each doorway**, shared by everyone who uses it, built on the server thread the first time and kept
+  (`StrayHalls.Halls`). Halls lie `hallSpacing` apart at negative z, on the far side of the players' pockets.
+- **Placing** (`stray/StrayDoors`): a pure function of the cave's site. The whole doorway fits one chunk, which alone reads its ground and
+  builds it, so it is safe under C2ME.
+- `/endoverhaul locate doorway` finds the nearest. Tests: `StrayLayoutTest`, `StrayHallGameTests`, the smoke check "Stray doorways"
+  (looks at the nearest three of each cave and walks a whole hall). Tour `stray` or `stray-<cave>` (`grotto`, `crystal`, `lantern`,
+  `heart`, `breach`). The doorway's texture: `scripts/stray-door.py`.
+
 ## The deep layer's forms (2026-12-21, Rowen: "too flat and basic")
 The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) is no longer flat lens slabs:
 - **Shoals**: two to five overlapping lobes strung along an axis, each with its own top, so tops step in terraces,
@@ -90,6 +131,14 @@ The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) i
 - Dressing (`under/DeepLayerFeature`): Abyss Moss only in patches (`abyssMossCover` 0.22, thicker within
   `sprayMossReach` of a spout: the moss grows where the spray falls); slate needles on flat tops; End Rods on drip tips;
   Driftvine (thicker with seeded life) and now and then an Upfall Cluster on undersides; Hoard veins and tear pools as before.
+  Moss creeps over `keelMossCover` 0.2 of the undersides too, up to `keelMossClimb` 4 blocks up a drip spike, so a keel's shape
+  shows from below (2026-12-22: they were plain black).
+- **Tearspouts** glow while the dragons above live: ribbons of light climb them and the top blocks (`crown`) break into foam and
+  spray, highest in the middle (`spoutCrownDome` 2, light `spoutCrownLight` 12). A quiet one is dark and has no spray.
+- **Sound** (`scripts/deep-sounds.py`): each of the three biomes has its own bed and far-off noises; Tearspouts rush and the
+  Hanging Waters' falls pour where they stand (`client/DeepSounds`), and a spout is heard when it catches someone falling.
+- Crystal spires (`worldgen/TearSpireFeature`) stand on the sea floor wherever there is open air over the tears, also (shorter) under a
+  shoal or a lake, never within `spout_clear` of a Tearspout.
 - The deep fog reaches `deepFogEnd` 128 blocks (was 64), starting at `deepFogStart` 0.3 of it.
 - The veil is one bank of navy fog between `veilBottom` and `veilTop`, worked out per pixel from the frame's depth
   (`shaders/core/deep_veil`, `veilSamples` 8), so it thickens smoothly down a pillar that stands in it; the flat sheets it
@@ -98,7 +147,8 @@ The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) i
   is the black void there too, as from the islands (Rowen 2026-12-22: the blue sea it had for a day "removes the normal
   void everywhere"). A faint glow lifts unlit rock a little
   (`deepLight` 0.4, `deepLightColor`). All of it eases in over `deepBlend` 6 blocks under the veil.
-  Under a shader pack, or with `look.endSky` off, the sky is not ours, so far rock can still stand out against it.
+  Under a shader pack the same fog is laid over the pack's sky (`client/CloseFog`). With `look.endSky` off the sky is not
+  ours, so far rock can still stand out against it.
 
 ## The Hushed Shoals (2026-12-22, Rowen: "parts of the underground dark biomes where there's more skulk used")
 A second deep biome, `hushed_shoals`, in `deep_shelf`'s band (`under/HushedShoals`, config `deepLayer.hushed`): `share` 0.25 of
@@ -125,10 +175,25 @@ is fed to it by `worldgen/HangingWatersSource`.
   water inside the shape flow anywhere inside it and never out of it, so a hole dug in a lake fills up and the lake never
   pours out. Water a player pours anywhere else is vanilla's. `holdWater` false turns that off.
 - **Reefs** of Void Slate hang in the deep parts, with Abyss Moss, Teal Void Froglights, Void Tendrils (waterlogged; they rise from
-  the tops and hang from the undersides, no vanilla kelp: Rowen 2026-12-22) and Hoard Crystal underneath (`under/HangingWatersDressing`). In a `cairnCell` 160 grid, a deep lake may hold a broad reef with a drowned
+  the tops and hang from the undersides, no vanilla kelp: Rowen 2026-12-22; kept thin, in small stands, `tendrilStands` 0.3 and `tendrilChance` 0.2, after Rowen asked for fewer the same day) and Hoard Crystal underneath (`under/HangingWatersDressing`). In a `cairnCell` 160 grid, a deep lake may hold a broad reef with a drowned
   cairn of the First and a chest (`chests/drowned_cairn`).
 - **Life** (`under/HangingWatersLife`): Tropical Fish in cyan, blue, purple and black, and Glow Squid, spawned near players. They
   turn back at the water's edge.
-- **Look**: `client/WaterSheen` shades the open faces and runs slow light over them; under water the fog is `waterFogColor`.
+- **Water kin** (`waterkin/`, Rowen 2026-12-22: "variants of the flying air mobs for the water ... like a species that evolved for two
+  different environments"): sisters of the sky's creatures (docs/22). Same ancestor, same first idea of a body; water changed the rest.
+  They come near players by their own spawner (`WaterKinSpawner`, config `deepLayer.waterKin`), steer themselves, and turn before the
+  water ends.
+  - **Tideray** (the Skyray's): a round, rippling disc instead of wings. A few trail one another low over the reefs and lie down on
+    them; come close without sneaking and one lifts off in a cloud of silt. Its wake tows a swimmer (Dolphin's Grace), as the
+    Skyrays' slipstream carries a glider. Prismarine Shard, sometimes.
+  - **Bellfish** (the Moonfish's): the clear skin is left only over the brow, a store of air round its gold heart, on a dark fish that
+    tapers to two veils (a barreleye; Rowen sent a first, plated one back). It comes to a swimmer under `breathBelow` 0.6 of their
+    air and gives it all, once; the brow hangs slack until it has gulped at the surface. It looks at the silt a Tideray stirs up,
+    flees a Reedlance's strike, and hides from what hurts it among a Deepwisp's threads, unstung. Pufferfish, sometimes.
+  - **Deepwisp** (the Puffwisp's): no gas to float on, so a bell that clenches to rise and sinks between strokes. It throws up what
+    swims over it (sneak and it doesn't), and its long threads sting and slow what swims under it. Breath Gel.
+  - **Reedlance** (the Skylance's): no room to race, so it waits upright and nose down among Void Tendrils, draws back into an S and
+    strikes at small fish (`#endoverhaul:reedlance_prey`; never a kept or named one). It never goes for a player. Raw Cod.
+- **Look**: `client/WaterSheen` shades the open faces, runs slow light over them and bright streaks down the falls (`fallGlow`), with spray where they land; under water the fog is `waterFogColor`.
 - Tests: `HangingWatersTest`, `DeepLayerGameTests.hangingWaterNeverFlowsOutOfItsShape`, smoke `Deep: Hanging Waters`
-  (stirs every open face of a lake), tour `waters`.
+  (stirs every open face of a lake), tour `waters` (`waters-kin` for the water kin), `WaterKinGameTests`.

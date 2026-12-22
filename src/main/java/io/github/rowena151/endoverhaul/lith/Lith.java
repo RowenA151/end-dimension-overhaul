@@ -43,9 +43,9 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
     private static final EntityDataAccessor<Integer> DATA_VARIANT = SynchedEntityData.defineId(Lith.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_LANE = SynchedEntityData.defineId(Lith.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> DATA_GROWTH = SynchedEntityData.defineId(Lith.class, EntityDataSerializers.FLOAT);
-    /** What its model shows: drifting its lane, docked at an end, or limping to an end to crumble. */
+    /** What its model shows: drifting its lane, docked at an end, limping to an end to crumble, or playing dead under a dragon. */
     private static final EntityDataAccessor<Integer> DATA_MODE = SynchedEntityData.defineId(Lith.class, EntityDataSerializers.INT);
-    public static final int DRIFTING = 0, DOCKED = 1, DYING = 2;
+    public static final int DRIFTING = 0, DOCKED = 1, DYING = 2, STILL = 3;
     /** Brought down and limping to shore (synced for its listing pose). */
     private static final EntityDataAccessor<Boolean> DATA_LIMPING = SynchedEntityData.defineId(Lith.class, EntityDataSerializers.BOOLEAN);
     /** Its facing, synced exactly (rotation packets round to 1.4 degrees, which would jolt what stands on it). */
@@ -164,6 +164,7 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
 
     private static final software.bernie.geckolib.animation.RawAnimation BREATHE = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "breathe"),
             CRUMBLE = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "crumble"),
+            PLAY_DEAD = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "still"),
             DOCK = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "dock"),
             LIMP = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "limp");
     /** Under way: its drift, a slow list, its loose chunks stirring, its tendrils sweeping (T13a). */
@@ -174,16 +175,17 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         // Its seams breathe whatever else it does; over that it drifts, settles against a shore, or crumbles.
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "breathe", 0,
-                state -> state.setAndContinue(BREATHE)));
+                state -> mode() == STILL ? software.bernie.geckolib.animation.PlayState.STOP : state.setAndContinue(BREATHE)));
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 10, state -> {
             String tour = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this);
             if (tour != null) return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, tour));
             if (isDeadOrDying() || mode() == DYING) return state.setAndContinue(CRUMBLE);
             if (mode() == DOCKED) return state.setAndContinue(DOCK);
+            if (mode() == STILL) return state.setAndContinue(PLAY_DEAD);
             if (entityData.get(DATA_LIMPING)) return state.setAndContinue(LIMP);
             return state.setAndContinue(DRIFTS.pick(this));
         }));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "undock"));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "undock", "settle", "greet"));
     }
 
     @Override
@@ -350,6 +352,7 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
             return;
         }
         placeParts();
+        lessons.tick();
         if (!(level() instanceof ServerLevel sl) || isDeadOrDying()) return; // crumbling on the shore it was put on
         if (io.github.rowena151.endoverhaul.anim.Anims.tourPose(this) != null) return; // a dev tour's laneless model
         LithLanes lanes = LithLanes.get(sl);
@@ -401,6 +404,10 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
             lane.held = 0; // the lane's clock no longer matters to a dying Lith
             setMode(DYING);
         } else {
+            if (manners.holds(sl, lane, now)) { // its clock stands still with it
+                lane.held++;
+                lanes.changed();
+            }
             LithPath.At st = state(lane, now);
             // Docking and casting off are heard from the shore; the first tick after a load only notes where it is.
             if (lastDock != null && st.dock() != lastDock)
@@ -408,7 +415,7 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
                         : io.github.rowena151.endoverhaul.registry.ModSounds.LITH_DOCK).get(), 1.2F, 1.0F);
             lastDock = st.dock();
             next = lane.point(st.along());
-            setMode(st.dock() == LithPath.Dock.NONE ? DRIFTING : DOCKED);
+            setMode(st.dock() != LithPath.Dock.NONE ? DOCKED : manners.playingDead() ? STILL : DRIFTING);
             // Something built across the lane: it stops in front of it and waits. Not near the ends, where its box
             // always takes in a little of the shore it docks beside.
             boolean nearEnd = nearStop(lane, next) < 4.5;
@@ -433,7 +440,20 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
             playSound(io.github.rowena151.endoverhaul.registry.ModSounds.LITH_DRIFT.get(), 0.45F, 1.0F);
     }
 
+    private final LithManners manners = new LithManners(this);
+
+    /** What it minds besides its lane: who comes running, who steps up, others of its kind, dragons. */
+    public LithManners manners() {
+        return manners;
+    }
+
     // ---- riders: two seats, like a boat ----
+
+    /** Its rider has nothing to steer: it says so once, and how to get off. */
+    private final io.github.rowena151.endoverhaul.mount.RidingLessons lessons = new io.github.rowena151.endoverhaul.mount.RidingLessons(this, java.util.List.of(
+            new io.github.rowena151.endoverhaul.mount.RidingLessons.Step("lith", p -> true, p -> true,
+                    io.github.rowena151.endoverhaul.config.RidingConfig.lessonDelay() + io.github.rowena151.endoverhaul.config.RidingConfig.lessonShow(),
+                    io.github.rowena151.endoverhaul.mount.RidingLessons.SNEAK)));
 
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {

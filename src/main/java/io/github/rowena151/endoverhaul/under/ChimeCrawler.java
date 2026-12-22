@@ -1,6 +1,10 @@
 package io.github.rowena151.endoverhaul.under;
 
+import io.github.rowena151.endoverhaul.combat.AttackTurns;
+import io.github.rowena151.endoverhaul.combat.Swing;
+import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.CrawlerCombatConfig;
+import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
@@ -61,6 +65,16 @@ public class ChimeCrawler extends SeamCrawler {
     }
 
     @Override
+    protected Swing bite() {
+        return Swing.of(MobCombatConfig.CHIME_BITE, "bite_windup", "bite", "bite_miss", 3, ModSounds.CHIME_CRAWLER_REAR, ModSounds.CHIME_CRAWLER_BITE);
+    }
+
+    @Override
+    protected boolean mayBite() {
+        return hushed <= 0 && humming <= 0 && super.mayBite();
+    }
+
+    @Override
     protected void addAttackGoals() {
         goalSelector.addGoal(3, new BurstGoal(this));
         goalSelector.addGoal(4, new CircleGoal(this));
@@ -115,10 +129,11 @@ public class ChimeCrawler extends SeamCrawler {
     }
 
     /** Stops with its crystals up and ringing for {@code burstWindup} ticks, the pitch rising, then bursts. */
-    static final class BurstGoal extends Goal {
+    static final class BurstGoal extends Goal implements WindUp {
         private static final DustParticleOptions MOTE = new DustParticleOptions(new org.joml.Vector3f(0.79F, 0.70F, 0.96F), 1.0F);
         private final ChimeCrawler crawler;
         private int windup;
+        private LivingEntity aim;
 
         BurstGoal(ChimeCrawler crawler) {
             this.crawler = crawler;
@@ -130,7 +145,13 @@ public class ChimeCrawler extends SeamCrawler {
             LivingEntity t = crawler.getTarget();
             double reach = CrawlerCombatConfig.burstTrigger();
             return reach > 0 && crawler.burstCooldown <= 0 && crawler.hushed <= 0 && !crawler.isHatchling() && crawler.onGround() && fair(t)
-                    && crawler.distanceToSqr(t) <= reach * reach && crawler.hasLineOfSight(t);
+                    && crawler.distanceToSqr(t) <= reach * reach && crawler.hasLineOfSight(t)
+                    && AttackTurns.claim(crawler, t, CrawlerCombatConfig.burstWindup());
+        }
+
+        @Override
+        public boolean windingUp() {
+            return crawler.humming > 0;
         }
 
         @Override
@@ -145,6 +166,7 @@ public class ChimeCrawler extends SeamCrawler {
 
         @Override
         public void start() {
+            aim = crawler.getTarget();
             windup = CrawlerCombatConfig.burstWindup();
             crawler.humming = windup;
             crawler.burstCooldown = CrawlerCombatConfig.burstCooldown();
@@ -152,11 +174,13 @@ public class ChimeCrawler extends SeamCrawler {
             for (ChimeCrawler c : crawler.pack(UnderConfig.chimeRange())) c.burstCooldown = Math.max(c.burstCooldown, CrawlerCombatConfig.burstStagger());
             crawler.getNavigation().stop();
             crawler.playAction("hum");
-            crawler.playSound(ModSounds.CHIME_CRAWLER_HUM.get(), 1.2F, 1.0F);
+            crawler.playSound(ModSounds.CHIME_CRAWLER_HUM.get(), 1.2F, io.github.rowena151.endoverhaul.sound.ChargeSounds.pitch(ModSounds.CHIME_CRAWLER_HUM.get(), windup));
         }
 
         @Override
         public void stop() {
+            if (aim != null) AttackTurns.release(crawler, aim);
+            aim = null;
             crawler.humming = 0;
         }
 
@@ -247,6 +271,12 @@ public class ChimeCrawler extends SeamCrawler {
 
     public boolean hushed() {
         return hushed > 0;
+    }
+
+    /** It hunts as a pack: a stare doesn't stop it. */
+    @Override
+    protected boolean mindsTheGaze() {
+        return false;
     }
 
     @Override

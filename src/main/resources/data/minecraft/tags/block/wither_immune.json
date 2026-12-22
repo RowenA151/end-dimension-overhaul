@@ -14,9 +14,14 @@
     "endoverhaul:void_well",
     "endoverhaul:well_heart",
     "endoverhaul:dead_portal",
+    "endoverhaul:stray_door",
     "endoverhaul:dimensional_tear",
     "endoverhaul:worn_end_stone",
     "endoverhaul:eyrie_vault",
-    "endoverhaul:ruin_vault"
+    "endoverhaul:ruin_vault",
+    "endoverhaul:trial_core",
+    "endoverhaul:trial_vault",
+    "endoverhaul:chain_anchor",
+    "endoverhaul:fixed_star"
   ]
 }

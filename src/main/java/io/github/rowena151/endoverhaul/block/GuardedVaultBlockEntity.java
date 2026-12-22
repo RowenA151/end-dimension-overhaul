@@ -2,10 +2,9 @@ package io.github.rowena151.endoverhaul.block;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModEnchanting;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Shulker;
@@ -67,9 +66,9 @@ public class GuardedVaultBlockEntity extends CrackedVaultBlockEntity {
         if (!state.getValue(GuardedVaultBlock.SEALED)) return false;
         if (guardCount(level) != 0) return true;
         level.setBlock(worldPosition, state.setValue(GuardedVaultBlock.SEALED, false), Block.UPDATE_ALL);
-        level.playSound(null, worldPosition, SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 1.2F, 0.8F);
-        level.playSound(null, worldPosition, SoundEvents.VAULT_ACTIVATE, SoundSource.BLOCKS, 1.0F, 1.0F);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, worldPosition.getX() + 0.5, worldPosition.getY() + 0.6, worldPosition.getZ() + 0.5, 24, 0.4, 0.4, 0.4, 0.05);
+        level.playSound(null, worldPosition, ModSounds.CHAIN_SNAP.get(), SoundSource.BLOCKS, 1.2F, 1.0F);
+        level.playSound(null, worldPosition, ModSounds.VAULT_OPEN.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), worldPosition.getX() + 0.5, worldPosition.getY() + 0.6, worldPosition.getZ() + 0.5, 24, 0.4, 0.4, 0.4, 0.05);
         return false;
     }
 

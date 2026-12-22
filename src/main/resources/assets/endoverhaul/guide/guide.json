@@ -100,6 +100,18 @@
           "picture": "drowned_reliquary"
         },
         {
+          "page": "strayed_halls",
+          "icon": "minecraft:ender_pearl",
+          "title": "guide.endoverhaul.title.strayed_halls",
+          "picture": "strayed_halls"
+        },
+        {
+          "page": "elder_aerie",
+          "icon": "minecraft:bone_block",
+          "title": "guide.endoverhaul.title.elder_aerie",
+          "picture": "elder_aerie"
+        },
+        {
           "page": "rift_gate"
         },
         {
@@ -142,6 +154,9 @@
         },
         {
           "page": "upfall_crystal"
+        },
+        {
+          "page": "veined_end_stone"
         },
         {
           "page": "upfall_shard"
@@ -350,6 +365,10 @@
           "icon": "endoverhaul:breath_grazer_spawn_egg"
         },
         {
+          "chapter": "riding",
+          "icon": "endoverhaul:chorus_saddle"
+        },
+        {
           "page": "chorus_fruit_on_a_stick"
         },
         {
@@ -364,6 +383,9 @@
         },
         {
           "page": "ingestor_spawn_egg"
+        },
+        {
+          "page": "bottled_culture"
         },
         {
           "page": "tear_frog_spawn_egg",
@@ -391,7 +413,7 @@
         },
         {
           "page": "seam_cache",
-          "icon": "minecraft:decorated_pot",
+          "icon": "endoverhaul:first_urn",
           "title": "guide.endoverhaul.seam_cache.title"
         },
         {
@@ -491,8 +513,41 @@
           "zoom": 0.8
         },
         {
+          "page": "skylance_spawn_egg",
+          "zoom": 0.8
+        },
+        {
+          "page": "gloamfish_spawn_egg",
+          "zoom": 0.8
+        },
+        {
+          "page": "tideray_spawn_egg",
+          "zoom": 0.75
+        },
+        {
+          "page": "bellfish_spawn_egg",
+          "zoom": 0.8
+        },
+        {
+          "page": "deepwisp_spawn_egg",
+          "zoom": 0.7
+        },
+        {
+          "page": "reedlance_spawn_egg",
+          "zoom": 0.65
+        },
+        {
           "page": "custodian_spawn_egg",
           "zoom": 0.88
+        },
+        {
+          "page": "stilled_spawn_egg"
+        },
+        {
+          "page": "wick_spawn_egg"
+        },
+        {
+          "page": "yoked_spawn_egg"
         },
         {
           "page": "young_dragon_spawn_egg",
@@ -733,6 +788,9 @@
           "page": "moth_roost"
         },
         {
+          "page": "moth_cocoon"
+        },
+        {
           "page": "crystal_hollow",
           "icon": "minecraft:amethyst_cluster",
           "title": "guide.endoverhaul.title.crystal_hollow",
@@ -771,6 +829,11 @@
           "icon": "endoverhaul:stormglass",
           "title": "guide.endoverhaul.title.sky_layer",
           "picture": "sky_layer"
+        },
+        {
+          "page": "migration",
+          "icon": "minecraft:phantom_membrane",
+          "title": "guide.endoverhaul.title.migration"
         },
         {
           "page": "elder_perch",
@@ -1071,6 +1134,9 @@
         },
         {
           "page": "chiseled_end_stone_bricks"
+        },
+        {
+          "page": "first_urn"
         },
         {
           "page": "mossy_end_stone_bricks"

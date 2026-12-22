@@ -10,17 +10,17 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class GravityConfig {
     private GravityConfig() {}
 
-    private static ModConfigSpec.DoubleValue PRISM_R, PRISM_D, NATURAL_R, NATURAL_D, CEILING_REACH, BEAM_R, RISE, BRAKE, GUARD_CAP, PLACED_R, PLACED_D, FLIP_FALL_CAP, RIPEN, QUIET_SCALE;
+    private static ModConfigSpec.DoubleValue PRISM_R, PRISM_D, NATURAL_R, NATURAL_D, CEILING_REACH, BEAM_R, RISE, GLIDE_RISE, SLOW_RENEW, RENEW_REACH, BRAKE, GUARD_CAP, PLACED_R, PLACED_D, FLIP_FALL_CAP, RIPEN, QUIET_SCALE, VEIN_BOOST, VEIN_SPREAD;
     private static ModConfigSpec.IntValue GUARD, MOTES, EASE, ROLL, BREAK_SLOW, LEAVE_SLOW, CHECK, SHARD_MIN, SHARD_MAX, HARVEST_MIN, HARVEST_MAX,
-            CRYSTAL_CEILING, CRYSTAL_LEVELS, CRYSTAL_DRAIN, CRYSTAL_SLOW, CRYSTAL_COOLDOWN;
-    private static ModConfigSpec.BooleanValue PLACED_ANYWHERE, TURN_COSTS;
+            CRYSTAL_CEILING, CRYSTAL_LEVELS, CRYSTAL_DRAIN, CRYSTAL_SLOW, CRYSTAL_COOLDOWN, VEIN_REACH, VEINS_FULL;
+    private static ModConfigSpec.BooleanValue PLACED_ANYWHERE, TURN_COSTS, BREATH;
     private static ModConfigSpec.IntValue FED_MAX, GRAZE_TICKS, DRY_OUT, EDGE_SEARCH;
-    private static ModConfigSpec.DoubleValue GRAZE_REACH, FED_LEAP, LAND_LEAP, LAND_FORWARD, GLIDE_BLOCKS, GLIDE_RATIO, GLIDE_SPEED, PLAIN_RATIO, DIVE_SPEED, CREEP;
+    private static ModConfigSpec.DoubleValue GRAZE_REACH, FED_LEAP, LAND_LEAP, LAND_FORWARD, GLIDE_BLOCKS, GLIDE_RATIO, GLIDE_SPEED, PLAIN_RATIO, DIVE_SPEED, TUCK, SWOOP, AILERON, BRAKE_GLIDE, SURGE, CREEP;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
         b.comment("The gravity set: each Upfall Cluster flips gravity in a field that runs the way the crystal points (players, their mounts and what",
-                "they ride; never mobs, never Void Drifters, never anyone gliding). The biome never flips anything. The held Gravity Crystal flips you",
+                "they ride; never mobs, never Void Drifters). Gliders are pulled up too, and keep their speed. The biome never flips anything. The held Gravity Crystal flips you",
                 "for XP; Upfall Shards turn Lift Pads to face any way.").push("gravity");
         PRISM_R = b.comment("Field radius in front of a grown Upfall Cluster at the tip of an Upfall Crystal prism (a chandelier), blocks.").defineInRange("prismFieldWidth", 20.0, 0.0, 64.0);
         PRISM_D = b.comment("Field length in front of a grown chandelier cluster, blocks.").defineInRange("prismFieldLength", 48.0, 0.0, 96.0);
@@ -35,16 +35,25 @@ public final class GravityConfig {
                 .defineInRange("ceilingReach", 8.0, 0.0, 32.0);
         RISE = b.comment("Fastest a field lifts you, blocks a tick (0: no limit). With no ceiling over a field you bob at its top instead of being flung.")
                 .defineInRange("riseSpeed", 0.9, 0.0, 4.0);
+        GLIDE_RISE = b.comment("Fastest a field lifts someone gliding on an Elytra, blocks a tick (0: no limit). A glider who comes in rising faster keeps that speed.")
+                .defineInRange("glideRiseSpeed", 1.6, 0.0, 8.0);
         BRAKE = b.comment("Share of their speed someone falling fast into a field loses each tick, so it catches a long drop (0: none).")
                 .defineInRange("fallBrake", 0.4, 0.0, 0.95);
         MOTES = b.comment("Rising motes drawn in a crystal's field each time it glitters (client).").defineInRange("fieldMotes", 3, 0, 32);
         PLACED_ANYWHERE = b.comment("Whether a placed Upfall Cluster's field works outside the End (grown ones work only in the End).").define("placedWorksAnywhere", true);
+        VEIN_REACH = b.comment("Blocks round an Upfall Cluster's foot it veins the End Stone within; the veins carry its field further.").defineInRange("veinReach", 3, 0, 8);
+        VEINS_FULL = b.comment("Veined blocks at which a cluster's field is at its widest; it grows no more than this.").defineInRange("veinsFull", 12, 1, 128);
+        VEIN_BOOST = b.comment("Share wider and longer a field is with all its veins (0.35: a grown one's 14 by 40 becomes 19 by 54). Beams never change.").defineInRange("veinBoost", 0.35, 0.0, 2.0);
+        VEIN_SPREAD = b.comment("Chance a working cluster grows one more vein each random tick (about every 68 seconds).").defineInRange("veinSpreadChance", 0.5, 0.0, 1.0);
         QUIET_SCALE = b.comment("Share of a grown cluster's field size where no dragon gives life (quiet).").defineInRange("quietFieldShare", 0.85, 0.0, 1.0);
         EASE = b.comment("Ticks gravity takes to turn over at a field's edge (no snap).").defineInRange("easeTicks", 8, 1, 200);
         ROLL = b.comment("Ticks the camera takes to roll over when your gravity flips (client).").defineInRange("cameraRollTicks", 6, 1, 200);
         CHECK = b.comment("Most ticks between two looks for the crystals round you (whether you are in a field is checked every tick).").defineInRange("searchTicks", 20, 1, 200);
         BREAK_SLOW = b.comment("Ticks of Slow Falling given to everything in a field when the cluster holding it breaks (0: only the guarded fall).").defineInRange("breakSlowFall", 300, 0, 6000);
         LEAVE_SLOW = b.comment("Ticks of Slow Falling given when you leave a field (off a spire tip, or jumping out past its edge); it ends when you land (0: only the guarded fall).").defineInRange("leaveSlowFall", 240, 0, 6000);
+        SLOW_RENEW = b.comment("Share of a field's Slow Falling left at which it starts over while you are still near the crystals, so it never runs low there (0: it runs out).")
+                .defineInRange("slowFallRenewAt", 0.5, 0.0, 1.0);
+        RENEW_REACH = b.comment("Blocks round a field that still count as near it for that.").defineInRange("renewReach", 12.0, 0.0, 64.0);
         FLIP_FALL_CAP = b.comment("Most fall distance counted while gravity is flipped, blocks (a slip upward never kills).").defineInRange("ceilingFallCap", 3.0, 0.0, 256.0);
         GUARD = b.comment("Longest a guarded fall lasts after leaving a field, ticks (it ends when you land).").defineInRange("guardTicks", 1200, 1, 72000);
         GUARD_CAP = b.comment("Most blocks a guarded fall counts for when you land, however far you fell (3 or less: no damage).").defineInRange("guardFallCap", 4.0, 0.0, 256.0);
@@ -75,6 +84,14 @@ public final class GravityConfig {
         PLAIN_RATIO = b.comment("Every fall of a Void Drifter is a small glide, steered like an elytra (look down to dive, up to hold it): blocks forward per block down when level.")
                 .defineInRange("drifterPlainGlideRatio", 2.0, 1.0, 20.0);
         DIVE_SPEED = b.comment("How many times its level speed a gliding Drifter reaches in a full dive.").defineInRange("drifterGlideDiveSpeed", 1.8, 1.0, 4.0);
+        TUCK = b.comment("How many times faster still a Drifter plunges while its rider holds sprint in a glide, its fins folded (1: no plunge).").defineInRange("drifterTuckSpeed", 1.7, 1.0, 4.0);
+        SWOOP = b.comment("Share of the speed gathered in a dive that looking up turns into climb (0: it only flattens out). It never wins back all the height the dive lost.")
+                .defineInRange("drifterSwoop", 0.8, 0.0, 1.0);
+        AILERON = b.comment("With Aileron installed: how far a ridden Drifter's glide leans towards an elytra's (keeping its speed, trading it for height, lifted by campfires, the view tilting in turns). 0: not at all. It stops at 0.7: past that, diving and pulling up again and again would climb for nothing.")
+                .defineInRange("drifterAileronLean", 0.35, 0.0, 0.7);
+        BRAKE_GLIDE = b.comment("How hard holding back brakes a glide, for setting down on a small spot (1 is nearly to a stop, 0 not at all).").defineInRange("drifterGlideBrake", 0.7, 0.0, 1.0);
+        SURGE = b.comment("Speed of a full-charge surge under water, along its rider's look, blocks a tick (at the surface the same jump is the great leap).").defineInRange("drifterWaterSurge", 1.6, 0.0, 6.0);
+        BREATH = b.comment("Whether a Void Drifter's riders keep their breath under water.").define("drifterKeepsBreath", true);
         CREEP = b.comment("Speed a Drifter creeps over blocks at, blocks a tick (0.04 is 0.8 blocks a second; 0: it lies where it is).").defineInRange("drifterCreepSpeed", 0.04, 0.0, 1.0);
         EDGE_SEARCH = b.comment("Blocks round a Drifter left on blocks that it looks for an edge to creep off.").defineInRange("drifterEdgeSearch", 32, 0, 64);
         DRY_OUT = b.comment("Ticks a Drifter left on blocks with no rider lasts before it starts to dry out.").defineInRange("drifterDryOutTicks", 1200, 0, 72000);
@@ -92,6 +109,13 @@ public final class GravityConfig {
     public static double beamFieldWidth() { return d(BEAM_R, 2.5); }
     public static double ceilingReach() { return d(CEILING_REACH, 8.0); }
     public static double riseSpeed() { return d(RISE, 0.9); }
+    public static double glideRiseSpeed() { return d(GLIDE_RISE, 1.6); }
+    public static double slowFallRenewAt() { return d(SLOW_RENEW, 0.5); }
+    public static int veinReach() { return i(VEIN_REACH, 3); }
+    public static int veinsFull() { return i(VEINS_FULL, 12); }
+    public static double veinBoost() { return d(VEIN_BOOST, 0.35); }
+    public static double veinSpreadChance() { return d(VEIN_SPREAD, 0.5); }
+    public static double renewReach() { return d(RENEW_REACH, 12.0); }
     public static double fallBrake() { return d(BRAKE, 0.4); }
     public static int fieldMotes() { return i(MOTES, 3); }
     public static int guardTicks() { return i(GUARD, 1200); }
@@ -125,14 +149,21 @@ public final class GravityConfig {
     public static double drifterGlideSpeed() { return d(GLIDE_SPEED, 0.5); }
     public static double drifterPlainGlideRatio() { return d(PLAIN_RATIO, 2.0); }
     public static double drifterGlideDiveSpeed() { return d(DIVE_SPEED, 1.8); }
+    public static double drifterTuckSpeed() { return d(TUCK, 1.7); }
+    public static double drifterSwoop() { return d(SWOOP, 0.8); }
+    public static double drifterAileronLean() { return d(AILERON, 0.35); }
+    public static double drifterGlideBrake() { return d(BRAKE_GLIDE, 0.7); }
+    public static double drifterWaterSurge() { return d(SURGE, 1.6); }
+    public static boolean drifterKeepsBreath() { return bool(BREATH, true); }
     public static double drifterCreepSpeed() { return d(CREEP, 0.04); }
     public static int drifterEdgeSearch() { return i(EDGE_SEARCH, 32); }
     public static int drifterDryOutTicks() { return i(DRY_OUT, 1200); }
 
     /** The widest any field reaches from its cluster (the POI search radius). */
     public static int maxReach() {
-        double r = Math.max(Math.max(prismFieldWidth(), beamFieldWidth()), Math.max(clusterFieldWidth(), placedFieldWidth()));
-        double dd = Math.max(Math.max(prismFieldLength(), io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock.SPAN_MAX * io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock.SPAN_STEP), Math.max(clusterFieldLength(), placedFieldLength()));
+        double veins = 1 + veinBoost();
+        double r = Math.max(beamFieldWidth(), veins * Math.max(prismFieldWidth(), Math.max(clusterFieldWidth(), placedFieldWidth())));
+        double dd = Math.max(io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock.SPAN_MAX * io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock.SPAN_STEP, veins * Math.max(prismFieldLength(), Math.max(clusterFieldLength(), placedFieldLength())));
         return (int) Math.ceil(Math.sqrt(r * r + dd * dd)) + 1;
     }
 

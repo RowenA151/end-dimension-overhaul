@@ -9,7 +9,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
@@ -37,7 +37,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * An Upfall Cluster: pearl-white crystal with a lilac core. It holds a flip field that runs the way it points (see
  * {@link Upfall}); mined it gives Upfall Shards (Silk Touch keeps it, and a placed one holds a small home field). In a
- * working field it slowly grows fresh shards, which glow and can be picked by hand, so shards are renewable.
+ * working field it slowly grows fresh shards, which glow and can be picked by hand, so shards are renewable, and pearl veins
+ * into the End Stone round its foot, which carry the field further ({@link UpfallVeins}).
  */
 public class UpfallClusterBlock extends TooltipBlock {
     public static final DirectionProperty FACING = DirectionalBlock.FACING;
@@ -93,13 +94,15 @@ public class UpfallClusterBlock extends TooltipBlock {
 
     @Override
     protected boolean isRandomlyTicking(BlockState state) {
-        return !state.getValue(RIPE);
+        return !state.getValue(RIPE) || state.getValue(SPAN) == 0;
     }
 
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!state.getValue(RIPE) && random.nextDouble() < GravityConfig.ripenChance() && Upfall.holdsField(level, pos, state))
             level.setBlock(pos, state.setValue(RIPE, true), 3);
+        if (state.getValue(SPAN) == 0 && random.nextDouble() < GravityConfig.veinSpreadChance() && Upfall.holdsField(level, pos, state))
+            UpfallVeins.spread(level, pos, state.getValue(FACING), random);
     }
 
     @Override
@@ -109,7 +112,7 @@ public class UpfallClusterBlock extends TooltipBlock {
         int n = GravityConfig.harvestMin() + level.random.nextInt(GravityConfig.harvestMax() - GravityConfig.harvestMin() + 1);
         if (n > 0) popResource(level, pos, new ItemStack(ModGravity.UPFALL_SHARD.get(), n));
         level.setBlock(pos, state.setValue(RIPE, false), 3);
-        level.playSound(null, pos, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.BLOCKS, 0.8F, 1.3F);
+        level.playSound(null, pos, ModSounds.GRAVITY_CRYSTAL.getBreakSound(), SoundSource.BLOCKS, 0.8F, 1.0F);
         return InteractionResult.CONSUME;
     }
 

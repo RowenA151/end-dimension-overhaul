@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.shelf;
 
 import io.github.rowena151.endoverhaul.block.TooltipBlock;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
@@ -34,11 +35,14 @@ public class DriftCrystalBlock extends TooltipBlock implements net.minecraft.wor
     /** A placed crystal with stored XP (set by its block entity on the server): it holds its field outside a Heart's zone. */
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty FUELED =
             net.minecraft.world.level.block.state.properties.BooleanProperty.create("fueled");
+    /** A placed crystal a Dragon Heart powers (set by its block entity). Only its look reads this; {@link DriftFields} asks the Heart. */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty HEART =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("heart");
 
     public DriftCrystalBlock(Properties props) {
         super(props);
         registerDefaultState(stateDefinition.any().setValue(NATURAL, false).setValue(FACING, net.minecraft.core.Direction.UP).setValue(POWERED, false)
-                .setValue(FUELED, false));
+                .setValue(FUELED, false).setValue(HEART, false));
     }
 
     @Override
@@ -96,7 +100,7 @@ public class DriftCrystalBlock extends TooltipBlock implements net.minecraft.wor
     @Override
     protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
             net.minecraft.world.phys.BlockHitResult hit) {
-        if (state.getValue(NATURAL) || !player.getMainHandItem().isEmpty()) return net.minecraft.world.InteractionResult.PASS;
+        if (state.getValue(NATURAL) || !player.getMainHandItem().isEmpty() && !io.github.rowena151.endoverhaul.gravity.WingsInHand.wings(player.getMainHandItem())) return net.minecraft.world.InteractionResult.PASS;
         if (!(level.getBlockEntity(pos) instanceof DriftCrystalBlockEntity be)) return net.minecraft.world.InteractionResult.PASS;
         if (level.isClientSide) return net.minecraft.world.InteractionResult.SUCCESS;
         if (player.isSecondaryUseActive()) feed(level, pos, player, be);
@@ -124,7 +128,7 @@ public class DriftCrystalBlock extends TooltipBlock implements net.minecraft.wor
             // A nearly full crystal takes only what fits; the rest goes back to the player.
             if (!free && took < points) player.giveExperiencePoints(points - took);
         }
-        level.playSound(null, pos, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_RESONATE, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1.4F);
+        level.playSound(null, pos, ModSounds.CRYSTAL_HUM.get(), net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.2F);
         report(player, level.getBlockState(pos), be);
         return true;
     }
@@ -152,7 +156,12 @@ public class DriftCrystalBlock extends TooltipBlock implements net.minecraft.wor
 
     @Override
     protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> b) {
-        b.add(NATURAL, FACING, POWERED, FUELED);
+        b.add(NATURAL, FACING, POWERED, FUELED, HEART);
+    }
+
+    /** Whether it looks alive: the gem floats and its shards circle. A still one lies dull in its cradle. */
+    public static boolean works(BlockState state) {
+        return !state.getValue(POWERED) && (state.getValue(NATURAL) || state.getValue(FUELED) || state.getValue(HEART));
     }
 
     @Override
@@ -166,7 +175,7 @@ public class DriftCrystalBlock extends TooltipBlock implements net.minecraft.wor
         if (state.getValue(POWERED)) return;
         double rad;
         if (!state.getValue(NATURAL)) { // a fed placed crystal shows its smaller field
-            if (!state.getValue(FUELED)) return;
+            if (!works(state)) return;
             rad = Math.min(8, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.shelfRadius() * io.github.rowena151.endoverhaul.config.EndOverhaulConfig.heartFieldScale());
         } else {
             if (!level.getBiome(pos).is(io.github.rowena151.endoverhaul.shelf.DriftFields.SHELF_BIOME)) return;

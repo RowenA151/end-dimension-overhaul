@@ -15,7 +15,7 @@ Glow follows the variant:
 - Any other mob gets an ETF emissive layer (<name>_e.png, and one beside each variant) of the texture's brightest,
   most saturated pixels (eyes, veins). ETF draws _e layers itself only for vanilla models; for our GeckoLib mobs
   compat/EtfGlowLayer draws them, through ETF's own API.
-Bosses (the Eyrie Dragon, the Threshold Keeper) keep one look and only glow.
+Bosses (the Eyrie Sovereign, the Threshold Keeper) keep one look and only glow.
 
 Run from the repo root: python3 scripts/etf-pack.py [--sheet out.png]   (--sheet also draws every variant on one image)
 """
@@ -49,6 +49,9 @@ MOBS = {
     'hollow': None,
     'peeled': ([E + 'end_wastes'], [E + 'obsidian_wastes']),
     'custodian': None,
+    'stilled': None,
+    'wick': None,
+    'yoked': None,
     'shellless_shulker': ([E + 'end_wastes'], [E + 'obsidian_wastes']),
     'tear_cube': ([E + 'end_wastes'], [E + 'void_kelp_forest']),
     'scutter': None,
@@ -66,6 +69,12 @@ MOBS = {
     'onlooker': ([E + 'crystal_shelf', E + 'ribbons'], [E + 'void_kelp_forest', E + 'obsidian_wastes']),
     'skyray': None,
     'moonfish': None,
+    'skylance': None,
+    'gloamfish': None,
+    'tideray': None,
+    'bellfish': None,
+    'deepwisp': None,
+    'reedlance': None,
     'vaulter': None,
     'wild_dragon': ([E + 'crystal_shelf', E + 'ribbons'], [E + 'obsidian_wastes', E + 'duskcap_forest']),
     'young_dragon': None,

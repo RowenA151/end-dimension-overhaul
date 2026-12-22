@@ -1,9 +1,14 @@
 package io.github.rowena151.endoverhaul.aberrant;
 
+import io.github.rowena151.endoverhaul.combat.AttackTurns;
+import io.github.rowena151.endoverhaul.combat.Swing;
+import io.github.rowena151.endoverhaul.combat.SwingGoal;
 import io.github.rowena151.endoverhaul.config.AberrantConfig;
+import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
 import io.github.rowena151.endoverhaul.registry.ModAberrant;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -34,9 +39,9 @@ import net.minecraft.world.phys.Vec3;
  * Enderman seamed with the First's teal, and the First, who attack nothing else, mourn it and hunt it.
  * <p>
  * It hunts (audit 2 ticket E): a player it sees within {@code aberrant.sightRange} is enough, no stare needed. Its
- * attack is a telegraphed blink-strike (see {@link AberrantBlinkGoal}): reverse-portal motes and its scream mark the spot
- * behind you for {@code blinkWindup} ticks, then it lands there and swings; step out of the mark and it hits nothing and
- * stands dazed, taking {@code dazeDamageScale} times the damage. Every {@code shriekCooldown} ticks it wails, rising,
+ * attack is a telegraphed blink-strike (see {@link AberrantBlinkGoal}): for {@code blinkWindup} ticks
+ * sparks stream off it and pile up into its shape behind you, where it screams, then it lands there and swings; step
+ * away from there and it hits nothing and stands dazed, taking {@code dazeDamageScale} times the damage. Every {@code shriekCooldown} ticks it wails, rising,
  * then shrieks Darkness on players close by; an Echo Shard held keeps it off. Persistent ones (every converted First)
  * stand harmless on Peaceful instead of being deleted.
  */
@@ -44,6 +49,16 @@ public class Aberrant extends EnderMan {
     /** Moods, synced so the model can show them: none, marking a blink's landing spot, dazed by a miss, wailing before a shriek. */
     public static final byte NONE = 0, MARKING = 1, DAZED = 2, WAILING = 3;
     private static final EntityDataAccessor<Byte> DATA_MOOD = SynchedEntityData.defineId(Aberrant.class, EntityDataSerializers.BYTE);
+
+    /** What its claws are doing, synced for the model: nothing, the right (or left) arm drawn back, raking, or a stumble after a miss. */
+    public static final byte CLAW_REST = 0, CLAW_RIGHT_BACK = 1, CLAW_RIGHT = 2, CLAW_LEFT_BACK = 3, CLAW_LEFT = 4, CLAW_MISS = 5;
+    /** Where it will stand after the blink it winds up, for its half-there copy ({@link #MARKING} only). */
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_MARK = SynchedEntityData.defineId(Aberrant.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Byte> DATA_CLAW = SynchedEntityData.defineId(Aberrant.class, EntityDataSerializers.BYTE);
+    /** Client side: when its claws last changed (tickCount). */
+    private int clawAt;
+    /** Server side: ticks until its claws come to rest. */
+    private int clawRest;
 
     private int moodTicks;
     @Nullable private Vec3 mark;
@@ -65,7 +80,7 @@ public class Aberrant extends EnderMan {
         // Its well loses a member; the village is less.
         var heart = f.heart();
         if (heart != null) heart.lost(f.getUUID());
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, a.getX(), a.getY() + 1.5, a.getZ(), 40, 0.3, 1.0, 0.3, 0.05);
+        level.sendParticles(ModWeather.VOID_SPARK.get(), a.getX(), a.getY() + 1.5, a.getZ(), 40, 0.3, 1.0, 0.3, 0.05);
         level.playSound(null, a.blockPosition(), ModSounds.ABERRANT_SCREAM.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         net.neoforged.neoforge.event.EventHooks.onLivingConvert(f, a);
         return a;
@@ -75,11 +90,82 @@ public class Aberrant extends EnderMan {
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(DATA_MOOD, NONE);
+        b.define(DATA_CLAW, CLAW_REST);
+        b.define(DATA_MARK, new org.joml.Vector3f());
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_CLAW.equals(key)) clawAt = tickCount;
+        if (DATA_MOOD.equals(key)) moodAt = tickCount;
+    }
+
+    /** Client: where its half-there copy stands while it winds up a blink, else null. */
+    @Nullable
+    public Vec3 copyAt() {
+        return mood() == MARKING ? new Vec3(entityData.get(DATA_MARK)) : null;
+    }
+
+    /** Client: how solid that copy is by now, 0 to 1. */
+    public float copySolid(float partial) {
+        return net.minecraft.util.Mth.clamp((tickCount - moodAt + partial) / AberrantConfig.blinkWindup(), 0, 1);
+    }
+
+    private int moodAt;
+
+    /** What its claws are doing (synced). */
+    public byte claw() {
+        return entityData.get(DATA_CLAW);
+    }
+
+    /** Ticks since its claws last changed (client side, for the model). */
+    public float clawAge(float age) {
+        return Math.max(0, age - clawAt);
+    }
+
+    private static byte clawOf(String clip) {
+        return switch (clip) {
+            case "right_back" -> CLAW_RIGHT_BACK;
+            case "right" -> CLAW_RIGHT;
+            case "left_back" -> CLAW_LEFT_BACK;
+            case "left" -> CLAW_LEFT;
+            default -> CLAW_MISS;
+        };
+    }
+
+    /** Its claws, at whoever is in reach: the right, and if that lands the left. */
+    private final class ClawGoal extends SwingGoal {
+        ClawGoal() {
+            super(Aberrant.this, 1.0,
+                    Swing.of(MobCombatConfig.ABERRANT_CLAW, "right_back", "right", "miss", 3, ModSounds.ABERRANT_WINDUP, ModSounds.ABERRANT_CLAW).then(1),
+                    Swing.of(MobCombatConfig.ABERRANT_SECOND, "left_back", "left", "miss", 3, null, ModSounds.ABERRANT_CLAW).asFollowUp());
+        }
+
+        @Override
+        protected boolean maySwing() {
+            return mood() == NONE;
+        }
+
+        @Override
+        protected void clip(String name) {
+            byte c = clawOf(name);
+            entityData.set(DATA_CLAW, c);
+            clawRest = c == CLAW_RIGHT || c == CLAW_LEFT ? 10 : c == CLAW_MISS ? MobCombatConfig.ABERRANT_CLAW.get().miss() : MobCombatConfig.MOST_WINDUP + 5;
+        }
+
+        @Override
+        protected void stopClip(String name) {
+            entityData.set(DATA_CLAW, CLAW_REST);
+        }
     }
 
     @Override
     protected void registerGoals() {
         super.registerGoals();
+        // Its own wound-up claws in place of the Enderman's hit on touch.
+        goalSelector.removeAllGoals(g -> g instanceof net.minecraft.world.entity.ai.goal.MeleeAttackGoal);
+        goalSelector.addGoal(2, new ClawGoal());
         // Above the Enderman's freeze-when-stared-at (1) and its melee (2): a blink or a shriek once started plays out.
         goalSelector.addGoal(0, new AberrantBlinkGoal(this));
         // It hunts what it sees; no stare needed.
@@ -114,6 +200,7 @@ public class Aberrant extends EnderMan {
     }
 
     private void setMood(byte m, int ticks) {
+        if (m == NONE && markTarget != null) AttackTurns.release(this, markTarget);
         entityData.set(DATA_MOOD, m);
         moodTicks = ticks;
         if (m != MARKING) {
@@ -129,11 +216,11 @@ public class Aberrant extends EnderMan {
     }
 
     /** Game ticks since it started hunting its present target (0 if it is not hunting). */
-    long huntedFor() {
+    public long huntedFor() {
         return huntSince < 0 ? 0 : level().getGameTime() - huntSince;
     }
 
-    boolean blinkReady() {
+    public boolean blinkReady() {
         long now = level().getGameTime();
         return huntedFor() >= AberrantConfig.firstBlinkDelay() && AberrantRules.ready(now, lastBlink, AberrantConfig.blinkCooldown());
     }
@@ -154,12 +241,12 @@ public class Aberrant extends EnderMan {
             lastBlink = level().getGameTime() - AberrantConfig.blinkCooldown() / 2; // no room: try again a little later
             return false;
         }
+        entityData.set(DATA_MARK, spot.toVector3f());
         setMood(MARKING, AberrantConfig.blinkWindup());
         mark = spot;
         markTarget = target;
         getNavigation().stop();
         sl.playSound(null, spot.x, spot.y, spot.z, ModSounds.ABERRANT_SCREAM.get(), SoundSource.HOSTILE, 1.2F, 1.1F);
-        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, spot.x, spot.y + 0.2, spot.z, 30, 0.25, 0.05, 0.25, 0.02);
         return true;
     }
 
@@ -174,7 +261,10 @@ public class Aberrant extends EnderMan {
     /** Holds a mood with no end for the screenshot tour (its AI is off there, so timers never run). */
     public void holdMood(byte m, @Nullable Vec3 spot) {
         setMood(m, Integer.MAX_VALUE);
-        if (m == MARKING) mark = spot;
+        if (m == MARKING) {
+            mark = spot;
+            if (spot != null) entityData.set(DATA_MARK, spot.toVector3f());
+        }
     }
 
     /** A clear spot to land: {@code blinkBehind} blocks behind the target, else turned round it; null if none is clear. */
@@ -199,6 +289,7 @@ public class Aberrant extends EnderMan {
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel sl)) return;
+        if (claw() != CLAW_REST && --clawRest <= 0) entityData.set(DATA_CLAW, CLAW_REST);
         // On Peaceful it stands harmless: no hunt, no blink, no shriek.
         if (sl.getDifficulty() == Difficulty.PEACEFUL) {
             if (getTarget() instanceof Player) setTarget(null);
@@ -230,12 +321,12 @@ public class Aberrant extends EnderMan {
         // The teleport event, as an Enderman's own teleport fires it: a Pinstone field (docs/19) holds it where it is.
         if (net.neoforged.neoforge.event.EventHooks.onEnderTeleport(this, spot.x, spot.y, spot.z).isCanceled()) return;
         Vec3 from = position();
-        sl.sendParticles(ParticleTypes.PORTAL, from.x, from.y + 1.4, from.z, 24, 0.3, 0.9, 0.3, 0.3);
+        sl.sendParticles(ModWeather.VOID_SPARK.get(), from.x, from.y + 1.4, from.z, 24, 0.3, 0.9, 0.3, 0.05);
         sl.playSound(null, from.x, from.y, from.z, ModSounds.ABERRANT_BLINK.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         teleportTo(spot.x, spot.y, spot.z);
         gameEvent(GameEvent.TELEPORT);
         sl.playSound(null, spot.x, spot.y, spot.z, ModSounds.ABERRANT_BLINK.get(), SoundSource.HOSTILE, 1.0F, 0.8F);
-        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, spot.x, spot.y + 1.0, spot.z, 40, 0.3, 0.8, 0.3, 0.06);
+        sl.sendParticles(ModWeather.VOID_SPARK.get(), spot.x, spot.y + 1.0, spot.z, 40, 0.3, 0.8, 0.3, 0.06);
         // A wall between them (the player ducked behind cover) is a dodge too: no strike through blocks.
         boolean hit = t != null && huntable(t) && hasLineOfSight(t) && !AberrantRules.dodged(t.getX() - spot.x, t.getY() - spot.y, t.getZ() - spot.z, AberrantConfig.blinkReach());
         lastBlinkHit = hit;
@@ -260,6 +351,7 @@ public class Aberrant extends EnderMan {
         sl.playSound(null, getX(), getY(), getZ(), ModSounds.ABERRANT_SHRIEK.get(), SoundSource.HOSTILE, 2.0F, 1.0F);
         sl.playSound(null, getX(), getY(), getZ(), ModSounds.ABERRANT_SCREAM.get(), SoundSource.HOSTILE, 1.5F, 0.7F);
         for (int i = 0; i < 3; i++) sl.sendParticles(new ShriekParticleOption(i * 5), getX(), getEyeY() + 0.3, getZ(), 1, 0, 0, 0, 0);
+        sl.sendParticles(ParticleTypes.SQUID_INK, getX(), getEyeY(), getZ(), 60, 0.2, 0.2, 0.2, 0.35); // the dark pours out of it
         for (Player p : shriekVictims()) p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, AberrantConfig.shriekTicks(), 0, false, false), this);
     }
 
@@ -280,13 +372,18 @@ public class Aberrant extends EnderMan {
         if (!(level() instanceof ServerLevel sl)) return;
         byte m = mood();
         if (m == MARKING && mark != null) {
-            // A column of reverse-portal motes on the spot it will land: the tell.
-            sl.sendParticles(ParticleTypes.REVERSE_PORTAL, mark.x, mark.y + 1.4, mark.z, 6, 0.15, 0.7, 0.15, 0.01);
-            if (tickCount % 2 == 0) sl.sendParticles(ParticleTypes.PORTAL, getX(), getY() + 1.4, getZ(), 6, 0.3, 0.8, 0.3, 0.5);
+            // It comes apart and pours itself across: sparks stream off its body and pile up into its shape where it will stand.
+            for (int i = 0; i < 5; i++) {
+                double up = random.nextDouble() * getBbHeight(), x = random.nextGaussian() * 0.2, z = random.nextGaussian() * 0.2;
+                io.github.rowena151.endoverhaul.combat.Effort.spark(sl, position().add(x, up, z), mark.add(x, up, z));
+            }
+            sl.sendParticles(ModWeather.VOID_SPARK.get(), mark.x, mark.y + getBbHeight() / 2, mark.z, 5, 0.15, getBbHeight() / 4, 0.15, 0.01);
+            io.github.rowena151.endoverhaul.combat.Effort.rake(sl, random, mark, mark.add(0, 1, 0), 1.2, 2);
         } else if (m == DAZED && tickCount % 4 == 0) {
             sl.sendParticles(ParticleTypes.ENCHANTED_HIT, getX(), getEyeY() + 0.5, getZ(), 3, 0.3, 0.1, 0.3, 0.0);
         } else if (m == WAILING && tickCount % 3 == 0) {
             sl.sendParticles(ParticleTypes.SCULK_SOUL, getX(), getY() + 2.0, getZ(), 1, 0.4, 0.4, 0.4, 0.02);
+            io.github.rowena151.endoverhaul.combat.Effort.gather(sl, random, getEyePosition(), 2.5, 8); // it draws breath to scream
         }
     }
 

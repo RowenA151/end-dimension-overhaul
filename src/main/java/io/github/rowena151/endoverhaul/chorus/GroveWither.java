@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.chorus;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.GroveConfig;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Set;
@@ -11,7 +12,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
@@ -42,7 +42,7 @@ public final class GroveWither {
             if (p.isSpectator()) continue;
             for (int i = 0; i < GroveConfig.witherTries(); i++) {
                 int x = p.getBlockX() + r.nextInt(2 * radius + 1) - radius, z = p.getBlockZ() + r.nextInt(2 * radius + 1) - radius;
-                tryColumn(level, x, z);
+                if (!io.github.rowena151.endoverhaul.life.LifeCatchup.holds(level, new BlockPos(x, 0, z))) tryColumn(level, x, z);
             }
         }
     }
@@ -83,6 +83,11 @@ public final class GroveWither {
      * {@link io.github.rowena151.endoverhaul.life.LifeRules}). Keeps the shape (stem joins, flower age). The number turned.
      */
     public static int turn(ServerLevel level, BlockPos start, ChorusType to) {
+        return turn(level, start, to, s -> true);
+    }
+
+    /** {@link #turn(ServerLevel, BlockPos, ChorusType)}, spreading only through blocks {@code only} accepts. */
+    public static int turn(ServerLevel level, BlockPos start, ChorusType to, java.util.function.Predicate<BlockState> only) {
         int max = GroveConfig.witherMaxBlocks();
         Set<BlockPos> seen = new HashSet<>();
         ArrayDeque<BlockPos> todo = new ArrayDeque<>();
@@ -93,7 +98,7 @@ public final class GroveWither {
             BlockPos at = todo.poll();
             BlockState s = level.getBlockState(at);
             ChorusType t = ChorusType.living(s);
-            if (t == null) continue;
+            if (t == null || !only.test(s)) continue;
             if (t != to && (to == ChorusType.UNSTABLE || t == ChorusType.UNSTABLE)) {
                 // No shape updates, since the whole plant turns together.
                 level.setBlock(at, ChorusType.turned(s, to), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
@@ -106,7 +111,7 @@ public final class GroveWither {
                 if (seen.add(o) && level.isLoaded(o) && ChorusType.living(level.getBlockState(o)) != null) todo.add(o);
             }
         }
-        if (n > 0) level.playSound(null, start, to == ChorusType.UNSTABLE ? SoundEvents.CHORUS_FLOWER_DEATH : SoundEvents.CHORUS_FLOWER_GROW,
+        if (n > 0) level.playSound(null, start, to == ChorusType.UNSTABLE ? ModSounds.CHORUS_WITHER.get() : ModSounds.CHORUS_GROW.get(),
                 SoundSource.BLOCKS, 0.6F, to == ChorusType.UNSTABLE ? 0.7F : 1.1F);
         return n;
     }

@@ -2,10 +2,10 @@ package io.github.rowena151.endoverhaul.gravity;
 
 import io.github.rowena151.endoverhaul.config.GravityConfig;
 import io.github.rowena151.endoverhaul.item.TooltipItem;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -24,7 +24,7 @@ public class GravityCrystalItem extends TooltipItem {
         super(props);
     }
 
-    private static boolean allowed(Level level) {
+    static boolean allowed(Level level) {
         return level.dimension() == Level.END || level.getServer() instanceof net.minecraft.gametest.framework.GameTestServer;
     }
 
@@ -54,7 +54,7 @@ public class GravityCrystalItem extends TooltipItem {
             if (!p.getAbilities().instabuild) p.giveExperienceLevels(-GravityConfig.crystalLevels());
             p.getPersistentData().putBoolean(Upfall.CRYSTAL, true);
             Upfall.forget(p);
-            level.playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0F, 1.4F);
+            level.playSound(null, p.blockPosition(), ModSounds.GRAVITY_CRYSTAL_TURN.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         }
         p.getCooldowns().addCooldown(this, GravityConfig.crystalCooldown());
         return InteractionResultHolder.consume(stack);
@@ -65,7 +65,7 @@ public class GravityCrystalItem extends TooltipItem {
         p.getPersistentData().remove(Upfall.CRYSTAL);
         Upfall.forget(p);
         Upfall.soften(level, p, GravityConfig.crystalSlowFall());
-        level.playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 0.8F);
+        level.playSound(null, p.blockPosition(), ModSounds.GRAVITY_CRYSTAL_RELEASE.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
     }
 
     /** Each tick the crystal holds {@code p}: drains XP, and lets go when there is none left or outside the End. */

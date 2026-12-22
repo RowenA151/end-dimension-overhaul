@@ -7,9 +7,11 @@ const root = path.join(__dirname, '../book'), types = {'.js':'text/javascript', 
 const LIST = [['the-first'],['hollow'],['void-mote'],['onlooker'],['peeled'],['enderman@aberrant','idle_aberrant'],
   ['scutter'],['lith'],['end-brewer'],['ingestor'],['shardmole'],['puffwisp'],
   ['chorus-crawler'],['breath-grazer'],['chorus-moth'],['vaulter'],['tear-frog'],['tear-cube'],['void-drifter'],
-  ['cluster-dragon','perch_idle'],['wild-dragon','perch_idle'],['wild-dragon@young','perch_idle'],['wild-dragon@sky','perch_idle'],['wyrm'],['elder-wyrm'],['wyrm-shadow'],
+  ['cluster-dragon','perch_idle'],['wild-dragon','perch_idle'],['young-dragon','perch_idle'],['sky-dragon','perch_idle'],['wyrm'],['elder-wyrm'],['wyrm-shadow'],
   ['skyray'],['moonfish'],
-  ['seam-crawler'],['chime-crawler'],['chainbound-crawler'],['shellward'],['threshold-keeper'],['shellless-shulker'],['custodian']];
+  ['seam-crawler'],['chime-crawler'],['chainbound-crawler'],['shellward'],['threshold-keeper'],['shellless-shulker'],['custodian'],
+  ['skylance'],['gloamfish'],['stilled'],['wick'],['yoked','free_idle'],
+  ['tideray'],['bellfish'],['deepwisp'],['reedlance']];
 const server = http.createServer((q, r) => fs.readFile(path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')), (e, d) => {
   if (e){ r.writeHead(404); return r.end(); }
   r.writeHead(200, {'content-type': types[path.extname(q.url.split('?')[0]) || '.html'] || 'application/octet-stream'}); r.end(d);

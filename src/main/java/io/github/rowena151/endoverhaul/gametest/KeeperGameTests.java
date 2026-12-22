@@ -21,9 +21,165 @@ public final class KeeperGameTests {
     @GameTest(template = "empty5")
     public static void dropsTrialKey(GameTestHelper h) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(2, 1, 2));
-        h.assertTrue(k.getMaxHealth() == 120, "health " + k.getMaxHealth());
+        h.assertTrue(k.getMaxHealth() == io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperHealth(), "health " + k.getMaxHealth());
         k.kill();
         h.succeedWhen(() -> h.assertItemEntityPresent(ModItems.TRIAL_KEY.get(), new BlockPos(2, 1, 2), 4.0));
+    }
+
+    /** A Keeper awake and rested on a stone floor, and a pig that never moves of itself {@code away} blocks down the hall. */
+    private static Pig hall(GameTestHelper h, ThresholdKeeper k, double away) {
+        for (int x = 0; x < 27; x++) for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.END_STONE);
+        k.awaken();
+        k.setCooldowns(10000, 10000, 10000);
+        Pig pig = h.spawn(EntityType.PIG, new BlockPos(13, 1, 4));
+        pig.moveTo(k.getX(), k.getY(), k.getZ() + away);
+        pig.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+        pig.setHealth(1000);
+        pig.setNoAi(true);
+        k.setTarget(pig);
+        return pig;
+    }
+
+    private static void pull(GameTestHelper h, boolean aside) {
+        ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(13, 1, 4));
+        Pig pig = hall(h, k, 10);
+        int[] wound = {0};
+        boolean[] hauled = {false};
+        int all = io.github.rowena151.endoverhaul.config.KeeperCombatConfig.pullWindup(), lock = io.github.rowena151.endoverhaul.config.KeeperCombatConfig.pullLock();
+        h.onEachTick(() -> {
+            if (k.isWindingUp()) {
+                wound[0]++;
+                h.assertFalse(hauled[0], "it hauled before its wind-up was over");
+                if (aside && wound[0] == all - lock + 3) pig.moveTo(pig.getX() + 2.5, pig.getY(), pig.getZ()); // once the lane is laid
+            }
+            double v = pig.getDeltaMovement().horizontalDistance();
+            h.assertTrue(v < io.github.rowena151.endoverhaul.config.KeeperCombatConfig.pullStrength() + 0.1, "it hauled twice: " + v);
+            if (v > 0.5) hauled[0] = true;
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(wound[0] >= all - 1 && !k.isWindingUp(), "its pull wound up for " + wound[0] + " ticks");
+            h.assertTrue(hauled[0] != aside, aside ? "it hauled in someone who had stepped out of the lane" : "the chain caught nobody");
+        });
+    }
+
+    @GameTest(template = "empty27", batch = "keeper_fight", timeoutTicks = 300)
+    public static void theChainHaulsInWhoeverStaysInItsLane(GameTestHelper h) {
+        pull(h, false);
+    }
+
+    @GameTest(template = "empty27", batch = "keeper_fight", timeoutTicks = 300)
+    public static void aStepAsideSlipsTheChain(GameTestHelper h) {
+        pull(h, true);
+    }
+
+    /** A pull cut short by its phase change never lands, whichever tick it is cut on. */
+    @GameTest(template = "empty27", batch = "keeper_fight", timeoutTicks = 300)
+    public static void aPullCutShortNeverLands(GameTestHelper h) {
+        ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(13, 1, 4));
+        Pig pig = hall(h, k, 10);
+        k.setCooldowns(10000, 10000, 10000);
+        int[] wound = {0}, cut = {0};
+        h.onEachTick(() -> {
+            if (cut[0] > 0) cut[0]++;
+            else if (k.isWindingUp() && ++wound[0] == 5) {
+                k.setHealth(k.getMaxHealth() * 0.61F);
+                k.hurt(h.getLevel().damageSources().generic(), k.getMaxHealth() * 0.1F);
+                h.assertFalse(k.isWindingUp(), "its phase change left it winding up");
+                cut[0] = 1;
+            }
+            h.assertTrue(pig.getDeltaMovement().horizontalDistance() < 0.3, "a pull cut short still hauled");
+        });
+        h.succeedWhen(() -> h.assertTrue(cut[0] > 15, "it was never cut short"));
+    }
+
+    private static int chains(GameTestHelper h) {
+        return h.getEntities(io.github.rowena151.endoverhaul.registry.ModChains.CHAIN_SHOT.get()).size();
+    }
+
+    /** The chain that is thrown is a real one: it is out before the haul, and gone soon after, whether it hauled or the Keeper is no more. */
+    private static void thrown(GameTestHelper h, java.util.function.Consumer<ThresholdKeeper> midThrow) {
+        ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(13, 1, 4));
+        hall(h, k, 10);
+        int[] out = {0}, since = {0};
+        h.onEachTick(() -> {
+            if (since[0] == 0 && chains(h) == 1 && ++out[0] == 3) midThrow.accept(k);
+            if (out[0] >= 3) since[0]++;
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(since[0] > 25, "no chain was thrown");
+            h.assertTrue(chains(h) == 0, "a chain was left hanging");
+            h.assertFalse(!k.isRemoved() && k.chainThrown(), "its hand is still empty");
+        });
+    }
+
+    @GameTest(template = "empty27", batch = "keeper_chain_haul", timeoutTicks = 300)
+    public static void theThrownChainComesHome(GameTestHelper h) {
+        thrown(h, k -> k.setCooldowns(10000, 10000, 10000));
+    }
+
+    @GameTest(template = "empty27", batch = "keeper_chain_death", timeoutTicks = 300)
+    public static void aDeadKeepersChainFalls(GameTestHelper h) {
+        thrown(h, ThresholdKeeper::kill);
+    }
+
+    @GameTest(template = "empty27", batch = "keeper_chain_gone", timeoutTicks = 300)
+    public static void aKeeperTakenAwayLeavesNoChain(GameTestHelper h) {
+        thrown(h, k -> {
+            k.discard();
+            h.assertTrue(k.isRemoved(), "still there");
+        });
+    }
+
+    /** Whoever is well over the chain, as over the hall's ledges, is not on it. */
+    @GameTest(template = "empty27", batch = "keeper_chain_over", timeoutTicks = 300)
+    public static void theChainMissesOneFarOverIt(GameTestHelper h) {
+        ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(13, 1, 4));
+        Pig pig = hall(h, k, 10);
+        int[] after = {0};
+        h.onEachTick(() -> {
+            if (chains(h) == 1 && after[0]++ == 0) pig.moveTo(pig.getX(), pig.getY() + 2.5, pig.getZ());
+            else if (after[0] > 0) after[0]++;
+            h.assertTrue(pig.getDeltaMovement().horizontalDistance() < 0.3, "it hauled in someone far over the chain");
+        });
+        h.succeedWhen(() -> h.assertTrue(after[0] > 20, "no chain was thrown"));
+    }
+
+    @GameTest(template = "empty27", batch = "keeper_fight", timeoutTicks = 300)
+    public static void itsFistIsDrawnBackBeforeItLands(GameTestHelper h) {
+        ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(13, 1, 4));
+        Pig pig = hall(h, k, 2);
+        int[] drawn = {0};
+        h.onEachTick(() -> {
+            if (k.isPunching()) drawn[0]++;
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(pig.getHealth() < 1000, "its blow never landed");
+            h.assertTrue(drawn[0] >= io.github.rowena151.endoverhaul.config.KeeperCombatConfig.punchWindup() - 1, "it hit after " + drawn[0] + " ticks");
+        });
+    }
+
+    /** After its sweep it is open: it neither walks nor strikes until its Eye shuts. */
+    @GameTest(template = "empty27", batch = "keeper_fight", timeoutTicks = 300)
+    public static void openItStandsAndTakesIt(GameTestHelper h) {
+        ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(13, 1, 4));
+        Pig pig = hall(h, k, 2);
+        k.setCooldowns(0, 10000, 10000);
+        int[] open = {0};
+        float[] health = {0};
+        net.minecraft.world.phys.Vec3[] at = {null};
+        h.onEachTick(() -> {
+            if (!k.isVulnerable()) return;
+            if (open[0]++ == 0) {
+                pig.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+                pig.moveTo(k.getX(), k.getY(), k.getZ() + 2);
+                health[0] = pig.getHealth();
+            }
+            if (open[0] == 10) at[0] = k.position(); // it has come to a stop
+            h.assertFalse(k.isPunching() || k.isWindingUp(), "open, it began an attack");
+            h.assertTrue(pig.getHealth() >= health[0], "open, it hurt its target");
+            if (at[0] != null) h.assertTrue(k.position().distanceTo(at[0]) < 0.2, "open, it walked off");
+        });
+        h.succeedWhen(() -> h.assertTrue(open[0] >= 50 && !k.isVulnerable(), "open for " + open[0] + " ticks"));
     }
 
     @GameTest(template = "empty5", timeoutTicks = 200)

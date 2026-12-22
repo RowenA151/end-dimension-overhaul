@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.MigrationConfig;
 import io.github.rowena151.endoverhaul.config.SkyFlyersConfig;
 import io.github.rowena151.endoverhaul.lith.Lith;
 import io.github.rowena151.endoverhaul.lith.LithLanes;
@@ -8,6 +9,9 @@ import io.github.rowena151.endoverhaul.lith.LithManager;
 import io.github.rowena151.endoverhaul.lith.LithPath;
 import io.github.rowena151.endoverhaul.lith.LithRoute;
 import io.github.rowena151.endoverhaul.lith.LithVariant;
+import io.github.rowena151.endoverhaul.migration.MigrationMap;
+import io.github.rowena151.endoverhaul.migration.MigrationRoute;
+import io.github.rowena151.endoverhaul.migration.Migrations;
 import io.github.rowena151.endoverhaul.onlooker.Onlooker;
 import io.github.rowena151.endoverhaul.puffwisp.Puffwisp;
 import io.github.rowena151.endoverhaul.registry.ModMaterials;
@@ -54,6 +58,15 @@ public class SkyFlyersGameTests {
                     return;
                 }
         then.run();
+    }
+
+    /** Runs {@code each} every {@code step} ticks, {@code times} times, then {@code end}. One at a time: many at once, added from a running step, break the test's own list of them. */
+    private static void every(GameTestHelper h, int step, int times, Runnable each, Runnable end) {
+        h.runAfterDelay(step, () -> {
+            each.run();
+            if (times > 1) every(h, step, times - 1, each, end);
+            else end.run();
+        });
     }
 
     private static void hold(GameTestHelper h, boolean on) {
@@ -105,16 +118,17 @@ public class SkyFlyersGameTests {
             h.assertTrue(school.size() == 12, "only " + school.size() + " of 12 were placed");
             double[] gone = {0};
             Vec3[] was = {middle(school)};
-            for (int t = 20; t <= 200; t += 20)
-                h.runAfterDelay(t, () -> {
-                    Vec3 now = middle(school);
-                    gone[0] += now.distanceTo(was[0]);
-                    was[0] = now;
-                });
-            h.runAfterDelay(202, () -> {
+            every(h, 20, 10, () -> {
+                Vec3 now = middle(school);
+                gone[0] += now.distanceTo(was[0]);
+                was[0] = now;
+            }, () -> {
                 h.assertTrue(school.stream().allMatch(Entity::isAlive), "a fish died on its own");
                 Vec3 c = middle(school);
-                h.assertTrue(farthest(school, c) < 14, "the school strung out to " + farthest(school, c) + " blocks");
+                // By their places, not by how far apart: a wedge of twelve is 20 blocks wide when every ray is where it belongs.
+                h.assertTrue(strayed(school) < TOGETHER, "the school strung out: " + strayed(school) + " blocks from their places");
+                // And none lost: a wedge in place reaches 13.7 at most.
+                h.assertTrue(farthest(school, c) < 18, "a fish is " + farthest(school, c) + " blocks from the school's middle");
                 h.assertTrue(gone[0] > species.speed() * 200 * 0.35, "the school swam only " + gone[0] + " blocks in ten seconds");
                 h.assertTrue(school.get(0).home().out(c) < 1.4, "it left its patch");
                 school.forEach(Entity::discard);
@@ -126,6 +140,38 @@ public class SkyFlyersGameTests {
     @GameTest(template = "empty5", batch = "skyray", timeoutTicks = 400)
     public static void skyraysSchoolInTheirPatch(GameTestHelper h) {
         keepsTogether(h, Skyfish.Species.SKYRAY);
+    }
+
+    /** As in the design book's film: one wedge, every ray in its place, and back in it after a loss. */
+    @GameTest(template = "empty5", batch = "skypack", timeoutTicks = 500)
+    public static void skyraysPackUpInOneWedge(GameTestHelper h) {
+        inOpenSky(h, () -> {
+            List<Skyfish> pack = keep(new java.util.ArrayList<>(Skyfish.place(h.getLevel(), Skyfish.type(Skyfish.Species.SKYRAY), Skyfish.Species.SKYRAY, h.absoluteVec(new Vec3(2.5, 40, 2.5)), 15)));
+            h.assertTrue(pack.size() == 15, "only " + pack.size() + " of 15 were placed");
+            h.runAfterDelay(160, () -> {
+                inPlace(h, pack, "formed up");
+                for (int i : new int[] {6, 3}) pack.remove(i).discard();
+            });
+            h.runAfterDelay(300, () -> {
+                inPlace(h, pack, "closed up");
+                pack.forEach(Entity::discard);
+                done(h);
+            });
+        });
+    }
+
+    /** Blocks the fish of a school may be from their places on average: in 240 schools a tight turn took them to 1.7 at most. */
+    private static final double TOGETHER = 2.5;
+
+    private static double strayed(List<Skyfish> school) {
+        return school.stream().mapToDouble(Skyfish::astray).average().orElse(99);
+    }
+
+    private static void inPlace(GameTestHelper h, List<Skyfish> pack, String what) {
+        double mean = strayed(pack), wide = 0;
+        for (Skyfish a : pack) for (Skyfish b : pack) wide = Math.max(wide, a.distanceTo(b));
+        h.assertTrue(mean < TOGETHER, "the rays have not " + what + ": " + mean + " blocks from their places");
+        h.assertTrue(wide > (pack.size() - 1) * SkyFlyersConfig.skyraySpacing() * 0.6, "the wedge is only " + wide + " wide");
     }
 
     @GameTest(template = "empty5", batch = "moonfish", timeoutTicks = 400)
@@ -165,12 +211,14 @@ public class SkyFlyersGameTests {
     public static void aSchoolCarriesAGlider(GameTestHelper h) {
         Vec3 v = new Vec3(0.5, -0.1, 0), look = new Vec3(1, 0, 0);
         int n = SkyFlyersConfig.draftFish();
-        h.assertTrue(Slipstream.carried(v, look, n - 1, n - 1).equals(v), "too few fish carried a glider");
-        Vec3 ray = Slipstream.carried(v, look, n, 0), moon = Slipstream.carried(v, look, 0, n);
+        h.assertTrue(Slipstream.carried(v, look, n - 1, n - 1, n - 1).equals(v), "too few fish carried a glider");
+        Vec3 ray = Slipstream.carried(v, look, n, 0, 0), moon = Slipstream.carried(v, look, 0, n, 0);
         h.assertTrue(ray.x > v.x && ray.y == v.y, "Skyrays did not speed the glider on");
         h.assertTrue(moon.y > v.y && moon.x == v.x, "Moonfish did not lift the glider");
         Vec3 fast = new Vec3(SkyFlyersConfig.skyrayPushMax() + 0.1, SkyFlyersConfig.moonfishLiftMax() + 0.1, 0);
-        h.assertTrue(Slipstream.carried(fast, look, n, n).equals(fast), "they push past their limit");
+        Vec3 up = Vec3.directionFromRotation(-40, 0), slow = up.scale(0.3);
+        h.assertTrue(Slipstream.carried(slow, up, 0, 0, n).y > slow.y && Slipstream.carried(v, new Vec3(look.x, -0.2, look.z), 0, 0, n).equals(v), "Skylances should help a climb and nothing else");
+        h.assertTrue(Slipstream.carried(fast, look, n, n, n).equals(fast), "they push past their limit");
         h.succeed();
     }
 
@@ -196,7 +244,7 @@ public class SkyFlyersGameTests {
     @GameTest(template = "empty5", batch = "skygiant", timeoutTicks = 200)
     public static void aGiantPuffwispThrowsWhatLandsOnIt(GameTestHelper h) {
         Vec3 at = h.absoluteVec(new Vec3(2.5, 30, 2.5));
-        Puffwisp w = keep(SkyFlyers.drift(h.getLevel(), at, 1, true)).get(0);
+        Puffwisp w = keep(SkyFlyers.drift(h.getLevel(), at, 1, 1)).get(0);
         w.setNoAi(true);
         h.assertTrue(w.giant() && w.getBbWidth() > 3, "the giant is only " + w.getBbWidth() + " wide");
         h.assertTrue(!w.canBeLeashed(), "a giant took a lead");
@@ -219,6 +267,278 @@ public class SkyFlyersGameTests {
             h.assertTrue(gel >= SkyFlyersConfig.giantGel(), "a giant popped into only " + gel + " gel");
             h.succeed();
         });
+    }
+
+    /** Three rays or Moonfish by a glider give them the effect that carries them on past the school; two give none, nor do they on foot. */
+    @GameTest(template = "empty5", batch = "skycarry", timeoutTicks = 60)
+    public static void aSchoolGivesAGliderItsEffect(GameTestHelper h) {
+        var effects = java.util.Map.of(Skyfish.Species.SKYRAY, io.github.rowena151.endoverhaul.registry.ModPotions.SLIPSTREAM, Skyfish.Species.MOONFISH, io.github.rowena151.endoverhaul.registry.ModPotions.BUOYANCY);
+        Vec3 at = h.absoluteVec(new Vec3(2.5, 40, 2.5));
+        effects.forEach((kind, effect) -> {
+            var p = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+            p.setPos(at);
+            List<Skyfish> school = keep(new java.util.ArrayList<>(Skyfish.place(h.getLevel(), Skyfish.type(kind), kind, at, SkyFlyersConfig.draftFish())));
+            Slipstream.give(p, kind, effect);
+            h.assertTrue(p.hasEffect(effect) && p.getEffect(effect).showIcon() && p.getEffect(effect).getDuration() == SkyFlyersConfig.carryTicks(), kind + " gave no effect that shows");
+            p.removeEffect(effect);
+            school.remove(0).discard();
+            Slipstream.give(p, kind, effect);
+            h.assertTrue(!p.hasEffect(effect), "too few " + kind + " gave their effect");
+            school.forEach(Entity::discard);
+        });
+        h.succeed();
+    }
+
+    /** A pack in its own air goes its own way: a glider who hangs about beside its patch does not draw it to them (Rowen 2026-12-22). */
+    @GameTest(template = "empty5", batch = "skyown", timeoutTicks = 500)
+    public static void aPackDoesNotFollowAGlider(GameTestHelper h) {
+        inOpenSky(h, () -> {
+            Vec3 at = h.absoluteVec(new Vec3(2.5, 40, 2.5));
+            List<Skyfish> pack = keep(new java.util.ArrayList<>(Skyfish.place(h.getLevel(), Skyfish.type(Skyfish.Species.SKYRAY), Skyfish.Species.SKYRAY, at, 12)));
+            var p = h.makeMockServerPlayerInLevel();
+            p.setPos(at);
+            int[] near = {0};
+            double[] gone = {0};
+            Vec3[] was = {middle(pack)};
+            h.runAfterDelay(90, () -> every(h, 10, 31, () -> {
+                p.setPos(at);
+                p.startFallFlying();
+                Vec3 now = middle(pack);
+                gone[0] += now.distanceTo(was[0]);
+                was[0] = now;
+                if (now.distanceTo(at) < 8) near[0]++;
+            }, () -> {
+                h.assertTrue(near[0] < 20, "the pack hung round the glider in " + near[0] + " of 31 looks");
+                h.assertTrue(gone[0] > 30, "it went only " + gone[0] + " blocks on its way");
+                pack.forEach(Entity::discard);
+                p.discard();
+                done(h);
+            }));
+        });
+    }
+
+    /** Glide into a giant from the side or from over it, and it throws you up with your wings still open; sneak and you pass. */
+    @GameTest(template = "empty5", batch = "skygiant2", timeoutTicks = 100)
+    public static void aGiantPuffwispThrowsAGliderBackUp(GameTestHelper h) {
+        Puffwisp w = keep(SkyFlyers.drift(h.getLevel(), h.absoluteVec(new Vec3(2.5, 30, 2.5)), 1, 1)).get(0);
+        w.setNoAi(true);
+        var p = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        AABB b = w.getBoundingBox();
+        for (double[] at : new double[][] {{b.minX - 0.1, b.minY + b.getYsize() * 0.7}, {w.getX(), b.maxY - 0.2}}) {
+            p.setPos(at[0], at[1], w.getZ());
+            p.setYRot(-90);
+            p.setDeltaMovement(0.7, -0.1, 0);
+            p.startFallFlying();
+            p.setShiftKeyDown(false);
+            h.assertTrue(w.bounces(p), "a glider at " + p.position().subtract(w.position()) + " passes through");
+            Vec3 v = Puffwisp.thrown(p);
+            h.assertTrue(v.y >= 1.2 && v.x >= SkyFlyersConfig.glideBounceSpeed() - 1e-6 && Math.abs(v.z) < 1e-3, "it is thrown " + v);
+            p.setDeltaMovement(v);
+            h.assertTrue(!w.bounces(p) && p.isFallFlying(), "it is caught again on its way out, or its wings closed");
+            // Hands off, the throw takes them well over the sac.
+            double up = 0, most = 0;
+            for (int t = 0; t < 100; t++) {
+                v = glide(v, new Vec3(1, 0, 0));
+                most = Math.max(most, up += v.y);
+            }
+            h.assertTrue(most > 15, "it lifts a glider only " + most + " blocks");
+            p.setDeltaMovement(0.7, -0.1, 0);
+            p.setShiftKeyDown(true);
+            h.assertTrue(!w.bounces(p), "sneaking does not let a glider through");
+        }
+        w.discard();
+        h.succeed();
+    }
+
+    // ---- migration ----
+
+    /** Two straight stretches of route, end to end, running east from the test, {@code up} over it. */
+    private static MigrationRoute stretch(GameTestHelper h, int which, double length, double up) {
+        double[][] pts = new double[6][];
+        Vec3 c = h.absoluteVec(new Vec3(-8, up, 2.5));
+        for (int i = 0; i < pts.length; i++) pts[i] = new double[] {c.x + (which + i / 5.0) * length, c.y, c.z};
+        return new MigrationRoute(pts, false);
+    }
+
+    @GameTest(template = "empty5", batch = "migration", timeoutTicks = 300)
+    public static void aMigratingSchoolFollowsItsRouteFromLegToLeg(GameTestHelper h) {
+        inOpenSky(h, () -> {
+            var a = stretch(h, 0, 20, 30);
+            var b = stretch(h, 1, 40, 30);
+            // the second starts where the first ends
+            double[][] on = b.points();
+            for (double[] p : on) p[0] -= 20;
+            List<Skyfish> all = keep(Skyfish.migrate(h.getLevel(), Skyfish.Species.SKYRAY, leg -> leg == 3 ? a : leg == 4 ? b : null, 3.3, 0.4, 12));
+            h.assertTrue(all.size() == 12 && all.stream().allMatch(Skyfish::migrating), "only " + all.size() + " set out");
+            Vec3 from = middle(all);
+            h.runAfterDelay(80, () -> {
+                Vec3 to = middle(all);
+                h.assertTrue(to.x - from.x > 0.4 * 80 * 0.6, "in 80 ticks it went only " + (to.x - from.x) + " blocks along its route");
+                h.assertTrue(Math.abs(to.y - from.y) < 3 && Math.abs(to.z - from.z) < 3, "it strayed from its route to " + to.subtract(from));
+                h.assertTrue(farthest(all, to) < 16, "the skein is " + farthest(all, to) + " blocks wide");
+                all.forEach(Entity::discard);
+                done(h);
+            });
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "migration2", timeoutTicks = 300)
+    public static void aMigratingSchoolIsLetGoWhereTheTickingWorldEnds(GameTestHelper h) {
+        inOpenSky(h, () -> {
+            var a = stretch(h, 0, 400, 30);
+            List<Skyfish> all = Skyfish.migrate(h.getLevel(), Skyfish.Species.SKYRAY, leg -> a, 0.05, 1.5, 6);
+            h.assertTrue(all.size() == 6, "only " + all.size() + " set out");
+            all.get(0).setPersistenceRequired();
+            h.succeedWhen(() -> {
+                h.assertTrue(all.stream().skip(1).allMatch(Entity::isRemoved), "wild rays are left at the edge of the world");
+                h.assertTrue(!all.get(0).isRemoved() && !all.get(0).migrating(), "the kept one went with them");
+                all.get(0).discard();
+                hold(h, false);
+            });
+        });
+    }
+
+    /** Its players gone (teleported off, logged out), none of a school ticks any more: it must not stay in memory for good. */
+    @GameTest(template = "empty5", batch = "migration3", timeoutTicks = 400)
+    public static void aSchoolWhoseChunksUnloadIsLetGo(GameTestHelper h) {
+        inOpenSky(h, () -> {
+            var a = stretch(h, 0, 400, 30);
+            List<Skyfish> all = Skyfish.migrate(h.getLevel(), Skyfish.Species.SKYRAY, leg -> a, 0.11, 0.01, 6); // off the test's own chunk, which stays loaded
+            h.assertTrue(all.size() == 6, "only " + all.size() + " set out");
+            hold(h, false);
+            h.succeedWhen(() -> h.assertTrue(all.stream().allMatch(Entity::isRemoved), all.stream().filter(f -> !f.isRemoved()).count() + " are left in the unloaded sky"));
+        });
+    }
+
+    /** Where a line has no way on, its schools don't hang at the waypoint for good. */
+    @GameTest(template = "empty5", batch = "migration4", timeoutTicks = 300)
+    public static void aSchoolIsLetGoWhereItsLineEnds(GameTestHelper h) {
+        inOpenSky(h, () -> {
+            var a = stretch(h, 0, 20, 30);
+            List<Skyfish> all = Skyfish.migrate(h.getLevel(), Skyfish.Species.SKYRAY, new Migrations.Track() {
+                @Override
+                public MigrationRoute leg(long leg) {
+                    return leg == 0 ? a : null;
+                }
+
+                @Override
+                public boolean ends(long leg) {
+                    return leg == 1;
+                }
+            }, 0.5, 0.5, 6);
+            h.assertTrue(all.size() == 6, "only " + all.size() + " set out");
+            h.succeedWhen(() -> {
+                h.assertTrue(all.stream().allMatch(Entity::isRemoved), "they hang at the end of the line");
+                hold(h, false);
+            });
+        });
+    }
+
+    /** Vanilla's own glide with the current on top: hands off, it bears a player along level; looking away lets them go. */
+    @GameTest(template = "empty5")
+    public static void aCurrentCarriesAGlider(GameTestHelper h) {
+        var lane = MigrationConfig.lane(MigrationMap.Kind.FLYWAY);
+        Vec3 way = new Vec3(1, 0, 0), at = new Vec3(0, -4, 3), v = new Vec3(0.3, -0.2, 0);
+        for (float pitch : new float[] {0, 10, -10}) {
+            at = new Vec3(0, -4, 3);
+            v = new Vec3(0.3, -0.2, 0);
+            Vec3 look = Vec3.directionFromRotation(pitch, -90);
+            for (int t = 0; t < 400; t++) {
+                v = Slipstream.borne(glide(v, look), look, way, new Vec3(0, -at.y, -at.z), lane);
+                at = at.add(v);
+                h.assertTrue(Math.hypot(at.y, at.z) < lane.radius(), "looking " + pitch + " down, after " + t + " ticks they fell out of the current, at " + at);
+            }
+            h.assertTrue(at.x > 300, "in 20 seconds it carried them only " + at.x + " blocks");
+            h.assertTrue(v.length() <= SkyFlyersConfig.skyrayPushMax(), "it is faster than flying with the rays: " + v.length());
+        }
+        for (Vec3 look : List.of(new Vec3(-1, 0, 0), new Vec3(0, 0, 1), Vec3.directionFromRotation(60, -90)))
+            h.assertTrue(Slipstream.borne(v, look, way, Vec3.ZERO, lane).equals(v), "it holds a player who looks " + look);
+        h.succeed();
+    }
+
+    /** The current of a Skylance climb takes a glider up it, however steep it gets. */
+    @GameTest(template = "empty5")
+    public static void aClimbCarriesAGliderUp(GameTestHelper h) {
+        var lane = MigrationConfig.lane(MigrationMap.Kind.CLIMB);
+        double slope = 0.45, l = Math.hypot(1, slope);
+        Vec3 way = new Vec3(1 / l, slope / l, 0), look = Vec3.directionFromRotation(-15, -90), at = new Vec3(0, -3, 2), v = new Vec3(0.4, -0.1, 0);
+        for (int t = 0; t < 300; t++) {
+            double along = at.dot(way);
+            v = Slipstream.borne(glide(v, look), look, way, way.scale(along).subtract(at), lane);
+            at = at.add(v);
+            h.assertTrue(at.subtract(way.scale(at.dot(way))).length() < lane.radius(), "after " + t + " ticks they fell out of the climb, at " + at);
+        }
+        h.assertTrue(at.y > 60, "in 15 seconds it took them up only " + at.y + " blocks");
+        h.succeed();
+    }
+
+    /** Whoever falls into an undertow at any speed is caught, borne along it, and let down gently when they sneak. */
+    @GameTest(template = "empty5")
+    public static void anUndertowCatchesAFallingPlayer(GameTestHelper h) {
+        var lane = MigrationConfig.lane(MigrationMap.Kind.UNDERTOW);
+        Vec3 way = new Vec3(1, 0, 0);
+        for (double fall : new double[] {0.5, 1.5, 3, 3.9}) {
+            Vec3 at = new Vec3(0, lane.radius() - 0.1, 0), v = new Vec3(0, -fall, 0);
+            for (int t = 0; t < 200; t++) {
+                v = Slipstream.swept(v.add(0, -0.08, 0).multiply(0.91, 0.98, 0.91), way, new Vec3(0, -at.y, 0), lane);
+                at = at.add(v);
+                h.assertTrue(Math.abs(at.y) < lane.radius(), "falling at " + fall + " they went through it, to " + at);
+            }
+            h.assertTrue(at.x > 60, "in 10 seconds it bore them only " + at.x + " blocks");
+            for (int t = 0; t < 40; t++) v = Slipstream.ease(v.add(0, -0.08, 0).multiply(0.91, 0.98, 0.91));
+            h.assertTrue(v.y < -0.1 && v.y > -0.4, "let go, they fall at " + v.y);
+        }
+        h.succeed();
+    }
+
+    /** On a shoal an undertow passes over, a jump or a step down is the player's own; a real fall is caught and held till they land. */
+    @GameTest(template = "empty5")
+    public static void anUndertowLeavesAJumperAlone(GameTestHelper h) {
+        for (double down : new double[] {0, 1, 1.5}) {
+            double y = 0;
+            for (double v = 0.42; y > -down || v > 0; v = (v - 0.08) * 0.98) {
+                h.assertTrue(!Slipstream.caught(false, new Vec3(0, v, 0)), "a jump that lands " + down + " lower is taken at " + v);
+                y += v;
+            }
+        }
+        double y = 0, v = 0;
+        while (!Slipstream.caught(false, new Vec3(0, v, 0))) {
+            v = (v - 0.08) * 0.98;
+            y += v;
+            h.assertTrue(y > -8, "a fall of " + -y + " blocks is not caught");
+        }
+        h.assertTrue(Slipstream.caught(true, Vec3.ZERO), "once caught they are let slip");
+        h.succeed();
+    }
+
+    /** LivingEntity.travel's elytra flight (1.21.1), with gravity 0.08. */
+    private static Vec3 glide(Vec3 v, Vec3 look) {
+        double pitch = -Math.asin(look.y), flat = look.horizontalDistance(), speed = v.horizontalDistance(), c = Math.cos(pitch);
+        c = c * c * Math.min(1, look.length() / 0.4);
+        v = v.add(0, 0.08 * (-1 + c * 0.75), 0);
+        if (v.y < 0 && flat > 0) {
+            double d = v.y * -0.1 * c;
+            v = v.add(look.x * d / flat, d, look.z * d / flat);
+        }
+        if (pitch < 0 && flat > 0) {
+            double d = speed * -Math.sin(pitch) * 0.04;
+            v = v.add(-look.x * d / flat, d * 3.2, -look.z * d / flat);
+        }
+        if (flat > 0) v = v.add((look.x / flat * speed - v.x) * 0.1, 0, (look.z / flat * speed - v.z) * 0.1);
+        return v.multiply(0.99, 0.98, 0.99);
+    }
+
+    @GameTest(template = "empty5")
+    public static void routesReachTheClientWhole(GameTestHelper h) {
+        var route = stretch(h, 0, 300, 90);
+        var v = new Migrations.View(List.of(
+                new Migrations.Shown(MigrationMap.Kind.FLYWAY, route)));
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        Migrations.View.STREAM_CODEC.encode(buf, v);
+        var back = Migrations.View.STREAM_CODEC.decode(buf).routes().get(0);
+        h.assertTrue(!back.route().closed() && Math.abs(back.route().length() - 300) < 1, "it came out " + back.route().length() + " blocks long");
+        h.assertTrue(Migrations.vec(back.route().point(0.5)).distanceTo(Migrations.vec(route.point(0.5))) < 0.3, "it came out elsewhere");
+        h.succeed();
     }
 
     // ---- wandering Liths ----

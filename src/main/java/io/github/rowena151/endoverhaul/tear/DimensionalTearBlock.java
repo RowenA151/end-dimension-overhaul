@@ -2,15 +2,14 @@ package io.github.rowena151.endoverhaul.tear;
 
 import com.mojang.serialization.MapCodec;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -103,7 +102,7 @@ public class DimensionalTearBlock extends Block {
         Vec3 by = axis == Direction.Axis.Z ? new Vec3(0, 0, d) : new Vec3(d, 0, 0);
         if (!clear(level, p, by)) return false;
         p.teleportRelative(by.x, 0, by.z); // relative: keeps the player's speed, gliders included
-        level.playSound(null, p.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.3F, 1.8F);
+        level.playSound(null, p.blockPosition(), ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 0.3F, 1.3F);
         SKIPS.put(p.getUUID(), new Skip(level.dimension(), by, level.getGameTime() + EndOverhaulConfig.tearCorrectTicks()));
         return true;
     }
@@ -147,7 +146,7 @@ public class DimensionalTearBlock extends Block {
             Vec3 back = en.getValue().by().reverse();
             if (clear(level, p, back)) {
                 p.teleportRelative(back.x, 0, back.z);
-                level.playSound(null, p.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.2F, 2.0F);
+                level.playSound(null, p.blockPosition(), ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 0.2F, 1.3F);
             }
         }
     }
@@ -160,7 +159,7 @@ public class DimensionalTearBlock extends Block {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource r) {
         if (r.nextInt(4) == 0)
-            level.addParticle(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5 + (r.nextDouble() - 0.5) * 0.3, pos.getY() + r.nextDouble(),
+            level.addParticle(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), pos.getX() + 0.5 + (r.nextDouble() - 0.5) * 0.3, pos.getY() + r.nextDouble(),
                     pos.getZ() + 0.5 + (r.nextDouble() - 0.5) * 0.3, 0, 0.02, 0);
     }
 }

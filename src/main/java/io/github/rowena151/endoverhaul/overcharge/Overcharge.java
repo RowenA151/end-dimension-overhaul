@@ -3,17 +3,16 @@ package io.github.rowena151.endoverhaul.overcharge;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.enchant.VoidEnchanting;
 import io.github.rowena151.endoverhaul.registry.ModOvercharge;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
@@ -99,8 +98,8 @@ public final class Overcharge {
         stack.set(ModOvercharge.CHARGE.get(), new Charge(uses, uses, id, rune, levels >= cap, glint));
         stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
         if (!free) player.giveExperienceLevels(-levels);
-        level.playSound(null, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.0F, 0.6F);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1.0, player.getZ(), 40, 0.4, 0.6, 0.4, 0.08);
+        level.playSound(null, player.blockPosition(), ModSounds.OVERCHARGE_START.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), player.getX(), player.getY() + 1.0, player.getZ(), 40, 0.4, 0.6, 0.4, 0.08);
         return Component.translatable("message.endoverhaul.overcharge.done", levels, uses);
     }
 
@@ -128,7 +127,7 @@ public final class Overcharge {
         drain(stack);
         // PERMANENT: only a charge taken at the cap settles, or 1-level charges would farm enchantment levels.
         if (EndOverhaulConfig.overchargeMode() == EndOverhaulConfig.OverchargeMode.PERMANENT && c.capped() && holder != null) settle(stack, c, holder);
-        if (holder != null) holder.level().playSound(null, holder.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.8F, 1.2F);
+        if (holder != null) holder.level().playSound(null, holder.blockPosition(), ModSounds.OVERCHARGE_END.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
         return true;
     }
 

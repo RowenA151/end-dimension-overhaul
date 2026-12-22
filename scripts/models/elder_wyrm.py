@@ -25,8 +25,11 @@ import math
 import os
 import sys
 
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import serpent_death
 from animlib import TAU, bump, env, fresh, sn, write  # noqa: E402
+from detail_kit import eye
 from mobgen import Material, Model, clamp, mix  # noqa: E402
 
 M = "elder_wyrm"
@@ -181,7 +184,8 @@ RIDGE = Material((178, 162, 210), fn=ridge_fn)
 FRILL = Material((170, 200, 220), fn=frill_fn)
 HORN = Material((230, 222, 200), fn=horn_fn)
 SADDLE_M = Material((112, 92, 146), fn=saddle_fn)
-EYE = Material((150, 255, 236), var=0, edge=0, glow=(150, 255, 236, 255))
+EYE = eye((110, 236, 214), (206, 255, 246), slit=(24, 20, 44), seed=9)
+TONGUE = Material((196, 114, 196), var=6, edge=0)
 DARK = Material((58, 46, 80), var=4, edge=0.1)
 MOUTH = Material((150, 70, 120), var=6)
 TOOTH = Material((246, 240, 228), var=3, edge=0)
@@ -416,41 +420,50 @@ def build():
     h.cube((-1.9, hy + 1.6, zh - 12.8), (3.8, 0.8, 5.2), SCALES_DIM)            # ridge of the snout
     h.cube((-4.1, hy + 1.6, zh - 7.6), (2.6, 1.3, 4.0), SCALES_DIM)             # brows
     h.cube((1.5, hy + 1.6, zh - 7.6), (2.6, 1.3, 4.0), SCALES_DIM)
-    h.cube((-4.0, hy + 0.2, zh - 6.4), (0.4, 1.2, 1.8), EYE)                    # eyes
-    h.cube((3.6, hy + 0.2, zh - 6.4), (0.4, 1.2, 1.8), EYE)
-    h.cube((-1.6, hy + 1.0, zh - 13.5), (0.9, 0.7, 0.4), DARK)                  # nostrils
-    h.cube((0.7, hy + 1.0, zh - 13.5), (0.9, 0.7, 0.4), DARK)
+    for side, sx in (("left", 1), ("right", -1)):                               # eyes, on bones of their own so they can shut
+        e = m.bone("eye_%s" % side, h, (sx * 3.8, hy + 0.7, zh - 5.6))
+        e.cube((3.6 if sx > 0 else -4.1, hy - 0.1, zh - 6.9), (0.5, 1.7, 2.8), EYE)
+    h.cube((-1.5, hy - 0.9, zh - 14.5), (3.0, 2.0, 1.3), SCALES_DIM)            # a narrower nose before the blunt snout
+    h.cube((-1.1, hy + 0.9, zh - 14.2), (2.2, 0.6, 2.6), RIDGE, rotation=(10, 0, 0), pivot=(0, hy + 1.2, zh - 12.6))
+    for sx in (1, -1):
+        h.cube((1.5 if sx > 0 else -2.0, hy - 2.4, zh - 13.9), (0.5, 1.6, 0.6), TOOTH)
+    h.cube((-1.3, hy + 0.1, zh - 14.7), (0.7, 0.6, 0.4), DARK)                  # nostrils
+    h.cube((0.6, hy + 0.1, zh - 14.7), (0.7, 0.6, 0.4), DARK)
     for side, sx in (("left", 1), ("right", -1)):
         hb = m.bone("horn_%s" % side, h, (sx * 2.6, hy + 2.6, zh - 3.0), rotation=(28, sx * 18, 0))
         x0 = sx * 2.6 - 0.8
         hb.cube((x0, hy + 2.2, zh - 3.0), (1.6, 1.6, 6.0), HORN)
-        hb.cube((x0 + 0.2, hy + 2.4, zh + 2.6), (1.2, 1.2, 4.6), HORN, rotation=(-16, 0, 0), pivot=(x0 + 0.8, hy + 3.0, zh + 2.6))
-        hb.cube((x0 + 0.35, hy + 3.4, zh + 6.6), (0.9, 0.9, 3.6), HORN, rotation=(-34, 0, 0), pivot=(x0 + 0.8, hy + 3.6, zh + 6.8))
+        hb.cube((x0 + 0.2, hy + 2.4, zh + 2.6), (1.2, 1.2, 4.6), HORN, rotation=(16, 0, 0), pivot=(x0 + 0.8, hy + 3.0, zh + 2.6))
+        hb.cube((x0 + 0.35, hy + 3.65, zh + 6.6), (0.9, 0.9, 3.6), HORN, rotation=(34, 0, 0), pivot=(x0 + 0.8, hy + 4.1, zh + 6.9))
         hb.cube((x0 + 0.3, hy + 3.2, zh + 0.6), (1.0, 2.8, 1.0), HORN, rotation=(-20, 0, 0), pivot=(x0 + 0.8, hy + 3.2, zh + 1.0))  # tine
         cf = m.bone("cheek_frill_%s" % side, h, (sx * 3.8, hy, zh - 2.0))
         for j, (dy, ln) in enumerate(((1.4, 5.2), (0.0, 6.2), (-1.4, 4.8))):
             cf.cube((sx * 3.8 - 0.2, hy + dy - 0.6, zh - 2.4), (0.4, 1.4, ln), FRILL,
-                    rotation=(j * 12 - 12, sx * 30, 0), pivot=(sx * 3.8, hy + dy, zh - 2.4))
+                    rotation=(12 - j * 12, sx * 30, 0), pivot=(sx * 3.8, hy + dy, zh - 2.4))
         for j, (yy, zz, ln, tilt) in enumerate(((hy - 1.0, zh - 12.6, 6.0, 20), (hy - 0.4, zh - 10.4, 4.6, 8))):
             wb = m.bone("whisker_%s%s" % (side, "" if j == 0 else "_2"), h, (sx * 2.8, yy, zz))
             xw = sx * 2.8 if sx > 0 else sx * 2.8 - ln
-            wb.cube((xw, yy - 0.2, zz - 0.2), (ln, 0.4, 0.4), WHISK, rotation=(0, 0, sx * -tilt), pivot=(sx * 2.8, yy, zz))
+            wb.cube((xw, yy - 0.2, zz - 0.2), (ln, 0.4, 0.4), WHISK, rotation=(0, 0, sx * tilt), pivot=(sx * 2.8, yy, zz))
             w2 = m.bone("whisker_%s%s_tip" % (side, "" if j == 0 else "_2"), wb,
                         (sx * (2.8 + ln * math.cos(math.radians(tilt))), yy - ln * math.sin(math.radians(tilt)), zz))
             x2, y2 = w2.pivot[0], w2.pivot[1]
             w2.cube((x2 if sx > 0 else x2 - ln * 0.8, y2 - 0.15, zz - 0.15), (ln * 0.8, 0.3, 0.3), WHISK,
-                    rotation=(0, 0, sx * -tilt * 1.6), pivot=(x2, y2, zz))
+                    rotation=(0, 0, sx * tilt * 1.6), pivot=(x2, y2, zz))
     cr = m.bone("head_crest", h, (0, hy + 3.4, zh - 4.0))
     for j, ang in enumerate((-30, -15, 0, 15, 30)):
         ln = 6.5 - abs(j - 2) * 1.0
-        cr.cube((-0.25, hy + 3.0, zh - 4.0), (0.5, 0.6, ln), FRILL, rotation=(-24 - abs(j - 2) * 6, ang, 0), pivot=(0, hy + 3.2, zh - 4.0))
-    cr.cube((-0.2, hy + 3.2, zh - 4.2), (0.4, 1.6, 6.0), FRILL, rotation=(-30, 0, 0), pivot=(0, hy + 3.2, zh - 4.0))
+        cr.cube((-0.25, hy + 3.0, zh - 4.0), (0.5, 0.6, ln), FRILL, rotation=(40 - abs(j - 2) * 6, ang, 0), pivot=(0, hy + 3.2, zh - 4.0))
+    cr.cube((-0.2, hy + 3.2, zh - 4.2), (0.4, 1.6, 6.0), FRILL, rotation=(30, 0, 0), pivot=(0, hy + 3.2, zh - 4.0))
     j = m.bone("jaw", h, (0, hy - 1.6, zh - 1.0))
     j.cube((-2.6, hy - 3.6, zh - 13.0), (5.2, 1.8, 11.6), SCALES_DIM)
     j.cube((-2.2, hy - 1.9, zh - 12.6), (4.4, 0.3, 10.6), MOUTH)
     for zz in (-12.4, -10.2, -8.0):
         j.cube((2.0, hy - 1.9, zh + zz), (0.4, 0.8, 0.5), TOOTH)
         j.cube((-2.4, hy - 1.9, zh + zz), (0.4, 0.8, 0.5), TOOTH)
+    tg = m.bone("tongue", j, (0, hy - 1.6, zh - 4.0))    # a forked tongue, inside the mouth until a clip slides it out
+    tg.cube((-0.5, hy - 1.62, zh - 11.8), (1.0, 0.3, 7.0), TONGUE)
+    for sx in (1, -1):
+        tg.cube((0 if sx > 0 else -0.5, hy - 1.6, zh - 13.7), (0.5, 0.26, 2.2), TONGUE, rotation=(0, -16 * sx, 0), pivot=(0, hy - 1.5, zh - 11.7))
     bd = m.bone("beard", j, (0, hy - 3.6, zh - 9.0))
     for k2, xx in enumerate((-1.6, -0.5, 0.6)):
         bd.cube((xx, hy - 3.6 - 4.2 + k2 * 0.4, zh - 9.6 + k2 * 0.7), (1.0, 4.2 - k2 * 0.6, 0.4), WHISK, rotation=(18, 0, 0), pivot=(xx, hy - 3.6, zh - 9.6))
@@ -526,10 +539,38 @@ def lifted(b, root_y):
     return b
 
 
+# ------------------------------------------------------------------ the face
+def lids(b, shut):
+    """Eyes shut by shut(t) (0 open .. 1 shut); the life layer's blinks go on top."""
+    for side in ("left", "right"):
+        b["eye_" + side] = {"scale": lambda t: [1, 1 - 0.86 * min(1.0, max(0.0, shut(t))), 1]}
+    return b
+
+
+def awake(b):
+    """Eyes held open: for clips that play over the coil, which shuts them."""
+    return lids(b, lambda t: 0.0)
+
+
+def flick(b, out, reach, jaw=None):
+    """The forked tongue slid out by out(t) (0 in the mouth .. 1 out, quivering up and down), the jaw parting for it."""
+    b["tongue"] = {"position": lambda t: [0, 0, -reach * out(t)],
+                   "rotation": lambda t: [out(t) * (4 + 11 * math.sin(TAU * t * 7)), 0, 0]}
+    f = b.get("jaw", {}).get("rotation", lambda t: [0, 0, 0])
+    b["jaw"] = {"rotation": lambda t: [f(t)[0] + 7 * out(t), 0, 0]}
+    return b
+
+
+def tastes(*at):
+    """Tongue flicks at the given times: out quickly, a quiver, back in."""
+    return lambda t: sum(env(0.55, 0.2, 0.25, start=a, end=a + 0.55)(t) for a in at)
+
+
 def hover():
     """Hanging in the air: a slow lazy wave, legs half tucked and paddling, fins fanning, throat swelling with breath."""
     L = 6.0
-    return clip(L, lifted(flight(L, 3.2, paddle=10, tuck=0.7, fin=12, jaw=1.4, bob=0.8, whisk=8, crest=5, neck_lift=6, throat=0.12), 3))
+    b = flight(L, 3.2, paddle=10, tuck=0.7, fin=12, jaw=1.4, bob=0.8, whisk=8, crest=5, neck_lift=6, throat=0.12)
+    return clip(L, lifted(flick(b, tastes(1.8, 2.5), 5.0), 3))
 
 
 def ridden():
@@ -647,7 +688,7 @@ def coil_pose(L):
 def coil():
     """At rest on the ground: coiled, breathing slowly, the tail tip twitching now and then."""
     L = 6.0
-    return clip(L, coil_pose(L))
+    return clip(L, lids(coil_pose(L), lambda t: 0.9))
 
 
 def ease(u):
@@ -692,28 +733,21 @@ def land():
     for name, sx, i in FINS:
         f = b[name]["rotation"]
         b[name]["rotation"] = lambda t, f=f, sx=sx: [f(t)[0], f(t)[1], f(t)[2] + sx * 30 * bump(0.6, 0.4)(t)]
-    return clip(L, b, loop=False)
+    return clip(L, lids(b, lambda t: 0.9 * ease((t - 1.5) / 0.6)), loop=False)
 
 
 def death():
-    """Its breath gives out: a long shudder, the head drops, the body sags and uncoils onto the ground, fins limp."""
-    L = 2.8
-    sag = lambda t: ease(t / 1.6)
-    sh = lambda t: math.exp(-t * 2.5) * math.sin(TAU * t * 5)
-    b = {"root": {"position": lambda t: [0, GROUND - 0.6 - 3 * sag(t) * 0 + 3 * (1 - sag(t)), 0], "rotation": lambda t: [0, 0, 70 * ease((t - 0.8) / 1.4)]}}
-    for i, bone in enumerate(BODY):
-        b[bone] = {"rotation": lambda t, i=i: [0, K * (10 * sh(t - 0.04 * K * i) + 8 * sag(t) * math.sin(i * K * 0.9)), 0]}
-    b["neck_1"] = {"rotation": lambda t: [18 * sag(t), 10 * sh(t), 0]}
-    b["neck_2"] = {"rotation": lambda t: [14 * sag(t), 0, 0]}
-    b["head"] = {"rotation": lambda t: [18 * sag(t), 0, 14 * sh(t)]}
-    b["jaw"] = {"rotation": lambda t: [22 * bump(0.6, 0.4)(t) + 10 * sag(t), 0, 0]}
+    """Its breath gives out (see serpent_death): slower and heavier than the Wyrm's, fins and beard limp."""
+    b, limp, shudder = serpent_death.fall(BODY, ["neck_1", "neck_2"], axis=8.5, flank=5.0, droop=6, curve=80, roll_at=0.6, roll_for=1.1)
     for name, sx, i in FINS:
-        b[name] = {"rotation": lambda t, sx=sx: [0, 0, -sx * 30 * sag(t)]}
-    for leg, foot, _ in LEGS:
-        b[leg] = {"rotation": lambda t: [60 * sag(t), 0, 0]}
+        b[name] = {"rotation": lambda t, sx=sx, i=i: [0, 0, sx * (24 * shudder(t, 0.3 * i) - 26 * limp(t, 0.2))]}
+    for leg, foot, ph in LEGS:
+        b[leg] = {"rotation": lambda t, ph=ph: [20 + 36 * limp(t) + 20 * shudder(t, TAU * ph), 0, 0]}
+        b[foot] = {"rotation": lambda t, ph=ph: [-10 + 30 * limp(t, 0.1), 0, 0]}
     for name, sx in WHISKERS:
-        b[name] = {"rotation": lambda t, sx=sx: [30 * sag(t), sx * 20, 0]}
-    return clip(L, b, loop="hold")
+        b[name] = {"rotation": lambda t, sx=sx: [10 * limp(t, 0.3), sx * (14 * shudder(t, 1) - 62 * limp(t, 0.3)), 0]}
+    b["beard"] = {"rotation": lambda t: [8 + 20 * limp(t, 0.3), 0, 0]}
+    return clip(2.8, lids(b, lambda t: ease((t - 1.0) / 1.0)), loop="hold")
 
 
 # ------------------------------------------------------------------ actions over the base pose
@@ -722,25 +756,25 @@ def eat():
     swallows, the throat bulging down the neck."""
     L = 1.6
     e = env(L, 0.25, 0.3)
-    return clip(L, {"neck_1": {"rotation": lambda t: [-10 * e(t), 26 * e(t), 0]},
+    return clip(L, awake({"neck_1": {"rotation": lambda t: [-10 * e(t), 26 * e(t), 0]},
                     "neck_2": {"rotation": lambda t: [-14 * e(t), 34 * e(t), 0]},
                     "head": {"rotation": lambda t: [16 * e(t), 30 * e(t), 10 * e(t)]},
                     "jaw": {"rotation": lambda t: [26 * bump(0.35, 0.15)(t) + 7 * max(0.0, math.sin(TAU * t * 4)) * env(L, 0.4, 0.2, start=0.5)(t), 0, 0]},
                     "throat": {"scale": lambda t: [1 + 0.3 * bump(1.25, 0.2)(t), 1 + 0.4 * bump(1.25, 0.2)(t), 1]},
                     "cheek_frill_right": {"rotation": lambda t: [0, -14 * e(t), 0]},
-                    "cheek_frill_left": {"rotation": lambda t: [0, 14 * e(t), 0]}}, loop=False)
+                    "cheek_frill_left": {"rotation": lambda t: [0, 14 * e(t), 0]}}), loop=False)
 
 
 def refuse():
     """No breath here: it turns its head away with a snort and a shake, frills flattened."""
     L = 1.2
     e = env(L, 0.15, 0.3)
-    return clip(L, {"neck_2": {"rotation": lambda t: [-6 * e(t), -24 * e(t), 0]},
+    return clip(L, awake({"neck_2": {"rotation": lambda t: [-6 * e(t), -24 * e(t), 0]},
                     "head": {"rotation": lambda t: [-10 * e(t), -18 * e(t) + 10 * math.sin(TAU * t * 3) * e(t), 8 * math.sin(TAU * t * 3) * e(t)]},
                     "jaw": {"rotation": lambda t: [8 * bump(0.3, 0.12)(t), 0, 0]},
                     "cheek_frill_right": {"rotation": lambda t: [0, 26 * e(t), 0]},
                     "cheek_frill_left": {"rotation": lambda t: [0, -26 * e(t), 0]},
-                    "head_crest": {"rotation": lambda t: [16 * e(t), 0, 0]}}, loop=False)
+                    "head_crest": {"rotation": lambda t: [16 * e(t), 0, 0]}}), loop=False)
 
 
 def tame():
@@ -762,7 +796,7 @@ def tame():
         b[name] = {"rotation": lambda t, sx=sx: [0, 0, sx * 28 * e(t)]}
     for s, _ in CRESTS:
         b[s] = {"rotation": lambda t: [-20 * e(t), 0, 0]}
-    return clip(L, b, loop=False)
+    return clip(L, lids(b, lambda t: 0.8 * bump(2.2, 0.6)(t)), loop=False)
 
 
 def hurt():
@@ -776,7 +810,7 @@ def hurt():
          "cheek_frill_left": {"rotation": lambda t: [0, -24 * e(t), 0]}}
     for i, bone in enumerate(BODY):
         b[bone] = {"rotation": lambda t, i=i: [0, K * 8 * bump(0.18 + 0.03 * K * i, 0.15)(t), 0]}
-    return clip(L, b, loop=False)
+    return clip(L, lids(b, e), loop=False)
 
 
 def look_around():
@@ -784,12 +818,12 @@ def look_around():
     L = 3.6
     e = env(L, 0.15, 0.2)
     look = lambda t: 40 * math.sin(TAU * t / L) * e(t)
-    return clip(L, {"neck_1": {"rotation": lambda t: [-4 * e(t), look(t) * 0.25, 0]},
+    return clip(L, flick(awake({"neck_1": {"rotation": lambda t: [-4 * e(t), look(t) * 0.25, 0]},
                     "neck_2": {"rotation": lambda t: [-4 * e(t), look(t) * 0.3, 0]},
                     "head": {"rotation": lambda t: [-4 * e(t), look(t) * 0.45, 6 * math.sin(TAU * t / L) * e(t)]},
                     "head_crest": {"rotation": lambda t: [-14 * e(t), 0, 0]},
                     "cheek_frill_right": {"rotation": lambda t: [0, -12 * e(t), 0]},
-                    "cheek_frill_left": {"rotation": lambda t: [0, 12 * e(t), 0]}}, loop=False)
+                    "cheek_frill_left": {"rotation": lambda t: [0, 12 * e(t), 0]}}), tastes(0.85, 2.5), 5.0), loop=False)
 
 
 def shake():
@@ -806,7 +840,7 @@ def shake():
         b[bone] = {"rotation": lambda t, i=i: [0, K * 7 * (1 + 0.1 * K * i) * sh(t, 0.1 + 0.06 * K * i), K * 4 * sh(t, 0.12 + 0.06 * K * i)]}
     for name, sx, i in FINS:
         b[name] = {"rotation": lambda t, sx=sx, i=i: [0, 0, sx * 25 * abs(sh(t, 0.1 + 0.06 * K * i))]}
-    return clip(L, b, loop=False)
+    return clip(L, lids(b, env(L, 0.08, 0.3, end=1.0)), loop=False)
 
 
 def main():

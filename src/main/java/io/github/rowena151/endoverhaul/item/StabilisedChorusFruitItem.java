@@ -1,10 +1,10 @@
 package io.github.rowena151.endoverhaul.item;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -36,8 +36,8 @@ public class StabilisedChorusFruitItem extends TooltipItem {
                 eater.resetFallDistance();
                 if (eater instanceof Player p) p.resetCurrentImpulseContext();
                 level.gameEvent(GameEvent.TELEPORT, from, GameEvent.Context.of(eater));
-                level.playSound(null, from.x, from.y, from.z, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.2F);
-                level.playSound(null, eater.getX(), eater.getY(), eater.getZ(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.2F);
+                level.playSound(null, from.x, from.y, from.z, ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 1.15F);
+                level.playSound(null, eater.getX(), eater.getY(), eater.getZ(), ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 1.15F);
             }
             if (eater instanceof Player p) p.getCooldowns().addCooldown(this, 20);
         }
@@ -79,7 +79,7 @@ public class StabilisedChorusFruitItem extends TooltipItem {
         return s.is(net.minecraft.tags.BlockTags.FIRE) || s.is(net.minecraft.tags.BlockTags.PORTALS) || s.is(net.minecraft.world.level.block.Blocks.COBWEB)
                 || s.is(net.minecraft.world.level.block.Blocks.SWEET_BERRY_BUSH) || s.is(net.minecraft.world.level.block.Blocks.WITHER_ROSE)
                 || s.is(net.minecraft.world.level.block.Blocks.POWDER_SNOW) || s.is(net.minecraft.world.level.block.Blocks.END_PORTAL)
-                || s.is(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get());
+                || s.is(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get()) || s.is(io.github.rowena151.endoverhaul.registry.ModStray.STRAY_DOOR.get());
     }
 
     /** It can see where it is going: nothing solid between its eyes and the spot's head height. */

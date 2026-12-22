@@ -1,6 +1,8 @@
 package io.github.rowena151.endoverhaul.skylife;
 
 import io.github.rowena151.endoverhaul.config.SkyFlyersConfig;
+import io.github.rowena151.endoverhaul.migration.MigrationRoute;
+import io.github.rowena151.endoverhaul.migration.Migrations;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -14,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * One school of skyfish: a point that swims a loop of its own patch of air, which every member keeps station on. It
- * turns away from islands ahead, forms up round a player gliding through its patch, and scatters from what skyfish
+ * turns away from islands ahead, hurries along its own way for a few seconds beside a player who glides with it, and scatters from what skyfish
  * flee. Server only and never saved: it is made again from its members' homes. Moved once a tick by whichever member
  * ticks first.
  */
@@ -25,7 +27,7 @@ final class School {
     /** Seconds ahead on its loop that a school aims. */
     private static final double LEAD = 4;
 
-    final SkyHome home;
+    private SkyHome home;
     final Skyfish.Species species;
     private final double phase;
     private final List<Skyfish> members = new ArrayList<>();
@@ -37,14 +39,107 @@ final class School {
     private ServerPlayer glider;
     private double speed;
     private int nextSlot;
+    /** Seconds of its loop swum so far: it goes by faster while it hurries. */
+    private double swum;
+    /** Since when it has had company (in ticks of the world), and when it next takes an interest in any. */
+    private long companySince = Long.MIN_VALUE, companyFrom = Long.MIN_VALUE;
+    /** Its migration (null: it has none and keeps to its patch): the route, the leg it is on, how far it is (legs, then share of this one) and its own pace. */
+    @Nullable
+    private Migrations.Track track;
+    private MigrationRoute leg;
+    private double gone, pace;
+    /** How far off its route's middle it swims, beside a glider there. */
+    private Vec3 aside = Vec3.ZERO;
+    /** Where its point has been, a spot every {@link #STEP} blocks, the newest at {@link #head}: its fish follow it, so a turn runs through them from the front to the tips. */
+    private final Vec3[] trail = new Vec3[(int) (TRAIL / STEP)];
+    private int head = -1, trailed;
+    private static final double STEP = 0.5, TRAIL = 40;
+    /** How wide its wedge is spread: 1, or down to {@link #CLOSED} where the way between islands is too narrow for it. */
+    private double open = 1;
+    private boolean narrow;
+    private static final double CLOSED = 0.4;
 
     School(SkyHome home, Skyfish.Species species, Vec3 at, double phase) {
         this.home = home;
         this.species = species;
         this.point = at;
         this.phase = phase;
+        this.swum = phase * 100;
         this.heading = new Vec3(Math.cos(phase), 0, Math.sin(phase));
         this.speed = species.speed();
+    }
+
+    /** A school on its migration, {@code at} along {@code track}; null if that leg is not known yet. */
+    @Nullable
+    static School migrating(Skyfish.Species species, Migrations.Track track, double at, double pace) {
+        MigrationRoute leg = track.leg((long) Math.floor(at));
+        if (leg == null) return null;
+        Vec3 p = Migrations.vec(leg.point(at - Math.floor(at)));
+        School s = new School(patch(p), species, p, 0);
+        s.track = track;
+        s.leg = leg;
+        s.gone = at;
+        s.pace = s.speed = pace;
+        s.heading = Migrations.vec(leg.heading(at - Math.floor(at)));
+        return s;
+    }
+
+    /** What a migrating school keeps to when it scatters: the air right round it. */
+    private static SkyHome patch(Vec3 p) {
+        return SkyHome.at(p, 16, 10);
+    }
+
+    boolean migrates() {
+        return track != null;
+    }
+
+    /** The patch of air it keeps to; a migrating school's goes along with it. */
+    SkyHome home() {
+        return home;
+    }
+
+    /** The spot {@code off} the school's point: x back along the way it came, y up, z to the side of the way it swam there. */
+    Vec3 place(Vec3 off) {
+        Vec3 way = way(off.x), at = past(off.x);
+        double flat = Math.max(1e-4, way.horizontalDistance()), side = off.z * open / flat;
+        return at.add(-way.z * side, off.y, way.x * side);
+    }
+
+    /** The way its point swam {@code back} blocks ago, one long. */
+    Vec3 way(double back) {
+        if (back <= 0 || trailed == 0) return heading;
+        Vec3 way = past(back - 1.5).subtract(past(back + 1.5));
+        return way.lengthSqr() < 1e-4 ? heading : way.normalize();
+    }
+
+    /** Where its point was {@code back} blocks ago (less than none: where it is going). */
+    private Vec3 past(double back) {
+        if (back <= 0 || trailed == 0) return point.subtract(heading.scale(back));
+        double since = point.distanceTo(trail[head]);
+        if (back <= since) return point.lerp(trail[head], back / since);
+        double at = (back - since) / STEP;
+        int i = (int) at;
+        if (i + 1 < trailed) return spot(i).lerp(spot(i + 1), at - i);
+        // It has not come that far yet: straight on back.
+        Vec3 last = spot(trailed - 1), way = trailed > 1 ? spot(trailed - 2).subtract(last).normalize() : heading;
+        return last.subtract(way.scale((at - (trailed - 1)) * STEP));
+    }
+
+    private Vec3 spot(int i) {
+        return trail[Math.floorMod(head - i, trail.length)];
+    }
+
+    /** Remembers where the point has come. */
+    private void leaveTrail() {
+        if (trailed == 0) mark(point);
+        for (double d = point.distanceTo(trail[head]); d >= STEP; d -= STEP) mark(trail[head].lerp(point, STEP / d));
+        if (species == Skyfish.Species.SKYRAY) open = Mth.lerp(0.06, open, narrow ? CLOSED : 1);
+    }
+
+    private void mark(Vec3 p) {
+        head = (head + 1) % trail.length;
+        trail[head] = p;
+        trailed = Math.min(trailed + 1, trail.length);
     }
 
     /** Takes {@code f} in; returns its place in the school. */
@@ -55,6 +150,13 @@ final class School {
 
     void leave(Skyfish f) {
         members.remove(f);
+    }
+
+    /** Closes up over the places of those it lost, so its wedge has no holes. */
+    private void closeUp() {
+        if (nextSlot == members.size()) return;
+        nextSlot = 0;
+        for (Skyfish f : members) f.takePlace(nextSlot++);
     }
 
     int size() {
@@ -95,26 +197,97 @@ final class School {
         ticked = now;
         if (now % 10 == Math.floorMod(hashCode(), 10)) {
             look(level, now);
-            if (!clear(level, heading)) turn(level);
+            closeUp();
+            // Whether its wings fit through what lies ahead (a wedge is some two dozen blocks wide).
+            if (species == Skyfish.Species.SKYRAY) {
+                double half = Math.max(1.5, members.size() / 2 * SkyFlyersConfig.skyraySpacing());
+                Vec3 ahead = point.add(heading.scale(7));
+                AABB wings = AABB.ofSize(ahead, 2 + Math.abs(heading.z) * half * 2, 3, 2 + Math.abs(heading.x) * half * 2);
+                narrow = level.hasChunksAt(BlockPos.containing(wings.getMinPosition()), BlockPos.containing(wings.getMaxPosition())) && !SkySpawner.clear(level, wings);
+            }
+            if (track == null && !clear(level, heading)) turn(level);
+        }
+        if (track != null) {
+            migrate(level);
+            leaveTrail();
+            return;
         }
         Vec3 want;
         double fast = species.speed();
-        if (glider != null) {
-            // A little ahead of the glider, so the school is round them, as far as its patch goes.
-            Vec3 at = home.clamp(glider.position().add(glider.getDeltaMovement().scale(4)));
-            want = at.subtract(point);
-            fast = Mth.clamp(want.length() * 0.25, species.speed(), SkyFlyersConfig.escortSpeed());
-        } else {
-            // Where its loop will be in LEAD seconds: it swims just fast enough to be there then.
-            want = home.loop(now / 20.0 + LEAD, species.spawns().lap(), phase).subtract(point);
-            fast *= Mth.clamp(want.length() / (LEAD * 20 * fast), 0.5, 1.6);
-        }
+        // It keeps to its own way whoever is by (Rowen 2026-12-22): a glider who flies with it only makes it hurry, for a while.
+        double hurry = company(now, glider != null) ? Mth.clamp(glider.getKnownMovement().length(), fast, Math.max(fast, SkyFlyersConfig.companySpeed())) / fast : 1;
+        fast *= hurry;
+        // Where its loop will be in LEAD seconds: it swims just fast enough to be there then.
+        swum += hurry / 20;
+        want = home.loop(swum + LEAD * Math.sqrt(hurry), species.spawns().lap(), phase).subtract(point);
+        if (hurry <= 1) fast *= Mth.clamp(want.length() / (LEAD * 20 * fast), 0.5, 1.6);
         speed = Mth.lerp(0.1, speed, fast);
-        if (want.lengthSqr() > 1) heading = heading.lerp(want.normalize(), glider != null ? 0.25 : 0.05).normalize();
+        if (want.lengthSqr() > 1) heading = heading.lerp(want.normalize(), Math.min(0.2, 0.05 * hurry)).normalize();
         Vec3 next = point.add(heading.scale(speed));
         // It never leads its fish into a wall or out of the loaded sky.
         if (level.isPositionEntityTicking(BlockPos.containing(next)) && SkySpawner.clear(level, AABB.ofSize(next, 1, 1, 1))) point = next;
         else turn(level);
+        leaveTrail();
+    }
+
+    /** Whether it hurries along with a glider now: for {@code companyTicks}, and then not for {@code companyRest}. */
+    boolean company(long now, boolean with) {
+        if (!with) {
+            companySince = Long.MIN_VALUE; // whoever comes next is new company
+            return false;
+        }
+        if (now < companyFrom) return false;
+        if (companySince == Long.MIN_VALUE) companySince = now;
+        if (now - companySince < SkyFlyersConfig.companyTicks()) return true;
+        companySince = Long.MIN_VALUE;
+        companyFrom = now + SkyFlyersConfig.companyRest();
+        return false;
+    }
+
+    /** On along its route: at its own pace, or beside a player gliding the same way. */
+    private void migrate(ServerLevel level) {
+        double here = gone - Math.floor(gone), fast = pace;
+        Vec3 off = Vec3.ZERO;
+        if (glider != null) {
+            MigrationRoute.Near n = leg.near(glider.getX(), glider.getY(), glider.getZ());
+            double ahead = n.along() - here;
+            if (leg.closed()) ahead -= Math.rint(ahead);
+            // Its point ahead of them by the depth of the skein behind it, so they fly in its midst and see it.
+            fast = Mth.clamp(glider.getKnownMovement().dot(heading) + (ahead * leg.length() + species.lead) * 0.08, pace * 0.6, SkyFlyersConfig.escortSpeed());
+            off = glider.position().subtract(Migrations.vec(leg.point(n.along())));
+            if (off.length() > 5) off = off.normalize().scale(5);
+        }
+        speed = Mth.lerp(0.1, speed, fast);
+        aside = aside.lerp(off, 0.06);
+        double to = gone + speed / leg.length();
+        MigrationRoute on = leg;
+        if (Math.floor(to) > Math.floor(gone)) {
+            long next = (long) Math.floor(to);
+            on = track.leg(next);
+            if (on == null) {
+                speed = 0; // it circles where it is until the way on is known
+                if (track.ends(next)) end();
+                return;
+            }
+        }
+        double share = to - Math.floor(to);
+        Vec3 next = Migrations.vec(on.point(share)).add(aside);
+        if (!level.isPositionEntityTicking(BlockPos.containing(next))) {
+            end();
+            return;
+        }
+        leg = on;
+        gone = to;
+        point = next;
+        heading = Migrations.vec(on.heading(share));
+        home = patch(point);
+    }
+
+    /** Its journey is over: the fish are let go. */
+    private void end() {
+        List<Skyfish> all = List.copyOf(members);
+        members.clear();
+        all.forEach(Skyfish::letGo);
     }
 
     /** Whether the way ahead along {@code dir} is open for the whole school. */
@@ -139,6 +312,17 @@ final class School {
         heading = heading.scale(-1);
     }
 
+    /** Whether {@code p} is one to swim with: gliding, or for Gloamfish in the air at all. */
+    private boolean aloft(ServerPlayer p) {
+        return p.isFallFlying() || species == Skyfish.Species.GLOAMFISH && Slipstream.falling(p);
+    }
+
+    /** Whether a glider is where this school swims: in its patch, or by its route. */
+    private boolean reaches(ServerPlayer p) {
+        if (track == null) return home.out(p.position()) <= 1.2 && (p.getKnownMovement().dot(heading) > 0 || species == Skyfish.Species.GLOAMFISH);
+        return leg.near(p.getX(), p.getY(), p.getZ()).distance() <= 16 && p.getKnownMovement().dot(heading) > 0;
+    }
+
     private void look(ServerLevel level, long now) {
         members.removeIf(f -> f.isRemoved() || !f.isAlive());
         int flee = SkyFlyersConfig.fleeRange();
@@ -154,7 +338,7 @@ final class School {
         double best = (double) range * range;
         for (ServerPlayer p : level.players()) {
             double d = p.position().distanceToSqr(point);
-            if (d < best && p.isFallFlying() && !p.isSpectator() && home.out(p.position()) <= 1.2) {
+            if (d < best && aloft(p) && !p.isSpectator() && reaches(p)) {
                 glider = p;
                 best = d;
             }

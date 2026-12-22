@@ -107,6 +107,28 @@ public final class FirstWellGameTests {
         h.succeed();
     }
 
+    /** The footpaths run on under a ruin's half arch (2026-12-22: a path cell under its springing stones was left bare). */
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void footpathsRunUnderARuinedArch(GameTestHelper h) {
+        BlockPos heart = h.absolutePos(CENTRE);
+        var level = h.getLevel();
+        int built = 0;
+        for (long seed = 0; seed < 400 && built < 16; seed++) {
+            var piece = new FirstWellPiece(heart, seed, false);
+            if (piece.layout().fragments().stream().noneMatch(f -> f[2] == 0)) continue;
+            for (BlockPos p : BlockPos.betweenClosed(h.absolutePos(new BlockPos(0, 1, 0)), h.absolutePos(new BlockPos(26, 25, 26)))) // the last site
+                if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+            ground(h);
+            piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(), piece.getBoundingBox(),
+                    new ChunkPos(heart), heart);
+            int[] worn = pathBlocks(h, piece, heart);
+            h.assertTrue(worn[2] == 0, "seed " + seed + ": the paths left " + worn[2] + " of their columns untrodden");
+            built++;
+        }
+        h.assertTrue(built == 16, "only " + built + " sites had a ruined arch");
+        h.succeed();
+    }
+
     /**
      * Nothing a well site plans is built onto or into a starter cairn (2026-12-20: a footpath crossing a cairn took its
      * End Stone top for open ground and paved it, so the site test failed where the grid happened to put the Heart). A
@@ -158,7 +180,8 @@ public final class FirstWellGameTests {
         return new int[] {paved, past, untrodden};
     }
 
-    @GameTest(template = "empty27", timeoutTicks = 900)
+    // Its own batch: the Echo Shard test's well, on a plot nearby, would set this First mourning and break off its work.
+    @GameTest(template = "empty27", batch = "first_builds", timeoutTicks = 900)
     public static void aFirstGathersABlockAndSetsItOnACairn(GameTestHelper h) {
         ground(h);
         WellHeartBlockEntity be = well(h);
@@ -240,7 +263,7 @@ public final class FirstWellGameTests {
                 if (st.is(net.minecraft.tags.BlockTags.PORTALS) || st.is(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get()))
                     h.fail("turn " + turn + ": a portal block in the court at " + p);
                 if (st.is(net.minecraft.world.level.block.Blocks.END_ROD) && io.github.rowena151.endoverhaul.lift.EndRodUses.onWayfinderStone(level, p)) rods++;
-                if (st.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)) pots++;
+                if (st.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) pots++;
                 // A standing frame would be crying obsidian or obsidian three high on the avenue's middle line.
             }
             h.assertTrue(rods == 1, "turn " + turn + ": " + rods + " Wayfinder stones in the court, not one");

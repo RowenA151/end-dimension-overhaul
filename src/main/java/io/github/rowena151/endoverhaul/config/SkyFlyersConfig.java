@@ -54,36 +54,52 @@ public final class SkyFlyersConfig {
     }
 
     // capShoals, capHalo, capCradle, capRoost, interval, min, max, countMin, countMax, radius, height, lap
-    public static final Spawns SKYRAYS = new Spawns(0.5, 24, 12, 18, 14, 160, 40, 80, 9, 15, 40, 14, 55);
+    public static final Spawns SKYRAYS = new Spawns(0.6, 32, 16, 18, 16, 200, 40, 80, 12, 16, 40, 14, 55);
     public static final Spawns MOONFISH = new Spawns(0.5, 18, 20, 12, 8, 180, 32, 72, 7, 12, 26, 12, 90);
+    public static final Spawns SKYLANCES = new Spawns(0.4, 9, 7, 12, 14, 260, 40, 80, 5, 8, 34, 24, 40);
     public static final Spawns ONLOOKERS = new Spawns(0.35, 6, 6, 4, 3, 240, 40, 80, 3, 5, 24, 10, 80);
-    public static final Spawns PUFFWISPS = new Spawns(0.4, 7, 5, 5, 4, 220, 32, 72, 3, 5, 26, 10, 120);
+    public static final Spawns PUFFWISPS = new Spawns(0.6, 20, 14, 12, 10, 160, 32, 72, 6, 10, 30, 14, 120);
 
-    private static ModConfigSpec.DoubleValue RAY_SPEED, MOON_SPEED, DART, CHASE, HEALTH, SPREAD, PUSH, PUSH_MAX, LIFT, LIFT_MAX, EYE_MIN, EYE_MAX, GIANT_CHANCE,
+    private static ModConfigSpec.DoubleValue RAY_SPEED, MOON_SPEED, LANCE_SPEED, GLOAM_SPEED, LANCE_PUSH, LANCE_PUSH_MAX, RAY_SPREAD, RAY_MIN, RAY_MAX, WISP_MIN, WISP_MAX, GLIDE_BOUNCE, GLIDE_SPEED, COMPANY_SPEED, CARRY_VIEW, DART, CHASE, HEALTH, SPREAD, PUSH, PUSH_MAX, LIFT, LIFT_MAX, EYE_MIN, EYE_MAX, GIANT_CHANCE,
             GIANT_MIN, GIANT_MAX, GIANT_HEALTH, BOUNCE, LITH_CHANCE, LITH_SPEED, LITH_CLIMB;
-    private static ModConfigSpec.IntValue FLEE, SCARED, FOLLOW, DRAFT_FISH, DRAFT_RANGE, GIANT_GEL, LITH_CELL, LITH_MIN, LITH_MAX, LITH_STOPS, LITH_PAUSE, LITH_FIND;
+    private static ModConfigSpec.IntValue FLEE, SCARED, FOLLOW, DRAFT_FISH, DRAFT_RANGE, SEEN, GIANT_GEL, GIANTS, COMPANY, COMPANY_REST, LINGER, LITH_CELL, LITH_MIN, LITH_MAX, LITH_STOPS, LITH_PAUSE, LITH_FIND;
 
     static void define(ModConfigSpec.Builder b) {
-        b.comment("Skyfish (docs/22): Skyrays and Moonfish, schooling in the open air of the sky biomes. Glide with a school and it carries you.").push("skyfish");
+        b.comment("Skyfish (docs/22): Skyrays, Moonfish and Skylances, schooling in the open air of the sky biomes, and the Gloamfish of the deep void (see migration.undertow). Glide with a school and it carries you.").push("skyfish");
         RAY_SPEED = b.comment("Blocks a tick a school of Skyrays cruises at.").defineInRange("skyraySpeed", 0.24, 0.01, 2.0);
         MOON_SPEED = b.comment("Blocks a tick a school of Moonfish cruises at.").defineInRange("moonfishSpeed", 0.1, 0.01, 2.0);
+        LANCE_SPEED = b.comment("Blocks a tick a school of Skylances cruises at.").defineInRange("skylanceSpeed", 0.3, 0.01, 2.0);
+        GLOAM_SPEED = b.comment("Blocks a tick a school of Gloamfish cruises at.").defineInRange("gloamfishSpeed", 0.1, 0.01, 2.0);
         DART = b.comment("Blocks a tick a frightened skyfish darts at.").defineInRange("dartSpeed", 0.75, 0.01, 3.0);
-        CHASE = b.comment("Blocks a tick a school can reach to keep up with a glider inside its patch.").defineInRange("escortSpeed", 1.5, 0.01, 3.0);
+        CHASE = b.comment("Blocks a tick a school on its migration can reach to keep up with a glider going its way.").defineInRange("escortSpeed", 1.75, 0.01, 3.0);
         HEALTH = b.comment("A skyfish's health.").defineInRange("health", 6.0, 1.0, 1024.0);
-        SPREAD = b.comment("Blocks between neighbours in a school.").defineInRange("spacing", 2.2, 0.5, 16.0);
+        SPREAD = b.comment("Blocks between neighbours in a school (Skyrays keep skyraySpacing, but on their flyways this).").defineInRange("spacing", 2.2, 0.5, 16.0);
+        RAY_SPREAD = b.comment("Blocks between neighbours in the wedge a pack of Skyrays flies in.").defineInRange("skyraySpacing", 1.7, 0.5, 16.0);
+        RAY_MIN = b.comment("Smallest size of a wild Skyray (1: plain).").defineInRange("skyrayScaleMin", 1.05, 0.1, 8.0);
+        RAY_MAX = b.comment("Largest size of a wild Skyray.").defineInRange("skyrayScaleMax", 1.35, 0.1, 8.0);
         FLEE = b.comment("Blocks within which a school scatters from anything in the tag endoverhaul:skyfish_flee (dragons and Wyrms; 0: never).").defineInRange("fleeRange", 20, 0, 64);
         SCARED = b.comment("Ticks a school stays scattered before it forms up again.").defineInRange("scatterTicks", 70, 1, 1200);
-        FOLLOW = b.comment("Blocks within which a school forms up round a gliding player, inside its own patch (0: never).").defineInRange("escortRange", 32, 0, 96);
-        DRAFT_FISH = b.comment("Skyfish that must be near a gliding player for the school to carry them (0: off). This and the push and lift below move the player, so each player's own config file sets theirs.").defineInRange("draftFish", 3, 0, 64);
+        FOLLOW = b.comment("Blocks within which a school notices a player gliding its way (0: never). It never turns to follow them: it hurries along its own way for a while.").defineInRange("escortRange", 16, 0, 96);
+        COMPANY = b.comment("Ticks a school in its own patch hurries along with such a glider.").defineInRange("companyTicks", 120, 0, 72000);
+        COMPANY_REST = b.comment("Ticks after that before it takes an interest in anyone again.").defineInRange("companyRest", 900, 0, 72000);
+        COMPANY_SPEED = b.comment("Blocks a tick it can reach meanwhile.").defineInRange("companySpeed", 0.8, 0.01, 3.0);
+        LINGER = b.comment("Ticks the effect that Skyrays (Slipstream) or Moonfish (Buoyancy) give a glider lasts once they have left the school (0: none, they carry only those among them).").defineInRange("carryTicks", 160, 0, 72000);
+        DRAFT_FISH = b.comment("Skyfish that must be near a gliding player for the school to carry them and give its effect (0: off). This and the push and lift below move the player, so each player's own config file sets theirs.").defineInRange("draftFish", 3, 0, 64);
         DRAFT_RANGE = b.comment("Blocks within which they count.").defineInRange("draftRange", 9, 1, 32);
         PUSH = b.comment("Skyrays: blocks a tick of speed gained each tick, the way the glider looks.").defineInRange("skyrayPush", 0.035, 0.0, 1.0);
         PUSH_MAX = b.comment("Skyrays: the speed (blocks a tick) past which they no longer push.").defineInRange("skyrayPushMax", 1.5, 0.0, 4.0);
         LIFT = b.comment("Moonfish: blocks a tick of climb gained each tick.").defineInRange("moonfishLift", 0.07, 0.0, 1.0);
         LIFT_MAX = b.comment("Moonfish: the climb (blocks a tick) past which they no longer lift.").defineInRange("moonfishLiftMax", 0.3, 0.0, 2.0);
+        LANCE_PUSH = b.comment("Skylances: blocks a tick of speed gained each tick, the way the glider looks, while they look up.").defineInRange("skylancePush", 0.075, 0.0, 1.0);
+        LANCE_PUSH_MAX = b.comment("Skylances: the speed (blocks a tick) past which they no longer push.").defineInRange("skylancePushMax", 0.9, 0.0, 4.0);
+        CARRY_VIEW = b.comment("Client: how much wider the view opens while Skyrays carry you (scaled by the FOV Effects setting; 0: not at all).").defineInRange("carryView", 0.12, 0.0, 1.0);
+        SEEN = b.comment("Client: blocks from which a skyfish is drawn (times the entity distance setting).").defineInRange("seenFrom", 112, 16, 256);
         b.push("skyrays");
         SKYRAYS.define(b);
         b.pop().push("moonfish");
         MOONFISH.define(b);
+        b.pop().push("skylances");
+        SKYLANCES.define(b);
         b.pop(2);
 
         b.comment("Flocks of small Onlookers in the sky biomes, circling a patch of air of their own, one full-size eye among them.").push("skyOnlookers");
@@ -92,13 +108,18 @@ public final class SkyFlyersConfig {
         ONLOOKERS.define(b);
         b.pop();
 
-        b.comment("Puffwisps in the sky biomes, drifting in groups, and now and then a giant whose sac throws whatever lands on it back up.").push("skyPuffwisps");
-        GIANT_CHANCE = b.comment("Chance that a group has a giant in it.").defineInRange("giantChance", 0.3, 0.0, 1.0);
+        b.comment("Puffwisps in the sky biomes, drifting in groups of small ones, most with a giant or two whose sac throws whatever lands on it, or glides into it, back up.").push("skyPuffwisps");
+        GIANT_CHANCE = b.comment("Chance that a group has a giant in it.").defineInRange("giantChance", 0.75, 0.0, 1.0);
+        GIANTS = b.comment("Most giants in a group that has one.").defineInRange("giantsMax", 2, 1, 8);
+        WISP_MIN = b.comment("Smallest size of a group's plain ones (1: as over the Wastes).").defineInRange("scaleMin", 0.5, 0.1, 1.9);
+        WISP_MAX = b.comment("Largest size of a group's plain ones.").defineInRange("scaleMax", 1.3, 0.1, 1.9);
         GIANT_MIN = b.comment("Smallest size of a giant (1: a plain Puffwisp).").defineInRange("giantScaleMin", 5.0, 1.0, 15.0);
         GIANT_MAX = b.comment("Largest size of a giant.").defineInRange("giantScaleMax", 9.0, 1.0, 15.0);
         GIANT_HEALTH = b.comment("A giant's health.").defineInRange("giantHealth", 40.0, 1.0, 1024.0);
         GIANT_GEL = b.comment("Breath Gel a giant drops on top of a plain one's.").defineInRange("giantGel", 8, 0, 64);
         BOUNCE = b.comment("Blocks a tick a giant throws up whatever lands on it (0: no bounce; sneak to sink through). A player is thrown by their own config file's value.").defineInRange("bounce", 1.3, 0.0, 3.9);
+        GLIDE_BOUNCE = b.comment("Blocks a tick upward a giant throws a player who glides into its sac; their wings stay open (0: no bounce; sneak to pass through). The player's own config file.").defineInRange("glideBounce", 1.5, 0.0, 3.9);
+        GLIDE_SPEED = b.comment("The least speed (blocks a tick) forward they leave it with. The player's own config file.").defineInRange("glideBounceSpeed", 0.9, 0.0, 3.9);
         PUFFWISPS.define(b);
         b.pop();
 
@@ -133,22 +154,40 @@ public final class SkyFlyersConfig {
 
     public static double skyraySpeed() { return safeD(RAY_SPEED, 0.24); }
     public static double moonfishSpeed() { return safeD(MOON_SPEED, 0.1); }
+    public static double skylanceSpeed() { return safeD(LANCE_SPEED, 0.3); }
+    public static double gloamfishSpeed() { return safeD(GLOAM_SPEED, 0.1); }
+    public static double skylancePush() { return safeD(LANCE_PUSH, 0.075); }
+    public static double skylancePushMax() { return safeD(LANCE_PUSH_MAX, 0.9); }
     public static double dartSpeed() { return safeD(DART, 0.75); }
-    public static double escortSpeed() { return safeD(CHASE, 1.5); }
+    public static double escortSpeed() { return safeD(CHASE, 1.75); }
     public static double fishHealth() { return safeD(HEALTH, 6.0); }
     public static double spacing() { return safeD(SPREAD, 2.2); }
+    public static double skyraySpacing() { return safeD(RAY_SPREAD, 1.7); }
+    public static double skyrayScaleMin() { return safeD(RAY_MIN, 1.05); }
+    public static double skyrayScaleMax() { return safeD(RAY_MAX, 1.35); }
     public static int fleeRange() { return safe(FLEE, 20); }
     public static int scatterTicks() { return safe(SCARED, 70); }
-    public static int escortRange() { return safe(FOLLOW, 32); }
+    public static int escortRange() { return safe(FOLLOW, 16); }
+    public static int companyTicks() { return safe(COMPANY, 120); }
+    public static int companyRest() { return safe(COMPANY_REST, 900); }
+    public static double companySpeed() { return safeD(COMPANY_SPEED, 0.8); }
+    public static double carryView() { return safeD(CARRY_VIEW, 0.12); }
+    public static int carryTicks() { return safe(LINGER, 160); }
     public static int draftFish() { return safe(DRAFT_FISH, 3); }
     public static int draftRange() { return safe(DRAFT_RANGE, 9); }
+    public static int seenFrom() { return safe(SEEN, 112); }
     public static double skyrayPush() { return safeD(PUSH, 0.035); }
     public static double skyrayPushMax() { return safeD(PUSH_MAX, 1.5); }
     public static double moonfishLift() { return safeD(LIFT, 0.07); }
     public static double moonfishLiftMax() { return safeD(LIFT_MAX, 0.3); }
     public static double eyeScaleMin() { return safeD(EYE_MIN, 0.4); }
     public static double eyeScaleMax() { return safeD(EYE_MAX, 0.7); }
-    public static double giantChance() { return safeD(GIANT_CHANCE, 0.3); }
+    public static double giantChance() { return safeD(GIANT_CHANCE, 0.75); }
+    public static int giantsMax() { return safe(GIANTS, 2); }
+    public static double wispScaleMin() { return safeD(WISP_MIN, 0.5); }
+    public static double wispScaleMax() { return safeD(WISP_MAX, 1.3); }
+    public static double glideBounce() { return safeD(GLIDE_BOUNCE, 1.5); }
+    public static double glideBounceSpeed() { return safeD(GLIDE_SPEED, 0.9); }
     public static double giantScaleMin() { return safeD(GIANT_MIN, 5.0); }
     public static double giantScaleMax() { return safeD(GIANT_MAX, 9.0); }
     public static double giantHealth() { return safeD(GIANT_HEALTH, 40.0); }

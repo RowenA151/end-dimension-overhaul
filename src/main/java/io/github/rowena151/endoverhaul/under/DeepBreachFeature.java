@@ -87,7 +87,10 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
             if (s != null && s.kind().breach() != null) here.add(s);
         }
         boolean any = false;
-        for (CaveSites.Site s : here) any |= dress(level, l, s, x0, z0, ctx.random());
+        for (CaveSites.Site s : here) {
+            any |= dress(level, l, s, x0, z0, ctx.random());
+            any |= io.github.rowena151.endoverhaul.stray.StrayDoors.place(level, s, x0, z0);
+        }
         return any;
     }
 
@@ -305,9 +308,15 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
                     level.setBlock(m.set(x, top - depth, z), slate, Block.UPDATE_CLIENTS);
                 } else if (d <= pr + 1.6) {
                     for (int y = top - depth; y <= top; y++) level.setBlock(m.set(x, y, z), slate, Block.UPDATE_CLIENTS);
-                } else if (d <= lip) level.setBlock(m.set(x, top, z), moss, Block.UPDATE_CLIENTS);
+                } else {
+                    // moss in ragged patches where the light and the drip come down the Throat, thinning out under the lip; slate shows through
+                    double damp = 0.5 + 0.7 * CaveWalls.n(s, x, 0, z, 6, 1) + 0.25 * CaveWalls.n(s, x, 0, z, 2.2, 2);
+                    if (damp < UnderConfig.breachSlabMoss() * 1.6 * (1 - d / (lip * 1.25))) level.setBlock(m.set(x, top, z), moss, Block.UPDATE_CLIENTS);
+                    else if (CaveWalls.n(s, x, 0, z, 5, 3) > 0.45) level.setBlock(m.set(x, top, z), ModGround.COBBLED_VOID_SLATE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
                 any = true;
             }
+        any |= fallen(level, s, x0, z0, top, c, m);
         int px = (int) Math.floor(c[0]), pz = (int) Math.floor(c[1]);
         if (in(px, pz, x0, z0)) {
             if (alive) {
@@ -325,6 +334,38 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
             BlockPos pool = new BlockPos(px, top, pz);
             DRESSED.addFirst(pool);
             while (DRESSED.size() > 16) DRESSED.pollLast();
+        }
+        return any;
+    }
+
+    /**
+     * {@code fallenFangsMin..Max} fangs that dropped from the lip and stuck in the landing slab: slate spikes standing round
+     * the catch pool, a few snapped short, moss on some of their tips. They keep clear of the way to the Reliquary's door.
+     */
+    private static boolean fallen(WorldGenLevel level, CaveSites.Site s, int x0, int z0, int top, double[] c, BlockPos.MutableBlockPos m) {
+        SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0xFA11E4L));
+        int lo = UnderConfig.breachFallenMin(), n = lo + r.nextInt(UnderConfig.breachFallenMax() - lo + 1);
+        int[] hall = DrownedReliquary.centre(s);
+        double toHall = Math.atan2(hall[1] + 0.5 - c[1], hall[0] + 0.5 - c[0]), near = UnderConfig.breachPoolRadius() + 3.5, far = Math.max(near + 1, CaveSites.slabRadius(s) * 0.85);
+        BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState(), broken = ModGround.COBBLED_VOID_SLATE.get().defaultBlockState();
+        BlockState moss = io.github.rowena151.endoverhaul.life.LifeRules.deepLook(ModUnder.ABYSS_MOSS.get().defaultBlockState(), potential(s));
+        boolean any = false;
+        for (int i = 0; i < n; i++) {
+            double t = (i + 0.7 * r.nextDouble()) * Math.PI * 2 / n + s.ph(), d = near + (far - near) * r.nextDouble(), w = 1.1 + (UnderConfig.breachFallenWidth() - 1.1) * r.nextDouble();
+            int tall = 2 + r.nextInt(UnderConfig.breachFallenHeight()), cx = (int) Math.floor(c[0] + Math.cos(t) * d), cz = (int) Math.floor(c[1] + Math.sin(t) * d);
+            boolean snapped = r.nextInt(3) == 0, mossy = r.nextInt(3) != 0;
+            double off = Math.abs(Math.atan2(Math.sin(t - toHall), Math.cos(t - toHall)));
+            if (off * d < 4.5 && off < Math.PI / 2 || Math.hypot(cx - hall[0], cz - hall[1]) < UnderConfig.reliquaryRadius() + 4) continue;
+            int k = (int) Math.ceil(w);
+            for (int x = Math.max(x0, cx - k); x <= Math.min(x0 + 15, cx + k); x++)
+                for (int z = Math.max(z0, cz - k); z <= Math.min(z0 + 15, cz + k); z++) {
+                    if (!CaveSites.inSlab(s, x, top, z) || !level.getBlockState(m.set(x, top, z)).isSolidRender(level, m)) continue;
+                    int h = CaveShapes.cone(Math.hypot(x - cx, z - cz), w, tall + 1);
+                    if (snapped) h = Math.min(h, 1 + tall / 3);
+                    for (int y = 1; y <= h && level.getBlockState(m.set(x, top + y, z)).isAir(); y++)
+                        level.setBlock(m, y == h && h > 1 && mossy ? moss : snapped && y == h ? broken : slate, Block.UPDATE_CLIENTS);
+                    any |= h > 0;
+                }
         }
         return any;
     }

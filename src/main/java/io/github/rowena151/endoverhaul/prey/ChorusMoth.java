@@ -2,10 +2,14 @@ package io.github.rowena151.endoverhaul.prey;
 
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.CocoonConfig;
+import io.github.rowena151.endoverhaul.config.MobLifeConfig;
+import io.github.rowena151.endoverhaul.moth.MothCocoonBlock;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -44,12 +48,19 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * make the flower grow a step. The First catch it while it rests. Two hits kill it; it leaves a little XP and now and
  * then a pinch of Moth Dust ({@link MothDustItem}).
  *
+ * <p>Fed {@code cocoon.meals} Stabilised Chorus Fruit by hand (tag {@link #FOOD}) it swells, finds a wall and turns into a
+ * {@link MothCocoonBlock Moth Cocoon}, which opens on an Elytra (Rowen 2026-12-22).
+ *
  * <p>Clips (scripts/models/chorus_moth_anims.py): fly, drift and hover in the air by its speed, take_off and land
  * around a rest, rest with five idle variations, and one-shots on the action controller: startle (a player comes
  * close while it rests), dust_puff (a rest grew the flower), hurt; death as it spirals down.
  */
 public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github.rowena151.endoverhaul.anim.SafeGeoEntity, EndPrey {
     private static final EntityDataAccessor<Boolean> RESTING = SynchedEntityData.defineId(ChorusMoth.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> MEALS = SynchedEntityData.defineId(ChorusMoth.class, EntityDataSerializers.INT);
+    /** What it eats from a hand on its way to a cocoon. */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> FOOD = net.minecraft.tags.TagKey.create(
+            net.minecraft.core.registries.Registries.ITEM, io.github.rowena151.endoverhaul.EndOverhaul.id("moth_food"));
 
     public ChorusMoth(EntityType<? extends ChorusMoth> type, Level level) {
         super(type, level);
@@ -66,6 +77,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(RESTING, false);
+        b.define(MEALS, 0);
     }
 
     @Override
@@ -80,6 +92,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(1, new PanicGoal(this, 1.6));
+        goalSelector.addGoal(2, new CocoonGoal());
         goalSelector.addGoal(2, new io.github.rowena151.endoverhaul.under.MothFlights.FlightGoal(this));
         goalSelector.addGoal(3, new SettleGoal());
         goalSelector.addGoal(5, new FlutterGoal());
@@ -129,9 +142,22 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         if (r) setDeltaMovement(Vec3.ZERO);
     }
 
+    /** Asleep on its perch. */
+    public boolean sleeping() {
+        return getPose() == io.github.rowena151.endoverhaul.alive.Mind.DOZING;
+    }
+
+    /** Off its perch and up, away from {@code from}. */
+    public void takeFright(Vec3 from) {
+        setResting(false);
+        Vec3 away = position().subtract(from).multiply(1, 0, 1).normalize();
+        setDeltaMovement(away.x * 0.25, 0.4, away.z * 0.25);
+        triggerAnim(Anims.ACTION, "startle");
+    }
+
     @Override
     public boolean huntable() {
-        return resting();
+        return resting() && !fed(); // the First leave a moth someone is tending alone
     }
 
     @Override
@@ -193,10 +219,15 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         return hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || hit.getBlockPos().equals(perch) && hit.getDirection() != net.minecraft.core.Direction.DOWN;
     }
 
+    /** Whether another moth sits on {@code perch}. */
+    private boolean taken(BlockPos perch) {
+        return !level().getEntitiesOfClass(ChorusMoth.class, new net.minecraft.world.phys.AABB(perch.above()), m -> m != this && m.resting()).isEmpty();
+    }
+
     /** The perch it would settle on from here: the nearest it can fly to, or null. Public for tests. */
     @Nullable
     public BlockPos perchInReach() {
-        return perchNear(level(), blockPosition(), this::reaches);
+        return perchNear(level(), blockPosition(), p -> reaches(p) && !taken(p));
     }
 
     /**
@@ -254,6 +285,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
 
         @Override
         public void stop() {
+            if (sleeping()) setPose(net.minecraft.world.entity.Pose.STANDING);
             setResting(false);
         }
 
@@ -261,6 +293,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         public void tick() {
             if (resting()) {
                 rest--;
+                sleep();
                 setDeltaMovement(Vec3.ZERO);
                 if (spot.distanceToSqr(position()) > 0.01) setPos(spot);
                 return;
@@ -268,11 +301,48 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
             ticks--;
             moveControl.setWantedPosition(spot.x, spot.y, spot.z, 1.0);
             if (spot.distanceToSqr(position()) < 0.3) {
+                if (taken(perch)) { // another was there first
+                    ticks = 0;
+                    return;
+                }
                 setPos(spot);
                 int lo = EndOverhaulConfig.mothPerchMin(), hi = Math.max(lo, EndOverhaulConfig.mothPerchMax());
                 rest = lo + random.nextInt(hi - lo + 1);
                 setResting(true);
                 pollinate(perch);
+                var mind = io.github.rowena151.endoverhaul.alive.Minds.of(ChorusMoth.this);
+                sleepIn = mind != null && !mind.disturbed()
+                        && (mind.nodsOff() || random.nextDouble() < MobLifeConfig.mothDozeChance() * (company() ? 2 : 1)) ? NOD : 0;
+            }
+        }
+
+        /** Ticks it sits before it nods off, and how long it sits on once it has slept its fill. */
+        private static final int NOD = 70, WAKING = 25;
+        private int sleepIn;
+
+        private boolean company() {
+            return !level().getEntitiesOfClass(ChorusMoth.class, getBoundingBox().inflate(8), m -> m != ChorusMoth.this && m.sleeping()).isEmpty();
+        }
+
+        /** Nods off on its perch; a noise or somebody coming sends it up. */
+        private void sleep() {
+            var mind = io.github.rowena151.endoverhaul.alive.Minds.of(ChorusMoth.this);
+            if (sleepIn > 0) {
+                rest = Math.max(rest, 2);
+                if (mind == null || mind.disturbed()) sleepIn = 0;
+                else if ((sleepIn -= 2) <= 0) {
+                    int most = MobLifeConfig.mothDozeTicks();
+                    rest = WAKING + (most / 3 + random.nextInt(most * 2 / 3 + 1)) / 2; // a goal ticks every other tick
+                    setPose(io.github.rowena151.endoverhaul.alive.Mind.DOZING);
+                }
+            } else if (sleeping()) {
+                boolean woken = mind == null || mind.disturbed();
+                if (!woken && rest > WAKING) return;
+                setPose(net.minecraft.world.entity.Pose.STANDING);
+                if (woken) {
+                    rest = ticks = 0;
+                    takeFright(mind != null && mind.disturbance() != null ? mind.disturbance() : position().add(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5));
+                } else triggerAnim(Anims.MOOD, "wake");
             }
         }
     }
@@ -369,6 +439,135 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         }
     }
 
+    // ---- fed, and turning into a cocoon ----
+
+    /** Game time before which it takes no more food. */
+    private long nextMeal;
+
+    public int meals() {
+        return entityData.get(MEALS);
+    }
+
+    public void setMeals(int meals) {
+        entityData.set(MEALS, Math.max(0, meals));
+    }
+
+    /** Whether someone has fed it. */
+    public boolean fed() {
+        return meals() > 0;
+    }
+
+    /** Whether it has eaten all it needs and looks for a wall to hang from. */
+    public boolean full() {
+        return fed() && meals() >= CocoonConfig.meals();
+    }
+
+    @Override
+    protected net.minecraft.world.InteractionResult mobInteract(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
+        var held = player.getItemInHand(hand);
+        if (!held.is(FOOD) || !isAlive() || meals() >= CocoonConfig.meals()) return super.mobInteract(player, hand);
+        if (level() instanceof ServerLevel sl) {
+            if (sl.getGameTime() < nextMeal) return net.minecraft.world.InteractionResult.CONSUME; // still at the last one
+            sl.sendParticles(new net.minecraft.core.particles.ItemParticleOption(net.minecraft.core.particles.ParticleTypes.ITEM, held.copyWithCount(1)),
+                    getX(), getY() + 0.2, getZ(), 6, 0.1, 0.1, 0.1, 0.03);
+            held.consume(1, player);
+            nextMeal = sl.getGameTime() + CocoonConfig.mealRest();
+            setMeals(meals() + 1);
+            setPersistenceRequired();
+            playSound(ModSounds.CHORUS_MOTH_EAT.get(), 0.8F, 1.0F);
+            gameEvent(net.minecraft.world.level.gameevent.GameEvent.EAT, player);
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** A spot for a cocoon near {@code from}, and which way it faces: open air with a wall behind it, nothing under it. */
+    private record Hook(BlockPos pos, Direction facing) {}
+
+    /** How far from its holder a leashed moth can hang itself: past this the lead pulls it back. */
+    private static final double LEAD_REACH = 6;
+    /** The last spot it could not get to; it tries another next. */
+    @Nullable
+    private BlockPos missed;
+
+    @Nullable
+    private Hook hookInReach() {
+        int r = CocoonConfig.wallSearch();
+        for (BlockPos p : BlockPos.withinManhattan(blockPosition(), r, r / 2, r)) {
+            if (!level().getBlockState(p).isAir() || !level().getBlockState(p.below()).isAir()) continue;
+            if (p.equals(missed) || isLeashed() && getLeashHolder() != null && getLeashHolder().distanceToSqr(Vec3.atCenterOf(p)) > LEAD_REACH * LEAD_REACH) continue;
+            for (Direction d : Direction.Plane.HORIZONTAL)
+                if (MothCocoonBlock.hangs(level(), p, d) && straightTo(Vec3.atCenterOf(p))) return new Hook(p.immutable(), d);
+        }
+        return null;
+    }
+
+    /** Full, it flies to a wall, hangs there spinning a while and becomes the cocoon. */
+    private class CocoonGoal extends Goal {
+        /** Ticks it may take to get to the wall before it looks for another. */
+        private static final int PATIENCE = 200;
+        private Hook hook;
+        private int ticks, spun, wait;
+
+        CocoonGoal() {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!full() || resting() || --wait > 0) return false;
+            wait = 10 + random.nextInt(20);
+            hook = hookInReach();
+            if (hook != null) return true;
+            missed = null;
+            wait = 60 + random.nextInt(40); // no wall about: the search is a cube of blocks, so not again at once
+            return false;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return ticks > 0 && full() && level().getBlockState(hook.pos).isAir() && MothCocoonBlock.hangs(level(), hook.pos, hook.facing);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            ticks = PATIENCE;
+            spun = 0;
+        }
+
+        @Override
+        public void tick() {
+            Vec3 to = Vec3.atCenterOf(hook.pos).subtract(hook.facing.getStepX() * 0.2, 0.1, hook.facing.getStepZ() * 0.2);
+            if (spun == 0 && position().distanceToSqr(to) > 0.4) {
+                if (--ticks <= 0) missed = hook.pos;
+                moveControl.setWantedPosition(to.x, to.y, to.z, 1.0);
+                return;
+            }
+            // On the wall: it holds still there, dust and thread coming off it.
+            setDeltaMovement(to.subtract(position()).scale(0.3));
+            setYRot(hook.facing.getOpposite().toYRot());
+            setYBodyRot(getYRot());
+            if (!(level() instanceof ServerLevel sl)) return;
+            if (spun % 20 == 0) sl.playSound(null, hook.pos, ModSounds.MOTH_COCOON_SPIN.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 0.8F, 1.0F);
+            if (spun % 4 == 0) sl.sendParticles(MothCocoonBlock.DUST, getX(), getY() + 0.3, getZ(), 2, 0.25, 0.25, 0.25, 0.01);
+            if (++spun >= CocoonConfig.spinTicks()) cocoon(sl, hook.pos, hook.facing);
+        }
+    }
+
+    /** It turns into the cocoon at {@code pos}, unless another took the spot meanwhile. Public for tests. */
+    public void cocoon(ServerLevel level, BlockPos pos, Direction facing) {
+        if (!level.getBlockState(pos).isAir() || !MothCocoonBlock.hangs(level, pos, facing)) return;
+        level.setBlockAndUpdate(pos, io.github.rowena151.endoverhaul.registry.ModUnder.MOTH_COCOON.get().defaultBlockState()
+                .setValue(MothCocoonBlock.FACING, facing).setValue(MothCocoonBlock.LIT, MothCocoonBlock.lively(level, pos)));
+        level.gameEvent(this, net.minecraft.world.level.gameevent.GameEvent.BLOCK_PLACE, pos);
+        dropLeash(true, true);
+        discard();
+    }
+
     // ---- spawning and keeping ----
 
     @Override
@@ -385,6 +584,13 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setResting(false);
+        setMeals(tag.getInt("Meals"));
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (fed()) tag.putInt("Meals", meals());
     }
 
     @Override

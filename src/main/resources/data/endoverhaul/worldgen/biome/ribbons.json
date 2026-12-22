@@ -4,18 +4,19 @@
   "effects": {
     "fog_color": 3508922,
     "mood_sound": {
-      "block_search_extent": 8,
-      "offset": 2.0,
       "sound": "endoverhaul:ambient.wastes.mood",
-      "tick_delay": 6000
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
     },
     "sky_color": 1058364,
     "water_color": 928314,
     "water_fog_color": 265489,
     "additions_sound": {
-      "sound": "endoverhaul:ambient.wastes.additions",
-      "tick_chance": 0.0004
-    }
+      "sound": "endoverhaul:ambient.ribbons.additions",
+      "tick_chance": 0.001
+    },
+    "ambient_sound": "endoverhaul:ambient.ribbons.loop"
   },
   "features": [
     [],
@@ -28,7 +29,8 @@
     [
       "endoverhaul:tear_spire",
       "endoverhaul:end_cave_decor",
-      "endoverhaul:ribbon_cores"
+      "endoverhaul:ribbon_cores",
+      "endoverhaul:ribbon_edges"
     ],
     [],
     [

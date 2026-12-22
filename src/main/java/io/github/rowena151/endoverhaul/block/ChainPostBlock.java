@@ -1,10 +1,9 @@
 package io.github.rowena151.endoverhaul.block;
 
 import com.mojang.serialization.MapCodec;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
@@ -51,11 +50,11 @@ public class ChainPostBlock extends Block implements EntityBlock {
             double x = pos.getX() + 0.5 + (heart ? 0 : (r.nextBoolean() ? 0.55 : -0.55)) + r.nextGaussian() * 0.08;
             double z = pos.getZ() + 0.5 + (heart ? 0 : (r.nextBoolean() ? 0.55 : -0.55)) + r.nextGaussian() * 0.08;
             double y = pos.getY() + (heart ? 0.95 : 1.6 + r.nextDouble() * 0.5);
-            level.addParticle(ParticleTypes.REVERSE_PORTAL, x, y, z, 0, 0.02 + r.nextDouble() * 0.02, 0);
+            level.addParticle(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), x, y, z, 0, 0.02 + r.nextDouble() * 0.02, 0);
         }
         double clink = EndOverhaulConfig.postClink();
         if (clink > 0 && r.nextFloat() < clink)
-            level.playLocalSound(pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, SoundEvents.CHAIN_STEP, SoundSource.BLOCKS,
+            level.playLocalSound(pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, ModSounds.CHAIN_RATTLE.get(), SoundSource.BLOCKS,
                     0.35F, 0.55F + r.nextFloat() * 0.25F, false);
     }
 

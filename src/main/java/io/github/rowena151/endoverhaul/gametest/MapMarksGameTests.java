@@ -62,7 +62,7 @@ public final class MapMarksGameTests {
                 if (!exists(path)) missing.add(path);
         }
         JsonObject lang = lang();
-        for (String key : List.of("rift_gate", "threshold_portal", "eyrie_portal", "cold_doorway", "void_well", "gate.dragon", "gate.back",
+        for (String key : List.of("rift_gate", "threshold_portal", "eyrie_portal", "cold_doorway", "stray_doorway", "void_well", "gate.dragon", "gate.back",
                 "gate.keeper", "gate.well", "gate.shrine", "gate.crypt", "gate.dungeon"))
             if (!lang.has("map.endoverhaul." + key)) missing.add("map.endoverhaul." + key);
         h.assertTrue(missing.isEmpty(), "missing for the map mods: " + missing);

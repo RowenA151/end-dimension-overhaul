@@ -1,13 +1,14 @@
 package io.github.rowena151.endoverhaul.dungeon;
 
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
@@ -233,7 +234,7 @@ public final class DungeonHazards {
         Beam beam = new Beam(a, b, sl.getGameTime() + Math.max(0, warn));
         beams.add(beam);
         changed = true;
-        sl.playSound(null, BlockPos.containing(a.add(b).scale(0.5)), SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.8F, 1.6F);
+        sl.playSound(null, BlockPos.containing(a.add(b).scale(0.5)), ModSounds.HAZARD_ARM.get(), SoundSource.BLOCKS, 1.0F, ModSounds.armPitch(warn));
         return beam;
     }
 
@@ -249,11 +250,11 @@ public final class DungeonHazards {
             Vec3 mid = Vec3.atBottomCenterOf(t.at);
             if (!t.armed(now)) continue;
             if (now % 10 < DungeonConfig.hazardTicks())
-                sl.sendParticles(ParticleTypes.REVERSE_PORTAL, mid.x, mid.y + 0.1, mid.z, 6, 0.35, 0.05, 0.35, 0.01);
+                sl.sendParticles(ModWeather.VOID_SPARK.get(), mid.x, mid.y + 0.1, mid.z, 6, 0.35, 0.05, 0.35, 0.01);
             if (t.blinkAt < 0) {
                 if (players.stream().noneMatch(p -> hazardous(p) && on(p, mid, r))) continue;
                 setOff(t, now);
-                sl.playSound(null, t.at, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.9F, 1.7F);
+                sl.playSound(null, t.at, ModSounds.HAZARD_ARM.get(), SoundSource.BLOCKS, 1.0F, ModSounds.armPitch((int) (t.blinkAt - now)));
             }
             if (now < t.blinkAt) continue;
             for (ServerPlayer p : players) if (hazardous(p) && on(p, mid, r)) blink(sl, p);
@@ -334,9 +335,9 @@ public final class DungeonHazards {
         strikes.add(s);
         changed = true;
         switch (k) {
-            case PULSE -> sl.playSound(null, BlockPos.containing(at), SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 1.0F, 0.7F);
-            case FALL -> sl.playSound(null, BlockPos.containing(at), SoundEvents.GRAVEL_BREAK, SoundSource.BLOCKS, 1.0F, 0.6F);
-            case LIFT -> sl.playSound(null, BlockPos.containing(at), SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.7F, 1.9F);
+            case PULSE -> sl.playSound(null, BlockPos.containing(at), ModSounds.HAZARD_ARM.get(), SoundSource.BLOCKS, 1.0F, ModSounds.armPitch(warn));
+            case FALL -> sl.playSound(null, BlockPos.containing(at), ModSounds.HAZARD_CRUMBLE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+            case LIFT -> sl.playSound(null, BlockPos.containing(at), ModSounds.HAZARD_LIFT.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         }
         return s;
     }
@@ -344,7 +345,7 @@ public final class DungeonHazards {
     /** A pulse's front has run from where it was at {@code before} to where it is at {@code now}: catches players on the ground it passed. True once it is past the rim. */
     private boolean pulse(ServerLevel sl, Strike s, long before, long now, List<ServerPlayer> players) {
         double from = before < s.lands ? 0 : s.front(before), to = s.front(now), rim = DungeonConfig.islandRadius() + 1.0;
-        if (before < s.lands) sl.playSound(null, BlockPos.containing(s.at), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.BLOCKS, 1.0F, 1.3F);
+        if (before < s.lands) sl.playSound(null, BlockPos.containing(s.at), ModSounds.HAZARD_SLAM.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         java.util.Set<java.util.UUID> hit = caught.computeIfAbsent(s, x -> new java.util.HashSet<>());
         for (ServerPlayer p : players) {
             if (!hazardous(p) || hit.contains(p.getUUID())) continue;
@@ -376,7 +377,7 @@ public final class DungeonHazards {
             return;
         }
         sl.sendParticles(ParticleTypes.GUST, s.at.x, s.at.y + 0.6, s.at.z, 2, 0.3, 0.3, 0.3, 0);
-        sl.playSound(null, at, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.BLOCKS, 1.1F, 1.1F);
+        sl.playSound(null, at, ModSounds.HAZARD_GUST.get(), SoundSource.BLOCKS, 1.1F, 1.0F);
         for (var e : in) {
             Vec3 v = e.getDeltaMovement();
             e.setDeltaMovement(v.x, Math.max(v.y, DungeonConfig.liftSpeed()), v.z);
@@ -421,7 +422,7 @@ public final class DungeonHazards {
     /** The beam fires: each player within its width is shoved away from the core (sideways off its line) and up a little. */
     public static int fire(ServerLevel sl, BlockPos core, Beam b, List<ServerPlayer> players) {
         line(sl, b, ParticleTypes.GUST, 3.0);
-        sl.playSound(null, BlockPos.containing(b.a().add(b.b()).scale(0.5)), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.BLOCKS, 1.2F, 0.8F);
+        sl.playSound(null, BlockPos.containing(b.a().add(b.b()).scale(0.5)), ModSounds.HAZARD_GUST.get(), SoundSource.BLOCKS, 1.2F, 1.0F);
         Vec3 centre = Vec3.atBottomCenterOf(core);
         double w = DungeonConfig.beamWidth();
         int hit = 0;
@@ -468,8 +469,8 @@ public final class DungeonHazards {
             if (Math.hypot(x - fx, z - fz) < 2) continue;
             if (p.isPassenger()) p.stopRiding();
             if (p.randomTeleport(x, y, z, true)) {
-                sl.playSound(null, fx, fy, fz, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
-                sl.sendParticles(ParticleTypes.REVERSE_PORTAL, fx, fy + 1, fz, 24, 0.3, 0.6, 0.3, 0.05);
+                sl.playSound(null, fx, fy, fz, ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+                sl.sendParticles(ModWeather.VOID_SPARK.get(), fx, fy + 1, fz, 24, 0.3, 0.6, 0.3, 0.05);
                 p.resetFallDistance();
                 return true;
             }

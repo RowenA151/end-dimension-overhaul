@@ -11,10 +11,10 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class CrawlerCombatConfig {
     private CrawlerCombatConfig() {}
 
-    private static ModConfigSpec.IntValue POUNCE_WINDUP, POUNCE_LOCK, POUNCE_COOLDOWN, POUNCE_MISS, POUNCE_SLOW, POUNCE_SLOW_LEVEL, RETREAT, RETREAT_RANGE,
+    private static ModConfigSpec.IntValue GAZE_NERVE, GAZE_BOLD, POUNCE_WINDUP, POUNCE_LOCK, POUNCE_COOLDOWN, POUNCE_MISS, POUNCE_SLOW, POUNCE_SLOW_LEVEL, RETREAT, RETREAT_RANGE,
             DROP_WARN, BURST_WINDUP, BURST_COOLDOWN, BURST_STAGGER, BURST_ECHO_MAX, BITERS, DEFLECT_EXPOSED, PUFF_SWELL, PUFF_COOLDOWN, PUFF_DELAY,
             PUFF_BLINK, PUFF_BLINK_DROP, COCOON_RANGE, COCOON_CAP, COCOON_STIR, COCOON_REST_MIN, COCOON_REST_MAX;
-    private static ModConfigSpec.DoubleValue POUNCE_MIN, POUNCE_MAX, POUNCE_LIFT, BURST_TRIGGER, BURST_RADIUS, BURST_DAMAGE, BURST_ECHO, BURST_KNOCKBACK,
+    private static ModConfigSpec.DoubleValue GAZE_DEGREES, POUNCE_MIN, POUNCE_MAX, POUNCE_LIFT, BURST_TRIGGER, BURST_RADIUS, BURST_DAMAGE, BURST_ECHO, BURST_KNOCKBACK,
             BURST_BREAK, CIRCLE_RADIUS, DEFLECT_ARC, PUFF_RADIUS, PUFF_COLONY;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -22,6 +22,11 @@ public final class CrawlerCombatConfig {
         b.comment("How each kind of Crawler fights. Every attack shows a warning first (the wind-ups below, in ticks).").push("crawlerCombat");
         b.comment("Seam Crawler, the ambusher: it crouches, then pounces at where you stood. Sidestep it and it lies sprawled; if it lands,",
                 "it pins you for a moment and runs back to the dark.").push("seam");
+        GAZE_NERVE = b.comment("It holds dead still while the player it hunts looks its way, for at most this many ticks (0: it never minds being watched)...")
+                .defineInRange("gazeNerveTicks", 60, 0, 6000);
+        GAZE_BOLD = b.comment("...then its nerve breaks and it comes on for this many ticks, watched or not. It pounces from close by either way.")
+                .defineInRange("gazeBoldTicks", 50, 1, 6000);
+        GAZE_DEGREES = b.comment("How far from the middle of the player's view it still counts as looked at, degrees.").defineInRange("gazeDegrees", 28.0, 1.0, 90.0);
         POUNCE_MIN = b.comment("It pounces at targets at least this many blocks off...").defineInRange("pounceMinRange", 2.5, 0.0, 16.0);
         POUNCE_MAX = b.comment("...and at most this many (0: it never pounces).").defineInRange("pounceMaxRange", 6.5, 0.0, 16.0);
         POUNCE_WINDUP = b.comment("Ticks it crouches before it springs.").defineInRange("pounceWindup", 14, 1, 100);
@@ -91,6 +96,9 @@ public final class CrawlerCombatConfig {
 
     public static double pounceMin() { return d(POUNCE_MIN, 2.5); }
     public static double pounceMax() { return d(POUNCE_MAX, 6.5); }
+    public static int gazeNerveTicks() { return i(GAZE_NERVE, 60); }
+    public static int gazeBoldTicks() { return i(GAZE_BOLD, 50); }
+    public static double gazeDegrees() { return d(GAZE_DEGREES, 28.0); }
     public static int pounceWindup() { return i(POUNCE_WINDUP, 14); }
     public static int pounceLock() { return i(POUNCE_LOCK, 5); }
     public static double pounceLift() { return d(POUNCE_LIFT, 0.4); }

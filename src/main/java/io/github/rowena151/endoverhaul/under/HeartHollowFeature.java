@@ -31,7 +31,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 /**
  * Dresses a Heart Hollow (plan Dec 21) inside the chamber {@link CaveSites} cut: the Heart Tree (a Heartvein trunk floor
- * to roof, thicker at foot and crown, roots over the floor and branches across the roof) with its cradle low in it ({@code cradleHeight}) (a
+ * to roof, fluted and thicker at foot and crown, roots winding out over the floor and limbs arching up and out to the roof, hung with Driftvine) with its cradle low in it ({@code cradleHeight}) (a
  * basket of corner ribs on lamp-lit feet and a lamp-lit lintel, open on all four sides and underneath, holding a natural
  * Dragon Heart on a one-block stem so it shows from the chamber floor)
  * and Pulse Pods on its trunk, a sealed tear pool with
@@ -72,7 +72,10 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
             if (s != null) here.add(s);
         }
         boolean any = false;
-        for (CaveSites.Site s : here) any |= dress(level, s, x0, z0, ctx.random());
+        for (CaveSites.Site s : here) {
+            any |= dress(level, s, x0, z0, ctx.random());
+            any |= io.github.rowena151.endoverhaul.stray.StrayDoors.place(level, s, x0, z0);
+        }
         return any;
     }
 
@@ -122,7 +125,8 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
                 double d = Math.hypot(dx, dz);
                 for (int y = base; y <= roof; y++) {
                     double foot = Math.max(0, 1 - (y - f) / 4.0), crown = Math.max(0, 1 - (roof - y) / 4.0);
-                    double r = R * (1 + 0.9 * foot + 0.9 * crown);
+                    // three flutes winding up the trunk, so it reads as grown, not as a post
+                    double r = R * (1 + 0.9 * foot + 0.9 * crown) * (1 + 0.2 * Math.sin(3 * Math.atan2(dz, dx) + y * 0.4 + s.ph()));
                     boolean ring = Math.max(Math.abs(dx), Math.abs(dz)) == 2 && d <= 2.9;
                     boolean basket = y >= yc && y <= yc + 3;
                     if (basket) {
@@ -160,28 +164,99 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
             DRESSED.addFirst(cradle);
             while (DRESSED.size() > 16) DRESSED.pollLast();
         }
+        roots(level, s, x0, z0, m);
+        limbs(level, s, x0, z0, yc, m);
+    }
+
+    private static Direction.Axis along(double dx, double dy, double dz) {
+        dx = Math.abs(dx);
+        dy = Math.abs(dy);
+        dz = Math.abs(dz);
+        return dy >= dx && dy >= dz ? Direction.Axis.Y : dx >= dz ? Direction.Axis.X : Direction.Axis.Z;
+    }
+
+    /** The roots: each winds out from the trunk's foot over the real floor, high and thick at first, dipping into the ground and out again. */
+    private static void roots(WorldGenLevel level, CaveSites.Site s, int x0, int z0, BlockPos.MutableBlockPos m) {
         SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x4EA27EEL));
-        int lo = UnderConfig.heartRootMin(), hi = UnderConfig.heartRootMax();
-        int roots = UnderConfig.heartRoots(), branches = UnderConfig.heartBranches();
-        for (int i = 0; i < roots + branches; i++) {
-            boolean root = i < roots;
-            int n = root ? roots : branches, j = root ? i : i - roots;
-            double a = (j + 0.3 * r.nextDouble()) * Math.PI * 2 / Math.max(1, n) + s.ph() + (root ? 0 : 0.5);
-            int len = lo + r.nextInt(hi - lo + 1);
-            for (int kk = 2; kk <= len; kk++) {
-                int x = s.x() + (int) Math.round(Math.cos(a) * kk), z = s.z() + (int) Math.round(Math.sin(a) * kk);
-                if (!in(x, z, x0, z0)) continue;
-                Direction.Axis ax = Math.abs(Math.cos(a)) > Math.abs(Math.sin(a)) ? Direction.Axis.X : Direction.Axis.Z;
-                if (root) {
-                    int f = CaveBiomeDensity.openFloor(level, s, x, z, m);
-                    if (f != Integer.MIN_VALUE && !level.getBlockState(m.set(x, f - 1, z)).isAir() && !level.getBlockState(m).is(ModUnder.HEARTVEIN.get()))
-                        level.setBlock(m.set(x, f, z), vein(ax), Block.UPDATE_CLIENTS);
-                } else {
-                    int y = under(level, s, x, z, m);
-                    if (y != Integer.MIN_VALUE && y > yc + 4) level.setBlock(m.set(x, y, z), vein(ax), Block.UPDATE_CLIENTS);
-                }
+        int lo = UnderConfig.heartRootMin(), hi = UnderConfig.heartRootMax(), n = UnderConfig.heartRoots();
+        double thick = UnderConfig.heartRootThickness();
+        double[] height = new double[256];
+        Direction.Axis[] axis = new Direction.Axis[256];
+        for (int i = 0; i < n; i++) {
+            double a = (i + 0.5 * r.nextDouble()) * Math.PI * 2 / n + s.ph(), sway = 0.25 + 0.3 * r.nextDouble(), turn = r.nextDouble() * Math.PI * 2;
+            int len = lo + r.nextInt(hi - lo + 1), steps = len * 3;
+            double px = s.x(), pz = s.z();
+            for (int k = 0; k <= steps; k++) {
+                double t = k / (double) steps, d = 2 + t * (len - 2), aa = a + sway * Math.sin(t * 5 + turn) * t;
+                double x = s.x() + 0.5 + Math.cos(aa) * d, z = s.z() + 0.5 + Math.sin(aa) * d;
+                double w = thick * (1 - 0.65 * t), h = 2.6 * (1 - t) * (1 - t) + 0.9 + 0.7 * Math.sin(t * 11 + turn);
+                Direction.Axis ax = along(x - px, 0, z - pz);
+                px = x;
+                pz = z;
+                int c = (int) Math.ceil(w);
+                for (int bx = Math.max(x0, (int) Math.floor(x) - c); bx <= Math.min(x0 + 15, (int) Math.floor(x) + c); bx++)
+                    for (int bz = Math.max(z0, (int) Math.floor(z) - c); bz <= Math.min(z0 + 15, (int) Math.floor(z) + c); bz++) {
+                        double off = Math.hypot(bx + 0.5 - x, bz + 0.5 - z);
+                        double here = bx == (int) Math.floor(x) && bz == (int) Math.floor(z) ? h : off < w ? h * Math.sqrt(1 - off * off / (w * w)) : 0;
+                        int q = (bx - x0) * 16 + bz - z0;
+                        if (here > height[q]) {
+                            height[q] = here;
+                            axis[q] = ax;
+                        }
+                    }
             }
         }
+        for (int q = 0; q < 256; q++) {
+            int up = (int) Math.round(height[q]), x = x0 + (q >> 4), z = z0 + (q & 15);
+            if (up <= 0) continue;
+            int f = CaveBiomeDensity.openFloor(level, s, x, z, m);
+            if (f == Integer.MIN_VALUE || level.getBlockState(m.set(x, f - 1, z)).is(ModUnder.HEARTVEIN.get()) || !level.getBlockState(m).isSolidRender(level, m)) continue;
+            for (int y = f; y < f + up && level.getBlockState(m.set(x, y, z)).isAir(); y++) level.setBlock(m, vein(axis[q]), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** The limbs: each leaves the trunk over the cradle, arches up and out and roots itself in the roof, a fork off its middle; Driftvine hangs from them. */
+    private static void limbs(WorldGenLevel level, CaveSites.Site s, int x0, int z0, int yc, BlockPos.MutableBlockPos m) {
+        SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x71B5L));
+        int n = UnderConfig.heartBranches();
+        double thick = UnderConfig.heartLimbThickness(), cx = s.x() + 0.5, cz = s.z() + 0.5;
+        java.util.List<double[]> hangs = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            double a = (i + 0.4 * r.nextDouble()) * Math.PI * 2 / n + s.ph() + 0.4, far = 0.5 + 0.3 * r.nextDouble();
+            double y0 = yc + 6 + r.nextDouble() * Math.max(1, s.top() - yc - 14);
+            double[] foot = {cx + Math.cos(a), y0, cz + Math.sin(a)};
+            double[] tip = end(s, a + (r.nextDouble() - 0.5) * 0.5, far);
+            double[] over = {cx + Math.cos(a) * s.rx() * far * 0.55, Math.max(y0, tip[1] - 1.5), cz + Math.sin(a) * s.rz() * far * 0.55};
+            limb(level, s, foot, over, tip, thick, x0, z0, m);
+            double fa = a + (r.nextBoolean() ? 0.55 : -0.55) * (0.7 + 0.6 * r.nextDouble());
+            double[] from = CaveShapes.bend(foot, over, tip, 0.45), to = end(s, fa, Math.min(0.85, far + 0.15));
+            limb(level, s, from, new double[] {(from[0] + to[0]) / 2, Math.max(from[1], to[1] - 1), (from[2] + to[2]) / 2}, to, thick * 0.6, x0, z0, m);
+            for (double t : new double[] {0.35, 0.6, 0.8}) {
+                double[] p = CaveShapes.bend(foot, over, tip, t);
+                hangs.add(new double[] {p[0], p[1], p[2], 2 + r.nextInt(5)});
+            }
+        }
+        RandomSource berries = RandomSource.create(mix(s.seed() ^ 0xBE441L ^ x0 * 31L ^ z0));
+        for (double[] h : hangs) {
+            int x = (int) Math.floor(h[0]), y = (int) Math.floor(h[1]), z = (int) Math.floor(h[2]);
+            if (!in(x, z, x0, z0) || !level.getBlockState(m.set(x, y, z)).is(ModUnder.HEARTVEIN.get())) continue;
+            while (level.getBlockState(m.set(x, y - 1, z)).is(ModUnder.HEARTVEIN.get())) y--;
+            if (y > yc + 6) Driftvine.hang(level, new BlockPos(x, y, z), (int) h[3], berries);
+        }
+    }
+
+    /** Where a limb meets the roof, {@code far} of the way out at bearing {@code a}: a block into the rock. */
+    private static double[] end(CaveSites.Site s, double a, double far) {
+        double x = s.x() + 0.5 + Math.cos(a) * s.rx() * far, z = s.z() + 0.5 + Math.sin(a) * s.rz() * far;
+        return new double[] {x, Math.max(s.floor() + s.h() * 0.4, CaveSites.roofAt(s, (int) Math.floor(x), (int) Math.floor(z))) + 1, z};
+    }
+
+    private static void limb(WorldGenLevel level, CaveSites.Site s, double[] a, double[] b, double[] c, double thick, int x0, int z0, BlockPos.MutableBlockPos m) {
+        CaveShapes.limb(a, b, c, t -> thick * (1 - 0.55 * t), x0, z0, (x, y, z, t, d) -> {
+            if (CaveSites.inShaft(s, x, y, z, 0.5) || !level.getBlockState(m.set(x, y, z)).isAir()) return; // the drop in from the vent stays clear
+            double u = 1 - t;
+            level.setBlock(m, vein(along(u * (b[0] - a[0]) + t * (c[0] - b[0]), u * (b[1] - a[1]) + t * (c[1] - b[1]), u * (b[2] - a[2]) + t * (c[2] - b[2]))), Block.UPDATE_CLIENTS);
+        });
     }
 
     /**
@@ -279,36 +354,31 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
         }
     }
 
-    /** {@code crownArches} Heartvein arches round the vent's mouth on the island top. */
+    /** {@code crownArches} Heartvein ribs round the vent's mouth: each grows out of the ground beside it and bends in over the hole, a cage of roots seen from afar. */
     private static boolean arches(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
         int n = UnderConfig.heartArches();
         if (n <= 0) return false;
         double[] a0 = CaveSites.axis(s, s.top() + 30);
         double rr = s.kind().mouthR() + 2.5;
-        if (x0 + 16 < a0[0] - rr - 4 || x0 > a0[0] + rr + 4 || z0 + 16 < a0[1] - rr - 4 || z0 > a0[1] + rr + 4) return false;
+        if (x0 + 16 < a0[0] - rr - 6 || x0 > a0[0] + rr + 6 || z0 + 16 < a0[1] - rr - 6 || z0 > a0[1] + rr + 6) return false;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        boolean any = false;
+        SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0xA4C4E5L));
+        boolean[] any = {false};
         for (int i = 0; i < n; i++) {
-            double t = i * Math.PI * 2 / n + s.ph();
-            int[][] feet = new int[2][];
-            for (int f = 0; f < 2; f++) {
-                double tt = t + (f == 0 ? -0.22 : 0.22);
-                feet[f] = new int[] {(int) Math.floor(a0[0] + Math.cos(tt) * rr), (int) Math.floor(a0[1] + Math.sin(tt) * rr)};
-            }
-            int hgt = 3 + (i & 1);
-            for (int f = 0; f < 2; f++) {
-                int x = feet[f][0], z = feet[f][1];
-                if (!in(x, z, x0, z0)) continue;
-                int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
-                if (y <= s.top() + 4) continue;
-                for (int j = 0; j < hgt; j++) level.setBlock(m.set(x, y + j, z), vein(Direction.Axis.Y), Block.UPDATE_CLIENTS);
-                // the lintel: from each foot's top toward the other
-                int mx = (feet[0][0] + feet[1][0]) / 2, mz = (feet[0][1] + feet[1][1]) / 2;
-                if (in(mx, mz, x0, z0) && level.getBlockState(m.set(mx, y + hgt, mz)).isAir())
-                    level.setBlock(m, vein(Math.abs(feet[0][0] - feet[1][0]) > Math.abs(feet[0][1] - feet[1][1]) ? Direction.Axis.X : Direction.Axis.Z), Block.UPDATE_CLIENTS);
-                any = true;
-            }
+            double t = (i + 0.35 * r.nextDouble()) * Math.PI * 2 / n + s.ph(), out = rr * (1 + 0.15 * r.nextDouble()), tall = 5 + 3 * r.nextDouble(), over = rr * (0.5 + 0.2 * r.nextDouble());
+            int fx = (int) Math.floor(a0[0] + Math.cos(t) * out), fz = (int) Math.floor(a0[1] + Math.sin(t) * out);
+            if (Math.abs((fx >> 4) - (x0 >> 4)) > 1 || Math.abs((fz >> 4) - (z0 >> 4)) > 1) continue; // its foot is out of sight, and so is it
+            int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, fx, fz);
+            if (y <= s.top() + 4 || CaveSites.inShaft(s, fx, y - 1, fz, 0)) continue;
+            double[] a = {fx + 0.5, y - 1, fz + 0.5}, b = {a0[0] + Math.cos(t) * out * 1.15, y + tall, a0[1] + Math.sin(t) * out * 1.15};
+            double[] c = {a0[0] + Math.cos(t + 0.35) * over, y + tall - 0.5, a0[1] + Math.sin(t + 0.35) * over};
+            CaveShapes.limb(a, b, c, u -> 1.25 - 0.85 * u, x0, z0, (x, yy, z, u, d) -> {
+                if (!level.getBlockState(m.set(x, yy, z)).canBeReplaced() || !level.getFluidState(m).isEmpty()) return;
+                double w = 1 - u;
+                level.setBlock(m, vein(along(w * (b[0] - a[0]) + u * (c[0] - b[0]), w * (b[1] - a[1]) + u * (c[1] - b[1]), w * (b[2] - a[2]) + u * (c[2] - b[2]))), Block.UPDATE_CLIENTS);
+                any[0] = true;
+            });
         }
-        return any;
+        return any[0];
     }
 }

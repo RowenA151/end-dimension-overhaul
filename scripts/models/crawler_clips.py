@@ -219,6 +219,45 @@ def crawler_clips(model, belly_up=7.0, idle=(0.7, 0.8, 5.0, 12.0)):
         mods[f"leg_{side}_1_2"] = {"rotation": add(lambda t, s=s: [0, 0, s * (30 * rear(t) - 20 * lunge(t))])}
     clips["attack"] = fresh(L, mods, loop=False, steps=33)
 
+    # The bite, in two halves (combat/SwingGoal): it rears with its forelegs up and spread, fangs wide, and holds there
+    # trembling (relaxing by itself if no strike comes); then the lunge, its blow 0.15 s in, carried on into a skid.
+    def bite(rear, lunge, extra=lambda t: 0.0):
+        mods = {
+            "body": {"rotation": add(lambda t: [-22 * rear(t) + 13 * lunge(t), 0, 1.2 * extra(t)]), "position": add(lambda t: [0, 2.0 * rear(t) - 0.6 * lunge(t), 2.2 * rear(t) - 4.2 * lunge(t)])},
+            "head": {"rotation": add(lambda t: [-4 * rear(t) + 16 * lunge(t), 0, 0])},
+            "fang_left": {"rotation": add(lambda t: [0, -40 * rear(t) + 20 * lunge(t) - 6 * abs(extra(t)), 0])},
+            "fang_right": {"rotation": add(lambda t: [0, 40 * rear(t) - 20 * lunge(t) + 6 * abs(extra(t)), 0])},
+            "abdomen": {"rotation": add(lambda t: [16 * rear(t) - 10 * lunge(t), 0, 0])},
+        }
+        for side, s in SIDES:
+            mods[f"leg_{side}_1_1"] = {"rotation": add(lambda t, s=s: [0, s * (26 * rear(t) + 34 * lunge(t)), s * (-62 * rear(t) + 10 * lunge(t) + 4 * extra(t))])}
+            mods[f"leg_{side}_1_2"] = {"rotation": add(lambda t, s=s: [0, 0, s * (42 * rear(t) - 22 * lunge(t))])}
+            mods[f"leg_{side}_2_1"] = {"rotation": add(lambda t, s=s: [0, s * (10 * rear(t) + 10 * lunge(t)), s * 6 * rear(t)])}
+            mods[f"leg_{side}_3_1"] = {"rotation": add(lambda t, s=s: [0, s * (-6 * rear(t) - 16 * lunge(t)), s * (14 * rear(t) - 8 * lunge(t))])}
+        return mods
+    L = 2.4
+    hold = lambda t: glide(0.0, 0.22, t) * (1 - glide(1.9, 2.4, t))
+    clips["bite_windup"] = fresh(L, bite(hold, lambda t: 0.0, lambda t: hold(t) * math.sin(TAU * t / 0.11)), loop=False, steps=96)
+    L = 0.6
+    clips["bite"] = fresh(L, bite(lambda t: 1 - glide(0.02, 0.13, t), lambda t: glide(0.04, 0.15, t) * (1 - glide(0.24, 0.6, t))), loop=False, steps=40)
+
+    # Missed: it overruns, nose down, forelegs splayed and slipping, shakes its head and gathers its legs under it.
+    L = 0.85
+    down = lambda t: glide(0.0, 0.08, t) * (1 - glide(0.5, 0.85, t))
+    shake = lambda t: down(t) * math.sin(TAU * t / 0.16) * (1 if t > 0.2 else 0)
+    mods = {
+        "body": {"rotation": add(lambda t: [15 * down(t), 0, 5 * down(t) + 3 * shake(t)]), "position": add(lambda t: [0, -2.0 * down(t), -2.6 * down(t)])},
+        "head": {"rotation": add(lambda t: [10 * down(t), 14 * shake(t), 0])},
+        "abdomen": {"rotation": add(lambda t: [-20 * down(t), -6 * shake(t), 0])},
+        "fang_left": {"rotation": add(lambda t: [0, 8 * shake(t), 0])}, "fang_right": {"rotation": add(lambda t: [0, 8 * shake(t), 0])},
+    }
+    for side, s in SIDES:
+        mods[f"leg_{side}_1_1"] = {"rotation": add(lambda t, s=s: [0, s * 32 * down(t), s * 18 * down(t)])}
+        mods[f"leg_{side}_1_2"] = {"rotation": add(lambda t, s=s: [0, 0, s * -30 * down(t)])}
+        mods[f"leg_{side}_2_1"] = {"rotation": add(lambda t, s=s: [0, s * 12 * down(t), s * 12 * down(t)])}
+        mods[f"leg_{side}_3_1"] = {"rotation": add(lambda t, s=s: [0, s * -14 * down(t), s * -8 * down(t)])}
+    clips["bite_miss"] = fresh(L, mods, loop=False, steps=50)
+
     # Spin: abdomen raised, spinnerets working, the back legs drawing silk out in turn.
     L = 2.4
     e = env(L, 0.15, 0.2)

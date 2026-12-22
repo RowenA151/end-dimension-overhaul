@@ -52,6 +52,15 @@ public final class ModCities {
         return null;
     }
 
+    /** The other way round: crumbled purpur made whole, its shape and the way it faces kept; anything else as it is. */
+    public static net.minecraft.world.level.block.state.BlockState wholeShape(net.minecraft.world.level.block.state.BlockState s) {
+        if (s.is(CRUMBLED_PURPUR.get())) return net.minecraft.world.level.block.Blocks.PURPUR_BLOCK.defaultBlockState();
+        if (s.is(CRUMBLED_PURPUR_PILLAR.get())) return net.minecraft.world.level.block.Blocks.PURPUR_PILLAR.withPropertiesOf(s);
+        if (s.is(CRUMBLED_PURPUR_STAIRS.get())) return net.minecraft.world.level.block.Blocks.PURPUR_STAIRS.withPropertiesOf(s);
+        if (s.is(CRUMBLED_PURPUR_SLAB.get())) return net.minecraft.world.level.block.Blocks.PURPUR_SLAB.withPropertiesOf(s);
+        return s;
+    }
+
     public static final DeferredBlock<io.github.rowena151.endoverhaul.block.FragmentRubbleBlock> FRAGMENT_RUBBLE = BLOCKS.register("fragment_rubble",
             () -> new io.github.rowena151.endoverhaul.block.FragmentRubbleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_MAGENTA)
                     .strength(0.6F).sound(SoundType.TUFF).noOcclusion()));
@@ -65,6 +74,9 @@ public final class ModCities {
     /** A Decaying City tower's top, leaning on its stump or fallen beside it. */
     public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> LEAN_PIECE =
             PIECES.register("city_lean", () -> (net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType) io.github.rowena151.endoverhaul.city.CityLeanPiece::new);
+    /** The trial hall under some cities. */
+    public static final DeferredHolder<net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType, net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType> UNDERCROFT_PIECE =
+            PIECES.register("city_undercroft", () -> (net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType) io.github.rowena151.endoverhaul.structure.CityUndercroftPiece::new);
 
     public static final DeferredRegister<net.neoforged.neoforge.attachment.AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(net.neoforged.neoforge.registries.NeoForgeRegistries.ATTACHMENT_TYPES, EndOverhaul.MODID);

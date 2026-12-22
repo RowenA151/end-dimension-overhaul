@@ -58,10 +58,12 @@ public final class EndInfo {
             "stabilised_chorus_fruit",
             "potion_clump",
             "brewer_residue",
+            "bottled_culture",
             "shelf_crystal",
             "drift_crystal",
             "upfall_cluster",
             "upfall_crystal",
+            "veined_end_stone",
             "upfall_shard",
             "gravity_crystal",
             "small_shelf_crystal_bud",
@@ -80,6 +82,12 @@ public final class EndInfo {
             "young_dragon_spawn_egg",
             "skyray_spawn_egg",
             "moonfish_spawn_egg",
+            "skylance_spawn_egg",
+            "gloamfish_spawn_egg",
+            "tideray_spawn_egg",
+            "bellfish_spawn_egg",
+            "deepwisp_spawn_egg",
+            "reedlance_spawn_egg",
             "sky_dragon_spawn_egg",
             "scutter_spawn_egg",
             "chorus_moth_spawn_egg",
@@ -144,6 +152,9 @@ public final class EndInfo {
             "fragment_rubble",
             "peeled_spawn_egg",
             "custodian_spawn_egg",
+            "stilled_spawn_egg",
+            "wick_spawn_egg",
+            "yoked_spawn_egg",
             "rift_tether",
             "sealed_first_liquid",
             "severed_tether",
@@ -195,6 +206,7 @@ public final class EndInfo {
             "abyss_moss",
             "weeping_stone",
             "moth_roost",
+            "moth_cocoon",
             "chime_nest",
             "bound_cocoon",
             "breathing_slate",
@@ -254,6 +266,7 @@ public final class EndInfo {
             "mossy_end_stone_brick_slab",
             "mossy_end_stone_brick_wall",
             "end_furnace",
+            "first_urn",
             "stormglass",
             "fixed_star"
     };
@@ -275,6 +288,8 @@ public final class EndInfo {
             {"trial_vault", "minecraft:vault"},
             {"dungeon_themes", "trial_key"},
             {"drowned_reliquary", "void_slate_tiles"},
+            {"elder_aerie", "minecraft:bone_block"},
+            {"strayed_halls", "minecraft:ender_pearl"},
             {"gravity_set", "drift_crystal"},
             {"crystal_towers", "minecraft:end_crystal"},
             {"chain_anchor", "minecraft:chain"},
@@ -315,6 +330,13 @@ public final class EndInfo {
         for (String id : IDS) {
             Item item = BuiltInRegistries.ITEM.get(EndOverhaul.id(id));
             if (item == Items.AIR) continue;
+            if (id.equals("bottled_culture")) {
+                // The viewers tell each liquid apart and a bottle of none can't be had, so its page sits on every one they list.
+                for (ItemStack bottle : io.github.rowena151.endoverhaul.brewer.Cultures.examples())
+                    out.add(new Page(bottle, Component.translatable("info.endoverhaul." + id),
+                            id + "/" + bottle.get(io.github.rowena151.endoverhaul.registry.ModBrewer.CULTURE.get()).unwrapKey().orElseThrow().location().getPath()));
+                continue;
+            }
             out.add(new Page(new ItemStack(item), Component.translatable("info.endoverhaul." + id), id));
         }
         for (String[] e : ON_OTHER_ITEMS) {

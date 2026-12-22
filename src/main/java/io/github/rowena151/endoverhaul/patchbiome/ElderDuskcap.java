@@ -100,7 +100,7 @@ public final class ElderDuskcap {
             Direction d = Direction.from2DDataValue(start + b * (n == 2 ? 2 : 1));
             int y = foot.getY() + (int) Math.round(h * (b + 1) / (double) (n + 1));
             int rb = DuskcapConfig.bracketRadiusMin() + r.nextInt(DuskcapConfig.bracketRadiusMax() - DuskcapConfig.bracketRadiusMin() + 1);
-            bracket(level, x, y, z, d, rb);
+            bracket(level, x, y, z, d, 2, rb);
         }
         int top = foot.getY() + h;
         int rad = DuskcapConfig.elderCapRadius();
@@ -109,7 +109,7 @@ public final class ElderDuskcap {
         BlockPos pot = new BlockPos(x, apex + 1, z);
         if (!level.getBlockState(pot).isAir()) return null;
         level.getChunk(pot).removeBlockEntity(pot);
-        level.setBlock(pot, Blocks.DECORATED_POT.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.from2DDataValue(r.nextInt(4))),
+        level.setBlock(pot, io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.from2DDataValue(r.nextInt(4))),
                 Block.UPDATE_CLIENTS);
         net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, r, pot, WayfarerUrnFeature.lootTable("endoverhaul:duskcap_forest"));
         BlockPos rod = pot.relative(Direction.from2DDataValue(start + 1));
@@ -119,9 +119,9 @@ public final class ElderDuskcap {
         return pot;
     }
 
-    /** A half-disc shelf of cap, radius {@code rb}, out from the stem's {@code d} face at height {@code y}, its rim a block lower. */
-    private static void bracket(WorldGenLevel level, int x, int y, int z, Direction d, int rb) {
-        int ox = x + d.getStepX() * 2, oz = z + d.getStepZ() * 2; // the first column off the stem
+    /** A half-disc shelf of cap, radius {@code rb}, at height {@code y}, starting {@code out} blocks from (x, z) on side {@code d} (the first column off the stem), its rim a block lower. */
+    static void bracket(WorldGenLevel level, int x, int y, int z, Direction d, int out, int rb) {
+        int ox = x + d.getStepX() * out, oz = z + d.getStepZ() * out;
         for (int a = 0; a <= rb; a++)
             for (int s = -rb; s <= rb; s++) {
                 double dist = Math.hypot(a + 0.5, s);

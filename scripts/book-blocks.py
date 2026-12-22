@@ -93,6 +93,7 @@ def blockstate_models(ns, name):
         # the plain look: an upright, floor-standing, straight, bottom/lower, unturned variant where the state has one
         pref = ('facing=up', 'shape=straight', 'face=floor', 'attachment=floor', 'axis=y', 'half=lower', 'half=bottom',
                 'type=bottom', 'age=0', 'lit=false', 'powered=false', 'open=false')
+        if name == 'moth_cocoon': pref = ('facing=north', 'stage=3') # open, with the wings out
         def score(k):
             m = v[k]; m = m[0] if isinstance(m, list) else m
             return (sum(p in k.split(',') for p in pref), -bool(m.get('x') or m.get('y')))
@@ -151,9 +152,9 @@ def use_tex(rl):
 
 def r(v): return round(v, 3)
 
-def block(ns, name):
+def block(ns, name, models=None):
     els_all = []
-    for m in blockstate_models(ns, name):
+    for m in models or blockstate_models(ns, name):
         els, tex = model(m['model'])
         if not els: continue
         for e in els:
@@ -194,6 +195,9 @@ for ns, names in (('minecraft', VANILLA), ('endoverhaul', modstates)):
             # mod blocks drawn by a renderer or as a fluid (threshold_portal, void_tears) have no model: the book draws those itself
             if ns == 'endoverhaul' and 'no model elements' in str(e): print('no model, drawn by the book:', n)
             else: missing.append('%s:%s (%s)' % (ns, n, e))
+
+# a second state of a block, under a name of its own; and the Ender Relays with the light and the eye that the game's renderer draws in them
+for n, m in {'breathbloom_open': 'endoverhaul:block/breathbloom_open', 'ender_relay': 'endoverhaul:item/ender_relay', 'crafted_ender_relay': 'endoverhaul:item/crafted_ender_relay'}.items(): blocks[n] = {'e': block('endoverhaul', n, [{'model': m}])}
 
 particles = {}
 for p in PARTICLES:

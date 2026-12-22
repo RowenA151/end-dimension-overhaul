@@ -29,9 +29,9 @@ public final class SkyLayout {
             int glassMin, int glassMax, int haloCell, double haloChance, double haloClear, int haloY, int haloRadius,
             int cradleBottom, int cradleCell, double cradleChance, int shoalCell, double shoalChance, double shoalCrystal, int shoalTopMin, int shoalTopMax,
             int thermalsMin, int thermalsMax, int cragGapMin, int cragGapMax, double cragStep, double cragLinks, int nestScalePiles,
-            int shoalChainMin, int shoalChainMax, int shoalGapMin, int shoalGapMax, SkyDressing.Params dressing) {
+            int shoalChainMin, int shoalChainMax, int shoalGapMin, int shoalGapMax, SkyDressing.Params dressing, SkyAerie.Params aerie) {
         public static final Params DEFAULT = new Params(304, 0.45, 320, 64, 6, 14, 352, 392, 4, 12, 1536, 0.35, 1.15, 364, 64,
-                392, 112, 0.45, 144, 0.6, 0.35, 324, 380, 3, 6, 10, 20, 0.6, 0.8, 4, 5, 9, 4, 9, SkyDressing.Params.DEFAULT);
+                392, 112, 0.45, 144, 0.6, 0.35, 324, 380, 3, 6, 10, 20, 0.6, 0.8, 4, 5, 9, 4, 9, SkyDressing.Params.DEFAULT, SkyAerie.Params.DEFAULT);
     }
 
     /** What a sky column is, from above {@code biomeBottom}. */
@@ -65,7 +65,7 @@ public final class SkyLayout {
         return (h >>> 11) * 0x1.0p-53;
     }
 
-    private static final long ROOST_SALT = 0x5EED_0F_A1E5L, HALO_SALT = 0x4A10_57A2L, CRADLE_SALT = 0xC4AD_1E00L, SHOAL_SALT = 0x5404_15L;
+    private static final long ROOST_SALT = 0x5EED_0F_A1E5L, HALO_SALT = 0x4A10_57A2L, CRADLE_SALT = 0xC4AD_1E00L, SHOAL_SALT = 0x5404_15L, AERIE_SALT = 0xAE21E;
 
     // ---- the Roost ----
 
@@ -75,8 +75,12 @@ public final class SkyLayout {
     /** A broken causeway of End Stone from the rim of crag {@code a} to the rim of crag {@code b}: a run and a few jumps cross it. */
     public record Link(Crag a, Crag b, long seed) {}
 
-    /** A Roost: its Eyrie, footprint radius, crags, windward angle (radians) and Elder Perch nest (x, y, z). */
-    public record Roost(int x, int z, int radius, List<Crag> crags, List<Link> links, double wind, int[] nest, List<int[]> thermals, int scalePiles, int glassMin, int glassMax) {}
+    /**
+     * A Roost: its Eyrie, footprint radius, crags, windward angle (radians) and Elder Perch nest (x, y, z); its Elder Aerie
+     * with the causeway to it from the main crag, both null for a Roost without one.
+     */
+    public record Roost(int x, int z, int radius, List<Crag> crags, List<Link> links, double wind, int[] nest, List<int[]> thermals, int scalePiles, int glassMin, int glassMax,
+            SkyAerie.Aerie aerie, Link way) {}
 
     private static final ConcurrentHashMap<Long, Roost> ROOSTS = new ConcurrentHashMap<>();
 
@@ -106,6 +110,8 @@ public final class SkyLayout {
         List<Crag> crags = new ArrayList<>();
         List<Link> links = new ArrayList<>();
         int inner = Math.min(fr - 8, p.roostClear());
+        SkyAerie.Aerie aerie = null;
+        Link way = null;
         // The crags are one broken mass: the main one first, then each new one stands a short gap off a crag already there
         // (the first few off the main one), its top a little over or under that crag's, so the Roost reads as a group.
         for (int tries = 0; crags.size() < n && tries < n * 60; tries++) {
@@ -133,14 +139,20 @@ public final class SkyLayout {
                     break;
                 }
             }
-            if (!clear) continue;
+            if (!clear || aerie != null && (aerie.near(x, z, radius * 1.22, 6) || offLine(way, x, z) < radius * 1.22 + 6)) continue;
             int top = main ? p.cragTopMin() + (p.cragTopMax() - p.cragTopMin()) / 3
                     : by.top() + (int) Math.round((unit(mix(h + 4)) * 2 - 1) * gap * p.cragStep());
             top = Math.max(p.cragTopMin(), Math.min(p.cragTopMax(), top));
             int depth = (int) Math.round(radius * (main ? 1.7 : 1.4 + unit(mix(h + 5)) * 0.9));
             Crag made = new Crag(x, z, top, radius, depth, main, mix(h + 6));
             crags.add(made);
-            if (!main && unit(mix(h + 7)) < p.cragLinks()) links.add(new Link(by, made, mix(h + 10)));
+            if (main) {
+                aerie = SkyAerie.site(p.aerie(), mix(seed + AERIE_SALT), made, cx, cz, inner, fr);
+                if (aerie != null) way = SkyAerie.way(made, aerie);
+            } else if (unit(mix(h + 7)) < p.cragLinks()) {
+                Link l = new Link(by, made, mix(h + 10));
+                if (aerie == null || offLine(l, aerie.x(), aerie.z()) >= aerie.form().reach() + 4) links.add(l);
+            }
         }
         Crag m = crags.isEmpty() ? null : crags.get(0);
         int[] nest = m == null ? new int[] {cx, p.cragTopMax(), cz} : SkyShapes.perchNest(m);
@@ -149,20 +161,20 @@ public final class SkyLayout {
         int want = p.thermalsMin() + (int) (unit(mix(seed + 3)) * (p.thermalsMax() - p.thermalsMin() + 1));
         for (int i = 1; i < crags.size() && thermals.size() < want; i++) {
             Crag g = crags.get(i);
-            int[] at = thermalSpot(g, Math.atan2(cz - g.z(), cx - g.x()), crags, links);
+            int[] at = thermalSpot(g, Math.atan2(cz - g.z(), cx - g.x()), crags, links, aerie, way);
             if (at != null) thermals.add(new int[] {at[0], at[1], g.top() + 4});
         }
-        return new Roost(cx, cz, fr, List.copyOf(crags), List.copyOf(links), wind, nest, List.copyOf(thermals), p.nestScalePiles(), p.glassMin(), p.glassMax());
+        return new Roost(cx, cz, fr, List.copyOf(crags), List.copyOf(links), wind, nest, List.copyOf(thermals), p.nestScalePiles(), p.glassMin(), p.glassMax(), aerie, way);
     }
 
     /** Where a thermal rises off crag {@code g}'s rim: at bearing {@code to} or the nearest one to it with open sky all the way up; null if none has. */
-    private static int[] thermalSpot(Crag g, double to, List<Crag> crags, List<Link> links) {
+    private static int[] thermalSpot(Crag g, double to, List<Crag> crags, List<Link> links, SkyAerie.Aerie aerie, Link way) {
         for (int k = 0; k < 24; k++) {
             double a = to + (k % 2 == 0 ? 1 : -1) * ((k + 1) / 2) * Math.PI / 12;
             double rim = SkyShapes.rim(g, a);
             for (int out = 2; out <= 5; out++) {
                 int x = g.x() + (int) Math.round(Math.cos(a) * (rim + out)), z = g.z() + (int) Math.round(Math.sin(a) * (rim + out));
-                if (open(x, z, crags, links)) return new int[] {x, z};
+                if (open(x, z, crags, links) && (aerie == null || !aerie.near(x, z, 3, 0) && offLine(way, x, z) >= 6)) return new int[] {x, z};
             }
         }
         return null;
@@ -174,12 +186,17 @@ public final class SkyLayout {
             for (int i = -2; i <= 2; i++)
                 for (int j = -2; j <= 2; j++) if (Math.hypot(x + i - c.x(), z + j - c.z()) <= SkyShapes.rim(c, Math.atan2(z + j - c.z(), x + i - c.x()))) return false;
         for (Link l : links) {
-            double dx = l.b().x() - l.a().x(), dz = l.b().z() - l.a().z();
-            double t = Math.max(0, Math.min(1, ((x - l.a().x()) * dx + (z - l.a().z()) * dz) / (dx * dx + dz * dz)));
             // a causeway keeps within 3 of its line, and the square's corner lies 2.9 from its middle
-            if (Math.hypot(x - l.a().x() - dx * t, z - l.a().z() - dz * t) < 6) return false;
+            if (offLine(l, x, z) < 6) return false;
         }
         return true;
+    }
+
+    /** How far (x, z) lies from the line of causeway {@code l}. */
+    private static double offLine(Link l, double x, double z) {
+        double dx = l.b().x() - l.a().x(), dz = l.b().z() - l.a().z();
+        double t = Math.max(0, Math.min(1, ((x - l.a().x()) * dx + (z - l.a().z()) * dz) / (dx * dx + dz * dz)));
+        return Math.hypot(x - l.a().x() - dx * t, z - l.a().z() - dz * t);
     }
 
     /** The Roost whose footprint holds End (x, z), or null. */
@@ -247,7 +264,39 @@ public final class SkyLayout {
         return dx * dx + dz * dz <= r * r ? h : null;
     }
 
-    /** Where a Fixed Star lock lands: on the Halo's inner ring, at its spoke. */
+    /**
+     * The Halos nearest the straight way from End (ax, az) to (bx, bz), nearest to it first: at most {@code max}, none
+     * farther from it than {@code range}. Pure.
+     */
+    public static List<Halo> halosAlong(ClusterLattice lattice, Params p, double ax, double az, double bx, double bz, double range, int max) {
+        List<Halo> out = new ArrayList<>();
+        if (max <= 0 || range <= 0) return out;
+        int cell = p.haloCell(), reach = (int) Math.ceil(range / cell) + 1;
+        double dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
+        int steps = (int) Math.min(64, Math.ceil(len / cell));
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        for (int k = 0; k <= steps; k++) {
+            double f = steps == 0 ? 0 : k / (double) steps;
+            int ci = Math.floorDiv((int) Math.floor(ax + dx * f), cell), cj = Math.floorDiv((int) Math.floor(az + dz * f), cell);
+            for (int i = ci - reach; i <= ci + reach; i++)
+                for (int j = cj - reach; j <= cj + reach; j++) {
+                    if (!seen.add((long) i << 32 | j & 0xFFFFFFFFL)) continue;
+                    Halo h = halo(lattice, p, i, j);
+                    if (h != null && offWay(h.x(), h.z(), ax, az, bx, bz) <= range) out.add(h);
+                }
+        }
+        out.sort(java.util.Comparator.comparingDouble(h -> offWay(h.x(), h.z(), ax, az, bx, bz)));
+        return out.size() > max ? new ArrayList<>(out.subList(0, max)) : out;
+    }
+
+    /** Distance from (x, z) to the segment from (ax, az) to (bx, bz). */
+    static double offWay(double x, double z, double ax, double az, double bx, double bz) {
+        double dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+        double t = l2 <= 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+        return Math.hypot(x - ax - dx * t, z - az - dz * t);
+    }
+
+    /** Where a trip to a Fixed Star comes out: on the Halo's inner ring, at its spoke. */
     public static int[] haloLanding(Halo h) {
         return SkyShapes.haloLanding(h);
     }
@@ -442,10 +491,12 @@ public final class SkyLayout {
                 if (c.x() + reach < x0 || c.x() - reach > x1 || c.z() + reach < z0 || c.z() - reach > z1) continue;
                 out.add(new SkyShapes.CragShape(c, r, p.dressing()));
             }
-            for (Link k : r.links()) {
-                if (Math.max(k.a().x(), k.b().x()) + 4 < x0 || Math.min(k.a().x(), k.b().x()) - 4 > x1
-                        || Math.max(k.a().z(), k.b().z()) + 4 < z0 || Math.min(k.a().z(), k.b().z()) - 4 > z1) continue;
-                out.add(new SkyShapes.LinkShape(k));
+            for (Link k : r.links()) addLink(out, k, x0, z0);
+            if (r.aerie() != null) {
+                addLink(out, r.way(), x0, z0);
+                SkyAerie.Aerie a = r.aerie();
+                int reach = a.form().reach() + 3;
+                if (a.x() + reach >= x0 && a.x() - reach <= x1 && a.z() + reach >= z0 && a.z() - reach <= z1) out.add(new SkyAerie.AerieShape(a));
             }
         }
         // the Halo
@@ -472,9 +523,15 @@ public final class SkyLayout {
     /** How far a Halo's outermost ring can reach from its star, blocks. */
     static final int HALO_REACH = 58;
 
+    private static void addLink(List<SkyShapes.Shape> out, Link k, int x0, int z0) {
+        if (Math.max(k.a().x(), k.b().x()) + 4 < x0 || Math.min(k.a().x(), k.b().x()) - 4 > x0 + 15
+                || Math.max(k.a().z(), k.b().z()) + 4 < z0 || Math.min(k.a().z(), k.b().z()) - 4 > z0 + 15) return;
+        out.add(new SkyShapes.LinkShape(k));
+    }
+
     private static void addRock(List<SkyShapes.Shape> out, Rock r, Params p, int x0, int z0) {
         if (r == null) return;
-        int rr = r.radius() + (r.cradle() ? 13 : 3);
+        int rr = r.radius() + (r.cradle() ? 13 : r.radius() >= 6 ? 10 : 3);
         if (r.x() + rr < x0 || r.x() - rr > x0 + 15 || r.z() + rr < z0 || r.z() - rr > z0 + 15) return;
         out.add(new SkyShapes.RockShape(r, p.dressing()));
     }

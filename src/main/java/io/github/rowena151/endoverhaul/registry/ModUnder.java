@@ -33,7 +33,7 @@ public final class ModUnder {
 
     public static final DeferredBlock<TearspoutBlock> TEARSPOUT = BLOCKS.register("tearspout",
             () -> new TearspoutBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).replaceable().noCollission().noLootTable()
-                    .lightLevel(s -> 7).randomTicks().pushReaction(PushReaction.DESTROY).noOcclusion().strength(-1.0F, 3600000.0F)));
+                    .lightLevel(TearspoutBlock::light).randomTicks().pushReaction(PushReaction.DESTROY).noOcclusion().strength(-1.0F, 3600000.0F)));
     public static final DeferredBlock<AbyssMossBlock> ABYSS_MOSS = BLOCKS.register("abyss_moss",
             () -> new AbyssMossBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(0.6F).sound(SoundType.MOSS)
                     .randomTicks().lightLevel(AbyssMossBlock::light).pushReaction(PushReaction.DESTROY)));
@@ -48,8 +48,19 @@ public final class ModUnder {
 
     public static final DeferredBlock<io.github.rowena151.endoverhaul.under.MothRoostBlock> MOTH_ROOST = BLOCKS.register("moth_roost",
             () -> new io.github.rowena151.endoverhaul.under.MothRoostBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(0.3F)
-                    .sound(net.minecraft.world.level.block.SoundType.WOOL).noOcclusion().lightLevel(io.github.rowena151.endoverhaul.under.MothRoostBlock::light)));
-    public static final DeferredItem<BlockItem> MOTH_ROOST_ITEM = ITEMS.register("moth_roost", () -> new TooltipBlockItem(MOTH_ROOST.get(), new Item.Properties()));
+                    .sound(net.minecraft.world.level.block.SoundType.WOOL).noOcclusion().ignitedByLava().lightLevel(io.github.rowena151.endoverhaul.under.MothRoostBlock::light)));
+    public static final DeferredItem<BlockItem> MOTH_ROOST_ITEM = ITEMS.register("moth_roost", () -> new TooltipBlockItem(MOTH_ROOST.get(), new Item.Properties()) {
+        @Override
+        public void appendHoverText(net.minecraft.world.item.ItemStack stack, TooltipContext ctx, java.util.List<net.minecraft.network.chat.Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+            super.appendHoverText(stack, ctx, lines, flag);
+            lines.add(io.github.rowena151.endoverhaul.nest.Nests.count(stack, "moths", io.github.rowena151.endoverhaul.under.MothRoostBlock.MOTHS, 0, io.github.rowena151.endoverhaul.config.UnderConfig.roostCapacity()));
+            lines.add(io.github.rowena151.endoverhaul.nest.Nests.count(stack, "dust", io.github.rowena151.endoverhaul.under.MothRoostBlock.DUST, 0, io.github.rowena151.endoverhaul.under.MothRoostBlock.FULL_DUST));
+        }
+    });
+    public static final DeferredBlock<io.github.rowena151.endoverhaul.moth.MothCocoonBlock> MOTH_COCOON = BLOCKS.register("moth_cocoon",
+            () -> new io.github.rowena151.endoverhaul.moth.MothCocoonBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(0.3F)
+                    .noOcclusion().noCollission().randomTicks().pushReaction(PushReaction.DESTROY).lightLevel(io.github.rowena151.endoverhaul.moth.MothCocoonBlock::light)));
+    public static final DeferredItem<BlockItem> MOTH_COCOON_ITEM = ITEMS.register("moth_cocoon", () -> new TooltipBlockItem(MOTH_COCOON.get(), new Item.Properties()));
     public static final DeferredHolder<Feature<?>, io.github.rowena151.endoverhaul.under.LanternHollowFeature> LANTERN_HOLLOW = FEATURES.register("lantern_hollow",
             io.github.rowena151.endoverhaul.under.LanternHollowFeature::new);
     public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<io.github.rowena151.endoverhaul.under.ChimeCrawler>> CHIME_CRAWLER =

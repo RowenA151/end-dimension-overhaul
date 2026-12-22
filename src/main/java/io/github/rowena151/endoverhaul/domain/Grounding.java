@@ -1,18 +1,19 @@
 package io.github.rowena151.endoverhaul.domain;
 
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModDomain;
+import io.github.rowena151.endoverhaul.sound.DragonVoice;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.level.Level;
@@ -48,8 +49,9 @@ public final class Grounding {
         /** The domain the player was last seen in, or null; null "synced" until the first check after joining. */
         Long domain;
         boolean synced;
-        /** The living domain whose breath layer the client was last told to draw, or null. */
+        /** The domain whose breath layer the client was last told to draw, or null, and what its storm was doing. */
         Long layer;
+        DomainSync.Storm storm = DomainSync.Storm.WHOLE;
         /** The life sources the client was last sent. */
         java.util.List<io.github.rowena151.endoverhaul.lattice.DomainLife.Source> sources = java.util.List.of();
     }
@@ -86,7 +88,7 @@ public final class Grounding {
         if (level.dimension() != Level.END) {
             if (s != null) {
                 // Leaving the End clears everything the client was told: domain, layer and life sources alike.
-                if (s.synced || s.domain != null || s.layer != null || !s.sources.isEmpty()) DomainSync.send(p, false, null, java.util.List.of());
+                if (s.synced || s.domain != null || s.layer != null || !s.sources.isEmpty()) DomainSync.send(p, false, null);
                 STATES.remove(p.getUUID());
             }
             return;
@@ -113,15 +115,18 @@ public final class Grounding {
             }
             // Into a living dragon's domain (also on arriving in the End inside one).
             if (s.domain == null && now != null && !p.isSpectator()) io.github.rowena151.endoverhaul.ModAdvancements.moment(p, io.github.rowena151.endoverhaul.advancement.Moment.DOMAIN_ENTERED);
-            var near = c != null ? c : Domains.layerNear(level, p.getX(), p.getZ());
+            var near = c != null ? c : Domains.stormSeen(level, p.getX(), p.getZ());
+            var storm = near == null ? DomainSync.Storm.WHOLE : DomainSync.Storm.of(DomainRegistry.get(level.getServer()).peek(near), level.getGameTime());
             Long layer = near == null ? null : near.key();
             // The life round the player (V1-A) is sent too, when it changes enough to show.
             var sources = DomainSync.quantise(Domains.sources(level, p.getX(), p.getZ()));
-            if (!s.synced || (s.domain == null) != (now == null) || !java.util.Objects.equals(layer, s.layer) || !sources.equals(s.sources))
-                DomainSync.send(p, now != null, near == null ? null : Domains.layerOf(level, near), sources);
+            if (!s.synced || (s.domain == null) != (now == null) || !java.util.Objects.equals(layer, s.layer) || !storm.equals(s.storm)
+                    || !sources.equals(s.sources))
+                DomainSync.send(p, now != null, near == null ? null : Domains.layerOf(level, near), storm, sources);
             s.sources = sources;
             s.domain = now;
             s.layer = layer;
+            s.storm = storm;
             s.synced = true;
         }
 
@@ -147,7 +152,7 @@ public final class Grounding {
 
     /** A Chain Post at {@code post} shoots its chain at {@code p}. Public for tests and admin commands. */
     public static io.github.rowena151.endoverhaul.chain.ChainShot fireFrom(ServerLevel level, BlockPos post, ServerPlayer p) {
-        level.playSound(null, post, io.github.rowena151.endoverhaul.registry.ModSounds.DOMAIN_GROUNDED.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
+        level.playSound(null, post, ModSounds.DOMAIN_GROUNDED.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
         return io.github.rowena151.endoverhaul.chain.ChainShot.fire(level, io.github.rowena151.endoverhaul.chain.ChainShot.Kind.POST,
                 Vec3.atCenterOf(post).add(0, 0.6, 0), p, io.github.rowena151.endoverhaul.config.ChainConfig.postShotSpeed(), 0.0F,
                 io.github.rowena151.endoverhaul.config.ChainConfig.elytraFoldTicks(), post);
@@ -172,14 +177,14 @@ public final class Grounding {
     /**
      * A drawn chain caught the player ({@link io.github.rowena151.endoverhaul.chain.ChainShot}): elytra folded and kept folded
      * for {@code foldTicks}, pulled to the ground with no fall damage (toward {@code post} over a void gap, if it hangs
-     * from one), the dragon's roar. Works anywhere, not only in a domain.
+     * from one), and the {@code growl} of the dragon whose chain it is. Works anywhere, not only in a domain.
      */
-    public static void chainGround(ServerPlayer p, @org.jetbrains.annotations.Nullable BlockPos post, int foldTicks) {
+    public static void chainGround(ServerPlayer p, @org.jetbrains.annotations.Nullable BlockPos post, int foldTicks, SoundEvent growl) {
         // Over the void with nothing to be drawn toward (a crystal's or the dragon's chain with no land under its fixing
         // either), folding the elytra would only drop the player into the void: the chain rattles off and lets them fly.
         if (overVoid(p.serverLevel(), p.getBlockX(), p.getBlockZ())
                 && (post == null || overVoid(p.serverLevel(), post.getX(), post.getZ()))) {
-            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 1.0F, 1.4F);
+            p.serverLevel().playSound(null, p.blockPosition(), ModSounds.CHAIN_SNAP.get(), SoundSource.HOSTILE, 0.8F, 1.1F);
             return;
         }
         State s = STATES.computeIfAbsent(p.getUUID(), k -> new State());
@@ -190,7 +195,7 @@ public final class Grounding {
         s.flying = 0;
         p.stopFallFlying();
         drag(p, post);
-        p.serverLevel().playSound(null, p.blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), SoundSource.HOSTILE, 1.5F, 1.2F);
+        p.serverLevel().playSound(null, p.blockPosition(), growl, SoundSource.HOSTILE, 1.5F, 1.2F);
         io.github.rowena151.endoverhaul.ModAdvancements.moment(p, io.github.rowena151.endoverhaul.advancement.Moment.GROUNDED);
     }
 
@@ -240,10 +245,10 @@ public final class Grounding {
         int n = (int) Math.min(64, from.distanceTo(to) / 1.5);
         for (int i = 0; i <= n; i++) {
             Vec3 q = from.lerp(to, i / (double) Math.max(1, n));
-            level.sendParticles(ParticleTypes.REVERSE_PORTAL, q.x, q.y, q.z, 2, 0.05, 0.05, 0.05, 0.0);
+            level.sendParticles(new io.github.rowena151.endoverhaul.dragon.MarkParticle(io.github.rowena151.endoverhaul.chain.ChainWard.GOLD, 0.8F), q.x, q.y, q.z, 2, 0.05, 0.05, 0.05, 0.0);
         }
-        level.playSound(null, post, io.github.rowena151.endoverhaul.registry.ModSounds.DOMAIN_GROUNDED.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
-        level.playSound(null, p.blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), SoundSource.HOSTILE, 1.5F, 1.2F);
+        level.playSound(null, post, ModSounds.DOMAIN_GROUNDED.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
+        level.playSound(null, p.blockPosition(), DragonVoice.at(level, post.getX(), post.getZ(), ModSounds.CLUSTER_DRAGON_GROWL.get()), SoundSource.HOSTILE, 1.5F, 1.2F);
         io.github.rowena151.endoverhaul.ModAdvancements.moment(p, io.github.rowena151.endoverhaul.advancement.Moment.GROUNDED);
         EndOverhaul.LOGGER.debug("{} grounded by the Chain Post at {}", p.getName().getString(), post);
     }
@@ -270,7 +275,7 @@ public final class Grounding {
         }
         p.hurtMarked = true;
         p.resetFallDistance();
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, p.getX(), p.getY() + 1.5, p.getZ(), 3, 0.2, 0.4, 0.2, 0.0);
+        level.sendParticles(new io.github.rowena151.endoverhaul.dragon.MarkParticle(io.github.rowena151.endoverhaul.chain.ChainWard.GOLD, 0.8F), p.getX(), p.getY() + 1.5, p.getZ(), 3, 0.2, 0.4, 0.2, 0.0);
     }
 
     /** Whether the player is being dragged down right now. */

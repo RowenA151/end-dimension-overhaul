@@ -1,0 +1,915 @@
+package io.github.rowena151.endoverhaul.client;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import io.github.rowena151.endoverhaul.command.LocateStructures;
+import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
+import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.combat.WindUp;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
+import io.github.rowena151.endoverhaul.dragon.DragonArena;
+import io.github.rowena151.endoverhaul.entity.ThresholdKeeper;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.skylayer.SkyGround;
+import io.github.rowena151.endoverhaul.structure.KeeperDungeonPiece;
+import io.github.rowena151.endoverhaul.structure.KeeperDungeonStructure;
+import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
+import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+
+/**
+ * Dev-only play-through by a bot: a real survival player that walks, jumps, shoots and swings through the client's own
+ * input, for judging the End as it plays instead of as it looks in a staged shot. Every sound, music change, hit taken,
+ * dragon attack and nearby creature is written with its game time to {@code run-tour/play/<scene>.tsv}, and five frames
+ * a second (with subtitles on) beside it. Run with {@code scripts/play.sh <scene> ...} (tour stops {@code play-<scene>}).
+ */
+final class PlayTour {
+    private PlayTour() {}
+
+    private enum Bot { OFF, STAND, WANDER, FIGHT, CLIMB, GLIDE, HUNT }
+
+    private static final String END = "execute in minecraft:the_end run ";
+    private static final int FRAME_EVERY = 4;
+    private static final double EDGE = 4;
+    /** On the name of an arena or a Keeper's hall: the bot backs off from a creature winding up close to it, once it has had {@link #NOTICE} ticks to see them. */
+    private static final String CAREFUL = "_careful";
+    private static final int NOTICE = 5;
+    /** On a scene's name: plain iron armour and sword. */
+    private static final String IRON = "_iron";
+    /** Enough land in a biome, of the 81 spots {@link #room} looks at, for a minute's walk. */
+    private static final int ROOMY = 45;
+
+    private static MinecraftServer server;
+    private static ServerLevel end;
+    private static boolean registered;
+    private static volatile Bot bot = Bot.OFF;
+    private static volatile PrintWriter log;
+    private static volatile File folder;
+    private static ExecutorService writer;
+    private static int frame, ticks, headingTicks, drawTicks, stuck;
+    private static float heading;
+    private static boolean forward, back, jump, left, right;
+    private static Vec3 lastPos = Vec3.ZERO;
+    /** Where the bot last died, until it has been put back there. */
+    private static volatile Vec3 fell;
+    private static boolean asked;
+    private static Vec3 died;
+    /** Where a fight is fought from: the bot stays within a few steps of it. */
+    private static volatile Vec3 home;
+    /** Up a tower or in the air: where a CLIMB or GLIDE bot starts, and goes back to once it has been brought down. */
+    private static volatile Vec3 perched;
+    private static int downTicks, unreached;
+    /** HUNT: how long the target has been out of sight with the bot getting nowhere, since when, and how long it still walks round. */
+    private static int blocked, detour;
+    private static Vec3 blockedAt = Vec3.ZERO;
+    private static volatile boolean careful;
+    /** For a careful bot: where the nearest creature is that is about to strike it; null if none. */
+    private static volatile Vec3 threat;
+    private static int threatTicks;
+    /** The Keeper whose fist is drawn back at the bot, and what {@link #blow} knows of that punch. */
+    private static ThresholdKeeper puncher;
+    private static long punchAt, steppedAway, keeperHurt;
+    private static double punchGap, gap;
+    /** The Trial Core of the arena being played, or null. */
+    private static TrialCoreBlockEntity core;
+    private static String lastTrial = "";
+    /** How much land the last {@link #room} had. */
+    private static int land;
+    private static String lastDragon = "", lastMusic = "";
+    private static float lastDragonHealth;
+
+    static void stops(MinecraftServer srv, List<String> onlys, int ax, int az, Cluster c, int e, VisualPassTour.Sink sink) {
+        server = srv;
+        end = srv.getLevel(Level.END);
+        register();
+        int[] perch = DragonArena.perch(c, e, EndOverhaulConfig.perchOffset());
+        String cell = c.cell().i() + " " + c.cell().j();
+        sink.add("play-go", List.of("gamerule sendCommandFeedback false", "gamerule doMobSpawning true", "gamerule keepInventory true",
+                "gamerule doImmediateRespawn true", "difficulty normal", "effect clear @s", "endoverhaul domain set " + cell + " active"), 20, () -> onClient(() -> {
+                    var o = Minecraft.getInstance().options;
+                    o.showSubtitles().set(true);
+                    o.hideGui = false;
+                }));
+        for (String only : onlys) {
+            if (!only.startsWith("play-") || only.equals("play-go") || only.equals("play-done")) continue;
+            String scene = only.substring(5);
+            if (!scene.matches("[a-z0-9_]+")) { // it names a folder too
+                EndOverhaul.LOGGER.warn("PLAY no such scene: {}", scene);
+                continue;
+            }
+            String name = scene.replace(CAREFUL, "").replace(IRON, ""); // what is played; the rest says how
+            switch (name) {
+                case "arrive" -> scene(sink, scene, () -> stand(ax - 5.5, az - 7.5), 2400, Bot.WANDER);
+                // the dragon's three phases: its towers standing, its towers down, and down to its last quarter
+                case "fight", "fight2", "fight3" -> scene(sink, scene, () -> {
+                    arena(perch);
+                    if (!name.equals("fight")) for (Entity x : near(EndCrystal.class, perch)) x.discard();
+                    if (name.equals("fight3")) for (ClusterDragon d : near(ClusterDragon.class, perch)) d.setHealth(d.getMaxHealth() * 0.3F);
+                }, 3600, Bot.FIGHT);
+                // for the attacks only a player off the ground meets: up a tower by its crystal, and gliding with the towers down
+                case "fighttower" -> scene(sink, scene, () -> {
+                    arena(perch);
+                    tower(perch);
+                }, 2000, Bot.CLIMB);
+                case "fightglide" -> scene(sink, scene, () -> {
+                    arena(perch);
+                    for (Entity x : near(EndCrystal.class, perch)) x.discard();
+                    perched = home.add(0, 45, 0);
+                }, 2000, Bot.GLIDE);
+                // the Threshold Keeper in its hall
+                case "keeper", "keeper2", "keeper3" ->
+                        scene(sink, scene, () -> keeper(ax, az, name.equals("keeper2") ? 1 : name.equals("keeper3") ? 2 : 0), 1700, Bot.HUNT);
+                case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
+                default -> {
+                    // an arena of each kind, its Trial Core started as the bot comes in: trial_chain_forge ...
+                    ArenaStyle style = null;
+                    for (ArenaStyle a : ArenaStyle.values()) if (name.equals("trial_" + a.name().toLowerCase(java.util.Locale.ROOT))) style = a;
+                    ArenaStyle arena = style;
+                    if (arena != null) scene(sink, scene, () -> trial(arena, c), 1900, Bot.HUNT);
+                    else scene(sink, scene, () -> {
+                        if (!structure(name)) biome(name);
+                    }, 1200, Bot.WANDER);
+                }
+            }
+        }
+        sink.add("play-done", List.of(), 40, () -> {
+            cut();
+            onClient(() -> Minecraft.getInstance().options.showSubtitles().set(false));
+        });
+    }
+
+    /** One scene: put down kitted out as a player who has got this far would be, then left to the bot. */
+    private static void scene(VisualPassTour.Sink sink, String scene, Runnable place, int length, Bot how) {
+        List<String> kit = new ArrayList<>(List.of("gamemode spectator @s", "clear @s", "effect clear @s"));
+        sink.add("play-" + scene + "-place", kit, 160, () -> {
+            cut();
+            core = null;
+            home = null;
+            fell = died = null;
+            puncher = null;
+            unreached = drawTicks = blocked = detour = 0;
+            lastTrial = "";
+            place.run();
+        });
+        List<String> gear = new ArrayList<>(List.of("gamemode survival @s",
+                "item replace entity @s armor.head with diamond_helmet[enchantments={levels:{'minecraft:protection':3}}]",
+                "item replace entity @s armor.chest with diamond_chestplate[enchantments={levels:{'minecraft:protection':3}}]",
+                "item replace entity @s armor.legs with diamond_leggings[enchantments={levels:{'minecraft:protection':3}}]",
+                "item replace entity @s armor.feet with diamond_boots[enchantments={levels:{'minecraft:protection':3,'minecraft:feather_falling':4}}]",
+                "item replace entity @s hotbar.0 with diamond_sword[enchantments={levels:{'minecraft:sharpness':4}}]",
+                "item replace entity @s hotbar.1 with bow[enchantments={levels:{'minecraft:power':4,'minecraft:infinity':1}}]",
+                "give @s arrow 64", "effect give @s instant_health 1 4", "effect give @s saturation 1 10"));
+        if (scene.contains(IRON)) gear.replaceAll(g -> g.startsWith("item replace") && g.contains("diamond_") ? g.replaceAll("\\[enchantments.*", "").replace("diamond_", "iron_") : g);
+        if (how == Bot.GLIDE) {
+            gear.add("item replace entity @s armor.chest with elytra");
+            gear.add("item replace entity @s hotbar.2 with firework_rocket[fireworks={flight_duration:1}] 64");
+        }
+        sink.add("play-" + scene + "-start", gear, length, () -> {
+            var p = player();
+            p.fallDistance = 0;
+            roll(scene);
+            careful = scene.contains(CAREFUL);
+            if (scene.startsWith("keeper")) fresh(p);
+            if (core != null) EndOverhaul.LOGGER.info("PLAY trial started: {}", core.tryStart(p, net.minecraft.world.item.ItemStack.EMPTY));
+            bot = how;
+        });
+        sink.add("play-" + scene + "-cut", List.of(), 10, PlayTour::cut);
+    }
+
+    private static ServerPlayer player() {
+        return server.getPlayerList().getPlayers().get(0);
+    }
+
+    private static void onClient(Runnable r) {
+        Minecraft.getInstance().execute(r);
+    }
+
+    /** On the ground at (x, z), or at the nearest land to it. */
+    private static void stand(double x, double z) {
+        for (int ring = 0; ring < 12; ring++)
+            for (int k = 0; k < Math.max(1, ring * 6); k++) {
+                double a = k * Math.PI * 2 / Math.max(1, ring * 6);
+                int bx = Mth.floor(x + Math.cos(a) * ring * 6), bz = Mth.floor(z + Math.sin(a) * ring * 6);
+                end.getChunk(bx >> 4, bz >> 4);
+                int y = SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
+                BlockPos at = new BlockPos(bx, y, bz);
+                if (y < 20 || !end.getFluidState(at.below()).isEmpty() || !end.getBlockState(at.above()).isAir()) continue;
+                player().teleportTo(end, bx + 0.5, y, bz + 0.5, 0, 0);
+                EndOverhaul.LOGGER.info("PLAY placed at {}", at);
+                return;
+            }
+        EndOverhaul.LOGGER.warn("PLAY no land near {} {}", x, z);
+        player().teleportTo(end, x, 120, z, 0, 0);
+    }
+
+    private static <T extends Entity> List<T> near(Class<T> type, int[] perch) {
+        return end.getEntitiesOfClass(type, new net.minecraft.world.phys.AABB(perch[0] - 200, -64, perch[1] - 200, perch[0] + 200, 400, perch[1] + 200));
+    }
+
+    /** On the flattest open ground 26 to 62 blocks from the perch, where most of the tower crystals can be seen: a spot a player would pick to fight from. */
+    private static void arena(int[] perch) {
+        for (int cx = (perch[0] - 80) >> 4; cx <= (perch[0] + 80) >> 4; cx++) for (int cz = (perch[1] - 80) >> 4; cz <= (perch[1] + 80) >> 4; cz++) end.getChunk(cx, cz);
+        List<EndCrystal> crystals = near(EndCrystal.class, perch);
+        Vec3 best = null;
+        double bestScore = -1.0E9;
+        for (int r = 26; r <= 62; r += 6)
+            for (int k = 0; k < 36; k++) {
+                int x = perch[0] + (int) (Math.cos(k * Math.PI / 18) * r), z = perch[1] + (int) (Math.sin(k * Math.PI / 18) * r);
+                int y = SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, x, z);
+                if (y < 40) continue;
+                double rough = 0;
+                for (int dx = -12; dx <= 12; dx += 3)
+                    for (int dz = -12; dz <= 12; dz += 3) rough += Math.min(8, Math.abs(SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, x + dx, z + dz) - y));
+                Vec3 eye = new Vec3(x + 0.5, y + 1.62, z + 0.5);
+                int seen = 0;
+                for (EndCrystal c : crystals)
+                    if (end.clip(new ClipContext(eye, c.position().add(0, 1, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, c)).getType() == HitResult.Type.MISS) seen++;
+                double score = seen * 12 - rough;
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = new Vec3(x + 0.5, y, z + 0.5);
+                }
+            }
+        if (best == null) best = new Vec3(perch[0] + 0.5, 120, perch[1] + 0.5);
+        home = best;
+        player().teleportTo(end, best.x, best.y, best.z, 0, 0);
+        EndOverhaul.LOGGER.info("PLAY fight ground at {} (score {}, {} crystals)", best, bestScore, crystals.size());
+    }
+
+    /** On the highest footing beside the tower crystal nearest the fight ground, below its top, as a player climbing for it would be. */
+    private static void tower(int[] perch) {
+        List<EndCrystal> crystals = new ArrayList<>(near(EndCrystal.class, perch));
+        crystals.removeIf(c -> !c.showsBottom());
+        crystals.sort(java.util.Comparator.comparingDouble(c -> c.distanceToSqr(home)));
+        for (EndCrystal c : crystals) {
+            BlockPos at = c.blockPosition();
+            for (int dy = 1; dy >= -12; dy--)
+                for (int dx = -4; dx <= 4; dx++)
+                    for (int dz = -4; dz <= 4; dz++) {
+                        BlockPos p = at.offset(dx, dy, dz);
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) < 2 || !end.getBlockState(p).isAir() || !end.getBlockState(p.above()).isAir()
+                                || end.getBlockState(p.below()).getCollisionShape(end, p.below()).isEmpty()) continue;
+                        perched = Vec3.atBottomCenterOf(p);
+                        player().teleportTo(end, perched.x, perched.y, perched.z, 0, 0);
+                        EndOverhaul.LOGGER.info("PLAY up a tower at {}, its crystal at {}", p, at);
+                        return;
+                    }
+        }
+        EndOverhaul.LOGGER.warn("PLAY no footing on any of {} towers", crystals.size());
+    }
+
+    /** In the nearest arena of this kind, a few steps from its Trial Core. */
+    private static void trial(ArenaStyle style, Cluster c) {
+        var lat = EndLattice.get(server);
+        double e = lat.settings().endScale();
+        for (var s : WildDungeonSites.near(lat, c.centerX() * e, c.centerZ() * e, 16_000)) {
+            if (s.style() != style) continue;
+            for (int cx = -3; cx <= 3; cx++) for (int cz = -3; cz <= 3; cz++) end.getChunk((s.x() >> 4) + cx, (s.z() >> 4) + cz);
+            for (int cx = -1; cx <= 1; cx++)
+                for (int cz = -1; cz <= 1; cz++)
+                    for (var be : end.getChunk((s.x() >> 4) + cx, (s.z() >> 4) + cz).getBlockEntities().values())
+                        if (be instanceof TrialCoreBlockEntity t) {
+                            core = t;
+                            beside(t.getBlockPos(), 5);
+                            return;
+                        }
+        }
+        EndOverhaul.LOGGER.warn("PLAY no {} arena", style);
+    }
+
+    /** Beside the nearest structure of this name (ours, or the End's own such as end_city), to walk about it; false if there is none. */
+    private static boolean structure(String name) {
+        var all = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+        for (var id : List.of(EndOverhaul.id(name), net.minecraft.resources.ResourceLocation.withDefaultNamespace(name))) {
+            var holder = all.getHolder(id).orElse(null);
+            if (holder == null) continue;
+            for (var hit : LocateStructures.nearest(end, holder, new BlockPos(1500, 64, 1500), 1, 16000)) {
+                var chunk = end.getChunk(hit.pos().getX() >> 4, hit.pos().getZ() >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS);
+                var start = end.structureManager().getStartForStructure(net.minecraft.core.SectionPos.bottomOf(chunk), holder.value(), chunk);
+                if (start == null || !start.isValid()) continue;
+                var box = start.getBoundingBox();
+                for (int cx = (box.minX() >> 4) - 2; cx <= (box.maxX() >> 4) + 2; cx++) for (int cz = (box.minZ() >> 4) - 2; cz <= (box.maxZ() >> 4) + 2; cz++) end.getChunk(cx, cz);
+                stand(box.minX() - 3, box.getCenter().getZ());
+                home = Vec3.atCenterOf(box.getCenter()).multiply(1, 0, 1).add(0, player().getY(), 0);
+                EndOverhaul.LOGGER.info("PLAY {} at {}", name, box);
+                return true;
+            }
+            EndOverhaul.LOGGER.warn("PLAY no {} within reach", name);
+            return true;
+        }
+        return false;
+    }
+
+    /** In the {@code nth} nearest Keeper's dungeon to the spawn cluster (0: the nearest), across the hall from its post. */
+    private static void keeper(int ax, int az, int nth) {
+        var holder = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getHolderOrThrow(KeeperDungeonStructure.KEY);
+        for (var hit : LocateStructures.nearest(end, holder, new BlockPos(ax, 64, az), nth + 1, 24000).stream().skip(nth).toList()) {
+            var chunk = end.getChunk(hit.pos().getX() >> 4, hit.pos().getZ() >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS);
+            var start = end.structureManager().getStartForStructure(net.minecraft.core.SectionPos.bottomOf(chunk), holder.value(), chunk);
+            if (start == null || !start.isValid() || !(start.getPieces().get(0) instanceof KeeperDungeonPiece piece)) continue;
+            var box = piece.getBoundingBox();
+            for (int cx = (box.minX() >> 4) - 1; cx <= (box.maxX() >> 4) + 1; cx++) for (int cz = (box.minZ() >> 4) - 1; cz <= (box.maxZ() >> 4) + 1; cz++) end.getChunk(cx, cz);
+            beside(piece.post(), 8);
+            return;
+        }
+        EndOverhaul.LOGGER.warn("PLAY no Keeper's dungeon");
+    }
+
+    /** A Keeper saved with the world keeps the strength it was made with: gives the ones about the player the config's. */
+    private static void fresh(ServerPlayer p) {
+        for (ThresholdKeeper k : end.getEntitiesOfClass(ThresholdKeeper.class, p.getBoundingBox().inflate(32))) {
+            k.getAttribute(Attributes.MAX_HEALTH).setBaseValue(EndOverhaulConfig.keeperHealth());
+            k.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(EndOverhaulConfig.keeperAttack());
+            k.setHealth(k.getMaxHealth());
+            EndOverhaul.LOGGER.info("PLAY Keeper health {}, attack {}", k.getMaxHealth(), EndOverhaulConfig.keeperAttack());
+        }
+    }
+
+    /** On a floor about {@code away} from {@code at} and near its height, facing it; the bot then stays about there. */
+    private static void beside(BlockPos at, int away) {
+        home = Vec3.atBottomCenterOf(at);
+        for (int k = 0; k < 64; k++)
+            for (int dy = 2; dy >= -3; dy--) {
+                double a = k % 16 * Math.PI / 8, d = away - k / 16;
+                BlockPos p = at.offset(Mth.floor(Math.cos(a) * d), dy, Mth.floor(Math.sin(a) * d));
+                if (!end.getBlockState(p).getCollisionShape(end, p).isEmpty() || !end.getBlockState(p.above()).getCollisionShape(end, p.above()).isEmpty()
+                        || end.getBlockState(p.below()).getCollisionShape(end, p.below()).isEmpty()) continue;
+                player().teleportTo(end, p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0, 0);
+                EndOverhaul.LOGGER.info("PLAY placed at {}, beside {}", p, at);
+                return;
+            }
+        EndOverhaul.LOGGER.warn("PLAY no floor beside {}", at);
+    }
+
+    /** On the floor of the nearest {@code name} biome to the main domain. */
+    private static void biome(String name) {
+        var found = end.findClosestBiome3d(b -> b.is(EndOverhaul.id(name)), new BlockPos(1500, 64, 1500), 6400, 32, 24);
+        if (found == null) {
+            EndOverhaul.LOGGER.warn("PLAY no biome {}", name);
+            return;
+        }
+        BlockPos at = found.getFirst();
+        EndOverhaul.LOGGER.info("PLAY {} found at {}", name, at);
+        boolean surface = at.getY() > 30 && at.getY() < 128 && !name.endsWith("hollow") && !name.endsWith("grotto") && !name.equals("deep_breach");
+        if (surface) {
+            // the nearest match from here is often a scrap: look from a few places and take the roomiest
+            Vec3 room = room(name, at);
+            for (int i = 0; i < 3 && land < ROOMY; i++) {
+                var other = end.findClosestBiome3d(b -> b.is(EndOverhaul.id(name)), new BlockPos(i == 0 ? 5000 : 1500, 64, i == 1 ? 5000 : i == 2 ? -4000 : 1500), 6400, 32, 24);
+                int before = land;
+                Vec3 there = other == null ? null : room(name, other.getFirst());
+                if (land > before) room = there;
+                else land = before;
+            }
+            stand(room.x, room.z);
+            return;
+        }
+        // Under the ground or up in the sky: any floor with headroom that is itself in the biome.
+        for (int ring = 0; ring < 48; ring++)
+            for (int k = 0; k < Math.max(1, ring * 6); k++) {
+                double a = k * Math.PI * 2 / Math.max(1, ring * 6);
+                int bx = Mth.floor(at.getX() + Math.cos(a) * ring * 3), bz = Mth.floor(at.getZ() + Math.sin(a) * ring * 3);
+                end.getChunk(bx >> 4, bz >> 4);
+                for (int dy = 0; dy < 200; dy++) {
+                    BlockPos p = new BlockPos(bx, at.getY() + ((dy & 1) == 0 ? dy / 2 : -dy / 2), bz);
+                    if (!end.getBlockState(p).isAir() || !end.getBlockState(p.above()).isAir() || !end.getBlockState(p.below()).isSolid()) continue;
+                    if (!end.getBiome(p).is(EndOverhaul.id(name))) continue;
+                    player().teleportTo(end, bx + 0.5, p.getY(), bz + 0.5, 0, 0);
+                    EndOverhaul.LOGGER.info("PLAY placed at {}", p);
+                    return;
+                }
+            }
+        EndOverhaul.LOGGER.warn("PLAY no floor in {} near {}", name, at);
+        player().teleportTo(end, at.getX(), at.getY(), at.getZ(), 0, 0);
+    }
+
+    /** Within 128 blocks of {@code at}, the spot with the most walkable land of the biome round it (the nearest match is often a crumb of an islet). */
+    private static Vec3 room(String name, BlockPos at) {
+        Vec3 best = Vec3.atBottomCenterOf(at);
+        int bestLand = -1;
+        for (int cx = -7; cx <= 7; cx++) for (int cz = -7; cz <= 7; cz++) end.getChunk((at.getX() >> 4) + cx, (at.getZ() >> 4) + cz);
+        for (int dx = -80; dx <= 80; dx += 8)
+            for (int dz = -80; dz <= 80; dz += 8) {
+                int x = at.getX() + dx, z = at.getZ() + dz, y = SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), round = 0;
+                if (y < 20 || !end.getBiome(new BlockPos(x, y, z)).is(EndOverhaul.id(name))) continue;
+                for (int i = -24; i <= 24; i += 6)
+                    for (int j = -24; j <= 24; j += 6) {
+                        int h = SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + i, z + j);
+                        if (Math.abs(h - y) <= 6 && end.getBiome(new BlockPos(x + i, h, z + j)).is(EndOverhaul.id(name))) round++;
+                    }
+                if (round > bestLand) {
+                    bestLand = round;
+                    best = new Vec3(x + 0.5, y, z + 0.5);
+                }
+            }
+        EndOverhaul.LOGGER.info("PLAY {}: {} of 81 spots round {} are its land", name, bestLand, best);
+        land = bestLand;
+        return best;
+    }
+
+    // ---- the record ----
+
+    private static void register() {
+        if (registered) return;
+        registered = true;
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> clientTick());
+        NeoForge.EVENT_BUS.addListener((MovementInputUpdateEvent e) -> {
+            if (bot == Bot.OFF) return;
+            var in = e.getInput();
+            in.forwardImpulse = forward ? 1 : back ? -1 : 0;
+            in.leftImpulse = (left ? 1 : 0) - (right ? 1 : 0);
+            in.up = forward;
+            in.down = back;
+            in.jumping = jump;
+        });
+        NeoForge.EVENT_BUS.addListener((PlaySoundEvent e) -> sound(e.getSound()));
+        NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
+            var from = e.getSource().getEntity();
+            if (from instanceof ThresholdKeeper && e.getEntity() instanceof ServerPlayer) keeperHurt = end.getGameTime();
+            if (e.getEntity() instanceof ServerPlayer p)
+                note("HURT", String.format("%.1f by %s (%s) health %.1f", e.getNewDamage(), e.getSource().getMsgId(),
+                        from == null ? "-" : BuiltInRegistries.ENTITY_TYPE.getKey(from.getType()), p.getHealth()));
+            else if (from instanceof ServerPlayer)
+                note("HIT", String.format("%.1f to %s health %.1f", e.getNewDamage(), BuiltInRegistries.ENTITY_TYPE.getKey(e.getEntity().getType()), e.getEntity().getHealth()));
+        });
+        // told by the server: the client can have its new body before it ever saw itself dead
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
+            if (bot == Bot.OFF || !(e.getEntity() instanceof ServerPlayer p)) return;
+            note("DEAD", String.format("at %.0f %.0f %.0f in %s", p.getX(), p.getY(), p.getZ(), p.level().dimension().location().getPath()));
+            died = p.position();
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent e) -> {
+            fell = died;
+            died = null;
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> dragonTick());
+    }
+
+    private static synchronized void note(String kind, String what) {
+        PrintWriter out = log;
+        if (out != null && end != null) out.println(end.getGameTime() + "\t" + kind + "\t" + what);
+    }
+
+    private static void sound(SoundInstance s) {
+        Minecraft mc = Minecraft.getInstance();
+        if (s == null || log == null || mc.player == null) return;
+        s.resolve(mc.getSoundManager());
+        double d = s.isRelative() ? 0 : Math.sqrt(mc.player.distanceToSqr(s.getX(), s.getY(), s.getZ()));
+        var file = s.getSound();
+        double vol = file == null ? 0 : s.getVolume();
+        double reach = file == null ? 0 : Math.max(vol, 1) * file.getAttenuationDistance();
+        String how = s.getAttenuation() == SoundInstance.Attenuation.NONE || d <= reach ? "heard" : "too far";
+        note("SOUND", String.format("%s %s vol %.2f pitch %.2f dist %.0f %s", s.getLocation(), s.getSource().getName(), vol, file == null ? 0 : s.getPitch(), d, how));
+    }
+
+    /** The dragon's attack, phase and health, whenever they change. */
+    private static void dragonTick() {
+        if (log == null) return;
+        threat = careful ? winding(player()) : null;
+        blow(player());
+        if (core != null) {
+            String now = core.run().phase() + " wave " + core.run().wave() + " mobs " + core.liveMobs().size();
+            if (!now.equals(lastTrial)) note("TRIAL", now);
+            lastTrial = now;
+        }
+        var ds = new ArrayList<ClusterDragon>();
+        end.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(ClusterDragon.class), d -> true, ds, 1);
+        if (ds.isEmpty()) return;
+        ClusterDragon d = ds.get(0);
+        ServerPlayer p = player();
+        // up there the bot doesn't fight, and a dragon nobody troubles goes back to sleep
+        if ((bot == Bot.CLIMB || bot == Bot.GLIDE) && end.getGameTime() % 200 == 0) d.provoke();
+        String now = d.fightPhase() + " " + d.getPhaseManager().getCurrentPhase().getPhase() + " attack " + d.attacks().current() + " crystals " + d.crystalsAlive();
+        if (!now.equals(lastDragon) || end.getGameTime() % 100 == 0) note("DRAGON", now + String.format(" at %.0f %.0f %.0f, %.0f from the player", d.getX(), d.getY(), d.getZ(), d.distanceTo(p)));
+        lastDragon = now;
+        if (d.getHealth() != lastDragonHealth) note("DRAGON_HP", String.format("%.1f / %.0f", d.getHealth(), d.getMaxHealth()));
+        lastDragonHealth = d.getHealth();
+    }
+
+    /** Each punch of a Keeper: how far off the bot was as the fist went back and as it came, when it first stepped away, and whether it was hit. */
+    private static void blow(ServerPlayer p) {
+        if (puncher == null) {
+            for (ThresholdKeeper k : end.getEntitiesOfClass(ThresholdKeeper.class, p.getBoundingBox().inflate(8), k -> k.isAlive() && k.isPunching())) puncher = k;
+            if (puncher == null) return;
+            punchAt = end.getGameTime();
+            punchGap = gap = puncher.distanceTo(p);
+            steppedAway = -1;
+            return;
+        }
+        long now = end.getGameTime() - punchAt;
+        double was = gap;
+        gap = puncher.distanceTo(p);
+        if (steppedAway < 0 && gap > was + 0.03) steppedAway = now;
+        if (puncher.isPunching() && puncher.isAlive() && now < 200) return;
+        note("BLOW", String.format("after %d ticks, gap %.2f then %.2f, first step away %s, %s, %s", now, punchGap, gap,
+                steppedAway < 0 ? "never" : "at " + steppedAway, p.isSprinting() ? "sprinting" : "walking", end.getGameTime() - keeperHurt <= 1 ? "HIT" : "missed"));
+        puncher = null;
+    }
+
+    /** The nearest creature within 7 blocks of the player that has been winding up a blow for {@link #NOTICE} ticks. */
+    private static Vec3 winding(ServerPlayer p) {
+        Mob near = null;
+        for (Mob m : end.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(7), Mob::isAlive)) {
+            boolean up = m instanceof ThresholdKeeper k ? k.isWindingUp() || k.isPunching()
+                    : WindUp.of(m);
+            if (up && (near == null || m.distanceToSqr(p) < near.distanceToSqr(p))) near = m;
+        }
+        threatTicks = near == null ? 0 : threatTicks + 1;
+        return threatTicks > NOTICE ? near.position() : null;
+    }
+
+    private static void roll(String scene) {
+        File dir = new File(Minecraft.getInstance().gameDirectory, "play/" + scene);
+        dir.mkdirs();
+        File[] old = dir.listFiles((d, n) -> n.endsWith(".jpg"));
+        if (old != null) for (File o : old) o.delete();
+        lastDragon = "";
+        try {
+            log = new PrintWriter(new FileWriter(new File(dir, "log.tsv")), true);
+        } catch (IOException ex) {
+            throw new java.io.UncheckedIOException(ex);
+        }
+        writer = Executors.newSingleThreadExecutor();
+        frame = ticks = 0;
+        folder = dir;
+    }
+
+    private static void cut() {
+        bot = Bot.OFF;
+        forward = back = jump = left = right = false;
+        folder = null;
+        onClient(() -> Minecraft.getInstance().options.keyUse.setDown(false));
+        if (log != null) log.close();
+        log = null;
+        if (writer != null) writer.shutdown();
+        writer = null;
+    }
+
+    private static void clientTick() {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer me = mc.player;
+        if (bot == Bot.OFF || me == null || mc.level == null) return;
+        if (mc.screen != null) mc.setScreen(null);
+        ticks++;
+        if (me.isDeadOrDying()) {
+            if (!asked) me.respawn();
+            asked = true;
+            return;
+        }
+        asked = false;
+        if (fell != null) {
+            // the server has a new player for it now: back to where it died, to carry on
+            Vec3 at = fell;
+            fell = null;
+            boolean inside = bot == Bot.HUNT && home != null; // an arena or a hall, maybe under the ground
+            server.execute(() -> {
+                if (inside) beside(BlockPos.containing(home), 8);
+                else stand(at.x, at.z);
+            });
+            return;
+        }
+        if (ticks % 100 == 0) census(mc, me);
+        if (ticks % FRAME_EVERY == 0) shoot(mc);
+        forward = back = jump = left = right = false;
+        switch (bot) {
+            case WANDER -> wander(mc, me);
+            case FIGHT -> fight(mc, me);
+            case HUNT -> hunt(mc, me);
+            case CLIMB -> climb(mc, me);
+            case GLIDE -> glide(mc, me);
+            default -> {}
+        }
+    }
+
+    /** What is about, what the music is and how the game is running, every five seconds. */
+    private static void census(Minecraft mc, LocalPlayer me) {
+        Map<String, Integer> n = new TreeMap<>();
+        Map<String, Double> near = new TreeMap<>();
+        for (Entity e : mc.level.entitiesForRendering())
+            if (e != me && e instanceof LivingEntity) {
+                String id = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath();
+                n.merge(id, 1, Integer::sum);
+                near.merge(id, (double) e.distanceTo(me), Math::min);
+            }
+        // what a player really sees about it: our own creatures within 48 blocks
+        int ours = 0;
+        for (Entity e : mc.level.entitiesForRendering())
+            if (e instanceof LivingEntity && e.distanceTo(me) < 48 && BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getNamespace().equals(EndOverhaul.MODID)) ours++;
+        StringBuilder b = new StringBuilder("ours in 48: " + ours + "; ");
+        n.forEach((k, v) -> b.append(k).append(" x").append(v).append(String.format(" (%.0f) ", near.get(k))));
+        var biome = mc.level.getBiome(me.blockPosition()).unwrapKey().map(k -> k.location().getPath()).orElse("?");
+        note("ABOUT", String.format("%s at %.0f %.0f %.0f light %d fps %d tick %.1f ms particles %s: %s", biome, me.getX(), me.getY(), me.getZ(),
+                mc.level.getMaxLocalRawBrightness(me.blockPosition()), mc.getFps(), server.getAverageTickTimeNanos() / 1.0E6, mc.particleEngine.countParticles(), b));
+    }
+
+    private static void shoot(Minecraft mc) {
+        File dir = folder;
+        ExecutorService w = writer;
+        if (dir == null || w == null) return;
+        NativeImage shot = Screenshot.takeScreenshot(mc.getMainRenderTarget());
+        File to = new File(dir, String.format("%05d.jpg", frame++));
+        w.execute(() -> {
+            try (shot) {
+                BufferedImage img = new BufferedImage(shot.getWidth(), shot.getHeight(), BufferedImage.TYPE_INT_RGB);
+                int[] px = shot.getPixelsRGBA();
+                for (int i = 0; i < px.length; i++) px[i] = (px[i] & 0xFF) << 16 | px[i] & 0xFF00 | px[i] >> 16 & 0xFF;
+                img.setRGB(0, 0, img.getWidth(), img.getHeight(), px, 0, img.getWidth());
+                javax.imageio.ImageIO.write(img, "jpg", to);
+            } catch (IOException ex) {
+                EndOverhaul.LOGGER.warn("PLAY frame {} not saved", to, ex);
+            }
+        });
+    }
+
+    // ---- the bot ----
+
+    /** Walks about, turning at ledges and walls, and hits back at whatever comes for it. */
+    private static void wander(Minecraft mc, LocalPlayer me) {
+        Mob foe = foe(mc, me, 12);
+        if (foe != null) {
+            swing(mc, me, foe);
+            return;
+        }
+        if (home != null && me.position().distanceTo(home) > 28 && headingTicks <= 0) {
+            heading = yawTo(me, home);
+            headingTicks = 160;
+        } else if (headingTicks-- <= 0) turn(me, me.getRandom().nextFloat() * 90 - 45, 160);
+        walk(mc, me, heading);
+        aim(me, heading, 6, 0.15F);
+    }
+
+    /** Goes after every monster about, the nearest first, and keeps to the arena it was put in. */
+    private static void hunt(Minecraft mc, LocalPlayer me) {
+        Vec3 from = threat;
+        if (from != null) {
+            mc.options.keyUse.setDown(false);
+            heading = yawTo(me, me.position().scale(2).subtract(from));
+            look(me, from.add(0, 1.5, 0), 0.5F); // it keeps its eyes on it and backs away
+            walk(mc, me, heading);
+            return;
+        }
+        Mob foe = null;
+        for (Entity e : mc.level.entitiesForRendering())
+            if (e instanceof Mob m && m.isAlive() && (m instanceof Enemy || m.isAggressive()) && !(m instanceof net.minecraft.world.entity.monster.EnderMan && !m.isAggressive())
+                    && m.distanceTo(me) < 24 && Math.abs(m.getY() - me.getY()) < 6 && (foe == null || m.distanceTo(me) < foe.distanceTo(me))) foe = m;
+        if (foe != null && detour > 0) {
+            detour--;
+            walk(mc, me, heading);
+            aim(me, heading, 6, 0.3F);
+            return;
+        }
+        if (foe != null) {
+            // behind a wall: after two seconds on the same spot it walks round
+            if (me.hasLineOfSight(foe) || me.position().distanceToSqr(blockedAt) > 2.25) {
+                blocked = 0;
+                blockedAt = me.position();
+            } else if (++blocked > 40) {
+                blocked = 0;
+                detour = 50;
+                mc.options.keyUse.setDown(false);
+                turn(me, me.getRandom().nextBoolean() ? 100 : -100, 60);
+                return;
+            }
+            // it can't be walked to (up a ledge, over a drop): three arrows, then it tries to walk again
+            if (unreached > 115) unreached = 0;
+            unreached = foe.distanceTo(me) > 3.5 && me.position().distanceToSqr(me.xo, me.yo, me.zo) < 0.001 ? unreached + 1 : Math.max(0, unreached - 4);
+            if (unreached > 40) shootAt(mc, me, foe.getBoundingBox().getCenter());
+            else swing(mc, me, foe);
+            return;
+        }
+        mc.options.keyUse.setDown(false);
+        drawTicks = 0;
+        if (home != null && me.position().distanceTo(home) > 9) heading = yawTo(me, home);
+        else if (headingTicks-- <= 0) turn(me, me.getRandom().nextFloat() * 120 - 60, 60);
+        walk(mc, me, heading);
+        aim(me, heading, 6, 0.15F);
+    }
+
+    /** The nearest hostile that is after the player or has just hurt it. */
+    private static Mob foe(Minecraft mc, LocalPlayer me, double range) {
+        Mob best = null;
+        for (Entity e : mc.level.entitiesForRendering())
+            if (e instanceof Mob m && !(e instanceof ClusterDragon) && m.isAlive() && (m.isAggressive() || m == me.getLastHurtByMob() || m instanceof Enemy && me.hurtTime > 0)
+                    && m.distanceTo(me) < range && (best == null || m.distanceTo(me) < best.distanceTo(me))) best = m;
+        return best;
+    }
+
+    private static void swing(Minecraft mc, LocalPlayer me, Entity foe) {
+        mc.options.keyUse.setDown(false);
+        me.getInventory().selected = 0;
+        look(me, foe.getBoundingBox().getCenter(), 0.5F);
+        if (foe.distanceTo(me) > 2.5) walk(mc, me, me.getYRot());
+        if (foe.distanceTo(me) < 3 + foe.getBbWidth() / 2 && me.getAttackStrengthScale(0) >= 1) {
+            mc.gameMode.attack(me, foe);
+            me.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        }
+    }
+
+    /** The dragon's fight as a fair player plays it: crystals first with the bow, then the dragon, the sword when it sits; always moving. */
+    private static void fight(Minecraft mc, LocalPlayer me) {
+        ClusterDragon dragon = null;
+        Entity crystal = null;
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (e instanceof ClusterDragon d && d.isAlive()) dragon = d;
+            if (e instanceof EndCrystal c && c.distanceTo(me) < 90 && sees(mc, me, c.position().add(0, 1, 0)) && (crystal == null || c.distanceTo(me) < crystal.distanceTo(me))) crystal = c;
+        }
+        Mob foe = foe(mc, me, 5);
+        if (foe != null) {
+            swing(mc, me, foe);
+            return;
+        }
+        if (dragon != null && dragon.getPhaseManager().getCurrentPhase().isSitting() && dragon.distanceTo(me) < 40) {
+            Entity part = dragon.head;
+            for (var x : dragon.getSubEntities()) if (x.distanceTo(me) < part.distanceTo(me)) part = x;
+            swing(mc, me, part);
+            return;
+        }
+        if (home != null && me.position().distanceTo(home) > 14) {
+            heading = yawTo(me, home);
+            headingTicks = 30;
+        }
+        // Breath on the ground: it walks out of all of it at once, still shooting, unless it is getting round something.
+        Vec3 out = Vec3.ZERO;
+        for (Entity e : mc.level.entitiesForRendering())
+            if (e instanceof net.minecraft.world.entity.AreaEffectCloud c && me.position().distanceTo(c.position()) < c.getRadius() + 1) out = out.add(me.position().subtract(c.position()));
+        if (out.lengthSqr() > 1e-4 && headingTicks <= 10) {
+            heading = yawTo(me, me.position().add(out));
+            headingTicks = 10;
+        }
+        // Sidesteps the way it is going, turning back at a ledge.
+        if (headingTicks-- <= 0) turn(me, 60 + me.getRandom().nextFloat() * 90, 50);
+        Entity target = crystal != null ? crystal : dragon != null && dragon.distanceTo(me) < 90 ? dragon : null;
+        if (target == null) {
+            mc.options.keyUse.setDown(false);
+            walk(mc, me, heading);
+            aim(me, heading, 0, 0.2F);
+            return;
+        }
+        Vec3 at = target.getBoundingBox().getCenter();
+        if (target == dragon) at = at.add(dragon.position().subtract(dragon.xo, dragon.yo, dragon.zo).scale(at.distanceTo(me.getEyePosition()) / 2.7));
+        shootAt(mc, me, at);
+        walk(mc, me, heading);
+    }
+
+    /** One tick of drawing the bow at a point and letting go once it is fully drawn. */
+    private static void shootAt(Minecraft mc, LocalPlayer me, Vec3 at) {
+        me.getInventory().selected = 1;
+        aim(me, yawTo(me, at), arc(at.subtract(me.getEyePosition())), 0.6F);
+        if (me.getUseItem().getItem() instanceof BowItem && ++drawTicks > 22) {
+            mc.options.keyUse.setDown(false);
+            drawTicks = 0;
+        } else mc.options.keyUse.setDown(true);
+    }
+
+    /** Stays by the crystal it has climbed to, facing the dragon, and climbs back ten seconds after being knocked off. */
+    private static void climb(Minecraft mc, LocalPlayer me) {
+        if (perched == null) return;
+        downTicks = me.getY() < perched.y - 3 ? downTicks + 1 : 0;
+        if (downTicks > 200) lift();
+        for (Entity e : mc.level.entitiesForRendering()) if (e instanceof ClusterDragon d) look(me, d.position(), 0.3F);
+    }
+
+    /** Circles the fight ground on an elytra, rockets keeping it up, and is back in the air five seconds after being brought down. */
+    private static void glide(Minecraft mc, LocalPlayer me) {
+        if (perched == null || home == null) return;
+        if (!me.isFallFlying()) {
+            downTicks = me.onGround() ? downTicks + 1 : 0;
+            if (downTicks > 100 || ticks == 1) lift();
+            jump = !me.onGround() && ticks % 2 == 0; // a fresh press in the air opens the wings
+            return;
+        }
+        downTicks = 0;
+        Vec3 out = me.position().subtract(home);
+        float round = yawTo(me, home) + (out.horizontalDistance() > 34 ? 50 : 100);
+        aim(me, round, me.getY() < perched.y ? -20 : 8, 0.15F);
+        if (me.getDeltaMovement().length() < 0.8 && ticks % 20 == 0) {
+            me.getInventory().selected = 2;
+            mc.gameMode.useItem(me, net.minecraft.world.InteractionHand.MAIN_HAND);
+        }
+    }
+
+    private static void lift() {
+        downTicks = 0;
+        Vec3 to = perched;
+        server.execute(() -> {
+            player().fallDistance = 0;
+            player().teleportTo(end, to.x, to.y, to.z, 0, 0);
+        });
+    }
+
+    /** The flattest pitch that drops a fully drawn arrow on a point {@code to} away (3 blocks a tick, 1% drag, 0.05 gravity). */
+    private static float arc(Vec3 to) {
+        double flat = to.horizontalDistance(), bestMiss = Double.MAX_VALUE;
+        float best = 0;
+        for (float pitch = 60; pitch >= -89; pitch -= 0.5F) {
+            double vx = 3 * Math.cos(Math.toRadians(pitch)), vy = -3 * Math.sin(Math.toRadians(pitch)), x = 0, y = 0;
+            for (int t = 0; t < 80 && x + vx < flat; t++) {
+                x += vx;
+                y += vy;
+                vx *= 0.99;
+                vy = vy * 0.99 - 0.05;
+            }
+            double miss = Math.abs(y + vy * (flat - x) / Math.max(0.01, vx) - to.y);
+            if (miss < bestMiss - 0.3) {
+                bestMiss = miss;
+                best = pitch;
+            }
+        }
+        return best;
+    }
+
+    private static boolean sees(Minecraft mc, LocalPlayer me, Vec3 at) {
+        return mc.level.clip(new ClipContext(me.getEyePosition(), at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, me)).getType() == HitResult.Type.MISS;
+    }
+
+    private static void turn(LocalPlayer me, float by, int forTicks) {
+        heading = Mth.wrapDegrees(heading + by);
+        headingTicks = forTicks;
+    }
+
+    /** Moves along {@code yaw} whatever way the player faces: jumps what it can, turns from ledges and walls. */
+    private static void walk(Minecraft mc, LocalPlayer me, float yaw) {
+        for (int i = 0; i < 12 && !safe(mc, me, yaw); i++) yaw = heading = Mth.wrapDegrees(heading + 30);
+        if (!safe(mc, me, yaw)) return;
+        float off = Mth.wrapDegrees(yaw - me.getYRot());
+        forward = Math.abs(off) < 67;
+        back = Math.abs(off) > 113;
+        right = off > 22 && off < 158;
+        left = off < -22 && off > -158;
+        jump = me.horizontalCollision || me.isInWater();
+        stuck = me.position().distanceToSqr(lastPos) < 0.001 ? stuck + 1 : 0;
+        lastPos = me.position();
+        if (stuck > 25) {
+            stuck = 0;
+            turn(me, 100, 60);
+        }
+    }
+
+    private static boolean safe(Minecraft mc, LocalPlayer me, float yaw) {
+        double r = Math.toRadians(yaw);
+        for (double d = 1; d <= 3; d++) {
+            BlockPos p = BlockPos.containing(me.getX() - Math.sin(r) * d, me.getY() + 1.1, me.getZ() + Math.cos(r) * d);
+            if (d <= 2 && !mc.level.getBlockState(p).getCollisionShape(mc.level, p).isEmpty()) return false; // a wall it can't jump
+            boolean floor = false;
+            for (int y = 0; y <= EDGE + 1 && !floor; y++) {
+                var st = mc.level.getBlockState(p.below(y));
+                if (!st.getFluidState().isEmpty()) return false;
+                floor = !st.getCollisionShape(mc.level, p.below(y)).isEmpty();
+            }
+            if (!floor) return false;
+        }
+        return true;
+    }
+
+    private static float yawTo(LocalPlayer me, Vec3 at) {
+        return (float) (Mth.atan2(at.z - me.getZ(), at.x - me.getX()) * Mth.RAD_TO_DEG) - 90;
+    }
+
+    private static void look(LocalPlayer me, Vec3 at, float share) {
+        Vec3 d = at.subtract(me.getEyePosition());
+        aim(me, yawTo(me, at), (float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG), share);
+    }
+
+    private static void aim(LocalPlayer me, float yaw, float pitch, float share) {
+        me.setYRot(me.getYRot() + Mth.wrapDegrees(yaw - me.getYRot()) * share);
+        me.setXRot(me.getXRot() + (pitch - me.getXRot()) * share);
+    }
+}

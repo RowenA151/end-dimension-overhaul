@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.relay;
 
+import io.github.rowena151.endoverhaul.block.EnderRelayBlockEntity;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.DomainRegistry;
 import io.github.rowena151.endoverhaul.domain.DomainState;
@@ -8,10 +9,10 @@ import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModRelay;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -89,9 +90,27 @@ public final class EnderRelays {
         return t.scope() == Scope.COMMUNAL ? CommunalRelays.get(level.getServer()).store(t.cell()) : personal(p);
     }
 
-    private static void changed(ServerLevel level, Player p, Target t) {
+    private static void changed(ServerLevel level, BlockPos pos, Player p, Target t) {
         if (t.scope() == Scope.COMMUNAL) CommunalRelays.get(level.getServer()).setDirty();
         else RelayView.resend(p);
+        show(level, pos);
+    }
+
+    /** The Relay at {@code pos} shows a changed shared store at once; the others there follow within a second. */
+    private static void show(ServerLevel level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof EnderRelayBlockEntity be) be.look(level);
+    }
+
+    /**
+     * How full the store is that everybody shares at {@code pos} ({@link RelayFill}): a living domain's, or what a fallen
+     * one left, which a click still hands out first. {@link EnderRelayBlockEntity#OWN} where each player has their own.
+     */
+    public static int sharedFill(ServerLevel level, BlockPos pos) {
+        Target t = scopeAt(level, pos);
+        if (t.scope() == Scope.PERSONAL) return EnderRelayBlockEntity.OWN;
+        RelayStore s = CommunalRelays.get(level.getServer()).peek(t.cell());
+        long total = s == null ? 0 : s.total();
+        return t.scope() == Scope.FALLEN && total == 0 ? EnderRelayBlockEntity.OWN : RelayFill.of(total, EndOverhaulConfig.relayCommunalItems());
     }
 
     private static String whose(Target t) {
@@ -108,9 +127,9 @@ public final class EnderRelays {
         String key = moved == 0 ? (RelayStore.accepts(stack) ? "full" : "refused") : stack.isEmpty() ? "in" : "partly";
         p.displayClientMessage(Component.translatable("message.endoverhaul.relay." + key + "." + whose(t), s.total(), cap), true);
         if (moved > 0) {
-            changed(level, p, t);
+            changed(level, pos, p, t);
             io.github.rowena151.endoverhaul.ModAdvancements.moment(p, io.github.rowena151.endoverhaul.advancement.Moment.RELAY_DEPOSIT);
-            level.playSound(null, pos, SoundEvents.ENDER_CHEST_CLOSE, SoundSource.BLOCKS, 0.5F, 1.4F);
+            level.playSound(null, pos, ModSounds.ENDER_RELAY_CLOSE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         }
         return moved;
     }
@@ -142,10 +161,12 @@ public final class EnderRelays {
             p.displayClientMessage(Component.translatable("message.endoverhaul.relay.hands"), true);
             return 0;
         }
-        if (fallen) CommunalRelays.get(level.getServer()).setDirty();
-        else changed(level, p, t);
+        if (fallen) {
+            CommunalRelays.get(level.getServer()).setDirty();
+            show(level, pos);
+        } else changed(level, pos, p, t);
         p.displayClientMessage(Component.translatable("message.endoverhaul.relay.out." + from, s.total(), cap), true);
-        level.playSound(null, pos, SoundEvents.ENDER_CHEST_OPEN, SoundSource.BLOCKS, 0.5F, 1.4F);
+        level.playSound(null, pos, ModSounds.ENDER_RELAY_OPEN.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         return given;
     }
 

@@ -30,6 +30,8 @@ public final class ModWorldgen {
         DENSITY_TYPES.register("cave_fissure", () -> io.github.rowena151.endoverhaul.worldgen.EndCaveDensity.Fissure.MAP_CODEC);
         DENSITY_TYPES.register("cave_chamber", () -> io.github.rowena151.endoverhaul.worldgen.EndCaveDensity.Chamber.MAP_CODEC);
         DENSITY_TYPES.register("end_caves", () -> io.github.rowena151.endoverhaul.worldgen.EndCaveDensity.Carve.MAP_CODEC);
+        DENSITY_TYPES.register("terrain_stack", () -> io.github.rowena151.endoverhaul.worldgen.TerrainStackDensity.MAP_CODEC);
+        DENSITY_TYPES.register("sea_floor", () -> io.github.rowena151.endoverhaul.worldgen.SeaFloorDensity.MAP_CODEC);
         DENSITY_TYPES.register("column_cache", () -> io.github.rowena151.endoverhaul.worldgen.ColumnCacheDensity.MAP_CODEC);
     }
     public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<ClusterStructurePlacement>> CLUSTER_PLACEMENT =
@@ -51,6 +53,9 @@ public final class ModWorldgen {
     public static final DeferredRegister<net.minecraft.world.level.levelgen.feature.Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, EndOverhaul.MODID);
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.VoidTendrilFeature> VOID_TENDRILS =
             FEATURES.register("void_tendrils", () -> new io.github.rowena151.endoverhaul.worldgen.VoidTendrilFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
+    /** A few Void Tendrils under ordinary islands (2026-12-22). */
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.StrayTendrilsFeature> STRAY_TENDRILS =
+            FEATURES.register("stray_tendrils", () -> new io.github.rowena151.endoverhaul.worldgen.StrayTendrilsFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
     /** The Void Kelp Forest's Bell (Dec 21): a hollow ring of long tendrils under the biggest island of a square. */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.KelpBellFeature> KELP_BELL =
             FEATURES.register("kelp_bell", io.github.rowena151.endoverhaul.worldgen.KelpBellFeature::new);
@@ -62,6 +67,15 @@ public final class ModWorldgen {
     /** Rough terrain outside the domains: shears, steps, spires and tear-pool craters (once per chunk, before anything else). */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature> ROUGH_WASTES =
             FEATURES.register("rough_wastes", () -> new io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
+    /** The floating islets of the outer End (Dec 22), in place of vanilla's one flat plate. */
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.IsletFeature> ISLET =
+            FEATURES.register("islet", io.github.rowena151.endoverhaul.worldgen.IsletFeature::new);
+    /** The Ribbons' curled edges and scoured track (Dec 22). */
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.RibbonEdgeFeature> RIBBON_EDGES =
+            FEATURES.register("ribbon_edges", io.github.rowena151.endoverhaul.worldgen.RibbonEdgeFeature::new);
+    /** The First Margin's way cairns (Dec 22). */
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.MarginCairnFeature> MARGIN_CAIRNS =
+            FEATURES.register("margin_cairns", io.github.rowena151.endoverhaul.worldgen.MarginCairnFeature::new);
     /** The End Wastes' Waymark Arch keystones and worn crests (Dec 21). */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.WastesWaymarkFeature> WASTES_WAYMARKS =
             FEATURES.register("wastes_waymarks", io.github.rowena151.endoverhaul.worldgen.WastesWaymarkFeature::new);

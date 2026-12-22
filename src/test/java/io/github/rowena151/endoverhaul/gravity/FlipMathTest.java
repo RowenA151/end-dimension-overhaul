@@ -92,6 +92,44 @@ class FlipMathTest {
         }
     }
 
+    /** {vx, vy, height gained} after {@code ticks} of gliding along +x at {@code pitch} degrees (vanilla's: up is negative) in a field, from {vx, vy}. */
+    private static double[] fly(double vx, double vy, double pitch, int ticks) {
+        double p = Math.toRadians(pitch), h = 0;
+        double[] v = {vx, vy, 0};
+        for (int t = 0; t < ticks; t++) {
+            v = FlipMath.glide(v[0], v[1], v[2], Math.cos(p), -Math.sin(p), 0, 0.08, 1.6);
+            h += v[1];
+        }
+        return new double[] {v[0], v[1], h};
+    }
+
+    @Test
+    void aFieldTurnsAGlideUpsideDown() {
+        // one tick of vanilla's glide by hand, at 30 degrees down and 1 block a tick, mirrored
+        double c = Math.cos(Math.toRadians(30)), y = -0.2 + 0.08 * (-1 + c * c * 0.75), d = y * -0.1 * c * c;
+        double[] v = FlipMath.glide(1, 0.2, 0, c, 0.5, 0, 0.08, 0);
+        assertEquals((1 + d - d * 0.1) * 0.99, v[0], 1e-9);
+        assertEquals(-(y + d) * 0.98, v[1], 1e-9);
+        double[] up = fly(1, 0, -40, 20), level = fly(1, 0, 0, 20), down = fly(1, 0, 40, 20);
+        assertTrue(up[0] > 1.05 && up[2] > 4, "looking up gathered no speed: " + up[0] + ", rose " + up[2]);
+        assertTrue(level[2] > 0.5 && level[0] > 0.9, "a level glide was not drawn up at its speed: " + level[2]);
+        assertTrue(down[2] < -4, "a glider could not steer out of the bottom: " + down[2]);
+    }
+
+    @Test
+    void aFieldLiftsAGliderOnlySoFastButKeepsTheSpeedTheyBrought() {
+        assertTrue(fly(0.5, 0, -89, 200)[1] <= 1.6 + 1e-9);
+        double[] v = FlipMath.glide(0, 2.5, 0, 0, 1, 0, 0.08, 1.6);
+        assertTrue(v[1] > 2.4 && v[1] <= 2.5, "a fast climb was cut to " + v[1]);
+    }
+
+    @Test
+    void veinsWidenAFieldUpToTheirMost() {
+        assertEquals(1.0, FlipMath.veinScale(0, 12, 0.35), 1e-9);
+        assertEquals(1.175, FlipMath.veinScale(6, 12, 0.35), 1e-9);
+        assertEquals(1.35, FlipMath.veinScale(40, 12, 0.35), 1e-9);
+    }
+
     @Test
     void theCameraRollsOverInItsTicks() {
         float r = 0;

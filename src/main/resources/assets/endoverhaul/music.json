@@ -325,7 +325,13 @@
     "skyfish": {
       "entities": [
         "endoverhaul:skyray",
-        "endoverhaul:moonfish"
+        "endoverhaul:moonfish",
+        "endoverhaul:skylance",
+        "endoverhaul:gloamfish",
+        "endoverhaul:tideray",
+        "endoverhaul:bellfish",
+        "endoverhaul:deepwisp",
+        "endoverhaul:reedlance"
       ],
       "items": []
     },

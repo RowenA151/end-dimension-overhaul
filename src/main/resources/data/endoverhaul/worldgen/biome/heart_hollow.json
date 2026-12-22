@@ -11,6 +11,17 @@
         "type": "minecraft:end_rod"
       },
       "probability": 0.0006
+    },
+    "ambient_sound": "endoverhaul:ambient.heart_hollow.loop",
+    "additions_sound": {
+      "sound": "endoverhaul:ambient.heart_hollow.additions",
+      "tick_chance": 0.0015
+    },
+    "mood_sound": {
+      "sound": "endoverhaul:ambient.cave.mood",
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
     }
   },
   "features": [

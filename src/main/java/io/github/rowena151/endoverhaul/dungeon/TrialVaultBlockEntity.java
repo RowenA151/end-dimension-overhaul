@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.dungeon;
 import io.github.rowena151.endoverhaul.anim.TrialPose;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -21,7 +22,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -32,6 +32,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The players a Trial Vault owes one opening each (handed over by its core on a clear) and what their run was: its
@@ -78,28 +79,42 @@ public class TrialVaultBlockEntity extends BlockEntity {
         Owed o = owed.remove(player.getUUID());
         if (o == null) {
             player.displayClientMessage(Component.translatable("message.endoverhaul.dungeon.vault.empty"), true);
-            sl.playSound(null, worldPosition, SoundEvents.VAULT_INSERT_ITEM_FAIL, SoundSource.BLOCKS, 1.0F, 1.0F);
+            sl.playSound(null, worldPosition, ModSounds.VAULT_REFUSE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             return false;
         }
         paid.values().removeIf(until -> until <= sl.getGameTime());
         paid.put(player.getUUID(), o.until());
         Direction face = getBlockState().hasProperty(TrialVaultBlock.FACING) ? getBlockState().getValue(TrialVaultBlock.FACING) : Direction.NORTH;
         eject(sl, worldPosition, face, rewards(sl, worldPosition, player, o.theme(), o.keyed(), o.keys(), o.swift()));
-        sl.playSound(null, worldPosition, SoundEvents.VAULT_OPEN_SHUTTER, SoundSource.BLOCKS, 1.0F, 1.0F);
+        sl.playSound(null, worldPosition, ModSounds.VAULT_OPEN.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         update();
         return true;
     }
 
-    /** What one opening pays {@code player}: the theme's table, the common one, the keyed one for a keyed run, a first-clear key; without {@code keys}, no Threshold Key from any of them. */
-    public static List<ItemStack> rewards(ServerLevel sl, BlockPos at, ServerPlayer player, String theme, boolean keyed, boolean keys) {
+    /** The vault was broken: whatever it still owes spills out, each fighter's share for that fighter alone to pick up, and waits for them. */
+    void broken(ServerLevel sl) {
+        owed.forEach((id, o) -> {
+            ServerPlayer player = sl.getServer().getPlayerList().getPlayer(id);
+            for (ItemEntity e : eject(sl, worldPosition, Direction.UP, rewards(sl, worldPosition, player, o.theme(), o.keyed(), o.keys(), o.swift()))) {
+                e.setTarget(id);
+                e.setUnlimitedLifetime();
+                e.setInvulnerable(true);
+            }
+        });
+        owed.clear();
+    }
+
+    /** What one opening pays {@code player} (null: someone who is not here, whose first-clear key waits for their next clear): the theme's table, the common one, the keyed one for a keyed run, a first-clear key; without {@code keys}, no Threshold Key from any of them. */
+    public static List<ItemStack> rewards(ServerLevel sl, BlockPos at, @Nullable ServerPlayer player, String theme, boolean keyed, boolean keys) {
         return rewards(sl, at, player, theme, keyed, keys, false);
     }
 
     /** As above; {@code swift}: the theme's table is rolled once more. */
-    public static List<ItemStack> rewards(ServerLevel sl, BlockPos at, ServerPlayer player, String theme, boolean keyed, boolean keys, boolean swift) {
+    public static List<ItemStack> rewards(ServerLevel sl, BlockPos at, @Nullable ServerPlayer player, String theme, boolean keyed, boolean keys, boolean swift) {
         List<ItemStack> out = new ArrayList<>();
-        LootParams params = new LootParams.Builder(sl).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(at))
-                .withParameter(LootContextParams.THIS_ENTITY, player).withLuck(player.getLuck()).create(LootContextParamSets.VAULT);
+        LootParams.Builder with = new LootParams.Builder(sl).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(at));
+        if (player != null) with.withParameter(LootContextParams.THIS_ENTITY, player).withLuck(player.getLuck());
+        LootParams params = with.create(LootContextParamSets.VAULT);
         String themeLoot = DungeonThemes.byId(theme).map(ThemeTable.Theme::loot).orElse("");
         for (String table : new String[] {themeLoot, swift ? themeLoot : "", DungeonConfig.commonLoot(), keyed ? DungeonConfig.keyedLoot() : ""}) {
             ResourceLocation id = table.isEmpty() ? null : ResourceLocation.tryParse(table);
@@ -111,15 +126,16 @@ public class TrialVaultBlockEntity extends BlockEntity {
             out.removeIf(DungeonKeys::opensDragonPortal);
             return out;
         }
-        if (DungeonConfig.firstClearKey() && !player.getData(ModDungeons.FIRST_KEY_GIVEN.get())) {
+        if (player != null && DungeonConfig.firstClearKey() && !player.getData(ModDungeons.FIRST_KEY_GIVEN.get())) {
             player.setData(ModDungeons.FIRST_KEY_GIVEN.get(), Boolean.TRUE);
             out.add(new ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get()));
         }
         return out;
     }
 
-    /** Pops {@code items} out of the block at {@code at} through its {@code face}, like a vault. */
-    public static void eject(ServerLevel sl, BlockPos at, Direction face, List<ItemStack> items) {
+    /** Pops {@code items} out of the block at {@code at} through its {@code face}, like a vault; returns them as they fly. */
+    public static List<ItemEntity> eject(ServerLevel sl, BlockPos at, Direction face, List<ItemStack> items) {
+        List<ItemEntity> popped = new ArrayList<>();
         Vec3 out = Vec3.atCenterOf(at).add(face.getStepX() * 0.7, face == Direction.UP ? 0.7 : 0.0, face.getStepZ() * 0.7);
         for (ItemStack s : items) {
             if (s.isEmpty()) continue;
@@ -127,8 +143,10 @@ public class TrialVaultBlockEntity extends BlockEntity {
             e.setDeltaMovement(face.getStepX() * 0.1 + (sl.random.nextDouble() - 0.5) * 0.05, 0.15, face.getStepZ() * 0.1 + (sl.random.nextDouble() - 0.5) * 0.05);
             e.setDefaultPickUpDelay();
             sl.addFreshEntity(e);
+            popped.add(e);
         }
-        sl.playSound(null, at, SoundEvents.VAULT_EJECT_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
+        sl.playSound(null, at, ModSounds.VAULT_GIVE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        return popped;
     }
 
     private void update() {

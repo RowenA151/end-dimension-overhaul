@@ -161,8 +161,9 @@ public final class FrameGameTests {
         }
         h.assertTrue(portals == 0, portals + " exit portal blocks after the kill");
         h.assertTrue(eggs == 0, eggs + " dragon egg blocks after the kill");
-        for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new net.minecraft.world.phys.AABB(h.absolutePos(BlockPos.ZERO)).inflate(16),
-                e -> !(e instanceof net.minecraft.world.entity.player.Player)))
+        // what the kill dropped, and nothing else: the tests beside this one have dragons of their own
+        for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new net.minecraft.world.phys.AABB(h.absolutePos(BlockPos.ZERO)).inflate(8),
+                e -> e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.ExperienceOrb))
             e.discard();
         h.succeed();
     }

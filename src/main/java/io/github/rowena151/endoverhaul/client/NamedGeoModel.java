@@ -44,12 +44,20 @@ public class NamedGeoModel<T extends GeoAnimatable> extends GeoModel<T> {
         return animations;
     }
 
+    /** Set for a creature that holds on to the blocks round it: its feet go on last, over its clips and life layer. */
+    private java.util.function.ObjLongConsumer<T> grip;
+
+    public void grip(java.util.function.ObjLongConsumer<T> pose) {
+        grip = pose;
+    }
+
     /** Subclasses that override this call super first, then change bones: the life layer goes on before their changes. */
     @Override
     public void setCustomAnimations(T animatable, long instanceId, software.bernie.geckolib.animation.AnimationState<T> state) {
         super.setCustomAnimations(animatable, instanceId, state);
         beforeLife(animatable, state);
         LifeLayer.apply(this, animatable, instanceId, state, name);
+        if (grip != null) grip.accept(animatable, instanceId);
     }
 
     /**
@@ -57,6 +65,15 @@ public class NamedGeoModel<T extends GeoAnimatable> extends GeoModel<T> {
      * the bones hold by then), e.g. a pose scaled by a synced value. Nothing by default.
      */
     protected void beforeLife(T animatable, software.bernie.geckolib.animation.AnimationState<T> state) {}
+
+    /** For {@link #setCustomAnimations}: keeps only {@code share} of the pitch these bones ended up with, clip and life layer both. */
+    protected void easePitch(float share, String... bones) {
+        for (String name : bones)
+            getBone(name).ifPresent(b -> {
+                b.setRotX(b.getRotX() * share);
+                b.resetStateChanges(); // as the life layer does, so the clip still resets it next frame
+            });
+    }
 
     @Override
     public RenderType getRenderType(T animatable, ResourceLocation texture) {

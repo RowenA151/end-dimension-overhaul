@@ -22,6 +22,7 @@ import numpy as np
 from animcheck import Rig
 from animlib import base_of, r3, write
 from gaitlib import _ik
+from moments import Moments, snap
 from posekit import TAU, arrive, check_loop, clamp, pos, rot, settle, ss, sst, wave, window
 
 M = "threshold_keeper"
@@ -465,6 +466,27 @@ def run_extra(p, u):
 STAGGER = dict(right=(-2.5, -0.5), left=(2.5, 0.5))
 
 
+def punch(t):
+    """Punch (lands at 0.4 s, keeperCombat.punchWindup): it sinks and turns away as its free left fist is drawn back,
+    holds a beat, then the whole body unwinds behind the blow, stepping its weight through; slow to gather itself."""
+    p = {"_replace": {"pelvis", "waist", "chest", "upper_arm_left", "forearm_left"}}
+    wind = sst(0.0, 0.24, t) * (1 - sst(0.3, 0.4, t))
+    hit = sst(0.3, 0.4, t) * (1 - sst(0.56, 0.95, t))
+    jar = settle(t, 0.4, 1.0, 3.0, 7.0) if t > 0.4 else 0.0
+    pos(p, "pelvis", 0, -1.8 - 0.8 * wind - 1.6 * hit, 1.6 * wind - 2.6 * hit)
+    rot(p, "waist", -3 * wind + 7 * hit, -12 * wind + 14 * hit, 0)
+    rot(p, "chest", -5 * wind + 10 * hit + 2 * jar, -24 * wind + 26 * hit, 0)
+    rot(p, "head", 2 * hit, 26 * wind - 30 * hit, 0)
+    rot(p, "upper_arm_left", 42 * wind - 92 * hit, 0, -26 * wind + 8 * hit)
+    rot(p, "forearm_left", -78 * wind - 8 * hit, 0, 0)
+    rot(p, "hand_left", -6 * jar, 0, 0)
+    rot(p, "upper_arm_right", -16 * wind + 20 * hit, 0, 0)
+    rot(p, "chain_1", -14 * wind + 22 * hit + 8 * jar, 0, 0)
+    rot(p, "chain_2", 10 * hit + 8 * jar, 0, 0)
+    rot(p, "keystone", 14 * jar, 0, 0)
+    return planted(p, right=STAGGER["right"], left=STAGGER["left"])
+
+
 def slam(t):
     """Slam (1 s wind-up, keeperSlamWindup): the weight rocks back onto the rear leg as both arms haul the chain
     overhead, the chain trailing; a held beat at the top; then everything comes down at once, the hips dropping and
@@ -537,6 +559,56 @@ def phase_shift(t):
     return planted(p, right=STAGGER["right"], left=STAGGER["left"])
 
 
+# ---------------------------------------------------------------- small moments
+def perk(t):
+    """A footfall somewhere in its hold: tons of stone, and only the head moves, up and round and still, the visor
+    thrown open. The chest follows a beat later and stops too; one swing of the chain goes on under it."""
+    p = {}
+    a = snap(t, 0.02, 0.075, 0.1) * (1 - sst(0.4, 0.6, t))
+    v = snap(t, 0.05, 0.05, 0.3) * (1 - sst(0.42, 0.58, t))
+    b = snap(t, 0.09, 0.12, 0.08) * (1 - sst(0.4, 0.6, t))
+    rot(p, "head", -11 * a, 27 * a, -5 * a)
+    pos(p, "head", 0, 0.8 * a, 0)
+    rot(p, "visor_top", -20 * v, 0, 0)
+    rot(p, "visor_bottom", 13 * v, 0, 0)
+    rot(p, "chest", -4 * b, 8 * b, 0)
+    pos(p, "chest", 0, 0.5 * b, 0)
+    rot(p, "upper_arm_left", 4 * b, 0, -6 * b)
+    rot(p, "forearm_left", -14 * b, 0, 0)
+    rot(p, "hand_left", -16 * b, 0, 0)
+    rot(p, "forearm_right", -9 * b, 0, 0)
+    e = (1 - sst(0.4, 0.6, t))
+    for n, k, t0 in (("chain_1", 9, 0.1), ("chain_2", 8, 0.13), ("chain_3", 7, 0.16), ("keystone", 12, 0.19)):
+        rot(p, n, k * e * snap(t, t0, 0.08, 0.6), 0, 0.6 * k * e * settle(t, t0, 1, 3, 4))
+    return p
+
+
+def look_up(t):
+    """It looks at the roof of its hall as a tower would: the knees give, the waist leans back, then the chest, and last
+    the head goes over with the visor grinding open; it follows something across, slowly, and settles with a dip."""
+    p = {}
+    sink = sst(0.0, 0.6, t) * (1 - sst(1.95, 2.45, t))
+    waist = sst(0.08, 0.75, t) * (1 - sst(1.9, 2.42, t))
+    up = sst(0.2, 0.95, t) * (1 - sst(1.8, 2.35, t))
+    across = 20 * (sst(0.3, 0.95, t) - 2 * sst(1.0, 1.75, t) + sst(1.85, 2.4, t))
+    dip = settle(t, 2.2, 1, 1.6, 6) * (1 - sst(2.35, 2.5, t))
+    pos(p, "pelvis", 0, -1.7 * sink - 0.6 * dip, 0.9 * waist)
+    rot(p, "pelvis", -3 * waist, 0, 0)
+    rot(p, "waist", -8 * waist, 0.15 * across, 0)
+    rot(p, "chest", -11 * waist, 0.35 * across, 0)
+    rot(p, "head", -30 * up, 0.9 * across, -0.15 * across)
+    pos(p, "head", 0, 1.2 * up, -0.8 * up)
+    rot(p, "visor_top", -17 * up, 0, 0)
+    rot(p, "visor_bottom", 9 * up, 0, 0)
+    for side, s in SIDES:  # the arms hang plumb from the leaning shoulders and out from them
+        rot(p, "upper_arm_" + side, 18 * waist, 0, s * 6 * waist)
+        rot(p, "forearm_" + side, -7 * waist, 0, 0)
+    rot(p, "hand_left", -18 * up, 0, 0)
+    for n, k, lag in (("chain_1", 5, 0.1), ("chain_2", 4, 0.2), ("chain_3", 3, 0.3), ("keystone", 7, 0.4)):
+        rot(p, n, k * (sst(0.1 + lag, 0.9 + lag, t) - sst(1.6 + lag, 2.1 + lag, t)), 0, -0.25 * k * across / 20)
+    return p
+
+
 def check_smooth(name, c, limit=50.0):
     """Fails when a leg channel jumps more than `limit` degrees between neighbouring keyframes (an IK flip)."""
     for bone, chans in c["bones"].items():
@@ -560,10 +632,14 @@ def main():
         "stride": compose(STRIDE["T"], make_gait(STRIDE, _K_STRIDE), base=WALK, rate=WALK.length / STRIDE["T"], offset=0.78 * WALK.length, keep={"head", "visor_top", "visor_bottom"}),
         "stalk": compose(STALK["T"], make_gait(STALK, _K_STALK, stalk_extra), base=WALK, rate=WALK.length / STALK["T"], offset=0.78 * WALK.length, keep={"head", "visor_top", "visor_bottom"}),
         "run": compose(RUN["T"], make_gait(RUN, _K_RUN, run_extra), base=WALK, rate=WALK.length / RUN["T"], offset=0.78 * WALK.length, keep={"head", "visor_top", "visor_bottom"}, fps=40),
+        "punch": compose(1.0, punch, loop=False, fps=40),
         "slam": compose(1.6, slam, loop=False, fps=30),
         "glare": compose(1.8, glare, loop=False, fps=30),
         "phase_shift": compose(1.2, phase_shift, loop=False, fps=30),
     }
+    m = Moments(M, base=clips["idle_guard"], legs=[[("thigh_" + side, (0, 2)), ("shin_" + side, (0,)), ("foot_" + side, (0, 1, 2))] for side, _ in SIDES])
+    clips["perk"] = m.once(0.6, perk, fps=50)
+    clips["look_up"] = m.once(2.5, look_up, fps=24)
     for n in ("stride", "stalk", "run", "combat_stance"):
         check_loop(n, clips[n])
     for n, c in clips.items():

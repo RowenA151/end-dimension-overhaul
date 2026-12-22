@@ -5,12 +5,16 @@ Most shapes are thin square bars (stems, branches, bones) and prisms (crystals) 
 small gradient textures drawn here in each sprite's own palette. Thin flat parts (coral fan blades, the scales'
 faces, membrane panels) are the sprite's own pixels extruded with voxel.extrude and bent with element rotations.
 """
+import json
 import math
+import os
 
 from PIL import Image
 
 import mc
 import voxel
+
+MOD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../src/main/resources/assets/endoverhaul')
 
 
 # ---------------------------------------------------------------------------------------------------- colours
@@ -153,7 +157,7 @@ PLANT = disp(mc.DISPLAY_OBJECT)
 # ---------------------------------------------------------------------------------------------------- coral
 
 CORAL = {  # stem top, stem bottom, tip, base
-    'domain_coral': ('b450dc', '7832aa', '78f0ff', '5e2788'),
+    'domain_coral': ('d866ba', '922a7c', '8ff3ff', '6e1d5e'),
     'bleached_domain_coral': ('f0eef4', 'bebac6', 'ffffff', 'a8a3b2'),
 }
 # Branches of a coral bush: (foot, [(length, (axis, angle))...]); each ends in a glowing tip.
@@ -284,18 +288,66 @@ def shelf_crystal(ctx, kind):
     return mc.model({'c': tex}, els, display=disp(PLANT, gui(s=s)))
 
 
-DRIFT = [(8, 8, 4, 9, None, 3.5), (5.6, 8, 3, 6, ('z', 45), 0), (10.4, 8, 3, 6, ('z', -45), 0),
-         (8, 10.4, 3, 5.5, ('x', 45), 0), (8, 5.6, 3, 5.5, ('x', -45), 0),
-         (6.2, 6.2, 2.2, 6, ('x', -22.5), 0), (9.8, 9.8, 2.2, 6.5, ('z', -22.5), 0)]
+UPFALL = ('6a4cc4', '9a7cff', 'cdbcff', 'ffffff')
+
+
+def upfall_cluster(ctx):
+    """Tall violet crystals, slimmer and more pointed than the Shelf's, leaning out of one foot."""
+    tex = ctx.save_texture('upfall_crystal', crystal_texture(*UPFALL))
+    els = []
+    for x, z, w, h, tilt, tip in ((8, 8, 3.0, 11, None, 3.4), (5.4, 8.6, 2.4, 7.6, ('z', 22.5), 2.6), (10.6, 7.6, 2.4, 8.2, ('z', -22.5), 2.8),
+                                  (8.6, 5.4, 2.2, 6.6, ('x', -22.5), 2.4), (7.4, 10.6, 2.2, 5.6, ('x', 22.5), 2.2),
+                                  (3.8, 7.2, 1.7, 3.6, ('z', 45), 1.6), (12.2, 9.4, 1.7, 3.6, ('z', -45), 1.6)):
+        els += prism('c', (x, 0.5, z), w, h, tilt, point=tip)
+    return mc.model({'c': tex}, els, display=disp(PLANT, gui(s=0.98)))
+
+
+def upfall_shard(ctx):
+    """One long splinter off a cluster with a stub of its neighbour still on it."""
+    tex = ctx.save_texture('upfall_crystal', crystal_texture(*UPFALL))
+    els = prism('c', (7.6, 2.4, 8), 4.2, 7.6, ('z', -22.5), point=4.6, d=3.4)
+    els += prism('c', (6.6, 2.0, 8.8), 2.4, 3.6, ('z', 22.5), point=2.2)
+    els += prism('c', (8.6, 2.2, 6.6), 1.8, 2.6, ('x', -22.5), point=1.6)
+    els.append(cube('f', 0, (7.7, 2.4, 8), 3.4, v=(10, 16), sy=1.8, sz=3.7))
+    foot = ctx.save_texture('upfall_shard_foot', band_texture([(UPFALL[1], UPFALL[0])]))
+    return mc.model({'c': tex, 'f': foot}, els, display=disp(mc.DISPLAY_ITEM, gui(rx=20, ry=-30, s=1.05)))
+
+
+def gravity_crystal(ctx):
+    """An Upfall crystal rooted in a clod of the End's dark rock, with star-gold flecks."""
+    tex = ctx.save_texture('upfall_crystal', crystal_texture(*UPFALL))
+    rock = Image.new('RGBA', (16, 16))
+    for y in range(16):
+        for x in range(16):
+            j = jitter(x // 2, y // 2, 11) + 0.5 * jitter(x, y, 12)
+            c = '3d2863' if j > 0.55 else '2a1b45' if j > -0.35 else '160d27'
+            rock.putpixel((x, y), hexrgb(c) + (255,))
+    for x, y in ((2, 3), (7, 1), (11, 4), (5, 9), (13, 10), (9, 13), (1, 12)):
+        rock.putpixel((x, y), hexrgb('f0e0a8') + (255,))
+    r = ctx.save_texture('gravity_crystal_rock', rock)
+    els = []
+    for frm, to in (((3, 0, 4), (13, 3.4, 12)), ((4.2, 0.4, 2.8), (11.6, 3.0, 13.2)), ((5, 3.4, 5.2), (11.2, 4.6, 10.8))):
+        w, h, d = (to[i] - frm[i] for i in range(3))
+        uv = {f: (frm[0], 16 - h, frm[0] + w, 16) for f in ('north', 'south')} | {f: (frm[2], 8 - h, frm[2] + d, 8) for f in ('east', 'west')}
+        uv |= {f: (frm[0], frm[2], to[0], to[2]) for f in ('up', 'down')}
+        els.append(mc.solid(frm, to, 'r', uv))
+    for x, z, w, h, tilt, tip in ((8, 8, 4.0, 7.4, None, 3.6), (5.2, 8.6, 2.6, 4.4, ('z', 45), 2.0), (10.8, 7.4, 2.6, 4.4, ('z', -45), 2.0),
+                                  (8.4, 10.4, 2.2, 3.6, ('x', 45), 1.6), (7.6, 5.4, 2.2, 3.4, ('x', -45), 1.6)):
+        els += prism('c', (x, 3.4, z), w, h, tilt, point=tip)
+    return mc.model({'c': tex, 'r': r}, els, display=disp(PLANT, gui(s=0.98)))
 
 
 def drift_crystal(ctx):
-    tex = ctx.save_texture('drift_crystal', crystal_texture('65adad', '87bebe', 'e9f9f9', 'ffffff'))
+    """The block as it stands while its field works, with its loose shards (scripts/drift-crystal.py makes both)."""
     els = []
-    for x, z, w, h, tilt, pt in DRIFT:
-        els += prism('c', (x, 1.5, z), w, h, tilt, point=pt)
-    els.append(mc.solid((5.5, 0.5, 5.5), (10.5, 1.5, 10.5), 'c', {d: (13, 13, 16, 16) for d in mc.FACES}))
-    return mc.model({'c': tex}, els, display=disp(PLANT, gui(s=1.0, ty=-0.5)))
+    for part in ('drift_crystal', 'drift_crystal_ring'):
+        with open(os.path.join(MOD, 'models/block', part + '.json')) as f:
+            els += json.load(f)['elements']
+    for e in els:
+        e.pop('neoforge_data', None)
+        e.pop('shade', None)
+    return mc.model({'gem': 'endoverhaul:block/drift_crystal', 'ice': 'endoverhaul:block/drift_crystal_shard'}, els,
+                    display=disp(PLANT, gui(s=0.86)))
 
 
 
@@ -353,9 +405,9 @@ def breathbloom(ctx):
 
 
 SPROUT = {  # stem top, stem bottom, glow tip
-    'grove_sprout': ('542668', '3a184a', '78f0ff'),
-    'stable_grove_sprout': ('354665', '1e223c', 'ecfaff'),
-    'unstable_grove_sprout': ('24061f', '0e040e', 'ff78cd'),
+    'grove_sprout': ('7a3a9a', '4a1f62', '78f0ff'),
+    'stable_grove_sprout': ('4a6a92', '24344f', 'ecfaff'),
+    'unstable_grove_sprout': ('7a1656', '2a0a22', 'ff78cd'),
 }
 
 
@@ -435,6 +487,24 @@ def vine(tex, k, foot, segs, w, v=(0, 16)):
 def leaf(tex, k, at, length, tilt, v=(0, 8)):
     """A small flat leaf on a strand: thin plate leaning out from the joint."""
     return bar(tex, k, at, length, 2.0, tilt, v=v, d=0.6) if tilt[0] == 'z' else bar(tex, k, at, length, 0.6, tilt, v=v, d=2.0)
+
+
+def pulse_pod(ctx):
+    """A ribbed lantern of a pod: glowing ribs between dark seams, hanging from a violet stalk."""
+    skin = Image.new('RGBA', (16, 16))
+    for y in range(16):
+        t = abs(y - 7.5) / 7.5
+        for x in range(16):
+            k = x % 4
+            c = mix(hexrgb('9ff5ea') if k == 2 else hexrgb('3fe6d2') if k == 1 else hexrgb('23a69c'), hexrgb('17605c'), t ** 1.6 * 0.9)
+            skin.putpixel((x, y), (hexrgb('0f3f48') if k == 0 else c) + (255,))
+    p = ctx.save_texture('pulse_pod', skin)
+    s = ctx.save_texture('pulse_pod_stalk', band_texture([('a04cc0', '6b2a7c'), ('17303f', '0c2032')]))
+    els = bulb('p', 8, 8, 1.4, 12.2, 4.9, layers=6, top=0.5)
+    els += [cube('s', 1, (8, 1.1, 8), 4.2, sy=1.0), cube('s', 1, (8, 12.4, 8), 4.4, sy=1.0)]
+    els.append(bar('s', 0, (8, 12.8, 8), 2.0, 1.1))
+    els.append(bar('s', 0, (8, 14.2, 8), 2.0, 1.5, ('z', -45), d=1.3))
+    return mc.model({'p': p, 's': s}, els, display=disp(PLANT, gui(s=0.98)))
 
 
 def void_tendril(ctx):
@@ -696,20 +766,45 @@ def stone_texture(light, mid, dark, groove):
 
 
 def architectural_fragment(ctx):
-    tex = ctx.save_texture('architectural_fragment', stone_texture('788687', '647173', '465055', '586467'))
-    def blk(frm, to, rot=None):
-        w, h, d = (to[i] - frm[i] for i in range(3))
-        f = lambda a, b: (0, 0, min(16, a), min(16, b))
-        uvs = {'north': f(w, h), 'south': f(w, h), 'east': f(d, h), 'west': f(d, h), 'up': f(w, d), 'down': f(w, d)}
-        return mc.solid(frm, to, 'f', uvs, rotation=rot)
-    els = [
-        blk((3, 3, 4), (12, 8, 11), ((7.5, 5.5, 7.5), 'y', 22.5)),           # the main block
-        blk((6, 6.5, 5.5), (11, 11.5, 10.5), ((8.5, 9, 8), 'x', 45)),        # a cube set into it corner-up
-        blk((1.5, 4, 6), (5, 6.5, 12), ((3, 5, 9), 'z', 22.5)),              # a slab sheared off one side
-        blk((11, 2.5, 3), (14.5, 9.5, 5.5), ((12.5, 6, 4), 'z', -22.5)),     # a leaning pillar stub
-        blk((7, 1.5, 9.5), (12, 3.5, 13.5), None),                           # a step underneath
+    """A corner broken off one of the First's carved blocks: a ring cut in its top, a chevron in each side, still lit."""
+    stone, pale, dark, cut, glow = (hexrgb(c) for c in ('7d8f90', 'a3b2b0', '4a5a5e', '2bb0a8', '9ff5ea'))
+    side, top = Image.new('RGBA', (16, 16)), Image.new('RGBA', (16, 16))
+    for y in range(16):
+        for x in range(16):
+            j = jitter(x // 2, y // 2, 21) + 0.4 * jitter(x, y, 22)
+            base = mix(stone, pale, 0.45) if j > 0.6 else mix(stone, dark, 0.35) if j < -0.6 else stone
+            c = pale if x == 2 or y == 2 else dark if x == 13 or y == 13 else base
+            if 4 <= y <= 11 and abs(x - 7.5) < 5 and 0 <= y - 4 - abs(x - 7.5) * 0.7 < 2.2:
+                c = glow if abs(x - 7.5) < 1 else cut
+            side.putpixel((x, y), c + (255,))
+            c = mix(base, pale, 0.55) if 2 < x < 13 and 2 < y < 13 else pale
+            ring = max(abs(x - 7.5), abs(y - 7.5))
+            if ring == 2.5 or ring == 1.5 and abs(abs(x - 7.5) - abs(y - 7.5)) == 0:
+                c = cut
+            elif ring == 0.5:
+                c = glow
+            top.putpixel((x, y), c + (255,))
+    t = ctx.save_texture('architectural_fragment_side', side), ctx.save_texture('architectural_fragment_top', top)
+    raw = Image.new('RGBA', (16, 16))  # the broken faces: rough and dark
+    for y in range(16):
+        for x in range(16):
+            raw.putpixel((x, y), mix(dark, stone, max(0, 0.35 + 0.4 * jitter(x // 2, y, 23))) + (255,))
+    r = ctx.save_texture('architectural_fragment_broken', raw)
+
+    def blk(frm, to, whole):
+        """whole: the faces that are still the carved block's own; the rest are breaks."""
+        (x0, y0, z0), (x1, y1, z1) = frm, to
+        uv = {'south': (x0, 16 - y1, x1, 16 - y0), 'north': (16 - x1, 16 - y1, 16 - x0, 16 - y0), 'west': (z0, 16 - y1, z1, 16 - y0),
+              'east': (16 - z1, 16 - y1, 16 - z0, 16 - y0), 'up': (x0, z0, x1, z1), 'down': (x0, z0, x1, z1)}
+        return mc.box(frm, to, {f: mc.face('r' if f not in whole else 't' if f in ('up', 'down') else 's', uv[f]) for f in mc.FACES})
+    els = [  # the south-east upper corner is gone in steps, and the foot on the far side
+        blk((2, 5, 2), (14, 9, 14), ('south', 'west', 'east', 'north')),
+        blk((2, 9, 2), (14, 12, 10), ('west', 'north', 'east')), blk((2, 9, 10), (10.5, 12, 14), ('west', 'south')),
+        blk((2, 12, 2), (12.5, 14, 11), ('west', 'north', 'up')), blk((2, 12, 11), (11, 14, 14), ('west', 'south', 'up')),
+        blk((3.2, 2, 4), (12.6, 5, 14), ('south',)), blk((4.6, 0.6, 6), (9.8, 2, 12.4), ()),
     ]
-    return mc.model({'f': tex}, els, display=disp(held(mc.DISPLAY_OBJECT, 0.55), gui(rx=25, ry=-35, s=0.88, ty=0.5)))
+    els.append(mc.solid((13.4, 1.0, 11.6), (15.2, 2.8, 13.4), 'r', rotation=((14.3, 1.9, 12.5), 'y', 22.5)))
+    return mc.model({'s': t[0], 't': t[1], 'r': r}, els, display=disp(held(mc.DISPLAY_OBJECT, 0.5), gui(rx=28, ry=-35, s=0.78)))
 
 
 MODELS = {
@@ -718,6 +813,10 @@ MODELS = {
     'domain_coral_fan': lambda c: coral_fan(c, 'domain_coral_fan'),
     'bleached_domain_coral_fan': lambda c: coral_fan(c, 'bleached_domain_coral_fan'),
     'drift_crystal': drift_crystal,
+    'upfall_cluster': upfall_cluster,
+    'upfall_shard': upfall_shard,
+    'gravity_crystal': gravity_crystal,
+    'pulse_pod': pulse_pod,
     'breathbloom': breathbloom,
     'void_tendril': void_tendril,
     'tendril_pods': tendril_pods,

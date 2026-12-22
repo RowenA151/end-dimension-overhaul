@@ -4,10 +4,10 @@
   "effects": {
     "fog_color": 5089998,
     "mood_sound": {
-      "block_search_extent": 8,
-      "offset": 2.0,
       "sound": "endoverhaul:ambient.margin.mood",
-      "tick_delay": 6000
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
     },
     "sky_color": 1322042,
     "water_color": 928314,
@@ -47,7 +47,8 @@
     [],
     [
       "endoverhaul:margin_chorus_plant",
-      "endoverhaul:wayfarer_urn"
+      "endoverhaul:wayfarer_urn",
+      "endoverhaul:margin_cairns"
     ]
   ],
   "has_precipitation": false,

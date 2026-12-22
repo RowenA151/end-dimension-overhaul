@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.under;
 
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.nest.Nests;
 import io.github.rowena151.endoverhaul.prey.ChorusMoth;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
 import io.github.rowena151.endoverhaul.weather.WeatherMath;
@@ -138,7 +139,7 @@ public final class MothFlights {
 
         @Override
         public boolean canUse() {
-            if (!(moth.level() instanceof ServerLevel level) || moth.resting()) return false;
+            if (!(moth.level() instanceof ServerLevel level) || moth.resting() || moth.fed()) return false; // a fed one is on its way to a cocoon, not home
             path.clear();
             roost = null;
             flue = null;
@@ -181,7 +182,7 @@ public final class MothFlights {
 
         private static boolean roomAt(ServerLevel level, BlockPos p) {
             var s = level.getBlockState(p);
-            return s.getBlock() instanceof MothRoostBlock && MothRoostBlock.hasRoom(s);
+            return s.getBlock() instanceof MothRoostBlock && MothRoostBlock.hasRoom(s) && !Nests.burning(level, p);
         }
 
         @Nullable
@@ -198,7 +199,7 @@ public final class MothFlights {
 
         @Override
         public boolean canContinueToUse() {
-            return ticks > 0 && !path.isEmpty() && moth.isAlive();
+            return ticks > 0 && !path.isEmpty() && moth.isAlive() && (!moth.fed() || flue != null); // fed on its way home it stays out, but not halfway up a flue
         }
 
         @Override

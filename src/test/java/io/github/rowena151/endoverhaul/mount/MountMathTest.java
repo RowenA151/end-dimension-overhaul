@@ -37,4 +37,12 @@ class MountMathTest {
     void easesPart() {
         assertEquals(5.0F, MountMath.ease(0.0F, 10.0F, 0.5F), 1.0E-4);
     }
+
+    @Test
+    void shareRunsFromNothingToAll() {
+        assertEquals(0.0, MountMath.share(0.2, 0.5, 1.5));
+        assertEquals(0.5, MountMath.share(1.0, 0.5, 1.5), 1.0E-9);
+        assertEquals(1.0, MountMath.share(3.0, 0.5, 1.5));
+        assertEquals(1.0, MountMath.share(1.0, 1.0, 1.0));
+    }
 }

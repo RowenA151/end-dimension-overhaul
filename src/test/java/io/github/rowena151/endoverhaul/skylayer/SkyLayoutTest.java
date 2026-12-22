@@ -102,6 +102,25 @@ class SkyLayoutTest {
     }
 
     @Test
+    void halosAlongAWayAreTheNearestToIt() {
+        ClusterLattice l = lattice(20261214L);
+        var near = SkyLayout.halosAlong(l, P, 20000, 20000, 32000, 15000, 8192, 6);
+        assertEquals(6, near.size(), "enough Fixed Stars by any way");
+        double last = 0;
+        for (var h : near) {
+            double d = SkyLayout.offWay(h.x(), h.z(), 20000, 20000, 32000, 15000);
+            assertTrue(d >= last && d <= 8192, "nearest first, in range");
+            last = d;
+        }
+        for (int i = 0; i <= 32; i++)
+            for (int j = 0; j <= 32; j++) {
+                SkyLayout.Halo h = SkyLayout.halo(l, P, i, j);
+                if (h != null && !near.contains(h)) assertTrue(SkyLayout.offWay(h.x(), h.z(), 20000, 20000, 32000, 15000) >= last, "none nearer was missed");
+            }
+        assertTrue(SkyLayout.halosAlong(l, P, 20000, 20000, 32000, 15000, 8192, 0).isEmpty());
+    }
+
+    @Test
     void halosLieOutInTheWastesWithAFixedStar() {
         ClusterLattice l = lattice(20261214L);
         int found = 0;
@@ -121,7 +140,7 @@ class SkyLayoutTest {
                     assertTrue(y[0] >= P.biomeBottom() && y[1] <= TOP);
                     assertEquals(SkyLayout.Biome.HALO, SkyLayout.biomeAt(l, P, h.x(), h.y(), h.z()));
                     int[] land = SkyLayout.haloLanding(h);
-                    assertNotNull(SkyLayout.haloAt(l, P, land[0], land[2], 0), "the lock lands in the Halo");
+                    assertNotNull(SkyLayout.haloAt(l, P, land[0], land[2], 0), "a trip to the star lands in the Halo");
                 }
             }
         assertTrue(found > 20, "Halos over the wild Wastes: " + found);
@@ -314,7 +333,8 @@ class SkyLayoutTest {
     /** The same over many worlds, for what goes wrong only on a rare island. */
     @Test
     void chorusVinesAndCrystalsHoldInEveryWorld() {
-        int chorus = 0, halos = 0, gapped = 0;
+        int chorus = 0, grown = 0, halos = 0, gapped = 0;
+        Map<SkyDressing.Form, Integer> forms = new EnumMap<>(SkyDressing.Form.class);
         for (long seed : new long[] {7919, 15838, 79190, 5, 77}) {
             ClusterLattice l = lattice(seed);
             SkyLayout.Roost r = SkyLayout.roost(l, P, l.cluster(0, 0));
@@ -322,14 +342,20 @@ class SkyLayoutTest {
             for (int i = 20; i < 60; i++)
                 for (int j = 20; j < 60; j++)
                     for (SkyLayout.Rock k : SkyLayout.shoals(l, P, i, j))
-                        if (SkyDressing.growth(P.dressing(), k) == SkyDressing.Growth.CHORUS) {
-                            chorus++;
+                        if (k.radius() >= 6) {
+                            boolean grows = SkyDressing.growth(P.dressing(), k) == SkyDressing.Growth.CHORUS;
+                            if (grows) chorus++;
+                            forms.merge(SkyDressing.form(P.dressing(), k), 1, Integer::sum);
                             // the islet alone: where another has grown through it, the feature clears what no longer holds
                             Map<List<Integer>, SkyShapes.Mat> w = new java.util.HashMap<>();
                             for (int cx = -2; cx <= 2; cx++)
                                 for (int cz = -2; cz <= 2; cz++)
                                     new SkyShapes.RockShape(k, P.dressing()).fill(((k.x() >> 4) + cx) << 4, ((k.z() >> 4) + cz) << 4, (x, y, z, m) -> w.put(List.of(x, y, z), m));
-                            held(w, k.x(), k.z(), 1);
+                            var n = held(w, k.x(), k.z(), 1);
+                            if (grows && n.containsKey(SkyShapes.Mat.CHORUS)) grown++;
+                            w.forEach((at, m) -> {
+                                if (m == SkyShapes.Mat.DRIFT_CRYSTAL) assertFalse(w.containsKey(List.of(at.get(0), at.get(1) + 1, at.get(2))), "a crystal under rock at " + at);
+                            });
                         }
             for (int i = -8; i <= 8; i++)
                 for (int j = -8; j <= 8; j++) {
@@ -341,6 +367,9 @@ class SkyLayoutTest {
                 }
         }
         assertTrue(chorus > 300 && halos > 40, chorus + " chorus islets and " + halos + " Halos looked at");
+        assertTrue(grown > chorus * 0.97, "chorus stands on " + grown + " of " + chorus + " islets it should");
+        for (SkyDressing.Form f : SkyDressing.Form.values()) assertTrue(forms.getOrDefault(f, 0) > 40, "every form is met: " + forms);
+        System.out.println("islet forms: " + forms);
         assertTrue(gapped > halos * 0.9, "Halos with crystals to leap by: " + gapped + " of " + halos);
     }
 

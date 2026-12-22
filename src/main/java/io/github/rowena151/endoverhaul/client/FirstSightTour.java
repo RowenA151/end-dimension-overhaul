@@ -107,7 +107,7 @@ final class FirstSightTour {
     }
 
     /** A Rift Gate pair: side 0 at {@code a} in {@code la}, side 1 at {@code b} in {@code lb}, in the registry and the world. */
-    private static void pair(ServerLevel la, BlockPos a, ServerLevel lb, BlockPos b, String name) {
+    static void pair(ServerLevel la, BlockPos a, ServerLevel lb, BlockPos b, String name) {
         UUID id = UUID.nameUUIDFromBytes(("endoverhaul:tour:" + name).getBytes(java.nio.charset.StandardCharsets.UTF_8));
         RiftRegistry.edit(la.getServer(), n -> {
             if (n.pair(id).isEmpty()) n.place(n.create(id, RiftRegistry.place(la, a)), RiftRegistry.place(lb, b));

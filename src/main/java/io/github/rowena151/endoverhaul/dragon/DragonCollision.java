@@ -37,6 +37,8 @@ public final class DragonCollision {
 
     /** Blocks a tick across below which it is hovering, not flying, so a wall cannot wedge it. */
     private static final double MIN_WANT = 0.1;
+    /** Blocks from where it is flying at which a dragon held still by a wall is wedged, not arrived. */
+    private static final double HELD_SHORT = 6.0;
     /** Ticks it slips through blocks once wedged for twice {@code unstickTicks}. */
     private static final int GHOST_TICKS = 40;
 
@@ -84,6 +86,11 @@ public final class DragonCollision {
 
     /** The collision shapes of every solid block in {@code area} (in world space), skipping empty sections and unloaded chunks. */
     public static List<VoxelShape> shapes(ClusterDragon d, AABB area) {
+        return shapes(d, area, List.of(area));
+    }
+
+    /** {@link #shapes(ClusterDragon, AABB)}, only those that may touch one of {@code near} (boxes inside {@code area}). */
+    private static List<VoxelShape> shapes(ClusterDragon d, AABB area, List<AABB> near) {
         Level level = d.level();
         List<VoxelShape> out = new ArrayList<>();
         int x0 = net.minecraft.util.Mth.floor(area.minX), x1 = net.minecraft.util.Mth.floor(area.maxX);
@@ -110,6 +117,7 @@ public final class DragonCollision {
                     for (int x = bx0; x <= bx1; x++)
                         for (int y = by0; y <= by1; y++)
                             for (int z = bz0; z <= bz1; z++) {
+                                if (!mayTouch(near, x, y, z)) continue;
                                 pos.set(x, y, z);
                                 BlockState state = chunk.getBlockState(pos);
                                 if (!solid(d, state, pos)) continue;
@@ -119,6 +127,13 @@ public final class DragonCollision {
                 }
             }
         return out;
+    }
+
+    /** Whether a block at (x, y, z) could touch one of {@code boxes}: its shape may stand up to a whole block out of its cell (a moving piston's; a fence's half). */
+    private static boolean mayTouch(List<AABB> boxes, int x, int y, int z) {
+        for (AABB b : boxes)
+            if (x - 1 <= b.maxX && x + 2 >= b.minX && y - 1 <= b.maxY && y + 2 >= b.minY && z - 1 <= b.maxZ && z + 2 >= b.minZ) return true;
+        return false;
     }
 
     /** Whether any of {@code boxes} overlaps any of {@code shapes}. */
@@ -192,10 +207,15 @@ public final class DragonCollision {
         double reach = Math.max(dims.nose(), dims.length() - dims.nose()) + dims.width();
         AABB area = new AABB(d.getX() - reach, d.getY(), d.getZ() - reach, d.getX() + reach, d.getY() + dims.height(), d.getZ() + reach)
                 .expandTowards(want).inflate(1.0);
-        List<VoxelShape> all = shapes(d, area);
-        List<AABB> boxes = hull(d, d.getX(), d.getY(), d.getZ(), was);
+        List<AABB> boxes = hull(d, d.getX(), d.getY(), d.getZ(), was), turned = yaw != was ? hull(d, d.getX(), d.getY(), d.getZ(), yaw) : boxes;
+        // The body is long and thin, so most of that square is out of its way: only what this move can sweep over counts.
+        List<AABB> swept = new ArrayList<>(boxes.size() * 2);
+        for (AABB b : boxes) swept.add(b.expandTowards(want).inflate(0.1));
+        if (turned != boxes) for (AABB b : turned) swept.add(b.expandTowards(want).inflate(0.1));
+        List<VoxelShape> all = shapes(d, area, swept);
         // what it already overlaps never holds it (spawned inside, or the switch flipped on in flight): it can fly out
         List<VoxelShape> hits = new ArrayList<>(all.size());
+        boolean caught = false;
         for (VoxelShape s : all) {
             boolean inside = false;
             for (AABB b : boxes)
@@ -203,10 +223,10 @@ public final class DragonCollision {
                     inside = true;
                     break;
                 }
-            if (!inside) hits.add(s);
+            if (inside) caught = true;
+            else hits.add(s);
         }
         if (yaw != was) {
-            List<AABB> turned = hull(d, d.getX(), d.getY(), d.getZ(), yaw);
             if (overlaps(turned, hits)) {
                 // the turn would swing its body into a wall: it keeps its heading this tick
                 d.setYRot(was);
@@ -239,6 +259,12 @@ public final class DragonCollision {
             d.stagger(new Vec3(want.x, 0, want.z));
         // wedged: it climbs out, then slips through for a moment, so it is never trapped for good
         int stuck = DragonHull.stuckTicks(d.stuckTicks(), Math.hypot(want.x, want.z), Math.hypot(dx, dz), MIN_WANT);
+        // A wall takes its speed each tick, so a dragon pressed against one never wants MIN_WANT again: held on the spot while
+        // caught in blocks, or well short of where its phase is flying, counts as wedged too.
+        if ((hitX || hitY || hitZ) && Math.abs(dx) + Math.abs(dy) + Math.abs(dz) < 0.02) {
+            Vec3 to = d.getPhaseManager().getCurrentPhase().getFlyTargetLocation();
+            if (caught || to != null && to.distanceToSqr(d.position()) > HELD_SHORT * HELD_SHORT) stuck = d.stuckTicks() + 1;
+        }
         int unstick = DragonCollisionConfig.unstickTicks();
         if (stuck >= unstick * 2) {
             d.slipThrough(GHOST_TICKS);

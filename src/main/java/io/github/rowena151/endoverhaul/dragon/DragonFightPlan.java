@@ -82,7 +82,7 @@ public final class DragonFightPlan {
             if (!a.picked()) continue;
             if (wild) {
                 if (a.wild || cornered && a.cornered) out.add(a);
-            } else if (a.phase == phase || a.run == Run.VANILLA && a.phase.ordinal() < phase.ordinal()) {
+            } else if (a.phase == phase || (a.run == Run.VANILLA || a == Attack.GROUNDING_CHAIN) && a.phase.ordinal() < phase.ordinal()) { // a glider is brought down in the last phase too
                 out.add(a);
             }
         }
@@ -99,6 +99,81 @@ public final class DragonFightPlan {
         if (ok.size() > 1 && last != null) ok.remove(last);
         if (ok.isEmpty()) return null;
         return ok.get(Math.min(ok.size() - 1, (int) Math.floor(Math.max(0.0, roll) * ok.size())));
+    }
+
+    // ---- its rhythm: strings of attacks, a rest after each, a roar as each phase begins ----
+
+    /** How far the fight has built, 0..2: an Eyrie dragon's phase; a wild dragon 0, cornered 1. */
+    public static int rank(Phase phase, boolean wild, boolean cornered) {
+        return wild ? cornered ? 1 : 0 : phase.ordinal();
+    }
+
+    /** Whether {@code a} leaves the dragon low or on the ground when it is done: the players' opening, so it ends a string. */
+    public static boolean closes(Attack a) {
+        return a == Attack.DOWNDRAFT || a == Attack.STARFALL_DIVE || a == Attack.LAST_BREATH;
+    }
+
+    /** Whether {@code a} strikes only what is on the ground or near it: wasted on someone high in the air. */
+    public static boolean grounded(Attack a) {
+        return a == Attack.STORM_CALL || a == Attack.BREATH_SWEEP || a == Attack.TALON_RAKE || a == Attack.DOWNDRAFT
+                || a == Attack.STARFALL_DIVE || a == Attack.ABYSS_BARRAGE || a == Attack.SPIRAL_BREATH;
+    }
+
+    /** The speed of a chain thrown at someone moving at {@code flight}: its own, or {@code gain} over theirs, {@code top} at most. */
+    public static double chainSpeed(double own, double flight, double gain, double top) {
+        return Math.min(Math.max(own, top), Math.max(own, flight + gain));
+    }
+
+    /** What flows out of {@code a} in the same string: each picks up where the last one left the players. */
+    public static List<Attack> follows(Attack a) {
+        return switch (a) {
+            case BREATH_STRAFE -> List.of(Attack.LANE_CHARGE, Attack.TALON_RAKE); // the fireball breaks their line, it comes through
+            case LANE_CHARGE -> List.of(Attack.BREATH_SWEEP, Attack.DOWNDRAFT); // past them, it turns and breathes
+            case TALON_RAKE -> List.of(Attack.BREATH_SWEEP, Attack.DOWNDRAFT);
+            case BREATH_SWEEP -> List.of(Attack.TALON_RAKE, Attack.DOWNDRAFT, Attack.STARFALL_DIVE);
+            case GROUNDING_CHAIN -> List.of(Attack.TALON_RAKE, Attack.STARFALL_DIVE); // pulled down, then set upon
+            case ABYSS_BARRAGE, SPIRAL_BREATH -> List.of(Attack.STARFALL_DIVE, Attack.LANE_CHARGE); // off their feet, then the dive
+            default -> List.of();
+        };
+    }
+
+    /** The attack that opens the phase of this {@link #rank}, straight after its roar (null: any). */
+    public static Attack opener(int rank, boolean wild) {
+        if (rank <= 0) return null;
+        return wild || rank == 2 ? Attack.STARFALL_DIVE : Attack.TALON_RAKE;
+    }
+
+    /**
+     * Picks attack number {@code step} (from 0) of a string of {@code length}: as {@link #pick}, but after the first it
+     * takes one that {@link #follows} the last if any is ready, and it keeps the attacks that {@link #closes close} a
+     * string for its end.
+     */
+    public static Attack compose(List<Attack> pool, Predicate<Attack> ready, Attack last, int step, int length, double roll) {
+        List<Attack> ok = new ArrayList<>();
+        for (Attack a : pool) if (ready.test(a)) ok.add(a);
+        if (step > 0 && last != null) ok = prefer(ok, follows(last)::contains);
+        if (length > 1) ok = prefer(ok, a -> closes(a) == step >= length - 1);
+        return pick(ok, a -> true, last, roll);
+    }
+
+    /** Those of {@code from} that pass, or all of them if none do. */
+    private static List<Attack> prefer(List<Attack> from, Predicate<Attack> want) {
+        List<Attack> out = new ArrayList<>();
+        for (Attack a : from) if (want.test(a)) out.add(a);
+        return out.isEmpty() ? from : out;
+    }
+
+    /** Whether a string ends with {@code done}, its attack number {@code step} (from 0) of {@code length}. */
+    public static boolean stringOver(Attack done, int step, int length) {
+        return closes(done) || step >= length - 1;
+    }
+
+    /**
+     * Whether a shock running outward, from {@code before} to {@code wave} this tick, reaches someone {@code dist} from
+     * its middle who stands {@code up} off the ground.
+     */
+    public static boolean onWave(double dist, double before, double wave, double up) {
+        return dist >= before - 1.0 && dist <= wave + 1.0 && up < 0.4;
     }
 
     /**

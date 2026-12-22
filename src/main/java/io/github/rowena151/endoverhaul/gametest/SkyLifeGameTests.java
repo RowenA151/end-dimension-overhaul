@@ -19,6 +19,7 @@ import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.DragonFireball;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -97,6 +98,112 @@ public final class SkyLifeGameTests {
         h.succeed();
     }
 
+    /** Someone who stands still while a sky dragon circles them has it come down beside them; if they run, it is gone. */
+    @GameTest(template = "empty27", batch = "sky_dragon_visit")
+    public static void aSkyDragonComesDownToSniffAtOneWhoStandsStill(GameTestHelper h) {
+        BlockPos c = h.absolutePos(new BlockPos(13, 1, 13));
+        for (int x = -24; x <= 24; x++) for (int z = -24; z <= 24; z++) h.getLevel().setBlock(c.offset(x, 30, z), Blocks.END_STONE.defaultBlockState(), 2); // over the test's own box
+        var p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.moveTo(c.getX() + 0.5, c.getY() + 31, c.getZ() + 0.5);
+        p.setOnGround(true);
+        SkyDragon d = ModSkyLife.SKY_DRAGON.get().create(h.getLevel());
+        d.moveTo(c.getX() + 0.5, c.getY() + 45, c.getZ() + 20.5, 0, 0);
+        d.keepTo(c.above(31), 0);
+        h.getLevel().addFreshEntity(d);
+        try {
+            d.lookOver(p);
+            int still = SkyLifeConfig.visitStill();
+            h.assertFalse(fly(d, still - 20, d::isPerched), "it came down before they had stood still");
+            h.assertTrue(fly(d, 500, d::isPerched), "it never came down (mode " + d.mode() + ", " + (int) d.distanceTo(p) + " off)");
+            double off = d.position().subtract(p.position()).horizontalDistance();
+            h.assertTrue(off < d.getBbWidth() / 2 + SkyLifeConfig.visitDistance() + 2 && off > d.getBbWidth() / 2, "it came down " + off + " off");
+            h.assertFalse(fly(d, 100, () -> !d.isPerched()), "it did not stay by one who stands still");
+            var to = p.position().subtract(d.position());
+            float yaw = (float) (net.minecraft.util.Mth.atan2(to.z, to.x) * net.minecraft.util.Mth.RAD_TO_DEG) - 90.0F;
+            h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(d.getYRot() - yaw)) < 10, "it does not look at them");
+            p.moveTo(p.getX() + 5, p.getY(), p.getZ());
+            h.assertTrue(fly(d, 15, () -> !d.isPerched()), "it stays by one who runs");
+        } finally {
+            d.discard();
+            p.discard();
+            for (int x = -24; x <= 24; x++) for (int z = -24; z <= 24; z++) h.getLevel().setBlock(c.offset(x, 30, z), Blocks.AIR.defaultBlockState(), 2);
+        }
+        h.succeed();
+    }
+
+    /** A cow in mid-air that stays where it is put. */
+    private static Cow quarry(GameTestHelper h) {
+        Cow cow = EntityType.COW.create(h.getLevel());
+        cow.moveTo(h.absoluteVec(new Vec3(2.5, 16, 2.5)));
+        cow.setNoAi(true);
+        cow.setNoGravity(true);
+        cow.setInvulnerable(false);
+        h.getLevel().addFreshEntity(cow);
+        return cow;
+    }
+
+    /** It rears up before it stoops, and falls on the spot it picked: whoever leaves the circle is missed, and it labours after. */
+    @GameTest(template = "empty5", batch = "sky_dragon11")
+    public static void aStepAsideSlipsTheStoop(GameTestHelper h) {
+        SkyDragon d = dragon(h, 24);
+        Cow cow = quarry(h);
+        try {
+            d.hunt(cow);
+            h.assertTrue(fly(d, 400, () -> d.mode() == SkyDragon.REARING), "it never reared up (mode " + d.mode() + ")");
+            h.assertTrue(fly(d, SkyLifeConfig.rearTicks() + 1, () -> d.mode() == SkyDragon.STOOPING), "it never stooped");
+            cow.setHealth(cow.getMaxHealth());
+            var other = EntityType.PIG.create(h.getLevel());
+            other.moveTo(cow.position());
+            d.hurt(h.getLevel().damageSources().mobAttack(other), 1);
+            h.assertTrue(d.quarry() == cow, "it changed its quarry with its stoop marked on another");
+            cow.moveTo(cow.getX() + SkyLifeConfig.stoopReach() + 1.5, cow.getY(), cow.getZ());
+            h.assertTrue(fly(d, SkyLifeConfig.stoopTicks() + 2, () -> d.mode() != SkyDragon.STOOPING), "its stoop never ends");
+            h.assertTrue(cow.getHealth() == cow.getMaxHealth(), "it struck one who had left the circle");
+            h.assertTrue(d.mode() == SkyDragon.LABOURING, "after a miss it is in mode " + d.mode());
+            fly(d, SkyLifeConfig.missTicks() - 5, () -> false);
+            h.assertTrue(d.getDeltaMovement().length() < SkyLifeConfig.speed(), "it does not labour: " + d.getDeltaMovement());
+        } finally {
+            h.getLevel().getEntitiesOfClass(DragonFireball.class, cow.getBoundingBox().inflate(96)).forEach(DragonFireball::discard);
+            cow.discard();
+            d.discard();
+        }
+        h.succeed();
+    }
+
+    /** Hale it stoops once between its breaths, badly hurt twice in a row. */
+    @GameTest(template = "empty5", batch = "sky_dragon12")
+    public static void badlyHurtASkyDragonStoopsTwice(GameTestHelper h) {
+        SkyDragon d = dragon(h, 24);
+        Cow cow = quarry(h);
+        try {
+            for (int want = 1; want <= 2; want++) {
+                d.setHealth(d.getMaxHealth() * (want == 1 ? 1 : 0.3F));
+                d.hunt(cow);
+                int[] stoops = {0}, last = {0}, spat = {0};
+                var balls = new java.util.HashSet<Integer>();
+                fly(d, 600, () -> {
+                    cow.setHealth(cow.getMaxHealth());
+                    h.getLevel().getEntitiesOfClass(DragonFireball.class, cow.getBoundingBox().inflate(96)).forEach(b -> {
+                        balls.add(b.getId());
+                        b.discard();
+                    });
+                    if (d.mode() == SkyDragon.STOOPING && last[0] != SkyDragon.STOOPING) {
+                        if (stoops[0]++ == 0) spat[0] = balls.size();
+                    }
+                    last[0] = d.mode();
+                    return stoops[0] > 0 && balls.size() > spat[0]; // its next breath
+                });
+                h.assertTrue(stoops[0] == want, "at " + d.getHealth() + " health it stooped " + stoops[0] + " times in a row");
+                h.assertTrue(spat[0] == SkyLifeConfig.breathsPerStoop() || want == 2, "it spat " + spat[0] + " breaths before it stooped");
+            }
+        } finally {
+            cow.discard();
+            d.discard();
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty5", batch = "sky_dragon3")
     public static void aSkyDragonPerchesAndRises(GameTestHelper h) {
         SkyDragon d = dragon(h, 24);
@@ -116,6 +223,108 @@ public final class SkyLifeGameTests {
             d.setPos(nest);
             scales(h, d).forEach(ItemEntity::discard);
             d.discard();
+        }
+        h.succeed();
+    }
+
+    /** It takes a skyfish out of the air, carries it off and eats it; one with a name it never touches. */
+    @GameTest(template = "empty5", batch = "sky_dragon7")
+    public static void aSkyDragonFeedsOnSkyfish(GameTestHelper h) {
+        TestChunks.force(h, 128); // it turns back from the edge of what ticks
+        SkyDragon d = dragon(h, 40);
+        var type = io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get();
+        var fish = type.create(h.getLevel());
+        fish.moveTo(d.getX() + 30, d.getY() - 14, d.getZ() + 6);
+        fish.setNoAi(true);
+        h.getLevel().addFreshEntity(fish);
+        try {
+            fish.setCustomName(net.minecraft.network.chat.Component.literal("Kept"));
+            h.assertFalse(d.goFeed(h.getLevel()), "it goes for a named fish");
+            fish.setCustomName(null);
+            h.assertTrue(d.goFeed(h.getLevel()), "it sees no fish");
+            h.assertTrue(fly(d, SkyLifeConfig.feedTicks(), () -> d.getFirstPassenger() == fish), "it caught nothing (mode " + d.mode() + ", " + d.distanceTo(fish) + " off)");
+            h.assertTrue(fly(d, SkyLifeConfig.carryTicks() + 5, fish::isRemoved) && d.mode() == SkyDragon.SOARING, "it never eats its catch");
+        } finally {
+            fish.discard();
+            d.discard();
+        }
+        h.succeed();
+    }
+
+    /** Saved with its catch in its jaws, it eats it after all; hurt while it carries one, it lets go. */
+    @GameTest(template = "empty5", batch = "sky_dragon9")
+    public static void aSkyDragonNeverKeepsItsCatch(GameTestHelper h) {
+        TestChunks.force(h, 128); // it turns back from the edge of what ticks
+        SkyDragon d = dragon(h, 40);
+        var type = io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get();
+        var fish = type.create(h.getLevel());
+        fish.moveTo(d.position());
+        h.getLevel().addFreshEntity(fish);
+        try {
+            d.soar();
+            h.assertTrue(fish.startRiding(d, true) && d.mode() == SkyDragon.SOARING, "it takes no fish");
+            h.assertTrue(fly(d, SkyLifeConfig.carryTicks() + 5, fish::isRemoved) && d.mode() == SkyDragon.SOARING, "it carries it for ever (mode " + d.mode() + ")");
+            var other = type.create(h.getLevel());
+            other.moveTo(d.position());
+            h.getLevel().addFreshEntity(other);
+            other.startRiding(d, true);
+            fly(d, 2, () -> false);
+            Cow cow = EntityType.COW.create(h.getLevel());
+            cow.moveTo(h.absoluteVec(new Vec3(2.5, 30, 2.5)));
+            d.hurt(h.getLevel().damageSources().mobAttack(cow), 1);
+            fly(d, 2, () -> false);
+            boolean free = !other.isPassenger() && !other.isRemoved();
+            other.discard();
+            h.assertTrue(free, "it hunts with its mouth full");
+        } finally {
+            fish.discard();
+            d.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "sky_dragon10")
+    public static void aSleepingSkyDragonWakesWhenHurt(GameTestHelper h) {
+        SkyDragon d = dragon(h, 40);
+        try {
+            fly(d, 1, () -> false);
+            d.curlUp();
+            fly(d, 5, () -> false);
+            h.assertTrue(d.mode() == SkyDragon.ASLEEP, "it does not sleep (mode " + d.mode() + ")");
+            d.hurt(h.getLevel().damageSources().generic(), 1);
+            h.assertTrue(d.mode() == SkyDragon.PERCHED, "it sleeps through a wound (mode " + d.mode() + ")");
+        } finally {
+            d.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "sky_dragon8")
+    public static void twoSkyDragonsFlyTogether(GameTestHelper h) {
+        TestChunks.force(h, 160); // it turns back from the edge of what ticks
+        SkyDragon a = dragon(h, 80), b = dragon(h, 100);
+        try {
+            // high over the tests' ground and builds: near land one climbs over it and leaves the other for a while
+            BlockPos up = h.absolutePos(new BlockPos(2, 60, 2));
+            a.keepTo(up, SkyLayout.NEST);
+            b.keepTo(up, SkyLayout.NEST);
+            a.soar(); // the first to circle, the other yet to choose
+            h.assertTrue(b.pairUp(h.getLevel()) && b.mode() == SkyDragon.WINGING, "it finds no partner");
+            h.assertFalse(a.pairUp(h.getLevel()), "it falls in beside the one that follows it");
+            SkyDragon third = dragon(h, 90);
+            boolean joins = third.pairUp(h.getLevel());
+            third.discard();
+            h.assertFalse(joins, "a third falls in with a pair");
+            double near = 0;
+            for (int i = 0; i < 500; i++) {
+                fly(a, 1, () -> false);
+                fly(b, 1, () -> false);
+                if (i >= 300 && a.distanceTo(b) < 36) near++;
+            }
+            h.assertTrue(near > 160, "together " + near + " of 200 ticks, now " + a.distanceTo(b) + " apart (mode " + b.mode() + ")");
+        } finally {
+            a.discard();
+            b.discard();
         }
         h.succeed();
     }

@@ -1,0 +1,122 @@
+package io.github.rowena151.endoverhaul.client;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.gametest.FenSmoke;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lattice.EndZones;
+import io.github.rowena151.endoverhaul.patchbiome.PatchSearch;
+import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.phys.AABB;
+
+/**
+ * Dev-only stops for the growing biomes (docs/11): the Chorus Grove, Void Kelp Forest, Duskcap Forest and Breath Fen, each
+ * at the nearest patch in a living domain, from above, from four sides at eye height, and up close. Logs the creatures
+ * that came while a player stood there. Run with {@code scripts/tour.sh grow} (or {@code grow-fen}, {@code grow-grove},
+ * {@code grow-kelp}, {@code grow-duskcap}).
+ */
+final class GrowthTour {
+    private GrowthTour() {}
+
+    private static final String END = "execute in minecraft:the_end run ";
+
+    static void stops(MinecraftServer server, List<String> onlys, VisualPassTour.Sink sink) {
+        // Chunks and blocks are read on the server's thread; the stops are handed over after.
+        List<Runnable> out = new ArrayList<>();
+        server.submit(() -> {
+            build(server, onlys, (n, c, w, a) -> out.add(() -> sink.add(n, c, w, a)));
+        }).join();
+        out.forEach(Runnable::run);
+    }
+
+    private static void build(MinecraftServer server, List<String> onlys, VisualPassTour.Sink sink) {
+        ServerLevel end = server.getLevel(Level.END);
+        ClusterLattice l = EndLattice.get(server);
+        int e = l.settings().endScale();
+        double sx = l.cluster(0, 0).centerX() * e, sz = l.cluster(0, 0).centerZ() * e;
+        sink.add("grow-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "effect clear @s", "gamerule doMobSpawning true"),
+                40, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true));
+        Object[][] biomes = {{"grove", EndZones.Zone.GROVE}, {"kelp", EndZones.Zone.DEEP}, {"duskcap", EndZones.Zone.MUSHROOM}, {"fen", EndZones.Zone.FEN}};
+        for (Object[] b : biomes) {
+            String name = "grow-" + b[0] + "-";
+            if (onlys.stream().noneMatch(o -> name.startsWith(o) || o.startsWith(name))) continue;
+            EndZones.Zone zone = (EndZones.Zone) b[1];
+            int[] at = zone == EndZones.Zone.FEN ? FenSmoke.spot(l, 80000, true)
+                    : PatchSearch.nearest(l, sx, sz, zone, 80000, 40, (x, z) -> EndBiomes.potential(l, x, z) > 0.6);
+            if (at == null) {
+                EndOverhaul.LOGGER.info("TOUR {} no spot", name);
+                continue;
+            }
+            for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) end.getChunk((at[0] >> 4) + i, (at[1] >> 4) + j, ChunkStatus.FULL, true);
+            int x = at[0], z = at[1], y = floor(end, x, z);
+            for (int d = 1; y == Integer.MIN_VALUE && d < 32; d++)
+                for (int[] o : new int[][] {{d, 0}, {-d, 0}, {0, d}, {0, -d}}) if (y == Integer.MIN_VALUE && floor(end, at[0] + o[0], at[1] + o[1]) != Integer.MIN_VALUE) {
+                    x = at[0] + o[0];
+                    z = at[1] + o[1];
+                    y = floor(end, x, z);
+                }
+            EndOverhaul.LOGGER.info("TOUR {} at {} {} {}", name, x, y, z);
+            int fx = x, fy = y, fz = z;
+            sink.add(name + "arrive", List.of(tp(x - 40.5, y + 34, z - 34.5, x, y, z)), 400, null);
+            sink.add(name + "above", List.of(tp(x - 40.5, y + 34, z - 34.5, x, y, z)), 40, null);
+            int k = 0;
+            for (int[] o : new int[][] {{-17, -9}, {12, -16}, {16, 13}, {-11, 17}}) {
+                int[] stand = stand(end, x + o[0], z + o[1], y);
+                if (stand == null) continue;
+                sink.add(name + "eye-" + ++k, List.of(tp(stand[0] + 0.5, stand[1] + 1, stand[2] + 0.5, x, y + 5, z)), 60, null);
+            }
+            // Stand there in the flesh a while, so what lives here comes; then list it.
+            int[] s = stand(end, x, z, y);
+            if (s == null) s = new int[] {x, y, z};
+            sink.add(name + "wait", List.of("gamemode creative @s", tp(s[0] + 0.5, s[1] + 0.1, s[2] + 0.5, x + 12, y + 3, z + 5)), 600, null);
+            sink.add(name + "low", List.of("gamemode spectator @s", tp(s[0] + 0.5, s[1] + 0.2, s[2] + 0.5, x - 12, y + 1.5, z + 5)), 40, () -> server.execute(() -> {
+                Map<String, Integer> n = new TreeMap<>();
+                for (var mob : end.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(new BlockPos(fx, fy, fz)).inflate(80)))
+                    n.merge(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getPath(), 1, Integer::sum);
+                EndOverhaul.LOGGER.info("TOUR {} life within 80: {}", name, n);
+            }));
+            sink.add(name + "far", List.of(tp(x + 90.5, y + 12, z + 60.5, x, y, z)), 200, null);
+        }
+    }
+
+    /** The y of the first open block over the island ground at (x, z), under any crown or cap; {@code MIN_VALUE} over the void. */
+    private static int floor(ServerLevel end, int x, int z) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, 0, z);
+        for (int y = 140; y > 20; y--) {
+            var st = end.getBlockState(p.setY(y));
+            if ((st.is(net.minecraft.world.level.block.Blocks.END_STONE) || st.is(net.minecraft.world.level.block.Blocks.MYCELIUM)
+                    || st.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATH_MOSS.get())) && end.getBlockState(p.setY(y + 1)).getCollisionShape(end, p).isEmpty())
+                return y + 1;
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    /** Open ground for the camera near (x, z), within 8 of the height {@code near}: three blocks of air and nothing right beside them. Returns x, y, z or null. */
+    private static int[] stand(ServerLevel end, int x, int z, int near) {
+        for (int d = 0; d < 9; d++)
+            for (int dx = -d; dx <= d; dx++)
+                for (int dz = -d; dz <= d; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != d) continue;
+                    int y = floor(end, x + dx, z + dz);
+                    if (y == Integer.MIN_VALUE || Math.abs(y - near) > 8) continue;
+                    boolean open = true;
+                    for (BlockPos p : BlockPos.betweenClosed(x + dx - 1, y + 1, z + dz - 1, x + dx + 1, y + 3, z + dz + 1)) open &= end.getBlockState(p).isAir();
+                    if (open) return new int[] {x + dx, y, z + dz};
+                }
+        return null;
+    }
+
+    private static String tp(double x, double y, double z, double fx, double fy, double fz) {
+        return END + "tp @s " + x + " " + y + " " + z + " facing " + fx + " " + fy + " " + fz;
+    }
+}

@@ -252,11 +252,19 @@ public class EyrieArenaPiece extends BuildPiece {
                         set(x, y, z, slate);
                         continue;
                     }
-                    // Strata: tilted, broken bands through the End Stone.
-                    int band = Math.floorMod(y + (int) Math.round(wx * 0.21 + wz * 0.13 + 2 * GroundMath.noise(seed ^ 0xB4DL, wx, wz, 7)), 7);
-                    set(x, y, z, band == 0 ? slate : band == 3 && s > LIP ? crusted : stone);
+                    set(x, y, z, stratum(wx, y, wz, s > LIP, slate, crusted, stone));
                 }
             }
+    }
+
+    /**
+     * The rock at height {@code y} in the hill: beds two thick of Void Slate under a course of Crusted End Stone, lying
+     * nearly level and rolling over a long distance, so a cliff shows them as lines running along its face. (Thin,
+     * steeply tilted beds showed one block here and there on every step, and the hill read as speckled, 2026-12-22.)
+     */
+    private BlockState stratum(int wx, int y, int wz, boolean flank, BlockState slate, BlockState crusted, BlockState stone) {
+        int bed = Math.floorMod(y + (int) Math.round(wx * 0.05 + wz * 0.03 + 2.5 * GroundMath.noise(seed ^ 0xB4DL, wx, wz, 28)), 10);
+        return bed <= 1 ? slate : bed == 2 && flank ? crusted : stone;
     }
 
     /**

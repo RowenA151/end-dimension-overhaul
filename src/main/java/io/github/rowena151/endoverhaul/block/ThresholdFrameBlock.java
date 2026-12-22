@@ -2,10 +2,10 @@ package io.github.rowena151.endoverhaul.block;
 
 import com.mojang.serialization.MapCodec;
 import io.github.rowena151.endoverhaul.registry.ModBlocks;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
@@ -25,7 +25,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * One block of a 2×2 End frame: a ring of eight around a 2×2 opening. Socket blocks take an Eye of Ender; when every
  * socket in a ring holds an Eye the opening fills with a {@link ThresholdPortalBlock}. A ring has 2–4 sockets,
- * always vanilla Eyes. Frames can't be mined, crafted or moved: the lattice placed every one.
+ * always vanilla Eyes. Frames can't be crafted or moved: the lattice placed
+ * every one. Mined, one drops nothing and its portal goes out, for good.
  */
 public class ThresholdFrameBlock extends Block {
     public static final MapCodec<ThresholdFrameBlock> CODEC = simpleCodec(ThresholdFrameBlock::new);
@@ -66,7 +67,9 @@ public class ThresholdFrameBlock extends Block {
         if (level.isClientSide) return ItemInteractionResult.SUCCESS;
         level.setBlock(pos, state.setValue(EYE, true), Block.UPDATE_ALL);
         stack.consume(1, player);
-        level.levelEvent(1503, pos, 0); // vanilla "eye placed in frame" sound and particles
+        level.playSound(null, pos, ModSounds.THRESHOLD_FRAME_EYE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        if (level instanceof net.minecraft.server.level.ServerLevel sl)
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 0.8125, pos.getZ() + 0.5, 16, 0.1, 0.0, 0.1, 0.0);
         tryLight(level, pos);
         return ItemInteractionResult.CONSUME;
     }
@@ -91,10 +94,21 @@ public class ThresholdFrameBlock extends Block {
             }
             if (!complete || sockets == 0) continue;
             for (BlockPos o : opening(corner)) level.setBlock(o, ModBlocks.THRESHOLD_PORTAL.get().defaultBlockState(), Block.UPDATE_CLIENTS);
-            level.playSound(null, corner, SoundEvents.END_PORTAL_SPAWN, SoundSource.BLOCKS, 1.0F, 1.2F);
+            level.playSound(null, corner, ModSounds.THRESHOLD_FRAME_LIGHT.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             return true;
         }
         return false;
+    }
+
+    /** A broken ring holds no portal. */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
+        if (!next.is(this) && !level.isClientSide)
+            for (BlockPos corner : candidateOpenings(pos))
+                if (ring(corner).contains(pos))
+                    for (BlockPos o : opening(corner))
+                        if (level.getBlockState(o).is(ModBlocks.THRESHOLD_PORTAL.get())) level.setBlock(o, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        super.onRemove(state, level, pos, next, moved);
     }
 
     /** The north-west corners of every 2×2 opening whose ring could include {@code p}. */

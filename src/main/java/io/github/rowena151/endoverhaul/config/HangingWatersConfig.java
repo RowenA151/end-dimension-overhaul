@@ -11,7 +11,7 @@ public final class HangingWatersConfig {
     private static ModConfigSpec.BooleanValue ON, HELD;
     private static ModConfigSpec.IntValue LEVEL, FALL_CELL, CAIRN_CELL, BOTTOM, TENDRIL_MAX, FOG_COLOR, FOG_END, SHADE_COLOR, SQUID_CAP, SQUID_GROUP, FISH_CAP, FISH_GROUP, INTERVAL, TRIES, RANGE;
     private static ModConfigSpec.DoubleValue SHARE, SCALE, SWING, LAKE_SHARE, LAKE_SCALE, LAKE_DEPTH, LANE_SCALE, LANE_WIDTH, LANE_DEPTH, UPPER_SHARE, UPPER_RISE, LOWER_DROP,
-            UPPER_WIDTH, UPPER_DEPTH, UPPER_FALLS, VOID_FALLS, REEFS, TENDRILS, TUFTS, HANGING, MOSS, GLOW, HOARD, SHADE, SHEEN, SHEEN_SPEED, SHEEN_SIZE;
+            UPPER_WIDTH, UPPER_DEPTH, UPPER_FALLS, VOID_FALLS, REEFS, TENDRILS, TUFTS, HANGING, MOSS, GLOW, HOARD, STANDS, SHADE, SHEEN, FALL_GLOW, FALL_SPEED, FALL_SPRAY, SHEEN_SPEED, SHEEN_SIZE;
 
     static void define(ModConfigSpec.Builder b) {
         HangingWaters.Settings d = HangingWaters.Settings.DEFAULT;
@@ -40,10 +40,11 @@ public final class HangingWatersConfig {
         REEFS = b.comment("How readily slate reefs hang in the deep parts (0: none).").defineInRange("reefs", d.reefs(), 0.0, 1.0);
         CAIRN_CELL = b.comment("Grid that may hold one drowned cairn of the First, on a reef in a deep lake, blocks.").defineInRange("cairnCell", d.cairnCell(), 48, 4096);
         BOTTOM = b.comment("Lowest y the water reaches (its falls go on to the sea at -56).").defineInRange("bottomMin", d.bottomMin(), -54, -30);
-        TENDRILS = b.comment("Chance a rock top inside a stand of Void Tendrils grows a tall one.").defineInRange("tendrilChance", 0.3, 0.0, 1.0);
+        TENDRILS = b.comment("Chance a rock top inside a stand of Void Tendrils grows a tall one.").defineInRange("tendrilChance", 0.2, 0.0, 1.0);
+        STANDS = b.comment("Share of the water's rock inside a stand; between stands only the odd tuft grows.").defineInRange("tendrilStands", 0.3, 0.0, 1.0);
         TENDRIL_MAX = b.comment("Longest Void Tendril in the water, blocks (it stops short of the surface).").defineInRange("tendrilMax", 10, 1, 25);
-        TUFTS = b.comment("Chance any other rock top grows a short one.").defineInRange("tuftChance", 0.12, 0.0, 1.0);
-        HANGING = b.comment("Chance a block of rock hangs one down into the water, inside a stand.").defineInRange("hangingChance", 0.25, 0.0, 1.0);
+        TUFTS = b.comment("Chance any other rock top grows a short one.").defineInRange("tuftChance", 0.03, 0.0, 1.0);
+        HANGING = b.comment("Chance a block of rock hangs one down into the water, inside a stand.").defineInRange("hangingChance", 0.1, 0.0, 1.0);
         MOSS = b.comment("Share of the rock in the water under Abyss Moss, in patches (twice that on reefs): the water's light.").defineInRange("mossCover", 0.28, 0.0, 1.0);
         GLOW = b.comment("Chance a block of rock in the water is a Teal Void Froglight.").defineInRange("froglightChance", 0.012, 0.0, 1.0);
         HOARD = b.comment("Chance a block of a reef's underside is Hoard Crystal: the reason to dive under one.").defineInRange("reefHoardChance", 0.03, 0.0, 1.0);
@@ -59,6 +60,9 @@ public final class HangingWatersConfig {
         SHADE = b.comment("Client: how much its open faces are darkened, seen from the air (0: vanilla's water).").defineInRange("shade", 0.35, 0.0, 1.0);
         SHADE_COLOR = b.comment("Client: the colour they are darkened with, 0xRRGGBB.").defineInRange("shadeColor", 0x0E3640, 0, 0xFFFFFF);
         SHEEN = b.comment("Client: brightness of the slow ripples of light on its surface and underside (0: none).").defineInRange("sheen", 0.18, 0.0, 1.0);
+        FALL_GLOW = b.comment("Client: brightness of the streaks of light that run down the falls (0: none).").defineInRange("fallGlow", 0.7, 0.0, 1.0);
+        FALL_SPEED = b.comment("Client: how fast those streaks run, blocks a tick.").defineInRange("fallGlowSpeed", 0.35, 0.0, 4.0);
+        FALL_SPRAY = b.comment("Client: chance a tick, for each side of a falling column near you, of a drop of spray at its foot.").defineInRange("fallSpray", 0.2, 0.0, 1.0);
         SHEEN_SPEED = b.comment("Client: how fast those ripples drift, blocks a tick.").defineInRange("sheenSpeed", 0.02, 0.0, 1.0);
         SHEEN_SIZE = b.comment("Client: size of one repeat of the ripple pattern, blocks.").defineInRange("sheenSize", 40.0, 4.0, 512.0);
         b.pop();
@@ -89,10 +93,11 @@ public final class HangingWatersConfig {
     }
 
     public static boolean holdWater() { return get(HELD, true); }
-    public static double tendrilChance() { return get(TENDRILS, 0.3); }
+    public static double tendrilChance() { return get(TENDRILS, 0.2); }
+    public static double tendrilStands() { return get(STANDS, 0.3); }
     public static int tendrilMax() { return get(TENDRIL_MAX, 10); }
-    public static double tuftChance() { return get(TUFTS, 0.12); }
-    public static double hangingChance() { return get(HANGING, 0.25); }
+    public static double tuftChance() { return get(TUFTS, 0.03); }
+    public static double hangingChance() { return get(HANGING, 0.1); }
     public static double mossCover() { return get(MOSS, 0.28); }
     public static double froglightChance() { return get(GLOW, 0.012); }
     public static double reefHoardChance() { return get(HOARD, 0.03); }
@@ -108,6 +113,9 @@ public final class HangingWatersConfig {
     public static double sheenShade() { return get(SHADE, 0.35); }
     public static int sheenShadeColor() { return get(SHADE_COLOR, 0x0E3640); }
     public static double sheen() { return get(SHEEN, 0.18); }
+    public static double fallGlow() { return get(FALL_GLOW, 0.7); }
+    public static double fallGlowSpeed() { return get(FALL_SPEED, 0.35); }
+    public static double fallSpray() { return get(FALL_SPRAY, 0.2); }
     public static double sheenSpeed() { return get(SHEEN_SPEED, 0.02); }
     public static double sheenSize() { return get(SHEEN_SIZE, 40.0); }
 }

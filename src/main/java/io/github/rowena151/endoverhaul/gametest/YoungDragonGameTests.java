@@ -314,14 +314,33 @@ public final class YoungDragonGameTests {
             var y = young.get(0);
             YoungDragon d = raiseYoung(end, y);
             reg.setState(w.key(), DomainState.SLAIN, end.getGameTime());
-            h.assertTrue(YoungDragons.onParentDied(end, w.key()) == young.size(), "not every young scattered");
+            h.assertTrue(YoungDragons.onParentDied(end, w.key(), d.position().add(40, 0, 0)) == young.size(), "not every young scattered");
             h.assertTrue(reg.peek(y.key()).state() == DomainState.SLAIN && d.isLeaving(), "the young dragon did not scatter");
             double x = y.x() * e + 0.5, z = y.z() * e + 0.5;
             h.assertTrue(Domains.livingAt(end, x, z) == null, "the young domain still lives");
             double s = Domains.strength(reg.peek(y.key()), end.getGameTime() + EndOverhaulConfig.lifeFadeTicks() / 2);
             h.assertTrue(s > 0 && s < 1, "the young domain's life did not fade over life.fadeDays: " + s);
-            for (int i = 0; i <= YoungDragonConfig.leaveTicks() + 5 && !d.isRemoved(); i++) d.tick();
+            // first it hangs there, turned to where its parent fell, and calls
+            var from = d.position();
+            for (int i = 0; i < YoungDragonConfig.mournTicks() - 5; i++) d.tick();
+            h.assertTrue(!d.isRemoved() && d.position().distanceTo(from) < 8, "it left its slain parent without a look: " + d.position().distanceTo(from) + " off");
+            h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(d.getYRot() + 90)) < 15, "it does not face its slain parent: " + d.getYRot());
+            for (int i = 0; i <= YoungDragonConfig.leaveTicks() + 15 && !d.isRemoved(); i++) d.tick();
             h.assertTrue(d.isRemoved(), "the scattered young dragon did not leave");
+            // one only seen after the kill (its island is far from the nest) turns to the nest and calls all the same
+            YoungDragon late = raiseYoung(end, reg.young(y.key()));
+            for (int i = 0; i < 100; i++) {
+                late.tickCount++;
+                late.tick();
+            }
+            h.assertTrue(late.isLeaving() && !late.isRemoved(), "a young dragon first seen after its parent's death did not stop to call");
+            float toNest = (float) Math.toDegrees(Math.atan2(w.centerZ() * e - late.getZ(), w.centerX() * e - late.getX())) - 90;
+            h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(late.getYRot() - toNest)) < 15, "it does not face the nest: " + late.getYRot() + ", not " + toNest);
+            var there = late.position();
+            late.hurt(end.damageSources().generic(), 1);
+            for (int i = 0; i < 20; i++) late.tick();
+            h.assertTrue(late.position().distanceTo(there) > 3, "hurt, it hangs there to be killed");
+            late.discard();
             // once its life has faded, the young domain is forgotten
             long now = end.getGameTime();
             reg.restore(y.key(), new DomainRegistry.Entry(DomainState.SLAIN, now - EndOverhaulConfig.lifeFadeTicks() - 20, now - EndOverhaulConfig.lifeFadeTicks() - 1));

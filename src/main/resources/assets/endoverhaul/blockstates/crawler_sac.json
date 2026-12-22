@@ -1,1 +1,1 @@
-{"variants":{"":{"model":"endoverhaul:block/crawler_sac"}}}
+{"variants": {"eggs=0": {"model": "endoverhaul:block/crawler_sac_0"}, "eggs=1": {"model": "endoverhaul:block/crawler_sac_1"}, "eggs=2": {"model": "endoverhaul:block/crawler_sac_2"}, "eggs=3": {"model": "endoverhaul:block/crawler_sac"}}}

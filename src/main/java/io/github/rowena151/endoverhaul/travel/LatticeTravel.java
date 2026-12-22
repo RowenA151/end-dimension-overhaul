@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.lattice.LatticeStar;
 import io.github.rowena151.endoverhaul.lattice.LatticeNav;
 import io.github.rowena151.endoverhaul.registry.ModLattice;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -144,19 +145,19 @@ public final class LatticeTravel {
         LatticeNav.State now = t <= 0 ? s : LatticeNav.flownFrom(s, ax, az, trip.targetX(), trip.targetZ(), t, total);
         if (t > 0 && p.tickCount % 30 == 0) {
             float f = (float) Math.max(0, Math.min(1, now.speed() / Math.max(1e-6, LatticeNav.topSpeed(way, total))));
-            p.playNotifySound(net.minecraft.sounds.SoundEvents.BEACON_AMBIENT, net.minecraft.sounds.SoundSource.PLAYERS, 0.4F + 0.6F * f, 0.6F + 1.0F * f);
+            p.playNotifySound(ModSounds.LATTICE_RUSH.get(), net.minecraft.sounds.SoundSource.PLAYERS, 0.4F + 0.6F * f, 0.6F + 1.0F * f);
         }
         LatticeTrip next = trip.next(now, flown, total);
         if (t > 0) {
-            // A passing well looked at, then a jump: the trip turns aside to it from here, its flight timed afresh (w5 B).
-            int[] w = LatticeRoad.divert(p, next, now, LatticeRoad.passing(p, next, now.x(), now.z()), parking(trip.slot()).y);
+            // A passing well or a Fixed Star looked at, then a jump: the trip turns aside to it from here, its flight timed afresh (w5 B).
+            LatticeRoad.Aside w = LatticeRoad.divert(p, next, now, LatticeRoad.passing(p, next, now.x(), now.z()), parking(trip.slot()).y);
             if (w != null) {
-                int legTicks = EndOverhaulConfig.latticeFlight().ticks(Math.hypot(w[0] + 0.5 - now.x(), w[1] + 0.5 - now.z()));
-                next = next.diverted(now, w[0], w[1], flown, legTicks);
-                p.playNotifySound(net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE, net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 1.4F);
-                p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.lattice.diverted")
+                int legTicks = EndOverhaulConfig.latticeFlight().ticks(Math.hypot(w.x() + 0.5 - now.x(), w.z() + 0.5 - now.z()));
+                next = next.diverted(now, w.x(), w.z(), flown, legTicks);
+                p.playNotifySound(ModSounds.LATTICE_TURN.get(), net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 1.0F);
+                p.displayClientMessage(net.minecraft.network.chat.Component.translatable(w.star() ? "message.endoverhaul.lattice.diverted_star" : "message.endoverhaul.lattice.diverted")
                         .withStyle(net.minecraft.ChatFormatting.DARK_AQUA), true);
-                EndOverhaul.LOGGER.debug("{} turned aside in the Lattice to the well at {} {}", p.getGameProfile().getName(), w[0], w[1]);
+                EndOverhaul.LOGGER.debug("{} turned aside in the Lattice to the {} at {} {}", p.getGameProfile().getName(), w.star() ? "Fixed Star" : "well", w.x(), w.z());
             }
         }
         p.setData(ModLattice.TRIP, next);
@@ -175,7 +176,9 @@ public final class LatticeTravel {
         io.github.rowena151.endoverhaul.first.WellSink.rest(p); // not straight back into the well they came up beside
         // A First-sight trip crouched out of goes back where it began (the Overworld too); friends land in a ring.
         if (home && io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.home(p)) return;
-        land = io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.landing(p, end, land);
+        // At a Fixed Star all come out on the one spot: a step off its narrow ring is the land far below.
+        if (io.github.rowena151.endoverhaul.skylayer.KnownStars.landingOf(p.server, x, z) == null)
+            land = io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.landing(p, end, land);
         p.changeDimension(new DimensionTransition(end, Vec3.atBottomCenterOf(land), Vec3.ZERO, p.getYRot(), 0, entity -> entity.setPortalCooldown()));
         io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.arrived(p);
     }
@@ -238,7 +241,7 @@ public final class LatticeTravel {
         int crouched = down && RELEASED.contains(p.getUUID()) ? CROUCHED.merge(p.getUUID(), 1, Integer::sum) : 0;
         if (crouched == 0) CROUCHED.remove(p.getUUID());
         if (crouched > 0 && crouched % 10 == 1)
-            p.playNotifySound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F,
+            p.playNotifySound(ModSounds.LATTICE_LET_GO.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1.0F,
                     0.5F + 1.5F * Math.min(1F, crouched / (float) EndOverhaulConfig.latticeLeaveTicks()));
         if (!trip.guided()) { // a free trip from a Lattice Gate, saved before the gates were cut: out where it began
             CROUCHED.remove(p.getUUID());
@@ -260,7 +263,8 @@ public final class LatticeTravel {
         LatticeView v = new LatticeView(s.x(), s.z(), s.entryX(), s.entryZ(), true, aimed.x(), aimed.z(), gates, EndOverhaulConfig.latticeSky(),
                 wells, g.signs(), g.place(), g.toWell(), LatticeRoad.canDivert(trip), io.github.rowena151.endoverhaul.config.LatticeSkyConfig.wellLook(),
                 // A gate's figure shows its true links (1 + links stars); a well or a bare place keeps its seeded figure.
-                g.toWell() ? -1 : io.github.rowena151.endoverhaul.sky.SkySync.linksAt(aimed.x() + 0.5, aimed.z() + 0.5));
+                g.toWell() ? -1 : io.github.rowena151.endoverhaul.sky.SkySync.linksAt(aimed.x() + 0.5, aimed.z() + 0.5),
+                LatticeRoad.stars(p, trip), io.github.rowena151.endoverhaul.config.LatticeSkyConfig.starLook());
         LatticeView last = SENT.get(p);
         // Resent now and then even when still, so a client that came back from a reconnect or a dimension hop gets its sky.
         if (v.same(last) && p.tickCount % 40 != 0) return;

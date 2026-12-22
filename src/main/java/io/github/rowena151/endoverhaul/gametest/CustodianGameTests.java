@@ -117,6 +117,31 @@ public class CustodianGameTests {
         });
     }
 
+    /** Its slab is raised before it falls: whoever steps out of reach in time is not hit. */
+    @GameTest(template = "empty27", batch = "custodian", timeoutTicks = 200)
+    public static void aStepBackSlipsItsSlab(GameTestHelper h) {
+        floor(h);
+        Custodian c = custodian(h, AT);
+        ServerPlayer p = player(h);
+        aim(h, p, c, true); // watched, it cannot blink after them
+        p.moveTo(c.getX(), c.getY(), c.getZ() - 2);
+        boolean[] raised = {false};
+        h.onEachTick(() -> {
+            if (raised[0] || !c.isSwinging()) return;
+            raised[0] = true;
+            float health = p.getHealth();
+            h.assertTrue(health == p.getMaxHealth(), "it hit as it raised its slab");
+            p.moveTo(p.getX(), p.getY(), p.getZ() - 4);
+            h.runAfterDelay(EndOverhaulConfig.custodianSwingWindup() + 3, () -> {
+                h.assertFalse(c.isSwinging(), "the slab never came down");
+                double toward = Math.toDegrees(Math.atan2(-(p.getX() - c.getX()), p.getZ() - c.getZ()));
+                h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(c.yBodyRot - toward)) < 45, "it swung facing " + c.yBodyRot + ", not " + toward);
+                h.assertTrue(p.getHealth() == health, "it hit someone out of its reach");
+                done(h, p, c);
+            });
+        });
+    }
+
     @GameTest(template = "empty27", batch = "custodian", timeoutTicks = 200)
     public static void aPinnedCustodianNeverBlinks(GameTestHelper h) {
         floor(h);

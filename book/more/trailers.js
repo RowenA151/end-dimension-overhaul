@@ -4,6 +4,9 @@
 //
 // trailer(id, {title, dur, biome, amb, key, fog:[near,far], set(X), upd(t, X, dt), shots, cues, caps, still})
 //   shots: [t0, {on, a:[az, el, dist], b:[az, el, dist], fov, dy}]  az 0 looks at the set from +z; a moves to b until the next shot
+//   say:   [t0, speaker, name, line, seconds] a line of the First: heard in their own voice (scripts/book-voices.py), its meaning in italics
+//   more:  [{dur, set(X), upd(t, X, dt), shots, cues, caps, say, slow, uses:X => [creatures]}, ...]  further chapters after a dip to black, each on its own
+//          clock from 0 (X.lt); see chapters()
 //   cues:  [t0, X => ...]  one-shot events: X.emit (particles), X.flash (light), X.shake, X.snd (sound)
 //   caps:  [t0, 'text']    '' clears it
 {
@@ -13,30 +16,239 @@ const OPEN = /plant|flower|_fan|coral$|breathbloom|carpet|cluster|_bud|rod$|chai
 
 // ---------- sound: off until the reader turns it on; one trailer plays at a time ----------
 let AC = null, live = null, on = false; const BUF = {};
-const buf = n => BUF[n] || (BUF[n] = fetch(`sounds/${n.replace('/', '-')}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(a => new Promise((ok, no) => AC.decodeAudioData(a, ok, no))).catch(() => null));
+const packs = {}, pack = f => packs[f] = packs[f] || fetch(f).then(r => r.json()); // sounds.json holds every cue as base64 mp3, voices.json what the First say; each is fetched the first time it is wanted
+const bytes = b => { const s = atob(b), a = new Uint8Array(s.length); for (let i=0;i<s.length;i++) a[i] = s.charCodeAt(i); return a.buffer; };
+const buf = n => BUF[n] || (BUF[n] = pack(n.startsWith('voice/') ? 'voices.json' : 'sounds.json').then(p => new Promise((ok, no) => AC.decodeAudioData(bytes(p[n]), ok, no))).catch(() => null));
 const marks = () => document.querySelectorAll('[data-act=sound]').forEach(b => { const v = b.closest('figure').querySelector('.v3d')?._v, me = on && v && v.S === live; b.setAttribute('aria-pressed', me); b.textContent = me ? 'Sound on' : 'Sound'; });
+// ---------- filmed trailers: the same trailer, filmed with the player and the game's own mobs on Fresh Moves and Fresh Animations ----------
+// (scripts/book-film-trailer.js). The packs may be shown in a film but not handed on, so the page gets films/<id>.mp4 and never their files.
+// The film lies over the live scene and takes its clock, so the timeline, keys, sound and full screen work alike; if it can't load, the live scene plays.
+const FILMS = new Set(['peeled', 'onlooker', 'lith', 'shellless-shulker', 'custodian', 'wyrm-shadow']); // the ones with an Enderman, a shulker or a cat in them
+const REELS = new Map(); // whole films in memory, the last two: many hosts can't start a film from its middle, so the slider needs all of it
+async function reel(id, e){
+  if (REELS.has(id)) return REELS.get(id); const ctl = new AbortController(), gone = setInterval(() => { if (!e.isConnected) ctl.abort(); }, 700);
+  try { const r = await fetch(`films/${id}.mp4`, {signal:ctl.signal}); if (!r.ok) return null; const u = URL.createObjectURL(new Blob([await r.arrayBuffer()], {type:'video/mp4'})); REELS.set(id, u);
+    for (const [k, b] of REELS) if (REELS.size > 2 && k !== id){ URL.revokeObjectURL(b); REELS.delete(k); } return u; } catch (x) { return null; } finally { clearInterval(gone); }
+}
+function tape(S, v, id){
+  if (window.REEL || window.FILMING) return; if (S.tape){ S.tape.pause(); S.tape = null; Object.assign(S.film, S.real.film); S.dark = S.real.dark; S.redo = true; } S.real = S.real || {film:{...S.film}, dark:S.dark};
+  const e = document.createElement('video'); e.className = 'tape'; e.muted = e.defaultMuted = true; e.playsInline = true; e.setAttribute('playsinline', ''); e.preload = 'auto'; e.style.opacity = 0; v.cv.after(e);
+  e.addEventListener('loadeddata', () => { if (S.tape || !e.isConnected || !(e.duration > 1)) return; hush(S); S.film.dur = e.duration; S.film.cam = () => ({p:V3(0,1,9), t:V3()}); S.dark = null; e.currentTime = Math.min(S.ft, e.duration - .1); S.tape = e; e.style.opacity = 1; v.el.classList.add('taped'); window.WORLD.mount(v.el); });
+  // a host that won't play a film from memory gets it the plain way
+  e.addEventListener('error', () => { if (e.src.startsWith('blob:')) e.src = `films/${id}.mp4`; else e.remove(); }); setTimeout(() => reel(id, e).then(u => { if (u && e.isConnected) e.src = u; else e.remove(); }), 400);
+  const w = setInterval(() => { if (!e.isConnected) return clearInterval(w); if (S.tape === e && !e.paused && performance.now() - S.rolled > 500) e.pause(); }, 400); // out of sight: stop
+}
+function roll(S){
+  const e = S.tape; S.rolled = performance.now(); if (on && live !== S && !window.WORLD.views().some(v => v.S === live)){ live = S; marks(); } e.muted = !(on && live === S);
+  if (S.ft >= e.duration - .02 || e.ended){ if (S.playing || S.ft > e.duration){ S.ft = 0; S.redo = true; } }
+  if (S.redo || Math.abs(S.ft - e.currentTime) > (S.playing ? .4 : .05)){ if (!e.seeking || S.redo){ e.currentTime = S.ft; S.redo = false; } }
+  else if (S.playing && !e.seeking) S.ft = e.currentTime;
+  if (S.playing === e.paused){ if (S.playing) e.play().catch(() => {}); else e.pause(); }
+}
+// ---------- restart button and timeline, along the bottom of every trailer (they go to full screen with it) ----------
+const css = document.createElement('style'); css.textContent = `
+.tbar{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;gap:10px;padding:14px 10px 4px;background:linear-gradient(transparent,rgba(10,6,18,.78));color:#f4efff;font:500 13px/1 "Pixelify Sans",sans-serif}
+.tbar button{font:inherit;min-height:40px;padding:0 10px;border-radius:7px;border:1px solid #6a5a7a;background:rgba(20,12,32,.62);color:inherit;cursor:pointer}
+.tbar input{flex:1;min-width:0;height:40px;margin:0;accent-color:#b98cff;cursor:pointer;touch-action:none}
+.tbar .tc{color:inherit;font-size:13px;min-width:5.6em;text-align:right}
+.v3d .capt.tongue{font-style:italic}.v3d .tape{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}.v3d.taped .capt,.v3d.taped .ttl{display:none}
+.f3.trailer .v3d .capt{bottom:60px}.f3.trailer .v3d .ttl{bottom:max(26%,112px)}`; document.head.appendChild(css);
+// arrow keys on the timeline: listened for ahead of the full-screen view, which keeps keys to itself
+addEventListener('keydown', e => { const d = e.target.nudge && {ArrowRight:2, ArrowUp:2, ArrowLeft:-2, ArrowDown:-2, PageUp:10, PageDown:-10, Home:-1e4, End:1e4}[e.key]; if (d){ e.preventDefault(); e.stopPropagation(); e.target.nudge(d); } }, true);
+function bar(S, v){
+  const el = document.createElement('div'), F = S.film; el.className = 'tbar';
+  el.innerHTML = '<button type="button">Restart</button><input type="range" min="0" max="1000" step="1" value="0" aria-label="Timeline"><span class="tc"></span>'; v.el.appendChild(el);
+  const [b, sk, tc] = el.children; let held = null; v.tc = tc; v.sk = {set value(x){ if (held === null) sk.value = x; }}; // the view moves the handle, except while it is held
+  const show = () => { v.dirty = true; window.WORLD.mount(v.el); };
+  const grab = () => { if (held === null){ held = S.playing; S.playing = false; } }, drop = () => { if (held !== null){ S.playing = held; held = null; show(); } };
+  b.addEventListener('click', e => { e.stopPropagation(); hush(S); S.redo = true; S.ft = 0; S.playing = true; show(); });
+  sk.addEventListener('pointerdown', grab); for (const n of ['pointerup', 'pointercancel', 'change', 'blur']) sk.addEventListener(n, drop);
+  sk.addEventListener('input', e => { e.stopPropagation(); S.ft = sk.value/1000*F.dur; show(); });
+  sk.nudge = d => { S.ft = Math.max(0, Math.min(F.dur - .1, S.ft + d)); show(); };
+}
 window.TRAILER = {
   sound(S){
     if (on && live === S){ on = false; marks(); return; }
     AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
-    on = true; live = S; (S.sounds || []).forEach(buf); marks();
+    on = true; live = S; if (S.tape) S.tape.muted = false; else (S.sounds || []).forEach(buf); marks();
   }};
 function play(S, n, vol=1, rate=1){
   if (!on) return;
   if (live !== S){ if (window.WORLD.views().some(v => v.S === live)) return; live = S; marks(); } // the page was turned: the next trailer takes over
-  buf(n).then(b => { if (!b || !on) return; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol*.8; s.connect(g); g.connect(AC.destination); s.start(); });
+  buf(n).then(b => { if (!b || !on) return; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol*.8; s.connect(g); g.connect(AC.destination); s.start(); NOW.set(s, S); s.onended = () => NOW.delete(s); });
+}
+const NOW = new Map(), hush = S => NOW.forEach((of, s) => { if (of === S){ s.stop(); NOW.delete(s); } }); // what each trailer is sounding right now, so a jump along its timeline can cut it off
+
+// ---------- the sky: the mod's own dome (shaders/core/abyss_sky.fsh), so it has the same cloudy grain ----------
+const SKY_F = `precision highp float; precision highp int;
+uniform vec3 SkyColor, HazeColor; uniform vec2 Haze; uniform float Darken, Grain; in vec3 direction; out vec4 fragColor;
+const float GRAIN_UP = 0.245;
+const mat3 TURN = mat3(0.813019, 0.511292, -0.278534, -0.453759, 0.856168, 0.247141, 0.364833, -0.074543, 0.928084);
+
+float hash(uint n) {
+    n *= 1597334673u;
+    n = (n ^ (n >> 15u)) * 2246822519u;
+    return float((n ^ (n >> 13u)) >> 8u) / 16777215.0;
 }
 
+float noise(vec3 p) {
+    const uvec3 K = uvec3(1597334673u, 3812015801u, 2798796415u);
+    uvec3 a = uvec3(ivec3(floor(p))) * K, b = a + K;
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    vec4 near = vec4(hash(a.x ^ a.y ^ a.z), hash(b.x ^ a.y ^ a.z), hash(a.x ^ b.y ^ a.z), hash(b.x ^ b.y ^ a.z));
+    vec4 far = vec4(hash(a.x ^ a.y ^ b.z), hash(b.x ^ a.y ^ b.z), hash(a.x ^ b.y ^ b.z), hash(b.x ^ b.y ^ b.z));
+    vec4 z = mix(near, far, f.z);
+    vec2 y = mix(z.xy, z.zw, f.y);
+    return mix(y.x, y.y, f.x);
+}
+
+void main() {
+    vec3 d = normalize(direction);
+    float elev = asin(clamp(d.y, -1.0, 1.0)), up = max(d.y, 0.0);
+
+    vec3 sky = SkyColor * (1.0 - Darken * up);
+    float haze = mix(1.0, Haze.x, smoothstep(0.0, GRAIN_UP, elev)) * (1.0 - smoothstep(0.0, Haze.y, elev));
+    vec3 color = mix(sky, HazeColor, haze);
+
+    float grain = Grain * smoothstep(0.0, GRAIN_UP, elev);
+    if (grain > 0.001) {
+        vec3 p = TURN * d;
+        float cloud = 0.5 * noise(p * 16.0);
+        p = TURN * p;
+        cloud += 0.3 * noise(p * 32.0 + 37.0);
+        p = TURN * p;
+        cloud += 0.2 * noise(p * 64.0 + 71.0);
+        p = TURN * p;
+        float speckle = noise(p * 260.0) - 0.5;
+        color *= 1.0 - grain * (0.38 * (1.0 - cloud) - 0.12 * speckle);
+    }
+    float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+    fragColor = vec4(color + dither / 255.0, 1.0);
+}`;
+function dome(s, top, haze){
+  if (!W.gl2) return;
+  const m = new TH.Mesh(new TH.SphereGeometry(400, 32, 20), new TH.ShaderMaterial({glslVersion:TH.GLSL3, side:TH.BackSide, depthWrite:false, depthTest:false, fog:false, fragmentShader:SKY_F,
+    vertexShader:'out vec3 direction; void main(){ direction = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }',
+    uniforms:{SkyColor:{value:new TH.Color(top)}, HazeColor:{value:haze}, Haze:{value:new TH.Vector2(.85, .95)}, Darken:{value:.35}, Grain:{value:1}}}));
+  m.renderOrder = -10; m.frustumCulled = false; m.onBeforeRender = (r, sc, cam) => { m.position.copy(cam.position); m.updateMatrixWorld(); m.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse, m.matrixWorld); }; s.add(m); return m;
+}
+W.dome = dome;
+// ---------- the lens: a trailer is drawn in high range, then developed like film ----------
+// Highlights roll off instead of clipping (a lamp on End Stone stays warm, never lime), what glows spills light, corners
+// and bellies are shaded, and what the camera isn't looking at falls out of focus. world.js calls S.paint for each frame;
+// where the browser can't (no WebGL 2 or no float targets) it draws the plain way.
+const QUAD_V = 'out vec2 uv0; void main(){ uv0 = position.xy*.5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
+const DEPTH_F = 'uniform sampler2D tD; uniform vec2 NF; float dist(vec2 u){ float z = texture(tD, u).r*2. - 1.; return 2.*NF.x*NF.y/(NF.y + NF.x - z*(NF.y - NF.x)); }\n';
+const FX = {
+  // what is bright enough to glow, at a quarter of the size
+  pick:'in vec2 uv0; out vec4 o; uniform sampler2D tA; uniform vec2 px; void main(){ vec3 c = vec3(0.); for (int i=0;i<4;i++){ vec2 d = vec2(i&1, i>>1)*2. - 1.; vec3 q = min(texture(tA, uv0 + d*px).rgb, vec3(6.)); float m = max(q.r, max(q.g, q.b)); c += q*smoothstep(.72, 1.5, m); } o = vec4(c*.25, 1.); }',
+  blur:'in vec2 uv0; out vec4 o; uniform sampler2D tA; uniform vec2 dir; void main(){ vec3 c = texture(tA, uv0).rgb*.2; float w = .2; for (int i=1;i<7;i++){ float g = exp(-float(i*i)*.07)*.2; c += (texture(tA, uv0 + dir*float(i)*1.5).rgb + texture(tA, uv0 - dir*float(i)*1.5).rgb)*g; w += 2.*g; } o = vec4(c/w, 1.); }',
+  // shade where surfaces meet, from depth alone; half size
+  ao:DEPTH_F + `in vec2 uv0; out vec4 o; uniform vec2 px; uniform float K;
+    vec3 at(vec2 u){ float d = dist(u); return vec3((u*2. - 1.)*vec2(K*px.y/px.x, K)*d, d); }
+    void main(){ vec3 p = at(uv0); if (p.z > 60.){ o = vec4(1.); return; } vec3 a = at(uv0 + vec2(px.x, 0.)) - p, a2 = p - at(uv0 - vec2(px.x, 0.)), b = at(uv0 + vec2(0., px.y)) - p, b2 = p - at(uv0 - vec2(0., px.y));
+      if (abs(a2.z) < abs(a.z)) a = a2; if (abs(b2.z) < abs(b.z)) b = b2; vec3 n = normalize(cross(b, a)); if (n.z > 0.) n = -n;
+      float r = .55, s = 0., t = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))*6.283; float sr = min(r/(p.z*K)*.5, .12);
+      for (int i=0;i<10;i++){ float f = (float(i) + .5)/10., g = t + float(i)*2.4; vec3 v = at(uv0 + vec2(cos(g)*px.x/px.y, sin(g))*sr*f) - p; float l = length(v); s += max(dot(v/max(l, .001), n) - .12, 0.)*smoothstep(r*1.6, r*.5, l); }
+      o = vec4(clamp(1. - s*.2, 0., 1.)); }`,
+  // soft focus, half size: a disc of samples, each let in only as far as its own blur reaches
+  soft:DEPTH_F + `in vec2 uv0; out vec4 o; uniform sampler2D tA; uniform vec2 px, foc; float coc(float d){ return clamp(foc.y*abs(d - foc.x)/d, 0., 1.); }
+    void main(){ float d0 = dist(uv0), c0 = coc(d0); vec3 c = min(texture(tA, uv0).rgb, vec3(4.)); float w = 1., m = c0; float t = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))*6.283;
+      for (int i=0;i<22;i++){ float f = sqrt((float(i) + .5)/22.), g = t*.35 + float(i)*2.39996; vec2 u = uv0 + vec2(cos(g)*px.x/px.y, sin(g))*f*.017; float d = dist(u), k = coc(d); if (d > d0) k = min(k, c0*1.5); float q = smoothstep(f - .25, f + .1, k); c += min(texture(tA, u).rgb, vec3(4.))*q; w += q; m = max(m, d < d0 ? k*q : 0.); }
+      o = vec4(c/w, m); }`,
+  // develop: focus, shade, glow, the film curve, colour, edges, grain
+  out:`in vec2 uv0; out vec4 o; uniform sampler2D tA, tB1, tB2, tO, tS; uniform vec2 px; uniform float bloom, grade, time, expo; uniform vec3 tint, lift;
+    void main(){ vec2 e = px*2.; vec3 c = texture(tA, uv0).rgb; vec4 s = texture(tS, uv0);
+      float ao = (texture(tO, uv0 + e*vec2(-1., -.5)).r + texture(tO, uv0 + e*vec2(.5, -1.)).r + texture(tO, uv0 + e*vec2(1., .5)).r + texture(tO, uv0 + e*vec2(-.5, 1.)).r)*.25;
+      c = mix(c, s.rgb, smoothstep(.06, .3, s.a)); float lum = dot(c, vec3(.3, .59, .11)); c *= mix(vec3(1.), mix(vec3(.62, .58, .78)*ao + ao*.2, vec3(1.), ao), 1. - smoothstep(.8, 1.4, lum));
+      c += (texture(tB1, uv0).rgb*.5 + texture(tB2, uv0).rgb*.75)*bloom;
+      c *= mix(vec3(1.), tint, grade)*expo;
+      float m = max(c.r, max(c.g, c.b)), k = .62, n = m < k ? m : k + (1. - k)*(1. - exp(-(m - k)/(1. - k)*.85)); c *= n/max(m, 1e-4); c = mix(c, vec3(n), smoothstep(1.3, 4., m)*.75);
+      lum = dot(c, vec3(.3, .59, .11)); vec3 cc = mix(c, c*c*(3. - 2.*c), .2*grade); c = mix(vec3(dot(cc, vec3(.3, .59, .11))), cc, 1. + .1*grade); c += lift*(1. - smoothstep(0., .35, lum))*grade;
+      vec2 v = (uv0 - vec2(.5, .52))*vec2(1.05, 1.); c *= mix(1., 1. - smoothstep(.3, .92, length(v))*.5, grade);
+      c += (fract(sin(dot(gl_FragCoord.xy + time*61., vec2(12.9898, 78.233)))*43758.5453) - .5)*.022*grade; o = vec4(clamp(c, 0., 1.), 1.); }`};
+let LENS, used = 0, idle = 0; const FR = new Map(), free = f => Object.values(f).forEach(t => { if (t.depthTexture) t.depthTexture.dispose(); t.dispose(); });
+// the lens's buffers are big: once no trailer has been drawn for a few seconds they are given back
+const rest = () => { if (performance.now() - used < 4000) idle = setTimeout(rest, 4000); else { idle = 0; FR.forEach(free); FR.clear(); } };
+function lens(R){
+  if (LENS !== undefined) return LENS; const gl = R.getContext();
+  if (!R.capabilities.isWebGL2 || !(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))) return LENS = null;
+  gl.getExtension('OES_texture_float_linear');
+  const s = new TH.Scene(), m = new TH.Mesh(new TH.PlaneGeometry(2, 2)), cam = new TH.OrthographicCamera(-1, 1, 1, -1, 0, 1); m.frustumCulled = false; s.add(m); const M = {};
+  for (const n in FX) M[n] = new TH.ShaderMaterial({glslVersion:TH.GLSL3, vertexShader:QUAD_V, fragmentShader:'precision highp float;\n' + FX[n], depthTest:false, depthWrite:false, blending:TH.NoBlending, toneMapped:false,
+    uniforms:Object.fromEntries(['tA','tB1','tB2','tO','tS','tD'].map(k => [k, {value:null}]).concat([['px', {value:new TH.Vector2()}], ['dir', {value:new TH.Vector2()}], ['NF', {value:new TH.Vector2()}], ['foc', {value:new TH.Vector2()}], ['K', {value:1}], ['bloom', {value:1}], ['expo', {value:1}], ['grade', {value:1}], ['time', {value:0}], ['tint', {value:new TH.Color()}], ['lift', {value:new TH.Color()}]]))});
+  const U = M; return LENS = {run(n, to, set){ const u = U[n].uniforms; for (const k in set) if (Array.isArray(set[k])) u[k].value.set(...set[k]); else if (set[k] && set[k].isColor) u[k].value.copy(set[k]); else u[k].value = set[k]; m.material = U[n]; R.setRenderTarget(to); R.render(s, cam); }};
+}
+function frames(w, h){
+  used = performance.now(); if (!idle) idle = setTimeout(rest, 4000);
+  const id = w + 'x' + h; let f = FR.get(id); if (f){ FR.delete(id); FR.set(id, f); return f; }
+  if (FR.size > 2){ const [k, old] = FR.entries().next().value; free(old); FR.delete(k); }
+  const T = (k, o={}) => new TH.WebGLRenderTarget(Math.max(2, w/k|0), Math.max(2, h/k|0), {type:TH.HalfFloatType, format:TH.RGBAFormat, minFilter:TH.LinearFilter, magFilter:TH.LinearFilter, depthBuffer:false, stencilBuffer:false, ...o});
+  const main = new TH.WebGLMultisampleRenderTarget(w, h, {type:TH.HalfFloatType, format:TH.RGBAFormat, minFilter:TH.LinearFilter, magFilter:TH.LinearFilter, stencilBuffer:false}); main.samples = 4; main.depthTexture = new TH.DepthTexture(w, h, TH.UnsignedIntType);
+  f = {main, ao:T(2), soft:T(2), a:T(4), b:T(4), c:T(12), d:T(12)}; FR.set(id, f); return f;
+}
+function develop(S, o, R, cam, w, h){
+  const L = lens(R); if (!L) return false; const f = frames(w, h), q = S.shot || {}, px = [1/w, 1/h], K = Math.tan(rad(cam.fov)/2), NF = [cam.near, cam.far], tD = f.main.depthTexture, at = q.focus || S.look || V3(), fd = Math.max(.6, cam.position.distanceTo(at));
+  R.setRenderTarget(f.main); R.clear(); R.render(S.scene, cam); const tA = f.main.texture;
+  L.run('pick', f.a, {tA, px:[2/w, 2/h]}); const bl = (a, b, k) => { L.run('blur', b, {tA:a.texture, dir:[k/a.width, 0]}); L.run('blur', a, {tA:b.texture, dir:[0, k/a.height]}); };
+  bl(f.a, f.b, 1); L.run('blur', f.c, {tA:f.a.texture, dir:[1/f.a.width, 0]}); bl(f.c, f.d, 1);
+  L.run('ao', f.ao, {tD, NF, px:[2/w, 2/h], K}); const blur = (q.dof ?? o.dof ?? 1)*cl(5.5/fd, .1, 1.4)*.46; // the closer the subject, the softer what's behind it
+  L.run('soft', f.soft, {tA, tD, NF, px:[1/w, 1/h], foc:[fd, blur]});
+  L.run('out', null, {tA, tB1:f.a.texture, tB2:f.c.texture, tO:f.ao.texture, tS:f.soft.texture, px, bloom:o.bloom ?? 1, grade:o.grade ?? 1, expo:o.expo ?? 1.14, time:S.X.t % 10, tint:S.tint, lift:S.lift});
+  return true;
+}
 // ---------- the stage ----------
+const AO = [1, .8, .64, .5], SWAY = /_fan|coral$|breathbloom|sprout|tendril|kelp|fern|roots|litter$/;
+// a head that wanders on its own while its clip leaves it free: glances, held a moment, then somewhere else
+const BUSY = /attack|bite|death|hurt|sleep|rest|roll|curl|swoop|leap|glide|charge|slam|pounce|spit|breath|roar|stare|gaze|shriek|scream|lash|bash|land|eat|feed|drink|graze|dig|burrow|sit|mourn|offer|consider|teleport|blink|swell|burst|windup|stomp|raise|pull|dive|tongue/;
+function alive(A, X, i, dt){
+  if (!A.ready || !A.g.visible || A.still) return;
+  const h = A.bone('head'); if (!h) return;
+  const free = BUSY.test(A.cur || '') || Math.abs(A.g.rotation.x) > .5 ? 0 : 1; A.lk = lerp(A.lk || 0, free, 1 - Math.exp(-dt*5));
+  if (A.lk < .01) return;
+  const beat = 1.7 + hn(i, 3, 9)*1.6, k = Math.floor(X.t/beat + i*.37), r = hn(k, i*7 + 1, 5), r2 = hn(k, i*7 + 2, 6);
+  let yw = (r - .5)*1.1, pt = (r2 - .45)*.35;
+  // half of the time it looks at whoever is nearest in front of it
+  const who = r2 > .42 && X.people.concat(X.mobs).filter(o => o !== A && o.g.visible).map(o => ({o, d:o.g.position.distanceTo(A.g.position)})).filter(q => q.d > .8 && q.d < 11).sort((a, b) => a.d - b.d)[0];
+  if (who){ const o = who.o, to = o.g.position.clone(); to.y += o.parts ? 1.5 : (o.h || 1)*o.g.scale.y*.7; A.wpos('head', EY); const y = Math.atan2(to.x - EY.x, to.z - EY.z) - A.g.rotation.y, a = Math.atan2(Math.sin(y), Math.cos(y)); if (Math.abs(a) < 1.7){ yw = cl(a, -.85, .85); pt = cl(Math.atan2(to.y - EY.y, Math.hypot(to.x - EY.x, to.z - EY.z)), -.45, .45); } }
+  const e = 1 - Math.exp(-dt*7); A.ly = lerp(A.ly || 0, yw, e); A.lp = lerp(A.lp || 0, pt, e);
+  h.rotation.y += A.ly*A.lk; h.rotation.x += A.lp*A.lk;
+}
+const EY = V3();
+// bodies with weight: what trails (tails, long backs) follows the line the body took, a beat behind it bone by bone, and what
+// is loose (feelers, whiskers, frills, fins) swings back from every start, stop and knock. Set A.stiff = true to leave one out.
+const TRAIL = /^(tail(_\d+|_tip|_fan|_fin)?|body_([2-9]|1\d)|abdomen(_\d+)?)$/, LOOSE = /antenna|feeler|whisker|filament|frill|^ear|orb|lure|stalk|tentacle|tendril|ribbon|streamer|robe|cloth|cape|tassel|shawl|sash|veil|hood_tail|crest|wattle|lash|chain_/, ang = a => Math.atan2(Math.sin(a), Math.cos(a));
+const HV = V3(), HA = V3();
+function weight(A, i, t, dt, back){
+  if (!A.ready || A.stiff) return;
+  if (!A.wt){ const b = A.M.bones, tr = Object.keys(b).filter(n => TRAIL.test(n)); A.wt = {tr, lo:Object.keys(b).filter(n => LOOSE.test(n)), h:[], p:V3(), v:V3(), sx:0, sz:0, vx:0, vz:0, j:0}; }
+  const w = A.wt, g = A.g, rx = g.rotation.x, ry = g.rotation.y; if (back || !g.visible || dt <= 0 || dt > .15){ w.h.length = 0; w.p.copy(g.position); w.v.set(0,0,0); w.sx = w.sz = w.vx = w.vz = w.j = 0; A.inner.scale.set(1,1,1); return; }
+  // a cut in the action (a jump to another place) isn't movement
+  if (w.p.distanceTo(g.position) > 60*dt + .6 || (w.h.length && Math.abs(ang(ry - w.h[w.h.length-1][1])) > 12*dt + .5)){ w.h.length = 0; w.p.copy(g.position); w.v.set(0,0,0); }
+  w.h.push([t, w.h.length ? w.h[w.h.length-1][1] + ang(ry - w.h[w.h.length-1][1]) : ry, rx]); while (w.h.length > 2 && w.h[1][0] < t - 1.6) w.h.shift();
+  if (w.tr.length && !A.onWall){ const at = s => { let k = w.h.length-1; while (k > 0 && w.h[k-1][0] > s) k--; const b = w.h[k], a = w.h[k-1] || b, u = b[0] === a[0] ? 1 : cl((s - a[0])/(b[0] - a[0])); return [lerp(a[1], b[1], u), lerp(a[2], b[2], u)]; };
+    const lag = (A.lag ?? .85)/w.tr.length; let q = at(t); w.tr.forEach((n, k) => { const e = at(t - lag*(k+1)), b = A.M.bones[n]; b.rotation.y += cl(e[0] - q[0], -.34, .34); b.rotation.x -= cl(e[1] - q[1], -.3, .3); q = e; }); }
+  HV.copy(g.position).sub(w.p).divideScalar(dt); HA.copy(HV).sub(w.v).divideScalar(dt).clampLength(0, 60); w.v.lerp(HV, .6); w.p.copy(g.position);
+  const c = Math.cos(-ry), s = Math.sin(-ry), fz = HA.x*-s + HA.z*c, fx = HA.x*c + HA.z*s;
+  w.vx += (-w.sx*150 - w.vx*9 + (fz - HA.y*.7)*.5)*dt; w.vz += (-w.sz*150 - w.vz*9 - fx*.5)*dt; w.sx = cl(w.sx + w.vx*dt, -.6, .6); w.sz = cl(w.sz + w.vz*dt, -.6, .6);
+  w.lo.forEach((n, k) => { const b = A.M.bones[n], f = .8 + (k%3)*.2, br = Math.sin(t*(1.3 + (k%4)*.23) + k*1.9)*.045; b.rotation.x += w.sx*f + br; b.rotation.z += w.sz*f + br*.6; });
+  // a knock runs through the whole body
+  if (w.j > .005){ w.j *= Math.exp(-dt*7); const q = w.j*Math.cos((t - w.jt)*26); A.inner.scale.set(1 + q*.1, 1 - q*.13, 1 + q*.1); } else A.inner.scale.set(1,1,1);
+}
+// players wear Fresh Moves (more/fresh.js); vanilla mobs wear Fresh Animations only in films made on our own machine, never on the live page
+const FILM = () => !!(window.FRESH && window.FRESHRIG);
 function stage(id, o){
-  const s = new TH.Scene(), bi = window.BLK.biomes[o.biome] || {}, X = {s, mobs:[], t:0, dt:0};
+  const s = new TH.Scene(), bi = window.BLK.biomes[o.biome] || {}, X = {s, mobs:[], people:[], fresh:[], wind:{value:0}, t:0, dt:0};
   const fc = new TH.Color(o.haze || bi.fog_color || '#24606e').multiplyScalar(o.hazeK ?? .55), f = o.fog || [14, 46];
   atmos(s, {biome:o.biome, R:o.motes || 16, n:o.moteN ?? 70, y0:-1, h:12, size:o.moteSize || 2, particle:o.mote, col:o.moteCol});
-  s.background = skyBg(o.top || bi.sky_color || '#09181c', '#' + fc.getHexString()); s.fog = new TH.Fog(fc, f[0], f[1]);
-  s.add(new TH.AmbientLight(o.ambCol || '#cfd6ff', o.amb ?? .5));
-  const key = new TH.DirectionalLight(o.keyCol || '#fff3e0', o.key ?? .85), S0 = o.shadow || 13; key.position.set(...(o.keyAt || [7,15,9])); key.castShadow = true;
-  Object.assign(key.shadow.camera, {left:-S0, right:S0, top:S0, bottom:-S0, near:1, far:o.far || 50}); key.shadow.mapSize.set(1024,1024); key.shadow.bias = -.0015; key.shadow.normalBias = .03; s.add(key);
-  const rim = new TH.DirectionalLight(o.rimCol || '#9d86ff', o.rim ?? .5); rim.position.set(-7,5,-9); s.add(rim); X.key = key;
+  s.traverse(m => { if (m.isPoints && m.material.fog === false){ m.material.opacity = .7; m.material.size = 4; } });
+  s.background = skyBg(o.top || bi.sky_color || '#09181c', '#' + fc.getHexString()); s.fog = new TH.Fog(fc, f[0], f[1]); if (o.cave !== true) dome(s, new TH.Color(o.top || bi.sky_color || '#09181c').multiplyScalar(1.5), fc);
+  s.add(new TH.AmbientLight(o.ambCol || '#b9c4ff', (o.amb ?? .5)*.62));
+  s.add(new TH.HemisphereLight(o.skyCol || '#8fb4e8', o.bounce || '#5a4a34', (o.amb ?? .5)*.42)); // sky from above, ground from below
+  const key = new TH.DirectionalLight(o.keyCol || '#fff3e0', (o.key ?? .85)*1.42), S0 = o.shadow || 13; key.position.set(...(o.keyAt || [7,15,9])); key.castShadow = true;
+  Object.assign(key.shadow.camera, {left:-S0, right:S0, top:S0, bottom:-S0, near:1, far:o.far || 50}); key.shadow.mapSize.set(2048,2048); key.shadow.bias = -.0015; key.shadow.normalBias = .03; s.add(key, key.target);
+  const rim = new TH.DirectionalLight(o.rimCol || '#9d86ff', (o.rim ?? .5)*1.9); rim.position.set(-7,5,-9); s.add(rim); const fill = new TH.DirectionalLight(o.fillCol || '#c4b8ff', o.fill ?? .3); s.add(fill, fill.target); X.fill = fill; X.key = key; X.rim = rim; // it follows the camera: always from behind and to one side, so a dark creature keeps its outline
   // blocks: put(x,y,z,id) by cell; y 0 is the layer whose top is the floor. Buried ones are never drawn.
   const cells = new Map(), K = (x,y,z) => x + ',' + y + ',' + z;
   X.put = (x, y, z, b) => { x = Math.round(x); y = Math.round(y); z = Math.round(z); if (b) cells.set(K(x,y,z), [x,y,z,b]); else cells.delete(K(x,y,z)); };
@@ -47,22 +259,50 @@ function stage(id, o){
   X.land = (R, top, o2={}) => { const cx = o2.x || 0, cz = o2.z || 0; for (let x=-R;x<=R;x++) for (let z=-R;z<=R;z++){ const d = Math.hypot(x,z), n = hn(x+cx, z+cz, o2.seed || 3); if (d > R - n*1.6) continue; const r = top(x, z, d, n); if (!r) continue;
     const h = Math.round(r.h || 0), low = Math.round(Math.max(1, (1 - d/R)*(o2.deep || 4) + n*1.5)); for (let y=h; y>=Math.min(0,h)-low; y--) X.put(cx+x, (o2.y||0)+y, cz+z, y === h ? r.b || 'end_stone' : y > h-3 ? 'end_stone' : (o2.core || 'void_slate')); } };
   X.blk = (n, x, y, z, q={}) => { const m = blk(q.g || s, n, x, y, z, q); if (q.rx) m.rotation.x = q.rx; if (q.rz) m.rotation.z = q.rz; return m; };
-  X.build = () => { const vb = new VB(), full = (x,y,z) => { const c = cells.get(K(x,y,z)); return c && !OPEN.test(c[3]); };
-    for (const [x,y,z,b] of cells.values()){ if (full(x+1,y,z) && full(x-1,y,z) && full(x,y+1,z) && full(x,y-1,z) && full(x,y,z+1) && full(x,y,z-1)) continue; vb.add(x, y-.5+.0, z, b); }
-    vb.build(s).forEach(m => { m.castShadow = m.receiveShadow = true; }); };
+  // one mesh a block type: buried faces left out, corners shaded where blocks meet (as the game's smooth lighting does),
+  // and small plants that sway
+  X.build = () => {
+    const full = (x,y,z) => { const c = cells.get(K(x,y,z)); return !!c && !OPEN.test(c[3]); }, by = new Map(), rest = new VB();
+    for (const c of cells.values()){ const b = c[3]; if (!W.isBlk(b)){ rest.add(c[0], c[1]-.5, c[2], b); continue; } if (!by.has(b)) by.set(b, []); by.get(b).push(c); }
+    rest.build(s).forEach(m => { m.castShadow = m.receiveShadow = true; });
+    for (const [b, list] of by){
+      const {geo, mat} = bgeo(b), P = geo.attributes.position.array, N = geo.attributes.normal.array, U = geo.attributes.uv.array, q = P.length/12, pos = [], nor = [], uv = [], col = [], idx = [], lit = !!mat.emissiveMap, sway = SWAY.test(b);
+      for (const [x,y,z] of list) for (let f=0;f<q;f++){
+        const o = f*12, n = [Math.round(N[o]), Math.round(N[o+1]), Math.round(N[o+2])], ax = n[0] ? 0 : n[1] ? 1 : 2, square = Math.abs(n[0]) + Math.abs(n[1]) + Math.abs(n[2]) === 1 && Math.abs(N[o+ax]) > .99, rim = square && Math.abs(P[o+ax]) > .49;
+        if (rim && full(x+n[0], y+n[1], z+n[2])) continue;
+        const base = pos.length/3, ao = [];
+        for (let k=0;k<4;k++){
+          const px = P[o+k*3], py = P[o+k*3+1], pz = P[o+k*3+2]; pos.push(x+px, y-.5+py, z+pz); nor.push(N[o+k*3], N[o+k*3+1], N[o+k*3+2]); uv.push(U[(f*4+k)*2], U[(f*4+k)*2+1]);
+          let a = 1;
+          if (rim && !lit){ const v = [px,py,pz].map(w => w > .25 ? 1 : w < -.25 ? -1 : 0), t = [0,1,2].filter(w => w !== ax), at = (i1, i2) => { const c = [x+n[0], y+n[1], z+n[2]]; if (i1) c[t[0]] += v[t[0]]; if (i2) c[t[1]] += v[t[1]]; return full(...c) ? 1 : 0; };
+            const e1 = at(1,0), e2 = at(0,1), c = at(1,1); a = AO[e1 && e2 ? 3 : e1 + e2 + c]; if (n[1] < 0) a *= .82; }
+          else if (!lit && !square && py < 0) a = .72; // a plant's foot sits in shade
+          ao.push(a); col.push(a, a, a);
+        }
+        // split the face along its brighter diagonal, so a dark corner doesn't smear across it
+        if (ao[0] + ao[2] >= ao[1] + ao[3]) idx.push(base, base+2, base+1, base, base+3, base+2); else idx.push(base+1, base+3, base+2, base+1, base, base+3);
+      }
+      if (!idx.length) continue;
+      const g = new TH.BufferGeometry(), F = TH.Float32BufferAttribute; g.setAttribute('position', new F(pos,3)); g.setAttribute('normal', new F(nor,3)); g.setAttribute('uv', new F(uv,2)); g.setAttribute('color', new F(col,3)); g.setIndex(idx);
+      const m2 = mat.clone(); m2.vertexColors = true; if (sway) m2.onBeforeCompile = h => { h.uniforms.uT = X.wind; h.vertexShader = 'uniform float uT;\n' + h.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); float hk = fract(position.y + .5 + 100.); hk = hk < .01 ? 0. : hk; transformed.x += hk*(sin(uT*1.7 + position.x*.9 + position.z*.6)*.07 + sin(uT*3.1 + position.z*1.7)*.025); transformed.z += hk*cos(uT*1.3 + position.x*.7)*.05;'); };
+      const m = new TH.Mesh(g, m2); m.castShadow = m.receiveShadow = true; s.add(m);
+    } };
   // a creature, and a player; both cast shadows
   X.mob = (mid, q={}) => { const A = W.actor(q.on || s, mid, q); X.mobs.push(A); A.seq2 = seqOf(A); A.fly = flyOf(A);
-    A.hurt = k => { if (A.mats) A.mats.forEach(m => { m.color.setRGB(1, 1-.62*k, 1-.62*k); }); }; return A; };
-  X.player = shirt => { const g = person(shirt), P = {g, parts:g.userData.parts}; s.add(g); g.traverse(m => { if (m.isMesh){ m.castShadow = true; } });
+    A.jolt = (k=1) => { const w = A.wt; if (!w) return; w.j = k; w.jt = X.t; w.vx += 5*k; w.vz += (hn(X.t*9|0, 3, 3) - .5)*8*k; };
+    A.hurt = k => { if (k > .5 && !A.sore) A.jolt(1); A.sore = k > .5; if (A.mats) A.mats.forEach(m => { m.color.setRGB(1, 1-.62*k, 1-.62*k); }); }; if (FILM()) window.FRESHRIG.mob(A, mid, q, X); return A; };
+  X.player = shirt => { const g = person(shirt), P = {g, parts:g.userData.parts}; X.people.push(P); s.add(g); g.traverse(m => { if (m.isMesh){ m.castShadow = true; } });
     const mat = P.parts.body.material; P.hurt = k => mat.color.setRGB(1, 1-.62*k, 1-.62*k);
     P.at = (x, y, z, yaw) => { g.position.set(x, y, z); if (yaw !== undefined) g.rotation.y = yaw; };
-    P.walk = (t, k=1) => { g.userData.walk(t, true); for (const n of ['right_leg','left_leg','right_arm','left_arm']) P.parts[n].rotation.x *= k; };
+    P.walk = (t, k=1) => { g.userData.walk(t, true); for (const n of ['right_leg','left_leg','right_arm','left_arm']) P.parts[n].rotation.x *= k; const b = .05 + Math.cos(t*1.8)*.05; P.parts.right_arm.rotation.z = b; P.parts.left_arm.rotation.z = -b; };
     P.path = (keys, t) => { const p = kf(keys, t), q = kf(keys, t+.12), b = kf(keys, t-.12), d = q.clone().sub(b); d.y = 0; g.position.copy(p); const sp = d.length()/.24; if (sp > .15) g.rotation.y = Math.atan2(d.x, d.z); P.walk(t, cl(sp/3)); return p; };
     P.look = (p, k=1) => { const d = p.clone().sub(g.position), y = Math.atan2(d.x, d.z) - g.rotation.y; const h = P.parts.head, a = cl(Math.atan2(Math.sin(y), Math.cos(y)), -1.1, 1.1)*k, e = cl(-Math.atan2(d.y - 1.6, Math.hypot(d.x, d.z)), -1, 1)*k; h.rotation.set(e, a, 0, 'YXZ'); if (P.parts.hat) P.parts.hat.rotation.set(e, a, 0, 'YXZ'); };
     P.face = p => { g.rotation.y = Math.atan2(p.x - g.position.x, p.z - g.position.z); };
+    // swing(t, t0): the game's own sword swing begun at t0, with the shoulders turning into it; k tones it down
+    P.swing = (t, t0, k=1) => { const u = (t - t0)/.34; if (u <= 0 || u >= 1) return; const b = P.parts, tw = Math.sin(Math.sqrt(u)*6.283)*.2*k, f = 1 - Math.pow(1 - u, 4), a = Math.sin(f*Math.PI), c = Math.sin(u*Math.PI)*.7*.75; b.body.rotation.y = tw; b.right_arm.rotation.x -= (a*1.2 + c)*k; b.right_arm.rotation.y += tw*2; b.right_arm.rotation.z += Math.sin(u*Math.PI)*-.4*k; b.left_arm.rotation.y += tw; };
     P.arm = (x, z=0) => { P.parts.right_arm.rotation.set(-x, 0, -z); };
     P.hold = (n, sc=.045) => { const i = itemModel(n, sc); i.position.set(0, -.62, .22); i.rotation.set(Math.PI/2, Math.PI/2, 0); P.parts.right_arm.add(i); i.traverse(m => { if (m.isMesh) m.castShadow = true; }); return i; };
-    return P; };
+    if (FILM()) window.FRESHRIG.player(P, X); return P; };
   // particles: real sprites from the game, pooled; they age through the particle's own frames
   const POOL = [];
   const sprite = () => { let p = POOL.find(q => !q.on); if (!p){ if (POOL.length > 260) return null; const m = new TH.Sprite(new TH.SpriteMaterial({transparent:true, depthWrite:false})); s.add(m); p = {m}; POOL.push(p); } p.on = true; p.m.visible = true; return p; };
@@ -76,6 +316,12 @@ function stage(id, o){
   X.bits = (b, at, n=14, q={}) => { for (let i=0;i<n;i++) chips.push(Object.assign(chip(b), {a:0, life:.7 + Math.random()*.5, v:V3((Math.random()-.5)*(q.sp||3), 1 + Math.random()*(q.up||2.4), (Math.random()-.5)*(q.sp||3)), at:at.clone().add(V3((Math.random()-.5)*.6, Math.random()*.3, (Math.random()-.5)*.6))})); };
   const chips = [], free = {}; const chip = b => { const m = (free[b] = free[b] || []).pop() || blk(s, b, 0, 0, 0, {s:.12}); m.visible = true; return {m, b}; };
   const lamps = []; X.lamp = (p, col, i, dist=9) => { const l = new TH.PointLight(col, i, dist, 1.6); l.position.copy(p); s.add(l); return l; };
+  // shaft(from, to, r, col, op): light you can see in the air, wide at the far end
+  X.shaft = (a, b, r, col, op=.25) => { const d = b.clone().sub(a), g = new TH.CylinderGeometry(r, r*.25, 1, 24, 1, true); g.translate(0, .5, 0);
+    const m = new TH.Mesh(g, new TH.ShaderMaterial({transparent:true, depthWrite:false, side:TH.DoubleSide, blending:TH.AdditiveBlending, uniforms:{c:{value:new TH.Color(col)}, o:{value:op}, t:X.wind},
+      vertexShader:'varying vec3 n, v; varying float h; void main(){ vec4 p = modelViewMatrix*vec4(position, 1.); n = normalize(normalMatrix*normal); v = normalize(-p.xyz); h = position.y; gl_Position = projectionMatrix*p; }',
+      fragmentShader:'uniform vec3 c; uniform float o, t; varying vec3 n, v; varying float h; void main(){ float e = abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(c, o*e*e*(1. - h)*(1. - h)*smoothstep(0., .06, h)*(.88 + .12*sin(t*1.3 + h*9.))); }'}));
+    m.set = (p, q, k) => { const e = q.clone().sub(p), l = e.length(); m.position.copy(p); m.quaternion.setFromUnitVectors(V3(0,1,0), e.divideScalar(l)); m.scale.set(1, l, 1); if (k !== undefined) m.material.uniforms.o.value = k; }; m.set(a, b); s.add(m); return m; };
   const flashes = [0,1].map(() => X.lamp(V3(), '#ffffff', 0, 14)); let fi = 0;
   X.flash = (p, col, i=2.4, d=.5) => { const l = flashes[fi++ % 2]; l.position.copy(p); l.color.set(col); l.userData = {i, d, a:0}; };
   // a ring of light on the ground
@@ -87,39 +333,63 @@ function stage(id, o){
   // breath: a cone of the game's dragon breath from a mouth along dir
   X.breath = (k, at, dir, q={}) => X.pour(k, q.rate || 70, n => X.emit('dragon_breath', at, {n, r:.15, v:dir.clone().multiplyScalar(q.speed || 12).toArray(), sp:q.wide || 2, drag:q.drag ?? .6, g:q.g ?? 0, life:q.life || 1.1, size:q.size || .8, grow:1.4, col:q.col || '#4fc6d6', op:.42}));
   let shk = 0; X.shake = a => { shk = Math.max(shk, a); };
-  X.snd = (n, v, r) => play(S, n, v, r);
+  X.snd = (n, v, r) => { if (!X.mute) play(S, n, v, r); };
   o.set(X);
   if (X.noBuild !== true) X.build();
   s.traverse(m => { if (m.isInstancedMesh) m.frustumCulled = false; });
   o.upd(0, X, 0); // places everything, so the camera has something to look at from the first frame
   // ---------- camera ----------
-  const FO = V3(); let shot = -1, lastT = -1;
+  const FO = V3(), EYE = V3(); let shot = -1, lastT = -1;
   const cam = t => {
     let i = 0; while (i+1 < o.shots.length && o.shots[i+1][0] <= t) i++;
     const [t0, q] = o.shots[i], t1 = i+1 < o.shots.length ? o.shots[i+1][0] : o.dur, u = q.lin ? cl((t-t0)/(t1-t0)) : ss((t-t0)/(t1-t0)), f = (q.on ? q.on(X, t) : X.focus || V3()).clone(); f.y += q.dy || 0;
     if (i !== shot || t === lastT || Math.abs(t - lastT) > .4) FO.copy(f); else FO.lerp(f, 1 - Math.exp(-Math.max(0, t - lastT)*(q.follow || 6))); shot = i; lastT = t;
-    const b = q.b || q.a, az = rad(lerp(q.a[0], b[0], u)), el = rad(lerp(q.a[1], b[1], u)), d = lerp(q.a[2], b[2], u)*(o.zoom || 1), c = Math.cos(el), n = k => Math.sin(t*1.1*k + k*7)*.6 + Math.sin(t*2.3*k + k)*.4;
-    const p = V3(FO.x + d*c*Math.sin(az), FO.y + d*Math.sin(el), FO.z + d*c*Math.cos(az)), w = d*.004 + shk*.12;
+    const a = q.a || [0,0,4], b = q.b || a, az = rad(lerp(a[0], b[0], u)), el = rad(lerp(a[1], b[1], u)), d = lerp(a[2], b[2], u)*(o.zoom || 1), c = Math.cos(el), n = k => Math.sin(t*1.1*k + k*7)*.6 + Math.sin(t*2.3*k + k)*.4;
+    const p = q.at ? q.at(X, t, u).clone() : V3(FO.x + d*c*Math.sin(az), FO.y + d*Math.sin(el), FO.z + d*c*Math.cos(az)), w = (q.at ? FO.distanceTo(p) : d)*.004*(q.hand ?? 1) + shk*.12;
     p.x += n(1)*w; p.y += n(1.31)*w; if (shk > .01){ p.x += (Math.random()-.5)*shk*.3; p.y += (Math.random()-.5)*shk*.3; }
     if (o.cave !== true){ const fy = X.floor(p.x, p.z); if (p.y > fy - 6 && p.y < fy + .35) p.y = fy + .35; } // never under the ground
-    return {p, t:FO.clone(), fov:lerp(q.fov || 40, q.fov2 || q.fov || 40, u), roll:rad(q.roll || 0)};
+    const back = Math.atan2(p.x - FO.x, p.z - FO.z) + 2.25; X.rim.position.set(Math.sin(back)*10, 1.6, Math.cos(back)*10); fill.target.position.copy(FO); fill.position.copy(p); fill.position.y = FO.y + (p.y - FO.y)*.3; // a little light from the camera, flat along the ground: it finds faces, not floors
+    S.shot = {dof:q.dof, focus:q.focus && q.focus(X, t, u)}; S.look = FO; EYE.copy(p);
+    if (o.key !== 0 && !o.fixKey){ const k = o.keyAt || [7,15,9]; key.target.position.set(Math.round(FO.x), Math.round(FO.y), Math.round(FO.z)); key.position.set(k[0], k[1], k[2]).add(key.target.position); }
+    return {p, t:FO.clone(), fov:lerp(q.fov || 40, q.fov2 || q.fov || 40, u), roll:rad(typeof q.roll === 'function' ? q.roll(X, t, u) : lerp(q.roll || 0, q.roll2 ?? q.roll ?? 0, u))};
   };
-  const caps = o.caps || [], cues = o.cues || [];
-  const S = {scene:s, labels:[], cam:{fov:40}, title:o.title, bloom:o.bloom ?? 1, sounds:[...new Set(cues.flatMap(c => [...String(c[1]).matchAll(/snd\('([^']+)'/g)].map(m => m[1])))], X,
+  const say = (o.say || []).map(([t, who, as, line, dur], i) => ({t, name:`voice/${id}-${i + 1}`, text:as ? as + ': ' + line : line})), tongue = new Set(say.map(q => q.text));
+  const caps = (o.caps || []).concat(say.map(q => [q.t + .3, q.text])).sort((a, b) => a[0] - b[0]), cues = (o.cues || []).concat(say.map(q => [q.t, X => X.snd(q.name)])).sort((a, b) => a[0] - b[0]);
+  const S = {scene:s, tint:new TH.Color(o.tint || '#ffe8f4'), lift:new TH.Color(o.lift || '#0e0a20'), paint(R, cam, w, h){ if (this.tape) return true; const ok = develop(this, o, R, cam, w, h); if (ok) this.bloom = this.grade = 0; return ok; }, labels:[], cam:{fov:40}, still:o.still || 4, title:o.title, bloom:o.bloom ?? 1, grade:o.grade ?? 1, sounds:[...new Set(cues.flatMap(c => [...String(c[1]).matchAll(/snd\('([^']+)'/g)].map(m => m[1])).concat(say.map(q => q.name)))], X, tongue,
     ft:RM ? (o.still || 4) : 0, playing:!RM,
-    dark:t => Math.max(1 - t/.6, (t - o.dur + .5)/.5, 0) * (RM ? 0 : 1),
+    dark:t => Math.max(1 - t/.6, (t - o.dur + .5)/.5, ...(o.breaks || []).map(b => 1 - Math.abs(t - b)/.3), 0) * (RM ? 0 : 1),
     film:{dur:o.dur, steps:[[0,'']].concat(caps), cam},
     update(T, dt, L, v){
+      if (this.tape) return roll(this);
+      if (v && v.cap) v.cap.classList.toggle('tongue', tongue.has(v.cap.textContent));
       if (!X.mobs.every(m => m.ready)){ if (!RM) this.ft = 0; return; }
       if (!X.lit){ X.lit = true; if (v) v.dirty = true; X.mobs.forEach(A => A.g.traverse(m => { if (m.isMesh && !m.material.transparent) m.castShadow = m.receiveShadow = true; })); }
       let t = this.ft; if (t > o.dur){ t = this.ft = 0; }
+      if (t <= .05 && X.t > .5 && (!this.playing || X.t < o.dur - .5)) hush(this); // dragged back to the very start
+      if (this.redo || t < X.t - .01 && t > .05 || t > X.t + .4){ if (!window.REEL) return this.jump(t); this.redo = false; }
+      if (o.slow && this.playing && !window.REEL && t > X.t && t - X.t < .12) for (const [a, b, k] of o.slow) if (X.t >= a && X.t < b){ t = this.ft = X.t + (t - X.t)*k; break; } // slow: [[from, to, speed], ...] stretches a moment
+      this.go(t);
+    },
+    init(v){ bar(this, v); if (FILMS.has(id)) tape(this, v, id); },
+    // a jump along the timeline: everything the trailer set up on the way is set again without sound or sparks, then the last second and a half runs, so the pose, the springs and the particles are what they would have been
+    jump(t){
+      const from = Math.max(0, t - 1.5), had = this.redo || t < X.t ? -1 : X.t, keep = [X.emit, X.bits, X.flash, X.shake]; this.redo = false; hush(this); X.mute = true;
+      if (had < 0){ X.t = 1e9; this.go(0); }
+      if (t > 0){
+        X.emit = X.bits = X.flash = X.shake = () => {}; const ends = (o.breaks || []).map(b => b - .02).filter(b => b > had && b < from); // the end of every part passed over, so its creatures are left as it leaves them
+        for (const [a, f] of cues) if (a > Math.max(0, had) && a <= from){ while (ends.length && ends[0] < a) this.go(ends.shift()); X.t = a; f(X); } ends.forEach(b => this.go(b));
+        [X.emit, X.bits, X.flash, X.shake] = keep; X.t = Math.max(from, had); this.go(X.t + 1e-4); while (X.t < t - 1e-3) this.go(Math.min(t, X.t + .05)); }
+      X.mute = false;
+    },
+    go(t){
       const back = t < X.t, step = back ? 0 : Math.min(.1, t - X.t);
-      if (back){ POOL.forEach(p => { p.on = false; p.m.visible = false; }); chips.splice(0).forEach(c => { c.m.visible = false; free[c.b].push(c.m); }); }
-      const t0 = back ? -1 : X.t; X.t = t; X.dt = step; o.upd(t, X, step);
+      if (!X.cast) X.cast = X.mobs.concat(X.people).map(A => A.g.userData.away ? A.g.userData.was : A.g.visible); // who was on stage before the first frame: a loop or a jump back starts with the same cast, not with the last chapter's
+      if (back){ X.mobs.concat(X.people).forEach((A, i) => { if (A.g.userData.away) A.g.userData.was = X.cast[i]; else A.g.visible = X.cast[i]; }); POOL.forEach(p => { p.on = false; p.m.visible = false; }); chips.splice(0).forEach(c => { c.m.visible = false; free[c.b].push(c.m); }); }
+      const t0 = back ? -1 : X.t; X.t = t; X.dt = step; X.wind.value = t; X.fresh.forEach(f => f.back()); o.upd(t, X, step); X.mobs.forEach((A, i) => { alive(A, X, i, step); weight(A, i, t, step, back); }); X.fresh.forEach(f => f.draw(t, step, back));
       (X.crystals || []).forEach(c => c.tick(t)); for (const [a, f] of cues) if (a > t0 && a <= t) f(X);
       for (const p of POOL){ if (!p.on) continue; p.a += step; if (p.a >= p.life){ p.on = false; p.m.visible = false; continue; }
         const u = p.a/p.life, mt = p.m.material, k = btex(p.k[Math.min(p.k.length-1, u*p.k.length|0)]); if (mt.map !== k) mt.map = k;
-        p.v.y -= p.g*step; p.v.multiplyScalar(Math.exp(-p.drag*step)); p.m.position.addScaledVector(p.v, step); mt.opacity = p.op*(p.fade ? Math.min(1, (1-u)*1.8) : 1); p.m.scale.setScalar(p.s*(1 + p.grow*u)); }
+        p.v.y -= p.g*step; p.v.multiplyScalar(Math.exp(-p.drag*step)); p.m.position.addScaledVector(p.v, step); mt.opacity = p.op*(p.fade ? Math.min(1, (1-u)*1.8) : 1)*cl((p.m.position.distanceTo(EYE) - .5)/1.6); /* nothing sticks to the lens */ p.m.scale.setScalar(p.s*(1 + p.grow*u)); }
       for (let i=chips.length-1;i>=0;i--){ const c = chips[i]; c.a += step; c.v.y -= 12*step; c.at.addScaledVector(c.v, step); const fy = o.flat === undefined ? .06 : o.flat; if (c.at.y < fy){ c.at.y = fy; c.v.set(0,0,0); } c.m.position.copy(c.at); c.m.rotation.set(c.a*4, c.a*3, 0); if (c.a > c.life){ c.m.visible = false; free[c.b].push(c.m); chips.splice(i,1); } }
       flashes.forEach(l => { const q = l.userData; if (!q.i) return; q.a += step; l.intensity = q.a >= q.d ? 0 : q.i*(1 - q.a/q.d); if (q.a >= q.d) q.i = 0; });
       shk *= Math.exp(-step*5);
@@ -182,7 +452,20 @@ const flyOf = A => (K, t, q={}) => { const p = line(K, t), v = line(K, t+.12).su
   if (hz > .02) A.fy = Math.atan2(v.x, v.z); const y2 = Math.hypot(v2.x, v2.z) > .02 ? Math.atan2(v2.x, v2.z) : A.fy || 0, dy = Math.atan2(Math.sin(y2 - A.fy), Math.cos(y2 - A.fy));
   const mid = q.mid || 0; A.inner.position.y = -mid; A.g.position.copy(p).y += mid; A.g.rotation.set(-Math.atan2(v.y, Math.max(hz, .001))*(q.pitch ?? .8)*k, q.yaw ?? (A.fy || 0), -cl(dy*(q.bank ?? 1.2), -.75, .75)*k, 'YXZ'); A.v = v.divideScalar(.24); return p; };
 
-const trailer = (id, o) => { SC['trailer_' + id] = () => stage(id, o); };
+// ---------- chapters: o.more follows the first part, each with a clock of its own, and all of it is one trailer ----------
+// What a chapter's set() adds to the scene (creatures, players, items, lamps) is seen in that chapter only; blocks it puts
+// stay, so another stage goes far to the side (x + 200). The first part's creatures and players are put away unless uses(X) names
+// them; its loose items and lamps are the chapter's to hide, by a cue at 0.
+const chapters = o => {
+  if (!o.more) return o; let at = 0; const P = [o, ...o.more].map(q => { const p = {q, t0:at, t1:at + q.dur}; at = p.t1; return p; }), local = (p, f) => typeof f !== 'function' ? f : (X, t, u) => f(X, t - p.t0, u), here = (p, k, w) => (p.q[k] || []).map(([t, ...r]) => [t + p.t0, ...(w ? w(r) : r)]);
+  const part = t => P.find(p => t < p.t1) || P[P.length-1], put = (X, now) => { const use = new Set((now.q.uses ? now.q.uses(X) : []).filter(Boolean).map(a => a.g || a)); for (const p of P) for (const g of p.own){ const on = p === now || use.has(g); if (!on && !g.userData.away){ g.userData.away = true; g.userData.was = g.visible; g.visible = false; } else if (on && g.userData.away){ g.userData.away = false; g.visible = g.userData.was; } } };
+  return {...o, dur:at, breaks:P.flatMap(p => (p === P[0] ? [] : [p.t0]).concat((p.q.dips || []).map(t => t + p.t0))), slow:P.flatMap(p => (p.q.slow || []).map(([a, b, k]) => [a + p.t0, b + p.t0, k])),
+    set(X, ...z){ for (const p of P){ const was = new Set(X.s.children); if (p.q.set) p.q.set(X, ...z); p.own = X.s.children.filter(c => !was.has(c) && (p !== P[0] || X.mobs.some(A => A.g === c) || X.people.some(A => A.g === c))); } },
+    upd(t, X, dt){ const p = part(t); put(X, p); X.lt = t - p.t0; p.q.upd(X.lt, X, dt); if (p !== P[0]) for (const A of P.flatMap(q => q.own)) if (A.userData.away) A.visible = false; },
+    shots:P.flatMap(p => here(p, 'shots', ([q, ...r]) => [p === P[0] ? q : {...q, on:q.on && local(p, q.on), at:local(p, q.at), focus:local(p, q.focus), roll:local(p, q.roll)}, ...r])),
+    caps:P.flatMap(p => (p === P[0] ? [] : [[p.t0, '']]).concat(here(p, 'caps'))), say:P.flatMap(p => here(p, 'say')), cues:P.flatMap(p => here(p, 'cues'))};
+};
+const trailer = (id, o) => { SC['trailer_' + id] = () => stage(id, chapters(o)); };
 const cellAt = (X, x, y, z) => X.cell(x, y, z) || '';
 window.TR = Object.assign({trailer, SET, line, cl, lerp, rad, yaw:(a, b) => Math.atan2(b.x-a.x, b.z-a.z), arc:(a, b, u, h) => a.clone().lerp(b, u).add(V3(0, Math.sin(Math.PI*cl(u))*h, 0))}, W);
 }

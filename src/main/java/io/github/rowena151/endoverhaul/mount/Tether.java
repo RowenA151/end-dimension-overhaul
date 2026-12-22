@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.mount;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModMounts;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -212,12 +213,12 @@ public final class Tether {
     private static void move(ServerLevel sl, Mob mob, Vec3 to) {
         Vec3 from = mob.position();
         sl.sendParticles(ParticleTypes.PORTAL, from.x, from.y + mob.getBbHeight() * 0.5, from.z, 24, mob.getBbWidth() * 0.5, mob.getBbHeight() * 0.5, mob.getBbWidth() * 0.5, 0.2);
-        sl.playSound(null, from.x, from.y, from.z, SoundEvents.ENDERMAN_TELEPORT, mob.getSoundSource(), 0.6F, 1.2F);
+        sl.playSound(null, from.x, from.y, from.z, ModSounds.VOID_SLIP.get(), mob.getSoundSource(), 0.6F, 1.1F);
         mob.teleportTo(to.x, to.y, to.z);
         mob.setDeltaMovement(Vec3.ZERO);
         mob.resetFallDistance();
         mob.getNavigation().stop();
-        sl.playSound(null, to.x, to.y, to.z, SoundEvents.ENDERMAN_TELEPORT, mob.getSoundSource(), 0.6F, 1.2F);
-        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, to.x, to.y + mob.getBbHeight() * 0.5, to.z, 24, mob.getBbWidth() * 0.5, mob.getBbHeight() * 0.5, mob.getBbWidth() * 0.5, 0.1);
+        sl.playSound(null, to.x, to.y, to.z, ModSounds.VOID_SLIP.get(), mob.getSoundSource(), 0.6F, 1.1F);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), to.x, to.y + mob.getBbHeight() * 0.5, to.z, 24, mob.getBbWidth() * 0.5, mob.getBbHeight() * 0.5, mob.getBbWidth() * 0.5, 0.1);
     }
 }

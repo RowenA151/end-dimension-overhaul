@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.block.WellHeartBlockEntity;
 import io.github.rowena151.endoverhaul.config.FirstConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
 import io.github.rowena151.endoverhaul.registry.ModItems;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -12,7 +13,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -135,7 +135,10 @@ public final class WellListening {
         Vec3 c = a.position().add(0, 1, 0);
         for (TheFirst f : near) {
             var heart = f.heart();
-            if (heart != null && wells.add(heart)) heart.aberrantLaidToRest(now);
+            if (heart != null && wells.add(heart)) {
+                heart.aberrantLaidToRest(now);
+                heart.pleased(killer, now, io.github.rowena151.endoverhaul.config.FirstDaysConfig.aberrantRegard());
+            }
             if (f.getTarget() == a) f.setTarget(null);
             // The Mourner bows longest; the rest stand a moment.
             f.listen(f.role() == FirstRole.MOURNER ? FirstConfig.listenTicks() * 2 : FirstConfig.listenTicks(), c);
@@ -143,7 +146,7 @@ public final class WellListening {
                 level.sendParticles(ParticleTypes.SCULK_SOUL, f.getX(), f.getY() + f.getBbHeight() * 0.9, f.getZ(), 4, 0.2, 0.1, 0.2, 0.01);
         }
         level.sendParticles(ParticleTypes.SCULK_SOUL, c.x, c.y, c.z, 10, 0.3, 0.6, 0.3, 0.02);
-        level.playSound(null, a.blockPosition(), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.NEUTRAL, 0.8F, 0.7F);
+        level.playSound(null, a.blockPosition(), ModSounds.WELL_ANSWER.get(), SoundSource.NEUTRAL, 0.8F, 1.0F);
         if (level.random.nextDouble() < FirstConfig.aberrantShardChance()) {
             ItemEntity shard = new ItemEntity(level, a.getX(), a.getY() + 0.5, a.getZ(), new ItemStack(Items.ECHO_SHARD));
             shard.setDefaultPickUpDelay();

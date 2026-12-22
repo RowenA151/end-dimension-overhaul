@@ -22,6 +22,9 @@ public final class FenConfig {
     private static ModConfigSpec.IntValue TERRACE_STEPS, TERRACE_HEIGHT, TERRACE_POOLS, ROOKERY_SPACING, ROOKERY_MIN_HOLLOW, ROOKERY_MIN_H, ROOKERY_MAX_H, LEDGES_MIN,
             LEDGES_MAX, LEDGE_MIN, LEDGE_MAX, TEAR_LIFT_COLUMN, HOME_MIN, PEELED_CAP, PEELED_GROUP;
 
+    private static ModConfigSpec.DoubleValue WILLOW, WILLOW_STRAY, WILLOW_VINES, WILLOW_BLOOM;
+    private static ModConfigSpec.IntValue WILLOW_MIN, WILLOW_MAX;
+
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
         EndZones.Fen p = EndZones.Fen.DEFAULT;
@@ -103,7 +106,7 @@ public final class FenConfig {
         LEDGE_MAX = b.comment("Most a ledge juts out, blocks.").defineInRange("rookeryLedgeMax", 3, 1, 4);
         TEAR_LIFT = b.comment("Upward speed a tear-fall (a column of sealed Void Tears) gives whatever is in it, blocks a tick; crouch to sink.")
                 .defineInRange("tearLiftSpeed", 0.3, 0.0, 2.0);
-        TEAR_LIFT_COLUMN = b.comment("Least height of a sealed tears column that lifts (pools are shallower).").defineInRange("tearLiftColumn", 3, 2, 64);
+        TEAR_LIFT_COLUMN = b.comment("Least height of a one-wide fall of sealed tears that lifts (pools never do: you swim in them).").defineInRange("tearLiftColumn", 3, 2, 64);
         HOME_MIN = b.comment("Least joined Fen Silt set down by hand that makes a home tear pond (it works only in a living domain or a Heart's zone).")
                 .defineInRange("homePondMin", 4, 1, 64);
         HOME_REFILL = b.comment("Chance per random tick that a home pond's silt with no tears over it fills one (needs tears already over some of the pond).")
@@ -112,6 +115,14 @@ public final class FenConfig {
                 .defineInRange("deadPeeledChance", 0.08, 0.0, 1.0);
         PEELED_CAP = b.comment("Most Peeled round a player before a dead fen spawns more.").defineInRange("deadPeeledCap", 3, 0, 32);
         PEELED_GROUP = b.comment("Most Peeled a dead fen spawns at once.").defineInRange("deadPeeledGroup", 2, 1, 8);
+        // Willows (2026-12-22): the fen's height and cover.
+        WILLOW = b.comment("Chance a fen's tear pool has a willow stooping over it: a low Pith tree with pale Stabilised fronds and long Driftvines (withered in a dead fen).")
+                .defineInRange("willowChance", 0.75, 0.0, 1.0);
+        WILLOW_STRAY = b.comment("Chance a chunk of hollow also has a willow away from any pool.").defineInRange("willowStrayChance", 0.2, 0.0, 1.0);
+        WILLOW_MIN = b.comment("Shortest willow trunk, blocks.").defineInRange("willowHeightMin", 5, 4, 12);
+        WILLOW_MAX = b.comment("Tallest willow trunk, blocks.").defineInRange("willowHeightMax", 7, 4, 12);
+        WILLOW_VINES = b.comment("Share of a living willow's rim that trails a Driftvine.").defineInRange("willowVines", 0.55, 0.0, 1.0);
+        WILLOW_BLOOM = b.comment("Share of a living willow's fronds in bloom.").defineInRange("willowBloom", 0.12, 0.0, 1.0);
         b.pop();
     }
 
@@ -193,6 +204,12 @@ public final class FenConfig {
     public static int rookeryLedgeMax() { return Math.max(i(LEDGE_MIN, 2), i(LEDGE_MAX, 3)); }
     public static double tearLiftSpeed() { return v(TEAR_LIFT, 0.3); }
     public static int tearLiftColumn() { return i(TEAR_LIFT_COLUMN, 3); }
+    public static double willowChance() { return v(WILLOW, 0.75); }
+    public static double willowStray() { return v(WILLOW_STRAY, 0.2); }
+    public static int willowMin() { return Math.min(i(WILLOW_MIN, 5), i(WILLOW_MAX, 7)); }
+    public static int willowMax() { return Math.max(i(WILLOW_MIN, 5), i(WILLOW_MAX, 7)); }
+    public static double willowVines() { return v(WILLOW_VINES, 0.55); }
+    public static double willowBloom() { return v(WILLOW_BLOOM, 0.12); }
     public static int homePondMin() { return i(HOME_MIN, 4); }
     public static double homePondRefillChance() { return v(HOME_REFILL, 0.12); }
     public static double deadPeeledChance() { return v(PEELED_CHANCE, 0.08); }

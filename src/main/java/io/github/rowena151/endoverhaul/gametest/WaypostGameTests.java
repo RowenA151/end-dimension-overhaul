@@ -99,7 +99,36 @@ public class WaypostGameTests {
         }
     }
 
-    /** The Waypost's anchor can't be broken in survival, blown up or pushed; a placed one can, and both take a charge. */
+    /** Every lantern of a Waypost hangs from something, whichever way its well lies and however high its upper strip. */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void everyLanternOfAWaypostHangs(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 200, 2));
+        int[][] ways = {{0, -500}, {500, 0}, {0, 500}, {-500, 0}};
+        for (int upper = UPPER; upper <= UPPER + 3; upper++)
+            for (int[] w : ways) {
+                WaypostPiece piece = new WaypostPiece(o, 20261214L, 1, upper, LIFT, true, o.getX() + w[0], o.getZ() + w[1]);
+                BoundingBox b = piece.getBoundingBox();
+                String what = "upper strip " + upper + ", well at " + java.util.Arrays.toString(w);
+                try {
+                    piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), RandomSource.create(1), b, new ChunkPos(o), b.getCenter());
+                    int hung = 0;
+                    for (BlockPos p : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ())) {
+                        BlockState s = level.getBlockState(p);
+                        if (!s.is(Blocks.SOUL_LANTERN)) continue;
+                        hung++;
+                        h.assertTrue(s.canSurvive(level, p), what + ": the lantern at " + p.subtract(o) + " hangs from " + level.getBlockState(p.above()));
+                    }
+                    h.assertTrue(hung == 6, what + ": " + hung + " lanterns, not 6");
+                } finally {
+                    for (BlockPos p : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()))
+                        if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+                }
+            }
+        h.succeed();
+    }
+
+    /** The Waypost's anchor drops nothing when mined and can't be blown up or pushed; a placed one can, and both take a charge. */
     @GameTest(template = "empty5", timeoutTicks = 20)
     public static void theWaypostAnchorIsKept(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -110,7 +139,10 @@ public class WaypostGameTests {
         var p = h.makeMockServerPlayerInLevel();
         p.getAbilities().instabuild = false;
         h.assertTrue(WaypostConfig.anchorFixed(), "waypost.anchorFixed is off");
-        h.assertTrue(level.getBlockState(fixedAt).getDestroyProgress(p, level, fixedAt) == 0.0F, "a survival player can break the Waypost's anchor");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_PICKAXE));
+        h.assertTrue(level.getBlockState(fixedAt).getDestroyProgress(p, level, fixedAt) > 0.0F, "the Waypost's anchor can't be broken");
+        h.assertTrue(net.minecraft.world.level.block.Block.getDrops(level.getBlockState(fixedAt), level, fixedAt, null, p, p.getMainHandItem()).isEmpty(), "the Waypost's anchor drops something");
+        h.assertTrue(!net.minecraft.world.level.block.Block.getDrops(level.getBlockState(placedAt), level, placedAt, null, p, p.getMainHandItem()).isEmpty(), "a placed anchor drops nothing");
         h.assertTrue(level.getBlockState(placedAt).getDestroyProgress(p, level, placedAt) > 0.0F, "a placed anchor can't be broken");
         h.assertTrue(level.getBlockState(fixedAt).getExplosionResistance(level, fixedAt, null) >= 1_000_000F, "the Waypost's anchor can be blown up");
         h.assertTrue(level.getBlockState(fixedAt).getPistonPushReaction() == net.minecraft.world.level.material.PushReaction.BLOCK, "a piston can push the Waypost's anchor");

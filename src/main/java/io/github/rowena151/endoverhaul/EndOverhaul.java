@@ -53,6 +53,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModLattice.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModFirst.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDeadLattice.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModStray.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDrifters.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModLith.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModGrazers.register(modBus);
@@ -73,6 +74,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.advancement.ModTriggers.register(modBus); // the advancement tree's triggers
         io.github.rowena151.endoverhaul.registry.ModPeeled.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCustodian.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModCityFolk.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModOnlookers.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModSkyfish.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModYoungDragons.register(modBus); // docs/20: young dragons, dragon ages
@@ -85,10 +87,12 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModAnchored.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModSwingline.register(modBus); // change plan 2026-12-21: the Swingline grapple
         io.github.rowena151.endoverhaul.registry.ModWeather.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModGrowth.register(modBus);
         io.github.rowena151.endoverhaul.compat.ModdedCityLoot.register(modBus);
         io.github.rowena151.endoverhaul.mite.EndermitePearlLoot.register(modBus);
         io.github.rowena151.endoverhaul.compat.Trinkets.construct();
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(io.github.rowena151.endoverhaul.compat.Trinkets::register));
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(io.github.rowena151.endoverhaul.nest.Nests::setup));
         io.github.rowena151.endoverhaul.compat.EtfPack.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModTear.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModBiomeLife.register(modBus); // docs/11 (w3-biomes): urns and biome spawns
@@ -102,6 +106,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModGround.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModEndStone.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModHoard.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModWaterKin.register(modBus); // docs/21: the water kin of the Hanging Waters
         io.github.rowena151.endoverhaul.registry.ModUnder.register(modBus); // plan Dec 21: the deep layer and cave biomes
         io.github.rowena151.endoverhaul.registry.ModSky.register(modBus); // docs/22: the sky layer
         io.github.rowena151.endoverhaul.registry.ModPinstone.register(modBus);
@@ -114,6 +119,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModDungeons.register(modBus); // change plan Dec 21: repeatable dungeons
         io.github.rowena151.endoverhaul.fluid.VoidTearsEvents.register();
         io.github.rowena151.endoverhaul.mite.Endermites.register();
+        io.github.rowena151.endoverhaul.alive.Minds.register(modBus);
         io.github.rowena151.endoverhaul.structure.StrongholdCampPiece.register();
         io.github.rowena151.endoverhaul.shellless.ShulkerAim.register();
         io.github.rowena151.endoverhaul.sound.VoidEcho.register();

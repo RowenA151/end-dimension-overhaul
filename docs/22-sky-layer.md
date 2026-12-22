@@ -69,14 +69,16 @@ island's seed, inside one chunk only, like the islands themselves.
 - **Wyrm Cradle**: 2-4 **cots** round each brood rock (`cotsMin/Max`): small stones with a ringed, moss-lined hollow and a rib
   curling over it, each a nook a Wyrm curls up in (`WyrmNook`); Breathblooms on the brood rock's moss (`breathbloomChance` 0.12).
 - **Starward Shoals**: large islets carry chorus (`chorusShare` 0.45) or a tear pool (`poolShare` 0.3); a small one with no Drift
-  Crystal may carry a Spore Puff (`sporePuffShare` 0.3), which throws you to the next.
+  Crystal may carry a Spore Puff (`sporePuffShare` 0.3), which throws you to the next. Large ones differ in shape, so a chain reads
+  from afar (`SkyDressing.Form`): a wind-worn arch hung with Driftvines (`archShare` 0.35, one in three broken), leaning needles with
+  an End Rod alight on each (`needleShare` 0.3), or a cleft with Shelf Crystal along its floor (`cleftShare`). Small stones drift round them (`pebbles` 5).
 - **The brood is guarded** (`WyrmEggBlock.guard`): break a wild Wyrm Egg in the sky and the nearest wild Wyrms within
   `skyLife.eggGuardRange` 32, `eggGuards` 4 at most, give their warning and turn on you. Wyrms near a brood rock keep coming back
   to it (`broodDrawChance` 0.4). Eggs a player set down, and Wyrms tended, named or leashed, stay out of it; so does Peaceful.
-- **Sound**: thin high wind over all four (`ambient.sky.loop`) and each biome's own additions; a piece of music for each biome and
+- **Sound**: each biome's own wind and far-off sounds, one mood sound for all four (`ambient.sky.mood`); a piece of music for each biome and
   one they share, high strings and far cries ([Sound and music](16-sound.md)).
 - **Advancements**: Where Dragons Go (enter the sky), All the Sky (all four biomes), The Nest Was Not Empty (break a guarded
-  egg), A Star That Stays (lock a Fixed Star).
+  egg), A Star That Stays (use a Fixed Star).
 
 ## The dragons' sky (`skylife/`, config `skyLife`)
 Rowen, 2026-12-22: the sky biomes should be dominated by dragons, with Wyrms flying up there; "all the sky biomes are the
@@ -86,27 +88,37 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
 
 | Most near a player | High Roost | Halo | Wyrm Cradle | Shoals |
 |---|---|---|---|---|
-| Sky Dragons | 3 | 2 | 2 | 2 |
+| Veilwings (`sky_dragon`) | 1 | 1 | 1 | 1 |
 | Wyrms | 5 | 4 | 8 | 4 |
 | Elder Wyrms (rare) | 1 | 0 | 1 | 0 |
 
-- **Sky Dragon** (`sky_dragon`, `SkyDragon`): a grown dragon at `dragonScale` 0.8 of the Eyrie dragon (a wild one is 0.6),
-  on the wild dragon's rig, with a storm-blue hide and stars in its wings (`scripts/dragon-age-textures.py`,
-  `glow-textures.py`). It appears 48-144 blocks off, the farthest ticking spot first, so it flies in rather than pops up.
+- **How rare a dragon is** (Rowen, 2026-12-22: "fewer dragons", four had been seen at once): one at a time. With none about, each
+  `dragonInterval` 200 ticks has a `dragonChance` 0.08 of bringing one, so about two minutes apart; `dragonCoupleChance` 0.15 of those are
+  a pair, the only way to see two. Dragons in chunks that no longer tick count too: they used not to, which is how four gathered.
+- **Veilwing** (`sky_dragon`, `SkyDragon`): a grown dragon at `dragonScale` 0.8 of the Eyrie dragon (a wild one is 0.6),
+  with its own model (`scripts/models/sky_dragon.py`), a storm-blue hide and stars in its wings (`glow-textures.py`). It appears 48-144 blocks off, the farthest ticking spot first, so it flies in rather than pops up.
   - It circles an island (`SkyLayout.landmarks`: crags, the Elder Perch, Halos, brood rocks, the larger islets), rolling
     into its turns, then moves to the next one near the player.
   - `dragonPerchChance`: it comes down and perches, the Elder Perch's nest most of all (`dragonNestChance`),
     one dragon to a perch. When it rises it sometimes
     (`dragonShedChance` 0.25) leaves a **Dragon Scale**: the peaceful way to earn from it, and what the nest's offering takes.
+  - `dragonFeedChance`: it stoops on a school of skyfish (`#endoverhaul:sky_prey`), one pass. What it catches it carries off in its
+    jaws (`dragonCarryTicks`) and eats on the wing; what gets away gets away.
+  - `dragonPairChance`: it falls in off another's shoulder, and they fly together for `dragonPairTicks`, the one crossing over the other.
+  - `dragonSleepChance`: on its perch it curls up and sleeps (`dragonSleepTicks`), until a player comes near.
   - `dragonEscortChance`: it goes to look a player over, circling them. So does a perched one a player walks up to
-    (`dragonWaryDistance`).
-  - It harms nobody who leaves it alone. Hurt, it hunts its attacker for `dragonAngerTicks`: it circles, spits a dragon's
-    fireball, and stoops for `dragonDamage` 8. It gives up on whoever drops out of the sky.
+    (`dragonWaryDistance`). Stand still while it circles you (`dragonVisitStillTicks` 100, on level ground) and it comes down beside you,
+    lowers its head and sniffs, for `dragonVisitTicks`; run and it is off. It leaves no scale after a visit.
+  - It harms nobody who leaves it alone. Hurt, it hunts its attacker for `dragonAngerTicks`: it circles, and every
+    `dragonAttackInterval` it draws breath (air streams into its jaws and its glow swells) and spits a dragon's fireball. After `dragonBreathsPerStoop` 2 of them it
+    rears up, hangs there roaring for `dragonRearTicks`, and stoops for `dragonDamage` 8 at the spot its quarry stood on, the wind of its fall beating the ground up there (over open air, rushing past them): get clear and it
+    misses, then labours back up for `dragonMissTicks`, slow and near. Below `dragonFuryBelow` half its health it stoops twice in a row. It gives up on whoever drops out of the sky.
   - Killed by a player: 1-2 Dragon Scales, 25% a Wing Membrane, at the killer's feet (it dies in
     mid-air), and no other comes to the players who were near for `dragonKillCooldown` (10 minutes): no farm. No boss bar, no gates opened, no domain. Ethereal: gone
     past `dragonDespawnDistance`, never saved unless named.
 - **Wyrms** come in skeins of up to `wyrmSkein` 3 and swim through the open air (`wyrmSkySpeed`), fed as in a living
   domain: they shed, never starve or fall, and Wyrm Shadows gather by them. A Wyrm in the sky is never Destabilised.
+  Now and then (`wyrmChaseChance`) one chases a skyfish through its school, for play: it never gets it.
 - **Elder Wyrms** fly there without breath, ridden or not, so a tamed one is a way round the sky over a dead domain too.
 - `SkyHold` is the one rule for all of it: the End, from `biomeBottom` up.
 
@@ -114,17 +126,22 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
 - **Stormglass** (`stormglass`): a lit, slanted crystal; under more glass or a Lift Pad a straight shaft (`tip` false); light 9 while the domain below lives, 2 when quiet (any light keeps hostiles off in the
   End); natural clusters grow a block on a random tick at `stormglassGrowChance` while the domain lives, never past 3 tall.
   A Lift Pad set on Stormglass reaches `skyLiftReach` 320 (the Sky Lift: a permanent player-built way up). Drops itself.
-- **Fixed Star** (`fixed_star`): unbreakable, light 15, no drop. Use it to lock it as your star (`StarLock`): a Sealed
-  First Liquid or Potion of Dimensional Phase then lands you on the Halo's inner ring (`SkyLayout.haloLanding`), the
-  only landing allowed on a sky island (`PositionalTravel.standable`).
+- **Fixed Star** (`fixed_star`): slow to break, light 15, no drop. A stop you may choose, never one you are sent to
+  (Rowen, 2026-12-22: it "FORCES you to go to them", so using one no longer sets a `StarLock`). Every Lattice trip shows the
+  `latticeSky.maxStars` 6 nearest its way (`SkyLayout.halosAlong`, within `starRange`), white with four rays; look at one and
+  jump to come out on the Halo's inner ring (`SkyLayout.haloLanding`), the only landing allowed on a sky island
+  (`PositionalTravel.standable`). Using a star adds it to the ones the Lattice shows you from any distance (`KnownStars`, kept
+  through death). Before the first dragon kill only a star you have used can be come out at (the sky chain); the others show dim.
 
 ## Runtime (`skylayer/SkyRuntime`)
 - **Veil catch** (`veilCatch`): a fall through `veilY` faster than `veilCatchSpeed` 0.8 is held to `veilCatchFall` 1.0 b/t
   and lands with no fall damage. No effect is given (THEME: effects come from items and blocks).
 - **The sky chain** (`skyChain`, `chainFloor` 256): the journey guideline, as a light touch on the existing chain. A
-  survival player without `minecraft:end/kill_dragon` (slay any cluster dragon) who glides above the floor is caught by
+  survival player without `minecraft:end/kill_dragon` (slay any cluster dragon, or be one of its
+  fighters when it dies) who glides above the floor is caught by
   the dragon's chain (`Grounding.chainGround`: elytra folded, drawn down, no fall damage) and the veil catch; a thermal
-  only buoys them at the floor. Elder Wyrm riders and Lift Pads are not held: they are earned.
+  only buoys them at the floor. Elder Wyrm riders and Lift Pads are not held: they are earned. Nor is
+  anyone wearing a working Dragonwing Elytra, kill or no kill (Rowen 2026-12-22: guests in a shared world were pulled down on it).
 - **Breath Thermals** (`thermals`): beside up to `thermalsMax` of the Roost's satellite crags, off the rim where no crag or causeway blocks the way up, 3 x 3 columns from
   `thermalBottom` 176 (the storm deck's top) to 4 over the crag. They look like a signal campfire's smoke (Rowen,
   2026-12-22: the first version, tall shafts of cyan light, looked bad and not vanilla): `ThermalSync` tells players within
@@ -149,8 +166,8 @@ islands overhead neither thin the ground's spawns nor get any (the sky has its o
 (`mixin/ChunkGenSpawnBiomeMixin`), not the sky biome at the build top.
 
 ## Hiding it: the Starveil (`client/Starveil`, `mixin/LevelRendererSkyCullMixin`)
-- Under `veilBottom`: chunk sections from `biomeBottom` up are not drawn (vanilla renderer; optional mixin), and a faint
-  navy sheet (`veilOpacityBelow`) at `veilY` tints the sky. Where the cull can't run (Sodium/Embeddium, or `veilCull`
+- Under `veilBottom`: chunk sections from `biomeBottom` up are not drawn (optional mixins, one for the vanilla renderer and one for Sodium), and a faint
+  navy sheet (`veilOpacityBelow`) at `veilY` tints the sky. Where the cull can't run (Embeddium, or `veilCull`
   off) the terrain fog turns round under the veil and ends short of `biomeBottom` overhead (never nearer than
   `veilFallbackFogMin` 96), so the islands fade out and Sodium's fog occlusion drops their sections (checked with the
   tour under `-PwithIris`).
@@ -168,11 +185,15 @@ Rowen, 2026-12-22: the dragon domain's clouds in the sky biomes too, at random, 
   `winds` 3 cross the sky at about `windSpeed` 0.07 b/t, each with at most one bank per `bankCell` 350 square at `bankChance` 0.75.
 - Each bank also climbs and sinks through the whole layer (foot at y 308-412, `bankClimbTicks` 24000 up and back), so banks
   hang at every height; it gathers and thins away over `bankLifeTicks` 36000 and is rolled again elsewhere.
+- **The storm sea** (Rowen, 2026-12-22: "domain clouds up top even when not in a domain, its the land of the dragons"): the domain's
+  storm deck under every sky biome, over a living domain or not. The same banks, broad and close (`seaCell` 150 at `seaChance` 0.95),
+  their feet at y 300-310 and their towers standing up to about 360 among the islands, with rents that show the veil. Its boxes grow
+  coarser from `seaDetail` 0.35 of the drifting banks' distance on, at most `seaDrawMax` 28 banks are drawn, and `sea` turns it off.
 - A pure function of game time, the same for every player, nothing sent. The server can ask `SkyBanks.density(x, y, z, time, params)`.
 - They touch nothing (no effect, no damage); inside one the storm's violet fog closes to `bankFogDistance` 40. Seen only from
   over the Starveil. Clouds: Off hides them, Fast thins them.
 - Cost: a bank's boxes go to the graphics card once and are only moved; two banks a frame at most are made, or made again as the
-  eye goes round them (`deckTimingLog` logs it). Under a shader pack they are built every frame, as the deck is. Config: `skyLayer.storms`. Tour: `scripts/tour.sh skyx-storms`.
+  eye goes round them (`deckTimingLog` logs it). Under a shader pack they are built every frame, as the deck is. Config: `skyLayer.storms`. Tour: `scripts/tour.sh skyx-storms`; film: `scripts/tour.sh skyx-film` (frames in `run-tour/film/sky-*`).
 
 ## Shadows (Rowen's question)
 The End has no skylight (`has_skylight` false), so nothing in the sky casts a shadow on the land below; light there is
@@ -184,24 +205,72 @@ anyway. Not built.
 ## Life in the open air (`skylife`, Rowen 2026-12-22)
 Creatures that need no land, each group in its own patch of air (`SkyHome`). `SkySpawner` places them near players over the
 veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder Perch. Every number is in `SkyFlyersConfig`.
-- **Skyray** (`Skyfish`, `School`): a small manta, in wedges of a dozen or so. **Moonfish**: a see-through bubble with a small
+- **Skyray** (`Skyfish`, `School`): a small manta, in packs of 12 to 16 that fly as one V, `skyraySpacing` apart: each follows the path the first one took, so a turn runs back through the pack; the V narrows where islands crowd it and closes up when one is lost. **Moonfish**: a see-through bubble with a small
   fish in it, in round clouds. A school swims a loop of its patch, turns from islands, and scatters from anything in
-  `#endoverhaul:skyfish_flee` (dragons, Wyrms) or when one is hit. Both are in `#endoverhaul:sky_prey`. Phantom Membrane, sometimes.
-- **What a school is for** (`Slipstream`): glide with three or more within 9 blocks and Skyrays push you on, Moonfish lift you.
-  The school closes in round a glider inside its patch.
+  `#endoverhaul:skyfish_flee` (dragons, Wyrms) or when one is hit. These and the Skylance are in `#endoverhaul:sky_prey`. Phantom Membrane, sometimes.
+- **The Moonfish plays** (Rowen 2026-12-22: "a more whimsical death effect and probably idle"): between swims it blows a
+  bubble of its own, rolls belly up, chases its streamers dizzy, or the small fish in it swims laps. Hurt past holding, it
+  hiccups up until it pops into a ring of little bubbles (`sky_bubble`); the small fish blinks, swims up and is a star.
+  Clips: `scripts/models/skyfish_moods.py`; film: `scripts/film.sh moonfish`.
+- **Skylance** (Rowen 2026-12-22: "maybe one more high and low fish type"): the high one. A silver blade with a long bill and a tall sail,
+  in ranks, commonest at the High Roost and the Wyrm Cradle.
+- **Gloamfish**: the low one. Small, near-black, with a pale lamp on a stalk; only in the deep void, only along its undertows. Glow Ink Sac, sometimes.
+- **What a school is for** (`Slipstream`): glide with three or more within 9 blocks and Skyrays push you on, Moonfish lift you,
+  Skylances push you on while you look up. Three Gloamfish slow a fall in the deep void, gliding or not.
+  It shows (Rowen, 2026-12-22: "give an effect so its obvious"): Skyrays give **Slipstream** and Moonfish **Buoyancy**, status effects that last
+  `carryTicks` past the school, and `client/CarryView` draws threads of light off your wingtips and theirs, or their bubbles streaming up
+  round you, with a sound as they take hold and, for Slipstream, a wider view (`carryView`).
+  A school lives its own life (Rowen: "the damn mentas just follow you"): it never turns after a glider. One flying its way
+  within `escortRange` it hurries along beside, on its own loop, for `companyTicks` 120 at most, then not again for `companyRest` 900.
+- **Migration** (`migration/`, config `migration`, Rowen 2026-12-22: "long distance migration patterns baked into the map so the
+  player can use those (for the rays) the fish can have shorter ones"). Routes come from the seed alone (`MigrationMap`), planned
+  off the server thread and bent clear of every island (`RouteFinder`, dynamic programming over places beside and over the line).
+  - *Flyways* (Skyrays): one east-west and one north-south line through every `flywayCell` 3072 square, for ever. Each runs one
+    way, its neighbours the other. The two of a square cross at a waypoint: over a Halo's Fixed Star, off a High Roost's rim, or
+    in the open; `flywayY` 398 there, dipping toward the islets between. Five skeins of 18-27 share each stretch.
+  - *Rounds* (Moonfish): a closed loop of 340 to 650 blocks round a group of islets, in most `roundCell` 640 squares with any.
+  - *Climbs* (Skylances): up to `climbs` 4 to each stretch of flyway, a loop of 340 to 590 blocks with its foot 9 blocks over an
+    islet and its head on the flyway, running the same way there. The way onto a flyway without rockets.
+  - *Undertows* (Gloamfish): in most `undertowCell` 384 squares with an open shoal, a loop of 240 to 560 blocks at about y -42 that comes
+    up over one shoal (`DeepAir`: the deep layer's own maths, no island overhead, clear of Tearspouts and the Hanging Waters). It
+    catches whoever falls into it (from `catchFall` 0.65 a tick, so a jump on the shoal is left alone) and bears them round until they land; sneak and it lets go, and for `wakeDepth` 26 blocks under it they fall gently, unhurt.
+  - *Schools*: where each is comes from the world's clock, so they travel unseen; `Migrations` brings one into the world 48 to
+    128 blocks from a player and lets it go at the ticking world's edge. Nothing is saved. They fall in beside a glider going their way.
+  - *The current*: within `currentRadius` a glider looking along it is pushed on (1.0 b/t on a flyway, about 20 blocks a
+    second: slower than rockets, but free), held at its height and drawn gently in. Skyrays by you push on to 1.5. Mounts are not carried.
+    Through a First-sight glass `client/MigrationView` draws all of it
+    as pale streaks; the bare eye gets only a small puff of wind now and then within `puffRange` 22 (Rowen 2026-12-22: "make sure migration
+    routes arent visible without first sight", "maybe some tiny effects ... but not the whole path"). `/endoverhaul locate migration` finds the nearest.
 - **Onlooker flocks**: one full-size eye and small ones (0.4 to 0.7) circling together. They keep experience like any Onlooker.
-- **Puffwisp drifts**: 30% have a giant, 5 to 9 times the size. It throws up what lands on it (sneak to sink through), spares
+- **Puffwisp drifts**: 6 to 10, the plain ones 0.5 to 1.3 in size, 75% with one or two giants (`giantChance`, `giantsMax`), 5 to 9 times the size. A giant throws up what lands on it (sneak to sink through) and any glider
+  who flies into its sac, still gliding (`glideBounce`, Rowen: "big jellys let you elyra bounce"; about 30 blocks up), spares
   the fall, and pops into 8 more Breath Gel. No lead, no breeding.
 - **Wandering Liths** (`lith/LithRoute`, `SkyRoutes`): the sky is cut into 448-block squares, most with one Lith, on a
   closed winding loop about 1100 to 1700 blocks round that calls at 2 to 5 islands and climbs over the rest. Planned from the
   seed alone, off the server thread. Ride it; brought down with a rider aboard, it lasts to its next island.
 
+## The Elder Aerie
+The High Roost's dungeon (Rowen 2026-12-22: "some structures or dungeons up in the sky are necessary", and of its three
+shapes "maybe all of those"). `skylayer/SkyAerie`, config `skyLayer.elderAerie`; one beside the main crag of every Roost by
+default, over a broken causeway, clear of the other crags, the thermals and the Eyrie. `/endoverhaul locate aerie`.
+- **Hanging Ribcage**: an elder's ribs hung under a crag. Its backbone is the stair: from tusks on the crag's top, or from
+  the causeway halfway down, past an urn nest and an egg nest to the great nest, whose vault stands in the elder's jaws.
+- **Hollow Crag**: a hall behind a mouth of teeth, ribs along its walls, eggs and urns in the back corners. A Driftvine
+  hangs down a shaft in the roof, under an arch of bone.
+- **Claw Crown**: an open nest in nine great claws, some broken, with bone bridges to six perches; two hold eggs and urns.
+
+The Trial Core stands in the great nest and the Trial Vault across from the way in. Themes `elder_aerie_alive` (Wyrms, gusts
+and updrafts) and `elder_aerie_quiet` (scavengers, falling bone); the Stormglass there is bright or dim with the domain. A
+Wyrm in a wave is provoked by the core (a calm one has a target and does nothing). It pays no Threshold Keys.
+The whole Aerie is worked out once as a small block volume and cached; each chunk writes its share. Everything in it stays
+above y 325, out of the storm's foot. `SkyAerieTest` walks each form from the main crag to its core, vault, eggs and urns.
+
 ## Not built yet
-The Elder Aerie and Starward Observatory dungeons, a First-sight map from the Halo, Wing Membrane shedding at the Roost,
+The Starward Observatory dungeon, a First-sight map from the Halo, Wing Membrane shedding at the Roost,
 Stormglass as a Wellkeeper ask / well offering, and seeing the Fixed Star through the veil with First-sight.
 
 ## Tests
 Unit: `SkyLayoutTest` (biomes by height, crags in their footprint and clear of the Eyrie, shapes stay in their chunk and in
-the sky band, all that hangs, stands or is poured on an island is held there, Halos only in the wild Wastes, an empty chunk costs nothing). `SkyRoutesTest` (loops are open air end to end and call at real ground). Game tests: `SkyLayerGameTests`, `SkyFlyersGameTests`. Smoke: the
+the sky band, all that hangs, stands or is poured on an island is held there, Halos only in the wild Wastes, an empty chunk costs nothing). `MigrationMapTest` (every route is open air, runs on from leg to leg and is the same each time). `SkyRoutesTest` (loops are open air end to end and call at real ground). Game tests: `SkyLayerGameTests`, `SkyFlyersGameTests`. Smoke: the
 sky layer check in `SmokeTest`. The dragons' sky: `SkyLifeGameTests`, and the slain-domain smoke check (a Wyrm in the sky is spared).
-Tour: `scripts/tour.sh skyx` (`skyx-life`: who a player finds in each sky biome; `skyx-fly`: skyfish, flocks, drifts and Liths up close; `skyx-dress`: what is on the islands).
+Tour: `scripts/tour.sh skyx` (`skyx-life`: who a player finds in each sky biome; `skyx-fly`: skyfish, flocks, drifts and Liths up close; `skyx-dress`: what is on the islands; `skyx-migrate`: the routes, their schools and a ride on one; `skyx-aerie`: the Elder Aerie in each form).

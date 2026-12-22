@@ -56,6 +56,30 @@ public final class ModBrewer {
     public static final DeferredItem<io.github.rowena151.endoverhaul.brewer.BrewerCageItem> BREWER_CAGE_ITEM = ITEMS.register("brewer_cage",
             () -> new io.github.rowena151.endoverhaul.brewer.BrewerCageItem(BREWER_CAGE.get(), new Item.Properties().stacksTo(16)));
 
+    /** A cauldron an Ingestor poured its culture into (Rowen 2026-12-22); no item: it breaks as a cauldron. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<io.github.rowena151.endoverhaul.brewer.CultureCauldronBlock> CULTURE_CAULDRON = BLOCKS.register("culture_cauldron",
+            () -> new io.github.rowena151.endoverhaul.brewer.CultureCauldronBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.CAULDRON)));
+    /** A Breathbloom an Ingestor poured its culture into; no item: it breaks as a Breathbloom. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<io.github.rowena151.endoverhaul.brewer.CultureBloomBlock> CULTURE_BLOOM = BLOCKS.register("culture_bloom",
+            () -> new io.github.rowena151.endoverhaul.brewer.CultureBloomBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_PURPLE).noCollission().instabreak().noOcclusion()
+                    .sound(net.minecraft.world.level.block.SoundType.SPORE_BLOSSOM).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)
+                    .lightLevel(s -> io.github.rowena151.endoverhaul.config.EndOverhaulConfig.bloomLight())));
+    public static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, EndOverhaul.MODID);
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<io.github.rowena151.endoverhaul.brewer.CultureCauldronBlockEntity>> CULTURE_CAULDRON_BE =
+            BLOCK_ENTITIES.register("culture_cauldron", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(
+                    io.github.rowena151.endoverhaul.brewer.CultureCauldronBlockEntity::new, CULTURE_CAULDRON.get(), CULTURE_BLOOM.get()).build(null));
+
+    public static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(EndOverhaul.MODID);
+    /** The ingredient a bottled culture is the liquid form of. */
+    public static final DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<net.minecraft.core.Holder<Item>>> CULTURE =
+            COMPONENTS.registerComponentType("culture", b -> b.persistent(net.minecraft.core.registries.BuiltInRegistries.ITEM.holderByNameCodec())
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.holderRegistry(Registries.ITEM)));
+    /** A brewing ingredient in liquid form: it brews as the real one. */
+    public static final DeferredItem<io.github.rowena151.endoverhaul.brewer.BottledCultureItem> BOTTLED_CULTURE = ITEMS.register("bottled_culture",
+            () -> new io.github.rowena151.endoverhaul.brewer.BottledCultureItem(new Item.Properties().stacksTo(16).craftRemainder(net.minecraft.world.item.Items.GLASS_BOTTLE)));
+
     public static final DeferredItem<PotionClumpItem> POTION_CLUMP = ITEMS.register("potion_clump", () -> new PotionClumpItem(new Item.Properties()));
     public static final DeferredItem<Item> BREWER_RESIDUE = ITEMS.register("brewer_residue", () -> new TooltipItem(new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> END_BREWER_SPAWN_EGG = ITEMS.register("end_brewer_spawn_egg",
@@ -73,6 +97,8 @@ public final class ModBrewer {
         BLOCKS.register(bus);
         ENTITIES.register(bus);
         ITEMS.register(bus);
+        BLOCK_ENTITIES.register(bus);
+        COMPONENTS.register(bus);
         SERIALIZERS.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> {
             e.put(END_BREWER.get(), EndBrewer.createAttributes().build());
@@ -80,7 +106,9 @@ public final class ModBrewer {
         });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.brewer.IngestorSpawner::onLevelTick);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.brewer.GroveBrewerSpawner::onLevelTick);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.brewing.RegisterBrewingRecipesEvent e) ->
-                e.getBuilder().addRecipe(ClumpBottlingRecipe.CONTAINER));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.brewing.RegisterBrewingRecipesEvent e) -> {
+            e.getBuilder().addRecipe(ClumpBottlingRecipe.CONTAINER);
+            e.getBuilder().addRecipe(io.github.rowena151.endoverhaul.brewer.Cultures.STAND);
+        });
     }
 }

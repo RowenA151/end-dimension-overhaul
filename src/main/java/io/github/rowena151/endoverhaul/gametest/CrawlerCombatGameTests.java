@@ -104,6 +104,39 @@ public final class CrawlerCombatGameTests {
         });
     }
 
+    /** Looked at from across the room it holds still; looked at too long, its nerve breaks and it comes on. */
+    @GameTest(template = "empty27", batch = "crawlerfights", timeoutTicks = 400)
+    public static void aStareHoldsTheSeamCrawlerForAWhile(GameTestHelper h) {
+        room(h);
+        Object[] s = new Object[2];
+        int[] held = {0}, loose = {0};
+        CaveGameTests.stepped(h, () -> CaveGameTests.lit(h, new BlockPos(6, 1, 6), false), () -> {
+            ServerPlayer p = h.makeMockServerPlayerInLevel();
+            p.setGameMode(GameType.SURVIVAL);
+            p.setInvulnerable(true);
+            p.moveTo(h.absoluteVec(new Vec3(11, 1, 6.5)));
+            SeamCrawler c = spawn(h, ModCaves.SEAM_CRAWLER.get(), 1.8, 6.5);
+            c.setPounceCooldown(100000);
+            c.setTarget(p);
+            s[0] = p;
+            s[1] = c;
+        }, t -> {
+            ServerPlayer p = (ServerPlayer) s[0];
+            SeamCrawler c = (SeamCrawler) s[1];
+            c.setTarget(p);
+            p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, c.getBoundingBox().getCenter());
+            p.setYHeadRot(p.getYRot());
+            if (c.isStaredDown()) {
+                held[0]++;
+                h.assertTrue(c.isFrozen() || c.distanceTo(p) < 3 || !c.onGround(), "it moves while it is stared down");
+            } else if (held[0] > 0 && !c.isFrozen()) loose[0]++;
+            h.assertTrue(held[0] >= CrawlerCombatConfig.gazeNerveTicks() - 5, "a stare held it only " + held[0] + " ticks");
+            // a mock player counts as creative, so its bite goal never walks up to one: only that it is free to is checked
+            h.assertTrue(loose[0] >= 10, "its nerve never broke: free to move for " + loose[0] + " ticks");
+            h.getLevel().getServer().getPlayerList().remove(p);
+        });
+    }
+
     @GameTest(template = "empty27", batch = "crawlerfights", timeoutTicks = 300)
     public static void aChimeCrawlerRingsBeforeItBursts(GameTestHelper h) {
         room(h);

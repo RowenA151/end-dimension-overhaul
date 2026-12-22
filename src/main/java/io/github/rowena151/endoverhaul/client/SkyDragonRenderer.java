@@ -7,14 +7,15 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /**
- * A sky dragon (docs/22): the wild dragon's model and clips at {@code skyLife.dragonScale}, in its own storm-dark hide.
- * It rolls into its turns and tips with its climb, and its eyes, heart plates and wing fingers glow as the other dragons' do.
+ * A Veilwing, the sky dragon (docs/22), at {@code skyLife.dragonScale}. It rolls into its turns and tips with its climb,
+ * and its eyes, wing fingers and the stars on its wings glow.
  */
 public class SkyDragonRenderer extends GeoEntityRenderer<SkyDragon> {
     public SkyDragonRenderer(EntityRendererProvider.Context ctx) {
-        super(ctx, new NamedGeoModel<>(SkyDragon.MODEL, SkyDragon.MODEL, "sky_dragon", false));
+        super(ctx, new NamedGeoModel<>(SkyDragon.MODEL));
         shadowRadius = 0.0F;
-        addRenderLayer(new GlowLayer<>(this, io.github.rowena151.endoverhaul.config.LookConfig.DRAGON_GLOW::get, true));
+        addRenderLayer(new GlowLayer<>(this, io.github.rowena151.endoverhaul.config.LookConfig.DRAGON_GLOW::get, true).flaring((d, partial) -> d.gathered(partial) * io.github.rowena151.endoverhaul.config.LookConfig.DRAGON_FLARE.f()));
+        addRenderLayer(new CatchLayer(this));
     }
 
     @Override

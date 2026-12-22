@@ -29,7 +29,7 @@ public final class SkyGround {
         int h = level.getHeight(type, x, z);
         int ceiling = SkyConfig.groundCeiling();
         if (h <= ceiling + 1 || !isEnd(level)) return h;
-        return scan(level, type, x, z, Math.min(h - 1, ceiling));
+        return top(level.getChunk(x >> 4, z >> 4), type, x & 15, z & 15, Math.min(h - 1, ceiling)) + 1;
     }
 
     /** As {@code level.getHeightmapPos(type, pos)}, ground below the veil. */
@@ -42,9 +42,21 @@ public final class SkyGround {
         int h = chunk.getHeight(type, lx, lz);
         int ceiling = SkyConfig.groundCeiling();
         if (h <= ceiling) return h;
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(chunk.getPos().getMinBlockX() + lx, Math.min(h - 1, ceiling), chunk.getPos().getMinBlockZ() + lz);
-        for (; p.getY() >= chunk.getMinBuildHeight(); p.move(0, -1, 0))
+        return top(chunk, type, lx, lz, Math.min(h - 1, ceiling));
+    }
+
+    /** The highest block at or under {@code from} that {@code type} counts, or one under the world's floor. */
+    private static int top(ChunkAccess chunk, Heightmap.Types type, int lx, int lz, int from) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(chunk.getPos().getMinBlockX() + lx, from, chunk.getPos().getMinBlockZ() + lz);
+        while (p.getY() >= chunk.getMinBuildHeight()) {
+            // A section with nothing in it is skipped whole: most of the way down from under the sky is air.
+            if (chunk.getSection(chunk.getSectionIndex(p.getY())).hasOnlyAir()) {
+                p.setY((p.getY() & ~15) - 1);
+                continue;
+            }
             if (type.isOpaque().test(chunk.getBlockState(p))) return p.getY();
+            p.move(0, -1, 0);
+        }
         return chunk.getMinBuildHeight() - 1;
     }
 
@@ -53,17 +65,10 @@ public final class SkyGround {
         return level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) > SkyConfig.groundCeiling() + 1 && isEnd(level);
     }
 
-    /** Whether End column (x, z) lies in a Halo, where a landing may stand on the rings (a Fixed Star lock lands there). */
+    /** Whether End column (x, z) lies in a Halo, where a landing may stand on the rings (a trip to a Fixed Star comes out there). */
     public static boolean haloLanding(net.minecraft.server.level.ServerLevel level, int x, int z) {
         if (level.dimension() != Level.END) return false;
         var lattice = io.github.rowena151.endoverhaul.lattice.EndLattice.get(level.getServer());
         return SkyLayout.haloAt(lattice, SkyConfig.layout(), x, z, 0) != null;
-    }
-
-    private static int scan(LevelReader level, Heightmap.Types type, int x, int z, int from) {
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, from, z);
-        for (; p.getY() >= level.getMinBuildHeight(); p.move(0, -1, 0))
-            if (type.isOpaque().test(level.getBlockState(p))) return p.getY() + 1;
-        return level.getMinBuildHeight();
     }
 }

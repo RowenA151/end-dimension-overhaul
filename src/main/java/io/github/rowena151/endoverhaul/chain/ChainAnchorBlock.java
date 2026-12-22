@@ -3,11 +3,11 @@ package io.github.rowena151.endoverhaul.chain;
 import com.mojang.serialization.MapCodec;
 import io.github.rowena151.endoverhaul.config.ChainConfig;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.Comparator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
@@ -26,8 +26,8 @@ import net.minecraft.world.phys.Vec3;
  * A Chain Anchor: the gold rune block a crystal tower's top becomes once its crystal is broken (dragon attacks, "Anchor +
  * Thrash"). Right-clicked with the dragon within {@code chains.anchorRange}, it shoots a chain at the dragon that holds
  * it low over the anchor for {@code chains.bindTicks}; then it is spent for {@code chains.anchorRecharge}. When the
- * dragon may be chained down at all is the dragon's to say ({@link ClusterDragon#canBeAnchored}). It cannot be mined: it
- * is part of the tower.
+ * dragon may be chained down at all is the dragon's to say ({@link ClusterDragon#canBeAnchored}). Mined, it drops
+ * nothing: it is part of the tower.
  */
 public class ChainAnchorBlock extends Block {
     public static final MapCodec<ChainAnchorBlock> CODEC = simpleCodec(ChainAnchorBlock::new);
@@ -79,7 +79,6 @@ public class ChainAnchorBlock extends Block {
         ChainShot.fire(level, ChainShot.Kind.ANCHOR, at.add(0, 0.6, 0), d, ChainConfig.anchorShotSpeed(), 0.0F, 0, pos);
         level.setBlock(pos, state.setValue(CHARGED, false), Block.UPDATE_ALL);
         level.scheduleTick(pos, state.getBlock(), ChainConfig.anchorRecharge());
-        level.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 1.0F, 0.6F);
         return true;
     }
 
@@ -87,7 +86,7 @@ public class ChainAnchorBlock extends Block {
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!state.getValue(CHARGED)) {
             level.setBlock(pos, state.setValue(CHARGED, true), Block.UPDATE_ALL);
-            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.2F, 0.8F);
+            level.playSound(null, pos, ModSounds.CHAIN_ANCHOR_READY.get(), SoundSource.BLOCKS, 1.2F, 1.0F);
         }
     }
 
