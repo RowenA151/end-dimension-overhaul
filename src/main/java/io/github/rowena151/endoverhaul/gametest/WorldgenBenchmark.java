@@ -5,6 +5,9 @@ import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.terrain.DeepLayer;
 import io.github.rowena151.endoverhaul.worldgen.DeepLayerDensity;
+import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
+import io.github.rowena151.endoverhaul.under.UnderBiomes;
+import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -20,8 +23,8 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 /**
  * The world-gen benchmark (perf pass, 2026-12-21): run with {@code ./gradlew runSmokeTest -PsmokeOnly=benchmark}.
- * Generates a fixed set of fresh chunks in six areas (a domain, the Wastes, an Inverted Shelf patch, the deep layer,
- * a Ribbon region, lifted islands) one status at a time on the server thread, logging ms a chunk per status, then
+ * Generates a fixed set of fresh chunks in up to eleven areas (a domain, the Wastes, an Inverted Shelf patch, the deep layer,
+ * a Ribbon region, lifted islands; and since Dec 22 four kinds of hollow and a free-standing arena) one status at a time on the server thread, logging ms a chunk per status, then
  * generates another fixed block of chunks per area all at once (the worker pool in parallel, as C2ME would) for
  * throughput. It logs a hash of every block and biome of the inner chunks after CARVERS (the noise, surface and
  * carvers: fully deterministic) and after FULL (features too), so an optimisation can prove it leaves the world
@@ -67,6 +70,23 @@ final class WorldgenBenchmark {
             names.add("lifted");
             spots.add(new int[] {lift[0] - 300, lift[1] - 300});
         }
+        // Dec 22: a chamber of each hollow kind, and a free-standing arena, each in the middle of its block of chunks (the
+        // second nearest in the middle of the parallel block)
+        List<int[]> second = new ArrayList<>();
+        for (int i = 0; i < spots.size(); i++) second.add(null);
+        for (String kind : List.of(UnderBiomes.HEART_HOLLOW, UnderBiomes.LANTERN_HOLLOW, UnderBiomes.CRYSTAL_HOLLOW, UnderBiomes.WEEPING_GROTTO)) {
+            List<int[]> two = hollows(l, kind);
+            if (two.size() < 2) continue;
+            names.add(kind.substring(kind.indexOf(':') + 1));
+            spots.add(new int[] {two.get(0)[0] - N * 8, two.get(0)[1] - N * 8});
+            second.add(new int[] {two.get(1)[0] - P * 8, two.get(1)[1] - P * 8});
+        }
+        List<int[]> arenas = arenas(l, c0.centerX() * e, c0.centerZ() * e);
+        if (arenas.size() > 1) {
+            names.add("arena");
+            spots.add(new int[] {arenas.get(0)[0] - N * 8, arenas.get(0)[1] - N * 8});
+            second.add(new int[] {arenas.get(1)[0] - P * 8, arenas.get(1)[1] - P * 8});
+        }
         double[] totals = new double[STAGES.length];
         double parTotal = 0;
         for (int a = 0; a < spots.size(); a++) {
@@ -89,7 +109,7 @@ final class WorldgenBenchmark {
             }
             long fullHash = hash(end, cx0, cz0);
             // parallel: a fresh P x P block well clear of the staged one, all requested at once
-            int px = cx0 + 40, pz = cz0 + 40;
+            int px = second.get(a) == null ? cx0 + 40 : second.get(a)[0] >> 4, pz = second.get(a) == null ? cz0 + 40 : second.get(a)[1] >> 4;
             double par = parallel(end, px, pz);
             parTotal += par;
             StringBuilder sb = new StringBuilder();
@@ -107,6 +127,44 @@ final class WorldgenBenchmark {
         }
         EndOverhaul.LOGGER.info("BENCH mean over {} areas: staged ms/chunk {}| sum {} | parallel {} ms/chunk", spots.size(), sb,
                 String.format("%.2f", sum), String.format("%.2f", parTotal / spots.size()));
+    }
+
+    /** The two sites of a hollow kind nearest the spawn Eyrie (their middles). */
+    private static List<int[]> hollows(ClusterLattice l, String id) {
+        var sites = CaveBiomeDensity.sites(l);
+        int k = -1;
+        for (int i = 0; i < sites.kinds().size(); i++) if (sites.kinds().get(i).id().equals(id)) k = i;
+        List<int[]> out = new ArrayList<>();
+        if (k < 0) return out;
+        Cluster c0 = l.cluster(0, 0);
+        int e = l.settings().endScale(), cell = sites.kinds().get(k).cell();
+        int ox = Math.floorDiv(c0.centerX() * e, cell), oz = Math.floorDiv(c0.centerZ() * e, cell);
+        for (int r = 0; r < 60 && out.size() < 2; r++)
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    var s = sites.site(k, ox + dx, oz + dz);
+                    if (s != null) out.add(new int[] {s.x(), s.z()});
+                }
+        return out;
+    }
+
+    /** The free-standing arenas nearest the spawn Eyrie, and how long planning a fresh square of them takes (logged). */
+    private static List<int[]> arenas(ClusterLattice l, double x, double z) {
+        List<int[]> out = new ArrayList<>();
+        for (var s : WildDungeonSites.near(l, x, z, 6000)) out.add(new int[] {s.x(), s.z()});
+        double worst = 0, all = 0;
+        int n = 40;
+        for (int i = 0; i < n; i++) {
+            long t0 = System.nanoTime();
+            WildDungeonSites.site(l, 500 + i, -300);
+            double ms = (System.nanoTime() - t0) / 1e6;
+            worst = Math.max(worst, ms);
+            all += ms;
+        }
+        EndOverhaul.LOGGER.info("BENCH arenas at {}: planning a square {} ms, worst {} ms ({} squares)", out.stream().limit(2).map(java.util.Arrays::toString).toList(),
+                String.format("%.2f", all / n), String.format("%.2f", worst), n);
+        return out;
     }
 
     /** A deep slab near the spawn Eyrie, or null. */

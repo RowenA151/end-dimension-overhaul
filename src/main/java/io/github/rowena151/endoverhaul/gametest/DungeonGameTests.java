@@ -297,6 +297,11 @@ public class DungeonGameTests {
         Vec3 v = on.getDeltaMovement();
         h.assertTrue(v.z < -0.5 && v.y > 0, "the caught player was pushed " + v + ", not away from the core");
         h.assertTrue(off.getDeltaMovement().lengthSqr() < 1.0e-6, "a player off the beam's line was pushed " + off.getDeltaMovement());
+        // over the drawn wall of light, and past the ends of the drawn lane: not caught
+        on.teleportTo(c.getX() + 2.5, c.getY() + DungeonConfig.beamHeight() + 0.2, c.getZ() - 2.5);
+        off.teleportTo(c.getX() + 9.6, c.getY(), c.getZ() - 2.5);
+        hit = io.github.rowena151.endoverhaul.dungeon.DungeonHazards.fire(l, c, beam, java.util.List.of(on, off));
+        h.assertTrue(hit == 0, "the beam caught " + hit + " players outside the light it shows");
         for (ServerPlayer q : new ServerPlayer[] {on, off}) l.getServer().getPlayerList().remove(q);
         h.succeed();
     }
@@ -323,7 +328,7 @@ public class DungeonGameTests {
         p.setData(ModDungeons.FIRST_KEY_GIVEN.get(), Boolean.TRUE);
         int lines = 0;
         for (int i = 0; i < 1500; i++)
-            for (ItemStack s : TrialVaultBlockEntity.rewards(h.getLevel(), h.absolutePos(VAULT), p, "endoverhaul:fallen_spire_quiet", false))
+            for (ItemStack s : TrialVaultBlockEntity.rewards(h.getLevel(), h.absolutePos(VAULT), p, "endoverhaul:fallen_spire_quiet", false, true))
                 if (s.is(io.github.rowena151.endoverhaul.registry.ModSwingline.SWINGLINE.get())) lines++;
         double want = io.github.rowena151.endoverhaul.config.SwinglineConfig.vaultChance() * 1500;
         h.assertTrue(want <= 0 || (lines > 0 && lines < want * 3 + 5), "1500 Trial Vault openings paid " + lines + " Swinglines (about " + want + " expected)");
@@ -375,6 +380,104 @@ public class DungeonGameTests {
             h.assertTrue(twin == null, style + " is built of just what " + twin + " is");
         }
         h.succeed();
+    }
+
+    /** A free-standing arena pays its loot but never a Threshold Key, and leaves the first-clear key to be earned past a gate. */
+    @GameTest(template = "empty27", batch = "dungeon_wild_keys", timeoutTicks = 100)
+    public static void aFreeStandingArenaPaysNoThresholdKey(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        p.setData(ModDungeons.FIRST_KEY_GIVEN.get(), Boolean.FALSE);
+        TrialCoreBlockEntity core = core(h);
+        h.assertTrue(core.paysKeys(), "a gate dungeon's core pays no keys");
+        core.setWild();
+        var vault = (TrialVaultBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(VAULT));
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY), "the core did not start a run");
+        for (int wave = 0; wave < 3; wave++) core.waveDown(h.getLevel(), h.getLevel().getGameTime(), DungeonConfig.rules());
+        h.assertTrue(vault.owes(p.getUUID()), "the free-standing arena's vault owes its fighter nothing");
+        h.assertTrue(core.run().onCooldown(p.getUUID(), h.getLevel().getGameTime()), "the clear did not spend the arena for its fighter");
+        h.assertTrue(vault.open(p), "the vault did not open");
+        int paid = 0;
+        for (int i = 0; i < 200; i++) // the loot tables' own chance keys too, keyed runs included
+            for (ItemStack s : TrialVaultBlockEntity.rewards(h.getLevel(), h.absolutePos(VAULT), p, core.theme(), true, core.paysKeys())) {
+                h.assertFalse(DungeonKeys.opensDragonPortal(s), "a free-standing arena paid " + s);
+                paid++;
+            }
+        h.assertTrue(paid > 200, "the free-standing arena pays next to nothing: " + paid);
+        h.assertFalse(p.getData(ModDungeons.FIRST_KEY_GIVEN.get()), "a free-standing arena used up the first-clear key");
+        for (Entity e : h.getLevel().getEntitiesOfClass(Entity.class, new AABB(h.absolutePos(CORE)).inflate(16), x -> x instanceof ItemEntity || x.getTags().contains(TrialCoreBlockEntity.MOB_TAG))) e.discard();
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
+    /**
+     * A Trial Core outlives its chunk: saved, unloaded and read back from disk, both from a finished chunk and from one saved
+     * half made (which hands its block entities over only as the chunk starts to tick), it keeps its ground, its cooldowns
+     * and its arena's kind, and runs.
+     */
+    @GameTest(template = "empty5", batch = "dungeon_reload", timeoutTicks = 4000)
+    public static void aTrialCoreKeepsAndRunsAfterItsChunkIsReloaded(GameTestHelper h) {
+        var l = h.getLevel();
+        var cs = l.getChunkSource();
+        var o = new net.minecraft.world.level.ChunkPos(h.absolutePos(BlockPos.ZERO));
+        // far from every test's chunks, and from each other
+        var done = new net.minecraft.world.level.ChunkPos(o.x + 400, o.z + 400);
+        var half = new net.minecraft.world.level.ChunkPos(o.x + 440, o.z + 400);
+        java.util.UUID spent = java.util.UUID.randomUUID();
+        int y = 100;
+        BlockPos a = done.getBlockAt(8, y, 8), b = half.getBlockAt(8, y, 8);
+        var core = ModDungeons.TRIAL_CORE.get().defaultBlockState();
+        // the finished chunk
+        l.getChunk(done.x, done.z);
+        l.setBlock(a, core, 3);
+        // the half-made one: the block and its entity as an arena's piece leaves them, before its chunk's features ran
+        var proto = cs.getChunk(half.x, half.z, net.minecraft.world.level.chunk.status.ChunkStatus.CARVERS, true);
+        h.assertTrue(proto instanceof net.minecraft.world.level.chunk.ProtoChunk, "no half-made chunk to save, but " + proto);
+        proto.setBlockState(b, core, false);
+        var fresh = new TrialCoreBlockEntity(b, core);
+        proto.setBlockEntity(fresh);
+        proto.setUnsaved(true);
+        TrialCoreBlockEntity[] was = {(TrialCoreBlockEntity) l.getBlockEntity(a), fresh};
+        for (TrialCoreBlockEntity be : was) {
+            be.setGround("endoverhaul:end_wastes");
+            be.setWild();
+            be.run().restore(TrialRun.Phase.IDLE, 0, 0, 0, 0, false, java.util.Set.of(), java.util.Map.of(spent, l.getGameTime() + 1_000_000));
+            be.setChanged();
+        }
+        BlockPos[] at = {a, b};
+        h.startSequence().thenIdle(200).thenExecute(() -> {
+            // read back but not ticking yet, as the smoke test's scans see a chunk
+            var early = l.getChunk(half.x, half.z);
+            EndOverhaul.LOGGER.info("half-made chunk read back, before it ticks: core in its block entities {}, waiting as saved data {}",
+                    early.getBlockEntities().containsKey(b), early.getBlockEntityNbt(b) != null);
+            for (BlockPos q : at) l.setChunkForced(q.getX() >> 4, q.getZ() >> 4, true);
+            long deadline = System.nanoTime() + 60_000_000_000L;
+            for (BlockPos q : at)
+                while (!l.isPositionEntityTicking(q) && System.nanoTime() < deadline) if (!cs.pollTask()) java.util.concurrent.locks.LockSupport.parkNanos(100_000L);
+        }).thenIdle(5).thenExecute(() -> {
+            for (int i = 0; i < 2; i++) {
+                String which = i == 0 ? "the finished chunk's core" : "the half-made chunk's core";
+                h.assertTrue(l.getBlockState(at[i]).is(ModDungeons.TRIAL_CORE.get()), which + " is gone");
+                // straight from the chunk's own list, which is what ticks and draws: nothing asks for it by place first
+                var held = l.getChunkAt(at[i]).getBlockEntities().get(at[i]);
+                h.assertTrue(held instanceof TrialCoreBlockEntity, which + " came back with no block entity: " + held);
+                var be = (TrialCoreBlockEntity) held;
+                h.assertTrue(be != was[i], which + " never left memory: nothing was reloaded");
+                h.assertTrue("endoverhaul:end_wastes".equals(be.ground()) && !be.paysKeys(), which + " forgot its arena: " + be.ground());
+                long now = l.getGameTime();
+                h.assertTrue(be.run().onCooldown(spent, now) && !be.run().canStart(spent, now), which + " forgot who has spent it");
+                ServerPlayer p = h.makeMockServerPlayerInLevel();
+                p.setGameMode(GameType.SURVIVAL);
+                p.moveTo(at[i].getX() + 0.5, at[i].getY() + 1, at[i].getZ() + 2.5, 0, 0);
+                h.assertTrue(be.tryStart(p, ItemStack.EMPTY), which + " does not start a run");
+                h.assertTrue(be.run().phase() == TrialRun.Phase.ACTIVE && !be.liveMobs().isEmpty() && be.theme().startsWith("endoverhaul:fallen_spire"),
+                        which + " runs " + be.theme() + " with " + be.liveMobs().size() + " creatures");
+                be.liveMobs().forEach(Entity::discard);
+                l.getServer().getPlayerList().remove(p);
+                l.removeBlock(at[i], false);
+                l.setChunkForced(at[i].getX() >> 4, at[i].getZ() >> 4, false);
+            }
+        }).thenSucceed();
     }
 
     private static void arenaOver(GameTestHelper h, long seed) {

@@ -48,6 +48,7 @@ public final class WildDungeonSmoke {
                     + end.getChunk(s.chunkX(), s.chunkZ()).getAllStarts().entrySet().stream().map(x -> end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
                             .getKey(x.getKey()) + (x.getValue().isValid() ? " " + x.getValue().getBoundingBox() : " invalid")).toList());
             require(core.ground().equals(s.style().ground()), "the arena " + at + " has the ground " + core.ground());
+            require(!core.paysKeys(), "the free-standing arena " + at + " pays Threshold Keys");
             require(core.nearestVault(end) != null, "no Trial Vault by the core of " + at);
             for (double u = 0.05; u < 1; u += 0.1) {
                 var t = core.pickTheme(end, u);

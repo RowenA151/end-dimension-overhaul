@@ -76,10 +76,9 @@ public final class WildDungeonSites {
         if (CACHE.size() > 8192) CACHE.clear();
         Key k = new Key(l, i, j);
         Optional<Site> s = CACHE.get(k);
-        if (s != null) return s;
-        s = Optional.ofNullable(find(l, i, j));
-        Optional<Site> was = CACHE.putIfAbsent(k, s);
-        return was != null ? was : s;
+        // planned once: under parallel world gen a new square's first chunks all ask at the same moment, and the others wait
+        // for the one that plans it (find never comes back here) rather than each spending the same 11 ms
+        return s != null ? s : CACHE.computeIfAbsent(k, q -> Optional.ofNullable(find(l, i, j)));
     }
 
     /** The arena whose middle lies in End chunk (cx, cz), if any. */

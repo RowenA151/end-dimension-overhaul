@@ -64,6 +64,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
     private List<String> caves;
     /** The biome id of the ground world gen dressed this arena for ("": the wayfarers' ruin), or null for a core placed otherwise. */
     private String ground;
+    /** Whether this is a free-standing arena's core, whose vault pays no Threshold Keys ({@code dungeons.wildPaysKeys}). */
+    private boolean wild;
 
     public TrialCoreBlockEntity(BlockPos pos, BlockState state) {
         super(ModDungeons.TRIAL_CORE_ENTITY.get(), pos, state);
@@ -164,6 +166,17 @@ public class TrialCoreBlockEntity extends BlockEntity {
     public void setGround(String biome) {
         ground = biome;
         setChanged();
+    }
+
+    /** World gen: this arena stands free, with no satellite's gate to it. */
+    public void setWild() {
+        wild = true;
+        setChanged();
+    }
+
+    /** Whether a clear here may pay Threshold Keys. */
+    public boolean paysKeys() {
+        return !wild || DungeonConfig.wildPaysKeys();
     }
 
     /** The ground this arena was dressed for, or null. */
@@ -274,7 +287,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
             pay(sl, owed);
             for (UUID f : run.fighters()) {
                 if (sl.getPlayerByUUID(f) instanceof ServerPlayer p)
-                    p.sendSystemMessage(Component.translatable(owed.contains(f) ? "message.endoverhaul.dungeon.cleared" : "message.endoverhaul.dungeon.cleared_cooldown"));
+                    p.sendSystemMessage(Component.translatable(!owed.contains(f) ? "message.endoverhaul.dungeon.cleared_cooldown"
+                            : paysKeys() ? "message.endoverhaul.dungeon.cleared" : "message.endoverhaul.dungeon.cleared_wild"));
             }
         } else if (o == TrialRun.Outcome.FAILED) {
             failed(sl);
@@ -307,12 +321,12 @@ public class TrialCoreBlockEntity extends BlockEntity {
         if (owed.isEmpty()) return;
         TrialVaultBlockEntity vault = nearestVault(sl);
         if (vault != null) {
-            vault.owe(owed, theme, run.keyed());
+            vault.owe(owed, theme, run.keyed(), paysKeys());
             return;
         }
         for (UUID id : owed)
             if (sl.getPlayerByUUID(id) instanceof ServerPlayer p)
-                TrialVaultBlockEntity.eject(sl, worldPosition, Direction.UP, TrialVaultBlockEntity.rewards(sl, worldPosition, p, theme, run.keyed()));
+                TrialVaultBlockEntity.eject(sl, worldPosition, Direction.UP, TrialVaultBlockEntity.rewards(sl, worldPosition, p, theme, run.keyed(), paysKeys()));
     }
 
     /** The Trial Vault nearest the core within {@code dungeons.vaultSearch}, or null. */
@@ -507,6 +521,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         tag.putBoolean("keyed", run.keyed());
         tag.putString("theme", theme);
         if (ground != null) tag.putString("ground", ground);
+        tag.putBoolean("wild", wild);
         tag.putLong("nextWaveAt", nextWaveAt);
         tag.putLong("lastFighterSeen", lastFighterSeen);
         ListTag f = new ListTag();
@@ -533,6 +548,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
             return;
         }
         ground = tag.contains("ground") ? tag.getString("ground") : null;
+        wild = tag.getBoolean("wild");
         TrialRun.Phase phase;
         try {
             phase = TrialRun.Phase.valueOf(tag.getString("phase"));

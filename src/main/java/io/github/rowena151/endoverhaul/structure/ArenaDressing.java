@@ -73,6 +73,11 @@ final class ArenaDressing {
         return s.hasProperty(RotatedPillarBlock.AXIS) ? s.setValue(RotatedPillarBlock.AXIS, a) : s;
     }
 
+    /** The abyss-cyan lamp of the dark looks. */
+    private static BlockState glow() {
+        return b(ModTearPond.TEAL_FROGLIGHT.get());
+    }
+
     /** Pith as world gen's own (it must not count as placed by a player). */
     private static BlockState pith(Block block, Direction.Axis a) {
         return axis(b(block), a);
@@ -145,12 +150,15 @@ final class ArenaDressing {
             case LONG_ROAD -> Math.abs(across) < 2.5 ? (((int) Math.floor(along)) % 4 == 0 ? b(ModEndStone.CHISELED_END_STONE_BRICKS.get()) : b(Blocks.END_STONE_BRICKS))
                     : Math.abs(across) < 3.5 ? b(Blocks.PURPUR_BLOCK) : d < 3.6 ? b(Blocks.END_STONE_BRICKS) : b(ModEndStone.END_COBBLESTONE.get());
             // plates of the forge: slate in an obsidian grid, a star of crying obsidian out from the core
-            case CHAIN_FORGE -> d > 2 && d < 9.6 && (x == 0 || z == 0) ? b(Blocks.CRYING_OBSIDIAN) : Math.floorMod(x, 4) == 2 || Math.floorMod(z, 4) == 2 ? b(Blocks.OBSIDIAN) : null;
+            // with cyan lamps sunk where its lines cross
+            case CHAIN_FORGE -> d > 5.5 && d < 7 && Math.floorMod(x, 4) == 2 && Math.floorMod(z, 4) == 2 ? glow() : d > 2 && d < 9.6 && (x == 0 || z == 0) ? b(Blocks.CRYING_OBSIDIAN) : Math.floorMod(x, 4) == 2 || Math.floorMod(z, 4) == 2 ? b(Blocks.OBSIDIAN) : null;
             // facets, not rings
             case CHIME_WARREN -> d < 3.6 ? null : Math.floorMod((int) Math.floor(along * 0.6 + Math.abs(across) * 0.5 + 40), 5) == 0 ? b(Blocks.AMETHYST_BLOCK) : b(Blocks.CALCITE);
             case HIVE_SPIRE -> d < 3.6 ? null : hex(x, z) ? b(ModShelf.SHELF_CRYSTAL.get()) : b(Blocks.PURPUR_BLOCK);
             case SPOREHALL -> d < 3.6 ? null : p.patches(x, z, 3.0, 1700) < 0.5 ? b(Blocks.MYCELIUM) : b(ModGround.CHORUS_LOAM.get());
             case FALLEN_SPIRE -> d > 3.6 && Math.abs(d - 7) >= 0.5 && (Math.floorMod(x, 6) < 3) == (Math.floorMod(z, 6) < 3) ? b(ModEndStone.CHISELED_END_STONE_BRICKS.get()) : null;
+            // a ring of cyan lamps in the floor, as though the sea still shone up through it
+            case DROWNED_CURTAIN -> Math.abs(d - 7) < 0.5 && Math.abs(Math.sin(t * 4)) < 0.075 ? glow() : null;
             case UPTURNED -> d > 3.6 && Math.abs(d - 7) >= 0.5 ? (p.patches(x, z, 3.5, 1701) < 0.4 ? b(Blocks.PURPUR_BLOCK) : b(ModShelf.SUSPENDED_END_STONE.get())) : null;
             default -> null;
         };
@@ -460,7 +468,9 @@ final class ArenaDressing {
                         boolean corner = dx != 0 && dz != 0;
                         column(px + dx, pz + dz, 1, corner ? 3 : dx == 0 && dz == 0 ? h : Math.min(h, 7), corner ? slate : ob);
                     }
-                if (!broken) put(px, h, pz, cry);
+                // a beacon on each post, seen from the next island: a broken one burns lower
+                put(px, h, pz, glow());
+                if (!broken) put(px, h - 1, pz, cry);
                 put(px - x * 1, 4, pz - z * 1, cry);
             }
             // the chain in to the ring, sagging; from a broken post it hangs loose
@@ -483,7 +493,7 @@ final class ArenaDressing {
             for (int dz = -2; dz <= 2; dz++) {
                 if (Math.max(Math.abs(dx), Math.abs(dz)) != 2) continue;
                 boolean corner = Math.abs(dx) == 2 && Math.abs(dz) == 2;
-                put(dx, ring, dz, corner ? cry : ob);
+                put(dx, ring, dz, corner ? glow() : ob);
                 if (corner) {
                     put(dx, ring - 1, dz, b(Blocks.SOUL_LANTERN).setValue(LanternBlock.HANGING, true));
                     chain(dx, dz, top, ring + 1);
@@ -552,6 +562,10 @@ final class ArenaDressing {
             // ribs in to the hub
             for (int n = 0; n < 24; n++) {
                 int[] c = polar(a, 12.5 - n * 0.5);
+                if (n == 0) { // a lamp in each post, under the crown and at its foot
+                    put(q[0], y - 1, q[1], glow());
+                    put(q[0], 3, q[1], glow());
+                }
                 put(c[0], y + (n > 14 ? 1 : 0), c[1], axis(slate, Math.abs(Math.cos(a)) > 0.7 ? Direction.Axis.X : Direction.Axis.Z));
             }
         }
@@ -562,7 +576,8 @@ final class ArenaDressing {
                 boolean crown = Math.abs(d - rr) < 0.9, hub = d < 2.3;
                 if (!crown && !hub) continue;
                 int cy = hub ? y + 1 : y;
-                put(x, cy, z, p.rand(2800 + x * 37 + z * 101) < 0.45 ? mat : slate);
+                boolean lamp = hub ? d < 1.2 : Math.abs(d - rr) < 0.5 && Math.abs(Math.sin(t * 6)) < 0.2 && lamp(2790 + (int) Math.round(t * 6 / Math.PI));
+                put(x, cy, z, lamp ? glow() : p.rand(2800 + x * 37 + z * 101) < 0.45 ? mat : slate);
                 double drape = p.patches(x, z, 2.2, 2801);
                 // the curtain is drawn back over the way in
                 double way = turn(t, back + Math.PI);

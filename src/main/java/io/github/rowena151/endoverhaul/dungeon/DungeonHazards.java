@@ -52,7 +52,7 @@ public final class DungeonHazards {
         }
     }
 
-    /** One pushing beam: a line through the arena (ends {@code a}, {@code b} at floor height) that fires at {@code firesAt}. */
+    /** One pushing beam: a line through the arena (ends {@code a}, {@code b} at floor height, where fighters' feet are) that fires at {@code firesAt}. */
     public record Beam(Vec3 a, Vec3 b, long firesAt) {}
 
     /** Beams that have fired and are still drawn (firing tick on each). */
@@ -195,8 +195,8 @@ public final class DungeonHazards {
             int arena = DungeonConfig.arenaRadius();
             for (int i = 0; i < kind.beams(); i++) {
                 double ang = sl.random.nextDouble() * Math.PI, off = (sl.random.nextDouble() * 2 - 1) * DungeonConfig.beamOffset() * arena;
-                Vec3 c = Vec3.atBottomCenterOf(core.above()).add(-Math.sin(ang) * off, 0, Math.cos(ang) * off);
-                Vec3 along = new Vec3(Math.cos(ang), 0, Math.sin(ang)).scale(arena);
+                Vec3 c = Vec3.atBottomCenterOf(core).add(-Math.sin(ang) * off, 0, Math.cos(ang) * off);
+                Vec3 along = new Vec3(Math.cos(ang), 0, Math.sin(ang)).scale(Math.min(arena, halfLength(off)));
                 aim(sl, c.subtract(along), c.add(along), DungeonConfig.beamWarnTicks());
             }
             nextBeamAt = now + DungeonConfig.beamWarnTicks() + DungeonConfig.beamIntervalTicks();
@@ -209,6 +209,12 @@ public final class DungeonHazards {
             return true;
         });
         if (fired.removeIf(b -> now > b.firesAt() + DungeonConfig.beamShowTicks() + 20)) changed = true;
+    }
+
+    /** Half the length of a beam that passes {@code off} blocks from the core: the stretch over the arena's floor, where it is drawn and where it catches. */
+    public static double halfLength(double off) {
+        double reach = DungeonConfig.islandRadius() + 1.0;
+        return Math.sqrt(Math.max(1, reach * reach - off * off));
     }
 
     /** Whether {@code p} stands on the trap at {@code mid}. */
@@ -241,7 +247,9 @@ public final class DungeonHazards {
         for (ServerPlayer p : players) {
             if (!hazardous(p)) continue;
             double[] push = push(b.a().x, b.a().z, b.b().x, b.b().z, p.getX(), p.getZ(), centre.x, centre.z, w);
-            if (push == null || Math.abs(p.getY() - b.a().y) > 3) continue;
+            // as tall as it is drawn, and a step down off the floor
+            double up = p.getY() - b.a().y;
+            if (push == null || up < -1.1 || up > DungeonConfig.beamHeight()) continue;
             p.push(push[0] * DungeonConfig.beamPush(), DungeonConfig.beamLift(), push[1] * DungeonConfig.beamPush());
             p.hurtMarked = true;
             hit++;

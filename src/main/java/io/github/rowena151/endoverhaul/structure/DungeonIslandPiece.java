@@ -379,7 +379,10 @@ public class DungeonIslandPiece extends BuildPiece {
         for (int x = -1; x <= 1; x++)
             for (int z = -1; z <= 1; z++) set(x, 0, z, accent);
         set(0, 1, 0, ModDungeons.TRIAL_CORE.get().defaultBlockState());
-        if (inClip(0, 1, 0) && level.getBlockEntity(at(0, 1, 0)) instanceof io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity core) core.setGround(style.ground());
+        if (inClip(0, 1, 0) && level.getBlockEntity(at(0, 1, 0)) instanceof io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity core) {
+            core.setGround(style.ground());
+            if (pair == null) core.setWild();
+        }
         // The vault across the floor from the gate, facing the core.
         int[] v = vaultSpot(gateX, gateZ);
         Direction face = Math.abs(v[0]) >= Math.abs(v[1]) ? (v[0] > 0 ? Direction.WEST : Direction.EAST) : (v[1] > 0 ? Direction.NORTH : Direction.SOUTH);

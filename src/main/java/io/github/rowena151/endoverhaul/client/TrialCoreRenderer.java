@@ -117,7 +117,7 @@ public final class TrialCoreRenderer implements BlockEntityRenderer<TrialCoreBlo
         if (l == null || f < -0.5F || f >= 1) return;
         float left = 1 - Math.max(0, f), w = (float) DungeonConfig.beamWidth() * (0.35F + 0.65F * left), y = l.y + 0.04F;
         l.strip(c, m, y, -w, w, CYAN, 0.9F * left);
-        for (float v : new float[] {-w, -w / 2, 0, w / 2, w}) l.wall(c, m, y, v, 2.6F * (0.6F + 0.4F * left), v == 0 ? ICE : CYAN, 0.85F * left);
+        for (float v : new float[] {-w, -w / 2, 0, w / 2, w}) l.wall(c, m, y, v, (float) DungeonConfig.beamHeight() * (0.6F + 0.4F * left), v == 0 ? ICE : CYAN, 0.85F * left);
         l.wall2(c, m, l.y + 1.1F, 0, 0.45F * left, ICE, left);
     }
 
@@ -127,8 +127,8 @@ public final class TrialCoreRenderer implements BlockEntityRenderer<TrialCoreBlo
             double dx = b.b().x - b.a().x, dz = b.b().z - b.a().z, len = Math.hypot(dx, dz);
             if (len < 0.01) return null;
             double ux = dx / len, uz = dz / len, ax = b.a().x - o.x - 0.5, az = b.a().z - o.z - 0.5;
-            double foot = -(ax * ux + az * uz), fx = ax + ux * foot, fz = az + uz * foot, reach = DungeonConfig.islandRadius() + 1.0;
-            double off = fx * -uz + fz * ux, half = Math.sqrt(Math.max(1, reach * reach - off * off));
+            double foot = -(ax * ux + az * uz), fx = ax + ux * foot, fz = az + uz * foot;
+            double off = fx * -uz + fz * ux, half = DungeonHazards.halfLength(off);
             // the core stands on the floor: its own y is where fighters' feet are
             return new Line((float) fx + 0.5F, 0, (float) fz + 0.5F, (float) ux, (float) uz, (float) Math.max(-half, -foot), (float) Math.min(half, len - foot), (float) off);
         }
@@ -220,7 +220,7 @@ public final class TrialCoreRenderer implements BlockEntityRenderer<TrialCoreBlo
 
     @Override
     public boolean shouldRenderOffScreen(TrialCoreBlockEntity core) {
-        return !core.hazards().traps().isEmpty() || !core.hazards().beams().isEmpty();
+        return !core.hazards().traps().isEmpty() || !core.hazards().beams().isEmpty() || !core.hazards().fired().isEmpty();
     }
 
     @Override
