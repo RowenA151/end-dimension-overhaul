@@ -102,7 +102,7 @@ const CH = [
     ['A living Eyrie','Something rises by the Roost while its dragon is calm. Step in and it lifts you to just under the veil. Once you have killed a dragon it takes you all the way.'],
     ['An Elder Wyrm','Tame one with Coral Dust and ride it up. No chain holds its rider.'],
     ['Stormglass','A Lift Pad set on it reaches 320 blocks: a road you build once.'],
-    ['A Fixed Star','Once locked, a Sealed First Liquid lands you on its Halo.'],
+    ['A Fixed Star','On a trip through the Lattice, look at one and jump to come out on its Halo.'],
     ['Wings','After your first kill, the sky is open. Fly.']], 'facts')}${pic('g-sky-glass', 'Stormglass on a Roost’s rim', 1)}${text(E.stormglass.x)}<p>To come down, jump. The veil catches you.</p>`),
   one('elder_perch', {shot:['sky-perch', 'The nest on its twisted spire'], who:['Elder Wyrm','Veilwing','Wyrm']}),
   one('elder_aerie', {shot:['aerie-nest', 'The great nest, with its Trial Core'], more:`<div class="shots">${[['aerie-crag','A hollow crag'],['aerie-claw','A crown of claws'],['aerie-ribs','A hanging ribcage']].map(([f, c]) => `<figure><img src="shots/g-${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div>`, who:['Wyrm','Elder Wyrm']}),
