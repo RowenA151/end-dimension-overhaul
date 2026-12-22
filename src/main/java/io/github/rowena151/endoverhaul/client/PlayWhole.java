@@ -109,7 +109,7 @@ final class PlayWhole {
         if (now % 600 == 0) p.getFoodData().eat(8, 0.8F); // it carries steak
         long spent = now - since;
         // a beam it only meant to walk by has it, and holds it up there: out on the side away from the tower
-        hung = PlayTour.bot == Bot.TREK && PlayTour.route == null && !p.onGround() && !p.onClimbable() ? hung + 1 : 0;
+        hung = PlayTour.bot == Bot.TREK && PlayTour.route == null && !p.onGround() && !p.onClimbable() && !p.hasEffect(net.minecraft.world.effect.MobEffects.LEVITATION) ? hung + 1 : 0;
         if (hung > 60) {
             EndCrystal c = near().stream().min(Comparator.comparingDouble(e -> e.position().subtract(p.position()).horizontalDistanceSqr())).orElse(null);
             Vec3 in = c == null ? new Vec3(perch[0], 0, perch[1]) : c.position();
