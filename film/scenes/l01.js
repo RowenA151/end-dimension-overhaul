@@ -17,6 +17,7 @@ scene('l01a', {dur:76, biome:'end_wastes', air:true, look:{...L.old},
     const go = seg(t,34,60), away = go*go; L.drift(X.B, t, .22+.4*seg(t,24,32), 3); X.B.position.x += 26*away + 1.6*ss(seg(t,25,31)); X.B.position.z -= 34*away; X.B.position.y += 5*away; X.B.rotation.y += .5*away;
     X.br.forEach(b => { const u = Math.max(0, t-b.t); b.g.position.set(b.x, -.5+.02 - 6*u*u, b.z); b.g.rotation.set(b.w.x*u*4, u*b.w.z*3, b.w.z*u*4); b.g.visible = u < 4; });
     // the teller: at the well, then along the path with the jar, then looking out
+    { const h = X.hemi = X.hemi || X.s.children.find(q => q.isHemisphereLight), far = t < 8.6; h.intensity = far ? .75 : L.old.hemi; h.groundColor.set(far ? '#8a74c8' : L.old.hemiGnd); } // from far off the undersides need light, or they read as holes
     L.go(T, [[0,-2.8,0,1.6],[25,-2.8,0,1.6],[27,2.6,0,3],[33,12,0,.8],[37.5,19.6,0,.5],[72,19.6,0,.5]], t, {face:t < 25 ? V3(0,1,0) : t < 60.4 ? X.B.position : V3(5,0,-6), turn:t > 60 ? 3 : 2}, X);
     T.seq2([[0,'idle_mourner_vigil'],[25,'stretch_walk',1.15],[37.5,'consider'],[44,'idle_mourner_vigil'],[60.6,'idle_glance']], t, .7);
     L.bend(T, {upper_arm_right:[.55,0,-.22], upper_arm_left:[.55,0,.22], forearm_right:[1.0,0,0], forearm_left:[1.0,0,0]}, ss(seg(t,36.8,38.6))); if (t > 25) X.J.hold(); else X.J.visible = false;

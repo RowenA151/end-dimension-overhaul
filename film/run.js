@@ -9,6 +9,6 @@ window.FILM = {
   draw(t){ S.step(t); last = t; const c = S.camera(t); cam.position.copy(c.p); cam.up.set(0,1,0); cam.lookAt(c.look); if (c.roll) cam.rotateZ(c.roll); cam.fov = c.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     const L = S.X.look, C = v => v.isColor ? v : new TH.Color(v), k = S.X.key; post.render(S.scene, cam, k, Object.assign({}, L, {top:C(L.top), hor:C(L.hor), low:C(L.low), glow:C(L.glow), shaft:C(L.shaft), sun:k.position.clone().sub(k.target.position).normalize(), t, focus:c.focus, ap:c.ap ?? L.ap ?? .5, ex:(L.ex ?? 1)*(c.ex ?? 1), dark:Math.max(c.dark, S.X.dark || 0), white:S.X.white || 0})); },
   shot(t, q=.95){ this.draw(t); return R.domElement.toDataURL('image/jpeg', q); },
-  log: () => window.FILMLOG, dbg: () => S.X.dbg
+  log: () => window.FILMLOG, dbg: () => S.X.dbg, X: () => S.X, stepOnly: t => S.step(t)
 };
 }
