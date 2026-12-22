@@ -151,7 +151,7 @@ Config `mobUses`; tests `MobUsesGameTests`; films `scripts/film.sh uses meet-nos
 
 | Creature | At home | Taken somewhere else |
 |---|---|---|
-| Shardmole | a Small Shelf Crystal Bud now and then; fed an Amethyst Shard (`shardmole_food`) it finds Hoard Crystals | finds any buried ore (block tag `shardmole_finds`, `#c:ores`) within `shardmoleOreRange` (10) and `shardmoleOreDepth` (12): walks over it, digs in, throws up bits of it. Ore open to the air doesn't count; the last 12 it showed are skipped; no ore below it, no shard eaten; one it can't reach, and it spits the shard out |
+| Shardmole | a Small Shelf Crystal Bud now and then; fed an Amethyst Shard (`shardmole_food`) it finds Hoard Crystals | finds any buried ore (block tag `shardmole_finds`, `#c:ores`) within `shardmoleOreRange` (10) and `shardmoleOreDepth` (12): walks over it, stands pointing at it like a hunting dog (`shardmoleOreStanceTicks`, 50), digs in, throws up bits of it. Ore open to the air doesn't count; the last 12 it showed are skipped; no ore below it, no shard eaten; one it can't reach, and it spits the shard out |
 | Scutter | digs in End Stone and moss | also soil, sand and gravel, Nether ground (block tags and loot tables `scutter_soil`, `_sand`, `_nether`). Fragments only from the End's own ground |
 | Chorus Moth | pollinates chorus | by night settles on growing crops, berry bushes and Nether Wart (`moth_tends`) and grows most a step (`mothCropChance` 0.6) |
 | Knucklebone | hoards bones and marrow | the hoard fits the biome where it filled up (biome tags `knucklebone_hoards_sea`, `_nether`, `_overworld`) |
