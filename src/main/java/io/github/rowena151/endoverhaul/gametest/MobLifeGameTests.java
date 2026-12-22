@@ -30,7 +30,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class MobLifeGameTests {
     /** A walled floor {@code r} blocks out from the middle of the template, open above. */
-    private static void pen(GameTestHelper h, int r) {
+    static void pen(GameTestHelper h, int r) {
         // The pen can reach into a chunk next to the template's, where nothing would tick.
         force(h, true);
         for (int x = 2 - r - 1; x <= 2 + r + 1; x++) for (int z = 2 - r - 1; z <= 2 + r + 1; z++) {
@@ -41,7 +41,7 @@ public class MobLifeGameTests {
     }
 
     /** Over a {@link #pen} of the same {@code r}, for one that flies. */
-    private static void roof(GameTestHelper h, int r, net.minecraft.world.level.block.Block b) {
+    static void roof(GameTestHelper h, int r, net.minecraft.world.level.block.Block b) {
         for (int x = 1 - r; x <= 3 + r; x++) for (int z = 1 - r; z <= 3 + r; z++) h.setBlock(new BlockPos(x, 4, z), b);
     }
 
@@ -79,7 +79,7 @@ public class MobLifeGameTests {
         return g.getClass().getName();
     }
 
-    private static void clear(GameTestHelper h) {
+    static void clear(GameTestHelper h) {
         h.getLevel().getEntitiesOfClass(PathfinderMob.class, new AABB(h.absolutePos(new BlockPos(2, 2, 2))).inflate(12)).forEach(PathfinderMob::discard);
         force(h, false);
     }
