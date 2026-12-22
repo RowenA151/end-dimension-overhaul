@@ -1,0 +1,133 @@
+package io.github.rowena151.endoverhaul.config;
+
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * The sky's dragons and Wyrms (docs/22, "The dragons' sky"; Rowen 2026-12-22: "all the sky biomes are the dragon's
+ * domain"), in {@link EndOverhaulConfig}'s STARTUP spec under {@code skyLife}.
+ */
+public final class SkyLifeConfig {
+    private SkyLifeConfig() {}
+
+    /** Caps are in this order: High Roost, Halo, Wyrm Cradle, Starward Shoals ({@code SkyLayout.Biome}). */
+    private static final String[] BIOMES = {"Roost", "Halo", "Cradle", "Shoals"};
+    private static final int[] DRAGON_CAPS = {3, 2, 2, 2}, WYRM_CAPS = {5, 4, 8, 4}, ELDER_CAPS = {1, 0, 1, 0};
+    private static final ModConfigSpec.IntValue[] DRAGON_CAP = new ModConfigSpec.IntValue[4], WYRM_CAP = new ModConfigSpec.IntValue[4], ELDER_CAP = new ModConfigSpec.IntValue[4];
+    private static ModConfigSpec.IntValue DRAGON_EVERY, WYRM_EVERY, ELDER_EVERY, DRAGON_MIN, DRAGON_MAX, WYRM_MIN, WYRM_MAX, WYRM_SKEIN,
+            ELDER_MIN, ELDER_MAX, DESPAWN, XP, CIRCLE_MIN, CIRCLE_MAX, OVER_MIN, OVER_MAX, SOAR_MIN, SOAR_MAX, PERCH_MIN, PERCH_MAX, ESCORT_RANGE, ESCORT_TICKS,
+            ESCORT_RADIUS, WARY, AGGRO, BREATH_EVERY, STOOP_EVERY, LANDMARK_RANGE, WYRM_FAR;
+    private static ModConfigSpec.DoubleValue ELDER_CHANCE, SCALE, HEALTH, SPEED, HUNT_SPEED, STOOP_SPEED, DAMAGE, PERCH_CHANCE, ESCORT_CHANCE, SHED, WYRM_SPEED;
+
+    static void define(ModConfigSpec.Builder b) {
+        b.comment("The dragons' sky (docs/22): sky dragons, Wyrms and Elder Wyrms that fly in the sky biomes round a player who is up there,",
+                "whatever has become of the domain below.").push("skyLife");
+        for (int i = 0; i < 4; i++) {
+            DRAGON_CAP[i] = b.comment("Most sky dragons near a player (0: none).").defineInRange("dragons" + BIOMES[i], DRAGON_CAPS[i], 0, 32);
+            WYRM_CAP[i] = b.comment("Most Wyrms near a player (0: none).").defineInRange("wyrms" + BIOMES[i], WYRM_CAPS[i], 0, 64);
+            ELDER_CAP[i] = b.comment("Most wild Elder Wyrms near a player (0: none).").defineInRange("elderWyrms" + BIOMES[i], ELDER_CAPS[i], 0, 16);
+        }
+        DRAGON_EVERY = b.comment("Ticks between tries for a sky dragon, per player.").defineInRange("dragonInterval", 60, 1, 72000);
+        WYRM_EVERY = b.comment("Ticks between tries for Wyrms, per player.").defineInRange("wyrmInterval", 60, 1, 72000);
+        ELDER_EVERY = b.comment("Ticks between tries for an Elder Wyrm, per player.").defineInRange("elderWyrmInterval", 600, 1, 72000);
+        ELDER_CHANCE = b.comment("Chance one such try brings an Elder Wyrm.").defineInRange("elderWyrmChance", 0.25, 0.0, 1.0);
+        DRAGON_MIN = b.comment("Nearest a sky dragon appears to a player, blocks.").defineInRange("dragonSpawnMin", 48, 8, 512);
+        DRAGON_MAX = b.comment("Farthest a sky dragon appears from a player, blocks (the farthest ticking spot is tried first).").defineInRange("dragonSpawnMax", 144, 16, 512);
+        WYRM_MIN = b.comment("Nearest sky Wyrms appear to a player, blocks.").defineInRange("wyrmSpawnMin", 24, 4, 256);
+        WYRM_MAX = b.comment("Farthest sky Wyrms appear from a player, blocks.").defineInRange("wyrmSpawnMax", 64, 8, 256);
+        WYRM_SKEIN = b.comment("Most Wyrms that appear together.").defineInRange("wyrmSkein", 3, 1, 16);
+        ELDER_MIN = b.comment("Nearest a sky Elder Wyrm appears to a player, blocks.").defineInRange("elderWyrmSpawnMin", 32, 4, 256);
+        ELDER_MAX = b.comment("Farthest a sky Elder Wyrm appears from a player, blocks.").defineInRange("elderWyrmSpawnMax", 80, 8, 256);
+        WYRM_SPEED = b.comment("How fast Wyrms swim through the sky, as a multiple of their drift below.").defineInRange("wyrmSkySpeed", 5.0, 0.1, 20.0);
+        WYRM_FAR = b.comment("Farthest a Wyrm in the sky goes in one drift, blocks.").defineInRange("wyrmSkyReach", 20, 6, 48);
+
+        SCALE = b.comment("How big a sky dragon is, as a share of the Eyrie dragon (a wild one is 0.6).").defineInRange("dragonScale", 0.8, 0.1, 1.5);
+        HEALTH = b.comment("A sky dragon's health.").defineInRange("dragonHealth", 80.0, 1.0, 1024.0);
+        XP = b.comment("Experience a sky dragon gives when a player kills it.").defineInRange("dragonXp", 30, 0, 10000);
+        SPEED = b.comment("A sky dragon's gliding speed, blocks a tick.").defineInRange("dragonSpeed", 0.55, 0.05, 3.0);
+        HUNT_SPEED = b.comment("A sky dragon's speed while it hunts whoever hurt it, blocks a tick.").defineInRange("dragonHuntSpeed", 0.8, 0.05, 3.0);
+        STOOP_SPEED = b.comment("A sky dragon's speed in a stoop at its quarry, blocks a tick.").defineInRange("dragonStoopSpeed", 1.2, 0.05, 4.0);
+        CIRCLE_MIN = b.comment("Smallest circle a sky dragon flies, blocks.").defineInRange("dragonCircleMin", 30, 12, 256);
+        CIRCLE_MAX = b.comment("Widest circle a sky dragon flies, blocks.").defineInRange("dragonCircleMax", 64, 12, 256);
+        OVER_MIN = b.comment("Least a sky dragon flies over the island it circles, blocks.").defineInRange("dragonHeightMin", 5, 0, 128);
+        OVER_MAX = b.comment("Most a sky dragon flies over the island it circles, blocks.").defineInRange("dragonHeightMax", 20, 0, 128);
+        SOAR_MIN = b.comment("Fewest ticks a sky dragon keeps to one circle.").defineInRange("dragonSoarMin", 400, 20, 72000);
+        SOAR_MAX = b.comment("Most ticks a sky dragon keeps to one circle.").defineInRange("dragonSoarMax", 1000, 20, 72000);
+        LANDMARK_RANGE = b.comment("How far off a sky dragon looks for the next island to circle, blocks.").defineInRange("dragonIslandRange", 128, 16, 512);
+        PERCH_CHANCE = b.comment("Chance that a sky dragon done with a circle comes down on the island to perch.").defineInRange("dragonPerchChance", 0.4, 0.0, 1.0);
+        PERCH_MIN = b.comment("Fewest ticks a sky dragon sits perched.").defineInRange("dragonPerchMin", 400, 20, 72000);
+        PERCH_MAX = b.comment("Most ticks a sky dragon sits perched.").defineInRange("dragonPerchMax", 1200, 20, 72000);
+        SHED = b.comment("Chance a sky dragon leaves a Dragon Scale on the perch it rises from.").defineInRange("dragonShedChance", 0.25, 0.0, 1.0);
+        WARY = b.comment("A perched sky dragon rises when a player comes this near its side, and circles them (0: it stays).").defineInRange("dragonWaryDistance", 10, 0, 128);
+        ESCORT_CHANCE = b.comment("Chance that a sky dragon done with a circle goes to look a player over, circling them.").defineInRange("dragonEscortChance", 0.35, 0.0, 1.0);
+        ESCORT_RANGE = b.comment("Farthest a player may be for that, blocks.").defineInRange("dragonEscortRange", 128, 8, 512);
+        ESCORT_TICKS = b.comment("Ticks it circles them.").defineInRange("dragonEscortTicks", 320, 20, 72000);
+        ESCORT_RADIUS = b.comment("How wide it circles them, blocks.").defineInRange("dragonEscortRadius", 24, 8, 128);
+        DAMAGE = b.comment("What a sky dragon's stoop does to its quarry.").defineInRange("dragonDamage", 8.0, 0.0, 1024.0);
+        AGGRO = b.comment("Ticks a sky dragon hunts whoever hurt it, from the last hurt (0: it never fights back).").defineInRange("dragonAngerTicks", 700, 0, 72000);
+        BREATH_EVERY = b.comment("Ticks between the breath a hunting sky dragon spits.").defineInRange("dragonBreathInterval", 110, 10, 72000);
+        STOOP_EVERY = b.comment("Ticks a hunting sky dragon circles between two stoops.").defineInRange("dragonStoopInterval", 140, 10, 72000);
+        DESPAWN = b.comment("A wild sky dragon with no player this near is gone, blocks.").defineInRange("dragonDespawnDistance", 208, 32, 1024);
+        b.pop();
+    }
+
+    private static int i(ModConfigSpec.IntValue v, int d) {
+        try {
+            return v == null ? d : v.get();
+        } catch (IllegalStateException e) {
+            return d;
+        }
+    }
+
+    private static double d(ModConfigSpec.DoubleValue v, double d) {
+        try {
+            return v == null ? d : v.get();
+        } catch (IllegalStateException e) {
+            return d;
+        }
+    }
+
+    /** Caps by {@code SkyLayout.Biome} ordinal. */
+    public static int dragonCap(int biome) { return i(DRAGON_CAP[biome], DRAGON_CAPS[biome]); }
+    public static int wyrmCap(int biome) { return i(WYRM_CAP[biome], WYRM_CAPS[biome]); }
+    public static int elderCap(int biome) { return i(ELDER_CAP[biome], ELDER_CAPS[biome]); }
+    public static int dragonInterval() { return i(DRAGON_EVERY, 60); }
+    public static int wyrmInterval() { return i(WYRM_EVERY, 60); }
+    public static int elderInterval() { return i(ELDER_EVERY, 600); }
+    public static double elderChance() { return d(ELDER_CHANCE, 0.25); }
+    public static int dragonSpawnMin() { return i(DRAGON_MIN, 48); }
+    public static int dragonSpawnMax() { return Math.max(dragonSpawnMin(), i(DRAGON_MAX, 144)); }
+    public static int wyrmSpawnMin() { return i(WYRM_MIN, 24); }
+    public static int wyrmSpawnMax() { return Math.max(wyrmSpawnMin(), i(WYRM_MAX, 64)); }
+    public static int wyrmSkein() { return i(WYRM_SKEIN, 3); }
+    public static int elderSpawnMin() { return i(ELDER_MIN, 32); }
+    public static int elderSpawnMax() { return Math.max(elderSpawnMin(), i(ELDER_MAX, 80)); }
+    public static double wyrmSkySpeed() { return d(WYRM_SPEED, 5.0); }
+    public static int wyrmSkyReach() { return i(WYRM_FAR, 20); }
+    public static double scale() { return d(SCALE, 0.8); }
+    public static double health() { return d(HEALTH, 80.0); }
+    public static int xp() { return i(XP, 30); }
+    public static double speed() { return d(SPEED, 0.55); }
+    public static double huntSpeed() { return d(HUNT_SPEED, 0.8); }
+    public static double stoopSpeed() { return d(STOOP_SPEED, 1.2); }
+    public static int circleMin() { return i(CIRCLE_MIN, 30); }
+    public static int circleMax() { return Math.max(circleMin(), i(CIRCLE_MAX, 64)); }
+    public static int heightMin() { return i(OVER_MIN, 5); }
+    public static int heightMax() { return Math.max(heightMin(), i(OVER_MAX, 20)); }
+    public static int soarMin() { return i(SOAR_MIN, 400); }
+    public static int soarMax() { return Math.max(soarMin(), i(SOAR_MAX, 1000)); }
+    public static int islandRange() { return i(LANDMARK_RANGE, 128); }
+    public static double perchChance() { return d(PERCH_CHANCE, 0.4); }
+    public static int perchMin() { return i(PERCH_MIN, 400); }
+    public static int perchMax() { return Math.max(perchMin(), i(PERCH_MAX, 1200)); }
+    public static double shedChance() { return d(SHED, 0.25); }
+    public static int waryDistance() { return i(WARY, 10); }
+    public static double escortChance() { return d(ESCORT_CHANCE, 0.35); }
+    public static int escortRange() { return i(ESCORT_RANGE, 128); }
+    public static int escortTicks() { return i(ESCORT_TICKS, 320); }
+    public static int escortRadius() { return i(ESCORT_RADIUS, 24); }
+    public static double damage() { return d(DAMAGE, 8.0); }
+    public static int angerTicks() { return i(AGGRO, 700); }
+    public static int breathInterval() { return i(BREATH_EVERY, 110); }
+    public static int stoopInterval() { return i(STOOP_EVERY, 140); }
+    public static int despawnDistance() { return i(DESPAWN, 208); }
+}

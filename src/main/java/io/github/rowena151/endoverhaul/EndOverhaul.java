@@ -70,6 +70,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModCustodian.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModOnlookers.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModYoungDragons.register(modBus); // docs/20: young dragons, dragon ages
+        io.github.rowena151.endoverhaul.registry.ModSkyLife.register(modBus); // docs/22: the dragons' sky
         io.github.rowena151.endoverhaul.registry.ModAberrant.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModShellless.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModTearPond.register(modBus);
