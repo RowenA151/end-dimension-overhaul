@@ -20,7 +20,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue POST_ANIMATE, POST_STIR, POST_STRAIN, POST_MOTES;
     private static final ModConfigSpec.DoubleValue POST_SWAY, POST_CLINK;
     private static final ModConfigSpec.IntValue POST_STIR_RANGE, POST_RENDER_DISTANCE;
-    private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE, DECK_CALM_OPACITY, DECK_SHEET, DECK_CHURN, DECK_TOWERS, DECK_CHIP_SIZE, DECK_CHIP_OPACITY, DECK_CHIP_HEIGHT, DECK_CHIP_DENSITY, DECK_GREEN_TINT, DECK_LAYER_OPACITY, PACK_WATER_TINT;
+    private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE, DECK_CALM_OPACITY, DECK_SHEET, DECK_CHURN, DECK_TOWERS, DECK_CHIP_SIZE, DECK_CHIP_OPACITY, DECK_CHIP_HEIGHT, DECK_CHIP_DENSITY, DECK_GREEN_TINT, DECK_LAYER_OPACITY, PACK_WATER_TINT, PACK_DEEP_LIGHT;
     private static final ModConfigSpec.IntValue DOME_BOTTOM, DOME_CURVE;
     private static final ModConfigSpec.BooleanValue VOID_SURFACE;
     private static final ModConfigSpec.DoubleValue VOID_SURFACE_TINT, VOID_SURFACE_FOG_DIM, VOID_STAR_SIZE, VOID_STAR_BRIGHT, VOID_STAR_TWINKLE, VOID_STAR_TWINKLE_SPEED;
@@ -825,6 +825,7 @@ public final class EndOverhaulConfig {
         PACK_POST_EFFECTS = b.comment("With an Iris shader pack: draw the storm and breath deck, the void sea's shade, the deep layer's veil and the dome's edge after the pack has finished the frame, against its depth, as without a pack (inside its pipeline a real pack fogs and darkens them out of sight; false: leave them to the pack, and the deep veil is not drawn; client).")
                 .define("shaderPackPostEffects", true);
         PACK_WATER_TINT = b.comment("Under a shader pack: how far the deep layer's water, seen from in it, turns from the pack's colour to the End's teal (0: not at all; client).").defineInRange("shaderPackWaterTint", 0.8, 0.0, 1.0);
+        PACK_DEEP_LIGHT = b.comment("Under a shader pack: how much night vision it is told of in the deep layer, so that land without light is dim there, as without a pack, and not wholly black (0: none; client).").defineInRange("shaderPackDeepLight", 0.6, 0.0, 1.0);
         DECK_GREEN_TINT = b.comment("How green the storm's green boxes are: about a quarter of them, more near the tops, lean from violet to the End's pale green (0: all violet; client).").defineInRange("deckGreenTint", 0.8, 0.0, 1.0);
         DECK_WALL_OPACITY = b.comment("Opacity of the storm's far wall: the storm past where its cells are drawn, seen from a domain's edge or from outside it (0: none; client).").defineInRange("deckWallOpacity", 0.9, 0.0, 1.0);
         DECK_WALL_INNER = b.comment("The far wall shows within this many blocks of a domain's rim and outside it (deep inside, the cells fill the sky; client).").defineInRange("deckWallInner", 700, 0, 8192);
@@ -2825,6 +2826,7 @@ public final class EndOverhaulConfig {
     public static boolean deckCachedMesh() { return safeB(DECK_CACHED_MESH, true); }
     public static boolean deckTimingLog() { return safeB(DECK_TIMING_LOG, false); }
     public static double packWaterTint() { return safeD(PACK_WATER_TINT, 0.8); }
+    public static double packDeepLight() { return safeD(PACK_DEEP_LIGHT, 0.6); }
     public static boolean packPostEffects() { return safeB(PACK_POST_EFFECTS, true); }
     public static io.github.rowena151.endoverhaul.domain.BreathDeck.Params deckParams() {
         var d = io.github.rowena151.endoverhaul.domain.BreathDeck.Params.DEFAULT;

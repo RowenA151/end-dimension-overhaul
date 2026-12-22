@@ -112,6 +112,11 @@ public final class CloseFog {
         return around;
     }
 
+    /** How much night vision a shader pack is told of in our deep fog, so that its unlit land is dim and not black. */
+    public static float packLight() {
+        return Minecraft.getInstance().level == null ? 0 : around * (float) EndOverhaulConfig.packDeepLight();
+    }
+
     private static void render(RenderLevelStageEvent e) {
         ShaderInstance s = shader;
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || !PackPass.afterPack() || s == null || !closing()) return;

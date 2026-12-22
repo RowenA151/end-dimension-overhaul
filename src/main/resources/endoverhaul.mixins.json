@@ -101,6 +101,7 @@
     "GroveParticleLifeMixin",
     "CryingObsidianLifeMixin",
     "LevelRendererSkyCullMixin",
+    "IrisNightVisionMixin",
     "SodiumSkyCullMixin",
     "LevelRendererRiderMixin"
   ]
