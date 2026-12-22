@@ -71,7 +71,7 @@ public class IngestorPourGameTests {
     }
 
     /** Fed Blaze Powder, it pours what it grew into the cauldron by itself; a bottle takes the liquid, no hand does. */
-    @GameTest(template = "empty5", batch = "ingestor_pour", timeoutTicks = 200)
+    @GameTest(template = "empty5", batch = "ingestor_cauldron", timeoutTicks = 300)
     public static void itPoursAnIngredientIntoACauldronToBeBottled(GameTestHelper h) {
         Ingestor i = ingestor(h);
         ServerPlayer p = player(h);
@@ -84,11 +84,11 @@ public class IngestorPourGameTests {
             p.interactOn(i, InteractionHand.MAIN_HAND);
             h.assertTrue(p.getMainHandItem().isEmpty() && i.stock() == 2, "a hand took a liquid");
             h.setBlock(POT, Blocks.CAULDRON);
-            h.runAfterDelay(70, () -> {
+            h.runAfterDelay(110, () -> {
                 h.assertBlockPresent(ModBrewer.CULTURE_CAULDRON.get(), POT);
                 h.assertTrue(i.stock() == 1 && h.getBlockState(POT).getValue(LayeredCauldronBlock.LEVEL) == 1, "one pour is not one dose: stock " + i.stock());
                 i.restDone();
-                h.runAfterDelay(70, () -> {
+                h.runAfterDelay(110, () -> {
                     h.assertTrue(i.stock() == 0 && h.getBlockState(POT).getValue(LayeredCauldronBlock.LEVEL) == 2, "the second dose did not land");
                     bottle(h, p);
                     ItemStack got = p.getMainHandItem();
@@ -97,6 +97,46 @@ public class IngestorPourGameTests {
                     h.assertBlockPresent(Blocks.CAULDRON, POT);
                     done(h, p, i);
                 });
+            });
+        });
+    }
+
+    /** With no cauldron it fills an open Breathbloom, never a shut one; bottled, the bloom is a Breathbloom again. A cauldron goes first. */
+    @GameTest(template = "empty5", batch = "ingestor_bloom", timeoutTicks = 200)
+    public static void itPoursIntoAnOpenBreathbloom(GameTestHelper h) {
+        Ingestor i = ingestor(h);
+        ServerPlayer p = player(h);
+        feed(p, i, new ItemStack(Items.SUGAR));
+        i.ageCulture(EndOverhaulConfig.ingestorGrowTicks() * 2L + 5);
+        var bloom = io.github.rowena151.endoverhaul.registry.ModBloom.BREATHBLOOM.get();
+        var open = bloom.defaultBlockState().setValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.OPEN, true);
+        h.setBlock(POT.below(), io.github.rowena151.endoverhaul.registry.ModBloom.BREATH_MOSS.get());
+        h.runAfterDelay(25, () -> {
+            h.setBlock(POT, bloom.defaultBlockState());
+            h.assertTrue(i.stock() == 2 && i.cauldronToFill() == null, "it would pour into a shut bloom");
+            h.setBlock(POT, open.setValue(io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.STORED, 2));
+            h.assertTrue(h.absolutePos(POT).equals(i.cauldronToFill()), "it does not see the open bloom");
+            BlockPos pot2 = new BlockPos(4, 1, 4);
+            h.setBlock(pot2, Blocks.CAULDRON);
+            h.assertTrue(h.absolutePos(pot2).equals(i.cauldronToFill()), "a bloom goes before a cauldron");
+            h.setBlock(pot2, Blocks.AIR);
+            h.assertTrue(i.fillCauldron(h.getLevel(), h.absolutePos(POT)) && i.stock() == 1, "the dose did not go in");
+            h.assertBlockPresent(ModBrewer.CULTURE_BLOOM.get(), POT);
+            h.assertFalse(i.fillCauldron(h.getLevel(), h.absolutePos(POT)), "a full bloom took another dose");
+            h.assertTrue(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.ExperienceOrb.class, new net.minecraft.world.phys.AABB(h.absolutePos(POT)).inflate(2)).size() > 0, "the bloom's XP was lost");
+            bottle(h, p);
+            h.assertTrue(Cultures.real(p.getMainHandItem()).is(Items.SUGAR), "a bottle took " + p.getMainHandItem());
+            h.assertTrue(h.getBlockState(POT).equals(open), "the bloom did not open again: " + h.getBlockState(POT));
+            h.assertTrue(i.fillCauldron(h.getLevel(), h.absolutePos(POT)), "it would not fill a second time");
+            // Bottled with no living domain round it, it shuts at once, even with an old check still waiting.
+            h.getLevel().scheduleTick(h.absolutePos(POT), bloom, 1000);
+            bottle(h, p);
+            h.runAfterDelay(3, () -> {
+                h.assertTrue(h.getBlockState(POT).equals(bloom.defaultBlockState()), "the bottled bloom stayed open: " + h.getBlockState(POT));
+                h.setBlock(POT, ModBrewer.CULTURE_BLOOM.get());
+                h.setBlock(POT.below(), Blocks.STONE);
+                h.assertBlockPresent(Blocks.AIR, POT);
+                done(h, p, i);
             });
         });
     }
@@ -140,7 +180,19 @@ public class IngestorPourGameTests {
         i.load(tag);
         i.pourOut();
         h.assertTrue(dropped(h, i, Items.BLAZE_POWDER) == 0 && dropped(h, i, ModBrewer.BOTTLED_CULTURE.get()) == 1, "the bottle did not come back as a bottle");
-        done(h, p, i);
+        // A seed is for the hand: never poured, turned down in a bottle, and grown without the name it was given.
+        feed(p, i, Cultures.bottled(new ItemStack(Items.PHANTOM_MEMBRANE)));
+        h.assertTrue(i.seed().isEmpty(), "a bottled seed would grow solid");
+        ItemStack named = new ItemStack(Items.PHANTOM_MEMBRANE);
+        named.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Mine"));
+        feed(p, i, named);
+        h.assertTrue(i.seed().is(Items.PHANTOM_MEMBRANE) && !i.seed().has(DataComponents.CUSTOM_NAME), "the seed is " + i.seed());
+        i.ageCulture(EndOverhaulConfig.ingestorGrowTicks() * 2L + 5);
+        h.setBlock(POT, Blocks.CAULDRON);
+        h.runAfterDelay(25, () -> {
+            h.assertTrue(i.stock() > 0 && i.cauldronToFill() == null && !i.fillCauldron(h.getLevel(), h.absolutePos(POT)), "it would pour a seed away");
+            done(h, p, i);
+        });
     }
 
     /** A brewing stand and an End Brewer take the bottled liquid for the real ingredient and give the bottle back. */

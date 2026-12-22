@@ -19,7 +19,7 @@ import net.minecraft.world.level.levelgen.DensityFunction;
  * <p>Thread safe: one {@link DeepLayer} per lattice (its caches are concurrent); each worker thread keeps its own last
  * chunk of columns. Never touches a level.
  */
-public final class DeepLayerDensity implements DensityFunction.SimpleFunction {
+public final class DeepLayerDensity implements DensityFunction.SimpleFunction, CellFold {
     public static final DeepLayerDensity INSTANCE = new DeepLayerDensity();
     public static final MapCodec<DeepLayerDensity> MAP_CODEC = MapCodec.unit(INSTANCE);
     public static final KeyDispatchDataCodec<DeepLayerDensity> CODEC = KeyDispatchDataCodec.of(MAP_CODEC);
@@ -126,22 +126,59 @@ public final class DeepLayerDensity implements DensityFunction.SimpleFunction {
         int x = ctx.blockX(), z = ctx.blockZ();
         if (HangingWatersSource.rock(l, x, y, z)) return 1; // a reef hung in the Hanging Waters
         if (y > layer.ceiling()) return -1;
+        DeepLayer.Column col = column(chunk(layer, x >> 4, z >> 4), layer, x, z);
+        if (col.n == 0 && col.stack == null) return -1;
+        return layer.density(col, y);
+    }
+
+    /** This thread's columns of chunk (cx, cz). */
+    private static ChunkCache chunk(DeepLayer layer, int cx, int cz) {
         ChunkCache c = CACHE.get();
-        int cx = x >> 4, cz = z >> 4;
         if (c.layer != layer || c.cx != cx || c.cz != cz) {
             c.layer = layer;
             c.cx = cx;
             c.cz = cz;
             java.util.Arrays.fill(c.valid, false);
         }
+        return c;
+    }
+
+    private static DeepLayer.Column column(ChunkCache c, DeepLayer layer, int x, int z) {
         int i = ((x & 15) << 4) | (z & 15);
         DeepLayer.Column col = c.cols[i];
         if (!c.valid[i]) {
             layer.column(x, z, col);
             c.valid[i] = true;
         }
-        if (col.n == 0 && col.stack == null) return -1;
-        return layer.density(col, y);
+        return col;
+    }
+
+    @Override
+    public boolean foldsMax() {
+        return true;
+    }
+
+    @Override
+    public void fold(double[] a, Cell cell) {
+        ClusterLattice l = EndLattice.activeOrNull();
+        if (l == null || !UnderConfig.deepLayer().enabled()) return;
+        DeepLayer layer = layer(l);
+        boolean reefs = HangingWatersSource.reefsIn(l, cell.y0, cell.yTop()), rock = cell.y0 <= layer.ceiling();
+        if (!reefs && !rock) return;
+        ChunkCache c = rock ? chunk(layer, cell.x0 >> 4, cell.z0 >> 4) : null;
+        for (int dx = 0; dx < cell.w; dx++)
+            for (int dz = 0; dz < cell.w; dz++) {
+                int x = cell.x0 + dx, z = cell.z0 + dz;
+                boolean reef = reefs && HangingWatersSource.column(l, x, z).depth > 0;
+                DeepLayer.Column col = rock ? column(c, layer, x, z) : null;
+                if (col != null && col.n == 0 && col.stack == null) col = null;
+                if (!reef && col == null) continue;
+                for (int dy = 0; dy < cell.h; dy++) {
+                    int y = cell.y0 + dy, k = cell.index(dx, dy, dz);
+                    if (reef && HangingWatersSource.rock(l, x, y, z)) a[k] = Math.max(a[k], 1);
+                    else if (col != null && y <= layer.ceiling()) a[k] = Math.max(a[k], layer.density(col, y));
+                }
+            }
     }
 
     @Override

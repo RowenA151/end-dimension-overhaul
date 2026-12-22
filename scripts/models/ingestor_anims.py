@@ -698,16 +698,24 @@ def shrink_pose(t):
         for n, (x, z) in LEGS.items():
             f = math.sin(math.pi * u)
             rot(p, FEET[n], 24 * f, 0, 0)
-    # the last of it gone, the sac falls in and wrings itself up, the legs snatched in one at a time
-    cave = 0.45 * arrive(t, 1.62, 1.80, 0.10, 4.0, 9.0) + 0.55 * arrive(t, 2.08, 2.42, 0.08, 3.5, 8.0)
+    # the last of it gone, the sac sags down over its own legs and spreads, then kneads them in under it, all four together,
+    # rocking from side to side as it works them up inside, and wrings itself up
+    cave = 0.35 * arrive(t, 1.70, 1.95, 0.10, 4.0, 9.0) + 0.65 * arrive(t, 2.08, 2.42, 0.08, 3.5, 8.0)
     bundle(p, cave)
-    rot(p, "body", 0, 0, 19 * window(t, 1.62, 1.8, 1.86, 2.1) - 21 * window(t, 1.95, 2.12, 2.18, 2.42))
-    rot(p, "body", 12 * window(t, 1.74, 1.92, 1.98, 2.2), 0, 0)
-    for i, n in enumerate(("leg_front_left", "leg_back_right", "leg_front_right", "leg_back_left")):
-        a = 1.68 + 0.19 * i
-        tuck(p, n, arrive(t, a, a + 0.13, 0.16, 4.0, 10.0))
-        jolt = settle(t, a + 0.11, 1.0, 4.5, 12.0)
-        rot(p, "liquid", 6 * jolt, 0, 7 * jolt * (1 if i % 2 else -1))
+    knead = window(t, 1.80, 1.92, 2.22, 2.44) * math.sin(TAU * (t - 1.80) / 0.31)
+    rot(p, "body", 4 * window(t, 1.62, 1.8, 1.9, 2.2), 0, 8 * knead)
+    drawn = [arrive(t, 1.76 + 0.05 * i, 2.28 + 0.05 * i, 0.03, 3.0, 9.0) for i in range(4)]
+    for k, n in zip(drawn, ("leg_front_left", "leg_back_right", "leg_front_right", "leg_back_left")):
+        tuck(p, n, k)
+    left = 1 - sum(drawn) / 4
+    sag = arrive(t, 1.56, 1.82, 0.14, 3.2, 7.0)
+    pos(p, "body", 0, -10.5 * sag * left, 0)  # never higher off its feet than they stick out of it
+    spread = sag * left
+    scl(p, "body", 1 + 0.17 * spread, 1 - 0.13 * spread, 1 + 0.17 * spread)
+    pos(p, "liquid", 0, -1.5 * spread, 0)
+    jolt = settle(t, 1.80, 1.0, 3.2, 6.0) * (1 - ss(2.3, 2.5, t))
+    rot(p, "liquid", 6 * jolt, 0, -8 * knead)
+    rot(p, "mouth", 5 * jolt, 0, -5 * knead)
     eyes(p, 0.85 * ss(2.2, 2.45, t), 1.25 * stiff + 0.6 * window(t, 1.6, 1.72, 2.05, 2.3))
     shake = ss(2.4, 2.6, t)
     pos(p, "body", 0.8 * shake * tr(0.0, 12), 0, 0.5 * shake * tr(1.7, 12))
@@ -758,7 +766,8 @@ SMALL_FIT = fit(shrink_pose(3.0)[0], SMALL)
 
 def shrink_down(t):
     """The breath leaves it: it stiffens, blows itself out in three great heaves, each leaving it smaller, and what is
-    left caves in, wrings itself up and draws in its legs until it is a shivering bundle no bigger than a Brewer."""
+    left sags down over its own legs, kneads them in under it and wrings itself up, a shivering bundle no bigger than a
+    Brewer."""
     p, air = shrink_pose(t)
     k = SIZES[0]
     for i, h in enumerate(BLOWS):

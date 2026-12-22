@@ -54,6 +54,22 @@ ICONS = {
         '.OWWpppppppqqO..', '..OpWWWWWWWqqO..', '.OppppppppqqqO..', '.OphppppppqqqO..', 'OphpppppOqqqO...',
         'OpppppqqO.OkO...', 'OqqqqqOO...k....', '.OOOOO....wWw...', '..........w.w...'],
         {'h': 'c3a6d4', 'p': '9a78ac', 'q': '6b4c7d', 'O': '36244a', 'W': 'f4f0ff', 'w': 'b7a8c9', 'k': '4b3659'}),
+    # amethyst tines on a wrapped grip
+    'tuning_fork': (0, [
+        '...hh......hh...', '...hld....hld...', '...hld....hld...', '...hld....hld...', '...hmd....hmd...',
+        '...hmd....hmd...', '...hmd....hmd...', '...hmmd..hmmd...', '....hmmmmmmd....', '.....dhmmdd.....',
+        '......hmd.......', '......gGk.......', '......kgk.......', '......gGk.......', '......kgk.......', '......kkk.......'],
+        {'h': 'ead6ff', 'l': 'cfa6ff', 'm': 'a678f0', 'd': '6a3fb0', 'g': '7b5b8c', 'G': 'a987ba', 'k': '3f2a4c'}),
+    'driftberries': (0, [
+        '.......kv.......', '......kvv.......', '....kkkvkk......', '...kv..kv.kk....', '...k...kv...k...',
+        '..OOO..k...OOO..', '.OWlmO.k..OWlmO.', '.OlmmO.kk.OlmmO.', '.OmmdO..k.OmmdO.', '..OOO..OOO.OOO..',
+        '......OWlmO.....', '......OlmmO.....', '......OmmdO.....', '.......OOO......'],
+        {'k': '3f3f7c', 'v': '6a5fb4', 'O': '3b4a9c', 'W': 'ffffff', 'l': 'dfe8ff', 'm': 'aebeff', 'd': '7a8ae6'}),
+    'tendril_pods': (0, [
+        '.......kk.......', '.......ks.......', '......ks........', '..gg..ks........', '.gWCg.ks..gg....',
+        '.gCcgsks.gWCg...', '..gg..kssgCcg...', '......ks..gg....', '..gg...ks.......', '.gWCgsskss.gg...',
+        '.gCcg...ksgWCg..', '..gg....ksgCcg..', '......gg.ks.g...', '.....gWCgks.....', '.....gCcg.k.....', '......gg........'],
+        {'k': '0e2a3a', 's': '1a5a62', 'g': '1f8c8c', 'C': '3fe6d2', 'c': '2bb0a8', 'W': 'dffffa'}),
 }
 
 WINGS = ['....OOO..OOO....', '..OOssOOOOssOO..', '.OsstmOOOOmtssO.', '.OstmmsOOsmmtsO.', 'OstmmstOOtsmmtsO',
