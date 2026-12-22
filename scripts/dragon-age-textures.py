@@ -5,6 +5,8 @@
   textures/entity/dragon_age/<name>_old.png    an old dragon: darker, drawn toward dusk, its hide scarred with pale
                                                healed slashes (each with a dark rim)
   textures/entity/young_dragon.png             a young dragon (wild dragon rig): the palest of all, soft and creamy
+  textures/entity/sky_dragon.png               a sky dragon (wild dragon rig, docs/22): storm-blue hide, moon-pale belly,
+                                               deep teal wings that darken toward night at their roots
 
 for <name> in cluster_dragon and wild_dragon. Only opaque texels change, so the UV layout is the same.
 The age variants live in a subfolder so the ETF pack (scripts/etf-pack.py) does not take them for creatures of their own.
@@ -67,6 +69,38 @@ def scars(im, seed, count):
 
 
 DUSK = (40, 24, 58)
+# A sky dragon's hide, dark to light, by what the wild dragon wears there.
+SKY = {'hide': ((46, 62, 96), (142, 170, 204)), 'belly': ((140, 162, 184), (232, 243, 247)), 'wing': ((26, 62, 94), (76, 182, 192)), 'horn': ((48, 58, 74), (170, 182, 192))}
+
+
+RANGE = {'hide': (0.3, 0.7), 'belly': (0.66, 0.88), 'wing': (0.2, 0.62), 'horn': (0.2, 0.5)}
+
+
+def sky(im):
+    """The wild dragon's hide in the sky's colours: each part keeps its own shading, stretched over a ramp of SKY."""
+    w, h = im.size
+    src = im.load()
+    parts = {}
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = src[x, y]
+            if a:
+                hue, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+                eye = 0.4 < hue < 0.6 and s > 0.25
+                parts[x, y] = None if eye else 'wing' if hue > 0.65 else 'belly' if v > 0.68 else 'horn' if s < 0.17 else 'hide', v
+    out = im.copy()
+    px = out.load()
+    for (x, y), (part, v) in parts.items():
+        if part is None:
+            continue  # the eyes are cyan already
+        if part != 'wing':
+            # what most of its neighbours are: one bright fleck in the hide is not a belly
+            near = [parts[x + i, y + j][0] for i in (-1, 0, 1) for j in (-1, 0, 1) if (x + i, y + j) in parts]
+            part = max(('hide', 'belly', 'horn'), key=near.count)
+        lo, hi = RANGE[part]
+        t = max(0.0, min(1.0, (v - lo) / (hi - lo)))
+        px[x, y] = tuple(round(p + (q - p) * t) for p, q in zip(*SKY[part])) + (src[x, y][3],)
+    return out
 
 
 def main():
@@ -77,6 +111,7 @@ def main():
         scars(old, sum(map(ord, name)) * 31, base.width * base.height // 900).save(OUT + name + '_old.png', optimize=True)
     wild = Image.open(SRC + 'wild_dragon.png').convert('RGBA')
     recolour(wild, 0.42, 1.18, toward=(236, 228, 210), k=0.18, lift=0.2).save(SRC + 'young_dragon.png', optimize=True)
+    sky(wild).save(SRC + 'sky_dragon.png', optimize=True)
 
 
 if __name__ == '__main__':

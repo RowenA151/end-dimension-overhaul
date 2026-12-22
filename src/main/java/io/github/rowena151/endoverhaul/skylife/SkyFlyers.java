@@ -5,7 +5,7 @@ import io.github.rowena151.endoverhaul.onlooker.Onlooker;
 import io.github.rowena151.endoverhaul.puffwisp.Puffwisp;
 import io.github.rowena151.endoverhaul.registry.ModOnlookers;
 import io.github.rowena151.endoverhaul.registry.ModPuffwisps;
-import io.github.rowena151.endoverhaul.registry.ModSkylife;
+import io.github.rowena151.endoverhaul.registry.ModSkyfish;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,12 +21,14 @@ public final class SkyFlyers {
     private SkyFlyers() {}
 
     public static void register() {
-        kind("skyray", ModSkylife.SKYRAY, SkyFlyersConfig.SKYRAYS, 5, 3)
-                .placedBy((level, near, at, n) -> Skyfish.place(level, ModSkylife.SKYRAY.get(), Skyfish.Species.SKYRAY, at, n));
-        kind("moonfish", ModSkylife.MOONFISH, SkyFlyersConfig.MOONFISH, 5, 3)
-                .placedBy((level, near, at, n) -> Skyfish.place(level, ModSkylife.MOONFISH.get(), Skyfish.Species.MOONFISH, at, n));
-        kind("onlooker_flock", ModOnlookers.ONLOOKER, SkyFlyersConfig.ONLOOKERS, 6, 3).placedBy((level, near, at, n) -> flock(level, at, n));
-        kind("puffwisp_drift", ModPuffwisps.PUFFWISP, SkyFlyersConfig.PUFFWISPS, 6, 7).placedBy((level, near, at, n) -> drift(level, at, n));
+        kind("skyray", ModSkyfish.SKYRAY, SkyFlyersConfig.SKYRAYS, 5, 3)
+                .counting(m -> !m.isPersistenceRequired()).placedBy((level, near, at, n) -> Skyfish.place(level, ModSkyfish.SKYRAY.get(), Skyfish.Species.SKYRAY, at, n));
+        kind("moonfish", ModSkyfish.MOONFISH, SkyFlyersConfig.MOONFISH, 5, 3)
+                .counting(m -> !m.isPersistenceRequired()).placedBy((level, near, at, n) -> Skyfish.place(level, ModSkyfish.MOONFISH.get(), Skyfish.Species.MOONFISH, at, n));
+        kind("onlooker_flock", ModOnlookers.ONLOOKER, SkyFlyersConfig.ONLOOKERS, 6, 3).counting(m -> m instanceof Onlooker o && o.skyHome() != null)
+                .placedBy((level, near, at, n) -> flock(level, at, n));
+        kind("puffwisp_drift", ModPuffwisps.PUFFWISP, SkyFlyersConfig.PUFFWISPS, 6, 7).counting(m -> m instanceof Puffwisp w && w.skyHome() != null && !w.isPersistenceRequired() && !w.isLeashed())
+                .placedBy((level, near, at, n) -> drift(level, at, n));
     }
 
     private static SkySpawner.Kind kind(String id, Supplier<? extends EntityType<? extends Mob>> type, SkyFlyersConfig.Spawns s, double w, double h) {

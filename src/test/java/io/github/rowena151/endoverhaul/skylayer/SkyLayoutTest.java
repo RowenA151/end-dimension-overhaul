@@ -176,6 +176,35 @@ class SkyLayoutTest {
         assertTrue(crystals > 500, "crystals " + crystals);
     }
 
+    /** What a sky dragon circles (docs/22): the nest and crags over an Eyrie, a Halo, brood rocks, the larger islets; none out of range. */
+    @Test
+    void dragonsFindIslandsToCircle() {
+        ClusterLattice l = lattice(20261214L);
+        Cluster c = l.cluster(0, 0);
+        SkyLayout.Roost r = SkyLayout.roost(l, P, c);
+        List<int[]> near = SkyLayout.landmarks(l, P, r.nest()[0], r.nest()[2], 128);
+        assertTrue(near.stream().anyMatch(n -> n[3] == SkyLayout.NEST && n[0] == r.nest()[0] && n[1] == r.nest()[1] && n[2] == r.nest()[2]), "no nest among them");
+        SkyLayout.Crag m = r.crags().get(0);
+        assertTrue(near.stream().anyMatch(n -> n[0] == m.x() && n[1] == m.top() && n[3] == m.radius()), "no main crag among them");
+        for (int[] n : near) {
+            assertTrue(Math.hypot(n[0] - r.nest()[0], n[2] - r.nest()[2]) <= 128, "one out of range");
+            assertTrue(n[1] >= P.biomeBottom() && n[1] <= TOP, "one out of the sky at y " + n[1]);
+        }
+        boolean halo = false;
+        for (int i = -4; i <= 4 && !halo; i++)
+            for (int j = -4; j <= 4 && !halo; j++) {
+                SkyLayout.Halo h = SkyLayout.halo(l, P, i, j);
+                if (h == null) continue;
+                halo = true;
+                assertTrue(SkyLayout.landmarks(l, P, h.x() + 30, h.z(), 64).stream().anyMatch(n -> n[0] == h.x() && n[2] == h.z() && n[1] == h.y()), "a Halo is not among them");
+            }
+        assertTrue(halo, "no Halo near the origin to look at");
+        // Out in the Shoals most spots have an islet within a dragon's reach.
+        int some = 0;
+        for (int i = 0; i < 40; i++) if (!SkyLayout.landmarks(l, P, 40_000 + i * 311, -9_000 + i * 97, 128).isEmpty()) some++;
+        assertTrue(some > 24, "islands within reach of " + some + " of 40 spots");
+    }
+
     @Test
     void anEmptyChunkCostsNothing() {
         ClusterLattice l = lattice(5);

@@ -3,7 +3,7 @@ package io.github.rowena151.endoverhaul.skylife;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.SkyFlyersConfig;
-import io.github.rowena151.endoverhaul.registry.ModSkylife;
+import io.github.rowena151.endoverhaul.registry.ModSkyfish;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.Locale;
 import javax.annotation.Nullable;
@@ -371,6 +371,6 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
 
     /** The registered type of {@code s}. */
     public static EntityType<Skyfish> type(Species s) {
-        return s == Species.SKYRAY ? ModSkylife.SKYRAY.get() : ModSkylife.MOONFISH.get();
+        return s == Species.SKYRAY ? ModSkyfish.SKYRAY.get() : ModSkyfish.MOONFISH.get();
     }
 }

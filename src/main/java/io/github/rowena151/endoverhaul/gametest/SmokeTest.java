@@ -1448,6 +1448,16 @@ public final class SmokeTest {
             long now = end.getGameTime();
             io.github.rowena151.endoverhaul.domain.Destabilisation.tick(end, now);
             require(doomed.hasEffect(effect), "a shulker in the slain domain is not destabilised");
+            // The sky over it is still the dragons' own (docs/22): a Wyrm up there is spared, one down in the domain is not.
+            for (int wy : new int[] {io.github.rowena151.endoverhaul.config.SkyConfig.biomeBottom() + 20, at.getY() + 12}) {
+                var wyrm = io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM.get().create(end);
+                wyrm.moveTo(at.getX() + 0.5, wy, at.getZ() + 0.5);
+                end.addFreshEntity(wyrm);
+                io.github.rowena151.endoverhaul.domain.Destabilisation.tick(end, now);
+                boolean aloft = io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(end, wyrm.position());
+                require(wyrm.hasEffect(effect) != aloft, "a Wyrm at y " + wy + " over the slain domain: destabilised " + wyrm.hasEffect(effect));
+                wyrm.discard();
+            }
             if (wastes) require(!spared.hasEffect(effect), "a shulker in the Wastes is destabilised with no domain dead");
             end.setBlock(at.west(), io.github.rowena151.endoverhaul.registry.ModDomain.DRAGON_HEART.get().defaultBlockState(), 3);
             io.github.rowena151.endoverhaul.domain.Destabilisation.tick(end, now);

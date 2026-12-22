@@ -489,6 +489,10 @@
         {
           "page": "young_dragon_spawn_egg",
           "zoom": 2.2
+        },
+        {
+          "page": "sky_dragon_spawn_egg",
+          "zoom": 1.6
         }
       ]
     },

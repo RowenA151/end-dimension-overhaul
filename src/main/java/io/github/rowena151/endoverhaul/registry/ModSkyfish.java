@@ -24,8 +24,8 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /** The sky biomes' skyfish (docs/22): the Skyray and the Moonfish; and every school, flock and drift the sky spawner brings. */
-public final class ModSkylife {
-    private ModSkylife() {}
+public final class ModSkyfish {
+    private ModSkyfish() {}
 
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, EndOverhaul.MODID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(EndOverhaul.MODID);

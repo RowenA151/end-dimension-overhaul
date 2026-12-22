@@ -5,6 +5,6 @@
     "endoverhaul:young_dragon",
     "endoverhaul:wyrm",
     "endoverhaul:elder_wyrm",
-    { "id": "endoverhaul:sky_dragon", "required": false }
+    "endoverhaul:sky_dragon"
   ]
 }
