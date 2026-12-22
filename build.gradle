@@ -95,7 +95,7 @@ neoForge {
             server()
             programArgument '--nogui'
             systemProperty 'endoverhaul.smokeTest', 'true'
-            // -PsmokeOnly=text runs only the checks whose name holds the text (quick reruns of one check).
+            // -PsmokeOnly=text runs only the checks whose name holds the text (quick reruns; several: 'text|text').
             systemProperty 'endoverhaul.smokeOnly', (project.findProperty('smokeOnly') ?: '').toString()
             systemProperty 'java.awt.headless', 'true'
             // A fixed heap (-PsmokeHeap=N), not the JVM's quarter of the machine: the checks keep a few thousand End
