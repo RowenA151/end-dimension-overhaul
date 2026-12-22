@@ -164,6 +164,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
             if (clear) spots.add(new int[] {x, z});
         }
         for (int[] p : patches) spots.add(new int[] {p[0], p[1]});
+        java.util.Map<BlockPos, BlockState> hung = hung(level, s, x0, z0, m);
         for (int[] q : spots) {
             int x = q[0], z = q[1];
             if (!in(x, z, x0, z0)) continue;
@@ -172,6 +173,9 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
             level.setBlock(m.set(x, y, z), Blocks.END_STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
             if (!level.getBlockState(m.set(x, y + 1, z)).isAir()) level.setBlock(m, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             ChorusFlowerBlock.generatePlant(level, m.set(x, y + 1, z), grow, 6);
+            hung.forEach((at, roost) -> {
+                if (level.getBlockState(at) != roost) level.setBlock(at, roost, Block.UPDATE_CLIENTS);
+            });
             if (UnderConfig.gardenOpenFlowers()) open(level, x, y + 1, z, m);
         }
         if (host == EndZones.Zone.GROVE && in(gx, gz, x0, z0)) {
@@ -317,6 +321,20 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
             double t = 1 - k * 0.25;
             out.add(new int[] {s.x() + (int) Math.round((spot[0] - s.x()) * t), s.z() + (int) Math.round((spot[1] - s.z()) * t)});
         }
+        return out;
+    }
+
+    /** The roosts the neighbouring chunks have hung already: a chorus plant's top grows into whatever is over it (Dec 22, seed 77: one took a roost's place). */
+    private static java.util.Map<BlockPos, BlockState> hung(WorldGenLevel level, CaveSites.Site s, int x0, int z0, BlockPos.MutableBlockPos m) {
+        java.util.Map<BlockPos, BlockState> out = new java.util.HashMap<>();
+        for (int[] spot : roostSpots(EndLattice.activeOrNull(), s))
+            for (int[] c : roostCandidates(s, spot)) {
+                if (Math.abs((c[0] >> 4) - (x0 >> 4)) > 1 || Math.abs((c[1] >> 4) - (z0 >> 4)) > 1) continue;
+                for (int y = s.floor(); y <= s.top() + 8; y++) {
+                    BlockState b = level.getBlockState(m.set(c[0], y, c[1]));
+                    if (b.is(ModUnder.MOTH_ROOST.get())) out.put(m.immutable(), b);
+                }
+            }
         return out;
     }
 
