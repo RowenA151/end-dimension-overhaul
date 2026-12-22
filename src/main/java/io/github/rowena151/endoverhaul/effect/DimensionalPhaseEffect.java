@@ -11,7 +11,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.InstantenousMobEffect;
@@ -119,7 +118,7 @@ public class DimensionalPhaseEffect extends InstantenousMobEffect {
     }
 
     private static boolean fizzle(ServerLevel from, Entity entity) {
-        from.playSound(null, entity.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.6F, 1.6F);
+        from.playSound(null, entity.blockPosition(), ModSounds.VOID_FIZZLE.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
         from.sendParticles(ParticleTypes.SMOKE, entity.getX(), entity.getY() + 1, entity.getZ(), 12, 0.3, 0.5, 0.3, 0.01);
         return false;
     }

@@ -66,7 +66,9 @@ public class ThresholdFrameBlock extends Block {
         if (level.isClientSide) return ItemInteractionResult.SUCCESS;
         level.setBlock(pos, state.setValue(EYE, true), Block.UPDATE_ALL);
         stack.consume(1, player);
-        level.levelEvent(1503, pos, 0); // vanilla "eye placed in frame" sound and particles
+        level.playSound(null, pos, ModSounds.THRESHOLD_FRAME_EYE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        if (level instanceof net.minecraft.server.level.ServerLevel sl)
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 0.8125, pos.getZ() + 0.5, 16, 0.1, 0.0, 0.1, 0.0);
         tryLight(level, pos);
         return ItemInteractionResult.CONSUME;
     }

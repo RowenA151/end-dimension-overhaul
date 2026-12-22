@@ -61,7 +61,7 @@ public class XpAltarBlock extends Block {
         }
         burn(sl, fuel, cost);
         player.setItemInHand(hand, RiftGates.looseStack(r.value(), d.tuning()));
-        sl.playSound(null, pos, ModSounds.ALTAR_BIND.get(), SoundSource.BLOCKS, 1.2F, 1.0F);
+        sl.playSound(null, pos, ModSounds.ALTAR_BIND.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
         return ItemInteractionResult.SUCCESS;
     }
 
@@ -92,7 +92,7 @@ public class XpAltarBlock extends Block {
         burn(sl, fuel, use);
         stack.setDamageValue(Math.max(0, damage - use * per));
         if (use < need) player.displayClientMessage(Component.translatable("message.endoverhaul.altar.part_mended", use, need), true);
-        sl.playSound(null, pos, ModSounds.ALTAR_BIND.get(), SoundSource.BLOCKS, 1.2F, 1.0F);
+        sl.playSound(null, pos, ModSounds.ALTAR_BIND.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
         return ItemInteractionResult.SUCCESS;
     }
 

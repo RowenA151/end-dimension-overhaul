@@ -79,7 +79,7 @@ public class ChainShot extends Entity {
         c.fixedTo = fixedTo;
         c.setDeltaMovement(aim(target).subtract(from).normalize().scale(speed));
         level.addFreshEntity(c);
-        level.playSound(null, BlockPos.containing(from), ModSounds.CHAIN_ANCHOR_FIRE.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+        level.playSound(null, BlockPos.containing(from), ModSounds.CHAIN_ANCHOR_FIRE.get(), SoundSource.HOSTILE, 1.6F, 1.0F);
         return c;
     }
 
@@ -161,8 +161,7 @@ public class ChainShot extends Entity {
     /** It caught {@code e}: a player is pulled down (folded, no fall damage); a dragon is chained to the anchor. */
     private void catchIt(ServerLevel server, Entity e) {
         caught = true;
-        server.playSound(null, e.blockPosition(), ModSounds.CHAIN_SNAP.get(), SoundSource.HOSTILE, 1.4F, 0.8F);
-        server.playSound(null, e.blockPosition(), ModSounds.CHAIN_SNAP.get(), SoundSource.HOSTILE, 0.5F, 0.7F);
+        server.playSound(null, e.blockPosition(), ModSounds.CHAIN_SNAP.get(), SoundSource.HOSTILE, 1.8F, 0.8F);
         int hold;
         if (e instanceof ClusterDragon d && kind() == Kind.ANCHOR && fixedTo != null) {
             hold = ChainConfig.bindTicks();

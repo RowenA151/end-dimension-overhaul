@@ -2099,5 +2099,13 @@
   "subtitles.endoverhaul.ambient.waters.additions": "Water stirs overhead",
   "subtitles.endoverhaul.block.tearspout.rush": "Tearspout rushes",
   "subtitles.endoverhaul.block.tearspout.catch": "Tearspout catches",
-  "subtitles.endoverhaul.block.hanging_waters.pour": "Water falls"
+  "subtitles.endoverhaul.block.hanging_waters.pour": "Water falls",
+  "subtitles.endoverhaul.block.end_anchor.mote": "End Respawn Anchor takes a mote",
+  "subtitles.endoverhaul.block.trial_core.arrivals": "Something is on its way",
+  "subtitles.endoverhaul.block.trial_core.lead_down": "The rest lose heart",
+  "subtitles.endoverhaul.block.domain_coral.wake": "Coral wakes",
+  "subtitles.endoverhaul.block.domain_coral.refuse": "Coral takes nothing",
+  "subtitles.endoverhaul.void.fizzle": "The void lets go",
+  "subtitles.endoverhaul.block.shell.shed": "A shell comes loose",
+  "subtitles.endoverhaul.block.threshold_frame.eye": "An eye settles in its socket"
 }

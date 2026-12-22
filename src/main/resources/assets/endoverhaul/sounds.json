@@ -6515,5 +6515,61 @@
       "endoverhaul:ambient/deep/hanging_waters_pour3"
     ],
     "subtitle": "subtitles.endoverhaul.block.hanging_waters.pour"
+  },
+  "block.end_anchor.mote": {
+    "subtitle": "subtitles.endoverhaul.block.end_anchor.mote",
+    "sounds": [
+      "endoverhaul:block/end_anchor/mote1",
+      "endoverhaul:block/end_anchor/mote2"
+    ]
+  },
+  "block.trial_core.arrivals": {
+    "subtitle": "subtitles.endoverhaul.block.trial_core.arrivals",
+    "sounds": [
+      "endoverhaul:block/trial_core/arrivals1",
+      "endoverhaul:block/trial_core/arrivals2"
+    ]
+  },
+  "block.trial_core.lead_down": {
+    "subtitle": "subtitles.endoverhaul.block.trial_core.lead_down",
+    "sounds": [
+      "endoverhaul:block/trial_core/lead_down1"
+    ]
+  },
+  "block.domain_coral.wake": {
+    "subtitle": "subtitles.endoverhaul.block.domain_coral.wake",
+    "sounds": [
+      "endoverhaul:block/domain_coral/wake1",
+      "endoverhaul:block/domain_coral/wake2",
+      "endoverhaul:block/domain_coral/wake3"
+    ]
+  },
+  "block.domain_coral.refuse": {
+    "subtitle": "subtitles.endoverhaul.block.domain_coral.refuse",
+    "sounds": [
+      "endoverhaul:block/domain_coral/refuse1",
+      "endoverhaul:block/domain_coral/refuse2"
+    ]
+  },
+  "void.fizzle": {
+    "subtitle": "subtitles.endoverhaul.void.fizzle",
+    "sounds": [
+      "endoverhaul:void/fizzle1",
+      "endoverhaul:void/fizzle2"
+    ]
+  },
+  "block.shell.shed": {
+    "subtitle": "subtitles.endoverhaul.block.shell.shed",
+    "sounds": [
+      "endoverhaul:block/shell/shed1",
+      "endoverhaul:block/shell/shed2"
+    ]
+  },
+  "block.threshold_frame.eye": {
+    "subtitle": "subtitles.endoverhaul.block.threshold_frame.eye",
+    "sounds": [
+      "endoverhaul:block/threshold_frame/eye1",
+      "endoverhaul:block/threshold_frame/eye2"
+    ]
   }
 }

@@ -187,7 +187,7 @@ public class EndRespawnAnchorBlock extends TooltipBlock {
     }
 
     private static void chargeSound(Level level, BlockPos pos, BlockState next) {
-        level.playSound(null, pos, next.getValue(MOTES) > 0 ? ModSounds.WELL_STIR.get() : ModSounds.END_ANCHOR_CHARGE.get(),
+        level.playSound(null, pos, next.getValue(MOTES) > 0 ? ModSounds.END_ANCHOR_MOTE.get() : ModSounds.END_ANCHOR_CHARGE.get(),
                 SoundSource.BLOCKS, 1.0F, 0.8F);
     }
 

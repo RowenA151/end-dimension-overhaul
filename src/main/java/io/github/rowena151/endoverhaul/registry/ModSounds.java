@@ -438,6 +438,20 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> HEARTVEIN_PULSE = reg("block.heartvein.pulse");
     public static final DeferredHolder<SoundEvent, SoundEvent> WEATHER_STRIKE = reg("weather.strike");
     public static final DeferredHolder<SoundEvent, SoundEvent> HAZARD_ARM = reg("block.hazard.arm");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_ARRIVALS = reg("block.trial_core.arrivals");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_LEAD_DOWN = reg("block.trial_core.lead_down");
+    public static final DeferredHolder<SoundEvent, SoundEvent> END_ANCHOR_MOTE = reg("block.end_anchor.mote");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CORAL_WAKE = reg("block.domain_coral.wake");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CORAL_REFUSE = reg("block.domain_coral.refuse");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOID_FIZZLE = reg("void.fizzle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHELL_SHED = reg("block.shell.shed");
+    public static final DeferredHolder<SoundEvent, SoundEvent> THRESHOLD_FRAME_EYE = reg("block.threshold_frame.eye");
+
+    /** The pitch at which {@link #HAZARD_ARM}, a second long and rising, ends as a hit {@code warn} ticks away lands. */
+    public static float armPitch(int warn) {
+        return net.minecraft.util.Mth.clamp(20.0F / Math.max(1, warn), 0.5F, 2.0F);
+    }
+
     public static final DeferredHolder<SoundEvent, SoundEvent> HAZARD_LIFT = reg("block.hazard.lift");
     public static final DeferredHolder<SoundEvent, SoundEvent> HAZARD_CRUMBLE = reg("block.hazard.crumble");
     public static final DeferredHolder<SoundEvent, SoundEvent> HAZARD_SLAM = reg("block.hazard.slam");

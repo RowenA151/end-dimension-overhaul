@@ -233,7 +233,7 @@ public final class DungeonHazards {
         Beam beam = new Beam(a, b, sl.getGameTime() + Math.max(0, warn));
         beams.add(beam);
         changed = true;
-        sl.playSound(null, BlockPos.containing(a.add(b).scale(0.5)), ModSounds.HAZARD_ARM.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        sl.playSound(null, BlockPos.containing(a.add(b).scale(0.5)), ModSounds.HAZARD_ARM.get(), SoundSource.BLOCKS, 1.0F, ModSounds.armPitch(warn));
         return beam;
     }
 
@@ -253,7 +253,7 @@ public final class DungeonHazards {
             if (t.blinkAt < 0) {
                 if (players.stream().noneMatch(p -> hazardous(p) && on(p, mid, r))) continue;
                 setOff(t, now);
-                sl.playSound(null, t.at, ModSounds.HAZARD_ARM.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+                sl.playSound(null, t.at, ModSounds.HAZARD_ARM.get(), SoundSource.BLOCKS, 1.0F, ModSounds.armPitch((int) (t.blinkAt - now)));
             }
             if (now < t.blinkAt) continue;
             for (ServerPlayer p : players) if (hazardous(p) && on(p, mid, r)) blink(sl, p);
@@ -334,7 +334,7 @@ public final class DungeonHazards {
         strikes.add(s);
         changed = true;
         switch (k) {
-            case PULSE -> sl.playSound(null, BlockPos.containing(at), ModSounds.HAZARD_ARM.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+            case PULSE -> sl.playSound(null, BlockPos.containing(at), ModSounds.HAZARD_ARM.get(), SoundSource.BLOCKS, 1.0F, ModSounds.armPitch(warn));
             case FALL -> sl.playSound(null, BlockPos.containing(at), ModSounds.HAZARD_CRUMBLE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             case LIFT -> sl.playSound(null, BlockPos.containing(at), ModSounds.HAZARD_LIFT.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         }

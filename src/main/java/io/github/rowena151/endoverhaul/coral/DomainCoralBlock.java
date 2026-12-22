@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.coral;
 
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.block.TooltipBlock;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.Breath;
@@ -186,14 +187,14 @@ public class DomainCoralBlock extends TooltipBlock {
         if (!(level instanceof ServerLevel sl)) return ItemInteractionResult.SUCCESS;
         if (!fed(sl, pos)) {
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.coral_dust.starved"), true);
-            level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.4F, 1.6F);
+            level.playSound(null, pos, ModSounds.CORAL_REFUSE.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
             return ItemInteractionResult.FAIL;
         }
         level.setBlock(pos, living, Block.UPDATE_ALL);
         level.gameEvent(player, net.minecraft.world.level.gameevent.GameEvent.BLOCK_CHANGE, pos);
         sl.sendParticles(ParticleTypes.GLOW, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 8, 0.3, 0.3, 0.3, 0.0);
         sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 5, 0.3, 0.3, 0.3, 0.0);
-        level.playSound(null, pos, SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 1.0F, 1.2F);
+        level.playSound(null, pos, ModSounds.CORAL_WAKE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         dust.consume(1, player);
         return ItemInteractionResult.SUCCESS;
     }
@@ -206,13 +207,13 @@ public class DomainCoralBlock extends TooltipBlock {
         if (!(level instanceof ServerLevel sl)) return ItemInteractionResult.SUCCESS;
         if (!fed(sl, pos)) {
             // Starved coral takes nothing: it needs its domain (or a Heart) to live on.
-            level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.4F, 1.6F);
+            level.playSound(null, pos, ModSounds.CORAL_REFUSE.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
             return ItemInteractionResult.FAIL;
         }
         int grown = breath ? spread(sl, pos, sl.random, EndOverhaulConfig.coralBreathGrowth(), 12)
                 : spread(sl, pos, sl.random, EndOverhaulConfig.coralMembraneGrowth(), 24);
         if (grown == 0) return ItemInteractionResult.FAIL;
-        level.playSound(null, pos, breath ? SoundEvents.BOTTLE_EMPTY : SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.playSound(null, pos, breath ? SoundEvents.BOTTLE_EMPTY : ModSounds.CORAL_WAKE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         if (breath) player.setItemInHand(hand, ItemUtils.createFilledResult(held, player, new ItemStack(Items.GLASS_BOTTLE)));
         else held.consume(1, player);
         return ItemInteractionResult.SUCCESS;

@@ -113,6 +113,7 @@ Every block the mod adds now breaks, steps, places, hits and falls with sounds m
 | Chains, vaults, Rift Gate, Lift Pad, altars, well sculk | Iron; iron on stone; stone that rings when it moves; something damp that whispers |
 
 - `scripts/block-sounds.py` makes them, one line a family. `registry/BlockSounds` says which block has which. Shelf Crystal buds play the crystal's, higher the younger they are.
+- A block has one set of sounds wherever it stands, so End Stone and chorus built into an Overworld base sound like this too.
 - The game test `everyBlockSoundsLikeTheEnd` fails for a block with a vanilla block's sounds; `SoundAssetsTest` checks the files. Loudness matches the vanilla block each stands closest to.
 
 ## Built (2026-12-22): gates, wells, altars, vaults and items have their own sounds
@@ -126,10 +127,12 @@ About 75 events for what things do, from the same recordings (`scripts/world-sou
 | A bowl, a whisper and something wet | A well answers; without the bowl, it only stirs |
 | A whisper drawn in, then a weight set down | The void binds to an item: Void and XP Altars, Void Enchantments |
 | One clear glass note | A star answers: Star Lock, First-sight |
-| A note that rises while stone ticks faster (`block.hazard.arm`) | A dungeon trap is about to go off. The same shape every time, so it can be learned |
+| A note that rises while stone ticks faster (`block.hazard.arm`) | A dungeon trap is about to go off. The same shape every time, so it can be learned, and pitched to end as the hit lands (`ModSounds.armPitch`) |
+| Two low thuds and a growl (`block.trial_core.arrivals`) | A wave is on its way. Kept apart from the trap's warning |
+| A heavy fall and a bowl that sinks (`block.trial_core.lead_down`) | The wave's leader is down, and the rest lose heart |
 | Iron | Chains: they rattle, they snap, an anchor fires |
 
-- Vanilla's sounds stay for vanilla's own acts: bottles, buckets, books, saddles, shears, eating, picking things up.
+- Vanilla's sounds stay for vanilla's own acts: bottles, buckets, books, saddles, shears, eating, picking things up, and the End Furnace's fire (it is vanilla's furnace in End Stone).
 - `SoundAssetsTest.nothingBorrowsAVanillaSound` fails if any event of the mod points at a vanilla sound.
 
 ## Built (2026-12-22): every biome has its own sound

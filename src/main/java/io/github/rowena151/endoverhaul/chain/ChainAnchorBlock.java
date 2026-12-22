@@ -79,7 +79,6 @@ public class ChainAnchorBlock extends Block {
         ChainShot.fire(level, ChainShot.Kind.ANCHOR, at.add(0, 0.6, 0), d, ChainConfig.anchorShotSpeed(), 0.0F, 0, pos);
         level.setBlock(pos, state.setValue(CHARGED, false), Block.UPDATE_ALL);
         level.scheduleTick(pos, state.getBlock(), ChainConfig.anchorRecharge());
-        level.playSound(null, pos, ModSounds.CHAIN_ANCHOR_FIRE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         return true;
     }
 

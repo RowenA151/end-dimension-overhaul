@@ -434,7 +434,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
                 arrivals.add(new Arrival(s.entity(), at, marked, marked + warn, s.lead() && i == 0));
             }
         }
-        if (!arrivals.isEmpty()) sl.playSound(null, worldPosition, ModSounds.HAZARD_ARM.get(), SoundSource.HOSTILE, 1.0F, 0.8F);
+        if (!arrivals.isEmpty()) sl.playSound(null, worldPosition, ModSounds.TRIAL_CORE_ARRIVALS.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         sync();
     }
 
@@ -531,7 +531,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
                 le.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WEAKNESS, ticks));
                 le.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, ticks, 1));
             }
-        sl.playSound(null, worldPosition, ModSounds.TRIAL_CORE_CLOSE.get(), SoundSource.HOSTILE, 1.2F, 0.85F);
+        sl.playSound(null, worldPosition, ModSounds.TRIAL_CORE_LEAD_DOWN.get(), SoundSource.HOSTILE, 1.2F, 1.0F);
         for (ServerPlayer p : arenaPlayers(sl)) p.sendSystemMessage(Component.translatable("message.endoverhaul.dungeon.leader_down"));
     }
 

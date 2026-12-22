@@ -658,6 +658,11 @@ def _(R, v):
     return mix((rec("bowl_mid", 0, 1.4, pick(v, 0.9, 1.0, 1.12), back=True, fade=(0.4, 0.02)), 0, 0.7), (hit("anvil_b", 0, 0.4, 0.5), 1.2, 0.4), (rec("bowl_mid", 0, 1.2, 1.2, fade=(0.005, 0.6)), 1.2, 0.6))
 
 
+@sound("block.end_anchor.mote", -18, 2, "End Respawn Anchor takes a mote")
+def _(R, v):
+    return mix((rec("sing_glass", 0.5 + 0.4 * v, 0.8, [(0, 0.8), (1, 1.1)], fade=(0.1, 0.2)), 0, 0.6), (rec("bowl_high", 0, 0.9, 0.9 + 0.1 * v, fade=(0.005, 0.5)), 0.5, 0.5))
+
+
 @sound("block.end_anchor.set", -16, 1, "Respawn point set")
 def _(R, v):
     return ring(R, [("bowl_low", 0.9, 0, 0.9), ("bowl_mid", 0.9, 0.25, 0.6), ("bowl_high", 0.8, 0.5, 0.4)], 2.4, 0.5, 4000)
@@ -846,6 +851,33 @@ def _(R, v):
     return mix((hit("wood_tap", v, 0.1, 1.5), 0, 0.8), (hit("marimba_b", 0, 0.12, 1.1), 0, 0.3))
 
 
+# ---- coral, shells, frames, and what fails
+
+@sound("block.domain_coral.wake", -18, 3, "Coral wakes")
+def _(R, v):
+    return mix((core("big_gurgle", 0.6, 1.3 + 0.1 * v), 0, 0.5), (rec("bowl_high", 0, 1.0, 0.8 + 0.08 * v, back=True, fade=(0.3, 0.05)), 0, 0.5))
+
+
+@sound("block.domain_coral.refuse", -22, 2, "Coral takes nothing")
+def _(R, v):
+    return mix((scatter(R, "rock_bag", 4, 0.05, 0.09, 1.3), 0, 0.5), (hit("wood_tap", v, 0.12, 0.8), 0, 0.6))
+
+
+@sound("void.fizzle", -19, 2, "The void lets go")
+def _(R, v):
+    return mix((core("swoosh", 0.4, 0.8 + 0.08 * v), 0, 0.6), (rec("long_breath", 0.2 + 0.2 * v, 0.7, 0.8, fade=(0.02, 0.5)), 0.05, 0.6))
+
+
+@sound("block.shell.shed", -16, 2, "A shell comes loose")
+def _(R, v):
+    return mix((knock("stump_hit", 0, 0.3, 0.8 + 0.08 * v), 0, 0.7), (knock("step_tile", v, 0.25, 0.6), 0.0, 0.5), (knock("step_tile", v + 1, 0.2, 0.7), 0.28, 0.4))
+
+
+@sound("block.threshold_frame.eye", -17, 2, "An eye settles in its socket")
+def _(R, v):
+    return mix((knock("step_tile", v, 0.2, 0.7), 0, 0.6), (rec("bowl_mid", 0, 1.3, 0.9 + 0.08 * v, fade=(0.005, 0.8)), 0.04, 0.6))
+
+
 # ---- vaults, trials and what guards them
 
 @sound("block.vault.refuse", -18, 3, "Vault refuses")
@@ -896,6 +928,16 @@ def _(R, v):
 @sound("block.trial_core.summon", -17, 3, "Something arrives")
 def _(R, v):
     return slip(R, v, 0.45, 0.65)
+
+
+@sound("block.trial_core.arrivals", -17, 2, "Something is on its way")
+def _(R, v):  # low and rolling, so it is never taken for a trap's rising warning
+    return space(R, mix((hit("stump_hit", 0, 0.5, 0.36), 0, 0.8), (hit("stump_hit", 0, 0.5, 0.36), 0.34, 0.9), (rec("low_growl", 0.2 + 0.3 * v, 1.0, 0.5, fade=(0.3, 0.4)), 0.2, 0.4)), 1.2, 0.4, 1500)
+
+
+@sound("block.trial_core.lead_down", -14, 1, "The rest lose heart")
+def _(R, v):  # a heavy fall, then the bowl sinks
+    return mix((hit("stump_hit", 0, 0.5, 0.4), 0, 0.9), (scatter(R, "rock_bag", 4, 0.08, 0.14, 0.8), 0.08, 0.3), (rec("bowl_mid", 0, 1.8, [(0, 0.85), (1, 0.6)], fade=(0.01, 0.9)), 0.1, 0.7))
 
 
 @sound("block.hazard.arm", -16, 3, "Something is about to happen")
