@@ -1,12 +1,13 @@
 #version 150
 
+#moj_import <endoverhaul:lost_land.glsl>
+
 // Lays the storm clouds' layer over the world (client/CloudLight): the boxes were drawn into it as flat, evenly lit
 // faces; here each pixel is lit by the shape round it, fades with distance and is soft where it meets the land.
 
 uniform sampler2D CloudSampler; // the layer: colour times coverage, coverage
 uniform sampler2D CloudDepth;   // and its depth
 uniform sampler2D SolidDepth;   // the world's depth without the clouds
-uniform mat4 InverseMat;        // screen to camera-relative world
 uniform vec2 Focal;             // blocks at one block's distance to a share of the screen
 uniform float Opacity;
 uniform float Body;             // coverage from here on is solid cloud
@@ -17,18 +18,12 @@ uniform vec3 Crest;             // the crests' light
 uniform float Air;              // blocks to where a third of a cloud is left; 0: no haze
 uniform float Contact;          // blocks before the land over which it thins; 0: cut off sharply
 uniform vec2 Near;             // what stands nearer than half of this shows through (0: nothing does); how much cloud is left before it
-uniform vec4 Lost;              // the fog that hides far land: start, end, 1 for a cylinder of it (0: a ball), how much of it counts
 
 in vec2 texCoord;
 
 out vec4 fragColor;
 
 const int PAIRS = 11;
-
-vec3 placeAt(vec2 uv, float depth) {
-    vec4 p = InverseMat * vec4(vec3(uv, depth) * 2.0 - 1.0, 1.0);
-    return p.xyz / p.w;
-}
 
 float distanceAt(vec2 uv, float depth) {
     return length(placeAt(uv, depth));
@@ -93,7 +88,7 @@ void main() {
             vec2 uv = texCoord + vec2(cos(a), sin(a)) * r * round;
             vec4 c = texture(CloudSampler, uv);
             if (c.a < 0.004) continue;
-            float d = distanceAt(uv, texture(CloudDepth, uv).r), w = (1.2 - r) * smoothstep(3.0 * Soften.y, Soften.y, abs(d - dist));
+            float d = distanceAt(uv, texture(CloudDepth, uv).r), w = (1.2 - r) * (1.0 - smoothstep(Soften.y, 3.0 * Soften.y, abs(d - dist)));
             sum += c * w;
             share += w;
             if (d < dist - 1.5) {
@@ -135,10 +130,9 @@ void main() {
     if (Air > 0.0) a *= exp(-pow(dist / Air, 1.6));
     float solid = Contact > 0.0 || Near.x > 0.0 || Lost.w > 0.0 ? texture(SolidDepth, texCoord).r : 1.0;
     if (solid < 0.9999999) {
-        vec3 ground = placeAt(texCoord, solid);
-        float land = length(ground);
+        float land = distanceAt(texCoord, solid);
         // Land the fog has hidden hides no cloud: it stood before them as a hole of the sky's colour.
-        float lost = Lost.w * smoothstep(Lost.x, Lost.y, Lost.z > 0.5 ? max(length(ground.xz), abs(ground.y)) : land);
+        float lost = lostAt(texCoord, solid);
         if (Contact > 0.0) a *= mix(smoothstep(0.0, Contact, land - dist), 1.0, lost);
         else if (dist > land) a *= lost;
         if (Near.x > 0.0) a *= mix(Near.y, 1.0, smoothstep(0.5, 1.0, land / Near.x));

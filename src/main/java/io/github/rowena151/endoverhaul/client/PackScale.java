@@ -23,7 +23,7 @@ import org.lwjgl.opengl.GL11;
 
 /**
  * Some shader packs draw the world small, into the lower left of the frame, and enlarge the picture themselves (Nostalgia
- * always, Photon and Bliss by a setting). The world's depth stays small, so whatever {@link PackPass} draws after the pack
+ * by default, Photon and Bliss by a setting). The world's depth stays small, so whatever {@link PackPass} draws after the pack
  * met the land somewhere else than the picture shows it: veils and clouds stood askew, cut off by land that was not there.
  * This stretches the depth over the frame first, as the picture was. The scale is one of the pack's own options, which only
  * Iris's inner classes tell; if they are not as we know them, the scale is taken for 1, as in most packs.
@@ -47,7 +47,7 @@ final class PackScale {
     private static RenderTarget small;
     /** The pack {@link #scale} was read from: Iris makes a new one when a pack or its options change. */
     @Nullable
-    private static Object read;
+    private static java.lang.ref.WeakReference<Object> read = new java.lang.ref.WeakReference<>(null);
     private static float scale = 1;
     private static boolean broken;
 
@@ -72,10 +72,11 @@ final class PackScale {
     private static float scale() {
         if (broken) return 1;
         try {
-            Object pack = ((java.util.Optional<?>) Class.forName("net.irisshaders.iris.Iris").getMethod("getCurrentPack").invoke(null)).orElse(null);
-            if (pack != read) {
-                read = pack;
-                scale = pack == null ? 1 : of(pack);
+            Object pack = ((java.util.Optional<?>) iris("getCurrentPack")).orElse(null);
+            if (pack == null) return 1;
+            if (pack != read.get()) {
+                read = new java.lang.ref.WeakReference<>(pack);
+                scale = of(pack);
                 if (scale != 1) EndOverhaul.LOGGER.info("This shader pack draws the world at {} of the frame's size", scale);
             }
             return scale;
@@ -86,11 +87,19 @@ final class PackScale {
         }
     }
 
+    private static final Map<String, java.lang.reflect.Method> METHODS = new java.util.HashMap<>();
+
+    private static Object iris(String method) throws ReflectiveOperationException {
+        java.lang.reflect.Method m = METHODS.get(method);
+        if (m == null) METHODS.put(method, m = Class.forName("net.irisshaders.iris.Iris").getMethod(method));
+        return m.invoke(null);
+    }
+
     /** The name of the pack in use, as its file is called; empty if Iris does not tell. */
     static String packName() {
         if (nameless) return "";
         try {
-            return String.valueOf(Class.forName("net.irisshaders.iris.Iris").getMethod("getCurrentPackName").invoke(null));
+            return String.valueOf(iris("getCurrentPackName"));
         } catch (ReflectiveOperationException | LinkageError | RuntimeException ex) {
             nameless = true;
             EndOverhaul.LOGGER.warn("Iris does not tell this shader pack's name: creatures' lights may be too strong under BSL, Solas and Bliss", ex);

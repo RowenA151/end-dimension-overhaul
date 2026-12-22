@@ -40,7 +40,7 @@ final class PackGlow {
 
     private static float own() {
         String pack = PackScale.packName();
-        if (!pack.equals(named)) {
+        if (!named.equals(pack)) {
             named = pack;
             share = null;
             String low = pack.toLowerCase(java.util.Locale.ROOT);
