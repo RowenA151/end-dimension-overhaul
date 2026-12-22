@@ -10,7 +10,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class TearCubeConfig {
     private TearCubeConfig() {}
 
-    private static ModConfigSpec.IntValue GROUP_MIN, GROUP_MAX, GROUP_SIZE, SEEK_RANGE, SEEK_TICKS, SEEK_REST, DRINK_CAP, DRINK_FIRST, DRINK_TICKS, DRINK_RANGE, CLOSES_OVER;
+    private static ModConfigSpec.IntValue GROUP_MIN, GROUP_MAX, GROUP_SIZE, SEEK_RANGE, SEEK_TICKS, SEEK_REST, DRINK_CAP, DRINK_FIRST, DRINK_TICKS, DRINK_RANGE, CLOSES_OVER, BUD_TICKS;
     private static ModConfigSpec.BooleanValue DRINKS, SPILLS;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -28,7 +28,8 @@ public final class TearCubeConfig {
         DRINK_TICKS = b.comment("Ticks between two drinks.").defineInRange("drinkTicks", 400, 1, 72000);
         DRINK_RANGE = b.comment("Blocks within which a cube that is ready to drink, and hunts nobody, hops to liquid (0: it only drinks what it touches).").defineInRange("drinkRange", 8, 0, 16);
         CLOSES_OVER = b.comment("A drunk block of Void Tears with this many source blocks beside it closes over again, as water does (5: never), so big pools don't end up full of holes.").defineInRange("closesOver", 3, 1, 5);
-        SPILLS = b.comment("Whether a burst cube gives back the liquid it drank: where it bursts if the liquid can rest there, else where it drank it.").define("givesBack", true);
+        BUD_TICKS = b.comment("Ticks a cube budded in a brood pool (Weeping Stone over a grown cube's pool) stays its own before it can join another.").defineInRange("budJoinTicks", 6000, 0, 72000);
+        SPILLS = b.comment("Whether a burst cube gives back the liquid it drank: where it drank it, or, if that spot is taken, where it bursts if the liquid can rest there.").define("givesBack", true);
         b.pop();
     }
 
@@ -60,5 +61,6 @@ public final class TearCubeConfig {
     public static int drinkTicks() { return i(DRINK_TICKS, 400); }
     public static int drinkRange() { return i(DRINK_RANGE, 8); }
     public static int closesOver() { return i(CLOSES_OVER, 3); }
+    public static int budJoinTicks() { return i(BUD_TICKS, 6000); }
     public static boolean givesBack() { return b(SPILLS); }
 }

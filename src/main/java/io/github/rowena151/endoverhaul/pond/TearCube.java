@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.pond;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.TearCubeConfig;
+import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.entity.VoidDrifter;
 import io.github.rowena151.endoverhaul.registry.ModDrifters;
@@ -9,6 +10,7 @@ import io.github.rowena151.endoverhaul.registry.ModFluids;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.shelf.DriftFields;
+import io.github.rowena151.endoverhaul.under.WeepingStoneBlock;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -73,6 +75,8 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
     private record Drink(@Nullable BlockPos home, String dimension, boolean water) {}
 
     private int mergeCooldown, drinkCooldown;
+    /** Whether it is a piece of a dungeon's cube: not one of the wave, but it leaves the room's pools alone as they do. */
+    private boolean trialPiece;
     /** What it holds, oldest first; never more than its size (the rest of it is its own tears). */
     private final List<Drink> held = new ArrayList<>();
     /** Client side: the size drawn, which follows the real one so that it swells instead of jumping. */
@@ -136,6 +140,7 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
         super.addAdditionalSaveData(tag);
         tag.putInt("MergeCooldown", mergeCooldown);
         tag.putInt("DrinkCooldown", drinkCooldown);
+        tag.putBoolean("TrialPiece", trialPiece);
         ListTag drinks = new ListTag();
         for (Drink d : held) {
             CompoundTag t = new CompoundTag();
@@ -152,6 +157,7 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
         super.readAdditionalSaveData(tag);
         mergeCooldown = tag.getInt("MergeCooldown");
         if (tag.contains("DrinkCooldown")) drinkCooldown = tag.getInt("DrinkCooldown");
+        trialPiece = tag.getBoolean("TrialPiece");
         held.clear();
         for (Tag t : tag.getList("Held", Tag.TAG_COMPOUND)) {
             CompoundTag d = (CompoundTag) t;
@@ -180,6 +186,8 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
             player.setItemInHand(hand, ItemUtils.createFilledResult(held, player, bottle));
             playSound(SoundEvents.BOTTLE_FILL, 1.0F, 0.7F);
             if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.PORTAL, getX(), getY() + 0.2, getZ(), 12, 0.2, 0.2, 0.2, 0.1);
+            this.held.removeIf(Drink::water); // the bottle takes the cube; a block of tears it drank runs back
+            giveBack(false);
             discard();
             return InteractionResult.CONSUME;
         }
@@ -335,9 +343,10 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
         return isAlive() && mergeCooldown == 0 && !isLeashed() && !isPassenger() && !isVehicle();
     }
 
-    /** Whether it and {@code other} are both ready and small enough to be one. A dungeon's cubes join only each other. */
+    /** Whether it and {@code other} are both ready and small enough to be one. A dungeon's cubes join only each other, and
+     * two that are both named stay two. */
     public boolean canJoin(TearCube other) {
-        return other != this && readyToJoin() && other.readyToJoin() && inTrial() == other.inTrial()
+        return other != this && readyToJoin() && other.readyToJoin() && inTrial() == other.inTrial() && !(hasCustomName() && other.hasCustomName())
                 && CubeMass.joined(getSize(), other.getSize(), EndOverhaulConfig.pondMergeCap()) > 0;
     }
 
@@ -363,6 +372,7 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
         if (!hasCustomName() && other.hasCustomName()) setCustomName(other.getCustomName());
         float health = getHealth() + other.getHealth(); // a merge keeps the wounds of both, never heals
         if (getTarget() == null) setTarget(other.getTarget());
+        trialPiece |= other.trialPiece;
         held.addAll(other.held);
         other.held.clear();
         other.discard(); // a discarded slime doesn't split
@@ -405,6 +415,7 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
             c.setSize(sizes[i], true);
             c.held.addAll(i == 0 ? parent.held.subList(0, big) : parent.held.subList(big, parent.held.size()));
             c.heldChanged();
+            c.trialPiece = parent.trialPiece || parent.inTrial();
             c.setMergeCooldown(EndOverhaulConfig.pondSplitCooldown());
             c.setDrinkCooldown(TearCubeConfig.drinkTicks());
         }
@@ -414,14 +425,24 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
 
     /** Whether it would drink now if it touched liquid. A dungeon's cubes leave the room's pools alone. */
     public boolean wantsToDrink() {
-        return TearCubeConfig.drinks() && drinkCooldown == 0 && isAlive() && getSize() < TearCubeConfig.drinkCap() && !inTrial()
+        return TearCubeConfig.drinks() && drinkCooldown == 0 && isAlive() && getSize() < TearCubeConfig.drinkCap() && !inTrial() && !trialPiece
                 && EventHooks.canEntityGrief(level(), this);
     }
 
-    /** A plain source block of Void Tears or water (nothing waterlogged). */
+    /** A plain source block of Void Tears or water (nothing waterlogged), but not a brood pool: Weeping Stone drips there. */
     public boolean drinkable(BlockPos pos) {
         BlockState s = level().getBlockState(pos);
-        return s.getFluidState().isSource() && (s.is(Blocks.WATER) || s.is(ModFluids.VOID_TEARS_BLOCK.get()));
+        if (!s.getFluidState().isSource()) return false;
+        return s.is(Blocks.WATER) || s.is(ModFluids.VOID_TEARS_BLOCK.get()) && !drippedOn(pos);
+    }
+
+    private boolean drippedOn(BlockPos pos) {
+        BlockPos.MutableBlockPos m = pos.mutable();
+        for (int i = 0; i < UnderConfig.weepingDripReach(); i++) {
+            BlockState s = level().getBlockState(m.move(Direction.UP));
+            if (!s.isAir()) return s.getBlock() instanceof WeepingStoneBlock;
+        }
+        return false;
     }
 
     /** Drinks the nearest block of liquid it touches and grows a size; true if it did. */
@@ -457,7 +478,7 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
         return n;
     }
 
-    /** Lets go of all it holds: at its feet if {@code here} and the liquid can rest there, else back where it drank it. */
+    /** Lets go of all it holds: back where it drank it, or, if that is gone, at its feet if {@code here} and it can rest there. */
     private void giveBack(boolean here) {
         if (held.isEmpty()) return;
         List<Drink> all = List.copyOf(held);
@@ -465,11 +486,28 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
         heldChanged();
         if (!TearCubeConfig.givesBack() || !EventHooks.canEntityGrief(level(), this)) return;
         for (Drink d : all) {
-            BlockPos feet = BlockPos.containing(getX(), getY() + 0.2, getZ());
-            BlockPos to = here ? restingSpot(feet, d.water()) : null;
-            if (to == null && d.home() != null && d.dimension().equals(level().dimension().location().toString()) && level().isLoaded(d.home()) && open(d.home(), d.water())) to = d.home();
+            BlockPos to = canGoHome(d) ? d.home() : here ? restingSpot(BlockPos.containing(getX(), getY() + 0.2, getZ()), d.water()) : null;
             if (to != null) level().setBlockAndUpdate(to, (d.water() ? Blocks.WATER : ModFluids.VOID_TEARS_BLOCK.get()).defaultBlockState());
         }
+    }
+
+    /** Whether the spot is still open, and, for tears, still a pool: nobody dug its floor or rim out over a drop. */
+    private boolean canGoHome(Drink d) {
+        BlockPos home = d.home();
+        if (home == null || !d.dimension().equals(level().dimension().location().toString()) || !level().isLoaded(home) || !open(home, d.water())) return false;
+        if (d.water()) return !level().dimensionType().ultraWarm();
+        if (!landsNear(home)) return false;
+        for (Direction side : Direction.Plane.HORIZONTAL) if (open(home.relative(side), false) && !landsNear(home.relative(side))) return false;
+        return true;
+    }
+
+    /** Whether something within a few blocks under {@code pos} would stop falling tears. */
+    private boolean landsNear(BlockPos pos) {
+        for (int i = 1; i <= 4; i++) {
+            BlockState s = level().getBlockState(pos.below(i));
+            if (s.getFluidState().isSource() || !s.getCollisionShape(level(), pos.below(i)).isEmpty()) return true;
+        }
+        return false;
     }
 
     /** Air, or the same liquid only flowing through. */
@@ -522,10 +560,16 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
 
     // ---- what it leaves ----
 
+    /** Only for its own tears, not for what it drank. */
+    @Override
+    protected int getBaseExperienceReward() {
+        return Math.max(0, super.getBaseExperienceReward() - held.size());
+    }
+
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
         super.dropCustomDeathLoot(level, source, recentlyHit);
-        if (!isTiny()) return;
+        if (!isTiny() || !held.isEmpty()) return; // one that is all drunk liquid gives that back instead, or a pool would be endless cubes
         if (source.getEntity() instanceof TearFrog frog) spawnAtLocation(frog.colour().froglight());
         else if (source.getEntity() instanceof Frog) spawnAtLocation(TearFrog.Colour.PALE.froglight());
         else if (random.nextDouble() < EndOverhaulConfig.pondBottleChance()) spawnAtLocation(ModItems.VOID_TEARS_BOTTLE.get());

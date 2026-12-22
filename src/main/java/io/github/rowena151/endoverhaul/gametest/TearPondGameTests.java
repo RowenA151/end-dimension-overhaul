@@ -214,6 +214,59 @@ public final class TearPondGameTests {
         });
     }
 
+    /** A cube with two blocks in it: every piece puts its own block back, wherever it dies, and only the cube's own tears pay. */
+    @GameTest(template = "empty5", batch = "tearpond", timeoutTicks = 200)
+    public static void piecesRefillEveryBlockAndDrunkOnesDropNothing(GameTestHelper h) {
+        pool(h, 0, Blocks.STONE);
+        BlockPos first = new BlockPos(1, 1, 1), second = new BlockPos(3, 1, 3);
+        for (BlockPos p : List.of(first, second)) h.setBlock(p, ModFluids.VOID_TEARS_BLOCK.get());
+        TearCube c = thirsty(h, first.above(), 1);
+        h.assertTrue(c.tryDrink(), "no first drink");
+        c.setPos(h.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 2, 3.5)));
+        c.setDrinkCooldown(0);
+        h.assertTrue(c.tryDrink() && c.getSize() == 3 && c.heldTears() == 2, "no second drink: size " + c.getSize());
+        c.setNoAi(true);
+        c.kill();
+        h.succeedWhen(() -> {
+            List<TearCube> pieces = h.getLevel().getEntitiesOfClass(TearCube.class, area(h), TearCube::isAlive);
+            if (c.isRemoved()) pieces.forEach(TearCube::kill);
+            h.assertTrue(c.isRemoved() && pieces.isEmpty(), pieces.size() + " pieces left");
+            h.assertBlockPresent(ModFluids.VOID_TEARS_BLOCK.get(), first);
+            h.assertBlockPresent(ModFluids.VOID_TEARS_BLOCK.get(), second);
+            h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, area(h)).size() <= 1, "a cube made of drunk tears dropped something");
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "tearpond", timeoutTicks = 100)
+    public static void piecesOfADungeonCubeDontDrink(GameTestHelper h) {
+        pool(h, 1, ModFluids.VOID_TEARS_BLOCK.get());
+        TearCube c = thirsty(h, new BlockPos(1, 2, 1), 2);
+        c.addTag(io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity.MOB_TAG);
+        h.assertFalse(c.wantsToDrink(), "a dungeon's cube drinks");
+        c.kill();
+        h.succeedWhen(() -> {
+            List<TearCube> pieces = h.getLevel().getEntitiesOfClass(TearCube.class, area(h), TearCube::isAlive);
+            h.assertTrue(pieces.size() == 2, pieces.size() + " pieces");
+            for (TearCube p : pieces) {
+                p.setDrinkCooldown(0);
+                h.assertFalse(p.wantsToDrink(), "a piece of a dungeon's cube drinks");
+            }
+            pieces.forEach(TearCube::discard);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "tearpond")
+    public static void cubesLeaveBroodPoolsAlone(GameTestHelper h) {
+        pool(h, 1, ModFluids.VOID_TEARS_BLOCK.get());
+        TearCube c = thirsty(h, new BlockPos(1, 2, 1), 2);
+        BlockPos pool = h.absolutePos(new BlockPos(1, 1, 1));
+        h.assertTrue(c.drinkable(pool), "a plain pool is no drink");
+        h.setBlock(new BlockPos(1, 4, 1), io.github.rowena151.endoverhaul.registry.ModUnder.WEEPING_STONE.get());
+        h.assertFalse(c.drinkable(pool), "a cube drinks the pool a Weeping Stone drips into");
+        c.discard();
+        h.succeed();
+    }
+
     @GameTest(template = "empty5", batch = "tearpond")
     public static void aCubeThatFadesPutsItsDrinkBack(GameTestHelper h) {
         BlockPos at = new BlockPos(1, 1, 1);

@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.pond;
 
 import io.github.rowena151.endoverhaul.config.TearCubeConfig;
 import io.github.rowena151.endoverhaul.mixin.SlimeMoveControlAccessor;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -75,9 +76,9 @@ class TearCubeSeekGoal extends Goal {
         if (range <= 0 || !cube.readyToJoin()) return null;
         List<TearCube> near = cube.level().getEntitiesOfClass(TearCube.class, cube.getBoundingBox().inflate(range, 4, range),
                 c -> cube.canJoin(c) && nearerThanPrey(c));
-        TearCube best = null;
-        for (TearCube c : near) if (best == null || cube.distanceToSqr(c) < cube.distanceToSqr(best)) best = c;
-        return best != null && cube.hasLineOfSight(best) && footing(cube.level(), cube.position(), best.position()) ? best : null;
+        near.sort(Comparator.comparingDouble(cube::distanceToSqr));
+        for (TearCube c : near) if (cube.hasLineOfSight(c) && footing(cube.level(), cube.position(), c.position())) return c;
+        return null;
     }
 
     private boolean nearerThanPrey(TearCube c) {
@@ -89,8 +90,13 @@ class TearCubeSeekGoal extends Goal {
     private BlockPos findLiquid() {
         int range = TearCubeConfig.drinkRange();
         if (range <= 0 || !cube.wantsToDrink()) return null;
-        return BlockPos.findClosestMatch(cube.blockPosition(), range, 2, p -> cube.drinkable(p) && cube.level().getBlockState(p.above()).getCollisionShape(cube.level(), p.above()).isEmpty())
-                .map(BlockPos::immutable).filter(p -> footing(cube.level(), cube.position(), Vec3.atBottomCenterOf(p))).orElse(null);
+        int tries = 8; // of liquid it finds but can't reach
+        for (BlockPos p : BlockPos.withinManhattan(cube.blockPosition(), range, 2, range)) {
+            if (!cube.drinkable(p) || !cube.level().getBlockState(p.above()).getCollisionShape(cube.level(), p.above()).isEmpty()) continue;
+            if (footing(cube.level(), cube.position(), Vec3.atBottomCenterOf(p))) return p.immutable();
+            if (--tries == 0) return null;
+        }
+        return null;
     }
 
     /** Whether there is ground, or liquid to land on, all along the straight way: cubes don't call each other off an island. */
