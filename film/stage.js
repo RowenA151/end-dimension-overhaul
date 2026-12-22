@@ -34,7 +34,7 @@ function stage(id, o){
     for (const [x,y,z,b] of cells.values()){ if (full(x+1,y,z) && full(x-1,y,z) && full(x,y+1,z) && full(x,y-1,z) && full(x,y,z+1) && full(x,y,z-1)) continue; vb.add(x, y-.5+.0, z, b); }
     vb.build(s).forEach(m => { m.castShadow = m.receiveShadow = true; }); };
   // a creature, and a player; both cast shadows
-  X.mob = (mid, q={}) => { const A = W.actor(q.on || s, mid, q); X.mobs.push(A); A.seq2 = seqOf(A); A.fly = flyOf(A);
+  X.mob = (mid, q={}) => { const A = W.actor(q.on || s, mid, q); X.mobs.push(A); A.seq2 = seqOf(A); A.fly = flyOf(A); A.laid = laidOf(A); A.serpent = serpentOf(A);
     A.hurt = k => { if (A.mats) A.mats.forEach(m => { m.color.setRGB(1, 1-.62*k, 1-.62*k); }); }; return A; };
   X.player = shirt => { const g = person(shirt), P = {g, parts:g.userData.parts}; s.add(g); g.traverse(m => { if (m.isMesh){ m.castShadow = true; } });
     const mat = P.parts.body.material; P.hurt = k => mat.color.setRGB(1, 1-.62*k, 1-.62*k);
@@ -177,6 +177,21 @@ const line = (K, t) => { const n = K.length; if (t <= K[0][0]) return V3(K[0][1]
 const flyOf = A => (K, t, q={}) => { const p = line(K, t), v = line(K, t+.12).sub(line(K, t-.12)), v2 = line(K, t+.5).sub(line(K, t+.3)), hz = Math.hypot(v.x, v.z), sp = v.length()/.24, k = cl(sp/(q.min || 2));
   if (hz > .02) A.fy = Math.atan2(v.x, v.z); const y2 = Math.hypot(v2.x, v2.z) > .02 ? Math.atan2(v2.x, v2.z) : A.fy || 0, dy = Math.atan2(Math.sin(y2 - A.fy), Math.cos(y2 - A.fy));
   const mid = q.mid || 0; A.inner.position.y = -mid; A.g.position.copy(p).y += mid; A.g.rotation.set(-Math.atan2(v.y, Math.max(hz, .001))*(q.pitch ?? .8)*k, q.yaw ?? (A.fy || 0), -cl(dy*(q.bank ?? 1.2), -.75, .75)*k, 'YXZ'); A.v = v.divideScalar(.24); return p; };
+
+// laid(name, under, over, from): makes a clip of one laid over another, as the game does (climb, spit and shake move only part
+// of a body); the top one starts `from` seconds in
+const laidOf = A => (name, under, over, from=0) => { const a = A.an[under], b = A.an[over]; if (!a || !b || A.an[name]) return;
+  const late = ch => Object.fromEntries(Object.entries(ch).map(([c, k]) => [c, k.map(q => [q[0]+from, ...q.slice(1)])])); A.an[name] = {...a, n:name, bones:a.bones.concat(b.bones.map(q => ({...q, ch:late(q.ch)})))}; };
+// serpent(K, t, {s, sway, ...fly's own}): a Wyrm's spine, bent along the way its head came, with a swimmer's wave over it, as
+// anim/motion/SerpentMotion does it. Call it after fly and seq2, with fly's line and options; s = the size it was made at
+const serpentOf = A => (K, t, q={}) => { if (!A.ready) return; const B = A.M.bones, link = .3125*(q.s || 1), wave = 4.5*(q.s || 1), wr = a => Math.atan2(Math.sin(a), Math.cos(a)), soft = a => { const m = rad(21); return m*Math.tanh(a/m); };
+  const way = e => { const v = line(K, e+.12).sub(line(K, e-.12)), v2 = line(K, e+.5).sub(line(K, e+.3)), hz = Math.hypot(v.x, v.z), y = hz > .02 ? Math.atan2(v.x, v.z) : null, k = cl(v.length()/.24/(q.min || 2)); return {y, p:Math.atan2(v.y, Math.max(hz, .001))*(q.pitch ?? .8)*k, r:y === null || Math.hypot(v2.x, v2.z) < .02 ? 0 : cl(wr(Math.atan2(v2.x, v2.z) - y)*(q.bank ?? 1.2), -.75, .75)*k}; };
+  let e = t, gone = 0, step = 1, at = line(K, t), cur = way(t); if (cur.y === null) cur.y = A.fy || 0; let last = cur, s0 = 0, v0 = 0; const D = 1/30, sway = rad(28)*(q.sway ?? .8);
+  for (let i=0;i<15;i++){ const back = (i+.5)*link, u = i/14;
+    for (let n=0; gone < back && n < 60; n++){ e -= D; const p = line(K, e); gone += step = Math.max(p.distanceTo(at), .012); at = p; }
+    const w = way(e + D*cl((gone - back)/step)); if (w.y === null) w.y = last.y; const grow = .25 + .95*Math.sqrt(u), s = sway*grow*Math.sin(2*Math.PI*(t*(q.beat || 1.1) - back/wave)), v = rad(9)*grow*Math.sin(2*Math.PI*(t*.6 - back/(wave*1.25))), b = B[i < 14 ? 'body_'+(i+1) : 'tail_tip'];
+    if (b){ b.rotation.y += soft(wr(w.y - last.y) - (s - s0)); b.rotation.x += soft(w.p - last.p + v - v0); b.rotation.z += cl(w.r - last.r, -.7, .7); } last = w; s0 = s; v0 = v;
+    for (const [n, d] of [['fin_left_', 1], ['fin_right_', -1]]) if (B[n+(i+1)]) B[n+(i+1)].rotation.z += d*rad(18)*(.6+.4*Math.sin(Math.PI*u))*Math.sin(2*Math.PI*(t*1.3 - i*.16)); } };
 
 const SCENES = {}, scene = (id, o) => { SCENES[id] = () => stage(id, o); };
 // the Void Well as it stands in the Wastes (from the trailers)
