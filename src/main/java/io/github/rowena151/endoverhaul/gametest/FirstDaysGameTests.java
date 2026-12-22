@@ -106,7 +106,7 @@ public class FirstDaysGameTests {
         mole.setBurrowed(true);
         f.mourn(130, mole.position()); // held still past the time it would still look
         f.setTarget(mole);
-        h.onEachTick(() -> h.assertFalse(f.doing() == TheFirst.Doing.FORAGE, "it searched for prey long gone"));
+        h.onEachTick(() -> h.assertFalse(f.searching(), "it searched for prey long gone"));
         h.runAfterDelay(20, () -> h.assertTrue(f.getTarget() == null, "it still hunts a dug-in mole"));
         h.runAfterDelay(220, h::succeed);
     }

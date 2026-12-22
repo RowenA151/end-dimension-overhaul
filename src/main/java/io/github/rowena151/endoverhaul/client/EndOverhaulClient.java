@@ -205,6 +205,8 @@ public final class EndOverhaulClient {
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.WIND_DUST.get(), sprites -> new WindDust.Provider(sprites, 0.98F, 0.98F, 0.86F));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.WIND_ASH.get(), sprites -> new WindDust.Provider(sprites, 0.62F, 0.5F, 0.8F));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.STORM_DUST.get(), sprites -> new StormParticle.Provider(sprites, false));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.RAY_WAKE.get(), sprites -> new CarryView.Mote.Provider(sprites, false));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.MOON_BUBBLE.get(), sprites -> new CarryView.Mote.Provider(sprites, true));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.STORM_SPARK.get(), sprites -> new StormParticle.Provider(sprites, true));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModGrowth.PETAL.get(), PetalParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModGrowth.DRIFT_MOTE.get(), DriftMoteParticle.Provider::new);
@@ -219,8 +221,6 @@ public final class EndOverhaulClient {
         // here, on the client: a cloud still holds vanilla's particle, so a bottle fills from it as before.
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), EndOverhaulClient::breath);
         e.registerSpriteSet(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, EndOverhaulClient::breath);
-        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.TELEGRAPH.get(),
-                sprites -> (o, level, x, y, z, vx, vy, vz) -> TelegraphMark.of(level, x, y, z, o, sprites));
         e.registerSpecial(io.github.rowena151.endoverhaul.registry.ModWeather.DRAWN_GRIT.get(), (o, level, x, y, z, vx, vy, vz) -> DrawnGrit.at(level, x, y, z, vx, vy, vz));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.DRAWN_AIR.get(),
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> DrawnAir.breath(level, x, y, z, vx, vy, vz, sprites));
@@ -228,6 +228,8 @@ public final class EndOverhaulClient {
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> DrawnAir.spark(level, x, y, z, vx, vy, vz, sprites));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(),
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> new VoidSpark(level, x, y, z, vx, vy, vz, sprites));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.PINNED_SPARK.get(),
+                sprites -> (o, level, x, y, z, vx, vy, vz) -> new VoidSpark(level, x, y, z, 0, io.github.rowena151.endoverhaul.config.LookConfig.SPARK_PINNED_RISE.get(), 0, sprites));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.TEAR_SPRAY.get(),
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> new TearSpray(level, x, y, z, vx, vy, vz, sprites));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.WELL_LIGHT.get(),
@@ -243,7 +245,7 @@ public final class EndOverhaulClient {
         });
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.CHAIN_REAR.get(),
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> ChainRear.of(level, x, y, z, o));
-        // A dragon telegraph's mark: dust in its palette colour, full-bright so it reads on the End's dark ground.
+        // A mote in a palette colour (a chain's gold): dust, but full-bright so it shows in the End's dark.
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.MARK.get(), sprites -> (o, level, x, y, z, vx, vy, vz) ->
                 new net.minecraft.client.particle.DustParticle(level, x, y, z, vx, vy, vz, new net.minecraft.core.particles.DustParticleOptions(o.color(), o.scale()), sprites) {
                     @Override
@@ -316,6 +318,7 @@ public final class EndOverhaulClient {
         Starveil.registerOver(); // from over the veil the storm lies under it: the sheet goes on top
         SkyStorms.register(); // docs/22: the storm banks that drift through the sky layer, over the veil
         ThermalView.register(); // docs/22: the Breath Thermals
+        CarryView.register(); // docs/22: what it looks like to be carried by skyfish
         MigrationView.register(); // docs/22: the migration routes' currents
         DrifterTrail.register(); // a gliding Void Drifter's trails
         DomeEdge.register();
