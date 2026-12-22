@@ -18,7 +18,7 @@ import net.neoforged.neoforge.common.brewing.IBrewingRecipe;
 
 /**
  * What an Ingestor can grow, and the liquid it pours (Rowen 2026-12-22). Its seeds ({@link Ingestor#SEEDS}) grow as the
- * item itself, for the hand, and are never poured. Every other brewing ingredient (vanilla's or a mod's) and every potion grows as a liquid only: it leaves
+ * item itself, for the hand, and are only ever poured into an End Brewer. Every other brewing ingredient (vanilla's or a mod's) and every potion grows as a liquid only: it leaves
  * the sac by being poured into a cauldron and bottled. A bottled ingredient ({@link BottledCultureItem}) does
  * what the ingredient does in a brewing stand or a Brewer and nothing else, so brewing supplies can be multiplied but
  * Blaze Powder for Eyes of Ender can't.

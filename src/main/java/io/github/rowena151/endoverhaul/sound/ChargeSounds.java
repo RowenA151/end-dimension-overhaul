@@ -12,15 +12,27 @@ public final class ChargeSounds {
     private ChargeSounds() {}
 
     /** Seconds from a sound's start to its landing, by event path. */
-    public static final Map<String, Float> LANDS = Map.of(
-            "entity.threshold_keeper.sweep", 1.2F,
-            "entity.threshold_keeper.raise", 1.0F,
-            "entity.threshold_keeper.glare", 1.5F,
-            "entity.shellward.glare", 1.5F,
-            "entity.seam_crawler.windup", 0.7F,
-            "entity.chainbound_crawler.windup", 0.4F,
-            "entity.chime_crawler.hum", 1.5F,
-            "entity.chorus_crawler.swell", 1.0F);
+    public static final Map<String, Float> LANDS = Map.ofEntries(
+            Map.entry("entity.threshold_keeper.sweep", 1.2F),
+            Map.entry("entity.threshold_keeper.raise", 1.0F),
+            Map.entry("entity.threshold_keeper.glare", 1.5F),
+            Map.entry("entity.shellward.glare", 1.5F),
+            Map.entry("entity.seam_crawler.windup", 0.7F),
+            Map.entry("entity.chainbound_crawler.windup", 0.4F),
+            Map.entry("entity.chime_crawler.hum", 1.5F),
+            Map.entry("entity.chorus_crawler.swell", 1.0F),
+            Map.entry("entity.cluster_dragon.dive", 2.0F),
+            Map.entry("entity.cluster_dragon.rake", 1.5F),
+            Map.entry("entity.cluster_dragon.sweep", 1.5F),
+            Map.entry("entity.cluster_dragon.barrage", 1.5F),
+            Map.entry("entity.cluster_dragon.spiral", 2.0F),
+            Map.entry("entity.cluster_dragon.downdraft", 1.5F),
+            Map.entry("entity.cluster_dragon.tower_sweep", 2.0F),
+            Map.entry("entity.cluster_dragon.storm", 2.0F),
+            Map.entry("entity.cluster_dragon.last_breath", 5.0F),
+            Map.entry("entity.wild_dragon.dive", 2.0F),
+            Map.entry("entity.wild_dragon.rake", 1.5F),
+            Map.entry("entity.wild_dragon.sweep", 1.5F));
 
     /** The pitch at which {@code sound}, started now, lands in {@code ticks} (half to double speed, all the game plays). */
     public static float pitch(SoundEvent sound, int ticks) {

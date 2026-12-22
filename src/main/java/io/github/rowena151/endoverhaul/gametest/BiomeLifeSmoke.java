@@ -100,7 +100,7 @@ final class BiomeLifeSmoke {
                     placed = WayfarerUrnFeature.placeAt(end, x, z, Heightmap.Types.WORLD_SURFACE, rnd, id);
                 }
             require(placed != null, "no " + b + " ground near " + at[0] + ", " + at[1] + " took an urn");
-            require(end.getBlockState(placed).is(Blocks.DECORATED_POT), "the urn at " + placed + " is " + end.getBlockState(placed));
+            require(end.getBlockState(placed).is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get()), "the urn at " + placed + " is " + end.getBlockState(placed));
             require(end.getBlockEntity(placed) instanceof DecoratedPotBlockEntity pot && pot.getLootTable() != null
                     && pot.getLootTable().equals(WayfarerUrnFeature.lootTable(id)), "the urn at " + placed + " has no " + b + " loot table");
             require(end.getServer().reloadableRegistries().get().registryOrThrow(Registries.LOOT_TABLE).containsKey(WayfarerUrnFeature.lootTable(id).location()),

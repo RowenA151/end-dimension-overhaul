@@ -63,6 +63,11 @@ def overrides(pose, t):
                 ch.get("scale", lambda t: (1, 1, 1))(t)) for b, ch in pose.items()}
 
 
+def eyes(shut, wide=lambda t: 0.0, only=("left", "right")):
+    """Both eyes' (or only one's) scale: shut(t) 0..1 presses them to a slit under their brows, wide(t) opens them round."""
+    return {f"eye_{s}": {"scale": lambda t, *_: [1 + 0.12 * wide(t), (1 - 0.88 * min(1.0, max(0.0, shut(t)))) * (1 + 0.25 * wide(t)), 1]} for s in only}
+
+
 def smooth_hold(u):
     """A look about over one turn of u: to one side and hold, across to the other and hold, back (-1..1, loops)."""
     u %= 1.0
@@ -227,6 +232,8 @@ def groom_off(k, t):
     return (sx * 1.2 * w, 2.0 * w + 0.4 * w * pull(t, 0.7 if s == "l" else 4.5), -1.4 * w)
 
 
+pose.update(eyes(lambda t: 0.75 * gl(t) + 0.12 * pull(t, 0.8) * gl(t), only=("left",)))   # that side's eye screwed up against it
+pose.update(eyes(lambda t: 0.75 * gr(t) + 0.12 * pull(t, 4.6) * gr(t), only=("right",)))
 clips["idle_groom"] = standing(L, pose, 80, off=groom_off)
 
 # Ripple: a wave runs along the plates front to back twice (each one lifting and settling in turn), the uropods
@@ -340,6 +347,8 @@ def curl_pose(f_front, f_back, legs_in, ant_in):
         out[f"antenna_{s}"] = ((60 * ant_in, sx * 40 * ant_in, 0), (0, 0, 0), (1 - 0.75 * ant_in,) * 3)
         out[f"antenna_{s}_tip"] = ((50 * ant_in, 0, 0), (0, 0, 0), (1 - 0.5 * ant_in,) * 3)
         out[f"uropod_{s}"] = ((-30 * f_back, 0, 0), (0, 0, 0), (1,) * 3)
+    for e in ("eye_left", "eye_right"):  # shut tight inside the ball
+        out[e] = ((0, 0, 0), (0, 0, 0), (1, 1 - 0.88 * ant_in, 1))
     return out
 
 
@@ -494,6 +503,7 @@ mods = {
     "mandible_l": {"rotation": lambda t, b: [0, -20 * chew(t) * e(t), 0]},
     "mandible_r": {"rotation": lambda t, b: [0, 20 * chew(t) * e(t), 0]},
 }
+mods.update(eyes(lambda t: 0.5 * tear(t) + 0.95 * bump(1.12, 0.2)(t)))   # screwed up as it tears, shut in bliss at the end
 for k, p in enumerate(PLATES[1:], 1):
     mods[p] = {"scale": (lambda k: lambda t, b: [1, 1 + 0.07 * bump(1.05 + 0.04 * k, 0.12)(t), 1])(k)}
 clips["eat"] = fresh(L, mods, loop=False, steps=56)
@@ -513,6 +523,7 @@ mods = {
     "uropod_l": {"rotation": lambda t, b: [0, -18 * max(0, sn(0.25, t)) * e(t), 0]},
     "uropod_r": {"rotation": lambda t, b: [0, 18 * max(0, sn(0.25, t)) * e(t), 0]},
 }
+mods.update(eyes(lambda t: 0.55 * e(t)))
 clips["love"] = fresh(L, mods, loop=False, steps=60)
 
 # Hurt (0.35 s): it is knocked off its feet, the shell squashing flat and springing back
@@ -527,6 +538,7 @@ mods = {
     "mandible_l": {"rotation": lambda t, b: [0, -20 * hit(t), 0]},
     "mandible_r": {"rotation": lambda t, b: [0, 20 * hit(t), 0]},
 }
+mods.update(eyes(lambda t: bump(0.09, 0.09)(t) if t < 0.09 else 1 - seg(t, 0.2, 0.32)))
 clips["hurt"] = fresh(L, mods, loop=False, steps=21)
 
 # Death (1.2 s, held): it jerks up, flips onto its back, the legs paddle and slow and fold in, the antennae droop.
@@ -550,6 +562,8 @@ def death(t):
         sx = 1 if s == "l" else -1
         ov[f"antenna_{s}"] = ((25 * seg(u, 0.5, 1.0) - 15 * win(u, 0.0, 0.25), sx * 10 * seg(u, 0.5, 1.0), 0), (0, 0, 0), (1, 1, 1))
         ov[f"antenna_{s}_tip"] = ((30 * seg(u, 0.6, 1.0), 0, 0), (0, 0, 0), (1, 1, 1))
+    for e in ("eye_left", "eye_right"):  # screwed up at the blow, wide on its back, and closing last
+        ov[e] = ((0, 0, 0), (0, 0, 0), (1, 1 - 0.8 * win(u, 0.0, 0.22) - 0.88 * seg(u, 0.72, 0.98), 1))
     for b in ("plate_1", "plate_0", "head"):
         ov[b] = ((10 * seg(u, 0.55, 1.0), 0, 0), (0, 0, 0), (1, 1, 1))
     for b in ("plate_5", "plate_6", "tail"):
@@ -649,6 +663,7 @@ DOZE = {
     "antenna_l": {"rotation": [21, -30, 0]}, "antenna_r": {"rotation": [18, 40, 0]},
     "antenna_l_tip": {"rotation": [-14, -26, 0]}, "antenna_r_tip": {"rotation": [-12, 30, 0]},
     "uropod_l": {"rotation": [0, 10, 0]}, "uropod_r": {"rotation": [0, -10, 0]},
+    "eye_left": {"scale": [1, 0.12, 1]}, "eye_right": {"scale": [1, 0.12, 1]},
 }
 
 
@@ -692,7 +707,7 @@ def between(a, b, w):
 # then lets itself down back end first, bounces a hair on its belly, and the feelers sink last.
 L = 1.8
 LAG = {"root": 0.0, "body": 0.0, "tail": 0.0, "plate_6": 0.02, "plate_5": 0.04, "plate_4": 0.06, "plate_3": 0.08, "plate_2": 0.1,
-       "plate_1": 0.13, "plate_0": 0.16, "head": 0.2, "antenna_l": 0.24, "antenna_r": 0.3, "antenna_l_tip": 0.32, "antenna_r_tip": 0.38}
+       "plate_1": 0.13, "plate_0": 0.16, "head": 0.2, "antenna_l": 0.24, "antenna_r": 0.3, "antenna_l_tip": 0.32, "antenna_r_tip": 0.38, "eye_left": 0.28, "eye_right": 0.2}
 down = lambda b, t: seg(t, 0.85 + LAG.get(b, 0.1), 1.35 + LAG.get(b, 0.1)) + (0.1 * bump(1.42, 0.12)(t) if b == "root" else 0)
 shuffle = lambda t: math.sin(TAU * t / 0.42) * env(0.86, 0.15, 0.3)(t)
 yawn = bump(0.82, 0.32)
@@ -706,6 +721,7 @@ ex = {
     "antenna_l": {"rotation": lambda t: [-24 * yawn(t), -14 * yawn(t), 0]}, "antenna_r": {"rotation": lambda t: [-24 * yawn(t - 0.05), 14 * yawn(t - 0.05), 0]},
     "antenna_l_tip": {"rotation": lambda t: [-22 * yawn(t - 0.08), 0, 0]}, "antenna_r_tip": {"rotation": lambda t: [-22 * yawn(t - 0.13), 0, 0]},
 }
+ex.update(eyes(lambda t: 0.95 * bump(0.84, 0.24)(t) + 0.4 * bump(0.36, 0.16)(t)))   # heavy already as it shuffles, screwed up in the yawn
 
 
 def shuffle_off(k, t):
@@ -736,6 +752,7 @@ for s, sx in (("l", -1), ("r", 1)):
     ex[f"antenna_{s}_tip"] = {"rotation": (lambda sx, d: lambda t: [-20 * bump(0.17, 0.13)(t) - 16 * bump(0.58, 0.24)(t) + 15 * shake(t, 3 + d), 0, 0])(sx, sx)}
     ex[f"uropod_{s}"] = {"rotation": (lambda sx: lambda t: [0, -sx * 22 * (bump(0.16, 0.12)(t) + bump(1.08, 0.1)(t)), 0])(sx)}
     ex[f"mandible_{s}"] = {"rotation": (lambda sx: lambda t: [0, sx * 24 * bow(t), 0])(sx)}
+ex.update(eyes(lambda t: 0.75 * bow(t) + 0.95 * bump(0.93, 0.2)(t), lambda t: 0.9 * bump(0.2, 0.14)(t)))
 clips["wake"] = mood(L, fold(between(IDLE0, DOZE_AT0, up), ex), 65, gap=lambda t: 0.35 * seg(t, 0.0, 0.12), cyclic=False, start=DOZE0,
                      off=lambda k, t: np.array([0, 2.2 * jolt(t), 0]) + sprawl(k, 1 - seg(t, 0.03, 0.2)))
 
@@ -754,6 +771,7 @@ ex = {"root": {"position": lambda t: [0, 0.35 * snap(t), 0]},
       "tail": {"rotation": lambda t: [-7 * late(t), 0, 0]},
       "uropod_l": {"rotation": lambda t: [0, 16 * late(t), 0]}, "uropod_r": {"rotation": lambda t: [0, -16 * late(t), 0]},
       "mandible_l": {"rotation": lambda t: [0, -12 * snap(t), 0]}, "mandible_r": {"rotation": lambda t: [0, 12 * snap(t), 0]}}
+ex.update(eyes(lambda t: 0.0, snap))
 clips["perk"] = mood(L, fold(held(IDLE0), ex), 36)
 
 # Look up (2.5 s): its back end sinks, the front bends up until its eyes find the sky, and it follows something across it
@@ -773,6 +791,7 @@ ex = {"root": {"position": lambda t: [0, -0.5 * w(t), 0]},
       "antenna_l_tip": {"rotation": lambda t: [-16 * w(t - 0.16) + 5 * sn(0.5, t, -0.8) * w(t), 0.4 * track(t - 0.18), 0]},
       "antenna_r_tip": {"rotation": lambda t: [-16 * w(t - 0.2) + 5 * sn(0.45, t, -0.8) * w(t), 0.4 * track(t - 0.22), 0]},
       "mandible_l": {"rotation": lambda t: [0, -9 * w(t), 0]}, "mandible_r": {"rotation": lambda t: [0, 9 * w(t), 0]}}
+ex.update(eyes(lambda t: 0.95 * bump(1.32, 0.08)(t), lambda t: 0.8 * w(t)))
 clips["look_up"] = mood(L, fold(held(IDLE0), ex), 60)
 
 # Greet (1.2 s): two of a kind meet feeler to feeler: it draws back, leans in, and drums both feelers down on the other's
@@ -793,6 +812,7 @@ ex = {"root": {"position": lambda t: [0, 0.5 * lean(t), 0.9 * back(t) - 1.5 * le
       "antenna_r_tip": {"rotation": lambda t: [-16 * lean(t) + 26 * tapr(t - 0.05), 0, 0]},
       "uropod_l": {"rotation": lambda t: [0, 14 * wag(t - 0.06), 0]}, "uropod_r": {"rotation": lambda t: [0, 14 * wag(t - 0.06), 0]},
       "mandible_l": {"rotation": lambda t: [0, -14 * (tapl(t) + tapr(t)), 0]}, "mandible_r": {"rotation": lambda t: [0, 14 * (tapl(t) + tapr(t)), 0]}}
+ex.update(eyes(lambda t: 0.7 * tapl(t) + 0.7 * tapr(t)))
 paw = lambda t: seg(t, 0.2, 0.32) * (1 - seg(t, 0.78, 0.92))
 clips["greet"] = mood(L, fold(held(IDLE0), ex), 60, off=lambda k, t: (0, (1.5 + 0.5 * math.sin(TAU * t / 0.2)) * paw(t), -1.4 * paw(t)) if LEG_IDS[k] == (0, "l") else (0, 0, 0))
 
@@ -819,6 +839,7 @@ for s, sx in (("l", -1), ("r", 1)):
     ex[f"antenna_{s}"] = {"rotation": (lambda sx: lambda t: [12 * crouch(t) + 12 * bump(T1 + 0.08, 0.13)(t) - 22 * bump(1.34, 0.16)(t) + 9 * shiver(t, 1 + sx), 0, 0])(sx)}
     ex[f"antenna_{s}_tip"] = {"rotation": (lambda sx: lambda t: [18 * bump(0.44, 0.15)(t) + 26 * bump(T1 + 0.15, 0.14)(t) - 22 * bump(1.42, 0.16)(t) + 14 * shiver(t, 3 + sx), 0, 0])(sx)}
     ex[f"uropod_{s}"] = {"rotation": (lambda sx: lambda t: [0, -sx * 20 * (bump(T1 + 0.08, 0.14)(t) + bump(1.8, 0.12)(t)), 0])(sx)}
+ex.update(eyes(lambda t: 0.9 * bump(T1 + 0.08, 0.16)(t) + 0.9 * bump(1.66, 0.22)(t), lambda t: 0.7 * crouch(t)))
 CURLED = {b: {"rotation": list(v[0]), "scale": list(v[2])} for b, v in curl_pose(1, 1, 1, 1).items() if not b.startswith(("leg_", "shin_"))}
 stand = between(IDLE0, {**{b: {"rotation": ch["rotation"]} for b, ch in IDLE0.items() if "rotation" in ch}, **CURLED}, lambda b, t: ball(t))
 play_pose = fold(stand, ex)
