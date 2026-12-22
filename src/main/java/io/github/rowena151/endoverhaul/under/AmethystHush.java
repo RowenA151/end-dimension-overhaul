@@ -86,13 +86,11 @@ public final class AmethystHush {
         if (voice != null) CrystalChoir.ring(level, voice, pos);
         else level.playSound(null, pos, ModSounds.CRYSTAL_HUM.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
         level.sendParticles(ParticleTypes.NOTE, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 3, 0.4, 0.2, 0.4, 0.5);
+        int call = Math.max(range, io.github.rowena151.endoverhaul.config.MobUsesConfig.tunedCall()); // its own ear for it, or it would hear no farther than it strays
+        for (ChimeCrawler c : level.getEntitiesOfClass(ChimeCrawler.class, new AABB(pos).inflate(call), c -> c.isAlive() && c.isTuned() && c.distanceToSqr(pos.getCenter()) <= call * call + 1)) c.comeTo(pos);
         int n = 0;
         double r2 = (double) range * range + 1;
-        for (ChimeCrawler c : level.getEntitiesOfClass(ChimeCrawler.class, new AABB(pos).inflate(range), c -> c.isAlive() && c.distanceToSqr(pos.getCenter()) <= r2)) {
-            if (c.isTuned()) {
-                c.comeTo(pos);
-                continue;
-            }
+        for (ChimeCrawler c : level.getEntitiesOfClass(ChimeCrawler.class, new AABB(pos).inflate(range), c -> c.isAlive() && !c.isTuned() && c.distanceToSqr(pos.getCenter()) <= r2)) {
             c.hush(UnderConfig.hushTicks());
             n++;
         }

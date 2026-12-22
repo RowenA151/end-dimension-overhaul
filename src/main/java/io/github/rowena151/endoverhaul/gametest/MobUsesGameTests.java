@@ -395,6 +395,8 @@ public class MobUsesGameTests {
         var ray = h.spawn(ModWaterKin.TIDERAY.get(), new Vec3(2.5, 2, 2.5));
         ray.setNoAi(true);
         var dolphin = h.spawn(EntityType.DOLPHIN, new Vec3(1.5, 2, 1.5));
+        // swimming about or looking round in so small a pool can keep it busy the whole test: they rank the same as a meeting
+        dolphin.goalSelector.removeAllGoals(g -> g instanceof net.minecraft.world.entity.ai.goal.RandomStrollGoal || g instanceof net.minecraft.world.entity.ai.goal.RandomLookAroundGoal);
         h.onEachTick(() -> {
             if (!Encounters.at(dolphin, "race")) Encounters.ask(dolphin, "race", ray);
         });
@@ -427,6 +429,11 @@ public class MobUsesGameTests {
         zombie.setPersistenceRequired();
         h.assertTrue(c.watch(h.getLevel()) == 0, "it rings at a kept Zombie");
         zombie.discard();
+        BlockPos far = c.blockPosition().above(20); // much farther than a wild one is hushed
+        h.getLevel().setBlockAndUpdate(far, Blocks.AMETHYST_BLOCK.defaultBlockState());
+        int hushed = io.github.rowena151.endoverhaul.under.AmethystHush.ring(h.getLevel(), far);
+        h.getLevel().setBlockAndUpdate(far, Blocks.AIR.defaultBlockState());
+        h.assertTrue(hushed == 0 && far.equals(c.getRestrictCenter()), "it didn't hear amethyst rung 20 blocks off");
         var tag = new net.minecraft.nbt.CompoundTag();
         c.saveWithoutId(tag);
         ChimeCrawler back = ModUnder.CHIME_CRAWLER.get().create(h.getLevel());

@@ -9,7 +9,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class MobUsesConfig {
     private MobUsesConfig() {}
 
-    private static ModConfigSpec.IntValue TUNED_WATCH, TUNED_GLOW, TUNED_REST, TUNED_HOME, SHADOW_GUARD, LITH_BRUSH, LITH_BREATH, ORE_RANGE, ORE_DEPTH, ORE_WALK, ORE_POINT, ORE_STANCE, DON_TICKS, WEB_TICKS, KEPT_PATCH, MOTH_REST, ORE_VEIN;
+    private static ModConfigSpec.IntValue TUNED_WATCH, TUNED_GLOW, TUNED_REST, TUNED_HOME, SHADOW_GUARD, LITH_BRUSH, LITH_BREATH, ORE_RANGE, ORE_DEPTH, ORE_WALK, ORE_POINT, ORE_STANCE, DON_TICKS, WEB_TICKS, KEPT_PATCH, MOTH_REST, ORE_VEIN, TUNED_CALL;
     private static ModConfigSpec.DoubleValue MOTH_CROP, FROG_XP, WISP_BUCKET, LITH_CLEAR, LED_SPEED;
     private static ModConfigSpec.BooleanValue KEEP_LED, SHADOW_BOTTLE, LITH_GROWN, LITH_ICE, FROG_PESTS, FISHER, DON, ANYWHERE_FORAGE, LEAD_FISH;
 
@@ -41,6 +41,7 @@ public final class MobUsesConfig {
         TUNED_WATCH = b.comment("Blocks within which a tuned Chime Crawler (one given an Amethyst Shard while it is hushed) rings when it sees a monster (0: none can be tuned).").defineInRange("tunedChimeWatch", 16, 0, 48);
         TUNED_GLOW = b.comment("Ticks the monsters it sees glow when it rings.").defineInRange("tunedChimeGlowTicks", 80, 0, 1200);
         TUNED_REST = b.comment("Ticks between two rings.").defineInRange("tunedChimeRest", 200, 20, 12000);
+        TUNED_CALL = b.comment("Blocks at which a tuned Chime Crawler hears amethyst you ring and comes to it.").defineInRange("tunedChimeCall", 32, 0, 64);
         TUNED_HOME = b.comment("Blocks round the place it was tuned, let off a lead or last called to that it keeps to.").defineInRange("tunedChimeHome", 10, 2, 64);
         SHADOW_BOTTLE = b.comment("Whether a Wyrm Shadow that swoops at somebody holding a Glass Bottle goes into it, as a Potion of Invisibility.").define("shadowBottling", true);
         SHADOW_GUARD = b.comment("Blocks within which the shadow of a tended Wyrm goes for a monster that hunts a player (0: tended Wyrms' shadows are like any other).").defineInRange("tendedShadowGuard", 24, 0, 64);
@@ -81,6 +82,7 @@ public final class MobUsesConfig {
     public static int tunedWatch() { return get(TUNED_WATCH, 16); }
     public static int tunedGlowTicks() { return get(TUNED_GLOW, 80); }
     public static int tunedRest() { return get(TUNED_REST, 200); }
+    public static int tunedCall() { return get(TUNED_CALL, 32); }
     public static int tunedHome() { return get(TUNED_HOME, 10); }
     public static boolean shadowBottling() { return get(SHADOW_BOTTLE, true); }
     public static int shadowGuard() { return get(SHADOW_GUARD, 24); }
