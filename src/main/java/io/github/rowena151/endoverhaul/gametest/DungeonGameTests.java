@@ -733,13 +733,14 @@ public class DungeonGameTests {
         p.addEffect(new net.minecraft.world.effect.MobEffectInstance(lift, 10_000));
         h.startSequence().thenIdle(8).thenExecute(() -> {
             h.assertTrue(p.hasEffect(lift), "it let go of the fighter low down");
+        }).thenWaitUntil(() -> {
+            // the core minds its arena only once the creatures of every chunk round it have loaded, which can take a moment
             p.teleportTo(at.getX() + 3.5, at.getY() + top + 0.5, at.getZ() + 0.5);
-        }).thenIdle(12).thenExecute(() -> { // the core looks every 10 ticks
-            boolean held = p.hasEffect(lift);
+            h.assertFalse(p.hasEffect(lift), "Levitation still lifts a fighter " + top + " blocks over the core");
+        }).thenExecute(() -> {
             core.liveMobs().forEach(Entity::discard);
             core.run().fail(h.getLevel().getGameTime(), DungeonConfig.rules());
             h.getLevel().getServer().getPlayerList().remove(p);
-            h.assertFalse(held, "Levitation still lifts a fighter " + top + " blocks over the core");
         }).thenSucceed();
     }
 
