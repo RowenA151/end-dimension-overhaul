@@ -240,7 +240,7 @@ public final class MobCombatGameTests {
     public static void everyBlowHasItsClips(GameTestHelper h) {
         room(h);
         List<EntityType<? extends Mob>> types = List.of(ModCaves.SEAM_CRAWLER.get(), ModUnder.CHIME_CRAWLER.get(), ModKeeperCompanions.CHAINBOUND_CRAWLER.get(),
-                ModShellless.SHELLLESS.get(), ModPeeled.PEELED.get(), ModKeeperCompanions.SHELLWARD.get());
+                ModShellless.SHELLLESS.get(), ModPeeled.PEELED.get(), io.github.rowena151.endoverhaul.registry.ModCityFolk.STILLED.get(), ModKeeperCompanions.SHELLWARD.get());
         for (EntityType<? extends Mob> type : types) {
             Mob m = spawn(h, type, 7.5, 7.5);
             var manager = ((software.bernie.geckolib.animatable.GeoEntity) m).getAnimatableInstanceCache().getManagerForId(m.getId());

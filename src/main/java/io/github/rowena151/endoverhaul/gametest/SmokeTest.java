@@ -1968,6 +1968,16 @@ public final class SmokeTest {
                     require(alive ? crackedShells == 0 && shellless == 0 : crackedShells == shulkers,
                             "the " + (alive ? "Domain" : "Decaying") + " City's shulkers: " + crackedShells + " of " + shulkers + " cracked, " + shellless + " shellless");
                     EndOverhaul.LOGGER.info("SMOKE city near {} domain at {}: {} purpur, {} crumbled, {} shulkers, {} vaults, {} top vaults (of {} fat tower tops), {} cracked vaults, {} altars ({} room altars), {} rubble, {} tear pool blocks, {} Brewer cages", alive ? "living" : "dead", at, purpur, crumbled, shulkers, vaults, tops, fatTops, cracked, altars, roomAltars, rubble, pools, cages);
+                    // Its people (city/CityFolk): one of the Stilled at most to a room, held while the dragon lives, free in the ruins.
+                    var stilled = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.stilled.Stilled.class, net.minecraft.world.phys.AABB.of(box).inflate(2));
+                    int rooms = 0;
+                    for (var piece : start.getPieces()) if (piece.createTag(ctx).getString("Template").matches(".*(base|second|third)_floor.*")) rooms++;
+                    EndOverhaul.LOGGER.info("SMOKE {} Stilled in the {} rooms of the {} City at {}: {}", stilled.size(), rooms, alive ? "Domain" : "Decaying", at, stilled.stream().map(s -> s.blockPosition().toShortString()).toList());
+                    require(stilled.size() <= rooms, stilled.size() + " Stilled in " + rooms + " rooms");
+                    for (var s : stilled) {
+                        require(s.isFree() != alive && s.isPersistenceRequired() && s.blockPosition().equals(s.home()), "the Stilled at " + s.blockPosition() + " is " + (s.isFree() ? "free" : "held") + ", or off its place, or may despawn");
+                        require(end.noCollision(s), "the Stilled at " + s.blockPosition() + " stands in a block");
+                    }
                     if (alive) {
                         require(purpur > 100 && crumbled == 0 && rubble == 0 && pools == 0, "the Domain City is not intact: " + purpur + " purpur, " + crumbled + " crumbled, " + rubble + " rubble, " + pools + " tears");
                         domainShulkers = shulkers;

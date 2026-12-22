@@ -20,6 +20,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Vaulter | 2 | Leaping mount for island tops, gaps and cliffs: a chorus inchworm that arches and snaps straight; tamed with Driftberries while you are not staring at its face | Built (T12) |
 | Puffwisp | 2 | A drifting gas sac over the Wastes and Shelf: lowers gravity round it, and its lead holder falls slowly; pops into Breath Gel | Built (T20) |
 | The Custodian | 2 (in Sphere 3 cities) | A First the city finished corrupting; guards the top vault; slow while watched, blinks when not | Built (2026-12-19) |
+| The Stilled | 2 (in Sphere 3 cities) | An Enderman held so long it came to rest; chained in the cities to keep their walls; leaves you alone unless struck; free when its dragon dies, and can be led | Built (2026-12-22) |
 | The Onlooker | 1 | Drifting eye, common in the Wastes; an XP bank with one shared sight, covers a death, warns of threats | Built (2026-12-19) |
 | Aberrant Enderman | 2 | A converted First; hunts on sight with a telegraphed blink-strike and a Darkness shriek; hunted by its kin | Core |
 | Endermite | 2 | Drawn to portal use; 2–5% Eye of Ender drop closes the pearl loop; a player kill gives an Ender Pearl 20% of the time | Core |
@@ -110,6 +111,17 @@ made from XP (Hoard Crystals, crystal buds) can be spent, but not turned back in
 - Checked and left: Drift Crystal and Lift Pad feeding store exactly the level taken and spill only what players fed; Steeped End Stone gives back what was poured; a part-drawn Hoard Crystal floats back at a well; the Onlooker's death cover skips keepInventory and grave mods; a resummon farm costs four End Crystals and a full fight per kill.
 - Tests: `DailyTallyTest`, `BloomXpTest.aCrowdedBedCondensesNoMoreThanItsShare`, `FirstTableGameTests.aWellDrinksOnlySoManyHoardCrystalsAndClustersADay`, `BloomGameTests.aPackedBloomBedSharesTheDragonsPresence`.
 
+## Those the cities keep (2026-12-22)
+
+Rowen, 2026-12-22: End City mobs, "another enderman that has been further and further stabilized", "the people the dragons regressed and eventually enslaved". Endermen are what most of the First became when the dragons stilled the ground under them. The Stilled were held longest.
+
+- Where: at most one in each room of an End City (`stilled.roomChance`, 0.5), placed with the room; code `city/CityFolk`. In a Decaying City they are already free (`decayedRoomChance`).
+- What it does: it lifts a block of purpur, carries it to a wall, sets it, rests, and does it again. Break a city block near it (block tag `endoverhaul:stilled_mends`) and in half a minute it comes and puts that block back, the same shape and the same way round. That makes a slow source of purpur. It needs the mobGriefing rule.
+- Struck, it puts its load down, and every other one within 16 blocks comes with it. They never follow far out of their rooms.
+- Freed: its domain's dragon dies, its irons fall, it stands up straight and looks at the sky. A free one can be led. Where you let it go it stays, and makes crumbled purpur round it whole.
+- It cannot blink any more, water does nothing to it, and staring at it does nothing. Vanilla Endermen are untouched.
+- Numbers: STARTUP section `stilled` (`config/StilledConfig`), blows in `mobCombat`. Model and clips: `scripts/models/stilled.py`, `stilled_anims.py`. Tests: `StilledGameTests`; the smoke test counts them in both kinds of city.
+
 ## Fights you can read (2026-12-22)
 
 Rowen, 2026-12-22: "attacks are reasonably choreographed", "i want these mobs to feel ALIVE". No common creature bites on touch any more. Numbers are in the STARTUP config section `mobCombat` (`config/MobCombatConfig`); the code is the package `combat/` (`SwingGoal`, `LeapGoal`, `Turns`).
@@ -119,6 +131,7 @@ Rowen, 2026-12-22: "attacks are reasonably choreographed", "i want these mobs to
 - Crawlers: rear with forelegs up, then lunge; a miss skids on its face. The pounce and drop, burst and lash of `crawlerCombat` are as they were, now in turns.
 - Shellless Shulker: leans back with its lid gaping, then snaps. From a few blocks it squashes flat, a ring closes on the spot, and it springs there (`shelllessLeap`): it bounces off you, or splats.
 - The Peeled: a right-arm swipe, and if that lands a left backhand. Keep your distance and its arm stretches, the ground marked in a line, and whips out over three blocks; a miss drags it to one knee.
+- The Stilled: a two-handed shove, and, less often, both chained fists hauled overhead and brought down on marked ground; a miss leaves it bent over them for a second and a half.
 - Aberrant Enderman: rakes with one arm, then the other, between its blinks.
 - Shellward: rocks back on its hind feet, then shoves; a miss tips it over its front ones. Glares come one after another.
 - The First: the blow falls when its raised arm comes down, not before.
