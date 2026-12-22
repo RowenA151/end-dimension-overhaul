@@ -305,20 +305,6 @@ def chain_anchor():
         save(top, 'block/chain_anchor_top' + ('_spent' if spent else ''))
 
 
-def ender_relay():
-    """The side's flat bar becomes a sunk slot with a light running up it."""
-    im = ramp(clumps('relay side'), OBSIDIAN[:5], [22, 28, 26, 16, 8])
-    bevel(im, 0, 0, 15, 15, '4a3868', '3b2754', '271e3d')
-    bevel(im, 5, 2, 10, 13, '06030b', '100c1c', '5b4480')
-    for y in range(3, 13):
-        t = 1 - abs(y - 7.5) / 6
-        for x, k in ((6, 0.45), (7, 1.0), (8, 0.85), (9, 0.35)):
-            put(im, x, y, mix('0c2f30', 'a0f0dc' if t * k > 0.8 else '2eaa94', min(1, t * k + 0.1)))
-    for x, y in ((2, 4), (13, 4), (2, 11), (13, 11)):
-        put(im, x, y, '2eaa94')
-    save(im, 'block/ender_relay_side')
-
-
 def fixed_star():
     """A star held in a pale block: eight rays from a white heart, gold where the long rays touch the frame."""
     im = canvas()
@@ -576,7 +562,6 @@ if __name__ == '__main__':
     litter_blocks()
     lift_pad()
     chain_anchor()
-    ender_relay()
     fixed_star()
     spore_puff()
     void_tears_content()
