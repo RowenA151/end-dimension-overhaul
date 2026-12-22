@@ -164,18 +164,21 @@ public final class SystemsCheckGameTests {
         BlockPos m = new BlockPos(2, 1, 2);
         h.setBlock(m, ModBloom.BREATH_MOSS.get());
         ServerPlayer p = survivor(h);
-        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BONE_MEAL, 8));
-        for (int k = 0; k < 4; k++) {
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BONE_MEAL, 32));
+        // Where a click spreads it is random, so four may all miss this small bed (it failed a merge now and then): click on until it has spread.
+        int clicks = 0, n = 0;
+        while (clicks < 24 && (clicks < 4 || n <= 1)) {
             // A click can sprout a Grove Sprout or lay a carpet on the clicked moss itself, and moss with something on it
             // is no bone-meal target (vanilla moss alike): a player would be clicking that instead. Each click is on bare moss.
             h.setBlock(m.above(), Blocks.AIR);
             use(p, h.absolutePos(m), Direction.UP);
+            clicks++;
+            n = 0;
+            for (int x = 0; x < 5; x++)
+                for (int z = 0; z < 5; z++) if (h.getBlockState(new BlockPos(x, 1, z)).is(ModBloom.BREATH_MOSS.get())) n++;
         }
-        int n = 0;
-        for (int x = 0; x < 5; x++)
-            for (int z = 0; z < 5; z++) if (h.getBlockState(new BlockPos(x, 1, z)).is(ModBloom.BREATH_MOSS.get())) n++;
-        h.assertTrue(n > 1, "bone meal did not spread Breath Moss");
-        h.assertTrue(p.getMainHandItem().getCount() == 4, "bone meal was not used up one a click: " + p.getMainHandItem().getCount());
+        h.assertTrue(n > 1, "bone meal did not spread Breath Moss in " + clicks + " clicks");
+        h.assertTrue(p.getMainHandItem().getCount() == 32 - clicks, clicks + " clicks left " + p.getMainHandItem().getCount() + " of 32 bone meal");
         done(h, p);
         h.succeed();
     }
