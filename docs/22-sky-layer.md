@@ -102,7 +102,7 @@ islands overhead neither thin the ground's spawns nor get any; chunk-gen creatur
 - In the band: the fog closes to `bandFogEnd` 32 in navy #0E2A3A, thickest at the sheet.
 - Over it: a sea of pale cloud (`veilOpacityAbove` 0.7) in low swells (`veilSwell` 5), its patches fixed in the world. It
   runs out to `veilReach` 720 (or the far plane), climbs to the horizon and thins upward into the sky, and the air takes its
-  haze colour (`veilAirHaze` 0.8), so it has no rim; the islands below show dimly.
+  haze colour (`veilAirHaze` 0.8), so it has no rim; the islands below show dimly. Under a shader pack it thins into the pack's own sky instead.
 - The storm deck from over the veil lies under it (`Starveil.registerOver` draws the sheet after the deck): clouds within
   `veilCloudClear` 40 of the sheet, and far wall masses near the horizon, thin away, the rest show as one violet glow at
   `veilStormShow` 0.55. From below the deck looks as it always did.

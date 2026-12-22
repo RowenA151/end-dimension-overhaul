@@ -153,9 +153,12 @@ public final class ThermalView {
             float veil = (float) (0.5 + 0.3 * Math.sin(2 * a + h * 0.22 - up * 2.2) + 0.2 * Math.sin(3 * a - h * 0.41 + up * 3.7));
             veil *= veil;
             float off = Math.abs(h - eye) / (WALL * WALL_STEP), ends = Mth.clamp(h / 8, 0, 1) * Mth.clamp((tall - h) / 10, 0, 1);
-            float al = glow * k * seen(h) * ends * (0.05F + 0.5F * veil) * (1 - off * off);
+            // clear where it is seen edge-on, so from just outside it shows no hard side
+            float wx = x + COS[i] * 1.9F, wz = z + SIN[i] * 1.9F;
+            float facing = Math.min(1, 1.4F * Math.abs(wx * COS[i] + wz * SIN[i]) / Math.max(0.05F, (float) Math.sqrt(wx * wx + wz * wz)));
+            float al = glow * k * seen(h) * ends * (0.05F + 0.5F * veil) * (1 - off * off) * facing;
             float t = veil * 0.6F;
-            b.addVertex(x + COS[i] * 1.9F, y(h), z + SIN[i] * 1.9F).setColor(Mth.lerp(t, body[0], tip[0]), Mth.lerp(t, body[1], tip[1]), Mth.lerp(t, body[2], tip[2]),
+            b.addVertex(wx, y(h), wz).setColor(Mth.lerp(t, body[0], tip[0]), Mth.lerp(t, body[1], tip[1]), Mth.lerp(t, body[2], tip[2]),
                     Mth.clamp(al, 0, 1));
         }
 

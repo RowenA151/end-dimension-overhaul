@@ -239,8 +239,8 @@ public final class Starveil {
             band(b);
             if (at >= reach) break;
         }
-        // the haze over the horizon: the far sheet's own colour, thinning upward into the sky
-        for (int k = 1; k <= SKIRT; k++) {
+        // the haze over the horizon: the far sheet's own colour, thinning upward into the sky (a shader pack's sky keeps its own)
+        for (int k = 1; k <= SKIRT && !PackPass.replaying(); k++) {
             float t = k / (float) SKIRT;
             for (int i = 0; i < AROUND; i++) {
                 int o = i * 7;
@@ -308,6 +308,8 @@ public final class Starveil {
         float grazing = Mth.clamp(d / Math.max(1, up * 3.2F), 0, 1);
         float k = alpha * (0.82F + 0.4F * t);
         v[o + 6] = Mth.clamp(k + (1 - k) * Math.max(grazing * 0.85F, far), 0, 1) * show;
+        // a shader pack paints its own sky and fog: there the far sheet thins into them instead of ending in our haze
+        if (PackPass.replaying()) v[o + 6] *= 1 - far;
     }
 
     private static float smooth(float t) {
