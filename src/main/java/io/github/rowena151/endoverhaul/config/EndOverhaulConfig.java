@@ -985,8 +985,8 @@ public final class EndOverhaulConfig {
         CITY_RUNTIME_RADIUS = b.comment("Chunks around each player in the End looked at per check.").defineInRange("runtimeRadius", 4, 0, 16);
         CITY_TEAR_POOLS = b.comment("Chance each 2x2 patch of a Decaying City's base floor has void tears seeping up through it (only where the floor holds them in).").defineInRange("tearPools", 0.12, 0.0, 1.0);
         CITY_FIRST_GROWTH = b.comment("Share of a Decaying City's purpur, in 4-block patches, that First architecture has grown over (docs/10).").defineInRange("firstGrowth", 0.15, 0.0, 1.0);
-        CITY_FIRST_OBSIDIAN = b.comment("Share of First architecture that is obsidian; the rest is End Stone Bricks, less crying obsidian.").defineInRange("firstObsidian", 0.3, 0.0, 1.0);
-        CITY_FIRST_CRYING = b.comment("Share of First architecture that is crying obsidian (accents).").defineInRange("firstCrying", 0.05, 0.0, 1.0);
+        CITY_FIRST_OBSIDIAN = b.comment("Share of First architecture that is obsidian posts (a quarter at most: every fourth column is a post, the rest of them chiselled); the rest is End Stone Bricks.").defineInRange("firstObsidian", 0.07, 0.0, 1.0);
+        CITY_FIRST_CRYING = b.comment("Share of First architecture that is crying obsidian (accents).").defineInRange("firstCrying", 0.02, 0.0, 1.0);
         CITY_FIRST_VEINS = b.comment("Chance each open floor spot inside a First patch has sculk veins along it, where the First walked.").defineInRange("firstVeins", 0.3, 0.0, 1.0);
         CITY_COLLAPSE = b.comment("How far a Decaying City's ruined quarters have fallen: towers there break off along a slanting line, lower the more ruined the quarter (0: every tower keeps its full height; sheltered quarters always do).").defineInRange("collapse", 1.0, 0.0, 2.0);
         CITY_LEAN = b.comment("Share of a Decaying City's broken towers (snapped in a ruined quarter, or missing their top) whose top still stands on the stump, leaning out at an angle.").defineInRange("leaningTowers", 0.3, 0.0, 1.0);
@@ -2900,8 +2900,8 @@ public final class EndOverhaulConfig {
     public static double cityDomainEdge() { return safeD(CITY_EDGE, 1.15); }
     public static int cityDecayDays() { return safe(CITY_DECAY_DAYS, 10); }
     public static double cityFirstGrowth() { return safeD(CITY_FIRST_GROWTH, 0.15); }
-    public static double cityFirstObsidian() { return safeD(CITY_FIRST_OBSIDIAN, 0.3); }
-    public static double cityFirstCrying() { return safeD(CITY_FIRST_CRYING, 0.05); }
+    public static double cityFirstObsidian() { return safeD(CITY_FIRST_OBSIDIAN, 0.07); }
+    public static double cityFirstCrying() { return safeD(CITY_FIRST_CRYING, 0.02); }
     public static double cityFirstVeins() { return safeD(CITY_FIRST_VEINS, 0.3); }
     public static double cityCollapse() { return safeD(CITY_COLLAPSE, 1.0); }
     public static double citySag() { return safeD(CITY_SAG, 0.45); }
