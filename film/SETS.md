@@ -1,0 +1,19 @@
+# The Same Door: how the film is built, and what each set needs
+
+Stage: `film.html` loads look.js, ../book/world.js, ../book/more/actors.js, stage.js, hero.js, post.js, then `scenes/<sNN>.js`. See `scenes/s01.js` for a whole scene.
+Look: `export NODE_PATH=$(npm root -g); node shoot.js s01b stills 1.5,7,16` writes /tmp/film/s01b.jpg (seconds). Film: `python3 render.py s01b`.
+
+A set is `film/sets/<name>.js`: `window.SETS = window.SETS || {}; SETS.name = {look:{...}, build(X){ ...; return marks; }, tick(t, X){ optional: flicker, drift }};`
+- `build` only places scenery and standing lights (X.put, X.land, SET.*, X.lamp). The scene places the cast, camera, sounds and story effects.
+- `look` holds sky, fog, key light, shaft, bloom (defaults: LOOK in stage.js; keyAt sets where the shadows and shafts come from).
+- marks are block positions `[x,y,z]` where y is the ground's top: hero start and path, creature spots, camera spots with clear lines of sight.
+- Blocks are centred on whole numbers in x and z, and a block put at y fills y-1 to y. X.lamp strength is multiplied by 9, so .3 is a lantern.
+- Screen is 1280x576 (2.22:1). Keep a clear lane for a low camera; tall things near the lane hide the hero. Subjects lighter or darker than what is behind them.
+- Colours: teal sky, pale End Stone, violet and star-gold accents, no red or orange beyond torches.
+
+| Set | Scene | Needs |
+| --- | --- | --- |
+| deep | 5 The Fall | Island's broken rim seen from beside and below; a long drop of drifting shards and hanging tethers (hero falls 120+ blocks, camera beside); deep shoals with sculk below, almost black, small cyan lights; two or three Hanging Waters (floating lakes) to fly through and past. Loneliest place in the film. |
+| keeper | 7 The Keeper | The stronghold's threshold hall: round arena about 26 across, Shellward alcoves, dead great portal at the back, raised step at the entrance, pillars the hero can hide behind (four, breakable). Cold light from above at the centre; frames' eyes as teal practicals. |
+| eyrie | 8 and 9 | The dragon's island: five Spires with gravity crystals and End Crystals (heights 24 to 44), chains from the Chain Posts to the centre, a scarred open ground about 60 across, the storm wall round the horizon. 8 is bright and cold with cloud racing; 9 the same place, storm closed in, near dark, lit by lightning and by the breaking chain. Give 9 as a second look and a `tick`. |
+| sky | 10 The Sky | Above the cloud deck at first light, the one warm scene: roost crags, halo isles, cloud banks to fly between, long lanes about 200 blocks. And the grove at the Heart, dim, that comes back to life at the end (two states). |
