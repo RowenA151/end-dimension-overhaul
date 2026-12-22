@@ -137,10 +137,13 @@ public final class BreathSky {
     /**
      * The player's own Clouds setting (off below 4 chunks, as vanilla's). Not {@code Options.getCloudsType()}: an Iris
      * shader pack that draws its own clouds turns that to Off (Complementary, BSL and most real packs do), which hid the
-     * deck under every such pack.
+     * deck under every such pack. Distant Horizons turns the setting itself Off when it starts ("vanilla clouds render on top
+     * of its land"; ours don't, client/FarLand), and hid every storm: with it Off counts as Fancy, and the config's {@code deck} turns ours off.
      */
     static CloudStatus clouds(Minecraft mc) {
-        return mc.options.getEffectiveRenderDistance() >= 4 ? mc.options.cloudStatus().get() : CloudStatus.OFF;
+        if (mc.options.getEffectiveRenderDistance() < 4) return CloudStatus.OFF;
+        CloudStatus set = mc.options.cloudStatus().get();
+        return set == CloudStatus.OFF && FarLand.present() ? CloudStatus.FANCY : set;
     }
 
     private static boolean shown(Minecraft mc) {

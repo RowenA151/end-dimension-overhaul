@@ -63,12 +63,14 @@ final class FilmTour {
             new Film("frog", "endoverhaul:tear_frog", Set.FLOOR, null, 4, 1.6, ""),
             new Film("cube", "endoverhaul:tear_cube", Set.FLOOR, "minecraft:pig", 5, 1.6, ",Size:1"),
             new Film("bigcube", "endoverhaul:tear_cube", Set.FLOOR, "minecraft:pig", 7, 1.6, ",Size:3,MergeCooldown:9999,DrinkCooldown:9999"),
+            new Film("elder", "endoverhaul:elder_wyrm", Set.FLOOR, null, 13, 1.6, ""),
             new Film("wyrm", "endoverhaul:wyrm", Set.FLOOR, "minecraft:pig", 10, 1.6, ""),
             new Film("shadow", "endoverhaul:wyrm_shadow", Set.FLOOR, "minecraft:pig", 11, 1.6, ""),
             // No Lith: it lives only on a lane LithManager laid, and leaves at once anywhere else (tour: anim-lith).
             new Film("first", "endoverhaul:the_first", Set.FLOOR, null, 8, 1.6, ""),
             new Film("hollow", "endoverhaul:hollow", Set.FLOOR, null, 8, 1.6, ""),
             new Film("peeled", "endoverhaul:peeled", Set.FLOOR, "minecraft:pig", 7, 1.6, ""),
+            new Film("wick", "endoverhaul:wick", Set.FLOOR, null, 5, 1.6, ""),
             new Film("aberrant", "endoverhaul:aberrant_enderman", Set.FLOOR, "minecraft:pig", 7, 1.6, ""),
             new Film("vaulter", "endoverhaul:vaulter", Set.FLOOR, null, 7, 1.6, ""),
             new Film("stilled", "endoverhaul:stilled", Set.FLOOR, "minecraft:pig", 7, 1.6, ",Domain:1L") /* held: film land is no dragon's */,
@@ -90,6 +92,8 @@ final class FilmTour {
     private static Vec3 aim;
     /** A spot the camera looks at instead of the mob (a film of several); null: it follows the mob. */
     static volatile Vec3 fixed;
+    /** How much of the way to the mob the camera turns each frame. */
+    static volatile double ease = 0.08;
     private static ExecutorService writer;
 
     static void stops(MinecraftServer server, List<String> onlys, VisualPassTour.Sink sink) {
@@ -105,10 +109,10 @@ final class FilmTour {
                 END + "tp @s " + (X + 0.5) + " " + (Y + 1) + " " + (Z - 8) + " 0 0"), 160, () -> onClient(() -> Minecraft.getInstance().options.hideGui = true));
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-" + f.mob() + "-").startsWith(o))) shoot(server, end, f, sink);
+        FilmCity.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-cubes-".startsWith(o))) cubes(end, sink);
         if (onlys.stream().anyMatch(o -> "film-grazerpack-".startsWith(o))) grazerPack(end, sink);
         if (onlys.stream().anyMatch(o -> "film-blink-".startsWith(o))) blink(end, sink);
-        if (onlys.stream().anyMatch(o -> "film-stilled-work-".equals(o))) stilledWork(end, sink);
         if (onlys.stream().anyMatch(o -> "film-pour-".startsWith(o))) pour(end, sink);
         FilmHerds.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-moonfish-".startsWith(o))) moonfish(end, sink);
@@ -162,7 +166,7 @@ final class FilmTour {
                     .filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast).findFirst().orElse(null)));
         }
         sink.add(n + "-hurt", List.of(), 30, () -> actor.hurt(end.damageSources().generic(), 1));
-        sink.add(n + "-death", List.of(), 50, () -> actor.hurt(end.damageSources().genericKill(), 1.0E6F));
+        sink.add(n + "-death", List.of(), f.type().endsWith("wyrm") ? 100 : 50, () -> actor.hurt(end.damageSources().genericKill(), 1.0E6F));
         sink.add(n + "-cut", List.of("tick rate 20"), 5, () -> {
             EndOverhaul.LOGGER.info("FILM {}: {} ended {} ({})", f.mob(), actor, actor.position(), actor.getRemovalReason());
             cut();
@@ -421,6 +425,24 @@ final class FilmTour {
             star.setThrower(end.getServer().getPlayerList().getPlayers().get(0));
             end.addFreshEntity(star);
         });
+        sink.add("film-well-mote", List.of(), 110, () -> {
+            var mote = io.github.rowena151.endoverhaul.registry.ModMotes.VOID_MOTE.get().create(end);
+            mote.moveTo(at[0].getX() + 0.5, at[0].getY() + 2.2, at[0].getZ() - 2.5, 0, 0);
+            mote.markReleased();
+            mote.setHome(mote.blockPosition());
+            mote.addTag("film");
+            end.addFreshEntity(mote);
+            io.github.rowena151.endoverhaul.first.FirstDays.moteFreed(end, (io.github.rowena151.endoverhaul.block.WellHeartBlockEntity) end.getBlockEntity(at[0]), mote);
+        });
+        sink.add("film-well-mole", List.of(), 330, () -> {
+            var f = kin.get(io.github.rowena151.endoverhaul.first.FirstRole.GATHERER);
+            BlockPos w = at[0];
+            int x = w.getX() + 1, z = w.getZ() - 5;
+            var mole = bring(end, "endoverhaul:shardmole", "", x + 0.5, z + 0.5, 90);
+            mole.moveTo(x + 0.5, io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5);
+            f.hurry(io.github.rowena151.endoverhaul.first.FirstDays.SearchGoal.class);
+            f.setTarget(mole);
+        });
         sink.add("film-well-death", List.of(), 200, () -> kin.get(io.github.rowena151.endoverhaul.first.FirstRole.GATHERER).hurt(end.damageSources().genericKill(), 1.0E6F));
         sink.add("film-well-cut", List.of("tick rate 20"), 5, () -> {
             fixed = null;
@@ -521,7 +543,7 @@ final class FilmTour {
         return m;
     }
 
-    private static void go(double dx, double dz, double speed) {
+    static void go(double dx, double dz, double speed) {
         actor.getNavigation().stop();
         actor.getNavigation().moveTo(X + 0.5 + dx, Y, Z + 0.5 + dz, speed);
     }
@@ -532,34 +554,11 @@ final class FilmTour {
         all.forEach(Entity::discard);
     }
 
-    /** One of the Stilled in a city room (scripts/film.sh stilled-work): it carries a block to the wall and sets it, then its irons fall. */
-    private static void stilledWork(ServerLevel end, VisualPassTour.Sink sink) {
-        String n = "film-stilled-work";
-        var s = new io.github.rowena151.endoverhaul.stilled.Stilled[1];
-        sink.add(n + "-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + Y + " " + (Z - 4.5) + " 0 6"), 60, () -> {
-            cut();
-            strike(end);
-            build(end, Set.FLOOR);
-            for (BlockPos p : BlockPos.betweenClosed(X - 5, Y - 1, Z - 5, X + 5, Y + 4, Z + 5)) {
-                boolean wall = Math.abs(p.getX() - X) == 5 || p.getZ() == Z + 5;
-                if (p.getY() < Y || p.getY() == Y + 4) end.setBlock(p, Blocks.PURPUR_BLOCK.defaultBlockState(), 2);
-                else if (wall) end.setBlock(p, (p.getY() == Y + 1 && p.getX() == X + 2 ? Blocks.AIR : Blocks.END_STONE_BRICKS).defaultBlockState(), 2);
-            }
-            for (int x : new int[] {-4, 4}) end.setBlock(new BlockPos(X + x, Y + 2, Z + 4), Blocks.END_ROD.defaultBlockState(), 2);
-        });
-        sink.add(n + "-roll", List.of("tick rate 10"), 10, () -> {
-            s[0] = (io.github.rowena151.endoverhaul.stilled.Stilled) bring(end, "endoverhaul:stilled", ",Domain:1L", X - 1.5, Z + 1.5, 200);
-            actor = s[0];
-            fixed = null;
-            star = actor.getId();
-            s[0].setHome(actor.blockPosition());
-            io.github.rowena151.endoverhaul.stilled.StilledEvents.remember(end, new BlockPos(X + 2, Y + 1, Z + 5), Blocks.PURPUR_BLOCK.defaultBlockState());
-            s[0].hurryUp();
-        });
-        sink.add(n + "-work", List.of(), 260, () -> roll("stilled-work"));
-        sink.add(n + "-freed", List.of(), 150, () -> s[0].release(end));
-        sink.add(n + "-free", List.of(), 80, () -> go(-2, 0.5, 0.6));
-        sink.add(n + "-cut", List.of("tick rate 20"), 5, FilmTour::cut);
+    /** Has the camera follow {@code m}. */
+    static void follow(Mob m) {
+        actor = m;
+        fixed = null;
+        star = m.getId();
     }
 
     static void strikeDragons(ServerLevel end) {
@@ -616,7 +615,7 @@ final class FilmTour {
         Entity m = mc.level.getEntity(star);
         if (m != null) {
             Vec3 at = m.getPosition((float) e.getPartialTick()).add(0, m.getBbHeight() * 0.5, 0);
-            aim = aim == null ? at : aim.lerp(at, 0.08);
+            aim = aim == null ? at : aim.lerp(at, ease);
         }
         if (fixed != null) aim = fixed;
         if (aim == null) return;
