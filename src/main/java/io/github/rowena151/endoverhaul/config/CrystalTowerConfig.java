@@ -14,6 +14,8 @@ public final class CrystalTowerConfig {
     private static ModConfigSpec.DoubleValue RUINED, BLAST;
     private static ModConfigSpec.BooleanValue BLAST_BLOCKS, LAMPS, CROWN, LIFT;
 
+    private static ModConfigSpec.IntValue COURSES, CASING;
+
     static void define(ModConfigSpec.Builder b) {
         b.comment("The crystal towers round each Eyrie perch: A caged ladder spires (the standard), B ruined stair pillars, C watchtowers.",
                 "New worlds (and newly generated Eyries) only.").push("crystalTowers");
@@ -34,6 +36,8 @@ public final class CrystalTowerConfig {
                 .define("towerLift", true);
         CROWN = b.comment("Whether a standing tower's top is crowned: a crenellated parapet over the collar with End Rod finials, and an End Rod",
                 "spike on the cage's roof (the silhouette that reads from 100 blocks and more).").define("towerCrown", true);
+        COURSES = b.comment("Blocks between the pale End Stone Brick courses round a standing tower's shaft (0: none).").defineInRange("towerCourseSpacing", 14, 0, 64);
+        CASING = b.comment("How high the worn End Stone Brick casing round a tower's foot reaches at most (0: bare obsidian).").defineInRange("towerCasingHeight", 9, 0, 32);
         b.pop();
     }
 
@@ -68,6 +72,8 @@ public final class CrystalTowerConfig {
     public static boolean towerCrystalBlastBreaksBlocks() { return safeB(BLAST_BLOCKS, false); }
     public static boolean towerLamps() { return safeB(LAMPS, true); }
     public static int liftCrystalSpacing() { return safe(CRYSTAL_SPACING, 9); }
+    public static int towerCourseSpacing() { return safe(COURSES, 14); }
+    public static int towerCasingHeight() { return safe(CASING, 9); }
     public static boolean towerLift() { return safeB(LIFT, true); }
     public static boolean towerCrown() { return safeB(CROWN, true); }
 }

@@ -2,13 +2,13 @@ package io.github.rowena151.endoverhaul.relay;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
@@ -102,7 +102,7 @@ public final class RelayView {
             int moved = s.deposit(in, EndOverhaulConfig.relayPersonalItems());
             if (moved > 0) {
                 menu.setCarried(in);
-                p.level().playSound(null, p.blockPosition(), SoundEvents.ENDER_CHEST_CLOSE, SoundSource.PLAYERS, 0.4F, 1.6F);
+                p.level().playSound(null, p.blockPosition(), ModSounds.ENDER_RELAY_CLOSE.get(), SoundSource.PLAYERS, 0.8F, 1.15F);
             }
         } else {
             if (c.kind().isEmpty()) return;
@@ -121,7 +121,7 @@ public final class RelayView {
                 p.getInventory().add(out);
                 s.giveBack(out);
             } else menu.setCarried(out);
-            p.level().playSound(null, p.blockPosition(), SoundEvents.ENDER_CHEST_OPEN, SoundSource.PLAYERS, 0.4F, 1.6F);
+            p.level().playSound(null, p.blockPosition(), ModSounds.ENDER_RELAY_OPEN.get(), SoundSource.PLAYERS, 0.8F, 1.15F);
         }
         menu.broadcastChanges();
         send(p);

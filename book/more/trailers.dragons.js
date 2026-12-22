@@ -50,7 +50,7 @@ const DR = {
 };
 
 // ---------- Eyrie Dragon: its shadow first, then all of it; a run through the towers, the crystal, the charge, the perch and its breath ----------
-trailer('cluster-dragon', {...AIR, title:'Eyrie Dragon', dur:31, biome:'chorus_grove', haze:'#4a63a0', hazeK:.75, top:'#101a38', still:21.9, fog:[40,170], amb:.36, key:.6, rim:.95, rimCol:'#8fc8ff', fill:.2, slow:[[2.75,3.15,.45],[13.45,13.75,.35]],
+trailer('cluster-dragon', {...AIR, title:'Eyrie Sovereign', dur:31, biome:'chorus_grove', haze:'#4a63a0', hazeK:.75, top:'#101a38', still:21.9, fog:[40,170], amb:.36, key:.6, rim:.95, rimCol:'#8fc8ff', fill:.2, slow:[[2.75,3.15,.45],[13.45,13.75,.35]],
   set(X){
     // the nest: a low broken rim round a burnt hollow, open to the south, burn fans thrown out from it
     X.land(31, (x,z,d,n) => { const v = SET.vein(x, z, 5, 5), a = Math.atan2(z, x), fan = SET.vein(a*6+40, d*.16, 8, 1.4), open = z > -2 && Math.abs(x) < z*1.2+4.2; let h = d < 4.6 ? 2 : d < 7 ? (open ? 1.6 : 2.4 + hn(x>>1,z>>1,7)*2.2) : d < 12 ? Math.max(0, 1.9-(d-7)*.5) : Math.max(0,(v-.5)*4)*cl((d-13)/5); if (z > 6 && x > -12 && x < 15 && d > 9) h = 0; if (d > 28) h -= 1;
@@ -116,7 +116,7 @@ trailer('cluster-dragon', {...AIR, title:'Eyrie Dragon', dur:31, biome:'chorus_g
 
 // ---------- Wild Dragon: smaller, on a nest of its own; lives there, smells you out, tells you, then spits ----------
 const B0 = V3(2.4,.3,12.6);
-trailer('wild-dragon', {...AIR, title:'Wild Dragon', dur:26, biome:'end_wastes', haze:'#3f8a94', hazeK:.8, top:'#0c3038', still:13.4, fog:[40,165], amb:.34, key:.5, rim:.9, rimCol:'#9fe8ff', fill:.24, slow:[[15,15.35,.4],[20.72,21.05,.35]],
+trailer('wild-dragon', {...AIR, title:'Ragwing', dur:26, biome:'end_wastes', haze:'#3f8a94', hazeK:.8, top:'#0c3038', still:13.4, fog:[40,165], amb:.34, key:.5, rim:.9, rimCol:'#9fe8ff', fill:.24, slow:[[15,15.35,.4],[20.72,21.05,.35]],
   set(X){
     // a bowl trodden into a rise, walled with pith and litter, a kill's ribs still standing on one side
     X.land(24, (x,z,d,n) => { const v = SET.vein(x, z, 5, 5), open = z > -1 && Math.abs(x) < z*1.2+4; let h = d < 4.7 ? 1 : d < 6.6 ? (open ? 1 : 2 + (n > .55 ? 1 : 0)) : d < 9 ? 1 : Math.max(0,(v-.48)*5)*cl((d-10)/5); if (z > 7 && x > -7 && x < 15) h = 0; if (d > 21) h -= 1;
@@ -170,14 +170,14 @@ trailer('wild-dragon', {...AIR, title:'Wild Dragon', dur:26, biome:'end_wastes',
     [22.2,X => X.snd('cluster_dragon/flap',.7,1.1)],[23.5,X => X.snd('cluster_dragon/growl',1,1.15)],[24.5,X => { X.snd('cluster_dragon/flap',1,1.05); X.shake(1.5); }],[25.9,X => X.snd('cluster_dragon/flap',.8,1.1)]]});
 
 // ---------- Sky Dragon: a ride on its back, up over the rim, a long look at you, a scale; and what an arrow brings ----------
-trailer('wild-dragon-sky', {...AIR, title:'Sky Dragon', dur:26.6, biome:'high_roost', haze:'#4aa6b8', hazeK:.85, top:'#0e3a4a', still:12, fog:[45,175], amb:.33, key:.5, rim:.95, rimCol:'#aef0ff', fill:.16, slow:[[4.75,5.1,.45],[22.12,22.45,.35]],
+trailer('sky-dragon', {...AIR, title:'Veilwing', dur:26.6, biome:'high_roost', haze:'#4aa6b8', hazeK:.85, top:'#0e3a4a', still:12, fog:[45,175], amb:.33, key:.5, rim:.95, rimCol:'#aef0ff', fill:.16, slow:[[4.75,5.1,.45],[22.12,22.45,.35]],
   set(X){
     // the Elder Perch: a waist of obsidian under a wide flat crown, on its crag
     X.land(12, (x,z,d,n) => ({h: d < 5 ? 0 : (n-.5)*3, b: n > .8 ? 'cobbled_void_slate' : 'end_stone'}), {deep:16, core:'obsidian'});
     for (let k=1;k<=9;k++) for (let a=-10;a<=10;a++) for (let b=-10;b<=10;b++){ const d = Math.hypot(a,b) + (hn(a>>1,b>>1,4)-.5)*(k < 7 ? .7 : 1.3), R = k < 7 ? 5.2-k*.3 : [5.6,7.6,8.8][k-7]; if (d < R) X.put(a, k, b, k === 9 ? (Math.hypot(a+1,b+1) < 4.6 ? (hn(a,b,6) > .5 ? 'crusted_end_stone' : 'worn_end_stone') : 'end_stone') : k === 8 ? 'end_stone' : k === 7 ? 'void_slate' : (hn(a,k,b+3) > .75 ? 'crying_obsidian' : 'obsidian')); }
     for (const [x,z,h] of [[-7,-3,2],[-6,-4,1],[7,-4,2],[6,-5,1],[-7,4,1],[7,3,1]]) if (X.has(x,9,z)) for (let k=1;k<=h;k++) X.put(x, 9+k, z, 'stormglass'); X.put(-5,10,2,'scale_pile'); X.put(5,10,-3,'scale_pile'); for (const [x,z] of [[-6,1],[4,-6],[5,-6],[-7,0]]) if (X.has(x,9,z)) X.put(x, 10, z, 'end_stone');
     SET.far(X, [[-34,2,-40,9],[40,-8,-38,10],[-14,12,-66,8],[34,14,-68,9],[4,-22,-46,12],[-56,-10,6,9],[-46,8,46,9],[16,-6,64,12],[52,2,30,9],[-50,6,-8,6],[-64,14,30,8]]);
-    X.D = X.mob('wild-dragon@sky', {s:.95}); X.E = X.mob('wild-dragon@sky', {s:.95}); X.D.still = X.E.still = true; X.P = X.player('#aa4424');
+    X.D = X.mob('sky-dragon', {s:.95}); X.E = X.mob('sky-dragon', {s:.95}); X.D.still = X.E.still = true; X.P = X.player('#aa4424');
     const bx = window.WK.bx, bow = new TH.Group(), wd = '#6b4a2c'; bx(bow,0,0,0,.06,.34,.09,wd); for (const s of [1,-1]){ bx(bow,0,s*.24,-.05,.06,.2,.09,wd); bx(bow,0,s*.38,-.12,.06,.16,.09,wd); bx(bow,0,s*.48,-.2,.06,.12,.09,wd); } bx(bow,0,0,-.2,.02,.94,.02,'#d8d8d8'); bow.position.set(0,-.66,.06); bow.rotation.x = Math.PI/2; X.P.parts.left_arm.add(bow); X.bow = bow;
     X.arrow = new TH.Group(); bx(X.arrow,0,0,0,.07,.07,1,'#8a6a44'); bx(X.arrow,0,0,.54,.12,.12,.12,'#cfd6d8'); bx(X.arrow,0,0,-.42,.2,.03,.22,'#f2f2f2'); bx(X.arrow,0,0,-.42,.03,.2,.22,'#f2f2f2'); X.s.add(X.arrow);
     X.scale = window.WK.itemModel('dragon-scale', .075); X.s.add(X.scale); X.glow = X.lamp(V3(0,11,-6), '#7fe8ff', .5, 14);
@@ -187,7 +187,7 @@ trailer('wild-dragon-sky', {...AIR, title:'Sky Dragon', dur:26.6, biome:'high_ro
     const A = [[0,-74,25,34],[1.2,-54,27.5,19],[2.4,-35,25,3],[3.4,-19,21,-10]], B = [[3.4,0,-30,-19],[4.3,0,-9,-13],[4.85,0,4,-11.6],[5.5,0,12.5,-12],[6.4,-3,24,-16]], C = [[6.4,-22,22,-30],[7.3,-7,14.5,-13],[8.1,-.6,9.9,-3.6],[8.4,0,Y,-3],[13.3,0,Y,-3],[14.3,-.4,11.5,-4.4],[15.2,-3,17,-12],[16.6,-16,24,-34]], G = [[17.6,-24,15.5,-24],[19.1,-6,15.5,-16],[20.1,5,18,-17],[21,13,24,-24]], H = [[20.4,8,38,-46],[21.6,6.4,17.5,-16],[22.2,3.6,8.7,0],[22.7,.6,9.4,11],[23.5,-6,14,23],[24.3,-1,16,33],[25.4,2.6,12.6,19],[26.6,1.4,10.4,1]];
     const TR = t < 3.4 ? A : t < 6.4 ? B : t < 17.6 ? C : t < 20.4 ? G : H;
     DR.fly(D, TR, t, {s:S, bank:t < 3.4 ? 1.8 : 1.4, pitch:t < 3.4 ? .5 : t < 6.4 ? .9 : t < 17.6 ? .5 : .95, roll:t < 3.4 ? .22*Math.sin(t*1.7) : 0, face:t >= 3.4 && t < 6.4 ? [[3.4,0]] : t >= 6.4 && t < 17.6 ? [[6.4,null],[7.4,null],[8.3,.15],[13.6,.15],[14.5,null]] : undefined});
-    D.seq2([[0,'fly',1.1],[2,'soar'],[3.4,'fly',1.3],[4.8,'glide'],[5.4,'fly',1.3],[7.35,'land'],[9.8,'perch_idle'],[11.9,'perch_look'],[13.2,'takeoff'],[15.3,'fly',1.2],[17.6,'glide'],[19.24,'hurt'],[19.8,'bank_right'],[20.4,'charge'],[22.7,'fly',1.3],[24.8,'glide']], t, [3.4,6.4,17.6,20.4].some(q => Math.abs(t-q) < .1) ? .01 : .35); D.hurt(t > 19.24 && t < 19.7 ? 1 : 0);
+    D.seq2([[0,'fly',1.1],[2,'soar'],[3.4,'fly',1.3],[4.8,'glide'],[5.4,'fly',1.3],[7.35,'land'],[9.8,'perch_sail',1.3,.8],[11.6,'perch_preen',1.5,1.6],[13.2,'takeoff'],[15.3,'fly',1.2],[17.6,'glide'],[19.24,'hurt'],[19.8,'glide'],[20.4,'charge'],[22.7,'fly',1.3],[24.8,'glide']], t, [3.4,6.4,17.6,20.4].some(q => Math.abs(t-q) < .1) ? .01 : .35); D.hurt(t > 19.24 && t < 19.7 ? 1 : 0);
     E.fly(t < 3.4 ? [[0,-40,23,22],[3.4,10,33,-34]] : t < 17.6 ? [[3.4,22,2,-34],[5,8,17,-34],[7,-18,26,-44],[11,-30,16,-34],[14,2,12,-46],[17.6,40,20,-50]] : [[17.6,-40,14,-50],[22,20,24,-52],[23,30,20,40],[26.6,-26,24,46]], t, {mid:4.4, bank:1.6}); E.seq2([[0,'fly'],[3.4,'fly'],[6,'soar'],[17.6,'glide'],[22,'fly'],[24,'soar']], t);
     // the player: blown back from the rim; kept still under its nose; takes the scale; looses an arrow; is thrown
     const HIT = V3(2.6,Y,2.6), DOWN = V3(-.2,Y,6.4), K = [[0,1.7,Y,-5.4],[4.8,1.7,Y,-5.4],[5.4,2,Y,-3.4],[6.2,2,Y,-3],[6.6,2.6,Y,4],[13.5,2.6,Y,4],[14.1,2.8,Y,5],[16.3,2.8,Y,5],[17.2,1.4,Y,3.2],[18,1.4,Y,3.2],[20.4,1.4,Y,3.2],[20.9,2.6,Y,2.6],[22.2,2.6,Y,2.6],[22.21,-.2,Y,6.4],[26.6,-.2,Y,6.4]];
@@ -213,7 +213,7 @@ trailer('wild-dragon-sky', {...AIR, title:'Sky Dragon', dur:26.6, biome:'high_ro
     [0, {at:(X,t) => { const D = X.D, q = D.g.quaternion; return D.c.clone().add(V3(.9,2.5,-3.9).applyQuaternion(q)); }, on:X => X.hd.clone().addScaledVector(fwd(X.D), 7).add(V3(0,-1.2,0)), fov:74, fov2:80, follow:12, hand:4, dof:.4}],
     [3.4, {at:(X,t,u) => V3(-.4,9.8,-1.3+u*1.8), on:X => X.pc.clone().add(V3(-1.4,.1,-3)).lerp(X.D.c, .72*seg(X.t,4.55,5.1)), fov:58, fov2:74, follow:9, hand:2.6, dof:.4}],
     [6.4, {at:(X,t,u) => V3(-3.6+u*.6,9.75,6.8), on:X => X.D.c.clone().lerp(X.pc,.18).add(V3(0,-.6,0)), fov:66, fov2:60, follow:9, hand:2, dof:.5}],
-    [9.5, {at:(X,t,u) => V3(6.9-u*.6,10.8,5.6-u*.4), on:X => X.hd.clone().lerp(X.pc,.42), fov:52, fov2:46, follow:6, hand:1.6, focus:X => X.hd}],
+    [9.5, {at:(X,t,u) => V3(6.9-u*.6,10.8,5.6-u*.4), on:X => X.hd.clone().lerp(X.pc,.3).add(V3(0,.5,0)), fov:62, fov2:58, follow:6, hand:1.6, focus:X => X.hd}],
     [11.5, {at:(X,t,u) => V3(5,11.2-u*.1,4.7-u*.5), on:X => X.hd.clone().lerp(X.jw || X.hd,.4), fov:50, fov2:42, follow:7, hand:1.8, dof:.6}],
     [13.15, {at:(X,t,u) => V3(.3-u*.3,9.7,8.1), on:X => X.D.c.clone().lerp(X.pc,.2), fov:64, fov2:58, follow:8, hand:2.4, dof:.5}],
     [15, {at:(X,t,u) => V3(-.6,9.5,.2).add(V3(-u*.3,.1,0)), on:X => X.scale.position.clone().add(V3(0,seg(X.t,16.7,17.3)*.6,0)), fov:48, fov2:54, follow:14, focus:(X,t) => X.scale.position}],
@@ -227,18 +227,18 @@ trailer('wild-dragon-sky', {...AIR, title:'Sky Dragon', dur:26.6, biome:'high_ro
     [19.24,X => { X.snd('sky_dragon/growl',1,1.2); X.emit('crit', X.D.c, {n:26, r:.8, sp:6, v:[0,2,0], size:.5, life:.7, g:5}); X.D.jolt(1); }],[20.5,X => X.snd('sky_dragon/growl')],[21.3,X => X.snd('sky_dragon/flap')],[22.2,X => { X.snd('sky_dragon/flap',1,.85); X.shake(2.6); X.flash(X.pc,'#aef6ff',1.4,.35); X.emit('crit', X.pc, {n:20, sp:4, v:[0,2,1], size:.3, life:.6, g:5}); DR.dust(X, V3(2.6,9.2,2.6), 44, 9, 1.1, '#dfe9da'); X.bits('end_stone', V3(2.6,9.3,2.6), 14, {sp:7, up:5}); }],[23.2,X => X.snd('sky_dragon/flap',.8)],[24.7,X => X.snd('sky_dragon/growl')],[25.7,X => X.snd('sky_dragon/flap')]], flat:9.06});
 
 // ---------- Young Dragon: a clumsy landing, a shy meal, a gift; then a blow, and a shadow much too big for it ----------
-trailer('wild-dragon-young', {...AIR, title:'Young Dragon', dur:26.4, biome:'end_wastes', haze:'#4f8f92', hazeK:.8, top:'#12343c', still:10.1, fog:[34,150], amb:.38, key:.56, rim:.9, rimCol:'#ffd9ec', fill:.2, slow:[[17.35,17.7,.45]],
+trailer('young-dragon', {...AIR, title:'Eyas', dur:26.4, biome:'end_wastes', haze:'#4f8f92', hazeK:.8, top:'#12343c', still:10.1, fog:[34,150], amb:.38, key:.56, rim:.9, rimCol:'#ffd9ec', fill:.2, slow:[[17.35,17.7,.45]],
   set(X){
     X.land(17, (x,z,d,n) => { const v = SET.vein(x, z, 5, 5); let h = d < 7 || z > 5 && x > -6 && x < 11 ? 0 : Math.max(0,(v-.42)*4)*cl((d-7)/4); if (d > 14.6) h -= 1; return {h, b:v > .84 ? 'worn_end_stone' : v < .14 && Math.hypot(x-1,z-3) > 9 ? 'ashen_moss' : 'end_stone'}; }, {deep:8});
     SET.far(X, [[-30,-2,-36,9],[36,6,-42,9],[4,-8,-60,13],[-54,8,-14,8],[52,-4,20,10],[-10,-6,54,11]]);
     SET.strew(X, [['chorus_litter',8],['spore_puff',7]], 15, {clear:(x,z) => Math.hypot(x,z) < 3.4 || z > 5 && x > -1 && x < 8}); SET.chorus(X, -8, -5, .9); SET.chorus(X, 9, -8, 1.1); for (const [x,z,b] of [[-3,3,'spore_puff'],[-4,2,'spore_puff'],[-3,4,'chorus_litter'],[4,-3,'spore_puff']]) if (!X.has(x,1,z)) X.put(x, 1, z, b);
-    X.D = X.mob('wild-dragon@young', {s:.27}); X.D.still = true; X.M = X.mob('wild-dragon@old', {s:1}); X.M.still = true; X.P = X.player(); X.flank = X.P.hold('grazer-flank', .045); X.wing = window.WK.itemModel('wing', .05); X.s.add(X.wing); X.meal = window.WK.itemModel('grazer-flank', .045); X.s.add(X.meal);
+    X.D = X.mob('young-dragon', {s:.27}); X.D.still = true; X.M = X.mob('wild-dragon@old', {s:1}); X.M.still = true; X.P = X.player(); X.flank = X.P.hold('grazer-flank', .045); X.wing = window.WK.itemModel('wing', .05); X.s.add(X.wing); X.meal = window.WK.itemModel('grazer-flank', .045); X.s.add(X.meal);
   },
   upd(t, X){
     const D = X.D, M = X.M, P = X.P, S = .27;
     const F = [[0,-16,5.6,9],[1,-9,4.2,5.4],[1.9,-2.6,3.4,3.6],[2.6,2.6,3.6,.6],[3.3,3.6,3,-3.6],[4,.8,1.9,-4.4],[4.6,-1.6,.5,-2.6],[4.95,-1.1,.05,-1.5],[5.5,0,0,0],[8,0,0,0],[8.35,.12,.22,.25],[8.6,.25,0,.5],[13.6,.25,0,.5],[13.85,-.2,.7,-.3],[14.6,-1.6,1.9,-2],[15.8,-3.6,2.4,-5],[17,-2.6,1.4,-5],[17.8,.9,0,-2.3],[26.4,.9,0,-2.3]];
     DR.fly(D, F, t, {s:S, bank:1.9, pitch:.8, roll:t < 4 ? .25*Math.sin(t*3.1) : 0, face:[[0,null],[4.7,null],[5.5,.9],[13.6,.9],[13.9,null],[17,null],[17.8,.5]]});
-    D.seq2([[0,'fly',1.3],[1.6,'glide'],[2.7,'fly',1.4],[4,'hover',1.2],[5,'perch_shake',1.9,1.6],[6.6,'perch_idle',1.4],[7.4,'perch_sniff',1.7],[9.3,'perch_idle',1.6],[10.9,'perch_shake',1.7,1.6],[12.4,'perch_tail_sweep',1.5],[13.4,'hurt'],[13.8,'fly',1.7],[17.2,'hover',1.4],[17.8,'perch_idle',1.5]], t, .25); D.hurt(t > 13.4 && t < 13.85 ? 1 : 0);
+    D.seq2([[0,'fly',1.3],[1.6,'glide'],[2.7,'fly',1.4],[4,'hover',1.2],[5,'perch_shake',1.9,1.6],[6.6,'perch_idle',1.4],[7,'perch_beg',1.7,.4],[9.3,'perch_nod',1.6,1.4],[10.9,'perch_shake',1.7,1.6],[12.2,'perch_practice',1.7,.8],[13.4,'hurt'],[13.8,'fly',1.7],[17.2,'hover',1.4],[17.8,'perch_idle',1.5]], t, .25); D.hurt(t > 13.4 && t < 13.85 ? 1 : 0);
     // the parent: from behind him and above, down between them, and into his face
     const G = [[14.6,25,38,45],[16.1,12.5,17,15.5],[17.3,4.2,8.4,9],[18.1,1.5,5,1.5],[18.9,-.6,3.2,-4],[19.4,-1.3,.6,-5.4],[19.65,-1.4,0,-5.5],[26.4,-1.4,0,-5.5]]; M.g.visible = t > 14.6; DR.fly(M, G, t, {s:1, bank:1, pitch:.7, face:[[14.6,null],[17.9,null],[18.4,.42]]});
     M.seq2([[14.6,'glide'],[16.4,'fly',1.3],[17,'glide'],[18.6,'land'],[21.1,'perch_roar'],[24,'perch_look']], t, .3);
@@ -253,7 +253,7 @@ trailer('wild-dragon-young', {...AIR, title:'Young Dragon', dur:26.4, biome:'end
     DR.look(D, X, t < 5 ? eye : t < 6.8 ? eye : t < 9.6 ? hand : t < 13.4 ? (t > 11.2 && t < 12.2 ? X.wing.position : eye) : t < 17.8 ? D.c.clone().add(fwd(D).multiplyScalar(6)) : t < 23.9 ? eye : X.mh, t < 5.4 ? 0 : t < 6.6 ? .8 : t < 7.6 ? .95 : t < 9.6 ? 1 : t < 10.9 ? .95 : t < 11.7 ? .3 : t < 13.4 ? .95 : t < 17.8 ? 0 : .8, 6);
     if (D.ready && t > 5.8 && t < 13.3){ D.bone('head').rotation.z += Math.sin(t*1.7)*.28*seg(t,5.8,6.4); if (t > 8.55 && t < 10.2){ const c = Math.max(0, Math.sin((t-8.55)*13)); DR.up(D, 'jaw', -.45*c); DR.up(D, 'head', -.1*c); } if (t > 7.9 && t < 8.55) DR.up(D, 'jaw', -.5*seg(t,7.9,8.4)); }
     if (D.ready && t > 18.4){ DR.up(D, 'neck_1', -.35); DR.up(D, 'neck_3', -.2); }
-    if (X.meal.visible){ const j = D.bone('jaw'); X.meal.position.copy(D.ready ? j.localToWorld(V3(0,1,-13)) : D.c); X.meal.scale.setScalar(1-seg(t,9,9.5)*.8); X.meal.rotation.set(.4, D.g.rotation.y+1.2, Math.sin(t*13)*.4); }
+    if (X.meal.visible){ const j = D.bone('jaw'); X.meal.position.copy(D.ready ? j.localToWorld(V3(0,-1,-18+5*seg(t,8.9,9.4))) : D.c); X.meal.scale.setScalar(.7-seg(t,9,9.5)*.5); X.meal.rotation.set(.4, D.g.rotation.y+1.2, Math.sin(t*13)*.4); }
     // the parent's head: down over its young, level with him, and the roar
     if (t > 19.4){ const st = seg(t,19.6,20.8); DR.up(M, 'neck_1', -.75*st); DR.up(M, 'neck_2', -.45*st); }
     DR.look(M, X, t < 23.7 ? eye : V3(.6+2.6*seg(t,24.6,25.6),1.6,9), t < 17.9 ? .25 : t < 19.7 ? .35 : .97, t > 23.7 ? 2.4 : 5); if (t > 21.9 && t < 23.4){ DR.up(M, 'head', Math.sin(t*39)*.022, Math.sin(t*31)*.03); DR.up(M, 'jaw', -.15); }
@@ -267,7 +267,7 @@ trailer('wild-dragon-young', {...AIR, title:'Young Dragon', dur:26.4, biome:'end
     [0, {on:X => X.D.c, a:[-20,-6,4.6], b:[34,8,3.6], fov:50, follow:16, hand:2, dof:.8}],
     [3, {at:(X,t,u) => V3(1.9-u*.1,.5,3.4), on:X => X.D.c.clone().lerp(X.md, .7*seg(X.t,4.9,5.4)), fov:56, fov2:50, follow:9, hand:1.6, dof:.8}],
     [5.8, {at:(X,t,u) => V3(1-u*.1,1.15,4.9-u*.5), on:X => X.md.clone().lerp(V3(2.3,1.1,3),.3), fov:46, fov2:42, follow:7, hand:1.5, focus:(X,t) => X.md}],
-    [7.7, {at:(X,t,u) => V3(2.7-u*.3,.62,-.1+u*.3), on:X => X.md.clone().lerp(X.pc,.3).add(V3(0,-.05,0)), fov:50, fov2:44, follow:6, hand:1.3, focus:X => X.md}],
+    [7.7, {at:(X,t,u) => V3(2.7-u*.3,.62,-.1+u*.3), on:X => X.md.clone().lerp(X.pc,.2).add(V3(0,-.05,0)), fov:56, fov2:48, follow:6, hand:1.3, focus:X => X.md}],
     [9.6, {at:(X,t,u) => X.D.c.clone().add(V3(2.9-u*.2,.2,.7)), on:X => X.md, fov:42, fov2:36, follow:6, hand:1.3}],
     [10.85, {at:(X,t,u) => V3(-1.5+u*.3,1.15,4.1), on:X => X.D.c.clone().lerp(X.pc,.42).add(V3(0,-.05,0)), fov:48, fov2:44, follow:6, hand:1.4, focus:(X,t) => t > 11 && t < 12.3 ? X.wing.position : X.D.c}],
     [13.15, {at:(X,t,u) => V3(3.7,1.2,.9-u*.3), on:X => X.D.c.clone().lerp(X.pc,.4).add(V3(0,.1,0)), fov:50, fov2:56, follow:9, hand:2}],
@@ -276,7 +276,7 @@ trailer('wild-dragon-young', {...AIR, title:'Young Dragon', dur:26.4, biome:'end
     [20, {at:(X,t,u) => V3(1.1-u*.1,1.4,5.5-u*.5), on:X => X.mh.clone().lerp(X.pc,.36), fov:58, fov2:54, follow:7, hand:2, dof:.5}],
     [21.75, {at:(X,t,u) => V3(10.4-u*.5,1.2,4.6+u*.5), on:X => X.mj.clone().lerp(V3(3.2,1,7),.5), fov:56, fov2:58, follow:8, hand:2.2, dof:.45}],
     [23.9, {at:(X,t,u) => V3(3-u*.5,.75,3.6-u*.7), on:X => X.md.clone().lerp(X.mh,.56), fov:54, fov2:48, follow:8, hand:2.4, dof:.4}]]),
-  caps:[[1.4,'An old wild dragon raises one or two.'],[6.1,'Crouch, and feed it a Grazer Flank.'],[10.6,'Once a day it sheds a Wing Membrane for you.'],[13.1,'Hurt it, though,'],[16.6,'and its parent comes.'],[21.4,'']],
+  caps:[[1.4,'An old Ragwing raises one or two.'],[6.1,'Crouch, and feed it a Grazer Flank.'],[10.6,'Once a day it sheds a Wing Membrane for you.'],[13.1,'Hurt it, though,'],[16.6,'and its parent comes.'],[21.4,'']],
   cues:[[.4,X => X.snd('young_dragon/flap',.7)],[1.1,X => X.snd('young_dragon/ambient')],[2.8,X => X.snd('young_dragon/flap',.7)],[4,X => X.snd('young_dragon/flap',.8)],[4.95,X => { X.snd('young_dragon/ambient',.7,1.2); X.shake(.25); DR.dust(X, V3(-.8,.1,-1), 16, 2.6, .4); X.bits('end_stone', V3(-.6,.2,-.6), 6, {sp:2, up:2}); X.D.jolt(1); }],[5.3,X => DR.dust(X, V3(0,.1,0), 8, 1.4, .3)],[7.5,X => X.snd('young_dragon/ambient',.6,1.15)],[8.6,X => DR.dust(X, V3(.25,.1,.5), 6, 1.2, .25)],
     [8.75,X => X.snd('young_dragon/eat')],...[8.8,9.2].map(a => [a, X => X.emit('crit', X.md, {n:5, r:.1, sp:1, v:[0,.6,0], size:.12, life:.4, g:5, col:'#c06a78'})]),[9.75,X => X.emit('heart', X.md.clone().add(V3(0,.35,0)), {n:6, r:.4, v:[0,.7,0], sp:.3, life:1.1, size:.2, add:false})],[10.1,X => X.snd('young_dragon/ambient',.8,1.1)],[12.45,X => X.emit('end_rod', X.pc, {n:8, sp:.8, v:[0,.5,0], size:.14, life:.6})],
     [13.4,X => { X.snd('young_dragon/hurt'); X.shake(.5); X.emit('crit', X.D.c, {n:12, sp:2.6, v:[0,1,0], size:.2, life:.5, g:5}); X.D.jolt(1); }],[13.9,X => X.snd('young_dragon/flap')],[14.5,X => X.snd('young_dragon/flap',.7)],[16.2,X => X.snd('cluster_dragon/growl',.7,.95)],[17.2,X => { X.snd('cluster_dragon/flap',1,.95); X.shake(1.5); DR.dust(X, V3(2,.2,3), 34, 9, .9); }],[18.7,X => X.snd('cluster_dragon/flap')],[19.68,X => { X.snd('cluster_dragon/growl',1,.9); X.shake(2.8); DR.dust(X, V3(-1,.2,-4), 60, 11, 1.4); X.bits('end_stone', V3(0,.3,-2.4), 20, {sp:8, up:6}); X.M.jolt(1); }],

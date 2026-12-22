@@ -424,7 +424,7 @@ SC.intro_fs_kill = () => {
       heart.visible = t > 21.5; const hu = cl01((t-21.5)/1.2); heart.position.copy(pls[0].position.clone().add(V3(.4, 1.5 + (1-hu)*2, .3))); heart.rotation.y = T;
       co.forEach(c => { const dd = Math.hypot(c.position.x, c.position.z + 3), w = (t - 26)*3; c.userData.bleach(w > dd); });
       gz.forEach((m,i) => { const b = T*.15 + i*3; m.position.set(Math.cos(b)*8 + (t > 25.5 ? Math.sin(T*40+i)*.07 : 0), 6 + i, Math.sin(b)*8 - 3); m.rotation.y = -b; m.userData.anim(T); if (t > 26) m.traverse(o => { if (o.isMesh) o.material = M('#8a8494'); }); });
-      L[0].hide = !(t < 8.5); L[0].t = 'Eyrie Dragon'; L[0].p.copy(D.g.position).add(V3(0,3,0));
+      L[0].hide = !(t < 8.5); L[0].t = 'Eyrie Sovereign'; L[0].p.copy(D.g.position).add(V3(0,3,0));
       L[1].hide = !(t > 10 && t < 13); L[1].t = 'The storm collapses into fog'; L[1].p.set(-8,5,6);
       L[2].hide = !(t > 16.5 && t < 21.5); L[2].t = 'Eyrie Vault open'; L[2].p.copy(E.perch).add(V3(0,1,0));
       hud.t = t < 6 ? `Crystals ${Math.max(0, 10 - Math.max(0, Math.floor((t-1)/.5) + 1))} of 10` : t < 13 ? 'The dragon falls' : t < 16.5 ? `Rift Gates lit ${Math.max(0, Math.min(4, Math.floor((t-13.4)/.5) + 1))} of 4` : t < 25.5 ? 'Heart · head · wings · vault' : 'Destabilised: the life fades over three days';
@@ -530,7 +530,7 @@ SC.intro_sc_lattice = () => {
       [13,'Each cluster gets 3 to 11 satellites, most often 5 to 7, each 250 to 750 blocks from its centre. Strongholds go there.'],
       [18,'A domain’s radius is its farthest satellite plus 250. Spacing, jitter and margin are checked so domains never overlap.'],
       [22,'The End reads the same lattice times 8: Eyries 32,000 apart, satellites 2,000 to 6,000 out, domains up to 8,000 across.'],
-      [28.5,'Half the clusters also hold one or two wild dragons’ nests just past the domain’s edge, each with a small domain of its own, kept clear of every other.']],
+      [28.5,'Half the clusters also hold one or two Ragwing nests just past the domain’s edge, each with a small domain of its own, kept clear of every other.']],
       cam(t){ const z = t < 22 ? 1 : lerp(1, 8, ss(cl01((t-22)/5))); const zz = t > 28 ? lerp(z, 5, ss(cl01((t-28)/3))) : z;
         return {p:kf([[0,0,150,110],[9,0,70,50],[13,30,90,70],[18,0,150,110],[22,0,150,110]],t).multiplyScalar(t < 22 ? 1 : zz), t:V3(0,0,0)}; }},
     update(T){ const t = this.ft, L = this.labels;

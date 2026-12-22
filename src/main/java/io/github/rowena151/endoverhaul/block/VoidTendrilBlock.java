@@ -1,10 +1,10 @@
 package io.github.rowena151.endoverhaul.block;
 
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModWorldgen;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -97,7 +97,7 @@ public class VoidTendrilBlock extends TooltipBlock implements SimpleWaterloggedB
         if (!state.getValue(PODS)) return InteractionResult.PASS;
         if (!level.isClientSide) {
             Block.popResource(level, pos, new ItemStack(ModWorldgen.TENDRIL_PODS.get()));
-            level.playSound(null, pos, SoundEvents.CAVE_VINES_PICK_BERRIES, SoundSource.BLOCKS, 1.0F, 0.8F + level.random.nextFloat() * 0.4F);
+            level.playSound(null, pos, ModSounds.CHORUS_PICK.get(), SoundSource.BLOCKS, 1.0F, 0.8F + level.random.nextFloat() * 0.4F);
             BlockState picked = state.setValue(PODS, false);
             level.setBlock(pos, picked, Block.UPDATE_CLIENTS);
             level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, picked));

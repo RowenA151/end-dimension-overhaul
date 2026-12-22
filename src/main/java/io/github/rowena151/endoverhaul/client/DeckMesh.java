@@ -37,7 +37,7 @@ public final class DeckMesh {
     private static VertexFormatElement corner;
     private static VertexFormat format;
     /** 12 position + 4 colour + 16 box + 4 pull + 4 corner. */
-    private static final int STRIDE = 40;
+    static final int STRIDE = 40;
 
     @Nullable
     private static ShaderInstance shader;
@@ -154,22 +154,50 @@ public final class DeckMesh {
         }
     }
 
-    /**
-     * Uploads the build's {@code count} boxes ({@code puffs}, {@code f} floats each, as {@link BreathSky} keeps them;
-     * {@code face} gives a box's lit colour per face). {@code margin}: how far (blocks) the boxes may move against the
-     * camera before the next rebuild; {@code churn}: the build's churn.
-     */
-    static void upload(float[] puffs, int f, int count, float margin, float churn, FaceColour face) {
-        filled = false;
-        if (!available()) return;
-        if (buffer == null) buffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
-        filled = fill(buffer, puffs, f, count, margin, churn, face);
+    /** Boxes written out as the graphics card takes them ({@link #write}), to upload or close once. */
+    record Mesh(ByteBufferBuilder.Result bytes, int vertices) {
+        void close() {
+            bytes.close();
+        }
     }
 
-    /** {@link #upload} into a buffer of the caller's own (a sky bank's, {@link SkyStorms}); false if it holds nothing to draw. */
+    /** Uploads a build's boxes ({@link StormBoxes}) as the ones {@link #draw} draws; null: none. */
+    static void show(@Nullable Mesh mesh) {
+        filled = false;
+        if (mesh == null) return;
+        if (!available()) {
+            mesh.close();
+            return;
+        }
+        if (buffer == null) buffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
+        upload(buffer, mesh);
+        filled = true;
+    }
+
+    /** Boxes made on the render thread into a buffer of the caller's own (a sky bank's, {@link SkyStorms}); false if it holds nothing to draw. */
     static boolean fill(VertexBuffer buffer, float[] puffs, int f, int count, float margin, float churn, FaceColour face) {
         RenderSystem.assertOnRenderThread();
         if (bytes == null) bytes = new ByteBufferBuilder(STRIDE * 4 * 3 * Math.max(1024, count));
+        Mesh mesh = write(bytes, puffs, f, count, margin, churn, face);
+        if (mesh == null) return false;
+        upload(buffer, mesh);
+        return true;
+    }
+
+    private static void upload(VertexBuffer buffer, Mesh mesh) {
+        buffer.bind();
+        buffer.upload(new MeshData(mesh.bytes(), new MeshData.DrawState(format, mesh.vertices(), VertexFormat.Mode.QUADS.indexCount(mesh.vertices()),
+                VertexFormat.Mode.QUADS, VertexFormat.IndexType.least(mesh.vertices()))));
+        VertexBuffer.unbind();
+    }
+
+    /**
+     * Writes {@code count} boxes ({@code puffs}, {@code f} floats each, as {@link StormBoxes} keeps them; {@code face} gives
+     * a box's lit colour per face) into {@code bytes}, on any thread. {@code margin}: how far (blocks) the boxes may move
+     * against the camera while they are drawn; {@code churn}: the build's churn. Null if there is nothing to draw.
+     */
+    @Nullable
+    static Mesh write(ByteBufferBuilder bytes, float[] puffs, int f, int count, float margin, float churn, FaceColour face) {
         int vertices = 0;
         float[] col = new float[3];
         float grow = 1.0F + 0.5F * churn, shrink = 1.0F - 0.5F * churn;
@@ -196,13 +224,9 @@ public final class DeckMesh {
         var result = bytes.build();
         if (result == null || vertices == 0) {
             if (result != null) result.close();
-            return false;
+            return null;
         }
-        buffer.bind();
-        buffer.upload(new MeshData(result, new MeshData.DrawState(format, vertices, VertexFormat.Mode.QUADS.indexCount(vertices),
-                VertexFormat.Mode.QUADS, VertexFormat.IndexType.least(vertices))));
-        VertexBuffer.unbind();
-        return true;
+        return new Mesh(result, vertices);
     }
 
     /** A box's colour on one face, lit as that face is (see {@link BreathSky}). */
