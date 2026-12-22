@@ -7,6 +7,12 @@ public interface BodyMotion<N> {
     /** Lays a one-shot over whatever it is doing. */
     void call(String name);
 
+    /** A one-shot that starts, {@code from} seconds into its clip; or is broken off, if that is below zero. */
+    record Begun(String clip, float from) {}
+
+    /** The one-shots begun or broken off since last asked, its own small habits among them. */
+    java.util.List<Begun> begun();
+
     /** Works out this frame. The same moment asked for twice gives the same pose. */
     void update(N now);
 

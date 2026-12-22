@@ -203,7 +203,7 @@ def foot(u, step, duty, lift):
     return -step / 2 + step * e, lift * math.sin(math.pi * v)
 
 
-WALK = dict(T=2.4, step=5.0, duty=0.75, lift=2.4)
+WALK = dict(T=2.4, step=7.5, duty=0.7, lift=4.2)
 PHASE = {"leg_back_left": 0.0, "leg_front_left": 0.25, "leg_back_right": 0.5, "leg_front_right": 0.75}
 
 
@@ -212,7 +212,7 @@ def nominal(g):
 
 
 def walk(t):
-    """Its lumber: a slow four-beat walk (back left, front left, back right, front right), three feet always down. The
+    """Its lumber: a slow four-beat walk (back left, front left, back right, front right), three feet down nearly always. The
     sac rolls its weight away from each lifting foot, dips as it lands, and everything loose follows late."""
     T, step, duty, lift = WALK["T"], WALK["step"], WALK["duty"], WALK["lift"]
     p = {}
@@ -233,21 +233,21 @@ def walk(t):
     u = t / T
     for name, ph in PHASE.items():
         f, l = foot(u - ph, step, duty, lift)
-        leg(p, name, f, l, toe=9.0 * l / lift)
+        leg(p, name, f, l, toe=16.0 * l / lift)
     lx, lz, dip = state(t)
-    pos(p, "body", 1.2 * lx, -0.8 * dip, 0.6 * lz)
-    rot(p, "body", -2.5 * lz, 0, 4.0 * lx)  # leans with its weight, over the planted feet
+    pos(p, "body", 2.2 * lx, -1.0 * dip, 1.0 * lz)
+    rot(p, "body", -4.5 * lz, 3.0 * math.sin(TAU * u - 1.1), 8.0 * lx)  # leans with its weight, over the planted feet
     lx2, lz2, dip2 = state(t - 0.18)
     lx3, lz3, dip3 = state(t - 0.32)
-    scl(p, "body", 1 + 0.035 * dip2, 1 - 0.06 * dip2, 1 + 0.035 * dip2)
-    rot(p, "liquid", 5 * lz2, 0, -6.0 * lx2)  # the brew stays level a beat: tipped against the lean
-    pos(p, "liquid", 0, -0.6 * dip2, 0)
-    lips(p, 0.05, 8 * dip3, t)
-    rot(p, "mouth", -1.5 * lz3, 0, 2 * lx3)
-    rot(p, "bud_right", 10 * dip3, 0, 0)
-    rot(p, "bud_left", -8 * dip3, 0, 6 * dip3)
+    scl(p, "body", 1 + 0.05 * dip2, 1 - 0.09 * dip2, 1 + 0.05 * dip2)
+    rot(p, "liquid", 8 * lz2, 0, -12.0 * lx2)  # the brew stays level a beat: tipped against the lean
+    pos(p, "liquid", 0, -0.6 * dip2 + 0.9 * dip3, 0)
+    lips(p, 0.05 + 0.12 * dip3, 9 * dip3, t)
+    rot(p, "mouth", -4 * lz3, 0, 6 * lx3)
+    rot(p, "bud_right", 20 * dip3, 0, 8 * lx3)
+    rot(p, "bud_left", -16 * dip3, 0, 12 * dip3 + 8 * lx3)
     for arm, s in (("arm_right", 1), ("arm_left", -1)):
-        rot(p, arm, 0, 0, s * (4 + 6 * dip2))
+        rot(p, arm, 12 * lz3, 0, s * (4 + 13 * dip2) + 9 * lx3)
     churn(p, t, T, 0.8)
     throb(p, 26 * math.sin(TAU * t / T * 4 - 0.6))
     return p

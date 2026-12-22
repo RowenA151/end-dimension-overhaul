@@ -3,7 +3,7 @@
 # Usage: scripts/play.sh <scene> ...   scenes: arrive, domain, fight (fight2 towers down, fight3 nearly dead, fighttower up a tower,
 # fightglide on an elytra), keeper (keeper2, keeper3: other halls), trial_<arena> (trial_chain_forge ..., see dungeon/ArenaStyle; with
 # _careful on the end it backs off from wind-ups, with _iron it wears plain iron), a structure's name (end_city, first_well ...), or any End biome's name (end_wastes, high_roost ...),
-# or mob_<creature> / herd_<creature>: half a minute beside one, or eight, to hear it (mob_wyrm, herd_scutter ...)
+# or mob_<creature> / herd_<creature>: half a minute beside one, or eight, to hear it (mob_wyrm, herd_scutter ...), moments_<creature>: its one-off clips in turn (a yawn, a greeting)
 # Also aerie and observatory: the sky's two dungeons, their Trial Cores started as the bot comes in.
 # halls_<arena> (a trial dungeon from its court on foot, past the side rooms and their Cracked Vaults, to the fight; _iron too),
 # undercroft (under an End City), stray (a cave's stray doorway, its hall and fight; stray_grotto, _crystal, _lantern, _heart or _breach for one cave's), breakcore and breakvault (an arena's Core or Vault mined),

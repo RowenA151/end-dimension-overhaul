@@ -26,7 +26,9 @@ public final class SmallTable {
         /** Its body settles: coils, plates, feet, folded wings. As it comes to rest or turns about, and now and then. */
         SHIFT,
         /** Its own voice, under its breath. */
-        MURMUR;
+        MURMUR,
+        /** A few notes of welcome, as its greeting clip lifts its head ({@link ClipTable}); one without murmurs instead. */
+        GREET;
 
         public final String id = name().toLowerCase(java.util.Locale.ROOT);
     }
@@ -39,10 +41,11 @@ public final class SmallTable {
      * @param fidget least seconds from one stir to the next
      * @param shift  mean seconds between two shifts of a creature that stays as it is
      * @param murmur mean seconds between two murmurs. 0 in any of the four: it has none
+     * @param greet  whether it has a greeting of its own
      */
-    public record Row(int reach, String mouth, float breath, boolean sleep, float fidget, float shift, float murmur) {
+    public record Row(int reach, String mouth, float breath, boolean sleep, float fidget, float shift, float murmur, boolean greet) {
         public boolean has(Kind k) {
-            return k == Kind.SLEEP ? sleep : every(k) > 0;
+            return k == Kind.SLEEP ? sleep : k == Kind.GREET ? greet : every(k) > 0;
         }
 
         public float every(Kind k) {
@@ -50,15 +53,21 @@ public final class SmallTable {
                 case BREATH, SLEEP -> breath;
                 case FIDGET -> fidget;
                 case SHIFT -> shift;
-                case MURMUR -> murmur;
+                case MURMUR, GREET -> murmur;
             };
         }
     }
 
+    private static final java.util.Set<String> GREETS = java.util.Set.of("stilled", "wick", "yoked", "knucklebone", "rasp", "tideray", "bellfish", "deepwisp", "reedlance");
     private static final Map<String, Row> ROWS = new LinkedHashMap<>();
 
+    /** Whether {@code creature} has a greeting of its own, heard with its clip. */
+    public static boolean greets(String creature) {
+        return GREETS.contains(creature);
+    }
+
     private static void row(String creature, int reach, String mouth, double breath, boolean sleep, double fidget, double shift, double murmur) {
-        ROWS.put(creature, new Row(reach, mouth, (float) breath, sleep, (float) fidget, (float) shift, (float) murmur));
+        ROWS.put(creature, new Row(reach, mouth, (float) breath, sleep, (float) fidget, (float) shift, (float) murmur, GREETS.contains(creature)));
     }
 
     static {

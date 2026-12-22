@@ -1,7 +1,8 @@
 """The small sounds between a creature's calls (Rowen 2026-12-22: "they are just so dead between"), for mob-sounds.py.
 
-Five kinds, played by client/SmallSounds: breath (as the drawn chest falls), sleep (the same asleep), fidget (as an antenna,
-a frill or a finger twitches), shift (the body settles) and murmur (its voice under its breath). Which creature has which,
+Six kinds, played by client/SmallSounds: breath (as the drawn chest falls), sleep (the same asleep), fidget (as an antenna,
+a frill or a finger twitches), shift (the body settles) murmur (its voice under its breath)
+and greet (a few notes for one of its own; client/ClipSounds times it to the clip, and only the newest have one). Which creature has which,
 and how far they carry, is sound/SmallTable.java; a kind it names must have a recipe here and the other way round.
 
 They sit well under the calls: you notice them when it is quiet and you are close. Each keeps to its creature's family (the
@@ -17,7 +18,7 @@ from sound_samples import hit, hits, rec, recording
 from sound_synth import SR, lowpass, mix, n_of, space
 
 TABLE = Path(__file__).resolve().parent.parent / "src/main/java/io/github/rowena151/endoverhaul/sound/SmallTable.java"
-KINDS = ("breath", "sleep", "fidget", "shift", "murmur")
+KINDS = ("breath", "sleep", "fidget", "shift", "murmur", "greet")
 SMALL, MORE = {}, {}
 LIFT = 3  # dB on all of them: near a creature they stand clear of the biome's bed (about -43 to -54)
 
@@ -333,6 +334,19 @@ def takes(event, *recipes):
     more(event, *[(lambda R, v, fn=fn, i=i: fn(R, i)) for i, fn in enumerate(recipes)])
 
 
+# ---------------------------------------------------------------- greetings: up in pitch and over soon, warmer than its call
+
+small("stilled", greet=(-28, 5, lambda R, v: space(R, lowpass(part(R, v, ["slow_voice", "groan"][v % 2], 0.7, bend(p(R), 0.62, 0.78, 0.7), 5, (0.1, 0.35)), 1300, 1), 0.7, 0.22, 1600)))
+small("wick", greet=(-29, 5, lambda R, v: space(R, mix((part(R, v, ["dove", "pigeons"][v % 2], 0.45, bend(1.15 * p(R), 0.9, 1.1, 1.2), 5, (0.06, 0.2)), 0, 1), (part(R, v, "bell_charm", 0.4, 0.8, 5, (0.05, 0.3)), 0.25, 0.25)), 0.7, 0.25, 3200)))
+small("yoked", greet=(-26, 5, lambda R, v: space(R, mix((part(R, v, ["cow_a", "cow_b"][v % 2], 0.6, bend(0.52 * p(R), 0.9, 1.15, 1.0), 5, (0.12, 0.35)), 0, 1), (air(R, v, "horse_blow", 0.4, 0.65, 1700, 5), 0.8, 0.45)), 0.9, 0.24, 1600)))
+small("knucklebone", greet=(-28, 5, lambda R, v: mix((hits(R, "bones_rattle", 2 + v % 2, 0.13, 0.03, 1.25 * p(R)), 0, 0.9), (hits(R, "nutshell", 4 + v % 3, 0.05, 0.03, 1.7 * p(R)), 0.18, 0.7))))
+small("rasp", greet=(-28, 5, lambda R, v: space(R, mix((rec("gecko", [0.08, 2.68, 0.4][v % 3], 0.16, bend(1.15 * p(R), 0.9, 1.1, 1.2), fade=(0.01, 0.06)), 0, 1), (rec("gecko", [2.68, 0.4, 0.08][v % 3], 0.16, bend(1.35 * p(R), 0.9, 1.1, 1.2), fade=(0.01, 0.06)), 0.17, 0.9)), 0.4, 0.18, 5200)))
+small("tideray", greet=(-29, 5, lambda R, v: space(R, lowpass(part(R, v, ["dove", "howler"][v % 2], 0.6, bend(p(R), 0.6, 0.85, 0.78), 5, (0.12, 0.3)), 1700, 1), 1.1, 0.35, 1700)))
+small("bellfish", greet=(-29, 5, lambda R, v: space(R, mix((part(R, v, "gargle", 0.3, 0.8 * p(R), 5, (0.04, 0.15)), 0, 0.8), (part(R, v, "crystal_bell", 0.8, 0.5 * p(R), 5, (0.08, 0.6)), 0.12, 0.4)), 1.0, 0.3, 2200)))
+small("deepwisp", greet=(-30, 5, lambda R, v: space(R, part(R, v, "blown_bottle", 0.9, bend(p(R), 1.0, 1.35, 1.2), 5, (0.15, 0.35)), 1.1, 0.35, 1900)))
+small("reedlance", greet=(-30, 5, lambda R, v: space(R, mix((part(R, v, ["creak_a", "tree_creak"][v % 2], 0.3, bend(p(R), 0.8, 1.1, 1.2), 5, (0.05, 0.12)), 0, 1), (part(R, v, "bubble_a", 0.2, 1.1), 0.25, 0.5)), 0.8, 0.3, 2100)))
+
+
 def calls(event, n, fn):
     takes(event, *[fn] * n)
 
@@ -373,3 +387,10 @@ calls("lith.drift", 3, lambda R, v: mix((part(R, v, "rock_scrape", 0.9, 0.5 * p(
 calls("skyray.ambient", 3, lambda R, v: space(R, part(R, v, "cage_wings", 0.6, 0.95 * p(R), 3, (0.05, 0.25)), 0.5, 0.18, 5000))
 calls("moonfish.ambient", 3, lambda R, v: space(R, mix((part(R, v, ["fizz", "straw", "water_glass"][v], 0.5, 1.2 * p(R), 3, (0.05, 0.2)), 0, 1), (part(R, v, "bell_charm", 0.5, 0.9, 3, (0.1, 0.35)), 0.05, 0.2)), 0.6, 0.24, 4500))
 calls("chorus_moth.ambient", 3, lambda R, v: part(R, v, "cage_wings", 0.5, 1.2 * p(R), 3, (0.06, 0.2)))
+calls("yoked.ambient", 4, lambda R, v: space(R, mix((air(R, v, ["pony", "horse_blow"][v % 2], 0.7, 0.58 * p(R), 1500, 4), 0, 0.8), (part(R, v, ["cow_b", "cow_a", "groan", "cow_b"][v], 0.7, bend([0.44, 0.4, 0.5, 0.47][v] * p(R), 0.95, [1.1, 0.95, 1.05, 0.9][v], 0.85), 4, (0.25, 0.45)), 0.4, 1), (part(R, v, "chain_small", 0.4, 0.6, 4), [1.5, 0.1, 1.2, 0.8][v], 0.15)), 0.9, 0.28, 1700))
+calls("rasp.ambient", 4, lambda R, v: space(R, mix(*[(rec("gecko", [0.4, 0.08, 2.68][(v + i) % 3], [0.3, 0.16, 0.17][(v + i) % 3], bend([0.86, 1.2, 1.0, 1.1][v] * p(R), 1.05, [0.9, 1.15, 1.0, 1.2][v], 0.9), fade=(0.01, 0.08)), [0.31, 0.15, 0.4, 0.2][v] * i, 1 - 0.2 * i) for i in range(1 + (v + 1) % 4)]), 0.6, 0.22, 5200))
+calls("knucklebone.ambient", 4, lambda R, v: space(R, mix((hits(R, ["knuckles", "nutshell"][v % 2], 3 + v, 0.08, 0.1, [1.5, 1.25][v % 2] * p(R), slow=[1.2, 0.85, 1, 0.9][v]), 0, 0.8), (hit("bones_rattle", 2 * v + 1, 0.25, [0.95, 0.75, 1.1, 0.85][v]), [0.05, 0.4, 0.25, 0.5][v], 0.6), (part(R, v, "creak_a", 0.25, 1.35 * p(R), 4), 0.3, 0.2)), 0.6, 0.2, 5000))
+calls("tideray.ambient", 4, lambda R, v: space(R, mix((lowpass(part(R, v, ["water_basin", "water_shore"][v % 2], 1.0, bend(0.6 * p(R), 0.9, 1.2, 0.9), 4, (0.3, 0.5)), 1900, 1), 0, 1), (lowpass(part(R, v, ["howler", "dove"][v % 2], 0.6, bend(p(R), 0.6, [0.72, 0.55][v // 2], 0.5), 4, (0.2, 0.4)), 1200, 1), 0.4, 0.6)), 1.1, 0.33, 1800))
+calls("bellfish.ambient", 4, lambda R, v: space(R, mix((part(R, v, ["gargle", "water_glass", "gurgle", "straw"][v], 0.6, 0.6 * p(R), 4, (0.05, 0.25)), 0, 1), (part(R, v, "sing_glass", 0.8, 0.45, 4, (0.3, 0.4)), 0.15, 0.2)), 0.9, 0.3, 2100))
+calls("deepwisp.ambient", 4, lambda R, v: space(R, mix((part(R, v, "blown_bottle", 1.2, bend(p(R), [0.9, 1.15, 0.8, 1.05][v], [1.1, 0.9, 1.0, 1.2][v], [0.8, 1.0, 0.9, 0.95][v]), 4, (0.35, 0.6)), 0, 0.9), (lowpass(part(R, v, "water_basin", 0.9, 0.55, 4, (0.3, 0.5)), 1300, 1), 0.2, 0.6)), 1.3, 0.38, 1900))
+calls("reedlance.ambient", 4, lambda R, v: space(R, mix((part(R, v, ["tree_creak", "creak_b", "bamboo_chimes", "creak_b"][v], 0.6, [0.7, 0.75, 0.55, 0.65][v] * p(R), 4, (0.1, 0.3)), 0, 0.8), (part(R, v, ["bubble_a", "bubble_b"][v % 2], 0.4, 1.1, 4), [0.4, 0.1, 0.5, 0.3][v], 0.4)), 0.9, 0.3, 1900))

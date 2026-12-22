@@ -132,7 +132,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
     }
 
     private void play(String clip) {
-        if (!level().isClientSide && isAlive()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, clip);
+        if (!level().isClientSide && isAlive() && (!donning() || clip.equals("don_shell"))) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, clip);
     }
 
     /** Flat and gathering itself after a missed leap, it goes nowhere. */
@@ -156,7 +156,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
 
         @Override
         protected boolean lost(LivingEntity t) {
-            return !biteable(t) || t.level() != level() || distanceTo(t) > MobCombatConfig.leapMax() * 1.5;
+            return donning() || !biteable(t) || t.level() != level() || distanceTo(t) > MobCombatConfig.leapMax() * 1.5;
         }
 
         @Override
@@ -370,7 +370,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
             return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL_NAME, a));
         }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.moods(this, MODEL, false, s -> s.entityData.get(DATA_LODGED)));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.fightActions(this, MODEL, "leap_windup", "leap", "splat", "bite_windup", "bite", "emerge", "hurt"));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.fightActions(this, MODEL, "leap_windup", "leap", "splat", "bite_windup", "bite", "emerge", "hurt", "don_shell"));
     }
 
     /** The base clip now, or null for an idle (client side, from the base controller every frame). */
@@ -393,7 +393,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
 
     /** A leap at prey, a hop at a Lith or out of its pit. */
     private void leapAnim() {
-        if (!level().isClientSide && isAlive()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "leap");
+        play("leap");
     }
 
     // ---- a shell again ----
@@ -426,7 +426,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
         setPersistenceRequired();
         setTarget(null);
         getNavigation().stop();
-        play("splat"); // flat on the ground, gathering itself
+        play("don_shell");
         playSound(sound("windup").get(), 1.0F, 0.7F);
     }
 
@@ -438,6 +438,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
         if (--donning > 0) return;
         if (!net.neoforged.neoforge.event.EventHooks.canLivingConvert(this, net.minecraft.world.entity.EntityType.SHULKER, t -> {})) {
             spawnAtLocation(net.minecraft.world.item.Items.SHULKER_SHELL);
+            stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "don_shell");
             return;
         }
         var made = convertTo(net.minecraft.world.entity.EntityType.SHULKER, false);
@@ -457,7 +458,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
     protected void actuallyHurt(DamageSource source, float amount) {
         float before = getHealth();
         super.actuallyHurt(source, amount);
-        if (getHealth() < before && getHealth() > 0.0F && !WindUp.of(this)) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "hurt");
+        if (getHealth() < before && getHealth() > 0.0F && !WindUp.of(this) && !donning()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "hurt");
     }
 
     @Override

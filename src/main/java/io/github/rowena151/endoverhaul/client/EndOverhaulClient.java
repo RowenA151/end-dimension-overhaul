@@ -321,6 +321,7 @@ public final class EndOverhaulClient {
         PackGlow.register();
         MawLight.register(); // a Wyrm's lit jaws, under a shader pack: after the pack's fog is closed in, before the clouds that may hide them
         VoidSurface.register();
+        TallCull.register();
         WaterSheen.register(); // after VoidSurface: the water hangs over it
         DeepVeil.register(); // plan Dec 21: the veil over the deep layer
         Starveil.register(); // docs/22: the Starveil over the sky layer

@@ -1180,6 +1180,21 @@ public final class SmokeTest {
                 if (lip > y + 1) rimmed++;
             }
             require(rimmed >= 6, "the socket at y " + y + " is not in a hollow (" + rimmed + " of 8 sides higher)");
+            // The hollow holds the dragon's hoard and is ringed by ribs, and the air it lands through stays open.
+            int bones = 0, hoard = 0, urns = 0;
+            for (BlockPos p : BlockPos.betweenClosed(perch[0] - 14, y, perch[1] - 14, perch[0] + 14, y + 16, perch[1] + 14)) {
+                var st = end.getBlockState(p);
+                boolean over = p.getY() > y && Math.abs(p.getX() - perch[0]) <= 1 && Math.abs(p.getZ() - perch[1]) <= 1;
+                require(!over || st.isAir() || !st.isCollisionShapeFullBlock(end, p) || p.getY() == y + 1, "a block over the socket: " + st + " at " + p);
+                if (st.is(net.minecraft.world.level.block.Blocks.BONE_BLOCK) && p.getY() > y + 4) bones++;
+                if (st.is(io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get())) hoard++;
+                if (st.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) {
+                    urns++;
+                    require(end.getBlockEntity(p) instanceof net.minecraft.world.RandomizableContainer u
+                            && io.github.rowena151.endoverhaul.structure.EyrieArenaPiece.URN_LOOT.equals(u.getLootTable()), "the hoard's urn at " + p + " is empty");
+                }
+            }
+            require(bones >= 20 && hoard >= 2 && urns >= 1, "the nest is bare: " + bones + " blocks of rib, " + hoard + " Hoard Crystals, " + urns + " urns");
             // The pillars scatter: not all on one ring, none nearer than pillarRingRadius, none past pillarRingMax.
             var ps = io.github.rowena151.endoverhaul.worldgen.EyriePillars.of(ow.getSeed(), spawn);
             double near = Double.MAX_VALUE, far = 0;

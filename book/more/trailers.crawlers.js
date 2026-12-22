@@ -198,7 +198,30 @@ trailer('seam-crawler', {title:'Seam Crawler', dur:30, biome:'deep_shelf', cave:
     [4.5, {on:X => X.wc.clone().add(V3(.1,-.75,.6)), at:(X,t,u) => V3(5.6-u*.2,1.6,-.5-u*.1), fov:54, follow:7, dof:.5}]].map(placed),
   caps:[[.3,'Shears on a full sac give you String,'],[1.75,'and in the dark, every egg hatches at you.'],[4.7,'Light it first, or put a campfire under it.'],[6.7,'Then nothing comes out.'],[8.7,'']],
   cues:[[1.35,X => { X.snd('seam_crawler/drop',.8,1.2); X.bits('crawler_sac', V3(-1.6,1.9,-3.4), 14, {sp:2, up:.8}); }],...[1.5,1.67,1.84].map((k, i) => [k, X => { X.snd('seam_crawler/drop',.5,1.35+.08*i); X.emit('poof', V3(-2.1+i*.5,1.5,-3.4), {n:5, r:.2, v:[0,0,.6], sp:.8, size:.28, life:.6, col:'#e6e2f0', add:false, op:.6}); }]),[2.0,X => X.snd('seam_crawler/ambient',.8,1.5)],...[2.2,2.4,2.6,3.8,4,4.2].map((k, i) => [k, X => X.snd('seam_crawler/step',.5,1.45+.05*(i%3))]),[2.7,X => X.snd('seam_crawler/rear',.7,1.4)],[3.35,X => X.snd('seam_crawler/bite',.8,1.3)],[3.5,X => { X.H3[0].jolt(.8); X.shake(.6); X.emit('crit', X.pw, {n:8, sp:2.4, v:[.4,1,.4], size:.18, life:.4, g:5}); }],
-    [6.2,X => { X.snd('seam_crawler/drop',.8,1.2); X.bits('crawler_sac', V3(4,2.1,-3.3), 14, {sp:2, up:.8}); }]]}]});
+    [6.2,X => { X.snd('seam_crawler/drop',.8,1.2); X.bits('crawler_sac', V3(4,2.1,-3.3), 14, {sp:2, up:.8}); }]]},
+  // ---- it misses and lies there, and he has shears in his hand: one Cobweb, and it is let go
+  {dur:11.6, uses:X => [X.C, X.P], slow:[[1.72,1.9,.4]],
+  set(X){ X.webI = drop(X, 'cobweb', .034); },
+  upd(t, X){
+    const C = X.C, P = X.P, a = V3(-1.5,0,.5), miss = V3(3.0,0,2.3), SN = 4.35, y0 = yaw(a, miss); X.sac.visible = false; X.str(0, 9, V3(0,-30,0)); X.str2.forEach(f => f(0, 9, V3(0,-30,0))); X.cf.visible = false; X.eye.intensity = .1; X.sh.visible = true; X.dusk.intensity = 1.9; X.dusk.position.set(1.4, 3.2, 3); X.lampG.position.set(4.4,.0,.4); X.lan.position.set(4.4,.6,.7); X.lan.intensity = .9 + .05*Math.sin(t*7);
+    X.shr.visible = true; X.swd.visible = false; P.g.visible = true; P.hurt(0); P.g.rotation.x = 0; P.g.position.y = 0; C.g.visible = true; C.hurt(0); C.onWall = false;
+    if (t < 1.65){ C.at(a, C.hd = y0 - .1*Math.sin(t*1.3)); C.g.rotation.x = 0; C.still = true; }
+    else if (t < 2.12){ const u = cl((t-1.65)/.45); C.at(arc(a, miss, u, 1.25), C.hd = y0); C.g.rotation.order = 'YXZ'; C.g.rotation.x = -Math.cos(u*Math.PI)*.5; }
+    else if (t < 6.3){ const k = seg(t,2.1,2.4)*.3, q = t > SN && t < SN+.35 ? Math.sin((t-SN)*42)*.03*(1-(t-SN)/.35) : 0; C.g.rotation.x = 0; C.at(miss.clone().add(V3(k*.9+q,0,k*.35)), y0 + k*1.2); C.hd = C.g.rotation.y; C.still = true; }
+    else { creep(C, X, [[6.3,3.27,0,2.4],[6.7,3.27,0,2.4],[7.3,.4,0,4.4],[7.9,-2.6,0,3.9],[8.4,-4.6,0,1.9],[9.4,-4.6,0,1.9],[9.7,-3.9,0,2],[12,-3.9,0,2]], t, flat(P.g.position), 16); C.still = t > 8.4; }
+    C.seq2([[0,'pounce_windup',.6],[1.65,'leap',1.7],[2.08,'sprawl',.3],[5.95,'perk'],[6.65,'walk',1.6],[8.4,'freeze'],[9.35,'walk'],[9.72,'idle_taste']], t, .12);
+    P.path([[0,2.1,0,1.4],[1.5,2.1,0,1.4],[1.85,1.35,0,-.25],[2.9,1.35,0,-.25],[3.75,2.3,0,1.0],[6.3,2.3,0,1.0],[6.8,2.6,0,.4],[12,2.6,0,.4]], t); const f = t < 6.6 ? C.g.position : V3(-4,0,2); P.g.rotation.y = turn(P, X, yaw(P.g.position, f), 11); gaze(P, X, low(C, .3), 12);
+    // he stoops to it, and snips
+    const st = seg(t,3.6,3.95)*(1-seg(t,5.0,5.5)), up = seg(t,SN-.6,SN-.2)*(1-seg(t,SN+.35,SN+.8)), sn = Math.sin(cl((t-SN+.12)/.3)*Math.PI); P.g.rotation.order = 'YXZ'; P.g.rotation.x = .2*st; P.parts.left_leg.rotation.x -= .2*st; P.parts.right_leg.rotation.x -= .2*st; P.parts.right_arm.rotation.set(-.2-.75*up,0,-.1*up); X.shr.rotation.set(1.57*up,0,0); X.shr.children[0].rotation.y = .3*(1-sn); X.shr.children[1].rotation.y = -.3*(1-sn);
+    X.webI(t < 6.25 ? t : 0, SN+.08, V3(3.05,.5,2.05)); X.a = C.g.position.clone().add(V3(0,.35,0)); X.pw = P.g.position.clone().add(V3(0,1.1,0)); },
+  shots:[
+    [0, {on:X => X.a.clone().lerp(X.pw,.55), a:[0,0,3], at:(X,t,u) => V3(-3.6+.2*u, .75, 3.1-.1*u), fov:54, follow:8, dof:.6, focus:X => X.a}],
+    [1.6, {on:X => X.a.clone().lerp(X.pw,.45), a:[0,0,3], at:(X,t,u) => V3(2.2+.3*u, 1.1, 5.4-.2*u), fov:58, fov2:52, follow:10, dof:.4, hand:1.6}],
+    [3.4, {on:X => X.a.clone().lerp(X.pw,.42).add(V3(0,.05,0)), a:[0,0,3], at:(X,t,u) => V3(4.9-.3*u, .95, 3.7-.2*u), fov:52, fov2:44, follow:8, dof:.7, focus:X => X.a}],
+    [6.4, {on:X => X.a.clone().lerp(X.pw,.35), a:[0,0,3], at:(X,t,u) => V3(3.9+.2*u, 1.45, 3.9), fov:58, fov2:52, follow:7, dof:.4, focus:X => X.a}],
+    [9.0, {on:X => X.a.clone().add(V3(0,.05,0)), a:[0,0,3], at:(X,t,u) => V3(-1.9-.2*u, .6, 3.4-.1*u), fov:46, fov2:42, follow:7, dof:.8}]],
+  caps:[[.4,'Let it leap, and miss.'],[2.4,'Sprawled, it is open to a pair of Shears.'],[4.6,'One Cobweb, and no harm done.'],[8.9,'In five minutes it has spun more.'],[11.2,'']],
+  cues:[[.2,X => X.snd('seam_crawler/rear',.8,1.1)],[1.65,X => X.snd('seam_crawler/ambient',.8,1.3)],[2.1,X => { X.snd('seam_crawler/drop',1,.9); X.shake(.5); X.emit('poof', V3(3,.1,2.3), {n:14, r:.5, flat:true, v:[0,.3,0], sp:1.8, size:.35, life:.6, col:'#b9b4bd', add:false, op:.5}); }],[4.35,X => { X.snd('seam_crawler/drop',.8,1.5); X.shake(.12); X.emit('poof', V3(3,.5,1.9), {n:9, r:.25, v:[0,.5,0], sp:.9, size:.22, life:.6, col:'#eceaf4', add:false, op:.7}); }],[6.25,X => X.emit('poof', V3(2.7,.7,1.3), {n:5, r:.2, v:[0,.3,0], sp:.5, size:.18, life:.4, col:'#eceaf4', add:false, op:.6})],...[6.8,7.0,7.2,7.4,7.6,7.8,8.0,8.2].map((k, i) => [k, X => X.snd('seam_crawler/step',.7,1+.05*(i%3))]),[9.8,X => X.snd('seam_crawler/ambient',.8,1.1)]]}]});
 
 // ---------- Chime Crawler: the pack circles, one rings its crystals and bursts; a good hit breaks the note ----------
 trailer('chime-crawler', {title:'Chime Crawler', dur:28, biome:'crystal_hollow', cave:true, haze:'#33205a', hazeK:.55, top:'#0c0518', fog:[9,32], amb:.5, ambCol:'#c2b0ff', skyCol:'#a78fe8', bounce:'#4a3a5c', key:.42, keyCol:'#e6d6ff', keyAt:[3,15,4], rim:.75, rimCol:'#d08cff', fill:.24, moteN:70, moteCol:'#e2b4ff', bloom:1.1, lift:'#0d0724', tint:'#fff0fa',

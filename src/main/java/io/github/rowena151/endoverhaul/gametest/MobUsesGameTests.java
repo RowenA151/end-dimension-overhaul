@@ -77,10 +77,12 @@ public class MobUsesGameTests {
         h.assertTrue(p.interactOn(m, InteractionHand.MAIN_HAND).consumesAction(), "it took no shard");
         h.assertTrue(h.absolutePos(ore).equals(m.ore()), "it is after " + m.ore() + ", not the iron");
         h.assertTrue(p.getMainHandItem().getCount() == 1 && m.isPersistenceRequired(), "shards left " + p.getMainHandItem() + ", kept " + m.isPersistenceRequired());
-        boolean[] dug = {false};
+        boolean[] dug = {false}, stood = {false};
+        h.onEachTick(() -> stood[0] |= m.stancing() && !m.burrowed());
         h.succeedWhen(() -> {
             if (!dug[0]) {
                 h.assertTrue(m.pointing() && m.burrowed(), "not dug in over it yet");
+                h.assertTrue(stood[0] && !m.stancing(), "it dug in without pointing at it first, or points still");
                 Vec3 at = Vec3.atBottomCenterOf(h.absolutePos(ore));
                 h.assertTrue(Math.hypot(m.getX() - at.x, m.getZ() - at.z) < 1, "dug in at " + m.position() + ", the ore is at " + at);
                 h.assertTrue(m.smell() == null, "it would show the same ore again");

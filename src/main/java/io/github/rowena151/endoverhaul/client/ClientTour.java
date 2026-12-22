@@ -1514,7 +1514,7 @@ public final class ClientTour {
     }
 
     /**
-     * The arrival court (the old gate ruins' stones, moved beside a spawn-cluster arrival room): from the room's side,
+     * The arrival court (the old gate ruins' stones, moved beside a spawn-cluster arrival room), one of each form: from the room's side,
      * from beyond it looking back, from the side, close at the Wayfinder stone and urn, and from above.
      */
     private static void courtStops(net.minecraft.server.MinecraftServer server, ClusterLattice l, Cluster c, String end) {
@@ -1522,14 +1522,17 @@ public final class ClientTour {
         int e = l.settings().endScale();
         var room = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
                 .getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, EndOverhaul.id("arrival_room")));
+        var forms = new java.util.HashSet<Integer>();
         int k = 0;
-        for (Satellite s : c.satellites()) {
+        for (Cluster near : l.clustersAround(c.centerX(), c.centerZ(), 1)) for (Satellite s : near.satellites()) {
+            if (forms.size() == 3) break;
             int rx = s.x() * e, rz = s.z() * e;
             var start = the.getChunk(rx >> 4, rz >> 4, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(room.value());
             if (start == null) continue;
             var court = start.getPieces().stream().filter(p -> p instanceof io.github.rowena151.endoverhaul.structure.ArrivalCourtPiece)
                     .map(p -> (io.github.rowena151.endoverhaul.structure.ArrivalCourtPiece) p).findFirst().orElse(null);
             if (court == null) continue;
+            if (!forms.add(court.formForTest())) continue; // one of each form
             BlockPos o = court.originForTest();
             double ux = Math.signum(o.getX() - rx) * (Math.abs(o.getX() - rx) >= Math.abs(o.getZ() - rz) ? 1 : 0);
             double uz = ux != 0 ? 0 : Math.signum(o.getZ() - rz);
@@ -1545,7 +1548,7 @@ public final class ClientTour {
             STOPS.add(new Stop(n + "-cairn", List.of(end + "tp @s " + (cx + ux * 1.5 + px * 3) + " " + (cy + 2) + " " + (cz + uz * 1.5 + pz * 3)
                     + " facing " + sx + " " + (cy + 1.5) + " " + sz), 120));
             STOPS.add(new Stop(n + "-above", List.of(end + "tp @s " + (cx - ux * 4) + " " + (cy + 26) + " " + (cz - uz * 4) + at), 120));
-            if (++k >= 2) break;
+            k++;
         }
         if (k == 0) EndOverhaul.LOGGER.warn("TOUR no spawn-cluster arrival room has a court");
     }
