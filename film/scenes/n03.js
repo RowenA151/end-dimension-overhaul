@@ -59,7 +59,7 @@ scene('n03b', place('arrival', X => { brink(X); cast(X, [[5,'c12_me'],[6.5,'b12_
     if (t < 13){ bett.reach(tuck.g.position.clone().add(V3(-.2,1,.1)), ss(seg(t,2,2.6))*(1-seg(t,12.6,13)), 'right'); } bett.eyesOn = t > 6.5 && t < 7.6 ? hd(corrie) : null; if (t > 9.7 && t < 10.4) corrie.eyesOn = V3(2.4,0,11.9); else corrie.eyesOn = null;
     const k = seg(t,9.75,10), f = Math.max(0, t-10); X.peb.position.set(2.35+.1*k, .1 - 4.9*f*f, 11.85 + .35*k + .5*f); X.peb.rotation.x = 2*k + 4*f; X.peb.visible = f < 2; X.F.upd(t); },
   shots:[
-    [0, {eye:[[1.9,.95,11],[1.6,1,10.9]], at:[[-6.4,.8,10],[-6.4,1.4,10]], fov:36, foc:X => X.C.g.position.clone().setY(1), ap:.12, under:1, hand:.8}],
+    [0, {eye:[[1.35,.95,11.25],[1.2,1,11.1]], at:[[-6.4,.8,10],[-6.4,1.4,10]], fov:36, foc:X => X.C.g.position.clone().setY(1), ap:.12, under:1, hand:.8}],
     [2.9, {eye:[[-2.4,1.5,10.6],[-2.3,1.5,10.5]], at:[[1.3,1.3,9.7],[1.5,1.3,9.4]], fov:46, foc:at('bett'), ap:.1, under:1, hand:1.2}],
     [4.85, {eye:[[.7,1.55,11.4],[.75,1.55,11.4]], at:[[1.9,1.5,10.6],[1.9,1.5,10.6]], fov:46, foc:at('corrie'), under:1, hand:1.4}],
     [6.4, {eye:[[-.7,1.6,10.1],[-.6,1.6,10]], at:[[1.2,1.4,9.1],[1.3,1.4,9]], fov:46, foc:at('bett'), under:1, hand:1.4}],
