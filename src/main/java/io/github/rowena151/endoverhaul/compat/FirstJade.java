@@ -18,22 +18,48 @@ import snownee.jade.api.config.IPluginConfig;
 
 /**
  * Jade names a First's role (the role is synced, so no server data), and on a Wellkeeper what its well asks of the player
- * looking (w6 ticket B): "Asks for 4 more Husk Segments" or "Answered today" (server data: the ask is the server's).
+ * looking (w6 ticket B): "Asks for 4 more Husk Segments" or "Answered today" (server data: the ask is the server's), and
+ * how the well's First hold that player: "Knows you", "Trusts you", "Turns from you".
  * Loaded by Jade only when it is installed.
  */
 @WailaPlugin
 public class FirstJade implements IWailaPlugin {
-    private static final ResourceLocation ROLE = EndOverhaul.id("first_role"), ASK = EndOverhaul.id("well_ask");
+    private static final ResourceLocation ROLE = EndOverhaul.id("first_role"), ASK = EndOverhaul.id("well_ask"), REGARD = EndOverhaul.id("first_regard");
 
     @Override
     public void register(IWailaCommonRegistration r) {
         r.registerEntityDataProvider(AskInfo.INSTANCE, TheFirst.class);
+        r.registerEntityDataProvider(RegardInfo.INSTANCE, TheFirst.class);
     }
 
     @Override
     public void registerClient(IWailaClientRegistration r) {
         r.registerEntityComponent(RoleInfo.INSTANCE, TheFirst.class);
         r.registerEntityComponent(AskInfo.INSTANCE, TheFirst.class);
+        r.registerEntityComponent(RegardInfo.INSTANCE, TheFirst.class);
+    }
+
+    /** How the First of this one's well hold the player looking (nothing for a stranger). */
+    enum RegardInfo implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(net.minecraft.nbt.CompoundTag data, EntityAccessor a) {
+            if (!(a.getEntity() instanceof TheFirst f) || a.getPlayer() == null || f.level().isClientSide || f.heart() == null) return;
+            var tier = f.heart().regard(a.getPlayer().getUUID(), f.level().getGameTime());
+            if (tier != io.github.rowena151.endoverhaul.first.Regard.Tier.STRANGER) data.putString("Regard", tier.id());
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            String id = a.getServerData().getString("Regard");
+            if (!id.isEmpty()) t.add(Component.translatable("jade.endoverhaul.first.regard." + id).withStyle(ChatFormatting.GRAY));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return REGARD;
+        }
     }
 
     /** What the Wellkeeper's well asks of the player looking: how many more of what, answered, or none from them today. */

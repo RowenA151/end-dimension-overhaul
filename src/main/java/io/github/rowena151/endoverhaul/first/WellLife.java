@@ -122,7 +122,7 @@ public final class WellLife {
         @Nullable
         private BlockPos gatherAt;
         private boolean carrying;
-        private int ticks;
+        private int ticks, chipping;
 
         public BuildGoal(TheFirst f) {
             super(f);
@@ -158,7 +158,7 @@ public final class WellLife {
 
         @Override
         public void start() {
-            ticks = 0;
+            ticks = chipping = 0;
             carrying = gatherAt == null;
             if (carrying) takeUp();
             walk();
@@ -199,6 +199,15 @@ public final class WellLife {
                 return;
             }
             if (!carrying) {
+                // Bends to the ground and works a piece loose.
+                f.getNavigation().stop();
+                f.setDoing(TheFirst.Doing.FORAGE);
+                if (++chipping < 20) {
+                    if (chipping % 5 == 0) sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, sl.getBlockState(gatherAt.below())),
+                            gatherAt.getX() + 0.5, gatherAt.getY() + 0.05, gatherAt.getZ() + 0.5, 5, 0.2, 0.02, 0.2, 0.0);
+                    return;
+                }
+                f.setDoing(TheFirst.Doing.NONE);
                 // Chips a piece from the ground (the ground stays: they take only what has broken loose) and takes it up.
                 sl.levelEvent(net.minecraft.world.level.block.LevelEvent.PARTICLES_DESTROY_BLOCK, gatherAt.below(), Block.getId(sl.getBlockState(gatherAt.below())));
                 takeUp();
@@ -216,6 +225,7 @@ public final class WellLife {
 
         @Override
         public void stop() {
+            f.setDoing(TheFirst.Doing.NONE);
             f.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
             f.getNavigation().stop();
             stack = null;
@@ -229,7 +239,7 @@ public final class WellLife {
     public static final class TendGoal extends Paced {
         @Nullable
         private BlockPos to;
-        private int ticks;
+        private int ticks, bent;
 
         public TendGoal(TheFirst f) {
             super(f);
@@ -256,8 +266,13 @@ public final class WellLife {
 
         @Override
         public void start() {
-            ticks = 0;
+            ticks = bent = 0;
             f.getNavigation().moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 1.0);
+        }
+
+        @Override
+        public void stop() {
+            f.setDoing(TheFirst.Doing.NONE);
         }
 
         @Override
@@ -273,6 +288,12 @@ public final class WellLife {
                 if (f.getNavigation().isDone()) f.getNavigation().moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 1.0);
                 return;
             }
+            // Bends over the plant a while, then the work shows.
+            f.getNavigation().stop();
+            f.setDoing(TheFirst.Doing.FORAGE);
+            f.getLookControl().setLookAt(to.getX() + 0.5, to.getY() + 0.3, to.getZ() + 0.5);
+            if (++bent < 30) return;
+            f.setDoing(TheFirst.Doing.NONE);
             BlockPos w = f.well();
             BlockPos worked = w == null ? null : Cairns.get(sl).tend(sl, w, f, f.getRandom());
             if (worked != null) {
@@ -356,6 +377,7 @@ public final class WellLife {
                 ticks = 0;
                 f.getNavigation().stop();
                 f.speak();
+                f.setDoing(TheFirst.Doing.STAND);
                 gather(sl, f, totem.base);
                 return;
             }
@@ -377,6 +399,7 @@ public final class WellLife {
 
         @Override
         public void stop() {
+            f.setDoing(TheFirst.Doing.NONE);
             // Broken off before its end: tried again in half the interval.
             if (totem != null && f.level() instanceof ServerLevel sl && f.well() != null) {
                 Cairns c = Cairns.get(sl);
@@ -393,7 +416,9 @@ public final class WellLife {
                 k -> k != leader && k.isAlive() && base != null && leader.well() != null && leader.well().equals(k.well()) && k.getTarget() == null && !k.escorting());
         for (int i = 0; i < kin.size(); i++) {
             double a = i * Math.PI * 2 / Math.max(1, kin.size());
-            kin.get(i).getNavigation().moveTo(base.getX() + 0.5 + Math.cos(a) * 3, base.getY(), base.getZ() + 0.5 + Math.sin(a) * 3, 1.0);
+            BlockPos at = groundAt(sl, base.getX() + (int) Math.round(Math.cos(a) * 3), base.getZ() + (int) Math.round(Math.sin(a) * 3), base);
+            // They stand it out, facing the totem.
+            kin.get(i).attend(Vec3.atCenterOf(base).add(0, 1.5, 0), at, EndOverhaulConfig.riteTicks() + 40, TheFirst.Doing.STAND);
         }
     }
 
@@ -545,6 +570,11 @@ public final class WellLife {
         }
 
         @Override
+        public void stop() {
+            f.setDoing(TheFirst.Doing.NONE);
+        }
+
+        @Override
         public boolean requiresUpdateEveryTick() {
             return true;
         }
@@ -555,6 +585,7 @@ public final class WellLife {
             if (to == null) return;
             if (!f.getNavigation().isDone() && ticks < 300) return;
             // Stands at the edge a while, looking out toward the next well.
+            f.setDoing(TheFirst.Doing.POINT);
             f.getLookControl().setLookAt(look.x, look.y, look.z);
             if (ticks > 420) to = null;
         }

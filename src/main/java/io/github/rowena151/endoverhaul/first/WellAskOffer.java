@@ -181,6 +181,7 @@ public final class WellAskOffer {
         tally.take(now, FirstConfig.askPerPlayerPerDay());
         save(player, tally);
         heart.askAnswer(player.getUUID(), now);
+        heart.pleased(player, now, io.github.rowena151.endoverhaul.config.FirstDaysConfig.askRegard());
         // The First build their totem up for the answers; at full height the reward rolls once more (Dec 21).
         if (io.github.rowena151.endoverhaul.config.MarginConfig.totemGrowsOnAnswer()) Cairns.get(sl).answered(sl, heart.getBlockPos(), f);
         for (ItemStack gift : reward(sl, heart, player)) if (!player.getInventory().add(gift)) player.drop(gift, false);

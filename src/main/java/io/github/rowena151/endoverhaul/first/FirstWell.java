@@ -76,6 +76,7 @@ public final class FirstWell {
             if (stack.is(WELCOME)) {
                 for (TheFirst f : first) f.playAction("offering");
                 io.github.rowena151.endoverhaul.ModAdvancements.offering(item.getOwner(), stack.copyWithCount(1));
+                if (heart != null) heart.pleased(item.getOwner(), level.getGameTime(), io.github.rowena151.endoverhaul.config.FirstDaysConfig.offeringRegard());
                 stack.shrink(1);
                 if (stack.isEmpty()) item.discard();
                 else {
@@ -113,6 +114,7 @@ public final class FirstWell {
             Vec3 c = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);
             for (TheFirst f : first) f.playAction("offering");
             io.github.rowena151.endoverhaul.ModAdvancements.offering(item.getOwner(), stack.copyWithCount(1));
+            if (heart != null) heart.pleased(item.getOwner(), level.getGameTime(), io.github.rowena151.endoverhaul.config.FirstDaysConfig.offeringRegard());
             take(level, pos, item, stack);
             if (heart != null) heart.fragmentGiven(now);
             Offerings.Response r = Offerings.fragment(level.random.nextDouble(), io.github.rowena151.endoverhaul.config.FirstConfig.fragmentTrinketChance());
@@ -131,6 +133,7 @@ public final class FirstWell {
             Vec3 c = Vec3.atBottomCenterOf(pos).add(0, 0.5, 0);
             for (TheFirst f : first) f.playAction("offering");
             io.github.rowena151.endoverhaul.ModAdvancements.offering(item.getOwner(), stack.copyWithCount(1));
+            if (heart != null) heart.pleased(item.getOwner(), level.getGameTime(), io.github.rowena151.endoverhaul.config.FirstDaysConfig.offeringRegard());
             take(level, pos, item, stack);
             if (heart != null) heart.smallGift(level.getGameTime());
             Offerings.Response r = Offerings.small(level.random.nextDouble(), io.github.rowena151.endoverhaul.config.FirstConfig.smallGiftMoteChance());
@@ -182,6 +185,7 @@ public final class FirstWell {
                 if (xp) VillageSculk.bloom(level, pos, EndOverhaulConfig.catalystOfferingCharge()); // XP spent: the catalyst drinks (T19)
                 if (hoard) VillageSculk.bloom(level, pos, io.github.rowena151.endoverhaul.config.FirstConfig.hoardCatalystCharge());
                 io.github.rowena151.endoverhaul.ModAdvancements.offering(item.getOwner(), stack.copyWithCount(1));
+                if (heart != null) heart.pleased(item.getOwner(), level.getGameTime(), io.github.rowena151.endoverhaul.config.FirstDaysConfig.offeringRegard());
                 take(level, pos, item, stack);
                 ItemStack gift = gift(r);
                 giveOut(level, centre, gift);
@@ -198,8 +202,8 @@ public final class FirstWell {
 
     /**
      * How kind the First at a well are to this offering: the hour and moon, the well's drains, mood and motes, an Elder,
-     * small gifts, horns, note blocks and a jukebox lately heard, an Aberrant laid to rest, and a First Trinket carried
-     * by the player who threw it. Unclamped ({@link Offerings#respond} clamps).
+     * small gifts, horns, note blocks and a jukebox lately heard, an Aberrant laid to rest, a vigil being held, how they
+     * regard the player who threw it ({@link Regard}), and a First Trinket that player carries. Unclamped ({@link Offerings#respond} clamps).
      */
     public static double generosityFor(ServerLevel level, @javax.annotation.Nullable io.github.rowena151.endoverhaul.block.WellHeartBlockEntity heart, ItemEntity item) {
         return generosity(level) - (heart == null ? 0 : heart.drains() * EndOverhaulConfig.wellDrainGenerosity())
@@ -208,6 +212,9 @@ public final class FirstWell {
                 + (heart != null && heart.hasElder(level) ? EndOverhaulConfig.elderGenerosity() : 0) // an Elder: one step kinder
                 + (heart == null ? 0 : heart.tableGenerosity(level.getGameTime())) // small gifts, horns, notes, a jukebox, an Aberrant laid to rest
                 + (heart == null ? 0 : Offerings.ageGenerosity(heart.age(level), io.github.rowena151.endoverhaul.config.WellAgeConfig.oldGenerosity())) // an old well
+                + (heart != null && FirstDays.phase(level, heart.getBlockPos()) == FirstDay.Phase.VIGIL ? io.github.rowena151.endoverhaul.config.FirstDaysConfig.vigilGenerosity() : 0)
+                + (heart != null && item.getOwner() instanceof net.minecraft.world.entity.player.Player by // how they hold the one who threw it
+                        ? io.github.rowena151.endoverhaul.config.FirstDaysConfig.generosity(heart.regard(by.getUUID(), level.getGameTime())) : 0)
                 + (item.getOwner() instanceof net.minecraft.world.entity.player.Player thrower && carriesTrinket(thrower) ? EndOverhaulConfig.trinketGenerosity() : 0);
     }
 

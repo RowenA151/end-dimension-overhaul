@@ -1,0 +1,130 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.block.WellHeartBlockEntity;
+import io.github.rowena151.endoverhaul.config.FirstDaysConfig;
+import io.github.rowena151.endoverhaul.entity.TheFirst;
+import io.github.rowena151.endoverhaul.first.FirstDays;
+import io.github.rowena151.endoverhaul.first.FirstRole;
+import io.github.rowena151.endoverhaul.first.Regard;
+import io.github.rowena151.endoverhaul.registry.ModFirst;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The First's days: the Wellkeeper's round, meetings, a Mender mending kin, kin mourned, and how they hold a player. */
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public class FirstDaysGameTests {
+    private static final BlockPos HEART = new BlockPos(13, 1, 13);
+
+    /** A well on open ground with no First of its own yet (its number is taken as none, so the census adds none). */
+    private static WellHeartBlockEntity well(GameTestHelper h) {
+        for (int x = 0; x < 27; x++) for (int z = 0; z < 27; z++) {
+            h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
+            for (int y = 14; y < 48; y++) {
+                BlockPos p = h.absolutePos(new BlockPos(x, y, z));
+                if (!h.getLevel().getBlockState(p).isAir()) h.getLevel().setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) h.setBlock(HEART.offset(x, 0, z), ModFirst.VOID_WELL.get());
+        h.setBlock(HEART, ModFirst.WELL_HEART.get());
+        return (WellHeartBlockEntity) h.getBlockEntity(HEART);
+    }
+
+    private static TheFirst first(GameTestHelper h, WellHeartBlockEntity be, FirstRole role, int x, int z) {
+        TheFirst f = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(x, 1, z));
+        f.setPersistenceRequired();
+        be.adopt(f);
+        f.setRole(role);
+        return f;
+    }
+
+    @GameTest(template = "empty27", batch = "first_rim", timeoutTicks = 500)
+    public static void theWellkeeperTendsItsRim(GameTestHelper h) {
+        WellHeartBlockEntity be = well(h);
+        TheFirst k = first(h, be, FirstRole.WELLKEEPER, 17, 13);
+        k.hurry(FirstDays.RimGoal.class);
+        boolean[] tended = new boolean[1];
+        h.onEachTick(() -> tended[0] |= k.doing() == TheFirst.Doing.TEND_WELL && k.distanceToSqr(Vec3.atCenterOf(be.getBlockPos())) < 25);
+        h.succeedWhen(() -> h.assertTrue(tended[0], "the Wellkeeper has not tended its well: " + k.doing() + " at " + k.blockPosition()));
+    }
+
+    @GameTest(template = "empty27", batch = "first_mend", timeoutTicks = 500)
+    public static void aMenderMendsItsKin(GameTestHelper h) {
+        WellHeartBlockEntity be = well(h);
+        TheFirst m = first(h, be, FirstRole.MENDER, 9, 9), kin = first(h, be, FirstRole.GATHERER, 17, 9);
+        kin.setHealth(10);
+        m.hurry(FirstDays.MendKinGoal.class);
+        h.succeedWhen(() -> h.assertTrue(kin.getHealth() >= 10 + FirstDaysConfig.mendHealth() - 0.01, "the hurt one is still at " + kin.getHealth()));
+    }
+
+    @GameTest(template = "empty27", batch = "first_meet", timeoutTicks = 500)
+    public static void oneWalksOverToAnotherAndLetsItGoAfter(GameTestHelper h) {
+        WellHeartBlockEntity be = well(h);
+        TheFirst a = first(h, be, FirstRole.MOURNER, 9, 9), b = first(h, be, FirstRole.ELDER, 17, 9);
+        a.hurry(FirstDays.MeetGoal.class);
+        int[] state = new int[1];
+        h.onEachTick(() -> {
+            if (state[0] == 0 && b.attending(a) && a.distanceToSqr(b) < 9) state[0] = 1;
+            else if (state[0] == 1 && !b.attending(a)) state[0] = 2;
+        });
+        h.succeedWhen(() -> h.assertTrue(state[0] == 2, state[0] == 0 ? "they have not met" : "they never parted"));
+    }
+
+    @GameTest(template = "empty27", batch = "first_kin_mourned")
+    public static void kinMournOneThatDies(GameTestHelper h) {
+        WellHeartBlockEntity be = well(h);
+        TheFirst dead = first(h, be, FirstRole.GATHERER, 9, 9), kin = first(h, be, FirstRole.MENDER, 12, 9);
+        TheFirst stranger = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(9, 1, 12));
+        dead.kill();
+        h.assertTrue(kin.mourning(), "its kin did not mourn it");
+        h.assertFalse(stranger.mourning(), "one of no well mourned another well's dead");
+        h.succeed();
+    }
+
+    @SuppressWarnings("removal")
+    @GameTest(template = "empty27", batch = "first_regard")
+    public static void aWellRemembersGiftsAndHarmThroughASave(GameTestHelper h) {
+        WellHeartBlockEntity be = well(h);
+        TheFirst f = first(h, be, FirstRole.WELLKEEPER, 9, 9);
+        var p = h.makeMockServerPlayerInLevel();
+        UUID id = p.getUUID();
+        long now = h.getLevel().getGameTime();
+        h.assertTrue(be.regard(id, now) == Regard.Tier.STRANGER, "a stranger is already held as " + be.regard(id, now));
+        be.pleased(p, now, FirstDaysConfig.askRegard());
+        h.assertTrue(be.regard(id, now) == Regard.Tier.KNOWN, "an answered ask left it " + be.regard(id, now));
+        h.assertTrue(be.greets(id, now) && !be.greets(id, now + 1) && be.greets(id, now + FirstDaysConfig.greetCooldownTicks()), "greeted too often or never again");
+        be.wronged(p, now, FirstDaysConfig.killRegard());
+        h.assertTrue(be.regard(id, now) == Regard.Tier.WRONGED, "a killing left it " + be.regard(id, now));
+        var reg = h.getLevel().registryAccess();
+        var tag = be.saveWithoutMetadata(reg);
+        be.loadWithComponents(tag, reg);
+        h.assertTrue(be.regard(id, now) == Regard.Tier.WRONGED, "forgotten through a save: " + be.regard(id, now));
+        f.discard();
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
+    @SuppressWarnings("removal")
+    @GameTest(template = "empty27", batch = "first_turned", timeoutTicks = 400)
+    public static void theyTurnFromAPlayerWhoWrongedThem(GameTestHelper h) {
+        WellHeartBlockEntity be = well(h);
+        TheFirst f = first(h, be, FirstRole.MENDER, 9, 13);
+        var p = h.makeMockServerPlayerInLevel();
+        Vec3 at = h.absoluteVec(new Vec3(13.5, 2, 9.5));
+        p.moveTo(at.x, at.y, at.z);
+        be.wronged(p, h.getLevel().getGameTime(), FirstDaysConfig.killRegard());
+        h.succeedWhen(() -> {
+            Vec3 to = p.position().subtract(f.position()).multiply(1, 0, 1).normalize();
+            h.assertTrue(f.doing() == TheFirst.Doing.TURNED && f.getLookAngle().multiply(1, 0, 1).normalize().dot(to) < -0.5,
+                    "it has not turned its back: " + f.doing() + ", facing " + f.getLookAngle().dot(to));
+            h.getLevel().getServer().getPlayerList().remove(p);
+        });
+    }
+}
