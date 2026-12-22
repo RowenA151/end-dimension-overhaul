@@ -693,7 +693,7 @@
   "info.endoverhaul.aberrant_enderman_spawn_egg": "A First twisted when a dead domain's dragon came back. It hunts any player. It marks the ground behind you before it blinks and strikes: step aside and it is dazed. Hold an Echo Shard against its shriek of Darkness. Creative only.",
   "info.endoverhaul.architectural_fragment": "A piece of the First's geometry, found in urns, Decaying City rubble and vaults, quarry vaults, or given by a Void Well. It crafts the Ender Bundle, XP Altar and Ender Relay. Thrown back into a well with the First near, it warms them, and now and then earns a First Trinket.",
   "info.endoverhaul.bleached_domain_coral": "Domain Coral whose domain died with its dragon. It gives no light, but one makes three Bone Meal, and it may wake again if the dragon is resummoned.",
-  "info.endoverhaul.breath_grazer_spawn_egg": "Drifts in herds through living domains; Domain Coral grows faster near it. Hit its orbs to pop them for Breath Gel; with two gone it flees, and they grow back while it feeds. It drops Grazer Flank and breeds on a Breathbloom. Most are violet, some pale lavender or rose-gold.",
+  "info.endoverhaul.breath_grazer_spawn_egg": "Drifts in herds through living domains; Domain Coral grows faster near it. Hit its orbs to pop them for Breath Gel; with two gone it flees, and they grow back while it feeds. Strike one and its herd packs up: they bunch up, swell and suck you in. When the dust starts to stir toward them, step aside, get a block between you, or hit one so it chokes. A Grazer you have fed never turns on you. It drops Grazer Flank and breeds on a Breathbloom. Most are violet, some pale lavender or rose-gold.",
   "info.endoverhaul.brewer_cage": "Iron bars over purpur slabs, also found on End City ships. Use an empty one on a calm End Brewer to catch it with its brew, then set it down. Brew, feed and collect through the bars. Breaking it frees the Brewer and gives the cage back.",
   "info.endoverhaul.chorus_button": "A wooden button made from Chorus Planks. Arrows press it too.",
   "info.endoverhaul.chorus_door": "A wooden door made from Chorus Planks, opened by hand.",
@@ -1139,7 +1139,7 @@
   "fieldguide.entity.endoverhaul.aberrant_enderman.description": "A First caught in a resummoned domain, an Enderman that hunts on sight; some wander the First Margin. When it marks the ground behind you, step aside: a miss leaves it dazed. An Echo Shard wards off its shriek. The First hunt it: lay it to rest where they see.",
   "fieldguide.entity.endoverhaul.vaulter.description": "A fat chorus-husk inchworm, in herds on the outer Chorus Grove. Shy: it won't eat under a stare. Feed it Driftberries from the side to tame it; ridden, it arches, snaps straight and leaps high, then glides.",
   "fieldguide.entity.endoverhaul.puffwisp.description": "A translucent gas sac drifting over the Wastes, the Shelf and the Grove's edge. Near it you fall lightly; on a lead it bobs over you and you fall slowly. It feeds and breeds on Breath Gel, and pops into some.",
-  "fieldguide.entity.endoverhaul.breath_grazer.description": "A filter feeder of living domains, cruising high in herds and swooping to graze on flowers. Domain Coral grows faster near a herd. Pop one of its three orbs for Breath Gel; it breeds on a Breathbloom.",
+  "fieldguide.entity.endoverhaul.breath_grazer.description": "A filter feeder of living domains, cruising high in herds and swooping to graze on flowers. Domain Coral grows faster near it. Pop its orbs for Breath Gel, but a struck herd packs up and sucks you in. It breeds on a Breathbloom.",
   "fieldguide.entity.endoverhaul.wyrm.description": "A lesser, wingless draconic of living domains and the sky biomes, where skeins of them fly. Well fed, it sheds Wyrm Scales. Passive, but strike one and it rears up in warning, then fights back. One hatched from an egg you set down stays with you.",
   "fieldguide.entity.endoverhaul.wyrm_shadow.description": "The End's phantom: a Wyrm's shadow, gathering near Wyrms instead of coming for the sleepless. Weaker than the Overworld's, it swoops from the dark. Tamed cats keep it off.",
   "fieldguide.entity.endoverhaul.shellless_shulker.description": "A shulker whose space stopped having an inside: shell shed, it walks, leaps and bites instead of firing. It roams the Crystal Shelf, and makes for a docked Lith to lodge in one of its pits as a shell of sorts.",
@@ -2099,5 +2099,10 @@
   "subtitles.endoverhaul.entity.stilled.windup": "Stilled draws its hands back",
   "subtitles.endoverhaul.entity.stilled.shove": "Stilled shoves",
   "subtitles.endoverhaul.entity.stilled.haul": "Stilled hauls up its chains",
-  "subtitles.endoverhaul.entity.stilled.slam": "Stilled slams its fists down"
+  "subtitles.endoverhaul.entity.stilled.slam": "Stilled slams its fists down",
+  "subtitles.endoverhaul.entity.breath_grazer.call": "Breath Grazer calls its herd",
+  "subtitles.endoverhaul.entity.breath_grazer.swell": "Breath Grazers swell",
+  "subtitles.endoverhaul.entity.breath_grazer.inhale": "Breath Grazers suck in air",
+  "subtitles.endoverhaul.entity.breath_grazer.gulp": "Breath Grazer gulps and spits",
+  "subtitles.endoverhaul.entity.breath_grazer.choke": "Breath Grazer chokes"
 }
