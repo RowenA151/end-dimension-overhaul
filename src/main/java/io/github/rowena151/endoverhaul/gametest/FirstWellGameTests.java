@@ -263,7 +263,7 @@ public final class FirstWellGameTests {
                 if (st.is(net.minecraft.tags.BlockTags.PORTALS) || st.is(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get()))
                     h.fail("turn " + turn + ": a portal block in the court at " + p);
                 if (st.is(net.minecraft.world.level.block.Blocks.END_ROD) && io.github.rowena151.endoverhaul.lift.EndRodUses.onWayfinderStone(level, p)) rods++;
-                if (st.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)) pots++;
+                if (st.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) pots++;
                 // A standing frame would be crying obsidian or obsidian three high on the avenue's middle line.
             }
             h.assertTrue(rods == 1, "turn " + turn + ": " + rods + " Wayfinder stones in the court, not one");

@@ -398,7 +398,7 @@
         },
         {
           "page": "seam_cache",
-          "icon": "minecraft:decorated_pot",
+          "icon": "endoverhaul:first_urn",
           "title": "guide.endoverhaul.seam_cache.title"
         },
         {
@@ -1083,6 +1083,9 @@
         },
         {
           "page": "chiseled_end_stone_bricks"
+        },
+        {
+          "page": "first_urn"
         },
         {
           "page": "mossy_end_stone_bricks"

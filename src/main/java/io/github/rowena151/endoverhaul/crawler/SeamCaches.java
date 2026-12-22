@@ -72,7 +72,7 @@ public final class SeamCaches {
     /** As {@link #seal}, on another table (a cave biome's own cache: the grotto's cistern, the hollow's niche). */
     public static void seal(WorldGenLevel level, BlockPos pos, Direction facing, RandomSource r, ResourceKey<LootTable> table) {
         level.getChunk(pos).removeBlockEntity(pos); // a ProtoChunk keeps stale block entities
-        level.setBlock(pos, Blocks.DECORATED_POT.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, facing), Block.UPDATE_CLIENTS);
+        level.setBlock(pos, io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, facing), Block.UPDATE_CLIENTS);
         RandomizableContainer.setBlockEntityLootTable(level, r, pos, table);
         if (level.getBlockEntity(pos) instanceof DecoratedPotBlockEntity pot) pot.getPersistentData().putBoolean(TAG, true);
     }
@@ -110,12 +110,12 @@ public final class SeamCaches {
 
     /** A cache's pot is sealed: nothing goes in (that would spill its table into the pot's one slot). */
     public static void onUse(PlayerInteractEvent.RightClickBlock e) {
-        if (e.getLevel().isClientSide() || !e.getLevel().getBlockState(e.getPos()).is(Blocks.DECORATED_POT)) return;
+        if (e.getLevel().isClientSide() || !e.getLevel().getBlockState(e.getPos()).is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) return;
         if (e.getLevel().getBlockEntity(e.getPos()) instanceof DecoratedPotBlockEntity pot && (LOOT.equals(pot.getLootTable()) || pot.getPersistentData().getBoolean(TAG))) e.setCanceled(true);
     }
 
     public static void onBreak(BlockEvent.BreakEvent e) {
-        if (e.isCanceled() || !(e.getLevel() instanceof ServerLevel level) || !e.getState().is(Blocks.DECORATED_POT)) return;
+        if (e.isCanceled() || !(e.getLevel() instanceof ServerLevel level) || !e.getState().is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) return;
         BlockEntity be = level.getBlockEntity(e.getPos());
         if (!isCache(be)) return;
         broken(level, e.getPos(), (DecoratedPotBlockEntity) be, e.getPlayer());
