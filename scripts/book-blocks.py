@@ -151,9 +151,9 @@ def use_tex(rl):
 
 def r(v): return round(v, 3)
 
-def block(ns, name):
+def block(ns, name, models=None):
     els_all = []
-    for m in blockstate_models(ns, name):
+    for m in models or blockstate_models(ns, name):
         els, tex = model(m['model'])
         if not els: continue
         for e in els:
@@ -194,6 +194,9 @@ for ns, names in (('minecraft', VANILLA), ('endoverhaul', modstates)):
             # mod blocks drawn by a renderer or as a fluid (threshold_portal, void_tears) have no model: the book draws those itself
             if ns == 'endoverhaul' and 'no model elements' in str(e): print('no model, drawn by the book:', n)
             else: missing.append('%s:%s (%s)' % (ns, n, e))
+
+# a second state of a block, under a name of its own
+for n, m in {'breathbloom_open': 'endoverhaul:block/breathbloom_open'}.items(): blocks[n] = {'e': block('endoverhaul', n, [{'model': m}])}
 
 particles = {}
 for p in PARTICLES:

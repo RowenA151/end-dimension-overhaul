@@ -2,12 +2,14 @@
 Run from the repo root: python3 scripts/block-texture-pass.py. It owns every texture it writes; the scripts that drew
 them before no longer do.
 """
+import os
 import random
 
 import numpy as np
 
 from texture_kit import CYAN, END_STONE, art, canvas, clumps, end_stone, mix, put, ramp, save
 
+ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../src/main/resources/assets/endoverhaul')
 SHELF = ['4d8791', '69a3ad', '93c7ce', 'c2e8ec', 'ffffff']
 PEARL = ['7a5bd6', '9c7bff', 'c0a9ff', 'e2d8ff', 'ffffff']
 PEARL_RIPE = ['9c7bff', 'c6b4ff', 'e0d5ff', 'f4f0ff', 'ffffff']
@@ -305,20 +307,6 @@ def chain_anchor():
         save(top, 'block/chain_anchor_top' + ('_spent' if spent else ''))
 
 
-def ender_relay():
-    """The side's flat bar becomes a sunk slot with a light running up it."""
-    im = ramp(clumps('relay side'), OBSIDIAN[:5], [22, 28, 26, 16, 8])
-    bevel(im, 0, 0, 15, 15, '4a3868', '3b2754', '271e3d')
-    bevel(im, 5, 2, 10, 13, '06030b', '100c1c', '5b4480')
-    for y in range(3, 13):
-        t = 1 - abs(y - 7.5) / 6
-        for x, k in ((6, 0.45), (7, 1.0), (8, 0.85), (9, 0.35)):
-            put(im, x, y, mix('0c2f30', 'a0f0dc' if t * k > 0.8 else '2eaa94', min(1, t * k + 0.1)))
-    for x, y in ((2, 4), (13, 4), (2, 11), (13, 11)):
-        put(im, x, y, '2eaa94')
-    save(im, 'block/ender_relay_side')
-
-
 def fixed_star():
     """A star held in a pale block: eight rays from a white heart, gold where the long rays touch the frame."""
     im = canvas()
@@ -544,6 +532,11 @@ def moth_roost():
                     i = 1
                 put(im, x, y, c[i])
         save(im, 'block/moth_roost_side' + suffix)
+        if suffix:  # the moths' shadows on the paper, one for each inside (round the belly, texture rows 5 to 10)
+            for n, (mx, my) in enumerate(((4, 5), (9, 6), (6, 8)), 1):
+                for dx, dy, dark in ((0, 0, 1), (2, 0, 1), (0, 1, 1), (1, 1, 2), (2, 1, 1), (1, 2, 2)):
+                    put(im, mx + dx, my + dy, '8a6c50' if dark == 1 else '5c4038')
+                save(im, 'block/moth_roost_side_lit_%d' % n)
     c = sets['']
     im = canvas()
     for y in range(16):
@@ -553,6 +546,41 @@ def moth_roost():
             i = [3, 2, 0][int(d % 2.6 / 2.6 * 3)]
             put(im, x, y, c[min(4, i + (i == 3 and x + y < 14))])
     save(im, 'block/moth_roost_end')
+    dust = clumps('roost_dust', 30, (0.8, 1.6), 1.4, 0.0)
+    save(ramp(dust, ['b79fe0', 'd6c6f2', 'ebe2fb', 'fbf8ff'], [14, 26, 34, 26]), 'block/moth_roost_dust')
+    moth_roost_models()
+
+
+def moth_roost_models():
+    """The lantern with one to three moths in it, and the Moth Dust that cakes it: a little, a lot, and full (hanging off it)."""
+    import json
+    at = os.path.join(ASSETS, 'models/block/moth_roost')
+
+    def write(path, d):
+        with open(path, 'w') as f:
+            json.dump(d, f)
+            f.write('\n')
+    for n in (1, 2, 3):
+        write(at + '_lit_%d.json' % n, {'parent': 'endoverhaul:block/moth_roost_lit', 'textures': {'side': 'endoverhaul:block/moth_roost_side_lit_%d' % n}})
+
+    def lump(frm, to):
+        faces = {}
+        for f, (i, j) in {'up': (0, 2), 'down': (0, 2), 'north': (0, 1), 'south': (0, 1), 'east': (2, 1), 'west': (2, 1)}.items():
+            faces[f] = {'uv': [frm[i], 16 - to[j] if j == 1 else frm[j], to[i], 16 - frm[j] if j == 1 else to[j]], 'texture': '#dust'}
+        return {'from': frm, 'to': to, 'faces': faces, 'neoforge_data': {'block_light': 7, 'sky_light': 0}}
+    # on the belly's ledge, in corners first; then right round; then drips over the edge and a clot under the mouth
+    some = [lump([2.8, 10.6, 2.8], [6, 11.5, 5]), lump([10, 10.6, 11], [13.2, 11.7, 13.2]), lump([11.2, 10.6, 3.5], [13.2, 11.3, 7]), lump([2.8, 10.6, 9], [4.6, 11.4, 12])]
+    lot = [lump([2.8, 10.6, 2.8], [13.2, 11.6, 13.2]), lump([3.6, 2.8, 3.6], [12.4, 3.6, 12.4])]
+    full = [lump([2.7, 10.2, 2.7], [13.3, 12.1, 13.3]), lump([3.5, 2.6, 3.5], [12.5, 4.2, 12.5]), lump([5.5, 0.2, 5.5], [10.5, 1.4, 10.5])]
+    for i, h in ((3.5, 3), (6, 1.6), (8.5, 4), (11, 2.2)):
+        full += [lump([i, 10.2 - h, 2.6], [i + 1.6, 10.2, 3.4]), lump([14.4 - i, 10.2 - h, 12.6], [16 - i, 10.2, 13.4]),
+                 lump([2.6, 10.2 - h, 14.4 - i], [3.4, 10.2, 16 - i]), lump([12.6, 10.2 - h, i], [13.4, 10.2, i + 1.6])]
+    for name, parts in (('some', some), ('lot', lot), ('full', full)):
+        write(at + '_dust_%s.json' % name, {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout',
+                                           'textures': {'dust': 'endoverhaul:block/moth_roost_dust', 'particle': '#dust'}, 'elements': parts})
+    parts = [{'when': {'moths': str(n)}, 'apply': {'model': 'endoverhaul:block/moth_roost' + ('_lit_%d' % n if n else '')}} for n in range(4)]
+    parts += [{'when': {'dust': d}, 'apply': {'model': 'endoverhaul:block/moth_roost_dust_' + m}} for d, m in (('1|2', 'some'), ('3|4', 'lot'), ('5', 'full'))]
+    write(os.path.join(ASSETS, 'blockstates/moth_roost.json'), {'multipart': parts})
 
 
 def dimensional_tear():
@@ -576,7 +604,6 @@ if __name__ == '__main__':
     litter_blocks()
     lift_pad()
     chain_anchor()
-    ender_relay()
     fixed_star()
     spore_puff()
     void_tears_content()

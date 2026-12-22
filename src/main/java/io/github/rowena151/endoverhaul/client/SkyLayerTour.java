@@ -365,7 +365,7 @@ final class SkyLayerTour {
 
     /** Films the sky's packs, what they do for a glider, a giant's bounce and the storm sea, for ffmpeg to join: run-tour/film/sky-*. */
     private static void film(VisualPassTour.Sink sink) {
-        FilmTour.camera();
+        FilmTour.ownCamera();
         if (!panning) {
             panning = true;
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(SkyLayerTour::pan);

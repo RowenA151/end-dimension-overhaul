@@ -511,6 +511,7 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
             state.setControllerSpeed(pose == DRIFT ? Anims.gait(this, 1.5, 0.6F, 1.6F) : 1.0F);
             return state.setAndContinue(pose);
         }));
+        controllers.add(Anims.moods(this, MODEL, true, Puffwisp::isLeashed));
         controllers.add(Anims.actions(this, MODEL, "pulse", "hurt", "breed"));
     }
 
