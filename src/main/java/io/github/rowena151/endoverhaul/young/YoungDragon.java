@@ -438,9 +438,11 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         return false;
     }
 
-    /** How far over the ground (and whoever stands on it) it comes in to land, and how much open air a spot needs over it. */
-    private static final double APPROACH = 3, OPEN_AIR = 8;
-    private static final int LOOK_AHEAD = 6;
+    /** How far over the ground (and whoever stands on it) it comes in to land. */
+    private static final double APPROACH = 3;
+    /** How many blocks of its way it looks at, and for how long it backs out from under a roof it bumped into. */
+    private static final int LOOK_AHEAD = 6, BACK_OUT = 20;
+    private int backOut;
 
     /** It comes in over whatever lies between, and only right above its spot goes down. */
     private void land() {
@@ -455,15 +457,21 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
             setMode(PERCH_MODE, between(YoungDragonConfig.perchMin(), YoungDragonConfig.perchMax()));
             return;
         }
+        double speed = YoungDragonConfig.speed() * Math.min(1, 0.3 + to.length() / 16);
         double flat = to.horizontalDistance();
         if (flat > 0.75) {
-            // each block of the way, so not even a thin wall is missed
-            Vec3 on = to.multiply(1, 0, 1).scale(1 / flat);
+            // each block of the way as wide as its body, so not even a thin wall or a trunk at its wing is missed
+            Vec3 on = to.multiply(1, 0, 1).scale(1 / flat), side = new Vec3(-on.z, 0, on.x).scale(getBbWidth() / 2);
             double over = perchSpot.y;
-            for (int i = 0; i <= LOOK_AHEAD && i < flat + 1; i++) over = Math.max(over, surface(position().add(on.scale(i))));
-            to = new Vec3(to.x, over + APPROACH - getY(), to.z);
+            for (int i = 0; i <= LOOK_AHEAD && i < flat + 1; i++)
+                for (int w = -1; w <= 1; w++) over = Math.max(over, surface(position().add(on.scale(i)).add(side.scale(w))));
+            double climb = over + APPROACH - getY();
+            if (climb > 1 && verticalCollision && !verticalCollisionBelow) backOut = BACK_OUT;
+            // up before on: it must be over what is in its way by the time it gets there
+            double go = backOut > 0 ? -2 : climb > 0 ? Math.min(flat, Math.max(1, climb)) : flat;
+            if (backOut > 0) backOut--;
+            to = new Vec3(on.x * go, climb, on.z * go);
         }
-        double speed = YoungDragonConfig.speed() * Math.min(1, 0.3 + to.length() / 16);
         steer(to.normalize().scale(speed), 0.12);
     }
 
@@ -474,9 +482,15 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
                 ? io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level(), Heightmap.Types.MOTION_BLOCKING, b.getX(), b.getZ()) : level().getMinBuildHeight();
     }
 
-    /** Whether it can come straight down onto {@code at}: its body is wide, and hung on the brink of any higher ground beside its spot. */
+    /**
+     * Whether it can come straight down onto {@code at}: nothing round it as far as its wide body reaches stands higher than
+     * a step, or it would hang on that brink, or on the crown of a tree over its spot.
+     */
     private boolean openAbove(Vec3 at) {
-        return level().noCollision(this, getDimensions(getPose()).makeBoundingBox(at).inflate(0.1, 0, 0.1).setMinY(at.y + 1.0).setMaxY(at.y + OPEN_AIR));
+        var box = getDimensions(getPose()).makeBoundingBox(at).inflate(0.1, 0, 0.1);
+        for (int x = Mth.floor(box.minX); x <= Mth.floor(box.maxX); x++)
+            for (int z = Mth.floor(box.minZ); z <= Mth.floor(box.maxZ); z++) if (surface(new Vec3(x + 0.5, at.y, z + 0.5)) > at.y + 1) return false;
+        return true;
     }
 
     /** Whether it can sit at {@code at} with its head free: a step under it is no matter, a wall is. */

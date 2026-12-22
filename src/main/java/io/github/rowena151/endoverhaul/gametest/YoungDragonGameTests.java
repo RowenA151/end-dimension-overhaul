@@ -354,6 +354,44 @@ public final class YoungDragonGameTests {
         });
     }
 
+    /** A tree's crown high over the feeder: it lands beside the crown's shade, not on the leaves. */
+    @GameTest(template = "empty27", batch = "young12", timeoutTicks = 600)
+    public static void aFedYoungDragonDoesNotLandOnTheTreeOverWhoFedIt(GameTestHelper h) {
+        YoungDragon d = sitting(h);
+        d.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 21, 2.5)));
+        d.settle(d.blockPosition(), 0);
+        var leaves = net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+        for (int x = 18; x < 27; x++) for (int z = 18; z < 27; z++) h.setBlock(x, 33, z, leaves);
+        var p = h.makeMockServerPlayerInLevel();
+        p.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(22.5, 21, 22.5))); // 28 off
+        d.feed(h.getLevel(), p, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.GRAZER_FLANK.get(), 1));
+        d.sit(4000);
+        h.succeedWhen(() -> {
+            h.assertTrue(d.mode() == YoungDragon.PERCH_MODE && d.distanceTo(p) < 12, "mode " + d.mode() + ", " + d.distanceTo(p) + " off");
+            d.discard();
+            p.discard();
+        });
+    }
+
+    /** A trunk beside its line, where only its wing meets it, does not hold it up. */
+    @GameTest(template = "empty27", batch = "young13", timeoutTicks = 600)
+    public static void aFedYoungDragonComesPastATrunkAtItsWing(GameTestHelper h) {
+        YoungDragon d = sitting(h);
+        d.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 21, 2.5)));
+        d.settle(d.blockPosition(), 0);
+        for (int y = 21; y < 30; y++) h.setBlock(13, y, 11, net.minecraft.world.level.block.Blocks.END_STONE);
+        for (int y = 21; y < 30; y++) h.setBlock(11, y, 13, net.minecraft.world.level.block.Blocks.END_STONE);
+        var p = h.makeMockServerPlayerInLevel();
+        p.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(22.5, 21, 22.5))); // 28 off
+        d.feed(h.getLevel(), p, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.GRAZER_FLANK.get(), 1));
+        d.sit(4000);
+        h.succeedWhen(() -> {
+            h.assertTrue(d.mode() == YoungDragon.PERCH_MODE && d.distanceTo(p) < 12, "mode " + d.mode() + ", " + d.distanceTo(p) + " off");
+            d.discard();
+            p.discard();
+        });
+    }
+
     private static boolean isDrop(net.minecraft.world.entity.Entity e) {
         return e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.ExperienceOrb;
     }
