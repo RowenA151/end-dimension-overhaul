@@ -21,7 +21,7 @@ public final class KeeperGameTests {
     @GameTest(template = "empty5")
     public static void dropsTrialKey(GameTestHelper h) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(2, 1, 2));
-        h.assertTrue(k.getMaxHealth() == 120, "health " + k.getMaxHealth());
+        h.assertTrue(k.getMaxHealth() == io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperHealth(), "health " + k.getMaxHealth());
         k.kill();
         h.succeedWhen(() -> h.assertItemEntityPresent(ModItems.TRIAL_KEY.get(), new BlockPos(2, 1, 2), 4.0));
     }

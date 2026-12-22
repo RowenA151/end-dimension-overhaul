@@ -1431,7 +1431,7 @@
   "item.endoverhaul.young_dragon_spawn_egg": "Eyas Spawn Egg",
   "tooltip.endoverhaul.young_dragon_spawn_egg": "A young Ragwing, and shy; creep up crouching with a Grazer Flank to feed it",
   "info.endoverhaul.young_dragon_spawn_egg": "Lives on an island at the rim of an old Ragwing's domain, with a small domain of its own. It flees and never fights. Crouch with a Grazer Flank in hand and feed it on its perch: at most once a day it sheds a Wing Membrane. Hurt it and its parent comes for you. Killed, it drops a Dragon Scale and sometimes a Wing Membrane.",
-  "fieldguide.entity.endoverhaul.young_dragon.description": "A Ragwing's young: pale and small, at the rim of an old nest's domain. It flees, but lets you creep up crouching with a Grazer Flank: fed, it calms and now and then sheds a Wing Membrane. Hurting it brings its parent; if the parent dies, the young call to it, then leave.",
+  "fieldguide.entity.endoverhaul.young_dragon.description": "A Ragwing's young: pale and small, at the rim of an old nest's domain. It flees, but lets you creep up crouching with a Grazer Flank: fed, it calms and now and then sheds a Wing Membrane. Hurting it brings its parent; slain, its young call to it and leave.",
   "biome.endoverhaul.breath_fen": "Breath Fen",
   "block.endoverhaul.ashen_moss": "Ashen Moss",
   "tooltip.endoverhaul.ashen_moss": "Breath Moss gone grey where no dragon gives life; it greens again when one does",

@@ -516,8 +516,8 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("Threshold Keeper, the guardian of the dungeons in the End's Wastes. Times are in ticks.").push("keeper");
-        KEEPER_HEALTH = b.comment("The Keeper's health points.").defineInRange("health", 120.0, 1.0, 2048.0);
-        KEEPER_ATTACK = b.comment("Damage of its melee blow.").defineInRange("attackDamage", 12.0, 0.0, 256.0);
+        KEEPER_HEALTH = b.comment("The Keeper's health points.").defineInRange("health", 400.0, 1.0, 2048.0);
+        KEEPER_ATTACK = b.comment("Damage of its melee blow.").defineInRange("attackDamage", 16.0, 0.0, 256.0);
         KEEPER_ARMOR = b.comment("Its armor points.").defineInRange("armor", 8.0, 0.0, 30.0);
         KEEPER_SPEED = b.comment("Its movement speed (a zombie is 0.23).").defineInRange("movementSpeed", 0.22, 0.0, 2.0);
         KEEPER_LEASH = b.comment("How far the Keeper strays from its hall.").defineInRange("leashRadius", 10, 1, 64);
@@ -2531,11 +2531,11 @@ public final class EndOverhaulConfig {
     public static double halfCharge() { return safeD(HALF_CHARGE, 0.5); }
     public static double doubleCharge() { return safeD(DOUBLE_CHARGE, 2.0); }
     public static double tripleCharge() { return safeD(TRIPLE_CHARGE, 3.0); }
-    public static double keeperHealth() { return safeD(KEEPER_HEALTH, 120.0); }
+    public static double keeperHealth() { return safeD(KEEPER_HEALTH, 400.0); }
     public static int lithXpMin() { return safe(LITH_XP_MIN, 30); }
     public static int lithXpMax() { return safe(LITH_XP_MAX, 50); }
     public static int wyrmXp() { return safe(WYRM_XP, 3); }
-    public static double keeperAttack() { return safeD(KEEPER_ATTACK, 12.0); }
+    public static double keeperAttack() { return safeD(KEEPER_ATTACK, 16.0); }
     public static double keeperArmor() { return safeD(KEEPER_ARMOR, 8.0); }
     public static double keeperSpeed() { return safeD(KEEPER_SPEED, 0.22); }
     public static int keeperLeash() { return safe(KEEPER_LEASH, 10); }
