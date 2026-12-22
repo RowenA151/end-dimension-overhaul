@@ -73,6 +73,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.advancement.ModTriggers.register(modBus); // the advancement tree's triggers
         io.github.rowena151.endoverhaul.registry.ModPeeled.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCustodian.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModCityFolk.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModOnlookers.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModSkyfish.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModYoungDragons.register(modBus); // docs/20: young dragons, dragon ages

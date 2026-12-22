@@ -10,7 +10,7 @@ import net.minecraft.util.Mth;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
-/** The skyfish (scripts/models/skyray.py, moonfish.py): nose along their flight, glowing marks, the Moonfish see-through. */
+/** The skyfish (scripts/models/skyray.py, moonfish.py, skylance.py, gloamfish.py): nose along their flight, glowing marks, the Moonfish see-through. */
 public class SkyfishRenderer extends GeoEntityRenderer<Skyfish> {
     /** Block light they never drop below, so a school reads against the End's black sky. */
     private static final int SELF_LIGHT = 8;
@@ -27,6 +27,16 @@ public class SkyfishRenderer extends GeoEntityRenderer<Skyfish> {
 
     public static SkyfishRenderer moonfish(EntityRendererProvider.Context ctx) {
         return new SkyfishRenderer(ctx, "moonfish", true);
+    }
+
+    public static SkyfishRenderer skylance(EntityRendererProvider.Context ctx) {
+        return new SkyfishRenderer(ctx, "skylance", false);
+    }
+
+    public static SkyfishRenderer gloamfish(EntityRendererProvider.Context ctx) {
+        SkyfishRenderer r = new SkyfishRenderer(ctx, "gloamfish", true);
+        r.withScale(1.35F);
+        return r;
     }
 
     @Override

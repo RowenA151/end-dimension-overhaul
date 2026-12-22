@@ -33,7 +33,7 @@ public abstract class SodiumSkyCullMixin {
         }
     }
 
-    @Inject(method = "isSectionVisible", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
+    @Inject(method = "isSectionVisible(Lnet/caffeinemc/mods/sodium/client/render/chunk/RenderSection;Lnet/caffeinemc/mods/sodium/client/render/viewport/Viewport;F)Z", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
     private static void endoverhaul$cullSky(@Coerce Object section, @Coerce Object viewport, float distance, CallbackInfoReturnable<Boolean> ci) {
         if (endoverhaul$originY == null) return;
         int y;
