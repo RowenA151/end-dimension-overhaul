@@ -31,6 +31,7 @@
     "DragonBreathAgeMixin",
     "DragonLandingApproachMixin",
     "DragonHoldingPatternMixin",
+    "DragonTakeoffMixin",
     "EndCrystalMixin",
     "TowerCrystalBlastMixin",
     "DragonCrystalRingsMixin",
@@ -85,6 +86,7 @@
     "UpfallMouseMixin",
     "WorldOpenFlowsMixin",
     "LocalPlayerWingsMixin",
+    "LocalPlayerJumpBarAccessor",
     "SpyglassImprovementsHotkeyMixin",
     "SpyglassImprovementsCuriosMixin",
     "ItemRendererOverchargeMixin",
@@ -93,6 +95,8 @@
     "MusicManagerMixin",
     "GroveParticleLifeMixin",
     "CryingObsidianLifeMixin",
-    "LevelRendererSkyCullMixin"
+    "LevelRendererSkyCullMixin",
+    "SodiumSkyCullMixin",
+    "LevelRendererRiderMixin"
   ]
 }

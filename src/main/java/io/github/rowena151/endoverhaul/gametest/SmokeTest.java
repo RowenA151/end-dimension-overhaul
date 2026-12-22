@@ -89,6 +89,7 @@ public final class SmokeTest {
             }
         }));
         add.accept(new Check("a new dragon flies in clear of all land, waits to be seen and settles in its nest", () -> DragonArrivalSmoke.run(end, l)));
+        add.accept(new Check("a dragon's fight has its rhythm: strings of attacks with rests, a roar as each phase begins", () -> DragonFightSmoke.run(server, end, l)));
         add.accept(new Check("a Breathbloom's power follows its distance from the centre of its living domain", () -> {
             int cx = spawn.centerX() * e, cz = spawn.centerZ() * e, rad = spawn.domainRadius() * e;
             int bonus = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.bloomTideBonus();
@@ -1091,9 +1092,12 @@ public final class SmokeTest {
             EndOverhaul.LOGGER.info("SMOKE sea floor at {} {}: y {}", x, z, floor);
             require(end.getBlockState(new BlockPos(x, sl + 2, z)).isAir(), "ocean above the sea level");
             // Tear spires break the surface here and there (rare and short, so the sea still reads as void): count needles 3 blocks above the tears.
-            int spires = 0;
-            for (int cx = -4; cx <= 4; cx++)
-                for (int cz = -4; cz <= 4; cz++) {
+            // Shoals and Tearspouts keep them off in places, so the search widens ring by ring until it has one (at least 4 rings).
+            int spires = 0, rings = 0;
+            for (; rings <= 8 && (rings <= 4 || spires == 0); rings++)
+            for (int cx = -rings; cx <= rings; cx++)
+                for (int cz = -rings; cz <= rings; cz++) {
+                    if (Math.max(Math.abs(cx), Math.abs(cz)) != rings) continue;
                     var ch = end.getChunk((x >> 4) + cx, (z >> 4) + cz, ChunkStatus.FULL, true);
                     boolean found = false;
                     for (int bx = 0; bx < 16 && !found; bx++)
@@ -1104,7 +1108,7 @@ public final class SmokeTest {
                         }
                     if (found) spires++;
                 }
-            EndOverhaul.LOGGER.info("SMOKE tear spires: {} of 81 chunks near {} {}", spires, x, z);
+            EndOverhaul.LOGGER.info("SMOKE tear spires: {} within {} chunks of {} {}", spires, rings - 1, x, z);
             require(spires > 0, "no tear spires break the sea near " + x + " " + z);
         }));
         add.accept(new Check("falling into void tears at End (8000, 8000) lands in the Overworld at (1000, 1000)", () -> {

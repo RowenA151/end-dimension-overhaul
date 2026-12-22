@@ -323,7 +323,7 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
         protected void crouch() {
             crawler.pounceCooldown = CrawlerCombatConfig.pounceCooldown();
             crawler.playAction("pounce_windup");
-            crawler.playSound(ModSounds.SEAM_CRAWLER_WINDUP.get(), 1.0F, 1.0F);
+            crawler.playSound(ModSounds.SEAM_CRAWLER_WINDUP.get(), 1.0F, io.github.rowena151.endoverhaul.sound.ChargeSounds.pitch(ModSounds.SEAM_CRAWLER_WINDUP.get(), windup()));
         }
 
         @Override
@@ -473,7 +473,7 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
             }
             crawler.hanging = true;
             crawler.playAction("drop_windup");
-            crawler.playSound(ModSounds.SEAM_CRAWLER_WINDUP.get(), 1.0F, 1.0F);
+            crawler.playSound(ModSounds.SEAM_CRAWLER_WINDUP.get(), 1.0F, io.github.rowena151.endoverhaul.sound.ChargeSounds.pitch(ModSounds.SEAM_CRAWLER_WINDUP.get(), warn));
         }
 
         @Override

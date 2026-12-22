@@ -61,6 +61,11 @@ public class VoidSlateFeature extends Feature<NoneFeatureConfiguration> {
         // 1.0.0: the Inverted Shelf's hanging range stays End Stone below the island's vanilla bottom (pale spires under a dark core)
         boolean hanging = io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.hangingIn(tl, x0 >> 4, z0 >> 4);
         var hang = new io.github.rowena151.endoverhaul.terrain.InvertedShelf.Column();
+        // a Breath Fen's Rookery Stack stays pale End Stone down to the hollow's floor, not banded with slate
+        int stackFloor = io.github.rowena151.endoverhaul.fen.Rookery.holds(tl, x0 >> 4, z0 >> 4)
+                ? Math.min(Math.min(chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, 0, 8), chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, 15, 8)),
+                        Math.min(chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, 8, 0), chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, 8, 15))) - depth
+                : Integer.MAX_VALUE;
         for (int lx = 0; lx < 16; lx++)
             for (int lz = 0; lz < 16; lz++) {
                 int x = x0 + lx, z = z0 + lz;
@@ -98,6 +103,7 @@ public class VoidSlateFeature extends Feature<NoneFeatureConfiguration> {
                     if (y >= ribbonLo && y <= ribbonHi) continue;
                     if (y >= liftFloor) continue;
                     if (y < hangTop) continue;
+                    if (y >= stackFloor && Math.abs(lx - 8) <= 7 && Math.abs(lz - 8) <= 7) continue;
                     if (!features.isEmpty() && io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.inFeature(tt, features, x, y, z)) continue;
                     chunk.setBlockState(m, GroundMath.hoardVein(seed, x, y, z, hoardCell, hoardChance, hoardRadius, hoardFill) ? hoard : slate, false);
                     placed++;

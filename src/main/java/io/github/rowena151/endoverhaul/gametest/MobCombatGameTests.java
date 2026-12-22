@@ -121,7 +121,10 @@ public final class MobCombatGameTests {
             s[1] = c;
         }, t -> {
             Pig pig = (Pig) s[0];
-            if (pig.getHealth() < health[0]) hits.add((int) (long) t);
+            // A Peeled that got pushed out of reach whips first: only a swipe leads into the backhand, so wait for one.
+            double most = ((Mob) s[1]).getAttributeValue(Attributes.ATTACK_DAMAGE) * (MobCombatConfig.PEELED_RIGHT.get().damage() + MobCombatConfig.PEELED_WHIP.get().damage()) / 2;
+            float took = health[0] - pig.getHealth();
+            if (took > 0 && (took < most || !hits.isEmpty())) hits.add((int) (long) t);
             health[0] = pig.getHealth();
             h.assertTrue(hits.size() >= 2, "it was hurt at " + hits);
             int apart = hits.get(1) - hits.get(0), due = MobCombatConfig.PEELED_LEFT.get().windup() + 3;

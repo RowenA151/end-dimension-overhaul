@@ -663,6 +663,19 @@ public final class DeepLayer {
         return out;
     }
 
+    /** Whether a Tearspout's or a Great Spout's column comes within {@code keep} blocks of block column (x, z). */
+    public boolean spoutWithin(int x, int z, double keep) {
+        double reach = keep + s.spoutRadius();
+        int r = (int) Math.ceil(reach);
+        for (int cx = (x - r) >> 4; cx <= (x + r) >> 4; cx++)
+            for (int cz = (z - r) >> 4; cz <= (z + r) >> 4; cz++) {
+                for (Slab sl : spoutsIn(cx, cz)) if (Math.hypot(sl.sx() - x, sl.sz() - z) <= reach) return true;
+                int[] g = greatIn(cx, cz);
+                if (g.length > 0 && Math.hypot(g[0] - x, g[1] - z) <= reach) return true;
+            }
+        return false;
+    }
+
     /**
      * The highest shoal top on the rim of spout {@code sl}'s hole (one block out of it, all round), or the shoal's own top
      * when nothing stands there: its spray crown stands {@code crown} over this.
