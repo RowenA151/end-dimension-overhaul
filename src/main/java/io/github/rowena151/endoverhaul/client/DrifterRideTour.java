@@ -1,0 +1,175 @@
+package io.github.rowena151.endoverhaul.client;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.entity.DrifterSpawner;
+import io.github.rowena151.endoverhaul.entity.VoidDrifter;
+import io.github.rowena151.endoverhaul.registry.ModDrifters;
+import io.github.rowena151.endoverhaul.registry.ModWorldgen;
+import java.util.List;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+/**
+ * Dev-only: a real client rides a Void Drifter with the real keys, with a pig on the second seat. Jump is held well past a
+ * full bar, the way a player holds it; the leap goes through a hung strand of Void Tendrils and comes down in a glide; then
+ * it is set on a slab of End Stone and ridden off it. Heights, speeds and the strand's fate go to the log ("TOUR ride ...").
+ * Run with {@code scripts/tour.sh ride}.
+ */
+final class DrifterRideTour {
+    private DrifterRideTour() {}
+
+    private static MinecraftServer server;
+    private static ServerLevel end;
+    private static VoidDrifter mount;
+    private static BlockPos sea;
+    /** Client: ticks jump is still held, whether forward is held, the look, and the flight's record. */
+    private static volatile int jumpTicks;
+    private static volatile boolean forward, track, riding;
+    private static volatile float look;
+    private static double startY, peak, lastY, topX, topZ;
+    private static int ticks;
+
+    static void stops(MinecraftServer srv, VisualPassTour.Sink sink) {
+        server = srv;
+        end = srv.getLevel(Level.END);
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre e) -> keys());
+        sink.add("ride-go", List.of("gamerule sendCommandFeedback false", "gamerule doMobSpawning false", "gamemode creative @s", "effect give @s minecraft:night_vision infinite 0 true"), 120, DrifterRideTour::setUp);
+        sink.add("ride-seats", List.of(), 120, () -> {
+            mount.teleportTo(sea.getX() + 0.5, sea.getY() + 0.6, sea.getZ() + 0.5); // it has drifted off since
+            mount.setYRot(0.0F);
+            aboard(); // once the client has the End: a ride started in the same tick as the trip there is lost
+            Minecraft.getInstance().execute(() -> {
+                Minecraft.getInstance().options.hideGui = true;
+                Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            });
+        });
+        sink.add("ride-rise", List.of(), 60, () -> { // held 40 ticks, then let go: 20 ticks into the rise
+            jumpTicks = 40;
+            track = true;
+        });
+        sink.add("ride-top", List.of(), 62, null);
+        sink.add("ride-glide", List.of(), 60, () -> strand());
+        sink.add("ride-dive", List.of(), 40, () -> look = 60.0F);
+        sink.add("ride-down", List.of(), 260, () -> look = 0.0F);
+        sink.add("ride-slab", List.of(), 40, () -> { track = false; slab(); });
+        sink.add("ride-creep", List.of(), 240, () -> { aboard(); track = true; forward = true; });
+        sink.add("ride-off-edge", List.of(), 200, null);
+        sink.add("ride-done", List.of("kill @e[type=endoverhaul:void_drifter]"), 10, () -> { track = false; forward = false; });
+    }
+
+    private static void keys() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mount == null) return;
+        if (riding && !(mc.player.getVehicle() instanceof VoidDrifter)) {
+            // The client can miss the ride if it was still loading the End: ask again until it sits.
+            if (mc.player.tickCount % 20 == 0) server.execute(DrifterRideTour::aboard);
+            return;
+        }
+        mc.options.keyJump.setDown(jumpTicks > 0);
+        if (jumpTicks > 0) jumpTicks--;
+        mc.options.keyUp.setDown(forward);
+        mc.player.setYRot(0.0F);
+        mc.player.setXRot(look);
+        if (!track || !(mc.player.getVehicle() instanceof VoidDrifter d)) return;
+        if (ticks == 0) {
+            startY = lastY = d.getY();
+            peak = startY;
+        }
+        if (d.getY() > peak) {
+            peak = d.getY();
+            topX = d.getX();
+            topZ = d.getZ();
+        }
+        if (d.verticalCollision && !d.verticalCollisionBelow)
+            for (BlockPos b : BlockPos.betweenClosedStream(d.getBoundingBox().inflate(0.0, 0.5, 0.0)).map(BlockPos::immutable).toList())
+                if (!d.level().getBlockState(b).getCollisionShape(d.level(), b).isEmpty()) EndOverhaul.LOGGER.info("TOUR ride bumped its head on {} at {}", d.level().getBlockState(b), b);
+        if (ticks++ % 10 == 0) EndOverhaul.LOGGER.info("TOUR ride tick {}: z {} y {} (rose {}, peak {}), speed {} up, {} along, {} blocks past the top, on ground {}, riders {}", ticks, f(d.getZ()),
+                f(d.getY()), f(d.getY() - startY), f(peak - startY), f(d.getY() - lastY), f(Math.hypot(d.getX() - d.xo, d.getZ() - d.zo)), f(Math.hypot(d.getX() - topX, d.getZ() - topZ)), d.onGround(), d.getPassengers().size());
+        lastY = d.getY();
+    }
+
+    private static String f(double v) {
+        return String.format(java.util.Locale.ROOT, "%.2f", v);
+    }
+
+    /** Open sea, with the way over it cleared. */
+    private static void setUp() {
+        var p = server.getPlayerList().getPlayers().get(0);
+        for (int i = 0; i < 400 && sea == null; i++) {
+            int x = 3000 + i * 48, z = 3000;
+            BlockPos s = DrifterSpawner.surface(load(x, z), x, z);
+            boolean open = s != null && s.getY() < -50;
+            if (open) sea = s;
+        }
+        if (sea == null) throw new IllegalStateException("no open sea found");
+        // The deep layer hangs shards nearly everywhere: clear the leap's way, so its full height is what gets measured.
+        for (int dz = -8; dz <= 80; dz++)
+            for (int dx = -14; dx <= 14; dx++)
+                for (int y = 1; y <= 140; y++) {
+                    BlockPos b = sea.offset(dx, y, dz);
+                    if (!end.getBlockState(b).isAir()) end.setBlock(b, Blocks.AIR.defaultBlockState(), 2);
+                }
+        // A curtain of strands 16 ahead (wide, for it drifts a little before the client is aboard), hung from 60 up down to 20 up: the leap passes about 40 up there.
+        for (int dx = -12; dx <= 12; dx++) {
+            end.setBlock(sea.offset(dx, 60, 16), Blocks.END_STONE.defaultBlockState(), 2);
+            for (int y = 59; y >= 20; y--) end.setBlock(sea.offset(dx, y, 16), ModWorldgen.VOID_TENDRIL.get().defaultBlockState(), 2);
+        }
+        mount = ModDrifters.VOID_DRIFTER.get().create(end);
+        mount.setLarge(true);
+        mount.setPersistenceRequired();
+        mount.moveTo(sea.getX() + 0.5, sea.getY() + 0.6, sea.getZ() + 0.5, 0.0F, 0.0F);
+        end.addFreshEntity(mount);
+        p.teleportTo(end, mount.getX(), mount.getY() + 1.5, mount.getZ(), 0.0F, 0.0F);
+    }
+
+    private static void aboard() {
+        riding = true;
+        var p = server.getPlayerList().getPlayers().get(0);
+        mount.ejectPassengers();
+        end.getEntitiesOfClass(net.minecraft.world.entity.animal.Pig.class, mount.getBoundingBox().inflate(16.0)).forEach(net.minecraft.world.entity.Entity::discard);
+        p.teleportTo(end, mount.getX(), mount.getY() + 1.5, mount.getZ(), 0.0F, 0.0F);
+        p.startRiding(mount, true);
+        var pig = EntityType.PIG.create(end);
+        pig.moveTo(mount.position());
+        end.addFreshEntity(pig);
+        pig.startRiding(mount, true);
+        EndOverhaul.LOGGER.info("TOUR ride sea at {}, {} aboard", sea, mount.getPassengers().size());
+    }
+
+    private static ServerLevel load(int x, int z) {
+        end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
+        return end;
+    }
+
+    private static void strand() {
+        StringBuilder s = new StringBuilder();
+        for (int y = 59; y >= 20; y--) {
+            int n = 0;
+            for (int dx = -12; dx <= 12; dx++) if (end.getBlockState(sea.offset(dx, y, 16)).is(ModWorldgen.VOID_TENDRIL.get())) n++;
+            s.append(n).append(' ');
+        }
+        EndOverhaul.LOGGER.info("TOUR ride curtain, strands left of 25, top to bottom: {} (mobGriefing {})", s, end.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING));
+    }
+
+    /** A slab of End Stone well over the sea, the Drifter set down on it with its riders. */
+    private static void slab() {
+        ticks = 0;
+        riding = false;
+        BlockPos at = sea.offset(0, 60, 40);
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) end.setBlock(at.offset(x, 0, z), Blocks.END_STONE.defaultBlockState(), 2);
+        end.setBlock(at.offset(0, 1, 4), Blocks.END_STONE.defaultBlockState(), 2); // one block in its way
+        // Off it while it is moved: a ridden one is where its rider's client says.
+        mount.ejectPassengers();
+        server.getPlayerList().getPlayers().get(0).teleportTo(end, at.getX() + 0.5, at.getY() + 3.0, at.getZ() - 0.5, 0.0F, 0.0F);
+        mount.teleportTo(at.getX() + 0.5, at.getY() + 1.0, at.getZ() - 0.5);
+    }
+}

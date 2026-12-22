@@ -142,7 +142,7 @@ public final class EndOverhaulConfig {
             ANCHOR_MAX, ANCHOR_XP, ANCHOR_MOTES, DEAD_SPACING, BIOME_MARGIN, GROVE_FOG, GROVE_CLEAR;
     private static final ModConfigSpec.DoubleValue ANCHOR_VILLAGE;
     private static final ModConfigSpec.IntValue DRIFTER_INTERVAL, DRIFTER_CAP, DRIFTER_KELP_CAP, DRIFTER_RIBBON_CAP, DRIFTER_RANGE, DRIFTER_GLIDE;
-    private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED, DRIFTER_SPRINT, DRIFTER_LEAP, DRIFTER_LEAP_FORWARD, DRIFTER_LEAP_GRAVITY, DRIFTER_FLING, DRIFTER_SHADOW, DRIFTER_RIDDEN;
+    private static final ModConfigSpec.DoubleValue DRIFTER_LARGE, DRIFTER_SPEED, DRIFTER_SPRINT, DRIFTER_LEAP, DRIFTER_LEAP_FORWARD, DRIFTER_LEAP_GRAVITY, DRIFTER_SHADOW, DRIFTER_RIDDEN;
     private static final ModConfigSpec.DoubleValue LITH_FIND, LITH_SPEED, LITH_HEALTH, LITH_OTHER_DAMAGE, LITH_REGROW, LITH_RICH_SHARE;
     private static final ModConfigSpec.IntValue LITH_RICH_CAP, LITH_RICH_GAP;
     private static final ModConfigSpec.IntValue POND_INTERVAL, POND_RANGE, POND_TRIES, POND_FROG_CAP, POND_FROG_GROUP_MIN, POND_FROG_GROUP_MAX, POND_CUBE_CAP,
@@ -1502,16 +1502,15 @@ public final class EndOverhaulConfig {
         DRIFTER_RIDDEN = b.comment("A ridden Drifter's speed as a share of its movement speed: 0.85 cruises at about 8.5 blocks a second (sprinting, 1.6 times that), near a horse's pace.")
                 .defineInRange("riddenSpeedFactor", 0.85, 0.1, 4.0);
         DRIFTER_SPRINT = b.comment("Speed multiplier while the rider of a large Drifter sprints.").defineInRange("sprintFactor", 1.6, 1.0, 4.0);
-        DRIFTER_LEAP = b.comment("Upward speed of a full-charge leap (jump held, like a horse); height is about its square over twice leapGravity:",
-                "3.0 with gravity 0.04 clears about 112 blocks, from the void-tear sea up onto the islands. A tap gives 0.4 of it.")
-                .defineInRange("breachPower", 3.0, 0.0, 6.0);
+        DRIFTER_LEAP = b.comment("Blocks a full-charge leap rises (jump held, like a horse; holding it longer loses nothing): from the void-tear sea (y -56) up over the islands.",
+                "A tap launches at 0.4 of the speed, about a sixth of the height.")
+                .defineInRange("breachHeight", 125.0, 0.0, 384.0);
         DRIFTER_LEAP_FORWARD = b.comment("Forward speed added by a full-charge leap; 1.25 carries it about 60 blocks along over its whole arc.").defineInRange("leapForward", 1.25, 0.0, 3.0);
         DRIFTER_LEAP_GRAVITY = b.comment("How fast a leaping Drifter's rise slows and its fall gathers, blocks a tick a tick (vanilla entities fall 0.08): lower is floatier.")
                 .defineInRange("leapGravity", 0.04, 0.005, 0.2);
         DRIFTER_GLIDE = b.comment("Most ticks a Drifter just down from a leap skims on above its own top speed, losing 3% of its speed a tick (0: it slows at once).",
                 "A leap never slows it in the air: it keeps the speed it left the tears at, and the launch's push on top of that fades.")
                 .defineInRange("landingGlideTicks", 60, 0, 400);
-        DRIFTER_FLING = b.comment("Forward speed of a rider thrown ashore when a leap comes down over land.").defineInRange("flingSpeed", 0.8, 0.0, 3.0);
         b.pop();
         b.comment("Void Kelp Forest (deep Wastes): climbable Void Tendrils, Tendril Pods and the Tendril Mat").push("kelpForest");
         KELP_LURE_RANGE = b.comment("Blocks within which a Void Drifter turns to follow a player holding Tendril Pods (0 turns the lure off).").defineInRange("podLureRange", 10.0, 0.0, 64.0);
@@ -2128,7 +2127,7 @@ public final class EndOverhaulConfig {
         MOUNT_DRIFTER_TURN = b.comment("Most degrees a ridden Void Drifter turns in a tick, unsaddled.").defineInRange("drifterTurnDegrees", 12.0, 1.0, 180.0);
         MOUNT_VAULTER_TURN = b.comment("Most degrees a ridden Vaulter turns in a tick, unsaddled.").defineInRange("vaulterTurnDegrees", 15.0, 1.0, 180.0);
         MOUNT_DRIFTER_PITCH = b.comment("Share of the rider's pitch a ridden Void Drifter tips its nose to.").defineInRange("drifterPitchShare", 0.5, 0.0, 1.0);
-        MOUNT_DRIFTER_DISMOUNT_FALL = b.comment("Ticks of Slow Falling for a rider who gets off a Void Drifter in the middle of a leap (long enough to come down from the top of a full one).").defineInRange("drifterBreachSlowFallTicks", 300, 0, 2400);
+        MOUNT_DRIFTER_DISMOUNT_FALL = b.comment("Ticks of Slow Falling for a rider who gets off a Void Drifter in the middle of a leap (long enough to come down from the top of a full one).").defineInRange("drifterBreachSlowFallTicks", 400, 0, 2400);
         b.pop();
         b.comment("The Tether Lead (T17): an End lead that holds through blinks, long low-gravity drifts and the void.").push("tetherLead");
         TETHER_FOLLOW = b.comment("Blocks from its holder past which a tethered creature blinks to the holder's side, Enderman-style (a vanilla lead snaps at 10).").defineInRange("followDistance", 12.0, 10.0, 256.0);
@@ -3312,10 +3311,11 @@ public final class EndOverhaulConfig {
     public static double drifterRiddenSpeed() { return safeD(DRIFTER_RIDDEN, 0.85); }
     public static int drifterLandingGlide() { return safe(DRIFTER_GLIDE, 60); }
     public static double drifterSprintFactor() { return safeD(DRIFTER_SPRINT, 1.6); }
-    public static double drifterLeapPower() { return safeD(DRIFTER_LEAP, 3.0); }
+    public static double drifterBreachHeight() { return safeD(DRIFTER_LEAP, 125.0); }
+    /** Upward speed of a full-charge leap, blocks a tick: what peaks at breachHeight. */
+    public static double drifterLeapPower() { return io.github.rowena151.endoverhaul.entity.DrifterLeap.launchFor(drifterBreachHeight(), drifterLeapGravity()); }
     public static double drifterLeapGravity() { return safeD(DRIFTER_LEAP_GRAVITY, 0.04); }
     public static double drifterLeapForward() { return safeD(DRIFTER_LEAP_FORWARD, 1.25); }
-    public static double drifterFlingSpeed() { return safeD(DRIFTER_FLING, 0.8); }
     public static double kelpPodLureRange() { return safeD(KELP_LURE_RANGE, 10.0); }
     public static double kelpPodChance() { return safeD(KELP_POD_CHANCE, 0.06); }
     public static double kelpMatChance() { return safeD(KELP_MAT_CHANCE, 0.5); }
@@ -3912,7 +3912,7 @@ public final class EndOverhaulConfig {
     public static double drifterTurnDegrees() { return safeD(MOUNT_DRIFTER_TURN, 12.0); }
     public static double vaulterTurnDegrees() { return safeD(MOUNT_VAULTER_TURN, 15.0); }
     public static double drifterPitchShare() { return safeD(MOUNT_DRIFTER_PITCH, 0.5); }
-    public static int drifterDismountSlowFall() { return safe(MOUNT_DRIFTER_DISMOUNT_FALL, 300); }
+    public static int drifterDismountSlowFall() { return safe(MOUNT_DRIFTER_DISMOUNT_FALL, 400); }
     public static double tetherFollowDistance() { return safeD(TETHER_FOLLOW, 12.0); }
     public static double tetherBreakDistance() { return Math.max(tetherFollowDistance(), safeD(TETHER_BREAK, 64.0)); }
     public static int tetherBlinkRadius() { return safe(TETHER_RADIUS, 3); }
