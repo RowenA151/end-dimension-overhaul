@@ -61,12 +61,14 @@ public final class SkyRuntime {
         long catchUntil;
         boolean soft;
         long chainedAt;
-        /** In a thermal that lifts them (we gave Levitation), and until when our Slow Falling lasts (0: none given). */
-        boolean lifted;
+        /** In a thermal that lifts them (we gave Levitation); coming down from one; and until when our Slow Falling lasts (0: none given). */
+        boolean lifted, falling;
         long slowUntil, gustAt;
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
+    /** When each cluster dragon was last seen hurt (game time). */
+    private static final Map<UUID, Long> HURT = new HashMap<>();
     /** The persistent tag on a called Elder Wyrm: the game time its lending ends. */
     public static final String LENT_TAG = "endoverhaul_lent_until";
     private static final ResourceLocation KILL_DRAGON = ResourceLocation.withDefaultNamespace("end/kill_dragon");
@@ -85,7 +87,10 @@ public final class SkyRuntime {
             }
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> STATES.remove(e.getEntity().getUUID()));
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> STATES.clear());
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
+            STATES.clear();
+            HURT.clear();
+        });
         NeoForge.EVENT_BUS.addListener(SkyRuntime::onUseBlock);
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> {
             if (e.getLevel() instanceof ServerLevel l && l.dimension() == Level.END && l.getGameTime() % 100 == 0) returnLent(l);
@@ -98,7 +103,7 @@ public final class SkyRuntime {
             STATES.remove(p.getUUID());
             return;
         }
-        State s = STATES.computeIfAbsent(p.getUUID(), k -> new State());
+        State s = STATES.computeIfAbsent(p.getUUID(), k -> adopt(p));
         double y = p.getY();
         Vec3 v = p.getDeltaMovement();
         long now = level.getGameTime();
@@ -107,6 +112,7 @@ public final class SkyRuntime {
             s.catchUntil = 0;
             s.soft = false;
             stopLift(p, s);
+            landed(p, s, now);
             return;
         }
         // the veil catch
@@ -126,7 +132,11 @@ public final class SkyRuntime {
             } else if (s.soft && (p.onGround() || p.isInWater())) s.soft = false;
         }
         s.lastY = y;
-        if (p.getAbilities().instabuild) return;
+        if (p.getAbilities().instabuild) {
+            stopLift(p, s);
+            landed(p, s, now);
+            return;
+        }
 
         // Breath Thermals (and whether they may carry this player)
         boolean opened = skyOpen(p);
@@ -188,8 +198,11 @@ public final class SkyRuntime {
     static boolean fighting(ServerLevel level, Cluster c) {
         ClusterDragon d = ClusterFights.find(level, c.cell());
         if (d == null || !d.isAlive()) return false;
-        int stamp = d.getLastHurtByMobTimestamp(); // saved, though tickCount starts again at 0: a later stamp is an old fight's
-        return d.getLastHurtByMob() != null || (stamp > 0 && d.tickCount >= stamp && d.tickCount - stamp < SkyConfig.thermalFightTicks());
+        // Kept here, not read from the dragon's own hurt stamp: that one is saved, but counts ticks since it was loaded.
+        long now = level.getGameTime();
+        if (d.getLastHurtByMob() != null) HURT.put(d.getUUID(), now);
+        Long at = HURT.get(d.getUUID());
+        return at != null && now - at < Math.max(1, SkyConfig.thermalFightTicks());
     }
 
     /** Carries {@code p} if a thermal has them; returns whether one lifts them by Levitation this tick. */
@@ -205,7 +218,7 @@ public final class SkyRuntime {
             if (!SkyLayout.inThermal(t, p.getX(), p.getZ()) || p.getY() < SkyConfig.thermalBottom() - 8 || p.getY() > t[2]) continue;
             Entity mover = p.getRootVehicle();
             Vec3 v = mover.getDeltaMovement();
-            boolean pushed = p.isPassenger() || p.isFallFlying();
+            boolean pushed = p.isPassenger() || p.isFallFlying() || p.hasEffect(io.github.rowena151.endoverhaul.registry.ModMaterials.FLOATING);
             double want;
             if (fight) {
                 if (!pushed) return ride(p, s, false, now);
@@ -268,11 +281,13 @@ public final class SkyRuntime {
         if (has != null && ourLift(has)) p.removeEffect(MobEffects.LEVITATION);
     }
 
-    /** Keeps {@code p} on Slow Falling, topped up once a second; a longer one of their own is left alone. */
+    /** Keeps {@code p} on Slow Falling, topped up once a second; one of their own is left alone until it is nearly spent. */
     private static void soften(ServerPlayer p, State s, long now) {
         int ticks = SkyConfig.thermalSoftTicks();
+        if (ticks <= 0) return;
+        s.falling = true;
         MobEffectInstance has = p.getEffect(MobEffects.SLOW_FALLING);
-        if (ticks <= 0 || has != null && (!ourFall(s, has, now) || has.getDuration() > ticks - 20)) return;
+        if (has != null && (has.isInfiniteDuration() || has.getDuration() > (ourFall(s, has, now) ? ticks - 20 : Math.min(100, ticks - 20)))) return;
         p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, ticks, 0, true, false, true));
         s.slowUntil = now + ticks;
     }
@@ -281,11 +296,28 @@ public final class SkyRuntime {
         return s.slowUntil > 0 && e.isAmbient() && !e.isVisible() && !e.isInfiniteDuration() && now + e.getDuration() <= s.slowUntil + 5;
     }
 
-    /** Down again: what is left of a thermal's Slow Falling goes, so nobody walks off floating. */
-    private static void landed(ServerPlayer p, State s, long now) {
-        if (s.slowUntil == 0 || s.lifted || !(p.onGround() || p.isInWater() || p.isPassenger()) && now < s.slowUntil) return;
+    /** A player's fresh state: back from a relog in mid-air, our Slow Falling (ambient, no particles) is still ours. */
+    private static State adopt(ServerPlayer p) {
+        State s = new State();
         MobEffectInstance has = p.getEffect(MobEffects.SLOW_FALLING);
+        if (has != null && has.isAmbient() && !has.isVisible() && !has.isInfiniteDuration()) {
+            s.falling = true;
+            s.slowUntil = p.serverLevel().getGameTime() + has.getDuration();
+        }
+        return s;
+    }
+
+    /** Keeps the fall slow all the way down; once down (or gliding) what is left of our Slow Falling goes, so nobody walks off floating. */
+    private static void landed(ServerPlayer p, State s, long now) {
+        if (!s.falling || s.lifted) return;
+        MobEffectInstance has = p.getEffect(MobEffects.SLOW_FALLING);
+        if (has != null && !(p.onGround() || p.isInWater() || p.isPassenger() || p.isFallFlying() || p.getAbilities().flying)) {
+            soften(p, s, now);
+            return;
+        }
+        // (none left in the air: milk took it, and that is theirs to choose)
         if (has != null && ourFall(s, has, now)) p.removeEffect(MobEffects.SLOW_FALLING);
+        s.falling = false;
         s.slowUntil = 0;
     }
 

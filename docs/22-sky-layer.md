@@ -130,7 +130,7 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
   2026-12-22: the first version, tall shafts of cyan light, looked bad and not vanilla): `ThermalSync` tells players within
   `thermalViewDistance` 288 of a Roost where they stand and which way they blow, and `client/ThermalView` keeps
   `thermalPuffs` pale puffs drifting up each. While the domain's dragon lives they lift anyone on foot by vanilla
-  Levitation at about `thermalRise` 0.5 b/t, then `thermalSoftTicks` of Slow Falling that ends on landing. While it
+  Levitation at about `thermalRise` 0.5 b/t, then Slow Falling (`thermalSoftTicks` at a time, renewed until they land or glide). While it
   fights (hurt within `thermalFightTicks`) the smoke sinks and they lift nobody: Slow Falling brings you down. Levitation
   doesn't move gliders and mounts, so those are pushed up at `thermalRise`, or down at `thermalDowndraft` 0.6 in a fight.
 - **The Elder Perch's offering** (`nestOffering`): `nestScales` 3 Dragon Scales used on the nest (within `nestReach`)

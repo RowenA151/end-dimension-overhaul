@@ -129,6 +129,15 @@ public final class SkyLayerGameTests {
         p.setOnGround(true);
         SkyRuntime.thermalForTests(p, false, false);
         h.assertFalse(p.hasEffect(slow), "still floating after landing");
+        // nearly spent in mid-air, it is renewed: it lasts to the ground from any height
+        p.setOnGround(false);
+        SkyRuntime.thermalForTests(p, true, true);
+        p.removeEffect(slow);
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(slow, 40, 0, true, false, true));
+        SkyRuntime.thermalForTests(p, false, false);
+        h.assertTrue(p.getEffect(slow).getDuration() > 100, "Slow Falling runs out in mid-air");
+        p.setOnGround(true);
+        SkyRuntime.thermalForTests(p, false, false);
         // a potion of their own outlasts the ride
         p.setOnGround(false);
         p.addEffect(new net.minecraft.world.effect.MobEffectInstance(slow, 2000));

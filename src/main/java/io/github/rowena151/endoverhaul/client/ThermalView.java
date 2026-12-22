@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.registry.ModWeather;
 import io.github.rowena151.endoverhaul.skylayer.ThermalSync;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -38,9 +39,21 @@ public final class ThermalView {
             int bottom = v.columns()[i + 2], top = v.columns()[i + 3];
             if ((x - eye.x) * (x - eye.x) + (z - eye.z) * (z - eye.z) > view * view) continue;
             int n = (int) each + (r.nextDouble() < each - (int) each ? 1 : 0);
-            for (int k = 0; k < n; k++)
-                mc.particleEngine.createParticle(ModWeather.THERMAL_SMOKE.get(), x + (r.nextDouble() - 0.5) * 2.4, bottom + r.nextDouble() * (top - bottom),
+            for (int k = 0; k < n; k++) {
+                double y = bottom + r.nextDouble() * (top - bottom);
+                if (r.nextDouble() >= seen(eye.y, y)) continue;
+                mc.particleEngine.createParticle(ModWeather.THERMAL_SMOKE.get(), x + (r.nextDouble() - 0.5) * 2.4, y,
                         z + (r.nextDouble() - 0.5) * 2.4, 0, (v.down() ? -drift : drift) * (0.8 + 0.4 * r.nextDouble()), 0);
+            }
         }
+    }
+
+    /** The Starveil between the eye and height {@code y}: from below the column thins out into the band, from above its foot is sparse. */
+    private static double seen(double eye, double y) {
+        if (!SkyConfig.veil()) return 1;
+        int lo = SkyConfig.veilBottom(), veil = SkyConfig.veilY();
+        if (eye < lo) return Mth.clamp((veil - y) / (veil - lo), 0, 1);
+        if (eye > veil && y < veil) return Math.max(0.35, 1 - (veil - y) / 24 * 0.65);
+        return 1;
     }
 }

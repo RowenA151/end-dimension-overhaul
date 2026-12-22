@@ -106,7 +106,7 @@ public final class SkyConfig {
         THERMAL_PUFFS = b.comment("Client: puffs of smoke in one Breath Thermal (0: none).").defineInRange("thermalPuffs", 360, 0, 1024);
         THERMAL_PUFF_TICKS = b.comment("Client: how long one puff of a Breath Thermal lasts, ticks.").defineInRange("thermalPuffTicks", 100, 20, 1200);
         THERMAL_PUFF_SIZE = b.comment("Client: size of a Breath Thermal's puffs (1: a campfire's).").defineInRange("thermalPuffSize", 2.4, 0.1, 8.0);
-        THERMAL_SOFT = b.comment("Breath Thermals: ticks of Slow Falling for whoever leaves one; it ends when they land.").defineInRange("thermalSoftTicks", 600, 0, 24000);
+        THERMAL_SOFT = b.comment("Breath Thermals: ticks of Slow Falling given to whoever is in one, renewed until they land or glide (0: none).").defineInRange("thermalSoftTicks", 600, 0, 24000);
         THERMAL_FIGHT = b.comment("Breath Thermals: ticks after the dragon was last hurt that it counts as fighting.").defineInRange("thermalFightTicks", 600, 0, 24000);
 
         CATCH = b.comment("Veil catch: a fall through the Starveil is slowed and lands soft (no effect is given).").define("veilCatch", true);
