@@ -105,6 +105,9 @@
     "GroveParticleLifeMixin",
     "CryingObsidianLifeMixin",
     "LevelRendererSkyCullMixin",
+    "SectionGraphTallMixin",
+    "SectionNodeAccessor",
+    "FrustumAccessor",
     "IrisNightVisionMixin",
     "SodiumSkyCullMixin",
     "LevelRendererRiderMixin"
