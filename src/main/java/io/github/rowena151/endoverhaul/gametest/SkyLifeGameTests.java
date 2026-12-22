@@ -202,6 +202,7 @@ public final class SkyLifeGameTests {
             }
             h.assertTrue(roused == n && !wyrms.get(2).isTended() && wyrms.get(2).state() != 0 && wyrms.get(wyrms.size() - 1).state() == 0, "not the nearest: " + roused);
             var maker = h.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
+            maker.getAbilities().instabuild = true; // a mock player keeps the default abilities
             h.assertTrue(io.github.rowena151.endoverhaul.entity.WyrmEggBlock.guard(level, egg, maker) == 0, "they turn on a player in creative");
         } finally {
             wyrms.forEach(net.minecraft.world.entity.Entity::discard);
