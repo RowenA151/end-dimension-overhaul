@@ -7,7 +7,7 @@ public final class WickConfig {
     private WickConfig() {}
 
     private static ModConfigSpec.DoubleValue ROOM_CHANCE, DECAYED_CHANCE, HEALTH, SPEED, LEAD_BY;
-    private static ModConfigSpec.IntValue XP, HOME, CAGED_LIGHT, LIGHT, BLINK, WARN_DROP, WARN_AHEAD, WARN_TICKS, WARN_REST, HEAL, COWER, CHECK;
+    private static ModConfigSpec.IntValue XP, HOME, CAGED_LIGHT, LIGHT, BLINK, WARN_DROP, WARN_AHEAD, WARN_TICKS, WARN_REST, HEAL, COWER, COWER_LIGHT, CHECK;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -28,6 +28,7 @@ public final class WickConfig {
         WARN_TICKS = b.comment("Ticks it holds its lamp out over an edge.").defineInRange("warnTicks", 80, 1, 12000);
         WARN_REST = b.comment("Ticks before it warns you again.").defineInRange("warnRestTicks", 200, 0, 24000);
         HEAL = b.comment("Ticks in which it gets a point of health back (0: never).").defineInRange("healTicks", 100, 0, 24000);
+        COWER_LIGHT = b.comment("Most light one gives while it cowers, folded up over its lamp.").defineInRange("cowerLight", 3, 0, 15);
         COWER = b.comment("Blocks within which a monster that hunts someone makes it cower (0: none).").defineInRange("cowerRange", 6, 0, 32);
         CHECK = b.comment("Ticks between its looks at whether its dragon still lives.").defineInRange("checkTicks", 40, 1, 24000);
         b.pop();
@@ -56,6 +57,7 @@ public final class WickConfig {
     public static int warnTicks() { return get(WARN_TICKS, 80); }
     public static int warnRestTicks() { return get(WARN_REST, 200); }
     public static int healTicks() { return get(HEAL, 100); }
+    public static int cowerLight() { return get(COWER_LIGHT, 3); }
     public static int cowerRange() { return get(COWER, 6); }
     public static int checkTicks() { return get(CHECK, 40); }
 }

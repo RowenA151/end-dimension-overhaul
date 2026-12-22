@@ -5,9 +5,12 @@ wing fingers. A dragon is as big as a house, so it is made of many small shaped 
 Geo pixels, front toward -z, +x the creature's left; sx is 1 on the left side and -1 on the right.
 """
 import math
+import os
+
+from PIL import Image
 
 from dragon_rig import mirror, ray
-from mobgen import Material, mix, where
+from mobgen import ASSETS, Material, mix, where
 
 CYAN, PALE, GOLD = (0x3F, 0xE6, 0xD2), (0xC8, 0xFF, 0xF6), (0xE8, 0xDF, 0xAE)
 
@@ -53,6 +56,19 @@ def scales(back, side, belly, seed, cell=(5, 4), depth=26, sheen=None, glow=0.0)
             c = mix(c, sheen, 0.35)
         return (*c, 255)
     return Material(back, fn=fn, seed=seed, glow_fn=rim(CYAN, glow) if glow else None)
+
+
+def mottled(mat, blotch, bands=0, k=0.55):
+    """A hide with weathered blotches in another colour, and `bands`: every that many texels a darker one crosses the back."""
+    def fn(face, x, y, w, h, rng):
+        c = mat.fn(face, x, y, w, h, rng)
+        m = math.sin(x * 0.9 + y * 0.55 + w * 1.7) + math.sin(y * 0.8 - x * 0.45 + h * 2.1)
+        if m > 0.75:
+            c = (*mix(c[:3], blotch, k * min(1, (m - 0.75) * 2.2)), 255)
+        if bands and (y % bands < 3 if face == "up" else face in ("east", "west") and x % bands < 3 and y < h * (0.35 + 0.25 * ((x // bands) % 2))):
+            c = (*(v * 0.66 for v in c[:3]), 255)
+        return c
+    return Material(mat.base[:3], fn=fn, seed=mat.seed, glow_fn=mat.glow_fn)
 
 
 def plate(col, lip, seed, glow=0.0, col_glow=CYAN):
@@ -101,9 +117,17 @@ def forward_horny(root, tip, seed, glow=0.0):
     return m
 
 
-def web(lead, trail, seed, scallop=0.0, veins=5, edge_glow=0.22, tatter=0.0, span=(0.0, 1.0)):
+def web(lead, trail, seed, scallop=0.0, veins=5, edge_glow=0.22, tatter=0.0, span=(0.0, 1.0), holes=0):
     """A wing membrane: dark by the bone, thinner and lighter toward its trailing edge, veins branching back, fine creases
-    across; `span` is the part of the way from bone to edge this piece covers; `scallop` cuts a curve that many texels deep into the trailing edge, `tatter` a few old tears."""
+    across; `span` is the part of the way from bone to edge this piece covers; `scallop` cuts a curve that many texels deep into the trailing edge, `tatter` a few old tears,
+    `holes` that many worn right through."""
+    def worn(x, back, w, h):
+        for k in range(holes):
+            cx, cy = (seed * 53 + k * 97) % max(1, w), h * (0.25 + 0.55 * ((seed * 31 + k * 61) % 100) / 100)
+            if ((x - cx) / (1.3 + (seed + k) % 2)) ** 2 + ((back - cy) / (1.8 + 1.2 * ((seed + k) % 3))) ** 2 < 1:
+                return True
+        return False
+
     def alive(face, x, y, w, h):
         back = h - 1 - y if face == "down" else y  # texels from the trailing edge
         back = y if face == "up" else h - 1 - y
@@ -118,7 +142,7 @@ def web(lead, trail, seed, scallop=0.0, veins=5, edge_glow=0.22, tatter=0.0, spa
         if face not in ("up", "down"):
             return (0, 0, 0, 0) if (scallop or tatter) and face == "south" else (*(c - 14 for c in lead), 255)
         back, cut = alive(face, x, y, w, h)
-        if back < cut:
+        if back < cut or worn(x, back, w, h):
             return (0, 0, 0, 0)
         t = 1 - back / max(1, h - 1)
         fork = int(2.2 * math.sin(t * 5 + x // max(1, veins)) * t)
@@ -132,7 +156,7 @@ def web(lead, trail, seed, scallop=0.0, veins=5, edge_glow=0.22, tatter=0.0, spa
         if face not in ("up", "down"):
             return None
         back, cut = alive(face, x, y, w, h)
-        if back < cut:
+        if back < cut or worn(x, back, w, h):
             return None
         if back < cut + 1.2 and span[1] == 1:
             return lit(CYAN, edge_glow)
@@ -218,3 +242,19 @@ def finger(m, name, parent, wrist, yaw, sx, segs, webs, mats, lift=0.0):
     for i, (x0, w, depth, sc) in enumerate(webs):
         b.cube([X(ax + x0, w), y - 0.3 + lift, z + 0.4], [w, 0.6, depth], membrane(i, sc), rotation=r, pivot=[x, y, z])
     return b
+
+
+def write(m):
+    """Writes a model, its skin, and its glow (textures/entity/glow, black where nothing glows; client/GlowLayer adds it),
+    the same for each age."""
+    m.write()
+    mask = os.path.join(ASSETS, "textures", "entity", m.name + "_glowmask.png")
+    g = Image.open(mask).convert("RGBA")
+    out = Image.new("RGBA", g.size, (0, 0, 0, 255))
+    out.paste(g, (0, 0), g)
+    folder = os.path.join(ASSETS, "textures", "entity", "glow")
+    for path in (m.name, m.name + "_young", m.name + "_old"):
+        if path == m.name or os.path.exists(os.path.join(folder, path + ".png")):
+            out.save(os.path.join(folder, path + ".png"))
+    os.remove(mask)
+    print("%s: %d bones, %d cubes" % (m.name, len(m.bones), sum(len(b.cubes) for b in m.bones)))

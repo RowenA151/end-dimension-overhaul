@@ -188,8 +188,9 @@ class Leg:
 
 
 class Stage:
-    def __init__(self, model, legs):
-        self.model, self.rig, self.legs = model, Rig(model), legs
+    def __init__(self, model, legs, without=()):
+        """`without`: bones (by the start of their names) that moves borrowed from another dragon turn and this one hasn't got."""
+        self.model, self.rig, self.legs, self.without = model, Rig(model), legs, tuple(without)
         self.clips = {}
         self.piv = {n: np.array([-b.get("pivot", (0, 0, 0))[0], *b.get("pivot", (0, 0, 0))[1:]], float) for n, b in self.rig.bones.items()}
         self.warm = {}
@@ -293,6 +294,8 @@ class Stage:
         for ch, get, d, tol in (("rotation", lambda p: p.r, 0.0, 0.12), ("position", lambda p: p.p, 0.0, 0.03), ("scale", lambda p: p.s, 1.0, 0.003)):
             for b in sorted({b for p in frames for b in get(p)}):
                 if b not in self.rig.bones:
+                    if b.startswith(self.without or ("?",)):
+                        continue
                     raise KeyError("%s: no bone %s" % (name, b))
                 v = np.array([get(p).get(b, [d] * 3) for p in frames], float)
                 if ch == "rotation":

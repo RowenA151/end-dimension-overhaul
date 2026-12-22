@@ -14,6 +14,7 @@ uniform mat4 ProjMat;
 uniform vec3 DeckOffset;
 uniform vec3 WallOffset;
 uniform vec3 Churn; // churn, heave phase, swell phase
+uniform float Foot; // the light left at the foot of a side
 
 out vec2 texCoord0;
 out vec4 vertexColor;
@@ -49,5 +50,6 @@ void main() {
     float u0 = mod(sprite, 2.0) * 0.25, v0 = floor(sprite / 2.0) * 0.5;
     texCoord0 = vec2(k > 1.5 ? u0 + 0.25 : u0, (k > 0.5 && k < 2.5) ? v0 : v0 + 0.5);
     // As a BufferBuilder stores a float opacity: times 255, truncated.
-    vertexColor = vec4(Color.rgb, floor(a * 255.0) / 255.0);
+    float light = face > 1.5 && Corner.y < 0.5 ? Foot : 1.0;
+    vertexColor = vec4(Color.rgb * light, floor(a * 255.0) / 255.0);
 }

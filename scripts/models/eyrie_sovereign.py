@@ -13,14 +13,10 @@ spine_* (blades), rib_*, throat, brow_*, lip_*, frill_*, crown, toe_*, thumb_*, 
 Usage (repo root): python3 scripts/models/eyrie_sovereign.py && python3 scripts/models/eyrie_sovereign_anims.py
     && python3 scripts/dragon-age-textures.py && python3 scripts/etf-pack.py
 """
-import os
-
-from PIL import Image
-
 from detail_kit import eye, flat
-from dragon_body import CYAN, GOLD, PALE, along, belly, blade, finger, forward_horny, horny, lit, plate, scales, toe, web
+from dragon_body import CYAN, GOLD, PALE, along, belly, blade, finger, forward_horny, horny, lit, plate, scales, toe, web, write
 from dragon_rig import horn, mirror, ray
-from mobgen import ASSETS, Material, Model
+from mobgen import Material, Model
 
 M = "cluster_dragon"
 
@@ -397,19 +393,5 @@ def build():
     return m
 
 
-def write(m, glow_name):
-    """Writes the model, its skin, and its glow (textures/entity/glow, black where nothing glows; client/GlowLayer adds it)."""
-    m.write()
-    mask = os.path.join(ASSETS, "textures", "entity", m.name + "_glowmask.png")
-    g = Image.open(mask).convert("RGBA")
-    out = Image.new("RGBA", g.size, (0, 0, 0, 255))
-    out.paste(g, (0, 0), g)
-    for age in ("", "_young", "_old"):
-        out.save(os.path.join(ASSETS, "textures", "entity", "glow", glow_name + age + ".png"))
-    os.remove(mask)
-
-
 if __name__ == "__main__":
-    m = build()
-    write(m, M)
-    print("%d bones, %d cubes" % (len(m.bones), sum(len(b.cubes) for b in m.bones)))
+    write(build())
