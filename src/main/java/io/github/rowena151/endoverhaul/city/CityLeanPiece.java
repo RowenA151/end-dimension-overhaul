@@ -197,6 +197,7 @@ public class CityLeanPiece extends StructurePiece implements CityPiece {
                     continue;
                 }
                 if (info.nbt() != null) continue;
+                if (s.is(Blocks.LADDER)) s = io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_LADDER.get().withPropertiesOf(s);
                 out.put(w.asLong(), s.rotate(part.rotation()));
             }
         }
@@ -251,6 +252,7 @@ public class CityLeanPiece extends StructurePiece implements CityPiece {
         Site site = new Site(pieces, seed, baseY, collapse, new ArrayList<>());
         for (StructurePiece p : pieces) {
             if (!(p instanceof TemplateStructurePiece top) || !"tower_top".equals(name(top))) continue;
+            if (p instanceof CityPiece cp && cp.endoverhaul$sound()) continue; // the altar's tower stands
             BoundingBox tb = top.getBoundingBox();
             List<Part> parts = new ArrayList<>();
             List<StructureTemplate> temps = new ArrayList<>();
@@ -458,7 +460,7 @@ public class CityLeanPiece extends StructurePiece implements CityPiece {
         boolean lamp = s.is(Blocks.END_ROD) || s.is(Blocks.MAGENTA_STAINED_GLASS) || s.is(Blocks.MAGENTA_STAINED_GLASS_PANE);
         if (lamp && (fallen && s.is(Blocks.MAGENTA_STAINED_GLASS_PANE)
                 || CityRuin.lightLost(seed, baseY, x, y, z, Math.min(1, EndOverhaulConfig.cityLightsLost() * (fallen ? 1.35 : 1.15))))) return null;
-        if (fallen && (s.is(Blocks.LADDER) || s.is(net.minecraft.tags.BlockTags.BANNERS))) return null;
+        if (fallen && (s.getBlock() instanceof net.minecraft.world.level.block.LadderBlock || s.is(net.minecraft.tags.BlockTags.BANNERS))) return null;
         boolean stone = s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.PURPUR_PILLAR), trim = s.is(Blocks.PURPUR_STAIRS) || s.is(Blocks.PURPUR_SLAB);
         if (stone || trim) {
             double crumble = Math.min(1, EndOverhaulConfig.cityCrumble() * (fallen ? 2.0 : 1.5));

@@ -19,6 +19,7 @@ import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import java.util.List;
+import io.github.rowena151.endoverhaul.anim.motion.DragonMotion;
 import software.bernie.geckolib.animation.RawAnimation;
 
 /**
@@ -86,15 +87,92 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     }
 
     private static final String[] WINGBEATS = {"fly", "fly_loose", "fly_lazy"};
-    private static final Clips EYRIE_CLIPS = new Clips("cluster_dragon"),
-            WILD_CLIPS = new Clips("wild_dragon", "perch_sniff", "perch_scratch", "perch_shake");
-    /** The one-shots the server can trigger (a wild dragon's are keyed with {@link #WILD_ACTION} in front). */
+    private static final Clips WILD_CLIPS = new Clips("wild_dragon", "perch_sniff", "perch_scratch", "perch_shake");
+    /** The one-shots the server can trigger. */
     private static final String[] ACTIONS = {"hurt", "shed_scale", "spit", "perch_roar", "replant"};
-    private static final String WILD_ACTION = "wild_";
 
-    /** The clips this dragon plays: its own model's. */
-    private Clips clips() {
-        return isWild() ? WILD_CLIPS : EYRIE_CLIPS;
+    /** The Eyrie Sovereign's ways (client/DragonPoser plays it): beats, cruising speed, and what it does for no reason. */
+    public static final DragonMotion.Nature SOVEREIGN = new DragonMotion.Nature(
+            2.0F, 1.45F, 16, 2.0F, java.util.List.of("look_about", "shift_feet", "tail_sweep", "yawn", "wing_stretch", "sniff", "preen", "shake", "scratch"), 7);
+    /** What it is told to do over whatever it is doing. */
+    private static final java.util.List<String> SOVEREIGN_CALLS = java.util.List.of("hurt", "flinch_left", "flinch_right", "shed_scale", "spit", "perch_roar", "replant",
+            "roar_air", "breath_air", "stagger", "stagger_air", "hesitate", "recoil");
+
+    static {
+        // so a test finds a clip missing from the file
+        DragonMotion.names(SOVEREIGN, SOVEREIGN_CALLS)
+                .forEach(n -> io.github.rowena151.endoverhaul.anim.Anims.name("cluster_dragon", n));
+    }
+
+    /** Client: one-shots not yet drawn. */
+    private final java.util.ArrayDeque<String> calls = new java.util.ArrayDeque<>();
+    /** Client: ticks {@link #calls} has waited to be drawn. */
+    private int waiting;
+    /** Client: the attack pose of the last tick. */
+    private int poseWas;
+    /** Client: its {@link #beat} and what it watched, as of the last tick. */
+    private DragonAttacks.Beat beatWas = DragonAttacks.Beat.NONE;
+    private int watchedWas = Gaze.NOTHING;
+
+    /** Client, each tick: the moves that belong to a change in what it is about. */
+    private void moveTick() {
+        var beat = beat();
+        if (beat != beatWas && beat == DragonAttacks.Beat.RECOIL) call("recoil");
+        if (beat != beatWas && beat == DragonAttacks.Beat.SIZE_UP) call("hesitate");
+        beatWas = beat;
+        int watched = entityData.get(WATCHING);
+        if (watched != watchedWas && stance() == DragonMotion.Stance.PERCH && watching() instanceof net.minecraft.world.entity.player.Player) call("notice");
+        watchedWas = watched;
+    }
+
+    public java.util.Queue<String> motionCalls() {
+        return calls;
+    }
+
+    /** Client: does {@code move} over what it is doing (forgotten if it is not drawn within a few ticks). */
+    private void call(String move) {
+        while (calls.size() >= 6) calls.poll();
+        calls.add(move);
+        if (move.equals("hurt")) calls.add(random.nextBoolean() ? "flinch_left" : "flinch_right");
+    }
+
+    /** What it is doing, for its body to show (both sides; drawn on the client by DragonPoser). */
+    public DragonMotion.Stance stance() {
+        if (isDeadOrDying()) return DragonMotion.Stance.DEATH;
+        if (rebornTicks() < REBORN_TICKS) return DragonMotion.Stance.REBORN;
+        if (entityData.get(WINDUP)) return DragonMotion.Stance.HANG;
+        switch (entityData.get(ATTACK_POSE)) {
+            case DragonAttacks.POSE_HOVER, DragonAttacks.POSE_SETTLE, DragonAttacks.POSE_ROAR, DragonAttacks.POSE_BREATH -> { return DragonMotion.Stance.HANG; }
+            case DragonAttacks.POSE_FLY -> { return DragonMotion.Stance.FLY; }
+            case DragonAttacks.POSE_DIVE -> { return DragonMotion.Stance.CHARGE; }
+            default -> {}
+        }
+        var phase = getPhaseManager().getCurrentPhase().getPhase();
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING_APPROACH
+                || phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING) return DragonMotion.Stance.HANG;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING) return DragonMotion.Stance.LAND;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF) return DragonMotion.Stance.TAKEOFF;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING)
+            return entityData.get(RESTING) ? mood() == DragonMood.REST_WATCH ? DragonMotion.Stance.REST_WATCH : DragonMotion.Stance.REST
+                    : wakeTicks > 0 ? DragonMotion.Stance.WAKE
+                    : switch (mood()) { case WARN -> DragonMotion.Stance.WARN; case FIGHTING -> DragonMotion.Stance.ALERT; default -> DragonMotion.Stance.PERCH; };
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_FLAMING) return DragonMotion.Stance.BREATH;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_ATTACKING) return DragonMotion.Stance.ROAR;
+        if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER) return DragonMotion.Stance.CHARGE;
+        return DragonMotion.Stance.FLY; // DYING too: on its last health it still has to fly home, and falls when that is gone
+    }
+
+    /** What its body shows this frame (client). */
+    public DragonMotion.Now motion(float partial) {
+        var stance = stance();
+        double x = getX() - xo, y = getY() - yo, z = getZ() - zo;
+        float turn = net.minecraft.util.Mth.wrapDegrees((float) (getLatencyPos(5, partial)[0] - getLatencyPos(10, partial)[0])) * 4; // over five ticks
+        float left = getHealth() / Math.max(1, getMaxHealth());
+        boolean flying = flyingPose();
+        return new DragonMotion.Now((tickCount % 96000 + partial) / 20F, getId() * 31 + 7, stance, (float) Math.sqrt(x * x + z * z) * 20,
+                (float) y * 20, flying ? turn : 0, gathered(partial), net.minecraft.util.Mth.clamp((0.35F - left) / 0.25F, 0, 1), healing(), flying,
+                stance == DragonMotion.Stance.DEATH ? (dragonDeathTime + partial) / 20F : Math.min(rebornTicks(), 100000) / 20F + partial / 20F,
+                io.github.rowena151.endoverhaul.anim.Anims.tourPose(this));
     }
 
     /** Game time the dragon was reborn on the Heart, or -1 (synced once): it rises from the Heart before it flies. */
@@ -140,18 +218,116 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (entityData.get(GATHERED) != step) entityData.set(GATHERED, step);
     }
 
+    // ---- its temper and its eyes (docs/05, "Its temper") ----
+
+    /** Its {@link DragonMood}, the attack under way (its ordinal, -1 none) and the id of what it looks at ({@link Gaze}); all synced. */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Byte> MOOD =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BYTE),
+            BEAT = net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BYTE),
+            PLAYING = net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BYTE);
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> WATCHING =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    /** Ticks between two looks around. */
+    private static final int LOOK_EVERY = 10;
+    private final Gaze gaze = new Gaze();
+    /** Server: game time someone was last near its perch, and of its last warning growl. */
+    private long companyAt = Long.MIN_VALUE / 2, warnedAt = Long.MIN_VALUE / 2;
+
+    @Override
+    protected net.minecraft.world.entity.ai.control.BodyRotationControl createBodyControl() {
+        return io.github.rowena151.endoverhaul.dragon.Gaze.body(this);
+    }
+
+    /** How it takes whoever is near (both sides). */
+    public DragonMood mood() {
+        return DragonMood.values()[entityData.get(MOOD)];
+    }
+
+    /** The attack under way, vanilla's strafe and charge too, or null (both sides). */
+    @org.jetbrains.annotations.Nullable
+    public DragonFightPlan.Attack attackPlaying() {
+        int i = entityData.get(PLAYING);
+        return i < 0 ? null : DragonFightPlan.Attack.values()[i];
+    }
+
+    /** What it does between two attacks now (both sides). */
+    public DragonAttacks.Beat beat() {
+        return DragonAttacks.Beat.values()[entityData.get(BEAT)];
+    }
+
+    /** What it looks at, or null (both sides). */
+    @org.jetbrains.annotations.Nullable
+    public net.minecraft.world.entity.Entity watching() {
+        int id = entityData.get(WATCHING);
+        return id == Gaze.NOTHING ? null : level().getEntity(id);
+    }
+
+    /** Server, each tick: what it is about, for the clients to show. */
+    private void moodTick(ServerLevel server) {
+        var now = windupLeft > 0 ? DragonFightPlan.Attack.LANE_CHARGE : attacks.playing();
+        byte playing = (byte) (now == null ? -1 : now.ordinal());
+        if (entityData.get(PLAYING) != playing) entityData.set(PLAYING, playing);
+        byte beat = (byte) attacks.beat().ordinal();
+        if (entityData.get(BEAT) != beat) entityData.set(BEAT, beat);
+        if (tickCount % LOOK_EVERY == 0) lookAround(server);
+        // vanilla's scan breathes on anyone within 20 blocks once it has run a second: a calm dragon only looks at them
+        if (calm() && getPhaseManager().getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan) scan.endoverhaul$setScanningTime(0);
+    }
+
+    /** Server: takes in who is near. Public for tests, which hold its other ticks. */
+    public void lookAround(ServerLevel server) {
+        long time = server.getGameTime();
+        var near = Gaze.noticed(this, io.github.rowena151.endoverhaul.config.DragonMoodConfig.WATCH.get());
+        boolean calm = calm(), curled = entityData.get(RESTING);
+        boolean perched = getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING;
+        DragonMood mood = DragonMood.of(calm, perched, curled, weather == io.github.rowena151.endoverhaul.weather.WeatherKind.HUSH,
+                near == null ? -1 : near.distanceTo(this), io.github.rowena151.endoverhaul.config.DragonMoodConfig.WARN.get());
+        if (mood == DragonMood.WARN || mood == DragonMood.REST_WATCH) {
+            // someone new: it gets up for a look at them; whoever comes close it stands over for as long as they stay
+            boolean fresh = time - companyAt > io.github.rowena151.endoverhaul.config.DragonMoodConfig.FORGET.i();
+            companyAt = time;
+            int up = mood == DragonMood.WARN ? 60 : fresh ? io.github.rowena151.endoverhaul.config.DragonMoodConfig.NOTICE.i() : 0;
+            if (up > 0 && !neverStirs) {
+                if (curled) stirNow(up);
+                else stirUntil = Math.max(stirUntil, time + up);
+            }
+            if (mood == DragonMood.WARN && time - warnedAt >= io.github.rowena151.endoverhaul.config.DragonMoodConfig.WARN_EVERY.i()) {
+                warnedAt = time;
+                if (!curled) playAction("perch_roar");
+                if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 4.0F, 0.75F);
+            }
+        } else if (near != null && mood == DragonMood.ALERT && perched) companyAt = time;
+        if (entityData.get(MOOD) != (byte) mood.ordinal()) entityData.set(MOOD, (byte) mood.ordinal());
+        var at = eyesOn(server, mood, near);
+        int id = at == null ? Gaze.NOTHING : at.getId();
+        if (entityData.get(WATCHING) != id) entityData.set(WATCHING, id);
+    }
+
+    /** What it has its eyes on: whom it fights or warns, else now one thing and now another. */
+    @org.jetbrains.annotations.Nullable
+    private net.minecraft.world.entity.Entity eyesOn(ServerLevel server, DragonMood mood, @org.jetbrains.annotations.Nullable net.minecraft.world.entity.player.Player near) {
+        if (isDeadOrDying() || isStaggered() || mood == DragonMood.ASLEEP || attacks.diving()) return gaze.fix(null);
+        if (mood == DragonMood.WARN || mood == DragonMood.REST_WATCH) return gaze.fix(near);
+        if (mood != DragonMood.FIGHTING) return gaze.glance(this, io.github.rowena151.endoverhaul.config.DragonMoodConfig.WATCH.get(), LOOK_EVERY);
+        var victim = attacks.victim();
+        if (victim != null && victim.isAlive() && victim.level() == server) return gaze.fix(victim);
+        net.minecraft.world.entity.player.Player best = null;
+        for (var p : server.players()) if (fighters.has(p.getUUID()) && p.isAlive() && (best == null || p.distanceToSqr(this) < best.distanceToSqr(this))) best = p;
+        return gaze.fix(best != null ? best : near);
+    }
+
     void setAttackPose(int pose) {
         if (entityData.get(ATTACK_POSE) != pose) entityData.set(ATTACK_POSE, pose);
     }
 
     /**
      * The phase of its fight: Tower Watch while a crystal on its towers stands, Unbound at or under
-     * {@code dragonAttacks.phase3Health}, the Hunt between. A wild dragon (no towers) is always hunting.
+     * {@code dragonAttacks.phase3Health}, the Hunt between; never one before what this fight has reached. A wild dragon (no towers) is always hunting.
      */
     public DragonFightPlan.Phase fightPhase() {
         if (isWild()) return DragonFightPlan.Phase.HUNT;
-        return DragonFightPlan.phase(crystalsAlive(), getHealth() / Math.max(1.0F, getMaxHealth()),
-                io.github.rowena151.endoverhaul.config.DragonAttackConfig.PHASE3.get());
+        return attacks.reached(DragonFightPlan.phase(crystalsAlive(), getHealth() / Math.max(1.0F, getMaxHealth()),
+                io.github.rowena151.endoverhaul.config.DragonAttackConfig.PHASE3.get()));
     }
 
     /** Hanging in the air before a charge (synced; the client plays charge_windup, then the charge). */
@@ -181,9 +357,9 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     private int waking;
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
 
-    /** The base animation for a fight phase (synced to clients by vanilla). */
+    /** The Ragwing's base animation for a fight phase (synced to clients by vanilla). */
     private software.bernie.geckolib.animation.RawAnimation forPhase() {
-        Clips c = clips();
+        Clips c = WILD_CLIPS;
         if (isDeadOrDying()) return c.death;
         String tour = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this); // dev only: null outside the tour
         if (tour != null) return software.bernie.geckolib.animation.RawAnimation.begin().thenLoop(c.name(tour));
@@ -231,16 +407,21 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 6, state -> state.setAndContinue(forPhase())));
+        // the Eyrie Sovereign is posed by DragonPoser: these are the Ragwing's
+        controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 6,
+                state -> isWild() ? state.setAndContinue(forPhase()) : software.bernie.geckolib.animation.PlayState.STOP));
         // Laid over any pose while an End Crystal's beam heals it: the heart plates open and the chest pulses.
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "heal", 6,
-                state -> healing() ? state.setAndContinue(clips().heal) : software.bernie.geckolib.animation.PlayState.STOP));
-        var action = new software.bernie.geckolib.animation.AnimationController<>(this, ACTION, 3,
-                state -> software.bernie.geckolib.animation.PlayState.STOP);
-        for (String a : ACTIONS) {
-            action.triggerableAnim(a, RawAnimation.begin().thenPlay(EYRIE_CLIPS.name(a)));
-            action.triggerableAnim(WILD_ACTION + a, RawAnimation.begin().thenPlay(WILD_CLIPS.name(a)));
-        }
+                state -> isWild() && healing() ? state.setAndContinue(WILD_CLIPS.heal) : software.bernie.geckolib.animation.PlayState.STOP));
+        var action = new software.bernie.geckolib.animation.AnimationController<>(this, ACTION, 3, state -> software.bernie.geckolib.animation.PlayState.STOP) {
+            @Override
+            public boolean tryTriggerAnimation(String anim) {
+                if (isWild()) return super.tryTriggerAnimation(anim);
+                if (level().isClientSide) call(anim);
+                return true;
+            }
+        };
+        for (String a : ACTIONS) action.triggerableAnim(a, RawAnimation.begin().thenPlay(WILD_CLIPS.name(a)));
         controllers.add(action);
     }
 
@@ -263,6 +444,10 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         builder.define(BOUND, false);
         builder.define(ATTACK_POSE, 0);
         builder.define(GATHERED, (byte) 0);
+        builder.define(MOOD, (byte) DragonMood.ALERT.ordinal());
+        builder.define(PLAYING, (byte) -1);
+        builder.define(BEAT, (byte) 0);
+        builder.define(WATCHING, Gaze.NOTHING);
     }
 
     @Override
@@ -286,13 +471,16 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
 
     /** Plays a one-shot (hurt, shed_scale, spit, perch_roar, replant) on every watching client. */
     public void playAction(String anim) {
-        if (!level().isClientSide && !isDeadOrDying()) triggerAnim(ACTION, isWild() ? WILD_ACTION + anim : anim);
+        if (!level().isClientSide && !isDeadOrDying()) triggerAnim(ACTION, anim);
     }
 
     @Override
     protected boolean reallyHurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         boolean hurt = super.reallyHurt(source, amount);
-        if (hurt) playAction("hurt");
+        if (hurt) {
+            playAction("hurt");
+            if (!level().isClientSide) attacks.battered(amount, source.getSourcePosition());
+        }
         return hurt;
     }
     private CellPos cell = new CellPos(0, 0);
@@ -313,6 +501,15 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     /** Client: how far the model is lowered (blocks), eased between flight (the flight animations lift the body) and
      *  standing poses so a phase change never jumps. */
     private float drop, dropO;
+    /** Client: how much the renderer pitches it by its climb: little where it hangs, or it would tip onto its back. */
+    private float levelling = 1, levellingO = 1;
+
+    public float levelling(float partial) {
+        return net.minecraft.util.Mth.lerp(partial, levellingO, levelling);
+    }
+
+    /** Client: ticks into its takeoff. */
+    private int springing;
     /** Blocks the standing model is lowered in flight, so its body (lifted by the flight animations) meets the hitbox. */
     public static final float DROP = 4.5F;
 
@@ -706,8 +903,22 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         super.tick();
         if (level().isClientSide) {
             dropO = drop;
+            levellingO = levelling;
+            levelling += ((stance() == DragonMotion.Stance.HANG ? 0.25F : 1) - levelling) * 0.12F;
             float target = flyingPose() ? DROP : 0.0F;
-            drop += (target - drop) * 0.12F; // about a second and a half from standing to flight, as land and takeoff run
+            // up with the spring of takeoff (0.6 s in), down in time for land's feet to take the ground
+            boolean crouched = !isWild() && stance() == DragonMotion.Stance.TAKEOFF && ++springing < 11;
+            if (stance() != DragonMotion.Stance.TAKEOFF) springing = 0;
+            if (!crouched) drop += (target - drop) * (target == 0 && !isWild() ? 0.2F : 0.12F);
+            int posed = entityData.get(ATTACK_POSE);
+            if (posed != poseWas && !isWild()) {
+                if (posed == DragonAttacks.POSE_ROAR) call("roar_air");
+                else if (posed == DragonAttacks.POSE_BREATH) call("breath_air");
+            }
+            poseWas = posed;
+            if (!isWild()) moveTick();
+            waiting = calls.isEmpty() ? 0 : waiting + 1;
+            if (waiting > 5) calls.clear(); // nobody was looking
             bank = flyingPose() && !isDeadOrDying() ? DragonFlight.bank(bank, net.minecraft.util.Mth.wrapDegrees(
                     (float) (getLatencyPos(5, 1.0F)[0] - getLatencyPos(10, 1.0F)[0]))) : 0;
             rollScaleO = rollScale;
@@ -734,7 +945,12 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             }
             if (tickCount % 20 == 0) restCycle();
             if (!isNoAi()) flightTick();
+            if (!isNoAi() && level() instanceof ServerLevel server) moodTick(server);
+            yHeadRot = getYRot(); // vanilla's takeoff and fireball read where its head points
         }
+        // its body is drawn at the heading it had a moment ago, and a dragon's heading points out behind it
+        if (level().isClientSide && !isDeadOrDying()) Gaze.turn(this, isWild() && mood() == DragonMood.REST_WATCH ? Gaze.NOTHING : entityData.get(WATCHING), // the Ragwing has no clip yet for curled up with its head up
+                     (float) getLatencyPos(7, 1.0F)[0] + 180.0F, head.position().with(net.minecraft.core.Direction.Axis.Y, flyingPose() ? head.getY(0.5) : getY() + Gaze.STANDING * (entityData.get(RESTING) ? 0.5 : 1) * renderScale()));
     }
 
     /** Client: the bank pose playing now (-1 left, 0 none, 1 right): only soaring or strafing bank. */
@@ -1039,6 +1255,11 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         }
     }
 
+    /** Its last fighter is dead: it has nothing left to be angry at, and goes home. */
+    public void standDown() {
+        provokedUntil = level().getGameTime();
+    }
+
     /**
      * A calm dragon sits on its perch for {@code eyrie.sitMin..MaxTicks}, gets up quietly and flies its circle for
      * {@code eyrie.flightMin..MaxTicks} (a patrol, if one is due, comes first), then lands and sits again.
@@ -1047,6 +1268,13 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase<?> phase) {
         long now = level().getGameTime();
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING) {
+            if (now < stirUntil && (weather == io.github.rowena151.endoverhaul.weather.WeatherKind.DRAGON_STORM || calmTurnAt != 0 && now >= calmTurnAt)) {
+                // its flight is due, or a storm calls it up, whoever it is standing over
+                stirUntil = 0;
+                calmTurnAt = Math.max(1, now);
+                calmGetUp(phases);
+                return;
+            }
             if (now < stirUntil) {
                 // Up and about on its perch (the client plays its perch idles); now and then a roar at the sky.
                 if (phases.getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan) scan.endoverhaul$setScanningTime(0);
@@ -1953,7 +2181,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             hover.endoverhaul$setTargetLocation(new Vec3(getX(), getY() - io.github.rowena151.endoverhaul.config.DragonCollisionConfig.staggerDrop(), getZ()));
         Vec3 back = heading.lengthSqr() > 1.0E-6 ? heading.normalize().scale(-0.4) : Vec3.ZERO;
         setDeltaMovement(back.x, -0.1, back.z);
-        playAction("hurt");
+        playAction(isWild() ? "hurt" : "stagger_air");
         if (!isSilent()) {
             playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_HURT.get(), 6.0F, 0.85F);
             playSound(net.minecraft.sounds.SoundEvents.ANVIL_LAND, 3.0F, 0.5F);
@@ -2125,6 +2353,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         tag.putInt("AgeStep", ageStep());
         if (slayer != null) tag.putUUID("Slayer", slayer);
         fighters.save(tag);
+        if (attacks.rank() >= 0) tag.putInt("FightRank", attacks.rank());
         if (fightSize > 1) tag.putInt("FightSize", fightSize); // its health modifier is saved with its attributes
         if (entityData.get(RESTING)) tag.putBoolean("Resting", true);
         if (arriving) tag.putBoolean("Arriving", true);
@@ -2154,6 +2383,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (p.length == 3) setFightOrigin(new BlockPos(p[0], p[1], p[2]));
         if (tag.hasUUID("Slayer")) slayer = tag.getUUID("Slayer");
         fighters.load(tag);
+        if (tag.contains("FightRank")) attacks.loadRank(tag.getInt("FightRank"));
         fightSize = Math.max(1, tag.getInt("FightSize"));
         if (tag.contains("LastHealSpill")) lastHealSpill = tag.getLong("LastHealSpill");
         if (tag.getLong("ProvokedFor") > 0) provokedUntil = level().getGameTime() + tag.getLong("ProvokedFor");

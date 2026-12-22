@@ -64,7 +64,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 final class PlayTour {
     private PlayTour() {}
 
-    private enum Bot { OFF, STAND, WANDER, FIGHT, CLIMB, GLIDE, HUNT }
+    private enum Bot { OFF, STAND, WANDER, FIGHT, CLIMB, GLIDE, HUNT, LISTEN }
 
     private static final String END = "execute in minecraft:the_end run ";
     private static final int FRAME_EVERY = 4;
@@ -158,7 +158,14 @@ final class PlayTour {
                 case "keeper", "keeper2", "keeper3" ->
                         scene(sink, scene, () -> keeper(ax, az, name.equals("keeper2") ? 1 : name.equals("keeper3") ? 2 : 0), 1700, Bot.HUNT);
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
+                // the sky's dungeons, their Trial Cores started as the bot comes in
+                case "aerie", "observatory" -> scene(sink, scene, () -> skyTrial(name.equals("aerie"), c), 4800, Bot.HUNT);
                 default -> {
+                    // beside one creature, or a herd of eight, for half a minute, to hear what it sounds like: mob_scutter, herd_scutter
+                    if (scene.startsWith("mob_") || scene.startsWith("herd_")) {
+                        listen(sink, scene, ax, az);
+                        break;
+                    }
                     // an arena of each kind, its Trial Core started as the bot comes in: trial_chain_forge ...
                     ArenaStyle style = null;
                     for (ArenaStyle a : ArenaStyle.values()) if (name.equals("trial_" + a.name().toLowerCase(java.util.Locale.ROOT))) style = a;
@@ -212,6 +219,49 @@ final class PlayTour {
             bot = how;
         });
         sink.add("play-" + scene + "-cut", List.of(), 10, PlayTour::cut);
+    }
+
+    /** What {@link Bot#LISTEN} stands beside. */
+    private static final List<Mob> company = new ArrayList<>();
+
+    private static void listen(VisualPassTour.Sink sink, String scene, int ax, int az) {
+        String creature = scene.substring(scene.indexOf('_') + 1);
+        var type = BuiltInRegistries.ENTITY_TYPE.stream().filter(t -> {
+            var id = BuiltInRegistries.ENTITY_TYPE.getKey(t);
+            return id.getNamespace().equals(EndOverhaul.MODID) && io.github.rowena151.endoverhaul.sound.SmallTable.creature(id.getPath(), false).equals(creature);
+        }).findFirst().orElseThrow(() -> new IllegalArgumentException("no creature " + creature));
+        sink.add("play-" + scene + "-place", List.of("gamemode spectator @s", "clear @s", "gamerule doMobSpawning false", "stopsound @s"), 60, () -> {
+            cut();
+            stand(ax - 45.5, az - 7.5); // open ground, off the arrival court
+            onClient(() -> Minecraft.getInstance().options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MUSIC).set(0.0));
+        });
+        sink.add("play-" + scene + "-start", List.of("gamemode creative @s"), 560, () -> {
+            var p = player();
+            alone(p);
+            for (int i = 0; i < (scene.startsWith("herd_") ? 8 : 1); i++) {
+                if (!(type.create(end) instanceof Mob m)) return;
+                double far = 3 + m.getBbWidth() / 2 + i / 3 * 2;
+                m.moveTo(p.getX() + (i % 3) * 2, p.getY() + 0.1, p.getZ() + far, 180, 0);
+                m.setPersistenceRequired();
+                end.addFreshEntity(m);
+                company.add(m);
+            }
+            roll(scene);
+            note("CLOCK", Long.toString(System.currentTimeMillis())); // to find the scene in PLAY_AUDIO's recording
+            bot = Bot.LISTEN;
+        });
+        sink.add("play-" + scene + "-cut", List.of(), 10, () -> {
+            cut();
+            company.forEach(Entity::discard);
+            company.clear();
+            end.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(true, server);
+            onClient(() -> Minecraft.getInstance().options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MUSIC).set(1.0));
+        });
+    }
+
+    /** No other creature near, so what is heard is the company's. */
+    private static void alone(ServerPlayer p) {
+        for (Mob m : end.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(48))) if (!company.contains(m)) m.discard();
     }
 
     private static ServerPlayer player() {
@@ -313,6 +363,31 @@ final class PlayTour {
                         }
         }
         EndOverhaul.LOGGER.warn("PLAY no {} arena", style);
+    }
+
+    /** In the Elder Aerie over the spawn Eyrie, or in the nearest Starward Observatory, a few steps from its Trial Core. */
+    private static void skyTrial(boolean aerie, Cluster c) {
+        var lat = EndLattice.get(server);
+        var p = io.github.rowena151.endoverhaul.config.SkyConfig.layout();
+        int[] at = null;
+        if (aerie) {
+            var a = io.github.rowena151.endoverhaul.skylayer.SkyLayout.roost(lat, p, c).aerie();
+            if (a != null) at = a.core();
+        } else
+            for (int i = -6; i <= 6; i++)
+                for (int j = -6; j <= 6; j++) {
+                    var h = io.github.rowena151.endoverhaul.skylayer.SkyLayout.halo(lat, p, i, j);
+                    var o = h == null ? null : io.github.rowena151.endoverhaul.skylayer.SkyObservatory.at(p.observatory(), h);
+                    if (o != null && (at == null || Math.hypot(o.x(), o.z()) < Math.hypot(at[0], at[2]))) at = o.core();
+                }
+        if (at == null) {
+            EndOverhaul.LOGGER.warn("PLAY no such dungeon in the sky");
+            return;
+        }
+        for (int cx = -3; cx <= 3; cx++) for (int cz = -3; cz <= 3; cz++) end.getChunk((at[0] >> 4) + cx, (at[2] >> 4) + cz);
+        BlockPos core0 = new BlockPos(at[0], at[1], at[2]);
+        if (end.getBlockEntity(core0) instanceof TrialCoreBlockEntity t) core = t;
+        beside(core0, 5);
     }
 
     /** Beside the nearest structure of this name (ours, or the End's own such as end_city), to walk about it; false if there is none. */
@@ -497,12 +572,20 @@ final class PlayTour {
         double vol = file == null ? 0 : s.getVolume();
         double reach = file == null ? 0 : Math.max(vol, 1) * file.getAttenuationDistance();
         String how = s.getAttenuation() == SoundInstance.Attenuation.NONE || d <= reach ? "heard" : "too far";
-        note("SOUND", String.format("%s %s vol %.2f pitch %.2f dist %.0f %s", s.getLocation(), s.getSource().getName(), vol, file == null ? 0 : s.getPitch(), d, how));
+        note("SOUND", String.format("%s %s vol %.2f pitch %.2f dist %.0f %s at %.1f %.1f %.1f", s.getLocation(), s.getSource().getName(), vol, file == null ? 0 : s.getPitch(), d, how, s.getX(), s.getY(), s.getZ()));
     }
 
     /** The dragon's attack, phase and health, whenever they change. */
     private static void dragonTick() {
         if (log == null) return;
+        if (bot == Bot.LISTEN && end.getGameTime() % 10 == 0) {
+            alone(player());
+            for (Mob m : company) { // one that wanders or flies off is brought back
+                Vec3 by = player().position();
+                double far = 3 + m.getBbWidth() / 2;
+                if (m.isAlive() && m.position().distanceTo(by) > far + 6) m.teleportTo(by.x, by.y + 0.1, by.z + far);
+            }
+        }
         threat = careful ? winding(player()) : null;
         blow(player());
         if (core != null) {
@@ -615,6 +698,13 @@ final class PlayTour {
             case HUNT -> hunt(mc, me);
             case CLIMB -> climb(mc, me);
             case GLIDE -> glide(mc, me);
+            case LISTEN -> {
+                for (Entity e : mc.level.entitiesForRendering())
+                    if (e instanceof Mob) {
+                        look(me, e.getBoundingBox().getCenter(), 0.1F);
+                        break;
+                    }
+            }
             default -> {}
         }
     }
@@ -688,7 +778,7 @@ final class PlayTour {
         }
         Mob foe = null;
         for (Entity e : mc.level.entitiesForRendering())
-            if (e instanceof Mob m && m.isAlive() && (m instanceof Enemy || m.isAggressive()) && !(m instanceof net.minecraft.world.entity.monster.EnderMan && !m.isAggressive())
+            if (e instanceof Mob m && m.isAlive() && (m instanceof Enemy || m.isAggressive() || angry(m)) && !(m instanceof net.minecraft.world.entity.monster.EnderMan && !m.isAggressive())
                     && m.distanceTo(me) < 24 && Math.abs(m.getY() - me.getY()) < 6 && (foe == null || m.distanceTo(me) < foe.distanceTo(me))) foe = m;
         if (foe != null && detour > 0) {
             detour--;
@@ -711,7 +801,7 @@ final class PlayTour {
             // it can't be walked to (up a ledge, over a drop): three arrows, then it tries to walk again
             if (unreached > 115) unreached = 0;
             unreached = foe.distanceTo(me) > 3.5 && me.position().distanceToSqr(me.xo, me.yo, me.zo) < 0.001 ? unreached + 1 : Math.max(0, unreached - 4);
-            if (unreached > 40) shootAt(mc, me, foe.getBoundingBox().getCenter());
+            if (unreached > 40 || angry(foe) && foe.distanceTo(me) > 5) shootAt(mc, me, foe.getBoundingBox().getCenter());
             else swing(mc, me, foe);
             return;
         }
@@ -721,6 +811,11 @@ final class PlayTour {
         else if (headingTicks-- <= 0) turn(me, me.getRandom().nextFloat() * 120 - 60, 60);
         walk(mc, me, heading);
         aim(me, heading, 6, 0.15F);
+    }
+
+    /** An angered Wyrm is no monster and never says it is aggressive; it is shot at until it dives within reach. */
+    private static boolean angry(Mob m) {
+        return m instanceof io.github.rowena151.endoverhaul.entity.Wyrm w && w.state() == io.github.rowena151.endoverhaul.entity.Wyrm.STATE_ANGRY;
     }
 
     /** The nearest hostile that is after the player or has just hurt it. */

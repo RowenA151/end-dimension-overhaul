@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.gametest;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.chain.ChainShot;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
+import io.github.rowena151.endoverhaul.dragon.DragonAttacks;
 import io.github.rowena151.endoverhaul.dragon.DragonFightPlan.Attack;
 import io.github.rowena151.endoverhaul.dragon.DragonFightPlan.Phase;
 import io.github.rowena151.endoverhaul.registry.ModDragon;
@@ -308,6 +309,119 @@ public final class DragonAttackGameTests {
             h.assertTrue(next[0] == Attack.STARFALL_DIVE, "phase 3 opened with " + next[0]);
             done(h, d, p);
         });
+    }
+
+    /** A heavy blow between two attacks throws it off its line, a light one does not, and it hurts nobody as it shakes itself. */
+    @GameTest(template = "empty27", timeoutTicks = 160)
+    public static void aHeavyBlowThrowsItOffItsLine(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));
+        ServerPlayer p = player(h, new Vec3(5.5, 1, 5.5));
+        d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+        d.provoke();
+        d.hurt(d.head, d.damageSources().playerAttack(p), 2);
+        d.attacks().tickForTests(h.getLevel());
+        h.assertFalse(d.attacks().beat() == DragonAttacks.Beat.RECOIL, "a scratch threw it");
+        d.attacks().abort();
+        d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+        d.attacks().readyNow(); // the first tick may have begun a strafe, and no blow cuts one short
+        d.invulnerableTime = 0;
+        d.hurt(d.head, d.damageSources().playerAttack(p), 20);
+        d.attacks().tickForTests(h.getLevel());
+        h.assertTrue(d.attacks().beat() == DragonAttacks.Beat.RECOIL, "20 damage left it in " + d.attacks().beat() + ", " + d.attacks().playing());
+        h.onEachTick(() -> {
+            if (d.attacks().beat() != DragonAttacks.Beat.RECOIL) return;
+            h.assertTrue(d.attacks().struckForTests().isEmpty(), "shaking itself it hurt someone");
+            d.attacks().tickForTests(h.getLevel());
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(d.attacks().beat() == DragonAttacks.Beat.NONE && d.getPhaseManager().getCurrentPhase().getPhase() == EnderDragonPhase.HOLDING_PATTERN, "it never flew on");
+            done(h, d, p);
+        });
+    }
+
+    /** It sizes someone up, its eyes on them and hurting nobody, then goes for them (or, now and then, thinks better of it). */
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void itGoesForWhomItSizedUp(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));
+        ServerPlayer p = player(h, new Vec3(5.5, 1, 5.5)), other = player(h, new Vec3(20.5, 1, 20.5));
+        d.provoke();
+        d.fighters().attackedBy(p);
+        d.fighters().attackedBy(other);
+        d.attacks().beatForTests(DragonAttacks.Beat.SIZE_UP, p);
+        d.lookAround(h.getLevel());
+        h.assertTrue(d.watching() == p, "sizing one up, it looks at " + d.watching());
+        h.onEachTick(() -> {
+            if (d.attacks().beat() != DragonAttacks.Beat.SIZE_UP) return;
+            h.assertTrue(d.attacks().struckForTests().isEmpty(), "sizing someone up hurt them");
+            d.attacks().tickForTests(h.getLevel());
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(d.attacks().beat() == DragonAttacks.Beat.NONE, "it hangs there still");
+            if (d.attacks().chosenForTests() != null) { // no second thoughts
+                d.attacks().tickForTests(h.getLevel()); // its first phase begins, or its attack does
+                if (d.attacks().current() == null) d.attacks().tickForTests(h.getLevel());
+                h.assertTrue(d.attacks().current() == null || d.attacks().victimForTests() == p, "it went for someone else");
+            }
+            done(h, d, p, other);
+        });
+    }
+
+    /** It roars over someone it killed and fights on while another fighter lives; with the last of them dead it goes home. */
+    @GameTest(template = "empty27", timeoutTicks = 400)
+    public static void itRoarsOverItsKillsAndGoesHomeAfterTheLast(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(13.5, 13, 13.5));
+        ServerPlayer first = player(h, new Vec3(13.5, 1, 13.5)), last = player(h, new Vec3(5.5, 1, 5.5));
+        d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+        d.provoke();
+        d.fighters().attackedBy(first);
+        d.fighters().attackedBy(last);
+        ServerPlayer[] dying = {first};
+        killedBy(d, first);
+        h.onEachTick(() -> {
+            var beat = d.attacks().beat();
+            if (dying[0] == null) return;
+            d.attacks().tickForTests(h.getLevel());
+            if (beat != DragonAttacks.Beat.GLOAT || d.attacks().beat() == DragonAttacks.Beat.GLOAT) return;
+            if (dying[0] == first) { // roared over the first
+                h.assertFalse(d.calm(), "it went home with someone still fighting it");
+                d.attacks().abort();
+                d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+                killedBy(d, last);
+                dying[0] = last;
+            } else dying[0] = null;
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(dying[0] == null, "it has not roared over " + (dying[0] == first ? "the first" : "the last") + ": " + d.attacks().beat());
+            h.assertTrue(d.calm(), "with nobody left to fight it is still angry");
+            done(h, d, first, last);
+        });
+    }
+
+    private static void killedBy(ClusterDragon d, ServerPlayer p) {
+        p.setLastHurtByMob(d);
+        p.setHealth(0);
+    }
+
+    /** Healed above the share its last phase begins at, it stays in that phase. */
+    @GameTest(template = "empty27", timeoutTicks = 60)
+    public static void aHealedDragonDoesNotGoBackAPhase(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));
+        ServerPlayer p = player(h, new Vec3(5.5, 1, 5.5));
+        d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+        d.provoke();
+        d.setHealth(d.getMaxHealth() * 0.3F);
+        d.attacks().readyNow();
+        d.attacks().tickForTests(h.getLevel());
+        d.setHealth(d.getMaxHealth() * 0.6F);
+        h.assertTrue(d.fightPhase() == Phase.UNBOUND, "healed, it went back to " + d.fightPhase());
+        var tag = new net.minecraft.nbt.CompoundTag();
+        d.addAdditionalSaveData(tag);
+        ClusterDragon again = dragon(h, new Vec3(13.5, 10, 13.5));
+        again.readAdditionalSaveData(tag);
+        again.setHealth(again.getMaxHealth() * 0.6F);
+        h.assertTrue(again.fightPhase() == Phase.UNBOUND, "saved and loaded, it went back to " + again.fightPhase());
+        again.discard();
+        done(h, d, p);
     }
 
     /**
