@@ -655,6 +655,28 @@ def offering(t):
     return p
 
 
+def bow(t):
+    """A greeting (1.9 s): a small lift, then it folds slowly from the hips, one long hand drawn to its chest and the
+    other swept back, the head going down last; held, and up again, the head last."""
+    p = {}
+    lift = math.exp(-((t - 0.16) / 0.1) ** 2)
+    down = arrive(t, 0.2, 0.75, 0.05) * (1 - sst(1.15, 1.75, t))
+    head = arrive(t, 0.32, 0.88, 0.06) * (1 - sst(1.28, 1.88, t))
+    rot(p, "torso", 24 * down - 3 * lift, 0, 0)
+    rot(p, "chest", 14 * down - 3 * lift, 0, 0)
+    rot(p, "neck", 8 * head, 0, 0)
+    rot(p, "head", 22 * head - 6 * lift, 0, 0)
+    rot(p, "upper_arm_right", -34 * down, 0, -10 * down)
+    rot(p, "forearm_right", -96 * down, -28 * down, 0)
+    rot(p, "hand_right", -8 * down, 0, 0)
+    rot(p, "upper_arm_left", 26 * down, 0, -16 * down)
+    rot(p, "forearm_left", -12 * down, 0, 0)
+    rot(p, "halo", 14 * down, 0, 0)
+    for i, h in enumerate(HALOS):
+        pos(p, h, 0, 1.0 * lift - 1.2 * head, 0)
+    return p
+
+
 def flicker(t):
     """It slips out of phase for a moment: three jolts sideways (each a little smaller), squashed thin, the halo shards
     scattering, then it snaps back whole."""
@@ -775,6 +797,7 @@ def main():
         c[name] = clip(2.6, lambda t, k=k: walk_pose(t, k), steps=52)
     c["mourn"] = clip(6.0, mourn)
     c["offering"] = clip(3.4, offering, loop=False, fps=20)
+    c["bow"] = clip(1.9, bow, loop=False, fps=24)
     c["flicker"] = clip(0.7, flicker, loop=False, fps=40)
     c["hurt"] = clip(0.5, hurt, loop=False, fps=40)
     c["attack"] = clip(1.3, attack, loop=False, fps=30)

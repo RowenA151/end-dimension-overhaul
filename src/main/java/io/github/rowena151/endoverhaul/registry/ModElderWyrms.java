@@ -22,7 +22,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** The Elder Wyrm (docs/19): the ridable Wyrm of old living domains, its egg and the Breathbloom on a Stick that steers it. */
+/** The Elder Wyrm (docs/19): the ridable Wyrm of old living domains, its egg and the Breathbloom on a Stick that spurs it. */
 public final class ModElderWyrms {
     private ModElderWyrms() {}
 
@@ -40,7 +40,7 @@ public final class ModElderWyrms {
                 }
             });
 
-    /** Steers a tamed Elder Wyrm; used, spurs it (100 uses, as the Chorus Fruit on a Stick). */
+    /** Used by its rider, spurs a tamed Elder Wyrm (100 uses, as the Chorus Fruit on a Stick). */
     public static final DeferredItem<BreathbloomOnAStickItem> BREATHBLOOM_ON_A_STICK = ITEMS.register("breathbloom_on_a_stick",
             () -> new BreathbloomOnAStickItem(new Item.Properties().durability(100)));
 

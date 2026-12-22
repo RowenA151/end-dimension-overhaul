@@ -72,4 +72,9 @@ public class DriftvinePlantBlock extends GrowingPlantBodyBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         return Driftvine.pick(player, state, level, pos);
     }
+
+    @Override
+    protected void entityInside(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.Entity entity) {
+        io.github.rowena151.endoverhaul.registry.ModGrowth.stir(level, pos, entity, io.github.rowena151.endoverhaul.registry.ModGrowth.PALE_BLUE);
+    }
 }

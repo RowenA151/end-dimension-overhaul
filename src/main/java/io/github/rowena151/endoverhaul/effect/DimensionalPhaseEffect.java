@@ -75,7 +75,7 @@ public class DimensionalPhaseEffect extends InstantenousMobEffect {
         if (to == null) return fizzle(from, entity);
         var transition = PositionalTravel.to(basis, to, entity, at, charge);
         if (transition.isEmpty()) return false;
-        from.sendParticles(ParticleTypes.REVERSE_PORTAL, entity.getX(), entity.getY() + 1, entity.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+        from.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), entity.getX(), entity.getY() + 1, entity.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
         from.playSound(null, entity.blockPosition(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.7F);
         // The jump's residue can leave an Endermite behind (bestiary sphere 2).
         if (entity instanceof net.minecraft.world.entity.player.Player)
@@ -84,7 +84,7 @@ public class DimensionalPhaseEffect extends InstantenousMobEffect {
         server.tell(new TickTask(server.getTickCount(), () -> {
             Entity moved = entity.changeDimension(transition.get());
             if (moved != null && moved.level() instanceof ServerLevel l) {
-                l.sendParticles(ParticleTypes.REVERSE_PORTAL, moved.getX(), moved.getY() + 1, moved.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+                l.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), moved.getX(), moved.getY() + 1, moved.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
                 l.playSound(null, moved.blockPosition(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.9F);
             }
         }));
@@ -104,13 +104,13 @@ public class DimensionalPhaseEffect extends InstantenousMobEffect {
         float yaw = (float) Math.toDegrees(Math.atan2(-(x + 0.5 - (land.getX() + 0.5)), z + 0.5 - (land.getZ() + 0.5)));
         var transition = new net.minecraft.world.level.portal.DimensionTransition(end, Vec3.atBottomCenterOf(land), Vec3.ZERO,
                 land.getX() == x && land.getZ() == z ? p.getYRot() : yaw, p.getXRot(), net.minecraft.world.level.portal.DimensionTransition.PLACE_PORTAL_TICKET);
-        from.sendParticles(ParticleTypes.REVERSE_PORTAL, p.getX(), p.getY() + 1, p.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+        from.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), p.getX(), p.getY() + 1, p.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
         from.playSound(null, p.blockPosition(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.7F);
         io.github.rowena151.endoverhaul.mite.Endermites.residue(from, p.blockPosition(), EndOverhaulConfig.mitePotionChance());
         server.tell(new TickTask(server.getTickCount(), () -> {
             Entity moved = p.changeDimension(transition);
             if (moved != null && moved.level() instanceof ServerLevel l) {
-                l.sendParticles(ParticleTypes.REVERSE_PORTAL, moved.getX(), moved.getY() + 1, moved.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+                l.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), moved.getX(), moved.getY() + 1, moved.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
                 l.playSound(null, moved.blockPosition(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.2F);
             }
         }));

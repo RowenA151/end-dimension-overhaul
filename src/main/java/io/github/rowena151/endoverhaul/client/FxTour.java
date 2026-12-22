@@ -26,7 +26,7 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
  * distance. {@code fx-atk[-name]}: each dragon attack on a big End Stone stage, stopped with {@code tick freeze} late in
  * its warning and again as it strikes, each seen from the ground beside it and from a little way up. {@code fx-far}: the
  * dragon's body against the sky, the land and the void at 40, 80 and 120 blocks. {@code fx-mark}: every
- * shape {@code telegraph/Telegraph} draws, half filled and as it lands, from beside it and from far off.
+ * shape {@code telegraph/Telegraph} draws, half filled and as it lands, from beside it and from far off. {@code fx-glow}: the void's blocks and bursts.
  */
 final class FxTour {
     private FxTour() {}
@@ -70,6 +70,7 @@ final class FxTour {
         if (onlys.stream().anyMatch(o -> "fx-atk".startsWith(o) || o.startsWith("fx-atk"))) attacks(onlys, sink);
         if (onlys.stream().anyMatch("fx-far"::startsWith)) far(sink);
         if (onlys.stream().anyMatch("fx-mark"::startsWith)) marks(sink);
+        if (onlys.stream().anyMatch("fx-glow"::startsWith)) glows(sink);
         sink.add("fx-done", List.of("tick unfreeze", END + "kill @e[tag=fx]"), 5, null);
     }
 
@@ -182,6 +183,56 @@ final class FxTour {
             sink.add(n + "-eye", List.of(), 12, null);
             sink.add(n + "-up", List.of(), 12, () -> see(SPOT.add(-14, 12, -20), SPOT.add(4, 0, 0)));
             sink.add(n + "-far", List.of(), 12, () -> see(SPOT.add(-32, 1.62, -32), SPOT.add(2, 0, 0)));
+        }
+    }
+
+    /** The void's blocks and bursts in a row: Void Altar, Chain Post, full Void Wells, a Rift Gate; then vanilla's mote beside ours. */
+    private static void glows(VisualPassTour.Sink sink) {
+        sink.add("fx-glow-set", List.of("tick unfreeze"), 100, () -> {
+            clear();
+            var lv = end();
+            String[] row = {"void_altar", "chain_post", "void_well"};
+            for (int i = 0; i < row.length; i++) {
+                BlockState s = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(EndOverhaul.id(row[i])).defaultBlockState();
+                if (s.hasProperty(io.github.rowena151.endoverhaul.block.VoidWellBlock.FULL)) s = s.setValue(io.github.rowena151.endoverhaul.block.VoidWellBlock.FULL, true);
+                BlockPos at = BlockPos.containing(SPOT).offset(-9 + i * 4, 0, 0);
+                lv.setBlock(at, s, 3);
+                if (i == 2) for (int k = 1; k < 4; k++) lv.setBlock(at.offset(k % 2, 0, k / 2), s, 3);
+            }
+            FirstSightTour.pair(lv, BlockPos.containing(SPOT).offset(4, 0, 0), lv, BlockPos.containing(SPOT).offset(8, 0, 0), "fx-glow");
+            see(SPOT.add(-1, 1.62, -8), SPOT.add(-1, 1, 0));
+        });
+        sink.add("fx-glow-near", List.of(), 30, null);
+        sink.add("fx-glow-far", List.of(), 40, () -> see(SPOT.add(-1, 1.62, -20), SPOT.add(-1, 1, 0)));
+        // a tower crystal's wind-up at a flier (ChainWard's own line)
+        sink.add("fx-glow-ward-set", List.of(), 40, () -> {
+            var c = new net.minecraft.world.entity.boss.enderdragon.EndCrystal(end(), SPOT.x + 12, SPOT.y + 14, SPOT.z);
+            var stand = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(end());
+            stand.moveTo(SPOT.x - 8, SPOT.y + 17, SPOT.z - 4, 90, 0);
+            stand.setNoGravity(true);
+            for (Entity e : List.of(c, stand)) {
+                e.addTag("fx");
+                end().addFreshEntity(e);
+            }
+            see(SPOT.add(0, 1.62, -22), SPOT.add(2, 13, 0));
+        });
+        sink.add("fx-glow-ward", List.of(), 16, () -> {
+            Entity c = null, t = null;
+            for (Entity e : end().getAllEntities()) {
+                if (!e.getTags().contains("fx")) continue;
+                if (e instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal) c = e;
+                else t = e;
+            }
+            if (c != null && t != null) Telegraph.beam(end(), c, c.position().add(0, 1, 0), t, io.github.rowena151.endoverhaul.config.ChainConfig.crystalWardAimWidth(), Telegraph.GOLD, 20);
+        });
+        for (int k = 0; k < 2; k++) {
+            double back = k == 0 ? 8 : 20;
+            sink.add("fx-glow-burst-" + (int) back + "-set", List.of(), 40, () -> see(SPOT.add(0, 1.62, -9 - back), SPOT.add(0, 1, -9)));
+            sink.add("fx-glow-burst-" + (int) back, List.of(), 14, () -> {
+                var kinds = List.of(net.minecraft.core.particles.ParticleTypes.PORTAL, net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL,
+                        io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get());
+                for (int i = 0; i < 3; i++) end().sendParticles(kinds.get(i), SPOT.x - 3 + i * 3, SPOT.y + 1, SPOT.z - 9, 40, 0.4, 0.8, 0.4, 0.05);
+            });
         }
     }
 
