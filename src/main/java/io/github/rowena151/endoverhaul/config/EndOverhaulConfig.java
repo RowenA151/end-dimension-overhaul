@@ -95,7 +95,7 @@ public final class EndOverhaulConfig {
             PATROL_MARGIN, PATROL_MAX_TICKS, DRAGON_REPLANT_REACH, DRAGON_REPLANT_INTERVAL, DRAGON_REPLANT_RETRY, STORM_FOG_DISTANCE, STORM_FOG_MIN, STORM_FOG_BAND, STORM_FOG_FADE;
     private static final ModConfigSpec.DoubleValue STORM_FOG_PER_DAY;
     private static final ModConfigSpec.IntValue CITY_SAT_CLEAR;
-    private static final ModConfigSpec.IntValue ARRIVAL_HEIGHT, ARRIVAL_WATCH, ARRIVAL_CLOUD, GLIDE_CLEARANCE, DEATH_FLIGHT;
+    private static final ModConfigSpec.IntValue ARRIVAL_HEIGHT, ARRIVAL_WATCH, ARRIVAL_CLOUD, GLIDE_CLEARANCE, OVERHANG_REACH, DEATH_FLIGHT;
     private static final ModConfigSpec.DoubleValue ARRIVAL_RADIUS, ARRIVAL_SPEED, SETTLE_SPEED;
     private static final ModConfigSpec.IntValue PERCH_OFFSET, PERCH_RISE, PILLAR_COUNT, PILLAR_RING, ARENA_RADIUS, DRAGON_LINK_DELAY,
             DRAGON_SEEK_SECONDS, DRAGON_BAR_RANGE;
@@ -712,6 +712,7 @@ public final class EndOverhaulConfig {
         DEATH_FLIGHT = b.comment("A dragon killed in the air flies home to die over its nest. One that has not got there in this many ticks dies where it is.")
                 .defineInRange("deathFlightTicks", 300, 1, 6000);
         GLIDE_CLEARANCE = b.comment("It keeps at least this many blocks over every hill and tower on its circle and its way in.").defineInRange("glideClearance", 6, 1, 64);
+        OVERHANG_REACH = b.comment("Landing from under an overhang, it slides up to this many blocks aside to find open sky before it climbs.").defineInRange("overhangReach", 32, 0, 64);
         DRAGON_REST_AFTER = b.comment("Ticks with no player near before the dragon lands on its perch and curls up to rest.").defineInRange("restAfter", 900, 20, 72000);
         DRAGON_WAKE_RADIUS = b.comment("A player this close (blocks, around the perch) keeps the dragon awake, or wakes it.").defineInRange("wakeRadius", 96, 8, 512);
         DRAGON_SEEK_SECONDS = b.comment("A dragon missing this long while players are at its perch has its last chunk loaded to fetch it.")
@@ -2771,6 +2772,7 @@ public final class EndOverhaulConfig {
     public static double dragonSettleSpeed() { return safeD(SETTLE_SPEED, 0.3); }
     public static int dragonDeathFlight() { return safe(DEATH_FLIGHT, 300); }
     public static int dragonGlideClearance() { return safe(GLIDE_CLEARANCE, 6); }
+    public static int dragonOverhangReach() { return safe(OVERHANG_REACH, 32); }
     public static int dragonRestAfter() { return safe(DRAGON_REST_AFTER, 900); }
     /** Never inside the Roost: a player there always keeps it awake (the storm runs only while it is). */
     public static int dragonWakeRadius() { return Math.max(safe(DRAGON_WAKE_RADIUS, 96), roostRadius()); }

@@ -1231,7 +1231,8 @@ public final class SmokeTest {
             require(a.cell().equals(spawn.cell()) && b.cell().equals(other.cell()), "cells " + a.cell() + " / " + b.cell());
             // out on its circle its chunk may have no ticket either: then it is not visible, and the second call finds none, but makes none
             var again = io.github.rowena151.endoverhaul.dragon.ClusterFights.ensureDragon(end, spawn, false);
-            require(again == null || again == a, "a second call made another dragon: " + again);
+            require((again == null || again == a) && a.getUUID().equals(io.github.rowena151.endoverhaul.dragon.DragonData.get(end.getServer()).dragon(spawn.cell())),
+                    "a second call made another dragon: " + again);
             for (var d : List.of(a, b)) {
                 d.findClosestNode();
                 var o = d.getFightOrigin();

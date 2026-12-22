@@ -1589,8 +1589,6 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     private float landingYaw;
     /** Server: where it slides to first, out from under an overhang it cannot climb through (null: nothing over it). */
     @org.jetbrains.annotations.Nullable private Vec3 fromUnder;
-    /** How far it looks for open sky from under an overhang. */
-    private static final int UNDER_REACH = 32;
     /** Server: that landing began with no one provoking it; hit while still this high over its perch, it breaks it off. */
     private boolean calmLanding;
     private static final int BREAK_OFF = 16;
@@ -1774,7 +1772,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             double step = EndOverhaulConfig.dragonArrivalSpeed() / 2;
             holdHeading();
             if (left.length() > step) return left.normalize().scale(step);
-            endLanding(); // out in the open: its way down is laid again from here
+            landingPath = null; // out in the open: its way down is laid again from here
+            fromUnder = null;
             return left;
         }
         double dx = cx - getX(), dz = cz - getZ(), dist = Math.sqrt(dx * dx + dz * dz);
@@ -1801,7 +1800,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             holdHeading();
             // an islet or a ledge over it: out from under it first
             if (DragonCollision.embeddedAfter(this, v) && !DragonCollision.embeddedAfter(this, Vec3.ZERO)) {
-                fromUnder = DragonCollision.openSkyNear(this, ground(), UNDER_REACH);
+                fromUnder = DragonCollision.openSkyNear(this, ground(), EndOverhaulConfig.dragonOverhangReach());
                 if (fromUnder != null) return Vec3.ZERO;
             }
         } else if (dist > 6) faceToward(new Vec3(getX() + v.x * 20, getY(), getZ() + v.z * 20));
