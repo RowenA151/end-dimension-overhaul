@@ -315,7 +315,7 @@ final class StormBoxes {
 
     /** Heaps on each level of a far wall mass at most, and on the one being made; about how many levels a mass has. */
     private static final int WALL_HEAPS = 3;
-    private static final double WALL_LEVELS = 1.6;
+    private static final double WALL_LEVELS = 2.2;
     private int wallHeaps;
 
     private int wallChip(int n, long seed, double x, double y, double z, double halfWidth, double halfHeight, float lit, float a, long keyHi, float phase) {
