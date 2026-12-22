@@ -1,0 +1,384 @@
+"""Block textures redrawn in the 2026-12-22 texture pass, so the weakest sit level with the best and beside vanilla.
+Run from the repo root: python3 scripts/block-texture-pass.py. It owns every texture it writes; the scripts that drew
+them before no longer do.
+"""
+import random
+
+import numpy as np
+
+from texture_kit import CYAN, END_STONE, art, canvas, clumps, end_stone, mix, put, ramp, save
+
+SHELF = ['4d8791', '69a3ad', '93c7ce', 'c2e8ec', 'ffffff']
+PEARL = ['7a5bd6', '9c7bff', 'c0a9ff', 'e2d8ff', 'ffffff']
+PEARL_RIPE = ['9c7bff', 'c6b4ff', 'e0d5ff', 'f4f0ff', 'ffffff']
+GOLD = ['8a7440', 'b59c5c', 'd8c68a', 'e8dfae', 'fbf6d8']
+OBSIDIAN = ['000001', '06030b', '100c1c', '1c1530', '271e3d', '3b2754']
+
+
+# --- crystals -------------------------------------------------------------------------------------------------------
+
+def crystals(name, colours, rows):
+    save(art(canvas(), rows, dict(zip('Odmlw', colours)), 0, 16 - len(rows)), 'block/' + name)
+
+
+CLUSTER = ['.......ww.......', '......wwlm......', '......wllm..w...', '..w...wlmd.wlm..', '.wwl..wlmd.wlm..',
+           '.wlm..wlmd.lmd..', '.wlmd.wlmdOlmd..', '..lmd.wlmdOlmdw.', 'w.lmdOwlmdOlmdwl', 'wlOlmOwlmdOlmOlm',
+           'wlmlmOwlmdOlmOlm', '.lmOlmOlmdOlOlmd', '.lmOlmOlmdOlOlmd', '..lmOmOlmdOmlmd.', '..mdOdOmddOdmd..',
+           '...OOOOOOOOOOO..']
+LARGE = ['.......w........', '......wlm.......', '......wlmd......', '...w..wlmd..w...', '...wl.wlmd.wlm..',
+         '...wlmwlmdOwlm..', '...wlmOlmdOlmd..', '....lmOlmdOlmd..', '....lmOlmdOlm...', '....mdOmddOmd...',
+         '.....OOOOOOO....']
+MEDIUM = ['.......w........', '......wlm.......', '....w.wlmd.w....', '....wlwlmdwlm...', '....lmOlmdOlm...',
+          '.....mOmddOm....', '.....OOOOOOO....']
+SMALL = ['.......w........', '......wlm.w.....', '.....wlmdOlm....', '.....OmdOOmO....']
+
+
+def crystal_set():
+    crystals('shelf_crystal_cluster', SHELF, CLUSTER)
+    crystals('large_shelf_crystal_bud', SHELF, LARGE)
+    crystals('medium_shelf_crystal_bud', SHELF, MEDIUM)
+    crystals('small_shelf_crystal_bud', SHELF, SMALL)
+    crystals('upfall_cluster', PEARL, CLUSTER)
+    crystals('upfall_cluster_ripe', PEARL_RIPE, CLUSTER)
+
+
+# --- End Stone kinds ------------------------------------------------------------------------------------------------
+
+WET = ['8f9a78', 'a0a884', 'b0b68c', 'bec296', 'ccd0a2', 'd9dcae']
+
+
+def weeping_stone():
+    """Seeps: a crack in the stone, wet stone under it, and a tear running to a bright bead."""
+    dry, wet = end_stone('weeping'), ramp(clumps('weeping'), WET, [6, 14, 24, 28, 20, 8])
+    # three sides, so a crag of it does not repeat: two seeps, one long seep, and stone that is only damp
+    sides = {'weeping_stone': ((1, 2, (0, 0, 1, 1, 0, 0), ((1, 8), (4, 4))), (8, 8, (1, 0, 0, 1, 1, 0), ((1, 3), (3, 6)))),
+             'weeping_stone_long': ((6, 1, (0, 1, 1, 0, 0, 1), ((2, 11), (4, 3))),),
+             'weeping_stone_damp': ((9, 9, (0, 0, 1, 1, 0, 0), ((3, 2),)),)}
+    for name, seeps in sides.items():
+        side = dry.copy()
+        for cx, cy, crack, runs in seeps:
+            for dx, dy in enumerate(crack):
+                for k in range(1, 6 - abs(dx - 2)):
+                    put(side, cx + dx, cy + dy + k, wet.getpixel(((cx + dx) % 16, (cy + dy + k) % 16)), True)
+                put(side, cx + dx, cy + dy, '5f6a58' if dx in (1, 2, 3, 4) else '8c906a', True)
+            for dx, run in runs:
+                x, y = cx + dx, cy + crack[dx]
+                for k in range(1, run):
+                    for w in (-1, 1):
+                        put(side, x + w, y + k, wet.getpixel(((x + w) % 16, (y + k) % 16)), True)
+                    put(side, x, y + k, mix(CYAN[2], CYAN[4], k / run), True)
+                put(side, x, y + run, CYAN[6], True)
+                put(side, x, y + run + 1, CYAN[3], True)
+        save(side, 'block/' + name)
+    pool = ['.www..', 'wdcccw', 'wcCCcw', '.wccw.']
+    for name, spots in (('weeping_stone_top', ((1, 2), (9, 9))), ('weeping_stone_bottom', ((8, 1), (2, 10)))):
+        im = dry.copy()
+        for ox, oy in spots:
+            art(im, pool, {'w': WET[1], 'd': CYAN[2], 'c': CYAN[3], 'C': CYAN[5]}, ox, oy, True)
+        if name.endswith('bottom'):
+            for x, y in ((4, 4), (12, 13), (13, 7)):
+                art(im, ['wCw', 'cPc', 'wcw'], {'w': WET[1], 'c': CYAN[3], 'C': CYAN[4], 'P': CYAN[6]}, x - 1, y - 1, True)
+        save(im, 'block/' + name)
+
+
+def suspended_end_stone():
+    """End Stone round a crystal: the stone breaks off ragged at the foot and the crystal that holds it shows."""
+    stone = end_stone('suspended')
+    side = stone.copy()
+    foot = [11, 10, 11, 12, 12, 11, 12, 13, 12, 11, 10, 10, 11, 12, 13, 12]
+    for x, top in enumerate(foot):
+        put(side, x, top - 1, END_STONE[0])
+        put(side, x, top, '7d7a5a')
+        for y in range(top + 1, 16):
+            k = (x * 2 + y) % 5
+            put(side, x, y, SHELF[(1, 2, 3, 2, 1)[k]] if y < 15 else SHELF[(0, 1, 2, 1, 0)[k]])
+    for x, y in ((3, 4), (4, 4), (4, 5), (11, 6), (10, 6), (11, 7)):
+        put(side, x, y, SHELF[3 if (x + y) % 2 else 2])
+    save(side, 'block/suspended_end_stone')
+    save(stone, 'block/suspended_end_stone_top')
+    core = ramp(clumps('suspended core', 14, (2, 3.4), 1.2), SHELF, [10, 26, 34, 22, 8])
+    rim = [3, 2, 2, 3, 4, 3, 2, 2, 3, 3, 2, 3, 4, 3, 2, 3]
+    under = stone.copy()
+    for y in range(16):
+        for x in range(16):
+            d = min(x - rim[y], 15 - x - rim[(y + 5) % 16], y - rim[(x + 9) % 16], 15 - y - rim[(x + 2) % 16])
+            if d >= 0:
+                put(under, x, y, '7d7a5a' if d == 0 else core.getpixel((x, y)))
+    save(under, 'block/suspended_end_stone_bottom')
+
+
+def scorched_end_stone():
+    """Charred plates: the End Stone's own clumps burnt to soot, pale ash on their edges, a few dying embers."""
+    f = clumps('scorched', 34, (1.4, 2.8))
+    im = ramp(f, ['211d1b', '2f2a26', '3e3831', '50493d', '675f4b', '857c5e'], [12, 22, 26, 20, 14, 6])
+    low = sorted(((f[y, x], x, y) for y in range(16) for x in range(16)))
+    chosen = []
+    for _, x, y in low:
+        if len(chosen) == 3:
+            break
+        if all(abs((x - a + 8) % 16 - 8) + abs((y - b + 8) % 16 - 8) > 6 for a, b in chosen):
+            chosen.append((x, y))
+    for x, y in chosen:
+        put(im, x, y, 'd0661f')
+        put(im, x + 1, y, '7a3418', True)
+    save(im, 'block/scorched_end_stone')
+
+
+def worn_end_stone():
+    """Rubbed smooth: long shallow ripples along the Lith's lane instead of clumps."""
+    f = clumps('worn', 26, (0.8, 1.5), 3.6, 0.0, 0.7, 0.05)
+    save(ramp(f, END_STONE[1:], [6, 18, 34, 32, 10]), 'block/worn_end_stone')
+
+
+def fen_ash():
+    f = clumps('fen ash', 34, (1.3, 2.6), 1.4, 0.3, 0.7)
+    save(ramp(f, ['7c7a78', '8c8a87', '9b9995', 'a9a7a2', 'b9b7b1', 'cbc9c3'], [6, 16, 28, 28, 16, 6]), 'block/fen_ash')
+
+
+# --- growth ---------------------------------------------------------------------------------------------------------
+
+def abyss_moss():
+    """Moss cushions with lit sprigs on their crowns; quiet, the same cushions with the light gone."""
+    f = clumps('abyss moss', 40, (1.2, 2.2), 1.2)
+    alive = ['0c2e3a', '103d48', '155058', '1b666a', '238082']
+    quiet = ['1c3038', '233c43', '2c4a50', '37595d', '45696b']
+    sprigs = [(1, 1, ['.l.', 'gl.', '.dl']), (9, 2, ['ll', 'gd']), (4, 7, ['..l', 'lgd']), (12, 9, ['l.', 'gl', 'd.']), (7, 13, ['lg.', '.dl'])]
+    for name, cols, key in (('abyss_moss', alive, {'l': '3fe6d2', 'g': 'c8fff6', 'd': '1f9a96'}),
+                            ('abyss_moss_quiet', quiet, {'l': '5c8583', 'g': '86aaa4', 'd': '3d605f'})):
+        im = ramp(f, cols, [10, 26, 32, 22, 10])
+        for x, y, sprig in sprigs:
+            art(im, sprig, key, x, y, True)
+        for x, y in ((6, 5), (14, 6), (1, 12), (11, 15), (13, 1)):
+            put(im, x, y, key['l'])
+        save(im, 'block/' + name)
+
+
+def tendril_mat():
+    """Woven tendrils: over and under strands from the top, stacked courses from the side."""
+    c = ['0b2634', '10394a', '155c68', '1f8488', '2bb0a8']
+    top = canvas()
+    for y in range(16):
+        for x in range(16):
+            over = ((x // 4) + (y // 4)) % 2 == 0
+            across, along = (y % 4, x) if over else (x % 4, y)
+            v = (3, 2, 2, 0)[across]
+            if across < 3 and along % 4 == 0:
+                v -= 1
+            if across == 0 and along % 4 == 2:
+                v += 1
+            put(top, x, y, c[v])
+    side = canvas()
+    for y in range(16):
+        for x in range(16):
+            bend = (0, 0, 1, 1, 1, 0, 0, 0)[(x + 3 * (y // 4)) % 8]
+            v = (3, 2, 1, 0)[(y - bend) % 4]
+            if v == 3 and (x + 5 * (y // 4)) % 8 in (2, 3):
+                v = 4
+            put(side, x, y, c[v])
+    for im, spots in ((top, ((2, 5), (13, 1), (8, 11))), (side, ((3, 6), (11, 2), (7, 13)))):
+        for x, y in spots:
+            put(im, x, y, 'c8fff6')
+            put(im, x + 1, y, '3fe6d2')
+            put(im, x, y + 1, '3fe6d2')
+    save(top, 'block/tendril_mat_top')
+    save(side, 'block/tendril_mat_side')
+
+
+def domain_coral_block():
+    """The living coral's own magenta, with its cyan polyps opening in pits."""
+    im = ramp(clumps('domain coral', 40, (1.1, 2.1), 1.2),
+              ['4a1240', '6e1d5e', '922a7c', 'b8429c', 'd866ba'], [8, 24, 36, 24, 8])
+    polyp = ['.dd.', 'dcCd', 'dbcd', '.dd.']
+    for x, y in ((6, 1), (14, 3), (3, 5), (11, 9), (7, 14), (0, 10)):  # polyps still shut
+        art(im, ['dc', 'bd'], {'d': '4a1240', 'c': '4fd8f0', 'b': '2bb8d4'}, x, y, True)
+    for x, y in ((1, 1), (8, 5), (4, 9), (12, 12)):
+        art(im, polyp, {'d': '4a1240', 'c': '4fd8f0', 'C': 'c4faff', 'b': '2bb8d4'}, x, y, True)
+    save(im, 'block/domain_coral_block')
+
+
+def litter_blocks():
+    """Packed fallen leaves: whole little leaves lying over each other, each with a lit edge and a shadow."""
+    leaves = [['.hh', 'hmm', 'md.'], ['hh.', 'mmh', '.dm'], ['hhm.', '.mmd'], ['.mhh', 'dmm.'], ['h.', 'mh', 'md'], ['.h', 'hm', 'dm']]
+    tones = {'chorus_litter_block': ['2b1530', '472147', '5b345b', '7c5b7c', 'a285a4', 'decbe2'],
+             'stable_chorus_litter_block': ['16203a', '27405c', '3a5f7c', '5a86a0', '86b2c6', 'd2eef4'],
+             'unstable_chorus_litter_block': ['12020e', '34052a', '5e0c46', '921a68', 'cf3a94', 'ff86c8']}
+    for name, c in tones.items():
+        rnd = random.Random('litter')
+        im = ramp(clumps('litter'), c[:2], [1, 1])
+        for i in range(64):
+            leaf, x, y = rnd.choice(leaves), rnd.randrange(16), rnd.randrange(16)
+            k = 1 if i < 24 else rnd.choice((1, 1, 2, 2))
+            for dy, row in enumerate(leaf):
+                for dx, ch in enumerate(row):
+                    if ch != '.':
+                        put(im, x + dx, y + dy + 1, c[0], True)
+            art(im, leaf, {'h': c[k + 2], 'm': c[k + 1], 'd': c[k]}, x, y, True)
+        for x, y in ((2, 3), (12, 1), (7, 6), (14, 9), (4, 12), (9, 14)):  # a few pale leaf tips
+            put(im, x, y, c[5])
+        save(im, 'block/' + name)
+
+
+# --- made things ----------------------------------------------------------------------------------------------------
+
+def bevel(im, x0, y0, x1, y1, light, mid, dark):
+    """A one-pixel frame lit from the top left."""
+    for x in range(x0, x1 + 1):
+        put(im, x, y0, light)
+        put(im, x, y1, dark)
+    for y in range(y0, y1 + 1):
+        put(im, x0, y, light if y < y1 else mid)
+        put(im, x1, y, dark if y > y0 else mid)
+
+
+def lift_pad():
+    """An obsidian block with an emitter dish on top; chevrons on the sides point the way it carries you."""
+    for on in (False, True):
+        glow = ['3b0a78', '6a1cc0', 'a14cf0', 'd2a0ff', 'fbeaff'] if on else ['1c1530', '33284e', '5a4880', '8270a0', 'b3a6c8']
+        top = ramp(clumps('lift pad'), OBSIDIAN[:4], [20, 30, 30, 20])
+        bevel(top, 0, 0, 15, 15, '5b4480', '3b2754', '271e3d')
+        for x, y in ((1, 1), (14, 1), (1, 14), (14, 14)):
+            put(top, x, y, glow[2])
+        for y in range(16):
+            for x in range(16):
+                d = max(abs(x - 7.5), abs(y - 7.5)) + 0.42 * min(abs(x - 7.5), abs(y - 7.5))
+                if d < 2:
+                    put(top, x, y, glow[4])
+                elif d < 3.3:
+                    put(top, x, y, glow[3])
+                elif d < 4.6:
+                    put(top, x, y, glow[1] if x + y > 15 else glow[2])
+                elif d < 5.8:
+                    put(top, x, y, OBSIDIAN[0])
+                elif d < 7:
+                    put(top, x, y, '4a3868' if x + y > 15 else '1c1530')
+        save(top, 'block/lift_pad_top' + ('_on' if on else ''))
+        side = ramp(clumps('lift pad side'), OBSIDIAN[:5], [20, 28, 26, 18, 8])
+        for x in range(16):
+            put(side, x, 0, '5b4480')
+            put(side, x, 1, '3b2754')
+            put(side, x, 14, '271e3d')
+            put(side, x, 15, '100c1c')
+        for i, y in enumerate((3, 7, 11)):
+            for dx in range(4):
+                c = glow[(4, 3, 2)[i] if on else (3, 2, 2)[i]]
+                for x in (7 - dx, 8 + dx):
+                    put(side, x, y + (dx + 1) // 2, c)
+                    put(side, x, y + (dx + 1) // 2 + 1, glow[0])
+        save(side, 'block/lift_pad_side' + ('_on' if on else ''))
+
+
+def chain_anchor():
+    """Dark abyss stone bound in star-gold: a carved chain on the sides, the anchor's ring round a lens on top."""
+    link = ['.GGg.', 'G...g', 'G.k.g', 'g.k.g', '.gkd.', '..k..', '..k..', '.GkG.', 'G.k.g', 'g.k.g', 'g...d', '.gdd.']
+    for spent in (False, True):
+        g = [mix(c, '4a4a44', 0.55) for c in GOLD] if spent else GOLD
+        eye = ['0a1c26', '16323c', '24474e', '35595c'] if spent else ['0e2a3a', '1c7a80', '3fe6d2', 'dffffa']
+        def body(seed):
+            im = ramp(clumps(seed), ['081a26', '0b2230', '0e2a3a', '143648'], [16, 34, 34, 16])
+            bevel(im, 0, 0, 15, 15, g[3], g[2], g[1])
+            bevel(im, 1, 1, 14, 14, '061019', '081a26', '1b4456')
+            for x, y in ((0, 0), (13, 0), (0, 13), (13, 13)):
+                art(im, ['Ggd', 'gmd', 'ddd'], {'G': g[4], 'g': g[3], 'm': g[2], 'd': g[0]}, x, y)
+            return im
+        key = {'G': g[4], 'g': g[2], 'd': g[0], 'k': g[3]}
+        side = body('anchor side')
+        art(side, link, key, 5, 2)
+        for x, y in ((3, 5), (12, 5), (3, 10), (12, 10)):
+            put(side, x, y, eye[2])
+            put(side, x, y + 1, eye[1])
+        save(side, 'block/chain_anchor_side' + ('_spent' if spent else ''))
+        top = body('anchor top')
+        for y in range(16):
+            for x in range(16):
+                d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+                if d < 1:
+                    put(top, x, y, eye[3])
+                elif d < 2.6:
+                    put(top, x, y, eye[2])
+                elif d < 3.4:
+                    put(top, x, y, eye[1])
+                elif 4.1 < d < 5.7:
+                    put(top, x, y, g[3] if x + y < 13 else g[1] if x + y > 17 else g[2])
+        for a in (7, 8):
+            for x, y in ((a, 2), (a, 13), (2, a), (13, a)):
+                put(top, x, y, g[2])
+        save(top, 'block/chain_anchor_top' + ('_spent' if spent else ''))
+
+
+def ender_relay():
+    """The side's flat bar becomes a sunk slot with a light running up it."""
+    im = ramp(clumps('relay side'), OBSIDIAN[:5], [22, 28, 26, 16, 8])
+    bevel(im, 0, 0, 15, 15, '4a3868', '3b2754', '271e3d')
+    bevel(im, 5, 2, 10, 13, '06030b', '100c1c', '5b4480')
+    for y in range(3, 13):
+        t = 1 - abs(y - 7.5) / 6
+        for x, k in ((6, 0.45), (7, 1.0), (8, 0.85), (9, 0.35)):
+            put(im, x, y, mix('0c2f30', 'a0f0dc' if t * k > 0.8 else '2eaa94', min(1, t * k + 0.1)))
+    for x, y in ((2, 4), (13, 4), (2, 11), (13, 11)):
+        put(im, x, y, '2eaa94')
+    save(im, 'block/ender_relay_side')
+
+
+def fixed_star():
+    """A star held in a pale block: eight rays from a white heart, gold where the long rays touch the frame."""
+    im = canvas()
+    for y in range(16):
+        for x in range(16):
+            dx, dy = abs(x - 7.5), abs(y - 7.5)
+            d = (dx * dx + dy * dy) ** 0.5
+            ray = min(dx, dy) < 1 and d < 7 or abs(dx - dy) < 1 and d < 5.5
+            c = 'ffffff' if d < 2.4 or ray and d < 5 else 'e4fffb' if ray or d < 3.6 else 'b4f2ea' if d < 5.6 else '86dcd6'
+            put(im, x, y, c)
+    bevel(im, 0, 0, 15, 15, 'd4fbf5', 'a8ebe4', '5fbcba')
+    for a in (7, 8):
+        for x, y in ((a, 0), (a, 15), (0, a), (15, a)):
+            put(im, x, y, 'f3dc8c')
+        for x, y in ((a, 1), (a, 14), (1, a), (14, a)):
+            put(im, x, y, 'fff6d0')
+    for x, y in ((0, 0), (15, 0), (0, 15), (15, 15)):
+        put(im, x, y, 'f3dc8c')
+    save(im, 'block/fixed_star')
+
+
+def spore_puff():
+    """A puffball: ribbed skin, paler toward the crown, with raised spore warts."""
+    for name, c in (('spore_puff', ['2faea4', '58d2c4', '86e8dc', 'b4f6ee', 'e2fffb']),
+                    ('spore_puff_spent', ['2f5a5c', '3f6e6e', '528281', '6a9693', '85aba7'])):
+        im = canvas()
+        for y in range(16):
+            for x in range(16):
+                v = 3.2 - y * 0.16 + (0.5, 0.2, -0.4, -0.7, -0.1)[(x + (y > 7)) % 5]
+                put(im, x, y, c[int(np.clip(round(v), 0, 4))])
+        for x, y in ((5, 5), (9, 6), (7, 9), (4, 10), (10, 11), (6, 3), (9, 2), (2, 7), (13, 8), (7, 13)):
+            put(im, x, y, c[4])
+            put(im, x + 1, y, c[3])
+            put(im, x, y + 1, c[0])
+            put(im, x + 1, y + 1, c[0])
+        save(im, 'block/' + name)
+
+
+def void_tears_content():
+    """Still liquid: slow long ripples, not static."""
+    f = clumps('void tears', 26, (1.0, 1.8), 2.2, 0.2, 0.8, 0.05)
+    im = ramp(f, ['1c7a80', '24918f', '2ba8a2', '36c6b8', '6fe8da'], [16, 32, 30, 16, 6])
+    im.putalpha(230)
+    save(im, 'block/void_tears_content')
+
+
+if __name__ == '__main__':
+    crystal_set()
+    weeping_stone()
+    suspended_end_stone()
+    scorched_end_stone()
+    worn_end_stone()
+    fen_ash()
+    abyss_moss()
+    tendril_mat()
+    domain_coral_block()
+    litter_blocks()
+    lift_pad()
+    chain_anchor()
+    ender_relay()
+    fixed_star()
+    spore_puff()
+    void_tears_content()

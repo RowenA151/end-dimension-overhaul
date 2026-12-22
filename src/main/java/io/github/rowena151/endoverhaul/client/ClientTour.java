@@ -1301,6 +1301,7 @@ public final class ClientTour {
         if (has(onlys, "polish")) PolishTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // polish Dec 21: End light, sky, glows
         if (has(onlys, "ride")) DrifterRideTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // a real ridden Drifter: leap height, glide, creep
         if (has(onlys, "trial")) TrialTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Trial Core and Vault looks
+        if (has(onlys, "textures")) TextureTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // redrawn block and item textures
         if (has(onlys, "guide")) GuideTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the guide book and creative tabs
         if (has(onlys, "maps")) MapTour.stops(ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: portal icons in the map mods
         if (has(onlys, "distant")) DistantTour.stops(server, first(onlys, "distant"), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: Distant Horizons and C2ME
