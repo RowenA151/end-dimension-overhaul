@@ -28,7 +28,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * little light, so swapping it later would mean a light update per block over a whole patch. What follows the live
  * life instead is how hard it weeps ({@code obsidian.weepBoost}, client particles only, CryingObsidianLifeMixin). The ground patches are a pure function of seed and position, so chunks agree at their seams.
  * Formations stand on land at least 3 blocks inside the chunk and reach at most 8 past it, inside the area a feature
- * may write. Leaves chunks with a structure on or by them alone.
+ * may write. Keeps clear of a structure's pieces ({@link PatchLand}).
  */
 public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
     private static final long GROUND_SALT = 0x1F83D9ABFB41BD6BL, SPILL_SALT = 0x2B3E6C1F9B05688CL, CRACK_SALT = 0x1F9B05688C2B3E6CL;
@@ -44,7 +44,6 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
         RandomSource r = ctx.random();
         int cx = ctx.origin().getX() >> 4, cz = ctx.origin().getZ() >> 4;
         long seed = level.getSeed();
-        if (!PatchLand.free(level, cx, cz)) return false;
         PatchLand land = PatchLand.withSpill(level, cx, cz, ModPatchBiomes.OBSIDIAN_WASTES, PatchLand.OBSIDIAN_HEADROOM);
         if (land.land == 0 && land.spilled == 0) return false;
         ClusterLattice l = EndLattice.forSeed(seed);

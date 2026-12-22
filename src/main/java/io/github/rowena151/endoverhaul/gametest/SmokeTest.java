@@ -1895,6 +1895,7 @@ public final class SmokeTest {
             EndOverhaul.LOGGER.info("SMOKE ships: {} cities, {} ships built, {} whole wings, {} worn", seen.size(), ships, whole, worn);
             require(whole > 0, "no Domain City ship among " + seen.size() + " cities");
         }));
+        add.accept(new Check("End Cities made all at once have whole lifts and altars, and a way up to them on foot", () -> CityLoadSmoke.check(end, l)));
         add.accept(new Check("End Cities take their state from the domain registry when laid out: Domain in a living domain, Decaying in a long-dead one, kept after", () -> {
             var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var city = structures.getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY);
@@ -3456,7 +3457,7 @@ public final class SmokeTest {
             var obsZone = io.github.rowena151.endoverhaul.lattice.EndZones.Zone.OBSIDIAN;
             var mushZone = io.github.rowena151.endoverhaul.lattice.EndZones.Zone.MUSHROOM;
             int[] obs = io.github.rowena151.endoverhaul.patchbiome.PatchSearch.nearest(l, sx, sz, obsZone, 16000, 20);
-            int[] mush = io.github.rowena151.endoverhaul.patchbiome.PatchSearch.nearest(l, sx, sz, mushZone, 24000, 20, (x, z) -> BiomeLifeSmoke.dryLand(end, x, z));
+            int[] mush = io.github.rowena151.endoverhaul.patchbiome.PatchSearch.nearest(l, sx, sz, mushZone, 24000, 20, (x, z) -> BiomeLifeSmoke.dryLand(end, x, z) && BiomeLifeSmoke.unbuilt(end, x, z));
             require(obs != null, "no Obsidian Wastes island within 16000 End blocks of the spawn Eyrie");
             require(mush != null, "no Duskcap Forest island within 24000 End blocks of the spawn Eyrie");
             EndOverhaul.LOGGER.info("SMOKE nearest Obsidian Wastes island {} ({} blocks out), Duskcap Forest island {} ({} blocks out)",
