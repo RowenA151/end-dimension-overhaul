@@ -37,7 +37,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * An Upfall Cluster: pearl-white crystal with a lilac core. It holds a flip field that runs the way it points (see
  * {@link Upfall}); mined it gives Upfall Shards (Silk Touch keeps it, and a placed one holds a small home field). In a
- * working field it slowly grows fresh shards, which glow and can be picked by hand, so shards are renewable.
+ * working field it slowly grows fresh shards, which glow and can be picked by hand, so shards are renewable, and pearl veins
+ * into the End Stone round its foot, which carry the field further ({@link UpfallVeins}).
  */
 public class UpfallClusterBlock extends TooltipBlock {
     public static final DirectionProperty FACING = DirectionalBlock.FACING;
@@ -93,13 +94,15 @@ public class UpfallClusterBlock extends TooltipBlock {
 
     @Override
     protected boolean isRandomlyTicking(BlockState state) {
-        return !state.getValue(RIPE);
+        return !state.getValue(RIPE) || state.getValue(SPAN) == 0;
     }
 
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!state.getValue(RIPE) && random.nextDouble() < GravityConfig.ripenChance() && Upfall.holdsField(level, pos, state))
             level.setBlock(pos, state.setValue(RIPE, true), 3);
+        if (state.getValue(SPAN) == 0 && random.nextDouble() < GravityConfig.veinSpreadChance() && Upfall.holdsField(level, pos, state))
+            UpfallVeins.spread(level, pos, state.getValue(FACING), random);
     }
 
     @Override
