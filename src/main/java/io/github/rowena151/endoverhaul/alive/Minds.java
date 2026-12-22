@@ -74,16 +74,17 @@ public final class Minds {
         if (n == null) return;
         Mind mind = mob.getData(MIND);
         mob.goalSelector.addGoal(0, new SenseGoal(mind));
-        mob.goalSelector.addGoal(5, new Moods.Listen(mind));
+        // Over each creature's own wandering (5 and up), which holds MOVE nearly all the time in the ones that fly.
+        mob.goalSelector.addGoal(4, new Moods.Listen(mind));
         if (n.has(Nature.Trait.HERD)) {
             mob.goalSelector.addGoal(1, new Moods.Bolt(mind));
-            mob.goalSelector.addGoal(6, new Company.Follow(mind));
+            mob.goalSelector.addGoal(5, new Company.Follow(mind));
         } else if (n.has(Nature.Trait.CURIOUS)) mob.goalSelector.addGoal(1, new Moods.Bolt(mind));
         if (n.has(Nature.Trait.DREADS)) mob.goalSelector.addGoal(1, new Moods.Hush(mind));
-        if (n.has(Nature.Trait.PLAYS)) mob.goalSelector.addGoal(5, new Company.Play(mind));
-        if (n.has(Nature.Trait.GREETS)) mob.goalSelector.addGoal(5, new Company.Greet(mind));
-        if (n.has(Nature.Trait.CURIOUS)) mob.goalSelector.addGoal(5, new Company.Inspect(mind));
-        if (n.has(Nature.Trait.DOZES)) mob.goalSelector.addGoal(6, new Moods.Doze(mind));
+        if (n.has(Nature.Trait.PLAYS)) mob.goalSelector.addGoal(4, new Company.Play(mind));
+        if (n.has(Nature.Trait.GREETS)) mob.goalSelector.addGoal(4, new Company.Greet(mind));
+        if (n.has(Nature.Trait.CURIOUS)) mob.goalSelector.addGoal(4, new Company.Inspect(mind));
+        if (n.has(Nature.Trait.DOZES)) mob.goalSelector.addGoal(4, new Moods.Doze(mind));
         if (n.has(Nature.Trait.LIGHT)) mob.goalSelector.addGoal(2, new MothLight(mob));
         if (n.has(Nature.Trait.STALKS)) mob.targetSelector.addGoal(4, new Stalk(mind));
     }
@@ -106,7 +107,7 @@ public final class Minds {
 
     static boolean over(PathfinderMob mob, Entity d, double r) {
         double dx = d.getX() - mob.getX(), dz = d.getZ() - mob.getZ(), dy = d.getY() - mob.getY();
-        return d.isAlive() && d.level() == mob.level() && dy > 5 && dy < 96 && dx * dx + dz * dz < r * r;
+        return d.isAlive() && d.level() == mob.level() && dy > MobLifeConfig.dreadLow() && dy < MobLifeConfig.dreadHigh() && dx * dx + dz * dz < r * r;
     }
 
     private static void onSound(VanillaGameEvent e) {
@@ -141,9 +142,15 @@ public final class Minds {
     private static void onHunted(LivingChangeTargetEvent e) {
         Mind m = of(e.getNewAboutToBeSetTarget());
         if (m == null || m.dozing() || !m.nature.has(Nature.Trait.HERD) || e.getEntity() == e.getNewAboutToBeSetTarget()) return;
-        if (e.getEntity().distanceToSqr(m.mob) > 144 || !m.mob.hasLineOfSight(e.getEntity())) return;
+        double sight = MobLifeConfig.hunterSight();
+        if (e.getEntity().distanceToSqr(m.mob) > sight * sight || !m.mob.hasLineOfSight(e.getEntity())) return;
         Vec3 from = e.getEntity().position();
         if (m.alarm(from, 15 + m.mob.getRandom().nextInt(25))) m.spread(from);
+    }
+
+    /** Whether a hunter may take {@code e}: small, wild, and not dug in. */
+    public static boolean prey(net.minecraft.world.entity.LivingEntity e) {
+        return Stalk.wild(e);
     }
 
     private static void onDeath(LivingDeathEvent e) {

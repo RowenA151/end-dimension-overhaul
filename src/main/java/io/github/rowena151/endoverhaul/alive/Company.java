@@ -51,7 +51,6 @@ final class Company {
 
     /** Two of a kind walk up to each other, stand face to face, say something and part. */
     static final class Greet extends Minded {
-        private static final int LASTS = 60;
         private int met;
         private boolean first;
 
@@ -78,7 +77,7 @@ final class Company {
 
         @Override
         public boolean canContinueToUse() {
-            return mind.friend != null && mind.friend.isAlive() && met < LASTS && mob.tickCount < mind.greetUntil && mind.free()
+            return mind.friend != null && mind.friend.isAlive() && met < MobLifeConfig.greetTicks() && mob.tickCount < mind.greetUntil && mind.free()
                     && Minds.of(mind.friend) instanceof Mind o && o.friend == mob;
         }
 

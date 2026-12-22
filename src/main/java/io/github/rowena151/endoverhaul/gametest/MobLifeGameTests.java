@@ -45,10 +45,15 @@ public class MobLifeGameTests {
     }
 
     private static <T extends PathfinderMob> T put(GameTestHelper h, EntityType<T> type, double x, double z) {
+        T m = wild(h, type, x, z);
+        m.setPersistenceRequired();
+        return m;
+    }
+
+    private static <T extends PathfinderMob> T wild(GameTestHelper h, EntityType<T> type, double x, double z) {
         T m = type.create(h.getLevel());
         Vec3 at = h.absoluteVec(new Vec3(x, 1, z));
         m.moveTo(at.x, at.y, at.z, 0, 0);
-        m.setPersistenceRequired();
         h.getLevel().addFreshEntity(m);
         return m;
     }
@@ -151,18 +156,39 @@ public class MobLifeGameTests {
         pen(h, 4);
         for (int x = -3; x < 8; x++) for (int z = -3; z < 8; z++) h.setBlock(new BlockPos(x, 4, z), Blocks.BLACK_CONCRETE); // dark: it is light-shy
         var c = put(h, ModCaves.SEAM_CRAWLER.get(), 0.5, 0.5);
-        var s = put(h, ModPrey.SCUTTER.get(), 4.5, 4.5);
+        var s = wild(h, ModPrey.SCUTTER.get(), 4.5, 4.5);
         boolean[] hunted = {false};
         h.onEachTick(() -> {
             if (c.getTarget() != s || hunted[0]) return;
             hunted[0] = true;
             s.hurt(h.getLevel().damageSources().mobAttack(c), 1000);
-            put(h, ModPrey.SCUTTER.get(), 4.5, 0.5);
+            wild(h, ModPrey.SCUTTER.get(), 4.5, 0.5);
             h.runAfterDelay(120, () -> {
                 h.assertTrue(c.getTarget() == null, "it went straight for the next one");
                 clear(h);
                 h.succeed();
             });
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "moblife_kept", timeoutTicks = 100)
+    public static void aYoungSleeperStaysPutAndKeptPreyIsLeftAlone(GameTestHelper h) {
+        pen(h, 6);
+        var mother = put(h, ModPrey.SCUTTER.get(), -2.5, 2.5);
+        var calf = put(h, ModPrey.SCUTTER.get(), 6.5, 2.5);
+        mother.setNoAi(true);
+        calf.setBaby(true);
+        Vec3[] at = {null};
+        h.onEachTick(() -> {
+            if (!calf.isRemoved() && calf.getPose() != Mind.DOZING && at[0] == null) Minds.of(calf).settle();
+            if (at[0] == null && calf.getPose() == Mind.DOZING) at[0] = calf.position();
+        });
+        h.runAfterDelay(80, () -> {
+            h.assertTrue(at[0] != null, "it never slept");
+            h.assertTrue(calf.position().distanceTo(at[0]) < 0.5, "it walked " + calf.position().distanceTo(at[0]) + " in its sleep");
+            h.assertTrue(!Minds.prey(calf), "a kept Scutter is prey");
+            clear(h);
+            h.succeed();
         });
     }
 

@@ -10,8 +10,8 @@ public final class MobLifeConfig {
     private MobLifeConfig() {}
 
     private static ModConfigSpec.BooleanValue ENABLED;
-    private static ModConfigSpec.IntValue HERD_RANGE, HERD_SPREAD, HEAR_RANGE, NOTICE_TICKS, NOTICE_COOLDOWN, ALARM_COOLDOWN, CALL_INTERVAL, GREET_INTERVAL, GREET_COOLDOWN, PLAY_INTERVAL, PLAY_TICKS, CURIOUS_INTERVAL, CURIOUS_RANGE, CURIOUS_COOLDOWN, DOZE_AFTER, DOZE_INTERVAL, DOZE_TICKS, WAKE_RANGE, DREAD_RANGE, DREAD_TICKS, DREAD_COOLDOWN, SATED_TICKS, STALK_RANGE, MOTH_LIGHT_RANGE, MOTH_LIGHT_LEVEL, MOTH_LIGHT_CAP;
-    private static ModConfigSpec.DoubleValue YOUNG_CHANCE;
+    private static ModConfigSpec.IntValue HERD_RANGE, HERD_SPREAD, HEAR_RANGE, NOTICE_TICKS, NOTICE_COOLDOWN, ALARM_COOLDOWN, CALL_INTERVAL, GREET_INTERVAL, GREET_COOLDOWN, PLAY_INTERVAL, PLAY_TICKS, CURIOUS_INTERVAL, CURIOUS_RANGE, CURIOUS_COOLDOWN, DOZE_AFTER, DOZE_INTERVAL, DOZE_TICKS, WAKE_RANGE, DREAD_RANGE, DREAD_TICKS, DREAD_COOLDOWN, SATED_TICKS, STALK_RANGE, MOTH_LIGHT_RANGE, MOTH_LIGHT_LEVEL, MOTH_LIGHT_CAP, GREET_TICKS, GREET_WAIT, HUNTER_SIGHT, DREAD_LOW, DREAD_HIGH, BOLT_TICKS;
+    private static ModConfigSpec.DoubleValue YOUNG_CHANCE, BOLT_SPEED;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -43,6 +43,13 @@ public final class MobLifeConfig {
         MOTH_LIGHT_RANGE = b.comment("Blocks from which Chorus Moths come to a light in a player's hand (0: never).").defineInRange("mothLightRange", 14, 0, 48);
         MOTH_LIGHT_LEVEL = b.comment("Least light a held block must give to draw a moth.").defineInRange("mothLightLevel", 7, 1, 15);
         MOTH_LIGHT_CAP = b.comment("Most moths round one player's light.").defineInRange("mothLightCap", 5, 0, 64);
+        GREET_TICKS = b.comment("Ticks two that greet stand face to face.").defineInRange("greetTicks", 60, 1, 6000);
+        GREET_WAIT = b.comment("Ticks they give each other to walk up before they let it be.").defineInRange("greetWait", 220, 20, 6000);
+        HUNTER_SIGHT = b.comment("Blocks from which a herd member sees a hunter turn on it, and bolts.").defineInRange("hunterSight", 12, 0, 48);
+        DREAD_LOW = b.comment("A dragon must be more than this many blocks above a creature to count as overhead.").defineInRange("dreadLow", 5, 0, 512);
+        DREAD_HIGH = b.comment("And less than this many.").defineInRange("dreadHigh", 96, 1, 1024);
+        BOLT_TICKS = b.comment("Longest a bolting creature runs, ticks.").defineInRange("boltTicks", 60, 20, 6000);
+        BOLT_SPEED = b.comment("How fast it runs, times its walk.").defineInRange("boltSpeed", 1.4, 0.1, 4.0);
         YOUNG_CHANCE = b.comment("Chance one of a wild group is young, when a grown one of its kind is already there.").defineInRange("youngChance", 0.25, 0.0, 1.0);
         b.pop();
     }
@@ -82,5 +89,12 @@ public final class MobLifeConfig {
     public static int mothLightRange() { return safe(MOTH_LIGHT_RANGE, 14); }
     public static int mothLightLevel() { return safe(MOTH_LIGHT_LEVEL, 7); }
     public static int mothLightCap() { return safe(MOTH_LIGHT_CAP, 5); }
+    public static int greetTicks() { return safe(GREET_TICKS, 60); }
+    public static int greetWait() { return safe(GREET_WAIT, 220); }
+    public static int hunterSight() { return safe(HUNTER_SIGHT, 12); }
+    public static int dreadLow() { return safe(DREAD_LOW, 5); }
+    public static int dreadHigh() { return safe(DREAD_HIGH, 96); }
+    public static int boltTicks() { return safe(BOLT_TICKS, 60); }
+    public static double boltSpeed() { return safe(BOLT_SPEED, 1.4); }
     public static double youngChance() { return safe(YOUNG_CHANCE, 0.25); }
 }

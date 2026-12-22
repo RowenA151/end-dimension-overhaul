@@ -127,9 +127,9 @@ public final class Mind {
         Mind o = Minds.of(other);
         if (o == null || !Company.open(this) || !Company.open(o)) return false;
         friend = other;
-        greetUntil = now() + 220;
+        greetUntil = now() + MobLifeConfig.greetWait();
         o.friend = mob;
-        o.greetUntil = o.now() + 220;
+        o.greetUntil = o.now() + MobLifeConfig.greetWait();
         return true;
     }
 
@@ -144,9 +144,14 @@ public final class Mind {
     /** Looks round for its herd now. */
     List<PathfinderMob> herdNow() {
         int r = MobLifeConfig.herdRange();
-        if (!nature.has(Nature.Trait.HERD) || r <= 0) return herd = List.of();
+        if (!nature.has(Nature.Trait.HERD) || r <= 0 || kept(mob)) return herd = List.of();
         return herd = mob.level().getEntitiesOfClass(PathfinderMob.class, mob.getBoundingBox().inflate(r, r / 2.0, r),
-                m -> m != mob && m.getType() == mob.getType() && m.isAlive() && !m.isNoAi());
+                m -> m != mob && m.getType() == mob.getType() && m.isAlive() && !m.isNoAi() && !kept(m));
+    }
+
+    /** Tamed: it keeps with whoever tamed it, not with a herd. */
+    private static boolean kept(PathfinderMob m) {
+        return m instanceof net.minecraft.world.entity.TamableAnimal t && t.isTame();
     }
 
     /** The one its herd goes by: the grown one with the lowest id, itself included; null if it is alone. */

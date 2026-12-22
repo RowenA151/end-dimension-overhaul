@@ -80,8 +80,8 @@ final class Moods {
 
         @Override
         public void start() {
-            ticks = 60;
-            mind.perk(80);
+            ticks = MobLifeConfig.boltTicks();
+            mind.perk(ticks + 20);
             if (mob instanceof Shardmole m && m.canDig()) { // it never outruns anything
                 m.setBurrowed(true);
                 ticks = 0;
@@ -90,7 +90,7 @@ final class Moods {
 
         private void run() {
             Vec3 to = DefaultRandomPos.getPosAway(mob, 14, 6, mind.danger);
-            if (to != null) mob.getNavigation().moveTo(to.x, to.y, to.z, 1.4);
+            if (to != null) mob.getNavigation().moveTo(to.x, to.y, to.z, MobLifeConfig.boltSpeed());
         }
 
         @Override
