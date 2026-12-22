@@ -1,0 +1,40 @@
+package io.github.rowena151.endoverhaul.config;
+
+import io.github.rowena151.endoverhaul.skylayer.SkyObservatory;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/** The Halo's dungeon ({@link SkyObservatory}), in {@link SkyConfig}'s section under {@code skyLayer.observatory}. */
+final class SkyObservatoryConfig {
+    private SkyObservatoryConfig() {}
+
+    private static final SkyObservatory.Params D = SkyObservatory.Params.DEFAULT;
+    private static ModConfigSpec.DoubleValue CHANCE;
+    private static ModConfigSpec.IntValue URNS;
+
+    static void define(ModConfigSpec.Builder b) {
+        b.comment("The Starward Observatory (docs/22): a Trial Core dungeon hanging under a Halo's Fixed Star.").push("observatory");
+        CHANCE = b.comment("Chance a Halo has a Starward Observatory.").defineInRange("observatoryChance", D.chance(), 0.0, 1.0);
+        URNS = b.comment("The First's Urns with loot in an Observatory.").defineInRange("observatoryUrns", D.urns(), 0, 6);
+        b.pop();
+    }
+
+    static SkyObservatory.Params params() {
+        return new SkyObservatory.Params(d(CHANCE, D.chance()), i(URNS, D.urns()));
+    }
+
+    private static int i(ModConfigSpec.IntValue v, int d) {
+        try {
+            return v == null ? d : v.get();
+        } catch (IllegalStateException e) {
+            return d;
+        }
+    }
+
+    private static double d(ModConfigSpec.DoubleValue v, double d) {
+        try {
+            return v == null ? d : v.get();
+        } catch (IllegalStateException e) {
+            return d;
+        }
+    }
+}

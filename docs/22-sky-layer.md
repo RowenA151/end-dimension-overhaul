@@ -103,9 +103,11 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
     one dragon to a perch. When it rises it sometimes
     (`dragonShedChance` 0.25) leaves a **Dragon Scale**: the peaceful way to earn from it, and what the nest's offering takes.
   - `dragonFeedChance`: it stoops on a school of skyfish (`#endoverhaul:sky_prey`), one pass. What it catches it carries off in its
-    jaws (`dragonCarryTicks`) and eats on the wing; what gets away gets away.
-  - `dragonPairChance`: it falls in off another's shoulder, and they fly together for `dragonPairTicks`, the one crossing over the other.
+    jaws (`dragonCarryTicks`) and eats on the wing; what gets away gets away, its jaws snapping shut on nothing.
+  - `dragonPairChance`: it falls in off another's shoulder, and they fly together for `dragonPairTicks`, the one crossing over the other;
+    half way through they change places.
   - `dragonSleepChance`: on its perch it curls up and sleeps (`dragonSleepTicks`), until a player comes near.
+    Awake, it raises its head at a player within `dragonNoticeDistance` (28) of its side, growls once and watches them; one who sneaks gets nearer unseen.
   - `dragonEscortChance`: it goes to look a player over, circling them. So does a perched one a player walks up to
     (`dragonWaryDistance`). Stand still while it circles you (`dragonVisitStillTicks` 100, on level ground) and it comes down beside you,
     lowers its head and sniffs, for `dragonVisitTicks`; run and it is off. It leaves no scale after a visit.
@@ -265,8 +267,31 @@ Wyrm in a wave is provoked by the core (a calm one has a target and does nothing
 The whole Aerie is worked out once as a small block volume and cached; each chunk writes its share. Everything in it stays
 above y 325, out of the storm's foot. `SkyAerieTest` walks each form from the main crag to its core, vault, eggs and urns.
 
+## Ruins in the Shoals
+`skylayer/SkyRuins`, config `skyLayer.ruins`; `/endoverhaul locate skyruin`. A chain of islets has a ruin a few stepping stones
+off its largest one by `ruinChance` (0.3, where there is room: about one every 420 blocks), never in a Roost or a Halo.
+- **Torn Tower**: three storeys of an End City tower on the ground it tore loose with, each slid a block off the one under it,
+  its far corner ripped open and drifting beside it in lumps. Stairs wind up inside to a chest with a city's treasure on the open top
+  floor (`chests/torn_tower`); two Shulkers (`tornTowerShulkers`) wait on the way.
+- **Slipped Mooring**: an islet a great chain once held. The chain hangs from a pin through a shaft in it, its last link still
+  clenched round a piece of what it was tied to. A Driftvine is the way down and back up; two of the First's Urns
+  (`mooringUrns`, `pots/slipped_mooring`) and Hoard Crystals lie there. Only on islets high enough for three links.
+Like the Aerie, a ruin is worked out whole once (`SkyVolume`), cached, and each chunk writes its share. `SkyRuinsTest` walks from
+the islet to each chest and urn and back. Tour: `skyx-ruins`.
+
+## The Starward Observatory
+`skylayer/SkyObservatory`, config `skyLayer.observatory`; the Halo's dungeon, one under every Fixed Star by default
+(`observatoryChance`). `/endoverhaul locate observatory`. The First read the sky here. A stepped bowl hangs inside the inner ring, 19
+blocks under the platform: its floor is a star map (constellations of Shelf Crystal joined by slate), twelve pillars stand round
+the rim for the hours, one side has broken away. Two broken bands of an armillary sphere and four worlds stand round the star
+overhead. A stair winds down from the spoke, so a trip to a Fixed Star lands a player on the way in.
+The Trial Core stands on the map and the Trial Vault under the great glass, across from the stair. One theme,
+`starward_observatory` (Halos lie outside every domain, so there is no alive and quiet): Shellless Shulkers (not Shulkers: their bullets float a player out of the open bowl and the trial fails), Endermites, Aberrant Endermen, Wyrm
+Shadows (the bowl is open, so they have the air they need), a Shellward last; crystal falls from the sphere. It pays no
+Threshold Keys. `SkyObservatoryTest` walks from the landing to the core, vault and urns and back up. Tour: `skyx-observatory`.
+
 ## Not built yet
-The Starward Observatory dungeon, a First-sight map from the Halo, Wing Membrane shedding at the Roost,
+A First-sight map from the Halo, Wing Membrane shedding at the Roost,
 Stormglass as a Wellkeeper ask / well offering, and seeing the Fixed Star through the veil with First-sight.
 
 ## Tests
