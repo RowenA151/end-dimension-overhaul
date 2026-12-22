@@ -66,7 +66,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 final class PlayTour {
     private PlayTour() {}
 
-    enum Bot { OFF, STAND, WANDER, FIGHT, CLIMB, GLIDE, HUNT, LISTEN, WALK, FEED, SEEK, TREK, CHASE, SWIM, CLIFF }
+    enum Bot { OFF, STAND, WANDER, FIGHT, CLIMB, GLIDE, HUNT, LISTEN, WALK, FEED, SEEK, TREK, CHASE, SWIM, CLIFF, LIFT, DROP, MARK }
 
     private static final String END = "execute in minecraft:the_end run ";
     private static final int FRAME_EVERY = 4;
@@ -173,6 +173,8 @@ final class PlayTour {
                     arena(perch);
                     tower(perch);
                 }, 2000, Bot.CLIMB);
+                // the whole of it: up every tower whose crystal can't be shot from the ground, and then the dragon (PlayWhole)
+                case "fightwhole" -> scene(sink, scene, () -> PlayWhole.start(perch, c), 20000, Bot.TREK);
                 case "fightglide" -> scene(sink, scene, () -> {
                     arena(perch);
                     for (Entity x : near(EndCrystal.class, perch)) x.discard();
@@ -249,6 +251,7 @@ final class PlayTour {
             sights.clear();
             route = null;
             PlayPlaces.reset();
+            PlayWhole.reset();
             atRest = false;
             TourRoute.avoid.clear();
             opened = false;
@@ -362,7 +365,7 @@ final class PlayTour {
         player().teleportTo(end, x, 120, z, 0, 0);
     }
 
-    private static <T extends Entity> List<T> near(Class<T> type, int[] perch) {
+    static <T extends Entity> List<T> near(Class<T> type, int[] perch) {
         return end.getEntitiesOfClass(type, new net.minecraft.world.phys.AABB(perch[0] - 200, -64, perch[1] - 200, perch[0] + 200, 400, perch[1] + 200));
     }
 
@@ -746,6 +749,7 @@ final class PlayTour {
         if (bot == Bot.WALK) lead(player());
         if (bot == Bot.TREK) trek(player());
         PlayPlaces.serverTick(player());
+        PlayWhole.serverTick(player());
         if (bot == Bot.SEEK || bot == Bot.GLIDE && perched != null) flight(player());
         // its chunk may have been away while the bot was dead: the one that stands there now
         if (core != null && where.isLoaded(core.getBlockPos()) && where.getBlockEntity(core.getBlockPos()) instanceof TrialCoreBlockEntity t) core = t;
@@ -834,7 +838,9 @@ final class PlayTour {
     static final List<BlockPos> sights = new java.util.concurrent.CopyOnWriteArrayList<>();
     static volatile List<Vec3> route;
     static volatile int leg;
-    private static int lost, stay, stayLeg;
+    private static int lost, stay, stayLeg, fought;
+    /** Whether it is fighting something on its way. */
+    private static volatile boolean busy;
 
     /** On the islet the nearest ruin of this kind lies off, before its stepping stones, with its chest or urns to visit. */
     private static void ruin(io.github.rowena151.endoverhaul.skylayer.SkyRuins.Kind kind, Cluster c) {
@@ -876,7 +882,8 @@ final class PlayTour {
                 note("DROPS", b.isEmpty() ? "none left" : b.substring(1));
             }
             Vec3 to = on.get(Math.min(leg, on.size() - 1));
-            stay = leg == stayLeg && leg < on.size() ? stay + 1 : 0;
+            stay = leg == stayLeg && leg < on.size() ? stay + (busy && stay < 80 && ++fought < 400 ? 0 : 1) : 0; // a fight on the way is no wall
+            if (leg != stayLeg) fought = 0;
             stayLeg = leg;
             if (stay > 80) { // it can't make this step: another way round it
                 note("STUCK", String.format("at %.2f %.2f %.2f, can't step to %.1f %.1f %.1f", p.getX(), p.getY(), p.getZ(), to.x, to.y, to.z));
@@ -913,14 +920,16 @@ final class PlayTour {
     private static void follow(Minecraft mc, LocalPlayer me) {
         Mob foe = null;
         for (Entity e : mc.level.entitiesForRendering())
-            if (e instanceof net.minecraft.world.entity.monster.Shulker s && s.isAlive() && s.distanceTo(me) < 16 && me.hasLineOfSight(s) && (foe == null || s.distanceTo(me) < foe.distanceTo(me))) foe = s;
-        if (foe != null && (foe.distanceTo(me) < 3.4 || me.onGround())) {
+            if (e instanceof net.minecraft.world.entity.monster.Shulker s && s.isAlive() && s.distanceTo(me) < 16 && (s.getClientPeekAmount(1) > 0.2F || s.distanceTo(me) < 3.4) /* shut, it turns arrows */ && me.hasLineOfSight(s) && (foe == null || s.distanceTo(me) < foe.distanceTo(me))) foe = s;
+        if (foe != null && (foe.distanceTo(me) < 3.4 || me.onGround() || me.hasEffect(net.minecraft.world.effect.MobEffects.LEVITATION))) {
+            busy = true;
             if (foe.distanceTo(me) < 3.4) swing(mc, me, foe);
             else shootAt(mc, me, foe.getBoundingBox().getCenter());
             return;
         }
         mc.options.keyUse.setDown(false);
         Mob after = foe(mc, me, 4);
+        busy = after != null || me.hasEffect(net.minecraft.world.effect.MobEffects.LEVITATION);
         if (after != null) {
             swing(mc, me, after);
             return;
@@ -977,7 +986,7 @@ final class PlayTour {
             return leg >= way.size();
         }
         // on a vine: let go to slide, jump to climb; else straight at the next step, whatever lies beside it
-        boolean plumb = vine && off.horizontalDistance() < 0.3;
+        boolean plumb = vine && off.horizontalDistance() < (me.verticalCollision && !me.onGround() ? 0.1 : 0.3); // nearer the middle when its head catches on a hatch's edge
         if (!plumb) {
             aim(me, yawTo(me, to), 15, 0.6F);
             forward = Math.abs(Mth.wrapDegrees(yawTo(me, to) - me.getYRot())) < 25;
@@ -1083,7 +1092,8 @@ final class PlayTour {
             fell = null;
             boolean inside = (bot == Bot.HUNT || bot == Bot.WALK) && home != null || where != end; // an arena or a hall, maybe under the ground
             server.execute(() -> {
-                if (inside) beside(BlockPos.containing(home), 8);
+                if (PlayWhole.on()) PlayWhole.back();
+                else if (inside) beside(BlockPos.containing(home), 8);
                 else stand(at.x, at.z);
             });
             return;
@@ -1120,6 +1130,9 @@ final class PlayTour {
             case CHASE -> PlayPlaces.chase(mc, me);
             case SWIM -> PlayPlaces.swim(mc, me);
             case CLIFF -> PlayPlaces.cliff(mc, me);
+            case LIFT -> PlayWhole.ride(mc, me);
+            case DROP -> PlayWhole.drop(mc, me);
+            case MARK -> PlayWhole.shoot(mc, me);
             case LISTEN -> {
                 for (Entity e : mc.level.entitiesForRendering())
                     if (e instanceof Mob) {

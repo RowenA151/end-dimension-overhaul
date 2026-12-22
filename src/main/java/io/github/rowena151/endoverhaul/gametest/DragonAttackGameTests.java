@@ -126,6 +126,133 @@ public final class DragonAttackGameTests {
         done(h, d, p);
     }
 
+    /** Due on its perch in a fight it goes straight down, not round the towers first; at peace it takes its time. */
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void inAFightItFliesStraightToItsPerch(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));
+        var phases = d.getPhaseManager();
+        phases.setPhase(EnderDragonPhase.LANDING_APPROACH);
+        phases.getCurrentPhase().doServerTick();
+        h.assertTrue(phases.getCurrentPhase().getPhase() == EnderDragonPhase.LANDING_APPROACH, "a calm dragon left out its way round (" + phases.getCurrentPhase().getPhase() + ")");
+        d.provoke();
+        phases.setPhase(EnderDragonPhase.LANDING_APPROACH);
+        phases.getCurrentPhase().doServerTick();
+        h.assertTrue(phases.getCurrentPhase().getPhase() == EnderDragonPhase.LANDING, "a fighting dragon went round first (" + phases.getCurrentPhase().getPhase() + ")");
+        done(h, d);
+    }
+
+    /** The band it will sweep follows someone climbing on, and one who hops on the spot does not send it over their head. */
+    @GameTest(template = "empty27", batch = "dragon_sweep_follows", timeoutTicks = 200)
+    public static void theTowerSweepFollowsAClimber(GameTestHelper h) {
+        for (int y = 1; y < 13; y++) h.setBlock(new BlockPos(20, y, 13), Blocks.OBSIDIAN);
+        var crystal = new net.minecraft.world.entity.boss.enderdragon.EndCrystal(h.getLevel(), 0, 0, 0);
+        Vec3 top = h.absoluteVec(new Vec3(20.5, 13, 13.5));
+        crystal.moveTo(top.x, top.y, top.z);
+        h.getLevel().addFreshEntity(crystal);
+        ClusterDragon d = dragon(h, new Vec3(8.5, 10, 13.5));
+        ServerPlayer climber = player(h, new Vec3(18.5, 7, 13.5));
+        d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+        d.provoke();
+        d.attacks().clearStruckForTests();
+        h.assertTrue(d.attacks().startForTests(h.getLevel(), Attack.TOWER_SWEEP, climber), "no sweep");
+        int[] t = {0};
+        boolean[] second = {false};
+        h.onEachTick(() -> {
+            t[0]++;
+            double y = second[0] ? 8 + (t[0] % 8 < 4 ? 0.3 * (t[0] % 4) : 0) : Math.min(12, 7 + 0.3 * t[0]); // up five blocks, or hopping
+            Vec3 at = h.absoluteVec(new Vec3(18.5, y, 13.5));
+            climber.moveTo(at.x, at.y, at.z);
+            d.attacks().tickForTests(h.getLevel());
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(d.attacks().struckForTests().contains(climber.getUUID()), second[0] ? "it swept over one who hops" : "it swept under one who climbs on");
+            if (!second[0]) {
+                second[0] = true;
+                t[0] = 0;
+                Vec3 at = h.absoluteVec(new Vec3(18.5, 8, 13.5));
+                climber.moveTo(at.x, at.y, at.z);
+                d.attacks().abort();
+                d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+                d.attacks().clearStruckForTests();
+                h.assertTrue(d.attacks().startForTests(h.getLevel(), Attack.TOWER_SWEEP, climber), "no second sweep");
+                h.fail("the second sweep is under way");
+            }
+            crystal.discard();
+            d.attacks().abort();
+            d.discard();
+            h.getLevel().getServer().getPlayerList().remove(climber);
+            climber.discard();
+        });
+    }
+
+    /** A fighter up one of its towers is no peace: it does not calm down under them. */
+    @GameTest(template = "empty27", batch = "dragon_climber_no_peace", timeoutTicks = 100)
+    public static void aFighterUpATowerKeepsItFromCalming(GameTestHelper h) {
+        for (int y = 1; y < 11; y++) h.setBlock(new BlockPos(20, y, 13), Blocks.OBSIDIAN);
+        var crystal = new net.minecraft.world.entity.boss.enderdragon.EndCrystal(h.getLevel(), 0, 0, 0);
+        Vec3 top = h.absoluteVec(new Vec3(20.5, 11, 13.5));
+        crystal.moveTo(top.x, top.y, top.z);
+        h.getLevel().addFreshEntity(crystal);
+        ClusterDragon d = dragon(h, new Vec3(8.5, 12, 13.5));
+        ServerPlayer p = player(h, new Vec3(18.5, 1, 13.5));
+        d.setFightOrigin(h.absolutePos(new BlockPos(-20, 1, 13))); // its dais away from the player: a step on it provokes
+        d.provoke();
+        d.fighters().attackedBy(p);
+        long full = left(d);
+        Vec3 low = h.absoluteVec(new Vec3(18.5, 1, 13.5)), up = h.absoluteVec(new Vec3(18.5, 9, 13.5));
+        h.onEachTick(() -> {
+            Vec3 at = h.getTick() < 45 ? low : up;
+            p.moveTo(at.x, at.y, at.z);
+            d.attacks().tickForTests(h.getLevel());
+            if (h.getTick() == 44) h.assertTrue(left(d) <= full - 40, "it does not calm down with everyone on the ground: " + left(d) + " of " + full);
+        });
+        h.runAfterDelay(90, () -> {
+            h.assertTrue(left(d) >= full - 20, "it is calming down under a climber: " + left(d) + " of " + full);
+            crystal.discard();
+            done(h, d, p);
+        });
+    }
+
+    /** Ticks until it is calm, left alone. */
+    private static long left(ClusterDragon d) {
+        return d.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getLong("ProvokedFor");
+    }
+
+    /** Someone is up a tower only for moments: it breaks off its strafe to sweep them. */
+    @GameTest(template = "empty27", batch = "dragon_tower_sweep", timeoutTicks = 100)
+    public static void itBreaksOffAStrafeToSweepAClimber(GameTestHelper h) {
+        for (int y = 1; y < 11; y++) h.setBlock(new BlockPos(20, y, 13), Blocks.OBSIDIAN);
+        var crystal = new net.minecraft.world.entity.boss.enderdragon.EndCrystal(h.getLevel(), 0, 0, 0);
+        Vec3 top = h.absoluteVec(new Vec3(20.5, 11, 13.5));
+        crystal.moveTo(top.x, top.y, top.z);
+        h.getLevel().addFreshEntity(crystal);
+        ClusterDragon d = dragon(h, new Vec3(8.5, 12, 13.5));
+        ServerPlayer p = player(h, new Vec3(18.5, 1, 13.5));
+        d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+        d.provoke();
+        d.attacks().readyNow();
+        d.attacks().tickForTests(h.getLevel()); // the fight begins, with the climber still on the ground
+        h.assertTrue(d.fightPhase() == Phase.TOWER_WATCH, "with a crystal standing the fight is in " + d.fightPhase());
+        h.assertFalse(d.attacks().current() == Attack.TOWER_SWEEP, "it sweeps a tower no one is up");
+        d.attacks().abort();
+        d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+        d.attacks().readyNow();
+        h.assertTrue(d.attacks().startForTests(h.getLevel(), Attack.BREATH_STRAFE, p), "no strafe");
+        Vec3 up = h.absoluteVec(new Vec3(18.5, 9, 13.5));
+        h.onEachTick(() -> {
+            p.moveTo(up.x, up.y, up.z);
+            d.attacks().tickForTests(h.getLevel());
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(d.attacks().current() == Attack.TOWER_SWEEP, "it goes on with " + d.attacks().current());
+            crystal.discard();
+            d.attacks().abort();
+            d.discard();
+            h.getLevel().getServer().getPlayerList().remove(p);
+            p.discard();
+        });
+    }
+
     @GameTest(template = "empty27", timeoutTicks = 100)
     public static void stormCallStrikesInsideItsRingsOnly(GameTestHelper h) {
         ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));

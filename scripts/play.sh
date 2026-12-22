@@ -12,6 +12,7 @@
 # Knucklebone), waters (a swim with each water creature), cliffglide (the wind lift along a cliff, no rockets), cityaltar (an End City on foot
 # to its roof), journey (a new player's road: the arrival court, a dragon, the sky), eyriebow and eyriesword (up to a resting
 # dragon on foot, and what an arrow or a sword at it starts).
+# fightwhole (a whole dragon fight on foot: every tower climbed by its lift, its crystal broken, then the dragon killed).
 # Each scene lands in run-tour/play/<scene>/: log.tsv (game time, kind, what), five frames a second, and sheet.jpg (one frame
 # every 5 seconds). Needs a tour world: scripts/tour.sh makes one (or copy one to run-tour/saves/tour).
 # PLAY_AUDIO=1 also keeps what the game sounded like, as play/audio.wav for the whole run.
