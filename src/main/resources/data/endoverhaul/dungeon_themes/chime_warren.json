@@ -9,28 +9,39 @@
     [
       {
         "entity": "endoverhaul:chime_crawler",
-        "count": 3
+        "count": 3,
+        "from": "back"
       }
     ],
     [
       {
         "entity": "endoverhaul:chime_crawler",
-        "count": 2
+        "count": 2,
+        "from": "flanks"
       },
       {
         "entity": "minecraft:endermite",
-        "count": 3
+        "count": 4,
+        "from": "ring",
+        "after": 100
       }
     ],
     [
       {
         "entity": "endoverhaul:chime_crawler",
-        "count": 3
+        "count": 1,
+        "from": "back",
+        "lead": true
       },
       {
-        "entity": "endoverhaul:aberrant_enderman",
-        "count": 1
+        "entity": "endoverhaul:chime_crawler",
+        "count": 2,
+        "from": "flanks",
+        "after": 80
       }
     ]
-  ]
+  ],
+  "hazards": {
+    "pulses": 2
+  }
 }
