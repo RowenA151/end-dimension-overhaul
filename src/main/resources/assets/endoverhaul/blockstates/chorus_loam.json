@@ -1,7 +1,21 @@
 {
   "variants": {
-    "": {
-      "model": "endoverhaul:block/chorus_loam"
-    }
+    "": [
+      {
+        "model": "endoverhaul:block/chorus_loam"
+      },
+      {
+        "model": "endoverhaul:block/chorus_loam",
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/chorus_loam",
+        "y": 180
+      },
+      {
+        "model": "endoverhaul:block/chorus_loam",
+        "y": 270
+      }
+    ]
   }
 }
