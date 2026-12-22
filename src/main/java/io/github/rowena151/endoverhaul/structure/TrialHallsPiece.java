@@ -131,7 +131,7 @@ public class TrialHallsPiece extends RuinBuild {
         boolean first = true;
         for (TrialHalls.Room r : rooms) {
             // only the first chamber past a satellite's gate pays Threshold Keys: a second one is a second prize, not a second key
-            out.add(new TrialHallsPiece(start, seed, r, opens, style, alive, gate != null && first, r.parent() < 0 ? gate : null));
+            out.add(new TrialHallsPiece(start, seed, r, opens, style, alive, gate != null && first, r.parent() < 0 || r.chamber() != null ? gate : null));
             if (r.chamber() != null) first = false;
         }
         return out;
@@ -707,7 +707,7 @@ public class TrialHallsPiece extends RuinBuild {
             // shelves down one side, two boards high
             if (roll(-3, 0, v, 78) < 0.8) set(-3, 1, v, slab(look.slab(), true));
             if (roll(-3, 0, v, 79) < 0.8) set(-3, 3, v, slab(look.slab(), true));
-            if (roll(-3, 0, v, 80) < 0.3) candles(-3, 2, v, 85);
+            if (roll(-3, 0, v, 78) < 0.8 && roll(-3, 0, v, 80) < 0.3) candles(-3, 2, v, 85);
         }
         for (int[] c : new int[][] {{3, 1}, {3, 3}, {0, 5}, {-1, 5}, {3, 4}}) if (roll(c[0], 1, c[1], 81) < 0.55) urn(c[0], 1, c[1]);
         set(4, 3, 3, lamp()); // a prize is never in the dark
@@ -944,7 +944,8 @@ public class TrialHallsPiece extends RuinBuild {
             core.setGround(style.ground());
             core.setReach(c.reach);
             core.setVault(vault());
-            if (!keys) core.setWild();
+            if (!keys && pair != null) core.setSecond();
+            else if (!keys) core.setWild();
         }
     }
 

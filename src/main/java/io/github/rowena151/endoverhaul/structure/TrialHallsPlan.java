@@ -3,11 +3,16 @@ package io.github.rowena151.endoverhaul.structure;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
 import io.github.rowena151.endoverhaul.dungeon.TrialHalls;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.lattice.Satellite;
+import io.github.rowena151.endoverhaul.rift.RiftExtraGates;
 import io.github.rowena151.endoverhaul.rift.RiftExtras;
 import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
 import io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity;
+import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +40,38 @@ final class TrialHallsPlan {
     /** How many chunks from its start the game still builds a structure ({@code ChunkStatusTasks}' structure references look no farther). */
     private static final int FAR = 8;
 
+    /** How far from another trial dungeon's start its halls are looked out for. */
+    private static final int NEIGHBOURS = 320;
+    /** Blocks an arrival room and its ring of waystones take up round their satellite, and an outpost's shrine or crypt round its gate. */
+    private static final int ROOM = 40, OUTPOST = 12;
+
+    /** What others build near a dungeon that starts at (x, z): other dungeons' starts, and round places to leave alone. All from the seed. */
+    private record Around(int x, int z, List<int[]> dungeons, List<int[]> places) {
+        static Around of(ClusterLattice l, int x, int z, RiftExtras.Extra own) {
+            List<int[]> dungeons = new ArrayList<>(), places = new ArrayList<>();
+            double e = l.settings().endScale();
+            for (WildDungeonSites.Site s : WildDungeonSites.near(l, x, z, NEIGHBOURS)) if (s.x() != x || s.z() != z) dungeons.add(new int[] {s.x(), s.z()});
+            for (Cluster c : l.clustersAround(x / e, z / e, 1))
+                for (Satellite sat : c.satellites()) {
+                    places.add(new int[] {(int) Math.round(sat.x() * e), (int) Math.round(sat.z() * e), ROOM});
+                    for (RiftExtras.Extra o : RiftExtraGates.plan(l, sat)) {
+                        if (o.kind().setOnUse() || o.equals(own) || Math.hypot(o.farX() - x, o.farZ() - z) > NEIGHBOURS) continue;
+                        if (o.kind() == RiftExtras.Kind.DUNGEON) dungeons.add(new int[] {o.farX(), o.farZ()});
+                        else places.add(new int[] {o.farX(), o.farZ(), OUTPOST});
+                    }
+                }
+            return new Around(x, z, dungeons, places);
+        }
+
+        /** Whether a room {@code reach} across round (cx, cz) is clear of them. Of two dungeons each keeps to its own half of the way between, so their halls never meet. */
+        boolean clear(int cx, int cz, int reach) {
+            for (int[] p : places) if (Math.hypot(cx - p[0], cz - p[1]) < p[2] + reach) return false;
+            double own = Math.hypot(cx - x, cz - z);
+            for (int[] d : dungeons) if (own + reach * 1.5 >= Math.hypot(cx - d[0], cz - d[1]) - reach * 1.5) return false;
+            return true;
+        }
+    }
+
     /** One place's columns, each read once. */
     private static final class Rock {
         private final Structure.GenerationContext ctx;
@@ -60,6 +97,7 @@ final class TrialHallsPlan {
         if (r.nextDouble() < DungeonConfig.openArenaShare()) return null;
         Rock rock = new Rock(ctx);
         ClusterLattice l = EndLattice.forSeed(seed);
+        Around around = Around.of(l, x, z, gate);
         TrialHalls.Rules rules = new TrialHalls.Rules(DungeonConfig.secondChamberChance(), DungeonConfig.minSideRooms(), DungeonConfig.maxSideRooms());
         int first = r.nextInt(4), tries = DungeonConfig.hallTries();
         Fit best = null;
@@ -74,7 +112,7 @@ final class TrialHallsPlan {
                 long[] seeds = r.longs(tries).toArray();
                 if (head == null) continue;
                 for (long s : seeds) {
-                    Fit fit = fit(rock, l, ctx.chunkPos(), head, TrialHalls.grow(s, dir, rules), DungeonConfig.hallSolidGround());
+                    Fit fit = fit(rock, l, around, ctx.chunkPos(), head, TrialHalls.grow(s, dir, rules), DungeonConfig.hallSolidGround());
                     if (fit != null && (best == null || fit.rock() > best.rock())) best = fit;
                 }
                 if (best != null && best.rock() > GOOD) return TrialHallsPiece.of(best.start(), seed, best.rooms(), style, alive, gate);
@@ -84,7 +122,7 @@ final class TrialHallsPlan {
         for (int d = 0; d < 4 && best == null && gate != null; d++) {
             int dir = (first + d) % 4;
             for (long s : r.longs(tries).toArray()) {
-                Fit fit = fit(rock, l, ctx.chunkPos(), hanging(ctx, x, z, dir), TrialHalls.grow(s, dir, rules), 0);
+                Fit fit = fit(rock, l, around, ctx.chunkPos(), hanging(ctx, x, z, dir), TrialHalls.grow(s, dir, rules), 0);
                 if (fit != null && (best == null || fit.rock() > best.rock())) best = fit;
             }
         }
@@ -128,14 +166,14 @@ final class TrialHallsPlan {
     }
 
     /** The plan laid at {@code start}, without the side rooms that find no rock there; null if one of its other rooms doesn't, or no lesser vault is left. */
-    private static Fit fit(Rock rock, ClusterLattice l, ChunkPos at, BlockPos start, List<TrialHalls.Room> plan, double need) {
+    private static Fit fit(Rock rock, ClusterLattice l, Around around, ChunkPos at, BlockPos start, List<TrialHalls.Room> plan, double need) {
         List<TrialHalls.Room> rooms = plan;
         double sum = 0;
         int n = 0;
         // from the last back: side rooms come after what they open from, so dropping one moves no other's number
         for (int i = plan.size() - 1; i >= 0; i--) {
             TrialHalls.Room room = plan.get(i);
-            double in = reached(at, TrialHallsPiece.bounds(start, room)) ? solid(rock, l, start, room) : -1;
+            double in = reached(at, TrialHallsPiece.bounds(start, room)) ? solid(rock, l, around, start, room) : -1;
             if (in < need) {
                 if (!room.kind().side()) return null;
                 rooms = TrialHalls.without(rooms, i);
@@ -153,10 +191,10 @@ final class TrialHallsPlan {
     }
 
     /** The share of a room's place, and of what lies right round it, that is rock already; -1 where something else lies there. The entrance comes up to the surface: only its place counts. */
-    private static double solid(Rock rock, ClusterLattice l, BlockPos start, TrialHalls.Room room) {
+    private static double solid(Rock rock, ClusterLattice l, Around around, BlockPos start, TrialHalls.Room room) {
         TrialHalls.Box b = room.inside();
         int cx = start.getX() + (b.x0() + b.x1()) / 2, cz = start.getZ() + (b.z0() + b.z1()) / 2, reach = Math.max(b.x1() - b.x0(), b.z1() - b.z0()) / 2 + 4;
-        if (!clear(l, cx, cz, reach)) return -1;
+        if (!around.clear(cx, cz, reach) || !clear(l, cx, cz, reach)) return -1;
         if (room.parent() < 0) return 1;
         int in = 0, n = 0;
         for (int x = b.x0() - 1; ; x = Math.min(b.x1() + 1, x + GRID)) {
@@ -172,11 +210,11 @@ final class TrialHallsPlan {
         return in / (double) n;
     }
 
-    /** Whether a room this far across may lie here: clear of the caves' rooms, Keepers' dungeons, wells, Big Spires, cities and Relays. */
+    /** Whether a room this far across may lie here: clear of the caves' rooms, Keepers' dungeons, wells, quarries, Big Spires, cities and Relays. */
     private static boolean clear(ClusterLattice l, int x, int z, int reach) {
         if (CaveBiomeDensity.sites(l).nearRoom(x, z, reach + 2)) return false;
         int far = reach + 6;
         if (TallTerrainDensity.wellDistance(l, x, z, far) < far || TallTerrainDensity.spireDistance(l, x, z) < reach) return false;
-        return TallTerrainDensity.builtDistance(l, x, z, far) >= far;
+        return TallTerrainDensity.builtDistance(l, x, z, far) >= far && !ObsidianQuarryStructure.mayStandNear(l, x, z, far);
     }
 }

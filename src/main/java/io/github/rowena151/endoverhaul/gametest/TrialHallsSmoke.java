@@ -55,7 +55,7 @@ final class TrialHallsSmoke {
                     halls.stream().map(p -> p.chamber() == null ? p.kind().name() : p.chamber().name()).toList(), (System.nanoTime() - t) / 1_000_000, wrong == null ? "whole" : wrong);
         }
         EndOverhaul.LOGGER.info("SMOKE trial halls: {} of {} dungeons have halls, {} stay open arenas, {} have two chambers; chambers {}", built, sites, open, two, kinds);
-        if (built == 0) throw new IllegalStateException("no trial halls among " + sites + " free-standing dungeons");
+        if (built == 0 || open > 2 + sites / 2) throw new IllegalStateException("only " + built + " of " + sites + " free-standing dungeons have halls");
         if (!bad.isEmpty()) throw new IllegalStateException(bad.size() + " of " + built + " trial halls are not whole: " + bad);
     }
 

@@ -1789,6 +1789,7 @@
   "message.endoverhaul.dungeon.start": "The trial wakes: %s",
   "message.endoverhaul.dungeon.start_keyed": "The keyed trial wakes, harder and richer: %s",
   "message.endoverhaul.dungeon.cleared": "Trial cleared: the Trial Vault opens once for you",
+  "message.endoverhaul.dungeon.cleared_second": "Trial cleared: the Trial Vault opens once for you. No Threshold Key lies in it: this dungeon's first chamber holds that",
   "message.endoverhaul.dungeon.cleared_wild": "Trial cleared: the Trial Vault opens once for you. No Threshold Key lies in it: those wait past the waystones' gates",
   "message.endoverhaul.dungeon.cleared_cooldown": "Trial cleared, but this dungeon is still spent for you: its vault has nothing for you this time",
   "message.endoverhaul.dungeon.leader_down": "The leader falls: the rest lose heart",

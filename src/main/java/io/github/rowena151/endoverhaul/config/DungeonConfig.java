@@ -21,7 +21,7 @@ public final class DungeonConfig {
     private static ModConfigSpec.DoubleValue KEYED_FACTOR, KEYED_HEALTH, ALIVE_LIFE, CAVE_SHARE, BLINK_RADIUS, BEAM_WIDTH, BEAM_PUSH, BEAM_LIFT, BEAM_OFFSET, BEAM_HEIGHT,
             EDGE_WOBBLE, WEAR, RUBBLE, BROKEN_PILLARS, DRESS_LIGHTS, DRESS_LIGHTS_QUIET, LEAD_HEALTH, LEAD_SCALE, LEAD_DAMAGE, MOB_FACTOR, WAVE_HEALTH, WAVE_DAMAGE, ARMOR_PIERCE, SWIFT, PULSE_SPEED, PULSE_HEIGHT, PULSE_DAMAGE, PULSE_PUSH, PULSE_TOSS, FALL_RADIUS, FALL_DAMAGE, LIFT_RADIUS, LIFT_SPEED;
     private static ModConfigSpec.IntValue HALL_TRIES, COURT_SPOTS, SIDES_MIN, SIDES_MAX, COURT_SLOPE;
-    private static ModConfigSpec.DoubleValue WILD_DEEP, OPEN_ARENAS, SECOND_CHAMBER, HALL_ROCK;
+    private static ModConfigSpec.DoubleValue WILD_DEEP, OPEN_ARENAS, SECOND_CHAMBER, HALL_ROCK, HALL_TENDRILS;
     private static ModConfigSpec.ConfigValue<String> COMMON_LOOT, KEYED_LOOT;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -145,7 +145,7 @@ public final class DungeonConfig {
         DRESS_LIGHTS_QUIET = b.comment("Share of an arena dressing's lamps lit in the quiet End (world gen).").defineInRange("arenaLightsQuiet", 0.45, 0.0, 1.0);
         WILD = b.comment("Whether free-standing arenas generate: one per wildSpacing square, no gate to it, the thirteen looks dealt over the squares so",
                 "that every one lies within about three squares of anywhere (world gen; /locate structure endoverhaul:wild_dungeon).").define("wild", true);
-        WILD_KEYS = b.comment("Whether a free-standing arena's vault may pay a Threshold Key (first clear or loot). Off: the key to the dragon is earned past the",
+        WILD_KEYS = b.comment("Whether the vault of a free-standing dungeon, or of a gate dungeon's second chamber, may pay a Threshold Key (first clear or loot). Off: the key to the dragon is earned past the",
                 "satellites' gates, not at whatever arena is nearest.").define("wildPaysKeys", false);
         WILD_SPACING = b.comment("One free-standing arena per square of this many End blocks (a whole number of chunks).").defineInRange("wildSpacing", 3200, 640, 20000);
         WILD_TRIES = b.comment("Spots tried in a square for one on the look's own ground (its biome); with none, any land it met is taken.")
@@ -175,6 +175,7 @@ public final class DungeonConfig {
         HALL_TRIES = b.comment("Plans tried for each of the four ways a dungeon's stair could lead; the one lying deepest in rock is built.").defineInRange("tries", 4, 1, 32);
         COURT_SPOTS = b.comment("Spots round its site (up to some sixty blocks off) a free-standing dungeon's court is tried at.").defineInRange("courtSpots", 16, 1, 64);
         HALL_ROCK = b.comment("Least share of each room's place that must be rock already; what is open round it is walled off with End Stone.").defineInRange("solidGround", 0.4, 0.0, 1.0);
+        HALL_TENDRILS = b.comment("Share of the Void Tendrils over a dungeon's room that hang inside it; the rest hang under the island.").defineInRange("tendrils", 0.1, 0.0, 1.0);
         COURT_SLOPE = b.comment("Most the ground may rise or fall (blocks) over the court at the halls' entrance.").defineInRange("courtSlope", 9, 1, 40);
         b.pop();
         b.pop();
@@ -266,6 +267,7 @@ public final class DungeonConfig {
     public static int trialRenderDistance() { return get(RENDER_DISTANCE, 96); }
     public static double arenaBrokenPillars() { return get(BROKEN_PILLARS, 0.35); }
 
+    public static double hallTendrils() { return get(HALL_TENDRILS, 0.1); }
     public static double openArenaShare() { return get(OPEN_ARENAS, 0.15); }
     public static double secondChamberChance() { return get(SECOND_CHAMBER, 0.3); }
     public static int minSideRooms() { return get(SIDES_MIN, 2); }
