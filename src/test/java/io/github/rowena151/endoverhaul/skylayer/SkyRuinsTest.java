@@ -123,4 +123,20 @@ class SkyRuinsTest {
             assertEquals(w.r.kind() == SkyRuins.Kind.TORN_TOWER ? w.r.shulkers() : 0, shulkers, "shulkers of " + w.r);
         }
     }
+
+    /** The top of a mooring's vine has ground square beside it with room to stand, not just at a corner. */
+    @Test
+    void aMooringsVineIsClimbedOutOfStraight() {
+        for (World w : some()) {
+            if (w.r.kind() != SkyRuins.Kind.SLIPPED_MOORING) continue;
+            int g = w.r.ground(), out = 0;
+            for (var b : w.land.blocks().entrySet()) {
+                SkyWalk.At p = b.getKey();
+                if (p.y() != g + 1 || !SkyWalk.VINES.contains(b.getValue()) || Math.hypot(p.x() - w.r.x(), p.z() - w.r.z()) > 5) continue;
+                for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}})
+                    if (w.land.solid(p.x() + d[0], g, p.z() + d[1]) && !w.land.solid(p.x() + d[0], g + 1, p.z() + d[1]) && !w.land.solid(p.x() + d[0], g + 2, p.z() + d[1])) out++;
+            }
+            assertTrue(out > 0, "no straight way out of the shaft of " + w.r);
+        }
+    }
 }
