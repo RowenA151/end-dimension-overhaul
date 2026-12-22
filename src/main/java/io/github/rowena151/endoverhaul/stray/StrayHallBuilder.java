@@ -56,7 +56,7 @@ final class StrayHallBuilder {
         }
     }
 
-    private static double hash(long seed, int x, int y, int z) {
+    static double hash(long seed, int x, int y, int z) {
         long h = seed ^ x * 0x9E3779B97F4A7C15L ^ y * 0xC2B2AE3D27D4EB4FL ^ z * 0x165667B19E3779F9L;
         h = (h ^ (h >>> 33)) * 0xFF51AFD7ED558CCDL;
         h = (h ^ (h >>> 33)) * 0xC4CEB9FE1A85EC53L;
@@ -64,7 +64,7 @@ final class StrayHallBuilder {
     }
 
     /** Smooth noise in 0..1 with features about {@code scale} blocks wide. */
-    private static double patch(long seed, double x, double y, double z, double scale) {
+    static double patch(long seed, double x, double y, double z, double scale) {
         double fx = x / scale, fy = y / scale, fz = z / scale;
         int ix = (int) Math.floor(fx), iy = (int) Math.floor(fy), iz = (int) Math.floor(fz);
         double u = fade(fx - ix), v = fade(fy - iy), w = fade(fz - iz), out = 0;
@@ -117,8 +117,10 @@ final class StrayHallBuilder {
             for (int y = 0; y <= h; y++) level.setBlock(m.setWithOffset(c, x, y, z), y == 0 ? skin.accent() : skin.pillar(), QUIET);
             for (int y = 1; y <= 2; y++) level.setBlock(m.setWithOffset(c, x, -y, z), skin.rock(), QUIET);
             level.setBlock(m.setWithOffset(c, x, h + 1, z), lit ? skin.lamp() : skin.wall(), QUIET);
+            if (lit) StrayDressing.pillar(level, m.immutable(), x, z, skin);
             if (!lit && !arena) level.setBlock(m.setWithOffset(c, x - Integer.signum(x), 1, z), ModEndStone.FIRST_URN.get().defaultBlockState(), QUIET);
         }
+        StrayDressing.dress(level, c, r, arena, skin, seed);
     }
 
     /** Small rocks adrift round the platforms, a few with a lamp still on them: the void has a size. */

@@ -1100,6 +1100,11 @@ final class PlayTour {
                 Vec3 to = goal;
                 if (to == null) break;
                 look(me, to.add(0, 1.2, 0), 0.4F);
+                if (doorway != null && mc.level.dimension() == net.minecraft.world.level.Level.END) { // the way in was tried step by step: straight up it
+                    forward = true;
+                    jump = me.horizontalCollision;
+                    break;
+                }
                 if (detour > 0) detour--;
                 else heading = yawTo(me, to);
                 walk(mc, me, heading);
