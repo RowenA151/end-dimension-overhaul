@@ -1,10 +1,11 @@
 package io.github.rowena151.endoverhaul.block;
 
 import com.mojang.serialization.MapCodec;
+import io.github.rowena151.endoverhaul.registry.ModRelay;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
@@ -13,12 +14,16 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 
-/** The Ender Relay: a generated drop point, no screen. Use is handled in {@code relay.EnderRelays}. */
-public class EnderRelayBlock extends HorizontalDirectionalBlock {
+/** The Ender Relay: a generated drop point, no screen. Use is handled in {@code relay.EnderRelays}; its tank shows how full the store is. */
+public class EnderRelayBlock extends HorizontalDirectionalBlock implements EntityBlock {
     public static final MapCodec<EnderRelayBlock> CODEC = simpleCodec(EnderRelayBlock::new);
 
     public EnderRelayBlock(Properties properties) {
@@ -42,16 +47,25 @@ public class EnderRelayBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new EnderRelayBlockEntity(pos, state);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        if (level.isClientSide || type != ModRelay.ENDER_RELAY_BE.get()) return null;
+        return (BlockEntityTicker<T>) (BlockEntityTicker<EnderRelayBlockEntity>) EnderRelayBlockEntity::tick;
+    }
+
+    @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("tooltip.endoverhaul." + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(this).getPath()).withStyle(ChatFormatting.GRAY));
     }
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        for (int i = 0; i < 2; i++) {
-            int dx = random.nextInt(2) * 2 - 1, dz = random.nextInt(2) * 2 - 1;
-            level.addParticle(ParticleTypes.PORTAL, pos.getX() + 0.5 + 0.25 * dx, pos.getY() + random.nextDouble(), pos.getZ() + 0.5 + 0.25 * dz,
-                    random.nextDouble() * dx, (random.nextDouble() - 0.5) * 0.125, random.nextDouble() * dz);
-        }
+        if (random.nextInt(4) != 0) return; // now and then a spark out of the tank's mouth
+        level.addParticle(ModWeather.VOID_SPARK.get(), pos.getX() + 0.3 + 0.4 * random.nextDouble(), pos.getY() + 1.0, pos.getZ() + 0.3 + 0.4 * random.nextDouble(), 0, 0.02, 0);
     }
 }

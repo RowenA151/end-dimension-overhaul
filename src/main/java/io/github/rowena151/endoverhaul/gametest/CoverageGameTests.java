@@ -58,7 +58,7 @@ public class CoverageGameTests {
             "chain_anchor", // a crystal tower's top once its crystal is broken: part of the tower
             "fixed_star", // the Halo's landmark (docs/22): a world feature
             // Portals, fluids and world features: never an item.
-            "threshold_frame", "threshold_portal", "dead_portal", "dimensional_tear", "void_tears",
+            "threshold_frame", "threshold_portal", "dead_portal", "stray_door", "dimensional_tear", "void_tears",
             // Set pieces (registry/Sturdy): they never drop (vanilla's vault has no loot table either), and like
             // vanilla's vault (hardness 50, in no mineable tag) no tool speeds up breaking them.
             "cracked_vault", "guarded_vault", "top_vault", "eyrie_vault", "ruin_vault", "void_altar", "ender_relay", "void_well", "well_heart",
@@ -72,7 +72,7 @@ public class CoverageGameTests {
             // The light a freed Wick walks in: air that glows, gone when it moves on.
             "wick_glow");
     /** What can't be mined because it is no block at all: portal films, tears, rising water and glowing air. Everything else breaks (Rowen, 2026-12-22). */
-    static final Set<String> NOT_MINED = Set.of("threshold_portal", "dead_portal", "dimensional_tear", "tearspout", "wick_glow");
+    static final Set<String> NOT_MINED = Set.of("threshold_portal", "dead_portal", "stray_door", "dimensional_tear", "tearspout", "wick_glow");
     /** Entities that are not creatures a player can meet as a mob, so they get no spawn egg. */
     static final Set<String> NO_EGG = Set.of(
             // Bosses bound to their place: the Keeper to its ruin hall, the dragon to its domain.

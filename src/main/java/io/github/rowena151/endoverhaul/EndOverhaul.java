@@ -53,6 +53,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModLattice.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModFirst.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDeadLattice.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModStray.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDrifters.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModLith.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModGrazers.register(modBus);
