@@ -11,7 +11,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * What flies without gravity drops when it dies: its body falls to the floor while its death clip lays it over
- * (scripts/models/serpent_death.py), lies there a moment, and only then goes. One for each creature; server only.
+ * (scripts/models/serpent_stage.py), lies there a moment, and only then goes. One for each creature; server only.
  */
 public final class DyingFall {
     /** Ticks it lies where it came down, and the longest it may take to come down at all (over the void it never does). */

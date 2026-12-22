@@ -34,7 +34,7 @@ import net.minecraft.world.phys.Vec3;
  * Mote set free nearby steadies it for a while: it slows, its form tightens, and it drifts after whoever freed the mote.
  * Brought to a Void Well in that window, it is a First again. Killing one gives nothing.
  */
-public class Hollow extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
+public class Hollow extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.alive.Manners.Mannered {
     private static final String MODEL = "hollow";
     /**
      * Drifting whole (scripts/models/hollow_anims.py): the drift, an arm reaching out, a look back the way it came,
@@ -48,9 +48,34 @@ public class Hollow extends PathfinderMob implements io.github.rowena151.endover
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
             software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
 
+    private static final java.util.Map<String, Integer> MOMENTS = java.util.Map.of("perk", 12, "look_up", 50, "greet", 24);
+    private final io.github.rowena151.endoverhaul.alive.Manners manners = new io.github.rowena151.endoverhaul.alive.Manners(this, MOMENTS);
+
+    @Override
+    public io.github.rowena151.endoverhaul.alive.Manners manners() {
+        return manners;
+    }
+
+    @Override
+    public boolean calm() {
+        return isAlive() && !steady() && fade() <= 0.5F;
+    }
+
+    @Override
+    public boolean floats() {
+        return true;
+    }
+
+    /** It still knows those it was one of. */
+    @Override
+    public boolean kin(net.minecraft.world.entity.Mob other) {
+        return other instanceof Hollow || other instanceof TheFirst;
+    }
+
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "base", 10, state -> state.setAndContinue(basePose())));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.manners(this, MODEL, true, (h, clip) -> h.calm(), MOMENTS.keySet()));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "restore", "fade_away"));
     }
 
@@ -144,6 +169,7 @@ public class Hollow extends PathfinderMob implements io.github.rowena151.endover
         // Dying (the death animation still ticks) or held still by NoAI: neither fades, drifts nor restores.
         if (!isAlive() || isNoAi()) return;
         ServerLevel level = (ServerLevel) level();
+        manners.tick(level);
         long now = level.getGameTime();
         boolean steadyNow = now < steadyUntil;
         if (steady() != steadyNow) entityData.set(STEADY, steadyNow);

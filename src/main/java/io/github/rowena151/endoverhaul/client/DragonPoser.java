@@ -1,8 +1,10 @@
 package io.github.rowena151.endoverhaul.client;
 
+import io.github.rowena151.endoverhaul.anim.motion.BodyMotion;
 import io.github.rowena151.endoverhaul.anim.motion.DragonMotion;
 import io.github.rowena151.endoverhaul.anim.motion.MotionClip;
 import io.github.rowena151.endoverhaul.anim.motion.MotionRig;
+import io.github.rowena151.endoverhaul.anim.motion.SerpentMotion;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -23,16 +25,22 @@ import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.animation.state.BoneSnapshot;
 
 /**
- * Poses a dragon's GeckoLib model by {@link DragonMotion} instead of by animation controllers: reads the clips GeckoLib
+ * Poses a dragon's or a Wyrm's GeckoLib model by a {@link BodyMotion} instead of by animation controllers: reads the clips GeckoLib
  * loaded, keeps one motion per dragon, and sets every bone each frame. One for each model; called from its
  * setCustomAnimations, before {@link LifeLayer}.
  */
-public final class DragonPoser {
-    private static final DataTicket<DragonMotion> MOTION = new DataTicket<>("endoverhaul_dragon_motion", DragonMotion.class);
+public final class DragonPoser<N> {
+    @SuppressWarnings("rawtypes")
+    private static final DataTicket<BodyMotion> MOTION = new DataTicket<>("endoverhaul_dragon_motion", BodyMotion.class);
+
+    /** Makes one creature's motion. */
+    private interface Maker<N> {
+        BodyMotion<N> make(MotionRig rig, java.util.function.Function<String, MotionClip> clips);
+    }
 
     private final String model;
     private final ResourceLocation animations;
-    private final DragonMotion.Nature nature;
+    private final Maker<N> maker;
     private final float trunk;
     private final List<MotionRig.Feel> feel;
     /** What {@link #rig} and {@link #clips} were read from: a resource reload brings another. */
@@ -42,29 +50,34 @@ public final class DragonPoser {
     private final Map<String, Integer> index = new HashMap<>();
     private final Map<String, MotionClip> clips = new HashMap<>();
 
-    public DragonPoser(String model, ResourceLocation animations, DragonMotion.Nature nature, float trunk) {
-        this(model, animations, nature, trunk, 1);
-    }
-
-    /** {@code quick}: how many times faster than a grown dragon's its loose parts answer. */
-    public DragonPoser(String model, ResourceLocation animations, DragonMotion.Nature nature, float trunk, float quick) {
+    private DragonPoser(String model, ResourceLocation animations, float trunk, List<MotionRig.Feel> feel, Maker<N> maker) {
         this.model = model;
         this.animations = animations;
-        this.nature = nature;
+        this.maker = maker;
         this.trunk = trunk;
-        feel = DragonMotion.feel(quick);
+        this.feel = feel;
+    }
+
+    /** {@code trunk}: seconds a change of mind takes it; {@code quick}: how many times faster than a grown dragon's its loose parts answer. */
+    public static DragonPoser<DragonMotion.Now> dragon(String model, ResourceLocation animations, DragonMotion.Nature nature, float trunk, float quick) {
+        return new DragonPoser<>(model, animations, trunk, DragonMotion.feel(quick), (rig, clips) -> new DragonMotion(rig, clips, nature));
+    }
+
+    public static DragonPoser<SerpentMotion.Now> serpent(String model, ResourceLocation animations, SerpentMotion.Nature nature, float trunk) {
+        return new DragonPoser<>(model, animations, trunk, SerpentMotion.feel(nature), (rig, clips) -> new SerpentMotion(rig, clips, nature));
     }
 
     /** Poses {@code dragon} for this frame, first laying on the one-shots in {@code calls} (emptied). */
-    public <T extends GeoAnimatable> void pose(GeoModel<T> geo, T dragon, long instanceId, DragonMotion.Now now, java.util.Queue<String> calls) {
+    @SuppressWarnings("unchecked")
+    public <T extends GeoAnimatable> void pose(GeoModel<T> geo, T dragon, long instanceId, N now, java.util.Queue<String> calls) {
         BakedGeoModel body = geo.getAnimationProcessor().getRegisteredBones().isEmpty() ? null : geo.getBakedModel(geo.getModelResource(dragon));
         BakedAnimations file = GeckoLibCache.getBakedAnimations().get(animations);
         if (body == null || file == null) return;
         if (file != loaded || body != shape) read(file, body, geo);
         var manager = dragon.getAnimatableInstanceCache().getManagerForId(instanceId);
-        DragonMotion motion = manager.getData(MOTION);
+        BodyMotion<N> motion = manager.getData(MOTION);
         if (motion == null || motion.rig() != rig) {
-            motion = new DragonMotion(rig, clips::get, nature);
+            motion = maker.make(rig, clips::get);
             manager.setData(MOTION, motion);
         }
         for (String c; (c = calls.poll()) != null; ) motion.call(c);

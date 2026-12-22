@@ -33,7 +33,7 @@ import net.minecraft.world.phys.AABB;
  * for you; struck, it fights like an Enderman. Unlike an Enderman it can be leashed; led to a First well's Void Well
  * it steps in, and the well is supercharged.
  */
-public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
+public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.alive.Manners.Mannered {
     private static final String MODEL = "peeled";
     /**
      * Standing (scripts/models/peeled_anims.py): its unsteady idle, picking at its peeling arm, a twitch, a too-slow look
@@ -58,6 +58,19 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
     private java.util.UUID lookingBackAt;
     private long lookBackEnds;
 
+    private static final java.util.Map<String, Integer> MOMENTS = java.util.Map.of("perk", 12, "look_up", 50);
+    private final io.github.rowena151.endoverhaul.alive.Manners manners = new io.github.rowena151.endoverhaul.alive.Manners(this, MOMENTS);
+
+    @Override
+    public io.github.rowena151.endoverhaul.alive.Manners manners() {
+        return manners;
+    }
+
+    @Override
+    public boolean calm() {
+        return isAlive() && getTarget() == null && lookingBackAt == null && !isLeashed() && hurtTime == 0;
+    }
+
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new io.github.rowena151.endoverhaul.anim.GaitController<>(this, "base", 5, state -> {
@@ -66,6 +79,7 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
             state.setControllerSpeed(nominal > 0 ? io.github.rowena151.endoverhaul.anim.Anims.gait(this, nominal, 0.5F, 1.8F) : 1F);
             return state.setAndContinue(pose);
         }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.manners(this, MODEL, false, (p, clip) -> !p.isLeashed() && !p.isCreepy(), MOMENTS.keySet()));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.fightActions(this, MODEL, "provoked", "swipe_windup", "swipe", "backhand_windup", "backhand", "swipe_miss",
                 "whip_windup", "whip", "whip_miss", "stretch_glimpse", "hurt"));
     }
@@ -129,6 +143,7 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
                 else io.github.rowena151.endoverhaul.combat.Effort.gather(sl, getRandom(), position().add(back.scale(0.3)).add(0, getBbHeight() * 0.95, 0), 1.1, 2);
             }
         });
+        goalSelector.addGoal(5, new io.github.rowena151.endoverhaul.alive.Manners.Hold(this));
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8, 0.0F));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
@@ -147,6 +162,7 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
             if (isLeashed() && tickCount % 10 == 0)
                 BottledVoidMoteItem.nearestWell(sl, blockPosition(), EndOverhaulConfig.peeledWellRange()).ifPresent(w -> stepIn(sl, w));
             if (isAlive()) stareBack(sl);
+            if (!isRemoved()) manners.tick(sl);
         }
     }
 

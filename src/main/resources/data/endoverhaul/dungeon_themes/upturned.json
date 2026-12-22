@@ -8,14 +8,20 @@
   "waves": [
     [
       {
-        "entity": "endoverhaul:shellless_shulker",
+        "entity": "endoverhaul:seam_crawler",
         "count": 3,
         "from": "ring"
+      },
+      {
+        "entity": "endoverhaul:shellless_shulker",
+        "count": 2,
+        "from": "back",
+        "after": 60
       }
     ],
     [
       {
-        "entity": "minecraft:shulker",
+        "entity": "endoverhaul:aberrant_enderman",
         "count": 2,
         "from": "flanks"
       },
@@ -23,7 +29,7 @@
         "entity": "endoverhaul:seam_crawler",
         "count": 2,
         "from": "gate",
-        "after": 120
+        "after": 80
       }
     ],
     [
@@ -34,20 +40,22 @@
         "lead": true
       },
       {
-        "entity": "minecraft:shulker",
+        "entity": "endoverhaul:aberrant_enderman",
         "count": 1,
-        "from": "back",
+        "from": "flanks",
         "after": 60
       },
       {
         "entity": "endoverhaul:shellless_shulker",
-        "count": 3,
-        "from": "flanks",
-        "after": 200
+        "count": 2,
+        "from": "gate",
+        "after": 160
       }
     ]
   ],
   "hazards": {
-    "lifts": 3
+    "lifts": 3,
+    "falls": 3,
+    "fall": "endoverhaul:suspended_end_stone"
   }
 }
