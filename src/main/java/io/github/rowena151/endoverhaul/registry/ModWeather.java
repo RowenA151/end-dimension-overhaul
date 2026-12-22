@@ -60,6 +60,12 @@ public final class ModWeather {
     /** The void at work: vanilla's reversed portal mote, but bright enough for the End's dark (client/VoidSpark). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> VOID_SPARK = PARTICLES.register("void_spark", () -> new SimpleParticleType(false));
 
+    /** Air a Breath Grazer sucks in: flies to its mouth (client/DrawnAir). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DRAWN_AIR = PARTICLES.register("drawn_air", () -> new SimpleParticleType(true));
+
+    /** A bit of the block it starts on, sucked in the same way (client/DrawnGrit). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DRAWN_GRIT = PARTICLES.register("drawn_grit", () -> new SimpleParticleType(true));
+
     /** Any attack's warning: a filling disc, ring, lane or beam drawn whole on the client (telegraph/Telegraph). */
     public static final DeferredHolder<ParticleType<?>, ParticleType<io.github.rowena151.endoverhaul.telegraph.TelegraphParticle>> TELEGRAPH = PARTICLES.register("telegraph",
             io.github.rowena151.endoverhaul.telegraph.TelegraphParticle::type);

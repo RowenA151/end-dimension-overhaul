@@ -161,6 +161,12 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> MOONFISH_AMBIENT = reg("entity.moonfish.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> MOONFISH_HURT = reg("entity.moonfish.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> MOONFISH_DEATH = reg("entity.moonfish.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKYLANCE_AMBIENT = reg("entity.skylance.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKYLANCE_HURT = reg("entity.skylance.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKYLANCE_DEATH = reg("entity.skylance.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GLOAMFISH_AMBIENT = reg("entity.gloamfish.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GLOAMFISH_HURT = reg("entity.gloamfish.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GLOAMFISH_DEATH = reg("entity.gloamfish.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_AMBIENT = reg("entity.chorus_moth.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_HURT = reg("entity.chorus_moth.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_DEATH = reg("entity.chorus_moth.death");
@@ -421,6 +427,11 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> INGESTOR_SHRINK = reg("entity.ingestor.shrink");
     public static final DeferredHolder<SoundEvent, SoundEvent> VOID_DRIFTER_EAT = reg("entity.void_drifter.eat");
     public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_EXHALE = reg("entity.breath_grazer.exhale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_CALL = reg("entity.breath_grazer.call");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_SWELL = reg("entity.breath_grazer.swell");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_INHALE = reg("entity.breath_grazer.inhale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_GULP = reg("entity.breath_grazer.gulp");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_CHOKE = reg("entity.breath_grazer.choke");
     public static final DeferredHolder<SoundEvent, SoundEvent> SCUTTER_STEP = reg("entity.scutter.step");
     public static final DeferredHolder<SoundEvent, SoundEvent> SCUTTER_DIG = reg("entity.scutter.dig");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHARDMOLE_STEP = reg("entity.shardmole.step");

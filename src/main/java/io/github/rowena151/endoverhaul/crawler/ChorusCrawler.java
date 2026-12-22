@@ -907,6 +907,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             }
             return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL, a));
         }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.moods(this, MODEL, true));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hop", "hatch", "enter_hive", "hurt", "groom", "swell", "puff"));
     }
 

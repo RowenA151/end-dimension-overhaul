@@ -16,7 +16,25 @@ Creatures are aware of each other (2026-12-22, `alive/`, config `mobLife`). Whic
 - **Hunting.** A Seam Crawler with no player about stalks Scutters and Shardmoles (entity tag `crawler_prey`), then is fed for five minutes.
 - **Light.** Chorus Moths come to a light held in the hand and circle it.
 
-A creature's mood reaches clients as its pose (sitting: asleep, sniffing: alert), and the life layer shows it: eyes shut, head down and slow breath, or head up and quick.
+- **On the tears.** Void Drifters swim as a pod the way the one they go by is going, a ridden one before all. When one leaps clear of the tears the rest follow it up, and under a passing Lith they do it often. Hurt one and the pod makes off. Tear Frogs answer each other's croaks; they hush, and the wild ones dive in, when somebody walks up without sneaking.
+- **In the air.** Every Onlooker in range turns to a noise, and looks a long while at the place where a great creature died (entity tag `watched_over`). Void Motes are flung about by a runner, and hang over sleepers.
+
+Different kinds that meet do something together (Rowen 2026-12-22; `alive/Encounters`, one row a pair). **The rarer the meeting, the more unusual what comes of it, and the likelier it is to happen**, so whoever comes on such a pair sees it. Nobody is hurt and nothing is gained.
+
+| Meeting | What happens | How rare |
+|---|---|---|
+| Scutter, Breath Grazer | the Scutter keeps under it as it goes | neighbours |
+| Chorus Moth, Breath Grazer or a brewing End Brewer | the moth circles it | neighbours |
+| Chorus Crawler, resting Chorus Moth | it steals up a step at a time; the moth is always gone in time | neighbours |
+| Vaulter, Breath Grazer | it squares up and leaps clean over | seldom |
+| young Vaulter, small Tear Cube | it crouches and pounces, the cube hops out from under it | seldom |
+| Peeled, Enderman | they stand face to face and look | hardly ever |
+| Custodian, Peeled | what it was and what it became, face to face | hardly ever |
+| Shellless Shulker, shulker | it presses up against the shell and stays | hardly ever |
+
+A creature's mood reaches clients as its pose (sitting: asleep, sniffing: alert), and the life layer shows it: eyes shut and slow breath, or head up and quick. The models' own mood clips (`doze`, `wake`, `perk`, `look_up`, `cower`, `greet`, `play`; `Anims.moods`) do the rest.
+
+While no Scutter, Chorus Moth or Shardmole is near a player, a group is four times likelier to turn up (`mobLife.firstComerBoost`), so new ground is not left to the Endermen for long.
 
 Full entries with plates, behaviours, interaction tables and drops are in the [Bestiary of the End](../bestiary/README.md). The roster and its build status:
 
@@ -152,4 +170,5 @@ Rowen, 2026-12-22: "attacks are reasonably choreographed", "i want these mobs to
 - Wyrm (`wyrmDive`): angered, it circles you a little above. In its turn it rears, neck drawn back into an S, hissing, with a strip marked on the ground; then it dives in a straight line through where you stood, bites once as it passes and climbs away. A dive you step out of or block leaves it reeling in the air, open to a blow. It bites no other way.
 - Wyrm-shadow (`shadowFlare`): before each swoop it stops dead in the air, upright, wings spread and trembling, for `flareTicks` or until it has its turn. Hurt it then and the swoop is off.
 - Tear Cube (`tearCubeSlam`): size 3 and up sinks into a wide crouch, a ring as wide as the blow closes on the spot, and it comes down there on everyone round it, then lies splatted for a moment. Every cube's touch hurts only as it hops into you (and `contactTicks` after), never while it merely stands against you.
+- Breath Grazer (`grazerPack`, Rowen 2026-12-22): peaceful until a player strikes one. Then it bellows and the herd in earshot (two at least, `packMax` at most) bunches up `distance` blocks off, facing them. They empty themselves and swell, mouths opening while the first dust stirs toward them, and breathe in together: grit off the ground and breath stream to the mouths, and whoever is in that rush is dragged to the mouths, harder the more there are, and is gulped and spat out. Step out of the rush, put a block between, or strike one (it chokes, and with fewer than `packMin` left the breath breaks). After each breath they hang winded. They never drag anyone over a drop. One that loses its second orb flees as ever, and a Grazer never turns on a player who has fed it or bred its parents, so a kept herd is safe to harvest. Tests: `GrazerPackGameTests`; film: `scripts/film.sh grazerpack`.
 - Tests: `TurnsTest`, `MobCombatGameTests`, `FlyerCombatGameTests` (the last three). Film a fight with `scripts/film.sh fight-<mob>`: one on a still villager, one on a villager that sidesteps, then three at once.

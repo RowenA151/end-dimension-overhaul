@@ -22,8 +22,9 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * The currents of the migration routes (docs/22). Through a First-sight glass the whole of each shows: long pale
- * streaks of wind that slide along it, thin as threads, a loose bundle of them on a flyway and a few on a Moonfish round. By eye there is only
- * a small puff of wind here and there, close by, too few to tell where the route goes (Rowen 2026-12-22).
+ * streaks of wind that slide along it, thin as threads, a loose bundle of them on a flyway and a few on the
+ * shorter routes. By eye there is only a small puff of wind here and there, close by, too few to tell where the
+ * route goes (Rowen 2026-12-22).
  */
 public final class MigrationView {
     private MigrationView() {}
@@ -115,15 +116,30 @@ public final class MigrationView {
         if (n.distance() > view) return;
         boolean flyway = s.kind() == MigrationMap.Kind.FLYWAY;
         MigrationConfig.Lane lane = MigrationConfig.lane(s.kind());
-        int threads = flyway ? 7 : 3;
+        int threads = switch (s.kind()) {
+            case FLYWAY -> 7;
+            case ROUND -> 3;
+            case CLIMB -> 4;
+            case UNDERTOW -> 5;
+        };
         double wide = Math.max(2, lane.radius() * 0.75), flow = Math.max(lane.pushMax(), lane.pace()), len = r.length();
         double mid = n.along() * len, from = Math.floor((mid - view) / STEP) * STEP, to = mid + view;
         if (r.closed()) {
-            from = Math.max(from, mid - len / 2);
-            to = Math.min(to, mid + len / 2);
+            // all the way round: the far side is nearer across the loop than along it
+            from = mid - len / 2;
+            to = mid + len / 2;
         } else {
             from = Math.max(from, 0);
             to = Math.min(to, len);
+        }
+        // On a loop every pattern along it fits a whole number of times, so it closes with no seam.
+        double turns = 0.012, waves = 0.021, swells = 0.007, every = EVERY;
+        if (r.closed()) {
+            double whole = Math.PI * 2 / len;
+            turns = Math.max(1, Math.rint(turns / whole)) * whole;
+            waves = Math.max(1, Math.rint(waves / whole)) * whole;
+            swells = whole / 2;
+            every = len / Math.max(1, Math.rint(len / EVERY));
         }
         double[][] was = new double[threads][];
         float[] wasA = new float[threads];
@@ -132,11 +148,11 @@ public final class MigrationView {
             double[] c = r.point(at / len), h = r.heading(at / len);
             double flat = Math.max(1e-4, Math.hypot(h[0], h[2])), sx = -h[2] / flat, sz = h[0] / flat;
             for (int t = 0; t < threads; t++) {
-                double turn = t * Math.PI * 2 / threads + at * 0.012 + Math.sin(at * 0.021 + t * 2.4) * 0.8, out = wide * (0.45 + 0.55 * Math.abs(Math.sin(t * 1.9 + at * 0.007)));
+                double turn = t * Math.PI * 2 / threads + at * turns + Math.sin(at * waves + t * 2.4) * 0.8, out = wide * (0.45 + 0.55 * Math.abs(Math.sin(t * 1.9 + at * swells)));
                 double across = Math.cos(turn) * out, up = Math.sin(turn) * out * 0.6;
                 double[] p = {c[0] + sx * across - cam.x, c[1] + up - cam.y, c[2] + sz * across - cam.z};
                 // Each thread is a string of streaks sliding down the current, bright at the head and thinning out behind it.
-                double q = Mth.positiveModulo(at - now * flow * (0.9 + 0.05 * t) + t * 37.0, EVERY);
+                double q = Mth.positiveModulo(at - now * flow * (0.9 + 0.05 * t) + t * 37.0, every);
                 double a = q > STREAK ? 0 : Math.pow(q / STREAK, 1.3) * Mth.clamp((STREAK - q) / 3, 0, 1);
                 double off = Math.sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
                 a = (0.12 + 0.88 * a) * strength * Mth.clamp((view - off) / (view * 0.4), 0, 1) * Mth.clamp((off - 1.5) / 5, 0, 1);

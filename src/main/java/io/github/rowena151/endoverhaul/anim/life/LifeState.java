@@ -9,8 +9,8 @@ import java.util.Map;
  * Pure maths (no Minecraft types).
  */
 public final class LifeState {
-    /** Degrees a sleeper's head sinks, and an alert one's lifts, before its look shares. */
-    static final float DOZE_DROOP = 24, ALERT_LIFT = 10;
+    /** Degrees an alert one's head lifts, before its look shares (a sleeper's is laid down by its doze clip). */
+    static final float ALERT_LIFT = 10;
     /** Per bone: rotation x, y, z (degrees), position x, y, z (pixels), scale x, y, z (multipliers). */
     private final Map<String, float[]> offsets = new LinkedHashMap<>();
     private final LifeProfile profile;
@@ -79,7 +79,7 @@ public final class LifeState {
 
         // look
         if (!profile.looks.isEmpty()) {
-            float nod = al * ALERT_LIFT - dz * DOZE_DROOP;
+            float nod = al * ALERT_LIFT;
             float y = lookYaw.step(clamp(in.headYaw(), profile.lookMaxYaw) * (1 - dz), dt, profile.lookFreq, 0.75F);
             float p = lookPitch.step(clamp(in.headPitch(), profile.lookMaxPitch) * (1 - dz), dt, profile.lookFreq, 0.75F);
             for (LifeProfile.Look l : profile.looks) {

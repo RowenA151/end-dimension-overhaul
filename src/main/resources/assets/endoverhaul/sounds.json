@@ -6849,5 +6849,96 @@
       "endoverhaul:block/threshold_frame/eye1",
       "endoverhaul:block/threshold_frame/eye2"
     ]
+  },
+  "entity.breath_grazer.call": {
+    "subtitle": "subtitles.endoverhaul.entity.breath_grazer.call",
+    "sounds": [
+      "endoverhaul:entity/breath_grazer/call1",
+      "endoverhaul:entity/breath_grazer/call2",
+      "endoverhaul:entity/breath_grazer/call3"
+    ]
+  },
+  "entity.breath_grazer.swell": {
+    "subtitle": "subtitles.endoverhaul.entity.breath_grazer.swell",
+    "sounds": [
+      "endoverhaul:entity/breath_grazer/swell1",
+      "endoverhaul:entity/breath_grazer/swell2"
+    ]
+  },
+  "entity.breath_grazer.inhale": {
+    "subtitle": "subtitles.endoverhaul.entity.breath_grazer.inhale",
+    "sounds": [
+      "endoverhaul:entity/breath_grazer/inhale1",
+      "endoverhaul:entity/breath_grazer/inhale2",
+      "endoverhaul:entity/breath_grazer/inhale3"
+    ]
+  },
+  "entity.breath_grazer.gulp": {
+    "subtitle": "subtitles.endoverhaul.entity.breath_grazer.gulp",
+    "sounds": [
+      "endoverhaul:entity/breath_grazer/gulp1",
+      "endoverhaul:entity/breath_grazer/gulp2",
+      "endoverhaul:entity/breath_grazer/gulp3"
+    ]
+  },
+  "entity.breath_grazer.choke": {
+    "subtitle": "subtitles.endoverhaul.entity.breath_grazer.choke",
+    "sounds": [
+      "endoverhaul:entity/breath_grazer/choke1",
+      "endoverhaul:entity/breath_grazer/choke2",
+      "endoverhaul:entity/breath_grazer/choke3"
+    ]
+  },
+  "entity.skylance.ambient": {
+    "subtitle": "subtitles.endoverhaul.entity.skylance.ambient",
+    "sounds": [
+      "endoverhaul:entity/skylance/ambient1",
+      "endoverhaul:entity/skylance/ambient2",
+      "endoverhaul:entity/skylance/ambient3",
+      "endoverhaul:entity/skylance/ambient4",
+      "endoverhaul:entity/skylance/ambient5"
+    ]
+  },
+  "entity.skylance.hurt": {
+    "subtitle": "subtitles.endoverhaul.entity.skylance.hurt",
+    "sounds": [
+      "endoverhaul:entity/skylance/hurt1",
+      "endoverhaul:entity/skylance/hurt2",
+      "endoverhaul:entity/skylance/hurt3",
+      "endoverhaul:entity/skylance/hurt4"
+    ]
+  },
+  "entity.skylance.death": {
+    "subtitle": "subtitles.endoverhaul.entity.skylance.death",
+    "sounds": [
+      "endoverhaul:entity/skylance/death1",
+      "endoverhaul:entity/skylance/death2"
+    ]
+  },
+  "entity.gloamfish.ambient": {
+    "subtitle": "subtitles.endoverhaul.entity.gloamfish.ambient",
+    "sounds": [
+      "endoverhaul:entity/gloamfish/ambient1",
+      "endoverhaul:entity/gloamfish/ambient2",
+      "endoverhaul:entity/gloamfish/ambient3",
+      "endoverhaul:entity/gloamfish/ambient4",
+      "endoverhaul:entity/gloamfish/ambient5"
+    ]
+  },
+  "entity.gloamfish.hurt": {
+    "subtitle": "subtitles.endoverhaul.entity.gloamfish.hurt",
+    "sounds": [
+      "endoverhaul:entity/gloamfish/hurt1",
+      "endoverhaul:entity/gloamfish/hurt2",
+      "endoverhaul:entity/gloamfish/hurt3",
+      "endoverhaul:entity/gloamfish/hurt4"
+    ]
+  },
+  "entity.gloamfish.death": {
+    "subtitle": "subtitles.endoverhaul.entity.gloamfish.death",
+    "sounds": [
+      "endoverhaul:entity/gloamfish/death1",
+      "endoverhaul:entity/gloamfish/death2"
+    ]
   }
 }
