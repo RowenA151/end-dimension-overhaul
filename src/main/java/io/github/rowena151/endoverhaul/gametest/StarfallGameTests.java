@@ -7,14 +7,17 @@ import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModStarfall;
 import io.github.rowena151.endoverhaul.starfall.FallingStar;
 import io.github.rowena151.endoverhaul.starfall.Starfall;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -24,6 +27,12 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class StarfallGameTests {
     private StarfallGameTests() {}
+
+    /** Sends off the players that finished tests of an earlier batch left on this plot: one would catch the star. */
+    private static void clear(GameTestHelper h) {
+        AABB plot = AABB.ofSize(h.absoluteVec(new Vec3(2.5, 2.5, 2.5)), 5, 7, 5);
+        List.copyOf(h.getLevel().players()).stream().filter(p -> plot.intersects(p.getBoundingBox())).forEach(Entity::discard);
+    }
 
     private static FallingStar drop(GameTestHelper h) {
         for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
@@ -46,6 +55,7 @@ public final class StarfallGameTests {
 
     @GameTest(template = "empty5")
     public static void aStarLandsAndLightsTheGroundAndIsTakenOnce(GameTestHelper h) {
+        clear(h);
         FallingStar s = drop(h);
         h.runAfterDelay(8, () -> {
             h.assertTrue(s.isAlive() && s.landed(), "it did not land");
@@ -66,6 +76,7 @@ public final class StarfallGameTests {
 
     @GameTest(template = "empty5")
     public static void aStarIsCaughtAsItFalls(GameTestHelper h) {
+        clear(h);
         ServerPlayer p = player(h, new Vec3(2.5, 1, 2.5));
         float health = p.getHealth();
         FallingStar s = drop(h);
@@ -80,6 +91,7 @@ public final class StarfallGameTests {
 
     @GameTest(template = "empty5", timeoutTicks = 200)
     public static void aStarGoesOutWithTheGroundUnderIt(GameTestHelper h) {
+        clear(h);
         FallingStar s = drop(h);
         h.runAfterDelay(8, () -> {
             h.assertTrue(s.landed(), "it did not land");
@@ -90,6 +102,7 @@ public final class StarfallGameTests {
 
     @GameTest(template = "empty5")
     public static void aStarThatFallsInWaterIsLost(GameTestHelper h) {
+        clear(h);
         for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
         h.setBlock(new BlockPos(2, 1, 2), Blocks.WATER);
         Vec3 from = h.absoluteVec(new Vec3(2.5, 4.5, 2.5));
