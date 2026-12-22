@@ -425,7 +425,7 @@ final class SeenTour {
                 END + "setblock " + x + " " + y + " " + z + " endoverhaul:well_heart"));
         sink.add("seen-maybe-first-build", cmds, 40, () -> gui(false));
         // The village counted now (as its census would): its First rise out of the well and stand round it.
-        sink.add("seen-maybe-first-village", List.of(
+        sink.add("seen-maybe-first-well-site", List.of(
                 END + "summon endoverhaul:peeled " + (x + 0.5) + " " + (y + 1) + " " + (z - 3.5) + " {PersistenceRequired:1b,NoAI:1b,Tags:[\"seenwell\"],Rotation:[0f,0f]}",
                 END + "tp @s " + (x + 6.5) + " " + ((y + 3.5) - EYE) + " " + (z - 6.5) + " facing " + (x + 0.5) + " " + (y + 1.5) + " " + (z + 0.5)), 80, () -> server.execute(() -> {
             ServerLevel end = server.getLevel(Level.END);

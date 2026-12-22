@@ -44,11 +44,11 @@ public final class LocateGameTests {
         ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
         ServerLevel overworld = h.getLevel().getServer().overworld();
         h.assertTrue(end != null, "no End");
-        for (String id : new String[] {"endoverhaul:eyrie_spire", "endoverhaul:first_village", "endoverhaul:keeper_dungeon", "minecraft:end_city"})
+        for (String id : new String[] {"endoverhaul:eyrie_spire", "endoverhaul:first_well", "endoverhaul:keeper_dungeon", "minecraft:end_city"})
             h.assertTrue(has(end, id), "the End does not offer " + id);
         for (String id : new String[] {"endoverhaul:xp_altar", "endoverhaul:threshold_stronghold", "minecraft:stronghold", "minecraft:village_plains", "minecraft:fortress"})
             h.assertFalse(has(end, id), "the End offers " + id);
-        for (String id : new String[] {"endoverhaul:eyrie_spire", "endoverhaul:first_village", "endoverhaul:keeper_dungeon", "minecraft:end_city", "minecraft:fortress", "endoverhaul:xp_altar"})
+        for (String id : new String[] {"endoverhaul:eyrie_spire", "endoverhaul:first_well", "endoverhaul:keeper_dungeon", "minecraft:end_city", "minecraft:fortress", "endoverhaul:xp_altar"})
             h.assertFalse(has(overworld, id), "the Overworld offers " + id);
         h.succeed();
     }
@@ -182,8 +182,8 @@ public final class LocateGameTests {
         ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
         h.assertTrue(end != null, "no End");
         BlockPos o = new BlockPos(2000, 64, -2000);
-        String one = run(end, o, "locate-structure-test", "endoverhaul locate structure end endoverhaul:first_village near 2");
-        h.assertTrue(one.contains("First Village") || one.startsWith("None found"), "structure search said: " + one);
+        String one = run(end, o, "locate-structure-test", "endoverhaul locate structure end endoverhaul:first_well near 2");
+        h.assertTrue(one.contains("First Well") || one.startsWith("None found"), "structure search said: " + one);
         String all = run(end, o, "locate-structure-all-test", "endoverhaul locate structure end near");
         h.assertTrue(all.contains("Nearest structures in the End") || all.contains("Not found within"), "overview said: " + all);
         String old = run(end, o, "locate-structure-old-test", "endoverhaul locate end endoverhaul:eyrie_spire 5000");
