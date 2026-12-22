@@ -72,6 +72,8 @@ beast('scutter', 'Scutter', 'The End Wastes', ['A small plated forager that nose
  ['Health','3 hearts'],
  ['From End Stone','Popped Chorus Fruit, Pebbled Loam, crystal buds, sometimes an Ender Pearl, rarely an Architectural Fragment or Pinstone'],
  ['From Breath Moss','Berries, pods, Duskcaps, Breath Gel or Fen Ash'],
+ ['Away from the End','Seeds, roots and vegetables from soil, flint, clay and nuggets from sand and gravel, quartz, gold and Nether Wart from Nether ground'],
+ ['A Fox','Noses it once it has rolled up, listens to it with its head on one side, and trots off.'],
  ['Drops','Up to 1 Chorus Fruit']]),
 beast('lith', 'The Lith', 'The Wastes, on a lane between two islands; wandering in the sky biomes', ['A living slab of End Stone, five blocks across. It ferries you between islands and waits at each end.', 'Step on, or use it to sit. There are two seats. Up in the sky it follows a long loop and calls at a few islands.'], [
  ['Health','50 hearts, and only a pickaxe really hurts it'],
@@ -90,6 +92,8 @@ beast('ingestor', 'The Ingestor', 'Wherever you grow one, in a living domain', [
  ['Drops','3 to 6 Brewer Residue']]),
 beast('shardmole', 'Shardmole', 'The Crystal Shelf', ['A low digger with the Shelf growing out of its back. Walk up without crouching and it buries itself until only the crystals show.', 'Buried, it takes a quarter of the damage. Leave it six quiet seconds and up it comes.'], [
  ['Health','5 hearts'],
+ ['Finds ore','Feed it an Amethyst Shard, in any dimension. It walks to stand over the nearest buried ore within about ten blocks, digs in, and throws up bits of that ore. Dig straight down there.'],
+ ['Another shard','Finds another ore. With none below, it shakes itself and you keep the shard.'],
  ['Drops','A Small Shelf Crystal Bud, about one time in three']]),
 beast('puffwisp', 'Puffwisp', 'Over the Wastes and the Shelf, and in the sky biomes', ['A gas sac with a glowing heart. Everything near it floats. Hold it on a lead and you fall as slowly as it does.', 'In the sky they drift in groups of six to ten, most of them round a giant or two. Land on a giant, or glide into it, and it throws you back up with your wings still open. Crouch to pass through.'], [
  ['Health','2 hearts, or 20 for a giant'],
@@ -110,6 +114,7 @@ beast('breath-grazer', 'Breath Grazer', 'Living domains, in herds', ['It drifts 
  ['Drops','1 or 2 Grazer Flank']]),
 beast('chorus-moth', 'Chorus Moth', 'The Chorus Grove and Lantern Hollows', ['Pale and fuzzy, with a chorus-flower eye on each wing. It flutters low and settles on End Rods and chorus flowers.', 'A flower it rests on sometimes grows a step. Feed one eight Stabilised Chorus Fruit by hand and it hangs itself on a wall and turns into an Elytra. It follows the fruit in your hand, so you can lead it to a wall.'], [
  ['Health','1½ hearts'],
+ ['In a field','By night it settles on growing crops, berry bushes and Nether Wart, and most it rests on grow a step.'],
  ['Hunted by','The First, who can only catch it while it rests'],
  ['Drops','Up to 1 Moth Dust, which works like bone meal on the grove’s plants']]),
 beast('vaulter', 'The Vaulter', 'The outer Chorus Groves, in herds of two to four', ['A fat, shy inchworm. It backs away from a stare, so come from the side, or wear a Carved Pumpkin, and feed it Driftberries.', 'Ride it with an empty hand. Hold jump and its spine lights from tail to head. Let go and it leaps, then glides you down unhurt.'], [
@@ -120,6 +125,7 @@ beast('vaulter', 'The Vaulter', 'The outer Chorus Groves, in herds of two to fou
  ['Drops','1 to 3 Husk Segments']]),
 beast('tear-frog', 'Tear Frog', 'The rims of tear pools, in twos and threes', ['Dark glass with the void inside, and a sac that glows. It eats small Tear Cubes and small Void Drifters, and leaves a Void Froglight in its own colour.', 'It eats Endermites and Crawler hatchlings too, so one by a Rift Gate keeps the mites down.'], [
  ['Colours','Violet in the Chorus Grove, teal in the Kelp Forest, pale everywhere else'],
+ ['Away from the End','It eats Silverfish, which leave a little experience, and the smallest Magma Cubes, which leave a Void Froglight.'],
  ['Breed','On Chorus Fruit or Tendril Pods. Bred, named and leashed frogs stay.']]),
 beast('tear-cube', 'Tear Cube', 'Tear pools of the Wastes and the Kelp Forest', ['Void tears that hold together and hop. They look for each other and join, whatever their sizes. A big one drinks the pool it stands in, and gives it back when it bursts.', 'Cut one and it splits. Its shove can push you sideways through open air.'], [
  ['Left alone','It hops over to look at a noise, and runs out into a puddle to sleep, so you can sneak past. A small one rides on a big one’s back. When a dragon flies over it lies flat.'],
@@ -179,58 +185,70 @@ beast('rasp', 'The Rasp', 'The Moult, up in the sky', ['A flat gliding lizard th
  ['Health','4 hearts'],
  ['Its work','A Veilwing they have finished with always leaves a Dragon Scale beside its skin.'],
  ['Mending','120 points of an Elytra for each Dragon Slough, up to four ahead. With it on your back, use Slough in the open air to feed it.'],
+ ['Company','Two on one rock face show off push-up for push-up, and then play tag. Now and then two doze side by side, or one rides a while on a passing Skyray’s back.'],
  ['On your back','It comes along wherever you go. Crouch and look straight up to let it off, and use it with an empty hand to take it back.'],
  ['Drops','A Dragon Slough half the time']]),
 beast('skyray', 'Skyray', 'The open sky, in packs of a dozen or more', ['Small rays with starlit backs. A pack flies one behind the other in a wide V and turns as one.', 'Glide with three or more close by and they give you Slipstream: it drives you on the way you look, no rockets needed. They have their own way to go and won’t follow you. Dragons and Wyrms scatter them.'], [
  ['Slipstream','Lasts about eight seconds after you leave them'],
  ['Company','It starts if you fly up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
+ ['On a lead','It swims beside you. Let three go in one place, in any dimension, and they school there: a push for whoever glides by. While led they carry nobody.'],
  ['Drops','A Phantom Membrane, about one time in three. It mends an Elytra.']]),
 beast('moonfish', 'Moonfish', 'The sky biomes, thickest at the Halos', ['Living bubbles that hang in schools. Glide in among three or more and they give you Buoyancy, which lifts you.', 'They pop when they die.'], [
  ['Buoyancy','Lasts about eight seconds after you leave them'],
  ['Company','It starts if you fly up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
+ ['On a lead','It swims beside you. Let three go in one place, in any dimension, and they school there: a lift for whoever glides by. While led they carry nobody.'],
  ['Drops','A Phantom Membrane, about one time in three. It mends an Elytra.']]),
 beast('skylance', 'Skylance', 'High in the sky biomes, round the High Roosts and Wyrm Cradles', ['Long silver fish with a tall sail and a long bill. A school flies in ranks, every bill pointing the same way.', 'Glide up among three or more and the climb costs you no speed. They scatter from dragons and Wyrms.'], [
  ['Health','3 hearts'],
  ['Climbs','They swim loops that rise from an islet to a Skyray flyway. Join one there and you reach the flyway with no rockets.'],
  ['Company','It starts if you fly up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
+ ['On a lead','It swims beside you. Let three go in one place, in any dimension, and they school there: a drive upward for whoever glides by. While led they carry nobody.'],
  ['Drops','A Phantom Membrane, about one time in three']]),
 beast('gloamfish', 'Gloamfish', 'The deep void, low over the tear sea', ['Small dark fish that carry their own light. With three or more close by, you fall slowly.', 'Their schools drift along the undertows. An undertow catches anyone who falls into it, Elytra or not, and carries them round over a shoal. Sneak there and it lets you down.'], [
  ['Health','3 hearts'],
  ['Jumping','A jump on the shoal is left alone.'],
  ['Company','It starts if you come up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
+ ['On a lead','It swims beside you and stays where you let it go. Three under a bridge in the deep void slow whoever falls off.'],
  ['Drops','A Glow Ink Sac, about one time in three']]),
 beast('knucklebone', 'Knucklebone', 'The Bone Shoals', ['A small dark crab with gold eyes that wears a loose bone of the fallen dragon. Walk up to it and it shuts itself in, and you see a bone like any other. Sneak, and it looks out again.', 'Hold out a Bone Block or a Skeleton Skull and it comes to you. Give it one and it moves house, and leaves behind what it had hoarded in the old one.'], [
  ['Health','7 hearts. Shut in, it takes only about a seventh of a blow.'],
  ['Its hoard','Dragon Marrow six times in ten, and two or three more things: bones, Hoard Crystal, an Ender Pearl, Bone Plumes, gold nuggets, amethyst, or an Architectural Fragment. It needs a day to hoard again.'],
+ ['Away from the End','It hoards what the place has: shells and prismarine by the sea, quartz and gold in the Nether, nuggets, arrows and lapis in the rest of the Overworld.'],
  ['Pinch','1½ hearts'],
  ['Hurt one','And every other within 14 blocks gets up, knocks on its house and comes for you.'],
+ ['Company','Two that meet raise their claws, and may walk out of their houses and into each other’s. When the breath runs through the marrow they knock on theirs, one after another. Crouch and keep still, and one comes to look at you and waves.'],
+ ['Afraid of','A dragon overhead or a Seam Crawler close by. It shuts itself in, and the Crawler drums on the bone, listens, and gives up.'],
  ['Drops','Up to 2 Bones, and its house if that was a Bone Block or a Skeleton Skull']]),
 // ---- Of the Hanging Waters: the water sisters of the sky's four ----
 beast('tideray', 'Tideray', 'The Hanging Waters, low over the reefs', ['Cousin to the Skyray: one kind took to the air, the other to the water. It is a flat, dark disc, and a ripple running round its edge drives it on.', 'A few trail one another over the reefs, then lie down on the rock. Come close and one shakes off its silt and swims away. Crouch and it stays.'], [
  ['Health','4 hearts'],
  ['A tow','Swim in its wake and you get Dolphin’s Grace, and it swims faster for you.'],
  ['Company','It starts if you swim up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
+ ['In a bucket','A Water Bucket catches it, and it tows you in any water you let it go in. Dolphins race it.'],
  ['Drops','A Prismarine Shard, about one time in three']]),
 beast('bellfish', 'Bellfish', 'The Hanging Waters', ['Cousin to the Moonfish. Its skin has gone dark but for a clear brow, and the brow is full of air round a gold heart.', 'Run short of breath near one and it comes to you and gives you all it has. Then its brow hangs slack, until it has been up to the surface to gulp it full again.'], [
  ['Health','3 hearts'],
  ['Has it air to give?','If you can see its gold heart high in a round brow, it has.'],
  ['In danger','It hides among a Deepwisp’s threads, which don’t sting it.'],
  ['Company','It starts if you swim up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
+ ['In a bucket','A Water Bucket catches it. Let it go by an Ocean Monument and it brings you air there.'],
  ['Drops','A Pufferfish, about one time in three']]),
 beast('deepwisp', 'Deepwisp', 'The Hanging Waters', ['Cousin to the Puffwisp, with no gas to float on. It clenches its bell to rise, and sinks between strokes.', 'Swim over the bell and it throws you up, out of the water if the surface is near. Crouch and it lets you be. Don’t swim under it: its long threads sting and slow you.'], [
  ['Health','5 hearts'],
  ['Company','It starts if you swim up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
+ ['In a bucket','A Water Bucket catches a small one, but the big ones don’t fit. In a pool it throws you up and out. In a moat its threads sting whatever wades in.'],
  ['Drops','1 or 2 Breath Gel']]),
 beast('reedlance', 'Reedlance', 'The Hanging Waters, in stands of Void Tendrils', ['Cousin to the Skylance. There is no room to race down here, so it waits instead, upright and nose down, with leafy fins that pass for more tendrils.', 'When a small fish comes by it draws back into an S and strikes. It never goes for you, and slips away if you come close without crouching.'], [
  ['Health','6 hearts'],
  ['Company','It starts if you swim up without crouching. It lives alone, but it greets another if they meet.'],
+ ['In a bucket','A Water Bucket catches it. One you keep leaves the small fish it strikes for you, so a pond or a river mouth feeds you.'],
  ['Drops','1 or 2 Raw Cod']]),
 
 // ---- Of the caves, the dungeon and the cities ----
 beast('seam-crawler', 'Seam Crawler', 'End caves, dim Duskcaps and the deep layer', ['The stalker, gaunt on high needle legs, with violet slits for eyes. It creeps up on you and holds still while you look at it, but only for about three seconds, and never within three blocks.', 'Its crouch lasts under a second, then it pounces at the spot where you stood. Step aside and it lies sprawled for just over a second, open to a hit. If it lands, you are slowed and it runs back into the dark.'], [
- ['Health','8 hearts'],['Bite','1.5 hearts'],['Light','Unless a Trial Core called it, it never steps into light of 10 or more. One torch or Void Froglight makes a cave safe.'],['Nest','Crawler Sacs on dark cave walls hatch a small one now and then while a player is near. Shear a full one for 2 to 4 String, over a campfire if you want its eggs to stay quiet.'],['Drops','0 to 2 String. Tear Frogs eat the hatchlings.']]),
+ ['Health','8 hearts'],['Bite','1.5 hearts'],['Light','Unless a Trial Core called it, it never steps into light of 10 or more. One torch or Void Froglight makes a cave safe.'],['Nest','Crawler Sacs on dark cave walls hatch a small one now and then while a player is near. Shear a full one for 2 to 4 String, over a campfire if you want its eggs to stay quiet.'],['Its web','While it lies sprawled after a miss, Shears take a Cobweb off it. It takes about five minutes to spin more.'],['Drops','0 to 2 String. Tear Frogs eat the hatchlings.']]),
 beast('chime-crawler', 'Chime Crawler', 'Crystal Hollows, round a Chime Nest', ['The brood, heavy and slow, with amethyst grown through its back. Hurt one and every one within 12 blocks turns on you: two bite while the rest circle.', 'Now and then one rings its crystals for a second and a half: it glints, and the ground round it shivers harder and harder. When the note breaks it hurts everything within 4 blocks, and more with others close by. Get clear, or hit it hard enough to kill the note.'], [
- ['Health','10 hearts, with a little armour'],['Bite','1.5 hearts'],['Burst','2 hearts, plus half a heart for each other Chime Crawler near, up to three'],['Quiet them','Right-click an Amethyst Block and every one within 8 blocks freezes for 3 seconds. That block then rests for 10. The Choir Tree’s song puts them to sleep for a minute. A hit wakes only the one you strike.'],['Use','Climbing an Amethyst Block, it grows buds there, so a dark pen of amethyst is an amethyst farm. Two Amethyst Shards make a nest lay.'],['Drops','0 to 2 String, and an Amethyst Shard half the time']]),
+ ['Health','10 hearts, with a little armour'],['Bite','1.5 hearts'],['Burst','2 hearts, plus half a heart for each other Chime Crawler near, up to three'],['Quiet them','Right-click an Amethyst Block and every one within 8 blocks freezes for 3 seconds. That block then rests for 10. The Choir Tree’s song puts them to sleep for a minute. A hit wakes only the one you strike.'],['Use','Climbing an Amethyst Block, it grows buds there, so a dark pen of amethyst is a slow amethyst farm, in any dimension. Name one to keep it. Two Amethyst Shards make a nest lay.'],['Drops','0 to 2 String, and an Amethyst Shard half the time']]),
 beast('chainbound-crawler', 'Chainbound Crawler', 'The Keeper’s dungeon, from a Bound Cocoon', ['A Seam Crawler yoked by the Keeper’s builders: low and plated, with one green Eye and a trailing chain. It does not fear light.', 'Arrows from the front glance off, except while it rears to lash. The lash hauls you in and slows you.'], [
  ['Health','10 hearts'],
  ['Bound Cocoon','Hangs from the dungeon’s ceiling, stirs for two seconds with a player within 16 blocks, then drops one. It keeps at most 4, and rests between them. Break it to stop them.'],
@@ -248,6 +266,7 @@ beast('threshold-keeper', 'Threshold Keeper', 'A dungeon far out in the Wastes',
 beast('shellless-shulker', 'Shellless Shulker', 'Decaying Cities and the Crystal Shelf', ['When a domain dies its shulkers shed their shells. What gets out walks, runs, leaps and bites.', 'It has no bullet and no armour.'], [
  ['Health','6 hearts'],
  ['The shell','It mostly breaks up. One in four is left whole.'],
+ ['A new shell','Use a Shulker Shell on one. It lies flat, pulls the shell on, and is a Shulker again, there to stay.'],
  ['Drops','Rarely a Shulker Shell']]),
 beast('custodian', 'The Custodian', 'The tallest tower of a living Domain City', ['One of the First, set rigid by the space it stands in, still guarding the top vault.', 'While the player it hunts is watching, it is slow and its plates stay shut. Look away and it blinks to you and stands open. That is the moment to hit it.'], [
  ['Health','40 hearts'],
@@ -279,6 +298,23 @@ beast('yoked', 'The Yoked', 'Level ground at the foot of an End City', ['Kin of 
  ['Left behind','It blinks to your side.'],
  ['When the domain dies','Its irons fall by themselves, and it follows the first to use it.'],
  ['Drops','2 to 5 Bones, and everything it carries']]),
+{ch:'bestiary', title:'Worth taking along', html:`
+<h2>Worth taking along</h2>
+<p>Many of these creatures are of use far from home. Once you have led a peaceful one on a Lead, or carried it in a Boat or a Minecart, it stays where you let it go.</p>
+<figure class="shot"><img src="shots/g-use-lead.jpg" alt="Three Moonfish on leads" loading="lazy"><figcaption>Three Moonfish on leads</figcaption></figure>
+<table class="facts">${[
+['Shardmole','Fed an Amethyst Shard, it finds buried ore.'],
+['Scutter','Fed a Chorus Fruit, it digs in soil, sand, gravel and Nether ground too.'],
+['Chorus Moth','Makes crops grow by night, as bees do by day.'],
+['Skyray, Moonfish, Skylance','Three let go in one place help whoever glides by.'],
+['Gloamfish','Three slow a fall in the deep void.'],
+['Bellfish, Tideray, Reedlance','Fit in a Water Bucket, and bring air, a tow or fish to any water.'],
+['Deepwisp','A small one in a bucket makes a way out of a pool, or a moat that stings.'],
+['Tear Frog','Eats Silverfish, Endermites and small Magma Cubes.'],
+['Knucklebone','Hoards what the place it lives in has.'],
+['Shellless Shulker','Given a Shulker Shell, it is a Shulker again.'],
+['Chime Crawler','Named and kept on Amethyst Blocks in the dark, it grows buds.']].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
+<div class="shots">${[['use-mole','A Shardmole dug in over ore, throwing up bits of it'],['use-moths','Chorus Moths at work in a field']].map(([f, c]) => `<figure><img src="shots/g-${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div>`},
 {ch:'bestiary', title:'Who eats, follows and hunts whom', html:`
 <h2>Who eats, follows and hunts whom</h2>
 <p>None of these creatures stands alone.</p>
@@ -288,7 +324,7 @@ ${web([
 ['Gatherer','carries','stray XP to the well',1],['Mourner and the First','hunt','an Aberrant',1],['Bottled Void Mote','steadies','a Hollow'],
 ['Chorus Crawler','tends','chorus into Stabilised Chorus',1],['The First nearby','empty','a Chorus Hive'],['Peeled at a well','supercharges','it'],
 ['Tear Frog','eats','an Endermite, sometimes for a pearl',1],['The First','hunt','Scutters and Shardmoles',1],['Fed Scutter','digs up','finds, now and then a fragment',1],
-['Reedlance','eats','small fish',1],['Bellfish','hides in','a Deepwisp’s threads',1],['The Yoked','carries','whatever you give it']])}
+['Reedlance','eats','small fish',1],['The Rasp','rides','a Skyray’s back',1],['Seam Crawler','drums on','a Knucklebone’s house',1],['Bellfish','hides in','a Deepwisp’s threads',1],['The Yoked','carries','whatever you give it']])}
 <p class="small">Bold: a creature from this chapter acting on another. The rest are items or blocks in between.</p>`}
 ]);
 }
