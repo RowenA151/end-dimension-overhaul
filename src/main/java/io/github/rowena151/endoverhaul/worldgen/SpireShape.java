@@ -34,6 +34,12 @@ public record SpireShape(int x, int z, int baseY, double radius, double height, 
         return radius * BULGE + Math.hypot(leanX, leanZ);
     }
 
+    /** Whether no rock of the spire stands in columns (x0, z0) to (x1, z1). */
+    boolean clearOf(int x0, int z0, int x1, int z1) {
+        double r = reach() + 1;
+        return x0 > x + r || x1 < x - r || z0 > z + r || z1 < z - r;
+    }
+
     /** Density at a block: positive inside the spire, -1 well outside, a short ramp between. */
     public double density(int bx, int by, int bz) {
         double dy = by - baseY;

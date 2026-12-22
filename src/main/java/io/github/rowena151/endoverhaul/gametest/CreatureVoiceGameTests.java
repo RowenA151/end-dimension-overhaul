@@ -126,6 +126,50 @@ public final class CreatureVoiceGameTests {
         mob.discard();
     }
 
+    /** The wild dragon (Ragwing) has a voice of its own; the Eyrie's keeps its. */
+    @GameTest(template = "empty5")
+    public static void aWildDragonSpeaksInItsOwnVoice(GameTestHelper h) {
+        var dragon = io.github.rowena151.endoverhaul.registry.ModDragon.CLUSTER_DRAGON.get().create(h.getLevel());
+        dragon.moveTo(h.absolutePos(new BlockPos(2, 2, 2)).getCenter());
+        for (int wild = 0; wild < 2; wild++) {
+            dragon.setWild(wild);
+            String own = wild == 1 ? "entity.wild_dragon." : "entity.cluster_dragon.";
+            List<ResourceLocation> heard = heard(() -> {
+                dragon.playAmbientSound();
+                dragon.playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_RAKE.get(), 1, 1);
+                dragon.playSound(voice(dragon, "getHurtSound", h.getLevel().damageSources().generic()), 1, 1);
+            });
+            h.assertTrue(heard.size() == 3 && heard.stream().allMatch(s -> s.getPath().startsWith(own)), (wild == 1 ? "a wild dragon played " : "an Eyrie dragon played ") + heard);
+        }
+        // the Tower Sweep is the Eyrie dragon's alone, so there is no wild call for it
+        h.assertTrue(io.github.rowena151.endoverhaul.sound.DragonVoice.of(dragon, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_TOWER_SWEEP.get())
+                == io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_TOWER_SWEEP.get(), "a sound with no wild one was lost");
+        h.succeed();
+    }
+
+    /** The growl as a dragon's chain catches a player sounds at the player, but is still that dragon's. */
+    @GameTest(template = "empty27")
+    public static void aWildDragonsChainGrowlsAsAWildDragon(GameTestHelper h) {
+        var dragon = io.github.rowena151.endoverhaul.registry.ModDragon.CLUSTER_DRAGON.get().create(h.getLevel());
+        for (int wild = 0; wild < 2; wild++) {
+            dragon.setWild(wild);
+            var p = h.makeMockServerPlayerInLevel();
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            var at = h.absoluteVec(new net.minecraft.world.phys.Vec3(13.5, 6, 13.5));
+            p.moveTo(at.x, at.y, at.z);
+            var shot = io.github.rowena151.endoverhaul.chain.ChainShot.fire(h.getLevel(), io.github.rowena151.endoverhaul.chain.ChainShot.Kind.DRAGON,
+                    at.add(0, 4, 0), p, 1.2, 0, 20, null).thrownBy(dragon);
+            List<String> growls = heard(() -> {
+                for (int i = 0; i < 10 && !shot.hasCaught(); i++) shot.tick();
+            }).stream().map(ResourceLocation::getPath).filter(s -> s.contains("_dragon.")).toList();
+            shot.discard();
+            p.discard();
+            h.assertTrue(growls.equals(List.of(wild == 1 ? "entity.wild_dragon.growl" : "entity.cluster_dragon.growl")),
+                    (wild == 1 ? "a wild dragon's" : "an Eyrie dragon's") + " chain caught with " + growls);
+        }
+        h.succeed();
+    }
+
     /** Entities are equal by their number alone: a creature that takes another's number must not take its footsteps too. */
     @GameTest(template = "empty5")
     public static void aCreatureWithAnotherOnesNumberHasItsOwnSteps(GameTestHelper h) {

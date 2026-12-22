@@ -34,7 +34,7 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
  * concurrent and each worker thread keeps its own last chunk of columns (noise fills a chunk cell by cell, so nearly
  * every lookup hits it). Never touches a level.
  */
-public final class TallTerrainDensity implements DensityFunction.SimpleFunction {
+public final class TallTerrainDensity implements DensityFunction.SimpleFunction, CellFold {
     public static final TallTerrainDensity INSTANCE = new TallTerrainDensity();
     public static final MapCodec<TallTerrainDensity> MAP_CODEC = MapCodec.unit(INSTANCE);
     public static final KeyDispatchDataCodec<TallTerrainDensity> CODEC = KeyDispatchDataCodec.of(MAP_CODEC);
@@ -95,20 +95,57 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
      */
     private static volatile int generation;
 
+    /** This thread's columns of chunk (cx, cz), its stacked islands and arches worked out; null when the vertical terrain is all switched off. */
+    private static ChunkCache chunk(ClusterLattice l, int cx, int cz) {
+        TallTerrain.Settings ts = TerrainShapeConfig.tallTerrain();
+        Ribbons.Settings rs = TerrainShapeConfig.ribbons();
+        if (!ts.enabled() && !rs.enabled() && !InvertedShelfConfig.shape().enabled()) return null;
+        ChunkCache c = CACHE.get();
+        if (c.lattice != l || c.generation != generation || c.cx != cx || c.cz != cz) c.reset(l, cx, cz, ts, rs);
+        if (c.features == null) features(c, l, ts);
+        return c;
+    }
+
+    /** The place of column (x, z) in {@code c}, worked out if it wasn't yet. */
+    private static int column(ChunkCache c, ClusterLattice l, int x, int z) {
+        int i = ((x & 15) << 4) | (z & 15);
+        if (!c.valid[i]) fill(c, l, TerrainShapeConfig.tallTerrain(), TerrainShapeConfig.ribbons(), x, z, i);
+        return i;
+    }
+
     @Override
     public double compute(FunctionContext ctx) {
         ClusterLattice l = EndLattice.activeOrNull();
         if (l == null) return -1;
-        int x = ctx.blockX(), y = ctx.blockY(), z = ctx.blockZ();
-        TallTerrain.Settings ts = TerrainShapeConfig.tallTerrain();
-        Ribbons.Settings rs = TerrainShapeConfig.ribbons();
-        if (!ts.enabled() && !rs.enabled() && !InvertedShelfConfig.shape().enabled()) return -1;
-        ChunkCache c = CACHE.get();
-        int cx = x >> 4, cz = z >> 4;
-        if (c.lattice != l || c.generation != generation || c.cx != cx || c.cz != cz) c.reset(l, cx, cz, ts, rs);
-        int i = ((x & 15) << 4) | (z & 15);
-        if (!c.valid[i]) fill(c, l, ts, rs, x, z, i);
-        if (c.features == null) features(c, l, ts);
+        int x = ctx.blockX(), z = ctx.blockZ();
+        ChunkCache c = chunk(l, x >> 4, z >> 4);
+        return c == null ? -1 : at(c, column(c, l, x, z), x, ctx.blockY(), z);
+    }
+
+    @Override
+    public boolean foldsMax() {
+        return true;
+    }
+
+    @Override
+    public void fold(double[] a, Cell cell) {
+        ClusterLattice l = EndLattice.activeOrNull();
+        ChunkCache c = l == null ? null : chunk(l, cell.x0 >> 4, cell.z0 >> 4);
+        if (c == null) return;
+        boolean feat = !c.features.isEmpty() && cell.yTop() >= c.featLo && cell.y0 <= c.featHi;
+        for (int dx = 0; dx < cell.w; dx++)
+            for (int dz = 0; dz < cell.w; dz++) {
+                int x = cell.x0 + dx, z = cell.z0 + dz, i = column(c, l, x, z);
+                if (!feat && (cell.yTop() < c.lo[i] - 1 || cell.y0 > c.hi[i] + 1)) continue;
+                for (int dy = 0; dy < cell.h; dy++) {
+                    int k = cell.index(dx, dy, dz);
+                    a[k] = Math.max(a[k], at(c, i, x, cell.y0 + dy, z));
+                }
+            }
+    }
+
+    /** The density at (x, y, z), a block of column {@code i} of {@code c}. */
+    private static double at(ChunkCache c, int i, int x, int y, int z) {
         boolean inCol = y >= c.lo[i] - 1 && y <= c.hi[i] + 1;
         boolean inFeat = !c.features.isEmpty() && y >= c.featLo && y <= c.featHi;
         if (!inCol && !inFeat) return -1;
