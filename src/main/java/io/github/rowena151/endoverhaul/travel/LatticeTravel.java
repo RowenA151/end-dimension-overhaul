@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.lattice.LatticeStar;
 import io.github.rowena151.endoverhaul.lattice.LatticeNav;
 import io.github.rowena151.endoverhaul.registry.ModLattice;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -144,7 +145,7 @@ public final class LatticeTravel {
         LatticeNav.State now = t <= 0 ? s : LatticeNav.flownFrom(s, ax, az, trip.targetX(), trip.targetZ(), t, total);
         if (t > 0 && p.tickCount % 30 == 0) {
             float f = (float) Math.max(0, Math.min(1, now.speed() / Math.max(1e-6, LatticeNav.topSpeed(way, total))));
-            p.playNotifySound(net.minecraft.sounds.SoundEvents.BEACON_AMBIENT, net.minecraft.sounds.SoundSource.PLAYERS, 0.4F + 0.6F * f, 0.6F + 1.0F * f);
+            p.playNotifySound(ModSounds.LATTICE_RUSH.get(), net.minecraft.sounds.SoundSource.PLAYERS, 0.4F + 0.6F * f, 0.6F + 1.0F * f);
         }
         LatticeTrip next = trip.next(now, flown, total);
         if (t > 0) {
@@ -153,7 +154,7 @@ public final class LatticeTravel {
             if (w != null) {
                 int legTicks = EndOverhaulConfig.latticeFlight().ticks(Math.hypot(w.x() + 0.5 - now.x(), w.z() + 0.5 - now.z()));
                 next = next.diverted(now, w.x(), w.z(), flown, legTicks);
-                p.playNotifySound(net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE, net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 1.4F);
+                p.playNotifySound(ModSounds.LATTICE_TURN.get(), net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 1.0F);
                 p.displayClientMessage(net.minecraft.network.chat.Component.translatable(w.star() ? "message.endoverhaul.lattice.diverted_star" : "message.endoverhaul.lattice.diverted")
                         .withStyle(net.minecraft.ChatFormatting.DARK_AQUA), true);
                 EndOverhaul.LOGGER.debug("{} turned aside in the Lattice to the {} at {} {}", p.getGameProfile().getName(), w.star() ? "Fixed Star" : "well", w.x(), w.z());
@@ -240,7 +241,7 @@ public final class LatticeTravel {
         int crouched = down && RELEASED.contains(p.getUUID()) ? CROUCHED.merge(p.getUUID(), 1, Integer::sum) : 0;
         if (crouched == 0) CROUCHED.remove(p.getUUID());
         if (crouched > 0 && crouched % 10 == 1)
-            p.playNotifySound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F,
+            p.playNotifySound(ModSounds.LATTICE_LET_GO.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1.0F,
                     0.5F + 1.5F * Math.min(1F, crouched / (float) EndOverhaulConfig.latticeLeaveTicks()));
         if (!trip.guided()) { // a free trip from a Lattice Gate, saved before the gates were cut: out where it began
             CROUCHED.remove(p.getUUID());

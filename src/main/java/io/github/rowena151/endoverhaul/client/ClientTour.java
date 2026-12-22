@@ -959,7 +959,7 @@ public final class ClientTour {
         boolean all = onlys.isEmpty();
         if (all || onlys.stream().anyMatch(o -> "city".startsWith(o) || o.startsWith("city"))) cityStops(server, l, c, end);
         if (has(onlys, "arrive")) arriveStops(l, c, end);
-        if (has(onlys, "perf")) perfStops(server, l, c, end); // perf pass: never in the full tour
+        if (has(onlys, "perf")) PerfTour.stops(server, l, c, end, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // perf pass: never in the full tour
         if (all || has(onlys, "court")) courtStops(server, l, c, end);
         if (all || has(onlys, "dungeon")) dungeonStops(server, l, end);
         if (all || has(onlys, "first")) {
@@ -1379,6 +1379,7 @@ public final class ClientTour {
             StructTourExtras.stops(server, onlys.stream().filter(o -> o.startsWith("st-extra") || o.startsWith("st-heart")).findFirst().orElseThrow(), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "hush")) HushedShoalsTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the deep layer's sculk
         if (has(onlys, "waters")) HangingWatersTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the deep layer's water
+        if (has(onlys, "swim")) SwimTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // swimming in the End's water and tears
         if (has(onlys, "deepx")) DeepLayerTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the reshaped deep layer
         if (has(onlys, "skyx")) SkyLayerTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/22: the sky layer
         if (has(onlys, "inv")) InvertedShelfTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
@@ -1500,57 +1501,6 @@ public final class ClientTour {
                     end + "tp @s " + (mid.getX() - r * 0.7) + " " + (box.maxY() + 10) + " " + (mid.getZ() - r * 0.7) + look), 400));
             STOPS.add(new Stop(name + "-close", List.of(end + "tp @s " + (mid.getX() - 14) + " " + (box.minY() + 18) + " " + (mid.getZ() - 14) + look), 200));
         }
-    }
-
-    /**
-     * Dev (perf pass 2026-12-21): {@code ENDOVERHAUL_TOUR_ONLY=perf} stands in a domain for 30 s, then flies out over
-     * fresh land for 30 s, logging the integrated server's mean and worst tick and the client's frames ({@code TOUR PERF}
-     * lines). Run it with JFR (JAVA_TOOL_OPTIONS=-XX:StartFlightRecording=...) for where the time goes.
-     */
-    private static void perfStops(net.minecraft.server.MinecraftServer server, ClusterLattice l, Cluster c, String end) {
-        int e = l.settings().endScale();
-        int x = c.centerX() * e + 2650, z = c.centerZ() * e - 1450;
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post ev) -> perfFrames++);
-        STOPS.add(new Stop("perf-arrive", List.of("gamemode creative @s", "effect give @s minecraft:night_vision infinite 0 true",
-                end + "tp @s " + x + " 110 " + z + " 30 25"), 300));
-        STOPS.add(new Stop("perf-idle", List.of(), 600, () -> perfStart("idle in a domain")));
-        STOPS.add(new Stop("perf-fly", List.of(), 600, () -> {
-            perfReport();
-            perfStart("flying over fresh land");
-            perTick = () -> {
-                var p = server.getPlayerList().getPlayers().get(0);
-                // 8 blocks a tick (about an elytra's top speed): a chunk every 2 ticks
-                p.teleportTo(server.getLevel(Level.END), p.getX() + 8, 110, p.getZ(), 30, 25);
-            };
-        }));
-        STOPS.add(new Stop("perf-done", List.of(), 5, () -> {
-            perTick = null;
-            perfReport();
-        }));
-    }
-
-    private static long perfFrames, perfFrames0, perfNanos0;
-    private static String perfWhat = "";
-
-    private static void perfStart(String what) {
-        perfWhat = what;
-        perfFrames0 = perfFrames;
-        perfNanos0 = System.nanoTime();
-    }
-
-    private static void perfReport() {
-        var server = Minecraft.getInstance().getSingleplayerServer();
-        long[] t = server.getTickTimesNanos();
-        double sum = 0, max = 0;
-        for (long v : t) {
-            sum += v / 1e6;
-            max = Math.max(max, v / 1e6);
-        }
-        double secs = (System.nanoTime() - perfNanos0) / 1e9;
-        long frames = perfFrames - perfFrames0;
-        EndOverhaul.LOGGER.info("TOUR PERF [{}]: server tick mean {} ms, worst {} ms (last {} ticks); client {} frames in {} s ({} ms a frame)", perfWhat,
-                String.format("%.2f", sum / t.length), String.format("%.1f", max), t.length, frames, String.format("%.1f", secs),
-                String.format("%.1f", secs * 1000 / Math.max(1, frames)));
     }
 
     /**

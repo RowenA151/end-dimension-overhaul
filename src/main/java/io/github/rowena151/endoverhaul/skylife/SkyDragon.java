@@ -54,15 +54,15 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * now and then leaves a Dragon Scale) and goes to look a player over, circling them. It leaves alone whoever leaves it
  * alone; struck, it hunts its attacker, circling, spitting breath and stooping at them, until its anger runs out or they
  * drop out of the sky. No fight of the Eyrie's: no boss bar, no domain, and killing one opens nothing. Ethereal: a wild
- * one is not saved, only a named one is. Drawn with the wild dragon's model and clips in a hide of its own.
+ * one is not saved, only a named one is. To players it is the Veilwing.
  */
 public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
-    /** Its clips are the wild dragon's. */
-    public static final String MODEL = "wild_dragon";
+    /** Its own model, clips and life layer, on the dragons' shared rig. */
+    public static final String MODEL = "sky_dragon";
     private static final RawAnimation FLY = Anims.loop(MODEL, "fly"), LAZY = Anims.loop(MODEL, "fly_lazy"), GLIDE = Anims.loop(MODEL, "glide"),
             SOAR = Anims.loop(MODEL, "soar"), HOVER = Anims.loop(MODEL, "hover"), CHARGE = Anims.loop(MODEL, "charge"), DEATH = Anims.hold(MODEL, "death"), CURLED = Anims.loop(MODEL, "rest_curled");
     private static final Anims.Idles PERCH = Anims.idles(MODEL, "perch_idle", "perch_breathe", "perch_look", "perch_wing_stretch", "perch_tail_sweep",
-            "perch_sniff", "perch_scratch", "perch_shake");
+            "perch_sail", "perch_preen");
 
     /** What it is doing (synced). */
     public static final int SOARING = 0, ESCORTING = 1, LANDING = 2, PERCHED = 3, HUNTING = 4, STOOPING = 5, FEEDING = 6, WINGING = 7, ASLEEP = 8, REARING = 9, LABOURING = 10;
@@ -667,8 +667,9 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         if (calledBack(server)) return;
         if (modeTicks == 100) o.playAction("roar"); // it is answered
         Vec3 h = o.heading(), side = new Vec3(-h.z, 0, h.x).normalize();
-        double across = Math.cos(modeTicks * Math.PI / 160), gap = getBbWidth() * 1.35;
-        Vec3 at = o.position().add(side.scale(across * gap)).add(h.scale(-getBbWidth() * 0.6)).add(0, 1.5 + (1 - Math.abs(across)) * getBbHeight() * 1.6, 0);
+        double across = Math.cos(modeTicks * Math.PI / 160), gap = getBbWidth() * 1.8; // the wings reach 1.5 widths, tip to tip
+        double rise = Math.min(1, (1 - Math.abs(across)) * 2.5); // over the other before their wings could meet
+        Vec3 at = o.position().add(side.scale(across * gap)).add(h.scale(-getBbWidth() * 0.6)).add(0, 1.5 + rise * getBbHeight() * 1.6, 0);
         Vec3 to = at.subtract(position());
         double speed = Mth.clamp(SkyLifeConfig.speed() + (to.length() - 4) * 0.04, SkyLifeConfig.speed() * 0.7, SkyLifeConfig.huntSpeed());
         // ahead of its place as much as toward it, so it flies with the other, not at it
