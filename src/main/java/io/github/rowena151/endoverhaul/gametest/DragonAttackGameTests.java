@@ -159,7 +159,7 @@ public final class DragonAttackGameTests {
     /** A glider flying straight away from it at full tilt is caught all the same: to slip the chain they must turn. */
     @GameTest(template = "empty27", batch = "dragon_glider", timeoutTicks = 200)
     public static void theChainCatchesOneWhoOnlyFliesAway(GameTestHelper h) {
-        TestChunks.force(h, 220);
+        TestChunks.force(h, h.getBounds().expandTowards(0, 0, 300));
         ClusterDragon d = dragon(h, new Vec3(13.5, 40, 13.5));
         ServerPlayer p = player(h, new Vec3(13.5, 40, 53.5));
         p.setNoGravity(true);
