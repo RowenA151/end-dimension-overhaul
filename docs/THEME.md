@@ -23,6 +23,9 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 - **Abyss cyan `#3FE6D2` is the End's main new colour** (locked 2026-12-20). Keep it bright and pale-edged,
   never Warped's dark teal.
 - **Pale star-gold is the accent**, used sparingly. Jade verdigris was the runner-up, not in use.
+- **The game looks like its videos** (Rowen 2026-12-22: "look as good and can play as good as these do in the videos").
+  Open land is pale and lit from one side, the south-east; the air thickens to teal with distance, and the sky stays dark
+  overhead. Caves and the deep layer keep their dark. It is all `client/EndLight` and `look.light`: no light levels change.
 - **Keep red and orange out of new art.** They are the Nether's colours (Rowen: "be very careful"); ask before
   using any warm red or orange. Existing warm touches (Ember Fall, crying obsidian, scorched ground) stay.
   Purples and End Stone tones stay as the base.
