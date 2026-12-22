@@ -1,25 +1,13 @@
 package io.github.rowena151.endoverhaul.client;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.rowena151.endoverhaul.config.LookConfig;
 import io.github.rowena151.endoverhaul.dragon.BreathBandParticle;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
-import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.Particle;
-import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.renderer.texture.TextureManager;
-import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 
@@ -29,32 +17,11 @@ import net.minecraft.world.phys.AABB;
  * warns, big pale arrows beside each arm march the way it will turn; then the bands burn bright and sweep. Full-bright,
  * from {@code particle/breath_band_*.png} (scripts/look-textures.py). Reads only the client's own blocks, each column once.
  */
-final class BreathBand extends Particle {
-    /** As vanilla's translucent sheet but without writing depth: a see-through curtain must not cut out what is behind it. */
-    private static final ParticleRenderType TYPE = new ParticleRenderType() {
-        @Override
-        public BufferBuilder begin(Tesselator tesselator, TextureManager textures) {
-            RenderSystem.depthMask(false);
-            RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            return tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
-        }
-
-        @Override
-        public String toString() {
-            return "ENDOVERHAUL_BREATH_BAND";
-        }
-    };
-    private static final float[] CYAN = {0x3F / 255F, 0xE6 / 255F, 0xD2 / 255F}, PALE = {0xC8 / 255F, 0xFF / 255F, 0xF6 / 255F},
-            NAVY = {0x0E / 255F, 0x2A / 255F, 0x3A / 255F}, WHITE = {1, 1, 1}, BED = {0x0C / 255F, 0x6C / 255F, 0x74 / 255F};
+final class BreathBand extends GroundDraw {
     private static final int FADE = 6;
-    /** Blocks over and under the centre's ground a column's top is looked for. */
-    private static final int UP = 4, DOWN = 7;
 
     private final BreathBandParticle o;
     private final TextureAtlasSprite fill, curtain, arrow, solid;
-    private final Long2FloatOpenHashMap tops = new Long2FloatOpenHashMap();
     /** The tick it began to fade at (its dragon stopped, or its time was up). */
     private int fadeFrom = Integer.MAX_VALUE;
 
@@ -65,9 +32,7 @@ final class BreathBand extends Particle {
         curtain = sprites.get(1, 3);
         arrow = sprites.get(2, 3);
         solid = sprites.get(3, 3);
-        tops.defaultReturnValue(Float.NaN);
         lifetime = o.warn() + o.burn() + FADE;
-        hasPhysics = false;
     }
 
     @Override
@@ -81,11 +46,6 @@ final class BreathBand extends Particle {
         var d = level.getEntity(o.dragon());
         boolean gone = o.dragon() >= 0 && age > 10 && (!(d instanceof ClusterDragon c) || !c.attacking());
         if (gone || age >= o.warn() + o.burn()) fadeFrom = age;
-    }
-
-    @Override
-    public ParticleRenderType getRenderType() {
-        return TYPE;
     }
 
     @Override
@@ -183,44 +143,5 @@ final class BreathBand extends Particle {
                     double y = Math.max(top(ax, az), Math.max(Math.max(top(x0, z0), top(x1, z1)), Math.max(top(x2, z2), top(x3, z3)))) + 0.09;
                     quad(b, arrow, x0 - cx, y - cy, z0 - cz, x1 - cx, y - cy, z1 - cz, x2 - cx, y - cy, z2 - cz, x3 - cx, y - cy, z3 - cz, WHITE, show * lit, show * lit, 0);
                 }
-    }
-
-    /** A quad seen from both sides: corners (u0 v1), (u0 v0), (u1 v0), (u1 v1), the sprite turned {@code turn} quarters. */
-    private static void quad(VertexConsumer b, TextureAtlasSprite s, double x0, double y0, double z0, double x1, double y1, double z1, double x2, double y2, double z2,
-            double x3, double y3, double z3, float[] c, float a0, float a1, int turn) {
-        float[] us = {s.getU0(), s.getU0(), s.getU1(), s.getU1()}, vs = {s.getV1(), s.getV0(), s.getV0(), s.getV1()};
-        int q = turn & 3;
-        vert(b, x0, y0, z0, us[q], vs[q], c, a0);
-        vert(b, x1, y1, z1, us[q + 1 & 3], vs[q + 1 & 3], c, a1);
-        vert(b, x2, y2, z2, us[q + 2 & 3], vs[q + 2 & 3], c, a1);
-        vert(b, x3, y3, z3, us[q + 3 & 3], vs[q + 3 & 3], c, a0);
-        vert(b, x3, y3, z3, us[q + 3 & 3], vs[q + 3 & 3], c, a0);
-        vert(b, x2, y2, z2, us[q + 2 & 3], vs[q + 2 & 3], c, a1);
-        vert(b, x1, y1, z1, us[q + 1 & 3], vs[q + 1 & 3], c, a1);
-        vert(b, x0, y0, z0, us[q], vs[q], c, a0);
-    }
-
-    private static void vert(VertexConsumer b, double x, double y, double z, float u, float v, float[] c, float a) {
-        b.addVertex((float) x, (float) y, (float) z).setUv(u, v).setColor(c[0], c[1], c[2], Mth.clamp(a, 0, 1)).setLight(LightTexture.FULL_BRIGHT);
-    }
-
-    /** The top of the ground in the column at (x, z), near the centre's height; the centre's own height over the void or in a wall. */
-    private double top(double px, double pz) {
-        int bx = Mth.floor(px), bz = Mth.floor(pz);
-        long key = (long) bx << 32 | bz & 0xFFFFFFFFL;
-        float h = tops.get(key);
-        if (Float.isNaN(h)) {
-            h = (float) y;
-            var m = new BlockPos.MutableBlockPos();
-            int from = Mth.floor(y) + UP;
-            for (int by = from; by >= Mth.floor(y) - DOWN; by--) {
-                var shape = level.getBlockState(m.set(bx, by, bz)).getCollisionShape(level, m);
-                if (shape.isEmpty()) continue;
-                if (by < from) h = (float) (by + shape.max(net.minecraft.core.Direction.Axis.Y));
-                break;
-            }
-            tops.put(key, h);
-        }
-        return h;
     }
 }
