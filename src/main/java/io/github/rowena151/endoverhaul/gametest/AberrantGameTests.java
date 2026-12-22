@@ -220,6 +220,8 @@ public class AberrantGameTests {
         h.onEachTick(() -> {
             if (a.mood() == Aberrant.MARKING) marked[0] = true;
             p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            // An Enderman's own small teleports can set it down too near or too far to blink, and clawless it never closes in: back to its place.
+            if (a.mood() == Aberrant.NONE && !marked[0] && (a.distanceTo(p) < 5 || a.distanceTo(p) > 12)) a.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(6.5, 1, 6.5)));
         });
         h.succeedWhen(() -> {
             h.assertTrue(marked[0], "a hunting Aberrant never wound up a blink-strike: target " + (a.getTarget() == p) + ", distance " + a.distanceTo(p)

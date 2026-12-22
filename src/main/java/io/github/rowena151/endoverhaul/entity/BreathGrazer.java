@@ -339,7 +339,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
         if (tickCount % 20 == 0 || tickCount < 2) nourished = nourishing(sl, position());
         growOrbs(nourished);
         if (pack != null) pack.tick(sl);
-        if (choking > 0 && --choking == 0 && pack != null) packPose(GrazerPack.GATHER);
+        if (choking > 0 && --choking == 0 && pack != null) packPose(pack.phase() == GrazerPack.WINDED ? GrazerPack.WINDED : GrazerPack.GATHER);
         if (orbFleeTicks > 0) orbFleeTicks--;
         if (fleeTicks > 0) fleeTicks--;
         boolean fleeing = fleeTicks > 0 || isPanicking();

@@ -129,7 +129,7 @@ public final class GrazerPackGameTests {
                 x.prey.setDeltaMovement(Vec3.ZERO);
             }
             if (x.prey.getHealth() < 1000) x.lost("gulped outside the breath");
-            else if (at[0] != null && x.prey.position().distanceTo(at[0]) > 0.6) x.lost("dragged " + x.prey.position().distanceTo(at[0]) + " outside the lane");
+            else if (at[0] != null && x.prey.position().distanceTo(at[0]) > 0.6) x.lost("dragged " + x.prey.position().distanceTo(at[0]) + " outside the breath");
             else if (at[0] != null && x.pose == GrazerPack.WINDED && x.poseTicks > 5) x.won();
         });
     }
@@ -186,6 +186,37 @@ public final class GrazerPackGameTests {
             else if (x.any(GrazerPack.SWELL) || x.any(GrazerPack.INHALE)) x.lost("they breathe in across a drop");
             else if (x.ticks > 200) x.won();
         });
+    }
+
+    /** The island ends a step behind the prey: it is spat out all the same, but not off the edge. */
+    @GameTest(template = "empty27", batch = "grazerpack_rim", timeoutTicks = 400)
+    public static void theySpitNoOneOffAnEdge(GameTestHelper h) {
+        for (int x = 1; x <= 25; x++) for (int z = 1; z <= MID + 6; z++) h.setBlock(new BlockPos(x, 3, z), Blocks.STONE);
+        Fight f = new Fight(h, 3, 4);
+        f.herd.get(0).provoke(f.prey);
+        double y = f.prey.getY();
+        int[] since = {0};
+        f.run(x -> {
+            if (x.prey.getHealth() == 1000) return;
+            if (x.prey.getY() < y - 0.5) x.lost("spat off the edge, to " + h.relativeVec(x.prey.position()));
+            else if (++since[0] > 40) x.won();
+        });
+    }
+
+    @GameTest(template = "empty27", batch = "grazerpack_rim")
+    public static void thePullHasNoHoldAcrossAGap(GameTestHelper h) {
+        for (int x = 1; x <= 25; x++) for (int z = 1; z <= 25; z++) h.setBlock(new BlockPos(x, 5, z), Blocks.STONE); // high over the test world's own ground
+        var pig = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(MID, 6, MID + 5));
+        Vec3 to = h.absoluteVec(new Vec3(MID + 0.5, 7, MID - 2)), pull = h.absoluteVec(new Vec3(MID + 0.5, 7, MID - 1)).subtract(to).scale(0.1);
+        pig.setOnGround(true);
+        pig.setDeltaMovement(Vec3.ZERO);
+        GrazerPack.drag(pig, to, pull);
+        h.assertTrue(pig.getDeltaMovement().horizontalDistance() > 0.05, "no pull over whole ground: " + pig.getDeltaMovement());
+        for (int x = 1; x <= 25; x++) for (int z = MID + 1; z <= MID + 2; z++) h.setBlock(new BlockPos(x, 5, z), Blocks.AIR);
+        pig.setDeltaMovement(Vec3.ZERO);
+        GrazerPack.drag(pig, to, pull);
+        h.assertTrue(pig.getDeltaMovement().horizontalDistance() == 0, "pulled toward a gap: " + pig.getDeltaMovement());
+        h.succeed();
     }
 
     @GameTest(template = "empty27", batch = "grazerpack_who", timeoutTicks = 200)

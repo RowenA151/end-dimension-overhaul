@@ -184,13 +184,41 @@ public final class GrazerPack {
         end();
         if (e.hurt(by.damageSources().mobAttack(by), (float) GrazerPackConfig.damage())) {
             double keep = 1 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
-            Vec3 v = out.scale(GrazerPackConfig.spit() * keep);
+            Vec3 v = thrown(level, e.position(), out, GrazerPackConfig.spit() * keep);
             e.setDeltaMovement(v.x, 0.38 * keep, v.z);
             e.hurtMarked = true;
         }
         by.gulped();
         sound(level, by.position(), ModSounds.BREATH_GRAZER_GULP.get(), 1.5F, by.getVoicePitch());
         rest(level);
+    }
+
+    /** The throw at {@code speed} along {@code out}, turned or cut short so that it comes down on ground, never off an edge. */
+    private static Vec3 thrown(ServerLevel level, Vec3 from, Vec3 out, double speed) {
+        double far = speed * 7.7 + 1.5, most = 0; // about what a throw of that speed covers, and a step to stop in
+        Vec3 best = out;
+        for (int turn : new int[] {0, 30, -30, 60, -60, 90, -90}) {
+            Vec3 way = out.yRot(turn * Mth.DEG_TO_RAD);
+            double d = footing(level, from, way, far);
+            if (d > most + 0.5) {
+                most = d;
+                best = way;
+            }
+        }
+        return best.scale(speed * Math.max(0, most - 1.5) / (far - 1.5));
+    }
+
+    /** How far from {@code from} along {@code way} (flat, unit) there is ground under every step, up to {@code far} blocks. */
+    private static double footing(net.minecraft.world.level.Level level, Vec3 from, Vec3 way, double far) {
+        for (double d = 0; d < far; d += 0.5) if (!ground(level, from.x + way.x * d, from.y, from.z + way.z * d)) return Math.max(0, d - 0.5);
+        return far;
+    }
+
+    /** Whether something to stand on is at {@code y} or within three blocks under it. */
+    private static boolean ground(net.minecraft.world.level.Level level, double x, double y, double z) {
+        BlockPos p = BlockPos.containing(x, y + 0.5, z);
+        for (int i = 0; i <= 3; i++) if (!level.getBlockState(p.below(i)).getCollisionShape(level, p.below(i)).isEmpty()) return true;
+        return false;
     }
 
     // ---- broken off ----
@@ -279,10 +307,7 @@ public final class GrazerPack {
     private boolean open(ServerLevel level, Vec3 way) {
         double far = middle.distanceTo(new Vec3(target.getX(), middle.y, target.getZ()));
         for (double d = 0; d <= far; d++) {
-            BlockPos p = BlockPos.containing(middle.x + way.x * d, target.getY() + 0.5, middle.z + way.z * d);
-            boolean ground = false;
-            for (int y = 0; y <= 3 && !ground; y++) ground = !level.getBlockState(p.below(y)).getCollisionShape(level, p.below(y)).isEmpty();
-            if (!ground) return false;
+            if (!ground(level, middle.x + way.x * d, target.getY(), middle.z + way.z * d)) return false;
         }
         return clear(level, middle, target);
     }
@@ -312,15 +337,19 @@ public final class GrazerPack {
 
     // ---- the drag, on both sides ----
 
-    /** Whether the breath drawn to {@code to}, facing {@code way}, has hold of {@code e}: in its reach and width, with no block between. */
+    /**
+     * Whether the breath drawn to {@code to}, facing {@code way}, has hold of {@code e}: in its reach and width, with no
+     * block between, and with ground all the way in: it drags no one off an edge.
+     */
     static boolean drags(LivingEntity e, Vec3 to, Vec3 way) {
         Vec3 d = e.position().subtract(to);
         double along = d.x * way.x + d.z * way.z, aside = Math.abs(d.x * -way.z + d.z * way.x);
-        return along > 0 && along <= GrazerPackConfig.reach() && aside <= GrazerPackConfig.width() / 2 && d.y > -TALL && d.y < TALL && clear(e.level(), to, e);
+        return along > 0 && along <= GrazerPackConfig.reach() && aside <= GrazerPackConfig.width() / 2 && d.y > -TALL && d.y < TALL && clear(e.level(), to, e)
+                && footing(e.level(), e.position(), way.reverse(), along) >= along;
     }
 
     /** One tick of the pull on {@code e}: {@code pull} is the way the wall faces, as long as the pull is strong. */
-    static void drag(LivingEntity e, Vec3 to, Vec3 pull) {
+    public static void drag(LivingEntity e, Vec3 to, Vec3 pull) {
         double s = pull.length();
         if (s < 1.0E-5 || e.isPassenger() || !drags(e, to, pull.scale(1 / s))) return;
         // Straight in, and only a little toward its middle: at a walk you can still step out sideways.
