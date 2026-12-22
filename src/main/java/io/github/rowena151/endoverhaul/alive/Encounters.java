@@ -260,6 +260,8 @@ public final class Encounters {
         if (g.there == 0 && !reach(me, o, 2.6, 0.7, t)) return t < 240;
         g.there++;
         me.getLookControl().setLookAt(o, 20, 40);
+        // the Custodian still has its old salute for what was one of them
+        if (g.there == 50 && me instanceof Manners.Mannered m) m.manners().show("greet", o.getEyePosition());
         return g.there < 160;
     }
 
