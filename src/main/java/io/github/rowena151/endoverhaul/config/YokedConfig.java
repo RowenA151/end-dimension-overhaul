@@ -21,7 +21,7 @@ public final class YokedConfig {
         CHAIN = b.comment("Blocks from its place a chained one can walk.").defineInRange("chainLength", 5, 1, 32);
         STRIKES = b.comment("Strokes of a pickaxe that break its irons.").defineInRange("strikes", 3, 1, 32);
         LOAD = b.comment("Purpur blocks that slide off its back when it is freed.").defineInRange("loadDrops", 16, 0, 256);
-        SLOTS = b.comment("Stacks it can carry for you.").defineInRange("packSlots", 27, 1, 54);
+        SLOTS = b.comment("Stacks it can carry for you. Lowered, one that already carries more loses what no longer fits.").defineInRange("packSlots", 27, 1, 54);
         GATHER = b.comment("Blocks round it within which it picks up dropped items of a kind it already carries (0: never).").defineInRange("gatherRange", 2.5, 0.0, 16.0);
         UNLOAD = b.comment("Blocks round it within which, kneeling, it empties its load into chests, barrels and shulker boxes (0: never).").defineInRange("unloadRange", 2, 0, 8);
         UNLOAD_TICKS = b.comment("Ticks each stack takes it.").defineInRange("unloadTicks", 8, 1, 1200);

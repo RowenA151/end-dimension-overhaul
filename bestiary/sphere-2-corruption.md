@@ -225,7 +225,7 @@ _Creature (Enderman-kin, bent to a beast of burden) · Passive · **Built** (202
 | --- | --- |
 | A pickaxe on its irons, three times | They fall, the purpur slides off its back, and it stands up and lows |
 | Used with something in hand | Takes it, and looks round to see what it was |
-| Used crouching, empty hand | Gives the last thing back |
+| Used crouching, empty hand | Gives a stack back |
 | Used with an empty hand | Kneels with both baskets on the ground; again, and it gets up |
 | Left far behind, or falling out of the world | Blinks to its friend's side |
 | Dragon slain | Its irons fall by themselves; it follows the first who uses it |

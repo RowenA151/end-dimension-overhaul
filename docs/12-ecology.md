@@ -182,7 +182,7 @@ The Yoked (Rowen picked it from the same three, 2026-12-22: "a beast of burden: 
 - Where: on level ground outside a city's lowest room, one at most (`yoked.cityChance`, 0.75; a Decaying City's is already free, `decayedCityChance`, 0.35). Chained, it paces within 5 blocks under its load.
 - Lore: its people hauled the cities up from below until they went down on all fours. The bone of its shoulders has grown into the yoke; that it cannot put down. The muzzle and shackles are only iron.
 - Three strokes of a pickaxe (`strikes`) break the irons, or its dragon's death does. The purpur slides off its back (`loadDrops`, 16 blocks) and it is yours.
-- It follows a few blocks behind. Use it with something in your hand and it takes the stack; crouch with an empty hand and it gives the last one back. No screen: the sacks on its back, one to three, and Jade show how full it is.
+- It follows a few blocks behind. Use it with something in your hand and it takes the stack; crouch with an empty hand and it gives one back. No screen: the sacks on its back, one to three, and Jade show how full it is.
 - It picks up dropped things of a kind it already carries (`gatherRange`).
 - Use it with an empty hand and it kneels. Within `unloadRange` (2) of a chest, barrel or shulker box (block tag `yoked_unloads_into`) it puts its load away, a stack at a time.
 - It never fights. Struck, it draws itself in under its load for four seconds, and blows do about a third (`hunkerDamage`).

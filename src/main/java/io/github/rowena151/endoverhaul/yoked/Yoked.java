@@ -58,7 +58,7 @@ import software.bernie.geckolib.animation.RawAnimation;
  * stayed there. The bone of its shoulders has grown into a yoke. That it cannot put down, but the irons are only iron.
  * <p>
  * Break them with a pickaxe and it lets the dragons' load slide off its back and carries yours. Give it what you hold; ask
- * for the last thing back. It goes where you go and picks up what you drop of the kinds it already has. Tell it to kneel
+ * for a stack back. It goes where you go and picks up what you drop of the kinds it already has. Tell it to kneel
  * beside a chest and it puts everything away. It never fights: struck, it draws itself in under its load.
  */
 public class Yoked extends CityKin {
@@ -249,7 +249,7 @@ public class Yoked extends CityKin {
         playSound(ModSounds.YOKED_STOW.get(), 0.9F, 0.95F + 0.1F * random.nextFloat());
     }
 
-    /** The last thing given to it, back into its friend's hand. */
+    /** A stack off its back, back into its friend's hand. */
     private void handBack(Player to) {
         for (int i = pack.getContainerSize() - 1; i >= 0; i--) {
             ItemStack s = pack.removeItemNoUpdate(i);
@@ -281,6 +281,7 @@ public class Yoked extends CityKin {
             if (openedLeft == FREED_TICKS - LOAD_DOWN) dropLoad(sl);
             return;
         }
+        if (isOpen() && isLoaded()) dropLoad(sl); // the world was closed while its irons came off
         if (friend == null || isHunkered()) return;
         if (isKneeling()) {
             if (tickCount % YokedConfig.unloadTicks() == 0) unload(sl);
@@ -304,7 +305,8 @@ public class Yoked extends CityKin {
     private void gather() {
         double r = YokedConfig.gatherRange();
         if (r <= 0 || pack.isEmpty()) return;
-        for (ItemEntity e : level().getEntitiesOfClass(ItemEntity.class, getBoundingBox().inflate(r, 1, r), e -> e.isAlive() && !e.hasPickUpDelay())) {
+        for (ItemEntity e : level().getEntitiesOfClass(ItemEntity.class, getBoundingBox().inflate(r, 1, r), e -> e.isAlive() && !e.hasPickUpDelay()
+                && (e.getTarget() == null || e.getTarget().equals(friend())) /* no one else's share of a find */)) {
             ItemStack s = e.getItem();
             if (!pack.hasAnyMatching(o -> ItemStack.isSameItemSameComponents(o, s))) continue;
             int before = s.getCount();
@@ -493,6 +495,7 @@ public class Yoked extends CityKin {
         tag.put("Pack", pack.createTag(registryAccess()));
         tag.putBoolean("Kneeling", isKneeling());
         tag.putByte("Struck", (byte) struck);
+        tag.putBoolean("Loaded", isLoaded());
     }
 
     @Override
@@ -501,7 +504,7 @@ public class Yoked extends CityKin {
         pack.fromTag(tag.getList("Pack", net.minecraft.nbt.Tag.TAG_COMPOUND), registryAccess());
         entityData.set(CARRIED, stacks());
         entityData.set(IRONS, !isOpen());
-        entityData.set(LOADED, !isOpen());
+        entityData.set(LOADED, tag.contains("Loaded") ? tag.getBoolean("Loaded") : !isOpen());
         entityData.set(KNEELING, tag.getBoolean("Kneeling"));
         struck = tag.getByte("Struck");
     }
