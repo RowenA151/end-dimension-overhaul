@@ -31,15 +31,17 @@ public class MobLifeGameTests {
     /** A walled floor {@code r} blocks out from the middle of the template, open above. */
     private static void pen(GameTestHelper h, int r) {
         // The pen can reach into a chunk next to the template's, where nothing would tick.
-        for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) {
-            var c = new net.minecraft.world.level.ChunkPos(h.absolutePos(new BlockPos(2, 0, 2)));
-            h.getLevel().setChunkForced(c.x + cx, c.z + cz, true);
-        }
+        force(h, true);
         for (int x = 2 - r - 1; x <= 2 + r + 1; x++) for (int z = 2 - r - 1; z <= 2 + r + 1; z++) {
             h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
             boolean wall = x == 2 - r - 1 || x == 2 + r + 1 || z == 2 - r - 1 || z == 2 + r + 1;
             for (int y = 1; y < 12; y++) h.setBlock(new BlockPos(x, y, z), wall && y < 4 ? Blocks.GLASS : Blocks.AIR);
         }
+    }
+
+    private static void force(GameTestHelper h, boolean on) {
+        var c = new net.minecraft.world.level.ChunkPos(h.absolutePos(new BlockPos(2, 0, 2)));
+        for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) h.getLevel().setChunkForced(c.x + cx, c.z + cz, on);
     }
 
     private static <T extends PathfinderMob> T put(GameTestHelper h, EntityType<T> type, double x, double z) {
@@ -61,6 +63,7 @@ public class MobLifeGameTests {
 
     private static void clear(GameTestHelper h) {
         h.getLevel().getEntitiesOfClass(PathfinderMob.class, new AABB(h.absolutePos(new BlockPos(2, 2, 2))).inflate(12)).forEach(PathfinderMob::discard);
+        force(h, false);
     }
 
     @GameTest(template = "empty5", batch = "moblife_hear", timeoutTicks = 100)
@@ -100,7 +103,7 @@ public class MobLifeGameTests {
         });
     }
 
-    @GameTest(template = "empty5", batch = "moblife_dread", timeoutTicks = 160)
+    @GameTest(template = "empty5", batch = "moblife_dread", timeoutTicks = 240)
     public static void aDragonOverheadCurlsAScutterUp(GameTestHelper h) {
         pen(h, 4);
         for (int x = -2; x < 7; x++) for (int z = -2; z < 7; z++) for (int y = 12; y < 26; y++) h.setBlock(new BlockPos(x, y, z), Blocks.AIR);
@@ -110,8 +113,14 @@ public class MobLifeGameTests {
         d.moveTo(up.x, up.y, up.z);
         d.setNoAi(true);
         h.getLevel().addFreshEntity(d);
+        long[] since = {-1};
+        h.onEachTick(() -> {
+            if (since[0] < 0 && s.curled()) since[0] = h.getTick();
+        });
         h.succeedWhen(() -> {
-            h.assertTrue(s.curled() && doing(s, "Hush"), "it took no notice of the dragon");
+            h.assertTrue(since[0] >= 0, "it took no notice of the dragon");
+            h.assertTrue(h.getTick() >= since[0] + 60, "waiting");
+            if (!s.curled()) h.fail("it unrolled with the dragon still over it");
             d.discard();
             clear(h);
         });

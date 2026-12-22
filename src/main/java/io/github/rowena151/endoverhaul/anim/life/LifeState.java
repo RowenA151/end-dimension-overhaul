@@ -9,9 +9,9 @@ import java.util.Map;
  * Pure maths (no Minecraft types).
  */
 public final class LifeState {
-    /** Per bone: rotation x, y, z (degrees), position x, y, z (pixels), scale x, y, z (multipliers). */
     /** Degrees a sleeper's head sinks, and an alert one's lifts, before its look shares. */
     static final float DOZE_DROOP = 24, ALERT_LIFT = 10;
+    /** Per bone: rotation x, y, z (degrees), position x, y, z (pixels), scale x, y, z (multipliers). */
     private final Map<String, float[]> offsets = new LinkedHashMap<>();
     private final LifeProfile profile;
     private final Spring lookYaw = new Spring(), lookPitch = new Spring(), yawRate = new Spring(), exertion = new Spring(),

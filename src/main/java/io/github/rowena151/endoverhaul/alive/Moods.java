@@ -157,10 +157,12 @@ final class Moods {
 
         @Override
         public void stop() {
+            // A curled Scutter's own holding still takes over from this goal: it stays rolled up unless the dragon has really gone.
+            boolean gone = mind.dread == null || !Minds.over(mob, mind.dread, MobLifeConfig.dreadRange() + 8.0);
             mind.dread = null;
             mind.dreadReady = mob.tickCount + MobLifeConfig.dreadCooldown();
             mind.alertUntil = mob.tickCount + 20;
-            if (mob instanceof Scutter s && s.curled() && mob.hurtTime == 0) s.curl(30);
+            if (gone && mob instanceof Scutter s && s.curled() && mob.hurtTime == 0) s.curl(30);
         }
     }
 
