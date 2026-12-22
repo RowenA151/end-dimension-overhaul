@@ -1,0 +1,431 @@
+{
+  "biomes": {
+    "endoverhaul:end_wastes": "wastes",
+    "endoverhaul:obsidian_wastes": "obsidian",
+    "endoverhaul:ribbons": "ribbons",
+    "endoverhaul:duskcap_forest": "duskcap",
+    "endoverhaul:crystal_shelf": "shelf",
+    "endoverhaul:void_kelp_forest": "kelp",
+    "endoverhaul:inverted_shelf": "inverted",
+    "endoverhaul:first_margin": "margin",
+    "endoverhaul:chorus_grove": "grove",
+    "endoverhaul:breath_fen": "fen",
+    "endoverhaul:crystal_hollow": "crystal_cave",
+    "endoverhaul:lantern_hollow": "lantern_cave",
+    "endoverhaul:heart_hollow": "heart_cave",
+    "endoverhaul:weeping_grotto": "grotto",
+    "endoverhaul:deep_breach": "deep",
+    "endoverhaul:deep_shelf": "deep",
+    "endoverhaul:hushed_shoals": "hushed",
+    "endoverhaul:hanging_waters": "waters",
+    "endoverhaul:high_roost": "sky_roost",
+    "endoverhaul:halo": "sky_halo",
+    "endoverhaul:wyrm_cradle": "sky_cradle",
+    "endoverhaul:starward_shoals": "sky_shoals"
+  },
+  "quiet": [
+    "withered",
+    "margin",
+    "hushed"
+  ],
+  "moods": {
+    "after": {
+      "after_the_fall": 1
+    },
+    "crystal_cave": {
+      "shelf_held_in_air": 2,
+      "shelf_refraction": 2,
+      "inverted_upfall": 1,
+      "cave_inside_the_stone": 4
+    },
+    "deep": {
+      "waters_hanging": 1,
+      "deep_hushed": 3,
+      "alone_the_long_dark": 2,
+      "obsidian_black_glass": 1,
+      "deep_no_floor": 5,
+      "hushed_two_notes": 1
+    },
+    "domain": {
+      "domain_what_sleeps": 4,
+      "grove_grown_thick": 1,
+      "domain_wingbeat": 4,
+      "cave_slow_heart": 1
+    },
+    "duskcap": {
+      "kelp_slow_water": 1,
+      "duskcap_under_the_caps": 4,
+      "grove_grown_thick": 1,
+      "cave_small_lights": 1
+    },
+    "fen": {
+      "kelp_slow_water": 2,
+      "kelp_between_the_leaves": 1,
+      "fen_breath_on_moss": 5,
+      "cave_weeping": 1
+    },
+    "fight": {
+      "fight_the_chain_breaks": 3,
+      "fight_stormfall": 3
+    },
+    "grotto": {
+      "kelp_slow_water": 2,
+      "kelp_between_the_leaves": 1,
+      "fen_breath_on_moss": 1,
+      "cave_weeping": 4
+    },
+    "grove": {
+      "domain_what_sleeps": 2,
+      "duskcap_under_the_caps": 1,
+      "grove_grown_thick": 4,
+      "fen_breath_on_moss": 1
+    },
+    "heart_cave": {
+      "deep_hushed": 1,
+      "alone_the_long_dark": 1,
+      "obsidian_black_glass": 1,
+      "cave_slow_heart": 5,
+      "cave_weeping": 1
+    },
+    "hushed": {
+      "deep_hushed": 4,
+      "alone_the_long_dark": 1,
+      "deep_no_floor": 1,
+      "hushed_two_notes": 4
+    },
+    "inverted": {
+      "wastes_far_shore": 1,
+      "wastes_long_way": 1,
+      "inverted_upfall": 5,
+      "deep_no_floor": 1
+    },
+    "keeper": {
+      "fight_the_keeper": 1
+    },
+    "kelp": {
+      "kelp_slow_water": 4,
+      "waters_hanging": 1,
+      "kelp_between_the_leaves": 3,
+      "cave_weeping": 1
+    },
+    "lantern_cave": {
+      "shelf_held_in_air": 1,
+      "duskcap_under_the_caps": 1,
+      "cave_small_lights": 5
+    },
+    "margin": {
+      "wastes_far_shore": 1,
+      "alone_no_one_here": 1,
+      "alone_far_from_the_portal": 1,
+      "wastes_old_light": 1,
+      "withered_what_was_here": 1,
+      "margin_they_remember": 5
+    },
+    "obsidian": {
+      "wastes_far_shore": 1,
+      "deep_hushed": 1,
+      "alone_no_one_here": 1,
+      "alone_the_long_dark": 2,
+      "wastes_old_light": 1,
+      "obsidian_black_glass": 4
+    },
+    "ribbons": {
+      "wastes_far_shore": 1,
+      "alone_no_one_here": 2,
+      "alone_far_from_the_portal": 2,
+      "wastes_old_light": 1,
+      "wastes_long_way": 2,
+      "ribbons_narrow_land": 4
+    },
+    "shelf": {
+      "shelf_held_in_air": 4,
+      "alone_far_from_the_portal": 1,
+      "shelf_refraction": 3,
+      "cave_inside_the_stone": 1,
+      "sky_halo": 1
+    },
+    "sky": {
+      "sky_unchained": 4,
+      "sky_high_roost": 1,
+      "sky_halo": 1,
+      "sky_cradle": 1,
+      "sky_loose_stars": 1
+    },
+    "sky_cradle": {
+      "sky_unchained": 3,
+      "fen_breath_on_moss": 1,
+      "cave_small_lights": 1,
+      "sky_cradle": 5
+    },
+    "sky_halo": {
+      "shelf_held_in_air": 1,
+      "sky_unchained": 3,
+      "ribbons_narrow_land": 1,
+      "shelf_refraction": 1,
+      "inverted_upfall": 1,
+      "sky_halo": 5,
+      "sky_loose_stars": 1
+    },
+    "sky_roost": {
+      "domain_what_sleeps": 1,
+      "sky_unchained": 3,
+      "domain_wingbeat": 2,
+      "sky_high_roost": 5
+    },
+    "sky_shoals": {
+      "kelp_slow_water": 1,
+      "sky_unchained": 3,
+      "alone_far_from_the_portal": 2,
+      "kelp_between_the_leaves": 1,
+      "sky_loose_stars": 5
+    },
+    "wastes": {
+      "wastes_far_shore": 4,
+      "alone_no_one_here": 4,
+      "alone_far_from_the_portal": 2,
+      "alone_the_long_dark": 1,
+      "wastes_old_light": 3,
+      "wastes_long_way": 2,
+      "ribbons_narrow_land": 1,
+      "withered_what_was_here": 1,
+      "sky_loose_stars": 1
+    },
+    "waters": {
+      "kelp_slow_water": 1,
+      "waters_hanging": 6,
+      "kelp_between_the_leaves": 1,
+      "cave_weeping": 1,
+      "deep_no_floor": 1,
+      "hushed_two_notes": 1
+    },
+    "withered": {
+      "wastes_far_shore": 2,
+      "alone_no_one_here": 2,
+      "alone_the_long_dark": 2,
+      "withered_what_was_here": 5,
+      "margin_they_remember": 1,
+      "hushed_two_notes": 1
+    }
+  },
+  "keys": {
+    "wastes_far_shore": 0,
+    "domain_what_sleeps": -2,
+    "shelf_held_in_air": 2,
+    "kelp_slow_water": -4,
+    "waters_hanging": -3,
+    "deep_hushed": 0,
+    "sky_unchained": 2,
+    "alone_no_one_here": 0,
+    "alone_far_from_the_portal": -3,
+    "alone_the_long_dark": 3,
+    "wastes_old_light": -2,
+    "wastes_long_way": 5,
+    "obsidian_black_glass": 4,
+    "ribbons_narrow_land": 2,
+    "duskcap_under_the_caps": -2,
+    "shelf_refraction": -1,
+    "kelp_between_the_leaves": 3,
+    "inverted_upfall": 4,
+    "grove_grown_thick": -1,
+    "withered_what_was_here": -1,
+    "fen_breath_on_moss": -4,
+    "margin_they_remember": 0,
+    "domain_wingbeat": -4,
+    "cave_inside_the_stone": 5,
+    "cave_small_lights": -2,
+    "cave_slow_heart": 1,
+    "cave_weeping": 3,
+    "deep_no_floor": -2,
+    "hushed_two_notes": 1,
+    "sky_high_roost": -4,
+    "sky_halo": 0,
+    "sky_cradle": 5,
+    "sky_loose_stars": -3,
+    "fight_the_chain_breaks": 0,
+    "fight_stormfall": -2,
+    "fight_the_keeper": -1,
+    "after_the_fall": 0
+  },
+  "phrases": {
+    "dragon": {
+      "entities": [
+        "endoverhaul:cluster_dragon",
+        "endoverhaul:sky_dragon"
+      ],
+      "items": [
+        "endoverhaul:draconic_compass",
+        "endoverhaul:dragon_scale"
+      ]
+    },
+    "first": {
+      "entities": [
+        "endoverhaul:the_first"
+      ],
+      "items": [
+        "endoverhaul:first_trinket",
+        "endoverhaul:tuning_fork"
+      ]
+    },
+    "drifter": {
+      "entities": [
+        "endoverhaul:void_drifter"
+      ],
+      "items": [
+        "endoverhaul:void_drifter_bucket"
+      ]
+    },
+    "wyrm": {
+      "entities": [
+        "endoverhaul:wyrm",
+        "endoverhaul:elder_wyrm",
+        "endoverhaul:wyrm_shadow"
+      ],
+      "items": [
+        "endoverhaul:wyrm_scale"
+      ]
+    },
+    "young_dragon": {
+      "entities": [
+        "endoverhaul:young_dragon"
+      ],
+      "items": []
+    },
+    "crawler": {
+      "entities": [
+        "endoverhaul:chorus_crawler",
+        "endoverhaul:seam_crawler",
+        "endoverhaul:chime_crawler"
+      ],
+      "items": []
+    },
+    "grazer": {
+      "entities": [
+        "endoverhaul:breath_grazer"
+      ],
+      "items": [
+        "endoverhaul:breathbloom_on_a_stick"
+      ]
+    },
+    "puffwisp": {
+      "entities": [
+        "endoverhaul:puffwisp"
+      ],
+      "items": []
+    },
+    "moth": {
+      "entities": [
+        "endoverhaul:chorus_moth",
+        "endoverhaul:void_mote"
+      ],
+      "items": [
+        "endoverhaul:moth_dust",
+        "endoverhaul:bottled_void_mote"
+      ]
+    },
+    "skyfish": {
+      "entities": [
+        "endoverhaul:skyray",
+        "endoverhaul:moonfish"
+      ],
+      "items": []
+    },
+    "onlooker": {
+      "entities": [
+        "endoverhaul:onlooker"
+      ],
+      "items": [
+        "endoverhaul:amethyst_spyglass"
+      ]
+    },
+    "lith": {
+      "entities": [
+        "endoverhaul:lith"
+      ],
+      "items": []
+    },
+    "unmade": {
+      "entities": [
+        "endoverhaul:hollow",
+        "endoverhaul:peeled",
+        "endoverhaul:aberrant_enderman"
+      ],
+      "items": [
+        "endoverhaul:husk_segment"
+      ]
+    },
+    "shulker": {
+      "entities": [
+        "endoverhaul:shellless_shulker",
+        "minecraft:shulker"
+      ],
+      "items": [
+        "endoverhaul:cracked_shulker_shell"
+      ]
+    },
+    "tear": {
+      "entities": [
+        "endoverhaul:tear_frog",
+        "endoverhaul:tear_cube"
+      ],
+      "items": [
+        "endoverhaul:void_tears_bottle",
+        "endoverhaul:void_tears_bucket"
+      ]
+    },
+    "keeper": {
+      "entities": [
+        "endoverhaul:threshold_keeper",
+        "endoverhaul:chainbound_crawler",
+        "endoverhaul:shellward",
+        "endoverhaul:custodian"
+      ],
+      "items": [
+        "endoverhaul:trial_key"
+      ]
+    },
+    "prey": {
+      "entities": [
+        "endoverhaul:scutter",
+        "endoverhaul:shardmole",
+        "endoverhaul:vaulter"
+      ],
+      "items": []
+    },
+    "brewer": {
+      "entities": [
+        "endoverhaul:end_brewer",
+        "endoverhaul:ingestor"
+      ],
+      "items": [
+        "endoverhaul:potion_clump",
+        "endoverhaul:brewer_residue"
+      ]
+    },
+    "rift": {
+      "entities": [],
+      "items": [
+        "endoverhaul:rift_gate",
+        "endoverhaul:broken_rift_gate",
+        "endoverhaul:rift_tether",
+        "endoverhaul:severed_tether",
+        "endoverhaul:tether_lead",
+        "endoverhaul:chorus_fruit_on_a_stick",
+        "endoverhaul:drifting_ender_eye"
+      ]
+    },
+    "drift": {
+      "entities": [],
+      "items": [
+        "endoverhaul:gravity_crystal",
+        "endoverhaul:upfall_shard",
+        "endoverhaul:swingline"
+      ]
+    },
+    "gliding": {
+      "entities": [],
+      "items": [
+        "#gliding"
+      ]
+    }
+  }
+}

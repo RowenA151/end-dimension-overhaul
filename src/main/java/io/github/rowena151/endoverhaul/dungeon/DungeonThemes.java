@@ -26,9 +26,10 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * <pre>
  * { "biomes": ["endoverhaul:chorus_grove"], "life": "alive" | "quiet" | "any", "weight": 10,
  *   "loot": "endoverhaul:dungeon/hollow_pith",
- *   "waves": [ [ {"entity": "endoverhaul:seam_crawler", "count": 4} ], ... ],
- *   "hazards": {"blinkTraps": 2, "beams": 1} }
+ *   "waves": [ [ {"entity": "endoverhaul:seam_crawler", "count": 4, "from": "ring", "after": 0, "lead": false} ], ... ],
+ *   "hazards": {"blinkTraps": 2, "beams": 1, "pulses": 1, "falls": 3, "lifts": 2, "fall": "minecraft:purpur_block"} }
  * </pre>
+ * {@code from} ({@link ThemeTable.From}, default any), {@code after} (ticks into the wave) and {@code lead} are optional.
  * {@code biomes} may name underground biomes (a cave theme, chosen where such a cave lies under or near the dungeon's
  * island); {@code hazards} is optional (the arena's traps while a run is fought, {@link DungeonHazards}).
  */
@@ -78,14 +79,17 @@ public final class DungeonThemes extends SimpleJsonResourceReloadListener {
             List<ThemeTable.Spawn> wave = new ArrayList<>();
             for (JsonElement s : w.getAsJsonArray()) {
                 JsonObject so = s.getAsJsonObject();
-                wave.add(new ThemeTable.Spawn(GsonHelper.getAsString(so, "entity"), Math.max(1, GsonHelper.getAsInt(so, "count", 1))));
+                wave.add(new ThemeTable.Spawn(GsonHelper.getAsString(so, "entity"), Math.max(1, GsonHelper.getAsInt(so, "count", 1)),
+                        ThemeTable.From.parse(GsonHelper.getAsString(so, "from", "any")), Math.max(0, GsonHelper.getAsInt(so, "after", 0)), GsonHelper.getAsBoolean(so, "lead", false)));
             }
             if (!wave.isEmpty()) waves.add(wave);
         }
         ThemeTable.Hazards hazards = ThemeTable.Hazards.NONE;
         if (o.has("hazards")) {
             JsonObject h = GsonHelper.getAsJsonObject(o, "hazards");
-            hazards = new ThemeTable.Hazards(GsonHelper.getAsInt(h, "blinkTraps", 0), GsonHelper.getAsInt(h, "beams", 0));
+            hazards = new ThemeTable.Hazards(GsonHelper.getAsInt(h, "blinkTraps", 0), GsonHelper.getAsInt(h, "beams", 0),
+                    GsonHelper.getAsInt(h, "pulses", 0), GsonHelper.getAsInt(h, "falls", 0), GsonHelper.getAsInt(h, "lifts", 0),
+                    GsonHelper.getAsString(h, "fall", "minecraft:end_stone"));
         }
         return new ThemeTable.Theme(id, biomes, ThemeTable.Life.parse(GsonHelper.getAsString(o, "life", "any")), GsonHelper.getAsInt(o, "weight", 10), waves,
                 GsonHelper.getAsString(o, "loot", "endoverhaul:dungeon/common"), hazards);
