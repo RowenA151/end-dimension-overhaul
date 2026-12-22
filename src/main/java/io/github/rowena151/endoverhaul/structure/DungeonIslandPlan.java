@@ -8,10 +8,12 @@ import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.rift.RiftExtras;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 
 /**
  * Plans a dungeon's arena island ({@link DungeonIslandPiece}) at world gen: its floor's height, the ground round it and
@@ -22,7 +24,7 @@ final class DungeonIslandPlan {
     private DungeonIslandPlan() {}
 
     /** The far end of a satellite's dungeon gate: the arena's middle a little past the gate's planned far point (straight on from the waystone), so the gate stands on the near rim. */
-    static DungeonIslandPiece atGate(Structure.GenerationContext ctx, RiftExtras.Extra x, long seed) {
+    static List<? extends StructurePiece> atGate(Structure.GenerationContext ctx, RiftExtras.Extra x, long seed) {
         int r = DungeonConfig.islandRadius();
         double dx = x.farX() - x.nearX(), dz = x.farZ() - x.nearZ(), len = Math.max(1, Math.hypot(dx, dz));
         int cx = x.farX() + (int) Math.round(dx / len * (r - 2)), cz = x.farZ() + (int) Math.round(dz / len * (r - 2));
@@ -30,13 +32,13 @@ final class DungeonIslandPlan {
     }
 
     /** A free-standing arena ({@link WildDungeonSites}), its way in on its seeded bearing. */
-    static DungeonIslandPiece wild(Structure.GenerationContext ctx, WildDungeonSites.Site s, long seed) {
+    static List<? extends StructurePiece> wild(Structure.GenerationContext ctx, WildDungeonSites.Site s, long seed) {
         int r = DungeonConfig.islandRadius();
         return plan(ctx, seed, s.x(), s.z(), null, (int) Math.round(Math.cos(s.bearing()) * (r - 2)), (int) Math.round(Math.sin(s.bearing()) * (r - 2)), s.style());
     }
 
     /** {@code style} null: the look of the ground there, or of a cave near it for {@code dungeons.caveThemeShare} of the islands that have one. */
-    private static DungeonIslandPiece plan(Structure.GenerationContext ctx, long seed, int cx, int cz, RiftExtras.Extra gate, int gateX, int gateZ, ArenaStyle style) {
+    private static List<? extends StructurePiece> plan(Structure.GenerationContext ctx, long seed, int cx, int cz, RiftExtras.Extra gate, int gateX, int gateZ, ArenaStyle style) {
         int r = DungeonConfig.islandRadius();
         int min = ctx.heightAccessor().getMinBuildHeight(), top = Integer.MIN_VALUE, grounds = 0, groundFloor = RiftOutpostStructure.groundFloor(ctx);
         for (int i = 0; i <= 8; i++) {
@@ -68,8 +70,10 @@ final class DungeonIslandPlan {
         }
         if (!DungeonConfig.arenaDressing()) style = ArenaStyle.WAYFARER;
         boolean alive = EndBiomes.potential(EndLattice.forSeed(seed), cx, cz) >= DungeonConfig.aliveLife();
+        List<TrialHallsPiece> halls = TrialHallsPlan.plan(ctx, seed, gate == null ? cx : gate.farX(), gate == null ? cz : gate.farZ(), gate, style, alive);
+        if (halls != null) return halls;
         // The island's own ground round the arena, so its rim can step down into it.
         var ground = DungeonIslandPiece.Ground.sample(ctx.chunkGenerator(), ctx.heightAccessor(), ctx.randomState(), cx, cz, DungeonIslandPiece.reach(r), DungeonConfig.arenaGroundStep());
-        return new DungeonIslandPiece(origin, seed, gate, r, gateX, gateZ, floating, DungeonIslandPiece.Palette.of(biome), ground, style, alive);
+        return List.of(new DungeonIslandPiece(origin, seed, gate, r, gateX, gateZ, floating, DungeonIslandPiece.Palette.of(biome), ground, style, alive));
     }
 }

@@ -61,6 +61,10 @@ public class KelpBellFeature extends Feature<NoneFeatureConfiguration> {
         for (int y = top; y > floor; y--) {
             p.setY(y);
             boolean s = level.getBlockState(p).isSolid();
+            if (solid && level.getBlockState(p).isAir() && VoidTendrilFeature.inHalls(level, p, KelpBells.unit(seed, x, z, 0x3D1L))) {
+                solid = false; // on down, to the island's own underside
+                continue;
+            }
             if (solid && level.getBlockState(p).isAir()) {
                 if (!tendril.canSurvive(level, p)) return 0;
                 int placed = 0;
