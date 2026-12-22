@@ -21,8 +21,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 
-from sound_samples import onsets
-from sound_synth import SR, highpass, loudness, lowpass, mix, n_of
+from sound_synth import SR, highpass, loudness, lowpass, mix
 
 world = importlib.import_module("world-sounds")
 
@@ -154,35 +153,11 @@ blocks("scale_pile", [("saucers", 0.8, 0.7, 0.2, 0, 4, 0.05), ("rock_bag", 1.0, 
 
 # ----------------------------------------------------------------
 
-def knock(name, i, secs, pitch):
-    """The i-th separate knock of a recording, untouched: taking the hiss out, as sound_samples.hit does, turns a dry
-    knock wet."""
-    at = onsets(name)
-    x = world.raw(name)[max(0, n_of(at[i % len(at)]) - 64) :][: n_of(secs * pitch)]
-    if pitch > 1:
-        x = lowpass(x, 0.45 * SR / pitch)
-    x = np.interp(np.arange(0, len(x) - 1, pitch), np.arange(len(x)), x)
-    fall = min(len(x) // 2, n_of(0.08))
-    x[:48] *= np.linspace(0, 1, 48)
-    x[-fall:] *= np.linspace(1, 0, fall) ** 1.5
-    return x / (np.abs(x).max() + 1e-9)
-
-
-def scatter(R, name, count, gap, secs, pitch):
-    """Several knocks one after the other, never quite even and slowing."""
-    parts, t = [], 0.0
-    for _ in range(count):
-        parts.append((knock(name, int(R.integers(1000)), secs, pitch * R.uniform(0.92, 1.08)), t, R.uniform(0.5, 1)))
-        t += gap * R.uniform(0.65, 1.35)
-        gap *= 1.15
-    return mix(*parts)
-
-
 def layers(R, take, of):
     parts = []
     for i, (source, pitch, gain, secs, delay, *many) in enumerate(of):
         pitch *= R.uniform(0.95, 1.06)
-        part = scatter(R, source, *many, secs, pitch) if many else knock(source, take + i, secs, pitch)
+        part = world.scatter(R, source, *many, secs, pitch) if many else world.knock(source, take + i, secs, pitch)
         parts.append((part, delay, gain * R.uniform(0.85, 1.1)))
     return mix(*parts)
 
