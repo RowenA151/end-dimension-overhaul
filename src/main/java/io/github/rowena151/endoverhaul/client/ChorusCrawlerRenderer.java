@@ -12,7 +12,7 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  * A Chorus Crawler (GeckoLib; the Stalk-twiner, 2026-12-22, scripts/models/chorus_crawler.py): a chorus-husk centipede
  * with a row of spots down each side. Full, its hind segments swell and the spots shine. A nymph is half size and pale.
  */
-public class ChorusCrawlerRenderer extends GeoEntityRenderer<ChorusCrawler> {
+public class ChorusCrawlerRenderer extends GeoEntityRenderer<ChorusCrawler> implements QuickCubes<ChorusCrawler> {
     private static final ResourceLocation NYMPH = EndOverhaul.id("textures/entity/chorus_crawler_nymph.png");
     private static final ResourceLocation FULL = EndOverhaul.id("textures/entity/chorus_crawler_full.png");
     /** The hind segments' own scale bones, front to back, and how much each swells when full. */

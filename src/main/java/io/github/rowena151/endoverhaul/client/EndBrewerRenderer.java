@@ -25,7 +25,7 @@ import software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer;
  * its sac. Small glints (scripts/models/brewer_glow.py) shine on both; as one turns into the other its brew fills with
  * breath light, and it goes pale at the moment the models are swapped ({@link io.github.rowena151.endoverhaul.brewer.ChangeGlow}).
  */
-public class EndBrewerRenderer<T extends EndBrewer> extends GeoEntityRenderer<T> {
+public class EndBrewerRenderer<T extends EndBrewer> extends GeoEntityRenderer<T> implements QuickCubes<T> {
     /** The brew's colour when it is full of dragon's breath: abyss cyan, paled by the light in it. */
     private static final int BREATH = 0xFF7FF5E4;
 

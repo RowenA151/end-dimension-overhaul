@@ -13,9 +13,10 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
 - `./gradlew runGameTestServer -PgameTestOnly=text`: only the tests whose name holds the text (several: `text,text`), for a quick local check; CI runs them all.
 - `./gradlew runSmokeTest`: dedicated server on a fresh normal world (seed 20261214) that runs `gametest/SmokeTest`
   and exits non-zero on failure (`-PsmokeSeed=N` for another seed, `-PsmokeOnly="text|text"` for only the checks whose name holds a text; `scripts/smoke-seeds.sh` runs the eight CI seeds). Needed for anything the superflat game-test world can't show (End terrain, dimension overrides).
+- `./gradlew runSmokeTest -PsmokeOnly=leakwalk`: a player flies 4,000 blocks of fresh End on a ticking server, and it fails if the chunks left behind stay in memory (the other smoke checks run inside one tick, so their heap says nothing about that).
 - `scripts/tour.sh [stop-prefix ...]`: screenshot tour under Xvfb (`client/ClientTour`): makes a world with the smoke test, copies it
   to `run-tour/saves/tour`, runs `runTourClient` once per prefix (e.g. `dome rough biome`); shots land in `run-tour/screenshots/`.
-- `scripts/tour.sh perf` (or `perf-domain`, `perf-storm`, `perf-sky`, `perf-waters`, `perf-fly`): stands in the busiest places and logs a `TOUR PERF` line for each: server tick, frames, entities, particles (`client/PerfTour`). Without a GPU, judge frames by a JFR profile (`-PtourJvmArgs`), not by their time.
+- `scripts/tour.sh perf` (or `perf-domain`, `perf-storm`, `perf-sky`, `perf-skyfly`, `perf-waters`, `perf-fly`): stands in the busiest places and logs a `TOUR PERF` line for each: server tick, frames, entities, particles (`client/PerfTour`). Without a GPU, judge frames by a JFR profile (`-PtourJvmArgs`), not by their time.
 - `scripts/tour.sh citylift`: a real player rides an End City's gravity lifts, up the tower and out to the End Ship, and logs where each ride lands (`client/CityLiftTour`).
 - `python3 scripts/mob-sounds.py [creature ...]`: renders the creatures' sounds (numpy + ffmpeg) and writes sounds.json and subtitles. Build every sound from the CC0 recordings in `scripts/sound-sources/`, not from synthesized tones; a blow's sound hits at 0 s, a charge-up lands when `sound/ChargeSounds` says, big feet and wings are timed by `sound/MotionSounds`; a new recording must be CC0 and get a line in its `CREDITS.md`. A new creature gets its sounds there; borrowing a vanilla creature's fails `SoundAssetsTest`.
 - `python3 scripts/models/eyrie_sovereign.py && python3 scripts/models/eyrie_sovereign_anims.py && python3 scripts/dragon-age-textures.py`: the Eyrie Sovereign's body, skin and clips,
@@ -31,6 +32,7 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
 - `scripts/dh-check.sh [both|dh|c2me|none ...]`: the End with Distant Horizons and C2ME loaded: a flight over fresh land, then leaving mid-generation. Run it after changes to sky, fog or sheet rendering, or to chunk mixins.
 - `scripts/shader-check.sh PACK.zip[+dh] ...`: the screenshot tour under real Iris shader packs (`none` = Iris and Sodium without one), with or without Distant Horizons; look at the shots by eye. Run it after adding a see-through effect or a sky or fog change.
 - `./gradlew runServer`: dedicated server in `run/` for manual checks (`/endoverhaul ...` admin commands).
+- A creature's renderer `implements QuickCubes` (`client/QuickCubes`: GeckoLib's picture in about half the time); `QuickCubesTest` compares every model with GeckoLib's own drawing.
 - Decompiled Minecraft + NeoForge sources: `build/moddev/artifacts/neoforge-*-sources.jar` after the first build.
 
 ## Rules
