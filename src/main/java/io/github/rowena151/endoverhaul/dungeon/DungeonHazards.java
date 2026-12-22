@@ -25,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
  *       core, toward the rim and the drop past it.</li>
  * </ul>
  * Kept in memory only (a reload or restart lays fresh traps); runs on the server thread with the core's tick, and is
- * sent to clients in the core's update tag, where {@code client.TrialCoreRenderer} draws it.
+ * sent to clients in the core's update tag, where {@code client.DungeonHazardRenderer} draws it.
  */
 public final class DungeonHazards {
     /** One blink trap: its floor spot (the block a player stands in) and the tick it may blink again. */

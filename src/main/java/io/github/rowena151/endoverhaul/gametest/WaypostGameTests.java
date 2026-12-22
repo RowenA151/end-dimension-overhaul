@@ -4,7 +4,6 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.block.EndRespawnAnchorBlock;
 import io.github.rowena151.endoverhaul.config.WaypostConfig;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
-import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import io.github.rowena151.endoverhaul.structure.WaypostLayout;
 import io.github.rowena151.endoverhaul.structure.WaypostPiece;
@@ -59,7 +58,7 @@ public class WaypostGameTests {
                 int[] c = l.cell(k);
                 BlockPos s = o.offset(c[0], l.stepY(k), c[1]);
                 BlockState st = level.getBlockState(s);
-                h.assertTrue(st.is(ModGround.POLISHED_VOID_SLATE_STAIRS.get()), "step " + k + " at " + s + " is " + st);
+                h.assertTrue(st.is(Blocks.END_STONE_BRICK_STAIRS), "step " + k + " at " + s + " is " + st);
                 int[] hd = l.heading(k);
                 h.assertTrue(st.getValue(StairBlock.FACING).getStepX() == hd[0] && st.getValue(StairBlock.FACING).getStepZ() == hd[1], "step " + k + " faces the wrong way");
                 h.assertTrue(level.getBlockState(s.above()).isAir() && level.getBlockState(s.above(2)).isAir(), "no headroom over step " + k);
@@ -85,6 +84,11 @@ public class WaypostGameTests {
             int[] p = piece.pointer();
             h.assertTrue(p != null && p[0] == -1 && p[1] == 0, "the rod does not point toward the well (west)");
             h.assertTrue(level.getBlockState(o.offset(-3, l.lantern - 1, 0)).is(Blocks.END_ROD), "no rod under the lantern toward the well");
+            // lit all the way up: a lamp in the wall at each turn, none in a doorway, and light on every step and round the anchor
+            var lamps = l.lamps(WaypostConfig.lampEvery());
+            h.assertTrue(lamps.size() >= (l.lantern - 4) / 6, "only " + lamps.size() + " wall lamps up " + l.lantern + " steps");
+            for (int[] q : lamps) h.assertTrue(level.getBlockState(o.offset(q[0], q[1], q[2])).is(ModTearPond.TEAL_FROGLIGHT.get()), "no lamp in the wall at " + java.util.Arrays.toString(q));
+            h.assertTrue(level.getBlockState(a.above(3)).is(ModTearPond.TEAL_FROGLIGHT.get()) && level.getBlockState(a.offset(1, 2, 1)).is(Blocks.SOUL_LANTERN), "the anchor's room is not lit");
             // a walker on the last step stands at the lantern's floor beside the anchor
             int[] last = l.cell(l.steps() - 1);
             h.assertTrue(Math.abs(last[0]) + Math.abs(last[1]) >= 1 && l.stepY(l.steps() - 1) + 1 == l.lantern, "the stair does not reach the lantern");

@@ -10,8 +10,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class GravityConfig {
     private GravityConfig() {}
 
-    private static ModConfigSpec.DoubleValue PRISM_R, PRISM_D, NATURAL_R, NATURAL_D, PLACED_R, PLACED_D, FLIP_FALL_CAP, RIPEN, QUIET_SCALE;
-    private static ModConfigSpec.IntValue EASE, ROLL, BREAK_SLOW, LEAVE_SLOW, CHECK, SHARD_MIN, SHARD_MAX, HARVEST_MIN, HARVEST_MAX,
+    private static ModConfigSpec.DoubleValue PRISM_R, PRISM_D, NATURAL_R, NATURAL_D, CEILING_REACH, BEAM_R, RISE, BRAKE, GUARD_CAP, PLACED_R, PLACED_D, FLIP_FALL_CAP, RIPEN, QUIET_SCALE;
+    private static ModConfigSpec.IntValue GUARD, MOTES, EASE, ROLL, BREAK_SLOW, LEAVE_SLOW, CHECK, SHARD_MIN, SHARD_MAX, HARVEST_MIN, HARVEST_MAX,
             CRYSTAL_CEILING, CRYSTAL_LEVELS, CRYSTAL_DRAIN, CRYSTAL_SLOW, CRYSTAL_COOLDOWN;
     private static ModConfigSpec.BooleanValue PLACED_ANYWHERE, TURN_COSTS;
     private static ModConfigSpec.IntValue FED_MAX, GRAZE_TICKS, DRY_OUT, EDGE_SEARCH;
@@ -19,23 +19,35 @@ public final class GravityConfig {
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
-        b.comment("The gravity set: Upfall Clusters hanging from a ceiling flip gravity in a field under them (players, their mounts and what they",
-                "ride; never mobs, never Void Drifters). The biome never flips anything. The held Gravity Crystal flips you for XP; Upfall Shards",
-                "turn Lift Pads to face any way.").push("gravity");
-        PRISM_R = b.comment("Field radius under a grown Upfall Cluster at the tip of an Upfall Crystal prism (a chandelier), blocks.").defineInRange("prismFieldRadius", 12.0, 0.0, 64.0);
-        PRISM_D = b.comment("Field depth under a grown chandelier cluster, blocks.").defineInRange("prismFieldDepth", 24.0, 0.0, 96.0);
-        NATURAL_R = b.comment("Field radius under any other grown Upfall Cluster, blocks.").defineInRange("clusterFieldRadius", 5.0, 0.0, 64.0);
-        NATURAL_D = b.comment("Field depth under any other grown Upfall Cluster, blocks.").defineInRange("clusterFieldDepth", 10.0, 0.0, 96.0);
-        PLACED_R = b.comment("Field radius under a placed Upfall Cluster (a home field), blocks.").defineInRange("placedFieldRadius", 3.0, 0.0, 64.0);
-        PLACED_D = b.comment("Field depth under a placed Upfall Cluster, blocks.").defineInRange("placedFieldDepth", 6.0, 0.0, 96.0);
+        b.comment("The gravity set: each Upfall Cluster flips gravity in a field that runs the way the crystal points (players, their mounts and what",
+                "they ride; never mobs, never Void Drifters, never anyone gliding). The biome never flips anything. The held Gravity Crystal flips you",
+                "for XP; Upfall Shards turn Lift Pads to face any way.").push("gravity");
+        PRISM_R = b.comment("Field radius in front of a grown Upfall Cluster at the tip of an Upfall Crystal prism (a chandelier), blocks.").defineInRange("prismFieldWidth", 20.0, 0.0, 64.0);
+        PRISM_D = b.comment("Field length in front of a grown chandelier cluster, blocks.").defineInRange("prismFieldLength", 48.0, 0.0, 96.0);
+        NATURAL_R = b.comment("Field radius in front of any other grown Upfall Cluster, blocks. Keep it over about 0.95 of invertedShelf.crystalCell, or the Shelf's ceiling has holes.")
+                .defineInRange("clusterFieldWidth", 14.0, 0.0, 64.0);
+        NATURAL_D = b.comment("Field length in front of any other grown Upfall Cluster, blocks.").defineInRange("clusterFieldLength", 40.0, 0.0, 96.0);
+        PLACED_R = b.comment("Field radius in front of a placed Upfall Cluster (a home field), blocks.").defineInRange("placedFieldWidth", 8.0, 0.0, 64.0);
+        PLACED_D = b.comment("Field length in front of a placed Upfall Cluster, blocks.").defineInRange("placedFieldLength", 24.0, 0.0, 96.0);
+        BEAM_R = b.comment("Field radius of a beam (a cluster world gen sets with a span, beside something to climb), blocks; its length is the span.")
+                .defineInRange("beamFieldWidth", 2.5, 0.0, 64.0);
+        CEILING_REACH = b.comment("Blocks behind a grown crystal on a ceiling its field still holds those already walking that ceiling (rolling ground).")
+                .defineInRange("ceilingReach", 8.0, 0.0, 32.0);
+        RISE = b.comment("Fastest a field lifts you, blocks a tick (0: no limit). With no ceiling over a field you bob at its top instead of being flung.")
+                .defineInRange("riseSpeed", 0.9, 0.0, 4.0);
+        BRAKE = b.comment("Share of their speed someone falling fast into a field loses each tick, so it catches a long drop (0: none).")
+                .defineInRange("fallBrake", 0.4, 0.0, 0.95);
+        MOTES = b.comment("Rising motes drawn in a crystal's field each time it glitters (client).").defineInRange("fieldMotes", 3, 0, 32);
         PLACED_ANYWHERE = b.comment("Whether a placed Upfall Cluster's field works outside the End (grown ones work only in the End).").define("placedWorksAnywhere", true);
-        QUIET_SCALE = b.comment("Share of a grown cluster's field size where no dragon gives life (quiet).").defineInRange("quietFieldScale", 0.66, 0.0, 1.0);
+        QUIET_SCALE = b.comment("Share of a grown cluster's field size where no dragon gives life (quiet).").defineInRange("quietFieldShare", 0.85, 0.0, 1.0);
         EASE = b.comment("Ticks gravity takes to turn over at a field's edge (no snap).").defineInRange("easeTicks", 8, 1, 200);
         ROLL = b.comment("Ticks the camera takes to roll over when your gravity flips (client).").defineInRange("cameraRollTicks", 6, 1, 200);
-        CHECK = b.comment("Ticks between field checks for each player and ridden mount.").defineInRange("checkTicks", 5, 1, 100);
-        BREAK_SLOW = b.comment("Ticks of Slow Falling given to everything in a field when the cluster holding it breaks.").defineInRange("breakSlowFallTicks", 160, 0, 6000);
-        LEAVE_SLOW = b.comment("Ticks of Slow Falling given when you leave a field (off a spire tip, or jumping out past its edge).").defineInRange("leaveSlowFallTicks", 40, 0, 6000);
-        FLIP_FALL_CAP = b.comment("Most fall distance counted while gravity is flipped, blocks (a slip upward never kills).").defineInRange("flipFallCap", 6.0, 0.0, 256.0);
+        CHECK = b.comment("Most ticks between two looks for the crystals round you (whether you are in a field is checked every tick).").defineInRange("searchTicks", 20, 1, 200);
+        BREAK_SLOW = b.comment("Ticks of Slow Falling given to everything in a field when the cluster holding it breaks (0: only the guarded fall).").defineInRange("breakSlowFall", 300, 0, 6000);
+        LEAVE_SLOW = b.comment("Ticks of Slow Falling given when you leave a field (off a spire tip, or jumping out past its edge); it ends when you land (0: only the guarded fall).").defineInRange("leaveSlowFall", 240, 0, 6000);
+        FLIP_FALL_CAP = b.comment("Most fall distance counted while gravity is flipped, blocks (a slip upward never kills).").defineInRange("ceilingFallCap", 3.0, 0.0, 256.0);
+        GUARD = b.comment("Longest a guarded fall lasts after leaving a field, ticks (it ends when you land).").defineInRange("guardTicks", 1200, 1, 72000);
+        GUARD_CAP = b.comment("Most blocks a guarded fall counts for when you land, however far you fell (3 or less: no damage).").defineInRange("guardFallCap", 4.0, 0.0, 256.0);
         SHARD_MIN = b.comment("Fewest Upfall Shards a mined cluster drops (Fortune adds one a level; Silk Touch keeps the cluster).").defineInRange("shardDropMin", 2, 0, 64);
         SHARD_MAX = b.comment("Most Upfall Shards a mined cluster drops before Fortune.").defineInRange("shardDropMax", 4, 0, 64);
         RIPEN = b.comment("Chance per random tick that an Upfall Cluster in a working field grows fresh shards (it glows brighter; use it to pick them).")
@@ -45,7 +57,7 @@ public final class GravityConfig {
         CRYSTAL_CEILING = b.comment("The held Gravity Crystal flips you only with a ceiling within this many blocks above.").defineInRange("crystalCeiling", 24, 1, 256);
         CRYSTAL_LEVELS = b.comment("Levels the Gravity Crystal takes to flip you.").defineInRange("crystalLevels", 1, 0, 100);
         CRYSTAL_DRAIN = b.comment("Ticks between the XP points a flipped Gravity Crystal keeps taking (0: none).").defineInRange("crystalDrainTicks", 40, 0, 72000);
-        CRYSTAL_SLOW = b.comment("Ticks of Slow Falling when the Gravity Crystal lets you go (used again, or out of XP).").defineInRange("crystalSlowFallTicks", 60, 0, 6000);
+        CRYSTAL_SLOW = b.comment("Ticks of Slow Falling when the Gravity Crystal lets you go (used again, or out of XP).").defineInRange("crystalSlowFall", 240, 0, 6000);
         CRYSTAL_COOLDOWN = b.comment("Ticks before the Gravity Crystal can be used again.").defineInRange("crystalCooldown", 20, 0, 1200);
         TURN_COSTS = b.comment("Whether turning a Lift Pad with an Upfall Shard uses the shard up.").define("turnUsesShard", true);
         FED_MAX = b.comment("Fed pips a Void Drifter holds (Driftberries or Tendril Pods hand-fed, or grazed off ripe Driftvine); its core sparkles as it fills.")
@@ -69,20 +81,27 @@ public final class GravityConfig {
         b.pop();
     }
 
-    public static double prismFieldRadius() { return d(PRISM_R, 12.0); }
-    public static double prismFieldDepth() { return d(PRISM_D, 24.0); }
-    public static double clusterFieldRadius() { return d(NATURAL_R, 5.0); }
-    public static double clusterFieldDepth() { return d(NATURAL_D, 10.0); }
-    public static double placedFieldRadius() { return d(PLACED_R, 3.0); }
-    public static double placedFieldDepth() { return d(PLACED_D, 6.0); }
+    public static double prismFieldWidth() { return d(PRISM_R, 20.0); }
+    public static double prismFieldLength() { return d(PRISM_D, 48.0); }
+    public static double clusterFieldWidth() { return d(NATURAL_R, 14.0); }
+    public static double clusterFieldLength() { return d(NATURAL_D, 40.0); }
+    public static double placedFieldWidth() { return d(PLACED_R, 8.0); }
+    public static double placedFieldLength() { return d(PLACED_D, 24.0); }
     public static boolean placedWorksAnywhere() { return bool(PLACED_ANYWHERE, true); }
-    public static double quietFieldScale() { return d(QUIET_SCALE, 0.66); }
+    public static double quietFieldShare() { return d(QUIET_SCALE, 0.85); }
+    public static double beamFieldWidth() { return d(BEAM_R, 2.5); }
+    public static double ceilingReach() { return d(CEILING_REACH, 8.0); }
+    public static double riseSpeed() { return d(RISE, 0.9); }
+    public static double fallBrake() { return d(BRAKE, 0.4); }
+    public static int fieldMotes() { return i(MOTES, 3); }
+    public static int guardTicks() { return i(GUARD, 1200); }
+    public static double guardFallCap() { return d(GUARD_CAP, 4.0); }
     public static int easeTicks() { return i(EASE, 8); }
     public static int cameraRollTicks() { return i(ROLL, 6); }
-    public static int checkTicks() { return i(CHECK, 5); }
-    public static int breakSlowFallTicks() { return i(BREAK_SLOW, 160); }
-    public static int leaveSlowFallTicks() { return i(LEAVE_SLOW, 40); }
-    public static double flipFallCap() { return d(FLIP_FALL_CAP, 6.0); }
+    public static int searchTicks() { return i(CHECK, 20); }
+    public static int breakSlowFall() { return i(BREAK_SLOW, 300); }
+    public static int leaveSlowFall() { return i(LEAVE_SLOW, 240); }
+    public static double ceilingFallCap() { return d(FLIP_FALL_CAP, 3.0); }
     public static int shardDropMin() { return i(SHARD_MIN, 2); }
     public static int shardDropMax() { return Math.max(shardDropMin(), i(SHARD_MAX, 4)); }
     public static double ripenChance() { return d(RIPEN, 0.05); }
@@ -91,7 +110,7 @@ public final class GravityConfig {
     public static int crystalCeiling() { return i(CRYSTAL_CEILING, 24); }
     public static int crystalLevels() { return i(CRYSTAL_LEVELS, 1); }
     public static int crystalDrainTicks() { return i(CRYSTAL_DRAIN, 40); }
-    public static int crystalSlowFallTicks() { return i(CRYSTAL_SLOW, 60); }
+    public static int crystalSlowFall() { return i(CRYSTAL_SLOW, 240); }
     public static int crystalCooldown() { return i(CRYSTAL_COOLDOWN, 20); }
     public static boolean turnUsesShard() { return bool(TURN_COSTS, true); }
 
@@ -112,8 +131,8 @@ public final class GravityConfig {
 
     /** The widest any field reaches from its cluster (the POI search radius). */
     public static int maxReach() {
-        double r = Math.max(prismFieldRadius(), Math.max(clusterFieldRadius(), placedFieldRadius()));
-        double dd = Math.max(prismFieldDepth(), Math.max(clusterFieldDepth(), placedFieldDepth()));
+        double r = Math.max(Math.max(prismFieldWidth(), beamFieldWidth()), Math.max(clusterFieldWidth(), placedFieldWidth()));
+        double dd = Math.max(Math.max(prismFieldLength(), 60), Math.max(clusterFieldLength(), placedFieldLength()));
         return (int) Math.ceil(Math.sqrt(r * r + dd * dd)) + 1;
     }
 

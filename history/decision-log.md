@@ -1758,3 +1758,8 @@ Optional, data only plus one guard in the Tear Cube; targets Spelunkery 1.21.1-0
 - Rowen asked for a normal bundle, the "Iron Bundles" mod's bundles, and leather itself. Iron Bundles only exists for Fabric 1.17; Metal Bundles is the NeoForge 1.21.1 mod with an Iron Bundle, and the one in Rowen's pack, so that is what is supported.
 - `recipe/ender_bundle_from_bundle.json` no longer needs Metal Bundles loaded, and `endoverhaul:ender_bundle_bases` now holds all six of its tiers (it was Leather only). Filled bundles are still refused, so nothing inside is lost.
 - `recipe/ender_bundle.json` takes leather (`c:leathers`) or rabbit hide, mixed freely.
+
+## Rowen, 2026-12-22: the Trial Core and Trial Vault must say whether they are done
+- "The trial core needs to be more obvious when it's done or not ... more 3D ... parts of it that actually glow ... The same with the trial vaults." Both were flat cubes whose state was the same for everyone, so a core looked ready to a player it was spent for.
+- Both are now 3D bodies with drawn moving, glowing parts (`client/TrialCoreRenderer`, `client/TrialVaultRenderer`, looks and poses in `anim/TrialPose`, art from `scripts/trial-visuals.py`). What they show is per player: cyan = a trial, star-gold = won, dark = nothing doing. Core: claws open (ready), blazing with a clock ring and wave lamps (fighting; lilac ring when keyed), claws shut on gold with the ring refilling over the wait (done), dark (failed, resting). Vault: shut (locked), open on gold (owed), open and empty (paid).
+- Keyed runs, rules and loot are unchanged. New client config: `dungeons.trialRenderDistance`, `trialShaftHeight`, `trialSpillLength`. Jade says the same in words. Tour: `scripts/tour.sh trial`.
