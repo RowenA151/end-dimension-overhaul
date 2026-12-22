@@ -115,20 +115,32 @@ public final class RiftExtraGates {
         return out;
     }
 
-    /** Blocks round a far half that its waystone, shrine or crypt takes up, and a trial dungeon's court. */
-    private static final int OUTPOST = 12, COURT = 24;
+    /** Blocks round a far half that its waystone, shrine or crypt takes up, and a trial dungeon's court and entrance room. */
+    private static final int OUTPOST = 12, COURT = 28;
+
+    /** Forgets the plans, which keep off the wells ({@link io.github.rowena151.endoverhaul.worldgen.WorldGenCaches}). */
+    public static void clearCaches() {
+        PLANS.clear();
+    }
+
+    /** Blocks round a dungeon's far half its ground may take: its halls' court, or an open arena, whose middle lies past the gate. */
+    private static int dungeonReach() {
+        int r = io.github.rowena151.endoverhaul.config.DungeonConfig.islandRadius();
+        return Math.max(COURT, r - 2 + io.github.rowena151.endoverhaul.structure.DungeonIslandPiece.reach(r));
+    }
 
     /** Whether any of these boxes (a structure's pieces) reaches onto a rift outpost's ground. From the seed alone. */
     public static boolean meets(long seed, List<net.minecraft.world.level.levelgen.structure.BoundingBox> boxes) {
         if (boxes.isEmpty()) return false;
         ClusterLattice l = io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(seed);
         double e = l.settings().endScale();
+        int dungeon = dungeonReach();
         var at = boxes.get(0).getCenter();
         for (Cluster c : l.clustersAround(at.getX() / e, at.getZ() / e, 1))
             for (Satellite s : c.satellites())
                 for (RiftExtras.Extra x : plan(l, s)) {
                     if (x.kind().setOnUse()) continue;
-                    int r = x.kind() == RiftExtras.Kind.DUNGEON ? COURT : OUTPOST;
+                    int r = x.kind() == RiftExtras.Kind.DUNGEON ? dungeon : OUTPOST;
                     for (var b : boxes) if (b.intersects(x.farX() - r, x.farZ() - r, x.farX() + r, x.farZ() + r)) return true;
                 }
         return false;

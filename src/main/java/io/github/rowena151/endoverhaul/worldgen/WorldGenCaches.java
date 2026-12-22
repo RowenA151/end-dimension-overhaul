@@ -1,6 +1,12 @@
 package io.github.rowena151.endoverhaul.worldgen;
 
+import io.github.rowena151.endoverhaul.chorus.ElderPith;
 import io.github.rowena151.endoverhaul.fen.Rookery;
+import io.github.rowena151.endoverhaul.patchbiome.ElderDuskcap;
+import io.github.rowena151.endoverhaul.patchbiome.InvertedShelfFeature;
+import io.github.rowena151.endoverhaul.rift.RiftExtraGates;
+import io.github.rowena151.endoverhaul.shelf.CathedralSites;
+import io.github.rowena151.endoverhaul.structure.KeeperSurvey;
 
 /**
  * What world gen has worked out from the seed and keeps between chunks. The caches are keyed by seed or by its lattice,
@@ -24,5 +30,13 @@ public final class WorldGenCaches {
         KelpBells.clearCaches();
         DeepLayerDensity.clear();
         Rookery.clearCaches();
+        DragonfallSource.clearCaches();
+        HangingWatersSource.clearCaches();
+        CathedralSites.clearCaches();
+        ElderPith.clearCaches();
+        ElderDuskcap.clearCaches();
+        InvertedShelfFeature.clearCaches();
+        KeeperSurvey.clearCaches();
+        RiftExtraGates.clearCaches();
     }
 }

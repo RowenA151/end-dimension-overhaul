@@ -42,10 +42,9 @@ public abstract class EndCityStructureMixin {
 
     @Inject(method = "generatePieces", at = @At("RETURN"))
     private void endoverhaul$done(StructurePiecesBuilder builder, BlockPos start, Rotation rotation, Structure.GenerationContext context, CallbackInfo ci) {
-        // A Crystal Shelf has one Cathedral and many places for a city: where the two would meet, no city stands. Nor over a Ragwing's nest or a rift outpost.
+        // A Crystal Shelf has one Cathedral and many places for a city: where the two would meet, no city stands. Nor over a Ragwing's nest.
         var pieces = ((StructurePiecesBuilderAccessor) builder).endoverhaul$pieces();
-        if (io.github.rowena151.endoverhaul.shelf.CathedralSites.meets(context.seed(), pieces)
-                || io.github.rowena151.endoverhaul.rift.RiftExtraGates.meets(context.seed(), pieces.stream().map(p -> p.getBoundingBox()).toList()) || pieces.stream().map(p -> p.getBoundingBox()).anyMatch(
+        if (io.github.rowena151.endoverhaul.shelf.CathedralSites.meets(context.seed(), pieces) || pieces.stream().map(p -> p.getBoundingBox()).anyMatch(
                 b -> io.github.rowena151.endoverhaul.worldgen.EyrieGen.onWildNest(context.seed(), b.minX(), b.minZ(), b.maxX(), b.maxZ(), 2))) {
             builder.clear();
             EndCities.LAYING_OUT.remove();
@@ -61,6 +60,8 @@ public abstract class EndCityStructureMixin {
         // Last, clear of everything that stands, leans or lies there.
         var state = EndCities.LAYING_OUT.get();
         if (state != null) io.github.rowena151.endoverhaul.city.CityLiftPiece.plan(new java.util.ArrayList<>(((StructurePiecesBuilderAccessor) builder).endoverhaul$pieces()), state, context, builder::addPiece);
+        // Nor does one stand where any of it, its fallen tops and undercroft too, would reach onto a rift outpost.
+        if (io.github.rowena151.endoverhaul.rift.RiftExtraGates.meets(context.seed(), pieces.stream().map(p -> p.getBoundingBox()).toList())) builder.clear();
         EndCities.LAYING_OUT.remove();
     }
 }
