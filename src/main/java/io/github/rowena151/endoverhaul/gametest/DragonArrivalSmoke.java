@@ -37,6 +37,16 @@ final class DragonArrivalSmoke {
             }
             SmokeTest.require(d.isArriving() && d.getY() - o.getY() > 40, name + " came down with no one there to see it: " + d.position());
             d.seenForTests();
+            // hit on its way down it breaks off and fights; left alone again, it comes down after all
+            for (int t = 0; t < 2400 && d.isArriving(); t++) step(d);
+            for (int t = 0; t < 20; t++) step(d);
+            SmokeTest.require(d.getPhaseManager().getCurrentPhase().getPhase() == EnderDragonPhase.LANDING, name + " did not turn in: " + d.position());
+            d.provoke();
+            step(d);
+            SmokeTest.require(d.getPhaseManager().getCurrentPhase().getPhase() != EnderDragonPhase.LANDING, name + " let itself be hit on its way down");
+            d.calmNowForTests();
+            d.arrive(null);
+            d.seenForTests();
             int ticks = settle(d, name, 2400);
             EndOverhaul.LOGGER.info("SMOKE arrival: {} came in {} over its nest {}, down in {} ticks", name, Math.round(high), o, ticks);
             // every later landing comes in from its low circle, whichever side it is on

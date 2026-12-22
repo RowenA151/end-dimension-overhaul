@@ -250,6 +250,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
      *  sees the right part of it and nothing is sent each tick). */
     public void markReborn() {
         entityData.set(REBORN_AT, level().getGameTime());
+        if (arriving) moveTo(getFightOrigin().getX() + 0.5, arrivalY, getFightOrigin().getZ() + 0.5, getYRot(), 0.0F); // high over the Heart, not out on its circle
     }
 
     /** Ticks since the dragon was reborn on the Heart (a large number if it never was). */
@@ -476,6 +477,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         boolean over = server.getGameTime() >= huntUntil || p == null || !p.isAlive() || p.level() != server || p.isSpectator();
         if (over) {
             setFightOrigin(huntHome);
+            endLanding(); // a way down laid to its quarry's side is not the way home
             huntHome = null;
             huntTarget = null;
             java.util.Arrays.fill(((EnderDragonAccessor) this).endoverhaul$nodes(), null);
@@ -981,6 +983,11 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
      */
     public boolean calm() {
         return !level().isClientSide && EndOverhaulConfig.dragonAtRest() && level().getGameTime() >= provokedUntil;
+    }
+
+    /** Whether it was hit or roused lately (server; {@link #calm()} is never true with {@code dragonAtRest} off). */
+    private boolean provoked() {
+        return level().getGameTime() < provokedUntil;
     }
 
     /** Provokes it: it wakes (roaring) and fights until it has been left alone for {@code eyrie.calmAfterTicks}. */
@@ -1580,6 +1587,9 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     /** Server: the way down of the landing it is on (null when not landing), and the heading it lies down at. */
     @org.jetbrains.annotations.Nullable private DragonGlide.Path landingPath;
     private float landingYaw;
+    /** Server: that landing began with no one provoking it; hit while still this high over its perch, it breaks it off. */
+    private boolean calmLanding;
+    private static final int BREAK_OFF = 16;
     /** Ticks its landing clip needs before it touches down (land, 2.6 s). */
     private static final int LAND_TICKS = 52;
 
@@ -1637,8 +1647,13 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
      */
     private boolean arrivalTick() {
         if (landingPath != null && getPhaseManager().getCurrentPhase().getPhase() != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING) endLanding();
+        if (landingPath != null && calmLanding && provoked() && getY() - getFightOrigin().getY() > BREAK_OFF) {
+            endLanding(); // hit on its way down to rest: it takes up the fight instead
+            patrolReset = true;
+            getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
+        }
         if (!arriving) return false;
-        if (!calm() || getPhaseManager().getCurrentPhase().getPhase() != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN) {
+        if (provoked() || getPhaseManager().getCurrentPhase().getPhase() != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN) {
             arriving = false;
             arrivalTarget = null;
             patrolReset = true;
@@ -1709,14 +1724,26 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     /** Whether a player near enough for it to be drawn has it in plain sight. */
     private boolean seenFrom(ServerLevel server) {
         double range = Math.min(EndOverhaulConfig.dragonArrivalWatchRange(), server.getServer().getPlayerList().getViewDistance() * 16.0);
+        range = Math.max(range, EndOverhaulConfig.dragonArrivalRadius() + 8); // someone in its nest always counts
         Vec3 at = position().add(0, getBbHeight() / 2, 0);
         for (net.minecraft.server.level.ServerPlayer p : server.players()) {
             if (!p.isAlive() || p.isSpectator() || Math.hypot(p.getX() - getX(), p.getZ() - getZ()) > range) continue;
+            if (!loadedBetween(server, p.getEyePosition(), at)) continue; // a sight line must never load land
             var hit = server.clip(new net.minecraft.world.level.ClipContext(p.getEyePosition(), at, net.minecraft.world.level.ClipContext.Block.VISUAL,
                     net.minecraft.world.level.ClipContext.Fluid.NONE, p));
             if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return true;
         }
         return false;
+    }
+
+    /** Whether all the land under the line from {@code a} to {@code b} is loaded. */
+    private static boolean loadedBetween(ServerLevel server, Vec3 a, Vec3 b) {
+        int n = Mth.ceil(Math.hypot(b.x - a.x, b.z - a.z)) + 1;
+        for (int i = 0; i <= n; i++) {
+            int x = Mth.floor(Mth.lerp((double) i / n, a.x, b.x)), z = Mth.floor(Mth.lerp((double) i / n, a.z, b.z));
+            if (!server.hasChunksAt(x - 1, z - 1, x + 1, z + 1)) return false;
+        }
+        return true;
     }
 
     /** Server, from its move: the motion of its arrival or its landing this tick (it turns to face it), or null. */
@@ -1726,6 +1753,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         BlockPos o = getFightOrigin();
         double cx = o.getX() + 0.5, cz = o.getZ() + 0.5;
         Vec3 was = getDeltaMovement();
+        if (arriving && rebornTicks() < REBORN_TICKS) return Vec3.ZERO; // it rises over the Heart first
         if (arriving && arrivalTarget != null) {
             double speed = EndOverhaulConfig.dragonArrivalSpeed();
             double[] next = DragonGlide.circle(getX(), getZ(), cx, cz, EndOverhaulConfig.dragonArrivalRadius(), speed, arrivalTurn);
@@ -1743,6 +1771,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             return Vec3.ZERO;
         }
         if (landingPath == null) {
+            calmLanding = !provoked();
             landingPath = DragonGlide.path(ground(), getX(), getZ(), cx, cz, o.getY(), 8, EndOverhaulConfig.dragonGlideClearance());
             var hull = DragonCollision.dims(this);
             landingYaw = DragonGlide.yawFrom(DragonGlide.bestBearing(ground(), cx, cz, o.getY(), 12, hull.nose(), hull.length() - hull.nose(), hull.width() / 2, 4));
@@ -1794,7 +1823,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     @Override
     public void move(net.minecraft.world.entity.MoverType type, Vec3 delta) {
         if (!level().isClientSide) {
-            Vec3 driven = attacks.drive(); // a scripted attack flies it itself
+            Vec3 driven = isDeadOrDying() ? null : attacks.drive(); // a scripted attack flies it itself
             if (driven == null) driven = glide(); // and so do its arrival and every landing
             if (driven != null) {
                 delta = driven;

@@ -703,7 +703,7 @@ public final class EndOverhaulConfig {
         DRAGON_LINK_DELAY = b.comment("Ticks between each Eyrie link snapping its chains after a kill.").defineInRange("linkDelay", 10, 0, 200);
         ARRIVAL_HEIGHT = b.comment("A new dragon appears in the open sky this many blocks above its perch, circling, and stays there until a player",
                 "has it in sight; then it comes down and settles in its nest.").defineInRange("arrivalHeight", 80, 20, 200);
-        ARRIVAL_RADIUS = b.comment("The radius of that circle, blocks.").defineInRange("arrivalRadius", 56.0, 24.0, 96.0);
+        ARRIVAL_RADIUS = b.comment("The radius of that circle, blocks.").defineInRange("arrivalRadius", 56.0, 24.0, 64.0);
         ARRIVAL_WATCH = b.comment("A player this close (blocks across, and never beyond the server's view distance) with nothing in the way counts as seeing it.")
                 .defineInRange("arrivalWatchRange", 144, 16, 512);
         ARRIVAL_CLOUD = b.comment("It circles at least this far under the breath cloud layer, so it is seen from below.").defineInRange("arrivalUnderCloud", 14, 0, 128);
