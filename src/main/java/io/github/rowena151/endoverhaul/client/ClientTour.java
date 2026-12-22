@@ -1231,6 +1231,29 @@ public final class ClientTour {
                     40, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = -1));
             for (int n = 0; n < 8; n++) STOPS.add(new Stop("anim-ingestor-poses-" + n, List.of(), 6));
         }
+        if (has(onlys, "ingestor-pour")) {
+            // The Ingestor's liquids (Rowen 2026-12-22): one with Blaze Powder grown pours into a cauldron; more cauldrons
+            // stand by, a level each of other cultures, for their colours, and bottled cultures lie in front.
+            int ix = ox - 190, iy = oy + 70, iz = oz + 120;
+            String iview = ow1 + "tp @s " + (ix + 2.5) + " " + (iy + 4.2) + " " + (iz - 5.5) + " 0 32";
+            List<String> set = new java.util.ArrayList<>(List.of("time set noon", "gamerule sendCommandFeedback false",
+                    ow1 + "fill " + (ix - 10) + " " + iy + " " + (iz - 10) + " " + (ix + 14) + " " + iy + " " + (iz + 6) + " minecraft:end_stone",
+                    ow1 + "setblock " + (ix + 3) + " " + (iy + 1) + " " + iz + " minecraft:cauldron",
+                    ow1 + "summon endoverhaul:ingestor " + (ix - 0.5) + " " + (iy + 1) + " " + (iz + 0.5)
+                            + " {NoAI:1b,PersistenceRequired:1b,Rotation:[-90f,0f],Stock:3,Seed:{id:\"minecraft:blaze_powder\",count:1}}"));
+            String[] cultures = {"minecraft:nether_wart", "minecraft:sugar", "minecraft:ghast_tear"};
+            for (int n = 0; n < cultures.length; n++) {
+                set.add(ow1 + "setblock " + (ix + 5 + n % 2) + " " + (iy + 1) + " " + (iz - 3 + n) + " endoverhaul:culture_cauldron[level=" + (n + 1) + "]{culture:{id:\"" + cultures[n] + "\",count:1}}");
+                set.add("item replace entity @s hotbar." + n + " with endoverhaul:bottled_culture[endoverhaul:culture=\"" + cultures[n] + "\"]");
+            }
+            set.add("item replace entity @s hotbar.3 with endoverhaul:bottled_culture[endoverhaul:culture=\"minecraft:blaze_powder\"]");
+            set.add("item replace entity @s hotbar.4 with minecraft:potion[minecraft:potion_contents={potion:\"minecraft:swiftness\"}]");
+            set.add("item replace entity @s hotbar.5 with endoverhaul:void_tears_bottle");
+            STOPS.add(new Stop("ingestor-pour-go", List.of("gamemode spectator @s", iview), 100));
+            STOPS.add(new Stop("ingestor-pour-set", set, 5));
+            for (int n = 0; n < 8; n++) STOPS.add(new Stop("ingestor-pour-" + n, n == 0 ? List.of(iview) : List.of(), 9));
+            STOPS.add(new Stop("ingestor-pour-bottles", List.of("gamemode creative @s", "tp @s ~ ~-3 ~"), 20));
+        }
         if (has(onlys, "anim-dragon")) {
             // Animation pass: one NoAI Cluster Dragon (it floats where summoned) posed in each clip in turn by name
             // (anim:<clip>, looped), seen side on from far enough back to hold the whole wingspan; frames sample it. A NoAI

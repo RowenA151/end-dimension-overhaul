@@ -58,6 +58,7 @@ public final class EndInfo {
             "stabilised_chorus_fruit",
             "potion_clump",
             "brewer_residue",
+            "bottled_culture",
             "shelf_crystal",
             "drift_crystal",
             "upfall_cluster",

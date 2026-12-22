@@ -251,8 +251,7 @@ public class BrewerGameTests {
 
     /**
      * Playtest ("the ingestor doesn't seem to accept ingredients"): the packets a real client sends on a right-click (an
-     * interact-at, then an interact), from a survival hand. Every seed is taken; anything else (a potion ingredient a
-     * Brewer would take) is kept and turned down out loud; offering the seed it already grows takes the click, so the
+     * interact-at, then an interact), from a survival hand. Every seed is taken; anything else is kept and turned down out loud; offering the seed it already grows takes the click, so the
      * client doesn't go on to eat or drink it, and takes nothing.
      */
     @GameTest(template = "empty5", batch = "ingestor_feed")
@@ -264,10 +263,10 @@ public class BrewerGameTests {
         p.moveTo(i.getX() + 2.0, i.getY(), i.getZ());
         h.assertTrue(!p.getAbilities().instabuild, "the test player is in creative");
         h.assertTrue(!io.github.rowena151.endoverhaul.brewer.Ingestor.seedNames().getString().isEmpty(), "the Ingestor names no seeds");
-        // Nether Wart: a Brewer's ingredient, not a seed. It is kept, and nothing is cultivated.
-        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.NETHER_WART, 3));
+        // A stick: nothing to brew. It is kept, and nothing is cultivated.
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK, 3));
         rightClick(p, i);
-        h.assertTrue(i.seed().isEmpty() && p.getMainHandItem().getCount() == 3, "Nether Wart was taken as a seed");
+        h.assertTrue(i.seed().isEmpty() && p.getMainHandItem().getCount() == 3, "a stick was taken as a seed");
         for (var id : net.minecraft.core.registries.BuiltInRegistries.ITEM.getTagOrEmpty(io.github.rowena151.endoverhaul.brewer.Ingestor.SEEDS)) {
             // Every seed, one after another, from a stack: one is taken and the culture is that seed.
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(id, 2));
@@ -279,11 +278,11 @@ public class BrewerGameTests {
             h.assertTrue(p.getMainHandItem().getCount() == 1 && i.seed().is(id), id.value() + " offered again was taken");
         }
         // A seed in the off hand with something else in the main hand still feeds it.
-        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BLAZE_POWDER));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
         var off = i.seed().is(Items.CHORUS_FRUIT) ? Items.PHANTOM_MEMBRANE : Items.CHORUS_FRUIT;
         p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(off));
         p.connection.handleInteract(net.minecraft.network.protocol.game.ServerboundInteractPacket.createInteractionPacket(i, false, InteractionHand.OFF_HAND));
-        h.assertTrue(i.seed().is(off) && p.getOffhandItem().isEmpty() && p.getMainHandItem().is(Items.BLAZE_POWDER), "a seed in the off hand did not feed it");
+        h.assertTrue(i.seed().is(off) && p.getOffhandItem().isEmpty() && p.getMainHandItem().is(Items.STICK), "a seed in the off hand did not feed it");
         h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, i.getBoundingBox().inflate(6)).forEach(net.minecraft.world.entity.Entity::discard);
         i.discard();
         h.succeed();
@@ -303,9 +302,9 @@ public class BrewerGameTests {
         var i = h.spawn(ModBrewer.INGESTOR.get(), new BlockPos(2, 1, 2));
         i.setNoAi(true);
         ServerPlayer p = player(h);
-        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SUGAR));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
         p.interactOn(i, InteractionHand.MAIN_HAND);
-        h.assertTrue(i.seed().isEmpty() && p.getMainHandItem().getCount() == 1, "sugar was taken as a seed");
+        h.assertTrue(i.seed().isEmpty() && p.getMainHandItem().getCount() == 1, "a stick was taken as a seed");
         h.assertTrue(!i.canBeLeashed(), "an Ingestor takes a lead");
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CHORUS_FRUIT, 2));
         p.interactOn(i, InteractionHand.MAIN_HAND);

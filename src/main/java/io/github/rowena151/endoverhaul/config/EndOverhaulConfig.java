@@ -183,7 +183,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue CORAL_SPREAD, CORAL_REGROW, CORAL_BREATH_FACTOR, CORAL_CHANCE_CENTER, CORAL_CHANCE_EDGE, CORAL_CHARGE;
     private static final ModConfigSpec.IntValue CORAL_FAN_LIGHT, CORAL_WALL_FAN_TRIES;
     private static final ModConfigSpec.DoubleValue CORAL_FAN_GEN, CORAL_FAN_SPREAD;
-    private static final ModConfigSpec.IntValue STAB_TRUNK, BREWER_TICKS, BREWER_CLUMPS, BREWER_BUD_COOLDOWN, BREWER_GROW, INGESTOR_GEL, INGESTOR_GROW, INGESTOR_STOCK, INGESTOR_WILD_CAP, INGESTOR_WILD_DAYS, INGESTOR_INTERVAL;
+    private static final ModConfigSpec.IntValue STAB_TRUNK, BREWER_TICKS, BREWER_CLUMPS, BREWER_BUD_COOLDOWN, BREWER_GROW, INGESTOR_GEL, INGESTOR_GROW, INGESTOR_STOCK, INGESTOR_POUR_RANGE, INGESTOR_POUR_INTERVAL, INGESTOR_WILD_CAP, INGESTOR_WILD_DAYS, INGESTOR_INTERVAL;
     private static final ModConfigSpec.DoubleValue BREWER_DOMAIN_SPEED, BREWER_FERAL_FLEE;
     private static final ModConfigSpec.DoubleValue BREWER_BOTTLE;
     private static final ModConfigSpec.DoubleValue STAB_GROW, STAB_CHANCE_CENTER, STAB_CHANCE_EDGE;
@@ -1694,6 +1694,8 @@ public final class EndOverhaulConfig {
         INGESTOR_GEL = b.comment("Breath Gel a Brewer must be fed, in a living domain or a Heart's zone, to grow into an Ingestor (T9: replaces ingestorBreath's 16 bottles of Dragon's Breath).").defineInRange("ingestorGel", 8, 1, 256);
         INGESTOR_GROW = b.comment("Ticks an Ingestor takes to grow one more of its seeded ingredient (24000: one a day).").defineInRange("ingestorGrowTicks", 24000, 20, 2400000);
         INGESTOR_STOCK = b.comment("Most of its ingredient an Ingestor holds before it stops growing more.").defineInRange("ingestorStock", 8, 1, 64);
+        INGESTOR_POUR_RANGE = b.comment("Blocks round an Ingestor in which it pours its culture into a cauldron, for glass bottles (0: never).").defineInRange("ingestorPourRange", 5, 0, 16);
+        INGESTOR_POUR_INTERVAL = b.comment("Ticks an Ingestor rests between pours.").defineInRange("ingestorPourInterval", 200, 80, 72000);
         INGESTOR_WILD_CAP = b.comment("Wild Ingestors near one domain's Roost (0: none grow wild).").defineInRange("ingestorWildCap", 2, 0, 16);
         INGESTOR_WILD_DAYS = b.comment("Days a domain must have stood unbroken before wild Ingestors are found near its Roost.").defineInRange("ingestorWildDays", 3, 0, 1000);
         INGESTOR_INTERVAL = b.comment("Ticks between tries at placing a wild Ingestor near a player close to an old domain's Roost.").defineInRange("ingestorInterval", 1200, 20, 72000);
@@ -3502,6 +3504,8 @@ public final class EndOverhaulConfig {
     public static int ingestorGel() { return safe(INGESTOR_GEL, 8); }
     public static int ingestorGrowTicks() { return safe(INGESTOR_GROW, 24000); }
     public static int ingestorStock() { return safe(INGESTOR_STOCK, 8); }
+    public static int ingestorPourRange() { return safe(INGESTOR_POUR_RANGE, 5); }
+    public static int ingestorPourInterval() { return safe(INGESTOR_POUR_INTERVAL, 200); }
     public static int ingestorWildCap() { return safe(INGESTOR_WILD_CAP, 2); }
     public static int ingestorWildDays() { return safe(INGESTOR_WILD_DAYS, 3); }
     public static int ingestorInterval() { return safe(INGESTOR_INTERVAL, 1200); }
