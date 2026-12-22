@@ -153,13 +153,6 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
         return getScale() >= 2.0F;
     }
 
-    /** A giant's strands trail far below its hit box: they stay in sight when the rest of it is above the view. */
-    @Override
-    public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
-        var box = super.getBoundingBoxForCulling();
-        return giant() ? box.inflate(0.2 * getScale()).expandTowards(0, -0.4 * getScale(), 0) : box;
-    }
-
     /** Whether {@code e} is coming down on this giant's sac: over its middle, falling or still, and not sneaking to sink through; or gliding into it, from any side. */
     public boolean bounces(Entity e) {
         if (!giant() || !isAlive() || e == this || isFlyer(e) || e.isPassenger() || e.noPhysics || e.isSpectator() || e.isShiftKeyDown()) return false;

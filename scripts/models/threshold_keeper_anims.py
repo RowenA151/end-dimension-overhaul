@@ -21,7 +21,6 @@ import numpy as np
 
 from animcheck import Rig
 from animlib import base_of, r3, write
-from followers import follow, soft
 from gaitlib import _ik
 from moments import Moments, snap
 from posekit import TAU, arrive, check_loop, clamp, pos, rot, settle, ss, sst, wave, window
@@ -648,47 +647,6 @@ def main():
     for n, g in (("stride", STRIDE), ("stalk", STALK), ("run", RUN)):
         print("  %-7s planted at %.2f b/s" % (n, nominal(g)))
     write(M, clips)
-    follow(M, loose_parts(), rest="idle_guard", fps=20, limits={"lock_": 34.0, "keys": 34.0, "apron_": 34.0, "wrist_a": None, "wrist_b": 40.0},
-           heavy=("lock_", "keys", "apron_", "wrist_"))
-
-
-def loose_parts():
-    """What threshold_keeper_details.py hung on it does in every clip, the hand-made ones too, read off the limb each part
-    hangs from (followers.py): stone lames lap over one another as the arm lifts, fists close as an arm is thrown, and
-    everything on a chain swings after the body, each length of it later than the one above."""
-    body = lambda p, lag: [a + b + c for a, b, c in zip(p.trail("root", lag), p.trail("pelvis", lag), p.trail("waist", lag))]
-    drop = lambda p, lag: p.trail("pelvis", lag, "position")[1] + p.trail("root", lag, "position")[1]
-    chest = lambda p, lag: [a + b for a, b in zip(body(p, lag), p.trail("chest", lag))]
-    rules = {}
-    for side, s in (("left", 1), ("right", -1)):
-        up, fore = "upper_arm_" + side, "forearm_" + side
-        for k in range(3):  # they hang plumb as the arm swings out from the side, and clack home after it
-            rules["lame_%s_%d" % (side, k + 1)] = lambda p, up=up, s=s, k=k: [
-                0.25 * p.trail(up, 0.08 + 0.05 * k)[0], 0, s * max(-3.0, min(30.0, 0.30 * s * p(up)[2] + abs(p.trail(up, 0.07 + 0.05 * k)[2]) * 0.6 + 1.2 * abs(drop(p, 0.08 + 0.04 * k))))]
-        for k in range(4):
-            grip = lambda p, fore=fore, up=up, k=k: min(34.0, 0.7 * abs(p.trail(fore, 0.1 + 0.015 * k)[0]) + 0.5 * abs(p.trail(up, 0.1 + 0.015 * k)[0]))
-            flex = 5 if side == "left" else 2  # the right hand has hold of the chain
-            rules["finger_%s_%d" % (side, k + 1)] = lambda p, k=k, grip=grip, flex=flex: [0.6 * grip(p) + flex * p.wave(0.25, -0.7 * k), 0, 0]
-            rules["finger_%s_%d_tip" % (side, k + 1)] = lambda p, k=k, grip=grip, flex=flex: [grip(p) + 1.8 * flex * p.wave(0.25, -0.7 * k - 0.6), 0, 0]
-        rules["thumb_" + side] = lambda p, flex=flex: [flex * p.wave(0.25, 1.2), 0, 0]
-        rules["thumb_%s_tip" % side] = lambda p, flex=flex: [1.4 * flex * p.wave(0.25, 0.6), 0, 0]
-    for k in range(3):
-        for j, part in enumerate("ab"):
-            lag = 0.12 + 0.1 * j + 0.015 * k
-            rules["apron_%d_%s" % (k + 1, part)] = lambda p, lag=lag, j=j, k=k: [
-                min(4.0, 1.5 * body(p, lag)[0] - 0.12 * abs(p("thigh_left")[0]) - 0.12 * abs(p("thigh_right")[0]) + (1 + j) * p.wave(0.25, k - j)), 0, 1.6 * body(p, lag)[2] + (1.5 + j) * p.wave(0.25, 0.8 * k - 1.3 * j)]
-    for n in (1, 2, 3):
-        for j, bone in enumerate(("lock_%d" % n, "lock_%d_lock" % n)):
-            lag = 0.13 + 0.11 * j + 0.02 * n
-            rules[bone] = lambda p, lag=lag, j=j, n=n: [1.5 * chest(p, lag)[0] + (2 + j) * p.wave(0.25, n - j), 0.6 * chest(p, lag)[1], 1.7 * chest(p, lag)[2] + (2.5 + 2 * j) * p.wave(0.25, 1.7 * n - 0.9 * j)]
-    rules["keys"] = lambda p: [1.6 * body(p, 0.14)[0] + 3 * p.wave(0.25) + 2 * drop(p, 0.1), 0, max(-6.0, 1.4 * body(p, 0.14)[2])]
-    for k in range(4):
-        rules["keys_%d" % (k + 1)] = lambda p, k=k: [-9 + 6 * k + 2.4 * body(p, 0.2 + 0.03 * k)[0] + 4 * p.wave(0.25, -0.8 - 0.6 * k) + 5 * drop(p, 0.12 + 0.03 * k), 0, max(-5.0, 1.8 * body(p, 0.2 + 0.03 * k)[2])]
-    arm = lambda p, lag: [a + b for a, b in zip(p.trail("upper_arm_left", lag), p.trail("forearm_left", lag))]
-    # It hangs straight down whatever the arm does; the drag of the arm swings it.
-    rules["wrist_a"] = lambda p: [a + soft(b, 40.0) for a, b in zip(p.plumb("wrist_a"), (0.8 * arm(p, 0.1)[0] + 3 * p.wave(0.25), 0, 0.8 * arm(p, 0.1)[2]))]
-    rules["wrist_b"] = lambda p: [1.2 * arm(p, 0.2)[0] + 5 * p.wave(0.25, -0.9), 0, 1.2 * arm(p, 0.2)[2]]
-    return rules
 
 
 if __name__ == "__main__":
