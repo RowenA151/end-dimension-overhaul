@@ -1,0 +1,82 @@
+package io.github.rowena151.endoverhaul.skylife;
+
+import io.github.rowena151.endoverhaul.config.SkyFlyersConfig;
+import io.github.rowena151.endoverhaul.onlooker.Onlooker;
+import io.github.rowena151.endoverhaul.puffwisp.Puffwisp;
+import io.github.rowena151.endoverhaul.registry.ModOnlookers;
+import io.github.rowena151.endoverhaul.registry.ModPuffwisps;
+import io.github.rowena151.endoverhaul.registry.ModSkylife;
+import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.Vec3;
+
+/** The groups the sky spawner brings in the open air, each to a patch of its own: skyfish schools, Onlooker flocks, Puffwisp drifts. */
+public final class SkyFlyers {
+    private SkyFlyers() {}
+
+    public static void register() {
+        kind("skyray", ModSkylife.SKYRAY, SkyFlyersConfig.SKYRAYS, 5, 3)
+                .placedBy((level, near, at, n) -> Skyfish.place(level, ModSkylife.SKYRAY.get(), Skyfish.Species.SKYRAY, at, n));
+        kind("moonfish", ModSkylife.MOONFISH, SkyFlyersConfig.MOONFISH, 5, 3)
+                .placedBy((level, near, at, n) -> Skyfish.place(level, ModSkylife.MOONFISH.get(), Skyfish.Species.MOONFISH, at, n));
+        kind("onlooker_flock", ModOnlookers.ONLOOKER, SkyFlyersConfig.ONLOOKERS, 6, 3).placedBy((level, near, at, n) -> flock(level, at, n));
+        kind("puffwisp_drift", ModPuffwisps.PUFFWISP, SkyFlyersConfig.PUFFWISPS, 6, 7).placedBy((level, near, at, n) -> drift(level, at, n));
+    }
+
+    private static SkySpawner.Kind kind(String id, Supplier<? extends EntityType<? extends Mob>> type, SkyFlyersConfig.Spawns s, double w, double h) {
+        return SkySpawner.register(SkySpawner.kind(id, type).in(SkyLayout.Biome.STARWARD_SHOALS, s::capShoals).in(SkyLayout.Biome.HALO, s::capHalo)
+                .in(SkyLayout.Biome.WYRM_CRADLE, s::capCradle).in(SkyLayout.Biome.HIGH_ROOST, s::capRoost).every(s::interval, s::chance)
+                .distance(s::min, s::max, false).count(s::countMin, s::countMax).air(() -> w, () -> h).clearOfPerch());
+    }
+
+    /** A flock of Onlookers round {@code at}: small eyes, and one full-size among them. Public for tests. */
+    public static List<Onlooker> flock(ServerLevel level, Vec3 at, int n) {
+        var r = level.random;
+        SkyFlyersConfig.Spawns s = SkyFlyersConfig.ONLOOKERS;
+        SkyHome home = SkyHome.at(at, s.radius(), s.height());
+        double phase = r.nextDouble() * Math.PI * 2, lo = SkyFlyersConfig.eyeScaleMin(), hi = Math.max(lo, SkyFlyersConfig.eyeScaleMax());
+        List<Onlooker> out = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            // The great eye in the middle, the small ones round it.
+            double a = i * Math.PI * 2 / Math.max(1, n - 1), d = i == 0 ? 0 : 3.2 + r.nextDouble() * 2;
+            Vec3 off = new Vec3(Math.cos(a) * d, i == 0 ? 0 : r.nextDouble() * 3 - 1.5, Math.sin(a) * d);
+            Onlooker o = SkySpawner.add(level, ModOnlookers.ONLOOKER.get(), at.add(off));
+            if (o == null) continue;
+            o.setSkyHome(home, phase, off);
+            var size = o.getAttribute(Attributes.SCALE);
+            if (size != null && !out.isEmpty()) size.setBaseValue(lo + r.nextDouble() * (hi - lo));
+            out.add(o);
+        }
+        return out;
+    }
+
+    /** A drift of Puffwisps round {@code at}, now and then with a giant. Public for tests. */
+    public static List<Puffwisp> drift(ServerLevel level, Vec3 at, int n) {
+        return drift(level, at, n, level.random.nextDouble() < SkyFlyersConfig.giantChance());
+    }
+
+    public static List<Puffwisp> drift(ServerLevel level, Vec3 at, int n, boolean giant) {
+        var r = level.random;
+        SkyFlyersConfig.Spawns s = SkyFlyersConfig.PUFFWISPS;
+        SkyHome home = SkyHome.at(at, s.radius(), s.height());
+        List<Puffwisp> out = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            Vec3 spot = i == 0 && giant ? at.add(0, -6, 0) : SkySpawner.jitter(r, at, 6, 4);
+            Puffwisp w = SkySpawner.add(level, ModPuffwisps.PUFFWISP.get(), spot);
+            if (w == null) continue;
+            w.setSkyHome(home);
+            if (i == 0 && giant) {
+                double lo = SkyFlyersConfig.giantScaleMin(), hi = Math.max(lo, SkyFlyersConfig.giantScaleMax());
+                w.makeGiant(lo + r.nextDouble() * (hi - lo));
+            }
+            out.add(w);
+        }
+        return out;
+    }
+}

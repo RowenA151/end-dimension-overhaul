@@ -63,7 +63,7 @@ public final class OnlookerSpawner {
         List<Onlooker> out = new ArrayList<>();
         int range = OnlookerConfig.spawnRange();
         AABB box = new AABB(p.getX() - range, level.getMinBuildHeight(), p.getZ() - range, p.getX() + range, level.getMaxBuildHeight(), p.getZ() + range);
-        int near = level.getEntitiesOfClass(Onlooker.class, box).size();
+        int near = level.getEntitiesOfClass(Onlooker.class, box, o -> o.skyHome() == null).size();
         RandomSource r = level.random;
         double angle = r.nextDouble() * Math.PI * 2;
         int lo = OnlookerConfig.spawnMin(), hi = OnlookerConfig.spawnMax();

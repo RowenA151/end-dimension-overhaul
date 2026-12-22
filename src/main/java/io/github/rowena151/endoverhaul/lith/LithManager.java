@@ -1,6 +1,9 @@
 package io.github.rowena151.endoverhaul.lith;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.SkyConfig;
+import io.github.rowena151.endoverhaul.config.SkyFlyersConfig;
+import io.github.rowena151.endoverhaul.config.SkySpawnConfig;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
 import io.github.rowena151.endoverhaul.registry.ModLith;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
@@ -36,8 +39,57 @@ public final class LithManager {
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator()) continue;
             if (end && level.random.nextDouble() < EndOverhaulConfig.lithFindChance()) findLane(level, p.blockPosition(), level.random, true);
+            if (end && aloft(p)) findWanderers(level, p);
             keepLiths(level, p, !end);
         }
+    }
+
+    // ---- the sky's wanderers (docs/22) ----
+
+    /** Whether {@code p} is up over the Starveil, where the wanderers are. */
+    private static boolean aloft(ServerPlayer p) {
+        return p.getY() >= SkyConfig.veilBottom();
+    }
+
+    public static SkyRoutes.Params routeParams(ServerLevel end) {
+        return new SkyRoutes.Params(SkyFlyersConfig.lithCell(), SkyFlyersConfig.lithChance(), SkyFlyersConfig.lithRadiusMin(),
+                Math.max(SkyFlyersConfig.lithRadiusMin() + 1, SkyFlyersConfig.lithRadiusMax()), SkyFlyersConfig.lithStopsMax(), SkyFlyersConfig.lithClimb(),
+                SkyConfig.biomeBottom(), end.getMaxBuildHeight() - 12, SkySpawnConfig.perchClear());
+    }
+
+    /** Works out, off the server thread, the loop of the nearest sky square round {@code p} not looked at yet, and gives it its Lith. */
+    private static void findWanderers(ServerLevel end, ServerPlayer p) {
+        if (SkyFlyersConfig.lithChance() <= 0 || !SkyConfig.islands()) return;
+        LithLanes lanes = LithLanes.get(end);
+        int cell = SkyFlyersConfig.lithCell(), range = SkyFlyersConfig.lithFindRange() + SkyFlyersConfig.lithRadiusMax();
+        for (int i = Mth.floor((p.getX() - range) / cell); i <= Mth.floor((p.getX() + range) / cell); i++)
+            for (int j = Mth.floor((p.getZ() - range) / cell); j <= Mth.floor((p.getZ() + range) / cell); j++) {
+                long key = LithLanes.cellKey(i, j);
+                if (!lanes.looked.add(key) || lanes.wanderer(key) != null) continue;
+                var lattice = EndLattice.get(end.getServer());
+                var sky = SkyConfig.layout();
+                var params = routeParams(end);
+                int ci = i, cj = j;
+                java.util.concurrent.CompletableFuture.supplyAsync(() -> SkyRoutes.plan(lattice, sky, params, ci, cj), net.minecraft.Util.backgroundExecutor())
+                        .whenCompleteAsync((route, error) -> {
+                            if (error != null) io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.error("No loop for the sky Lith of square {}, {}", ci, cj, error);
+                            else if (route != null) addWanderer(end, key, route);
+                        }, end.getServer());
+                return; // one square a second per player
+            }
+    }
+
+    /** Gives sky square {@code key} its wandering Lith, somewhere along {@code route}; null if it has one. Public for tests. */
+    @Nullable
+    public static LithLanes.Lane addWanderer(ServerLevel end, long key, LithRoute route) {
+        LithLanes lanes = LithLanes.get(end);
+        if (lanes.wanderer(key) != null) return null;
+        RandomSource r = end.random;
+        LithVariant[] looks = {LithVariant.BARE, LithVariant.KELP, LithVariant.SHELF, LithVariant.CARVED, LithVariant.RUIN, LithVariant.GROVE};
+        LithLanes.Lane lane = lanes.addWanderer(route, key, looks[r.nextInt(looks.length)], (float) EndOverhaulConfig.lithHealth(), end.getGameTime() - Lith.GROW_TICKS);
+        lane.held = r.nextInt((int) Math.min(Integer.MAX_VALUE, route.period(SkyFlyersConfig.lithSpeed(), SkyFlyersConfig.lithPause())));
+        lanes.changed();
+        return lane;
     }
 
     /** Puts a Lith on every living lane near {@code p} that has none, and grows back lanes whose time has come. */
@@ -51,6 +103,7 @@ public final class LithManager {
         long now = end.getGameTime();
         for (LithLanes.Lane lane : lanes.near(p.getX(), p.getZ(), EndOverhaulConfig.lithViewRange())) {
             if (placedOnly && !lane.placed) continue;
+            if (lane.wanders() && !aloft(p)) continue; // out of sight under the veil
             if (!lane.alive()) {
                 if (now < lane.regrowAt) continue;
                 lane.regrowAt = 0;

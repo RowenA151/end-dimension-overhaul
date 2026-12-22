@@ -47,6 +47,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * (a vanilla Lead or a Tether Lead) gets the stronger {@code leashAmplifier}: a steady slow fall while held. Every
  * {@code pulseTicks} it pulses, giving small creatures under it a little lift. It breeds and is fed on Breath Gel, and
  * pops when it dies, dropping a little Breath Gel (loot table).
+ * In the sky biomes (docs/22) groups of them drift in a patch of air of their own, now and then with a giant: whatever
+ * comes down on a giant's sac is thrown back up ({@link #bounces}), and it pops into much more gel.
  */
 public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     /** How long the pop plays before the body is gone (the death clip is 0.3 s). */
@@ -108,6 +110,96 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
         return false;
     }
 
+    // ---- the sky's drifts and giants (docs/22) ----
+
+    @Nullable
+    private io.github.rowena151.endoverhaul.skylife.SkyHome skyHome;
+
+    /** Keeps its drifting inside {@code home}, a patch of open sky. */
+    public void setSkyHome(io.github.rowena151.endoverhaul.skylife.SkyHome home) {
+        skyHome = home;
+    }
+
+    @Nullable
+    public io.github.rowena151.endoverhaul.skylife.SkyHome skyHome() {
+        return skyHome;
+    }
+
+    /** Makes it a giant, {@code scale} times a plain one's size. */
+    public void makeGiant(double scale) {
+        var size = getAttribute(Attributes.SCALE);
+        var hp = getAttribute(Attributes.MAX_HEALTH);
+        if (size == null || hp == null) return;
+        size.setBaseValue(scale);
+        hp.setBaseValue(io.github.rowena151.endoverhaul.config.SkyFlyersConfig.giantHealth());
+        setHealth(getMaxHealth());
+        refreshDimensions();
+    }
+
+    /** Whether it is one of the sky's giants (both sides: its size is a synced attribute). */
+    public boolean giant() {
+        return getScale() >= 2.0F;
+    }
+
+    /** Whether {@code e} is coming down on this giant's sac: over its middle, falling or still, and not sneaking to sink through. */
+    public boolean bounces(Entity e) {
+        if (!giant() || !isAlive() || e == this || e instanceof Puffwisp || e.isPassenger() || e.noPhysics || e.isSpectator() || e.isShiftKeyDown()) return false;
+        if (e instanceof Player p && p.getAbilities().flying || e.getDeltaMovement().y > 0.05) return false;
+        net.minecraft.world.phys.AABB b = getBoundingBox(), o = e.getBoundingBox();
+        return o.minY <= b.maxY + 0.1 && o.minY >= b.maxY - Math.max(1.5, b.getYsize() * 0.4) && o.maxX > b.minX && o.minX < b.maxX && o.maxZ > b.minZ && o.minZ < b.maxZ;
+    }
+
+    /** The throw {@code e} gets off its sac: up, keeping its way on. */
+    public static Vec3 thrown(Entity e) {
+        Vec3 v = e.getDeltaMovement();
+        return new Vec3(v.x, io.github.rowena151.endoverhaul.config.SkyFlyersConfig.bounce(), v.z);
+    }
+
+    /**
+     * Server: throws every other thing that lands on it and spares them all the fall. A player with the mod is thrown by
+     * their own client (skylife/Slipstream), which moves them. Public for tests.
+     */
+    public void bounceAll() {
+        if (!giant() || io.github.rowena151.endoverhaul.config.SkyFlyersConfig.bounce() <= 0) return;
+        for (Entity e : level().getEntities(this, getBoundingBox().inflate(0.2), this::bounces)) {
+            e.resetFallDistance();
+            if (!(e instanceof Player)) {
+                e.setDeltaMovement(thrown(e));
+                e.hasImpulse = true;
+            }
+            if (tickCount - lastBounce < 8) continue;
+            lastBounce = tickCount;
+            triggerAnim(Anims.ACTION, "pulse");
+            playSound(ModSounds.PUFFWISP_PULSE.get(), 1.4F, 0.6F);
+        }
+    }
+
+    private int lastBounce;
+
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
+        super.dropCustomDeathLoot(level, source, recentlyHit);
+        int gel = io.github.rowena151.endoverhaul.config.SkyFlyersConfig.giantGel();
+        if (giant() && gel > 0) spawnAtLocation(new ItemStack(ModMaterials.BREATH_GEL.get(), gel));
+    }
+
+    @Override
+    public boolean canBeLeashed() {
+        return super.canBeLeashed() && !giant();
+    }
+
+    @Override
+    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (skyHome != null) tag.put("SkyHome", skyHome.save());
+    }
+
+    @Override
+    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("SkyHome")) skyHome = io.github.rowena151.endoverhaul.skylife.SkyHome.load(tag.getCompound("SkyHome"));
+    }
+
     // ---- what it does ----
 
     @Override
@@ -115,6 +207,7 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
         super.aiStep();
         if (level().isClientSide || !isAlive()) return;
         if ((tickCount + getId()) % 10 == 0) aura();
+        if (giant()) bounceAll();
         int pulse = EndOverhaulConfig.puffwispPulseTicks();
         if ((tickCount + getId()) % pulse == 0) pulse();
         // On a player's lead it rides a little above its holder's head, so the line pulls upward.
@@ -126,12 +219,12 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
 
     /** Floating for every living thing in range, and the stronger one for whoever holds its lead. Public for tests. */
     public void aura() {
-        double r = EndOverhaulConfig.puffwispAuraRadius();
+        double r = EndOverhaulConfig.puffwispAuraRadius() + (giant() ? getBbWidth() / 2 : 0);
         int ticks = EndOverhaulConfig.puffwispAuraTicks();
         Entity holder = getLeashHolder();
         if (r > 0) {
             for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r), e -> e != this && !(e instanceof Puffwisp) && e.isAlive()
-                    && !e.isSpectator() && e.distanceToSqr(this) <= r * r)) {
+                    && !e.isSpectator() && (giant() || e.distanceToSqr(this) <= r * r))) {
                 if (e == holder) continue;
                 e.addEffect(new MobEffectInstance(ModMaterials.FLOATING, ticks, EndOverhaulConfig.puffwispAuraAmplifier(), true, false, true));
             }
@@ -225,6 +318,11 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
                 target = roostTarget(roost);
                 return;
             }
+            if (skyHome != null) {
+                double a = random.nextDouble() * Math.PI * 2, out = Math.sqrt(random.nextDouble()) * skyHome.radius();
+                target = new Vec3(skyHome.x() + Math.cos(a) * out, skyHome.y() + (random.nextDouble() * 2 - 1) * skyHome.height(), skyHome.z() + Math.sin(a) * out);
+                return;
+            }
             int roam = EndOverhaulConfig.puffwispRoam();
             double x = getX() + (random.nextDouble() * 2 - 1) * roam, z = getZ() + (random.nextDouble() * 2 - 1) * roam;
             double y = cruiseY(level(), Mth.floor(x), Mth.floor(z), getY(), random.nextDouble());
@@ -246,6 +344,8 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
      */
     public static double cruiseY(Level level, int x, int z, double now, double u) {
         int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, x, z);
+        // Up in the sky layer (a calf born there, one from an egg) it keeps its height: the ground is far below.
+        if (level.dimension() == Level.END && now > io.github.rowena151.endoverhaul.config.SkyConfig.veilBottom() + 40) return now + (u * 2 - 1) * 3;
         int lo = EndOverhaulConfig.puffwispCruiseMin(), hi = Math.max(lo, EndOverhaulConfig.puffwispCruiseMax());
         // Over the void, or over the void-tear sea (or any fluid), it keeps near its own height.
         if (ground <= level.getMinBuildHeight() + 1 || !level.getFluidState(new BlockPos(x, ground - 1, z)).isEmpty()) return now + (u * 2 - 1) * 3;
@@ -261,14 +361,17 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
 
     @Override
     public boolean canFallInLove() {
-        return super.canFallInLove() && level().getEntitiesOfClass(Puffwisp.class, getBoundingBox().inflate(48)).size() < EndOverhaulConfig.puffwispBreedCap();
+        return !giant() && super.canFallInLove() && level().getEntitiesOfClass(Puffwisp.class, getBoundingBox().inflate(48)).size() < EndOverhaulConfig.puffwispBreedCap();
     }
 
     @Nullable
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob other) {
         Puffwisp child = ModPuffwisps.PUFFWISP.get().create(level);
-        if (child != null) child.setPersistenceRequired();
+        if (child != null) {
+            child.setPersistenceRequired();
+            child.skyHome = skyHome;
+        }
         return child;
     }
 
@@ -318,8 +421,10 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
     protected void tickDeath() {
         ++deathTime;
         if (deathTime == 1 && level() instanceof ServerLevel sl) {
-            sl.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.8, getZ(), 12, 0.3, 0.3, 0.3, 0.05);
-            sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.8, getZ(), 8, 0.3, 0.3, 0.3, 0.08);
+            double w = 0.3 * getScale();
+            int n = giant() ? 8 : 1;
+            sl.sendParticles(ParticleTypes.CLOUD, getX(), getY(0.6), getZ(), 12 * n, w, w, w, 0.05 * n);
+            sl.sendParticles(ParticleTypes.END_ROD, getX(), getY(0.6), getZ(), 8 * n, w, w, w, 0.08);
         }
         if (deathTime >= POP_TICKS && !level().isClientSide() && !isRemoved()) remove(RemovalReason.KILLED);
     }

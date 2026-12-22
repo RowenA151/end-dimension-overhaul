@@ -63,6 +63,8 @@ MOBS = {
     'lith': ([E + 'crystal_shelf', E + 'ribbons'], [E + 'obsidian_wastes', E + 'duskcap_forest']),
     'puffwisp': ([E + 'crystal_shelf'], [E + 'obsidian_wastes', E + 'duskcap_forest']),
     'onlooker': ([E + 'crystal_shelf', E + 'ribbons'], [E + 'void_kelp_forest', E + 'obsidian_wastes']),
+    'skyray': None,
+    'moonfish': None,
     'vaulter': None,
     'wild_dragon': ([E + 'crystal_shelf', E + 'ribbons'], [E + 'obsidian_wastes', E + 'duskcap_forest']),
     'young_dragon': None,
