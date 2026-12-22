@@ -1,0 +1,11 @@
+{
+    "vertex": "endoverhaul:far_land",
+    "fragment": "endoverhaul:far_land_merge",
+    "samplers": [
+        { "name": "FarSampler" },
+        { "name": "NearSampler" }
+    ],
+    "uniforms": [
+        { "name": "FarToNear", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] }
+    ]
+}

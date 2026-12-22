@@ -156,8 +156,8 @@ islands overhead neither thin the ground's spawns nor get any (the sky has its o
 (`mixin/ChunkGenSpawnBiomeMixin`), not the sky biome at the build top.
 
 ## Hiding it: the Starveil (`client/Starveil`, `mixin/LevelRendererSkyCullMixin`)
-- Under `veilBottom`: chunk sections from `biomeBottom` up are not drawn (vanilla renderer; optional mixin), and a faint
-  navy sheet (`veilOpacityBelow`) at `veilY` tints the sky. Where the cull can't run (Sodium/Embeddium, or `veilCull`
+- Under `veilBottom`: chunk sections from `biomeBottom` up are not drawn (optional mixins, one for the vanilla renderer and one for Sodium), and a faint
+  navy sheet (`veilOpacityBelow`) at `veilY` tints the sky. Where the cull can't run (Embeddium, or `veilCull`
   off) the terrain fog turns round under the veil and ends short of `biomeBottom` overhead (never nearer than
   `veilFallbackFogMin` 96), so the islands fade out and Sodium's fog occlusion drops their sections (checked with the
   tour under `-PwithIris`).

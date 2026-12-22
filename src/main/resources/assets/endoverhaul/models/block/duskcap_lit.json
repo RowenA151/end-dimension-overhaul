@@ -1,8 +1,52 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
+  "parent": "minecraft:block/block",
   "textures": {
-    "top": "endoverhaul:block/duskcap_lit",
-    "side": "endoverhaul:block/duskcap_lit",
-    "bottom": "endoverhaul:block/duskcap_gills_lit"
-  }
+    "particle": "endoverhaul:block/duskcap_lit",
+    "cap": "endoverhaul:block/duskcap_lit",
+    "gills": "endoverhaul:block/duskcap_gills_lit"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#gills",
+          "cullface": "down",
+          "neoforge_data": {
+            "block_light": 13,
+            "sky_light": 13
+          }
+        },
+        "up": {
+          "texture": "#cap",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#cap",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#cap",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#cap",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#cap",
+          "cullface": "east"
+        }
+      }
+    }
+  ]
 }

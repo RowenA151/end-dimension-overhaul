@@ -139,7 +139,8 @@ public class CoverageGameTests {
                 bad.add("item has no item model: " + p);
             // The Void Enchantment and the Potion Clump are listed once per enchantment / potion, with components.
             boolean listedWithData = item == io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ENCHANTMENT_ITEM.get()
-                    || item == io.github.rowena151.endoverhaul.registry.ModBrewer.POTION_CLUMP.get();
+                    || item == io.github.rowena151.endoverhaul.registry.ModBrewer.POTION_CLUMP.get()
+                    || item == io.github.rowena151.endoverhaul.registry.ModBrewer.BOTTLED_CULTURE.get();
             int n = inTab.getOrDefault(item, 0);
             if (!listedWithData && n != 1) bad.add("item is in the creative tabs " + n + " times: " + p);
         }

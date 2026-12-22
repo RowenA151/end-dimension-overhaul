@@ -58,4 +58,22 @@ class VaulterLeapTest {
         assertEquals(0, VaulterLeap.litNubs(0.0, Vaulter.NUBS));
         assertEquals(1.0, VaulterLeap.charge(500, CHARGE_TICKS), 1.0E-9);
     }
+
+    @Test
+    void aGlideTurnsToItsHeadingWithoutGainingOrLosingSpeed() {
+        double vx = 0, vz = 0.5; // south
+        double yaw = Math.PI / 2; // west: -x
+        for (int i = 0; i < 60; i++) {
+            double[] v = VaulterLeap.steer(vx, vz, yaw, 0.07);
+            assertEquals(0.5, Math.hypot(v[0], v[1]), 1.0E-9);
+            assertTrue(v[0] <= vx + 1.0E-12, "it turned away from its heading");
+            vx = v[0];
+            vz = v[1];
+        }
+        assertEquals(-0.5, vx, 0.01);
+        assertEquals(0.0, vz, 0.02);
+        double[] off = VaulterLeap.steer(0.1, 0.5, yaw, 0.0), still = VaulterLeap.steer(0, 0, yaw, 1.0);
+        assertEquals(0.1, off[0]);
+        assertEquals(0.0, still[0]);
+    }
 }
