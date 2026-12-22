@@ -75,14 +75,6 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 - **Every creature is alive to what is round it** (Rowen 2026-12-22: "ALIVE ALIVE ALIVE"): its own kind, its hunters, noise,
   the player and a dragon overhead. A new creature gets a line in `alive/Nature` (or its own equal). Animal behaviour
   only: no cartoon gestures.
-- **An attack's effects belong to the creature** (Rowen 2026-12-22: "effects should appear as if they are part of the
-  mobs ability rather than some drawn attack breaking the like immersion"). Never draw a ring, disc, lane, arrow or
-  aiming line to show where a blow will land. The warning is what the creature does or causes: its pose and wind-up, glow gathering in its
-  body, breath, spit or sparks coming off it, air and dust dragged toward it, ground that shakes, lifts or cracks,
-  and its sound. The fight must stay readable and fair with that alone: if you can't tell what is coming, make the wind-up
-  bigger, longer or louder. Colours still say what it is: cyan is breath, gold is a chain.
-  This holds inside dungeons too: a creature's blow gets no floor mark. A trap that is part of the room (a blink well, a beam's vent)
-  may keep a glow of its own on the block that makes it.
 - **Creatures of different kinds deal with each other** (Rowen 2026-12-22): a row a pair in `alive/Encounters`. The less
   likely two are to meet, the more unusual what they do.
 - **An attack's effects belong to the creature** (Rowen 2026-12-22: "effects should appear as if they are part of the
