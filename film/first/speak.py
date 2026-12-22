@@ -11,8 +11,27 @@ import argparse, hashlib, json, os, re, subprocess
 import numpy as np
 SR = 44100; HERE = os.path.dirname(os.path.abspath(__file__)); KEY = 73.4  # the note everything rests on, a low D
 
-# speakers: key = semitones from the resting note, pace (lower is slower)
-SPEAKERS = {'wellkeeper': dict(key=0, pace=1.0), 'mourner': dict(key=-2, pace=.84), 'gatherer': dict(key=3, pace=1.1), 'keeper': dict(key=-5, pace=.8), 'young': dict(key=5, pace=1.15)}
+# Who speaks. key = semitones from the resting note, pace (lower is slower), body = the size of the mouth (smaller number, bigger), throats = how many,
+# color = what stands in the throats beside the singing (recordings in tone/ and how loud), likes = the ways of speaking it falls into most (WAYS), high = more or fewer higher tones
+SPEAKERS = {
+    'wellkeeper': dict(key=0, pace=1.0, body=.62, throats=5, color={'cello82': .25}, likes='together round answer together', high=1.),
+    'mourner':    dict(key=-2, pace=.84, body=.56, throats=4, color={'bassoon69': .5, 'cello123': .2}, likes='sink answer long sink', high=1.3),
+    'gatherer':   dict(key=3, pace=1.1, body=.74, throats=4, color={'tuba77': .3}, likes='mutter climb round mutter', high=.9),
+    'keeper':     dict(key=-5, pace=.8, body=.46, throats=6, color={'tuba58': .6, 'fog105.5': .3}, likes='long together sink long', high=.4),
+    'young':      dict(key=5, pace=1.15, body=.84, throats=2, color={'cello147': .3}, likes='climb mutter answer climb', high=1.5),
+}
+# How a line is said. One way is drawn for every line (never the way of the line before): gap = seconds between one throat's entry and the next,
+# slide = how slowly the notes change, up/down = how a word swells and dies, beat = the throat's pulse on a word (times a second)
+WAYS = {
+    'together': dict(gap=.02, slide=.30, up=.16, down=.35, beat=0),      # all the throats at once
+    'round':    dict(gap=.24, slide=.24, up=.22, down=.40, beat=0),      # each comes in after the last with the same notes
+    'answer':   dict(gap=.05, slide=.28, up=.14, down=.30, beat=0),      # one says a word alone, the rest say it back
+    'climb':    dict(gap=.38, slide=.40, up=.50, down=.45, beat=0),      # from the lowest throat upward, building
+    'sink':     dict(gap=.06, slide=.75, up=.40, down=.90, beat=0),      # every word slides down and out
+    'long':     dict(gap=.12, slide=.55, up=.60, down=.70, beat=2.6),    # held, with a slow shudder in it
+    'mutter':   dict(gap=.04, slide=.12, up=.07, down=.16, beat=6.5),    # quick and low, half under the breath
+}
+STACKS = [(-12, -5, 0), (-12, 0, -5), (-12, -7, 0), (0, -12, -5), (-5, -12, 0), (-12, -8.5, 0), (-12, -5, 3.5)]   # which throats lead, and how they stand to each other
 # notes in semitones over the speaker's resting note, all folded into one low octave. .5 is a quarter tone: the First's third and seventh sit between ours.
 # "we" and "first" open with the call that runs through the End's music (1 5 4 2 1)
 LEXICON = {
@@ -54,12 +73,12 @@ def held(n, hz, start=0):
     k = n + '~'
     if k not in _c: a = tone(n); a = a/(np.sqrt(np.maximum(smooth(a*a, .3), 1e-10)) + 1e-5); f = int(.4*SR); r = np.linspace(0, np.pi/2, f); _c[k] = np.concatenate([a[-f:]*np.cos(r) + a[:f]*np.sin(r), a[f:-f]])
     a = _c[k]; return np.interp((start + np.cumsum(hz/float(re.sub('[a-z]', '', n)))) % len(a), np.arange(len(a)+1), np.append(a, a[0]))
-def song(text, dur):
+def song(text, dur, r):
     """the words of a line that are sounded: (word, start, length, its low notes)"""
-    W = [stem(w) for w in re.findall('[a-z]+', text.lower().replace("'", '')) if w not in SMALL] or [stem(w) for w in re.findall('[a-z]+', text.lower())]; W = [w for w in W if w not in ('we', 'one')] or W; W = W[-max(1, min(4, round(dur/1.25))):]
-    N = [[m % 12 for m in notes(w)[:3]] for w in W]
+    W = [stem(w) for w in re.findall('[a-z]+', text.lower().replace("'", '')) if w not in SMALL] or [stem(w) for w in re.findall('[a-z]+', text.lower())]; W = [w for w in W if w not in ('we', 'one')] or W
+    W = W[-max(1, min(6, round(dur/r.choice([.85, 1.1, 1.4])))):]; N = [[m % 12 for m in notes(w)[:3]] for w in W]
     if not text.strip().endswith('?'): N[-1] = N[-1][:2] + [0]   # a statement comes to rest; a question is left hanging
-    L = np.array([1 + .35*len(n) + (.9 if i == len(W)-1 else 0) for i, n in enumerate(N)]); L = L/L.sum()*dur; return [(w, L[:i].sum(), L[i], N[i]) for i, w in enumerate(W)]
+    L = np.array([(1 + .35*len(n))*r.uniform(.65, 1.5) + (r.uniform(.4, 1.6) if i == len(W)-1 else 0) for i, n in enumerate(N)]); L = L/L.sum()*dur; return [(w, L[:i].sum(), L[i], N[i]) for i, w in enumerate(W)]
 def swell(o, n, up, down, floor=0.):
     a = np.full(n, 0.)
     for _, t, d, _ in o: i = int(t*SR); u = np.arange(int(d*SR))/SR; e = np.sin(np.clip(u/up, 0, 1)**1.3*np.clip((d-u)/down, 0, 1)*np.pi/2)[:n-i]; a[i:i+len(e)] = np.maximum(a[i:i+len(e)], floor + (1-floor)*e)
@@ -78,26 +97,34 @@ def mouth(x, o, body, floor):
     for i in range(0, len(p)-N, H): c = min(len(x)-1, max(0, i-N//2)); g = floor + 1.1*np.exp(-((lf-np.log2(F1[c]*body))/.42)**2) + .85*np.exp(-((lf-np.log2(F2[c]*body))/.3)**2); out[i:i+N] += np.fft.irfft(np.fft.rfft(p[i:i+N]*w)*g, N)*w
     return out[N:N+len(x)]/1.5
 
-def throats(o, n, K, dr):
-    """the voice: five low throats a little apart, a bowl struck on each word, and a few higher tones"""
-    c = steps(o, n, .33); x = np.zeros(n); A = swell(o, n, .16, .35); b = tone('bowl')
-    for i, (iv, g, late) in enumerate([(-12, .9, 0), (-12.12, .6, .09), (-5, .6, .05), (0, .75, .02), (.13, .5, .13)]): q = int(late*SR); x += g*np.concatenate([np.zeros(q), held('throat57.5', K*2**((np.concatenate([np.full(q, c[0]), c])[:n] + iv + dr(30+i, .18))/12), i*17000)*A])[:n]
-    x = mouth(x, o, .62, .3); x /= rms(x)
-    for _, t, d, nt in o: y = band(np.interp(np.arange(0, len(b)-1, K*2**(nt[0]/12)/107.), np.arange(len(b)), b), 40, 700); i = int(t*SR); y = y[:n-i]; x[i:i+len(y)] += y/np.abs(y).max()*2.6*np.exp(-np.arange(len(y))/SR*.5)
+def throats(o, n, K, dr, S, way, r):
+    """the voice: low throats a little apart, a bowl under some of the words, and a few higher tones, all of it placed anew for every line"""
+    Y = WAYS[way]; c = steps(o, n, Y['slide']); x = np.zeros(n); X = np.arange(n)/SR; stack = STACKS[r.integers(len(STACKS))]; T = [stack[i % 3] + (0 if i < 3 else r.uniform(-.16, .16)) for i in range(S['throats'])]; odd = [w for i, w in enumerate(o) if i % 2 == 0]
+    if way == 'climb': T.sort()
+    if way == 'sink': c = c - sum(np.where((X >= t) & (X < t+d), np.clip((X-t)/d, 0, 1)**2*r.uniform(2, 4.5), 0) for _, t, d, _ in o)
+    for i, iv in enumerate(T):
+        g = [.95, .7, .7, .5, .45, .4][i]*r.uniform(.8, 1.2); q = int((Y['gap']*i + r.uniform(0, .05))*SR); own = o if way != 'answer' else [(w, t, d*.5, nt) if i == 0 else (w, t + d*.42, d*.6, nt) for w, t, d, nt in o]
+        a = swell(own, n, Y['up'], Y['down']); a *= 1 - (.62 if Y['beat'] else 0)*(.5 + .5*np.sin(2*np.pi*Y['beat']*r.uniform(.85, 1.15)*(X + .12*np.sin(X*2.3+i)) + i))
+        z = K*2**((np.concatenate([np.full(q, c[0]), c])[:n] + iv + dr(30+i, .18))/12); y = held('throat57.5', z, i*17000)
+        for k, v in S['color'].items(): y = y + v*held(k, z, i*9000) if i < 3 else y
+        x += g*np.concatenate([np.zeros(q), y*a])[:n]
+    x = mouth(x, o, S['body']*r.uniform(.88, 1.14), .3); x /= rms(x); b = tone('bowl'); ring = r.choice(['all', 'first', 'last', 'some'], p=[.3, .2, .25, .25])
+    for i, (_, t, d, nt) in enumerate(o):
+        if ring == 'all' or ring == 'first' and i == 0 or ring == 'last' and i == len(o)-1 or ring == 'some' and r.random() < .5:
+            y = band(np.interp(np.arange(0, len(b)-1, K*2**((nt[0] + r.choice([0, 0, -5, -12]))/12)/107.), np.arange(len(b)), b), 40, 700); i = int(t*SR); y = y[:n-i]; x[i:i+len(y)] += y/np.abs(y).max()*r.uniform(1.6, 2.8)*np.exp(-np.arange(len(y))/SR*.5)
     q = size(n+SR); x = np.fft.irfft(np.fft.rfft(band(x, 38, 800), q)/np.sqrt(1 + (np.fft.rfftfreq(q, 1/SR)/190)**2.6), q)[:n]; x /= rms(x)   # the weight goes to the bottom of each note
-    # a few higher tones, on one word or two in a line: a single throat with a bowed string in it rises an octave over the rest, late, and sinks back into them
-    hi = [i for i in range(len(o)) if i == h(o[0][0] + o[-1][0], len(o)) or (len(o) > 2 and i == len(o)-1)]
-    for i in hi:
-        _, t, d, nt = o[i]; m = int(d*1.05*SR); at = int((t + d*.12)*SR); m = min(m, n-at); u = np.arange(m)/m; top = 12 + nt[0] + (12 if nt[0] < 1 and i != len(o)-1 else 0); top = top - 12 if top > 23 else top
-        z = K*2**((top + smooth(np.where(u < .5, 0., -2. if i == len(o)-1 else 2.), .3) - 1.5*np.exp(-u*12) + .22*np.sin(2*np.pi*4*u*m/SR)*u)/12); y = band(.6*held('cello147', z, 9000) + .5*held('throat57.5', z, 4000), 90, 620)*np.sin(np.clip(np.minimum(u/.35, (1-u)/.45), 0, 1)*np.pi/2)**2
-        x[at:at+m] += y/rms(y)*HIGH
+    # the higher tones: a throat, a bowed string or both rises over the rest, late, somewhere new each time, and sinks back into them
+    for i in sorted(r.permutation(len(o))[:max(1, min(len(o), int(r.choice([1, 2, 2, 3])*S['high'] + .5)))]):
+        _, t, d, nt = o[i]; m = int(d*r.uniform(.7, 1.15)*SR); at = int((t + d*r.uniform(.02, .4))*SR); m = min(m, n-at); u = np.arange(m)/m; turn = [(0, -2, -2), (0, 2, 2), (0, 3.5, 0), (-2, 0, -5), (0, 0, 0), (5, 3.5, 0), (0, 5, 7)][r.integers(7)]
+        top = nt[0] + 12 + r.choice([0, 0, 5, 7]); top = top - 12 if top > 22 else top; line = smooth(np.interp(u, [0, .35, .36, .68, .69, 1], [turn[0], turn[0], turn[1], turn[1], turn[2], turn[2]]), min(.25, d/6))
+        z = K*2**((top + line - r.uniform(.3, 3)*np.exp(-u*12) + r.uniform(.05, .3)*np.sin(2*np.pi*r.uniform(3, 5.2)*u*m/SR)*u)/12); mix = r.uniform(.15, .85)
+        y = band(mix*held('cello147', z, 9000) + (1-mix)*held('throat57.5', z, 4000), 90, 620)*np.sin(np.clip(np.minimum(u/r.uniform(.15, .5), (1-u)/.45), 0, 1)*np.pi/2)**2; x[at:at+m] += y/rms(y)*HIGH*r.uniform(.7, 1.15)
     return x
 HIGH = .6   # how loud the higher tones are beside the low throats
-def phrase(text, dur, who='wellkeeper', seed=1):
-    """one line of speech, dur seconds long and a tail after it; mono at 44.1 kHz"""
-    S = SPEAKERS[who] if isinstance(who, str) else who; n = int((dur+.8)*SR); o = song(text, dur); sd = h(text + str(seed), 1 << 20); dr = lambda s, a: smooth(np.repeat(np.random.default_rng(sd+s).standard_normal(n//11025+2), 11025)[:n], .6)*a
-    x = throats(o, n, KEY*2**(S['key']/12), dr)
-    return x/rms(x)
+def phrase(text, dur, who='wellkeeper', seed=1, last=None):
+    """one line of speech, dur seconds long and a tail after it; mono at 44.1 kHz. Returns it and the way it was said"""
+    S = SPEAKERS[who] if isinstance(who, str) else who; n = int((dur+.8)*SR); sd = h(text + str(seed), 1 << 20); r = np.random.default_rng(sd); o = song(text, dur, r); dr = lambda s, a: smooth(np.repeat(np.random.default_rng(sd+s).standard_normal(n//11025+2), 11025)[:n], .6)*a
+    way = r.choice([w for w in S['likes'].split()*2 + list(WAYS) if w != last]); x = throats(o, n, KEY*2**((S['key'] + r.choice([-2, 0, 0, 0, 3, 5]))/12), dr, S, way, r); return x/rms(x)*r.uniform(.85, 1.1), way
 def under(n, key):
     """the lower tones behind: a bowed bass and a horn held an octave under, breathing in and out, and the wash of a great gong"""
     X = np.arange(n)/SR; w = lambda f, s: .6 + .4*np.sin(2*np.pi*f*X + s); a = np.full(n, KEY*2**(key/12-1)); g = tone('gong')
@@ -106,8 +133,8 @@ def under(n, key):
 
 read = lambda t: max(1.5, .8 + len(t)/14)  # seconds a line needs to be read
 def cue(lines, who='wellkeeper', seed=1, gap=.6, durs=None):
-    out = np.zeros(0); T = []; t = .08; pace = (SPEAKERS[who] if isinstance(who, str) else who)['pace']
-    for i, s in enumerate(lines): d = (durs or {}).get(i) or read(s)/min(1, pace); a = phrase(s, d, who, seed); at = int(t*SR); out = np.pad(out, (0, max(0, at+len(a)-len(out)))); out[at:at+len(a)] += a; T.append([round(t, 2), round(t+d, 2), s]); t += d+gap
+    out = np.zeros(0); T = []; way = None; t = .08; pace = (SPEAKERS[who] if isinstance(who, str) else who)['pace']
+    for i, s in enumerate(lines): d = (durs or {}).get(i) or read(s)/min(1, pace); a, way = phrase(s, d, who, seed + i, way); at = int(t*SR); out = np.pad(out, (0, max(0, at+len(a)-len(out)))); out[at:at+len(a)] += a; T.append([round(t, 2), round(t+d, 2), s]); t += d+gap
     N = int((T[-1][1]+3.4)*SR); x = np.pad(out, (0, max(0, N-len(out))))[:N]; key = (SPEAKERS[who] if isinstance(who, str) else who)['key']; X = np.arange(N)/SR
     m = int(5.5*SR); ir = band(np.random.default_rng(8).standard_normal(m)*np.exp(-np.arange(m)/SR*1.25), 60, 700); ir[:1500] = 0; ir /= np.sqrt((ir**2).sum()); q = size(N+m); w = np.fft.irfft(np.fft.rfft(x, q)*np.fft.rfft(ir, q), q)[:N]  # a great stone room
     b = under(N, key); x = (x + w*.38 + b/rms(b)*rms(x[np.abs(x) > 1e-3])*10**(-4.5/20)*np.clip(X/1.2, 0, 1))*np.clip((N/SR-X)/2.6, 0, 1); x = band(x, 32, 3000); return np.tanh(x/np.abs(x).max()*1.2)*.8, T
