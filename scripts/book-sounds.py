@@ -6,12 +6,12 @@ Usage: python3 scripts/book-sounds.py    (rerun when a trailer gets a new cue or
 """
 import base64, glob, json, os, re, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC, OUT = ROOT + '/src/main/resources/assets/endoverhaul/sounds/entity/', ROOT + '/book/sounds.json'
-text = ''.join(open(f).read() for f in glob.glob(ROOT + '/book/more/trailers*.js')); kinds = set(os.listdir(SRC))
+SRC, OUT = [ROOT + '/src/main/resources/assets/endoverhaul/sounds/' + d for d in ('entity/', 'block/')], ROOT + '/book/sounds.json'
+text = ''.join(open(f).read() for f in glob.glob(ROOT + '/book/more/trailers*.js')); kinds = {k for d in SRC for k in os.listdir(d)}
 want = {n for n in re.findall(r"'([a-z_]+/[a-z_]+)'", text) if n.split('/')[0] in kinds}  # also names picked by a condition or kept in a list
 missing, pack = [], {}
 for n in sorted(want):
-    src = next((p for p in (SRC + n + '1.ogg', SRC + n + '.ogg') if os.path.exists(p)), None)
+    src = next((p for d in SRC for p in (d + n + '1.ogg', d + n + '.ogg') if os.path.exists(p)), None)
     if not src: missing.append(n); continue
     mp3 = subprocess.run(['ffmpeg', '-v', 'error', '-i', src, '-ac', '1', '-b:a', '64k', '-f', 'mp3', '-'], check=True, capture_output=True).stdout
     pack[n] = base64.b64encode(mp3).decode()
