@@ -135,6 +135,8 @@ final class PlayTour {
                 // the Threshold Keeper in its hall
                 case "keeper" -> scene(sink, scene, () -> keeper(ax, az), 2400, Bot.HUNT);
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
+                // the sky's dungeons, their Trial Cores started as the bot comes in
+                case "aerie", "observatory" -> scene(sink, scene, () -> skyTrial(scene.equals("aerie"), c), 4800, Bot.HUNT);
                 default -> {
                     // an arena of each kind, its Trial Core started as the bot comes in: trial_chain_forge ...
                     ArenaStyle style = null;
@@ -282,6 +284,31 @@ final class PlayTour {
                         }
         }
         EndOverhaul.LOGGER.warn("PLAY no {} arena", style);
+    }
+
+    /** In the Elder Aerie over the spawn Eyrie, or in the nearest Starward Observatory, a few steps from its Trial Core. */
+    private static void skyTrial(boolean aerie, Cluster c) {
+        var lat = EndLattice.get(server);
+        var p = io.github.rowena151.endoverhaul.config.SkyConfig.layout();
+        int[] at = null;
+        if (aerie) {
+            var a = io.github.rowena151.endoverhaul.skylayer.SkyLayout.roost(lat, p, c).aerie();
+            if (a != null) at = a.core();
+        } else
+            for (int i = -6; i <= 6; i++)
+                for (int j = -6; j <= 6; j++) {
+                    var h = io.github.rowena151.endoverhaul.skylayer.SkyLayout.halo(lat, p, i, j);
+                    var o = h == null ? null : io.github.rowena151.endoverhaul.skylayer.SkyObservatory.at(p.observatory(), h);
+                    if (o != null && (at == null || Math.hypot(o.x(), o.z()) < Math.hypot(at[0], at[2]))) at = o.core();
+                }
+        if (at == null) {
+            EndOverhaul.LOGGER.warn("PLAY no such dungeon in the sky");
+            return;
+        }
+        for (int cx = -3; cx <= 3; cx++) for (int cz = -3; cz <= 3; cz++) end.getChunk((at[0] >> 4) + cx, (at[2] >> 4) + cz);
+        BlockPos core0 = new BlockPos(at[0], at[1], at[2]);
+        if (end.getBlockEntity(core0) instanceof TrialCoreBlockEntity t) core = t;
+        beside(core0, 5);
     }
 
     /** In the nearest Keeper's dungeon to the spawn cluster, across the hall from its post. */
@@ -569,13 +596,13 @@ final class PlayTour {
     private static void hunt(Minecraft mc, LocalPlayer me) {
         Mob foe = null;
         for (Entity e : mc.level.entitiesForRendering())
-            if (e instanceof Mob m && m.isAlive() && (m instanceof Enemy || m.isAggressive()) && !(m instanceof net.minecraft.world.entity.monster.EnderMan && !m.isAggressive())
+            if (e instanceof Mob m && m.isAlive() && (m instanceof Enemy || m.isAggressive() || angry(m)) && !(m instanceof net.minecraft.world.entity.monster.EnderMan && !m.isAggressive())
                     && m.distanceTo(me) < 24 && Math.abs(m.getY() - me.getY()) < 6 && (foe == null || m.distanceTo(me) < foe.distanceTo(me))) foe = m;
         if (foe != null) {
             // it can't be walked to (up a ledge, over a drop): three arrows, then it tries to walk again
             if (unreached > 115) unreached = 0;
             unreached = foe.distanceTo(me) > 3.5 && me.position().distanceToSqr(me.xo, me.yo, me.zo) < 0.001 ? unreached + 1 : Math.max(0, unreached - 4);
-            if (unreached > 40) shootAt(mc, me, foe.getBoundingBox().getCenter());
+            if (unreached > 40 || angry(foe) && foe.distanceTo(me) > 5) shootAt(mc, me, foe.getBoundingBox().getCenter());
             else swing(mc, me, foe);
             return;
         }
@@ -585,6 +612,11 @@ final class PlayTour {
         else if (headingTicks-- <= 0) turn(me, me.getRandom().nextFloat() * 120 - 60, 60);
         walk(mc, me, heading);
         aim(me, heading, 6, 0.15F);
+    }
+
+    /** An angered Wyrm is no monster and never says it is aggressive; it is shot at until it dives within reach. */
+    private static boolean angry(Mob m) {
+        return m instanceof io.github.rowena151.endoverhaul.entity.Wyrm w && w.state() == io.github.rowena151.endoverhaul.entity.Wyrm.STATE_ANGRY;
     }
 
     /** The nearest hostile that is after the player or has just hurt it. */
