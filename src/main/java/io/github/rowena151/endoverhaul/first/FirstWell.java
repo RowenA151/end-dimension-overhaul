@@ -4,13 +4,13 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
 import io.github.rowena151.endoverhaul.registry.ModItems;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -151,7 +151,7 @@ public final class FirstWell {
                 if (heart != null) heart.welcomed(level.getGameTime());
                 level.sendParticles(ParticleTypes.SCULK_SOUL, c.x, c.y + 0.3, c.z, 6, 0.3, 0.2, 0.3, 0.02);
                 level.sendParticles(ParticleTypes.WHITE_ASH, c.x, c.y + 0.3, c.z, 12, 0.5, 0.3, 0.5, 0.0);
-                level.playSound(null, pos, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 0.8F, 1.2F);
+                level.playSound(null, pos, ModSounds.WELL_ANSWER.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
                 first.stream().min(Comparator.comparingDouble(f -> f.distanceToSqr(c))).ifPresent(TheFirst::speak);
             } else {
                 // They recoil: each draws back out of phase, the gift floats back, and the village is cool for a while.
@@ -163,7 +163,7 @@ public final class FirstWell {
                     if (!io.github.rowena151.endoverhaul.domain.Domains.isActive(level, x, z)) f.phaseTo(x, f.getY(), z);
                 }
                 if (heart != null) heart.recoiled(level.getGameTime());
-                level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_RECOIL.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+                level.playSound(null, pos, ModSounds.THE_FIRST_RECOIL.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
                 floatOut(level, pos, item);
             }
             return;
@@ -185,8 +185,8 @@ public final class FirstWell {
             Offerings.Response r = Offerings.fragment(level.random.nextDouble(), io.github.rowena151.endoverhaul.config.FirstConfig.fragmentTrinketChance());
             giveOut(level, c, gift(r));
             level.sendParticles(ParticleTypes.SCULK_SOUL, c.x, c.y + 0.3, c.z, 4, 0.3, 0.2, 0.3, 0.02);
-            level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.WELL_SWALLOW.get(), SoundSource.BLOCKS, 0.6F, 1.1F);
-            if (r == Offerings.Response.TRINKET) level.playSound(null, pos, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 1.0F, 0.8F);
+            level.playSound(null, pos, ModSounds.WELL_SWALLOW.get(), SoundSource.BLOCKS, 0.6F, 1.1F);
+            if (r == Offerings.Response.TRINKET) level.playSound(null, pos, ModSounds.WELL_ANSWER.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             return;
         }
         if (!first.isEmpty() && stack.is(SMALL)) {
@@ -204,7 +204,7 @@ public final class FirstWell {
             Offerings.Response r = Offerings.small(level.random.nextDouble(), io.github.rowena151.endoverhaul.config.FirstConfig.smallGiftMoteChance());
             giveOut(level, c, gift(r));
             level.sendParticles(ParticleTypes.SCULK_SOUL, c.x, c.y + 0.3, c.z, 4, 0.3, 0.2, 0.3, 0.02);
-            level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.WELL_SWALLOW.get(), SoundSource.BLOCKS, 0.6F, 1.3F);
+            level.playSound(null, pos, ModSounds.WELL_SWALLOW.get(), SoundSource.BLOCKS, 0.6F, 1.3F);
             return;
         }
         boolean scale = stack.is(ModItems.DRAGON_SCALE.get());
@@ -256,8 +256,8 @@ public final class FirstWell {
                 giveOut(level, centre, gift);
                 io.github.rowena151.endoverhaul.block.WellHeartBlockEntity.shine(level, pos);
                 level.sendParticles(ParticleTypes.SCULK_SOUL, centre.x, centre.y + 0.3, centre.z, 10, 0.3, 0.2, 0.3, 0.02);
-                level.playSound(null, pos, gift.isEmpty() ? SoundEvents.SCULK_CLICKING : SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 1.0F, 0.8F);
-                level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.WELL_SWALLOW.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
+                level.playSound(null, pos, gift.isEmpty() ? ModSounds.WELL_STIR.get() : ModSounds.WELL_ANSWER.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+                level.playSound(null, pos, ModSounds.WELL_SWALLOW.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
                 first.stream().min(Comparator.comparingDouble(f -> f.distanceToSqr(centre))).ifPresent(f -> {
                     f.getLookControl().setLookAt(centre);
                     f.speak();
@@ -349,7 +349,7 @@ public final class FirstWell {
         boolean first = !isAnswered(item); // the splash once per answer, not at every re-launch of a stuck item
         answered(item);
         if (item.getDeltaMovement().y > 0.05) return;
-        if (first) level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.WELL_SURFACE.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
+        if (first) level.playSound(null, pos, ModSounds.WELL_SURFACE.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
         Vec3 away = item.position().subtract(Vec3.atBottomCenterOf(pos));
         double h = Math.hypot(away.x, away.z);
         double ax = h < 1e-3 ? level.random.nextDouble() - 0.5 : away.x / h, az = h < 1e-3 ? level.random.nextDouble() - 0.5 : away.z / h;

@@ -3,13 +3,13 @@ package io.github.rowena151.endoverhaul.block;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -462,7 +462,7 @@ public class WellHeartBlockEntity extends BlockEntity {
     public static void portal(ServerLevel level, Vec3 at) {
         level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), at.x, at.y + 0.6, at.z, 40, 0.35, 0.9, 0.35, 0.04);
         level.sendParticles(ParticleTypes.SCULK_SOUL, at.x, at.y + 0.3, at.z, 6, 0.3, 0.1, 0.3, 0.02);
-        level.playSound(null, at.x, at.y, at.z, io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_ARRIVE.get(), SoundSource.NEUTRAL, 0.8F, 0.8F);
+        level.playSound(null, at.x, at.y, at.z, ModSounds.THE_FIRST_ARRIVE.get(), SoundSource.NEUTRAL, 0.8F, 0.8F);
     }
 
     /** {@code f} leaves through the well: it is gone from where it stood, with the well's sound and light. */
@@ -791,7 +791,7 @@ public class WellHeartBlockEntity extends BlockEntity {
             Vec3 c = Vec3.atCenterOf(at);
             level.sendParticles(ParticleTypes.SCULK_SOUL, c.x, c.y + 0.6, c.z, 6, 0.3, 0.3, 0.3, 0.02);
             level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), c.x, c.y, c.z, 12, 0.3, 0.4, 0.3, 0.02);
-            level.playSound(null, at, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 0.6F, 1.3F);
+            level.playSound(null, at, ModSounds.WELL_ANSWER.get(), SoundSource.BLOCKS, 0.6F, 1.0F);
         }
         return mended;
     }
@@ -890,7 +890,7 @@ public class WellHeartBlockEntity extends BlockEntity {
      */
     public void shriek(ServerLevel level, LivingEntity attacker) {
         Vec3 c = Vec3.atCenterOf(worldPosition);
-        level.playSound(null, worldPosition, io.github.rowena151.endoverhaul.registry.ModSounds.WELL_PULSE.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
+        level.playSound(null, worldPosition, ModSounds.WELL_PULSE.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
         level.sendParticles(ParticleTypes.SONIC_BOOM, c.x, c.y + 1, c.z, 1, 0, 0, 0, 0);
         attacker.addEffect(new MobEffectInstance(MobEffects.DARKNESS, EndOverhaulConfig.shriekDarknessTicks(), 0));
         double d = EndOverhaulConfig.shriekDistance();

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""The sounds of the End itself: each biome's bed and far-off sounds, and its weather.
+"""The sounds of the End itself: each biome's bed and far-off sounds, its weather, and what its gates, wells, altars,
+vaults, chains and items do.
 
 Every one is built from the public-domain recordings in scripts/sound-sources (who made them: CREDITS.md there), cut,
-slowed, layered and reversed; nothing is a synthesized tone. Creatures have their own script (mob-sounds.py).
+slowed, layered and reversed; nothing is a synthesized tone. Creatures have their own script (mob-sounds.py), and so do
+blocks being broken and walked on (block-sounds.py).
 
   python3 scripts/world-sounds.py [--dry] [name-prefix ...]     all of them, or only those whose name starts so
 
@@ -451,6 +453,521 @@ def _(R, v):  # lub, dub
     skin = lambda p: lowpass(rec("pipe_thump", 0, 0.45, p), 220)
     wet = lambda p: lowpass(rec("slime", 0.05, 0.3, p), 600)
     return cave(R, mix((skin(0.42), 0, 1), (wet(0.4), 0.01, 0.15), (skin(0.36), 0.32 + 0.01 * v, 0.75), (wet(0.34), 0.34, 0.1)), 1.2, 0.35, 400)
+
+
+# ---- things and places -----------------------------------------
+# What the End's devices, gates, wells and items do. Loudness as vanilla's own: a chime or a click -20, a gate -14.
+
+def knock(name, i, secs, pitch):
+    """The i-th separate knock of a recording, untouched: taking the hiss out, as sound_samples.hit does, turns a dry
+    knock wet."""
+    at = sound_samples.onsets(name)
+    x = raw(name)[max(0, n_of(at[i % len(at)]) - 64) :][: n_of(secs * pitch)]
+    if pitch > 1:
+        x = lowpass(x, 0.45 * SR / pitch)
+    x = np.interp(np.arange(0, len(x) - 1, pitch), np.arange(len(x)), x)
+    fall = min(len(x) // 2, n_of(0.08))
+    x[:48] *= np.linspace(0, 1, 48)
+    x[-fall:] *= np.linspace(1, 0, fall) ** 1.5
+    return x / (np.abs(x).max() + 1e-9)
+
+
+def scatter(R, name, count, gap, secs, pitch):
+    """Several knocks one after the other, never quite even and slowing."""
+    parts, t = [], 0.0
+    for _ in range(count):
+        parts.append((knock(name, int(R.integers(1000)), secs, pitch * R.uniform(0.92, 1.08)), t, R.uniform(0.5, 1)))
+        t += gap * R.uniform(0.65, 1.35)
+        gap *= 1.15
+    return mix(*parts)
+
+
+def ring(R, notes, secs=1.4, wet=0.5, dark=6000):
+    """Notes over one another, each as (recording, pitch, delay, gain), ringing on in a small stone room."""
+    return space(R, mix(*[(rec(n, 0.0, 2.2 * p, p, fade=(0.002, 1.2)), t, g) for n, p, t, g in notes]), secs, wet, dark)
+
+
+def core(name, secs, pitch=1.0, back=False, fade=(0.03, 0.2)):
+    """The secs (as heard) of a recording round its loudest moment: a gust without its long run-up."""
+    x = np.abs(sound_samples.recording(name))
+    want = min(secs * pitch, len(x) / SR)
+    loudest = np.argmax(np.convolve(x, np.ones(n_of(0.05)), "same")) / SR
+    return rec(name, min(max(0, loudest - 0.4 * want), len(x) / SR - want), want, pitch, back, fade)
+
+
+def slip(R, v, secs=0.55, low=1.0):
+    """Something leaves one place and is in another: air drawn in backwards, a snap of cloth, a hollow after."""
+    return mix((core("swoosh", 0.6, 0.9 * low, back=True, fade=(0.1, 0.01)), 0, 0.8), (hit("cloth_rip", 3 * v, 0.14, 0.7 * low), secs * 0.55, 0.45),
+               (lowpass(rec("blown_bottle", 0.3 + 0.3 * v, 0.5, 0.7 * low, fade=(0.01, 0.35)), 900), secs * 0.6, 0.7))
+
+
+@sound("block.crystal.ring", -20, 4, "Crystal rings")
+def _(R, v):
+    return ring(R, [("glass_a", pick(v, 1.5, 1.7, 1.35, 1.6), 0, 0.8), ("tiny_chimes_b", 1.0 + 0.05 * v, 0.03, 0.3)])
+
+
+@sound("block.crystal.hum", -21, 3, "Crystal hums")
+def _(R, v):
+    return space(R, shape(rec("sing_glass", 0.3 + 1.0 * v, 1.6, pick(v, 0.8, 0.9, 0.72)), [(0, 0), (0.25, 1), (1, 0)]), 1.2, 0.4, 5000)
+
+
+@sound("sky.star", -20, 4, "A star answers")
+def _(R, v):  # one clear note, very far and very near
+    p = pick(v, 1.0, 1.125, 1.25, 0.9)
+    return ring(R, [("crystal_bell", 1.3 * p, 0, 0.6), ("glass_b", 2.0 * p, 0.05, 0.4)], 2.4, 0.9, 9000)
+
+
+@sound("sky.catch", -18, 2, "The Veil catches you")
+def _(R, v):  # the fall is taken out of the air
+    return mix((rec("whoosh_long", 0.2, 1.4, 0.7, back=True, fade=(0.3, 0.2)), 0, 0.6), (shape(rec("sing_glass", 1.0 + v, 1.6, 0.6), [(0, 0), (0.4, 1), (1, 0)]), 0.3, 0.7))
+
+
+@sound("sky.gust", -22, 3, "Wind lifts")
+def _(R, v):
+    return shape(highpass(core("swish_c", 0.9, 0.55 + 0.08 * v), 120), [(0, 0), (0.35, 1), (1, 0)])
+
+
+@sound("block.hoard_crystal.form", -16, 1, "Hoard Crystal sets")
+def _(R, v):  # it draws in and closes
+    return mix((hits(R, "ice_a", 9, 0.09, 0.14, 0.8, 0.85), 0, 0.6), (ring(R, [("crystal_bell", 0.9, 0, 0.8), ("glass_c", 1.3, 0.03, 0.5)]), 0.62, 0.9))
+
+
+@sound("item.gravity_crystal.turn", -18, 2, "Gravity lets go")
+def _(R, v):  # up is somewhere else
+    return mix((rec("bowl_hit", 0, 1.2, [(0, 0.7), (1, 1.5)], fade=(0.01, 0.4)), 0, 0.7), (core("swoosh", 0.6, 0.7, back=True), 0.1, 0.4))
+
+
+@sound("item.gravity_crystal.release", -18, 2, "Gravity returns")
+def _(R, v):
+    return mix((rec("bowl_hit", 0, 1.2, [(0, 1.4), (1, 0.65)], fade=(0.01, 0.4)), 0, 0.7), (core("swoosh", 0.6, 0.6), 0.1, 0.4))
+
+
+@sound("item.drifting_eye.fly", -20, 3, "Drifting Eye flies")
+def _(R, v):
+    return mix((core("swish_a", 0.4, 0.7 + 0.06 * v), 0, 0.7), (hit("wet_glass", v, 0.4, 0.9), 0.02, 0.35), (hit("whispers", v, 0.5, 0.8, (0.05, 0.3)), 0.1, 0.25))
+
+
+@sound("item.void_mote.release", -21, 3, "Void Mote slips free")
+def _(R, v):
+    return ring(R, [("cork", 1.1, 0, 0.9), ("tiny_chimes_a", 1.2 + 0.06 * v, 0.08, 0.5)], 1.0, 0.4)
+
+
+@sound("item.swingline.throw", -20, 3, "Swingline flies")
+def _(R, v):
+    return mix((core("swish_b", 0.4, 0.9 + 0.07 * v), 0, 0.8), (hit("chain_small", 2 * v, 0.3, 0.9), 0.05, 0.3))
+
+
+@sound("item.swingline.catch", -18, 3, "Swingline catches")
+def _(R, v):
+    return mix((hit("anvil_b", 0, 0.25, 0.9 + 0.05 * v), 0, 0.45), (hit("chain_drop", 0, 0.4, 0.9), 0.02, 0.7), (hit("creak_a", v, 0.35, 1.2), 0.08, 0.3))
+
+
+@sound("item.swingline.reel", -20, 3, "Swingline reels in")
+def _(R, v):
+    return mix((hits(R, "chain_small", 7, 0.05, 0.1, 1.0), 0, 0.7), (core("swish_a", 0.4, 0.8, back=True), 0, 0.5))
+
+
+@sound("item.goat_horn.void_echo", -22, 3, "The void answers")
+def _(R, v):
+    return space(R, shape(lowpass(rec("howler", 0.1, 1.4, pick(v, 0.6, 0.54, 0.5)), 900), [(0, 0), (0.4, 1), (1, 0)]), 3.0, 1.0, 1200)
+
+
+@sound("item.overcharge.start", -14, 2, "Something wakes in the hand")
+def _(R, v):
+    return mix((rec("piano_rise", 0, 1.3, 0.6, fade=(0.05, 0.3)), 0, 0.5), (shape(rec("sing_glass", 1.0, 1.4, [(0, 0.5), (1, 1.1)]), [(0, 0), (0.8, 1), (1, 0)]), 0, 0.7), (rec("bowl_hit", 0, 1.0, 1.1), 0.9, 0.6))
+
+
+@sound("item.overcharge.end", -18, 2, "It falls quiet")
+def _(R, v):
+    return shape(mix((rec("sing_glass", 1.0, 1.4, [(0, 1.0), (1, 0.4)]), 0, 0.8), (rec("bowl_hit", 0, 1.0, 0.6), 0, 0.4)), [(0, 1), (1, 0)])
+
+
+@sound("void.slip", -15, 4, "Something slips through the void")
+def _(R, v):
+    return slip(R, v)
+
+
+# ---- wells and the First
+
+@sound("block.well.answer", -20, 4, "The well answers")
+def _(R, v):  # it takes what it was given, and something under it moves
+    return space(R, mix((rec("whispers", 0.2 + 0.4 * v, 0.9, 0.55, fade=(0.15, 0.4)), 0, 0.5), (hit("squelch", v, 0.4, 0.5), 0.05, 0.5), (shape(rec("bowl_low", 0.2, 1.8, pick(v, 1.0, 1.12, 0.9, 1.06)), [(0, 0), (0.2, 1), (1, 0)]), 0.1, 0.9)), 1.8, 0.5, 2500)
+
+
+@sound("block.sculk_catalyst.well_bloom", -18, 3, "Sculk drinks the well's XP")
+def _(R, v):
+    return space(R, mix((hits(R, "squelch", 4, 0.16, 0.3, 0.55), 0, 0.7), (rec("whispers", 0.3 * v, 1.2, 0.5, fade=(0.3, 0.5)), 0, 0.4), (rec("bowl_low", 0.2, 1.8, 0.85, fade=(0.3, 0.9)), 0.1, 0.6)), 1.6, 0.4, 2200)
+
+
+@sound("block.well.stir", -23, 4, "The well stirs")
+def _(R, v):
+    return mix((hits(R, "knuckles", 4, 0.09, 0.12, 0.6), 0, 0.6), (rec("whispers", 0.1 + 0.5 * v, 0.7, 0.6, fade=(0.1, 0.3)), 0, 0.5))
+
+
+@sound("well.swallow", -14, 1, "The well takes you")
+def _(R, v):  # down through it
+    return space(R, mix((core("big_gurgle", 2.6, 0.5), 0, 0.8), (rec("whoosh_long", 0.1, 1.6, 0.5, fade=(0.4, 0.4)), 0, 0.6), (rec("bowl_low", 0, 2.0, 0.6), 0.3, 0.6)), 2.0, 0.6, 1600)
+
+
+@sound("well.surface", -16, 2, "You come up through a well")
+def _(R, v):
+    return mix((rec("wet_catch", 0, None, 0.6), 0.1, 0.8), (rec("gasp_b", 0, 0.8, 0.6), 0.2, 0.35), (rec("bowl_mid", 0, 1.8, 0.8, fade=(0.02, 0.8)), 0.1, 0.5))
+
+
+@sound("well.pulse", -18, 2, "A well calls")
+def _(R, v):
+    return space(R, shape(mix((rec("bowl_low", 0.1, 2.0, 0.7 + 0.05 * v), 0, 1), (lowpass(rec("howler", 0.1, 1.5, 0.4), 500), 0.1, 0.4)), [(0, 0), (0.3, 1), (1, 0)]), 2.6, 0.8, 1400)
+
+
+@sound("block.first_liquid.spill", -20, 2, "It spreads and settles")
+def _(R, v):
+    return mix((rec("gurgle_pour", 0.1, 0.9, 0.6), 0, 0.8), (hit("squelch", v, 0.4, 0.45), 0.4, 0.6))
+
+
+@sound("first.bless", -19, 3, "The First give thanks")
+def _(R, v):  # the call's first three notes, on glass
+    n = pick(v, 1.0, 1.0, 0.89)
+    return ring(R, [("bowl_high", 0.75 * n, 0, 0.7), ("bowl_high", 1.12 * n, 0.22, 0.6), ("bowl_high", 1.0 * n, 0.46, 0.5)], 2.0, 0.6, 5000)
+
+
+@sound("first.mend", -18, 3, "The First mend it")
+def _(R, v):
+    return mix((hits(R, "stone_taps", 5, 0.11, 0.12, 0.55), 0, 0.7), (rec("bowl_mid", 0, 1.4, 1.0 + 0.05 * v, fade=(0.02, 0.7)), 0.5, 0.6))
+
+
+@sound("first.totem.hum", -24, 2, "Totem hums")
+def _(R, v):
+    return shape(rec("bowl_low", 0.3 + 0.3 * v, 2.4, 0.9), [(0, 0), (0.4, 1), (1, 0)])
+
+
+@sound("first.totem.end", -18, 1, "Totem falls silent")
+def _(R, v):
+    return mix((rec("bowl_mid", 0, 1.6, [(0, 0.9), (1, 0.55)], fade=(0.01, 0.8)), 0, 0.8), (hit("stones_c", 1, 0.35, 0.7), 0.05, 0.4))
+
+
+# ---- altars and the Respawn Anchor
+
+@sound("block.altar.bind", -14, 2, "Void binds to it")
+def _(R, v):  # pages of something that is not paper, then the weight of it
+    return space(R, mix((rec("whispers", 0.1 + 0.3 * v, 1.2, 0.5, back=True, fade=(0.3, 0.1)), 0, 0.5), (rec("sing_glass", 0.8, 1.2, [(0, 0.4), (1, 0.9)], fade=(0.3, 0.05)), 0, 0.5),
+                    (hit("stump_hit", 0, 0.4, 0.5), 1.05, 0.7), (rec("bowl_low", 0, 2.0, 0.8, fade=(0.01, 1.0)), 1.05, 0.9)), 2.0, 0.4, 3000)
+
+
+@sound("block.end_anchor.charge", -16, 3, "End Respawn Anchor charges")
+def _(R, v):
+    return mix((rec("bowl_mid", 0, 1.4, pick(v, 0.9, 1.0, 1.12), back=True, fade=(0.4, 0.02)), 0, 0.7), (hit("anvil_b", 0, 0.4, 0.5), 1.2, 0.4), (rec("bowl_mid", 0, 1.2, 1.2, fade=(0.005, 0.6)), 1.2, 0.6))
+
+
+@sound("block.end_anchor.mote", -18, 2, "End Respawn Anchor takes a mote")
+def _(R, v):
+    return mix((rec("sing_glass", 0.5 + 0.4 * v, 0.8, [(0, 0.8), (1, 1.1)], fade=(0.1, 0.2)), 0, 0.6), (rec("bowl_high", 0, 0.9, 0.9 + 0.1 * v, fade=(0.005, 0.5)), 0.5, 0.5))
+
+
+@sound("block.end_anchor.set", -16, 1, "Respawn point set")
+def _(R, v):
+    return ring(R, [("bowl_low", 0.9, 0, 0.9), ("bowl_mid", 0.9, 0.25, 0.6), ("bowl_high", 0.8, 0.5, 0.4)], 2.4, 0.5, 4000)
+
+
+@sound("block.end_anchor.ambient", -26, 3, "End Respawn Anchor hums")
+def _(R, v):
+    return shape(rec("bowl_low", 0.4 + 0.3 * v, 2.6, 0.7), [(0, 0), (0.45, 1), (1, 0)])
+
+
+@sound("block.end_anchor.deplete", -15, 1, "End Respawn Anchor dims")
+def _(R, v):
+    return mix((rec("bowl_mid", 0, 1.8, [(0, 0.8), (1, 0.4)], fade=(0.005, 0.9)), 0, 0.8), (hit("stump_hit", 0, 0.4, 0.45), 0, 0.6), (rec("long_breath", 0.2, 1.2, 0.5, fade=(0.1, 0.6)), 0.1, 0.3))
+
+
+# ---- gates, relays, the Lattice
+
+@sound("rift.travel", -13, 2, "Something passes through a Rift Gate")
+def _(R, v):
+    return mix((slip(R, v, 0.8, 0.7), 0, 0.9), (rec("bowl_hit", 0, 1.4, [(0, 0.5), (1, 0.8)]), 0.1, 0.5))
+
+
+@sound("rift.arrive", -14, 2, "A Rift Gate lets something out")
+def _(R, v):
+    return space(R, mix((rec("whoosh_long", 0.2, 1.0, 0.8, fade=(0.02, 0.6)), 0, 0.6), (rec("bowl_hit", 0, 1.6, 0.75, fade=(0.003, 0.9)), 0, 0.7)), 1.8, 0.5, 3000)
+
+
+@sound("rift.crack", -10, 2, "A Rift Gate cracks")
+def _(R, v):
+    return mix((knock("stump_hit", 0, 0.5, 0.45), 0, 0.9), (rec("window_break", 0, 1.4, 0.5), 0.02, 0.7), (rec("bowl_hit", 0, 1.6, 0.4), 0, 0.5), (scatter(R, "rock_bag", 7, 0.1, 0.2, 0.8), 0.3, 0.4))
+
+
+@sound("rift.unchain", -12, 1, "A Rift Gate's chains fall")
+def _(R, v):
+    return mix((rec("anvil_b", 0, None, 0.6), 0, 0.5), (rec("chain_drop", 0, None, 0.55), 0.05, 0.9), (hits(R, "chain_ground", 5, 0.17, 0.3, 0.7), 0.4, 0.6))
+
+
+@sound("rift.place", -14, 1, "Rift Gate stands")
+def _(R, v):
+    return ring(R, [("stump_hit", 0.45, 0, 0.9), ("bowl_hit", 0.55, 0.02, 0.6), ("bowl_low", 0.8, 0.1, 0.5)], 2.0, 0.4, 2500)
+
+
+@sound("rift.tune", -17, 2, "Rift Gate finds its note")
+def _(R, v):  # two bowls that do not agree, and then do
+    return mix((rec("bowl_mid", 0.0, 1.8, [(0, 0.92), (0.7, 1.0), (1, 1.0)], fade=(0.02, 0.8)), 0, 0.7), (rec("bowl_mid", 0.0, 1.8, 1.0, fade=(0.02, 0.8)), 0.05, 0.6))
+
+
+@sound("rift.wake", -16, 1, "Rift Gate wakes")
+def _(R, v):
+    return ring(R, [("bowl_low", 1.0, 0, 0.8), ("bowl_mid", 1.0, 0.15, 0.6), ("glass_b", 1.0, 0.35, 0.3)], 2.4, 0.6, 5000)
+
+
+@sound("rift.recall", -17, 2, "Drawn back")
+def _(R, v):
+    return slip(R, v, 0.7, 0.85)
+
+
+@sound("rift.sever", -18, 2, "A thread is cut")
+def _(R, v):
+    return mix((hit("wine_knock", 0, 0.3, 1.3), 0, 0.6), (rec("cloth_rip", 0.6 + v, 0.3, 0.8), 0.02, 0.5), (rec("sing_glass", 1.0, 0.9, [(0, 1.0), (1, 0.5)], fade=(0.01, 0.5)), 0.05, 0.5))
+
+
+@sound("block.ender_relay.open", -20, 2, "Ender Relay opens")
+def _(R, v):
+    return mix((rec("rock_scrape", 0.3, 0.6, 0.6), 0, 0.6), (rec("bowl_mid", 0, 1.0, 1.1 + 0.05 * v, fade=(0.05, 0.5)), 0.1, 0.6))
+
+
+@sound("block.ender_relay.close", -20, 2, "Ender Relay closes")
+def _(R, v):
+    return mix((rec("rock_scrape", 0.3, 0.5, 0.55, back=True), 0, 0.5), (hit("stump_hit", 0, 0.25, 0.6), 0.55, 0.8), (rec("bowl_mid", 0, 0.8, 0.85, fade=(0.01, 0.5)), 0.55, 0.35))
+
+
+@sound("block.threshold_frame.light", -11, 1, "A way opens")
+def _(R, v):  # heard a long way off, once
+    return space(R, mix((rec("bowl_low", 0, 2.6, 0.6, fade=(0.01, 1.2)), 0.5, 0.9), (rec("thunder_low", 0.5, 2.6, 0.7, fade=(0.5, 1.2)), 0, 0.5), (rec("sing_glass", 0.5, 2.0, [(0, 0.35), (1, 0.8)], fade=(0.4, 0.5)), 0, 0.5)), 3.0, 0.6, 2500)
+
+
+@sound("lattice.rush", -22, 2, "The road rushes by")
+def _(R, v):
+    return shape(mix((rec("whoosh_long", 0.1, 1.5, 0.8), 0, 0.7), (rec("sing_glass", 0.6 + v, 1.8, 0.7), 0, 0.5)), [(0, 0), (0.5, 1), (1, 0)])
+
+
+@sound("lattice.turn", -17, 1, "The road turns aside")
+def _(R, v):
+    return ring(R, [("bowl_high", 0.8, 0, 0.6), ("bowl_high", 1.2, 0.15, 0.6)], 2.4, 0.9, 7000)
+
+
+@sound("lattice.let_go", -21, 1, "The road loosens")
+def _(R, v):
+    return ring(R, [("glass_b", 1.4, 0, 0.8)], 1.6, 0.7, 7000)
+
+
+@sound("lattice.cold", -31, 2, "A single cold tone")
+def _(R, v):
+    return space(R, shape(rec("sing_glass", 0.6 + v, 2.4, 0.42), [(0, 0), (0.4, 1), (1, 0)]), 3.0, 1.0, 1600)
+
+
+# ---- chains
+
+@sound("block.chain.rattle", -18, 5, "Chains rattle")
+def _(R, v):
+    return mix((hits(R, "chain_ground", 3, 0.13, 0.28, 0.75), 0, 0.8), (hit("chain_down", v, 0.25, 0.7), 0.03, 0.6))
+
+
+@sound("block.chain.snap", -11, 3, "A chain breaks")
+def _(R, v):
+    return mix((hit("anvil_b", 0, 0.5, 0.65 + 0.06 * v), 0, 0.8), (rec("chain_drop", 0, None, 0.6), 0.04, 0.9), (hits(R, "chain_ground", 3, 0.16, 0.3, 0.7), 0.35, 0.4))
+
+
+@sound("block.chain_anchor.fire", -11, 2, "Chain Anchor fires")
+def _(R, v):
+    return mix((hit("stump_hit", 0, 0.4, 0.5), 0, 0.9), (rec("anvil_b", 0, None, 0.5), 0, 0.6), (hits(R, "chain_small", 8, 0.045, 0.12, 0.75), 0.05, 0.6))
+
+
+@sound("block.chain_anchor.ready", -19, 1, "Chain Anchor is ready")
+def _(R, v):
+    return mix((hits(R, "chain_down", 4, 0.1, 0.14, 0.7), 0, 0.6), (hit("anvil_b", 0, 0.5, 0.8), 0.42, 0.5))
+
+
+@sound("domain.grounded", -10, 2, "A chain drags you down")
+def _(R, v):
+    return mix((rec("chain_drop", 0, None, 0.42), 0, 0.9), (hit("anvil_b", 0, 0.6, 0.4), 0.03, 0.7), (hit("stump_hit", 0, 0.5, 0.35), 0.03, 0.7), (hits(R, "chain_ground", 6, 0.12, 0.3, 0.55), 0.2, 0.5))
+
+
+# ---- growing things
+
+@sound("block.chorus.pick", -22, 4, "Chorus is picked")
+def _(R, v):
+    return mix((hit("celery", 0, 0.2, 1.0 + 0.05 * v), 0, 0.7), (hit("leaves_crumple", 3 * v, 0.2, 1.1), 0.02, 0.6))
+
+
+@sound("block.chorus.grow", -22, 4, "Chorus grows")
+def _(R, v):  # stems stretch, and a joint lets go
+    return mix((hit("creak_b", v, 0.7, 1.1, (0.05, 0.2)), 0, 0.6), (hit("leaves_crumple", 2 * v + 1, 0.3, 0.8), 0.1, 0.4), (hit("marimba_c", 0, 0.4, 0.8 + 0.06 * v), 0.4, 0.5))
+
+
+@sound("block.chorus.wither", -20, 3, "Chorus withers")
+def _(R, v):
+    return mix((hits(R, "branch_break", 5, 0.09, 0.14, 0.7), 0, 0.7), (rec("leaf_pile", 0.2, 0.8, 0.6), 0.1, 0.6), (rec("dying_breath", 0.1, 0.9, 0.6, fade=(0.1, 0.5)), 0.1, 0.25))
+
+
+@sound("block.breathbloom.open", -24, 3, "Breathbloom opens")
+def _(R, v):
+    return mix((hit("wet_cloth", 3 * v, 0.35, 0.7), 0, 0.5), (rec("gasp_a", 0, 0.8, 0.6, fade=(0.15, 0.4)), 0.05, 0.4), (rec("glass_a", 0, 1.0, 1.0 + 0.1 * v, fade=(0.05, 0.6)), 0.15, 0.3))
+
+
+@sound("block.breathbloom.give", -25, 3, "Breathbloom lets it go")
+def _(R, v):
+    return ring(R, [("bubble_a", 0.9, 0, 0.5), ("tiny_chimes_a", 0.9 + 0.08 * v, 0.05, 0.6)], 1.2, 0.4)
+
+
+@sound("block.heartvein.pulse", -19, 2, "Heartvein gives")
+def _(R, v):
+    return mix((lowpass(hit("pipe_thump", v, 0.4, 0.6), 400), 0, 1), (hit("meat", 4 * v, 0.3, 0.6), 0.02, 0.4), (rec("bowl_mid", 0, 1.2, 0.7, fade=(0.05, 0.7)), 0.05, 0.4))
+
+
+@sound("block.spore_puff.burst", -18, 3, "Spore Puff bursts")
+def _(R, v):
+    return mix((hit("foam_cup", 4 * v, 0.2, 0.6), 0, 0.8), (highpass(rec(pick(v, "spray_a", "spray_b", "spray_c"), 0, 0.35, 0.6), 200), 0.02, 0.6))
+
+
+@sound("item.spore_clump.squash", -21, 3, "Something soft gives")
+def _(R, v):
+    return mix((hit("slime", v, 0.3, 0.8), 0, 0.8), (hit("foam_cup", 3 * v, 0.2, 0.6), 0, 0.4))
+
+
+@sound("block.nest.harvest", -20, 3, "Nest is cut open")
+def _(R, v):
+    return mix((hits(R, "straw", 6, 0.05, 0.12, 0.75), 0, 0.7), (hit("cloth_rip", 4 * v, 0.25, 0.8), 0.08, 0.5))
+
+
+@sound("block.moth_roost.scatter", -20, 3, "Moths take off")
+def _(R, v):
+    return mix((rec("moth_wings", 0.1, 1.0, 1.0 + 0.1 * v, fade=(0.02, 0.5)), 0, 0.8), (rec("pigeon_wings", 0, 0.7, 1.4, fade=(0.02, 0.4)), 0.05, 0.25))
+
+
+for _part, _p in (("open", 1.0), ("close", 0.85)):
+    @sound(f"block.chorus_wood.{_part}", -20, 3, f"Chorus wood {_part}s")
+    def _(R, v, part=_part, p=_p):
+        creak, knock = (hit("creak_b", v, 0.35, 1.3 * p), 0, 0.45), (hit("wood_knock", 2 * v, 0.2, 0.75 * p), 0.02 if part == "open" else 0.28, 0.9)
+        return mix(creak, knock, (hit("marimba_a", 0, 0.3, 0.6 * p), knock[1], 0.25))
+
+
+@sound("block.chorus_wood.click", -26, 2, "Click")
+def _(R, v):
+    return mix((hit("wood_tap", v, 0.1, 1.5), 0, 0.8), (hit("marimba_b", 0, 0.12, 1.1), 0, 0.3))
+
+
+# ---- coral, shells, frames, and what fails
+
+@sound("block.domain_coral.wake", -18, 3, "Coral wakes")
+def _(R, v):
+    return mix((core("big_gurgle", 0.6, 1.3 + 0.1 * v), 0, 0.5), (rec("bowl_high", 0, 1.0, 0.8 + 0.08 * v, back=True, fade=(0.3, 0.05)), 0, 0.5))
+
+
+@sound("block.domain_coral.refuse", -22, 2, "Coral takes nothing")
+def _(R, v):
+    return mix((scatter(R, "rock_bag", 4, 0.05, 0.09, 1.3), 0, 0.5), (hit("wood_tap", v, 0.12, 0.8), 0, 0.6))
+
+
+@sound("void.fizzle", -19, 2, "The void lets go")
+def _(R, v):
+    return mix((core("swoosh", 0.4, 0.8 + 0.08 * v), 0, 0.6), (rec("long_breath", 0.2 + 0.2 * v, 0.7, 0.8, fade=(0.02, 0.5)), 0.05, 0.6))
+
+
+@sound("block.shell.shed", -16, 2, "A shell comes loose")
+def _(R, v):
+    return mix((knock("stump_hit", 0, 0.3, 0.8 + 0.08 * v), 0, 0.7), (knock("step_tile", v, 0.25, 0.6), 0.0, 0.5), (knock("step_tile", v + 1, 0.2, 0.7), 0.28, 0.4))
+
+
+@sound("block.threshold_frame.eye", -17, 2, "An eye settles in its socket")
+def _(R, v):
+    return mix((knock("step_tile", v, 0.2, 0.7), 0, 0.6), (rec("bowl_mid", 0, 1.3, 0.9 + 0.08 * v, fade=(0.005, 0.8)), 0.04, 0.6))
+
+
+# ---- vaults, trials and what guards them
+
+@sound("block.vault.refuse", -18, 3, "Vault refuses")
+def _(R, v):
+    return mix((hit("anvil_b", 0, 0.3, 0.5), 0, 0.5), (hit("stump_hit", 0, 0.25, 0.6), 0, 0.8), (hit("stump_hit", 0, 0.25, 0.55), 0.16, 0.6))
+
+
+@sound("block.vault.open", -15, 2, "Vault opens")
+def _(R, v):
+    return mix((rec("rock_scrape", 0.2, 0.9, 0.5), 0, 0.7), (rec("metal_creak", 0.1, 0.9, 0.6 + 0.05 * v), 0.05, 0.3), (hit("anvil_b", 0, 0.6, 0.42), 0.95, 0.7), (rec("bowl_low", 0, 1.6, 1.0, fade=(0.02, 0.9)), 1.0, 0.5))
+
+
+@sound("block.vault.give", -19, 3, "Vault gives something up")
+def _(R, v):
+    return mix((hit("cork", 0, 0.15, 0.7), 0, 0.6), (rec("bowl_high", 0, 1.0, 0.9 + 0.1 * v, fade=(0.003, 0.6)), 0.02, 0.5))
+
+
+@sound("block.trial_core.wake", -13, 1, "Trial Core wakes")
+def _(R, v):
+    return space(R, mix((rec("rock_scrape", 0.2, 1.0, 0.45), 0, 0.5), (rec("bowl_low", 0, 2.0, [(0, 0.6), (1, 0.9)], fade=(0.1, 0.8)), 0.1, 0.8), (hit("stump_hit", 0, 0.5, 0.4), 0.9, 0.9)), 1.6, 0.4, 2500)
+
+
+@sound("block.trial_core.wake_keyed", -11, 1, "Trial Core wakes in earnest")
+def _(R, v):
+    return space(R, mix((rec("rock_scrape", 0.2, 1.0, 0.4), 0, 0.5), (rec("bowl_low", 0, 2.4, [(0, 0.5), (1, 0.75)], fade=(0.1, 0.8)), 0.1, 0.8), (rec("low_growl", 0.1, 1.4, 0.5, fade=(0.3, 0.5)), 0.2, 0.4), (hit("stump_hit", 0, 0.6, 0.32), 0.9, 0.9), (hit("stump_hit", 0, 0.6, 0.32), 1.3, 0.8)), 2.0, 0.5, 2000)
+
+
+@sound("block.trial_core.tick", -20, 2, "Trial Core counts down")
+def _(R, v):
+    return mix((hit("stone_taps", v, 0.12, 0.6), 0, 0.4), (hit("wood_tap", v, 0.12, 1.1), 0, 0.9))
+
+
+@sound("block.trial_core.wave", -15, 1, "The next wave gathers")
+def _(R, v):
+    return mix((rec("bowl_mid", 0, 1.4, 0.6, back=True, fade=(0.5, 0.02)), 0, 0.7), (hit("stump_hit", 0, 0.4, 0.45), 1.35, 0.9))
+
+
+@sound("block.trial_core.cleared", -13, 1, "Trial Core yields")
+def _(R, v):
+    return ring(R, [("bowl_low", 1.0, 0, 0.8), ("bowl_mid", 1.0, 0.18, 0.7), ("bowl_high", 0.75, 0.36, 0.6), ("bowl_high", 1.0, 0.54, 0.5)], 2.4, 0.5, 6000)
+
+
+@sound("block.trial_core.close", -15, 1, "Trial Core shuts")
+def _(R, v):
+    return mix((rec("rock_scrape", 0.2, 0.9, 0.5, back=True), 0, 0.6), (hit("anvil_b", 0, 0.5, 0.4), 0.9, 0.5), (hit("stump_hit", 0, 0.5, 0.42), 0.9, 0.9))
+
+
+@sound("block.trial_core.summon", -17, 3, "Something arrives")
+def _(R, v):
+    return slip(R, v, 0.45, 0.65)
+
+
+@sound("block.trial_core.arrivals", -17, 2, "Something is on its way")
+def _(R, v):  # low and rolling, so it is never taken for a trap's rising warning
+    return space(R, mix((hit("stump_hit", 0, 0.5, 0.36), 0, 0.8), (hit("stump_hit", 0, 0.5, 0.36), 0.34, 0.9), (rec("low_growl", 0.2 + 0.3 * v, 1.0, 0.5, fade=(0.3, 0.4)), 0.2, 0.4)), 1.2, 0.4, 1500)
+
+
+@sound("block.trial_core.lead_down", -14, 1, "The rest lose heart")
+def _(R, v):  # a heavy fall, then the bowl sinks
+    return mix((hit("stump_hit", 0, 0.5, 0.4), 0, 0.9), (scatter(R, "rock_bag", 4, 0.08, 0.14, 0.8), 0.08, 0.3), (rec("bowl_mid", 0, 1.8, [(0, 0.85), (1, 0.6)], fade=(0.01, 0.9)), 0.1, 0.7))
+
+
+@sound("block.hazard.arm", -16, 3, "Something is about to happen")
+def _(R, v):  # a rising warning, always the same shape, so it can be learned
+    return mix((rec("sing_glass", 0.5 + 0.5 * v, 1.0, [(0, 0.6), (1, 1.5)], fade=(0.02, 0.08)), 0, 0.7), (hits(R, "stone_taps", 6, 0.12, 0.1, 0.7, 0.8), 0, 0.5))
+
+
+@sound("block.hazard.lift", -17, 2, "The floor pushes")
+def _(R, v):
+    return mix((rec("whoosh_long", 0.3, 0.8, 1.0 + 0.08 * v, fade=(0.02, 0.4)), 0, 0.8), (rec("bowl_hit", 0, 0.7, [(0, 0.8), (1, 1.4)]), 0, 0.4))
+
+
+@sound("block.hazard.crumble", -16, 3, "Stone comes loose overhead")
+def _(R, v):
+    return mix((rec("rock_scrape", 0.3, 0.7, 0.6), 0, 0.6), (scatter(R, "rock_bag", 7, 0.07, 0.16, 0.9), 0.1, 0.7), (scatter(R, "stump_hit", 3, 0.16, 0.12, 0.9), 0.15, 0.4))
+
+
+@sound("block.hazard.slam", -11, 3, "Stone slams down")
+def _(R, v):
+    return mix((hit("stump_hit", 0, 0.5, 0.38 + 0.03 * v), 0, 1), (knock("step_cave", v, 0.4, 0.6), 0, 0.7), (knock("concrete_fist", v, 0.3, 0.6), 0, 0.4), (scatter(R, "rock_bag", 6, 0.06, 0.16, 0.8), 0.06, 0.3))
+
+
+@sound("block.hazard.gust", -14, 3, "A blast of air")
+def _(R, v):
+    return mix((hit("stump_hit", 0, 0.3, 0.5), 0, 0.5), (highpass(core("swoosh", 0.6, 0.6 + 0.06 * v), 100), 0, 1), (rec("spray_b", 0, 0.4, 0.45), 0.02, 0.3))
+
+
+@sound("weather.strike", -9, 3, "Lightning strikes close by")
+def _(R, v):  # the crack on the ground, not the thunder
+    return mix((rec("branch_break", pick(v, 0.4, 1.5, 2.1), 0.3, 0.5), 0, 0.6), (hit("stump_hit", 0, 0.5, 0.35), 0, 0.9), (rec("window_break", 0, 0.7, 0.7), 0.01, 0.4), (lowpass(rec("thunder_a", 0.2, 1.8, 0.9, fade=(0.005, 0.9)), 1500), 0.02, 0.8))
 
 
 # ----------------------------------------------------------------

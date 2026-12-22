@@ -49,7 +49,7 @@ ICONS = {
  'debris':'item:minecraft:ancient_debris', 'diamond':'v:item/diamond', 'draconic-compass':'m:item/draconic_compass_00',
  'dragon-egg':'item:minecraft:dragon_egg', 'dragon-head':'crop:v:entity/enderdragon/dragon:128,46,16,16',
  'dragon-heart':'item:endoverhaul:dragon_heart', 'dragon-scale':'v:item/phantom_membrane',
- 'drift-crystal':'m:block/drift_crystal', 'driftberries':'m:item/driftberries', 'drifting-eye':'m:item/drifting_ender_eye',
+ 'drift-crystal':'m:item/drift_crystal', 'driftberries':'m:item/driftberries', 'drifting-eye':'m:item/drifting_ender_eye',
  'echo-shard':'v:item/echo_shard', 'en-bell':'v:item/bell', 'en-compass':'v:item/compass_00', 'en-drifting':'potion:9fe3f0',
  'en-fragment':'m:item/architectural_fragment', 'en-lodestone':'item:minecraft:lodestone', 'en-weight':'potion:4e3f66',
  'end-compass':'v:item/compass_00', 'end-crystal':'v:item/end_crystal', 'end-furnace':'item:endoverhaul:end_furnace',
