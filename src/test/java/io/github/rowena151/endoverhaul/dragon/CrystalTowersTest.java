@@ -68,4 +68,16 @@ class CrystalTowersTest {
         assertArrayEquals(new int[] {0, 3}, g[0]);
         assertArrayEquals(new int[] {0, -3}, g[1]);
     }
+
+    @Test
+    void aBeamEndsAtItsLandingOrACoastShort() {
+        for (int rise = 4; rise <= 60; rise++) {
+            int n = CrystalTowers.beamSteps(1, rise, 4, 15, 4);
+            assertTrue(n > 0, "no beam for a rise to " + rise);
+            int end = 1 + n * 4;
+            assertTrue(end <= rise + 1 && rise - end <= 4, "a beam to " + rise + " ends at " + end);
+        }
+        assertEquals(0, CrystalTowers.beamSteps(1, 2, 4, 15, 4), "a beam with nothing to climb");
+        assertEquals(0, CrystalTowers.beamSteps(1, 80, 4, 15, 4), "a beam that strands its rider");
+    }
 }

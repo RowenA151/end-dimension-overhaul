@@ -126,6 +126,7 @@ public final class EndInfo {
             "chorus_door",
             "chorus_fence",
             "chorus_fence_gate",
+            "chorus_ladder",
             "chorus_planks",
             "chorus_pressure_plate",
             "chorus_slab",
