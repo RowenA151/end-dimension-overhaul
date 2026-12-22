@@ -157,7 +157,7 @@ Config `mobUses`; tests `MobUsesGameTests`; films `scripts/film.sh uses meet-nos
 | Knucklebone | hoards bones and marrow | the hoard fits the biome where it filled up (biome tags `knucklebone_hoards_sea`, `_nether`, `_overworld`) |
 | Tear Frog | Endermites, tiny Tear Cubes, small Drifters | Silverfish (experience), the smallest Magma Cubes (a Void Froglight) |
 | Shellless Shulker | hunts, sheds nothing | a Shulker Shell used on it makes it a Shulker again, to stay |
-| Skyray, Moonfish, Skylance | a school carries a glider in the sky biomes | a Lead holds one (`skyfishTakeLeads`). It swims by its holder, and where it is let go it makes a patch of air (`skyfishKeptPatch`, 12) over the spot. Three of a kind there carry gliders as any school does: a launch place over a base. Still no flight that follows you |
+| Skyray, Moonfish, Skylance, Gloamfish | a school carries a glider in the sky biomes (Gloamfish slow a fall in the deep void) | a Lead holds one (`skyfishTakeLeads`). It swims by its holder, and where it is let go it makes a patch of air (`skyfishKeptPatch`, 12) over the spot. Three of a kind there carry gliders as any school does: a launch place over a base. On the lead they carry nobody, so there is still no flight that follows you |
 | Deepwisp | throws swimmers out of the Hanging Waters | a small one (`deepwispBucketSize`, 1.1) fits in a Water Bucket: a way up out of a pool, or a moat that stings |
 | Seam Crawler | String | sprawled after a missed pounce, Shears take a Cobweb off it, once per `crawlerWebTicks` (6000) |
 | Chime Crawler | grows buds on Amethyst Blocks | the same on any Amethyst Block it walks: name one and it is a slow amethyst farm |

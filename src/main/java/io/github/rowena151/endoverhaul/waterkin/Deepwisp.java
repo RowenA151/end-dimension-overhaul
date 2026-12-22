@@ -191,7 +191,8 @@ public class Deepwisp extends WaterKin {
     public void loadFromBucketTag(net.minecraft.nbt.CompoundTag tag) {
         super.loadFromBucketTag(tag);
         var size = getAttribute(Attributes.SCALE);
-        if (size != null && tag.contains("Size")) size.setBaseValue(tag.getDouble("Size"));
+        // a bucket nobody filled holds one that fits
+        if (size != null) size.setBaseValue(tag.contains("Size") ? tag.getDouble("Size") : Math.min(size.getBaseValue(), Math.max(0.8, MobUsesConfig.wispBucketSize())));
     }
 
     /** No two the same size. */

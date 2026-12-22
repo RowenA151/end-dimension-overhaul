@@ -296,9 +296,9 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         return school == null ? 0 : school.size();
     }
 
-    /** A fish with no school (from an egg, /summon or a save) joins one of its kind near it, or starts one where it is. */
+    /** A fish with no school (from an egg, a lead, /summon or a save) joins one of its kind near it, or starts one where it is. A kept one joins only kept ones: a wild school would take it off to its own patch, and then be gone. */
     private School findSchool(ServerLevel level) {
-        for (Skyfish f : level.getEntitiesOfClass(Skyfish.class, getBoundingBox().inflate(16), f -> f != this && f.species == species && f.school != null && !f.school.migrates()))
+        for (Skyfish f : level.getEntitiesOfClass(Skyfish.class, getBoundingBox().inflate(16), f -> f != this && f.species == species && (!isPersistenceRequired() || f.isPersistenceRequired()) && f.school != null && !f.school.migrates()))
             if (f.school.size() < SCHOOL_MAX && (home == null || home.holds(f.school.home().center()))) return f.school;
         SkyFlyersConfig.Spawns s = species.spawns();
         SkyHome h = home != null ? home : SkyHome.at(position(), s.radius(), s.height());
@@ -359,9 +359,12 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     /** On a lead it leaves its school and swims by whoever holds it, faster the farther behind it is. Its next patch is wherever it is let go. */
     private void led(ServerLevel level) {
         var holder = getLeashHolder();
-        if (holder == null) return;
         if (school != null) school.leave(this);
         school = null;
+        if (holder == null || holder.level() != level) { // gone through a portal without it: it waits
+            setDeltaMovement(getDeltaMovement().scale(0.8));
+            return;
+        }
         // several on leads spread out round their holder; its patch hangs over the place, clear of the ground
         double high = MobUsesConfig.keptPatch() * 0.4;
         home = SkyHome.at(holder.position().add(0, high + 2, 0), MobUsesConfig.keptPatch(), high);
@@ -564,13 +567,17 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        if (home != null) tag.put("SkyHome", home.save());
+        if (home != null) {
+            tag.put("SkyHome", home.save());
+            tag.putString("SkyHomeIn", level().dimension().location().toString());
+        }
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains("SkyHome")) home = SkyHome.load(tag.getCompound("SkyHome"));
+        // through a portal it is this same tag in another world, where its old patch means nothing
+        if (tag.contains("SkyHome") && (!tag.contains("SkyHomeIn") || tag.getString("SkyHomeIn").equals(level().dimension().location().toString()))) home = SkyHome.load(tag.getCompound("SkyHome"));
     }
 
     // ---- sounds ----

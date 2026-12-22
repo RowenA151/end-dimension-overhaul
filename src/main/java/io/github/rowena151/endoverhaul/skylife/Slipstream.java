@@ -74,10 +74,10 @@ public final class Slipstream {
         return p.hasEffect(effect) ? SkyFlyersConfig.draftFish() : by(p, kind);
     }
 
-    /** How many fish of a kind are close enough to {@code p} to carry them. */
+    /** How many fish of a kind are close enough to {@code p} to carry them. One on a lead carries nobody: a school has a place, it isn't taken along. */
     public static int by(Player p, Skyfish.Species kind) {
         double r = SkyFlyersConfig.draftRange();
-        return p.level().getEntitiesOfClass(Skyfish.class, p.getBoundingBox().inflate(r), f -> f.species() == kind && f.isAlive() && f.distanceToSqr(p) <= r * r).size();
+        return p.level().getEntitiesOfClass(Skyfish.class, p.getBoundingBox().inflate(r), f -> f.species() == kind && f.isAlive() && f.getLeashHolder() == null && f.distanceToSqr(p) <= r * r).size();
     }
 
     // ---- the deep void ----

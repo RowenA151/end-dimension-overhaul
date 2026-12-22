@@ -18,6 +18,7 @@ import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import io.github.rowena151.endoverhaul.registry.ModWaterKin;
 import io.github.rowena151.endoverhaul.shellless.ShelllessShulker;
 import io.github.rowena151.endoverhaul.skylife.Skyfish;
+import io.github.rowena151.endoverhaul.skylife.Slipstream;
 import io.github.rowena151.endoverhaul.waterkin.Bellfish;
 import io.github.rowena151.endoverhaul.waterkin.Deepwisp;
 import io.github.rowena151.endoverhaul.waterkin.Reedlance;
@@ -211,14 +212,20 @@ public class MobUsesGameTests {
             h.setBlock(new BlockPos(x, y, z), y == 0 || x == 0 || z == 0 || x == 4 || z == 4 ? Blocks.GLASS : Blocks.WATER);
         Reedlance r = h.spawn(ModWaterKin.REEDLANCE.get(), new Vec3(1.7, 2, 1.7));
         r.setPersistenceRequired();
-        Entity[] cod = {wild(h, EntityType.COD, new Vec3(3.2, 2, 3.2))};
+        // nobody's, or it is no prey; but a wild one would despawn whenever the only players are other tests', far off
+        var cod = new net.minecraft.world.entity.animal.Cod(EntityType.COD, h.getLevel()) {
+            @Override
+            public boolean removeWhenFarAway(double distance) {
+                return false;
+            }
+        };
+        cod.moveTo(h.absoluteVec(new Vec3(3.2, 2, 3.2)));
+        h.getLevel().addFreshEntity(cod);
         h.onEachTick(() -> {
-            // a wild cod despawns when the nearest player is another test's, far off
-            if (cod[0].getRemovalReason() == Entity.RemovalReason.DISCARDED) cod[0] = wild(h, EntityType.COD, new Vec3(3.2, 2, 3.2));
-            if (r.state() == Reedlance.SWIMS && cod[0].isAlive() && r.tickCount % 20 == 0) r.hunt(h.getLevel());
+            if (r.state() == Reedlance.SWIMS && cod.isAlive() && r.tickCount % 20 == 0) r.hunt(h.getLevel());
         });
         h.succeedWhen(() -> {
-            h.assertFalse(cod[0].isAlive(), "the cod is alive");
+            h.assertFalse(cod.isAlive(), "the cod is alive");
             h.assertTrue(!h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds().inflate(2), i -> i.getItem().is(Items.COD) || i.getItem().is(Items.BONE_MEAL)).isEmpty(), "it left nothing");
             r.discard();
         });
@@ -349,8 +356,16 @@ public class MobUsesGameTests {
         h.runAfterDelay(60, () -> {
             for (Skyfish f : fish) {
                 h.assertTrue(f.isLeashed() && f.distanceTo(p) < 6, "a led one is " + f.distanceTo(p) + " blocks off, on its lead: " + f.isLeashed());
+                h.assertTrue(Slipstream.by(p, Skyfish.Species.MOONFISH) == 0, "led ones carry their holder");
                 f.dropLeash(true, false);
+                var tag = f.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+                Skyfish through = ModSkyfish.MOONFISH.get().create(h.getLevel().getServer().getLevel(net.minecraft.world.level.Level.END));
+                through.load(tag);
+                h.assertTrue(f.home() != null && through.home() == null, "through a portal it still has its patch at " + through.home());
+                f.setLeashedTo(p, true);
             }
+            fish.forEach(f -> f.dropLeash(true, false));
+            h.assertTrue(Slipstream.by(p, Skyfish.Species.MOONFISH) == 3, "let go, they are no school");
         });
         h.runAfterDelay(120, () -> {
             for (Skyfish f : fish) {
