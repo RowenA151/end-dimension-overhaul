@@ -145,7 +145,8 @@ public final class Starveil {
         float alpha = (float) SkyConfig.veilOpacityBelow();
         // inside the band the fog does the hiding; over it, renderOver draws the cloud sea
         if (alpha <= 0.001 || cam.y > SkyConfig.veilBottom()) return;
-        float fogStart = RenderSystem.getShaderFogStart(), fogEnd = Math.max(fogStart + 1, RenderSystem.getShaderFogEnd());
+        FogReach planes = FogReach.now();
+        float fogStart = planes.start(), fogEnd = planes.end();
         float[] fog = RenderSystem.getShaderFogColor();
         float reach = Math.max(fogEnd * 1.15F, 64);
         float y = (float) (veil - cam.y);
@@ -174,7 +175,8 @@ public final class Starveil {
                 sh.vert(wx + cell, wz + cell);
                 sh.vert(wx, wz + cell);
             }
-        BufferUploader.drawWithShader(b.buildOrThrow());
+        var mesh = b.build();
+        if (mesh != null) BufferUploader.drawWithShader(mesh);
         RenderSystem.depthMask(true);
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();

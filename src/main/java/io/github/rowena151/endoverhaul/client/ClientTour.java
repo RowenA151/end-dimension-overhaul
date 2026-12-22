@@ -210,6 +210,11 @@ public final class ClientTour {
     /** Run on the server thread every tick of the current stop (set by its action), as a player tracking something would. */
     private static volatile Runnable perTick;
 
+    /** For a stop's action: run {@code r} on the server thread every tick until the next stop. */
+    static void eachTick(Runnable r) {
+        perTick = r;
+    }
+
     private static void run(Minecraft mc, Stop s) {
         perTick = null;
         EndOverhaul.LOGGER.info("TOUR stop {}: {}", s.name(), s.commands());
@@ -1297,6 +1302,7 @@ public final class ClientTour {
         if (has(onlys, "trial")) TrialTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Trial Core and Vault looks
         if (has(onlys, "guide")) GuideTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the guide book and creative tabs
         if (has(onlys, "maps")) MapTour.stops(ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: portal icons in the map mods
+        if (has(onlys, "distant")) DistantTour.stops(server, first(onlys, "distant"), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: Distant Horizons and C2ME
         if (has(onlys, "v1j")) TerrainTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (all || has(onlys, "dead")) deadStops(mc, server);
         if (all || has(onlys, "lattice")) latticeStops(mc, server);

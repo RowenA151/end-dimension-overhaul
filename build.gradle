@@ -254,6 +254,10 @@ dependencies {
     // world gen under its parallel chunk system (runSmokeTest -PwithC2me). No API use. Pinned by Modrinth version id
     // (0.4.0-alpha.0.124+1.21.1); its config lands in run*/config/c2me.toml on the first run.
     if (project.hasProperty('withC2me')) localRuntime "maven.modrinth:c2me-neoforge:VACgDPOc"
+    // -PwithDh: Distant Horizons (mod id distanthorizons) in the client dev runs, to check its distant generator, which runs
+    // our world gen on its own threads and in its own region (scripts/dh-check.sh, with -PwithC2me for the pair). No API
+    // use. Pinned by Modrinth version id (3.4.1-1.21.1).
+    if (project.hasProperty('withDh')) localRuntime "maven.modrinth:distanthorizons:BoqqUsRP"
     // Entity Texture Features (optional, client): the bundled mob-variant pack (resourcepacks/etf_variants) and one
     // bridge (compat/EtfGlowLayer) that draws ETF's emissive _e layers on our GeckoLib mobs, which ETF only does for
     // vanilla models. -PwithEtf puts it in the dev runs (runClient/runTourClient to see the variants). Pinned by
