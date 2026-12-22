@@ -65,7 +65,7 @@ public final class SkyGround {
         return level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) > SkyConfig.groundCeiling() + 1 && isEnd(level);
     }
 
-    /** Whether End column (x, z) lies in a Halo, where a landing may stand on the rings (a Fixed Star lock lands there). */
+    /** Whether End column (x, z) lies in a Halo, where a landing may stand on the rings (a trip to a Fixed Star comes out there). */
     public static boolean haloLanding(net.minecraft.server.level.ServerLevel level, int x, int z) {
         if (level.dimension() != Level.END) return false;
         var lattice = io.github.rowena151.endoverhaul.lattice.EndLattice.get(level.getServer());
