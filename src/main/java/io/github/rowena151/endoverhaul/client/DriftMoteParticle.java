@@ -24,7 +24,7 @@ public class DriftMoteParticle extends TextureSheetParticle {
         driftZ = vz;
         phase = random.nextFloat() * 6.28F;
         lifetime = 120 + random.nextInt(100);
-        quadSize = 0.06F + random.nextFloat() * 0.06F;
+        quadSize = 0.04F + random.nextFloat() * 0.05F;
         setColor(o.getRed(), o.getGreen(), o.getBlue());
         alpha = 0;
     }

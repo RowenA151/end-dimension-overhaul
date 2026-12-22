@@ -16,9 +16,9 @@ public final class GrowthConfig {
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("Movement in the growing biomes (2026-12-22): falling blossom, drifting light, plants that stir when brushed.").push("growth");
-        PETAL_BLOOM = b.comment("Chance each time the game animates a blooming Chorus Frond with air under it that a petal falls.").defineInRange("petalBloomChance", 0.4, 0.0, 1.0);
-        PETAL_PLAIN = b.comment("The same for a frond not in bloom.").defineInRange("petalChance", 0.05, 0.0, 1.0);
-        PETAL_DEAD = b.comment("The same for any frond of a withered (Unstable) crown: a dying grove sheds.").defineInRange("petalWitheredChance", 0.08, 0.0, 1.0);
+        PETAL_BLOOM = b.comment("Chance each time the game animates a blooming Chorus Frond with air under it that a petal falls.").defineInRange("petalBloomChance", 0.8, 0.0, 1.0);
+        PETAL_PLAIN = b.comment("The same for a frond not in bloom.").defineInRange("petalChance", 0.2, 0.0, 1.0);
+        PETAL_DEAD = b.comment("The same for any frond of a withered (Unstable) crown: a dying grove sheds.").defineInRange("petalWitheredChance", 0.25, 0.0, 1.0);
         KELP_MOTES = b.comment("Motes of light made round you a tick in the Void Kelp Forest.").defineInRange("kelpMotes", 2.5, 0.0, 20.0);
         KELP_RANGE = b.comment("Blocks round you those motes appear in.").defineInRange("kelpMoteRange", 24, 4, 64);
         POD_MOTE = b.comment("Chance each time the game animates a tendril with pods that it lets a mote go.").defineInRange("podMoteChance", 0.05, 0.0, 1.0);
@@ -39,9 +39,9 @@ public final class GrowthConfig {
         }
     }
 
-    public static double petalBloom() { return get(PETAL_BLOOM, 0.4); }
-    public static double petalPlain() { return get(PETAL_PLAIN, 0.05); }
-    public static double petalWithered() { return get(PETAL_DEAD, 0.08); }
+    public static double petalBloom() { return get(PETAL_BLOOM, 0.8); }
+    public static double petalPlain() { return get(PETAL_PLAIN, 0.2); }
+    public static double petalWithered() { return get(PETAL_DEAD, 0.25); }
     public static double kelpMotes() { return get(KELP_MOTES, 2.5); }
     public static int kelpRange() { return get(KELP_RANGE, 24); }
     public static double podMote() { return get(POD_MOTE, 0.05); }
