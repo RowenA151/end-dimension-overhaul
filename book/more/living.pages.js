@@ -51,7 +51,7 @@ ${tb(['Grove feature','Near the nest','At the edge'],[
 [I('breathbloom')+' Breathbloom patch','50% of chunks','12%'],
 [I('coral-fan')+' Domain Coral patch','50% of chunks','4%'],
 [I('chorus-pith')+' Pith tree','12% of chunks','5%']])}
-<p><b>Life</b> is the live value from every dragon round you. It is full out to 70% of a domain’s radius, halves every 5% after that, and stops past 105%. Haze, ambience, music, breath clouds, growth and spawns follow it, and a kill fades it to nothing over three days.</p>
+<p><b>Life</b> is the live value from every dragon round you. It is full out to 70% of a domain’s radius, halves every 5% after that, and stops past 105%. Haze, ambience, music, growth and spawns follow it, and a kill fades it to nothing over three days.</p>
 ${bars([['70% of the radius',100,'1.0'],['75%',50,'0.5'],['80%',25,'0.25'],['90%',6,'0.06'],['105%',1,'then nothing']])}
 <p class="small">World gen never reads the live value. It uses the life the seeded nests would give alive, so a domain slain before its chunks load still gets its pockets. End Stone stays the ground: Breath Moss comes in small patches, and every bloom and sprout brings its own block of it.</p>`},
 {title:'The grove from centre to edge', html:`

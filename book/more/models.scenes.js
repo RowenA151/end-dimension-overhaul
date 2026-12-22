@@ -188,7 +188,7 @@ SC.models_grazer = () => filmScene({dur:36, labels:6, atmos:{R:30, y0:-2, h:24, 
     else if (t < 18) lab(L,0,'Breath layer', V3(-6,16,-6));
     lab(L,1, t < 25 ? 'Breath Grazer · three orbs' : 'Fleeing: two orbs gone', X.gz[2].top(), .4);
     if (t > 21.5 && t < 30) lab(L,2,'Breath Gel', X.bulb.position, .6);
-    if (t > 14 && t < 18.5) lab(L,3,'A new breath cloud, breathed out', X.pf[3].position, .8);
+    if (t > 14 && t < 18.5) lab(L,3,'A puff of breath, thinning in the air', X.pf[3].position, .8);
     if (t > 3 && t < 6) lab(L,4,'idle peek', X.gz[0].top());
     X.focus = t < 19 || t > 30 ? X.gz.reduce((a,A) => a.add(A.g.position), V3()).multiplyScalar(1/3) : X.gz[2].g.position.clone().lerp(X.pl.position, .35);
   }});

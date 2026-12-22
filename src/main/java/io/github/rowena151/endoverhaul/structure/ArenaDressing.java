@@ -775,7 +775,7 @@ final class ArenaDressing {
             int h = broken ? 3 + (int) (p.rand(3260 + i) * 3) : 8;
             for (int y = 3; y <= h; y++) put(q[0], y, q[1], pillar);
             if (broken) continue;
-            put(q[0], 9, q[1], lamp(3270 + i) ? b(Blocks.SEA_LANTERN) : chis);
+            put(q[0], 9, q[1], lamp(3270 + i) ? b(ModTearPond.TEAL_FROGLIGHT.get()) : chis);
             put(q[0], 10, q[1], chis);
             boolean next = !(p.rand(3250 + (i + 1) % n) < 0.3 && (i + 1) % n != 0) && turn(a + Math.PI / n, back + Math.PI) > 0.4;
             if (next && (i < 3 || i > 6)) for (int k = 0; k <= 16; k++) {
@@ -790,13 +790,15 @@ final class ArenaDressing {
             int[] c = polar(back + k * w / 4, 14.4);
             for (int y = 3; y <= 7; y++) put(c[0], y, c[1], Math.abs(k) == 4 || y == 7 || y == 3 ? chis : b(Blocks.CYAN_STAINED_GLASS));
             int[] c2 = polar(back + k * w / 4, 15.4);
-            if (Math.abs(k) < 3) for (int y = 4; y <= 6; y++) put(c2[0], y, c2[1], b(Blocks.SEA_LANTERN));
+            if (Math.abs(k) < 3) for (int y = 4; y <= 6; y++) put(c2[0], y, c2[1], b(ModTearPond.TEAL_FROGLIGHT.get()));
         }
     }
 
     /** The Upturned: slabs of island hang the wrong way up over the arena, pillars growing down from them, Upfall crystal everywhere. */
     private void upturned() {
         BlockState stone = b(ModShelf.SUSPENDED_END_STONE.get()), end = b(Blocks.END_STONE), white = b(ModGravity.UPFALL_CRYSTAL.get());
+        // thin beams, one a slab: a way up to dodge by, with most of the floor left to fight on (mobs never flip)
+        BlockState beam = b(ModGravity.UPFALL_CLUSTER.get()).setValue(UpfallClusterBlock.FACING, Direction.DOWN).setValue(UpfallClusterBlock.NATURAL, true).setValue(UpfallClusterBlock.SPAN, 4);
         for (int i = 0; i < 6; i++) {
             boolean mid = i == 5;
             double a = back + Math.PI + 0.7 + i * (Math.PI * 2 - 1.4) / 4 + (p.rand(3300 + i) - 0.5) * 0.3, r = mid ? 0 : 10.8 + p.rand(3310 + i) * 2.5;
@@ -812,13 +814,14 @@ final class ArenaDressing {
                     int up = 1 + (int) Math.round((1 - d / size) * 3.4);
                     for (int y = y0; y < y0 + up; y++) put(x, y, z, y == y0 ? stone : end);
                     double u = p.rand(3350 + i * 7 + x * 31 + z * 531);
-                    if (u < 0.13 && d < size - 0.6) put(x, y0 - 1, z, b(ModGravity.UPFALL_CLUSTER.get()).setValue(UpfallClusterBlock.FACING, Direction.DOWN).setValue(UpfallClusterBlock.NATURAL, true));
+                    if (!mid && dx == 1 && dz == 1) put(x, y0 - 1, z, beam);
+                    else if (u < 0.13 && d < size - 0.6 && (dx != 0 || dz != 0)) put(x, y0 - 1, z, white);
                 }
             // its pillar, standing on the wrong ground
             int len = mid ? 0 : 3 + (int) (p.rand(3360 + i) * 3);
             for (int k = 1; k <= len; k++) put(q[0], y0 - k, q[1], b(Blocks.PURPUR_PILLAR));
             put(q[0], y0 - len - 1, q[1], mid ? white : b(Blocks.END_ROD).setValue(EndRodBlock.FACING, Direction.DOWN));
-            if (mid) put(0, y0 - 2, 0, b(ModGravity.UPFALL_CLUSTER.get()).setValue(UpfallClusterBlock.FACING, Direction.DOWN).setValue(UpfallClusterBlock.NATURAL, true));
+            if (mid) put(0, y0 - 2, 0, beam);
         }
         for (int i = 0; i < 7; i++) {
             double a = back + 0.45 + i * 0.86;

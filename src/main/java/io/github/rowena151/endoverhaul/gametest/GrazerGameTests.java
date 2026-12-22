@@ -160,7 +160,7 @@ public class GrazerGameTests {
     }
 
     @GameTest(template = "empty5", batch = "grazer_feed", timeoutTicks = 100)
-    public static void aFeedingGrazerBreathesOutANewCloud(GameTestHelper h) {
+    public static void aFeedingGrazerLeavesNoCloudOnTheGround(GameTestHelper h) {
         BlockPos heart = heart(h);
         BreathGrazer g = grazer(h);
         AreaEffectCloud cloud = new AreaEffectCloud(h.getLevel(), g.getX(), g.getY() - 1, g.getZ());
@@ -176,15 +176,9 @@ public class GrazerGameTests {
                 // Its own AI: in the cloud, nourished, it feeds and its feeding counts up toward the next breath out.
                 h.assertTrue(g.isFeeding(), "a nourished Grazer in a cloud is not feeding");
                 h.assertTrue(g.feedTicks() > 0, "a feeding Grazer's feeding does not count up");
-                // Its breath out stops at the cap (placement on real land is checked in the smoke test).
-                int cap = EndOverhaulConfig.breathMaxNearby() * EndOverhaulConfig.grazerCloudCapFactor();
-                for (int i = Breath.nearby(h.getLevel(), g.blockPosition(), 32).size(); i < cap; i++) {
-                    AreaEffectCloud extra = new AreaEffectCloud(h.getLevel(), g.getX(), g.getY(), g.getZ());
-                    extra.addTag(Breath.TAG);
-                    extra.setDuration(600);
-                    h.getLevel().addFreshEntity(extra);
-                }
-                h.assertTrue(g.exhale(h.getLevel()) == null, "a Grazer breathed out past the cloud cap");
+                // It breathes out into the air: no patch of breath settles on the ground.
+                g.exhale(h.getLevel());
+                h.assertTrue(Breath.nearby(h.getLevel(), g.blockPosition(), 32).equals(java.util.List.of(cloud)), "a Grazer's breath out left a cloud");
             } finally {
                 unheart(h, heart);
                 Breath.nearby(h.getLevel(), g.blockPosition(), 32).forEach(AreaEffectCloud::discard);

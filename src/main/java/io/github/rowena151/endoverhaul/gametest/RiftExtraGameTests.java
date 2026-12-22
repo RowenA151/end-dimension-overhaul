@@ -308,6 +308,28 @@ public final class RiftExtraGameTests {
         h.succeed();
     }
 
+    /** A dungeon waystone reads apart: five Teal Void Froglights (posts and the arrow's post), no end rods, nothing from the sea. */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void theDungeonWaystoneBurnsTealFroglights(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        long seed = level.getSeed();
+        Satellite sat = EndLattice.get(level.getServer()).cluster(0, 0).satellites().get(0);
+        BlockPos base = h.absolutePos(new BlockPos(2, 220, 2));
+        RiftExtras.Extra dungeon = new RiftExtras.Extra(sat, 1, RiftExtras.Kind.DUNGEON, base.getX(), base.getZ(), base.getX() + 1200, base.getZ() + 300);
+        RiftWaystonePiece w = new RiftWaystonePiece(base, seed, dungeon, false, false);
+        try {
+            build(level, w);
+            int teal = count(level, w.getBoundingBox(), io.github.rowena151.endoverhaul.registry.ModTearPond.TEAL_FROGLIGHT.get());
+            h.assertTrue(findGate(level, w.getBoundingBox(), dungeon.pair(seed)) != null, "the dungeon waystone has no gate");
+            h.assertTrue(teal == 5, "the dungeon waystone has " + teal + " Teal Void Froglights, not 5");
+            h.assertTrue(count(level, w.getBoundingBox(), Blocks.END_ROD) == 0, "the dungeon waystone burns end rods like any other");
+            h.assertTrue(count(level, w.getBoundingBox(), Blocks.SEA_LANTERN) == 0, "a sea lantern at a Rift Gate");
+            h.succeed();
+        } finally {
+            clear(level, w.getBoundingBox());
+        }
+    }
+
     /** The Well waystone reads apart: a ring of sculk, a two-high cairn with an End Rod lying the way it leads, its gate lit. */
     @GameTest(template = "empty5", timeoutTicks = 100)
     public static void theWellWaystoneShows(GameTestHelper h) {

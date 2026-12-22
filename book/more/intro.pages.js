@@ -255,7 +255,7 @@ ${story('Back in the quiet room you throw a pearl through the island’s Rift Ga
 <p>The nest stands on a rugged hill 16 blocks high, 56 blocks south of the island’s centre, beside the Eyrie Spire. Ten obsidian pillars with End Crystals are scattered 38 to 190 blocks out, nearer more likely. The dragon’s breath has scoured a lifeless clearing about 64 blocks round the nest. With nobody near it the <b>Eyrie Dragon</b> lies down to rest; it lets you be as long as you leave it alone. Any attack wakes it, and only those who attack see its boss bar.</p>
 <p>Within 80 blocks of the perch is the <b>Roost</b>, the ecosystem at full strength. Breath Grazers feed in the clouds with their mouths open, Wyrms coil through the breath, and an End storm throws lightning on the pillars.</p>
 <p>Try to fly and you find the <b>Chain Posts</b>. Fall-fly below the breath layer near one and its chains reach out and drag you down at 1.2 blocks a tick: Grounded. Short hops work; sustained flight does not. Above the clouds there is no grounding, and the Potion of Ascent is the quick way up.</p>
-${steps([['pearl','One pearl','crosses a lit Rift Gate'],['breath','Bottle','breath from the clouds'],['potion-ascent','Ascent','climbs above the grounding']])}`},
+${steps([['pearl','One pearl','crosses a lit Rift Gate'],['breath','Bottle','breath from a Breathbloom'],['potion-ascent','Ascent','climbs above the grounding']])}`},
 {title:'Act five: the Eyrie', html:`
 ${film('intro_fs_eyrie','The Eyrie, with the mod’s own dragon model: the key unchains the gate, the dragon rests in its hollow until provoked, the Roost’s Grazers and Wyrms, and a Chain Post grounding a player who tries to glide off the hill.')}`},
 {title:'Act six: the kill', html:`
@@ -286,7 +286,7 @@ ${film('intro_fs_home','Night at home. Every link is a star, dim until it is lit
 ${tb(['Day','What you do','What you get'],[
 ['1','Clear a stronghold, take the Chart and the Survey, hop a waystone to a Keeper','A Threshold Key, a Rift Gate of your own, and one link to the Eyrie freed both ways'],
 ['2','Stand in the Roost through a perch cycle or two','Falling XP, a Dragon Scale every 5 to 8 minutes, heal-spill XP if you break nothing'],
-['3','Bottle breath from the clouds; pop Grazer orbs','Dragon’s Breath, Breath Gel, Breathbloom XP, no deaths'],
+['3','Bottle breath from Breathblooms; pop Grazer orbs','Dragon’s Breath, Breath Gel, Breathbloom XP, no deaths'],
 ['4','Put a Grazer on a lead, or set down a Wyrm Egg in the domain','A breath farm, or a tended Wyrm that sheds scales for Breath Gel'],
 ['5','Find a Domain City at the domain’s edge, intact','Its loot, its Brewers, its Void Altar, and a Custodian to outwit'],
 ['6','Ride a Drifter out over the void to a First well','Offerings, a First Trinket, a Mender for a Broken Rift Gate'],

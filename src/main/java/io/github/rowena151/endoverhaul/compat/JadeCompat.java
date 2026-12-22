@@ -68,6 +68,8 @@ public class JadeCompat implements IWailaPlugin {
         r.registerBlockComponent(JadeLines.RiftInfo.INSTANCE, io.github.rowena151.endoverhaul.block.RiftGateBlock.class);
         r.registerBlockComponent(JadeLines.Blocks.VOID_WELL, io.github.rowena151.endoverhaul.block.VoidWellBlock.class);
         r.registerBlockComponent(JadeLines.AnchorInfo.INSTANCE, io.github.rowena151.endoverhaul.block.EndRespawnAnchorBlock.class);
+        r.registerBlockComponent(JadeLines.TrialInfo.INSTANCE, io.github.rowena151.endoverhaul.dungeon.TrialCoreBlock.class);
+        r.registerBlockComponent(JadeLines.TrialInfo.INSTANCE, io.github.rowena151.endoverhaul.dungeon.TrialVaultBlock.class);
         r.registerBlockComponent(JadeLines.HiveInfo.INSTANCE, io.github.rowena151.endoverhaul.crawler.ChorusHiveBlock.class);
         r.registerBlockComponent(JadeLines.TearInfo.INSTANCE, io.github.rowena151.endoverhaul.tear.DimensionalTearBlock.class);
         r.registerBlockComponent(JadeLines.Blocks.VAULT, io.github.rowena151.endoverhaul.block.GuardedVaultBlock.class);
@@ -263,7 +265,7 @@ public class JadeCompat implements IWailaPlugin {
         }
     }
 
-    /** A Breathbloom: open in its living domain (or for a Heart), shut, or spent after a Grazer ate it. All from its block state. */
+    /** A Breathbloom: open in its living domain (or for a Heart), shut, or spent after a Grazer ate it or a bottle drew it. All from its block state. */
     enum BloomInfo implements IBlockComponentProvider {
         INSTANCE;
 

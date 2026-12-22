@@ -131,7 +131,7 @@ ${sheet('plan-satellite-dungeons-themes','Three of the themes in cutaway: the Sh
 <h3>Which portal is which</h3>
 ${tb(['Gate','How it looks','Where it goes'],[
 ['The arrival room’s own gate','Chains across it until a Threshold Key opens it; Jade: “Leads to the dragon’s Eyrie”','The Eyrie and the dragon'],
-['Dungeon waystones','Cyan sea lanterns on the posts and a lantern post where the arrow lies','A dungeon island far out (“a Trial Core waits there, not the dragon”)'],
+['Dungeon waystones','Teal Void Froglights on the posts and a froglight post where the arrow lies','A dungeon island far out (“a Trial Core waits there, not the dragon”)'],
 ['The Well waystone','A sculk ring and a First cairn with an End Rod','The rim of a First well'],
 ['The Keeper’s waystone','Blue soul lanterns','The Keeper’s dungeon']])}
 <h3>Satellites per cluster</h3>

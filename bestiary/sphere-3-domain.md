@@ -7,10 +7,10 @@ _Creature · Passive · **Core**_ — Filter feeders that turn a live dragon int
 
 **Habitat.** Active domains only, densest in old undisturbed domains and along the dragon's usual routes. Sparse after a fresh resummon.
 
-**Field notes.** Slow-floating, mouth permanently open, filtering the atmosphere. A group produces net-positive breath: they exhale more concentrated breath than they take in as diffuse cloud. They are the clearest argument in the mod for leaving a dragon alive. Outside an active domain they distress visibly and then decay.
+**Field notes.** Slow-floating, mouth permanently open, filtering the atmosphere. A herd carries breath with it: Domain Coral and Chorus Hives near one grow and work faster. It breathes out a puff that thins away in the air and leaves nothing on the ground (2026-12-22). They are the clearest argument in the mod for leaving a dragon alive. Outside an active domain they distress visibly and then decay.
 
 **Behaviours**
-- Float slowly through breath clouds; cluster where clouds are thickest.
+- Float slowly through the breath layer overhead.
 - Die or decay outside an active domain.
 - Density reads domain age.
 
@@ -20,7 +20,7 @@ _Creature · Passive · **Core**_ — Filter feeders that turn a live dragon int
 | Lead | Leashable; keep at a farm location |
 | Placed dragon egg nearby (proposed, superseded by the Dragon Heart zone) | Kept alive in a small radius outside a domain; no breeding, no net gain |
 
-**Drops.** Grazer Flank; its bulbs pop into Breath Gel. Dragon's Breath comes only from the dragon (decided 2026-12-18), so it is neither bottled from a Grazer nor dropped by one.
+**Drops.** Grazer Flank; its bulbs pop into Breath Gel. Dragon's Breath comes only from the dragon and the Breathblooms its presence opens (2026-12-18, 2026-12-22), so it is neither bottled from a Grazer nor dropped by one.
 
 **Design notes**
 - Ethereal spawning: computed from the domain registry, never persisted, unless leashed.
@@ -29,7 +29,7 @@ _Creature · Passive · **Core**_ — Filter feeders that turn a live dragon int
 ## Wyrm
 _Creature · Conditional · **Core**_ — Lesser wingless draconics. Phantoms are their shadows.
 
-**Habitat.** Mid-height inside active domains, drifting through breath clouds. Large-fish-sized.
+**Habitat.** Mid-height inside active domains, drifting through the breath layer. Large-fish-sized.
 
 **Field notes.** Serpentine and wingless. Passive unless the player gets very close, then a defensive breath burst and a reposition; no damage intended. They periodically shed Wyrm Scales that drift to the ground; a scale crafts into Phantom Membrane, which is where renewable membrane comes from. Lore: Phantoms are the Overworld's imperfect rendering of a Wyrm, bleeding through when exhaustion thins the boundary. That explains membrane in the Potion of Ascent, why cats unsettle phantoms, and why End phantoms need no insomnia.
 
@@ -134,7 +134,6 @@ _New entity on the vanilla model · Boss · **Core**_ — One per cluster. An en
 
 **Behaviours**
 - Patrol and perch cycle over the Eyrie and its satellites.
-- Flyovers deposit breath clouds along the route.
 - Replants broken Chain Posts slowly.
 - Roars when a player deploys elytra inside the domain.
 - On death: domain clears, every Eyrie link unlocks in sequence, gateways do not spawn.

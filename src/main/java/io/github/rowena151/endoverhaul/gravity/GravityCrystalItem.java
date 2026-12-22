@@ -9,8 +9,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -18,8 +16,8 @@ import net.minecraft.world.level.Level;
 /**
  * The held Gravity Crystal (gravity-set mock-up, approved as shown): use it under a ceiling (within
  * {@code gravity.crystalCeiling}) to flip your own gravity for {@code gravity.crystalLevels} levels, then one XP point
- * every {@code gravity.crystalDrainTicks}. Using it again, running out of XP or leaving the End lets you go with
- * {@code gravity.crystalSlowFallTicks} of Slow Falling. Works only in the End.
+ * every {@code gravity.crystalDrainTicks}. Using it again, running out of XP, leaving the End or walking off the ceiling's edge lets you go with
+ * {@code gravity.crystalSlowFall} ticks of Slow Falling and a guarded fall. Works only in the End.
  */
 public class GravityCrystalItem extends TooltipItem {
     public GravityCrystalItem(Properties props) {
@@ -66,14 +64,18 @@ public class GravityCrystalItem extends TooltipItem {
     public static void release(ServerLevel level, Player p) {
         p.getPersistentData().remove(Upfall.CRYSTAL);
         Upfall.forget(p);
-        int t = GravityConfig.crystalSlowFallTicks();
-        if (t > 0) p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, t, 0, false, true));
+        Upfall.soften(level, p, GravityConfig.crystalSlowFall());
         level.playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 0.8F);
     }
 
     /** Each tick the crystal holds {@code p}: drains XP, and lets go when there is none left or outside the End. */
     static void tickHeld(ServerLevel level, Player p) {
         if (!allowed(level) || p.isSpectator()) {
+            release(level, p);
+            return;
+        }
+        // Walked off the ceiling's edge: it lets go rather than carry you up into the sky.
+        if (p.tickCount % 10 == 0 && !ceilingAbove(level, p)) {
             release(level, p);
             return;
         }

@@ -91,7 +91,7 @@ ICONS = {
  'suspended-stone':'item:endoverhaul:suspended_end_stone', 'sword':'v:item/netherite_sword',
  'tear-cube':'egg:2a104a:06020c', 'tearspout':'model:endoverhaul:block/tearspout',
  'tendril-mat':'item:endoverhaul:tendril_mat', 'tendril-pod':'m:item/tendril_pods', 'tether':'m:item/rift_tether',
- 'tether-lead':'m:item/tether_lead', 'trial-core':'model:endoverhaul:block/trial_core_active',
+ 'tether-lead':'m:item/tether_lead', 'trial-core':'model:endoverhaul:block/trial_core',
  'trial-key':'m:item/trial_key', 'tuning-fork':'m:item/tuning_fork', 'unstable-chorus':'m:item/unstable_chorus_fruit',
  'upfall-cluster':'m:block/upfall_cluster', 'upfall-shard':'m:item/upfall_shard',
  'void-altar-spent':'model:endoverhaul:block/void_altar:0=2b2433', 'void-enchantment':'m:item/void_enchantment',

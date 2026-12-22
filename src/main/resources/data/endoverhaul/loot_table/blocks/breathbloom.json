@@ -11,7 +11,25 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "endoverhaul:breathbloom"
+          "name": "endoverhaul:breathbloom",
+          "functions": [
+            {
+              "function": "minecraft:copy_state",
+              "block": "endoverhaul:breathbloom",
+              "properties": [
+                "spent"
+              ],
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "endoverhaul:breathbloom",
+                  "properties": {
+                    "spent": "true"
+                  }
+                }
+              ]
+            }
+          ]
         }
       ],
       "rolls": 1.0
