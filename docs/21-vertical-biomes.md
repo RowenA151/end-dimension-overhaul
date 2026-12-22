@@ -96,8 +96,8 @@ The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) i
   spray, highest in the middle (`spoutCrownDome` 2, light `spoutCrownLight` 12). A quiet one is dark and has no spray.
 - **Sound** (`scripts/deep-sounds.py`): each of the three biomes has its own bed and far-off noises; Tearspouts rush and the
   Hanging Waters' falls pour where they stand (`client/DeepSounds`), and a spout is heard when it catches someone falling.
-- Crystal spires (`worldgen/TearSpireFeature`) stand on the sea floor wherever there is open air over the tears, also under a
-  shoal or a lake.
+- Crystal spires (`worldgen/TearSpireFeature`) stand on the sea floor wherever there is open air over the tears, also (shorter) under a
+  shoal or a lake, never within `spout_clear` of a Tearspout.
 - The deep fog reaches `deepFogEnd` 128 blocks (was 64), starting at `deepFogStart` 0.3 of it.
 - The veil is one bank of navy fog between `veilBottom` and `veilTop`, worked out per pixel from the frame's depth
   (`shaders/core/deep_veil`, `veilSamples` 8), so it thickens smoothly down a pillar that stands in it; the flat sheets it
