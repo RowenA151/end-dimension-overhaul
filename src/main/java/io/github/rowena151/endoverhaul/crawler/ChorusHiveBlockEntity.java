@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.Breath;
 import io.github.rowena151.endoverhaul.registry.ModCrawlers;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -19,7 +20,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -135,7 +135,7 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         c.save(tag);
         IGNORED.forEach(tag::remove);
         stored.add(new Stay(tag, 0, EndOverhaulConfig.crawlerRestTicks()));
-        level.playSound(null, worldPosition, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.BLOCKS, 0.25F, 1.6F);
+        level.playSound(null, worldPosition, ModSounds.VOID_SLIP.get(), SoundSource.BLOCKS, 0.25F, 1.4F);
         c.discard();
         syncLook();
         setChanged();
@@ -326,7 +326,7 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         if (c.isBaby()) c.setAge(Math.min(0, c.getAge() + stay.ticks));
         c.moveTo(out.getX() + 0.5, out.getY(), out.getZ() + 0.5, sl.random.nextFloat() * 360F, 0F);
         sl.addFreshEntity(c);
-        sl.playSound(null, worldPosition, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.BLOCKS, 0.25F, 1.4F);
+        sl.playSound(null, worldPosition, ModSounds.VOID_SLIP.get(), SoundSource.BLOCKS, 0.25F, 1.4F);
         return c;
     }
 

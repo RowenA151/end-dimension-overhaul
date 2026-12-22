@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.brewer;
 
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
@@ -47,7 +48,7 @@ public class PotionClumpItem extends Item {
                 else eater.addEffect(e);
             });
         }
-        level.playSound(null, eater.getX(), eater.getY(), eater.getZ(), net.minecraft.sounds.SoundEvents.HONEY_DRINK, net.minecraft.sounds.SoundSource.PLAYERS, 0.6F, 1.2F);
+        level.playSound(null, eater.getX(), eater.getY(), eater.getZ(), ModSounds.SPORE_CLUMP_SQUASH.get(), net.minecraft.sounds.SoundSource.PLAYERS, 0.6F, 1.0F);
         eater.gameEvent(GameEvent.EAT);
         if (eater instanceof net.minecraft.server.level.ServerPlayer sp) {
             net.minecraft.advancements.CriteriaTriggers.CONSUME_ITEM.trigger(sp, stack);

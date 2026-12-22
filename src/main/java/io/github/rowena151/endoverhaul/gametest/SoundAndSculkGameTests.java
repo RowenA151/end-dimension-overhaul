@@ -80,6 +80,22 @@ public class SoundAndSculkGameTests {
         h.succeed();
     }
 
+    /** Every block the mod adds has sounds of its own family, none a vanilla block's (Rowen 2026-12-22). */
+    @GameTest(template = "empty")
+    public static void everyBlockSoundsLikeTheEnd(GameTestHelper h) {
+        java.util.List<String> borrowed = new java.util.ArrayList<>();
+        for (net.minecraft.world.level.block.Block b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            net.minecraft.resources.ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b);
+            if (!id.getNamespace().equals(EndOverhaul.MODID) || b instanceof net.minecraft.world.level.block.LiquidBlock
+                    || b instanceof net.minecraft.world.level.block.AbstractCauldronBlock) continue; // a cauldron of tears is still a vanilla cauldron
+            net.minecraft.world.level.block.SoundType s = b.defaultBlockState().getSoundType();
+            if (!s.getBreakSound().getLocation().getNamespace().equals(EndOverhaul.MODID)) borrowed.add(id.getPath() + " (" + s.getBreakSound().getLocation() + ")");
+        }
+        h.assertTrue(Blocks.END_STONE.defaultBlockState().getSoundType() == ModSounds.END_STONE, "End Stone keeps stone's sounds");
+        h.assertTrue(borrowed.isEmpty(), "blocks with a vanilla block's sounds: " + borrowed);
+        h.succeed();
+    }
+
     /** A village with an End Stone floor (sculk spreads into it) and a Sculk Catalyst set in the floor by the well. */
     private static WellHeartBlockEntity village(GameTestHelper h) {
         for (int x = 0; x <= 4; x++)
