@@ -2,10 +2,12 @@ package io.github.rowena151.endoverhaul.worldgen;
 
 import com.mojang.serialization.Codec;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.OpenLandConfig;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
 import io.github.rowena151.endoverhaul.registry.ModFluids;
+import io.github.rowena151.endoverhaul.terrain.WindStack;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
@@ -22,7 +24,7 @@ import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 /**
  * Rough terrain outside the domains (v2 ecosystem plan, "Rougher terrain in the Wastes"): once per chunk, before
  * anything else decorates it, islands are sheared (one side of a cut lifted 2-6 blocks), slopes come out stepped, a
- * jagged spire may stand on top with a hanging one underneath, and in the deep Wastes a crater may hold a void-tear
+ * wind-worn stack may stand on top with a hanging spire underneath, and in the deep Wastes a crater may hold a void-tear
  * pool. How rough depends on the zone: domains are smooth (the grove never runs this), the First Margin a little, the
  * Wastes more, the deep Wastes most.
  *
@@ -34,6 +36,7 @@ import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
     /** A gap this tall under solid ground ends an island's column. */
     private static final int GAP = 6;
+    private static final long STACK_SALT = 0x7137449123EF65CDL;
     private static final ConcurrentHashMap<Long, SimplexNoise> NOISE = new ConcurrentHashMap<>();
     /** Chunks roughened, and of what, since the game started (smoke-test log only). */
     public static final java.util.concurrent.atomic.AtomicIntegerArray STATS = new java.util.concurrent.atomic.AtomicIntegerArray(4);
@@ -99,7 +102,9 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
                 STATS.incrementAndGet(2);
                 changed = true;
             }
-        if (r.nextDouble() < EndOverhaulConfig.roughSpireChance() * rough && spires(level, r, x0, z0, rough, minY, maxY)) {
+        // stacks stand in loose fields: thick where the field noise is high, a lone one here and there elsewhere
+        double field = stackField(seed, x0 + 8, z0 + 8) ? 2.4 : 0.4;
+        if (r.nextDouble() < EndOverhaulConfig.roughSpireChance() * rough * field && spires(level, r, seed, zone, x0, z0, rough, minY, maxY)) {
             STATS.incrementAndGet(3);
             changed = true;
         }
@@ -108,6 +113,11 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
         if (changed) net.minecraft.world.level.levelgen.Heightmap.primeHeightmaps(level.getChunk(cx, cz),
                 java.util.EnumSet.of(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG));
         return changed;
+    }
+
+    /** Whether (x, z) lies in a field of wind-worn stacks. */
+    public static boolean stackField(long seed, int x, int z) {
+        return io.github.rowena151.endoverhaul.ground.GroundMath.patchRank(seed ^ STACK_SALT, x, z, OpenLandConfig.stackFieldScale()) > 1 - OpenLandConfig.stackFieldCover();
     }
 
     // ---- columns ----
@@ -271,44 +281,74 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
 
     // ---- spires ----
 
-    private static boolean spires(WorldGenLevel level, RandomSource r, int x0, int z0, double rough, int minY, int maxY) {
+    /**
+     * A wind-worn stack on top ({@link WindStack}; in the plain lands only, the Shelf and the Obsidian Wastes grow their
+     * own) and, at times, a hanging spire underneath.
+     */
+    private static boolean spires(WorldGenLevel level, RandomSource r, long seed, EndZones.Zone zone, int x0, int z0, double rough, int minY, int maxY) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        int sx = x0 + 6 + r.nextInt(4), sz = z0 + 6 + r.nextInt(4); // base radius + lean stay inside the chunk
+        int sx = x0 + 6 + r.nextInt(4), sz = z0 + 6 + r.nextInt(4); // the stack or spire stays inside the chunk
         int top = top(level, p, sx, sz, minY, maxY);
         if (top < minY) return false;
         int low = bottom(level, p, sx, sz, top, minY);
         int min = EndOverhaulConfig.roughSpireMin(), max = EndOverhaulConfig.roughSpireMax();
         double scale = 0.6 + 0.4 * rough;
         int height = (int) Math.round((min + r.nextInt(max - min + 1)) * scale);
-        boolean placed = spire(level, r, sx, top, sz, height, 1, maxY, minY);
+        long roll = r.nextLong();
+        boolean stands = zone != EndZones.Zone.SHELF && zone != EndZones.Zone.OBSIDIAN && zone != EndZones.Zone.INVERTED;
+        boolean placed = stands && stack(level, new WindStack(roll, height, Math.toRadians(OpenLandConfig.windDegrees())), seed, sx, top, sz, x0, z0, minY, maxY);
         if (r.nextDouble() < EndOverhaulConfig.roughHangingChance()) {
             int hang = (int) Math.round((min + r.nextInt(max - min + 1)) * scale * 0.8);
-            placed |= spire(level, r, sx, low, sz, hang, -1, maxY, minY);
+            placed |= hanging(level, r, sx, low, sz, hang, minY);
         }
         return placed;
     }
 
-    /** One spire from (x, y, z) going {@code dir} (1 up, -1 down) for {@code height} blocks, into air only. */
-    private static boolean spire(WorldGenLevel level, RandomSource r, int x, int y, int z, int height, int dir, int maxY, int minY) {
-        if (height < 3) return false;
-        double base = 1.6 + r.nextDouble() * 1.4;
-        double leanX = (r.nextDouble() - 0.5) * 0.12, leanZ = (r.nextDouble() - 0.5) * 0.12;
+    /** The stack on the island top at (x, top, z), rooted into the slope under it, and the worn ground downwind of it. */
+    private static boolean stack(WorldGenLevel level, WindStack s, long seed, int x, int top, int z, int x0, int z0, int minY, int maxY) {
+        if (top + s.height + 1 > maxY) return false;
+        BlockState stone = Blocks.END_STONE.defaultBlockState(), worn = io.github.rowena151.endoverhaul.registry.ModLith.WORN_END_STONE.get().defaultBlockState();
+        double share = OpenLandConfig.stackBedShare(), tail = OpenLandConfig.stackScour();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        boolean placed = false;
+        int reach = (int) Math.ceil(s.reach());
+        // the scour first, so the ground is read before the stack covers it
+        for (int bx = x0; bx < x0 + 16; bx++)
+            for (int bz = z0; bz < z0 + 16; bz++) {
+                if (tail <= 0 || !s.scour(bx - x, bz - z, tail)) continue;
+                int y = top(level, p, bx, bz, minY, maxY);
+                if (y >= minY && Math.abs(y - top) <= 4 && level.getBlockState(p.set(bx, y, bz)).is(Blocks.END_STONE)) level.setBlock(p, worn, 2);
+            }
+        for (int dx = -reach; dx <= reach; dx++)
+            for (int dz = -reach; dz <= reach; dz++) {
+                int bx = x + dx, bz = z + dz;
+                if (bx >> 4 != x0 >> 4 || bz >> 4 != z0 >> 4) continue;
+                for (int k = -4; k < s.height; k++) {
+                    int y = top + 1 + k;
+                    if (!s.rock(dx, k, dz) || !level.getBlockState(p.set(bx, y, bz)).isAir()) continue;
+                    level.setBlock(p, k >= 0 && WindStack.bed(seed, bx, y, bz, share) ? worn : stone, 2);
+                    placed = true;
+                }
+            }
+        return placed;
+    }
+
+    /** A hanging spire: a smooth taper down from the island's underside at (x, y, z), into air only. */
+    private static boolean hanging(WorldGenLevel level, RandomSource r, int x, int y, int z, int length, int minY) {
+        if (length < 3) return false;
+        double base = 1.4 + 0.08 * length + r.nextDouble() * 0.6, leanX = (r.nextDouble() - 0.5) * 0.12, leanZ = (r.nextDouble() - 0.5) * 0.12;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         BlockState stone = Blocks.END_STONE.defaultBlockState();
         boolean placed = false;
-        for (int i = 0; i <= height; i++) {
-            int yy = y + i * dir;
-            if (yy < minY || yy > maxY) break;
-            double t = i / (double) height;
-            double rad = RoughShapes.spireRadius(t, base, (r.nextDouble() - 0.5) * 0.9); // jagged: the edge wobbles block to block
+        for (int i = -2; i <= length && y - i >= minY; i++) {
+            double rad = Math.max(0.5, RoughShapes.spireRadius(Math.max(0, i) / (double) length, base, 0));
             double cx = x + 0.5 + leanX * i, cz = z + 0.5 + leanZ * i;
-            int ri = (int) Math.ceil(rad);
+            int ri = (int) Math.ceil(rad), mx = (int) Math.floor(cx), mz = (int) Math.floor(cz);
             for (int dx = -ri; dx <= ri; dx++)
                 for (int dz = -ri; dz <= ri; dz++) {
-                    int bx = (int) Math.floor(cx) + dx, bz = (int) Math.floor(cz) + dz;
-                    double ex = bx + 0.5 - cx, ez = bz + 0.5 - cz;
-                    if (ex * ex + ez * ez > rad * rad + 0.2) continue;
-                    if (!level.getBlockState(p.set(bx, yy, bz)).isAir()) continue;
+                    double ex = mx + dx + 0.5 - cx, ez = mz + dz + 0.5 - cz;
+                    if ((dx != 0 || dz != 0) && ex * ex + ez * ez > rad * rad) continue;
+                    if (!level.getBlockState(p.set(mx + dx, y - i, mz + dz)).isAir()) continue;
                     level.setBlock(p, stone, 2);
                     placed = true;
                 }

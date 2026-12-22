@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.patchbiome;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.OpenLandConfig;
 import io.github.rowena151.endoverhaul.ground.GroundMath;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
@@ -30,7 +31,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * may write. Leaves chunks with a structure on or by them alone.
  */
 public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
-    private static final long GROUND_SALT = 0x1F83D9ABFB41BD6BL, SPILL_SALT = 0x2B3E6C1F9B05688CL;
+    private static final long GROUND_SALT = 0x1F83D9ABFB41BD6BL, SPILL_SALT = 0x2B3E6C1F9B05688CL, CRACK_SALT = 0x1F9B05688C2B3E6CL;
+    private static final java.util.concurrent.ConcurrentHashMap<Long, io.github.rowena151.endoverhaul.terrain.Cracks> CRACKS = new java.util.concurrent.ConcurrentHashMap<>();
 
     public ObsidianOutcropFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -51,6 +53,7 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
         double life = EndBiomes.potential(l, land.x0 + 8, land.z0 + 8);
         double crying = EndOverhaulConfig.obsidianCryingQuiet() + (EndOverhaulConfig.obsidianCryingAlive() - EndOverhaulConfig.obsidianCryingQuiet()) * life;
         boolean changed = ground(level, land, seed, crying, depth);
+        changed |= cracks(level, land, seed, crying, depth);
         java.util.List<Integer> feet = land.inner(3);
         if (feet.isEmpty()) return changed;
         double ramp = EndOverhaulConfig.obsidianEdgeRamp();
@@ -67,7 +70,7 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
         int shards = r.nextInt(EndOverhaulConfig.obsidianShards() + 1);
         for (int n = 0; n < shards; n++) {
             int i = feet.get(r.nextInt(feet.size()));
-            if (r.nextDouble() < EndZones.patchFade(depth[i], ramp)) changed |= shard(level, r, land, i, crying);
+            if (r.nextDouble() < EndZones.patchFade(depth[i], ramp)) changed |= fan(level, r, land, i, seed, crying);
         }
         // The Shard Crown (Dec 21): one seeded chunk per crownSpacing square, deep in a patch, off any quarry. Rolled from
         // the seed, not the feature's random, so a crown never hangs on what else this chunk drew.
@@ -163,23 +166,45 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
         return placed;
     }
 
-    /** A leaning shard: a 2x2 foot then a single column, 4..9 high, leaning at most 2 blocks. */
-    private static boolean shard(WorldGenLevel level, RandomSource r, PatchLand land, int i, double crying) {
-        int x = land.x0 + (i & 15), z = land.z0 + (i >> 4), y = land.tops[i] + 1;
-        int h = 4 + r.nextInt(6);
-        double lx = (r.nextDouble() * 2 - 1) * 2.0 / h, lz = (r.nextDouble() * 2 - 1) * 2.0 / h;
+    /**
+     * A fan of leaning shards (Dec 22; before, a single square post): a row of tapering blades, all leaning the way this
+     * part of the patch flows, so neighbouring fans read as one broken sheet of glass.
+     */
+    private static boolean fan(WorldGenLevel level, RandomSource r, PatchLand land, int i, long seed, double crying) {
+        int x = land.x0 + (i & 15), z = land.z0 + (i >> 4), y = land.tops[i];
+        java.util.List<ShardCrown.Blade> blades = BladeFan.row(r.nextLong(), BladeFan.flow(seed, x, z, OpenLandConfig.flowScale()),
+                OpenLandConfig.fanMinHeight(), OpenLandConfig.fanMaxHeight(), OpenLandConfig.fanMinBlades(), OpenLandConfig.fanMaxBlades(), OpenLandConfig.fanLean());
+        if (BladeFan.reach(blades) > 15) return false; // stays inside the area a feature may write
         boolean placed = false;
-        int lastX = x, lastZ = z;
-        for (int k = 0; k < h; k++) {
-            int px = x + (int) Math.round(lx * k), pz = z + (int) Math.round(lz * k);
-            if (k > 0 && (px != lastX || pz != lastZ)) placed |= put(level, new BlockPos(px, y + k - 1, pz), pick(r, crying));
-            lastX = px;
-            lastZ = pz;
-            int w = k < h / 3 ? 1 : 0;
-            for (int dx = 0; dx <= w; dx++)
-                for (int dz = 0; dz <= w; dz++) placed |= put(level, new BlockPos(px + dx, y + k, pz + dz), pick(r, crying));
-        }
+        int[] tip = new int[2];
+        for (ShardCrown.Blade b : blades)
+            placed |= BladeFan.draw(b, x, y, z, 4, tip, (bx, by, bz) -> put(level, new BlockPos(bx, by, bz), pick(r, crying)));
         return placed;
+    }
+
+    /**
+     * Cracks across the ground (Dec 22): a block deep and about a block wide, floored with obsidian that weeps more than
+     * the rest, so the patch glows from its seams. Lowers {@code land}'s tops, so what stands there later roots in the
+     * crack. A pure function of seed and position (the column's own blocks only), so chunks agree at their seams.
+     */
+    private static boolean cracks(WorldGenLevel level, PatchLand land, long seed, double crying, double[] depth) {
+        double cover = OpenLandConfig.crackCover();
+        if (cover <= 0) return false;
+        var cracks = CRACKS.computeIfAbsent(seed, s -> new io.github.rowena151.endoverhaul.terrain.Cracks(s, OpenLandConfig.crackScale(), OpenLandConfig.crackWidth()));
+        double ramp = EndOverhaulConfig.obsidianEdgeRamp(), glow = Math.min(1, crying * OpenLandConfig.crackGlow());
+        boolean changed = false;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < 256; i++) {
+            int y = land.tops[i], x = land.x0 + (i & 15), z = land.z0 + (i >> 4);
+            if (y == Integer.MIN_VALUE || !cracks.at(x, z)) continue;
+            if (GroundMath.patchRank(seed ^ CRACK_SALT, x, z, 48) < 1 - cover * EndZones.patchFade(depth[i], ramp)) continue;
+            if (!level.getBlockState(m.set(x, y - 1, z)).is(Blocks.END_STONE) || !level.getBlockState(m.set(x, y - 2, z)).is(Blocks.END_STONE)) continue;
+            level.setBlock(m.set(x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            level.setBlock(m.set(x, y - 1, z), (GroundMath.unit(seed ^ CRACK_SALT, x, y, z) < glow ? Blocks.CRYING_OBSIDIAN : Blocks.OBSIDIAN).defaultBlockState(), Block.UPDATE_CLIENTS);
+            land.tops[i] = y - 1;
+            changed = true;
+        }
+        return changed;
     }
 
     /** The stump of a small obsidian spike: 3x3 tapering to one block, 8..15 high, its top broken off unevenly. */
@@ -243,28 +268,9 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
         boolean field = EndZones.pastAnyEdge(l, (x + 0.5) / e, (z + 0.5) / e) > 0; // grown fields work only past every domain
         for (int n = 0; n < blades.size(); n++) {
             ShardCrown.Blade b = blades.get(n);
-            int lastX = Integer.MIN_VALUE, lastZ = 0, topX = x, topZ = z;
-            for (int k = -2; k <= b.height(); k++) {
-                double bx = x + 0.5 + b.x(Math.max(k, 0)), bz = z + 0.5 + b.z(Math.max(k, 0)), w = b.halfWidth(Math.max(k, 0));
-                int px = net.minecraft.util.Mth.floor(bx), pz = net.minecraft.util.Mth.floor(bz);
-                // where the lean steps over, fill under the new column so the blade stays joined face to face
-                if (lastX != Integer.MIN_VALUE && (px != lastX || pz != lastZ)) {
-                    placed |= put(level, new BlockPos(px, y + k, pz), pick(r, crying));
-                    placed |= put(level, new BlockPos(px, y + k, lastZ), pick(r, crying));
-                }
-                lastX = px;
-                lastZ = pz;
-                int reach = (int) Math.ceil(w) + 1;
-                for (int dx = -reach; dx <= reach; dx++)
-                    for (int dz = -reach; dz <= reach; dz++) {
-                        double cx = px + dx + 0.5 - bx, cz = pz + dz + 0.5 - bz;
-                        if ((dx != 0 || dz != 0) && cx * cx + cz * cz > w * w) continue;
-                        placed |= put(level, new BlockPos(px + dx, y + 1 + k, pz + dz), pick(r, crying));
-                    }
-                topX = px;
-                topZ = pz;
-            }
-            BlockPos tip = new BlockPos(topX, y + 2 + b.height(), topZ);
+            int[] top = {x, z};
+            placed |= BladeFan.draw(b, x, y, z, 2, top, (bx, by, bz) -> put(level, new BlockPos(bx, by, bz), pick(r, crying)));
+            BlockPos tip = new BlockPos(top[0], y + 2 + b.height(), top[1]);
             if (!level.getBlockState(tip).isAir()) continue;
             BlockState cap;
             if (n == 0) cap = field

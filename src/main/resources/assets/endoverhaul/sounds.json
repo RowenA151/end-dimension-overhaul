@@ -41,6 +41,17 @@
     ],
     "subtitle": "subtitles.endoverhaul.ambient.domain"
   },
+  "ambient.wind.gust": {
+    "sounds": [
+      {
+        "name": "minecraft:item/elytra/elytra_loop",
+        "volume": 1.0,
+        "pitch": 0.55,
+        "stream": true
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.ambient.wind.gust"
+  },
   "ambient.wastes.additions": {
     "sounds": [
       {
