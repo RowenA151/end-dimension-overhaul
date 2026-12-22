@@ -43,7 +43,7 @@ public final class ModOvercharge {
             () -> new MobEffect(net.minecraft.world.effect.MobEffectCategory.HARMFUL, 0x6B3FA0) {
                 @Override // not at registration: the particle isn't there yet
                 public net.minecraft.core.particles.ParticleOptions createParticleOptions(net.minecraft.world.effect.MobEffectInstance effect) {
-                    return ModWeather.VOID_SPARK.get();
+                    return ModWeather.PINNED_SPARK.get();
                 }
             });
 

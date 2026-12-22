@@ -384,6 +384,12 @@ final class FxTour {
             }
             if (stand != null && bound != null) bound.lash(stand);
         });
+        sink.add("fx-glow-pinned", List.of("tick unfreeze"), 120, () -> {
+            clear();
+            Entity husk = cast(net.minecraft.world.entity.EntityType.HUSK, SPOT.add(0, 0, -3), true);
+            ((net.minecraft.world.entity.LivingEntity) husk).addEffect(new net.minecraft.world.effect.MobEffectInstance(io.github.rowena151.endoverhaul.registry.ModOvercharge.PINNED, 1200));
+            see(SPOT.add(0, 1.62, -9), SPOT.add(0, 1, -3));
+        });
         for (int k = 0; k < 2; k++) {
             double back = k == 0 ? 8 : 20;
             sink.add("fx-glow-burst-" + (int) back + "-set", List.of("tick unfreeze"), 40, () -> see(SPOT.add(0, 1.62, -9 - back), SPOT.add(0, 1, -9)));

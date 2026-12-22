@@ -158,6 +158,7 @@ public final class LookConfig {
     public static final Num SPARK_AMBIENT = t("spark", "ambient", 3, 0, 32, "Client: void sparks a Void Altar or a full Void Well lets off each time it stirs.");
     public static final Num SPARK_FROM = t("spark", "colourFrom", 0xA45CFF, 0, 0xFFFFFF, "Void sparks: one end of their colour range.");
     public static final Num SPARK_TO = t("spark", "colourTo", 0xE9D6FF, 0, 0xFFFFFF, "Void sparks: the other end of their colour range.");
+    public static final Num SPARK_PINNED_RISE = d("spark", "pinnedRise", 0.02, 0.0, 0.5, "Client: how fast the sparks off someone Pinned drift up, blocks a tick.");
 
     public static final Num WELL_LIGHT = d("spark", "wellLight", 0.5, 0.0, 1.0, "How solid the shaft of light over a well is as it answers (0: none).");
     public static final Num WELL_LIGHT_HEIGHT = d("spark", "wellLightHeight", 11.0, 1.0, 64.0, "How high it stands, blocks.");

@@ -57,6 +57,8 @@ public final class ModWeather {
             io.github.rowena151.endoverhaul.dragon.MarkParticle::type);
     /** The void at work: vanilla's reversed portal mote, but bright enough for the End's dark (client/VoidSpark). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> VOID_SPARK = PARTICLES.register("void_spark", () -> new SimpleParticleType(false));
+    /** The same off someone Pinned: a game effect hands its particle no real speed, so this one only drifts up (client). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> PINNED_SPARK = PARTICLES.register("pinned_spark", () -> new SimpleParticleType(false));
     /** A drop of the tear sea thrown up by a Void Drifter (client/CreatureAir). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TEAR_SPRAY = PARTICLES.register("tear_spray", () -> new SimpleParticleType(false));
     /** The shaft of light over a well that answers (client/WellLight). */
