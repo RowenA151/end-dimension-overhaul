@@ -1,1 +1,8 @@
-{"parent":"minecraft:block/cube_all","textures":{"all":"endoverhaul:block/weeping_stone"}}
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "endoverhaul:block/weeping_stone_top",
+    "bottom": "endoverhaul:block/weeping_stone_bottom",
+    "side": "endoverhaul:block/weeping_stone"
+  }
+}
