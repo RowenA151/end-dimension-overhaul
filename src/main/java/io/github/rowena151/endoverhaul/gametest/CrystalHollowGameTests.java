@@ -3,8 +3,10 @@ package io.github.rowena151.endoverhaul.gametest;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
 import io.github.rowena151.endoverhaul.under.AmethystHush;
+import io.github.rowena151.endoverhaul.under.CaveShapes;
 import io.github.rowena151.endoverhaul.under.ChimeCrawler;
 import io.github.rowena151.endoverhaul.under.ChimeNestBlock;
+import io.github.rowena151.endoverhaul.under.CrystalChoir;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -61,6 +63,48 @@ public final class CrystalHollowGameTests {
         h.assertTrue(c.tend(h.getLevel()) == null, "tended the same block again at once");
         h.assertTrue(ChimeCrawler.grow(h.getLevel(), h.absolutePos(new BlockPos(2, 1, 2)), 0) != null, "grow found no face");
         h.succeed();
+    }
+
+    /** Three upright crystals and a small Choir Tree in the pen, as a hollow of their own. */
+    private static CrystalChoir.Hollow choir(GameTestHelper h) {
+        java.util.List<CaveShapes.Crystal> crystals = new java.util.ArrayList<>();
+        int[][] at = {{0, 0}, {4, 0}, {0, 4}};
+        for (int i = 0; i < 3; i++) {
+            BlockPos foot = h.absolutePos(new BlockPos(at[i][0], 1, at[i][1]));
+            crystals.add(new CaveShapes.Crystal(foot.getX() + 0.5, foot.getY(), foot.getZ() + 0.5, 0, 1, 0, 3.9, 0.5 + 0.01 * i, 0));
+            for (int y = 1; y <= 4; y++) h.setBlock(new BlockPos(at[i][0], y, at[i][1]), Blocks.AMETHYST_BLOCK);
+        }
+        for (int y = 1; y <= 3; y++) h.setBlock(new BlockPos(4, y, 4), Blocks.AMETHYST_BLOCK);
+        BlockPos trunk = h.absolutePos(new BlockPos(4, 1, 4));
+        return CrystalChoir.open(h.getLevel(), new CrystalChoir.Hollow(crystals, trunk, 6.5, trunk.getY() - 1, trunk.getY() + 5));
+    }
+
+    @GameTest(template = "empty5", timeoutTicks = 200, batch = "choir")
+    public static void ringingItsCrystalsMakesTheChoirTreeSing(GameTestHelper h) {
+        var level = h.getLevel();
+        var hollow = choir(h);
+        BlockPos bud = new BlockPos(1, 2, 0);
+        h.setBlock(bud, Blocks.SMALL_AMETHYST_BUD.defaultBlockState().setValue(net.minecraft.world.level.block.AmethystClusterBlock.FACING, net.minecraft.core.Direction.EAST));
+        ChimeCrawler c = crawler(h, new BlockPos(2, 1, 2));
+        AmethystHush.ring(level, h.absolutePos(new BlockPos(0, 1, 0)));
+        h.assertTrue(hollow.ringing(level.getGameTime()) == 1, "one crystal touched, ringing: " + hollow.ringing(level.getGameTime()));
+        h.assertTrue(AmethystHush.ring(level, h.absolutePos(new BlockPos(0, 4, 0))) == -1, "the same crystal rang again from its other end");
+        AmethystHush.ring(level, h.absolutePos(new BlockPos(4, 2, 0)));
+        h.assertFalse(hollow.singing(), "two of three woke the tree");
+        var arrow = h.spawn(EntityType.ARROW, new BlockPos(2, 2, 4)); // the third is shot
+        arrow.setPos(h.absoluteVec(new Vec3(2.5, 2.5, 4.5)));
+        arrow.setNoGravity(true);
+        arrow.setDeltaMovement(h.absoluteVec(new Vec3(0, 0, 0)).subtract(h.absoluteVec(new Vec3(1, 0, 0))));
+        h.succeedWhen(() -> {
+            h.assertTrue(hollow.ringing(level.getGameTime()) == 3, "ringing: " + hollow.ringing(level.getGameTime()));
+            h.assertTrue(CrystalChoir.quiet(level, h.absolutePos(bud)), "the nests are not asleep");
+            h.assertTrue(c.hushed(), "the crawler is not asleep");
+            h.assertBlockPresent(Blocks.AMETHYST_CLUSTER, bud);
+            c.invulnerableTime = 0;
+            c.hurt(level.damageSources().generic(), 1);
+            h.assertFalse(c.hushed(), "a blow did not wake it");
+            CrystalChoir.close(level, hollow);
+        });
     }
 
     @GameTest(template = "empty5", timeoutTicks = 200)

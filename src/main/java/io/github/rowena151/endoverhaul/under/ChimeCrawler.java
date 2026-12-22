@@ -15,7 +15,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -39,7 +38,7 @@ import net.minecraft.world.phys.AABB;
  * The Chime Crawler (plan Dec 21, Crystal Hollow): an amethyst-plated Seam Crawler that lives in the Crystal Hollows.
  * It keeps the Seam Crawler's light-shy ways, but it is tougher and hunts as a pack: hurt one and every Chime Crawler
  * within {@code chimeRange} turns on the attacker; {@code biters} of them close in while the rest circle; and one at a
- * time rings its crystals, a ring of motes showing the reach, into a burst that is stronger for each packmate near
+ * time rings its crystals, glinting and shaking the ground as far as it will reach, into a burst that is stronger for each packmate near
  * ({@code crawlerCombat.chime}). A hard hit or a ring of amethyst breaks the note. It tends the amethyst: standing on or climbing an Amethyst Block, it
  * grows a bud a stage on a free face of it, at most once per {@code tendInterval} per block (the only way buds grow on
  * a plain Amethyst Block). Ringing amethyst near it ({@link AmethystHush}) freezes it for a while.
@@ -106,7 +105,7 @@ public class ChimeCrawler extends SeamCrawler {
         double r = CrawlerCombatConfig.burstRadius();
         playAction("burst");
         playSound(ModSounds.CHIME_CRAWLER_BURST.get(), 1.5F, 1.0F);
-        ring(sl, r, ParticleTypes.END_ROD, 40);
+        shed(sl, r, 40);
         sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.AMETHYST_BLOCK.defaultBlockState()), getX(), getY() + 0.8, getZ(), 40, 0.4, 0.3, 0.4, 0.2);
         int echo = Math.min(CrawlerCombatConfig.burstEchoMax(), pack(r).size());
         float damage = (float) (CrawlerCombatConfig.burstDamage() + CrawlerCombatConfig.burstEcho() * echo);
@@ -120,12 +119,19 @@ public class ChimeCrawler extends SeamCrawler {
         return n;
     }
 
-    /** {@code n} motes in a ring of radius {@code r} on the ground round it. */
-    private void ring(ServerLevel level, double r, ParticleOptions mote, int n) {
+    /** {@code n} glints flung off its crystals in every direction, far enough to show the burst's reach. */
+    private void shed(ServerLevel level, double r, int n) {
         for (int i = 0; i < n; i++) {
-            double a = Math.PI * 2 * i / n;
-            level.sendParticles(mote, getX() + Math.cos(a) * r, getY() + 0.15, getZ() + Math.sin(a) * r, 1, 0, 0, 0, 0);
+            double a = random.nextDouble() * Math.PI * 2, up = random.nextDouble() * 0.5, v = r * (0.05 + 0.05 * random.nextDouble());
+            level.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.8, getZ(), 0, Math.cos(a) * v, up * v, Math.sin(a) * v, 1);
         }
+    }
+
+    /** Its ringing seen on its body: glints on its crystals, more and more of them, and the ground round it shivering harder ({@code done} 0 to 1). */
+    private void hum(ServerLevel level, double r, double done) {
+        level.sendParticles(BurstGoal.MOTE, getX(), getY() + 0.8, getZ(), 2 + (int) (10 * done), 0.35, 0.25, 0.35, 0);
+        level.sendParticles(ParticleTypes.WAX_OFF, getX(), getY() + 0.9, getZ(), 1 + (int) (4 * done), 0.4, 0.3, 0.4, 0);
+        io.github.rowena151.endoverhaul.fx.Stir.shake(level, position(), r, 0.3 + 0.7 * done);
     }
 
     /** Stops with its crystals up and ringing for {@code burstWindup} ticks, the pitch rising, then bursts. */
@@ -190,7 +196,7 @@ public class ChimeCrawler extends SeamCrawler {
             LivingEntity t = crawler.getTarget();
             if (t != null) crawler.getLookControl().setLookAt(t, 30.0F, 30.0F);
             int done = windup - crawler.humming;
-            if (crawler.level() instanceof ServerLevel sl && done % 4 == 0) crawler.ring(sl, CrawlerCombatConfig.burstRadius(), MOTE, 28);
+            if (crawler.level() instanceof ServerLevel sl && done % 4 == 0) crawler.hum(sl, CrawlerCombatConfig.burstRadius(), done / (double) windup);
             if (--crawler.humming <= 0) crawler.burst();
         }
     }
@@ -292,6 +298,7 @@ public class ChimeCrawler extends SeamCrawler {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
+        if (hit && hushed > UnderConfig.hushTicks()) hushed = 0; // sung to sleep by the Choir Tree: a blow wakes it
         if (hit && amount >= CrawlerCombatConfig.burstBreakDamage()) breakNote();
         if (hit && !level().isClientSide && source.getEntity() instanceof LivingEntity attacker && !(attacker instanceof ChimeCrawler)) chime(attacker);
         return hit;

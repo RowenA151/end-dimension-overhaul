@@ -68,7 +68,9 @@ public enum Moment implements StringRepresentable {
     /** Slipped out of a Second Skin and a hunter went for it. */
     SKIN_LEFT("skin_left"),
     /** Took the Elytra out of an open Moth Cocoon. */
-    WINGS_TAKEN("wings_taken");
+    WINGS_TAKEN("wings_taken"),
+    /** Rang enough of a Crystal Hollow's giant crystals that its Choir Tree sang (under.CrystalChoir). */
+    CHOIR_SUNG("choir_sung");
 
     public static final Codec<Moment> CODEC = StringRepresentable.fromEnum(Moment::values);
 
