@@ -780,30 +780,6 @@
     ],
     "subtitle": "subtitles.endoverhaul.item.goat_horn.void_echo"
   },
-  "music.end.domain": {
-    "sounds": [
-      {
-        "name": "endoverhaul:music/domain",
-        "stream": true
-      }
-    ]
-  },
-  "music.end.wastes": {
-    "sounds": [
-      {
-        "name": "endoverhaul:music/wastes",
-        "stream": true
-      }
-    ]
-  },
-  "music.end.fight": {
-    "sounds": [
-      {
-        "name": "endoverhaul:music/fight",
-        "stream": true
-      }
-    ]
-  },
   "music_disc.lattice": {
     "sounds": [
       {
@@ -3219,14 +3195,6 @@
       "endoverhaul:entity/chainbound_crawler/hatch3"
     ]
   },
-  "music.end.sky": {
-    "sounds": [
-      {
-        "name": "endoverhaul:music/sky",
-        "stream": true
-      }
-    ]
-  },
   "ambient.sky.loop": {
     "sounds": [
       {
@@ -3358,5 +3326,445 @@
       }
     ],
     "subtitle": "subtitles.endoverhaul.ambient.shoals"
+  },
+  "music.end.wastes_far_shore": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/wastes_far_shore",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.domain_what_sleeps": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/domain_what_sleeps",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.shelf_held_in_air": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/shelf_held_in_air",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.kelp_slow_water": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/kelp_slow_water",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.deep_hushed": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/deep_hushed",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.sky_unchained": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/sky_unchained",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.alone_no_one_here": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/alone_no_one_here",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.alone_far_from_the_portal": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/alone_far_from_the_portal",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.alone_the_long_dark": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/alone_the_long_dark",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.wastes_old_light": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/wastes_old_light",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.wastes_long_way": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/wastes_long_way",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.obsidian_black_glass": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/obsidian_black_glass",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.ribbons_narrow_land": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/ribbons_narrow_land",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.duskcap_under_the_caps": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/duskcap_under_the_caps",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.shelf_refraction": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/shelf_refraction",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.kelp_between_the_leaves": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/kelp_between_the_leaves",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.inverted_upfall": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/inverted_upfall",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.grove_grown_thick": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/grove_grown_thick",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.withered_what_was_here": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/withered_what_was_here",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.fen_breath_on_moss": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/fen_breath_on_moss",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.margin_they_remember": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/margin_they_remember",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.domain_wingbeat": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/domain_wingbeat",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.cave_inside_the_stone": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/cave_inside_the_stone",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.cave_small_lights": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/cave_small_lights",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.cave_slow_heart": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/cave_slow_heart",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.cave_weeping": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/cave_weeping",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.deep_no_floor": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/deep_no_floor",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.hushed_two_notes": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/hushed_two_notes",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.sky_high_roost": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/sky_high_roost",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.sky_halo": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/sky_halo",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.sky_cradle": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/sky_cradle",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.sky_loose_stars": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/sky_loose_stars",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.fight_the_chain_breaks": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/fight_the_chain_breaks",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.fight_stormfall": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/fight_stormfall",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.phrase.dragon": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/phrase/dragon",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.phrase.first": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/phrase/first",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.phrase.drifter": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/phrase/drifter",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.phrase.wyrm": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/phrase/wyrm",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.phrase.young_dragon": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/phrase/young_dragon",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.phrase.crawler": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/phrase/crawler",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.phrase.grazer": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/phrase/grazer",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.phrase.puffwisp": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/phrase/puffwisp",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.phrase.moth": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/phrase/moth",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.phrase.skyfish": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/phrase/skyfish",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.phrase.onlooker": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/phrase/onlooker",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.phrase.lith": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/phrase/lith",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.phrase.unmade": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/phrase/unmade",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.phrase.shulker": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/phrase/shulker",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.phrase.tear": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/phrase/tear",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.phrase.keeper": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/phrase/keeper",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.phrase.prey": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/phrase/prey",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.phrase.brewer": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/phrase/brewer",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.phrase.rift": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/phrase/rift",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.phrase.drift": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/phrase/drift",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.phrase.gliding": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/phrase/gliding",
+        "stream": true
+      }
+    ]
   }
 }
