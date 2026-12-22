@@ -8,7 +8,11 @@ import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.skylayer.SkyDressing;
+import io.github.rowena151.endoverhaul.migration.MigrationMap;
+import io.github.rowena151.endoverhaul.migration.MigrationRoute;
+import io.github.rowena151.endoverhaul.migration.Migrations;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
+import io.github.rowena151.endoverhaul.skylife.Skyfish;
 import io.github.rowena151.endoverhaul.skylayer.SkyShapes;
 import io.github.rowena151.endoverhaul.skylayer.ThermalSync;
 import io.github.rowena151.endoverhaul.registry.ModSky;
@@ -58,7 +62,7 @@ final class SkyLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("skyx"));
-        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal", "life", "fly", "storms", "dress")) {
+        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal", "life", "fly", "migrate", "storms", "dress")) {
             String n = "skyx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(n) || n.startsWith(o))) continue;
             switch (part) {
@@ -72,6 +76,7 @@ final class SkyLayerTour {
                 case "thermal" -> thermal(sink);
                 case "life" -> life(sink);
                 case "fly" -> fly(sink);
+                case "migrate" -> migrate(sink);
                 case "storms" -> storms(sink);
                 case "dress" -> dress(sink);
                 default -> {}
@@ -229,6 +234,91 @@ final class SkyLayerTour {
             if (!at.equals("ride")) sink.add("skyx-fly-lith-" + at, List.of(), 8, () -> aimAtLith(14));
         }
         sink.add("skyx-fly-end", List.of("gamemode spectator @s"), 5, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON)));
+    }
+
+    // ---- migration ----
+
+    private static MigrationRoute road;
+    private static double roadAt;
+
+    /** A route of kind {@code k} near the middle of the map, and the place on it with the most islets round it. */
+    private static void findRoad(MigrationMap.Kind k) {
+        MigrationMap map = Migrations.map(end);
+        road = null;
+        for (int i = 0; road == null && i < 40; i++)
+            road = map.plan(k == MigrationMap.Kind.FLYWAY ? new MigrationMap.Key(k, 0, 1, i) : new MigrationMap.Key(k, 0, 4 + i, 3));
+        int best = -1;
+        for (int n = 10; n < 90; n++) {
+            double[] at = road.point(n / 100.0);
+            int here = SkyLayout.landmarks(lat, p, at[0], at[2], 90).size();
+            if (here <= best) continue;
+            best = here;
+            roadAt = n / 100.0;
+        }
+        Vec3 at = Migrations.vec(road.point(roadAt));
+        load(at.x, at.z, 110);
+        EndOverhaul.LOGGER.info("TOUR skyx {} {} blocks long, at {} with {} islands by", k, (int) road.length(), at, best);
+    }
+
+    /** The eye {@code back} blocks down the route from its place, {@code side} off it and {@code up} over it, looking {@code ahead} blocks on along it. */
+    private static void byRoad(double back, double side, double up, double ahead) {
+        Vec3 at = Migrations.vec(road.point(roadAt - back / road.length())), to = Migrations.vec(road.point(roadAt + ahead / road.length()));
+        double[] h = road.heading(roadAt - back / road.length());
+        Vec3 e = at.add(-h[2] * side, up, h[0] * side);
+        eye(e.x, e.y, e.z, to.x, to.y, to.z);
+    }
+
+    private static void herd(MigrationMap.Kind k) {
+        clearShown();
+        Skyfish.Species s = k == MigrationMap.Kind.FLYWAY ? Skyfish.Species.SKYRAY : Skyfish.Species.MOONFISH;
+        MigrationRoute r = road;
+        double pace = io.github.rowena151.endoverhaul.config.MigrationConfig.lane(k).pace();
+        shown = Skyfish.migrate(end, s, leg -> r, roadAt - 8 / r.length(), pace, k == MigrationMap.Kind.FLYWAY ? 24 : 12);
+    }
+
+    private static void migrate(VisualPassTour.Sink sink) {
+        for (MigrationMap.Kind k : MigrationMap.Kind.values()) {
+            String n = "skyx-migrate-" + k.name().toLowerCase(java.util.Locale.ROOT);
+            sink.add(n + "-go", List.of(), 300, () -> {
+                findRoad(k);
+                byRoad(10, 46, -16, 14);
+            });
+            sink.add(n + "-herd", List.of(), 40, () -> herd(k));
+            sink.add(n + "-side", List.of(), 30, () -> byRoad(-8, 22, 3, 14));
+            sink.add(n + "-along", List.of(), 30, () -> byRoad(22, 2, 3, 40));
+            sink.add(n + "-far", List.of(), 60, () -> byRoad(30, 95, 10, 20));
+        }
+        sink.add("skyx-migrate-ride-go", List.of("gamemode survival @s", "item replace entity @s armor.chest with minecraft:elytra", "effect give @s minecraft:resistance infinite 4 true",
+                "advancement grant @s only minecraft:end/kill_dragon"), 200, () -> {
+            clearShown();
+            findRoad(MigrationMap.Kind.FLYWAY);
+            roadAt = 0.3;
+            byRoad(0, 0, 0, 20);
+            player().setNoGravity(true);
+        });
+        sink.add("skyx-migrate-ride", List.of(), 40, () -> {
+            byRoad(0, 0, 0, 20);
+            player().setNoGravity(false);
+            player().startFallFlying();
+            herd(MigrationMap.Kind.FLYWAY);
+        });
+        for (int i = 1; i <= 4; i++) {
+            String n = "skyx-migrate-ride-" + i;
+            sink.add(n, List.of(), 60, () -> {
+                MigrationRoute.Near at = road.near(player().getX(), player().getY(), player().getZ());
+                double[] h = road.heading(at.along());
+                EndOverhaul.LOGGER.info("TOUR skyx ride: {} blocks along, {} off the middle, gliding {}, speed {}, rays within 12: {}", (int) ((at.along() - 0.3) * road.length()),
+                        Math.round(at.distance() * 10) / 10.0, player().isFallFlying(), Math.round(player().getKnownMovement().length() * 100) / 100.0,
+                        end.getEntitiesOfClass(Skyfish.class, player().getBoundingBox().inflate(12)).size());
+                // steer as a player would: look down the route
+                Minecraft.getInstance().execute(() -> {
+                    var me = Minecraft.getInstance().player;
+                    me.setYRot((float) Math.toDegrees(Math.atan2(-h[0], h[2])));
+                    me.setXRot(0);
+                });
+            });
+        }
+        sink.add("skyx-migrate-end", List.of("gamemode spectator @s"), 5, SkyLayerTour::clearShown);
     }
 
     private static io.github.rowena151.endoverhaul.lith.LithLanes.Lane wanderer;
