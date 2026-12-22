@@ -10,7 +10,7 @@ import net.minecraft.util.Mth;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
-/** The water kin (scripts/models/tideray.py, deepwisp.py, reedlance.py): nose along their way, glowing marks, the Deepwisp see-through. */
+/** The water kin (scripts/models/tideray.py, bellfish.py, deepwisp.py, reedlance.py): nose along their way, glowing marks, the Bellfish and Deepwisp see-through. */
 public class WaterKinRenderer<T extends WaterKin> extends GeoEntityRenderer<T> {
     /** Block light they never drop below, so they read in the dark of the deep. */
     private static final int SELF_LIGHT = 8;

@@ -149,7 +149,7 @@ public class Tideray extends WaterKin {
         return tickCount % 5 == 0 && level.getNearestPlayer(getX(), getY(), getZ(), r, p -> !p.isSpectator() && !p.isShiftKeyDown()) != null;
     }
 
-    /** Up off the reef, in a cloud of what it lay on. Public for tests and films. */
+    /** Up off the reef, in a cloud of what it lay on; Bellfish come to see what it turned up. Public for tests and films. */
     public void stir(ServerLevel level) {
         entityData.set(RESTING, false);
         settling = false;
@@ -162,6 +162,7 @@ public class Tideray extends WaterKin {
         level.sendParticles(ParticleTypes.BUBBLE, getX(), getY() + 0.2, getZ(), 10, 0.5, 0.1, 0.5, 0.05);
         Vec3 up = position().add(Vec3.directionFromRotation(0, getYRot()).scale(5)).add(0, 1.8, 0);
         if (!scared()) setGoal(up, 80);
+        for (Bellfish b : level.getEntitiesOfClass(Bellfish.class, getBoundingBox().inflate(12), Bellfish::content)) b.setGoal(position().add(random.nextGaussian(), 0.8, random.nextGaussian()), 160);
     }
 
     /** Its wake takes swimmers along; with one in it, it swims faster. Public for tests. */

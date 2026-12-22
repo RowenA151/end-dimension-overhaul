@@ -510,6 +510,10 @@
           "zoom": 0.75
         },
         {
+          "page": "bellfish_spawn_egg",
+          "zoom": 0.8
+        },
+        {
           "page": "deepwisp_spawn_egg",
           "zoom": 0.7
         },

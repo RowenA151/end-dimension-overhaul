@@ -686,7 +686,7 @@ def ph_moth():
     for i in range(16): s.play('k', [harp, kalimba][i % 2](), ['a4', 'c5', 'e5', 'd5', 'b4', 'g4', 'a4', 'e4'][i % 8] if i % 2 == 0 else ['a4', 'c5', 'e4', 'd4'][i // 2 % 4], t, None, 40, .4 * (1 - i / 24), rng.uniform(-.7, .7)); t += rng.choice([.14, .18, .3, .7])
     return s.mix({'k': {**HALL, 'dry': .25, 'lp': 4500}}, -26, .05, 3)
 
-@phrase('skyfish', 'Skyfish', ('skyray', 'moonfish', 'skylance', 'gloamfish', 'tideray', 'deepwisp', 'reedlance'))
+@phrase('skyfish', 'Skyfish', ('skyray', 'moonfish', 'skylance', 'gloamfish', 'tideray', 'bellfish', 'deepwisp', 'reedlance'))
 def ph_skyfish():
     s = Song(12, 110)
     for r in range(3): 

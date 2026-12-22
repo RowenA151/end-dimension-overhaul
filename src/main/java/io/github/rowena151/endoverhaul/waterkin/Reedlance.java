@@ -117,6 +117,7 @@ public class Reedlance extends WaterKin {
                 }
                 aim = prey.getBoundingBox().getCenter();
                 turnTo(aim);
+                if (since == 4) for (Bellfish b : level.getEntitiesOfClass(Bellfish.class, getBoundingBox().inflate(8), Bellfish::isAlive)) b.scare(position());
                 if (since < WaterKinConfig.coilTicks()) return Vec3.ZERO;
                 enter(STRIKES);
                 playSound(ModSounds.REEDLANCE_STRIKE.get(), 0.9F, 0.95F + random.nextFloat() * 0.1F);

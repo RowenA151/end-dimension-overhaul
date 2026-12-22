@@ -84,6 +84,7 @@ public final class EndInfo {
             "skylance_spawn_egg",
             "gloamfish_spawn_egg",
             "tideray_spawn_egg",
+            "bellfish_spawn_egg",
             "deepwisp_spawn_egg",
             "reedlance_spawn_egg",
             "sky_dragon_spawn_egg",

@@ -7062,5 +7062,46 @@
       "endoverhaul:entity/reedlance/snap2",
       "endoverhaul:entity/reedlance/snap3"
     ]
+  },
+  "entity.bellfish.ambient": {
+    "subtitle": "subtitles.endoverhaul.entity.bellfish.ambient",
+    "sounds": [
+      "endoverhaul:entity/bellfish/ambient1",
+      "endoverhaul:entity/bellfish/ambient2",
+      "endoverhaul:entity/bellfish/ambient3",
+      "endoverhaul:entity/bellfish/ambient4"
+    ]
+  },
+  "entity.bellfish.hurt": {
+    "subtitle": "subtitles.endoverhaul.entity.bellfish.hurt",
+    "sounds": [
+      "endoverhaul:entity/bellfish/hurt1",
+      "endoverhaul:entity/bellfish/hurt2",
+      "endoverhaul:entity/bellfish/hurt3",
+      "endoverhaul:entity/bellfish/hurt4"
+    ]
+  },
+  "entity.bellfish.death": {
+    "subtitle": "subtitles.endoverhaul.entity.bellfish.death",
+    "sounds": [
+      "endoverhaul:entity/bellfish/death1",
+      "endoverhaul:entity/bellfish/death2"
+    ]
+  },
+  "entity.bellfish.gulp": {
+    "subtitle": "subtitles.endoverhaul.entity.bellfish.gulp",
+    "sounds": [
+      "endoverhaul:entity/bellfish/gulp1",
+      "endoverhaul:entity/bellfish/gulp2",
+      "endoverhaul:entity/bellfish/gulp3"
+    ]
+  },
+  "entity.bellfish.give": {
+    "subtitle": "subtitles.endoverhaul.entity.bellfish.give",
+    "sounds": [
+      "endoverhaul:entity/bellfish/give1",
+      "endoverhaul:entity/bellfish/give2",
+      "endoverhaul:entity/bellfish/give3"
+    ]
   }
 }

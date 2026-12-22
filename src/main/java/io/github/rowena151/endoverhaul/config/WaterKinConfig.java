@@ -8,17 +8,22 @@ public final class WaterKinConfig {
     private static ModConfigSpec.IntValue INTERVAL, TRIES, RANGE, RAY_CAP, RAY_GROUP, WISP_CAP, WISP_GROUP, LANCE_CAP, LANCE_GROUP, STROKE, STING_EVERY;
     private static ModConfigSpec.DoubleValue RAY_HEALTH, WISP_HEALTH, LANCE_HEALTH;
     private static ModConfigSpec.IntValue SCARED, REST, SWIM, TOW_TICKS, STING_TICKS, TOSS_EVERY, COIL, LURK, HUNGER;
+    private static ModConfigSpec.IntValue BELL_CAP, BELL_GROUP;
+    private static ModConfigSpec.DoubleValue BELL_HEALTH, BELL_SPEED, BREATH_RANGE, BREATH_BELOW, RESCUE, SHELTER;
     private static ModConfigSpec.DoubleValue ROAM, DART, RAY_SPEED, TOW_SPEED, STIR, TOW_RANGE;
     private static ModConfigSpec.DoubleValue WISP_SPEED, WISP_RISE, WISP_SINK, WISP_SIZE, TOSS, STING;
     private static ModConfigSpec.DoubleValue LANCE_SPEED, STRIKE, HUNT, SHY;
 
     static void define(ModConfigSpec.Builder b) {
-        b.comment("The water kin (docs/21): sisters of the sky's Skyray, Puffwisp and Skylance that live in the Hanging Waters.").push("waterKin");
+        b.comment("The water kin (docs/21): sisters of the sky's Skyray, Moonfish, Puffwisp and Skylance that live in the Hanging Waters.").push("waterKin");
         INTERVAL = b.comment("Ticks between tries to bring some near a player in the Hanging Waters.").defineInRange("interval", 60, 1, 12000);
         TRIES = b.comment("Random spots tried each time.").defineInRange("tries", 10, 1, 256);
         RANGE = b.comment("How far from a player they come, blocks.").defineInRange("range", 56, 16, 112);
         RAY_CAP = b.comment("Tiderays near a player at most (0: none).").defineInRange("tiderayCap", 6, 0, 64);
         RAY_GROUP = b.comment("Tiderays in one group at most.").defineInRange("tiderayGroupMax", 4, 1, 16);
+        BELL_CAP = b.comment("Bellfish near a player at most (0: none).").defineInRange("bellfishCap", 6, 0, 64);
+        BELL_GROUP = b.comment("Bellfish in one group at most.").defineInRange("bellfishGroupMax", 3, 1, 16);
+        BELL_HEALTH = b.comment("Bellfish's health.").defineInRange("bellfishHealth", 6.0, 1.0, 1024.0);
         WISP_CAP = b.comment("Deepwisps near a player at most (0: none).").defineInRange("deepwispCap", 4, 0, 64);
         WISP_GROUP = b.comment("Deepwisps in one group at most.").defineInRange("deepwispGroupMax", 2, 1, 16);
         LANCE_CAP = b.comment("Reedlances near a player at most (0: none).").defineInRange("reedlanceCap", 2, 0, 64);
@@ -36,6 +41,11 @@ public final class WaterKinConfig {
         REST = b.comment("Ticks a Tideray lies on a reef, on average.").defineInRange("restTicks", 400, 20, 24000);
         SWIM = b.comment("Ticks a Tideray swims between two rests, on average.").defineInRange("swimTicks", 700, 20, 24000);
         STIR = b.comment("How close a player (not sneaking) comes before a resting Tideray lifts off, blocks.").defineInRange("stirRange", 3.0, 0.0, 16.0);
+        BELL_SPEED = b.comment("Bellfish's speed, blocks a tick.").defineInRange("bellfishSpeed", 0.07, 0.01, 1.0);
+        BREATH_RANGE = b.comment("How near a Bellfish gives a swimmer its air, blocks.").defineInRange("breathRange", 2.5, 0.0, 8.0);
+        BREATH_BELOW = b.comment("Share of your air under which it does (0: never).").defineInRange("breathBelow", 0.6, 0.0, 1.0);
+        RESCUE = b.comment("How far off a full Bellfish notices a swimmer short of air and comes, blocks.").defineInRange("rescueRange", 8.0, 0.0, 32.0);
+        SHELTER = b.comment("How far off a frightened Bellfish looks for a Deepwisp to hide under, blocks.").defineInRange("shelterRange", 16.0, 0.0, 48.0);
         WISP_SPEED = b.comment("Deepwisp's drift, blocks a tick.").defineInRange("deepwispSpeed", 0.015, 0.0, 0.5);
         WISP_RISE = b.comment("How fast a stroke lifts it, blocks a tick.").defineInRange("deepwispRise", 0.09, 0.0, 1.0);
         WISP_SINK = b.comment("How fast it sinks between strokes, blocks a tick.").defineInRange("deepwispSink", 0.022, 0.0, 0.5);
@@ -69,6 +79,14 @@ public final class WaterKinConfig {
     public static int range() { return get(RANGE, 56); }
     public static int tiderayCap() { return get(RAY_CAP, 6); }
     public static int tiderayGroupMax() { return get(RAY_GROUP, 4); }
+    public static int bellfishCap() { return get(BELL_CAP, 6); }
+    public static int bellfishGroupMax() { return get(BELL_GROUP, 3); }
+    public static double bellfishSpeed() { return get(BELL_SPEED, 0.07); }
+    public static double breathRange() { return get(BREATH_RANGE, 2.5); }
+    public static double breathBelow() { return get(BREATH_BELOW, 0.6); }
+    public static double rescueRange() { return get(RESCUE, 8.0); }
+    public static double shelterRange() { return get(SHELTER, 16.0); }
+    public static double bellfishHealth() { return get(BELL_HEALTH, 6.0); }
     public static int deepwispCap() { return get(WISP_CAP, 4); }
     public static int reedlanceCap() { return get(LANCE_CAP, 2); }
     public static int deepwispGroupMax() { return get(WISP_GROUP, 2); }

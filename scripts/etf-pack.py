@@ -70,6 +70,7 @@ MOBS = {
     'skylance': None,
     'gloamfish': None,
     'tideray': None,
+    'bellfish': None,
     'deepwisp': None,
     'reedlance': None,
     'vaulter': None,

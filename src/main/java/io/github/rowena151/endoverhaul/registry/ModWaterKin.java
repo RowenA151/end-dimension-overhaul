@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.registry;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.WaterKinConfig;
+import io.github.rowena151.endoverhaul.waterkin.Bellfish;
 import io.github.rowena151.endoverhaul.waterkin.Deepwisp;
 import io.github.rowena151.endoverhaul.waterkin.Reedlance;
 import io.github.rowena151.endoverhaul.waterkin.Tideray;
@@ -26,7 +27,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** The water kin of the Hanging Waters (docs/21): the Tideray, the Deepwisp and the Reedlance, each the sister of a creature of the sky. */
+/** The water kin of the Hanging Waters (docs/21): the Tideray, the Bellfish, the Deepwisp and the Reedlance, each the sister of a creature of the sky. */
 public final class ModWaterKin {
     private ModWaterKin() {}
 
@@ -34,10 +35,12 @@ public final class ModWaterKin {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(EndOverhaul.MODID);
 
     public static final DeferredHolder<EntityType<?>, EntityType<Tideray>> TIDERAY = type("tideray", Tideray::new, 1.1F, 0.35F);
+    public static final DeferredHolder<EntityType<?>, EntityType<Bellfish>> BELLFISH = type("bellfish", Bellfish::new, 0.75F, 0.8F);
     public static final DeferredHolder<EntityType<?>, EntityType<Deepwisp>> DEEPWISP = type("deepwisp", Deepwisp::new, 1.2F, 1.6F);
     public static final DeferredHolder<EntityType<?>, EntityType<Reedlance>> REEDLANCE = type("reedlance", Reedlance::new, 0.6F, 0.45F);
 
     public static final DeferredItem<DeferredSpawnEggItem> TIDERAY_SPAWN_EGG = egg("tideray", TIDERAY, 0x1B3A44, 0x3FE6D2);
+    public static final DeferredItem<DeferredSpawnEggItem> BELLFISH_SPAWN_EGG = egg("bellfish", BELLFISH, 0x4A3B78, 0xCFF7F2);
     public static final DeferredItem<DeferredSpawnEggItem> DEEPWISP_SPAWN_EGG = egg("deepwisp", DEEPWISP, 0x5B4E8C, 0x3FE6D2);
     public static final DeferredItem<DeferredSpawnEggItem> REEDLANCE_SPAWN_EGG = egg("reedlance", REEDLANCE, 0x2C4A3E, 0x8FD9A8);
 
@@ -61,6 +64,7 @@ public final class ModWaterKin {
         ITEMS.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> {
             e.put(TIDERAY.get(), WaterKin.createAttributes(WaterKinConfig.tiderayHealth()).build());
+            e.put(BELLFISH.get(), WaterKin.createAttributes(WaterKinConfig.bellfishHealth()).build());
             e.put(DEEPWISP.get(), WaterKin.createAttributes(WaterKinConfig.deepwispHealth()).build());
             e.put(REEDLANCE.get(), WaterKin.createAttributes(WaterKinConfig.reedlanceHealth()).build());
         });
