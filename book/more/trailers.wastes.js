@@ -249,7 +249,7 @@ trailer('void-mote', {...WASTE, title:'Void Mote', dur:24, still:5.1, biome:'fir
       cues:[[2.55,X => { X.snd('lith/dock',.35,1.8); X.flash(V3(0,1.3,.6),'#b893ff',.6,.4); }],[4,X => X.snd('void_mote/ambient',.8,1.1)],[5,X => X.snd('void_mote/ambient',.7,1.3)],[8.35,X => { X.snd('void_mote/ambient',1,1.5); X.emit('end_rod', X.m, {n:10, r:.15, sp:1.2, v:[0,.3,0], size:.09, life:.6, col:'#d8ccff'}); }],[9.15,X => { X.snd('void_mote/ambient',.9,1.7); X.emit('end_rod', X.m, {n:8, r:.15, sp:1.1, v:[0,.3,0], size:.09, life:.6, col:'#d8ccff'}); }],[10.8,X => X.snd('void_mote/ambient',.7,.9)]]},
     // what the bottle is good for: shaken it finds a well, freed there it warms the First, set down it is a lamp
     {dur:15, uses:X => X.q,
-      set(X){ X.p2 = X.player('#4a8f4a'); X.b2 = X.p2.hold('mote', .042); X.e2 = X.b2.clone(); X.p2.parts.right_arm.add(X.e2); X.e2.traverse(m => { if (m.isMesh) m.material = new TH.MeshLambertMaterial({color:'#cfe6f2', transparent:true, opacity:.5}); }); X.F = X.mob('the-first@wellkeeper'); X.ml = new TH.Group(); X.blk('mote_light', 0, .5, 0, {g:X.ml}); X.ml.position.set(2,1,-1); X.s.add(X.ml); X.g2 = X.lamp(V3(), '#b8a8ff', .4, 7); X.w2 = null; },
+      set(X){ X.p2 = X.player('#4a8f4a'); X.b2 = X.p2.hold('mote', .042); X.e2 = X.b2.clone(); X.p2.parts.right_arm.add(X.e2); X.e2.traverse(m => { if (m.isMesh) m.material = new TH.MeshLambertMaterial({color:'#cfe6f2', transparent:true, opacity:.5}); }); X.F = X.mob('the-first@wellkeeper'); X.F2 = X.mob('the-first@gatherer'); X.ml = new TH.Group(); X.blk('mote_light', 0, .5, 0, {g:X.ml}); X.ml.position.set(2,1,-1); X.s.add(X.ml); X.g2 = X.lamp(V3(), '#b8a8ff', .4, 7); X.w2 = null; },
       upd(t, X){
         const P = X.p2, W = V3(-7,.6,-7), a1 = t < 5, a2 = t >= 5 && t < 10.4; X.fr.visible = false; let bob = 0;
         if (a1) P.at(.6, 0, .4, yaw(V3(.6,0,.4), W)); else if (a2) P.path([[5,-2.2,0,-2.2],[6.2,-3.75,0,-3.75],[10.4,-3.75,0,-3.75]], t); else P.path([[10.4,2.3,0,2.6],[11.4,2.15,0,.35],[15,2.15,0,.35]], t); if (a2 && t > 6) P.face(W); if (t > 11.2) P.face(V3(2,0,-1)); if (a1) P.walk(0, 0);
@@ -257,7 +257,8 @@ trailer('void-mote', {...WASTE, title:'Void Mote', dur:24, still:5.1, biome:'fir
         P.g.updateMatrixWorld(true); const h = P.parts.right_arm.localToWorld(V3(0,-.72,.3)); X.h = h; const out = t > 7.1 && a2; X.b2.visible = !out && t < 11.85; X.e2.visible = out; X.ml.visible = t > 11.85;
         const M = X.q[0]; X.q.forEach((m, i) => { m.g.visible = false; if (i > 3 && i < 7){ const a = t*.6 + i*2.1; X.moon(m, i, V3(-7+Math.cos(a)*2.6, 2.6+Math.sin(t*1.2+i)*.4, -7+Math.sin(a)*2.6), null, [[0,'drift_play']], t); } });
         X.m = h.clone(); if (out){ const p = line([[7.1,-4.3,1.4,-4.3],[7.9,-4.5,2.3,-4.6],[9,-5.6,2.7,-5.4],[10.4,-6.6,2.4,-6.4]], t); X.moon(M, 0, p, null, [[7.1,'released'],[8.3,'drift_flutter',1.4]], t); M.g.scale.setScalar(.35 + .65*seg(t,7.1,8)); X.m = p.clone().add(V3(0,.3,0)); }
-        X.F.g.visible = a2; X.F.at(V3(-9.7,0,-4.6), lerp(yaw(V3(-9.7,0,-4.6), W), yaw(V3(-9.7,0,-4.6), V3(-5,0,-4.6)), seg(t,7.4,8.4))); X.F.seq2([[0,'idle_wellkeeper_watch'],[7.6,'look_up'],[9.1,'bow']], t, .4);
+        X.F.g.visible = a2; X.F.at(V3(-9.7,0,-4.6), lerp(yaw(V3(-9.7,0,-4.6), W), yaw(V3(-9.7,0,-4.6), V3(-5,0,-4.6)), seg(t,7.4,8.4))); X.F.seq2([[0,'idle_wellkeeper_watch'],[7.6,'look_up'],[8.7,'nod']], t, .4); // all of them there turn to watch it go, and the nearest nods
+        { const G2 = V3(-10.4,0,-8.6); X.F2.g.visible = a2; X.F2.at(G2, lerp(yaw(G2, W), yaw(G2, V3(-5.4,0,-5.2)), seg(t,7.6,8.6))); X.F2.seq2([[0,'idle_glance'],[7.8,'look_up']], t, .4); }
         // the trail only its holder sees, leaning to the well
         if (a1 && t > 1.9 && t < 4.2){ const d = V3(-7,.6,-7).sub(h).normalize(); X.pour('tr', 46, n => { for (let i=0;i<n;i++) X.emit('end_rod', h.clone().addScaledVector(d, .4 + 6*Math.random()*seg(t,1.9,2.6)), {n:1, r:.04, v:d.clone().multiplyScalar(.5).toArray(), sp:.05, size:.24, life:.55, col:'#e4dcff'}); }); }
         if (a2 && t > 7.4 && t < 9.6) X.pour('so', 14, n => X.emit('sculk_soul', V3(-7,.9,-7), {n, r:.8, v:[0,1.1,0], sp:.3, size:.3, life:1.2, col:'#a8ecff'})); X.wl.intensity = a2 ? .3 + .9*seg(t,7.4,8.2) : .3;
@@ -1105,7 +1106,7 @@ trailer('enderman-aberrant', {...WASTE, title:'Aberrant Enderman', dur:29, still
     // the well it kept, before: broken, and dark
     well(X, 4, -6); X.wl.intensity = 0; X.put(5,1,-5,null); X.put(3,1,-7,null); X.put(1,4,-9,null); X.put(1,3,-9,null); X.put(1,2,-3,null); X.put(1,3,-3,null); X.put(1,4,-3,null); X.put(1,1,-3,null); X.put(-1,1,5,'end_stone_brick_slab'); X.put(-2,1,5,'cracked_end_stone_bricks'); X.put(-2,1,6,'end_stone_bricks'); X.put(-2,2,6,'end_stone_brick_wall'); X.put(-7,1,-4,'cracked_end_stone_bricks'); X.put(-7,2,-4,'purpur_pillar'); X.put(-7,3,-4,'purpur_pillar'); X.put(-6,1,-4,'end_stone_brick_slab');
     SET.chorus(X, 9, 1, .9); SET.chorus(X, -9, 3, .8);
-    X.A = X.mob('enderman@aberrant'); X.F = X.mob('the-first@mourner'); X.P = X.player(); X.sw = X.P.hold('sword', .05); X.P.parts.left_arm.add(X.sh = window.WK.itemModel('echo-shard', .034)); X.sh.position.set(0,-.68,.16); X.sh.rotation.set(0,Math.PI/2,0); X.drop = item(X, 'echo-shard', .03);
+    X.A = X.mob('enderman@aberrant'); X.A2 = X.mob('enderman@aberrant'); X.A2.still = true; X.F = X.mob('the-first@mourner'); X.P = X.player(); X.sw = X.P.hold('sword', .05); X.P.parts.left_arm.add(X.sh = window.WK.itemModel('echo-shard', .034)); X.sh.position.set(0,-.68,.16); X.sh.rotation.set(0,Math.PI/2,0); X.drop = item(X, 'echo-shard', .03);
     X.ws = X.shaft(V3(0,0,0), V3(0,6,0), 1.7, '#c79aff', 0); X.glow = X.lamp(V3(), '#b04cff', .3, 7); X.sl = X.lamp(V3(), '#6aa8ff', 0, 5);
     X.dim = []; X.s.traverse(l => { if (l.isAmbientLight || l.isHemisphereLight || l === X.key || l === X.rim) X.dim.push([l, l.intensity]); }); X.fog0 = X.s.fog.color.clone();
     const b = X.P.parts, r0 = Object.fromEntries(Object.keys(b).map(n => [n, b[n].position.clone()])); X.bend = (k, lean) => { for (const n in b) b[n].position.copy(r0[n]); b.body.rotation.x = -lean; if (k){ b.body.rotation.x = .5*k; b.body.position.y -= .2*k; b.head.position.y -= .26*k; b.hat.position.y -= .26*k; b.right_arm.position.y -= .2*k; b.left_arm.position.y -= .2*k; b.right_leg.position.z -= .25*k; b.left_leg.position.z -= .25*k; } };
@@ -1115,8 +1116,8 @@ trailer('enderman-aberrant', {...WASTE, title:'Aberrant Enderman', dur:29, still
     // where it stands. It never walks up to anyone: it is far, then it is not.
     const B = [[0,2.2,-9.5],[1.7,-2.6,-6.4],[2.75,-.6,-3.1],[3.3,-.9,-1.6],[9,M.x,M.z],[14.05,-1.6,-.6]]; let i = 0; while (i+1 < B.length && B[i+1][0] <= t) i++; const p = V3(B[i][1], 0, B[i][2]);
     if (t > 9 && t < 14){ const s = seg(t,9.7,10.3); p.x += .35*s; } if (t > 14.05) p.add(V3(.7,0,.8).multiplyScalar(cl((t-18.4)/1.15))); 
-    // winding up to blink, it is already half there: a flicker of itself, bent and reaching, where it means to come out
-    const gu = seg(t,7.7,8.8), gn = hn(Math.floor(t*14), 3, 8), ghost = t > 7.66 && t < 8.9 && gn < .5+.45*gu; if (ghost) p.set(M.x + (hn(Math.floor(t*14),5,2)-.5)*.3*(1-gu), 0, M.z);
+    // winding up to blink, it is already half there: it crouches where it is, and a pale copy of it grows solid where it means to come out
+    const gu = seg(t,7.5,8.8), gn = hn(Math.floor(t*14), 3, 8), ghost = t > 7.5 && t < 9 && gn < .55+.6*gu;
     A.g.visible = !(i && t - B[i][0] < .05 && i !== 4) && t < 21.5 && !(t > 8.9 && t < 9);
     A.at(p, yaw(p, P.g.position)); A.seq2([[0,'idle_aberrant'],[18.4,'walk',.8],[19.55,'idle_aberrant']], t);
     // the player: looking down a dead well's ring, then very much not
@@ -1136,11 +1137,14 @@ trailer('enderman-aberrant', {...WASTE, title:'Aberrant Enderman', dur:29, still
       const w = seg(t,14.35,15.5)*(1-seg(t,17.9,18.4)), v = t > 15.9 && t < 17.6 ? 1 : 0; if (w){ H.rotation.x += (.75 - .6*v)*w; open((.35+.65*w)*w); ra.rotation.z += 1.25*w; la.rotation.z -= 1.25*w; ra.rotation.x -= .3*w; la.rotation.x -= .3*w; A.g.position.x += tw(30,5)*(.015 + .04*v)*w; H.rotation.y += tw(26,6)*.12*w; A.g.rotation.x = (-.12 + .3*v)*w; }
       // laid to rest
       const d = seg(t,20.7,21.5); if (t > 20.45){ const r = seg(t,20.45,20.7); A.g.rotation.x = -.3*r + .1*d; A.g.position.y = -1.1*d; H.rotation.x -= .7*d - .3*r; ra.rotation.x += .3*r; la.rotation.x += .3*r; ra.rotation.z += .3*r; la.rotation.z -= .3*r; }
-      if (A.ready) A.fade(ghost ? .22 + .4*gu + .2*gn : t > 21 ? 1-seg(t,21,21.5) : 1);
+      if (A.ready) A.fade(t > 21 ? 1-seg(t,21,21.5) : 1);
     }
+    { const A2 = X.A2; A2.at(M, yaw(M, P.g.position)); A2.seq2([[0,'idle_aberrant']], t); A2.g.visible = ghost && A2.ready && A.ready;
+      if (A2.g.visible){ A2.g.rotation.x = A.g.rotation.x; A2.g.position.y = A.g.position.y; for (const b in A.M.rest){ const q = A.bone(b), r = A2.bone(b); if (q && r){ r.position.copy(q.position); r.rotation.copy(q.rotation); } }
+        A2.fade((.35 + .45*gu)*(1 - .4*gn*(1-gu))); A2.mats.forEach(m => { m.color.set('#b48cff'); m.alphaTest = .01; if (m.emissive){ m.emissive.set('#b48cff'); m.emissiveMap = m.map; m.emissiveIntensity = 2.2; } }); } }
     const hit = [11.62,12.62,20.45]; A.hurt(hit.some(k => t > k && t < k+.35) ? 1 : 0);
     // the player's hands
-    const hd = ghost ? V3(-.9,2.5,-1.6) : at(A, 2.5); if (t > 3.3 && t < 22) P.look(hd); else if (t > 22) P.look(t < 23.4 ? V3(-.6,.3,.3) : at(X.F, 2.2)); P.parts.right_arm.rotation.x -= .25; if (t > 6.3 && t < 9) P.arm(lerp(.25,1.15,seg(t,6.3,6.6)), -.25*seg(t,6.3,6.6));
+    const hd = at(A, 2.5); if (t > 3.3 && t < 22) P.look(hd); else if (t > 22) P.look(t < 23.4 ? V3(-.6,.3,.3) : at(X.F, 2.2)); P.parts.right_arm.rotation.x -= .25; if (t > 6.3 && t < 9) P.arm(lerp(.25,1.15,seg(t,6.3,6.6)), -.25*seg(t,6.3,6.6));
     const back = seg(t,4.9,5.4)*(1-seg(t,8.7,8.9)); X.bend(seg(t,8.62,8.76)*(1-seg(t,9.2,9.9)) + .8*seg(t,15.4,15.9)*(1-seg(t,17.6,18.3)) + .9*seg(t,24.6,25.6), .08*back); if (t > 8.72 && t < 9.12) P.g.position.y = .42*Math.sin(Math.PI*(t-8.72)/.4);
     P.swing(t, 11.45, 1.35); P.swing(t, 12.45, 1.35); P.swing(t, 20.28, 1.5); const sh = seg(t,14.7,15.3)*(1-seg(t,18.1,18.7)); X.sh.visible = t > 13.4 && t < 19; if (sh > 0) X.arm2(1.62*sh, -.25*sh); X.sw.visible = t > 3.9 && t < 24.4;
     // it comes apart where it stands and gathers behind him: its motes, and the dust off the ground
@@ -1163,8 +1167,10 @@ trailer('enderman-aberrant', {...WASTE, title:'Aberrant Enderman', dur:29, still
     [3.5, {on:X => X.h0.clone().add(V3(.1,-.15,0)), a:[0,5,3], at:(X,t,u) => V3(1.62-.12*u,1.72,3.1-.2*u), fov:42, fov2:30, dof:1.2, hand:.5}],
     [5.3, {on:X => X.h0.clone().add(V3(0,.02,0)), a:[24,-9,1.75], b:[16,-11,1.3], fov:40, dof:.45, hand:.6}],
     [6.35, {on:X => X.h0.clone().add(V3(0,-.3,0)), a:[-34,-3,3.6], b:[-26,0,2.7], fov:44, hand:2}],
+    // both of it: the one that crouches, and the one that is not there yet
+    [7.5, {on:X => V3(.1,1.35,1.5), a:[0,5,3], at:(X,t,u) => V3(6-.5*u, 1.7, .9+.3*u), fov:52, dof:.2, hand:1.2}],
     // his face, and what is opening behind him
-    [7.65, {on:X => V3(.75,1.3,2.9), a:[0,5,3], at:(X,t,u) => V3(-.35+.1*u, 1.3, .55), fov:46, dof:1, focus:(X,t) => X.p.clone().add(V3(0,1.5,0)).lerp(X.m.clone().add(V3(0,.8,.6)), seg(t,8,8.3)), hand:1.4}],
+    [8.2, {on:X => V3(.75,1.3,2.9), a:[0,5,3], at:(X,t,u) => V3(-.35+.1*u, 1.3, .55), fov:46, dof:1, focus:(X,t) => X.p.clone().add(V3(0,1.5,0)).lerp(X.m.clone().add(V3(0,.8,.6)), seg(t,8,8.3)), hand:1.4}],
     [8.66, {on:X => V3(1.7,1.35,3.3), a:[196,6,5], b:[208,9,4.6], fov:46, dof:.5, hand:1.5}],
     [10.3, {on:X => X.h0.clone().lerp(X.p.clone().add(V3(0,1.4,0)), .4), a:[-24,-6,3.8], b:[-6,-3,3.4], fov:44, dof:.5, follow:4}],
     [13.9, {on:X => X.h0.clone().add(V3(0,-.25,0)), a:[64,-13,3.1], b:[50,-17,2.5], fov:46, dof:.4, hand:1.5}],
@@ -1174,7 +1180,7 @@ trailer('enderman-aberrant', {...WASTE, title:'Aberrant Enderman', dur:29, still
     [21.55, {on:(X,t) => V3(-.55,.42,.35).lerp(X.F.g.position.clone().add(V3(0,1.9,0)), .5*seg(t,22.5,24)), a:[0,5,3], at:(X,t,u) => V3(-1.5,.62,1.85), fov:44, dof:1.3, hand:.5, focus:(X,t) => X.drop.position.clone().lerp(X.F.g.position.clone().add(V3(0,1.8,0)), seg(t,22.5,23.1))}],
     [24.3, {on:X => V3(.6,1.5,-1.2), a:[-28,6,6.4], b:[-46,13,9.6], fov:46, dof:.4, hand:.6}]],
   say:[[24.8,"mourner","","It has a well again. We count it.",3.2]],
-  caps:[[.7,'Something is out here that used to be kind.'],[3.7,'One of the First, twisted by a dragon’s return.'],[6.3,''],[7.5,'It comes through behind you.'],[8.9,'Step aside, and it lands dazed.'],[13.8,'Then it shrieks, and the dark comes in.'],[16.1,'An Echo Shard in hand keeps it out.'],[18.7,''],[20.9,'Lay it to rest where the First can see.'],[28.3,'']],
+  caps:[[.7,'Something is out here that used to be kind.'],[3.7,'One of the First, twisted by a dragon’s return.'],[6.3,''],[7.5,'It is half there already, behind you.'],[8.9,'Step aside, and it lands dazed.'],[13.8,'Then it shrieks, and the dark comes in.'],[16.1,'An Echo Shard in hand keeps it out.'],[18.7,''],[20.9,'Lay it to rest where the First can see.'],[28.3,'']],
   cues:[[.5,X => X.snd('aberrant/ambient',.7,.9)],[1.7,X => { X.snd('aberrant/blink',.35,.8); X.emit('reverse_portal', V3(-2.6,1.6,-6.4), {n:18, r:.6, sp:1.4, v:[0,.3,0], size:.2, life:.8}); }],[2.75,X => { X.snd('aberrant/blink',.6,.85); X.emit('reverse_portal', V3(-.6,1.6,-3.1), {n:22, r:.6, sp:1.6, v:[0,.3,0], size:.2, life:.8}); }],[3.3,X => { X.snd('aberrant/blink',.8); X.shake(.4); X.emit('reverse_portal', V3(-.9,1.6,-1.6), {n:24, r:.6, sp:1.8, v:[0,.3,0], size:.2, life:.8}); }],[3.9,X => X.snd('aberrant/stare')],[7.2,X => X.snd('aberrant/windup')],[7.45,X => X.snd('aberrant/wail')],[7.9,X => X.shake(.2)],[8.2,X => X.shake(.3)],[8.45,X => X.shake(.4)],[8.65,X => X.shake(.5)],
     [8.86,X => X.emit('portal', V3(-.9,1.5,-1.6), {n:34, r:.7, sp:1.8, v:[0,.2,0], size:.22, life:.8, col:'#c07aff'})],[9,X => { X.snd('aberrant/blink'); X.shake(.9); X.emit('reverse_portal', V3(.35,1.5,3.75), {n:36, r:.5, sp:2.8, v:[0,.4,0], size:.24, life:.8}); X.flash(V3(.6,1.9,2.8),'#c05cff',.5,.4); }],[9.14,X => { X.shake(.7); X.bits('end_stone', V3(.4,.1,2.8), 14, {sp:3.4}); X.emit('poof', V3(.4,.15,2.8), {n:9, r:.4, flat:true, sp:1.4, v:[0,.3,0], size:.26, life:.6, add:false, op:.5}); }],[9.25,X => X.emit('poof', V3(3.5,.1,3.5), {n:7, r:.3, flat:true, sp:.9, v:[0,.2,0], size:.2, life:.5, add:false, op:.5})],[10,X => X.snd('aberrant/ambient',.8,.8)],
     ...[11.62,12.62].map(k => [k, X => { X.snd('aberrant/hurt'); X.shake(.45); X.emit('crit', X.h0.clone().add(V3(.3,-.9,-.1)), {n:14, sp:2.8, v:[0,1,0], size:.2, life:.5, g:5}); }]),[14,X => { X.snd('aberrant/blink',.7,.9); X.emit('reverse_portal', V3(-1.6,1.6,-.6), {n:26, r:.6, sp:1.8, v:[0,.3,0], size:.22, life:.8}); X.emit('portal', V3(.7,1.5,3.75), {n:22, r:.7, sp:1.2, v:[0,.2,0], size:.2, life:.8, col:'#c07aff'}); }],[14.4,X => X.snd('aberrant/wail',.9,1.2)],
@@ -1337,17 +1343,19 @@ trailer('shardmole', {...WASTE, biome:'crystal_shelf', title:'Shardmole', dur:28
   upd(t, X){
     const F = X.F, G = X.G0, P = X.loc, [A,B,C] = X.H2; X.lit1(X.H2);
     const kf0 = P([[-.3,-5.9,-1.4],[2.6,-2.6,-1.2],[3.6,-1.55,-.95],[4.4,-1.0,-.7],[8.2,-1.0,-.7],[9.6,.7,-2.3],[11.6,2.6,-5.2]]), vA = V3(G+.35,0,.55);
-    F.at(line(kf0,t), t > 4.2 && t < 8.2 ? yaw(V3(G-1.0,0,-.7), vA) : X.yw(kf0,t,1)); F.seq2([FIRST.step(-1,'stretch_walk',kf0,t,2.05),[4.35,'idle',1],[4.9,'consider',1.3],FIRST.step(8.2,'stretch_walk',kf0,t,2.05)], t, .3); const h = F.bone('head'); if (h && t > 4.3 && t < 8.4) h.rotation.x += -.42*seg(t,4.4,5.1)*(1-seg(t,7.9,8.4));
+    F.at(line(kf0,t), t > 4.2 && t < 8.2 ? yaw(V3(G-1.0,0,-.7), vA) : X.yw(kf0,t,1)); F.seq2([FIRST.step(-1,'stretch_walk',kf0,t,2.05),[4.35,'idle_gatherer_forage',1.15,1.05],FIRST.step(8.2,'stretch_walk',kf0,t,2.05)], t, .3); const h = F.bone('head'); if (h && t > 4.3 && t < 8.4) h.rotation.x += -.12*seg(t,4.4,5.1)*(1-seg(t,7.9,8.4));
+    if (t > 5 && t < 7.7) X.pour('sr', 9, n => X.bits('end_stone', vA.clone().add(V3((Math.random()-.5)*.8,.08,(Math.random()-.5)*.6)), n, {sp:1.3, up:1.5})); // it digs about with its hands where the last one went in
+
     A.at(vA, .5); A.seq2([[0,'idle_eat',1.1,2],[1.35,'perk'],[1.95,'dig_in',1.05],[3.3,'burrowed'],[9.9,'dig_out',.85]], t, .2); X.dirt('ha', A, t, 2.05, 3); X.dirt('ha2', A, t, 10, 10.9);
     B.at(V3(G+2.35,0,-.7), -.4); B.seq2([[0,'idle_sniff',1,1],[1.6,'perk'],[2.25,'dig_in',1.1],[3.5,'burrowed',1,2]], t, .2); X.dirt('hb', B, t, 2.35, 3.2); C.at(V3(G+1.9,0,1.75), -1.2); C.seq2([[0,'idle_scratch',1,3],[1.7,'perk'],[2.4,'dig_in',1.15],[3.6,'burrowed',1,3]], t, .2); X.dirt('hc', C, t, 2.5, 3.3);
     X.gl2.position.copy(at(A,1)); X.a = at(A,.35); X.fh = F.ready ? F.wpos('head') : at(F,3); X.f1 = at(F,1.6); },
   shots:[
     [0, {on:(X,t) => X.a.clone().lerp(X.f1,.42), a:[0,0,3], at:(X,t,u) => V3(X.G0+2.5-.15*u, .32, 4.4-.3*u), fov:54, follow:5, dof:.8, focus:(X,t) => X.f1.clone().lerp(X.a, seg(t,1.2,1.6))}],
     [3.5, {on:(X,t) => X.fh.clone().lerp(X.a,.45), a:[0,0,3], at:(X,t,u) => V3(X.G0+1.35, .26, 2.6), fov:72, follow:6, dof:.5}],
-    [5.9, {on:X => X.a.clone().add(V3(-.1,.1,0)), a:[0,0,3], at:(X,t,u) => V3(X.G0+2.1-.4*u, 2.5-.3*u, 2.2-.2*u), fov:44, dof:.8, hand:1.6}],
+    [5.0, {on:X => X.a.clone().lerp(X.f1,.5).add(V3(0,.1,0)), a:[0,0,3], at:(X,t,u) => V3(X.G0-2.5+.3*u, 1.1-.3*u, 2.5+.2*u), fov:54, dof:.4, hand:1.6}],
     [8.0, {on:(X,t) => X.a.clone().lerp(X.f1,.35*(1-seg(t,9.4,10.2))).add(V3(0,.1,0)), a:[0,0,3], at:(X,t,u) => V3(X.G0-.5-.1*u, .3, 3.6-.8*u), fov:46, fov2:40, follow:5, dof:1, focus:(X,t) => X.f1.clone().lerp(X.a, seg(t,9.5,9.9))}]],
-  caps:[[.4,'The First hunt them, above ground.'],[2.4,'Below it, there is nothing to hunt.'],[6.2,'Only crystals.'],[9.4,'']],
-  cues:[[.6,X => X.snd('the_first/step',.6)],[1.4,X => { X.snd('shardmole/ambient',1,1.4); X.snd('the_first/step',.8,.95); }],[2.0,X => { X.snd('shardmole/burrow'); X.shake(.3); }],[2.3,X => X.snd('shardmole/burrow',.8,1.15)],[2.45,X => X.snd('shardmole/burrow',.7,1.25)],[2.7,X => X.snd('the_first/step',.9)],[3.7,X => X.snd('the_first/step',.9,.94)],[5.3,X => X.snd('the_first/ambient',.8)],[8.5,X => X.snd('the_first/step',.8)],[9.4,X => X.snd('the_first/step',.6,.95)],[9.95,X => X.snd('shardmole/emerge',.9)],[11,X => X.snd('shardmole/ambient',.7,1.1)]]},
+  caps:[[.4,'The First hunt them, above ground.'],[3.6,'They search the ground where one dug in,'],[6.4,'and find nothing.'],[9.4,'']],
+  cues:[[.6,X => X.snd('the_first/step',.6)],[1.4,X => { X.snd('shardmole/ambient',1,1.4); X.snd('the_first/step',.8,.95); }],[2.0,X => { X.snd('shardmole/burrow'); X.shake(.3); }],[2.3,X => X.snd('shardmole/burrow',.8,1.15)],[2.45,X => X.snd('shardmole/burrow',.7,1.25)],[2.7,X => X.snd('the_first/step',.9)],[3.7,X => X.snd('the_first/step',.9,.94)],[5.2,X => X.snd('shardmole/step',.8,.8)],[5.9,X => X.snd('shardmole/step',.8,.9)],[6.6,X => X.snd('shardmole/step',.8,.8)],[7.3,X => X.snd('the_first/ambient',.8)],[8.5,X => X.snd('the_first/step',.8)],[9.4,X => X.snd('the_first/step',.6,.95)],[9.95,X => X.snd('shardmole/emerge',.9)],[11,X => X.snd('shardmole/ambient',.7,1.1)]]},
   // ---- struck ----
   {dur:15.2, uses:X => [X.P],
   set(X){ X.H3 = [1.3,1.1].map(s => X.mob('shardmole', {s})); X.bud = X.blk('small_shelf_crystal_bud', 200, .3, 0, {s:.75}); X.bud.visible = false; X.gl3 = X.lamp(V3(), '#6fd0ff', .4, 6); },

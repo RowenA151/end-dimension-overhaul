@@ -302,7 +302,10 @@ function stage(id, o){
     P.swing = (t, t0, k=1) => { const u = (t - t0)/.34; if (u <= 0 || u >= 1) return; const b = P.parts, tw = Math.sin(Math.sqrt(u)*6.283)*.2*k, f = 1 - Math.pow(1 - u, 4), a = Math.sin(f*Math.PI), c = Math.sin(u*Math.PI)*.7*.75; b.body.rotation.y = tw; b.right_arm.rotation.x -= (a*1.2 + c)*k; b.right_arm.rotation.y += tw*2; b.right_arm.rotation.z += Math.sin(u*Math.PI)*-.4*k; b.left_arm.rotation.y += tw; };
     P.arm = (x, z=0) => { P.parts.right_arm.rotation.set(-x, 0, -z); };
     P.hold = (n, sc=.045) => { const i = itemModel(n, sc); i.position.set(0, -.62, .22); i.rotation.set(Math.PI/2, Math.PI/2, 0); P.parts.right_arm.add(i); i.traverse(m => { if (m.isMesh) m.castShadow = true; }); return i; };
-    if (FILM()) window.FRESHRIG.player(P, X); return P; };
+    if (FILM()){ // Fresh Moves leans a sneaking player so far that his hips end a quarter block behind his legs; as in the game's own crouch, the legs go back under them
+      const b = P.parts, y0 = b.body.position.y, hip = V3(); let k = 0; X.fresh.push({back(){}, draw(){ k = P.sneak !== undefined ? cl(+P.sneak) : b.body.rotation.x > .02 ? cl((y0 - b.body.position.y)/.2) : 0; }});
+      window.FRESHRIG.player(P, X); X.fresh.push({back(){}, draw(){ if (!P.rig || k < .02) return; hip.set(0,-.75,.06).applyEuler(b.body.rotation).add(b.body.position); const L = [b.right_leg, b.left_leg], d = Math.min(0, hip.z - (L[0].position.z + L[1].position.z)/2)*k*(1 - P.rig.seat); for (const l of L) l.position.z += d; }}); }
+    return P; };
   // particles: real sprites from the game, pooled; they age through the particle's own frames
   const POOL = [];
   const sprite = () => { let p = POOL.find(q => !q.on); if (!p){ if (POOL.length > 260) return null; const m = new TH.Sprite(new TH.SpriteMaterial({transparent:true, depthWrite:false})); s.add(m); p = {m}; POOL.push(p); } p.on = true; p.m.visible = true; return p; };

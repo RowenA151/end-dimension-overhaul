@@ -36,13 +36,13 @@ trailer('seam-crawler', {title:'Seam Crawler', dur:30, biome:'deep_shelf', cave:
     const drop = (x,z,b) => { let y = 9; while (X.has(x,y-1,z)) y--; X.put(x, y-1, z, b); };
     [[-5,-4],[4,-4],[6,-2],[-6,-3]].forEach(([x,z]) => drop(x,z,'crawler_sac'));
     [[-6,7,-4],[5,6,-4],[-7,1,-3]].forEach(([x,y,z]) => { if (!X.has(x,y,z)) X.put(x,y,z,'cobweb'); });
-    X.C = X.mob('seam-crawler', {s:1.08}); X.D = [X.mob('seam-crawler'), X.mob('seam-crawler', {s:.8})]; X.P = X.player(); X.P.hold('sword', .05);
+    X.C = X.mob('seam-crawler', {s:1.08}); X.D = [X.mob('seam-crawler'), X.mob('seam-crawler', {s:.8})]; X.P = X.player(); X.swd = X.P.hold('sword', .05);
     X.lampG = new TH.Group(); X.blk('lantern', 0, 0, 0, {g:X.lampG, s:.62}); X.s.add(X.lampG);
     X.lan = X.lamp(V3(), '#ffb25e', 1.2, 13); X.eye = X.lamp(V3(), '#a25cff', .3, 3.4);
     X.sh = X.shaft(V3(1.8,10,3.2), V3(.6,-.4,1.2), 2.3, '#9fb0ff', .11);
   },
   upd(t, X){
-    const C = X.C, P = X.P, wz = -4.48, up = V3(0,0,1);
+    const C = X.C, P = X.P, wz = -4.48, up = V3(0,0,1); X.swd.visible = true;
     // ---- the player: in with a lantern, listens, is startled, sidesteps, strikes, loses it, is caught, gets up, sets the light down
     const PK = [[0,8.4,0,1.6],[3.5,1.4,0,1.2],[7.42,1.4,0,1.2],[7.8,2.1,0,1.4],[12.7,2.1,0,1.4],[13.02,1.5,0,-.3],[13.7,1.5,0,-.3],[14.15,2.3,0,.5],[15.4,2.3,0,.5],[16.6,1.8,0,.9],[30,1.8,0,.9]];
     P.path(PK, t);
@@ -104,7 +104,7 @@ trailer('seam-crawler', {title:'Seam Crawler', dur:30, biome:'deep_shelf', cave:
     [23.55, {on:X => X.pc.clone().add(V3(-.5,-.25,0)), at:(X,t,u) => V3(3.9-u*.2,.75,3.7-u*.3), fov:48, follow:4}],
     [25.35, {on:X => V3(-1.4,1.9,0), at:(X,t,u) => V3(3.6+u*.2,2.3+u*.2,5.9), fov:51, dof:.4}],
     [28.05, {on:X => X.head.clone().add(V3(0,.1,0)), at:(X,t,u) => V3(-1.2,3.7+u*.5,-1.1), fov:44, dof:1.1}]].map(placed),
-  caps:[[.6,'Something in the wall has heard you.'],[4.4,'Dust means one is about to drop.'],[8.7,'It stalks in bursts, and freezes when you look.'],[11.9,'The crouch is your warning.'],[13.1,'Sidestep the pounce and it sprawls. Hit it then.'],[15.4,''],[17.2,'Lose sight of it, and it tries again.'],[19.2,'If it lands, it pins you a moment'],[21,'and runs back to the dark.'],[24.2,'Set a light down.'],[27.2,'They won’t cross it.'],[29.6,'']],
+  caps:[[.6,'Something in the wall has heard you.'],[4.4,'Dust means one is about to drop.'],[8.7,'It stalks in bursts, and freezes when you look.'],[10.4,'But it won’t hold still for long.'],[11.9,'The crouch is your warning.'],[13.1,'Sidestep the pounce and it sprawls. Hit it then.'],[15.4,''],[17.2,'Lose sight of it, and it tries again.'],[19.2,'If it lands, it pins you a moment'],[21,'and runs back to the dark.'],[24.2,'Set a light down.'],[27.2,'They won’t cross it.'],[29.6,'']],
   cues:[[.9,X => X.snd('seam_crawler/step',.6)],[2.2,X => { X.snd('seam_crawler/step',.6); X.bits('end_stone', V3(-2.3,5.4,-4.2), 2, {sp:.6, up:.1}); }],
     [4.3,X => { X.snd('seam_crawler/ambient',.8); X.emit('white_ash', V3(-2.2,4.3,-4), {n:16, r:.5, v:[0,-1.2,.2], sp:.3, life:1.6, size:.15, col:'#efe8b4', add:false}); }],
     ...[4.7,5,5.3,5.6,5.9,6.1,6.3,6.5,6.7,6.85].map((a, i) => [a, X => { X.emit('white_ash', V3(-2.2+(i%3-1)*.4,3.9,-4), {n:9, r:.4, v:[0,-1.7,.35], sp:.25, life:1.3, size:.15, col:'#efe8b4', add:false}); if (i > 4 || i%2) X.bits('end_stone', V3(-2.2,4.3,-4), i > 4 ? 3 : 1, {sp:.9, up:.1}); }]),
@@ -126,7 +126,7 @@ trailer('seam-crawler', {title:'Seam Crawler', dur:30, biome:'deep_shelf', cave:
     X.S = X.mob('scutter', {s:1.05}); X.S.g.visible = false; X.str = drop(X, 'string'); X.dusk = X.lamp(V3(1,4.2,2.6), '#b9b4ff', 0, 13);
   },
   upd(t, X){
-    const C = X.C, [D, E] = X.D, S = X.S, P = X.P, O = V3(-1.6,0,-2.9); X.dusk.intensity = 2.1; X.dusk.position.set(t < 10.6 ? 0 : 1, 3, t < 10.6 ? 2.4 : 3.4); X.lan.intensity = 0; X.lampG.position.set(0,-40,0); X.eye.intensity = .1; X.sh.visible = true;
+    const C = X.C, [D, E] = X.D, S = X.S, P = X.P, O = V3(-1.6,0,-2.9); X.swd.visible = true; X.dusk.intensity = 2.1; X.dusk.position.set(t < 10.6 ? 0 : 1, 3, t < 10.6 ? 2.4 : 3.4); X.lan.intensity = 0; X.lampG.position.set(0,-40,0); X.eye.intensity = .1; X.sh.visible = true;
     // ---- a sac on the wall stirs, and a small one drops out
     X.sac.visible = true; const st = seg(t,.5,2.1), sw = Math.sin(t*17)*.09*st*(t < 2.2 ? 1 : 0); X.sac.scale.set(1+sw, 1-sw*.7, 1+sw); X.sac.rotation.z = sw*.8; if (t > 2.2) X.sac.scale.setScalar(.72);
     E.g.visible = t > 2.2 && t < 10.6; const u = cl((t-2.2)/.5);
@@ -171,7 +171,34 @@ trailer('seam-crawler', {title:'Seam Crawler', dur:30, biome:'deep_shelf', cave:
     [15.08,X => { X.snd('scutter/hurt',.7); X.shake(.8); X.C.jolt(1.2); X.emit('crit', X.sp, {n:8, sp:2.8, v:[.6,1.2,.6], size:.18, life:.45, g:5}); X.emit('poof', V3(1.3,.12,1.2), {...PUFF, n:16, sp:2.4, r:.3}); }],[16.65,X => X.snd('scutter/step',.8,1.2)],[17.0,X => X.snd('scutter/step',.6,1.2)],[17.45,X => X.snd('seam_crawler/step')],
     [18.04,X => X.snd('seam_crawler/rear')],[18.95,X => { X.snd('seam_crawler/bite',.8); X.shake(.4); X.emit('poof', V3(.7,.1,1.2), {...PUFF, n:9, sp:1.6, r:.2, size:.32}); }],
     ...[19.66,20.6].map((a, i) => [a, X => { X.snd(i ? 'seam_crawler/death' : 'seam_crawler/hurt'); X.shake(.6); X.emit('crit', X.c, {n:10, sp:3.6, v:[.8,1.6,-.4], size:.2, life:.5, g:5}); }]),
-    [22.28,X => { X.emit('poof', V3(1.55,.3,.2), {n:14, r:.4, v:[0,.5,0], sp:.8, size:.4, life:.8, col:'#e6e2f0', add:false, op:.7}); }]]}]});
+    [22.28,X => { X.emit('poof', V3(1.55,.3,.2), {n:14, r:.4, v:[0,.5,0], sp:.8, size:.4, life:.8, col:'#e6e2f0', add:false, op:.7}); }]]},
+  // ---- the sac again: shears, what comes of it in the dark, and a campfire first
+  {dur:9, uses:X => [X.P],
+  set(X){
+    X.sc = [[-1.6,2.0,-4.05],[4.0,2.2,-3.9]].map(([x,y,z]) => { const g = new TH.Group(); g.position.set(x,y,z); X.blk('crawler_sac', 0, 0, 0, {g, s:1.15}); X.s.add(g); g.visible = false; return g; }); X.H3 = [.62,.58,.55].map(s => X.mob('seam-crawler', {s}));
+    X.cf = new TH.Group(); X.blk('campfire', 0, 0, 0, {g:X.cf}); X.s.add(X.cf); X.cf.visible = false; X.shr = new TH.Group(); for (const s of [1,-1]){ const h = new TH.Group(); bx(h,.02,0,.12,.03,.05,.34,s > 0 ? '#d6dadd' : '#b9bfc4'); bx(h,.05,0,-.12,.09,.05,.16,'#8c5a3a'); h.scale.x = s; X.shr.add(h); } X.shr.position.set(0,-.72,.12); X.P.parts.right_arm.add(X.shr); X.shr.visible = false; X.str2 = [0,1,2].map(() => drop(X, 'string', .026));
+  },
+  upd(t, X){
+    const P = X.P, b = t >= 4.5, W = X.sc[b ? 1 : 0].position, SN = b ? 6.2 : 1.35, cut = t > SN, H = X.H3; X.sac.visible = false; X.str(0, 9, V3(0,-30,0)); X.lampG.position.set(0,-40,0); X.eye.intensity = .1; X.sh.visible = true; X.dusk.intensity = 1.9; X.dusk.position.set(W.x+1.2, 3.2, 2.2);
+    X.sc.forEach((g, i) => { g.visible = i === (b ? 1 : 0); const q = t - SN, w = q > 0 && q < .3 ? Math.sin(q*40)*.08*(1-q/.3) : 0; g.scale.setScalar((q > 0 ? .74 : 1) + w); });
+    X.shr.visible = true; X.swd.visible = false; P.g.visible = true; P.hurt(!b && t > 3.5 && t < 3.85 ? 1 : 0); P.g.rotation.x = 0; P.g.position.y = 0;
+    P.path(b ? [[4.5,W.x-.2,0,-1.5],[5.3,W.x-.2,0,-2.35],[9,W.x-.2,0,-2.35]] : [[0,W.x+.5,0,-1.6],[.7,W.x+.35,0,-2.45],[1.7,W.x+.35,0,-2.45],[2.7,W.x+1.9,0,.4],[3.55,W.x+2.05,0,.6],[4.5,W.x+4.0,0,2.9]], t); if (!b && t > .6 && t < 1.75 || b && t > 5.2) P.face(V3(W.x,0,W.z)); else if (!b && t > 1.75 && t < 3.7) P.face(V3(W.x,0,-2.2)); P.look(!b && t > 1.7 ? t < 3.7 ? V3(W.x+lerp(-.55,1.5,seg(t,2.1,2.66)), .3, lerp(-2.9,-.35,seg(t,2.1,2.66))) : P.g.position.clone().add(V3(2,1.4,2.3)) : W);
+    const up = seg(t,SN-.6,SN-.2)*(1-seg(t,SN+.35,SN+.8)), sn = Math.sin(cl((t-SN+.12)/.3)*Math.PI); P.parts.right_arm.rotation.set(-.2-1.55*up,0,-.1*up); X.shr.rotation.set(1.57*up,0,0); X.shr.children[0].rotation.y = .3*(1-sn); X.shr.children[1].rotation.y = -.3*(1-sn);
+    X.str2.forEach((f, i) => f(t, SN+.08+i*.07, V3(W.x+(b ? -.55-.4*i : .35-.45*i), 0, -2.75+.3*(i%2)))); if (!cut) X.str2.forEach(f => f(0, 9, V3(0,-30,0)));
+    // every egg in it hatches, and they all go for whoever cut it
+    H.forEach((A, i) => { A.onWall = false; A.still = false; A.hurt(0); const T0 = 1.5+i*.17, u = cl((t-T0)/.4), x0 = W.x-.55+i*.5, to = V3(P.g.position.x, 0, P.g.position.z); A.g.visible = !b && t > T0; if (!A.g.visible) return;
+      const L = T0+.62, k = V3([0,-1.3,.75][i], 0, [0,.1,-1.15][i]); if (t < T0+.4){ A.g.position.set(x0, lerp(1.7,0,u*u), lerp(-3.8,-2.9,u)); A.g.rotation.set(.5*(1-u), A.hd = .3, 0, 'YXZ'); } else { creep(A, X, [[L-.2,x0,0,-2.9],[L,x0,0,-2.9],...(i ? [[3.0+.1*i,W.x+1.95+k.x,0,.5+k.z],[3.7,W.x+1.95+k.x,0,.5+k.z],[4.5,W.x+3.6+k.x,0,2.2+k.z]] : [[2.66,W.x+1.5,0,-.35],[3.35,W.x+1.5,0,-.35],[3.48,W.x+1.68,0,-.05],[3.95,W.x+1.68,0,-.05],[4.5,W.x+2.5,0,.9]])], t, to, 14); A.g.rotation.x = 0; }
+      A.seq2([[T0,'leap',1.4],[T0+.42,'freeze'],[L,'walk',2],...(i ? [[3.0+.1*i,'freeze'],[3.7,'walk',2]] : [[2.68,'bite_windup',2],[3.35,'bite'],[3.95,'walk',2]])], t, .1); });
+    // the second time there is smoke under it
+    X.cf.visible = b; X.cf.position.set(W.x+.1, .5, -3.55); X.lan.position.set(W.x+.1, .9, -3.0); X.lan.intensity = b ? 1.5+.15*Math.sin(t*13)+.1*Math.sin(t*29) : 0; if (b) X.pour('smk', 16, n => X.emit('poof', V3(W.x+.1,.8,-3.5), {n, r:.18, v:[0,1.25,.05], sp:.22, size:.42, life:1.7, grow:.8, g:0, drag:.1, col:'#b9b4bd', add:false, op:.5}));
+    X.pw = P.g.position.clone().add(V3(0,1.2,0)); X.wc = W; X.hh = H[0].g.position.clone().add(V3(0,.3,0)); },
+  shots:[
+    [0, {on:X => X.wc.clone().lerp(X.pw,.45), at:(X,t,u) => V3(1.9-u*.2,1.5,-1.2+u*.1), fov:50, follow:7, dof:.6, focus:X => X.wc}],
+    [1.62, {on:X => X.pw.clone().lerp(X.hh,.45).add(V3(0,-.2,0)), at:(X,t,u) => V3(3.4+u*.4,1.3,-1.4+u*1.2), fov:58, follow:8, dof:.3, hand:1.8}],
+    [4.5, {on:X => X.wc.clone().add(V3(.1,-.75,.6)), at:(X,t,u) => V3(5.6-u*.2,1.6,-.5-u*.1), fov:54, follow:7, dof:.5}]].map(placed),
+  caps:[[.3,'Shears on a full sac give you String,'],[1.75,'and in the dark, every egg hatches at you.'],[4.7,'Light it first, or put a campfire under it.'],[6.7,'Then nothing comes out.'],[8.7,'']],
+  cues:[[1.35,X => { X.snd('seam_crawler/drop',.8,1.2); X.bits('crawler_sac', V3(-1.6,1.9,-3.4), 14, {sp:2, up:.8}); }],...[1.5,1.67,1.84].map((k, i) => [k, X => { X.snd('seam_crawler/drop',.5,1.35+.08*i); X.emit('poof', V3(-2.1+i*.5,1.5,-3.4), {n:5, r:.2, v:[0,0,.6], sp:.8, size:.28, life:.6, col:'#e6e2f0', add:false, op:.6}); }]),[2.0,X => X.snd('seam_crawler/ambient',.8,1.5)],...[2.2,2.4,2.6,3.8,4,4.2].map((k, i) => [k, X => X.snd('seam_crawler/step',.5,1.45+.05*(i%3))]),[2.7,X => X.snd('seam_crawler/rear',.7,1.4)],[3.35,X => X.snd('seam_crawler/bite',.8,1.3)],[3.5,X => { X.H3[0].jolt(.8); X.shake(.6); X.emit('crit', X.pw, {n:8, sp:2.4, v:[.4,1,.4], size:.18, life:.4, g:5}); }],
+    [6.2,X => { X.snd('seam_crawler/drop',.8,1.2); X.bits('crawler_sac', V3(4,2.1,-3.3), 14, {sp:2, up:.8}); }]]}]});
 
 // ---------- Chime Crawler: the pack circles, one rings its crystals and bursts; a good hit breaks the note ----------
 trailer('chime-crawler', {title:'Chime Crawler', dur:28, biome:'crystal_hollow', cave:true, haze:'#33205a', hazeK:.55, top:'#0c0518', fog:[9,32], amb:.5, ambCol:'#c2b0ff', skyCol:'#a78fe8', bounce:'#4a3a5c', key:.42, keyCol:'#e6d6ff', keyAt:[3,15,4], rim:.75, rimCol:'#d08cff', fill:.24, moteN:70, moteCol:'#e2b4ff', bloom:1.1, lift:'#0d0724', tint:'#fff0fa',
