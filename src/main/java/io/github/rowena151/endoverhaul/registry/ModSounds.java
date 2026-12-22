@@ -323,6 +323,12 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_WINDUP = reg("entity.aberrant.windup");
     public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_CLAW = reg("entity.aberrant.claw");
     public static final DeferredHolder<SoundEvent, SoundEvent> FIRST_STRIKE = reg("entity.the_first.strike");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TEAR_CUBE_SLAM = reg("entity.tear_cube.slam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TEAR_CUBE_GATHER = reg("entity.tear_cube.gather");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WYRM_SHADOW_FLARE = reg("entity.wyrm_shadow.flare");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WYRM_BITE = reg("entity.wyrm.bite");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WYRM_DIVE = reg("entity.wyrm.dive");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WYRM_REAR = reg("entity.wyrm.rear");
     public static final DeferredHolder<SoundEvent, SoundEvent> PEELED_TELEPORT = reg("entity.peeled.teleport");
     public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_STARE = reg("entity.aberrant.stare");
     public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_STEP = reg("entity.aberrant.step");
