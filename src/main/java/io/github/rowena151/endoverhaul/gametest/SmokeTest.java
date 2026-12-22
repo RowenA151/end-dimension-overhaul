@@ -1983,12 +1983,21 @@ public final class SmokeTest {
                     for (var w : wicks) {
                         require(w.isOpen() != alive && w.isPersistenceRequired(), "the Wick at " + w.blockPosition() + " is " + (w.isOpen() ? "open" : "caged") + ", or may despawn");
                         require(!alive || w.domainKey() == c.cell().key(), "the Wick at " + w.blockPosition() + " is kept by " + w.domainKey() + ", not by its city's domain");
-                        require(end.noCollision(w), "the Wick at " + w.blockPosition() + " stands in a block");
+                        require(end.noCollision(w), "the Wick at " + w.blockPosition() + " stands in " + end.getBlockStates(w.getBoundingBox()).filter(b -> !b.isAir()).toList());
+                    }
+                    var yoked = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.yoked.Yoked.class, net.minecraft.world.phys.AABB.of(box).inflate(20));
+                    EndOverhaul.LOGGER.info("SMOKE {} Yoked at the foot of the {} City: {}", yoked.size(), alive ? "Domain" : "Decaying", yoked.stream().map(y -> y.blockPosition().toShortString()).toList());
+                    require(yoked.size() <= 1, yoked.size() + " Yoked at one city");
+                    for (var y : yoked) {
+                        y.settle(); // its first tick does this
+                        require(y.isOpen() != alive && y.hasIrons() == alive && y.isPersistenceRequired(), "the Yoked at " + y.blockPosition() + " is " + (y.isOpen() ? "free" : "held") + ", or may despawn");
+                        require(!alive || y.domainKey() == c.cell().key(), "the Yoked at " + y.blockPosition() + " is kept by " + y.domainKey() + ", not by its city's domain");
+                        require(end.noCollision(y), "the Yoked at " + y.blockPosition() + " stands in " + end.getBlockStates(y.getBoundingBox()).filter(b -> !b.isAir()).toList() + " and " + end.getEntities(y, y.getBoundingBox()));
                     }
                     for (var s : stilled) {
                         require(s.isFree() != alive && s.isPersistenceRequired() && s.blockPosition().equals(s.home()), "the Stilled at " + s.blockPosition() + " is " + (s.isFree() ? "free" : "held") + ", or off its place, or may despawn");
                         require(!alive || s.domainKey() == c.cell().key(), "the Stilled at " + s.blockPosition() + " is held by " + s.domainKey() + ", not by its city's domain");
-                        require(end.noCollision(s), "the Stilled at " + s.blockPosition() + " stands in a block");
+                        require(end.noCollision(s), "the Stilled at " + s.blockPosition() + " stands in " + end.getBlockStates(s.getBoundingBox()).filter(b -> !b.isAir()).toList());
                     }
                     if (alive) {
                         require(purpur > 100 && crumbled == 0 && rubble == 0 && pools == 0, "the Domain City is not intact: " + purpur + " purpur, " + crumbled + " crumbled, " + rubble + " rubble, " + pools + " tears");
@@ -2443,6 +2452,7 @@ public final class SmokeTest {
                 if (made != null) made.discard();
             }
         }));
+        add.accept(new Check("the sky layer's Elder Aerie (docs/22): core, vault, urns and eggs in place, the Roost's own themes", () -> SkyAerieSmoke.check(end, l, spawn)));
         add.accept(new Check("the sky layer (docs/22): top y 447, the High Roost's crags and Elder Perch over the Eyrie, a Halo's Fixed Star, sky biomes by height", () -> {
             require(end.getMaxBuildHeight() == 448 && end.getMinBuildHeight() == -64, "End build range " + end.getMinBuildHeight() + ".." + end.getMaxBuildHeight());
             var p = io.github.rowena151.endoverhaul.config.SkyConfig.layout();
@@ -3787,6 +3797,7 @@ public final class SmokeTest {
         add.accept(new Check("vertical terrain (V1-J): a lifted island stands as tall as the maths says", () -> VerticalTerrainSmoke.liftedIslandsStand(end, l)));
         add.accept(new Check("Inverted Shelf (1.0.0): a big island there hangs its range of spires and shelves, dressed with vines and lanterns", () -> InvertedShelfSmoke.hangs(end, l)));
         add.accept(new Check("Deep: Hanging Waters (2026-12-22): a cairn lake hangs where the maths puts it and holds, with its fall and fish", () -> HangingWatersSmoke.check(end, l)));
+        add.accept(new Check("stray tendrils (2026-12-22): a few Void Tendrils hang under ordinary End islands, and only a few", () -> StrayTendrilsSmoke.check(end, l)));
         add.accept(new Check("Deep: Hushed Shoals (2026-12-22): sculk covers a shoal in their biome", () -> HushedShoalsSmoke.check(end, l)));
         add.accept(new Check("Deep layer (plan Dec 21): a Void Slate slab stands where the maths puts it, in a biome of the deep, and a spout rises through its hole", () -> DeepLayerSmoke.check(end, l)));
         add.accept(new Check("Cave biomes (Rowen, Dec 22: no longer rare): the ones nearest the spawn Eyrie are cut whole, each with a way in open to the sky", () -> CaveSitesSmoke.check(end, l)));

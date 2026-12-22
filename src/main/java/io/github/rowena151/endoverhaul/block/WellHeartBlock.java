@@ -20,8 +20,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * The Well Heart (docs/07): unmineable and explosion-proof, at the centre of every Void Well. It refills the well,
- * keeps the village, and answers an attack with a shriek. A thin cloud hangs around it.
+ * The Well Heart (docs/07): slow to mine and explosion-proof, at the centre of every Void Well. It refills the well,
+ * keeps the village, and answers an attack with a shriek; until the First come back the next day it has none left, and can
+ * be mined. A thin cloud hangs around it.
  */
 public class WellHeartBlock extends BaseEntityBlock {
     public static final MapCodec<WellHeartBlock> CODEC = simpleCodec(WellHeartBlock::new);
@@ -59,7 +60,7 @@ public class WellHeartBlock extends BaseEntityBlock {
     protected void attack(BlockState state, Level level, BlockPos pos, Player player) {
         // Not a creative player (removing a heart by hand), judged by game mode, not abilities.
         if (level instanceof ServerLevel sl && player instanceof net.minecraft.server.level.ServerPlayer sp
-                && !(sp instanceof net.neoforged.neoforge.common.util.FakePlayer) && sp.gameMode.getGameModeForPlayer().isSurvival() && level.getBlockEntity(pos) instanceof WellHeartBlockEntity be)
+                && !(sp instanceof net.neoforged.neoforge.common.util.FakePlayer) && sp.gameMode.getGameModeForPlayer().isSurvival() && level.getBlockEntity(pos) instanceof WellHeartBlockEntity be && !be.hidden(level.getGameTime()))
             be.shriek(sl, player);
     }
 

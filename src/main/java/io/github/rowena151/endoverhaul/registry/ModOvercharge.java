@@ -40,7 +40,12 @@ public final class ModOvercharge {
     public static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, EndOverhaul.MODID);
     /** Pinned (the Pinning enchantment): no teleporting while it lasts. */
     public static final DeferredHolder<MobEffect, MobEffect> PINNED = EFFECTS.register("pinned",
-            () -> new MobEffect(net.minecraft.world.effect.MobEffectCategory.HARMFUL, 0x6B3FA0, net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL) {});
+            () -> new MobEffect(net.minecraft.world.effect.MobEffectCategory.HARMFUL, 0x6B3FA0) {
+                @Override // not at registration: the particle isn't there yet
+                public net.minecraft.core.particles.ParticleOptions createParticleOptions(net.minecraft.world.effect.MobEffectInstance effect) {
+                    return ModWeather.PINNED_SPARK.get();
+                }
+            });
 
     public static void register(IEventBus bus) {
         COMPONENTS.register(bus);

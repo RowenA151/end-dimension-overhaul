@@ -37,10 +37,10 @@ public final class ModRelay {
             ATTACHMENTS.register("relay_store", () -> net.neoforged.neoforge.attachment.AttachmentType.builder(() -> new io.github.rowena151.endoverhaul.relay.RelayStore())
                     .serialize(io.github.rowena151.endoverhaul.relay.RelayStore.CODEC).copyOnDeath().build());
 
-    /** A found (generated) Relay: unbreakable in survival, like a vault, so a shared drop point cannot be torn out. */
+    /** A found (generated) Relay: slow to break and gone when broken, like a vault; what its domain stores stays with the other Relays. */
     public static final DeferredBlock<EnderRelayBlock> ENDER_RELAY = BLOCKS.register("ender_relay",
             () -> new EnderRelayBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.BASEDRUM)
-                    .strength(-1.0F, 3600000.0F).noLootTable().sound(SoundType.STONE).lightLevel(s -> 7).noOcclusion().pushReaction(PushReaction.BLOCK)));
+                    .strength(Sturdy.HARDNESS, Sturdy.BLAST).noLootTable().sound(SoundType.STONE).lightLevel(s -> 7).noOcclusion().pushReaction(PushReaction.BLOCK)));
     public static final DeferredItem<BlockItem> ENDER_RELAY_ITEM = ITEMS.registerSimpleBlockItem(ENDER_RELAY);
     /**
      * A player-made Relay: the same drop point (it joins whatever pool its spot uses), but a separate block so it can

@@ -100,7 +100,7 @@ public final class DungeonConfig {
         LEAD_SCALE = b.comment("How much bigger a wave leader stands (0.35: a third bigger).").defineInRange("leadScaleBonus", 0.35, 0.0, 2.0);
         LEAD_DAMAGE = b.comment("A wave leader's extra attack damage (0.25: a quarter more).").defineInRange("leadDamageBonus", 0.25, 0.0, 10.0);
         LOSE_HEART = b.comment("Ticks the rest of a wave is weak and slow after its leader falls (0: they fight on).").defineInRange("loseHeartTicks", 120, 0, 2400);
-        LAST_SECONDS = b.comment("Seconds left at which a run's clock turns gold and ticks aloud (0: never).").defineInRange("lastSeconds", 30, 0, 600);
+        LAST_SECONDS = b.comment("Seconds left at which the light in the Trial Core flickers and it ticks aloud (0: never).").defineInRange("lastSeconds", 30, 0, 600);
         SWIFT = b.comment("Share of the clock that must be left at the clear for the vault to roll the arena's loot once more (1: never).")
                 .defineInRange("swiftClearShare", 0.5, 0.0, 1.0);
         BEAM_WARN = b.comment("Ticks a pushing beam glows along its line before it fires.").defineInRange("beamWarnTicks", 40, 0, 400);

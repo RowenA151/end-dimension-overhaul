@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.entity.TheFirst;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -83,7 +84,7 @@ public final class FirstWell {
             double k = t / (double) hold, r = 1.3 * (1 - k) + 0.15, a = t * 0.35;
             for (int i = 0; i < 3; i++) {
                 double b = a + i * Math.PI * 2 / 3;
-                level.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5 + Math.cos(b) * r, pos.getY() + 0.6 + k * 0.5, pos.getZ() + 0.5 + Math.sin(b) * r, 1, 0, 0, 0, 0);
+                level.sendParticles(ModWeather.VOID_SPARK.get(), pos.getX() + 0.5 + Math.cos(b) * r, pos.getY() + 0.6 + k * 0.5, pos.getZ() + 0.5 + Math.sin(b) * r, 1, 0, 0, 0, 0);
             }
         }
     }

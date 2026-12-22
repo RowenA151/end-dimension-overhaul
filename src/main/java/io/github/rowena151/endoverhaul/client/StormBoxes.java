@@ -488,7 +488,7 @@ final class StormBoxes {
      * which the bank's middle lies at ({@code x}, {@code y}, {@code z}): {@link #F} floats each, placed from the bank's middle. Not faded with distance
      * (they outlast the eye's moves: {@link SkyStorms} fades the whole bank).
      */
-    float[] bankBoxes(SkyBanks.Bank bank, double x, double y, double z, float limit, boolean fast) {
+    float[] bankBoxes(SkyBanks.Bank bank, double tall, double x, double y, double z, float limit, boolean fast) {
         readChips();
         greenTint *= io.github.rowena151.endoverhaul.config.SkyStormConfig.green();
         Look look = look((float) bank.strength(), bank.strength(), io.github.rowena151.endoverhaul.config.SkyStormConfig.towerShare());
@@ -502,7 +502,7 @@ final class StormBoxes {
             System.arraycopy(scratch, (int) (order[k] & INDEX) * F, out, o, F);
             out[o] -= (float) x;
             // Heaped taller than the deck, its boxes with it (they stay a little flatter than cubes).
-            out[o + 1] = (out[o + 1] - (float) y) * (float) io.github.rowena151.endoverhaul.config.SkyStormConfig.params().tall();
+            out[o + 1] = (out[o + 1] - (float) y) * (float) tall;
             out[o + 10] *= 1.4F;
             out[o + 2] -= (float) z;
         }
