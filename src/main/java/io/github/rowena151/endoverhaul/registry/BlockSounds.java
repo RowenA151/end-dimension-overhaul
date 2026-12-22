@@ -58,7 +58,7 @@ public final class BlockSounds {
         set(ModSounds.BREWER_CAGE, "culture_cauldron");
         set(ModSounds.DUSKCAP, "duskcap", "spore_puff");
         set(ModSounds.HEARTVEIN, "heartvein", "pulse_pod", "dragon_heart", "breath_glazed_grazer_block");
-        set(ModSounds.BREATHBLOOM, "breathbloom");
+        set(ModSounds.BREATHBLOOM, "culture_bloom", "breathbloom");
         set(ModSounds.BLEACHED_CORAL, "bleached_domain_coral*");
         set(ModSounds.DOMAIN_CORAL, "domain_coral*");
         set(ModSounds.SILK, "crawler_sac", "chime_nest", "moth_roost", "bound_cocoon");
