@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.structure;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.MarginConfig;
+import io.github.rowena151.endoverhaul.config.VillageConfig;
 import io.github.rowena151.endoverhaul.config.WellAgeConfig;
 import io.github.rowena151.endoverhaul.first.Cairns;
 import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
@@ -38,7 +39,10 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  * a fallen purpur pillar, a leaning obsidian slab, a patch of old paving), and the well's starter cairns, the first
  * of them its totem ({@link Cairns#blockFor}, seeded by {@link FirstWellSites#starters}), a small worked chorus patch, a
  * few markers and worn footpaths out to everything. Where the site has no ground,
- * a small ragged islet of End Stone is raised for it. No houses, no lamps, no furniture.
+ * a small ragged islet of End Stone is raised for it.
+ * <p>
+ * Round the court stand the shells of a few houses (2026-12-22, {@link FirstHouse}): doorways toward the well, a worn
+ * street out to each, a lamp still burning here and there. Where the land falls short of them it is raised to carry them.
  * <p>
  * Its age (w5 ticket C, {@link FirstWellSites.Age}) changes the court, never the basin: a BORDER well near a domain has
  * half its rim gone, thin paving and sculk, Dimensional Tears standing near and Fragment Rubble in the broken rim; an
@@ -47,6 +51,10 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  */
 public class FirstWellPiece extends BuildPiece {
     public static final int R = 14;
+    /** The most a village with houses reaches from its Heart, and how far below the well's level land counts as falling short. */
+    public static final int VILLAGE_R = 27, RAISE_UNDER = 3;
+    /** The court's own share of a village's ground, from the Heart. */
+    private static final double COURT_GROUND = 14;
     /** Starter cairns stand between these distances from the Heart. */
     public static final int STARTER_MIN = 5, STARTER_MAX = 9;
     /** The islet's radius and its deepest hang. */
@@ -59,6 +67,7 @@ public class FirstWellPiece extends BuildPiece {
      */
     private final int vaultSides;
     public static final int ALL_SIDES = 0b1111;
+    private final List<FirstHouse> houses;
 
     public FirstWellPiece(BlockPos centre, long seed, boolean islet) {
         this(centre, seed, islet, FirstWellSites.Age.COMMON);
@@ -69,11 +78,40 @@ public class FirstWellPiece extends BuildPiece {
     }
 
     public FirstWellPiece(BlockPos centre, long seed, boolean islet, FirstWellSites.Age age, int vaultSides) {
-        super(ModFirst.VILLAGE_PIECE.get(), centre, seed,
-                new BoundingBox(centre.getX() - R, centre.getY() - 14, centre.getZ() - R, centre.getX() + R, centre.getY() + 20, centre.getZ() + R));
+        this(centre, seed, islet, age, vaultSides, List.of());
+    }
+
+    public FirstWellPiece(BlockPos centre, long seed, boolean islet, FirstWellSites.Age age, int vaultSides, List<FirstHouse> houses) {
+        super(ModFirst.VILLAGE_PIECE.get(), centre, seed, box(centre, houses.isEmpty() ? R : VILLAGE_R, houses.isEmpty() ? 14 : 24));
         this.islet = islet;
         this.age = age;
         this.vaultSides = vaultSides;
+        this.houses = List.copyOf(houses);
+    }
+
+    private static BoundingBox box(BlockPos c, int r, int down) {
+        return new BoundingBox(c.getX() - r, c.getY() - down, c.getZ() - r, c.getX() + r, c.getY() + 20, c.getZ() + r);
+    }
+
+    /**
+     * The houses a well with these terms gets: off the court's own things, on ground that holds them ({@code ground}:
+     * its height relative to the Heart at an offset). Pure but for {@code ground}.
+     */
+    public static List<FirstHouse> planHouses(BlockPos centre, long seed, boolean islet, FirstWellSites.Age age, int vaultSides, java.util.function.IntBinaryOperator ground) {
+        int want = age == FirstWellSites.Age.BORDER ? VillageConfig.housesBorder() : VillageConfig.houses();
+        if (want <= 0) return List.of();
+        FirstWellPiece court = new FirstWellPiece(centre, seed, islet, age, vaultSides);
+        Layout plan = court.layout();
+        List<int[]> taken = new ArrayList<>(plan.columns());
+        taken.addAll(plan.tears());
+        for (int[] m : new int[][] {plan.mast(), plan.vault()})
+            if (m != null) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) taken.add(new int[] {m[0] + dx, m[1] + dz});
+        return FirstHouse.plan(want, court::rand, taken, VillageConfig.radius(), ground);
+    }
+
+    /** The village's houses (none round a lone well). */
+    public List<FirstHouse> houses() {
+        return houses;
     }
 
     public FirstWellPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
@@ -83,6 +121,10 @@ public class FirstWellPiece extends BuildPiece {
         for (FirstWellSites.Age v : FirstWellSites.Age.values()) if (v.name().equals(tag.getString("age"))) a = v;
         this.age = a;
         this.vaultSides = tag.contains("vault_sides") ? tag.getInt("vault_sides") : ALL_SIDES;
+        int[] h = tag.getIntArray("houses");
+        List<FirstHouse> list = new ArrayList<>();
+        for (int i = 0; i + 6 <= h.length; i += 6) list.add(FirstHouse.decode(h, i));
+        this.houses = List.copyOf(list);
     }
 
     @Override
@@ -91,6 +133,7 @@ public class FirstWellPiece extends BuildPiece {
         tag.putBoolean("islet", islet);
         tag.putString("age", age.name());
         tag.putInt("vault_sides", vaultSides);
+        tag.putIntArray("houses", houses.stream().flatMapToInt(h -> java.util.Arrays.stream(h.encode())).toArray());
     }
 
     public FirstWellSites.Age age() {
@@ -168,7 +211,8 @@ public class FirstWellPiece extends BuildPiece {
     @Override
     protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
-        if (islet) raiseIslet();
+        if (!houses.isEmpty()) raiseVillage();
+        else if (islet) raiseIslet();
         well();
         if (age == FirstWellSites.Age.OLD && WellAgeConfig.oldPlinth()) plinth();
         apron();
@@ -186,6 +230,7 @@ public class FirstWellPiece extends BuildPiece {
         for (int[] t : plan.tears()) tear(t[0], t[1], t[2] == 1);
         if (age == FirstWellSites.Age.BORDER) rubble();
         if (plan.mast() != null) mast(plan.mast()[0], plan.mast()[1]);
+        if (!houses.isEmpty()) new FirstHouseBuilder(this).build(plan);
     }
 
     // ---- the Waymast (Dec 21) ----
@@ -318,6 +363,67 @@ public class FirstWellPiece extends BuildPiece {
             }
     }
 
+    /**
+     * The village's ground: wherever the land within its ragged edge falls {@link #RAISE_UNDER} or more below the well,
+     * End Stone is raised to the well's level, thin at the edge and hanging deepest under the middle, resting on whatever
+     * is under it. On an islet the court itself is levelled first, as {@link #raiseIslet} does. Each column is decided
+     * from itself alone, so chunks agree.
+     */
+    private void raiseVillage() {
+        BlockState stone = Blocks.END_STONE.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
+        double keel = VillageConfig.keel();
+        for (int x = -VILLAGE_R; x <= VILLAGE_R; x++)
+            for (int z = -VILLAGE_R; z <= VILLAGE_R; z++) {
+                if (!inClip(x, 0, z)) continue;
+                double in = villageGround(x, z);
+                if (in <= 0) continue;
+                boolean court = islet && Math.hypot(x, z) <= isletRim(x, z);
+                if (!court && landTop(x, z) >= -RAISE_UNDER) continue;
+                // thin at the edge, deep under the middle, with slow swells and a few longer teeth: no turned bowl
+                int depth = 1 + (int) Math.round(keel * (1 - Math.exp(-in / 7.5)) * (0.65 + 0.7 * wave(x, z, 4.0, 4300)) + rand(4100 + x * 57 + z) * 1.8);
+                int top = !court && in < 1.1 && rand(4200 + x * 57 + z) < 0.5 ? -1 : 0;
+                for (int y = top; y >= -depth; y--) {
+                    BlockState there = inClip(x, y, z) ? level().getBlockState(at(x, y, z)) : stone;
+                    if (y < 0 && there.isSolid()) break; // it rests on what is here
+                    set(x, y, z, stone);
+                }
+                if (court) for (int y = 1; y <= 4; y++) set(x, y, z, air);
+            }
+    }
+
+    /**
+     * How far inside the village's ground (x, z) lies, blocks (0 or less: outside). The ground follows what stands on it:
+     * the court, and a few blocks round each house, run together with a slow ragged edge, so no bare ring is left over.
+     */
+    private double villageGround(int x, int z) {
+        double yard = VillageConfig.yard(), in = COURT_GROUND - Math.hypot(x, z);
+        for (FirstHouse h : houses) {
+            // off the house's own square, measured from its middle
+            int mid = (h.kind().depth - 1) / 2;
+            double du = Math.max(0, Math.abs((x - h.x()) * -h.dz() + (z - h.z()) * h.dx()) - h.kind().half);
+            double dv = Math.max(0, Math.abs((x - h.x()) * -h.dx() + (z - h.z()) * -h.dz() - mid) - mid - 0.5);
+            double off = yard - Math.hypot(du, dv);
+            // joined smoothly: two yards that meet make one bay of ground, not a notch
+            double k = 4, m = Math.max(k - Math.abs(in - off), 0) / k;
+            in = Math.max(in, off) + m * m * k / 4;
+        }
+        return in + (wave(x, z, 3.1, 4400) - 0.5) * 3.2 + (rand(4500 + x * 57 + z) - 0.5) * 0.7;
+    }
+
+    /** Relative y of the top solid block at (x, z), wherever it is (at the world's floor over the void). */
+    private int landTop(int x, int z) {
+        BlockPos p = at(x, 0, z);
+        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level(), Heightmap.Types.OCEAN_FLOOR, p.getX(), p.getZ()) - 1;
+        while (y > level().getMinBuildHeight() && (!level().getBlockState(new BlockPos(p.getX(), y, p.getZ())).isSolid() || skin(x, y - origin.getY(), z))) y--;
+        return y - origin.getY();
+    }
+
+    /** Smooth seeded waves over the ground, 0..1. */
+    private double wave(int x, int z, double size, int salt) {
+        double p = rand(salt) * 6.28, q = rand(salt + 1) * 6.28;
+        return 0.5 + 0.25 * (Math.sin(x / size + p) + Math.sin(z / size * 1.13 + q + x / size * 0.6));
+    }
+
     /** The islet's radius: an old well's is wider, to carry its ring of columns. */
     private int isletRadius() {
         return age == FirstWellSites.Age.OLD ? ISLET_R + 1 : ISLET_R;
@@ -441,7 +547,7 @@ public class FirstWellPiece extends BuildPiece {
         return out;
     }
 
-    private static boolean cairnAt(List<int[]> cairns, int x, int z) {
+    static boolean cairnAt(List<int[]> cairns, int x, int z) {
         for (int[] c : cairns) if (c[0] == x && c[1] == z) return true;
         return false;
     }
@@ -938,7 +1044,7 @@ public class FirstWellPiece extends BuildPiece {
     }
 
     /** Clears plants (and anything that isn't ground) for {@code h} blocks over relative (x, top, z). */
-    private void clearAbove(int x, int top, int z, int h) {
+    void clearAbove(int x, int top, int z, int h) {
         for (int y = top + 1; y <= top + h; y++) {
             if (!inClip(x, y, z)) continue;
             BlockState s = level().getBlockState(at(x, y, z));

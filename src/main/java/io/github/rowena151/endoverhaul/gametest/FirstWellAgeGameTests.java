@@ -49,7 +49,7 @@ public final class FirstWellAgeGameTests {
         for (int x = 0; x < 27; x++)
             for (int z = 0; z < 27; z++) {
                 h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
-                for (int y = 14; y < 48; y++) {
+                for (int y = 1; y < 48; y++) {
                     BlockPos p = h.absolutePos(new BlockPos(x, y, z));
                     if (!h.getLevel().getBlockState(p).isAir()) h.getLevel().setBlock(p, Blocks.AIR.defaultBlockState(), 2);
                 }
@@ -96,6 +96,80 @@ public final class FirstWellAgeGameTests {
         var piece = new FirstWellPiece(heart, level.getSeed(), false, age, sides);
         piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(), piece.getBoundingBox(), new ChunkPos(heart), heart);
         return piece;
+    }
+
+    /** A house of the village (2026-12-22): walls, a doorway toward the well one can walk through into the room, a slate street to it. */
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void aHouseHasWallsADoorwayAndAStreet(GameTestHelper h) {
+        ground(h);
+        var level = h.getLevel();
+        BlockPos heart = h.absolutePos(new BlockPos(13, 0, 2));
+        var house = new io.github.rowena151.endoverhaul.structure.FirstHouse(0, 14, 0, -1, io.github.rowena151.endoverhaul.structure.FirstHouse.Kind.HALL, 0);
+        var piece = new FirstWellPiece(heart, level.getSeed(), false, FirstWellSites.Age.COMMON, FirstWellPiece.ALL_SIDES, List.of(house));
+        var again = io.github.rowena151.endoverhaul.structure.FirstHouse.decode(house.encode(), 0);
+        h.assertTrue(again.equals(house), "a saved house comes back as " + again);
+        var a = h.absolutePos(new BlockPos(0, 0, 0));
+        var b = h.absolutePos(new BlockPos(26, 26, 26));
+        piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
+                net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(a, b), new ChunkPos(heart), heart);
+        for (int v = -1; v < 5; v++)
+            for (int up = 1; up <= 2; up++) {
+                if (v == 4 && up == 1) continue; // the bale may stand at the back
+                BlockPos p = heart.offset(house.cellX(0, v), up, house.cellZ(0, v));
+                h.assertTrue(level.getBlockState(p).getCollisionShape(level, p).isEmpty(), "the way in is shut " + v + " in by " + level.getBlockState(p));
+            }
+        int walls = 0, ring = 0;
+        for (int u = -3; u <= 3; u++)
+            for (int v = 0; v < 6; v++) {
+                if (Math.abs(u) != 3 && v != 0 && v != 5 || u == 0 && v == 0) continue;
+                ring++;
+                if (!level.getBlockState(heart.offset(house.cellX(u, v), 1, house.cellZ(u, v))).isAir()) walls++;
+            }
+        h.assertTrue(walls >= ring - 1, "the house has " + walls + " of " + ring + " blocks of its lowest wall");
+        // The court is laid out anew for every seed, and on none of them may it break the street up.
+        for (int seed = 0; seed < 40; seed++) {
+            ground(h);
+            var court = new FirstWellPiece(heart, seed, false, FirstWellSites.Age.COMMON, FirstWellPiece.ALL_SIDES, List.of(house));
+            court.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
+                    net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(a, b), new ChunkPos(heart), heart);
+            int slate = 0;
+            for (int z = 4; z < 14; z++)
+                for (int x = -7; x <= 7; x++) { // it may bow out round the crop patch
+                    var s = level.getBlockState(heart.offset(x, 0, z));
+                    if (s.is(io.github.rowena151.endoverhaul.registry.ModGround.COBBLED_VOID_SLATE.get()) || s.is(io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE_BRICKS.get())) {
+                        slate++;
+                        break;
+                    }
+                }
+            h.assertTrue(slate >= 6, "with seed " + seed + " the street has slate in only " + slate + " of 10 rows");
+        }
+        h.succeed();
+    }
+
+    /** Nothing in a house drops at its first block update: every block of each kind, at both ages, can stay where it was put. */
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void everyBlockOfAHouseHolds(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos heart = h.absolutePos(new BlockPos(13, 0, 2));
+        var clip = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(h.absolutePos(BlockPos.ZERO), h.absolutePos(new BlockPos(26, 26, 26)));
+        int lanterns = 0;
+        for (var kind : io.github.rowena151.endoverhaul.structure.FirstHouse.Kind.values())
+            for (var age : new FirstWellSites.Age[] {FirstWellSites.Age.COMMON, FirstWellSites.Age.BORDER}) {
+                ground(h);
+                var house = new io.github.rowena151.endoverhaul.structure.FirstHouse(0, 14, 0, -1, kind, 0);
+                new FirstWellPiece(heart, level.getSeed() + kind.ordinal(), false, age, FirstWellPiece.ALL_SIDES, List.of(house))
+                        .postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(), clip, new ChunkPos(heart), heart);
+                for (int u = -kind.half - 2; u <= kind.half + 2; u++)
+                    for (int v = -2; v <= kind.depth + 1; v++)
+                        for (int y = 0; y <= 13; y++) {
+                            BlockPos p = heart.offset(house.cellX(u, v), y, house.cellZ(u, v));
+                            var s = level.getBlockState(p);
+                            if (s.is(Blocks.SOUL_LANTERN) && v == -1) lanterns++;
+                            h.assertTrue(s.isAir() || s.canSurvive(level, p), "in a " + age + " " + kind + " " + s + " cannot stay at " + u + " " + y + " " + v);
+                        }
+            }
+        h.assertTrue(lanterns == 8, lanterns + " of 8 houses have the lantern by the door");
+        h.succeed();
     }
 
     /** The full basin: the Heart and its eight well blocks. */

@@ -632,7 +632,7 @@ public final class SmokeTest {
             int steps = 0;
             for (int k = 0; k < plan.steps(); k++) {
                 int[] c = plan.cell(k);
-                if (end.getBlockState(o.offset(c[0], plan.stepY(k), c[1])).is(io.github.rowena151.endoverhaul.registry.ModGround.POLISHED_VOID_SLATE_STAIRS.get())
+                if (end.getBlockState(o.offset(c[0], plan.stepY(k), c[1])).is(net.minecraft.world.level.block.Blocks.END_STONE_BRICK_STAIRS)
                         && end.getBlockState(o.offset(c[0], plan.stepY(k) + 1, c[1])).isAir()) steps++;
             }
             require(steps == plan.steps(), "only " + steps + " of " + plan.steps() + " steps are clear");
@@ -2109,7 +2109,7 @@ public final class SmokeTest {
                     && io.github.rowena151.endoverhaul.structure.FirstWellStructure.inWastes(l, heart.getX(), heart.getZ(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.villageClearance()),
                     "the village at " + heart + " is in or beside a domain");
             EndOverhaul.LOGGER.info("SMOKE First village at {} ({} blocks from the origin)", heart, (int) Math.hypot(heart.getX(), heart.getZ()));
-            // A well site (1.0.0): the site API names it, it is a well piece with no houses, and its starter cairns stand.
+            // A well site (1.0.0): the site API names it, it is one well piece (its houses are part of it), and its starter cairns stand.
             var site = io.github.rowena151.endoverhaul.lattice.EndLattice.wells(end.getSeed()).siteInChunk(heart.getX() >> 4, heart.getZ() >> 4);
             require(site.isPresent() && site.get().x() == heart.getX() && site.get().z() == heart.getZ(), "the site API does not name the well at " + heart + ": " + site);
             require(io.github.rowena151.endoverhaul.first.Wells.stands(end, site.get()), "the API says no well stands at " + heart);
@@ -2129,6 +2129,14 @@ public final class SmokeTest {
                         break;
                     }
             }
+            // The village (2026-12-22): it has houses, and each one's doorway can be walked through.
+            require(!piece.houses().isEmpty(), "the village at " + heart + " has no houses");
+            for (var house : piece.houses())
+                for (int up = 1; up <= 2; up++) {
+                    BlockPos door = heart.offset(house.cellX(0, 0), house.y() + up, house.cellZ(0, 0));
+                    require(end.getBlockState(door).getCollisionShape(end, door).isEmpty(), "the doorway of the " + house.kind() + " at " + door + " is shut by " + end.getBlockState(door));
+                }
+            EndOverhaul.LOGGER.info("SMOKE First village houses: {}", piece.houses());
             require(starters >= 1, "the well at " + heart + " shows none of its " + piece.starters().size() + " starter cairns");
             EndOverhaul.LOGGER.info("SMOKE First well at {} ({}, {} of {} starter cairns)", heart, piece.islet() ? "on an islet" : "on the ground", starters, piece.starters().size());
             var be = (io.github.rowena151.endoverhaul.block.WellHeartBlockEntity) end.getBlockEntity(heart);
@@ -2877,6 +2885,9 @@ public final class SmokeTest {
                                 budding |= end.getBlockState(at.relative(d)).is(net.minecraft.world.level.block.Blocks.BUDDING_AMETHYST);
                             }
                             if (!sealed) continue;
+                            // An Elder Pith has a geode too, but its limbs are whole Pith logs: its own check covers it.
+                            int[] elder = io.github.rowena151.endoverhaul.chorus.ElderPith.site(l, ccx, ccz);
+                            if (elder != null && elder[0] == at.getX() && elder[1] == at.getZ()) continue;
                             require(budding, "the chorus tree at " + at + " has no Budding Amethyst beside its geode's cluster");
                             found = at;
                             break search;

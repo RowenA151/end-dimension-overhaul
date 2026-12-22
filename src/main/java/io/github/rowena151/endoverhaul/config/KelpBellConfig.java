@@ -9,8 +9,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class KelpBellConfig {
     private KelpBellConfig() {}
 
-    private static ModConfigSpec.IntValue CELL, MIN_R, LEN_MIN, LEN_MAX, INNER_MIN, INNER_MAX, DEEP_MIN, DEEP_MAX;
-    private static ModConfigSpec.DoubleValue RING_IN, RING_OUT, SHARE, INNER_SHARE, POD, PULL, DEEP_COVER, DEEP_CHANCE;
+    private static ModConfigSpec.IntValue CELL, MIN_R, LEN_MIN, LEN_MAX, INNER_MIN, INNER_MAX, DEEP_MIN, DEEP_MAX, CROWN_MIN, CROWN_MAX, FRINGE_MIN, FRINGE_MAX, FRINGE_DROP;
+    private static ModConfigSpec.DoubleValue RING_IN, RING_OUT, SHARE, INNER_SHARE, POD, PULL, DEEP_COVER, DEEP_CHANCE, CROWNS, FRINGE, MAT;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The Void Kelp Forest's Bell (Dec 21): on the biggest island of each square, a hollow ring of long tendrils hangs from",
@@ -32,6 +32,16 @@ public final class KelpBellConfig {
         DEEP_CHANCE = b.comment("Chance a tendril in a deep patch runs long, toward the deep layer.").defineInRange("deepChance", 0.3, 0.0, 1.0);
         DEEP_MIN = b.comment("Shortest deep tendril.").defineInRange("deepMin", 28, 1, 128);
         DEEP_MAX = b.comment("Longest deep tendril.").defineInRange("deepMax", 40, 1, 128);
+        CROWNS = b.comment("Kelp Crowns on an island's top (2026-12-22: the forest was bare from above): the average in a chunk of forest. Each is a stalk of",
+                "Tendril Mat with a ragged crown, tendrils weeping off it.").defineInRange("crownsPerChunk", 1.3, 0.0, 4.0);
+        CROWN_MIN = b.comment("Shortest Kelp Crown, ground to crown.").defineInRange("crownMin", 4, 3, 24);
+        CROWN_MAX = b.comment("Tallest Kelp Crown.").defineInRange("crownMax", 9, 3, 24);
+        MAT = b.comment("Share of the ground within three blocks of a Crown that is Tendril Mat (plain End Stone stays the ground everywhere else).")
+                .defineInRange("crownMat", 0.45, 0.0, 1.0);
+        FRINGE = b.comment("Share of an island's rim where kelp grows over the edge and hangs down its side, in runs.").defineInRange("fringeShare", 0.5, 0.0, 1.0);
+        FRINGE_MIN = b.comment("Shortest strand over the edge.").defineInRange("fringeMin", 4, 1, 64);
+        FRINGE_MAX = b.comment("Longest strand over the edge.").defineInRange("fringeMax", 15, 1, 64);
+        FRINGE_DROP = b.comment("Least drop at a rim, blocks, for kelp to hang over it.").defineInRange("fringeDrop", 7, 3, 64);
         b.pop();
     }
 
@@ -58,5 +68,13 @@ public final class KelpBellConfig {
     public static double deepCover() { return get(DEEP_COVER, 0.2); }
     public static double deepChance() { return get(DEEP_CHANCE, 0.3); }
     public static int deepMin() { return Math.min(get(DEEP_MIN, 28), get(DEEP_MAX, 40)); }
+    public static double crownsPerChunk() { return get(CROWNS, 1.3); }
+    public static int crownMin() { return Math.min(get(CROWN_MIN, 4), get(CROWN_MAX, 9)); }
+    public static int crownMax() { return get(CROWN_MAX, 9); }
+    public static double crownMat() { return get(MAT, 0.45); }
+    public static double fringeShare() { return get(FRINGE, 0.5); }
+    public static int fringeMin() { return Math.min(get(FRINGE_MIN, 4), get(FRINGE_MAX, 15)); }
+    public static int fringeMax() { return get(FRINGE_MAX, 15); }
+    public static int fringeDrop() { return get(FRINGE_DROP, 7); }
     public static int deepMax() { return get(DEEP_MAX, 40); }
 }
