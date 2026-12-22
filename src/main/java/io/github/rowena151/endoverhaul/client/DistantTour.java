@@ -37,6 +37,8 @@ final class DistantTour {
             sink.add("distant-look-sky", List.of(at + "420 3450 -45 20"), 100, null);
             sink.add("distant-look-deep", List.of(at + "-30 3450 -45 0"), 160, null);
             sink.add("distant-look-deep-up", List.of(at + "-30 3450 135 -20"), 100, null);
+            // sky islands past the loaded chunks, from the ground: none may show
+            sink.add("distant-look-under", List.of("execute in minecraft:the_end run tp @s 3494 150 3350 180 -50"), 900, null);
             return;
         }
         if (only.startsWith("distant-quit")) {

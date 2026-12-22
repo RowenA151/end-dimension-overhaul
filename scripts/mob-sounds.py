@@ -1643,6 +1643,48 @@ def _(R, v):
     return mix((rec("cork", 0.65, 0.2, 1.35 * p), 0, 1), (rec("lips_a", 0.12, 0.3, 1.0), 0.02, 0.5), (rec("bubble_a", 0.2, 0.7, 1.25 * p), 0.05, 0.7))
 
 
+@sound("skylance.ambient", -33, 5, "Skylance sings")
+def _(R, v):
+    # wind over a taut sail: a thin edge tone that bends, and the cut of the blade through the air under it
+    f = R.uniform(880, 1180)
+    edge = tone(0.7, [(0, f * 0.94), (0.4, f * 1.05), (1, f * 0.98)], [(0, 0), (0.35, 1), (1, 0)], ((1, 1), (2.01, 0.25), (3.02, 0.08)), vib=0.012, vib_rate=7)
+    cut = whoosh(R, 0.55, [(0, 1200), (0.45, 3600), (1, 1500)], 1.2, [(0, 0), (0.45, 1), (1, 0)])
+    return space(R, mix((unit(edge), 0, 0.45), (unit(cut), 0.05, 0.8)), 0.9, 0.35)
+
+
+@sound("skylance.hurt", -23, 4, "Skylance hurts")
+def _(R, v):
+    p = [1.2, 1.32, 1.1, 1.4][v]
+    cry = rec("starling", [0.1, 0.0, 0.15, 0.05][v], [0.26, 0.3, 0.24, 0.28][v], [(0, p), (0.2, 1.25 * p), (1, 0.8 * p)])
+    snap = unit(whoosh(R, 0.16, [(0, 4200), (1, 1200)], 1, [(0, 0), (0.08, 1), (1, 0)]))
+    return space(R, mix((cry, 0, 1), (snap, 0, 0.7)), 0.4, 0.2, 5200)
+
+
+@sound("skylance.death", -22, 2, "Skylance dies")
+def _(R, v):
+    f = [1240, 1120][v]
+    fall = tone(0.9, [(0, f), (0.1, f * 1.15), (1, f * 0.32)], [(0, 0), (0.04, 1), (0.6, 0.5), (1, 0)], ((1, 1), (2.01, 0.3), (3.02, 0.12)), vib=0.02, vib_rate=11)
+    return space(R, mix((unit(fall), 0, 0.6), (rec("pigeon_wings", 1.0 + 0.4 * v, 0.6, 1.2), 0.05, 0.6), (unit(whoosh(R, 0.9, [(0, 3000), (1, 420)], 1)), 0, 0.6)), 0.9, 0.35)
+
+
+@sound("gloamfish.ambient", -34, 5, "Gloamfish hums")
+def _(R, v):
+    # deep water with a lamp in it: a slow gulp, and a glassy note that swells and goes out
+    lamp = modal(R, 1.1, R.uniform(360, 470) * GLASS, 0.9, None, 0.05)
+    return space(R, mix((unit(bubble(R, R.uniform(120, 190), 0.16, 1.3)), 0, 0.9), (unit(bubble(R, R.uniform(200, 280), 0.1, 1.3)), 0.24, 0.5), (unit(lamp), 0.12, 0.35)), 1.4, 0.45, 2400)
+
+
+@sound("gloamfish.hurt", -23, 4, "Gloamfish hurts")
+def _(R, v):
+    return space(R, mix((gel(R, 0.22, R.uniform(150, 200), 7, 0.6), 0, 0.9), (tick(R, R.uniform(1900, 2500), 0.03), 0, 0.5), (tick(R, R.uniform(1700, 2300), 0.03), 0.07, 0.4)), 0.6, 0.25, 3200)
+
+
+@sound("gloamfish.death", -22, 2, "Gloamfish goes out")
+def _(R, v):
+    lamp = modal(R, 0.9, [300, 340][v] * GLASS, 0.5, None, 0.002)
+    return space(R, mix((unit(lamp), 0, 0.6), (gel(R, 0.4, 120, 5, 0.6), 0.03, 0.9), (unit(bubbles(R, 0.8, 7, 160, 420, (0.05, 0.12), dens=(1, 2))), 0.15, 0.5)), 1.2, 0.4, 2600)
+
+
 @sound("the_first.recoil", -19, 3, "The First recoil")
 def _(R, v):
     p = [1, 0.93, 1.06][v]
@@ -2016,6 +2058,110 @@ def _(R, v):  # its blow falls half a second in: the arm goes up on a breath, th
     p = [1, 0.93, 1.07][v]
     up = rec("whispers", 0.4 + 1.2 * v, 0.55, 0.8, back=True, fade=(0.15, 0.03))
     return space(R, mix((up, 0, 0.5), (rec("swoosh", 0.55, 0.5, 0.75 * p, fade=(0.1, 0.15)), 0.28, 0.9), (unit(thump(R, 70 * p, 0.2)), 0.5, 0.8)), 0.6, 0.2, 2400)
+
+
+
+# ---------------------------------------------------------------- The Stilled: a slow, worn-out throat, iron and stone
+
+@sound("stilled.ambient", -25, 4, "Stilled breathes")
+def _(R, v):  # a breath with a weight on it, a word it never finishes, a link that settles
+    p = [1, 0.94, 1.05, 0.9][v]
+    air = rec("long_breath", 0.3 + 0.9 * v, 1.3, 0.62 * p, fade=(0.3, 0.4))
+    word = rec("slow_voice", 0.2 + 0.6 * v, 0.8, [(0, 0.62 * p), (1, 0.5 * p)], fade=(0.1, 0.4))
+    return space(R, mix((air, 0, 1), (word, 0.45, 0.55), (rec("chain_drop", 0.02, 0.4, 0.7 * p), 1.5, 0.12)), 0.8, 0.25, 1900)
+
+
+@sound("stilled.free", -26, 4, "Freed Stilled hums")
+def _(R, v):  # the same throat with its head up: it has started on a tune
+    a, b, c = [(0.62, 0.74, 0.69), (0.69, 0.62, 0.82), (0.74, 0.69, 0.62), (0.55, 0.69, 0.62)][v]
+    hum = rec("slow_voice", 0.3 + 0.5 * v, 1.1, [(0, a), (0.3, a), (0.4, b), (0.65, b), (0.75, c), (1, c)], fade=(0.15, 0.4))
+    ring = rec("blown_bottle", 0.2 + 0.5 * v, 1.2, 0.5 * a / 0.62, fade=(0.4, 0.6))
+    return space(R, mix((hum, 0, 1), (ring, 0.1, 0.35)), 1.4, 0.35, 2400)
+
+
+@sound("stilled.hurt", -17, 4, "Stilled hurts")
+def _(R, v):
+    p = [1, 0.93, 1.07, 0.97][v]
+    cry = rec("pig_moan", 0.05 + 0.08 * v, 0.45, [(0, 0.55 * p), (0.2, 0.68 * p), (1, 0.45 * p)])
+    return space(R, mix((cry, 0, 1), (rec("male_death", [0.02, 0.85, 1.2, 0.4][v], 0.4, 0.6 * p), 0, 0.7), (rec("chain_up", 0.02, 0.4, 0.95 * p), 0.03, 0.35)), 0.5, 0.2, 2200)
+
+
+@sound("stilled.death", -15, 2, "Stilled comes to rest")
+def _(R, v):  # 2.6 s: a long breath out, down on its knees at 1 s, the hod and the irons after it
+    p = [1, 0.93][v]
+    out = rec("dying_breath", 0.3 + 0.8 * v, 1.9, [(0, 0.8 * p), (1, 0.55 * p)], fade=(0.02, 0.8))
+    low = rec("cow_a", 0.1, 1.2, [(0, 0.5 * p), (1, 0.32 * p)], fade=(0.05, 0.6))
+    down = mix((unit(thump(R, 58, 0.3)), 0, 1), (rec("stones_a", 0.02, 0.8, 0.75), 0.05, 0.6), (rec("chain_down", 0.0, 0.6, 0.75), 0.08, 0.7))
+    return space(R, mix((out, 0, 0.8), (low, 0.02, 0.8), (down, 1.0, 0.7), (unit(thump(R, 44, 0.4)), 1.75, 0.7), (rec("chain_drop", 0, 0.6, 0.6), 1.8, 0.4)), 1.2, 0.3, 1900)
+
+
+@sound("stilled.step", -30, 5, STEP)
+def _(R, v):  # a bare heavy foot, dragged the last inch
+    return mix((rec("step_bare", 0.1 + 0.85 * v, 0.35, 0.72), 0, 1), (unit(thump(R, 66, 0.14)), 0.01, 0.6), (rec("rock_scrape", 0.1 + 0.25 * v, 0.22, 0.7), 0.06, 0.18))
+
+
+@sound("stilled.chain", -30, 4, "Chain drags")
+def _(R, v):
+    a, b = [("chain_drop", "chain_up"), ("chain_up", "chain_down"), ("chain_down", "chain_drop"), ("chain_drop", "chain_down")][v]
+    p = [0.75, 0.82, 0.7, 0.88][v]
+    return mix((rec(a, 0.0, 0.5, p, fade=(0.02, 0.2)), 0, 1), (rec(b, 0.1, 0.4, p * 0.85, fade=(0.03, 0.2)), 0.16, 0.5))
+
+
+@sound("stilled.lift", -22, 3, "Stilled lifts a block")
+def _(R, v):  # 1.4 s: down, hands under it at half a second, up on a groan
+    p = [1, 0.93, 1.06][v]
+    strain = rec("groan", 0.4 + 1.3 * v, 0.7, [(0, 0.6 * p), (0.5, 0.7 * p), (1, 0.55 * p)], fade=(0.12, 0.3))
+    return space(R, mix((rec("rock_scrape", 0.1 + 0.3 * v, 0.6, 0.62 * p, fade=(0.05, 0.15)), 0.3, 0.8), (strain, 0.42, 0.6), (rec("chain_up", 0.0, 0.5, 0.8 * p), 0.55, 0.35)), 0.5, 0.18, 2200)
+
+
+@sound("stilled.lay", -19, 4, "Stilled sets a block")
+def _(R, v):  # hits at once: stone to stone, then its weight on it
+    p = [1, 0.92, 1.08, 0.97][v]
+    set_ = rec(["stones_a", "stones_b", "stones_a", "stones_b"][v], [0.02, 0.02, 0.4, 0.25][v], 0.35, 0.68 * p, fade=(0.002, 0.1))
+    return space(R, mix((set_, 0, 1), (unit(thump(R, 84 * p, 0.16)), 0, 0.7), (rec("rock_scrape", 0.2 + 0.3 * v, 0.45, 0.6 * p, fade=(0.03, 0.2)), 0.07, 0.4)), 0.4, 0.15, 2600)
+
+
+@sound("stilled.called", -18, 3, "Stilled looks up")
+def _(R, v):  # the chain jumps, and a breath drawn in after months of only letting it out
+    p = [1, 0.93, 1.08][v]
+    return space(R, mix((rec("chain_up", 0.0, 0.6, 0.9 * p, fade=(0.001, 0.2)), 0, 1), (rec("gasp_b", 0.02, 0.5, 0.6 * p), 0.03, 0.8), (rec("slow_growl", 0.1 + 0.3 * v, 0.7, 0.62 * p, fade=(0.1, 0.3)), 0.3, 0.6)), 0.7, 0.22, 2200)
+
+
+@sound("stilled.freed", -13, 2, "Stilled's irons fall")
+def _(R, v):  # 6 s: collar and shackles at once, its back straightening from 1 s, and at 4 s a breath at the sky
+    p = [1, 0.95][v]
+    irons = mix((rec("steel_drop", 0.0, 0.7, 0.75 * p), 0, 1), (rec("chain_down", 0, 0.7, 0.7 * p), 0.05, 1), (rec("chain_drop", 0, 0.7, 0.85 * p), 0.28, 0.7), (rec("stones_a", 0.02, 0.9, 0.7), 0.2, 0.5))
+    back = mix((rec("creak_a", 0.3, 0.6, 0.6 * p, fade=(0.08, 0.2)), 0, 1), (rec("knuckles", 0.1, 0.5, 0.6), 0.25, 0.6), (rec("creak_a", 1.2, 0.6, 0.5 * p, fade=(0.08, 0.2)), 1.3, 0.8))
+    sky = rec("long_breath", 0.4 + 0.8 * v, 1.2, 0.72 * p, back=True, fade=(0.4, 0.4))
+    hum = rec("slow_voice", 0.4 + 0.5 * v, 1.0, [(0, 0.62), (0.4, 0.74), (1, 0.93)], fade=(0.3, 0.5))
+    return space(R, mix((irons, 0, 1), (back, 1.0, 0.4), (sky, 3.3, 0.45), (hum, 4.3, 0.4)), 1.6, 0.32, 2600)
+
+
+@sound("stilled.windup", -23, 3, "Stilled draws its hands back")
+def _(R, v):
+    p = [1, 0.93, 1.07][v]
+    return mix((rec("gasp_a", 0.02, 0.42, 0.72 * p, fade=(0.06, 0.05)), 0, 1), (rec("chain_up", 0.05, 0.4, 0.9 * p, fade=(0.03, 0.12)), 0.05, 0.5))
+
+
+@sound("stilled.shove", -18, 3, "Stilled shoves")
+def _(R, v):  # lands 0.15 s in
+    p = [1, 0.93, 1.07][v]
+    return space(R, mix((rec("swish_c", 0.02, 0.35, 0.7 * p), 0, 0.8), (unit(thump(R, 92 * p, 0.16)), 0.15, 1), (rec("low_growl", 0.2 + 0.2 * v, 0.35, 0.85 * p), 0.03, 0.55), (rec("chain_drop", 0, 0.4, 0.95 * p), 0.15, 0.4)), 0.4, 0.16, 2400)
+
+
+@sound("stilled.haul", -18, 3, "Stilled hauls up its chains")
+def _(R, v):  # 1.1 s: the chains come up link by link with its fists
+    p = [1, 0.94, 1.06][v]
+    links = mix(*[(rec(n, 0.0, 0.35, q * p, fade=(0.005, 0.12)), t, g) for n, q, t, g in (("chain_up", 0.75, 0, 0.7), ("chain_drop", 0.85, 0.22, 0.8), ("chain_up", 0.95, 0.46, 0.9), ("chain_down", 1.05, 0.7, 1))])
+    strain = rec("groan", 0.3 + 1.2 * v, 0.75, [(0, 0.55 * p), (1, 0.85 * p)], fade=(0.15, 0.1))
+    return space(R, mix((links, 0, 1), (strain, 0.08, 0.8)), 0.5, 0.18, 2400)
+
+
+@sound("stilled.slam", -13, 3, "Stilled slams its fists down")
+def _(R, v):  # lands 0.2 s in
+    p = [1, 0.94, 1.06][v]
+    hit = mix((unit(thump(R, 50 * p, 0.4)), 0, 1), (rec("stones_a", 0.02, 0.8, 0.7 * p), 0, 0.8), (rec("chain_down", 0, 0.7, 0.7 * p), 0, 0.8), (rec("steel_drop", 0, 0.6, 0.6 * p), 0.01, 0.35))
+    return space(R, mix((rec("low_woosh", 0.05, 0.4, 0.9 * p, fade=(0.08, 0.05)), 0, 0.7), (rec("angry_growl", 0.1 + 0.25 * v, 0.35, 0.7 * p), 0, 0.5), (hit, 0.2, 1)), 0.8, 0.25, 2200)
 
 
 # ----------------------------------------------------------------

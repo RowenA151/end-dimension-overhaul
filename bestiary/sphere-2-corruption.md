@@ -155,6 +155,34 @@ _Creature (a First set rigid) · Hostile, not a boss · **Built** (2026-12-19)_ 
 **Design notes**
 - Full design and as-built notes: [docs/19-maybes-reworked.md](../docs/19-maybes-reworked.md). Every number is in the `custodian` config section.
 
+## The Stilled
+_Creature (an Enderman come to rest) · Neutral · **Built** (2026-12-22)_ — An Enderman the dragons held so long that it can no longer blink, chained in their cities to keep the walls.
+
+**Look.** An Enderman's frame bowed until its hands nearly reach the floor, thick at the wrists, eyes gone dim and narrow. An iron collar with a broken length of chain, shackles, a hod of purpur on its back, a rag at its waist. Freed, it wears none of it and stands a head taller.
+
+**Habitat.** The rooms of End Cities, at most one to a room. Held in Domain Cities, already free in Decaying ones.
+
+**Field notes.** Lifts a block, carries it to a wall, sets it, leans on it until it holds. It does this whether or not the wall needs it.
+
+**Behaviours**
+- Pays players no mind, stares included.
+- Remembers city blocks broken near it, and puts them back.
+- Struck, it turns on you with every other one in earshot: a shove, and a marked two-fisted slam.
+- Never leaves its part of the city.
+- Its domain's dragon dies: the irons fall off, and it is free.
+
+| Input | Response |
+| --- | --- |
+| A city block broken nearby | Put back half a minute later, same shape, same way round |
+| Struck | It and its fellows fight |
+| Dragon slain | Freed: stands up, looks at its hands, then at the sky |
+| Freed and led on a lead | Stays where it is let go and makes crumbled purpur there whole |
+
+**Drops.** Purpur; a chain if it still wears its own.
+
+**Design notes**
+- As-built notes and config: [docs/12-ecology.md](../docs/12-ecology.md).
+
 ## End Brewer
 _Creature (city-grown) · Passive · **Built** (moved from Sphere 1 on 2026-12-15)_ — A living brewing stand grown in the End Cities' brewing rooms from spilled potions and void tears.
 
