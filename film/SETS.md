@@ -1,7 +1,8 @@
 # The Same Door: how the film is built, and what each set needs
 
 Stage: `film.html` loads look.js, ../book/world.js, ../book/more/actors.js, stage.js, hero.js, post.js, then `scenes/<sNN>.js`. See `scenes/s01.js` for a whole scene.
-Look: `export NODE_PATH=$(npm root -g); node shoot.js s01b stills 1.5,7,16` writes /tmp/film/s01b.jpg (seconds). Film: `python3 render.py s01b`.
+Look: `export NODE_PATH=$(npm root -g); node shoot.js s01b stills 1.5,7,16` writes /tmp/film/s01b.jpg (seconds). Film: `python3 render.py s01b`. Then `python3 finish.py s01` adds sound and captions, `python3 fullcut.py` joins all ten.
+Music: the FLACs are not in the repo. `mix.py` and `fullcut.py` read them from the folder in `MUSIC` (default /mnt/project-files/end-music-2026-12-22/film/).
 
 A set is `film/sets/<name>.js`: `window.SETS = window.SETS || {}; SETS.name = {look:{...}, build(X){ ...; return marks; }, tick(t, X){ optional: flicker, drift }};`
 - `build` only places scenery and standing lights (X.put, X.land, SET.*, X.lamp). The scene places the cast, camera, sounds and story effects.
