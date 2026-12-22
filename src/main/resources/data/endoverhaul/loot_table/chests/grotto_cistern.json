@@ -9,9 +9,9 @@
     {
       "rolls": 1,
       "entries": [
-        {"type": "minecraft:item", "name": "minecraft:pearlescent_froglight",
+        {"type": "minecraft:item", "name": "endoverhaul:teal_void_froglight",
           "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 2, "max": 6}}]},
-        {"type": "minecraft:item", "name": "minecraft:verdant_froglight",
+        {"type": "minecraft:item", "name": "endoverhaul:pale_void_froglight",
           "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 2, "max": 6}}]}
       ]
     },
