@@ -84,7 +84,7 @@ function stage(id, o){
     else { const f = vec(q.on, t); f.y += q.dy || 0; if (cut) FO.copy(f); else FO.lerp(f, 1 - Math.exp(-(t - lastT)*(q.follow || 6)));
       const b = q.b || q.a, az = rad(lerp(q.a[0], b[0], u)), el = rad(lerp(q.a[1], b[1], u)), d = lerp(q.a[2], b[2], u), c = Math.cos(el); look = FO.clone(); p = V3(FO.x + d*c*Math.sin(az), FO.y + d*Math.sin(el), FO.z + d*c*Math.cos(az)); }
     lastT = t; const D = p.distanceTo(look), w = Math.min(D, 14)*.0045*(q.hand ?? 1) + shk*.07; p.x += nz(t,1)*w; p.y += nz(t,1.31)*w; p.z += nz(t,.83)*w*.6; if (shk > .01){ const k = shk*.16; p.x += nz(t*9,1.7)*k; p.y += nz(t*9,2.1)*k; }
-    if (q.under !== true && o.cave !== true){ const fy = X.floor(p.x, p.z); if (p.y > fy - 6 && p.y < fy + .3) p.y = fy + .3; }
+    if (!q.under && o.cave !== true){ const fy = X.floor(p.x, p.z); if (p.y > fy - 6 && p.y < fy + .3) p.y = fy + .3; }
     const f = q.foc ? vec(q.foc, t) : look; let dark = 0; if (q.fi) dark = Math.max(dark, 1 - (t-t0)/q.fi); if (q.fo) dark = Math.max(dark, 1 - (t1-t)/q.fo);
     return {p, look, focus:Math.max(.3, q.fd || p.distanceTo(f)), fov:lerp(q.fov || 40, q.fov2 || q.fov || 40, u), roll:rad(lerp(q.roll || 0, q.roll2 ?? q.roll ?? 0, u)), dark:cl(ss(dark)), ap:q.ap, ex:q.ex, q};
   };
@@ -120,6 +120,15 @@ const seqOf = A => (sched, t, bl=.22) => { let i = 0; while (i+1 < sched.length 
 
 // ---------- pieces of set, shared ----------
 const SET = {
+  // the great chain: long square links from a to b; mesh.pose(i => [pos, quaternion]) moves them once it breaks
+  chain(X, a, b, s=1, sag=0, col='#3a4152'){ const L = 3.1*s, n = Math.max(2, Math.round(a.distanceTo(b)/L)), t = .42*s, parts = [[-.75*s,0,0,t,3.9*s,t],[.75*s,0,0,t,3.9*s,t],[0,1.75*s,0,1.5*s,t,t],[0,-1.75*s,0,1.5*s,t,t]], m = new TH.InstancedMesh(new TH.BoxGeometry(1,1,1), new TH.MeshLambertMaterial({color:col, roughness:.55}), n*4); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; X.s.add(m);
+    const P = u => a.clone().lerp(b, u).add(V3(0, -sag*4*u*(1-u), 0)), M = new TH.Matrix4(), N = new TH.Matrix4(), S = V3(); m.n = n; m.at = i => P((i+.5)/n);
+    m.rest = Array.from({length:n}, (_, i) => { const u = (i+.5)/n, d = P(Math.min(1,u+.01)).sub(P(Math.max(0,u-.01))).normalize(); return [P(u), new TH.Quaternion().setFromUnitVectors(V3(0,1,0), d).multiply(new TH.Quaternion().setFromAxisAngle(V3(0,1,0), i%2*Math.PI/2))]; });
+    m.pose = f => { for (let i=0;i<n;i++){ const [p, q] = f(i, m.rest[i]); M.compose(p, q, V3(1,1,1)); parts.forEach((c, k) => { N.makeScale(c[3], c[4], c[5]).setPosition(c[0], c[1], c[2]); m.setMatrixAt(i*4+k, N.premultiply(M)); }); } m.instanceMatrix.needsUpdate = true; }; m.pose((i, r) => r); return m; },
+  // the Eyrie seen from far away: its island, five towers with their lit crystals, and the chain that holds it
+  eyrieFar(X, x, y, z, R=24, chain=true){ X.land(R, (a, b, d, n) => { const v = SET.vein(a+99, b, 37, 6); return {h:(1-d/R)*R*.16 + v*R*.16, b:'end_stone'}; }, {x, y, z, seed:37, deep:R*.95}); const top = (p, q) => { for (let k=y+40;k>y-24;k--) if (X.has(p,k,q)) return k; return y; };
+    for (const [a, b, h] of [[-8,2,34],[10,-4,40],[4,12,28],[-12,-10,30],[16,8,24]]){ const py = top(x+a, z+b); for (let k=0;k<h;k++) for (let i=-2;i<=2;i++) for (let j=-2;j<=2;j++) if (Math.hypot(i,j) < 2.5) X.put(x+a+i, py+k, z+b+j, 'obsidian'); const l = new TH.Mesh(new TH.SphereGeometry(1.1,10,8), new TH.MeshBasicMaterial({color:new TH.Color('#ff9af0').multiplyScalar(5)})); l.position.set(x+a, py+h+1.4, z+b); X.s.add(l); }
+    if (chain) return [[-70,-46,26],[64,-52,38]].map(([a, b, c]) => SET.chain(X, V3(x, y-R*.7, z), V3(x+a, y+b, z+c), 1.3, 5)); },
   // open ground: a flat-topped island in the biome's own blocks. o.top(n) picks the ground, o.hill the height of its swells
   isle(X, R, o={}){ X.land(R, (x, z, d, n) => { const v = SET.vein(x+(o.sx||0), z, o.seed || 5, 5); return {h: d < (o.flat ?? 6) ? 0 : Math.max(0, (v-.45)*(o.hill ?? 3)) * cl((d-(o.flat ?? 6))/4) - (d > R*.86 ? 1 : 0), b: (o.top || (() => 'end_stone'))(SET.vein(x, z, 21, 2), n)}; }, o); },
   // islands far off in the haze

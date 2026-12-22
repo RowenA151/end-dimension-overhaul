@@ -1,0 +1,4 @@
+{"fx/answer": ["sfx/answer.mp3",-2,0,12], "fx/crack": ["sfx/crack.mp3",-2,0,4], "fx/whoosh": ["sfx/whoosh.mp3",-2,0.6,7], "fx/pearl": ["sfx/pearl.mp3",-6,0,1], "fx/hit": ["sfx/sword_hit.mp3",-3,0,2], "fx/snap": ["sfx/chain_snap.mp3",0,0,6],
+ "fx/step_hall": [["sfx/steps_hall.mp3",8,0.71,0.5],["sfx/steps_hall.mp3",8,1.36,0.5],["sfx/steps_hall.mp3",8,1.97,0.5],["sfx/steps_hall.mp3",8,2.58,0.5],["sfx/steps_hall.mp3",8,3.86,0.5],["sfx/steps_hall.mp3",8,5.2,0.5],["sfx/steps_hall.mp3",8,7.16,0.5],["sfx/steps_hall.mp3",8,9.04,0.5]],
+ "fx/step": [["sfx/steps_sand.mp3",8,1.05,0.5],["sfx/steps_sand.mp3",8,4.37,0.5],["sfx/steps_sand.mp3",8,5.15,0.5],["sfx/steps_sand.mp3",8,5.87,0.5],["sfx/steps_sand.mp3",8,6.61,0.5],["sfx/steps_sand.mp3",8,8.09,0.5],["sfx/steps_sand.mp3",8,9.5,0.5],["sfx/steps_sand.mp3",8,12.54,0.5]],
+ "fx/eye_set": ["sfx/eye_set.mp3",-3,0,3], "fx/portal": ["sfx/portal.mp3",-5,0,8], "fx/fall": ["sfx/fall.mp3",-4,1.2,4], "fx/land": ["sfx/land.mp3",1,0.55,2.4]}
