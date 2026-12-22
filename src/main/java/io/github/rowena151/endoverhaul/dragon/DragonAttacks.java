@@ -886,7 +886,7 @@ public final class DragonAttacks {
             seenAt = look;
             hold(look.add(flat(d.position().subtract(look)).scale(GC_STANDOFF.get())), APPROACH_SPEED.get());
             send(level, mark(GOLD, 1.5F), mouth().x, mouth().y - 0.2, mouth().z, 4, 0.4, 0.2, 0.4, 0.0);
-            if (t % 5 == 0) {
+            if (t % 10 == 0) {
                 sound(level, ModSounds.CHAIN_RATTLE.get(), 3.0F, 0.6F + 0.05F * t);
                 // and in the ears of whoever it is for: they may be flying away from it, out of earshot
                 victim.playNotifySound(ModSounds.CHAIN_RATTLE.get(), SoundSource.HOSTILE, 1.0F, 0.6F + 0.05F * t);
