@@ -30,10 +30,10 @@ public final class ShelllessLithGameTests {
         for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
     }
 
-    /** A young (small, 1.5 across) Lith on a half-block lane by the test's far edge, so there is room round it. */
+    /** A young (small, 1.5 across) Lith on a half-block lane by the test's far edge, so there is room round it: 0.6 high, so its feet are 1.4 over the lane. */
     private static Lith lith(GameTestHelper h) {
         long now = h.getLevel().getGameTime();
-        Vec3 a = h.absoluteVec(new Vec3(3.5, 1, 2.0)), b = h.absoluteVec(new Vec3(3.5, 1, 2.5));
+        Vec3 a = h.absoluteVec(new Vec3(3.5, -0.4, 2.0)), b = h.absoluteVec(new Vec3(3.5, -0.4, 2.5));
         LithLanes.Lane lane = LithLanes.get(h.getLevel()).add(a, b, LithVariant.BARE, (float) EndOverhaulConfig.lithHealth(), now);
         lane.held = now - LithPath.clockFor(lane.length(), EndOverhaulConfig.lithSpeed(), EndOverhaulConfig.lithPause(), 0.5, true);
         Lith l = LithManager.spawn(h.getLevel(), lane, now, false);

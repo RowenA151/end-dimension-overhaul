@@ -280,7 +280,7 @@ final class PlayPlaces {
     static void serverTick(ServerPlayer p) {
         long now = PlayTour.end.getGameTime();
         boolean out = PlayTour.bot == Bot.SWIM && now % 20 == 0 && !p.isInWater() && p.getY() < PlayTour.home.y - 8; // through the lake's underside
-        if (PlayTour.home != null && (p.level().dimension() == Level.OVERWORLD || out)) {
+        if (PlayTour.home != null && !PlayUses.on() && (p.level().dimension() == Level.OVERWORLD || out)) {
             if (!p.isDeadOrDying()) {
                 PlayTour.note("FELL", (out ? "out of the water at " : "into the Overworld, at ") + p.blockPosition().toShortString() + ": set back");
                 PlayTour.route = null;
