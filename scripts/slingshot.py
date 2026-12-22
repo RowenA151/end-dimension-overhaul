@@ -151,10 +151,10 @@ def model(name, stage, angle, loaded):
     m = {"loader": "neoforge:separate_transforms", "gui_light": "front", "base": base,
          "perspectives": {p: flat for p in ("gui", "ground", "fixed", "head")}}
     if not stage:
-        ref = f"endoverhaul:item/{name}"
+        ref = f"endoverhaul:item/sling/{name}"
         m["overrides"] = [{"predicate": {"endoverhaul:ball": 1}, "model": f"{ref}_loaded"}] + [
             {"predicate": {"endoverhaul:pull": at}, "model": f"{ref}_pull{i}"} for i, at in enumerate((0.01, 0.4, 0.85))]
-    (MODELS / f"{name}{stage}.json").write_text(json.dumps(m, indent=1) + "\n")
+    (MODELS / ("sling" if stage else "") / f"{name}{stage}.json").write_text(json.dumps(m, indent=1) + "\n")
 
 
 def dazzled():

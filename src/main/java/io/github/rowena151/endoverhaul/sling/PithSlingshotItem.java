@@ -37,6 +37,12 @@ public class PithSlingshotItem extends SlingshotItem {
         return stack.has(ModSling.LOADED.get());
     }
 
+    /** Two worn ones make a new one in a crafting grid, and whoever sat in the pouch would be gone. */
+    @Override
+    public boolean isRepairable(ItemStack stack) {
+        return !loaded(stack) && super.isRepairable(stack);
+    }
+
     @Override
     protected boolean ready(ItemStack stack, Player p, InteractionHand hand) {
         return loaded(stack) || super.ready(stack, p, hand);
@@ -70,7 +76,7 @@ public class PithSlingshotItem extends SlingshotItem {
         var face = ctx.getClickedFace();
         m.moveTo(at.x + face.getStepX() * out, at.y + (face.getStepY() < 0 ? -m.getBbHeight() - 0.05 : 0), at.z + face.getStepZ() * out, p.getYRot() + 180, 0);
         if (!level.noCollision(m)) return InteractionResult.FAIL; // no room for it there
-        level.addFreshEntity(m);
+        if (!level.addFreshEntity(m)) return InteractionResult.FAIL;
         stack.remove(ModSling.LOADED.get());
         level.playSound(null, m.getX(), m.getY(), m.getZ(), ModSounds.SLINGSHOT_LOAD.get(), p.getSoundSource(), 0.6F, 0.8F);
         return InteractionResult.CONSUME;
@@ -80,8 +86,9 @@ public class PithSlingshotItem extends SlingshotItem {
     public boolean shoot(ServerLevel level, Player p, InteractionHand hand, ItemStack stack, float draw) {
         if (!loaded(stack)) return super.shoot(level, p, hand, stack, draw);
         Mob m = SlungMob.unpocket(level, stack.get(ModSling.LOADED.get()));
+        if (m != null && SlungMob.shoot(level, p, m, draw, reach()) == null) return false; // something forbade it: it stays in
         stack.remove(ModSling.LOADED.get());
-        return m != null && SlungMob.shoot(level, p, m, draw, reach()) != null;
+        return m != null;
     }
 
     @Override

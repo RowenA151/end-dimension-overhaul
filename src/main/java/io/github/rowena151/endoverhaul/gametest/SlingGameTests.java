@@ -123,8 +123,10 @@ public final class SlingGameTests {
         h.assertTrue(SlingshotItem.ammo(p, InteractionHand.MAIN_HAND).isEmpty(), "it would shoot a pearl out of the pockets");
         p.getInventory().add(new ItemStack(Items.FLINT, 2));
         h.assertTrue(SlingshotItem.ammo(p, InteractionHand.MAIN_HAND).is(Items.FLINT), "it did not find the flint");
-        p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.ARROW));
-        h.assertTrue(SlingshotItem.ammo(p, InteractionHand.MAIN_HAND).is(Items.FLINT), "it would shoot an arrow");
+        for (Item no : new Item[] {Items.ARROW, Items.TRIDENT, Items.FIREWORK_ROCKET}) {
+            p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(no));
+            h.assertTrue(SlingshotItem.ammo(p, InteractionHand.MAIN_HAND).is(Items.FLINT), "it would shoot " + no);
+        }
         p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.ENDER_PEARL, 2));
         h.assertTrue(SlingshotItem.ammo(p, InteractionHand.MAIN_HAND) == p.getOffhandItem(), "the pearl in the other hand did not go first");
         h.assertTrue(shoot(h, p), "it did not shoot the pearl");
@@ -309,7 +311,7 @@ public final class SlingGameTests {
             h.assertTrue(husk.getHealth() < host, "the blow did not land on the host");
             h.assertTrue(on.getHealth() == bit, "the Endermite was hurt");
             h.assertTrue(husk.getLastHurtByMob() == man, "the host does not blame the Enderman");
-            h.assertTrue(husk.getKillCredit() == p || husk.getLastHurtByMob() == man, "nobody is credited");
+            h.assertTrue(SeenKiller.of(husk) == p, "the player is not credited");
             on.discard();
             man.discard();
             husk.discard();
@@ -351,6 +353,28 @@ public final class SlingGameTests {
             s.forEach(Entity::discard);
             done(h, p);
         });
+    }
+
+    /** Off the floor right in front of a thin wall: what is left of that tick's way must not carry it through. */
+    @GameTest(template = "empty27")
+    public static void aBouncingScutterStaysOnThisSideOfAWall(GameTestHelper h) {
+        ServerPlayer p = shooter(h, ModSling.PITH_SLINGSHOT.get());
+        for (int y = 2; y < 9; y++) for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(9, y, z), Blocks.STONE);
+        double wall = h.absoluteVec(new Vec3(9, 0, 0)).x;
+        for (int i = 0; i < 8; i++) {
+            int n = i;
+            h.runAfterDelay(1 + 12 * i, () -> {
+                aim(p, h.absoluteVec(new Vec3(8.2 + 0.1 * n, FLOOR, 13.5)));
+                sling(h, p, beside(h, ModPrey.SCUTTER.get()));
+            });
+        }
+        h.runAfterDelay(98, () -> h.succeedWhen(() -> {
+            var all = h.getLevel().getEntitiesOfClass(Scutter.class, arena(h));
+            h.assertTrue(all.size() == 8 && all.stream().noneMatch(Entity::isPassenger), "not all down yet: " + all);
+            for (Scutter s : all) h.assertTrue(s.getX() < wall && !s.isInWall(), "one went into the wall or through it: " + s);
+            all.forEach(Entity::discard);
+            done(h, p);
+        }));
     }
 
     @GameTest(template = "empty27")
@@ -432,11 +456,16 @@ public final class SlingGameTests {
         shooterFloor(h);
         Phantom ph = h.spawn(EntityType.PHANTOM, new Vec3(13.5, FLOOR + 12, 13.5)), free = h.spawn(EntityType.PHANTOM, new Vec3(18.5, FLOOR + 12, 18.5));
         float full = ph.getHealth();
+        for (Phantom each : new Phantom[] {ph, free}) {
+            each.finalizeSpawn(h.getLevel(), h.getLevel().getCurrentDifficultyAt(each.blockPosition()), net.minecraft.world.entity.MobSpawnType.MOB_SUMMONED, null); // it circles about here
+            each.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 400)); // the sun must not do the hurting
+        }
         ph.addEffect(new MobEffectInstance(ModPotions.WEIGHT, 400));
         double floor = h.absoluteVec(new Vec3(0, FLOOR, 0)).y;
         h.runAfterDelay(60, () -> {
             h.assertTrue(!ph.isAlive() || ph.getY() < floor + 1.5, "it still flies at " + (ph.getY() - floor));
             h.assertTrue(ph.getHealth() < full, "the landing did not hurt it");
+            h.assertTrue(free.getHealth() == full, "the other one was hurt as well: this proves nothing");
             h.assertTrue(free.getY() > floor + 1.5, "the other one came down too");
             ph.discard();
             free.discard();
@@ -461,5 +490,18 @@ public final class SlingGameTests {
 
     private static void shooterFloor(GameTestHelper h) {
         for (int x = 0; x < 27; x++) for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+    }
+
+    /** The player a kill of {@code e} would count for, asked as loot asks. */
+    private static final class SeenKiller {
+        static Entity of(Mob e) {
+            try {
+                var f = net.minecraft.world.entity.LivingEntity.class.getDeclaredField("lastHurtByPlayer");
+                f.setAccessible(true);
+                return (Entity) f.get(e);
+            } catch (ReflectiveOperationException x) {
+                throw new IllegalStateException(x);
+            }
+        }
     }
 }

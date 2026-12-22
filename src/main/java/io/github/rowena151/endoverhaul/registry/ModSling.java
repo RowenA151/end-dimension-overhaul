@@ -62,6 +62,8 @@ public final class ModSling {
     public static final TagKey<EntityType<?>> FITS = TagKey.create(Registries.ENTITY_TYPE, EndOverhaul.id("slingshot_mobs"));
     /** Of those, the ones that hold on to what they hit. */
     public static final TagKey<EntityType<?>> CLINGS = TagKey.create(Registries.ENTITY_TYPE, EndOverhaul.id("slingshot_mobs_cling"));
+    /** Bosses, dragons, Wyrms, Liths: no potion, fruit, flash or clinging thing of ours moves them. */
+    public static final TagKey<EntityType<?>> UNMOVED = TagKey.create(Registries.ENTITY_TYPE, EndOverhaul.id("slingshot_leaves_alone"));
     /** Mobs no flash dazzles (bosses never are). */
     public static final TagKey<EntityType<?>> UNDAZZLED = TagKey.create(Registries.ENTITY_TYPE, EndOverhaul.id("never_dazzled"));
     /** Flying things Weight does not bring down: dragons, Wyrms, Liths (bosses never are). */

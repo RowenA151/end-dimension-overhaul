@@ -14,7 +14,6 @@ import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.animal.FlyingAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.event.level.ExplosionKnockbackEvent;
 
@@ -30,7 +29,7 @@ public final class Grounding {
 
     /** The big ones, which none of this moves. */
     public static boolean boss(Entity e) {
-        return e.getType().is(Tags.EntityTypes.BOSSES);
+        return e.getType().is(ModSling.UNMOVED);
     }
 
     /** In the air and kept there by its own wings or its own leap: not falling off something, not swimming, not carried. */
@@ -60,7 +59,9 @@ public final class Grounding {
         }
         m.setDeltaMovement(v.x * 0.6, Math.min(0, v.y), v.z * 0.6); // down: it drags itself along
         Double all = FALLEN.remove(m);
-        if (all != null && all > 3) m.hurt(m.damageSources().fall(), (float) ((all - 3) * SlingConfig.weightCrashDamage()));
+        // not fall damage: most flyers are immune to that
+        double free = SlingConfig.weightCrashFree();
+        if (all != null && all > free) m.hurt(m.damageSources().flyIntoWall(), (float) ((all - free) * SlingConfig.weightCrashDamage()));
     }
 
     private static boolean floats(Entity e) {

@@ -6,8 +6,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class SlingConfig {
     private SlingConfig() {}
 
-    private static ModConfigSpec.IntValue DURABILITY, PITH_DURABILITY, DRAW, BOUNCES, CLING, STUCK, BURN, DAZZLE_TICKS;
-    private static ModConfigSpec.DoubleValue SPEED, BOTTLE_SPEED, PITH_REACH, SPREAD, FLINT_DAMAGE, FLINT_KNOCK, SWAT, SWAT_FALL, FLINT_KEPT, MOB_SPEED, MOB_DAMAGE, BALL_KNOCK, CLING_SHARE, SOAK, SOAK_DAMAGE, DAZZLE, MOTE_THROW, FLOAT_KNOCK, WEIGHT_SINK, WEIGHT_CRASH;
+    private static ModConfigSpec.IntValue DURABILITY, PITH_DURABILITY, DRAW, BOUNCES, CLING, STUCK, STUCK_LEVEL, BURN, DAZZLE_TICKS;
+    private static ModConfigSpec.DoubleValue SPEED, BOTTLE_SPEED, PITH_REACH, SPREAD, FLINT_DAMAGE, FLINT_KNOCK, SWAT, SWAT_FALL, FLINT_KEPT, MOB_SPEED, MOB_DAMAGE, BALL_KNOCK, CLING_SHARE, SOAK, SOAK_DAMAGE, DAZZLE, MOTE_THROW, FLOAT_KNOCK, WEIGHT_SINK, WEIGHT_CRASH, WEIGHT_FREE, MOB_GRAVITY, BOUNCE_KEPT;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("Slingshots, small creatures shot from them, thrown Void Motes, and what Floating and Weight do to mobs.").push("slingshot");
@@ -32,13 +32,17 @@ public final class SlingConfig {
         SOAK = b.comment("Blocks round it that a slung Tear Cube soaks as it bursts.").defineInRange("tearCubeSoak", 4.0, 0.0, 64.0);
         SOAK_DAMAGE = b.comment("Damage that does to mobs water hurts, such as Endermen (a splash of water: 1).").defineInRange("tearCubeSoakDamage", 4.0, 0.0, 1000.0);
         STUCK = b.comment("Ticks a slung Slime slows what it hits.").defineInRange("slimeStuckTicks", 80, 0, 72000);
+        STUCK_LEVEL = b.comment("Level of that Slowness.").defineInRange("slimeStuckLevel", 3, 1, 10);
+        BOUNCE_KEPT = b.comment("Share of its speed a slung Scutter keeps at each bounce.").defineInRange("scutterBounceKept", 0.7, 0.0, 1.0);
+        MOB_GRAVITY = b.comment("Pull on a slung creature, blocks a tick a tick (a snowball: 0.03).").defineInRange("mobGravity", 0.04, 0.0, 1.0);
         BURN = b.comment("Ticks a slung Magma Cube sets what it hits alight.").defineInRange("magmaCubeBurnTicks", 80, 0, 72000);
         DAZZLE = b.comment("Blocks round it that a thrown Bottled Void Mote dazzles mobs which can see it burst.").defineInRange("dazzleRange", 5.0, 0.0, 64.0);
         DAZZLE_TICKS = b.comment("Ticks they stay dazzled.").defineInRange("dazzleTicks", 80, 0, 72000);
-        MOTE_THROW = b.comment("Speed of a Bottled Void Mote thrown by hand, blocks a tick.").defineInRange("moteThrowSpeed", 0.8, 0.05, 10.0);
+        MOTE_THROW = b.comment("Speed of a Bottled Void Mote thrown by hand, blocks a tick.").defineInRange("moteThrowSpeed", 0.6, 0.05, 10.0);
         FLOAT_KNOCK = b.comment("Times as far a blow pushes a mob that has Floating (bosses and players: no change).").defineInRange("floatingKnockback", 3.0, 0.0, 100.0);
         WEIGHT_SINK = b.comment("Blocks a tick a flying mob with Weight is dragged down (0: Weight grounds nothing).").defineInRange("weightSink", 0.55, 0.0, 10.0);
-        WEIGHT_CRASH = b.comment("Damage for each block past three such a mob falls.").defineInRange("weightCrashDamage", 1.0, 0.0, 100.0);
+        WEIGHT_CRASH = b.comment("Damage for each block past weightCrashFree such a mob falls.").defineInRange("weightCrashDamage", 1.0, 0.0, 100.0);
+        WEIGHT_FREE = b.comment("Blocks it falls unhurt.").defineInRange("weightCrashFree", 3.0, 0.0, 1000.0);
         b.pop();
     }
 
@@ -74,7 +78,11 @@ public final class SlingConfig {
     public static int magmaCubeBurnTicks() { return get(BURN, 80); }
     public static double dazzleRange() { return get(DAZZLE, 5.0); }
     public static int dazzleTicks() { return get(DAZZLE_TICKS, 80); }
-    public static double moteThrowSpeed() { return get(MOTE_THROW, 0.8); }
+    public static double moteThrowSpeed() { return get(MOTE_THROW, 0.6); }
+    public static int slimeStuckLevel() { return get(STUCK_LEVEL, 3); }
+    public static double scutterBounceKept() { return get(BOUNCE_KEPT, 0.7); }
+    public static double mobGravity() { return get(MOB_GRAVITY, 0.04); }
+    public static double weightCrashFree() { return get(WEIGHT_FREE, 3.0); }
     public static double floatingKnockback() { return get(FLOAT_KNOCK, 3.0); }
     public static double weightSink() { return get(WEIGHT_SINK, 0.55); }
     public static double weightCrashDamage() { return get(WEIGHT_CRASH, 1.0); }

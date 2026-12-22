@@ -74,6 +74,11 @@ public abstract class LeapGoal extends Goal implements WindUp {
 
     protected abstract void missed();
 
+    /** Struck down in mid-leap: as one that missed, unless coming down is itself the blow. */
+    protected void struckDown() {
+        missed();
+    }
+
     /** Its prey got away before it sprang. */
     protected abstract void gaveUp();
 
@@ -158,7 +163,7 @@ public abstract class LeapGoal extends Goal implements WindUp {
     public void knockedDown() {
         if (over || time > 0) return;
         over = true;
-        missed();
+        struckDown();
     }
 
     private Vec3 way() {

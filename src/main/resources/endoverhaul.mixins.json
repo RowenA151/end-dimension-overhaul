@@ -66,6 +66,7 @@
     "AncientCityFrameMixin",
     "PeeledProjectileMixin",
     "LeapAtTargetGoalMixin",
+    "LastHurtByPlayerAccessor",
     "ClingPlaceMixin",
     "MobEffectInstanceAccessor",
     "SculkVeinRecedeMixin",

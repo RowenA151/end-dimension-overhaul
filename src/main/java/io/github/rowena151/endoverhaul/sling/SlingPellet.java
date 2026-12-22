@@ -125,7 +125,7 @@ public class SlingPellet extends ThrowableItemProjectile {
     private void blame(LivingEntity target) {
         if (getOwner() instanceof LivingEntity by && by != target) {
             target.setLastHurtByMob(by);
-            if (by instanceof net.minecraft.world.entity.player.Player p) target.setLastHurtByPlayer(p);
+            Clinging.credit(target, by);
         }
     }
 

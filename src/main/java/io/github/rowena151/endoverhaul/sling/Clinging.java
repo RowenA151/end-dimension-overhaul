@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.sling;
 
 import io.github.rowena151.endoverhaul.config.SlingConfig;
+import io.github.rowena151.endoverhaul.mixin.LastHurtByPlayerAccessor;
 import io.github.rowena151.endoverhaul.registry.ModSling;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -35,9 +36,11 @@ public final class Clinging {
         return e instanceof Mob && e.getVehicle() instanceof LivingEntity && e.getPersistentData().contains(UNTIL);
     }
 
-    /** What dies of it counts as {@code by}'s. */
+    /** What dies of it in the next five seconds counts as {@code by}'s, as after a blow of theirs. */
     static void credit(LivingEntity victim, @Nullable Entity by) {
-        if (by instanceof Player p && victim != p) victim.setLastHurtByPlayer(p);
+        if (!(by instanceof Player p) || victim == p) return;
+        victim.setLastHurtByPlayer(p);
+        ((LastHurtByPlayerAccessor) victim).endoverhaul$setLastHurtByPlayerTime(100);
     }
 
     public static void onHurt(LivingIncomingDamageEvent e) {

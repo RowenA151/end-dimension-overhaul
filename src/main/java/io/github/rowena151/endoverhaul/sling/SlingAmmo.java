@@ -29,7 +29,7 @@ public final class SlingAmmo {
     private SlingAmmo() {}
 
     public static boolean shoots(ItemStack s) {
-        if (s.isEmpty() || s.is(ModSling.NOT_AMMO)) return false;
+        if (s.isEmpty() || s.is(ModSling.NOT_AMMO) || s.isDamageableItem()) return false; // a Trident would come back unworn, shot after shot
         return s.is(ModSling.PELLETS) || s.is(Items.ENDER_PEARL) || s.is(ModMotes.BOTTLED_VOID_MOTE.get()) || s.getItem() instanceof ProjectileItem;
     }
 

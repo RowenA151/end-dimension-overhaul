@@ -42,6 +42,9 @@ import net.minecraft.world.phys.Vec3;
  */
 public class SlungMob extends ThrowableProjectile {
     private int bounces;
+    /** Where it came off a wall this tick. */
+    @Nullable
+    private Vec3 bounced;
 
     public SlungMob(EntityType<? extends SlungMob> type, Level level) {
         super(type, level);
@@ -54,7 +57,8 @@ public class SlungMob extends ThrowableProjectile {
 
     /** Whether {@code p} may put {@code m} in the pouch: small enough, nobody else's, not on a lead, not part of a trial. */
     public static boolean fits(Mob m, Player p) {
-        if (!m.isAlive() || !m.getType().is(ModSling.FITS) || m.isLeashed() || m.isPassenger() || m.isVehicle() || m.getTags().contains(TrialCoreBlockEntity.MOB_TAG)) return false;
+        if (!m.isAlive() || !m.getType().is(ModSling.FITS) || m.isLeashed() || m.isPassenger() || m.isVehicle() || m.getTags().contains(TrialCoreBlockEntity.MOB_TAG)
+                || m instanceof TearCube c && c.ofDungeon()) return false;
         if (m instanceof OwnableEntity o && o.getOwnerUUID() != null && !o.getOwnerUUID().equals(p.getUUID())) return false;
         return !(m instanceof Slime s) || s.isTiny();
     }
@@ -90,7 +94,6 @@ public class SlungMob extends ThrowableProjectile {
         shot.setPos(p.getX(), p.getEyeY() - 0.2, p.getZ());
         shot.shootFromRotation(p, p.getXRot(), p.getYRot(), 0.0F, (float) (SlingConfig.mobSpeed() * reach * draw), (float) SlingConfig.spread());
         m.moveTo(shot.getX(), shot.getY(), shot.getZ(), p.getYRot(), 0);
-        m.setPersistenceRequired(); // somebody's now
         if (m instanceof Scutter s) s.curl(200);
         m.startRiding(shot, true);
         return level.tryAddFreshEntityWithPassengers(shot) ? shot : null;
@@ -105,13 +108,16 @@ public class SlungMob extends ThrowableProjectile {
 
     @Override
     public void tick() {
+        bounced = null;
         super.tick();
+        // The rest of the tick's way would be flown unchecked, through the next wall: it goes on from here next tick.
+        if (bounced != null) setPos(bounced);
         if (!level().isClientSide && isAlive() && cargo() == null) discard(); // it died, or got off
     }
 
     @Override
     protected double getDefaultGravity() {
-        return 0.04;
+        return SlingConfig.mobGravity();
     }
 
     @Override
@@ -140,8 +146,8 @@ public class SlungMob extends ThrowableProjectile {
             bounces++;
             Direction f = hit.getDirection();
             Vec3 n = Vec3.atLowerCornerOf(f.getNormal());
-            setPos(hit.getLocation().add(n.scale(0.3)));
-            setDeltaMovement(v.subtract(n.scale(2 * v.dot(n))).scale(0.7));
+            bounced = hit.getLocation().add(n.scale(0.3));
+            setDeltaMovement(v.subtract(n.scale(2 * v.dot(n))).scale(SlingConfig.scutterBounceKept()));
             hasImpulse = true;
             playSound(ModSounds.SCUTTER_CURL.get(), 0.9F, 1.1F);
             return;
@@ -176,12 +182,12 @@ public class SlungMob extends ThrowableProjectile {
         // A monster's own doing, so what it hits turns on it; harmless ones only carry the blow.
         boolean foe = m instanceof Enemy;
         DamageSource blow = damageSources().mobProjectile(this, foe ? m : getOwner() instanceof LivingEntity by ? by : m);
+        if (target != null) Clinging.credit(target, getOwner()); // before the blow, which may be its last
         boolean landed = hit.getEntity().hurt(blow, (float) SlingConfig.mobDamage());
         if (landed && target != null) {
-            Clinging.credit(target, getOwner());
             if (m instanceof Scutter) target.knockback(SlingConfig.scutterKnockback() * Math.min(1, v.length() / SlingConfig.mobSpeed()), -way.x, -way.z);
             else if (m instanceof MagmaCube) target.igniteForTicks(SlingConfig.magmaCubeBurnTicks());
-            else if (m instanceof Slime) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SlingConfig.slimeStuckTicks(), 2), m);
+            else if (m instanceof Slime) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SlingConfig.slimeStuckTicks(), SlingConfig.slimeStuckLevel() - 1), m);
             if (foe && target.isAlive()) {
                 if (m.canAttack(target)) m.setTarget(target);
                 if (m.getType().is(ModSling.CLINGS) && Clinging.hold(m, target, getOwner())) ModAdvancements.moment(getOwner(), Moment.MITE_SLUNG);
@@ -197,7 +203,13 @@ public class SlungMob extends ThrowableProjectile {
         Vec3 at = position();
         m.stopRiding();
         m.moveTo(at.x, at.y, at.z, m.getYRot(), 0);
-        for (double up = 0; !level().noCollision(m) && up < 1; up += 0.25) m.setPos(at.x, at.y + up, at.z);
+        // In a corner, or under a ledge: the nearest place it fits.
+        search:
+        for (double out = 0.25; !level().noCollision(m) && out <= 1; out += 0.25)
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int y = 1; y >= -1; y--) {
+                m.setPos(at.x + x * out, at.y + y * out, at.z + z * out);
+                if (level().noCollision(m)) break search;
+            }
         m.setDeltaMovement(speed);
         m.resetFallDistance();
     }
@@ -208,8 +220,8 @@ public class SlungMob extends ThrowableProjectile {
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r, r / 2, r), e -> e != c && e.isAlive())) {
             if (e.distanceToSqr(this) > r * r) continue;
             if (e.isSensitiveToWater()) {
-                e.hurt(damageSources().indirectMagic(this, getOwner()), (float) SlingConfig.tearCubeSoakDamage());
                 Clinging.credit(e, getOwner());
+                e.hurt(damageSources().indirectMagic(this, getOwner()), (float) SlingConfig.tearCubeSoakDamage());
             }
             if (e.isOnFire()) e.extinguishFire();
         }

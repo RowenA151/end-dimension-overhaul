@@ -927,25 +927,25 @@
    "predicate": {
     "endoverhaul:ball": 1
    },
-   "model": "endoverhaul:item/slingshot_loaded"
+   "model": "endoverhaul:item/sling/slingshot_loaded"
   },
   {
    "predicate": {
     "endoverhaul:pull": 0.01
    },
-   "model": "endoverhaul:item/slingshot_pull0"
+   "model": "endoverhaul:item/sling/slingshot_pull0"
   },
   {
    "predicate": {
     "endoverhaul:pull": 0.4
    },
-   "model": "endoverhaul:item/slingshot_pull1"
+   "model": "endoverhaul:item/sling/slingshot_pull1"
   },
   {
    "predicate": {
     "endoverhaul:pull": 0.85
    },
-   "model": "endoverhaul:item/slingshot_pull2"
+   "model": "endoverhaul:item/sling/slingshot_pull2"
   }
  ]
 }
