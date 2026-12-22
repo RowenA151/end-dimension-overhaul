@@ -14,28 +14,34 @@
     [
       {
         "entity": "endoverhaul:peeled",
-        "count": 2,
+        "count": 1,
         "from": "back"
       },
       {
         "entity": "minecraft:endermite",
-        "count": 2,
+        "count": 3,
         "from": "gate",
         "after": 100
       }
     ],
     [
       {
-        "entity": "endoverhaul:peeled",
+        "entity": "endoverhaul:aberrant_enderman",
         "count": 1,
         "from": "back",
         "lead": true
       },
       {
         "entity": "endoverhaul:aberrant_enderman",
-        "count": 2,
+        "count": 1,
         "from": "flanks",
         "after": 120
+      },
+      {
+        "entity": "minecraft:endermite",
+        "count": 2,
+        "from": "ring",
+        "after": 160
       }
     ]
   ]

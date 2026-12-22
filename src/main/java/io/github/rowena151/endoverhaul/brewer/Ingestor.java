@@ -566,6 +566,15 @@ public class Ingestor extends EndBrewer {
     private static final int[] HEAVES = {12, 20, 28};
 
     @Override
+    public float changeLit(float partialTick) {
+        return switch (change()) {
+            case LEAVING -> ChangeGlow.shrinkLit(changeTime(partialTick));
+            case ARRIVING -> ChangeGlow.grownLit(changeTime(partialTick));
+            default -> 0;
+        };
+    }
+
+    @Override
     protected void changing(ServerLevel sl, int tick) {
         if (change() != LEAVING) return;
         for (int i = 0; i < HEAVES.length; i++) {

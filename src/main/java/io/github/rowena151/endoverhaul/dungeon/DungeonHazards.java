@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.dungeon;
 
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -249,7 +250,7 @@ public final class DungeonHazards {
             Vec3 mid = Vec3.atBottomCenterOf(t.at);
             if (!t.armed(now)) continue;
             if (now % 10 < DungeonConfig.hazardTicks())
-                sl.sendParticles(ParticleTypes.REVERSE_PORTAL, mid.x, mid.y + 0.1, mid.z, 6, 0.35, 0.05, 0.35, 0.01);
+                sl.sendParticles(ModWeather.VOID_SPARK.get(), mid.x, mid.y + 0.1, mid.z, 6, 0.35, 0.05, 0.35, 0.01);
             if (t.blinkAt < 0) {
                 if (players.stream().noneMatch(p -> hazardous(p) && on(p, mid, r))) continue;
                 setOff(t, now);
@@ -469,7 +470,7 @@ public final class DungeonHazards {
             if (p.isPassenger()) p.stopRiding();
             if (p.randomTeleport(x, y, z, true)) {
                 sl.playSound(null, fx, fy, fz, ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
-                sl.sendParticles(ParticleTypes.REVERSE_PORTAL, fx, fy + 1, fz, 24, 0.3, 0.6, 0.3, 0.05);
+                sl.sendParticles(ModWeather.VOID_SPARK.get(), fx, fy + 1, fz, 24, 0.3, 0.6, 0.3, 0.05);
                 p.resetFallDistance();
                 return true;
             }

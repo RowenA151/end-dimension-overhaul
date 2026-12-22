@@ -99,7 +99,7 @@ public final class Minds {
 
     /** The dragon flying over {@code mob}: in the air well above it, near to the side, and seen; null for none. */
     @Nullable
-    static Entity terrorOver(PathfinderMob mob) {
+    public static Entity terrorOver(net.minecraft.world.entity.LivingEntity mob) {
         double r = MobLifeConfig.dreadRange();
         Set<Entity> all = TERRORS.get(mob.level());
         if (r <= 0 || all == null) return null;
@@ -109,7 +109,7 @@ public final class Minds {
         return null;
     }
 
-    static boolean over(PathfinderMob mob, Entity d, double r) {
+    public static boolean over(Entity mob, Entity d, double r) {
         double dx = d.getX() - mob.getX(), dz = d.getZ() - mob.getZ(), dy = d.getY() - mob.getY();
         return d.isAlive() && d.level() == mob.level() && dy > MobLifeConfig.dreadLow() && dy < MobLifeConfig.dreadHigh() && dx * dx + dz * dz < r * r;
     }
@@ -135,6 +135,10 @@ public final class Minds {
         int n = 0;
         for (PathfinderMob m : level.getEntitiesOfClass(PathfinderMob.class, AABB.ofSize(at, r * 2, r * 2, r * 2), m -> m.hasData(MIND) && m.distanceToSqr(at) <= r * r))
             if (of(m).hear(at)) n++;
+        for (var c : level.getEntitiesOfClass(io.github.rowena151.endoverhaul.pond.TearCube.class, AABB.ofSize(at, r * 2, r * 2, r * 2), c -> c.distanceToSqr(at) <= r * r))
+            if (c.company() != null && c.company().hear(at)) n++;
+        for (var w : level.getEntitiesOfClass(io.github.rowena151.endoverhaul.entity.Wyrm.class, AABB.ofSize(at, r * 2, r * 2, r * 2), w -> w.distanceToSqr(at) <= r * r))
+            if (w.hear(at)) n++;
         return n;
     }
 

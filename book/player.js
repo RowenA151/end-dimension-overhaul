@@ -23,7 +23,7 @@
   };
   function play(b){ const root = b.closest('ol').parentElement, v = root.querySelector('video'), f = b.dataset.film;
     root.querySelectorAll('[data-film]').forEach(x => x.setAttribute('aria-pressed', x === b)); v._on = f; v.controls = true; const big = root.querySelector('.big'); if (big) big.remove(); v.poster = `films/${f}.jpg`;
-    window.PLAYMEDIA(v, `films/${f}.mp4`, t => { root.querySelector('.wait').textContent = t; }); }
+    window.PLAYMEDIA(v, b.dataset.src || `films/${f}.mp4`, t => { root.querySelector('.wait').textContent = t; }); }
   document.addEventListener('click', e => { const t = e.target; if (!t.closest) return; const b = t.closest('[data-film]') || (t.closest('.story .big') && t.closest('.story').parentElement.querySelector('[data-film]')); if (b) play(b); });
   document.addEventListener('ended', e => { const v = e.target; if (!v._on || !v.closest('.story')) return;
     const L = [...v.closest('.story').parentElement.querySelectorAll('[data-film]')], n = L[L.findIndex(b => b.dataset.film === v._on) + 1]; if (n) play(n); }, true);
