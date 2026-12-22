@@ -1669,6 +1669,20 @@ def _(R, v):
     return space(R, mix((rec("pigeon_wings", 0.95, 0.7, [(0, 1.5), (1, 0.8)], fade=(0.01, 0.4)), 0, 1), (rec("rat_b", 0.05, 0.35, [(0, 1.4 * p), (1, 0.8 * p)]), 0, 0.6)), 0.5, 0.18, 4500)
 
 
+@sound("skyray.carry", -20, 3, "Skyrays carry you")
+def _(R, v):
+    # the whole pack's wings at once, and the air they drag rushing up behind
+    p = [1, 0.93, 1.07][v]
+    return space(R, mix((rec("low_woosh", 0, 0.58, 0.42 * p, fade=(0.1, 0.25)), 0, 1), (rec("swish_a", 0.05, 0.5, 0.65 * p), 0.12, 0.5), (rec("moth_wings", 0.6, 1.2, 0.95 * p, fade=(0.1, 0.5)), 0.05, 0.6)), 0.9, 0.24, 5000)
+
+
+@sound("moonfish.carry", -20, 3, "Moonfish lift you")
+def _(R, v):
+    p = [1, 0.94, 1.07][v]
+    up = rec("bubble_a", 0.1, 0.95, [(0, 0.8 * p), (1, 1.5 * p)], fade=(0.05, 0.4))
+    return space(R, mix((up, 0, 1), (rec("straw", 0.4, 0.9, [(0, 1.0 * p), (1, 1.6 * p)], fade=(0.05, 0.4)), 0.15, 0.6), (rec("chime_one", 0.05, 1.4, 1.5 * p, fade=(0.1, 0.7)), 0.1, 0.3)), 1.0, 0.28, 5000)
+
+
 @sound("moonfish.ambient", -34, 5, "Moonfish bubbles")
 def _(R, v):
     p = R.uniform(0.93, 1.08)
