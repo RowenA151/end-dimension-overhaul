@@ -194,7 +194,6 @@ public final class CrabCompany {
 
     static void greet(Knucklebone k) {
         k.triggerAnim(Anims.ACTION, "greet");
-        k.playSound(ModSounds.KNUCKLEBONE_AMBIENT.get(), 1.0F, k.getVoicePitch() * 1.1F);
     }
 
     /** Turned on the spot. */

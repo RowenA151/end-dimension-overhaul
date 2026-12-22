@@ -207,7 +207,7 @@ final class PlayTour {
                 case "aerie", "observatory" -> scene(sink, scene, () -> skyTrial(name.equals("aerie"), c), 4800, Bot.HUNT);
                 default -> {
                     // beside one creature, or a herd of eight, for half a minute, to hear what it sounds like: mob_scutter, herd_scutter
-                    if (scene.startsWith("mob_") || scene.startsWith("herd_")) {
+                    if (scene.startsWith("mob_") || scene.startsWith("herd_") || scene.startsWith("moments_")) {
                         listen(sink, scene, ax, az);
                         break;
                     }
@@ -313,6 +313,9 @@ final class PlayTour {
         sink.add("play-" + scene + "-start", List.of("gamemode creative @s"), 560, () -> {
             var p = player();
             alone(p);
+            moments = scene.startsWith("moments_") ? creature : null;
+            wet = type.create(end) instanceof io.github.rowena151.endoverhaul.waterkin.WaterKin;
+            if (wet) tank(p.blockPosition(), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState());
             for (int i = 0; i < (scene.startsWith("herd_") ? 8 : 1); i++) {
                 if (!(type.create(end) instanceof Mob m)) return;
                 double far = 3 + m.getBbWidth() / 2 + i / 3 * 2;
@@ -324,14 +327,47 @@ final class PlayTour {
             roll(scene);
             note("CLOCK", Long.toString(System.currentTimeMillis())); // to find the scene in PLAY_AUDIO's recording
             bot = Bot.LISTEN;
+            sneak = creature.equals("knucklebone"); // it shuts itself in for anyone who walks up to it
         });
         sink.add("play-" + scene + "-cut", List.of(), 10, () -> {
             cut();
             company.forEach(Entity::discard);
             company.clear();
+            if (wet) tank(player().blockPosition(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            wet = false;
+            moments = null;
+            io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = -1;
             end.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(true, server);
             onClient(() -> Minecraft.getInstance().options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MUSIC).set(1.0));
         });
+    }
+
+    /** The creature whose one-off clips are played in turn, or null; and whether it is one of the water's, in {@link #tank}. */
+    private static String moments;
+    private static boolean wet;
+
+    /** Water before the listener, held in by barriers; or air, to take it away. */
+    private static void tank(BlockPos at, net.minecraft.world.level.block.state.BlockState fill) {
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-7, -1, 1), at.offset(7, 6, 14))) {
+            int x = b.getX() - at.getX(), y = b.getY() - at.getY(), z = b.getZ() - at.getZ();
+            boolean wall = Math.abs(x) == 7 || y == -1 || z == 1 || z == 14;
+            if (y == -1 && !end.getBlockState(b).isAir() && !end.getBlockState(b).is(net.minecraft.world.level.block.Blocks.BARRIER)) continue;
+            end.setBlock(b, wall && !fill.isAir() ? net.minecraft.world.level.block.Blocks.BARRIER.defaultBlockState() : fill, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** Plays the next of the clips that {@link io.github.rowena151.endoverhaul.sound.ClipTable} has a sound for. */
+    private static void moment(Mob m, int n) {
+        var file = software.bernie.geckolib.cache.GeckoLibCache.getBakedAnimations().get(EndOverhaul.id("animations/" + moments + ".animation.json"));
+        if (file == null || Minecraft.getInstance().level == null || !(Minecraft.getInstance().level.getEntity(m.getId()) instanceof software.bernie.geckolib.animatable.GeoEntity shown)) return;
+        List<String> clips = file.animations().keySet().stream().map(c -> c.substring(c.lastIndexOf('.') + 1)).filter(c -> io.github.rowena151.endoverhaul.sound.ClipTable.of(c) != null).sorted().toList();
+        if (clips.isEmpty()) return;
+        String clip = clips.get(n % clips.size());
+        boolean played = false;
+        for (var c : shown.getAnimatableInstanceCache().getManagerForId(m.getId()).getAnimationControllers().values()) played |= c.tryTriggerAnimation(clip);
+        // an idle variant can't be asked for by name: the next of them, whichever that is
+        io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = played ? -1 : 1 + n % 5;
+        note("CLIP", played ? clip : "idle variant " + (1 + n % 5));
     }
 
     /** No other creature near, so what is heard is the company's. */
@@ -738,6 +774,11 @@ final class PlayTour {
         if (log == null) return;
         if (bot == Bot.LISTEN && end.getGameTime() % 10 == 0) {
             alone(player());
+            if (moments != null && end.getGameTime() % 90 == 0 && !company.isEmpty()) {
+                int n = (int) (end.getGameTime() / 90);
+                Mob m = company.get(0);
+                onClient(() -> moment(m, n));
+            }
             for (Mob m : company) { // one that wanders or flies off is brought back
                 Vec3 by = player().position();
                 double far = 3 + m.getBbWidth() / 2;

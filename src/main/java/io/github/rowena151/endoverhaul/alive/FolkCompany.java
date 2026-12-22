@@ -192,8 +192,7 @@ public final class FolkCompany {
         if (all.isEmpty()) return false;
         Mob other = all.get(0);
         for (Mob m : all) if (m.distanceToSqr(self) < other.distanceToSqr(self)) other = m;
-        greeting();
-        self.playAmbientSound();
+        greeting(); // the clip brings its sound (client/ClipSounds)
         face(other, true);
         FolkCompany c = ((Folk) other).company();
         c.face(self, true);
@@ -220,7 +219,6 @@ public final class FolkCompany {
         missed = false;
         show(folk.waiting() == null ? "glad" : folk.waiting() + "_glad");
         face(folk.companion(), folk.waiting() == null);
-        self.playAmbientSound();
         return true;
     }
 
