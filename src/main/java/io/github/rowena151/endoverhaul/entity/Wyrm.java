@@ -157,6 +157,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         if (level().isClientSide || isFalling() || !isAlive()) return;
         if (by instanceof Player pl && (pl.isSpectator() || pl.getAbilities().instabuild)) return;
         if (tended && by instanceof Player) return; // a tended Wyrm knows people: a stray swing never turns it on you
+        if (by instanceof io.github.rowena151.endoverhaul.skylife.SkyDragon) return; // its breath went astray: no Wyrm turns on a dragon
         angeredBy = by;
         if (state() == STATE_ANGRY) {
             setTarget(by);
@@ -703,7 +704,8 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         @Override
         public boolean canUse() {
             if (isFalling() || hatchling || state() != STATE_CALM || !getNavigation().isDone()
-                    || random.nextInt(io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(level(), position()) ? 10 : 40) != 0) return false;
+                    || random.nextInt(io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(level(), position())
+                            ? io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmDriftOdds() : 40) != 0) return false;
             swooping = false;
             target = pick();
             return target != null;
@@ -723,18 +725,21 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         @Nullable
         private Vec3 pick() {
             if (!(level() instanceof ServerLevel sl)) return null;
-            if (io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(sl, position()) && !tended) {
-                // In the sky (docs/22) it needs no land under it: off through the open air, up there to stay.
-                for (int i = 0; i < 4; i++) {
-                    double a = random.nextDouble() * Math.PI * 2, d = 6 + random.nextDouble() * Math.max(0, io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmSkyReach() - 6);
-                    Vec3 t = new Vec3(getX() + Math.cos(a) * d, io.github.rowena151.endoverhaul.skylife.SkyHold.clampY(getY() + random.nextInt(13) - 6), getZ() + Math.sin(a) * d);
-                    if (sl.hasChunkAt(BlockPos.containing(t)) && sl.noCollision(Wyrm.this, getBoundingBox().move(t.subtract(position())))) return t;
+            // A tended Wyrm drifts round its home (its egg's spot), never off after breath.
+            boolean homed = tended && home != null;
+            if (homed ? io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(sl, Vec3.atCenterOf(home)) : io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(sl, position())) {
+                // In the sky (docs/22) it needs no land under it: off through the open air, up there to stay (a tended one round its home).
+                Vec3 from = homed ? Vec3.atCenterOf(home).add(0, 6, 0) : position();
+                double lo = homed ? 0 : 6, far = homed ? io.github.rowena151.endoverhaul.config.WyrmConfig.homeRange() : io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmSkyReach();
+                for (int i = 0; i < 6; i++) {
+                    double a = random.nextDouble() * Math.PI * 2, d = lo + random.nextDouble() * Math.max(0, far - lo);
+                    Vec3 t = new Vec3(from.x + Math.cos(a) * d, io.github.rowena151.endoverhaul.skylife.SkyHold.clampY(from.y + random.nextInt(13) - 6), from.z + Math.sin(a) * d);
+                    // never out where nothing ticks: it would hang there, frozen
+                    if (sl.isPositionEntityTicking(BlockPos.containing(t)) && sl.noCollision(Wyrm.this, getBoundingBox().move(t.subtract(position())))) return t;
                 }
                 return null;
             }
             boolean nourished = BreathGrazer.nourishing(sl, position());
-            // A tended Wyrm drifts round its home (its egg's spot), never off after breath.
-            boolean homed = tended && home != null;
             // Breath first: a cloud within reach pulls it, and it hangs a few blocks over it.
             if (!homed && nourished && random.nextInt(3) == 0) {
                 AreaEffectCloud c = Breath.nearby(sl, blockPosition(), EndOverhaulConfig.wyrmSeekRange()).stream()

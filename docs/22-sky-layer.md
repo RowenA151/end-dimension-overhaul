@@ -74,13 +74,15 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
   `glow-textures.py`). It appears 48-144 blocks off, the farthest ticking spot first, so it flies in rather than pops up.
   - It circles an island (`SkyLayout.landmarks`: crags, the Elder Perch, Halos, brood rocks, the larger islets), rolling
     into its turns, then moves to the next one near the player.
-  - `dragonPerchChance`: it comes down and perches, the Elder Perch's nest above all. When it rises it sometimes
+  - `dragonPerchChance`: it comes down and perches, the Elder Perch's nest most of all (`dragonNestChance`),
+    one dragon to a perch. When it rises it sometimes
     (`dragonShedChance` 0.25) leaves a **Dragon Scale**: the peaceful way to earn from it, and what the nest's offering takes.
   - `dragonEscortChance`: it goes to look a player over, circling them. So does a perched one a player walks up to
     (`dragonWaryDistance`).
   - It harms nobody who leaves it alone. Hurt, it hunts its attacker for `dragonAngerTicks`: it circles, spits a dragon's
     fireball, and stoops for `dragonDamage` 8. It gives up on whoever drops out of the sky.
-  - Killed by a player: 1-2 Dragon Scales, 25% a Wing Membrane. No boss bar, no gates opened, no domain. Ethereal: gone
+  - Killed by a player: 1-2 Dragon Scales, 25% a Wing Membrane, at the killer's feet (it dies in
+    mid-air), and no other comes to the players who were near for `dragonKillCooldown` (10 minutes): no farm. No boss bar, no gates opened, no domain. Ethereal: gone
     past `dragonDespawnDistance`, never saved unless named.
 - **Wyrms** come in skeins of up to `wyrmSkein` 3 and swim through the open air (`wyrmSkySpeed`), fed as in a living
   domain: they shed, never starve or fall, and Wyrm Shadows gather by them. A Wyrm in the sky is never Destabilised.

@@ -245,7 +245,7 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
         boolean overVoid = overVoid(sl);
         if (!overVoid) lastGround = here;
         if (ok && !isOrderedToSit()) lastAir = here;
-        if (ok && !isOrderedToSit() || !overVoid) {
+        if (ok && !isOrderedToSit() || !overVoid || !ok && leavingSkyOverLand(sl)) {
             edgeSince = -1;
             stopEdge();
             return;
@@ -270,6 +270,12 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
         if (starting) navigation.stop();
         if (every > 0 && (starting || (now - edgeSince) % every == 0) && getFirstPassenger() instanceof Player p)
             p.displayClientMessage(Component.translatable("message.endoverhaul.elder_wyrm.edge"), true);
+    }
+
+    /** Down out of the sky biomes with land far below: it settles onto it (no fall damage, its rider none), it is not lost. */
+    private boolean leavingSkyOverLand(ServerLevel sl) {
+        if (lastAir == null || !io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(sl, lastAir) || !sl.hasChunkAt(blockPosition())) return false;
+        return io.github.rowena151.endoverhaul.skylayer.SkyGround.height(sl, Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ()) > Math.max(sl.getMinBuildHeight(), 0) + 1;
     }
 
     private void stopEdge() {
@@ -696,7 +702,7 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
             }
             if (io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(sl, position())) {
                 // In the sky (docs/22) it needs no land under it: it goes where the air is open, and stays up there.
-                double ang = random.nextDouble() * Math.PI * 2, d = 10 + random.nextDouble() * 16;
+                double ang = random.nextDouble() * Math.PI * 2, d = 10 + random.nextDouble() * (io.github.rowena151.endoverhaul.config.SkyLifeConfig.elderReach() - 10);
                 Vec3 t = new Vec3(getX() + Math.cos(ang) * d, io.github.rowena151.endoverhaul.skylife.SkyHold.clampY(getY() + random.nextInt(17) - 8), getZ() + Math.sin(ang) * d);
                 return sl.hasChunkAt(BlockPos.containing(t)) && sl.noCollision(ElderWyrm.this, getBoundingBox().move(t.subtract(position()))) ? t : null;
             }

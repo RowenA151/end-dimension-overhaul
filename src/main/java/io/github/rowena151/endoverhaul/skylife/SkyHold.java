@@ -14,9 +14,6 @@ import net.minecraft.world.phys.Vec3;
 public final class SkyHold {
     private SkyHold() {}
 
-    /** Highest y a flyer of the sky aims for (the End's build top is 447). */
-    public static final int TOP = 438;
-
     /** Whether {@code at} lies in the End's sky biomes. */
     public static boolean inSky(Level level, Vec3 at) {
         return level.dimension() == Level.END && at.y >= SkyConfig.biomeBottom();
@@ -29,6 +26,6 @@ public final class SkyHold {
 
     /** {@code y} kept within the sky a flyer of it keeps to. */
     public static double clampY(double y) {
-        return Math.max(SkyConfig.biomeBottom() + 6, Math.min(TOP, y));
+        return Math.max(SkyConfig.biomeBottom() + 6, Math.min(io.github.rowena151.endoverhaul.config.SkyLifeConfig.flightCeiling(), y));
     }
 }

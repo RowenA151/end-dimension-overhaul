@@ -59,6 +59,7 @@ public final class SkySpawner {
         DoubleSupplier chance = () -> 1, halfWidth = () -> 1, halfHeight = () -> 1;
         boolean farFirst, clearOfPerch;
         Placer placer;
+        java.util.function.Predicate<Mob> counts = m -> true;
 
         private Kind(String id, Supplier<? extends EntityType<? extends Mob>> type) {
             this.id = id;
@@ -105,6 +106,12 @@ public final class SkySpawner {
         public Kind air(DoubleSupplier halfWidth, DoubleSupplier halfHeight) {
             this.halfWidth = halfWidth;
             this.halfHeight = halfHeight;
+            return this;
+        }
+
+        /** Which of its type count toward the cap (all by default); one in a chunk that does not tick never does. */
+        public Kind counting(java.util.function.Predicate<Mob> which) {
+            this.counts = which;
             return this;
         }
 
@@ -176,7 +183,7 @@ public final class SkySpawner {
     public static List<? extends Mob> trySpawnNear(ServerLevel level, Kind k, ServerPlayer p) {
         int range = SkySpawnConfig.capRange();
         AABB box = new AABB(p.getX() - range, SkyConfig.biomeBottom() - 16, p.getZ() - range, p.getX() + range, level.getMaxBuildHeight() + 16, p.getZ() + range);
-        int near = level.getEntities(k.type.get(), box, Entity::isAlive).size();
+        int near = level.getEntities(k.type.get(), box, m -> m.isAlive() && k.counts.test(m) && level.isPositionEntityTicking(m.blockPosition())).size();
         int most = 0;
         for (SkyLayout.Biome b : k.caps.keySet()) most = Math.max(most, k.cap(b));
         if (near >= most) return List.of();

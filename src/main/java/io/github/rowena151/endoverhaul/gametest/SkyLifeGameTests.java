@@ -105,6 +105,9 @@ public final class SkyLifeGameTests {
             h.assertTrue(d.comeDown(h.getLevel()), "it finds no perch on a nest");
             h.assertTrue(fly(d, 600, d::isPerched), "not perched (" + d.position().subtract(nest) + " off)");
             h.assertTrue(d.distanceToSqr(nest) < 0.1, "perched off its nest");
+            SkyDragon other = dragon(h, 40);
+            h.assertFalse(other.comeDown(h.getLevel()), "two dragons on one perch");
+            other.discard();
             d.shed(h.getLevel());
             h.assertTrue(scales(h, d).size() == 1, scales(h, d).size() + " scales left on the perch");
             d.rise(h.getLevel());
@@ -113,6 +116,30 @@ public final class SkyLifeGameTests {
             d.setPos(nest);
             scales(h, d).forEach(ItemEntity::discard);
             d.discard();
+        }
+        h.succeed();
+    }
+
+    /** Hurt on its last stretch to a perch, it is solid again soon: it never hunts through the crags. Its kin's hits it lets pass. */
+    @GameTest(template = "empty5", batch = "sky_dragon4")
+    public static void aSkyDragonCalledOffItsPerchIsSolidAgain(GameTestHelper h) {
+        SkyDragon d = dragon(h, 24), kin = dragon(h, 60);
+        Cow cow = EntityType.COW.create(h.getLevel());
+        cow.moveTo(h.absoluteVec(new Vec3(2.5, 30, 2.5)));
+        cow.setNoAi(true);
+        try {
+            d.comeDown(h.getLevel());
+            h.assertTrue(fly(d, 200, () -> d.noPhysics), "it never came close");
+            d.hurt(h.getLevel().damageSources().mobAttack(kin), 1);
+            h.assertTrue(!d.isHunting(), "it hunts its kin");
+            d.invulnerableTime = 0;
+            d.hurt(h.getLevel().damageSources().mobAttack(cow), 1);
+            h.assertTrue(d.isHunting(), "it does not hunt");
+            fly(d, 40, () -> false);
+            h.assertFalse(d.noPhysics, "it hunts through solid ground");
+        } finally {
+            d.discard();
+            kin.discard();
         }
         h.succeed();
     }

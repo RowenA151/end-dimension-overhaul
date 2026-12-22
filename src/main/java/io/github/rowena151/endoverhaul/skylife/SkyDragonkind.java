@@ -1,10 +1,14 @@
 package io.github.rowena151.endoverhaul.skylife;
 
 import io.github.rowena151.endoverhaul.config.SkyLifeConfig;
+import io.github.rowena151.endoverhaul.elder.ElderWyrm;
+import io.github.rowena151.endoverhaul.entity.Wyrm;
 import io.github.rowena151.endoverhaul.registry.ModElderWyrms;
 import io.github.rowena151.endoverhaul.registry.ModSkyLife;
 import io.github.rowena151.endoverhaul.registry.ModWyrms;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
+import java.util.List;
+import net.minecraft.world.entity.Mob;
 
 /** What {@link SkySpawner} brings to the dragons' sky: sky dragons, skeins of Wyrms and the odd Elder Wyrm. */
 public final class SkyDragonkind {
@@ -13,11 +17,18 @@ public final class SkyDragonkind {
     public static final SkySpawner.Kind
             DRAGON = SkySpawner.kind("sky_dragon", ModSkyLife.SKY_DRAGON).every(SkyLifeConfig::dragonInterval, () -> 1)
                     .distance(SkyLifeConfig::dragonSpawnMin, SkyLifeConfig::dragonSpawnMax, true)
-                    .air(() -> 12 * SkyLifeConfig.scale(), () -> 8 * SkyLifeConfig.scale()),
+                    .air(() -> 12 * SkyLifeConfig.scale(), () -> 8 * SkyLifeConfig.scale())
+                    .placedBy((level, near, at, count) -> {
+                        Mob d = SkyDragon.shunned(level, near) ? null : SkySpawner.add(level, ModSkyLife.SKY_DRAGON.get(), at);
+                        return d == null ? List.of() : List.of(d);
+                    }),
             WYRM = SkySpawner.kind("sky_wyrm", ModWyrms.WYRM).every(SkyLifeConfig::wyrmInterval, () -> 1)
-                    .distance(SkyLifeConfig::wyrmSpawnMin, SkyLifeConfig::wyrmSpawnMax, false).count(() -> 1, SkyLifeConfig::wyrmSkein).air(() -> 4, () -> 3),
+                    .distance(SkyLifeConfig::wyrmSpawnMin, SkyLifeConfig::wyrmSpawnMax, false).count(() -> 1, SkyLifeConfig::wyrmSkein).air(() -> 4, () -> 3)
+                    // the wild, grown ones: a rock of hatchlings or a player's own never keeps the skeins away
+                    .counting(m -> !(m instanceof Wyrm w && (w.isHatchling() || w.isTended()))),
             ELDER = SkySpawner.kind("sky_elder_wyrm", ModElderWyrms.ELDER_WYRM).every(SkyLifeConfig::elderInterval, SkyLifeConfig::elderChance)
-                    .distance(SkyLifeConfig::elderSpawnMin, SkyLifeConfig::elderSpawnMax, true).air(() -> 4, () -> 3);
+                    .distance(SkyLifeConfig::elderSpawnMin, SkyLifeConfig::elderSpawnMax, true).air(() -> 4, () -> 3)
+                    .counting(m -> !(m instanceof ElderWyrm w && w.isTame()));
 
     public static void register() {
         for (SkyLayout.Biome b : SkyLayout.Biome.values()) {

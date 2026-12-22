@@ -15,8 +15,8 @@ public final class SkyLifeConfig {
     private static final ModConfigSpec.IntValue[] DRAGON_CAP = new ModConfigSpec.IntValue[4], WYRM_CAP = new ModConfigSpec.IntValue[4], ELDER_CAP = new ModConfigSpec.IntValue[4];
     private static ModConfigSpec.IntValue DRAGON_EVERY, WYRM_EVERY, ELDER_EVERY, DRAGON_MIN, DRAGON_MAX, WYRM_MIN, WYRM_MAX, WYRM_SKEIN,
             ELDER_MIN, ELDER_MAX, DESPAWN, XP, CIRCLE_MIN, CIRCLE_MAX, OVER_MIN, OVER_MAX, SOAR_MIN, SOAR_MAX, PERCH_MIN, PERCH_MAX, ESCORT_RANGE, ESCORT_TICKS,
-            ESCORT_RADIUS, WARY, AGGRO, BREATH_EVERY, STOOP_EVERY, LANDMARK_RANGE, WYRM_FAR;
-    private static ModConfigSpec.DoubleValue ELDER_CHANCE, SCALE, HEALTH, SPEED, HUNT_SPEED, STOOP_SPEED, DAMAGE, PERCH_CHANCE, ESCORT_CHANCE, SHED, WYRM_SPEED;
+            ESCORT_RADIUS, WARY, AGGRO, BREATH_EVERY, STOOP_EVERY, LANDMARK_RANGE, WYRM_FAR, TOP, WYRM_DRIFT, ELDER_FAR, OVER_PLAYER, HUNT_R, HUNT_H, HUNT_FAR, STOOP_MAX, BREATH_MIN, COOLDOWN;
+    private static ModConfigSpec.DoubleValue ELDER_CHANCE, SCALE, HEALTH, SPEED, HUNT_SPEED, STOOP_SPEED, DAMAGE, PERCH_CHANCE, NEST_CHANCE, ESCORT_CHANCE, SHED, WYRM_SPEED;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The dragons' sky (docs/22): sky dragons, Wyrms and Elder Wyrms that fly in the sky biomes round a player who is up there,",
@@ -40,6 +40,9 @@ public final class SkyLifeConfig {
         WYRM_SPEED = b.comment("How fast Wyrms swim through the sky, as a multiple of their drift below.").defineInRange("wyrmSkySpeed", 5.0, 0.1, 20.0);
         WYRM_FAR = b.comment("Farthest a Wyrm in the sky goes in one drift, blocks.").defineInRange("wyrmSkyReach", 20, 6, 48);
 
+        TOP = b.comment("Highest y the dragons and Wyrms of the sky fly to (the End ends at 447).").defineInRange("flightCeiling", 438, 320, 2000);
+        WYRM_DRIFT = b.comment("A Wyrm at rest in the sky sets off again with one chance in this many, each time it looks (40 below).").defineInRange("wyrmSkyDriftChance", 10, 1, 1000);
+        ELDER_FAR = b.comment("Farthest a wild Elder Wyrm in the sky goes in one drift, blocks.").defineInRange("elderWyrmSkyReach", 26, 10, 64);
         SCALE = b.comment("How big a sky dragon is, as a share of the Eyrie dragon (a wild one is 0.6).").defineInRange("dragonScale", 0.8, 0.1, 1.5);
         HEALTH = b.comment("A sky dragon's health.").defineInRange("dragonHealth", 80.0, 1.0, 1024.0);
         XP = b.comment("Experience a sky dragon gives when a player kills it.").defineInRange("dragonXp", 30, 0, 10000);
@@ -54,6 +57,7 @@ public final class SkyLifeConfig {
         SOAR_MAX = b.comment("Most ticks a sky dragon keeps to one circle.").defineInRange("dragonSoarMax", 1000, 20, 72000);
         LANDMARK_RANGE = b.comment("How far off a sky dragon looks for the next island to circle, blocks.").defineInRange("dragonIslandRange", 128, 16, 512);
         PERCH_CHANCE = b.comment("Chance that a sky dragon done with a circle comes down on the island to perch.").defineInRange("dragonPerchChance", 0.4, 0.0, 1.0);
+        NEST_CHANCE = b.comment("Chance that a sky dragon with the Elder Perch in reach picks its nest as the next to circle, over the other islands.").defineInRange("dragonNestChance", 0.35, 0.0, 1.0);
         PERCH_MIN = b.comment("Fewest ticks a sky dragon sits perched.").defineInRange("dragonPerchMin", 400, 20, 72000);
         PERCH_MAX = b.comment("Most ticks a sky dragon sits perched.").defineInRange("dragonPerchMax", 1200, 20, 72000);
         SHED = b.comment("Chance a sky dragon leaves a Dragon Scale on the perch it rises from.").defineInRange("dragonShedChance", 0.25, 0.0, 1.0);
@@ -66,6 +70,13 @@ public final class SkyLifeConfig {
         AGGRO = b.comment("Ticks a sky dragon hunts whoever hurt it, from the last hurt (0: it never fights back).").defineInRange("dragonAngerTicks", 700, 0, 72000);
         BREATH_EVERY = b.comment("Ticks between the breath a hunting sky dragon spits.").defineInRange("dragonBreathInterval", 110, 10, 72000);
         STOOP_EVERY = b.comment("Ticks a hunting sky dragon circles between two stoops.").defineInRange("dragonStoopInterval", 140, 10, 72000);
+        OVER_PLAYER = b.comment("How far over a player it circles them, blocks.").defineInRange("dragonEscortHeight", 7, 0, 64);
+        HUNT_R = b.comment("How wide it circles its quarry between stoops, blocks.").defineInRange("dragonHuntRadius", 28, 8, 128);
+        HUNT_H = b.comment("How far over its quarry it circles, blocks.").defineInRange("dragonHuntHeight", 14, 0, 64);
+        HUNT_FAR = b.comment("It gives up on a quarry farther off than this, blocks.").defineInRange("dragonHuntRange", 128, 16, 512);
+        STOOP_MAX = b.comment("Ticks before it breaks off a stoop that has not landed.").defineInRange("dragonStoopTicks", 80, 10, 1200);
+        BREATH_MIN = b.comment("It spits no breath at a quarry nearer than this, blocks.").defineInRange("dragonBreathDistance", 14, 0, 128);
+        COOLDOWN = b.comment("Ticks after a player near it saw a sky dragon killed before another comes to them (0: at once).").defineInRange("dragonKillCooldown", 12000, 0, 1728000);
         DESPAWN = b.comment("A wild sky dragon with no player this near is gone, blocks.").defineInRange("dragonDespawnDistance", 208, 32, 1024);
         b.pop();
     }
@@ -130,4 +141,15 @@ public final class SkyLifeConfig {
     public static int breathInterval() { return i(BREATH_EVERY, 110); }
     public static int stoopInterval() { return i(STOOP_EVERY, 140); }
     public static int despawnDistance() { return i(DESPAWN, 208); }
+    public static int flightCeiling() { return i(TOP, 438); }
+    public static int wyrmDriftOdds() { return i(WYRM_DRIFT, 10); }
+    public static int elderReach() { return i(ELDER_FAR, 26); }
+    public static int escortHeight() { return i(OVER_PLAYER, 7); }
+    public static int huntRadius() { return i(HUNT_R, 28); }
+    public static int huntHeight() { return i(HUNT_H, 14); }
+    public static int huntRange() { return i(HUNT_FAR, 128); }
+    public static int stoopTicks() { return i(STOOP_MAX, 80); }
+    public static int breathDistance() { return i(BREATH_MIN, 14); }
+    public static int killCooldown() { return i(COOLDOWN, 12000); }
+    public static double nestChance() { return d(NEST_CHANCE, 0.35); }
 }
