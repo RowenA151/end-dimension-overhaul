@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * The Fixed Star (docs/22): the Halo's landmark, an unbreakable pale core in a crown of End Rods. Fixed Stars show in the
+ * The Fixed Star (docs/22): the Halo's landmark, a pale core (mined, it drops nothing) in a crown of End Rods. Fixed Stars show in the
  * Lattice on every trip as a stop a traveller may choose (travel.LatticeRoad); touch one and it shows there for you from
  * any distance ({@link KnownStars}). It never becomes a travel target by itself.
  */

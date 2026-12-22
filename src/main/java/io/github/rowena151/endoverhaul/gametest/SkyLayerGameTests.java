@@ -185,7 +185,7 @@ public final class SkyLayerGameTests {
             h.assertTrue(known.stars().size() == 1 && known.knows(at.getX(), at.getZ()), "the star is not known once: " + known.places().size());
             int[] back = known.places().get(0);
             h.assertTrue(back[0] == at.getX() && back[1] == at.getZ(), "known at the wrong place: " + back[0] + " " + back[1]);
-            h.assertTrue(end.getBlockState(at).getDestroySpeed(end, at) < 0, "the Fixed Star can be broken");
+            h.assertTrue(end.getBlockState(at).getDestroySpeed(end, at) >= 50, "the Fixed Star is not slow to break");
         } finally {
             end.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
             h.getLevel().getServer().getPlayerList().remove(p);

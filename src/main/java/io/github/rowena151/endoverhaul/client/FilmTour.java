@@ -49,6 +49,8 @@ final class FilmTour {
             new Film("spider", "minecraft:spider", Set.WALL, "minecraft:pig", 6, 1.6, ""),
             new Film("seam", "endoverhaul:seam_crawler", Set.WALL, "minecraft:pig", 6, 1.6, ""),
             new Film("chorus", "endoverhaul:chorus_crawler", Set.CHORUS, null, 4, 1.6, ""),
+            new Film("nymph", "endoverhaul:chorus_crawler", Set.CHORUS, null, 4, 1.6, ",Age:-24000"),
+            new Film("hatchling", "endoverhaul:seam_crawler", Set.WALL, null, 5, 1.6, ",attributes:[{id:\"minecraft:generic.scale\",base:0.5}]"),
             new Film("chainbound", "endoverhaul:chainbound_crawler", Set.WALL, "minecraft:pig", 6, 1.6, ""),
             new Film("chime", "endoverhaul:chime_crawler", Set.WALL, "minecraft:pig", 6, 1.6, ""),
             new Film("scutter", "endoverhaul:scutter", Set.FLOOR, null, 4, 1.6, ""),
@@ -75,6 +77,7 @@ final class FilmTour {
             new Film("vaulter", "endoverhaul:vaulter", Set.FLOOR, null, 7, 1.6, ""),
             new Film("stilled", "endoverhaul:stilled", Set.FLOOR, "minecraft:pig", 7, 1.6, ",Domain:1L") /* held: film land is no dragon's */,
             new Film("vaulter-ride", "endoverhaul:vaulter", Set.FLOOR, null, 4.5, 1.6, ",Passengers:[{id:\"minecraft:armor_stand\",ShowArms:1b,ArmorItems:[{id:\"minecraft:leather_boots\",count:1},{id:\"minecraft:leather_leggings\",count:1},{id:\"minecraft:leather_chestplate\",count:1},{}]}]"),
+            new Film("yoked", "endoverhaul:yoked", Set.FLOOR, null, 7, 2.0, ""),
             new Film("custodian", "endoverhaul:custodian", Set.FLOOR, "minecraft:pig", 8, 1.6, ""),
             new Film("puffwisp", "endoverhaul:puffwisp", Set.FLOOR, null, 5, 1.6, ""),
             new Film("mote", "endoverhaul:void_mote", Set.FLOOR, null, 3, 1.6, ""));
@@ -99,7 +102,7 @@ final class FilmTour {
     static void stops(MinecraftServer server, List<String> onlys, VisualPassTour.Sink sink) {
         if (!registered) {
             registered = true;
-            NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Post e) -> frame(e.getPartialTick().getGameTimeDeltaPartialTick(false)));
+            ownCamera();
             NeoForge.EVENT_BUS.addListener(FilmTour::look);
             // The middle of the usual 70 degrees, so a window half as wide shows the mob at the size a player sees it.
             NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFov e) -> e.setFOV(38.6));
@@ -113,7 +116,10 @@ final class FilmTour {
         if (onlys.stream().anyMatch(o -> "film-cubes-".startsWith(o))) cubes(end, sink);
         if (onlys.stream().anyMatch(o -> "film-grazerpack-".startsWith(o))) grazerPack(end, sink);
         if (onlys.stream().anyMatch(o -> "film-blink-".startsWith(o))) blink(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-jaws-".startsWith(o))) jaws(end, sink);
         if (onlys.stream().anyMatch(o -> "film-pour-".startsWith(o))) pour(end, sink);
+        for (Film f : FILMS)
+            if (onlys.stream().anyMatch(o -> ("film-edge-" + f.mob() + "-").startsWith(o))) edges(end, f, sink);
         FilmHerds.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-moonfish-".startsWith(o))) moonfish(end, sink);
         if (onlys.stream().anyMatch(o -> "film-well-".startsWith(o))) well(end, sink);
@@ -177,6 +183,85 @@ final class FilmTour {
     }
 
     /**
+     * Corners (scripts/film.sh edge-seam): it goes up, over and down a wall three high, stands on the brink, comes back over
+     * a stair of single blocks and slabs, and climbs a lone pillar.
+     */
+    private static void edges(ServerLevel end, Film f, VisualPassTour.Sink sink) {
+        String n = "film-edge-" + f.mob();
+        double near = Math.min(6, f.dist() + 1);
+        sink.add(n + "-set", List.of("tick rate 20", END + "tp @s " + (X - 1.5 - near * 0.7) + " " + (Y + 1.4) + " " + (Z + 0.5 - near * 0.7) + " 0 8"), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+            BlockState stone = Blocks.END_STONE.defaultBlockState();
+            for (BlockPos p : BlockPos.betweenClosed(X - 1, Y, Z, X + 1, Y + 2, Z + 11)) end.setBlock(p, stone, 2);
+        });
+        sink.add(n + "-roll", List.of("tick rate 10"), 10, () -> {
+            actor = bring(end, f.type(), f.nbt(), X - 3.5, Z + 1.0, -90);
+            actor.goalSelector.removeAllGoals(g -> true);
+            course = null;
+            // straight on, whatever stands in the way: its own paths would go round
+            Mob walker = actor;
+            walker.goalSelector.addGoal(0, new net.minecraft.world.entity.ai.goal.Goal() {
+                @Override
+                public boolean canUse() {
+                    return course != null;
+                }
+
+                @Override
+                public boolean requiresUpdateEveryTick() {
+                    return true;
+                }
+
+                @Override
+                public void tick() {
+                    if (course != null) walker.getMoveControl().setWantedPosition(course.x, walker.getY(), course.z, 1.0);
+                }
+            });
+            fixed = null;
+            star = actor.getId();
+        });
+        for (int i = 0; i < 7; i++) {
+            int step = i;
+            sink.add(n + "-over-" + i, i != 2 ? List.of() : List.of(END + "tp @s " + (X + 2.5 + near * 0.7) + " " + (Y + 1.6) + " " + (Z + 0.5 - near * 0.7) + " 0 8"), 25, () -> {
+                if (step == 0) roll("edge-" + f.mob());
+                course = new Vec3(X + 4.5, Y, Z + 1);
+            });
+        }
+        sink.add(n + "-brink", List.of(), 60, () -> perch(X + 1.95, Y + 3, Z + 1.0, -90));
+        sink.add(n + "-corner", List.of(), 60, () -> perch(X + 1.9, Y + 3, Z + 0.1, -135));
+        sink.add(n + "-tail", List.of(), 60, () -> perch(X - 0.9, Y + 3, Z + 1.0, -90));
+        sink.add(n + "-stair", List.of(), 5, () -> {
+            for (BlockPos p : BlockPos.betweenClosed(X - 4, Y, Z, X + 4, Y + 2, Z + 11)) {
+                int high = 2 - (Math.abs(p.getX() - X) + 1) / 2;
+                end.setBlock(p, (p.getY() - Y < high ? Blocks.END_STONE : p.getY() - Y == high && (p.getX() & 1) == 0 ? Blocks.PURPUR_SLAB : Blocks.AIR).defaultBlockState(), 2);
+            }
+            perch(X + 5.5, Y, Z + 1.0, 90);
+        });
+        for (int i = 0; i < 5; i++) sink.add(n + "-stair-" + i, List.of(), 25, () -> course = new Vec3(X - 5.5, Y, Z + 1));
+        sink.add(n + "-pillar", List.of(), 5, () -> {
+            for (BlockPos p : BlockPos.betweenClosed(X - 4, Y, Z, X + 4, Y + 2, Z + 11)) end.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            for (int y = 0; y < 3; y++) end.setBlock(new BlockPos(X, Y + y, Z + 1), Blocks.END_STONE_BRICK_WALL.defaultBlockState(), 2);
+            perch(X - 2.5, Y, Z + 1.5, -90);
+        });
+        for (int i = 0; i < 4; i++) sink.add(n + "-pillar-" + i, List.of(), 25, () -> course = new Vec3(X + 3.5, Y, Z + 1.5));
+        sink.add(n + "-cut", List.of("tick rate 20"), 5, FilmTour::cut);
+    }
+
+    /** Where the mob in {@link #edges} heads, or null to stand. */
+    @javax.annotation.Nullable
+    private static Vec3 course;
+
+    private static void perch(double x, double y, double z, float yaw) {
+        course = null;
+        actor.getNavigation().stop();
+        actor.setDeltaMovement(Vec3.ZERO);
+        actor.moveTo(x, y, z, yaw, 0);
+        actor.setYBodyRot(yaw);
+        actor.setYHeadRot(yaw);
+    }
+
+    /**
      * A fight (scripts/film.sh fight-seam): one of {@code f} on a villager that stands still, then on one that keeps
      * stepping aside (so its blows miss), then three at once: do the blows read, and do they take turns?
      */
@@ -228,7 +313,29 @@ final class FilmTour {
         else m.setTarget(prey);
     }
 
-    /** The Aberrant's blink-strike (scripts/film.sh blink), three times. */
+    /** A Wyrm's lit jaws as it breathes in (scripts/film.sh jaws), from beside, then from above and ahead. It hangs still. */
+    private static void jaws(ServerLevel end, VisualPassTour.Sink sink) {
+        Mob[] m = new Mob[1];
+        String[] from = {END + "tp @s " + (X + 0.5) + " " + (Y + 1) + " " + (Z - 1) + " 0 0", END + "tp @s " + (X + 3) + " " + (Y + 3.5) + " " + (Z + 1) + " 60 40"};
+        sink.add("film-jaws-set", List.of("tick rate 20", from[0]), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+        });
+        sink.add("film-jaws-roll", List.of("tick rate 10"), 10, () -> {
+            fixed = new Vec3(X + 0.5, Y + 2, Z + 2.5);
+            m[0] = bring(end, "endoverhaul:wyrm", ",NoAI:1b,NoGravity:1b", X - 0.5, Z + 2.5, -90);
+            m[0].moveTo(X - 0.5, Y + 1.5, Z + 2.5, -90, 0);
+            roll("jaws");
+        });
+        for (int i = 0; i < 2; i++) sink.add("film-jaws-" + i, List.of(from[i]), 60, () -> ((io.github.rowena151.endoverhaul.entity.Wyrm) m[0]).triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "rear"));
+        sink.add("film-jaws-cut", List.of("tick rate 20"), 5, () -> {
+            fixed = null;
+            cut();
+        });
+    }
+
+    /** The Aberrant's blink-strike (scripts/film.sh blink), three times, and its shriek. */
     private static void blink(ServerLevel end, VisualPassTour.Sink sink) {
         Mob[] m = new Mob[2];
         sink.add("film-blink-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + (Y + 0.9) + " " + (Z - 6.5) + " 0 6"), 30, () -> {
@@ -246,6 +353,12 @@ final class FilmTour {
             var a = (io.github.rowena151.endoverhaul.aberrant.Aberrant) m[1];
             a.moveTo(X - 3.5, Y, Z + 2.5, -90, 0);
             a.beginBlink(m[0]); // on its own it blinks only at players
+        });
+        // then its shriek, from as near as a player would stand
+        sink.add("film-blink-shriek", List.of(END + "tp @s " + (X + 0.5) + " " + Y + " " + (Z - 1.5) + " 0 0"), 110, () -> {
+            var a = (io.github.rowena151.endoverhaul.aberrant.Aberrant) m[1];
+            a.moveTo(X + 0.5, Y, Z + 2.5, 180, 0);
+            a.beginShriek();
         });
         sink.add("film-blink-cut", List.of("tick rate 20"), 5, () -> {
             fixed = null;
@@ -644,8 +757,12 @@ final class FilmTour {
 
     // ---- camera (render thread) ----
 
+    private static boolean loaded;
+
     /** For a tour that films by itself, with {@link #roll} and {@link #cut} and its own camera. */
     static void ownCamera() {
+        if (loaded) return;
+        loaded = true;
         NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Post e) -> frame(e.getPartialTick().getGameTimeDeltaPartialTick(false)));
     }
 
