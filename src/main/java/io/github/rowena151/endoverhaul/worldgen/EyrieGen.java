@@ -101,6 +101,27 @@ public final class EyrieGen {
                 EndOverhaulConfig.breathZoneAverageRadius(), max, EndOverhaulConfig.breathZoneEdge());
     }
 
+    /**
+     * Whether End block (x, z) lies where a Ragwing's nest is laid once its dragon comes ({@code dragon/WildNest}), or
+     * within {@code margin} blocks of its rim: nothing of the land's own may stand there. Lattice maths only: thread safe.
+     */
+    public static boolean onWildNest(long seed, double x, double z, int margin) {
+        return onWildNest(seed, x, z, x, z, margin);
+    }
+
+    /** The same for a piece that covers End (x0, z0) to (x1, z1). */
+    public static boolean onWildNest(long seed, double x0, double z0, double x1, double z1, int margin) {
+        ClusterLattice l = EndLattice.forSeed(seed);
+        int e = l.settings().endScale();
+        double reach = EndOverhaulConfig.wildNestRadius() + 2 + margin;
+        for (Domain w : l.domainsAround((x0 + x1) / 2 / e, (z0 + z1) / 2 / e)) {
+            if (!w.isWild()) continue;
+            double nx = w.centerX() * (double) e, nz = w.centerZ() * (double) e;
+            if (Math.hypot(Math.max(0, Math.max(x0 - nx, nx - x1)), Math.max(0, Math.max(z0 - nz, nz - z1))) <= reach) return true;
+        }
+        return false;
+    }
+
     /** The Spire's footprint (its rock, tower and forecourt) round End block (x, z), kept clear of trees too. */
     public static boolean inSpire(long seed, double x, double z) {
         return inSpire(seed, x, z, 0);

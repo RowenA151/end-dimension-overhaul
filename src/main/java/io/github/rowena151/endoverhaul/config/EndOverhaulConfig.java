@@ -43,8 +43,8 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SAT_FALLOFF, WILD_CHANCE;
     private static final ModConfigSpec.DoubleValue LIFE_FULL, LIFE_HALF_STEP, LIFE_CUTOFF, LIFE_FADE_DAYS, LIFE_HAZE_MIN, LIFE_ADDITIONS_MIN, LIFE_LOOP_FLOOR, LIFE_SPAWN_MIN, LIFE_MUSIC_MIN, LIFE_SEED_DAYS;
     private static final ModConfigSpec.IntValue LIFE_SEED_INTERVAL;
-    private static final ModConfigSpec.DoubleValue WILD_HEALTH, WILD_SCALE;
-    private static final ModConfigSpec.IntValue WILD_SCALES_MIN, WILD_SCALES_MAX, WILD_MEMBRANES, WILD_XP, WILD_NEST_RADIUS, WILD_ISLAND_RADIUS, WILD_ARENA;
+    private static final ModConfigSpec.DoubleValue WILD_HEALTH, WILD_SCALE, WILD_NEST_BONES;
+    private static final ModConfigSpec.IntValue WILD_SCALES_MIN, WILD_SCALES_MAX, WILD_MEMBRANES, WILD_XP, WILD_NEST_RADIUS, WILD_NEST_SPOILS, WILD_ISLAND_RADIUS, WILD_ARENA;
     private static final ModConfigSpec.IntValue SAT_MAX;
     private static final ModConfigSpec.IntValue SAT_DIST_MIN;
     private static final ModConfigSpec.IntValue SAT_DIST_MAX;
@@ -399,7 +399,9 @@ public final class EndOverhaulConfig {
         WILD_SCALES_MAX = b.comment("Most Dragon Scales a wild dragon drops.").defineInRange("scalesMax", 3, 0, 64);
         WILD_MEMBRANES = b.comment("Wing Membranes a wild dragon drops.").defineInRange("membranes", 1, 0, 16);
         WILD_XP = b.comment("XP a wild dragon drops on its nest (less than an Eyrie dragon's repeat kill, kill.repeatKillXp; grows with dragonCombat.xpPerFighter).").defineInRange("xp", 400, 0, 100_000);
-        WILD_NEST_RADIUS = b.comment("Radius of a wild nest's ring of stone, End blocks.").defineInRange("nestRadius", 5, 2, 16);
+        WILD_NEST_RADIUS = b.comment("From the middle of a Ragwing's nest to the middle of its rim, End blocks.").defineInRange("nestRadius", 8, 6, 16);
+        WILD_NEST_BONES = b.comment("Share of the rim's chorus boughs that are bones instead.").defineInRange("nestBones", 0.18, 0.0, 1.0);
+        WILD_NEST_SPOILS = b.comment("Things a Ragwing carried home to its nest: Hoard Crystals, pillars from the cities, an urn.").defineInRange("nestSpoils", 5, 0, 5);
         WILD_ISLAND_RADIUS = b.comment("Radius of the island a wild nest stands on, End blocks.").defineInRange("islandRadius", 56, 16, 300);
         WILD_ARENA = b.comment("A wild dragon rises over its nest when a player comes within this many blocks of it.")
                 .defineInRange("wakeDistance", 256, 32, 2048);
@@ -2430,7 +2432,9 @@ public final class EndOverhaulConfig {
     public static int wildScalesMax() { return Math.max(wildScalesMin(), safe(WILD_SCALES_MAX, 3)); }
     public static int wildMembranes() { return safe(WILD_MEMBRANES, 1); }
     public static int wildXp() { return safe(WILD_XP, 400); }
-    public static int wildNestRadius() { return safe(WILD_NEST_RADIUS, 5); }
+    public static int wildNestRadius() { return safe(WILD_NEST_RADIUS, 8); }
+    public static double wildNestBones() { return safeD(WILD_NEST_BONES, 0.18); }
+    public static int wildNestSpoils() { return safe(WILD_NEST_SPOILS, 5); }
     public static double wildIslandRadius() { return safe(WILD_ISLAND_RADIUS, 56); }
     public static int wildWakeDistance() { return safe(WILD_ARENA, 256); }
     public static boolean wildReturns() { return safeB(WILD_RETURNS, true); }

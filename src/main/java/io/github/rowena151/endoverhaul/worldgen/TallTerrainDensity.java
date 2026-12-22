@@ -600,7 +600,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction,
 
     /**
      * Distance from End (x, z) to the nearest spot within {@code reach} where a city or relay could start on land, a
-     * Keeper dungeon's planned footprint, or a rift outpost's far half; infinity when there is none.
+     * Keeper dungeon's planned footprint, a Ragwing's nest, or a rift outpost's far half; infinity when there is none.
      * From the seed alone.
      */
     public static double structureDistance(ClusterLattice l, int x, int z, int reach) {
@@ -618,10 +618,16 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction,
                     best = Math.min(best, Math.hypot(x - bx, z - bz) - START_REACH);
                 }
         best = Math.min(best, keeperDistance(l, x, z, reach));
+        // the Ragwings' nests, laid on the land once their dragons come, and
         // rift outposts: the far halves of the satellites' extra gates (seed-only plans)
-        if (EndOverhaulConfig.riftExtras()) {
-            double e = l.settings().endScale();
-            for (Cluster cl : l.clustersAround(x / e, z / e, 1))
+        double e = l.settings().endScale();
+        int nest = EndOverhaulConfig.wildNestRadius() + 2;
+        for (Cluster cl : l.clustersAround(x / e, z / e, 1)) {
+            for (var w : cl.wild()) {
+                double d = Math.hypot(x - w.centerX() * e, z - w.centerZ() * e) - nest;
+                if (d <= reach) best = Math.min(best, d);
+            }
+            if (EndOverhaulConfig.riftExtras())
                 for (Satellite sat : cl.satellites())
                     for (RiftExtras.Extra ex : RiftExtraGates.plan(l, sat)) {
                         if (ex.kind().setOnUse()) continue;

@@ -26,6 +26,7 @@ public class EnderRelayStructure extends Structure {
         int e = l.settings().endScale();
         Cluster c = l.nearestCluster((double) x / e, (double) z / e);
         if (c.distance((double) x / e, (double) z / e) * e < EndOverhaulConfig.relayEyrieClearance()) return Optional.empty();
+        if (io.github.rowena151.endoverhaul.worldgen.EyrieGen.onWildNest(ctx.seed(), x, z, 10)) return Optional.empty(); // a Ragwing nests there
         // Off a satellite's arrival room, its arrival court and its waystones (the shrine would stamp over the Wayfinder stone).
         var sat = l.nearestSatellite((double) x / e, (double) z / e);
         if (Math.hypot(sat.x() * (double) e - x, sat.z() * (double) e - z) < EndOverhaulConfig.relaySatelliteClearance()) return Optional.empty();

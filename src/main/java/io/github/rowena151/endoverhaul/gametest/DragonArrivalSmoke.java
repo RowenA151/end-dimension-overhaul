@@ -5,10 +5,16 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
 import io.github.rowena151.endoverhaul.dragon.ClusterFights;
 import io.github.rowena151.endoverhaul.dragon.DragonCollision;
+import io.github.rowena151.endoverhaul.dragon.RagwingNest;
+import io.github.rowena151.endoverhaul.dragon.WildNest;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.registry.ModChorusWood;
 import io.github.rowena151.endoverhaul.skylayer.SkyGround;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
@@ -22,6 +28,39 @@ final class DragonArrivalSmoke {
         fly(end, ClusterFights.ensureDragon(end, l.cluster(0, 0), true), "the spawn cluster's dragon");
         fly(end, ClusterFights.ensureDragon(end, l.cluster(1, 0), true), "the next cluster's dragon");
         fly(end, ClusterFights.ensureWild(end, WildDragonGameTests.someWildNest(l), true), "a wild dragon");
+    }
+
+    /** The wild nests round the origin, as they lie on their land: a rim to be seen, a bare middle, a way in on foot, its urn. */
+    static void nests(ServerLevel end, ClusterLattice l) {
+        int e = l.settings().endScale(), seen = 0;
+        for (int i = 0; i < 25 && seen < 4; i++) {
+            for (var w : l.cluster(i % 5 - 2, i / 5 - 2).wild()) {
+                int x = w.centerX() * e, z = w.centerZ() * e;
+                for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) end.getChunk((x >> 4) + cx, (z >> 4) + cz);
+                BlockPos o = WildNest.lay(end, x, z);
+                SmokeTest.require(o != null, "no ground for the wild nest at " + x + "," + z);
+                RagwingNest.Plan plan = WildNest.plan(end.getSeed(), x, z);
+                int rim = 0, laid = 0, urns = 0;
+                for (var c : plan.cells()) {
+                    var kind = c.kind();
+                    if (kind != RagwingNest.Kind.BOUGH && kind != RagwingNest.Kind.BONE) continue;
+                    rim++;
+                }
+                for (BlockPos p : BlockPos.betweenClosed(o.offset(-18, -5, -18), o.offset(18, 14, 18))) // it leans with the land, so not cell by cell
+                    if (end.getBlockState(p).is(Blocks.BONE_BLOCK) || end.getBlockState(p).is(ModChorusWood.CHORUS_WOOD.get())) laid++;
+                SmokeTest.require(laid > rim * 0.8, "only " + laid + " of the " + rim + " blocks of the nest's rim lie at " + o);
+                int r = EndOverhaulConfig.wildNestRadius();
+                for (BlockPos p : BlockPos.betweenClosed(o.offset(-r, -4, -r), o.offset(r, 5, r))) {
+                    if (end.getBlockEntity(p) instanceof RandomizableContainer urn && WildNest.URN_LOOT.equals(urn.getLootTable())) urns++;
+                }
+                SmokeTest.require(urns == 1, urns + " urns of plunder in the nest at " + o);
+                for (int dx = -2; dx <= 2; dx++)
+                    for (int dz = -2; dz <= 2; dz++) SmokeTest.require(end.getBlockState(o.offset(dx, 2, dz)).isAir(), "in the middle of the nest at " + o + " stands " + end.getBlockState(o.offset(dx, 2, dz)) + " (" + end.getBiome(o).unwrapKey().orElse(null) + ")");
+                EndOverhaul.LOGGER.info("SMOKE ragwing nest at {}: {} of {} rim blocks", o, laid, rim);
+                seen++;
+            }
+        }
+        SmokeTest.require(seen > 0, "no wild nest near the origin");
     }
 
     private static void fly(ServerLevel end, ClusterDragon d, String name) {
@@ -97,6 +136,8 @@ final class DragonArrivalSmoke {
             step(d);
             if (d.getPhaseManager().getCurrentPhase().isSitting()) {
                 SmokeTest.require(d.position().distanceTo(o.getBottomCenter()) < 1.5, name + " sat down at " + d.position() + ", not on its perch " + o);
+                for (int k = 0; k < 60 && d.getPhaseManager().getCurrentPhase().isSitting(); k++) step(d); // its nest does not push it off
+                SmokeTest.require(!d.getPhaseManager().getCurrentPhase().isSitting() || d.position().distanceTo(o.getBottomCenter()) < 1.5, name + " was pushed off its perch " + o + " to " + d.position());
                 return t;
             }
             double out = Math.hypot(d.getX() - o.getX() - 0.5, d.getZ() - o.getZ() - 0.5);
