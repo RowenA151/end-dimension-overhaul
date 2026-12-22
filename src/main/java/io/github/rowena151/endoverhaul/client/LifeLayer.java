@@ -29,6 +29,8 @@ public final class LifeLayer {
 
     public static <T extends GeoAnimatable> void apply(GeoModel<T> model, T animatable, long instanceId, AnimationState<T> state, String name) {
         if (!(animatable instanceof Entity e)) return;
+        io.github.rowena151.endoverhaul.sound.MotionSounds.pose(e, (bone, axis) -> model.getBone(bone)
+                .map(b -> (axis == 0 ? b.getRotX() : b.getRotZ()) * Mth.RAD_TO_DEG).orElse(Float.NaN));
         LifeProfile profile = Lives.get(name);
         if (profile == null) return;
         boolean on = EndOverhaulConfig.animLife();
