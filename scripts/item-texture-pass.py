@@ -70,6 +70,13 @@ ICONS = {
         '.gCcgsks.gWCg...', '..gg..kssgCcg...', '......ks..gg....', '..gg...ks.......', '.gWCgsskss.gg...',
         '.gCcg...ksgWCg..', '..gg....ksgCcg..', '......gg.ks.g...', '.....gWCgks.....', '.....gCcg.k.....', '......gg........'],
         {'k': '0e2a3a', 's': '1a5a62', 'g': '1f8c8c', 'C': '3fe6d2', 'c': '2bb0a8', 'W': 'dffffa'}),
+    # the Drifter itself: glass plates down its back, lilac head, lures standing up behind
+    'void_drifter_bucket': (0, [
+        '...W..W.........', '...t..t.W.......', '....t.t.t.HH....', '...TTTTTTHhhh...', '..eTggTggThkhh..', '..eTggTggThhhhe.',
+        '..eeettttttpeee.', '..eLMeectceeDGe.', '..eLLLLMcGDDGe..', '..eLWLLMcGDDMe..', '..eMLWLMMGDDMe..', '..eDLWLMcGDDGe..',
+        '...eLLLMMGDGe...', '...eMLLMGGDGe...', '....eMLMGDGe....', '.....eeeeee.....'],
+        {'W': 'ffffff', 't': '2bb0a8', 'T': '6ff0e0', 'g': '1f6f78', 'H': 'e6dcf4', 'h': 'b9aad6', 'p': '8a7bb4', 'k': '0b0716',
+         'c': '1c7a80', 'e': '353535', 'L': 'd8d8d8', 'M': 'a8a8a8', 'G': '969696', 'D': '727272'}),
 }
 
 WINGS = ['....OOO..OOO....', '..OOssOOOOssOO..', '.OsstmOOOOmtssO.', '.OstmmsOOsmmtsO.', 'OstmmstOOtsmmtsO',
