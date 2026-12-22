@@ -409,44 +409,6 @@ W.SC.dragon_deck = () => {
   const S = pickScene(s, defs, 'full', 4); S.labels[0].hud = true; return S;
 };
 
-// ---------- domains: breath clouds settling ----------
-W.SC.dragon_clouds = () => {
-  const s = new TH.Scene(); lights(s,.75,.85); atmos(s,{R:30, y0:-2, h:20, seed:74});
-  const vb = new VB(); isle(vb,0,0,0,14,75,{p:.93, skip:(x,z,d) => d < 9}); vb.build(s);
-  for (const [x,z] of [[-10,4],[7,-9],[10,7],[-6,-10]]) W.chorusPlant(s, x, .5, z, .35);
-  const pl = person(); s.add(pl);
-  const cap = ring(s, 8, '#ffd27a', .6, .6);
-  const ps = puffs(s, 18, '#a04fd0', .55, 1.8);
-  const bot = itemModel('breath', .06); s.add(bot);
-  const st = ps.map(() => ({on:false, age:0, p:V3()}));
-  let acc = 0, bottles = 0;
-  const run = (o) => (t,T,L,dt) => {
-    const per = o.per, life = 4;   // one in-game interval per second of film; a cloud hangs 1,200 ticks = 4 intervals
-    acc += dt;
-    const pp = o.walk ? V3(Math.cos(T*.4)*6, .5, Math.sin(T*.4)*6) : V3(0,.5,0);
-    pl.position.copy(pp); pl.userData.walk(T, !!o.walk); pl.rotation.y = o.walk ? -T*.4 : T*.1;
-    cap.position.set(pp.x, 0, pp.z);
-    while (acc > 1/per){ acc -= 1/per;
-      const near = st.filter(c => c.on && c.p.distanceTo(pp) < 8).length;
-      if (near < o.cap && Math.random() < o.chance){ const c = st.find(c => !c.on); if (c){ const a = Math.random()*PI*2, d = 1 + Math.random()*6; c.on = true; c.age = 0; c.p.set(pp.x + Math.cos(a)*d, 1.6 + Math.random()*1.4, pp.z + Math.sin(a)*d); } } }
-    st.forEach((c,i) => { const m = ps[i]; if (c.on){ c.age += dt; if (c.age > life) c.on = false;
-        if (o.walk && c.on && c.p.distanceTo(pp.clone().setY(c.p.y)) < 1.6){ c.on = false; bottles++; } }
-      m.visible = c.on; if (c.on){ m.position.copy(c.p); m.position.y += Math.sin(T + i)*.15; m.material.opacity = .55*Math.min(1, c.age*2, (life - c.age)*1.5); m.rotation.y = T*.2 + i; } });
-    bot.visible = !!o.walk; bot.position.copy(pp).add(V3(.5,2.2,.2)); bot.rotation.y = T*2;
-    const near = st.filter(c => c.on).length;
-    lab(L,0,o.msg,0,0,0); L[0].hud = true;
-    lab(L,1, o.walk ? `Bottles filled: ${bottles}` : `Clouds hanging: ${near} · cap ${o.cap} within 32 blocks`, pp.x, 3.6, pp.z);
-    lab(L,2,'32 blocks', pp.x + 8, 1, pp.z);
-  };
-  const defs = {
-    edge:{name:'Domain edge', cam:{t:V3(0,2,0), d:44, el:.62}, build(){}, upd:run({per:1, chance:.4, cap:4, msg:'Domain edge · a 40% chance every 15 s · cap 4 · each hangs a minute'})},
-    eyrie:{name:'Near the Eyrie', cam:{t:V3(0,2,0), d:44, el:.62}, build(){}, upd:run({per:1, chance:.6, cap:4, msg:'At the Eyrie · 1.5× the chance: 60% every 15 s'})},
-    roost:{name:'In the Roost', cam:{t:V3(0,2,0), d:44, el:.62}, build(){}, upd:run({per:4, chance:.6, cap:16, msg:'The Roost · 4× as often, 4× as many: thick enough to bottle by walking'})},
-    bottle:{name:'Bottling', cam:{t:V3(0,2,0), d:38, el:.55}, build(){}, upd:run({per:4, chance:.6, cap:16, walk:1, msg:'A glass bottle fills from a cloud as from the dragon’s own breath'})}
-  };
-  const S = pickScene(s, defs, 'edge', 3); S.labels[0].hud = true; return S;
-};
-
 // ---------- domains: Endermen and the stare ----------
 W.SC.dragon_stare = () => {
   const s = new TH.Scene(); lights(s,.72,.85); atmos(s,{R:24, y0:-2, h:18, seed:76});
@@ -662,7 +624,6 @@ W.SC.dragon_patrol = () => {
       [0,'With players in its domain and nobody in its Roost, every 3 to 6 minutes the dragon flies a patrol.'],
       [2,'It plans a loop of 8 waypoints, 120 to 200 blocks out round its perch, each 28 blocks above the ground beneath it.'],
       [8,'Any waypoint past the edge is pulled in to 24 blocks inside it. The dragon never leaves its own domain.'],
-      [11,'As it flies it trails breath: every 80 ticks a 35% chance of a cloud, unless three already hang close by.'],
       [tr - 2,'Over a chunk that lost its Chain Post, within 32 blocks, it dips and sets the post back in person.'],
       [tr + 3,'It banks into the turns between waypoints; a loop that hasn’t come round in 4 minutes gives up and goes home.'],
       [T1 - 1,'Home: a last leg to its outer ring, and it takes up its circle over the Eyrie again.']],

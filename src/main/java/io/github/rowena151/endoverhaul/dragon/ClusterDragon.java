@@ -1,7 +1,6 @@
 package io.github.rowena151.endoverhaul.dragon;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
-import io.github.rowena151.endoverhaul.domain.Breath;
 import io.github.rowena151.endoverhaul.domain.Domains;
 import io.github.rowena151.endoverhaul.domain.PostReplant;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
@@ -765,7 +764,6 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             if (tickCount % 20 == 0 && !replantedWithin(EndOverhaulConfig.dragonReplantInterval())
                     && server.getGameTime() - replantTriedAt >= EndOverhaulConfig.dragonReplantRetry() && replantBelow(server) == null)
                 replantTriedAt = server.getGameTime(); // nothing to replant here: it looks again a while later
-            if (tickCount % EndOverhaulConfig.breathTrailInterval() == 0 && getRandom().nextDouble() < EndOverhaulConfig.breathTrailChance()) trailBreath(server);
         }
         perchCycle();
     }
@@ -1485,25 +1483,6 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         }
         end.playSound(null, post, net.minecraft.sounds.SoundEvents.ANVIL_PLACE, net.minecraft.sounds.SoundSource.HOSTILE, 0.6F, 0.5F);
         end.playSound(null, post, net.minecraft.sounds.SoundEvents.CHAIN_PLACE, net.minecraft.sounds.SoundSource.HOSTILE, 1.2F, 0.5F);
-    }
-
-    /**
-     * Its routes thicken with breath (docs/05): flying over its own living domain it leaves a breath cloud on the
-     * ground behind it, unless {@code dragon.breathTrailMaxNearby} already hang within {@code dragon.breathTrailRadius}.
-     */
-    @org.jetbrains.annotations.Nullable
-    public net.minecraft.world.entity.AreaEffectCloud trailBreath(ServerLevel end) {
-        if (getPhaseManager().getCurrentPhase().isSitting() || windupLeft > 0) return null;
-        var c = Domains.activeAt(end, getX(), getZ());
-        if (c == null || c.key() != domainKey()) return null;
-        Vec3 v = getDeltaMovement();
-        double h = Math.sqrt(v.x * v.x + v.z * v.z);
-        double x = getX(), z = getZ();
-        if (h > 1.0E-3) {
-            x -= v.x / h * 10.0;
-            z -= v.z / h * 10.0;
-        }
-        return Breath.trail(end, Mth.floor(x), Mth.floor(z), EndOverhaulConfig.breathTrailRadius(), EndOverhaulConfig.breathTrailMaxNearby());
     }
 
     /** Flying over the Roost, the dragon trails XP: standing in the most dangerous part of the domain is paid for. */

@@ -21,7 +21,6 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.component.CustomData;
@@ -352,15 +351,11 @@ public class ChorusHiveBlockEntity extends BlockEntity {
             }
         }
         if ((now + pos.asLong()) % 40 == 0) {
-            // A breath cloud drifting over the hive.
+            // A Breath Grazer or a breath cloud drifting over the hive.
             int boost = EndOverhaulConfig.crawlerBoostTicks();
-            if (boost > 0) for (AreaEffectCloud c : Breath.nearby(sl, pos, 6)) {
-                double dx = c.getX() - (pos.getX() + 0.5), dz = c.getZ() - (pos.getZ() + 0.5);
-                if (dx * dx + dz * dz <= (c.getRadius() + 1.5) * (c.getRadius() + 1.5)) {
-                    hive.boostUntil = now + boost;
-                    changed = true;
-                    break;
-                }
+            if (boost > 0 && Breath.breathed(sl, pos, 4)) {
+                hive.boostUntil = now + boost;
+                changed = true;
             }
             // One of the First close by: the Crawlers abandon it.
             int fr = EndOverhaulConfig.crawlerFirstRange();
