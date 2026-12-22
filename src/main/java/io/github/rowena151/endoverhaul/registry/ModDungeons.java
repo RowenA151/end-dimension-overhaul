@@ -37,6 +37,7 @@ public final class ModDungeons {
                     .lightLevel(s -> switch (s.getValue(TrialCoreBlock.STATE)) {
                         case ACTIVE -> 15;
                         case IDLE -> 9;
+                        case CLEARED -> 10;
                         case COOLING -> 3;
                     })));
     public static final DeferredBlock<TrialVaultBlock> TRIAL_VAULT = BLOCKS.register("trial_vault",
