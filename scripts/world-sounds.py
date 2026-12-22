@@ -458,6 +458,30 @@ def _(R, v):  # lub, dub
 # ---- things and places -----------------------------------------
 # What the End's devices, gates, wells and items do. Loudness as vanilla's own: a chime or a click -20, a gate -14.
 
+def knock(name, i, secs, pitch):
+    """The i-th separate knock of a recording, untouched: taking the hiss out, as sound_samples.hit does, turns a dry
+    knock wet."""
+    at = sound_samples.onsets(name)
+    x = raw(name)[max(0, n_of(at[i % len(at)]) - 64) :][: n_of(secs * pitch)]
+    if pitch > 1:
+        x = lowpass(x, 0.45 * SR / pitch)
+    x = np.interp(np.arange(0, len(x) - 1, pitch), np.arange(len(x)), x)
+    fall = min(len(x) // 2, n_of(0.08))
+    x[:48] *= np.linspace(0, 1, 48)
+    x[-fall:] *= np.linspace(1, 0, fall) ** 1.5
+    return x / (np.abs(x).max() + 1e-9)
+
+
+def scatter(R, name, count, gap, secs, pitch):
+    """Several knocks one after the other, never quite even and slowing."""
+    parts, t = [], 0.0
+    for _ in range(count):
+        parts.append((knock(name, int(R.integers(1000)), secs, pitch * R.uniform(0.92, 1.08)), t, R.uniform(0.5, 1)))
+        t += gap * R.uniform(0.65, 1.35)
+        gap *= 1.15
+    return mix(*parts)
+
+
 def ring(R, notes, secs=1.4, wet=0.5, dark=6000):
     """Notes over one another, each as (recording, pitch, delay, gain), ringing on in a small stone room."""
     return space(R, mix(*[(rec(n, 0.0, 2.2 * p, p, fade=(0.002, 1.2)), t, g) for n, p, t, g in notes]), secs, wet, dark)
@@ -663,7 +687,7 @@ def _(R, v):
 
 @sound("rift.crack", -10, 2, "A Rift Gate cracks")
 def _(R, v):
-    return mix((hit("stones_c", v, 0.5, 0.6), 0, 0.9), (rec("window_break", 0, 1.4, 0.5), 0.02, 0.7), (rec("bowl_hit", 0, 1.6, 0.4), 0, 0.5), (hits(R, "rocks", 7, 0.1, 0.2, 0.7), 0.3, 0.4))
+    return mix((knock("stump_hit", 0, 0.5, 0.45), 0, 0.9), (rec("window_break", 0, 1.4, 0.5), 0.02, 0.7), (rec("bowl_hit", 0, 1.6, 0.4), 0, 0.5), (scatter(R, "rock_bag", 7, 0.1, 0.2, 0.8), 0.3, 0.4))
 
 
 @sound("rift.unchain", -12, 1, "A Rift Gate's chains fall")
@@ -886,12 +910,12 @@ def _(R, v):
 
 @sound("block.hazard.crumble", -16, 3, "Stone comes loose overhead")
 def _(R, v):
-    return mix((rec("rock_scrape", 0.3, 0.7, 0.6), 0, 0.6), (hits(R, "rocks", 8, 0.07, 0.16, 0.8), 0.1, 0.7))
+    return mix((rec("rock_scrape", 0.3, 0.7, 0.6), 0, 0.6), (scatter(R, "rock_bag", 7, 0.07, 0.16, 0.9), 0.1, 0.7), (scatter(R, "stump_hit", 3, 0.16, 0.12, 0.9), 0.15, 0.4))
 
 
 @sound("block.hazard.slam", -11, 3, "Stone slams down")
 def _(R, v):
-    return mix((hit("stump_hit", 0, 0.5, 0.38 + 0.03 * v), 0, 1), (hit("stones_c", v, 0.4, 0.6), 0, 0.6), (hits(R, "rocks", 6, 0.06, 0.16, 0.7), 0.06, 0.4))
+    return mix((hit("stump_hit", 0, 0.5, 0.38 + 0.03 * v), 0, 1), (knock("step_cave", v, 0.4, 0.6), 0, 0.7), (knock("concrete_fist", v, 0.3, 0.6), 0, 0.4), (scatter(R, "rock_bag", 6, 0.06, 0.16, 0.8), 0.06, 0.3))
 
 
 @sound("block.hazard.gust", -14, 3, "A blast of air")
