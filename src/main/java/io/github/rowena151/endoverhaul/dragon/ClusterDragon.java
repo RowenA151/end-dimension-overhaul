@@ -2137,7 +2137,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
 
     @Override
     public void onFlap() {
-        if (level().isClientSide && !isSilent())
+        // drawn, its wings sound as they beat (sound/MotionSounds); this clock is for one behind you
+        if (level().isClientSide && !isSilent() && !io.github.rowena151.endoverhaul.sound.MotionSounds.drawn(this) && !getPhaseManager().getCurrentPhase().isSitting())
             level().playLocalSound(getX(), getY(), getZ(), io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_FLAP.get(), getSoundSource(), 5.0F, 0.9F + random.nextFloat() * 0.2F, false);
     }
 }

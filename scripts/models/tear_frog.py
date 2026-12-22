@@ -1,6 +1,6 @@
 """The Tear Frog (T11 remodel): a frog gone strange in the End. Bulbous and swollen rather than lean: a round body of
 dark glass with the void inside, a wide flat head with domed eyes, a great throat sac under the jaw and three soft sacs
-on its back that glow faintly, fat hind legs on broad feet. One model; three skins by where it hatched (violet, teal,
+on its back that glow faintly, fat hind legs on broad webbed feet. One model; three skins by where it hatched (violet, teal,
 grey). The eyes and the sacs' glow are on the glowmask.
 
 Clips: idle (breathing, sacs pulsing), look and sac_puff (idle moments), walk (a squat hop), leap, swim, croak (the
@@ -22,75 +22,151 @@ def build(pal):
     skin_c, sheen_c, belly_c, star_c, sac_c = pal
     m = Model('tear_frog', bounds=(1.2, 1, 0.4))
 
-    def void_fn(face, x, y, w, h, rng):
-        # the void seen through dark glass: a deep base, faint nebula, and a few stars
-        if rng.random() < 0.05:
-            return star_c
-        n = math.sin(x * 0.9 + y * 0.5) * 6 + rng.uniform(-5, 5)
-        c = belly_c if face == 'down' else skin_c
+    # Dark glass with the void inside: one ramp from the shadow under the belly to the shine along the top edges,
+    # shaded by height on the frog so stacked cubes read as one round body; faint bands of nebula, a few set stars.
+    sheen = (*sheen_c[:3], 255)
+    dark = tuple(v * 0.62 for v in skin_c[:3]) + (255,)
+    GLASS = [dark, skin_c, belly_c, mix(belly_c, sheen, 0.38), mix(belly_c, sheen, 0.72), mix(sheen, star_c, 0.35)]
+
+    def ramp(i):
+        i = max(0.0, min(4.999, round(i * 2) / 2))
+        return mix(GLASS[int(i)], GLASS[int(i) + 1], i % 1)
+
+    def glass(cy, h, lift=0.0, seed=0, stars=True):
+        def fn(face, x, y, w, hh, rng):
+            if face == 'down':
+                return ramp(0.3 + lift)
+            top = 0.9 + 1.9 * (cy + h / 2 - 1) / 7
+            if stars and w > 2 and hh > 2 and (x * 7 + y * 13 + seed * 5 + len(face) * 3) % 31 == 0 and 0 < x < w - 1:
+                return star_c if (x + seed) % 2 else mix(star_c, belly_c, 0.45)
+            band = 0.5 if math.sin(x * 0.8 + y * 0.6 + seed * 1.7 + len(face)) > 0.72 else 0.0
+            if face == 'up':
+                rim = 0.5 if w > 3 and (x in (0, w - 1) or y in (0, hh - 1)) else 0.0
+                return ramp(top + 0.5 + rim + band + lift)
+            i = 0.9 + 1.9 * (cy + h / 2 - (y + 0.5) * h / hh - 1) / 7 + band
+            if y == 0:
+                i += 1.0
+            elif y == hh - 1 and hh > 2:
+                i -= 0.5
+            if x in (0, w - 1) and w > 3:
+                i -= 0.5
+            return ramp(i + lift)
+        return Material(skin_c, fn=fn)
+
+    # A stretched membrane lit from inside: pale crown, thin veins, dusky where it meets the back.
+    sac_dark = mix(sac_c, skin_c, 0.55)
+
+    def sac_col(face, x, y, w, h, lo=0.0):
+        if face == 'down':
+            return sac_dark
         if face == 'up':
-            n += 6
-        return (c[0] + n, c[1] + n, c[2] + n * 1.4, 255)
+            r = max(abs(x - (w - 1) / 2) / max(1, w / 2), abs(y - (h - 1) / 2) / max(1, h / 2))
+            t = 1.0 - 0.45 * r
+        else:
+            t = 0.8 - 0.75 * y / max(1, h - 1) - (0.15 if x in (0, w - 1) and w > 2 else 0)
+        if (x * 2 + y * 3) % 7 == 3:
+            t -= 0.22  # a vein
+        t = max(0.0, min(1.0, t - lo))
+        return mix(sac_dark, sac_c, t / 0.7) if t < 0.7 else mix(sac_c, star_c, (t - 0.7) / 0.3 * 0.8)
 
-    def sac_fn(face, x, y, w, h, rng):
-        # a stretched membrane: pale veins over the void, brighter toward the middle
-        cx, cy = (w - 1) / 2, (h - 1) / 2
-        r = math.hypot((x - cx) / max(1, w / 2), (y - cy) / max(1, h / 2))
-        if rng.random() < 0.04:
-            return star_c
-        if (x * 3 + y * 5) % 7 == 0:
-            return mix(sac_c, star_c, 0.35)
-        return mix(sac_c, skin_c, min(1.0, r * 0.8))
+    def solid(c, glow=False):
+        return Material(c, fn=lambda f, x, y, w, h, r: c, glow=(*[int(v) for v in c[:3]], 255) if glow else None)
 
-    skin = Material(skin_c, fn=void_fn)
-    sheen = Material(sheen_c, var=10, edge=0, fn=lambda f, x, y, w, h, r: (*sheen_c[:3], 140) if (x + y) % 5 == 0 and f in ('up', 'north', 'west') else None)
-    sac = Material(sac_c, var=6, edge=0.15, fn=sac_fn, glow=(*sac_c[:3], 170))
-    throat = Material(mix(belly_c, sac_c, 0.55), var=6, edge=0.1, fn=sac_fn)
-    eye_dome = Material(mix(skin_c, sheen_c, 0.25), var=4, edge=0.2)
-    eye = Material(hexc('d27cff'), var=6, edge=0, glow=(210, 124, 255, 255))
-    mouth = Material(hexc('120818'), var=4, edge=0)
-    tongue = Material(hexc('8a3a9c'), var=10, edge=0)
+    sac = Material(sac_c, fn=lambda f, x, y, w, h, r: sac_col(f, x, y, w, h),
+                   glow_fn=lambda f, x, y, w, h: tuple(int(v) for v in sac_col(f, x, y, w, h)[:3]) + (170,))
+    throat = Material(sac_c, fn=lambda f, x, y, w, h, r: mix(sac_col(f, x, y, w, h, 0.25), belly_c, 0.45))
+    web = Material(sac_c, fn=lambda f, x, y, w, h, r: mix(belly_c, sac_c, 0.3 if f == 'up' else 0.12))
+    pad = Material(sac_c, fn=lambda f, x, y, w, h, r: mix(belly_c, sac_c, 0.62 if f == 'up' else 0.3))
+    lip = solid(mix(belly_c, sac_c, 0.42))
+    mouth = solid(hexc('0d0612'))
+    tongue = Material(hexc('8a3a9c'), var=0, fn=lambda f, x, y, w, h, r: hexc('a552b8') if f == 'up' else hexc('8a3a9c'))
+    eye = Material(hexc('d27cff'), fn=lambda f, x, y, w, h, r: hexc('e2a4ff') if y == 0 else hexc('b862ea'),
+                   glow_fn=lambda f, x, y, w, h: (226, 164, 255, 255) if y == 0 else (184, 98, 234, 255))
+    pupil = solid(hexc('1c0a26'))
+    glint = solid(hexc('ffffff'), True)
+
+    def gbox(b, c, size, lift=0.0, seed=0, stars=True, **kw):
+        b.box(c, size, glass(c[1], size[1], lift, seed, stars), **kw)
 
     root = m.bone('root')
     body = m.bone('body', root, pivot=(0, 4.5, 1))
-    # The swollen body: three overlapping boxes round it off like a ball of glass.
-    body.box((0, 5.0, 1.0), (7, 4.6, 8), skin)
-    body.box((0, 5.0, 1.0), (8, 3.4, 6.4), skin)
-    body.box((0, 5.3, 1.0), (5.6, 5.6, 6.6), skin)
-    body.box((0, 5.0, 1.0), (7, 4.6, 8), sheen, inflate=0.25)
+    # The swollen body: low wide cubes crossed by tall narrow ones, stepping down to a small round rump.
+    gbox(body, (0, 5.0, -0.4), (7.0, 4.4, 4.6), seed=1)
+    gbox(body, (0, 4.8, 0.9), (8.2, 3.2, 4.4), seed=2)
+    gbox(body, (0, 5.2, 0.8), (5.8, 5.8, 5.2), seed=3)
+    gbox(body, (0, 4.8, 3.4), (6.6, 3.8, 2.6), seed=4)
+    gbox(body, (0, 4.6, 4.9), (4.8, 2.8, 1.4), seed=5)
+    gbox(body, (0, 4.4, 5.8), (2.6, 1.6, 0.8), stars=False)
     belly = m.bone('belly', body, pivot=(0, 2.8, 1))
-    belly.box((0, 2.75, 1.2), (6, 1.3, 6), skin)  # a sagging belly
-    # Three sacs on the back: two big ones over the hips, a small one between the shoulders.
-    for nm, sx, sz, size in (('sac_left', 1, 2.6, (4.0, 3.0, 4.2)), ('sac_right', -1, 2.6, (4.0, 3.0, 4.2)), ('sac_mid', 0, -1.6, (2.8, 2.2, 2.8))):
-        b = m.bone(nm, body, pivot=(1.9 * sx, 7.6, sz))
-        b.box((1.9 * sx, 8.2, sz), size, sac)
+    gbox(belly, (0, 2.6, 1.0), (6.4, 1.3, 5.2), lift=0.2, seed=6)  # a sagging belly
+    gbox(belly, (0, 2.25, 1.0), (4.6, 1.0, 6.4), lift=0.2, seed=7)
+    # Three sacs on the back: two big ones over the hips, a small one between the shoulders; each a blob of three
+    # crossed cubes, set apart from its neighbours and leaning outward.
+    for nm, sx, sz, k in (('sac_left', 1, 2.6, 1.0), ('sac_right', -1, 2.6, 1.0), ('sac_mid', 0, -1.6, 0.74)):
+        b = m.bone(nm, body, pivot=(1.9 * sx, 7.6 if sx else 7.9, sz))
+        cx, cy = 2.05 * sx, 8.1
+        kw = dict(rotation=(-6, 0, -14 * sx), pivot=(cx, 7.4, sz))
+        b.box((cx, cy, sz), (3.5 * k, 2.2 * k, 3.5 * k), sac, **kw)
+        b.box((cx, cy + 0.1 * k, sz), (2.5 * k, 3.4 * k, 2.5 * k), sac, **kw)
+        b.box((cx, cy - 0.1 * k, sz), (2.6 * k, 1.7 * k, 4.4 * k), sac, **kw)
 
     head = m.bone('head', body, pivot=(0, 5.6, -3.0))
-    head.box((0, 6.0, -5.4), (6, 2.6, 4.8), skin)
-    head.box((0, 6.0, -5.4), (6, 2.6, 4.8), sheen, inflate=0.2)
+    gbox(head, (0, 6.05, -4.6), (6.6, 2.4, 4.6), seed=8, stars=False)  # skull
+    gbox(head, (0, 5.9, -7.0), (5.2, 2.0, 1.4), seed=9, stars=False)  # a blunt snout
+    gbox(head, (0, 7.2, -4.9), (3.0, 0.6, 3.4), lift=0.2, stars=False)  # the ridge between the eyes
+    # The wide mouth: a dark line right round the muzzle over a pale lower lip, turned up at the corners.
+    head.box((0, 4.94, -4.7), (6.7, 0.32, 4.3), mouth)
+    head.box((0, 4.94, -7.0), (5.3, 0.26, 1.5), mouth)
+    for sx in (1, -1):
+        head.box((sx * 3.32, 5.25, -3.6), (0.12, 0.4, 0.9), mouth)
+        head.box((sx * 0.8, 6.55, -7.72), (0.4, 0.35, 0.1), mouth)    # nostrils
     for nm, sx in (('eye_left', 1), ('eye_right', -1)):
         e = m.bone(nm, head, pivot=(2.2 * sx, 7.4, -4.6))
-        e.box((2.2 * sx, 7.9, -4.6), (2.2, 1.8, 2.2), eye_dome)
-        e.box((2.2 * sx, 8.1, -5.75), (1.2, 0.9, 0.2), eye)
-        e.box((3.35 * sx, 8.1, -4.6), (0.2, 0.9, 1.2), eye)
+        gbox(e, (2.35 * sx, 7.75, -4.6), (2.4, 1.9, 2.4), stars=False)
+        gbox(e, (2.35 * sx, 8.65, -4.6), (1.7, 0.6, 1.7), lift=0.3, stars=False)
+        e.box((2.5 * sx, 7.95, -5.75), (1.5, 1.1, 0.24), eye)
+        e.box((3.5 * sx, 7.95, -4.75), (0.24, 1.1, 1.7), eye)
+        e.box((2.6 * sx, 7.85, -5.88), (0.9, 0.42, 0.08), pupil)       # a frog's level pupil
+        e.box((3.63 * sx, 7.85, -4.75), (0.08, 0.42, 1.0), pupil)
+        e.box((2.1 * sx, 8.25, -5.9), (0.32, 0.32, 0.08), glint)
+        e.box((3.64 * sx, 8.25, -5.2), (0.08, 0.32, 0.32), glint)
     jaw = m.bone('jaw', head, pivot=(0, 4.9, -3.2))
-    jaw.box((0, 4.4, -5.4), (5.8, 1.0, 4.6), skin)
-    jaw.box((0, 4.95, -5.4), (5.0, 0.2, 4.0), mouth)
-    tg = m.bone('tongue', jaw, pivot=(0, 4.9, -7.6))
-    tg.box((0, 4.9, -8.0), (0.9, 0.45, 1), tongue)
+    jaw.box((0, 4.6, -4.7), (6.6, 0.4, 4.4), lip)
+    jaw.box((0, 4.6, -7.0), (5.2, 0.34, 1.4), lip)
+    gbox(jaw, (0, 4.15, -5.15), (5.8, 0.7, 4.2), lift=0.3, stars=False)
+    jaw.box((0, 4.78, -5.2), (4.9, 0.16, 4.4), mouth)               # its dark inside, seen when it gapes
+    tg = m.bone('tongue', jaw, pivot=(0, 4.9, -6.5))
+    tg.box((0, 4.9, -7.0), (1.1, 0.3, 1), tongue)
     th = m.bone('throat', jaw, pivot=(0, 3.9, -4.6))
-    th.box((0, 3.4, -4.6), (4.2, 1.6, 3.6), throat)
+    th.box((0, 3.4, -4.7), (4.4, 1.2, 3.2), throat)
+    th.box((0, 3.15, -4.7), (3.2, 1.6, 3.9), throat)
+
+    def webbed(b, x, z, sx, size, length, spread):
+        """A broad foot: a sole, three toes fanned out with round pads at their tips, webbing stretched between."""
+        gbox(b, (x, 0.4, z), size, lift=0.4, stars=False)
+        zf = z - size[2] / 2 + 0.2
+        for k in (-1, 0, 1):
+            ln = length * (1.0 if k == 0 else 0.86)
+            kw = dict(rotation=(0, k * -spread * 1.0, 0), pivot=(x, 0.3, zf + 0.5))
+            tx = x + k * 0.35
+            gbox(b, (tx, 0.32, zf - ln / 2), (0.62, 0.56, ln), lift=0.8, stars=False, **kw)
+            b.box((tx, 0.3, zf - ln - 0.1), (0.92, 0.6, 0.8), pad, **kw)
+        b.box((x, 0.2, zf - length * 0.42), (size[0] * 1.1, 0.24, length * 0.85), web)
 
     for nm, sx in (('right', -1), ('left', 1)):
         fl = m.bone(f'arm_{nm}', body, pivot=(2.8 * sx, 3.6, -2.4))
-        fl.box((3.0 * sx, 2.2, -2.6), (1.4, 2.8, 1.4), skin)
-        fl.box((3.3 * sx, 0.3, -3.2), (2.6, 0.6, 2.4), skin)
+        gbox(fl, (3.0 * sx, 2.9, -2.4), (1.8, 2.0, 2.0), seed=11, stars=False)
+        gbox(fl, (3.15 * sx, 1.4, -2.7), (1.3, 1.6, 1.3), stars=False)
+        hd = m.bone(f'hand_{nm}', fl, pivot=(3.15 * sx, 0.9, -2.7))
+        webbed(hd, 3.3 * sx, -3.0, sx, (1.8, 0.7, 1.5), 1.5, 26)
         th_ = m.bone(f'thigh_{nm}', body, pivot=(3.2 * sx, 4.2, 3.4))
-        th_.box((3.9 * sx, 3.6, 3.2), (2.4, 2.8, 4.4), skin)
+        gbox(th_, (3.9 * sx, 3.5, 3.3), (2.2, 3.0, 3.2), lift=0.2, seed=12)
+        gbox(th_, (3.95 * sx, 3.35, 3.2), (2.5, 2.0, 4.4), lift=0.2, seed=13)
         sh = m.bone(f'shin_{nm}', th_, pivot=(4.1 * sx, 2.6, 5.0))
-        sh.box((4.3 * sx, 1.6, 2.8), (1.4, 1.4, 4.6), skin)
+        gbox(sh, (4.3 * sx, 1.8, 4.0), (1.7, 1.6, 2.2), stars=False)
+        gbox(sh, (4.3 * sx, 1.4, 1.9), (1.3, 1.2, 2.8), stars=False)
         ft = m.bone(f'foot_{nm}', sh, pivot=(4.3 * sx, 0.9, 0.6))
-        ft.box((4.5 * sx, 0.3, -0.2), (3.0, 0.6, 2.8), skin)
+        webbed(ft, 4.5 * sx, 0.8, sx, (2.0, 0.8, 1.7), 1.6, 26)
 
     # ---------- animations ----------
     a = m.anim('idle', 4)  # breathing: the body swells and settles, the sacs pulse slowly, out of step
