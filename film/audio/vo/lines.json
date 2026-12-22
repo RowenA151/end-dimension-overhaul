@@ -453,7 +453,7 @@
  "l01_4": [
   [
    0.08,
-   5.28,
+   5.08,
    "The one poured after us stands over there."
   ]
  ],
@@ -502,7 +502,7 @@
  "l02_3": [
   [
    0.08,
-   2.28,
+   1.58,
    "Nine."
   ]
  ],
@@ -674,76 +674,6 @@
    "We come down here and count them."
   ]
  ],
- "l05_0": [
-  [
-   0.08,
-   3.82,
-   "The stones do not move now."
-  ]
- ],
- "l05_1": [
-  [
-   0.08,
-   3.33,
-   "Our hands do not open."
-  ]
- ],
- "l05_2": [
-  [
-   0.08,
-   4.99,
-   "It is looser higher up. So we build up."
-  ]
- ],
- "l05_3": [
-  [
-   0.08,
-   5.18,
-   "The ones that stop carry for the dragons."
-  ]
- ],
- "l05_4": [
-  [
-   0.08,
-   5.58,
-   "This one is a gatherer. It has no basket now."
-  ]
- ],
- "l05_5": [
-  [
-   0.08,
-   2.94,
-   "Do not look at it."
-  ]
- ],
- "l05_6": [
-  [
-   0.08,
-   4.11,
-   "These do not leave the towers."
-  ]
- ],
- "l05_7": [
-  [
-   0.08,
-   4.99,
-   "Three of us go down through your floor."
-  ]
- ],
- "l05_8": [
-  [
-   0.08,
-   3.52,
-   "They stand a door there."
-  ]
- ],
- "l05_9": [
-  [
-   0.08,
-   4.7,
-   "We call through it. We hear nothing."
-  ]
- ],
  "l06_0": [
   [
    0.08,
@@ -812,6 +742,83 @@
    0.08,
    2.28,
    "Ten."
+  ]
+ ],
+ "l05_0": [
+  [
+   0.08,
+   3.82,
+   "The stones do not move now."
+  ]
+ ],
+ "l05_1": [
+  [
+   0.08,
+   3.33,
+   "Our hands do not open."
+  ]
+ ],
+ "l05_2": [
+  [
+   0.08,
+   4.99,
+   "It is looser higher up. So we build up."
+  ]
+ ],
+ "l05_3": [
+  [
+   0.08,
+   5.18,
+   "The ones that stop carry for the dragons."
+  ]
+ ],
+ "l05_4": [
+  [
+   0.08,
+   3.42,
+   "This one is a gatherer."
+  ]
+ ],
+ "l05_5": [
+  [
+   0.08,
+   3.23,
+   "It has no basket now."
+  ]
+ ],
+ "l05_6": [
+  [
+   0.08,
+   2.94,
+   "Do not look at it."
+  ]
+ ],
+ "l05_7": [
+  [
+   0.08,
+   4.11,
+   "These do not leave the towers."
+  ]
+ ],
+ "l05_8": [
+  [
+   0.08,
+   4.99,
+   "Three of us go down through your floor."
+  ]
+ ],
+ "l05_9": [
+  [
+   0.08,
+   3.52,
+   "They stand a door there."
+  ]
+ ],
+ "l05_10": [
+  [
+   0.08,
+   4.7,
+   "We call through it. We hear nothing."
   ]
  ]
 }
