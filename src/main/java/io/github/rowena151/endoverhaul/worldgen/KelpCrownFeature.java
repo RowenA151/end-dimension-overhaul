@@ -138,7 +138,7 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
      */
     private static boolean fringe(WorldGenLevel level, long seed, int x, int z) {
         double in = clump(seed, x, z);
-        if (in <= 0) return false;
+        if (in <= 0 || underSky(level, x, z)) return false;
         int here = top(level, x, z), rim = Integer.MIN_VALUE, low = Integer.MAX_VALUE;
         BlockPos from = null;
         for (Direction d : Direction.Plane.HORIZONTAL) {
@@ -153,7 +153,8 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
         // In the thick of a clump the corners between two faces fill too, so it hangs as one mass and not a row of strands.
         if (rim - here < drop && in > 0.3) for (int c = 0; c < 4; c++) {
             int cx = x + (c & 1) * 2 - 1, cz = z + (c & 2) - 1, y = top(level, cx, cz);
-            if (y - here >= drop && y > rim) {
+            // only beside a face that is in the clump too, or it would touch the rim by an edge and nothing else
+            if (y - here >= drop && y > rim && (clump(seed, cx, z) > 0 || clump(seed, x, cz) > 0)) {
                 rim = y;
                 from = new BlockPos(cx, y, cz);
             }
@@ -173,9 +174,22 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
         return true;
     }
 
-    /** The frozen world-gen height of a column's top block, below the sky islands. */
+    /**
+     * Whether a sky island stands over any column the fringe reads from (x, z). Its ground could only be found by scanning live
+     * blocks: the kelp just grown would read as a new rim and creep out over the void, and a neighbour chunk would read
+     * differently once decorated. So the fringe leaves those columns alone.
+     */
+    private static boolean underSky(WorldGenLevel level, int x, int z) {
+        int ceiling = io.github.rowena151.endoverhaul.config.SkyConfig.groundCeiling() + 1;
+        for (int dx = -2; dx <= 2; dx++)
+            for (int dz = -2; dz <= 2; dz++)
+                if ((dx == 0 || dz == 0 || Math.abs(dx) + Math.abs(dz) == 2) && level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x + dx, z + dz) > ceiling) return true;
+        return false;
+    }
+
+    /** The frozen world-gen height of a column's top block (no sky island over it: {@link #underSky}). */
     private static int top(WorldGenLevel level, int x, int z) {
-        return SkyGround.height(level, Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
+        return level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
     }
 
     /** The mat grown out at {@code at}, its skirt and the strand under it, {@code in} (0 to 1) of the way into a clump. Returns the blocks placed. Public for game tests. */
