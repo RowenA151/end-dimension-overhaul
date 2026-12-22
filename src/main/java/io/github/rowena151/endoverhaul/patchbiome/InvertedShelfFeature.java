@@ -210,7 +210,7 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
                     if (st.isAir() || !level.isEmptyBlock(m.set(p[0], y - 1, p[1]))) continue;
                     if (!st.isFaceSturdy(level, m.set(p[0], y, p[1]), Direction.DOWN)) break; // a chandelier's tip or a vine is here already
                     BlockPos at = new BlockPos(p[0], y - 1, p[1]);
-                    if (StrayDoors.pulls(l, at.getX(), at.getY(), at.getZ())) break;
+                    if (StrayDoors.pulls(l, at.getX(), at.getY(), at.getZ(), false)) break;
                     level.setBlock(at, upfall(), Block.UPDATE_CLIENTS);
                     stubs(level, r, at);
                     io.github.rowena151.endoverhaul.gravity.UpfallVeins.grow(level, at, Direction.DOWN,
@@ -373,7 +373,7 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
         if (k == 0) return 0;
         BlockPos end = new BlockPos(x, rock - k, z);
         if (vine) hang(level, r, end, 32, g.ageMin(), g.ageMax(), Math.max(g.berries(), 0.15));
-        else if (tip && level.isEmptyBlock(end.below()) && !StrayDoors.pulls(EndLattice.forSeed(level.getSeed()), x, end.getY() - 1, z)) level.setBlock(end.below(), upfall(), Block.UPDATE_CLIENTS);
+        else if (tip && level.isEmptyBlock(end.below()) && !StrayDoors.pulls(EndLattice.forSeed(level.getSeed()), x, end.getY() - 1, z, true)) level.setBlock(end.below(), upfall(), Block.UPDATE_CLIENTS);
         return k;
     }
 

@@ -97,10 +97,10 @@ public final class StrayDoors {
      * Whether an Upfall Cluster hung at (x, y, z) could take hold of someone on the last steps to a doorway below it: they
      * would fall up past it. World gen hangs none there.
      */
-    public static boolean pulls(io.github.rowena151.endoverhaul.lattice.ClusterLattice l, int x, int y, int z) {
+    public static boolean pulls(io.github.rowena151.endoverhaul.lattice.ClusterLattice l, int x, int y, int z, boolean prism) {
         if (!StrayHallConfig.on()) return false;
         CaveSites sites = io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.sites(l);
-        double wide = GravityConfig.grownWidth() + STEPS, deep = GravityConfig.grownLength() + OVERHEAD, up = GravityConfig.ceilingReach() + OVERHEAD;
+        double wide = GravityConfig.grownWidth(prism) + STEPS, deep = GravityConfig.grownLength(prism) + OVERHEAD, up = GravityConfig.ceilingReach() + OVERHEAD;
         for (int k = 0; k < sites.kinds().size(); k++) {
             CaveSites.Kind kind = sites.kinds().get(k);
             int reach = (int) Math.ceil(kind.reach() * 1.3 + 8 + wide), cell = kind.cell();

@@ -117,7 +117,7 @@ final class StrayHallSmoke {
             }
         for (int out = 1; out <= 3; out++) if (!end.getBlockState(foot.relative(face, out).below()).isSolid()) return "no floor before it at " + foot.relative(face, out).below().toShortString();
         // no crystal's field over the last steps: whoever walks to it would fall up past it (blocks, not points of interest: a chunk's come a tick later)
-        int wide = (int) Math.ceil(GravityConfig.grownWidth()) + 5, deep = (int) Math.ceil(GravityConfig.grownLength());
+        int wide = (int) Math.ceil(Math.max(GravityConfig.grownWidth(true), GravityConfig.grownWidth(false))) + 5, deep = (int) Math.ceil(Math.max(GravityConfig.grownLength(true), GravityConfig.grownLength(false)));
         for (int cx = foot.getX() - wide >> 4; cx <= foot.getX() + wide >> 4; cx++) for (int cz = foot.getZ() - wide >> 4; cz <= foot.getZ() + wide >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
         for (BlockPos q : BlockPos.betweenClosed(foot.offset(-wide, -(int) GravityConfig.ceilingReach(), -wide), foot.offset(wide, deep, wide))) {
             BlockState b = end.getBlockState(q);

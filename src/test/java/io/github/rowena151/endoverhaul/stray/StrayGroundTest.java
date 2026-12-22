@@ -61,4 +61,25 @@ class StrayGroundTest {
             }
         }
     }
+
+    /** Tears one deep stand only where every column beside them is higher or the same pool: nothing to run into. */
+    @Test
+    void tearsStandStillInTheirBasins() {
+        int pools = 0;
+        for (int r = 8; r <= 20; r++)
+            for (long seed = 0; seed < 60; seed++) {
+                int n = 2 * r + 7;
+                int[][] lies = new int[n][n];
+                for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) lies[i][j] = StrayGround.at(StrayGround.Lie.BASINS, i - r - 3, j - r - 3, r, 3, seed);
+                boolean[][] wet = StrayDressing.basins(lies);
+                for (int i = 1; i < n - 1; i++)
+                    for (int j = 1; j < n - 1; j++) {
+                        if (!wet[i][j]) continue;
+                        pools++;
+                        for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}})
+                            org.junit.jupiter.api.Assertions.assertTrue(wet[i + d[0]][j + d[1]] && lies[i + d[0]][j + d[1]] == lies[i][j] || lies[i + d[0]][j + d[1]] > lies[i][j], "r " + r + " seed " + seed);
+                    }
+            }
+        org.junit.jupiter.api.Assertions.assertTrue(pools > 1000);
+    }
 }
