@@ -428,8 +428,11 @@ public final class RiftGameTests {
         ServerPlayer p = player(h, new BlockPos(2, 1, 2));
         h.assertTrue(p.getInventory().countItem(ModItems.TRIAL_KEY.get()) == 0, "the player has a key");
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
-        h.assertTrue(end.getBlockState(sat).getDestroyProgress(p, end, sat) == 0 && end.getBlockState(eyrie).getDestroyProgress(p, end, eyrie) == 0,
-                "a half of a chained link can be mined");
+        float open = end.getBlockState(sat).setValue(RiftGateBlock.BOUND, false).getDestroyProgress(p, end, sat);
+        for (BlockPos half : new BlockPos[] {sat, eyrie}) {
+            float held = end.getBlockState(half).getDestroyProgress(p, end, half);
+            h.assertTrue(held > 0 && held < open, "a chained link's half mines at " + held + " next to a free one's " + open);
+        }
         h.assertTrue(RiftGates.travel(end, sat, p), "a keyless player could not cross from the satellite to the Eyrie");
         h.assertTrue(p.level() == end && p.blockPosition().distManhattan(eyrie) <= 2, "player at " + p.level().dimension() + " " + p.blockPosition());
         h.assertTrue(n.pair(id).orElseThrow().chained(), "crossing outward freed the chains");

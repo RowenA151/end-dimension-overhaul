@@ -2,7 +2,7 @@
 
 _Part of the [End Dimension Overhaul design](../README.md). Source: consolidated design doc v2, 2026-10-01._
 
-The End has three biospheres, oldest to newest, that push against each other, and the boundaries are readable. Sphere 1, the Origin: the First, who predate everything, whose biology is dimensional and whose residue is sculk. Sphere 2, the Corruption: things that arrived and were warped, or grew from the void directly; Endermen are corrupted First, Endermites are scavengers, shulkers evolved once space had a reliable inside. Sphere 3, the Dragon Domain: dragons stabilised reality in their territories and an ecology grew for that stability, which degrades without it. Sphere 1 retreats from Sphere 3, Sphere 2 lives in both, and when a domain clears Sphere 3 collapses, Sphere 2 fills in, and over days Sphere 1 approaches the former boundary.
+The End has three biospheres, oldest to newest, that push against each other, and the boundaries are readable. Sphere 1, the Origin: the First, who predate everything, whose biology is dimensional and whose residue is sculk. Sphere 2, the Corruption: things that arrived and were warped, or grew from the void directly; Endermen are corrupted First, Endermites are scavengers, shulkers evolved once space had a reliable inside. Sphere 3, the Dragon Domain: dragons stabilised reality in their territories and the life that came down with them settled in that stability, and degrades without it. How it got here, the dragons' whole dimension merging into the End from above, is in [13-lore](13-lore.md). Sphere 1 retreats from Sphere 3, Sphere 2 lives in both, and when a domain clears Sphere 3 collapses, Sphere 2 fills in, and over days Sphere 1 approaches the former boundary.
 
 The ethereal rule: no ambient End creature persists. Density is computed from the registry at spawn time (domain age, active state, distance to the dragon's routes), creatures fade in when observed and out when not, and nothing is saved. This sidesteps the loaded-chunk problem that would otherwise make density-as-age meaningless, and it suits the tone. The exceptions are what players deliberately keep: leashed Grazers, tamed Drifters, tamed Vaulters, leashed or fed Puffwisps, Brewers, the First, and Chorus Crawlers living in a crafted hive.
 
@@ -56,6 +56,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | The Custodian | 2 (in Sphere 3 cities) | A First the city finished corrupting; guards the top vault; slow while watched, blinks when not | Built (2026-12-19) |
 | The Stilled | 2 (in Sphere 3 cities) | An Enderman held so long it came to rest; chained in the cities to keep their walls; leaves you alone unless struck; free when its dragon dies, and can be led | Built (2026-12-22) |
 | The Wick | 2 (in Sphere 3 cities) | A small Enderman-kin hollowed out to hold a light, caged in the cities as a lamp; open it and it walks ahead of you, lights your way and stops you at drops; never fights | Built (2026-12-22) |
+| The Yoked | 2 (at Sphere 3 cities) | Huge Enderman-kin on all fours that hauls purpur, chained at a city's foot; break its irons with a pickaxe and it follows you, carries 27 stacks and unloads into chests; never fights | Built (2026-12-22) |
 | The Onlooker | 1 | Drifting eye, common in the Wastes; an XP bank with one shared sight, covers a death, warns of threats | Built (2026-12-19) |
 | Aberrant Enderman | 2 | A converted First; hunts on sight with a telegraphed blink-strike and a Darkness shriek; hunted by its kin | Core |
 | Endermite | 2 | Drawn to portal use; 2–5% Eye of Ender drop closes the pearl loop; a player kill gives an Ender Pearl 20% of the time | Core |
@@ -68,7 +69,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Threshold Keeper | Overworld | Satellite miniboss construct; drops the Threshold Key | Core |
 | Chain Post | Feature | The grounding object; breakable; replanted by the dragon | Core |
 | Dimensional Tear | Feature | Vertical slash; a First well within \~2,000 blocks; framing it does nothing (tear pockets cut 2026-12-19) | Core |
-| Well Heart | Feature | Refills the well over a day; unmineable; retaliates | Committed |
+| Well Heart | Feature | Refills the well over a day; drops nothing if mined; retaliates | Committed |
 | Domain Coral | Flora | Bioluminescent domain health indicator; bleaches on clearance | Committed |
 | Stabilised Chorus | Flora | Directed teleport fruit; Anchoring ingredient; not heritable | Committed |
 | Pinstone | Block | Veins of 3-9 in the End caves, thickest under domain islands; iron pickaxe, drops itself; nothing teleports within 6 blocks of it (`pinstone.radius`), in or out; redstone turns it off; no ore, no ingot | Built (2026-12-18) |
@@ -180,6 +181,19 @@ The Wick (Rowen picked it from three ideas, 2026-12-22: small, gentle, "a kept l
 - Use it again and it sits down as a lamp until you come back. Left more than `blinkRange` (18) behind, it blinks to you. While you are out of its world it waits about where it last saw you, and nobody else's lead takes it.
 - It never fights. Near a monster on the hunt it folds up over its light. Your own swings don't hurt it, and you walk through it.
 - Numbers: STARTUP section `wick` (`config/WickConfig`). Model and clips: `scripts/models/wick.py`, `wick_anims.py`. Tests: `WickGameTests`. Film: `scripts/film.sh wick wick-walk`.
+
+The Yoked (Rowen picked it from the same three, 2026-12-22: "a beast of burden: carries your goods"):
+
+- Where: on level ground outside a city's lowest room, one at most (`yoked.cityChance`, 0.75; a Decaying City's is already free, `decayedCityChance`, 0.35). Chained, it paces within 5 blocks under its load.
+- Lore: its people hauled the cities up from below until they went down on all fours. The bone of its shoulders has grown into the yoke; that it cannot put down. The muzzle and shackles are only iron.
+- Three strokes of a pickaxe (`strikes`) break the irons, or its dragon's death does. The purpur slides off its back (`loadDrops`, 16 blocks) and it is yours.
+- It follows a few blocks behind. Use it with something in your hand and it takes the stack; crouch with an empty hand and it gives one back. No screen: the sacks on its back, one to three, and Jade show how full it is.
+- It picks up dropped things of a kind it already carries (`gatherRange`).
+- Use it with an empty hand and it kneels. Within `unloadRange` (2) of a chest, barrel or shulker box (block tag `yoked_unloads_into`) it puts its load away, a stack at a time.
+- It never fights. Struck, it draws itself in under its load for four seconds, and blows do about a third (`hunkerDamage`).
+- Left more than `blinkRange` (24) behind, or falling out of the world, it blinks to you. Killed, it drops all it carries.
+- What it shares with the Wick (freeing, a friend, blinking, waiting for one who is gone) is `city/CityKin`.
+- Numbers: STARTUP section `yoked` (`config/YokedConfig`). Model and clips: `scripts/models/yoked.py`, `yoked_anims.py`. Tests: `YokedGameTests`. Films: `scripts/film.sh yoked yoked-freed yoked-pack`.
 
 ## Fights you can read (2026-12-22)
 

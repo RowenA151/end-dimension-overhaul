@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x,draws=true": {
+      "model": "endoverhaul:block/stray_door_ns"
+    },
+    "axis=x,draws=false": {
+      "model": "endoverhaul:block/stray_door_still_ns"
+    },
+    "axis=z,draws=true": {
+      "model": "endoverhaul:block/stray_door_ew"
+    },
+    "axis=z,draws=false": {
+      "model": "endoverhaul:block/stray_door_still_ew"
+    }
+  }
+}

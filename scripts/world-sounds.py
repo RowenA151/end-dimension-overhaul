@@ -925,6 +925,11 @@ def _(R, v):
     return mix((hit("stone_taps", v, 0.12, 0.6), 0, 0.4), (hit("wood_tap", v, 0.12, 1.1), 0, 0.9))
 
 
+@sound("block.trial_core.crystal", -11, 3, "Trial crystal breaks")
+def _(R, v):  # heard over a fight: a crack, the glass going, a ring left behind
+    return mix((hit("ice_a", v, 0.25, 0.9), 0, 0.8), (rec("glass_pane_" + "aba"[v % 3], 0, 1.0, 0.8 + 0.08 * v, fade=(0.002, 0.4)), 0.01, 1.0), (rec("crystal_bell", 0, 1.6, 0.9, fade=(0.003, 1.0)), 0.02, 0.35))
+
+
 @sound("block.trial_core.wave", -15, 1, "The next wave gathers")
 def _(R, v):
     return mix((rec("bowl_mid", 0, 1.4, 0.6, back=True, fade=(0.5, 0.02)), 0, 0.7), (hit("stump_hit", 0, 0.4, 0.45), 1.35, 0.9))

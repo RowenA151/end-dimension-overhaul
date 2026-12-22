@@ -74,11 +74,60 @@ final class TextureTour {
         sink.add("textures-crystals-close", List.of(at(X + 8, Y + 0.4, Z - 5.6, 0, 10)), 25, null);
         sink.add("textures-crystals-spires", List.of(at(X + 6.5, Y + 2, Z - 2.2, 0, -8)), 25, null);
         sink.add("textures-crystals-far", List.of(at(X + 6.5, Y + 6, Z - 38, 0, 6)), 25, null);
+        relays(sink);
         List<String> fill = new ArrayList<>(List.of("gamemode survival @s", "effect give @s minecraft:slow_falling infinite 0 true"));
         for (int i = 0; i < ITEMS.size(); i++) fill.add("item replace entity @s inventory." + i + " with endoverhaul:" + ITEMS.get(i));
         sink.add("textures-fill", fill, 10, null);
         sink.add("textures-items", List.of(), 25, () -> screen(true));
         sink.add("textures-end", List.of("clear @s", "effect clear @s", "gamemode spectator @s"), 5, () -> screen(false));
+    }
+
+    /** Prefix "textures-relay": the Ender Relay between vanilla's ender chest and vault while the viewer's own store fills up. */
+    private static void relays(VisualPassTour.Sink sink) {
+        List<String> row = new ArrayList<>(List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "clear @s",
+                END + "tp @s " + (X + 7) + " " + (Y + 4) + " " + (Z - 9) + " 0 10",
+                END + "fill " + (X - 4) + " " + Y + " " + (Z - 8) + " " + (X + 32) + " " + Y + " " + (Z + 6) + " minecraft:end_stone",
+                END + "fill " + (X - 4) + " " + (Y + 1) + " " + (Z - 8) + " " + (X + 32) + " " + (Y + 8) + " " + (Z + 6) + " minecraft:air"));
+        List<String> blocks = List.of("minecraft:ender_chest", "endoverhaul:ender_relay", "minecraft:vault", "endoverhaul:crafted_ender_relay[facing=west]", "endoverhaul:trial_vault");
+        for (int i = 0; i < blocks.size(); i++) row.add(END + "setblock " + (X + i * 2) + " " + (Y + 1) + " " + Z + " " + blocks.get(i));
+        sink.add("textures-relay-build", row, 200, () -> Minecraft.getInstance().options.hideGui = true);
+        for (int percent : new int[] {0, 3, 30, 75, 100}) {
+            sink.add("textures-relay-fill-" + percent, List.of(at(X + 4.5, Y + 0.9, Z - 3.6, 0, 20)), 60, () -> store(percent));
+            sink.add("textures-relay-near-" + percent, List.of(at(X + 2.1, Y + 0.7, Z - 1.3, -10, 38)), 25, null);
+        }
+        sink.add("textures-relay-far", List.of(at(X + 4.5, Y + 4, Z - 20, 0, 10)), 25, null);
+        sink.add("textures-relay-shared", List.of(at(X + 4.5, Y + 0.9, Z - 3.6, 0, 20)), 60, () -> shared(600));
+        sink.add("textures-relay-shared-near", List.of(at(X + 2.1, Y + 0.7, Z - 1.3, -10, 38)), 25, null);
+        sink.add("textures-relay-items", List.of("gamemode survival @s", "item replace entity @s inventory.1 with minecraft:ender_chest", "item replace entity @s inventory.2 with endoverhaul:ender_relay",
+                "item replace entity @s inventory.3 with endoverhaul:crafted_ender_relay", "item replace entity @s inventory.4 with minecraft:stone"), 25, () -> screen(true));
+        sink.add("textures-relay-end", List.of("clear @s", "gamemode spectator @s"), 5, () -> {
+            store(0);
+            screen(false);
+        });
+    }
+
+    /** Shows the row's Relays as a living domain's: on this client only, {@code fill} thousandths of a store everybody shares. */
+    private static void shared(int fill) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) return;
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putInt("shared", fill);
+        for (int i = 0; i < 5; i++)
+            if (level.getBlockEntity(new net.minecraft.core.BlockPos(X + i * 2, Y + 1, Z)) instanceof io.github.rowena151.endoverhaul.block.EnderRelayBlockEntity be) be.handleUpdateTag(tag, level.registryAccess());
+    }
+
+    /** Fills the viewer's own Relay store to {@code percent} of what it holds. */
+    private static void store(int percent) {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        if (server == null) return;
+        server.execute(() -> {
+            for (var p : server.getPlayerList().getPlayers()) {
+                var s = io.github.rowena151.endoverhaul.relay.EnderRelays.personal(p);
+                s.clear();
+                long cap = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.relayPersonalItems();
+                s.giveBack(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ENDER_PEARL, (int) (cap * percent / 100)));
+            }
+        });
     }
 
     private static void screen(boolean open) {

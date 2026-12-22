@@ -12,7 +12,7 @@ public final class YoungDragonConfig {
 
     private static ModConfigSpec.BooleanValue ON;
     private static ModConfigSpec.IntValue MIN_STEP, MAX, TRIES, SAMPLES, CHECK, APPEAR, CIRCLE, ROAM, HEIGHT_MIN, HEIGHT_MAX, GLIDE_MIN, GLIDE_MAX, PERCH_MIN,
-            PERCH_MAX, FLEE_DISTANCE, ANGER, CALL, LEAVE, POSTS, STEPS, AGE_CHECK, FED_CALM, FED_SHED, XP;
+            PERCH_MAX, FLEE_DISTANCE, ANGER, CALL, LEAVE, MOURN, POSTS, STEPS, AGE_CHECK, FED_CALM, FED_SHED, XP;
     private static ModConfigSpec.DoubleValue RADIUS, RIM_MIN, RIM_MAX, CLEARANCE, REACH, SCALE, HEALTH, SPEED, FLEE_SPEED, STEP_DAYS, Y_SCALE, O_SCALE,
             Y_SPEED, O_SPEED, Y_BREATH, O_BREATH, Y_SIZE, O_SIZE;
 
@@ -56,6 +56,7 @@ public final class YoungDragonConfig {
         CALL = b.comment("A parent farther than this from whoever hurt its young comes in this far from them (out of the sky).")
                 .defineInRange("callDistance", 112, 32, 512);
         LEAVE = b.comment("Ticks a young dragon flies off, scattering, after its parent dies, before it is gone.").defineInRange("leaveTicks", 200, 20, 2400);
+        MOURN = b.comment("Ticks a young dragon hangs in the air calling to its slain parent before it flies off (0: it leaves at once).").defineInRange("mournTicks", 110, 0, 2400);
         POSTS = b.comment("Chain Posts a young dragon plants round its island when it first appears (its domain's grounding).").defineInRange("posts", 3, 0, 32);
         FED_CALM = b.comment("Ticks a young dragon fed a Grazer Flank (#endoverhaul:young_dragon_food) stays calm: it flees no one and stays on its perch.",
                 "A player crouching with its food in hand never startles it.").defineInRange("fedCalmTicks", 2400, 0, 72000);
@@ -134,6 +135,7 @@ public final class YoungDragonConfig {
     public static int perchMax() { return Math.max(perchMin(), safe(PERCH_MAX, 900)); }
     public static int angerTicks() { return safe(ANGER, 900); }
     public static int callDistance() { return safe(CALL, 112); }
+    public static int mournTicks() { return safe(MOURN, 110); }
     public static int leaveTicks() { return safe(LEAVE, 200); }
     public static int posts() { return safe(POSTS, 3); }
     public static int fedCalmTicks() { return safe(FED_CALM, 2400); }

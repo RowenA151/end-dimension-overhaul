@@ -236,7 +236,7 @@ final class JadeLines {
                 var run = core.run();
                 switch (core.look(viewer, now)) {
                     case READY -> grey(t, "trial_core.ready");
-                    case FIGHTING -> grey(t, "trial_core.fighting", run.wave() + 1, run.waves());
+                    case FIGHTING -> grey(t, "trial_core.fighting");
                     case DONE -> {
                         if (run.onCooldown(viewer, now)) grey(t, "trial_core.done", (run.cooldownLeft(viewer, now) + 1199) / 1200);
                         else grey(t, "trial_core.cleared");
@@ -730,6 +730,23 @@ final class JadeLines {
         @Override
         public ResourceLocation getUid() {
             return EndOverhaul.id("stilled");
+        }
+    }
+
+    /** The Yoked: what breaks its irons; then how much it carries, and what a hand does. */
+    enum YokedInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.yoked.Yoked y)) return;
+            grey(t, !y.isOpen() ? "yoked.held" : y.isKneeling() ? "yoked.kneeling" : "yoked.free");
+            if (y.isOpen()) t.add(Component.translatable("jade.endoverhaul.yoked.load", y.carried(), io.github.rowena151.endoverhaul.config.YokedConfig.packSlots()).withStyle(ChatFormatting.GRAY));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("yoked");
         }
     }
 

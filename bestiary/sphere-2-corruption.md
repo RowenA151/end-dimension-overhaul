@@ -1,6 +1,6 @@
 # Sphere 2 · The Corruption
 
-Things that arrived in the End and were warped by it, or grew from the void directly. Endermen are corrupted First. Shulkers evolved once space was stable enough to have an inside.
+Things that arrived in the End and were warped by it, or grew from the void directly. Endermen are corrupted First. Shulkers evolved once space was stable enough to have an inside. Most of what arrived came down with the dragons' dimension when it merged into the End: see [13-lore](../docs/13-lore.md).
 
 ## Chorus Crawler
 _Creature · Passive · **Proposed** (reinstated 2026-12-15; cut 2026-12-14)_ — A colony creature that lives in hives on chorus, grows it, and eats the instability out of it so it settles into Stabilised Chorus. Full design: [research/end-ecosystem-blocks-v2-2026-12-15.md](../research/end-ecosystem-blocks-v2-2026-12-15.md), "Reinstated mob: the Chorus Crawler".
@@ -205,6 +205,30 @@ _Creature (Enderman-kin, hollowed out for a light) · Passive · **Built** (2026
 | Its friend walks toward a drop | Lamp out over the edge, two bell strokes |
 | Left far behind | Blinks to its friend's side |
 | Dragon slain | The cage opens by itself; it follows the first who uses it |
+
+## The Yoked
+_Creature (Enderman-kin, bent to a beast of burden) · Passive · **Built** (2026-12-22)_ — It carried the End Cities up from below, block by block, until it went down on all fours and stayed there.
+
+**Look.** As big as a wagon. A hump of shoulders, ribs showing, big pale hands for forefeet. A yoke of its own bone has grown out over its neck with a basket on either end. Muzzle, leash and four shackles of iron; a stack of purpur strapped on its back.
+
+**Habitat.** Level ground at the foot of an End City, chained. Free in some Decaying ones.
+
+**Field notes.** Falls asleep on its feet and catches itself. Heaves its load higher up its back. Free, it puts its nose up into the wind.
+
+**Behaviours**
+- Follows whoever breaks its irons and carries what they give it.
+- Picks up what lies about if it already carries some.
+- Kneels beside a chest and puts its whole load away.
+- Never fights: struck, it draws itself in under its load.
+
+| Input | Response |
+| --- | --- |
+| A pickaxe on its irons, three times | They fall, the purpur slides off its back, and it stands up and lows |
+| Used with something in hand | Takes it, and looks round to see what it was |
+| Used crouching, empty hand | Gives a stack back |
+| Used with an empty hand | Kneels with both baskets on the ground; again, and it gets up |
+| Left far behind, or falling out of the world | Blinks to its friend's side |
+| Dragon slain | Its irons fall by themselves; it follows the first who uses it |
 
 ## End Brewer
 _Creature (city-grown) · Passive · **Built** (moved from Sphere 1 on 2026-12-15)_ — A living brewing stand grown in the End Cities' brewing rooms from spilled potions and void tears.
