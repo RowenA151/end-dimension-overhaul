@@ -195,25 +195,32 @@ final class FilmTour {
      * vigil, an offering, and one that dies mourned.
      */
     private static void well(ServerLevel end, VisualPassTour.Sink sink) {
-        BlockPos heart = new BlockPos(X, Y, Z + 4);
+        BlockPos[] at = new BlockPos[1]; // a generated well out in the Wastes: in a domain they would turn Aberrant
         var roles = io.github.rowena151.endoverhaul.first.FirstRole.values();
         var kin = new java.util.EnumMap<io.github.rowena151.endoverhaul.first.FirstRole, io.github.rowena151.endoverhaul.entity.TheFirst>(io.github.rowena151.endoverhaul.first.FirstRole.class);
-        sink.add("film-well-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + (Y + 3.4) + " " + (Z - 6.5) + " 0 14"), 30, () -> {
+        sink.add("film-well-set", List.of("tick rate 20"), 300, () -> {
             cut();
-            strike(end);
-            build(end, Set.FLOOR);
-            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) end.setBlock(heart.offset(x, 0, z), io.github.rowena151.endoverhaul.registry.ModFirst.VOID_WELL.get().defaultBlockState(), 2);
-            end.setBlock(heart, io.github.rowena151.endoverhaul.registry.ModFirst.WELL_HEART.get().defaultBlockState(), 3);
+            at[0] = StructTourWell.locate(end, 3000, 0);
+            BlockPos w = at[0];
+            fixed = new Vec3(w.getX() + 0.5, w.getY() + 1.4, w.getZ() + 0.5);
+            end.getServer().getPlayerList().getPlayers().get(0).teleportTo(end, w.getX() + 0.5, w.getY() + 3.2, w.getZ() - 9.5, 0, 14);
             io.github.rowena151.endoverhaul.first.FirstDays.forced = io.github.rowena151.endoverhaul.first.FirstDay.Phase.WORK;
         });
         sink.add("film-well-roll", List.of("tick rate 10"), 10, () -> {
-            fixed = new Vec3(X + 0.5, Y + 1.4, Z + 4.5);
-            var be = (io.github.rowena151.endoverhaul.block.WellHeartBlockEntity) end.getBlockEntity(heart);
+            strike(end);
+            BlockPos w = at[0];
+            var be = (io.github.rowena151.endoverhaul.block.WellHeartBlockEntity) end.getBlockEntity(w);
+            // The well's own First are gone with the rest: past its mourning them, so the new Wellkeeper is its keeper.
+            be.count(end);
+            be.rewind(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperQuietTicks());
             for (int i = 1; i < roles.length; i++) {
                 double a = i * Math.PI / 3;
-                var f = (io.github.rowena151.endoverhaul.entity.TheFirst) bring(end, "endoverhaul:the_first", "", X + 0.5 + Math.cos(a) * 5, Z + 4.5 + Math.sin(a) * 5, (float) Math.toDegrees(a));
+                int x = w.getX() + (int) Math.round(Math.cos(a) * 5), z = w.getZ() + (int) Math.round(Math.sin(a) * 5);
+                var f = (io.github.rowena151.endoverhaul.entity.TheFirst) bring(end, "endoverhaul:the_first", "", x + 0.5, z + 0.5, (float) Math.toDegrees(a));
+                f.moveTo(x + 0.5, io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5);
                 be.adopt(f);
-                f.setRole(roles[i]);
+                if (i == 1) be.promote(end); // the Wellkeeper
+                else f.setRole(roles[i]);
                 kin.put(roles[i], f);
             }
         });
@@ -229,7 +236,7 @@ final class FilmTour {
             io.github.rowena151.endoverhaul.first.FirstDays.forced = io.github.rowena151.endoverhaul.first.FirstDay.Phase.VIGIL;
         });
         sink.add("film-well-offering", List.of(), 200, () -> {
-            var star = new net.minecraft.world.entity.item.ItemEntity(end, X + 0.5, Y + 2, Z + 3.5, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHER_STAR));
+            var star = new net.minecraft.world.entity.item.ItemEntity(end, at[0].getX() + 1.5, at[0].getY() + 1, at[0].getZ() + 0.5, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHER_STAR));
             star.setDeltaMovement(Vec3.ZERO);
             star.setThrower(end.getServer().getPlayerList().getPlayers().get(0));
             end.addFreshEntity(star);
