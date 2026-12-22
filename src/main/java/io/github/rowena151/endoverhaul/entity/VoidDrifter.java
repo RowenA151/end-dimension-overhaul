@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.entity;
 
+import io.github.rowena151.endoverhaul.compat.AileronCompat;
 import io.github.rowena151.endoverhaul.config.GravityConfig;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
@@ -528,6 +529,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
                 double cruise = Math.max(GravityConfig.drifterGlideSpeed(), Math.sqrt(carryX * carryX + carryZ * carryZ));
                 double[] g = DrifterLeap.glide(v.x, v.y, v.z, getYRot() * Mth.DEG_TO_RAD, ridden ? DrifterLeap.dive(getControllingPassenger().getXRot()) : 0.0,
                         cruise, finGlide > 0 ? GravityConfig.drifterGlideRatio() : GravityConfig.drifterPlainGlideRatio(), GravityConfig.drifterGlideDiveSpeed(), ridden ? trim(input, control) : DrifterLeap.Trim.NONE);
+                if (ridden && AileronCompat.on()) g = aileron(g, v, input);
                 step = new Vec3(g[0], g[1], g[2]);
                 if (finGlide > 0) finGlide -= step.horizontalDistance();
             }
@@ -591,6 +593,16 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             }
         }
         calculateEntityAnimation(false);
+    }
+
+    /** With Aileron installed: its glide {@code g} leant towards an elytra's, momentum and all, and lifted by campfires as an elytra is there. Braking stays its own. */
+    private double[] aileron(double[] g, Vec3 v, Vec3 input) {
+        double lean = GravityConfig.drifterAileronLean();
+        if (lean <= 0) return g;
+        if (input.z >= 0) g = DrifterLeap.lean(g, DrifterLeap.elytra(v.x, v.y, v.z, getYRot() * Mth.DEG_TO_RAD, getControllingPassenger().getXRot() * Mth.DEG_TO_RAD, control()), lean);
+        double push = AileronCompat.updraft(level(), blockPosition()) * lean;
+        if (push > 0) g[1] = Math.max(g[1], Math.min(g[1] + push, 1.0));
+        return g;
     }
 
     /** How closely it answers its rider: 1, or more with a saddle. */

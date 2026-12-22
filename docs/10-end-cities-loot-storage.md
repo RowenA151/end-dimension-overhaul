@@ -12,7 +12,7 @@ Crumbled purpur (block, stairs, slab, pillar) crafted with a Popped Chorus Fruit
 
 Domain End Cities generate inside or at the edge of active domains, vanilla in layout and function: shulkers present and hostile, ships with elytra, full loot in vaults. The domain's atmosphere preserves them. Decaying End Cities generate in the Wastes and are what a Domain City becomes once its dragon dies and the days pass: towers truncated, bridges broken, purpur degraded into a crumbled variant, shulkers absent or shellless, ships crashed and mostly stripped, void-tear pools seeping up through the lower levels, First architecture growing on the purpur. Both are one structure set with two processors; the registry picks the state at generation and the Destabilised timers carry a city from one to the other at runtime.
 
-Elytra remain tied to ships, with the distribution widened slightly: Domain City ships at normal rates, and damaged elytra on crashed Decaying City ships, so the kill is the clean route to flight rather than the only one. The Dragonwing Elytra sits above both.
+Elytra come from Chorus Moths (2026-12-22, docs/12 "Moth Cocoon"). An End Ship carries one that has already happened: in place of vanilla's item frame an open cocoon hangs on the same wall with the finished wings out of it (`EndCities.wings`), whole on a Domain City's ship at vanilla's rate, damaged (`cities.elytraDurability`) on half the crashed Decaying ships. Use it or break it for the wings; a decaying city never crumbles the cocoon or the block it hangs on. A player who finds no city can raise a moth instead, so neither a city nor a kill is the only route to flight. The Dragonwing Elytra sits above both.
 
 ## Loot
 

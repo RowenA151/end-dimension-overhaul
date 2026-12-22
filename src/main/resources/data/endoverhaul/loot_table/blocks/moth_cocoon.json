@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {"condition": "minecraft:block_state_property", "block": "endoverhaul:moth_cocoon", "properties": {"stage": "3"}}
+      ],
+      "entries": [{"type": "minecraft:item", "name": "minecraft:elytra"}],
+      "rolls": 1.0
+    },
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:inverted",
+          "term": {"condition": "minecraft:block_state_property", "block": "endoverhaul:moth_cocoon", "properties": {"stage": "3"}}
+        },
+        {
+          "condition": "minecraft:match_tool",
+          "predicate": {"predicates": {"minecraft:enchantments": [{"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]}}
+        }
+      ],
+      "entries": [{"type": "minecraft:item", "name": "endoverhaul:moth_cocoon"}],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "endoverhaul:blocks/moth_cocoon"
+}

@@ -35,7 +35,7 @@ final class MothLight extends Goal {
     }
 
     private boolean busy() {
-        return moth.hurtTime > 0 || moth instanceof ChorusMoth m && m.resting();
+        return moth.hurtTime > 0 || moth instanceof ChorusMoth m && (m.resting() || m.full()); // a full one has a cocoon to spin
     }
 
     @Override
