@@ -130,7 +130,7 @@ public final class WyrmEggGameTests {
             // The area's cap: areaCap recent nests nearby (other trees) keep a ready tree from taking one; one fewer lets it.
             WyrmNests nests = WyrmNests.get(level);
             nests.forget(top, 128);
-            int cap = EndOverhaulConfig.wyrmEggAreaCap();
+            int cap = WyrmNests.areaCap(level, top); // not the plain config value: tests land anywhere, an Enhanced Grove included
             long now = level.getGameTime();
             for (int i = 1; i <= cap; i++) nests.record(top.below(i), now);
             h.assertTrue(WyrmNests.tryLay(level, a, true) == null, "a tree took an egg with " + cap + " nests already laid round it");

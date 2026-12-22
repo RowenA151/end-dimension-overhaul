@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -43,16 +44,20 @@ public class TrialVaultRenderer implements BlockEntityRenderer<TrialVaultBlockEn
 
         TrialModels.lamp(buffers, pose, TrialModels.VAULT_LIGHTS, s, s.glow, light);
         TrialModels.crystal(buffers, pose, s, s.glow, light);
-        if (s.open < 0.98F) {
-            // The door sinks into the base.
-            pose.pushPose();
-            pose.translate(0F, 3.5F * TrialModels.PX, 0F);
-            pose.scale(1F, 1F - s.open, 1F);
-            pose.translate(0F, -3.5F * TrialModels.PX, 0F);
-            TrialModels.solid(buffers, pose, TrialModels.DOOR, light);
-            TrialModels.lamp(buffers, pose, TrialModels.LOCK, s, s.glow, light);
-            pose.popPose();
-        }
+        TrialModels.glow(buffers, pose, TrialModels.VAULT_HALO, s, 0.2F * s.glow);
+        leaf(buffers, pose, s, light, 3F, 1F, TrialModels.DOOR_RIGHT, TrialModels.LOCK_RIGHT);
+        leaf(buffers, pose, s, light, 13F, -1F, TrialModels.DOOR_LEFT, TrialModels.LOCK_LEFT);
+        pose.popPose();
+    }
+
+    /** One leaf of the door, swung out about its hinge at {@code x} in the front post. */
+    private static void leaf(MultiBufferSource buffers, PoseStack pose, TrialPose.State s, int light, float x, float way, ModelResourceLocation door, ModelResourceLocation lock) {
+        pose.pushPose();
+        pose.translate(x * TrialModels.PX, 0F, TrialModels.PX);
+        pose.mulPose(Axis.YP.rotationDegrees(way * 105F * s.open));
+        pose.translate(-x * TrialModels.PX, 0F, -TrialModels.PX);
+        TrialModels.solid(buffers, pose, door, light);
+        TrialModels.lamp(buffers, pose, lock, s, s.glow, light);
         pose.popPose();
     }
 
@@ -63,6 +68,6 @@ public class TrialVaultRenderer implements BlockEntityRenderer<TrialVaultBlockEn
 
     @Override
     public AABB getRenderBoundingBox(TrialVaultBlockEntity be) {
-        return new AABB(be.getBlockPos()).inflate(0.1);
+        return new AABB(be.getBlockPos()).inflate(0.5);
     }
 }
