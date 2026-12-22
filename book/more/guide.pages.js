@@ -195,7 +195,6 @@ const CH = [
   ...cards('Lamps and oddities', ['violet_void_froglight','teal_void_froglight','pale_void_froglight','tendril_mat','pinstone']),
   reel('maybe_pinstone', 'Pinstone', 'Nothing teleports past it.')]],
 ['bestiary', 'Bestiary', () => window.BOOK.pages.filter(p => p.ch === 'bestiary' && p.title !== 'Six roles at a well')],
-['stories', 'Three stories', () => window.TALES.stories],
 ['lore', 'What happened here', () => window.TALES.lore],
 ['sound', 'Sound and music', () => window.TALES.sound],
 ['naming', 'With other mods', () => window.TALES.mods],

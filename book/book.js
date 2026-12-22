@@ -91,7 +91,7 @@ window.BOOKGO = jump;
 prev.onclick = () => go(-1); next.onclick = () => go(1);
 sel.onchange = () => jump(sel.value === 'cover' ? 0 : firstOf[sel.value]);
 document.addEventListener('keydown', e => {
-  if (e.target.closest('input,select,textarea,video')) return;
+  if (e.target.closest('input,select,textarea')) return;
   if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(1); }
   if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(-1); }
 });
@@ -106,7 +106,7 @@ book.addEventListener('click', e => {
 });
 book.addEventListener('input', e => { if (!window.WORLD) return; if (e.target.id === 'crack') window.WORLD.act(e.target.closest('figure'), 'crack', e.target.value); if (e.target.dataset.act) window.WORLD.act(e.target.closest('figure'), e.target.dataset.act, e.target.value); if (e.target.classList.contains('seek')) window.WORLD.act(e.target.closest('figure'), 'seek', e.target.value); });
 let sx = null, sy = 0;
-book.addEventListener('pointerdown', e => { if (e.target.closest('.v3d,video,button,input,select,.tw,.ctl')) { sx = null; return; } sx = e.clientX; sy = e.clientY; });
+book.addEventListener('pointerdown', e => { if (e.target.closest('.v3d,button,input,select,.tw,.ctl')) { sx = null; return; } sx = e.clientX; sy = e.clientY; });
 book.addEventListener('pointerup', e => { if (sx === null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)*1.4) go(dx < 0 ? 1 : -1); });
 const fromHash = () => { const h = location.hash.slice(1); if (h && h in firstOf) { p = firstOf[h]; return true; } return false; };
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h in firstOf && startOf(firstOf[h]) !== startOf(p)) jump(firstOf[h]); });
