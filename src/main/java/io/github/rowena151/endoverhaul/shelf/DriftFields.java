@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.shelf;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.gravity.NearPoi;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
 import io.github.rowena151.endoverhaul.registry.ModShelf;
@@ -21,7 +22,6 @@ import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
@@ -98,8 +98,7 @@ public final class DriftFields {
         if (!nearShelf(level, pos) && !nearAnyHeart(level, pos) && !nearFed(level, pos)) return Optional.empty();
         int r = EndOverhaulConfig.shelfRadius();
         // The block check is needed: a crystal broken during a packet task leaves its POI until the next server task.
-        return level.getPoiManager().getInRange(h -> h.is(ModShelf.DRIFT_POI), pos, r, PoiManager.Occupancy.ANY)
-                .map(p -> p.getPos()).filter(p -> {
+        return NearPoi.within(level, ModShelf.DRIFT_POI, pos, r).stream().filter(p -> {
                     if (!level.isLoaded(p)) return false;
                     BlockState st = level.getBlockState(p);
                     double rad = radius(st);
@@ -115,8 +114,7 @@ public final class DriftFields {
     public static boolean inNaturalField(ServerLevel level, BlockPos pos) {
         if (!nearShelf(level, pos)) return false;
         int r = EndOverhaulConfig.shelfRadius();
-        return level.getPoiManager().getInRange(h -> h.is(ModShelf.DRIFT_POI), pos, r, PoiManager.Occupancy.ANY)
-                .map(p -> p.getPos()).anyMatch(p -> {
+        return NearPoi.within(level, ModShelf.DRIFT_POI, pos, r).stream().anyMatch(p -> {
                     if (!level.isLoaded(p) || p.distSqr(pos) > (double) r * r) return false;
                     BlockState st = level.getBlockState(p);
                     return st.is(ModShelf.DRIFT_CRYSTAL.get()) && st.getValue(DriftCrystalBlock.NATURAL) && holdsField(level, p, st);
@@ -130,8 +128,7 @@ public final class DriftFields {
     static java.util.stream.Stream<BlockPos> placedFieldsAt(ServerLevel level, BlockPos pos) {
         if (!nearAnyHeart(level, pos) && !nearFed(level, pos)) return java.util.stream.Stream.empty();
         int r = (int) Math.ceil(EndOverhaulConfig.shelfRadius() * EndOverhaulConfig.heartFieldScale());
-        return level.getPoiManager().getInRange(h -> h.is(ModShelf.DRIFT_POI), pos, r, PoiManager.Occupancy.ANY)
-                .map(p -> p.getPos()).filter(p -> {
+        return NearPoi.within(level, ModShelf.DRIFT_POI, pos, r).stream().filter(p -> {
                     if (!level.isLoaded(p)) return false;
                     BlockState st = level.getBlockState(p);
                     if (!st.is(ModShelf.DRIFT_CRYSTAL.get()) || st.getValue(DriftCrystalBlock.NATURAL)) return false;
@@ -234,8 +231,7 @@ public final class DriftFields {
         long now = level.getGameTime();
         var cached = POWERED.get(key);
         if (cached != null && now - cached.getKey() < 20 && now >= cached.getKey()) return cached.getValue();
-        java.util.Set<BlockPos> set = level.getPoiManager().getInRange(h -> h.is(ModShelf.DRIFT_POI), heart, hr, PoiManager.Occupancy.ANY)
-                .map(q -> q.getPos()).filter(q -> level.isLoaded(q)).filter(q -> {
+        java.util.Set<BlockPos> set = NearPoi.within(level, ModShelf.DRIFT_POI, heart, hr).stream().filter(q -> level.isLoaded(q)).filter(q -> {
                     BlockState qs = level.getBlockState(q);
                     return qs.is(ModShelf.DRIFT_CRYSTAL.get()) && !qs.getValue(DriftCrystalBlock.NATURAL);
                 })
