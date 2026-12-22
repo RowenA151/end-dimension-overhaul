@@ -530,5 +530,101 @@
    2.45,
    "Something is up there."
   ]
+ ],
+ "s9e": [
+  [
+   0.08,
+   1.95,
+   "It is flat now."
+  ],
+  [
+   2.55,
+   4.05,
+   "Up. Up."
+  ]
+ ],
+ "s7f": [
+  [
+   0.08,
+   2.38,
+   "The Keeper sits down."
+  ],
+  [
+   2.98,
+   5.49,
+   "The Keeper does not sit."
+  ]
+ ],
+ "s10e": [
+  [
+   0.08,
+   2.24,
+   "The ground is soft."
+  ],
+  [
+   2.84,
+   5.58,
+   "It is the old ground."
+  ]
+ ],
+ "s9f": [
+  [
+   0.08,
+   2.09,
+   "The chain is hot."
+  ],
+  [
+   2.69,
+   4.42,
+   "Who pulls it?"
+  ]
+ ],
+ "s8e": [
+  [
+   0.08,
+   1.74,
+   "It falls up."
+  ],
+  [
+   2.34,
+   4.71,
+   "That is the right way."
+  ]
+ ],
+ "s8f": [
+  [
+   0.08,
+   2.52,
+   "The stick thing is two."
+  ],
+  [
+   3.12,
+   4.99,
+   "Now it has two."
+  ]
+ ],
+ "s7e": [
+  [
+   0.08,
+   2.09,
+   "It throws an eye."
+  ],
+  [
+   2.69,
+   4.92,
+   "That is not its eye."
+  ]
+ ],
+ "s5d": [
+  [
+   0.08,
+   2.74,
+   "Where does the drifter go?"
+  ],
+  [
+   3.34,
+   5.07,
+   "To the trees."
+  ]
  ]
 }
