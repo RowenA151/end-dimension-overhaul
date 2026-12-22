@@ -41,7 +41,7 @@ public final class OpenLandConfig {
         GUST_DUST = b.comment("Specks of dust a tick round the player at the height of a gust on the Ribbons (0: none).").defineInRange("dust", 22.0, 0.0, 64.0);
         GUST_RANGE = b.comment("How far round the player the dust rises, blocks.").defineInRange("range", 26, 4, 32);
         GUST_SPEED = b.comment("Speed of the dust at the height of a gust, blocks a tick.").defineInRange("speed", 0.55, 0.05, 2.0);
-        GUST_VOLUME = b.comment("Loudness of the wind at the height of a full gust off the Ribbons, whose own ambience is the wind there (0: silent).").defineInRange("volume", 0.35, 0.0, 1.0);
+        GUST_VOLUME = b.comment("Loudness of the wind at the height of a full gust off the Ribbons, whose own ambience is the wind there (0: silent).").defineInRange("volume", 1.0, 0.0, 1.0);
         GUST_FRONT = b.comment("Blocks a gust's front moves downwind in a tick.").defineInRange("frontSpeed", 1.1, 0.05, 10.0);
         GUST_PERIOD = b.comment("Ticks from one gust to the next, roughly.").defineInRange("period", 420, 100, 12000);
         GUST_BED = b.comment("How loud the Ribbons' own wind stays in a lull, a share of its loudness at a gust's height.").defineInRange("ribbonsLull", 0.45, 0.0, 1.0);
@@ -119,7 +119,7 @@ public final class OpenLandConfig {
     public static double gustFront() { return get(GUST_FRONT, 1.1); }
     public static int gustPeriod() { return get(GUST_PERIOD, 420); }
     public static double gustBedFloor() { return get(GUST_BED, 0.45); }
-    public static double gustVolume() { return get(GUST_VOLUME, 0.35); }
+    public static double gustVolume() { return get(GUST_VOLUME, 1.0); }
     public static double gustWastes() { return get(GUST_WASTES, 0.6); }
     public static double gustObsidian() { return get(GUST_OBSIDIAN, 0.4); }
     public static double gustMargin() { return get(GUST_MARGIN, 0.35); }

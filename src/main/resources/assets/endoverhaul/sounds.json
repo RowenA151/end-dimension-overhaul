@@ -46,9 +46,7 @@
   "ambient.wind.gust": {
     "sounds": [
       {
-        "name": "minecraft:item/elytra/elytra_loop",
-        "volume": 1.0,
-        "pitch": 0.55,
+        "name": "endoverhaul:ambient/ribbons/loop",
         "stream": true
       }
     ],
