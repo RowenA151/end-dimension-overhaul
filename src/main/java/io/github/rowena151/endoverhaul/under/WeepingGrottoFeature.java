@@ -151,7 +151,7 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
                 }
                 if (c.kind() == Kind.RIM) {
                     boolean light = (h & 1023) / 1024.0 < frogShare;
-                    level.setBlock(m.set(x, c.top() + 1, z), light ? froglight : (h >>> 20 & 1023) / 1024.0 < wet ? weeping : slate, Block.UPDATE_CLIENTS);
+                    level.setBlock(m.set(x, c.top() + 1, z), light ? froglight : CaveWalls.damp(s, x, c.top(), z) < wet ? weeping : slate, Block.UPDATE_CLIENTS);
                 } else if (c.kind() == Kind.POOL) {
                     level.setBlock(m.set(x, c.top() + 1, z), tears, Block.UPDATE_CLIENTS);
                     if ((h & 1023) / 1024.0 < glow) level.setBlock(m.set(x, c.top(), z), froglight, Block.UPDATE_CLIENTS); // light up through the tears

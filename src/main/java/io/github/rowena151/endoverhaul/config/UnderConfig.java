@@ -314,7 +314,7 @@ public final class UnderConfig {
             L_HATCH_TICKS, L_HATCH_FLOWER, L_MOTH_CAP, L_MOTH_CAP_RANGE, L_ROOST_SEARCH, L_ROOST_TICK, L_GARDEN_MIN, L_GARDEN_MAX, L_PLANTS_MIN, L_PLANTS_MAX,
             L_GARDEN_PATCHES_MIN, L_GARDEN_PATCHES_MAX, L_PLANT_SPACING, L_ROOST_SPACING, L_ROOST_PULL,
             L_MOUTH_RANGE, L_MOUTH_PLANTS, L_CRAWLERS_QUIET, L_VINE_MAX;
-    private static ModConfigSpec.DoubleValue L_FLUTTER, L_ALIVE_POTENTIAL, L_QUIET_SHARE, L_MOUTH_LITTER, L_GARDEN_SHARE, L_GARDEN_LEAVES;
+    private static ModConfigSpec.DoubleValue L_CAPS, L_FLUTTER, L_ALIVE_POTENTIAL, L_QUIET_SHARE, L_MOUTH_LITTER, L_GARDEN_SHARE, L_GARDEN_LEAVES;
 
     private static ModConfigSpec.BooleanValue L_OPEN_FLOWERS;
 
@@ -322,8 +322,8 @@ public final class UnderConfig {
         b.comment("Lantern Hollow (plan Dec 21): a domed moth cavern under the Chorus Grove and Duskcap Forest, lit by Moth Roosts, a chorus garden",
                 "under a flue that flares, ragged and overgrown, into the island top. At night the moths fly up the flue; by day they come home.").push("lanternHollow");
         kind(b, LANTERN, LANTERN_CHANCE, "hollow");
-        L_ROOSTS_MIN = b.comment("Fewest Moth Roosts hung from a hollow's ceiling.").defineInRange("roostsMin", 8, 0, 32);
-        L_ROOSTS_MAX = b.comment("Most Moth Roosts.").defineInRange("roostsMax", 12, 0, 32);
+        L_ROOSTS_MIN = b.comment("Fewest Moth Roosts hung from a hollow's ceiling.").defineInRange("roostsMin", 10, 0, 32);
+        L_ROOSTS_MAX = b.comment("Most Moth Roosts.").defineInRange("roostsMax", 14, 0, 32);
         L_CAPACITY = b.comment("Chorus Moths a roost holds (at most 3).").defineInRange("roostCapacity", 3, 1, 3);
         L_BASE_LIGHT = b.comment("Light of an empty roost.").defineInRange("roostBaseLight", 5, 0, 15);
         L_LIGHT_PER_MOTH = b.comment("Light each moth inside adds (a full roost: 5 + 3 x 3 = 14, which Seam Crawlers never step into).").defineInRange("roostLightPerMoth", 3, 0, 5);
@@ -349,6 +349,7 @@ public final class UnderConfig {
         L_ROOST_SPACING = b.comment("Least blocks between two Moth Roosts on the ceiling.").defineInRange("roostSpacing", 4, 1, 16);
         L_ROOST_PULL = b.comment("Where a roost's planned spot lies under an uncut part of the dome (the island's underside rises there), it moves this many times toward the hollow's middle, a quarter of the way each time, looking for the cut ceiling.").defineInRange("roostPullSteps", 3, 0, 3);
         L_ROOST_DROP = b.comment("Longest twig (Chorus Fence) a Moth Roost hangs on under the ceiling, blocks: the lanterns hang at every height (0: all against the roof).").defineInRange("roostDropMax", 13, 0, 24);
+        L_CAPS = b.comment("Share of the garden's litter that carries a lit Duskcap (twice this in the Duskcap Forest).").defineInRange("gardenDuskcapShare", 0.05, 0.0, 1.0);
         L_FLUTTER = b.comment("Chance each roost with moths also has one flying about it when the hollow is made; it stays (a full roost has no room for it).").defineInRange("flutterShare", 0.7, 0.0, 1.0);
         L_OPEN_FLOWERS = b.comment("Whether the garden's chorus flowers stay in bloom: set open, and a flower at its last bloom inside a Lantern Hollow neither grows nor withers.").define("openFlowers", true);
         L_MOUTH_RANGE = b.comment("Blocks round the flue's mouth the moths' extra chorus grows.").defineInRange("mouthChorusRange", 10, 0, 32);
@@ -362,10 +363,11 @@ public final class UnderConfig {
     }
 
     public static int roostDropMax() { return get(L_ROOST_DROP, 13); }
+    public static double gardenDuskcapShare() { return get(L_CAPS, 0.05); }
     public static double roostFlutterShare() { return get(L_FLUTTER, 0.7); }
     public static boolean gardenOpenFlowers() { return get(L_OPEN_FLOWERS, true); }
-    public static int roostsMin() { return get(L_ROOSTS_MIN, 8); }
-    public static int roostsMax() { return Math.max(roostsMin(), get(L_ROOSTS_MAX, 12)); }
+    public static int roostsMin() { return get(L_ROOSTS_MIN, 10); }
+    public static int roostsMax() { return Math.max(roostsMin(), get(L_ROOSTS_MAX, 14)); }
     public static int roostCapacity() { return get(L_CAPACITY, 3); }
     public static int roostBaseLight() { return get(L_BASE_LIGHT, 5); }
     public static int roostLightPerMoth() { return get(L_LIGHT_PER_MOTH, 3); }

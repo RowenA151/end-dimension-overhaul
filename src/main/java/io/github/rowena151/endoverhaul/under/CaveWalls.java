@@ -149,6 +149,11 @@ final class CaveWalls {
         level.setBlock(m.set(x, y, z), size.defaultBlockState().setValue(AmethystClusterBlock.FACING, to.getOpposite()), Block.UPDATE_CLIENTS);
     }
 
+    /** How dry a grotto rim is at (x, y, z), 0..1 in runs a few blocks long: Weeping Stone where it is under the share. */
+    static double damp(CaveSites.Site s, int x, int y, int z) {
+        return 0.5 + 0.62 * n(s, x, y, z, 3.6, 6);
+    }
+
     /** Wet stone in streaks, broken slate low down, moss where it is dampest. */
     private static BlockState grotto(CaveSites.Site s, Side side, int x, int y, int z, double cover) {
         double up = (y - s.floor()) / (double) s.h();

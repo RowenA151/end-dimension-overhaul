@@ -277,15 +277,15 @@ final class CaveFixTour {
                     if (s == null) return;
                     var r = findAll(s.x(), s.top(), s.z(), 26, s.floor(), s.top() + 3, b -> b.is(block("endoverhaul:moth_roost")));
                     if (r.isEmpty()) return;
-                    BlockPos q = r.get(0);
-                    closeUp(r, 5, -2.5, "moth roost");
+                    closeUp(r, 4, 0.5, "moth roost");
                 });
                 sink.add(p + "-garden", List.of(), 140, () -> {
                     CaveSites.Site s = SITES.get(n);
                     if (s == null) return;
-                    // under the flue: the chorus garden, looking up the flue
-                    double[] a = CaveSites.axis(s, s.floor());
-                    around(a[0], s.floor() + 2, a[1], 9, 2, 45);
+                    // the garden's open flowers, from just over them, the lanterns behind
+                    int top = s.floor() + 12;
+                    var f = findAll(s.x(), s.floor() + 7, s.z(), 20, s.floor() + 3, top, b -> b.is(net.minecraft.world.level.block.Blocks.CHORUS_FLOWER));
+                    if (!closeUp(f, 6, 1.5, "garden flower")) closeUp(f, 4, 1, "garden flower");
                 });
             }
             case "crystal" -> {
@@ -410,7 +410,9 @@ final class CaveFixTour {
         String[] shots = {"blink", "blink-wind", "beam-warn", "beam-fire"};
         for (int i = 0; i < shots.length; i++) {
             int k = i;
-            sink.add("cvf-trap-" + shots[k] + "-start", List.of("tick unfreeze", "gamemode creative @s"), k == 0 ? 320 : 60, () -> {
+            sink.add("cvf-trap-" + shots[k] + "-start", List.of(), k == 0 ? 320 : 60, () -> {
+                server.tickRateManager().setFrozen(false);
+                player().setGameMode(net.minecraft.world.level.GameType.CREATIVE);
                 BlockPos c = core(ArenaStyle.HOLLOW_PITH);
                 if (c == null || !(end.getBlockEntity(c) instanceof TrialCoreBlockEntity be)) return;
                 var p = player();
@@ -440,7 +442,7 @@ final class CaveFixTour {
                 be.hazards().aim(end, m.subtract(along), m.add(along), DungeonConfig.beamWarnTicks());
                 freezeIn = k == 3 ? DungeonConfig.beamWarnTicks() + 3 : DungeonConfig.beamWarnTicks() * 2 / 3;
             });
-            sink.add("cvf-trap-" + shots[k], List.of("gamemode spectator @s"), 20, null);
+            sink.add("cvf-trap-" + shots[k], List.of(), 20, () -> player().setGameMode(net.minecraft.world.level.GameType.SPECTATOR));
         }
     }
 }

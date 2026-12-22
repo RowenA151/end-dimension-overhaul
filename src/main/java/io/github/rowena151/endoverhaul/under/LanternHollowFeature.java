@@ -103,7 +103,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
     /**
      * The chorus garden under the flue, spread over the floor: a ragged Chorus Litter bed out to {@code gardenFloorShare}
      * of the dome (at least {@code gardenRadiusMin..Max}) with a broken fringe, fallen litter strewn over it, chorus plants
-     * spaced through it and a few small litter patches with a plant each out toward the walls (lit Duskcaps on the fringe,
+     * spaced through it and a few small litter patches with a plant each out toward the walls (lit Duskcaps among it,
      * most in the Duskcap Forest). Quiet, the plants are gone and the litter lies thicker.
      */
     private static boolean garden(WorldGenLevel level, CaveSites.Site s, int x0, int z0, boolean alive, EndZones.Zone host) {
@@ -140,7 +140,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
                 any = true;
                 if (((h >>> 10) & 1023) / 1024.0 < strew && level.getBlockState(m.set(x, y + 1, z)).isAir() && litter.canSurvive(level, m))
                     level.setBlock(m, litter, Block.UPDATE_CLIENTS);
-                else if (fringe && ((h >>> 20) & (host == EndZones.Zone.MUSHROOM ? 7 : 15)) == 0 && level.getBlockState(m.set(x, y + 1, z)).isAir()) {
+                else if ((h >>> 20 & 1023) / 1024.0 < UnderConfig.gardenDuskcapShare() * (host == EndZones.Zone.MUSHROOM ? 2 : 1) && level.getBlockState(m.set(x, y + 1, z)).isAir()) {
                     BlockState cap = ModPatchBiomes.DUSKCAP.get().defaultBlockState().setValue(io.github.rowena151.endoverhaul.patchbiome.DuskcapBlock.LIT, true);
                     if (cap.canSurvive(level, m)) level.setBlock(m, cap, Block.UPDATE_CLIENTS);
                 }
@@ -221,9 +221,9 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
         int lo = UnderConfig.roostsMin(), n = lo + r.nextInt(UnderConfig.roostsMax() - lo + 1), gap = UnderConfig.roostSpacing();
         java.util.List<int[]> out = new java.util.ArrayList<>();
         for (int i = 0; i < n * 12 && out.size() < n; i++) {
-            // within 0.6 of the radius: toward the rim the island under the dome thins and the density keeps the
+            // within 0.75 of the radius: toward the rim the island under the dome thins and the density keeps the
             // chamber solid there (CaveBiomeDensity), so a roost planned out there never hung (Dec 21: 5 of 6, seed 1)
-            double t = r.nextDouble() * Math.PI * 2, d = 0.15 + r.nextDouble() * 0.45;
+            double t = r.nextDouble() * Math.PI * 2, d = 0.2 + r.nextDouble() * 0.55;
             int x = s.x() + (int) Math.round(Math.cos(t) * s.rx() * d), z = s.z() + (int) Math.round(Math.sin(t) * s.rz() * d);
             int roof = (int) Math.floor(CaveSites.roofAt(s, x, z));
             if (roof - s.floor() - CaveSites.rise(s, x, z) < 7 || !CaveSites.inChamber(s, x, roof - 1, z, 0)) continue;
@@ -292,9 +292,9 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
             BlockState over = mine ? level.getBlockState(m.set(x, y + 1, z)) : null;
             if (!mine || over.is(ModUnder.MOTH_ROOST.get()) || over.is(ModChorusWood.CHORUS_FENCE.get())) continue; // two spots pulled to one column hang one
             int moths = alive ? cap : quietOne ? 1 : 0;
-            // hung on a twig, each at its own height, never nearer the floor than 6
+            // hung on a twig, each at its own height, never nearer the floor than 5
             long hh = mix(s.seed() ^ ((long) x << 32) ^ (z & 0xFFFFFFFFL) ^ 0xD709L);
-            int drop = (int) Math.floorMod(hh, UnderConfig.roostDropMax() + 1L), low = s.floor() + CaveSites.rise(s, x, z) + 6;
+            int drop = (int) Math.round(UnderConfig.roostDropMax() * (0.2 + 0.8 * ((hh >>> 8 & 1023) / 1023.0))), low = s.floor() + CaveSites.rise(s, x, z) + 5;
             BlockState twig = ModChorusWood.CHORUS_FENCE.get().defaultBlockState();
             for (; drop > 0 && y - 1 >= low && level.getBlockState(m.set(x, y - 1, z)).isAir(); drop--, y--) level.setBlock(m.set(x, y, z), twig, Block.UPDATE_CLIENTS);
             level.setBlock(m.set(x, y, z), ModUnder.MOTH_ROOST.get().defaultBlockState().setValue(MothRoostBlock.MOTHS, moths), Block.UPDATE_CLIENTS);

@@ -55,7 +55,7 @@ public final class DragonHeartRenderer implements BlockEntityRenderer<DragonHear
             return;
         }
         float size = (float) UnderConfig.heartSize() * (1 + 0.03F * breath + 0.16F * beat);
-        pose.translate(0.5, 0.2 + size * 1.12, 0.5);
+        pose.translate(0.5, 0.2 + size * 0.75, 0.5);
         // the crystal: a cut stone turning slowly, an outer shell turning against it
         pose.pushPose();
         pose.mulPose(new Quaternionf().rotationY(now * 0.012F));
