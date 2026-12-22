@@ -80,7 +80,7 @@ public final class AdvancementGameTests {
         return p;
     }
 
-    private static boolean done(GameTestHelper h, ServerPlayer p, String id) {
+    static boolean done(GameTestHelper h, ServerPlayer p, String id) {
         AdvancementHolder a = h.getLevel().getServer().getAdvancements().get(EndOverhaul.id(id));
         if (a == null) throw new GameTestAssertException("no advancement " + id);
         return p.getAdvancements().getOrStartProgress(a).isDone();

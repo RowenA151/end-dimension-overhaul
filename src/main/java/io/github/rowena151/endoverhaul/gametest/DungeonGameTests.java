@@ -410,6 +410,7 @@ public class DungeonGameTests {
         h.assertTrue(core.tryStart(p, ItemStack.EMPTY), "the core did not start a run");
         for (int wave = 0; wave < 3; wave++) core.waveDown(h.getLevel(), h.getLevel().getGameTime(), DungeonConfig.rules());
         h.assertTrue(vault.owes(p.getUUID()), "the free-standing arena's vault owes its fighter nothing");
+        h.assertTrue(AdvancementGameTests.done(h, p, "three_waves"), "a cleared trial did not earn its fighter Three Waves");
         h.assertTrue(core.run().onCooldown(p.getUUID(), h.getLevel().getGameTime()), "the clear did not spend the arena for its fighter");
         h.assertTrue(vault.open(p), "the vault did not open");
         int paid = 0;
