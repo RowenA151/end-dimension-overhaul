@@ -35,9 +35,10 @@ public class TrialCoreRenderer implements BlockEntityRenderer<TrialCoreBlockEnti
         TrialPose.State s = be.drawn;
         boolean fighting = look == CoreLook.FIGHTING;
         s.core(look, fighting && be.run().keyed(), time);
-        float beat = fighting ? 0.88F + 0.12F * (float) Math.sin(time * 6F) : 1F;
+        float halo = fighting ? 0.42F + 0.16F * (float) Math.sin(time * 6F) : 0.24F; // it beats while a trial runs
 
-        TrialModels.lamp(buffers, pose, TrialModels.CORE_LIGHTS, s, s.glow * beat, light);
+        TrialModels.lamp(buffers, pose, TrialModels.CORE_LIGHTS, s, s.glow, light);
+        TrialModels.glow(buffers, pose, TrialModels.CORE_HALO, s, halo * s.glow);
         if (s.open > 0.02F) TrialModels.crystal(buffers, pose, s, s.glow, light);
         if (s.open < 0.98F) {
             // The shutters rise from the base.
@@ -87,6 +88,6 @@ public class TrialCoreRenderer implements BlockEntityRenderer<TrialCoreBlockEnti
     public AABB getRenderBoundingBox(TrialCoreBlockEntity be) {
         BlockPos p = be.getBlockPos();
         if (DungeonHazardRenderer.any(be)) return new AABB(p).inflate(DungeonConfig.arenaRadius() + 2, 6, DungeonConfig.arenaRadius() + 2);
-        return new AABB(p).inflate(0.1);
+        return new AABB(p).inflate(0.1).expandTowards(0, 0.3, 0);
     }
 }

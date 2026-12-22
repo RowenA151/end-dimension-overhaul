@@ -181,7 +181,7 @@ public final class WyrmNests extends SavedData {
      * egg's place, or null.
      */
     /** The area cap on recent nests here: a few more in the Enhanced Grove (T13). */
-    static int areaCap(ServerLevel level, BlockPos at) {
+    public static int areaCap(ServerLevel level, BlockPos at) {
         boolean enhanced = io.github.rowena151.endoverhaul.worldgen.EyrieGen.groveFactor(level.getSeed(), at.getX(), at.getZ(), 2.0) > 1.0;
         return EndOverhaulConfig.wyrmEggAreaCap() + (enhanced ? EndOverhaulConfig.enhancedWyrmNests() : 0);
     }
