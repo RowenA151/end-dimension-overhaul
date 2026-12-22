@@ -89,6 +89,15 @@ Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the v
 - Still vanilla on purpose: blocks a creature handles (chains, cages, anvils), buckets and bottles, saddles and shears, the dragon's fireball blast, a tethered mob's recall (the ender pearl's sound), and the splashes and falls every vanilla mob shares.
 - `SoundAssetsTest` fails if a creature event names a vanilla sound; `CreatureVoiceGameTests` listens as every creature calls, takes a blow and is killed, and checks the swapped sounds.
 
+## Built (2026-12-22): the deep layer's own sounds
+
+`scripts/deep-sounds.py` makes them all (same tools as the creatures'), into `sounds/ambient/deep/`. Beds are 24 s and close on themselves.
+
+- `ambient.deep.*`: a slow hollow breath and one low beating note; far off, a shoal settles, a drop falls, a pebble ticks down a keel.
+- `ambient.hushed.*`: the same dark with a slow double pulse in the sculk; dry clicks run through it.
+- `ambient.waters.*`: laps and bubbles; now and then the lake turns over.
+- `block.tearspout.rush`, `block.tearspout.catch` and `block.hanging_waters.pour` are heard where they stand (`client/DeepSounds`, `deepWaterSoundReach`).
+
 ## Built (2026-12-22): every biome has its own sound
 
 Before this most biomes borrowed a re-pitched Nether loop or another zone's, and the caves were silent. Now each has a bed of its own (a 32 s stereo loop), its own far-off sounds, and a mood for standing too long in the dark (shared by neighbours: the caves have one, the sky one, the bare ground one). All of it, and the weather, is built from public-domain recordings of wind, water, ice, wood, stone, bowls and glass, slowed and layered: `scripts/world-sounds.py`, one short recipe an event.

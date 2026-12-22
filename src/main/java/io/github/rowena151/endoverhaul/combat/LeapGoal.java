@@ -4,7 +4,7 @@ import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 
@@ -14,14 +14,14 @@ import net.minecraft.world.phys.Vec3;
  * {@link #missed}. It takes its turn like any other attack.
  */
 public abstract class LeapGoal extends Goal implements WindUp {
-    protected final PathfinderMob mob;
+    protected final Mob mob;
     private LivingEntity aim;
     private Vec3 spot = Vec3.ZERO;
     /** Counts the crouch down to 0, then the flight below it. */
     private int time;
     private boolean over = true;
 
-    protected LeapGoal(PathfinderMob mob) {
+    protected LeapGoal(Mob mob) {
         this.mob = mob;
         setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP, Flag.LOOK));
     }
@@ -49,6 +49,26 @@ public abstract class LeapGoal extends Goal implements WindUp {
     /** Upward speed of the spring, blocks per tick. */
     protected abstract double lift();
 
+    /** Radius of the ring that marks where it comes down. */
+    protected double markRadius() {
+        return 0.8;
+    }
+
+    /** Ticks from the spring to the blow, about. */
+    protected int flight() {
+        return 8;
+    }
+
+    /** Ticks in the air after which something holds it up there: longer where gravity is weak, as in a Drift field. */
+    private int longest() {
+        return (int) Math.clamp(3 * lift() / Math.max(0.001, mob.getGravity()), 40, 400);
+    }
+
+    /** Does touching its target in the air end the leap? If not it comes down first, and {@link #missed} is that landing. */
+    protected boolean strikesInTheAir() {
+        return true;
+    }
+
     protected abstract void landed(LivingEntity t);
 
     protected abstract void missed();
@@ -64,7 +84,7 @@ public abstract class LeapGoal extends Goal implements WindUp {
     @Override
     public boolean canUse() {
         LivingEntity t = mob.getTarget();
-        return canLeap(t) && AttackTurns.claim(mob, t, windup() + 8);
+        return canLeap(t) && AttackTurns.claim(mob, t, windup() + flight());
     }
 
     @Override
@@ -110,7 +130,7 @@ public abstract class LeapGoal extends Goal implements WindUp {
                 return;
             }
             if (time > lock()) spot = aim.position();
-            else if (mob.level() instanceof ServerLevel sl) Tell.ring(sl, spot, 0.8, lock(), time - 1);
+            else if (mob.level() instanceof ServerLevel sl) Tell.ring(sl, spot, markRadius(), lock(), time - 1);
             mob.getLookControl().setLookAt(spot.x, spot.y + 0.5, spot.z, 60.0F, 30.0F);
         }
         if (--time > 0) return;
@@ -120,22 +140,22 @@ public abstract class LeapGoal extends Goal implements WindUp {
             sprung();
             return;
         }
-        if (!lost(aim) && mob.getBoundingBox().inflate(0.35).intersects(aim.getBoundingBox())) {
+        if (strikesInTheAir() && !lost(aim) && mob.getBoundingBox().inflate(0.35).intersects(aim.getBoundingBox())) {
             over = true;
             landed(aim);
-        } else if (time < -3 && (mob.onGround() || mob.isInWater()) || time < -40) {
+        } else if (time < -3 && (mob.onGround() || mob.isInWater()) || time < -longest()) {
             over = true;
             missed();
         }
     }
 
     /** The speed that brings {@code mob} down about at {@code spot}: up at {@code lift}, along at what covers the way. */
-    public static Vec3 ballistic(PathfinderMob mob, Vec3 spot, double lift) {
+    public static Vec3 ballistic(Mob mob, Vec3 spot, double lift) {
         Vec3 way = spot.subtract(mob.position());
         double up = lift + Math.max(0, way.y) * 0.12;
         // How far 1 block/tick carries it before it falls back to the spot's height (vanilla's gravity and air drag).
         double y = 0, vy = up, reach = 0, vx = 1;
-        for (int i = 0; i < 40 && (vy > 0 || y > way.y); i++) {
+        for (int i = 0; i < 200 && (vy > 0 || y > way.y); i++) {
             y += vy;
             reach += vx;
             vy = (vy - mob.getGravity()) * 0.98;

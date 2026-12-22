@@ -99,6 +99,35 @@ public class WaypostGameTests {
         }
     }
 
+    /** Every lantern of a Waypost hangs from something, whichever way its well lies and however high its upper strip. */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void everyLanternOfAWaypostHangs(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos o = h.absolutePos(new BlockPos(2, 200, 2));
+        int[][] ways = {{0, -500}, {500, 0}, {0, 500}, {-500, 0}};
+        for (int upper = UPPER; upper <= UPPER + 3; upper++)
+            for (int[] w : ways) {
+                WaypostPiece piece = new WaypostPiece(o, 20261214L, 1, upper, LIFT, true, o.getX() + w[0], o.getZ() + w[1]);
+                BoundingBox b = piece.getBoundingBox();
+                String what = "upper strip " + upper + ", well at " + java.util.Arrays.toString(w);
+                try {
+                    piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), RandomSource.create(1), b, new ChunkPos(o), b.getCenter());
+                    int hung = 0;
+                    for (BlockPos p : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ())) {
+                        BlockState s = level.getBlockState(p);
+                        if (!s.is(Blocks.SOUL_LANTERN)) continue;
+                        hung++;
+                        h.assertTrue(s.canSurvive(level, p), what + ": the lantern at " + p.subtract(o) + " hangs from " + level.getBlockState(p.above()));
+                    }
+                    h.assertTrue(hung == 6, what + ": " + hung + " lanterns, not 6");
+                } finally {
+                    for (BlockPos p : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()))
+                        if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+                }
+            }
+        h.succeed();
+    }
+
     /** The Waypost's anchor can't be broken in survival, blown up or pushed; a placed one can, and both take a charge. */
     @GameTest(template = "empty5", timeoutTicks = 20)
     public static void theWaypostAnchorIsKept(GameTestHelper h) {

@@ -11,6 +11,17 @@
         "type": "minecraft:white_ash"
       },
       "probability": 0.0015
+    },
+    "ambient_sound": "endoverhaul:ambient.deep.loop",
+    "mood_sound": {
+      "sound": "endoverhaul:ambient.deep.mood",
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
+    },
+    "additions_sound": {
+      "sound": "endoverhaul:ambient.deep.additions",
+      "tick_chance": 0.0011
     }
   },
   "features": [
