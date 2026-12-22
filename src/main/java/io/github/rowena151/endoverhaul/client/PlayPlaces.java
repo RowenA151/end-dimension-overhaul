@@ -155,7 +155,7 @@ final class PlayPlaces {
         double[] m = b.mouth(), f = b.facing();
         PlayTour.sights.add(at(b.room()));
         BlockPos before = null;
-        for (int out = 5; out < 12 && before == null; out++) before = TourRoute.footing(PlayTour.end, BlockPos.containing(m[0] + f[0] * out, m[1] - 1, m[2] + f[1] * out), 1);
+        for (int out = 13; out > 4 && before == null; out--) before = TourRoute.footing(PlayTour.end, BlockPos.containing(m[0] + f[0] * out, m[1] - 1, m[2] + f[1] * out), 1);
         if (before != null) PlayTour.sights.add(before);
         then.add(() -> { // the light is let run up to it, and the breath comes
             if (PlayTour.end.getServer().getWorldData().overworldData() instanceof net.minecraft.world.level.storage.PrimaryLevelData data) {
@@ -340,7 +340,7 @@ final class PlayPlaces {
             PlayTour.note("ROAD", String.format("%.0f to go, at %s", left, p.blockPosition().toShortString()));
         }
         if (setOut == 0) setOut = now;
-        if (now - setOut > 5000 && left > 400) { // the Eyrie is an expedition away: the middle of the road is much like its start
+        if (now - setOut > 3000 && left > 400) { // the Eyrie is an expedition away: the middle of the road is much like its start
             Vec3 on = far.add(p.position().subtract(far).multiply(1, 0, 1).normalize().scale(300));
             PlayTour.note("ROAD", String.format("%.0f blocks still to go: carried on to 300 from the perch", left));
             PlayTour.stand(on.x, on.z);
@@ -370,6 +370,7 @@ final class PlayPlaces {
             PlayTour.route = way;
             return;
         }
+        since -= 800; // nine searches found nothing: they take long, so twice is enough
     }
 
     private static void fightOn() {
