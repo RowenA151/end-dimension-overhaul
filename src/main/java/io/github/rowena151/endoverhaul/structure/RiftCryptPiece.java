@@ -242,7 +242,7 @@ public class RiftCryptPiece extends RuinBuild {
     private void urn(int x, int y, int z) {
         if (!inClip(x, y, z)) return;
         BlockPos p = at(x, y, z);
-        set(x, y, z, Blocks.DECORATED_POT.defaultBlockState());
+        set(x, y, z, io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState());
         net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level(), RandomSource.create(seed ^ p.asLong()), p, POT_LOOT);
     }
 

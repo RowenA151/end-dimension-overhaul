@@ -43,3 +43,6 @@ run-smoke/
 run-tour/
 run-tour-*/
 __pycache__/
+
+### Design book: the stories' videos are too big for git; they live on the published book and in the project files ###
+book/films/*.mp4

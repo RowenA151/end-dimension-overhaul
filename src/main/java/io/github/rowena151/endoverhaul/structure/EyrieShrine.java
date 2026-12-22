@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.structure;
 
+import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
@@ -82,6 +83,7 @@ public final class EyrieShrine {
         BlockState tiles = ModGround.VOID_SLATE_TILES.get().defaultBlockState();
         BlockState bricks = ModGround.VOID_SLATE_BRICKS.get().defaultBlockState();
         BlockState purpur = Blocks.PURPUR_BLOCK.defaultBlockState(), pillar = Blocks.PURPUR_PILLAR.defaultBlockState();
+        BlockState carved = ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState(), brick = Blocks.END_STONE_BRICKS.defaultBlockState();
         BlockState air = Blocks.AIR.defaultBlockState();
         BlockState rodUp = Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP);
         boolean stepped = Math.floorMod(salt, 3) == 2;
@@ -105,8 +107,9 @@ public final class EyrieShrine {
         for (int sgn = -1; sgn <= 1; sgn += 2) {
             int x = cx + ax * R * sgn, z = cz + az * R * sgn;
             set.set(x, y + 1, z, bricks);
-            for (int dy = 2; dy < ROOF; dy++) set.set(x, y + dy, z, pillar);
-            set.set(x, y + ROOF, z, purpur);
+            // the columns stand out of the pink lintel by their pale carved capitals and feet
+            for (int dy = 2; dy < ROOF; dy++) set.set(x, y + dy, z, dy == 2 || dy == ROOF - 1 ? carved : pillar);
+            set.set(x, y + ROOF, z, brick);
             Direction toward = sgn > 0 ? a : a.getOpposite();
             set.set(cx + ax * sgn, y + ROOF - 1, cz + az * sgn, stairs(Blocks.PURPUR_STAIRS, toward, true));
             set.set(cx + ax * sgn, y + ROOF, cz + az * sgn, purpur);
@@ -181,7 +184,7 @@ public final class EyrieShrine {
                 .setValue(WallBlock.NORTH_WALL, WallSide.NONE).setValue(WallBlock.SOUTH_WALL, WallSide.NONE)
                 .setValue(WallBlock.EAST_WALL, WallSide.NONE).setValue(WallBlock.WEST_WALL, WallSide.NONE);
         for (int dy = 2; dy < ROOF; dy++) set.set(x, y + dy, z, shaft);
-        set.set(x, y + ROOF, z, bricks);
+        set.set(x, y + ROOF, z, ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
         set.set(x, y + ROOF + 1, z, lamp ? Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP) : slab(Blocks.PURPUR_SLAB, false));
         // The arm: a corbel under a slim beam, a dark keystone over the gate,
         // the End Rod at the tip.

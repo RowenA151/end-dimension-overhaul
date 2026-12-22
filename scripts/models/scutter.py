@@ -3,7 +3,8 @@ the colour of End Stone with a dark violet underside, six jointed legs and two l
 
 Its back is seven overlapping tergites, each a bone with its own violet sternite and side flanges, chained from the
 middle one (plate_3) toward the head and toward the tail and hinged on the back's top edge, so the chain rolls up into
-a closed ball (curl_in) with the plates still overlapping. The head (cephalon) carries compound eyes, mandibles and
+a closed ball (curl_in) with the plates still overlapping. The head (cephalon) carries compound eyes
+(eye_left, eye_right: bones of their own, so it can blink), mandibles and
 two-jointed antennae (antenna_l > antenna_l_tip); the pleon at the back ends in a telson and two uropods. Each leg is a
 femur and a shin (leg_<i>_<s> > shin_<i>_<s>, i = 0 front .. 2 back), carried on plates 1, 3 and 5, posed by IK so
 the feet plant.
@@ -48,7 +49,7 @@ MID = 3
 PL = 2.2              # plate spacing along z
 TOP = 4.3             # the back's top edge (the hinge line)
 WIDTH = [7.4, 8.3, 8.9, 9.2, 8.9, 8.3, 7.4]
-LIFT = [0.25, 0.1, 0.0, 0.0, 0.0, 0.1, 0.25]   # the ends sit a little lower: a domed back
+LIFT = [0.25, 0.12, 0.05, 0.0, 0.05, 0.12, 0.25]   # the ends sit a little lower: a domed back
 LEGS_ON = {0: 1, 1: 3, 2: 5}                     # leg index -> plate it hangs from
 
 
@@ -94,7 +95,8 @@ head.box((0, Y(4.2), HZ - 2.75), (7.2, 0.6, 0.5), LIP)                     # the
 head.box((0, Y(2.6), HZ - 1.8), (4.0, 1.0, 2.0), BELLY_D)                  # mouth parts
 for sx in (1, -1):
     s = 'l' if sx > 0 else 'r'
-    head.box((sx * 3.1, Y(4.0), HZ - 1.6), (0.8, 1.2, 1.4), EYE)           # compound eye on each side
+    e = m.bone('eye_left' if sx > 0 else 'eye_right', head, pivot=(sx * 3.1, Y(3.9), HZ - 1.6))  # squashed flat it is shut
+    e.box((sx * 3.1, Y(4.0), HZ - 1.6), (0.8, 1.2, 1.4), EYE)              # compound eye on each side
     head.box((sx * 3.1, Y(4.75), HZ - 1.6), (1.0, 0.3, 1.6), STONE_D)      # brow over it
     md = m.bone(f'mandible_{s}', head, pivot=(sx * 1.0, Y(2.6), HZ - 2.6), rotation=(0, -sx * 12, 0))
     md.box((sx * 1.0, Y(2.5), HZ - 3.2), (0.8, 0.6, 1.3), MANDIBLE)

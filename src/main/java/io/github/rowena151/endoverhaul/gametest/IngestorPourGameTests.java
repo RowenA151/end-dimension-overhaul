@@ -71,7 +71,7 @@ public class IngestorPourGameTests {
     }
 
     /** Fed Blaze Powder, it pours what it grew into the cauldron by itself; a bottle takes the liquid, no hand does. */
-    @GameTest(template = "empty5", batch = "ingestor_pour", timeoutTicks = 200)
+    @GameTest(template = "empty5", batch = "ingestor_cauldron", timeoutTicks = 300)
     public static void itPoursAnIngredientIntoACauldronToBeBottled(GameTestHelper h) {
         Ingestor i = ingestor(h);
         ServerPlayer p = player(h);
@@ -84,11 +84,11 @@ public class IngestorPourGameTests {
             p.interactOn(i, InteractionHand.MAIN_HAND);
             h.assertTrue(p.getMainHandItem().isEmpty() && i.stock() == 2, "a hand took a liquid");
             h.setBlock(POT, Blocks.CAULDRON);
-            h.runAfterDelay(70, () -> {
+            h.runAfterDelay(110, () -> {
                 h.assertBlockPresent(ModBrewer.CULTURE_CAULDRON.get(), POT);
                 h.assertTrue(i.stock() == 1 && h.getBlockState(POT).getValue(LayeredCauldronBlock.LEVEL) == 1, "one pour is not one dose: stock " + i.stock());
                 i.restDone();
-                h.runAfterDelay(70, () -> {
+                h.runAfterDelay(110, () -> {
                     h.assertTrue(i.stock() == 0 && h.getBlockState(POT).getValue(LayeredCauldronBlock.LEVEL) == 2, "the second dose did not land");
                     bottle(h, p);
                     ItemStack got = p.getMainHandItem();

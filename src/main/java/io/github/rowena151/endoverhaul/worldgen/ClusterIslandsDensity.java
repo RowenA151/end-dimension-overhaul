@@ -158,14 +158,20 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
         int k = Math.floorMod(ux, 2), l = Math.floorMod(uz, 2);
         // +-15 cells: wide enough that even the biggest debris island, stretched by a ragged edge, has fallen to
         // -100 before the window ends (vanilla's +-12 assumed perfectly round islands)
+        DebrisTile[] tiles = debris(lattice.seed(), Math.max(domainChance, wastesChance)).round(i, j);
         for (int a = -15; a <= 15; a++) {
-            for (int b = -15; b <= 15; b++) {
-                long ci = i + a, cj = j + b;
-                if (chance(lattice.seed(), ci, cj) < threshold) {
+            long ci = i + a;
+            int tx = Math.floorDiv(i + a, DebrisTile.SIDE) - Math.floorDiv(i - 15, DebrisTile.SIDE), row = Math.floorMod(i + a, DebrisTile.SIDE);
+            for (int tz = 0; tz < 3; tz++) {
+                DebrisTile tile = tiles[tx * 3 + tz];
+                for (int n0 = tile.from[row]; n0 < tile.from[row + 1]; n0++) {
+                    int b = tile.cj[n0] - j;
+                    if (b < -15 || b > 15 || tile.chance[n0] >= threshold) continue;
+                    long cj = tile.cj[n0];
                     double cx = ci * 16.0 - c.centerX() * scale, cz = cj * 16.0 - c.centerZ() * scale;
                     if (cx * cx + cz * cz < clearR * clearR) continue;
                     // the big share keeps vanilla's size spread (9-21: radius 38-89 blocks); the small share is radius 16-38
-                    double roll = chance(lattice.seed() + 1, ci, cj), big = 1 - smallShare;
+                    double roll = tile.roll[n0], big = 1 - smallShare;
                     float size = (float) (roll < big ? 9.0 + 12.0 * roll / big : 21.0 + 28.0 * (roll - big) / smallShare);
                     float px = k - a * 2, pz = l - b * 2;
                     float h = Mth.clamp(100.0F - Mth.sqrt(px * px + pz * pz) / (float) edge * size, -100.0F, 80.0F); // ragged, not round
@@ -218,6 +224,87 @@ public final class ClusterIslandsDensity implements DensityFunction.SimpleFuncti
             f = Math.max(f, island(Math.sqrt(da * da + ds * ds) / edge, r));
         }
         return f;
+    }
+
+    /**
+     * The debris cells of one 16 x 16 square of them whose chance is under a cut, by row (ci), then cj: about one cell in
+     * thirty holds an island, and looking for them among the 961 round every column asked for was the most expensive
+     * thing the End's planners did (perf pass 2026-12-22).
+     */
+    private static final class DebrisTile {
+        static final int SIDE = 16;
+        /** Where each row's cells start in the arrays (and the last one's end). */
+        final int[] from = new int[SIDE + 1];
+        final int[] cj;
+        final double[] chance, roll;
+
+        DebrisTile(long seed, double cut, int ti, int tj) {
+            int[] at = new int[SIDE * SIDE];
+            double[] ch = new double[SIDE * SIDE], ro = new double[SIDE * SIDE];
+            int n = 0;
+            for (int r = 0; r < SIDE; r++) {
+                from[r] = n;
+                for (int q = 0; q < SIDE; q++) {
+                    int ci = ti * SIDE + r, c = tj * SIDE + q;
+                    double v = chance(seed, ci, c);
+                    if (v >= cut) continue;
+                    at[n] = c;
+                    ch[n] = v;
+                    ro[n++] = chance(seed + 1, ci, c);
+                }
+            }
+            from[SIDE] = n;
+            cj = java.util.Arrays.copyOf(at, n);
+            chance = java.util.Arrays.copyOf(ch, n);
+            roll = java.util.Arrays.copyOf(ro, n);
+        }
+    }
+
+    /** The debris of a seed, every cell whose chance is under {@code cut}. */
+    private static final class Debris {
+        final long seed;
+        final double cut;
+        final io.github.rowena151.endoverhaul.terrain.CellCache<DebrisTile> tiles;
+        private final ThreadLocal<Round> last = ThreadLocal.withInitial(Round::new);
+
+        /** The last 3 x 3 tiles a thread asked for: a chunk's columns nearly all want the same. */
+        private static final class Round {
+            int ti, tj;
+            DebrisTile[] tiles;
+        }
+
+        Debris(long seed, double cut) {
+            this.seed = seed;
+            this.cut = cut;
+            tiles = new io.github.rowena151.endoverhaul.terrain.CellCache<>(32768, (ti, tj) -> new DebrisTile(seed, cut, ti, tj));
+        }
+
+        /** The 3 x 3 tiles that hold the cells within 15 of (i, j), by row, then column. */
+        DebrisTile[] round(int i, int j) {
+            int ti = Math.floorDiv(i - 15, DebrisTile.SIDE), tj = Math.floorDiv(j - 15, DebrisTile.SIDE);
+            Round r = last.get();
+            if (r.tiles == null || r.ti != ti || r.tj != tj) {
+                DebrisTile[] t = new DebrisTile[9];
+                for (int k = 0; k < 9; k++) t[k] = tiles.get(ti + k / 3, tj + k % 3);
+                r.tiles = t;
+                r.ti = ti;
+                r.tj = tj;
+            }
+            return r.tiles;
+        }
+    }
+
+    private record DebrisKey(long seed, double cut) {}
+
+    private static final ConcurrentHashMap<DebrisKey, Debris> DEBRIS = new ConcurrentHashMap<>();
+    private static volatile Debris lastDebris;
+
+    private static Debris debris(long seed, double cut) {
+        Debris d = lastDebris;
+        if (d != null && d.seed == seed && d.cut == cut) return d;
+        if (DEBRIS.size() > 8) DEBRIS.clear();
+        lastDebris = d = DEBRIS.computeIfAbsent(new DebrisKey(seed, cut), k -> new Debris(seed, cut));
+        return d;
     }
 
     /** A uniform value in [0, 1) per 16-block debris cell. */

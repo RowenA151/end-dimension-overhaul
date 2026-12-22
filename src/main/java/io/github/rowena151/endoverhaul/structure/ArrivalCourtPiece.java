@@ -220,7 +220,7 @@ public class ArrivalCourtPiece extends BuildPiece {
         if (inClip(p[0], 0, p[1])) {
             BlockPos at = at(p[0], 0, p[1]);
             level().getChunk(at).removeBlockEntity(at);
-            set(p[0], 0, p[1], Blocks.DECORATED_POT.defaultBlockState());
+            set(p[0], 0, p[1], io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState());
             net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level(), RandomSource.create(seed ^ at.asLong()), at, POT_LOOT);
         }
     }
