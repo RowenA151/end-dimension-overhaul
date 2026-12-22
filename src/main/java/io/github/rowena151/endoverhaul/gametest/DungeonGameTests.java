@@ -697,6 +697,23 @@ public class DungeonGameTests {
         });
     }
 
+    /** Two Shulkers would take turns to lift a fighter clean out of the arena: a wave has one, and the rest come without shells. */
+    @GameTest(template = "empty27", batch = "dungeon_one_shulker", timeoutTicks = 100)
+    public static void aWaveHasOneShulker(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        TrialCoreBlockEntity core = core(h);
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY, DungeonThemes.byId("endoverhaul:fallen_spire_alive").orElseThrow()), "no run");
+        core.arriveNow(h.getLevel());
+        long shelled = core.liveMobs().stream().filter(e -> e.getType() == net.minecraft.world.entity.EntityType.SHULKER).count();
+        long bare = core.liveMobs().stream().filter(e -> net.minecraft.world.entity.EntityType.getKey(e.getType()).getPath().equals("shellless_shulker")).count();
+        core.liveMobs().forEach(Entity::discard);
+        core.run().fail(h.getLevel().getGameTime(), DungeonConfig.rules());
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.assertTrue(shelled == DungeonConfig.shulkersPerWave() && bare > 0, shelled + " Shulkers and " + bare + " without shells came");
+        h.succeed();
+    }
+
     /** Light keeps a Seam Crawler off, but not one that a Trial Core called: it would sit out its wave beyond the lamps. */
     @GameTest(template = "empty27", batch = "dungeon_crawler_light", timeoutTicks = 100)
     public static void aTrialsCrawlerMindsNoLight(GameTestHelper h) {

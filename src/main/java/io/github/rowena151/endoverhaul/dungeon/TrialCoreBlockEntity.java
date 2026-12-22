@@ -480,6 +480,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         long now = arriving = sl.getGameTime();
         int cap = DungeonConfig.waveCap(), warn = DungeonConfig.arriveWarnTicks();
         double gate = gateBearing(sl);
+        int shulkers = 0;
         for (ThemeTable.Spawn s : wave) {
             if (EntityType.byString(s.entity()).isEmpty()) {
                 EndOverhaul.LOGGER.warn("Dungeon theme {} names no such creature: {}", t.id(), s.entity());
@@ -489,12 +490,14 @@ public class TrialCoreBlockEntity extends BlockEntity {
             for (int i = 0; i < n && arrivals.size() < cap; i++) {
                 double[] spot = s.from().spot(i, n, gate, sl.random.nextDouble(), sl.random.nextDouble(), spawnMin(), spawnMax());
                 double grown = s.lead() && i == 0 ? 1 + DungeonConfig.leadScaleBonus() : 1;
-                var type = EntityType.byString(s.entity()).orElseThrow();
+                String who = s.entity();
+                if (who.equals("minecraft:shulker") && ++shulkers > DungeonConfig.shulkersPerWave()) who = "endoverhaul:shellless_shulker";
+                var type = EntityType.byString(who).orElseThrow();
                 BlockPos at = roomy(sl, worldPosition.getX() + (int) Math.round(Math.cos(spot[0]) * spot[1]), worldPosition.getZ() + (int) Math.round(Math.sin(spot[0]) * spot[1]),
                         type.getWidth() * grown, type.getHeight() * grown);
                 // One after another within a squad, so a wave is heard and seen coming.
                 long marked = now + s.after() + (long) i * DungeonConfig.arriveStaggerTicks();
-                arrivals.add(new Arrival(s.entity(), at, marked, marked + warn, s.lead() && i == 0));
+                arrivals.add(new Arrival(who, at, marked, marked + warn, s.lead() && i == 0));
             }
         }
         if (!arrivals.isEmpty()) sl.playSound(null, worldPosition, ModSounds.TRIAL_CORE_ARRIVALS.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
