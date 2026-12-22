@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.state.properties.WallSide;
 
 /**
  * The Eyrie Spire's blocks (T13, reworked in Round 3 after Rowen's playtest): an Eyrie of the First from the dragon
- * age. Its body ({@link SpireForm}) is a battered Void Slate root rising into weathered purpur, gripped by dark ribs,
+ * age. Its body ({@link SpireForm}) is a battered Void Slate root rising into pale brick and weathered purpur, gripped by dark ribs,
  * broken at mid height, the upper tower floating over the break on a slate keel under a twisted, leaning horn. Inside
  * ({@link SpireDressing}) are End-native rooms only: a breath-vent rosette, a Cracked Vault cache, shelf crystal,
  * coral, murals of the First, froglights and End Rods; no Overworld furniture or wood. Every Eyrie draws one of
@@ -247,17 +247,17 @@ public final class SpireBlueprint {
     }
 
     /**
-     * The forecourt: Scorched End Stone Bricks edged in Void Slate Bricks with a curb, a tiled runner from the portal to
-     * the steps, two pylons on plinths, lamp posts at the far corners, and steps up to the door.
+     * The forecourt: End Stone Bricks stained by old fire, edged in Void Slate Bricks with a curb, a tiled runner from the portal to
+     * the steps, two pale pylons on slate plinths, lamp posts at the far corners, and steps up to the door.
      */
     private static void court(SpireCanvas b) {
-        BlockState sBricks = ModGround.SCORCHED_END_STONE_BRICKS.get().defaultBlockState();
+        BlockState sBricks = scorchedBricks();
         for (int x = -COURT_HALF; x <= COURT_HALF; x++)
             for (int z = COURT_Z0; z <= COURT_Z1; z++) {
                 boolean rim = Math.abs(x) == COURT_HALF || z == COURT_Z0;
                 double k = b.at(x, -1, z, 3);
                 BlockState m = rim ? slateBricks() : Math.abs(x) <= 1 && z > -14 ? (k < .8 ? slateTiles() : polishedSlate())
-                        : k < .62 ? sBricks : k < .82 ? scorched() : k < .93 ? polishedSlate() : cobbledSlate();
+                        : scorch(b, x, z) > .6 ? (k < .7 ? sBricks : scorched()) : k < .15 ? crackedBricks() : esb();
                 b.put(m, x, -1, z);
                 // A low curb of slabs round the court's edge, open toward the portal's lane and the pylons.
                 if (rim && z != -12 && !(z == COURT_Z0 && Math.abs(x) <= 1)) b.put(slateBrickSlab(false), x, 0, z);
@@ -269,11 +269,11 @@ public final class SpireBlueprint {
             b.put(polishedSlateStairs(Direction.SOUTH, false), x, 0, -13);
             b.put(polishedSlateStairs(Direction.NORTH, false), x, 0, -11);
             b.put(polishedSlateStairs(x > 0 ? Direction.WEST : Direction.EAST, false), x + in, 0, -12);
-            for (int y = 1; y <= 6; y++) b.put(y == 4 ? crying() : obsidian(), x, y, -12);
-            b.put(slateBrickSlab(false), x, 7, -12);
+            for (int y = 1; y <= 6; y++) b.put(y == 4 ? crying() : y == 1 || y == 6 ? carvedBricks() : esb(), x, y, -12);
+            b.put(esbSlab(false), x, 7, -12);
             b.put(rod(Direction.UP), x, 8, -12);
             // a chain from the pylon's shoulder with a lamp on it, hung over the court
-            b.put(slateBrickStairs(x > 0 ? Direction.EAST : Direction.WEST, true), x + in, 6, -12);
+            b.put(esbStairs(x > 0 ? Direction.EAST : Direction.WEST, true), x + in, 6, -12);
             b.put(chain(), x + in, 5, -12);
             b.put(rod(Direction.DOWN), x + in, 4, -12);
         }
@@ -284,11 +284,11 @@ public final class SpireBlueprint {
             b.put(slateWall(), x, 2, COURT_Z0);
             b.put(rod(Direction.UP), x, 3, COURT_Z0);
         }
-        BlockState step = ModGround.SCORCHED_END_STONE_BRICK_STAIRS.get().defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH);
+        BlockState step = esbStairs(Direction.SOUTH, false);
         for (int i = 0; i < 4; i++) {
             int z = -8 + i;
             for (int x = -1; x <= 1; x++) {
-                for (int y = 0; y < i; y++) b.put(sBricks, x, y, z);
+                for (int y = 0; y < i; y++) b.put(esb(), x, y, z);
                 b.put(step, x, i, z);
                 for (int y = i + 1; y <= i + 3; y++) b.del(x, y, z);
             }
@@ -298,6 +298,11 @@ public final class SpireBlueprint {
                 b.put(slateBrickSlab(false), x, i, z);
             }
         }
+    }
+
+    /** How burnt the forecourt's paving is at (x, z), in [0, 1): old fire lies on it in broad stains, not block by block. */
+    private static double scorch(SpireCanvas b, int x, int z) {
+        return b.smooth(x / 3.0, 0, z / 3.0, 39);
     }
 
     /** Walls and panes join their neighbours (they are set without block updates). */

@@ -28,7 +28,8 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  * The dragon's nest (Rowen, 2026-12-17: "this bedrock pillar needs to go and this nest made a bit nicer with the middle
  * recessed"; "dragon's nest needs to look more natural"): a rough hill of End Stone and Void Slate raised over the
  * ground, its top a hollow the dragon lies in, ringed by a broken lip of rock with jagged spurs leaning out of it. The
- * hollow's floor is scorched and crusted and littered with shed scales; one block of bedrock lies flush at its bottom,
+ * hollow's floor is scorched and crusted and littered with shed scales, great ribs curl in over it and its hoard lies
+ * heaped at the back; one block of bedrock lies flush at its bottom,
  * the socket the dragon lands on and a Heart is set on to resummon it. A low breach in the north lip, where the dragon's
  * tail drags, runs down a scree spur toward the Spire: the way up. Bones and fallen pillar shards lie round the flanks,
  * and the dragon's fire has scorched the ground about the hill in ragged bands. No exit portal: the way home is the
@@ -118,10 +119,12 @@ public class EyrieArenaPiece extends BuildPiece {
         hill();
         nestGround();
         hollowFloor();
+        ribs();
         spurs();
         tors();
         bones();
         shards();
+        spoils();
         scalePiles();
         rubble();
         socket();
@@ -427,6 +430,95 @@ public class EyrieArenaPiece extends BuildPiece {
                     }
                 }
         }
+    }
+
+    /** Whether the way in from the breach (north) runs through angle {@code a}, give or take {@code wide}. */
+    private static boolean wayIn(double a, double wide) {
+        return Math.abs(Math.IEEEremainder(a + Math.PI / 2, Math.PI * 2)) < wide;
+    }
+
+    /**
+     * The ribs of something far bigger than the dragon, set upright round the hollow and curling in over it: thick at the
+     * foot, thin at the tip, one in four snapped short. The breach stays open, and so does the air over the socket.
+     */
+    private void ribs() {
+        int n = EndOverhaulConfig.nestRibs();
+        double turn = rand(1200) * Math.PI * 2;
+        for (int i = 0; i < n; i++) {
+            double a = turn + (i + rand(1210 + i) * 0.35) / n * Math.PI * 2;
+            if (wayIn(a, 0.6)) continue;
+            double r = (BOWL + 1.6) * lobe(a), cos = Math.cos(a), sin = Math.sin(a);
+            int foot = top((int) Math.round(cos * r), (int) Math.round(sin * r));
+            if (foot == Integer.MIN_VALUE) continue;
+            double h = 8 + rand(1220 + i) * 3, curl = Math.min(3.6 + rand(1230 + i), r - 4.2); // never over the socket
+            boolean snapped = rand(1240 + i) < 0.25;
+            double end = snapped ? 0.4 + rand(1250 + i) * 0.2 : 1;
+            // Out a little from the foot, then up and over the hollow; walked finely, so the cells join.
+            int px = Integer.MIN_VALUE, py = 0, pz = 0;
+            for (double t = -0.15; t <= end; t += 0.02) {
+                double out = r + Math.sin(Math.max(0, t) * Math.PI) * 1.1 - curl * Math.pow(Math.max(0, t), 2.2);
+                int x = (int) Math.round(cos * out), z = (int) Math.round(sin * out), y = foot + (int) Math.round(h * Math.sin(Math.max(-0.2, t) * Math.PI / 2));
+                if (x == px && y == py && z == pz) continue;
+                boolean lies = px != Integer.MIN_VALUE && y == py;
+                Direction.Axis axis = !lies ? Direction.Axis.Y : x != px ? Direction.Axis.X : Direction.Axis.Z;
+                if (px != Integer.MIN_VALUE && y != py && (x != px || z != pz)) set(px, y, pz, bone(Direction.Axis.Y)); // face to face where it steps
+                set(x, y, z, bone(axis));
+                if (t < 0.45) set((int) Math.round(cos * (out + 1)), y, (int) Math.round(sin * (out + 1)), bone(axis)); // two deep at the foot
+                px = x;
+                py = y;
+                pz = z;
+            }
+        }
+    }
+
+    /** The loot of an urn in the dragon's hoard. */
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> URN_LOOT = net.minecraft.resources.ResourceKey.create(
+            net.minecraft.core.registries.Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id("pots/eyrie_nest"));
+
+    /**
+     * The hoard: what the dragon carried home, heaped against the back of the hollow, across from the breach, so a thief
+     * has to pass the sleeper to reach it. Hoard Crystals, two urns, drums and carved stones of the End Cities.
+     */
+    private void spoils() {
+        int n = EndOverhaulConfig.nestSpoils();
+        java.util.Set<Long> taken = new java.util.HashSet<>();
+        double back = Math.PI / 2 + (rand(1300) - 0.5) * 0.7; // south, give or take
+        for (int i = 0; i < n; i++)
+            for (int tries = 0; tries < 10; tries++) {
+                int salt = 1310 + i * 16 + tries;
+                double a = back + (rand(salt) - 0.5) * 1.5, d = (FLOOR + 1.2 + rand(salt + 5000) * (BOWL - FLOOR - 1.4)) * lobe(a);
+                int x = (int) Math.round(Math.cos(a) * d), z = (int) Math.round(Math.sin(a) * d);
+                if (x * x + z * z < 9 || !taken.add(BlockPos.asLong(x, 0, z))) continue;
+                int y = top(x, z);
+                if (y == Integer.MIN_VALUE) continue;
+                switch (i % 6) {
+                    case 0, 2 -> {
+                        set(x, y + 1, z, crystal());
+                        if (i % 6 == 0) set(x, y + 2, z, crystal());
+                    }
+                    case 1 -> urn(x, y + 1, z);
+                    case 3 -> {
+                        set(x, y + 1, z, Blocks.PURPUR_PILLAR.defaultBlockState());
+                        set(x, y + 2, z, Blocks.PURPUR_PILLAR.defaultBlockState());
+                        set(x, y + 3, z, Blocks.END_ROD.defaultBlockState());
+                    }
+                    case 4 -> set(x, y + 1, z, Blocks.PURPUR_PILLAR.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.X));
+                    default -> set(x, y + 1, z, io.github.rowena151.endoverhaul.registry.ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
+                }
+                break;
+            }
+    }
+
+    private static BlockState crystal() {
+        return io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get().defaultBlockState();
+    }
+
+    private void urn(int x, int y, int z) {
+        if (!inClip(x, y, z)) return;
+        BlockPos at = at(x, y, z);
+        level().getChunk(at).removeBlockEntity(at);
+        set(x, y, z, io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState());
+        net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level(), RandomSource.create(seed ^ at.asLong()), at, URN_LOOT);
     }
 
     /**
