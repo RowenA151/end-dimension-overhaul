@@ -26,8 +26,8 @@ import net.minecraft.world.phys.Vec3;
  * A Chain Anchor: the gold rune block a crystal tower's top becomes once its crystal is broken (dragon attacks, "Anchor +
  * Thrash"). Right-clicked with the dragon within {@code chains.anchorRange}, it shoots a chain at the dragon that holds
  * it low over the anchor for {@code chains.bindTicks}; then it is spent for {@code chains.anchorRecharge}. When the
- * dragon may be chained down at all is the dragon's to say ({@link ClusterDragon#canBeAnchored}). It cannot be mined: it
- * is part of the tower.
+ * dragon may be chained down at all is the dragon's to say ({@link ClusterDragon#canBeAnchored}). Mined, it drops
+ * nothing: it is part of the tower.
  */
 public class ChainAnchorBlock extends Block {
     public static final MapCodec<ChainAnchorBlock> CODEC = simpleCodec(ChainAnchorBlock::new);

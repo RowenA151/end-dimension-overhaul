@@ -56,6 +56,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | The Custodian | 2 (in Sphere 3 cities) | A First the city finished corrupting; guards the top vault; slow while watched, blinks when not | Built (2026-12-19) |
 | The Stilled | 2 (in Sphere 3 cities) | An Enderman held so long it came to rest; chained in the cities to keep their walls; leaves you alone unless struck; free when its dragon dies, and can be led | Built (2026-12-22) |
 | The Wick | 2 (in Sphere 3 cities) | A small Enderman-kin hollowed out to hold a light, caged in the cities as a lamp; open it and it walks ahead of you, lights your way and stops you at drops; never fights | Built (2026-12-22) |
+| The Yoked | 2 (at Sphere 3 cities) | Huge Enderman-kin on all fours that hauls purpur, chained at a city's foot; break its irons with a pickaxe and it follows you, carries 27 stacks and unloads into chests; never fights | Built (2026-12-22) |
 | The Onlooker | 1 | Drifting eye, common in the Wastes; an XP bank with one shared sight, covers a death, warns of threats | Built (2026-12-19) |
 | Aberrant Enderman | 2 | A converted First; hunts on sight with a telegraphed blink-strike and a Darkness shriek; hunted by its kin | Core |
 | Endermite | 2 | Drawn to portal use; 2–5% Eye of Ender drop closes the pearl loop; a player kill gives an Ender Pearl 20% of the time | Core |
@@ -68,7 +69,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Threshold Keeper | Overworld | Satellite miniboss construct; drops the Threshold Key | Core |
 | Chain Post | Feature | The grounding object; breakable; replanted by the dragon | Core |
 | Dimensional Tear | Feature | Vertical slash; a First well within \~2,000 blocks; framing it does nothing (tear pockets cut 2026-12-19) | Core |
-| Well Heart | Feature | Refills the well over a day; unmineable; retaliates | Committed |
+| Well Heart | Feature | Refills the well over a day; drops nothing if mined; retaliates | Committed |
 | Domain Coral | Flora | Bioluminescent domain health indicator; bleaches on clearance | Committed |
 | Stabilised Chorus | Flora | Directed teleport fruit; Anchoring ingredient; not heritable | Committed |
 | Pinstone | Block | Veins of 3-9 in the End caves, thickest under domain islands; iron pickaxe, drops itself; nothing teleports within 6 blocks of it (`pinstone.radius`), in or out; redstone turns it off; no ore, no ingot | Built (2026-12-18) |
@@ -91,6 +92,7 @@ Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Frogli
   - Fire beside one drives the moths out, or burning hatchlings (`sacBurnTicks`), and it burns away. A burning arrow lights it.
 - Amethyst in the End (vanilla's block, buds and cluster) has a slow full-bright lilac glow on its facets (`client/AmethystGlow`): looks only, no light.
 - Chorus Moth: drops Moth Dust now and then (0-1, plus Looting). Moth Dust is a bone meal for chorus only: a chorus flower of any type grows one step (vanilla and Unstable flowers as a random tick grows them, the moth's own step; a Stabilised flower one step of its shape, or a picked bud ripens), and Breath Moss and Grove Sprouts take it as they take bone meal. On anything else it does nothing and is kept.
+- Moth Cocoon (2026-12-22, `moth/MothCocoonBlock`, config `cocoon`): the Elytra's second source, with no End City in it. A Chorus Moth eats Stabilised Chorus Fruit from the hand (`#endoverhaul:moth_food`), one every `mealRest` 60 ticks, and swells with each. Its `meals` 8th sends it to a wall within `wallSearch` 10, where it spins for `spinTicks` 80 and becomes the block. The cocoon grows through three stages by random ticks, about `growthTicks` 36000 (30 minutes with a player within about 128 blocks) where `Domains.life` is at least `lifeNeeded` 0.3, and there it glows; in dead ground it is dim and `quietSlow` 3 times slower. Then it opens on the wings: use it or break it for an Elytra. Broken early, the moth flies off still full and will spin again; Silk Touch moves the cocoon. A fed moth is never hunted, never despawns and doesn't go home to a roost. A side of a Lantern Hollow has one of its own at `hollowChance` 0.05 (about one hollow in five has any), lately spun. One moth makes one Elytra, so a server's players never compete for ships. Game tests `MothCocoonGameTests`, tour prefix `cocoon`, textures and models `scripts/moth-cocoon.py` (the open wings use the game's own Elytra texture, so a resource pack changes them too).
 - Endermite: a player kill drops an Ender Pearl at `endermites.pearlChance` (0.2; global loot modifier `endoverhaul:endermite_pearl`), on top of the rare Eye of Ender.
 - End Furnace: no longer only a furnace in an End Stone look. Chorus fuels (item tag `endoverhaul:chorus_fuel`: the litters, Chorus Bales, chorus wood, planks and their family, Popped Chorus Fruit) burn `materials.endFurnaceChorusBurn` (2.0) times as long, and End foods and End stone (tag `endoverhaul:end_furnace_fast`: Grazer Flank, Drifter Fillet, chorus fruit, End Cobblestone, Cobbled Void Slate, End Stone Bricks) cook in `materials.endFurnaceFastCook` (0.5) of the time.
 
@@ -180,6 +182,19 @@ The Wick (Rowen picked it from three ideas, 2026-12-22: small, gentle, "a kept l
 - Use it again and it sits down as a lamp until you come back. Left more than `blinkRange` (18) behind, it blinks to you. While you are out of its world it waits about where it last saw you, and nobody else's lead takes it.
 - It never fights. Near a monster on the hunt it folds up over its light. Your own swings don't hurt it, and you walk through it.
 - Numbers: STARTUP section `wick` (`config/WickConfig`). Model and clips: `scripts/models/wick.py`, `wick_anims.py`. Tests: `WickGameTests`. Film: `scripts/film.sh wick wick-walk`.
+
+The Yoked (Rowen picked it from the same three, 2026-12-22: "a beast of burden: carries your goods"):
+
+- Where: on level ground outside a city's lowest room, one at most (`yoked.cityChance`, 0.75; a Decaying City's is already free, `decayedCityChance`, 0.35). Chained, it paces within 5 blocks under its load.
+- Lore: its people hauled the cities up from below until they went down on all fours. The bone of its shoulders has grown into the yoke; that it cannot put down. The muzzle and shackles are only iron.
+- Three strokes of a pickaxe (`strikes`) break the irons, or its dragon's death does. The purpur slides off its back (`loadDrops`, 16 blocks) and it is yours.
+- It follows a few blocks behind. Use it with something in your hand and it takes the stack; crouch with an empty hand and it gives one back. No screen: the sacks on its back, one to three, and Jade show how full it is.
+- It picks up dropped things of a kind it already carries (`gatherRange`).
+- Use it with an empty hand and it kneels. Within `unloadRange` (2) of a chest, barrel or shulker box (block tag `yoked_unloads_into`) it puts its load away, a stack at a time.
+- It never fights. Struck, it draws itself in under its load for four seconds, and blows do about a third (`hunkerDamage`).
+- Left more than `blinkRange` (24) behind, or falling out of the world, it blinks to you. Killed, it drops all it carries.
+- What it shares with the Wick (freeing, a friend, blinking, waiting for one who is gone) is `city/CityKin`.
+- Numbers: STARTUP section `yoked` (`config/YokedConfig`). Model and clips: `scripts/models/yoked.py`, `yoked_anims.py`. Tests: `YokedGameTests`. Films: `scripts/film.sh yoked yoked-freed yoked-pack`.
 
 ## Fights you can read (2026-12-22)
 

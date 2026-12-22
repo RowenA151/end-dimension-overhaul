@@ -33,6 +33,7 @@ Set in italics, one line at a time, starting a moment after the sound. They are 
 And for a scene (Rowen, 2026-12-22, on the first captions: make them better):
 - **They talk to each other, not to the viewer.** Two or three of them watch and get things slightly wrong, or answer beside the question. No narrator. In `script.json` a line is `["young", "It gives them a hand."]`, so each speaks in its own voice; `speak.py` takes the same.
 - Two to six words. Nothing that sums up, teaches, or closes a scene neatly. If the picture shows it, leave it out.
-- Leave long stretches without a word. Speech goes where something is about to happen, not over the blow.
+- `mix.py` holds every line at least 5 dB over the rest between 140 and 1500 Hz (`vo_over`) and gives every scene the same gain. Rowen heard the voices vanish in a fight where they were 5 dB quieter than elsewhere and under the wind.
+- Leave stretches without a word, but not much over 25 seconds: longer, and it sounds as if the voices broke. Speech goes where something is about to happen, not over the blow.
 
 Rules 3, 5 and 6 come from the lore series' mourner. Its hands arriving before it does is that series' own; use it freely.

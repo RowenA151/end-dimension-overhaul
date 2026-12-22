@@ -30,6 +30,7 @@ public final class LanternHollowSmoke {
         Cluster c0 = l.cluster(0, 0);
         int e = l.settings().endScale(), cell = sites.kinds().get(k).cell();
         int ox = Math.floorDiv(c0.centerX() * e, cell), oz = Math.floorDiv(c0.centerZ() * e, cell);
+        cocoons(end, sites, k, ox, oz);
         CaveSites.Site s = null;
         for (int r = 0; r < 48 && s == null; r++)
             for (int dx = -r; dx <= r && s == null; dx++)
@@ -124,6 +125,29 @@ public final class LanternHollowSmoke {
         require(end.getBlockState(flue).isAir() || end.getBlockState(flue).is(net.minecraft.world.level.block.Blocks.VINE), "the flue at " + flue + " is shut: " + end.getBlockState(flue));
         EndOverhaul.LOGGER.info("SMOKE lantern hollow at {} (r {}, floor {}, top {}): {} open columns, {} roosts ({} with moths), {} garden litter, {} dressed",
                 mid, (int) s.rx(), s.floor(), s.top(), open, roosts, lit, garden, LanternHollowFeature.DRESSED.size());
+    }
+
+    /** The first few hollows whose seed plans a Moth Cocoon have one, hung on a wall. */
+    private static void cocoons(ServerLevel end, CaveSites sites, int k, int ox, int oz) {
+        int hollows = 0, planned = 0, hung = 0;
+        for (int dx = -24; dx <= 24 && hollows < 3; dx++)
+            for (int dz = -24; dz <= 24 && hollows < 3; dz++) {
+                CaveSites.Site s = sites.site(k, ox + dx, oz + dz);
+                if (s == null || LanternHollowFeature.cocoonSpots(s).isEmpty()) continue;
+                hollows++;
+                planned += LanternHollowFeature.cocoonSpots(s).size();
+                for (int cx = (s.x() - 32) >> 4; cx <= (s.x() + 32) >> 4; cx++)
+                    for (int cz = (s.z() - 32) >> 4; cz <= (s.z() + 32) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+                for (BlockPos p : BlockPos.betweenClosed(s.x() - 32, s.floor(), s.z() - 32, s.x() + 32, s.floor() + 8, s.z() + 32)) {
+                    var b = end.getBlockState(p);
+                    if (!b.is(ModUnder.MOTH_COCOON.get())) continue;
+                    require(b.canSurvive(end, p), "the cocoon at " + p + " hangs on nothing");
+                    hung++;
+                    EndOverhaul.LOGGER.info("SMOKE cocoon in a hollow at {}: {}", p.toShortString(), b);
+                }
+            }
+        EndOverhaul.LOGGER.info("SMOKE cocoons: {} hung of {} planned in {} hollows", hung, planned, hollows);
+        require(hollows == 0 || hung * 2 >= planned, "only " + hung + " of " + planned + " planned cocoons hang in " + hollows + " hollows");
     }
 
     /** The cave and island densities at a column of a hollow (diagnostics for a missing roost). */

@@ -47,7 +47,7 @@ public class DungeonGameTests {
     public static void theThemeTableLoadsWithHooksForLaterBiomes(GameTestHelper h) {
         h.assertTrue(DungeonThemes.all().size() >= 23, "only " + DungeonThemes.all().size() + " dungeon themes loaded");
         for (String id : new String[] {"hollow_pith_alive", "hollow_pith_quiet", "shulker_hive_spire", "sunken_reliquary", "chain_forge_alive", "fallen_spire_quiet",
-                "drowned_reliquary", "chime_warren", "wayfarer_ruin_quiet", "lantern_crypt_alive", "lantern_crypt_quiet", "upturned"})
+                "drowned_reliquary", "chime_warren", "wayfarer_ruin_quiet", "lantern_crypt_alive", "lantern_crypt_quiet", "upturned", "elder_aerie_alive", "elder_aerie_quiet"})
             h.assertTrue(DungeonThemes.byId("endoverhaul:" + id).isPresent(), "no theme " + id);
         for (var t : DungeonThemes.all()) {
             h.assertTrue(t.waves().size() == 3, t.id() + " has " + t.waves().size() + " waves");
@@ -162,6 +162,67 @@ public class DungeonGameTests {
             h.getLevel().getServer().getPlayerList().remove(p);
             h.succeed();
         });
+    }
+
+    /** A wave creature shut away from the fighters is brought back to the core after a while; one that fights is left be. */
+    @GameTest(template = "empty27", batch = "dungeon_stuck", timeoutTicks = 500)
+    public static void aCreatureStuckBehindAWallIsFetched(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        TrialCoreBlockEntity core = core(h);
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY), "the core did not start a run");
+        core.arriveNow(h.getLevel());
+        var mobs = core.liveMobs();
+        for (int i = 1; i < mobs.size(); i++) mobs.get(i).kill();
+        var stuck = (net.minecraft.world.entity.Mob) mobs.get(0);
+        stuck.setNoAi(true);
+        BlockPos cell = h.absolutePos(new BlockPos(2, 1, 2));
+        for (BlockPos q : BlockPos.betweenClosed(cell.offset(-1, 0, -1), cell.offset(1, 3, 1)))
+            if (q.getX() != cell.getX() || q.getZ() != cell.getZ() || q.getY() == cell.getY() + 3) h.getLevel().setBlockAndUpdate(q, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        stuck.teleportTo(cell.getX() + 0.5, cell.getY(), cell.getZ() + 0.5);
+        h.runAfterDelay(DungeonConfig.stuckTicks() / 2, () -> h.assertTrue(stuck.blockPosition().closerThan(cell, 2), "fetched too soon"));
+        h.succeedWhen(() -> {
+            h.assertFalse(stuck.blockPosition().closerThan(cell, 2), "still stuck");
+            h.assertTrue(stuck.blockPosition().closerThan(core.getBlockPos(), DungeonConfig.spawnRadiusMax() + 2), "fetched to " + stuck.blockPosition());
+            h.getLevel().getServer().getPlayerList().remove(p);
+        });
+    }
+
+    /** Broken mid-trial, the core takes the trial with it: its creatures go, nobody is paid, and nothing drops. */
+    @GameTest(template = "empty27", batch = "dungeon_broken_core", timeoutTicks = 100)
+    public static void aBrokenCoreEndsItsTrialUnwon(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        TrialCoreBlockEntity core = core(h);
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY), "the core did not start a run");
+        core.arriveNow(h.getLevel());
+        var mobs = core.liveMobs();
+        h.assertTrue(!mobs.isEmpty(), "the wave brought nothing in");
+        h.getLevel().destroyBlock(h.absolutePos(CORE), true, p);
+        h.assertTrue(h.getBlockState(CORE).isAir(), "the core is still there: " + h.getBlockState(CORE));
+        h.assertTrue(mobs.stream().noneMatch(Entity::isAlive), "the broken core's creatures stayed");
+        h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(CORE)).inflate(4)).isEmpty(), "the core dropped something");
+        h.assertFalse(((TrialVaultBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(VAULT))).owes(p.getUUID()), "a broken core's trial is owed");
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
+    /** Broken with loot owed, the vault gives it up: each fighter's share for that fighter alone, those away included. */
+    @GameTest(template = "empty27", batch = "dungeon_broken_vault", timeoutTicks = 100)
+    public static void aBrokenVaultSpillsWhatItOwes(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        var away = java.util.UUID.randomUUID();
+        TrialVaultBlockEntity vault = (TrialVaultBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(VAULT));
+        vault.owe(java.util.List.of(p.getUUID(), away), "endoverhaul:fallen", false, true, false);
+        h.getLevel().destroyBlock(h.absolutePos(VAULT), true, p);
+        var spilt = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(VAULT)).inflate(4));
+        for (var id : java.util.List.of(p.getUUID(), away))
+            h.assertTrue(spilt.stream().anyMatch(i -> id.equals(i.getTarget())), "nothing spilt for " + (id == away ? "the one away" : "the one here"));
+        h.assertTrue(spilt.stream().noneMatch(i -> i.getTarget() == null), "a share anyone can take: " + spilt);
+        for (ItemEntity i : spilt) i.discard();
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
     }
 
     @GameTest(template = "empty27", batch = "dungeon_keyed", timeoutTicks = 100)
@@ -344,6 +405,22 @@ public class DungeonGameTests {
         io.github.rowena151.endoverhaul.pond.TearCube lead = (io.github.rowena151.endoverhaul.pond.TearCube) leads.get(0);
         for (Entity e : core.liveMobs())
             if (e != lead) h.assertFalse(lead.canJoin((io.github.rowena151.endoverhaul.pond.TearCube) e) || ((io.github.rowena151.endoverhaul.pond.TearCube) e).canJoin(lead), "the leader may join another cube");
+        endRun(h, core, p);
+        h.succeed();
+    }
+
+    /** The Elder Aerie's Wyrms: a calm Wyrm fights no one even with a target, so the core rouses each one it brings in. */
+    @GameTest(template = "empty27", batch = "dungeon_wyrms", timeoutTicks = 200)
+    public static void aWavesWyrmsComeInAngry(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        TrialCoreBlockEntity core = core(h);
+        core.setGround("endoverhaul:high_roost");
+        var theme = DungeonThemes.byId("endoverhaul:elder_aerie_alive").orElseThrow();
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY, theme), "no run");
+        core.arriveNow(h.getLevel());
+        h.assertTrue(core.liveMobs().size() >= 3, core.liveMobs().size() + " Wyrms came");
+        for (Entity e : core.liveMobs()) h.assertTrue(((io.github.rowena151.endoverhaul.entity.Wyrm) e).state() == io.github.rowena151.endoverhaul.entity.Wyrm.STATE_WARNING, "a Wyrm came in calm");
         endRun(h, core, p);
         h.succeed();
     }

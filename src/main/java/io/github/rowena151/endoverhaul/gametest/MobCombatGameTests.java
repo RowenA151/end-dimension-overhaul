@@ -167,6 +167,7 @@ public final class MobCombatGameTests {
         CaveGameTests.stepped(h, () -> true, () -> {
             Pig pig = tank(h, 7.5, 7.5);
             Mob c = spawn(h, ModPeeled.PEELED.get(), 4.4, 7.5);
+            c.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0); // nearer it swipes, and a swipe reaches to the side
             c.setTarget(pig);
             s[0] = pig;
             s[1] = c;

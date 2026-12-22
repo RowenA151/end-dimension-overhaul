@@ -13,8 +13,8 @@ import net.minecraft.util.ExtraCodecs;
 import org.joml.Vector3f;
 
 /**
- * A dragon's ground mark (polish, Dec 21): a dust mote in a palette colour that glows full-bright, so a telegraph reads
- * on dark ground and at fight distance (vanilla dust is lit by the block it is in, near-black in the End's dark).
+ * A dust mote in a palette colour that glows full-bright, such as the gold off a chain (vanilla dust is lit by the block
+ * it is in, near-black in the End's dark).
  * Drawn on the client as dust ({@code client/EndOverhaulClient}).
  */
 public record MarkParticle(Vector3f color, float scale) implements ParticleOptions {

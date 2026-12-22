@@ -39,6 +39,11 @@
     "endoverhaul:hoard_crystal",
     "endoverhaul:upfall_cluster",
     "endoverhaul:upfall_crystal",
-    "endoverhaul:steeped_end_stone"
+    "endoverhaul:veined_end_stone",
+    "endoverhaul:steeped_end_stone",
+    "endoverhaul:trial_core",
+    "endoverhaul:trial_vault",
+    "endoverhaul:chain_anchor",
+    "endoverhaul:fixed_star"
   ]
 }

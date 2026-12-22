@@ -4,7 +4,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * The Wayposts (Ribbons landmark, change plan Dec 21): stair towers where a lower and an upper Ribbon strip cross, an
- * unbreakable End Respawn Anchor in the lantern on top, a First-sight star. In {@link EndOverhaulConfig}'s STARTUP spec
+ * End Respawn Anchor of its own in the lantern on top, a First-sight star. In {@link EndOverhaulConfig}'s STARTUP spec
  * under {@code waypost} (world gen reads it); kept in its own class so the big config file only gains a line.
  */
 public final class WaypostConfig {
@@ -17,7 +17,7 @@ public final class WaypostConfig {
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
         b.comment("Wayposts (Ribbons landmark, Dec 21): stair towers where a lower and an upper Ribbon strip cross, so you change layers without",
-                "pearls. The lantern on top holds an End Respawn Anchor the tower keeps unbreakable (charge it with Sealed First Liquid), a rod",
+                "pearls. The lantern on top holds an End Respawn Anchor that is the tower's own: mined, it drops nothing (charge it with Sealed First Liquid), a rod",
                 "on it points to the nearest First well, and every Waypost is a First-sight star. World gen; the biomes they may stand in are",
                 "the biome tag endoverhaul:has_structure/waypost.").push("waypost");
         ON = b.comment("Whether Wayposts generate at all.").define("enabled", true);
@@ -37,7 +37,7 @@ public final class WaypostConfig {
         LIFT = b.comment("Blocks the lantern's floor stands over the upper strip's walk.").defineInRange("lanternLift", 5, 2, 12);
         LAMP_EVERY = b.comment("Stair steps between the Teal Void Froglights set in the tower's walls, lighting the stair and glowing outside (an even number;",
                 "6 puts one in each wall in turn; 0: none).").defineInRange("lampEvery", 6, 0, 32);
-        FIXED = b.comment("Whether the Waypost's End Respawn Anchor is unbreakable (outside creative) and blast proof.").define("anchorFixed", true);
+        FIXED = b.comment("Whether the Waypost's End Respawn Anchor drops nothing when mined and is blast proof.").define("anchorFixed", true);
         STAR_RANGE = b.comment("Most End blocks off a Waypost can be locked through a First-sight spyglass as a trip target (0: never).")
                 .defineInRange("starRange", 2000, 0, 20000);
         WELL_RANGE = b.comment("End blocks a Waypost looks for the First well its lantern's rod points to (0: no rod).")

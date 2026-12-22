@@ -106,14 +106,22 @@ public final class CityRuntimeDecay {
     }
 
     /**
-     * Blocks something hangs on: an item frame's wall (a ship's elytra must never pop loose and whole) and a shulker's
-     * face. Decay leaves these standing.
+     * Blocks something hangs on: an open cocoon's wall (a ship's elytra must never pop loose), an item frame's and a
+     * shulker's face. Decay leaves these standing. Public for tests.
      */
-    private static java.util.Set<BlockPos> held(ServerLevel end, BoundingBox box) {
+    public static java.util.Set<BlockPos> held(ServerLevel end, BoundingBox box) {
         java.util.Set<BlockPos> out = new java.util.HashSet<>();
         var area = net.minecraft.world.phys.AABB.of(box).inflate(1);
         for (var frame : end.getEntitiesOfClass(net.minecraft.world.entity.decoration.HangingEntity.class, area)) out.add(frame.getPos().relative(frame.getDirection().getOpposite()));
         for (var shulker : end.getEntitiesOfClass(net.minecraft.world.entity.monster.Shulker.class, area)) out.add(shulker.blockPosition().relative(shulker.getAttachFace()));
+        // A ship's wings, and their wall, which may stand in the next chunk's slice.
+        for (BlockPos q : BlockPos.betweenClosed(box.minX() - 1, box.minY(), box.minZ() - 1, box.maxX() + 1, box.maxY(), box.maxZ() + 1)) {
+            if (!end.hasChunkAt(q)) continue;
+            BlockState s = end.getBlockState(q);
+            if (!(s.getBlock() instanceof io.github.rowena151.endoverhaul.moth.MothCocoonBlock)) continue;
+            out.add(q.immutable());
+            out.add(q.relative(s.getValue(io.github.rowena151.endoverhaul.moth.MothCocoonBlock.FACING).getOpposite()));
+        }
         return out;
     }
 

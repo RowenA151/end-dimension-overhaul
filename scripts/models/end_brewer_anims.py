@@ -775,7 +775,8 @@ PULSES = ((0.66, 1.20, 1.05), (1.08, 1.36, 1.10), (1.56, 1.54, 1.15))  # when, h
 
 def swell_up(t):
     """The last gulp of breath takes: a hiccup, the gulp sliding down into the bowl, then three pulses, each blowing it
-    up further and letting it back less, the pegs shuffled wide and shaking under the weight, eyes straining."""
+    up further and letting it back less, the pegs shuffled wide and shaking under the weight, eyes straining; then the bulb is
+    swallowed whole."""
     p = merge(but(REST, LEGS))
     tr = lambda ph=0.0, hz=12.0: math.sin(TAU * hz * t + ph)
     hic = window(t, 0.05, 0.10, 0.14, 0.26)
@@ -819,6 +820,11 @@ def swell_up(t):
     for at, _, _ in PULSES:
         strain = max(strain, window(t, at - 0.10, at - 0.02, at + 0.14, at + 0.24))
     eyes(p, 0.92 * strain + 0.72 * ss(1.95, 2.1, t), 1.2 * full * (1 - strain) * (1 - ss(1.95, 2.1, t)))
+    # and the bowl swallows its own bulb: hauled down in two tugs, the collar gaping round it. What is left is a mouth.
+    gone = 0.35 * ss(2.04, 2.14, t) + 0.65 * ss(2.22, 2.38, t)
+    pos(p, "head", 0, -4.2 * gone, 0)
+    scl(p, "head", 1 - 0.45 * gone, 1 - 0.55 * gone, 1 - 0.45 * gone)
+    scl(p, "neck", 1 + 0.7 * gone, 1 - 0.25 * gone, 1 + 0.7 * gone)
     return p
 
 

@@ -7,7 +7,7 @@
 "titles": [[107.9, 113.3, "WHAT HAPPENED HERE", "3. The Country Above"]],
 "vo_verb": -11,
 "fade": [0.05, 1.5],
-"vo": [["l03_0", 5.8], ["l03_1", 17], ["l03_2", 24.075], ["l03_3", 29.875], ["l03_4", 37.475], ["l03_5", 51.275], ["l03_6", 57.275], ["l03_7", 88.058], ["l03_8", 98.0], ["l03_9", 104.658]],
+"vo": [["l03_0", 5.8], ["l03_1", 17], ["l03_2", 24.075], ["l03_3", 29.875], ["l03_4", 37.475], ["l03_5", 51.275], ["l03_6", 57.275], ["l03_7", 76], ["l03_8", 88.058], ["l03_9", 98.0], ["l03_10", 104.658]],
 "say": [
 [5.8, "This is the one that laid it."],
 [17, "The egg does not come up."],
@@ -16,6 +16,7 @@
 [37.475, "All of it comes down."],
 [51.275, "Water. It burns."],
 [57.275, "Things fall in it. They get up."],
+[76, "Something counts our steps."],
 [88.058, "It eats what it finds."],
 [98.0, "We stand closer to the dragon now."],
 [104.658, "Some of it stays up there."]]
