@@ -7,6 +7,7 @@ import io.github.rowena151.endoverhaul.config.LookConfig;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.DoubleSupplier;
+import java.util.function.ToDoubleBiFunction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -27,7 +28,7 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
  */
 public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> {
     private static final Map<ResourceLocation, ResourceLocation> GLOWS = new ConcurrentHashMap<>();
-    private final DoubleSupplier strength;
+    private final ToDoubleBiFunction<T, Float> strength;
     private final boolean far;
 
     public GlowLayer(GeoRenderer<T> renderer, DoubleSupplier strength) {
@@ -36,6 +37,11 @@ public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> 
 
     /** With {@code far}, it brightens with distance ({@code look.glow.farBoost}): for what is seen from across an arena. */
     public GlowLayer(GeoRenderer<T> renderer, DoubleSupplier strength, boolean far) {
+        this(renderer, (animatable, partialTick) -> strength.getAsDouble(), far);
+    }
+
+    /** With a strength of each creature's own, by partial tick. */
+    public GlowLayer(GeoRenderer<T> renderer, ToDoubleBiFunction<T, Float> strength, boolean far) {
         super(renderer);
         this.strength = strength;
         this.far = far;
@@ -53,7 +59,7 @@ public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> 
     public void render(PoseStack pose, T animatable, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers, VertexConsumer buffer,
             float partialTick, int light, int overlay) {
         if (!LookConfig.glowLayers() || animatable instanceof Entity e && e.isInvisible()) return;
-        float s = (float) strength.getAsDouble();
+        float s = (float) strength.applyAsDouble(animatable, partialTick);
         if (s <= 0.001F) return;
         var mc = Minecraft.getInstance();
         if (mc.level != null && animatable instanceof Entity e) {

@@ -79,6 +79,8 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
     private double speedCarry;
     /** Server: ticks into the change of shape, and ticks it still stands to catch what an Ingestor pours. */
     private int changeTicks, catchTicks;
+    /** Client: its own tick when the change it is in began. */
+    private int changeSeen;
 
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
             software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
@@ -257,6 +259,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         if (DATA_BABY.equals(key)) refreshDimensions();
+        if (DATA_CHANGE.equals(key)) changeSeen = tickCount;
         super.onSyncedDataUpdated(key);
     }
 
@@ -270,6 +273,29 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
     /** Whether it is changing shape: {@link #STEADY}, {@link #LEAVING} or {@link #ARRIVING}. */
     public int change() {
         return entityData.get(DATA_CHANGE);
+    }
+
+    /** Client: seconds into the clip of the change it is in ({@link ChangeGlow}). */
+    protected float changeTime(float partialTick) {
+        return Math.max(0, tickCount - changeSeen + partialTick - (change() == LEAVING ? BLEND : 0)) / 20F;
+    }
+
+    /** Client: how far its brew shines with the change it is in, 0 to 1. */
+    public float changeLit(float partialTick) {
+        return switch (change()) {
+            case LEAVING -> ChangeGlow.swellLit(changeTime(partialTick));
+            case ARRIVING -> ChangeGlow.shrunkLit(changeTime(partialTick));
+            default -> 0;
+        };
+    }
+
+    /** Client: how white all of it goes as one shape is swapped for the other, 0 to 1. */
+    public float changeFlash(float partialTick) {
+        return switch (change()) {
+            case LEAVING -> ChangeGlow.flashIn(changeTime(partialTick), leaveTicks() / 20F);
+            case ARRIVING -> ChangeGlow.flashOut(changeTime(partialTick));
+            default -> 0;
+        };
     }
 
     protected void setChange(int change) {
