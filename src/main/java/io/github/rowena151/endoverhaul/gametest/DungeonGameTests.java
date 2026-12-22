@@ -697,6 +697,20 @@ public class DungeonGameTests {
         });
     }
 
+    /** Light keeps a Seam Crawler off, but not one that a Trial Core called: it would sit out its wave beyond the lamps. */
+    @GameTest(template = "empty27", batch = "dungeon_crawler_light", timeoutTicks = 100)
+    public static void aTrialsCrawlerMindsNoLight(GameTestHelper h) {
+        BlockPos lamp = new BlockPos(5, 2, 5);
+        h.setBlock(lamp, Blocks.GLOWSTONE);
+        var c = new io.github.rowena151.endoverhaul.crawler.SeamCrawler(io.github.rowena151.endoverhaul.registry.ModCaves.SEAM_CRAWLER.get(), h.getLevel());
+        h.startSequence().thenIdle(20).thenExecute(() -> {
+            BlockPos lit = h.absolutePos(lamp.above());
+            h.assertTrue(c.isBright(lit), "a wild Seam Crawler has lost its fear of light");
+            c.addTag(TrialCoreBlockEntity.MOB_TAG);
+            h.assertFalse(c.isBright(lit), "a trial's Seam Crawler shies from light");
+        }).thenSucceed();
+    }
+
     /** Only the themes that have traps lay them: an alive Hollow Pith run's floor is plain. */
     @GameTest(template = "empty27", batch = "dungeon_no_traps", timeoutTicks = 100)
     public static void aThemeWithoutHazardsLaysNoTraps(GameTestHelper h) {
