@@ -162,6 +162,12 @@
         {
           "op": "max",
           "with": {
+            "type": "endoverhaul:dragonfall"
+          }
+        },
+        {
+          "op": "max",
+          "with": {
             "type": "endoverhaul:deep_breach"
           }
         }
@@ -320,6 +326,7 @@
         "if_true": {
           "type": "minecraft:biome",
           "biome_is": [
+            "endoverhaul:bone_shoals",
             "endoverhaul:deep_shelf",
             "endoverhaul:hanging_waters",
             "endoverhaul:hushed_shoals"

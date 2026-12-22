@@ -6,10 +6,11 @@ import io.github.rowena151.endoverhaul.alive.Mind;
 import io.github.rowena151.endoverhaul.anim.life.LifeProfile;
 import io.github.rowena151.endoverhaul.anim.life.LifeState;
 import io.github.rowena151.endoverhaul.anim.life.Lives;
+import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
 import io.github.rowena151.endoverhaul.config.LookConfig;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
-import io.github.rowena151.endoverhaul.sound.SmallTable;
 import io.github.rowena151.endoverhaul.sound.SmallTable.Kind;
+import io.github.rowena151.endoverhaul.sound.SmallTable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -137,7 +138,7 @@ public final class SmallSounds {
         for (Entity e : level.entitiesForRendering()) {
             String name = name(e);
             SmallTable.Row row = name == null ? null : SmallTable.of(name);
-            if (row == null || e.isSilent() || e.isInvisible() || e instanceof LivingEntity l && l.isDeadOrDying()) continue;
+            if (row == null || e.isSilent() || e.isInvisible() || e instanceof Knucklebone k && k.shut() /* a bone like any other */ || e instanceof LivingEntity l && l.isDeadOrDying()) continue;
             double d = Math.sqrt(e.getBoundingBox().distanceToSqr(ear));
             if (d < row.reach()) near.add(new SmallTable.Near<>(e, name, d));
         }

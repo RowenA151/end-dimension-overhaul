@@ -72,6 +72,7 @@ final class FilmTour {
             new Film("first", "endoverhaul:the_first", Set.FLOOR, null, 8, 1.6, ""),
             new Film("hollow", "endoverhaul:hollow", Set.FLOOR, null, 8, 1.6, ""),
             new Film("peeled", "endoverhaul:peeled", Set.FLOOR, "minecraft:pig", 7, 1.6, ""),
+            new Film("knucklebone", "endoverhaul:knucklebone", Set.FLOOR, "minecraft:pig", 4, 1.4, ""),
             new Film("wick", "endoverhaul:wick", Set.FLOOR, null, 5, 1.6, ""),
             new Film("aberrant", "endoverhaul:aberrant_enderman", Set.FLOOR, "minecraft:pig", 7, 1.6, ""),
             new Film("vaulter", "endoverhaul:vaulter", Set.FLOOR, null, 7, 1.6, ""),

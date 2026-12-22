@@ -241,6 +241,11 @@ small("chainbound_crawler",
       fidget=(-32, 5, lambda R, v: part(R, v, "chain_small", 0.2, 1.05 * p(R), 5, (0.01, 0.1))),
       shift=(-30, 5, lambda R, v: mix((legs(R, "stone_taps", 0.95 * p(R)), 0, 0.8), (part(R, v, "chain_ground", 0.5, 0.95, 5, (0.08, 0.2)), 0.08, 0.7))),
       murmur=(-30, 6, lambda R, v: mix((part(R, v, ["cat_growl", "metal_creak"][v % 2], 0.4, [0.85, 0.8][v % 2] * p(R), fade=(0.08, 0.2)), 0, 1), (hit("chain_small", 3 * v, 0.12, 1.1), 0.25, 0.4))))
+small("knucklebone",
+      breath=(-38, 6, lambda R, v: mix((air(R, v, "straw", 0.3, 0.8 * p(R), 2600), 0, 1), (hit("bones_rattle", 3 * v, 0.06, 1.3 * p(R)), 0.18, 0.2))),
+      fidget=(-35, 5, lambda R, v: hits(R, "nutshell", 2 + v % 2, 0.05, 0.03, 1.7 * p(R))),
+      shift=(-32, 5, lambda R, v: mix((legs(R, "nutshell", 1.4 * p(R)), 0, 0.8), (hit("bones_rattle", 3 * v, 0.25, 0.85 * p(R)), 0.12, 0.7), (part(R, v, "rock_scrape", 0.3, 1.3 * p(R), 5, (0.05, 0.15)), 0.08, 0.3))),
+      murmur=(-33, 6, lambda R, v: mix((hits(R, ["knuckles", "nutshell"][v % 2], 4 + v % 3, 0.045, 0.04, 1.6 * p(R)), 0, 1), (part(R, v, "creak_a", 0.2, 1.5 * p(R)), 0.1, 0.3))))
 small("scutter",
       breath=(-39, 6, lambda R, v: air(R, v, "dog_nose", 0.25, 1.7 * p(R), 4200)),
       sleep=(-38, 5, lambda R, v: air(R, v, "snore", 0.7, 2.1 * p(R), 3200, 5)),
