@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.sky;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.HashMap;
@@ -164,7 +165,7 @@ public final class SkyLore extends SavedData {
             if (changed) send(p);
         } else if (tag != null && lore.rename(id, tag)) {
             p.displayClientMessage(Component.translatable("sky.endoverhaul.renamed", SkyNames.tidy(tag)).withStyle(ChatFormatting.LIGHT_PURPLE), true);
-            p.playNotifySound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_RESONATE, net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 1.2F);
+            p.playNotifySound(ModSounds.SKY_STAR.get(), net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 0.8F);
             sendAll(p.server);
         } else if (changed) send(p);
     }

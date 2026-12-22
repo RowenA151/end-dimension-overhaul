@@ -2,8 +2,8 @@ package io.github.rowena151.endoverhaul.item;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModChorus;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -53,7 +53,7 @@ public class UnstableChorusFruitItem extends TooltipItem {
             if (event.isCanceled()) return false;
             if (e.randomTeleport(event.getTargetX(), event.getTargetY(), event.getTargetZ(), true)) {
                 level.gameEvent(GameEvent.TELEPORT, from, GameEvent.Context.of(e));
-                level.playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.7F);
+                level.playSound(null, e.getX(), e.getY(), e.getZ(), ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 0.85F);
                 e.resetFallDistance();
                 return true;
             }
