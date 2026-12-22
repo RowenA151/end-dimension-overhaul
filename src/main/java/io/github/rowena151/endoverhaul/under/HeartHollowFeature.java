@@ -72,7 +72,10 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
             if (s != null) here.add(s);
         }
         boolean any = false;
-        for (CaveSites.Site s : here) any |= dress(level, s, x0, z0, ctx.random());
+        for (CaveSites.Site s : here) {
+            any |= dress(level, s, x0, z0, ctx.random());
+            any |= io.github.rowena151.endoverhaul.stray.StrayDoors.place(level, s, x0, z0);
+        }
         return any;
     }
 
