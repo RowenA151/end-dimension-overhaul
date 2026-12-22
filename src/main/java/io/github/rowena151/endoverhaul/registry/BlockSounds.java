@@ -33,7 +33,7 @@ public final class BlockSounds {
         set(ModSounds.END_STONE, "worn_end_stone", "suspended_end_stone", "crusted_end_stone", "steeped_end_stone", "end_stone_*", "end_cobblestone*",
                 "mossy_end_cobblestone*", "weeping_stone", "tearspout");
         set(ModSounds.PINSTONE, "pinstone");
-        set(ModSounds.CRUMBLED_PURPUR, "crumbled_purpur*", "fragment_rubble");
+        set(ModSounds.CRUMBLED_PURPUR, "first_urn", "crumbled_purpur*", "fragment_rubble");
         set(ModSounds.FEN_SILT, "fen_silt");
         set(ModSounds.FEN_ASH, "fen_ash");
         set(ModSounds.VOID_MOSS, "breath_moss", "breath_moss_carpet", "abyss_moss", "ashen_moss", "tendril_mat");
