@@ -16,6 +16,8 @@ inward, lids half closed with pleasure. Paying out: the iris turns the other way
 import math
 
 from animlib import TAU, bump, env, fresh, write
+from moments import Moments, snap
+from posekit import sst, window
 
 M = "onlooker"
 IL = 4.0  # the idle; its variations are whole numbers of these
@@ -230,7 +232,67 @@ def blink():
     return clip(L, b, loop=False)
 
 
+# ------------------------------------------------------------------ small moments (from the idle's first pose and back)
+def perk(t):
+    """Something moved at the edge of its sight: the eye is on it at once, lids thrown wide, pupil a pinpoint, threads
+    flung out stiff. It holds, does not so much as tremble, and lets go."""
+    a = snap(t, 0.02, 0.05, 0.16) * (1 - sst(0.38, 0.6, t))
+    lid = snap(t, 0.03, 0.05, 0.3) * (1 - sst(0.36, 0.58, t))
+    b = snap(t, 0.06, 0.09, 0.2) * (1 - sst(0.38, 0.6, t))
+    p = {"eye": {"rotation": [-9 * a, 27 * a, 0], "position": [0, 0, -0.9 * a]},
+         "body": {"rotation": [-3 * b, 6 * b, -7 * b]}, "root": {"position": [0, 1.3 * b, 0]},
+         "pupil": {"scale": [1 - 0.5 * a, 1 - 0.5 * a, 1]}, "iris": {"scale": [1 + 0.06 * a, 1 + 0.06 * a, 1]},
+         "lid_top": {"rotation": [-15 * lid, 0, 0]}, "lid_bottom": {"rotation": [13 * lid, 0, 0]}}
+    for i in range(TRAILS):
+        for j in range(4):
+            w = snap(t, 0.05 + 0.02 * j, 0.08, 0.35) * (1 - sst(0.36, 0.6, t))
+            p[tb(i, j)] = {"rotation": [((17, -11, -11)[i] if j == 0 else -2) * w, ((0, -16, 16)[i] if j == 0 else 0) * w - 6 * a * (j > 0), 0]}
+    return p
+
+
+def look_up(t):
+    """It sinks and rolls its gaze up to the zenith, pupil opening to the dark there; follows something right across in
+    three small jumps, as eyes do; and comes level again, the lids settling last."""
+    sink = sst(0.0, 0.7, t) * (1 - sst(1.95, 2.5, t))
+    up = sst(0.08, 0.62, t) * (1 - sst(1.9, 2.38, t))
+    wide = sst(0.3, 1.0, t) * (1 - sst(1.75, 2.35, t))
+    y = 30 * (sst(0.1, 0.6, t) - sum(sst(t0, t0 + 0.11, t) for t0 in (0.85, 1.15, 1.45, 1.68)) / 2 + sst(1.92, 2.4, t))
+    p = {"root": {"position": [0, -3.0 * sink, 0]}, "body": {"rotation": [-12 * sink, 0.25 * y, -0.12 * y]},
+         "eye": {"rotation": [-32 * up, 0.75 * y, 0]},
+         "pupil": {"scale": [1 + 0.5 * wide, 1 + 0.5 * wide, 1]}, "iris": {"rotation": [0, 0, 12 * wide]},
+         "lid_top": {"rotation": [-13 * up, 0, 0]}, "lid_bottom": {"rotation": [-5 * wide, 0, 0]}}
+    late = lambda j: sst(0.15 + 0.1 * j, 0.8 + 0.1 * j, t) * (1 - sst(1.7 + 0.08 * j, 2.2 + 0.08 * j, t))
+    for i in range(TRAILS):
+        for j in range(4):
+            p[tb(i, j)] = {"rotation": [(9 if j == 0 else 6) * late(j), -0.1 * y * (j + 1) * late(j), 0]}
+    return p
+
+
+def greet(t):
+    """To another of its kind: it bows its whole round self, lids drawing slowly almost to (never quite), and as it
+    comes up the iris turns and the pupil beats twice, the threads behind it spreading like a hand."""
+    bow = sst(0.0, 0.36, t) * (1 - sst(0.46, 0.78, t))
+    lids = sst(0.08, 0.38, t) * (1 - sst(0.5, 0.68, t))
+    rise = window(t, 0.55, 0.78, 0.86, 1.17)
+    beat = bump(0.76, 0.1)(t) + 0.8 * bump(0.96, 0.1)(t)
+    p = {"root": {"position": [0, -1.8 * bow + 1.7 * rise, -1.6 * bow]},
+         "body": {"rotation": [27 * bow - 9 * rise, 0, 13 * rise - 5 * bow]},
+         "iris": {"rotation": [0, 0, 60 * rise], "scale": [1 + 0.05 * beat, 1 + 0.05 * beat, 1]},
+         "pupil": {"scale": [1 - 0.25 * lids + 0.6 * beat, 1 - 0.25 * lids + 0.6 * beat, 1]},
+         "lid_top": {"rotation": [21 * lids - 7 * rise, 0, 0]}, "lid_bottom": {"rotation": [-15 * lids + 6 * rise, 0, 0]}}
+    for i in range(TRAILS):
+        for j in range(4):
+            u = t - 0.05 * j
+            fan = window(u, 0.42, 0.72, 0.84, 1.03)
+            drag = sst(0.05, 0.4, u) * (1 - sst(0.5, 0.75, u))
+            p[tb(i, j)] = {"rotation": [((30, -20, -20)[i] if j == 0 else (9, -6, -6)[i]) * fan + 5 * drag,
+                                        ((0, -30, 30)[i] if j == 0 else (0, -9, 9)[i]) * fan, 0]}
+    return p
+
+
 def main():
+    m = Moments(M, base=idle())
+    write(M, {"perk": m.once(0.6, perk, fps=50), "look_up": m.once(2.5, look_up, fps=30), "greet": m.once(1.2, greet, fps=30)})
     write(M, {"idle": idle(), "idle_scan": idle_scan(), "idle_dilate": idle_dilate(), "idle_roll": idle_roll(), "idle_sink": idle_sink(),
               "watch": watch(), "warn": warn(), "draw": draw(), "pay": pay(), "drift": drift(), "hurt": hurt(), "blink": blink()})
 
