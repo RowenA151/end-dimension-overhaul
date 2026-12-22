@@ -1,6 +1,8 @@
 // Trailers for what lives in the air: Skyray, Moonfish, Puffwisp, Onlooker, Lith.
 {
 const {trailer, SET, TH, V3, ss, seg, cl, lerp, kf, line, yaw, arc, hn, rng} = window.TR, AIR = window.TRSETS.AIR;
+// a Veilwing on the wing, with the game's own motion (SV, trailers.dragons.js): K where it goes, st what it is doing, calls its one-shot clips, at what it watches
+const SV = window.TR.SV, veil = (D, t, id, K, st, o={}) => { D.way = SV.VEIL; D.still = true; SV.fly(D, t, {id, s:.8, K, st, ...o}); D.v = line(K, t+.05).sub(line(K, t-.05)).divideScalar(.1); SV.look(D, o.at || null); };
 const SKY = {...AIR, biome:'high_roost', haze:'#3f97a6', hazeK:.75, top:'#0b3038', moteN:90, moteCol:'#dff6ff'};
 const sit = P => { P.parts.right_leg.rotation.set(-1.35,.3,0); P.parts.left_leg.rotation.set(-1.35,-.3,0); };
 const mid = (A, y=.6) => A.g.position.clone().add(V3(0,y,0));
@@ -85,7 +87,7 @@ trailer('skyray', {...SKY, title:'Skyray', dur:29.8, still:16.4, cave:true, haze
     // while they carry him, light hangs in threads behind every wingtip, theirs and his; his own trail on when they are gone
     X.thr.clear(); if (t > 11){ for (const d of [0,1]){ const s = d ? 1 : -1; X.F.forEach((f, i) => { if (t < 21) X.thr.set(i*2+d, tipOf(f.at, s*.68*(1.05+.3*hn(i,1,1)), f.lean), t, 11 + i*.02, 19.8, .55); }); X.thr.set(30+d, tipOf(e => line(Q, e).add(V3(0,.1,0)), s*1.1), t, 11, 27.4, 1.7); } }
     // a grown dragon comes out of the cloud, head on
-    const D = X.D; D.g.visible = t > 17; if (t > 16.8) D.fly([[16.9,104,4,-40],[17.8,95,21,-35],[18.7,86,37,-31],[19.6,77,42.4,-27],[20.4,68.5,41.2,-23.2],[21.7,46,35,-19],[23.4,16,40,-4],[26,-30,54,6]], t, {mid:2.4, bank:1.4}); D.seq2([[0,'glide'],[19.1,'hover',1.2],[19.7,'roar'],[21.4,'fly'],[23,'glide']], t, .35);
+    const D = X.D; D.g.visible = t > 17; if (t > 16.8) veil(D, t, 'a0', [[16.9,104,4,-40],[17.8,95,21,-35],[18.7,86,37,-31],[19.6,77,41.4,-27],[20.4,68.5,40.2,-23.2],[21.7,48,43,-19],[22.4,36,50,-14],[23.4,19,55,-5],[26,-22,64,6]], [[16.9,'FLY'],[19.1,'HANG'],[20.9,'FLY']], {calls:[[19.55,'roar_air']], beat:[19.1,.05], at:t > 18.8 && t < 21 ? P.h.position : null});
     X.k = rail(K, t); X.q = u => rail(K, u); X.p = P.h.position.clone(); X.R = rail(Q, t); X.glow.position.copy(t > 10 ? X.p : X.k.p).y += 1; X.d = D.ready ? D.wpos('head') : D.g.position.clone(); },
   shots:film([
     [0, {at:() => V3(1.9,31.9,2.2), on:X => X.q(X.t-.12).p, follow:30, fov:58, fov2:66, dof:.5, hand:2}],
@@ -143,11 +145,11 @@ trailer('skyray', {...SKY, title:'Skyray', dur:29.8, still:16.4, cave:true, haze
         W.fly(U, t, {mid:.5, bank:1.3}); W.seq2([[0,'hunt'],[3.3,'swim'],[4.1,'shake',1.1]], t, .3); X.r = a.g.position.clone(); X.R = R; X.w = W.wpos('head'); }
       else {
         const K = [[4,-36,41,-22],[6,-14,40.6,-22],[7.25,-2,40.2,-22],[9,16,42,-30],[11,26,46,-52],[13,30,50,-72]], hit = 7.28;
-        const G = [[4.6,-44,86,-66],[5.6,-31,68,-52],[6.5,-15,51,-35.5],[7.28,-1.6,38.9,-21],[8.1,13,37.5,-6],[9.2,29,45,9],[10.6,39,54,28],[12.6,46,60,60],[14,48,62,80]];
+        const G = [[4.6,-39.5,70,-65],[5.6,-27.5,60,-53.5],[6.5,-18,47.3,-40],[7.28,-7.1,37.4,-28.6],[8.1,7.5,36.6,-13.5],[9.2,29,45,9],[10.6,39,54,28],[12.6,46,60,60],[14,48,62,80]];
         wedge(X.F, K, t, {gap:1.5, row:i => !(i === 2 && t > hit), add:(e, i) => { const k = ss(cl((e-6.75-i*.02)/.55))*(1-.35*ss(cl((e-10)/2.6))), q = i*2.4; return V3(Math.cos(q)*(7+hn(i,1,4)*6), Math.sin(q*1.7)*5+1.5, Math.sin(q)*(7+hn(i,2,4)*6)).multiplyScalar(i === 2 ? .12*k : k); }});
-        X.F.forEach((f, i) => f.seq2([[4,'swim',1.1,i*.3],[6.72+i*.02,'dart',1.3]], t)); D.g.visible = true; D.fly(G, t, {mid:2.2, bank:1.2, pitch:1}); D.seq2([[5,'charge'],[7.13,'spit',1.3],[7.75,'fly',1.5],[10.85,'spit',1.3],[11.5,'fly',1.2]], t, .22);
-        const h = D.ready ? D.wpos('jaw') : D.g.position, fw = D.v ? D.v.clone().normalize() : V3(0,0,1); X.j = h.clone().addScaledVector(fw, 1.2).add(V3(0,-.2,0)); X.dv = fw;
-        if (t > hit && t < 11.05){ const f = X.F[2]; f.inner.position.y = 0; f.g.position.copy(X.j); f.g.rotation.set(0, Math.atan2(fw.x,fw.z)+1.57+Math.sin(t*18)*.24, Math.sin(t*13)*.2, 'YXZ'); f.stiff = true; }
+        X.F.forEach((f, i) => f.seq2([[4,'swim',1.1,i*.3],[6.72+i*.02,'dart',1.3]], t)); D.g.visible = true; veil(D, t, 'b0', G, [[4.6,'CHARGE'],[hit,'FLY']], {calls:[[hit-.12,'spit'],[10.93,'spit']], beat:[7.6,.1]});
+        const h = D.ready ? D.wpos('head') : D.g.position, fw = D.v.clone().normalize(); X.j = D.ready ? D.bone('jaw').localToWorld(V3(0,1,-25)).lerp(D.bone('head').localToWorld(V3(0,-5,-42)), .5).add(V3(0,-.1,0)).addScaledVector(fw, .35) : h.clone(); X.dv = fw;
+        if (t > hit && t < 11.05){ const f = X.F[2]; f.inner.position.y = 0; f.g.position.copy(X.j); f.g.rotation.set(-.95, Math.atan2(fw.x,fw.z)+1.57+Math.sin(t*18)*.24, Math.sin(t*13)*.2, 'YXZ'); f.stiff = true; }
         X.k = rail(K, t); X.d = h.clone(); X.dR = rail(G, t, .3); } },
     shots:film([
       [0, {at:(X,t,u) => off(X.R, 3.1, .5+u*.5, 1.9-u*3.2), on:X => X.r.clone().lerp(X.w,.5), focus:X => X.r.clone().lerp(X.w,.4), follow:26, fov:64, fov2:58, hand:2, roll:-5, roll2:5, dof:.35}],
@@ -246,12 +248,12 @@ trailer('moonfish', {...SKY, title:'Moonfish', dur:19.6, still:6.4, biome:'halo'
     caps:[[.5,'Left alone, each finds something to do.'],[5.8,'The fish inside swims laps of its bubble.'],[9.6,'Or it chases its own streamers,'],[12,'until its head spins.'],[13.7,'Two side by side greet each other.'],[15.5,'One starts a game, and those near it join in.'],[18.3,'']],
     cues:[[.4,X => X.snd('moonfish/ambient',.7)],[2,X => X.snd('moonfish/ambient',.9,1.1)],[4.6,X => X.snd('moonfish/ambient',.8,1.3)],[6.1,X => X.snd('moonfish/ambient',.9,1.2)],[8.2,X => X.snd('moonfish/ambient',.8,1.4)],[10,X => X.snd('moonfish/ambient',1,1.25)],[12.1,X => X.snd('moonfish/ambient',1,.8)],[13.95,X => X.snd('moonfish/ambient',.9,1.1)],[14.05,X => X.snd('moonfish/ambient',.8,1.3)],[15.5,X => X.snd('moonfish/ambient',.9,1.2)]]},
     // ---- the round they travel, with a glider in the current, and a Veilwing across it
-    {dur:14, uses:X => X.F, set(X){ X.V = X.mob('sky-dragon', {s:.95}); X.V.still = true; },
+    {dur:14, uses:X => X.F, set(X){ X.V = X.mob('sky-dragon', {s:.8}); X.V.still = true; },
     upd(t, X){ const F = X.F, P = X.P, V = X.V, K = [[-4,44,11,-24],[0,30,11.6,-31],[5,10,13,-38],[9,-5,12.6,-36],[14,-24,12,-27],[18,-38,12,-17]], T0 = 7.35; for (const f of F) f.g.visible = true; X.S3 = rail(K, t, .4);
       const pos = (i, e) => { const R = rail(K, e, .4), a = i*2.4, o = Math.cbrt(i)*1.9, p = off(R, Math.sin(a)*o*.8 + Math.sin(e*.9+i)*.3, Math.sin(i*2.1)*o*.64 + Math.sin(e*1.4+i*2)*.3, -Math.cos(a)*o*1.7), k = e - T0 - hn(i,3,8)*.25; if (k > 0){ const b = i*1.9+.6, d = V3(Math.cos(b)*.9, (hn(i,7,7)-.42)*1.3, Math.sin(b)); p.addScaledVector(d, 9.5*(1-Math.exp(-k*1.7))*(1-ss(cl((e-10.4-i*.12)/2.4)))); } return p; };
       F.forEach((f, i) => { const p = pos(i, t), v = pos(i, t+.1).sub(pos(i, t-.1)).divideScalar(.2); nose(f, p, v.length() < .4 ? X.S3.f : v, Math.sin(t*1.1+i)*.1); f.seq2([[0,'swim',1.4,i*.3],[T0+hn(i,3,8)*.25,'dart',1.2],[9.6+i*.1,'swim',1.5]], t); f.eye = p.clone().add(V3(0,.5,0)); });
       P.h.visible = t < 12; P.line([[-1,54,16,-16],[0,46,15.4,-22],[3,21.5,13.6,-32.6],[6,7.5,13.8,-35.4],[7.4,1,12.6,-33.5],[8.5,-3,7,-25],[10.4,-18,4,-8],[14,-50,7,20]], t); P.parts.head.rotation.y = t > 3 && t < 6 ? Math.sin(t*2)*.5 : 0; if (P.parts.hat) P.parts.hat.rotation.y = P.parts.head.rotation.y; X.g3 = P.h.position.clone();
-      V.g.visible = t > 4.6; V.fly([[4.4,74,-2,-84],[5.4,50,3.6,-66],[6.4,25,10,-49],[7.4,3,14.4,-37],[8.4,-14,17,-26],[9.6,-34,23,-13],[11,-58,33,2]], t, {mid:4.4, bank:1.4, pitch:.8}); V.seq2([[0,'glide'],[5.6,'fly',1.5],[7,'glide'],[8.8,'fly',1.3]], t); X.v3 = V.g.position.clone(); X.vh = V.ready ? V.wpos('head') : X.v3;
+      V.g.visible = t > 4.6; if (t > 4.3) veil(V, t, 'a0', [[4.4,50,4,-67],[5.4,34,6.5,-56],[6.4,18.4,10,-46],[7.4,3,13.4,-37],[8.4,-11,16,-27.5],[9.6,-27,21,-15],[11,-45,28.5,-2]], [[4.4,'FLY']], {beat:[5.9,.02], at:t > 6 && t < 7.6 ? F[0].g.position : null}); X.v3 = V.g.position.clone(); X.vh = V.ready ? V.wpos('head') : X.v3;
       const e = t + 2 + Math.random()*2; X.pour('wind', 20, n => { for (let i=0;i<n;i++){ const R = rail(K, t - 1 + Math.random()*4.5, .4); X.emit('cloud', off(R, (Math.random()-.5)*5, (Math.random()-.5)*4), {n:1, r:0, v:R.f.clone().multiplyScalar(7).toArray(), sp:.2, life:1.1, size:.22, drag:.2, col:'#d9ecff', op:.5}); } });
       const Sx = V3(0,6,0); X.sh.forEach((m, i) => { const a = t*.13+i*2.1; m.set(Sx, Sx.clone().add(V3(Math.cos(a)*11, -4.6+i*3, Math.sin(a)*11)), .11); }); },
     shots:film([
@@ -356,7 +358,7 @@ trailer('puffwisp', {...SKY, title:'Puffwisp', dur:29, still:27.7, biome:'starwa
     cues:[[.7,X => X.snd('puffwisp/ambient',.8,.55)],[2.5,X => { X.snd('puffwisp/pulse',1,.55); X.shake(1); X.emit('end_rod', X.p, {n:34, r:.8, sp:5, v:[0,2.4,0], drag:1.6, size:.28, life:1, col:'#ffc8f4'}); X.flash(X.p.clone(),'#ffb8f0',1.2,.4); X.G.jolt(.5); }],[2.7,X => X.snd('young_dragon/flap',.4,1.3)],[5.4,X => X.snd('puffwisp/ambient',.5,.6)]]},
   // ---- quiet: two meet over an End Rod, one comes to look at a player who keeps still, a dragon goes over
   {dur:15, uses:X => [X.W[0], X.W[1], X.W[2], X.W[3]],
-    set(X){ X.put(-6,31,3,'end_stone'); X.put(-6,32,3,'end_rod'); X.rod = V3(-6,32,3); X.rl = X.lamp(V3(-6,32.5,3), '#fff0dc', .8, 9); X.N = X.player(); X.Dr = X.mob('sky-dragon', {s:.85});
+    set(X){ X.put(-6,31,3,'end_stone'); X.put(-6,32,3,'end_rod'); X.rod = V3(-6,32,3); X.rl = X.lamp(V3(-6,32.5,3), '#fff0dc', .8, 9); X.N = X.player(); X.Dr = X.mob('sky-dragon', {s:.8});
       X.quiet = () => { X.W.forEach(w => { w.g.visible = true; w.hurt(0); }); X.br.material.opacity = 0; X.ri.visible = X.lead.visible = false; X.gg.intensity = 0; }; },
     upd(t, X){
       X.quiet(); const [a, b, c, d] = X.W, N = X.N, bob = (i, k=.13) => Math.sin(t*1.15+i*2)*k, dr = 10.1, still = ss(cl((t-dr-.2)/.5)), fr = Math.min(t, dr+.35)+Math.max(0, t-13.6), R = X.rod;
@@ -369,7 +371,7 @@ trailer('puffwisp', {...SKY, title:'Puffwisp', dur:29, still:27.7, biome:'starwa
       d.at(V3(-1.5,s0+4.6+bob(4),-2.6), fr*.12); d.seq2([[0,'idle_sink'],[dr+.4,'look_up',.8],[12.6,'cower'],[13.7,'idle']], t);
       // he sits; a slow turn of the head; then the hand
       N.at(P0.x, P0.y-.62, P0.z, 1.35); N.walk(0,0); N.parts.right_leg.rotation.set(-1.42,.2,0); N.parts.left_leg.rotation.set(-1.42,-.2,0); N.parts.left_arm.rotation.set(.32,0,-.28); const h = ss(cl((t-8.45)/.28))*(1-ss(cl((t-9.2)/.5))); N.parts.right_arm.rotation.set(lerp(.32,-1.5,h),-.25*h,lerp(.28,0,h)); N.look(t < dr+.5 ? cp.clone().add(V3(0,.5,0)) : X.Dr.ready ? X.Dr.g.position : cp);
-      const G = [[9.7,-44,43,-40],[10.8,-22,41,-19],[11.8,-2,39.5,.5],[12.8,18,42,20],[14,42,50,42],[16,80,60,76]], D = X.Dr; D.g.visible = t > 9.6; if (t > 9.4) D.fly(G, t, {mid:2.2, bank:1.1}); D.seq2([[9,'glide'],[11.9,'fly']], t);
+      const G = [[9.7,-29,45,-25],[10.8,-14.5,42,-11.5],[11.8,-2,38.8,.5],[12.8,10.5,40.4,12],[14,25,45,27],[16,47,54,50]], D = X.Dr; D.g.visible = t > 9.6; if (t > 9.4) veil(D, t, 'a0', G, [[9.4,'FLY']], {beat:[11.7,.05]});
       X.rl.intensity = .75+.06*Math.sin(t*3); X.pa = pa; X.pb = pb; X.c = cp.clone().add(V3(0,.75,0)); X.n = N.g.position.clone().add(V3(0,1.6,0)); X.glow.position.copy(t < 5 ? pa : cp).y += .5; X.dg = D.g.position.clone(); },
     shots:film([
       [0, {at:(X,t,u) => X.rod.clone().add(V3(1.7-u*1.9,-.45+u*.55,5.3-u*.9)), on:X => X.pa.clone().lerp(X.pb,.5).lerp(X.rod.clone().add(V3(0,.9,0)),.6).add(V3(0,.15,0)), follow:6, fov:54, fov2:46, dof:.3}],
@@ -680,7 +682,7 @@ trailer('lith', {...WASTE, title:'Lith', dur:32, still:17.2, biome:'starward_sho
       [10.1,X => { X.snd('lith/dock'); X.shake(1.5); X.emit('poof', V3(624.6,-.4,-5.2), {n:30, r:1.6, flat:true, v:[-.4,1.2,0], sp:3, size:1, life:1.2, col:'#d9d2ae', add:false, op:.5, grow:.6}); for (const z of [-7,-5.4,-3.8]) X.bits('end_stone', V3(624.5,0,z), 7, {sp:3}); }],[11.25,X => X.emit('poof', V3(625.7,.05,-4.7), {n:7, flat:true, v:[0,.2,0], sp:1.4, size:.3, life:.5, col:'#d8d2b0', add:false, op:.5})]]},
   // ---- its manners: it waits for a runner and gives as they land; two that pass bow to each other; under a dragon it plays dead
   {dur:18,
-    set(X){ X.M1 = X.mob('lith', {lith:'shelf'}); X.M2 = X.mob('lith', {lith:'ruin'}); X.R = X.player(); X.DG = X.mob('sky-dragon', {s:.95});
+    set(X){ X.M1 = X.mob('lith', {lith:'shelf'}); X.M2 = X.mob('lith', {lith:'ruin'}); X.R = X.player(); X.DG = X.mob('sky-dragon', {s:.8});
       // a spot on its back as its own clip carries it
       X.onIt = (L, v) => { const w = X.loc(v.x, v.y, v.z), b = L.ready && L.bone('body'); if (!b) return w; L.g.updateMatrixWorld(true); return b.localToWorld(b.parent.worldToLocal(w).sub(L.M.rest.body.p)); }; },
     upd(t, X){
@@ -691,7 +693,7 @@ trailer('lith', {...WASTE, title:'Lith', dur:32, still:17.2, biome:'starward_sho
         const a = V3(596.9,0,2.6), u = cl((t-hopAt)/.5), v = V3(-1,2,1); if (t < hopAt) R.path([[0,584.2,0,8.2],[hopAt,a.x,0,a.z]], t); else if (u < 1){ R.walk(6,.3); R.g.position.copy(X.hop(a, X.onIt(L, v), u, .5)); R.g.rotation.y = 1.75; } else { const w = cl((t-4.6)/.7); R.walk(w > 0 && w < 1 ? t : 0, w > 0 && w < 1 ? .8 : 0); R.g.position.copy(X.onIt(L, v.clone().lerp(V3(.9,2,-.1), w))); R.g.rotation.y = k ? .95 : 1.75; const g = t-hopAt-.5; crouch(R, g > 0 && g < .6 ? Math.sin(g/.6*Math.PI)*.8 : 0); }
         R.look(k ? M.g.position.clone().add(V3(0,1.5,0)) : X.loc(0,2.4,0), 1); if (k && t > bow+.4 && t < bow+2.2) R.parts.right_arm.rotation.x = -2.6*seg(t,bow+.4,bow+.8)*(1-seg(t,bow+1.8,bow+2.2)) ; X.n = R.g.position.clone().add(V3(0,1.35,0)); X.ll = X.loc;
         if (t > go+.5) X.pour('dust', 14, n => X.emit('white_ash', X.ll(0,-.5,0), {n, r:2.3, v:[-.6,-1.2,0], sp:.3, size:.16, life:1.8, add:false, col:'#d8d2b0'})); }
-      else { const D = X.DG; D.fly([[11,668,24,-30],[13.2,640,15,-12],[14.6,617,9.5,3],[16,592,13,17],[18,560,22,36]], t, {mid:4.4, bank:1.4}); D.seq2([[0,'glide'],[12.4,'fly',1.1],[13.8,'soar'],[16.2,'fly']], t, .4); X.dg = D.g.position.clone(); X.n = M.g.position; } },
+      else { const D = X.DG; veil(D, t, 'a0', [[11,662,22,-29],[13.2,636,14,-11],[14.6,616,9,3],[16,595,12,15],[18,566,20,32]], [[11,'FLY']], {beat:[12.2,.05], at:t > 13 && t < 15.4 ? M.g.position : null}); X.dg = D.g.position.clone(); X.n = M.g.position; } },
     shots:film([
       [0, {at:(X,t,u) => X.loc(3.4-u*.4,3.5,-1.2), on:X => X.n.clone().lerp(X.loc(0,1.8,0),.3), focus:X => X.n, follow:8, fov:58, fov2:50, dof:.45}],
       [2.5, {at:(X,t,u) => V3(603.6-u*.4,1.6-u*.2,8.4-u*.5), on:X => X.n.clone().lerp(X.loc(0,1.4,0),.45), focus:X => X.n, follow:7, fov:56, fov2:50, dof:.4}],
@@ -796,10 +798,10 @@ trailer('skylance', {...SKY, title:'Skylance', dur:26.4, still:12.6, cave:true, 
   more:[
   // ---- left alone at a High Roost: strokes, a glide, a greeting, a game that runs through the rank, and a crag that makes them all turn
   {dur:10.8, uses:X => [...X.F, X.D],
-    set(X){ X.D = X.mob('sky-dragon', {s:.9}); X.A1 = way([[-60,53,30],[-20,53,31],[14,53,33],[30,53.4,33.5],[40,54,33],[47,56.5,29.5],[55,60.5,21],[66,64,6],[76,64,-14],[84,62,-44]]); X.K1 = [[-1,46,0,0],[0,53,0,0],[5.6,92,0,0],[7.4,108,0,0],[9,124,0,0],[10.8,146,0,0],[12,160,0,0]]; },
+    set(X){ X.D = X.mob('sky-dragon', {s:.8}); X.A1 = way([[-60,53,30],[-20,53,31],[14,53,33],[30,53.4,33.5],[40,54,33],[47,56.5,29.5],[55,60.5,21],[66,64,6],[76,64,-14],[84,62,-44]]); X.K1 = [[-1,46,0,0],[0,53,0,0],[5.6,92,0,0],[7.4,108,0,0],[9,124,0,0],[10.8,146,0,0],[12,160,0,0]]; },
     upd(t, X){ X.P.h.visible = X.S.g.visible = false; const F = X.F, D = X.D;
       ranks(F, X.A1, X.K1, t); F.forEach((f, i) => { const o = slotOf(i), r0 = 3.45 + i*.27; f.g.visible = true; f.stiff = false; f.lag = .3; f.hurt(0); f.seq2([[0,i%3 ? 'swim' : 'glide',1,i*.37],...(i < 2 ? [[1.1,'greet'],[2.3,'glide']] : [[1.3+i*.09,'glide',1,i*.3]]),...(i < 5 ? [[r0,'play'],[r0+1.95,'swim',1.1,i*.2]] : [[4+i*.1,'swim',1.1,i*.2]]),[6.2+i*.05,'swim',1.5,i*.2],[8.4+i*.1,'glide',1,i*.4]], t); });
-      D.g.visible = t > 8.2; D.fly([[8,112,83,-24],[9.5,92,78,-46],[11,64,80,-62],[13,34,86,-60]], t, {mid:2, bank:1.3}); D.seq2([[0,'glide']], t);
+      D.g.visible = t > 8.2; veil(D, t, 'a0', [[8,107,75,-26],[9.5,94,72,-38],[11,78,73,-46],[13,57,77,-49]], [[8,'FLY']], {beat:[9.55,.1]});
       X.k = track(X.A1, pace(X.K1, t)); X.f0 = F[0].g.position.clone(); X.mid = off(X.k, 0, .5, -2.6); },
     shots:film([
       [0, {at:(X,t,u) => off(track(X.A1, pace(X.K1, t)), -1.5+u*.35, .35-u*.1, -2.1+u*3.7), on:(X,t,u) => X.f0.clone().addScaledVector(X.k.f, -.75+1.35*ss(cl((t-.3)/2.4))).add(V3(0,.08,0)), focus:X => X.f0, follow:30, fov:46, fov2:42, dof:.7, hand:.8}],
@@ -815,11 +817,11 @@ trailer('skylance', {...SKY, title:'Skylance', dur:26.4, still:12.6, cave:true, 
       const add = (e, i) => { if (i === hero){ const k = ss(cl((e-H+.55)/.7))*(1-ss(cl((e-8.6)/2.1))); return V3(6.5 + Math.sin(e*5)*1.6, -3.4 + Math.cos(e*4.1)*1.3, -3+Math.sin(e*3.1)*2.4).multiplyScalar(k); }
         const q = i*2.4+.5, k = ss(cl((e-H+.3-hn(i,2,2)*.2)/.6))*(1-ss(cl((e-6.7-hn(i,5,1)*1.2)/1.9))); return V3(Math.cos(q)*(6+hn(i,1,4)*7), Math.sin(q*1.7)*5 - 2.5, Math.sin(q)*(6+hn(i,2,4)*7)).multiplyScalar(k); };
       ranks(F, X.B1, X.KB, t, {add}); F.forEach((f, i) => { f.g.visible = true; f.stiff = false; f.lag = .3; f.hurt(0); f.seq2([[0,'swim',1.1,i*.3],[1.4+i*.05,'glide',1,i*.3],[H-(i === hero ? .5 : .28)+i*.012,'dart',1.3],[8.4+hn(i,5,1)*1.3,'swim',1.3,i*.2]], t); });
-      const b = X.B1(pace(X.KB, H)-3); D.g.visible = true; D.fly([[-.5,b.x-46,b.y+66,b.z+26],[1.4,b.x-40,b.y+56,b.z+17],[2.6,b.x-30,b.y+40,b.z+9],[3.8,b.x-16,b.y+18,b.z+3],[H,b.x-3.6,b.y-1.6,b.z-.5],[5.8,b.x+13,b.y-9,b.z-5],[7,b.x+33,b.y-2,b.z-18],[8.6,b.x+56,b.y+20,b.z-42],[11,b.x+72,b.y+48,b.z-86]], t, {mid:2.2, bank:1.1, pitch:1}); D.seq2([[0,'glide'],[1.6,'charge'],[H-.17,'spit',1.35],[5.45,'fly',1.6],[9,'glide']], t, .2);
+      const b = X.B1(pace(X.KB, H)-3); D.g.visible = true; veil(D, t, 'b0', [[-.5,b.x-46,b.y+66,b.z+26],[1.4,b.x-40,b.y+56,b.z+17],[2.6,b.x-30,b.y+40,b.z+9],[3.8,b.x-16,b.y+18,b.z+3],[H,b.x-3.6,b.y-1.6,b.z-.5],[5.8,b.x+13,b.y-9,b.z-5],[7,b.x+33,b.y-2,b.z-18],[8.6,b.x+56,b.y+20,b.z-42],[11,b.x+72,b.y+48,b.z-86]], [[-.5,'FLY'],[1.6,'CHARGE'],[H+.25,'FLY']], {calls:[[H-.12,'spit']], beat:[5.4,.1], at:t < 1.7 ? b : null});
       X.k = track(X.B1, pace(X.KB, t)); X.h = F[hero].g.position.clone(); X.hv = F[hero].v.clone().normalize(); X.d = D.ready ? D.wpos('head') : D.g.position.clone(); X.dv = D.v ? D.v.clone().normalize() : V3(1,0,0); X.du = V3(0,1,0).addScaledVector(X.dv, -X.dv.y).normalize(); X.mid = off(X.k, 0, .5, -2.6); X.b = b; },
     shots:film([
       [0, {at:(X,t,u) => off(X.k, 1.6, -3.6, .6-u*2), on:(X,t) => X.mid.clone().lerp(X.d, .1+.22*ss(cl((t-1)/1))), focus:X => X.mid, follow:10, fov:66, fov2:60, dof:.2, hand:1.6, roll:-4, roll2:3}],
-      [2.35, {at:X => X.d.clone().addScaledVector(X.dv, -2.2).addScaledVector(X.du, 3.3).add(V3(0,0,1.6)), on:X => X.d.clone().addScaledVector(X.dv, 6).lerp(X.mid, .25), focus:X => X.mid, follow:18, fov:66, fov2:78, hand:3, dof:.2, roll:6, roll2:-4}],
+      [2.35, {at:X => X.d.clone().addScaledVector(X.dv, -4.6).addScaledVector(X.du, 4.4).add(V3(0,0,2.6)), on:X => X.d.clone().addScaledVector(X.dv, 6).lerp(X.mid, .25), focus:X => X.mid, follow:18, fov:66, fov2:78, hand:3, dof:.2, roll:6, roll2:-4}],
       [4.3, {at:(X,t,u) => X.b.clone().add(V3(5.5+u*3.5,-1.2-u*1.4,8.6-u*1.2)), on:(X,t) => X.b.clone().add(V3(-1.5,0,0)).lerp(X.d, .55*ss(cl((t-4.4)/.4))), focus:X => X.d, follow:12, fov:62, fov2:68, hand:3, dof:.25, roll:-3, roll2:5}],
       [5.65, {at:(X,t,u) => X.h.clone().addScaledVector(X.hv, 3.1).add(V3(0,-.1+u*.5,1.3)), on:X => X.h.clone().addScaledVector(X.hv, -.8), focus:X => X.h, follow:26, fov:62, fov2:54, hand:2.4, dof:.4, roll:5, roll2:-3}],
       [8.45, {at:(X,t,u) => off(X.k, -5+u*2.2, .7, 2.6+u*1), on:X => X.mid, follow:9, fov:66, fov2:50, dof:.3, hand:1.5}]]),

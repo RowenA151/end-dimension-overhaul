@@ -72,6 +72,32 @@ const REST = {dur:8.3, uses:X => [X.A, X.P],
   caps:[[.4,'Between blocks, it rests.'],[2.6,'Look it in the eye if you like.'],[5.0,'It has its own hands to look at.'],[8.1,'']],
   cues:[...[.6,.9,1.2,1.5,1.8,2.1,4.8,5.1].map(k => [k, X => X.snd('the_first/step',.4,1.3)]),[1.05,X => { X.snd('stilled/chain',.8); X.shake(.1); X.bits('purpur_block', V3(-3.7,1.7,4.7), 4, {sp:.8, up:.4}); }],[3.3,X => X.snd('stilled/ambient',.8)],[6.4,X => X.snd('stilled/ambient',.7,1.06)],[8.0,X => X.snd('stilled/chain',.4)]]};
 
+// ---------- what they do about each other, their dragon and you ----------
+const T1 = -200, fkP = [[9.4,T1+13.6,0,.4],[12.2,T1+5.5,0,.3],[12.6,T1+5.35,0,.3]];
+const FOLK = {dur:13.6, uses:X => [X.A, X.C, X.P],
+  set(X){ // a landing high on the city's side: a tower at its back, the open sky before it, a bridge off to the right
+    for (let x=-7;x<=16;x++) for (let z=-3;z<=3;z++){ if (x > 7 && Math.abs(z-1) > 1) continue; const e = Math.abs(z) === 3 || x === -7; X.put(T1+x, 0, z, e || x > 7 ? 'end_stone_bricks' : 'purpur_block'); X.put(T1+x, -1, z, 'end_stone_bricks'); }
+    for (let x=-15;x<=6;x++) for (let y=-12;y<=8;y++){ const c = x === 6 || x === -4 || x === -14, w = (x === -9 || x === 1) && y > 4 && y < 7; if (w || x === 1 && y > 0 && y < 4) continue; X.put(T1+x, y, -4, c ? 'purpur_pillar' : y === 4 ? 'purpur_block' : 'end_stone_bricks'); X.put(T1+x, y, -7, 'end_stone_bricks'); } for (let x=-15;x<=7;x++) for (let z=-9;z<=-3;z++) X.put(T1+x, 9, z, z === -3 || x === 7 ? 'purpur_block' : 'end_stone_bricks');
+    for (let x=-7;x<=7;x++) for (let y=-2;y>=-4;y--) X.put(T1+x, y, -2+y+2, 'end_stone_bricks'); X.put(T1-3, 5, -3, 'end_rod'); X.put(T1+2, 5, -3, 'end_rod'); SET.far(X, [[T1-40,-10,-46,11],[T1+36,2,-52,10],[T1+10,-18,-70,13]]);
+    X.D = X.mob('cluster-dragon'); X.D.still = true; },
+  upd(t, X){ const {A, C, P, D} = X, SA = V3(T1-1.5,0,.1), SC = V3(T1+1.3,0,-.1), CR = 5.95, over = seg(t,5.5,6.2)*(1-seg(t,7.0,7.9)); reset(X); light(X, 0, .75*(1-.72*over)); X.fill.intensity = t > 11.2 ? 1.25 : .7-.3*over; X.key.color.set('#ffe9d2');
+    // it knocks its chain, once, and is answered; a dragon; then somebody it doesn't know
+    A.at(SA, ST.turn([[0,yaw(SA,SC)],[5.4,.62,1.4]], t)); C.at(SC, ST.turn([[0,yaw(SC,SA)],[5.5,-.2,1.5]], t));
+    A.seq2([[-1,'idle',1,1],[.75,'greet'],[2.75,'idle',1,2],[CR,'cringe'],[CR+4.1,'idle',1,1],[11.85,'perk']], t, .25); C.seq2([[-1,'idle',1,3.2],[1.45,'greet'],[3.45,'idle_wrists',1,.4],[5.3,'idle',1,.6],[CR+.12,'cringe'],[CR+4.22,'idle',1,3],[11.2,'perk'],[13.6,'idle']], t, .25); ST.wear(A, false, false); ST.wear(C, false, false);
+    D.g.visible = t > 4 && t < 9.2; D.fly([[4,T1+13,22,-46],[5.1,T1+5,15.5,-21],[6.0,T1+1.5,13.2,-6],[7.0,T1-1.5,13.4,9],[9.2,T1-12,24,50]], t, {bank:1.6}); D.seq2([[3,'glide'],[6.25,'fly',1,.9],[8.4,'glide']], t, .4);
+    P.g.visible = t > 9.5; P.path(fkP, t); const PH = P.g.position.clone().add(V3(0,1.6,0)), AH = A.ready ? A.wpos('head') : V3(), CH = C.ready ? C.wpos('head') : V3(); if (t > 11.9) P.face(SC); P.look(CH);
+    ST.gaze(A, CH, .5*seg(t,.5,1)*(1-seg(t,3.6,4.4))); ST.gaze(C, AH, .5*seg(t,1.1,1.6)*(1-seg(t,3.4,3.9))); ST.gaze(A, PH, seg(t,11.85,12.2)); ST.gaze(C, PH, seg(t,11.25,11.6));
+    if (over > .2) X.pour('wash', 60*over, n => X.emit('poof', V3(T1+Math.random()*10-5,.15,Math.random()*5-2), {n, r:.5, flat:true, v:[-.6,.3,2.6], sp:1.2, size:.34, life:.8, col:'#c9b4cf', add:false, op:.5}));
+    dim(P); X.af = AH; X.cf = CH; X.p = PH; X.md = SA.clone().lerp(SC,.5); },
+  shots:[[0, {on:X => X.af.clone().add(V3(.45,-.5,0)), a:[0,0,3], at:(X,t,u) => V3(T1+.5-.1*u,1.35,3.3-.2*u), fov:46, focus:X => X.af}],
+    [1.55, {on:X => X.cf.clone().add(V3(-.4,-.48,0)), a:[0,0,3], at:(X,t,u) => V3(T1-.9+.1*u,1.3,3.1-.2*u), fov:46, focus:X => X.cf}],
+    [3.75, {on:(X,t) => X.md.clone().add(V3(.2,lerp(3.2,6.0,seg(t,4.2,5.4))-2.2*seg(t,6.6,7.3),0)), a:[0,0,3], at:(X,t,u) => V3(T1+2.6-.6*u,.5,10.4-.9*u), fov:66, hand:1.4, focus:X => X.md.clone().setY(1.5)}],
+    [7.35, {on:X => X.af.clone().lerp(X.cf,.35).add(V3(0,-.35,0)), a:[0,0,3], at:(X,t,u) => V3(T1+.6-.3*u,.95,4.3-.3*u), fov:48, follow:3}],
+    [10.0, {on:(X,t) => X.cf.clone().lerp(X.p,.45).add(V3(0,-.15,0)), a:[0,0,3], at:(X,t,u) => V3(T1-3.7+.1*u,2.3,2.7), fov:46, focus:X => X.p}],
+    [11.2, {on:X => X.cf.clone().lerp(X.af,.42).add(V3(0,-.35,0)), a:[0,0,3], at:(X,t,u) => V3(T1+3.9-.35*u,1.6,2.5-.15*u), fov:44, follow:4}]],
+  caps:[[.5,'At rest, two that meet will greet:'],[2.0,'a knock of the chain, and one back.'],[4.0,''],[6.4,'Their dragon goes over. They duck.'],[9.4,''],[11.0,'A stranger walks up, and they start.'],[13.3,'']],
+  cues:[[.75,X => X.snd('stilled/ambient',.8)],[4.3,X => X.snd('cluster_dragon/growl',.6,.85)],[5.95,X => { X.snd('stilled/chain',.8); X.snd('cluster_dragon/flap',.9,.85); X.shake(.5); }],[6.07,X => X.snd('stilled/chain',.8,1.07)],[6.6,X => X.shake(.9)],[7.3,X => X.snd('cluster_dragon/flap',.6,.8)],...[9.8,10.2,10.6,11.0,11.4,11.8].map(k => [k, X => X.snd('the_first/step',.4,1.3)])]};
+
 // ---------- one is struck, and the others come ----------
 const kB = [[2.75,11.6,0,-2.2],[5.2,7.4,0,-1.5],[8.4,2.3,0,2.0]], kA2 = [[1.75,1.2,0,-2.1],[2.85,.15,0,-.45]], kC = [[2.9,-5.4,0,6.6],[4.9,-4.1,0,4.4]];
 const STRUCK = {dur:8.4, slow:[[3.5,3.8,.4]], uses:X => [X.A, X.P],
@@ -79,7 +105,7 @@ const STRUCK = {dur:8.4, slow:[[3.5,3.8,.4]], uses:X => [X.A, X.P],
   upd(t, X){ const {A, B, C, P} = X, HIT = 1.42, LAND = 3.55, L2 = 6.0; reset(X); light(X); X.sw.visible = true; B.g.visible = C.g.visible = true;
     // the one that is struck
     const v0 = V3(-.95,0,1.0), v1 = V3(-2.75,0,3.55), dA = v0.clone().sub(V3(.15,0,-.45)).normalize(), step = .55*seg(t,3.38,3.56); const pa = kf(kA2, t).addScaledVector(dA, step); A.at(pa, ST.turn([[0,.15],[2.5,yaw(V3(1.2,0,-2.1),v0)-.0,.9],[5.2,yaw(pa,v1),1]], t));
-    A.seq2([[0,'idle_load',1,1],[HIT,'hurt'],[1.8,'called',1.2],ST.step(2.3,'run',kA2,t,2.1),[2.88,'shove_windup'],[3.4,'shove'],[4.15,'idle',1,1],[6.8,'idle_shift',1,.6]], t, .1); ST.wear(A, false, t < HIT+.03); A.hurt(t > HIT && t < HIT+.3 ? 1 : 0);
+    A.seq2([[0,'idle_load',1,1],[1.8,'called',1.2],ST.step(2.3,'run',kA2,t,2.1),[2.88,'shove_windup'],[3.4,'shove'],[4.15,'idle',1,1],[6.8,'idle_shift',1,.6]], t, .1); ST.wear(A, false, t < HIT+.03); YO.over(A, 'load_hurt', t, HIT); A.hurt(t > HIT && t < HIT+.3 ? 1 : 0);
     const lies = (g, p, D) => { const T = .33, k = cl(D/T), b = D > T ? .07*Math.abs(Math.sin(cl((D-T)/.2)*PI)) : 0; g.visible = D > 0; g.position.set(p.x, lerp(1.3, .28, k*k)+b, p.z); g.rotation.set(.35*Math.sin(k*PI), .15+.3*k, .16*Math.sin(k*PI)); }; lies(X.fl, V3(1.32,0,-1.55), t-HIT); lies(X.fl2, kf(kB, 2.04).add(V3(0,0,-.75)), t-2.04);
     // the next room, and the corner
     B.at(kf(kB, t), ST.turn([[0,PI],[3.0,yaw(V3(11.6,0,-2.2),V3(7.4,0,-1.5)),.5],[5.6,yaw(V3(7.4,0,-1.5),V3(2.3,0,2.0)),.8]], t)); B.seq2([[0,'idle_load',1,2],[2.02,'called'],ST.step(2.8,'run',kB,t,2.349),[8.3,'idle']], t, .12); ST.wear(B, false, t < 2.04);
@@ -230,7 +256,7 @@ trailer('stilled', {...WASTE, title:'The Stilled', dur:28, still:15, cave:true, 
     ...[4.9,5.3,5.7,6.1,6.5,8.4,8.75,9.1,13.3,13.65].map(k => [k, X => X.snd('the_first/step',.45,1.3)]),
     ...[9.66,10.06,10.46].map(k => [k, X => { X.snd('custodian/crack',.5,1.3); X.bits('purpur_block', V3(-7.45,2.4,0), 5, {sp:1.6}); X.shake(.08); }]),[10.95,X => { X.snd('custodian/crack',.8,1.1); X.bits('purpur_block', V3(-7.5,2.4,0), 16, {sp:2.4}); X.shake(.25); }],
     [15.6,X => X.snd('stilled/ambient',.8,1.05)],[18.15,X => X.snd('stilled/lift')],[20.4,X => X.snd('stilled/ambient',.7)],[23.98,X => { X.snd('stilled/lay'); X.shake(.2); ST.dust(X, V3(-7.4,2.35,0), 18); }],[26.2,X => X.snd('stilled/ambient',.8,.92)]],
-  more:[REST, STRUCK, SLAM, DEATH, FREED, AFTER]});
+  more:[REST, FOLK, STRUCK, SLAM, DEATH, FREED, AFTER]});
 
 // ---------- the Wick: a small one the dragons hollowed out to hold a light, caged in their cities as a lamp ----------
 const WI = {
@@ -323,6 +349,24 @@ const WAIT = {dur:13.5, uses:X => [X.A, X.P],
   caps:[[.5,'Use it again, and it sits down.'],[2.3,'It waits there, a lamp,'],[4.5,'and shows you the way back.'],[7.0,'Use it once more, and it comes along.'],[9.0,'Leave it far behind,'],[12.2,'and it blinks to your side.'],[13.2,'']],
   cues:[[.82,X => X.snd('wick/bow')],...WI.falls(wP, 1.3, 4.0, 1.1, 'p', .4),[2.6,X => X.snd('wick/free',.7)],...[4.55,4.95,5.35].map(k => [k, X => { X.snd('custodian/crack',.3,1.6); X.emit('portal', V3(L+3.4,1.7,-6.5), {n:5, r:.2, sp:1, v:[0,.3,0], size:.12, life:.5, col:'#c79aff'}); }]),...WI.falls(wP2, 6.7, 8.1, 1.1, 'p', .4),[7.72,X => X.snd('wick/bow',1,1.05)],...WI.falls(wP3, 8.8, 12.2, 1.5, 'p', .45).filter(c => c[0] < 10.1 || c[0] > 10.9),...WI.falls(wA3, 8.8, 9.7, .75, 'wick/step', .55),[9.85,X => X.snd('wick/warn')],[10.86,X => { X.shake(.15); X.emit('poof', V3(L+13.4,.1,.4), {n:8, r:.3, flat:true, sp:1, v:[.6,.2,0], size:.28, life:.6, col:'#d8d2b8', add:false, op:.5}); }],[11.2,X => X.snd('wick/ambient',.7,1.1)],[12.28,X => WI.puff(X, V3(L+3.1,0,1.05))],[12.35,X => { X.snd('wick/blink'); WI.puff(X, V3(L+20.1,0,.95), 16); X.flash(V3(L+20.1,1.2,.95), '#f0e0ff', 1.6, .4); }],[13.2,X => X.snd('wick/free',.8)]]};
 
+// ---------- you come home, and a dragon goes over ----------
+const bkP = WI.way([[1.0,L-11.5,3.6],[1.4,L-10.2,3.4],[3.6,L-3.4,1.6],[4.2,L-2.35,1.35],[4.6,L-2.3,1.35]]);
+const BACK = {dur:12.0, uses:X => [X.A, X.P],
+  set(X){ X.D = X.mob('cluster-dragon'); X.D.still = true; X.Dl = X.lamp(V3(), '#9db4ff', 0, 26); X.Dl.decay = .9; },
+  upd(t, X){ const {A, P, D} = X, S = V3(L,0,.6), GL = 2.2, UP = 7.3, over = seg(t,7.0,7.8)*(1-seg(t,9.2,10.4)); dusk(X, 1); WI.irons(A, false); X.key.intensity = .34+.5*over; X.rim.intensity = .72+.5*over;
+    A.at(S, WI.aim(.55, t, [[2.0,40,yaw(S, V3(L-2.3,0,1.35)),.45]])); A.seq2([[-2,'free_look',1,1.2],[1.5,'free_idle',1,.4],[GL,'glad'],[GL+4,'free_idle',1,1],[UP,'free_look_up'],[UP+3.9,'free_idle',1,1]], t, .25);
+    WI.go(P, bkP, t); P.g.visible = t > 1; if (t > 4.2) P.g.rotation.y = WI.aim(bkP.y(t), t, [[4.2,40,yaw(V3(L-2.3,0,1.35), S),.35]]); const H = A.ready ? A.wpos('head') : V3(); const wv = seg(t,3.9,4.2)*(1-seg(t,5.4,5.8)); P.parts.right_arm.rotation.x -= 1.0*wv;
+    D.g.visible = t > 5.2 && t < 11.6; D.fly([[5.2,L+18,24,44],[6.8,L+5,16,18],[7.8,L+.5,13.5,1],[9.2,L-4,14.5,-24],[11.6,L-16,22,-66]], t, {bank:1.4}); D.seq2([[4,'glide'],[7.7,'fly'],[9.7,'glide']], t, .4); X.Dl.position.copy(D.g.position).add(V3(3,-4.5,6)); X.Dl.intensity = 3.2*seg(t,6.6,7.2)*(1-seg(t,9.6,10.6));
+    P.look(t > 7.5 && t < 11 ? D.g.position : H, 1); WI.gaze(A, P.g.position.clone().add(V3(0,1.6,0)), .7*seg(t,2.2,2.6)*(1-seg(t,6.9,7.3))+.6*seg(t,11.0,11.4)); WI.shine(X, 1); dim(P);
+    X.hd = H; X.a = S.clone().add(V3(0,1.1,0)); X.p = P.g.position.clone().add(V3(0,1.35,0)); },
+  shots:[[0, {on:X => X.a.clone().add(V3(-.5,.1,.3)), a:[0,0,3], at:(X,t,u) => V3(L+2.6-.3*u,1.2,4.6-.4*u), fov:44, focus:X => X.a}],
+    [2.1, {on:X => X.a.clone().add(V3(-.15,.1,0)), a:[0,0,3], at:(X,t,u) => V3(L-2.1+.1*u,.5,3.9-.15*u), fov:54}],
+    [3.75, {on:X => X.hd.clone().lerp(X.p,.4).add(V3(0,-.35,0)), a:[0,0,3], at:(X,t,u) => V3(L-1.35+.1*u,1.15,4.5-.15*u), fov:48}],
+    [6.5, {on:(X,t) => X.a.clone().add(V3(-1,lerp(.9,2.5,seg(t,6.7,7.7)),0)), a:[0,0,3], at:(X,t,u) => V3(L-1.7+.2*u,.5,6.0-.3*u), fov:62}],
+    [9.7, {on:X => X.hd.clone().lerp(X.p,.3).add(V3(0,.05,0)), a:[0,0,3], at:(X,t,u) => V3(L-1.75,1.2,3.6-.15*u), fov:48}]],
+  caps:[[.3,'Leave the End, and it waits where it last saw you.'],[2.6,'Two minutes or more, and it is glad you are back.'],[5.9,''],[7.4,'A dragon goes over. It is free, so it looks.'],[11.7,'']],
+  cues:[...WI.falls(bkP, 1.3, 4.4, 1.2, 'p', .4),[2.2,X => X.snd('wick/free',.9)],[6.2,X => X.snd('cluster_dragon/growl',.5,.85)],[8.0,X => { X.snd('cluster_dragon/flap',.8,.85); X.shake(.4); }],[9.5,X => X.snd('cluster_dragon/flap',.5,.8)]]};
+
 // ---------- it never fights ----------
 const TZ = -200, fA = WI.way([[-1,.1,TZ+8.6],[0,.1,TZ+6.9],[1.5,.05,TZ+4.35],[1.9,.05,TZ+4.15]]), fP = WI.way([[-1,-1.5,TZ+10.6],[0,-1.4,TZ+9.0],[1.7,-.9,TZ+5.8],[2.1,-.8,TZ+5.5]]), fC = WI.way([[3.6,.1,TZ-2.1],[3.9,.1,TZ-2.1],[6.1,.1,TZ-1.0],[6.4,.1,TZ-.95]]);
 const FEAR = {dips:[8.2], /* the fight goes on in the dark: a Custodian takes many more blows than these two */ dur:12.1, slow:[[7.0,7.2,.45]], uses:X => [X.A, X.P],
@@ -355,14 +399,14 @@ const FEAR = {dips:[8.2], /* the fight goes on in the dark: a Custodian takes ma
     [7.74,X => { X.snd('custodian/hurt'); X.shake(.5); X.emit('crit', V3(-1.0,1.8,TZ+3.8), {n:14, sp:2.8, v:[0,1,.6], size:.2, life:.5, g:5}); }],[8.55,X => { X.snd('custodian/death'); X.shake(.9); X.emit('crit', V3(-1.0,1.8,TZ+3.8), {n:20, sp:3.2, v:[0,1,.6], size:.22, life:.5, g:5}); }],[8.9,X => X.snd('wick/cower',.6,1.1)],[11.1,X => X.snd('wick/free',.8)],[11.33,X => { X.emit('poof', V3(-1.2,.4,TZ+4.0), {n:16, r:.8, sp:.6, v:[0,.4,0], size:.34, life:.8, add:false, op:.6}); X.emit('portal', V3(-1.2,.5,TZ+4.0), {n:20, r:.8, sp:.8, v:[0,.6,0], size:.16, life:.8, col:'#b083ff'}); }]]};
 
 // ---------- its end ----------
-const dA = WI.way([[1.7,14.6,.2],[1.85,14.6,.2],[3.3,17.4,.75],[3.7,17.7,.8]]), dQ = WI.way([[-2,8.4,1.6],[0,11.2,1.4],[1.0,13.2,.7],[1.25,13.4,.65]]), dQ2 = WI.way([[2.1,13.4,.65],[2.3,13.4,.65],[3.55,16.4,.75],[3.9,16.6,.8],[5.9,16.6,.8],[6.2,16.6,.8],[7.4,17.05,1.6],[7.6,17.05,1.6]]);
+const dA = WI.way([[1.7,14.6,.2],[1.85,14.6,.2],[3.3,17.4,.75],[3.7,17.7,.8]]), dQ = WI.way([[-2,10.0,1.7],[0,12.1,1.25],[1.0,13.25,.7],[1.25,13.4,.65]]), dQ2 = WI.way([[2.1,13.4,.65],[2.3,13.4,.65],[3.55,16.4,.75],[3.9,16.6,.8],[5.9,16.6,.8],[6.2,16.6,.8],[7.4,17.05,1.6],[7.6,17.05,1.6]]);
 const OUT_ = {dur:9.6, slow:[[3.98,4.25,.45]], uses:X => [X.A],
   set(X){ X.Q = X.player('#4a8f4a'); X.Q.g.rotation.order = 'YXZ'; X.Q.hold('sword', .05); X.rod = new TH.Group(); X.blk('end_rod', 0, 0, 0, {g:X.rod, s:.4}); X.s.add(X.rod); X.set1 = new TH.Group(); X.blk('end_rod', 0, .5, 0, {g:X.set1}); X.s.add(X.set1); X.rl = X.lamp(V3(17.9,.9,.6), '#f0e4ff', 0, 7); X.xq = [0,1].map(() => null); },
   upd(t, X){ const {A, Q} = X, H1 = 1.55, H2 = 3.98, end = H2+2.4, D = t-end; dusk(X); X.P.g.visible = false; X.rim.intensity = .5; WI.irons(A, false);
     A.g.visible = t < end; const last = V3(17.7,0,.8); A.at(t < 1.7 ? V3(14.6,0,.2) : dA.p(t), WI.aim(t < 1.8 ? 1.2 : dA.y(t), t, [[H1+.02,1.8,-1.2,.12],[3.5,20,yaw(last,V3(16.6,0,.8))+.5,.35]]));
-    A.seq2([[-1,'free_idle',1,1],[H1,'hurt'],WI.step(1.85,'run',dA,t,2.2),[3.45,'free_idle',1,1],[H2,'death']], t, .1); A.hurt(t > H1 && t < H1+.3 || t > H2 && t < H2+.3 ? 1 : 0);
-    WI.go(Q, t < 1.9 ? dQ : dQ2, t); if (t > 3.8 && t < 6) Q.face(last); const H = A.ready ? A.wpos('head') : V3(); Q.look(t < 6.3 ? (t > H2+.8 ? V3(17.7,.5,.8) : H) : V3(17.75,.1,.7)); Q.swing(t, H1-.13, 1.5); Q.swing(t, H2-.13, 1.5); if (t < 4.2) Q.parts.right_arm.rotation.x -= .5;
-    const kn = seg(t,7.5,7.95)*(1-seg(t,8.7,9.3)); Q.sneak = kn; if (t > 7.3) Q.face(V3(17.85,0,.7)); Q.parts.right_arm.rotation.x -= .8*kn;
+    A.seq2([[-1,'free_idle',1,1],WI.step(1.85,'run',dA,t,2.2),[3.45,'free_idle',1,1],[H2,'death']], t, .1); YO.over(A, 'free_hurt', t, H1, 1.4); A.hurt(t > H1 && t < H1+.3 || t > H2 && t < H2+.3 ? 1 : 0);
+    WI.go(Q, t < 1.9 ? dQ : dQ2, t); if (t > 3.8 && t < 6) Q.face(last); const H = A.ready ? A.wpos('head') : V3(); Q.sneak = 1-seg(t,1.15,1.4); Q.look(t < 6.3 ? (t > H2+.8 ? V3(17.7,.5,.8) : H) : V3(17.75,.1,.7)); Q.swing(t, H1-.13, 1.5); Q.swing(t, H2-.13, 1.5); if (t < 4.2) Q.parts.right_arm.rotation.x -= .5;
+    const kn = seg(t,7.5,7.95)*(1-seg(t,8.7,9.3)); if (t > 7) Q.sneak = kn; if (t > 7.3) Q.face(V3(17.85,0,.7)); Q.parts.right_arm.rotation.x -= .8*kn;
     WI.shine(X, 1); X.rod.visible = D > 0 && t < 7.9; X.rod.position.copy(arc(V3(17.7,.5,.8), V3(17.85,.12,.7), cl(D/.45), .3)); X.rod.rotation.set(.9, t*1.4, .5); if (t > 7.6) X.rod.scale.setScalar(1-seg(t,7.6,7.9)); else X.rod.scale.setScalar(1);
     X.set1.visible = t > 8.3; X.set1.position.set(18,-.5,.6); X.rl.intensity = 1.15*seg(t,8.3,8.42)*(1+.02*Math.sin(t*9)); Q.hurt(0); dim(Q); X.hd = H; X.a = A.g.position.clone().add(V3(0,1.0,0)); X.p = Q.g.position.clone().add(V3(0,1.35,0)); },
   shots:[[0, {on:X => X.a.clone().add(V3(-.55,.2,.12)), a:[0,0,3], at:(X,t,u) => V3(16.8-.2*u,1.05,1.75-.1*u), fov:46, focus:X => X.hd}],
@@ -371,14 +415,14 @@ const OUT_ = {dur:9.6, slow:[[3.98,4.25,.45]], uses:X => [X.A],
     [4.75, {on:(X,t) => X.hd.clone().add(V3(-.1,-.15,0)), a:[0,0,3], at:(X,t,u) => V3(16.35+.1*u,.42,1.9-.1*u), fov:46, follow:4}],
     [6.7, {on:X => V3(17.6,.75,.9), a:[0,0,3], at:(X,t,u) => V3(19.7-.15*u,.65,-.9+.1*u), fov:48}]],
   caps:[[.3,'A stranger’s blade can.'],[2.1,'It only runs.'],[4.4,''],[5.0,'Its light goes out,'],[6.8,'and an End Rod is all it leaves.'],[9.2,'']],
-  cues:[...WI.falls(dQ, 0, 1.2, 1.1, 'p', .4),[.5,X => X.snd('wick/free',.7)],[1.55,X => { X.snd('wick/hurt'); X.shake(.4); X.emit('crit', X.hd.clone().add(V3(0,-.4,0)), {n:12, sp:2.6, v:[.6,.8,0], size:.18, life:.45, g:5}); }],...WI.falls(dA, 1.85, 3.5, .75, 'wick/step', .6),...WI.falls(dQ2, 2.3, 3.8, 1.1, 'p', .45),[2.5,X => X.snd('wick/ambient',.8,1.2)],[3.98,X => { X.snd('wick/death'); X.shake(.4); X.emit('crit', X.hd.clone().add(V3(0,-.4,0)), {n:12, sp:2.6, v:[.6,.8,0], size:.18, life:.45, g:5}); }],[6.38,X => X.emit('poof', V3(17.75,.5,.8), {n:14, r:.5, sp:.5, v:[0,.4,0], size:.32, life:.9, add:false, op:.6, col:'#d8cfe0'})],[8.3,X => { X.snd('stilled/lay',.5,1.5); }]]};
+  cues:[[.5,X => X.snd('wick/free',.7)],[1.55,X => { X.snd('wick/hurt'); X.shake(.4); X.emit('crit', X.hd.clone().add(V3(0,-.4,0)), {n:12, sp:2.6, v:[.6,.8,0], size:.18, life:.45, g:5}); }],...WI.falls(dA, 1.85, 3.5, .75, 'wick/step', .6),...WI.falls(dQ2, 2.3, 3.8, 1.1, 'p', .45),[2.5,X => X.snd('wick/ambient',.8,1.2)],[3.98,X => { X.snd('wick/death'); X.shake(.4); X.emit('crit', X.hd.clone().add(V3(0,-.4,0)), {n:12, sp:2.6, v:[.6,.8,0], size:.18, life:.45, g:5}); }],[6.38,X => X.emit('poof', V3(17.75,.5,.8), {n:14, r:.5, sp:.5, v:[0,.4,0], size:.32, life:.9, add:false, op:.6, col:'#d8cfe0'})],[8.3,X => { X.snd('stilled/lay',.5,1.5); }]]};
 
 // ---------- its dragon dies ----------
 const gP = WI.way([[3.7,11.5,.5],[6.7,4.2,.5],[7.7,2.6,.45],[8.1,2.45,.45]]), gW = WI.way([[4.7,-2.5,-1],[4.85,-2.5,-1],[7.5,.95,.25],[7.9,1.1,.3]]);
 const LOOSE = {dur:10.9, uses:X => [X.A, X.P],
   set(X){ X.gl = X.orb('#ffffff', 4); X.gl.material.fog = false; X.gl.material.color.setRGB(2.6,2.1,3.4); X.gl.position.set(66,16,8); X.dl = X.lamp(V3(9.6,2.6,.5), '#cdb0ff', 0, 15); },
   upd(t, X){ const {A, P} = X, OP = 1.9; dusk(X); X.axe.visible = X.wsw.visible = false; const fl = Math.max(0, seg(t,.35,.55)*(1-seg(t,.6,1.3)) + .7*seg(t,1.0,1.2)*(1-seg(t,1.3,2.1))); X.dl.intensity = 2.6*fl; X.gl.visible = fl > .01; X.gl.scale.setScalar(.3+1.5*fl);
-    WI.irons(A, t < OP+1.5); A.at(gW.p(t), WI.aim(t < 4.8 ? .95 : gW.y(t), t, [[7.45,20,PI/2-.05,.5]])); A.seq2([[0,'idle',1,3],[OP,'opened',1.25],WI.step(4.85,'free_walk',gW,t,.987),[7.7,'free_idle',1,1]], t, .3);
+    WI.irons(A, t < OP+1.5); A.at(gW.p(t), WI.aim(t < 4.8 ? .95 : gW.y(t), t, [[7.45,20,PI/2-.05,.5]])); A.seq2([[0,'idle',1,3],[OP,'opened',1.25],WI.step(4.85,'free_walk',gW,t,.987),[7.7,'free_idle',1,1],[7.95,'free_perk'],[9.8,'free_idle',1,.3]], t, .3);
     const bw = t-8.85; if (A.ready && bw > 0){ const k = seg(bw,0,.28)*(1-seg(bw,.75,1.2)); A.bone('spine').rotation.x += -.2*k; A.bone('chest').rotation.x += -.25*k; A.bone('head').rotation.x += -.32*k; A.bone('pole').rotation.x += .1*k; }
     P.g.visible = t > 4.1; WI.go(P, gP, t); const H = A.ready ? A.wpos('head') : V3(); P.look(H); const use = seg(t,8.4,8.65)*(1-seg(t,8.85,9.2)); P.parts.right_arm.rotation.x -= 1.15*use;
     WI.gaze(A, t < 1.9 ? V3(8,2.4,.5) : P.g.position.clone().add(V3(0,1.6,0)), t < 1.9 ? .8*seg(t,.5,.8) : t > 6.1 ? .8*seg(t,6.1,6.7)*(1-seg(t,8.8,8.95))+.8*seg(t,9.9,10.2) : 0);
@@ -400,7 +444,7 @@ trailer('wick', {...WASTE, title:'The Wick', dur:30.6, still:17.9, cave:true, ha
   upd(t, X){ const {A, P} = X, OP = 14.95, free = t > OP+1.5; dusk(X, seg(t,25.9,26)); WI.irons(A, !free); X.axe.visible = false;
     const S = V3(-.2,0,.75), Q = V3(.92,0,.9), out = t > 21.2, br = t > 26.2, w = br ? mA3 : out ? mA2 : mA;
     A.at(w.p(t), out ? WI.aim(w.y(t), t, []) : WI.aim(t < 2.9 ? .55 : mA.y(t), t, [[6.2,30,1.2,.7],[12.0,30,yaw(S,Q),.6]]));
-    A.seq2(br ? [WI.step(26,'run',mA3,t,2.3)] : out ? [WI.step(21,'free_walk',mA2,t,1.25),[24.15,'free_look',1.15,.1],[27,'free_idle']] : [[0,'idle',1,1.2],WI.step(3.0,'walk',mA,t),[6.35,'idle_flame',1.2,.15],[10.7,'idle_tend',1.2,.2],[14.0,'idle',1,2.4],[OP,'opened'],[19.95,'free_idle',1,0]], t, .3);
+    A.seq2(br ? [WI.step(26,'run',mA3,t,2.3)] : out ? [WI.step(21,'free_walk',mA2,t,1.25),[24.15,'free_look',1.15,.1],[27,'free_idle']] : [[0,'idle',1,1.2],WI.step(3.0,'walk',mA,t),[6.35,'idle_flame',1.2,.15],[10.7,'idle_tend',1.2,.2],[12.15,'perk'],[14.1,'idle',1,2.4],[OP,'opened'],[19.95,'free_idle',1,0]], t, .3);
     if (!br && !out && t > 9.8){ WI.go(P, mP, t); P.g.visible = true; } else if (out){ WI.go(P, br ? mP3 : mP2, t); } else P.g.visible = false;
     const H = A.ready ? A.wpos('head') : V3(); P.look(H, 1); if (!out && t > 14.2){ P.g.rotation.y = yaw(Q, S); const k = seg(t,14.45,14.85)*(1-seg(t,15.1,15.5)); P.parts.right_arm.rotation.x -= 1.35*k; const b = seg(t,16.1,16.8); P.g.position.x += .45*b; P.parts.left_arm.rotation.x -= 1.7*seg(t,16.6,17.0)*(1-seg(t,18.0,18.6)); if (t > 15.2 && t < 17) P.look(V3(-.1,1.15,.8)); }
     if (!out && t > 11.4 && t < 14.9) WI.gaze(A, P.g.position.clone().add(V3(0,1.6,0)), .7*seg(t,11.4,12)); if (t > 19.6 && t < 21.2) WI.gaze(A, P.g.position.clone().add(V3(0,1.65,0)), .75*seg(t,19.6,20.1));
@@ -419,7 +463,7 @@ trailer('wick', {...WASTE, title:'The Wick', dur:30.6, still:17.9, cave:true, ha
   caps:[[.6,'In a dark room of an End City'],[3.3,'something is kept burning.'],[6.7,'The dragons made it into a lamp.'],[8.6,'Its latch is on the outside.'],[11.2,''],[14.2,'Open it.'],[17.0,'It is yours now. So is its light.'],[19.7,''],[21.6,'It walks a few steps ahead,'],[24.4,'and looks back to see that you follow.'],[26.5,'Where it goes, the dark moves back.'],[30.2,'']],
   cues:[[.9,X => X.snd('wick/ambient',.8)],...WI.falls(mA, 3.1, 6.4),[7.3,X => X.snd('wick/ambient',.6,1.06)],[11.0,X => X.snd('wick/ambient',.8,1.15)],...WI.falls(mP, 10.0, 14.2, 1.1, 'p', .4),[14.95,X => X.snd('wick/opened')],[16.42,X => { X.shake(.3); X.emit('poof', V3(.35,.1,.8), {n:10, r:.3, flat:true, sp:1, v:[0,.2,0], size:.28, life:.7, col:'#c9b4cf', add:false, op:.5}); }],[17.0,X => X.emit('end_rod', X.fp, {n:16, r:.3, sp:.6, v:[0,.5,0], size:.12, life:1.6})],[20.0,X => X.snd('wick/free',.9)],
     ...WI.falls(mA2, 21.3, 24.3, .6),...WI.falls(mP2, 21.3, 25, 1.1, 'p', .4),[24.7,X => X.snd('wick/free',.8,1.05)],...WI.falls(mA3, 26.4, 30.4, .75, 'wick/step', .3)],
-  more:[EDGE, WAIT, FEAR, OUT_, LOOSE]});
+  more:[EDGE, WAIT, BACK, FEAR, OUT_, LOOSE]});
 
 // ---------- the Yoked: one of those who hauled the cities up from below, chained at a city's foot under the last of its load ----------
 window.ICONDEF('yk-bone', 'yk-bone', {W:'#f4f1e2', w:'#cfcab4', k:'#6d6a58'}, null, ["................","...........kk...","..........kWWk..","..........kWWWk.",".........kWWWWk.","........kWWWwk..",".......kWWwkk...","......kWWwk.....",".....kWWwk......","..kkkWWwk.......",".kWWWWwk........",".kWWWWk.........","..kWWWk.........","...kWwk.........","....kk..........","................"]);
@@ -430,9 +474,9 @@ const YO = {
   wear(A, irons, load, sacks=0){ if (!A.ready) return; for (const n of YO.IRONS) A.bone(n).visible = irons; for (const n of YO.LOAD) A.bone(n).visible = load; for (let i=1;i<4;i++) A.bone('sack_'+i).visible = i <= sacks; },
   // its gaze: slow and low, from the neck as much as the head; 45 degrees and no further
   gaze(A, p, k=1){ if (!A.ready || k <= 0) return; const e = A.wpos('head'), y = Math.atan2(p.x-e.x, p.z-e.z) - A.g.rotation.y, a = cl(Math.atan2(Math.sin(y), Math.cos(y)), -.79, .79)*k, q = cl(Math.atan2(p.y-e.y, Math.hypot(p.x-e.x, p.z-e.z)), -.44, .44)*k; A.bone('neck').rotation.y += a*.45; A.bone('head').rotation.y += a*.55; A.bone('neck').rotation.x += q*.35; A.bone('head').rotation.x += q*.5; },
-  // a second clip over the one it stands in, as the game's action controller lays it: its turns added to those already there
+  // a second clip over the one it stands in: what it moves from its own first frame (which is that stance) added to the pose already there
   over(A, clip, t, t0, k=1){ const c = A.an[clip], lt = t-t0; if (!A.ready || !c || lt < 0 || lt > c.len) return; const was = A.last, B = c.bones.map(b => b.n).filter(n => A.bone(n)), keep = {}; k *= 1-seg(lt, c.len-.2, c.len);
-    for (const n of B){ const b = A.bone(n); keep[n] = [b.position.clone(), b.rotation.clone()]; } A.pose(clip, lt); const d = B.map(n => { const b = A.bone(n), r = A.M.rest[n]; return [b.position.clone().sub(r.p), b.rotation.x-r.r.x, b.rotation.y-r.r.y, b.rotation.z-r.r.z]; });
+    for (const n of B){ const b = A.bone(n); keep[n] = [b.position.clone(), b.rotation.clone()]; } A.pose(clip, 0); const z = B.map(n => { const b = A.bone(n); return [b.position.clone(), b.rotation.clone()]; }); A.pose(clip, lt); const d = B.map((n, i) => { const b = A.bone(n), [p, r] = z[i]; return [b.position.clone().sub(p), b.rotation.x-r.x, b.rotation.y-r.y, b.rotation.z-r.z]; });
     A.pose(...was); B.forEach((n, i) => { const b = A.bone(n), q = d[i]; b.position.copy(keep[n][0]).addScaledVector(q[0], k); b.rotation.copy(keep[n][1]); b.rotation.x += q[1]*k; b.rotation.y += q[2]*k; b.rotation.z += q[3]*k; }); },
   // baskets and leash swing on from every start and stop along a way
   sway(A, w, t, k=1){ if (!A.ready) return; let s = 0; for (let u=.1;u<2.2;u+=.1){ const a = (w.d(t-u+.1)-2*w.d(t-u)+w.d(t-u-.1))/.01; s += a*Math.exp(-u*1.7)*Math.sin(u*4.6)*.1; } s = cl(s*.055*k, -.5, .5); A.bone('basket_left').rotation.x += s; A.bone('basket_right').rotation.x += s*.85; A.bone('leash_1').rotation.x += s*1.2; },
@@ -520,7 +564,7 @@ const HOMEY = {dur:10.0, uses:X => [X.A, X.P],
     for (let x=-3;x<=7;x++) for (let z=-7;z<=-3;z++){ const h = Math.round(3.4-Math.abs(x-3)*.45+hn(x,z,8)*1.2); for (let y=1;y<=h;y++) if (!(z > -5 && y < 3 && x > 0 && x < 6)) X.put(HX+x, y, z, 'end_stone'); }
     for (const [x,y,z] of [[2,1,-3],[3,1,-3],[3,1,-2],[2,2,-3],[4,1,-3],[3,2,-3]]) X.put(HX+x, y, z, 'barrel'); SET.chorus(X, HX-6, -5, 1); SET.chorus(X, HX+8, 3, .8); X.hl2 = X.lamp(V3(HX+3.5,2.4,-1.6), '#ffd9b0', .7, 7); },
   upd(t, X){ const {A, P} = X; calm(X); night(X, 1, HX); const n = t < TIPS[1] ? 2 : t < TIPS[10] ? 1 : 0, dn = t > hT; X.pk.visible = false;
-    A.at(hS, hY); A.seq2([[-2,'free_idle',1,1],[hT,'kneel',1,.3]], t, .55); YO.wear(A, false, false, n); YO.over(A, 'tip', t, 1.35, 1.3); const k0 = TIPS.filter(k => k <= t).pop(); if (k0 !== undefined){ YO.over(A, 'tip', t, k0, 1); if (t-k0 < .4 && k0 > TIPS[0] && t < TIPS[10]+.3) YO.over(A, 'tip', t, k0-.4, .5*(1-cl((t-k0)/.3))); }
+    A.at(hS, hY); A.seq2([[-2,'free_idle',1,1],[hT,'kneel',1,.3]], t, .55); YO.wear(A, false, false, n); YO.over(A, 'tip', t, 1.35, 1.3); const k0 = TIPS.filter(k => k <= t).pop(); if (k0 !== undefined){ YO.over(A, 'kneel_tip', t, k0, 1); if (t-k0 < .4 && k0 > TIPS[0] && t < TIPS[10]+.3) YO.over(A, 'kneel_tip', t, k0-.4, .5*(1-cl((t-k0)/.3))); }
     // the hand that takes, the hand that asks, the hand that says well done
     WI.go(P, t < 5 ? hP : hP2, t); const H = A.ready ? A.wpos('head') : V3(); P.g.rotation.y = WI.aim(t < 5 ? hP.y(t) : hP2.y(t), t, [[-9,2.35,yaw(V3(HX-1.2,0,2.35), YO.fwd(hS,hY,.5)),.3],[2.95,6.7,yaw(V3(HX-.5,0,3.0), H),.35],[7.45,30,yaw(V3(HX+.6,0,2.62), H),.35]]);
     P.sneak = seg(t,.5,.75)*(1-seg(t,2.1,2.35)) + seg(t,7.7,8.1); use(P, t, 1.35, 1.0); X.hb.visible = t > 1.5 && t < 2.6; use(P, t, hT, 1.0); const pet = seg(t,8.0,8.5)*(1-seg(t,10.0,10.3)); P.parts.right_arm.rotation.x -= (1.15+.1*Math.sin(t*5))*pet; P.parts.right_arm.rotation.z += .12*Math.sin(t*2.5)*pet; P.look(t > 3.6 && t < 7 ? V3(HX+2.5,1.4,-2.5) : H);
@@ -532,6 +576,35 @@ const HOMEY = {dur:10.0, uses:X => [X.A, X.P],
     [7.6, {on:X => X.hd.clone().lerp(X.p,.3).add(V3(0,.1,0)), a:[0,0,3], at:(X,t,u) => V3(HX+3.2-.2*u,.85,2.6-.05*u), fov:48, focus:X => X.hd}]],
   caps:[[.5,'Crouch, and it hands a stack back.'],[2.8,'Ask with an empty hand, and it kneels.'],[4.6,'Chests, barrels, shulker boxes:'],[6.3,'it puts everything away.'],[8.0,''],[9.8,'']],
   cues:[[1.4,X => X.snd('yoked/tip')],[hT,X => X.snd('yoked/kneel')],[hT+.45,X => { X.shake(.45); X.snd('yoked/step'); YO.dust(X, YO.fwd(hS,hY,.9,.85), 9); YO.dust(X, YO.fwd(hS,hY,.9,-.85), 9); }],...TIPS.map((k, i) => [k+.05, i % 2 ? X => X.snd('yoked/tip',.8) : X => X.snd('yoked/tip',.8,1.06)]),[8.6,X => X.snd('yoked/free',.8,.95)]]};
+
+// ---------- told to wait, and come back to ----------
+const agP = WI.way([[-.6,HX-6.8,12.6],[0,HX-5.6,10.7],[2.2,HX-.6,4.0],[3.0,HX+.42,2.72],[3.4,HX+.46,2.64]]);
+const AGAIN = {dur:6.4, uses:X => [X.A, X.P],
+  upd(t, X){ const {A, P} = X, GL = 1.15; calm(X); night(X, .72, HX); X.key.intensity = .55; X.fill.intensity = .65; A.at(hS, hY); A.seq2([[-3,'kneel',1,2],[GL,'kneel_glad'],[GL+3.4,'kneel',1,1]], t, .25); YO.wear(A, false, false, 1);
+    WI.go(P, agP, t); const H = A.ready ? A.wpos('head') : V3(); if (t > 2.4) P.g.rotation.y = WI.aim(agP.y(t), t, [[2.8,30,yaw(V3(HX+.46,0,2.64), H),.4]]); P.look(H); const pet = seg(t,4.6,5.1); P.sneak = seg(t,4.2,4.6); P.parts.right_arm.rotation.x -= (1.15+.1*Math.sin(t*5))*pet; P.parts.right_arm.rotation.z += .12*Math.sin(t*2.5)*pet;
+    YO.gaze(A, P.g.position.clone().add(V3(0,1.5,0)), .9*seg(t,GL,GL+.4)); if (A.ready && pet > 0) A.bone('head').rotation.z += .1*pet*Math.sin(t*1.8); dim(P); X.hd = H; X.p = P.g.position.clone().add(V3(0,1.3,0)); },
+  shots:[[0, {on:X => X.hd.clone().lerp(X.p,.2).add(V3(0,.1,0)), a:[0,0,3], at:(X,t,u) => V3(HX+2.6-.1*u,1.5,-1.0+.2*u), fov:50, focus:(X,t) => X.p.clone().lerp(X.hd, seg(t,.9,1.3))}],
+    [1.7, {on:X => X.hd.clone().add(V3(0,-.05,0)), a:[0,0,3], at:(X,t,u) => V3(HX+2.7-.15*u,.75,3.1-.1*u), fov:46, follow:3}],
+    [4.0, {on:X => X.hd.clone().lerp(X.p,.35), a:[0,0,3], at:(X,t,u) => V3(HX+3.5-.2*u,1.0,3.0), fov:46}]],
+  caps:[[.2,'It waits where you had it kneel.'],[2.2,'Two minutes away, and it is glad of you.'],[6.1,'']],
+  cues:[...WI.falls(agP, 0, 3.2, 1.2, 'p', .4),[1.15,X => X.snd('yoked/free',.9)],...[2.05,2.52].map(k => [k, X => { YO.dust(X, X.hd.clone().setY(-.05), 3, .6); X.shake(.08); }])]};
+
+// ---------- one still in irons ----------
+const mS = V3(3.4,0,3.4), mY = -PI/2+.12, mW = WI.way([[-1,-3.6,5.3],[0,-2.0,4.7],[.7,-.95,4.35],[1.0,-.9,4.33]]);
+const MEET = {dur:10.9, uses:X => [X.A, X.P, X.W, X.wf, X.wl],
+  set(X){ X.D = X.mob('cluster-dragon'); X.D.still = true; },
+  upd(t, X){ const {A, P, W, D} = X, G = 1.4, CR = 6.5, over = seg(t,6.0,6.7)*(1-seg(t,7.6,8.5)); calm(X); X.pd.forEach(g => g.visible = false); X.key.intensity = .82*(1-.65*over); night(X, 1-.35*over); X.fill.intensity = t > 8 ? 1.25 : 1.1-.3*over;
+    A.at(mS, mY); A.seq2([[-2,'idle',1,1],[G+.7,'greet'],[G+3,'idle',1,3],[CR,'cringe'],[CR+4,'idle',1,1]], t, .25); YO.wear(A, true, true);
+    W.g.visible = true; W.at(mW.p(t), WI.aim(mW.y(t), t, [[.6,40,yaw(V3(-.9,0,4.33), YO.fwd(mS,mY,1.4)),.3]])); W.seq2([WI.step(-1,'free_walk',mW,t),[.9,'free_idle',1,1],[G,'free_greet'],[G+2.4,'free_idle',1,1],[CR+.15,'free_look_up'],[CR+4.05,'free_idle']], t, .25); WI.irons(W, false); WI.shine({A:W, fl:X.wf, pl:X.wl, t, lit:X.lit}, 1, .55);
+    const Q = V3(-5.6,0,5.4), H = A.ready ? A.wpos('head') : V3(), WH = W.ready ? W.wpos('head') : V3(); P.at(Q.x, 0, Q.z, yaw(Q, mS)); P.walk(t, 0); D.g.visible = t > 4.6 && t < 10; D.fly([[4.2,46,27,-26],[5.4,25,17.5,-11],[6.5,12,14,-3],[7.5,1,13.5,6.5],[10,-26,28,34]], t, {bank:1.4}); D.seq2([[4,'glide',1,2],[6.7,'fly',1,.9],[8.8,'glide']], t, .4); P.look(t > 5.6 && t < 9.4 ? D.g.position : H);
+    YO.gaze(A, WH, .6*seg(t,1.6,2.2)*(1-seg(t,5.4,6.2))); WI.gaze(W, H, .7*seg(t,.9,1.3)*(1-seg(t,6.2,6.6))+.7*seg(t,CR+3.4,CR+3.9)); dim(P); if (over > .2) X.pour('wash', 60*over, n => X.emit('poof', V3(Math.random()*9-3,.1,2+Math.random()*4), {n, r:.5, flat:true, v:[-2.6,.3,.4], sp:1.2, size:.34, life:.8, col:'#d8d2b8', add:false, op:.5}));
+    X.hd = H; X.wh = WH; X.a = mS.clone().add(V3(0,1.2,0)); },
+  shots:[[0, {on:X => V3(1.15,1.2,4.0), a:[0,0,3], at:(X,t,u) => V3(.2+.2*u,1.0,9.6-.3*u), fov:46}],
+    [2.05, {on:X => V3(2.35,.8,3.75), a:[0,0,3], at:(X,t,u) => V3(.35+.1*u,.5,5.75-.15*u), fov:46}],
+    [4.5, {on:(X,t) => V3(3.2,lerp(1.8,4.6,seg(t,4.6,5.6))-1.6*seg(t,6.9,7.7),3.4), a:[0,0,3], at:(X,t,u) => V3(-2.5+.4*u,.5,8.3-.3*u), fov:68, hand:1.4, focus:X => X.a}],
+    [8.0, {on:X => V3(1.0,1.35,3.95), a:[0,0,3], at:(X,t,u) => V3(1.0+.1*u,.8,9.0-.5*u), fov:46}]],
+  caps:[[.4,'At another city, one still in irons.'],[2.1,'They are of one people, so they greet.'],[4.6,''],[6.6,'A dragon goes over. In irons it ducks.'],[8.6,'The Wick is free, and looks.'],[10.6,'']],
+  cues:[...WI.falls(mW, 0, .8, .47, 'wick/step', .4),[1.4,X => X.snd('wick/free',.9)],[3.15,X => YO.dust(X, YO.fwd(mS,mY,.9,.5), 6, .8)],[5.2,X => X.snd('cluster_dragon/growl',.6,.85)],[6.5,X => { X.snd('yoked/hunker',.8); X.snd('cluster_dragon/flap',.9,.85); X.shake(.6); }],[7.0,X => { X.shake(.8); YO.dust(X, mS, 10, 1.6); }],[7.9,X => X.snd('cluster_dragon/flap',.6,.8)]]};
 
 // ---------- a decaying city: the ground its last scenes play on ----------
 const D2 = 420, ruinFoot = X => {
@@ -552,7 +625,7 @@ const MEEK = {dips:[4.8], dur:12.8, slow:[[2.95,3.15,.45]], uses:X => [X.A, X.P]
       const kp = t < LE ? kf(sK, t) : arc(S0, S1, cl((t-LE)/(LA-LE)), .85); K.at(kp, t < 2.0 ? Math.atan2(kf(sK,t+.1).x-kf(sK,t-.1).x, kf(sK,t+.1).z-kf(sK,t-.1).z) : yaw(S0, P0)); K.seq2([[-1,'run',1.2],[2.15,'leap_windup',3.6],[LE,'leap',1.9],[LA,'splat'],[3.9,'hurt'],[4.02,'death']], t, .08); K.hurt(t > 3.9 && t < 4.2 ? 1 : 0);
       P.path([[-1,P0.x,0,P0.z],[2.62,P0.x,0,P0.z],[2.98,P1.x,0,P1.z],[9,P1.x,0,P1.z]], t); P.face(kp); ready(P); P.look(kp.clone().setY(.4)); P.swing(t, 3.76, 1.5); YO.gaze(A, kp.clone().setY(.3), .9*seg(t,1.6,2.1)); }
     else { // someone else's blade
-      A.seq2([[4,'free_idle',1,2],[N1+.12,'hunker',1,0],[N2+4,'free_idle',1,.2]], t, t > N2+3 ? .8 : .28); YO.wear(A, false, false, 2); YO.over(A, 'hurt', t, N1, 1.3); YO.over(A, 'hurt', t, N2, .7); A.hurt(t > N1 && t < N1+.3 || t > N2 && t < N2+.25 ? 1 : 0);
+      A.seq2([[4,'free_idle',1,2],[5.0,'free_perk'],[N1+.12,'hunker',1,0],[N2+4,'free_idle',1,.2]], t, t > N2+3 ? .8 : .28); YO.wear(A, false, false, 2); YO.over(A, 'hunker_hurt', t, N1, 1.8); YO.over(A, 'hunker_hurt', t, N2, 1); A.hurt(t > N1 && t < N1+.3 || t > N2 && t < N2+.25 ? 1 : 0);
       WI.go(Q, t < 7.7 ? qA : qB, t); if (t < 7.9) Q.face(YO.fwd(nS,nY,1)); else Q.g.rotation.y = WI.aim(qB.y(t), t, [[7,8.75,yaw(V3(D2+2.6,0,2.4), V3(D2-1,0,3.4)),.3]]); ready(Q, 1-seg(t,8.2,8.8)); Q.swing(t, N1-.13, 1.5); Q.swing(t, N2-.13, 1.5); if (t < 8.9) Q.look(t < 7.9 ? H() : V3(D2,1.5,3));
       P.g.visible = t > 8; WI.go(P, pB, t); if (t > 9.7){ P.g.rotation.y = WI.aim(pB.y(t), t, [[9.7,11.1,yaw(V3(D2+1.6,0,2.7), V3(D2+9,0,6)),.3],[11.1,30,yaw(V3(D2+1.6,0,2.7), YO.fwd(nS,nY,1.4)),.45]]); } ready(P, 1-seg(t,10.8,11.3)); P.look(t < 11.1 ? Q.g.position.clone().setY(1.5) : H());
       YO.gaze(A, P.g.position.clone().add(V3(0,1.5,0)), .95*seg(t,11.6,12.3)); }
@@ -573,7 +646,7 @@ const HEAP = [['end_stone',.5,.9],['purpur_block',-.35,1.1],['end_stone_bricks',
 const SPENT = {dur:8.1, uses:X => [X.A, X.P, X.Q],
   set(X){ X.hp = HEAP.map(([b]) => YO.mini(X, b)); X.bn = [0,1,2].map(() => item(X, 'yk-bone', .024)); },
   upd(t, X){ const {A, P, Q} = X; calm(X); night(X, .8, D2); X.key.intensity = .5; X.fill.intensity = .75; X.K.g.visible = false; Q.g.visible = true; X.sw.visible = t < 4.6; A.at(eS, eY); A.g.visible = t < EG;
-    A.seq2([[-2,'hunker'],[EH,'death']], t, .2); YO.wear(A, false, false, 2); YO.over(A, 'hurt', t, EH, 1); A.hurt(t > EH && t < EH+.35 ? 1 : 0); const hd = A.ready ? A.wpos('head') : eS;
+    A.seq2([[-2,'hunker'],[EH,'death']], t, .2); YO.wear(A, false, false, 2); A.hurt(t > EH && t < EH+.35 ? 1 : 0); const hd = A.ready ? A.wpos('head') : eS;
     WI.go(Q, eQ, t); Q.hurt(0); if (t < 2) Q.face(eS); ready(Q, 1-seg(t,1.2,1.8)); Q.swing(t, EH-.13, 1.5); if (t < 2.2) Q.look(hd);
     P.g.visible = t > 2.55; WI.go(P, eF, t); const heart = eS.clone().add(V3(0,.3,0)); if (t > 4.3) P.g.rotation.y = WI.aim(eF.y(t), t, [[4.3,30,yaw(eF.p(t), YO.fwd(eS,eY,.2)),.3]]); P.look(heart); const kn = seg(t,6.1,6.6); P.sneak = kn; P.parts.right_arm.rotation.x -= .75*kn*(1-.0*t);
     const D = t-EG; X.hp.forEach((g, i) => { const [, s, f] = HEAP[i], q = YO.fwd(eS, eY, f*1.1, s*1.15, .26); g.visible = D > 0; g.position.copy(arc(YO.fwd(eS,eY,0,0,.9), q, cl(D/.5), .5)); g.position.y += .05*Math.sin(t*2.4+i)*cl(D); g.rotation.y = t*1.5+i; });
@@ -591,10 +664,10 @@ const lS = V3(D2+1.4,0,3.0), lY = -.5, lW = WI.way([[.6,D2-9.8,8.8],[.9,D2-8.6,8
 const WAITS = {dur:9.2, uses:X => [X.A, X.P],
   set(X){ X.W = X.mob('wick'); X.W.still = true; X.wf = X.lamp(V3(), '#f1e4ff', 0, 17); X.wf.decay = 1.25; X.wl = X.lamp(V3(), '#f1e4ff', 0, 11); X.wl.decay = 1.3; },
   upd(t, X){ const {A, P, W} = X; calm(X); night(X, .42, D2); X.K.g.visible = X.Q.g.visible = false; X.key.intensity = .12; X.fill.intensity = .3; W.g.visible = t > .5; const go = t > 5.4;
-    A.at(t < 6.9 ? lS : lA.p(t), WI.aim(t < 6.9 ? lY : lA.y(t), t, [[-9,6.9,lY,.7]])); A.seq2([[-3,'free_idle',1,1.2],WI.step(6.9,'trot',lA,t,YO.TROT*.9)], t, .3); YO.wear(A, false, false, 0); YO.over(A, 'stow', t, LU, 1.2); if (t > 6.9) YO.sway(A, lA, t);
+    A.at(t < 6.9 ? lS : lA.p(t), WI.aim(t < 6.9 ? lY : lA.y(t), t, [[-9,6.9,lY,.7]])); A.seq2([[-3,'free_idle',1,1.2],[2.0,'free_perk'],[3.95,'free_idle'],WI.step(6.9,'trot',lA,t,YO.TROT*.9)], t, .3); YO.wear(A, false, false, 0); YO.over(A, 'stow', t, LU, 1.2); if (t > 6.9) YO.sway(A, lA, t);
     const w = go ? lW2 : lW; W.at(w.p(t), WI.aim(w.y(t), t, [[2.9,5.5,yaw(V3(D2-1.6,0,5.9), YO.fwd(lS,lY,1.4)),.4]])); W.seq2([WI.step(0,'run',lW,t,2.663),[3.0,'free_idle',1,1],WI.step(5.5,'run',lW2,t,2.3)], t, .25); WI.irons(W, false); WI.shine({A:W, fl:X.wf, pl:X.wl, t, lit:X.lit}, 1);
     WI.go(P, go ? lP2 : lP, t); const H = A.ready ? A.wpos('head') : V3(); if (!go) P.g.rotation.y = WI.aim(lP.y(t), t, [[3.35,30,yaw(V3(D2-.2,0,4.85), H),.35]]); const kk = seg(t,3.75,LU)*(1-seg(t,5.0,5.4)); P.parts.right_arm.rotation.x -= 1.2*kk; P.look(go ? V3(D2+24,1.7,14) : H);
-    WI.gaze(W, go ? V3(D2+24,1.4,14) : H, .7); YO.gaze(A, t < 3.2 ? X.wf.position : P.g.position.clone().add(V3(0,1.4,0)), t < 6.9 ? .95*seg(t,1.5,2.4) : .5); dim(P); X.hd = H; X.a = A.g.position.clone().add(V3(0,1.2,0)); X.p = P.g.position.clone().add(V3(0,1.3,0)); },
+    WI.gaze(W, go ? V3(D2+24,1.4,14) : H, .7); YO.gaze(A, t < 3.2 ? X.wf.position : P.g.position.clone().add(V3(0,1.4,0)), t < 6.9 ? .95*seg(t,1.2,1.9)*(1-.9*seg(t,1.95,2.15)*(1-seg(t,3.5,4.0))) : .5); dim(P); X.hd = H; X.a = A.g.position.clone().add(V3(0,1.2,0)); X.p = P.g.position.clone().add(V3(0,1.3,0)); },
   shots:[[0, {on:X => X.hd.clone().add(V3(0,-.05,0)), a:[0,0,3], at:(X,t,u) => V3(D2+.75-.05*u,1.1,7.2-.3*u), fov:44}],
     [3.3, {on:X => X.hd.clone().lerp(X.p,.35).add(V3(.1,-.08,0)), a:[0,0,3], at:(X,t,u) => V3(D2-1.9+.1*u,1.3,2.35+.1*u), fov:50}],
     [5.45, {on:(X,t) => V3(D2+lerp(1.0,5.6,seg(t,5.6,9)),1.0,lerp(4.8,7.2,seg(t,5.6,9))), a:[0,0,3], at:(X,t,u) => V3(D2+5.4-.6*u,1.5+.5*u,.4-.4*u), fov:56, dof:.4}]],
@@ -605,7 +678,7 @@ trailer('yoked', trim({...WASTE, title:'The Yoked', dur:29.9, still:2.6, cave:tr
   set(X){ cityFoot(X); window.WK.dome(X.s, new TH.Color('#22264e'), new TH.Color('#50618c').multiplyScalar(.6)); X.A = X.mob('yoked'); X.A.still = true; X.P = X.player(); X.P.g.rotation.order = 'YXZ'; X.pk = X.P.hold('pickaxe', .05); X.sw = X.P.hold('sword', .05); X.hb = YO.held(X.P, X, 'end_stone'); X.ib = X.P.hold('yk-bone', .035); X.ib.visible = false; X.pd = [0,1].map(() => YO.mini(X, 'purpur_block')); },
   upd(t, X){ const {A, P} = X, IR = YF+1.75, LD = YF+2.55, off = t > 26.0; calm(X); X.pk.visible = true; X.fill.intensity = t > 14.3 && t < 23.55 ? 1.25 : .95;
     // hauling, as far as it goes; asleep on its feet; freed; off after the one who did it
-    const p = off ? yA2.p(t) : yA.p(t); A.at(p, off ? WI.aim(yA2.y(t), t, [[-9,26.0,-PI/2,.75]]) : -PI/2); A.seq2([[0,'idle',1,1.0],WI.step(3.5,'walk',yA,t,YO.WALK),[9.3,'idle_nod'],[15.2,'idle',1,.2],[YF,'freed'],[24.3,'free_idle',1,.3],WI.step(26.05,'free_walk',yA2,t,1.4),WI.step(26.5,'trot',yA2,t,YO.TROT)], t, .3);
+    const p = off ? yA2.p(t) : yA.p(t); A.at(p, off ? WI.aim(yA2.y(t), t, [[-9,26.0,-PI/2,.75]]) : -PI/2); A.seq2([[0,'idle',1,1.0],WI.step(3.5,'walk',yA,t,YO.WALK),[9.3,'idle_nod'],[12.9,'perk'],[15.05,'idle',1,.2],[YF,'freed'],[24.3,'free_idle',1,.3],WI.step(26.05,'free_walk',yA2,t,1.4),WI.step(26.5,'trot',yA2,t,YO.TROT)], t, .3);
     YO.wear(A, t < IR, t < LD); if (t < 12) YO.sway(A, yA, t); if (off) YO.sway(A, yA2, t); YHIT.slice(0,2).forEach(k => YO.over(A, 'hurt', t, k, .8));
     X.pd.forEach((g, i) => { const u = t-LD, q = V3(-1.15+i*.75,.27,1.85+.2*i); g.visible = u > 0 && t < 26.4; g.position.copy(arc(V3(-1.3,.6,1.5), q, cl(u/.4), .3)); g.position.y += .05*Math.sin(t*2.4+i)*cl(u); g.rotation.y = t*1.5+i; if (t > 22.9+i*.12) g.position.lerp(P.g.position.clone().add(V3(0,.8,0)), seg(t,22.9+i*.12,23.15+i*.12)); if (t > 23.15+i*.12) g.visible = false; });
     P.g.visible = t > 11.25; const H = A.ready ? A.wpos('head') : V3(), P0 = V3(-2.6,0,2.2); if (t < 23){ WI.go(P, yP, t); P.g.rotation.y = WI.aim(yP.y(t), t, [[14.9,30,yaw(P0, V3(-2.0,0,.6)),.5]]); } else if (t < 25.6){ WI.go(P, yP2, t); P.g.rotation.y = WI.aim(yP2.y(t), t, [[-9,23.05,yaw(P0, V3(-2.0,0,.6)),.3],[24.75,30,yaw(V3(-1.7,0,5.1), YS)+.35,.45]]); } else { WI.go(P, yP3, t); P.g.rotation.y = WI.aim(yP3.y(t), t, [[-9,25.65,yaw(V3(-1.7,0,5.1), YS)+.35,.35]]); }
@@ -627,5 +700,5 @@ trailer('yoked', trim({...WASTE, title:'The Yoked', dur:29.9, still:2.6, cave:tr
   caps:[[.6,'At the foot of an End City'],[3.4,'stands one of those that hauled it up.'],[6.4,'Its chain is five blocks long.'],[9.4,''],[14.4,'The yoke is its own bone.'],[16.5,'The irons are only iron.'],[18.9,'Three strokes of a pickaxe.'],[21.6,''],[24.2,'Walk away,'],[26.4,'and it comes with you.'],[29.6,'']],
   cues:[[.7,X => X.snd('yoked/ambient',.9)],...YO.falls(yA, 3.6, 9.2),[5.2,X => X.snd('yoked/ambient',.6,.95)],[10.2,X => X.snd('yoked/ambient',.7,.9)],...WI.falls(yP, 11.4, 15.2, 1.1, 'p', .5),[13.3,X => { X.snd('yoked/kneel',.6,1.1); X.shake(.15); }],
     ...YHIT.map((k, i) => [k, X => { X.shake(.3+.15*i); X.bits('chain', V3(-1.95,.35,.9), 12, {sp:2.2, up:1.4}); X.emit('crit', V3(-1.95,.4,.95), {n:8, sp:2.4, v:[-.5,1,.8], size:.14, life:.4, g:5, col:'#ffe2b0'}); }]),...YHIT.slice(0,2).map((k, i) => [k, i ? X => X.snd('yoked/irons',1,1.08) : X => X.snd('yoked/irons')]),[YF,X => X.snd('yoked/freed')],[YF+.4,X => { YO.dust(X, V3(-1.9,0,.8), 8); X.shake(.25); }],[YF+1.7,X => { X.bits('chain', V3(-3.0,.3,.35), 8, {sp:1.6, up:1}); X.shake(.3); YO.dust(X, V3(-3.0,0,.35), 7); }],[YF+2.5,X => { X.shake(.8); X.bits('purpur_block', V3(-1.3,.6,1.6), 26, {sp:2.8, up:1.8}); YO.dust(X, V3(-1.2,0,1.7), 16, 2.2); }],...WI.falls(yP2, 23, 24.8, 1.1, 'p', .4),...WI.falls(yP3, 25.8, 30, 1.1, 'p', .35),[25.2,X => X.snd('yoked/free',.8)],...YO.falls(yA2, 26.2, 30, true)],
-  more:[trim(LADEN, [[2.2,2.55]]), trim(FAR, [[3.25,3.55]]), HOMEY, trim(MEEK, [[10.2,10.7]]), trim(SPENT, [[5.2,5.9]]), trim(WAITS, [[2.7,3.3]])]}, [[3.0,3.6],[7.4,8.2],[13.95,14.35]]));
+  more:[trim(LADEN, [[2.2,2.55]]), trim(FAR, [[3.25,3.55]]), HOMEY, AGAIN, MEET, trim(MEEK, [[10.2,10.7]]), trim(SPENT, [[5.2,5.9]]), trim(WAITS, [[2.7,3.3]])]}, [[3.0,3.6],[7.4,8.2],[13.95,14.35]]));
 }

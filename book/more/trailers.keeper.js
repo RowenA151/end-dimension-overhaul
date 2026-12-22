@@ -203,9 +203,9 @@ trailer('threshold-keeper', {...DUSK, title:'Threshold Keeper', dur:37.5, still:
 // ---------- Shellward: a box by the door that opens an eye behind your back, creeps up, shoves, Glares; and what lives in it ----------
 trailer('shellward', {...DUSK, title:'Shellward', dur:27, still:4.6, key:.5, expo:1.42, slow:[[9.68,9.9,.35]],
   set(X){ vaultHall(X); const a = {}; X.B = X.mob('shellward'); X.C = X.mob('shellward'); X.D = X.mob('shellward'); X.L = X.mob('shellless-shulker'); X.B.still = X.C.still = X.D.still = X.L.still = true; X.P = X.player(); X.sw = X.P.hold('sword', .05);
-    X.torch = X.lamp(V3(0,2.4,9.6), '#ff9440', 1.5, 12); X.lan = X.lamp(V3(), '#a8b4ff', 1, 6.5); X.glow = X.lamp(V3(), '#a4ecdc', .2, 5); X.gl = X.beam('#5fffc8', .07); X.gl2 = X.beam('#eafff8', .028); X.sun = X.shaft(V3(-2.1,10.4,-6.8), V3(-.1,-.1,-4), 3, '#a9c9ff', .16); },
+    X.torch = X.lamp(V3(0,2.4,9.6), '#ff9440', 1.5, 12); X.lan = X.lamp(V3(), '#a8b4ff', 1, 6.5); X.glow = X.lamp(V3(), '#a4ecdc', .2, 5); X.gl = X.beam('#5fffc8', .07); X.gl2 = X.beam('#eafff8', .028); X.sun = X.shaft(V3(-2.1,10.4,-6.8), V3(-.1,-.1,-4), 3, '#a9c9ff', .16); X.k0 = X.key.intensity; },
   upd(t, X, dt){
-    lampsInShade(X); const B = X.B, P = X.P, BP = [[0,3,-7.6],[7.35,3,-7.6],[8.0,2.2,-6],[9.1,.75,-3.0],[10.9,.75,-3.0],[30,.75,-3.0]], bp = glide(BP, t);
+    lampsInShade(X); X.key.intensity = X.k0; X.sun.material.uniforms.o.value = .16; const B = X.B, P = X.P, BP = [[0,3,-7.6],[7.35,3,-7.6],[8.0,2.2,-6],[9.1,.75,-3.0],[10.9,.75,-3.0],[30,.75,-3.0]], bp = glide(BP, t);
     const PK = [[0,.2,14],[2.7,1.9,-5.8],[5.55,1.9,-5.8],[8.35,.35,-1.0],[9.66,.35,-1.0],[10.2,.1,3.0],[10.95,.1,3.0],[11.95,3.7,5.9],[12.6,7.6,6.5],[13.35,7.6,6.5],[14.0,5.2,2.6],[14.75,1.75,-1.75],[17.9,1.75,-1.75],[18.5,2.5,-.6],[21.75,2.5,-.6],[22.6,2.7,1.5],[23.6,2.5,2.1],[24.35,2.5,2.1],[25.45,.9,6.3],[30,.9,6.3]];
     const pp = glide(PK, t), door = V3(0,1,-12), box = bp.clone().add(V3(0,.6,0)), at = t < 2.4 ? null : t < 3.15 ? box : t < 4.93 ? door : t < 5.6 ? box : t < 8.85 ? null : t < 10.95 ? box : t < 12.5 ? null : t < 13.4 ? V3(2,0,0) : t < 20 ? box : t < 23.75 ? X.L.g.position : t < 24.4 ? X.C.g.position : t < 25.1 ? null : t < 26.05 ? X.D.g.position : X.C.g.position;
     go(P, PK, t, X, at); sway(P, t);
@@ -263,7 +263,7 @@ trailer('shellward', {...DUSK, title:'Shellward', dur:27, still:4.6, key:.5, exp
   // ---- the second part: a shove that misses, and the way back to its post
   dur:20, uses:X => [X.B, X.P],
   upd(t, X, dt){
-    const B = X.B, P = X.P, bp = glide([[0,.4,-4],[1.7,.4,-1.4],[2.85,.4,-1.4],[3.1,.4,-.2],[6.6,.4,-.2],[8.2,.4,-.2],[13.0,3,-7.4],[30,3,-7.4]], t); X.gl.visible = X.gl2.visible = false; if (B.ready) B.bone('soft').visible = true;
+    X.key.intensity = X.k0; X.sun.material.uniforms.o.value = .16; const B = X.B, P = X.P, bp = glide([[0,.4,-4],[1.7,.4,-1.4],[2.85,.4,-1.4],[3.1,.4,-.2],[6.6,.4,-.2],[8.2,.4,-.2],[13.0,3,-7.4],[30,3,-7.4]], t); X.gl.visible = X.gl2.visible = false; if (B.ready) B.bone('soft').visible = true;
     const PK = [[0,.4,1.6],[2.75,.4,1.4],[3.1,2.0,1.3],[3.9,2.0,1.3],[4.3,1.55,.6],[5.2,1.55,.6],[5.8,2.2,2.2],[8.4,.2,15],[30,.2,15]], pp = glide(PK, t), want = t < 3.0 ? 0 : t < 3.9 ? 0 : t < 6.4 ? yaw(bp, pp) : t < 8.3 ? .2 + Math.sin((t-6.4)*1.7)*.7 : t < 12.7 ? Math.atan2(2.6,-7.2) : .12; B.fa = dt > 0 && B.fa !== undefined ? B.fa + Math.atan2(Math.sin(want-B.fa), Math.cos(want-B.fa))*(1-Math.exp(-dt*6)) : want; B.at(bp, B.fa);
     B.seq2([[0,'run'],[1.75,'bash_windup',2],[2.8,'bash_miss'],[4.0,'idle_rattle',1.3],[4.45,'hurt_shut'],[4.95,'hurt_shut'],[5.4,'idle_peek',1.2],[8.2,'walk'],[13.0,'idle_shift',1.3],[15.2,'settle'],[17.0,'dormant']], t, .14); const kick = [4.45,4.95].find(h => t > h && t < h+.2); if (kick) B.g.position.x += Math.sin((t-kick)*60)*.03;
     go(P, PK, t, X, t < 5.3 ? bp : null); sway(P, t); P.g.visible = t < 8.8; P.look(t < 5.3 ? bp.clone().add(V3(0,.6,0)) : V3(0,1.6,20)); if (t > 2.75 && t < 3.15){ const k = Math.sin((t-2.75)/.4*Math.PI); P.g.position.y = k*.25; P.g.rotation.z = -.18*k; } P.swing(t, 4.32, 1.05); P.swing(t, 4.82, 1.05);
@@ -280,6 +280,36 @@ trailer('shellward', {...DUSK, title:'Shellward', dur:27, still:4.6, key:.5, exp
   caps:[[.6,'It draws back before it shoves.'],[2.5,'Step aside, and it goes wide.'],[4.3,'Still shut, though.'],[5.8,'Leave the hall, and it looks about for you.'],[8.6,'Then it walks home,'],[13.2,'turns round,'],[15.4,'and is a box again.'],[19.4,'']],
   cues:[...[.2,.45,.7,.95,1.2,1.45].map((a,i) => [a, X => X.snd('shellward/step',.6,1.1+(i%2)*.08)]),[1.77,X => X.snd('shellward/rear')],[2.75,X => X.snd('shellward/lunge')],[3.05,X => { X.shake(.7); dust(X, low(X.B,.1), 14, 2.2, .4); }],...[4.45,4.95].map((h,i) => [h, X => { X.snd('shellward/hurt_shut',1,1-i*.06); X.shake(.5); X.emit('flame', X.b.clone().add(V3(.4,.4,.35)), {n:9, sp:2.6, v:[.6,1.2,.6], size:.1, life:.35, g:6, col:'#ffe2a0'}); }]),[6.3,X => X.snd('shellward/ambient',.8)],
     ...Array.from({length:12}, (_, i) => [8.4+i*.38, X => X.snd('shellward/step',.5,1+(i%2)*.08)]),[13.4,X => X.snd('shellward/ambient',.6)],[16.6,X => { X.snd('shellward/close',.8,.9); X.shake(.4); dust(X, low(X.B,.1), 12, 1.6, .35); }]]
+},{
+  // ---- the third part: asleep, but not still; and what two do that have nothing to fight
+  dur:16.9, dips:[9.9], uses:X => [X.B, X.C, X.P],
+  set(X){ X.W3 = X.mob('wild-dragon', {s:.6}); X.W3.still = true; },
+  upd(t, X, dt){
+    const B = X.B, C = X.C, P = X.P, W = X.W3, up = t > 9.9; X.gl.visible = X.gl2.visible = false; if (B.ready) B.bone('soft').visible = true; B.hurt(0); X.D.g.visible = false;
+    const b = up ? V3(1.1,0,-6.3) : V3(3,0,-7.6), c = up ? V3(-1.3,0,-5.5) : V3(-3,0,-7.6), nz = V3(0,0,9), ty = (p, q, base) => { const e = seg(t,9.5,9.9), f = seg(t,15.45,16); const y1 = yaw(p,q); return lerp(base + (y1-base)*e, yaw(p,nz), f); };
+    B.at(b, up ? ty(b, c, -.5) : .12); C.at(c, up ? ty(c, b, .9) : .1);
+    B.seq2([[0,'dormant_knock',1,2.95],[2,'dormant'],[4.1,'dormant_peek',1.3,1],[7,'dormant'],[7.5,'stir'],[9.9,'idle'],[10.1,'greet'],[12.4,'idle'],[12.7,'look_up',1.15],[15.42,'perk']], t, t > 9.8 && t < 10 ? .01 : .14);
+    C.seq2([[0,'dormant'],[2,'dormant_turn',1.25,2],[4.1,'dormant'],[7.55,'stir'],[9.9,'idle'],[10.8,'greet'],[13.1,'look_up',1.25],[15.5,'perk']], t, t > 9.8 && t < 10 ? .01 : .14); if (!up) B.g.position.y = C.g.position.y = 0;
+    // somebody trots in, hops down, and stands very still
+    const PK = [[0,.3,14.5],[5.65,.3,14.5],[7.25,.35,3.3],[8.9,.35,3.3],[9.9,.4,4.6],[30,.4,4.6]], pp = go(P, PK, t, X, t > 7.15 ? V3(0,0,-7.6) : null); sway(P, t); P.g.visible = t > 5.4 && t < 9.9; if (t > 6.7 && t < 7.15) P.g.position.y = Math.sin((t-6.7)/.45*Math.PI)*.9; P.look(V3(t < 8.6 ? 1.6 : -.6,.7,-7.6));
+    // over the hole in the roof
+    const u = (t-12.25)/2; W.g.visible = t > 12 && t < 14.4; W.at(V3(lerp(-15,12,u), 18.5, -6.6+u*1.2), Math.PI/2-.05); W.seq2([[0,'glide']], t); const sh = Math.max(0, 1-Math.abs(t-13.65)/.6); X.key.intensity = X.k0*(1-.7*ss(sh)); X.sun.material.uniforms.o.value = .16*(1-.75*ss(sh));
+    const e = B.ready ? B.wpos('eye') : b; X.glow.position.copy(e).add(V3(0,.15,.35)); X.glow.intensity = up ? .22 : .06; X.b = b.clone().add(V3(0,.55,0)); X.c = c.clone().add(V3(0,.55,0)); X.e = e; X.pc = pp.clone().add(V3(0,1.1,0)); X.w = W.g.position.clone(); X.torch.intensity = 1.5+Math.sin(t*11)*.1;
+    const foc = up ? V3(0,0,-6) : t < 2 || t > 4.1 ? b : c, bk = X.rim.position, h = Math.hypot(bk.x, bk.z) || 1; X.lan.position.set(cl(foc.x+bk.x/h*1.9,-10,10), 2.7, cl(foc.z+bk.z/h*1.9,-9.8,10));
+  },
+  shots:[
+    [0, {on:X => X.b.clone().add(V3(-.2,-.05,0)), at:(X,t,u) => V3(4.75-u*.2,.85,-5.35), fov:44, dof:.9}],
+    [2, {on:X => X.c.clone().add(V3(0,-.1,0)), at:(X,t,u) => V3(-2.35-u*.4,.5,-5.6), fov:44, dof:1}],
+    [4.1, {on:X => X.b.clone().add(V3(0,-.04,0)), at:(X,t,u) => V3(2.7+u*.25,.72,-5.75-u*.2), fov:42, fov2:36, dof:1.1, hand:.5, focus:X => X.e}],
+    [6.3, {on:X => V3(1.2,.95,0), at:(X,t,u) => V3(3.7-u*.25,1.6,-9.9), fov:40, dof:.35, focus:X => X.pc}],
+    [7.4, {on:X => V3(1.85,.62,-7.6), at:(X,t,u) => V3(4.75-u*.1,1.0,-5.9+u*.15), fov:48, dof:.4, focus:X => X.b}],
+    [9.9, {on:X => X.b.clone().lerp(X.c,.5).add(V3(-.05,0,0)), at:(X,t,u) => V3(.7-u*.3,.85,-2.2-u*.2), fov:46, dof:.5}],
+    [12.75, {on:X => V3(-1.6,10,-6), at:(X,t,u) => V3(-.1,.35,-6.6), fov:56, dof:0}],
+    [13.7, {on:X => X.b.clone().lerp(X.c,.55).add(V3(0,.05,0)), at:(X,t,u) => V3(-.5+u*.2,.75,-2.3), fov:44, dof:.5}]].map(([t, q]) => [t, {a:[0,0,4], ...q}]),
+  caps:[[.4,'Asleep, it is not quite still.'],[4.3,'Now and then it has a look.'],[7.25,'A noise, and the lids start up.'],[8.6,'Come no closer, and they sleep on.'],[9.9,''],[10.2,'Awake, they greet their own,'],[12.75,'and look up at what goes over.'],[15.45,'A noise turns them both.'],[16.7,'']],
+  cues:[...[.95,1.35].map((a,i) => [a, X => { X.snd('shellward/fidget',1,1-i*.08); X.shake(.12); X.emit('poof', X.b.clone().add(V3(0,.1,.45)), {...DUST, n:3, r:.3, sp:.4, size:.13, life:.5}); }]),[2.5,X => X.snd('shellward/shift')],[3.1,X => { X.snd('shellward/shift',.8,.9); X.emit('poof', low(X.C,.05), {...DUST, n:4, r:.5, sp:.4, size:.15, life:.6}); }],
+    ...[5.75,6,6.25,6.5].map(a => [a, X => X.snd('the_first/step',.4,1.4)]),[7.15,X => { X.snd('the_first/step',.9,.9); dust(X, X.pc.clone().setY(.1), 10, 1.5, .3); }],[7.62,X => { X.snd('shellward/fidget'); X.shake(.15); }],[9.52,X => X.snd('shellward/fidget',.8,.85)],
+    [10.15,X => X.snd('shellward/ambient',.8)],...[10.65,10.95,11.35,11.65].map(a => [a, X => X.snd('shellward/fidget',.8,a > 11.4 ? 1.12 : 1)]),[12.95,X => X.snd('wild_dragon/flap',.5,.8)],[15.4,X => { X.shake(.5); sift(X,-.6,-5.4,8); X.snd('shellward/step',.8,.9); }]]
   }]});
 
 // ---------- Chainbound Crawler: hatches from its cocoon, turns an arrow, lashes, hauls ----------
