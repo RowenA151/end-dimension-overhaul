@@ -1,0 +1,72 @@
+package io.github.rowena151.endoverhaul.client;
+
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.core.particles.SimpleParticleType;
+
+/** A Void Tear dripping: it swells under the stone, falls, and spreads a moment where it lands. Abyss cyan, lit from within. */
+public class TearDripParticle extends TextureSheetParticle {
+    private final SpriteSet sprites;
+    private int hang;
+    private boolean landed;
+
+    protected TearDripParticle(ClientLevel level, double x, double y, double z, SpriteSet sprites) {
+        super(level, x, y, z);
+        this.sprites = sprites;
+        setSize(0.01F, 0.01F);
+        xd = yd = zd = 0;
+        gravity = 0;
+        hang = 30 + random.nextInt(20);
+        lifetime = 200;
+        quadSize *= 1.15F;
+        setColor(0.25F, 0.90F, 0.82F);
+        setSprite(sprites.get(0, 2));
+    }
+
+    @Override
+    public void tick() {
+        xo = x;
+        yo = y;
+        zo = z;
+        if (age++ >= lifetime) {
+            remove();
+            return;
+        }
+        if (hang > 0) {
+            yd = -0.0006;
+            move(0, yd, 0);
+            if (--hang == 0) setSprite(sprites.get(1, 2));
+            return;
+        }
+        if (landed) return;
+        yd = (yd - 0.04) * 0.98;
+        move(0, yd, 0);
+        if (onGround || !level.getFluidState(net.minecraft.core.BlockPos.containing(x, y, z)).isEmpty()) {
+            landed = true;
+            setSprite(sprites.get(2, 2));
+            setColor(0.78F, 1.0F, 0.96F);
+            lifetime = age + 10 + random.nextInt(8);
+        }
+    }
+
+    @Override
+    public ParticleRenderType getRenderType() {
+        return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
+    }
+
+    @Override
+    protected int getLightColor(float partial) {
+        return 0xF000F0;
+    }
+
+    public record Provider(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
+        @Override
+        public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double vx, double vy, double vz) {
+            return new TearDripParticle(level, x, y, z, sprites);
+        }
+    }
+}

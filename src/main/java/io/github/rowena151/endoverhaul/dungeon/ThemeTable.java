@@ -108,6 +108,17 @@ public final class ThemeTable {
     }
 
     /**
+     * A run's theme in an arena world gen dressed for the ground {@code biome}: one naming that ground whose life fits, else
+     * one naming it whatever its life (the arena is built for it), else (or with {@code biome} empty) a fallback.
+     */
+    public static Theme pickFor(List<Theme> all, String biome, boolean alive, double u) {
+        List<Theme> own = all.stream().filter(t -> t.weight() > 0 && !t.waves().isEmpty() && t.biomes().contains(biome)).toList();
+        if (own.isEmpty()) return pick(all, biome, alive, u);
+        List<Theme> fit = own.stream().filter(t -> t.life().fits(alive)).toList();
+        return byWeight(fit.isEmpty() ? own : fit, u);
+    }
+
+    /**
      * The themes of the caves round a dungeon: those naming any of {@code caves} (underground biomes found under or near
      * the island) whose life fits; with none, those naming them whatever their life. Fallbacks never count here.
      */

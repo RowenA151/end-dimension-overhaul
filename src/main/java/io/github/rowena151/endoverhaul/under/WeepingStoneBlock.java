@@ -83,6 +83,6 @@ public class WeepingStoneBlock extends Block {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource r) {
         if (r.nextInt(5) == 0 && level.getBlockState(pos.below()).isAir())
-            level.addParticle(ParticleTypes.DRIPPING_DRIPSTONE_WATER, pos.getX() + 0.2 + r.nextDouble() * 0.6, pos.getY() - 0.05, pos.getZ() + 0.2 + r.nextDouble() * 0.6, 0, 0, 0);
+            level.addParticle(io.github.rowena151.endoverhaul.registry.ModWeather.TEAR_DRIP.get(), pos.getX() + 0.2 + r.nextDouble() * 0.6, pos.getY() - 0.05, pos.getZ() + 0.2 + r.nextDouble() * 0.6, 0, 0, 0);
     }
 }

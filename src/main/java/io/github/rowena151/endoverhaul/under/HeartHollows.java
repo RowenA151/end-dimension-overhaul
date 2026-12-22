@@ -226,7 +226,7 @@ public final class HeartHollows {
         }
     }
 
-    private static final org.joml.Vector3f BEAT_MOTE = new org.joml.Vector3f(0.85F, 0.35F, 0.95F);
+    private static final org.joml.Vector3f BEAT_MOTE = new org.joml.Vector3f(0.45F, 0.95F, 0.88F);
 
     /** One beat: the cradle's veins flare, the Heart thumps and gives off a puff of motes. */
     public static void beat(ServerLevel level, BlockPos heart) {
@@ -239,7 +239,7 @@ public final class HeartHollows {
                 level.scheduleTick(v, b.getBlock(), UnderConfig.beatLength());
             }
         level.playSound(null, heart, ModUnder.HEART_BEAT.get(), SoundSource.BLOCKS, (float) UnderConfig.beatVolume(), 1.0F);
-        // the beat seen: a puff of violet motes off the Heart and a few pale sparks rising from its basket
+        // the beat seen: a puff of pale cyan motes off the Heart and a few pale sparks rising from its basket
         int n = UnderConfig.beatMotes();
         if (n > 0) {
             double x = heart.getX() + 0.5, y = heart.getY() + 0.5, z = heart.getZ() + 0.5;

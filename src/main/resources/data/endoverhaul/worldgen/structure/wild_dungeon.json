@@ -1,0 +1,7 @@
+{
+  "type": "endoverhaul:wild_dungeon",
+  "biomes": "#minecraft:is_end",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

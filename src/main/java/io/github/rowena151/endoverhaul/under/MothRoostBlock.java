@@ -31,7 +31,7 @@ import net.minecraft.world.phys.BlockHitResult;
 /**
  * Moth Roost (plan Dec 21, Lantern Hollow): a papery lantern that hangs from a hollow's ceiling and works like a bee nest
  * for Chorus Moths. Up to {@code roostCapacity} moths rest inside ({@link #MOTHS}); each adds light (a full roost is light
- * 10, which Seam Crawlers never step into). A moth that made a chorus flower grow brings home a dust ({@link #DUST}, to 5).
+ * 14, which Seam Crawlers never step into). A moth that made a chorus flower grow brings home a dust ({@link #DUST}, to 5).
  * At night the roost lets its moths out (they fly up the flue, {@link MothFlights}); by day they come home. With two or
  * more moths in and a chorus flower near, it hatches a new moth every {@code hatchTicks}, under the {@code mothCap}.
  * Shears on a full roost: calmed by a light of 10 under it, 3 Moth Dust; not calmed, the moths scatter and the dust is
@@ -44,6 +44,9 @@ public class MothRoostBlock extends Block {
     public static final IntegerProperty DUST = IntegerProperty.create("dust", 0, 5);
     public static final int FULL_DUST = 5;
 
+    /** A paper lantern under its strand. */
+    private static final net.minecraft.world.phys.shapes.VoxelShape SHAPE = net.minecraft.world.phys.shapes.Shapes.or(box(3, 1, 3, 13, 13, 13), box(5, 13, 5, 11, 15, 11), box(7, 15, 7, 9, 16, 9));
+
     public MothRoostBlock(BlockBehaviour.Properties props) {
         super(props);
         registerDefaultState(stateDefinition.any().setValue(MOTHS, 0).setValue(DUST, 0));
@@ -52,6 +55,11 @@ public class MothRoostBlock extends Block {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
         b.add(MOTHS, DUST);
+    }
+
+    @Override
+    protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState s, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext ctx) {
+        return SHAPE;
     }
 
     /** The roost's light: {@code roostBaseLight} + {@code roostLightPerMoth} per moth inside. */
