@@ -17,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
  * A Tear Cube hops to the nearest cube it can join, or, hunting nobody, to liquid it can drink. In a fight it turns to
  * another cube only when that one is nearer than its prey, so the pieces of a burst cube gather again while you watch.
  */
-class TearCubeSeekGoal extends Goal {
+public class TearCubeSeekGoal extends Goal {
     private final TearCube cube;
     @Nullable
     private TearCube mate;
@@ -32,7 +32,7 @@ class TearCubeSeekGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (cube.tickCount < nextLook || !(cube.getMoveControl() instanceof SlimeMoveControlAccessor)) return false;
+        if (cube.tickCount < nextLook || cube.company().busy() || !(cube.getMoveControl() instanceof SlimeMoveControlAccessor)) return false;
         nextLook = cube.tickCount + TearCubeConfig.seekRest();
         mate = findMate();
         liquid = mate == null && cube.getTarget() == null ? findLiquid() : null;
@@ -100,7 +100,7 @@ class TearCubeSeekGoal extends Goal {
     }
 
     /** Whether there is ground, or liquid to land on, all along the straight way: cubes don't call each other off an island. */
-    static boolean footing(Level level, Vec3 from, Vec3 to) {
+    public static boolean footing(Level level, Vec3 from, Vec3 to) {
         int steps = Math.max(1, Mth.ceil(Math.max(Math.abs(to.x - from.x), Math.abs(to.z - from.z))));
         int top = Mth.floor(Math.max(from.y, to.y)) + 1, bottom = Mth.floor(Math.min(from.y, to.y)) - 3;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
