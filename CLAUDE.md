@@ -44,7 +44,7 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
   or fails loses the label and gets a comment: fix it, push, run it again. Only a PR that changes `.github/` is merged by hand, once its checks pass.
 - On the train and main, one to three failed game tests get their run repeated once (`.github/scripts/game_tests.sh`); if it then passes, a warning on it names them. That warning is a bug: fix the test or what it tests. Branch pushes get no repeat.
 - Never commit `docs/FULL-PLAN.md`: edit the `docs/NN-*.md` files, and the "Full plan" workflow writes it on main.
-- A push to a branch runs one check, `build` (compile, unit and game tests, about 5 minutes). Changes only to book/, docs/, research/, bestiary/, history/, packs/, scripts/ or top-level *.md pass at once; edits to existing
+- A push to a branch runs one check, `build` (compile, unit and game tests, about 5 minutes). Changes only to book/, docs/, research/, bestiary/, history/, packs/, scripts/, film/ or top-level *.md pass at once; edits to existing
   animations, geo, models and textures skip the game tests (`.github/scripts/ci_scope.py`). Keep the book in its own PR to profit.
 - Runners are shared (about 20 jobs at once): push when a piece is done, not every commit. On a branch, run the smoke workflow only for
   world-gen changes, with `seeds` or `only` set where that is enough.
