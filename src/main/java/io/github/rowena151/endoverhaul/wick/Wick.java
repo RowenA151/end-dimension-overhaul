@@ -59,7 +59,7 @@ public class Wick extends CityKin {
     private static final EntityDataAccessor<Boolean> DOOR = SynchedEntityData.defineId(Wick.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> MOOD = SynchedEntityData.defineId(Wick.class, EntityDataSerializers.BYTE);
 
-    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_tend", "idle_flame"), FREE_IDLES = Anims.idles(MODEL, "free_idle", "free_look");
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_tend", "idle_flame", "idle_grip", "idle_sag"), FREE_IDLES = Anims.idles(MODEL, "free_idle", "free_look", "free_polish", "free_sway");
     private static final RawAnimation WALK = Anims.loop(MODEL, "walk"), FREE_WALK = Anims.loop(MODEL, "free_walk"), RUN = Anims.loop(MODEL, "run"), WARN = Anims.loop(MODEL, "warn"),
             REST = Anims.loop(MODEL, "rest"), COWER = Anims.loop(MODEL, "cower"), DEATH = Anims.hold(MODEL, "death");
     /** Blocks a second its clips' feet are planted at (wick_anims.py prints them), and the speed from which it runs. */
@@ -71,6 +71,9 @@ public class Wick extends CityKin {
 
     /** For the client: how bright its lamp looks. */
     private float lamp = 1, lampBefore = 1;
+
+    /** Set as its goals are made, before its fields: it must not be given a value here. */
+    private LeadGoal lead;
 
     /** Where its light stands in the world. */
     @Nullable
@@ -109,11 +112,13 @@ public class Wick extends CityKin {
         });
         goalSelector.addGoal(3, new StandGoal(this::isResting, true));
         goalSelector.addGoal(4, new StandGoal(this::isCowering, false));
-        goalSelector.addGoal(5, new LeadGoal());
-        goalSelector.addGoal(6, new MoveTowardsRestrictionGoal(this, CHAINED));
-        goalSelector.addGoal(7, new RandomStrollGoal(this, CHAINED, 140));
-        goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
-        goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+        goalSelector.addGoal(5, new StandGoal(() -> company().holding(), false));
+        lead = new LeadGoal();
+        goalSelector.addGoal(6, lead);
+        goalSelector.addGoal(7, new MoveTowardsRestrictionGoal(this, CHAINED));
+        goalSelector.addGoal(8, new RandomStrollGoal(this, CHAINED, 140));
+        goalSelector.addGoal(9, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        goalSelector.addGoal(9, new RandomLookAroundGoal(this));
     }
 
     // ---------------------------------------------------------------- state
@@ -136,6 +141,21 @@ public class Wick extends CityKin {
 
     public boolean isCowering() {
         return mood() == Mood.COWER;
+    }
+
+    @Override
+    public boolean calm() {
+        return openedLeft <= 0 && !isCowering() && !isWarning() && !lead.underWay();
+    }
+
+    @Override
+    public String waiting() {
+        return isResting() ? "rest" : null;
+    }
+
+    @Override
+    public SoundEvent cringeSound() {
+        return ModSounds.WICK_COWER.get();
     }
 
     private Mood mood() {
@@ -303,6 +323,11 @@ public class Wick extends CityKin {
             return p != null;
         }
 
+        /** Whether its friend is walking, or on the way to a drop: no time for anything else. */
+        boolean underWay() {
+            return way != null || warnLeft > 0;
+        }
+
         @Override
         public boolean canContinueToUse() {
             return p != null && !p.isRemoved() && canUse();
@@ -320,6 +345,7 @@ public class Wick extends CityKin {
         public void stop() {
             getNavigation().stop();
             unwarn();
+            way = null;
             p = null;
         }
 
@@ -420,7 +446,7 @@ public class Wick extends CityKin {
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
         if (hit && isAlive() && !level().isClientSide) {
-            playAction("hurt");
+            playAction(isCowering() ? "cower_hurt" : isWarning() ? "warn_hurt" : isOpen() ? "free_hurt" : "hurt");
             if (isResting()) setMood(Mood.NONE);
         }
         return hit;
@@ -437,7 +463,8 @@ public class Wick extends CityKin {
             state.setControllerSpeed(nominal > 0 ? Anims.gait(this, nominal, 0.5F, 2.2F) : 1F);
             return state.setAndContinue(pose);
         }));
-        controllers.add(Anims.fightActions(this, MODEL, "opened", "bow", "hurt"));
+        controllers.add(Anims.folkMoods(this, MODEL, w -> w.isCowering() || w.isWarning(), Wick::waiting, "glad", "rest_glad"));
+        controllers.add(Anims.fightActions(this, MODEL, "opened", "bow", "hurt", "free_hurt", "cower_hurt", "warn_hurt"));
     }
 
     private RawAnimation basePose(boolean moving) {

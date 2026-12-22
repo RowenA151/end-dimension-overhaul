@@ -91,8 +91,8 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(1, new PanicGoal(this, 1.6));
-        goalSelector.addGoal(2, new CocoonGoal());
+        goalSelector.addGoal(0, new PanicGoal(this, 1.6));
+        goalSelector.addGoal(1, new CocoonGoal()); // before MothLight's 2, so a full one can be led to a wall
         goalSelector.addGoal(2, new io.github.rowena151.endoverhaul.under.MothFlights.FlightGoal(this));
         goalSelector.addGoal(3, new SettleGoal());
         goalSelector.addGoal(5, new FlutterGoal());
