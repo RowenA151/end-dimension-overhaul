@@ -127,7 +127,7 @@ public final class EndOverhaulConfig {
             CROP_HEIGHT, RITE_INTERVAL, RITE_TICKS, RITE_MIN_TOTEM, MOTE_EAT_INTERVAL, WELL_RETURN_DISTANCE, WELL_EDGE_INTERVAL,
             WELL_PLOTS, STACK_TRIES, WELL_FEATURE_CLEARANCE, WELL_LOCATE_FAR;
     private static final ModConfigSpec.DoubleValue WELL_CHANCE, MOTE_EAT_CHANCE;
-    private static final ModConfigSpec.BooleanValue WELL_PATHS, WELL_CROP_PATCH, CAIRNS_ON, CROPS_ON, RITES_ON, HUNT_BEASTS;
+    private static final ModConfigSpec.BooleanValue WELL_PATHS, CAIRNS_ON, CROPS_ON, RITES_ON, HUNT_BEASTS;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> RITE_OUTPUTS;
     private static final List<String> DEFAULT_RITE_OUTPUTS = List.of("endoverhaul:void_mote=5", "endoverhaul:bleached_domain_coral=3",
             "endoverhaul:bleached_domain_coral_fan=2", "endoverhaul:first_trinket=1");
@@ -434,7 +434,7 @@ public final class EndOverhaulConfig {
         CAUSEWAY_MAX_LENGTH = b.comment("Longest link, Heart to Heart, End blocks.").defineInRange("maxLength", 400.0, 0.0, 1024.0);
         CAUSEWAY_SPACING = b.comment("Blocks between stones along a link.").defineInRange("spacing", 24.0, 4.0, 256.0);
         CAUSEWAY_COURT_GAP = b.comment("Blocks a stone's ragged edge keeps from either well's Heart (the court and islet stay clear).")
-                .defineInRange("courtGap", 28.0, 0.0, 128.0);
+                .defineInRange("courtGap", 18.0, 0.0, 128.0);
         CAUSEWAY_STRAY = b.comment("Most a stone is pushed off its chain sideways, as a share of the spacing.").defineInRange("stray", 0.2, 0.0, 4.0);
         CAUSEWAY_BOW = b.comment("Most a chain bows to one side at its middle, as a share of the link's length.").defineInRange("bow", 0.1, 0.0, 0.5);
         CAUSEWAY_RADIUS_MIN = b.comment("Least stone radius, blocks.").defineInRange("radiusMin", 6.0, 1.0, 64.0);
@@ -477,7 +477,7 @@ public final class EndOverhaulConfig {
         ROUGH_CRATER_CHANCE = b.comment("Chance per chunk of a crater with a void-tear pool, deep Wastes only, at full roughness.").defineInRange("craterChance", 0.2, 0.0, 1.0);
         ROUGH_CRATER_DEPTH = b.comment("Depth of a crater at its centre, blocks.").defineInRange("craterDepth", 4, 2, 8);
         BIG_SPIRES = b.comment("Big spires that are part of the island's shape (terrain, not decoration), in the Wastes, the Crystal Shelf and the deep Wastes.",
-                "Never near a spot where a city, First village or relay could start.").define("bigSpires", true);
+                "Never near a spot where a city, First well or relay could start.").define("bigSpires", true);
         BIG_SPIRE_CELL = b.comment("Grid cell, in End blocks, that may raise one big spire on its thickest land.").defineInRange("bigSpireCell", 192, 128, 1024);
         BIG_SPIRE_CHANCE = b.comment("Chance per cell of a big spire at full roughness (cells without thick land have none).").defineInRange("bigSpireChance", 0.8, 0.0, 1.0);
         BIG_SPIRE_BASE_Y = b.comment("Height a big spire starts narrowing from (about the islands' surface).").defineInRange("bigSpireBaseY", 54, 32, 70);
@@ -586,7 +586,7 @@ public final class EndOverhaulConfig {
         b.comment("The Keeper's dungeon: cut into an End island far out in the Wastes. Distances are End blocks.").push("dungeon");
         KEEPER_DUNGEON_SPACING = b.comment("At most one dungeon per square region this wide (they need a thick island near the region's pick, so many regions have none).")
                 .defineInRange("spacing", 1536, 256, 100000);
-        KEEPER_DUNGEON_WELL_CLEARANCE = b.comment("A dungeon's footprint keeps at least this far from a First well's Heart.").defineInRange("wellClearance", 32, 0, 1024);
+        KEEPER_DUNGEON_WELL_CLEARANCE = b.comment("A dungeon's footprint keeps at least this far from a First well's Heart.").defineInRange("wellClearance", 24, 0, 1024);
         KEEPER_DUNGEON_DOMAIN_DISTANCE = b.comment("No dungeon closer than this to the edge of any dragon's domain.").defineInRange("domainDistance", 384, 0, 100000);
         KEEPER_DUNGEON_COVER = b.comment("Blocks of island stone left over the Keeper's hall at least.").defineInRange("cover", 4, 1, 64);
         KEEPER_DUNGEON_SPAWNER = b.comment("Whether a dungeon has a mob spawner in an alcove off its corridor.").define("spawner", true);
@@ -1086,7 +1086,7 @@ public final class EndOverhaulConfig {
         OCM_PARTICLES = b.comment("Chance a tick that an Overcharged item held in a hand throws off a spark (client).").defineInRange("heldParticleChance", 0.12, 0.0, 1.0);
         OCM_CITY = b.comment("Chance each vault room of an End City also holds a spent Void Altar beside its vault. 0 since the change plan (2026-12-21, Rowen: too many",
                 "altars in cities): each city keeps just its one altar, which serves Overcharge once spent. Raise it for the old room altars (0.35).").defineInRange("cityAltarChance", 0.0, 0.0, 1.0);
-        OCM_VILLAGE = b.comment("Chance a First village has a spent Void Altar on its well court.").defineInRange("villageAltarChance", 0.5, 0.0, 1.0);
+        OCM_VILLAGE = b.comment("Chance a First well has a spent Void Altar in its court.").defineInRange("villageAltarChance", 0.5, 0.0, 1.0);
         OCM_RUIN = b.comment("Chance a Threshold Stronghold has a spent Void Altar in its storeroom.").defineInRange("ruinAltarChance", 1.0, 0.0, 1.0);
         OCM_SPIRE = b.comment("Whether the Eyrie Spire's forecourt holds a spent Void Altar.").define("spireAltar", true);
         OCM_BLINK = b.comment("Most blocks eating a Golden Chorus Fruit blinks you along your look (to the furthest clear spot short of a wall).").defineInRange("goldenBlinkDistance", 8.0, 0.0, 32.0);
@@ -1163,13 +1163,13 @@ public final class EndOverhaulConfig {
         FIRST_REACH_SPEED = b.comment("Speed multiplier through the reach of a stride.").defineInRange("reachSpeed", 0.3, 0.01, 10.0);
         FIRST_FOLLOW_SPEED = b.comment("Speed multiplier as the body follows.").defineInRange("followSpeed", 2.4, 0.01, 10.0);
         FIRST_PHASE_RANGE = b.comment("A First hurt by a player phases up to this many blocks away.").defineInRange("phaseRange", 16, 2, 64);
-        VILLAGE_MIN = b.comment("Fewest First in a village.").defineInRange("villageMin", 2, 0, 16);
-        VILLAGE_MAX = b.comment("Most First in a village.").defineInRange("villageMax", 5, 0, 16);
-        VILLAGE_CLEARANCE = b.comment("A village stands at least this many End blocks outside every domain (never inside or adjacent to one).").defineInRange("villageClearance", 256, 0, 100000);
+        VILLAGE_MIN = b.comment("Fewest First at a well.").defineInRange("villageMin", 2, 0, 16);
+        VILLAGE_MAX = b.comment("Most First at a well.").defineInRange("villageMax", 5, 0, 16);
+        VILLAGE_CLEARANCE = b.comment("A well stands at least this many End blocks outside every domain (never inside or adjacent to one).").defineInRange("villageClearance", 256, 0, 100000);
         WELL_REFILL = b.comment("Ticks a drained well takes to fill again (one in-game day).").defineInRange("wellRefillTicks", 24000, 20, 1000000);
         WELL_DRAIN_MEMORY = b.comment("Ticks after which the First forget one draining.").defineInRange("drainMemoryTicks", 72000, 20, 10000000);
         WELL_INSISTENT = b.comment("Drainings remembered at once that make the First drift toward a nearby player.").defineInRange("insistentDrains", 2, 1, 100);
-        WELL_SHRINK = b.comment("Drainings remembered at once from which each further draining costs the village one First for good.").defineInRange("shrinkDrains", 4, 1, 100);
+        WELL_SHRINK = b.comment("Drainings remembered at once from which each further draining costs it one First for good.").defineInRange("shrinkDrains", 4, 1, 100);
         WELL_DRAIN_GENEROSITY = b.comment("Generosity lost for each draining remembered.").defineInRange("drainGenerosity", 0.15, 0.0, 1.0);
         SHRIEK_DARKNESS = b.comment("Ticks of Darkness the shriek gives an attacker.").defineInRange("shriekDarknessTicks", 200, 0, 12000);
         SHRIEK_DISTANCE = b.comment("The shriek phases an attacker about this far from the well.").defineInRange("shriekDistance", 32, 0, 256);
@@ -1205,20 +1205,20 @@ public final class EndOverhaulConfig {
         OFFER_SWING = b.comment("How far generosity moves the rarer answer's chance.").defineInRange("generositySwing", 0.15, 0.0, 1.0);
         FIRST_NIGHT = b.comment("Generosity added at night (Overworld time).").defineInRange("nightGenerosity", 0.3, -1.0, 1.0);
         FIRST_MOON = b.comment("Generosity from the moon: full adds this much, new takes it away.").defineInRange("moonGenerosity", 0.2, 0.0, 1.0);
-        WELLKEEPER_RADIUS = b.comment("A village's Wellkeeper keeps within this many blocks of its well.").defineInRange("wellkeeperRadius", 5, 1, 128);
+        WELLKEEPER_RADIUS = b.comment("A Wellkeeper keeps within this many blocks of its well.").defineInRange("wellkeeperRadius", 5, 1, 128);
         KEEPER_QUIET = b.comment("Ticks a well stays quiet (offerings float back) after its Wellkeeper dies or turns Aberrant, before another First takes the role.")
                 .defineInRange("keeperQuietTicks", 24000, 0, 7200000);
         MOURNER_LEAD_RANGE = b.comment("With a Mourner this close, the other First wait for it to start the hunt of an Aberrant.").defineInRange("mournerLeadRange", 24, 0, 128);
-        ELDER_MIN_POPULATION = b.comment("Only villages of at least this many First may have an Elder.").defineInRange("elderMinPopulation", 5, 1, 64);
+        ELDER_MIN_POPULATION = b.comment("Only wells with at least this many First may have an Elder.").defineInRange("elderMinPopulation", 5, 1, 64);
         WAYFINDER_ESCORT = b.comment("Most ticks a Wayfinder spends walking a player to the next First well before it gives up and goes home.").defineInRange("wayfinderEscortTicks", 48000, 20, 1000000);
         GATHERER_RADIUS = b.comment("A Gatherer gathers stray XP orbs within this many blocks of its well.").defineInRange("gathererRadius", 32, 1, 128);
         GATHERER_ORB_AGE = b.comment("Ticks an XP orb must have lain before a Gatherer takes it as stray (orbs vanish at 6000).").defineInRange("gathererOrbAge", 2400, 0, 6000);
         CORAL_WELCOME = b.comment("Generosity bleached coral in a well adds while the First are pleased (a domain died; their space came back).").defineInRange("bleachedCoralGenerosity", 0.25, 0.0, 1.0);
         CORAL_WELCOME_TICKS = b.comment("Ticks the First stay pleased after bleached coral is offered.").defineInRange("bleachedCoralTicks", 12000, 0, 1000000);
         RECOIL_COOLING = b.comment("Generosity lost while the First are cool after recoiling from living coral or a Breathbloom.").defineInRange("recoilGenerosity", 0.4, 0.0, 2.0);
-        RECOIL_TICKS = b.comment("Ticks a village stays cool after recoiling from living coral or a Breathbloom.").defineInRange("recoilTicks", 12000, 0, 1000000);
-        ELDER_CHANCE = b.comment("Chance a big village has an Elder.").defineInRange("elderChance", 0.4, 0.0, 1.0);
-        ELDER_GENEROSITY = b.comment("Generosity an Elder adds to its village's offerings (one step kinder).").defineInRange("elderGenerosity", 0.3, 0.0, 2.0);
+        RECOIL_TICKS = b.comment("Ticks a well stays cool after recoiling from living coral or a Breathbloom.").defineInRange("recoilTicks", 12000, 0, 1000000);
+        ELDER_CHANCE = b.comment("Chance a well with enough First has an Elder.").defineInRange("elderChance", 0.4, 0.0, 1.0);
+        ELDER_GENEROSITY = b.comment("Generosity an Elder adds to its well's offerings (one step kinder).").defineInRange("elderGenerosity", 0.3, 0.0, 2.0);
         TRINKET_GENEROSITY = b.comment("Generosity a First Trinket adds to the offerings of the player who carries it (anywhere in their inventory).")
                 .defineInRange("trinketGenerosity", 0.5, 0.0, 2.0);
         SEALED_LIQUID_YIELD = b.comment("Bottles of First Liquid a Sealed First Liquid gives when unsealed (sneak-use; used on an End Respawn Anchor it charges it fully instead).")
@@ -1236,15 +1236,13 @@ public final class EndOverhaulConfig {
         WELL_MARGIN = b.comment("Chunks at each region's far edges a well never takes (so wells stand at least this far apart).").defineInRange("margin", 6, 0, 1000);
         WELL_CHANCE = b.comment("Chance a region in the Wastes holds a well.").defineInRange("chance", 0.55, 0.0, 1.0);
         WELL_FEATURE_CLEARANCE = b.comment("Margin chorus and floating islets never generate within this many blocks of a well's Heart.")
-                .defineInRange("featureClearance", 28, 0, 256);
+                .defineInRange("featureClearance", 18, 0, 256);
         WELL_ISLET_Y = b.comment("Where a well's site has no ground, it stands on a small islet raised at this height.").defineInRange("isletY", 62, 0, 250);
         WELL_STARTERS = b.comment("Most cairns a new well starts with (one to this many; the first is its totem).").defineInRange("starterCairns", 3, 0, 8);
         WELL_FRAGMENTS = b.comment("Most weathered ruin fragments round a new well.").defineInRange("ruinFragments", 4, 0, 12);
         WELL_MARKERS = b.comment("Small markers a new well starts with besides its cairns (low stone piles, a bone-capped stone, an End Rod waymark),",
                 "so even a lone well reads as lived in.").defineInRange("groundMarkers", 3, 0, 8);
-        WELL_PATHS = b.comment("Whether a new well has worn footpaths from its rim out to its cairns, markers and crop patch.").define("wornPaths", true);
-        WELL_CROP_PATCH = b.comment("Whether a new well has a small chorus crop patch (cut stubs in furrowed End Stone) the First have worked.")
-                .define("cropPatch", true);
+        WELL_PATHS = b.comment("Whether a new well has worn footpaths from its rim out to its cairns and markers.").define("wornPaths", true);
         WELL_WAYFINDER_RANGE = b.comment("A Wayfinder (the First's, an End Rod on a Wayfinder stone, or a Drifting Ender Eye) points to the nearest well within this many End blocks.")
                 .defineInRange("wayfinderRange", 4096, 0, 100000);
         WELL_LOCATE_FAR = b.comment("With no well within wayfinderRange, a Drifting Ender Eye and an unaimed Sealed First Liquid look on outward (in widening",
@@ -1277,15 +1275,14 @@ public final class EndOverhaulConfig {
                 + "saddled, fed, bred, bucketed or owns).").define("huntBeasts", true);
         MOTE_EAT_INTERVAL = b.comment("Average ticks between a First looking for a Void Mote to eat.").defineInRange("moteEatIntervalTicks", 2400, 20, 1000000);
         MOTE_EAT_CHANCE = b.comment("Chance a First that sees a Void Mote nearby goes and eats it.").defineInRange("moteEatChance", 0.35, 0.0, 1.0);
-        VillageConfig.define(b); // the house shells round a well (2026-12-22): houses, villageRadius, houseRuin, ...
         WellEntryConfig.define(b); // walking into a well (2026-12-20): entry, entrySinkTicks, entryCooldownTicks, ...
         b.pop();
-        b.comment("Sculk in the First's places (T19): a village's Sculk Catalyst drinks the XP its First pour into the well, and a",
+        b.comment("Sculk in the First's places (T19): a well's Sculk Catalyst drinks the XP its First pour into the well, and a",
                 "sculk shrieker near a well calls its Wellkeeper rather than a Warden.").push("sculk");
-        VILLAGE_CATALYST = b.comment("Chance a new First village has a Sculk Catalyst set in its well court.").defineInRange("villageCatalystChance", 1.0, 0.0, 1.0);
+        VILLAGE_CATALYST = b.comment("Chance a new First well has a Sculk Catalyst set in its court.").defineInRange("villageCatalystChance", 1.0, 0.0, 1.0);
         CATALYST_RADIUS = b.comment("A Sculk Catalyst within this many blocks of a well blooms with the XP its First pour in (Gatherers' orbs, answered Bottles o' Enchanting).").defineInRange("catalystRadius", 12, 1, 32);
         CATALYST_PER_XP = b.comment("Sculk charge a catalyst takes for each XP point poured into the well (a mob's death gives its XP, as vanilla).").defineInRange("catalystChargePerXp", 1.0, 0.0, 10.0);
-        CATALYST_OFFERING = b.comment("Sculk charge an answered Bottle o' Enchanting gives the village's catalyst.").defineInRange("catalystOfferingCharge", 8, 0, 1000);
+        CATALYST_OFFERING = b.comment("Sculk charge an answered Bottle o' Enchanting gives the well's catalyst.").defineInRange("catalystOfferingCharge", 8, 0, 1000);
         CATALYST_MAX = b.comment("Most sculk charge one pour gives a catalyst.").defineInRange("catalystMaxCharge", 200, 1, 1000);
         SHRIEK_CALL_RADIUS = b.comment("A sculk shrieker within this many blocks of a well calls its Wellkeeper when it shrieks (0: never).").defineInRange("shriekCallRadius", 24, 0, 64);
         SHRIEK_CALL_COOLDOWN = b.comment("Ticks before the same well's Wellkeeper answers another shriek.").defineInRange("shriekCallCooldown", 400, 0, 72000);
@@ -1295,7 +1292,7 @@ public final class EndOverhaulConfig {
         ANCHOR_MAX = b.comment("Most charges an anchor holds.").defineInRange("maxCharges", 4, 1, 4);
         ANCHOR_XP = b.comment("Experience points a sneaking empty-handed use pours in for one charge.").defineInRange("xpPerCharge", 100, 1, 100000);
         ANCHOR_MOTES = b.comment("Bottles of First Liquid for one charge (the low-efficiency fuel; sculk is one block a charge).").defineInRange("liquidPerCharge", 4, 1, 4);
-        ANCHOR_VILLAGE = b.comment("Chance a First village has an anchor at its edge.").defineInRange("villageChance", 0.35, 0.0, 1.0);
+        ANCHOR_VILLAGE = b.comment("Chance a First well has an anchor at its edge.").defineInRange("villageChance", 0.35, 0.0, 1.0);
         b.pop();
         b.comment("The biome layer (docs/11, V1-D): biomes by seeded noise and rules, fixed at world gen. End Wastes is the default;",
                 "the First Margin round the First's sites, Chorus Grove, Crystal Shelf and Void Kelp Forest patches anywhere past the Eyrie's clearing",
@@ -1377,10 +1374,10 @@ public final class EndOverhaulConfig {
         PEELED_LOOK_BACK = b.comment("Ticks a Peeled holds the look back, frozen, before it attacks.").defineInRange("lookBackTicks", 30, 0, 400);
         PEELED_AWAY = b.comment("Peeled appear only this many blocks or more from any Void Well (in the Wastes and, rarely, in domains).").defineInRange("wellDistance", 128, 0, 512);
         PEELED_ALONE = b.comment("No Peeled appears within this many blocks of another.").defineInRange("aloneRadius", 96, 0, 512);
-        PEELED_WELL_RANGE = b.comment("Blocks from a village's Void Well at which a leashed Peeled steps in.").defineInRange("wellRange", 3, 1, 16);
+        PEELED_WELL_RANGE = b.comment("Blocks from a First well at which a leashed Peeled steps in.").defineInRange("wellRange", 3, 1, 16);
         PEELED_SUPERCHARGE = b.comment("Ticks a well stays supercharged after a Peeled steps in.").defineInRange("superchargeTicks", 6000, 20, 240000);
         PEELED_OVERFLOW = b.comment("Bottles of First Liquid a supercharged well gives without emptying.").defineInRange("overflowBottles", 6, 1, 64);
-        PEELED_VILLAGE_CAP = b.comment("A village's ceiling for First that step out of its well after a Peeled steps in (docs/19). At this many First the well still supercharges but no First comes out. A restored Hollow is always taken in.").defineInRange("villageCap", 8, 0, 64);
+        PEELED_VILLAGE_CAP = b.comment("A well's ceiling for First that step out of it after a Peeled steps in (docs/19). At this many First the well still supercharges but no First comes out. A restored Hollow is always taken in.").defineInRange("villageCap", 8, 0, 64);
         PEELED_STEP_OUT = b.comment("Ticks between a Peeled stepping into the well and the full First stepping out of it.").defineInRange("stepOutTicks", 40, 0, 1200);
         b.pop();
         b.comment("Pinstone (docs/19): rock mined under domain islands; nothing teleports near a block of it").push("pinstone");
@@ -1855,7 +1852,7 @@ public final class EndOverhaulConfig {
         HORN_ECHO = b.comment("A goat horn blown in the End echoes back through the void, lower and longer.").define("hornEcho", true);
         HORN_ECHO_DELAY = b.comment("Ticks before a horn's first echo; the second comes twice as late.").defineInRange("hornEchoDelay", 14, 1, 200);
         END_MUSIC = b.comment("Play the mod's End music: the domain theme in a living domain, sparse piano in the Wastes, its own track for a dragon",
-                "fight, and silence in a cleared domain and by a First village. Off: vanilla's End music everywhere.").define("endMusic", true);
+                "fight, and silence in a cleared domain and by a First well. Off: vanilla's End music everywhere.").define("endMusic", true);
         DOMAIN_MUSIC_MIN = b.comment("Fewest ticks between plays of the domain theme (it is meant to be rare).").defineInRange("domainMusicMinDelay", 12000, 0, 720000);
         DOMAIN_MUSIC_MAX = b.comment("Most ticks between plays of the domain theme.").defineInRange("domainMusicMaxDelay", 36000, 0, 720000);
         WASTES_MUSIC_MIN = b.comment("Fewest ticks between plays of the Wastes piano (very rare).").defineInRange("wastesMusicMinDelay", 24000, 0, 720000);
@@ -2023,7 +2020,7 @@ public final class EndOverhaulConfig {
         ROD_COLUMN_RADIUS = b.comment("Blocks sideways from a light column within which a fall is slowed.").defineInRange("rodColumnRadius", 1.0, 0.0, 4.0);
         b.pop();
         b.comment("End Rod uses (2026-12-16): Wayfinder stones, mote perches and Puffwisp roosts.").push("endRods");
-        ROD_WAYFINDER = b.comment("Whether an End Rod set on a Wayfinder stone (crying obsidian over obsidian, or over a purpur pillar on obsidian as in a village) in the End turns toward the nearest First well.").define("wayfinderStones", true);
+        ROD_WAYFINDER = b.comment("Whether an End Rod set on a Wayfinder stone (crying obsidian over obsidian, or over a purpur pillar on obsidian) in the End turns toward the nearest First well.").define("wayfinderStones", true);
         ROD_WAYFINDER_SKIP = b.comment("A Wayfinder stone ignores First wells closer than this many blocks (so one built by a well points on to the next).").defineInRange("wayfinderIgnoreWithin", 96, 0, 4096);
         ROD_MOTE_RANGE = b.comment("Blocks from an End Rod within which a Void Mote is drawn to perch on it (0: motes ignore rods).").defineInRange("motePerchRange", 6, 0, 16);
         ROD_MOTE_CHECK = b.comment("Ticks between a mote's looks for an End Rod to perch on.").defineInRange("motePerchCheckTicks", 100, 10, 6000);
@@ -3204,13 +3201,12 @@ public final class EndOverhaulConfig {
     public static int wellRegion() { return safe(WELL_REGION, 256); }
     public static int wellMargin() { return safe(WELL_MARGIN, 6); }
     public static double wellChance() { return safeD(WELL_CHANCE, 0.55); }
-    public static int wellFeatureClearance() { return safe(WELL_FEATURE_CLEARANCE, 28); }
+    public static int wellFeatureClearance() { return safe(WELL_FEATURE_CLEARANCE, 18); }
     public static int wellIsletY() { return safe(WELL_ISLET_Y, 62); }
     public static int wellStarterCairns() { return safe(WELL_STARTERS, 3); }
     public static int wellRuinFragments() { return safe(WELL_FRAGMENTS, 4); }
     public static int wellGroundMarkers() { return safe(WELL_MARKERS, 3); }
     public static boolean wellPaths() { return safeB(WELL_PATHS, true); }
-    public static boolean wellCropPatch() { return safeB(WELL_CROP_PATCH, true); }
     public static int wellWayfinderRange() { return safe(WELL_WAYFINDER_RANGE, 4096); }
     public static int wellLocateFar() { return safe(WELL_LOCATE_FAR, 12288); }
     public static int wellReturnDistance() { return safe(WELL_RETURN_DISTANCE, 10); }

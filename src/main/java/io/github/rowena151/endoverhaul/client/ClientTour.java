@@ -777,12 +777,12 @@ public final class ClientTour {
             theEnd.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(io.github.rowena151.endoverhaul.dragon.ClusterDragon.class), d -> true, dragons);
             if (!dragons.isEmpty()) dragons.get(0).restNow();
         }));
-        // A First village's well court and role sites, from above and from the ground.
+        // A First well's well court and role sites, from above and from the ground.
         {
             var theEnd = server.getLevel(net.minecraft.world.level.Level.END);
             var structures = theEnd.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var village = structures.getHolder(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_village")));
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_well")));
             var vfound = village.map(v -> theEnd.getChunkSource().getGenerator().findNearestMapStructure(theEnd, net.minecraft.core.HolderSet.direct(v), BlockPos.ZERO, 100, false)).orElse(null);
             if (vfound != null) {
                 int vx = vfound.getFirst().getX() + 8, vz = vfound.getFirst().getZ() + 8;
@@ -861,7 +861,7 @@ public final class ClientTour {
         if (all || has(onlys, "court")) courtStops(server, l, c, end);
         if (all || has(onlys, "dungeon")) dungeonStops(server, l, end);
         if (all || has(onlys, "first")) {
-            // The First at a well, on an end stone stage high over the Overworld ruin (no First village worldgen yet).
+            // The First at a well, on an end stone stage high over the Overworld ruin (no First well worldgen yet).
             int wx = ox - 40, wy = oy + 60, wz = oz;
             STOPS.add(new Stop("first-arrive", List.of("time set noon", ow1 + "tp @s " + (wx + 0.5) + " " + (wy + 4) + " " + (wz - 8.5) + " 0 20"), 80));
             STOPS.add(new Stop("first-well", List.of(ow1 + "fill " + (wx - 6) + " " + wy + " " + (wz - 6) + " " + (wx + 6) + " " + wy + " " + (wz + 6) + " minecraft:end_stone",
@@ -873,31 +873,31 @@ public final class ClientTour {
             // A generated village in the End's Wastes.
             ServerLevel endL = server.getLevel(Level.END);
             var vh = endL.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getHolderOrThrow(net.minecraft.resources.ResourceKey.create(
-                    net.minecraft.core.registries.Registries.STRUCTURE, EndOverhaul.id("first_village")));
+                    net.minecraft.core.registries.Registries.STRUCTURE, EndOverhaul.id("first_well")));
             var vf = endL.getChunkSource().getGenerator().findNearestMapStructure(endL, net.minecraft.core.HolderSet.direct(vh), BlockPos.ZERO, 100, false);
             if (vf != null) {
                 BlockPos v = vf.getFirst();
                 int vx = v.getX() + 8, vz = v.getZ() + 8;
-                STOPS.add(new Stop("first-village-arrive", List.of("gamemode spectator @s", "effect give @s minecraft:night_vision infinite 0 true", end + "tp @s " + (vx + 0.5) + " 100 " + (vz - 12.5) + " 0 40"), 120));
-                STOPS.add(new Stop("first-village", List.of("execute in minecraft:the_end positioned " + vx + " 0 " + vz
+                STOPS.add(new Stop("first-well-site-arrive", List.of("gamemode spectator @s", "effect give @s minecraft:night_vision infinite 0 true", end + "tp @s " + (vx + 0.5) + " 100 " + (vz - 12.5) + " 0 40"), 120));
+                STOPS.add(new Stop("first-well-site", List.of("execute in minecraft:the_end positioned " + vx + " 0 " + vz
                         + " positioned over motion_blocking run tp @s ~0.5 ~5 ~-9.5 0 25"), 200));
                 // Void Motes round the well, held in place, seen up close.
                 String vm = "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run summon endoverhaul:void_mote ";
-                STOPS.add(new Stop("first-village-motes", List.of(vm + "~1.5 ~1.5 ~-1 {PersistenceRequired:1b,NoAI:1b}", vm + "~-1 ~2.2 ~0.5 {PersistenceRequired:1b,NoAI:1b}",
+                STOPS.add(new Stop("first-well-site-motes", List.of(vm + "~1.5 ~1.5 ~-1 {PersistenceRequired:1b,NoAI:1b}", vm + "~-1 ~2.2 ~0.5 {PersistenceRequired:1b,NoAI:1b}",
                         vm + "~0.3 ~3 ~1.2 {PersistenceRequired:1b,NoAI:1b}", vm + "~2.5 ~2.6 ~1.5 {PersistenceRequired:1b,NoAI:1b}",
                         "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run tp @s ~0.5 ~2.5 ~-5.5 facing ~0.5 ~2 ~0.5"), 80));
                 // A Hollow, half faded, drifting past the village's edge.
-                STOPS.add(new Stop("first-village-hollow", List.of("execute in minecraft:the_end positioned " + vx + " 0 " + vz
+                STOPS.add(new Stop("first-well-site-hollow", List.of("execute in minecraft:the_end positioned " + vx + " 0 " + vz
                         + " positioned over motion_blocking run summon endoverhaul:hollow ~4 ~1 ~-10 {PersistenceRequired:1b,NoAI:1b,Fade:0.5f,Rotation:[90f,0f]}",
                         "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run tp @s ~0.5 ~3 ~-16 facing ~4 ~2.5 ~-10"), 80));
                 // A Peeled beside a vanilla Enderman for comparison, held still.
                 String pe = "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run summon ";
-                STOPS.add(new Stop("first-village-peeled", List.of(pe + "endoverhaul:peeled ~-8 ~ ~-12 {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f]}",
+                STOPS.add(new Stop("first-well-site-peeled", List.of(pe + "endoverhaul:peeled ~-8 ~ ~-12 {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f]}",
                         pe + "minecraft:enderman ~-10 ~ ~-12 {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f]}",
                         "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run tp @s ~-9 ~1.6 ~-17 facing ~-9 ~1.5 ~-12"), 80));
                 // A Dimensional Tear standing on the village's edge.
                 String tp = "execute in minecraft:the_end positioned " + vx + " 0 " + vz + " positioned over motion_blocking run ";
-                STOPS.add(new Stop("first-village-tear", List.of(tp + "setblock ~12 ~1 ~-6 endoverhaul:dimensional_tear[axis=x]",
+                STOPS.add(new Stop("first-well-site-tear", List.of(tp + "setblock ~12 ~1 ~-6 endoverhaul:dimensional_tear[axis=x]",
                         tp + "setblock ~12 ~2 ~-6 endoverhaul:dimensional_tear[axis=x]", tp + "setblock ~12 ~3 ~-6 endoverhaul:dimensional_tear[axis=x]",
                         tp + "tp @s ~12.5 ~2 ~-10 facing ~12.5 ~2.5 ~-6"), 80));
             }

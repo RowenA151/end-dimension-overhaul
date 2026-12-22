@@ -2,7 +2,6 @@ package io.github.rowena151.endoverhaul.structure;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.MarginConfig;
-import io.github.rowena151.endoverhaul.config.VillageConfig;
 import io.github.rowena151.endoverhaul.config.WellAgeConfig;
 import io.github.rowena151.endoverhaul.first.Cairns;
 import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
@@ -37,12 +36,9 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  * in a worn rim of end stone bricks with stones missing and a few left standing, a little cracked paving fraying into
  * the island, sculk where the First have stood, a handful of weathered fragments of something older (a broken wall,
  * a fallen purpur pillar, a leaning obsidian slab, a patch of old paving), and the well's starter cairns, the first
- * of them its totem ({@link Cairns#blockFor}, seeded by {@link FirstWellSites#starters}), a small worked chorus patch, a
+ * of them its totem ({@link Cairns#blockFor}, seeded by {@link FirstWellSites#starters}), a
  * few markers and worn footpaths out to everything. Where the site has no ground,
- * a small ragged islet of End Stone is raised for it.
- * <p>
- * Round the court stand the shells of a few houses (2026-12-22, {@link FirstHouse}): doorways toward the well, a worn
- * street out to each, a lamp still burning here and there. Where the land falls short of them it is raised to carry them.
+ * a small ragged islet of End Stone is raised for it. No houses, streets, crops or furniture (docs/THEME.md).
  * <p>
  * Its age (w5 ticket C, {@link FirstWellSites.Age}) changes the court, never the basin: a BORDER well near a domain has
  * half its rim gone, thin paving and sculk, Dimensional Tears standing near and Fragment Rubble in the broken rim; an
@@ -51,10 +47,6 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  */
 public class FirstWellPiece extends BuildPiece {
     public static final int R = 14;
-    /** The most a village with houses reaches from its Heart, and how far below the well's level land counts as falling short. */
-    public static final int VILLAGE_R = 27, RAISE_UNDER = 3;
-    /** The court's own share of a village's ground, from the Heart. */
-    private static final double COURT_GROUND = 14;
     /** Starter cairns stand between these distances from the Heart. */
     public static final int STARTER_MIN = 5, STARTER_MAX = 9;
     /** The islet's radius and its deepest hang. */
@@ -67,7 +59,6 @@ public class FirstWellPiece extends BuildPiece {
      */
     private final int vaultSides;
     public static final int ALL_SIDES = 0b1111;
-    private final List<FirstHouse> houses;
 
     public FirstWellPiece(BlockPos centre, long seed, boolean islet) {
         this(centre, seed, islet, FirstWellSites.Age.COMMON);
@@ -78,40 +69,11 @@ public class FirstWellPiece extends BuildPiece {
     }
 
     public FirstWellPiece(BlockPos centre, long seed, boolean islet, FirstWellSites.Age age, int vaultSides) {
-        this(centre, seed, islet, age, vaultSides, List.of());
-    }
-
-    public FirstWellPiece(BlockPos centre, long seed, boolean islet, FirstWellSites.Age age, int vaultSides, List<FirstHouse> houses) {
-        super(ModFirst.VILLAGE_PIECE.get(), centre, seed, box(centre, houses.isEmpty() ? R : VILLAGE_R, houses.isEmpty() ? 14 : 24));
+        super(ModFirst.VILLAGE_PIECE.get(), centre, seed,
+                new BoundingBox(centre.getX() - R, centre.getY() - 14, centre.getZ() - R, centre.getX() + R, centre.getY() + 20, centre.getZ() + R));
         this.islet = islet;
         this.age = age;
         this.vaultSides = vaultSides;
-        this.houses = List.copyOf(houses);
-    }
-
-    private static BoundingBox box(BlockPos c, int r, int down) {
-        return new BoundingBox(c.getX() - r, c.getY() - down, c.getZ() - r, c.getX() + r, c.getY() + 20, c.getZ() + r);
-    }
-
-    /**
-     * The houses a well with these terms gets: off the court's own things, on ground that holds them ({@code ground}:
-     * its height relative to the Heart at an offset). Pure but for {@code ground}.
-     */
-    public static List<FirstHouse> planHouses(BlockPos centre, long seed, boolean islet, FirstWellSites.Age age, int vaultSides, java.util.function.IntBinaryOperator ground) {
-        int want = age == FirstWellSites.Age.BORDER ? VillageConfig.housesBorder() : VillageConfig.houses();
-        if (want <= 0) return List.of();
-        FirstWellPiece court = new FirstWellPiece(centre, seed, islet, age, vaultSides);
-        Layout plan = court.layout();
-        List<int[]> taken = new ArrayList<>(plan.columns());
-        taken.addAll(plan.tears());
-        for (int[] m : new int[][] {plan.mast(), plan.vault()})
-            if (m != null) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) taken.add(new int[] {m[0] + dx, m[1] + dz});
-        return FirstHouse.plan(want, court::rand, taken, VillageConfig.radius(), ground);
-    }
-
-    /** The village's houses (none round a lone well). */
-    public List<FirstHouse> houses() {
-        return houses;
     }
 
     public FirstWellPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
@@ -121,10 +83,6 @@ public class FirstWellPiece extends BuildPiece {
         for (FirstWellSites.Age v : FirstWellSites.Age.values()) if (v.name().equals(tag.getString("age"))) a = v;
         this.age = a;
         this.vaultSides = tag.contains("vault_sides") ? tag.getInt("vault_sides") : ALL_SIDES;
-        int[] h = tag.getIntArray("houses");
-        List<FirstHouse> list = new ArrayList<>();
-        for (int i = 0; i + 6 <= h.length; i += 6) list.add(FirstHouse.decode(h, i));
-        this.houses = List.copyOf(list);
     }
 
     @Override
@@ -133,7 +91,6 @@ public class FirstWellPiece extends BuildPiece {
         tag.putBoolean("islet", islet);
         tag.putString("age", age.name());
         tag.putInt("vault_sides", vaultSides);
-        tag.putIntArray("houses", houses.stream().flatMapToInt(h -> java.util.Arrays.stream(h.encode())).toArray());
     }
 
     public FirstWellSites.Age age() {
@@ -157,10 +114,7 @@ public class FirstWellPiece extends BuildPiece {
 
     /**
      * Where everything on the site stands, from the seed and the Heart's position alone (no level, so a test can ask):
-     * the starter cairns, the crop patch (null only with {@code firstWells.cropPatch} off), the ruin fragments
-     * ({x, z, kind, alongZ 0/1, index}) and the markers ({x, z, index}). The crop patch's spot is chosen before the
-     * fragments', and falls back to a walk round its ring, so the fragments (only decoration) give way to it: on open
-     * ground the patch is always there (2026-12-19: about one site in twelve had lost it to crowding).
+     * the starter cairns, the ruin fragments ({x, z, kind, alongZ 0/1, index}) and the markers ({x, z, index}).
      */
     public Layout layout() {
         List<int[]> taken = new ArrayList<>();
@@ -171,9 +125,7 @@ public class FirstWellPiece extends BuildPiece {
         // An old well's reliquary niche and columns are planned first after the starters: the rest gives way to them.
         int[] vault = age == FirstWellSites.Age.OLD ? vaultSpot(taken) : null;
         List<int[]> columns = age == FirstWellSites.Age.OLD ? columnSpots(taken, vault) : List.of();
-        int[] patch = EndOverhaulConfig.wellCropPatch() ? freeSpot(taken, 800, 6.5, 9.5, 2) : null;
-        if (patch != null) taken.add(patch);
-        List<int[]> fragments = fragmentSpots(taken, patch);
+        List<int[]> fragments = fragmentSpots(taken);
         List<int[]> markers = new ArrayList<>();
         for (int i = 0; i < EndOverhaulConfig.wellGroundMarkers(); i++) {
             int[] m = freeSpot(taken, 900 + i * 50, 4.5, 10.5, 0);
@@ -181,8 +133,8 @@ public class FirstWellPiece extends BuildPiece {
             taken.add(m);
             markers.add(new int[] {m[0], m[1], i});
         }
-        List<int[]> tears = age == FirstWellSites.Age.BORDER ? tearSpots(taken, built(cairns, patch, fragments, mast)) : List.of();
-        return new Layout(cairns, patch, fragments, markers, columns, vault, tears, mast);
+        List<int[]> tears = age == FirstWellSites.Age.BORDER ? tearSpots(taken, built(cairns, fragments, mast)) : List.of();
+        return new Layout(cairns, fragments, markers, columns, vault, tears, mast);
     }
 
     /**
@@ -190,7 +142,7 @@ public class FirstWellPiece extends BuildPiece {
      * column and the way it faces, toward the Heart; null with none), a border well's {@code tears} ({x, z, alongX 0/1}),
      * and the Waymast's middle {@code mast} ({x, z}; null with none).
      */
-    public record Layout(List<int[]> cairns, int[] patch, List<int[]> fragments, List<int[]> markers, List<int[]> columns, int[] vault, List<int[]> tears, int[] mast) {}
+    public record Layout(List<int[]> cairns, List<int[]> fragments, List<int[]> markers, List<int[]> columns, int[] vault, List<int[]> tears, int[] mast) {}
 
     /** The world position of an old well's Cracked Vault, or null (not old, no loot table, or no room for the niche). */
     public BlockPos vaultPos() {
@@ -211,26 +163,23 @@ public class FirstWellPiece extends BuildPiece {
     @Override
     protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random,
             BoundingBox box, ChunkPos chunk, BlockPos pivot) {
-        if (!houses.isEmpty()) raiseVillage();
-        else if (islet) raiseIslet();
+        if (islet) raiseIslet();
         well();
         if (age == FirstWellSites.Age.OLD && WellAgeConfig.oldPlinth()) plinth();
         apron();
         for (FirstWellSites.Starter s : starters()) cairn(s);
         Layout plan = layout();
-        // Lived-in ground (2026-12-18): a lone well read as a ruin with a few stones; a worked crop patch, small
+        // Lived-in ground (2026-12-18): a lone well read as a ruin with a few stones; small
         // markers and worn footpaths out to everything make it a place the First come back to.
         for (int[] f : plan.fragments()) fragment(f[2], f[0], f[1], f[3] == 1, f[4], plan.cairns());
-        if (plan.patch() != null) cropPatch(plan.patch()); // after the fragments: a fallen pillar never lies over a stub
         for (int[] m : plan.markers()) marker(m[0], m[1], m[2]);
         for (int[] c : plan.columns()) column(c[0], c[1]);
         if (plan.vault() != null) niche(plan.vault());
         if (EndOverhaulConfig.wellPaths()) walkPaths(plan, this::pave);
-        sculk(plan.cairns(), plan.patch());
+        sculk(plan.cairns());
         for (int[] t : plan.tears()) tear(t[0], t[1], t[2] == 1);
         if (age == FirstWellSites.Age.BORDER) rubble();
         if (plan.mast() != null) mast(plan.mast()[0], plan.mast()[1]);
-        if (!houses.isEmpty()) new FirstHouseBuilder(this).build(plan);
     }
 
     // ---- the Waymast (Dec 21) ----
@@ -325,11 +274,10 @@ public class FirstWellPiece extends BuildPiece {
             }
     }
 
-    /** Every footpath of the site, cell by cell: rim to each cairn, fragment, the patch and each marker, then a trail round between near neighbours. */
+    /** Every footpath of the site, cell by cell: rim to each cairn, fragment and marker, then a trail round between near neighbours. */
     private void walkPaths(Layout plan, PathCell cell) {
         List<int[]> ends = new ArrayList<>(plan.cairns());
         for (int[] f : plan.fragments()) ends.add(new int[] {f[0], f[1]});
-        if (plan.patch() != null) ends.add(plan.patch());
         for (int[] m : plan.markers()) ends.add(new int[] {m[0], m[1]});
         if (plan.vault() != null) ends.add(new int[] {plan.vault()[0] + plan.vault()[2] * 2, plan.vault()[1] + plan.vault()[3] * 2}); // up to the niche's mouth
         for (int i = 0; i < ends.size(); i++) walkPath(0, 0, ends.get(i)[0], ends.get(i)[1], i, plan, cell);
@@ -361,67 +309,6 @@ public class FirstWellPiece extends BuildPiece {
                 for (int y = -depth; y <= 0; y++) set(x, y, z, stone);
                 for (int y = 1; y <= 4; y++) set(x, y, z, Blocks.AIR.defaultBlockState());
             }
-    }
-
-    /**
-     * The village's ground: wherever the land within its ragged edge falls {@link #RAISE_UNDER} or more below the well,
-     * End Stone is raised to the well's level, thin at the edge and hanging deepest under the middle, resting on whatever
-     * is under it. On an islet the court itself is levelled first, as {@link #raiseIslet} does. Each column is decided
-     * from itself alone, so chunks agree.
-     */
-    private void raiseVillage() {
-        BlockState stone = Blocks.END_STONE.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
-        double keel = VillageConfig.keel();
-        for (int x = -VILLAGE_R; x <= VILLAGE_R; x++)
-            for (int z = -VILLAGE_R; z <= VILLAGE_R; z++) {
-                if (!inClip(x, 0, z)) continue;
-                double in = villageGround(x, z);
-                if (in <= 0) continue;
-                boolean court = islet && Math.hypot(x, z) <= isletRim(x, z);
-                if (!court && landTop(x, z) >= -RAISE_UNDER) continue;
-                // thin at the edge, deep under the middle, with slow swells and a few longer teeth: no turned bowl
-                int depth = 1 + (int) Math.round(keel * (1 - Math.exp(-in / 7.5)) * (0.65 + 0.7 * wave(x, z, 4.0, 4300)) + rand(4100 + x * 57 + z) * 1.8);
-                int top = !court && in < 1.1 && rand(4200 + x * 57 + z) < 0.5 ? -1 : 0;
-                for (int y = top; y >= -depth; y--) {
-                    BlockState there = inClip(x, y, z) ? level().getBlockState(at(x, y, z)) : stone;
-                    if (y < 0 && there.isSolid()) break; // it rests on what is here
-                    set(x, y, z, stone);
-                }
-                if (court) for (int y = 1; y <= 4; y++) set(x, y, z, air);
-            }
-    }
-
-    /**
-     * How far inside the village's ground (x, z) lies, blocks (0 or less: outside). The ground follows what stands on it:
-     * the court, and a few blocks round each house, run together with a slow ragged edge, so no bare ring is left over.
-     */
-    private double villageGround(int x, int z) {
-        double yard = VillageConfig.yard(), in = COURT_GROUND - Math.hypot(x, z);
-        for (FirstHouse h : houses) {
-            // off the house's own square, measured from its middle
-            int mid = (h.kind().depth - 1) / 2;
-            double du = Math.max(0, Math.abs((x - h.x()) * -h.dz() + (z - h.z()) * h.dx()) - h.kind().half);
-            double dv = Math.max(0, Math.abs((x - h.x()) * -h.dx() + (z - h.z()) * -h.dz() - mid) - mid - 0.5);
-            double off = yard - Math.hypot(du, dv);
-            // joined smoothly: two yards that meet make one bay of ground, not a notch
-            double k = 4, m = Math.max(k - Math.abs(in - off), 0) / k;
-            in = Math.max(in, off) + m * m * k / 4;
-        }
-        return in + (wave(x, z, 3.1, 4400) - 0.5) * 3.2 + (rand(4500 + x * 57 + z) - 0.5) * 0.7;
-    }
-
-    /** Relative y of the top solid block at (x, z), wherever it is (at the world's floor over the void). */
-    private int landTop(int x, int z) {
-        BlockPos p = at(x, 0, z);
-        int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level(), Heightmap.Types.OCEAN_FLOOR, p.getX(), p.getZ()) - 1;
-        while (y > level().getMinBuildHeight() && (!level().getBlockState(new BlockPos(p.getX(), y, p.getZ())).isSolid() || skin(x, y - origin.getY(), z))) y--;
-        return y - origin.getY();
-    }
-
-    /** Smooth seeded waves over the ground, 0..1. */
-    private double wave(int x, int z, double size, int salt) {
-        double p = rand(salt) * 6.28, q = rand(salt + 1) * 6.28;
-        return 0.5 + 0.25 * (Math.sin(x / size + p) + Math.sin(z / size * 1.13 + q + x / size * 0.6));
     }
 
     /** The islet's radius: an old well's is wider, to carry its ring of columns. */
@@ -525,10 +412,10 @@ public class FirstWellPiece extends BuildPiece {
     // ---- ruin fragments ----
 
     /**
-     * One to {@code ruinFragments} weathered fragments out between 6 and 10 blocks, clear of the cairns, of each other
-     * and of the crop patch's 5x5 (by a block's gap): {x, z, kind, alongZ 0/1, index}, added to {@code taken}.
+     * One to {@code ruinFragments} weathered fragments out between 6 and 10 blocks, clear of the cairns and of each
+     * other: {x, z, kind, alongZ 0/1, index}, added to {@code taken}.
      */
-    private List<int[]> fragmentSpots(List<int[]> taken, int[] patch) {
+    private List<int[]> fragmentSpots(List<int[]> taken) {
         List<int[]> out = new ArrayList<>();
         int n = EndOverhaulConfig.wellRuinFragments();
         if (n <= 0) return out;
@@ -538,7 +425,7 @@ public class FirstWellPiece extends BuildPiece {
             double a = a0 + (i + 0.5) * Math.PI * 2 / count + (rand(510 + i) - 0.5) * 0.5;
             double d = 6.5 + rand(520 + i) * 3.5;
             int x = (int) Math.round(Math.cos(a) * d), z = (int) Math.round(Math.sin(a) * d);
-            boolean clear = patch == null || Math.abs(patch[0] - x) > 4 || Math.abs(patch[1] - z) > 4;
+            boolean clear = true;
             for (int[] t : taken) if (Math.abs(t[0] - x) <= 2 && Math.abs(t[1] - z) <= 2) clear = false;
             if (!clear) continue;
             taken.add(new int[] {x, z});
@@ -547,7 +434,7 @@ public class FirstWellPiece extends BuildPiece {
         return out;
     }
 
-    static boolean cairnAt(List<int[]> cairns, int x, int z) {
+    private static boolean cairnAt(List<int[]> cairns, int x, int z) {
         for (int[] c : cairns) if (c[0] == x && c[1] == z) return true;
         return false;
     }
@@ -561,15 +448,13 @@ public class FirstWellPiece extends BuildPiece {
 
     /**
      * Every column {x, z} (offsets from the Heart) the site may build into or pave besides its starter cairns, from
-     * {@link #layout()} alone: the fragments' footprints, the crop patch's 5x5, the markers, an old well's columns and
+     * {@link #layout()} alone: the fragments' footprints, the markers, an old well's columns and
      * niche, a border well's tears and the footpaths. None of them is ever a starter cairn's column.
      */
     public List<int[]> footprint() {
         Layout plan = layout();
         List<int[]> out = new ArrayList<>(pathCells());
         for (int[] f : plan.fragments()) out.addAll(fragmentCells(f, plan.cairns()));
-        if (plan.patch() != null)
-            for (int px = -2; px <= 2; px++) for (int pz = -2; pz <= 2; pz++) out.add(new int[] {plan.patch()[0] + px, plan.patch()[1] + pz});
         for (int[] m : plan.markers()) out.add(new int[] {m[0], m[1]});
         for (int[] c : plan.columns()) out.add(new int[] {c[0], c[1]});
         for (int[] t : plan.tears()) out.add(new int[] {t[0], t[1]});
@@ -724,14 +609,12 @@ public class FirstWellPiece extends BuildPiece {
 
     /**
      * The columns the planned things build on beyond their one spot in {@code taken}: the fragments' whole footprints
-     * (a fallen pillar lies up to three blocks out), the crop patch's 5x5 and a border Waymast's fallen top. A tear on one
+     * (a fallen pillar lies up to three blocks out) and a border Waymast's fallen top. A tear on one
      * of them found no ground or was built over (2026-12-21: about one border well in twenty stood a tear short).
      */
-    private List<int[]> built(List<int[]> cairns, int[] patch, List<int[]> fragments, int[] mast) {
+    private List<int[]> built(List<int[]> cairns, List<int[]> fragments, int[] mast) {
         List<int[]> out = new ArrayList<>();
         for (int[] f : fragments) out.addAll(fragmentCells(f, cairns));
-        if (patch != null)
-            for (int px = -2; px <= 2; px++) for (int pz = -2; pz <= 2; pz++) out.add(new int[] {patch[0] + px, patch[1] + pz});
         if (mast != null && age == FirstWellSites.Age.BORDER) {
             int fx = mastFallX(), len = mastFallLength();
             for (int i = 0; i < len; i++) out.add(new int[] {mast[0] + fx + (fx > 0 ? i : -i), mast[1]});
@@ -929,38 +812,6 @@ public class FirstWellPiece extends BuildPiece {
     }
 
     /**
-     * A small chorus crop patch the First have worked: three furrowed rows of End Stone, each set with cut chorus stubs
-     * (one block, a few with a withered flower; each row keeps at least its middle one), worn ground between the rows. Dead flowers and stubs never grow, so the
-     * patch stays the size it was made; the First's own crops ({@link Cairns#tend}) go on the well's plots.
-     */
-    private void cropPatch(int[] c) {
-        boolean alongZ = rand(830) < 0.5;
-        BlockState worn = ModLith.WORN_END_STONE.get().defaultBlockState(), stone = Blocks.END_STONE.defaultBlockState();
-        for (int u = -2; u <= 2; u++)
-            for (int v = -1; v <= 1; v++) {
-                int x = c[0] + (alongZ ? v * 2 : u), z = c[1] + (alongZ ? u : v * 2);
-                int fx = c[0] + (alongZ ? v * 2 + 1 : u), fz = c[1] + (alongZ ? u : v * 2 + 1);
-                if (v < 1) { // the furrow beside this row
-                    int ft = surface(fx, fz);
-                    if (ft > -100 && level().getBlockState(at(fx, ft, fz)).is(ModGround.END_GROUND)) {
-                        set(fx, ft, fz, worn);
-                        clearAbove(fx, ft, fz, 2);
-                    }
-                }
-                int top = surface(x, z);
-                if (top < -100 || Math.abs(u) == 2 && rand(840 + u * 7 + v) < 0.5) continue; // the rows' ends fray
-                set(x, top, z, stone);
-                clearAbove(x, top, z, 3);
-                double r = rand(850 + u * 11 + v * 3);
-                if (r < 0.25 && u != 0) continue; // a gap where one was pulled (each row keeps its middle stub)
-                set(x, top + 1, z, Blocks.CHORUS_PLANT.defaultBlockState().setValue(net.minecraft.world.level.block.PipeBlock.DOWN, true)
-                        .setValue(net.minecraft.world.level.block.PipeBlock.UP, r > 0.7));
-                if (r > 0.7) set(x, top + 2, z, Blocks.CHORUS_FLOWER.defaultBlockState().setValue(net.minecraft.world.level.block.ChorusFlowerBlock.AGE,
-                        net.minecraft.world.level.block.ChorusFlowerBlock.DEAD_AGE));
-            }
-    }
-
-    /**
      * Up to {@code firstWells.groundMarkers} small markers out between 4 and 10 blocks: a low pile (End Stone bricks under a
      * purpur slab), a bone-capped stone, and an End Rod waymark on a stub of brick wall; this sets marker {@code i} at (x, z).
      */
@@ -988,11 +839,9 @@ public class FirstWellPiece extends BuildPiece {
      * A worn footpath from (x0, z0) toward (tx, tz) (from the Heart: it starts at the rim): the natural ground along the
      * way trodden to Worn End Stone or set with old paving stones (End Stone bricks, a few of void slate), a step or two
      * skipped here and there, stopping a block short of what it leads to. Only open natural ground is paved, so it
-     * passes round cairns, crops and the apron; it never enters the crop patch's 5x5 (its pulled-stub gaps stay bare
-     * End Stone instead of turning to paving).
+     * passes round cairns, crops the First have planted and the apron.
      */
     private void walkPath(int x0, int z0, int tx, int tz, int salt, Layout plan, PathCell cell) {
-        int[] patch = plan.patch();
         double len = Math.hypot(tx - x0, tz - z0);
         if (len < 3) return;
         double ux = (tx - x0) / len, uz = (tz - z0) / len;
@@ -1002,7 +851,6 @@ public class FirstWellPiece extends BuildPiece {
             double w = Math.sin(d * 0.9 + salt) * 0.6;
             int x = (int) Math.round(x0 + ux * d - uz * w), z = (int) Math.round(z0 + uz * d + ux * w);
             if (x == lx && z == lz || Math.abs(x) <= 2 && Math.abs(z) <= 2) continue;
-            if (patch != null && Math.abs(x - patch[0]) <= 2 && Math.abs(z - patch[1]) <= 2) continue;
             // never over a starter cairn: its top (End Stone, often) would read as open ground and be paved over
             if (cairnAt(plan.cairns(), x, z)) continue;
             lx = x;
@@ -1024,9 +872,9 @@ public class FirstWellPiece extends BuildPiece {
 
     /**
      * Sculk where the First have stood: veins and a few patches round the well, never on a starter cairn (its top stays
-     * free to grow) nor in the crop patch (a stub on sculk would break at its next block update).
+     * free to grow).
      */
-    private void sculk(List<int[]> cairns, int[] patch) {
+    private void sculk(List<int[]> cairns) {
         BlockState vein = Blocks.SCULK_VEIN.defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true);
         int count = age == FirstWellSites.Age.BORDER ? (int) Math.round(18 * WellAgeConfig.borderSculkShare()) : 18;
         for (int i = 0; i < count; i++) {
@@ -1035,7 +883,7 @@ public class FirstWellPiece extends BuildPiece {
             if (Math.abs(x) <= 2 && Math.abs(z) <= 2) continue;
             boolean onCairn = false;
             for (int[] c : cairns) if (c[0] == x && c[1] == z) onCairn = true;
-            if (onCairn || patch != null && Math.abs(x - patch[0]) <= 2 && Math.abs(z - patch[1]) <= 2) continue;
+            if (onCairn) continue;
             int top = surface(x, z);
             if (top < -100 || !inClip(x, top + 1, z)) continue;
             if (rand(720 + i) < 0.3 && level().getBlockState(at(x, top, z)).is(Blocks.END_STONE)) set(x, top, z, Blocks.SCULK.defaultBlockState());
@@ -1044,7 +892,7 @@ public class FirstWellPiece extends BuildPiece {
     }
 
     /** Clears plants (and anything that isn't ground) for {@code h} blocks over relative (x, top, z). */
-    void clearAbove(int x, int top, int z, int h) {
+    private void clearAbove(int x, int top, int z, int h) {
         for (int y = top + 1; y <= top + h; y++) {
             if (!inClip(x, y, z)) continue;
             BlockState s = level().getBlockState(at(x, y, z));

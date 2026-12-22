@@ -82,11 +82,13 @@ public final class FirstWellGameTests {
         for (BlockPos p : BlockPos.betweenClosed(h.absolutePos(new BlockPos(0, 6, 0)), h.absolutePos(new BlockPos(26, 13, 26))))
             if (!level.getBlockState(p).isAir() && (mast == null || Math.abs(p.getX() - heart.getX() - mast[0]) > 1 || Math.abs(p.getZ() - heart.getZ() - mast[1]) > 1))
                 h.fail("something built tall at " + p + ": " + level.getBlockState(p));
-        // Lived-in ground (2026-12-18): worn footpaths out past the apron, a worked chorus patch and the small markers.
-        int stubs = 0, markers = 0;
+        // Lived-in ground (2026-12-18): worn footpaths out past the apron and the small markers.
+        int markers = 0;
         for (BlockPos p : BlockPos.betweenClosed(h.absolutePos(new BlockPos(0, 0, 0)), h.absolutePos(new BlockPos(26, 5, 26)))) {
             var st = level.getBlockState(p);
-            if (st.is(Blocks.CHORUS_PLANT)) stubs++;
+            // No village (Rowen, 2026-12-22): no crops, no street or door lamps, no slate-tiled roofs.
+            if (st.is(Blocks.CHORUS_PLANT) || st.is(Blocks.SOUL_LANTERN) || st.is(Blocks.LANTERN) || st.is(io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE_TILES.get()))
+                h.fail("a well site has a village's " + st + " at " + p);
             if (st.is(Blocks.END_ROD) || st.is(Blocks.PURPUR_SLAB) || st.is(Blocks.BONE_BLOCK) && !level.getBlockState(p.below()).is(Blocks.PURPUR_PILLAR)) markers++;
         }
         // The paths: every column they cross on open natural ground is trodden, and there are some. (How many lie past the
@@ -96,8 +98,6 @@ public final class FirstWellGameTests {
             h.assertTrue(worn[2] == 0, "the well's paths left " + worn[2] + " of their columns untrodden");
             h.assertTrue(worn[0] >= 3, "the well has " + worn[0] + " worn path blocks (" + worn[1] + " past its apron)");
         }
-        if (EndOverhaulConfig.wellCropPatch()) h.assertTrue(piece.layout().patch() != null && stubs >= 3, "the well's crop patch (at "
-                + (piece.layout().patch() == null ? "none" : piece.layout().patch()[0] + ", " + piece.layout().patch()[1]) + ") has " + stubs + " chorus stubs");
         if (EndOverhaulConfig.wellGroundMarkers() > 0) h.assertTrue(markers >= 1, "the well has no small markers");
         // The Heart learns its starters as its own cairns.
         Cairns.get(level).seed(level, heart);
@@ -135,7 +135,7 @@ public final class FirstWellGameTests {
 
     /**
      * The footpaths, counted on the piece's own path columns ({@link FirstWellPiece#pathCells}) only, so the old-paving
-     * fragments and the crop patch's furrows never count: {paved anywhere, paved past the apron, left untrodden}, where
+     * fragments never count: {paved anywhere, paved past the apron, left untrodden}, where
      * "untrodden" is a path column whose ground (one under the Heart) is still plain open natural End Stone.
      */
     static int[] pathBlocks(GameTestHelper h, FirstWellPiece piece, BlockPos heart) {

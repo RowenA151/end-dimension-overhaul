@@ -20,7 +20,7 @@ public enum PortalKind {
     EYRIE_PORTAL(0xE6D28C),
     /** The First's cold doorway in an Ancient City. */
     COLD_DOORWAY(0x54D8E0),
-    /** A First village's Void Well, the way into the Lattice. */
+    /** A First well's Void Well, the way into the Lattice. */
     VOID_WELL(0x40C8E0);
 
     /** The tint for map mods that colour a marker themselves. */
