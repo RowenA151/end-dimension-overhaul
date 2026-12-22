@@ -706,8 +706,8 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hop", "hatch", "enter_hive", "hurt", "groom", "swell", "puff"));
     }
 
-    /** The clips' own speeds at controller speed 1 (scripts/models/chorus_crawler_anims.py prints them). */
-    private static final double WALK_BPS = 0.49, SCURRY_BPS = 1.88, CLIMB_BPS = 1.01, TURN_DPS = 67;
+    /** The clips' own speeds at controller speed 1 (scripts/models/chorus_crawler.py prints them). */
+    private static final double WALK_BPS = 0.43, SCURRY_BPS = 1.25, CLIMB_BPS = 0.82, TURN_DPS = 68;
     private static final io.github.rowena151.endoverhaul.anim.Anims.Idles IDLES =
             io.github.rowena151.endoverhaul.anim.Anims.idles(MODEL, "idle", "idle_scan", "idle_tap", "idle_settle");
     /** Client side: smoothed body turn (degrees/second, + to the right) and whether it is scurrying (with hysteresis). */

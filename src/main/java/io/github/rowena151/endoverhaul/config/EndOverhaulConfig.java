@@ -591,8 +591,8 @@ public final class EndOverhaulConfig {
         KEEPER_DUNGEON_WELL_CLEARANCE = b.comment("A dungeon's footprint keeps at least this far from a First well's Heart.").defineInRange("wellClearance", 24, 0, 1024);
         KEEPER_DUNGEON_DOMAIN_DISTANCE = b.comment("No dungeon closer than this to the edge of any dragon's domain.").defineInRange("domainDistance", 384, 0, 100000);
         KEEPER_DUNGEON_COVER = b.comment("Blocks of island stone left over the Keeper's hall at least.").defineInRange("cover", 4, 1, 64);
-        KEEPER_DUNGEON_SPAWNER = b.comment("Whether a dungeon has a mob spawner in an alcove off its corridor.").define("spawner", true);
-        KEEPER_DUNGEON_SPAWNER_MOB = b.comment("The mob that spawner makes (an entity id).").define("spawnerMob", "endoverhaul:chainbound_crawler");
+        KEEPER_DUNGEON_SPAWNER = b.comment("Whether a dungeon has a Bound Cocoon (or a mob spawner, see spawnerMob) in an alcove off its corridor.").define("spawner", true);
+        KEEPER_DUNGEON_SPAWNER_MOB = b.comment("An entity id puts a spawner of that mob there; empty hangs a Bound Cocoon, which hatches Chainbound Crawlers.").define("spawnerMob", "");
         b.pop();
         b.pop();
         b.comment("The Threshold Stronghold: the Overworld satellite entrance, and the pillagers camped at it.").push("stronghold");
@@ -2545,7 +2545,7 @@ public final class EndOverhaulConfig {
         try {
             return KEEPER_DUNGEON_SPAWNER_MOB.get();
         } catch (IllegalStateException e) {
-            return "endoverhaul:chainbound_crawler";
+            return "";
         }
     }
     public static int strongholdPillagers() { return safe(STRONGHOLD_PILLAGERS, 4); }

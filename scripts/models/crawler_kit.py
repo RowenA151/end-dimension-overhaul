@@ -24,7 +24,6 @@ PLATE = ramp('6f683f', '968e5c', 'bab27c', 'd6cf9c', 'eae4b8')              # th
 IRON = ramp('22242c', '343742', '4a4e5c', '666b7c', '868c9e')
 EYE = ramp('1c5a44', '2f8f6e', '54c79a', '8df5c8')
 VIOLET_GLOW, PALE_GLOW, EYE_GLOW, CRYSTAL_GLOW = (178, 104, 255, 255), (196, 255, 244, 255), (128, 255, 196, 255), (226, 206, 255, 255)
-SLIT_DARK = hexc('1a0d2a')
 
 
 def _blotches(key):
@@ -76,10 +75,11 @@ def seams(face, x, y, w, h):
 
 
 def slit_face(tones, key, glow, slits):
-    """A face whose glowing slits are the texels in `slits` of its north side."""
+    """A face whose glowing slits are the texels in `slits` of its north side. The skin itself holds
+    the glow's colour there: GeckoLib takes a glow's colour from the skin, and only its shape from the glow mask."""
     on = lambda f, x, y: f == 'north' and (x, y) in slits
     return Skin(tones, key, lift=-0.1, glow_fn=lambda f, x, y, w, h: glow if on(f, x, y) else None,
-                face_fn=lambda f, x, y, w, h: SLIT_DARK if on(f, x, y) else None)
+                face_fn=lambda f, x, y, w, h: glow if on(f, x, y) else None)
 
 
 class Frame:

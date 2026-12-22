@@ -55,6 +55,7 @@ MOBS = {
     'shardmole': None,
     'chorus_moth': None,
     'chorus_crawler': ([E + 'end_wastes'], [E + 'chorus_grove']),
+    'chorus_crawler_full': ([E + 'end_wastes'], [E + 'chorus_grove']),
     'chorus_crawler_nymph': ([E + 'end_wastes'], [E + 'chorus_grove']),
     'seam_crawler': None,
     'chime_crawler': None,

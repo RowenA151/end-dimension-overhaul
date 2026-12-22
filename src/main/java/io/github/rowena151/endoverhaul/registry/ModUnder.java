@@ -65,7 +65,7 @@ public final class ModUnder {
             });
     public static final DeferredBlock<io.github.rowena151.endoverhaul.under.ChimeNestBlock> CHIME_NEST = BLOCKS.register("chime_nest",
             () -> new io.github.rowena151.endoverhaul.under.ChimeNestBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(0.8F)
-                    .sound(net.minecraft.world.level.block.SoundType.FROGSPAWN).randomTicks()));
+                    .sound(net.minecraft.world.level.block.SoundType.FROGSPAWN).noOcclusion().randomTicks()));
     public static final DeferredItem<BlockItem> CHIME_NEST_ITEM = ITEMS.register("chime_nest", () -> new TooltipBlockItem(CHIME_NEST.get(), new Item.Properties()));
     public static final DeferredHolder<Feature<?>, io.github.rowena151.endoverhaul.under.CrystalHollowFeature> CRYSTAL_HOLLOW = FEATURES.register("crystal_hollow",
             io.github.rowena151.endoverhaul.under.CrystalHollowFeature::new);

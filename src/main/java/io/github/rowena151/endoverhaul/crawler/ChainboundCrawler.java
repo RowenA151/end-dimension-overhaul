@@ -54,6 +54,12 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
         goalSelector.addGoal(3, new LashGoal(this));
     }
 
+    /** Light neither draws nor bars it, so it may also spawn where it is lit (its cocoon and the dungeon's waves). */
+    @Override
+    public float getWalkTargetValue(net.minecraft.core.BlockPos pos, net.minecraft.world.level.LevelReader level) {
+        return 0.0F;
+    }
+
     /** Ticks its front is still open: from the start of its wind-up until {@code exposedTicks} after it. */
     private int exposed;
 

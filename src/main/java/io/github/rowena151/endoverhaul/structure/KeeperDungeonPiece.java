@@ -53,8 +53,8 @@ public class KeeperDungeonPiece extends RuinBuild {
     public static final int CEILING = 10;
     /** The Keeper's post (piece-local). */
     public static final BlockPos POST = new BlockPos(11, 1, 23);
-    /** The vault (piece-local) and the spawner. */
-    public static final BlockPos VAULT = new BlockPos(11, 1, 38), SPAWNER = new BlockPos(15, 1, 9);
+    /** The vault (piece-local), the Bound Cocoon hanging in the alcove, and the spawner a config may put there instead. */
+    public static final BlockPos VAULT = new BlockPos(11, 1, 38), COCOON = new BlockPos(15, 2, 9), SPAWNER = COCOON.below();
     /** The Shellwards' posts (piece-local), in the order they are filled: either side of the way in, then either side of the
      *  reward room's door. A post by the hall's fallen corner is skipped (its rubble is there), so at most three are used. */
     public static final BlockPos[] WARD_POSTS = {new BlockPos(8, 1, 17), new BlockPos(14, 1, 17), new BlockPos(8, 1, 29), new BlockPos(14, 1, 29)};
@@ -70,7 +70,7 @@ public class KeeperDungeonPiece extends RuinBuild {
     private static final List<BoundingBox> INTERIORS = List.of(
             new BoundingBox(10, 1, 1, 12, 400, 3), // the shaft
             new BoundingBox(10, 1, 4, 12, 4, 14), // the corridor and its door from the shaft
-            new BoundingBox(13, 1, 8, 15, 3, 10), // the spawner alcove
+            new BoundingBox(13, 1, 8, 15, 3, 10), // the cocoon's alcove
             new BoundingBox(2, 1, 15, 20, 9, 30), // the hall and its door
             new BoundingBox(10, 1, 31, 12, 3, 31), // the reward room's door
             new BoundingBox(7, 1, 32, 15, 6, 38)); // the reward room
@@ -238,7 +238,7 @@ public class KeeperDungeonPiece extends RuinBuild {
         mural(9, 3, 13, Direction.WEST, murals + 3, 3, 3);
     }
 
-    /** The spawner's alcove off the corridor's east side, kept dark. */
+    /** The cocoon's alcove off the corridor's east side, kept dark. */
     private void alcove() {
         for (int x = 13; x <= 16; x++)
             for (int z = 7; z <= 11; z++)
@@ -255,7 +255,15 @@ public class KeeperDungeonPiece extends RuinBuild {
                     set(x, y, z, edge ? (y == 0 ? OBSIDIAN : wall(x, y, z)) : AIR);
                 }
         set(SPAWNER.getX(), 0, SPAWNER.getZ(), ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
-        if (!EndOverhaulConfig.keeperDungeonSpawner() || !inClip(SPAWNER.getX(), SPAWNER.getY(), SPAWNER.getZ())) return;
+        if (!EndOverhaulConfig.keeperDungeonSpawner()) return;
+        if (EndOverhaulConfig.keeperDungeonSpawnerMob().isBlank()) {
+            set(COCOON.getX(), COCOON.getY() + 1, COCOON.getZ(), CHAIN);
+            set(COCOON.getX(), COCOON.getY(), COCOON.getZ(), ModKeeperCompanions.BOUND_COCOON.get().defaultBlockState());
+            if (inClip(COCOON.getX(), COCOON.getY(), COCOON.getZ()))
+                level().scheduleTick(at(COCOON.getX(), COCOON.getY(), COCOON.getZ()), ModKeeperCompanions.BOUND_COCOON.get(), 40);
+            return;
+        }
+        if (!inClip(SPAWNER.getX(), SPAWNER.getY(), SPAWNER.getZ())) return;
         var type = BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.tryParse(EndOverhaulConfig.keeperDungeonSpawnerMob()));
         if (type.isEmpty()) return;
         BlockPos p = at(SPAWNER.getX(), SPAWNER.getY(), SPAWNER.getZ());

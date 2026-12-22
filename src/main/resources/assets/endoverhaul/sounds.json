@@ -1092,6 +1092,26 @@
     ],
     "subtitle": "subtitles.endoverhaul.entity.chainbound_crawler.clank"
   },
+  "block.bound_cocoon.stir": {
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.hit",
+        "type": "event",
+        "pitch": 0.5
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.block.bound_cocoon.stir"
+  },
+  "block.bound_cocoon.open": {
+    "sounds": [
+      {
+        "name": "minecraft:block.sniffer_egg.hatch",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.block.bound_cocoon.open"
+  },
   "entity.chorus_crawler.swell": {
     "sounds": [
       {

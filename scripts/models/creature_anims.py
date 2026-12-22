@@ -47,7 +47,7 @@ def humanoid_look(L, e, yaw=40.0, period=None):
 
 
 # ------------------------------------------------------------------ Lith, Seam Crawler
-# Lith: scripts/models/lith_anims.py. Seam Crawler: scripts/models/seam_crawler_anims.py
+# Lith: scripts/models/lith_anims.py. Seam Crawler: scripts/models/seam_crawler.py
 
 
 # ------------------------------------------------------------------ Cluster Dragon

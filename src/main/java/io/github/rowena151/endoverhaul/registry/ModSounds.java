@@ -183,6 +183,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CHIME_CRAWLER_BURST = reg("entity.chime_crawler.burst");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHAINBOUND_WINDUP = reg("entity.chainbound_crawler.windup");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHAINBOUND_CLANK = reg("entity.chainbound_crawler.clank");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BOUND_COCOON_STIR = reg("block.bound_cocoon.stir");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BOUND_COCOON_OPEN = reg("block.bound_cocoon.open");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_CRAWLER_SWELL = reg("entity.chorus_crawler.swell");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_CRAWLER_PUFF = reg("entity.chorus_crawler.puff");
 

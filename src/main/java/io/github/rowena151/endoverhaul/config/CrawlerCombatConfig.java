@@ -13,7 +13,7 @@ public final class CrawlerCombatConfig {
 
     private static ModConfigSpec.IntValue POUNCE_WINDUP, POUNCE_LOCK, POUNCE_COOLDOWN, POUNCE_MISS, POUNCE_SLOW, POUNCE_SLOW_LEVEL, RETREAT, RETREAT_RANGE,
             DROP_WARN, BURST_WINDUP, BURST_COOLDOWN, BURST_STAGGER, BURST_ECHO_MAX, BITERS, DEFLECT_EXPOSED, PUFF_SWELL, PUFF_COOLDOWN, PUFF_DELAY,
-            PUFF_BLINK, PUFF_BLINK_DROP;
+            PUFF_BLINK, PUFF_BLINK_DROP, COCOON_RANGE, COCOON_CAP, COCOON_STIR, COCOON_REST_MIN, COCOON_REST_MAX;
     private static ModConfigSpec.DoubleValue POUNCE_MIN, POUNCE_MAX, POUNCE_LIFT, BURST_TRIGGER, BURST_RADIUS, BURST_DAMAGE, BURST_ECHO, BURST_KNOCKBACK,
             BURST_BREAK, CIRCLE_RADIUS, DEFLECT_ARC, PUFF_RADIUS, PUFF_COLONY;
 
@@ -54,6 +54,11 @@ public final class CrawlerCombatConfig {
         b.comment("Chainbound Crawler, the shield: arrows from the front glance off its plates, except while it rears to lash its chain.").push("chainbound");
         DEFLECT_ARC = b.comment("Width in degrees of the arc in front of it that projectiles glance off (0: none).").defineInRange("deflectArc", 140.0, 0.0, 360.0);
         DEFLECT_EXPOSED = b.comment("Ticks after its wind-up ends that its front stays open.").defineInRange("exposedTicks", 14, 0, 200);
+        COCOON_RANGE = b.comment("A Bound Cocoon hatches while a player is this near, blocks, and counts the Chainbound Crawlers within it.").defineInRange("cocoonRange", 16, 1, 128);
+        COCOON_CAP = b.comment("It hatches no more while this many are about.").defineInRange("cocoonCap", 4, 0, 64);
+        COCOON_STIR = b.comment("Ticks it stirs, its seams glowing wide, before one comes out.").defineInRange("cocoonStir", 40, 1, 1200);
+        COCOON_REST_MIN = b.comment("Fewest ticks it rests after hatching one...").defineInRange("cocoonRestMin", 300, 1, 72000);
+        COCOON_REST_MAX = b.comment("...and most.").defineInRange("cocoonRestMax", 700, 1, 72000);
         b.pop();
         b.comment("Chorus Crawler, the colony: it never attacks. Hurt one and it and those near it swell, then puff: whoever is close is blinked a few",
                 "blocks away, as by a Chorus Fruit, unhurt.").push("chorus");
@@ -110,6 +115,11 @@ public final class CrawlerCombatConfig {
     public static int burstStagger() { return i(BURST_STAGGER, 60); }
     public static double deflectArc() { return d(DEFLECT_ARC, 140.0); }
     public static int exposedTicks() { return i(DEFLECT_EXPOSED, 14); }
+    public static int cocoonRange() { return i(COCOON_RANGE, 16); }
+    public static int cocoonCap() { return i(COCOON_CAP, 4); }
+    public static int cocoonStir() { return i(COCOON_STIR, 40); }
+    public static int cocoonRestMin() { return i(COCOON_REST_MIN, 300); }
+    public static int cocoonRestMax() { return i(COCOON_REST_MAX, 700); }
     public static double puffRadius() { return d(PUFF_RADIUS, 2.5); }
     public static int puffSwell() { return i(PUFF_SWELL, 20); }
     public static int puffColonyDelay() { return i(PUFF_DELAY, 14); }
