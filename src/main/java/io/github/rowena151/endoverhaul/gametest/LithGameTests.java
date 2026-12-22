@@ -267,11 +267,16 @@ public class LithGameTests {
     }
 
     /** Dragon's Breath on a Mooring outside the End: a small Lith on a lane to the other one, that breath makes grow and a brush cleans once. */
-    @GameTest(template = "empty5", batch = "lith_mooring_far")
+    @BeforeBatch(batch = "lith_mooring_grown")
+    public static void clearLeftoverLanesForTheGrown(ServerLevel level) {
+        clearLeftoverLanes(level);
+    }
+
+    @GameTest(template = "empty5", batch = "lith_mooring_grown")
     public static void dragonsBreathOnAMooringGrowsALithToTheNextOne(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         LithLanes lanes = LithLanes.get(level);
-        var m = h.absolutePos(new net.minecraft.core.BlockPos(2, 14, 40)); // clear of the other tests of the batch
+        var m = h.absolutePos(new net.minecraft.core.BlockPos(2, 14, 2)); // over its own plot: only there are the chunks sure to stay loaded, and the Lith found by its id
         var far = m.offset(28, 2, 0);
         mooringAt(level, m, true);
         ServerPlayer p = survivor(h), q = survivor(h), r = survivor(h);
