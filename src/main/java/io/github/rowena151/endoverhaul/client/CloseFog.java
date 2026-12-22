@@ -134,6 +134,7 @@ public final class CloseFog {
         s.safeGetUniform("AirColor").set(fog[0], fog[1], fog[2]);
         s.safeGetUniform("AirFog").set(planes.start(), planes.end());
         s.safeGetUniform("Amount").set(amount, sky);
+        s.safeGetUniform("Water").set(e.getCamera().getFluidInCamera() == FogType.WATER ? 1F : 0F);
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();

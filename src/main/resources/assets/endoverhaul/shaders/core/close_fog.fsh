@@ -9,6 +9,8 @@ uniform vec3 AirColor;
 uniform vec2 AirFog;              // the fog's start and end
 uniform vec2 Amount;              // how much of it shows: over the land, over the sky
 
+uniform float Water;               // 1 with the eyes under water
+
 in vec2 texCoord;
 
 out vec4 fragColor;
@@ -20,6 +22,12 @@ void main() {
     float depth = texture(DepthSampler, texCoord).r;
     // motes and other lights that float before the sky leave no depth: what shines brighter than any sky stays
     float light = smoothstep(0.72, 0.92, max(c.r, max(c.g, c.b)));
+    vec3 hazed = AirColor * min(1.0, dot(c, LUMA) / max(dot(AirColor, LUMA), 0.001));
+    if (Water > 0.5) {
+        // the pack's water has its own fog, and looks through its own faces: only its colour becomes the End's, evenly
+        fragColor = vec4(mix(c, hazed, Amount.y * 0.85 * (1.0 - light)), 1.0);
+        return;
+    }
     if (depth >= 0.9999999) {
         fragColor = vec4(AirColor, Amount.y * (1.0 - light));
         return;
@@ -28,7 +36,6 @@ void main() {
     vec3 at = p.xyz / p.w;
     float dist = max(length(at.xz), abs(at.y)); // as the game's own terrain fog
     // the pack has hazed far rock with its own sky's colour (purple, brown): the haze takes our air's colour, no brighter than it
-    vec3 hazed = AirColor * min(1.0, dot(c, LUMA) / max(dot(AirColor, LUMA), 0.001));
     c = mix(c, hazed, Amount.y * (1.0 - light) * smoothstep(0.05, 0.45, dist / AirFog.y));
     fragColor = vec4(mix(c, AirColor, Amount.x * clamp((dist - AirFog.x) / (AirFog.y - AirFog.x), 0.0, 1.0)), 1.0);
 }
