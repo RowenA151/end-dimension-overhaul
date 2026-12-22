@@ -51,6 +51,11 @@ public final class EndOverhaulClient {
             }
 
             @Override
+            public ResourceLocation getRenderOverlayTexture(net.minecraft.client.Minecraft mc) {
+                return ResourceLocation.withDefaultNamespace("textures/misc/underwater.png");
+            }
+
+            @Override
             public int getTintColor() {
                 return 0xE02A0E4A;
             }
@@ -202,6 +207,7 @@ public final class EndOverhaulClient {
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.LIFE_MOTE.get(), sprites -> new LifeParticle.Provider(sprites, true));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.THERMAL_SMOKE.get(), ThermalSmokeParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.TEAR_DRIP.get(), TearDripParticle.Provider::new);
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.SKY_BUBBLE.get(), SkyBubbleParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.SWARM_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, true));
         // All dragon's breath is abyss cyan (one colour rule, Dec 21): the dragon's attacks, and vanilla's own breath
         // particle wherever it shows (lingering clouds, fireball pools, the breath in the air). Only its colour changes
@@ -277,6 +283,7 @@ public final class EndOverhaulClient {
         // and the dome wall must draw over them.
         FarLand.register(); // docs/14: Distant Horizons' far land hides and is hidden by what follows
         PackPass.register();
+        TearsView.register(); // eyes under Void Tears; before CloseFog, which keeps its fog under packs
         CloseFog.register(); // docs/14: our own fogs, kept under Distant Horizons and shader packs
         VoidSurface.register();
         WaterSheen.register(); // after VoidSurface: the water hangs over it
