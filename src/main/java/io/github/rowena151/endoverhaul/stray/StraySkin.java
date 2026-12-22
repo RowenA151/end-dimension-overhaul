@@ -12,24 +12,27 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** What a doorway and its hall are built of: the cave they strayed into shows in both. */
 public enum StraySkin {
-    GROTTO(UnderBiomes.WEEPING_GROTTO, ModGround.VOID_SLATE_TILES, ModGround.POLISHED_VOID_SLATE, ModGround.COBBLED_VOID_SLATE, () -> Blocks.END_STONE,
+    GROTTO(UnderBiomes.WEEPING_GROTTO, StrayGround.Lie.BASINS, ModGround.VOID_SLATE_TILES, ModGround.POLISHED_VOID_SLATE, ModGround.COBBLED_VOID_SLATE, () -> Blocks.END_STONE,
             ModUnder.WEEPING_STONE, ModGround.VOID_SLATE_BRICKS, ModGround.VOID_SLATE_BRICK_WALL, ModTearPond.PALE_FROGLIGHT),
-    CRYSTAL(UnderBiomes.CRYSTAL_HOLLOW, () -> Blocks.END_STONE_BRICKS, () -> Blocks.CALCITE, ModEndStone.CRACKED_END_STONE_BRICKS, () -> Blocks.END_STONE,
+    CRYSTAL(UnderBiomes.CRYSTAL_HOLLOW, StrayGround.Lie.PLATES, () -> Blocks.END_STONE_BRICKS, () -> Blocks.CALCITE, ModEndStone.CRACKED_END_STONE_BRICKS, () -> Blocks.END_STONE,
             () -> Blocks.AMETHYST_BLOCK, () -> Blocks.END_STONE_BRICKS, () -> Blocks.END_STONE_BRICK_WALL, ModTearPond.VIOLET_FROGLIGHT),
-    LANTERN(UnderBiomes.LANTERN_HOLLOW, () -> Blocks.END_STONE_BRICKS, ModEndStone.CHISELED_END_STONE_BRICKS, ModEndStone.MOSSY_END_STONE_BRICKS, () -> Blocks.END_STONE,
+    LANTERN(UnderBiomes.LANTERN_HOLLOW, StrayGround.Lie.ROOT, () -> Blocks.END_STONE_BRICKS, ModEndStone.CHISELED_END_STONE_BRICKS, ModEndStone.MOSSY_END_STONE_BRICKS, () -> Blocks.END_STONE,
             ModGround.CHORUS_LOAM, ModEndStone.MOSSY_END_STONE_BRICKS, ModEndStone.MOSSY_END_STONE_BRICK_WALL, ModTearPond.VIOLET_FROGLIGHT),
-    HEART(UnderBiomes.HEART_HOLLOW, () -> Blocks.PURPUR_BLOCK, ModGround.VOID_SLATE_TILES, ModEndStone.CRACKED_END_STONE_BRICKS, () -> Blocks.END_STONE,
+    HEART(UnderBiomes.HEART_HOLLOW, StrayGround.Lie.CHAMBERS, () -> Blocks.PURPUR_BLOCK, ModGround.VOID_SLATE_TILES, ModEndStone.CRACKED_END_STONE_BRICKS, () -> Blocks.END_STONE,
             ModGround.VOID_SLATE, () -> Blocks.PURPUR_PILLAR, () -> Blocks.END_STONE_BRICK_WALL, ModTearPond.VIOLET_FROGLIGHT),
-    BREACH(UnderBiomes.DEEP_BREACH, ModGround.VOID_SLATE_BRICKS, ModGround.VOID_SLATE_TILES, ModGround.COBBLED_VOID_SLATE, ModGround.VOID_SLATE,
+    BREACH(UnderBiomes.DEEP_BREACH, StrayGround.Lie.TEAR, ModGround.VOID_SLATE_BRICKS, ModGround.VOID_SLATE_TILES, ModGround.COBBLED_VOID_SLATE, ModGround.VOID_SLATE,
             () -> Blocks.SCULK, ModGround.POLISHED_VOID_SLATE, ModGround.POLISHED_VOID_SLATE_WALL, ModTearPond.TEAL_FROGLIGHT);
 
     /** The cave biome's id. */
     public final String biome;
+    /** How its arena's floor lies. */
+    public final StrayGround.Lie lie;
     private final Supplier<? extends Block> floor, accent, worn, rock, vein, pillar, wall, lamp;
 
-    StraySkin(String biome, Supplier<? extends Block> floor, Supplier<? extends Block> accent, Supplier<? extends Block> worn, Supplier<? extends Block> rock,
+    StraySkin(String biome, StrayGround.Lie lie, Supplier<? extends Block> floor, Supplier<? extends Block> accent, Supplier<? extends Block> worn, Supplier<? extends Block> rock,
             Supplier<? extends Block> vein, Supplier<? extends Block> pillar, Supplier<? extends Block> wall, Supplier<? extends Block> lamp) {
         this.biome = biome;
+        this.lie = lie;
         this.floor = floor;
         this.accent = accent;
         this.worn = worn;

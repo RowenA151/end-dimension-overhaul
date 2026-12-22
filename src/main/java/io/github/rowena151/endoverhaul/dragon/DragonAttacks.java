@@ -282,6 +282,9 @@ public final class DragonAttacks {
         }
         long now = gameTime;
         watchKills(level, now);
+        // someone up its towers is no peace, however long they take to reach a crystal: it would calm down and rest under them
+        if (now % 20 == 0 && !d.isWild() && !d.calm() && d.crystalsAlive() > 0
+                && level.players().stream().anyMatch(p -> p.isAlive() && !p.isSpectator() && d.fighters().has(p.getUUID()) && tower(level, p) != null)) d.provoke();
         if (busy()) {
             if (!stillOn()) end(false);
             else if (beat != Beat.NONE) beat(level);
@@ -292,6 +295,18 @@ public final class DragonAttacks {
         if (vanilla == null && directs() && vanillaFlying()) { // one vanilla began of itself (off its perch) counts as its own
             vanilla = flying.getPhase() == EnderDragonPhase.STRAFE_PLAYER ? Attack.BREATH_STRAFE : Attack.LANE_CHARGE;
             vanillaAt = now;
+        }
+        if (fallen == null && climberUp(level, now)) { // up a tower only for a moment: it breaks off its strafe, or its rest, to sweep them off
+            if (vanilla == Attack.BREATH_STRAFE && vanillaFlying()) {
+                d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+                vanilla = null;
+                vanillaCut = false;
+            }
+            if (vanilla == null && canStart()) {
+                List<ServerPlayer> up = targets(level);
+                ServerPlayer p = aim(level, Attack.TOWER_SWEEP, up);
+                if (p != null && start(level, Attack.TOWER_SWEEP, p, up)) return;
+            }
         }
         if (vanilla != null) {
             if (d.isWindingUp()) vanillaAt = now; // its time in the air counts from the wind-up's end
@@ -473,10 +488,22 @@ public final class DragonAttacks {
                 && victim.distanceTo(d) <= RANGE.get();
     }
 
+    /** Whether someone it could sweep off a tower is up one, in the phase that has the sweep (looked at every few ticks). */
+    private boolean climberUp(ServerLevel level, long now) {
+        return now % 5 == 0 && rank == Phase.TOWER_WATCH.ordinal() && !d.isWild() && directs() && !d.calm() && d.fightPhase() == Phase.TOWER_WATCH
+                && ready(Attack.TOWER_SWEEP, now) && targets(level).stream().anyMatch(p -> sweepable(level, p));
+    }
+
+    /** Whether {@code p} is up a tower it can be at by the time its tail comes round. */
+    private boolean sweepable(ServerLevel level, ServerPlayer p) {
+        EndCrystal c = tower(level, p);
+        return c != null && flatDist(d.position(), c.position()) <= SWEEP_T_STANDOFF.get() + APPROACH_SPEED.get() * telegraph(SWEEP_T_TELE.i());
+    }
+
     private boolean suits(ServerLevel level, Attack x, List<ServerPlayer> targets) {
         return switch (x) {
             case GROUNDING_CHAIN -> targets.stream().anyMatch(p -> chainable(level, p));
-            case TOWER_SWEEP -> targets.stream().anyMatch(p -> tower(level, p) != null);
+            case TOWER_SWEEP -> targets.stream().anyMatch(p -> sweepable(level, p));
             case LAST_BREATH -> d.getHealth() / Math.max(1.0F, d.getMaxHealth()) <= LB_FIRST.get();
             default -> !DragonFightPlan.grounded(x) || targets.stream().anyMatch(p -> !flier(level, p));
         };
@@ -487,7 +514,7 @@ public final class DragonAttacks {
         List<ServerPlayer> c = new ArrayList<>();
         for (ServerPlayer p : targets) {
             if (x == Attack.GROUNDING_CHAIN && !chainable(level, p) || x != null && DragonFightPlan.grounded(x) && flier(level, p)) continue;
-            if (x == Attack.TOWER_SWEEP && tower(level, p) == null) continue;
+            if (x == Attack.TOWER_SWEEP && !sweepable(level, p)) continue;
             c.add(p);
         }
         if (chosen != null && c.contains(chosen)) return chosen;
@@ -600,6 +627,10 @@ public final class DragonAttacks {
                 if (c == null) return false;
                 tele = telegraph(SWEEP_T_TELE.i());
                 spot = new Vec3(c.getX(), p.getY() + 1.0, c.getZ()); // the band's centre, on the tower's axis
+                sweepLow = spot.y;
+                sweepTop = Math.max(spot.y, c.getY() + 1.0);
+                climberY = p.getY();
+                climbing = 0;
                 Vec3 out = flat(d.position().subtract(spot));
                 hold(spot.add(out.scale(SWEEP_T_STANDOFF.get())), APPROACH_SPEED.get());
                 look = spot;
@@ -937,9 +968,26 @@ public final class DragonAttacks {
         if (t >= tele + (orbs.size() - 1) * spacing + 10) end(true);
     }
 
+    /** The lowest and highest the Tower Sweep may aim; where its climber was last tick and how fast they rise, eased. */
+    private double sweepLow, sweepTop, climberY, climbing;
+
+    /** Someone on their way up is followed until the wind-up's last ticks: one a lift carries is led, one who climbs or stands is not. */
+    private void followClimber() {
+        ServerPlayer p = victim;
+        if (p == null || !p.isAlive() || p.level() != d.level()) return;
+        if (t <= 1) climberY = p.getY(); // the wind-up begins once it hangs in place, a while after it set out
+        climbing += (p.getY() - climberY - climbing) * 0.2;
+        climberY = p.getY();
+        double lead = climbing > 0.1 && io.github.rowena151.endoverhaul.gravity.Upfall.carried(p) ? climbing * (tele - t) : 0;
+        spot = new Vec3(spot.x, Math.max(sweepLow, Math.min(p.getY() + 1.0 + lead, sweepTop)), spot.z);
+        look = spot;
+        if (drive != null) drive = new Vec3(drive.x, spot.y, drive.z);
+    }
+
     private void towerSweep(ServerLevel level) {
         double band = SWEEP_T_BAND.get(), reach = SWEEP_T_REACH.get();
         if (t < tele) {
+            if (tele - t > SWEEP_T_LOCK.i()) followClimber();
             // the wind off its wings already scours the tower where its tail will pass
             if (t % 2 == 0) Stir.scour(level, spot, reach, band, 0.4 + t / (double) tele);
         } else if (t == tele) {

@@ -179,10 +179,13 @@ public class Reedlance extends WaterKin {
         return true;
     }
 
-    /** Down in one: the fish is gone, with nothing left over to drift into the void. */
+    /** Down in one: the fish is gone, with nothing left over to drift into the void. One that somebody keeps fishes for them. */
     private void swallow(ServerLevel level) {
         Vec3 at = prey.getBoundingBox().getCenter();
-        prey.discard();
+        if (kept() && io.github.rowena151.endoverhaul.config.MobUsesConfig.fisher()) { // somebody's: it leaves the catch, and that floats up
+            prey.invulnerableTime = 0;
+            prey.hurt(damageSources().mobAttack(this), Float.MAX_VALUE);
+        } else prey.discard();
         prey = null;
         hungryAt = tickCount + WaterKinConfig.hungerTicks() / 2 + random.nextInt(WaterKinConfig.hungerTicks());
         triggerAnim(Anims.ACTION, "gape");

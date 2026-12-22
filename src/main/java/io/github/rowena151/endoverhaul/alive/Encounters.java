@@ -61,6 +61,10 @@ public final class Encounters {
                 new Row("orbs", ModPrey.CHORUS_MOTH.get(), ModGrazers.BREATH_GRAZER.get(), 14, 500, (a, b) -> !((ChorusMoth) a).resting(), Encounters::circle),
                 new Row("brew", ModPrey.CHORUS_MOTH.get(), ModBrewer.END_BREWER.get(), 12, 200, (a, b) -> !((ChorusMoth) a).resting() && ((EndBrewer) b).state() == EndBrewer.BREWING, Encounters::circle),
                 new Row("creep", ModCrawlers.CHORUS_CRAWLER.get(), ModPrey.CHORUS_MOTH.get(), 9, 300, (a, b) -> ((ChorusMoth) b).resting() && Math.abs(b.getY() - a.getY()) < 3, Encounters::creep),
+                // in the Overworld, where somebody has brought one
+                new Row("nose", EntityType.FOX, ModPrey.SCUTTER.get(), 12, 200, (a, b) -> !b.isBaby() && !a.isSleeping(), Encounters::nose),
+                new Row("stalk", EntityType.CAT, ModPrey.CHORUS_MOTH.get(), 10, 120, (a, b) -> !((net.minecraft.world.entity.animal.Cat) a).isInSittingPose() && ((ChorusMoth) b).resting() && Math.abs(b.getY() - a.getY()) < 3, Encounters::creep),
+                new Row("race", EntityType.DOLPHIN, io.github.rowena151.endoverhaul.registry.ModWaterKin.TIDERAY.get(), 14, 200, (a, b) -> a.isInWater() && b.isInWater(), Encounters::race),
                 // seldom met
                 new Row("vault", ModVaulters.VAULTER.get(), ModGrazers.BREATH_GRAZER.get(), 14, 160, (a, b) -> !a.isBaby() && !((Vaulter) a).isTame() && b.getY() - a.getY() < 3, Encounters::vault),
                 new Row("pounce", ModVaulters.VAULTER.get(), ModTearPond.TEAR_CUBE.get(), 10, 80, (a, b) -> a.isBaby() && ((TearCube) b).getSize() == 1, Encounters::pounce),
@@ -160,6 +164,10 @@ public final class Encounters {
         public void stop() {
             other = null;
             mob.getNavigation().stop();
+            if (mob instanceof net.minecraft.world.entity.animal.Fox f) {
+                f.setIsCrouching(false);
+                f.setIsInterested(false);
+            }
             ready = mob.tickCount + MobLifeConfig.encounterCooldown() / 2 + mob.getRandom().nextInt(MobLifeConfig.encounterCooldown() + 1);
         }
     }
@@ -280,6 +288,52 @@ public final class Encounters {
         if (g.there++ == 40) me.playAmbientSound();
         me.getLookControl().setLookAt(o, 10, 40);
         return g.there < 320;
+    }
+
+    /** A Fox steals up on a Scutter, which rolls up; it noses the ball, listens to it with its head on one side, and trots off. */
+    private static boolean nose(Meet g, PathfinderMob me, LivingEntity o, int t) {
+        var fox = (net.minecraft.world.entity.animal.Fox) me;
+        var ball = (io.github.rowena151.endoverhaul.prey.Scutter) o;
+        if (g.there == 0) {
+            boolean near = o.distanceToSqr(me) < 16;
+            fox.setIsCrouching(near);
+            if (near && !ball.curled()) ball.curl(120);
+            if (!reach(me, o, 0.6, near ? 0.6 : 1.0, t)) {
+                if (near && me.getNavigation().isDone()) me.getMoveControl().setWantedPosition(o.getX(), o.getY(), o.getZ(), 0.6); // a path ends a block short
+                return t < 300;
+            }
+        }
+        int n = g.there++;
+        me.getLookControl().setLookAt(o, 30, 40);
+        if (n == 0) fox.setIsCrouching(false);
+        if (n == 10) fox.setIsInterested(true);
+        if (n == 70) fox.setIsInterested(false);
+        if (n < 90) return true;
+        if (n == 90) {
+            Vec3 off = me.position().subtract(o.position()).multiply(1, 0, 1).normalize().scale(9).add(me.position());
+            me.getNavigation().moveTo(off.x, off.y, off.z, 1.0);
+        }
+        return n < 170 && !me.getNavigation().isDone();
+    }
+
+    /** A Dolphin finds something that tows it: it runs ahead of a Tideray and back round behind it, chattering, and leaps when it has had enough. */
+    private static boolean race(Meet g, PathfinderMob me, LivingEntity o, int t) {
+        if (!me.isInWater() || !o.isInWater()) return false;
+        if (t % 8 == 0) {
+            Vec3 way = Vec3.directionFromRotation(0, o.getYRot()), side = new Vec3(-way.z, 0, way.x);
+            double ahead = 3.5 * Mth.sin(t * 0.05F), out = 2.2 * Mth.cos(t * 0.05F);
+            Vec3 at = o.position().add(way.scale(ahead)).add(side.scale(out));
+            me.getNavigation().moveTo(at.x, at.y + 0.3, at.z, 1.5);
+        }
+        if (t % 90 == 30) me.playSound(net.minecraft.sounds.SoundEvents.DOLPHIN_PLAY, 1.0F, 1.0F);
+        if (t < 300) return true;
+        // under the open surface, one leap to finish on
+        if (me.level().getFluidState(me.blockPosition().above(2)).isEmpty() && me.level().getBlockState(me.blockPosition().above(2)).isAir()) {
+            Vec3 way = me.getLookAngle();
+            me.setDeltaMovement(way.x * 0.4, 0.7, way.z * 0.4);
+            me.playSound(net.minecraft.sounds.SoundEvents.DOLPHIN_JUMP, 1.0F, 1.0F);
+        }
+        return false;
     }
 
     /** It has seen that bone walk. It taps it, listens, taps it again; nothing stirs in there, and it gives up. */

@@ -245,6 +245,12 @@ def write(model, clips):
         text = f.read()
     data = json.loads(text)
     anims = data["animations"]
+    import lie_down  # it reads models through animcheck, which reads clips through here
+    if "death" in clips and model in lie_down.TRUNK:
+        lie_down.lie_down(model, clips["death"])
+    if model in lie_down.LOOSE:
+        for c in clips.values():
+            lie_down.keep_up(model, c)
     for name, c in clips.items():
         anims["animation.%s.%s" % (model, name)] = c
     # One clip per line, each compact: the files stay small and a diff still shows which clips changed.

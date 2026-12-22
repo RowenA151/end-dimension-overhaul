@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.stray;
 
+import io.github.rowena151.endoverhaul.config.StrayHallConfig;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.dungeon.TrialVaultBlock;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
@@ -55,7 +56,7 @@ final class StrayHallBuilder {
         }
     }
 
-    private static double hash(long seed, int x, int y, int z) {
+    static double hash(long seed, int x, int y, int z) {
         long h = seed ^ x * 0x9E3779B97F4A7C15L ^ y * 0xC2B2AE3D27D4EB4FL ^ z * 0x165667B19E3779F9L;
         h = (h ^ (h >>> 33)) * 0xFF51AFD7ED558CCDL;
         h = (h ^ (h >>> 33)) * 0xC4CEB9FE1A85EC53L;
@@ -63,7 +64,7 @@ final class StrayHallBuilder {
     }
 
     /** Smooth noise in 0..1 with features about {@code scale} blocks wide. */
-    private static double patch(long seed, double x, double y, double z, double scale) {
+    static double patch(long seed, double x, double y, double z, double scale) {
         double fx = x / scale, fy = y / scale, fz = z / scale;
         int ix = (int) Math.floor(fx), iy = (int) Math.floor(fy), iz = (int) Math.floor(fz);
         double u = fade(fx - ix), v = fade(fy - iy), w = fade(fz - iz), out = 0;
@@ -90,18 +91,20 @@ final class StrayHallBuilder {
                 // the floor: paved, a ring and spokes of the accent, crumbling to worn stone and bare rock at the edge
                 boolean ring = Math.abs(d - r.r() * 0.55) < 0.55, plate = arena ? d < 1.6 : d < 1.2;
                 double wear = patch(seed + 5, x, 0, z, 4) - in * 0.55;
+                int lie = arena ? StrayGround.at(skin.lie, x, z, r.r(), StrayHallConfig.relief(), seed) : 0;
                 BlockState top = plate || ring && wear < 0.45 ? skin.accent() : wear > 0.55 ? skin.rock() : wear > 0.32 ? skin.worn()
                         : patch(seed + 9, x, 0, z, 5) > 0.72 ? skin.vein() : skin.floor();
-                level.setBlock(m.setWithOffset(c, x, 0, z), top, QUIET);
+                level.setBlock(m.setWithOffset(c, x, lie, z), top, QUIET);
                 // the rock torn out with it: a hanging root of stone, longest under the middle, in ragged fingers
                 int deep = (int) Math.round(1 + Math.pow(in, 0.7) * r.r() * 0.85 * (0.55 + 0.9 * patch(seed + 13, x, 0, z, 3)) + hash(seed, x, 3, z) * 1.6);
-                for (int y = 1; y <= deep; y++)
+                for (int y = 1 - lie; y <= Math.max(deep, 2 - lie); y++)
                     level.setBlock(m.setWithOffset(c, x, -y, z), patch(seed + 17, x, y, z, 4) > 0.68 ? skin.vein() : skin.rock(), QUIET);
             }
         // lamps let into the ring, between the pillars and the middle: the dark here is whole
         for (int i = 0; i < (arena ? 8 : 4); i++) {
             double t = arena ? (i + 0.5) * Math.PI / 4 : (i + 0.5) * Math.PI / 2, d = r.r() * 0.55;
-            level.setBlock(m.setWithOffset(c, (int) Math.round(Math.cos(t) * d), 0, (int) Math.round(Math.sin(t) * d)), skin.lamp(), QUIET);
+            int x = (int) Math.round(Math.cos(t) * d), z = (int) Math.round(Math.sin(t) * d);
+            level.setBlock(m.setWithOffset(c, x, arena ? StrayGround.at(skin.lie, x, z, r.r(), StrayHallConfig.relief(), seed) : 0, z), skin.lamp(), QUIET);
         }
         // broken pillars on the diagonals, clear of the doors: some keep a lamp
         int n = arena ? 8 : 4;
@@ -114,8 +117,10 @@ final class StrayHallBuilder {
             for (int y = 0; y <= h; y++) level.setBlock(m.setWithOffset(c, x, y, z), y == 0 ? skin.accent() : skin.pillar(), QUIET);
             for (int y = 1; y <= 2; y++) level.setBlock(m.setWithOffset(c, x, -y, z), skin.rock(), QUIET);
             level.setBlock(m.setWithOffset(c, x, h + 1, z), lit ? skin.lamp() : skin.wall(), QUIET);
+            if (lit) StrayDressing.pillar(level, m.immutable(), x, z, skin);
             if (!lit && !arena) level.setBlock(m.setWithOffset(c, x - Integer.signum(x), 1, z), ModEndStone.FIRST_URN.get().defaultBlockState(), QUIET);
         }
+        StrayDressing.dress(level, c, r, arena, skin, seed);
     }
 
     /** Small rocks adrift round the platforms, a few with a lamp still on them: the void has a size. */

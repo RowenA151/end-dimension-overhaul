@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.anim.GaitController;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.nio.file.Files;
@@ -48,6 +49,7 @@ public class AnimationClipsGameTests {
             for (Class<?> k = e.getClass(); k != null && k != Entity.class; k = k.getSuperclass()) names.addAll(staticClips(k));
         }
         names.addAll(Anims.NAMED);
+        for (String model : GaitController.EDGES) names.addAll(Set.of(Anims.name(model, "idle"), Anims.name(model, "fall"), Anims.name(model, "paddle")));
         h.assertTrue(creatures >= 15, "only " + creatures + " GeckoLib creatures found");
         Map<String, JsonObject> files = new HashMap<>();
         StringBuilder missing = new StringBuilder();

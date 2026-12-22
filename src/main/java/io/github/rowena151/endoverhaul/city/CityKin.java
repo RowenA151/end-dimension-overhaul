@@ -114,6 +114,12 @@ public abstract class CityKin extends PathfinderMob implements SafeGeoEntity, Fo
         return p == null || !p.isAlive() || p.isSpectator() ? null : p;
     }
 
+    /** Swims chest deep; the usual 0.4 blocks would stand one this tall on the water. Against a bank it rises to climb out. */
+    @Override
+    public double getFluidJumpThreshold() {
+        return horizontalCollision ? super.getFluidJumpThreshold() : Math.max(super.getFluidJumpThreshold(), 0.5 * getBbHeight());
+    }
+
     // ---------------------------------------------------------------- company
     @Override
     public FolkCompany company() {
