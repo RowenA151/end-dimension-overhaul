@@ -82,4 +82,48 @@ class DrifterLeapTest {
         assertEquals(1.0, DrifterLeap.dive(90), 1.0E-9);
         assertEquals(-1.0, DrifterLeap.dive(-60), 1.0E-9);
     }
+
+    private static DrifterLeap.Trim trim(double tuck, double brake) {
+        return new DrifterLeap.Trim(1.0, tuck, brake, 0.8);
+    }
+
+    /** From {x, y, z speed}, {@code ticks} of a trimmed glide: {speed along, height gained, highest point}. */
+    private static double[] trimmed(double[] v, double dive, DrifterLeap.Trim trim, int ticks) {
+        double y = 0, top = 0;
+        for (int t = 0; t < ticks; t++) {
+            v = DrifterLeap.glide(v[0], v[1], v[2], 0.0, dive, 0.5, 2.0, 1.8, trim);
+            y += v[1];
+            top = Math.max(top, y);
+        }
+        return new double[] {v[2], y, top, v[1]};
+    }
+
+    @Test
+    void aRiderPlungesSwoopsAndBrakes() {
+        double[] dive = trimmed(new double[] {0, -0.25, 0.5}, 1.0, trim(1, 0), 30), plunge = trimmed(new double[] {0, -0.25, 0.5}, 1.0, trim(1.7, 0), 30);
+        assertTrue(plunge[0] > dive[0] * 1.3 && plunge[1] < dive[1] * 1.5, "a plunge is hardly faster than a dive: " + plunge[0] + ", " + plunge[1]);
+        // Nose up out of it, it climbs, but never back to where the dive began: a rider cannot stay up for ever.
+        double[] swoop = trimmed(new double[] {0, plunge[3], plunge[0]}, -1.0, trim(1, 0), 80);
+        assertTrue(swoop[0] < 0.6, "it keeps its speed as it climbs");
+        double[] caught = trimmed(new double[] {0, 0, plunge[0]}, -1.0, trim(1, 0), 80);
+        assertTrue(caught[2] > 2.0, "pulling up wins no height: " + caught[2]);
+        for (int d = 5; d <= 60; d += 5)
+            for (double tuck : new double[] {1.0, 1.7})
+                for (double tip : new double[] {0.0, 0.3, 1.0}) {
+                    double[] down = trimmed(new double[] {0, -0.25, 0.5}, tip, trim(tuck, 0), d), up = trimmed(new double[] {0, down[3], down[0]}, -1.0, trim(1, 0), 80);
+                    assertTrue(down[1] + up[2] < 0, "after " + d + " ticks down at " + tip + " it swoops above where it began: " + (down[1] + up[2]));
+                }
+        double[] braked = trimmed(new double[] {0, -0.25, 0.5}, 0.0, trim(1, 0.7), 40), level = trimmed(new double[] {0, -0.25, 0.5}, 0.0, trim(1, 0), 40);
+        // Still holding sprint from the run-up, looking ahead: the long glide, not a plunge.
+        assertEquals(level[1], trimmed(new double[] {0, -0.25, 0.5}, 0.0, trim(1.7, 0), 40)[1], 1.0E-9);
+        assertTrue(braked[0] < level[0] * 0.65 && braked[1] >= level[1] - 0.5, "braking does not slow it: " + braked[0]);
+    }
+
+    @Test
+    void aSwimmerGoesWhereItsRiderLooks() {
+        assertEquals(0.0, DrifterLeap.slant(8), 1.0E-9);
+        assertEquals(Math.toRadians(60), DrifterLeap.slant(60), 1.0E-9);
+        assertEquals(-Math.toRadians(40), DrifterLeap.slant(-40), 1.0E-9);
+        for (double p = 0; p < 89; p++) assertTrue(DrifterLeap.slant(p + 1) >= DrifterLeap.slant(p) && DrifterLeap.slant(p + 1) - DrifterLeap.slant(p) < 0.04, "a jump at " + p);
+    }
 }

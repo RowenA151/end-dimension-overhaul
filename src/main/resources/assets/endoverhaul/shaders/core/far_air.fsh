@@ -12,6 +12,7 @@ uniform vec3 HazeColor;
 uniform vec2 Haze;
 uniform float Darken;
 uniform float Grain;
+uniform vec2 Glow;
 uniform float Strength;
 uniform vec3 Air;              // where it starts, where all is sky, and how fast it thickens between
 
@@ -19,13 +20,16 @@ in vec2 texCoord;
 
 out vec4 fragColor;
 
+const vec2 LIT = vec2(0.608, 0.794);
 const float GRAIN_UP = 0.245;
 
 vec3 skyAt(vec3 d) {
     float elev = asin(clamp(d.y, -1.0, 1.0));
     float in_ = smoothstep(0.0, GRAIN_UP, elev);
     float haze = mix(1.0, Haze.x, in_) * (1.0 - smoothstep(0.0, Haze.y, elev));
-    return mix(SkyColor * (1.0 - Darken * max(d.y, 0.0)), HazeColor, haze) * (1.0 - Grain * in_ * 0.19); // the grain's mean
+    float side = max(dot(d.xz, LIT), 0.0);
+    vec3 glow = HazeColor * Glow.x * side * side * in_ * (1.0 - smoothstep(0.0, Glow.y, elev));
+    return (mix(SkyColor * (1.0 - Darken * max(d.y, 0.0)), HazeColor, haze) + glow) * (1.0 - Grain * in_ * 0.19); // the grain's mean
 }
 
 void main() {
