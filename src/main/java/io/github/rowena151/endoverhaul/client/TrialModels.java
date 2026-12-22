@@ -21,15 +21,16 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 
 /**
  * The Trial Core's and Trial Vault's few drawn parts (scripts/trial-visuals.py makes the models): solid ones in the world's
- * light, and lights in the state's colour, full-bright while they glow. Nothing is blended over the world, as in vanilla.
+ * light, lights in the state's colour, full-bright while they glow, and a small soft halo round those.
  */
 @EventBusSubscriber(modid = EndOverhaul.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 final class TrialModels {
     private TrialModels() {}
 
-    static final ModelResourceLocation CRYSTAL = id("trial_crystal"), CORE_LIGHTS = id("trial_core_lights"), LAMP = id("trial_core_lamp"),
-            SHUTTER = id("trial_core_shutter"), SEAL = id("trial_core_seal"), VAULT_LIGHTS = id("trial_vault_lights"), DOOR = id("trial_vault_door"),
-            LOCK = id("trial_vault_lock");
+    static final ModelResourceLocation CRYSTAL = id("trial_crystal"), SHELL = id("trial_crystal_shell"), CORE_LIGHTS = id("trial_core_lights"), CORE_HALO = id("trial_core_halo"), LAMP = id("trial_core_lamp"),
+            SHUTTER = id("trial_core_shutter"), SEAL = id("trial_core_seal"), VAULT_LIGHTS = id("trial_vault_lights"),
+            VAULT_HALO = id("trial_vault_halo"), DOOR_LEFT = id("trial_vault_door_left"), DOOR_RIGHT = id("trial_vault_door_right"),
+            LOCK_LEFT = id("trial_vault_lock_left"), LOCK_RIGHT = id("trial_vault_lock_right");
     static final float PX = 1F / 16F;
 
     private static ModelResourceLocation id(String name) {
@@ -38,7 +39,7 @@ final class TrialModels {
 
     @SubscribeEvent
     static void register(ModelEvent.RegisterAdditional e) {
-        for (ModelResourceLocation m : List.of(CRYSTAL, CORE_LIGHTS, LAMP, SHUTTER, SEAL, VAULT_LIGHTS, DOOR, LOCK)) e.register(m);
+        for (ModelResourceLocation m : List.of(CRYSTAL, SHELL, CORE_LIGHTS, CORE_HALO, LAMP, SHUTTER, SEAL, VAULT_LIGHTS, VAULT_HALO, DOOR_LEFT, DOOR_RIGHT, LOCK_LEFT, LOCK_RIGHT)) e.register(m);
     }
 
     private static void draw(VertexConsumer c, PoseStack pose, ModelResourceLocation model, float r, float g, float b, int light) {
@@ -69,17 +70,42 @@ final class TrialModels {
         return a + (lit - a) * k;
     }
 
-    /** The crystal in the middle of the block, standing on its corner and turning, like the creature in a spawner. */
+    /** The crystal in the middle of the block, an End Crystal in small in its glass, turning like the creature in a spawner. */
     static void crystal(MultiBufferSource buffers, PoseStack pose, TrialPose.State s, float k, int light) {
         if (s.prize < 0.02F) return;
         pose.pushPose();
         pose.translate(0.5F, 8F * PX, 0.5F);
         pose.scale(s.prize, s.prize, s.prize);
-        pose.mulPose(Axis.YP.rotation(s.spin));
+        pose.pushPose();
+        tilt(pose, s.spin);
+        lamp(buffers, pose, CRYSTAL, s, k, light);
+        halo(buffers, pose, s, 1.35F, 0.3F * k);
+        halo(buffers, pose, s, 1.9F, 0.16F * k);
+        pose.popPose();
+        tilt(pose, 0.5F - s.spin * 0.6F);
+        lamp(buffers, pose, SHELL, s, k, light);
+        pose.popPose();
+    }
+
+    /** Stands a part modelled round (8, 8, 8) on its corner at the origin, turned by {@code spin}. */
+    private static void tilt(PoseStack pose, float spin) {
+        pose.mulPose(Axis.YP.rotation(spin));
         pose.mulPose(Axis.XP.rotationDegrees(35.26F));
         pose.mulPose(Axis.ZP.rotationDegrees(45F));
         pose.translate(-0.5F, -0.5F, -0.5F);
-        lamp(buffers, pose, CRYSTAL, s, k, light);
+    }
+
+    private static void halo(MultiBufferSource buffers, PoseStack pose, TrialPose.State s, float size, float k) {
+        pose.pushPose();
+        pose.translate(0.5F, 0.5F, 0.5F);
+        pose.scale(size, size, size);
+        pose.translate(-0.5F, -0.5F, -0.5F);
+        glow(buffers, pose, CRYSTAL, s, k);
         pose.popPose();
+    }
+
+    /** Light: the part's shape in the state's colour, added over what is behind it, never shaded. */
+    static void glow(MultiBufferSource buffers, PoseStack pose, ModelResourceLocation model, TrialPose.State s, float k) {
+        if (k > 0.004F) draw(buffers.getBuffer(RenderType.eyes(InventoryMenu.BLOCK_ATLAS)), pose, model, s.r * k, s.g * k, s.b * k, LightTexture.FULL_BRIGHT);
     }
 }

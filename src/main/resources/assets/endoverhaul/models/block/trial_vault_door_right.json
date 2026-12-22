@@ -7,14 +7,14 @@
  "elements": [
   {
    "from": [
-    2.5,
-    3.5,
-    0.5
+    3,
+    3,
+    1
    ],
    "to": [
-    13.5,
-    12.5,
-    1.5
+    8,
+    13,
+    2
    ],
    "faces": {
     "north": {
@@ -23,7 +23,16 @@
     "south": {
      "texture": "#t"
     },
+    "east": {
+     "texture": "#t"
+    },
+    "west": {
+     "texture": "#t"
+    },
     "up": {
+     "texture": "#t"
+    },
+    "down": {
      "texture": "#t"
     }
    }
