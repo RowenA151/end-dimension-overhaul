@@ -265,6 +265,103 @@ public final class YoungDragonGameTests {
                 .thenSucceed();
     }
 
+    /** A young dragon sitting on a stage of End Stone, 10 up, with no one else about. */
+    private static YoungDragon sitting(GameTestHelper h) {
+        for (var other : h.getLevel().getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class, h.getBounds().inflate(64))) other.discard();
+        for (int x = 0; x < 27; x++) for (int z = 0; z < 27; z++) h.setBlock(x, 10, z, net.minecraft.world.level.block.Blocks.END_STONE);
+        YoungDragon d = h.spawn(ModYoungDragons.YOUNG_DRAGON.get(), new BlockPos(13, 11, 13));
+        d.settle(d.blockPosition(), 0);
+        d.sit(4000);
+        return d;
+    }
+
+    /** On its perch it freezes and stares at a player who comes near, then bolts; one who sneaks at the same distance it has not noticed. */
+    @GameTest(template = "empty27", batch = "young8", timeoutTicks = 200)
+    public static void aPerchedYoungDragonFreezesBeforeItBolts(GameTestHelper h) {
+        YoungDragon d = sitting(h);
+        var p = h.makeMockServerPlayerInLevel();
+        p.setShiftKeyDown(true);
+        p.moveTo(d.getX() + YoungDragonConfig.fleeDistance() * 0.75, d.getY(), d.getZ());
+        h.startSequence()
+                .thenExecuteAfter(30, () -> {
+                    h.assertTrue(d.mode() == YoungDragon.PERCH_MODE && !d.isStartled(), "it noticed a player sneaking far off");
+                    p.setShiftKeyDown(false);
+                })
+                .thenExecuteAfter(12, () -> h.assertTrue(d.mode() == YoungDragon.PERCH_MODE && d.isStartled(), "it did not freeze first (mode " + d.mode() + ")"))
+                .thenWaitUntil(() -> h.assertTrue(d.mode() == YoungDragon.FLEE_MODE, "it never fled"))
+                .thenExecute(() -> {
+                    d.discard();
+                    p.discard();
+                })
+                .thenSucceed();
+    }
+
+    /** It pounces at a small creature in play, hurting nothing, and sits again where it came down. */
+    @GameTest(template = "empty27", batch = "young9", timeoutTicks = 200)
+    public static void aYoungDragonPouncesInPlay(GameTestHelper h) {
+        YoungDragon d = sitting(h);
+        var hen = h.spawn(net.minecraft.world.entity.EntityType.CHICKEN, new BlockPos(20, 11, 13));
+        hen.setNoAi(true);
+        double far = d.distanceTo(hen);
+        d.pounceAt(hen);
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(d.mode() == YoungDragon.PERCH_MODE, "it does not sit down again (mode " + d.mode() + ")"))
+                .thenExecute(() -> {
+                    h.assertTrue(d.distanceTo(hen) < far * 0.5, "it never got near: " + d.distanceTo(hen));
+                    h.assertTrue(hen.isAlive() && hen.getHealth() == hen.getMaxHealth(), "it hurt what it plays with");
+                    d.discard();
+                    hen.discard();
+                })
+                .thenSucceed();
+    }
+
+    /** Fed, it comes down beside whoever fed it. */
+    @GameTest(template = "empty27", batch = "young10", timeoutTicks = 600)
+    public static void aFedYoungDragonKeepsNearWhoFedIt(GameTestHelper h) {
+        YoungDragon d = sitting(h);
+        d.settle(d.blockPosition(), 0);
+        var p = h.makeMockServerPlayerInLevel();
+        p.moveTo(d.getX() + 3, d.getY(), d.getZ());
+        d.feed(h.getLevel(), p, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.GRAZER_FLANK.get(), 1));
+        d.moveTo(d.getX() - 6, d.getY() + 12, d.getZ());
+        d.startGlideForTests();
+        h.succeedWhen(() -> {
+            h.assertTrue(d.mode() == YoungDragon.PERCH_MODE && d.distanceTo(p) < 14, "mode " + d.mode() + ", " + d.distanceTo(p) + " off");
+            d.discard();
+            p.discard();
+        });
+    }
+
+    /** It goes after its parent when that flies past at peace, not when it fights, and turns back before it is far from home. */
+    @GameTest(template = "empty5", batch = "young11", timeoutTicks = 400)
+    public static void aYoungDragonFliesAfterItsParent(GameTestHelper h) {
+        TestChunks.force(h, 160);
+        YoungDragon d = h.spawn(ModYoungDragons.YOUNG_DRAGON.get(), new BlockPos(2, 60, 2));
+        d.settle(d.blockPosition(), 0);
+        ClusterDragon parent = h.spawn(io.github.rowena151.endoverhaul.registry.ModDragon.CLUSTER_DRAGON.get(), new BlockPos(30, 70, 2));
+        parent.setNoAi(true);
+        parent.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
+        parent.provoke();
+        h.assertFalse(d.join(parent), "it goes after its parent into a fight");
+        parent.standDown();
+        double from = d.distanceTo(parent);
+        h.assertTrue(d.join(parent), "it lets its parent fly by");
+        double limit = YoungDragonConfig.roamRadius() * 2.0;
+        BlockPos home = d.home();
+        h.onEachTick(() -> {
+            if (d.mode() == YoungDragon.FOLLOW_MODE && d.distanceTo(parent) < 20) parent.moveTo(parent.getX() + 2, parent.getY(), parent.getZ()); // leads it on
+        });
+        double[] best = {from};
+        h.onEachTick(() -> best[0] = Math.min(best[0], d.distanceTo(parent)));
+        h.succeedWhen(() -> {
+            h.assertTrue(best[0] < 20, "it never caught up: " + best[0]);
+            h.assertTrue(d.mode() == YoungDragon.GLIDE_MODE, "it follows still, " + Math.sqrt(d.distanceToSqr(home.getCenter())) + " from home");
+            h.assertTrue(Math.hypot(d.getX() - home.getX(), d.getZ() - home.getZ()) < limit + 8, "it strayed too far");
+            d.discard();
+            parent.discard();
+        });
+    }
+
     private static boolean isDrop(net.minecraft.world.entity.Entity e) {
         return e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.ExperienceOrb;
     }

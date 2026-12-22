@@ -12,9 +12,9 @@ public final class YoungDragonConfig {
 
     private static ModConfigSpec.BooleanValue ON;
     private static ModConfigSpec.IntValue MIN_STEP, MAX, TRIES, SAMPLES, CHECK, APPEAR, CIRCLE, ROAM, HEIGHT_MIN, HEIGHT_MAX, GLIDE_MIN, GLIDE_MAX, PERCH_MIN,
-            PERCH_MAX, FLEE_DISTANCE, WATCH_DISTANCE, ANGER, CALL, LEAVE, MOURN, POSTS, STEPS, AGE_CHECK, FED_CALM, FED_SHED, XP;
+            PERCH_MAX, FLEE_DISTANCE, WATCH_DISTANCE, STARTLE, FOLLOW_RANGE, FOLLOW, POUNCE_RANGE, ANGER, CALL, LEAVE, MOURN, POSTS, STEPS, AGE_CHECK, FED_CALM, FED_SHED, XP;
     private static ModConfigSpec.DoubleValue RADIUS, RIM_MIN, RIM_MAX, CLEARANCE, REACH, SCALE, HEALTH, SPEED, FLEE_SPEED, STEP_DAYS, Y_SCALE, O_SCALE,
-            Y_SPEED, O_SPEED, Y_BREATH, O_BREATH, Y_SIZE, O_SIZE;
+            Y_SPEED, O_SPEED, Y_BREATH, O_BREATH, Y_SIZE, O_SIZE, POUNCE;
 
     /** Defines the sections; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -45,6 +45,12 @@ public final class YoungDragonConfig {
         FLEE_SPEED = b.comment("A young dragon's speed fleeing a player, blocks a tick.").defineInRange("fleeSpeed", 0.75, 0.01, 3.0);
         FLEE_DISTANCE = b.comment("A young dragon flees a player who comes within this many blocks.").defineInRange("fleeDistance", 20, 0, 128);
         WATCH_DISTANCE = b.comment("Blocks within which players and other creatures catch a young dragon's eye: its head follows them (0: nothing does).").defineInRange("watchDistance", 40, 0, 128);
+        STARTLE = b.comment("Ticks a perched young dragon stares at a player who comes near, frozen, before it flees; one within half fleeDistance it flees at once (0: it always does).")
+                .defineInRange("startleTicks", 14, 0, 200);
+        FOLLOW_RANGE = b.comment("A gliding young dragon joins its parent when that flies past within this many blocks (0: never).").defineInRange("followRange", 96, 0, 512);
+        FOLLOW = b.comment("Most ticks it keeps after its parent; it turns back sooner if it strays twice roamRadius from its island.").defineInRange("followTicks", 400, 20, 24000);
+        POUNCE = b.comment("Chance each second that a perched young dragon pounces at a small creature near it, in play: it never hurts them.").defineInRange("pounceChance", 0.08, 0.0, 1.0);
+        POUNCE_RANGE = b.comment("How near that creature must be, blocks.").defineInRange("pounceRange", 12, 1, 48);
         CIRCLE = b.comment("Radius of the circles a young dragon glides round its island.").defineInRange("circleRadius", 22, 4, 128);
         ROAM = b.comment("Farthest a young dragon strays from its island (fleeing included).").defineInRange("roamRadius", 56, 8, 256);
         HEIGHT_MIN = b.comment("Lowest a gliding young dragon flies over its island's ground.").defineInRange("glideHeightMin", 12, 2, 128);
@@ -125,6 +131,11 @@ public final class YoungDragonConfig {
     public static double health() { return safeD(HEALTH, 24.0); }
     public static double speed() { return safeD(SPEED, 0.35); }
     public static double fleeSpeed() { return safeD(FLEE_SPEED, 0.75); }
+    public static int startleTicks() { return safe(STARTLE, 14); }
+    public static int followRange() { return safe(FOLLOW_RANGE, 96); }
+    public static int followTicks() { return safe(FOLLOW, 400); }
+    public static double pounceChance() { return safeD(POUNCE, 0.08); }
+    public static int pounceRange() { return safe(POUNCE_RANGE, 12); }
     public static int watchDistance() { return safe(WATCH_DISTANCE, 40); }
     public static int fleeDistance() { return safe(FLEE_DISTANCE, 20); }
     public static int circleRadius() { return safe(CIRCLE, 22); }

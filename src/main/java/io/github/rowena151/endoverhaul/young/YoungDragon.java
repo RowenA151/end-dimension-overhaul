@@ -32,9 +32,10 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * A young dragon (docs/20): wildlife at an old wild nest. It glides in circles over the island it settled on at the
- * rim of its parent's domain and now and then perches on it; it flees any player who comes near and never fights. A
+ * rim of its parent's domain and now and then perches on it, pounces in play at small creatures there and joins its parent
+ * when that flies past; it freezes, then flees any player who comes near, and never fights. A
  * player who creeps up crouching with a Grazer Flank in hand ({@link #FOOD}) does not startle it: fed, it stays calm and
- * on its perch for {@code youngDragons.fedCalmTicks} and, at most once in {@code fedShedTicks}, sheds a Wing Membrane
+ * on its perch for {@code youngDragons.fedCalmTicks}, keeps near whoever fed it and, at most once in {@code fedShedTicks}, sheds a Wing Membrane
  * (the Dragonwing's renewable source that is not a kill). Killed it gives {@code youngDragons.xp} and its loot table (a
  * scale, rarely a membrane). Hurting it sends its parent after you ({@link YoungDragons#onHurt}). When its parent dies it
  * hangs in the air facing where it fell and calls to it, then flies off and is gone. Its small domain is the registry's ({@link io.github.rowena151.endoverhaul.domain.DomainRegistry.Young});
@@ -56,7 +57,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     private final io.github.rowena151.endoverhaul.dragon.Gaze gaze = new io.github.rowena151.endoverhaul.dragon.Gaze();
 
     /** What it is doing (server). */
-    public static final int GLIDE_MODE = 0, LAND_MODE = 1, PERCH_MODE = 2, FLEE_MODE = 3, LEAVE_MODE = 4;
+    public static final int GLIDE_MODE = 0, LAND_MODE = 1, PERCH_MODE = 2, FLEE_MODE = 3, LEAVE_MODE = 4, FOLLOW_MODE = 5, POUNCE_MODE = 6;
 
     /** What a young dragon eats from a player's hand (Grazer Flank). */
     public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> FOOD =
@@ -77,6 +78,14 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     @Nullable private Vec3 mourned;
     private int mournLeft;
     @Nullable private Player fleeing;
+    /** Whom it stares at, frozen on its perch, before it bolts, and for how much longer. */
+    @Nullable private Player startledBy;
+    private int startled;
+    /** Who fed it last: while it is calm it keeps near them. */
+    @Nullable private Player friend;
+    /** What it pounces at, and the parent it flies after. */
+    @Nullable private net.minecraft.world.entity.LivingEntity toy;
+    @Nullable private io.github.rowena151.endoverhaul.dragon.ClusterDragon parent;
 
     public YoungDragon(EntityType<? extends YoungDragon> type, Level level) {
         super(type, level);
@@ -221,17 +230,21 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
             if (modeTicks >= modeLength) discard();
             return;
         }
+        if (startled > 0) startled--;
         if (tickCount % 5 == 0) lookForPlayers();
         if (tickCount % 10 == 0) {
             // curious about everything; fleeing it looks where it goes
-            net.minecraft.world.entity.Entity at = mode == FLEE_MODE || YoungDragonConfig.watchDistance() <= 0 ? gaze.fix(null) : gaze.glance(this, YoungDragonConfig.watchDistance(), 10);
+            net.minecraft.world.entity.Entity at = startledBy != null ? gaze.fix(startledBy) : mode == FOLLOW_MODE ? gaze.fix(parent) : mode == POUNCE_MODE ? gaze.fix(toy)
+                    : mode == FLEE_MODE || YoungDragonConfig.watchDistance() <= 0 ? gaze.fix(null) : gaze.glance(this, YoungDragonConfig.watchDistance(), 10);
             entityData.set(WATCHING, at == null ? io.github.rowena151.endoverhaul.dragon.Gaze.NOTHING : at.getId());
         }
         switch (mode) {
             case FLEE_MODE -> flee();
             case LAND_MODE -> land();
-            case PERCH_MODE -> perch();
-            default -> glide();
+            case PERCH_MODE -> perch(server);
+            case FOLLOW_MODE -> follow();
+            case POUNCE_MODE -> pounce();
+            default -> glide(server);
         }
     }
 
@@ -254,13 +267,29 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
 
     /**
      * A player within {@code youngDragons.fleeDistance} sends it off the other way (off its perch, too), unless it is
-     * calm (fed) or the player creeps up crouching with its food in hand.
+     * calm (fed) or the player creeps up crouching with its food in hand. One who sneaks it notices later. On its perch it
+     * first freezes and stares, unless they are nearly upon it.
      */
     private void lookForPlayers() {
         int r = YoungDragonConfig.fleeDistance();
-        if (r <= 0 || isCalm()) return;
-        Player p = level().getNearestPlayer(getX(), getY(), getZ(), r, e -> e instanceof Player pl && !pl.isSpectator() && !offering(pl));
-        if (p == null) return;
+        if (r <= 0 || isCalm()) {
+            startledBy = null;
+            return;
+        }
+        Player p = level().getNearestPlayer(getX(), getY(), getZ(), r, e -> e instanceof Player pl && !pl.isSpectator() && !offering(pl)
+                && (!pl.isShiftKeyDown() || pl.distanceTo(this) <= r * io.github.rowena151.endoverhaul.config.DragonMoodConfig.SNEAK.get()));
+        if (p == null) {
+            startledBy = null;
+            return;
+        }
+        if (mode == PERCH_MODE && YoungDragonConfig.startleTicks() > 0 && p.distanceTo(this) > r * 0.5) {
+            if (startledBy == null) {
+                startledBy = p;
+                startled = YoungDragonConfig.startleTicks();
+                playSound(io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_AMBIENT.get(), 0.8F, 1.4F);
+            }
+            if (startled > 0) return;
+        }
         fleeFrom(p);
     }
 
@@ -308,6 +337,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         long now = server.getGameTime();
         calmUntil = now + YoungDragonConfig.fedCalmTicks();
         fleeing = null;
+        friend = by;
         if (home == null) home = blockPosition();
         if (mode == FLEE_MODE) startGlide();
         else if (mode == PERCH_MODE) modeLength = Math.max(modeLength, modeTicks + YoungDragonConfig.fedCalmTicks());
@@ -328,6 +358,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     /** Flees {@code p} for a few seconds. */
     public void fleeFrom(Player p) {
         fleeing = p;
+        startledBy = null;
         if (mode != FLEE_MODE) setMode(FLEE_MODE, 60);
         else modeTicks = 0;
     }
@@ -352,6 +383,15 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         steer(want.normalize().scale(YoungDragonConfig.fleeSpeed()), 0.2);
     }
 
+    public void startGlideForTests() {
+        startGlide();
+    }
+
+    /** Frozen on its perch, staring at someone. */
+    public boolean isStartled() {
+        return startledBy != null;
+    }
+
     private void startGlide() {
         glideHeight = YoungDragonConfig.glideHeightMin() + random.nextDouble() * (YoungDragonConfig.glideHeightMax() - YoungDragonConfig.glideHeightMin());
         circleAngle = Math.atan2(getZ() - home.getZ() - 0.5, getX() - home.getX() - 0.5);
@@ -362,12 +402,13 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         return lo + random.nextInt(Math.max(1, hi - lo + 1));
     }
 
-    private void glide() {
+    private void glide(ServerLevel server) {
         if (glideHeight < 0 || modeLength == 0) {
             startGlide();
             return;
         }
-        if (modeTicks >= modeLength && pickPerch()) return;
+        if (modeTicks % 40 == 0 && joinParent(server)) return;
+        if ((modeTicks >= modeLength || modeTicks > 60 && nearFriend(YoungDragonConfig.roamRadius())) && pickPerch()) return;
         double r = YoungDragonConfig.circleRadius(), speed = YoungDragonConfig.speed();
         circleAngle += speed / r;
         double tx = home.getX() + 0.5 + Math.cos(circleAngle) * r, tz = home.getZ() + 0.5 + Math.sin(circleAngle) * r;
@@ -378,11 +419,15 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
 
     /** A spot on its island's ground near its home to sit on; false if there is none loaded. */
     private boolean pickPerch() {
-        for (int i = 0; i < 8; i++) {
-            int x = home.getX() + random.nextInt(17) - 8, z = home.getZ() + random.nextInt(17) - 8;
+        boolean by = nearFriend(YoungDragonConfig.roamRadius()); // beside whoever fed it, first of all
+        for (int i = 0; i < 16; i++) {
+            boolean here = by && i < 8;
+            BlockPos about = here ? friend.blockPosition() : home;
+            int x = about.getX() + random.nextInt(17) - 8, z = about.getZ() + random.nextInt(17) - 8;
             if (!level().hasChunk(x >> 4, z >> 4)) continue;
             int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level(), Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             if (y <= level().getMinBuildHeight() + 5) continue;
+            if (here && (Math.abs(y - friend.getY()) > 6 || Math.hypot(x + 0.5 - friend.getX(), z + 0.5 - friend.getZ()) < getBbWidth())) continue;
             perchSpot = new Vec3(x + 0.5, y, z + 0.5);
             setMode(LAND_MODE, 400);
             return true;
@@ -407,8 +452,123 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         steer(to.normalize().scale(speed), 0.12);
     }
 
-    private void perch() {
+    /** Whether it is calm and who fed it is near its island ({@code reach} blocks from it at most). */
+    private boolean nearFriend(double reach) {
+        return isCalm() && friend != null && friend.isAlive() && !friend.isSpectator() && friend.level() == level()
+                && friend.position().distanceTo(Vec3.atBottomCenterOf(home)) <= reach;
+    }
+
+    /** Sits it down where it is for {@code ticks}. Public for tests and films. */
+    public void sit(int ticks) {
+        perchSpot = position();
         setDeltaMovement(Vec3.ZERO);
+        setMode(PERCH_MODE, ticks);
+    }
+
+    // ---- after its parent ----
+
+    /** Its parent flies past: it calls to it and goes after it. */
+    private boolean joinParent(ServerLevel server) {
+        if (YoungDragonConfig.followRange() <= 0 || isCalm()) return false;
+        var p = YoungDragons.parent(server, this);
+        return p != null && join(p);
+    }
+
+    private static boolean abroad(io.github.rowena151.endoverhaul.dragon.ClusterDragon p) {
+        return p.isAlive() && p.calm() && !p.isResting() && !p.getPhaseManager().getCurrentPhase().isSitting();
+    }
+
+    /** Joins {@code p}, if that is flying about near and at peace. Public for tests. */
+    public boolean join(io.github.rowena151.endoverhaul.dragon.ClusterDragon p) {
+        if (!abroad(p) || distanceTo(p) > YoungDragonConfig.followRange() || strayed(p.position())) return false;
+        parent = p;
+        setMode(FOLLOW_MODE, YoungDragonConfig.followTicks());
+        triggerAnim(Anims.ACTION, "call");
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_AMBIENT.get(), 2.0F, 1.25F);
+        return true;
+    }
+
+    private boolean strayed(Vec3 at) {
+        return at.subtract(Vec3.atBottomCenterOf(home)).horizontalDistance() > YoungDragonConfig.roamRadius() * 2.0;
+    }
+
+    /** Off its parent's flank, as hard as its small wings can: it falls behind, and turns for home. */
+    private void follow() {
+        var p = parent;
+        if (p == null || p.level() != level() || !abroad(p) || modeTicks >= modeLength || strayed(position()) || distanceTo(p) > YoungDragonConfig.followRange() * 1.5) {
+            parent = null;
+            startGlide();
+            return;
+        }
+        Vec3 way = p.getDeltaMovement().multiply(1, 0, 1);
+        way = way.lengthSqr() < 1.0e-4 ? Vec3.ZERO : way.normalize();
+        // it weaves from one flank to the other
+        Vec3 at = p.position().add(new Vec3(-way.z, 0, way.x).scale(p.getBbWidth() * 0.8 * Math.sin(modeTicks * 0.05))).subtract(way.scale(p.getBbWidth() * 0.6)).add(0, 3, 0);
+        Vec3 to = at.subtract(position());
+        double speed = Mth.clamp(to.length() * 0.1, YoungDragonConfig.speed(), YoungDragonConfig.fleeSpeed());
+        steer(to.lengthSqr() < 1 ? way.scale(speed) : to.normalize().scale(speed), 0.12);
+    }
+
+    // ---- at play ----
+
+    /** Something small near its perch to pounce at. */
+    private boolean goPounce(ServerLevel server) {
+        double r = YoungDragonConfig.pounceRange();
+        var near = server.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, getBoundingBox().inflate(r, 3, r), e -> isToy(e) && hasLineOfSight(e));
+        if (near.isEmpty()) return false;
+        pounceAt(near.get(random.nextInt(near.size())));
+        return true;
+    }
+
+    private boolean isToy(net.minecraft.world.entity.LivingEntity e) {
+        return e != this && e.isAlive() && !(e instanceof Player) && !(e instanceof net.minecraft.world.entity.monster.Enemy) && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand)
+                && !e.isPassenger() && e.getBbWidth() <= 1.2 && e.getBbHeight() <= 1.2 && distanceTo(e) > 2;
+    }
+
+    /** Leaps at {@code e}, in play. Public for tests. */
+    public void pounceAt(net.minecraft.world.entity.LivingEntity e) {
+        toy = e;
+        setMode(POUNCE_MODE, 40);
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_FLAP.get(), 0.8F, 1.3F);
+    }
+
+    /** Up off its feet and down where the creature is: that takes fright and runs, unhurt, and it sits where it came down. */
+    private void pounce() {
+        var e = toy;
+        boolean gone = e == null || !e.isAlive() || e.level() != level();
+        Vec3 to = gone ? Vec3.ZERO : e.position().subtract(position());
+        if (!gone && modeTicks < 6) {
+            steer(to.multiply(1, 0, 1).normalize().scale(0.35).add(0, 0.4, 0), 0.4);
+            return;
+        }
+        if (!gone && modeTicks < modeLength && to.lengthSqr() > 2.5 && !(onGround() && modeTicks > 10)) {
+            steer(to.normalize().scale(0.6), 0.3);
+            return;
+        }
+        toy = null;
+        if (!gone && to.lengthSqr() < 16 && e instanceof PathfinderMob m) {
+            Vec3 away = net.minecraft.world.entity.ai.util.DefaultRandomPos.getPosAway(m, 10, 4, position());
+            if (away != null) m.getNavigation().moveTo(away.x, away.y, away.z, 1.5);
+        }
+        // the ground right under it, be there a canopy over it or not
+        var ground = level().clip(new net.minecraft.world.level.ClipContext(position().add(0, 1.5, 0), position().add(0, -4, 0),
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, this));
+        if (ground.getType() == net.minecraft.world.phys.HitResult.Type.MISS || !level().getFluidState(ground.getBlockPos()).isEmpty()) {
+            startGlide(); // it came down over the edge
+            return;
+        }
+        double y = ground.getLocation().y;
+        perchSpot = new Vec3(getX(), y, getZ());
+        moveTo(perchSpot.x, perchSpot.y, perchSpot.z, getYRot(), 0);
+        setDeltaMovement(Vec3.ZERO);
+        setMode(PERCH_MODE, between(YoungDragonConfig.perchMin(), YoungDragonConfig.perchMax()));
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_AMBIENT.get(), 1.0F, 1.3F);
+    }
+
+    private void perch(ServerLevel server) {
+        setDeltaMovement(Vec3.ZERO);
+        if (startledBy == null && modeTicks % 20 == 10 && random.nextDouble() < YoungDragonConfig.pounceChance() && goPounce(server)) return;
+        if (modeTicks > 60 && nearFriend(YoungDragonConfig.roamRadius()) && distanceTo(friend) > 18) modeLength = modeTicks; // after whoever feeds it
         if (perchSpot != null && distanceToSqr(perchSpot) > 0.25) moveTo(perchSpot.x, perchSpot.y, perchSpot.z, getYRot(), 0);
         if (modeTicks >= modeLength) {
             setDeltaMovement(new Vec3(0, 0.3, 0));

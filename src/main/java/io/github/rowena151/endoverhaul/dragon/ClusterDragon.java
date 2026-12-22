@@ -1150,7 +1150,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     }
 
     /** Its last fighter is dead: it has nothing left to be angry at, and goes home. */
-    void standDown() {
+    public void standDown() {
         provokedUntil = level().getGameTime();
     }
 
