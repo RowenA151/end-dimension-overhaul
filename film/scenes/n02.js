@@ -42,7 +42,7 @@ scene('n02a', place('satellite_out_dusk', X => { cast(X, [[2.2,'h6_four','bett']
     [13.2, {eye:[[-3.6,1.35,-12.9],[-3.5,1.35,-12.8]], at:[[.3,1.5,-8.4],[.3,1.5,-8.4]], fov:46, foc:() => V3(-1.5,1.6,-10.8), hand:.8}],
     [14.75, {eye:[X => V3(-11,X.gy+1.7,-15.3), X => V3(-11.05,X.gy+1.7,-15.4)], at:[X => V3(-12.6,X.gy+1.15,-18.4), X => V3(-12.6,X.gy+1.15,-18.4)], fov:50, foc:at('bett'), hand:1.8}],
     [16.95, {eye:[X => V3(-7.4,X.gy+1.5,-15.8), [-6.3,1.7,-14]], at:[X => X.F.C.hob.eyeP(), X => X.F.C.hob.eyeP()], fov:50, foc:at('hob'), hand:2.6}],
-    [18.7, {eye:[[-4.9,1.75,-2.3],[-4.6,1.75,-1.9]], at:[X => X.F.C.corrie.eyeP().add(V3(0,-.3,0)), X => X.F.C.corrie.eyeP().add(V3(0,-.3,0))], fov:52, foc:at('corrie'), ap:.06, hand:2.8}],
+    [18.7, {eye:[[1.5,1.6,-3.6],[1.3,1.5,-3.2]], at:[X => X.F.C.corrie.eyeP().add(V3(0,-.3,0)), X => X.F.C.corrie.eyeP().add(V3(0,-.3,0))], fov:52, foc:at('corrie'), ap:.06, hand:2.8}],
     [20.9, {eye:[[.75,-.6,3.6],[.75,-.8,3.9]], at:[[-.6,1.2,-2],[-.4,1.2,-2]], fov:56, under:1, foc:() => V3(-.4,1.3,-2), ap:.05, hand:2.4}]],
   cues:[[10.7, X => X.snd('fx/rip', 1)], [11.4, X => X.snd('fx/whoosh', .9, 1.2)], [13, X => X.snd('fx/eye_hum', .5)]].concat(boltCues(BA))}));
 
