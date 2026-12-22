@@ -84,6 +84,67 @@ function dome(s, top, haze){
   m.renderOrder = -10; m.frustumCulled = false; m.onBeforeRender = (r, sc, cam) => { m.position.copy(cam.position); m.updateMatrixWorld(); m.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse, m.matrixWorld); }; s.add(m); return m;
 }
 W.dome = dome;
+// ---------- the lens: a trailer is drawn in high range, then developed like film ----------
+// Highlights roll off instead of clipping (a lamp on End Stone stays warm, never lime), what glows spills light, corners
+// and bellies are shaded, and what the camera isn't looking at falls out of focus. world.js calls S.paint for each frame;
+// where the browser can't (no WebGL 2 or no float targets) it draws the plain way.
+const QUAD_V = 'out vec2 uv0; void main(){ uv0 = position.xy*.5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
+const DEPTH_F = 'uniform sampler2D tD; uniform vec2 NF; float dist(vec2 u){ float z = texture(tD, u).r*2. - 1.; return 2.*NF.x*NF.y/(NF.y + NF.x - z*(NF.y - NF.x)); }\n';
+const FX = {
+  // what is bright enough to glow, at a quarter of the size
+  pick:'in vec2 uv0; out vec4 o; uniform sampler2D tA; uniform vec2 px; void main(){ vec3 c = vec3(0.); for (int i=0;i<4;i++){ vec2 d = vec2(i&1, i>>1)*2. - 1.; vec3 q = min(texture(tA, uv0 + d*px).rgb, vec3(6.)); float m = max(q.r, max(q.g, q.b)); c += q*smoothstep(.72, 1.5, m); } o = vec4(c*.25, 1.); }',
+  blur:'in vec2 uv0; out vec4 o; uniform sampler2D tA; uniform vec2 dir; void main(){ vec3 c = texture(tA, uv0).rgb*.2; float w = .2; for (int i=1;i<7;i++){ float g = exp(-float(i*i)*.07)*.2; c += (texture(tA, uv0 + dir*float(i)*1.5).rgb + texture(tA, uv0 - dir*float(i)*1.5).rgb)*g; w += 2.*g; } o = vec4(c/w, 1.); }',
+  // shade where surfaces meet, from depth alone; half size
+  ao:DEPTH_F + `in vec2 uv0; out vec4 o; uniform vec2 px; uniform float K;
+    vec3 at(vec2 u){ float d = dist(u); return vec3((u*2. - 1.)*vec2(K*px.y/px.x, K)*d, d); }
+    void main(){ vec3 p = at(uv0); if (p.z > 60.){ o = vec4(1.); return; } vec3 a = at(uv0 + vec2(px.x, 0.)) - p, a2 = p - at(uv0 - vec2(px.x, 0.)), b = at(uv0 + vec2(0., px.y)) - p, b2 = p - at(uv0 - vec2(0., px.y));
+      if (abs(a2.z) < abs(a.z)) a = a2; if (abs(b2.z) < abs(b.z)) b = b2; vec3 n = normalize(cross(b, a)); if (n.z > 0.) n = -n;
+      float r = .55, s = 0., t = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))*6.283; float sr = min(r/(p.z*K)*.5, .12);
+      for (int i=0;i<10;i++){ float f = (float(i) + .5)/10., g = t + float(i)*2.4; vec3 v = at(uv0 + vec2(cos(g)*px.x/px.y, sin(g))*sr*f) - p; float l = length(v); s += max(dot(v/max(l, .001), n) - .12, 0.)*smoothstep(r*1.6, r*.5, l); }
+      o = vec4(clamp(1. - s*.2, 0., 1.)); }`,
+  // soft focus, half size: a disc of samples, each let in only as far as its own blur reaches
+  soft:DEPTH_F + `in vec2 uv0; out vec4 o; uniform sampler2D tA; uniform vec2 px, foc; float coc(float d){ return clamp(foc.y*abs(d - foc.x)/d, 0., 1.); }
+    void main(){ float d0 = dist(uv0), c0 = coc(d0); vec3 c = min(texture(tA, uv0).rgb, vec3(4.)); float w = 1., m = c0; float t = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))*6.283;
+      for (int i=0;i<22;i++){ float f = sqrt((float(i) + .5)/22.), g = t*.35 + float(i)*2.39996; vec2 u = uv0 + vec2(cos(g)*px.x/px.y, sin(g))*f*.017; float d = dist(u), k = coc(d); if (d > d0) k = min(k, c0*1.5); float q = smoothstep(f - .25, f + .1, k); c += min(texture(tA, u).rgb, vec3(4.))*q; w += q; m = max(m, d < d0 ? k*q : 0.); }
+      o = vec4(c/w, m); }`,
+  // develop: focus, shade, glow, the film curve, colour, edges, grain
+  out:`in vec2 uv0; out vec4 o; uniform sampler2D tA, tB1, tB2, tO, tS; uniform vec2 px; uniform float bloom, grade, time, expo; uniform vec3 tint, lift;
+    void main(){ vec2 e = px*2.; vec3 c = texture(tA, uv0).rgb; vec4 s = texture(tS, uv0);
+      float ao = (texture(tO, uv0 + e*vec2(-1., -.5)).r + texture(tO, uv0 + e*vec2(.5, -1.)).r + texture(tO, uv0 + e*vec2(1., .5)).r + texture(tO, uv0 + e*vec2(-.5, 1.)).r)*.25;
+      c = mix(c, s.rgb, smoothstep(.06, .3, s.a)); float lum = dot(c, vec3(.3, .59, .11)); c *= mix(vec3(1.), mix(vec3(.62, .58, .78)*ao + ao*.2, vec3(1.), ao), 1. - smoothstep(.8, 1.4, lum));
+      c += (texture(tB1, uv0).rgb*.5 + texture(tB2, uv0).rgb*.75)*bloom;
+      c *= mix(vec3(1.), tint, grade)*expo;
+      float m = max(c.r, max(c.g, c.b)), k = .62, n = m < k ? m : k + (1. - k)*(1. - exp(-(m - k)/(1. - k)*.85)); c *= n/max(m, 1e-4); c = mix(c, vec3(n), smoothstep(1.3, 4., m)*.75);
+      lum = dot(c, vec3(.3, .59, .11)); vec3 cc = mix(c, c*c*(3. - 2.*c), .2*grade); c = mix(vec3(dot(cc, vec3(.3, .59, .11))), cc, 1. + .1*grade); c += lift*(1. - smoothstep(0., .35, lum))*grade;
+      vec2 v = (uv0 - vec2(.5, .52))*vec2(1.05, 1.); c *= mix(1., 1. - smoothstep(.3, .92, length(v))*.5, grade);
+      c += (fract(sin(dot(gl_FragCoord.xy + time*61., vec2(12.9898, 78.233)))*43758.5453) - .5)*.022*grade; o = vec4(clamp(c, 0., 1.), 1.); }`};
+let LENS; const FR = new Map();
+function lens(R){
+  if (LENS !== undefined) return LENS; const gl = R.getContext();
+  if (!R.capabilities.isWebGL2 || !(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))) return LENS = null;
+  gl.getExtension('OES_texture_float_linear');
+  const s = new TH.Scene(), m = new TH.Mesh(new TH.PlaneGeometry(2, 2)), cam = new TH.OrthographicCamera(-1, 1, 1, -1, 0, 1); m.frustumCulled = false; s.add(m); const M = {};
+  for (const n in FX) M[n] = new TH.ShaderMaterial({glslVersion:TH.GLSL3, vertexShader:QUAD_V, fragmentShader:'precision highp float;\n' + FX[n], depthTest:false, depthWrite:false, blending:TH.NoBlending, toneMapped:false,
+    uniforms:Object.fromEntries(['tA','tB1','tB2','tO','tS','tD'].map(k => [k, {value:null}]).concat([['px', {value:new TH.Vector2()}], ['dir', {value:new TH.Vector2()}], ['NF', {value:new TH.Vector2()}], ['foc', {value:new TH.Vector2()}], ['K', {value:1}], ['bloom', {value:1}], ['expo', {value:1}], ['grade', {value:1}], ['time', {value:0}], ['tint', {value:new TH.Color()}], ['lift', {value:new TH.Color()}]]))});
+  const U = M; return LENS = {run(n, to, set){ const u = U[n].uniforms; for (const k in set) if (Array.isArray(set[k])) u[k].value.set(...set[k]); else if (set[k] && set[k].isColor) u[k].value.copy(set[k]); else u[k].value = set[k]; m.material = U[n]; R.setRenderTarget(to); R.render(s, cam); }};
+}
+function frames(w, h){
+  const id = w + 'x' + h; let f = FR.get(id); if (f){ FR.delete(id); FR.set(id, f); return f; }
+  if (FR.size > 2){ const [k, old] = FR.entries().next().value; Object.values(old).forEach(t => { if (t.depthTexture) t.depthTexture.dispose(); t.dispose(); }); FR.delete(k); }
+  const T = (k, o={}) => new TH.WebGLRenderTarget(Math.max(2, w/k|0), Math.max(2, h/k|0), {type:TH.HalfFloatType, format:TH.RGBAFormat, minFilter:TH.LinearFilter, magFilter:TH.LinearFilter, depthBuffer:false, stencilBuffer:false, ...o});
+  const main = new TH.WebGLMultisampleRenderTarget(w, h, {type:TH.HalfFloatType, format:TH.RGBAFormat, minFilter:TH.LinearFilter, magFilter:TH.LinearFilter, stencilBuffer:false}); main.samples = 4; main.depthTexture = new TH.DepthTexture(w, h, TH.UnsignedIntType);
+  f = {main, ao:T(2), soft:T(2), a:T(4), b:T(4), c:T(12), d:T(12)}; FR.set(id, f); return f;
+}
+function develop(S, o, R, cam, w, h){
+  const L = lens(R); if (!L) return false; const f = frames(w, h), q = S.shot || {}, px = [1/w, 1/h], K = Math.tan(rad(cam.fov)/2), NF = [cam.near, cam.far], tD = f.main.depthTexture, at = q.focus || S.look || V3(), fd = Math.max(.6, cam.position.distanceTo(at));
+  R.setRenderTarget(f.main); R.clear(); R.render(S.scene, cam); const tA = f.main.texture;
+  L.run('pick', f.a, {tA, px:[2/w, 2/h]}); const bl = (a, b, k) => { L.run('blur', b, {tA:a.texture, dir:[k/a.width, 0]}); L.run('blur', a, {tA:b.texture, dir:[0, k/a.height]}); };
+  bl(f.a, f.b, 1); L.run('blur', f.c, {tA:f.a.texture, dir:[1/f.a.width, 0]}); bl(f.c, f.d, 1);
+  L.run('ao', f.ao, {tD, NF, px:[2/w, 2/h], K}); const blur = (q.dof ?? o.dof ?? 1)*cl(5.5/fd, .1, 1.4)*.46; // the closer the subject, the softer what's behind it
+  L.run('soft', f.soft, {tA, tD, NF, px:[1/w, 1/h], foc:[fd, blur]});
+  L.run('out', null, {tA, tB1:f.a.texture, tB2:f.c.texture, tO:f.ao.texture, tS:f.soft.texture, px, bloom:o.bloom ?? 1, grade:o.grade ?? 1, expo:o.expo ?? 1.14, time:S.X.t % 10, tint:S.tint, lift:S.lift});
+  return true;
+}
 // ---------- the stage ----------
 const AO = [1, .8, .64, .5], SWAY = /_fan|coral$|breathbloom|sprout|tendril|kelp|fern|roots|litter$/;
 // a head that wanders on its own while its clip leaves it free: glances, held a moment, then somewhere else
@@ -102,16 +163,37 @@ function alive(A, X, i, dt){
   h.rotation.y += A.ly*A.lk; h.rotation.x += A.lp*A.lk;
 }
 const EY = V3();
+// bodies with weight: what trails (tails, long backs) follows the line the body took, a beat behind it bone by bone, and what
+// is loose (feelers, whiskers, frills, fins) swings back from every start, stop and knock. Set A.stiff = true to leave one out.
+const TRAIL = /^(tail(_\d+|_tip|_fan|_fin)?|body_[2-9]|abdomen(_\d+)?)$/, LOOSE = /antenna|feeler|whisker|filament|frill|^ear|orb|lure|stalk|tentacle|tendril|ribbon|streamer|robe|cloth|cape|tassel|shawl|sash|veil|hood_tail|crest|wattle|lash|chain_/, ang = a => Math.atan2(Math.sin(a), Math.cos(a));
+const HV = V3(), HA = V3();
+function weight(A, i, t, dt, back){
+  if (!A.ready || A.stiff) return;
+  if (!A.wt){ const b = A.M.bones, tr = Object.keys(b).filter(n => TRAIL.test(n)); A.wt = {tr, lo:Object.keys(b).filter(n => LOOSE.test(n)), h:[], p:V3(), v:V3(), sx:0, sz:0, vx:0, vz:0, j:0}; }
+  const w = A.wt, g = A.g, rx = g.rotation.x, ry = g.rotation.y; if (back || !g.visible || dt <= 0 || dt > .15){ w.h.length = 0; w.p.copy(g.position); w.v.set(0,0,0); w.sx = w.sz = w.vx = w.vz = w.j = 0; A.inner.scale.set(1,1,1); return; }
+  // a cut in the action (a jump to another place) isn't movement
+  if (w.p.distanceTo(g.position) > 60*dt + .6 || (w.h.length && Math.abs(ang(ry - w.h[w.h.length-1][1])) > 12*dt + .5)){ w.h.length = 0; w.p.copy(g.position); w.v.set(0,0,0); }
+  w.h.push([t, w.h.length ? w.h[w.h.length-1][1] + ang(ry - w.h[w.h.length-1][1]) : ry, rx]); while (w.h.length > 2 && w.h[1][0] < t - 1.6) w.h.shift();
+  if (w.tr.length && !A.onWall){ const at = s => { let k = w.h.length-1; while (k > 0 && w.h[k-1][0] > s) k--; const b = w.h[k], a = w.h[k-1] || b, u = b[0] === a[0] ? 1 : cl((s - a[0])/(b[0] - a[0])); return [lerp(a[1], b[1], u), lerp(a[2], b[2], u)]; };
+    const lag = (A.lag ?? .85)/w.tr.length; let q = at(t); w.tr.forEach((n, k) => { const e = at(t - lag*(k+1)), b = A.M.bones[n]; b.rotation.y += cl(e[0] - q[0], -.34, .34); b.rotation.x -= cl(e[1] - q[1], -.3, .3); q = e; }); }
+  HV.copy(g.position).sub(w.p).divideScalar(dt); HA.copy(HV).sub(w.v).divideScalar(dt).clampLength(0, 60); w.v.lerp(HV, .6); w.p.copy(g.position);
+  const c = Math.cos(-ry), s = Math.sin(-ry), fz = HA.x*-s + HA.z*c, fx = HA.x*c + HA.z*s;
+  w.vx += (-w.sx*150 - w.vx*9 + (fz - HA.y*.7)*.5)*dt; w.vz += (-w.sz*150 - w.vz*9 - fx*.5)*dt; w.sx = cl(w.sx + w.vx*dt, -.6, .6); w.sz = cl(w.sz + w.vz*dt, -.6, .6);
+  w.lo.forEach((n, k) => { const b = A.M.bones[n], f = .8 + (k%3)*.2, br = Math.sin(t*(1.3 + (k%4)*.23) + k*1.9)*.045; b.rotation.x += w.sx*f + br; b.rotation.z += w.sz*f + br*.6; });
+  // a knock runs through the whole body
+  if (w.j > .005){ w.j *= Math.exp(-dt*7); const q = w.j*Math.cos((t - w.jt)*26); A.inner.scale.set(1 + q*.1, 1 - q*.13, 1 + q*.1); } else A.inner.scale.set(1,1,1);
+}
 function stage(id, o){
   const s = new TH.Scene(), bi = window.BLK.biomes[o.biome] || {}, X = {s, mobs:[], people:[], wind:{value:0}, t:0, dt:0};
   const fc = new TH.Color(o.haze || bi.fog_color || '#24606e').multiplyScalar(o.hazeK ?? .55), f = o.fog || [14, 46];
   atmos(s, {biome:o.biome, R:o.motes || 16, n:o.moteN ?? 70, y0:-1, h:12, size:o.moteSize || 2, particle:o.mote, col:o.moteCol});
+  s.traverse(m => { if (m.isPoints && m.material.fog === false){ m.material.opacity = .7; m.material.size = 4; } });
   s.background = skyBg(o.top || bi.sky_color || '#09181c', '#' + fc.getHexString()); s.fog = new TH.Fog(fc, f[0], f[1]); if (o.cave !== true) dome(s, new TH.Color(o.top || bi.sky_color || '#09181c').multiplyScalar(1.5), fc);
-  s.add(new TH.AmbientLight(o.ambCol || '#cfd6ff', (o.amb ?? .5)*.74));
+  s.add(new TH.AmbientLight(o.ambCol || '#b9c4ff', (o.amb ?? .5)*.62));
   s.add(new TH.HemisphereLight(o.skyCol || '#8fb4e8', o.bounce || '#5a4a34', (o.amb ?? .5)*.42)); // sky from above, ground from below
-  const key = new TH.DirectionalLight(o.keyCol || '#fff3e0', (o.key ?? .85)*1.1), S0 = o.shadow || 13; key.position.set(...(o.keyAt || [7,15,9])); key.castShadow = true;
-  Object.assign(key.shadow.camera, {left:-S0, right:S0, top:S0, bottom:-S0, near:1, far:o.far || 50}); key.shadow.mapSize.set(1024,1024); key.shadow.bias = -.0015; key.shadow.normalBias = .03; s.add(key);
-  const rim = new TH.DirectionalLight(o.rimCol || '#9d86ff', (o.rim ?? .5)*1.9); rim.position.set(-7,5,-9); s.add(rim); X.key = key; X.rim = rim; // it follows the camera: always from behind and to one side, so a dark creature keeps its outline
+  const key = new TH.DirectionalLight(o.keyCol || '#fff3e0', (o.key ?? .85)*1.42), S0 = o.shadow || 13; key.position.set(...(o.keyAt || [7,15,9])); key.castShadow = true;
+  Object.assign(key.shadow.camera, {left:-S0, right:S0, top:S0, bottom:-S0, near:1, far:o.far || 50}); key.shadow.mapSize.set(2048,2048); key.shadow.bias = -.0015; key.shadow.normalBias = .03; s.add(key, key.target);
+  const rim = new TH.DirectionalLight(o.rimCol || '#9d86ff', (o.rim ?? .5)*1.9); rim.position.set(-7,5,-9); s.add(rim); const fill = new TH.DirectionalLight(o.fillCol || '#c4b8ff', o.fill ?? .3); s.add(fill, fill.target); X.fill = fill; X.key = key; X.rim = rim; // it follows the camera: always from behind and to one side, so a dark creature keeps its outline
   // blocks: put(x,y,z,id) by cell; y 0 is the layer whose top is the floor. Buried ones are never drawn.
   const cells = new Map(), K = (x,y,z) => x + ',' + y + ',' + z;
   X.put = (x, y, z, b) => { x = Math.round(x); y = Math.round(y); z = Math.round(z); if (b) cells.set(K(x,y,z), [x,y,z,b]); else cells.delete(K(x,y,z)); };
@@ -152,7 +234,8 @@ function stage(id, o){
     } };
   // a creature, and a player; both cast shadows
   X.mob = (mid, q={}) => { const A = W.actor(q.on || s, mid, q); X.mobs.push(A); A.seq2 = seqOf(A); A.fly = flyOf(A);
-    A.hurt = k => { if (A.mats) A.mats.forEach(m => { m.color.setRGB(1, 1-.62*k, 1-.62*k); }); }; return A; };
+    A.jolt = (k=1) => { const w = A.wt; if (!w) return; w.j = k; w.jt = X.t; w.vx += 5*k; w.vz += (hn(X.t*9|0, 3, 3) - .5)*8*k; };
+    A.hurt = k => { if (k > .5 && !A.sore) A.jolt(1); A.sore = k > .5; if (A.mats) A.mats.forEach(m => { m.color.setRGB(1, 1-.62*k, 1-.62*k); }); }; return A; };
   X.player = shirt => { const g = person(shirt), P = {g, parts:g.userData.parts}; X.people.push(P); s.add(g); g.traverse(m => { if (m.isMesh){ m.castShadow = true; } });
     const mat = P.parts.body.material; P.hurt = k => mat.color.setRGB(1, 1-.62*k, 1-.62*k);
     P.at = (x, y, z, yaw) => { g.position.set(x, y, z); if (yaw !== undefined) g.rotation.y = yaw; };
@@ -160,6 +243,8 @@ function stage(id, o){
     P.path = (keys, t) => { const p = kf(keys, t), q = kf(keys, t+.12), b = kf(keys, t-.12), d = q.clone().sub(b); d.y = 0; g.position.copy(p); const sp = d.length()/.24; if (sp > .15) g.rotation.y = Math.atan2(d.x, d.z); P.walk(t, cl(sp/3)); return p; };
     P.look = (p, k=1) => { const d = p.clone().sub(g.position), y = Math.atan2(d.x, d.z) - g.rotation.y; const h = P.parts.head, a = cl(Math.atan2(Math.sin(y), Math.cos(y)), -1.1, 1.1)*k, e = cl(-Math.atan2(d.y - 1.6, Math.hypot(d.x, d.z)), -1, 1)*k; h.rotation.set(e, a, 0, 'YXZ'); if (P.parts.hat) P.parts.hat.rotation.set(e, a, 0, 'YXZ'); };
     P.face = p => { g.rotation.y = Math.atan2(p.x - g.position.x, p.z - g.position.z); };
+    // swing(t, t0): the game's own sword swing begun at t0, with the shoulders turning into it; k tones it down
+    P.swing = (t, t0, k=1) => { const u = (t - t0)/.34; if (u <= 0 || u >= 1) return; const b = P.parts, tw = Math.sin(Math.sqrt(u)*6.283)*.2*k, f = 1 - Math.pow(1 - u, 4), a = Math.sin(f*Math.PI), c = Math.sin(u*Math.PI)*.7*.75; b.body.rotation.y = tw; b.right_arm.rotation.x -= (a*1.2 + c)*k; b.right_arm.rotation.y += tw*2; b.right_arm.rotation.z += Math.sin(u*Math.PI)*-.4*k; b.left_arm.rotation.y += tw; };
     P.arm = (x, z=0) => { P.parts.right_arm.rotation.set(-x, 0, -z); };
     P.hold = (n, sc=.045) => { const i = itemModel(n, sc); i.position.set(0, -.62, .22); i.rotation.set(Math.PI/2, Math.PI/2, 0); P.parts.right_arm.add(i); i.traverse(m => { if (m.isMesh) m.castShadow = true; }); return i; };
     return P; };
@@ -176,6 +261,12 @@ function stage(id, o){
   X.bits = (b, at, n=14, q={}) => { for (let i=0;i<n;i++) chips.push(Object.assign(chip(b), {a:0, life:.7 + Math.random()*.5, v:V3((Math.random()-.5)*(q.sp||3), 1 + Math.random()*(q.up||2.4), (Math.random()-.5)*(q.sp||3)), at:at.clone().add(V3((Math.random()-.5)*.6, Math.random()*.3, (Math.random()-.5)*.6))})); };
   const chips = [], free = {}; const chip = b => { const m = (free[b] = free[b] || []).pop() || blk(s, b, 0, 0, 0, {s:.12}); m.visible = true; return {m, b}; };
   const lamps = []; X.lamp = (p, col, i, dist=9) => { const l = new TH.PointLight(col, i, dist, 1.6); l.position.copy(p); s.add(l); return l; };
+  // shaft(from, to, r, col, op): light you can see in the air, wide at the far end
+  X.shaft = (a, b, r, col, op=.25) => { const d = b.clone().sub(a), g = new TH.CylinderGeometry(r, r*.25, 1, 24, 1, true); g.translate(0, .5, 0);
+    const m = new TH.Mesh(g, new TH.ShaderMaterial({transparent:true, depthWrite:false, side:TH.DoubleSide, blending:TH.AdditiveBlending, uniforms:{c:{value:new TH.Color(col)}, o:{value:op}, t:X.wind},
+      vertexShader:'varying vec3 n, v; varying float h; void main(){ vec4 p = modelViewMatrix*vec4(position, 1.); n = normalize(normalMatrix*normal); v = normalize(-p.xyz); h = position.y; gl_Position = projectionMatrix*p; }',
+      fragmentShader:'uniform vec3 c; uniform float o, t; varying vec3 n, v; varying float h; void main(){ float e = abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(c, o*e*e*(1. - h)*(1. - h)*smoothstep(0., .06, h)*(.88 + .12*sin(t*1.3 + h*9.))); }'}));
+    m.set = (p, q, k) => { const e = q.clone().sub(p), l = e.length(); m.position.copy(p); m.quaternion.setFromUnitVectors(V3(0,1,0), e.divideScalar(l)); m.scale.set(1, l, 1); if (k !== undefined) m.material.uniforms.o.value = k; }; m.set(a, b); s.add(m); return m; };
   const flashes = [0,1].map(() => X.lamp(V3(), '#ffffff', 0, 14)); let fi = 0;
   X.flash = (p, col, i=2.4, d=.5) => { const l = flashes[fi++ % 2]; l.position.copy(p); l.color.set(col); l.userData = {i, d, a:0}; };
   // a ring of light on the ground
@@ -199,14 +290,16 @@ function stage(id, o){
     const [t0, q] = o.shots[i], t1 = i+1 < o.shots.length ? o.shots[i+1][0] : o.dur, u = q.lin ? cl((t-t0)/(t1-t0)) : ss((t-t0)/(t1-t0)), f = (q.on ? q.on(X, t) : X.focus || V3()).clone(); f.y += q.dy || 0;
     if (i !== shot || t === lastT || Math.abs(t - lastT) > .4) FO.copy(f); else FO.lerp(f, 1 - Math.exp(-Math.max(0, t - lastT)*(q.follow || 6))); shot = i; lastT = t;
     const b = q.b || q.a, az = rad(lerp(q.a[0], b[0], u)), el = rad(lerp(q.a[1], b[1], u)), d = lerp(q.a[2], b[2], u)*(o.zoom || 1), c = Math.cos(el), n = k => Math.sin(t*1.1*k + k*7)*.6 + Math.sin(t*2.3*k + k)*.4;
-    const p = V3(FO.x + d*c*Math.sin(az), FO.y + d*Math.sin(el), FO.z + d*c*Math.cos(az)), w = d*.004 + shk*.12;
+    const p = q.at ? q.at(X, t, u).clone() : V3(FO.x + d*c*Math.sin(az), FO.y + d*Math.sin(el), FO.z + d*c*Math.cos(az)), w = (q.at ? FO.distanceTo(p) : d)*.004*(q.hand ?? 1) + shk*.12;
     p.x += n(1)*w; p.y += n(1.31)*w; if (shk > .01){ p.x += (Math.random()-.5)*shk*.3; p.y += (Math.random()-.5)*shk*.3; }
     if (o.cave !== true){ const fy = X.floor(p.x, p.z); if (p.y > fy - 6 && p.y < fy + .35) p.y = fy + .35; } // never under the ground
-    const back = Math.atan2(p.x - FO.x, p.z - FO.z) + 2.25; X.rim.position.set(Math.sin(back)*10, 1.6, Math.cos(back)*10);
-    return {p, t:FO.clone(), fov:lerp(q.fov || 40, q.fov2 || q.fov || 40, u), roll:rad(q.roll || 0)};
+    const back = Math.atan2(p.x - FO.x, p.z - FO.z) + 2.25; X.rim.position.set(Math.sin(back)*10, 1.6, Math.cos(back)*10); fill.target.position.copy(FO); fill.position.copy(p); fill.position.y = FO.y + (p.y - FO.y)*.3; // a little light from the camera, flat along the ground: it finds faces, not floors
+    S.shot = {dof:q.dof, focus:q.focus && q.focus(X, t, u)}; S.look = FO;
+    if (o.key !== 0 && !o.fixKey){ const k = o.keyAt || [7,15,9]; key.target.position.set(Math.round(FO.x), Math.round(FO.y), Math.round(FO.z)); key.position.set(k[0], k[1], k[2]).add(key.target.position); }
+    return {p, t:FO.clone(), fov:lerp(q.fov || 40, q.fov2 || q.fov || 40, u), roll:rad(lerp(q.roll || 0, q.roll2 ?? q.roll ?? 0, u))};
   };
   const caps = o.caps || [], cues = o.cues || [];
-  const S = {scene:s, labels:[], cam:{fov:40}, title:o.title, bloom:o.bloom ?? 1, grade:o.grade ?? 1, sounds:[...new Set(cues.flatMap(c => [...String(c[1]).matchAll(/snd\('([^']+)'/g)].map(m => m[1])))], X,
+  const S = {scene:s, tint:new TH.Color(o.tint || '#ffe8f4'), lift:new TH.Color(o.lift || '#0e0a20'), paint(R, cam, w, h){ const ok = develop(this, o, R, cam, w, h); if (ok) this.bloom = this.grade = 0; return ok; }, labels:[], cam:{fov:40}, title:o.title, bloom:o.bloom ?? 1, grade:o.grade ?? 1, sounds:[...new Set(cues.flatMap(c => [...String(c[1]).matchAll(/snd\('([^']+)'/g)].map(m => m[1])))], X,
     ft:RM ? (o.still || 4) : 0, playing:!RM,
     dark:t => Math.max(1 - t/.6, (t - o.dur + .5)/.5, 0) * (RM ? 0 : 1),
     film:{dur:o.dur, steps:[[0,'']].concat(caps), cam},
@@ -214,9 +307,10 @@ function stage(id, o){
       if (!X.mobs.every(m => m.ready)){ if (!RM) this.ft = 0; return; }
       if (!X.lit){ X.lit = true; if (v) v.dirty = true; X.mobs.forEach(A => A.g.traverse(m => { if (m.isMesh && !m.material.transparent) m.castShadow = m.receiveShadow = true; })); }
       let t = this.ft; if (t > o.dur){ t = this.ft = 0; }
+      if (o.slow && this.playing && !window.REEL && t > X.t && t - X.t < .12) for (const [a, b, k] of o.slow) if (X.t >= a && X.t < b){ t = this.ft = X.t + (t - X.t)*k; break; } // slow: [[from, to, speed], ...] stretches a moment
       const back = t < X.t, step = back ? 0 : Math.min(.1, t - X.t);
       if (back){ POOL.forEach(p => { p.on = false; p.m.visible = false; }); chips.splice(0).forEach(c => { c.m.visible = false; free[c.b].push(c.m); }); }
-      const t0 = back ? -1 : X.t; X.t = t; X.dt = step; X.wind.value = t; o.upd(t, X, step); X.mobs.forEach((A, i) => alive(A, X, i, step));
+      const t0 = back ? -1 : X.t; X.t = t; X.dt = step; X.wind.value = t; o.upd(t, X, step); X.mobs.forEach((A, i) => { alive(A, X, i, step); weight(A, i, t, step, back); });
       (X.crystals || []).forEach(c => c.tick(t)); for (const [a, f] of cues) if (a > t0 && a <= t) f(X);
       for (const p of POOL){ if (!p.on) continue; p.a += step; if (p.a >= p.life){ p.on = false; p.m.visible = false; continue; }
         const u = p.a/p.life, mt = p.m.material, k = btex(p.k[Math.min(p.k.length-1, u*p.k.length|0)]); if (mt.map !== k) mt.map = k;

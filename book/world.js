@@ -2288,7 +2288,7 @@ class View {
     }
     else { const ce = Math.cos(this.elv); cam.position.set(this.tgt.x + this.dist*ce*Math.sin(this.az), this.tgt.y + this.dist*Math.sin(this.elv), this.tgt.z + this.dist*ce*Math.cos(this.az)); cam.lookAt(this.tgt); }
     cam.updateMatrixWorld();
-    ensure(w,h); R.setViewport(0,0,w,h); R.setScissor(0,0,w,h); R.setScissorTest(true); R.render(this.S.scene, cam);
+    ensure(w,h); R.setViewport(0,0,w,h); R.setScissor(0,0,w,h); R.setScissorTest(true); if (!(this.S.paint && this.S.paint(R, cam, w, h))) R.render(this.S.scene, cam);
     this.ctx.clearRect(0,0,w,h); this.ctx.drawImage(R.domElement, 0, RH-h, w, h, 0, 0, w, h);
     if (this.S.bloom) bloom(this.ctx, this.cv, w, h, this.S.bloom);
     if (this.S.grade) grade(this.ctx, this.cv, w, h, this.S.grade);
