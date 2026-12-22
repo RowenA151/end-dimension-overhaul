@@ -223,7 +223,7 @@ public class BrewerGameTests {
         });
     }
     /** Rowen: a Brewer fed Breath Gel where breath hangs grows into an Ingestor (T9: was Dragon's Breath); elsewhere it refuses. */
-    @GameTest(template = "empty5", batch = "ingestor_grow", timeoutTicks = 100)
+    @GameTest(template = "empty5", batch = "ingestor_grow", timeoutTicks = 200)
     public static void breathGrowsABrewerIntoAnIngestor(GameTestHelper h) {
         EndBrewer b = h.spawn(ModBrewer.END_BREWER.get(), new BlockPos(2, 1, 2));
         b.setNoAi(true);
@@ -240,13 +240,22 @@ public class BrewerGameTests {
         } finally {
             EndBrewer.BREATHY_FOR_TESTS.remove();
         }
-        h.assertTrue(b.isRemoved(), "the Brewer did not grow");
-        var grown = h.getLevel().getEntitiesOfClass(io.github.rowena151.endoverhaul.brewer.Ingestor.class, b.getBoundingBox().inflate(4));
-        h.assertTrue(grown.size() == 1 && grown.get(0).isPersistenceRequired(), "no Ingestor where the Brewer stood");
         h.assertTrue(p.getMainHandItem().getCount() == 64 - EndOverhaulConfig.ingestorGel(), "the gel was not used up one per feed");
-        grown.get(0).discard();
-        h.getLevel().getServer().getPlayerList().remove(p);
-        h.succeed();
+        h.assertTrue(b.isAlive() && b.change() == EndBrewer.LEAVING, "it is not swelling up into an Ingestor");
+        p.interactOn(b, InteractionHand.MAIN_HAND);
+        h.assertTrue(p.getMainHandItem().getCount() == 64 - EndOverhaulConfig.ingestorGel(), "it was fed while it changed shape");
+        h.runAfterDelay(60, () -> {
+            h.assertTrue(b.isRemoved(), "the Brewer did not grow");
+            var grown = h.getLevel().getEntitiesOfClass(io.github.rowena151.endoverhaul.brewer.Ingestor.class, b.getBoundingBox().inflate(4));
+            h.assertTrue(grown.size() == 1 && grown.get(0).isPersistenceRequired(), "no Ingestor where the Brewer stood");
+            h.assertTrue(grown.get(0).change() == EndBrewer.ARRIVING, "the Ingestor did not burst out of the Brewer");
+            h.runAfterDelay(45, () -> {
+                h.assertTrue(grown.get(0).change() == EndBrewer.STEADY, "the Ingestor never settled");
+                grown.get(0).discard();
+                h.getLevel().getServer().getPlayerList().remove(p);
+                h.succeed();
+            });
+        });
     }
 
     /**
@@ -296,7 +305,7 @@ public class BrewerGameTests {
     }
 
     /** The Ingestor cultivates its seed: one a day up to its stock; an empty hand takes them; a new seed loses the old. */
-    @GameTest(template = "empty5", batch = "ingestor_culture", timeoutTicks = 200)
+    @GameTest(template = "empty5", batch = "ingestor_culture", timeoutTicks = 300)
     public static void anIngestorCultivatesItsSeed(GameTestHelper h) {
         for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
         var i = h.spawn(ModBrewer.INGESTOR.get(), new BlockPos(2, 1, 2));
@@ -338,11 +347,63 @@ public class BrewerGameTests {
                 h.assertTrue(!h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, i.getBoundingBox().inflate(3),
                         e -> e.getItem().is(io.github.rowena151.endoverhaul.registry.ModShelf.SHELF_CRYSTAL_ITEM.get())).isEmpty(), "the seed did not drop");
                 // Its domain's fate: back to a Brewer.
+                i.setCustomName(net.minecraft.network.chat.Component.literal("Vat"));
                 i.shrink();
-                h.assertTrue(i.isRemoved() && !h.getLevel().getEntitiesOfClass(EndBrewer.class, i.getBoundingBox().inflate(3),
-                        b -> !(b instanceof io.github.rowena151.endoverhaul.brewer.Ingestor)).isEmpty(), "it did not shrink into a Brewer");
+                i.shrink(); // asked again (its fate is checked every so often): it goes on, not over
+                h.assertTrue(i.isAlive() && i.change() == EndBrewer.LEAVING, "it is not shrinking");
+                h.runAfterDelay(70, () -> {
+                    var left = h.getLevel().getEntitiesOfClass(EndBrewer.class, i.getBoundingBox().inflate(3), b -> !(b instanceof io.github.rowena151.endoverhaul.brewer.Ingestor));
+                    h.assertTrue(i.isRemoved() && left.size() == 1, "it did not shrink into a Brewer");
+                    h.assertTrue(left.get(0).hasCustomName() && left.get(0).isPersistenceRequired(), "the Brewer lost its name");
+                    left.get(0).discard();
+                    h.getLevel().getServer().getPlayerList().remove(p);
+                    h.succeed();
+                });
+            });
+        });
+    }
+
+    /** One that stands too near for the stream comes when it is called, walking off to where the pour will land. */
+    @GameTest(template = "empty5", batch = "ingestor_calls", timeoutTicks = 400)
+    public static void aBrewerComesToWhereTheIngestorPours(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
+        ServerPlayer p = player(h);
+        var i = h.spawn(ModBrewer.INGESTOR.get(), new BlockPos(1, 1, 1));
+        EndBrewer b = h.spawn(ModBrewer.END_BREWER.get(), new BlockPos(3, 1, 3));
+        b.goalSelector.removeAllGoals(g -> true); // it moves only because it is called
+        i.goalSelector.removeAllGoals(g -> true);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.PHANTOM_MEMBRANE));
+        p.interactOn(i, InteractionHand.MAIN_HAND);
+        i.ageCulture(EndOverhaulConfig.ingestorGrowTicks() + 5L);
+        h.succeedWhen(() -> {
+            h.assertTrue(b.state() == EndBrewer.BREWING, "never filled: " + b.distanceTo(i) + " apart, ground " + b.onGround() + ", path " + b.getNavigation().getPath());
+            h.getLevel().getServer().getPlayerList().remove(p);
+        });
+    }
+
+    /** Rowen: an Ingestor pours its ingredient into Brewers near it. One of its stock goes, and the Brewer brews it; a feral or busy one is left alone. */
+    @GameTest(template = "empty5", batch = "ingestor_pour", timeoutTicks = 260)
+    public static void anIngestorPoursIntoABrewerNearIt(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
+        ServerPlayer p = player(h);
+        var i = h.spawn(ModBrewer.INGESTOR.get(), new BlockPos(1, 1, 2));
+        EndBrewer b = h.spawn(ModBrewer.END_BREWER.get(), new BlockPos(4, 1, 2));
+        i.setNoAi(true);
+        b.setNoAi(true);
+        b.setFeral(true);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.PHANTOM_MEMBRANE));
+        p.interactOn(i, InteractionHand.MAIN_HAND);
+        i.ageCulture(EndOverhaulConfig.ingestorGrowTicks() * 2L + 5);
+        h.runAfterDelay(65, () -> {
+            h.assertTrue(i.stock() == 2 && b.state() == EndBrewer.IDLE && i.pourTo() == null, "it poured into a feral Brewer");
+            b.setFeral(false);
+            h.succeedWhen(() -> {
+                h.assertTrue(b.state() == EndBrewer.BREWING, "the Brewer was not filled");
+                h.assertTrue(i.stock() == 1 && i.seed().is(Items.PHANTOM_MEMBRANE), "it poured " + (2 - i.stock()) + ", not 1");
+                h.assertTrue(b.potion() != null && b.potion().is(net.minecraft.world.item.alchemy.Potions.SLOW_FALLING), "it brews something else");
+                float want = (float) Math.toDegrees(Math.atan2(b.getZ() - i.getZ(), b.getX() - i.getX())) - 90F;
+                h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(i.yBodyRot - want)) < 5, "it did not turn to the Brewer");
                 h.getLevel().getServer().getPlayerList().remove(p);
-                h.succeed();
             });
         });
     }

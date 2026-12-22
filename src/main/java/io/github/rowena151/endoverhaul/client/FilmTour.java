@@ -104,6 +104,7 @@ final class FilmTour {
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-" + f.mob() + "-").startsWith(o))) shoot(server, end, f, sink);
         if (onlys.stream().anyMatch(o -> "film-cubes-".startsWith(o))) cubes(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-pour-".startsWith(o))) pour(end, sink);
         if (onlys.stream().anyMatch(o -> "film-well-".startsWith(o))) well(end, sink);
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-fight-" + f.mob() + "-").startsWith(o))) fight(end, f, sink);
@@ -301,6 +302,33 @@ final class FilmTour {
         sink.add("film-well-cut", List.of("tick rate 20"), 5, () -> {
             fixed = null;
             io.github.rowena151.endoverhaul.first.FirstDays.forced = null;
+            cut();
+        });
+    }
+
+    /** An Ingestor and two Brewers (scripts/film.sh pour): it calls them over and fills them, fills a cauldron, shrinks back into a Brewer, and that one grows again. */
+    private static void pour(ServerLevel end, VisualPassTour.Sink sink) {
+        sink.add("film-pour-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + (Y + 1.2) + " " + (Z - 6.5) + " 0 8"), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+        });
+        sink.add("film-pour-roll", List.of("tick rate 10"), 10, () -> {
+            fixed = new Vec3(X + 0.2, Y + 1.4, Z + 1.5);
+            actor = bring(end, "endoverhaul:ingestor", ",Stock:4,Seed:{id:\"minecraft:phantom_membrane\",count:1}", X - 1.8, Z + 1.5, 200);
+            bring(end, "endoverhaul:end_brewer", "", X + 0.6, Z + 1.5, 120);
+            bring(end, "endoverhaul:end_brewer", "", X - 3.0, Z + 8.0, 60);
+        });
+        sink.add("film-pour-fill", List.of(), 210, () -> roll("pour"));
+        sink.add("film-pour-again", List.of(), 230, () -> ((io.github.rowena151.endoverhaul.brewer.Ingestor) actor).restDone());
+        sink.add("film-pour-pot", List.of(END + "setblock " + (X + 1) + " " + Y + " " + (Z - 1) + " minecraft:cauldron"), 150, () -> ((io.github.rowena151.endoverhaul.brewer.Ingestor) actor).restDone());
+        sink.add("film-pour-shrink", List.of(), 130, () -> ((io.github.rowena151.endoverhaul.brewer.Ingestor) actor).shrink());
+        sink.add("film-pour-grow", List.of(END + "setblock " + (X + 1) + " " + Y + " " + (Z - 1) + " minecraft:air"), 130, () -> {
+            strike(end);
+            bring(end, "endoverhaul:end_brewer", ",BreathFed:8,Changing:1b", X - 0.5, Z + 1.5, 200);
+        });
+        sink.add("film-pour-cut", List.of("tick rate 20"), 5, () -> {
+            fixed = null;
             cut();
         });
     }

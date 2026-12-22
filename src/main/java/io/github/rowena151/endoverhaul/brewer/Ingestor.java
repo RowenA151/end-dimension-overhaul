@@ -30,7 +30,9 @@ import net.minecraft.world.level.Level;
  * potion; anything else it turns down, saying what it takes) it grows another of it every
  * {@code brewer.ingestorGrowTicks}, up to {@code brewer.ingestorStock}; an empty hand takes them, sneaking with an empty
  * hand pours out its stock and its seed. Ingredients and potions outside the tag it grows as a liquid ({@link Cultures}):
- * no hand takes those, it pours them into a cauldron near it, to be bottled. Feeding it another seed loses the old culture. Too big for a lead, it stays
+ * no hand takes those. Feeding it another seed loses the old culture. With something in stock it pours by itself: an empty
+ * Brewer near it comes when it is called and brews what is poured in, and a cauldron near it is filled, to be bottled
+ * ({@code brewer.ingestorPourRange}). Too big for a lead, it stays
  * where it grew. Out of a living domain (or a Heart's zone) for long, it shrinks back into a Brewer (the destabilised
  * fate "shrink").
  */
@@ -39,10 +41,30 @@ public class Ingestor extends EndBrewer {
     private static final EntityDataAccessor<Integer> DATA_STOCK = SynchedEntityData.defineId(Ingestor.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<ItemStack> DATA_SEED = SynchedEntityData.defineId(Ingestor.class, EntityDataSerializers.ITEM_STACK);
 
+    /** Where its stream lands, from its own feet (it stands still while it pours), or zero: the client draws the stream to it. */
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_POUR = SynchedEntityData.defineId(Ingestor.class, EntityDataSerializers.VECTOR3);
+    private static final org.joml.Vector3f NO_POUR = new org.joml.Vector3f();
+
+    /**
+     * The pour, in ticks since {@code pour_into} was triggered (scripts/models/ingestor_anims.py): the stream leaves the lip,
+     * is cut, and takes {@link #FALL} to land. The clip runs 3 s.
+     */
+    public static final int STREAM_FROM = BLEND + 18, STREAM_TO = BLEND + 42, FALL = 5, POUR_TICKS = BLEND + 60;
+    /** The spout's place while it pours, and the open Brewer's: blocks above its feet and in front of its middle. */
+    public static final double SPOUT_UP = 2.18, SPOUT_OUT = 2.41, FUNNEL_UP = 1.25, FUNNEL_OUT = 0.15;
+    /** How far from its middle a thing must stand for the stream to fall right. */
+    public static final double POUR_NEAR = 2.9, POUR_FAR = 5.0, POUR_SPOT = 3.6;
+    /** Ticks they take to turn to each other first. */
+    private static final int AIM = 30;
+
     /** The seed as it was fed (a potion, a bottled culture), spat back out when it is emptied. */
     private ItemStack fed = ItemStack.EMPTY;
     /** Game time the culture last grew (or was seeded). */
     private long grownAt;
+    /** Server: ticks into a pour (from -AIM; POUR_TICKS and past, none), ticks until it looks for a Brewer again, calls left unanswered, and tries to back off from a cauldron. */
+    private int pourTicks = POUR_TICKS, pourWait, calls, backing;
+    /** Client: its own tick when the pour began. */
+    private int pourBegan;
 
     public Ingestor(EntityType<? extends Ingestor> type, Level level) {
         super(type, level);
@@ -58,6 +80,7 @@ public class Ingestor extends EndBrewer {
         super.defineSynchedData(b);
         b.define(DATA_STOCK, 0);
         b.define(DATA_SEED, ItemStack.EMPTY);
+        b.define(DATA_POUR, NO_POUR);
     }
 
     public int stock() {
@@ -80,7 +103,7 @@ public class Ingestor extends EndBrewer {
 
     @Override
     protected String[] actionAnims() {
-        return new String[] {"feed", "give", "pour", "hurt"};
+        return new String[] {"feed", "give", "pour", "pour_into", "hurt"};
     }
 
     @Override
@@ -109,6 +132,26 @@ public class Ingestor extends EndBrewer {
         return new String[] {"death", "walk", "cultivate"};
     }
 
+    @Override
+    protected String leaveAnim() {
+        return "shrink_down";
+    }
+
+    @Override
+    protected String arriveAnim() {
+        return "grow_out";
+    }
+
+    @Override
+    protected int leaveTicks() {
+        return 60;
+    }
+
+    @Override
+    protected int arriveTicks() {
+        return 40;
+    }
+
     /** Dead, lumbering, churning a culture, or standing. */
     @Override
     protected String basePose(boolean moving) {
@@ -135,6 +178,7 @@ public class Ingestor extends EndBrewer {
     /** Seeds and the stock: what its sac holds. */
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (change() != STEADY) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
         if (held.isEmpty() && player.isSecondaryUseActive()) {
             if (seed().isEmpty() && stock() == 0) return InteractionResult.PASS;
@@ -235,67 +279,19 @@ public class Ingestor extends EndBrewer {
     @javax.annotation.Nullable
     public net.minecraft.core.BlockPos cauldronToFill() {
         if (stock() <= 0 || !Cultures.brewable(level(), seed())) return null;
-        int r = EndOverhaulConfig.ingestorPourRange();
-        return net.minecraft.core.BlockPos.findClosestMatch(blockPosition(), r, 1, p -> CultureCauldronBlock.takes(level(), p, seed())).orElse(null);
+        int r = Math.min(EndOverhaulConfig.ingestorPourRange(), (int) POUR_FAR);
+        return net.minecraft.core.BlockPos.findClosestMatch(blockPosition(), r, 1, p -> opening(p).subtract(position()).horizontalDistance() <= POUR_FAR
+                && opening(p).y < getY() + SPOUT_UP && CultureCauldronBlock.takes(level(), p, seed())).orElse(null);
     }
-
-    /** Ticks into a pour that the liquid leaves its mouth, and that the dose is in the cauldron. */
-    private static final int POUR_STARTS = 11, POUR_LANDS = 27;
-    /** The cauldron it is pouring into, and how far into the pour it is. */
-    @javax.annotation.Nullable
-    private net.minecraft.core.BlockPos pouringAt;
-    private int pourTicks, pourRest;
 
     /** Tests: it may pour at once. */
     public void restDone() {
-        pourRest = 0;
+        pourWait = 0;
     }
 
-    /** Rested, with a dose grown and a cauldron near, it turns to the cauldron and pours the dose in. */
-    private void tickPour(ServerLevel sl) {
-        if (pouringAt == null) {
-            if (pourRest > 0) pourRest--;
-            else if (tickCount % 20 == 0 && !isDeadOrDying() && (pouringAt = cauldronToFill()) != null) {
-                pourTicks = 0;
-                pourRest = EndOverhaulConfig.ingestorPourInterval();
-                playAction("pour");
-                sl.playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_POUR.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
-            }
-            return;
-        }
-        if (isDeadOrDying() || stock() <= 0 || !CultureCauldronBlock.takes(sl, pouringAt, seed())) {
-            pouringAt = null; // taken away, filled or emptied meanwhile: it keeps the dose
-            return;
-        }
-        getNavigation().stop();
-        var to = net.minecraft.world.phys.Vec3.atLowerCornerWithOffset(pouringAt, 0.5, 0.9, 0.5);
-        float yaw = (float) (net.minecraft.util.Mth.atan2(to.z - getZ(), to.x - getX()) * net.minecraft.util.Mth.RAD_TO_DEG) - 90;
-        setYRot(net.minecraft.util.Mth.approachDegrees(getYRot(), yaw, 12));
-        yBodyRot = getYRot();
-        getLookControl().setLookAt(to);
-        if (++pourTicks >= POUR_STARTS && pourTicks <= POUR_LANDS) pourStream(sl, to);
-        if (pourTicks < POUR_LANDS) return;
-        fillCauldron(sl, pouringAt);
-        pouringAt = null;
-    }
-
-    /** The liquid falling in an arc from its mouth to {@code to}, in the culture's colour. */
-    private void pourStream(ServerLevel sl, net.minecraft.world.phys.Vec3 to) {
-        double yaw = Math.toRadians(getYRot());
-        var from = position().add(-Math.sin(yaw) * getBbWidth() * 0.5, getBbHeight() * 0.65, Math.cos(yaw) * getBbWidth() * 0.5);
-        var drop = new net.minecraft.core.particles.DustParticleOptions(net.minecraft.world.phys.Vec3.fromRGB24(liquidColor()).toVector3f(), 1.2F);
-        int n = 14;
-        for (int i = 0; i <= n; i++) {
-            double t = i / (double) n;
-            sl.sendParticles(drop, net.minecraft.util.Mth.lerp(t, from.x, to.x), net.minecraft.util.Mth.lerp(t * t, from.y, to.y), net.minecraft.util.Mth.lerp(t, from.z, to.z), 1, 0.04, 0.04, 0.04, 0);
-        }
-        sl.sendParticles(drop, to.x, to.y + 0.15, to.z, 3, 0.15, 0.05, 0.15, 0); // splashing in the pot
-    }
-
-    /** A dose of its culture lands in the cauldron at {@code pos}; if that no longer takes it, it keeps the dose. */
-    public boolean fillCauldron(ServerLevel sl, net.minecraft.core.BlockPos pos) {
+    /** What it poured lands in the cauldron at {@code pos}: whether that took it. */
+    private boolean fillCauldron(ServerLevel sl, net.minecraft.core.BlockPos pos) {
         if (stock() <= 0 || !Cultures.brewable(sl, seed()) || !CultureCauldronBlock.pourInto(sl, pos, seed())) return false;
-        entityData.set(DATA_STOCK, stock() - 1);
         sl.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFF000000 | liquidColor()), pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 6, 0.2, 0.1, 0.2, 1.0);
         return true;
     }
@@ -321,8 +317,8 @@ public class Ingestor extends EndBrewer {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (level() instanceof ServerLevel server) tickPour(server);
-        if (!(level() instanceof ServerLevel sl) || seed().isEmpty() || tickCount % 20 != 0) return;
+        if (level() instanceof ServerLevel sl && !isRemoved()) tickPour(sl);
+        if (!(level() instanceof ServerLevel sl) || isRemoved() || seed().isEmpty() || tickCount % 20 != 0) return;
         long now = sl.getGameTime(), period = Math.max(1, EndOverhaulConfig.ingestorGrowTicks());
         int cap = EndOverhaulConfig.ingestorStock();
         if (stock() >= cap) {
@@ -341,13 +337,222 @@ public class Ingestor extends EndBrewer {
         }
     }
 
-    /** The domain's fate (destabilised "shrink"): back to an ordinary Brewer; its stock and seed spill out. */
+    // ---- pouring into Brewers ----
+
+    /** Where its stream lands, from its own feet, or null when it isn't pouring. */
+    @javax.annotation.Nullable
+    public net.minecraft.world.phys.Vec3 pourTo() {
+        org.joml.Vector3f to = entityData.get(DATA_POUR);
+        return to.equals(NO_POUR) ? null : new net.minecraft.world.phys.Vec3(to);
+    }
+
+    /** Client: ticks since the pour began. */
+    public float pourAge(float partialTick) {
+        return tickCount - pourBegan + partialTick;
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_POUR.equals(key) && pourTo() != null) pourBegan = tickCount;
+    }
+
+    @Override
+    protected boolean isImmobile() {
+        return super.isImmobile() || pourTicks < POUR_TICKS;
+    }
+
+    /** The stream reaches past its own box. */
+    @Override
+    public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
+        return pourTo() == null ? super.getBoundingBoxForCulling() : super.getBoundingBoxForCulling().inflate(POUR_FAR);
+    }
+
+    /**
+     * What it pours into. {@code at}: its opening, in the world. {@code still}: asked every tick until the stream is cut;
+     * false calls the pour off, and nothing is spent. {@code begun}: the pour starts now. {@code landed}: the last of it has
+     * landed; true if it was taken, and only then one of the stock is spent.
+     */
+    private record Pour(net.minecraft.world.phys.Vec3 at, java.util.function.BooleanSupplier still, Runnable begun,
+            java.util.function.BooleanSupplier landed, Runnable over) {}
+
+    @javax.annotation.Nullable
+    private Pour pour;
+
+    /** Whether it could start a pour now: standing free, with something in stock. */
+    public boolean canPour() {
+        return isAlive() && change() == STEADY && pourTicks >= POUR_TICKS && stock() > 0 && !seed().isEmpty() && !isInWater();
+    }
+
+    /**
+     * Turns to {@code at} (an opening at most {@link #POUR_FAR} from its middle, best past {@link #POUR_NEAR}, not above its lip) and pours one of
+     * its stock in. {@code still} is asked every tick until the stream is cut (false calls it off); {@code landed} runs once
+     * when it is all in, and says whether it was taken: only then is one of the stock spent. False if it can't pour there now.
+     */
+    public boolean pourInto(net.minecraft.world.phys.Vec3 at, java.util.function.BooleanSupplier still, java.util.function.BooleanSupplier landed) {
+        return pourInto(at, still, () -> {}, landed, () -> {});
+    }
+
+    private boolean pourInto(net.minecraft.world.phys.Vec3 at, java.util.function.BooleanSupplier still, Runnable begun,
+            java.util.function.BooleanSupplier landed, Runnable over) {
+        double d = at.subtract(position()).horizontalDistance();
+        if (level().isClientSide || !canPour() || d > POUR_FAR || at.y > getY() + SPOUT_UP) return false;
+        pour = new Pour(at, still, begun, landed, over);
+        pourTicks = -AIM;
+        getNavigation().stop();
+        return true;
+    }
+
+    private void tickPour(ServerLevel sl) {
+        if (pourTicks < POUR_TICKS) {
+            pour(sl);
+            return;
+        }
+        if (pourWait > 0) {
+            pourWait--;
+            return;
+        }
+        int range = EndOverhaulConfig.ingestorPourRange();
+        if (range <= 0 || tickCount % 20 != 0 || !canPour()) return;
+        EndBrewer near = null;
+        for (EndBrewer b : sl.getEntitiesOfClass(EndBrewer.class, getBoundingBox().inflate(range, 2, range), b -> b.takesPour() && (b.onGround() || b.isNoAi()) && Math.abs(b.getY() - getY()) < 1.5))
+            if ((near == null || distanceToSqr(b) < distanceToSqr(near)) && hasLineOfSight(b)) near = b;
+        if (near == null || brew(sl, seed()).isEmpty()) {
+            pourIntoCauldron(sl);
+            return;
+        }
+        double dx = near.getX() - getX(), dz = near.getZ() - getZ(), d = Math.sqrt(dx * dx + dz * dz);
+        if (d >= POUR_NEAR && d <= POUR_FAR) {
+            calls = 0;
+            pourIntoBrewer(near, dx / d, dz / d);
+            return;
+        }
+        // Too near or too far: the Brewer comes when it is called, to where the stream will fall. One that can't is left alone a while.
+        if (d < 0.1) {
+            dx = -Math.sin(Math.toRadians(yBodyRot));
+            dz = Math.cos(Math.toRadians(yBodyRot));
+            d = 1;
+        }
+        // Left alone once on its way: a path asked for again starts from the middle of its own block, so it would hardly move.
+        var spot = net.minecraft.core.BlockPos.containing(getX() + dx / d * POUR_SPOT, near.getY() + 0.1, getZ() + dz / d * POUR_SPOT);
+        var nav = near.getNavigation();
+        if (++calls <= 12 && !nav.isDone() && nav.getTargetPos() != null && nav.getTargetPos().closerThan(spot, 1.5)) return;
+        if (calls > 12 || !nav.moveTo(nav.createPath(spot, 0), 1.2)) { // to that very block: moveTo(x, y, z) stops one short, where it may stand already
+            calls = 0;
+            pourWait = 600;
+            pourIntoCauldron(sl);
+        }
+    }
+
+    private static net.minecraft.world.phys.Vec3 opening(net.minecraft.core.BlockPos pot) {
+        return net.minecraft.world.phys.Vec3.atBottomCenterOf(pot).add(0, 0.95, 0);
+    }
+
+    /** Fills the nearest cauldron, backing off first from one under its chin (cornered, it pours all the same). */
+    private void pourIntoCauldron(ServerLevel sl) {
+        var pot = cauldronToFill();
+        if (pot == null) return;
+        var at = opening(pot);
+        var away = position().subtract(at).multiply(1, 0, 1);
+        if (away.length() < POUR_NEAR - 0.2 && !isNoAi() && ++backing <= 5) {
+            var way = away.length() < 0.1 ? net.minecraft.world.phys.Vec3.directionFromRotation(0, yBodyRot).reverse() : away.normalize();
+            var spot = at.add(way.scale(POUR_SPOT));
+            if (!getNavigation().isDone() || getNavigation().moveTo(getNavigation().createPath(net.minecraft.core.BlockPos.containing(spot.x, getY() + 0.1, spot.z), 0), 1.0)) return;
+        }
+        backing = 0;
+        pourInto(at, () -> CultureCauldronBlock.takes(sl, pot, seed()), () -> fillCauldron(sl, pot));
+    }
+
+    /** Its opening is a little toward the Ingestor once it has turned to it ({@code dx, dz}: the way to it). */
+    private void pourIntoBrewer(EndBrewer b, double dx, double dz) {
+        var at = b.position().add(-dx * FUNNEL_OUT, FUNNEL_UP, -dz * FUNNEL_OUT);
+        if (!pourInto(at, () -> {
+            if (!b.takesPour() || b.distanceToSqr(at.x, b.getY(), at.z) > 0.4) return false;
+            if (pourTicks <= 0) turn(b, position());
+            return true;
+        }, () -> b.playAction("catch_pour"), () -> b.catchPour(seed()), () -> b.standToCatch(0))) return;
+        b.standToCatch(AIM + POUR_TICKS);
+    }
+
+    /** One tick of the pour: turning to it, the clip, the stream's splash and gulps, and what lands. */
+    private void pour(ServerLevel sl) {
+        Pour p = pour;
+        pourTicks++;
+        if (p == null || !isAlive() || change() != STEADY || pourTicks < STREAM_TO && (stock() <= 0 || !p.still.getAsBoolean())) {
+            stopPour();
+            return;
+        }
+        if (pourTicks <= 0) turn(this, p.at);
+        if (pourTicks == 0) {
+            entityData.set(DATA_POUR, p.at.subtract(position()).toVector3f());
+            playAction("pour_into");
+            p.begun.run();
+        }
+        if (pourTicks == STREAM_FROM)
+            sl.playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_POUR.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+        if (pourTicks >= STREAM_FROM + FALL && pourTicks < STREAM_TO + FALL) {
+            if (pourTicks % 2 == 0)
+                sl.sendParticles(new net.minecraft.core.particles.DustParticleOptions(net.minecraft.world.phys.Vec3.fromRGB24(liquidColor()).toVector3f(), 0.8F),
+                        p.at.x, p.at.y + 0.1, p.at.z, 3, 0.16, 0.06, 0.16, 0.0);
+            int gulp = pourTicks - STREAM_FROM - FALL;
+            if (gulp % 9 == 0)
+                sl.playSound(null, p.at.x, p.at.y, p.at.z, io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_DRINK.get(), SoundSource.NEUTRAL, 0.7F, 1.0F + 0.007F * gulp);
+        }
+        if (pourTicks == STREAM_TO + FALL && stock() > 0 && p.landed.getAsBoolean()) entityData.set(DATA_STOCK, stock() - 1);
+        if (pourTicks >= POUR_TICKS) stopPour();
+    }
+
+    private void stopPour() {
+        if (pour != null) pour.over.run();
+        pour = null;
+        pourTicks = POUR_TICKS;
+        pourWait = EndOverhaulConfig.ingestorPourInterval();
+        entityData.set(DATA_POUR, NO_POUR);
+    }
+
+    /** Turns {@code who} a step toward {@code at}, head and body together. */
+    private static void turn(EndBrewer who, net.minecraft.world.phys.Vec3 at) {
+        float to = (float) Math.toDegrees(Math.atan2(at.z - who.getZ(), at.x - who.getX())) - 90F;
+        float yaw = net.minecraft.util.Mth.approachDegrees(who.yBodyRot, to, 12F);
+        who.setYRot(yaw);
+        who.setYHeadRot(yaw);
+        who.setYBodyRot(yaw);
+        who.setXRot(0);
+    }
+
+    // ---- shrinking back ----
+
+    /**
+     * The domain's fate (destabilised "shrink"): the breath goes out of it in three heaves, its stock and seed with the
+     * first, it caves in, and an ordinary Brewer pops out of what is left.
+     */
     public void shrink() {
-        if (!(level() instanceof ServerLevel)) return;
+        if (level().isClientSide || change() != STEADY || !isAlive()) return;
+        if (pourTicks < POUR_TICKS) stopPour();
+        getNavigation().stop();
+        setChange(LEAVING);
+    }
+
+    /** Ticks into {@code shrink_down} of its three heaves. */
+    private static final int[] HEAVES = {12, 20, 28};
+
+    @Override
+    protected void changing(ServerLevel sl, int tick) {
+        if (change() != LEAVING) return;
+        for (int i = 0; i < HEAVES.length; i++) {
+            if (tick != HEAVES[i] + BLEND) continue;
+            if (i == 0) pourOut();
+            sl.sendParticles(ParticleTypes.DRAGON_BREATH, getX(), getY() + 2.5 - 0.5 * i, getZ(), 30, 0.35, 0.1, 0.35, 0.06);
+            sl.playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_GULP.get(), SoundSource.NEUTRAL, 1.0F, 0.75F + 0.15F * i);
+        }
+    }
+
+    @Override
+    protected void changed(ServerLevel sl) {
         pourOut();
-        EndBrewer b = convertTo(ModBrewer.END_BREWER.get(), false);
+        EndBrewer b = become(ModBrewer.END_BREWER.get());
         if (b != null) {
-            b.setPersistenceRequired();
+            sl.sendParticles(ParticleTypes.DRAGON_BREATH, b.getX(), b.getY() + 0.5, b.getZ(), 24, 0.3, 0.3, 0.3, 0.05);
             level().playSound(null, b.blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_SHRINK.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         }
     }
