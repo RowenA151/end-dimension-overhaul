@@ -97,6 +97,40 @@ public final class DuskcapGameTests {
         h.succeed();
     }
 
+    /** Gliding onto a cap throws you up with your wings still open and your way kept; onto stone, or crouching, you land. Flying into a cap's side does not hurt. */
+    @GameTest(template = "empty5")
+    public static void aGliderBouncesOffACapStillGliding(GameTestHelper h) {
+        var lit = ModPatchBiomes.DUSKCAP.get().defaultBlockState().setValue(DuskcapBlock.LIT, true);
+        BlockPos rel = new BlockPos(2, 1, 2);
+        var off = glide(h, lit, rel, false);
+        h.assertTrue(off.getDeltaMovement().y > 0.3, "a shallow glide was not thrown up: " + off.getDeltaMovement());
+        h.assertTrue(off.getDeltaMovement().x > 0.25, "the glider lost its way: " + off.getDeltaMovement());
+        h.assertTrue(off.isFallFlying() && !off.onGround(), "the bounce counts as a landing");
+        var dim = glide(h, lit.setValue(DuskcapBlock.LIT, false), rel, false);
+        h.assertTrue(dim.getDeltaMovement().y > 0.1 && dim.getDeltaMovement().y < off.getDeltaMovement().y, "a dim cap throws a glider by " + dim.getDeltaMovement().y);
+        h.assertTrue(glide(h, lit, rel, true).onGround(), "a crouching glider did not land");
+        float full = off.getHealth();
+        off.setPos(Vec3.atBottomCenterOf(h.absolutePos(rel.west())).subtract(0, -0.2, 0)); // beside the cap, as after flying into it
+        off.hurt(h.getLevel().damageSources().flyIntoWall(), 4);
+        h.assertTrue(off.getHealth() == full, "flying into a cap hurt");
+        var stone = glide(h, Blocks.STONE.defaultBlockState(), rel, false);
+        h.assertTrue(stone.onGround() && stone.getDeltaMovement().y <= 0, "stone bounced a glider");
+        h.succeed();
+    }
+
+    /** A player gliding shallowly along x, just after it comes down on {@code s}. */
+    private static net.minecraft.world.entity.player.Player glide(GameTestHelper h, net.minecraft.world.level.block.state.BlockState s, BlockPos rel, boolean crouch) {
+        h.setBlock(rel, s);
+        var p = h.makeMockPlayer(GameType.SURVIVAL);
+        Vec3 at = Vec3.atBottomCenterOf(h.absolutePos(rel.above()));
+        p.setPos(at.x - 0.2, at.y + 0.05, at.z);
+        p.setShiftKeyDown(crouch);
+        p.startFallFlying();
+        p.setDeltaMovement(0.3, -0.15, 0);
+        p.move(net.minecraft.world.entity.MoverType.SELF, p.getDeltaMovement());
+        return p;
+    }
+
     /** The health a cow loses to an eight-block fall onto {@code s}. */
     private static float hurtBy(GameTestHelper h, net.minecraft.world.level.block.state.BlockState s, BlockPos at) {
         var cow = h.spawn(EntityType.COW, new BlockPos(2, 2, 2));
