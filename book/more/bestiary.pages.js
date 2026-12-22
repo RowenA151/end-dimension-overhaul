@@ -241,7 +241,7 @@ beast('deepwisp', 'Deepwisp', 'The Hanging Waters', ['Cousin to the Puffwisp, wi
 beast('reedlance', 'Reedlance', 'The Hanging Waters, in stands of Void Tendrils', ['Cousin to the Skylance. There is no room to race down here, so it waits instead, upright and nose down, with leafy fins that pass for more tendrils.', 'When a small fish comes by it draws back into an S and strikes. It never goes for you, and slips away if you come close without crouching.'], [
  ['Health','6 hearts'],
  ['Company','It starts if you swim up without crouching. It lives alone, but it greets another if they meet.'],
- ['In a bucket','A Water Bucket catches it. One you keep leaves the small fish it strikes for you, so a pond or a river mouth feeds you.'],
+ ['In a bucket','A Water Bucket catches it. One you keep leaves the wild fish it strikes for you, so it feeds you where fish come by themselves, such as a river mouth. It leaves your own bucketed fish alone.'],
  ['Drops','1 or 2 Raw Cod']]),
 
 // ---- Of the caves, the dungeon and the cities ----
@@ -308,7 +308,8 @@ beast('yoked', 'The Yoked', 'Level ground at the foot of an End City', ['Kin of 
 ['Chorus Moth','Makes crops grow by night, as bees do by day.'],
 ['Skyray, Moonfish, Skylance','Three let go in one place help whoever glides by.'],
 ['Gloamfish','Three slow a fall in the deep void.'],
-['Bellfish, Tideray, Reedlance','Fit in a Water Bucket, and bring air, a tow or fish to any water.'],
+['Bellfish, Tideray','Fit in a Water Bucket, and bring air or a tow to any water.'],
+['Reedlance','Fits in a Water Bucket too, and catches wild fish for you.'],
 ['Deepwisp','A small one in a bucket makes a way out of a pool, or a moat that stings.'],
 ['Tear Frog','Eats Silverfish, Endermites and small Magma Cubes.'],
 ['Knucklebone','Hoards what the place it lives in has.'],
