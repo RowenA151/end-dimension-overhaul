@@ -56,6 +56,7 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
  * <li>{@code biome <overworld|end> [biome|#tag]}: sampled on a worker thread, caves and the deep layer included</li>
  * <li>{@code poi <overworld|end> [type|#tag]}: points of interest (beds, job sites, the mod's wells and relays) in generated chunks</li>
  * <li>{@code block <block|#tag>}: blocks in loaded chunks; {@code entity [type|#tag]}: loaded mobs; both in your dimension</li>
+ * <li>{@code doorway}: the nearest caves with a stray doorway into a Strayed Hall</li>
  * <li>{@code migration}: the nearest Skyray flyways, Moonfish round, Skylance climb and Gloamfish undertow, and which way they run</li>
  * <li>{@code domain}: dragon domains (Eyries and wild nests) with their state and life</li>
  * </ul>
@@ -139,6 +140,7 @@ public final class Locate {
                 LocateConfig::entityNear, LocateConfig::entityFar, true));
         root.then(Commands.literal("migration").executes(LocateMigrations::run));
         root.then(withReach(Commands.literal("aerie"), LocateAeries::run, LocateConfig::domainNear, LocateConfig::domainFar, true));
+        root.then(Commands.literal("doorway").executes(LocateDoorways::run));
         root.then(withReach(Commands.literal("domain"), LocateDomains::run, LocateConfig::domainNear, LocateConfig::domainFar, true));
         return root;
     }
@@ -462,6 +464,7 @@ public final class Locate {
                 {"poi end", "Points of interest (wells, relays, beds, job sites) in generated chunks"},
                 {"entity", "Nearest loaded mob of each kind in your dimension"},
                 {"migration", "The nearest skyfish migration routes"},
+                {"doorway", "The nearest stray doorways, in caves that hold one"},
                 {"domain", "Dragon domains: Eyries and wild nests, with their state"},
                 {"aerie", "The nearest Elder Aeries, the dungeons in the High Roosts"}};
         for (String[] r : rows)
