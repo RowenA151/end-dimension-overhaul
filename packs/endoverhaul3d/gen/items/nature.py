@@ -573,26 +573,6 @@ def husk_segment(ctx):
     return mc.model({'h': tex}, els, display=disp(held(mc.DISPLAY_OBJECT, 0.5), gui(rx=25, ry=-35, s=0.85, ty=0.5)))
 
 
-def shell_texture(light, mid, dark, crack, cracks):
-    light, mid, dark, crack = (hexrgb(c) for c in (light, mid, dark, crack))
-    im = Image.new('RGBA', (16, 16))
-    px = im.load()
-    for y in range(16):
-        for x in range(16):
-            t = y / 15
-            c = mix(light, mid, t * 1.5) if t < 0.66 else mix(mid, dark, (t - 0.66) * 3)
-            if x in (0, 15) or y == 15:
-                c = mix(c, dark, 0.5)
-            j = jitter(x, y, 11) * 4
-            px[x, y] = tuple(max(0, min(255, int(v + j))) for v in c) + (255,)
-    for pts in cracks:
-        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-            n = max(abs(x1 - x0), abs(y1 - y0))
-            for i in range(n + 1):
-                px[round(x0 + (x1 - x0) * i / n), round(y0 + (y1 - y0) * i / n)] = crack + (255,)
-    return im
-
-
 def bent_extrusion(tex, grid, levels=3, step=0.6, thickness=1.0, bend=22.5, cut=(5, 11)):
     """The sprite extruded with rounded (puffed) pixels and bent like a curved plate: the strips left of cut[0] and
     right of cut[1] fold back about those columns."""

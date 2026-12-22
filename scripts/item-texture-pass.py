@@ -83,7 +83,6 @@ ICONS = {
         '...OgO.cb.OdO...', '...OdgOOOOgdO...', '....OdgglgdO....', '.....OOhqOO.....', '......OhqO......', '......OhqOOO....',
         '......OhqhqO....', '......OhqOOO....', '......OhqhqqO...', '......OOOOOOO...'],
         {'O': '241531', 'g': 'd3b873', 'l': 'f3ebc0', 'd': '9a8050', 'h': 'c79bcb', 'q': '8c5f93', 'W': 'dffffa', 'C': '9ff5ea', 'c': '3fe6d2', 'b': '1c7a80'}),
-    # a Shulker's lid with a corner gone and the split running up from it
     # a coil of rope wound from chorus fibre, the loose end still carrying the Gate's light
     'rift_tether': (0, [
         '....OOOOOOO.....', '..OOhlmhlmhOO...', '.OhlmOOOOOhlmO..', 'OhlOOhlmhlOOmhO.', 'OlmOhOOOOOhOhlO.',
