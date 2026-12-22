@@ -50,6 +50,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> TEAR_CUBE_HURT = reg("entity.tear_cube.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> TEAR_CUBE_DEATH = reg("entity.tear_cube.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> TEAR_CUBE_MERGE = reg("entity.tear_cube.merge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TEAR_CUBE_DRINK = reg("entity.tear_cube.drink");
     public static final DeferredHolder<SoundEvent, SoundEvent> LITH_DRIFT = reg("entity.lith.drift");
     public static final DeferredHolder<SoundEvent, SoundEvent> LITH_DOCK = reg("entity.lith.dock");
     public static final DeferredHolder<SoundEvent, SoundEvent> LITH_UNDOCK = reg("entity.lith.undock");

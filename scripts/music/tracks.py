@@ -731,9 +731,11 @@ def catalogue(assets):
     book = dict(biomes={'endoverhaul:' + b: m for b, m in BIOMES.items()}, quiet=QUIET, moods=dict(sorted(moods.items())), keys={t: v[1] for t, v in TRACKS.items()},
                 phrases={p: dict(entities=[ns(q) for q in v[2]], items=[ns(q) for q in v[3]]) for p, v in PHRASES.items()})
     with open(f'{assets}/music.json', 'w') as f: json.dump(book, f, indent=2); f.write('\n')
-    sounds = json.load(open(f'{assets}/sounds.json')); sounds = {k: v for k, v in sounds.items() if not k.startswith('music.end.') or k == 'music.end.silence'}
-    for t in TRACKS: sounds['music.end.' + t] = dict(sounds=[dict(name='endoverhaul:music/' + t, stream=True)])
-    for p in PHRASES: sounds['music.end.phrase.' + p] = dict(sounds=[dict(name='endoverhaul:music/phrase/' + p, stream=True)])
+    music = {'music.end.' + t: 'music/' + t for t in TRACKS} | {'music.end.phrase.' + p: 'music/phrase/' + p for p in PHRASES}
+    sounds = {}
+    for k, v in json.load(open(f'{assets}/sounds.json')).items():
+        if k == 'music.end.silence': sounds |= {k: v} | {m: dict(sounds=[dict(name='endoverhaul:' + f, stream=True)]) for m, f in music.items()}  # all kept together after it
+        elif not k.startswith('music.end.'): sounds[k] = v
     with open(f'{assets}/sounds.json', 'w') as f: json.dump(sounds, f, indent=2, ensure_ascii=False); f.write('\n')
 
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/main/resources/assets/endoverhaul')

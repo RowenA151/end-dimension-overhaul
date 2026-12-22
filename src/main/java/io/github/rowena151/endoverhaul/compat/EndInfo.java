@@ -279,6 +279,7 @@ public final class EndInfo {
             {"crystal_towers", "minecraft:end_crystal"},
             {"chain_anchor", "minecraft:chain"},
             {"deep_layer", "abyss_moss"},
+            {"hanging_waters", "minecraft:glow_ink_sac"},
             {"hushed_shoals", "minecraft:sculk"},
             {"weeping_grotto", "weeping_stone"},
             {"lantern_hollow", "moth_roost"},

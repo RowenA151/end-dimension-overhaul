@@ -276,6 +276,22 @@ final class JadeLines {
         }
     }
 
+    enum CubeInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.pond.TearCube c)) return;
+            if (c.heldTears() > 0) grey(t, "tear_cube.tears", c.heldTears());
+            if (c.heldWater() > 0) grey(t, "tear_cube.water", c.heldWater());
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("tear_cube");
+        }
+    }
+
     enum DrifterInfo implements IEntityComponentProvider {
         INSTANCE;
 

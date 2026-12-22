@@ -99,6 +99,7 @@ public final class DeepLayerDensity implements DensityFunction.SimpleFunction {
     public static void clear() {
         last = null;
         LAYERS.clear();
+        HangingWatersSource.clear();
     }
 
     private static final class ChunkCache {
@@ -122,8 +123,9 @@ public final class DeepLayerDensity implements DensityFunction.SimpleFunction {
         if (!s.enabled()) return -1;
         DeepLayer layer = layer(l);
         int y = ctx.blockY();
-        if (y > layer.ceiling()) return -1;
         int x = ctx.blockX(), z = ctx.blockZ();
+        if (HangingWatersSource.rock(l, x, y, z)) return 1; // a reef hung in the Hanging Waters
+        if (y > layer.ceiling()) return -1;
         ChunkCache c = CACHE.get();
         int cx = x >> 4, cz = z >> 4;
         if (c.layer != layer || c.cx != cx || c.cz != cz) {

@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.HangingWatersConfig;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
@@ -75,6 +76,20 @@ public final class DeepVeil {
             e.setFarPlaneDistance(Mth.lerp(deep, e.getFarPlaneDistance(), far));
             e.setCanceled(true);
         });
+        // In the Hanging Waters: vanilla lights any water's fog up to full brightness as the eyes get used to it, and shows too little
+        NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFogColor e) -> {
+            if (!underwater(e.getCamera()) || blind(e.getCamera())) return;
+            int c = HangingWatersConfig.waterFogColor();
+            e.setRed((c >> 16 & 255) / 255F);
+            e.setGreen((c >> 8 & 255) / 255F);
+            e.setBlue((c & 255) / 255F);
+        });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, ViewportEvent.RenderFog.class, e -> {
+            if (e.isCanceled() || !underwater(e.getCamera()) || blind(e.getCamera())) return;
+            e.setNearPlaneDistance(-6);
+            e.setFarPlaneDistance(HangingWatersConfig.waterFogEnd());
+            e.setCanceled(true);
+        });
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFogColor e) -> {
             if (!below(e.getCamera())) return;
             // deep blue under the veil, lifting to the sea's teal near the tears: moody, but the shapes read against it
@@ -88,6 +103,19 @@ public final class DeepVeil {
         });
     }
 
+    /** Blindness and Darkness bring their own fog. */
+    private static boolean blind(net.minecraft.client.Camera camera) {
+        return camera.getEntity() instanceof net.minecraft.world.entity.LivingEntity p
+                && (p.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) || p.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS));
+    }
+
+    /** The camera in water under the veil. */
+    private static boolean underwater(net.minecraft.client.Camera camera) {
+        var level = Minecraft.getInstance().level;
+        return level != null && level.dimension() == Level.END && camera.getPosition().y < UnderConfig.veilBottom() && UnderConfig.deepOn()
+                && camera.getFluidInCamera() == net.minecraft.world.level.material.FogType.WATER;
+    }
+
     /** The camera in the End's open air under the veil. */
     private static boolean below(net.minecraft.client.Camera camera) {
         var level = Minecraft.getInstance().level;
@@ -98,7 +126,7 @@ public final class DeepVeil {
 
     /**
      * How far into the deep layer's own look the camera is: 0 over the veil's lower face, 1 from {@code deepBlend} blocks
-     * under it. The fog, the sky ({@link AbyssSky}), the sea ({@link DeepSea}) and the light all ease in by it together.
+     * under it. The fog, the sky ({@link AbyssSky}), the water's sheen ({@link WaterSheen}) and the light all ease in by it together.
      */
     static float depth(net.minecraft.client.Camera camera) {
         if (!below(camera)) return 0;

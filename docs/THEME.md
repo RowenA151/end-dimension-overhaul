@@ -36,6 +36,8 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   as small patches and accents, never whole-biome cover. The one exception is sculk in the deep layer's Hushed
   Shoals (Rowen 2026-12-22: "parts of the underground dark biomes where there's more skulk used"): it covers
   about 60% of the dark rock there, below the islands and out of sight of the End Stone.
+- **No Overworld kelp in the End** (Rowen 2026-12-22: "no overworld kelp in those end biomes"), nor its other water plants
+  (seagrass, sea pickles). What grows there is the End's own: Void Tendrils, Abyss Moss, Driftvines, Domain Coral.
 - **Biomes never give effects.** Effects come from items, blocks or a domain's live state (Destabilised,
   Chain Post grounding), never from which biome a spot is. Gravity changes are bounded fields round a block
   (Drift or Upfall crystals), never biome-wide.
@@ -104,6 +106,6 @@ general guideline when designing, polishing and reviewing. Don't build hard lock
   new and already-generated chunks.
 
 ## For reviewers
-Check each PR for: anything that reads as a village (houses, streets, lamps, plots) in the End; a new item or mob with no clear use; a biome that applies an effect; whole-biome ground
+Check each PR for: anything that reads as a village (houses, streets, lamps, plots) in the End; a new item or mob with no clear use; a biome that applies an effect; vanilla kelp or seagrass in an End biome; whole-biome ground
 cover; red/orange in new art; a creature borrowing a vanilla sound; a new screen; a hard-coded number; world gen touching a level or reading live domain state; code for old
 worlds; a recipe missing from JEI/REI/EMI or a block missing a Jade line where it shows state.

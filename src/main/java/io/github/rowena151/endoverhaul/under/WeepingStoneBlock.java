@@ -76,6 +76,7 @@ public class WeepingStoneBlock extends Block {
         bud.moveTo(pool.getX() + 0.5, pool.getY() + 1.0, pool.getZ() + 0.5, r.nextFloat() * 360, 0);
         net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(bud, level, level.getCurrentDifficultyAt(pool), MobSpawnType.BREEDING, null);
         bud.setSize(1, true);
+        bud.setMergeCooldown(io.github.rowena151.endoverhaul.config.TearCubeConfig.budJoinTicks()); // or its parent takes it straight back in
         level.addFreshEntity(bud);
         return bud;
     }

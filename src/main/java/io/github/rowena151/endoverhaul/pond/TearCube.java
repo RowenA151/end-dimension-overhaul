@@ -1,21 +1,39 @@
 package io.github.rowena151.endoverhaul.pond;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.TearCubeConfig;
+import io.github.rowena151.endoverhaul.config.UnderConfig;
+import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.entity.VoidDrifter;
+import io.github.rowena151.endoverhaul.registry.ModDrifters;
 import io.github.rowena151.endoverhaul.registry.ModFluids;
 import io.github.rowena151.endoverhaul.registry.ModItems;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.shelf.DriftFields;
+import io.github.rowena151.endoverhaul.under.WeepingStoneBlock;
+import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -23,24 +41,86 @@ import net.minecraft.world.entity.animal.frog.Frog;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.living.MobSplitEvent;
 
 /**
  * The Tear Cube (bestiary sphere 2): a hopping cube of void tears that pulled itself out of a pool. A slime in body:
- * it hops at players, bites, and splits when killed. Two cubes of one size that touch merge into the next size up (to
- * {@code tearPond.mergeCap}), after a short wait. It stands on void tears, bounces higher in a Drift field, and the
+ * it hops at players, bites, and splits when killed. Cubes hop to each other ({@link TearCubeSeekGoal}) and join, their
+ * sizes added up ({@link CubeMass}, to {@code tearPond.mergeCap}), after a short wait. It drinks the Void Tears and water it
+ * touches, growing a size for each block, shows what it holds in its colour, and gives it back: to an empty bucket, or
+ * when it bursts ({@code tearCube} in the config). It stands on void tears, bounces higher in a Drift field, and the
  * small ones are Tear Frog food: eaten by a Tear Frog it leaves a Void Froglight in the frog's colour (by a vanilla
  * frog, the pale one). A glass bottle catches a tiny one as a Bottle of Void Tears ({@code smallLife.tearCubeBottling}).
  */
 public class TearCube extends Slime implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
-    private int mergeCooldown;
+    private static final EntityDataAccessor<Integer> DATA_TEARS = SynchedEntityData.defineId(TearCube.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_WATER = SynchedEntityData.defineId(TearCube.class, EntityDataSerializers.INT);
+
+    /**
+     * One block of liquid a cube drank: where from (null if that spot closed over again, so nothing is owed there), in
+     * which dimension, and whether it was water or Void Tears.
+     */
+    private record Drink(@Nullable BlockPos home, String dimension, boolean water) {}
+
+    private int mergeCooldown, drinkCooldown;
+    /** Whether it is a piece of a dungeon's cube: not one of the wave, but it leaves the room's pools alone as they do. */
+    private boolean trialPiece;
+    /** What it holds, oldest first; never more than its size (the rest of it is its own tears). */
+    private final List<Drink> held = new ArrayList<>();
+    /** Client side: the size drawn, which follows the real one so that it swells instead of jumping. */
+    private float shownSize, oShownSize;
 
     public TearCube(EntityType<? extends TearCube> type, Level level) {
         super(type, level);
         mergeCooldown = EndOverhaulConfig.pondMergeCooldown();
+        drinkCooldown = TearCubeConfig.firstDrinkTicks();
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_TEARS, 0);
+        builder.define(DATA_WATER, 0);
+    }
+
+    @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        goalSelector.addGoal(1, new TearCubeSeekGoal(this)); // over the slime's own attack and wandering (2 and 3)
+    }
+
+    /** Blocks of Void Tears it has drunk and holds (both sides). */
+    public int heldTears() {
+        return entityData.get(DATA_TEARS);
+    }
+
+    /** Blocks of water it has drunk and holds (both sides). */
+    public int heldWater() {
+        return entityData.get(DATA_WATER);
+    }
+
+    /** Whether it is at least half water, and looks it. */
+    public boolean looksWatery() {
+        return heldWater() * 2 >= getSize();
+    }
+
+    private void heldChanged() {
+        int water = 0;
+        for (Drink d : held) if (d.water()) water++;
+        entityData.set(DATA_WATER, water);
+        entityData.set(DATA_TEARS, held.size() - water);
     }
 
     public int mergeCooldown() {
@@ -51,16 +131,39 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
         mergeCooldown = Math.max(0, ticks);
     }
 
+    public void setDrinkCooldown(int ticks) {
+        drinkCooldown = Math.max(0, ticks);
+    }
+
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("MergeCooldown", mergeCooldown);
+        tag.putInt("DrinkCooldown", drinkCooldown);
+        tag.putBoolean("TrialPiece", trialPiece);
+        ListTag drinks = new ListTag();
+        for (Drink d : held) {
+            CompoundTag t = new CompoundTag();
+            if (d.home() != null) t.putLong("Home", d.home().asLong());
+            t.putString("Dimension", d.dimension());
+            t.putBoolean("Water", d.water());
+            drinks.add(t);
+        }
+        tag.put("Held", drinks);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         mergeCooldown = tag.getInt("MergeCooldown");
+        if (tag.contains("DrinkCooldown")) drinkCooldown = tag.getInt("DrinkCooldown");
+        trialPiece = tag.getBoolean("TrialPiece");
+        held.clear();
+        for (Tag t : tag.getList("Held", Tag.TAG_COMPOUND)) {
+            CompoundTag d = (CompoundTag) t;
+            if (held.size() < getSize()) held.add(new Drink(d.contains("Home") ? BlockPos.of(d.getLong("Home")) : null, d.getString("Dimension"), d.getBoolean("Water")));
+        }
+        heldChanged();
     }
 
     /**
@@ -76,13 +179,32 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
         if (player.getItemInHand(hand).is(SPELUNKERY_SLIME_FOODS)) return InteractionResult.PASS;
         // Ticket D: a glass bottle catches a tiny cube whole, as a Bottle of Void Tears (tears to carry out of the End).
         var held = player.getItemInHand(hand);
-        if (held.is(net.minecraft.world.item.Items.GLASS_BOTTLE) && isTiny() && isAlive()
+        if (held.is(Items.GLASS_BOTTLE) && isTiny() && isAlive()
                 && io.github.rowena151.endoverhaul.config.SmallLifeConfig.tearCubeBottling()) {
             if (level().isClientSide) return InteractionResult.SUCCESS;
-            player.setItemInHand(hand, net.minecraft.world.item.ItemUtils.createFilledResult(held, player, new net.minecraft.world.item.ItemStack(ModItems.VOID_TEARS_BOTTLE.get())));
-            playSound(net.minecraft.sounds.SoundEvents.BOTTLE_FILL, 1.0F, 0.7F);
+            ItemStack bottle = looksWatery() ? PotionContents.createItemStack(Items.POTION, Potions.WATER) : new ItemStack(ModItems.VOID_TEARS_BOTTLE.get());
+            player.setItemInHand(hand, ItemUtils.createFilledResult(held, player, bottle));
+            playSound(SoundEvents.BOTTLE_FILL, 1.0F, 0.7F);
             if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.PORTAL, getX(), getY() + 0.2, getZ(), 12, 0.2, 0.2, 0.2, 0.1);
+            this.held.removeIf(Drink::water); // the bottle takes the cube; a block of tears it drank runs back
+            giveBack(false);
             discard();
+            return InteractionResult.CONSUME;
+        }
+        // An empty bucket draws out the last block it drank, and it shrinks by that much.
+        if (held.is(Items.BUCKET) && heldTears() + heldWater() > 0 && isAlive()) {
+            if (level().isClientSide) return InteractionResult.SUCCESS;
+            Drink d = this.held.removeLast();
+            heldChanged();
+            player.setItemInHand(hand, ItemUtils.createFilledResult(held, player, new ItemStack(d.water() ? Items.WATER_BUCKET : ModDrifters.VOID_TEARS_BUCKET.get())));
+            playSound(SoundEvents.BUCKET_FILL, 1.0F, 1.0F);
+            if (isTiny()) discard(); // it was all that was left of it
+            else {
+                float health = getHealth();
+                setSize(getSize() - 1, false);
+                setHealth(Math.min(getMaxHealth(), health));
+                drinkCooldown = Math.max(drinkCooldown, TearCubeConfig.drinkTicks());
+            }
             return InteractionResult.CONSUME;
         }
         return super.mobInteract(player, hand);
@@ -129,7 +251,7 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
         // stops a landing ring that is still playing).
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, ANTICIPATE, 2, state -> software.bernie.geckolib.animation.PlayState.STOP)
                 .triggerableAnim("crouch", io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "crouch")));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "land", "hurt"));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "land", "hurt", "gulp"));
     }
 
     /** Runs just before the move control in the same tick: crouches a few ticks ahead of a hop, splats on landing. */
@@ -160,6 +282,8 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
     public void die(DamageSource source) {
         stopCrouch(); // a held crouch would cover the death clip
         super.die(source);
+        // A bigger one hands what it holds to its pieces (onSplit). One in a frog's mouth spills nothing at its feet.
+        if (!level().isClientSide && isTiny() && isDeadOrDying()) giveBack(!(source.getEntity() instanceof Frog));
     }
 
     private void stopCrouch() {
@@ -189,6 +313,13 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
     @Override
     public void tick() {
         super.tick();
+        if (level().isClientSide) {
+            int size = getSize();
+            if (shownSize == 0.0F || tickCount <= 1) shownSize = size;
+            oShownSize = shownSize;
+            if (size - shownSize > 0.9F) targetSquish = 0.8F; // it swells: up first, then out
+            shownSize = Math.abs(size - shownSize) < 0.01F ? size : Mth.lerp(0.25F, shownSize, size);
+        }
         if (level().isClientSide || !isAlive()) return;
         if (getFluidTypeHeight(ModFluids.VOID_TEARS_TYPE.get()) > 0.1) {
             Vec3 v = getDeltaMovement();
@@ -196,46 +327,223 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
         }
         if (mergeCooldown > 0) mergeCooldown--;
         else if ((tickCount + getId()) % 5 == 0) tryMerge();
+        if (drinkCooldown > 0) drinkCooldown--;
+        else if ((tickCount + getId()) % 5 == 1 && isEffectiveAi()) tryDrink();
+    }
+
+    /** The size it is drawn at (client side). */
+    public float shownSize(float partialTick) {
+        return shownSize == 0.0F ? getSize() : Mth.lerp(partialTick, oShownSize, shownSize);
     }
 
     // ---- merging ----
 
-    /** The size two touching cubes of {@code size} merge into, or 0 if they don't (sizes go 1, 2, 4). */
-    public static int mergedSize(int size) {
-        int next = size * 2;
-        return next <= EndOverhaulConfig.pondMergeCap() ? next : 0;
+    /** Whether it could join another right now. */
+    public boolean readyToJoin() {
+        return isAlive() && mergeCooldown == 0 && !isLeashed() && !isPassenger() && !isVehicle();
     }
 
-    /** Merges with one touching cube of the same size that is also ready; true if it did. */
+    /** Whether it and {@code other} are both ready and small enough to be one. A dungeon's cubes join only each other, and
+     * two that are both named stay two. */
+    public boolean canJoin(TearCube other) {
+        return other != this && readyToJoin() && other.readyToJoin() && inTrial() == other.inTrial() && !(hasCustomName() && other.hasCustomName())
+                && CubeMass.joined(getSize(), other.getSize(), EndOverhaulConfig.pondMergeCap()) > 0;
+    }
+
+    private boolean inTrial() {
+        return getTags().contains(TrialCoreBlockEntity.MOB_TAG);
+    }
+
+    /** Joins with one touching cube it {@link #canJoin}, the bigger one taking the other in; true if they did. */
     public boolean tryMerge() {
-        int next = mergedSize(getSize());
-        if (next == 0 || mergeCooldown > 0 || isLeashed() || isPassenger() || isVehicle()) return false;
-        List<TearCube> touching = level().getEntitiesOfClass(TearCube.class, getBoundingBox().inflate(0.05),
-                c -> c != this && c.isAlive() && c.getSize() == getSize() && c.mergeCooldown == 0 && !c.isLeashed() && !c.isPassenger() && !c.isVehicle());
-        if (touching.isEmpty()) return false;
-        TearCube other = touching.get(0);
-        Vec3 mid = position().add(other.position()).scale(0.5);
-        double y = Math.min(getY(), other.getY());
+        if (!readyToJoin()) return false;
+        for (TearCube c : level().getEntitiesOfClass(TearCube.class, getBoundingBox().inflate(0.05), this::canJoin))
+            if (getSize() >= c.getSize() ? takeIn(c) : c.takeIn(this)) return true;
+        return false;
+    }
+
+    private boolean takeIn(TearCube other) {
+        int next = getSize() + other.getSize();
+        Vec3 mid = position().lerp(other.position(), other.getSize() / (double) next);
+        Vec3 at = roomFor(next, new Vec3(mid.x, Math.min(getY(), other.getY()), mid.z));
+        if (at == null) at = roomFor(next, position());
+        if (at == null) return false;
         if (other.isPersistenceRequired()) setPersistenceRequired();
         if (!hasCustomName() && other.hasCustomName()) setCustomName(other.getCustomName());
         float health = getHealth() + other.getHealth(); // a merge keeps the wounds of both, never heals
+        if (getTarget() == null) setTarget(other.getTarget());
+        trialPiece |= other.trialPiece;
+        held.addAll(other.held);
+        other.held.clear();
         other.discard(); // a discarded slime doesn't split
-        setSize(next, false);
+        heldChanged();
+        grow(next, at);
         setHealth(Math.min(getMaxHealth(), health));
-        setPos(mid.x, y, mid.z);
         mergeCooldown = EndOverhaulConfig.pondMergeCooldown();
-        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_CUBE_MERGE.get(), getSoundVolume(), 1.0F);
+        playSound(ModSounds.TEAR_CUBE_MERGE.get(), getSoundVolume(), 1.0F);
         if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.PORTAL, getX(), getY() + getBbHeight() / 2, getZ(), 16 * getSize(),
                 getBbWidth() / 2, getBbHeight() / 2, getBbWidth() / 2, 0.2);
         return true;
     }
 
-    /** The pieces of a split cube wait longer before they can merge, or they'd fold straight back together. */
+    /** Where at {@code at} a cube of {@code size} fits: there, or half a block up (out of a pool's dip); null if neither. */
+    @Nullable
+    private Vec3 roomFor(int size, Vec3 at) {
+        EntityDimensions d = getType().getDimensions().scale(size);
+        for (double up = 0; up <= 0.5; up += 0.5)
+            if (level().noCollision(this, d.makeBoundingBox(at.x, at.y + up, at.z).deflate(1.0E-3))) return at.add(0, up, 0);
+        return null;
+    }
+
+    private void grow(int size, Vec3 at) {
+        setSize(size, false);
+        setPos(at.x, at.y, at.z);
+        triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "gulp");
+    }
+
+    /**
+     * A burst cube leaves two pieces that add up to it (a slime's two to four would let merge-and-kill multiply cubes),
+     * with what it held shared between them. They wait longer before they can join, or they'd fold straight back together.
+     */
     public static void onSplit(MobSplitEvent e) {
-        if (!(e.getParent() instanceof TearCube)) return;
-        // Always two halves: a merged cube must not split into more than it was made of, or merge-and-kill multiplies cubes.
+        if (!(e.getParent() instanceof TearCube parent)) return;
         while (e.getChildren().size() > 2) e.getChildren().removeLast();
-        for (var child : e.getChildren()) if (child instanceof TearCube c) c.setMergeCooldown(EndOverhaulConfig.pondSplitCooldown());
+        int[] sizes = CubeMass.halves(parent.getSize());
+        int big = CubeMass.bigShare(parent.held.size(), parent.getSize());
+        for (int i = 0; i < e.getChildren().size(); i++) {
+            if (!(e.getChildren().get(i) instanceof TearCube c)) continue;
+            c.setSize(sizes[i], true);
+            c.held.addAll(i == 0 ? parent.held.subList(0, big) : parent.held.subList(big, parent.held.size()));
+            c.heldChanged();
+            c.trialPiece = parent.trialPiece || parent.inTrial();
+            c.setMergeCooldown(EndOverhaulConfig.pondSplitCooldown());
+            c.setDrinkCooldown(TearCubeConfig.drinkTicks());
+        }
+    }
+
+    // ---- drinking ----
+
+    /** Whether it would drink now if it touched liquid. A dungeon's cubes leave the room's pools alone. */
+    public boolean wantsToDrink() {
+        return TearCubeConfig.drinks() && drinkCooldown == 0 && isAlive() && getSize() < TearCubeConfig.drinkCap() && !inTrial() && !trialPiece
+                && EventHooks.canEntityGrief(level(), this);
+    }
+
+    /** A plain source block of Void Tears or water (nothing waterlogged), but not a brood pool: Weeping Stone drips there. */
+    public boolean drinkable(BlockPos pos) {
+        BlockState s = level().getBlockState(pos);
+        if (!s.getFluidState().isSource()) return false;
+        return s.is(Blocks.WATER) || s.is(ModFluids.VOID_TEARS_BLOCK.get()) && !drippedOn(pos);
+    }
+
+    private boolean drippedOn(BlockPos pos) {
+        BlockPos.MutableBlockPos m = pos.mutable();
+        for (int i = 0; i < UnderConfig.weepingDripReach(); i++) {
+            BlockState s = level().getBlockState(m.move(Direction.UP));
+            if (!s.isAir()) return s.getBlock() instanceof WeepingStoneBlock;
+        }
+        return false;
+    }
+
+    /** Drinks the nearest block of liquid it touches and grows a size; true if it did. */
+    public boolean tryDrink() {
+        if (!wantsToDrink() || !(level() instanceof ServerLevel sl)) return false;
+        AABB reach = getBoundingBox().inflate(0.3, 0, 0.3).expandTowards(0, -0.4, 0);
+        BlockPos best = null;
+        for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(reach.minX, reach.minY, reach.minZ), BlockPos.containing(reach.maxX, reach.maxY, reach.maxZ)))
+            if (drinkable(p) && (best == null || p.distToCenterSqr(position()) < best.distToCenterSqr(position()))) best = p.immutable();
+        if (best == null) return false;
+        Vec3 at = roomFor(getSize() + 1, position());
+        if (at == null) return false;
+        boolean water = level().getBlockState(best).is(Blocks.WATER);
+        boolean closes = !water && sourcesBeside(best) >= TearCubeConfig.closesOver();
+        if (!closes) level().setBlockAndUpdate(best, Blocks.AIR.defaultBlockState());
+        held.add(new Drink(closes ? null : best, level().dimension().location().toString(), water));
+        heldChanged();
+        float before = getMaxHealth();
+        grow(getSize() + 1, at);
+        heal(getMaxHealth() - before);
+        drinkCooldown = TearCubeConfig.drinkTicks();
+        playSound(ModSounds.TEAR_CUBE_DRINK.get(), Math.max(0.8F, getSoundVolume()), 1.0F);
+        sl.sendParticles(water ? ParticleTypes.SPLASH : ParticleTypes.PORTAL, best.getX() + 0.5, best.getY() + 0.9, best.getZ() + 0.5, 24, 0.35, 0.1, 0.35, 0.2);
+        return true;
+    }
+
+    private int sourcesBeside(BlockPos pos) {
+        int n = 0;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            FluidState f = level().getFluidState(pos.relative(d));
+            if (f.isSource() && VoidDrifter.isTears(f)) n++;
+        }
+        return n;
+    }
+
+    /** Lets go of all it holds: back where it drank it, or, if that is gone, at its feet if {@code here} and it can rest there. */
+    private void giveBack(boolean here) {
+        if (held.isEmpty()) return;
+        List<Drink> all = List.copyOf(held);
+        held.clear();
+        heldChanged();
+        if (!TearCubeConfig.givesBack() || !EventHooks.canEntityGrief(level(), this)) return;
+        for (Drink d : all) {
+            BlockPos to = canGoHome(d) ? d.home() : here ? restingSpot(BlockPos.containing(getX(), getY() + 0.2, getZ()), d.water()) : null;
+            if (to != null) level().setBlockAndUpdate(to, (d.water() ? Blocks.WATER : ModFluids.VOID_TEARS_BLOCK.get()).defaultBlockState());
+        }
+    }
+
+    /** Whether the spot is still open, and, for tears, still a pool: nobody dug its floor or rim out over a drop. */
+    private boolean canGoHome(Drink d) {
+        BlockPos home = d.home();
+        if (home == null || !d.dimension().equals(level().dimension().location().toString()) || !level().isLoaded(home) || !open(home, d.water())) return false;
+        if (d.water()) return !level().dimensionType().ultraWarm();
+        if (!landsNear(home)) return false;
+        for (Direction side : Direction.Plane.HORIZONTAL) if (open(home.relative(side), false) && !landsNear(home.relative(side))) return false;
+        return true;
+    }
+
+    /** Whether something within a few blocks under {@code pos} would stop falling tears. */
+    private boolean landsNear(BlockPos pos) {
+        for (int i = 1; i <= 4; i++) {
+            BlockState s = level().getBlockState(pos.below(i));
+            if (s.getFluidState().isSource() || !s.getCollisionShape(level(), pos.below(i)).isEmpty()) return true;
+        }
+        return false;
+    }
+
+    /** Air, or the same liquid only flowing through. */
+    private boolean open(BlockPos pos, boolean water) {
+        BlockState s = level().getBlockState(pos);
+        return s.isAir() || !s.getFluidState().isSource() && s.is(water ? Blocks.WATER : ModFluids.VOID_TEARS_BLOCK.get());
+    }
+
+    /**
+     * The block at or just under {@code feet} that liquid can stay in. Water may run, as from a bucket; Void Tears must be
+     * held in on every side, or they would pour off the island and carry home whoever walks into the fall.
+     */
+    @Nullable
+    private BlockPos restingSpot(BlockPos feet, boolean water) {
+        if (water && level().dimensionType().ultraWarm()) return null;
+        for (BlockPos p : List.of(feet.below(), feet)) {
+            if (!open(p, water) || !holds(p.below(), water)) continue;
+            boolean kept = true;
+            if (!water) for (Direction d : Direction.Plane.HORIZONTAL) kept &= holds(p.relative(d), false);
+            if (kept) return p;
+        }
+        return null;
+    }
+
+    private boolean holds(BlockPos pos, boolean water) {
+        BlockState s = level().getBlockState(pos);
+        FluidState f = s.getFluidState();
+        return f.isEmpty() ? s.isCollisionShapeFullBlock(level(), pos) : f.isSource() && s.is(water ? Blocks.WATER : ModFluids.VOID_TEARS_BLOCK.get());
+    }
+
+    /** One that despawns puts back what it drank, so pools don't slowly empty behind players. */
+    @Override
+    public void checkDespawn() {
+        boolean here = !isRemoved();
+        super.checkDespawn();
+        if (here && getRemovalReason() == RemovalReason.DISCARDED) giveBack(false);
     }
 
     // ---- bouncing ----
@@ -252,10 +560,16 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
 
     // ---- what it leaves ----
 
+    /** Only for its own tears, not for what it drank. */
+    @Override
+    protected int getBaseExperienceReward() {
+        return Math.max(0, super.getBaseExperienceReward() - held.size());
+    }
+
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
         super.dropCustomDeathLoot(level, source, recentlyHit);
-        if (!isTiny()) return;
+        if (!isTiny() || !held.isEmpty()) return; // one that is all drunk liquid gives that back instead, or a pool would be endless cubes
         if (source.getEntity() instanceof TearFrog frog) spawnAtLocation(frog.colour().froglight());
         else if (source.getEntity() instanceof Frog) spawnAtLocation(TearFrog.Colour.PALE.froglight());
         else if (random.nextDouble() < EndOverhaulConfig.pondBottleChance()) spawnAtLocation(ModItems.VOID_TEARS_BOTTLE.get());
@@ -263,26 +577,26 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
 
     @Override
     protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_CUBE_HURT.get();
+        return ModSounds.TEAR_CUBE_HURT.get();
     }
 
     @Override
     protected net.minecraft.sounds.SoundEvent getDeathSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_CUBE_DEATH.get();
+        return ModSounds.TEAR_CUBE_DEATH.get();
     }
 
     @Override
     protected net.minecraft.sounds.SoundEvent getSquishSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_CUBE_SQUISH.get();
+        return ModSounds.TEAR_CUBE_SQUISH.get();
     }
 
     @Override
     protected net.minecraft.sounds.SoundEvent getJumpSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_CUBE_JUMP.get();
+        return ModSounds.TEAR_CUBE_JUMP.get();
     }
 
     @Override
     public void playSound(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
-        super.playSound(sound == net.minecraft.sounds.SoundEvents.SLIME_ATTACK ? io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_CUBE_ATTACK.get() : sound, volume, pitch);
+        super.playSound(sound == SoundEvents.SLIME_ATTACK ? ModSounds.TEAR_CUBE_ATTACK.get() : sound, volume, pitch);
     }
 }
