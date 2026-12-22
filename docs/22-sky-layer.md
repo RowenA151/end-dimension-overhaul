@@ -234,12 +234,28 @@ veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder
   closed winding loop about 1100 to 1700 blocks round that calls at 2 to 5 islands and climbs over the rest. Planned from the
   seed alone, off the server thread. Ride it; brought down with a rider aboard, it lasts to its next island.
 
+## The Elder Aerie
+The High Roost's dungeon (Rowen 2026-12-22: "some structures or dungeons up in the sky are necessary", and of its three
+shapes "maybe all of those"). `skylayer/SkyAerie`, config `skyLayer.elderAerie`; one beside the main crag of every Roost by
+default, over a broken causeway, clear of the other crags, the thermals and the Eyrie. `/endoverhaul locate aerie`.
+- **Hanging Ribcage**: an elder's ribs hung under a crag. Its backbone is the stair: from tusks on the crag's top, or from
+  the causeway halfway down, past an urn nest and an egg nest to the great nest, whose vault stands in the elder's jaws.
+- **Hollow Crag**: a hall behind a mouth of teeth, ribs along its walls, eggs and urns in the back corners. A Driftvine
+  hangs down a shaft in the roof, under an arch of bone.
+- **Claw Crown**: an open nest in nine great claws, some broken, with bone bridges to six perches; two hold eggs and urns.
+
+The Trial Core stands in the great nest and the Trial Vault across from the way in. Themes `elder_aerie_alive` (Wyrms, gusts
+and updrafts) and `elder_aerie_quiet` (scavengers, falling bone); the Stormglass there is bright or dim with the domain. A
+Wyrm in a wave is provoked by the core (a calm one has a target and does nothing). It pays no Threshold Keys.
+The whole Aerie is worked out once as a small block volume and cached; each chunk writes its share. Everything in it stays
+above y 325, out of the storm's foot. `SkyAerieTest` walks each form from the main crag to its core, vault, eggs and urns.
+
 ## Not built yet
-The Elder Aerie and Starward Observatory dungeons, a First-sight map from the Halo, Wing Membrane shedding at the Roost,
+The Starward Observatory dungeon, a First-sight map from the Halo, Wing Membrane shedding at the Roost,
 Stormglass as a Wellkeeper ask / well offering, and seeing the Fixed Star through the veil with First-sight.
 
 ## Tests
 Unit: `SkyLayoutTest` (biomes by height, crags in their footprint and clear of the Eyrie, shapes stay in their chunk and in
 the sky band, all that hangs, stands or is poured on an island is held there, Halos only in the wild Wastes, an empty chunk costs nothing). `MigrationMapTest` (every route is open air, runs on from leg to leg and is the same each time). `SkyRoutesTest` (loops are open air end to end and call at real ground). Game tests: `SkyLayerGameTests`, `SkyFlyersGameTests`. Smoke: the
 sky layer check in `SmokeTest`. The dragons' sky: `SkyLifeGameTests`, and the slain-domain smoke check (a Wyrm in the sky is spared).
-Tour: `scripts/tour.sh skyx` (`skyx-life`: who a player finds in each sky biome; `skyx-fly`: skyfish, flocks, drifts and Liths up close; `skyx-dress`: what is on the islands; `skyx-migrate`: the routes, their schools and a ride on one).
+Tour: `scripts/tour.sh skyx` (`skyx-life`: who a player finds in each sky biome; `skyx-fly`: skyfish, flocks, drifts and Liths up close; `skyx-dress`: what is on the islands; `skyx-migrate`: the routes, their schools and a ride on one; `skyx-aerie`: the Elder Aerie in each form).
