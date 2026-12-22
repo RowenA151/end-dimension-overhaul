@@ -143,7 +143,7 @@ public final class AbyssSky {
 
     /** Gives {@code s} this frame's sky, so it can paint with it ({@link FarLand#air}); where the sky isn't ours, the fog's one colour. */
     static void colours(ShaderInstance s) {
-        float[] f = RenderSystem.getShaderFogColor(), c = drawn != null ? drawn : new float[] {f[0], f[1], f[2], f[0], f[1], f[2], 1, 0.5F, 0, 0};
+        float[] f = RenderSystem.getShaderFogColor(), c = drawn != null ? drawn : new float[] {f[0], f[1], f[2], f[0], f[1], f[2], 1, 0.5F, 0, 0, 0, 0.9F};
         s.safeGetUniform("SkyColor").set(c[0], c[1], c[2]);
         s.safeGetUniform("HazeColor").set(c[3], c[4], c[5]);
         s.safeGetUniform("Haze").set(c[6], c[7]);
