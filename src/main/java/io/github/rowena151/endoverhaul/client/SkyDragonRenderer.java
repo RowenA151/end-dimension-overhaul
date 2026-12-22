@@ -21,7 +21,7 @@ public class SkyDragonRenderer extends GeoEntityRenderer<SkyDragon> implements Q
     }
 
     private static final class Model extends NamedGeoModel<SkyDragon> {
-        private static final DragonPoser POSER = new DragonPoser(SkyDragon.MODEL, EndOverhaul.id("animations/" + SkyDragon.MODEL + ".animation.json"), SkyDragon.NATURE, 0.13F);
+        private static final DragonPoser<io.github.rowena151.endoverhaul.anim.motion.DragonMotion.Now> POSER = DragonPoser.dragon(SkyDragon.MODEL, EndOverhaul.id("animations/" + SkyDragon.MODEL + ".animation.json"), SkyDragon.NATURE, 0.13F, 1);
 
         Model() {
             super(SkyDragon.MODEL);

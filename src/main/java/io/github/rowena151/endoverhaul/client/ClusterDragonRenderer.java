@@ -72,8 +72,8 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> impl
                 WILD_AGED = {EndOverhaul.id("textures/entity/dragon_age/wild_dragon_young.png"), WILD_TEXTURE,
                         EndOverhaul.id("textures/entity/dragon_age/wild_dragon_old.png")};
 
-        private static final DragonPoser SOVEREIGN = new DragonPoser("cluster_dragon", ANIMATIONS, ClusterDragon.SOVEREIGN, 0.13F),
-                RAGWING = new DragonPoser("wild_dragon", WILD_ANIMATIONS, ClusterDragon.RAGWING, 0.10F);
+        private static final DragonPoser<io.github.rowena151.endoverhaul.anim.motion.DragonMotion.Now> SOVEREIGN = DragonPoser.dragon("cluster_dragon", ANIMATIONS, ClusterDragon.SOVEREIGN, 0.13F, 1),
+                RAGWING = DragonPoser.dragon("wild_dragon", WILD_ANIMATIONS, ClusterDragon.RAGWING, 0.10F, 1);
 
         @Override
         public ResourceLocation getModelResource(ClusterDragon dragon) {

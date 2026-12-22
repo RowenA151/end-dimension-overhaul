@@ -153,7 +153,7 @@ final class AnimFlyTour {
             if (m instanceof software.bernie.geckolib.animatable.GeoEntity g) g.triggerAnim("action", anim);
     }
 
-    /** Wyrms over a deck: hovering through each of its idles, one coiling down into a hollow and waking, one swum round. */
+    /** Wyrms over a deck: hovering through each of its idles, one coiling down into a hollow, one swum round. */
     private static void wyrm(MinecraftServer server, int x, int y, int z, VisualPassTour.Sink sink) {
         String sum = OW + "summon endoverhaul:wyrm ";
         var type = io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM.get();
@@ -174,7 +174,7 @@ final class AnimFlyTour {
             sink.add("anim-fly-wyrm-" + a, List.of(), peak[i], () -> triggerAll(server, Wyrm.class, a));
             sink.add("anim-fly-wyrm-" + a + "-after", List.of(), 70 - peak[i], null);
         }
-        // One lands in the hollow and coils down, sleeps, then wakes.
+        // One lands in the hollow and coils down and sleeps.
         net.minecraft.core.BlockPos nook = new net.minecraft.core.BlockPos(x + 5, dy, z + 3);
         Runnable curl = () -> {
             for (var w : server.overworld().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(Wyrm.class), m -> m.isNoAi()))
@@ -183,8 +183,6 @@ final class AnimFlyTour {
         sink.add("anim-fly-wyrm-coil", List.of(tp(x + 5.5, dy + 1.4, z + 1.6, 0, 62)), 16, curl);
         sink.add("anim-fly-wyrm-coil-2", List.of(), 14, null);
         sink.add("anim-fly-wyrm-curled", List.of(), 40, null);
-        sink.add("anim-fly-wyrm-wake", List.of(), 12, () -> triggerAll(server, Wyrm.class, "wake"));
-        sink.add("anim-fly-wyrm-wake-2", List.of(), 14, null);
         sink.add("anim-fly-wyrm-clear", List.of("kill @e[type=endoverhaul:wyrm]"), 5, null);
         sink.add("anim-fly-wyrm-swim", List.of(), 80, () -> circle(server, type, x, y + 8, z + 14, 6, 4, 1, false, 0));
         sink.add("anim-fly-wyrm-swim-2", List.of(), 9, null);

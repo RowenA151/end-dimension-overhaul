@@ -19,7 +19,7 @@ public class YoungDragonRenderer extends GeoEntityRenderer<YoungDragon> implemen
     }
 
     private static final class Model extends NamedGeoModel<YoungDragon> {
-        private static final DragonPoser POSER = new DragonPoser(YoungDragon.MODEL, EndOverhaul.id("animations/" + YoungDragon.MODEL + ".animation.json"), YoungDragon.NATURE, 0.07F, 1.7F);
+        private static final DragonPoser<io.github.rowena151.endoverhaul.anim.motion.DragonMotion.Now> POSER = DragonPoser.dragon(YoungDragon.MODEL, EndOverhaul.id("animations/" + YoungDragon.MODEL + ".animation.json"), YoungDragon.NATURE, 0.07F, 1.7F);
 
         Model() {
             super(YoungDragon.MODEL);
