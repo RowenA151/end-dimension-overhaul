@@ -20,31 +20,57 @@ import javax.annotation.Nullable;
  * each through every {@code flywayCell} square. Every line runs one way for ever and its neighbour runs back. In each square
  * the two meet at a waypoint: over a Fixed Star if a Halo stands there, beside the High Roost if one does, else in the open.
  * <b>Rounds</b>, the Moonfish's: short closed loops round a group of Shoals islets.
+ * <b>Climbs</b>, the Skylances': closed loops that rise from just over an islet to a flyway and join it, the way it runs.
+ * <b>Undertows</b>, the Gloamfish's: closed loops low over the void-tear sea that come up over one shoal of the deep layer.
  */
 public final class MigrationMap {
-    public enum Kind { FLYWAY, ROUND }
+    public enum Kind {
+        FLYWAY, ROUND, CLIMB, UNDERTOW;
+
+        /** Whether it is a loop: all but the flyways, which run on for ever. */
+        public boolean closed() {
+            return this != FLYWAY;
+        }
+
+        /** Whether it runs in the deep void and not in the sky. */
+        public boolean deep() {
+            return this == UNDERTOW;
+        }
+    }
 
     /**
      * One stretch: a flyway's leg from one waypoint to the next ({@code axis} 0 east-west, 1 north-south; {@code line} which
-     * line; {@code leg} counts waypoints the way it runs), or the round of square ({@code line}, {@code leg}).
+     * line; {@code leg} counts waypoints the way it runs), the round or undertow of square ({@code line}, {@code leg}), or a climb
+     * to a flyway (its axis and line; {@code leg} is {@link #SLOTS} times the flyway's leg, plus which climb of that one).
      */
     public record Key(Kind kind, int axis, int line, long leg) {}
 
-    /** The numbers routes are made from (config {@code migration}). {@code top}: the highest a fish may go. */
-    public record Params(int flywayCell, int flywayY, int flywayBend, int flywayDip, int roundCell, double roundChance, int roundMin, int roundMax, int bottom, int top, int perchClear) {
-        public static final Params DEFAULT = new Params(3072, 398, 140, 44, 640, 0.75, 55, 95, 304, 436, 48);
+    /** The numbers routes are made from (config {@code migration}). {@code top}: the highest a fish may go; {@code climbs}: most to one leg of a flyway. */
+    public record Params(int flywayCell, int flywayY, int flywayBend, int flywayDip, int roundCell, double roundChance, int roundMin, int roundMax, int climbs, int climbWide,
+            int undertowCell, double undertowChance, int undertowMin, int undertowMax, int bottom, int top, int perchClear) {
+        public static final Params DEFAULT = new Params(3072, 398, 140, 44, 640, 0.75, 55, 95, 4, 240, 384, 0.8, 50, 85, 304, 436, 48);
     }
 
+    /** Climbs a flyway's leg has room for in a {@link Key}. */
+    public static final int SLOTS = 16;
+    /** The deep void's lowest and highest: over the tear sea, and as high as a loop comes over a shoal. */
+    static final int DEEP_BOTTOM = -56, DEEP_TOP = 24, LOW = -42;
+
     /** How far aside of its line a route may be bent round what is in the way. */
-    static final int REACH = 60, ROUND_REACH = 30;
-    private static final long FLY = 0xF1_7A_11L, ROUND = 0x20_0D_5L;
+    static final int REACH = 60, ROUND_REACH = 30, DEEP_REACH = 40;
+    private static final long FLY = 0xF1_7A_11L, ROUND = 0x20_0D_5L, UNDER = 0x6_10A_3L;
 
     private final ClusterLattice lattice;
     private final SkyLayout.Params sky;
     private final Params p;
     private final ConcurrentMap<Long, double[]> waypoints = new ConcurrentHashMap<>();
+    private final ConcurrentMap<Key, java.util.Optional<MigrationRoute>> legs = new ConcurrentHashMap<>();
+    /** Makes the deep void's air from its lowest height; null: there is no deep layer. */
+    @Nullable
+    private final java.util.function.IntFunction<DeepAir> deep;
 
-    public MigrationMap(ClusterLattice lattice, SkyLayout.Params sky, Params p) {
+    public MigrationMap(ClusterLattice lattice, SkyLayout.Params sky, Params p, @Nullable java.util.function.IntFunction<DeepAir> deep) {
+        this.deep = deep;
         this.lattice = lattice;
         this.sky = sky;
         this.p = p;
@@ -212,18 +238,118 @@ public final class MigrationMap {
         return null;
     }
 
+    // ---- climbs ----
+
+    /** The flyway leg that climb {@code k} joins. */
+    private static Key joined(Key k) {
+        return new Key(Kind.FLYWAY, k.axis(), k.line(), Math.floorDiv(k.leg(), SLOTS));
+    }
+
+    /**
+     * A climb: a loop with an islet under its foot and its head on the flyway, where the two run the same way. The nearest
+     * fitting islet by its own share of the leg; null if there is none that a loop no steeper than a glider's nose can reach.
+     */
+    @Nullable
+    private double[][] climb(Key k) {
+        int n = (int) Math.floorMod(k.leg(), (long) SLOTS);
+        MigrationRoute fly = n < p.climbs() ? leg(joined(k)) : null;
+        if (fly == null) return null;
+        double from = 0.05 + 0.9 * n / p.climbs(), to = 0.05 + 0.9 * (n + 1) / p.climbs();
+        int sc = sky.shoalCell(), wide = p.climbWide();
+        java.util.Set<Long> cells = new java.util.LinkedHashSet<>();
+        for (double u = from; u <= to; u += sc / 2.0 / fly.length()) {
+            double[] at = fly.point(u);
+            for (int a = Math.floorDiv((int) at[0] - wide, sc); a <= Math.floorDiv((int) at[0] + wide, sc); a++)
+                for (int b = Math.floorDiv((int) at[2] - wide, sc); b <= Math.floorDiv((int) at[2] + wide, sc); b++) cells.add((long) a << 32 ^ b & 0xFFFFFFFFL);
+        }
+        // the islet, the height of the loop's foot over it, where on the leg it joins and how far across it is
+        record Foot(SkyLayout.Rock rock, double y, double along, double across) {}
+        List<Foot> feet = new ArrayList<>();
+        for (long c : cells)
+            for (SkyLayout.Rock r : SkyLayout.shoals(lattice, sky, (int) (c >> 32), (int) c)) {
+                double along = fly.near(r.x(), p.flywayY(), r.z()).along(), y = Math.max(r.top() + 9, p.bottom() + 12);
+                double[] at = fly.point(along);
+                double across = Math.hypot(at[0] - r.x(), at[2] - r.z()), up = at[1] - y;
+                if (along >= from && along < to && up >= 20 && across >= Math.max(110, up * 2.5) && across <= wide) feet.add(new Foot(r, y, along, across));
+            }
+        feet.sort(java.util.Comparator.comparingDouble(Foot::across));
+        for (Foot f : feet.subList(0, Math.min(6, feet.size()))) {
+            double[] at = fly.point(f.along()), way = fly.heading(f.along());
+            double mx = (at[0] + f.rock().x()) / 2, mz = (at[2] + f.rock().z()) / 2, r = f.across() / 2, a0 = Math.atan2(at[2] - mz, at[0] - mx);
+            int run = -Math.sin(a0) * way[0] + Math.cos(a0) * way[2] > 0 ? 1 : -1;
+            double[][] line = finder(ROUND_REACH).thread(RouteFinder.sample(u -> {
+                double a = a0 + run * u * Math.PI * 2, high = (1 + Math.cos(u * Math.PI * 2)) / 2;
+                return new double[] {mx + Math.cos(a) * r, f.y() + (at[1] - f.y()) * high, mz + Math.sin(a) * r};
+            }, 128), true);
+            if (line != null) return java.util.Arrays.copyOf(line, line.length - 1);
+        }
+        return null;
+    }
+
+    // ---- undertows ----
+
+    /** An undertow: a loop low over the sea that rises over one shoal, where whoever it carries can be let down. */
+    @Nullable
+    private double[][] undertow(int i, int j) {
+        if (deep == null || unit(i, j, UNDER) >= p.undertowChance()) return null;
+        DeepAir air = deep.apply(DEEP_BOTTOM);
+        var s = air.landing(i, j, p.undertowCell(), 24);
+        if (s == null) return null;
+        RouteFinder f = new RouteFinder(air, DEEP_BOTTOM, DEEP_TOP, DEEP_REACH);
+        double ground = Double.isNaN(air.top(s.x(), s.z())) ? s.top() : air.top(s.x(), s.z()), high = ground + 9;
+        while (high < ground + 20 && !f.open(s.x(), high, s.z())) high++;
+        if (!f.open(s.x(), high, s.z())) return null;
+        double top = high, turn = unit(i, j, UNDER + 1) * Math.PI * 2;
+        int way = unit(i, j, UNDER + 2) < 0.5 ? 1 : -1;
+        double[][] best = null;
+        double lowest = Double.MAX_VALUE;
+        for (int k = 0; k < 6; k++) {
+            // The shoal lies on the loop's rim. Of the ways round the loop may lie, the one with the least rock to climb over.
+            double a0 = turn + k * Math.PI / 3, r = p.undertowMin() + unit(i, j, UNDER + 3 + k) * (p.undertowMax() - p.undertowMin());
+            double mx = s.x() - Math.cos(a0) * r, mz = s.z() - Math.sin(a0) * r;
+            double[][] line = f.thread(RouteFinder.sample(u -> {
+                double a = a0 + way * u * Math.PI * 2, up = (1 + Math.cos(u * Math.PI * 2)) / 2;
+                return new double[] {mx + Math.cos(a) * r, LOW + (top - LOW) * up, mz + Math.sin(a) * r};
+            }, 128), true);
+            if (line == null) continue;
+            double mean = java.util.Arrays.stream(line).mapToDouble(at -> at[1]).average().orElse(0);
+            if (mean >= lowest) continue;
+            lowest = mean;
+            best = java.util.Arrays.copyOf(line, line.length - 1);
+        }
+        return best;
+    }
+
     // ---- what is where ----
+
+    /** A flyway's leg, kept: its climbs are asked for soon after it. */
+    @Nullable
+    private MigrationRoute leg(Key k) {
+        var r = legs.get(k);
+        if (r != null) return r.orElse(null);
+        double[][] pts = finder(REACH).thread(wish(k), false);
+        r = java.util.Optional.ofNullable(pts == null ? null : new MigrationRoute(pts, false));
+        if (legs.size() > 64) legs.clear();
+        legs.put(k, r);
+        return r.orElse(null);
+    }
 
     /** The route of {@code k}; null if that square has none. The same key always gives the same route. */
     @Nullable
     public MigrationRoute plan(Key k) {
-        double[][] pts = k.kind() == Kind.ROUND ? round(k.line(), (int) k.leg()) : finder(REACH).thread(wish(k), false);
-        return pts == null ? null : new MigrationRoute(pts, k.kind() == Kind.ROUND);
+        double[][] pts = switch (k.kind()) {
+            case FLYWAY -> null;
+            case ROUND -> round(k.line(), (int) k.leg());
+            case CLIMB -> climb(k);
+            case UNDERTOW -> undertow(k.line(), (int) k.leg());
+        };
+        return k.kind() == Kind.FLYWAY ? leg(k) : pts == null ? null : new MigrationRoute(pts, true);
     }
 
-    /** Every stretch that may pass within {@code range} (sideways) of (x, z). */
+    /** Every stretch in the sky that may pass within {@code range} (sideways) of (x, z). */
     public List<Key> near(double x, double z, int range) {
         List<Key> out = new ArrayList<>();
+        int climbs = Math.min(SLOTS, p.climbs());
         int cell = p.flywayCell(), ci = (int) Math.floor(x / cell), cj = (int) Math.floor(z / cell), slack = range + REACH + 40;
         for (int axis = 0; axis < 2; axis++)
             for (int d = -1; d <= 1; d++) {
@@ -232,25 +358,43 @@ public final class MigrationMap {
                     // waypoints lie inside their squares: the legs that touch this one end in it or a neighbour
                     long leg = (long) (axis == 0 ? ci : cj) * run + n;
                     Key k = new Key(Kind.FLYWAY, axis, line, leg);
-                    for (double[] w : wish(k))
-                        if (Math.abs(w[0] - x) <= slack && Math.abs(w[2] - z) <= slack) {
-                            out.add(k);
-                            break;
-                        }
+                    double off = Double.MAX_VALUE;
+                    for (double[] w : wish(k)) off = Math.min(off, Math.max(Math.abs(w[0] - x), Math.abs(w[2] - z)));
+                    if (off <= slack) out.add(k);
+                    if (off <= slack + p.climbWide() + ROUND_REACH) for (int c = 0; c < climbs; c++) out.add(new Key(Kind.CLIMB, axis, line, leg * SLOTS + c));
                 }
             }
-        int rc = p.roundCell();
-        if (p.roundChance() > 0)
-            for (int i = (int) Math.floor((x - range) / rc); i <= Math.floor((x + range) / rc); i++)
-                for (int j = (int) Math.floor((z - range) / rc); j <= Math.floor((z + range) / rc); j++) out.add(new Key(Kind.ROUND, 0, i, j));
+        if (p.roundChance() > 0) squares(Kind.ROUND, p.roundCell(), x, z, range, out);
         return out;
+    }
+
+    /** Every stretch in the deep void that may pass within {@code range} (sideways) of (x, z). */
+    public List<Key> nearDeep(double x, double z, int range) {
+        List<Key> out = new ArrayList<>();
+        // a loop may reach out of its square, by its own width and a little
+        if (deep != null && p.undertowChance() > 0) squares(Kind.UNDERTOW, p.undertowCell(), x, z, range + 2 * p.undertowMax() + DEEP_REACH, out);
+        return out;
+    }
+
+    private static void squares(Kind k, int cell, double x, double z, int range, List<Key> out) {
+        for (int i = (int) Math.floor((x - range) / cell); i <= Math.floor((x + range) / cell); i++)
+            for (int j = (int) Math.floor((z - range) / cell); j <= Math.floor((z + range) / cell); j++) out.add(new Key(k, 0, i, j));
     }
 
     /** About how far (sideways) {@code k} passes from (x, z), without planning it: for sorting. */
     public double rough(Key k, double x, double z) {
-        if (k.kind() == Kind.ROUND) return Math.hypot((k.line() + 0.5) * p.roundCell() - x, (k.leg() + 0.5) * p.roundCell() - z);
+        if (k.kind() == Kind.ROUND || k.kind() == Kind.UNDERTOW) {
+            int cell = k.kind() == Kind.ROUND ? p.roundCell() : p.undertowCell();
+            return Math.hypot((k.line() + 0.5) * cell - x, (k.leg() + 0.5) * cell - z);
+        }
         double best = Double.MAX_VALUE;
-        for (double[] w : wish(k)) best = Math.min(best, Math.hypot(w[0] - x, w[2] - z));
+        double[][] w = wish(k.kind() == Kind.CLIMB ? joined(k) : k);
+        // a climb: only its own share of the leg
+        double n = Math.floorMod(k.leg(), (long) SLOTS), all = Math.max(1, p.climbs());
+        for (int i = 0; i < w.length; i++) {
+            double u = i / (double) (w.length - 1);
+            if (k.kind() == Kind.FLYWAY || u >= n / all && u <= (n + 1) / all) best = Math.min(best, Math.hypot(w[i][0] - x, w[i][2] - z));
+        }
         return best;
     }
 
@@ -258,7 +402,7 @@ public final class MigrationMap {
 
     /** A route line, without the leg: what a school keeps to for its whole journey. */
     public static Key line(Key k) {
-        return k.kind() == Kind.ROUND ? k : new Key(k.kind(), k.axis(), k.line(), 0);
+        return k.kind().closed() ? k : new Key(k.kind(), k.axis(), k.line(), 0);
     }
 
     /**
@@ -268,11 +412,11 @@ public final class MigrationMap {
      */
     public double at(Key k, long n, int perLeg, double ticks, long clock) {
         Key l = line(k);
-        return n / (double) perLeg + clock / Math.max(1, ticks) + unit(l.line() * 2L + l.axis(), l.leg(), l.kind() == Kind.ROUND ? ROUND + 9 : FLY + 9);
+        return n / (double) perLeg + clock / Math.max(1, ticks) + unit(l.line() * 2L + l.axis(), l.leg(), ROUND + 9 + l.kind().ordinal());
     }
 
-    /** The first of the {@code perLeg} schools on leg {@code k} now (they follow in order). On a round, always 0. */
+    /** The first of the {@code perLeg} schools on leg {@code k} now (they follow in order). On a loop, always 0. */
     public long firstOn(Key k, int perLeg, double ticks, long clock) {
-        return k.kind() == Kind.ROUND ? 0 : (long) Math.ceil((k.leg() - at(k, 0, perLeg, ticks, clock)) * perLeg - 1e-9);
+        return k.kind().closed() ? 0 : (long) Math.ceil((k.leg() - at(k, 0, perLeg, ticks, clock)) * perLeg - 1e-9);
     }
 }

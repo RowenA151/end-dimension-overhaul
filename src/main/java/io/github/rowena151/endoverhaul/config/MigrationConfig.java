@@ -39,15 +39,17 @@ public final class MigrationConfig {
     }
 
     // schools, countMin, countMax, radius; pace, push, pushMax
-    private static final Lane FLYWAY = new Lane(new int[] {5, 18, 27, 9}, 0.4, 0.04, 1.0), ROUND = new Lane(new int[] {1, 9, 14, 7}, 0.15, 0.03, 0.75);
+    private static final Lane FLYWAY = new Lane(new int[] {5, 18, 27, 9}, 0.4, 0.04, 1.0), ROUND = new Lane(new int[] {1, 9, 14, 7}, 0.15, 0.03, 0.75),
+            CLIMB = new Lane(new int[] {1, 9, 13, 8}, 0.3, 0.06, 1.0), UNDERTOW = new Lane(new int[] {1, 12, 18, 9}, 0.2, 0.25, 0.5);
     private static final MigrationMap.Params D = MigrationMap.Params.DEFAULT;
     private static ModConfigSpec.BooleanValue ON;
-    private static ModConfigSpec.IntValue CELL, HEIGHT, BEND, DIP, ROUND_CELL, ROUND_MIN, ROUND_MAX, VIEW, PUFFS, SPAWN_MIN, SPAWN_MAX, REGROUP, AWARD;
-    private static ModConfigSpec.DoubleValue ROUND_CHANCE, LIFT, PULL, STEEP, ACROSS, BLOWS, SHOWN;
+    private static ModConfigSpec.IntValue CELL, HEIGHT, BEND, DIP, ROUND_CELL, ROUND_MIN, ROUND_MAX, CLIMBS, CLIMB_WIDE, UNDER_CELL, UNDER_MIN, UNDER_MAX, DEEP_TOP, WAKE, VIEW, PUFFS, SPAWN_MIN, SPAWN_MAX, REGROUP, AWARD;
+    private static ModConfigSpec.DoubleValue ROUND_CHANCE, UNDER_CHANCE, EASE, LIFT, PULL, STEEP, ACROSS, BLOWS, SHOWN;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("Migration routes of the skyfish (docs/22), fixed by the world's seed: the Skyrays' flyways, long one-way lines across the whole sky,",
-                "and the Moonfish's rounds, short loops among the Shoals islets. A current runs along each and carries a gliding player.").push("migration");
+                "the Moonfish's rounds, short loops among the Shoals islets, the Skylances' climbs, loops from an islet up to a flyway, and in the deep",
+                "void the Gloamfish's undertows. A current runs along each and carries a gliding player; an undertow also catches one who falls.").push("migration");
         ON = b.comment("Whether there are any (off: every school keeps to its own patch of air).").define("enabled", true);
         CELL = b.comment("The sky is cut into squares this many blocks wide; one flyway crosses each east-west and one north-south, and they meet at a waypoint in it.").defineInRange("flywayCell", D.flywayCell(), 1536, 16384);
         HEIGHT = b.comment("Height (y) of a flyway at its waypoints; between them it dips toward the islets.").defineInRange("flywayY", D.flywayY(), 330, 428);
@@ -57,6 +59,15 @@ public final class MigrationConfig {
         ROUND_CHANCE = b.comment("Chance that such a square with islets in it has a round (0: none).").defineInRange("roundChance", D.roundChance(), 0.0, 1.0);
         ROUND_MIN = b.comment("Smallest radius of a round.").defineInRange("roundRadiusMin", D.roundMin(), 32, 150);
         ROUND_MAX = b.comment("Largest radius of a round.").defineInRange("roundRadiusMax", D.roundMax(), 32, 150);
+        CLIMBS = b.comment("Most Skylance climbs that join each stretch of a flyway (0: none).").defineInRange("climbs", D.climbs(), 0, MigrationMap.SLOTS);
+        CLIMB_WIDE = b.comment("Farthest a climb's islet may be from the flyway.").defineInRange("climbWidth", D.climbWide(), 110, 480);
+        UNDER_CELL = b.comment("Squares this many blocks wide hold at most one Gloamfish undertow.").defineInRange("undertowCell", D.undertowCell(), 256, 8192);
+        UNDER_CHANCE = b.comment("Chance that such a square with an open shoal in it has an undertow (0: none).").defineInRange("undertowChance", D.undertowChance(), 0.0, 1.0);
+        UNDER_MIN = b.comment("Smallest radius of an undertow.").defineInRange("undertowRadiusMin", D.undertowMin(), 40, 160);
+        UNDER_MAX = b.comment("Largest radius of an undertow.").defineInRange("undertowRadiusMax", D.undertowMax(), 40, 160);
+        DEEP_TOP = b.comment("Players under this height (y) see the undertows and meet their Gloamfish.").defineInRange("deepBelow", 40, -56, 256);
+        WAKE = b.comment("Blocks under an undertow's middle within which a falling player is let down gently. The player's own config file; the server's spares the fall.").defineInRange("wakeDepth", 26, 0, 96);
+        EASE = b.comment("The fall (blocks a tick) a player is slowed to there, and among Gloamfish. The player's own config file.").defineInRange("easedFall", 0.22, 0.05, 4.0);
         VIEW = b.comment("Blocks from which a player looking through a First-sight spyglass sees a route's current.").defineInRange("viewDistance", 176, 32, 512);
         PUFFS = b.comment("Client: blocks within which the bare eye sees a small puff of wind now and then where a current runs (0: none).").defineInRange("puffRange", 22, 0, 64);
         BLOWS = b.comment("Client: the share of the 9-block pieces of a current that have a puff of wind at any one time.").defineInRange("puffShare", 0.4, 0.0, 1.0);
@@ -73,6 +84,10 @@ public final class MigrationConfig {
         FLYWAY.define(b);
         b.pop().comment("The Moonfish's rounds.").push("round");
         ROUND.define(b);
+        b.pop().comment("The Skylances' climbs.").push("climb");
+        CLIMB.define(b);
+        b.pop().comment("The Gloamfish's undertows. These carry a player who isn't gliding too.").push("undertow");
+        UNDERTOW.define(b);
         b.pop(2);
     }
 
@@ -101,16 +116,25 @@ public final class MigrationConfig {
     }
 
     public static Lane lane(MigrationMap.Kind k) {
-        return k == MigrationMap.Kind.FLYWAY ? FLYWAY : ROUND;
+        return switch (k) {
+            case FLYWAY -> FLYWAY;
+            case ROUND -> ROUND;
+            case CLIMB -> CLIMB;
+            case UNDERTOW -> UNDERTOW;
+        };
     }
 
     /** The numbers the routes are made from, {@code top} the highest a fish may go. */
     public static MigrationMap.Params params(int top) {
-        int lo = safe(ROUND_MIN, D.roundMin());
+        int lo = safe(ROUND_MIN, D.roundMin()), under = safe(UNDER_MIN, D.undertowMin());
         return new MigrationMap.Params(safe(CELL, D.flywayCell()), Math.min(top - 16, safe(HEIGHT, D.flywayY())), safe(BEND, D.flywayBend()), safe(DIP, D.flywayDip()), safe(ROUND_CELL, D.roundCell()),
-                safeD(ROUND_CHANCE, D.roundChance()), lo, Math.max(lo, safe(ROUND_MAX, D.roundMax())), SkyConfig.biomeBottom(), top, SkySpawnConfig.perchClear());
+                safeD(ROUND_CHANCE, D.roundChance()), lo, Math.max(lo, safe(ROUND_MAX, D.roundMax())), safe(CLIMBS, D.climbs()), safe(CLIMB_WIDE, D.climbWide()),
+                safe(UNDER_CELL, D.undertowCell()), safeD(UNDER_CHANCE, D.undertowChance()), under, Math.max(under, safe(UNDER_MAX, D.undertowMax())), SkyConfig.biomeBottom(), top, SkySpawnConfig.perchClear());
     }
 
+    public static int deepBelow() { return safe(DEEP_TOP, 40); }
+    public static int wakeDepth() { return safe(WAKE, 26); }
+    public static double easedFall() { return safeD(EASE, 0.22); }
     public static int puffRange() { return safe(PUFFS, 22); }
     public static int view() { return safe(VIEW, 176); }
     public static int appearMin() { return safe(SPAWN_MIN, 48); }

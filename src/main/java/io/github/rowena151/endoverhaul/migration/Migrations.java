@@ -37,7 +37,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /**
  * The skyfish's migration in the running world (docs/22). The routes come from {@link MigrationMap}, worked out off the
- * server thread. Where each school is on its route is a function of the world's clock; one that comes near a player up
+ * server thread. Where each school is on its route is a function of the world's clock; one that comes near a player
  * there is brought into the world on the spot and goes on its way, and is let go again out of sight. Nothing is saved.
  * Players are told the routes near them, so their client can draw the current and be carried by it (skylife/Slipstream).
  */
@@ -66,16 +66,19 @@ public final class Migrations {
     /** Squares of sky, this wide, whose routes are looked up together. */
     private static final int AREA = 128;
 
+    private record Area(int i, int j, boolean deep) {}
+
     private static final class World {
         final MigrationMap map;
         final Map<MigrationMap.Key, Optional<MigrationRoute>> routes = new ConcurrentHashMap<>();
-        final Map<Long, CompletableFuture<List<Stretch>>> areas = new HashMap<>();
+        final Map<Area, CompletableFuture<List<Stretch>>> areas = new HashMap<>();
         final java.util.Set<MigrationMap.Key> asked = ConcurrentHashMap.newKeySet();
         final Map<Slot, List<Skyfish>> out = new HashMap<>();
         final Map<Slot, Long> gone = new HashMap<>();
 
         World(ServerLevel end) {
-            map = new MigrationMap(EndLattice.get(end.getServer()), SkyConfig.layout(), MigrationConfig.params(end.getMaxBuildHeight() - 12));
+            map = new MigrationMap(EndLattice.get(end.getServer()), SkyConfig.layout(), MigrationConfig.params(end.getMaxBuildHeight() - 12),
+                    io.github.rowena151.endoverhaul.worldgen.DeepVoid.of(EndLattice.get(end.getServer())));
         }
 
         /** The route of {@code k}, worked out if need be (slow: worker threads only). */
@@ -103,15 +106,16 @@ public final class Migrations {
             });
         }
 
-        CompletableFuture<List<Stretch>> area(int i, int j) {
+        CompletableFuture<List<Stretch>> area(Area a) {
             if (areas.size() > 256) areas.clear();
-            return areas.computeIfAbsent((long) i << 32 ^ j & 0xFFFFFFFFL, key -> CompletableFuture.supplyAsync(() -> {
+            return areas.computeIfAbsent(a, key -> CompletableFuture.supplyAsync(() -> {
                 List<Stretch> all = new ArrayList<>();
                 int range = MigrationConfig.view() + AREA;
-                for (MigrationMap.Key k : map.near((i + 0.5) * AREA, (j + 0.5) * AREA, range)) route(k).ifPresent(r -> all.add(new Stretch(k, r)));
+                double x = (a.i() + 0.5) * AREA, z = (a.j() + 0.5) * AREA;
+                for (MigrationMap.Key k : a.deep() ? map.nearDeep(x, z, range) : map.near(x, z, range)) route(k).ifPresent(r -> all.add(new Stretch(k, r)));
                 return List.copyOf(all);
             }, Util.backgroundExecutor()).exceptionally(e -> {
-                EndOverhaul.LOGGER.error("No migration routes round {}, {}", i * AREA, j * AREA, e);
+                EndOverhaul.LOGGER.error("No migration routes in {}", a, e);
                 return List.of();
             }));
         }
@@ -129,9 +133,37 @@ public final class Migrations {
         return world(end).map;
     }
 
-    /** The stretches round (x, z) that are worked out; asks for those that are not. */
-    public static List<Stretch> round(ServerLevel end, double x, double z) {
-        return world(end).area((int) Math.floor(x / AREA), (int) Math.floor(z / AREA)).getNow(List.of());
+    /** The stretches round (x, z), in the sky or in the deep void, that are worked out; asks for those that are not. */
+    public static List<Stretch> round(ServerLevel end, double x, double z, boolean deep) {
+        return world(end).area(new Area((int) Math.floor(x / AREA), (int) Math.floor(z / AREA), deep)).getNow(List.of());
+    }
+
+    /** Whether height {@code y} is where the undertows matter. */
+    public static boolean deep(double y) {
+        return y < MigrationConfig.deepBelow();
+    }
+
+    private static boolean sky(double y) {
+        return SkyConfig.islands() && y >= SkyConfig.veilBottom();
+    }
+
+    /** The undertows round {@code p}, on their own client or on the server. */
+    public static List<MigrationRoute> undertows(net.minecraft.world.entity.player.Player p) {
+        if (!MigrationConfig.on() || !deep(p.getY()) || p.level().dimension() != Level.END) return List.of();
+        List<MigrationRoute> out = new ArrayList<>();
+        if (p.level() instanceof ServerLevel end) for (Stretch s : round(end, p.getX(), p.getZ(), true)) out.add(s.route());
+        else for (Shown s : client.routes()) if (s.kind() == MigrationMap.Kind.UNDERTOW) out.add(s.route());
+        return out;
+    }
+
+    /** The fish that travel a kind of route. */
+    public static Skyfish.Species species(MigrationMap.Kind k) {
+        return switch (k) {
+            case FLYWAY -> Skyfish.Species.SKYRAY;
+            case ROUND -> Skyfish.Species.MOONFISH;
+            case CLIMB -> Skyfish.Species.SKYLANCE;
+            case UNDERTOW -> Skyfish.Species.GLOAMFISH;
+        };
     }
 
     public static void register(IEventBus modBus) {
@@ -155,19 +187,19 @@ public final class Migrations {
 
     private static void tick(MinecraftServer server) {
         ServerLevel end = server.getLevel(Level.END);
-        if (end == null || !MigrationConfig.on() || !SkyConfig.islands()) return;
+        if (end == null || !MigrationConfig.on()) return;
         boolean spawn = end.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING);
         if (world != null) sweep(world, end.getGameTime());
         for (ServerPlayer p : List.copyOf(server.getPlayerList().getPlayers())) {
-            boolean up = p.level() == end && p.getY() >= SkyConfig.veilBottom();
-            List<Stretch> near = up ? round(end, p.getX(), p.getZ()) : List.of();
-            if (up) {
+            boolean deep = deep(p.getY()), in = p.level() == end && (deep || sky(p.getY()));
+            List<Stretch> near = in ? round(end, p.getX(), p.getZ(), deep) : List.of();
+            if (in) {
                 // Where they will be in five seconds, so a fast glider finds the next stretch ready.
                 Vec3 v = p.getKnownMovement().scale(100);
-                round(end, p.getX() + v.x, p.getZ() + v.z);
+                round(end, p.getX() + v.x, p.getZ() + v.z, deep);
             }
             show(p, near);
-            if (!up || p.isSpectator()) continue;
+            if (!in || p.isSpectator()) continue;
             carry(p, near);
             if (spawn) for (Stretch s : near) bring(end, p, s);
         }
@@ -211,9 +243,8 @@ public final class Migrations {
             // In the ticking world with some way to go in it: at its edge the school would be let go at once.
             Vec3 on = spot.add(vec(s.route().heading(at - Math.floor(at))).scale(24));
             if (!end.isPositionEntityTicking(BlockPos.containing(spot)) || !end.isPositionEntityTicking(BlockPos.containing(on))) continue;
-            Skyfish.Species species = s.key().kind() == MigrationMap.Kind.FLYWAY ? Skyfish.Species.SKYRAY : Skyfish.Species.MOONFISH;
             int count = lane.countMin() + end.random.nextInt(lane.countMax() - lane.countMin() + 1);
-            List<Skyfish> school = Skyfish.migrate(end, species, track(w, s), at, s.route().length() / ticks, count);
+            List<Skyfish> school = Skyfish.migrate(end, species(s.key().kind()), track(w, s), at, s.route().length() / ticks, count);
             if (school.isEmpty()) continue;
             w.out.put(slot, school);
             all.addAll(school);
@@ -318,12 +349,11 @@ public final class Migrations {
 
     private static final Map<UUID, List<MigrationMap.Key>> SENT = new HashMap<>();
 
-    /** Sends {@code p} the routes in sight when one it lacks comes into it, and none once it is out of the sky. */
+    /** Sends {@code p} the routes in sight when one it lacks comes into it, and none once it is out of the sky and the deep void. */
     private static void show(ServerPlayer p, List<Stretch> near) {
         if (p.connection == null || !p.connection.hasChannel(View.TYPE)) return;
         List<MigrationMap.Key> has = SENT.getOrDefault(p.getUUID(), List.of());
-        boolean up = p.level().dimension() == Level.END && p.getY() >= SkyConfig.veilBottom();
-        if (!up) {
+        if (p.level().dimension() != Level.END || !deep(p.getY()) && !sky(p.getY())) {
             if (has.isEmpty()) return;
             SENT.remove(p.getUUID());
             PacketDistributor.sendToPlayer(p, View.EMPTY);

@@ -169,12 +169,14 @@ public class SkyFlyersGameTests {
     public static void aSchoolCarriesAGlider(GameTestHelper h) {
         Vec3 v = new Vec3(0.5, -0.1, 0), look = new Vec3(1, 0, 0);
         int n = SkyFlyersConfig.draftFish();
-        h.assertTrue(Slipstream.carried(v, look, n - 1, n - 1).equals(v), "too few fish carried a glider");
-        Vec3 ray = Slipstream.carried(v, look, n, 0), moon = Slipstream.carried(v, look, 0, n);
+        h.assertTrue(Slipstream.carried(v, look, n - 1, n - 1, n - 1).equals(v), "too few fish carried a glider");
+        Vec3 ray = Slipstream.carried(v, look, n, 0, 0), moon = Slipstream.carried(v, look, 0, n, 0);
         h.assertTrue(ray.x > v.x && ray.y == v.y, "Skyrays did not speed the glider on");
         h.assertTrue(moon.y > v.y && moon.x == v.x, "Moonfish did not lift the glider");
         Vec3 fast = new Vec3(SkyFlyersConfig.skyrayPushMax() + 0.1, SkyFlyersConfig.moonfishLiftMax() + 0.1, 0);
-        h.assertTrue(Slipstream.carried(fast, look, n, n).equals(fast), "they push past their limit");
+        Vec3 up = Vec3.directionFromRotation(-40, 0), slow = up.scale(0.3);
+        h.assertTrue(Slipstream.carried(slow, up, 0, 0, n).y > slow.y && Slipstream.carried(v, new Vec3(look.x, -0.2, look.z), 0, 0, n).equals(v), "Skylances should help a climb and nothing else");
+        h.assertTrue(Slipstream.carried(fast, look, n, n, n).equals(fast), "they push past their limit");
         h.succeed();
     }
 
@@ -328,6 +330,41 @@ public class SkyFlyersGameTests {
         }
         for (Vec3 look : List.of(new Vec3(-1, 0, 0), new Vec3(0, 0, 1), Vec3.directionFromRotation(60, -90)))
             h.assertTrue(Slipstream.borne(v, look, way, Vec3.ZERO, lane).equals(v), "it holds a player who looks " + look);
+        h.succeed();
+    }
+
+    /** The current of a Skylance climb takes a glider up it, however steep it gets. */
+    @GameTest(template = "empty5")
+    public static void aClimbCarriesAGliderUp(GameTestHelper h) {
+        var lane = MigrationConfig.lane(MigrationMap.Kind.CLIMB);
+        double slope = 0.45, l = Math.hypot(1, slope);
+        Vec3 way = new Vec3(1 / l, slope / l, 0), look = Vec3.directionFromRotation(-15, -90), at = new Vec3(0, -3, 2), v = new Vec3(0.4, -0.1, 0);
+        for (int t = 0; t < 300; t++) {
+            double along = at.dot(way);
+            v = Slipstream.borne(glide(v, look), look, way, way.scale(along).subtract(at), lane);
+            at = at.add(v);
+            h.assertTrue(at.subtract(way.scale(at.dot(way))).length() < lane.radius(), "after " + t + " ticks they fell out of the climb, at " + at);
+        }
+        h.assertTrue(at.y > 60, "in 15 seconds it took them up only " + at.y + " blocks");
+        h.succeed();
+    }
+
+    /** Whoever falls into an undertow at any speed is caught, borne along it, and let down gently when they sneak. */
+    @GameTest(template = "empty5")
+    public static void anUndertowCatchesAFallingPlayer(GameTestHelper h) {
+        var lane = MigrationConfig.lane(MigrationMap.Kind.UNDERTOW);
+        Vec3 way = new Vec3(1, 0, 0);
+        for (double fall : new double[] {0.5, 1.5, 3, 3.9}) {
+            Vec3 at = new Vec3(0, lane.radius() - 0.1, 0), v = new Vec3(0, -fall, 0);
+            for (int t = 0; t < 200; t++) {
+                v = Slipstream.swept(v.add(0, -0.08, 0).multiply(0.91, 0.98, 0.91), way, new Vec3(0, -at.y, 0), lane);
+                at = at.add(v);
+                h.assertTrue(Math.abs(at.y) < lane.radius(), "falling at " + fall + " they went through it, to " + at);
+            }
+            h.assertTrue(at.x > 60, "in 10 seconds it bore them only " + at.x + " blocks");
+            for (int t = 0; t < 40; t++) v = Slipstream.ease(v.add(0, -0.08, 0).multiply(0.91, 0.98, 0.91));
+            h.assertTrue(v.y < -0.1 && v.y > -0.4, "let go, they fall at " + v.y);
+        }
         h.succeed();
     }
 

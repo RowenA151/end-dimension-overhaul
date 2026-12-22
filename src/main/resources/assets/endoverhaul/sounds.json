@@ -4751,5 +4751,57 @@
       "endoverhaul:ambient/deep/hanging_waters_pour3"
     ],
     "subtitle": "subtitles.endoverhaul.block.hanging_waters.pour"
+  },
+  "entity.skylance.ambient": {
+    "subtitle": "subtitles.endoverhaul.entity.skylance.ambient",
+    "sounds": [
+      "endoverhaul:entity/skylance/ambient1",
+      "endoverhaul:entity/skylance/ambient2",
+      "endoverhaul:entity/skylance/ambient3",
+      "endoverhaul:entity/skylance/ambient4",
+      "endoverhaul:entity/skylance/ambient5"
+    ]
+  },
+  "entity.skylance.hurt": {
+    "subtitle": "subtitles.endoverhaul.entity.skylance.hurt",
+    "sounds": [
+      "endoverhaul:entity/skylance/hurt1",
+      "endoverhaul:entity/skylance/hurt2",
+      "endoverhaul:entity/skylance/hurt3",
+      "endoverhaul:entity/skylance/hurt4"
+    ]
+  },
+  "entity.skylance.death": {
+    "subtitle": "subtitles.endoverhaul.entity.skylance.death",
+    "sounds": [
+      "endoverhaul:entity/skylance/death1",
+      "endoverhaul:entity/skylance/death2"
+    ]
+  },
+  "entity.gloamfish.ambient": {
+    "subtitle": "subtitles.endoverhaul.entity.gloamfish.ambient",
+    "sounds": [
+      "endoverhaul:entity/gloamfish/ambient1",
+      "endoverhaul:entity/gloamfish/ambient2",
+      "endoverhaul:entity/gloamfish/ambient3",
+      "endoverhaul:entity/gloamfish/ambient4",
+      "endoverhaul:entity/gloamfish/ambient5"
+    ]
+  },
+  "entity.gloamfish.hurt": {
+    "subtitle": "subtitles.endoverhaul.entity.gloamfish.hurt",
+    "sounds": [
+      "endoverhaul:entity/gloamfish/hurt1",
+      "endoverhaul:entity/gloamfish/hurt2",
+      "endoverhaul:entity/gloamfish/hurt3",
+      "endoverhaul:entity/gloamfish/hurt4"
+    ]
+  },
+  "entity.gloamfish.death": {
+    "subtitle": "subtitles.endoverhaul.entity.gloamfish.death",
+    "sounds": [
+      "endoverhaul:entity/gloamfish/death1",
+      "endoverhaul:entity/gloamfish/death2"
+    ]
   }
 }
