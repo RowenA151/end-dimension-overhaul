@@ -139,6 +139,26 @@ public final class DragonAttackGameTests {
         });
     }
 
+    /** Its body shows what is coming (docs/THEME.md: an attack's effects belong to the creature): the glow builds through the wind-up and is spent with the blow. */
+    @GameTest(template = "empty27", timeoutTicks = 140)
+    public static void itsGlowGathersForABlowAndIsSpent(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));
+        ServerPlayer p = player(h, new Vec3(3.5, 1, 3.5));
+        h.assertTrue(d.attacks().gathering() == 0, "it glowed with no attack under way");
+        h.assertTrue(d.attacks().startForTests(h.getLevel(), Attack.STORM_CALL, p), "Storm Call did not start");
+        h.onEachTick(() -> d.attacks().tickForTests(h.getLevel()));
+        double[] early = {0};
+        h.runAfterDelay(10, () -> early[0] = d.attacks().gathering());
+        h.runAfterDelay(30, () -> {
+            double late = d.attacks().gathering();
+            h.assertTrue(early[0] > 0 && late > early[0] + 0.2, "its glow did not build toward the bolts: " + early[0] + ", then " + late);
+        });
+        h.runAfterDelay(90, () -> {
+            h.assertTrue(d.attacks().gathering() == 0, "it still glowed after the bolts fell: " + d.attacks().gathering());
+            done(h, d, p);
+        });
+    }
+
     @GameTest(template = "empty27", timeoutTicks = 100)
     public static void aDowndraftSparesTheCrouching(GameTestHelper h) {
         ClusterDragon d = dragon(h, new Vec3(13.5, 9, 13.5));
