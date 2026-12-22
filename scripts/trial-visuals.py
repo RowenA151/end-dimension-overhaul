@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Trial Core and Trial Vault, toned down to vanilla (Rowen, 2026-12-22): textures, block models and the drawn parts.
+"""Trial Core and Trial Vault: textures, block models and the drawn parts (Rowen, 2026-12-22: the middle ground between the
+first, grand redesign and the plain vanilla-like blocks after it).
 
-Both are plain full blocks built like vanilla's Trial Spawner and Vault: one 16x16 cage with see-through windows and its
-inner faces. What follows the player looking at it (lights, shutters, door, crystal) is a few small models in greys,
-tinted and moved by client/TrialCoreRenderer and client/TrialVaultRenderer (anim/TrialPose).
+Both are one-block cages in the manner of vanilla's Trial Spawner and Vault, but built of real posts, bars and slabs
+instead of one see-through cube. What follows the player looking at it (lights, shutters, doors, crystal) is a few small
+models in greys, tinted and moved by client/TrialCoreRenderer and client/TrialVaultRenderer (anim/TrialPose).
 
 Usage: python3 scripts/trial-visuals.py [assets-dir]   (default src/main/resources/assets/endoverhaul)
-Writes textures/block/trial_{core,vault}_*.png, trial_light.png, models/block/trial_*.json and the two blockstates.
+Writes textures/block/trial_{core,vault}_*.png, trial_{light,shell}.png, models/block/trial_*.json and the two blockstates.
 Do not hand-edit the generated files.
 """
 import json
@@ -27,26 +28,26 @@ def half(rows):
 
 
 CORE_SIDE = half([
-    "LLcddddd",
-    "LLbccccc",
+    "eedddddd",
+    "edbccccc",
     "cbaaaaaa",
-    "db...c..",
-    "db...c..",
-    "dba..c..",
-    "dcba.b..",
-    "edcbab..",
-    "dcbaab..",
-    "cba..b..",
-    "cb...b..",
-    "cb...b..",
+    "db..c...",
+    "db..c...",
+    "dc..c...",
+    "ec..d...",
+    "ec..d...",
+    "dc..c...",
+    "cb..b...",
+    "cb..b...",
+    "cb..b...",
     "cbaaaaaa",
     "3c222222",
-    "LL1kkkkk",
-    "LL011111"])
+    "dc1kkkkk",
+    "cb011111"])
 CORE_TOP = half([
-    "LLcddddd",
-    "LLbccccc",
-    "cbaaaaaa",
+    "eedddddd",
+    "edbccccc",
+    "dbaaaaaa",
     "dcaddddd",
     "dcadbbbb",
     "dcadbccc",
@@ -77,15 +78,15 @@ VAULT_SIDE = half([
     "34444444",
     "23333333",
     "12222222",
-    "dbaaaaaa",
-    "db....cb",
-    "db....cb",
-    "db....cb",
-    "dcbbbbdc",
-    "db....cb",
-    "db....cb",
-    "db....cb",
-    "cb....cb",
+    "edaaaacb",
+    "dca...cb",
+    "dca...cb",
+    "dca...cb",
+    "ecbbbbdc",
+    "dca...cb",
+    "dca...cb",
+    "dca...cb",
+    "cba...cb",
     "cbaaaaaa",
     "2332LLLL",
     "1221LLLL",
@@ -94,16 +95,16 @@ VAULT_FRONT = half([
     "34444444",
     "23333333",
     "12222222",
-    "eddddddd",
-    "dca.....",
-    "dca.....",
-    "dca.....",
-    "eca.....",
-    "eca.....",
-    "dca.....",
-    "dca.....",
-    "dca.....",
-    "cccccccc",
+    "eddaaaaa",
+    "dcaaaaaa",
+    "dcaaaaaa",
+    "dcaaaaaa",
+    "ecaaaaaa",
+    "ecaaaaaa",
+    "dcaaaaaa",
+    "dcaaaaaa",
+    "dcaaaaaa",
+    "ccaaaaaa",
     "2332LLLL",
     "1221LLLL",
     "00111111"])
@@ -121,16 +122,16 @@ VAULT_DOOR = half([
     "bbbbbbbb",
     "bbbbbbbb",
     "bbbbbbbb",
-    "bbbbbbbb",
-    "bbbccccc",
-    "bbbcbbbb",
-    "bbbcbded",
-    "bbbcbdLL",
-    "bbbcbdLL",
-    "bbbcbdLk",
-    "bbbcbbdd",
+    "bbbdcccb",
+    "bbbccccb",
+    "bbbcbbba",
+    "bbbeddde",
+    "bbbcbbdL",
+    "bbbcbbdL",
+    "bbbedddk",
+    "bbbcbbba",
+    "bbbccccb",
     "bbbaaaaa",
-    "bbbbbbbb",
     "bbbbbbbb",
     "bbbbbbbb",
     "bbbbbbbb"])
@@ -159,6 +160,16 @@ def light():
     img.save(os.path.join(OUT, "textures/block/trial_light.png"))
 
 
+def shell():
+    """The crystal's glass: an End Crystal's frame with one glint, see-through between."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(16):
+            if min(x, y, 15 - x, 15 - y) < 2 or (x // 3, y // 3) in ((1, 2), (2, 1)):
+                img.putpixel((x, y), (225, 225, 225, 255) if x + y < 20 else (170, 170, 170, 255))
+    img.save(os.path.join(OUT, "textures/block/trial_shell.png"))
+
+
 def write(path, obj):
     path = os.path.join(OUT, path)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -167,16 +178,27 @@ def write(path, obj):
         f.write("\n")
 
 
-def cage(name, side, front, top):
-    t = {"side": side, "front": front, "top": top, "bottom": "trial_core_bottom"}
-    tex = {k: "endoverhaul:block/" + v for k, v in t.items()}
-    tex["particle"] = tex["side"]
-    sides = {"north": "#front", "east": "#side", "south": "#side", "west": "#side", "up": "#top", "down": "#bottom"}
-    write("models/block/%s.json" % name, {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "textures": tex, "elements": [
-        {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {f: {"uv": [0, 0, 16, 16], "texture": s, "cullface": f} for f, s in sides.items()}},
-        # the inside: the same faces turned in, over a floor level with the base
-        {"from": [15.998, 3.002, 0.002], "to": [0.002, 15.998, 15.998],
-         "faces": {f: {"uv": [16, 0, 0, 16 if f == "up" else 13] if f != "down" else [0, 0, 16, 16], "texture": s} for f, s in sides.items()}}]})
+def cage(name, elements):
+    tex = {k: "endoverhaul:block/" + name + "_" + k for k in ("side", "top")}
+    tex["front"] = "endoverhaul:block/" + ("trial_vault_front" if name == "trial_vault" else "trial_core_side")
+    tex["bottom"], tex["particle"] = "endoverhaul:block/trial_core_bottom", tex["side"]
+    write("models/block/%s.json" % name, {"parent": "minecraft:block/block", "textures": tex, "elements": elements})
+
+
+def solid(a, b, up="#side", down="#bottom", north="#front", skip=()):
+    """A piece of the cage, painted by where it stands in the block; faces on the block's edge are culled there."""
+    t = {"north": north, "south": "#side", "east": "#side", "west": "#side", "up": up, "down": down}
+    edge = {"north": a[2] == 0, "south": b[2] == 16, "west": a[0] == 0, "east": b[0] == 16, "down": a[1] == 0, "up": b[1] == 16}
+    return {"from": list(a), "to": list(b), "faces": {f: dict({"texture": x}, **({"cullface": f} if edge[f] else {})) for f, x in t.items() if f not in skip}}
+
+
+def turned(a, b):
+    """The box and its three quarter turns about the block's middle."""
+    out = []
+    for _ in range(4):
+        out.append((a, b))
+        a, b = (16 - b[2], a[1], a[0]), (16 - a[2], b[1], b[0])
+    return out
 
 
 def part(name, elements, texture="trial_light"):
@@ -204,30 +226,54 @@ for n, rows in (("trial_core_side", CORE_SIDE), ("trial_core_top", CORE_TOP), ("
                 ("trial_vault_side", VAULT_SIDE), ("trial_vault_front", VAULT_FRONT), ("trial_vault_top", VAULT_TOP), ("trial_vault_door", VAULT_DOOR)):
     texture(n, rows)
 light()
+shell()
 
-cage("trial_core", "trial_core_side", "trial_core_side", "trial_core_top")
-cage("trial_vault", "trial_vault_side", "trial_vault_front", "trial_vault_top")
+SLABS = [solid((0, 0, 0), (16, 3, 16), up="#bottom"), solid((0, 13, 0), (16, 16, 16), up="#top")]
+ENDS = ("up", "down")  # of what stands between the slabs
+core = SLABS + [solid(a, b, skip=ENDS) for a, b in turned((0, 3, 0), (2, 13, 2))]
+for a, b in turned((4, 3, 1), (5, 13, 2)) + turned((11, 3, 1), (12, 13, 2)):
+    core.append(solid(a, b, skip=ENDS))
+HORNS = turned((0, 16, 0), (3, 17, 3))  # the lamps' sockets on the four top corners
+core += [solid(a, b, up="#top", skip=("down",)) for a, b in HORNS]
+cage("trial_core", core)
 
-corners = [(x, y, z) for x in (0, 14) for y in (0, 14) for z in (0, 14)]
-part("trial_core_lights", [box([v - D if v == 0 else v for v in c], [v + 2 + (D if v == 14 else 0) for v in c], LAMP,
-                               ("west" if c[0] == 0 else "east", "north" if c[2] == 0 else "south") + (("up",) if c[1] == 14 else ())) for c in corners]
-     + [box((7, 16, 7), (9, 16 + D, 9), LAMP, ("up",))])
+vault = SLABS + [solid(a, b, skip=ENDS) for a, b in turned((0, 3, 0), (3, 13, 3))]
+for x in (1, 14):
+    vault += [solid((x, 3, 6), (x + 1, 13, 10), skip=ENDS), solid((x, 8, 3), (x + 1, 9, 13), up="#bottom", skip=("north", "south"))]
+vault += [solid((6, 3, 14), (10, 13, 15), north="#side", skip=ENDS), solid((3, 8, 14), (13, 9, 15), up="#bottom", north="#side", skip=("east", "west")),
+          solid((2, 16, 2), (14, 17, 14), up="#top", skip=("down",))]  # a raised lid
+cage("trial_vault", vault)
+
+
+def halo(boxes, d):
+    """Light round lamps: their boxes, grown, drawn faintly over what is behind."""
+    return [box([v - d for v in a], [v + d for v in b], WHITE) for a, b in boxes]
+
+
+lamps = turned((0.5, 17, 0.5), (2.5, 19, 2.5))
+part("trial_core_lights", [box(a, b, LAMP, SIDES + ("up",)) for a, b in lamps] + [box((7, 16, 7), (9, 16 + D, 9), LAMP, ("up",))])
+part("trial_core_halo", halo(lamps, 0.4))
 # One wave's lamp on the north side, centred on x = 8 in the base's channel.
 part("trial_core_lamp", [box((7, 1, -D), (9, 2, 0), WHITE, ("north",))])
-part("trial_core_shutter", [box((1, 3, 1), (15, 13, 15), None, SIDES, tint=False)], "trial_core_shutter")
+part("trial_core_shutter", [box((2.2, 3, 2.2), (13.8, 13, 13.8), None, SIDES, tint=False)], "trial_core_shutter")
 diamond = []
 for x0, x1, y0, y1 in ((7, 9, 6, 10), (6, 7, 7, 9), (9, 10, 7, 9)):
-    diamond += [box((x0, y0, 1 - D), (x1, y1, 1), WHITE, ("north",)), box((x0, y0, 15), (x1, y1, 15 + D), WHITE, ("south",)),
-                box((1 - D, y0, x0), (1, y1, x1), WHITE, ("west",)), box((15, y0, x0), (15 + D, y1, x1), WHITE, ("east",))]
+    for a, b in turned((x0, y0, 2.2 - D), (x1, y1, 2.2)):
+        f = "north" if b[2] == 2.2 else "west" if b[0] == 2.2 else "south" if abs(a[2] - 13.8) < 1e-6 else "east"
+        diamond.append(box([round(v, 4) for v in a], [round(v, 4) for v in b], WHITE, (f,)))
 part("trial_core_seal", diamond)
 part("trial_crystal", [box((6, 6, 6), (10, 10, 10), FACET)])
+part("trial_crystal_shell", [box((5, 5, 5), (11, 11, 11), (0, 0, 16, 16))], "trial_shell")
 
+bars = turned((4, 1, -D), (12, 3, 0))
 part("trial_vault_lights", [box((4, 1, -D), (12, 3, 0), BAR, ("north",)), box((4, 1, 16), (12, 3, 16 + D), BAR, ("south",)),
                             box((-D, 1, 4), (0, 3, 12), BAR, ("west",)), box((16, 1, 4), (16 + D, 3, 12), BAR, ("east",)),
-                            box((7, 16, 7), (9, 16 + D, 9), LAMP, ("up",))])
-part("trial_vault_door", [box((2.5, 3.5, 0.5), (13.5, 12.5, 1.5), None, ("north", "south", "up"), tint=False)], "trial_vault_door")
-part("trial_vault_lock", [box((6, 7, 0.5 - D), (10, 9, 0.5), WHITE, ("north",)), box((6, 6, 0.5 - D), (7, 7, 0.5), WHITE, ("north",)),
-                          box((9, 6, 0.5 - D), (10, 7, 0.5), WHITE, ("north",))])
+                            box((7, 17, 7), (9, 17 + D, 9), LAMP, ("up",))])
+part("trial_vault_halo", halo(bars, 0.3))
+# The door's two leaves, each with half the lock.
+for n, x0, x1, l0, l1 in (("right", 3, 8, 7, 8), ("left", 8, 13, 8, 9)):
+    part("trial_vault_door_" + n, [box((x0, 3, 1), (x1, 13, 2), None, tint=False)], "trial_vault_door")
+    part("trial_vault_lock_" + n, [box((l0, 7, 1 - D), (l1, 9, 1), WHITE, ("north",))])
 write("blockstates/trial_core.json", {"variants": {"": {"model": "endoverhaul:block/trial_core"}}})
 write("blockstates/trial_vault.json", {"variants": {
     "facing=" + f: dict({"model": "endoverhaul:block/trial_vault"}, **({"y": y} if y else {})) for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}})
