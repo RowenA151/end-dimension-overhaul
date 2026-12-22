@@ -191,7 +191,7 @@ final class JadeLines {
                 var run = core.run();
                 switch (core.look(viewer, now)) {
                     case READY -> grey(t, "trial_core.ready");
-                    case FIGHTING -> grey(t, "trial_core.fighting", run.wave() + 1, run.waves());
+                    case FIGHTING -> grey(t, "trial_core.fighting");
                     case DONE -> {
                         if (run.onCooldown(viewer, now)) grey(t, "trial_core.done", (run.cooldownLeft(viewer, now) + 1199) / 1200);
                         else grey(t, "trial_core.cleared");

@@ -77,7 +77,7 @@ public class ArrivalRoomPiece extends BuildPiece {
         if (!inClip(x, y, z)) return;
         BlockPos p = at(x, y, z);
         // Chained only on the dragon's side (w3-portals): the Eyrie half shows chains and will not send; the satellite
-        // half is lit and open out to the Eyrie, only bound in place (unmineable) while its link is chained.
+        // half is lit and open out to the Eyrie, only bound in place (mined, it is lost) while its link is chained.
         level().setBlock(p, ModRift.RIFT_GATE.get().defaultBlockState()
                 .setValue(RiftGateBlock.CHAINED, side == io.github.rowena151.endoverhaul.rift.RiftNetwork.EYRIE_SIDE
                         || io.github.rowena151.endoverhaul.config.DragonPortalConfig.lock()) // the arrival room's seal (dragonPortal.lock)

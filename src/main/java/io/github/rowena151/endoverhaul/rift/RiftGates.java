@@ -94,7 +94,7 @@ public final class RiftGates {
     /**
      * Makes the half at {@code pos} show its pair's chained state; returns whether it changed. Only the side the chains
      * hold shows them ({@link RiftNetwork.Pair#lockedFrom}: a chained lattice link's Eyrie half); both halves are bound
-     * (unmineable) while the pair is chained.
+     * (mined, they are lost) while the pair is chained.
      */
     public static boolean syncChains(ServerLevel level, BlockPos pos, UUID pair) {
         BlockState st = level.getBlockState(pos);

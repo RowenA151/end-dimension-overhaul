@@ -7030,5 +7030,13 @@
       "endoverhaul:entity/wick/blink2",
       "endoverhaul:entity/wick/blink3"
     ]
+  },
+  "block.trial_core.crystal": {
+    "subtitle": "subtitles.endoverhaul.block.trial_core.crystal",
+    "sounds": [
+      "endoverhaul:block/trial_core/crystal1",
+      "endoverhaul:block/trial_core/crystal2",
+      "endoverhaul:block/trial_core/crystal3"
+    ]
   }
 }

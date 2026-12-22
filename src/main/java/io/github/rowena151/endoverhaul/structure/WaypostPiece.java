@@ -34,7 +34,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  * the shaft on corbels under a wide eave with a finial at each corner. Inside, a stair of
  * End Stone Brick winds round a middle column lit by Pale Void Froglights, a Teal one in the wall at every turn (they show
  * outside as lit windows up the tower), from the bottom door, through a door onto
- * the upper strip, to the lantern: an open cupola (corner posts, a slab sill) holding an End Respawn Anchor the tower keeps unbreakable, soul lanterns hung round it, roofed with
+ * the upper strip, to the lantern: an open cupola (corner posts, a slab sill) holding an End Respawn Anchor that drops nothing, soul lanterns hung round it, roofed with
  * a Pale Void Froglight lamp and an End Rod. A rod juts from under the lantern toward the nearest First well. The plan is
  * {@link WaypostLayout}; heights come from the seed ({@link WaypostSites}), so nothing is read from the level.
  */

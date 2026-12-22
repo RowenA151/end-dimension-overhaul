@@ -35,11 +35,11 @@ public final class ModEnchanting {
 
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(EndOverhaul.MODID);
     public static final DeferredBlock<CrackedVaultBlock> CRACKED_VAULT = BLOCKS.register("cracked_vault",
-            () -> new CrackedVaultBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(-1.0F, 3600000.0F)
+            () -> new CrackedVaultBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(Sturdy.HARDNESS, Sturdy.BLAST)
                     .noLootTable().sound(SoundType.VAULT).noOcclusion()));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> CRACKED_VAULT_ITEM = ITEMS.registerSimpleBlockItem(CRACKED_VAULT);
     public static final DeferredBlock<io.github.rowena151.endoverhaul.block.GuardedVaultBlock> GUARDED_VAULT = BLOCKS.register("guarded_vault",
-            () -> new io.github.rowena151.endoverhaul.block.GuardedVaultBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(-1.0F, 3600000.0F)
+            () -> new io.github.rowena151.endoverhaul.block.GuardedVaultBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(Sturdy.HARDNESS, Sturdy.BLAST)
                     .noLootTable().sound(SoundType.VAULT).noOcclusion()
                     .lightLevel(s -> s.getValue(io.github.rowena151.endoverhaul.block.GuardedVaultBlock.SEALED) ? 0 : 6)));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> GUARDED_VAULT_ITEM = ITEMS.registerSimpleBlockItem(GUARDED_VAULT);
@@ -61,7 +61,7 @@ public final class ModEnchanting {
 
     public static final DeferredBlock<io.github.rowena151.endoverhaul.block.VoidAltarBlock> VOID_ALTAR = BLOCKS.register("void_altar",
             () -> new io.github.rowena151.endoverhaul.block.VoidAltarBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE)
-                    .strength(-1.0F, 3600000.0F).noLootTable().sound(SoundType.SCULK_CATALYST).noOcclusion()
+                    .strength(Sturdy.HARDNESS, Sturdy.BLAST).noLootTable().sound(SoundType.SCULK_CATALYST).noOcclusion()
                     .lightLevel(s -> s.getValue(io.github.rowena151.endoverhaul.block.VoidAltarBlock.SPENT) ? 0 : 7)));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> VOID_ALTAR_ITEM = ITEMS.registerSimpleBlockItem(VOID_ALTAR);
 
