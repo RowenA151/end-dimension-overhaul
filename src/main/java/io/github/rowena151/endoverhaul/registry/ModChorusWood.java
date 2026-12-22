@@ -58,16 +58,16 @@ public final class ModChorusWood {
     private static final DeferredRegister<MapCodec<? extends IGlobalLootModifier>> LOOT_MODIFIERS =
             DeferredRegister.create(NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, EndOverhaul.MODID);
 
-    /** Hand-opened doors like oak's, with bamboo's hollow knock: chorus pith is light and hollow-hearted (docs/16). */
+    /** Hand-opened doors like oak's, with a hollow knock of their own: chorus pith is light and hollow-hearted (docs/16). */
     public static final BlockSetType CHORUS_SET = BlockSetType.register(new BlockSetType("endoverhaul:chorus", true, true, true,
             BlockSetType.PressurePlateSensitivity.EVERYTHING, SoundType.BAMBOO_WOOD,
-            net.minecraft.sounds.SoundEvents.BAMBOO_WOOD_DOOR_CLOSE, net.minecraft.sounds.SoundEvents.BAMBOO_WOOD_DOOR_OPEN,
-            net.minecraft.sounds.SoundEvents.BAMBOO_WOOD_TRAPDOOR_CLOSE, net.minecraft.sounds.SoundEvents.BAMBOO_WOOD_TRAPDOOR_OPEN,
-            net.minecraft.sounds.SoundEvents.BAMBOO_WOOD_PRESSURE_PLATE_CLICK_OFF, net.minecraft.sounds.SoundEvents.BAMBOO_WOOD_PRESSURE_PLATE_CLICK_ON,
-            net.minecraft.sounds.SoundEvents.BAMBOO_WOOD_BUTTON_CLICK_OFF, net.minecraft.sounds.SoundEvents.BAMBOO_WOOD_BUTTON_CLICK_ON));
+            ModSounds.CHORUS_WOOD_CLOSE, ModSounds.CHORUS_WOOD_OPEN,
+            ModSounds.CHORUS_WOOD_CLOSE, ModSounds.CHORUS_WOOD_OPEN,
+            ModSounds.CHORUS_WOOD_CLICK, ModSounds.CHORUS_WOOD_CLICK,
+            ModSounds.CHORUS_WOOD_CLICK, ModSounds.CHORUS_WOOD_CLICK));
     public static final WoodType CHORUS_WOOD_TYPE = new WoodType("endoverhaul:chorus", CHORUS_SET, SoundType.BAMBOO_WOOD,
-            SoundType.BAMBOO_WOOD_HANGING_SIGN, net.minecraft.sounds.SoundEvents.BAMBOO_WOOD_FENCE_GATE_CLOSE,
-            net.minecraft.sounds.SoundEvents.BAMBOO_WOOD_FENCE_GATE_OPEN);
+            SoundType.BAMBOO_WOOD_HANGING_SIGN, ModSounds.CHORUS_WOOD_CLOSE,
+            ModSounds.CHORUS_WOOD_OPEN);
 
     private static BlockBehaviour.Properties like(Block vanilla, MapColor color) {
         return BlockBehaviour.Properties.ofFullCopy(vanilla).mapColor(color).sound(SoundType.BAMBOO_WOOD);

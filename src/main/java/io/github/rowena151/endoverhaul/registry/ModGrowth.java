@@ -11,7 +11,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
@@ -68,7 +67,7 @@ public final class ModGrowth {
         if (GrowthConfig.stirMotes() > 0)
             sl.sendParticles(mote(rgb), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, GrowthConfig.stirMotes(), 0.3, 0.3, 0.3, 0.02);
         if (sl.random.nextDouble() < GrowthConfig.stirSound())
-            sl.playSound(null, pos, SoundEvents.CAVE_VINES_STEP, SoundSource.BLOCKS, 0.35F, 0.6F + sl.random.nextFloat() * 0.3F);
+            sl.playSound(null, pos, ModSounds.CHORUS_FRONDS.getStepSound(), SoundSource.BLOCKS, 0.35F, 0.85F + sl.random.nextFloat() * 0.3F);
     }
 
     public static void register(IEventBus bus) {

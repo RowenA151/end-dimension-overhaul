@@ -63,7 +63,7 @@ public class DuskcapBlock extends Block {
             int n = (int) (Math.min(fall, 10) * io.github.rowena151.endoverhaul.config.GrowthConfig.bounceSpores());
             if (n > 0 && level instanceof ServerLevel sl) {
                 sl.sendParticles(ModGrowth.mote(ModGrowth.LILAC), entity.getX(), pos.getY() + 1.1, entity.getZ(), n, 0.7, 0.1, 0.7, 0.05);
-                sl.playSound(null, pos, net.minecraft.sounds.SoundEvents.FUNGUS_FALL, net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.1F - 0.05F * Math.min(fall, 10));
+                sl.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.DUSKCAP.getFallSound(), net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.1F - 0.05F * Math.min(fall, 10));
             }
         }
         else super.fallOn(level, state, pos, entity, fall);

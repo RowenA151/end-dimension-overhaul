@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.dungeon;
 import io.github.rowena151.endoverhaul.anim.TrialPose;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -21,7 +22,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -78,14 +78,14 @@ public class TrialVaultBlockEntity extends BlockEntity {
         Owed o = owed.remove(player.getUUID());
         if (o == null) {
             player.displayClientMessage(Component.translatable("message.endoverhaul.dungeon.vault.empty"), true);
-            sl.playSound(null, worldPosition, SoundEvents.VAULT_INSERT_ITEM_FAIL, SoundSource.BLOCKS, 1.0F, 1.0F);
+            sl.playSound(null, worldPosition, ModSounds.VAULT_REFUSE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             return false;
         }
         paid.values().removeIf(until -> until <= sl.getGameTime());
         paid.put(player.getUUID(), o.until());
         Direction face = getBlockState().hasProperty(TrialVaultBlock.FACING) ? getBlockState().getValue(TrialVaultBlock.FACING) : Direction.NORTH;
         eject(sl, worldPosition, face, rewards(sl, worldPosition, player, o.theme(), o.keyed(), o.keys(), o.swift()));
-        sl.playSound(null, worldPosition, SoundEvents.VAULT_OPEN_SHUTTER, SoundSource.BLOCKS, 1.0F, 1.0F);
+        sl.playSound(null, worldPosition, ModSounds.VAULT_OPEN.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         update();
         return true;
     }
@@ -128,7 +128,7 @@ public class TrialVaultBlockEntity extends BlockEntity {
             e.setDefaultPickUpDelay();
             sl.addFreshEntity(e);
         }
-        sl.playSound(null, at, SoundEvents.VAULT_EJECT_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
+        sl.playSound(null, at, ModSounds.VAULT_GIVE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 
     private void update() {
