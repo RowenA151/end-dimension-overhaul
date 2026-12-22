@@ -416,7 +416,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
                 lo = Math.min(lo, y);
                 hi = Math.max(hi, y);
             }
-            if (hi - lo > 1 || Math.abs(hi - island.getY()) > 12) continue;
+            if (hi - lo > 1 || Math.abs(hi - island.getY()) > 12 || !server.getFluidState(new BlockPos(x, hi - 1, z)).isEmpty()) continue;
             Vec3 at = new Vec3(x + 0.5, hi, z + 0.5);
             if (server.noCollision(this, getDimensions(getPose()).makeBoundingBox(at).deflate(0.5, 0, 0.5).setMinY(at.y + 1)) && !taken(server, at)) return at;
         }

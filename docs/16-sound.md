@@ -12,6 +12,7 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 | The Roost | Storm rumble, lightning cracks on the pillars, crystal hum | None while the dragon lives; the boss fight uses its own track |
 | Cleared domain | The bed thins over days as the ecology dies; wind without breath | None |
 | The Wastes | Near silence; an occasional far First call; void-tear lapping near the ocean | Very rare, sparse piano |
+| The sky biomes | Thin high wind; wings at the Roost, ringing at a Halo, Wyrms at the Cradle, sighing air over the Shoals | High strings and far cries, now and then |
 | First well | Low resonance from the Well Heart, First voices nearby | None |
 | The Lattice | Nothing at all. No ambient, no music, no footsteps | None |
 | The Dead Lattice | A single cold tone, barely there | None |
@@ -48,7 +49,7 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 - Rift Gate place, Tether recall (reel-in snap) and a Tether going dull have their own events.
 - Goat horns in End air echo twice through the void, lower and quieter (`sound.hornEcho`).
 - Chorus wood uses bamboo's hollow knock.
-- Music: the domain theme (low strings), the Wastes piano and the fight track are first-pass tracks synthesized from code (`scripts/music-synth.py`), not recordings. They play by zone through `client/EndMusic`; a cleared domain and the First's margin are silent (the music timer keeps running there, so leaving doesn't start a track at once), and a domain or Wastes track plays out when you leave its zone; `sound.endMusic` off gives vanilla's End music. Replace the three files in `assets/endoverhaul/sounds/music/` (or ship a resource pack) when real tracks exist.
+- Music: the domain theme (low strings), the Wastes piano, the sky's high strings and the fight track are first-pass tracks synthesized from code (`scripts/music-synth.py`), not recordings. They play by zone through `client/EndMusic`; a cleared domain and the First's margin are silent (the music timer keeps running there, so leaving doesn't start a track at once), and a domain or Wastes track plays out when you leave its zone; `sound.endMusic` off gives vanilla's End music. Replace the four files in `assets/endoverhaul/sounds/music/` (or ship a resource pack) when real tracks exist.
 - Music disc "Lattice" (audit F, 2026-12-18): `endoverhaul:music_disc_lattice`, a rare disc playing the jukebox song `endoverhaul:lattice` ("End Overhaul - Lattice", 157 s, comparator 12). Synthesized like the zone tracks (`scripts/music-synth.py <dir> lattice`: cold E-minor string pad, glass chimes, a low breath pulse), written mono so the jukebox places it in the world (`assets/endoverhaul/sounds/records/lattice.ogg`). Found in the Keeper dungeon vault (8%) and the Eyrie Vault (12%); in `#c:music_discs`. Texture: vanilla disc 13 recoloured (`scripts/audit-f-music-disc-texture.py`).
 
 ## Built (2026-12-16, T19)

@@ -1,0 +1,36 @@
+{
+  "parent": "endoverhaul:the_domain_falls",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:stormglass"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.where_dragons_go.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.where_dragons_go.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "sky": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "#endoverhaul:sky"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

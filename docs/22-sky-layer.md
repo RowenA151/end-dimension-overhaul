@@ -57,6 +57,27 @@ costs a few hash lookups (`SkyLayout.shapesNear`); an empty sky section stays a 
   stones. Outside the dragon domains (where a Drift Crystal lies still) a chain's first and largest islet carry a natural
   Drift Crystal, the others at `shoalCrystalChance` 0.35: its field makes the hops easy. `DriftFields.nearShelf` counts the whole sky.
 
+## On the islands (`skylayer/SkyDressing`, config `skyLayer.dressing`)
+Rowen, 2026-12-22: the sky biomes "need to get fleshed out". Existing blocks, each with a use up there; pure maths from the
+island's seed, inside one chunk only, like the islands themselves.
+- **High Roost**: the marks of its dragons. Fans of Scorched End Stone on the crags (`scorchPerCrag` 2), veins of Hoard Crystal in
+  their undersides (`hoardVeinsPerCrag` 3: the reason to look under one), the bones of a dragon's meal on some
+  (`preyBonesChance` 0.45), Driftvines hanging from the keels to climb and pick (`driftvineChance` 0.03, up to `driftvineLength` 9).
+- **Halo**: a natural Drift Crystal on either brink of the gaps in its rings, wherever there is ring enough to stand on
+  (`haloCrystalsPerRing` 10 at most), so a player can leap
+  the gaps; Shelf Crystal spires with a cluster at the tip hang under the rings (`haloSpireChance` 0.05).
+- **Wyrm Cradle**: 2-4 **cots** round each brood rock (`cotsMin/Max`): small stones with a ringed, moss-lined hollow and a rib
+  curling over it, each a nook a Wyrm curls up in (`WyrmNook`); Breathblooms on the brood rock's moss (`breathbloomChance` 0.12).
+- **Starward Shoals**: large islets carry chorus (`chorusShare` 0.45) or a tear pool (`poolShare` 0.3); a small one with no Drift
+  Crystal may carry a Spore Puff (`sporePuffShare` 0.3), which throws you to the next.
+- **The brood is guarded** (`WyrmEggBlock.guard`): break a wild Wyrm Egg in the sky and the nearest wild Wyrms within
+  `skyLife.eggGuardRange` 32, `eggGuards` 4 at most, give their warning and turn on you. Wyrms near a brood rock keep coming back
+  to it (`broodDrawChance` 0.4). Eggs a player set down, and Wyrms tended, named or leashed, stay out of it; so does Peaceful.
+- **Sound**: thin high wind over all four (`ambient.sky.loop`) and each biome's own additions; the sky's music (`music.end.sky`,
+  `scripts/music-synth.py sky`; `sound.skyMusicMinDelay/MaxDelay`): high strings and far cries.
+- **Advancements**: Where Dragons Go (enter the sky), All the Sky (all four biomes), The Nest Was Not Empty (break a guarded
+  egg), A Star That Stays (lock a Fixed Star).
+
 ## The dragons' sky (`skylife/`, config `skyLife`)
 Rowen, 2026-12-22: the sky biomes should be dominated by dragons, with Wyrms flying up there; "all the sky biomes are the
 dragon's domain". Every sky biome has both, seen as soon as a player is up there. It is their home, not a dragon domain in
@@ -179,6 +200,6 @@ Stormglass as a Wellkeeper ask / well offering, and seeing the Fixed Star throug
 
 ## Tests
 Unit: `SkyLayoutTest` (biomes by height, crags in their footprint and clear of the Eyrie, shapes stay in their chunk and in
-the sky band, Halos only in the wild Wastes, an empty chunk costs nothing). `SkyRoutesTest` (loops are open air end to end and call at real ground). Game tests: `SkyLayerGameTests`, `SkyFlyersGameTests`. Smoke: the
+the sky band, all that hangs, stands or is poured on an island is held there, Halos only in the wild Wastes, an empty chunk costs nothing). `SkyRoutesTest` (loops are open air end to end and call at real ground). Game tests: `SkyLayerGameTests`, `SkyFlyersGameTests`. Smoke: the
 sky layer check in `SmokeTest`. The dragons' sky: `SkyLifeGameTests`, and the slain-domain smoke check (a Wyrm in the sky is spared).
-Tour: `scripts/tour.sh skyx` (`skyx-life`: who a player finds in each sky biome; `skyx-fly`: skyfish, flocks, drifts and Liths up close).
+Tour: `scripts/tour.sh skyx` (`skyx-life`: who a player finds in each sky biome; `skyx-fly`: skyfish, flocks, drifts and Liths up close; `skyx-dress`: what is on the islands).

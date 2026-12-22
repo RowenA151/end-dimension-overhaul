@@ -9,7 +9,7 @@
     "mood_sound": {
       "block_search_extent": 8,
       "offset": 2.0,
-      "sound": "endoverhaul:ambient.wastes.mood",
+      "sound": "endoverhaul:ambient.sky.mood",
       "tick_delay": 6000
     },
     "particle": {
@@ -17,6 +17,11 @@
         "type": "minecraft:white_ash"
       },
       "probability": 0.0008
+    },
+    "ambient_sound": "endoverhaul:ambient.sky.loop",
+    "additions_sound": {
+      "sound": "endoverhaul:ambient.cradle.additions",
+      "tick_chance": 0.004
     }
   },
   "features": [

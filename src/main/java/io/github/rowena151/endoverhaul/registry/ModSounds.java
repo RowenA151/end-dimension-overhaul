@@ -197,6 +197,8 @@ public final class ModSounds {
     // Music (docs/16): first-pass synthesized tracks (scripts/music-synth.py), streamed. Swap the .ogg files to replace them.
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_DOMAIN = reg("music.end.domain");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_WASTES = reg("music.end.wastes");
+    /** The sky biomes' own track: high strings, far cries. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_SKY = reg("music.end.sky");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_FIGHT = reg("music.end.fight");
     /** No sounds at all: chosen as the music of a silent zone, so the music timer keeps counting there. */
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_SILENCE = reg("music.end.silence");
@@ -218,6 +220,14 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SHELF_LOOP = reg("ambient.shelf.loop");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_KELP_LOOP = reg("ambient.kelp.loop");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_EYRIE_ADDITIONS = reg("ambient.eyrie.additions");
+
+    // The sky biomes (docs/22; biome JSON): thin high wind over all four, and each one's own.
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SKY_LOOP = reg("ambient.sky.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SKY_MOOD = reg("ambient.sky.mood");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_ROOST_ADDITIONS = reg("ambient.roost.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_HALO_ADDITIONS = reg("ambient.halo.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_CRADLE_ADDITIONS = reg("ambient.cradle.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_SHOALS_ADDITIONS = reg("ambient.shoals.additions");
 
     // T19: weather (client/WeatherSounds).
     public static final DeferredHolder<SoundEvent, SoundEvent> WEATHER_STORM_LOOP = reg("weather.storm.loop");

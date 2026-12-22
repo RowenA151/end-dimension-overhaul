@@ -1,0 +1,26 @@
+{
+  "parent": "endoverhaul:where_dragons_go",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:fixed_star"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.a_star_that_stays.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.a_star_that_stays.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "fixed_star_locked": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "fixed_star_locked"
+      }
+    }
+  }
+}

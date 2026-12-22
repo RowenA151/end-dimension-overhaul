@@ -40,6 +40,7 @@ public class FixedStarBlock extends TooltipBlock {
         if (!(level instanceof ServerLevel sl) || !(player instanceof ServerPlayer sp)) return InteractionResult.sidedSuccess(level.isClientSide);
         int[] land = landing(sl, pos);
         StarLock.set(sp, lockId(pos.getX(), pos.getZ()), land[0] + 0.5, land[1] + 0.5);
+        io.github.rowena151.endoverhaul.ModAdvancements.moment(sp, io.github.rowena151.endoverhaul.advancement.Moment.FIXED_STAR_LOCKED);
         sp.displayClientMessage(Component.translatable("message.endoverhaul.fixed_star.locked").withStyle(ChatFormatting.AQUA), true);
         sl.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.4F);
         sl.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 16, 0.6, 0.6, 0.6, 0.02);
