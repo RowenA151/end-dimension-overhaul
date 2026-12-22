@@ -13,7 +13,7 @@ import javax.annotation.Nullable;
 
 /**
  * Where the sky's fish migrate (docs/22): from the seed and the sky's own layout alone, so the same world always has the
- * same routes. Pure maths, safe on any thread, and slow (a flyway leg takes some milliseconds): never ask it on the
+ * same routes. Pure maths, safe on any thread, and slow (a flyway leg takes about a tenth of a second, some half a second): never ask it on the
  * server's own thread, {@link Migrations} does the asking.
  *
  * <p><b>Flyways</b>, the Skyrays': lines that cross the whole sky, some running east or west and some north or south, one of
@@ -31,8 +31,8 @@ public final class MigrationMap {
     public record Key(Kind kind, int axis, int line, long leg) {}
 
     /** The numbers routes are made from (config {@code migration}). {@code top}: the highest a fish may go. */
-    public record Params(int flywayCell, int flywayY, int flywayBend, int roundCell, double roundChance, int roundMin, int roundMax, int bottom, int top, int perchClear) {
-        public static final Params DEFAULT = new Params(3072, 398, 140, 640, 0.75, 55, 95, 304, 436, 48);
+    public record Params(int flywayCell, int flywayY, int flywayBend, int flywayDip, int roundCell, double roundChance, int roundMin, int roundMax, int bottom, int top, int perchClear) {
+        public static final Params DEFAULT = new Params(3072, 398, 140, 44, 640, 0.75, 55, 95, 304, 436, 48);
     }
 
     /** How far aside of its line a route may be bent round what is in the way. */
@@ -107,10 +107,8 @@ public final class MigrationMap {
 
     /** Where the flyways of square (i, j) cross: over its Halo's star, beside its Roost, or in open air. x, y, z. */
     public double[] waypoint(int i, int j) {
-        return waypoints.computeIfAbsent((long) i << 32 ^ j & 0xFFFFFFFFL, k -> {
-            if (waypoints.size() > 8192) waypoints.clear();
-            return makeWaypoint(i, j);
-        });
+        if (waypoints.size() > 8192) waypoints.clear();
+        return waypoints.computeIfAbsent((long) i << 32 ^ j & 0xFFFFFFFFL, k -> makeWaypoint(i, j));
     }
 
     private double[] makeWaypoint(int i, int j) {
@@ -140,9 +138,16 @@ public final class MigrationMap {
         if (best != null) tries.add(new double[] {best.x() + 0.5, best.z() + 0.5});
         for (int k = 0; k < 12; k++) tries.add(new double[] {mx + (unit(i, j, FLY + 10 + k) - 0.5) * cell * 0.4, mz + (unit(i, j, FLY + 40 + k) - 0.5) * cell * 0.4});
         RouteFinder f = finder(REACH);
-        for (double[] t : tries) if (f.open(t[0], p.flywayY(), t[1])) return new double[] {t[0], p.flywayY(), t[1]};
+        // With room all round it if there is such a place, so that a way in and a way out are sure to be found.
+        for (int room = 24; room >= 0; room -= 24) for (double[] t : tries) if (roomy(f, t[0], t[1], room)) return new double[] {t[0], p.flywayY(), t[1]};
         double[] t = tries.get(tries.size() - 1);
         return new double[] {t[0], p.flywayY(), t[1]};
+    }
+
+    private boolean roomy(RouteFinder f, double x, double z, int room) {
+        for (int r = room; r > 0; r -= 12)
+            for (int k = 0; k < 8; k++) if (!f.open(x + Math.cos(k * Math.PI / 4) * r, p.flywayY(), z + Math.sin(k * Math.PI / 4) * r)) return false;
+        return f.open(x, p.flywayY(), z);
     }
 
     /** The line a flyway's leg would take through an empty sky: a long bend past its waypoints, dipping toward the islets. */
@@ -153,7 +158,7 @@ public final class MigrationMap {
             w[n] = waypoint(s[0], s[1]);
         }
         double amp = (unit(k.line(), k.leg(), FLY + 100 + k.axis()) * 2 - 1) * p.flywayBend(), phase = unit(k.line(), k.leg(), FLY + 102 + k.axis()) * Math.PI * 2;
-        double dip = unit(k.line(), k.leg(), FLY + 104 + k.axis()) * 44;
+        double dip = unit(k.line(), k.leg(), FLY + 104 + k.axis()) * p.flywayDip();
         double dx = w[2][0] - w[1][0], dz = w[2][2] - w[1][2], l = Math.max(1, Math.hypot(dx, dz));
         return RouteFinder.sample(u -> {
             double u2 = u * u, u3 = u2 * u, s = Math.sin(Math.PI * u), ease = s * s;

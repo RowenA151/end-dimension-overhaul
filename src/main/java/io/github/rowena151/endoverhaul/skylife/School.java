@@ -184,18 +184,18 @@ final class School {
         double to = gone + speed / leg.length();
         MigrationRoute on = leg;
         if (Math.floor(to) > Math.floor(gone)) {
-            on = track.leg((long) Math.floor(to));
+            long next = (long) Math.floor(to);
+            on = track.leg(next);
             if (on == null) {
                 speed = 0; // it circles where it is until the way on is known
+                if (track.ends(next)) end();
                 return;
             }
         }
         double share = to - Math.floor(to);
         Vec3 next = Migrations.vec(on.point(share)).add(aside);
         if (!level.isPositionEntityTicking(BlockPos.containing(next))) {
-            List<Skyfish> all = List.copyOf(members);
-            members.clear();
-            all.forEach(Skyfish::letGo);
+            end();
             return;
         }
         leg = on;
@@ -203,6 +203,13 @@ final class School {
         point = next;
         heading = Migrations.vec(on.heading(share));
         home = patch(point);
+    }
+
+    /** Its journey is over: the fish are let go. */
+    private void end() {
+        List<Skyfish> all = List.copyOf(members);
+        members.clear();
+        all.forEach(Skyfish::letGo);
     }
 
     /** Whether the way ahead along {@code dir} is open for the whole school. */

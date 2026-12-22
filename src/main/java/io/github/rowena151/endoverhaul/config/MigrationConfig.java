@@ -42,8 +42,8 @@ public final class MigrationConfig {
     private static final Lane FLYWAY = new Lane(new int[] {5, 18, 27, 9}, 0.4, 0.04, 1.0), ROUND = new Lane(new int[] {1, 9, 14, 7}, 0.15, 0.03, 0.75);
     private static final MigrationMap.Params D = MigrationMap.Params.DEFAULT;
     private static ModConfigSpec.BooleanValue ON;
-    private static ModConfigSpec.IntValue CELL, HEIGHT, BEND, ROUND_CELL, ROUND_MIN, ROUND_MAX, VIEW, PUFFS, SPAWN_MIN, SPAWN_MAX, REGROUP, AWARD;
-    private static ModConfigSpec.DoubleValue ROUND_CHANCE, LIFT, PULL, STEEP, SHOWN;
+    private static ModConfigSpec.IntValue CELL, HEIGHT, BEND, DIP, ROUND_CELL, ROUND_MIN, ROUND_MAX, VIEW, PUFFS, SPAWN_MIN, SPAWN_MAX, REGROUP, AWARD;
+    private static ModConfigSpec.DoubleValue ROUND_CHANCE, LIFT, PULL, STEEP, ACROSS, BLOWS, SHOWN;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("Migration routes of the skyfish (docs/22), fixed by the world's seed: the Skyrays' flyways, long one-way lines across the whole sky,",
@@ -52,18 +52,21 @@ public final class MigrationConfig {
         CELL = b.comment("The sky is cut into squares this many blocks wide; one flyway crosses each east-west and one north-south, and they meet at a waypoint in it.").defineInRange("flywayCell", D.flywayCell(), 1536, 16384);
         HEIGHT = b.comment("Height (y) of a flyway at its waypoints; between them it dips toward the islets.").defineInRange("flywayY", D.flywayY(), 330, 428);
         BEND = b.comment("Most blocks a flyway swings aside between two waypoints.").defineInRange("flywayBend", D.flywayBend(), 0, 400);
+        DIP = b.comment("Most blocks a flyway dips toward the islets between two waypoints.").defineInRange("flywayDip", D.flywayDip(), 0, 90);
         ROUND_CELL = b.comment("Squares this many blocks wide hold at most one Moonfish round.").defineInRange("roundCell", D.roundCell(), 384, 8192);
         ROUND_CHANCE = b.comment("Chance that such a square with islets in it has a round (0: none).").defineInRange("roundChance", D.roundChance(), 0.0, 1.0);
         ROUND_MIN = b.comment("Smallest radius of a round.").defineInRange("roundRadiusMin", D.roundMin(), 32, 150);
         ROUND_MAX = b.comment("Largest radius of a round.").defineInRange("roundRadiusMax", D.roundMax(), 32, 150);
         VIEW = b.comment("Blocks from which a player looking through a First-sight spyglass sees a route's current.").defineInRange("viewDistance", 176, 32, 512);
         PUFFS = b.comment("Client: blocks within which the bare eye sees a small puff of wind now and then where a current runs (0: none).").defineInRange("puffRange", 22, 0, 64);
+        BLOWS = b.comment("Client: the share of the 9-block pieces of a current that have a puff of wind at any one time.").defineInRange("puffShare", 0.4, 0.0, 1.0);
         SPAWN_MIN = b.comment("A migrating school never appears nearer to a player than this.").defineInRange("appearMin", 48, 0, 128);
         SPAWN_MAX = b.comment("Farthest from a player a migrating school is brought into the world.").defineInRange("appearMax", 128, 32, 240);
         REGROUP = b.comment("Ticks before a school that was mostly killed comes by again.").defineInRange("regroupTicks", 12000, 0, 1000000);
         AWARD = b.comment("Blocks a player must be carried along a flyway for the advancement.").defineInRange("advancementBlocks", 1000, 1, 100000);
         LIFT = b.comment("The current: most blocks a tick of climb it gives each tick to hold a glider at its height. The player's own config file.").defineInRange("currentLift", 0.08, 0.0, 1.0);
         PULL = b.comment("The current: how strongly it draws a glider to its middle, share of the way each tick. The player's own config file.").defineInRange("currentPull", 0.006, 0.0, 0.2);
+        ACROSS = b.comment("Looking farther aside from the current than this (degrees), a glider is let go. The player's own config file.").defineInRange("letGoTurn", 60.0, 5.0, 180.0);
         STEEP = b.comment("Looking up or down more steeply than this (degrees) or against the current, a glider is let go. The player's own config file.").defineInRange("letGoPitch", 35.0, 0.0, 90.0);
         SHOWN = b.comment("Client: how strongly the current's pale streaks and puffs show (0: not drawn).").defineInRange("streaks", 0.55, 0.0, 1.0);
         b.comment("The Skyrays' flyways.").push("flyway");
@@ -104,7 +107,7 @@ public final class MigrationConfig {
     /** The numbers the routes are made from, {@code top} the highest a fish may go. */
     public static MigrationMap.Params params(int top) {
         int lo = safe(ROUND_MIN, D.roundMin());
-        return new MigrationMap.Params(safe(CELL, D.flywayCell()), Math.min(top - 16, safe(HEIGHT, D.flywayY())), safe(BEND, D.flywayBend()), safe(ROUND_CELL, D.roundCell()),
+        return new MigrationMap.Params(safe(CELL, D.flywayCell()), Math.min(top - 16, safe(HEIGHT, D.flywayY())), safe(BEND, D.flywayBend()), safe(DIP, D.flywayDip()), safe(ROUND_CELL, D.roundCell()),
                 safeD(ROUND_CHANCE, D.roundChance()), lo, Math.max(lo, safe(ROUND_MAX, D.roundMax())), SkyConfig.biomeBottom(), top, SkySpawnConfig.perchClear());
     }
 
@@ -116,6 +119,8 @@ public final class MigrationConfig {
     public static int advancementBlocks() { return safe(AWARD, 1000); }
     public static double lift() { return safeD(LIFT, 0.08); }
     public static double pull() { return safeD(PULL, 0.006); }
+    public static double letGoTurn() { return safeD(ACROSS, 60.0); }
+    public static double puffShare() { return safeD(BLOWS, 0.4); }
     public static double letGoPitch() { return safeD(STEEP, 35.0); }
     public static double streaks() { return safeD(SHOWN, 0.55); }
 }

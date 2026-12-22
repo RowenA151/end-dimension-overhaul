@@ -74,6 +74,14 @@ class MigrationMapTest {
         assertTrue(halos >= 3, "only " + halos + " of " + legs + " legs lead to a Halo"); // most of the middle is domain, where none stand
     }
 
+    /** No line stops short: a waypoint hemmed in by islands left some legs with no way out of it. */
+    @Test
+    void noFlywayHasAGap() {
+        MigrationMap m = map(-77);
+        for (int line = -8; line <= 4; line += 6)
+            for (long leg = 5; leg <= 8; leg++) assertNotNull(m.plan(new Key(Kind.FLYWAY, 1, line, leg)), "line " + line + " has no leg " + leg);
+    }
+
     @Test
     void neighbouringFlywaysRunOppositeWays() {
         MigrationMap m = map(1);

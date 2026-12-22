@@ -278,6 +278,10 @@ final class SkyLayerTour {
         shown = Skyfish.migrate(end, s, leg -> r, roadAt - 8 / r.length(), pace, k == MigrationMap.Kind.FLYWAY ? 24 : 12);
     }
 
+    private static void use(boolean down) {
+        Minecraft.getInstance().execute(() -> net.minecraft.client.KeyMapping.set(Minecraft.getInstance().options.keyUse.getKey(), down));
+    }
+
     private static void migrate(VisualPassTour.Sink sink) {
         for (MigrationMap.Kind k : MigrationMap.Kind.values()) {
             String n = "skyx-migrate-" + k.name().toLowerCase(java.util.Locale.ROOT);
@@ -291,6 +295,14 @@ final class SkyLayerTour {
                 byRoad(6, 5, 2, 14);
             });
             sink.add(n + "-eye-far", List.of(), 30, () -> byRoad(10, 46, 6, 14));
+            // the same through a First-sight spyglass, raised as a player raises it
+            sink.add(n + "-glass", List.of("gamemode creative @s", "item replace entity @s weapon.mainhand with minecraft:spyglass[minecraft:enchantments={levels:{\"endoverhaul:first_sight\":1}}]"), 40, () -> {
+                byRoad(10, 46, 6, 14);
+                player().getAbilities().flying = true;
+                player().onUpdateAbilities();
+                use(true);
+            });
+            sink.add(n + "-glass-end", List.of("gamemode spectator @s", "item replace entity @s weapon.mainhand with minecraft:air"), 5, () -> use(false));
             sink.add(n + "-herd", List.of(), 40, () -> {
                 MigrationView.sightForTour = true;
                 herd(k);

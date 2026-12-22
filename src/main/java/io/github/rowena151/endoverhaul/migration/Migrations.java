@@ -50,11 +50,17 @@ public final class Migrations {
     /** The {@code n}th school of a route line. */
     private record Slot(MigrationMap.Key line, long n) {}
 
-    /** The leg of a line that a school goes on to; null while it is not worked out yet. */
+    /** The legs of a line, for a school that goes along it. */
     @FunctionalInterface
     public interface Track {
+        /** Null while it is not worked out yet (asking for it sees to that), or if there is no way. */
         @Nullable
         MigrationRoute leg(long leg);
+
+        /** Whether there is no way along {@code leg}: the line stops short of it. */
+        default boolean ends(long leg) {
+            return false;
+        }
     }
 
     /** Squares of sky, this wide, whose routes are looked up together. */
@@ -64,6 +70,7 @@ public final class Migrations {
         final MigrationMap map;
         final Map<MigrationMap.Key, Optional<MigrationRoute>> routes = new ConcurrentHashMap<>();
         final Map<Long, CompletableFuture<List<Stretch>>> areas = new HashMap<>();
+        final java.util.Set<MigrationMap.Key> asked = ConcurrentHashMap.newKeySet();
         final Map<Slot, List<Skyfish>> out = new HashMap<>();
         final Map<Slot, Long> gone = new HashMap<>();
 
@@ -79,6 +86,21 @@ public final class Migrations {
             if (routes.size() > 512) routes.clear();
             routes.put(k, r);
             return r;
+        }
+
+        /** Has {@code k} worked out, if it is not. */
+        void ask(MigrationMap.Key k) {
+            if (routes.containsKey(k) || !asked.add(k)) return;
+            Util.backgroundExecutor().execute(() -> {
+                try {
+                    route(k);
+                } catch (RuntimeException e) {
+                    EndOverhaul.LOGGER.error("No migration route {}", k, e);
+                    routes.put(k, Optional.empty());
+                } finally {
+                    asked.remove(k);
+                }
+            });
         }
 
         CompletableFuture<List<Stretch>> area(int i, int j) {
@@ -115,7 +137,9 @@ public final class Migrations {
     public static void register(IEventBus modBus) {
         modBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").optional().playToClient(View.TYPE, View.STREAM_CODEC, (payload, ctx) -> client = payload));
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
-            if (e.getServer().getTickCount() % 20 == 9) tick(e.getServer());
+            if (e.getServer().getTickCount() % 20 != 9) return;
+            Skyfish.sweep();
+            tick(e.getServer());
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             SENT.remove(e.getEntity().getUUID());
@@ -123,6 +147,7 @@ public final class Migrations {
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             world = null;
+            Skyfish.forget();
             SENT.clear();
             CARRIED.clear();
         });
@@ -199,11 +224,21 @@ public final class Migrations {
     private static Track track(World w, Stretch s) {
         if (s.route().closed()) return leg -> s.route();
         MigrationMap.Key k = s.key();
-        return leg -> {
-            if (leg == k.leg()) return s.route();
-            MigrationMap.Key next = new MigrationMap.Key(k.kind(), k.axis(), k.line(), leg);
-            Optional<MigrationRoute> r = w.routes.get(next);
-            return r == null ? null : r.orElse(null);
+        return new Track() {
+            @Override
+            public MigrationRoute leg(long leg) {
+                if (leg == k.leg()) return s.route();
+                MigrationMap.Key next = new MigrationMap.Key(k.kind(), k.axis(), k.line(), leg);
+                Optional<MigrationRoute> r = w.routes.get(next);
+                if (r == null) w.ask(next); // not yet, or forgotten since
+                return r == null ? null : r.orElse(null);
+            }
+
+            @Override
+            public boolean ends(long leg) {
+                Optional<MigrationRoute> r = w.routes.get(new MigrationMap.Key(k.kind(), k.axis(), k.line(), leg));
+                return r != null && r.isEmpty();
+            }
         };
     }
 

@@ -67,7 +67,7 @@ public final class Slipstream {
      */
     public static Vec3 borne(Vec3 v, Vec3 look, Vec3 way, Vec3 to, MigrationConfig.Lane lane) {
         double flat = Math.max(1e-4, look.horizontalDistance() * way.horizontalDistance());
-        if ((look.x * way.x + look.z * way.z) / flat < 0.5 || Math.abs(Math.toDegrees(Math.asin(Mth.clamp(look.y, -1, 1)))) > MigrationConfig.letGoPitch()) return v;
+        if ((look.x * way.x + look.z * way.z) / flat < Math.cos(Math.toRadians(MigrationConfig.letGoTurn())) || Math.abs(Math.toDegrees(Math.asin(Mth.clamp(look.y, -1, 1)))) > MigrationConfig.letGoPitch()) return v;
         if (v.dot(way) < lane.pushMax()) v = v.add(way.scale(lane.push()));
         double rise = way.y * Math.max(0, v.dot(way)) + Mth.clamp(to.y * 0.05, -0.2, 0.2) - v.y;
         double pull = MigrationConfig.pull();

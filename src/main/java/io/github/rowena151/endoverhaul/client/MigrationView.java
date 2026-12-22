@@ -31,8 +31,8 @@ public final class MigrationView {
     /** Blocks between the points a streak is drawn through, a streak's own length, and the gap to the next on its thread. */
     private static final double STEP = 4, STREAK = 26, EVERY = 68;
 
-    /** Blocks of route that share a puff's place, its life in ticks, how many places have one at a time, and its length. */
-    private static final double PLACE = 9, LIFE = 44, SHARE = 0.4, PUFF = 3.5;
+    /** Blocks of route that share a puff's place, its life in ticks, and its length. */
+    private static final double PLACE = 9, LIFE = 44, PUFF = 3.5;
 
     /** For the screenshot tour: draws as First-sight sees it. */
     static boolean sightForTour;
@@ -83,7 +83,7 @@ public final class MigrationView {
             long of = r.closed() ? Math.floorMod(place, (long) Math.ceil(len / PLACE)) : place;
             double age = now / LIFE + chance(of, 0, 1);
             long turn = (long) Math.floor(age);
-            if (chance(of, turn, 2) >= SHARE) continue;
+            if (chance(of, turn, 2) >= MigrationConfig.puffShare()) continue;
             age -= turn;
             double head = (of + chance(of, turn, 3)) * PLACE + age * LIFE * flow, a = chance(of, turn, 4) * Math.PI * 2, out = wide * (0.3 + 0.7 * chance(of, turn, 5));
             double[] was = null;

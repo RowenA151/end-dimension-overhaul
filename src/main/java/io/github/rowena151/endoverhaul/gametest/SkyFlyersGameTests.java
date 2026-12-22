@@ -273,6 +273,42 @@ public class SkyFlyersGameTests {
         });
     }
 
+    /** Its players gone (teleported off, logged out), none of a school ticks any more: it must not stay in memory for good. */
+    @GameTest(template = "empty5", batch = "migration3", timeoutTicks = 400)
+    public static void aSchoolWhoseChunksUnloadIsLetGo(GameTestHelper h) {
+        inOpenSky(h, () -> {
+            var a = stretch(h, 0, 400, 30);
+            List<Skyfish> all = Skyfish.migrate(h.getLevel(), Skyfish.Species.SKYRAY, leg -> a, 0.11, 0.01, 6); // off the test's own chunk, which stays loaded
+            h.assertTrue(all.size() == 6, "only " + all.size() + " set out");
+            hold(h, false);
+            h.succeedWhen(() -> h.assertTrue(all.stream().allMatch(Entity::isRemoved), all.stream().filter(f -> !f.isRemoved()).count() + " are left in the unloaded sky"));
+        });
+    }
+
+    /** Where a line has no way on, its schools don't hang at the waypoint for good. */
+    @GameTest(template = "empty5", batch = "migration4", timeoutTicks = 300)
+    public static void aSchoolIsLetGoWhereItsLineEnds(GameTestHelper h) {
+        inOpenSky(h, () -> {
+            var a = stretch(h, 0, 20, 30);
+            List<Skyfish> all = Skyfish.migrate(h.getLevel(), Skyfish.Species.SKYRAY, new Migrations.Track() {
+                @Override
+                public MigrationRoute leg(long leg) {
+                    return leg == 0 ? a : null;
+                }
+
+                @Override
+                public boolean ends(long leg) {
+                    return leg == 1;
+                }
+            }, 0.5, 0.5, 6);
+            h.assertTrue(all.size() == 6, "only " + all.size() + " set out");
+            h.succeedWhen(() -> {
+                h.assertTrue(all.stream().allMatch(Entity::isRemoved), "they hang at the end of the line");
+                hold(h, false);
+            });
+        });
+    }
+
     /** Vanilla's own glide with the current on top: hands off, it bears a player along level; looking away lets them go. */
     @GameTest(template = "empty5")
     public static void aCurrentCarriesAGlider(GameTestHelper h) {

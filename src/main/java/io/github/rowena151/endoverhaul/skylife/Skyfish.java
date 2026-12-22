@@ -346,6 +346,35 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         return super.finalizeSpawn(level, difficulty, type, data);
     }
 
+    /** Every skyfish in a server's world, those in unloaded chunks too (onRemovedFromLevel comes for them as well, so {@link #sweep} clears it). */
+    private static final java.util.Set<Skyfish> ALL = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        if (!level().isClientSide) ALL.add(this);
+    }
+
+    /**
+     * Takes the wild schools with nobody left near them out of the world. They are never saved, and the game leaves such
+     * entities in memory when their chunks unload; with none of a school ticking, it can't go by itself.
+     */
+    public static void sweep() {
+        java.util.Set<School> on = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        java.util.List<Skyfish> still = new java.util.ArrayList<>();
+        ALL.removeIf(Skyfish::isRemoved);
+        for (Skyfish f : ALL) {
+            if (((ServerLevel) f.level()).isPositionEntityTicking(f.blockPosition())) on.add(f.school);
+            else if (!f.shouldBeSaved()) still.add(f);
+        }
+        for (Skyfish f : still) if (f.school == null || !on.contains(f.school)) f.discard();
+    }
+
+    /** The server has stopped. */
+    public static void forget() {
+        ALL.clear();
+    }
+
     @Override
     public boolean shouldBeSaved() {
         return super.shouldBeSaved() && (isPersistenceRequired() || hasCustomName());
