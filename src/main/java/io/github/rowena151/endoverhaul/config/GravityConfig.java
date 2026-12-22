@@ -11,7 +11,7 @@ public final class GravityConfig {
     private GravityConfig() {}
 
     private static ModConfigSpec.DoubleValue PRISM_R, PRISM_D, NATURAL_R, NATURAL_D, CEILING_REACH, BEAM_R, PUSH, PUSH_CENTER, RISE, GLIDE_RISE, SLOW_RENEW, RENEW_REACH, BRAKE, GUARD_CAP, PLACED_R, PLACED_D, FLIP_FALL_CAP, RIPEN, QUIET_SCALE, VEIN_BOOST, VEIN_SPREAD;
-    private static ModConfigSpec.IntValue GUARD, MOTES, EASE, ROLL, BREAK_SLOW, LEAVE_SLOW, CHECK, SHARD_MIN, SHARD_MAX, HARVEST_MIN, HARVEST_MAX,
+    private static ModConfigSpec.IntValue GUARD, LAND, MOTES, EASE, ROLL, BREAK_SLOW, LEAVE_SLOW, CHECK, SHARD_MIN, SHARD_MAX, HARVEST_MIN, HARVEST_MAX,
             CRYSTAL_CEILING, CRYSTAL_LEVELS, CRYSTAL_DRAIN, CRYSTAL_SLOW, CRYSTAL_COOLDOWN, VEIN_REACH, VEINS_FULL;
     private static ModConfigSpec.BooleanValue PLACED_ANYWHERE, TURN_COSTS, BREATH;
     private static ModConfigSpec.IntValue FED_MAX, GRAZE_TICKS, DRY_OUT, EDGE_SEARCH;
@@ -60,6 +60,7 @@ public final class GravityConfig {
         RENEW_REACH = b.comment("Blocks round a field that still count as near it for that.").defineInRange("renewReach", 12.0, 0.0, 64.0);
         FLIP_FALL_CAP = b.comment("Most fall distance counted while gravity is flipped, blocks (a slip upward never kills).").defineInRange("ceilingFallCap", 3.0, 0.0, 256.0);
         GUARD = b.comment("Longest a guarded fall lasts after leaving a field, ticks (it ends when you land).").defineInRange("guardTicks", 1200, 1, 72000);
+        LAND = b.comment("Ticks in a row you must stand on something before the guarded fall and its Slow Falling end, so a ledge brushed on the way down does not drop you (1: at the first touch).").defineInRange("landTicks", 10, 1, 200);
         GUARD_CAP = b.comment("Most blocks a guarded fall counts for when you land, however far you fell (3 or less: no damage).").defineInRange("guardFallCap", 4.0, 0.0, 256.0);
         SHARD_MIN = b.comment("Fewest Upfall Shards a mined cluster drops (Fortune adds one a level; Silk Touch keeps the cluster).").defineInRange("shardDropMin", 2, 0, 64);
         SHARD_MAX = b.comment("Most Upfall Shards a mined cluster drops before Fortune.").defineInRange("shardDropMax", 4, 0, 64);
@@ -125,6 +126,7 @@ public final class GravityConfig {
     public static double fallBrake() { return d(BRAKE, 0.4); }
     public static int fieldMotes() { return i(MOTES, 3); }
     public static int guardTicks() { return i(GUARD, 1200); }
+    public static int landTicks() { return i(LAND, 10); }
     public static double guardFallCap() { return d(GUARD_CAP, 4.0); }
     public static int easeTicks() { return i(EASE, 8); }
     public static int cameraRollTicks() { return i(ROLL, 6); }

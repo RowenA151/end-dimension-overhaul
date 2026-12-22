@@ -42,8 +42,8 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  * climbing gathers speed and diving spends it, while the view stays the right way up. Touching the ceiling is their landing:
  * the wings fold and they stand on it head-down. They leave a field flying as they were, with no Slow Falling.
  *
- * <p>Leaving a field gives Slow Falling and a guarded fall: until you next land, no fall counts for more than
- * {@code gravity.guardFallCap} blocks. Runtime only: fields are found from cluster POIs at play time, nothing is baked into
+ * <p>Leaving a field gives Slow Falling and a guarded fall: until you next land and stay down
+ * for {@code gravity.landTicks}, no fall counts for more than {@code gravity.guardFallCap} blocks. Runtime only: fields are found from cluster POIs at play time, nothing is baked into
  * world gen.
  */
 public final class Upfall {
@@ -84,6 +84,8 @@ public final class Upfall {
         double rise;
         /** The game time its guarded fall began and ends (0: none), and when the Slow Falling we gave it runs out (0: none of ours). */
         long guardFrom, guardUntil, slowUntil;
+        /** Ticks in a row it has stood on something since. */
+        int landed;
         /** How many ticks of Slow Falling we last gave. */
         int slowFor;
         /** Until when nothing flips it ({@link #letGo}). */
@@ -358,6 +360,7 @@ public final class Upfall {
         long now = level.getGameTime();
         st.guardFrom = now;
         st.guardUntil = now + Math.max(1, GravityConfig.guardTicks());
+        st.landed = 0;
         if (ticks <= 0 || le.isFallFlying()) return;
         if (!le.hasEffect(MobEffects.SLOW_FALLING) || ours(le, st, now)) {
             st.slowUntil = Math.max(st.slowUntil, now + ticks);
@@ -386,12 +389,17 @@ public final class Upfall {
         return has != null && st.slowUntil > 0 && has.getAmplifier() == 0 && !has.isInfiniteDuration() && now + has.getDuration() <= st.slowUntil + 20;
     }
 
-    /** Ends a guarded fall once {@code e}, or the mount that {@code stands} for it, is down (or it ran out): what is left of our Slow Falling goes with it, so nobody walks off floating. */
+    /**
+     * Ends a guarded fall once {@code e}, or the mount that {@code stands} for it, has been down for {@code gravity.landTicks}
+     * (or it ran out): what is left of our Slow Falling goes with it, so nobody walks off floating. A ledge only brushed on
+     * the way down ends nothing.
+     */
     private static void land(Entity e, Entity stands, State st, long now) {
         if (st.guardUntil <= 0) return;
         // the first ticks still see the ceiling it stood on as ground
         boolean down = now - st.guardFrom > 10 && !flipped(e) && (stands.onGround() || stands.isInWater());
-        if (!down && now < st.guardUntil) return;
+        st.landed = down ? st.landed + 1 : 0;
+        if (st.landed < GravityConfig.landTicks() && now < st.guardUntil) return;
         st.guardUntil = 0;
         if (down && e instanceof LivingEntity le && ours(le, st, now)) le.removeEffect(MobEffects.SLOW_FALLING);
         st.slowUntil = 0;
