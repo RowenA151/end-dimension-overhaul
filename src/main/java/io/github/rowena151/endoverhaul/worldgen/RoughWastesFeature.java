@@ -303,7 +303,7 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
 
     /** Whether the End Wastes lie under and all round a ridge. */
     public static boolean inWastes(ClusterLattice lattice, WindRidge r) {
-        int x = (int) Math.floor(r.x()), z = (int) Math.floor(r.z()), reach = WindRidge.REACH + 4;
+        int x = (int) Math.floor(r.x()), z = (int) Math.floor(r.z()), reach = WindRidge.REACH + 8; // to the middle of the farthest chunk it crosses, which place() goes by
         for (int i = -1; i <= 1; i++)
             for (int j = -1; j <= 1; j++) {
                 EndZones.Zone zone = zone(lattice, x + i * reach, z + j * reach);
@@ -400,7 +400,9 @@ public class RoughWastesFeature extends Feature<NoneFeatureConfiguration> {
                 if (bx >> 4 != x0 >> 4 || bz >> 4 != z0 >> 4) continue;
                 for (int k = -4; k < s.height; k++) {
                     int y = top + 1 + k;
-                    if (!s.rock(dx, k, dz) || !level.getBlockState(p.set(bx, y, bz)).isAir()) continue;
+                    if (!s.rock(dx, k, dz)) continue;
+                    BlockState was = level.getBlockState(p.set(bx, y, bz));
+                    if (!was.isAir() && !was.is(io.github.rowena151.endoverhaul.registry.ModEndStone.END_STONE_SLAB.get())) continue; // a ridge's half step under the foot is filled
                     level.setBlock(p, k >= 0 && WindStack.bed(seed, bx, y, bz, share) ? worn : stone, 2);
                     placed = true;
                 }

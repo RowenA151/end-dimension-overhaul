@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.skylayer.SkyGround;
 import io.github.rowena151.endoverhaul.terrain.WindRidge;
+import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
 import io.github.rowena151.endoverhaul.worldgen.RoughWastesFeature;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -31,9 +32,10 @@ final class WindRidgeSmoke {
         int seen = 0, tried = 0;
         for (WindRidge r : all) {
             if (seen >= 4 || tried >= 60) break;
-            if (!RoughWastesFeature.inWastes(l, r) || !RoughWastesFeature.stands(end, l, r)) continue;
-            tried++;
             int cx = (int) Math.floor(r.x()), cz = (int) Math.floor(r.z());
+            // most lie over the void: the maths tells before any chunk is loaded
+            if (!RoughWastesFeature.inWastes(l, r) || Double.isNaN(CaveBiomeDensity.ground(l, cx, cz)) || !RoughWastesFeature.stands(end, l, r)) continue;
+            tried++;
             if (land(end, cx, cz) == Integer.MIN_VALUE) continue;
             // the columns whose top is a half block, by chunk: how many the maths asks for, how many there are
             Map<Long, int[]> chunks = new HashMap<>();
