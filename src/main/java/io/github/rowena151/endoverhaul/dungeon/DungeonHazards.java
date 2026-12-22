@@ -288,8 +288,11 @@ public final class DungeonHazards {
             }
             case FALL -> {
                 double r = DungeonConfig.fallRadius();
-                Stir.shake(sl, s.at, r, 0.4 + 0.9 * f);
-                sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, fallState(kind.fall())), s.at.x, s.at.y + s.hang, s.at.z, 3 + (int) (5 * f), r * 0.4, 0.2, r * 0.4, 0.02);
+                Stir.shake(sl, s.at, r, 0.8 + 1.4 * f);
+                var crumbs = new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, fallState(kind.fall()));
+                // off the block, and lower down where a fighter looks
+                for (double y : new double[] {s.hang, Math.min(s.hang, 2.2)})
+                    sl.sendParticles(crumbs, s.at.x, s.at.y + y, s.at.z, 4 + (int) (8 * f), r * 0.4, 0.2, r * 0.4, 0.02);
             }
             case LIFT -> {
                 double r = DungeonConfig.liftRadius();
