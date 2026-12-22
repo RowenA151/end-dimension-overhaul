@@ -1148,7 +1148,7 @@
 					"name": "seams",
 					"pivot": [
 						0,
-						18,
+						17,
 						0
 					],
 					"parent": "body",
@@ -1300,7 +1300,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "seams_side",
+					"pivot": [
+						0,
+						19,
+						0
+					],
+					"parent": "body",
+					"cubes": [
 						{
 							"origin": [
 								-40.5,
@@ -1448,7 +1459,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "seams_brow",
+					"pivot": [
+						0,
+						21.5,
+						0
+					],
+					"parent": "body",
+					"cubes": [
 						{
 							"origin": [
 								13,
@@ -1522,7 +1544,18 @@
 									]
 								}
 							}
-						},
+						}
+					]
+				},
+				{
+					"name": "seams_crown",
+					"pivot": [
+						0,
+						26,
+						0
+					],
+					"parent": "body",
+					"cubes": [
 						{
 							"origin": [
 								-35.5,

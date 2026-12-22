@@ -829,6 +829,14 @@ final class PlayTour {
             heading = yawTo(me, home);
             headingTicks = 30;
         }
+        // Breath on the ground: it walks out of all of it at once, still shooting, unless it is getting round something.
+        Vec3 out = Vec3.ZERO;
+        for (Entity e : mc.level.entitiesForRendering())
+            if (e instanceof net.minecraft.world.entity.AreaEffectCloud c && me.position().distanceTo(c.position()) < c.getRadius() + 1) out = out.add(me.position().subtract(c.position()));
+        if (out.lengthSqr() > 1e-4 && headingTicks <= 10) {
+            heading = yawTo(me, me.position().add(out));
+            headingTicks = 10;
+        }
         // Sidesteps the way it is going, turning back at a ledge.
         if (headingTicks-- <= 0) turn(me, 60 + me.getRandom().nextFloat() * 90, 50);
         Entity target = crystal != null ? crystal : dragon != null && dragon.distanceTo(me) < 90 ? dragon : null;
