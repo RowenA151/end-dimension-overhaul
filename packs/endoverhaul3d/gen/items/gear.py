@@ -497,7 +497,9 @@ def swingline(ctx):
     T = 'layer0'
     cord = ctx.save_texture('swingline_cord', rope_texture(((0xdf, 0xff, 0xfa), (0xb4, 0xf2, 0xe8), (0x86, 0xdc, 0xd0), (0x3f, 0xa8, 0xa0))))
     frame, hook, hook_dark, light = px(5, 5), px(14, 2), px(12, 2), px(3, 12)
-    els = polyline(octagon(6.5, 6.5, 4.0), 2.2, 'cord', (0, 0, 4, 4), closed=True, depth=2.6)
+    ring, els = octagon(6.5, 6.5, 4.0), []
+    for i, (a, b) in enumerate(zip(ring, ring[1:] + ring[:1])):  # every other wrap a touch slimmer: no shared planes
+        els += bar(a, b, 2.2, 'cord', (0, 0, 4, 4), depth=2.6 - 0.16 * (i % 2), extra=0.66)
     # the reel's two dark plates and the grip through it
     for z in (6.3, 9.7):
         els += polyline(octagon(6.5, 6.5, 2.7), 0.8, T, frame, z=z, depth=0.6, round_=False, closed=True)
@@ -521,7 +523,7 @@ def breathbloom_on_a_stick(ctx):
     wood, wood2, grey, reel, petal, petal2, heart, leaf = (
         px(7, 8), px(6, 8), px(13, 7), px(5, 11), px(9, 11), px(10, 11), px(11, 11), px(11, 14))
     els = bar((1.6, 1.6), (13.2, 13.2), 1.4, T, wood, uvs={'up': wood2, 'east': wood2})
-    els.append(cbox((12.6, 12.6, 7.3), (14.0, 14.4, 8.7), T, grey))
+    els.append(cbox((12.6, 12.6, 7.2), (14.0, 14.4, 8.8), T, grey))
     els.append(cbox((13.2, 6.4, 7.8), (13.7, 13.2, 8.3), T, grey))
     els.append(cbox((4.0, 3.6, 8.6), (6.2, 5.8, 10.0), T, reel))
     els.append(cbox((4.6, 4.2, 10.0), (5.6, 5.2, 10.6), T, grey))
@@ -544,7 +546,7 @@ def end_guide(ctx):
     paper = ctx.save_texture('end_guide_pages', page_texture(rgb(ctx.image(), 4, 14)))
     pages = {'east': (0, 0, 3, 14), 'up': (0, 0, 10, 3), 'down': (0, 0, 10, 3), 'south': (0, 0, 3, 3), 'north': (0, 0, 3, 3), 'west': (0, 0, 3, 14)}
     els = [cbox((3.0, 1.0, 9.4), (13.4, 15.0, 10.2), T, cover), cbox((3.0, 1.0, 5.8), (13.4, 15.0, 6.6), T, cover),  # boards
-           cbox((2.4, 1.0, 6.0), (3.4, 15.0, 10.0), T, edge),                                                       # spine
+           cbox((2.4, 0.9, 6.0), (3.4, 15.1, 10.0), T, edge),                                                       # spine
            cbox((3.4, 1.5, 6.6), (12.9, 14.5, 9.4), 'paper', page, uvs=pages)]
     for y in (3.0, 12.0):  # raised bands on the spine
         els.append(cbox((2.1, y, 5.9), (3.2, y + 1.0, 10.1), T, star))

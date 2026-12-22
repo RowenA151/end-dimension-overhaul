@@ -308,7 +308,7 @@ def upfall_shard(ctx):
     els = prism('c', (7.6, 2.4, 8), 4.2, 7.6, ('z', -22.5), point=4.6, d=3.4)
     els += prism('c', (6.6, 2.0, 8.8), 2.4, 3.6, ('z', 22.5), point=2.2)
     els += prism('c', (8.6, 2.2, 6.6), 1.8, 2.6, ('x', -22.5), point=1.6)
-    els.append(cube('f', 0, (7.7, 2.4, 8), 3.4, v=(10, 16), sy=1.8))
+    els.append(cube('f', 0, (7.7, 2.4, 8), 3.4, v=(10, 16), sy=1.8, sz=3.7))
     foot = ctx.save_texture('upfall_shard_foot', band_texture([(UPFALL[1], UPFALL[0])]))
     return mc.model({'c': tex, 'f': foot}, els, display=disp(mc.DISPLAY_ITEM, gui(rx=20, ry=-30, s=1.05)))
 
