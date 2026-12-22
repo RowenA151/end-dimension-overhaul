@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.crawler;
 import io.github.rowena151.endoverhaul.combat.LeapGoal;
 import io.github.rowena151.endoverhaul.combat.Swing;
 import io.github.rowena151.endoverhaul.combat.SwingGoal;
+import io.github.rowena151.endoverhaul.combat.AttackTurns;
 import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.CrawlerCombatConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
@@ -103,6 +104,11 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
             @Override
             protected boolean maySwing() {
                 return mayBite();
+            }
+
+            @Override
+            protected boolean mayProwlTo(Vec3 at) {
+                return !isBright(BlockPos.containing(at)); // never into the light
             }
         });
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.8));
@@ -321,6 +327,11 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
         }
 
         @Override
+        protected void uncrouch() {
+            crawler.stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "pounce_windup");
+        }
+
+        @Override
         protected void sprung() {
             crawler.playAction("leap");
             crawler.playSound(ModSounds.SEAM_CRAWLER_POUNCE.get(), 1.0F, 1.0F);
@@ -416,9 +427,11 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
      * Clinging to a wall above its target, it loosens its grip for {@code dropWarning} ticks, dust falling from under it,
      * then lets go and drops onto it (never into light).
      */
-    static final class DropOntoTargetGoal extends Goal {
+    static final class DropOntoTargetGoal extends Goal implements WindUp {
         private final SeamCrawler crawler;
         private int warn;
+        @Nullable
+        private LivingEntity aim;
 
         DropOntoTargetGoal(SeamCrawler crawler) {
             this.crawler = crawler;
@@ -430,7 +443,13 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
             LivingEntity t = crawler.getTarget();
             if (t == null || !t.isAlive() || crawler.dropCooldown > 0 || !crawler.isClimbing()) return false;
             double dx = t.getX() - crawler.getX(), dz = t.getZ() - crawler.getZ(), reach = EndOverhaulConfig.crawlerDropReach();
-            return t.getY() < crawler.getY() - 2 && dx * dx + dz * dz <= reach * reach && !crawler.isBright(t.blockPosition());
+            return t.getY() < crawler.getY() - 2 && dx * dx + dz * dz <= reach * reach && !crawler.isBright(t.blockPosition())
+                    && AttackTurns.claim(crawler, t, CrawlerCombatConfig.dropWarning() + 8);
+        }
+
+        @Override
+        public boolean windingUp() {
+            return warn > 0;
         }
 
         @Override
@@ -445,6 +464,7 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
 
         @Override
         public void start() {
+            aim = crawler.getTarget();
             warn = CrawlerCombatConfig.dropWarning();
             crawler.getNavigation().stop();
             if (warn <= 0) {
@@ -458,6 +478,10 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
 
         @Override
         public void stop() {
+            if (warn > 0) crawler.stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "drop_windup");
+            warn = 0;
+            if (aim != null) AttackTurns.release(crawler, aim);
+            aim = null;
             crawler.hanging = false;
             crawler.dropCooldown = Math.max(crawler.dropCooldown, 20);
         }

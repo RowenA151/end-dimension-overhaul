@@ -20,9 +20,12 @@ public final class AttackTurns {
         return LEVELS.computeIfAbsent(m.level(), l -> new Turns());
     }
 
-    /** Takes {@code m}'s turn on {@code target} for up to {@code hold} ticks; false if it must wait. */
-    public static boolean claim(Mob m, LivingEntity target, int hold) {
-        return of(m).claim(target.getUUID(), m.getId(), m.level().getGameTime(), hold, MobCombatConfig.attackers(m.level().getDifficulty()), MobCombatConfig.gap());
+    /** How long a turn may outlast its blow's tick before it runs out by itself. */
+    private static final int SLACK = 12;
+
+    /** Takes {@code m}'s turn on {@code target} for a blow that lands in {@code lands} ticks; false if it must wait. */
+    public static boolean claim(Mob m, LivingEntity target, int lands) {
+        return of(m).claim(target.getUUID(), m.getId(), m.level().getGameTime(), lands, lands + SLACK, MobCombatConfig.attackers(m.level().getDifficulty()), MobCombatConfig.gap());
     }
 
     /** Could {@code m} have a turn on {@code target} soon, or are all places taken? */

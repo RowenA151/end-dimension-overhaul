@@ -186,7 +186,7 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
         @Override
         public boolean canUse() {
             LivingEntity t = crawler.getTarget();
-            return crawler.canLash(t) && AttackTurns.claim(crawler, t, EndOverhaulConfig.chainboundLashWindup() + 10);
+            return crawler.canLash(t) && AttackTurns.claim(crawler, t, EndOverhaulConfig.chainboundLashWindup());
         }
 
         @Override

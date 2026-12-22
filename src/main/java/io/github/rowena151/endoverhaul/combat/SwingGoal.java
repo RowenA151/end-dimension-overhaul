@@ -37,10 +37,16 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
     private final long[] readyAt;
     private Phase phase = Phase.CLOSE;
     private int time, now;
+    /** The attack that led to the follow-up it makes now. */
+    private int opener;
     @Nullable
     private LivingEntity aim;
     private float heading;
     private int side = 1, sideFor;
+    /** It sidesteps now: its sideways push must be taken off when it stops. */
+    private boolean prowling;
+    /** The blow it recovers from missed: nothing it does cuts that short. */
+    private boolean stumbling;
 
     public SwingGoal(PathfinderMob mob, double speed, Swing... swings) {
         super(mob, speed, true);
@@ -53,6 +59,11 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
 
     /** Is it able to strike now (not sprawled, frozen, dazed)? Turning false breaks off a wind-up. */
     protected boolean maySwing() {
+        return true;
+    }
+
+    /** Would it go to {@code at} as it prowls? */
+    protected boolean mayProwlTo(Vec3 at) {
         return true;
     }
 
@@ -80,7 +91,7 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
 
     @Override
     public boolean isInterruptable() {
-        return !windingUp();
+        return !windingUp() && !(phase == Phase.RECOVER && stumbling && !mob.isInFluidType());
     }
 
     @Override
@@ -109,6 +120,7 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         phase = Phase.CLOSE;
         aim = null;
         super.stop();
+        endProwl(); // or it slides on sideways, over an edge if there is one
     }
 
     @Override
@@ -123,6 +135,7 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
                 hold();
                 if (--time <= 0) {
                     phase = Phase.CLOSE;
+                    stumbling = false;
                     mob.getNavigation().moveTo(t, speed);
                 }
             }
@@ -145,7 +158,7 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
             Blow b = s.blow().get();
             if (readyAt[i] - time <= 6) soon |= b.min() <= 0;
             if (readyAt[i] > time || gap < b.min() || gap > b.reach() || !may || !seen || rise(mob, t) > MobCombatConfig.rise()) continue;
-            if (!AttackTurns.claim(mob, t, b.windup() + s.lead() + 10)) continue;
+            if (!AttackTurns.claim(mob, t, b.windup() + s.lead())) continue;
             begin(i, t);
             return;
         }
@@ -155,6 +168,10 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         if (seen && (!open || !soon) && gap < ring + 1.5 && mob.onGround() && Math.abs(t.getY() - mob.getY()) < 2) {
             prowl(t, gap, ring);
             return;
+        }
+        if (prowling) { // straight in, at once
+            endProwl();
+            mob.getNavigation().moveTo(t, speed);
         }
         if (gap < 0.3 && seen && rise(mob, t) <= MobCombatConfig.rise()) { // close enough: it needn't shove
             mob.getNavigation().stop();
@@ -173,8 +190,23 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
             sideFor = 15 + mob.getRandom().nextInt(25);
             side = freeSide(t);
         }
+        prowling = true;
+        Vec3 in = t.position().subtract(mob.position()).multiply(1, 0, 1).normalize();
+        Vec3 on = mob.position().add(new Vec3(in.z, 0, -in.x).scale(side * 0.8));
+        if (!mayProwlTo(on) || !ground(mob, on)) { // an edge, or somewhere it shuns: the other way round
+            side = -side;
+            hold();
+            return;
+        }
         float ahead = gap > ring + 0.4 ? 0.7F : gap < ring - 0.4 ? -0.8F : 0;
         mob.getMoveControl().strafe(ahead, 0.5F * side);
+    }
+
+    private void endProwl() {
+        if (!prowling) return;
+        prowling = false;
+        mob.setXxa(0);
+        mob.setZza(0);
     }
 
     private int freeSide(LivingEntity t) {
@@ -195,6 +227,7 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
     // ---- the attack ----
 
     private void begin(int i, LivingEntity t) {
+        prowling = false;
         now = i;
         aim = t;
         Swing s = swings.get(i);
@@ -253,15 +286,19 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         }
         long at = mob.level().getGameTime();
         if (hit && s.then() >= 0 && fair(t) && gap(mob, t) <= swings.get(s.then()).blow().get().reach() + 1.0) {
-            readyAt[now] = at + b.cooldown();
-            AttackTurns.claim(mob, t, swings.get(s.then()).blow().get().windup() + swings.get(s.then()).lead() + 10);
-            begin(s.then(), t);
-            return;
+            Swing next = swings.get(s.then());
+            if (AttackTurns.claim(mob, t, next.blow().get().windup() + next.lead())) { // unless another's blow falls just then
+                opener = now;
+                begin(s.then(), t);
+                return;
+            }
         }
         AttackTurns.release(mob, t);
         phase = Phase.RECOVER;
         time = hit ? b.recover() : b.miss();
-        readyAt[now] = at + time + b.cooldown() + mob.getRandom().nextInt(6);
+        stumbling = !hit;
+        int first = s.followUp() ? opener : now; // a follow-up leaves the cooldown to the blow that led to it
+        readyAt[first] = at + time + swings.get(first).blow().get().cooldown() + mob.getRandom().nextInt(6);
         if (!hit && s.missClip() != null) clip(s.missClip());
         missedOrHit(hit);
     }

@@ -40,6 +40,9 @@ public abstract class LeapGoal extends Goal implements WindUp {
     /** Its wind-up begins: clip, sound, cooldown. */
     protected abstract void crouch();
 
+    /** Broken off before it sprang: drop the crouch pose. */
+    protected abstract void uncrouch();
+
     /** Up and away: clip and sound (its speed is set already). */
     protected abstract void sprung();
 
@@ -61,7 +64,7 @@ public abstract class LeapGoal extends Goal implements WindUp {
     @Override
     public boolean canUse() {
         LivingEntity t = mob.getTarget();
-        return canLeap(t) && AttackTurns.claim(mob, t, windup() + 20);
+        return canLeap(t) && AttackTurns.claim(mob, t, windup() + 8);
     }
 
     @Override
@@ -91,6 +94,7 @@ public abstract class LeapGoal extends Goal implements WindUp {
 
     @Override
     public void stop() {
+        if (!over && time > 0) uncrouch();
         if (aim != null) AttackTurns.release(mob, aim);
         aim = null;
         over = true;

@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.gametest;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.aberrant.Aberrant;
 import io.github.rowena151.endoverhaul.combat.AttackTurns;
+import io.github.rowena151.endoverhaul.combat.SwingGoal;
 import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.registry.ModAberrant;
@@ -101,6 +102,33 @@ public final class MobCombatGameTests {
         woundUp(h, ModAberrant.ABERRANT.get(), MobCombatConfig.ABERRANT_CLAW.get().windup() + 3, m -> {});
     }
 
+    private static SwingGoal swing(Mob m) {
+        return m.goalSelector.getAvailableGoals().stream().map(g -> g.getGoal()).filter(SwingGoal.class::isInstance).map(SwingGoal.class::cast).findFirst().orElseThrow();
+    }
+
+    /** A swipe that lands leads into the backhand, and both hurt (vanilla swallows a weaker blow within ten ticks). */
+    @GameTest(template = "empty27", batch = "mobfights", timeoutTicks = 300)
+    public static void aPeeledsBackhandHurtsToo(GameTestHelper h) {
+        room(h);
+        Object[] s = new Object[2];
+        List<Integer> hits = new ArrayList<>();
+        float[] health = {1000};
+        CaveGameTests.stepped(h, () -> true, () -> {
+            Pig pig = tank(h, 7.5, 7.5);
+            Mob c = spawn(h, ModPeeled.PEELED.get(), 5.7, 7.5);
+            c.setTarget(pig);
+            s[0] = pig;
+            s[1] = c;
+        }, t -> {
+            Pig pig = (Pig) s[0];
+            if (pig.getHealth() < health[0]) hits.add((int) (long) t);
+            health[0] = pig.getHealth();
+            h.assertTrue(hits.size() >= 2, "it was hurt at " + hits);
+            int apart = hits.get(1) - hits.get(0), due = MobCombatConfig.PEELED_LEFT.get().windup() + 3;
+            if (Math.abs(apart - due) > 2) h.fail("the second blow that hurt came " + apart + " ticks after the first, not " + due);
+        });
+    }
+
     @GameTest(template = "empty27", batch = "mobfights", timeoutTicks = 300)
     public static void theWindUpIsAWarningYouCanStepOutOf(GameTestHelper h) {
         room(h);
@@ -116,11 +144,11 @@ public final class MobCombatGameTests {
             Pig pig = (Pig) s[0];
             Mob c = (Mob) s[1];
             boolean up = WindUp.of(c);
+            if (swing(c).recovering()) n[1]++;
             if (up && ++n[0] == 8) pig.moveTo(h.absoluteVec(new Vec3(12.5, 1, 12.5))); // the step aside, late but in time
-            if (n[0] >= 8 && !up) n[1]++;
             h.assertTrue(n[0] >= 8, "it never wound up");
             h.assertTrue(pig.getHealth() == 1000, "it hit a pig that had stepped aside");
-            h.assertTrue(n[1] >= MobCombatConfig.PEELED_RIGHT.get().miss() / 2, "it didn't stagger");
+            h.assertTrue(n[1] >= MobCombatConfig.PEELED_RIGHT.get().miss() - 2, "it stood open for only " + n[1] + " ticks");
         });
     }
 
@@ -151,6 +179,8 @@ public final class MobCombatGameTests {
         boolean[] was = new boolean[6];
         java.util.Set<Integer> bit = new java.util.HashSet<>();
         long[] last = {-100, 100};
+        int[] hits = {0};
+        float[] health = {1000};
         CaveGameTests.stepped(h, () -> true, () -> {
             pig[0] = tank(h, 7.5, 7.5);
             for (int i = 0; i < 6; i++) {
@@ -160,6 +190,8 @@ public final class MobCombatGameTests {
                 pack.add(m);
             }
         }, t -> {
+            if (pig[0].getHealth() < health[0]) hits[0]++;
+            health[0] = pig[0].getHealth();
             int up = 0;
             for (int i = 0; i < 6; i++) {
                 Mob m = pack.get(i);
@@ -179,7 +211,7 @@ public final class MobCombatGameTests {
             if (last[1] < MobCombatConfig.gap()) h.fail("two attacks began " + last[1] + " ticks apart");
             h.assertTrue(t > 250, "still watching");
             h.assertTrue(bit.size() >= 3, "only " + bit.size() + " of 6 ever had a turn");
-            h.assertTrue(pig[0].getHealth() < 1000, "none of them landed a blow");
+            h.assertTrue(hits[0] >= 5, "only " + hits[0] + " blows hurt it");
         });
     }
 

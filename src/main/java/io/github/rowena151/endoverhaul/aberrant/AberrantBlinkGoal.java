@@ -32,7 +32,7 @@ public class AberrantBlinkGoal extends Goal {
         if (!AberrantConfig.blinkStrike() || !a.blinkReady() || !a.onGround()) return false;
         if (!AberrantRules.inBlinkRange(a.distanceTo(t), AberrantConfig.blinkMinRange(), AberrantConfig.blinkMaxRange())) return false;
         if (!a.getSensing().hasLineOfSight(t)) return false;
-        if (!AttackTurns.claim(a, t, AberrantConfig.blinkWindup() + 5)) return false;
+        if (!AttackTurns.claim(a, t, AberrantConfig.blinkWindup())) return false;
         if (a.beginBlink(t)) return true;
         AttackTurns.release(a, t);
         return false;

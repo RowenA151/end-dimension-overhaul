@@ -182,6 +182,11 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
         }
 
         @Override
+        protected void uncrouch() {
+            stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "leap_windup");
+        }
+
+        @Override
         protected void sprung() {
             leapAnim();
             playSound(sound("leap").get(), 1.0F, 1.0F);
@@ -463,6 +468,8 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
 
         @Override
         public void stop() {
+            if (gape > 0) stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "bite_windup");
+            if (prey != null) AttackTurns.release(ShelllessShulker.this, prey);
             gape = 0;
             prey = null;
         }
@@ -502,7 +509,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
             if (!biteable(t)) return;
             getLookControl().setLookAt(t, 30.0F, 30.0F);
             int windup = MobCombatConfig.SHELLLESS_BITE.get().windup() + 3;
-            if (cooldown <= 0 && isWithinMeleeAttackRange(t) && getSensing().hasLineOfSight(t) && AttackTurns.claim(ShelllessShulker.this, t, windup + 5)) {
+            if (cooldown <= 0 && isWithinMeleeAttackRange(t) && getSensing().hasLineOfSight(t) && AttackTurns.claim(ShelllessShulker.this, t, windup)) {
                 prey = t;
                 gape = windup;
                 play("bite_windup");

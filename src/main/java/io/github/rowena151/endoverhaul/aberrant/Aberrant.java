@@ -133,7 +133,7 @@ public class Aberrant extends EnderMan {
         protected void clip(String name) {
             byte c = clawOf(name);
             entityData.set(DATA_CLAW, c);
-            clawRest = c == CLAW_RIGHT || c == CLAW_LEFT ? 10 : c == CLAW_MISS ? MobCombatConfig.ABERRANT_CLAW.get().miss() : 40;
+            clawRest = c == CLAW_RIGHT || c == CLAW_LEFT ? 10 : c == CLAW_MISS ? MobCombatConfig.ABERRANT_CLAW.get().miss() : MobCombatConfig.MOST_WINDUP + 5;
         }
 
         @Override

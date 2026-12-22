@@ -8,34 +8,49 @@ import java.util.UUID;
 
 /**
  * Who may attack whom now, so a group takes turns instead of all biting at once: each target has a few places, an
- * attacker holds one from its wind-up to its blow, and two attacks on the same target never start closer than a gap.
+ * attacker holds one from its wind-up to its blow, and two attacks on the same target neither start nor land closer than
+ * a gap (a blow that lands within ten ticks of another as strong does nothing at all, so it would only look like a hit).
  * A place runs out by itself, so an attacker that dies or unloads never blocks it for long. Pure logic, one per level.
  */
 public final class Turns {
     private record Place(int attacker, long until) {}
 
+    private record Landing(int attacker, long at) {}
+
     private static final class Queue {
         final List<Place> places = new ArrayList<>(3);
+        final List<Landing> landings = new ArrayList<>(3);
         long nextStart = Long.MIN_VALUE;
 
         void drop(int attacker, long now) {
             places.removeIf(p -> p.attacker == attacker || p.until <= now);
+        }
+
+        /** Would a blow of {@code attacker} at {@code at} fall within {@code gap} ticks of someone else's? */
+        boolean clash(int attacker, long at, int gap) {
+            for (Landing l : landings) if (l.attacker != attacker && Math.abs(l.at - at) < gap) return true;
+            return false;
         }
     }
 
     private final Map<UUID, Queue> queues = new HashMap<>();
 
     /**
-     * Takes a place on {@code target} until {@code now + hold}, if fewer than {@code most} others hold one and the last
-     * attack on it began at least {@code gap} ticks ago. An attacker that already holds one keeps it for longer.
+     * Takes a place on {@code target} until {@code now + hold}, for a blow that lands at {@code now + lands}, if fewer than
+     * {@code most} others hold one, the last attack on it began at least {@code gap} ticks ago and no other's blow lands
+     * within {@code gap} ticks of this one. An attacker that already holds a place needs only the last.
      */
-    public boolean claim(UUID target, int attacker, long now, int hold, int most, int gap) {
+    public boolean claim(UUID target, int attacker, long now, int lands, int hold, int most, int gap) {
         if (queues.size() > 64) prune(now);
         Queue q = queues.computeIfAbsent(target, k -> new Queue());
         boolean holds = holds(q, attacker, now);
+        q.landings.removeIf(l -> l.at <= now - gap);
+        if (q.clash(attacker, now + lands, gap)) return false;
         q.drop(attacker, now);
         if (!holds && (q.places.size() >= most || now < q.nextStart)) return false;
         q.places.add(new Place(attacker, now + hold));
+        q.landings.removeIf(l -> l.attacker == attacker && l.at > now);
+        q.landings.add(new Landing(attacker, now + lands));
         if (!holds) q.nextStart = now + gap;
         return true;
     }
@@ -54,10 +69,12 @@ public final class Turns {
         return n;
     }
 
-    /** Gives its place on {@code target} back. */
+    /** Gives its place on {@code target} back: its blow has landed, or never will. */
     public void release(UUID target, int attacker, long now) {
         Queue q = queues.get(target);
-        if (q != null) q.drop(attacker, now);
+        if (q == null) return;
+        q.drop(attacker, now);
+        q.landings.replaceAll(l -> l.attacker == attacker && l.at > now ? new Landing(attacker, now) : l);
     }
 
     private static boolean holds(Queue q, int attacker, long now) {

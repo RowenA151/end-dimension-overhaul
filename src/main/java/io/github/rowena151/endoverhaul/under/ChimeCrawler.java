@@ -146,7 +146,7 @@ public class ChimeCrawler extends SeamCrawler {
             double reach = CrawlerCombatConfig.burstTrigger();
             return reach > 0 && crawler.burstCooldown <= 0 && crawler.hushed <= 0 && !crawler.isHatchling() && crawler.onGround() && fair(t)
                     && crawler.distanceToSqr(t) <= reach * reach && crawler.hasLineOfSight(t)
-                    && AttackTurns.claim(crawler, t, CrawlerCombatConfig.burstWindup() + 5);
+                    && AttackTurns.claim(crawler, t, CrawlerCombatConfig.burstWindup());
         }
 
         @Override

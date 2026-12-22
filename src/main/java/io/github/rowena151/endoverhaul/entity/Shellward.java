@@ -318,7 +318,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
             if (!isAwake() || t == null || !t.isAlive() || glareCooldown > 0 || !validTarget(t)) return false;
             double d = distanceTo(t);
             return d > EndOverhaulConfig.shellwardGlareMin() && d <= EndOverhaulConfig.shellwardGlareRange() && hasLineOfSight(t)
-                    && AttackTurns.claim(Shellward.this, t, EndOverhaulConfig.shellwardGlareWindup() + 10); // one after another, not all at once
+                    && AttackTurns.claim(Shellward.this, t, EndOverhaulConfig.shellwardGlareWindup()); // one after another, not all at once
         }
 
         @Override
