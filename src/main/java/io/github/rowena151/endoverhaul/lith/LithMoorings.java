@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.lith;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.registry.ModLith;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,12 +13,14 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BellBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -31,6 +34,8 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  * Lith Moorings: a vanilla Lodestone with Worn End Stone on its four sides. A Lodestone Compass linked to one, used
  * on a docked Lith, moves the lane's far end to that Mooring; a redstone signal on the Lodestone holds the Lith there
  * while it is docked; a bell rung near one calls its Lith; a comparator on the frame reads whether it is docked.
+ * They work in every dimension. Dragon's Breath poured on one grows a Lith between it and the nearest free Mooring
+ * ({@link #wake}), so a ferry can be had anywhere, over a lake or a ravine as over the void.
  * Moorings are kept in LithLanes (with who built them), so a lane can be pointed at one in unloaded chunks.
  */
 public final class LithMoorings {
@@ -70,7 +75,7 @@ public final class LithMoorings {
     // ---- building and breaking ----
 
     public static void onPlace(BlockEvent.EntityPlaceEvent e) {
-        if (!(e.getLevel() instanceof ServerLevel end) || end.dimension() != Level.END) return;
+        if (!(e.getLevel() instanceof ServerLevel end)) return;
         BlockPos p = e.getPos();
         UUID owner = e.getEntity() instanceof Player pl ? pl.getUUID() : null;
         List<BlockPos> candidates = new ArrayList<>();
@@ -81,7 +86,7 @@ public final class LithMoorings {
     }
 
     public static void onBreak(BlockEvent.BreakEvent e) {
-        if (e.isCanceled() || !(e.getLevel() instanceof ServerLevel end) || end.dimension() != Level.END) return;
+        if (e.isCanceled() || !(e.getLevel() instanceof ServerLevel end)) return;
         BlockPos p = e.getPos();
         LithLanes lanes = LithLanes.get(end);
         if (e.getState().is(Blocks.LODESTONE)) lanes.removeMooring(p);
@@ -90,7 +95,7 @@ public final class LithMoorings {
 
     // ---- retargeting with a Lodestone Compass ----
 
-    /** A compass linked to a Lodestone in the End, or null. */
+    /** A compass linked to a Lodestone in this dimension, or null. */
     @Nullable
     public static BlockPos compassTarget(ItemStack stack, Level level) {
         var tracker = stack.get(DataComponents.LODESTONE_TRACKER);
@@ -140,7 +145,7 @@ public final class LithMoorings {
                 || Math.abs(kept.y - dockAt.y) > EndOverhaulConfig.lithMaxClimb()) return say(player, "bad_gap");
         for (LithLanes.Lane other : lanes.near(dockAt.x, dockAt.z, 16))
             if (other != lane && (other.a.distanceTo(dockAt) < 8 || other.b.distanceTo(dockAt) < 8)) return say(player, "taken");
-        if (!LithManager.clear(end, keepA ? kept : dockAt, keepA ? dockAt : kept, height, false, true)) return say(player, "blocked");
+        if (!clearWay(end, keepA ? kept : dockAt, keepA ? dockAt : kept, height)) return say(player, "blocked");
         if (keepA) {
             lane.b = dockAt;
             lane.mooringB = m.asLong();
@@ -171,14 +176,158 @@ public final class LithMoorings {
         dx /= len;
         dz /= len;
         int top = m.getY() + 1;
+        boolean void_ = end.dimension() == Level.END;
         for (int i = 1; i <= 48; i++) {
             int x = Mth.floor(m.getX() + 0.5 + dx * i), z = Mth.floor(m.getZ() + 0.5 + dz * i);
             end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
+            if (!void_) {
+                int g = ground(end, x, z, top - 1, top - Mth.ceil(height) - 1);
+                boolean step = solid(end, x, top, z), over = solid(end, x, top + 1, z) || solid(end, x, top + 2, z);
+                if (step) { // a step up is still the shore; a wall, a tree or a hedge just stands on it
+                    BlockState s = end.getBlockState(new BlockPos(x, top, z));
+                    if (!over && !s.is(BlockTags.LEAVES) && !s.is(BlockTags.LOGS)) top++;
+                    continue;
+                }
+                if (g == OPEN && over) continue;
+                if (g == OPEN) return new Vec3(m.getX() + 0.5 + dx * (i + 2.5), top - height, m.getZ() + 0.5 + dz * (i + 2.5));
+                // Down a slope with it, but not under the water: it keeps to the height of the shore.
+                if (end.getFluidState(new BlockPos(x, g, z)).isEmpty()) top = g;
+                continue;
+            }
             int h = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.WORLD_SURFACE, x, z);
             if (h < LAND) return new Vec3(m.getX() + 0.5 + dx * (i + 2.5), top - height, m.getZ() + 0.5 + dz * (i + 2.5));
             top = h;
         }
         return null;
+    }
+
+    private static final int OPEN = Integer.MIN_VALUE;
+
+    /** The height of the first ground in the column from {@code from} down to {@code to}; OPEN if a Lith would fit there (water is no hindrance). */
+    private static int ground(ServerLevel level, int x, int z, int from, int to) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, 0, z);
+        for (int y = from; y >= to; y--)
+            if (!level.getBlockState(p.setY(y)).getCollisionShape(level, p).isEmpty()) return y + 1;
+        return OPEN;
+    }
+
+    private static boolean solid(ServerLevel level, int x, int y, int z) {
+        return ground(level, x, z, y, y) != OPEN;
+    }
+
+    /** Whether nothing solid stands in the way of a Lith (and of who sits on it) from dock to dock, away from the shores. */
+    private static boolean clearAnywhere(ServerLevel level, Vec3 a, Vec3 b, double height) {
+        double len = a.distanceTo(b);
+        Vec3 dir = b.subtract(a).normalize(), side = new Vec3(-dir.z, 0, dir.x).normalize();
+        double ends = Math.min(4.5, len / 2);
+        for (double s = ends; s <= len - ends; s += 1.0) {
+            Vec3 p = a.add(dir.scale(s));
+            for (int k = -3; k <= 3; k++) {
+                int x = Mth.floor(p.x + side.x * k), z = Mth.floor(p.z + side.z * k);
+                level.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
+                if (ground(level, x, z, Mth.floor(p.y + height) + 1, Mth.floor(p.y)) != OPEN) return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean clearWay(ServerLevel level, Vec3 a, Vec3 b, double height) {
+        return level.dimension() == Level.END ? LithManager.clear(level, a, b, height, false, true) : clearAnywhere(level, a, b, height);
+    }
+
+    // ---- growing one ----
+
+    /** Dragon's Breath poured on a Mooring (its Lodestone or its frame). */
+    public static void onUse(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
+        ItemStack held = e.getItemStack();
+        if (!held.is(net.minecraft.world.item.Items.DRAGON_BREATH) || !MobUsesConfig.mooringsGrowLiths()) return;
+        Level level = e.getLevel();
+        BlockPos m = isMooring(level, e.getPos()) ? e.getPos() : level.getBlockState(e.getPos()).is(ModLith.WORN_END_STONE.get())
+                ? lodestonesBeside(level, e.getPos()).stream().findFirst().orElse(null) : null;
+        if (m == null) return;
+        e.setCanceled(true);
+        e.setCancellationResult(net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide));
+        if (!(level instanceof ServerLevel sl) || !"woken".equals(wake(sl, m, e.getEntity()))) return;
+        Player p = e.getEntity();
+        if (!p.getAbilities().instabuild) p.setItemInHand(e.getHand(), net.minecraft.world.item.ItemUtils.createFilledResult(held, p, new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE)));
+        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, m.getX() + 0.5, m.getY() + 1.1, m.getZ() + 0.5, 40, 0.8, 0.15, 0.8, 0.02);
+        sl.playSound(null, m, io.github.rowena151.endoverhaul.registry.ModSounds.LITH_UNDOCK.get(), net.minecraft.sounds.SoundSource.BLOCKS, 1.5F, 1.3F);
+    }
+
+    /**
+     * Grows a small Lith at the Mooring {@code m}, on a lane to the nearest other Mooring nobody's Lith docks at that it
+     * can reach. One whose Lith is gone gets it back at once. Returns "woken", or why not (a message key).
+     */
+    public static String wake(ServerLevel level, BlockPos m, Player player) {
+        LithLanes lanes = LithLanes.get(level);
+        long now = level.getGameTime(), key = m.asLong();
+        boolean guarded = EndOverhaulConfig.serverPreset() == EndOverhaulConfig.Preset.PUBLIC;
+        UUID mine = lanes.mooringOwner(m);
+        if (guarded && mine != null && !mine.equals(player.getUUID())) return say(player, "not_yours");
+        for (LithLanes.Lane l : List.copyOf(lanes.all())) {
+            if (l.mooringA != key && l.mooringB != key) continue;
+            if (l.alive()) return say(player, "taken");
+            if (l.entity != null && level.getEntity(l.entity) instanceof Lith gone && !gone.isRemoved()) return say(player, "dying"); // still crumbling
+            if (l.grown && (l.mooringA == 0 || l.mooringB == 0)) { // its other Mooring is gone, and it with that
+                lanes.removeLane(l.id);
+                continue;
+            }
+            l.regrowAt = 0;
+            l.bornAt = now;
+            l.held = now - (l.mooringA == key ? 0 : LithPath.clockFor(l.length(), EndOverhaulConfig.lithSpeed(), EndOverhaulConfig.lithPause(), 1, true));
+            lanes.changed();
+            return say(player, "woken");
+        }
+        Long last = LAST_TRY.get(player.getUUID()); // it loads the chunks on the way
+        if (last != null && now - last < 20) return "cooldown";
+        LAST_TRY.put(player.getUUID(), now);
+        lanes.addMooring(m, player.getUUID());
+        double height = ModLith.LITH.get().getDimensions().height();
+        int reach = EndOverhaulConfig.lithMaxGap() + 16;
+        String why = "alone";
+        int tried = 0;
+        for (BlockPos o : lanes.freeMoorings(m, reach + 96)) {
+            if (++tried > 4) break;
+            level.getChunk(o.getX() >> 4, o.getZ() >> 4, ChunkStatus.FULL, true);
+            if (!isMooring(level, o)) {
+                lanes.removeMooring(o);
+                continue;
+            }
+            UUID owner = lanes.mooringOwner(o);
+            if (guarded && owner != null && !owner.equals(player.getUUID())) {
+                why = "not_yours";
+                continue;
+            }
+            Vec3 a = dockBeside(level, m, Vec3.atCenterOf(o), height), b = dockBeside(level, o, Vec3.atCenterOf(m), height);
+            if (a == null || b == null) {
+                why = "no_shore";
+                continue;
+            }
+            double gap = a.distanceTo(b);
+            // Docks that passed each other: the open ground between the two is no wider than a Lith.
+            Vec3 way = Vec3.atCenterOf(o).subtract(Vec3.atCenterOf(m)).multiply(1, 0, 1);
+            if (gap < 8 || gap > reach || b.subtract(a).multiply(1, 0, 1).dot(way) <= 0 || Math.abs(a.y - b.y) > EndOverhaulConfig.lithMaxClimb()) {
+                why = "bad_gap";
+                continue;
+            }
+            if (lanes.near(a.x, a.z, 16).stream().anyMatch(l -> l.a.distanceTo(a) < 8 || l.b.distanceTo(a) < 8)
+                    || lanes.near(b.x, b.z, 16).stream().anyMatch(l -> l.a.distanceTo(b) < 8 || l.b.distanceTo(b) < 8)) {
+                why = "taken";
+                continue;
+            }
+            if (!clearWay(level, a, b, height)) {
+                why = "blocked";
+                continue;
+            }
+            LithLanes.Lane lane = lanes.add(a, b, LithVariant.of(level.getBlockState(m.below())), (float) EndOverhaulConfig.lithHealth(), now);
+            lane.placed = lane.grown = true;
+            lane.mooringA = key;
+            lane.mooringB = o.asLong();
+            lane.held = now; // at the start of its wait here
+            lanes.changed();
+            return say(player, "woken");
+        }
+        return say(player, why);
     }
 
     // ---- holds, calls and comparators, every tick ----
@@ -187,7 +336,7 @@ public final class LithMoorings {
     private static final java.util.Map<UUID, Long> LAST_TRY = new java.util.WeakHashMap<>();
 
     public static void onLevelTick(LevelTickEvent.Post e) {
-        if (!(e.getLevel() instanceof ServerLevel end) || end.dimension() != Level.END) return;
+        if (!(e.getLevel() instanceof ServerLevel end)) return;
         tickLanes(end);
     }
 
@@ -239,7 +388,7 @@ public final class LithMoorings {
 
     /** A bell rung within 8 blocks of a Mooring calls the Lith whose lane ends there. */
     public static void onGameEvent(VanillaGameEvent e) {
-        if (!(e.getLevel() instanceof ServerLevel end) || end.dimension() != Level.END) return;
+        if (!(e.getLevel() instanceof ServerLevel end)) return;
         if (!e.getVanillaEvent().is(GameEvent.BLOCK_CHANGE)) return;
         BlockPos at = BlockPos.containing(e.getEventPosition());
         if (!(end.getBlockState(at).getBlock() instanceof BellBlock)) return;

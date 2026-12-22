@@ -815,13 +815,28 @@ final class JadeLines {
         }
     }
 
+    /** A tuned Chime Crawler: that it is somebody's, and what it does. */
+    enum ChimeCrawlerInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.under.ChimeCrawler c && c.isTuned()) grey(t, "chime_crawler.tuned");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("chime_crawler");
+        }
+    }
+
     /** A Wyrm Shadow (audit 2 ticket E): where it comes from and what keeps it off. */
     enum WyrmShadowInfo implements IEntityComponentProvider {
         INSTANCE;
 
         @Override
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
-            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.entity.WyrmShadow) grey(t, "wyrm_shadow.cast");
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.entity.WyrmShadow s) grey(t, s.isGuard() ? "wyrm_shadow.guard" : "wyrm_shadow.cast");
         }
 
         @Override

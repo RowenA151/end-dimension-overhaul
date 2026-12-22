@@ -132,7 +132,7 @@ public class ChimeNestBlock extends Block {
     public static ChimeCrawler hatch(ServerLevel level, BlockPos pos, boolean bred) {
         if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return null;
         int r = UnderConfig.nestRange();
-        if (level.getEntitiesOfClass(ChimeCrawler.class, new AABB(pos).inflate(r), Entity::isAlive).size() >= UnderConfig.nestCap()) return null;
+        if (level.getEntitiesOfClass(ChimeCrawler.class, new AABB(pos).inflate(r), c -> c.isAlive() && !c.isTuned()).size() >= UnderConfig.nestCap()) return null;
         BlockPos exit = null;
         for (Direction d : Direction.values()) {
             BlockPos q = pos.relative(d);

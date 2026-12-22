@@ -24,6 +24,18 @@ public enum LithVariant {
     /** Craters, obsidian scars and sheared edges (deep Wastes). */
     POCKED;
 
+    /** What one grown at a Mooring takes on, from the block under its Lodestone. */
+    public static LithVariant of(net.minecraft.world.level.block.state.BlockState under) {
+        if (under.is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK)) return SHELF;
+        if (under.is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN)) return POOLED;
+        if (under.is(net.minecraft.world.level.block.Blocks.OBSIDIAN)) return POCKED;
+        if (under.is(net.minecraft.world.level.block.Blocks.PURPUR_BLOCK)) return RUIN;
+        if (under.is(net.minecraft.world.level.block.Blocks.END_STONE_BRICKS)) return CARVED;
+        if (under.is(io.github.rowena151.endoverhaul.registry.ModWorldgen.TENDRIL_MAT.get())) return KELP;
+        if (under.is(io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_WOOD.get())) return GROVE;
+        return BARE;
+    }
+
     public String id() {
         return name().toLowerCase(Locale.ROOT);
     }

@@ -89,6 +89,10 @@ public final class AmethystHush {
         int n = 0;
         double r2 = (double) range * range + 1;
         for (ChimeCrawler c : level.getEntitiesOfClass(ChimeCrawler.class, new AABB(pos).inflate(range), c -> c.isAlive() && c.distanceToSqr(pos.getCenter()) <= r2)) {
+            if (c.isTuned()) {
+                c.comeTo(pos);
+                continue;
+            }
             c.hush(UnderConfig.hushTicks());
             n++;
         }
