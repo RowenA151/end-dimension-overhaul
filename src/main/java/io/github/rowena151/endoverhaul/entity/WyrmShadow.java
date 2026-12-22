@@ -154,6 +154,11 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
 
     @Override
     public boolean doHurtTarget(Entity target) {
+        if (flare > 0) { // brushed against as it hangs there: no bite out of a warning; vanilla breaks the swoop off
+            flare = 0;
+            stopTriggeredAnim(Anims.ACTION, "flare");
+            return false;
+        }
         boolean hit = super.doHurtTarget(target);
         if (hit && !level().isClientSide) triggerAnim(Anims.ACTION, "bite");
         if (target instanceof net.minecraft.world.entity.LivingEntity t) AttackTurns.release(this, t);

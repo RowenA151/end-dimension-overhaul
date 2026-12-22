@@ -246,7 +246,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         private enum Phase { CIRCLE, REAR, DIVE, CLIMB, REEL }
 
         private Phase phase = Phase.CIRCLE;
-        private int time, side = 1;
+        private int time, side = 1, turned;
         private net.minecraft.world.entity.LivingEntity aim;
         /** Where the dive goes, and the way there (unit). */
         private Vec3 spot = Vec3.ZERO, way = Vec3.ZERO;
@@ -329,7 +329,11 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             else {
                 Vec3 out = flat < 0.1 ? new Vec3(1, 0, 0) : new Vec3(off.x / flat, 0, off.z / flat), round = new Vec3(-out.z * side, 0, out.x * side);
                 to = round.add(out.scale((r - flat) * 0.4)).add(0, (FlyerCombatConfig.circleHeight() - off.y) * 0.3, 0);
-                if (horizontalCollision) side = -side;
+                if (turned > 0) turned--;
+                else if (horizontalCollision) { // the other way round, and time to get clear of the wall
+                    side = -side;
+                    turned = 20;
+                }
             }
             fly(to.normalize().scale(FlyerCombatConfig.circleSpeed()), 0.15);
             if (time > 0) time--;

@@ -416,7 +416,9 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
             playSound(ModSounds.TEAR_CUBE_SLAM.get(), 1.2F, 1.0F);
             if (level() instanceof ServerLevel sl) {
                 double r = markRadius();
-                sl.sendParticles(ParticleTypes.PORTAL, getX(), getY() + 0.2, getZ(), 20 * getSize(), r / 2, 0.1, r / 2, 0.4);
+                // tears thrown up all round: their own light shows in the End's dark
+                sl.sendParticles(ParticleTypes.GLOW, getX(), getY() + 0.2, getZ(), 6 * getSize(), r / 2, 0.1, r / 2, 0.2);
+                sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, getBlockStateOn()), getX(), getY() + 0.1, getZ(), 12 * getSize(), r / 2, 0.1, r / 2, 0.15);
                 for (LivingEntity t : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(FlyerCombatConfig.slamReach(), 0.5, FlyerCombatConfig.slamReach()),
                         t -> t == getTarget() || t instanceof Player)) {
                     if (!canAttack(t) || SwingGoal.gap(TearCube.this, t) > FlyerCombatConfig.slamReach() || !hasLineOfSight(t)) continue;

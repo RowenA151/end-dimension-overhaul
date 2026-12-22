@@ -160,6 +160,25 @@ public final class FlyerCombatGameTests {
         });
     }
 
+    @GameTest(template = "empty27", batch = "flyerfights", timeoutTicks = 200)
+    public static void aWyrmShadowDoesNotBiteAsItHangsThere(GameTestHelper h) {
+        boolean[] tried = {false};
+        fight(h, prey -> {
+            WyrmShadow s = put(h, ModWyrms.WYRM_SHADOW.get(), MID + 0.5, 6, MID - 6);
+            s.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 9999)); // the test world has a sun
+            s.setTarget(prey);
+            return s;
+        }, (m, prey, t) -> {
+            WyrmShadow s = (WyrmShadow) m;
+            if (!tried[0] && s.isFlaring()) {
+                tried[0] = true;
+                if (s.doHurtTarget(prey) || prey.getHealth() < 1000) stop("it bit out of its warning");
+                if (s.isFlaring()) stop("it still hangs there after breaking off");
+            }
+            h.assertTrue(tried[0], "it never flared");
+        });
+    }
+
     @GameTest(template = "empty27", batch = "flyerfights", timeoutTicks = 300)
     public static void aBigTearCubeSlamsWhereYouStand(GameTestHelper h) {
         int[] wound = {0};
