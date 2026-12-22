@@ -95,6 +95,7 @@
     "GroveParticleLifeMixin",
     "CryingObsidianLifeMixin",
     "LevelRendererSkyCullMixin",
+    "SodiumSkyCullMixin",
     "LevelRendererRiderMixin"
   ]
 }
