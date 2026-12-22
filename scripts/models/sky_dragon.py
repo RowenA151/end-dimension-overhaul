@@ -14,7 +14,7 @@ Usage (repo root): python3 scripts/models/sky_dragon.py && python3 scripts/model
 from detail_kit import eye, flat
 from dragon_rig import hide, horn, horny, mirror, ray, scutes, skin
 from mobgen import Model
-from wild_dragon import seg_box
+from dragon_rig import seg_box
 
 M = "sky_dragon"
 

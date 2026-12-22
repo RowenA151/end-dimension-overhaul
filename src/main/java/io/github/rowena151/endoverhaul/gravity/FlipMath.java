@@ -39,6 +39,14 @@ public final class FlipMath {
     }
 
     /**
+     * How fast a beam on its side carries someone with {@code left} blocks of it still to go: {@code top} blocks a tick, and
+     * over the last few blocks slower and slower, down to a drift, so they drop where it ends.
+     */
+    public static double push(double left, double top) {
+        return Math.min(top, 0.08 + 0.12 * Math.max(0, left));
+    }
+
+    /**
      * One tick of an Elytra glide while gravity pulls up with {@code pull} (over 0): vanilla's glide turned upside down, so
      * looking up is the dive that gathers speed and looking down spends it to sink. (vx, vy, vz) is the speed so far and
      * (lx, ly, lz) the unit way the glider looks. The field itself never lifts faster than {@code cap} blocks a tick (0: no

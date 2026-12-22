@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.gametest;
 
+import io.github.rowena151.endoverhaul.wick.WickGlowBlock;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.WickConfig;
 import io.github.rowena151.endoverhaul.domain.DomainRegistry;
@@ -164,10 +165,12 @@ public final class WickGameTests {
         var hunter = h.spawn(EntityType.HUSK, new BlockPos(9, 12, 6));
         pig.setNoAi(true);
         hunter.setNoAi(true);
-        hunter.setTarget(pig);
         var reg = DomainRegistry.get(l.getServer());
-        h.runAfterDelay(12, () -> {
+        h.runAfterDelay(12, () -> hunter.setTarget(pig)); // by then it shines
+        h.runAfterDelay(24, () -> {
             h.assertTrue(w.isCowering() && !w.isOpen(), "a hunting husk three blocks off does not trouble it, or its cage is open");
+            int lit = l.getBlockStates(w.getBoundingBox().inflate(1)).filter(b -> b.is(ModCityFolk.WICK_GLOW.get())).mapToInt(b -> b.getValue(WickGlowBlock.LEVEL)).max().orElse(0);
+            h.assertTrue(lit <= WickConfig.cowerLight(), "folded up over its lamp it still gives a light of " + lit);
             hunter.discard();
             reg.restore(key, new DomainRegistry.Entry(DomainState.SLAIN, now, now));
         });

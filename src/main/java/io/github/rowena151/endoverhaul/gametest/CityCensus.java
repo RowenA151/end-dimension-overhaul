@@ -81,9 +81,21 @@ final class CityCensus {
         EndOverhaul.LOGGER.info("SMOKE city census (seed {}):{}", seed, line);
         EndOverhaul.LOGGER.info("SMOKE city census: {} per 1000x1000 blocks in domains ({} of {} regions), {} outside ({} of {})",
                 String.format(java.util.Locale.ROOT, "%.2f", inPer), inStood, inTried, String.format(java.util.Locale.ROOT, "%.2f", outPer), outStood, outTried);
+        int ships = 0, toShip = 0, up = 0;
+        for (StructureStart c : inside) {
+            for (var p : c.getPieces()) {
+                if (p instanceof io.github.rowena151.endoverhaul.city.CityLiftPiece lift) {
+                    if (lift.toShip()) toShip++;
+                    else up++;
+                    EndOverhaul.LOGGER.info("SMOKE city lift {} at {}, {} to {}", lift.toShip() ? "to the ship" : "up the tower", lift.foot().toShortString(), lift.way(), lift.end());
+                } else if (p.createTag(net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext.fromLevel(end)).getString("Template").equals("ship")) ships++;
+            }
+        }
+        EndOverhaul.LOGGER.info("SMOKE city census: of {} domain cities {} have a ship; {} have a lift out to it, {} one up the altar's tower", inside.size(), ships, toShip, up);
         Map<String, Integer> clashes = clashes(end, sets, inside, spread);
         EndOverhaul.LOGGER.info("SMOKE city census: {} domain cities looked over, standing in another structure: {}", inside.size(), clashes);
         if (inPer < 0.5 || inPer < 1.5 * outPer) throw new IllegalStateException(String.format(java.util.Locale.ROOT, "End Cities per 1000x1000 blocks: %.2f in domains, %.2f outside", inPer, outPer));
+        if (up == 0 || toShip == 0) throw new IllegalStateException("no city has a gravity lift " + (up == 0 ? "up its tower" : "to its ship"));
         if (!clashes.isEmpty()) throw new IllegalStateException("End Cities stand in other structures: " + clashes);
     }
 

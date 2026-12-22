@@ -1,4 +1,4 @@
-"""Shared by the dragons' build scripts (sky_dragon.py, young_dragon.py, wild_dragon.py): horns built as chains of
+"""Shared by the dragons' build scripts (sky_dragon.py, young_dragon.py): horns built as chains of
 segments, and painted skins that take a palette. Every dragon keeps the Eyrie Dragon's bone names, so its clips and life
 layer hold; the pivots and shapes are each dragon's own.
 
@@ -8,6 +8,17 @@ Geo pixels, front toward -z, +x the creature's left. A cube growing back from it
 import math
 
 from mobgen import Material
+
+
+def seg_box(bone, a, b, size, mat, **kw):
+    """A box from point a to point b (in the y-z plane, as along the neck), its length along the segment."""
+    cy, cz = (a[1] + b[1]) / 2, (a[2] + b[2]) / 2
+    dy, dz = b[1] - a[1], b[2] - a[2]
+    ang = math.degrees(math.atan2(dy, -dz))  # + when b is above a: the box tips nose-up
+    L = math.hypot(dy, dz)
+    w, h, extra = size
+    o = [-w / 2, cy - h / 2, cz - (L + extra) / 2]
+    return bone.cube(o, [w, h, L + extra], mat, rotation=[-ang, 0, 0], pivot=[0, cy, cz], **kw)
 
 
 def ray(bone, root, length, w, mat, pitch=0.0, yaw=0.0, sx=1, h=None):

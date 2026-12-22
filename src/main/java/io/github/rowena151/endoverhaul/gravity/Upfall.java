@@ -55,7 +55,7 @@ public final class Upfall {
     public static final String CRYSTAL = "endoverhaul.gravityCrystal";
 
     /** One crystal's field near an entity, as last looked up. */
-    private record Field(BlockPos pos, Direction way, double radius, double length, double behind) {
+    private record Field(BlockPos pos, Direction way, double radius, double length, double behind, boolean pushes) {
         /** Whether {@code at} lies in the field grown by {@code reach} blocks every way. */
         boolean by(Vec3 at, double reach) {
             return FlipMath.inField(at.x - pos.getX() - 0.5, at.y - pos.getY() - 0.5, at.z - pos.getZ() - 0.5,
@@ -71,6 +71,8 @@ public final class Upfall {
     /** What is known of an entity that may flip (server thread only). */
     private static final class State {
         boolean flipped;
+        /** Whether a beam on its side carries it ({@link Push}). */
+        boolean pushed;
         /** The fields that may reach it soon, and where, when and at which {@link #changes} they were looked up. */
         List<Field> near = List.of();
         Vec3 lookedAt;
@@ -142,7 +144,7 @@ public final class Upfall {
         Direction way = s.getValue(UpfallClusterBlock.FACING);
         // rolling ground: a grown crystal on a ceiling still holds those walking the ceiling where it rises behind the crystal
         double behind = way == Direction.DOWN && s.getValue(UpfallClusterBlock.NATURAL) ? GravityConfig.ceilingReach() : 0;
-        return new Field(p.immutable(), way, sz[0], sz[1], behind);
+        return new Field(p.immutable(), way, sz[0], sz[1], behind, Push.pushes(s));
     }
 
     /** Whether the field of the cluster at {@code p} holds the point {@code at}. */
@@ -152,7 +154,7 @@ public final class Upfall {
 
     /** Whether any working Upfall field holds {@code at}. */
     public static boolean inField(ServerLevel level, Vec3 at) {
-        for (Field f : look(level, at, 0)) if (f.holds(at, false)) return true;
+        for (Field f : look(level, at, 0)) if (!f.pushes() && f.holds(at, false)) return true;
         return false;
     }
 
@@ -182,6 +184,7 @@ public final class Upfall {
         }
         boolean roof = false, asked = false;
         for (Field f : st.near) {
+            if (f.pushes()) continue;
             if (f.holds(at, false)) return true;
             if (!st.flipped || !f.holds(at, true)) continue;
             // behind the crystal: only someone already walking the ceiling, so nobody on the island's top is ever caught
@@ -194,6 +197,21 @@ public final class Upfall {
         return false;
     }
 
+    /** Whether a beam on its side carries {@code p} now; its client is told of the one it is near. */
+    private static boolean pushed(net.minecraft.server.level.ServerPlayer p, State st) {
+        Push.Beam near = null;
+        boolean in = false;
+        if (st.lookedIn == p.level()) for (Field f : st.near) {
+            if (!f.pushes() || !f.by(p.position(), Push.tellWithin())) continue;
+            boolean here = f.holds(p.position(), false);
+            if (near != null && !here) continue;
+            near = new Push.Beam(f.pos(), f.way(), (float) f.radius(), (float) f.length());
+            in |= here;
+        }
+        Push.tell(p, near);
+        return in && Push.takes(p);
+    }
+
     /** Whether something solid lies within a jump over {@code ent}'s head end. */
     private static boolean roofOver(ServerLevel level, Entity ent) {
         AABB b = ent.getBoundingBox();
@@ -203,7 +221,7 @@ public final class Upfall {
     /** Whether {@code e} is being carried by a field, or drifting down from one and not landed yet. */
     public static boolean carried(Entity e) {
         State st = STATES.get(e);
-        return st != null && (st.flipped || st.guardUntil > 0 && e.level().getGameTime() <= st.guardUntil);
+        return st != null && (st.flipped || st.pushed || st.guardUntil > 0 && e.level().getGameTime() <= st.guardUntil);
     }
 
     /** A crystal was set or turned: everyone looks their fields up again. */
@@ -237,6 +255,10 @@ public final class Upfall {
         if (ent.isPassenger()) {
             // The crystal cannot be used while riding (GravityCrystalItem), so mounting lets it go: no free flip after.
             if (ent instanceof Player p && crystalOn(p)) GravityCrystalItem.release(level, p);
+            if (ent instanceof net.minecraft.server.level.ServerPlayer p && STATES.get(p) instanceof State st && st.pushed) { // whoever mounts in a beam leaves it
+                st.pushed = false;
+                Push.tell(p, null);
+            }
             return;
         }
         if (ent instanceof Player p && crystalOn(p)) GravityCrystalItem.tickHeld(level, p);
@@ -264,6 +286,16 @@ public final class Upfall {
                 || player && (((Player) ent).isSpectator() || ((Player) ent).getAbilities().flying);
         boolean crystal = player && crystalOn((Player) ent);
         boolean flip = !immune && (player || ridden) && (crystal || held(level, ent, st));
+        if (ent instanceof net.minecraft.server.level.ServerPlayer p) {
+            boolean pushed = pushed(p, st);
+            if (st.pushed && !pushed && !flip) soften(level, p, GravityConfig.leaveSlowFall());
+            st.pushed = pushed;
+            if (pushed) {
+                flip = false; // where a beam up meets one on its side, the one on its side takes over
+                lifted(p);
+                p.resetFallDistance();
+            }
+        }
         if (st.flipped && !flip) {
             int t = GravityConfig.leaveSlowFall();
             soften(level, ent, t);
@@ -369,6 +401,7 @@ public final class Upfall {
 
     /** One tick of {@code e}'s own motion, on the side that moves it (a player's client): a field lifts only so fast, and catches a fast faller. */
     public static void steady(LivingEntity e) {
+        if (Push.carry(e)) return;
         if (!e.isControlledByLocalInstance() || !headDown(e) || !hasModifier(e)) return;
         Vec3 v = e.getDeltaMovement();
         double y = FlipMath.speed(v.y, GravityConfig.riseSpeed(), GravityConfig.fallBrake());
