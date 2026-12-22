@@ -721,8 +721,8 @@ public final class EndOverhaulConfig {
                 .defineInRange("seekSeconds", 10, 1, 600);
         DRAGON_BAR_RANGE = b.comment("Its boss bar and fight music show only to players who have attacked it. One who dies or goes further",
                 "than this many blocks from it must attack it again to see them. The Threshold Keeper uses the same range.").defineInRange("barRange", 200, 16, 2048);
-        DRAGON_CHARGE_WINDUP = b.comment("Ticks the dragon rears up off its perch, growling, before it charges a player (the charge_windup animation",
-                "runs 28). 0 charges at once, as vanilla.").defineInRange("chargeWindup", 28, 0, 200);
+        DRAGON_CHARGE_WINDUP = b.comment("Ticks the dragon rears up off its perch, growling, before it charges a player: it hangs in the air,",
+                "gathering itself. 0 charges at once, as vanilla.").defineInRange("chargeWindup", 28, 0, 200);
         DRAGON_STRAFE_AIM = b.comment("Ticks the dragon must hold its line on a player, breath gathering at its jaws, before it spits a fireball",
                 "(vanilla 5).").defineInRange("strafeAim", 20, 1, 200);
         DRAGON_PERCH_MIN = b.comment("Its perch cycle: an awake dragon lands on its perch at least this often (ticks; vanilla's random landings",

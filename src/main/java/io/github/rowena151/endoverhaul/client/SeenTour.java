@@ -159,8 +159,8 @@ final class SeenTour {
         for (String[] s : shots) {
             String clip = s[0], cam = s[1];
             List<String> cmds = new ArrayList<>(List.of(END + "kill @e[type=endoverhaul:cluster_dragon,tag=seendragon]"));
-            // the Eyrie Sovereign's small moves are laid over its pose (DragonMotion.Now.held)
-            String eyrieClip = switch (clip) {
+            // their small moves are laid over a pose (DragonMotion.Now.held)
+            String held = switch (clip) {
                 case "perch_wing_stretch", "perch_sniff", "perch_shake" -> clip.substring(6) + "+perch_idle";
                 case "perch_roar", "breath" -> clip + "+perch_idle";
                 case "soar" -> "glide";
@@ -168,9 +168,9 @@ final class SeenTour {
                 default -> clip;
             };
             cmds.add(END + "summon endoverhaul:cluster_dragon " + (x + 0.5) + " " + (y + 1 + drop) + " " + (z + 0.5)
-                    + " {NoAI:1b,PersistenceRequired:1b,Tags:[\"seendragon\"],CustomName:'\"anim:" + eyrieClip + "\"'}");
+                    + " {NoAI:1b,PersistenceRequired:1b,Tags:[\"seendragon\"],CustomName:'\"anim:" + held + "\"'}");
             cmds.add(END + "summon endoverhaul:cluster_dragon " + (x + 24.5) + " " + (y + 1 + drop * io.github.rowena151.endoverhaul.config.EndOverhaulConfig.wildDragonScale())
-                    + " " + (z + 0.5) + " {NoAI:1b,PersistenceRequired:1b,Wild:1,Tags:[\"seendragon\"],CustomName:'\"anim:" + clip + "\"'}");
+                    + " " + (z + 0.5) + " {NoAI:1b,PersistenceRequired:1b,Wild:1,Tags:[\"seendragon\"],CustomName:'\"anim:" + held + "\"'}");
             int wx = x + 24;
             cmds.add(END + switch (cam) {
                 case "both" -> "tp @s " + (x + 12.5) + " " + ((y + 6) - EYE) + " " + (z + 24.5) + " facing " + (x + 12.5) + " " + (y + 3) + " " + (z + 0.5);

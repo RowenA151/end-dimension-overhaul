@@ -48,12 +48,9 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> {
         float flight = dragon.renderDrop(partialTick) / ClusterDragon.DROP;
         // Banks into its turns: rolled by how fast its heading is swinging (as vanilla's renderer does, by -1.5x the heading swing).
         float turn = net.minecraft.util.Mth.wrapDegrees((float) (dragon.getLatencyPos(5, partialTick)[0] - dragon.getLatencyPos(10, partialTick)[0]));
-        // In a hard turn the bank_left/bank_right pose rolls the body itself (15 to 22 degrees): the hitbox roll then only
-        // adds a little, or the two together tip it past the vertical.
-        float rollScale = dragon.rollScale(partialTick);
-        pose.mulPose(Axis.ZP.rotationDegrees(net.minecraft.util.Mth.clamp(-turn * 1.5F, -25.0F, 25.0F) * flight * rollScale));
-        // The Sovereign's body leans into a climb by itself, and rears where it hangs (DragonMotion): less is left to do here.
-        if (!dragon.isWild()) climb = Mth.clamp(climb * 0.7F, -3.2F, 2.4F) * dragon.levelling(partialTick);
+        pose.mulPose(Axis.ZP.rotationDegrees(net.minecraft.util.Mth.clamp(-turn * 1.5F, -25.0F, 25.0F) * flight));
+        // Its body leans into a climb by itself, and rears where it hangs (DragonMotion): less is left to do here.
+        climb = Mth.clamp(climb * 0.7F, -3.2F, 2.4F) * dragon.levelling(partialTick);
         pose.mulPose(Axis.XP.rotationDegrees(climb * 10.0F * flight));
         // A wild dragon (V1-A) has its own model on the same rig, drawn smaller; its drop into the hitbox shrinks with it.
         float s = dragon.renderScale();
@@ -75,7 +72,8 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> {
                 WILD_AGED = {EndOverhaul.id("textures/entity/dragon_age/wild_dragon_young.png"), WILD_TEXTURE,
                         EndOverhaul.id("textures/entity/dragon_age/wild_dragon_old.png")};
 
-        private static final DragonPoser SOVEREIGN = new DragonPoser("cluster_dragon", ANIMATIONS, ClusterDragon.SOVEREIGN, 0.13F);
+        private static final DragonPoser SOVEREIGN = new DragonPoser("cluster_dragon", ANIMATIONS, ClusterDragon.SOVEREIGN, 0.13F),
+                RAGWING = new DragonPoser("wild_dragon", WILD_ANIMATIONS, ClusterDragon.RAGWING, 0.10F);
 
         @Override
         public ResourceLocation getModelResource(ClusterDragon dragon) {
@@ -95,7 +93,7 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> {
         @Override
         public void setCustomAnimations(ClusterDragon e, long instanceId, software.bernie.geckolib.animation.AnimationState<ClusterDragon> state) {
             super.setCustomAnimations(e, instanceId, state);
-            if (!e.isWild()) SOVEREIGN.pose(this, e, instanceId, e.motion(state.getPartialTick()), e.motionCalls());
+            (e.isWild() ? RAGWING : SOVEREIGN).pose(this, e, instanceId, e.motion(state.getPartialTick()), e.motionCalls());
             LifeLayer.apply(this, e, instanceId, state, e.isWild() ? "wild_dragon" : "cluster_dragon");
             // Its wings sweep back and fold toward the perch pose while a probe has them tucked (dragonCollision.wingTuckSpan).
             float t = e.tuck(state.getPartialTick());
