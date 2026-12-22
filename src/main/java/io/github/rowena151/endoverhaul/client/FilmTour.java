@@ -101,6 +101,8 @@ final class FilmTour {
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-" + f.mob() + "-").startsWith(o))) shoot(server, end, f, sink);
         if (onlys.stream().anyMatch(o -> "film-cubes-".startsWith(o))) cubes(end, sink);
+        for (Film f : FILMS)
+            if (onlys.stream().anyMatch(o -> ("film-fight-" + f.mob() + "-").startsWith(o))) fight(end, f, sink);
         sink.add("film-done", List.of("tick rate 20"), 20, FilmTour::cut);
     }
 
@@ -151,6 +153,53 @@ final class FilmTour {
         sink.add(n + "-cut", List.of("tick rate 20"), 5, () -> {
             EndOverhaul.LOGGER.info("FILM {}: {} ended {} ({})", f.mob(), actor, actor.position(), actor.getRemovalReason());
             cut();
+        });
+    }
+
+    /**
+     * A fight (scripts/film.sh fight-seam): one of {@code f} on a villager that stands still, then on one that keeps
+     * stepping aside (so its blows miss), then three at once: do the blows read, and do they take turns?
+     */
+    private static void fight(ServerLevel end, Film f, VisualPassTour.Sink sink) {
+        String n = "film-fight-" + f.mob();
+        Mob[] prey = new Mob[1];
+        List<Mob> pack = new ArrayList<>();
+        sink.add(n + "-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + (Y + 0.9) + " " + (Z - 4.5) + " 0 12"), 30, () -> {
+            cut();
+            strike(end);
+            pack.clear();
+            build(end, Set.FLOOR);
+        });
+        sink.add(n + "-roll", List.of("tick rate 10"), 10, () -> {
+            fixed = new Vec3(X + 0.5, Y + 0.9, Z + 2.5);
+            prey[0] = bring(end, "minecraft:villager", ",NoAI:1b,Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000}]", X + 0.5, Z + 2.5, 90);
+            pack.add(bring(end, f.type(), f.nbt(), X - 3.5, Z + 2.5, -90));
+            pack.forEach(m -> m.setTarget(prey[0]));
+        });
+        sink.add(n + "-stand", List.of(), 220, () -> roll("fight-" + f.mob()));
+        for (int i = 0; i < 9; i++) {
+            int step = i;
+            sink.add(n + "-dodge-" + i, List.of(), 22, () -> step(prey[0], step, pack));
+        }
+        sink.add(n + "-pack", List.of(), 20, () -> {
+            step(prey[0], -1, pack);
+            pack.add(bring(end, f.type(), f.nbt(), X + 4.5, Z + 4.5, 90));
+            pack.add(bring(end, f.type(), f.nbt(), X + 3.5, Z - 0.5, 45));
+        });
+        for (int i = 0; i < 18; i++) sink.add(n + "-pack-" + i, List.of(), 20, () -> pack.forEach(m -> {
+            if (m.isAlive() && m.getTarget() == null) m.setTarget(prey[0]);
+        }));
+        sink.add(n + "-cut", List.of("tick rate 20"), 5, () -> {
+            fixed = null;
+            cut();
+        });
+    }
+
+    /** The villager's sidestep: two blocks to one side of where it stood, then back ({@code i} < 0: to the middle). */
+    private static void step(Mob prey, int i, List<Mob> pack) {
+        prey.moveTo(X + 0.5, Y, Z + 2.5 + (i < 0 ? 0 : i % 2 == 0 ? 2.2 : -0.6), prey.getYRot(), 0);
+        pack.forEach(m -> {
+            if (m.isAlive() && m.getTarget() == null) m.setTarget(prey);
         });
     }
 
