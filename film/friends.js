@@ -17,7 +17,7 @@ window.TR.friends = (X, SAY=[]) => { const C = {}, L = window.LINES || {}, F = {
   F.add = (n, o={}) => { const w = Object.assign({scarf:false, step:'fx/step_grass'}, WHO[n], o), P = C[n] = hero(X, w), pt = P.parts; P.name = n; P.size = w.size || 1; P.g.scale.setScalar(P.size); P.seed = w.id; P.k = 0;
     // the mouth: a dark gap that opens down from the skin's own mouth line
     const m = P.mouth = new TH.Mesh(new TH.PlaneGeometry(1, 1), new TH.MeshBasicMaterial({color:'#2a0f10'})); m.castShadow = null; m.position.set(0, .1, .2535); m.visible = false; pt.head.add(m);
-    P.eyeP = () => P.g.position.clone().add(V3(0, (1.55 - (P.sitK || 0)*.55)*P.size, 0)); P.chest = () => P.g.position.clone().add(V3(0, (1.2 - (P.sitK || 0)*.55)*P.size, 0));
+    P.eyeP = () => P.g.position.clone().add(V3(0, 1.55*P.size, 0)); P.chest = () => P.g.position.clone().add(V3(0, 1.2*P.size, 0));
     P.sit = (k=1) => { P.sitK = k; const e = ss(k); P.g.position.y -= .56*e*P.size; P.env.is_riding = k > .5; pt.right_leg.rotation.set(lerp(pt.right_leg.rotation.x, -1.42, e), .1*e, .02*e); pt.left_leg.rotation.set(lerp(pt.left_leg.rotation.x, -1.42, e), -.1*e, -.02*e); pt.right_arm.rotation.x = lerp(pt.right_arm.rotation.x, -.55, e); pt.left_arm.rotation.x = lerp(pt.left_arm.rotation.x, -.55, e); };
     // reach(p, k, side): the arm points at p
     P.reach = (p, k=1, side='right') => { const a = pt[side + '_arm'], g = P.g; g.updateMatrixWorld(true); const q = pt[side + '_arm'].parent.worldToLocal(p.clone()).sub(a.position), yaw = Math.atan2(q.x, q.z), pit = Math.atan2(q.y, Math.hypot(q.x, q.z)), e = ss(cl(k)); a.rotation.order = 'YXZ'; a.rotation.set(lerp(a.rotation.x, -Math.PI/2 - pit, e), lerp(a.rotation.y, yaw, e), lerp(a.rotation.z, 0, e)); P.busy = k > .2; };
