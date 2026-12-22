@@ -9,28 +9,51 @@
     [
       {
         "entity": "endoverhaul:peeled",
-        "count": 2
+        "count": 2,
+        "from": "back"
       },
       {
         "entity": "endoverhaul:chainbound_crawler",
-        "count": 2
+        "count": 2,
+        "from": "flanks",
+        "after": 100
       }
     ],
     [
       {
         "entity": "endoverhaul:chainbound_crawler",
-        "count": 4
-      }
-    ],
-    [
-      {
-        "entity": "endoverhaul:shellward",
-        "count": 2
+        "count": 3,
+        "from": "ring"
       },
       {
         "entity": "endoverhaul:peeled",
-        "count": 1
+        "count": 1,
+        "from": "gate",
+        "after": 140
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:chainbound_crawler",
+        "count": 1,
+        "from": "back",
+        "lead": true
+      },
+      {
+        "entity": "endoverhaul:chainbound_crawler",
+        "count": 2,
+        "from": "flanks",
+        "after": 60
+      },
+      {
+        "entity": "endoverhaul:peeled",
+        "count": 2,
+        "from": "gate",
+        "after": 200
       }
     ]
-  ]
+  ],
+  "hazards": {
+    "pulses": 1
+  }
 }
