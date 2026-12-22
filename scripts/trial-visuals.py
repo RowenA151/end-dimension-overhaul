@@ -188,8 +188,19 @@ def cage(name, elements):
 def solid(a, b, up="#side", down="#bottom", north="#front", skip=()):
     """A piece of the cage, painted by where it stands in the block; faces on the block's edge are culled there."""
     t = {"north": north, "south": "#side", "east": "#side", "west": "#side", "up": up, "down": down}
+    top = a[1] >= 16  # stands on the block: no neighbour hides its sides, and they are painted like the block's top row
     edge = {"north": a[2] == 0, "south": b[2] == 16, "west": a[0] == 0, "east": b[0] == 16, "down": a[1] == 0, "up": b[1] == 16}
-    return {"from": list(a), "to": list(b), "faces": {f: dict({"texture": x}, **({"cullface": f} if edge[f] else {})) for f, x in t.items() if f not in skip}}
+    u = {"north": (16 - b[0], 16 - a[0]), "south": (a[0], b[0]), "west": (a[2], b[2]), "east": (16 - b[2], 16 - a[2])}
+    faces = {}
+    for f, x in t.items():
+        if f in skip:
+            continue
+        faces[f] = {"texture": x}
+        if top and f in u:
+            faces[f]["uv"] = [u[f][0], 0, u[f][1], b[1] - a[1]]
+        elif edge[f]:
+            faces[f]["cullface"] = f
+    return {"from": list(a), "to": list(b), "faces": faces}
 
 
 def turned(a, b):

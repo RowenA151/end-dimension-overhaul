@@ -363,16 +363,40 @@
    ],
    "faces": {
     "north": {
-     "texture": "#front"
+     "texture": "#front",
+     "uv": [
+      2,
+      0,
+      14,
+      1
+     ]
     },
     "south": {
-     "texture": "#side"
+     "texture": "#side",
+     "uv": [
+      2,
+      0,
+      14,
+      1
+     ]
     },
     "east": {
-     "texture": "#side"
+     "texture": "#side",
+     "uv": [
+      2,
+      0,
+      14,
+      1
+     ]
     },
     "west": {
-     "texture": "#side"
+     "texture": "#side",
+     "uv": [
+      2,
+      0,
+      14,
+      1
+     ]
     },
     "up": {
      "texture": "#top"
