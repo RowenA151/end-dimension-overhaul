@@ -38,7 +38,7 @@ public final class WellCauseways {
      */
     public record Params(int links, double maxLength, double spacing, double courtGap, double stray, double bow, double radiusMin,
             double radiusMax, double gapChance, double stretch, double pebbleChance, double peakMin) {
-        public static final Params DEFAULT = new Params(2, 400, 24, 18, 0.2, 0.1, 6, 12, 0.08, 1.8, 0.35, 45);
+        public static final Params DEFAULT = new Params(2, 400, 24, 28, 0.2, 0.1, 6, 12, 0.08, 1.8, 0.35, 45);
 
         public Params {
             links = Math.max(0, links);

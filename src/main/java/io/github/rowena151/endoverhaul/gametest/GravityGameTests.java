@@ -48,7 +48,7 @@ public final class GravityGameTests {
         for (int i = 0; i < ticks; i++) Upfall.update(h.getLevel(), e);
     }
 
-    @GameTest(template = "empty5")
+    @GameTest(template = "empty5", batch = "aHangingClus")
     public static void aHangingClusterFlipsAPlayerUnderItAndBreakingItGivesSlowFalling(GameTestHelper h) {
         floor(h);
         BlockPos c = hangCluster(h);
@@ -69,18 +69,85 @@ public final class GravityGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty5")
-    public static void mobsNeverFlipButAFieldNeedsAClusterHangingDown(GameTestHelper h) {
+    @GameTest(template = "empty5", batch = "aMobNeverFli")
+    public static void aMobNeverFlipsOnItsOwn(GameTestHelper h) {
         floor(h);
         hangCluster(h);
         Pig pig = h.spawn(EntityType.PIG, new BlockPos(2, 1, 2));
         run(h, pig, 12);
         h.assertTrue(pig.getGravity() > 0, "a mob flipped on its own");
-        // A cluster standing on the floor holds no field.
-        h.setBlock(ROOF.below(), Blocks.AIR);
-        h.setBlock(new BlockPos(0, 1, 0), ModGravity.UPFALL_CLUSTER.get().defaultBlockState().setValue(UpfallClusterBlock.FACING, Direction.UP));
-        h.assertFalse(Upfall.inField(h.getLevel(), Vec3.atCenterOf(h.absolutePos(new BlockPos(0, 1, 0)))), "an upright cluster held a field");
+        h.destroyBlock(ROOF.below());
         h.succeed();
+    }
+
+    /** A field runs the way its crystal points, and there is nothing beside or behind it. */
+    @GameTest(template = "empty5", batch = "gravityWays")
+    public static void aFieldRunsTheWayItsCrystalPoints(GameTestHelper h) {
+        floor(h);
+        double len = io.github.rowena151.endoverhaul.config.GravityConfig.placedFieldLength(), r = io.github.rowena151.endoverhaul.config.GravityConfig.placedFieldWidth();
+        BlockPos at = new BlockPos(2, 2, 2);
+        for (Direction way : Direction.values()) {
+            h.setBlock(at.relative(way.getOpposite()), Blocks.STONE);
+            h.setBlock(at, ModGravity.UPFALL_CLUSTER.get().defaultBlockState().setValue(UpfallClusterBlock.FACING, way));
+            Vec3 c = Vec3.atCenterOf(h.absolutePos(at)), step = Vec3.atLowerCornerOf(way.getNormal());
+            Vec3 side = Vec3.atLowerCornerOf((way.getAxis() == Direction.Axis.X ? Direction.SOUTH : Direction.EAST).getNormal());
+            h.assertTrue(Upfall.inField(h.getLevel(), c.add(step.scale(len - 1))), way + ": the field does not run the way the crystal points");
+            h.assertTrue(Upfall.inField(h.getLevel(), c.add(step.scale(2)).add(side.scale(r - 1))), way + ": the field is narrower than its width");
+            h.assertFalse(Upfall.inField(h.getLevel(), c.add(step.scale(-2))), way + ": the field reaches behind the crystal");
+            h.assertFalse(Upfall.inField(h.getLevel(), c.add(step.scale(2)).add(side.scale(r + 1))), way + ": the field reaches past its width");
+            h.assertFalse(Upfall.inField(h.getLevel(), c.add(step.scale(len + 1))), way + ": the field runs on past its length");
+            h.setBlock(at, Blocks.AIR);
+            h.setBlock(at.relative(way.getOpposite()), Blocks.AIR);
+        }
+        h.succeed();
+    }
+
+    /** World gen's beam (a crystal with a span): as thin as {@code beamFieldWidth} and as long as its span says. */
+    @GameTest(template = "empty5", batch = "gravityBeam")
+    public static void aBeamIsThinAndAsLongAsItsSpan(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 1, 2);
+        h.setBlock(at.below(), Blocks.STONE);
+        h.setBlock(at, ModGravity.UPFALL_CLUSTER.get().defaultBlockState().setValue(UpfallClusterBlock.FACING, Direction.UP).setValue(UpfallClusterBlock.SPAN, 15));
+        Vec3 c = Vec3.atCenterOf(h.absolutePos(at));
+        double len = 15 * UpfallClusterBlock.SPAN_STEP, r = io.github.rowena151.endoverhaul.config.GravityConfig.beamFieldWidth();
+        h.assertTrue(Upfall.inField(h.getLevel(), c.add(0, len - 1, 0)), "the beam ends before its span");
+        h.assertFalse(Upfall.inField(h.getLevel(), c.add(0, len + 1, 0)), "the beam runs past its span");
+        h.assertFalse(Upfall.inField(h.getLevel(), c.add(r + 0.5, 2, 0)), "the beam is wider than its width");
+        h.setBlock(at, Blocks.AIR);
+        h.succeed();
+    }
+
+    /** Flung out of a field and down a long way: Slow Falling, a landing that never kills, and no floating afterwards. */
+    @GameTest(template = "empty5", batch = "gravityGuard", timeoutTicks = 60)
+    public static void leavingAFieldGivesAGuardedFallUntilYouLand(GameTestHelper h) {
+        floor(h);
+        BlockPos c = hangCluster(h);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.setInvulnerable(false);
+        Vec3 under = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 1, 2)));
+        p.moveTo(under);
+        run(h, p, 10);
+        h.assertTrue(p.getGravity() < 0, "the player did not flip");
+        double w = io.github.rowena151.endoverhaul.config.GravityConfig.placedFieldWidth();
+        p.moveTo(under.add(w + 3, 0, 0));
+        run(h, p, 1);
+        h.assertTrue(p.hasEffect(MobEffects.SLOW_FALLING), "leaving the field gave no Slow Falling");
+        var fall = new net.neoforged.neoforge.event.entity.living.LivingFallEvent(p, 80F, 1F);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(fall);
+        h.assertTrue(fall.getDistance() <= io.github.rowena151.endoverhaul.config.GravityConfig.guardFallCap(), "a guarded fall counted for " + fall.getDistance());
+        h.destroyBlock(c);
+        p.moveTo(under);
+        h.runAfterDelay(20, () -> {
+            run(h, p, 10);
+            p.setOnGround(true);
+            run(h, p, 1);
+            h.assertFalse(p.hasEffect(MobEffects.SLOW_FALLING), "still floating after landing");
+            var next = new net.neoforged.neoforge.event.entity.living.LivingFallEvent(p, 80F, 1F);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(next);
+            h.assertTrue(next.getDistance() == 80F, "the fall after landing was still guarded: " + next.getDistance());
+            h.succeed();
+        });
     }
 
     @GameTest(template = "empty5")
@@ -198,7 +265,7 @@ public final class GravityGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty5")
+    @GameTest(template = "empty5", batch = "aDrifterNeve")
     public static void aDrifterNeverFlipsAndItsRiderKeepsItsGravity(GameTestHelper h) {
         floor(h);
         hangCluster(h);
@@ -211,6 +278,7 @@ public final class GravityGameTests {
         h.assertTrue(p.getGravity() > 0, "a Drifter's rider flipped in a field");
         p.stopRiding();
         d.discard();
+        h.destroyBlock(ROOF.below());
         h.succeed();
     }
 }

@@ -31,14 +31,22 @@ public final class InvertedShelfSmoke {
         Cluster c0 = l.cluster(0, 0);
         int e = l.settings().endScale();
         InvertedShelf.Column col = new InvertedShelf.Column();
-        int[] best = {0};
+        int[] best = new int[3];
         int[] at = PatchSearch.nearest(l, c0.centerX() * e, c0.centerZ() * e, EndZones.Zone.INVERTED, 60000, 60, (x, z) -> {
-            double f = TallTerrainDensity.hangingColumn(l, x, z, col);
-            if (!col.any() || col.bottom > TallTerrain.vanillaBottom(f) - MIN_HANG) return false;
-            best[0] = (int) Math.ceil(col.bottom);
-            return true;
+            // the spires stand apart: the deepest rock within a few steps of the spot
+            double low = Double.POSITIVE_INFINITY;
+            for (int dx = -16; dx <= 16; dx += 4)
+                for (int dz = -16; dz <= 16; dz += 4) {
+                    double f = TallTerrainDensity.hangingColumn(l, x + dx, z + dz, col);
+                    if (!col.any() || col.bottom > TallTerrain.vanillaBottom(f) - MIN_HANG || col.bottom >= low) continue;
+                    low = col.bottom;
+                    best[0] = x + dx;
+                    best[1] = z + dz;
+                    best[2] = (int) Math.ceil(low);
+                }
+            return Double.isFinite(low);
         });
-        return at == null ? null : new int[] {at[0], at[1], best[0]};
+        return at == null ? null : best;
     }
 
     /**
@@ -54,7 +62,7 @@ public final class InvertedShelfSmoke {
             if (io.github.rowena151.endoverhaul.worldgen.EndBiomes.domainNear(l, x, z).isWild()
                     || io.github.rowena151.endoverhaul.worldgen.EndBiomes.potential(l, x, z) < minLife) return false;
             double f = TallTerrainDensity.hangingColumn(l, x, z, col);
-            return col.any() && col.bottom < TallTerrain.vanillaBottom(f) - 6;
+            return col.any() && col.bottom < TallTerrain.vanillaBottom(f) - 3;
         });
     }
 
@@ -162,7 +170,55 @@ public final class InvertedShelfSmoke {
         if (vines + rods == 0) throw new AssertionError("nothing hangs from the Inverted Shelf at " + at[0] + "," + at[1]);
         if (clusters > 0 && guarded * 10 < clusters * 8)
             throw new AssertionError("only " + guarded + " of " + clusters + " Upfall Clusters at " + at[0] + "," + at[1] + " have a Driftvine within reach");
+        walkable(l, at);
         chandelier(end, l, alive != null ? alive : at);
+    }
+
+    /**
+     * The planned Upfall Clusters under the island let you walk all of its underside and catch you when you step off its
+     * edge, by the maths alone (a quiet place's smaller fields): {@code at} an island column.
+     */
+    static void walkable(ClusterLattice l, int[] at) {
+        int cell = io.github.rowena151.endoverhaul.config.InvertedShelfConfig.crystalCell(), reach = 40;
+        double share = io.github.rowena151.endoverhaul.config.GravityConfig.quietFieldShare(), r = io.github.rowena151.endoverhaul.config.GravityConfig.clusterFieldWidth() * share,
+                len = io.github.rowena151.endoverhaul.config.GravityConfig.clusterFieldLength() * share, behind = io.github.rowena151.endoverhaul.config.GravityConfig.ceilingReach();
+        InvertedShelf.Column col = new InvertedShelf.Column();
+        java.util.List<double[]> crystals = new java.util.ArrayList<>();
+        for (int i = Math.floorDiv(at[0] - reach - 24, cell); i <= Math.floorDiv(at[0] + reach + 24, cell); i++)
+            for (int j = Math.floorDiv(at[1] - reach - 24, cell); j <= Math.floorDiv(at[1] + reach + 24, cell); j++) {
+                int[] p = io.github.rowena151.endoverhaul.patchbiome.InvertedShelfFeature.crystalSpot(l, i, j);
+                if (p == null) continue;
+                TallTerrainDensity.hangingColumn(l, p[0], p[1], col);
+                crystals.add(new double[] {p[0] + 0.5, Math.ceil(col.minY()) - 0.5, p[1] + 0.5});
+            }
+        int ceiling = 0, held = 0, edge = 0, caught = 0;
+        for (int x = at[0] - reach; x <= at[0] + reach; x += 2)
+            for (int z = at[1] - reach; z <= at[1] + reach; z += 2) {
+                double f = TallTerrainDensity.hangingColumn(l, x, z, col);
+                if (col.any()) {
+                    ceiling++;
+                    if (in(crystals, x + 0.5, Math.ceil(col.bottom) - 1.8, z + 0.5, r, len, behind)) held++;
+                    continue;
+                }
+                // a step off the edge: open air within 3 blocks of the range
+                if (f > 8) continue;
+                boolean by = false;
+                for (int d = 0; d < 4 && !by; d++) {
+                    TallTerrainDensity.hangingColumn(l, x + (d == 0 ? 3 : d == 1 ? -3 : 0), z + (d == 2 ? 3 : d == 3 ? -3 : 0), col);
+                    by = col.any();
+                }
+                if (!by) continue;
+                edge++;
+                if (in(crystals, x + 0.5, 12, z + 0.5, r, len, 0)) caught++;
+            }
+        EndOverhaul.LOGGER.info("SMOKE Inverted Shelf walk: {} crystals; {} of {} ceiling spots in a field, {} of {} spots just off the edge", crystals.size(), held, ceiling, caught, edge);
+        if (held < ceiling * 0.95) throw new AssertionError("only " + held + " of " + ceiling + " spots on the Inverted Shelf's ceiling at " + at[0] + "," + at[1] + " lie in a flip field");
+        if (caught < edge * 0.85) throw new AssertionError("only " + caught + " of " + edge + " spots off the island's edge at " + at[0] + "," + at[1] + " are caught by a flip field");
+    }
+
+    private static boolean in(java.util.List<double[]> crystals, double x, double y, double z, double r, double len, double behind) {
+        for (double[] c : crystals) if (io.github.rowena151.endoverhaul.gravity.FlipMath.inField(x - c[0], y - c[1], z - c[2], 0, -1, 0, r, len, behind)) return true;
+        return false;
     }
 
     /**
