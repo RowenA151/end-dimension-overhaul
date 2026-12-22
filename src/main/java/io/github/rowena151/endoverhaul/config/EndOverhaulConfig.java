@@ -288,7 +288,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue KELP_LURE_RANGE, KELP_POD_CHANCE, KELP_MAT_CHANCE, KELP_MAT_FALL;
     private static final ModConfigSpec.DoubleValue SHELF_PROJECTILE_GRAVITY;
     private static final ModConfigSpec.IntValue SHELF_PROJECTILE_CHECK, SHELF_FUEL_MAX, SHELF_FUEL_DRAIN, SHELF_FUEL_FEED;
-    private static final ModConfigSpec.DoubleValue SHELLLESS_LITH_RANGE, SHELLLESS_LODGED_DAMAGE, SHELLLESS_LODGED_LEAVE, SHELLLESS_LODGED_REACH;
+    private static final ModConfigSpec.DoubleValue SHELLLESS_SPEED, SHELLLESS_LITH_RANGE, SHELLLESS_LODGED_DAMAGE, SHELLLESS_LODGED_LEAVE, SHELLLESS_LODGED_REACH;
     private static final ModConfigSpec.IntValue SHELLLESS_LITH_PITS, SHELLLESS_RELODGE;
     private static final ModConfigSpec.IntValue BUNDLE_COOLDOWN;
     private static final ModConfigSpec.DoubleValue CITY_INNER, CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD;
@@ -312,7 +312,7 @@ public final class EndOverhaulConfig {
             PW_CRUISE_MIN, PW_CRUISE_MAX, PW_ROAM, PW_BREED_CAP, PW_EDGE;
     private static final ModConfigSpec.DoubleValue PW_AURA_RADIUS, PW_LIFT, PW_LIFT_WIDTH, PW_CHANCE, PW_SPEED;
     private static final ModConfigSpec.IntValue PREY_RANGE, PREY_FIRST_HUNT, SC_INTERVAL, SC_CAP, SC_GROUP, SC_BREED_CAP, SC_CURL_TICKS, SC_SCARE,
-            SC_FORAGE, SC_LOVE_CHANCE, SC_LOVE_COOLDOWN, MOTH_INTERVAL, MOTH_CAP, MOTH_GROUP, MOTH_FLOWER_RANGE, MOTH_PERCH_MIN, MOTH_PERCH_MAX, MOTH_STARTLE_COOLDOWN, MOTH_PUFF_DELAY, MOLE_INTERVAL, MOLE_CAP, MOLE_GROUP, MOLE_RANGE,
+            SC_FORAGE, SC_LOVE_CHANCE, SC_LOVE_COOLDOWN, MOTH_INTERVAL, MOTH_CAP, MOTH_GROUP, MOTH_FLOWER_RANGE, MOTH_PERCH_MIN, MOTH_PERCH_MAX, MOTH_STARTLE_COOLDOWN, MOTH_PUFF_DELAY, MOTH_CAVE_SETTLE, MOTH_FLOOR_SEARCH, MOTH_CAVE_HEIGHT, MOLE_INTERVAL, MOLE_CAP, MOLE_GROUP, MOLE_RANGE,
             MOLE_EMERGE;
     private static final ModConfigSpec.DoubleValue PREY_LIFE_FULL, PREY_LIFE_HALF, PREY_LIFE_CUTOFF, SC_CHANCE, SC_WILD, SC_CURL_DAMAGE, MOTH_CHANCE,
             MOTH_WILD, MOTH_POLLINATE, MOTH_STARTLE_RANGE, MOLE_CHANCE, MOLE_WILD, MOLE_DAMAGE, MOLE_OBSIDIAN;
@@ -1084,6 +1084,9 @@ public final class EndOverhaulConfig {
         MOTH_STARTLE_RANGE = b.comment("Chorus Moth: blocks within which a player startles a resting moth into flashing its eye spots (0: never).").defineInRange("mothStartleRange", 2.5, 0.0, 16.0);
         MOTH_STARTLE_COOLDOWN = b.comment("Chorus Moth: fewest ticks between two startles (the startle lasts 24).").defineInRange("mothStartleCooldown", 160, 24, 12000);
         MOTH_PUFF_DELAY = b.comment("Chorus Moth: ticks after it lands on a flower it pollinates that its dust puff plays (at least 17, the landing clip, so its wings are folded).").defineInRange("mothPuffDelay", 20, 17, 200);
+        MOTH_CAVE_SETTLE = b.comment("Chorus Moth: in a Lantern Hollow it looks for a flower to rest on this many times less often than outside, so most are seen in the air.").defineInRange("mothCaveSettle", 5, 1, 100);
+        MOTH_FLOOR_SEARCH = b.comment("Chorus Moth: blocks down it looks for a floor to flutter over when under a roof (a cave, a Lantern Hollow).").defineInRange("mothFloorSearch", 40, 1, 128);
+        MOTH_CAVE_HEIGHT = b.comment("Chorus Moth: most blocks over the floor it flutters under a roof.").defineInRange("mothCaveHeight", 12, 1, 32);
         MOLE_INTERVAL = b.comment("Shardmole: ticks between spawn tries near each player in the End (0 turns them off).").defineInRange("shardmoleSpawnInterval", 600, 0, 72000);
         MOLE_CHANCE = b.comment("Shardmole: chance each try spawns one or two, at full life.").defineInRange("shardmoleSpawnChance", 0.3, 0.0, 1.0);
         MOLE_WILD = b.comment("Shardmole: share of its spawn chance where there is no life.").defineInRange("shardmoleWildShare", 0.4, 0.0, 1.0);
@@ -1469,6 +1472,8 @@ public final class EndOverhaulConfig {
         b.pop();
         b.comment("Shellless Shulkers (bestiary sphere 3): what a shulker becomes when it sheds its shell").push("shellless");
         SHELLLESS_FROM_SHED = b.comment("A shulker that sheds leaves a Shellless Shulker behind (off: only the Cracked Shulker Shell).").define("fromShed", true);
+        SHELLLESS_SPEED = b.comment("Shellless Shulker: movement speed. Blocks a second grow with its square: 0.21 wanders at about 1.5 and chases at about 3 (a player walks at 4.3).")
+                .defineInRange("movementSpeed", 0.21, 0.0, 2.0);
         SHELLLESS_WASTES_CHANCE = b.comment("Chance per Destabilisation check that an unnamed shulker out in the Wastes, outside every domain and every Heart's zone, sheds (0 turns it off; farms in the Wastes shed too).")
                 .defineInRange("wastesShedChance", 0.0005, 0.0, 1.0);
         SHULKER_MISS = b.comment("Chance a bullet from an unnamed shulker in the End, outside every living domain and every Heart's zone, loses its lock and falls away (0 turns it off).")
@@ -2233,6 +2238,7 @@ public final class EndOverhaulConfig {
         OnlookerConfig.define(b); // docs/19: onlooker
         FenConfig.define(b); // docs/20: breathFen
         YoungDragonConfig.define(b); // docs/20: youngDragons, dragonAge
+        SkyLifeConfig.define(b); // docs/22: skyLife
         ShelfHomeConfig.define(b); // gameplay audit C: shelfHome
         WyrmConfig.define(b); // bestiary sphere 3: tendedWyrms
         FirstConfig.define(b); // docs/07 (ticket A): firstTable, peeledDrops
@@ -2259,6 +2265,8 @@ public final class EndOverhaulConfig {
         SwinglineConfig.define(b); // change plan 2026-12-21: swingline
         UnderConfig.define(b); // plan Dec 21 (underground): deepLayer
         SkyConfig.define(b); // docs/22: skyLayer
+        SkySpawnConfig.define(b);
+        SkyFlyersConfig.define(b); // docs/22: skySpawns
         LookConfig.define(b); // polish Dec 21: look (End sky, glows, ground marks)
         GravityConfig.define(b); // change plan 2026-12-20 (E2): gravity
         GroveConfig.define(b); // change plan Dec 20: chorusGrove
@@ -2643,6 +2651,9 @@ public final class EndOverhaulConfig {
     public static double mothPollinateChance() { return safeD(MOTH_POLLINATE, 0.25); }
     public static double mothStartleRange() { return safeD(MOTH_STARTLE_RANGE, 2.5); }
     public static int mothStartleCooldown() { return safe(MOTH_STARTLE_COOLDOWN, 160); }
+    public static int mothCaveSettle() { return safe(MOTH_CAVE_SETTLE, 5); }
+    public static int mothFloorSearch() { return safe(MOTH_FLOOR_SEARCH, 40); }
+    public static int mothCaveHeight() { return safe(MOTH_CAVE_HEIGHT, 12); }
     public static int mothPuffDelay() { return safe(MOTH_PUFF_DELAY, 20); }
     public static int shardmoleSpawnInterval() { return safe(MOLE_INTERVAL, 600); }
     public static double shardmoleSpawnChance() { return safeD(MOLE_CHANCE, 0.3); }
@@ -2993,6 +3004,7 @@ public final class EndOverhaulConfig {
     public static int colonyDomainCap() { return safe(COLONY_DOMAIN_CAP, 16); }
     public static int colonyMinDistance() { return safe(COLONY_MIN_DISTANCE, 24); }
     public static boolean shelllessFromShed() { return safeB(SHELLLESS_FROM_SHED, true); }
+    public static double shelllessSpeed() { return safeD(SHELLLESS_SPEED, 0.21); }
     public static double shelllessWastesChance() { return safeD(SHELLLESS_WASTES_CHANCE, 0.0005); }
     public static double decayingCityShellless() { return safeD(DECAYING_SHELLLESS, 0.5); }
     public static double shelllessLithRange() { return safeD(SHELLLESS_LITH_RANGE, 16.0); }

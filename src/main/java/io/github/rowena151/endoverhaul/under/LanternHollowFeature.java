@@ -92,6 +92,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
         CaveWalls.paint(level, s, x0, z0);
         any |= garden(level, s, x0, z0, alive, host);
         any |= roosts(level, s, x0, z0, alive, r);
+        any |= sacs(level, s, x0, z0, alive ? UnderConfig.lanternAliveSacs() : UnderConfig.lanternQuietSacs());
         if (in(s.x(), s.z(), x0, z0)) {
             niche(level, s, r);
             DRESSED.addFirst(new BlockPos(s.x(), s.floor(), s.z()));
@@ -311,6 +312,43 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
                 c.setPersistenceRequired();
                 level.addFreshEntityWithPassengers(c);
                 crawlers++;
+            }
+        }
+        return any;
+    }
+
+    /**
+     * {@code n} Crawler Sacs in the walls, a few blocks over the floor at seeded angles spread round the dome: where the
+     * hollow's Seam Crawlers hatch from. Each is the first solid block outward past open air, set by the chunk that holds it.
+     */
+    private static boolean sacs(WorldGenLevel level, CaveSites.Site s, int x0, int z0, int n) {
+        SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x5AC5L));
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        double start = r.nextDouble();
+        boolean any = false;
+        for (int i = 0; i < n; i++) {
+            double t = (start + (i + 0.6 * r.nextDouble()) / n) * Math.PI * 2, far = Math.max(s.rx(), s.rz()) * 1.3;
+            int y = s.floor() + 2 + r.nextInt(UnderConfig.lanternSacHeight());
+            boolean open = false; // only a face onto the room: not a sac buried in a hummock of the floor
+            for (double d = Math.min(s.rx(), s.rz()) * 0.5; d < far; d += 0.5) {
+                int x = s.x() + (int) Math.floor(Math.cos(t) * d), z = s.z() + (int) Math.floor(Math.sin(t) * d);
+                if (Math.abs((x >> 4) - (x0 >> 4)) > 1 || Math.abs((z >> 4) - (z0 >> 4)) > 1) {
+                    if (!CaveSites.inChamber(s, x, y, z, 0)) break;
+                    open = true; // out of sight: open by the dome's maths
+                    continue;
+                }
+                BlockState b = level.getBlockState(m.set(x, y, z));
+                if (b.is(ModCaves.CRAWLER_SAC.get())) break;
+                if (!b.isSolidRender(level, m)) {
+                    open = true;
+                    continue;
+                }
+                if (!open) continue;
+                if (in(x, z, x0, z0)) {
+                    level.setBlock(m, ModCaves.CRAWLER_SAC.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+                    any = true;
+                }
+                break;
             }
         }
         return any;

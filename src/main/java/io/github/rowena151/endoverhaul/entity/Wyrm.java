@@ -157,6 +157,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         if (level().isClientSide || isFalling() || !isAlive()) return;
         if (by instanceof Player pl && (pl.isSpectator() || pl.getAbilities().instabuild)) return;
         if (tended && by instanceof Player) return; // a tended Wyrm knows people: a stray swing never turns it on you
+        if (by instanceof io.github.rowena151.endoverhaul.skylife.SkyDragon) return; // its breath went astray: no Wyrm turns on a dragon
         angeredBy = by;
         if (state() == STATE_ANGRY) {
             setTarget(by);
@@ -220,7 +221,8 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
                 int x = getBlockX() + dx, z = getBlockZ() + dz;
                 if (!level.hasChunk(x >> 4, z >> 4)) continue;
                 int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, x, z);
-                if (y <= level.getMinBuildHeight() + 1 || y > getBlockY() + 2) continue; // the void (tear pools fail the fluid check)
+                if (io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(level, position())) y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z); // an island up there, not the land below
+                if (y <= level.getMinBuildHeight() + 1 || y > getBlockY() + 2 || y < getBlockY() - 48) continue; // the void (tear pools fail the fluid check)
                 BlockPos c = new BlockPos(x, y, z);
                 if (best != null && c.distSqr(blockPosition()) >= best.distSqr(blockPosition())) continue;
                 if (!level.getFluidState(c).isEmpty() || !level.getFluidState(c.below()).isEmpty()) continue;
@@ -678,7 +680,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         if (shedTicks < 0) shedTicks = nextShed();
         // Checked once a second: the timer only runs while it is nourished and awake (the shed clip would straighten a
         // curled body in its nook).
-        if (!isCurled() && (tickCount % 20 == 0 || shedTicks <= 20) && BreathGrazer.nourishing(sl, position())) {
+        if (!isCurled() && (tickCount % 20 == 0 || shedTicks <= 20) && io.github.rowena151.endoverhaul.skylife.SkyHold.holds(sl, position())) {
             shedTicks -= shedTicks <= 20 ? 1 : 20;
             if (shedTicks <= 0) {
                 shed(sl);
@@ -701,7 +703,9 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
 
         @Override
         public boolean canUse() {
-            if (isFalling() || hatchling || state() != STATE_CALM || !getNavigation().isDone() || random.nextInt(40) != 0) return false;
+            if (isFalling() || hatchling || state() != STATE_CALM || !getNavigation().isDone()
+                    || random.nextInt(io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(level(), position())
+                            ? io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmDriftOdds() : 40) != 0) return false;
             swooping = false;
             target = pick();
             return target != null;
@@ -714,15 +718,28 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
 
         @Override
         public void start() {
-            getNavigation().moveTo(target.x, target.y, target.z, swooping ? 1.7 : 1.0);
+            boolean sky = io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(level(), position());
+            getNavigation().moveTo(target.x, target.y, target.z, sky ? io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmSkySpeed() : swooping ? 1.7 : 1.0);
         }
 
         @Nullable
         private Vec3 pick() {
             if (!(level() instanceof ServerLevel sl)) return null;
-            boolean nourished = BreathGrazer.nourishing(sl, position());
             // A tended Wyrm drifts round its home (its egg's spot), never off after breath.
             boolean homed = tended && home != null;
+            if (homed ? io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(sl, Vec3.atCenterOf(home)) : io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(sl, position())) {
+                // In the sky (docs/22) it needs no land under it: off through the open air, up there to stay (a tended one round its home).
+                Vec3 from = homed ? Vec3.atCenterOf(home).add(0, 6, 0) : position();
+                double lo = homed ? 0 : 6, far = homed ? io.github.rowena151.endoverhaul.config.WyrmConfig.homeRange() : io.github.rowena151.endoverhaul.config.SkyLifeConfig.wyrmSkyReach();
+                for (int i = 0; i < 6; i++) {
+                    double a = random.nextDouble() * Math.PI * 2, d = lo + random.nextDouble() * Math.max(0, far - lo);
+                    Vec3 t = new Vec3(from.x + Math.cos(a) * d, io.github.rowena151.endoverhaul.skylife.SkyHold.clampY(from.y + random.nextInt(13) - 6), from.z + Math.sin(a) * d);
+                    // never out where nothing ticks: it would hang there, frozen
+                    if (sl.isPositionEntityTicking(BlockPos.containing(t)) && sl.noCollision(Wyrm.this, getBoundingBox().move(t.subtract(position())))) return t;
+                }
+                return null;
+            }
+            boolean nourished = BreathGrazer.nourishing(sl, position());
             // Breath first: a cloud within reach pulls it, and it hangs a few blocks over it.
             if (!homed && nourished && random.nextInt(3) == 0) {
                 AreaEffectCloud c = Breath.nearby(sl, blockPosition(), EndOverhaulConfig.wyrmSeekRange()).stream()

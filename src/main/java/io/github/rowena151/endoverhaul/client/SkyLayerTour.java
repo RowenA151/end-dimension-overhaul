@@ -11,6 +11,10 @@ import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
 import io.github.rowena151.endoverhaul.skylayer.SkyShapes;
 import io.github.rowena151.endoverhaul.skylayer.ThermalSync;
 import io.github.rowena151.endoverhaul.registry.ModSky;
+import io.github.rowena151.endoverhaul.registry.ModSkyLife;
+import io.github.rowena151.endoverhaul.registry.ModWyrms;
+import io.github.rowena151.endoverhaul.skylife.SkyDragon;
+import io.github.rowena151.endoverhaul.skylife.SkyHold;
 import java.util.List;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -18,6 +22,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -51,7 +57,7 @@ final class SkyLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("skyx"));
-        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal", "storms")) {
+        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal", "life", "fly", "storms")) {
             String n = "skyx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(n) || n.startsWith(o))) continue;
             switch (part) {
@@ -63,6 +69,8 @@ final class SkyLayerTour {
                 case "shoal" -> shoal(sink);
                 case "veil" -> veil(sink);
                 case "thermal" -> thermal(sink);
+                case "life" -> life(sink);
+                case "fly" -> fly(sink);
                 case "storms" -> storms(sink);
                 default -> {}
             }
@@ -158,6 +166,111 @@ final class SkyLayerTour {
     }
 
     /** The thermals of the first Roost, its dragon living: from 100 blocks off over the veil, down among the deck at its foot, close, and in a fight. */
+    // ---- the open air's creatures ----
+
+    /** The middle of clear air beside a Shoals islet, well above it, and the islet itself. */
+    private static Vec3 openAir, islet;
+    private static List<? extends net.minecraft.world.entity.Entity> shown = List.of();
+
+    private static void findAir() {
+        for (int ring = 1; openAir == null && ring < 40; ring++)
+            for (int i = -ring; openAir == null && i <= ring; i++)
+                for (SkyLayout.Rock k : SkyLayout.shoals(lat, p, i, ring)) {
+                    if (k.radius() < 7) continue;
+                    islet = new Vec3(k.x(), k.top(), k.z());
+                    openAir = islet.add(30, 12, 0);
+                    break;
+                }
+        load(openAir.x, openAir.z, 90);
+    }
+
+    private static void clearShown() {
+        shown.forEach(net.minecraft.world.entity.Entity::discard);
+        shown = List.of();
+    }
+
+    /** Stands the eye {@code dist} from the middle of what is shown, across its way, with the islet behind if it can. */
+    private static void frame(double dist, double up, double turn) {
+        Vec3 c = Vec3.ZERO;
+        for (var e : shown) c = c.add(e.getBoundingBox().getCenter());
+        c = c.scale(1.0 / shown.size());
+        Vec3 off = c.subtract(islet).multiply(1, 0, 1).normalize().yRot((float) turn).scale(dist);
+        eye(c.x + off.x, c.y + up, c.z + off.z, c.x, c.y, c.z);
+        EndOverhaul.LOGGER.info("TOUR skyx {} of {} alive round {}", shown.stream().filter(net.minecraft.world.entity.Entity::isAlive).count(), shown.size(), c);
+    }
+
+    private static void group(VisualPassTour.Sink sink, String name, java.util.function.Supplier<List<? extends net.minecraft.world.entity.Entity>> make, double near, double far) {
+        sink.add(name + "-go", List.of(), 260, () -> {
+            findAir();
+            clearShown();
+            eye(openAir.x + far, openAir.y + 6, openAir.z, openAir.x, openAir.y, openAir.z);
+            shown = make.get();
+        });
+        sink.add(name, List.of(), 8, () -> frame(far, 4, 0.3));
+        sink.add(name + "-near", List.of(), 8, () -> frame(near, 1, -0.8));
+        sink.add(name + "-under", List.of(), 8, () -> frame(near, -near * 0.8, 1.2));
+    }
+
+    private static void fly(VisualPassTour.Sink sink) {
+        group(sink, "skyx-fly-rays", () -> io.github.rowena151.endoverhaul.skylife.Skyfish.place(end, io.github.rowena151.endoverhaul.registry.ModSkyfish.SKYRAY.get(),
+                io.github.rowena151.endoverhaul.skylife.Skyfish.Species.SKYRAY, openAir, 14), 6, 16);
+        group(sink, "skyx-fly-moons", () -> io.github.rowena151.endoverhaul.skylife.Skyfish.place(end, io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get(),
+                io.github.rowena151.endoverhaul.skylife.Skyfish.Species.MOONFISH, openAir, 12), 5, 13);
+        group(sink, "skyx-fly-eyes", () -> io.github.rowena151.endoverhaul.skylife.SkyFlyers.flock(end, openAir, 6), 7, 15);
+        group(sink, "skyx-fly-wisps", () -> io.github.rowena151.endoverhaul.skylife.SkyFlyers.drift(end, openAir, 6, true), 16, 32);
+        for (String at : List.of("call", "drift", "ride")) {
+            sink.add("skyx-fly-lith-" + at + "-go", at.equals("ride") ? List.of("gamemode survival @s", "effect give @s minecraft:resistance infinite 4 true") : List.of(), 160, () -> {
+                clearShown();
+                lith(at);
+            });
+            // it drifts on while its chunks reach the client: aim again
+            if (!at.equals("ride")) sink.add("skyx-fly-lith-" + at, List.of(), 8, () -> aimAtLith(14));
+        }
+        sink.add("skyx-fly-end", List.of("gamemode spectator @s"), 5, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON)));
+    }
+
+    private static io.github.rowena151.endoverhaul.lith.LithLanes.Lane wanderer;
+
+    private static void lith(String how) {
+        var params = io.github.rowena151.endoverhaul.lith.LithManager.routeParams(end);
+        for (int i = 0; wanderer == null && i < 12; i++) {
+            var route = io.github.rowena151.endoverhaul.lith.SkyRoutes.plan(lat, p, params, 3 + i, 2);
+            if (route != null) wanderer = io.github.rowena151.endoverhaul.lith.LithManager.addWanderer(end, io.github.rowena151.endoverhaul.lith.LithLanes.cellKey(3 + i, 2), route);
+        }
+        var route = wanderer.route;
+        double speed = io.github.rowena151.endoverhaul.config.SkyFlyersConfig.lithSpeed();
+        long pause = io.github.rowena151.endoverhaul.config.SkyFlyersConfig.lithPause(), cross = io.github.rowena151.endoverhaul.lith.LithPath.crossTicks(route.length(), speed);
+        // The clock: at its first call, or some way past it.
+        double share = route.stops().get(0).at() / (double) route.points().length;
+        long clock = Math.round(share * cross) + (how.equals("call") ? 5 : pause + (how.equals("drift") ? 100 : 60));
+        wanderer.held = end.getGameTime() - clock;
+        Vec3 at = io.github.rowena151.endoverhaul.lith.Lith.where(wanderer, end.getGameTime());
+        load(at.x, at.z, 64);
+        var s = route.stops().get(0);
+        Vec3 land = new Vec3(s.x(), s.y(), s.z());
+        EndOverhaul.LOGGER.info("TOUR skyx Lith loop {} blocks round, {} stops; at {}, landing {}", (int) route.length(), route.stops().size(), at, land);
+        aimAtLith(14);
+        if (wanderer.entity == null || end.getEntity(wanderer.entity) == null) io.github.rowena151.endoverhaul.lith.LithManager.spawn(end, wanderer, end.getGameTime(), false);
+        if (how.equals("ride")) {
+            var l = wanderer.entity == null ? null : end.getEntity(wanderer.entity);
+            if (l != null) {
+                player().teleportTo(end, at.x, at.y + 2, at.z, 0, 20);
+                player().startRiding(l, true);
+            }
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK));
+        }
+    }
+
+    /** Stands the eye off the wanderer's side, on the side away from the island it called at. */
+    private static void aimAtLith(double dist) {
+        Vec3 at = io.github.rowena151.endoverhaul.lith.Lith.where(wanderer, end.getGameTime());
+        var s = wanderer.route.stops().get(0);
+        Vec3 out = at.subtract(s.x(), s.y(), s.z()).multiply(1, 0, 1).normalize();
+        Vec3 cam = at.add(out.yRot(0.9F).scale(dist)).add(0, 6, 0);
+        eye(cam.x, cam.y, cam.z, at.x, at.y + 1, at.z);
+        EndOverhaul.LOGGER.info("TOUR skyx Lith {} at {}", wanderer.entity == null ? null : end.getEntity(wanderer.entity), at);
+    }
+
     private static void thermal(VisualPassTour.Sink sink) {
         SkyLayout.Roost r = roost();
         if (r.thermals().isEmpty()) return;
@@ -187,6 +300,94 @@ final class SkyLayerTour {
         });
         sink.add("skyx-thermal-end", List.of("gamemode spectator @s", "effect clear @s"), 5, () -> Minecraft.getInstance().execute(() ->
                 Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON)));
+    }
+
+    // ---- the dragons' sky ----
+
+    /**
+     * Who lives in each sky biome, as a player finds it: they stand there a while with natural spawning on, then look at
+     * the nearest dragon from where they are, at it from close by, and at the nearest Wyrm. Last, one on the Elder Perch.
+     */
+    private static void life(VisualPassTour.Sink sink) {
+        sink.add("skyx-life-go", List.of("gamemode creative @s", "gamerule doMobSpawning true"), 20, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true));
+        for (String biome : List.of("roost", "halo", "cradle", "shoal")) {
+            String n = "skyx-life-" + biome;
+            sink.add(n, List.of(), 900, () -> {
+                double[] at = lifeSpot(biome);
+                load(at[0], at[2], 160);
+                player().getAbilities().flying = true;
+                player().onUpdateAbilities();
+                eye(at[0], at[1], at[2], at[3], at[4], at[5]);
+            });
+            sink.add(n + "-view", List.of(), 10, () -> {
+                tally(biome);
+                var d = nearest(ModSkyLife.SKY_DRAGON.get());
+                Vec3 e = player().getEyePosition();
+                if (d != null) eye(e.x, e.y, e.z, d.getX(), d.getY() + 1, d.getZ());
+            });
+            sink.add(n + "-dragon", List.of(), 10, () -> beside(nearest(ModSkyLife.SKY_DRAGON.get()), 22, 4));
+            sink.add(n + "-wyrm", List.of(), 10, () -> beside(nearest(ModWyrms.WYRM.get()), 7, 2));
+        }
+        sink.add("skyx-life-perch", List.of(), 700, () -> {
+            int[] n = roost().nest();
+            load(n[0], n[2], 160);
+            eye(n[0] + 30, n[1] + 9, n[2] + 24, n[0], n[1] + 2, n[2]);
+            SkyDragon d = ModSkyLife.SKY_DRAGON.get().create(end);
+            d.moveTo(n[0] + 40, n[1] + 20, n[2] - 30, 0, 0);
+            d.keepTo(new BlockPos(n[0], n[1], n[2]), SkyLayout.NEST);
+            end.addFreshEntity(d);
+            d.comeDown(end);
+        });
+        sink.add("skyx-life-perch-close", List.of(), 60, () -> {
+            int[] n = roost().nest();
+            eye(n[0] + 13, n[1] + 6, n[2] + 11, n[0], n[1] + 3, n[2]);
+        });
+        sink.add("skyx-life-end", List.of("gamemode spectator @s", "gamerule doMobSpawning false"), 5, () -> {});
+    }
+
+    /** Where a player stands in a sky biome (x, y, z) and what they look at. */
+    private static double[] lifeSpot(String biome) {
+        switch (biome) {
+            case "roost" -> {
+                SkyLayout.Roost r = roost();
+                SkyLayout.Crag m = mainCrag();
+                double a = Math.atan2(m.z() - r.z(), m.x() - r.x());
+                return new double[] {m.x() + Math.cos(a) * 60, m.top() + 14, m.z() + Math.sin(a) * 60, r.x(), m.top() + 6, r.z()};
+            }
+            case "halo" -> {
+                SkyLayout.Halo h = nearHalo();
+                return new double[] {h.x() + 54, h.y() + 14, h.z() + 36, h.x(), h.y() + 6, h.z()};
+            }
+            default -> {
+                SkyLayout.Rock k = find(biome.equals("cradle"));
+                return new double[] {k.x() + k.radius() + 16, k.top() + 6, k.z() + k.radius() + 10, k.x(), k.top() + 4, k.z()};
+            }
+        }
+    }
+
+    private static <T extends Entity> T nearest(EntityType<T> type) {
+        T best = null;
+        for (T e : end.getEntities(type, e -> SkyHold.inSky(end, e.position()))) if (best == null || e.distanceToSqr(player()) < best.distanceToSqr(player())) best = e;
+        return best;
+    }
+
+    private static void tally(String biome) {
+        for (var lane : io.github.rowena151.endoverhaul.lith.LithLanes.get(end).near(player().getX(), player().getZ(), 200))
+            if (lane.wanders()) EndOverhaul.LOGGER.info("TOUR skyx life {} loop: its Lith {} off, its nearest point {} off", biome, (int) io.github.rowena151.endoverhaul.lith.Lith.where(lane, end.getGameTime()).distanceTo(player().position()),
+                    (int) java.util.Arrays.stream(lane.route.points()).mapToDouble(q -> new Vec3(q[0], q[1], q[2]).distanceTo(player().position())).min().orElse(-1));
+        for (EntityType<?> t : List.of(ModSkyLife.SKY_DRAGON.get(), ModWyrms.WYRM.get(), io.github.rowena151.endoverhaul.registry.ModElderWyrms.ELDER_WYRM.get(),
+                io.github.rowena151.endoverhaul.registry.ModSkyfish.SKYRAY.get(), io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get(), io.github.rowena151.endoverhaul.registry.ModOnlookers.ONLOOKER.get(),
+                io.github.rowena151.endoverhaul.registry.ModPuffwisps.PUFFWISP.get(), io.github.rowena151.endoverhaul.registry.ModLith.LITH.get()))
+            EndOverhaul.LOGGER.info("TOUR skyx life {} {}: {}", biome, EntityType.getKey(t), end.getEntities(t, e -> SkyHold.inSky(end, e.position())).stream()
+                    .map(e -> (int) e.distanceTo(player()) + " off at y " + (int) e.getY() + (e instanceof SkyDragon d ? " mode " + d.mode() : "") + " v " + String.format("%.2f", e.getDeltaMovement().length())).toList());
+    }
+
+    /** Stands the eye off {@code e}'s forward quarter, a little ahead of where it is going. */
+    private static void beside(Entity e, double off, double up) {
+        if (e == null) return;
+        Vec3 at = e.position().add(e.getDeltaMovement().scale(9)).add(0, e.getBbHeight() * 0.5, 0);
+        double a = Math.toRadians(e.getYRot() + 90 + 50);
+        eye(at.x + Math.cos(a) * off, at.y + up, at.z + Math.sin(a) * off, at.x, at.y, at.z);
     }
 
     private static void perch(VisualPassTour.Sink sink) {

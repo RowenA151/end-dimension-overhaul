@@ -57,9 +57,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
     private String theme = "";
     /** Whether the last run was won: a core at rest after it shows gold, not dark. */
     private boolean cleared;
-    /** Client only: the server's length of a run and of a winner's wait, ticks (its config is not the client's). */
-    private int clockTicks = DungeonConfig.runTicks(), waitTicks = DungeonConfig.cooldownTicks();
-    /** Client only: the claws', crystal's and lights' eased pose. */
+    /** Client only: the shutters', crystal's and lights' eased pose. */
     public final TrialPose.State drawn = new TrialPose.State();
     private final List<UUID> mobs = new ArrayList<>();
     /** Game tick the next wave comes in, or -1 while a wave is being fought. */
@@ -80,16 +78,6 @@ public class TrialCoreBlockEntity extends BlockEntity {
 
     public TrialRun run() {
         return run;
-    }
-
-    /** Client side: the whole of a run's clock, ticks. */
-    public int clockTicks() {
-        return clockTicks;
-    }
-
-    /** Client side: the whole of a winner's wait, ticks. */
-    public int waitTicks() {
-        return waitTicks;
     }
 
     /** What this core means to {@code viewer} at {@code now} (null: to anyone). */
@@ -306,7 +294,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
             hazards.clear();
             cleared = true;
             setState(sl, TrialCoreBlock.CoreState.CLEARED);
-            sl.sendParticles(ParticleTypes.END_ROD, worldPosition.getX() + 0.5, worldPosition.getY() + 1.1, worldPosition.getZ() + 0.5, 40, 0.2, 0.3, 0.2, 0.12);
+            sl.sendParticles(ParticleTypes.END_ROD, worldPosition.getX() + 0.5, worldPosition.getY() + 1.1, worldPosition.getZ() + 0.5, 12, 0.2, 0.2, 0.2, 0.05);
             sl.playSound(null, worldPosition, SoundEvents.TRIAL_SPAWNER_EJECT_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
             pay(sl, owed);
             for (UUID f : run.fighters()) {
@@ -349,7 +337,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
             vault.owe(owed, theme, run.keyed(), paysKeys());
             // A line of light from the core to the vault: where the winners go next.
             net.minecraft.world.phys.Vec3 a = worldPosition.getCenter().add(0, 0.6, 0), d = vault.getBlockPos().getCenter().subtract(a);
-            int steps = Math.max(1, (int) (d.length() * 2));
+            int steps = Math.max(1, (int) d.length());
             for (int i = 1; i <= steps; i++) {
                 net.minecraft.world.phys.Vec3 at = a.add(d.scale(i / (double) steps));
                 sl.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 1, 0.03, 0.03, 0.03, 0.0);
@@ -540,8 +528,6 @@ public class TrialCoreBlockEntity extends BlockEntity {
         tag.remove("mobs"); // the clients have no use for these
         tag.remove("fighters");
         tag.put("hazards", hazards.write());
-        tag.putInt("clockTicks", DungeonConfig.runTicks());
-        tag.putInt("waitTicks", DungeonConfig.cooldownTicks());
         return tag;
     }
 
@@ -588,8 +574,6 @@ public class TrialCoreBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         if (tag.contains("hazards")) { // a client's update tag: what only it needs
             hazards.read(tag.getCompound("hazards"));
-            clockTicks = tag.getInt("clockTicks");
-            waitTicks = tag.getInt("waitTicks");
         }
         ground = tag.contains("ground") ? tag.getString("ground") : null;
         wild = tag.getBoolean("wild");

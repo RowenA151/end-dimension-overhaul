@@ -9,7 +9,7 @@ import net.minecraft.nbt.NbtUtils;
 /**
  * Tour stops for the Trial Core and Trial Vault, prefix {@code trial}, in the End's own light: every look of both side by
  * side on a Void Slate deck far out over the void (core: ready, fighting, keyed, done, resting; vault: locked, owed,
- * emptied), from across an arena and close up.
+ * emptied), from across an arena and close up, and beside vanilla's Trial Spawner and Vault, which they should pass for kin of.
  */
 final class TrialTour {
     private TrialTour() {}
@@ -35,9 +35,12 @@ final class TrialTour {
         for (int i = 0; i < cores.length; i++) build.add(END + "setblock " + (X + i * 4) + " " + (Y + 1) + " " + Z + " endoverhaul:trial_core[state=" + cores[i]);
         for (int i = 0; i < vaults.length; i++)
             build.add(END + "setblock " + (X + 2 + i * 6) + " " + (Y + 1) + " " + (Z + 7) + " endoverhaul:trial_vault[facing=north,ready=" + vaults[i]);
+        String[] kin = {"minecraft:trial_spawner[trial_spawner_state=waiting_for_players]", "endoverhaul:trial_core", "endoverhaul:trial_vault[facing=north]", "minecraft:vault[facing=north,vault_state=active]"};
+        for (int i = 0; i < kin.length; i++) build.add(END + "setblock " + (X - 5 + i * 2) + " " + (Y + 1) + " " + (Z - 6) + " " + kin[i]);
         sink.add("trial-build", build, 60, null);
         sink.add("trial-all", List.of(at(X + 8.5, Y + 4.5, Z - 9.5, 0, 14)), 30, null);
         sink.add("trial-far", List.of(at(X + 8.5, Y + 5, Z - 24.5, 0, 8)), 20, null);
+        sink.add("trial-vanilla", List.of(at(X - 1.5, Y + 1.6, Z - 10.2, 0, 18)), 20, null);
         String[] names = {"ready", "fighting", "keyed", "done", "resting"};
         for (int i = 0; i < names.length; i++) sink.add("trial-core-" + names[i], List.of(at(X + i * 4 + 1.7, Y + 0.9, Z - 1.1, 37, 23)), 20, null);
         String[] vn = {"locked", "owed", "emptied"};

@@ -123,6 +123,12 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SCUTTER_HURT = reg("entity.scutter.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> SCUTTER_DEATH = reg("entity.scutter.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> SCUTTER_CURL = reg("entity.scutter.curl");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKYRAY_AMBIENT = reg("entity.skyray.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKYRAY_HURT = reg("entity.skyray.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKYRAY_DEATH = reg("entity.skyray.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOONFISH_AMBIENT = reg("entity.moonfish.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOONFISH_HURT = reg("entity.moonfish.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOONFISH_DEATH = reg("entity.moonfish.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_AMBIENT = reg("entity.chorus_moth.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_HURT = reg("entity.chorus_moth.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHORUS_MOTH_DEATH = reg("entity.chorus_moth.death");

@@ -16,6 +16,12 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 public final class EndOverhaulClient {
     private EndOverhaulClient() {}
 
+    /** Amethyst's soft glow in the End. */
+    @SubscribeEvent
+    static void onModifyBaking(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult e) {
+        AmethystGlow.onModifyBaking(e);
+    }
+
     /** A worn-out Dragonwing Elytra shows torn, as an elytra does. */
     @SubscribeEvent
     static void itemProperties(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) {
@@ -81,6 +87,9 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPuffwisps.PUFFWISP.get(), PuffwispRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModOnlookers.ONLOOKER.get(), OnlookerRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModYoungDragons.YOUNG_DRAGON.get(), YoungDragonRenderer::new); // docs/20
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModSkyfish.SKYRAY.get(), SkyfishRenderer::skyray);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get(), SkyfishRenderer::moonfish);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModSkyLife.SKY_DRAGON.get(), SkyDragonRenderer::new); // docs/22
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPrey.SCUTTER.get(), PreyRenderer::scutter);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPrey.CHORUS_MOTH.get(), PreyRenderer::moth);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPrey.SHARDMOLE.get(), PreyRenderer::shardmole);
