@@ -75,6 +75,8 @@ public final class VoidSurface {
         if (mc.level == null || mc.level.dimension() != Level.END) return;
         var cam = e.getCamera().getPosition();
         if (cam.y <= Y + 0.05) return; // in the tears (or level with them): their own view
+        // Under water a pack has laid its water's fog over the frame already: the shade on top cut black holes in it.
+        if (PackPass.afterPack() && e.getCamera().getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE) return;
         FogReach planes = FogReach.now();
         float fogStart = planes.start(), fogEnd = planes.end();
         // Tiles out to the fog's end (past it every tile is the same colour); the rest of the way is the outer ring.

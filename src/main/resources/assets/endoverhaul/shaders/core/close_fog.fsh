@@ -29,6 +29,6 @@ void main() {
     float dist = max(length(at.xz), abs(at.y)); // as the game's own terrain fog
     // the pack has hazed far rock with its own sky's colour (purple, brown): the haze takes our air's colour, no brighter than it
     vec3 hazed = AirColor * min(1.0, dot(c, LUMA) / max(dot(AirColor, LUMA), 0.001));
-    c = mix(c, hazed, Amount.y * (1.0 - light) * smoothstep(0.1, 0.6, dist / AirFog.y));
+    c = mix(c, hazed, Amount.y * (1.0 - light) * smoothstep(0.05, 0.45, dist / AirFog.y));
     fragColor = vec4(mix(c, AirColor, Amount.x * clamp((dist - AirFog.x) / (AirFog.y - AirFog.x), 0.0, 1.0)), 1.0);
 }

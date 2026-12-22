@@ -138,11 +138,21 @@ public final class PackPass {
         // The pack's final pass may leave its own depth function; the effects expect vanilla's (BreathSky and DomeEdge
         // do not set one), and vanilla's is what the hand and GUI expect after this stage too.
         RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
+        // A pack shakes the picture by part of a pixel every frame (its anti-aliasing), and its depth with it: seen at a slant,
+        // our sheets on the tears and the water then fell behind them in ragged patches. Draw them that much nearer.
+        if (packReplay) {
+            RenderSystem.enablePolygonOffset();
+            RenderSystem.polygonOffset(-3, -3);
+        }
         replaying = true;
         try {
             for (Consumer<RenderLevelStageEvent> r : REPLAYED) r.accept(translucent);
         } finally {
             replaying = false;
+            if (packReplay) {
+                RenderSystem.polygonOffset(0, 0);
+                RenderSystem.disablePolygonOffset();
+            }
             RenderSystem.setShaderFogStart(oldStart);
             RenderSystem.setShaderFogEnd(oldEnd);
             RenderSystem.setShaderFogColor(oldColour[0], oldColour[1], oldColour[2], oldColour[3]);
