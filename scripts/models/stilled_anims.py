@@ -2,8 +2,8 @@
 """The Stilled's clips, on stilled.py's rig.
 
 Personality: weight. An Enderman hovers; this one is held down. It stands bowed under a load whether it has one or not,
-moves from the shoulders, plants each foot flat and lets the body catch up. Nothing about it is quick until the Reeve's
-chimes go: then its head snaps up and it comes at a trudge that doesn't stop. Free, it straightens, slowly, and looks at
+moves from the shoulders, plants each foot flat and lets the body catch up. Nothing about it is quick until one of
+its own is struck: then its head snaps up and it comes at a trudge that doesn't stop. Free, it straightens, slowly, and looks at
 its own hands.
 
 Base: idle, idle_load, idle_shift, idle_hands, idle_up (it looks up, as if something were there), walk, walk_load, run,
@@ -236,7 +236,7 @@ def lay(t):
 
 
 def called(t):
-    """The chimes: every part of it stops, and its head snaps up to them. The chain jumps. Then it leans into the going."""
+    """One of its own is struck: every part of it stops, and its head snaps up to them. The chain jumps. Then it leans into the going."""
     p = idle(0)
     k = arrive(t, 0.0, 0.12, 0.3, 4.0, 7.0) * (1 - sst(0.75, 1.0, t))
     rot(p, "torso", -7 * k)
