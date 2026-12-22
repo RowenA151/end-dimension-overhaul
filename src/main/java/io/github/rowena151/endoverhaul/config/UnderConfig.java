@@ -323,7 +323,7 @@ public final class UnderConfig {
     private static ModConfigSpec.IntValue L_ROOST_DROP, L_ROOSTS_MIN, L_ROOSTS_MAX, L_CAPACITY, L_BASE_LIGHT, L_LIGHT_PER_MOTH, L_SHEAR_DUST, L_CALM_LIGHT, L_CALM_REACH,
             L_HATCH_TICKS, L_HATCH_FLOWER, L_MOTH_CAP, L_MOTH_CAP_RANGE, L_ROOST_SEARCH, L_ROOST_TICK, L_GARDEN_MIN, L_GARDEN_MAX, L_PLANTS_MIN, L_PLANTS_MAX,
             L_GARDEN_PATCHES_MIN, L_GARDEN_PATCHES_MAX, L_PLANT_SPACING, L_ROOST_SPACING, L_ROOST_PULL,
-            L_MOUTH_RANGE, L_MOUTH_PLANTS, L_CRAWLERS_QUIET, L_VINE_MAX;
+            L_MOUTH_RANGE, L_MOUTH_PLANTS, L_CRAWLERS_QUIET, L_VINE_MAX, L_OUT_ALIVE, L_OUT_QUIET, L_STAY, L_COMPANY_RANGE, L_RESTOCK, L_SACS_QUIET, L_SACS_ALIVE, L_SAC_HEIGHT;
     private static ModConfigSpec.DoubleValue L_CAPS, L_FLUTTER, L_ALIVE_POTENTIAL, L_QUIET_SHARE, L_MOUTH_LITTER, L_GARDEN_SHARE, L_GARDEN_LEAVES;
 
     private static ModConfigSpec.BooleanValue L_OPEN_FLOWERS;
@@ -366,9 +366,18 @@ public final class UnderConfig {
         L_MOUTH_PLANTS = b.comment("Extra chorus plants round the mouth (the moths' work by day).").defineInRange("mouthChorusPlants", 5, 0, 32);
         L_MOUTH_LITTER = b.comment("Share of the mouth's lip edged with Chorus Litter (or Duskcaps in the Duskcap Forest): a ragged, overgrown rim.").defineInRange("mouthLitterShare", 0.7, 0.0, 1.0);
         L_VINE_MAX = b.comment("Longest vine hanging down the flue's walls from the lip.").defineInRange("flueVineLength", 6, 0, 24);
-        L_ALIVE_POTENTIAL = b.comment("The world-gen life potential at or above which a hollow is dressed alive (full lit roosts, a flowering garden).").defineInRange("alivePotential", 0.25, 0.0, 1.0);
+        L_ALIVE_POTENTIAL = b.comment("The life at or above which a hollow is alive: by the world-gen potential when it is dressed (full lit roosts, a flowering garden), by the life there now when its roosts fill up again.").defineInRange("alivePotential", 0.25, 0.0, 1.0);
         L_QUIET_SHARE = b.comment("Share of roosts in a quiet hollow that hold a single moth; the rest are empty and dark.").defineInRange("quietRoostShare", 0.33, 0.0, 1.0);
         L_CRAWLERS_QUIET = b.comment("Seam Crawlers set under the dark roosts of a quiet hollow at world gen.").defineInRange("quietCrawlers", 2, 0, 16);
+        L_SACS_QUIET = b.comment("Crawler Sacs in the walls of a quiet hollow: its Seam Crawlers hatch from them.").defineInRange("quietSacs", 5, 0, 32);
+        L_SACS_ALIVE = b.comment("Crawler Sacs in the walls of a hollow with life (its lit roosts keep most of them shut).").defineInRange("aliveSacs", 2, 0, 32);
+        L_SAC_HEIGHT = b.comment("A hollow's Crawler Sacs sit from 2 blocks over the floor up to this many higher.").defineInRange("sacHeight", 6, 1, 16);
+        L_OUT_ALIVE = b.comment("Moths kept fluttering in a hollow with life, day and night, while a player is near (its roosts let them out one at a time).").defineInRange("mothsOutAlive", 12, 0, 64);
+        L_OUT_QUIET = b.comment("The same in a quiet hollow.").defineInRange("mothsOutQuiet", 4, 0, 64);
+        L_STAY = b.comment("Least ticks such a moth stays out before it goes home by day (at most twice this).").defineInRange("mothStayTicks", 2400, 20, 72000);
+        L_COMPANY_RANGE = b.comment("Blocks from a roost a player must be for it to let a moth out to flutter.").defineInRange("mothCompanyRange", 64, 1, 256);
+        L_RESTOCK = b.comment("Average ticks a hollow's roost takes by day to make up for one lost moth: up to its full count where there is life now, one moth in quietRoostShare of the roosts where there is not.")
+                .defineInRange("roostRestockTicks", 600, 20, 1000000);
         b.pop();
     }
 
@@ -407,6 +416,14 @@ public final class UnderConfig {
     public static int flueVineLength() { return get(L_VINE_MAX, 6); }
     public static double lanternAlivePotential() { return get(L_ALIVE_POTENTIAL, 0.25); }
     public static double lanternQuietShare() { return get(L_QUIET_SHARE, 0.33); }
+    public static int lanternQuietSacs() { return get(L_SACS_QUIET, 5); }
+    public static int lanternAliveSacs() { return get(L_SACS_ALIVE, 2); }
+    public static int lanternSacHeight() { return get(L_SAC_HEIGHT, 6); }
+    public static int mothsOutAlive() { return get(L_OUT_ALIVE, 12); }
+    public static int mothsOutQuiet() { return get(L_OUT_QUIET, 4); }
+    public static int mothStayTicks() { return get(L_STAY, 2400); }
+    public static int roostCompanyRange() { return get(L_COMPANY_RANGE, 64); }
+    public static int roostRestockTicks() { return get(L_RESTOCK, 600); }
     public static int lanternQuietCrawlers() { return get(L_CRAWLERS_QUIET, 2); }
 
     // ---- Crystal Hollow ----

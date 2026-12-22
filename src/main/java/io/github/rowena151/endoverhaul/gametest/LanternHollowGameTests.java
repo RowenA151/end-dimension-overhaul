@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.registry.ModPrey;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
 import io.github.rowena151.endoverhaul.under.MothFlights;
 import io.github.rowena151.endoverhaul.under.MothRoostBlock;
+import io.github.rowena151.endoverhaul.under.RoostLife;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -91,6 +92,51 @@ public final class LanternHollowGameTests {
         h.assertTrue(out.size() == 3, out.size() + " moths out");
         h.assertTrue(h.absolutePos(ROOST).equals(MothFlights.home(out.get(0))), "a moth forgot its roost");
         h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void anEmptiedRoostFillsAgainUpToItsShare(GameTestHelper h) {
+        h.setBlock(ROOST, roost(0, 0));
+        BlockPos abs = h.absolutePos(ROOST);
+        h.assertFalse(RoostLife.restock(h.getLevel(), abs, 0), "a roost that should be empty got a moth");
+        for (int i = 0; i < 3; i++) h.assertTrue(RoostLife.restock(h.getLevel(), abs, 3), "no moth " + (i + 1) + " came back");
+        h.assertFalse(RoostLife.restock(h.getLevel(), abs, 3), "a full roost got a fourth moth");
+        MothRoostBlock.release(h.getLevel(), abs, false);
+        h.assertFalse(RoostLife.restock(h.getLevel(), abs, 3), "moths that are only out were made up for");
+        for (ChorusMoth m : h.getLevel().getEntitiesOfClass(ChorusMoth.class, new AABB(abs).inflate(3))) m.discard();
+        h.assertTrue(RoostLife.restock(h.getLevel(), abs, 3), "lost moths were not made up for");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void aRoostLetsAFewMothsOutForCompany(GameTestHelper h) {
+        h.setBlock(ROOST, roost(3, 0));
+        BlockPos abs = h.absolutePos(ROOST);
+        AABB room = new AABB(abs).inflate(4);
+        h.assertTrue(RoostLife.company(h.getLevel(), abs, room, 2) != null, "no first moth came out");
+        h.assertTrue(RoostLife.company(h.getLevel(), abs, room, 2) != null, "no second moth came out");
+        h.assertTrue(RoostLife.company(h.getLevel(), abs, room, 2) == null, "a third came out over the most");
+        h.assertTrue(h.getBlockState(ROOST).getValue(MothRoostBlock.MOTHS) == 1, "the moths out are still counted in");
+        h.succeed();
+    }
+
+    /** Under a roof a moth flutters about over the floor, instead of pressing up under the ceiling toward the surface. */
+    @GameTest(template = "empty5", timeoutTicks = 500)
+    public static void aMothUnderARoofFluttersLow(GameTestHelper h) {
+        for (int x = 0; x < 5; x++)
+            for (int z = 0; z < 5; z++)
+                for (int y = 0; y <= 24; y++)
+                    if (y == 0 || y == 24 || x == 0 || x == 4 || z == 0 || z == 4) h.setBlock(new BlockPos(x, y, z), Blocks.GLASS);
+        ChorusMoth m = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(2.5, 20, 2.5));
+        h.runAfterDelay(400, () -> {
+            double y = h.relativeVec(m.position()).y;
+            h.assertTrue(m.isAlive() && y > 0.9 && y < 12, "after 20 s the moth is at height " + y);
+            for (int x = 0; x < 5; x++)
+                for (int z = 0; z < 5; z++)
+                    for (int yy = 0; yy <= 24; yy++) h.setBlock(new BlockPos(x, yy, z), Blocks.AIR);
+            m.discard();
+            h.succeed();
+        });
     }
 
     private static void shear(GameTestHelper h) {

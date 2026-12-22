@@ -17,6 +17,12 @@ public final class EndOverhaulClient {
     private EndOverhaulClient() {}
 
     /** A worn-out Dragonwing Elytra shows torn, as an elytra does. */
+    /** Amethyst's soft glow in the End. */
+    @SubscribeEvent
+    static void onModifyBaking(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult e) {
+        AmethystGlow.onModifyBaking(e);
+    }
+
     @SubscribeEvent
     static void itemProperties(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) {
         e.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(io.github.rowena151.endoverhaul.registry.ModItems.DRAGONWING_ELYTRA.get(),

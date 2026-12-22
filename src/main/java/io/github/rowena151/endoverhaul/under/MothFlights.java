@@ -26,7 +26,8 @@ import net.minecraft.world.phys.Vec3;
 public final class MothFlights {
     private MothFlights() {}
 
-    private static final String HOME = "endoverhaul:roost", DUST = "endoverhaul:roost_dust", PLUME = "endoverhaul:plume";
+    private static final String HOME = "endoverhaul:roost", DUST = "endoverhaul:roost_dust", PLUME = "endoverhaul:plume",
+            LEAVING = "endoverhaul:leaving", STAY = "endoverhaul:stay_out";
 
     public static void setHome(ChorusMoth m, BlockPos roost) {
         m.getPersistentData().put(HOME, NbtUtils.writeBlockPos(roost));
@@ -51,6 +52,28 @@ public final class MothFlights {
 
     static void startPlume(ServerLevel level, ChorusMoth m, BlockPos roost) {
         m.getPersistentData().putBoolean(PLUME, true);
+        m.getPersistentData().putBoolean(LEAVING, true);
+    }
+
+    /** Whether it is on its way out of its hollow for the night. */
+    static boolean leaving(ChorusMoth m) {
+        return m.getPersistentData().getBoolean(LEAVING);
+    }
+
+    /** It does not go home before game time {@code until}. */
+    static void stayOut(ChorusMoth m, long until) {
+        m.getPersistentData().putLong(STAY, until);
+    }
+
+    /** Blocks from its roost a moth still finds the way home. */
+    static int homeRange() {
+        return UnderConfig.roostSearch() * 4;
+    }
+
+    /** {@link #hollowAt(BlockPos)} in the End, else null. */
+    @Nullable
+    public static CaveSites.Site hollowAt(Level level, BlockPos pos) {
+        return level.dimension() == Level.END ? hollowAt(pos) : null;
     }
 
     /** The Lantern Hollow whose chamber or flue holds {@code pos}, or null. */
@@ -110,22 +133,25 @@ public final class MothFlights {
             roost = null;
             if (moth.getPersistentData().getBoolean(PLUME)) {
                 moth.getPersistentData().remove(PLUME);
-                CaveSites.Site s = hollowAt(moth.blockPosition());
-                if (s == null) return false;
+                CaveSites.Site s = hollowAt(level, moth.blockPosition());
+                if (s == null) {
+                    moth.getPersistentData().remove(LEAVING);
+                    return false;
+                }
                 path.addAll(outward(level, s));
                 return true;
             }
-            if (cooldown-- > 0 || WeatherMath.night(level.getDayTime())) return false;
+            if (cooldown-- > 0 || WeatherMath.night(level.getDayTime()) || moth.getPersistentData().getLong(STAY) > level.getGameTime()) return false;
             cooldown = 100 + moth.getRandom().nextInt(100);
             BlockPos home = home(moth);
             int search = UnderConfig.roostSearch();
             // a roost-less moth looks only inside a hollow (the search is a cube of blocks, too dear for every wild moth)
-            boolean known = home != null && home.closerThan(moth.blockPosition(), search * 2.0) && roomAt(level, home);
-            if (!known) home = home != null || hollowAt(moth.blockPosition()) != null ? find(level, moth.blockPosition(), search) : null;
+            boolean known = home != null && home.closerThan(moth.blockPosition(), homeRange()) && roomAt(level, home);
+            if (!known) home = home != null || hollowAt(level, moth.blockPosition()) != null ? find(level, moth.blockPosition(), search) : null;
             if (home == null) return false;
             roost = home;
-            CaveSites.Site s = hollowAt(home);
-            if (s != null && hollowAt(moth.blockPosition()) == null) {
+            CaveSites.Site s = hollowAt(level, home);
+            if (s != null && hollowAt(level, moth.blockPosition()) == null) {
                 var out = outward(level, s);
                 while (!out.isEmpty()) path.add(out.pollLast());
             }
@@ -156,6 +182,7 @@ public final class MothFlights {
         @Override
         public void stop() {
             path.clear();
+            moth.getPersistentData().remove(LEAVING);
         }
 
         @Override
