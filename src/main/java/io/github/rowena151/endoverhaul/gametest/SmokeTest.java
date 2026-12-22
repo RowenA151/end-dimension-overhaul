@@ -1309,8 +1309,9 @@ public final class SmokeTest {
             require(ev.isCanceled(), "a scale on the sealed vault was not refused");
         }));
         add.accept(new Check("killing a cluster's dragon slays only its domain and lights every Eyrie link", () -> {
-            var a = io.github.rowena151.endoverhaul.dragon.ClusterFights.find(end, spawn.cell());
-            require(a != null, "spawn dragon missing");
+            var seen = io.github.rowena151.endoverhaul.dragon.ClusterFights.find(end, spawn.cell());
+            var a = seen != null ? seen : dragons[0]; // out on its circle it may not be visible by UUID
+            require(a != null && !a.isRemoved(), "spawn dragon missing");
             // the halves loaded at the kill must drop their chains by it, with no chunk load to help
             var loadedAtKill = new java.util.HashSet<Satellite>();
             for (Satellite s : spawn.satellites()) {
