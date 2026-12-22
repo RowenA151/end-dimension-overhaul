@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.combat.SwingGoal;
 import io.github.rowena151.endoverhaul.combat.AttackTurns;
 import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.CrawlerCombatConfig;
+import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
@@ -629,6 +630,7 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
         if (dropCooldown > 0) dropCooldown--;
         if (pounceCooldown > 0) pounceCooldown--;
         if (sprawled > 0) sprawled--;
+        if (webIn > 0) webIn--;
         if (retreating > 0) retreating--;
         // Waiting on a wall, now and then it works its spinnerets.
         if (isClimbing() && getTarget() == null && getDeltaMovement().horizontalDistanceSqr() < 1.0E-4 && random.nextInt(600) == 0) playAction("spin");
@@ -765,9 +767,33 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
         return out;
     }
 
+    /** Ticks before it has web to give again. */
+    private int webIn;
+
+    /** Sprawled after a pounce that missed, its web lies open: Shears take it as a Cobweb. */
+    @Override
+    protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        var held = player.getItemInHand(hand);
+        if (!held.canPerformAction(net.neoforged.neoforge.common.ItemAbilities.SHEARS_HARVEST)) return super.mobInteract(player, hand);
+        if (level().isClientSide) return net.minecraft.world.InteractionResult.PASS; // only the server knows it is sprawled
+        if (!isAlive() || !isSprawled() || hatchling || webIn > 0 || MobUsesConfig.crawlerWebTicks() <= 0) return super.mobInteract(player, hand);
+        webIn = MobUsesConfig.crawlerWebTicks();
+        spawnAtLocation(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBWEB), 0.4F);
+        playSound(net.minecraft.sounds.SoundEvents.SHEEP_SHEAR, 1.0F, 1.0F);
+        gameEvent(net.minecraft.world.level.gameevent.GameEvent.SHEAR, player);
+        held.hurtAndBreak(1, player, getSlotForHand(hand));
+        return net.minecraft.world.InteractionResult.SUCCESS;
+    }
+
+    /** Test hook: it missed, and lies there. */
+    public void sprawlNow() {
+        sprawl();
+    }
+
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putInt("WebIn", webIn);
         tag.putBoolean("Hatchling", hatchling);
         tag.putInt("GrownIn", grownIn);
     }
@@ -775,6 +801,7 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        webIn = tag.getInt("WebIn");
         hatchling = tag.getBoolean("Hatchling");
         grownIn = tag.getInt("GrownIn");
     }

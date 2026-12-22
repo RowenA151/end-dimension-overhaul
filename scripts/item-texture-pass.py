@@ -97,6 +97,13 @@ ICONS = {
         '...eLLLMMGDGe...', '...eMLLMGGDGe...', '....eMLMGDGe....', '.....eeeeee.....'],
         {'l': 'bfe8d8', 'g': '3a8a84', 'b': '1e5359', 'f': '2b6f70', 'C': '3fe6d2', 'k': '0c1020', 'w': '4a86e8', 'p': '2f5fbf', 'W': 'ffffff',
          'e': '353535', 'L': 'd8d8d8', 'M': 'a8a8a8', 'G': '969696', 'D': '727272'}),
+    # a Deepwisp's wide bell over the rim, its lit edge and the tops of its threads
+    'deepwisp_bucket': (0, [
+        '................', '.....lllll......', '...llPPPPPll....', '..lPPwPPPPPPl...', '..PPPPPPPPPPPe..', '..CPCPPCPPCPCe..',
+        '..eCwtwCwtwCee..', '..eLMeMwweeeDGe.', '..eLLLLMMGDDGe..', '..eLWLLMMGDDMe..', '..eMLWLMMGDDMe..', '..eDLWLMMGDDGe..',
+        '...eLLLMMGDGe...', '...eMLLMGGDGe...', '....eMLMGDGe....', '.....eeeeee.....'],
+        {'l': 'b7a4e6', 'P': '7a68b4', 'C': '3fe6d2', 't': '2bb0a8', 'w': '4a86e8', 'W': 'ffffff', 'e': '353535', 'L': 'd8d8d8', 'M': 'a8a8a8',
+         'G': '969696', 'D': '727272'}),
     # the Keeper's key: a gate in small, the way through it lit, on a shaft of purpur
     'trial_key': (0, [
         '.....OOOOOO.....', '....OglllgdO....', '...OgldOOdgdO...', '...OlO.CC.OgO...', '...OlOCWcCOgO...', '...OlOCccbOgO...',

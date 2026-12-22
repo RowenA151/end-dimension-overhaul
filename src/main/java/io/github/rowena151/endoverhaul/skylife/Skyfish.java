@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.alive.FishCompany;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.config.SkyFlyersConfig;
 import io.github.rowena151.endoverhaul.registry.ModSkyfish;
 import java.util.Locale;
@@ -295,9 +296,9 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         return school == null ? 0 : school.size();
     }
 
-    /** A fish with no school (from an egg, /summon or a save) joins one of its kind near it, or starts one where it is. */
+    /** A fish with no school (from an egg, a lead, /summon or a save) joins one of its kind near it, or starts one where it is. A kept one joins only kept ones: a wild school would take it off to its own patch, and then be gone. */
     private School findSchool(ServerLevel level) {
-        for (Skyfish f : level.getEntitiesOfClass(Skyfish.class, getBoundingBox().inflate(16), f -> f != this && f.species == species && f.school != null && !f.school.migrates()))
+        for (Skyfish f : level.getEntitiesOfClass(Skyfish.class, getBoundingBox().inflate(16), f -> f != this && f.species == species && (!isPersistenceRequired() || f.isPersistenceRequired()) && f.school != null && !f.school.migrates()))
             if (f.school.size() < SCHOOL_MAX && (home == null || home.holds(f.school.home().center()))) return f.school;
         SkyFlyersConfig.Spawns s = species.spawns();
         SkyHome h = home != null ? home : SkyHome.at(position(), s.radius(), s.height());
@@ -312,6 +313,10 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
             if (school != null) school.leave(this);
             school = null;
             if (!darting()) entityData.set(DARTING, true);
+            return;
+        }
+        if (isLeashed()) {
+            led(sl);
             return;
         }
         if (school == null) join(findSchool(sl));
@@ -349,6 +354,35 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         else if (verticalCollision) want = want.add(random.nextGaussian() * 0.1, onGround() ? 0.15 : -0.15, random.nextGaussian() * 0.1);
         setDeltaMovement(v.lerp(want, scared ? 0.3 : 0.16));
         face(getDeltaMovement());
+    }
+
+    /** On a lead it leaves its school and swims by whoever holds it, faster the farther behind it is. Its next patch is wherever it is let go. */
+    private void led(ServerLevel level) {
+        var holder = getLeashHolder();
+        if (school != null) school.leave(this);
+        school = null;
+        if (holder == null || holder.level() != level) { // gone through a portal without it: it waits
+            setDeltaMovement(getDeltaMovement().scale(0.8));
+            return;
+        }
+        // several on leads spread out round their holder; its patch hangs over the place, clear of the ground
+        double high = MobUsesConfig.keptPatch() * 0.4;
+        home = SkyHome.at(holder.position().add(0, high + 2, 0), MobUsesConfig.keptPatch(), high);
+        if (darting()) entityData.set(DARTING, false);
+        company.tick(level);
+        double a = level.getGameTime() * 0.03 + getId() * 2.399963, out = 1.6 + holder.getBbWidth() / 2;
+        Vec3 at = holder.position().add(Math.cos(a) * out, holder.getBbHeight() + 1 + Math.sin(a * 1.7) * 0.4, Math.sin(a) * out), to = at.subtract(position());
+        Vec3 want = to.scale(0.15);
+        if (want.length() > MobUsesConfig.ledSpeed()) want = want.normalize().scale(MobUsesConfig.ledSpeed());
+        if (horizontalCollision) want = want.add(0, 0.2, 0);
+        setDeltaMovement(getDeltaMovement().lerp(want, 0.3));
+        face(getDeltaMovement());
+    }
+
+    /** Its place by its holder is its own business ({@link #led}). */
+    @Override
+    protected boolean shouldStayCloseToLeashHolder() {
+        return false;
     }
 
     /** Nose along its flight, turning no faster than a fish can. */
@@ -396,10 +430,10 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         return true; // it swims in the open sky: no light or ground rule
     }
 
-    /** It keeps to its school, not to a lead. */
+    /** Three led to the same place are a school there, which carries a glider as any school does. */
     @Override
     public boolean canBeLeashed() {
-        return false;
+        return MobUsesConfig.leadFish() && isAlive() && !isPassenger();
     }
 
     /** A school is close company: another fish is no obstruction. */
@@ -533,13 +567,17 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        if (home != null) tag.put("SkyHome", home.save());
+        if (home != null) {
+            tag.put("SkyHome", home.save());
+            tag.putString("SkyHomeIn", level().dimension().location().toString());
+        }
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains("SkyHome")) home = SkyHome.load(tag.getCompound("SkyHome"));
+        // through a portal it is this same tag in another world, where its old patch means nothing
+        if (tag.contains("SkyHome") && (!tag.contains("SkyHomeIn") || tag.getString("SkyHomeIn").equals(level().dimension().location().toString()))) home = SkyHome.load(tag.getCompound("SkyHome"));
     }
 
     // ---- sounds ----

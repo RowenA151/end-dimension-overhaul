@@ -7,6 +7,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.level.block.Blocks;
@@ -53,6 +54,7 @@ final class FilmHerds {
         meet(end, onlys, "prod", "endoverhaul:seam_crawler", "", "endoverhaul:knucklebone", "", 5, 260, sink);
         meet(end, onlys, "nose", "minecraft:fox", "", "endoverhaul:scutter", "", 5, 330, sink);
         if (wanted(onlys, "film-uses-")) uses(end, sink);
+        if (wanted(onlys, "film-led-")) led(end, sink);
         if (wanted(onlys, "film-crabs-")) crabs(end, sink);
         if (wanted(onlys, "film-rasps-")) rasps(end, sink);
         if (wanted(onlys, "film-raspride-")) raspRide(end, sink);
@@ -420,6 +422,50 @@ final class FilmHerds {
             ((io.github.rowena151.endoverhaul.shellless.ShelllessShulker) FilmTour.bring(end, "endoverhaul:shellless_shulker", "", x + 0.5, z + 1, 180)).don();
         });
         sink.add(n + "shell", List.of(), 130, () -> {});
+        end(n, sink);
+    }
+
+    /** Three Moonfish led by a walker, then let go to school there; and a Dolphin racing a Tideray in a tank. */
+    private static void led(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-led-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        List<Mob> fish = new ArrayList<>();
+        Mob[] who = new Mob[1];
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 2) + " " + (z - 4) + " 0 0"), 30, () -> stage(end, 10));
+        sink.add(n + "roll", List.of("tick rate 10"), 30, () -> {
+            FilmTour.fixed = new Vec3(x - 2, y + 2.4, z + 1);
+            fish.clear();
+            who[0] = FilmTour.bring(end, "minecraft:villager", "", x - 4.5, z + 1, -90);
+            for (int i = 0; i < 3; i++) {
+                Mob m = FilmTour.bring(end, "endoverhaul:moonfish", "", x - 5.5 + i, z + 1, -90);
+                m.moveTo(m.getX(), y + 3, m.getZ());
+                m.setLeashedTo(who[0], true);
+                fish.add(m);
+            }
+        });
+        sink.add(n + "walk", List.of(), 170, () -> {
+            FilmTour.roll("led");
+            FilmTour.follow(fish.get(0));
+            who[0].getNavigation().moveTo(x + 4.5, y, z + 1, 0.5);
+        });
+        sink.add(n + "go", List.of(), 160, () -> {
+            for (Mob m : fish) m.dropLeash(true, false);
+        });
+        sink.add(n + "tank", List.of(FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 3) + " " + (z - 3) + " 0 0"), 20, () -> {
+            for (Mob m : fish) m.discard();
+            who[0].discard();
+            for (BlockPos p : BlockPos.betweenClosed(x - 9, y, z - 5, x + 9, y + 7, z + 11)) {
+                boolean wall = p.getX() == x - 9 || p.getX() == x + 9 || p.getZ() == z - 5 || p.getZ() == z + 11;
+                end.setBlock(p, (wall ? Blocks.GLASS : p.getY() < y + 6 ? Blocks.WATER : Blocks.AIR).defaultBlockState(), 2);
+            }
+            Mob ray = FilmTour.bring(end, "endoverhaul:tideray", "", x + 1.5, z + 3, 90), dolphin = FilmTour.bring(end, "minecraft:dolphin", "", x - 2.5, z + 3, 90);
+            ray.moveTo(ray.getX(), y + 3, ray.getZ());
+            dolphin.moveTo(dolphin.getX(), y + 3, dolphin.getZ());
+            who[0] = dolphin;
+            fish.set(0, ray);
+            FilmTour.follow(ray);
+        });
+        sink.add(n + "race", List.of(), 340, () -> io.github.rowena151.endoverhaul.alive.Encounters.ask((net.minecraft.world.entity.PathfinderMob) who[0], "race", fish.get(0)));
         end(n, sink);
     }
 

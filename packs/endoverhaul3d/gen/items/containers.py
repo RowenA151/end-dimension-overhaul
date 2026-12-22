@@ -850,6 +850,9 @@ MODELS = {
     'reedlance_bucket': fish_bucket('reedlance_bucket', 51, [
         ((6.6, 10.2, 6.8), (9.0, 14.6, 9.2), (7, 3)), ((7.4, 14.6, 7.6), (8.2, 18.0, 8.4), (6, 0)),
         ((9.0, 10.4, 7.6), (11.2, 14.0, 8.4), (9, 4)), ((6.8, 12.6, 6.6), (7.6, 13.4, 9.4), (6, 4))]),
+    'deepwisp_bucket': fish_bucket('deepwisp_bucket', 61, [
+        ((3.8, 11.8, 3.8), (12.2, 13.6, 12.2), (7, 3)), ((5.2, 13.6, 5.2), (10.8, 14.8, 10.8), (6, 1)),
+        ((3.4, 11.2, 3.4), (12.6, 11.8, 12.6), (2, 5))]),
     'duskcap_stew': duskcap_stew,
     'breath_gel': breath_gel,
     'golden_chorus_fruit': lambda ctx: chorus(ctx, 75),

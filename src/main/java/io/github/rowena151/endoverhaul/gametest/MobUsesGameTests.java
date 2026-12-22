@@ -2,25 +2,35 @@ package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.alive.Encounters;
+import io.github.rowena151.endoverhaul.alive.Keeping;
 import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
+import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
 import io.github.rowena151.endoverhaul.pond.TearFrog;
 import io.github.rowena151.endoverhaul.prey.ChorusMoth;
 import io.github.rowena151.endoverhaul.prey.Scutter;
 import io.github.rowena151.endoverhaul.prey.Shardmole;
 import io.github.rowena151.endoverhaul.registry.ModBoneShoals;
+import io.github.rowena151.endoverhaul.registry.ModCaves;
 import io.github.rowena151.endoverhaul.registry.ModPrey;
 import io.github.rowena151.endoverhaul.registry.ModShellless;
+import io.github.rowena151.endoverhaul.registry.ModSkyfish;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import io.github.rowena151.endoverhaul.registry.ModWaterKin;
 import io.github.rowena151.endoverhaul.shellless.ShelllessShulker;
+import io.github.rowena151.endoverhaul.skylife.Skyfish;
+import io.github.rowena151.endoverhaul.skylife.Slipstream;
 import io.github.rowena151.endoverhaul.waterkin.Bellfish;
+import io.github.rowena151.endoverhaul.waterkin.Deepwisp;
 import io.github.rowena151.endoverhaul.waterkin.Reedlance;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -193,7 +203,6 @@ public class MobUsesGameTests {
         var out = h.getLevel().getEntitiesOfClass(Bellfish.class, h.getBounds());
         h.assertTrue(out.size() == 1 && !out.get(0).full() && out.get(0).kept() && out.get(0).shouldBeSaved(), "out of the bucket came " + out);
         out.get(0).discard();
-        h.assertTrue(ModWaterKin.bucketOf(ModWaterKin.DEEPWISP.get()) == null, "a Deepwisp fits in a bucket");
         h.succeed();
     }
 
@@ -203,12 +212,20 @@ public class MobUsesGameTests {
             h.setBlock(new BlockPos(x, y, z), y == 0 || x == 0 || z == 0 || x == 4 || z == 4 ? Blocks.GLASS : Blocks.WATER);
         Reedlance r = h.spawn(ModWaterKin.REEDLANCE.get(), new Vec3(1.7, 2, 1.7));
         r.setPersistenceRequired();
-        Entity[] cod = {wild(h, EntityType.COD, new Vec3(3.2, 2, 3.2))};
+        // nobody's, or it is no prey; but a wild one would despawn whenever the only players are other tests', far off
+        var cod = new net.minecraft.world.entity.animal.Cod(EntityType.COD, h.getLevel()) {
+            @Override
+            public boolean removeWhenFarAway(double distance) {
+                return false;
+            }
+        };
+        cod.moveTo(h.absoluteVec(new Vec3(3.2, 2, 3.2)));
+        h.getLevel().addFreshEntity(cod);
         h.onEachTick(() -> {
-            if (r.state() == Reedlance.SWIMS && cod[0].isAlive() && r.tickCount % 20 == 0) r.hunt(h.getLevel());
+            if (r.state() == Reedlance.SWIMS && cod.isAlive() && r.tickCount % 20 == 0) r.hunt(h.getLevel());
         });
         h.succeedWhen(() -> {
-            h.assertFalse(cod[0].isAlive(), "the cod is alive");
+            h.assertFalse(cod.isAlive(), "the cod is alive");
             h.assertTrue(!h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds().inflate(2), i -> i.getItem().is(Items.COD) || i.getItem().is(Items.BONE_MEAL)).isEmpty(), "it left nothing");
             r.discard();
         });
@@ -281,6 +298,100 @@ public class MobUsesGameTests {
             h.assertTrue(s.getHealth() == s.getMaxHealth(), "it bit the Scutter");
             fox.discard();
             s.discard();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses")
+    public static void onlyASmallDeepwispGoesInABucketAndKeepsItsSize(GameTestHelper h) {
+        h.setBlock(new BlockPos(2, 1, 2), Blocks.WATER);
+        Deepwisp w = h.spawn(ModWaterKin.DEEPWISP.get(), new Vec3(2.5, 1, 2.5));
+        w.setNoAi(true);
+        w.getAttribute(Attributes.SCALE).setBaseValue(1.5);
+        h.assertTrue(w.getBucketItemStack().isEmpty(), "a big one fits");
+        w.getAttribute(Attributes.SCALE).setBaseValue(0.9);
+        ItemStack bucket = w.getBucketItemStack();
+        h.assertTrue(bucket.is(ModWaterKin.DEEPWISP_BUCKET.get()), "a small one went into " + bucket);
+        w.saveToBucketTag(bucket);
+        w.discard();
+        ModWaterKin.DEEPWISP_BUCKET.get().checkExtraContent(null, h.getLevel(), bucket, h.absolutePos(new BlockPos(2, 1, 2)));
+        var out = h.getLevel().getEntitiesOfClass(Deepwisp.class, h.getBounds());
+        h.assertTrue(out.size() == 1 && Math.abs(out.get(0).getScale() - 0.9) < 1e-3 && out.get(0).kept(), "out of the bucket came " + out + (out.isEmpty() ? "" : " of size " + out.get(0).getScale()));
+        out.get(0).discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses")
+    public static void shearsTakeACobwebOffASprawledSeamCrawlerOnce(GameTestHelper h) {
+        floor(h, Blocks.STONE);
+        SeamCrawler c = h.spawn(ModCaves.SEAM_CRAWLER.get(), new Vec3(2.5, 1, 2.5));
+        c.setNoAi(true);
+        Player p = holding(h, new ItemStack(Items.SHEARS));
+        p.interactOn(c, InteractionHand.MAIN_HAND);
+        h.assertTrue(webs(h) == 0, "it gave web standing up");
+        c.sprawlNow();
+        p.interactOn(c, InteractionHand.MAIN_HAND);
+        p.interactOn(c, InteractionHand.MAIN_HAND);
+        h.assertTrue(webs(h) == 1 && p.getMainHandItem().getDamageValue() == 1, webs(h) + " webs, shears " + p.getMainHandItem().getDamageValue());
+        c.discard();
+        h.succeed();
+    }
+
+    private static int webs(GameTestHelper h) {
+        return h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds().inflate(2), i -> i.getItem().is(Items.COBWEB)).stream().mapToInt(i -> i.getItem().getCount()).sum();
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses_school", timeoutTicks = 200)
+    public static void ledSkyfishMakeASchoolWhereTheyAreLetGo(GameTestHelper h) {
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        Vec3 at = h.absoluteVec(new Vec3(2.5, 1, 2.5));
+        p.moveTo(at.x, at.y, at.z);
+        List<Skyfish> fish = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            Skyfish f = wild(h, ModSkyfish.MOONFISH.get(), new Vec3(1.2 + i, 3, 2.5));
+            h.assertTrue(f.canBeLeashed() && !f.shouldBeSaved(), "a wild one takes no lead, or is saved already");
+            Keeping.keep(f);
+            f.setLeashedTo(p, true);
+            fish.add(f);
+        }
+        h.runAfterDelay(60, () -> {
+            for (Skyfish f : fish) {
+                h.assertTrue(f.isLeashed() && f.distanceTo(p) < 6, "a led one is " + f.distanceTo(p) + " blocks off, on its lead: " + f.isLeashed());
+                h.assertTrue(Slipstream.by(p, Skyfish.Species.MOONFISH) == 0, "led ones carry their holder");
+                f.dropLeash(true, false);
+                var tag = f.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+                Skyfish through = ModSkyfish.MOONFISH.get().create(h.getLevel().getServer().getLevel(net.minecraft.world.level.Level.END));
+                through.load(tag);
+                h.assertTrue(f.home() != null && through.home() == null, "through a portal it still has its patch at " + through.home());
+                f.setLeashedTo(p, true);
+            }
+            fish.forEach(f -> f.dropLeash(true, false));
+            h.assertTrue(Slipstream.by(p, Skyfish.Species.MOONFISH) == 3, "let go, they are no school");
+        });
+        h.runAfterDelay(120, () -> {
+            for (Skyfish f : fish) {
+                h.assertTrue(f.shouldBeSaved(), "it is not kept");
+                h.assertTrue(f.home() != null && f.home().center().distanceTo(at) < 12 && f.home().center().y > at.y, "its patch is " + f.home());
+                h.assertTrue(f.home().center().distanceTo(fish.get(0).home().center()) < 1e-6, "they are not one school");
+            }
+            fish.forEach(Entity::discard);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses_race", timeoutTicks = 300)
+    public static void aDolphinRacesATideray(GameTestHelper h) {
+        for (int y = 0; y < 5; y++) for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++)
+            h.setBlock(new BlockPos(x, y, z), y == 0 || x == 0 || z == 0 || x == 4 || z == 4 ? Blocks.GLASS : Blocks.WATER);
+        var ray = h.spawn(ModWaterKin.TIDERAY.get(), new Vec3(2.5, 2, 2.5));
+        ray.setNoAi(true);
+        var dolphin = h.spawn(EntityType.DOLPHIN, new Vec3(1.5, 2, 1.5));
+        h.onEachTick(() -> {
+            if (!Encounters.at(dolphin, "race")) Encounters.ask(dolphin, "race", ray);
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(Encounters.at(dolphin, "race"), "it takes no notice");
+            dolphin.discard();
+            ray.discard();
         });
     }
 }

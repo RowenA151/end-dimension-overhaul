@@ -9,9 +9,9 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class MobUsesConfig {
     private MobUsesConfig() {}
 
-    private static ModConfigSpec.IntValue ORE_RANGE, ORE_DEPTH, ORE_WALK, ORE_POINT, DON_TICKS;
-    private static ModConfigSpec.DoubleValue MOTH_CROP, FROG_XP;
-    private static ModConfigSpec.BooleanValue KEEP_LED, FROG_PESTS, FISHER, DON, ANYWHERE_FORAGE;
+    private static ModConfigSpec.IntValue ORE_RANGE, ORE_DEPTH, ORE_WALK, ORE_POINT, DON_TICKS, WEB_TICKS, KEPT_PATCH;
+    private static ModConfigSpec.DoubleValue MOTH_CROP, FROG_XP, WISP_BUCKET, LED_SPEED;
+    private static ModConfigSpec.BooleanValue KEEP_LED, FROG_PESTS, FISHER, DON, ANYWHERE_FORAGE, LEAD_FISH;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("What creatures do for a player who takes them along: ore-finding Shardmoles, moths in a crop field, fish in a bucket.").push("mobUses");
@@ -30,6 +30,11 @@ public final class MobUsesConfig {
         FISHER = b.comment("Whether a Reedlance someone keeps leaves the fish it catches instead of swallowing it.").define("keptReedlanceShares", true);
         DON = b.comment("Whether a Shellless Shulker given a Shulker Shell turns back into a Shulker.").define("shelllessTakesShell", true);
         DON_TICKS = b.comment("Ticks it takes to.").defineInRange("shelllessDonTicks", 40, 1, 1200);
+        WEB_TICKS = b.comment("Ticks before a Seam Crawler has web to give again, after Shears took a Cobweb off it as it lay sprawled (0: it never gives any).").defineInRange("crawlerWebTicks", 6000, 0, 1728000);
+        WISP_BUCKET = b.comment("Size of the largest Deepwisp that fits in a Water Bucket (they are 0.8 and up; 0: none does).").defineInRange("deepwispBucketSize", 1.1, 0.0, 16.0);
+        LEAD_FISH = b.comment("Whether a skyfish takes a lead; let go, it makes its patch of air there.").define("skyfishTakeLeads", true);
+        LED_SPEED = b.comment("Most blocks a tick a led skyfish flies to keep up.").defineInRange("skyfishLedSpeed", 0.9, 0.05, 3.0);
+        KEPT_PATCH = b.comment("Radius in blocks of the patch of air a skyfish keeps to where you let it go.").defineInRange("skyfishKeptPatch", 12, 3, 64);
         b.pop();
     }
 
@@ -52,5 +57,10 @@ public final class MobUsesConfig {
     public static double frogXp() { return get(FROG_XP, 1.0); }
     public static boolean fisher() { return get(FISHER, true); }
     public static boolean takesShell() { return get(DON, true); }
+    public static int crawlerWebTicks() { return get(WEB_TICKS, 6000); }
+    public static double wispBucketSize() { return get(WISP_BUCKET, 1.1); }
+    public static boolean leadFish() { return get(LEAD_FISH, true); }
+    public static double ledSpeed() { return get(LED_SPEED, 0.9); }
+    public static int keptPatch() { return get(KEPT_PATCH, 12); }
     public static int donTicks() { return get(DON_TICKS, 40); }
 }

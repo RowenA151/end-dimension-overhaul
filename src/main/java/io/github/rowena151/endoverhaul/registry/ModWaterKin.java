@@ -47,9 +47,9 @@ public final class ModWaterKin {
     public static final DeferredItem<DeferredSpawnEggItem> DEEPWISP_SPAWN_EGG = egg("deepwisp", DEEPWISP, 0x5B4E8C, 0x3FE6D2);
     public static final DeferredItem<DeferredSpawnEggItem> REEDLANCE_SPAWN_EGG = egg("reedlance", REEDLANCE, 0x2C4A3E, 0x8FD9A8);
 
-    /** Those that fit in a Water Bucket, to take to other water. A Deepwisp's bell is too wide. */
+    /** Those that fit in a Water Bucket, to take to other water. Of the Deepwisps only the small ones do. */
     public static final DeferredItem<MobBucketItem> TIDERAY_BUCKET = bucket("tideray", TIDERAY), BELLFISH_BUCKET = bucket("bellfish", BELLFISH),
-            REEDLANCE_BUCKET = bucket("reedlance", REEDLANCE);
+            REEDLANCE_BUCKET = bucket("reedlance", REEDLANCE), DEEPWISP_BUCKET = bucket("deepwisp", DEEPWISP);
 
     private static DeferredItem<MobBucketItem> bucket(String name, Supplier<? extends EntityType<?>> type) {
         return ITEMS.register(name + "_bucket", () -> new MobBucketItem(type.get(), Fluids.WATER, SoundEvents.BUCKET_EMPTY_FISH, new Item.Properties().stacksTo(1)) {
@@ -63,7 +63,7 @@ public final class ModWaterKin {
     /** The bucket item a creature of this kind goes into, or null. */
     @javax.annotation.Nullable
     public static Item bucketOf(EntityType<?> type) {
-        return type == TIDERAY.get() ? TIDERAY_BUCKET.get() : type == BELLFISH.get() ? BELLFISH_BUCKET.get() : type == REEDLANCE.get() ? REEDLANCE_BUCKET.get() : null;
+        return type == TIDERAY.get() ? TIDERAY_BUCKET.get() : type == BELLFISH.get() ? BELLFISH_BUCKET.get() : type == REEDLANCE.get() ? REEDLANCE_BUCKET.get() : type == DEEPWISP.get() ? DEEPWISP_BUCKET.get() : null;
     }
 
     // MISC: kept out of the natural mob caps; their own spawner places them.
