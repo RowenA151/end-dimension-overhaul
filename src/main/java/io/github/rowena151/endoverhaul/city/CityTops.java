@@ -60,10 +60,14 @@ public final class CityTops {
         return template.startsWith("tower_") || template.startsWith("fat_tower_") || template.startsWith("bridge_");
     }
 
-    /** The boxes of the way to the altar, or only of its towers and bridges, for the runtime decay, which works block by block. */
+    /** The boxes of the way to the altar, or only of its towers, its bridges and the stairs inside its houses, for the runtime decay, which works block by block. */
     static List<BoundingBox> sound(List<StructurePiece> pieces, boolean narrowOnly) {
         List<BoundingBox> out = new ArrayList<>();
-        for (StructurePiece p : pieces) if (p instanceof CityPiece cp && cp.endoverhaul$sound() && (!narrowOnly || narrow(name(p)))) out.add(p.getBoundingBox());
+        for (StructurePiece p : pieces) {
+            if (!(p instanceof CityPiece cp) || !cp.endoverhaul$sound()) continue;
+            if (!narrowOnly || narrow(name(p))) out.add(p.getBoundingBox());
+            else if (CityClimb.house(name(p))) out.add(CityClimb.inside(p.getBoundingBox())); // its stairs
+        }
         return out;
     }
 
@@ -100,6 +104,8 @@ public final class CityTops {
         if (local == null) return;
         BlockState ladder = ModChorusWood.CHORUS_LADDER.get().defaultBlockState().setValue(LadderBlock.FACING, settings.getRotation().rotate(Direction.SOUTH));
         for (int y = LADDER_LOCAL.getY(); y <= ROOF; y++) set(level, at(templatePos, settings, LADDER_LOCAL.atY(y)), settings, ladder);
+        // Moss that a ruin's roof grew before the hatch was cut would lie over it like a lid.
+        for (int y = ROOF + 1; y <= ROOF + 2; y++) set(level, at(templatePos, settings, LADDER_LOCAL.atY(y)), settings, Blocks.AIR.defaultBlockState());
         boolean ruin = state == CityState.DECAYING;
         int whole = template.startsWith("fat") ? FAT_POST : POST;
         // One post of a ruin's four always stands whole, lit, so the altar still shows from below.
@@ -151,11 +157,11 @@ public final class CityTops {
         return null;
     }
 
-    private static BlockPos at(BlockPos templatePos, StructurePlaceSettings settings, BlockPos local) {
+    static BlockPos at(BlockPos templatePos, StructurePlaceSettings settings, BlockPos local) {
         return templatePos.offset(StructureTemplate.calculateRelativePosition(settings, local));
     }
 
-    private static boolean set(WorldGenLevel level, BlockPos at, StructurePlaceSettings settings, BlockState s) {
+    static boolean set(WorldGenLevel level, BlockPos at, StructurePlaceSettings settings, BlockState s) {
         BoundingBox box = settings.getBoundingBox();
         return (box == null || box.isInside(at)) && level.setBlock(at, s, 2);
     }
