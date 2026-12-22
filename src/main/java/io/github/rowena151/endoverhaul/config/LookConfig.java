@@ -70,7 +70,7 @@ public final class LookConfig {
             "The biome fog colour times this is the End's fog under the open sky (vanilla 0.15). Higher: a lighter haze at the horizon.");
     public static final Num FOG_SCALE_CAVE = d("endSky", "caveFogScale", 0.26, 0.0, 1.0, "The same inside a cave.");
     public static final Num SKY_BRIGHT = d("endSky", "skyBrightness", 1.0, 0.0, 4.0, "The sky dome's colour (the biome's sky colour) times this.");
-    public static final Num CLOUD_LIGHT = t("clouds", "light", 1, 0, 1, "1: the storm clouds are lit by their own shape, fade with distance and are soft where they meet the land (the numbers below). 0: flat, as fast as can be.");
+    public static final Num CLOUD_LIGHT = t("clouds", "light", 1, 0, 1, "1: the storm clouds are lit by their own shape, fade with distance and are soft where they meet the land (the numbers below). 0: flat faces, as fast as can be (footShade and the heaps of far storms stay).");
     public static final Num CLOUD_FOLDS = d("clouds", "folds", 0.75, 0.0, 1.0, "How dark the folds between a cloud's heaps are.");
     public static final Num CLOUD_CRESTS = d("clouds", "crests", 0.8, 0.0, 4.0, "How much light the crests of its heaps catch.");
     public static final Num CLOUD_CREST_COLOUR = t("clouds", "crestColour", 0xE6DCFF, 0, 0xFFFFFF, "That light's colour (0xRRGGBB).");

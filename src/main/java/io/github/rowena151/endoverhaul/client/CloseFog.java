@@ -76,14 +76,14 @@ public final class CloseFog {
             boolean air = level != null && level.dimension() == Level.END && e.getCamera().getFluidInCamera() == FogType.NONE;
             share = air && plain > 0 ? Math.min(1, e.getFarPlaneDistance() / plain) : 1;
             // the Hanging Waters' own fog closes in just so: a pack's water is its sky's colour, not the End's teal
-            around = air ? Math.max(DeepVeil.depth(e.getCamera()), Math.max(StormFog.drawn(), Starveil.band(e.getCamera())))
-                    : DeepVeil.underwater(e.getCamera()) && !DeepVeil.blind(e.getCamera()) ? 1 : 0;
+            deep = air ? DeepVeil.depth(e.getCamera()) : DeepVeil.underwater(e.getCamera()) && !DeepVeil.blind(e.getCamera()) ? 1 : 0;
+            around = air ? Math.max(deep, Math.max(StormFog.drawn(), Starveil.band(e.getCamera()))) : deep;
             EndLight.keepHaze(e);
             FarLand.fog(e);
         });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             share = 1;
-            around = 0;
+            around = deep = 0;
             RenderTarget c = copy;
             copy = null;
             if (c != null) RenderSystem.recordRenderCall(c::destroyBuffers);
@@ -112,9 +112,12 @@ public final class CloseFog {
         return around;
     }
 
-    /** How much night vision a shader pack is told of in our deep fog, so that its unlit land is dim and not black. */
+    /** How far the eye is into the deep layer, or 1 in its water. */
+    private static float deep;
+
+    /** How much night vision a shader pack is told of in the deep layer (not in a storm or the Starveil, which are to darken it), so that its unlit land is dim and not black. */
     public static float packLight() {
-        return Minecraft.getInstance().level == null ? 0 : around * (float) EndOverhaulConfig.packDeepLight();
+        return Minecraft.getInstance().level == null ? 0 : deep * (float) EndOverhaulConfig.packDeepLight();
     }
 
     private static void render(RenderLevelStageEvent e) {
