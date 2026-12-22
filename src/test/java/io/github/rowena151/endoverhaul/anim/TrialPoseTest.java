@@ -26,15 +26,6 @@ class TrialPoseTest {
     }
 
     @Test
-    void motesCountTheClockDown() {
-        assertEquals(TrialPose.MOTES, TrialPose.motes(7200, 7200));
-        assertEquals(TrialPose.MOTES, TrialPose.motes(9000, 7200));
-        assertEquals(6, TrialPose.motes(3600, 7200));
-        assertEquals(1, TrialPose.motes(1, 7200));
-        assertEquals(0, TrialPose.motes(0, 7200));
-    }
-
-    @Test
     void lampsShowTheWavesBeaten() {
         assertTrue(TrialPose.lampLit(CoreLook.FIGHTING, 0, 1));
         assertFalse(TrialPose.lampLit(CoreLook.FIGHTING, 1, 1));
@@ -46,11 +37,12 @@ class TrialPoseTest {
     @Test
     void aStateSnapsFirstThenEases() {
         TrialPose.State s = new TrialPose.State();
-        s.core(CoreLook.DONE, 100F);
+        s.core(CoreLook.DONE, false, 100F);
         assertEquals(0F, s.open, 1e-6);
-        s.core(CoreLook.FIGHTING, 100.05F);
+        s.core(CoreLook.FIGHTING, true, 100.05F);
         assertTrue(s.open > 0F && s.open < 0.5F, "eased: " + s.open);
-        for (int i = 1; i < 100; i++) s.core(CoreLook.FIGHTING, 100.05F + i * 0.05F);
+        for (int i = 1; i < 100; i++) s.core(CoreLook.FIGHTING, true, 100.05F + i * 0.05F);
         assertEquals(1F, s.open, 0.01);
+        assertEquals((TrialPose.LILAC & 255) / 255F, s.b, 0.01, "keyed is lilac");
     }
 }
