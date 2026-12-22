@@ -106,6 +106,11 @@ public final class FarLand {
         drawn = present;
     }
 
+    /** Whether Distant Horizons is there, and is one we know. */
+    static boolean present() {
+        return present;
+    }
+
     /** Whether far land was drawn this frame. */
     static boolean drawn() {
         return drawn;
@@ -144,7 +149,7 @@ public final class FarLand {
             e.setFarPlaneDistance(closePlanes[1]);
             e.setCanceled(true);
         }
-        if (!close && !kept) return; // while it is on, asked again every frame: Distant Horizons forgets it after some seconds
+        if (!close && !kept) return; // while it is on, asked again every frame: Distant Horizons clears it itself in each frame it draws
         kept = close;
         try {
             DistantHorizonsBridge.keepFog(kept);
