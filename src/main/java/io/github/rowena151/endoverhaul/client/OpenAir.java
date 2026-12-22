@@ -2,11 +2,13 @@ package io.github.rowena151.endoverhaul.client;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.OpenLandConfig;
+import io.github.rowena151.endoverhaul.config.SkyConfig;
 import io.github.rowena151.endoverhaul.lift.WindLift;
 import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
 import io.github.rowena151.endoverhaul.registry.ModShelf;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
+import io.github.rowena151.endoverhaul.shelf.ShelfCrystalBlock;
 import io.github.rowena151.endoverhaul.skylayer.SkyGround;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -21,6 +23,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -84,6 +87,37 @@ public final class OpenAir {
         if (here > 0) dust(level, px, py, pz, wx, wz);
         updraft(level, px, py, pz, wx, wz);
         if (level.getBiome(at).is(SHELF)) glints(level, at);
+        ring(level, at);
+    }
+
+    /** Ticks until a crystal may ring again, so a thick stand of them is a few clear notes and no din. */
+    private static int hush;
+
+    /**
+     * A gust rings the standing Shelf Crystals it passes, wherever they stand under open sky: the tip flares and sounds a soft note, the
+     * taller the crystal the lower.
+     */
+    private static void ring(ClientLevel level, BlockPos at) {
+        if (hush > 0) hush--;
+        var r = level.random;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int i = 0, n = OpenLandConfig.ringTries(); i < n; i++) {
+            m.setWithOffset(at, r.nextInt(41) - 20, r.nextInt(29) - 10, r.nextInt(41) - 20);
+            BlockState s = level.getBlockState(m);
+            if (!s.is(ModShelf.SHELF_CRYSTAL.get()) || s.getValue(ShelfCrystalBlock.PART) != ShelfCrystalBlock.Part.TIP) continue;
+            if (SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, m.getX(), m.getZ()) > m.getY() + 1) continue; // no wind in a cave or a room
+            double x = m.getX() + 0.5, y = m.getY() + 1.05, z = m.getZ() + 0.5;
+            if (r.nextDouble() >= gust(level, x, z) * 1.4 - 0.4) continue;
+            for (int k = 0; k < 5; k++)
+                level.addParticle(ParticleTypes.END_ROD, x + (r.nextDouble() - 0.5) * 0.9, y - r.nextDouble() * 0.8, z + (r.nextDouble() - 0.5) * 0.9,
+                        (r.nextDouble() - 0.5) * 0.02, 0.02 + r.nextDouble() * 0.04, (r.nextDouble() - 0.5) * 0.02);
+            if (hush > 0 || OpenLandConfig.ringVolume() <= 0) continue;
+            hush = OpenLandConfig.ringGap() + r.nextInt(OpenLandConfig.ringGap() + 1);
+            int tall = 1;
+            while (tall < 16 && level.getBlockState(m.move(Direction.DOWN)).is(ModShelf.SHELF_CRYSTAL.get())) tall++;
+            level.playLocalSound(x, y, z, ModSounds.SHELF_CRYSTAL.getPlaceSound(), SoundSource.AMBIENT, (float) OpenLandConfig.ringVolume(),
+                    1.6F - 0.055F * tall + 0.06F * r.nextFloat(), false);
+        }
     }
 
     /** Dust off the ground round the player, each speck as thick and fast as the gust over its own column. */
@@ -110,6 +144,7 @@ public final class OpenAir {
 
     /** Dust streaming up the walls the wind meets, only where it would lift a glider. */
     private static void updraft(ClientLevel level, double px, double py, double pz, double wx, double wz) {
+        if (py - 24 > SkyConfig.groundCeiling() + 1) return; // up in the sky: no wall's top is within sight
         int range = OpenLandConfig.gustRange();
         var r = level.random;
         for (int i = 0, n = Mth.ceil(OpenLandConfig.gustDust() * 2); i < n; i++) { // most tries miss: only the strip along a wall's foot counts
