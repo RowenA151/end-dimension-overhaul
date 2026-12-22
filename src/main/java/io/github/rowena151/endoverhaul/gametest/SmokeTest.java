@@ -3783,6 +3783,7 @@ public final class SmokeTest {
         add.accept(new Check("Crystal Hollow (plan Dec 21): the nearest hollow is a chamber in its biome, with the Choir Tree, Chime Nests and an open vent", () -> CrystalHollowSmoke.check(end, l)));
         add.accept(new Check("Deep Breach (plan Dec 21): the nearest breach is open mouth to Throat, in its biome, with ledge vents and a catch pool", () -> DeepBreachSmoke.check(end, l)));
         add.accept(new Check("Heart Hollow (plan Dec 21): the nearest hollow holds the Heart Tree with a cradled natural Heart, and gives life over it", () -> HeartHollowSmoke.check(end, l)));
+        add.accept(new Check("Stray doorways (Rowen, 2026-12-22): about one cave in eight holds one, whole and open, and its hall can be walked from end to end", () -> StrayHallSmoke.check(end, l)));
         add.accept(new Check("Free-standing arenas (gallery round 2): every dungeon theme within 15000 blocks of spawn, the nearest whole and on their own theme", () -> WildDungeonSmoke.check(end, l)));
         add.accept(new Check("Breath Fen (docs/20): the nearest dead fen is hollowed and grey, the nearest alive one green", () -> FenSmoke.check(end, l)));
         add.accept(new Check("Life catch-up (Dec 21): the nearest alive fen greys in place when its dragon is slain and greens when it returns", () -> LifeSmoke.check(end, l)));

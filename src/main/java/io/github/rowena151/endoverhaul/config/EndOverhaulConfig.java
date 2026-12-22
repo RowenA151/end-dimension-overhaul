@@ -2290,6 +2290,7 @@ public final class EndOverhaulConfig {
         SkySpawnConfig.define(b);
         SkyFlyersConfig.define(b); // docs/22: skySpawns
         MigrationConfig.define(b); // docs/22: migration
+        StrayHallConfig.define(b); // docs/21: strayedHalls
         LookConfig.define(b); // polish Dec 21: look (End sky, glows, ground marks)
         GravityConfig.define(b); // change plan 2026-12-20 (E2): gravity
         GroveConfig.define(b); // change plan Dec 20: chorusGrove

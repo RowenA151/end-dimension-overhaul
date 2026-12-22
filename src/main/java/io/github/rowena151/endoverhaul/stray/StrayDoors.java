@@ -1,0 +1,199 @@
+package io.github.rowena151.endoverhaul.stray;
+
+import io.github.rowena151.endoverhaul.config.StrayHallConfig;
+import io.github.rowena151.endoverhaul.config.UnderConfig;
+import io.github.rowena151.endoverhaul.terrain.CaveSites;
+import io.github.rowena151.endoverhaul.under.WeepingGrottoFeature;
+import java.util.SplittableRandom;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * Which caves hold a stray doorway, and where it stands: a pure function of the cave's {@link CaveSites.Site}. The whole
+ * of it lies in one chunk, so that chunk alone reads its ground and builds it (thread safe, no neighbour touched).
+ */
+public final class StrayDoors {
+    private StrayDoors() {}
+
+    /** Doorways built so far (smoke diagnostics; never read by world gen). */
+    public static final java.util.concurrent.ConcurrentLinkedDeque<BlockPos> BUILT = new java.util.concurrent.ConcurrentLinkedDeque<>();
+
+    /** Steps the footprint reaches: to each side of the opening's middle, behind the frame, and in front of it. */
+    private static final int SIDE = 3, BEHIND = 2, FRONT = 4;
+
+    /** A planned doorway: its opening's middle column, the way it faces, and about how high its foot lies. */
+    public record Door(int x, int z, Direction face, int y) {
+        public BlockPos about() {
+            return new BlockPos(x, y, z);
+        }
+    }
+
+    private static long mix(long z) {
+        z = (z ^ (z >>> 33)) * 0xFF51AFD7ED558CCDL;
+        z = (z ^ (z >>> 33)) * 0xC4CEB9FE1A85EC53L;
+        return z ^ (z >>> 33);
+    }
+
+    /** Whether the site's roll gives it a doorway, wherever that may fit. */
+    static boolean rolled(CaveSites.Site s) {
+        return StrayHallConfig.on() && (mix(s.seed() ^ 0x57A7ED00L) >>> 11) * 0x1.0p-53 < StrayHallConfig.chance() && StraySkin.of(s.kind().id()) != null;
+    }
+
+    /** The site's doorway, or null: most have none. */
+    public static Door of(CaveSites.Site s) {
+        if (!rolled(s)) return null;
+        SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0xD00AL));
+        boolean breach = s.kind().breach() != null;
+        boolean stair = !breach && s.kind().form() == CaveSites.Form.PLAIN; // a grotto's terraces leave little level ground far out
+        double turn = r.nextDouble() * Math.PI * 2;
+        Door best = null;
+        int rough = Integer.MAX_VALUE;
+        for (int i = 0; i < 96; i++) {
+            double t = turn + i * 2.399963, d = stair ? 0.42 + 0.36 * r.nextDouble() : 0.60 + 0.18 * r.nextDouble();
+            double cx = s.x(), cz = s.z(), rx = s.rx(), rz = s.rz();
+            if (breach) {
+                double[] c = CaveSites.slabCentre(s);
+                cx = c[0];
+                cz = c[1];
+                rx = rz = CaveSites.slabRadius(s);
+            }
+            int x = (int) Math.floor(cx + Math.cos(t) * rx * d), z = (int) Math.floor(cz + Math.sin(t) * rz * d);
+            double wx = cx - x, wz = cz - z;
+            Direction face = Math.abs(wx) >= Math.abs(wz) ? (wx > 0 ? Direction.EAST : Direction.WEST) : (wz > 0 ? Direction.SOUTH : Direction.NORTH);
+            int lift = breach ? slab(s, x, z, face, t) : room(s, x, z, face);
+            if (lift < 0 || lift >= rough) continue;
+            rough = lift;
+            best = new Door(x, z, face, 1 + (breach ? CaveSites.slabTop(s) : ground(s, x, z)));
+            if (rough == 0) break;
+        }
+        return best;
+    }
+
+    private static int gx(int x, Direction face, int side, int out) {
+        return x + face.getClockWise().getStepX() * side + face.getStepX() * out;
+    }
+
+    private static int gz(int z, Direction face, int side, int out) {
+        return z + face.getClockWise().getStepZ() * side + face.getStepZ() * out;
+    }
+
+    /** Whether the footprint lies in one chunk. */
+    private static boolean oneChunk(int x, int z, Direction face) {
+        int ax = gx(x, face, -SIDE, -BEHIND), az = gz(z, face, -SIDE, -BEHIND), bx = gx(x, face, SIDE, FRONT), bz = gz(z, face, SIDE, FRONT);
+        return ax >> 4 == bx >> 4 && az >> 4 == bz >> 4;
+    }
+
+    /** The top solid block a domed room plans in a column, or MIN_VALUE outside it. */
+    private static int ground(CaveSites.Site s, int x, int z) {
+        if (CaveSites.out(s, x, z) >= 0.97) return Integer.MIN_VALUE;
+        if (s.kind().form() != CaveSites.Form.PLAIN) return s.floor() + CaveSites.rise(s, x, z) - 1;
+        WeepingGrottoFeature.Cell c = WeepingGrottoFeature.base(s, x, z);
+        return c.kind() == WeepingGrottoFeature.Kind.ROCK || c.kind() == WeepingGrottoFeature.Kind.OUTSIDE ? Integer.MIN_VALUE : c.top() + 1;
+    }
+
+    /** How uneven the ground of a doorway in a domed room would be (0: flat), or -1 where it does not fit. */
+    private static int room(CaveSites.Site s, int x, int z, Direction face) {
+        if (!oneChunk(x, z, face)) return -1;
+        int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+        double roof = Double.MAX_VALUE;
+        for (int side = -2; side <= 2; side++)
+            for (int out = 0; out <= FRONT; out++) {
+                int cx = gx(x, face, side, out), cz = gz(z, face, side, out), g = ground(s, cx, cz);
+                if (g == Integer.MIN_VALUE || CaveSites.inShaft(s, cx, s.top() - 2, cz, 1.5)) return -1;
+                lo = Math.min(lo, g);
+                hi = Math.max(hi, g);
+                roof = Math.min(roof, CaveSites.roofAt(s, cx, cz));
+            }
+        if (s.kind().form() == CaveSites.Form.SHARDS) {
+            int[] b = CaveSites.basin(s); // the pool may lie there
+            if (Math.hypot(x - b[0], z - b[1]) < 10) return -1;
+        }
+        return hi - lo > 4 || roof - hi < StrayFrame.HEIGHT + 2 ? -1 : hi - lo;
+    }
+
+    /** As {@link #room}, on a Deep Breach's landing slab: clear of the pool in its middle and of the Reliquary's side. */
+    private static int slab(CaveSites.Site s, int x, int z, Direction face, double t) {
+        double from = t - (s.ph() + Math.PI);
+        if (!oneChunk(x, z, face) || Math.cos(from) > 0.1) return -1;
+        double[] c = CaveSites.slabCentre(s);
+        for (int side = -2; side <= 2; side++)
+            for (int out = -1; out <= FRONT; out++) {
+                int cx = gx(x, face, side, out), cz = gz(z, face, side, out);
+                if (!CaveSites.inSlab(s, cx, CaveSites.slabTop(s) - 1, cz) || Math.hypot(cx + 0.5 - c[0], cz + 0.5 - c[1]) < UnderConfig.breachPoolRadius() + 3) return -1;
+            }
+        return 0;
+    }
+
+    /** World gen, after a cave is dressed: builds its doorway if it has one in this chunk. */
+    public static boolean place(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
+        double reach = s.kind().reach() * 1.3 + 8;
+        if (Math.abs(x0 + 8 - s.x()) > reach + 8 || Math.abs(z0 + 8 - s.z()) > reach + 8 || !rolled(s)) return false;
+        Door d = of(s);
+        if (d == null || d.x >> 4 != x0 >> 4 || d.z >> 4 != z0 >> 4) return false;
+        int y = foot(level, s, d);
+        if (y == Integer.MIN_VALUE) return false;
+        StraySkin skin = StraySkin.of(s.kind().id());
+        BlockPos foot = new BlockPos(d.x, y, d.z);
+        BlockState air = Blocks.AIR.defaultBlockState();
+        // room for it: nothing in front, no pool that would run in
+        for (int side = -SIDE; side <= SIDE; side++)
+            for (int out = -1; out <= FRONT; out++) {
+                boolean rim = Math.abs(side) == SIDE || out == FRONT;
+                for (int up = 0; up < StrayFrame.HEIGHT; up++) {
+                    BlockPos p = StrayFrame.at(foot, d.face, side, up, out);
+                    BlockState b = level.getBlockState(p);
+                    if (rim) {
+                        if (!b.getFluidState().isEmpty()) level.setBlock(p, skin.rock(), Block.UPDATE_CLIENTS);
+                    } else if (!b.isAir()) level.setBlock(p, air, Block.UPDATE_CLIENTS);
+                }
+            }
+        // its floor: a paved apron, worn at the corners, on rock down to the ground
+        RandomSource r = RandomSource.create(mix(s.seed() ^ 0xA9A0L));
+        for (int side = -2; side <= 2; side++)
+            for (int out = -1; out < FRONT; out++) {
+                boolean corner = Math.abs(side) == 2 && out >= 2;
+                BlockState top = out <= 0 || out == 1 && Math.abs(side) <= 1 ? skin.accent() : corner || r.nextInt(4) == 0 ? skin.worn() : skin.floor();
+                level.setBlock(StrayFrame.at(foot, d.face, side, -1, out), top, Block.UPDATE_CLIENTS);
+                for (int up = -2; up >= -9; up--) {
+                    BlockPos p = StrayFrame.at(foot, d.face, side, up, out);
+                    BlockState b = level.getBlockState(p);
+                    if (b.isCollisionShapeFullBlock(level, p)) break;
+                    level.setBlock(p, skin.rock(), Block.UPDATE_CLIENTS);
+                }
+            }
+        StrayFrame.build(level, foot, d.face, skin, true);
+        // a step down in front where the ground lies lower
+        for (int side = -1; side <= 1; side++) {
+            BlockPos p = StrayFrame.at(foot, d.face, side, -2, FRONT);
+            if (level.getBlockState(p).isAir() && level.getBlockState(p.below()).isCollisionShapeFullBlock(level, p.below())) level.setBlock(p, skin.worn(), Block.UPDATE_CLIENTS);
+        }
+        BUILT.addFirst(foot);
+        while (BUILT.size() > 16) BUILT.pollLast();
+        return true;
+    }
+
+    /** The y a doorway's foot really stands at: one over the commonest high ground of its footprint, or MIN_VALUE with none. */
+    private static int foot(WorldGenLevel level, CaveSites.Site s, Door d) {
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        int[] tops = new int[5 * FRONT];
+        int n = 0;
+        for (int side = -2; side <= 2; side++)
+            for (int out = 0; out < FRONT; out++) {
+                int x = gx(d.x, d.face, side, out), z = gz(d.z, d.face, side, out);
+                for (int y = d.y + 4; y >= d.y - 5; y--) {
+                    BlockState b = level.getBlockState(m.set(x, y, z));
+                    if (b.isAir() || b.getFluidState().isEmpty() && !b.isCollisionShapeFullBlock(level, m)) continue;
+                    tops[n++] = y;
+                    break;
+                }
+            }
+        if (n < 5 * FRONT / 2) return Integer.MIN_VALUE;
+        java.util.Arrays.sort(tops, 0, n);
+        return tops[(int) (n * 0.7)] + 1;
+    }
+}
