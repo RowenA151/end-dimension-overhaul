@@ -43,6 +43,18 @@ public final class Blinks {
         return Math.max(-1, Math.min(1, sum));
     }
 
+    /** Does a {@link #flick} of this seed and interval begin after {@code from}, by {@code to}? */
+    public static boolean flicked(float from, float to, int seed, float interval) {
+        float iv = Math.max(0.5F, interval);
+        for (long s = (long) Math.floor(from / iv) - 1; s <= (long) Math.floor(to / iv); s++) {
+            long h = mix(s * 0xD1B54A32D192ED03L ^ seed * 0x94D049BB133111EBL);
+            if (unit(mix(h ^ 0x5DEECE66DL)) < 0.35F) continue;
+            float at = s * iv + unit(h) * iv * 0.7F;
+            if (at > from && at <= to) return true;
+        }
+        return false;
+    }
+
     private static float unit(long h) {
         return (h >>> 40) / (float) (1L << 24);
     }
