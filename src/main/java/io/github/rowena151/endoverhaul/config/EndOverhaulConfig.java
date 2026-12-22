@@ -94,7 +94,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue PATROL_MIN, PATROL_MAX, PATROL_RADIUS_MIN, PATROL_RADIUS_MAX, PATROL_WAYPOINTS, PATROL_HEIGHT,
             PATROL_MARGIN, PATROL_MAX_TICKS, DRAGON_REPLANT_REACH, DRAGON_REPLANT_INTERVAL, DRAGON_REPLANT_RETRY, STORM_FOG_DISTANCE, STORM_FOG_MIN, STORM_FOG_BAND, STORM_FOG_FADE;
     private static final ModConfigSpec.DoubleValue STORM_FOG_PER_DAY;
-    private static final ModConfigSpec.IntValue CITY_SAT_CLEAR;
+    private static final ModConfigSpec.IntValue CITY_EYRIE_CLEAR, CITY_MIN_SURFACE, CITY_SAT_CLEAR;
     private static final ModConfigSpec.IntValue ARRIVAL_HEIGHT, ARRIVAL_WATCH, ARRIVAL_CLOUD, GLIDE_CLEARANCE, OVERHANG_REACH, LIFT_OFF, DEATH_FLIGHT;
     private static final ModConfigSpec.DoubleValue ARRIVAL_RADIUS, ARRIVAL_SPEED, SETTLE_SPEED;
     private static final ModConfigSpec.IntValue PERCH_OFFSET, PERCH_RISE, PILLAR_COUNT, PILLAR_RING, ARENA_RADIUS, DRAGON_LINK_DELAY,
@@ -292,7 +292,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SHELLLESS_SPEED, SHELLLESS_LITH_RANGE, SHELLLESS_LODGED_DAMAGE, SHELLLESS_LODGED_LEAVE, SHELLLESS_LODGED_REACH;
     private static final ModConfigSpec.IntValue SHELLLESS_LITH_PITS, SHELLLESS_RELODGE;
     private static final ModConfigSpec.IntValue BUNDLE_COOLDOWN;
-    private static final ModConfigSpec.DoubleValue CITY_INNER, CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD;
+    private static final ModConfigSpec.DoubleValue CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD;
     private static final ModConfigSpec.DoubleValue STARE_HOLD_WIDTH, DRAGON_HEAD_VISIBILITY;
     private static final ModConfigSpec.IntValue ASCENT_DURATION, ASCENT_ABOVE, ASCENT_CLOUD, ASCENT_LIFT, ASCENT_MAX_LAUNCH, ASCENT_STALL, ASCENT_LANDING,
             ASCENT_GRACE;
@@ -966,9 +966,9 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("End Cities in two states: Domain Cities in living domains, Decaying Cities in the Wastes.").push("cities");
-        CITY_INNER = b.comment("No End City starts closer to its cluster's centre than the domain radius times this: cities ring a domain's outer edge (and stand in the Wastes beyond), never on the Eyrie. At or above cities.domainEdge there are no Domain Cities at all; 0 lets cities stand on Eyries.")
-                .defineInRange("innerLimit", 0.8, 0.0, 2.0);
-        CITY_SAT_CLEAR = b.comment("No End City starts within this many End blocks of a satellite island's edge.").defineInRange("satelliteClearance", 200, 0, 4000);
+        CITY_EYRIE_CLEAR = b.comment("No End City starts within this many End blocks of a cluster's centre, so none stands on or over its Eyrie; the rest of a domain is theirs.").defineInRange("eyrieClearance", 500, 0, 10000);
+        CITY_MIN_SURFACE = b.comment("Lowest ground, by its Y, an End City may start on. Vanilla's 60 rules out most of a domain's land, which lies just under it.").defineInRange("minSurface", 56, 0, 60);
+        CITY_SAT_CLEAR = b.comment("No End City starts within this many End blocks of a satellite's or a wild nest's island edge.").defineInRange("satelliteClearance", 200, 0, 4000);
         CITY_EDGE = b.comment("A city within the domain radius times this is a Domain City (the domain's edge counts).").defineInRange("domainEdge", 1.15, 0.0, 4.0);
         CITY_DECAY_DAYS = b.comment("In-game days after a dragon's death before cities generating in its domain are Decaying.").defineInRange("decayDays", 10, 0, 1000);
         CITY_TOPS = b.comment("Chance a Decaying City tower loses its top.").defineInRange("topsLost", 0.6, 0.0, 1.0);
@@ -980,7 +980,7 @@ public final class EndOverhaulConfig {
         CITY_SHIP = b.comment("Decay multiplier on a Decaying City's ship.").defineInRange("shipDecay", 1.8, 0.0, 10.0);
         CITY_ELYTRA = b.comment("Chance a Decaying City ship still holds its (damaged) elytra.").defineInRange("elytraChance", 0.5, 0.0, 1.0);
         CITY_ELYTRA_LEFT = b.comment("Average durability left on a Decaying City elytra (0 to 1).").defineInRange("elytraDurability", 0.2, 0.01, 1.0);
-        CITY_ALTARS = b.comment("Each End City holds a one-time enchanting altar in the middle of its base floor.").define("altars", true);
+        CITY_ALTARS = b.comment("Each End City holds a one-time enchanting altar on the roof of its tallest tower, which still stands in a Decaying City.").define("altars", true);
         CITY_TOP_VAULT = b.comment("A Domain City's fat tower keeps its top vault in its top room: the best table and a guaranteed Void Enchantment, chained while its guards live.").define("topVault", true);
         CITY_ELYTRA_SPREAD = b.comment("How far the durability left varies either way, as a share of the average.").defineInRange("elytraSpread", 0.5, 0.0, 1.0);
         CITY_GUARD_RADIUS = b.comment("A Domain City's Guarded Vault stays chained while a shulker lives this close to it (shellless ones count).").defineInRange("vaultGuardRadius", 12.0, 2.0, 48.0);
@@ -1421,7 +1421,7 @@ public final class EndOverhaulConfig {
         CUSTODIAN_SHUT_DAMAGE = b.comment("Share of damage it takes while its plates are shut (watched, Pinned, or healing); open after a blink it takes it all.").defineInRange("shutDamage", 0.3, 0.0, 1.0);
         CUSTODIAN_DAMAGE = b.comment("Damage of a hit from its slab arm.").defineInRange("attackDamage", 11.0, 0.0, 200.0);
         CUSTODIAN_KNOCKBACK = b.comment("How far its slab throws you back (its attack knockback attribute, capped at 5).").defineInRange("knockback", 1.4, 0.0, 5.0);
-        CUSTODIAN_SWING = b.comment("Ticks its slab is raised before the blow lands, on whoever is still in reach.").defineInRange("swingWindup", 9, 0, 100);
+        CUSTODIAN_SWING = b.comment("Ticks its slab is raised before the blow lands, on whoever is still in reach.").defineInRange("swingWindup", 16, 0, 100);
         CUSTODIAN_REACH = b.comment("Blocks its slab reaches (arm's length).").defineInRange("reach", 3.0, 1.0, 8.0);
         CUSTODIAN_ATTACK_COOLDOWN = b.comment("Ticks between its swings.").defineInRange("attackCooldownTicks", 30, 1, 400);
         CUSTODIAN_WINDUP = b.comment("Ticks of violet light leaking from its plates before it blinks (looking back at it in time stops the blink).").defineInRange("blinkWindupTicks", 8, 0, 100);
@@ -1625,6 +1625,7 @@ public final class EndOverhaulConfig {
         CRAWLER_BURST = b.comment("Ticks a Seam Crawler moves in one burst before it freezes.").defineInRange("burstTicks", 16, 1, 400);
         CRAWLER_FREEZE = b.comment("Ticks it freezes between bursts (0: it never freezes).").defineInRange("freezeTicks", 10, 0, 400);
         CRAWLER_DROP_REACH = b.comment("A crawler on a wall lets go and drops onto a target this many blocks to the side of it and at least 2 below.").defineInRange("dropReach", 3.0, 0.0, 16.0);
+        CRAWLER_LEDGE = b.comment("Blocks a second a hunting Crawler runs down the face of an edge it walks over (0: it falls).").defineInRange("ledgeSpeed", 5.0, 0.0, 20.0);
         CRAWLER_SAFE_FALL = b.comment("Blocks a Seam Crawler falls before it takes fall damage.").defineInRange("safeFall", 8, 0, 64);
         CRAWLER_FLEE_RANGE = b.comment("Blocks a crawler caught in bright light looks for darkness within.").defineInRange("fleeRange", 8, 2, 32);
         CRAWLER_INTERVAL = b.comment("Ticks between spawn attempts per player in the End.").defineInRange("spawnInterval", 200, 1, 72000);
@@ -2069,6 +2070,7 @@ public final class EndOverhaulConfig {
         ANIM_MAIN = b.comment("Chance a pick is the creature's main idle rather than one of its variations.").defineInRange("idleMainShare", 0.4, 0.0, 1.0);
         ANIM_LIFE = b.comment("Whether creatures get the life layer over their clips (client): heads that look at you, breathing, blinking, tails and tendrils that trail their motion.").define("lifeLayer", true);
         ANIM_LIFE_STRENGTH = b.comment("How strongly the life layer moves creatures (1 as made; 0.5 calmer; 2 exaggerated).").defineInRange("lifeStrength", 1.0, 0.0, 3.0);
+        ANIM_GRIP = b.comment("Crawlers within this many blocks of you lean round edges and corners, and each foot finds its own hold on uneven ground (client; 0: only their clips move them).").defineInRange("crawlerGripRange", 40.0, 0.0, 256.0);
         STIR_CHANCE = b.comment("Chance per second that a calm dragon curled up on its perch stirs: it gets up, looks about, stretches, and lies down again.").defineInRange("dragonStirChance", 0.01, 0.0, 1.0);
         STIR_MIN = b.comment("Fewest ticks a stirring dragon stays up before it curls up again.").defineInRange("dragonStirMinTicks", 300, 20, 12000);
         STIR_MAX = b.comment("Most ticks a stirring dragon stays up.").defineInRange("dragonStirMaxTicks", 700, 20, 12000);
@@ -2263,6 +2265,7 @@ public final class EndOverhaulConfig {
         FirstDaysConfig.define(b); // docs/07 (2026-12-22): firstDays, firstRegard
         TearCubeConfig.define(b);
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
+        CocoonConfig.define(b); // docs/12 (2026-12-22): cocoon
         MobLifeConfig.define(b); // docs/12 (2026-12-22): mobLife
         BiomeLifeConfig.define(b); // docs/11 (w3-biomes): biomeLife
         KeeperCombatConfig.define(b); // audit 2026-12-19: keeperCombat, keeperHunt
@@ -2280,7 +2283,9 @@ public final class EndOverhaulConfig {
         MarginConfig.define(b); // Dec 21 biomes: margin
         StructureLootConfig.define(b); // structure audit ticket D: structureLoot
         StilledConfig.define(b); // 2026-12-22: stilled
+        UndercroftConfig.define(b); // 2026-12-22: undercroft
         WickConfig.define(b); // 2026-12-22: wick
+        YokedConfig.define(b); // 2026-12-22: yoked
         QuarryConfig.define(b); // w4 audit ticket C: quarry
         WaypostConfig.define(b); // Ribbons landmark (Dec 21): waypost
         OpenLandConfig.define(b); // Dec 22: islets, shard fans, crystal clusters
@@ -2289,6 +2294,7 @@ public final class EndOverhaulConfig {
         CrystalTowerConfig.define(b); // change plan Dec 21 (dragon track): crystalTowers
         ChainConfig.define(b); // change plan Dec 21 (dragon track): chains
         DragonAttackConfig.define(b); // change plan Dec 21 (dragon track): dragonAttacks
+        DragonMoodConfig.define(b); // dragonMood: what a dragon does between its attacks
         DragonPortalConfig.define(b); // change plan 2026-12-20 (dragon track): dragonPortal
         DungeonConfig.define(b); // change plan Dec 21: dungeons
         SwinglineConfig.define(b); // change plan 2026-12-21: swingline
@@ -2917,7 +2923,8 @@ public final class EndOverhaulConfig {
     public static double skyStarNear() { return safeD(SKY_FIGURE_NEAR, 0.35); }
     public static double skyFigureLines() { return safeD(SKY_FIGURE_LINES, 0.22); }
     public static double skyFigureScopedLines() { return safeD(SKY_FIGURE_SCOPED_LINES, 0.4); }
-    public static double cityInnerLimit() { return safeD(CITY_INNER, 0.8); }
+    public static int cityEyrieClearance() { return safe(CITY_EYRIE_CLEAR, 500); }
+    public static int cityMinSurface() { return safe(CITY_MIN_SURFACE, 56); }
     public static int citySatelliteClearance() { return safe(CITY_SAT_CLEAR, 200); }
     public static double cityDomainEdge() { return safeD(CITY_EDGE, 1.15); }
     public static int cityDecayDays() { return safe(CITY_DECAY_DAYS, 10); }
@@ -3005,7 +3012,7 @@ public final class EndOverhaulConfig {
     public static double custodianShutDamage() { return safeD(CUSTODIAN_SHUT_DAMAGE, 0.3); }
     public static double custodianAttackDamage() { return safeD(CUSTODIAN_DAMAGE, 11.0); }
     public static double custodianKnockback() { return safeD(CUSTODIAN_KNOCKBACK, 1.4); }
-    public static int custodianSwingWindup() { return safe(CUSTODIAN_SWING, 9); }
+    public static int custodianSwingWindup() { return safe(CUSTODIAN_SWING, 16); }
     public static double custodianReach() { return safeD(CUSTODIAN_REACH, 3.0); }
     public static int custodianAttackCooldown() { return safe(CUSTODIAN_ATTACK_COOLDOWN, 30); }
     public static int custodianBlinkWindup() { return safe(CUSTODIAN_WINDUP, 8); }
@@ -3404,6 +3411,7 @@ public final class EndOverhaulConfig {
     public static int crawlerBurstTicks() { return safe(CRAWLER_BURST, 16); }
     public static int crawlerFreezeTicks() { return safe(CRAWLER_FREEZE, 10); }
     public static double crawlerDropReach() { return safeD(CRAWLER_DROP_REACH, 3.0); }
+    public static double crawlerLedgeSpeed() { return safeD(CRAWLER_LEDGE, 5.0); }
     public static int crawlerSafeFall() { return safe(CRAWLER_SAFE_FALL, 8); }
     public static int crawlerFleeRange() { return safe(CRAWLER_FLEE_RANGE, 8); }
     public static int crawlerSpawnInterval() { return safe(CRAWLER_INTERVAL, 200); }
@@ -3859,8 +3867,9 @@ public final class EndOverhaulConfig {
     public static int animIdleSlotTicks() { return safe(ANIM_SLOT, 200); }
     public static double animIdleMainShare() { return safeD(ANIM_MAIN, 0.4); }
     private static ModConfigSpec.BooleanValue ANIM_LIFE;
-    private static ModConfigSpec.DoubleValue ANIM_LIFE_STRENGTH;
+    private static ModConfigSpec.DoubleValue ANIM_LIFE_STRENGTH, ANIM_GRIP, CRAWLER_LEDGE;
     public static boolean animLife() { return safeB(ANIM_LIFE, true); }
+    public static double crawlerGripRange() { return safeD(ANIM_GRIP, 40.0); }
     public static double animLifeStrength() { return safeD(ANIM_LIFE_STRENGTH, 1.0); }
     public static double dragonStirChance() { return safeD(STIR_CHANCE, 0.01); }
     public static int dragonStirMin() { return safe(STIR_MIN, 300); }

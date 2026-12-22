@@ -194,7 +194,9 @@ class Model:
                                         col = sc
                                         break
                             px[x0 + xx, y0 + yy] = tuple(clamp(v) for v in col)
-                            if m.glow:
+                            if px[x0 + xx, y0 + yy][3] == 0:
+                                pass  # a hole in the skin would glow black
+                            elif m.glow:
                                 gp[x0 + xx, y0 + yy] = m.glow
                                 any_glow = True
                             elif m.glow_fn:

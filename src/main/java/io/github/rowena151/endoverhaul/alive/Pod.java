@@ -61,7 +61,10 @@ public final class Pod {
         cower();
         company();
         if (still()) return;
-        if (breachIn > 0 && --breachIn == 0 && !self.breach() && tries-- > 0) breachIn = 8; // no room just now: it turns, and tries again
+        if (breachIn > 0 && --breachIn == 0 && !self.breach() && tries-- > 0) { // no room just now: it turns, and tries again
+            self.turnToOpenTears();
+            breachIn = 8;
+        }
         int every = MobLifeConfig.breachInterval(), lith = MobLifeConfig.lithBreachInterval();
         if (lith > 0 && self.underLith()) every = every <= 0 ? lith : Math.min(every, lith); // they go up to it as it passes
         if (breachIn == 0 && every > 0 && MobLifeConfig.enabled() && !self.isLeashed() && self.getRandom().nextInt(every) == 0 && self.breach()) follow();

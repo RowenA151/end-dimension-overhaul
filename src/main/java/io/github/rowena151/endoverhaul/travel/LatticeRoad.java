@@ -2,13 +2,18 @@ package io.github.rowena151.endoverhaul.travel;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.LatticeSkyConfig;
+import io.github.rowena151.endoverhaul.config.SkyConfig;
 import io.github.rowena151.endoverhaul.domain.Domains;
+import io.github.rowena151.endoverhaul.firstsight.FirstSightTrip;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
 import io.github.rowena151.endoverhaul.lattice.LatticeGlimpse;
 import io.github.rowena151.endoverhaul.lattice.LatticeNav;
 import io.github.rowena151.endoverhaul.lattice.LatticeSky;
+import io.github.rowena151.endoverhaul.skylayer.KnownStars;
+import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
+import io.github.rowena151.endoverhaul.skylayer.SkyRuntime;
 import io.github.rowena151.endoverhaul.structure.KeeperDungeonStructure;
 import io.github.rowena151.endoverhaul.structure.ObsidianQuarryStructure;
 import io.github.rowena151.endoverhaul.worldgen.FirstSites;
@@ -35,7 +40,7 @@ import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement
  * The Lattice shows the road (w5 B, docs/07), on the server: the standing wells a traveller passes (seeded sites only,
  * looked for every {@code latticeSky.wellRefreshTicks}), the glimpse of a trip's far end (its biome and, confirmed by
  * structure starts, an End City, a Keeper's hold or a quarry near it, or a living domain), and turning aside to a passing
- * well: the gaze held on its figure for {@code divertLookTicks}, then a jump. Runs on the server thread only, outside
+ * well or to a Fixed Star (docs/22): the gaze held on its figure for {@code divertLookTicks}, then a jump. Runs on the server thread only, outside
  * world generation; nothing here loads or generates a chunk except what {@code checkStructurePresence} reads.
  */
 public final class LatticeRoad {
@@ -48,16 +53,26 @@ public final class LatticeRoad {
 
     private record Passing(long at, int[] wells) {}
 
+    /** Where a trip turns aside to: End (x, z), a Fixed Star's landing or a well. */
+    public record Aside(int x, int z, boolean star) {}
+
+    /** Whether a traveller may come out at a Fixed Star: the sky is shut to them, they may, or it lies past what a First-sight trip paid for. */
+    public static final int SHUT = 0, OPEN = 1, TOO_FAR = 2;
+
+    private record Stars(int tx, int tz, int known, List<int[]> at) {}
+
     private record Look(int x, int z, int ticks, long seen) {}
 
     private static final Map<UUID, Passing> PASSING = new ConcurrentHashMap<>();
     private static final Map<UUID, Glimpse> GLIMPSE = new ConcurrentHashMap<>();
+    private static final Map<UUID, Stars> STARS = new ConcurrentHashMap<>();
     private static final Map<UUID, Look> LOOK = new ConcurrentHashMap<>();
     private static final Map<UUID, Double> LAST_Y = new ConcurrentHashMap<>();
 
     static void forget(UUID id) {
         PASSING.remove(id);
         GLIMPSE.remove(id);
+        STARS.remove(id);
         LOOK.remove(id);
         LAST_Y.remove(id);
     }
@@ -96,6 +111,48 @@ public final class LatticeRoad {
         return flat;
     }
 
+    /**
+     * The Fixed Stars of {@code p}'s sky, three ints each (End x, z, then {@link #SHUT}, {@link #OPEN} or {@link #TOO_FAR}): the nearest to the way
+     * being flown, and every one they have touched however far. The same ones the whole way: picked once per leg. Left out:
+     * the one the trip is bound for, and any past the End's border. A First-sight trip is priced by its way, so it turns
+     * only to a star nearer than where it is bound, as to a well. A star can be come out at once touched, or once the sky is open to them.
+     */
+    public static int[] stars(ServerPlayer p, LatticeTrip trip) {
+        KnownStars known = KnownStars.of(p);
+        Stars was = STARS.get(p.getUUID());
+        if (was == null || was.tx() != trip.targetX() || was.tz() != trip.targetZ() || was.known() != known.stars().size()) {
+            was = new Stars(trip.targetX(), trip.targetZ(), known.stars().size(), lookStars(p, trip, known));
+            STARS.put(p.getUUID(), was);
+        }
+        boolean open = SkyRuntime.skyOpen(p), priced = FirstSightTrip.onTrip(p);
+        double left = Math.hypot(trip.targetX() + 0.5 - trip.x(), trip.targetZ() + 0.5 - trip.z());
+        int[] flat = new int[was.at().size() * 3];
+        for (int i = 0; i < was.at().size(); i++) {
+            int[] s = was.at().get(i);
+            flat[3 * i] = s[0];
+            flat[3 * i + 1] = s[1];
+            flat[3 * i + 2] = !open && !known.knows(s[0], s[1]) ? SHUT
+                    : priced && Math.hypot(s[0] + 0.5 - trip.x(), s[1] + 0.5 - trip.z()) >= left ? TOO_FAR : OPEN;
+        }
+        return flat;
+    }
+
+    private static List<int[]> lookStars(ServerPlayer p, LatticeTrip trip, KnownStars known) {
+        double ax = trip.x(), az = trip.z();
+        List<int[]> mine = new ArrayList<>(known.places());
+        mine.sort(java.util.Comparator.comparingDouble(s -> Math.hypot(s[0] - ax, s[1] - az)));
+        if (mine.size() > LatticeSkyConfig.maxKnownStars()) mine = new ArrayList<>(mine.subList(0, LatticeSkyConfig.maxKnownStars()));
+        for (SkyLayout.Halo h : SkyLayout.halosAlong(EndLattice.get(p.server), SkyConfig.layout(), ax, az, trip.targetX(), trip.targetZ(),
+                LatticeSkyConfig.starRange(), LatticeSkyConfig.maxStars()))
+            if (mine.stream().noneMatch(s -> s[0] == h.x() && s[1] == h.z())) mine.add(new int[] {h.x(), h.z()});
+        ServerLevel end = end(p);
+        mine.removeIf(s -> {
+            int[] land = KnownStars.landing(p.server, s[0], s[1]);
+            return land[0] == trip.targetX() && land[1] == trip.targetZ() || end != null && !end.getWorldBorder().isWithinBounds(land[0], land[1]);
+        });
+        return mine.size() > LatticeView.MAX_STARS ? new ArrayList<>(mine.subList(0, LatticeView.MAX_STARS)) : mine;
+    }
+
     /** The glimpse of where {@code p}'s trip is bound, worked out once per far end. */
     static Glimpse glimpse(ServerPlayer p, int tx, int tz) {
         Glimpse g = GLIMPSE.get(p.getUUID());
@@ -109,14 +166,15 @@ public final class LatticeRoad {
     /** What lies by End (tx, tz): seeded candidates, at most glimpseChecks structure starts confirmed. A miss is left out. */
     public static Glimpse of(ServerLevel end, int tx, int tz) {
         String place = "";
+        ClusterLattice l = EndLattice.get(end.getServer());
+        SkyLayout.Halo halo = KnownStars.landingOf(end.getServer(), tx, tz); // a trip to a Fixed Star ends on its rings, not on the land below
         try {
-            var biome = end.getChunkSource().getGenerator().getBiomeSource().getNoiseBiome(QuartPos.fromBlock(tx), QuartPos.fromBlock(64), QuartPos.fromBlock(tz),
+            var biome = end.getChunkSource().getGenerator().getBiomeSource().getNoiseBiome(QuartPos.fromBlock(tx), QuartPos.fromBlock(halo != null ? halo.y() : 64), QuartPos.fromBlock(tz),
                     end.getChunkSource().randomState().sampler());
             place = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
         } catch (RuntimeException e) {
             EndOverhaul.LOGGER.debug("No biome for the Lattice glimpse at {} {}", tx, tz, e);
         }
-        ClusterLattice l = EndLattice.get(end.getServer());
         boolean toWell = false;
         for (FirstWellSites.Site s : FirstSites.wells(l).near(tx, tz, 8))
             if (FirstSites.standing(l, s.ri(), s.rj()).isPresent()) toWell = true;
@@ -201,22 +259,30 @@ public final class LatticeRoad {
         return dirs;
     }
 
+    /** Where the Fixed Stars {@code stars} stand in the sky of a trip at virtual (x, z) bound for (tx, tz). */
+    public static List<LatticeSky.Dir> starDirs(List<int[]> stars, double x, double z, int tx, int tz) {
+        LatticeSky.Constellation bound = LatticeSky.constellations(x, z, List.<int[]>of(new int[] {tx, tz}), 0, 0, tx, tz, true,
+                io.github.rowena151.endoverhaul.config.EndOverhaulConfig.latticeSky()).get(0);
+        return LatticeSky.fixedStars(x, z, stars, bound, LatticeSkyConfig.wellLook().cone(), LatticeSkyConfig.starLook());
+    }
+
     /** Whether {@code p}'s trip may still be turned aside. */
     static boolean canDivert(LatticeTrip trip) {
         return trip.diverts() < LatticeSkyConfig.divertsPerTrip();
     }
 
     /**
-     * One tick of the gaze and the jump on a guided trip in flight at {@code now}: returns the well (End x, z) to turn
-     * aside to, or null. The gaze must hold on the same eligible well's figure for divertLookTicks (an action-bar line
+     * One tick of the gaze and the jump on a guided trip in flight at {@code now}: returns the well or Fixed
+     * Star to turn aside to, or null. The gaze must hold on the same eligible figure for divertLookTicks (an action-bar line
      * says a jump will stop there), and the jump must be a fresh rise over the cell's floor.
      */
-    static int[] divert(ServerPlayer p, LatticeTrip trip, LatticeNav.State now, int[] wells, double floorY) {
+    static Aside divert(ServerPlayer p, LatticeTrip trip, LatticeNav.State now, int[] wells, double floorY) {
         double y = p.getY();
         Double was = LAST_Y.put(p.getUUID(), y);
         double rise = floorY + LatticeSkyConfig.divertRise();
         boolean jumped = was != null && was <= rise && y > rise;
-        if (!canDivert(trip) || wells.length == 0) {
+        int[] stars = canDivert(trip) ? stars(p, trip) : new int[0];
+        if (!canDivert(trip) || wells.length == 0 && stars.length == 0) {
             LOOK.remove(p.getUUID());
             return null;
         }
@@ -229,7 +295,14 @@ public final class LatticeRoad {
         List<LatticeSky.Dir> dirs = pickable(eligible, now.x(), now.z(), trip.targetX(), trip.targetZ(), look,
                 io.github.rowena151.endoverhaul.config.EndOverhaulConfig.latticeSky(), pickable);
         eligible = pickable;
-        int i = LatticeGlimpse.aimed(dirs, LatticeGlimpse.look(p.getYRot(), p.getXRot()), look.cone());
+        int wellCount = eligible.size();
+        List<int[]> starAt = new ArrayList<>();
+        for (int k = 0; k + 2 < stars.length; k += 3) starAt.add(new int[] {stars[k], stars[k + 1], stars[k + 2]});
+        dirs.addAll(starDirs(starAt, now.x(), now.z(), trip.targetX(), trip.targetZ()));
+        eligible.addAll(starAt);
+        boolean[] open = new boolean[dirs.size()];
+        for (int k = 0; k < open.length; k++) open[k] = k < wellCount || eligible.get(k)[2] == OPEN;
+        int i = LatticeGlimpse.aimed(dirs, open, LatticeGlimpse.look(p.getYRot(), p.getXRot()), look.cone());
         long now2 = p.serverLevel().getGameTime();
         int need = LatticeSkyConfig.divertLookTicks(), grace = LatticeSkyConfig.divertGraceTicks();
         Look l = LOOK.get(p.getUUID());
@@ -240,18 +313,25 @@ public final class LatticeRoad {
             int ticks = (l == null ? 0 : l.ticks()) + 1;
             l = new Look(w[0], w[1], ticks, now2);
             LOOK.put(p.getUUID(), l);
-            if (ticks >= need && (ticks - need) % 40 == 0)
-                p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.lattice.divert_hint")
-                        .withStyle(net.minecraft.ChatFormatting.DARK_AQUA), true);
+            if (ticks >= need && (ticks - need) % 40 == 0) {
+                long off = Math.round(Math.hypot(w[0] + 0.5 - now.x(), w[1] + 0.5 - now.z()) / 10.0) * 10;
+                var line = i < wellCount ? net.minecraft.network.chat.Component.translatable("message.endoverhaul.lattice.divert_hint")
+                        : net.minecraft.network.chat.Component.translatable("message.endoverhaul.lattice." + (w[2] == OPEN ? "star_hint" : w[2] == TOO_FAR ? "star_far" : "star_shut"),
+                                String.format(java.util.Locale.ROOT, "%,d", off));
+                p.displayClientMessage(line.withStyle(net.minecraft.ChatFormatting.DARK_AQUA), true);
+            }
         } else if (l == null) LOOK.remove(p.getUUID());
         // A well looked at for divertLookTicks stays picked for divertGraceTicks after the gaze slips (it sweeps past fast).
         if (l != null && l.ticks() >= need && jumped) {
-            boolean still = false;
-            for (int[] e : eligible) still |= e[0] == l.x() && e[1] == l.z();
-            if (still) {
+            int at = -1;
+            for (int k = 0; k < eligible.size(); k++)
+                if (eligible.get(k)[0] == l.x() && eligible.get(k)[1] == l.z() && open[k]) at = k;
+            if (at >= 0) {
                 LOOK.remove(p.getUUID());
                 PASSING.remove(p.getUUID()); // the new far end leaves the passing wells at the next look
-                return new int[] {l.x(), l.z()};
+                if (at < wellCount) return new Aside(l.x(), l.z(), false);
+                int[] land = KnownStars.landing(p.server, l.x(), l.z());
+                return new Aside(land[0], land[1], true);
             }
         }
         return null;

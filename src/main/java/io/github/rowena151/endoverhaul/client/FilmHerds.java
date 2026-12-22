@@ -41,6 +41,9 @@ final class FilmHerds {
         if (wanted(onlys, "film-burst-")) burst(end, sink);
         if (wanted(onlys, "film-moths-")) moths(end, sink);
         if (wanted(onlys, "film-frogs-")) frogs(end, sink);
+        if (wanted(onlys, "film-cubelife-")) cubeLife(end, sink);
+        if (wanted(onlys, "film-wyrmlife-")) wyrmLife(end, sink);
+        if (wanted(onlys, "film-lithlife-")) lithLife(end, sink);
         meet(end, onlys, "vault", "endoverhaul:vaulter", "", "endoverhaul:breath_grazer", "", 9, 220, sink);
         meet(end, onlys, "pounce", "endoverhaul:vaulter", ",Age:-24000", "endoverhaul:tear_cube", ",Size:0", 5, 300, sink);
         meet(end, onlys, "regard", "endoverhaul:peeled", "", "minecraft:enderman", "", 6, 300, sink);
@@ -218,6 +221,130 @@ final class FilmHerds {
             say("noise", Minds.hear(end, new Vec3(x - 6, y + 1, z + 3), 16) > 0);
         });
         end(n, sink);
+    }
+
+    /** Tear Cubes play, one climbs up on a big one, they sleep, a noise wakes them, and they lie flat under a dragon. */
+    private static void cubeLife(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-cubelife-", nbt = ",MergeCooldown:99999,DrinkCooldown:99999,Size:";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        List<io.github.rowena151.endoverhaul.pond.TearCube> cubes = new ArrayList<>();
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 1.0) + " " + (z - 6.0) + " 0 8"), 30, () -> stage(end, 6));
+        sink.add(n + "roll", List.of("tick rate 10"), 10, () -> {
+            FilmTour.fixed = new Vec3(x + 0.5, y + 1.0, z + 2.0);
+            cubes.clear();
+            int[][] at = {{-3, 0, 1}, {-1, 3, 1}, {1, -1, 0}, {4, 3, 3}};
+            for (int[] a : at) cubes.add((io.github.rowena151.endoverhaul.pond.TearCube) FilmTour.bring(end, "endoverhaul:tear_cube", nbt + a[2], x + a[0], z + a[1], 180));
+        });
+        sink.add(n + "meet", List.of(), 460, () -> {
+            FilmTour.roll("cubelife");
+            say("play", cubes.get(0).company().meet(cubes.get(1), io.github.rowena151.endoverhaul.alive.CubeCompany.Way.PLAY));
+            say("climb", cubes.get(2).company().meet(cubes.get(3), io.github.rowena151.endoverhaul.alive.CubeCompany.Way.CLIMB));
+        });
+        sink.add(n + "sleep", List.of(), 200, () -> {
+            cubes.get(2).stopRiding();
+            cubes.forEach(c -> {
+                EndOverhaul.LOGGER.info("FILM cube {}", c.company().about());
+                c.company().settle();
+            });
+        });
+        sink.add(n + "noise", List.of(), 140, () -> {
+            cubes.forEach(c -> EndOverhaul.LOGGER.info("FILM cube {}", c.company().about()));
+            say("noise", Minds.hear(end, new Vec3(x - 5, y + 1, z + 1), 16) > 0);
+        });
+        sink.add(n + "dragon", List.of(), 160, () -> {
+            Entity d = EntityType.ENDER_DRAGON.create(end);
+            d.moveTo(x + 0.5, y + 22, z + 4, 90, 0);
+            ((net.minecraft.world.entity.Mob) d).setNoAi(true);
+            end.addFreshEntity(d);
+        });
+        sink.add(n + "gone", List.of(), 60, () -> FilmTour.strikeDragons(end));
+        end(n, sink);
+    }
+
+    /** A Wyrm curled in a hollow lifts its head at a noise and makes off at the next; then two spiral up round each other. */
+    private static void wyrmLife(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-wyrmlife-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        List<io.github.rowena151.endoverhaul.entity.Wyrm> wyrms = new ArrayList<>();
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 1.6) + " " + (z - 2.6) + " 0 8"), 30, () -> {
+            stage(end, 10);
+            for (int i = -1; i <= 1; i++) end.setBlock(new BlockPos(x + i, y, z + 2), Blocks.END_STONE.defaultBlockState(), 2);
+            for (int i = -1; i <= 1; i += 2) end.setBlock(new BlockPos(x + i, y, z + 1), Blocks.END_STONE.defaultBlockState(), 2);
+        });
+        sink.add(n + "roll", List.of("tick rate 10"), 10, () -> {
+            FilmTour.fixed = new Vec3(x + 0.5, y + 0.5, z + 1.5);
+            wyrms.clear();
+            var w = (io.github.rowena151.endoverhaul.entity.Wyrm) FilmTour.bring(end, "endoverhaul:wyrm", "", x + 0.5, z + 1.5, 160);
+            w.curlUp(new BlockPos(x, y, z + 1), 9999);
+            wyrms.add(w);
+        });
+        sink.add(n + "rest", List.of(), 100, () -> FilmTour.roll("wyrmlife"));
+        sink.add(n + "stir", List.of(), 60, () -> say("stir", wyrms.get(0).hear(new Vec3(x - 5, y + 1.5, z - 3))));
+        sink.add(n + "wake", List.of(), 80, () -> {
+            wyrms.get(0).hear(new Vec3(x - 5, y + 1.5, z - 3));
+            say("wake", wyrms.get(0).hear(new Vec3(x - 1, y + 1.5, z)) || !wyrms.get(0).isCurled());
+        });
+        sink.add(n + "dance", List.of(FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 3.5) + " " + (z - 11.0) + " 0 0"), 420, () -> {
+            FilmTour.fixed = new Vec3(x + 0.5, y + 5.0, z + 2.0);
+            wyrms.forEach(Entity::discard);
+            wyrms.clear();
+            for (int i = 0; i < 2; i++) {
+                var w = (io.github.rowena151.endoverhaul.entity.Wyrm) FilmTour.bring(end, "endoverhaul:wyrm", "", x - 3 + i * 7, z + 2, i * 180);
+                w.setPos(w.getX(), y + 2.5, w.getZ());
+                wyrms.add(w);
+            }
+            say("dance", io.github.rowena151.endoverhaul.alive.WyrmRounds.begin(wyrms.get(0), wyrms.get(1)));
+        });
+        end(n, sink);
+    }
+
+    /** Two Liths bow to each other in passing, one gives under a weight, and both play dead under a dragon. */
+    private static void lithLife(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-lithlife-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        List<io.github.rowena151.endoverhaul.lith.Lith> liths = new ArrayList<>();
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 3.5) + " " + (z - 8.0) + " 0 8"), 30, () -> stage(end, 24));
+        sink.add(n + "roll", List.of("tick rate 10"), 10, () -> {
+            FilmTour.fixed = new Vec3(x + 0.5, y + 2.0, z + 3.0);
+            liths.clear();
+            for (int i = 0; i < 2; i++) {
+                int way = i == 0 ? 1 : -1;
+                var lanes = io.github.rowena151.endoverhaul.lith.LithLanes.get(end);
+                var lane = lanes.add(new Vec3(x + 0.5 - 30 * way, y + 1.5, z + i * 7), new Vec3(x + 0.5 + 30 * way, y + 1.5, z + i * 7),
+                        i == 0 ? io.github.rowena151.endoverhaul.lith.LithVariant.BARE : io.github.rowena151.endoverhaul.lith.LithVariant.SHELF, 100, end.getGameTime() - 30000);
+                along(end, lane, 0.42);
+                var l = io.github.rowena151.endoverhaul.lith.LithManager.spawn(end, lane, end.getGameTime(), false);
+                l.addTag("film");
+                liths.add(l);
+            }
+        });
+        sink.add(n + "greet", List.of(), 130, () -> {
+            FilmTour.roll("lithlife");
+            liths.forEach(l -> l.manners().sociable());
+            say("greet", liths.get(0).manners().greet(liths.get(1)));
+        });
+        sink.add(n + "settle", List.of(), 50, () -> liths.get(0).triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "settle"));
+        sink.add(n + "dragon", List.of(), 100, () -> {
+            liths.forEach(l -> along(end, io.github.rowena151.endoverhaul.lith.LithLanes.get(end).lane(l.laneId()), 0.48));
+            Entity d = EntityType.ENDER_DRAGON.create(end);
+            d.moveTo(x + 0.5, y + 24, z + 4, 90, 0);
+            ((net.minecraft.world.entity.Mob) d).setNoAi(true);
+            end.addFreshEntity(d);
+        });
+        sink.add(n + "gone", List.of(), 90, () -> {
+            say("dead", liths.stream().allMatch(l -> l.mode() == io.github.rowena151.endoverhaul.lith.Lith.STILL));
+            FilmTour.strikeDragons(end);
+        });
+        sink.add(n + "leave", List.of(), 2, () -> liths.forEach(l -> {
+            io.github.rowena151.endoverhaul.lith.LithLanes.get(end).removeLane(l.laneId());
+            l.discard();
+        }));
+        end(n, sink);
+    }
+
+    /** Sets a lane's Lith {@code part} of the way over, on its way out. */
+    private static void along(ServerLevel end, io.github.rowena151.endoverhaul.lith.LithLanes.Lane lane, double part) {
+        lane.held = end.getGameTime() - io.github.rowena151.endoverhaul.lith.LithPath.clockFor(lane.length(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.lithSpeed(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.lithPause(), part, true);
     }
 
     /** Two that meet (alive/Encounters). */

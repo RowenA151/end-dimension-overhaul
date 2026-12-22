@@ -27,6 +27,12 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public class TopVaultGameTests {
     @GameTest(template = "empty5", batch = "top_vault")
     public static void theTopVaultWaitsOnItsGuardsAndAlwaysGivesAVoidEnchantment(GameTestHelper h) {
+        // Its guards' area reaches past the test's own chunks, whose creatures load a little later: until then it can't tell (-1).
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(TopVaultBlockEntity.topGuards(h.getLevel(), h.absolutePos(new BlockPos(2, 1, 2))) >= 0,
+                "the creatures round the top vault never loaded")).thenExecute(() -> topVaultGuards(h)).thenSucceed();
+    }
+
+    private static void topVaultGuards(GameTestHelper h) {
         var l = h.getLevel();
         BlockPos at = new BlockPos(2, 1, 2);
         h.setBlock(at, ModEnchanting.TOP_VAULT.get());
@@ -39,7 +45,7 @@ public class TopVaultGameTests {
         zombie.setNoAi(true);
         var shulker = h.spawn(EntityType.SHULKER, new BlockPos(0, 1, 0));
         shulker.setPersistenceRequired();
-        h.assertTrue(TopVaultBlockEntity.topGuards(l, abs) == 1, "the top vault does not see exactly its one guard");
+        h.assertTrue(TopVaultBlockEntity.topGuards(l, abs) == 1, "the top vault sees " + TopVaultBlockEntity.topGuards(l, abs) + " guards, not its one");
         var p = h.makeMockServerPlayerInLevel();
         try {
             p.setGameMode(GameType.SURVIVAL);
@@ -60,7 +66,6 @@ public class TopVaultGameTests {
             l.getServer().getPlayerList().remove(p);
             zombie.discard();
         }
-        h.succeed();
     }
 
     @GameTest(template = "empty", batch = "top_vault_marker")

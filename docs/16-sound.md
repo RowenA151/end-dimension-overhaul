@@ -81,16 +81,37 @@ Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the v
 | Dragons and Wyrms | Deep chest growls. The Eyrie Sovereign is the largest, the Ragwing the same throat torn (higher, quicker, a rasp over all of it; `sound/DragonVoice` picks it), the Veilwing higher with storm wind in it, the Eyas a chirring small one, the Wyrm mostly hiss, the Elder Wyrm a slow rumble, the Wyrm-shadow only air |
 | The Stilled | A slow, worn-out throat under iron and stone: breath let out, never drawn in until it is roused. Freed, the same throat starts on a tune |
 | The Wick | A dove's throat over a small flame, with glass that sings when it is glad. It warns of an edge by striking its lamp twice like a bell |
+| The Yoked | A cow's chest a storey deep, breathing through iron; bone creaks and baskets knock with every step. Freed, it lows with its mouth open for the first time |
 | Threshold Keeper, Shellward, Custodian, Lith | Stone on stone. Chain for the Keeper, shell plates for the Shellward, a cracked bell for the Custodian |
 | Tear Frog, Tear Cube, Void Drifter, Shellless Shulker | Wet: croaks, squish, long low calls, whimpers |
 | End Brewer, Ingestor | Glass, bubbles and a cauldron's gulp |
 | Skyray, Moonfish | Quick soft wingbeats; bubbles in glass |
 | Skylance, Gloamfish | Wind singing over a taut sail; a slow gulp and a glassy hum that goes out |
+| Tideray, Bellfish, Deepwisp, Reedlance | Ripples in a basin and sliding silt; slow burbles, one long gulp and a rush of bubbles; a stretching bell over a glass rim; creaking wood, a rush and a gulp |
 | Breath Grazer, Puffwisp, Void Mote, Onlooker, Vaulter, prey | Hums, sighs, faint chimes, and small clicks, flutters and snuffles |
 
 - Sounds that vanilla's own code plays through a creature built on a vanilla mob (Enderman teleport and stare, dragon flap, growl and fireball, phantom flap and bite, frog jump and tongue, golem damage) are swapped by small mixins (`mixin/*VoiceMixin`) and `sound/TearFrogVoice`. A vanilla Enderman, dragon, phantom or frog keeps its own.
 - Still vanilla on purpose: blocks a creature handles (chains, cages, anvils), buckets and bottles, saddles and shears, the dragon's fireball blast, a tethered mob's recall (the ender pearl's sound), and the splashes and falls every vanilla mob shares.
 - `SoundAssetsTest` fails if a creature event names a vanilla sound; `CreatureVoiceGameTests` listens as every creature calls, takes a blow and is killed, and checks the swapped sounds.
+
+## Built (2026-12-22): creatures sound alive between their calls
+
+Rowen: the calls are not bad, "they are just so dead between". So every creature now makes small sounds of its own as well, quieter than its calls and only heard close by (8 to 40 blocks, by its size).
+
+| Kind | What it is | When |
+| --- | --- | --- |
+| `breath` | A breath out | As the drawn chest falls; quicker and louder after a run or a blow |
+| `sleep` | The same asleep, a snore where it has the nose for it | In place of `breath` while it sleeps |
+| `fidget` | An antenna, fang, frill, finger or fin stirs | With that twitch on the model, at that bone |
+| `shift` | Coils, plates, feet or folded wings settle | As it comes to rest or turns about, and now and then |
+| `murmur` | Its voice under its breath | Now and then; not in a fight, asleep, alert or just after a call |
+
+- `sound/SmallTable` has a row per creature: which kinds it has, how often, how far they carry, and the bone that is its mouth. The Keeper, Custodian and Lith have no lungs or voice: only their stone moves. An alert creature holds still, so a herd that goes quiet has heard something.
+- `client/SmallSounds` plays them, on the client only. The life layer says when a breath turns or a twitch starts; one behind you, with no picture to go by, keeps its own time.
+- A herd is a few animals near you, never a wall of noise: only the seven nearest creatures make small sounds, three of a kind, each softer than the one before, and creatures of a kind call at least 8 ticks apart (one waits its turn, no call is lost). All of it is in the client config, `look.smallSounds`.
+- Calls come from the mouth, not from between the feet, and the same take never plays twice running. Each creature's call has three to five more takes than before.
+- Recipes are in `scripts/small_sounds.py` (`mob-sounds.py` renders them with the rest). `SoundAssetsTest` fails for a creature without them. They show no subtitle: they would fill the list and hide the calls that matter.
+- To hear one in the game: `PLAY_AUDIO=1 scripts/play.sh mob_wyrm herd_scutter` stands beside it for half a minute and logs each sound.
 
 ## Built (2026-12-22): the deep layer's own sounds
 

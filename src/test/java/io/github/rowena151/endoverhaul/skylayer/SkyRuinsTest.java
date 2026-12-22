@@ -1,0 +1,126 @@
+package io.github.rowena151.endoverhaul.skylayer;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.LatticeSettings;
+import io.github.rowena151.endoverhaul.skylayer.SkyShapes.Mat;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+/** The ruins of the Starward Shoals (docs/22): how often they come, that they stand clear, and that what is in them can be reached from their islet. */
+class SkyRuinsTest {
+    private static final SkyLayout.Params P = SkyLayout.Params.DEFAULT;
+    private record World(SkyRuins.Ruin r, SkyLayout.Rock by, SkyWalk land) {}
+
+    private static SkyLayout.Rock largest(ClusterLattice l, int i, int j) {
+        SkyLayout.Rock by = null;
+        for (SkyLayout.Rock r : SkyLayout.shoals(l, P, i, j)) if (by == null || r.radius() > by.radius()) by = r;
+        return by;
+    }
+
+    private static World world(ClusterLattice l, SkyRuins.Ruin r, SkyLayout.Rock by) {
+        return new World(r, by, SkyWalk.of(l, P, r.x(), r.z(), 34));
+    }
+
+    /** Eight ruins of each kind, from several worlds. */
+    private static List<World> some() {
+        Map<SkyRuins.Kind, Integer> have = new EnumMap<>(SkyRuins.Kind.class);
+        List<World> out = new ArrayList<>();
+        for (long seed : new long[] {20261214L, 5, -77})
+            for (int i = -12; i <= 12; i++)
+                for (int j = -12; j <= 12; j++) {
+                    ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
+                    SkyRuins.Ruin r = SkyRuins.ruin(l, P, i, j);
+                    if (r != null && have.merge(r.kind(), 1, Integer::sum) <= 8) out.add(world(l, r, largest(l, i, j)));
+                }
+        assertEquals(16, out.size(), "ruins found " + have);
+        return out;
+    }
+
+    @Test
+    void theyAreRareAndStandClear() {
+        int cells = 0, ruins = 0, towers = 0;
+        for (long seed : new long[] {1, 20261214L}) {
+            ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
+            for (int i = -30; i <= 30; i++)
+                for (int j = -30; j <= 30; j++) {
+                    cells++;
+                    SkyRuins.Ruin r = SkyRuins.ruin(l, P, i, j);
+                    if (r == null) continue;
+                    ruins++;
+                    if (r.kind() == SkyRuins.Kind.TORN_TOWER) towers++;
+                    SkyLayout.Rock by = largest(l, i, j);
+                    for (int a = i - 1; a <= i + 1; a++)
+                        for (int b = j - 1; b <= j + 1; b++)
+                            for (SkyLayout.Rock o : SkyLayout.shoals(l, P, a, b))
+                                if (!o.equals(by)) assertTrue(Math.hypot(o.x() - r.x(), o.z() - r.z()) >= 13 + o.radius() * 1.24, "an islet grown into " + r);
+                }
+        }
+        double share = ruins / (double) cells;
+        System.out.println("sky ruins: " + ruins + " in " + cells + " cells, " + towers + " towers");
+        assertTrue(share > 0.06 && share < 0.2, ruins + " ruins in " + cells + " cells");
+        assertTrue(towers > ruins * 0.3 && towers < ruins * 0.85, towers + " towers of " + ruins);
+    }
+
+    /** Where {@code locate skyruin} sends a player: nothing at their feet or head, ground at most a step below. */
+    @Test
+    void theWayInIsClear() {
+        int ruins = 0;
+        for (long seed : new long[] {20261214L, 104729})
+            for (int i = -14; i <= 14; i++)
+                for (int j = -14; j <= 14; j++) {
+                    ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
+                    SkyRuins.Ruin r = SkyRuins.ruin(l, P, i, j);
+                    if (r == null) continue;
+                    ruins++;
+                    SkyWalk land = world(l, r, largest(l, i, j)).land;
+                    int[] d = r.door();
+                    assertTrue(!land.solid(d[0], d[1] + 1, d[2]) && !land.solid(d[0], d[1] + 2, d[2]), "the way in is walled up at " + r);
+                    assertTrue(land.solid(d[0], d[1], d[2]) || land.solid(d[0], d[1] - 1, d[2]), "no ground at the way in to " + r);
+                }
+        assertTrue(ruins > 100, ruins + " ruins");
+    }
+
+    @Test
+    void whatIsInThemCanBeReachedFromTheirIsletAndLeft() {
+        for (World w : some()) {
+            SkyWalk.At start = null; // on the islet's own ground, not up one of its needles
+            for (int d = 0; start == null; d++)
+                for (int y = w.by.top() + 4; y >= w.by.top() - 2 && start == null; y--)
+                    if (w.land.hold(w.by.x() + d % 7 - 3, y, w.by.z() + d / 7 - 3)) start = new SkyWalk.At(w.by.x() + d % 7 - 3, y, w.by.z() + d / 7 - 3);
+            Set<SkyWalk.At> on = w.land.reach(start);
+            int prizes = 0;
+            for (var b : w.land.blocks().entrySet()) {
+                if (b.getValue() != Mat.RUIN_URN && !b.getValue().name().startsWith("CITY_CHEST")) continue;
+                prizes++;
+                SkyWalk.At p = b.getKey();
+                SkyWalk.At by = on.stream().filter(q -> Math.abs(q.x() - p.x()) <= 1 && Math.abs(q.z() - p.z()) <= 1 && Math.abs(q.y() - p.y()) <= 1).findAny().orElse(null);
+                assertNotNull(by, "no way to the " + b.getValue() + " at " + p + " of " + w.r);
+                assertTrue(w.land.reach(by).contains(start), "no way back from " + p + " of " + w.r);
+            }
+            assertEquals(w.r.kind() == SkyRuins.Kind.TORN_TOWER ? 1 : w.r.urns(), prizes, "prizes of " + w.r);
+        }
+    }
+
+    @Test
+    void theyKeepToTheSkyAndNothingHangsFromNothing() {
+        for (World w : some()) {
+            int shulkers = 0;
+            for (var b : w.land.blocks().entrySet()) {
+                SkyWalk.At p = b.getKey();
+                Mat m = b.getValue();
+                if (Math.hypot(p.x() - w.r.x(), p.z() - w.r.z()) > 13) continue;
+                assertTrue(p.y() >= P.biomeBottom() && p.y() <= 447, m + " out of the sky at " + p);
+                if (m == Mat.SHULKER) shulkers++;
+                if (m == Mat.SHULKER || m == Mat.RUIN_URN) assertTrue(w.land.solid(p.x(), p.y() - 1, p.z()), m + " on nothing at " + p);
+                if (SkyWalk.VINES.contains(m)) assertTrue(w.land.blocks().get(new SkyWalk.At(p.x(), p.y() + 1, p.z())) != null, "a vine from nothing at " + p + " of " + w.r);
+            }
+            assertEquals(w.r.kind() == SkyRuins.Kind.TORN_TOWER ? w.r.shulkers() : 0, shulkers, "shulkers of " + w.r);
+        }
+    }
+}

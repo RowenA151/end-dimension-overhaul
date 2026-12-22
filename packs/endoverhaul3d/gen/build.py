@@ -12,7 +12,7 @@ alone. Each item gets a hand-built model from a module in gen/items/ when one ex
 otherwise the sprite is extruded into rounded pixels (voxel.py). Pack textures drawn by those modules go to
 assets/endoverhaul/textures/item/3d/. The output is deterministic, so pack/ is committed and diffs stay readable.
 """
-import argparse, importlib, io, json, os, pkgutil, shutil, sys, tempfile, zipfile
+import argparse, importlib, io, json, math, os, pkgutil, shutil, sys, tempfile, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -158,6 +158,28 @@ def default_model(ctx):
     return ctx.voxel(display=disp)
 
 
+def see_through(m, name, pack_tex):
+    """Faces that sample only transparent pixels, so the game draws a hole: a sprite was redrawn under a hand-built model."""
+    from PIL import Image
+    images, out = {}, []
+    for i, e in enumerate(m.get('elements', [])):
+        for d, f in e['faces'].items():
+            ref = m['textures'].get(f['texture'][1:])
+            path = ref and texture_path(ref, pack_tex)
+            if not path or 'uv' not in f or 'tintindex' in f:  # tinted: an egg's spots lie over its shell
+                continue
+            if ref not in images:
+                images[ref] = Image.open(path).convert('RGBA')
+            u0, v0, u1, v1 = f['uv']
+            x0, x1, y0, y1 = min(u0, u1), max(u0, u1), min(v0, v1), max(v0, v1)
+            k = images[ref].width / 16
+            cells = [(x, y) for x in range(int(x0 * k), max(int(x0 * k) + 1, math.ceil(x1 * k)))
+                     for y in range(int(y0 * k), max(int(y0 * k) + 1, math.ceil(y1 * k)))]
+            if all(images[ref].getpixel((min(x, images[ref].width - 1), min(y, images[ref].height - 1)))[3] < 26 for x, y in cells):
+                out.append(f'{name}: element {i} face {d} samples only transparent pixels of {ref}')
+    return out
+
+
 def generate():
     """-> ({relative path: bytes}, {item: (module, model)}) for the whole pack."""
     models = mod_item_models()
@@ -184,6 +206,7 @@ def generate():
             for k, ref in m.get('textures', {}).items():
                 if not ref.startswith('#') and texture_path(ref, pack_tex) is None and not ref.startswith('minecraft:'):
                     errors.append(f'{mname}: texture {ref} not found')
+            errors += see_through(m, mname, pack_tex)
             files[f'assets/endoverhaul/models/item/{mname}.json'] = mc.dumps(m).encode()
             built[mname] = (src, m)
     missing = sorted(set(want) - set(built))

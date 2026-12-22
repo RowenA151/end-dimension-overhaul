@@ -839,6 +839,21 @@ def _(R, v):
     return mix((rec("moth_wings", 0.1, 1.0, 1.0 + 0.1 * v, fade=(0.02, 0.5)), 0, 0.8), (rec("pigeon_wings", 0, 0.7, 1.4, fade=(0.02, 0.4)), 0.05, 0.25))
 
 
+@sound("block.moth_cocoon.spin", -27, 3, "Moth spins thread")
+def _(R, v):
+    return mix((rec("moth_wings", (0.02, 0.6, 3.1)[v], 0.6, 1.3, fade=(0.05, 0.3)), 0, 0.5), (hits(R, "velvet_bag", 5, 0.09, 0.12, 1.3), 0.05, 0.6))
+
+
+@sound("block.moth_cocoon.open", -18, 2, "Moth Cocoon opens")
+def _(R, v):
+    return mix((hits(R, "straw", 7, 0.07, 0.12, 0.7), 0, 0.5), (hit("cloth_rip", 4 * v, 0.45, 0.6), 0.3, 0.7), (rec("moth_wings", 0.1, 1.2, [(0, 0.5), (1, 0.8)], fade=(0.1, 0.6)), 0.5, 0.9))
+
+
+@sound("block.moth_cocoon.take", -20, 2, "Wings come loose")
+def _(R, v):
+    return mix((hit("cloth_rip", 4 * v, 0.2, 0.8), 0, 0.5), (hit("velvet_bag", v, 0.4, 0.7), 0.06, 0.8), (rec("pigeon_wings", 0, 0.5, 0.7, fade=(0.02, 0.3)), 0.1, 0.4))
+
+
 for _part, _p in (("open", 1.0), ("close", 0.85)):
     @sound(f"block.chorus_wood.{_part}", -20, 3, f"Chorus wood {_part}s")
     def _(R, v, part=_part, p=_p):
@@ -908,6 +923,11 @@ def _(R, v):
 @sound("block.trial_core.tick", -20, 2, "Trial Core counts down")
 def _(R, v):
     return mix((hit("stone_taps", v, 0.12, 0.6), 0, 0.4), (hit("wood_tap", v, 0.12, 1.1), 0, 0.9))
+
+
+@sound("block.trial_core.crystal", -11, 3, "Trial crystal breaks")
+def _(R, v):  # heard over a fight: a crack, the glass going, a ring left behind
+    return mix((hit("ice_a", v, 0.25, 0.9), 0, 0.8), (rec("glass_pane_" + "aba"[v % 3], 0, 1.0, 0.8 + 0.08 * v, fade=(0.002, 0.4)), 0.01, 1.0), (rec("crystal_bell", 0, 1.6, 0.9, fade=(0.003, 1.0)), 0.02, 0.35))
 
 
 @sound("block.trial_core.wave", -15, 1, "The next wave gathers")

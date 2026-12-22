@@ -14,7 +14,7 @@ import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 /**
  * Placement filter {@code endoverhaul:cave_clear}: no geode within {@code caveBiomes.geodeClearance} of a cave biome's room
  * or way in (a geode's shell fills open air: Dec 22, seed 77, one plugged a Crystal Hollow's vent), nor of a Keeper's dungeon (one from the
- * next chunk filled half a hall). Pure on the seed; thread safe.
+ * next chunk filled half a hall), nor of a city's undercroft. Reads the seed and the region's structure starts; thread safe.
  */
 public class CaveClearFilter extends PlacementFilter {
     public static final CaveClearFilter INSTANCE = new CaveClearFilter();
@@ -27,7 +27,8 @@ public class CaveClearFilter extends PlacementFilter {
         ClusterLattice l = EndLattice.activeOrNull();
         if (l == null) return true;
         int x = pos.getX() + MIDDLE, z = pos.getZ() + MIDDLE, clear = UnderConfig.caveGeodeClearance();
-        return !CaveBiomeDensity.sites(l).nearRoom(x, z, clear) && TallTerrainDensity.keeperDistance(l, x, z, clear) >= clear;
+        return !CaveBiomeDensity.sites(l).nearRoom(x, z, clear) && TallTerrainDensity.keeperDistance(l, x, z, clear) >= clear
+                && !io.github.rowena151.endoverhaul.structure.CityUndercroftPiece.near(ctx.getLevel(), new BlockPos(x, pos.getY() + MIDDLE, z), clear);
     }
 
     @Override

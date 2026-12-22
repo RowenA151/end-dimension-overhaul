@@ -6,7 +6,6 @@ import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lift.LiftPadBlockEntity;
 import io.github.rowena151.endoverhaul.registry.ModLift;
 import io.github.rowena151.endoverhaul.registry.ModSky;
-import io.github.rowena151.endoverhaul.skylayer.FixedStarBlock;
 import io.github.rowena151.endoverhaul.skylayer.SkyBiomes;
 import io.github.rowena151.endoverhaul.skylayer.SkyGround;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayerFeature;
@@ -20,13 +19,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -164,18 +168,28 @@ public final class SkyLayerGameTests {
         h.succeed();
     }
 
-    /** Using the Fixed Star locks it as the player's star. */
+    /** Touching a Fixed Star only makes it known: it sets no travel target, so nothing carries the player to it (Rowen, 2026-12-22). */
+    @SuppressWarnings("removal")
     @GameTest(template = "empty5")
-    public static void theFixedStarLocks(GameTestHelper h) {
-        BlockPos at = new BlockPos(2, 2, 2);
-        h.setBlock(at, ModSky.FIXED_STAR.get());
-        var p = h.makeMockServerPlayerInLevel();
-        var abs = h.absolutePos(at);
-        h.getBlockState(at).useWithoutItem(h.getLevel(), p, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(abs),
-                net.minecraft.core.Direction.UP, abs, false));
-        var lock = StarLock.of(p);
-        h.assertTrue(lock.isPresent() && lock.get().id() == FixedStarBlock.lockId(abs.getX(), abs.getZ()), "no lock on the star: " + lock);
-        h.assertTrue(h.getBlockState(at).getDestroySpeed(h.getLevel(), abs) < 0, "the Fixed Star can be broken");
+    public static void aFixedStarIsKnownNotForced(GameTestHelper h) {
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        BlockPos at = new BlockPos(61000, 200, -61000);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        try {
+            StarLock.clear(p);
+            end.setBlock(at, ModSky.FIXED_STAR.get().defaultBlockState(), 3);
+            for (int i = 0; i < 2; i++)
+                end.getBlockState(at).useWithoutItem(end, p, new BlockHitResult(at.getCenter(), Direction.UP, at, false));
+            h.assertTrue(StarLock.of(p).isEmpty(), "the Fixed Star took over the player's travel: " + StarLock.of(p));
+            var known = io.github.rowena151.endoverhaul.skylayer.KnownStars.of(p);
+            h.assertTrue(known.stars().size() == 1 && known.knows(at.getX(), at.getZ()), "the star is not known once: " + known.places().size());
+            int[] back = known.places().get(0);
+            h.assertTrue(back[0] == at.getX() && back[1] == at.getZ(), "known at the wrong place: " + back[0] + " " + back[1]);
+            h.assertTrue(end.getBlockState(at).getDestroySpeed(end, at) >= 50, "the Fixed Star is not slow to break");
+        } finally {
+            end.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            h.getLevel().getServer().getPlayerList().remove(p);
+        }
         h.succeed();
     }
 
@@ -196,7 +210,8 @@ public final class SkyLayerGameTests {
     /** Every sky material is a real block, and the ground lookup leaves other dimensions' heightmaps alone. */
     @GameTest(template = "empty5")
     public static void skyMaterialsAndGround(GameTestHelper h) {
-        for (SkyShapes.Mat m : SkyShapes.Mat.values()) h.assertFalse(SkyLayerFeature.state(m).isAir(), m + " is air");
+        for (SkyShapes.Mat m : SkyShapes.Mat.values())
+            if (m != SkyShapes.Mat.SHULKER) h.assertFalse(SkyLayerFeature.state(m).isAir(), m + " is air"); // a Shulker is a creature, not a block
         BlockPos at = h.absolutePos(new BlockPos(2, 1, 2));
         h.assertTrue(SkyGround.height(h.getLevel(), Heightmap.Types.WORLD_SURFACE, at.getX(), at.getZ())
                 == h.getLevel().getHeight(Heightmap.Types.WORLD_SURFACE, at.getX(), at.getZ()), "the overworld's heightmap was changed");

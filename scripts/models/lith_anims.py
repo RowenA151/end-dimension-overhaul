@@ -14,6 +14,7 @@ Directions in the JSON: +X pitches the front (-z) down; +Z rolls it; a position 
 """
 import math
 
+import animlib
 from animlib import TAU, add, bump, env, fresh, mul, sn, write
 from gaitlib import jiggle, jiggle_once
 
@@ -229,4 +230,68 @@ for k in CHUNKS:
                           "rotation": add(lambda t, k=k: [12 * ring(t) * (1 if k % 2 else -1), 0, 10 * hit(t) * (1 if k % 3 else -1)])}
 clips["hurt"] = fresh(L, mods, loop=False, steps=36)
 
-write(M, clips)
+# ------------------------------------------------------------------ manners (lith/LithManners)
+# All on the body, not the root, so the drift or the dock goes on underneath.
+# Settle: somebody steps up on it. It gives under them, comes back past level and rocks out; the chunks jostle.
+L = 1.8
+load = bump(0.14, 0.14)
+give = jiggle_once(load, L, 1.1, 0.3)
+mods = {"body": {"position": add(lambda t: [0, -2.6 * load(t) + 2.4 * give(t), 0]),
+                 "rotation": add(lambda t: [1.0 * load(t) - 1.0 * give(t), 0, 1.4 * load(t) - 1.4 * give(t)])}}
+for k in CHUNKS:
+    mods[f"chunk_{k}"] = {"position": add(lambda t, k=k: [0, 2.2 * load(t - 0.04) - 2.6 * give(t - 0.05 * k), 0]),
+                          "rotation": add(lambda t, k=k: [7 * give(t - 0.05 * k) * (1 if k % 2 else -1), 0, 6 * give(t - 0.05 * k) * (1 if k % 3 else -1)])}
+clips["settle"] = fresh(L, mods, loop=False, steps=54)
+
+# Greet: to another Lith going by. It bows its front edge, slow; every loose chunk lifts off it and turns half about,
+# its seams open wide twice; then it comes up and they drop home one after another, each with a knock it feels.
+L = 3.6
+bow = lambda t: ease(t / 1.0) * (1 - ease((t - 1.9) / 0.9))
+flare = lambda t: bump(1.1, 0.35)(t) + bump(1.8, 0.35)(t)
+home = {k: 2.3 + 0.13 * i for i, k in enumerate(sorted(CHUNKS))}
+knock = lambda t: sum(bump(a + 0.24, 0.08)(t) for a in home.values())
+mods = {"body": {"position": add(lambda t: [0, -1.4 * bow(t) - 0.5 * knock(t), 0]),
+                 "rotation": add(lambda t: [4.0 * bow(t) + 0.3 * knock(t), 0, 0.8 * math.sin(TAU * t / 1.8) * bow(t)])},
+        "seams": {"scale": mul(lambda t: [1 + 0.05 * flare(t), 1 + 1.3 * flare(t), 1 + 0.05 * flare(t)])}}
+for k, (x, y, z) in CHUNKS.items():
+    up = lambda t, k=k: ease((t - 0.25 - 0.07 * k) / 0.7) * (1 - ease((t - home[k]) / 0.24))
+    mods[f"chunk_{k}"] = {"position": add(lambda t, k=k, up=up, x=x, z=z: [0.09 * x * up(t), 6.0 * up(t) + 0.7 * math.sin(TAU * t / 0.9 + k) * up(t), 0.09 * z * up(t)]),
+                          "rotation": add(lambda t, k=k, up=up: [8 * up(t) * math.sin(TAU * t / 1.3 + k), 50 * up(t) * (1 if k % 2 else -1), 8 * up(t) * math.sin(TAU * t / 1.1 + 2 * k)])}
+clips["greet"] = fresh(L, mods, loop=False, steps=108)
+
+# Still: a dragon goes over. It snaps its seams shut, draws its loose chunks in against itself and hangs dead level,
+# a rock like any other.
+L = 0.8
+shut = lambda t: ease(t / 0.35)
+clamp = lambda t: ease((t - 0.05) / 0.4)
+mods = {"root": {"position": add(lambda t: [0, -1.0 * shut(t), 0]), "rotation": add(lambda t: [0, 0, 0])},
+        "body": {"position": add(lambda t: [0, -0.8 * bump(0.4, 0.12)(t), 0])},
+        "seams": {"scale": mul(lambda t: [1, 1 - 0.92 * shut(t), 1])}}
+for k, (x, y, z) in CHUNKS.items():
+    mods[f"chunk_{k}"] = {"position": add(lambda t, x=x, z=z: [-0.10 * x * clamp(t), 0, -0.10 * z * clamp(t)]), "rotation": add(lambda t: [0, 0, 0])}
+for s, n in TENDRILS.items():
+    for j in range(1, n + 1):
+        mods[f"tendril_{s}_{j}"] = {"rotation": add(lambda t: [0, 0, 0])}
+clips["still"] = fresh(L, mods, loop="hold", steps=24)
+
+
+
+def seams_open_where_they_are(clip):
+    """The seams only ever open and shut, each about its own line: scaled out sideways they came loose from the rock."""
+    bones = clip["bones"]
+    if "seams" not in bones:
+        return clip
+    def flat(kf):
+        if isinstance(kf, list):
+            return [1, kf[1], 1]
+        return {k: flat(v) if k in ("post", "pre", "vector") else v for k, v in kf.items()}
+    scale = bones["seams"]["scale"]
+    scale = flat(scale) if isinstance(scale, list) or "vector" in scale else {t: flat(kf) for t, kf in scale.items()}
+    for bone in ("seams", "seams_side", "seams_brow", "seams_crown"):
+        bones[bone] = {"scale": scale}
+    return clip
+
+
+for name, kept in animlib.load(M)["animations"].items():
+    clips.setdefault(name.rsplit(".", 1)[1], kept)
+write(M, {name: seams_open_where_they_are(c) for name, c in clips.items()})

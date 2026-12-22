@@ -64,6 +64,8 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 - **The End is 8x the Overworld** (1 Nether : 8 Overworld : 64 End). Crossing it on foot is slow on purpose.
 - It is a shortcut only through infrastructure (Rift Gates, the First's wells and the Lattice, First-sight)
   or the Potion of Spatial Anchoring's one-time trip. Never make plain traversal fast.
+- **Travel is chosen, never taken over** (Rowen 2026-12-22). Using a landmark adds a place you can pick; it never redirects your
+  next trip by itself. Only an aim the player takes on purpose (a First-sight scan) sets a target.
 - **Choice over gates.** Nothing is locked behind a mandatory kill. Killing a dragon and leaving it alive
   both pay, in different things. The arrival room's dragon portal stays locked until the player
   brings a key from an offshoot dungeon, and it must be clear which portal is which; a real stronghold portal
@@ -74,6 +76,10 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   Prefer giving an existing thing a job over adding a new one. Dead-end items get cut or given a use.
 - **Tooltips, never UI.** Items get a one-line tooltip saying what they do (no lore, no numbers). Nothing the
   mod adds or generates opens a screen (players may still place vanilla screen blocks). The one exception is the guide book; new info pages go in `guide.json`.
+- **Anything can be broken, not everything can be taken** (Rowen 2026-12-22: "anything can be broken just not
+  everthing taken"). Every block mines in survival. Special ones (vaults, Trial Cores, altars, frames, found Relays)
+  take as long as vanilla's vault (`registry/Sturdy`) and drop nothing. Only portal films and tears, which are no blocks,
+  stay out of reach.
 - **Every number is a config value.**
 - **Every creature has its own sounds** (Rowen 2026-12-22): idle, step, hurt, death and each special move, with
   subtitles, never a vanilla creature's sound however re-pitched. Recipes live in `scripts/mob-sounds.py`.
@@ -86,6 +92,10 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   only: no cartoon gestures.
 - **Creatures of different kinds deal with each other** (Rowen 2026-12-22): a row a pair in `alive/Encounters`. The less
   likely two are to meet, the more unusual what they do.
+- **The bigger the creature, the more detail** (Rowen 2026-12-22: "the bigger the mob the more detail you need there"). A dragon is as
+  big as a house, so it is many shaped pieces, each able to move: jointed legs and toes, wings with fingers, a face with brows and lips,
+  blades and frills that rise with its temper. Fresh Animations is the bar for motion: weight, follow-through, parts moving in their own
+  time, small idles, and no change of pose that snaps (`anim/motion` plays the dragons; `scripts/models/dragon_stage.py` writes their clips).
 - **An attack's effects belong to the creature** (Rowen 2026-12-22: "effects should appear as if they are part of the
   mobs ability rather than some drawn attack breaking the like immersion"). Never draw a ring, disc, lane, arrow or
   aiming line to show where a blow will land. The warning is what the creature does or causes: its pose and wind-up, glow gathering in its

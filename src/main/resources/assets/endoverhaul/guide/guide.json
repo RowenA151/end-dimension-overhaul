@@ -106,6 +106,18 @@
           "picture": "strayed_halls"
         },
         {
+          "page": "elder_aerie",
+          "icon": "minecraft:bone_block",
+          "title": "guide.endoverhaul.title.elder_aerie",
+          "picture": "elder_aerie"
+        },
+        {
+          "page": "starward_observatory",
+          "icon": "minecraft:spyglass",
+          "title": "guide.endoverhaul.title.starward_observatory",
+          "picture": "starward_observatory"
+        },
+        {
           "page": "rift_gate"
         },
         {
@@ -148,6 +160,9 @@
         },
         {
           "page": "upfall_crystal"
+        },
+        {
+          "page": "veined_end_stone"
         },
         {
           "page": "upfall_shard"
@@ -512,6 +527,22 @@
           "zoom": 0.8
         },
         {
+          "page": "tideray_spawn_egg",
+          "zoom": 0.75
+        },
+        {
+          "page": "bellfish_spawn_egg",
+          "zoom": 0.8
+        },
+        {
+          "page": "deepwisp_spawn_egg",
+          "zoom": 0.7
+        },
+        {
+          "page": "reedlance_spawn_egg",
+          "zoom": 0.65
+        },
+        {
           "page": "custodian_spawn_egg",
           "zoom": 0.88
         },
@@ -520,6 +551,9 @@
         },
         {
           "page": "wick_spawn_egg"
+        },
+        {
+          "page": "yoked_spawn_egg"
         },
         {
           "page": "young_dragon_spawn_egg",
@@ -758,6 +792,9 @@
         },
         {
           "page": "moth_roost"
+        },
+        {
+          "page": "moth_cocoon"
         },
         {
           "page": "crystal_hollow",

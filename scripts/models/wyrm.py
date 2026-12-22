@@ -182,6 +182,26 @@ def curl():
     return clip(L, lids(b, lambda t: 1.0))
 
 
+def peer():
+    """Something stirred, and it is too comfortable to get up: out of the curl the neck lifts the head clear of the coil,
+    eyes open, frills up, and it looks and tastes the air one way and the other before it lies back as it was."""
+    L = 2.8
+    _, cb = curl_pose()
+    c0 = lambda bone: cb[bone]["rotation"](0.0)
+    e = env(L, 0.2, 0.26)
+    look = lambda t: 24 * math.sin(TAU * (t - 0.5) / 2.0) * e(t)
+    to = lambda bone, up: {"rotation": lambda t: [a + (u - a) * e(t) for a, u in zip(c0(bone), up)]}
+    b = {"neck": to("neck", (-62, -22, 0))}
+    b["neck"]["position"] = lambda t: [0, 2.2 * e(t), 0]
+    b["head"] = {"rotation": lambda t: [CURL_HEAD[0] + (50 - CURL_HEAD[0]) * e(t), CURL_HEAD[1] * (1 - e(t)) + look(t), CURL_HEAD[2] * (1 - e(t)) + 0.3 * look(t)]}
+    for side in ("right", "left"):
+        b["cheek_frill_" + side] = to("cheek_frill_" + side, (0, -16 if side == "right" else 16, 0))
+        b["whisker_" + side] = to("whisker_" + side, (0, 10 if side == "right" else -10, 0))
+    flick(b, tastes(0.75, 1.7), 3.6)
+    lids(b, lambda t: 1 - 1.3 * e(t) + 0.9 * bump(1.35, 0.1)(t))
+    return clip(L, knuckled(b), loop=False)
+
+
 def coil():
     """Landing in its nook and coiling down (played once before curl): the legs reach down and touch first, the body
     sinks onto them, then the coil winds round from the neck back to the tail, ending exactly in curl's first frame."""
@@ -478,7 +498,7 @@ def death():
 
 def main():
     write(M, {"shed": knuckled_kept("shed"), "death": death(), "hover": hover(), "drift": drift(), "swim": swim(), "hunt": hunt(), "swoop": swoop(),
-              "curl": curl(), "coil": coil(), "wake": wake(),
+              "curl": curl(), "peer": peer(), "coil": coil(), "wake": wake(),
               "look_around": look_around(), "stretch": stretch(), "preen": preen(), "tail_flick": tail_flick(),
               "scratch": scratch(), "shake": shake(), "anger": anger(), "bite": bite(), "rear": rear(), "lunge": lunge(), "reel": reel()})
 
