@@ -42,6 +42,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.RawAnimation;
@@ -203,6 +204,13 @@ public class Wick extends PathfinderMob implements SafeGeoEntity {
         playSound(ModSounds.WICK_OPENED.get(), 1.2F, 1.0F);
     }
 
+    /** Nobody walks off with someone else's Wick on a lead. The game ties one before it asks the creature. */
+    public static void guardLead(PlayerInteractEvent.EntityInteract e) {
+        if (!(e.getTarget() instanceof Wick w) || !e.getItemStack().is(Items.LEAD) || w.friend == null || w.friend.equals(e.getEntity().getUUID())) return;
+        e.setCanceled(true);
+        e.setCancellationResult(InteractionResult.FAIL);
+    }
+
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND || player.getItemInHand(hand).is(Items.LEAD) || openedLeft > 0) return super.mobInteract(player, hand);
@@ -230,7 +238,10 @@ public class Wick extends PathfinderMob implements SafeGeoEntity {
         if (!(level() instanceof ServerLevel sl) || !isAlive()) return;
         if (openedLeft > 0 && --openedLeft == OPENED_TICKS - DOOR_DOWN) entityData.set(DOOR, false);
         if (isOpen()) {
-            if (hasRestriction()) clearRestriction();
+            // With its friend gone (logged off, in another world) it waits about where it last saw them.
+            if (friend == null || friendHere() != null) {
+                if (hasRestriction()) clearRestriction();
+            } else if (!hasRestriction()) restrictTo(blockPosition(), WickConfig.chainLength());
         } else {
             if (home == null || home.distSqr(blockPosition()) > 256) setHome(blockPosition()); // carried off, chain and all
             if (!hasRestriction()) setHome(home);
@@ -274,6 +285,10 @@ public class Wick extends PathfinderMob implements SafeGeoEntity {
             for (BlockPos p : new BlockPos[] {at, at.above(), at.below()}) {
                 BlockState there = sl.getBlockState(p);
                 if (!there.isAir() && !there.is(ModCityFolk.WICK_GLOW.get())) continue;
+                if (!there.isAir() && there.getValue(WickGlowBlock.LEVEL) > light) { // another's, and brighter: enough for both
+                    if (p.equals(old)) old = null;
+                    break;
+                }
                 sl.setBlock(p, mine, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
                 glow = p;
                 break;

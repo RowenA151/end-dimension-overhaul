@@ -140,10 +140,10 @@ Rowen, 2026-12-22: End City mobs, "another enderman that has been further and fu
 The Wick (Rowen picked it from three ideas, 2026-12-22: small, gentle, "a kept light: leads the way"):
 
 - Where: a room the Stilled left empty (`wick.roomChance`, 0.18), chained by the foot, giving a dim light. In a Decaying City its cage is already open (`decayedRoomChance`).
-- The latch is on the outside. Use it with an empty hand and the door falls; it is yours. Its domain's dragon dying opens it too, and then it takes the first person who uses it.
+- The latch is on the outside. Use it and the door falls; it is yours. Its domain's dragon dying opens it too, and then it takes the first person who uses it.
 - It walks about `leadBy` (3) blocks ahead of you with a real light round it: an invisible block, `wick_glow`, that moves with it and puts itself out if it is ever left behind.
 - Walk toward a drop of `warnDrop` (8) blocks or more and it stands at the edge with its arm across your way. Crouch and it stands aside.
-- Use it again and it sits down as a lamp until you come back. Left more than `blinkRange` (18) behind, it blinks to you.
+- Use it again and it sits down as a lamp until you come back. Left more than `blinkRange` (18) behind, it blinks to you. While you are out of its world it waits about where it last saw you, and nobody else's lead takes it.
 - It never fights. Near a monster on the hunt it folds up over its light. Your own swings don't hurt it, and you walk through it.
 - Numbers: STARTUP section `wick` (`config/WickConfig`). Model and clips: `scripts/models/wick.py`, `wick_anims.py`. Tests: `WickGameTests`. Film: `scripts/film.sh wick wick-walk`.
 

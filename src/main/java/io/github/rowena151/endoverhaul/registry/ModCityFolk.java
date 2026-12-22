@@ -59,6 +59,7 @@ public final class ModCityFolk {
             e.put(STILLED.get(), Stilled.createAttributes().build());
             e.put(WICK.get(), Wick.createAttributes().build());
         });
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Wick::guardLead);
         StilledEvents.register();
     }
 }

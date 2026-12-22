@@ -177,4 +177,26 @@ public final class WickGameTests {
             h.succeed();
         });
     }
+
+    /** With its friend gone it waits near where they left it, and someone else's lead does not take it. */
+    @GameTest(template = "empty27", batch = "wick", timeoutTicks = 100)
+    public static void itWaitsForAFriendWhoIsGone(GameTestHelper h) {
+        ledge(h);
+        Wick w = wick(h, MIDDLE);
+        w.setOpen();
+        ServerPlayer p = player(h, 6.5, 6.5), thief = player(h, 6.5, 8.5);
+        p.interactOn(w, InteractionHand.MAIN_HAND);
+        thief.setItemInHand(InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEAD));
+        thief.interactOn(w, InteractionHand.MAIN_HAND);
+        h.assertFalse(w.isLeashed(), "someone else put it on a lead");
+        h.runAfterDelay(10, () -> {
+            h.assertFalse(w.hasRestriction(), "it is held to a place with its friend beside it");
+            p.discard();
+            thief.discard();
+        });
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(w.hasRestriction() && w.friend() != null, "its friend is gone and it may wander anywhere");
+            h.succeed();
+        });
+    }
 }
