@@ -253,4 +253,74 @@ public class LithGameTests {
         lane.mooringA = 0;
         h.succeed();
     }
+
+    // ---- a Lith of one's own ----
+
+    private static void mooringAt(ServerLevel level, net.minecraft.core.BlockPos m, boolean build) {
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        level.setBlockAndUpdate(m, build ? net.minecraft.world.level.block.Blocks.LODESTONE.defaultBlockState() : air);
+        for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL)
+            level.setBlockAndUpdate(m.relative(d), build ? io.github.rowena151.endoverhaul.registry.ModLith.WORN_END_STONE.get().defaultBlockState() : air);
+        level.setBlockAndUpdate(m.below(), build ? net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK.defaultBlockState() : air);
+        if (build) LithLanes.get(level).addMooring(m, null);
+        else LithLanes.get(level).removeMooring(m);
+    }
+
+    /** Dragon's Breath on a Mooring outside the End: a small Lith on a lane to the other one, that breath makes grow and a brush cleans once. */
+    @GameTest(template = "empty5", batch = "lith_mooring_far")
+    public static void dragonsBreathOnAMooringGrowsALithToTheNextOne(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        LithLanes lanes = LithLanes.get(level);
+        var m = h.absolutePos(new net.minecraft.core.BlockPos(2, 14, 40)); // clear of the other tests of the batch
+        var far = m.offset(28, 2, 0);
+        mooringAt(level, m, true);
+        ServerPlayer p = survivor(h), q = survivor(h), r = survivor(h);
+        LithLanes.Lane lane = null;
+        Lith lith = null;
+        try {
+            String said = io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, m, p);
+            h.assertTrue("alone".equals(said), "one Mooring alone: " + said);
+            mooringAt(level, far, true);
+            level.setBlockAndUpdate(m.offset(14, 0, 0), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            said = io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, m, q);
+            level.setBlockAndUpdate(m.offset(14, 0, 0), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            h.assertTrue("blocked".equals(said), "with a rock in the way: " + said);
+            said = io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, m, r);
+            h.assertTrue("woken".equals(said), "no Lith grew: " + said);
+            lane = lanes.all().stream().filter(l -> l.mooringA == m.asLong()).findFirst().orElse(null);
+            h.assertTrue(lane != null && lane.mooringB == far.asLong() && lane.placed && lane.variant == LithVariant.SHELF, "its lane is wrong");
+            h.assertTrue(Lith.state(lane, level.getGameTime()).dock() == LithPath.Dock.A && lane.a.x < lane.b.x && lane.length() > 8, "it is not docked at the Mooring that was fed");
+            h.assertTrue("taken".equals(io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, far, p)), "a second Lith grew at the same Mooring");
+            lith = LithManager.spawn(level, lane, level.getGameTime(), false);
+            h.assertTrue(lith != null && lith.growth() < 0.4F, "it did not start small");
+            for (int i = 0; i < 5 && lith.growth() < 1; i++) {
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DRAGON_BREATH));
+                p.interactOn(lith, InteractionHand.MAIN_HAND);
+                h.assertTrue(p.getMainHandItem().is(Items.GLASS_BOTTLE), "it took no breath");
+            }
+            h.assertTrue(lith.growth() == 1, "four bottles of breath did not grow it up");
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BRUSH));
+            p.interactOn(lith, InteractionHand.MAIN_HAND);
+            h.assertTrue(p.getVehicle() == null && p.getMainHandItem().getDamageValue() > 0 && lane.brushAt > level.getGameTime(), "the brush did nothing");
+            h.assertFalse(lith.brush(level, lane), "it could be brushed twice");
+        } finally {
+            if (lith != null) lith.discard();
+            if (lane != null) lanes.removeLane(lane.id);
+            mooringAt(level, m, false);
+            mooringAt(level, far, false);
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(m).inflate(12)).forEach(net.minecraft.world.entity.Entity::discard);
+            for (ServerPlayer x : new ServerPlayer[] {p, q, r}) level.getServer().getPlayerList().remove(x);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "lith_mooring")
+    public static void everyLithHasSomethingToBrushOff(GameTestHelper h) {
+        for (LithVariant v : LithVariant.values()) {
+            var table = h.getLevel().getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+                    EndOverhaul.id("gameplay/lith_brushing/" + v.id())));
+            h.assertTrue(table != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "nothing to brush off a " + v.id() + " Lith");
+        }
+        h.succeed();
+    }
 }

@@ -5,6 +5,8 @@ import io.github.rowena151.endoverhaul.alive.Encounters;
 import io.github.rowena151.endoverhaul.alive.Keeping;
 import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
 import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
+import io.github.rowena151.endoverhaul.entity.Wyrm;
+import io.github.rowena151.endoverhaul.entity.WyrmShadow;
 import io.github.rowena151.endoverhaul.pond.TearFrog;
 import io.github.rowena151.endoverhaul.prey.ChorusMoth;
 import io.github.rowena151.endoverhaul.prey.Scutter;
@@ -15,10 +17,13 @@ import io.github.rowena151.endoverhaul.registry.ModPrey;
 import io.github.rowena151.endoverhaul.registry.ModShellless;
 import io.github.rowena151.endoverhaul.registry.ModSkyfish;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
+import io.github.rowena151.endoverhaul.registry.ModUnder;
 import io.github.rowena151.endoverhaul.registry.ModWaterKin;
+import io.github.rowena151.endoverhaul.registry.ModWyrms;
 import io.github.rowena151.endoverhaul.shellless.ShelllessShulker;
 import io.github.rowena151.endoverhaul.skylife.Skyfish;
 import io.github.rowena151.endoverhaul.skylife.Slipstream;
+import io.github.rowena151.endoverhaul.under.ChimeCrawler;
 import io.github.rowena151.endoverhaul.waterkin.Bellfish;
 import io.github.rowena151.endoverhaul.waterkin.Deepwisp;
 import io.github.rowena151.endoverhaul.waterkin.Reedlance;
@@ -394,6 +399,93 @@ public class MobUsesGameTests {
             h.assertTrue(Encounters.at(dolphin, "race"), "it takes no notice");
             dolphin.discard();
             ray.discard();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses_chime")
+    public static void aHushedChimeCrawlerGivenAShardIsTunedAndRingsAtMonsters(GameTestHelper h) {
+        floor(h, Blocks.STONE);
+        ChimeCrawler c = wild(h, ModUnder.CHIME_CRAWLER.get(), new Vec3(1.5, 1, 1.5));
+        Player p = holding(h, new ItemStack(Items.AMETHYST_SHARD, 2));
+        p.interactOn(c, InteractionHand.MAIN_HAND);
+        h.assertFalse(c.isTuned() || p.getMainHandItem().getCount() != 2, "tuned while it was awake");
+        c.hush(60);
+        p.interactOn(c, InteractionHand.MAIN_HAND);
+        h.assertTrue(c.isTuned() && !c.hushed() && c.isPersistenceRequired() && p.getMainHandItem().getCount() == 1, "not tuned for its shard");
+        h.assertTrue(c.canBeLeashed() && !c.lightShy() && !c.canBeSeenAsEnemy(), "tuned, it takes no lead, shuns light or is hunted");
+        c.hurt(h.getLevel().damageSources().playerAttack(p), 1);
+        c.setTarget(p);
+        h.assertTrue(c.getTarget() == null, "tuned, it went for a player");
+        ChimeCrawler pack = wild(h, ModUnder.CHIME_CRAWLER.get(), new Vec3(3.5, 1, 1.5));
+        h.assertTrue(c.watch(h.getLevel()) == 0, "it rang at its own kind");
+        pack.discard();
+        var zombie = wild(h, EntityType.ZOMBIE, new Vec3(3.5, 1, 3.5));
+        h.assertTrue(c.watch(h.getLevel()) == 1 && zombie.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING), "it let a Zombie by");
+        zombie.setPersistenceRequired();
+        h.assertTrue(c.watch(h.getLevel()) == 0, "it rings at a kept Zombie");
+        zombie.discard();
+        var tag = new net.minecraft.nbt.CompoundTag();
+        c.saveWithoutId(tag);
+        ChimeCrawler back = ModUnder.CHIME_CRAWLER.get().create(h.getLevel());
+        back.load(tag);
+        h.assertTrue(back.isTuned() && back.getRestrictCenter().equals(c.getRestrictCenter()), "reloaded, it is wild again or lost its place");
+        BlockPos amethyst = new BlockPos(3, 1, 3);
+        h.setBlock(amethyst, Blocks.AMETHYST_BLOCK);
+        h.assertTrue(io.github.rowena151.endoverhaul.under.AmethystHush.ring(h.getLevel(), h.absolutePos(amethyst)) == 0 && !c.hushed(), "rung amethyst froze it");
+        h.assertTrue(c.getRestrictCenter().equals(h.absolutePos(amethyst)), "it does not come to rung amethyst");
+        c.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses")
+    public static void aWyrmShadowSwoopsIntoAGlassBottle(GameTestHelper h) {
+        WyrmShadow s = wild(h, ModWyrms.WYRM_SHADOW.get(), new Vec3(2.5, 2, 2.5));
+        s.setNoAi(true);
+        Player p = holding(h, new ItemStack(Items.GLASS_BOTTLE));
+        h.assertFalse(s.doHurtTarget(p), "it bit through the bottle");
+        var potion = p.getMainHandItem().get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
+        h.assertTrue(potion != null && potion.is(net.minecraft.world.item.alchemy.Potions.INVISIBILITY) && s.isRemoved(), "the bottle holds " + p.getMainHandItem());
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses_guard", timeoutTicks = 200)
+    public static void aTendedWyrmsShadowHuntsWhatHuntsAPlayer(GameTestHelper h) {
+        Wyrm w = h.spawn(ModWyrms.WYRM.get(), new Vec3(2.5, 3, 2.5));
+        w.setNoAi(true);
+        WyrmShadow wild = wild(h, ModWyrms.WYRM_SHADOW.get(), new Vec3(1.5, 3, 1.5));
+        wild.castBy(w);
+        h.assertFalse(wild.isGuard(), "a wild Wyrm's shadow guards people");
+        wild.discard();
+        w.setTended(w.blockPosition());
+        WyrmShadow s = wild(h, ModWyrms.WYRM_SHADOW.get(), new Vec3(2.5, 4, 2.5));
+        s.castBy(w);
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        s.setTarget(p);
+        h.assertTrue(s.isGuard() && s.getTarget() == null, "it hunts a player");
+        h.assertFalse(s.bottle(holding(h, new ItemStack(Items.GLASS_BOTTLE)), InteractionHand.MAIN_HAND), "a guard went into a bottle");
+        var zombie = h.spawn(EntityType.ZOMBIE, new Vec3(3.5, 1, 3.5));
+        zombie.setNoAi(true);
+        zombie.setTarget(p);
+        boolean[] went = {false};
+        h.onEachTick(() -> went[0] |= s.getTarget() == zombie);
+        h.succeedWhen(() -> {
+            h.assertTrue(went[0], "it left the Zombie alone");
+            s.discard();
+            zombie.discard();
+            w.discard();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses_home", timeoutTicks = 100)
+    public static void aShadowWithNobodyToHuntCirclesItsWyrm(GameTestHelper h) {
+        Wyrm w = h.spawn(ModWyrms.WYRM.get(), new Vec3(2.5, 3, 2.5));
+        w.setNoAi(true);
+        WyrmShadow s = wild(h, ModWyrms.WYRM_SHADOW.get(), new Vec3(2.5, 4, 2.5));
+        s.castBy(w);
+        h.succeedWhen(() -> {
+            h.assertTrue(((io.github.rowena151.endoverhaul.mixin.PhantomAnchorAccessor) s).endoverhaul$anchor().equals(w.blockPosition().above(6)), "it circles somewhere else");
+            s.discard();
+            w.discard();
         });
     }
 }

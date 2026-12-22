@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.combat.Swing;
 import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.CrawlerCombatConfig;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
+import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
@@ -20,6 +21,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,6 +30,8 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Block;
@@ -78,7 +83,131 @@ public class ChimeCrawler extends SeamCrawler {
     @Override
     protected void addAttackGoals() {
         goalSelector.addGoal(3, new BurstGoal(this));
+        goalSelector.addGoal(3, new net.minecraft.world.entity.ai.goal.TemptGoal(this, 1.1, s -> s.is(Items.AMETHYST_SHARD), false) {
+            @Override
+            public boolean canUse() {
+                return isTuned() && super.canUse();
+            }
+        });
+        goalSelector.addGoal(4, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0));
         goalSelector.addGoal(4, new CircleGoal(this));
+    }
+
+    // ---- tuned: somebody's ----
+
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> TUNED =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ChimeCrawler.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    /** Monsters it lets pass unless they are hunting. */
+    public static final net.minecraft.tags.TagKey<EntityType<?>> LETS_PASS =
+            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, io.github.rowena151.endoverhaul.EndOverhaul.id("chime_crawler_lets_pass"));
+    /** Ticks before it may ring at a monster again. */
+    private int watchRest;
+
+    @Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(TUNED, false);
+    }
+
+    /**
+     * Given an Amethyst Shard while it was hushed: it is kept, hunts nobody, bears the light, takes a lead, keeps to its
+     * place tending what amethyst is there, comes to amethyst you ring, and rings at every monster it sees, which then
+     * glows as at a village's bell.
+     */
+    public boolean isTuned() {
+        return entityData.get(TUNED);
+    }
+
+    public void tune() {
+        entityData.set(TUNED, true);
+        setTarget(null);
+        breakNote();
+        hushed = 0;
+        sungAsleep = false;
+        setPersistenceRequired();
+        settle(blockPosition());
+    }
+
+    /** Its place from now on. */
+    private void settle(BlockPos at) {
+        restrictTo(at, MobUsesConfig.tunedHome());
+    }
+
+    /** Amethyst rang at {@code at}: a tuned one comes to it, and stays there. */
+    public void comeTo(BlockPos at) {
+        settle(at);
+        getNavigation().moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 1.3);
+        playSound(ModSounds.CHIME_CRAWLER_AMBIENT.get(), 1.0F, 1.3F);
+    }
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        if (!held.is(Items.AMETHYST_SHARD) || !isAlive() || isTuned() && getHealth() >= getMaxHealth()) return super.mobInteract(player, hand);
+        if (level().isClientSide) return isTuned() ? InteractionResult.SUCCESS : InteractionResult.PASS; // only the server knows it is hushed
+        if (isTuned()) heal(4);
+        else if (hushed > 0 && !isHatchling() && !getTags().contains(io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity.MOB_TAG) && MobUsesConfig.tunedWatch() > 0) tune();
+        else return super.mobInteract(player, hand);
+        held.consume(1, player);
+        playSound(ModSounds.CHIME_CRAWLER_CHIME.get(), 1.0F, 1.4F);
+        if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.NOTE, getX(), getY() + 1.1, getZ(), 5, 0.4, 0.2, 0.4, 0.5);
+        return InteractionResult.SUCCESS;
+    }
+
+    /** Looks out for monsters, and rings at those it sees. Returns how many. Public for tests. */
+    public int watch(ServerLevel level) {
+        int r = MobUsesConfig.tunedWatch();
+        if (r <= 0) return 0;
+        var seen = level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, getBoundingBox().inflate(r), m -> m instanceof net.minecraft.world.entity.monster.Enemy && m != this
+                && m.isAlive() && !m.isPersistenceRequired() && !m.hasCustomName() && (m.getTarget() != null || !m.getType().is(LETS_PASS))
+                && !(m instanceof io.github.rowena151.endoverhaul.entity.WyrmShadow s && s.isGuard()) && m.distanceToSqr(this) <= r * r && hasLineOfSight(m));
+        if (seen.isEmpty()) return 0;
+        watchRest = MobUsesConfig.tunedRest();
+        getNavigation().stop();
+        playAction("hum");
+        playSound(ModSounds.CHIME_CRAWLER_CHIME.get(), 2.0F, 1.0F);
+        shed(level, 4, 16);
+        gameEvent(net.minecraft.world.level.gameevent.GameEvent.ENTITY_ACTION); // a Sculk Sensor by it hears
+        for (var m : seen) m.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, MobUsesConfig.tunedGlowTicks()), this);
+        return seen.size();
+    }
+
+    @Override
+    public void setTarget(@javax.annotation.Nullable LivingEntity target) {
+        super.setTarget(isTuned() ? null : target);
+    }
+
+    @Override
+    public boolean lightShy() {
+        return !isTuned() && super.lightShy();
+    }
+
+    /** Neither golems nor anything else that hunts monsters goes for a tuned one. */
+    @Override
+    public boolean canBeSeenAsEnemy() {
+        return !isTuned() && super.canBeSeenAsEnemy();
+    }
+
+    @Override
+    public boolean canBeLeashed() {
+        return isTuned() || super.canBeLeashed();
+    }
+
+    @Override
+    public void dropLeash(boolean broadcast, boolean dropItem) {
+        boolean was = isLeashed();
+        super.dropLeash(broadcast, dropItem);
+        if (was && isTuned() && !level().isClientSide) settle(blockPosition());
+    }
+
+    @Override
+    protected boolean shouldDespawnInPeaceful() {
+        return !isTuned() && super.shouldDespawnInPeaceful();
+    }
+
+    @Override
+    public boolean isPreventingPlayerRest(Player player) {
+        return !isTuned() && super.isPreventingPlayerRest(player);
     }
 
     // ---- the burst ----
@@ -308,7 +437,7 @@ public class ChimeCrawler extends SeamCrawler {
         boolean hit = super.hurt(source, amount);
         if (hit && sungAsleep) hushed = 0;
         if (hit && amount >= CrawlerCombatConfig.burstBreakDamage()) breakNote();
-        if (hit && !level().isClientSide && source.getEntity() instanceof LivingEntity attacker && !(attacker instanceof ChimeCrawler)) chime(attacker);
+        if (hit && !isTuned() && !level().isClientSide && source.getEntity() instanceof LivingEntity attacker && !(attacker instanceof ChimeCrawler)) chime(attacker);
         return hit;
     }
 
@@ -331,6 +460,9 @@ public class ChimeCrawler extends SeamCrawler {
         if (hushed > 0) hushed--;
         else sungAsleep = false;
         if (burstCooldown > 0) burstCooldown--;
+        if (watchRest > 0) watchRest--;
+        else if (isTuned() && hushed <= 0 && (tickCount + getId()) % 10 == 0 && level() instanceof ServerLevel sl) watch(sl);
+        if (isTuned() && isLeashed()) settle(blockPosition());
         if ((tickCount + getId()) % 20 == 0 && level() instanceof ServerLevel sl) tend(sl);
     }
 
@@ -421,6 +553,10 @@ public class ChimeCrawler extends SeamCrawler {
         super.addAdditionalSaveData(tag);
         tag.putInt("Hushed", hushed);
         tag.putBoolean("SungAsleep", sungAsleep);
+        if (isTuned()) {
+            tag.putBoolean("Tuned", true);
+            tag.putLong("Place", getRestrictCenter().asLong());
+        }
     }
 
     @Override
@@ -428,5 +564,9 @@ public class ChimeCrawler extends SeamCrawler {
         super.readAdditionalSaveData(tag);
         hushed = tag.getInt("Hushed");
         sungAsleep = tag.getBoolean("SungAsleep");
+        if (tag.getBoolean("Tuned")) {
+            entityData.set(TUNED, true);
+            settle(BlockPos.of(tag.getLong("Place")));
+        }
     }
 }

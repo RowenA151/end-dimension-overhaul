@@ -23,7 +23,7 @@ public class WornEndStoneBlock extends TooltipBlock {
 
     @Override
     public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
-        if (!(level instanceof ServerLevel sl) || sl.dimension() != Level.END) return 0;
+        if (!(level instanceof ServerLevel sl)) return 0;
         for (BlockPos m : LithMoorings.lodestonesBeside(sl, pos))
             if (LithMoorings.docked(sl, m)) return 15;
         return 0;

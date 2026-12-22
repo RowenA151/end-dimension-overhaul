@@ -51,6 +51,7 @@ public final class ModLith {
         // Last, so a claim mod that cancels the break leaves the Mooring known.
         bus2.addListener(net.neoforged.bus.api.EventPriority.LOWEST, io.github.rowena151.endoverhaul.lith.LithMoorings::onBreak);
         bus2.addListener(io.github.rowena151.endoverhaul.lith.LithMoorings::onLevelTick);
+        bus2.addListener(io.github.rowena151.endoverhaul.lith.LithMoorings::onUse);
         bus2.addListener(io.github.rowena151.endoverhaul.lith.LithMoorings::onGameEvent);
         bus2.addListener(io.github.rowena151.endoverhaul.lith.LithMoorings::onSpawnCheck);
         bus2.addListener(io.github.rowena151.endoverhaul.lith.LithMoorings::onPositionCheck);
