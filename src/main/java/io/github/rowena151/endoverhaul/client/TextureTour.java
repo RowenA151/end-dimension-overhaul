@@ -83,6 +83,7 @@ final class TextureTour {
         sink.add("textures-crystals-spires", List.of(at(X + 6.5, Y + 2, Z - 2.2, 0, -8)), 25, null);
         sink.add("textures-crystals-far", List.of(at(X + 6.5, Y + 6, Z - 38, 0, 6)), 25, null);
         relays(sink);
+        trims(sink);
         List<String> fill = new ArrayList<>(List.of("gamemode survival @s", "effect give @s minecraft:slow_falling infinite 0 true"));
         for (int i = 0; i < ITEMS.size(); i++) fill.add("item replace entity @s inventory." + i + " with endoverhaul:" + ITEMS.get(i));
         sink.add("textures-fill", fill, 10, null);
@@ -112,6 +113,37 @@ final class TextureTour {
             store(0);
             screen(false);
         });
+    }
+
+    /** Prefix "textures-trim": armor trimmed with Upfall Shards beside amethyst and diamond trims, worn and as icons. */
+    private static void trims(VisualPassTour.Sink sink) {
+        List<String> metals = List.of("netherite", "diamond", "iron", "golden", "chainmail", "leather"), patterns = List.of("silence", "sentry", "flow", "eye", "spire", "ward");
+        // On its own first: a fresh world has to load the place before anything can stand there.
+        sink.add("textures-trim-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "clear @s",
+                END + "tp @s " + (X + 7) + " " + (Y + 4) + " " + (Z - 9) + " 0 10"), 200, null);
+        List<String> row = new ArrayList<>(List.of(END + "kill @e[type=armor_stand]",
+                END + "fill " + (X - 4) + " " + Y + " " + (Z - 8) + " " + (X + 32) + " " + Y + " " + (Z + 6) + " minecraft:end_stone",
+                END + "fill " + (X - 4) + " " + (Y + 1) + " " + (Z - 8) + " " + (X + 32) + " " + (Y + 8) + " " + (Z + 6) + " minecraft:air"));
+        for (int i = 0; i < 8; i++) {
+            String metal = i < 6 ? metals.get(i) : "netherite", pattern = i < 6 ? patterns.get(i) : "silence", material = i < 6 ? "endoverhaul:upfall" : i == 6 ? "minecraft:amethyst" : "minecraft:diamond";
+            List<String> worn = new ArrayList<>();
+            for (String piece : List.of("boots", "leggings", "chestplate", "helmet"))
+                worn.add("{id:\"minecraft:" + metal + "_" + piece + "\",count:1,components:{\"minecraft:trim\":{pattern:\"minecraft:" + pattern + "\",material:\"" + material + "\"}}}");
+            row.add(END + "summon minecraft:armor_stand " + (X + i * 1.6) + " " + (Y + 1) + " " + (Z + 0.5) + " {Rotation:[180f,0f],ArmorItems:[" + String.join(",", worn) + "]}");
+        }
+        sink.add("textures-trim-build", row, 60, () -> Minecraft.getInstance().options.hideGui = true);
+        sink.add("textures-trim-left", List.of(at(X + 2.4, Y + 0.6, Z - 3.4, 0, 8)), 25, null);
+        sink.add("textures-trim-right", List.of(at(X + 8.8, Y + 0.6, Z - 3.4, 0, 8)), 25, null);
+        List<String> fill = new ArrayList<>(List.of("gamemode survival @s", "effect give @s minecraft:slow_falling infinite 0 true"));
+        int slot = 0;
+        for (String metal : List.of("netherite", "diamond", "leather", "iron", "golden", "turtle"))
+            for (String piece : metal.equals("turtle") ? List.of("helmet") : List.of("helmet", "chestplate", "leggings", "boots"))
+                fill.add("item replace entity @s inventory." + slot++ + " with minecraft:" + metal + "_" + piece + "[trim={pattern:\"minecraft:silence\",material:\"endoverhaul:upfall\"}]");
+        fill.add("item replace entity @s inventory." + slot++ + " with minecraft:iron_chestplate[trim={pattern:\"minecraft:silence\",material:\"minecraft:amethyst\"}]");
+        fill.add("item replace entity @s inventory." + slot + " with minecraft:iron_chestplate");
+        sink.add("textures-trim-fill", fill, 10, null);
+        sink.add("textures-trim-icons", List.of(), 25, () -> screen(true));
+        sink.add("textures-trim-end", List.of("clear @s", "effect clear @s", "gamemode spectator @s"), 5, () -> screen(false));
     }
 
     /** Shows the row's Relays as a living domain's: on this client only, {@code fill} thousandths of a store everybody shares. */
