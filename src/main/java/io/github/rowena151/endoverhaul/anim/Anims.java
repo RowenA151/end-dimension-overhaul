@@ -53,6 +53,8 @@ public final class Anims {
         public RawAnimation pick(net.minecraft.world.entity.Entity e) {
             int forced = forcedIdle;
             if (forced >= 0) return clips[Math.min(forced, clips.length - 1)];
+            // asleep or listening it holds the main one: no grooming or stretching
+            if (e.getPose() == io.github.rowena151.endoverhaul.alive.Mind.DOZING || e.getPose() == io.github.rowena151.endoverhaul.alive.Mind.ALERT) return clips[0];
             return clips[IdleCycle.pick(e.level().getGameTime(), e.getUUID().hashCode(), clips.length,
                     io.github.rowena151.endoverhaul.config.EndOverhaulConfig.animIdleSlotTicks(),
                     io.github.rowena151.endoverhaul.config.EndOverhaulConfig.animIdleMainShare())];

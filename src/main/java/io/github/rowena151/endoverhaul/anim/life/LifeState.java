@@ -10,10 +10,12 @@ import java.util.Map;
  */
 public final class LifeState {
     /** Per bone: rotation x, y, z (degrees), position x, y, z (pixels), scale x, y, z (multipliers). */
+    /** Degrees a sleeper's head sinks, and an alert one's lifts, before its look shares. */
+    static final float DOZE_DROOP = 24, ALERT_LIFT = 10;
     private final Map<String, float[]> offsets = new LinkedHashMap<>();
     private final LifeProfile profile;
     private final Spring lookYaw = new Spring(), lookPitch = new Spring(), yawRate = new Spring(), exertion = new Spring(),
-            life = new Spring(), forward = new Spring(), bank = new Spring(), surge = new Spring(), climb = new Spring();
+            life = new Spring(), forward = new Spring(), bank = new Spring(), surge = new Spring(), climb = new Spring(), doze = new Spring(), alert = new Spring();
     private final Spring[][] chainTurn, chainPitch;
     private float lastTime = Float.NaN, lastYaw, breathPhase, lastForward;
     private float[] spinPhase;
@@ -70,22 +72,28 @@ public final class LifeState {
         float alive = Math.max(0, Math.min(1, life.step(in.alive() ? 1 : 0, dt, 1.2F, 1)));
         float k = alive * strength;
 
+        // moods: falling asleep takes a second or two, waking and pricking up take no time at all
+        boolean asleep = in.mood() == LifeInput.DOZING;
+        float dz = Math.max(0, Math.min(1, doze.step(asleep ? 1 : 0, dt, asleep ? 0.35F : 2.5F, 1)));
+        float al = Math.max(0, Math.min(1.3F, alert.step(in.mood() == LifeInput.ALERT ? 1 : 0, dt, 2.2F, 0.55F)));
+
         // look
         if (!profile.looks.isEmpty()) {
-            float y = lookYaw.step(clamp(in.headYaw(), profile.lookMaxYaw), dt, profile.lookFreq, 0.75F);
-            float p = lookPitch.step(clamp(in.headPitch(), profile.lookMaxPitch), dt, profile.lookFreq, 0.75F);
+            float nod = al * ALERT_LIFT - dz * DOZE_DROOP;
+            float y = lookYaw.step(clamp(in.headYaw(), profile.lookMaxYaw) * (1 - dz), dt, profile.lookFreq, 0.75F);
+            float p = lookPitch.step(clamp(in.headPitch(), profile.lookMaxPitch) * (1 - dz), dt, profile.lookFreq, 0.75F);
             for (LifeProfile.Look l : profile.looks) {
                 float[] o = of(l.bone());
-                o[0] += p * l.pitchShare() * k;
+                o[0] += (p + nod) * l.pitchShare() * k;
                 o[1] += y * l.yawShare() * k;
             }
         }
 
         // breathing: the phase advances faster with exertion, so the rhythm never jumps
         if (!profile.breathes.isEmpty()) {
-            float rush = 1 + ex * 1.4F;
+            float rush = (1 + ex * 1.4F + al * 0.8F) * (1 - 0.5F * dz);
             breathPhase += dt * rush;
-            float depth = (1 + ex * 0.6F) * k;
+            float depth = (1 + ex * 0.6F + dz * 1.2F) * k;
             for (LifeProfile.Breathe b : profile.breathes) {
                 double ph = 2 * Math.PI * (breathPhase / Math.max(0.2F, b.period())) + (in.seed() & 7) * 0.4;
                 float s = (float) (0.5 - 0.5 * Math.cos(ph)); // 0 (out) .. 1 (in), easing at both ends
@@ -100,7 +108,8 @@ public final class LifeState {
 
         // blinking: stateless, from the time and the creature's seed
         if (profile.blink != null && alive > 0.5F) {
-            float shut = Blinks.closed(in.time(), in.seed(), profile.blink.interval(), profile.blink.duration(), profile.blink.doubleChance());
+            float shut = Blinks.closed(in.time(), in.seed(), profile.blink.interval(), profile.blink.duration(), profile.blink.doubleChance()) * (1 - al);
+            shut = Math.max(shut, dz); // asleep, shut; alert, wide open
             if (shut > 0) {
                 float sy = 1 - (1 - profile.blink.closedScale()) * shut;
                 for (String bone : profile.blink.bones()) of(bone)[7] *= sy;
@@ -126,7 +135,7 @@ public final class LifeState {
                 float[] o = of(c.bones().get(l));
                 o[axis(c.turnAxis())] += clamp(t * w, c.max()) * k;
                 o[0] += clamp(p * w, c.max()) * k;
-                o[axis(c.swayAxis())] += sway * w * k;
+                o[axis(c.swayAxis())] += sway * w * k * (1 - 0.7F * dz);
                 w *= c.grow();
             }
         }
@@ -147,7 +156,7 @@ public final class LifeState {
         // twitches: stateless damped flicks
         for (LifeProfile.Twitch t : profile.twitches) {
             float a = Blinks.flick(in.time(), in.seed() ^ t.bone().hashCode(), t.interval(), t.freq());
-            if (a != 0) of(t.bone())[axis(t.axis())] += t.amp() * a * k;
+            if (a != 0) of(t.bone())[axis(t.axis())] += t.amp() * a * k * (1 + al * 0.6F - dz * 0.5F);
         }
 
         spins(in, dt);

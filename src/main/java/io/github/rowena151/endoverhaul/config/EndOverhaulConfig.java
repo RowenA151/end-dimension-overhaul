@@ -2246,6 +2246,7 @@ public final class EndOverhaulConfig {
         FirstConfig.define(b); // docs/07 (ticket A): firstTable, peeledDrops
         TearCubeConfig.define(b);
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
+        MobLifeConfig.define(b); // docs/12 (2026-12-22): mobLife
         BiomeLifeConfig.define(b); // docs/11 (w3-biomes): biomeLife
         KeeperCombatConfig.define(b); // audit 2026-12-19: keeperCombat, keeperHunt
         CrawlerCombatConfig.define(b); // 2026-12-22: crawlerCombat

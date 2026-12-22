@@ -1,0 +1,173 @@
+package io.github.rowena151.endoverhaul.alive;
+
+import io.github.rowena151.endoverhaul.config.MobLifeConfig;
+import java.util.List;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * What one creature is minding now: a sound, an alarm, a dragon overhead, a friend (server only, never saved). Filled by
+ * {@link Minds} and {@link SenseGoal}, acted on by {@link Moods} and {@link Company}. Its mood goes to clients as the
+ * entity's pose, which the mod's models use for nothing else: {@link #DOZING} and {@link #ALERT} (see LifeLayer).
+ */
+public final class Mind {
+    public static final Pose DOZING = Pose.SITTING, ALERT = Pose.SNIFFING;
+    private static final int LONG_AGO = -1_000_000;
+
+    final PathfinderMob mob;
+    final Nature nature;
+
+    /** What it turns to, from when until when (its own ticks). */
+    @Nullable Vec3 sound;
+    int soundFrom, soundUntil = LONG_AGO;
+    /** What it runs from, and when it starts: later the farther it stood from the first to bolt, so a herd goes in a wave. */
+    @Nullable Vec3 danger;
+    int boltAt, lastAlarm = LONG_AGO;
+    /** The dragon passing over; null for none. */
+    @Nullable Entity dread;
+    int dreadReady = LONG_AGO;
+    /** Who it is greeting, and until when it waits for them. */
+    @Nullable PathfinderMob friend;
+    int greetUntil, greetReady;
+    /** The chase it is in. */
+    @Nullable Company.Chase chase;
+    int curiousReady, answerAt = LONG_AGO, alertUntil = LONG_AGO;
+    /** Ticks since anything disturbed it. */
+    int peace;
+    /** Game time until which a hunter has had enough. */
+    long satedUntil;
+    /** Others of its herd near it, as of its last look round. */
+    List<PathfinderMob> herd = List.of();
+
+    Mind(PathfinderMob mob, Nature nature) {
+        this.mob = mob;
+        this.nature = nature;
+        greetReady = mob.getRandom().nextInt(Math.max(1, MobLifeConfig.greetCooldown() / 4));
+    }
+
+    public Nature nature() {
+        return nature;
+    }
+
+    int now() {
+        return mob.tickCount;
+    }
+
+    public boolean dozing() {
+        return mob.getPose() == DOZING;
+    }
+
+    /** Free for company: nothing to flee, fight, court or carry, and its own business done. */
+    public boolean free() {
+        return mob.isAlive() && danger == null && dread == null && mob.getTarget() == null && !mob.isLeashed() && !mob.isPassenger() && !mob.isVehicle()
+                && !mob.isInFluidType() && !(mob instanceof net.minecraft.world.entity.animal.Animal a && a.isInLove()) && mob.hurtTime == 0
+                && nature.free().test(mob);
+    }
+
+    /** How far its head reaches past its hit box. */
+    double ahead() {
+        return nature.ahead() * mob.getScale() * mob.getAgeScale();
+    }
+
+    /** Head up for {@code ticks}. */
+    void perk(int ticks) {
+        alertUntil = Math.max(alertUntil, now() + ticks);
+        if (mob.getPose() != ALERT) mob.setPose(ALERT);
+    }
+
+    /** Hears something at {@code at}: it will turn to it in a moment, a little later the farther off it is. Returns whether it minds. */
+    public boolean hear(Vec3 at) {
+        if (soundUntil + MobLifeConfig.noticeCooldown() > now() || danger != null) return false;
+        sound = at;
+        soundFrom = now() + (int) (Math.sqrt(mob.distanceToSqr(at)) * 0.5) + mob.getRandom().nextInt(6);
+        soundUntil = soundFrom + MobLifeConfig.noticeTicks() * 2 / 3 + mob.getRandom().nextInt(MobLifeConfig.noticeTicks() * 2 / 3 + 1);
+        peace = 0;
+        return true;
+    }
+
+    /** Told to run from {@code from} in {@code delay} ticks. Returns whether it will. */
+    public boolean alarm(Vec3 from, int delay) {
+        if (danger != null || lastAlarm + MobLifeConfig.alarmCooldown() > now()) return false;
+        danger = from;
+        boltAt = now() + delay;
+        lastAlarm = now();
+        peace = 0;
+        return true;
+    }
+
+    /** Alarms the whole herd round this one, in a wave outward from it. */
+    public void spread(Vec3 from) {
+        for (PathfinderMob m : herdNow()) {
+            Mind o = Minds.of(m);
+            if (o != null) o.alarm(from, 3 + (int) (m.distanceTo(mob) * 1.5) + m.getRandom().nextInt(4));
+        }
+    }
+
+    /** As if it had been left in peace long enough to sleep, and wanted to. For tests and films. */
+    public void settle() {
+        peace = Math.max(peace, MobLifeConfig.dozeAfter());
+        sleepy = true;
+    }
+
+    boolean sleepy;
+
+    /** Sets it and {@code other} walking up to greet each other. Returns whether both were free to. */
+    public boolean meet(PathfinderMob other) {
+        Mind o = Minds.of(other);
+        if (o == null || !Company.open(this) || !Company.open(o)) return false;
+        friend = other;
+        greetUntil = now() + 220;
+        o.friend = mob;
+        o.greetUntil = o.now() + 220;
+        return true;
+    }
+
+    /** Starts a chase with {@code other}. Returns whether both were free to. */
+    public boolean romp(PathfinderMob other) {
+        Mind o = Minds.of(other);
+        if (o == null || !Company.open(this) || !Company.open(o)) return false;
+        chase = o.chase = new Company.Chase(mob, other);
+        return true;
+    }
+
+    /** Looks round for its herd now. */
+    List<PathfinderMob> herdNow() {
+        int r = MobLifeConfig.herdRange();
+        if (!nature.has(Nature.Trait.HERD) || r <= 0) return herd = List.of();
+        return herd = mob.level().getEntitiesOfClass(PathfinderMob.class, mob.getBoundingBox().inflate(r, r / 2.0, r),
+                m -> m != mob && m.getType() == mob.getType() && m.isAlive() && !m.isNoAi());
+    }
+
+    /** The one its herd goes by: the grown one with the lowest id, itself included; null if it is alone. */
+    @Nullable
+    PathfinderMob leader() {
+        PathfinderMob best = mob.isBaby() ? null : mob;
+        boolean any = false;
+        for (PathfinderMob m : herd) {
+            if (!m.isAlive()) continue;
+            any = true;
+            if (!m.isBaby() && (best == null || m.getId() < best.getId())) best = m;
+        }
+        return any ? best : null;
+    }
+
+    /** A player near enough, and loud enough, to wake a sleeper: sneaking, only right beside it. */
+    @Nullable
+    Player intruder() {
+        int r = MobLifeConfig.wakeRange();
+        if (r <= 0) return null;
+        Player p = mob.level().getNearestPlayer(mob, r);
+        return p == null || p.isSpectator() || p.isDiscrete() && p.distanceToSqr(mob) > 1.5 * 1.5 ? null : p;
+    }
+
+    /** The owner of a tame one is no stranger to it. */
+    boolean knows(Player p) {
+        UUID owner = mob instanceof net.minecraft.world.entity.TamableAnimal t ? t.getOwnerUUID() : null;
+        return p.getUUID().equals(owner);
+    }
+}
