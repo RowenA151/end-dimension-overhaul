@@ -32,18 +32,29 @@ public record ColumnCacheDensity(DensityFunction argument) implements DensityFun
 
     @Override
     public double compute(FunctionContext ctx) {
-        int x = ctx.blockX(), z = ctx.blockZ();
+        int x = ctx.blockX(), z = ctx.blockZ(), i = index(x, z);
+        double[] c = chunk(x, z);
+        double v = c[i];
+        if (Double.isNaN(v)) c[i] = v = argument.compute(ctx);
+        return v;
+    }
+
+    /** This thread's values for the chunk that holds column (x, z), by {@link #index}: NaN where not yet worked out. Good until another chunk is asked for. */
+    double[] chunk(int x, int z) {
         Columns c = CACHE.get();
-        if (c.owner.get() != this || c.chunkX != x >> 4 || c.chunkZ != z >> 4) {
-            if (c.owner.get() != this) c.owner = new java.lang.ref.WeakReference<>(this);
+        boolean own = c.owner.get() == this;
+        if (!own || c.chunkX != x >> 4 || c.chunkZ != z >> 4) {
+            if (!own) c.owner = new java.lang.ref.WeakReference<>(this);
             c.chunkX = x >> 4;
             c.chunkZ = z >> 4;
             Arrays.fill(c.v, Double.NaN);
         }
-        int i = (x & 15) << 4 | z & 15;
-        double v = c.v[i];
-        if (Double.isNaN(v)) c.v[i] = v = argument.compute(ctx);
-        return v;
+        return c.v;
+    }
+
+    /** Where column (x, z) lies in {@link #chunk}; the next z is the next place. */
+    static int index(int x, int z) {
+        return (x & 15) << 4 | z & 15;
     }
 
     @Override

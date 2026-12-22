@@ -58,7 +58,7 @@ public final class SeamCacheGameTests {
         for (BlockPos f : new BlockPos[] {new BlockPos(2, 2, 2), new BlockPos(1, 0, 2), new BlockPos(3, 1, 2)})
             h.assertTrue(level.getBlockState(h.absolutePos(f)).is(Blocks.END_STONE_BRICKS)
                     || level.getBlockState(h.absolutePos(f)).is(io.github.rowena151.endoverhaul.registry.ModEndStone.CRACKED_END_STONE_BRICKS.get()), "the cache's frame has a gap at " + f);
-        h.assertBlockPresent(Blocks.DECORATED_POT, new BlockPos(2, 1, 3));
+        h.assertBlockPresent(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get(), new BlockPos(2, 1, 3));
         var be = level.getBlockEntity(h.absolutePos(new BlockPos(2, 1, 3)));
         h.assertTrue(be instanceof DecoratedPotBlockEntity pot && SeamCaches.LOOT.equals(pot.getLootTable()), "the pot is not on chests/seam_cache: " + be);
         h.assertTrue(SeamCaches.isCache(be) && ((DecoratedPotBlockEntity) be).getPersistentData().getBoolean(SeamCaches.TAG), "the pot is not tagged as a cache");
@@ -77,6 +77,43 @@ public final class SeamCacheGameTests {
     }
 
     /**
+     * The First's urn is a decorated pot under its own look: it keeps its stack through a save, broken by hand it comes
+     * away whole and spills the stack, and broken by a pickaxe it shatters into End Cobblestone.
+     */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void aFirstUrnHoldsAStackAndSpillsIt(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        var urn = io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get();
+        var player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        for (boolean pick : new boolean[] {false, true}) {
+            BlockPos at = new BlockPos(2, 1, 2), p = h.absolutePos(at);
+            player.moveTo(h.absoluteVec(new Vec3(2.5, 1, 0.5)));
+            h.setBlock(at, urn);
+            var be = (DecoratedPotBlockEntity) level.getBlockEntity(p);
+            be.setTheItem(new ItemStack(Items.ENDER_PEARL, 5));
+            var pipe = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, p, net.minecraft.core.Direction.UP);
+            h.assertTrue(pipe != null && pipe.getStackInSlot(0).getCount() == 5, "a pipe can't see into the urn");
+            var saved = be.saveWithFullMetadata(level.registryAccess());
+            var back = net.minecraft.world.level.block.entity.BlockEntity.loadStatic(p, level.getBlockState(p), saved, level.registryAccess());
+            h.assertTrue(back instanceof io.github.rowena151.endoverhaul.block.FirstUrnBlockEntity u && u.getTheItem().getCount() == 5, "the urn's stack was lost in a save: " + saved);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, pick ? new ItemStack(Items.IRON_PICKAXE) : ItemStack.EMPTY);
+            h.assertTrue(player.gameMode.destroyBlock(p), "the urn did not break");
+            int pearls = 0, urns = 0, cobble = 0;
+            for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, new AABB(p).inflate(2))) {
+                ItemStack s = e.getItem();
+                if (s.is(Items.ENDER_PEARL)) pearls += s.getCount();
+                else if (s.is(urn.asItem())) urns += s.getCount();
+                else if (s.is(io.github.rowena151.endoverhaul.registry.ModEndStone.END_COBBLESTONE.get().asItem())) cobble += s.getCount();
+                e.discard();
+            }
+            h.assertTrue(pearls == 5, "the urn spilled " + pearls + " of 5 pearls");
+            h.assertTrue(pick ? urns == 0 && cobble >= 1 : urns == 1 && cobble == 0, (pick ? "by pickaxe" : "by hand") + " it left " + urns + " urns and " + cobble + " cobble");
+        }
+        h.succeed();
+    }
+
+    /**
      * In a dark sealed cave, a cache's alarm hatches the sac beside it; once the cave is lit, the same alarm hatches
      * nothing. Breaking a cache (out of the End here) pays its table at the pot once, and leaves an ordinary pot's state:
      * no tag, no table, so it can never sound again.
@@ -89,7 +126,7 @@ public final class SeamCacheGameTests {
         BlockPos sac = new BlockPos(1, 1, 2), light = new BlockPos(2, 1, 2), potAt = new BlockPos(3, 1, 3);
         BlockPos[] faces = {new BlockPos(1, 1, 1), new BlockPos(1, 1, 3), light};
         h.setBlock(sac, ModCaves.CRAWLER_SAC.get());
-        h.setBlock(potAt, Blocks.DECORATED_POT);
+        h.setBlock(potAt, io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get());
         BlockPos pot = h.absolutePos(potAt);
         var player = h.makeMockServerPlayerInLevel();
         player.moveTo(h.absoluteVec(new Vec3(3.5, 1, 1.5)));

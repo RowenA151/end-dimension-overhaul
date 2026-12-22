@@ -60,7 +60,9 @@ public enum Moment implements StringRepresentable {
     /** Fought in a dungeon's trial that was cleared, and was owed its vault. */
     TRIAL_CLEARED("trial_cleared"),
     /** Took the chains off a satellite's gate to the Eyrie with a Threshold Key. */
-    GATE_UNCHAINED("gate_unchained");
+    GATE_UNCHAINED("gate_unchained"),
+    /** Glided a long way along a Skyray flyway without leaving it (migration.Migrations). */
+    FLYWAY_RIDDEN("flyway_ridden");
 
     public static final Codec<Moment> CODEC = StringRepresentable.fromEnum(Moment::values);
 

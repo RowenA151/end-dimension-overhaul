@@ -327,8 +327,8 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
 
     /** Its touch hurts while it hops into you, not while it merely stands there; in a slam only the landing does. */
     @Override
-    protected boolean isDealsDamage() {
-        return super.isDealsDamage() && !slamming && (!onGround() || tickCount - landedAt <= FlyerCombatConfig.contactTicks());
+    protected void dealDamage(LivingEntity target) { // not isDealsDamage: vanilla's hunt also hops at a third of the pace without that
+        if (!slamming && (!onGround() || tickCount - landedAt <= FlyerCombatConfig.contactTicks())) super.dealDamage(target);
     }
 
     /**
@@ -491,7 +491,7 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
 
     /** Whether it could join another right now. */
     public boolean readyToJoin() {
-        return isAlive() && mergeCooldown == 0 && !isLeashed() && !isPassenger() && !isVehicle();
+        return isAlive() && !slamming && mergeCooldown == 0 && !isLeashed() && !isPassenger() && !isVehicle();
     }
 
     /** Whether it and {@code other} are both ready and small enough to be one. A dungeon's cubes join only each other, and
@@ -581,7 +581,7 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
 
     /** Whether it would drink now if it touched liquid. A dungeon's cubes leave the room's pools alone. */
     public boolean wantsToDrink() {
-        return TearCubeConfig.drinks() && drinkCooldown == 0 && isAlive() && getSize() < TearCubeConfig.drinkCap() && !inTrial() && !trialPiece
+        return TearCubeConfig.drinks() && drinkCooldown == 0 && isAlive() && !slamming && getSize() < TearCubeConfig.drinkCap() && !inTrial() && !trialPiece
                 && EventHooks.canEntityGrief(level(), this);
     }
 

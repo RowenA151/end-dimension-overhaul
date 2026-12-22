@@ -255,6 +255,7 @@ public final class EndInfo {
             "mossy_end_stone_brick_slab",
             "mossy_end_stone_brick_wall",
             "end_furnace",
+            "first_urn",
             "stormglass",
             "fixed_star"
     };

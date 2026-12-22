@@ -54,21 +54,21 @@ public final class SkyFlyersConfig {
     }
 
     // capShoals, capHalo, capCradle, capRoost, interval, min, max, countMin, countMax, radius, height, lap
-    public static final Spawns SKYRAYS = new Spawns(0.5, 24, 12, 18, 14, 160, 40, 80, 9, 15, 40, 14, 55);
+    public static final Spawns SKYRAYS = new Spawns(0.5, 14, 10, 12, 10, 200, 40, 80, 6, 10, 40, 14, 55);
     public static final Spawns MOONFISH = new Spawns(0.5, 18, 20, 12, 8, 180, 32, 72, 7, 12, 26, 12, 90);
     public static final Spawns ONLOOKERS = new Spawns(0.35, 6, 6, 4, 3, 240, 40, 80, 3, 5, 24, 10, 80);
     public static final Spawns PUFFWISPS = new Spawns(0.4, 7, 5, 5, 4, 220, 32, 72, 3, 5, 26, 10, 120);
 
     private static ModConfigSpec.DoubleValue RAY_SPEED, MOON_SPEED, DART, CHASE, HEALTH, SPREAD, PUSH, PUSH_MAX, LIFT, LIFT_MAX, EYE_MIN, EYE_MAX, GIANT_CHANCE,
             GIANT_MIN, GIANT_MAX, GIANT_HEALTH, BOUNCE, LITH_CHANCE, LITH_SPEED, LITH_CLIMB;
-    private static ModConfigSpec.IntValue FLEE, SCARED, FOLLOW, DRAFT_FISH, DRAFT_RANGE, GIANT_GEL, LITH_CELL, LITH_MIN, LITH_MAX, LITH_STOPS, LITH_PAUSE, LITH_FIND;
+    private static ModConfigSpec.IntValue FLEE, SCARED, FOLLOW, DRAFT_FISH, DRAFT_RANGE, SEEN, GIANT_GEL, LITH_CELL, LITH_MIN, LITH_MAX, LITH_STOPS, LITH_PAUSE, LITH_FIND;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("Skyfish (docs/22): Skyrays and Moonfish, schooling in the open air of the sky biomes. Glide with a school and it carries you.").push("skyfish");
         RAY_SPEED = b.comment("Blocks a tick a school of Skyrays cruises at.").defineInRange("skyraySpeed", 0.24, 0.01, 2.0);
         MOON_SPEED = b.comment("Blocks a tick a school of Moonfish cruises at.").defineInRange("moonfishSpeed", 0.1, 0.01, 2.0);
         DART = b.comment("Blocks a tick a frightened skyfish darts at.").defineInRange("dartSpeed", 0.75, 0.01, 3.0);
-        CHASE = b.comment("Blocks a tick a school can reach to keep up with a glider inside its patch.").defineInRange("escortSpeed", 1.5, 0.01, 3.0);
+        CHASE = b.comment("Blocks a tick a school can reach to keep up with a glider inside its patch.").defineInRange("escortSpeed", 1.75, 0.01, 3.0);
         HEALTH = b.comment("A skyfish's health.").defineInRange("health", 6.0, 1.0, 1024.0);
         SPREAD = b.comment("Blocks between neighbours in a school.").defineInRange("spacing", 2.2, 0.5, 16.0);
         FLEE = b.comment("Blocks within which a school scatters from anything in the tag endoverhaul:skyfish_flee (dragons and Wyrms; 0: never).").defineInRange("fleeRange", 20, 0, 64);
@@ -80,6 +80,7 @@ public final class SkyFlyersConfig {
         PUSH_MAX = b.comment("Skyrays: the speed (blocks a tick) past which they no longer push.").defineInRange("skyrayPushMax", 1.5, 0.0, 4.0);
         LIFT = b.comment("Moonfish: blocks a tick of climb gained each tick.").defineInRange("moonfishLift", 0.07, 0.0, 1.0);
         LIFT_MAX = b.comment("Moonfish: the climb (blocks a tick) past which they no longer lift.").defineInRange("moonfishLiftMax", 0.3, 0.0, 2.0);
+        SEEN = b.comment("Client: blocks from which a skyfish is drawn (times the entity distance setting).").defineInRange("seenFrom", 112, 16, 256);
         b.push("skyrays");
         SKYRAYS.define(b);
         b.pop().push("moonfish");
@@ -134,7 +135,7 @@ public final class SkyFlyersConfig {
     public static double skyraySpeed() { return safeD(RAY_SPEED, 0.24); }
     public static double moonfishSpeed() { return safeD(MOON_SPEED, 0.1); }
     public static double dartSpeed() { return safeD(DART, 0.75); }
-    public static double escortSpeed() { return safeD(CHASE, 1.5); }
+    public static double escortSpeed() { return safeD(CHASE, 1.75); }
     public static double fishHealth() { return safeD(HEALTH, 6.0); }
     public static double spacing() { return safeD(SPREAD, 2.2); }
     public static int fleeRange() { return safe(FLEE, 20); }
@@ -142,6 +143,7 @@ public final class SkyFlyersConfig {
     public static int escortRange() { return safe(FOLLOW, 32); }
     public static int draftFish() { return safe(DRAFT_FISH, 3); }
     public static int draftRange() { return safe(DRAFT_RANGE, 9); }
+    public static int seenFrom() { return safe(SEEN, 112); }
     public static double skyrayPush() { return safeD(PUSH, 0.035); }
     public static double skyrayPushMax() { return safeD(PUSH_MAX, 1.5); }
     public static double moonfishLift() { return safeD(LIFT, 0.07); }
