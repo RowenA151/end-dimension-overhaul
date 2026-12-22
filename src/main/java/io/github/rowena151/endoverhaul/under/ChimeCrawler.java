@@ -89,6 +89,7 @@ public class ChimeCrawler extends SeamCrawler {
                 return isTuned() && super.canUse();
             }
         });
+        goalSelector.addGoal(3, new CalledGoal(this));
         goalSelector.addGoal(4, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0));
         goalSelector.addGoal(4, new CircleGoal(this));
     }
@@ -104,6 +105,8 @@ public class ChimeCrawler extends SeamCrawler {
     private int watchRest;
     /** Its place was in another dimension: it settles where it finds itself. */
     private boolean astray;
+    /** The rung amethyst it is on its way to. */
+    @org.jetbrains.annotations.Nullable private BlockPos called;
 
     @Override
     protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder b) {
@@ -138,7 +141,7 @@ public class ChimeCrawler extends SeamCrawler {
     /** Amethyst rang at {@code at}: a tuned one comes to it, and stays there. */
     public void comeTo(BlockPos at) {
         settle(at);
-        getNavigation().moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 1.3);
+        called = at.immutable();
         playSound(ModSounds.CHIME_CRAWLER_AMBIENT.get(), 1.0F, 1.3F);
     }
 
@@ -393,6 +396,40 @@ public class ChimeCrawler extends SeamCrawler {
             double r = CrawlerCombatConfig.circleRadius();
             double a = Math.atan2(crawler.getZ() - t.getZ(), crawler.getX() - t.getX()) + ((crawler.getId() & 1) == 0 ? 0.7 : -0.7);
             crawler.getNavigation().moveTo(t.getX() + Math.cos(a) * r, t.getY(), t.getZ() + Math.sin(a) * r, 1.0);
+        }
+
+        @Override
+        public void stop() {
+            crawler.getNavigation().stop();
+        }
+    }
+
+    /** Called: it walks right up to the amethyst that rang (going back to its place would stop at the edge of it), or gives up after a while. */
+    private static final class CalledGoal extends Goal {
+        private final ChimeCrawler crawler;
+        private int left;
+
+        CalledGoal(ChimeCrawler crawler) {
+            this.crawler = crawler;
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            return crawler.called != null && !crawler.hushed();
+        }
+
+        @Override
+        public void start() {
+            left = reducedTickDelay(600);
+        }
+
+        @Override
+        public void tick() {
+            BlockPos at = crawler.called;
+            if (at == null) return;
+            if (--left <= 0 || crawler.isLeashed() || crawler.isPassenger() || crawler.distanceToSqr(at.getCenter()) < 2.5 * 2.5) crawler.called = null;
+            else if (left % 10 == 0 || crawler.getNavigation().isDone()) crawler.getNavigation().moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 1.3); // a path is short: on from where the last one ended
         }
 
         @Override

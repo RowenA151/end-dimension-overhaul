@@ -41,7 +41,7 @@ public final class MobUsesConfig {
         TUNED_WATCH = b.comment("Blocks within which a tuned Chime Crawler (one given an Amethyst Shard while it is hushed) rings when it sees a monster (0: none can be tuned).").defineInRange("tunedChimeWatch", 16, 0, 48);
         TUNED_GLOW = b.comment("Ticks the monsters it sees glow when it rings.").defineInRange("tunedChimeGlowTicks", 80, 0, 1200);
         TUNED_REST = b.comment("Ticks between two rings.").defineInRange("tunedChimeRest", 200, 20, 12000);
-        TUNED_CALL = b.comment("Blocks at which a tuned Chime Crawler hears amethyst you ring and comes to it.").defineInRange("tunedChimeCall", 32, 0, 64);
+        TUNED_CALL = b.comment("Blocks at which a tuned Chime Crawler hears amethyst a player rings and comes to it (0: it never comes).").defineInRange("tunedChimeCall", 32, 0, 64);
         TUNED_HOME = b.comment("Blocks round the place it was tuned, let off a lead or last called to that it keeps to.").defineInRange("tunedChimeHome", 10, 2, 64);
         SHADOW_BOTTLE = b.comment("Whether a Wyrm Shadow that swoops at somebody holding a Glass Bottle goes into it, as a Potion of Invisibility.").define("shadowBottling", true);
         SHADOW_GUARD = b.comment("Blocks within which the shadow of a tended Wyrm goes for a monster that hunts a player (0: tended Wyrms' shadows are like any other).").defineInRange("tendedShadowGuard", 24, 0, 64);

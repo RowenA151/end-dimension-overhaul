@@ -407,6 +407,31 @@ public class MobUsesGameTests {
         });
     }
 
+    @GameTest(template = "empty5", batch = "mobuses_call", timeoutTicks = 500)
+    public static void aTunedChimeCrawlerComesAllTheWayToRungAmethyst(GameTestHelper h) {
+        // a deck high over the other tests, longer than it strays from its place
+        for (int x = 0; x < 24; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 24, z), Blocks.STONE);
+        for (int x = 0; x <= 24; x += 8) force(h, x, true); // only the test's own chunk ticks by itself
+        BlockPos amethyst = new BlockPos(22, 25, 2);
+        h.setBlock(amethyst, Blocks.AMETHYST_BLOCK);
+        ChimeCrawler c = wild(h, ModUnder.CHIME_CRAWLER.get(), new Vec3(1.5, 25, 2.5));
+        c.tune();
+        io.github.rowena151.endoverhaul.under.AmethystHush.ring(h.getLevel(), h.absolutePos(amethyst));
+        h.succeedWhen(() -> {
+            h.assertTrue(c.distanceToSqr(h.absolutePos(amethyst).getCenter()) < 3 * 3, "it stopped short of the amethyst, at " + h.relativeVec(c.position()));
+            c.discard();
+            for (int x = 0; x < 24; x++) for (int z = 0; z < 5; z++) for (int y = 24; y < 26; y++) h.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+            for (int x = 0; x <= 24; x += 8) force(h, x, false);
+        });
+    }
+
+    private static void force(GameTestHelper h, int x, boolean on) {
+        for (int z = 0; z < 5; z += 4) {
+            var c = new net.minecraft.world.level.ChunkPos(h.absolutePos(new BlockPos(x, 0, z)));
+            h.getLevel().setChunkForced(c.x, c.z, on);
+        }
+    }
+
     @GameTest(template = "empty5", batch = "mobuses_chime")
     public static void aHushedChimeCrawlerGivenAShardIsTunedAndRingsAtMonsters(GameTestHelper h) {
         floor(h, Blocks.STONE);

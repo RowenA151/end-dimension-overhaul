@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.under;
 
+import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.Map;
@@ -48,16 +49,16 @@ public final class AmethystHush {
 
     public static void onHit(ProjectileImpactEvent e) {
         if (e.getRayTraceResult() instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK && e.getProjectile().level() instanceof ServerLevel level
-                && rings(level.getBlockState(hit.getBlockPos()))) ring(level, hit.getBlockPos(), false);
+                && rings(level.getBlockState(hit.getBlockPos()))) ring(level, hit.getBlockPos(), false, e.getProjectile().getOwner() instanceof net.minecraft.world.entity.player.Player);
     }
 
     /** Rings the amethyst at {@code pos}: returns the crawlers hushed, or -1 when the block (or trunk) is still dull. Public for tests. */
     public static int ring(ServerLevel level, BlockPos pos) {
-        return ring(level, pos, true);
+        return ring(level, pos, true, true);
     }
 
-    /** {@code knock}: whether dull amethyst answers with a knock (a rocket held against it hits it every tick). */
-    private static int ring(ServerLevel level, BlockPos pos, boolean knock) {
+    /** {@code knock}: whether dull amethyst answers with a knock (a rocket held against it hits it every tick). {@code calls}: whether tuned crawlers come (a player rang it, not a Skeleton's stray arrow). */
+    private static int ring(ServerLevel level, BlockPos pos, boolean knock, boolean calls) {
         BlockState s = level.getBlockState(pos);
         if (!rings(s)) return -1;
         Map<Long, Long> m = dull(level);
@@ -86,8 +87,10 @@ public final class AmethystHush {
         if (voice != null) CrystalChoir.ring(level, voice, pos);
         else level.playSound(null, pos, ModSounds.CRYSTAL_HUM.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
         level.sendParticles(ParticleTypes.NOTE, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 3, 0.4, 0.2, 0.4, 0.5);
-        int call = Math.max(range, io.github.rowena151.endoverhaul.config.MobUsesConfig.tunedCall()); // its own ear for it, or it would hear no farther than it strays
-        for (ChimeCrawler c : level.getEntitiesOfClass(ChimeCrawler.class, new AABB(pos).inflate(call), c -> c.isAlive() && c.isTuned() && c.distanceToSqr(pos.getCenter()) <= call * call + 1)) c.comeTo(pos);
+        if (calls) {
+            double call = MobUsesConfig.tunedCall(); // its own ear for it: the hush carries no farther than it strays
+            for (ChimeCrawler c : level.getEntitiesOfClass(ChimeCrawler.class, new AABB(pos).inflate(call), c -> c.isAlive() && c.isTuned() && c.distanceToSqr(pos.getCenter()) <= call * call)) c.comeTo(pos);
+        }
         int n = 0;
         double r2 = (double) range * range + 1;
         for (ChimeCrawler c : level.getEntitiesOfClass(ChimeCrawler.class, new AABB(pos).inflate(range), c -> c.isAlive() && !c.isTuned() && c.distanceToSqr(pos.getCenter()) <= r2)) {
