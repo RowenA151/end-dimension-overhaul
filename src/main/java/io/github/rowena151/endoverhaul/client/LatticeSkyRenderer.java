@@ -12,6 +12,7 @@ import io.github.rowena151.endoverhaul.lattice.LatticeSky;
 import io.github.rowena151.endoverhaul.sky.ConstellationShape;
 import net.minecraft.network.chat.Component;
 import io.github.rowena151.endoverhaul.registry.ModLattice;
+import io.github.rowena151.endoverhaul.travel.LatticeRoad;
 import io.github.rowena151.endoverhaul.travel.LatticeView;
 import java.util.ArrayList;
 import java.util.List;
@@ -252,11 +253,13 @@ public final class LatticeSkyRenderer {
             }
             int wellCount = dirs.size();
             dirs.addAll(starDirs);
-            int k = LatticeGlimpse.aimed(dirs, LatticeGlimpse.look(mc.player.getYRot(), mc.player.getXRot()), v.look().cone());
+            boolean[] open = new boolean[dirs.size()];
+            for (int i = 0; i < open.length; i++) open[i] = i < wellCount || starAt.get(i - wellCount)[2] == LatticeRoad.OPEN;
+            int k = LatticeGlimpse.aimed(dirs, open, LatticeGlimpse.look(mc.player.getYRot(), mc.player.getXRot()), v.look().cone());
             if (k >= wellCount) star = k - wellCount;
             else if (k >= 0) picked = idx.get(k);
         }
-        for (int i = 0; i < starDirs.size(); i++) fixedStar(b, pose, starDirs.get(i), v.starLook().size(), starAt.get(i)[2] == 1, i == star, time + i * 37);
+        for (int i = 0; i < starDirs.size(); i++) fixedStar(b, pose, starDirs.get(i), v.starLook().size(), starAt.get(i)[2] == LatticeRoad.OPEN, i == star, time + i * 37);
         for (int f = 0; f < figs.size(); f++) {
             LatticeSky.Constellation c = figs.get(f);
             boolean on = f == picked;

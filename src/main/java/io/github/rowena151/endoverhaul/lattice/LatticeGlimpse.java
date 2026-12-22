@@ -72,6 +72,22 @@ public final class LatticeGlimpse {
     }
 
     /**
+     * As {@link #aimed}, where only the {@code open} ones can be come out at: one of those in the cone always wins over
+     * a closed one, which is picked only when alone there (to say why it is closed).
+     */
+    public static int aimed(List<LatticeSky.Dir> dirs, boolean[] open, LatticeSky.Dir look, double coneDegrees) {
+        List<LatticeSky.Dir> can = new ArrayList<>();
+        List<Integer> at = new ArrayList<>();
+        for (int i = 0; i < dirs.size(); i++)
+            if (open[i]) {
+                can.add(dirs.get(i));
+                at.add(i);
+            }
+        int k = aimed(can, look, coneDegrees);
+        return k >= 0 ? at.get(k) : aimed(dirs, look, coneDegrees);
+    }
+
+    /**
      * Whether a passing well's figure at {@code well} stands clear of the bound figure (centre {@code bound}, radius
      * {@code boundRadius} degrees) by more than {@code cone} degrees: only such a well can be picked, so a traveller who
      * simply watches where they are bound never turns aside by accident.

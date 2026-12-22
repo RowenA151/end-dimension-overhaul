@@ -175,7 +175,9 @@ public final class LatticeTravel {
         io.github.rowena151.endoverhaul.first.WellSink.rest(p); // not straight back into the well they came up beside
         // A First-sight trip crouched out of goes back where it began (the Overworld too); friends land in a ring.
         if (home && io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.home(p)) return;
-        land = io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.landing(p, end, land);
+        // At a Fixed Star all come out on the one spot: a step off its narrow ring is the land far below.
+        if (io.github.rowena151.endoverhaul.skylayer.KnownStars.landingOf(p.server, x, z) == null)
+            land = io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.landing(p, end, land);
         p.changeDimension(new DimensionTransition(end, Vec3.atBottomCenterOf(land), Vec3.ZERO, p.getYRot(), 0, entity -> entity.setPortalCooldown()));
         io.github.rowena151.endoverhaul.firstsight.FirstSightTrip.arrived(p);
     }

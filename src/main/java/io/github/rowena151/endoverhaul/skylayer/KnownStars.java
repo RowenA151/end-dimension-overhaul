@@ -49,6 +49,15 @@ public record KnownStars(List<Long> stars) {
         return p.getData(ModLattice.KNOWN_STARS);
     }
 
+    /** The Halo whose Fixed Star a trip bound for End (x, z) is bound for (that column is its landing), or null. */
+    @org.jetbrains.annotations.Nullable
+    public static SkyLayout.Halo landingOf(MinecraftServer server, int x, int z) {
+        var h = SkyLayout.haloAt(EndLattice.get(server), SkyConfig.layout(), x, z, 0);
+        if (h == null) return null;
+        int[] l = SkyLayout.haloLanding(h);
+        return l[0] == x && l[2] == z ? h : null;
+    }
+
     /** Where a trip to the star at End (x, z) comes out: the Halo's ring landing if it is a generated star, else beside it. */
     public static int[] landing(MinecraftServer server, int x, int z) {
         var h = SkyLayout.haloAt(EndLattice.get(server), SkyConfig.layout(), x, z, 0);

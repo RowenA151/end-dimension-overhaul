@@ -101,4 +101,15 @@ class LatticeSkyTest {
             }
         }
     }
+
+    @Test
+    void aClosedStarNeverTakesTheGazeFromAWell() {
+        var well = LatticeSky.dir(0, Math.toRadians(20));
+        var star = LatticeSky.dir(0, Math.toRadians(24));
+        var gaze = LatticeSky.dir(0, Math.toRadians(23));
+        var both = List.of(well, star);
+        assertEquals(0, LatticeGlimpse.aimed(both, new boolean[] {true, false}, gaze, 6));
+        assertEquals(1, LatticeGlimpse.aimed(both, new boolean[] {true, true}, gaze, 6));
+        assertEquals(1, LatticeGlimpse.aimed(both, new boolean[] {true, false}, LatticeSky.dir(0, Math.toRadians(29)), 6));
+    }
 }

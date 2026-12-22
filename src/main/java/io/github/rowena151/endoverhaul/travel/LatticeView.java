@@ -10,7 +10,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 /**
  * What a traveller's sky needs: their virtual position, the gate they came in by, the gate they are aimed at, the
  * gates in sight (End x, z pairs) and the sky's config numbers. Plain data; the client draws it
- * (client.LatticeSkyRenderer). {@code stars}: the Fixed Stars, three ints each (End x, z, 1 if the traveller may come out there). Sent when it changes.
+ * (client.LatticeSkyRenderer). {@code stars}: the Fixed Stars, three ints each (End x, z, a LatticeRoad state: whether the traveller may come out there). Sent when it changes.
  */
 public record LatticeView(double x, double z, int entryX, int entryZ, boolean hasAim, int aimX, int aimZ, int[] gates, LatticeSky.Params sky,
         int[] wells, byte[] signs, String place, boolean toWell, boolean canDivert, LatticeSky.WellLook look, int aimLinks, int[] stars, LatticeSky.StarLook starLook)
