@@ -155,7 +155,7 @@ public final class LanternHollowGameTests {
         for (int x = 0; x < 5; x++)
             for (int z = 0; z < 5; z++)
                 for (int y = 0; y <= 24; y++)
-                    if (y == 0 || y == 24 || x == 0 || x == 4 || z == 0 || z == 4) h.setBlock(new BlockPos(x, y, z), Blocks.GLASS);
+                    h.setBlock(new BlockPos(x, y, z), y == 0 || y == 24 || x == 0 || x == 4 || z == 0 || z == 4 ? Blocks.GLASS : Blocks.AIR); // air too: a test this small has a barrier ceiling at 5, a false floor
         ChorusMoth m = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(2.5, 20, 2.5));
         h.runAfterDelay(400, () -> {
             double y = h.relativeVec(m.position()).y;
@@ -163,6 +163,29 @@ public final class LanternHollowGameTests {
             for (int x = 0; x < 5; x++)
                 for (int z = 0; z < 5; z++)
                     for (int yy = 0; yy <= 24; yy++) h.setBlock(new BlockPos(x, yy, z), Blocks.AIR);
+            m.discard();
+            h.succeed();
+        });
+    }
+
+    /** A rod it can see but not fly to, behind a wall, does not keep it pressed against that wall. */
+    @GameTest(template = "empty5", timeoutTicks = 500)
+    public static void aMothDoesNotPressAgainstAWallForAPerch(GameTestHelper h) {
+        for (int x = 0; x < 4; x++)
+            for (int z = 0; z < 5; z++)
+                for (int y = 0; y <= 24; y++)
+                    h.setBlock(new BlockPos(x, y, z), y == 0 || y == 24 || x == 0 || x == 3 || z == 0 || z == 4 ? Blocks.GLASS : Blocks.AIR); // air too: a test this small has a barrier ceiling at 5, a false floor
+        for (int y = 12; y <= 22; y += 5) h.setBlock(new BlockPos(4, y, 2), Blocks.END_ROD);
+        ChorusMoth m = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(2, 20, 2.5));
+        int[] high = {0};
+        h.onEachTick(() -> {
+            if (h.getTick() > 250 && h.relativeVec(m.position()).y > 15) high[0]++;
+        });
+        h.runAfterDelay(400, () -> {
+            h.assertTrue(m.isAlive() && high[0] == 0, "it hung by the rods behind the glass for " + high[0] + " ticks");
+            for (int x = 0; x < 5; x++)
+                for (int z = 0; z < 5; z++)
+                    for (int y = 0; y <= 24; y++) h.setBlock(new BlockPos(x, y, z), Blocks.AIR);
             m.discard();
             h.succeed();
         });
