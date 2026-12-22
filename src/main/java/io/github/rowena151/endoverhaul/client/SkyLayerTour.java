@@ -352,7 +352,8 @@ final class SkyLayerTour {
             });
         }
         // Down: let go from high over an undertow with no Elytra, caught, carried, and let down.
-        sink.add("skyx-migrate-fall-go", List.of("gamemode survival @s", "item replace entity @s armor.chest with minecraft:air", "effect clear @s", "advancement grant @s only minecraft:end/kill_dragon"), 200, () -> {
+        sink.add("skyx-migrate-fall-go", List.of("gamemode survival @s", "item replace entity @s armor.chest with minecraft:air", "effect clear @s", "advancement grant @s only minecraft:end/kill_dragon",
+                "difficulty peaceful"), 200, () -> {
             clearShown();
             findRoad(MigrationMap.Kind.UNDERTOW);
             roadAt = 0.85; // a little before its shoal
@@ -366,7 +367,7 @@ final class SkyLayerTour {
             herd(MigrationMap.Kind.UNDERTOW);
         });
         for (int i = 1; i <= 7; i++) {
-            boolean last = i == 7;
+            boolean last = i == 7, jump = i == 5 || i == 6; // on the shoal: jumping must not sweep them off
             sink.add("skyx-migrate-fall-" + i, List.of(), 60, () -> {
                 MigrationRoute.Near at = road.near(player().getX(), player().getY(), player().getZ());
                 double[] h = road.heading(at.along());
@@ -376,11 +377,12 @@ final class SkyLayerTour {
                     var me = Minecraft.getInstance().player;
                     me.setYRot((float) Math.toDegrees(Math.atan2(-h[0], h[2])));
                     me.setXRot(5);
-                    Minecraft.getInstance().options.keyShift.setDown(!last && (at.along() > 0.96 || at.along() < 0.2));
+                    Minecraft.getInstance().options.keyJump.setDown(jump);
+                    Minecraft.getInstance().options.keyShift.setDown(!last && !jump && (at.along() > 0.96 || at.along() < 0.2));
                 });
             });
         }
-        sink.add("skyx-migrate-end", List.of("gamemode spectator @s"), 5, SkyLayerTour::clearShown);
+        sink.add("skyx-migrate-end", List.of("gamemode spectator @s", "difficulty normal"), 5, SkyLayerTour::clearShown);
     }
 
     private static io.github.rowena151.endoverhaul.lith.LithLanes.Lane wanderer;

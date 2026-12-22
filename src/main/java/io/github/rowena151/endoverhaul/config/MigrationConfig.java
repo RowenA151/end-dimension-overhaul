@@ -43,8 +43,8 @@ public final class MigrationConfig {
             CLIMB = new Lane(new int[] {1, 9, 13, 8}, 0.3, 0.06, 1.0), UNDERTOW = new Lane(new int[] {1, 12, 18, 9}, 0.2, 0.25, 0.5);
     private static final MigrationMap.Params D = MigrationMap.Params.DEFAULT;
     private static ModConfigSpec.BooleanValue ON;
-    private static ModConfigSpec.IntValue CELL, HEIGHT, BEND, DIP, ROUND_CELL, ROUND_MIN, ROUND_MAX, CLIMBS, CLIMB_WIDE, UNDER_CELL, UNDER_MIN, UNDER_MAX, DEEP_TOP, WAKE, VIEW, PUFFS, SPAWN_MIN, SPAWN_MAX, REGROUP, AWARD;
-    private static ModConfigSpec.DoubleValue ROUND_CHANCE, UNDER_CHANCE, EASE, LIFT, PULL, STEEP, ACROSS, BLOWS, SHOWN;
+    private static ModConfigSpec.IntValue CELL, HEIGHT, BEND, DIP, ROUND_CELL, ROUND_MIN, ROUND_MAX, CLIMBS, CLIMB_WIDE, UNDER_CELL, UNDER_MIN, UNDER_MAX, UNDER_LOW, UNDER_HIGH, UNDER_HANG, DEEP_TOP, WAKE, VIEW, PUFFS, SPAWN_MIN, SPAWN_MAX, REGROUP, AWARD;
+    private static ModConfigSpec.DoubleValue ROUND_CHANCE, UNDER_CHANCE, EASE, CATCH, CATCH_PUSH, UNDER_PULL, LIFT, PULL, STEEP, ACROSS, BLOWS, SHOWN;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("Migration routes of the skyfish (docs/22), fixed by the world's seed: the Skyrays' flyways, long one-way lines across the whole sky,",
@@ -65,6 +65,12 @@ public final class MigrationConfig {
         UNDER_CHANCE = b.comment("Chance that such a square with an open shoal in it has an undertow (0: none).").defineInRange("undertowChance", D.undertowChance(), 0.0, 1.0);
         UNDER_MIN = b.comment("Smallest radius of an undertow.").defineInRange("undertowRadiusMin", D.undertowMin(), 40, 160);
         UNDER_MAX = b.comment("Largest radius of an undertow.").defineInRange("undertowRadiusMax", D.undertowMax(), 40, 160);
+        UNDER_LOW = b.comment("Height (y) at which an undertow runs away from its shoal.").defineInRange("undertowLow", D.undertowLow(), -52, 0);
+        UNDER_HIGH = b.comment("Highest an undertow may rise to pass over a shoal.").defineInRange("undertowHigh", D.undertowHigh(), 0, 100);
+        UNDER_HANG = b.comment("Blocks an undertow keeps clear under a shoal, for the vines and drips there.").defineInRange("undertowUnderShoals", 8, 0, 32);
+        CATCH = b.comment("The fall (blocks a tick) from which an undertow takes hold of a player; a jump lands at about 0.45. The player's own config file.").defineInRange("catchFall", 0.65, 0.0, 4.0);
+        CATCH_PUSH = b.comment("Share of a hard fall an undertow stops each tick. The player's own config file.").defineInRange("catchPush", 0.35, 0.0, 1.0);
+        UNDER_PULL = b.comment("How strongly an undertow draws a player to its middle. The player's own config file.").defineInRange("undertowPull", 0.08, 0.0, 0.5);
         DEEP_TOP = b.comment("Players under this height (y) see the undertows and meet their Gloamfish.").defineInRange("deepBelow", 40, -56, 256);
         WAKE = b.comment("Blocks under an undertow's middle within which a falling player is let down gently. The player's own config file; the server's spares the fall.").defineInRange("wakeDepth", 26, 0, 96);
         EASE = b.comment("The fall (blocks a tick) a player is slowed to there, and among Gloamfish. The player's own config file.").defineInRange("easedFall", 0.22, 0.05, 4.0);
@@ -129,10 +135,14 @@ public final class MigrationConfig {
         int lo = safe(ROUND_MIN, D.roundMin()), under = safe(UNDER_MIN, D.undertowMin());
         return new MigrationMap.Params(safe(CELL, D.flywayCell()), Math.min(top - 16, safe(HEIGHT, D.flywayY())), safe(BEND, D.flywayBend()), safe(DIP, D.flywayDip()), safe(ROUND_CELL, D.roundCell()),
                 safeD(ROUND_CHANCE, D.roundChance()), lo, Math.max(lo, safe(ROUND_MAX, D.roundMax())), safe(CLIMBS, D.climbs()), safe(CLIMB_WIDE, D.climbWide()),
-                safe(UNDER_CELL, D.undertowCell()), safeD(UNDER_CHANCE, D.undertowChance()), under, Math.max(under, safe(UNDER_MAX, D.undertowMax())), SkyConfig.biomeBottom(), top, SkySpawnConfig.perchClear());
+                safe(UNDER_CELL, D.undertowCell()), safeD(UNDER_CHANCE, D.undertowChance()), under, Math.max(under, safe(UNDER_MAX, D.undertowMax())), safe(UNDER_LOW, D.undertowLow()), safe(UNDER_HIGH, D.undertowHigh()), SkyConfig.biomeBottom(), top, SkySpawnConfig.perchClear());
     }
 
     public static int deepBelow() { return safe(DEEP_TOP, 40); }
+    public static int undertowUnderShoals() { return safe(UNDER_HANG, 8); }
+    public static double catchFall() { return safeD(CATCH, 0.65); }
+    public static double catchPush() { return safeD(CATCH_PUSH, 0.35); }
+    public static double undertowPull() { return safeD(UNDER_PULL, 0.08); }
     public static int wakeDepth() { return safe(WAKE, 26); }
     public static double easedFall() { return safeD(EASE, 0.22); }
     public static int puffRange() { return safe(PUFFS, 22); }

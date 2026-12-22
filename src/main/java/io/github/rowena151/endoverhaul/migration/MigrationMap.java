@@ -47,14 +47,14 @@ public final class MigrationMap {
 
     /** The numbers routes are made from (config {@code migration}). {@code top}: the highest a fish may go; {@code climbs}: most to one leg of a flyway. */
     public record Params(int flywayCell, int flywayY, int flywayBend, int flywayDip, int roundCell, double roundChance, int roundMin, int roundMax, int climbs, int climbWide,
-            int undertowCell, double undertowChance, int undertowMin, int undertowMax, int bottom, int top, int perchClear) {
-        public static final Params DEFAULT = new Params(3072, 398, 140, 44, 640, 0.75, 55, 95, 4, 240, 384, 0.8, 50, 85, 304, 436, 48);
+            int undertowCell, double undertowChance, int undertowMin, int undertowMax, int undertowLow, int undertowHigh, int bottom, int top, int perchClear) {
+        public static final Params DEFAULT = new Params(3072, 398, 140, 44, 640, 0.75, 55, 95, 4, 240, 384, 0.8, 50, 85, -42, 24, 304, 436, 48);
     }
 
     /** Climbs a flyway's leg has room for in a {@link Key}. */
     public static final int SLOTS = 16;
-    /** The deep void's lowest and highest: over the tear sea, and as high as a loop comes over a shoal. */
-    static final int DEEP_BOTTOM = -56, DEEP_TOP = 24, LOW = -42;
+    /** The deep void's lowest: the tear sea. */
+    static final int DEEP_BOTTOM = -56;
 
     /** How far aside of its line a route may be bent round what is in the way. */
     static final int REACH = 60, ROUND_REACH = 30, DEEP_REACH = 40;
@@ -295,27 +295,29 @@ public final class MigrationMap {
         DeepAir air = deep.apply(DEEP_BOTTOM);
         var s = air.landing(i, j, p.undertowCell(), 24);
         if (s == null) return null;
-        RouteFinder f = new RouteFinder(air, DEEP_BOTTOM, DEEP_TOP, DEEP_REACH);
+        RouteFinder f = new RouteFinder(air, DEEP_BOTTOM, p.undertowHigh(), DEEP_REACH);
         double ground = Double.isNaN(air.top(s.x(), s.z())) ? s.top() : air.top(s.x(), s.z()), high = ground + 9;
         while (high < ground + 20 && !f.open(s.x(), high, s.z())) high++;
         if (!f.open(s.x(), high, s.z())) return null;
-        double top = high, turn = unit(i, j, UNDER + 1) * Math.PI * 2;
+        double top = high, low = p.undertowLow(), turn = unit(i, j, UNDER + 1) * Math.PI * 2;
         int way = unit(i, j, UNDER + 2) < 0.5 ? 1 : -1;
         double[][] best = null;
         double lowest = Double.MAX_VALUE;
         for (int k = 0; k < 6; k++) {
-            // The shoal lies on the loop's rim. Of the ways round the loop may lie, the one with the least rock to climb over.
+            // The shoal lies on the loop's rim. Of the ways round the loop may lie, the one with the least rock to climb over;
+            // the first that has next to none will do.
             double a0 = turn + k * Math.PI / 3, r = p.undertowMin() + unit(i, j, UNDER + 3 + k) * (p.undertowMax() - p.undertowMin());
             double mx = s.x() - Math.cos(a0) * r, mz = s.z() - Math.sin(a0) * r;
             double[][] line = f.thread(RouteFinder.sample(u -> {
                 double a = a0 + way * u * Math.PI * 2, up = (1 + Math.cos(u * Math.PI * 2)) / 2;
-                return new double[] {mx + Math.cos(a) * r, LOW + (top - LOW) * up, mz + Math.sin(a) * r};
+                return new double[] {mx + Math.cos(a) * r, low + (top - low) * up, mz + Math.sin(a) * r};
             }, 128), true);
             if (line == null) continue;
             double mean = java.util.Arrays.stream(line).mapToDouble(at -> at[1]).average().orElse(0);
             if (mean >= lowest) continue;
             lowest = mean;
             best = java.util.Arrays.copyOf(line, line.length - 1);
+            if (mean < (low + top) / 2 + 3) break;
         }
         return best;
     }

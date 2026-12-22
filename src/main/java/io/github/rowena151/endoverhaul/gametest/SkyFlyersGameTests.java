@@ -368,6 +368,26 @@ public class SkyFlyersGameTests {
         h.succeed();
     }
 
+    /** On a shoal an undertow passes over, a jump or a step down is the player's own; a real fall is caught and held till they land. */
+    @GameTest(template = "empty5")
+    public static void anUndertowLeavesAJumperAlone(GameTestHelper h) {
+        for (double down : new double[] {0, 1, 1.5}) {
+            double y = 0;
+            for (double v = 0.42; y > -down || v > 0; v = (v - 0.08) * 0.98) {
+                h.assertTrue(!Slipstream.caught(false, new Vec3(0, v, 0)), "a jump that lands " + down + " lower is taken at " + v);
+                y += v;
+            }
+        }
+        double y = 0, v = 0;
+        while (!Slipstream.caught(false, new Vec3(0, v, 0))) {
+            v = (v - 0.08) * 0.98;
+            y += v;
+            h.assertTrue(y > -8, "a fall of " + -y + " blocks is not caught");
+        }
+        h.assertTrue(Slipstream.caught(true, Vec3.ZERO), "once caught they are let slip");
+        h.succeed();
+    }
+
     /** LivingEntity.travel's elytra flight (1.21.1), with gravity 0.08. */
     private static Vec3 glide(Vec3 v, Vec3 look) {
         double pitch = -Math.asin(look.y), flat = look.horizontalDistance(), speed = v.horizontalDistance(), c = Math.cos(pitch);

@@ -13,8 +13,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import javax.annotation.Nullable;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
@@ -71,7 +71,7 @@ public final class Migrations {
     private static final class World {
         final MigrationMap map;
         final Map<MigrationMap.Key, Optional<MigrationRoute>> routes = new ConcurrentHashMap<>();
-        final Map<Area, CompletableFuture<List<Stretch>>> areas = new HashMap<>();
+        final Map<Area, List<Stretch>> areas = new HashMap<>();
         final java.util.Set<MigrationMap.Key> asked = ConcurrentHashMap.newKeySet();
         final Map<Slot, List<Skyfish>> out = new HashMap<>();
         final Map<Slot, Long> gone = new HashMap<>();
@@ -106,18 +106,26 @@ public final class Migrations {
             });
         }
 
-        CompletableFuture<List<Stretch>> area(Area a) {
+        /** The stretches of {@code a}; those not worked out yet turn up in it one by one, the nearest first. */
+        List<Stretch> area(Area a) {
             if (areas.size() > 256) areas.clear();
-            return areas.computeIfAbsent(a, key -> CompletableFuture.supplyAsync(() -> {
-                List<Stretch> all = new ArrayList<>();
-                int range = MigrationConfig.view() + AREA;
-                double x = (a.i() + 0.5) * AREA, z = (a.j() + 0.5) * AREA;
-                for (MigrationMap.Key k : a.deep() ? map.nearDeep(x, z, range) : map.near(x, z, range)) route(k).ifPresent(r -> all.add(new Stretch(k, r)));
-                return List.copyOf(all);
-            }, Util.backgroundExecutor()).exceptionally(e -> {
-                EndOverhaul.LOGGER.error("No migration routes in {}", a, e);
-                return List.of();
-            }));
+            return areas.computeIfAbsent(a, key -> {
+                List<Stretch> all = new CopyOnWriteArrayList<>();
+                Util.backgroundExecutor().execute(() -> {
+                    try {
+                        int range = MigrationConfig.view() + AREA;
+                        double x = (a.i() + 0.5) * AREA, z = (a.j() + 0.5) * AREA;
+                        List<MigrationMap.Key> keys = new ArrayList<>(a.deep() ? map.nearDeep(x, z, range) : map.near(x, z, range));
+                        Map<MigrationMap.Key, Double> off = new HashMap<>();
+                        for (MigrationMap.Key k : keys) off.put(k, map.rough(k, x, z));
+                        keys.sort(java.util.Comparator.comparing(off::get));
+                        for (MigrationMap.Key k : keys) route(k).ifPresent(r -> all.add(new Stretch(k, r)));
+                    } catch (RuntimeException e) {
+                        EndOverhaul.LOGGER.error("No migration routes in {}", a, e);
+                    }
+                });
+                return all;
+            });
         }
     }
 
@@ -135,7 +143,7 @@ public final class Migrations {
 
     /** The stretches round (x, z), in the sky or in the deep void, that are worked out; asks for those that are not. */
     public static List<Stretch> round(ServerLevel end, double x, double z, boolean deep) {
-        return world(end).area(new Area((int) Math.floor(x / AREA), (int) Math.floor(z / AREA), deep)).getNow(List.of());
+        return world(end).area(new Area((int) Math.floor(x / AREA), (int) Math.floor(z / AREA), deep));
     }
 
     /** Whether height {@code y} is where the undertows matter. */
@@ -191,12 +199,13 @@ public final class Migrations {
         boolean spawn = end.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING);
         if (world != null) sweep(world, end.getGameTime());
         for (ServerPlayer p : List.copyOf(server.getPlayerList().getPlayers())) {
-            boolean deep = deep(p.getY()), in = p.level() == end && (deep || sky(p.getY()));
-            List<Stretch> near = in ? round(end, p.getX(), p.getZ(), deep) : List.of();
-            if (in) {
+            // Over the deep void, wherever they stand, its undertows are made ready and shown: a fall down there takes two seconds.
+            boolean here = p.level() == end, sky = sky(p.getY()), in = here && (sky || deep(p.getY()));
+            List<Stretch> near = here ? round(end, p.getX(), p.getZ(), !sky) : List.of();
+            if (here) {
                 // Where they will be in five seconds, so a fast glider finds the next stretch ready.
                 Vec3 v = p.getKnownMovement().scale(100);
-                round(end, p.getX() + v.x, p.getZ() + v.z, deep);
+                round(end, p.getX() + v.x, p.getZ() + v.z, !sky);
             }
             show(p, near);
             if (!in || p.isSpectator()) continue;
@@ -349,11 +358,11 @@ public final class Migrations {
 
     private static final Map<UUID, List<MigrationMap.Key>> SENT = new HashMap<>();
 
-    /** Sends {@code p} the routes in sight when one it lacks comes into it, and none once it is out of the sky and the deep void. */
+    /** Sends {@code p} the routes in sight when one it lacks comes into it, and none once it has left the End. The sky's and the deep void's are never mixed. */
     private static void show(ServerPlayer p, List<Stretch> near) {
         if (p.connection == null || !p.connection.hasChannel(View.TYPE)) return;
         List<MigrationMap.Key> has = SENT.getOrDefault(p.getUUID(), List.of());
-        if (p.level().dimension() != Level.END || !deep(p.getY()) && !sky(p.getY())) {
+        if (p.level().dimension() != Level.END) {
             if (has.isEmpty()) return;
             SENT.remove(p.getUUID());
             PacketDistributor.sendToPlayer(p, View.EMPTY);
@@ -361,8 +370,9 @@ public final class Migrations {
         }
         // Some way past where it is drawn, so it is there when it is wanted.
         List<Stretch> seen = near.stream().filter(s -> s.route().near(p.getX(), p.getY(), p.getZ()).distance() < MigrationConfig.view() + 64).toList();
-        if (has.containsAll(seen.stream().map(Stretch::key).toList())) return;
-        SENT.put(p.getUUID(), seen.stream().map(Stretch::key).toList());
+        List<MigrationMap.Key> keys = seen.stream().map(Stretch::key).toList();
+        if (keys.isEmpty() ? has.isEmpty() : has.containsAll(keys) && has.get(0).kind().deep() == keys.get(0).kind().deep()) return;
+        SENT.put(p.getUUID(), keys);
         PacketDistributor.sendToPlayer(p, new View(seen.stream().map(s -> new Shown(s.key().kind(), s.route())).toList()));
     }
 }

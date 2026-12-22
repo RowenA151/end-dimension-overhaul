@@ -200,7 +200,7 @@ veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder
   in ranks, commonest at the High Roost and the Wyrm Cradle.
 - **Gloamfish**: the low one. Small, near-black, with a pale lamp on a stalk; only in the deep void, only along its undertows. Glow Ink Sac, sometimes.
 - **What a school is for** (`Slipstream`): glide with three or more within 9 blocks and Skyrays push you on, Moonfish lift you,
-  Skylances push you on while you look up. Three Gloamfish slow any fall, gliding or not.
+  Skylances push you on while you look up. Three Gloamfish slow a fall in the deep void, gliding or not.
   The school closes in round a glider inside its patch.
 - **Migration** (`migration/`, config `migration`, Rowen 2026-12-22: "long distance migration patterns baked into the map so the
   player can use those (for the rays) the fish can have shorter ones"). Routes come from the seed alone (`MigrationMap`), planned
@@ -213,7 +213,7 @@ veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder
     islet and its head on the flyway, running the same way there. The way onto a flyway without rockets.
   - *Undertows* (Gloamfish): in most `undertowCell` 384 squares with an open shoal, a loop of 240 to 560 blocks at about y -42 that comes
     up over one shoal (`DeepAir`: the deep layer's own maths, no island overhead, clear of Tearspouts and the Hanging Waters). It
-    catches whoever is in the air, at any speed, and bears them round; sneak and it lets go, and for `wakeDepth` 26 blocks under it they fall gently, unhurt.
+    catches whoever falls into it (from `catchFall` 0.65 a tick, so a jump on the shoal is left alone) and bears them round until they land; sneak and it lets go, and for `wakeDepth` 26 blocks under it they fall gently, unhurt.
   - *Schools*: where each is comes from the world's clock, so they travel unseen; `Migrations` brings one into the world 48 to
     128 blocks from a player and lets it go at the ticking world's edge. Nothing is saved. They fall in beside a glider going their way.
   - *The current*: within `currentRadius` a glider looking along it is pushed on (1.0 b/t on a flyway, about 20 blocks a

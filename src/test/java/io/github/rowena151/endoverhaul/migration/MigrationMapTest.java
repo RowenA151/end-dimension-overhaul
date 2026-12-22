@@ -19,7 +19,7 @@ class MigrationMapTest {
     private static final long[] SEEDS = {1, 20261214L, -77};
 
     private static MigrationMap map(long seed) {
-        return new MigrationMap(new ClusterLattice(seed, LatticeSettings.DEFAULT), SKY, P, bottom -> new DeepAir(deep(seed), (x, z) -> false, bottom));
+        return new MigrationMap(new ClusterLattice(seed, LatticeSettings.DEFAULT), SKY, P, bottom -> new DeepAir(deep(seed), (x, z) -> false, bottom, 8));
     }
 
     /** A deep layer all over an End with no islands. */

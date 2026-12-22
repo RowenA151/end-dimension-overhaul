@@ -40,8 +40,10 @@ public final class Slipstream {
                 p.resetFallDistance();
                 return;
             }
-        if (Migrations.deep(p.getY()) && falling(p)) {
-            Vec3 v = undertow(p, p.getDeltaMovement());
+        if (!Migrations.deep(p.getY()) || !falling(p)) held = false;
+        else {
+            Vec3 v = caught(held, p.getDeltaMovement()) ? undertow(p, p.getDeltaMovement()) : null;
+            held = v != null;
             if (v == null && eased(p)) v = ease(p.getDeltaMovement());
             if (v != null) p.setDeltaMovement(v);
             return;
@@ -59,6 +61,14 @@ public final class Slipstream {
     }
 
     // ---- the deep void ----
+
+    /** On the client: whether an undertow has hold of its own player. */
+    private static boolean held;
+
+    /** Whether an undertow has hold of a falling body: it takes a real fall, not a jump or a step down on a shoal it passes over, and keeps hold until they land. */
+    public static boolean caught(boolean held, Vec3 v) {
+        return held || v.y < -MigrationConfig.catchFall();
+    }
 
     /** Whether {@code p} is in the air with nothing to hold them: not gliding, flying, swimming or climbing. */
     static boolean falling(Player p) {
@@ -88,9 +98,9 @@ public final class Slipstream {
 
     /** A falling body's velocity after a tick in an undertow running {@code way}, its middle {@code to} from them: caught, and borne along. */
     public static Vec3 swept(Vec3 v, Vec3 way, Vec3 to, MigrationConfig.Lane lane) {
-        double k = v.y < -0.6 ? Math.max(0.35, lane.push()) : lane.push();
+        double k = v.y < -MigrationConfig.catchFall() ? Math.max(MigrationConfig.catchPush(), lane.push()) : lane.push();
         // the last term makes good what gravity takes each tick, so they ride its middle, not its underside
-        Vec3 want = way.scale(lane.pushMax()).add(to.scale(0.08)).add(0, k <= 0 ? 0 : 0.08 * (1 - k) / k, 0);
+        Vec3 want = way.scale(lane.pushMax()).add(to.scale(MigrationConfig.undertowPull())).add(0, k <= 0 ? 0 : 0.08 * (1 - k) / k, 0);
         return v.lerp(want, k);
     }
 

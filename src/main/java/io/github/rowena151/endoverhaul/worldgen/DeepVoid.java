@@ -24,6 +24,6 @@ public final class DeepVoid {
             public boolean at(int x, int y, int z) {
                 return HangingWatersSource.held(l, x, y, z);
             }
-        }, bottom);
+        }, bottom, io.github.rowena151.endoverhaul.config.MigrationConfig.undertowUnderShoals());
     }
 }

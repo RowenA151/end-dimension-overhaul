@@ -9,9 +9,6 @@ import javax.annotation.Nullable;
  * else {@link Other} names. Pure maths; not thread safe (a new one for each route).
  */
 public final class DeepAir implements RouteFinder.Filled {
-    /** Blocks kept clear under a shoal: its drips, vines and End Rods. */
-    private static final double HANG = 8;
-
     /** What else fills the deep void; the world's is worldgen/DeepVoid. */
     public interface Other {
         /** Whether an island stands over (x, z): no route goes there. */
@@ -25,11 +22,15 @@ public final class DeepAir implements RouteFinder.Filled {
 
     public final DeepLayer layer;
     private final Other other;
-    private final int bottom;
+    private final int bottom, hang;
     private final DeepLayer.Column col = new DeepLayer.Column();
 
-    /** @param bottom the lowest height a route may use, as its {@link RouteFinder} has it */
-    public DeepAir(DeepLayer layer, Other other, int bottom) {
+    /**
+     * @param bottom the lowest height a route may use, as its {@link RouteFinder} has it
+     * @param hang blocks kept clear under a shoal: its drips, vines and End Rods
+     */
+    public DeepAir(DeepLayer layer, Other other, int bottom, int hang) {
+        this.hang = hang;
         this.layer = layer;
         this.other = other;
         this.bottom = bottom;
@@ -57,7 +58,7 @@ public final class DeepAir implements RouteFinder.Filled {
     }
 
     private boolean rock(int y) {
-        for (int i = 0; i < col.n; i++) if (y >= col.lo[i] - HANG && y <= col.hi[i]) return true;
+        for (int i = 0; i < col.n; i++) if (y >= col.lo[i] - hang && y <= col.hi[i]) return true;
         return col.stack != null && layer.density(col, y) > 0;
     }
 
