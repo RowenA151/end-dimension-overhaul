@@ -10,13 +10,15 @@ Creatures are aware of each other (2026-12-22, `alive/`, config `mobLife`). Whic
 
 - **Hearing.** A block broken, a door, a landing or a blast (game event tag `startling`) turns the heads of every creature in range, the near ones first. Sneaking is silent.
 - **Alarm.** Hurt one of a herd, or let a hunter turn on it, and the rest bolt in a wave outward from it.
-- **Dread.** A dragon passing over (entity tag `overhead_terror`) stills small life: it watches, a Scutter curls up, a Shardmole digs in. A few minutes must pass before the next one does, so a herd under a nest still lives.
+- **Dread.** A dragon passing over (entity tag `overhead_terror`) stills small life: it watches, a Scutter curls up, a Shardmole digs in, a Void Drifter lies still and folds itself up. A few minutes must pass before the next one does, so a herd under a nest still lives.
 - **Sleep.** Left in peace they lie down near each other and sleep; in a herd of three or more one stays awake. Noise, or a player who is not sneaking, wakes them.
-- **Company.** Herds follow the one that leads, call and answer, and greet face to face; wild groups now have young, which chase each other. Vaulters, Brewers, Puffwisps and Chorus Crawlers come to look at a player who stands still, and shy from a sudden move.
+- **Company.** Herds follow the one that leads, call and answer, and greet face to face; wild groups now have young, which chase each other. Shellless Shulkers greet and sleep too. Vaulters, Brewers, Puffwisps and Chorus Crawlers come to look at a player who stands still, and shy from a sudden move.
+- **Crawlers.** Seam Crawlers with nobody near greet and chase each other, grown ones too. They sleep only while one of them keeps watch, and Chime Crawlers only at a Chime Nest. A sleeper sees nobody, so a sneaking player can pass it; a noise, a blow or the watch wakes it. Chorus Crawler nymphs play.
 - **Hunting.** A Seam Crawler with no player about stalks Scutters and Shardmoles (entity tag `crawler_prey`), then is fed for five minutes.
-- **Light.** Chorus Moths come to a light held in the hand and circle it.
+- **Light.** Chorus Moths come to a light held in the hand and circle it. A moth that settles on a flower or an End Rod with nobody about may sleep there (`mothDozeChance` 0.35, likelier beside one that sleeps), one to a perch; a noise or somebody coming sends it up.
+- **Brewers.** As one swells the others look on; when it bursts out as an Ingestor those within `duckRange` 10 duck for `duckTicks` 32, then look up at it. When it has shrunk again the nearest comes to greet it. Hurt one and the rest look round, as any creature does that keeps no herd.
 
-- **On the tears.** Void Drifters swim as a pod the way the one they go by is going, a ridden one before all. When one leaps clear of the tears the rest follow it up, and under a passing Lith they do it often. Hurt one and the pod makes off. Tear Frogs answer each other's croaks; they hush, and the wild ones dive in, when somebody walks up without sneaking.
+- **On the tears.** Void Drifters swim as a pod the way the one they go by is going, a ridden one before all. When one leaps clear of the tears the rest follow it up, and under a passing Lith they do it often. Hurt one and the pod makes off. Two draw up head to head and greet; two small ones play, by turns, then swing round and leap one after the other. Tear Frogs answer each other's croaks; they hush, and the wild ones dive in, when somebody walks up without sneaking.
 - **In the air.** Every Onlooker in range turns to a noise, and looks a long while at the place where a great creature died (entity tag `watched_over`). Void Motes are flung about by a runner, and hang over sleepers.
 
 Different kinds that meet do something together (Rowen 2026-12-22; `alive/Encounters`, one row a pair). **The rarer the meeting, the more unusual what comes of it, and the likelier it is to happen**, so whoever comes on such a pair sees it. Nobody is hurt and nothing is gained.
@@ -51,6 +53,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Puffwisp | 2 | A drifting gas sac over the Wastes and Shelf: lowers gravity round it, and its lead holder falls slowly; pops into Breath Gel | Built (T20) |
 | The Custodian | 2 (in Sphere 3 cities) | A First the city finished corrupting; guards the top vault; slow while watched, blinks when not | Built (2026-12-19) |
 | The Stilled | 2 (in Sphere 3 cities) | An Enderman held so long it came to rest; chained in the cities to keep their walls; leaves you alone unless struck; free when its dragon dies, and can be led | Built (2026-12-22) |
+| The Wick | 2 (in Sphere 3 cities) | A small Enderman-kin hollowed out to hold a light, caged in the cities as a lamp; open it and it walks ahead of you, lights your way and stops you at drops; never fights | Built (2026-12-22) |
 | The Onlooker | 1 | Drifting eye, common in the Wastes; an XP bank with one shared sight, covers a death, warns of threats | Built (2026-12-19) |
 | Aberrant Enderman | 2 | A converted First; hunts on sight with a telegraphed blink-strike and a Darkness shriek; hunted by its kin | Core |
 | Endermite | 2 | Drawn to portal use; 2–5% Eye of Ender drop closes the pearl loop; a player kill gives an Ender Pearl 20% of the time | Core |
@@ -77,6 +80,13 @@ Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Frogli
 
 - Void Drifter: drops a Drifter Fillet (raw cod's food), one from a small Drifter and one or two from a large one, plus Looting, cooked if it died burning. Fillets cook in a furnace, smoker or campfire into a Cooked Drifter Fillet (cooked salmon's food); both are `c:foods` (raw and cooked fish). They are left out of vanilla's cat and ocelot food tags for now.
 - Moths in a Lantern Hollow (2026-12-22, `under/RoostLife`, config `under.lanternHollow`): while a player is within `mothCompanyRange` 64 the roosts keep `mothsOutAlive` 18 moths fluttering in the dome day and night (`mothsOutQuiet` 5 in a quiet one), each out for `mothStayTicks` 2400 to twice that. By day a roost makes up for a lost moth about every `roostRestockTicks` 600: up to 3 where `Domains.life` is at least `alivePotential` or a chorus flower stands below it, one moth in `quietRoostShare` of the roosts elsewhere. Under a roof a moth flutters up to `mothCaveHeight` 12 over the floor. Crawler Sacs sit in the walls: `quietSacs` 5, `aliveSacs` 2.
+- Moth Roosts and Crawler Sacs work like beehives (Rowen 2026-12-22, `nest/Nests`). What is inside shows on the block: a shadow on the
+  roost's paper for each moth, Moth Dust caking it up to 5; an egg or a torn husk on the sac (3 eggs, ripe ones with a lit slit). Their items
+  and Jade say the counts, a comparator reads them.
+  - Shears (a dispenser's too) on a full one: 3 Moth Dust, or `seamCrawler.sacShearMin`-`sacShearMax` 2-4 String. Not calmed, the roost's dust
+    is lost and its moths scatter for `roostScatterTicks`; the sac's eggs hatch at whoever cut it. Eggs grow back (`sacRegrowChance`).
+  - Smoke of a campfire within 5 blocks below calms both (a bright light does too): no hatching, and a roost keeps its moths in at night.
+  - Fire beside one drives the moths out, or burning hatchlings (`sacBurnTicks`), and it burns away. A burning arrow lights it.
 - Amethyst in the End (vanilla's block, buds and cluster) has a slow full-bright lilac glow on its facets (`client/AmethystGlow`): looks only, no light.
 - Chorus Moth: drops Moth Dust now and then (0-1, plus Looting). Moth Dust is a bone meal for chorus only: a chorus flower of any type grows one step (vanilla and Unstable flowers as a random tick grows them, the moth's own step; a Stabilised flower one step of its shape, or a picked bud ripens), and Breath Moss and Grove Sprouts take it as they take bone meal. On anything else it does nothing and is kept.
 - Endermite: a player kill drops an Ender Pearl at `endermites.pearlChance` (0.2; global loot modifier `endoverhaul:endermite_pearl`), on top of the rare Eye of Ender.
@@ -154,6 +164,16 @@ Rowen, 2026-12-22: End City mobs, "another enderman that has been further and fu
 - It cannot blink any more, water does nothing to it, and staring at it does nothing. Vanilla Endermen are untouched.
 - Numbers: STARTUP section `stilled` (`config/StilledConfig`), blows in `mobCombat`. Model and clips: `scripts/models/stilled.py`, `stilled_anims.py`. Tests: `StilledGameTests`; the smoke test counts them in both kinds of city.
 
+The Wick (Rowen picked it from three ideas, 2026-12-22: small, gentle, "a kept light: leads the way"):
+
+- Where: a room the Stilled left empty (`wick.roomChance`, 0.18), chained by the foot, giving a dim light. In a Decaying City its cage is already open (`decayedRoomChance`).
+- The latch is on the outside. Use it and the door falls; it is yours. Its domain's dragon dying opens it too, and then it takes the first person who uses it.
+- It walks about `leadBy` (3) blocks ahead of you with a real light round it: an invisible block, `wick_glow`, that moves with it and puts itself out if it is ever left behind.
+- Walk toward a drop of `warnDrop` (8) blocks or more and it stands at the edge with its arm across your way. Crouch and it stands aside.
+- Use it again and it sits down as a lamp until you come back. Left more than `blinkRange` (18) behind, it blinks to you. While you are out of its world it waits about where it last saw you, and nobody else's lead takes it.
+- It never fights. Near a monster on the hunt it folds up over its light. Your own swings don't hurt it, and you walk through it.
+- Numbers: STARTUP section `wick` (`config/WickConfig`). Model and clips: `scripts/models/wick.py`, `wick_anims.py`. Tests: `WickGameTests`. Film: `scripts/film.sh wick wick-walk`.
+
 ## Fights you can read (2026-12-22)
 
 Rowen, 2026-12-22: "attacks are reasonably choreographed", "i want these mobs to feel ALIVE". No common creature bites on touch any more. Numbers are in the STARTUP config section `mobCombat` (`config/MobCombatConfig`); the code is the package `combat/` (`SwingGoal`, `LeapGoal`, `Turns`).
@@ -163,7 +183,7 @@ Rowen, 2026-12-22: "attacks are reasonably choreographed", "i want these mobs to
 - Crawlers: rear with forelegs up, then lunge; a miss skids on its face. The pounce and drop, burst and lash of `crawlerCombat` are as they were, now in turns.
 - Shellless Shulker: leans back with its lid gaping, then snaps. From a few blocks it squashes flat, its feet dig in and throw the ground out behind it, and it springs at where you stood (`shelllessLeap`): it bounces off you, or splats.
 - The Peeled: a right-arm swipe, and if that lands a left backhand. Keep your distance and its arm stretches back, sparks running into it, and whips out over three blocks; a miss drags it to one knee.
-- The Stilled: a two-handed shove, and, less often, both chained fists hauled overhead and brought down on marked ground (a marked blow hits only what stands on its mark); a miss leaves it bent over them for a second and a half.
+- The Stilled: a two-handed shove, and, less often, both chained fists hauled overhead, grit sifting off them, and brought down in a line that cracks the floor; it hits only what stands in that line, so one step to the side is enough. Nothing is drawn on the ground (Rowen 2026-12-22: effects are part of the creature); a miss leaves it bent over them for a second and a half.
 - Aberrant Enderman: rakes with one arm, then the other, between its blinks.
 - Shellward: rocks back on its hind feet, then shoves; a miss tips it over its front ones. Glares come one after another.
 - The First: the blow falls when its raised arm comes down, not before.

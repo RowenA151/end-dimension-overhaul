@@ -179,6 +179,48 @@ final class JadeLines {
         }
     }
 
+    /** A Moth Roost or Crawler Sac: what is inside, whether shears work, and whether it is calm enough for them. */
+    enum NestInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor a) {
+            // the server's config, which clients don't get
+            data.putInt("Max", io.github.rowena151.endoverhaul.config.UnderConfig.roostCapacity());
+            if (a.getBlock() instanceof io.github.rowena151.endoverhaul.under.MothRoostBlock)
+                data.putBoolean("Calm", io.github.rowena151.endoverhaul.under.MothRoostBlock.calm(a.getLevel(), a.getPosition()));
+            else if (a.getLevel() instanceof net.minecraft.server.level.ServerLevel sl)
+                data.putBoolean("Calm", io.github.rowena151.endoverhaul.crawler.CrawlerSacBlock.calm(sl, a.getPosition()));
+        }
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            BlockState s = a.getBlockState();
+            CompoundTag d = a.getServerData();
+            boolean full;
+            if (s.getBlock() instanceof io.github.rowena151.endoverhaul.under.MothRoostBlock) {
+                int dust = s.getValue(io.github.rowena151.endoverhaul.under.MothRoostBlock.DUST), most = io.github.rowena151.endoverhaul.under.MothRoostBlock.FULL_DUST;
+                line(t, "moths", s.getValue(io.github.rowena151.endoverhaul.under.MothRoostBlock.MOTHS), d.contains("Max") ? d.getInt("Max") : 3);
+                line(t, "dust", dust, most);
+                full = dust >= most;
+            } else {
+                int eggs = s.getValue(io.github.rowena151.endoverhaul.crawler.CrawlerSacBlock.EGGS), most = io.github.rowena151.endoverhaul.crawler.CrawlerSacBlock.FULL;
+                line(t, "eggs", eggs, most);
+                full = eggs >= most;
+            }
+            if (full && d.contains("Calm")) grey(t, d.getBoolean("Calm") ? "nest.ready" : "nest.restless");
+        }
+
+        private static void line(ITooltip t, String what, int n, int most) {
+            t.add(Component.translatable("tooltip.endoverhaul.nest." + what, n, most).withStyle(ChatFormatting.GRAY));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("nest");
+        }
+    }
+
     /** What a Trial Core or Trial Vault means to the player looking at it (both sync what their renderers show). */
     enum TrialInfo implements IBlockComponentProvider {
         INSTANCE;
@@ -698,6 +740,21 @@ final class JadeLines {
         @Override
         public ResourceLocation getUid() {
             return EndOverhaul.id("stilled");
+        }
+    }
+
+    /** The Wick: how to open its cage, and what a hand does after that. Whose it is stays its own business. */
+    enum WickInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.wick.Wick w) grey(t, !w.isOpen() ? "wick.caged" : w.isResting() ? "wick.resting" : "wick.free");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("wick");
         }
     }
 

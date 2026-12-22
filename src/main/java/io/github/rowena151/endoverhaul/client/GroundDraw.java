@@ -19,8 +19,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 
 /**
- * A particle that draws a whole shape over the land under it, full-bright and seen from both sides ({@link BreathBand},
- * {@link TelegraphMark}). It reads only the client's own blocks, each column once.
+ * A particle that draws a whole shape over the land under it, full-bright and seen from both sides
+ * ({@link TelegraphMark}). It reads only the client's own blocks, each column once.
  */
 abstract class GroundDraw extends Particle {
     /** As vanilla's translucent sheet but without writing depth: a see-through curtain must not cut out what is behind it. */

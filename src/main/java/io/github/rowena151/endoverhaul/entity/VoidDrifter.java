@@ -144,7 +144,17 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             state.setControllerSpeed(poseSpeed(pose));
             return state.setAndContinue(pose);
         }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.moods(this, MODEL, true, d -> d.isVehicle() || d.inAir || d.stranded));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "splash"));
+    }
+
+    /** Server: plays the mood clip {@code clip}. */
+    public void mood(String clip) {
+        triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.MOOD, clip);
+    }
+
+    public void endMood(String clip) {
+        stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.MOOD, clip);
     }
 
     /** The swimming clips play at the speed it moves (each made for the blocks per second given here). */
@@ -476,7 +486,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
             fallTicks = 0;
             resetFallDistance();
             // Steered: the rider's speed; drifting: a slow push forward. Friction 0.9 makes the top speed ten times this.
-            float push = ridden ? getSpeed() * 0.25F : isNoAi() ? 0.0F : (float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * (pod.bolting() ? 0.09 : 0.0375));
+            float push = ridden ? getSpeed() * 0.25F : isNoAi() || pod.still() ? 0.0F : (float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * (pod.bolting() ? 0.09 : 0.0375));
             // Just down from a leap and still going faster than it swims: it skims on, its speed fading slowly down to
             // its own top speed, rather than stopping dead in the tears.
             double top = push * 10.0, h = getDeltaMovement().horizontalDistance();
@@ -628,7 +638,9 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
         }
         float rad = getYRot() * Mth.DEG_TO_RAD;
         double ahead = getBbWidth() + 1.0;
-        if (horizontalCollision || !tearsAt(getX() - Mth.sin(rad) * ahead, getZ() + Mth.cos(rad) * ahead)) {
+        if (pod.still()) {
+            // where it is, facing whom it faces
+        } else if (horizontalCollision || !tearsAt(getX() - Mth.sin(rad) * ahead, getZ() + Mth.cos(rad) * ahead)) {
             driftYaw = getYRot() + 180.0F + (random.nextFloat() - 0.5F) * 60.0F;
             driftTurn = 80;
             shoreBackoff = 80; // turned back from a shore: no chasing a Lith over the island for a while
