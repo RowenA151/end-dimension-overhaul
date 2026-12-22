@@ -163,7 +163,7 @@ class LifeLayerTest {
      */
     /** Models of things that aren't alive. */
     private static final java.util.Set<String> THINGS = java.util.Set.of("stilled_irons");
-    private static final java.util.Map<String, String> SHARED_RIGS = java.util.Map.of("puffwisp_giant", "puffwisp");
+    private static final java.util.Map<String, String> SHARED_RIGS = java.util.Map.of();
 
     private static java.util.Map<String, String> bonePivots(String model) throws IOException {
         java.util.Map<String, String> out = new java.util.HashMap<>();

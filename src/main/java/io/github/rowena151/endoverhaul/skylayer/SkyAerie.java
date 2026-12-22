@@ -40,8 +40,8 @@ public final class SkyAerie {
     }
 
     /** What the layout is told of Aeries (config {@code skyLayer.elderAerie}). */
-    public record Params(double chance, int gap, double hollowCrag, double clawCrown, double hangingRibcage, int eggs, int urns) {
-        public static final Params DEFAULT = new Params(1.0, 16, 1, 1, 1, 3, 2);
+    public record Params(double chance, int gap, double hollowCrag, double clawCrown, double hangingRibcage, int eggs, int urns, int relief) {
+        public static final Params DEFAULT = new Params(1.0, 16, 1, 1, 1, 3, 2, 3);
 
         /** The form roll {@code u} in [0, 1) falls on, by the weights; the Hanging Ribcage if all are zero. */
         Form form(double u) {
@@ -51,7 +51,7 @@ public final class SkyAerie {
     }
 
     /** One Aerie: its middle, the y its heights count from, the bearing of the main crag, and what lies in its nests. */
-    public record Aerie(int x, int z, int base, Form form, double toward, int eggs, int urns, long seed) {
+    public record Aerie(int x, int z, int base, Form form, double toward, int eggs, int urns, int relief, long seed) {
         /** Whether anything of radius {@code r} round (px, pz) comes within {@code spare} of it. */
         boolean near(double px, double pz, double r, double spare) {
             return Math.hypot(px - x, pz - z) < form.reach + r + spare;
@@ -86,7 +86,7 @@ public final class SkyAerie {
             int x = m.x() + (int) Math.round(Math.cos(a) * off), z = m.z() + (int) Math.round(Math.sin(a) * off);
             double d = Math.hypot(x - cx, z - cz);
             if (d - f.reach < inner || d + f.reach > outer) continue;
-            return new Aerie(x, z, Math.min(m.top() + f.rise, 436), f, Math.atan2(m.z() - z, m.x() - x), p.eggs(), p.urns(), SkyLayout.mix(seed + 4));
+            return new Aerie(x, z, Math.min(m.top() + f.rise, 436), f, Math.atan2(m.z() - z, m.x() - x), p.eggs(), p.urns(), p.relief(), SkyLayout.mix(seed + 4));
         }
         return null;
     }
@@ -266,6 +266,11 @@ public final class SkyAerie {
             vault = new int[] {a.x() + x, a.base() + h + 1, a.z() + z};
         }
 
+        /** The lie of the arena's floor at {@code h}, by where a place is toward the main crag and across it. */
+        private void relief(int h, double reach, java.util.function.DoubleBinaryOperator lie) {
+            vol.relief(h, reach, a.relief(), Mat.END_STONE, (x, z) -> lie.applyAsDouble(x * ux + z * uz, z * ux - x * uz));
+        }
+
         /** Five spires of rock leaning out over a crag's top, from bearing {@code from} on and {@code turn} apart, {@code r} to {@code r + spread} out. */
         private void spires(double from, double turn, double r, double spread) {
             for (int k = 0; k < 5; k++) {
@@ -435,6 +440,9 @@ public final class SkyAerie {
                 double b = k * 2.4 + 1, r = 3 + k * 0.7;
                 vine(Math.cos(b) * r, Math.sin(b) * r, k % 2 == 0 ? NEST_FLOOR : nests[k / 2 % 2], 3 + (int) (u(k + 60) * 6), k);
             }
+            // two wallows, where the elder's weight wore the nest down on either side of its jaws
+            double wc = Math.cos(in + Math.PI / 2) * 6.5, ws = Math.sin(in + Math.PI / 2) * 6.5;
+            relief(NEST_FLOOR, 11, (al, ac) -> -Math.max(0, 4.4 - Math.min(Math.hypot(al - wc, ac - ws), Math.hypot(al + wc, ac + ws))));
         }
 
         /** A block {@code y} over the backbone where it is at height {@code h}, {@code o} out from its middle. */
@@ -592,6 +600,11 @@ public final class SkyAerie {
                 double b = k * 2.4, r = 5 + k * 1.3;
                 vine(Math.cos(b) * r, Math.sin(b) * r, floor - 1, 3 + (int) (u(k + 60) * 6), k);
             }
+            // furrows its claws raked through the floor, in from the mouth and past the core on both sides
+            relief(floor, 16, (al, ac) -> {
+                double bend = Math.abs(ac + 0.8 * Math.sin(al * 0.35)), deep = 2.8 - Math.min(Math.abs(bend - 4.6), Math.abs(bend - 9.4));
+                return -Math.max(0, Math.min(deep, Math.min(al + 11, 15 - al)));
+            });
         }
 
         // ---- B: the Claw Crown ----
@@ -668,6 +681,11 @@ public final class SkyAerie {
                 if (k % 2 == 0) spike(Math.cos(b) * r, Math.sin(b) * r, -3, 1 + k % 3);
                 else vine(Math.cos(b) * r, Math.sin(b) * r, -3, 3 + (int) (u(k + 60) * 6), k);
             }
+            // the ridge an elder pushed up round itself, lying coiled: once round, from beside the core out to the nest's side
+            relief(floor, 11, (al, ac) -> {
+                double t = Math.atan2(ac, al), out = 4.6 + 5.4 * (t < 0 ? t + Math.PI * 2 : t) / (Math.PI * 2), high = 2.9 - 1.1 * Math.abs(Math.hypot(al, ac) - out);
+                return Math.max(0, al > 0 ? Math.min(high, Math.abs(ac) - 1.5) : high);
+            });
         }
     }
 }

@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.gametest;
 
+import io.github.rowena151.endoverhaul.crawler.ChorusCrawler;
 import io.github.rowena151.endoverhaul.config.MobLifeConfig;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.alive.Encounters;
@@ -270,6 +271,8 @@ public class MobLifeWaterGameTests {
     public static void aCrawlerStealsUpOnAMothAndMisses(GameTestHelper h) {
         field(h, 8);
         var c = put(h, ModCrawlers.CHORUS_CRAWLER.get(), 2.5, 1, -2.5, 0);
+        // Its own work (feeding, weaving, going home): chorus or a hive another test left near would have it phase over there.
+        c.goalSelector.removeAllGoals(g -> g.getClass().getEnclosingClass() == ChorusCrawler.class);
         var m = put(h, ModPrey.CHORUS_MOTH.get(), 2.5, 1, 3.5, 0);
         m.setNoAi(true);
         m.setResting(true);

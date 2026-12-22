@@ -39,6 +39,17 @@ def _s(x, y, z):
     return np.diag([x, y, z, 1.0])
 
 
+def corners(bone):
+    """The corners of every cube of a geo bone, in its unposed space, one to a column."""
+    out = []
+    for c in bone.get("cubes", []):
+        (x, y, z), (w, h, d) = c["origin"], c["size"]
+        (rx, ry, rz), (px, py, pz) = c.get("rotation", (0, 0, 0)), c.get("pivot", (0, 0, 0))
+        m = _t(-px, py, pz) @ _r("z", rz) @ _r("y", -ry) @ _r("x", -rx) @ _t(px, -py, -pz)
+        out += [m @ np.array([-(x + w * i), y + h * j, z + d * k, 1.0]) for i in (0, 1) for j in (0, 1) for k in (0, 1)]
+    return np.array(out).T
+
+
 class Rig:
     def __init__(self, model, geo=None):
         self.model = model
