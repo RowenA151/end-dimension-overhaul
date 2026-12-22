@@ -199,7 +199,7 @@ public final class MothFlights {
 
         @Override
         public boolean canContinueToUse() {
-            return ticks > 0 && !path.isEmpty() && moth.isAlive();
+            return ticks > 0 && !path.isEmpty() && moth.isAlive() && (!moth.fed() || flue != null); // fed on its way home it stays out, but not halfway up a flue
         }
 
         @Override

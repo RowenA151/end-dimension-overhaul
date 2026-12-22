@@ -98,6 +98,53 @@ public final class MothCocoonGameTests {
         });
     }
 
+    /** A light in the hand draws moths, but a full one has a cocoon to spin. */
+    @GameTest(template = "empty5", timeoutTicks = 700)
+    public static void aFullMothCocoonsBesideAHeldLight(GameTestHelper h) {
+        for (int y = 1; y <= 4; y++) for (int x = 0; x < 5; x++) h.setBlock(new BlockPos(x, y, 4), Blocks.END_STONE);
+        var p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.moveTo(h.absoluteVec(new Vec3(2.5, 1, 1.5)));
+        p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH));
+        ChorusMoth m = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(2.5, 2.5, 2.5));
+        m.setPersistenceRequired();
+        h.runAfterDelay(60, () -> { // time enough to start circling the light
+            m.setMeals(CocoonConfig.meals());
+            h.succeedWhen(() -> {
+                h.assertFalse(m.isAlive(), "the moth still circles the light");
+                p.discard();
+            });
+        });
+    }
+
+    @GameTest(template = "empty5")
+    public static void aFedMothStaysOutOfARoostAndTwoCocoonsDontShareASpot(GameTestHelper h) {
+        var level = h.getLevel();
+        ChorusMoth a = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(1.5, 2.5, 1.5)), b = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(3.5, 2.5, 1.5));
+        a.setNoAi(true);
+        b.setNoAi(true);
+        a.setMeals(CocoonConfig.meals());
+        b.setMeals(CocoonConfig.meals());
+        BlockPos roost = new BlockPos(2, 4, 1);
+        h.setBlock(roost, ModUnder.MOTH_ROOST.get());
+        h.assertFalse(io.github.rowena151.endoverhaul.under.MothRoostBlock.enter(level, h.absolutePos(roost), a), "a cocoon moth went into the roost with its meals");
+        h.setBlock(WALL, Blocks.END_STONE);
+        a.cocoon(level, h.absolutePos(AT), Direction.NORTH);
+        b.cocoon(level, h.absolutePos(AT), Direction.NORTH);
+        h.assertTrue(a.isRemoved() && !b.isRemoved(), "the second moth was lost on the first one's cocoon");
+        b.discard();
+        h.succeed();
+    }
+
+    /** Decay works a chunk at a time: the wall of a cocoon just over the border is spared too. */
+    @GameTest(template = "empty5")
+    public static void decaySparesACocoonsWallInTheNextChunk(GameTestHelper h) {
+        hang(h, cocoon(MothCocoonBlock.OPEN));
+        BlockPos wall = h.absolutePos(WALL);
+        h.assertTrue(io.github.rowena151.endoverhaul.city.CityRuntimeDecay.held(h.getLevel(), new BoundingBox(wall)).contains(wall), "the wall is not held from the slice beside its cocoon");
+        h.succeed();
+    }
+
     @GameTest(template = "empty5")
     public static void itGrowsToOpenAndGivesOneElytraToAHand(GameTestHelper h) {
         hang(h, cocoon(0));

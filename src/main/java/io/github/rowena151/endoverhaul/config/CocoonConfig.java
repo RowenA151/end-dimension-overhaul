@@ -19,13 +19,13 @@ public final class CocoonConfig {
         FED_SIZE = b.comment("How much larger a full moth is drawn than a hungry one, as a share of its size.").defineInRange("fedSize", 0.6, 0.0, 3.0);
         WALL_SEARCH = b.comment("Blocks a full moth looks for a wall.").defineInRange("wallSearch", 10, 1, 24);
         SPIN_TICKS = b.comment("Ticks it hangs on the wall spinning before the cocoon is there.").defineInRange("spinTicks", 80, 1, 1200);
-        GROWTH_TICKS = b.comment("Average ticks from a new cocoon to an open one where there is life (30 minutes). It grows by random ticks, so only while its chunk is loaded.")
-                .defineInRange("growthTicks", 36000, 100, 10000000);
+        GROWTH_TICKS = b.comment("Average ticks from a new cocoon to an open one where there is life (30 minutes). It grows by random ticks, so only with a player within about 128 blocks, and at most a stage per random tick.")
+                .defineInRange("growthTicks", 36000, 4096, 10000000);
         LIFE = b.comment("Least life (0 to 1, from a living dragon's domain or another source of life) for a cocoon to glow and grow at full speed.").defineInRange("lifeNeeded", 0.3, 0.0, 1.0);
         QUIET_SLOW = b.comment("How many times slower it grows where there is less.").defineInRange("quietSlow", 3.0, 1.0, 100.0);
         GLOW = b.comment("Light of a cocoon growing where there is life.").defineInRange("glow", 7, 0, 15);
         OPEN_GLOW = b.comment("Light of an open one.").defineInRange("openGlow", 3, 0, 15);
-        HOLLOW_CHANCE = b.comment("Chance each of a Lantern Hollow's four sides has a cocoon, lately spun, on its wall.").defineInRange("hollowChance", 0.2, 0.0, 1.0);
+        HOLLOW_CHANCE = b.comment("Chance each of a Lantern Hollow's four sides has a cocoon, lately spun, on its wall.").defineInRange("hollowChance", 0.05, 0.0, 1.0);
         b.pop();
     }
 
@@ -55,5 +55,5 @@ public final class CocoonConfig {
     public static double quietSlow() { return d(QUIET_SLOW, 3.0); }
     public static int glow() { return i(GLOW, 7); }
     public static int openGlow() { return i(OPEN_GLOW, 3); }
-    public static double hollowChance() { return d(HOLLOW_CHANCE, 0.2); }
+    public static double hollowChance() { return d(HOLLOW_CHANCE, 0.05); }
 }

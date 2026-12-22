@@ -483,11 +483,18 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
     /** A spot for a cocoon near {@code from}, and which way it faces: open air with a wall behind it, nothing under it. */
     private record Hook(BlockPos pos, Direction facing) {}
 
+    /** How far from its holder a leashed moth can hang itself: past this the lead pulls it back. */
+    private static final double LEAD_REACH = 6;
+    /** The last spot it could not get to; it tries another next. */
+    @Nullable
+    private BlockPos missed;
+
     @Nullable
     private Hook hookInReach() {
         int r = CocoonConfig.wallSearch();
         for (BlockPos p : BlockPos.withinManhattan(blockPosition(), r, r / 2, r)) {
             if (!level().getBlockState(p).isAir() || !level().getBlockState(p.below()).isAir()) continue;
+            if (p.equals(missed) || isLeashed() && getLeashHolder() != null && getLeashHolder().distanceToSqr(Vec3.atCenterOf(p)) > LEAD_REACH * LEAD_REACH) continue;
             for (Direction d : Direction.Plane.HORIZONTAL)
                 if (MothCocoonBlock.hangs(level(), p, d) && straightTo(Vec3.atCenterOf(p))) return new Hook(p.immutable(), d);
         }
@@ -510,7 +517,10 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
             if (!full() || resting() || --wait > 0) return false;
             wait = 10 + random.nextInt(20);
             hook = hookInReach();
-            return hook != null;
+            if (hook != null) return true;
+            missed = null;
+            wait = 60 + random.nextInt(40); // no wall about: the search is a cube of blocks, so not again at once
+            return false;
         }
 
         @Override
@@ -533,7 +543,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         public void tick() {
             Vec3 to = Vec3.atCenterOf(hook.pos).subtract(hook.facing.getStepX() * 0.2, 0.1, hook.facing.getStepZ() * 0.2);
             if (spun == 0 && position().distanceToSqr(to) > 0.4) {
-                ticks--;
+                if (--ticks <= 0) missed = hook.pos;
                 moveControl.setWantedPosition(to.x, to.y, to.z, 1.0);
                 return;
             }
@@ -548,8 +558,9 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         }
     }
 
-    /** It turns into the cocoon at {@code pos}. Public for tests. */
+    /** It turns into the cocoon at {@code pos}, unless another took the spot meanwhile. Public for tests. */
     public void cocoon(ServerLevel level, BlockPos pos, Direction facing) {
+        if (!level.getBlockState(pos).isAir() || !MothCocoonBlock.hangs(level, pos, facing)) return;
         level.setBlockAndUpdate(pos, io.github.rowena151.endoverhaul.registry.ModUnder.MOTH_COCOON.get().defaultBlockState()
                 .setValue(MothCocoonBlock.FACING, facing).setValue(MothCocoonBlock.LIT, MothCocoonBlock.lively(level, pos)));
         level.gameEvent(this, net.minecraft.world.level.gameevent.GameEvent.BLOCK_PLACE, pos);

@@ -248,7 +248,7 @@ public class MothCocoonBlock extends HorizontalDirectionalBlock {
         if (m == null) return;
         m.moveTo(pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, s.getValue(FACING).toYRot(), 0);
         m.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.TRIGGERED, null);
-        m.setMeals(CocoonConfig.meals());
+        m.setMeals(Math.max(1, CocoonConfig.meals()));
         m.setPersistenceRequired();
         level.addFreshEntity(m);
     }

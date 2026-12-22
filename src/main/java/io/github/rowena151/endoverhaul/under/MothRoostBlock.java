@@ -110,10 +110,10 @@ public class MothRoostBlock extends Block implements Nests.Shearable {
         if (r.nextDouble() < UnderConfig.roostTickInterval() / (double) UnderConfig.roostHatchTicks()) hatch(level, pos);
     }
 
-    /** A moth goes in: one more inside, and a dust if it carried one. Returns false (it stays out) when the roost is full. */
+    /** A moth goes in: one more inside, and a dust if it carried one. Returns false (it stays out) when the roost is full or someone has fed the moth (a roost doesn't keep its meals). */
     public static boolean enter(ServerLevel level, BlockPos pos, ChorusMoth moth) {
         BlockState s = level.getBlockState(pos);
-        if (!(s.getBlock() instanceof MothRoostBlock) || !hasRoom(s) || Nests.burning(level, pos)) return false;
+        if (!(s.getBlock() instanceof MothRoostBlock) || !hasRoom(s) || moth.fed() || Nests.burning(level, pos)) return false;
         boolean dusted = MothFlights.takeDust(moth);
         s = s.setValue(MOTHS, s.getValue(MOTHS) + 1);
         if (dusted) s = s.setValue(DUST, Math.min(FULL_DUST, s.getValue(DUST) + 1));
