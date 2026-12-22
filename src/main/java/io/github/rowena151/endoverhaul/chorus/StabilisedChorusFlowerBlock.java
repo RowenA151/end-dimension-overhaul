@@ -3,13 +3,13 @@ package io.github.rowena151.endoverhaul.chorus;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.entity.BreathGrazer;
 import io.github.rowena151.endoverhaul.registry.ModChorus;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
@@ -156,7 +156,7 @@ public class StabilisedChorusFlowerBlock extends ChorusFlowerBlock {
 
     private static boolean ripen(LevelAccessor level, BlockPos pos) {
         level.setBlock(pos, flower(level, pos, RIPE), Block.UPDATE_ALL);
-        level.playSound(null, pos, SoundEvents.CHORUS_FLOWER_DEATH, SoundSource.BLOCKS, 1.0F, 1.2F);
+        level.playSound(null, pos, ModSounds.CHORUS_WITHER.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         return true;
     }
 

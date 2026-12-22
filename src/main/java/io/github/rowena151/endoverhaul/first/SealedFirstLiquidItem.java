@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.WellEntryConfig;
 import io.github.rowena151.endoverhaul.item.TooltipItem;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.sky.StarLock;
 import io.github.rowena151.endoverhaul.travel.LatticeTravel;
 import java.util.Optional;
@@ -53,7 +54,7 @@ public class SealedFirstLiquidItem extends TooltipItem {
     private static InteractionResultHolder<ItemStack> unseal(Level level, Player player, ItemStack held) {
         if (level instanceof ServerLevel sl) {
             sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 1.0F, 0.7F);
-            sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.PLAYERS, 0.6F, 1.4F);
+            sl.playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.WELL_ANSWER.get(), SoundSource.PLAYERS, 0.6F, 1.0F);
             sl.sendParticles(ParticleTypes.SCULK_SOUL, player.getX(), player.getEyeY() - 0.3, player.getZ(), 6, 0.25, 0.2, 0.25, 0.02);
         }
         ItemStack out = new ItemStack(ModFirst.FIRST_LIQUID.get(), EndOverhaulConfig.sealedLiquidYield());
@@ -99,7 +100,7 @@ public class SealedFirstLiquidItem extends TooltipItem {
         Optional<int[]> to = target(sl, p);
         if (to.isEmpty()) return stack;
         boolean locked = StarLock.of(p).isPresent();
-        sl.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.PLAYERS, 0.8F, 0.8F);
+        sl.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.WELL_ANSWER.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
         sl.sendParticles(ParticleTypes.SCULK_SOUL, p.getX(), p.getEyeY() - 0.3, p.getZ(), 12, 0.3, 0.4, 0.3, 0.03);
         // Measured from where they drink: once in the Lattice they stand at its parking spot, not in the End.
         double fromX = p.getX(), fromZ = p.getZ();

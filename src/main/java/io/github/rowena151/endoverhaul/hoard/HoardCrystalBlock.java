@@ -2,8 +2,8 @@ package io.github.rowena151.endoverhaul.hoard;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.ShelfHomeConfig;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -91,7 +91,7 @@ public class HoardCrystalBlock extends io.github.rowena151.endoverhaul.block.Too
             }
             if (left <= 1) level.setBlock(p, net.minecraft.world.level.block.Blocks.END_STONE.defaultBlockState(), Block.UPDATE_ALL);
             else level.setBlock(p, s.setValue(DRAWN, s.getValue(DRAWN) + 1), Block.UPDATE_ALL);
-            level.playSound(null, p, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.7F, left <= 1 ? 0.7F : 1.3F);
+            level.playSound(null, p, ModSounds.CRYSTAL_RING.get(), SoundSource.BLOCKS, 0.7F, left <= 1 ? 0.7F : 1.3F);
             // A stream of glyphs from the Hoard Crystal into what it feeds.
             double dx = consumer.getX() - p.getX(), dy = consumer.getY() - p.getY(), dz = consumer.getZ() - p.getZ();
             level.sendParticles(ParticleTypes.ENCHANT, p.getX() + 0.5 + dx * 0.5, p.getY() + 0.5 + dy * 0.5, p.getZ() + 0.5 + dz * 0.5, 12, 0.25, 0.25, 0.25, 0.5);
