@@ -95,7 +95,9 @@ public final class EndOverhaulConfig {
             PATROL_MARGIN, PATROL_MAX_TICKS, DRAGON_REPLANT_REACH, DRAGON_REPLANT_INTERVAL, DRAGON_REPLANT_RETRY, STORM_FOG_DISTANCE, STORM_FOG_MIN, STORM_FOG_BAND, STORM_FOG_FADE;
     private static final ModConfigSpec.DoubleValue STORM_FOG_PER_DAY;
     private static final ModConfigSpec.IntValue CITY_SAT_CLEAR;
-    private static final ModConfigSpec.IntValue PERCH_OFFSET, PERCH_RISE, PILLAR_COUNT, PILLAR_RING, ARENA_RADIUS, DRAGON_LINK_DELAY, DRAGON_SPAWN_HEIGHT,
+    private static final ModConfigSpec.IntValue ARRIVAL_HEIGHT, ARRIVAL_WATCH, ARRIVAL_CLOUD, GLIDE_CLEARANCE, DEATH_FLIGHT;
+    private static final ModConfigSpec.DoubleValue ARRIVAL_RADIUS, ARRIVAL_SPEED, SETTLE_SPEED;
+    private static final ModConfigSpec.IntValue PERCH_OFFSET, PERCH_RISE, PILLAR_COUNT, PILLAR_RING, ARENA_RADIUS, DRAGON_LINK_DELAY,
             DRAGON_SEEK_SECONDS, DRAGON_BAR_RANGE;
     private static final ModConfigSpec.IntValue CLOUD_MEAN, TIDE_AMPLITUDE, LAYER_VIEW, POST_RANGE, GROUNDING_DELAY, DRAG_TICKS;
     private static final ModConfigSpec.IntValue ROOST_RADIUS, XP_TRAIL_INTERVAL, XP_TRAIL_VALUE, SCALE_SHED_MIN, SCALE_SHED_MAX, STORM_CALM,
@@ -699,7 +701,17 @@ public final class EndOverhaulConfig {
         ARENA_RADIUS = b.comment("A player this close to a perch keeps the arena loaded and wakes its dragon.")
                 .defineInRange("arenaRadius", 256, 64, 1024);
         DRAGON_LINK_DELAY = b.comment("Ticks between each Eyrie link snapping its chains after a kill.").defineInRange("linkDelay", 10, 0, 200);
-        DRAGON_SPAWN_HEIGHT = b.comment("A new dragon rises this many blocks above its perch.").defineInRange("spawnHeight", 60, 10, 200);
+        ARRIVAL_HEIGHT = b.comment("A new dragon appears in the open sky this many blocks above its perch, circling, and stays there until a player",
+                "has it in sight; then it comes down and settles in its nest.").defineInRange("arrivalHeight", 80, 20, 200);
+        ARRIVAL_RADIUS = b.comment("The radius of that circle, blocks.").defineInRange("arrivalRadius", 56.0, 24.0, 64.0);
+        ARRIVAL_WATCH = b.comment("A player this close (blocks across, and never beyond the server's view distance) with nothing in the way counts as seeing it.")
+                .defineInRange("arrivalWatchRange", 144, 16, 512);
+        ARRIVAL_CLOUD = b.comment("It circles at least this far under the breath cloud layer, so it is seen from below.").defineInRange("arrivalUnderCloud", 14, 0, 128);
+        ARRIVAL_SPEED = b.comment("Its speed on that circle, and gliding in to land, blocks a tick.").defineInRange("arrivalSpeed", 0.8, 0.1, 3.0);
+        SETTLE_SPEED = b.comment("How fast it sinks the last way down onto its perch, blocks a tick.").defineInRange("settleSpeed", 0.3, 0.05, 2.0);
+        DEATH_FLIGHT = b.comment("A dragon killed in the air flies home to die over its nest. One that has not got there in this many ticks dies where it is.")
+                .defineInRange("deathFlightTicks", 300, 1, 6000);
+        GLIDE_CLEARANCE = b.comment("It keeps at least this many blocks over every hill and tower on its circle and its way in.").defineInRange("glideClearance", 6, 1, 64);
         DRAGON_REST_AFTER = b.comment("Ticks with no player near before the dragon lands on its perch and curls up to rest.").defineInRange("restAfter", 900, 20, 72000);
         DRAGON_WAKE_RADIUS = b.comment("A player this close (blocks, around the perch) keeps the dragon awake, or wakes it.").defineInRange("wakeRadius", 96, 8, 512);
         DRAGON_SEEK_SECONDS = b.comment("A dragon missing this long while players are at its perch has its last chunk loaded to fetch it.")
@@ -2744,7 +2756,14 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue PILLAR_RING_MAX;
     public static int arenaRadius() { return safe(ARENA_RADIUS, 256); }
     public static int dragonLinkDelay() { return safe(DRAGON_LINK_DELAY, 10); }
-    public static int dragonSpawnHeight() { return safe(DRAGON_SPAWN_HEIGHT, 60); }
+    public static int dragonArrivalHeight() { return safe(ARRIVAL_HEIGHT, 80); }
+    public static double dragonArrivalRadius() { return safeD(ARRIVAL_RADIUS, 56.0); }
+    public static int dragonArrivalWatchRange() { return safe(ARRIVAL_WATCH, 144); }
+    public static int dragonArrivalUnderCloud() { return safe(ARRIVAL_CLOUD, 14); }
+    public static double dragonArrivalSpeed() { return safeD(ARRIVAL_SPEED, 0.8); }
+    public static double dragonSettleSpeed() { return safeD(SETTLE_SPEED, 0.3); }
+    public static int dragonDeathFlight() { return safe(DEATH_FLIGHT, 300); }
+    public static int dragonGlideClearance() { return safe(GLIDE_CLEARANCE, 6); }
     public static int dragonRestAfter() { return safe(DRAGON_REST_AFTER, 900); }
     /** Never inside the Roost: a player there always keeps it awake (the storm runs only while it is). */
     public static int dragonWakeRadius() { return Math.max(safe(DRAGON_WAKE_RADIUS, 96), roostRadius()); }
