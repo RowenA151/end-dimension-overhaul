@@ -78,7 +78,7 @@ public final class MobCombatConfig {
     public static final BlowSpec SHELLLESS_BITE = blow("shelllessBite", "Shellless Shulker: it leans back, lid gaping, then snaps shut on you.", 0, 0.9, 8, 6, 16, 16, 1.3, 0.8);
     public static final BlowSpec PEELED_RIGHT = blow("peeledSwipe", "The Peeled: a swipe of its right arm...", 0, 1.3, 10, 6, 18, 12, 1.0, 0.8);
     public static final BlowSpec PEELED_LEFT = followUp("peeledBackhand", "...and, if that lands, one of its left.", 1.5, 9, 8, 20, 0.8, 0.9);
-    public static final BlowSpec PEELED_WHIP = blow("peeledWhip", "The Peeled: out of reach, its arm stretches as the First's do and whips straight out along the marked line.", 1.5, 3.4, 16, 10, 30, 90, 1.3, 0.0);
+    public static final BlowSpec PEELED_WHIP = blow("peeledWhip", "The Peeled: out of reach, its arm stretches as the First's do and whips straight out.", 1.5, 3.4, 16, 10, 30, 90, 1.3, 0.0);
     public static final BlowSpec ABERRANT_CLAW = blow("aberrantClaw", "Aberrant Enderman: one arm drawn back, then a rake across you...", 0, 1.3, 10, 6, 18, 12, 1.0, 0.8);
     public static final BlowSpec ABERRANT_SECOND = followUp("aberrantSecondClaw", "...and, if that lands, the other.", 1.5, 9, 8, 20, 0.7, 0.9);
     public static final BlowSpec SHELLWARD_BASH = blow("shellwardBash", "Shellward: it rocks back on its hind feet, then shoves with its whole box.", 0, 0.8, 11, 8, 22, 18, 1.2, 1.1);

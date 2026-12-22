@@ -2,11 +2,11 @@ package io.github.rowena151.endoverhaul.hoard;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModHoard;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -101,7 +101,7 @@ public final class HoardSteeping {
         BlockState next = ModHoard.STEEPED_END_STONE.get().defaultBlockState().setValue(SteepedEndStoneBlock.STAGE, stage);
         if (!steeped || state.getValue(SteepedEndStoneBlock.STAGE) != stage) level.setBlock(pos, next, 3);
         if (level.getBlockEntity(pos) instanceof SteepedEndStoneBlockEntity be) be.setPoints(total);
-        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.8F, 1.6F);
+        level.playSound(null, pos, ModSounds.CRYSTAL_HUM.get(), SoundSource.BLOCKS, 0.8F, 1.6F);
         if (level instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.ENCHANT, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 8, 0.3, 0.2, 0.3, 0.4);
         report(player, total);
         return true;
@@ -109,8 +109,7 @@ public final class HoardSteeping {
 
     private static void set(Level level, BlockPos pos, Player player) {
         level.setBlock(pos, ModHoard.HOARD_CRYSTAL.get().defaultBlockState(), 3);
-        level.playSound(null, pos, SoundEvents.AMETHYST_CLUSTER_PLACE, SoundSource.BLOCKS, 1.0F, 0.8F);
-        level.playSound(null, pos, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.6F, 1.6F);
+        level.playSound(null, pos, ModSounds.HOARD_CRYSTAL_FORM.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         if (level instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.ENCHANT, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 30, 0.4, 0.4, 0.4, 0.6);
         player.displayClientMessage(Component.translatable("message.endoverhaul.hoard_crystal.set"), true);
         io.github.rowena151.endoverhaul.ModAdvancements.moment(player, io.github.rowena151.endoverhaul.advancement.Moment.HOARD_MADE);

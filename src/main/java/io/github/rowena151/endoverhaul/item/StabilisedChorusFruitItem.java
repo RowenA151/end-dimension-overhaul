@@ -1,10 +1,10 @@
 package io.github.rowena151.endoverhaul.item;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -36,8 +36,8 @@ public class StabilisedChorusFruitItem extends TooltipItem {
                 eater.resetFallDistance();
                 if (eater instanceof Player p) p.resetCurrentImpulseContext();
                 level.gameEvent(GameEvent.TELEPORT, from, GameEvent.Context.of(eater));
-                level.playSound(null, from.x, from.y, from.z, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.2F);
-                level.playSound(null, eater.getX(), eater.getY(), eater.getZ(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.2F);
+                level.playSound(null, from.x, from.y, from.z, ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 1.15F);
+                level.playSound(null, eater.getX(), eater.getY(), eater.getZ(), ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 1.15F);
             }
             if (eater instanceof Player p) p.getCooldowns().addCooldown(this, 20);
         }

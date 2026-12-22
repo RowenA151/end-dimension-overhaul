@@ -2,9 +2,9 @@ package io.github.rowena151.endoverhaul.skylife;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.config.SkyFlyersConfig;
 import io.github.rowena151.endoverhaul.registry.ModSkyfish;
-import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -37,7 +37,8 @@ import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * A skyfish of the sky biomes (docs/22): the Skyray, a small manta, or the Moonfish, a living bubble. They live in the
+ * A skyfish (docs/22): the Skyray, a small manta, the Moonfish, a living bubble, the Skylance, a silver blade of the high
+ * air, or the Gloamfish, a pale lamp of the deep void. They live in the
  * open air and need no land: a {@link School} of them swims round its own patch of sky, scatters from dragons and Wyrms
  * ({@link #FLEE}) and closes up again. A player gliding among them is carried ({@link Slipstream}). Wild ones are not
  * saved; a named or egg-spawned one is, with its patch.
@@ -48,20 +49,44 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     private static final EntityDataAccessor<Boolean> DARTING = SynchedEntityData.defineId(Skyfish.class, EntityDataSerializers.BOOLEAN);
     /** An egg-spawned fish joins a school whose patch holds it, up to this many fish. */
     private static final int SCHOOL_MAX = 40;
+    /** Ticks from one of a Moonfish's antics to the next; the longest (`blow`, 5 s) fits in the part it hangs still. */
+    private static final int ANTIC = 200;
 
     public enum Species {
-        SKYRAY, MOONFISH;
+        SKYRAY("bank", 14, 0.55), MOONFISH("puff", 5, 0.65), SKYLANCE("roll", 9, 0.45), GLOAMFISH("flare", 4, 0.7);
+
+        /** Its idle clip, and how much of its time it swims rather than glides. */
+        final String idle;
+        final double swims;
+        /** Blocks a migrating school keeps its point ahead of a glider, to be all round them. */
+        final double lead;
+
+        Species(String idle, double lead, double swims) {
+            this.idle = idle;
+            this.lead = lead;
+            this.swims = swims;
+        }
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
         }
 
         public double speed() {
-            return this == SKYRAY ? SkyFlyersConfig.skyraySpeed() : SkyFlyersConfig.moonfishSpeed();
+            return switch (this) {
+                case SKYRAY -> SkyFlyersConfig.skyraySpeed();
+                case MOONFISH -> SkyFlyersConfig.moonfishSpeed();
+                case SKYLANCE -> SkyFlyersConfig.skylanceSpeed();
+                case GLOAMFISH -> SkyFlyersConfig.gloamfishSpeed();
+            };
         }
 
         public SkyFlyersConfig.Spawns spawns() {
-            return this == SKYRAY ? SkyFlyersConfig.SKYRAYS : SkyFlyersConfig.MOONFISH;
+            return switch (this) {
+                case SKYRAY -> SkyFlyersConfig.SKYRAYS;
+                case SKYLANCE -> SkyFlyersConfig.SKYLANCES;
+                // no wild Gloamfish but those on their undertows; one from an egg keeps to a patch like a Moonfish's
+                case MOONFISH, GLOAMFISH -> SkyFlyersConfig.MOONFISH;
+            };
         }
     }
 
@@ -82,7 +107,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         swim = Anims.loop(m, "swim");
         dart = Anims.loop(m, "dart");
         death = Anims.hold(m, "death");
-        glide = Anims.idles(m, "glide", species == Species.SKYRAY ? "bank" : "puff");
+        glide = species == Species.MOONFISH ? Anims.idles(m, "glide", species.idle, "blow", "tumble", "lap", "dizzy") : Anims.idles(m, "glide", species.idle);
         setNoGravity(true);
         var hp = getAttribute(Attributes.MAX_HEALTH);
         if (hp != null && hp.getBaseValue() != SkyFlyersConfig.fishHealth()) {
@@ -94,6 +119,11 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 6.0).add(Attributes.MOVEMENT_SPEED, 0.2);
+    }
+
+    /** Whether it bobs along rather than cuts through the air. */
+    private boolean soft() {
+        return species == Species.MOONFISH || species == Species.GLOAMFISH;
     }
 
     public Species species() {
@@ -167,19 +197,24 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
 
     /**
      * The {@code i}th place in a school, off its point: x back, y up, z to the side. Skyrays fly in a loose flat wedge,
-     * Moonfish hang in a round cloud.
+     * Skylances side by side in ranks like thrown spears, Moonfish and Gloamfish hang in a round cloud.
      */
     static Vec3 station(int i, Species species) {
         double gap = SkyFlyersConfig.spacing(), a = i * 2.399963, r = gap * 0.75 * Math.sqrt(i);
+        if (species == Species.SKYLANCE) {
+            int file = (i % 5 + 1) / 2 * ((i % 5 & 1) == 0 ? 1 : -1);
+            return new Vec3(Math.abs(file) * gap * 0.7 + i / 5 * gap * 1.2 + Math.sin(i * 4.1) * gap * 0.4, (i / 5 % 2) * gap * 0.8 + Math.sin(i * 1.7) * 0.4, file * gap * 0.75);
+        }
         if (species == Species.SKYRAY) return new Vec3(Math.cos(a) * r * 1.3 + Math.abs(Math.sin(a) * r) * 0.5, Math.sin(i * 1.7) * gap * 0.55, Math.sin(a) * r * 1.2);
         double up = Math.sin(i * 2.1), out = Math.cbrt(i) * gap * 0.95;
         return new Vec3(Math.cos(a) * out * Math.sqrt(1 - up * up * 0.8), up * out * 0.8, Math.sin(a) * out * Math.sqrt(1 - up * up * 0.8));
     }
 
-    /** The {@code i}th place in a migrating school: Skyrays in arrowheads one behind the other, Moonfish in a long cloud. */
+    /** The {@code i}th place in a migrating school: Skyrays in arrowheads one behind the other, Skylances in their ranks, the others in a long cloud. */
     static Vec3 skein(int i, Species species) {
         double gap = SkyFlyersConfig.spacing();
-        if (species == Species.MOONFISH) {
+        if (species == Species.SKYLANCE) return station(i, species);
+        if (species != Species.SKYRAY) {
             Vec3 s = station(i, species);
             return new Vec3(s.x * 1.7, s.y * 0.8, s.z * 0.8);
         }
@@ -235,8 +270,8 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
             want = want.normalize().scale(SkyFlyersConfig.dartSpeed() * left);
         } else {
             Vec3 h = school.heading();
-            double sway = Math.sin(now * 0.045 + bob), rise = Math.sin(now * (species == Species.MOONFISH ? 0.07 : 0.04) + bob * 2);
-            Vec3 at = school.place(slot.add(sway * 0.4, rise * (species == Species.MOONFISH ? 0.6 : 0.3), sway * 0.6));
+            double sway = Math.sin(now * 0.045 + bob), rise = Math.sin(now * (soft() ? 0.07 : 0.04) + bob * 2);
+            Vec3 at = school.place(slot.add(sway * 0.4, rise * (soft() ? 0.6 : 0.3), sway * 0.6));
             Vec3 to = at.subtract(position());
             double most = Math.max(school.speed() * 1.6, species.speed() * 2.5);
             want = h.scale(school.speed()).add(to.scale(0.07));
@@ -318,15 +353,44 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         return hit;
     }
 
-    /** A Moonfish pops like the bubble it is; a Skyray tumbles. */
+    /**
+     * A Moonfish's death in ticks (scripts/models/skyfish_moods.py, `death`): its bubble pops, and the small fish that was in
+     * it swims up until it is a star.
+     */
+    private static final int DEATH_BLEND = 2, POP = DEATH_BLEND + 12, STAR = DEATH_BLEND + 36, STAR_UP = 27;
+
+    /** A Moonfish pops like the bubble it is, and the fish in it goes free; a Skyray tumbles. */
     @Override
     protected void tickDeath() {
         ++deathTime;
-        if (species == Species.MOONFISH && deathTime == 3 && level() instanceof ServerLevel sl)
-            sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY(0.5), getZ(), 14, 0.25, 0.25, 0.25, 0.03);
-        if (deathTime >= (species == Species.MOONFISH ? 12 : 20) && !level().isClientSide() && !isRemoved()) {
-            level().broadcastEntityEvent(this, (byte) 60);
+        if (species == Species.MOONFISH) {
+            setDeltaMovement(getDeltaMovement().scale(0.7));
+            setXRot(Mth.approach(getXRot(), 0, 6)); // level by the pop, so the fish goes straight up
+            if (level().isClientSide) burst();
+            else if (deathTime == POP) playSound(ModSounds.MOONFISH_DEATH.get(), getSoundVolume(), getVoicePitch());
+        }
+        if (deathTime >= (species == Species.MOONFISH ? STAR + 2 : 20) && !level().isClientSide() && !isRemoved()) {
+            if (species != Species.MOONFISH) level().broadcastEntityEvent(this, (byte) 60); // no smoke: it left as a star
             remove(RemovalReason.KILLED);
+        }
+    }
+
+    /** Client: a ring of little bubbles thrown out where it popped, then a wake behind the fish, then the star's glint. */
+    private void burst() {
+        double x = getX(), y = getY(0.5), z = getZ();
+        if (deathTime == POP) {
+            for (int i = 0; i < 20; i++) {
+                double a = i * 2.399963, up = 1 - 2 * (i + 0.5) / 20, out = Math.sqrt(1 - up * up);
+                Vec3 d = new Vec3(Math.cos(a) * out, up, Math.sin(a) * out);
+                double v = 0.08 + random.nextDouble() * 0.11;
+                level().addParticle(io.github.rowena151.endoverhaul.registry.ModWeather.SKY_BUBBLE.get(), x + d.x * 0.45, y + d.y * 0.45, z + d.z * 0.45, d.x * v, d.y * v, d.z * v);
+            }
+        } else if (deathTime > POP + 10 && deathTime < STAR && deathTime % 2 == 0) {
+            double u = (deathTime - POP - 10.0) / (STAR - POP - 10);
+            level().addParticle(io.github.rowena151.endoverhaul.registry.ModWeather.SKY_BUBBLE.get(), x + random.nextGaussian() * 0.12, y + Math.pow(u, 1.6) * STAR_UP / 16.0, z + random.nextGaussian() * 0.12, 0, 0, 0);
+        } else if (deathTime == STAR) {
+            for (int i = 0; i < 7; i++)
+                level().addParticle(ParticleTypes.END_ROD, x, y + STAR_UP / 16.0, z, random.nextGaussian() * 0.035, random.nextGaussian() * 0.035, random.nextGaussian() * 0.035);
         }
     }
 
@@ -346,6 +410,10 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         return super.finalizeSpawn(level, difficulty, type, data);
     }
 
+    /** Seconds a fish may be out of the ticking world before {@link #sweep} takes it: chunks just loaded take a moment to tick. */
+    private static final int STRANDED = 10;
+    private int stranded;
+
     /** Every skyfish in a server's world, those in unloaded chunks too (onRemovedFromLevel comes for them as well, so {@link #sweep} clears it). */
     private static final java.util.Set<Skyfish> ALL = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
@@ -357,15 +425,17 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
 
     /**
      * Takes the wild schools with nobody left near them out of the world. They are never saved, and the game leaves such
-     * entities in memory when their chunks unload; with none of a school ticking, it can't go by itself.
+     * entities in memory when their chunks unload; with none of a school ticking, it can't go by itself. Called once a second.
      */
     public static void sweep() {
         java.util.Set<School> on = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         java.util.List<Skyfish> still = new java.util.ArrayList<>();
         ALL.removeIf(Skyfish::isRemoved);
         for (Skyfish f : ALL) {
-            if (((ServerLevel) f.level()).isPositionEntityTicking(f.blockPosition())) on.add(f.school);
-            else if (!f.shouldBeSaved()) still.add(f);
+            if (((ServerLevel) f.level()).isPositionEntityTicking(f.blockPosition())) {
+                on.add(f.school);
+                f.stranded = 0;
+            } else if (!f.shouldBeSaved() && ++f.stranded >= STRANDED) still.add(f);
         }
         for (Skyfish f : still) if (f.school == null || !on.contains(f.school)) f.discard();
     }
@@ -407,19 +477,24 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
 
     // ---- sounds ----
 
+    /** Its own sound (registry/ModSounds) for {@code call}. */
+    private SoundEvent voice(String call) {
+        return net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(EndOverhaul.id("entity." + species.id() + "." + call));
+    }
+
     @Override
     protected SoundEvent getAmbientSound() {
-        return (species == Species.SKYRAY ? ModSounds.SKYRAY_AMBIENT : ModSounds.MOONFISH_AMBIENT).get();
+        return voice("ambient");
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return (species == Species.SKYRAY ? ModSounds.SKYRAY_HURT : ModSounds.MOONFISH_HURT).get();
+        return voice("hurt");
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return (species == Species.SKYRAY ? ModSounds.SKYRAY_DEATH : ModSounds.MOONFISH_DEATH).get();
+        return species == Species.MOONFISH ? ModSounds.MOONFISH_HURT.get() : voice("death"); // a Moonfish's own is heard when it pops
     }
 
     /** A school is a dozen voices: each speaks seldom. */
@@ -436,6 +511,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(Anims.gaitController(this, "base", 8, state -> {
             RawAnimation pose = basePose();
+            state.getController().transitionLength(state.getController().getCurrentRawAnimation() == null ? 0 : pose == death && species == Species.MOONFISH ? DEATH_BLEND : 8);
             state.setControllerSpeed(pose == swim || pose == dart ? Anims.gait(this, pose == dart ? 13 : species.speed() * 22, 0.7F, 1.7F) : 1.0F);
             return state.setAndContinue(pose);
         }));
@@ -448,8 +524,10 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         if (tour != null) return Anims.loopOrHold(species.id(), tour);
         if (darting()) return dart;
         // Swim a few strokes, then glide a while: each fish at its own time.
+        if (species == Species.MOONFISH) // a Moonfish then mostly gets up to something
+            return io.github.rowena151.endoverhaul.anim.IdleCycle.phase(level().getGameTime(), getUUID().hashCode(), ANTIC) < 0.45 ? swim : glide.pick(this, ANTIC, 0.2);
         long t = level().getGameTime() + (getUUID().hashCode() & 0xFF);
-        return t % 200 < (species == Species.SKYRAY ? 110 : 130) ? swim : glide.pick(this);
+        return t % 200 < 200 * species.swims ? swim : glide.pick(this);
     }
 
     @Override
@@ -459,6 +537,11 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
 
     /** The registered type of {@code s}. */
     public static EntityType<Skyfish> type(Species s) {
-        return s == Species.SKYRAY ? ModSkyfish.SKYRAY.get() : ModSkyfish.MOONFISH.get();
+        return switch (s) {
+            case SKYRAY -> ModSkyfish.SKYRAY.get();
+            case MOONFISH -> ModSkyfish.MOONFISH.get();
+            case SKYLANCE -> ModSkyfish.SKYLANCE.get();
+            case GLOAMFISH -> ModSkyfish.GLOAMFISH.get();
+        };
     }
 }

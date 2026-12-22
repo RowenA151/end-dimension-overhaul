@@ -17,7 +17,7 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 /** A sky dragon's catch, drawn crosswise in its jaws so that it goes wherever its head does; the fish's own drawing is left out. */
 final class CatchLayer extends GeoRenderLayer<SkyDragon> {
     /** Between the teeth, near the tip of the jaw, in the model's blocks. */
-    private static final float UP = 73.5F / 16, OUT = -101F / 16;
+    private static final float UP = 77F / 16, OUT = -113F / 16;
 
     CatchLayer(GeoRenderer<SkyDragon> renderer) {
         super(renderer);

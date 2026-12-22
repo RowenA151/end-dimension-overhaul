@@ -70,11 +70,23 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 - **Every number is a config value.**
 - **Every creature has its own sounds** (Rowen 2026-12-22): idle, step, hurt, death and each special move, with
   subtitles, never a vanilla creature's sound however re-pitched. Recipes live in `scripts/mob-sounds.py`.
+- **So do blocks, biomes and weather** (2026-12-22): no block, bed or storm of the mod plays a vanilla sound. Made from CC0
+  recordings by `scripts/block-sounds.py` and `scripts/world-sounds.py`; nothing loud outside the Roost and the fight.
 - **Music is lonely first** (Rowen 2026-12-22): every biome has its own pieces, loosely picked, some of them nearly empty.
   A new biome needs a mood in `scripts/music/tracks.py`. Recorded CC0 instruments, never bare synths.
 - **Every creature is alive to what is round it** (Rowen 2026-12-22: "ALIVE ALIVE ALIVE"): its own kind, its hunters, noise,
   the player and a dragon overhead. A new creature gets a line in `alive/Nature` (or its own equal). Animal behaviour
   only: no cartoon gestures.
+- **Creatures of different kinds deal with each other** (Rowen 2026-12-22): a row a pair in `alive/Encounters`. The less
+  likely two are to meet, the more unusual what they do.
+- **An attack's effects belong to the creature** (Rowen 2026-12-22: "effects should appear as if they are part of the
+  mobs ability rather than some drawn attack breaking the like immersion"). Never draw a ring, disc, lane, arrow or
+  aiming line to show where a blow will land. The warning is what the creature does or causes: its pose and wind-up, glow gathering in its
+  body, breath, spit or sparks coming off it, air and dust dragged toward it, ground that shakes, lifts or cracks,
+  and its sound. The fight must stay readable and fair with that alone: if you can't tell what is coming, make the wind-up
+  bigger, longer or louder. Colours still say what it is: cyan is breath, gold is a chain.
+  This holds inside dungeons too: a creature's blow gets no floor mark. A trap that is part of the room (a blink well, a beam's vent)
+  may keep a glow of its own on the block that makes it.
 - Ambient End life is computed from the world, appears when observed and is never saved. Only what players
   deliberately keep (leashed, tamed, the First) persists.
 - The First are neutral to players. All roles are still called "the First"; roles show in looks and builds.
@@ -111,5 +123,5 @@ general guideline when designing, polishing and reviewing. Don't build hard lock
 
 ## For reviewers
 Check each PR for: anything that reads as a village (houses, streets, lamps, plots) in the End; a new item or mob with no clear use; a biome that applies an effect; vanilla kelp or seagrass in an End biome; whole-biome ground
-cover; red/orange in new art; a creature borrowing a vanilla sound; a new screen; a hard-coded number; world gen touching a level or reading live domain state; code for old
+cover; red/orange in new art; a creature borrowing a vanilla sound; an attack marked by a drawn shape instead of by what the creature does; a new screen; a hard-coded number; world gen touching a level or reading live domain state; code for old
 worlds; a recipe missing from JEI/REI/EMI or a block missing a Jade line where it shows state.
