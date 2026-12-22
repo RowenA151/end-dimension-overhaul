@@ -53,6 +53,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModLattice.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModFirst.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDeadLattice.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModStray.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDrifters.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModLith.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModGrazers.register(modBus);
@@ -91,6 +92,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.mite.EndermitePearlLoot.register(modBus);
         io.github.rowena151.endoverhaul.compat.Trinkets.construct();
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(io.github.rowena151.endoverhaul.compat.Trinkets::register));
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(io.github.rowena151.endoverhaul.nest.Nests::setup));
         io.github.rowena151.endoverhaul.compat.EtfPack.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModTear.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModBiomeLife.register(modBus); // docs/11 (w3-biomes): urns and biome spawns

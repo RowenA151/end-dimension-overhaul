@@ -25,7 +25,9 @@ import math
 import os
 import sys
 
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import serpent_death
 from animlib import TAU, bump, env, fresh, sn, write  # noqa: E402
 from detail_kit import eye
 from mobgen import Material, Model, clamp, mix  # noqa: E402
@@ -735,24 +737,17 @@ def land():
 
 
 def death():
-    """Its breath gives out: a long shudder, the head drops, the body sags and uncoils onto the ground, fins limp."""
-    L = 2.8
-    sag = lambda t: ease(t / 1.6)
-    sh = lambda t: math.exp(-t * 2.5) * math.sin(TAU * t * 5)
-    b = {"root": {"position": lambda t: [0, GROUND - 0.6 - 3 * sag(t) * 0 + 3 * (1 - sag(t)), 0], "rotation": lambda t: [0, 0, 70 * ease((t - 0.8) / 1.4)]}}
-    for i, bone in enumerate(BODY):
-        b[bone] = {"rotation": lambda t, i=i: [0, K * (10 * sh(t - 0.04 * K * i) + 8 * sag(t) * math.sin(i * K * 0.9)), 0]}
-    b["neck_1"] = {"rotation": lambda t: [18 * sag(t), 10 * sh(t), 0]}
-    b["neck_2"] = {"rotation": lambda t: [14 * sag(t), 0, 0]}
-    b["head"] = {"rotation": lambda t: [18 * sag(t), 0, 14 * sh(t)]}
-    b["jaw"] = {"rotation": lambda t: [22 * bump(0.6, 0.4)(t) + 10 * sag(t), 0, 0]}
+    """Its breath gives out (see serpent_death): slower and heavier than the Wyrm's, fins and beard limp."""
+    b, limp, shudder = serpent_death.fall(BODY, ["neck_1", "neck_2"], axis=8.5, flank=5.0, droop=6, curve=80, roll_at=0.6, roll_for=1.1)
     for name, sx, i in FINS:
-        b[name] = {"rotation": lambda t, sx=sx: [0, 0, -sx * 30 * sag(t)]}
-    for leg, foot, _ in LEGS:
-        b[leg] = {"rotation": lambda t: [60 * sag(t), 0, 0]}
+        b[name] = {"rotation": lambda t, sx=sx, i=i: [0, 0, sx * (24 * shudder(t, 0.3 * i) - 26 * limp(t, 0.2))]}
+    for leg, foot, ph in LEGS:
+        b[leg] = {"rotation": lambda t, ph=ph: [20 + 36 * limp(t) + 20 * shudder(t, TAU * ph), 0, 0]}
+        b[foot] = {"rotation": lambda t, ph=ph: [-10 + 30 * limp(t, 0.1), 0, 0]}
     for name, sx in WHISKERS:
-        b[name] = {"rotation": lambda t, sx=sx: [30 * sag(t), sx * 20, 0]}
-    return clip(L, lids(b, lambda t: ease((t - 1.0) / 1.2)), loop="hold")
+        b[name] = {"rotation": lambda t, sx=sx: [10 * limp(t, 0.3), sx * (14 * shudder(t, 1) - 62 * limp(t, 0.3)), 0]}
+    b["beard"] = {"rotation": lambda t: [8 + 20 * limp(t, 0.3), 0, 0]}
+    return clip(2.8, lids(b, lambda t: ease((t - 1.0) / 1.0)), loop="hold")
 
 
 # ------------------------------------------------------------------ actions over the base pose

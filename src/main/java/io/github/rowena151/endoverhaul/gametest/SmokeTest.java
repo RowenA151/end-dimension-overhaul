@@ -1977,11 +1977,27 @@ public final class SmokeTest {
                     int rooms = 0;
                     for (var piece : start.getPieces()) if (piece.createTag(ctx).getString("Template").matches(".*(base|second|third)_floor.*")) rooms++;
                     EndOverhaul.LOGGER.info("SMOKE {} Stilled in the {} rooms of the {} City at {}: {}", stilled.size(), rooms, alive ? "Domain" : "Decaying", at, stilled.stream().map(s -> s.blockPosition().toShortString()).toList());
-                    require(stilled.size() <= rooms, stilled.size() + " Stilled in " + rooms + " rooms");
+                    var wicks = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.wick.Wick.class, net.minecraft.world.phys.AABB.of(box).inflate(2));
+                    EndOverhaul.LOGGER.info("SMOKE {} Wicks in the {} City: {}", wicks.size(), alive ? "Domain" : "Decaying", wicks.stream().map(w -> w.blockPosition().toShortString()).toList());
+                    require(stilled.size() + wicks.size() <= rooms, stilled.size() + " Stilled and " + wicks.size() + " Wicks in " + rooms + " rooms");
+                    for (var w : wicks) {
+                        require(w.isOpen() != alive && w.isPersistenceRequired(), "the Wick at " + w.blockPosition() + " is " + (w.isOpen() ? "open" : "caged") + ", or may despawn");
+                        require(!alive || w.domainKey() == c.cell().key(), "the Wick at " + w.blockPosition() + " is kept by " + w.domainKey() + ", not by its city's domain");
+                        require(end.noCollision(w), "the Wick at " + w.blockPosition() + " stands in " + end.getBlockStates(w.getBoundingBox()).filter(b -> !b.isAir()).toList());
+                    }
+                    var yoked = end.getEntitiesOfClass(io.github.rowena151.endoverhaul.yoked.Yoked.class, net.minecraft.world.phys.AABB.of(box).inflate(20));
+                    EndOverhaul.LOGGER.info("SMOKE {} Yoked at the foot of the {} City: {}", yoked.size(), alive ? "Domain" : "Decaying", yoked.stream().map(y -> y.blockPosition().toShortString()).toList());
+                    require(yoked.size() <= 1, yoked.size() + " Yoked at one city");
+                    for (var y : yoked) {
+                        y.settle(); // its first tick does this
+                        require(y.isOpen() != alive && y.hasIrons() == alive && y.isPersistenceRequired(), "the Yoked at " + y.blockPosition() + " is " + (y.isOpen() ? "free" : "held") + ", or may despawn");
+                        require(!alive || y.domainKey() == c.cell().key(), "the Yoked at " + y.blockPosition() + " is kept by " + y.domainKey() + ", not by its city's domain");
+                        require(end.noCollision(y), "the Yoked at " + y.blockPosition() + " stands in " + end.getBlockStates(y.getBoundingBox()).filter(b -> !b.isAir()).toList() + " and " + end.getEntities(y, y.getBoundingBox()));
+                    }
                     for (var s : stilled) {
                         require(s.isFree() != alive && s.isPersistenceRequired() && s.blockPosition().equals(s.home()), "the Stilled at " + s.blockPosition() + " is " + (s.isFree() ? "free" : "held") + ", or off its place, or may despawn");
                         require(!alive || s.domainKey() == c.cell().key(), "the Stilled at " + s.blockPosition() + " is held by " + s.domainKey() + ", not by its city's domain");
-                        require(end.noCollision(s), "the Stilled at " + s.blockPosition() + " stands in a block");
+                        require(end.noCollision(s), "the Stilled at " + s.blockPosition() + " stands in " + end.getBlockStates(s.getBoundingBox()).filter(b -> !b.isAir()).toList());
                     }
                     if (alive) {
                         require(purpur > 100 && crumbled == 0 && rubble == 0 && pools == 0, "the Domain City is not intact: " + purpur + " purpur, " + crumbled + " crumbled, " + rubble + " rubble, " + pools + " tears");
@@ -2033,6 +2049,8 @@ public final class SmokeTest {
             pool.clear();
             try {
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.deposit(end, a, p1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 5)) == 5, "the domain's Relay refused");
+                require(io.github.rowena151.endoverhaul.relay.EnderRelays.sharedFill(end, b) > 0 && io.github.rowena151.endoverhaul.relay.RelayView.fillOf(p1) == 0,
+                        "the domain's other Relays do not show what is in the shared store");
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.retrieve(end, b, p2) == 5 && p2.getMainHandItem().is(net.minecraft.world.item.Items.DIAMOND),
                         "a second player at another Relay in the domain did not get the diamonds");
                 p2.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
@@ -2043,11 +2061,13 @@ public final class SmokeTest {
                 require(pool.total() == cap, "the domain store holds " + pool.total() + ", not its cap " + cap);
                 var extra = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ELYTRA);
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.deposit(end, a, p1, extra) == 0 && extra.getCount() == 1, "a full domain store took more");
+                require(io.github.rowena151.endoverhaul.relay.EnderRelays.sharedFill(end, b) == io.github.rowena151.endoverhaul.relay.RelayFill.FULL, "a full domain store does not look full");
                 pool.clear();
                 // Out in the Wastes a Relay is personal.
                 Cluster beyond = l.cluster(spawn.cell().i() + 2, spawn.cell().j() + 1);
                 BlockPos w = new BlockPos((c.centerX() + beyond.centerX()) / 2 * e, 80, (c.centerZ() + beyond.centerZ()) / 2 * e);
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.scopeAt(end, w).scope() == io.github.rowena151.endoverhaul.relay.EnderRelays.Scope.PERSONAL, "a Wastes Relay is not personal");
+                require(io.github.rowena151.endoverhaul.relay.EnderRelays.sharedFill(end, w) == io.github.rowena151.endoverhaul.block.EnderRelayBlockEntity.OWN, "a Wastes Relay shows a shared store");
                 io.github.rowena151.endoverhaul.relay.EnderRelays.deposit(end, w, p1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 3));
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.retrieve(end, w, p2) == 0, "another player took from a personal Relay");
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.retrieve(end, w, p1) == 3, "the owner could not take back their emeralds");
@@ -2062,6 +2082,7 @@ public final class SmokeTest {
                         "a deposit in a fallen domain went to the common pool");
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.retrieve(end, b, p2) == 7 && p2.getMainHandItem().is(net.minecraft.world.item.Items.GOLD_INGOT),
                         "the fallen domain's Relay did not give back what was left in common");
+                require(io.github.rowena151.endoverhaul.relay.EnderRelays.sharedFill(end, b) == io.github.rowena151.endoverhaul.block.EnderRelayBlockEntity.OWN, "an emptied fallen store still shows as shared");
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.retrieve(end, b, p2) == 2, "after the common pool emptied, the player's own did not answer");
             } finally {
                 pool.clear();
@@ -2431,6 +2452,7 @@ public final class SmokeTest {
                 if (made != null) made.discard();
             }
         }));
+        add.accept(new Check("the sky layer's Elder Aerie (docs/22): core, vault, urns and eggs in place, the Roost's own themes", () -> SkyAerieSmoke.check(end, l, spawn)));
         add.accept(new Check("the sky layer (docs/22): top y 447, the High Roost's crags and Elder Perch over the Eyrie, a Halo's Fixed Star, sky biomes by height", () -> {
             require(end.getMaxBuildHeight() == 448 && end.getMinBuildHeight() == -64, "End build range " + end.getMinBuildHeight() + ".." + end.getMaxBuildHeight());
             var p = io.github.rowena151.endoverhaul.config.SkyConfig.layout();
@@ -3775,6 +3797,7 @@ public final class SmokeTest {
         add.accept(new Check("vertical terrain (V1-J): a lifted island stands as tall as the maths says", () -> VerticalTerrainSmoke.liftedIslandsStand(end, l)));
         add.accept(new Check("Inverted Shelf (1.0.0): a big island there hangs its range of spires and shelves, dressed with vines and lanterns", () -> InvertedShelfSmoke.hangs(end, l)));
         add.accept(new Check("Deep: Hanging Waters (2026-12-22): a cairn lake hangs where the maths puts it and holds, with its fall and fish", () -> HangingWatersSmoke.check(end, l)));
+        add.accept(new Check("stray tendrils (2026-12-22): a few Void Tendrils hang under ordinary End islands, and only a few", () -> StrayTendrilsSmoke.check(end, l)));
         add.accept(new Check("Deep: Hushed Shoals (2026-12-22): sculk covers a shoal in their biome", () -> HushedShoalsSmoke.check(end, l)));
         add.accept(new Check("Deep layer (plan Dec 21): a Void Slate slab stands where the maths puts it, in a biome of the deep, and a spout rises through its hole", () -> DeepLayerSmoke.check(end, l)));
         add.accept(new Check("Cave biomes (Rowen, Dec 22: no longer rare): the ones nearest the spawn Eyrie are cut whole, each with a way in open to the sky", () -> CaveSitesSmoke.check(end, l)));
@@ -3783,7 +3806,9 @@ public final class SmokeTest {
         add.accept(new Check("Crystal Hollow (plan Dec 21): the nearest hollow is a chamber in its biome, with the Choir Tree, Chime Nests and an open vent", () -> CrystalHollowSmoke.check(end, l)));
         add.accept(new Check("Deep Breach (plan Dec 21): the nearest breach is open mouth to Throat, in its biome, with ledge vents and a catch pool", () -> DeepBreachSmoke.check(end, l)));
         add.accept(new Check("Heart Hollow (plan Dec 21): the nearest hollow holds the Heart Tree with a cradled natural Heart, and gives life over it", () -> HeartHollowSmoke.check(end, l)));
+        add.accept(new Check("Stray doorways (Rowen, 2026-12-22): about one cave in eight holds one, whole and open, and its hall can be walked from end to end", () -> StrayHallSmoke.check(end, l)));
         add.accept(new Check("Free-standing arenas (gallery round 2): every dungeon theme within 15000 blocks of spawn, the nearest whole and on their own theme", () -> WildDungeonSmoke.check(end, l)));
+        add.accept(new Check("teleport landings (Rowen, Dec 22): a found biome or structure puts you well inside it, at its own height, on ground", () -> LandingSmoke.check(end, l)));
         add.accept(new Check("Breath Fen (docs/20): the nearest dead fen is hollowed and grey, the nearest alive one green", () -> FenSmoke.check(end, l)));
         add.accept(new Check("Life catch-up (Dec 21): the nearest alive fen greys in place when its dragon is slain and greens when it returns", () -> LifeSmoke.check(end, l)));
         add.accept(new Check("Thin biomes (w3-biomes): wayfarers' urns on their ground; Aberrants in the Margin, Shellless on the Shelf, Crawlers under dim Duskcaps, Peeled on the Ribbons, Tear Cubes in an alive Fen", () -> BiomeLifeSmoke.check(end, l)));
@@ -3798,6 +3823,7 @@ public final class SmokeTest {
         int pass = 0;
         String only = System.getProperty("endoverhaul.smokeOnly", "");
         // the world-gen benchmark (perf pass) runs only when asked for: -PsmokeOnly=benchmark
+        if (only.contains("Overworld landings")) add.accept(new Check("Overworld landings (only when asked for)", () -> LandingSmoke.overworld(ow)));
         if (only.contains("benchmark")) add.accept(new Check("world-gen benchmark (logged only)", () -> WorldgenBenchmark.run(end, l)));
         if (!only.isEmpty()) checks.removeIf(c -> java.util.Arrays.stream(only.split("\\|")).noneMatch(c.name()::contains));
         if (checks.isEmpty()) {

@@ -581,6 +581,7 @@ public class Ingestor extends EndBrewer {
         pourOut();
         EndBrewer b = become(ModBrewer.END_BREWER.get());
         if (b != null) {
+            io.github.rowena151.endoverhaul.alive.Minds.watch(b);
             sl.sendParticles(ParticleTypes.DRAGON_BREATH, b.getX(), b.getY() + 0.5, b.getZ(), 24, 0.3, 0.3, 0.3, 0.05);
             level().playSound(null, b.blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_SHRINK.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         }

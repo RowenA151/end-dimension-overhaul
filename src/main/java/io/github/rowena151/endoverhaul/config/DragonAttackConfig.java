@@ -85,8 +85,11 @@ public final class DragonAttackConfig {
     public static final Num PHASE3 = d("", "phase3Health", 0.35, 0.0, 1.0, "Phase 3 (Unbound) starts at this share of its health. There is no health floor in any phase.");
     public static final Num P3_LAND = t("", "phase3LandEveryTicks", 900, 0, 24000,
             "In phase 3 it comes down to its perch for a short ground window at least this often (Rowen: it still lands in phase 3). 0: only its usual perch cycle.");
+    public static final Num PERCH_BREATHS = t("", "perchBreaths", 2, 1, 16,
+            "Breaths it breathes on its perch, about 12 seconds each, before it takes off again (vanilla 4), unless it is hurt enough to leave sooner.");
     public static final Num RANGE = d("", "attackRange", 112.0, 8.0, 512.0, "A fighter farther than this from the dragon is not attacked.");
-    public static final Num MARKER_RANGE = d("", "markerRange", 128.0, 16.0, 512.0, "Telegraph markers (rings, lanes, strips) are sent only to players this close.");
+    public static final Num MARKER_RANGE = d("", "markerRange", 128.0, 16.0, 512.0, "Its attacks' breath and sparks are sent only to players this close.");
+    public static final Num GUST = t("", "gustTicks", 10, 2, 200, "The wind it drives ahead of a rake or a charge comes in gusts, one every this many ticks.");
     public static final Num WILD_CORNER = d("", "wildCornerHealth", 0.3, 0.0, 1.0, "A wild dragon under this share of its health adds Starfall Dive and Breath Sweep.");
     public static final Num WILD_RADIUS = d("", "wildRadiusScale", 0.7, 0.1, 4.0, "A wild dragon's attack shapes are this size.");
     public static final Num WILD_DAMAGE = d("", "wildDamageScale", 0.75, 0.0, 4.0, "A wild dragon's attacks do this share of their damage.");
@@ -94,7 +97,7 @@ public final class DragonAttackConfig {
 
     // ---- phase 1, Tower Watch ----
     public static final Num STRAFE_CD = t("breathStrafe", "cooldown", 100, 0, 12000, "Ticks before it is picked again (vanilla's strafe and fireball, with the strafe telegraph).");
-    public static final Num STORM_TELE = t("stormCall", "telegraphTicks", 40, 1, 400, "Rings and rising motes on each strike spot before the first bolt falls.");
+    public static final Num STORM_TELE = t("stormCall", "telegraphTicks", 40, 1, 400, "Static gathers on each strike spot this long before the first bolt falls: the ground creeps up and spits sparks.");
     public static final Num STORM_SPACING = t("stormCall", "spacingTicks", 6, 0, 100, "The bolts fall this many ticks apart, in order.");
     public static final Num STORM_BOLT = d("stormCall", "boltDamage", 6.0, 0.0, 100.0, "Damage of a bolt to anyone in its ring (the bolts never set fire).");
     public static final Num STORM_RADIUS = d("stormCall", "radius", 2.5, 0.5, 16.0, "A strike spot's radius.");
@@ -102,7 +105,7 @@ public final class DragonAttackConfig {
     public static final Num STORM_PER = t("stormCall", "ringsPerFighter", 1, 0, 16, "Extra strike spots for each fighter past the first.");
     public static final Num STORM_SPREAD = d("stormCall", "spread", 8.0, 0.0, 64.0, "Spots past one per fighter fall within this of a fighter.");
     public static final Num STORM_CD = t("stormCall", "cooldown", 400, 0, 12000, "Ticks before it is picked again.");
-    public static final Num SWEEP_T_TELE = t("towerSweep", "telegraphTicks", 40, 1, 400, "Banking to line up, a shriek and a cyan ribbon round the tower's band.");
+    public static final Num SWEEP_T_TELE = t("towerSweep", "telegraphTicks", 40, 1, 400, "Banking to line up and a shriek, while the wind off its wings strips chips from the band of tower it will sweep.");
     public static final Num SWEEP_T_DAMAGE = d("towerSweep", "damage", 8.0, 0.0, 100.0, "Damage to a climber in the band.");
     public static final Num SWEEP_T_PUSH = d("towerSweep", "pushIntoTower", 0.6, 0.0, 4.0, "The hit pushes the climber this hard into the tower, never off it.");
     public static final Num SWEEP_T_BAND = d("towerSweep", "band", 3.0, 1.0, 16.0, "Height of the band it sweeps.");
@@ -112,10 +115,10 @@ public final class DragonAttackConfig {
     public static final Num SWEEP_T_CD = t("towerSweep", "cooldown", 300, 0, 12000, "Ticks before it is picked again.");
 
     // ---- phase 2, the Hunt ----
-    public static final Num LANE_WIDTH = d("laneCharge", "laneWidth", 3.0, 1.0, 16.0, "Width of the cyan lane drawn on the ground before a charge.");
-    public static final Num LANE_TICKS = t("laneCharge", "laneTicks", 20, 1, 200, "The lane shows for the wind-up's last this many ticks.");
+    public static final Num LANE_WIDTH = d("laneCharge", "laneWidth", 3.0, 1.0, 16.0, "Width of the ground its wind tears at before a charge.");
+    public static final Num LANE_TICKS = t("laneCharge", "laneTicks", 20, 1, 200, "That wind blows for the wind-up's last this many ticks.");
     public static final Num LANE_CD = t("laneCharge", "cooldown", 200, 0, 12000, "Ticks before it is picked again.");
-    public static final Num BS_TELE = t("breathSweep", "telegraphTicks", 30, 1, 400, "The long inhale, cyan mist on the arc's starting edge.");
+    public static final Num BS_TELE = t("breathSweep", "telegraphTicks", 30, 1, 400, "The long inhale, its head turned to the side it will start at and breath spilling down there.");
     public static final Num BS_HEIGHT = d("breathSweep", "hoverHeight", 12.0, 2.0, 64.0, "It hovers this high over the ground while it sweeps.");
     public static final Num BS_DPS = d("breathSweep", "streamDps", 6.0, 0.0, 100.0, "Damage a second to anyone in the stream.");
     public static final Num BS_WIDTH = d("breathSweep", "streamWidth", 3.0, 0.5, 16.0, "The stream's width.");
@@ -127,7 +130,7 @@ public final class DragonAttackConfig {
     public static final Num BS_POOL_TICKS = t("breathSweep", "poolTicks", 100, 0, 1200, "How long its pools last.");
     public static final Num BS_POOL_R = d("breathSweep", "poolRadius", 2.5, 0.5, 8.0, "A pool's radius.");
     public static final Num BS_CD = t("breathSweep", "cooldown", 300, 0, 12000, "Ticks before it is picked again.");
-    public static final Num RAKE_TELE = t("talonRake", "telegraphTicks", 30, 1, 400, "Legs drop, talons spread, a rising shriek and two cyan strips.");
+    public static final Num RAKE_TELE = t("talonRake", "telegraphTicks", 30, 1, 400, "Legs drop, talons spread, a rising shriek, and gusts along the two strips its talons will tear.");
     public static final Num RAKE_DAMAGE = d("talonRake", "damage", 8.0, 0.0, 100.0, "Damage to anyone in a strip as it passes.");
     public static final Num RAKE_STRIP = d("talonRake", "stripWidth", 2.5, 0.5, 16.0, "Each strip's width.");
     public static final Num RAKE_GAP = d("talonRake", "gap", 4.0, 0.0, 16.0, "The safe gap under its belly between the strips.");
@@ -135,13 +138,13 @@ public final class DragonAttackConfig {
     public static final Num RAKE_LENGTH = d("talonRake", "passLength", 30.0, 8.0, 128.0, "How long its pass is (centred on the target).");
     public static final Num RAKE_SPEED = d("talonRake", "passSpeed", 1.2, 0.2, 4.0, "Its speed on the pass, blocks a tick.");
     public static final Num RAKE_SECOND = d("talonRake", "secondPassHealth", 0.6, 0.0, 1.0, "At or under this share of its health it turns and rakes again, across the first pass. 0: never.");
-    public static final Num RAKE_SECOND_TELE = t("talonRake", "secondTelegraphTicks", 24, 1, 400, "The second pass's strips show this long.");
+    public static final Num RAKE_SECOND_TELE = t("talonRake", "secondTelegraphTicks", 24, 1, 400, "The second pass's warning.");
     public static final Num RAKE_CD = t("talonRake", "cooldown", 240, 0, 12000, "Ticks before it is picked again.");
-    public static final Num DD_TELE = t("downdraft", "telegraphTicks", 30, 1, 400, "Wings rise and hold, dust drawn into a cyan ring; a smaller ring closes in on each beat.");
+    public static final Num DD_TELE = t("downdraft", "telegraphTicks", 30, 1, 400, "Wings rise and hold, sucking the dust up under it; it rises again before each beat.");
     public static final Num DD_BEATS = t("downdraft", "beats", 3, 1, 16, "Wing beats.");
     public static final Num DD_EVERY = t("downdraft", "beatEvery", 20, 1, 200, "Ticks between beats.");
-    public static final Num DD_DAMAGE = d("downdraft", "damagePerBeat", 2.0, 0.0, 100.0, "Damage of a beat to anyone standing in the ring (none crouching).");
-    public static final Num DD_RADIUS = d("downdraft", "radius", 10.0, 2.0, 32.0, "The ring's radius.");
+    public static final Num DD_DAMAGE = d("downdraft", "damagePerBeat", 2.0, 0.0, 100.0, "Damage of a beat to anyone standing under it (none crouching).");
+    public static final Num DD_RADIUS = d("downdraft", "radius", 10.0, 2.0, 32.0, "How far out a beat reaches.");
     public static final Num DD_PUSH = d("downdraft", "push", 3.0, 0.0, 8.0, "How hard a beat pushes outward.");
     public static final Num DD_CROUCH = d("downdraft", "crouchPushShare", 0.2, 0.0, 1.0, "Share of the push someone crouching takes.");
     public static final Num DD_HEIGHT = d("downdraft", "hoverHeight", 8.0, 2.0, 32.0, "It hovers this high while it beats.");
@@ -162,10 +165,8 @@ public final class DragonAttackConfig {
 
     // ---- phase 3, Unbound ----
     public static final Num DIVE_CLIMB = d("starfallDive", "climb", 45.0, 8.0, 128.0, "It climbs this high over its target before it dives.");
-    public static final Num DIVE_TELE = t("starfallDive", "telegraphTicks", 40, 1, 400, "Eyes flare pale; a cyan ring at the target shrinks.");
-    public static final Num DIVE_RING_FROM = d("starfallDive", "ringFrom", 12.0, 1.0, 64.0, "The ring's radius when it shows.");
-    public static final Num DIVE_RING_TO = d("starfallDive", "ringTo", 6.0, 1.0, 64.0, "The ring's radius as it dives.");
-    public static final Num DIVE_LOCK = t("starfallDive", "lockTicks", 20, 0, 400, "The ring follows its target until this many ticks before the telegraph ends, then stays put: the moment to run.");
+    public static final Num DIVE_TELE = t("starfallDive", "telegraphTicks", 40, 1, 400, "Its lines flare and the ground under its target trembles, harder and harder.");
+    public static final Num DIVE_LOCK = t("starfallDive", "lockTicks", 20, 0, 400, "The trembling ground follows its target until this many ticks before the telegraph ends, then stays put: the moment to run.");
     public static final Num DIVE_WAVE_DELAY = t("starfallDive", "waveDelayTicks", 6, 0, 100, "The shock starts to run this long after it lands, so it can be seen coming.");
     public static final Num DIVE_WAVE = t("starfallDive", "waveTicks", 12, 1, 100, "The shock runs along the ground from innerRadius to outerRadius over this long; jump it.");
     public static final Num DIVE_INNER = d("starfallDive", "innerDamage", 10.0, 0.0, 100.0, "Damage within innerRadius of where it lands.");
@@ -179,16 +180,17 @@ public final class DragonAttackConfig {
     public static final Num BAR_HEIGHT = d("abyssBarrage", "hoverHeight", 30.0, 4.0, 96.0, "It circles this high while it throws.");
     public static final Num BAR_ORBS = t("abyssBarrage", "orbs", 6, 1, 64, "Orbs.");
     public static final Num BAR_PER = t("abyssBarrage", "orbsPerFighter", 2, 0, 16, "Extra orbs for each fighter past the first.");
-    public static final Num BAR_WARN = t("abyssBarrage", "warnTicks", 30, 1, 400, "Each orb's ring shows this long before it lands.");
+    public static final Num BAR_RISE = d("abyssBarrage", "lobRise", 6.0, 0.0, 64.0, "Each orb rises this high out of its mouth before it falls.");
+    public static final Num BAR_WARN = t("abyssBarrage", "warnTicks", 30, 1, 400, "Each orb is spat this long before it lands, in sight the whole way, the ground trembling under it.");
     public static final Num BAR_SPACING = t("abyssBarrage", "spacingTicks", 5, 1, 100, "Orbs land this many ticks apart, in order.");
-    public static final Num BAR_DAMAGE = d("abyssBarrage", "orbDamage", 4.0, 0.0, 100.0, "Damage of an orb to anyone in its ring.");
-    public static final Num BAR_R = d("abyssBarrage", "ringRadius", 2.8, 0.5, 16.0, "An orb's ring radius.");
+    public static final Num BAR_DAMAGE = d("abyssBarrage", "orbDamage", 4.0, 0.0, 100.0, "Damage of an orb to anyone it lands on.");
+    public static final Num BAR_R = d("abyssBarrage", "orbRadius", 2.8, 0.5, 16.0, "How far round it an orb splashes.");
     public static final Num BAR_SPREAD = d("abyssBarrage", "spread", 10.0, 0.0, 64.0, "Orbs past one per fighter fall within this of a fighter.");
     public static final Num BAR_POOL_DPS = d("abyssBarrage", "poolDps", 2.0, 0.0, 100.0, "Damage a second in an orb's pool.");
     public static final Num BAR_POOL_TICKS = t("abyssBarrage", "poolTicks", 80, 0, 1200, "How long an orb's pool lasts.");
     public static final Num BAR_CD = t("abyssBarrage", "cooldown", 300, 0, 12000, "Ticks before it is picked again.");
     public static final Num SP_HEIGHT = d("spiralBreath", "hoverHeight", 15.0, 4.0, 64.0, "It rises this high over its perch.");
-    public static final Num SP_TELE = t("spiralBreath", "telegraphTicks", 40, 1, 400, "The arms' lanes lie on the ground in cyan this long ahead, big arrows showing the turn.");
+    public static final Num SP_TELE = t("spiralBreath", "telegraphTicks", 40, 1, 400, "The long inhale, breath creeping out along the ground where its arms will burn and drifting the way they will turn.");
     public static final Num SP_DAMAGE = d("spiralBreath", "touchDamage", 4.0, 0.0, 100.0, "Damage of an arm's touch.");
     public static final Num SP_REHIT = t("spiralBreath", "rehitTicks", 10, 1, 200, "The same player is hurt again no sooner than this.");
     public static final Num SP_ARMS = t("spiralBreath", "arms", 2, 1, 8, "Arms.");
@@ -202,7 +204,7 @@ public final class DragonAttackConfig {
     public static final Num TH_DAMAGE = d("anchorThrash", "thrashDamage", 6.0, 0.0, 100.0, "Damage of a thrash to anyone within thrashRadius of its body.");
     public static final Num TH_RADIUS = d("anchorThrash", "thrashRadius", 8.0, 1.0, 32.0, "A thrash's reach.");
     public static final Num TH_EVERY = t("anchorThrash", "thrashEvery", 30, 5, 400, "Ticks between thrashes.");
-    public static final Num TH_FLASH = t("anchorThrash", "flashTicks", 10, 1, 100, "A cyan ring flashes round its body this long before each thrash.");
+    public static final Num TH_FLASH = t("anchorThrash", "flashTicks", 10, 1, 100, "It bunches up this long before each thrash, its lines flaring.");
     public static final Num TH_PUSH = d("anchorThrash", "push", 1.5, 0.0, 8.0, "How hard a thrash throws.");
     public static final Num TH_HEAD = d("anchorThrash", "headMultiplier", 1.5, 1.0, 10.0, "While chained, blows to its glowing head do this much more.");
     public static final Num LB_FIRST = d("lastBreath", "firstAt", 0.15, 0.0, 1.0, "It first uses Last Breath at this share of its health, then whenever it is ready.");

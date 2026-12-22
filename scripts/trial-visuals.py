@@ -7,7 +7,7 @@ instead of one see-through cube. What follows the player looking at it (lights, 
 models in greys, tinted and moved by client/TrialCoreRenderer and client/TrialVaultRenderer (anim/TrialPose).
 
 Usage: python3 scripts/trial-visuals.py [assets-dir]   (default src/main/resources/assets/endoverhaul)
-Writes textures/block/trial_{core,vault}_*.png, trial_{light,shell}.png, models/block/trial_*.json and the two blockstates.
+Writes textures/block/trial_{core,vault}_*.png, trial_{light,shell,shard}.png, models/block/trial_*.json and the two blockstates.
 Do not hand-edit the generated files.
 """
 import json
@@ -42,7 +42,7 @@ CORE_SIDE = half([
     "cb..b...",
     "cbaaaaaa",
     "3c222222",
-    "dc1kkkkk",
+    "dc122222",
     "cb011111"])
 CORE_TOP = half([
     "eedddddd",
@@ -170,6 +170,17 @@ def shell():
     img.save(os.path.join(OUT, "textures/block/trial_shell.png"))
 
 
+def shard():
+    """A wave crystal's greys: an upright shard, a bright edge down one side and paler toward its point (0, 9), the point (0, 8)."""
+    img = Image.new("RGBA", (16, 16), (255, 255, 255, 255))
+    for y in range(7):
+        for x, c in enumerate((255, 215, 165)):
+            img.putpixel((x, 9 + y), (c - 9 * y,) * 3 + (255,))
+    img.putpixel((2, 11), (225,) * 3 + (255,))
+    img.putpixel((0, 13), (150,) * 3 + (255,))
+    img.save(os.path.join(OUT, "textures/block/trial_shard.png"))
+
+
 def write(path, obj):
     path = os.path.join(OUT, path)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -238,6 +249,7 @@ for n, rows in (("trial_core_side", CORE_SIDE), ("trial_core_top", CORE_TOP), ("
     texture(n, rows)
 light()
 shell()
+shard()
 
 SLABS = [solid((0, 0, 0), (16, 3, 16), up="#bottom"), solid((0, 13, 0), (16, 16, 16), up="#top")]
 ENDS = ("up", "down")  # of what stands between the slabs
@@ -264,8 +276,13 @@ def halo(boxes, d):
 lamps = turned((0.5, 17, 0.5), (2.5, 19, 2.5))
 part("trial_core_lights", [box(a, b, LAMP, SIDES + ("up",)) for a, b in lamps] + [box((7, 16, 7), (9, 16 + D, 9), LAMP, ("up",))])
 part("trial_core_halo", halo(lamps, 0.4))
-# One wave's lamp on the north side, centred on x = 8 in the base's channel.
-part("trial_core_lamp", [box((7, 1, -D), (9, 2, 0), WHITE, ("north",))])
+# A wave's crystal, upright on the top plate, and the stub it leaves when its wave is beaten; the renderer sets one a wave.
+STONE = (8, 0, 12, 4)
+SHARD, POINT = (0, 9, 3, 16), (0, 8, 2, 9)
+part("trial_core_crystal", [box((6.75, 16, 6.75), (9.25, 22.5, 9.25), SHARD), box((7.4, 22.5, 7.4), (8.6, 24, 8.6), POINT), box((9.25, 16, 7.2), (10.5, 18.5, 8.5), SHARD)], "trial_shard")
+part("trial_core_stub", [box((6.5, 16, 6.5), (9.5, 16.7, 9.5), STONE), box((6.75, 16.7, 7), (7.75, 18, 8.2), STONE), box((8.2, 16.7, 7.8), (9.2, 17.4, 9.2), STONE)])
+# One pixel row of the light that stands in the cage, just inside its bars.
+part("trial_core_charge", [box((2.3, 3, 2.3), (13.7, 4, 13.7), WHITE, SIDES)])
 part("trial_core_shutter", [box((2.2, 3, 2.2), (13.8, 13, 13.8), None, SIDES, tint=False)], "trial_core_shutter")
 diamond = []
 for x0, x1, y0, y1 in ((7, 9, 6, 10), (6, 7, 7, 9), (9, 10, 7, 9)):

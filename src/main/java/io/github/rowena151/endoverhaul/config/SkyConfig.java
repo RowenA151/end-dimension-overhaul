@@ -115,7 +115,7 @@ public final class SkyConfig {
         CATCH_TICKS = b.comment("Veil catch: ticks a catch lasts at most.").defineInRange("veilCatchTicks", 600, 20, 12000);
 
         CHAIN = b.comment("The sky chain (the journey: the dragon's death opens the sky): a player who has not yet slain a cluster dragon",
-                "(advancement minecraft:end/kill_dragon) is chained down when they glide or ride a thermal above chainFloor.").define("skyChain", true);
+                "(advancement minecraft:end/kill_dragon) is chained down when they glide or ride a thermal above chainFloor, unless they wear a Dragonwing Elytra.").define("skyChain", true);
         CHAIN_FLOOR = b.comment("The sky chain: the height it holds such players under, y.").defineInRange("chainFloor", 256, 128, 440);
 
         NEST = b.comment("The Elder Perch: Dragon Scales offered at its nest call an Elder Wyrm to carry the offerer.").define("nestOffering", true);
@@ -123,6 +123,7 @@ public final class SkyConfig {
         NEST_RIDE = b.comment("The Elder Perch: ticks the called Elder Wyrm stays the offerer's (one in-game day).").defineInRange("nestRideTicks", 24000, 20, 240000);
         NEST_REACH = b.comment("The Elder Perch: blocks from the nest's middle an offering counts.").defineInRange("nestReach", 6, 1, 32);
         SkyDressingConfig.define(b);
+        SkyAerieConfig.define(b);
         SkyStormConfig.define(b);
         b.pop();
     }
@@ -206,7 +207,7 @@ public final class SkyConfig {
                 i(CRADLE_BOTTOM, 392), i(CRADLE_CELL, 112), d(CRADLE_CHANCE, 0.45),
                 i(SHOAL_CELL, 144), d(SHOAL_CHANCE, 0.6), d(SHOAL_CRYSTAL, 0.35), syMin, Math.max(syMin, i(SHOAL_Y_MAX, 380)),
                 tMin, Math.max(tMin, i(THERMALS_MAX, 6)), gapMin, Math.max(gapMin, i(CRAG_GAP_MAX, 20)), d(CRAG_STEP, 0.6), d(CRAG_LINKS, 0.8),
-                i(NEST_PILES, 4), chMin, Math.max(chMin, i(CHAIN_MAX, 9)), sgMin, Math.max(sgMin, i(SHOAL_GAP_MAX, 9)), SkyDressingConfig.params(biomeBottom()));
+                i(NEST_PILES, 4), chMin, Math.max(chMin, i(CHAIN_MAX, 9)), sgMin, Math.max(sgMin, i(SHOAL_GAP_MAX, 9)), SkyDressingConfig.params(biomeBottom()), SkyAerieConfig.params());
         if (EndOverhaulConfig.STARTUP_SPEC.isLoaded()) cache = p;
         return p;
     }

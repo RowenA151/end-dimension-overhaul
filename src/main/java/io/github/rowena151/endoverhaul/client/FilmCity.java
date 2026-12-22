@@ -1,0 +1,155 @@
+package io.github.rowena151.endoverhaul.client;
+
+import static io.github.rowena151.endoverhaul.client.FilmTour.X;
+import static io.github.rowena151.endoverhaul.client.FilmTour.Y;
+import static io.github.rowena151.endoverhaul.client.FilmTour.Z;
+
+import io.github.rowena151.endoverhaul.stilled.Stilled;
+import io.github.rowena151.endoverhaul.stilled.StilledEvents;
+import io.github.rowena151.endoverhaul.wick.Wick;
+import io.github.rowena151.endoverhaul.yoked.Yoked;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.block.Blocks;
+
+/** Dev-only films ({@link FilmTour}) of what the End Cities' people do besides walk and fight. */
+final class FilmCity {
+    private FilmCity() {}
+
+    static void stops(ServerLevel end, List<String> onlys, VisualPassTour.Sink sink) {
+        if (onlys.contains("film-stilled-work-")) stilledWork(end, sink);
+        if (onlys.contains("film-wick-walk-")) wickWalk(end, sink);
+        if (onlys.contains("film-yoked-freed-")) yokedFreed(end, sink);
+        if (onlys.contains("film-yoked-pack-")) yokedPack(end, sink);
+    }
+
+    /** One of the Stilled in a city room (scripts/film.sh stilled-work): it carries a block to the wall and sets it, then its irons fall. */
+    private static void stilledWork(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-stilled-work";
+        var s = new Stilled[1];
+        sink.add(n + "-set", List.of("tick rate 20", FilmTour.END + "tp @s " + (X + 0.5) + " " + Y + " " + (Z - 4.5) + " 0 6"), 60, () -> {
+            FilmTour.cut();
+            FilmTour.strike(end);
+            FilmTour.build(end, FilmTour.Set.FLOOR);
+            for (BlockPos p : BlockPos.betweenClosed(X - 5, Y - 1, Z - 5, X + 5, Y + 4, Z + 5)) {
+                boolean wall = Math.abs(p.getX() - X) == 5 || p.getZ() == Z + 5;
+                if (p.getY() < Y || p.getY() == Y + 4) end.setBlock(p, Blocks.PURPUR_BLOCK.defaultBlockState(), 2);
+                else if (wall) end.setBlock(p, (p.getY() == Y + 1 && p.getX() == X + 2 ? Blocks.AIR : Blocks.END_STONE_BRICKS).defaultBlockState(), 2);
+            }
+            for (int x : new int[] {-4, 4}) end.setBlock(new BlockPos(X + x, Y + 2, Z + 4), Blocks.END_ROD.defaultBlockState(), 2);
+        });
+        sink.add(n + "-roll", List.of("tick rate 10"), 10, () -> {
+            s[0] = (Stilled) FilmTour.bring(end, "endoverhaul:stilled", ",Domain:1L", X - 1.5, Z + 1.5, 200);
+            FilmTour.follow(s[0]);
+            s[0].setHome(s[0].blockPosition());
+            StilledEvents.remember(end, new BlockPos(X + 2, Y + 1, Z + 5), Blocks.PURPUR_BLOCK.defaultBlockState());
+            s[0].hurryUp();
+        });
+        sink.add(n + "-work", List.of(), 260, () -> FilmTour.roll("stilled-work"));
+        sink.add(n + "-freed", List.of(), 150, () -> s[0].release(end));
+        sink.add(n + "-free", List.of(), 80, () -> FilmTour.go(-2, 0.5, 0.6));
+        sink.add(n + "-cut", List.of("tick rate 20"), 5, FilmTour::cut);
+    }
+
+    /** A Wick from its friend's own eyes (scripts/film.sh wick-walk): the cage opened, a walk behind its lamp, the edge, and sat down to wait. */
+    private static void wickWalk(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-wick-walk";
+        var w = new Wick[1];
+        sink.add(n + "-set", List.of("tick rate 20", "gamemode creative @s", "clear @s", FilmTour.END + "tp @s " + (X + 0.5) + " " + Y + " " + (Z - 13.5) + " 0 6"), 60, () -> {
+            FilmTour.cut();
+            FilmTour.strike(end);
+            FilmTour.build(end, FilmTour.Set.FLOOR);
+        });
+        sink.add(n + "-roll", List.of("tick rate 10"), 10, () -> {
+            w[0] = (Wick) FilmTour.bring(end, "endoverhaul:wick", "", X + 0.5, Z - 10.0, 180);
+            FilmTour.follow(w[0]);
+            FilmTour.ease = 0.5; // the camera walks too
+        });
+        sink.add(n + "-caged", List.of(), 90, () -> FilmTour.roll("wick-walk"));
+        sink.add(n + "-opened", List.of(), 120, () -> end.getServer().getPlayerList().getPlayers().get(0).interactOn(w[0], InteractionHand.MAIN_HAND));
+        for (int i = 0; i < 46; i++) sink.add(n + "-step" + i, List.of(), 3, () -> {
+            var p = end.getServer().getPlayerList().getPlayers().get(0);
+            if (p.getZ() > Z + 9) return;
+            p.setDeltaMovement(0, 0, 0.27);
+            p.hurtMarked = true;
+        });
+        sink.add(n + "-edge", List.of(), 130, () -> {});
+        sink.add(n + "-back", List.of(FilmTour.END + "tp @s " + (X + 2.5) + " " + Y + " " + (Z + 4.5)), 40, () -> {});
+        sink.add(n + "-sit", List.of(), 120, () -> end.getServer().getPlayerList().getPlayers().get(0).interactOn(w[0], InteractionHand.MAIN_HAND));
+        sink.add(n + "-cut", List.of("tick rate 20", "gamemode spectator @s"), 5, () -> {
+            FilmTour.ease = 0.08;
+            FilmTour.cut();
+        });
+    }
+
+    private static ServerPlayer me(ServerLevel end) {
+        return end.getServer().getPlayerList().getPlayers().get(0);
+    }
+
+    /** A Yoked's irons broken (scripts/film.sh yoked-freed): three strokes, the shackles, the muzzle, the purpur off its back; then it is struck, and draws itself in. */
+    private static void yokedFreed(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-yoked-freed";
+        var y = new Yoked[1];
+        sink.add(n + "-set", List.of("tick rate 20", "gamemode creative @s", "clear @s", "item replace entity @s weapon.mainhand with iron_pickaxe", FilmTour.END + "tp @s " + (X + 3.5) + " " + Y + " " + (Z - 5.0) + " 0 6"), 60, () -> {
+            FilmTour.cut();
+            FilmTour.strike(end);
+            FilmTour.build(end, FilmTour.Set.FLOOR);
+        });
+        sink.add(n + "-roll", List.of("tick rate 10"), 10, () -> {
+            y[0] = (Yoked) FilmTour.bring(end, "endoverhaul:yoked", "", X + 0.5, Z + 0.5, 215);
+            y[0].setHome(y[0].blockPosition());
+            FilmTour.follow(y[0]);
+        });
+        sink.add(n + "-held", List.of(), 70, () -> FilmTour.roll("yoked-freed"));
+        for (int i = 0; i < 3; i++) sink.add(n + "-strike" + i, List.of(), i < 2 ? 14 : 150, () -> me(end).interactOn(y[0], InteractionHand.MAIN_HAND));
+        sink.add(n + "-struck", List.of(), 110, () -> {
+            var husk = net.minecraft.world.entity.EntityType.HUSK.create(end);
+            y[0].hurt(end.damageSources().mobAttack(husk), 4);
+        });
+        sink.add(n + "-cut", List.of("tick rate 20", "gamemode spectator @s"), 5, FilmTour::cut);
+    }
+
+    /** A free one at its work (scripts/film.sh yoked-pack): loaded by hand, off at a trot after its friend, and down on its elbows beside a chest it empties itself into. */
+    private static void yokedPack(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-yoked-pack";
+        var y = new Yoked[1];
+        sink.add(n + "-set", List.of("tick rate 20", "gamemode creative @s", "clear @s", FilmTour.END + "tp @s " + (X - 4.5) + " " + Y + " " + (Z - 12.5) + " 0 6"), 60, () -> {
+            FilmTour.cut();
+            FilmTour.strike(end);
+            FilmTour.build(end, FilmTour.Set.FLOOR);
+            end.setBlock(new BlockPos(X + 2, Y, Z + 8), Blocks.BARREL.defaultBlockState(), 3);
+        });
+        sink.add(n + "-roll", List.of("tick rate 10"), 10, () -> {
+            y[0] = (Yoked) FilmTour.bring(end, "endoverhaul:yoked", "", X + 0.5, Z - 10.0, 150);
+            y[0].setOpen();
+            me(end).interactOn(y[0], InteractionHand.MAIN_HAND);
+            FilmTour.follow(y[0]);
+            FilmTour.ease = 0.3;
+        });
+        sink.add(n + "-stand", List.of(), 40, () -> FilmTour.roll("yoked-pack"));
+        for (int i = 0; i < 14; i++) sink.add(n + "-load" + i, List.of(), 8, () -> {
+            me(end).setItemInHand(InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(Blocks.END_STONE, 64));
+            me(end).interactOn(y[0], InteractionHand.MAIN_HAND);
+            me(end).setItemInHand(InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+        });
+        for (int i = 0; i < 40; i++) sink.add(n + "-step" + i, List.of(), 3, () -> {
+            var p = me(end);
+            if (p.getZ() > Z + 11) return;
+            p.setDeltaMovement(0, 0, 0.3);
+            p.hurtMarked = true;
+        });
+        sink.add(n + "-there", List.of(), 40, () -> {});
+        sink.add(n + "-kneel", List.of(), 190, () -> {
+            y[0].moveTo(X + 0.5, Y, Z + 6.5, y[0].getYRot(), 0);
+            me(end).interactOn(y[0], InteractionHand.MAIN_HAND);
+        });
+        sink.add(n + "-up", List.of(), 70, () -> me(end).interactOn(y[0], InteractionHand.MAIN_HAND));
+        sink.add(n + "-cut", List.of("tick rate 20", "gamemode spectator @s"), 5, () -> {
+            FilmTour.ease = 0.08;
+            FilmTour.cut();
+        });
+    }
+}

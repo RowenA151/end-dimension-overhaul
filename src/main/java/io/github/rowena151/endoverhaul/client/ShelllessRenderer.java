@@ -15,6 +15,12 @@ public class ShelllessRenderer extends GeoEntityRenderer<ShelllessShulker> {
         shadowRadius = 0.3F;
     }
 
+    /** It lights up inside as it squashes down to leap. */
+    @Override
+    public void render(ShelllessShulker e, float yaw, float partial, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        super.render(e, yaw, partial, pose, buffers, LitWithin.light(e, "leap_windup", partial, light));
+    }
+
     /** It slumps by its own death animation, not vanilla's sideways tip. */
     @Override
     protected float getDeathMaxRotation(ShelllessShulker e) {

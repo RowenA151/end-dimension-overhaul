@@ -22,6 +22,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from custodian import M_PURPUR_BIG
+from PIL import Image
+
 from mobgen import Material, Model, hexc, mix, where
 
 M = "stilled"
@@ -96,6 +98,15 @@ MOUTH = Material(hexc("120e18"), var=2, edge=0)
 LID = Material(hexc("2a2433"), var=3, edge=0)
 EYES = Material((*EYE, 255), var=0, edge=0, glow_fn=lambda f, x, y, w, h: (238, 200, 255, 255) if x in (1, 2) else (*EYE, 255),
                 fn=lambda f, x, y, w, h, r: (238, 200, 255, 255) if x in (1, 2) else (*EYE, 255))
+
+
+def shine(name, k=0.7):
+    """What glows, once more on black: client/GlowLayer adds it full-bright, so a side turned from the light is no duller."""
+    tex = "src/main/resources/assets/endoverhaul/textures/entity/"
+    mask = Image.open(tex + name + "_glowmask.png").convert("RGBA")
+    out = Image.new("RGB", mask.size)
+    out.paste(mask.convert("RGB").point(lambda v: int(v * k)), mask=mask.getchannel("A"))
+    out.save(tex + "glow/" + name + ".png")
 
 
 def build():
@@ -196,3 +207,4 @@ def build():
 
 if __name__ == "__main__":
     build().write()
+    shine(M)

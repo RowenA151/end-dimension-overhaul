@@ -9,11 +9,13 @@ uniform vec3 HazeColor; // the fog, which the sky melts into at the horizon and 
 uniform vec2 Haze;      // how strongly it does, and how high that reaches (radians)
 uniform float Darken;   // how much darker the zenith is
 uniform float Grain;
+uniform vec2 Glow;      // the brighter air on the side the light comes from: how strong, and how high it reaches (radians)
 
 in vec3 direction;
 
 out vec4 fragColor;
 
+const vec2 LIT = vec2(0.608, 0.794); // east and more so south, as the blocks' lit sides (EndLight)
 const float GRAIN_UP = 0.245; // the grain and the haze are at their own strength this high (radians); at the horizon the sky is the plain fog
 
 // Turned off the axes, so the noise's own lattice never lines up with the world's (each octave turns once more).
@@ -45,6 +47,9 @@ void main() {
     // all fog at the horizon, easing to the haze's own strength over it, so no line stands where the two meet
     float haze = mix(1.0, Haze.x, smoothstep(0.0, GRAIN_UP, elev)) * (1.0 - smoothstep(0.0, Haze.y, elev));
     vec3 color = mix(sky, HazeColor, haze);
+
+    float side = max(dot(d.xz, LIT), 0.0);
+    color += HazeColor * Glow.x * side * side * smoothstep(0.0, GRAIN_UP, elev) * (1.0 - smoothstep(0.0, Glow.y, elev));
 
     float grain = Grain * smoothstep(0.0, GRAIN_UP, elev);
     if (grain > 0.001) {

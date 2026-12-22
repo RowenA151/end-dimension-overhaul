@@ -8,6 +8,9 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 ## The feel
 - **Cold, vast, lonely, old.** The End is a place to live in, cross and change. It is not a dungeon or a quest.
   It gathers a story instead of telling one (lore = the End was the First's home before the Sift).
+  History (Rowen, 2026-12-22): the End was once like the vanilla End; then the dragons' whole dimension merged into it from
+  above, bringing the creatures and the stability. Endermen and the End City mobs are the First, regressed and enslaved by the
+  dragons. The deep layer's sculk is the First who sank with the oldest islands. Full version: docs/13-lore.md.
 - **Austere, not whimsical.** Mojang's Sift (2027) is pastel and crowded; the End wins by contrast. Cut cute
   ideas rather than dress them up. A "mystical" biome is epic and vanilla-feeling, never cartoonish.
 - **Vanilla plus.** Everything should look like something Mojang could have shipped, built from vanilla ideas
@@ -23,6 +26,9 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 - **Abyss cyan `#3FE6D2` is the End's main new colour** (locked 2026-12-20). Keep it bright and pale-edged,
   never Warped's dark teal.
 - **Pale star-gold is the accent**, used sparingly. Jade verdigris was the runner-up, not in use.
+- **The game looks like its videos** (Rowen 2026-12-22: "look as good and can play as good as these do in the videos").
+  Open land is pale and lit from one side, the south-east; the air thickens to teal with distance, and the sky stays dark
+  overhead. Caves and the deep layer keep their dark. It is all `client/EndLight` and `look.light`: no light levels change.
 - **Keep red and orange out of new art.** They are the Nether's colours (Rowen: "be very careful"); ask before
   using any warm red or orange. Existing warm touches (Ember Fall, crying obsidian, scorched ground) stay.
   Purples and End Stone tones stay as the base.
@@ -51,7 +57,8 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   part of the End, not a mob-free zone.
 - The Wastes biomes (End Wastes, Obsidian, Ribbons) together cover about 40-50% of the End (Rowen
   2026-12-20). Void and emptiness are part of the look.
-- Sky layer biomes (where dragons come from) are built, at Rowen's ask (2026-12-20): see `docs/22-sky-layer.md`. Same palette, same rules; the sky stays shut until a player's first dragon kill.
+- Sky layer biomes (where dragons come from) are built, at Rowen's ask (2026-12-20): see `docs/22-sky-layer.md`. Same palette, same rules; the sky stays shut until a player's first dragon kill,
+  or until they wear a Dragonwing Elytra (Rowen 2026-12-22). Everyone still in the fight when it dies has the kill (built that way, not Rowen's ruling).
 
 ## Scale and travel
 - **The End is 8x the Overworld** (1 Nether : 8 Overworld : 64 End). Crossing it on foot is slow on purpose.
@@ -67,6 +74,10 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   Prefer giving an existing thing a job over adding a new one. Dead-end items get cut or given a use.
 - **Tooltips, never UI.** Items get a one-line tooltip saying what they do (no lore, no numbers). Nothing the
   mod adds or generates opens a screen (players may still place vanilla screen blocks). The one exception is the guide book; new info pages go in `guide.json`.
+- **Anything can be broken, not everything can be taken** (Rowen 2026-12-22: "anything can be broken just not
+  everthing taken"). Every block mines in survival. Special ones (vaults, Trial Cores, altars, frames, found Relays)
+  take as long as vanilla's vault (`registry/Sturdy`) and drop nothing. Only portal films and tears, which are no blocks,
+  stay out of reach.
 - **Every number is a config value.**
 - **Every creature has its own sounds** (Rowen 2026-12-22): idle, step, hurt, death and each special move, with
   subtitles, never a vanilla creature's sound however re-pitched. Recipes live in `scripts/mob-sounds.py`.
