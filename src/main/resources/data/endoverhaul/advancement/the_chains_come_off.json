@@ -1,0 +1,29 @@
+{
+  "parent": "endoverhaul:three_waves",
+  "display": {
+    "icon": {
+      "id": "minecraft:chain"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.the_chains_come_off.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.the_chains_come_off.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "gate_unchained": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "gate_unchained"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 30
+  }
+}

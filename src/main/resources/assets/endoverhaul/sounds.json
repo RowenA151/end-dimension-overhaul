@@ -823,6 +823,14 @@
       }
     ]
   },
+  "music.end.waters_hanging": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/waters_hanging",
+        "stream": true
+      }
+    ]
+  },
   "music.end.deep_hushed": {
     "sounds": [
       {
@@ -1059,6 +1067,22 @@
     "sounds": [
       {
         "name": "endoverhaul:music/fight_stormfall",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.fight_the_keeper": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/fight_the_keeper",
+        "stream": true
+      }
+    ]
+  },
+  "music.end.after_the_fall": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/after_the_fall",
         "stream": true
       }
     ]
