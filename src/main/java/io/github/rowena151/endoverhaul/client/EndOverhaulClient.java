@@ -108,6 +108,7 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModHollow.HOLLOW.get(), HollowRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPeeled.PEELED.get(), PeeledRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCustodian.CUSTODIAN.get(), CustodianRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCityFolk.STILLED.get(), StilledRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModAberrant.ABERRANT.get(), AberrantRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModShellless.SHELLLESS.get(), ShelllessRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModTearPond.TEAR_FROG.get(), TearFrogRenderer::new);
@@ -195,6 +196,8 @@ public final class EndOverhaulClient {
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.STORM_SPARK.get(), sprites -> new StormParticle.Provider(sprites, true));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModGrowth.PETAL.get(), PetalParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModGrowth.DRIFT_MOTE.get(), DriftMoteParticle.Provider::new);
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.LIFE_ASH.get(), sprites -> new LifeParticle.Provider(sprites, false));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.LIFE_MOTE.get(), sprites -> new LifeParticle.Provider(sprites, true));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.THERMAL_SMOKE.get(), ThermalSmokeParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.TEAR_DRIP.get(), TearDripParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.SWARM_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, true));

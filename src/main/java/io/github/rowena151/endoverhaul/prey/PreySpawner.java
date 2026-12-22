@@ -144,7 +144,8 @@ public final class PreySpawner {
         if (ground <= Math.max(level.getMinBuildHeight(), 0) + 1) return out; // the void or the tear sea: no land
         var here = level.getBiome(new BlockPos(x, ground, z));
         if (!k.livesIn(here)) return out;
-        if (roll && r.nextDouble() >= k.chance.getAsDouble() * k.biomeShare(here) * PreyLife.share(life(level, x, z), k.wild.getAsDouble())) return out;
+        double boost = near == 0 ? io.github.rowena151.endoverhaul.config.MobLifeConfig.firstComerBoost() : 1; // nobody of its kind about: it is not long before some are
+        if (roll && r.nextDouble() >= boost * k.chance.getAsDouble() * k.biomeShare(here) * PreyLife.share(life(level, x, z), k.wild.getAsDouble())) return out;
         int n = 1 + r.nextInt(Math.max(1, Math.min(k.group.getAsInt(), cap - near)));
         for (int i = 0; i < n; i++) {
             int mx = x + r.nextInt(5) - 2, mz = z + r.nextInt(5) - 2;
