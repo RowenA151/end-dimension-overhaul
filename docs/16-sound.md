@@ -2,7 +2,7 @@
 
 _Part of the [End Dimension Overhaul design](../README.md). Added 2026-12-14._
 
-Sound is where the End's tone lives, because the design allows almost no words. The rules: every zone has a sound you can recognise with your eyes closed, silence is a resource, and every creature has a voice of its own: nothing the mod adds may borrow a vanilla creature's sound (Rowen, 2026-12-22). Blocks and signature moments may still start from a vanilla sound. Every sound has a subtitle, as vanilla does.
+Sound is where the End's tone lives, because the design allows almost no words. The rules: every zone has a sound you can recognise with your eyes closed, silence is a resource, and every creature has a voice of its own: nothing the mod adds may borrow a vanilla creature's sound (Rowen, 2026-12-22). Biomes and weather have their own too. Blocks and signature moments may still start from a vanilla sound. Every sound has a subtitle, as vanilla does.
 
 ## Zones
 
@@ -55,9 +55,9 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 ## Built (2026-12-16, T19)
 
 - The overnight build's blocks have sound types of their own (`ModSounds.blockSet`, five events each, re-pitched vanilla): Void Slate (deepslate, lower), Chorus Loam, Scorched End Stone, Breath Gel Block, Lift Pad, Pith Joint, Driftvine, Mote Light, Brewer's Cage, Scale Pile, chorus litter, unstable chorus. The Ingestor has its own voice; the Chorus Crawler its own step.
-- Each zone has its own mood sound, the Margin, Shelf and Kelp Forest a low bed, richer additions and a few ambient particles; the Wastes stay near silent. The Enhanced Grove adds far dragon sounds and a crystal hum, played by the server (`sound/EyrieAmbience`).
+- Each zone has a mood sound and a few ambient particles (the beds were replaced on 2026-12-22, below). The Enhanced Grove adds far dragon sounds and a crystal hum, played by the server (`sound/EyrieAmbience`).
 - Weather: a storm bed with far rumbles, the Hush's muffled onset, Ember Fall's crackle, a Mote Swarm's chimes (`client/WeatherSounds`, `sound.weatherSounds`).
-- `scripts/t19-sounds.py` writes these into sounds.json and lang, checking every vanilla event it names.
+- `scripts/t19-sounds.py` writes the block sets into sounds.json and lang, checking every vanilla event it names.
 - The creatures of the overnight build have their own events and subtitles too: the Vaulter (ambient, step, leap, land, eat, refuse, and a rising chime as each spine nub lights), the Puffwisp (a sigh, a pulse, a pop), the Ingestor and the Chorus Crawler's step; the T22a sweep checks every registered sound has a subtitle and every subtitle a lang line.
 
 ## Built (2026-12-22): every creature has its own sounds
@@ -93,6 +93,33 @@ Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the v
 - `ambient.hushed.*`: the same dark with a slow double pulse in the sculk; dry clicks run through it.
 - `ambient.waters.*`: laps and bubbles; now and then the lake turns over.
 - `block.tearspout.rush`, `block.tearspout.catch` and `block.hanging_waters.pour` are heard where they stand (`client/DeepSounds`, `deepWaterSoundReach`).
+
+## Built (2026-12-22): every biome has its own sound
+
+Before this most biomes borrowed a re-pitched Nether loop or another zone's, and the caves were silent. Now each has a bed of its own (a 32 s stereo loop), its own far-off sounds, and a mood for standing too long in the dark (shared by neighbours: the caves have one, the sky one, the bare ground one). All of it, and the weather, is built from public-domain recordings of wind, water, ice, wood, stone, bowls and glass, slowed and layered: `scripts/world-sounds.py`, one short recipe an event.
+
+| Biome | Bed | Far-off sounds |
+| --- | --- | --- |
+| End Wastes | Almost nothing: dry air | A few stones let go, sand moves, wind over a hole; a far First |
+| Obsidian Wastes | Colder and lower, the glass humming | Black glass cracking as it cools |
+| Ribbons | Wind with nothing in its way | It moans through the arches |
+| First Margin | The well, felt more than heard | Voices under the stone, a ring that rises |
+| Crystal Shelf | Crystal rubbed by the wind | Single notes |
+| Chorus Grove | Something very large breathing, far off; fades with the life there | Limbs creak, stems knock, chains, wings |
+| Void Kelp Forest | A slow swell, as if under water | Slow bubbles, fronds sliding |
+| Duskcap Forest | Close, damp, still; fades with the life there | Spores puff, stalks lean, a drip |
+| Breath Fen | Thick wet air, only while alive (`client/FenAmbience`) | Pools bubble where there is a pool |
+| Inverted Shelf | Wind that runs backwards | Stones fall upward |
+| Weeping Grotto | Water finding its way through rock | Drips, a trickle |
+| Crystal Hollow | A closed room ringing on | A chime |
+| Lantern Hollow | Small wings everywhere | A flutter close by, a glass note |
+| Heart Hollow | Low and alive, under the Heart's beat | The hollow settles |
+| Deep Breach | The draught out of the deep | It breathes; stones go down |
+| High Roost, Halo, Wyrm Cradle, Starward Shoals | Hard high wind; still air ringing; wind softened by nests; air rolling in like slow surf | Thunder and gusts; bells; twigs and feathers; sighs |
+
+- **The music comes first.** While music plays, a bed drops to `sound.bedUnderMusic` of its volume over `sound.bedEaseSeconds`, and comes back after it (`client/AmbientBeds`). The Hush shuts beds off, as before.
+- Levels: a bed carries about as far as a Nether biome's (-54 to -57 dB, A-weighted; the Wastes -60, a storm -47).
+- `SoundAssetsTest` fails if an ambient or weather event names a vanilla sound, if two biomes share a bed, or if a biome has none.
 
 ## Built (2026-12-22): the End's music
 

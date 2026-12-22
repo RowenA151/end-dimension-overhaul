@@ -123,7 +123,7 @@ final class StructTourWell {
         server.getPlayerList().getPlayers().get(0).teleportTo(end, x, y, z, yaw, pitch);
     }
 
-    private static BlockPos locate(ServerLevel end, int fx, int fz) {
+    static BlockPos locate(ServerLevel end, int fx, int fz) {
         var site = io.github.rowena151.endoverhaul.first.Wells.nearest(end, fx, fz, 0).orElse(null);
         if (site == null) {
             EndOverhaul.LOGGER.info("TOUR st-well: no well near {} {}", fx, fz);

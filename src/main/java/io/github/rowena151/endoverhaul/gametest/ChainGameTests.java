@@ -76,6 +76,22 @@ public final class ChainGameTests {
     }
 
     @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void aCrystalGoneMidWindUpDoesNotFireLater(GameTestHelper h) {
+        var level = h.getLevel();
+        EndCrystal c = EntityType.END_CRYSTAL.create(level);
+        BlockPos at = h.absolutePos(new BlockPos(13, 2, 13));
+        c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        c.setShowBottom(true);
+        level.addFreshEntity(c);
+        ServerPlayer p = flier(h, h.absoluteVec(new Vec3(13.5, 14, 18.5)));
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(ChainWard.windingUp(c), "the crystal does not wind up at the flier")).thenExecute(() -> {
+            c.setRemoved(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            h.assertFalse(ChainWard.windingUp(c), "an unloaded crystal keeps its wind-up");
+            p.discard();
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "empty27", timeoutTicks = 100)
     public static void aTowerCrystalWindsUpAndChainsAFlierAbove(GameTestHelper h) {
         var level = h.getLevel();
         EndCrystal c = EntityType.END_CRYSTAL.create(level);
@@ -133,7 +149,8 @@ public final class ChainGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty27", timeoutTicks = 120)
+    /** In a batch of its own: a neighbouring test's crystal or dragon would count as this fight's. */
+    @GameTest(template = "empty27", timeoutTicks = 120, batch = "chain_anchor")
     public static void anAnchorChainsTheDragonDownThenIsSpent(GameTestHelper h) {
         var level = h.getLevel();
         h.setBlock(new BlockPos(13, 1, 13), ModChains.CHAIN_ANCHOR.get());

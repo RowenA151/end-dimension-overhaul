@@ -183,7 +183,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue CORAL_SPREAD, CORAL_REGROW, CORAL_BREATH_FACTOR, CORAL_CHANCE_CENTER, CORAL_CHANCE_EDGE, CORAL_CHARGE;
     private static final ModConfigSpec.IntValue CORAL_FAN_LIGHT, CORAL_WALL_FAN_TRIES;
     private static final ModConfigSpec.DoubleValue CORAL_FAN_GEN, CORAL_FAN_SPREAD;
-    private static final ModConfigSpec.IntValue STAB_TRUNK, BREWER_TICKS, BREWER_CLUMPS, BREWER_BUD_COOLDOWN, BREWER_GROW, INGESTOR_GEL, INGESTOR_GROW, INGESTOR_STOCK, INGESTOR_WILD_CAP, INGESTOR_WILD_DAYS, INGESTOR_INTERVAL;
+    private static final ModConfigSpec.IntValue STAB_TRUNK, BREWER_TICKS, BREWER_CLUMPS, BREWER_BUD_COOLDOWN, BREWER_GROW, INGESTOR_GEL, INGESTOR_GROW, INGESTOR_STOCK, INGESTOR_POUR_RANGE, INGESTOR_POUR_INTERVAL, INGESTOR_WILD_CAP, INGESTOR_WILD_DAYS, INGESTOR_INTERVAL;
     private static final ModConfigSpec.DoubleValue BREWER_DOMAIN_SPEED, BREWER_FERAL_FLEE;
     private static final ModConfigSpec.DoubleValue BREWER_BOTTLE;
     private static final ModConfigSpec.DoubleValue STAB_GROW, STAB_CHANCE_CENTER, STAB_CHANCE_EDGE;
@@ -1694,6 +1694,8 @@ public final class EndOverhaulConfig {
         INGESTOR_GEL = b.comment("Breath Gel a Brewer must be fed, in a living domain or a Heart's zone, to grow into an Ingestor (T9: replaces ingestorBreath's 16 bottles of Dragon's Breath).").defineInRange("ingestorGel", 8, 1, 256);
         INGESTOR_GROW = b.comment("Ticks an Ingestor takes to grow one more of its seeded ingredient (24000: one a day).").defineInRange("ingestorGrowTicks", 24000, 20, 2400000);
         INGESTOR_STOCK = b.comment("Most of its ingredient an Ingestor holds before it stops growing more.").defineInRange("ingestorStock", 8, 1, 64);
+        INGESTOR_POUR_RANGE = b.comment("Blocks round an Ingestor in which it pours its culture into a cauldron, for glass bottles (0: never).").defineInRange("ingestorPourRange", 5, 0, 16);
+        INGESTOR_POUR_INTERVAL = b.comment("Ticks an Ingestor rests between pours.").defineInRange("ingestorPourInterval", 200, 80, 72000);
         INGESTOR_WILD_CAP = b.comment("Wild Ingestors near one domain's Roost (0: none grow wild).").defineInRange("ingestorWildCap", 2, 0, 16);
         INGESTOR_WILD_DAYS = b.comment("Days a domain must have stood unbroken before wild Ingestors are found near its Roost.").defineInRange("ingestorWildDays", 3, 0, 1000);
         INGESTOR_INTERVAL = b.comment("Ticks between tries at placing a wild Ingestor near a player close to an old domain's Roost.").defineInRange("ingestorInterval", 1200, 20, 72000);
@@ -1870,6 +1872,7 @@ public final class EndOverhaulConfig {
         HORN_ECHO_DELAY = b.comment("Ticks before a horn's first echo; the second comes twice as late.").defineInRange("hornEchoDelay", 14, 1, 200);
         END_MUSIC = b.comment("Play the mod's End music: pieces for each biome, a living domain, the sky and a dragon fight. Off: vanilla's End music everywhere.").define("endMusic", true);
         MusicConfig.define(b);
+        AmbienceConfig.define(b);
         DRIFTER_CALL = b.comment("Average ticks between a Void Drifter's calls.").defineInRange("drifterCallInterval", 400, 20, 72000);
         WEATHER_SOUNDS = b.comment("Domain weather has its own sounds (T19): a storm's bed and far rumbles, the Hush's onset, Ember Fall's crackle, a Mote Swarm's chimes.").define("weatherSounds", true);
         DEEP_WATER_REACH = b.comment("How far off (blocks) Tearspouts and the Hanging Waters' falls are heard. 0 turns their sounds off.").defineInRange("deepWaterSoundReach", 24, 0, 48);
@@ -2096,7 +2099,7 @@ public final class EndOverhaulConfig {
         b.pop();
         b.comment("The Elder Wyrm (docs/19): a rare, larger Wyrm of old living domains, the only one that can be ridden. It hovers and climbs",
                 "slowly (heights, not distance) and flies only in a living domain or a Heart's zone; outside one it lands and slithers.",
-                "Tamed by feeding it Coral Dust while riding it through breath; steered with a Breathbloom on a Stick.").push("elderWyrm");
+                "Tamed by feeding it Coral Dust while riding it through breath; then it goes where its rider looks, and a Breathbloom on a Stick spurs it.").push("elderWyrm");
         EW_HEALTH = b.comment("Its health points.").defineInRange("health", 60.0, 1.0, 1024.0);
         EW_WALK = b.comment("Its movement speed attribute on the ground, where it slithers (a horse walks at about 0.17-0.25).").defineInRange("walkSpeed", 0.12, 0.01, 1.0);
         EW_FLY = b.comment("Most blocks a tick a ridden Elder Wyrm flies forward (0.2 is 4 blocks a second: it is slow on purpose).").defineInRange("flySpeed", 0.2, 0.01, 2.0);
@@ -2245,6 +2248,7 @@ public final class EndOverhaulConfig {
         ShelfHomeConfig.define(b); // gameplay audit C: shelfHome
         WyrmConfig.define(b); // bestiary sphere 3: tendedWyrms
         FirstConfig.define(b); // docs/07 (ticket A): firstTable, peeledDrops
+        FirstDaysConfig.define(b); // docs/07 (2026-12-22): firstDays, firstRegard
         TearCubeConfig.define(b);
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
         BiomeLifeConfig.define(b); // docs/11 (w3-biomes): biomeLife
@@ -2253,6 +2257,7 @@ public final class EndOverhaulConfig {
         MobCombatConfig.define(b); // 2026-12-22: mobCombat
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
         DragonCollisionConfig.define(b); // change plan Dec 21 (dragon track): dragonCollision
+        RidingConfig.define(b); // 2026-12-22: riding
         ElderWyrmSafetyConfig.define(b); // audit 2026-12-19 (combat B): elderWyrmSafety
         AberrantConfig.define(b); // audit 2 ticket E: aberrant
         KelpBellConfig.define(b); // Dec 21 biomes: kelpBell
@@ -2276,6 +2281,7 @@ public final class EndOverhaulConfig {
         LookConfig.define(b); // polish Dec 21: look (End sky, glows, ground marks)
         GravityConfig.define(b); // change plan 2026-12-20 (E2): gravity
         GroveConfig.define(b); // change plan Dec 20: chorusGrove
+        GrowthConfig.define(b); // 2026-12-22: growth (petals, motes, plants that stir)
         DuskcapConfig.define(b); // change plan Dec 20: duskcapForest
         SpawnConfig.define(b); // admin command: spawnCommand
         LocateConfig.define(b); // admin command: locateCommand
@@ -3308,7 +3314,7 @@ public final class EndOverhaulConfig {
         }
     }
 
-    private static double safeD(ModConfigSpec.DoubleValue v, double fallback) {
+    static double safeD(ModConfigSpec.DoubleValue v, double fallback) {
         try {
             return v.get();
         } catch (IllegalStateException e) {
@@ -3508,6 +3514,8 @@ public final class EndOverhaulConfig {
     public static int ingestorGel() { return safe(INGESTOR_GEL, 8); }
     public static int ingestorGrowTicks() { return safe(INGESTOR_GROW, 24000); }
     public static int ingestorStock() { return safe(INGESTOR_STOCK, 8); }
+    public static int ingestorPourRange() { return safe(INGESTOR_POUR_RANGE, 5); }
+    public static int ingestorPourInterval() { return safe(INGESTOR_POUR_INTERVAL, 200); }
     public static int ingestorWildCap() { return safe(INGESTOR_WILD_CAP, 2); }
     public static int ingestorWildDays() { return safe(INGESTOR_WILD_DAYS, 3); }
     public static int ingestorInterval() { return safe(INGESTOR_INTERVAL, 1200); }

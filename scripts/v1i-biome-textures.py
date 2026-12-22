@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """V1-I: the Duskcap's textures (the Duskcap Forest's giant mushroom caps), dim and lit.
 
-Vanilla mushroom-block style: a flat, faintly mottled cap with a few pale spots; the underside is gills. The lit
-state (a living dragon near) brightens the spots and the gills. Deterministic: same files every run.
+Vanilla mushroom-block style: a flat, faintly mottled cap; pale spots on a layer of their own; the underside is gills.
+The lit state (a living dragon near) brightens the gills and the spots, which glow and dim slowly. Deterministic: same files every run.
 Usage: python3 scripts/v1i-biome-textures.py
 """
-import os, random
+import json, os, random
 from PIL import Image
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'src/main/resources/assets/endoverhaul/textures/block')
@@ -20,11 +20,11 @@ def mix(a, b, t):
 
 
 def cap(lit):
+    """The cap's flesh, no spots: most of a cap is this, so the spots never fall in a grid."""
     r = random.Random(41)
-    # dim: a dusky, muted violet whose spots barely show; lit: richer, the spots glowing
+    # dim: a dusky, muted violet; lit: richer
     base = (88, 66, 112) if not lit else (104, 62, 150)
     dark = (68, 50, 88) if not lit else (80, 46, 120)
-    spot = (136, 120, 152) if not lit else (250, 236, 255)
     halo = (100, 80, 124) if not lit else (196, 158, 238)
     img = Image.new('RGBA', (16, 16))
     px = img.load()
@@ -33,20 +33,37 @@ def cap(lit):
             n = r.random()
             c = mix(base, dark, 0.55 * n * n)
             if r.random() < 0.06:
-                c = mix(c, halo, 0.35)
+                c = mix(c, halo, 0.25)
             px[x, y] = c + (255,)
-    # a few pale spots, two of them 2x2, like vanilla's red cap
-    spots = [(3, 3, 2), (11, 6, 1), (7, 11, 1), (14, 13, 1)]
-    for sx, sy, s in spots:
-        for dy in range(-1, s + 1):
-            for dx in range(-1, s + 1):
-                x, y = (sx + dx) % 16, (sy + dy) % 16
-                inside = 0 <= dx < s and 0 <= dy < s
-                if inside:
-                    px[x, y] = mix(spot, (255, 255, 255), 0.1 if (dx + dy) % 2 == 0 else 0.0) + (255,)
-                elif not (dx in (-1, s) and dy in (-1, s)):
-                    px[x, y] = mix(px[x, y][:3], halo, 0.6) + (255,)
     return img
+
+
+# Spots laid over the flesh (x, y, size): a wide one, and a scatter of small ones. Block variants pick and turn them.
+SPOTS = {'large': [(5, 6, 5)], 'small': [(3, 3, 2), (11, 9, 2), (6, 13, 1), (13, 2, 1)]}
+
+
+def spots(kind, lit, t=0.0):
+    """A see-through layer of pale spots, {t} of the way (0 to 1) up its slow glow."""
+    img = Image.new('RGBA', (16, 16))
+    px = img.load()
+    rim, mid = ((108, 88, 128), (140, 124, 156)) if not lit else ((160, 116, 214), (226, 206, 250))
+    if lit:
+        rim, mid = mix(rim, (190, 150, 240), t), mix(mid, (255, 250, 255), t)
+    for sx, sy, s in SPOTS[kind]:
+        for dy in range(s):
+            for dx in range(s):
+                edge = dx in (0, s - 1) or dy in (0, s - 1)
+                if s > 2 and dx in (0, s - 1) and dy in (0, s - 1):
+                    continue  # round it off
+                px[sx + dx, sy + dy] = (rim if edge and s > 2 else mid) + (255,)
+    return img
+
+
+def pulse(frames):
+    out = Image.new('RGBA', (16, 16 * len(frames)))
+    for i, f in enumerate(frames):
+        out.paste(f, (0, 16 * i))
+    return out
 
 
 def gills(lit):
@@ -72,6 +89,14 @@ if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     cap(False).save(os.path.join(OUT, 'duskcap.png'))
     cap(True).save(os.path.join(OUT, 'duskcap_lit.png'))
+    for kind in SPOTS:
+        spots(kind, False).save(os.path.join(OUT, 'duskcap_spots_%s.png' % kind))
+        name = os.path.join(OUT, 'duskcap_spots_%s_lit.png' % kind)
+        pulse([spots(kind, True, t) for t in (0.0, 1.0)]).save(name)
+        with open(name + '.mcmeta', 'w') as f:
+            # the two sizes breathe out of step
+            json.dump({'animation': {'interpolate': True, 'frametime': 50 if kind == 'large' else 34}}, f)
+            f.write('\n')
     gills(False).save(os.path.join(OUT, 'duskcap_gills.png'))
     gills(True).save(os.path.join(OUT, 'duskcap_gills_lit.png'))
     print('wrote duskcap textures to', os.path.normpath(OUT))
