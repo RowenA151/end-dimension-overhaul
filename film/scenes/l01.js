@@ -1,7 +1,7 @@
 // What Happened Here, 1: Loose Ground. The End before the dragons. A path that will not stay, a stone that leaves, a thing that falls.
 {
 const {scene, SET, TH, V3, ss, seg, cl, lerp, kf, line, hn} = window.TR, W = window.WK, L = window.LORE;
-scene('l01a', {dur:72, biome:'end_wastes', air:true, look:{...L.old},
+scene('l01a', {dur:76, biome:'end_wastes', air:true, look:{...L.old},
   set(X){
     X.A = L.isle(X, 24, [0,0,0], {seed:5, flat:9, hill:2.4, deep:17, well:[0,0], posts:false, lamp:.42, lampR:14, chorus:[[-13,-9,1.3],[-16,3,1],[8,-15,1.1],[-6,15,1]], cells:() => { const c = []; for (let x=4;x<=22;x++) for (const z of [0,1]) if (hn(x,z,3) > .1) c.push([x, .02, z, hn(x,z,6) > .7 ? 'cracked_end_stone_bricks' : 'end_stone_bricks']); return c; }});
     X.B = L.isle(X, 9, [38,0,1], {seed:9, flat:5, hill:1, deep:9, well:[3,0], posts:false, lamp:.4, lampR:12, cells:() => { const c = []; for (let x=-8;x<=-1;x++) for (const z of [-1,0]) c.push([x,.02,z,'end_stone_bricks']); return c; }});

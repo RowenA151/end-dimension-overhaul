@@ -2,7 +2,7 @@
 {
 const {scene, SET, TH, V3, ss, seg, cl, lerp, kf, line, hn} = window.TR, W = window.WK, L = window.LORE;
 const P0 = V3(5,0,-6);
-scene('l02a', {dur:72, biome:'end_wastes', air:true, look:{...L.old, key:1.2},
+scene('l02a', {dur:76, biome:'end_wastes', air:true, look:{...L.old, key:1.2},
   set(X){
     const path = (x0, x1, z0) => { const c = []; for (let x=x0;x<=x1;x++) for (const z of [z0,z0+1]) c.push([x,.02,z, hn(x,z,6) > .7 ? 'cracked_end_stone_bricks' : 'end_stone_bricks']); return c; };
     X.A = L.isle(X, 24, [0,0,0], {seed:5, flat:11, hill:2.4, deep:17, well:[0,0], posts:false, lamp:.42, lampR:14, chorus:[[-13,-9,1.3],[-16,3,1],[8,-17,1.1],[-6,15,1]], cells:() => path(4,26,0)});

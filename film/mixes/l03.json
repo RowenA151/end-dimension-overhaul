@@ -1,0 +1,20 @@
+{
+"title": "3. The Country Above",
+"dur": 88,
+"clips": [{"id": "l03a", "at": 0, "len": 88}],
+"beds": [["sfx/abyss.mp3", 0, 34, -9, 2, 3], ["sfx/wind.mp3", 30, 88, 3, 6, 3], ["sfx/storm.mp3", 46, 72.6, 1, 5, 1.5]],
+"music": [["domain_what_sleeps.flac", 0, 40, 0, 3, 5], ["withered_what_was_here.flac", 38, 72.4, 1, 3, 2], ["sky_high_roost.flac", 71.4, 88, 1, 2, 3]],
+"titles": [[80.4, 87.4, "WHAT HAPPENED HERE", "3. The Country Above"]],
+"vo_verb": -11,
+"fade": [0.05, 1.5],
+"vo": [["l03_0", 2.2], ["l03_1", 13.4], ["l03_2", 22.4], ["l03_3", 30.8], ["l03_4", 40.6], ["l03_5", 52.6], ["l03_6", 59.2], ["l03_7", 73.4]],
+"say": [
+[2.2, "This is the one that laid it."],
+[13.4, "It pulls. The egg does not lift. It holds too much ground."],
+[22.4, "So it lies down round the egg. Where it sleeps, every stone stops."],
+[30.8, "There are more above, on land that has never moved. That land is over us, and now it has a hole in it."],
+[40.6, "It takes eleven counts to come through."],
+[52.6, "Water comes with it. We do not touch water twice."],
+[59.2, "Things fall in the water. They lie where they land. Then they stand up and eat."],
+[73.4, "What does not fit is still above the storm."]]
+}
