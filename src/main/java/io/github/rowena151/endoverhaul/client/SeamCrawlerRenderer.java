@@ -12,7 +12,7 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  * crystals on its back; the Chainbound Crawler, low under its plates with a trailing chain and one green Eye
  * (scripts/models/seam_crawler.py, chime_crawler.py, chainbound_crawler.py). A hatchling's size comes from its scale.
  */
-public class SeamCrawlerRenderer<T extends SeamCrawler> extends GeoEntityRenderer<T> {
+public class SeamCrawlerRenderer<T extends SeamCrawler> extends GeoEntityRenderer<T> implements QuickCubes<T> {
     private final CrawlerGrip<T> grip = new CrawlerGrip<>(CrawlerGrip.HUNTER, SeamCrawler::isClimbing, c -> c.isClimbing() && c.getY() - c.yOld < -0.05);
 
     private SeamCrawlerRenderer(EntityRendererProvider.Context ctx, String model) {

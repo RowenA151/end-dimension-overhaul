@@ -11,7 +11,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** The skyfish (scripts/models/skyray.py, moonfish.py, skylance.py, gloamfish.py): nose along their flight, glowing marks, the Moonfish see-through. */
-public class SkyfishRenderer extends GeoEntityRenderer<Skyfish> {
+public class SkyfishRenderer extends GeoEntityRenderer<Skyfish> implements QuickCubes<Skyfish> {
     /** Block light they never drop below, so a school reads against the End's black sky. */
     private static final int SELF_LIGHT = 8, BUBBLE_LIGHT = 12;
 

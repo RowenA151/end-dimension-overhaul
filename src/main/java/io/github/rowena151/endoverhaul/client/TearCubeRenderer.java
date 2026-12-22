@@ -16,7 +16,7 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  * A Tear Cube's final model (GeckoLib): a translucent cube of dark violet tears round a slowly turning black core,
  * dripping. Scaled by its size and stretched as it hops, the way the slime renderer squishes a slime.
  */
-public class TearCubeRenderer extends GeoEntityRenderer<TearCube> {
+public class TearCubeRenderer extends GeoEntityRenderer<TearCube> implements QuickCubes<TearCube> {
     /** Half water or more: its shell turns abyss cyan (scripts/models/tear_cube_water.py). */
     private static final ResourceLocation WATERY = EndOverhaul.id("textures/entity/tear_cube_water.png");
 

@@ -202,10 +202,11 @@ public class WaterKinGameTests {
         });
     }
 
-    /** A spent Bellfish goes up and gulps its brow full, and stays in the water doing it. */
-    @GameTest(template = "empty27", timeoutTicks = 800)
+    /** A spent Bellfish goes straight up and gulps its brow full, and stays in the water doing it, also under a low cave roof. */
+    @GameTest(template = "empty27", timeoutTicks = 200)
     public static void aSpentBellfishRefillsAtTheSurface(GameTestHelper h) {
         tank(h);
+        for (BlockPos p : BlockPos.betweenClosed(1, TOP + 3, 1, SIDE, TOP + 3, SIDE)) h.setBlock(p, Blocks.END_STONE);
         Bellfish b = put(h, ModWaterKin.BELLFISH.get(), 7, 3, 7);
         b.setFull(false);
         h.succeedWhen(() -> {

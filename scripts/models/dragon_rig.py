@@ -1,4 +1,4 @@
-"""Shared by the dragons' build scripts (sky_dragon.py, young_dragon.py): horns built as chains of
+"""Shared by the dragons' build scripts: horns built as chains of
 segments, and painted skins that take a palette. Every dragon keeps the Eyrie Dragon's bone names, so its clips and life
 layer hold; the pivots and shapes are each dragon's own.
 

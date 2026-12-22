@@ -16,7 +16,7 @@ import software.bernie.geckolib.util.Color;
  * A Void Mote's final model (GeckoLib): a pale core inside two turning lattice frames, three sparks circling it and a
  * short trail. Full-bright and translucent; it fades in over its first second in view.
  */
-public class VoidMoteRenderer extends GeoEntityRenderer<VoidMote> {
+public class VoidMoteRenderer extends GeoEntityRenderer<VoidMote> implements QuickCubes<VoidMote> {
     private static final float SCALE = VoidMote.MODEL_SCALE;
 
     public VoidMoteRenderer(EntityRendererProvider.Context ctx) {

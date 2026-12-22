@@ -11,7 +11,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** The prey (2026-12-17): code-made GeckoLib models (scripts/models/scutter.py, chorus_moth.py, shardmole.py), eyes and crystals glowing. */
-public class PreyRenderer<T extends LivingEntity & GeoEntity> extends GeoEntityRenderer<T> {
+public class PreyRenderer<T extends LivingEntity & GeoEntity> extends GeoEntityRenderer<T> implements QuickCubes<T> {
     private final float shadow;
 
     private PreyRenderer(EntityRendererProvider.Context ctx, String model, float shadow) {

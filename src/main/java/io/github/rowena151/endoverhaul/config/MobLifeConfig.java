@@ -10,7 +10,7 @@ public final class MobLifeConfig {
     private MobLifeConfig() {}
 
     private static ModConfigSpec.BooleanValue ENABLED;
-    private static ModConfigSpec.IntValue HERD_RANGE, HERD_SPREAD, HEAR_RANGE, NOTICE_TICKS, NOTICE_COOLDOWN, ALARM_COOLDOWN, CALL_INTERVAL, GREET_INTERVAL, GREET_COOLDOWN, PLAY_INTERVAL, PLAY_TICKS, CURIOUS_INTERVAL, CURIOUS_RANGE, CURIOUS_COOLDOWN, DOZE_AFTER, DOZE_INTERVAL, DOZE_TICKS, WAKE_RANGE, DREAD_RANGE, DREAD_TICKS, DREAD_COOLDOWN, SATED_TICKS, STALK_RANGE, MOTH_LIGHT_RANGE, MOTH_LIGHT_LEVEL, MOTH_LIGHT_CAP, POD_RANGE, BREACH_INTERVAL, POD_BOLT_TICKS, FROG_ANSWER_RANGE, FROG_HUSH_RANGE, FROG_HUSH_TICKS, ONLOOKER_HEAR_RANGE, ONLOOKER_GLANCE_TICKS, MOTE_SCATTER_RANGE, ENCOUNTER_COOLDOWN, WAKE_LOOK_TICKS, LITH_BREACH_INTERVAL, DEATH_LOOK_RANGE, GREET_TICKS, GREET_WAIT, HUNTER_SIGHT, DREAD_LOW, DREAD_HIGH, BOLT_TICKS, DUCK_RANGE, DUCK_TICKS, MOTH_DOZE_TICKS, CUBE_RIDE_TICKS, WYRM_DANCE_TICKS, WYRM_WELCOME_AFTER, LITH_WAIT_TICKS, LITH_WAIT_RANGE, LITH_GREET_RANGE, CUBE_COMPANY_RANGE, WYRM_DANCE_RANGE, WYRM_DANCE_RISE, FISH_NOTICE_RANGE, FISH_PLAY_INTERVAL, FISH_PLAY_SPREAD, FISH_SEEN, FISH_GREET_RANGE, FISH_PLAY_RANGE, FISH_LOOK_HEIGHT, FISH_START_COOLDOWN, FISH_LOOK_COOLDOWN;
+    private static ModConfigSpec.IntValue HERD_RANGE, HERD_SPREAD, HEAR_RANGE, NOTICE_TICKS, NOTICE_COOLDOWN, ALARM_COOLDOWN, CALL_INTERVAL, GREET_INTERVAL, GREET_COOLDOWN, PLAY_INTERVAL, PLAY_TICKS, CURIOUS_INTERVAL, CURIOUS_RANGE, CURIOUS_COOLDOWN, DOZE_AFTER, DOZE_INTERVAL, DOZE_TICKS, WAKE_RANGE, DREAD_RANGE, DREAD_TICKS, DREAD_COOLDOWN, SATED_TICKS, STALK_RANGE, MOTH_LIGHT_RANGE, MOTH_LIGHT_LEVEL, MOTH_LIGHT_CAP, POD_RANGE, BREACH_INTERVAL, POD_BOLT_TICKS, FROG_ANSWER_RANGE, FROG_HUSH_RANGE, FROG_HUSH_TICKS, ONLOOKER_HEAR_RANGE, ONLOOKER_GLANCE_TICKS, MOTE_SCATTER_RANGE, ENCOUNTER_COOLDOWN, WAKE_LOOK_TICKS, LITH_BREACH_INTERVAL, DEATH_LOOK_RANGE, GREET_TICKS, GREET_WAIT, HUNTER_SIGHT, DREAD_LOW, DREAD_HIGH, BOLT_TICKS, DUCK_RANGE, DUCK_TICKS, MOTH_DOZE_TICKS, CUBE_RIDE_TICKS, WYRM_DANCE_TICKS, WYRM_WELCOME_AFTER, LITH_WAIT_TICKS, LITH_WAIT_RANGE, LITH_GREET_RANGE, CUBE_COMPANY_RANGE, WYRM_DANCE_RANGE, WYRM_DANCE_RISE, FISH_NOTICE_RANGE, FISH_PLAY_INTERVAL, FISH_PLAY_SPREAD, FISH_SEEN, FISH_GREET_RANGE, FISH_PLAY_RANGE, FISH_LOOK_HEIGHT, FISH_START_COOLDOWN, FISH_LOOK_COOLDOWN, FOLK_SEEN, FOLK_NOTICE_RANGE, FOLK_START_COOLDOWN, FOLK_GREET_RANGE, FOLK_AWAY_RANGE, FOLK_MISS_TICKS, FOLK_HOME_RANGE;
     private static ModConfigSpec.DoubleValue YOUNG_CHANCE, ENCOUNTER_RATE, MOTE_SLEEPER_CHANCE, BOLT_SPEED, BREACH_POWER, FIRST_COMER_BOOST, MOTH_DOZE_CHANCE, WYRM_REST_COMPANY;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -40,9 +40,9 @@ public final class MobLifeConfig {
         DREAD_COOLDOWN = b.comment("Fewest ticks before a dragon overhead stills the same creature again, so a herd under a nest still lives.").defineInRange("dreadCooldown", 3600, 0, 720000);
         SATED_TICKS = b.comment("Ticks a Seam Crawler that has caught small prey leaves the rest alone.").defineInRange("satedTicks", 6000, 0, 720000);
         STALK_RANGE = b.comment("Blocks from which a Seam Crawler with no player about goes after small prey (entity tag endoverhaul:crawler_prey; 0: never).").defineInRange("stalkRange", 12, 0, 48);
-        MOTH_LIGHT_RANGE = b.comment("Blocks from which Chorus Moths come to a light in a player's hand (0: never).").defineInRange("mothLightRange", 14, 0, 48);
+        MOTH_LIGHT_RANGE = b.comment("Blocks from which Chorus Moths come to a light, or their food, in a player's hand (0: never).").defineInRange("mothLightRange", 14, 0, 48);
         MOTH_LIGHT_LEVEL = b.comment("Least light a held block must give to draw a moth.").defineInRange("mothLightLevel", 7, 1, 15);
-        MOTH_LIGHT_CAP = b.comment("Most moths round one player's light.").defineInRange("mothLightCap", 5, 0, 64);
+        MOTH_LIGHT_CAP = b.comment("Most moths round one player's light or food.").defineInRange("mothLightCap", 5, 0, 64);
         POD_RANGE = b.comment("Blocks within which Void Drifters swim as one pod (0: each alone).").defineInRange("podRange", 18, 0, 48);
         BREACH_INTERVAL = b.comment("A wild Void Drifter leaps clear of the tears about once in this many ticks, and its pod after it (0: never).").defineInRange("breachInterval", 2400, 0, 720000);
         POD_BOLT_TICKS = b.comment("Ticks a pod swims hard away when one of it is hurt.").defineInRange("podBoltTicks", 120, 0, 6000);
@@ -91,6 +91,13 @@ public final class MobLifeConfig {
         FISH_LOOK_HEIGHT = b.comment("Blocks over them within which they look up at a player or something big that passes (0: never).").defineInRange("fishLookHeight", 18, 0, 64);
         FISH_START_COOLDOWN = b.comment("Fewest ticks between two times the same fish starts at somebody.").defineInRange("fishStartCooldown", 300, 0, 72000);
         FISH_LOOK_COOLDOWN = b.comment("Fewest ticks between two times it looks up.").defineInRange("fishLookCooldown", 900, 0, 72000);
+        FOLK_SEEN = b.comment("Blocks within which somebody must be for the Yoked, Wicks and Stilled of the End Cities to keep company at all.").defineInRange("folkSeenRange", 40, 0, 128);
+        FOLK_NOTICE_RANGE = b.comment("Blocks from which one of them starts at a stranger who walks up, not sneaking (0: never).").defineInRange("folkNoticeRange", 8, 0, 48);
+        FOLK_START_COOLDOWN = b.comment("Fewest ticks between two times the same one starts at somebody.").defineInRange("folkStartCooldown", 600, 0, 72000);
+        FOLK_GREET_RANGE = b.comment("Blocks between two of them that greet (how often: greetInterval; 0: never).").defineInRange("folkGreetRange", 7, 0, 48);
+        FOLK_AWAY_RANGE = b.comment("Blocks beyond which the friend of a freed Yoked or Wick counts as gone.").defineInRange("folkAwayRange", 32, 1, 256);
+        FOLK_MISS_TICKS = b.comment("Ticks they must have been gone for it to be glad when they come home (0: it never shows it).").defineInRange("folkMissTicks", 2400, 0, 720000);
+        FOLK_HOME_RANGE = b.comment("Blocks from which it is.").defineInRange("folkHomeRange", 10, 1, 48);
         b.pop();
     }
 
@@ -176,5 +183,12 @@ public final class MobLifeConfig {
     public static int fishLookHeight() { return safe(FISH_LOOK_HEIGHT, 18); }
     public static int fishStartCooldown() { return safe(FISH_START_COOLDOWN, 300); }
     public static int fishLookCooldown() { return safe(FISH_LOOK_COOLDOWN, 900); }
+    public static int folkSeenRange() { return safe(FOLK_SEEN, 40); }
+    public static int folkNoticeRange() { return safe(FOLK_NOTICE_RANGE, 8); }
+    public static int folkStartCooldown() { return safe(FOLK_START_COOLDOWN, 600); }
+    public static int folkGreetRange() { return safe(FOLK_GREET_RANGE, 7); }
+    public static int folkAwayRange() { return safe(FOLK_AWAY_RANGE, 32); }
+    public static int folkMissTicks() { return safe(FOLK_MISS_TICKS, 2400); }
+    public static int folkHomeRange() { return safe(FOLK_HOME_RANGE, 10); }
     public static double youngChance() { return safe(YOUNG_CHANCE, 0.25); }
 }
