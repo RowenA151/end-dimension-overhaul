@@ -612,6 +612,11 @@ final class FilmTour {
 
     // ---- camera (render thread) ----
 
+    /** For a tour that films by itself, with {@link #roll} and {@link #cut} and its own camera. */
+    static void ownCamera() {
+        NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Post e) -> frame(e.getPartialTick().getGameTimeDeltaPartialTick(false)));
+    }
+
     static void roll(String name) {
         File dir = new File(Minecraft.getInstance().gameDirectory, "film/" + name);
         dir.mkdirs();

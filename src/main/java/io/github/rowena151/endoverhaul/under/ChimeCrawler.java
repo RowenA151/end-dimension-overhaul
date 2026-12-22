@@ -273,6 +273,12 @@ public class ChimeCrawler extends SeamCrawler {
         return hushed > 0;
     }
 
+    /** It hunts as a pack: a stare doesn't stop it. */
+    @Override
+    protected boolean mindsTheGaze() {
+        return false;
+    }
+
     @Override
     public boolean isFrozen() {
         return hushed > 0 || super.isFrozen();

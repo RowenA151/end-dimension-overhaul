@@ -512,4 +512,103 @@ public class DrifterGameTests {
         large.discard();
         h.succeed();
     }
+
+    // ---- water (Rowen 2026-12-22): it swims as anything aquatic does ----
+
+    /** A glass tank of water, 5 by 5 and {@code deep} deep, from relative y 1. */
+    private static void tank(GameTestHelper h, int deep) {
+        for (int x = -1; x <= 5; x++)
+            for (int z = -1; z <= 5; z++)
+                for (int y = 0; y <= deep + 6; y++) {
+                    boolean wall = x == -1 || z == -1 || x == 5 || z == 5 || y == 0;
+                    h.setBlock(new BlockPos(x, y, z), wall && y <= deep + 1 ? net.minecraft.world.level.block.Blocks.GLASS : !wall && y <= deep ? net.minecraft.world.level.block.Blocks.WATER
+                            : net.minecraft.world.level.block.Blocks.AIR);
+                }
+    }
+
+    private static void drain(GameTestHelper h, int deep) {
+        for (int y = deep + 6; y >= 0; y--) for (int x = -1; x <= 5; x++) for (int z = -1; z <= 5; z++) h.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR);
+    }
+
+    @GameTest(template = "empty5", batch = "drifter_water")
+    public static void aRiddenDrifterSwimsWhereItsRiderLooks(GameTestHelper h) {
+        tank(h, 12);
+        VoidDrifter d = drifter(h, true, 12.2);
+        d.setNoAi(true);
+        d.noPhysics = true; // 4 blocks wide in a tank of 5: the swimming is tested, not the glass
+        ServerPlayer p = rider(h, d);
+        d.setSpeed(0.17F);
+        double surface = d.waterSurface();
+        h.assertTrue(d.inWater() && !Double.isNaN(surface), "it is not in the water");
+        p.setXRot(5.0F); // level enough
+        for (int i = 0; i < 60; i++) d.steer(Vec3.ZERO);
+        h.assertTrue(Math.abs(d.getY() - (surface - 0.35)) < 0.25, "let go, it does not float at the top: " + d.getY() + " of " + surface);
+        p.setXRot(85.0F);
+        for (int i = 0; i < 22; i++) d.steer(new Vec3(0, 0, 1));
+        double deep = d.getY();
+        h.assertTrue(deep < surface - 3.0, "looking down does not take it down: " + deep + " of " + surface);
+        for (int i = 0; i < 40; i++) d.steer(Vec3.ZERO);
+        double rest = d.getY();
+        for (int i = 0; i < 40; i++) d.steer(Vec3.ZERO);
+        h.assertTrue(Math.abs(d.getY() - rest) < 0.1, "let go under water it drifts from " + rest + " to " + d.getY());
+        d.setPos(h.absoluteVec(new Vec3(2.5, 0, 2.5)).x, rest, h.absoluteVec(new Vec3(2.5, 0, 2.5)).z); // the dive took it towards the glass
+        p.setXRot(-85.0F); // any flatter and it swims out through the side of the tank
+        for (int i = 0; i < 40 && d.getY() < surface - 0.6; i++) d.steer(new Vec3(0, 0, 1));
+        h.assertTrue(d.getY() > rest + 2.0, "looking up does not bring it up: " + d.getY() + " from " + rest + " under " + surface + ", moving " + d.getDeltaMovement() + ", look " + p.getXRot());
+        // Its rider's breath stands still.
+        var breath = new net.neoforged.neoforge.event.entity.living.LivingBreatheEvent(p, false, 1, 4);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(breath);
+        h.assertTrue(breath.getConsumeAirAmount() == 0, "its rider runs out of breath");
+        h.assertTrue(d.canBreatheUnderwater(), "it drowns");
+        // From the top of the water the same jump is the great leap.
+        for (int i = 0; i < 60; i++) { p.setXRot(0.0F); d.steer(Vec3.ZERO); }
+        h.assertTrue(d.canJump(), "it cannot leap from water");
+        d.onPlayerJump(100);
+        for (int i = 0; i < 10; i++) d.steer(Vec3.ZERO);
+        h.assertTrue(d.getY() > surface + 15.0, "a full leap from water reached " + (d.getY() - surface));
+        p.stopRiding();
+        d.discard();
+        drain(h, 12);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "drifter_water_wild", timeoutTicks = 260)
+    public static void aDrifterLeftInWaterKeepsSwimming(GameTestHelper h) {
+        tank(h, 8);
+        VoidDrifter d = drifter(h, false, 5.0);
+        d.setPersistenceRequired();
+        double z = d.getZ(), x = d.getX();
+        double[] went = {0};
+        h.onEachTick(() -> went[0] = Math.max(went[0], Math.hypot(d.getX() - x, d.getZ() - z)));
+        h.runAfterDelay(200, () -> {
+            h.assertTrue(d.isAlive() && d.getHealth() == d.getMaxHealth(), "it came to harm in water");
+            h.assertTrue(d.inWater() && d.getY() > h.absolutePos(new BlockPos(0, 1, 0)).getY() - 0.1, "it left the water: " + d.position());
+            h.assertTrue(went[0] > 0.8, "it lies still in water: " + went[0]);
+            d.discard();
+            drain(h, 8);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "drifter_saddle")
+    public static void aSaddledDrifterAnswersCloserInTheAir(GameTestHelper h) {
+        double[] turned = new double[2];
+        for (int i = 0; i < 2; i++) {
+            VoidDrifter d = drifter(h, true, 60.0);
+            d.setNoAi(true);
+            d.noPhysics = true;
+            d.setChorusSaddled(i == 1);
+            ServerPlayer p = rider(h, d);
+            d.setSpeed(0.17F);
+            for (int t = 0; t < 60; t++) d.steer(Vec3.ZERO); // off nothing: it drops and glides, facing south
+            h.assertTrue(d.gliding(), "it is not gliding");
+            d.setYRot(-90.0F);
+            for (int t = 0; t < 8; t++) d.steer(Vec3.ZERO);
+            turned[i] = d.getDeltaMovement().x;
+            p.stopRiding();
+            d.discard();
+        }
+        h.assertTrue(turned[1] > turned[0] * 1.3, "a saddle turns a glide no faster: " + turned[0] + " to " + turned[1]);
+        h.succeed();
+    }
 }

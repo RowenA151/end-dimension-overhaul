@@ -13,9 +13,9 @@ public final class GravityConfig {
     private static ModConfigSpec.DoubleValue PRISM_R, PRISM_D, NATURAL_R, NATURAL_D, CEILING_REACH, BEAM_R, RISE, BRAKE, GUARD_CAP, PLACED_R, PLACED_D, FLIP_FALL_CAP, RIPEN, QUIET_SCALE;
     private static ModConfigSpec.IntValue GUARD, MOTES, EASE, ROLL, BREAK_SLOW, LEAVE_SLOW, CHECK, SHARD_MIN, SHARD_MAX, HARVEST_MIN, HARVEST_MAX,
             CRYSTAL_CEILING, CRYSTAL_LEVELS, CRYSTAL_DRAIN, CRYSTAL_SLOW, CRYSTAL_COOLDOWN;
-    private static ModConfigSpec.BooleanValue PLACED_ANYWHERE, TURN_COSTS;
+    private static ModConfigSpec.BooleanValue PLACED_ANYWHERE, TURN_COSTS, BREATH;
     private static ModConfigSpec.IntValue FED_MAX, GRAZE_TICKS, DRY_OUT, EDGE_SEARCH;
-    private static ModConfigSpec.DoubleValue GRAZE_REACH, FED_LEAP, LAND_LEAP, LAND_FORWARD, GLIDE_BLOCKS, GLIDE_RATIO, GLIDE_SPEED, PLAIN_RATIO, DIVE_SPEED, CREEP;
+    private static ModConfigSpec.DoubleValue GRAZE_REACH, FED_LEAP, LAND_LEAP, LAND_FORWARD, GLIDE_BLOCKS, GLIDE_RATIO, GLIDE_SPEED, PLAIN_RATIO, DIVE_SPEED, TUCK, SWOOP, BRAKE_GLIDE, SURGE, CREEP;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -75,6 +75,12 @@ public final class GravityConfig {
         PLAIN_RATIO = b.comment("Every fall of a Void Drifter is a small glide, steered like an elytra (look down to dive, up to hold it): blocks forward per block down when level.")
                 .defineInRange("drifterPlainGlideRatio", 2.0, 1.0, 20.0);
         DIVE_SPEED = b.comment("How many times its level speed a gliding Drifter reaches in a full dive.").defineInRange("drifterGlideDiveSpeed", 1.8, 1.0, 4.0);
+        TUCK = b.comment("How many times faster still a Drifter plunges while its rider holds sprint in a glide, its fins folded (1: no plunge).").defineInRange("drifterTuckSpeed", 1.7, 1.0, 4.0);
+        SWOOP = b.comment("Share of the speed gathered in a dive that looking up turns into climb (0: it only flattens out). It never wins back all the height the dive lost.")
+                .defineInRange("drifterSwoop", 0.8, 0.0, 1.0);
+        BRAKE_GLIDE = b.comment("How hard holding back brakes a glide, for setting down on a small spot (1 is nearly to a stop, 0 not at all).").defineInRange("drifterGlideBrake", 0.7, 0.0, 1.0);
+        SURGE = b.comment("Speed of a full-charge surge under water, along its rider's look, blocks a tick (at the surface the same jump is the great leap).").defineInRange("drifterWaterSurge", 1.6, 0.0, 6.0);
+        BREATH = b.comment("Whether a Void Drifter's riders keep their breath under water.").define("drifterKeepsBreath", true);
         CREEP = b.comment("Speed a Drifter creeps over blocks at, blocks a tick (0.04 is 0.8 blocks a second; 0: it lies where it is).").defineInRange("drifterCreepSpeed", 0.04, 0.0, 1.0);
         EDGE_SEARCH = b.comment("Blocks round a Drifter left on blocks that it looks for an edge to creep off.").defineInRange("drifterEdgeSearch", 32, 0, 64);
         DRY_OUT = b.comment("Ticks a Drifter left on blocks with no rider lasts before it starts to dry out.").defineInRange("drifterDryOutTicks", 1200, 0, 72000);
@@ -125,6 +131,11 @@ public final class GravityConfig {
     public static double drifterGlideSpeed() { return d(GLIDE_SPEED, 0.5); }
     public static double drifterPlainGlideRatio() { return d(PLAIN_RATIO, 2.0); }
     public static double drifterGlideDiveSpeed() { return d(DIVE_SPEED, 1.8); }
+    public static double drifterTuckSpeed() { return d(TUCK, 1.7); }
+    public static double drifterSwoop() { return d(SWOOP, 0.8); }
+    public static double drifterGlideBrake() { return d(BRAKE_GLIDE, 0.7); }
+    public static double drifterWaterSurge() { return d(SURGE, 1.6); }
+    public static boolean drifterKeepsBreath() { return bool(BREATH, true); }
     public static double drifterCreepSpeed() { return d(CREEP, 0.04); }
     public static int drifterEdgeSearch() { return i(EDGE_SEARCH, 32); }
     public static int drifterDryOutTicks() { return i(DRY_OUT, 1200); }

@@ -33,7 +33,7 @@ public class EndBrewerRenderer<T extends EndBrewer> extends GeoEntityRenderer<T>
         super(ctx, new NamedGeoModel<>(model, model, true));
         shadowRadius = shadow;
         // its glints: they shine up as it changes shape
-        addRenderLayer(new GlowLayer<T>(this, (b, pt) -> LookConfig.BREWER_GLOW.get() * (1 + b.changeLit(pt)), false));
+        addRenderLayer(new GlowLayer<T>(this, LookConfig.BREWER_GLOW::get).brighter((b, pt) -> 1 + b.changeLit(pt)));
     }
 
     public static EndBrewerRenderer<EndBrewer> brewer(EntityRendererProvider.Context ctx) {

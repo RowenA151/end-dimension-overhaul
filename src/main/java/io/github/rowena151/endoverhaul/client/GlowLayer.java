@@ -7,7 +7,6 @@ import io.github.rowena151.endoverhaul.config.LookConfig;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.DoubleSupplier;
-import java.util.function.ToDoubleBiFunction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -28,20 +27,29 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
  */
 public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> {
     private static final Map<ResourceLocation, ResourceLocation> GLOWS = new ConcurrentHashMap<>();
-    private final ToDoubleBiFunction<T, Float> strength;
+    private final DoubleSupplier strength;
     private final boolean far;
 
     public GlowLayer(GeoRenderer<T> renderer, DoubleSupplier strength) {
         this(renderer, strength, false);
     }
 
-    /** With {@code far}, it brightens with distance ({@code look.glow.farBoost}): for what is seen from across an arena. */
-    public GlowLayer(GeoRenderer<T> renderer, DoubleSupplier strength, boolean far) {
-        this(renderer, (animatable, partialTick) -> strength.getAsDouble(), far);
+    /** How much brighter one is just now (1: as ever). */
+    @FunctionalInterface
+    public interface Lift<T> {
+        float of(T animatable, float partialTick);
     }
 
-    /** With a strength of each creature's own, by partial tick. */
-    public GlowLayer(GeoRenderer<T> renderer, ToDoubleBiFunction<T, Float> strength, boolean far) {
+    @javax.annotation.Nullable private Lift<T> lift;
+
+    /** Brightens each one by {@code lift}. */
+    public GlowLayer<T> brighter(Lift<T> lift) {
+        this.lift = lift;
+        return this;
+    }
+
+    /** With {@code far}, it brightens with distance ({@code look.glow.farBoost}): for what is seen from across an arena. */
+    public GlowLayer(GeoRenderer<T> renderer, DoubleSupplier strength, boolean far) {
         super(renderer);
         this.strength = strength;
         this.far = far;
@@ -59,7 +67,8 @@ public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> 
     public void render(PoseStack pose, T animatable, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers, VertexConsumer buffer,
             float partialTick, int light, int overlay) {
         if (!LookConfig.glowLayers() || animatable instanceof Entity e && e.isInvisible()) return;
-        float s = (float) strength.applyAsDouble(animatable, partialTick);
+        float s = (float) strength.getAsDouble();
+        if (lift != null) s *= lift.of(animatable, partialTick);
         if (s <= 0.001F) return;
         var mc = Minecraft.getInstance();
         if (mc.level != null && animatable instanceof Entity e) {
@@ -71,7 +80,7 @@ public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> 
             double dist = Math.sqrt(mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(e.position()));
             s *= 1.0F + LookConfig.GLOW_FAR.f() * Mth.clamp((float) (dist - 32) / 64.0F, 0.0F, 1.0F);
         }
-        if (animatable instanceof io.github.rowena151.endoverhaul.dragon.ClusterDragon d) s += (float) strength.applyAsDouble(animatable, partialTick) * LookConfig.GLOW_GATHER.f() * d.gathered(partialTick);
+        if (animatable instanceof io.github.rowena151.endoverhaul.dragon.ClusterDragon d) s += (float) strength.getAsDouble() * LookConfig.GLOW_GATHER.f() * d.gathered(partialTick);
         RenderType glow = RenderType.eyes(glowOf(getTextureResource(animatable)));
         // it is added to what is there: strength past 1 is drawn as further passes
         for (; s > 0.01F; s -= 1.0F) {
