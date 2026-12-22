@@ -60,7 +60,8 @@ final class OpenBiomesTour {
                 sink.add(s + "-side", List.of(view(end, x, y + 3, z, 30, 7, 135)), 160, null);
                 sink.add(s + "-eye", List.of(tp(x, y + 0.2, z, x - 30, y + 4, z - 30)), 120, null);
                 if (b[1] == EndZones.Zone.RIBBON) { // a big wind fin from across the wind, and from up it
-                    var fin = io.github.rowena151.endoverhaul.worldgen.RibbonEdgeFeature.nearestFin(l, at[0], at[2], 60 + 60 * k, 11 + 4 * k);
+                    int big = 11 + 4 * k;
+                    var fin = io.github.rowena151.endoverhaul.worldgen.RibbonEdgeFeature.fins(l, at[0], at[2], 60 + 60 * k).stream().filter(f -> f.shape().height >= big).findFirst().orElse(null);
                     if (fin != null) {
                         double across = OpenLandConfig.windDegrees() + 90;
                         sink.add(s + "-fin", List.of(view(end, fin.x() + 0.5, fin.y() + 7, fin.z() + 0.5, 28, 4, across)), 320, null);

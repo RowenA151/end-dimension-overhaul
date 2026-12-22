@@ -44,6 +44,11 @@ public final class WindFin {
         return across <= 0.72 + (0.35 + 0.085 * height * (1 - t)) * Math.max(0, middle);
     }
 
+    /** The {dx, dz} of its foot's upwind and downwind ends, which want ground under them. */
+    public int[][] footEnds() {
+        return new int[][] {{(int) Math.round(front(0) * wx), (int) Math.round(front(0) * wz)}, {(int) Math.round(back(0) * wx), (int) Math.round(back(0) * wz)}};
+    }
+
     /** Farthest any of its blocks lies from its middle, sideways. */
     public double reach() {
         return Math.hypot(length * Math.max(0.5, 0.3 + sweep) + 0.35, 1.07 + 0.085 * height);

@@ -19,7 +19,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /**
  * Wind lift (Dec 22): where the End's one wind meets a wall of rock (a Ribbon's curled edge, an island's windward cliff, a
  * wall a player built) it is turned upward, and an Elytra gliding along that wall is carried by it, hardest in a gust. It
- * comes from the rock, not the biome, and dust streaming up the face shows it ({@code client.OpenAir}).
+ * comes from the rock alone, whatever biome it stands in, and dust streaming up the face shows it ({@code client.OpenAir}).
  */
 public final class WindLift {
     private WindLift() {}
@@ -34,7 +34,7 @@ public final class WindLift {
         return ResourceKey.create(Registries.BIOME, EndOverhaul.id(path));
     }
 
-    /** How open to the wind the land at a spot lies, 0..1. */
+    /** How open to the wind the land at a spot lies, 0..1: how much dust and sound a gust has there. It has no say in the lift. */
     public static double exposure(Level level, BlockPos at) {
         var b = level.getBiome(at);
         if (b.is(RIBBONS)) return 1;
@@ -76,14 +76,14 @@ public final class WindLift {
         return level.hasChunk(bx >> 4, bz >> 4) ? SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, bx, bz) : 0;
     }
 
-    /** How much of the wall's lift is felt at height {@code y}: whole from 8 under its top to 6 over it, gone {@code windLiftReach} over it and 24 under. */
+    /** How much of the wall's lift is felt at height {@code y}: whole from 8 under its top to 6 over it, gone {@code lift.reach} over it and 24 under. */
     public static double felt(double y, double top) {
         double over = y - top, reach = OpenLandConfig.liftReach();
         if (over > 6) return Mth.clamp((reach - over) / Math.max(1, reach - 6), 0, 1);
         return over < -8 ? Mth.clamp((24 + over) / 16, 0, 1) : 1;
     }
 
-    /** A glider's speed after a tick of lift {@code strength} (0..1): pushed up, but never past {@code windLiftClimb}. */
+    /** A glider's speed after a tick of lift {@code strength} (0..1): pushed up, but never past {@code lift.climb}. */
     public static Vec3 lifted(Vec3 v, double strength) {
         double most = OpenLandConfig.liftClimb() * strength;
         if (strength <= 0 || v.y >= most) return v;
@@ -95,11 +95,7 @@ public final class WindLift {
         if (OpenLandConfig.liftPush() <= 0 || level.dimension() != Level.END) return 0;
         Wall w = wall(level, x, z);
         if (w.turn() <= 0) return 0;
-        double felt = felt(y, w.top());
-        if (felt <= 0) return 0;
-        double wind = Math.toRadians(OpenLandConfig.windDegrees());
-        double open = exposure(level, BlockPos.containing(x + Math.cos(wind) * 6, w.top(), z + Math.sin(wind) * 6));
-        return open <= 0 ? 0 : felt * w.turn() * Math.sqrt(open) * (0.6 + 0.4 * gust(level, x, z));
+        return felt(y, w.top()) * w.turn() * (0.6 + 0.4 * gust(level, x, z));
     }
 
     /** On the glider's own client, which moves them. */

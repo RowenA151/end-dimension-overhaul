@@ -57,7 +57,7 @@ public final class OpenLandConfig {
         LIFT_REACH = b.comment("Farthest over the wall's top it is felt, blocks.").defineInRange("reach", 28.0, 7.0, 128.0);
         b.pop();
         b.comment("What the wind has done to the Ribbons.").push("ribbons");
-        FIN = b.comment("Chance that a chunk tries a wind fin, a tall blade of rock edge-on to the wind (one stands only where its spot lies on a strip).").defineInRange("finChance", 0.14, 0.0, 1.0);
+        FIN = b.comment("Chance that a chunk tries a wind fin, a tall blade of rock edge-on to the wind (one stands only where its spot lies on a strip).").defineInRange("finChance", 0.17, 0.0, 1.0);
         FIN_MIN_H = b.comment("Shortest a fin stands on a wide strip, blocks.").defineInRange("finMinHeight", 9, 4, 18);
         FIN_MAX_H = b.comment("Tallest a fin stands, blocks.").defineInRange("finMaxHeight", 17, 4, 18);
         CURL_H = b.comment("Tallest the windward edge curls up, blocks (0: none).").defineInRange("curlHeight", 8.0, 0.0, 14.0);
@@ -157,7 +157,7 @@ public final class OpenLandConfig {
     public static double liftPush() { return get(LIFT_PUSH, 0.05); }
     public static double liftClimb() { return get(LIFT_CLIMB, 0.35); }
     public static double liftReach() { return get(LIFT_REACH, 28.0); }
-    public static double finChance() { return get(FIN, 0.14); }
+    public static double finChance() { return get(FIN, 0.17); }
     public static int finMinHeight() { return Math.min(get(FIN_MIN_H, 9), get(FIN_MAX_H, 17)); }
     public static int finMaxHeight() { return get(FIN_MAX_H, 17); }
 
