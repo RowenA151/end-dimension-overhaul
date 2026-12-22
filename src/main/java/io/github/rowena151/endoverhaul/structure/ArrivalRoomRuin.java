@@ -197,15 +197,23 @@ final class ArrivalRoomRuin {
         boolean byDoor = z == R && Math.abs(x - DOOR_X) <= 3;
         boolean tall = z < -R || z == -R && plan.back != FLAT && x >= -1 && x <= 5;
         int lift = tall ? 1 : 0;
-        if (corner || Math.floorMod(along, 3) == 0 || byDoor && Math.abs(x - DOOR_X) == 2) {
-            int h = (corner || byDoor ? 5 : 3 + (int) (p.rand(x * 13 + z * 17 + 300) * 2.2)) + lift;
+        boolean jamb = byDoor && Math.abs(x - DOOR_X) == 2;
+        // A clipped corner is a run of corner columns: every other one is a pilaster, or they stand in a rank like organ pipes.
+        boolean pilaster = corner ? (x & 1) == 0 || Math.abs(x) == Math.abs(z) && Math.abs(x) == R : Math.floorMod(along, 3) == 0;
+        if (pilaster || jamb) {
+            // How it has come down to us: whole under its lamp (the door's always), its lamp gone and a slab on the
+            // capital, or snapped off short with a crumbled top.
+            double age = p.rand(x * 7 + z * 3 + 310);
+            boolean whole = jamb || age < 0.3, snapped = !whole && age > 0.62;
+            int h = snapped ? 2 + (int) (p.rand(x * 13 + z * 17 + 300) * 2.4) : (corner || jamb ? 5 : 4) + lift;
             h = Math.min(h, 6);
             p.set(x, 1, z, b(ModGround.POLISHED_VOID_SLATE.get()));
             for (int y = 2; y < h; y++) p.set(x, y, z, b(Blocks.PURPUR_PILLAR));
-            if (p.rand(x * 7 + z * 3 + 310) < 0.7 || corner || byDoor) {
-                p.set(x, h, z, b(Blocks.END_STONE_BRICKS));
-                p.set(x, h + 1, z, rod(Direction.UP));
-            } else p.set(x, h, z, b(ModCities.CRUMBLED_PURPUR.get()));
+            if (snapped) p.set(x, h, z, b(ModCities.CRUMBLED_PURPUR_PILLAR.get()));
+            else {
+                p.set(x, h, z, b(io.github.rowena151.endoverhaul.registry.ModEndStone.CHISELED_END_STONE_BRICKS.get()));
+                p.set(x, h + 1, z, whole ? rod(Direction.UP) : slab(Blocks.END_STONE_BRICK_SLAB, false));
+            }
             // A plinth stair at the pilaster's foot inside.
             int ix = x + in.getStepX(), iz = z + in.getStepZ();
             if (!corner && plan.inside(ix, iz) && !nearFrame(ix, iz) && !inShrine(ix, iz) && !inBrokenFrame(ix, iz) && !door(ix, iz + 1))

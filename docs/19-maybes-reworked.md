@@ -166,7 +166,7 @@ The earlier Custodian was a construct of purpur and shulker shells standing besi
 
 **How it fights: one rule.** Keep your eyes on it and it is slow and armoured. Look away and it is on you, and open.
 
-- **Watched** (a player's crosshair on it, within 32 blocks): it walks, slowly. Its plates are shut and it takes 30% damage. Its slab hits hard at arm's length and throws you back, and that is all it can do.
+- **Watched** (a player's crosshair on it, within 32 blocks): it walks, slowly. Its plates are shut and it takes 30% damage. Its slab is raised for `swingWindup` 9 ticks, then hits hard at arm's length and throws you back (step out of reach and it hits nothing), and that is all it can do.
 - **Unwatched** (you turn, or put a wall between you): it blinks. Its limbs arrive beside you first, then the body. For one and a half seconds after it lands its plates stand open with the violet showing, and it takes full damage. Then they shut and it swings.
 - So the brave way to fight it is to look away on purpose, turn back as it lands, hit it while it is open, and step out of its reach. The careful way is to never look away and wear it down through the plates. The Enderman taught every player not to look. This teaches the opposite, in the building the Endermen's makers built.
 - **Pinning and Pinstone:** a Pinned Custodian cannot blink, and neither can one standing in a Pinstone field. It is reduced to the slow walk, and its plates never open. Safer, and three times as long.

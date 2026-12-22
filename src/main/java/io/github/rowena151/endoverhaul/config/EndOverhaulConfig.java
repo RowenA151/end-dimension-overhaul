@@ -251,7 +251,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue CUSTODIAN_ON;
     private static final ModConfigSpec.IntValue CUSTODIAN_WATCH_RANGE, CUSTODIAN_ATTACK_COOLDOWN, CUSTODIAN_WINDUP, CUSTODIAN_OPEN, CUSTODIAN_BLINK_COOLDOWN,
             CUSTODIAN_HOME_RADIUS, CUSTODIAN_HOME_BELOW, CUSTODIAN_HOME_ABOVE, CUSTODIAN_TOWER_DEPTH, CUSTODIAN_LEASH, CUSTODIAN_XP, CUSTODIAN_CHECK,
-            CUSTODIAN_REACH_CHECK, CUSTODIAN_TEND, CUSTODIAN_MAX_FIGHTERS;
+            CUSTODIAN_REACH_CHECK, CUSTODIAN_TEND, CUSTODIAN_MAX_FIGHTERS, CUSTODIAN_SWING;
     private static final ModConfigSpec.BooleanValue CUSTODIAN_ANY_WATCHER;
     private static final ModConfigSpec.DoubleValue CUSTODIAN_PER_FIGHTER;
     private static final ModConfigSpec.DoubleValue CUSTODIAN_HEALTH, CUSTODIAN_SPEED, CUSTODIAN_WATCHED_SPEED, CUSTODIAN_SHUT_DAMAGE, CUSTODIAN_DAMAGE,
@@ -1418,6 +1418,7 @@ public final class EndOverhaulConfig {
         CUSTODIAN_SHUT_DAMAGE = b.comment("Share of damage it takes while its plates are shut (watched, Pinned, or healing); open after a blink it takes it all.").defineInRange("shutDamage", 0.3, 0.0, 1.0);
         CUSTODIAN_DAMAGE = b.comment("Damage of a hit from its slab arm.").defineInRange("attackDamage", 11.0, 0.0, 200.0);
         CUSTODIAN_KNOCKBACK = b.comment("How far its slab throws you back (its attack knockback attribute, capped at 5).").defineInRange("knockback", 1.4, 0.0, 5.0);
+        CUSTODIAN_SWING = b.comment("Ticks its slab is raised before the blow lands, on whoever is still in reach.").defineInRange("swingWindup", 9, 0, 100);
         CUSTODIAN_REACH = b.comment("Blocks its slab reaches (arm's length).").defineInRange("reach", 3.0, 1.0, 8.0);
         CUSTODIAN_ATTACK_COOLDOWN = b.comment("Ticks between its swings.").defineInRange("attackCooldownTicks", 30, 1, 400);
         CUSTODIAN_WINDUP = b.comment("Ticks of violet light leaking from its plates before it blinks (looking back at it in time stops the blink).").defineInRange("blinkWindupTicks", 8, 0, 100);
@@ -1696,7 +1697,7 @@ public final class EndOverhaulConfig {
         INGESTOR_GEL = b.comment("Breath Gel a Brewer must be fed, in a living domain or a Heart's zone, to grow into an Ingestor (T9: replaces ingestorBreath's 16 bottles of Dragon's Breath).").defineInRange("ingestorGel", 8, 1, 256);
         INGESTOR_GROW = b.comment("Ticks an Ingestor takes to grow one more of its seeded ingredient (24000: one a day).").defineInRange("ingestorGrowTicks", 24000, 20, 2400000);
         INGESTOR_STOCK = b.comment("Most of its ingredient an Ingestor holds before it stops growing more.").defineInRange("ingestorStock", 8, 1, 64);
-        INGESTOR_POUR_RANGE = b.comment("Blocks sideways (and one up or down) in which an Ingestor pours its culture into a cauldron or an open Breathbloom, for glass bottles (0: never).").defineInRange("ingestorPourRange", 5, 0, 16);
+        INGESTOR_POUR_RANGE = b.comment("Blocks round an Ingestor in which it calls an empty Brewer over to pour its culture into, and finds a cauldron or open Breathbloom (5 at most, and one up or down) to pour a liquid into for glass bottles (0: never).").defineInRange("ingestorPourRange", 8, 0, 32);
         INGESTOR_POUR_INTERVAL = b.comment("Ticks an Ingestor rests between pours.").defineInRange("ingestorPourInterval", 200, 80, 72000);
         INGESTOR_WILD_CAP = b.comment("Wild Ingestors near one domain's Roost (0: none grow wild).").defineInRange("ingestorWildCap", 2, 0, 16);
         INGESTOR_WILD_DAYS = b.comment("Days a domain must have stood unbroken before wild Ingestors are found near its Roost.").defineInRange("ingestorWildDays", 3, 0, 1000);
@@ -2284,6 +2285,7 @@ public final class EndOverhaulConfig {
         SkyConfig.define(b); // docs/22: skyLayer
         SkySpawnConfig.define(b);
         SkyFlyersConfig.define(b); // docs/22: skySpawns
+        MigrationConfig.define(b); // docs/22: migration
         LookConfig.define(b); // polish Dec 21: look (End sky, glows, ground marks)
         GravityConfig.define(b); // change plan 2026-12-20 (E2): gravity
         GroveConfig.define(b); // change plan Dec 20: chorusGrove
@@ -2989,6 +2991,7 @@ public final class EndOverhaulConfig {
     public static double custodianShutDamage() { return safeD(CUSTODIAN_SHUT_DAMAGE, 0.3); }
     public static double custodianAttackDamage() { return safeD(CUSTODIAN_DAMAGE, 11.0); }
     public static double custodianKnockback() { return safeD(CUSTODIAN_KNOCKBACK, 1.4); }
+    public static int custodianSwingWindup() { return safe(CUSTODIAN_SWING, 9); }
     public static double custodianReach() { return safeD(CUSTODIAN_REACH, 3.0); }
     public static int custodianAttackCooldown() { return safe(CUSTODIAN_ATTACK_COOLDOWN, 30); }
     public static int custodianBlinkWindup() { return safe(CUSTODIAN_WINDUP, 8); }
@@ -3521,7 +3524,7 @@ public final class EndOverhaulConfig {
     public static int ingestorGel() { return safe(INGESTOR_GEL, 8); }
     public static int ingestorGrowTicks() { return safe(INGESTOR_GROW, 24000); }
     public static int ingestorStock() { return safe(INGESTOR_STOCK, 8); }
-    public static int ingestorPourRange() { return safe(INGESTOR_POUR_RANGE, 5); }
+    public static int ingestorPourRange() { return safe(INGESTOR_POUR_RANGE, 8); }
     public static int ingestorPourInterval() { return safe(INGESTOR_POUR_INTERVAL, 200); }
     public static int ingestorWildCap() { return safe(INGESTOR_WILD_CAP, 2); }
     public static int ingestorWildDays() { return safe(INGESTOR_WILD_DAYS, 3); }

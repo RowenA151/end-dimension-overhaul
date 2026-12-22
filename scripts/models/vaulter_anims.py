@@ -42,8 +42,9 @@ def win(u, a, b):
 
 def soles(af, ab, tilt, extra):
     """How each pair of prolegs turns to undo the pitch of the segment it hangs from."""
-    return {"leg_head": -(tilt + 4 * af + extra["head"]), "leg_seg_f3": -(tilt + 3 * af),
-            "leg_tail": -(tilt - 4 * ab + extra["tail"]), "leg_seg_b3": -(tilt - 3 * ab)}
+    f3, b3 = extra.get("seg_f3", 0), extra.get("seg_b3", 0)
+    return {"leg_head": -(tilt + 4 * af + f3 + extra["head"]), "leg_seg_f3": -(tilt + 3 * af + f3),
+            "leg_tail": -(tilt - 4 * ab + b3 + extra["tail"]), "leg_seg_b3": -(tilt - 3 * ab + b3)}
 
 
 def ends(af, ab, rise, tilt, extra=None):
@@ -89,9 +90,10 @@ def table_mod(length, rows):
 clips = {}
 
 # ------------------------------------------------------------------ walk and gallop: the inchworm loop
-def inch(WALK_L, A, N, lift=1.0, level_ends=2.0):
+def inch(WALK_L, A, N, lift=1.0, level_ends=(2.55, 1.0)):
     """One inchworm loop of WALK_L seconds bending A degrees a link at the top of the hump; returns (clip, px a loop).
-    level_ends: of the four links' bend, how many the head and tail take back, so the face and claspers clear the ground."""
+    level_ends: of the four links' bend, how many the outermost link (head, tail) and the one before it take back: the hump
+    stands on both ends laid along the ground, as an inchworm's does, and the face, feelers and claspers stay out of it."""
     rows = {b: [] for b in SEGS}
     pos_mid, pos_root, legs = [], [], {b: [] for b in ("leg_tail", "leg_seg_b3", "leg_seg_f3", "leg_head")}
     geo = []
@@ -103,7 +105,8 @@ def inch(WALK_L, A, N, lift=1.0, level_ends=2.0):
         yt = 1.1 * lift * win(u, 0.03, 0.47)                          # the end that moves lifts just clear
         yh = 1.3 * lift * win(u, 0.53, 0.97)
         # the reaching head lifts its nose, the tail its tip; and as the body bends down to them, both ends level themselves
-        extra = {"head": -10 * win(u, 0.5, 1.0) - level_ends * af, "tail": 6 * win(u, 0.0, 0.5) + level_ends * ab}
+        extra = {"head": -10 * win(u, 0.5, 1.0) - level_ends[0] * af, "tail": 6 * win(u, 0.0, 0.5) + level_ends[0] * ab,
+                 "seg_f3": -level_ends[1] * af, "seg_b3": level_ends[1] * ab}
         rise, tilt = solve_body(af, ab, yh, yt, guess, extra)
         guess = (rise, tilt)
         _, zh, _, zt = ends(af, ab, rise, tilt, extra)
@@ -147,11 +150,11 @@ def inch(WALK_L, A, N, lift=1.0, level_ends=2.0):
     return fresh(L, mods, steps=N), S
 
 
-WALK_L, WALK_A = 0.85, 17.5
-GALLOP_L, GALLOP_A = 0.6, 21.9
+WALK_L, WALK_A = 0.85, 26.65
+GALLOP_L, GALLOP_A = 0.6, 36.05
 SIDES = (("l", -1), ("r", 1))  # -Y turns a part outward on the left side
 clips["walk"], S = inch(WALK_L, WALK_A, 48)
-clips["gallop"], S_GALLOP = inch(GALLOP_L, GALLOP_A, 40, lift=1.4, level_ends=1.0)
+clips["gallop"], S_GALLOP = inch(GALLOP_L, GALLOP_A, 40, lift=1.4)
 
 
 # ------------------------------------------------------------------ swelling

@@ -277,7 +277,7 @@ public class KeeperDungeonPiece extends RuinBuild {
     /** One of the builders' urns, one stack of loot in it. */
     private void urn(int x, int y, int z) {
         if (!inClip(x, y, z)) return;
-        set(x, y, z, Blocks.DECORATED_POT.defaultBlockState());
+        set(x, y, z, io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState());
         net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level(), RandomSource.create(seed ^ at(x, y, z).asLong()), at(x, y, z), POT_LOOT);
     }
 

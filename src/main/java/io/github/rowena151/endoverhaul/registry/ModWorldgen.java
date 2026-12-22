@@ -30,6 +30,8 @@ public final class ModWorldgen {
         DENSITY_TYPES.register("cave_fissure", () -> io.github.rowena151.endoverhaul.worldgen.EndCaveDensity.Fissure.MAP_CODEC);
         DENSITY_TYPES.register("cave_chamber", () -> io.github.rowena151.endoverhaul.worldgen.EndCaveDensity.Chamber.MAP_CODEC);
         DENSITY_TYPES.register("end_caves", () -> io.github.rowena151.endoverhaul.worldgen.EndCaveDensity.Carve.MAP_CODEC);
+        DENSITY_TYPES.register("terrain_stack", () -> io.github.rowena151.endoverhaul.worldgen.TerrainStackDensity.MAP_CODEC);
+        DENSITY_TYPES.register("sea_floor", () -> io.github.rowena151.endoverhaul.worldgen.SeaFloorDensity.MAP_CODEC);
         DENSITY_TYPES.register("column_cache", () -> io.github.rowena151.endoverhaul.worldgen.ColumnCacheDensity.MAP_CODEC);
     }
     public static final DeferredHolder<StructurePlacementType<?>, StructurePlacementType<ClusterStructurePlacement>> CLUSTER_PLACEMENT =
