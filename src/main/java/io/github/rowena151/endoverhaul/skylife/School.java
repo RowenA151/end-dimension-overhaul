@@ -215,7 +215,7 @@ final class School {
         Vec3 want;
         double fast = species.speed();
         // It keeps to its own way whoever is by (Rowen 2026-12-22): a glider who flies with it only makes it hurry, for a while.
-        double hurry = company(now) ? Mth.clamp(glider.getKnownMovement().length(), fast, Math.max(fast, SkyFlyersConfig.companySpeed())) / fast : 1;
+        double hurry = company(now, glider != null) ? Mth.clamp(glider.getKnownMovement().length(), fast, Math.max(fast, SkyFlyersConfig.companySpeed())) / fast : 1;
         fast *= hurry;
         // Where its loop will be in LEAD seconds: it swims just fast enough to be there then.
         swum += hurry / 20;
@@ -231,8 +231,12 @@ final class School {
     }
 
     /** Whether it hurries along with a glider now: for {@code companyTicks}, and then not for {@code companyRest}. */
-    private boolean company(long now) {
-        if (glider == null || now < companyFrom) return false;
+    boolean company(long now, boolean with) {
+        if (!with) {
+            companySince = Long.MIN_VALUE; // whoever comes next is new company
+            return false;
+        }
+        if (now < companyFrom) return false;
         if (companySince == Long.MIN_VALUE) companySince = now;
         if (now - companySince < SkyFlyersConfig.companyTicks()) return true;
         companySince = Long.MIN_VALUE;

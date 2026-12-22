@@ -95,7 +95,7 @@ final class FilmTour {
     static void stops(MinecraftServer server, List<String> onlys, VisualPassTour.Sink sink) {
         if (!registered) {
             registered = true;
-            NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Post e) -> frame(e.getPartialTick().getGameTimeDeltaPartialTick(false)));
+            camera();
             NeoForge.EVENT_BUS.addListener(FilmTour::look);
             // The middle of the usual 70 degrees, so a window half as wide shows the mob at the size a player sees it.
             NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFov e) -> e.setFOV(38.6));
@@ -580,6 +580,15 @@ final class FilmTour {
     }
 
     // ---- camera (render thread) ----
+
+    private static boolean loaded;
+
+    /** Loads the camera: from here on {@link #roll} films what the screen shows. */
+    static void camera() {
+        if (loaded) return;
+        loaded = true;
+        NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Post e) -> frame(e.getPartialTick().getGameTimeDeltaPartialTick(false)));
+    }
 
     static void roll(String name) {
         File dir = new File(Minecraft.getInstance().gameDirectory, "film/" + name);

@@ -182,12 +182,12 @@ Rowen, 2026-12-22: the dragon domain's clouds in the sky biomes too, at random, 
 - **The storm sea** (Rowen, 2026-12-22: "domain clouds up top even when not in a domain, its the land of the dragons"): the domain's
   storm deck under every sky biome, over a living domain or not. The same banks, broad and close (`seaCell` 150 at `seaChance` 0.95),
   their feet at y 300-310 and their towers standing up to about 360 among the islands, with rents that show the veil. Its boxes grow
-  coarser from `seaDetail` 0.5 of the drifting banks' distance on, at most `seaDrawMax` 40 banks are drawn, and `sea` turns it off.
+  coarser from `seaDetail` 0.35 of the drifting banks' distance on, at most `seaDrawMax` 28 banks are drawn, and `sea` turns it off.
 - A pure function of game time, the same for every player, nothing sent. The server can ask `SkyBanks.density(x, y, z, time, params)`.
 - They touch nothing (no effect, no damage); inside one the storm's violet fog closes to `bankFogDistance` 40. Seen only from
   over the Starveil. Clouds: Off hides them, Fast thins them.
 - Cost: a bank's boxes go to the graphics card once and are only moved; two banks a frame at most are made, or made again as the
-  eye goes round them (`deckTimingLog` logs it). Under a shader pack they are built every frame, as the deck is. Config: `skyLayer.storms`. Tour: `scripts/tour.sh skyx-storms`.
+  eye goes round them (`deckTimingLog` logs it). Under a shader pack they are built every frame, as the deck is. Config: `skyLayer.storms`. Tour: `scripts/tour.sh skyx-storms`; film: `scripts/tour.sh skyx-film` (frames in `run-tour/film/sky-*`).
 
 ## Shadows (Rowen's question)
 The End has no skylight (`has_skylight` false), so nothing in the sky casts a shadow on the land below; light there is

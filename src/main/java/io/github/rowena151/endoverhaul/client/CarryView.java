@@ -38,6 +38,9 @@ public final class CarryView {
     private static boolean slip, buoy;
     private static float rush, rushO;
 
+    /** Blocks within which Skyrays trail threads of their own. */
+    private static final double THREADS = 18;
+
     public static void register() {
         NeoForge.EVENT_BUS.addListener(CarryView::tick);
         NeoForge.EVENT_BUS.addListener(CarryView::view);
@@ -61,7 +64,7 @@ public final class CarryView {
         rush = Mth.lerp(0.12F, rush, s ? 1 : b ? 0.4F : 0);
         if (!s && !b) return;
         for (Skyfish f : mc.level.getEntitiesOfClass(Skyfish.class, p.getBoundingBox().inflate(SHOWN), LivingEntity::isAlive)) {
-            if (s && f.species() == Skyfish.Species.SKYRAY) tips(mc.level, f, f.getY(0.5), 0.68 * f.getScale(), f.lean(1), 0.2);
+            if (s && f.species() == Skyfish.Species.SKYRAY && f.distanceToSqr(p) < THREADS * THREADS) tips(mc.level, f, f.getY(0.5), 0.68 * f.getScale(), f.lean(1), 0.2);
             if (b && f.species() == Skyfish.Species.MOONFISH && f.getRandom().nextInt(2) == 0) bubble(mc.level, f.position().add(0, f.getBbHeight() * 0.7, 0), 0.35, f.getDeltaMovement(), f.getRandom());
         }
         RandomSource r = p.getRandom();
