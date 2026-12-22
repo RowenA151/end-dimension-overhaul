@@ -25,7 +25,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import io.github.rowena151.endoverhaul.telegraph.Telegraph;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
@@ -865,7 +864,6 @@ public final class DragonAttacks {
             seenAt = look;
             hold(look.add(flat(d.position().subtract(look)).scale(GC_STANDOFF.get())), APPROACH_SPEED.get());
             send(level, mark(GOLD, 1.5F), mouth().x, mouth().y - 0.2, mouth().z, 4, 0.4, 0.2, 0.4, 0.0);
-            if (t == 0) Telegraph.beam(level, d, mouth(), victim, 0.3, Telegraph.GOLD, tele);
             if (t % 5 == 0) {
                 sound(level, SoundEvents.CHAIN_STEP, 3.0F, 0.6F + 0.05F * t);
                 // and in the ears of whoever it is for: they may be flying away from it, out of earshot
