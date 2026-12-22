@@ -7,7 +7,6 @@ import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.level.Level;
@@ -30,7 +29,7 @@ public abstract class DragonDeathRoarMixin {
         }
         // Sound range is 16 blocks per unit of volume.
         float volume = (float) (EndOverhaulConfig.dragonRoarRange() / 16.0);
-        level.playSound(null, pos, SoundEvents.ENDER_DRAGON_DEATH, SoundSource.HOSTILE, volume, 1.0F);
+        level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_DEATH.get(), SoundSource.HOSTILE, volume, 1.0F);
     }
 
     @WrapOperation(method = "tickDeath", at = @At(value = "INVOKE",

@@ -159,7 +159,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
         getNavigation().stop();
         setNoGravity(true);
         holdTo(lith);
-        playSound(net.minecraft.sounds.SoundEvents.SHULKER_CLOSE, 1.0F, 1.2F);
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SHELLLESS_SHULKER_LODGE.get(), 1.0F, 1.0F);
     }
 
     /** Leaves its pit; {@code hop}: jumps out of it, away from the Lith. */
@@ -179,7 +179,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
             hasImpulse = true;
             leapAnim();
         }
-        playSound(net.minecraft.sounds.SoundEvents.SHULKER_OPEN, 1.0F, 1.2F);
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SHELLLESS_SHULKER_LEAVE.get(), 1.0F, 1.0F);
     }
 
     /** Lith.tick: held to its pit once the Lith has moved this tick, so it never lags a tick behind. */
@@ -512,7 +512,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
     }
 
     @Override
-    public float getVoicePitch() {
-        return super.getVoicePitch() * 1.3F;
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SHELLLESS_SHULKER_STEP.get(), 0.5F, 1.0F);
     }
 }

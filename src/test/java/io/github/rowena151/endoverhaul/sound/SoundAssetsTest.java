@@ -69,4 +69,39 @@ class SoundAssetsTest {
         }
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
+
+    /** Rowen, 2026-12-22: every creature has sounds of its own. No creature event may point at a vanilla sound again. */
+    @Test
+    void noCreatureBorrowsAVanillaSound() throws IOException {
+        List<String> bad = new ArrayList<>();
+        int creatures = 0;
+        for (Map.Entry<String, JsonElement> e : json("sounds.json").entrySet()) {
+            if (e.getKey().startsWith("ambient.")) { // a far-off dragon or First must be ours too
+                for (JsonElement s : e.getValue().getAsJsonObject().getAsJsonArray("sounds"))
+                    if (s.isJsonObject() && s.getAsJsonObject().get("name").getAsString().matches("minecraft:entity[./](ender|phantom|warden).*")) bad.add(e.getKey() + " plays " + s);
+            }
+            if (!e.getKey().startsWith("entity.")) continue;
+            creatures++;
+            String own = "endoverhaul:" + e.getKey().replace('.', '/');
+            for (JsonElement s : e.getValue().getAsJsonObject().getAsJsonArray("sounds")) {
+                String name = s.isJsonObject() ? s.getAsJsonObject().get("name").getAsString() : s.getAsString();
+                if (!name.startsWith(own)) {
+                    bad.add(e.getKey() + " plays " + name);
+                    continue;
+                }
+                Path file = ASSETS.resolve("sounds").resolve(name.substring("endoverhaul:".length()) + ".ogg");
+                if (!Files.isRegularFile(file)) {
+                    bad.add("missing file: " + file);
+                    continue;
+                }
+                // A sound placed in the world must be mono, or the game plays it at full volume everywhere. The vorbis
+                // identification header opens the file: "\1vorbis", a 4-byte version, then the channel count.
+                byte[] head = java.util.Arrays.copyOf(Files.readAllBytes(file), 64);
+                int at = new String(head, java.nio.charset.StandardCharsets.ISO_8859_1).indexOf("\u0001vorbis");
+                if (at < 0 || head[at + 11] != 1) bad.add("not mono vorbis: " + file);
+            }
+        }
+        assertTrue(creatures > 150, "found only " + creatures + " creature sounds");
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
 }

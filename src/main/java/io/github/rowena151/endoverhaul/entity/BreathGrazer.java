@@ -658,7 +658,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
     public void exhale(ServerLevel level) {
         Vec3 mouth = position().add(getLookAngle().scale(getBbWidth() * 0.6)).add(0, getBbHeight() * 0.5, 0);
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, mouth.x, mouth.y, mouth.z, 8, 0.2, 0.15, 0.2, 0.01);
-        level.playSound(null, blockPosition(), SoundEvents.DRAGON_FIREBALL_EXPLODE, SoundSource.NEUTRAL, 0.3F, 1.6F);
+        level.playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.BREATH_GRAZER_EXHALE.get(), SoundSource.NEUTRAL, 0.8F, 1.0F);
         triggerAnim(ACTION, "exhale");
     }
 
@@ -1037,7 +1037,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
 
     @Override
     public float getVoicePitch() {
-        return 0.5F + (random.nextFloat() - 0.5F) * 0.1F;
+        return 1.0F + (random.nextFloat() - 0.5F) * 0.15F;
     }
 
     @Override
