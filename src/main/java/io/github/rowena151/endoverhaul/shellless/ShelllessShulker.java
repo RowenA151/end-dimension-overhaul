@@ -1,6 +1,12 @@
 package io.github.rowena151.endoverhaul.shellless;
 
+import io.github.rowena151.endoverhaul.combat.AttackTurns;
+import io.github.rowena151.endoverhaul.combat.LeapGoal;
+import io.github.rowena151.endoverhaul.combat.Swing;
+import io.github.rowena151.endoverhaul.combat.SwingGoal;
+import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.lith.Lith;
 import io.github.rowena151.endoverhaul.lith.LithLanes;
 import java.util.EnumSet;
@@ -12,13 +18,10 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.ai.goal.LeapAtTargetGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -91,19 +94,128 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new LodgedBiteGoal());
         goalSelector.addGoal(1, new SeekLithGoal());
-        goalSelector.addGoal(2, new LeapAtTargetGoal(this, 0.4F) {
+        goalSelector.addGoal(2, new SquashLeapGoal());
+        goalSelector.addGoal(3, new SwingGoal(this, 1.25, Swing.of(MobCombatConfig.SHELLLESS_BITE, "bite_windup", "bite", "splat", 3,
+                sound("windup"), sound("bite"))) {
             @Override
-            public void start() {
-                super.start();
-                leapAnim();
+            protected boolean maySwing() {
+                return splatted <= 0;
             }
         });
-        goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.25, false));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.9));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    /** Its own voice for an attack ({@code windup}, {@code bite}, {@code leap}, {@code splat}). */
+    private static java.util.function.Supplier<SoundEvent> sound(String what) {
+        return switch (what) {
+            case "windup" -> io.github.rowena151.endoverhaul.registry.ModSounds.SHELLLESS_SHULKER_WINDUP;
+            case "bite" -> io.github.rowena151.endoverhaul.registry.ModSounds.SHELLLESS_SHULKER_BITE;
+            case "leap" -> io.github.rowena151.endoverhaul.registry.ModSounds.SHELLLESS_SHULKER_LEAP;
+            default -> io.github.rowena151.endoverhaul.registry.ModSounds.SHELLLESS_SHULKER_SPLAT;
+        };
+    }
+
+    /** Ticks it still lies flat after a leap that missed, and until it may leap again. */
+    private int splatted, leapCooldown = 20;
+
+    public boolean isSplatted() {
+        return splatted > 0;
+    }
+
+    /** Test hook: ticks before it may leap again. */
+    public void setLeapCooldown(int ticks) {
+        leapCooldown = ticks;
+    }
+
+    private void play(String clip) {
+        if (!level().isClientSide && isAlive()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, clip);
+    }
+
+    /** Flat and gathering itself after a missed leap, it goes nowhere. */
+    @Override
+    public void travel(Vec3 input) {
+        super.travel(!level().isClientSide && splatted > 0 ? Vec3.ZERO : input);
+    }
+
+    /** It squashes down, springs at where you stood ({@code mobCombat.shelllessLeap}), and bounces back off you or splats on the ground. */
+    private final class SquashLeapGoal extends LeapGoal {
+        SquashLeapGoal() {
+            super(ShelllessShulker.this);
+        }
+
+        @Override
+        protected boolean canLeap(@Nullable LivingEntity t) {
+            if (lodged() || leapCooldown > 0 || splatted > 0 || !onGround() || !biteable(t)) return false;
+            double d = distanceTo(t);
+            return d >= MobCombatConfig.leapMin() && d <= MobCombatConfig.leapMax() && Math.abs(t.getY() - getY()) <= 2.5 && hasLineOfSight(t);
+        }
+
+        @Override
+        protected boolean lost(LivingEntity t) {
+            return !biteable(t) || t.level() != level() || distanceTo(t) > MobCombatConfig.leapMax() * 1.5;
+        }
+
+        @Override
+        protected int windup() {
+            return MobCombatConfig.leapWindup();
+        }
+
+        @Override
+        protected int lock() {
+            return MobCombatConfig.leapLock();
+        }
+
+        @Override
+        protected double lift() {
+            return MobCombatConfig.leapLift();
+        }
+
+        @Override
+        protected void crouch() {
+            leapCooldown = MobCombatConfig.leapCooldown();
+            play("leap_windup");
+            playSound(sound("windup").get(), 1.0F, 0.85F);
+        }
+
+        @Override
+        protected void uncrouch() {
+            stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "leap_windup");
+        }
+
+        @Override
+        protected void sprung() {
+            leapAnim();
+            playSound(sound("leap").get(), 1.0F, 1.0F);
+        }
+
+        @Override
+        protected void landed(LivingEntity t) {
+            doHurtTarget(t);
+            play("bite");
+            playSound(sound("bite").get(), 1.0F, 1.0F);
+            // it bounces off, as jelly does
+            Vec3 off = position().subtract(t.position()).multiply(1, 0, 1);
+            off = off.lengthSqr() < 1.0E-4 ? Vec3.ZERO : off.normalize().scale(MobCombatConfig.leapBounce());
+            setDeltaMovement(off.x, 0.8 * MobCombatConfig.leapBounce(), off.z);
+            hasImpulse = true;
+        }
+
+        @Override
+        protected void missed() {
+            splatted = MobCombatConfig.leapMissTicks();
+            getNavigation().stop();
+            if (splatted > 0) play("splat");
+            playSound(sound("splat").get(), 1.0F, 1.0F);
+        }
+
+        @Override
+        protected void gaveUp() {
+            play("hurt");
+        }
     }
 
     /** A body this low bites up and down too: after a leap it often lands on, or under, what it hunts. */
@@ -212,6 +324,8 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
         if (!(level() instanceof ServerLevel)) return;
         if (entityData.get(DATA_LODGED) != lodged()) entityData.set(DATA_LODGED, lodged());
         if (relodgeCooldown > 0) relodgeCooldown--;
+        if (splatted > 0) splatted--;
+        if (leapCooldown > 0) leapCooldown--;
         if (emergeIn >= 0 && emergeIn-- == 0) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "emerge");
         if (!lodged()) return;
         Lith lith = lodgedIn();
@@ -251,7 +365,7 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
             else if ("run".equals(a)) state.setControllerSpeed(io.github.rowena151.endoverhaul.anim.Anims.gaitFor(ground, RUN_BPS, 0.6F, 1.8F));
             return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(MODEL_NAME, a));
         }));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "leap", "bite", "emerge", "hurt"));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.fightActions(this, MODEL, "leap_windup", "leap", "splat", "bite_windup", "bite", "emerge", "hurt"));
     }
 
     /** The base clip now, or null for an idle (client side, from the base controller every frame). */
@@ -283,16 +397,10 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
     }
 
     @Override
-    public boolean doHurtTarget(Entity target) {
-        if (!level().isClientSide) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "bite");
-        return super.doHurtTarget(target);
-    }
-
-    @Override
     protected void actuallyHurt(DamageSource source, float amount) {
         float before = getHealth();
         super.actuallyHurt(source, amount);
-        if (getHealth() < before && getHealth() > 0.0F) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "hurt");
+        if (getHealth() < before && getHealth() > 0.0F && !WindUp.of(this)) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "hurt");
     }
 
     @Override
@@ -346,8 +454,25 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
     }
 
     /** Lodged: stays in its pit and bites what it hunts once it is in reach, like a shulker that can't shoot. */
-    private final class LodgedBiteGoal extends Goal {
+    private final class LodgedBiteGoal extends Goal implements WindUp {
         private int cooldown;
+        /** Ticks left of its gape before the bite, and whom it gapes at. */
+        private int gape;
+        @Nullable
+        private LivingEntity prey;
+
+        @Override
+        public boolean windingUp() {
+            return gape > 0;
+        }
+
+        @Override
+        public void stop() {
+            if (gape > 0) stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "bite_windup");
+            if (prey != null) AttackTurns.release(ShelllessShulker.this, prey);
+            gape = 0;
+            prey = null;
+        }
 
         LodgedBiteGoal() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
@@ -367,12 +492,28 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
         public void tick() {
             if (cooldown > 0) cooldown--;
             LivingEntity t = getTarget();
+            if (gape > 0) {
+                if (prey != null) getLookControl().setLookAt(prey, 30.0F, 30.0F);
+                if (gape == 3) {
+                    play("bite");
+                    playSound(sound("bite").get(), 1.0F, 1.0F);
+                }
+                if (--gape > 0) return;
+                cooldown = MobCombatConfig.SHELLLESS_BITE.get().cooldown();
+                if (prey == null) return;
+                if (biteable(prey) && isWithinMeleeAttackRange(prey) && getSensing().hasLineOfSight(prey)) SwingGoal.blow(ShelllessShulker.this, prey, MobCombatConfig.SHELLLESS_BITE.get().damage());
+                AttackTurns.release(ShelllessShulker.this, prey);
+                prey = null;
+                return;
+            }
             if (!biteable(t)) return;
             getLookControl().setLookAt(t, 30.0F, 30.0F);
-            if (cooldown <= 0 && isWithinMeleeAttackRange(t) && getSensing().hasLineOfSight(t)) {
-                swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-                doHurtTarget(t);
-                cooldown = 20;
+            int windup = MobCombatConfig.SHELLLESS_BITE.get().windup() + 3;
+            if (cooldown <= 0 && isWithinMeleeAttackRange(t) && getSensing().hasLineOfSight(t) && AttackTurns.claim(ShelllessShulker.this, t, windup)) {
+                prey = t;
+                gape = windup;
+                play("bite_windup");
+                playSound(sound("windup").get(), 1.0F, 1.0F);
             }
         }
     }

@@ -13,7 +13,8 @@ import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 
 /**
  * Placement filter {@code endoverhaul:cave_clear}: no geode within {@code caveBiomes.geodeClearance} of a cave biome's room
- * or way in (a geode's shell fills open air: Dec 22, seed 77, one plugged a Crystal Hollow's vent). Pure on the seed; thread safe.
+ * or way in (a geode's shell fills open air: Dec 22, seed 77, one plugged a Crystal Hollow's vent), nor of a Keeper's dungeon (one from the
+ * next chunk filled half a hall). Pure on the seed; thread safe.
  */
 public class CaveClearFilter extends PlacementFilter {
     public static final CaveClearFilter INSTANCE = new CaveClearFilter();
@@ -24,7 +25,9 @@ public class CaveClearFilter extends PlacementFilter {
     @Override
     protected boolean shouldPlace(PlacementContext ctx, RandomSource random, BlockPos pos) {
         ClusterLattice l = EndLattice.activeOrNull();
-        return l == null || !CaveBiomeDensity.sites(l).nearRoom(pos.getX() + MIDDLE, pos.getZ() + MIDDLE, UnderConfig.caveGeodeClearance());
+        if (l == null) return true;
+        int x = pos.getX() + MIDDLE, z = pos.getZ() + MIDDLE, clear = UnderConfig.caveGeodeClearance();
+        return !CaveBiomeDensity.sites(l).nearRoom(x, z, clear) && TallTerrainDensity.keeperDistance(l, x, z, clear) >= clear;
     }
 
     @Override

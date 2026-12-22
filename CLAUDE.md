@@ -35,7 +35,11 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
 - Run `scripts/merge/setup.sh` once per clone. It turns on merge drivers for the files every branch touches (en_us.json, guide.json, sounds.json,
   the config and registration classes, docs): they keep both sides' additions and leave a conflict only where both changed the same thing.
   On a branch from before it: `git fetch origin main && git show origin/main:scripts/merge/setup.sh | bash`.
-- `scripts/merge/land.sh <pr>` lands a reviewed PR from what is pushed: merges main in, waits for the checks, squash-merges.
+- `scripts/merge/land.sh <pr>` puts a reviewed PR on the merge train (`.github/workflows/land.yml`, label `land`) and you are done: the train merges
+  every waiting PR with main, tests them together once and squashes them. Never merge by hand or merge main in just to land. A PR that conflicts
+  or fails loses the label and gets a comment: fix it, push, run it again. Only a PR that changes `.github/` is merged by hand, once its checks pass.
 - Never commit `docs/FULL-PLAN.md`: edit the `docs/NN-*.md` files, and the "Full plan" workflow writes it on main.
-- The four checks always run (all of them in full on main). Changes only to book/, docs/, research/, bestiary/, history/, packs/, scripts/ or top-level *.md pass at once; edits to existing
+- A push to a branch runs one check, `build` (compile, unit and game tests, about 5 minutes). Changes only to book/, docs/, research/, bestiary/, history/, packs/, scripts/ or top-level *.md pass at once; edits to existing
   animations, geo, models and textures skip the game tests (`.github/scripts/ci_scope.py`). Keep the book in its own PR to profit.
+- Runners are shared (about 20 jobs at once): push when a piece is done, not every commit. On a branch, run the smoke workflow only for
+  world-gen changes, with `seeds` or `only` set where that is enough.
