@@ -72,6 +72,21 @@ public final class PackPass {
     }
 
     /**
+     * For a sheet that lies on the tears or the water: a pack shakes the picture by part of a pixel every frame (its
+     * anti-aliasing), and its depth with it, so at a slant the sheet fell behind what it lies on in ragged patches. Draws it
+     * that much nearer after a pack. Not for solid shapes: it drew thin lines through the storm clouds.
+     */
+    static void lay(boolean on) {
+        if (!on) {
+            RenderSystem.polygonOffset(0, 0);
+            RenderSystem.disablePolygonOffset();
+        } else if (afterPack()) {
+            RenderSystem.enablePolygonOffset();
+            RenderSystem.polygonOffset(-3, -3);
+        }
+    }
+
+    /**
      * Whether the last level under a shader pack was finished by the replay: the main target then held the pack's frame
      * and the world's depth at {@code AFTER_LEVEL}, so what draws there works as without a pack (First-sight's grade).
      */
@@ -138,21 +153,11 @@ public final class PackPass {
         // The pack's final pass may leave its own depth function; the effects expect vanilla's (BreathSky and DomeEdge
         // do not set one), and vanilla's is what the hand and GUI expect after this stage too.
         RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
-        // A pack shakes the picture by part of a pixel every frame (its anti-aliasing), and its depth with it: seen at a slant,
-        // our sheets on the tears and the water then fell behind them in ragged patches. Draw them that much nearer.
-        if (packReplay) {
-            RenderSystem.enablePolygonOffset();
-            RenderSystem.polygonOffset(-3, -3);
-        }
         replaying = true;
         try {
             for (Consumer<RenderLevelStageEvent> r : REPLAYED) r.accept(translucent);
         } finally {
             replaying = false;
-            if (packReplay) {
-                RenderSystem.polygonOffset(0, 0);
-                RenderSystem.disablePolygonOffset();
-            }
             RenderSystem.setShaderFogStart(oldStart);
             RenderSystem.setShaderFogEnd(oldEnd);
             RenderSystem.setShaderFogColor(oldColour[0], oldColour[1], oldColour[2], oldColour[3]);

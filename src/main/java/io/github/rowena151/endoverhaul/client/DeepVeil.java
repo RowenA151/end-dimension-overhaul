@@ -104,13 +104,13 @@ public final class DeepVeil {
     }
 
     /** Blindness and Darkness bring their own fog. */
-    private static boolean blind(net.minecraft.client.Camera camera) {
+    static boolean blind(net.minecraft.client.Camera camera) {
         return camera.getEntity() instanceof net.minecraft.world.entity.LivingEntity p
                 && (p.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) || p.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS));
     }
 
     /** The camera in water under the veil. */
-    private static boolean underwater(net.minecraft.client.Camera camera) {
+    static boolean underwater(net.minecraft.client.Camera camera) {
         var level = Minecraft.getInstance().level;
         return level != null && level.dimension() == Level.END && camera.getPosition().y < UnderConfig.veilBottom() && UnderConfig.deepOn()
                 && camera.getFluidInCamera() == net.minecraft.world.level.material.FogType.WATER;

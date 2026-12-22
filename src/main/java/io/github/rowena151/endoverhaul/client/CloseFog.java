@@ -73,7 +73,9 @@ public final class CloseFog {
             var level = Minecraft.getInstance().level;
             boolean air = level != null && level.dimension() == Level.END && e.getCamera().getFluidInCamera() == FogType.NONE;
             share = air && plain > 0 ? Math.min(1, e.getFarPlaneDistance() / plain) : 1;
-            around = air ? Math.max(DeepVeil.depth(e.getCamera()), Math.max(StormFog.drawn(), Starveil.band(e.getCamera()))) : 0;
+            // the Hanging Waters' own fog closes in just so: a pack's water is its sky's colour, not the End's teal
+            around = air ? Math.max(DeepVeil.depth(e.getCamera()), Math.max(StormFog.drawn(), Starveil.band(e.getCamera())))
+                    : DeepVeil.underwater(e.getCamera()) && !DeepVeil.blind(e.getCamera()) ? 1 : 0;
             FarLand.fog(e);
         });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
