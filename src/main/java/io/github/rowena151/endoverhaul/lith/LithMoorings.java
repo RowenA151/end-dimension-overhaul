@@ -145,7 +145,7 @@ public final class LithMoorings {
                 || Math.abs(kept.y - dockAt.y) > EndOverhaulConfig.lithMaxClimb()) return say(player, "bad_gap");
         for (LithLanes.Lane other : lanes.near(dockAt.x, dockAt.z, 16))
             if (other != lane && (other.a.distanceTo(dockAt) < 8 || other.b.distanceTo(dockAt) < 8)) return say(player, "taken");
-        if (!clearWay(end, keepA ? kept : dockAt, keepA ? dockAt : kept, height)) return say(player, "blocked");
+        if (!clearWay(end, keepA ? kept : dockAt, keepA ? dockAt : kept, height)) return blocked(end, obstacle(end, keepA ? kept : dockAt, keepA ? dockAt : kept, height), player);
         if (keepA) {
             lane.b = dockAt;
             lane.mooringB = m.asLong();
@@ -190,7 +190,7 @@ public final class LithMoorings {
                     continue;
                 }
                 if (g == OPEN && over) continue;
-                if (g == OPEN) return new Vec3(m.getX() + 0.5 + dx * (i + 2.5), top - height + (washes(end, x, top - 1, z) ? CLEAR : 0), m.getZ() + 0.5 + dz * (i + 2.5));
+                if (g == OPEN) return new Vec3(m.getX() + 0.5 + dx * (i + 2.5), top - height + (washes(end, x, top - 1, z) ? MobUsesConfig.lithFreeboard() : 0), m.getZ() + 0.5 + dz * (i + 2.5));
                 // Down a slope with it, but not under the water: it keeps to the height of the shore.
                 if (end.getFluidState(new BlockPos(x, g, z)).isEmpty()) top = g;
                 continue;
@@ -204,9 +204,7 @@ public final class LithMoorings {
 
     private static final int OPEN = Integer.MIN_VALUE;
 
-    /** How far over a shore right at the water a Lith's back is, a half step up, or the water would wash over it. */
-    private static final double CLEAR = 0.4;
-
+    /** Whether the water (or ice) at that shore would wash over a Lith's back held level with it. */
     private static boolean washes(ServerLevel level, int x, int y, int z) {
         BlockState s = level.getBlockState(new BlockPos(x, y, z));
         return !s.getFluidState().isEmpty() || breaks(level, s);
@@ -234,6 +232,7 @@ public final class LithMoorings {
     /** What solid block first stands in the way of a Lith (and of who sits on it) from dock to dock, away from the shores; null if the way is clear. */
     @Nullable
     private static BlockPos obstacle(ServerLevel level, Vec3 a, Vec3 b, double height) {
+        if (level.dimension() == Level.END) return null; // LithManager.clear looks there
         double len = a.distanceTo(b);
         Vec3 dir = b.subtract(a).normalize(), side = new Vec3(-dir.z, 0, dir.x).normalize();
         double ends = Math.min(4.5, len / 2);
@@ -303,6 +302,7 @@ public final class LithMoorings {
         double height = ModLith.LITH.get().getDimensions().height();
         int reach = EndOverhaulConfig.lithMaxGap() + 16;
         String why = "alone";
+        BlockPos inWay = null; // what stands before the nearest it could else have reached
         int tried = 0;
         for (BlockPos o : lanes.freeMoorings(m, reach + 96)) {
             if (++tried > 4) break;
@@ -334,7 +334,7 @@ public final class LithMoorings {
                 continue;
             }
             if (!clearWay(level, a, b, height)) {
-                if (level.dimension() != Level.END) return blocked(level, m, obstacle(level, a, b, height), player);
+                if (inWay == null) inWay = obstacle(level, a, b, height);
                 why = "blocked";
                 continue;
             }
@@ -346,12 +346,13 @@ public final class LithMoorings {
             lanes.changed();
             return say(player, "woken");
         }
-        return say(player, why);
+        return why.equals("blocked") ? blocked(level, inWay, player) : say(player, why);
     }
 
-    /** Tells {@code player} what stands in the way and how far from the Mooring {@code m}, and marks it with a breath of what was poured. */
-    private static String blocked(ServerLevel level, BlockPos m, BlockPos at, Player player) {
-        player.displayClientMessage(Component.translatable("message.endoverhaul.lith.blocked_at", level.getBlockState(at).getBlock().getName(), (int) Math.sqrt(at.distSqr(m))), true);
+    /** Tells {@code player} what stands in the way and how far off, and marks it with a wisp of breath; {@code at} null: only that something does (the End's own check). */
+    private static String blocked(ServerLevel level, @Nullable BlockPos at, Player player) {
+        if (at == null) return say(player, "blocked");
+        player.displayClientMessage(Component.translatable("message.endoverhaul.lith.blocked_at", level.getBlockState(at).getBlock().getName(), (int) Math.sqrt(at.distToCenterSqr(player.position()))), true);
         if (player instanceof net.minecraft.server.level.ServerPlayer p)
             level.sendParticles(p, net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, true, at.getX() + 0.5, at.getY() + 1.5, at.getZ() + 0.5, 60, 0.3, 0.8, 0.3, 0.01);
         return "blocked";

@@ -52,9 +52,13 @@ final class PlayUses {
     /** The level and the spots of the scene, found by the server as it is set up. */
     private static ServerLevel level;
     private static BlockPos near, far;
+    /** The fields are left alone by monsters; the next scene's are back. */
+    private static boolean peaceful;
 
     static void reset() {
         steps.clear();
+        if (peaceful) level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+        peaceful = false;
         since = 0;
         watch = null;
         near = far = null;
@@ -70,7 +74,7 @@ final class PlayUses {
                     "item replace entity @s hotbar.3 with amethyst_shard 8", "item replace entity @s hotbar.4 with lead 2", "item replace entity @s hotbar.6 with air");
             case "uses_shadow" -> PlayTour.scene(sink, scene, PlayUses::shadow, 2400, Bot.USES, "time set 15000", "item replace entity @s hotbar.2 with glass_bottle 3", "item replace entity @s hotbar.6 with air");
             case "uses_mole" -> PlayTour.scene(sink, scene, PlayUses::mole, 5600, Bot.USES, "time set 1000", "item replace entity @s hotbar.2 with amethyst_shard 16", "item replace entity @s hotbar.6 with air");
-            default -> PlayTour.scene(sink, scene, PlayUses::moths, 2600, Bot.USES, "time set 14000", "difficulty peaceful", "item replace entity @s hotbar.6 with air");
+            default -> PlayTour.scene(sink, scene, PlayUses::moths, 2600, Bot.USES, "time set 14000", "item replace entity @s hotbar.6 with air");
         }
     }
 
@@ -593,6 +597,8 @@ final class PlayUses {
                 if (x != 0 || z != 0) level.setBlock(o.offset(x, 0, z), Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 1), 2);
             }
         }
+        peaceful = true;
+        level.getServer().setDifficulty(net.minecraft.world.Difficulty.PEACEFUL, true);
         put(Vec3.atBottomCenterOf(at.offset(0, 0, -5)));
         server("three moths are let go", () -> {
             for (int i = 0; i < 3; i++) bring(PlayUses.<ChorusMoth>type("chorus_moth"), Vec3.atBottomCenterOf(at.offset(i * 2 - 2, 3, 0)));

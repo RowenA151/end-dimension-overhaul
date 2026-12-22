@@ -110,14 +110,14 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
     private int walkLeft, pointLeft;
     /** Ticks it has stood pointing at the ore (server). */
     private int stood;
-    /** Blocks between ores of a kind that belong to one vein. */
-    private static final int VEIN = 4;
     /** Blocks from the ore at which it forgets it. */
     private static final int FORGETS = 48;
     /** Ticks it is still chewing the shard, before it sets out (server). */
     private int chews;
     private static final int CHEWS = 50;
-    private final Deque<BlockPos> shown = new ArrayDeque<>();
+    private record Shown(BlockPos at, Block ore) {}
+
+    private final Deque<Shown> shown = new ArrayDeque<>();
 
     @Nullable
     public BlockPos ore() {
@@ -161,7 +161,7 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
         walkLeft = MobUsesConfig.oreWalkTicks();
         pointLeft = 0;
         if (shown.size() >= REMEMBERS) shown.removeFirst();
-        shown.addLast(ore);
+        shown.addLast(new Shown(ore, level().getBlockState(ore).getBlock()));
     }
 
     /** The nearest ore of a vein it hasn't shown lately with no side open to the air (those anybody can see); null for none. Public for tests. */
@@ -181,7 +181,8 @@ public class Shardmole extends PathfinderMob implements io.github.rowena151.endo
 
     /** Whether it has lately shown this ore, or another of the same kind right by it: that is one vein, and the digger is there already. */
     private boolean told(BlockPos p) {
-        for (BlockPos q : shown) if (q.equals(p) || q.distSqr(p) <= VEIN * VEIN && level().getBlockState(q).is(level().getBlockState(p).getBlock())) return true;
+        int vein = MobUsesConfig.oreVein();
+        for (Shown q : shown) if (q.at.equals(p) || q.at.distSqr(p) <= vein * vein && level().getBlockState(p).is(q.ore)) return true;
         return false;
     }
 

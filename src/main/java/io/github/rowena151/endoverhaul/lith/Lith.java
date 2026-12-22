@@ -494,7 +494,8 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
         for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ), BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
             BlockState s = sl.getBlockState(p);
             if (!LithMoorings.breaks(sl, s)) continue;
-            sl.setBlockAndUpdate(p, Blocks.WATER.defaultBlockState());
+            BlockState under = sl.getBlockState(p.below()); // as when it is mined: no water in the Nether, nor over nothing
+            sl.setBlockAndUpdate(p, (sl.dimensionType().ultraWarm() || !under.blocksMotion() && !under.liquid() ? Blocks.AIR : Blocks.WATER).defaultBlockState());
             sl.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, p, net.minecraft.world.level.block.Block.getId(s));
         }
     }
