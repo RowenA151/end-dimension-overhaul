@@ -4,6 +4,8 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -15,7 +17,9 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
@@ -57,22 +61,46 @@ public final class RelayView {
         }
     }
 
+    /** How full the player's own store is ({@link RelayFill}), for every Relay that player sees; sent whenever it changes. */
+    public record Fill(int fill) implements CustomPacketPayload {
+        public static final Type<Fill> TYPE = new Type<>(EndOverhaul.id("relay_fill"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Fill> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Fill::fill, Fill::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** Client side: how full this player's own store is. */
+    public static volatile int clientFill;
+
+    /** Server side: the fill each player was last sent (by player object, so a respawn or a new login is sent again). */
+    private static final Map<ServerPlayer, Integer> SENT = new WeakHashMap<>();
+    /** Ticks between checks for changes that no click announced (the Ender Bundle, the panel, a config change). */
+    private static final int FILL_EVERY = 10;
+
     /** Client side: the last store the server sent (read by the panel). */
     public static volatile State clientState = new State(List.of(), 0);
 
     /** Client side: forget the last store (on leaving a world or server). */
     public static void clearClient() {
         clientState = new State(List.of(), 0);
+        clientFill = 0;
     }
 
     public static void register(IEventBus modBus) {
         modBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").optional()
                 .playToClient(State.TYPE, State.STREAM_CODEC, (payload, ctx) -> clientState = payload)
+                .playToClient(Fill.TYPE, Fill.STREAM_CODEC, (payload, ctx) -> clientFill = payload.fill())
                 .playToServer(Click.TYPE, Click.STREAM_CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
                     if (ctx.player() instanceof ServerPlayer p) click(p, payload);
                 })));
         NeoForge.EVENT_BUS.addListener((PlayerContainerEvent.Open e) -> {
             if (e.getEntity() instanceof ServerPlayer p && enderChestOpen(p)) send(p);
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && p.tickCount % FILL_EVERY == 0) sendFill(p);
         });
     }
 
@@ -81,9 +109,25 @@ public final class RelayView {
         return p.containerMenu instanceof ChestMenu cm && cm.getContainer() == p.getEnderChestInventory();
     }
 
-    /** After the player's store changed: refresh the panel if their ender chest is open. */
+    /** After the player's store changed: refresh what their Relays show, and the panel if their ender chest is open. */
     public static void resend(Player p) {
-        if (p instanceof ServerPlayer sp && enderChestOpen(sp)) send(sp);
+        if (!(p instanceof ServerPlayer sp) || p instanceof FakePlayer) return; // a machine's player has no client to tell
+        sendFill(sp);
+        if (enderChestOpen(sp)) send(sp);
+    }
+
+    /** How full the player's own store is, as every Relay outside a shared one's reach shows it to them ({@link RelayFill}). */
+    public static int fillOf(Player p) {
+        return RelayFill.of(EnderRelays.personal(p).total(), EndOverhaulConfig.relayPersonalItems());
+    }
+
+    /** Tells the player's client how full their own store is, if that changed. */
+    private static void sendFill(ServerPlayer p) {
+        int fill = fillOf(p);
+        Integer sent = SENT.get(p);
+        if (sent != null && sent == fill || p.connection == null || !p.connection.hasChannel(Fill.TYPE)) return;
+        SENT.put(p, fill);
+        PacketDistributor.sendToPlayer(p, new Fill(fill));
     }
 
     private static void send(ServerPlayer p) {

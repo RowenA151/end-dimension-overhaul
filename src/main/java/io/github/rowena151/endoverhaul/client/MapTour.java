@@ -31,7 +31,7 @@ final class MapTour {
         deck.add(END + "fill " + (x - 2) + " " + y + " " + (z - 2) + " " + (x + 2) + " " + y + " " + (z + 2) + " minecraft:glass");
         String gate = "endoverhaul:rift_gate[chained=false]";
         String[] kinds = {gate, "endoverhaul:rift_gate[chained=true]", gate + "{pair:[I;1,2,3,4],side:0,lattice:\"tour\"}", "endoverhaul:threshold_portal",
-                "minecraft:end_portal", "endoverhaul:dead_portal", "endoverhaul:well_heart"};
+                "minecraft:end_portal", "endoverhaul:dead_portal", "endoverhaul:stray_door", "endoverhaul:well_heart"};
         for (int i = 0; i < kinds.length; i++) {
             double a = 2 * Math.PI * i / kinds.length;
             deck.add(END + "setblock " + (x + Math.round(22 * Math.sin(a))) + " " + (y + 1) + " " + (z - Math.round(22 * Math.cos(a))) + " " + kinds[i]);

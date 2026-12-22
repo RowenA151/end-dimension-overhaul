@@ -20,6 +20,7 @@ for a, b, t in M.get('caps') or [[at+a, at+b, t] for n, at, *_ in M.get('vo', []
 for a, b, t, *u in M.get('titles', []):
     ass += f'Dialogue: 1,{T(a)},{T(b)},T,,0,0,0,,{{\\pos(640,250)\\fad(1100,900)}}{t}\n'
     if u: ass += f'Dialogue: 1,{T(a+.9)},{T(b)},S,,0,0,0,,{{\\pos(640,312)\\fad(1000,900)}}{u[0]}\n'
+    if len(u) > 1: ass += f'Dialogue: 1,{T(a+1.6)},{T(b)},S,,0,0,0,,{{\\pos(640,548)\\fs19\\fsp1\\bord2\\3c&H201408&\\fad(900,900)}}{u[1]}\n'  # credits
 open(f'{OUT}/{s}.ass', 'w').write(ass)
 clips = [a for c in M['clips'] for a in ('-ss', str(c.get('from', 0)), '-t', str(c['len']), '-i', f"{OUT}/{c['id']}.mp4")]; n = len(M['clips'])
 subprocess.run([sys.executable, f'{HERE}/mix.py', f'{HERE}/mixes/{s}.json', f'{OUT}/{s}.wav'], check=True)
