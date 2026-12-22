@@ -3,6 +3,7 @@
     "minecraft:end_stone",
     "endoverhaul:chorus_loam",
     "endoverhaul:pebbled_loam",
-    "endoverhaul:crusted_end_stone"
+    "endoverhaul:crusted_end_stone",
+    "endoverhaul:veined_end_stone"
   ]
 }

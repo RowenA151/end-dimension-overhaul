@@ -425,6 +425,24 @@ final class JadeLines {
         }
     }
 
+    /** The water kin (docs/21): what each does for you or to you. */
+    enum WaterKinInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.waterkin.Tideray r) grey(t, r.resting() ? "tideray.resting" : "tideray.rule");
+            else if (a.getEntity() instanceof io.github.rowena151.endoverhaul.waterkin.Bellfish b) grey(t, b.full() ? "bellfish.full" : "bellfish.spent");
+            else if (a.getEntity() instanceof io.github.rowena151.endoverhaul.waterkin.Deepwisp) grey(t, "deepwisp.rule");
+            else if (a.getEntity() instanceof io.github.rowena151.endoverhaul.waterkin.Reedlance l) grey(t, l.state() == io.github.rowena151.endoverhaul.waterkin.Reedlance.LURKS ? "reedlance.lurking" : "reedlance.rule");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("water_kin");
+        }
+    }
+
     /** The Keeper's companions (2026-12-17): a Shellward shut, open or standing guard; what a Chainbound Crawler is. */
     enum KeeperCompanionInfo implements IEntityComponentProvider {
         INSTANCE;
