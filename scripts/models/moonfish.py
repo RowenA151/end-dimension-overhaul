@@ -23,15 +23,15 @@ def skin(px, py, pz):
     nx, ny, nz = px / RX, (py - MID) / RY, pz / RZ
     side = min(1.0, math.hypot(ny, nz))
     c = mix(LILAC, CYAN, 0.5 + 0.5 * math.sin(3.2 * ny + 2.1 * nz + 0.6))
-    c = mix(c, PALE, 0.35)
-    a = 38 + 120 * side ** 3
+    c = mix(c, PALE, 0.45)
+    a = 14 + 165 * side ** 5
     if abs(nx) > 0.25:
         if math.hypot((ny - 0.56) / 0.17, (nz + 0.12) / 0.30) < 1 or math.hypot(ny - 0.30, nz + 0.62) < 0.10:
             return (*WHITE[:3], 225)
         if math.hypot((ny + 0.58) / 0.10, (nz - 0.42) / 0.20) < 1:
             return (*WHITE[:3], 150)
     if ny > 0.72:
-        c, a = mix(c, NAVY, 0.45), a + 20
+        c, a = mix(c, STEEL, 0.4), a * 0.8
     return (c[0], c[1], c[2], min(235, a))
 
 
@@ -113,11 +113,12 @@ m = Model('moonfish', density=2, bounds=(1.6, 1.4, 0.4))
 root = m.bone('root', pivot=(0, 0, 0))
 body = m.bone('body', root, pivot=(0, MID, 0))
 core = m.bone('core', body, pivot=(0, MID, 0))
-core.box((0, MID, -0.2), (1.6, 4.4, 4.8), FLESH)
-core.box((0, MID + 0.1, 2.8), (1.1, 2.6, 1.4), FLESH)
-core.box((0, MID + 0.1, -3.2), (1.2, 2.6, 1.4), FLESH)
+core.box((0, MID - 0.2, 0.2), (1.4, 2.6, 3.4), FLESH)
+core.box((0, MID + 0.1, 2.5), (0.9, 1.4, 1.4), FLESH)
+core.box((0, MID + 0.2, 3.9), (0, 2.8, 1.6), fin(STEEL, CYAN, 'z'), faces=('west',))
+core.box((0, MID - 0.2, -2.0), (1.1, 1.8, 1.2), FLESH)
 heart = m.bone('heart', core, pivot=(0, MID - 0.4, 0.2))
-heart.box((0, MID - 0.4, 0.2), (2.4, 1.8, 1.8), HEART)
+heart.box((0, MID - 0.4, 0.2), (2.0, 1.4, 1.4), HEART)
 mouth = m.bone('mouth', body, pivot=(0, MID - 0.8, -5.2))
 mouth.box((0, MID - 0.8, -5.6), (1.6, 1.4, 0.9), Material(PALE, var=6, edge=0, fn=lambda f, x, y, w, h, r:
           INK if f == 'north' and 0 < x < w - 1 and 0 < y < h - 1 else None))

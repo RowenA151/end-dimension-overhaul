@@ -38,7 +38,19 @@ public class SkyFlyersGameTests {
     /** Keeps the sky three chunks round the test ticking while it runs (a school swims well past its template), then calls {@code then}. */
     private static void inOpenSky(GameTestHelper h, Runnable then) {
         hold(h, true);
-        h.runAfterDelay(25, then);
+        whenTicking(h, then, 0);
+    }
+
+    private static void whenTicking(GameTestHelper h, Runnable then, int tries) {
+        var c = new net.minecraft.world.level.ChunkPos(h.absolutePos(net.minecraft.core.BlockPos.ZERO));
+        for (int x = -3; x <= 3; x++)
+            for (int z = -3; z <= 3; z++)
+                if (!h.getLevel().isPositionEntityTicking(new net.minecraft.world.level.ChunkPos(c.x + x, c.z + z).getMiddleBlockPosition(0))) {
+                    h.assertTrue(tries < 100, "the sky round the test never loaded");
+                    h.runAfterDelay(1, () -> whenTicking(h, then, tries + 1));
+                    return;
+                }
+        then.run();
     }
 
     private static void hold(GameTestHelper h, boolean on) {
@@ -102,17 +114,17 @@ public class SkyFlyersGameTests {
         });
     }
 
-    @GameTest(template = "empty5", batch = "skyray", timeoutTicks = 300)
+    @GameTest(template = "empty5", batch = "skyray", timeoutTicks = 400)
     public static void skyraysSchoolInTheirPatch(GameTestHelper h) {
         keepsTogether(h, Skyfish.Species.SKYRAY);
     }
 
-    @GameTest(template = "empty5", batch = "moonfish", timeoutTicks = 300)
+    @GameTest(template = "empty5", batch = "moonfish", timeoutTicks = 400)
     public static void moonfishSchoolInTheirPatch(GameTestHelper h) {
         keepsTogether(h, Skyfish.Species.MOONFISH);
     }
 
-    @GameTest(template = "empty5", batch = "skyflee", timeoutTicks = 360)
+    @GameTest(template = "empty5", batch = "skyflee", timeoutTicks = 440)
     public static void aSchoolScattersFromAWyrmAndFormsUpAgain(GameTestHelper h) {
         inOpenSky(h, () -> {
             Vec3 at = h.absoluteVec(new Vec3(2.5, 40, 2.5));
@@ -152,7 +164,7 @@ public class SkyFlyersGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty5", batch = "skyflock", timeoutTicks = 300)
+    @GameTest(template = "empty5", batch = "skyflock", timeoutTicks = 400)
     public static void aFlockOfOnlookersCirclesTogether(GameTestHelper h) {
         inOpenSky(h, () -> {
             Vec3 at = h.absoluteVec(new Vec3(2.5, 40, 2.5));
@@ -220,7 +232,7 @@ public class SkyFlyersGameTests {
         return lane;
     }
 
-    @GameTest(template = "empty5", batch = "skylith", timeoutTicks = 200)
+    @GameTest(template = "empty5", batch = "skylith", timeoutTicks = 300)
     public static void aWanderingLithCarriesItsRiderRoundItsLoop(GameTestHelper h) {
         inOpenSky(h, () -> {
             LithLanes.Lane lane = wanderer(h, 1, 0.1);
@@ -245,7 +257,7 @@ public class SkyFlyersGameTests {
         });
     }
 
-    @GameTest(template = "empty5", batch = "skylith2", timeoutTicks = 500)
+    @GameTest(template = "empty5", batch = "skylith2", timeoutTicks = 600)
     public static void aWandererBroughtDownCarriesItsRiderToItsNextIsland(GameTestHelper h) {
         inOpenSky(h, () -> {
             LithLanes.Lane lane = wanderer(h, 2, 0.3);

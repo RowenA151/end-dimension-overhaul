@@ -196,9 +196,9 @@ final class SkyLayerTour {
             eye(openAir.x + far, openAir.y + 6, openAir.z, openAir.x, openAir.y, openAir.z);
             shown = make.get();
         });
-        sink.add(name, List.of(), 3, () -> frame(far, 4, 0.3));
-        sink.add(name + "-near", List.of(), 3, () -> frame(near, 1, -0.8));
-        sink.add(name + "-under", List.of(), 3, () -> frame(near, -near * 0.8, 1.2));
+        sink.add(name, List.of(), 8, () -> frame(far, 4, 0.3));
+        sink.add(name + "-near", List.of(), 8, () -> frame(near, 1, -0.8));
+        sink.add(name + "-under", List.of(), 8, () -> frame(near, -near * 0.8, 1.2));
     }
 
     private static void life(VisualPassTour.Sink sink) {
@@ -208,11 +208,14 @@ final class SkyLayerTour {
                 io.github.rowena151.endoverhaul.skylife.Skyfish.Species.MOONFISH, openAir, 12), 5, 13);
         group(sink, "skyx-life-eyes", () -> io.github.rowena151.endoverhaul.skylife.SkyFlyers.flock(end, openAir, 6), 7, 15);
         group(sink, "skyx-life-wisps", () -> io.github.rowena151.endoverhaul.skylife.SkyFlyers.drift(end, openAir, 6, true), 16, 32);
-        for (String at : List.of("call", "drift", "ride"))
-            sink.add("skyx-life-lith-" + at, at.equals("ride") ? List.of("gamemode survival @s", "effect give @s minecraft:resistance infinite 4 true") : List.of(), 160, () -> {
+        for (String at : List.of("call", "drift", "ride")) {
+            sink.add("skyx-life-lith-" + at + "-go", at.equals("ride") ? List.of("gamemode survival @s", "effect give @s minecraft:resistance infinite 4 true") : List.of(), 160, () -> {
                 clearShown();
                 lith(at);
             });
+            // it drifts on while its chunks reach the client: aim again
+            if (!at.equals("ride")) sink.add("skyx-life-lith-" + at, List.of(), 8, () -> aimAtLith(14));
+        }
         sink.add("skyx-life-end", List.of("gamemode spectator @s"), 5, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON)));
     }
 
@@ -236,10 +239,8 @@ final class SkyLayerTour {
         var s = route.stops().get(0);
         Vec3 land = new Vec3(s.x(), s.y(), s.z());
         EndOverhaul.LOGGER.info("TOUR skyx Lith loop {} blocks round, {} stops; at {}, landing {}", (int) route.length(), route.stops().size(), at, land);
-        Vec3 out = at.subtract(land).multiply(1, 0, 1).normalize();
-        Vec3 cam = at.add(out.yRot(0.9F).scale(how.equals("call") ? 13 : 18)).add(0, 6, 0);
-        eye(cam.x, cam.y, cam.z, at.x, at.y, at.z);
-        io.github.rowena151.endoverhaul.lith.LithManager.keepLiths(end, player());
+        aimAtLith(14);
+        if (wanderer.entity == null || end.getEntity(wanderer.entity) == null) io.github.rowena151.endoverhaul.lith.LithManager.spawn(end, wanderer, end.getGameTime(), false);
         if (how.equals("ride")) {
             var l = wanderer.entity == null ? null : end.getEntity(wanderer.entity);
             if (l != null) {
@@ -248,6 +249,16 @@ final class SkyLayerTour {
             }
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK));
         }
+    }
+
+    /** Stands the eye off the wanderer's side, on the side away from the island it called at. */
+    private static void aimAtLith(double dist) {
+        Vec3 at = io.github.rowena151.endoverhaul.lith.Lith.where(wanderer, end.getGameTime());
+        var s = wanderer.route.stops().get(0);
+        Vec3 out = at.subtract(s.x(), s.y(), s.z()).multiply(1, 0, 1).normalize();
+        Vec3 cam = at.add(out.yRot(0.9F).scale(dist)).add(0, 6, 0);
+        eye(cam.x, cam.y, cam.z, at.x, at.y + 1, at.z);
+        EndOverhaul.LOGGER.info("TOUR skyx Lith {} at {}", wanderer.entity == null ? null : end.getEntity(wanderer.entity), at);
     }
 
     private static void thermal(VisualPassTour.Sink sink) {
