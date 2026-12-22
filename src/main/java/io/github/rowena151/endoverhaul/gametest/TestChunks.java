@@ -21,9 +21,13 @@ final class TestChunks {
 
     /** Forces every chunk within {@code margin} blocks (horizontally) of the test's structure. */
     static void force(GameTestHelper h, int margin) {
-        AABB b = h.getBounds();
-        int x0 = ((int) Math.floor(b.minX) - margin) >> 4, x1 = ((int) Math.floor(b.maxX) + margin) >> 4;
-        int z0 = ((int) Math.floor(b.minZ) - margin) >> 4, z1 = ((int) Math.floor(b.maxZ) + margin) >> 4;
+        force(h, h.getBounds().inflate(margin, 0, margin));
+    }
+
+    /** Forces every chunk of {@code b} (world coordinates): for a long flight one way, the strip it flies over, not a square as wide. */
+    static void force(GameTestHelper h, AABB b) {
+        int x0 = (int) Math.floor(b.minX) >> 4, x1 = (int) Math.floor(b.maxX) >> 4;
+        int z0 = (int) Math.floor(b.minZ) >> 4, z1 = (int) Math.floor(b.maxZ) >> 4;
         for (int x = x0; x <= x1; x++)
             for (int z = z0; z <= z1; z++) h.getLevel().setChunkForced(x, z, true);
         var level = h.getLevel();

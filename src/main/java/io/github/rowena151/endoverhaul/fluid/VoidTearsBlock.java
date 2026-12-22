@@ -30,7 +30,7 @@ public class VoidTearsBlock extends LiquidBlock {
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         super.entityInside(state, level, pos, entity);
-        // Sealed tears (a pool on silt, a Rookery's tear-fall) open on nothing: they lift in a tall column, and never carry you home.
+        // Sealed tears (a pool on silt, a Rookery's tear-fall) open on nothing: they lift in a tall fall, and never carry you home.
         if (io.github.rowena151.endoverhaul.fen.VoidTearsLift.sealed(level, pos)) {
             io.github.rowena151.endoverhaul.fen.VoidTearsLift.lift(level, pos, entity);
             return;

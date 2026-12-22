@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.deadlattice;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.registry.ModDeadLattice;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.rift.RiftGates;
 import io.github.rowena151.endoverhaul.rift.RiftNetwork;
 import io.github.rowena151.endoverhaul.rift.RiftRegistry;
@@ -20,7 +21,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
@@ -194,12 +194,12 @@ public final class DeadLattice {
         // Where they came in is beside the half they struck (the pearl may have been thrown from mid-air).
         Vec3 beside = RiftGates.standNear(from, half);
         player.setData(ModDeadLattice.ENTRY, new PocketEntry(from.dimension().location().toString(), beside.x, beside.y, beside.z));
-        from.playSound(null, half, SoundEvents.ENDER_PEARL_THROW, SoundSource.PLAYERS, 1.0F, 0.5F);
+        from.playSound(null, half, ModSounds.RIFT_TRAVEL.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         from.sendParticles(ParticleTypes.SCULK_SOUL, player.getX(), player.getY() + 1, player.getZ(), 20, 0.4, 0.8, 0.4, 0.02);
         player.teleportTo(dl, at.x, at.y, at.z, side == 0 ? 0 : 180, 0);
         player.resetFallDistance();
         player.setPortalCooldown();
-        dl.playSound(null, BlockPos.containing(at), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.AMBIENT, 0.15F, 0.5F); // a single cold tone (docs/16)
+        dl.playSound(null, BlockPos.containing(at), ModSounds.LATTICE_COLD.get(), SoundSource.AMBIENT, 1.0F, 1.0F); // a single cold tone (docs/16)
         RiftRegistry.edit(server, n -> {
             n.noteTravel(pair.id(), side);
             return null;
@@ -289,7 +289,7 @@ public final class DeadLattice {
         clearArrival(dl, at);
         player.setData(ModDeadLattice.ENTRY, back);
         return new DimensionTransition(dl, at, Vec3.ZERO, 0, 0, DimensionTransition.PLAY_PORTAL_SOUND.then(e -> {
-            if (e.level() instanceof ServerLevel l) l.playSound(null, e.blockPosition(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.AMBIENT, 0.15F, 0.5F);
+            if (e.level() instanceof ServerLevel l) l.playSound(null, e.blockPosition(), ModSounds.LATTICE_COLD.get(), SoundSource.AMBIENT, 1.0F, 1.0F);
         }));
     }
 

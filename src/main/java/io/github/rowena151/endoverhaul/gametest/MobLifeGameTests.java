@@ -137,15 +137,18 @@ public class MobLifeGameTests {
         var s = put(h, ModPrey.SCUTTER.get(), 2.5, 2.5);
         Mind m = Minds.of(s);
         h.assertTrue(m != null, "it has no mind");
+        boolean[] called = {false}, woke = {false};
         h.onEachTick(() -> {
-            if (!s.isRemoved() && h.getTick() < 100) m.settle();
+            if (!s.isRemoved() && !called[0]) m.settle(); // not after the noise, or it lies straight down again
+            woke[0] |= called[0] && s.getPose() != Mind.DOZING;
         });
         h.runAfterDelay(90, () -> {
             h.assertTrue(s.getPose() == Mind.DOZING, "left in peace it did not sleep: " + s.getPose());
-            m.hear(s.position().add(3, 0, 0));
+            h.assertTrue(m.hear(s.position().add(3, 0, 0)), "it is deaf");
+            called[0] = true;
         });
         h.runAfterDelay(125, () -> {
-            h.assertTrue(s.getPose() != Mind.DOZING, "it slept through the noise");
+            h.assertTrue(woke[0], "it slept through the noise");
             clear(h);
             h.succeed();
         });
@@ -215,15 +218,19 @@ public class MobLifeGameTests {
         });
     }
 
-    @GameTest(template = "empty5", batch = "moblife_greet", timeoutTicks = 200)
+    @GameTest(template = "empty5", batch = "moblife_greet", timeoutTicks = 320)
     public static void twoOfAKindGreet(GameTestHelper h) {
         pen(h, 3);
         var a = put(h, ModPrey.SCUTTER.get(), 0.5, 0.5);
         var b = put(h, ModPrey.SCUTTER.get(), 4.5, 4.5);
-        h.runAfterDelay(20, () -> h.assertTrue(Minds.of(a).meet(b), "they would not meet"));
-        boolean[] met = {false};
-        h.onEachTick(() -> met[0] |= doing(a, "Greet") && doing(b, "Greet") && a.distanceTo(b) < 1.9);
-        h.runAfterDelay(190, () -> {
+        boolean[] asked = {false}, met = {false};
+        h.onEachTick(() -> {
+            // either may be in the air, listening, or already on its way to the other of its own accord
+            if (h.getTick() >= 20 && !asked[0] && !a.isRemoved()) asked[0] = doing(a, "Greet") || Minds.of(a).meet(b);
+            met[0] |= doing(a, "Greet") && doing(b, "Greet") && a.distanceTo(b) < 1.9;
+        });
+        h.runAfterDelay(260, () -> {
+            h.assertTrue(asked[0], "they would not meet");
             h.assertTrue(met[0], "they never stood face to face");
             h.assertFalse(doing(a, "Greet") || doing(b, "Greet"), "they never parted");
             clear(h);

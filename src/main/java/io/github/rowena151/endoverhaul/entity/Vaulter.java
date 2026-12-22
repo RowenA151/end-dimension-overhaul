@@ -108,6 +108,9 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
     private int chargeTicks;
     /** Client: how far into its arch it is drawn (0..1), last tick and this, eased toward the charge. */
     private float archO, arch;
+    /** Client: the share of its inching hump that shows: whole, its back rose a block through a rider at every step. */
+    private float humpO = 1, hump = 1;
+    private static final float RIDDEN_HUMP = 0.3F;
     /** Server: ticks it stays wary of food after being stared at while offered some. */
     private int spooked;
     /** Server, tamed: the last ground it stood on (docs/19's return after a fall), and ticks left before it is back. */
@@ -223,6 +226,7 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
                     : a == null && isBaby() ? 1.25F : 1);
             return state.setAndContinue(a != null ? a : IDLES.pick(this));
         }));
+        controllers.add(Anims.moods(this, MODEL, true));
         controllers.add(Anims.actions(this, MODEL, "land", "eat", "refuse", "hurt"));
     }
 
@@ -339,6 +343,11 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
     /** Client: how far into its arch it is drawn at {@code partialTick} (0 straight, 1 the full arch). */
     public float arch(float partialTick) {
         return Mth.lerp(partialTick, archO, arch);
+    }
+
+    /** Client: how much of its gait's bend shows now (0.3..1): eased, so mounting it or landing does not snap its back. */
+    public float hump(float partialTick) {
+        return Mth.lerp(partialTick, humpO, hump);
     }
 
     /** On the ground, rising from a leap, or gliding down from one (synced). */
@@ -688,6 +697,8 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
             archO = arch;
             float target = (float) Math.sin(chargeFraction() * Math.PI / 2);
             arch += (target - arch) * 0.5F;
+            humpO = hump;
+            hump += ((isVehicle() && phase() == GROUND ? RIDDEN_HUMP : 1) - hump) * 0.3F;
         }
         io.github.rowena151.endoverhaul.mount.Mounts.keepRidersSoft(this);
         if (leaping) {
@@ -878,6 +889,23 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
         return false;
     }
 
+    /** The charge of a leap it has made up its mind to (0: none). */
+    private double planned;
+
+    /** Makes up its mind to leap clean over {@code e}, straight ahead of it, if some charge clears it and comes down on ground beyond. Whether it did. */
+    public boolean vaultOver(Entity e) {
+        double gap = Math.hypot(e.getX() - getX(), e.getZ() - getZ()), top = e.getBoundingBox().maxY - getY();
+        if (leaping || !onGround()) return false;
+        for (double c = 0.05; c <= 1.001; c += 0.05) { // the least that will do: it skims over
+            VaulterLeap.Flight f = VaulterLeap.flight(VaulterLeap.up(c, leapMultiple()), VaulterLeap.forward(c, leapForwardHere()), airDrag(), glideSpeed(),
+                    getAttributeValue(Attributes.GRAVITY) / VaulterLeap.GRAVITY);
+            if (f.distance() < gap + e.getBbWidth() / 2 + 1.2 || f.height() < top + 0.4 || !landingAhead(c)) continue;
+            planned = c;
+            return true;
+        }
+        return false;
+    }
+
     private class WildLeapGoal extends Goal {
         private int target;
         private double charge;
@@ -889,6 +917,11 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
         @Override
         public boolean canUse() {
             if (isTame() || isVehicle() || isBaby() || leaping || !onGround() || isNoAi()) return false;
+            if (planned > 0) {
+                charge = planned;
+                planned = 0;
+                return landingAhead(charge); // it may have turned since
+            }
             if (random.nextDouble() >= EndOverhaulConfig.vaulterWildLeapChance()) return false;
             charge = 0.3 + random.nextDouble() * 0.7;
             return landingAhead(charge);

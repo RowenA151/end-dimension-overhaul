@@ -6,6 +6,6 @@
     ],
     "uniforms": [
         { "name": "FarToWorld", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
-        { "name": "CutFrom", "type": "float", "count": 1, "values": [ 0.0 ] }
+        { "name": "Keep", "type": "float", "count": 2, "values": [ -1.0e9, 1.0e9 ] }
     ]
 }

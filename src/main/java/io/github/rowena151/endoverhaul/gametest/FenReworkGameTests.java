@@ -35,7 +35,7 @@ public final class FenReworkGameTests {
             if (!h.getLevel().getBlockState(q).isAir()) h.getLevel().setBlock(q, Blocks.AIR.defaultBlockState(), 2);
     }
 
-    @GameTest(template = "empty27", timeoutTicks = 40)
+    @GameTest(template = "empty27", timeoutTicks = 120)
     public static void aRookeryStackHasLedgesATopPoolAndASealedTearFallThatLifts(GameTestHelper h) {
         var level = h.getLevel();
         BlockPos base = floor(h, 8, 30);
@@ -55,11 +55,38 @@ public final class FenReworkGameTests {
         var pig = h.spawn(net.minecraft.world.entity.EntityType.PIG, h.relativePos(fall));
         h.assertTrue(VoidTearsLift.lift(level, fall, pig) && pig.getDeltaMovement().y > 0, "the tear-fall does not lift");
         pig.discard();
-        // A dead fen dries the foot pool: the column above it must stay sealed, or touching it would carry you home.
-        io.github.rowena151.endoverhaul.fen.FenSiltBlock.settle(level, base.offset(4, -2, 0), true);
-        h.assertTrue(level.getBlockState(base.offset(4, -1, 0)).isAir(), "the foot pool did not dry");
-        h.assertTrue(VoidTearsLift.sealed(level, base.offset(3, 0, 0)), "the tear-fall over a dried foot pool is not sealed");
-        clear(h, base, 8, 30);
+        level.updateNeighborsAt(fall.east(), Blocks.STONE); // something disturbs it: the tears spill sideways, and it must go on lifting
+        h.runAfterDelay(60, () -> {
+            h.assertTrue(VoidTearsLift.fall(level, fall, 3), "the tear-fall stops lifting once it spills");
+            // A dead fen dries the foot pool: the column above it must stay sealed, or touching it would carry you home.
+            io.github.rowena151.endoverhaul.fen.FenSiltBlock.settle(level, base.offset(4, -2, 0), true);
+            h.assertTrue(level.getBlockState(base.offset(4, -1, 0)).isAir(), "the foot pool did not dry");
+            h.assertTrue(VoidTearsLift.sealed(level, base.offset(3, 0, 0)), "the tear-fall over a dried foot pool is not sealed");
+            clear(h, base, 8, 30);
+            h.succeed();
+        });
+    }
+
+    /** A pool of tears swims like water (Rowen 2026-12-22): sprinting under the surface is swimming, and a deep pool doesn't push you out. */
+    @GameTest(template = "empty27", timeoutTicks = 40)
+    public static void aDeepPoolOfTearsIsForSwimming(GameTestHelper h) {
+        var level = h.getLevel();
+        for (BlockPos p : BlockPos.betweenClosed(4, 2, 4, 10, 8, 10)) {
+            boolean wall = p.getY() == 2 || p.getX() == 4 || p.getX() == 10 || p.getZ() == 4 || p.getZ() == 10;
+            h.setBlock(p, wall ? io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE.get() : ModFluids.VOID_TEARS_BLOCK.get());
+        }
+        BlockPos in = h.absolutePos(new BlockPos(7, 4, 7));
+        h.assertTrue(VoidTearsLift.sealed(level, in), "the pool is not sealed");
+        var p = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        p.moveTo(in.getX() + 0.5, in.getY(), in.getZ() + 0.5);
+        h.assertFalse(VoidTearsLift.lift(level, in, p), "a deep pool lifts you out of it");
+        p.setSprinting(true);
+        p.baseTick();
+        p.baseTick(); // the eyes' fluid is known a tick later
+        p.updateSwimming();
+        h.assertTrue(p.isSwimming(), "sprinting under the tears is not swimming");
+        var pig = h.spawn(net.minecraft.world.entity.EntityType.PIG, new BlockPos(7, 4, 7));
+        h.assertFalse(pig.canSwimInFluidType(ModFluids.VOID_TEARS_TYPE.get()), "a mob would float on the tear sea for good");
         h.succeed();
     }
 

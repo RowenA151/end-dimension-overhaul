@@ -39,6 +39,8 @@ public final class Minds {
     public static final TagKey<EntityType<?>> OVERHEAD_TERROR = TagKey.create(Registries.ENTITY_TYPE, EndOverhaul.id("overhead_terror"));
     public static final TagKey<EntityType<?>> CRAWLER_PREY = TagKey.create(Registries.ENTITY_TYPE, EndOverhaul.id("crawler_prey"));
 
+    public static final TagKey<EntityType<?>> WATCHED_OVER = TagKey.create(Registries.ENTITY_TYPE, EndOverhaul.id("watched_over"));
+
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, EndOverhaul.MODID);
     private static final DeferredHolder<AttachmentType<?>, AttachmentType<Mind>> MIND = ATTACHMENTS.register("mind",
             () -> AttachmentType.<Mind>builder(holder -> new Mind((PathfinderMob) holder, Nature.of(((Entity) holder).getType()))).build());
@@ -70,6 +72,7 @@ public final class Minds {
         if (e.getEntity().getType().is(OVERHEAD_TERROR))
             TERRORS.computeIfAbsent(level, l -> java.util.Collections.newSetFromMap(new WeakHashMap<>())).add(e.getEntity());
         if (!MobLifeConfig.enabled() || !(e.getEntity() instanceof PathfinderMob mob) || mob.hasData(MIND)) return;
+        Encounters.give(mob);
         Nature n = Nature.of(mob.getType());
         if (n == null) return;
         Mind mind = mob.getData(MIND);
@@ -112,14 +115,18 @@ public final class Minds {
 
     private static void onSound(VanillaGameEvent e) {
         int r = MobLifeConfig.hearRange();
-        if (r <= 0 || !MobLifeConfig.enabled() || !(e.getLevel() instanceof ServerLevel level) || !e.getVanillaEvent().is(STARTLING)) return;
+        if (!MobLifeConfig.enabled() || !(e.getLevel() instanceof ServerLevel level) || !e.getVanillaEvent().is(STARTLING)) return;
         // Creatures startle at people, their doings and blasts, not at each other's footfalls.
         if (!(e.getCause() instanceof net.minecraft.world.entity.player.Player p ? !p.isDiscrete() && !p.isSpectator() : e.getCause() instanceof net.minecraft.world.entity.projectile.Projectile
                 || e.getVanillaEvent().is(GameEvent.EXPLODE))) return;
         long now = level.getGameTime();
         if (LAST_SOUND.getOrDefault(level, -1L) == now) return;
         LAST_SOUND.put(level, now);
-        hear(level, e.getEventPosition(), r);
+        Vec3 at = e.getEventPosition();
+        if (r > 0) hear(level, at, r);
+        if (MobLifeConfig.onlookerHearRange() > 0) io.github.rowena151.endoverhaul.onlooker.Onlooker.hear(level, at, MobLifeConfig.onlookerHearRange(), MobLifeConfig.onlookerGlanceTicks());
+        int motes = MobLifeConfig.moteScatterRange();
+        if (motes > 0) level.getEntitiesOfClass(io.github.rowena151.endoverhaul.mote.VoidMote.class, AABB.ofSize(at, motes * 2, motes * 2, motes * 2)).forEach(m -> m.scatter(at));
     }
 
     /** Every creature within {@code r} of {@code at} hears it. Returns how many turn. Public for tests. */
@@ -154,6 +161,8 @@ public final class Minds {
     }
 
     private static void onDeath(LivingDeathEvent e) {
+        if (e.getEntity().level() instanceof ServerLevel sl && MobLifeConfig.enabled() && MobLifeConfig.deathLookTicks() > 0 && e.getEntity().getType().is(WATCHED_OVER))
+            io.github.rowena151.endoverhaul.onlooker.Onlooker.hear(sl, e.getEntity().position(), MobLifeConfig.deathLookRange(), MobLifeConfig.deathLookTicks(), true);
         Mind m = of(e.getSource().getEntity());
         if (m != null && m.nature.has(Nature.Trait.STALKS) && e.getEntity().getType().is(CRAWLER_PREY))
             m.satedUntil = e.getEntity().level().getGameTime() + MobLifeConfig.satedTicks();

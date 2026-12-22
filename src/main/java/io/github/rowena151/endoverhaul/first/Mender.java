@@ -3,13 +3,13 @@ package io.github.rowena151.endoverhaul.first;
 import io.github.rowena151.endoverhaul.entity.TheFirst;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
 import io.github.rowena151.endoverhaul.registry.ModRift;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.rift.RiftGates;
 import io.github.rowena151.endoverhaul.rift.RiftHalfData;
 import io.github.rowena151.endoverhaul.rift.RiftRegistry;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -58,8 +58,7 @@ public final class Mender {
         mender.speak();
         sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), player.getX(), player.getY() + 1.2, player.getZ(), 20, 0.3, 0.3, 0.3, 0.02);
         sl.sendParticles(ParticleTypes.SCULK_SOUL, mender.getX(), mender.getY() + 1.4, mender.getZ(), 6, 0.3, 0.2, 0.3, 0.02);
-        sl.playSound(null, mender.blockPosition(), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.NEUTRAL, 1.2F, 0.8F);
-        sl.playSound(null, mender.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.NEUTRAL, 0.6F, 1.3F);
+        sl.playSound(null, mender.blockPosition(), ModSounds.FIRST_MEND.get(), SoundSource.NEUTRAL, 1.2F, 1.0F);
         return InteractionResult.SUCCESS;
     }
 

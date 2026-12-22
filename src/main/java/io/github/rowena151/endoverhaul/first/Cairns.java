@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.first;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -14,7 +15,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -473,7 +473,7 @@ public final class Cairns extends SavedData {
     private static boolean plant(ServerLevel level, BlockPos at, @Nullable Entity mender) {
         if (!level.getBlockState(at).isAir() || !level.getBlockState(at.below()).is(Blocks.END_STONE)) return false;
         if (!setAs(level, at, Blocks.CHORUS_FLOWER.defaultBlockState(), mender)) return false;
-        level.playSound(null, at, SoundEvents.CHORUS_FLOWER_GROW, SoundSource.NEUTRAL, 0.8F, 0.8F);
+        level.playSound(null, at, ModSounds.CHORUS_GROW.get(), SoundSource.NEUTRAL, 0.8F, 1.0F);
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, at.getX() + 0.5, at.getY() + 0.6, at.getZ() + 0.5, 4, 0.3, 0.2, 0.3, 0);
         return true;
     }
