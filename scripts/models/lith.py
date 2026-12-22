@@ -83,13 +83,15 @@ cross(body, (0, 1, 0), 34, 6, 30, under, 10)
 body.box((6, -4.5, -4), (14, 5, 12), under)              # a jag below
 body.box((-10, -2.5, 8), (10, 3, 8), under)
 
-seams = m.bone('seams', body, pivot=(0, 18, 0))
+# each height of seam is its own bone, pivoted on it, so that a seam opens where it is (lith_anims.py drives them as one)
+seams = m.bone('seams', body, pivot=(0, 17, 0))
 seams.box((0, 17, -40.2), (54, 1.5, 0.6), seam)
 seams.box((0, 17, 40.2), (54, 1.5, 0.6), seam)
-seams.box((-40.2, 19, 0), (0.6, 1.5, 54), seam)
-seams.box((40.2, 19, 0), (0.6, 1.5, 54), seam)
-seams.box((20, 21.5, -40.2), (14, 1, 0.6), seam)
-seams.box((-35.2, 26, 10), (0.6, 1, 20), seam)
+seams_side = m.bone('seams_side', body, pivot=(0, 19, 0))
+seams_side.box((-40.2, 19, 0), (0.6, 1.5, 54), seam)
+seams_side.box((40.2, 19, 0), (0.6, 1.5, 54), seam)
+m.bone('seams_brow', body, pivot=(0, 21.5, 0)).box((20, 21.5, -40.2), (14, 1, 0.6), seam)
+m.bone('seams_crown', body, pivot=(0, 26, 0)).box((-35.2, 26, 10), (0.6, 1, 20), seam)
 
 # rim chunks that fall away when it crumbles (part of its outline until then)
 CHUNKS = [((-31, 26, -31), (12, 6, 12)), ((30, 25, 26), (14, 8, 12)), ((-34, 15, 22), (10, 12, 16)),

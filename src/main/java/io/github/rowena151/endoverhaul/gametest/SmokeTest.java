@@ -1828,13 +1828,17 @@ public final class SmokeTest {
                     now - (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.cityDecayDays() + 1) * 24000L);
             try {
                 int changed = 0, again = 0, crumbled = 0;
-                // Frames on the ship keep their walls: count them before and after.
-                int frames = end.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, net.minecraft.world.phys.AABB.of(box)).size();
+                // The ship's cocoon keeps its wall: count them before and after.
+                java.util.function.IntSupplier cocoons = () -> {
+                    int n = 0;
+                    for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()))
+                        if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModUnder.MOTH_COCOON.get())) n++;
+                    return n;
+                };
+                int wings = cocoons.getAsInt();
                 for (var ch : chunks) changed += Math.max(0, io.github.rowena151.endoverhaul.city.CityRuntimeDecay.decayChunk(end, ch, now));
                 for (var ch : chunks) again += Math.max(0, io.github.rowena151.endoverhaul.city.CityRuntimeDecay.decayChunk(end, ch, now));
-                for (var f : end.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, net.minecraft.world.phys.AABB.of(box)))
-                    require(f.survives(), "the item frame at " + f.blockPosition() + " lost its wall");
-                require(end.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, net.minecraft.world.phys.AABB.of(box)).size() == frames, "an item frame fell");
+                require(cocoons.getAsInt() == wings, "a ship's cocoon fell as its city decayed");
                 for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()))
                     if (io.github.rowena151.endoverhaul.registry.ModCities.isCrumbled(end.getBlockState(q))) crumbled++;
                 EndOverhaul.LOGGER.info("SMOKE runtime decay of the city at {}: {} blocks changed, {} crumbled", found.getFirst(), changed, crumbled);
@@ -1846,6 +1850,48 @@ public final class SmokeTest {
             } finally {
                 reg.setState(c.cell(), io.github.rowena151.endoverhaul.domain.DomainState.ACTIVE, now);
             }
+        }));
+        add.accept(new Check("An End Ship's Elytra hangs in an open Moth Cocoon on a wall that holds, with no item frame, in a Domain City and in a decaying one", () -> {
+            var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+            var city = structures.getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY);
+            int whole = 0, worn = 0, ships = 0;
+            // Starts are cheap: look round the domains for cities with a ship, and build only the ships' own chunks.
+            java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+            for (int n = 0; n < 60 && (whole == 0 || worn == 0); n++) {
+                Cluster c = l.cluster(spawn.cell().i() + 3 + n % 4, spawn.cell().j() - 3 - n / 16);
+                double t = n / 4 % 4 * Math.PI / 2, far = c.domainRadius() * e * (n % 8 < 4 ? 1.0 : 1.6);
+                BlockPos from = new BlockPos((int) (c.centerX() * e + Math.cos(t) * far), 64, (int) (c.centerZ() * e + Math.sin(t) * far));
+                var found = end.getChunkSource().getGenerator().findNearestMapStructure(end, net.minecraft.core.HolderSet.direct(city), from, 32, false);
+                if (found == null || !seen.add(found.getFirst())) continue;
+                BlockPos at = found.getFirst();
+                var start = end.structureManager().getStartForStructure(net.minecraft.core.SectionPos.of(at), city.value(),
+                        end.getChunk(at.getX() >> 4, at.getZ() >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS));
+                if (start == null) continue;
+                for (var piece : start.getPieces()) {
+                    if (!(piece instanceof io.github.rowena151.endoverhaul.mixin.TemplateStructurePieceAccessor t0 && "ship".equals(t0.endoverhaul$templateName()))) continue;
+                    boolean domain = ((io.github.rowena151.endoverhaul.city.CityPiece) piece).endoverhaul$cityState() == io.github.rowena151.endoverhaul.city.CityState.DOMAIN;
+                    if (domain ? whole > 0 : worn > 0) continue;
+                    ships++;
+                    var box = piece.getBoundingBox();
+                    for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) end.getChunk(cx, cz);
+                    require(end.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, net.minecraft.world.phys.AABB.of(box)).isEmpty(), "an item frame on the ship at " + box.getCenter());
+                    int here = 0;
+                    for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                        var s = end.getBlockState(q);
+                        if (!s.is(io.github.rowena151.endoverhaul.registry.ModUnder.MOTH_COCOON.get())) continue;
+                        here++;
+                        require(s.getValue(io.github.rowena151.endoverhaul.moth.MothCocoonBlock.STAGE) == io.github.rowena151.endoverhaul.moth.MothCocoonBlock.OPEN, "a ship's cocoon is not open at " + q);
+                        require(s.canSurvive(end, q), "a ship's cocoon at " + q + " has no wall");
+                        require(s.getValue(io.github.rowena151.endoverhaul.moth.MothCocoonBlock.WORN) != domain, "wrong wear on the wings at " + q + " (domain city: " + domain + ")");
+                        EndOverhaul.LOGGER.info("SMOKE ship's wings at {} facing {} (domain city: {})", q.toShortString(), s.getValue(io.github.rowena151.endoverhaul.moth.MothCocoonBlock.FACING), domain);
+                    }
+                    require(domain ? here == 1 : here <= 1, "the ship at " + box.getCenter() + " has " + here + " cocoons (domain city: " + domain + ")");
+                    if (domain) whole += here;
+                    else worn += here;
+                }
+            }
+            EndOverhaul.LOGGER.info("SMOKE ships: {} cities, {} ships built, {} whole wings, {} worn", seen.size(), ships, whole, worn);
+            require(whole > 0, "no Domain City ship among " + seen.size() + " cities");
         }));
         add.accept(new Check("End Cities take their state from the domain registry when laid out: Domain in a living domain, Decaying in a long-dead one, kept after", () -> {
             var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
@@ -3806,6 +3852,7 @@ public final class SmokeTest {
         add.accept(new Check("Crystal Hollow (plan Dec 21): the nearest hollow is a chamber in its biome, with the Choir Tree, Chime Nests and an open vent", () -> CrystalHollowSmoke.check(end, l)));
         add.accept(new Check("Deep Breach (plan Dec 21): the nearest breach is open mouth to Throat, in its biome, with ledge vents and a catch pool", () -> DeepBreachSmoke.check(end, l)));
         add.accept(new Check("Heart Hollow (plan Dec 21): the nearest hollow holds the Heart Tree with a cradled natural Heart, and gives life over it", () -> HeartHollowSmoke.check(end, l)));
+        add.accept(new Check("Some End Cities have a trial undercroft: whole, closed off, its stair climbable, its core on the city's own themes", () -> CityUndercroftSmoke.check(end, l)));
         add.accept(new Check("Stray doorways (Rowen, 2026-12-22): about one cave in eight holds one, whole and open, and its hall can be walked from end to end", () -> StrayHallSmoke.check(end, l)));
         add.accept(new Check("Free-standing arenas (gallery round 2): every dungeon theme within 15000 blocks of spawn, the nearest whole and on their own theme", () -> WildDungeonSmoke.check(end, l)));
         add.accept(new Check("teleport landings (Rowen, Dec 22): a found biome or structure puts you well inside it, at its own height, on ground", () -> LandingSmoke.check(end, l)));

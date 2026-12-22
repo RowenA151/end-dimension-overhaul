@@ -169,4 +169,5 @@ _Creature · Passive · **Built** 2026-12-15 (Rowen's request)_ — A Brewer gro
 **Domain fate.** Two days after its domain clears it shrinks back into an ordinary Brewer, spilling its stock and seed.
 
 **Drops.** Its stock and seed, and Brewer Residue.
-
+- Look (Rowen 2026-12-22: "maybe remove the weird clockwork"): the pressure gauge on its front is gone. A shut chorus bud grows there, throbs with every jolt and shines with what the sac holds.
+- The change (2026-12-22): the Brewer's brew fills with breath light, brighter with each swell; it swallows its own bulb, whose collar becomes the Ingestor's mouth, and goes pale over the swap. Shrinking back, a flare leaves with each heave. Both have a few glinting texels (`scripts/models/brewer_glow.py`).
