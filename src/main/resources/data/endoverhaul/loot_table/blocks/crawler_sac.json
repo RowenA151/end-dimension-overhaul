@@ -6,7 +6,8 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "endoverhaul:crawler_sac"
+          "name": "endoverhaul:crawler_sac",
+          "functions": [{"function": "minecraft:copy_state", "block": "endoverhaul:crawler_sac", "properties": ["eggs"]}]
         }
       ],
       "conditions": [

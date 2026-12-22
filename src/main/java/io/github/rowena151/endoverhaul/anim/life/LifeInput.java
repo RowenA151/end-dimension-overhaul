@@ -14,11 +14,11 @@ package io.github.rowena151.endoverhaul.anim.life;
  * @param alive       false while dying: the layer fades out so death clips play as made
  * @param hurt        true for the few ticks after a hit (breathing quickens, twitches)
  * @param onGround    whether it stands on something
- * @param mood        {@link #PLAIN}, {@link #DOZING} (eyes shut, head down, slow deep breath) or {@link #ALERT} (head up, quick)
+ * @param mood        {@link #PLAIN}, {@link #DOZING} (eyes shut, head down, slow deep breath) , {@link #ALERT} (head up, quick) or {@link #COWERING} (its clip holds the head: no looking about)
  */
 public record LifeInput(float time, int seed, float bodyYaw, float forward, float side, float vertical, float headYaw, float headPitch,
         boolean alive, boolean hurt, boolean onGround, byte mood) {
-    public static final byte PLAIN = 0, DOZING = 1, ALERT = 2;
+    public static final byte PLAIN = 0, DOZING = 1, ALERT = 2, COWERING = 3;
 
     public LifeInput(float time, int seed, float bodyYaw, float forward, float side, float vertical, float headYaw, float headPitch,
             boolean alive, boolean hurt, boolean onGround) {

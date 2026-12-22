@@ -9,6 +9,7 @@
         { "name": "HazeColor", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
         { "name": "Haze", "type": "float", "count": 2, "values": [ 0.85, 0.5 ] },
         { "name": "Darken", "type": "float", "count": 1, "values": [ 0.35 ] },
-        { "name": "Grain", "type": "float", "count": 1, "values": [ 0.55 ] }
+        { "name": "Grain", "type": "float", "count": 1, "values": [ 0.55 ] },
+        { "name": "Glow", "type": "float", "count": 2, "values": [ 0.0, 0.9 ] }
     ]
 }

@@ -47,10 +47,10 @@ public final class SeamCaches {
     /** The block-entity tag (in its NeoForge persistent data) that marks a pot as a world-gen seam cache. */
     public static final String TAG = "endoverhaul:seam_cache";
 
-    /** Natural cave stone a cache may be cut into: a full solid block with no block entity, not bedrock. */
+    /** Natural cave stone a cache may be cut into: a full solid block with no block entity, not bedrock or a set piece. */
     public static boolean stone(LevelReader level, BlockPos pos) {
         var s = level.getBlockState(pos);
-        return s.isSolidRender(level, pos) && !s.hasBlockEntity() && !s.is(Blocks.BEDROCK) && s.getDestroySpeed(level, pos) >= 0;
+        return s.isSolidRender(level, pos) && !s.hasBlockEntity() && !s.is(Blocks.BEDROCK) && !s.is(net.minecraft.tags.BlockTags.WITHER_IMMUNE);
     }
 
     /** Whether {@code pos} can hold a sealed pot: cave stone with solid stone on every side but the mark's. */

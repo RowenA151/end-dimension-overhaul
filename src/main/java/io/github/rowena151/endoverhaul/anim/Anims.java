@@ -184,6 +184,13 @@ public final class Anims {
         return c;
     }
 
+    /** Whether a {@link #moods} controller is playing "cower". */
+    public static boolean cowering(software.bernie.geckolib.animation.AnimatableManager<?> m) {
+        var c = m.getAnimationControllers().get(MOOD);
+        var now = c == null || !c.isPlayingTriggeredAnimation() ? null : c.getCurrentAnimation();
+        return now != null && now.animation().name().endsWith(".cower");
+    }
+
     /** A controller that plays nothing until one of {@code anims} is triggered, then plays it once over the base pose. */
     public static <T extends GeoAnimatable> AnimationController<T> actions(T owner, String model, String... anims) {
         AnimationController<T> c = new AnimationController<>(owner, ACTION, 3, state -> PlayState.STOP);

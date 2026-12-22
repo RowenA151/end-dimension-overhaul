@@ -41,7 +41,7 @@ public class EndRespawnAnchorBlock extends TooltipBlock {
     /** First Liquid poured in toward the next charge (the low-efficiency fuel). */
     public static final IntegerProperty MOTES = IntegerProperty.create("motes", 0, 3);
     /**
-     * A Waypost's anchor (Ribbons landmark, Dec 21): the tower keeps it, so it cannot be broken outside creative or blown
+     * A Waypost's anchor (Ribbons landmark, Dec 21): the tower keeps it, so it drops nothing when mined and can't be blown
      * up ({@code waypost.anchorFixed}). Only world gen sets it; a placed anchor never has it.
      */
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty FIXED =
@@ -62,10 +62,10 @@ public class EndRespawnAnchorBlock extends TooltipBlock {
         return s.getBlock() instanceof EndRespawnAnchorBlock && s.getValue(FIXED) && io.github.rowena151.endoverhaul.config.WaypostConfig.anchorFixed();
     }
 
+    /** The kept anchor breaks like any other, but is not anyone's to take: it drops nothing. */
     @Override
-    protected float getDestroyProgress(BlockState state, Player player, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
-        if (fixed(state) && !player.getAbilities().instabuild) return 0.0F;
-        return super.getDestroyProgress(state, player, level, pos);
+    protected java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder params) {
+        return fixed(state) ? java.util.List.of() : super.getDrops(state, params);
     }
 
     @Override

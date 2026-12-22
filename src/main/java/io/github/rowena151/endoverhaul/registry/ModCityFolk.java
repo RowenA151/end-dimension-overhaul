@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.stilled.Stilled;
 import io.github.rowena151.endoverhaul.stilled.StilledEvents;
 import io.github.rowena151.endoverhaul.wick.Wick;
 import io.github.rowena151.endoverhaul.wick.WickGlowBlock;
+import io.github.rowena151.endoverhaul.yoked.Yoked;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -18,7 +19,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Those the dragons keep in the End Cities (docs/12): the Stilled and the Wick. */
+/** Those the dragons keep in the End Cities (docs/12): the Stilled, the Wick and the Yoked. */
 public final class ModCityFolk {
     private ModCityFolk() {}
 
@@ -37,6 +38,12 @@ public final class ModCityFolk {
             () -> EntityType.Builder.of(Wick::new, MobCategory.MISC).sized(0.6F, 1.95F).eyeHeight(1.7F).clientTrackingRange(8).build("wick"));
     public static final DeferredItem<DeferredSpawnEggItem> WICK_SPAWN_EGG = ITEMS.register("wick_spawn_egg",
             () -> egg(WICK, 0x2C2635, 0xF6E4FF, "tooltip.endoverhaul.wick_spawn_egg"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<Yoked>> YOKED = ENTITIES.register("yoked",
+            () -> EntityType.Builder.of(Yoked::new, MobCategory.MISC).sized(1.7F, 2.1F).eyeHeight(1.4F).clientTrackingRange(8).build("yoked"));
+    public static final DeferredItem<DeferredSpawnEggItem> YOKED_SPAWN_EGG = ITEMS.register("yoked_spawn_egg",
+            () -> egg(YOKED, 0x1E1A28, 0xC4BCA0, "tooltip.endoverhaul.yoked_spawn_egg"));
+
     /** The light a Wick stands in; it has no item. */
     public static final DeferredBlock<WickGlowBlock> WICK_GLOW = BLOCKS.register("wick_glow", () -> new WickGlowBlock(BlockBehaviour.Properties.of().replaceable()
             .sound(ModSounds.MOTE_LIGHT).strength(-1.0F, 3600000.8F).noLootTable().noOcclusion().noCollission().pushReaction(PushReaction.DESTROY).lightLevel(s -> s.getValue(WickGlowBlock.LEVEL))));
@@ -58,8 +65,9 @@ public final class ModCityFolk {
         bus.addListener((EntityAttributeCreationEvent e) -> {
             e.put(STILLED.get(), Stilled.createAttributes().build());
             e.put(WICK.get(), Wick.createAttributes().build());
+            e.put(YOKED.get(), Yoked.createAttributes().build());
         });
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Wick::guardLead);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.city.CityKin::guardLead);
         StilledEvents.register();
     }
 }

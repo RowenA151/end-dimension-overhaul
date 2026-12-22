@@ -2,7 +2,7 @@
 
 _Part of the [End Dimension Overhaul design](../README.md). Source: consolidated design doc v2, 2026-10-01._
 
-The End has three biospheres, oldest to newest, that push against each other, and the boundaries are readable. Sphere 1, the Origin: the First, who predate everything, whose biology is dimensional and whose residue is sculk. Sphere 2, the Corruption: things that arrived and were warped, or grew from the void directly; Endermen are corrupted First, Endermites are scavengers, shulkers evolved once space had a reliable inside. Sphere 3, the Dragon Domain: dragons stabilised reality in their territories and an ecology grew for that stability, which degrades without it. Sphere 1 retreats from Sphere 3, Sphere 2 lives in both, and when a domain clears Sphere 3 collapses, Sphere 2 fills in, and over days Sphere 1 approaches the former boundary.
+The End has three biospheres, oldest to newest, that push against each other, and the boundaries are readable. Sphere 1, the Origin: the First, who predate everything, whose biology is dimensional and whose residue is sculk. Sphere 2, the Corruption: things that arrived and were warped, or grew from the void directly; Endermen are corrupted First, Endermites are scavengers, shulkers evolved once space had a reliable inside. Sphere 3, the Dragon Domain: dragons stabilised reality in their territories and the life that came down with them settled in that stability, and degrades without it. How it got here, the dragons' whole dimension merging into the End from above, is in [13-lore](13-lore.md). Sphere 1 retreats from Sphere 3, Sphere 2 lives in both, and when a domain clears Sphere 3 collapses, Sphere 2 fills in, and over days Sphere 1 approaches the former boundary.
 
 The ethereal rule: no ambient End creature persists. Density is computed from the registry at spawn time (domain age, active state, distance to the dragon's routes), creatures fade in when observed and out when not, and nothing is saved. This sidesteps the loaded-chunk problem that would otherwise make density-as-age meaningless, and it suits the tone. The exceptions are what players deliberately keep: leashed Grazers, tamed Drifters, tamed Vaulters, leashed or fed Puffwisps, Brewers, the First, and Chorus Crawlers living in a crafted hive.
 
@@ -10,13 +10,17 @@ Creatures are aware of each other (2026-12-22, `alive/`, config `mobLife`). Whic
 
 - **Hearing.** A block broken, a door, a landing or a blast (game event tag `startling`) turns the heads of every creature in range, the near ones first. Sneaking is silent.
 - **Alarm.** Hurt one of a herd, or let a hunter turn on it, and the rest bolt in a wave outward from it.
-- **Dread.** A dragon passing over (entity tag `overhead_terror`) stills small life: it watches, a Scutter curls up, a Shardmole digs in. A few minutes must pass before the next one does, so a herd under a nest still lives.
+- **Dread.** A dragon passing over (entity tag `overhead_terror`) stills small life: it watches, a Scutter curls up, a Shardmole digs in, a Void Drifter lies still and folds itself up. A few minutes must pass before the next one does, so a herd under a nest still lives.
 - **Sleep.** Left in peace they lie down near each other and sleep; in a herd of three or more one stays awake. Noise, or a player who is not sneaking, wakes them.
-- **Company.** Herds follow the one that leads, call and answer, and greet face to face; wild groups now have young, which chase each other. Vaulters, Brewers, Puffwisps and Chorus Crawlers come to look at a player who stands still, and shy from a sudden move.
+- **Company.** Herds follow the one that leads, call and answer, and greet face to face; wild groups now have young, which chase each other. Shellless Shulkers greet and sleep too. Vaulters, Brewers, Puffwisps and Chorus Crawlers come to look at a player who stands still, and shy from a sudden move.
+- **Stared down** (2026-12-22, as its video shows). A Seam Crawler holds dead still while the player it stalks looks its way. After about three seconds its nerve
+  breaks and it comes on for a while, watched or not; within three blocks a look never holds it (`crawlerCombat.seam.gaze*`). Chime and Chainbound Crawlers don't mind being watched.
+- **Crawlers.** Seam Crawlers with nobody near greet and chase each other, grown ones too. They sleep only while one of them keeps watch, and Chime Crawlers only at a Chime Nest. A sleeper sees nobody, so a sneaking player can pass it; a noise, a blow or the watch wakes it. Chorus Crawler nymphs play.
 - **Hunting.** A Seam Crawler with no player about stalks Scutters and Shardmoles (entity tag `crawler_prey`), then is fed for five minutes.
-- **Light.** Chorus Moths come to a light held in the hand and circle it.
+- **Light.** Chorus Moths come to a light held in the hand and circle it. A moth that settles on a flower or an End Rod with nobody about may sleep there (`mothDozeChance` 0.35, likelier beside one that sleeps), one to a perch; a noise or somebody coming sends it up.
+- **Brewers.** As one swells the others look on; when it bursts out as an Ingestor those within `duckRange` 10 duck for `duckTicks` 32, then look up at it. When it has shrunk again the nearest comes to greet it. Hurt one and the rest look round, as any creature does that keeps no herd.
 
-- **On the tears.** Void Drifters swim as a pod the way the one they go by is going, a ridden one before all. When one leaps clear of the tears the rest follow it up, and under a passing Lith they do it often. Hurt one and the pod makes off. Tear Frogs answer each other's croaks; they hush, and the wild ones dive in, when somebody walks up without sneaking.
+- **On the tears.** Void Drifters swim as a pod the way the one they go by is going, a ridden one before all. When one leaps clear of the tears the rest follow it up, and under a passing Lith they do it often. Hurt one and the pod makes off. Two draw up head to head and greet; two small ones play, by turns, then swing round and leap one after the other. Tear Frogs answer each other's croaks; they hush, and the wild ones dive in, when somebody walks up without sneaking.
 - **In the air.** Every Onlooker in range turns to a noise, and looks a long while at the place where a great creature died (entity tag `watched_over`). Void Motes are flung about by a runner, and hang over sleepers.
 
 Different kinds that meet do something together (Rowen 2026-12-22; `alive/Encounters`, one row a pair). **The rarer the meeting, the more unusual what comes of it, and the likelier it is to happen**, so whoever comes on such a pair sees it. Nobody is hurt and nothing is gained.
@@ -52,6 +56,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | The Custodian | 2 (in Sphere 3 cities) | A First the city finished corrupting; guards the top vault; slow while watched, blinks when not | Built (2026-12-19) |
 | The Stilled | 2 (in Sphere 3 cities) | An Enderman held so long it came to rest; chained in the cities to keep their walls; leaves you alone unless struck; free when its dragon dies, and can be led | Built (2026-12-22) |
 | The Wick | 2 (in Sphere 3 cities) | A small Enderman-kin hollowed out to hold a light, caged in the cities as a lamp; open it and it walks ahead of you, lights your way and stops you at drops; never fights | Built (2026-12-22) |
+| The Yoked | 2 (at Sphere 3 cities) | Huge Enderman-kin on all fours that hauls purpur, chained at a city's foot; break its irons with a pickaxe and it follows you, carries 27 stacks and unloads into chests; never fights | Built (2026-12-22) |
 | The Onlooker | 1 | Drifting eye, common in the Wastes; an XP bank with one shared sight, covers a death, warns of threats | Built (2026-12-19) |
 | Aberrant Enderman | 2 | A converted First; hunts on sight with a telegraphed blink-strike and a Darkness shriek; hunted by its kin | Core |
 | Endermite | 2 | Drawn to portal use; 2–5% Eye of Ender drop closes the pearl loop; a player kill gives an Ender Pearl 20% of the time | Core |
@@ -64,7 +69,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Threshold Keeper | Overworld | Satellite miniboss construct; drops the Threshold Key | Core |
 | Chain Post | Feature | The grounding object; breakable; replanted by the dragon | Core |
 | Dimensional Tear | Feature | Vertical slash; a First well within \~2,000 blocks; framing it does nothing (tear pockets cut 2026-12-19) | Core |
-| Well Heart | Feature | Refills the well over a day; unmineable; retaliates | Committed |
+| Well Heart | Feature | Refills the well over a day; drops nothing if mined; retaliates | Committed |
 | Domain Coral | Flora | Bioluminescent domain health indicator; bleaches on clearance | Committed |
 | Stabilised Chorus | Flora | Directed teleport fruit; Anchoring ingredient; not heritable | Committed |
 | Pinstone | Block | Veins of 3-9 in the End caves, thickest under domain islands; iron pickaxe, drops itself; nothing teleports within 6 blocks of it (`pinstone.radius`), in or out; redstone turns it off; no ore, no ingot | Built (2026-12-18) |
@@ -72,12 +77,19 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 
 Rowen's reworked maybes of 2026-12-15 are all built now: the Vaulter on 2026-12-16; Pinstone, the Peeled's First and the Elder Wyrm on 2026-12-18; the Custodian and the Onlooker on 2026-12-19. Their full designs are in [The maybes, reworked](19-maybes-reworked.md).
 
-Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Froglight (built 2026-12-19, see Small life below); a large Drifter is ridden like a horse and seats two (two players, or a player and a creature); it sprints, its charged breach rises about 125 blocks, from the low sea up over the islands, tearing the hanging vines in its way, every fall is a small elytra-like glide steered by the rider's look, and on blocks it creeps very slowly, like a boat on land (Rowen, 2026-12-22), and Chorus Fruit on a Stick urges it on like a strider; Brewers lead-link like llamas; tamed cats suppress Wyrm-shadows. (An Echo Shard making a Warden hesitate was cut on 2026-12-19: never built.) The Void Shard is cut along with its prismarine conversion: Drifters drop only fillets, and nothing in the End needs another loose material. Large amethyst-cored chorus trees are seeded by worldgen in Chorus Groves and harvest like a geode.
+Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Froglight (built 2026-12-19, see Small life below); a large Drifter is ridden like a horse and seats two (two players, or a player and a creature); it sprints, its charged breach rises about 125 blocks, from the low sea up over the islands, tearing the hanging vines in its way, every fall is a small elytra-like glide steered by the rider's look, and on blocks it creeps very slowly, like a boat on land (Rowen, 2026-12-22; its dives, swimming and looks are under "Riding the Void Drifter" below), and Chorus Fruit on a Stick urges it on like a strider; Brewers lead-link like llamas; tamed cats suppress Wyrm-shadows. (An Echo Shard making a Warden hesitate was cut on 2026-12-19: never built.) The Void Shard is cut along with its prismarine conversion: Drifters drop only fillets, and nothing in the End needs another loose material. Large amethyst-cored chorus trees are seeded by worldgen in Chorus Groves and harvest like a geode.
 
 ## Built (2026-12-17, feature audit B: drops and the End Furnace)
 
 - Void Drifter: drops a Drifter Fillet (raw cod's food), one from a small Drifter and one or two from a large one, plus Looting, cooked if it died burning. Fillets cook in a furnace, smoker or campfire into a Cooked Drifter Fillet (cooked salmon's food); both are `c:foods` (raw and cooked fish). They are left out of vanilla's cat and ocelot food tags for now.
 - Moths in a Lantern Hollow (2026-12-22, `under/RoostLife`, config `under.lanternHollow`): while a player is within `mothCompanyRange` 64 the roosts keep `mothsOutAlive` 18 moths fluttering in the dome day and night (`mothsOutQuiet` 5 in a quiet one), each out for `mothStayTicks` 2400 to twice that. By day a roost makes up for a lost moth about every `roostRestockTicks` 600: up to 3 where `Domains.life` is at least `alivePotential` or a chorus flower stands below it, one moth in `quietRoostShare` of the roosts elsewhere. Under a roof a moth flutters up to `mothCaveHeight` 12 over the floor. Crawler Sacs sit in the walls: `quietSacs` 5, `aliveSacs` 2.
+- Moth Roosts and Crawler Sacs work like beehives (Rowen 2026-12-22, `nest/Nests`). What is inside shows on the block: a shadow on the
+  roost's paper for each moth, Moth Dust caking it up to 5; an egg or a torn husk on the sac (3 eggs, ripe ones with a lit slit). Their items
+  and Jade say the counts, a comparator reads them.
+  - Shears (a dispenser's too) on a full one: 3 Moth Dust, or `seamCrawler.sacShearMin`-`sacShearMax` 2-4 String. Not calmed, the roost's dust
+    is lost and its moths scatter for `roostScatterTicks`; the sac's eggs hatch at whoever cut it. Eggs grow back (`sacRegrowChance`).
+  - Smoke of a campfire within 5 blocks below calms both (a bright light does too): no hatching, and a roost keeps its moths in at night.
+  - Fire beside one drives the moths out, or burning hatchlings (`sacBurnTicks`), and it burns away. A burning arrow lights it.
 - Amethyst in the End (vanilla's block, buds and cluster) has a slow full-bright lilac glow on its facets (`client/AmethystGlow`): looks only, no light.
 - Chorus Moth: drops Moth Dust now and then (0-1, plus Looting). Moth Dust is a bone meal for chorus only: a chorus flower of any type grows one step (vanilla and Unstable flowers as a random tick grows them, the moth's own step; a Stabilised flower one step of its shape, or a picked bud ripens), and Breath Moss and Grove Sprouts take it as they take bone meal. On anything else it does nothing and is kept.
 - Endermite: a player kill drops an Ender Pearl at `endermites.pearlChance` (0.2; global loot modifier `endoverhaul:endermite_pearl`), on top of the rare Eye of Ender.
@@ -90,6 +102,10 @@ Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Frogli
 - Tear Frog and Chorus Crawler (T11): the frog is remodelled with glowing sacs and eats Endermites (experience only). Crawlers walk and climb, phasing only over gaps or when fleeing; they chew a chorus block for six seconds and weave the lowest block of their hive's plant into Stabilised Chorus over twenty seconds. Only Crawlers of a crafted hive stabilise; wild nests, now also in pith-tree trunks, only speed growth.
 - Vaulter (T12): the Looper. Hold jump to arch and charge (spine nubs light), a full charge leaps five jumps high and glides about 20 blocks; no fall damage. Drops Husk Segments (four make a Chorus Bale).
 - Every other creature (T13a) has idle variations and active states; wild Brewers turn up in the Grove.
+- Riding the Void Drifter (Rowen, 2026-12-22: "more control with a saddle", "more controls on diving", "swim normally while in the water as if aquatic"):
+  - In the air: look down to dive; sprint while looking down folds the fins for a plunge (level, sprint does nothing: a rider who sprinted up to the leap still holds it) (`drifterTuckSpeed` 1.7 times a dive's speed); looking up after either spends the extra speed on a swoop back up (`drifterSwoop`, never the whole height); back spreads the fins and brakes (`drifterGlideBrake`). A Chorus Saddle makes it answer 1.7 times closer (`mounts.saddleControlMultiplier`): turning, sideways, backing and braking.
+  - In water it swims any way its rider looks, floats when let go at the top and hangs still when let go deeper. Its riders keep their breath (`drifterKeepsBreath`), it never drowns, and a wild one wanders up and down. A charged jump from the top is the great leap; deep down it is one strong stroke (`drifterWaterSurge`). On the Void Tears it still floats: under them is the way home.
+  - Looks (`look.drifter`, all client side): two thin trails off the fins and a few sparks in a glide, a small flare of the fins as it starts to glide and now and then after, a pulse of light, a ring of sparks and crumbs when it is fed. In third person the camera follows an upward look only part way (`riding.drifterCameraRise`), so its body does not hide the rider.
 - Mounts (T17): the Chorus Saddle (optional by default) makes a Drifter or Vaulter handle better; the Tether Lead holds across blinks and pulls Drifters and Grazers after you; a Brewer's Cage carries a Brewer and lets you use it through the bars.
 - Riding (2026-12-22, config `riding`): a rider learns each control on the action bar, one line at a time and with their own keys' names, until they have done it once; then never again (`mount/RidingLessons`, kept with the player through death). A line also says why a mount is not answering (a wild Elder Wyrm, thin breath). No GUI; the guide book's Riding chapter holds it all. The third-person camera eases back to fit the creature, the view widens a little with speed, wind rises in the air, and a Vaulter's charge fills the jump bar. A ridden Vaulter's glide follows its rider's look (`vaulterGlideSteer`). Check it with `scripts/tour.sh mounts` and `ride` (real keys).
 - Puffwisp (T20): Claude's balloon mob. Floating for everything round it and Floating II for whoever holds its lead; a pulse lifts small creatures; breeds on Breath Gel.
@@ -164,6 +180,19 @@ The Wick (Rowen picked it from three ideas, 2026-12-22: small, gentle, "a kept l
 - Use it again and it sits down as a lamp until you come back. Left more than `blinkRange` (18) behind, it blinks to you. While you are out of its world it waits about where it last saw you, and nobody else's lead takes it.
 - It never fights. Near a monster on the hunt it folds up over its light. Your own swings don't hurt it, and you walk through it.
 - Numbers: STARTUP section `wick` (`config/WickConfig`). Model and clips: `scripts/models/wick.py`, `wick_anims.py`. Tests: `WickGameTests`. Film: `scripts/film.sh wick wick-walk`.
+
+The Yoked (Rowen picked it from the same three, 2026-12-22: "a beast of burden: carries your goods"):
+
+- Where: on level ground outside a city's lowest room, one at most (`yoked.cityChance`, 0.75; a Decaying City's is already free, `decayedCityChance`, 0.35). Chained, it paces within 5 blocks under its load.
+- Lore: its people hauled the cities up from below until they went down on all fours. The bone of its shoulders has grown into the yoke; that it cannot put down. The muzzle and shackles are only iron.
+- Three strokes of a pickaxe (`strikes`) break the irons, or its dragon's death does. The purpur slides off its back (`loadDrops`, 16 blocks) and it is yours.
+- It follows a few blocks behind. Use it with something in your hand and it takes the stack; crouch with an empty hand and it gives one back. No screen: the sacks on its back, one to three, and Jade show how full it is.
+- It picks up dropped things of a kind it already carries (`gatherRange`).
+- Use it with an empty hand and it kneels. Within `unloadRange` (2) of a chest, barrel or shulker box (block tag `yoked_unloads_into`) it puts its load away, a stack at a time.
+- It never fights. Struck, it draws itself in under its load for four seconds, and blows do about a third (`hunkerDamage`).
+- Left more than `blinkRange` (24) behind, or falling out of the world, it blinks to you. Killed, it drops all it carries.
+- What it shares with the Wick (freeing, a friend, blinking, waiting for one who is gone) is `city/CityKin`.
+- Numbers: STARTUP section `yoked` (`config/YokedConfig`). Model and clips: `scripts/models/yoked.py`, `yoked_anims.py`. Tests: `YokedGameTests`. Films: `scripts/film.sh yoked yoked-freed yoked-pack`.
 
 ## Fights you can read (2026-12-22)
 

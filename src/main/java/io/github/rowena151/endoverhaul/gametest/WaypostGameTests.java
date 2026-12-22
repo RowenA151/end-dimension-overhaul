@@ -128,7 +128,7 @@ public class WaypostGameTests {
         h.succeed();
     }
 
-    /** The Waypost's anchor can't be broken in survival, blown up or pushed; a placed one can, and both take a charge. */
+    /** The Waypost's anchor drops nothing when mined and can't be blown up or pushed; a placed one can, and both take a charge. */
     @GameTest(template = "empty5", timeoutTicks = 20)
     public static void theWaypostAnchorIsKept(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -139,7 +139,10 @@ public class WaypostGameTests {
         var p = h.makeMockServerPlayerInLevel();
         p.getAbilities().instabuild = false;
         h.assertTrue(WaypostConfig.anchorFixed(), "waypost.anchorFixed is off");
-        h.assertTrue(level.getBlockState(fixedAt).getDestroyProgress(p, level, fixedAt) == 0.0F, "a survival player can break the Waypost's anchor");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_PICKAXE));
+        h.assertTrue(level.getBlockState(fixedAt).getDestroyProgress(p, level, fixedAt) > 0.0F, "the Waypost's anchor can't be broken");
+        h.assertTrue(net.minecraft.world.level.block.Block.getDrops(level.getBlockState(fixedAt), level, fixedAt, null, p, p.getMainHandItem()).isEmpty(), "the Waypost's anchor drops something");
+        h.assertTrue(!net.minecraft.world.level.block.Block.getDrops(level.getBlockState(placedAt), level, placedAt, null, p, p.getMainHandItem()).isEmpty(), "a placed anchor drops nothing");
         h.assertTrue(level.getBlockState(placedAt).getDestroyProgress(p, level, placedAt) > 0.0F, "a placed anchor can't be broken");
         h.assertTrue(level.getBlockState(fixedAt).getExplosionResistance(level, fixedAt, null) >= 1_000_000F, "the Waypost's anchor can be blown up");
         h.assertTrue(level.getBlockState(fixedAt).getPistonPushReaction() == net.minecraft.world.level.material.PushReaction.BLOCK, "a piston can push the Waypost's anchor");
