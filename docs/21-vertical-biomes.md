@@ -160,6 +160,29 @@ the deep, in stretches about `scale` 190 across.
   player down there.
 - Tests: `DeepLayerGameTests.theHushedShoalsTakeTheirOwnColumns`, smoke `Deep: Hushed Shoals`, tour `hush`.
 
+## The Bone Shoals (2026-12-22, Rowen: "maybe 1 more deep biome ... good distinct and feature filled")
+A fourth deep biome, `bone_shoals`: where a great dragon fell through the deep layer and struck. It is a whale fall: something vast came
+down, and the deep has been living off it since. The design is Claude's (Rowen left it open). Config `deepLayer.boneShoals`.
+
+- **Where.** One at most in each 640-block cell (`cell`, `chance` 0.9), over open void only (no surface island above, no breach near). The deep
+  layer's shoals and the Hanging Waters keep off it. Shape: `terrain/Dragonfall` (pure), density step `endoverhaul:dragonfall`.
+- **The ground** is one shelf of Void Slate shattered into tilted plates, with cracks to the void between them, a trough where the body struck
+  and the ground thrown up on both sides of it; the plates at the edge have partly fallen away. Pale End Stone dust and lumps lie on it in
+  patches; they settle after every other feature (`dragonfall_dust`), and `EyrieGen.clear` keeps the surface's plants off, so nothing of the islands grows there.
+- **The skeleton** (`terrain/DragonBones`, pure) is about 185 blocks from horns to tail, one of a kind each time: walk up the
+  tail, through the ribs like a nave, along the neck into the skull. One wing's fingers bridge the cracks; the other is broken. Some ribs are
+  snapped. In the brain case stands a chest (`chests/dragonfall`: Dragon Marrow, wing membrane, now and then a Dragon Scale).
+- **The breath still in it** (`boneshoals/BoneBreath`). While someone is there, every `breathTicks` 3600 a pale star-gold light runs through the Marrow
+  Bones from the tail to the skull in `travelTicks` 260, creaking as it goes. The eyes light; the jaws draw air in and breathe out, `blowReach` 18
+  blocks, and push whoever stands before them. A little of the marrow swells full (`fullMost` 10). The time comes from the game's clock and the seed, so nothing is saved.
+- **Dragon Marrow** (`boneshoals/DragonMarrow`), scooped by hand out of full Marrow Bone: fed to a beast of your own it heals 20 and adds 4 health for good, five
+  times. Pets with an owner, tamed horses and `#endoverhaul:takes_dragon_marrow` (Void Drifter, Yoked, Wick, young dragon) take it. A Marrow Bone taken
+  home with Silk Touch is filled again by a bottle of Dragon's Breath.
+- **Bone Plumes** (`boneshoals/BonePlumeBlock`): tube worms with cyan crowns in colonies on the bones. They draw in when a player comes within 4.5 blocks (1.4
+  sneaking) or something brushes them; a comparator reads 15 out, 0 in, so one is a hidden proximity sensor. Picked while out; drawn in, only by shears.
+- **Its look**: a pale grey haze of bone dust in place of the deep's teal (`fogColor`), white flecks sinking. Sounds and music: docs/16.
+- Tests: `DragonfallTest`, `BoneShoalsGameTests`, smoke `Deep: Bone Shoals`, tour `bones`. Textures: `scripts/bone-shoals-textures.py`.
+
 ## The Hanging Waters (2026-12-22, Rowen: "levitating water that sticks to the bottom of a lot of these islands ... lanes of water are connected to each other. And beneath that is the void")
 Rowen picked "4 or 5" of five mock-ups (lakes and lanes, or two levels with falls): this is 4, with 5 in places. Biome
 `hanging_waters`, every column with water in it. Shape: `terrain/HangingWaters` (pure), config `deepLayer.hangingWaters`; the world

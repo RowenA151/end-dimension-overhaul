@@ -284,6 +284,17 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_WATERS_ADDITIONS = reg("ambient.waters.additions");
     public static final DeferredHolder<SoundEvent, SoundEvent> TEARSPOUT_RUSH = reg("block.tearspout.rush");
     public static final DeferredHolder<SoundEvent, SoundEvent> TEARSPOUT_CATCH = reg("block.tearspout.catch");
+    // the Bone Shoals (scripts/deep-sounds.py)
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_BONES_LOOP = reg("ambient.bones.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_BONES_ADDITIONS = reg("ambient.bones.additions");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BONE_CREAK = reg("ambient.bones.creak");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BONE_INHALE = reg("ambient.bones.inhale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BONE_BREATH = reg("ambient.bones.breath");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BONE_PLUME_SHUT = reg("block.bone_plume.shut");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BONE_PLUME_OPEN = reg("block.bone_plume.open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MARROW_SCOOP = reg("block.marrow_bone.scoop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MARROW_FILL = reg("block.marrow_bone.fill");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MARROW_FED = reg("item.dragon_marrow.fed");
     public static final DeferredHolder<SoundEvent, SoundEvent> HANGING_WATERS_POUR = reg("block.hanging_waters.pour");
 
     // 2026-12-22: a bed and far-off sounds for every biome that had none of its own (scripts/world-sounds.py).
@@ -568,6 +579,8 @@ public final class ModSounds {
 
     // T19: the new blocks' sound types.
     public static final SoundType VOID_SLATE = blockSet("void_slate");
+    public static final SoundType MARROW_BONE = blockSet("marrow_bone");
+    public static final SoundType BONE_PLUME = blockSet("bone_plume");
     public static final SoundType POLISHED_VOID_SLATE = blockSet("polished_void_slate");
     public static final SoundType VOID_SLATE_BRICKS = blockSet("void_slate_bricks");
     public static final SoundType VOID_SLATE_TILES = blockSet("void_slate_tiles");

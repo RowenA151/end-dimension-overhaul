@@ -748,6 +748,21 @@
           "picture": "hushed_shoals"
         },
         {
+          "page": "bone_shoals",
+          "icon": "endoverhaul:marrow_bone",
+          "title": "guide.endoverhaul.title.bone_shoals",
+          "picture": "bone_shoals"
+        },
+        {
+          "page": "marrow_bone"
+        },
+        {
+          "page": "dragon_marrow"
+        },
+        {
+          "page": "bone_plume"
+        },
+        {
           "page": "abyss_moss"
         },
         {

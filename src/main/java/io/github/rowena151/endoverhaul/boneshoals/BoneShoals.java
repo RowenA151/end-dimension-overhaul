@@ -1,0 +1,154 @@
+package io.github.rowena151.endoverhaul.boneshoals;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.BoneShoalsConfig;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.registry.ModBoneShoals;
+import io.github.rowena151.endoverhaul.registry.ModGround;
+import io.github.rowena151.endoverhaul.terrain.DragonBones;
+import io.github.rowena151.endoverhaul.terrain.Dragonfall;
+import io.github.rowena151.endoverhaul.terrain.MossPatches;
+import io.github.rowena151.endoverhaul.worldgen.DragonfallSource;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.minecraft.world.level.storage.loot.LootTable;
+
+/**
+ * Dresses the Bone Shoals (docs/21), one chunk at a time: pale End Stone dust and lumps on the shattered slate, the dragon's skeleton across it,
+ * Bone Plumes on the bones and the find in its brain case. Everything comes from the fall's own maths and the chunk's own blocks, so
+ * it writes only its own chunk and never hangs on the order chunks are made in. Thread safe.
+ */
+public final class BoneShoals {
+    private BoneShoals() {}
+
+    static final ResourceKey<LootTable> LOOT = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("chests/dragonfall"));
+
+    private record Noise(MossPatches dust, MossPatches plumes) {}
+
+    private static final ConcurrentHashMap<Long, Noise> NOISE = new ConcurrentHashMap<>();
+
+    private static Noise noise(long seed) {
+        if (NOISE.size() > 8) NOISE.clear();
+        return NOISE.computeIfAbsent(seed, k -> new Noise(new MossPatches(k ^ 0xD057L, BoneShoalsConfig.dustCover(), 11), new MossPatches(k ^ 0x9107EL, BoneShoalsConfig.plumeCover(), 7)));
+    }
+
+    /** The block a bone of the skeleton is. */
+    public static BlockState block(byte what) {
+        BlockState s = ((what & DragonBones.MARROW) != 0 ? ModBoneShoals.MARROW_BONE.get() : Blocks.BONE_BLOCK).defaultBlockState();
+        return s.setValue(RotatedPillarBlock.AXIS, switch (what & 3) {
+            case DragonBones.X -> Direction.Axis.X;
+            case DragonBones.Z -> Direction.Axis.Z;
+            default -> Direction.Axis.Y;
+        });
+    }
+
+    public static boolean dress(WorldGenLevel level, ClusterLattice l, int x0, int z0, RandomSource r) {
+        Dragonfall.Site site = DragonfallSource.at(l, x0 + 8, z0 + 8, 12 + DragonBones.OVERHANG);
+        if (site == null) return false;
+        DragonBones bones = DragonfallSource.bones(l, site);
+        if (!bones.in(x0 >> 4, z0 >> 4)) return true;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int x = x0; x < x0 + 16; x++)
+            for (int z = z0; z < z0 + 16; z++)
+                for (int y = DragonBones.BOTTOM; y <= DragonBones.TOP; y++) {
+                    byte what = bones.at(x, y, z);
+                    if (what != DragonBones.NONE) level.setBlock(m.set(x, y, z), block(what), Block.UPDATE_CLIENTS);
+                }
+        find(level, bones, x0, z0, r);
+        plumes(level, bones, noise(l.seed()).plumes(), x0, z0, r);
+        return true;
+    }
+
+    /**
+     * What settled last, after every other feature: were there End Stone here any sooner, the surface's coral and chorus would take root
+     * on it.
+     */
+    public static final class Dust extends Feature<NoneFeatureConfiguration> {
+        public Dust() {
+            super(NoneFeatureConfiguration.CODEC);
+        }
+
+        @Override
+        public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
+            ClusterLattice l = EndLattice.activeOrNull();
+            int x0 = ctx.origin().getX() & ~15, z0 = ctx.origin().getZ() & ~15;
+            Dragonfall.Site site = l == null ? null : DragonfallSource.at(l, x0 + 8, z0 + 8, 12);
+            if (site == null) return false;
+            ground(ctx.level(), DragonfallSource.falls(l), site, noise(l.seed()).dust(), x0, z0, ctx.random());
+            return true;
+        }
+    }
+
+    /** Dust in patches, a loose scrap of bone here and there, and a lump of what came down with it. */
+    private static void ground(WorldGenLevel level, Dragonfall falls, Dragonfall.Site site, MossPatches dust, int x0, int z0, RandomSource r) {
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        BlockState stone = Blocks.END_STONE.defaultBlockState();
+        for (int x = x0; x < x0 + 16; x++)
+            for (int z = z0; z < z0 + 16; z++) {
+                int top = top(falls, site, x, z);
+                if (top == Integer.MIN_VALUE || !level.getBlockState(m.set(x, top, z)).is(ModGround.VOID_SLATE.get()) || !level.getBlockState(m.setY(top + 1)).isAir()) continue;
+                if (r.nextDouble() < BoneShoalsConfig.scrapChance())
+                    level.setBlock(m, Blocks.BONE_BLOCK.defaultBlockState().setValue(RotatedPillarBlock.AXIS, r.nextBoolean() ? Direction.Axis.X : Direction.Axis.Z), Block.UPDATE_CLIENTS);
+                else if (dust.mossed(x, z, 0)) level.setBlock(m.setY(top), stone, Block.UPDATE_CLIENTS);
+            }
+        if (r.nextDouble() >= BoneShoalsConfig.boulderChance()) return;
+        double rad = 1.3 + r.nextDouble() * 1.5, flat = 0.65 + r.nextDouble() * 0.3;
+        int cx = x0 + 3 + r.nextInt(10), cz = z0 + 3 + r.nextInt(10), cy = top(falls, site, cx, cz);
+        if (cy == Integer.MIN_VALUE) return;
+        for (int dx = -3; dx <= 3; dx++)
+            for (int dy = -2; dy <= 3; dy++)
+                for (int dz = -3; dz <= 3; dz++)
+                    if (dx * dx + dz * dz + dy * dy / (flat * flat) <= rad * rad + r.nextDouble() * 0.8 && level.getBlockState(m.set(cx + dx, cy + 1 + dy, cz + dz)).isAir())
+                        level.setBlock(m, stone, Block.UPDATE_CLIENTS);
+    }
+
+    /** The topmost block of the ground in column (x, z), or {@link Integer#MIN_VALUE}. */
+    private static int top(Dragonfall falls, Dragonfall.Site site, int x, int z) {
+        if (site.outside(x + 0.5, z + 0.5) > 0) return Integer.MIN_VALUE;
+        Dragonfall.Column c = DragonfallSource.column(falls, site, x, z);
+        return c.rock() ? (int) Math.ceil(c.hi) - 1 : Integer.MIN_VALUE;
+    }
+
+    /** The chest in the brain case, facing the way in. */
+    private static void find(WorldGenLevel level, DragonBones bones, int x0, int z0, RandomSource r) {
+        int[] at = bones.room();
+        if (at[0] >> 4 != x0 >> 4 || at[2] >> 4 != z0 >> 4) return;
+        BlockPos p = new BlockPos(at[0], at[1], at[2]);
+        double[] f = bones.facing();
+        if (!level.getBlockState(p).isAir()) return;
+        level.setBlock(p, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.getNearest(f[0], 0, f[1])), Block.UPDATE_CLIENTS);
+        if (level.getBlockEntity(p) instanceof ChestBlockEntity chest) chest.setLootTable(LOOT, r.nextLong());
+    }
+
+    /** Bone Plumes on the bones' open faces, in colonies: tops and sides, never underneath. */
+    private static void plumes(WorldGenLevel level, DragonBones bones, MossPatches where, int x0, int z0, RandomSource r) {
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        BlockState plume = ModBoneShoals.BONE_PLUME.get().defaultBlockState();
+        for (int x = x0; x < x0 + 16; x++)
+            for (int z = z0; z < z0 + 16; z++)
+                for (int y = DragonBones.BOTTOM; y < DragonBones.TOP; y++) {
+                    if (bones.at(x, y, z) == DragonBones.NONE || !where.mossed(x + y, z - y, 0)) continue;
+                    for (Direction d : Direction.values()) {
+                        if (d == Direction.DOWN || r.nextDouble() >= BoneShoalsConfig.plumeChance()) continue;
+                        m.set(x, y, z).move(d);
+                        if (m.getX() >> 4 != x0 >> 4 || m.getZ() >> 4 != z0 >> 4 || !level.getBlockState(m).isAir()) continue;
+                        level.setBlock(m, plume.setValue(BonePlumeBlock.FACING, d), Block.UPDATE_CLIENTS);
+                    }
+                }
+    }
+}

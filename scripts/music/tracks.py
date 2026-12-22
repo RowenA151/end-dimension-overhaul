@@ -170,7 +170,30 @@ def hanging_water():
 
 # ------------------------------------------------------------------------------------------------ the Hushed Shoals
 
-@track('deep_hushed', 0, 'Under the Hush', hushed=4, deep=3, heart_cave=1, obsidian=1)
+@track('bones_still_breathing', 2, 'Still Breathing', bones=6, deep=1, withered=1)
+def still_breathing():
+    # A great chest that fills and empties: low strings and horn swell for eleven seconds and let go, and in each breath's gap a
+    # few dry piano and kalimba notes run up the spine, tail to skull. B minor, and D for a while in the middle.
+    s = Song(184, 131)
+    breaths = [('b1', 'f#2', 'd3', 'b3'), ('g1', 'd2', 'b2', 'f#3'), ('a1', 'e2', 'c#3', 'a3'), ('b1', 'f#2', 'd3', 'c#4'), ('d2', 'a2', 'f#3', 'd4'), ('g1', 'd2', 'b2', 'a3'), ('e2', 'b2', 'g3', 'd4'), ('f#1', 'c#2', 'b2', 'f#3'), ('b1', 'f#2', 'd3', 'b3')]
+    spine = ['b2', 'd3', 'f#3', 'a3', 'b3', 'd4', 'e4', 'f#4', 'a4']
+    for i, c in enumerate(breaths):
+        t = 5 + i * 18.4
+        for j, q in enumerate(c):
+            s.play('br', (bass if n(q) < 36 else cellos if n(q) < 57 else violas)(), q, t + .25 * j, 10.5, 40, .55, (-.25, .2, -.1, .35)[j], a=4.6, r=5, shape=((0, .15), (.55, 1), (1, .2)))
+        s.play('hn', horn(), n(c[2]), t + 3.2, 5.5, 30, .22, -.35, a=2.4, r=3.5)
+        if i in (2, 4, 6): s.play('hn', mute_horn(), n(c[3]) + 7, t + 5.5, 4.5, 30, .18, .45, a=2, r=3)
+        # the light goes up the bones, a little quicker each time it is tried
+        run = spine[: 5 + i % 5]
+        for j, q in enumerate(run):
+            at = t + 11.2 + j * (.62 - .02 * i)
+            s.play('sp', (soft if j % 2 else kalimba)() if n(q) >= 59 else soft(), q, at, None, 60, .34 + .03 * j, -.6 + 1.2 * j / 9, loose=.03)
+        if i % 3 == 2: s.play('gl', glass(), n(run[-1]) + 12 if n(run[-1]) + 12 >= 70 else 74, t + 11.4 + len(run) * .6, 6, 60, .22, .5, a=.8, r=4)
+    line(s, 'fl', clarinet, [('f#4', 3.2), ('e4', 1.6), ('d4', 3.2), ('b3', 6)], 81, .3, .1, .5, 1.6, .3); line(s, 'fl', clarinet, [('a4', 3.2), ('f#4', 1.6), ('e4', 2.4), ('c#4', 2.4), ('d4', 7)], 100, .3, .1, .5, 1.6, .3)
+    s.add('air', wind(182, 90, 380, 131), 0, .5)
+    return s.mix({'br': dict(dry=.35, wet=.45, rt=7, lp=1500), 'hn': dict(dry=.15, wet=.6, rt=8, lp=1800), 'sp': dict(dry=.3, wet=.5, rt=6, lp=3400, hp=80), 'gl': HALL, 'fl': dict(dry=.15, wet=.55, rt=8, lp=2400), 'air': dict(dry=.4, wet=.1)}, -25.5, 1, 14)
+
+@track('deep_hushed', 0, 'Under the Hush', hushed=4, deep=3, heart_cave=1, obsidian=1, bones=1)
 def under_the_hush():
     # Hardly music: bowed dark, a cracked bell a long way down, one note answered minutes later. E phrygian.
     s = Song(176, 51)
@@ -456,7 +479,7 @@ def weeping():
     lay(s, 'pool', cloud(cellos, ['g2', 'd3', 'c3', 'eb3', 'g2'], 168, 90, 15, win=.6), 2, .25, 20, 25)
     return s.mix({'p': dict(dry=.2, wet=.6, rt=8, dark=3000, lp=3200, hp=90), 'v': dict(dry=.18, wet=.55, rt=7, lp=2600), 'pool': dict(dry=.35, wet=.35, lp=600)}, -25.5, 1, 14)
 
-@track('deep_no_floor', -2, 'No Floor', deep=5, hushed=1, inverted=1, waters=1)
+@track('deep_no_floor', -2, 'No Floor', deep=5, hushed=1, inverted=1, waters=1, bones=1)
 def no_floor():
     # Always going down, never arriving: each line sinks, and the next begins a little higher. G minor.
     s = Song(186, 91)
@@ -766,7 +789,7 @@ def ph_gliding():
 
 BIOMES = dict(end_wastes='wastes', obsidian_wastes='obsidian', ribbons='ribbons', duskcap_forest='duskcap', crystal_shelf='shelf', void_kelp_forest='kelp', inverted_shelf='inverted',
               first_margin='margin', chorus_grove='grove', breath_fen='fen', crystal_hollow='crystal_cave', lantern_hollow='lantern_cave', heart_hollow='heart_cave', weeping_grotto='grotto',
-              deep_breach='deep', deep_shelf='deep', hushed_shoals='hushed', hanging_waters='waters', high_roost='sky_roost', halo='sky_halo', wyrm_cradle='sky_cradle', starward_shoals='sky_shoals')
+              deep_breach='deep', deep_shelf='deep', hushed_shoals='hushed', bone_shoals='bones', hanging_waters='waters', high_roost='sky_roost', halo='sky_halo', wyrm_cradle='sky_cradle', starward_shoals='sky_shoals')
 QUIET = ['withered', 'margin', 'hushed']  # long silences between pieces
 SKY = {'roost': 'sky_roost', 'halo': 'sky_halo', 'cradle': 'sky_cradle', 'shoals': 'sky_shoals'}
 

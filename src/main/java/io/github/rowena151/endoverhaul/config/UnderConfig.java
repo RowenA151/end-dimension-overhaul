@@ -154,6 +154,7 @@ public final class UnderConfig {
         LIGHT_COLOR = b.comment("Client: the colour of that glow, as 0xRRGGBB (default 0x8FD6E2).").defineInRange("deepLightColor", 0x8FD6E2, 0, 0xFFFFFF);
         HangingWatersConfig.define(b);
         HushedConfig.define(b);
+        BoneShoalsConfig.define(b);
         b.pop();
         b.comment("The small cave biomes (plan Dec 21): chambers carved in big host islands, chosen by height as their own biome (docs/21),",
                 "each with a way in from the surface. caves.minIslandHeight decides which islands are big enough. To make them commoner or rarer, change the",

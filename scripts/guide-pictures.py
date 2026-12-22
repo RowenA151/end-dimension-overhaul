@@ -43,6 +43,7 @@ PHOTOS = {
     'upfall_cluster': ('caves/10-flipped-by-an-upfall-cluster.png', 0.50, 0.62, 0.85, 1.3),
     'deep_layer': ('deep/03-on-top-of-a-shoal.png', 0.50, 0.58, 0.95, 1.9),
     'hushed_shoals': ('deep/hush-top.png', 0.45, 0.62, 0.90, 1.6),
+    'bone_shoals': ('bones/ribs.png', 0.5, 0.5, 0.98, 1.12),
     'hanging_waters': ('deep/waters-lake.png', 0.52, 0.58, 0.95, 1.5),
     'weeping_grotto': ('caves/12-weeping-grotto.png', 0.45, 0.60, 0.90, 1.4),
     'lantern_hollow': ('caves/03-lantern-hollow-wide.png', 0.50, 0.58, 0.90, 1.25),

@@ -17,6 +17,7 @@
     "endoverhaul:deep_breach": "deep",
     "endoverhaul:deep_shelf": "deep",
     "endoverhaul:hushed_shoals": "hushed",
+    "endoverhaul:bone_shoals": "bones",
     "endoverhaul:hanging_waters": "waters",
     "endoverhaul:high_roost": "sky_roost",
     "endoverhaul:halo": "sky_halo",
@@ -32,6 +33,11 @@
     "after": {
       "after_the_fall": 1
     },
+    "bones": {
+      "bones_still_breathing": 6,
+      "deep_hushed": 1,
+      "deep_no_floor": 1
+    },
     "crystal_cave": {
       "shelf_held_in_air": 2,
       "shelf_refraction": 2,
@@ -40,6 +46,7 @@
     },
     "deep": {
       "waters_hanging": 1,
+      "bones_still_breathing": 1,
       "deep_hushed": 3,
       "alone_the_long_dark": 2,
       "obsidian_black_glass": 1,
@@ -200,6 +207,7 @@
     },
     "withered": {
       "wastes_far_shore": 2,
+      "bones_still_breathing": 1,
       "alone_no_one_here": 2,
       "alone_the_long_dark": 2,
       "withered_what_was_here": 5,
@@ -213,6 +221,7 @@
     "shelf_held_in_air": 2,
     "kelp_slow_water": -4,
     "waters_hanging": -3,
+    "bones_still_breathing": 2,
     "deep_hushed": 0,
     "sky_unchained": 2,
     "alone_no_one_here": 0,

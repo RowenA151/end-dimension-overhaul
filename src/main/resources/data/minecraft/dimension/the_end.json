@@ -56,6 +56,10 @@
           "biome": "endoverhaul:inverted_shelf"
         },
         {
+          "rule": "endoverhaul:bone_shoals",
+          "biome": "endoverhaul:bone_shoals"
+        },
+        {
           "rule": "endoverhaul:hanging_waters",
           "biome": "endoverhaul:hanging_waters"
         },

@@ -820,6 +820,14 @@
       }
     ]
   },
+  "music.end.bones_still_breathing": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/bones_still_breathing",
+        "stream": true
+      }
+    ]
+  },
   "music.end.deep_hushed": {
     "sounds": [
       {
@@ -7155,5 +7163,180 @@
       "endoverhaul:block/trial_core/crystal2",
       "endoverhaul:block/trial_core/crystal3"
     ]
+  },
+  "block.marrow_bone.break": {
+    "sounds": [
+      "endoverhaul:block/marrow_bone/break1",
+      "endoverhaul:block/marrow_bone/break2",
+      "endoverhaul:block/marrow_bone/break3",
+      "endoverhaul:block/marrow_bone/break4"
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.marrow_bone.step": {
+    "sounds": [
+      "endoverhaul:block/marrow_bone/step1",
+      "endoverhaul:block/marrow_bone/step2",
+      "endoverhaul:block/marrow_bone/step3",
+      "endoverhaul:block/marrow_bone/step4",
+      "endoverhaul:block/marrow_bone/step5"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.marrow_bone.place": {
+    "sounds": [
+      "endoverhaul:block/marrow_bone/break1",
+      "endoverhaul:block/marrow_bone/break2",
+      "endoverhaul:block/marrow_bone/break3",
+      "endoverhaul:block/marrow_bone/break4"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.marrow_bone.hit": {
+    "sounds": [
+      "endoverhaul:block/marrow_bone/step1",
+      "endoverhaul:block/marrow_bone/step2",
+      "endoverhaul:block/marrow_bone/step3",
+      "endoverhaul:block/marrow_bone/step4",
+      "endoverhaul:block/marrow_bone/step5"
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.marrow_bone.fall": {
+    "sounds": [
+      "endoverhaul:block/marrow_bone/step1",
+      "endoverhaul:block/marrow_bone/step2",
+      "endoverhaul:block/marrow_bone/step3",
+      "endoverhaul:block/marrow_bone/step4",
+      "endoverhaul:block/marrow_bone/step5"
+    ]
+  },
+  "block.bone_plume.break": {
+    "sounds": [
+      "endoverhaul:block/bone_plume/break1",
+      "endoverhaul:block/bone_plume/break2",
+      "endoverhaul:block/bone_plume/break3",
+      "endoverhaul:block/bone_plume/break4"
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.bone_plume.step": {
+    "sounds": [
+      "endoverhaul:block/bone_plume/step1",
+      "endoverhaul:block/bone_plume/step2",
+      "endoverhaul:block/bone_plume/step3",
+      "endoverhaul:block/bone_plume/step4",
+      "endoverhaul:block/bone_plume/step5"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.bone_plume.place": {
+    "sounds": [
+      "endoverhaul:block/bone_plume/break1",
+      "endoverhaul:block/bone_plume/break2",
+      "endoverhaul:block/bone_plume/break3",
+      "endoverhaul:block/bone_plume/break4"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.bone_plume.hit": {
+    "sounds": [
+      "endoverhaul:block/bone_plume/step1",
+      "endoverhaul:block/bone_plume/step2",
+      "endoverhaul:block/bone_plume/step3",
+      "endoverhaul:block/bone_plume/step4",
+      "endoverhaul:block/bone_plume/step5"
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.bone_plume.fall": {
+    "sounds": [
+      "endoverhaul:block/bone_plume/step1",
+      "endoverhaul:block/bone_plume/step2",
+      "endoverhaul:block/bone_plume/step3",
+      "endoverhaul:block/bone_plume/step4",
+      "endoverhaul:block/bone_plume/step5"
+    ]
+  },
+  "ambient.bones.loop": {
+    "sounds": [
+      {
+        "name": "endoverhaul:ambient/deep/bones_loop1",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.bones.additions": {
+    "sounds": [
+      "endoverhaul:ambient/deep/bones_additions1",
+      "endoverhaul:ambient/deep/bones_additions2",
+      "endoverhaul:ambient/deep/bones_additions3",
+      "endoverhaul:ambient/deep/bones_additions4",
+      "endoverhaul:ambient/deep/bones_additions5"
+    ],
+    "subtitle": "subtitles.endoverhaul.ambient.bones.additions"
+  },
+  "ambient.bones.creak": {
+    "sounds": [
+      "endoverhaul:ambient/deep/bones_creak1",
+      "endoverhaul:ambient/deep/bones_creak2",
+      "endoverhaul:ambient/deep/bones_creak3",
+      "endoverhaul:ambient/deep/bones_creak4"
+    ],
+    "subtitle": "subtitles.endoverhaul.ambient.bones.creak"
+  },
+  "ambient.bones.inhale": {
+    "sounds": [
+      "endoverhaul:ambient/deep/bones_inhale1"
+    ],
+    "subtitle": "subtitles.endoverhaul.ambient.bones.inhale"
+  },
+  "ambient.bones.breath": {
+    "sounds": [
+      "endoverhaul:ambient/deep/bones_breath1",
+      "endoverhaul:ambient/deep/bones_breath2"
+    ],
+    "subtitle": "subtitles.endoverhaul.ambient.bones.breath"
+  },
+  "block.bone_plume.shut": {
+    "sounds": [
+      "endoverhaul:ambient/deep/bone_plume_shut1",
+      "endoverhaul:ambient/deep/bone_plume_shut2",
+      "endoverhaul:ambient/deep/bone_plume_shut3",
+      "endoverhaul:ambient/deep/bone_plume_shut4"
+    ],
+    "subtitle": "subtitles.endoverhaul.block.bone_plume.shut"
+  },
+  "block.bone_plume.open": {
+    "sounds": [
+      "endoverhaul:ambient/deep/bone_plume_open1",
+      "endoverhaul:ambient/deep/bone_plume_open2",
+      "endoverhaul:ambient/deep/bone_plume_open3",
+      "endoverhaul:ambient/deep/bone_plume_open4"
+    ],
+    "subtitle": "subtitles.endoverhaul.block.bone_plume.open"
+  },
+  "block.marrow_bone.scoop": {
+    "sounds": [
+      "endoverhaul:ambient/deep/marrow_bone_scoop1",
+      "endoverhaul:ambient/deep/marrow_bone_scoop2",
+      "endoverhaul:ambient/deep/marrow_bone_scoop3"
+    ],
+    "subtitle": "subtitles.endoverhaul.block.marrow_bone.scoop"
+  },
+  "block.marrow_bone.fill": {
+    "sounds": [
+      "endoverhaul:ambient/deep/marrow_bone_fill1",
+      "endoverhaul:ambient/deep/marrow_bone_fill2"
+    ],
+    "subtitle": "subtitles.endoverhaul.block.marrow_bone.fill"
+  },
+  "item.dragon_marrow.fed": {
+    "sounds": [
+      "endoverhaul:ambient/deep/dragon_marrow_fed1",
+      "endoverhaul:ambient/deep/dragon_marrow_fed2",
+      "endoverhaul:ambient/deep/dragon_marrow_fed3"
+    ],
+    "subtitle": "subtitles.endoverhaul.item.dragon_marrow.fed"
   }
 }

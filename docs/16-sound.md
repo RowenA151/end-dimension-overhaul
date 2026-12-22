@@ -100,6 +100,9 @@ Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the v
 - `ambient.deep.*`: a slow hollow breath and one low beating note; far off, a shoal settles, a drop falls, a pebble ticks down a keel.
 - `ambient.hushed.*`: the same dark with a slow double pulse in the sculk; dry clicks run through it.
 - `ambient.waters.*`: laps and bubbles; now and then the lake turns over.
+- `ambient.bones.*` (Bone Shoals): wind over the open ends of hollow bones, breathy notes that come and go; a rib knocks on its neighbour. As the
+  light passes, `creak`; then the skull's `inhale` and `breath`, heard far across the biome (`boneshoals/BoneBreath`).
+- `block.bone_plume.shut` and `.open`, `block.marrow_bone.scoop` and `.fill`, `item.dragon_marrow.fed`.
 - `block.tearspout.rush`, `block.tearspout.catch` and `block.hanging_waters.pour` are heard where they stand (`client/DeepSounds`, `deepWaterSoundReach`).
 
 ## Built (2026-12-22): every block has its own sounds

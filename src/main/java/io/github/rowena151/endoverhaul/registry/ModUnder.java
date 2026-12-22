@@ -108,6 +108,7 @@ public final class ModUnder {
 
     static {
         DENSITY_TYPES.register("deep_layer", () -> io.github.rowena151.endoverhaul.worldgen.DeepLayerDensity.MAP_CODEC);
+        DENSITY_TYPES.register("dragonfall", () -> io.github.rowena151.endoverhaul.worldgen.DragonfallSource.MAP_CODEC);
         DENSITY_TYPES.register("cave_biomes", () -> io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.MAP_CODEC);
         DENSITY_TYPES.register("deep_breach", () -> io.github.rowena151.endoverhaul.worldgen.BreachRockDensity.MAP_CODEC);
     }
