@@ -69,7 +69,8 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   the End.
 - **Committed compat:** Aileron, Quark, Curios/Accessories, Farmer's Delight, Create, ETF/EMF, Spyglass
   Improvements, Iris shader packs, Enderman Overhaul, Field Guide, Spelunkery, Metal Bundles, Dungeons and Taverns
-  (its End structures stay out of our End). Compat is optional at runtime; GeckoLib is the only required
+  (its End structures stay out of our End), Map Atlases and Antique Atlas (each kind of portal has its own icon; a new
+  kind of portal or End biome needs its art in `scripts/map-icons.py`). Compat is optional at runtime; GeckoLib is the only required
   library. End Remastered is not supported.
 - Never touch the Ancient City's central frame (reserved for the Sift).
 - Names are final (docs/14); keep "Rift Gate". Don't use "First" as a modifier in compounds: name the

@@ -4,14 +4,13 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
 import io.github.rowena151.endoverhaul.registry.ModRelay;
 import io.github.rowena151.endoverhaul.relay.EnderRelays;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.SlotAccess;
@@ -29,17 +28,14 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Metal Bundles (optional): an empty bundle crafts into an Ender Bundle, and Metal Bundles' click handling (its Item
- * Interactions library) leaves the Ender Bundle's use alone. Every test runs with and without the mod: without it, the
- * recipe must be absent and vanilla's (feature-flagged) bundle stands in for the Leather Bundle. No Metal Bundles types
- * are referenced; its items are looked up by id.
+ * Bundles beside the Ender Bundle: any empty bundle (vanilla's, or every Metal Bundles tier when that optional mod is
+ * loaded) crafts into one, and Metal Bundles' click handling (its Item Interactions library) leaves the Ender Bundle's
+ * use alone. Every test runs with and without the mod: without it, vanilla's (feature-flagged) bundle stands in for the
+ * Leather Bundle. No Metal Bundles types are referenced; its items are looked up by id.
  */
 @GameTestHolder(EndOverhaul.MODID)
 @PrefixGameTestTemplate(false)
 public class MetalBundlesGameTests {
-    private static final ResourceLocation RECIPE = EndOverhaul.id("compat/metalbundles/ender_bundle_from_bundle");
-    private static final TagKey<Item> BASES = TagKey.create(Registries.ITEM, EndOverhaul.id("ender_bundle_bases"));
-
     private static boolean loaded() {
         return ModList.get().isLoaded("metalbundles");
     }
@@ -62,23 +58,20 @@ public class MetalBundlesGameTests {
     }
 
     @GameTest(template = "empty5")
-    public static void anEmptyBundleCraftsAnEnderBundleOnlyWithMetalBundles(GameTestHelper h) {
-        boolean present = h.getLevel().getRecipeManager().byKey(RECIPE).isPresent();
-        if (!loaded()) {
-            h.assertFalse(present, "the bundle recipe loaded without Metal Bundles");
-            h.assertTrue(craft(h, new ItemStack(Items.BUNDLE)).isEmpty(), "a bundle crafted an Ender Bundle without Metal Bundles");
-            h.succeed();
-            return;
+    public static void anyEmptyBundleCraftsAnEnderBundleAndAFilledOneDoesNot(GameTestHelper h) {
+        List<Item> bases = new ArrayList<>(List.of(Items.BUNDLE));
+        if (loaded()) {
+            for (String tier : List.of("leather", "copper", "iron", "golden", "diamond", "netherite")) {
+                ResourceLocation id = ResourceLocation.fromNamespaceAndPath("metalbundles", tier + "_bundle");
+                h.assertTrue(BuiltInRegistries.ITEM.containsKey(id), "Metal Bundles has no " + id);
+                bases.add(BuiltInRegistries.ITEM.get(id));
+            }
         }
-        h.assertTrue(present, "the bundle recipe did not load with Metal Bundles");
-        h.assertTrue(new ItemStack(bundle()).is(BASES), "the Leather Bundle is not in endoverhaul:ender_bundle_bases");
-        for (Item base : List.of(bundle(), Items.BUNDLE)) {
+        for (Item base : bases) {
             ItemStack out = craft(h, new ItemStack(base));
             h.assertTrue(out.is(ModRelay.ENDER_BUNDLE.get()) && out.getCount() == 1, "an empty " + base + " did not craft an Ender Bundle: " + out);
             h.assertTrue(craft(h, filled(base)).isEmpty(), "a " + base + " with diamonds inside crafted an Ender Bundle (they would be lost)");
         }
-        String copper = "metalbundles:copper_bundle";
-        h.assertTrue(craft(h, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(copper)))).isEmpty(), "a Copper Bundle crafted an Ender Bundle (only the plain bundle does)");
         h.succeed();
     }
 

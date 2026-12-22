@@ -148,4 +148,40 @@ class CaveSitesTest {
             assertTrue(rock > 0);
         }
     }
+
+    private static final java.util.Map<String, CaveSites.Kind> SHIPPED = java.util.Map.of("bowl", io.github.rowena151.endoverhaul.config.UnderConfig.HEART,
+            "lobes", io.github.rowena151.endoverhaul.config.UnderConfig.LANTERN, "shards", io.github.rowena151.endoverhaul.config.UnderConfig.CRYSTAL);
+
+    /** Every hollow has its own floor (gallery finding 20): flat in the middle, raised toward the wall, always with a way under the roof. */
+    @Test
+    void eachHollowHasItsOwnFloor() {
+        for (var e : SHIPPED.entrySet())
+            for (long seed = 1; seed <= 12; seed++) {
+                CaveSites cs = new CaveSites(seed, List.of(e.getValue()), (k, x, z, r) -> 1);
+                CaveSites.Site s = cs.site(0, 0, 0);
+                int raised = 0, all = 0, top = 0;
+                for (int x = s.x() - 26; x <= s.x() + 26; x++)
+                    for (int z = s.z() - 26; z <= s.z() + 26; z++) {
+                        double q = CaveSites.out(s, x, z);
+                        if (q >= 1) continue;
+                        all++;
+                        int r = CaveSites.rise(s, x, z);
+                        if (q < 0.4) assertEquals(0, r, e.getKey() + " is not flat in its middle");
+                        assertTrue(r >= 0 && r <= CaveSites.Form.MAX_RISE);
+                        if (r > 0) raised++;
+                        top = Math.max(top, r);
+                        if (q < 0.9) {
+                            assertFalse(CaveSites.inChamber(s, x, s.floor() + r - 1, z, 0), "open under its floor");
+                            assertTrue(CaveSites.inChamber(s, x, s.floor() + r + 1, z, 0), e.getKey() + " is shut over its floor at " + q + ", rise " + r);
+                        }
+                    }
+                assertTrue(raised > all / 8 && raised < all * 0.75, e.getKey() + " seed " + seed + ": " + raised + " of " + all + " columns raised");
+                assertTrue(top >= 3, e.getKey() + " seed " + seed + " rises only " + top);
+                if (e.getKey().equals("bowl")) assertNotNull(CaveSites.flat(s, new java.util.SplittableRandom(seed), 0.5, 0.7, 4), "seed " + seed + " has no flat place for a pool");
+                if (e.getKey().equals("shards")) {
+                    int[] b = CaveSites.basin(s);
+                    for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) assertEquals(0, CaveSites.rise(s, b[0] + dx, b[1] + dz));
+                }
+            }
+    }
 }

@@ -191,16 +191,6 @@ public final class SkyRuntime {
         if (!Domains.living(level, c.main())) return;
         boolean fight = fighting(level, c);
         for (int[] t : r.thermals()) {
-            double dx = p.getX() - (t[0] + 0.5), dz = p.getZ() - (t[1] + 0.5);
-            // the column shows to whoever is near it
-            if (now % 10 == 0 && dx * dx + dz * dz < 48 * 48) {
-                for (int k = 0; k < 4; k++) {
-                    double py = p.getY() - 12 + level.random.nextDouble() * 24;
-                    if (py < SkyConfig.thermalBottom() || py > t[2]) continue;
-                    level.sendParticles(p, fight ? ParticleTypes.REVERSE_PORTAL : ParticleTypes.END_ROD, true, t[0] + level.random.nextDouble() * 3 - 1,
-                            py, t[1] + level.random.nextDouble() * 3 - 1, 1, 0, fight ? -0.2 : 0.2, 0, 0.05);
-                }
-            }
             if (!SkyLayout.inThermal(t, p.getX(), p.getZ()) || p.getY() < SkyConfig.thermalBottom() - 8 || p.getY() > t[2]) continue;
             Entity mover = p.getRootVehicle();
             Vec3 v = mover.getDeltaMovement();

@@ -1753,3 +1753,8 @@ Optional, data only plus one guard in the Tear Cube; targets Spelunkery 1.21.1-0
 ## Rowen, 2026-12-19: no Relays in villages, no scaffolding at the stronghold camp
 - Villages no longer build an Ender Relay plot ("why do end dimension relays spawn in villages remove this"). The plot templates, the pool injection and `relay.villageWeight` are gone; a game test checks every vanilla village pool is free of mod pieces.
 - The pillagers' survey camp at a Threshold Stronghold no longer puts scaffolding at the stair's mouth ("the pillagers have scaffolding in their spawns for the portals remove this").
+
+## Rowen, 2026-12-22: more ways to craft the Ender Bundle
+- Rowen asked for a normal bundle, the "Iron Bundles" mod's bundles, and leather itself. Iron Bundles only exists for Fabric 1.17; Metal Bundles is the NeoForge 1.21.1 mod with an Iron Bundle, and the one in Rowen's pack, so that is what is supported.
+- `recipe/ender_bundle_from_bundle.json` no longer needs Metal Bundles loaded, and `endoverhaul:ender_bundle_bases` now holds all six of its tiers (it was Leather only). Filled bundles are still refused, so nothing inside is lost.
+- `recipe/ender_bundle.json` takes leather (`c:leathers`) or rabbit hide, mixed freely.

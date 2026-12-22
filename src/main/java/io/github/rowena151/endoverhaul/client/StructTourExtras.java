@@ -55,6 +55,19 @@ final class StructTourExtras {
                         sink.add("st-extra-keeper-room", List.of(tp(sx + 30.5, wy + 26, sz + 30.5, x.nearX(), wy, x.nearZ())), 120, null);
                         break keeper;
                     }
+        // A dungeon waystone (Teal Void Froglights): the first dungeon route from the spawn cluster, by day and by its own light.
+        dungeon:
+        for (Satellite s : spawn.satellites())
+            for (RiftExtras.Extra x : RiftExtraGates.plan(l, s))
+                if (x.kind() == RiftExtras.Kind.DUNGEON) {
+                    int wy = ground(end, x.nearX(), x.nearZ());
+                    double dx = x.nearX() - s.x() * e, dz = x.nearZ() - s.z() * e, d = Math.max(1, Math.hypot(dx, dz));
+                    String at = tp(x.nearX() + dx / d * 6 + 2.5, wy + 3.5, x.nearZ() + dz / d * 6 + 0.5, x.nearX(), wy + 1, x.nearZ());
+                    sink.add("st-extra-dungeon", List.of(at), 200, null);
+                    sink.add("st-extra-dungeon-dark", List.of("effect clear @s minecraft:night_vision", at), 60, null);
+                    sink.add("st-extra-dungeon-nv", List.of("effect give @s minecraft:night_vision infinite 0 true"), 5, null);
+                    break dungeon;
+                }
         for (Satellite s : spawn.satellites()) {
             List<RiftExtras.Extra> xs = RiftExtraGates.plan(l, s);
             if (!room && xs.size() >= 2) {

@@ -6,7 +6,6 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EndCrystalRenderer;
-import net.minecraft.client.renderer.entity.EnderDragonRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -15,8 +14,8 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /**
  * The Cluster Dragon's final model (GeckoLib) in place of vanilla's. It turns and pitches the way vanilla's dragon
- * renderer does (the dragon's own lagged heading, so the body follows the head round a turn), and keeps vanilla's
- * healing beam from the nearest End Crystal. The model is built standing on its feet; in flight it is lowered so the
+ * renderer does (the dragon's own lagged heading, so the body follows the head round a turn), and keeps the
+ * healing beam from the nearest End Crystal, drawn as a chain ({@link CrystalChain}). The model is built standing on its feet; in flight it is lowered so the
  * body sits on the dragon's body hitbox.
  */
 public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> {
@@ -33,8 +32,8 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> {
             float dx = (float) (dragon.nearestCrystal.getX() - Mth.lerp(partialTick, dragon.xo, dragon.getX()));
             float dy = (float) (dragon.nearestCrystal.getY() - Mth.lerp(partialTick, dragon.yo, dragon.getY()));
             float dz = (float) (dragon.nearestCrystal.getZ() - Mth.lerp(partialTick, dragon.zo, dragon.getZ()));
-            EnderDragonRenderer.renderCrystalBeams(dx, dy + EndCrystalRenderer.getY(dragon.nearestCrystal, partialTick), dz, partialTick,
-                    dragon.tickCount, pose, buffers, light);
+            CrystalChain.draw(pose, buffers, new net.minecraft.world.phys.Vec3(dx, dy + EndCrystalRenderer.getY(dragon.nearestCrystal, partialTick) + 2.0, dz),
+                    dragon.renderScale(), dragon.tickCount + partialTick);
             pose.popPose();
         }
         super.render(dragon, yaw, partialTick, pose, buffers, light);

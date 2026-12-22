@@ -318,7 +318,7 @@ public final class BreathSky {
         // does: under Fabulous the bound target is the translucent one, which is composited by its alpha.
         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
         GlStateManager._viewport(0, 0, w, h);
-        float op = (float) EndOverhaulConfig.deckLayerOpacity();
+        float op = (float) (EndOverhaulConfig.deckLayerOpacity() * (1 - Starveil.over(cam.y) * (1 - io.github.rowena151.endoverhaul.config.SkyConfig.veilStormShow())));
         RenderSystem.depthMask(false);
         RenderSystem.disableDepthTest();
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
@@ -363,7 +363,7 @@ public final class BreathSky {
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderTexture(0, PUFF);
         long g0 = System.nanoTime();
-        alphaScale = (float) EndOverhaulConfig.deckLayerOpacity();
+        alphaScale = (float) (EndOverhaulConfig.deckLayerOpacity() * (1 - Starveil.over(cam.y) * (1 - io.github.rowena151.endoverhaul.config.SkyConfig.veilStormShow())));
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         try {
             for (int i = 0; i < puffCount; i++) {
@@ -658,6 +658,22 @@ public final class BreathSky {
         return n;
     }
 
+    /**
+     * How much of box {@code o} shows to an eye over the Starveil at {@code camY}: 1 well under the sheet, 0 at it. A far wall
+     * mass was pulled in toward the camera, so it goes by its bearing: gone before it reaches the horizon.
+     */
+    private static float underVeil(int o, double camY, boolean wall) {
+        float top = puffs[o + 1] + puffs[o + 10];
+        float t;
+        if (wall) t = (-top / Math.max(1.0F, (float) Math.hypot(puffs[o], puffs[o + 2])) - 0.06F) / 0.14F;
+        else t = (float) (io.github.rowena151.endoverhaul.config.SkyConfig.veilY() - 4 - (camY + top)) / io.github.rowena151.endoverhaul.config.SkyConfig.veilCloudClear();
+        t = Mth.clamp(t, 0.0F, 1.0F);
+        return t * t * (3 - 2 * t);
+    }
+
+    /** The storm's one colour as it shows through the Starveil from over it. */
+    private static final float[] VEILED = {0.46F, 0.40F, 0.72F};
+
     /** The scratch offset for entry {@code n}, growing the arrays when full (and never past what the index bits hold). */
     private static int room(int n) {
         if ((n + 1) * F > scratch.length) {
@@ -934,6 +950,8 @@ public final class BreathSky {
         int wallSkip = wallN - wallKeep, deckSkip = deckN - deckKeep, max = wallKeep + deckKeep;
         if (puffs.length < max * F) puffs = new float[Math.max(max * F, puffs.length * 2)];
         int ramp = deckSkip > 0 ? Math.max(1, deckKeep / 5) : 0, wallRamp = wallSkip > 0 ? Math.max(1, wallKeep / 5) : 0;
+        // From over the Starveil (docs/22) the storm lies under it: whatever would stand through the sheet thins away.
+        float over = Starveil.over(cam.y);
         int out = 0, deckSeen = 0, wallSeen = 0;
         for (int k = 0; k < n; k++) {
             int from = (int) (order[k] & INDEX) * F;
@@ -941,6 +959,12 @@ public final class BreathSky {
             int rank = wall ? wallSeen++ - wallSkip : deckSeen++ - deckSkip;
             if (rank < 0) continue;
             System.arraycopy(scratch, from, puffs, out * F, F);
+            if (over > 0) {
+                int o = out * F;
+                puffs[o + 7] *= 1 - over * (1 - underVeil(o, cam.y, wall));
+                // seen through the cloud sea the boxes lose their light and shade: a violet glow, not a heap of blocks
+                for (int c = 0; c < 3; c++) puffs[o + 4 + c] = Mth.lerp(over * 0.9F, puffs[o + 4 + c], VEILED[c]);
+            }
             int fade = wall ? wallRamp : ramp;
             if (rank < fade) puffs[out * F + 7] *= (rank + 1) / (float) (fade + 1);
             out++;

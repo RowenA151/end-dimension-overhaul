@@ -176,7 +176,7 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
     ordering="AFTER"
     side="BOTH"
 
-# Optional: an empty bundle (Metal Bundles' Leather Bundle, or vanilla's) crafts into an Ender Bundle with an Echo Shard and a fragment.
+# Optional: any of Metal Bundles' empty bundles crafts into an Ender Bundle with an Echo Shard and a fragment.
 [[dependencies.${mod_id}]]
     modId="metalbundles"
     type="optional"
@@ -217,6 +217,36 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
     versionRange="[0,)"
     ordering="NONE"
     side="BOTH"
+
+# Map mods (optional): icons for the End's portals (compat/maps). Map Atlases through its Moonlight markers; Antique Atlas
+# through Surveyor's landmarks. The last two are Fabric mods, run by Sinytra Connector, so their version is left open.
+[[dependencies.${mod_id}]]
+    modId="map_atlases"
+    type="optional"
+    versionRange="[1.21-7,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="moonlight"
+    type="optional"
+    versionRange="[1.21.1-3.6.10,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="surveyor"
+    type="optional"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="antique_atlas"
+    type="optional"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="CLIENT"
 
 # Features are specific properties of the game environment, that you may want to declare you require. This example declares
 # that your mod requires GL version 3.2 or higher. Other features will be added. They are side aware so declaring this won't
