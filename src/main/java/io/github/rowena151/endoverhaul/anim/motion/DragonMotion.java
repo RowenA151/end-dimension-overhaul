@@ -157,7 +157,9 @@ public final class DragonMotion {
         // what it was about to do of its own accord, it leaves
         if (was != null) for (Overlay o : overlays) if (!o.held && nature.habits.contains(o.clip.name())) o.wanted = false;
         if (fresh) return;
+        if (stance == Stance.REST && was == Stance.REST_WATCH) in = SETTLED; // it only lays its head down again
         switch (stance) {
+            case HANG -> { if (was == Stance.FLY || was == Stance.CHARGE) call("brake"); }
             case ROAR -> call("roar");
             case ALERT -> call("notice");
             default -> {}
@@ -311,16 +313,17 @@ public final class DragonMotion {
     /** Standing about, every so often it does one of the small things it does. Asleep, it dreams. */
     private void habit(Now now) {
         boolean asleep = now.stance == Stance.REST && in > 8;
-        boolean flying = now.stance == Stance.FLY && hang < 0.3F && dive < 0.2F && now.gather < 0.02F;
-        if (now.stance != Stance.PERCH && !asleep && !flying) return;
-        float every = nature.habitEvery * (asleep ? 2 : flying ? 2.5F : 1);
+        boolean flying = now.stance == Stance.FLY && hang < 0.3F && dive < 0.2F && now.gather < 0.02F, warning = now.stance == Stance.WARN;
+        if (now.stance != Stance.PERCH && !asleep && !flying && !warning) return;
+        float every = nature.habitEvery * (asleep ? 2 : flying ? 2.5F : warning ? 0.6F : 1);
         if (habitAt < 0) {
             habitAt = in + every * (0.3F + 0.9F * Wingbeat.roll(now.seed, habits * 7 + 3));
             return;
         }
         if (in < habitAt || busy()) return;
         float pick = Wingbeat.roll(now.seed ^ 0x5bd1, habits++);
-        call(asleep ? "dream" : flying ? pick < 0.6F ? "look_back" : "shake_off" : nature.habits.get(Math.min(nature.habits.size() - 1, (int) (pick * nature.habits.size()))));
+        call(asleep ? "dream" : flying ? pick < 0.6F ? "look_back" : "shake_off"
+                : warning ? pick < 0.4F ? "stamp" : pick < 0.75F ? "snap" : "tail_slap" : nature.habits.get(Math.min(nature.habits.size() - 1, (int) (pick * nature.habits.size()))));
         habitAt = -1;
     }
 
@@ -342,7 +345,7 @@ public final class DragonMotion {
     public static List<String> names(Nature nature, List<String> calls) {
         List<String> all = new ArrayList<>(List.of("death", "resummon", "land", "perch_idle", "takeoff", "lie_down", "rest_curled", "wake_up", "rest_watch", "alert", "warn",
                 "walk", "fly", "fly_tired", "hover", "glide", "dive", "bank_left", "bank_right", "climb", "sink", "gather", "crystal_heal", "breath", "breath_hold", "roar",
-                "notice", "dream", "look_back", "shake_off"));
+                "notice", "dream", "look_back", "shake_off", "brake", "stamp", "snap", "tail_slap"));
         all.addAll(nature.habits);
         all.addAll(calls);
         return all;

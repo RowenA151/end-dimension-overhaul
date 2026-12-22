@@ -138,12 +138,12 @@ class DragonMotionTest {
         DragonMotion d = dragon();
         float t = 0;
         for (; t < 3; t += 0.02F) d.update(now(t, Stance.FLY));
-        for (float end = t + 2; t < end; t += 0.02F) d.update(now(t, Stance.WARN));
+        for (float end = t + 2; t < end; t += 0.02F) d.update(now(t, Stance.REST_WATCH));
         int arm = BONES.indexOf("wing_arm_left") * 9;
         float least = Float.MAX_VALUE;
-        for (float at = 0; at < 4; at += 0.02F) {
+        for (float at = 0; at < CLIPS.get("rest_watch").length(); at += 0.02F) {
             float[] want = new float[rig.size() * 9];
-            CLIPS.get("warn").add(at, 1, want);
+            CLIPS.get("rest_watch").add(at, 1, want);
             least = Math.min(least, Math.abs(want[arm + 2] - d.pose()[arm + 2]));
         }
         assertTrue(least < 0.02F, "two seconds on, the wing is still " + least + " rad off");

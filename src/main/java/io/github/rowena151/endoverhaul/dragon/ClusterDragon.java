@@ -96,7 +96,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             2.0F, 1.45F, 16, 2.0F, java.util.List.of("look_about", "shift_feet", "tail_sweep", "yawn", "wing_stretch", "sniff", "preen", "shake", "scratch"), 7);
     /** What it is told to do over whatever it is doing. */
     private static final java.util.List<String> SOVEREIGN_CALLS = java.util.List.of("hurt", "flinch_left", "flinch_right", "shed_scale", "spit", "perch_roar", "replant",
-            "roar_air", "breath_air", "stagger", "stagger_air", "snap", "tail_slap", "stamp", "hesitate", "brake", "recoil");
+            "roar_air", "breath_air", "stagger", "stagger_air", "hesitate", "recoil");
 
     static {
         // so a test finds a clip missing from the file
@@ -110,6 +110,20 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     private int waiting;
     /** Client: the attack pose of the last tick. */
     private int poseWas;
+    /** Client: its {@link #beat} and what it watched, as of the last tick. */
+    private DragonAttacks.Beat beatWas = DragonAttacks.Beat.NONE;
+    private int watchedWas = Gaze.NOTHING;
+
+    /** Client, each tick: the moves that belong to a change in what it is about. */
+    private void moveTick() {
+        var beat = beat();
+        if (beat != beatWas && beat == DragonAttacks.Beat.RECOIL) call("recoil");
+        if (beat != beatWas && beat == DragonAttacks.Beat.SIZE_UP) call("hesitate");
+        beatWas = beat;
+        int watched = entityData.get(WATCHING);
+        if (watched != watchedWas && stance() == DragonMotion.Stance.PERCH && watching() instanceof net.minecraft.world.entity.player.Player) call("notice");
+        watchedWas = watched;
+    }
 
     public java.util.Queue<String> motionCalls() {
         return calls;
@@ -139,8 +153,9 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING) return DragonMotion.Stance.LAND;
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.TAKEOFF) return DragonMotion.Stance.TAKEOFF;
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING)
-            return entityData.get(RESTING) ? DragonMotion.Stance.REST
-                    : wakeTicks > 0 ? DragonMotion.Stance.WAKE : DragonMotion.Stance.PERCH;
+            return entityData.get(RESTING) ? mood() == DragonMood.REST_WATCH ? DragonMotion.Stance.REST_WATCH : DragonMotion.Stance.REST
+                    : wakeTicks > 0 ? DragonMotion.Stance.WAKE
+                    : switch (mood()) { case WARN -> DragonMotion.Stance.WARN; case FIGHTING -> DragonMotion.Stance.ALERT; default -> DragonMotion.Stance.PERCH; };
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_FLAMING) return DragonMotion.Stance.BREATH;
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_ATTACKING) return DragonMotion.Stance.ROAR;
         if (phase == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER) return DragonMotion.Stance.CHARGE;
@@ -901,6 +916,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
                 else if (posed == DragonAttacks.POSE_BREATH) call("breath_air");
             }
             poseWas = posed;
+            if (!isWild()) moveTick();
             waiting = calls.isEmpty() ? 0 : waiting + 1;
             if (waiting > 5) calls.clear(); // nobody was looking
             bank = flyingPose() && !isDeadOrDying() ? DragonFlight.bank(bank, net.minecraft.util.Mth.wrapDegrees(
@@ -933,8 +949,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             yHeadRot = getYRot(); // vanilla's takeoff and fireball read where its head points
         }
         // its body is drawn at the heading it had a moment ago, and a dragon's heading points out behind it
-        if (level().isClientSide && !isDeadOrDying()) Gaze.turn(this, mood() == DragonMood.REST_WATCH ? Gaze.NOTHING : entityData.get(WATCHING), // curled up it has no clip yet with its head up
-                     (float) getLatencyPos(7, 1.0F)[0] + 180.0F, head.position().with(net.minecraft.core.Direction.Axis.Y, flyingPose() ? head.getY(0.5) : getY() + Gaze.STANDING * renderScale()));
+        if (level().isClientSide && !isDeadOrDying()) Gaze.turn(this, isWild() && mood() == DragonMood.REST_WATCH ? Gaze.NOTHING : entityData.get(WATCHING), // the Ragwing has no clip yet for curled up with its head up
+                     (float) getLatencyPos(7, 1.0F)[0] + 180.0F, head.position().with(net.minecraft.core.Direction.Axis.Y, flyingPose() ? head.getY(0.5) : getY() + Gaze.STANDING * (entityData.get(RESTING) ? 0.5 : 1) * renderScale()));
     }
 
     /** Client: the bank pose playing now (-1 left, 0 none, 1 right): only soaring or strafing bank. */
