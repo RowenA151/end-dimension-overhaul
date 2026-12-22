@@ -15,10 +15,11 @@ is down (gaitlib IK over the real model). The entity picks the clips by name and
 Directions in the JSON: +X pitches nose-down (so it lifts a tail segment, which hangs from its front joint), -Y turns a
 bone to the creature's left; left legs are geo +x.
 """
+import copy
 import math
 
 from animcheck import Rig
-from animlib import TAU, add, bump, env, fresh, sn, write
+from animlib import TAU, add, bump, env, fresh, hand_over, sn, write
 from crawler_kit import Skin, ramp, write_model
 from gaitlib import legs_gait, speed_bps, stand_legs
 from mobgen import Model, hexc
@@ -305,11 +306,12 @@ for name, sign in (("turn_left", 1), ("turn_right", -1)):
     clips[name] = clip(L, pose, legs_gait(rig, L, LEGS, ripple(1.5, .5), duty, 24, pose=pose, turn=deg * sign, lift=1.2, ground=GROUND), steps=24)
 
 # Climb: up a stalk, winding from side to side of it as it goes, the whole length of it gripping.
+ON_STALK = {"root": {"rotation": lambda t, b: [-82, 0, 0], "position": lambda t, b: [0, 3.0, -3.8]}}  # belly to the stalk
 L, duty, stride = CLIMB
 pose = feelers(wave(20, L * 2, .95, roll=5), L * 2, antenna=(8, 7), base=(-14, 8), tail=12)
 pose["body"]["position"] = lambda t: [.5 * sn(L * 2, t), 0, 0]
 two = legs_gait(rig, L * 2, LEGS, [p for p in ripple(1.5, .5)], duty, 40, pose=pose, stride=stride * 2 * .6, lift=1.2, ground=GROUND)
-clips["climb"] = clip(L * 2, pose, two, extra={"root": {"rotation": lambda t, b: [-82, 0, 0], "position": lambda t, b: [0, 3.0, -3.8]}}, steps=40)
+clips["climb"] = clip(L * 2, pose, two, extra=ON_STALK, steps=40)
 
 # ------------------------------------------------------------------ work
 # Chew: braced, its front bent down into the plant, jaws working fast; each swallow runs back along it as a bulge.
@@ -335,6 +337,11 @@ legs = stand(L, pose, 48)
 draw = all_legs(lambda t, s, i: (10 + 24 * sn(L / 2, t, .8 * i + (0 if s > 0 else math.pi)), 6 + 14 * sn(L / 2, t, .8 * i + .8 + (0 if s > 0 else math.pi)), 26 + 16 * sn(L / 2, t, .8 * i + 1.8 + (0 if s > 0 else math.pi))))
 legs.update({k: v for k, v in draw.items() if k.split('_')[2] in ('1', '2')})
 clips["weave"] = clip(L, pose, legs, steps=48)
+
+# The same standing, chewing and weaving with the stalk for a floor, for one that clings to it.
+for name, on in (("idle", "cling"), ("chew", "cling_chew"), ("weave", "cling_weave")):
+    clips[on] = copy.deepcopy(clips[name])
+    clips[on]["bones"]["root"] = fresh(clips[on]["animation_length"], ON_STALK, steps=1)["bones"]["root"]
 
 # ------------------------------------------------------------------ one-shots over the base
 # Groom: it draws one antenna and then the other down through its front feet, twice, and shakes them out.
@@ -429,7 +436,7 @@ for s, sd in ((1, "left"), (-1, "right")):
 clips["death"] = fresh(L, mods, loop="hold", steps=48)
 
 if __name__ == "__main__":
-    write(M, clips)
+    write(M, hand_over(clips))
     feet = [l[-1][0] for l in LEGS]
     for name, (L, duty, stride) in (("walk", WALK), ("scurry", SCURRY)):
         worst = Rig(M).foot_report(name, feet, stride / (duty * L))
