@@ -12,7 +12,7 @@
 {
 const W = window.WK, {TH, C, V3, SC, RM, hn, rng, ss, seg, kf, M, bx, blk, isBlk, VB, atmos, skyBg, person, itemModel, btex} = W;
 const rad = TH.MathUtils.degToRad, cl = (x, a=0, b=1) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a)*u;
-const OPEN = /plant|flower|_fan|coral$|breathbloom|carpet|cluster|_bud|rod$|chain|lantern|fronds|vine|sprout|limb|slab|stairs|wall|tendril$|sac$|nest$|cocoon|litter$|puff$|crystal$|torch|ladder|egg|joint|well$|stormglass|star$|glass|heart$|kelp|web|vein|dripstone/;
+const OPEN = /plant|flower|_fan|coral$|breathbloom|carpet|cluster|_bud|rod$|chain|lantern|fronds|vine|sprout|limb|slab|stairs|wall|tendril$|sac$|nest$|cocoon|litter$|puff$|crystal$|crystal_(tip|drop)$|torch|ladder|egg|joint|well$|stormglass|star$|glass|heart$|kelp|web|vein|dripstone/;
 
 // ---------- sound: off until the reader turns it on; one trailer plays at a time ----------
 let AC = null, live = null, on = false; const BUF = {};
@@ -381,8 +381,8 @@ function stage(id, o){
       const from = Math.max(0, t - 1.5), had = this.redo || t < X.t ? -1 : X.t, keep = [X.emit, X.bits, X.flash, X.shake]; this.redo = false; hush(this); X.mute = true;
       if (had < 0){ X.t = 1e9; this.go(0); }
       if (t > 0){
-        X.emit = X.bits = X.flash = X.shake = () => {}; const ends = (o.breaks || []).map(b => b - .02).filter(b => b > had && b < from); // the end of every part passed over, so its creatures are left as it leaves them
-        for (const [a, f] of cues) if (a > Math.max(0, had) && a <= from){ while (ends.length && ends[0] < a) this.go(ends.shift()); X.t = a; f(X); } ends.forEach(b => this.go(b));
+        X.emit = X.bits = X.flash = X.shake = () => {}; const ends = (o.breaks || []).flatMap(b => [b - .02, b + .001]).filter(b => b > had && b < from); // the end of every part passed over, so its creatures are left as it leaves them, and the start of the next, so its cues find what its first frame sets
+        for (const [a, f] of cues) if (a > Math.max(0, had) && a <= from){ while (ends.length && ends[0] <= a + .002) this.go(ends.shift()); X.t = a; try { f(X); } catch (e){ X.t = a - .002; this.go(a - .001); X.t = a; f(X); } /* it reads what the frame before it sets: draw that one first */ } ends.forEach(b => this.go(b));
         [X.emit, X.bits, X.flash, X.shake] = keep; X.t = Math.max(from, had); this.go(X.t + 1e-4); while (X.t < t - 1e-3) this.go(Math.min(t, X.t + .05)); }
       X.mute = false;
     },
@@ -447,7 +447,8 @@ const SET = {
     }
   },
   // hanging or standing spikes of stone
-  spike(X, x, y, z, n, b='end_stone', up=false){ for (let i=0;i<n;i++) X.put(x, y + (up ? i : -i), z, b); },
+  // (a Shelf Crystal has a foot, smooth sides and a glowing point)
+  spike(X, x, y, z, n, b='end_stone', up=false){ for (let i=0;i<n;i++) X.put(x, y + (up ? i : -i), z, b !== 'shelf_crystal' || n === 1 ? b : i === n-1 ? b + (up ? '_tip' : '_drop') : b + (i ? '_shaft' : '_foot')); },
 };
 // ---------- flight: a smooth line through [t, x, y, z] keys at a steady pace ----------
 const line = (K, t) => { const n = K.length; if (t <= K[0][0]) return V3(K[0][1],K[0][2],K[0][3]); if (t >= K[n-1][0]) return V3(K[n-1][1],K[n-1][2],K[n-1][3]);

@@ -19,6 +19,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -67,6 +68,9 @@ public final class BoneShoalsSmoke {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         java.util.Map<String, Integer> others = new java.util.TreeMap<>();
         int want = 0, stand = 0, marrow = 0, plumes = 0, slate = 0, ground = 0;
+        java.util.Set<ChunkPos> all = new java.util.LinkedHashSet<>();
+        for (int cx = (x0 - reach) >> 4; cx <= (x0 + reach) >> 4; cx++) for (int cz = (z0 - reach) >> 4; cz <= (z0 + reach) >> 4; cz++) if (bones.in(cx, cz)) all.add(new ChunkPos(cx, cz));
+        CityLoadSmoke.load(end, all, "the Bone Shoals");
         for (int cx = (x0 - reach) >> 4; cx <= (x0 + reach) >> 4; cx++)
             for (int cz = (z0 - reach) >> 4; cz <= (z0 + reach) >> 4; cz++) {
                 if (!bones.in(cx, cz)) continue;

@@ -198,7 +198,8 @@ for ns, names in (('minecraft', VANILLA), ('endoverhaul', modstates)):
 
 # a second state of a block, under a name of its own; and the Ender Relays with the light and the eye that the game's renderer draws in them
 for n, m in {'breathbloom_open': 'endoverhaul:block/breathbloom_open', 'ender_relay': 'endoverhaul:item/ender_relay', 'crafted_ender_relay': 'endoverhaul:item/crafted_ender_relay',
-             'dragon_slough_1': 'endoverhaul:block/dragon_slough_1', 'slough_tatters_tip': 'endoverhaul:block/slough_tatters_tip'}.items(): blocks[n] = {'e': block('endoverhaul', n, [{'model': m}])}
+             'dragon_slough_1': 'endoverhaul:block/dragon_slough_1', 'slough_tatters_tip': 'endoverhaul:block/slough_tatters_tip',
+             **{'shelf_crystal_' + p: 'endoverhaul:block/shelf_crystal_' + p for p in ('foot', 'shaft', 'tip', 'drop')}}.items(): blocks[n] = {'e': block('endoverhaul', n, [{'model': m}])}
 # bones and Bone Plumes as they lie in the Bone Shoals: along x and z, growing out of a side (n e s w), drawn in, and the marrow lit and full
 SHOALS = {'bone_block_x': ('minecraft:block/bone_block', 90, 90), 'bone_block_z': ('minecraft:block/bone_block', 90, 0),
           **{'marrow_bone' + k + a: ('endoverhaul:block/marrow_bone' + k, x, y) for k in ('', '_lit', '_full') for a, x, y in (('', 0, 0), ('_x', 90, 90), ('_z', 90, 0))},
@@ -226,6 +227,7 @@ for jf in os.listdir(os.path.join(ROOT, 'src/main/java/io/github/rowena151/endov
         if 'lightLevel' in st:
             m = re.findall(r'"([a-z0-9_]+)"', st)
             if m and m[0] in blocks: blocks[m[0]]['glow'] = 1
+for n in ('shelf_crystal_tip', 'shelf_crystal_drop'): blocks[n]['glow'] = 1
 for n in GLOW_V:
     k = n if n in blocks and not n in modstates else 'minecraft:' + n
     if k in blocks: blocks[k]['glow'] = 1

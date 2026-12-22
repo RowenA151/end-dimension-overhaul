@@ -17,7 +17,7 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * Dev: {@code ENDOVERHAUL_TOUR_ONLY=perf} hovers for a while in a domain, by its dragon in a Dragon Storm, in the sky
- * layer and at a Hanging Waters lake ({@code perf-storm}: only there), then flies out over fresh land, logging the server's mean and worst tick, the
+ * layer, before all the dragons and Wyrms at once ({@code perf-beasts}) and at a Hanging Waters lake ({@code perf-storm}: only there), then flies out over fresh land, logging the server's mean and worst tick, the
  * client's frames and what is loaded for each ({@code TOUR PERF} lines). Run it with
  * {@code -PtourJvmArgs=-XX:StartFlightRecording=...} for where the time goes, and a small {@code -PtourSize} so that
  * software rendering does not drown the client's own work.
@@ -52,6 +52,10 @@ final class PerfTour {
             var p = server.getPlayerList().getPlayers().get(0);
             p.teleportTo(server.getLevel(Level.END), p.getX() + 1.5, p.getY(), p.getZ(), -90, 10);
         });
+        if (!skipped("beasts")) {
+            // every big body at once, held still in view: what drawing and posing them costs
+            spot(sink, "beasts", "before the four dragons and the Wyrms in the sky", List.of("endoverhaul weather " + cell + "clear 1"), () -> SkyLayerTour.spot(server, "roost"), null, beasts());
+        }
         spot(sink, "waters", "at a Hanging Waters lake", List.of(), () -> {
             var k = HangingWatersSmoke.nearestCairn(l);
             return new double[] {k.x() + 30, k.floor() + 9, k.z() + 30, k.x(), k.floor() + 4, k.z()};
@@ -74,6 +78,11 @@ final class PerfTour {
 
     /** {@link #spot}, doing {@code moving} (null: nothing) every tick while it measures. */
     private static void spot(VisualPassTour.Sink sink, String name, String label, List<String> commands, Supplier<double[]> at, Runnable moving) {
+        spot(sink, name, label, commands, at, moving, List.of());
+    }
+
+    /** {@link #spot}, running {@code there} once it has arrived. */
+    private static void spot(VisualPassTour.Sink sink, String name, String label, List<String> commands, Supplier<double[]> at, Runnable moving, List<String> there) {
         if (skipped(name)) return;
         sink.add("perf-" + name + "-go", commands, SETTLE, () -> {
             // not a spectator: nothing spawns round one
@@ -85,11 +94,21 @@ final class PerfTour {
             p.getAbilities().flying = p.getAbilities().mayfly = true;
             p.onUpdateAbilities();
         });
+        if (!there.isEmpty()) sink.add("perf-" + name + "-set", there, 60, null);
         sink.add("perf-" + name, List.of(), MEASURE, () -> {
             start(label);
             if (moving != null) ClientTour.eachTick(moving);
         });
         sink.add("perf-" + name + "-done", List.of(), 1, PerfTour::report);
+    }
+
+    private static List<String> beasts() {
+        List<String> all = new java.util.ArrayList<>();
+        Object[][] who = {{"cluster_dragon", 0, 6, 40, ""}, {"cluster_dragon", -26, 8, 44, ",Cell:123456789L,Wild:1"}, {"sky_dragon", 24, 8, 40, ""}, {"sky_dragon", 14, 16, 48, ""},
+                {"young_dragon", -10, 2, 20, ""}, {"wyrm", 8, 2, 18, ""}, {"wyrm", -14, 12, 30, ""}, {"wyrm", 16, 0, 26, ""}, {"elder_wyrm", -4, 14, 34, ""}};
+        for (Object[] w : who)
+            all.add("execute as @p at @s rotated ~ 0 run summon endoverhaul:" + w[0] + " ^" + w[1] + " ^" + w[2] + " ^" + w[3] + " {NoAI:1b,NoGravity:1b,PersistenceRequired:1b,Tags:[\"perfbeast\"]" + w[4] + "}");
+        return all;
     }
 
     private static boolean skipped(String name) {

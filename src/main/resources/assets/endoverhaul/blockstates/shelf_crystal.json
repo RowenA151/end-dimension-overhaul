@@ -1,1 +1,19 @@
-{"variants": {"": {"model": "endoverhaul:block/shelf_crystal"}}}
+{
+  "variants": {
+    "part=rough": {
+      "model": "endoverhaul:block/shelf_crystal"
+    },
+    "part=shaft": {
+      "model": "endoverhaul:block/shelf_crystal_shaft"
+    },
+    "part=foot": {
+      "model": "endoverhaul:block/shelf_crystal_foot"
+    },
+    "part=tip": {
+      "model": "endoverhaul:block/shelf_crystal_tip"
+    },
+    "part=drop": {
+      "model": "endoverhaul:block/shelf_crystal_drop"
+    }
+  }
+}
