@@ -83,22 +83,156 @@ public class DrifterGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty5", timeoutTicks = 60)
-    public static void aLeapThatComesDownOverLandThrowsTheRiderAshore(GameTestHelper h) {
+    /** A floor of End Stone at relative y 1. */
+    private static void slab(GameTestHelper h) {
         for (int x = 0; x < 5; x++)
             for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 1, z), net.minecraft.world.level.block.Blocks.END_STONE.defaultBlockState());
-        VoidDrifter d = drifter(h, true, 2.0);
+    }
+
+    private static ServerPlayer rider(GameTestHelper h, VoidDrifter d) {
         ServerPlayer p = survivor(h);
         p.moveTo(d.position().add(0, 1, 0));
         p.startRiding(d, true);
-        h.assertTrue(d.overLand(), "a Drifter standing on end stone is not over land");
-        d.handleStartJump(100); // what the rider's leap tells the server
-        h.succeedWhen(() -> {
-            h.assertTrue(p.getVehicle() == null, "the rider was not put off");
-            // The throw goes out the tick after the dismount (the dismount's teleport would wipe it).
-            h.assertTrue(p.getDeltaMovement().y > 0.3 && p.getDeltaMovement().horizontalDistance() > 0.3, "the rider was not thrown: " + p.getDeltaMovement());
-            h.assertTrue(p.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING), "the thrown rider would take fall damage");
+        return p;
+    }
+
+    /** Rowen, 2026-12-22: stuck on blocks it moves off them very slowly, like a boat on land, with its rider still aboard. */
+    @GameTest(template = "empty5")
+    public static void aDrifterOnBlocksCreepsWithItsRiderAboard(GameTestHelper h) {
+        slab(h);
+        VoidDrifter d = drifter(h, true, 2.0);
+        d.setNoAi(true);
+        ServerPlayer p = rider(h, d);
+        d.setSpeed(0.2F);
+        double creep = io.github.rowena151.endoverhaul.config.GravityConfig.drifterCreepSpeed();
+        for (int i = 0; i < 20; i++) d.steer(Vec3.ZERO);
+        h.assertTrue(d.onGround(), "it is not resting on the blocks");
+        double z0 = d.getZ();
+        for (int i = 0; i < 20; i++) d.steer(new Vec3(0, 0, 1));
+        double went = d.getZ() - z0;
+        h.assertTrue(went > creep * 5 && went <= creep * 21, "in a second on blocks it went " + went);
+        h.assertTrue(p.getVehicle() == d, "its rider was put off");
+        p.stopRiding();
+        d.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "drifter_edge")
+    public static void aDrifterLeftOnBlocksHeadsForTheNearestEdge(GameTestHelper h) {
+        // A slab well off the ground, walled on every side but the west (the walls stand where the test's own barriers would).
+        for (int x = -1; x <= 5; x++)
+            for (int z = -1; z <= 5; z++) {
+                boolean rim = x == -1 || z == -1 || x == 5 || z == 5, west = x == -1 && z > -1 && z < 5;
+                if (!rim) h.setBlock(new BlockPos(x, 5, z), net.minecraft.world.level.block.Blocks.END_STONE);
+                for (int y = west ? 1 : 6; y <= 8 && rim; y++)
+                    h.setBlock(new BlockPos(x, y, z), west ? net.minecraft.world.level.block.Blocks.AIR : net.minecraft.world.level.block.Blocks.END_STONE);
+            }
+        VoidDrifter d = drifter(h, true, 6.0);
+        d.setNoAi(true);
+        d.setYRot(0.0F); // facing the wall
+        float off = d.wayOff();
+        h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(off - 90.0F)) < 1.0F, "it does not head for the open side: " + off);
+        for (int x = -1; x <= 5; x++) for (int z = -1; z <= 5; z++) for (int y = 5; y <= 8; y++) h.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR);
+        d.discard();
+        h.succeed();
+    }
+
+    /** The whole flight, tick by tick: up at least 120 blocks on a held-too-long jump bar, then a steered glide, not a drop. */
+    @GameTest(template = "empty5")
+    public static void aHeldLeapRisesOver120BlocksAndGlidesDown(GameTestHelper h) {
+        for (int x = 0; x < 5; x++)
+            for (int z = 0; z < 5; z++) {
+                boolean wall = x == 0 || z == 0 || x == 4 || z == 4;
+                h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.GLASS);
+                h.setBlock(new BlockPos(x, 1, z), wall ? net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState() : ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState());
+            }
+        VoidDrifter d = drifter(h, true, 1.5);
+        d.setNoAi(true);
+        d.noPhysics = true;
+        ServerPlayer p = rider(h, d);
+        d.setSpeed(0.2F);
+        double y0 = d.getY(), peak = y0;
+        d.onPlayerJump(82); // where vanilla's jump bar settles when jump is held on
+        for (int i = 0; i < 200 && (i < 2 || d.getDeltaMovement().y > 0); i++) {
+            d.steer(Vec3.ZERO);
+            peak = Math.max(peak, d.getY());
+        }
+        h.assertTrue(peak - y0 >= 120, "a full leap rose only " + (peak - y0) + " blocks");
+        p.setXRot(0.0F);
+        for (int i = 0; i < 100; i++) d.steer(Vec3.ZERO);
+        Vec3 level = d.getDeltaMovement();
+        h.assertTrue(d.gliding() && level.y > -0.4 && level.horizontalDistance() > -level.y * 1.8, "it falls, not glides: " + level);
+        p.setXRot(75.0F);
+        for (int i = 0; i < 60; i++) d.steer(Vec3.ZERO);
+        Vec3 dive = d.getDeltaMovement();
+        h.assertTrue(dive.y < level.y * 2 && dive.horizontalDistance() > level.horizontalDistance() * 1.4, "looking down does not dive it: " + dive);
+        p.stopRiding();
+        d.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5", batch = "drifter_seats")
+    public static void aDrifterSeatsTwoPlayersOrAPlayerAndACreature(GameTestHelper h) {
+        pool(h);
+        VoidDrifter d = drifter(h, true, 3.5);
+        d.setNoAi(true);
+        ServerPlayer a = survivor(h), b = survivor(h), c = survivor(h);
+        for (ServerPlayer p : new ServerPlayer[] {a, b, c}) {
+            p.moveTo(d.position().add(0, 1, 0));
+            p.interactOn(d, InteractionHand.MAIN_HAND);
+        }
+        h.assertTrue(a.getVehicle() == d && b.getVehicle() == d, "two players do not fit");
+        h.assertTrue(c.getVehicle() == null, "a third player got on");
+        h.assertTrue(d.getControllingPassenger() == a, "the first player on does not steer");
+        d.positionRider(a);
+        d.positionRider(b);
+        h.assertTrue(a.position().distanceTo(b.position()) > 1.0, "the two riders sit in one spot");
+        a.stopRiding();
+        h.assertTrue(d.getControllingPassenger() == b, "the one left does not take over");
+        b.stopRiding();
+        // A led creature goes on with one click, its leader with the next, in front.
+        var pig = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, new BlockPos(2, 4, 2));
+        pig.setLeashedTo(a, true);
+        a.interactOn(d, InteractionHand.MAIN_HAND);
+        h.assertTrue(pig.getVehicle() == d && a.getVehicle() == null, "the led pig was not put on its back");
+        h.assertTrue(d.getControllingPassenger() == null, "a pig steers it");
+        a.interactOn(d, InteractionHand.MAIN_HAND);
+        h.assertTrue(a.getVehicle() == d && d.getControllingPassenger() == a, "a player cannot steer with a pig aboard");
+        b.setShiftKeyDown(true);
+        b.interactOn(d, InteractionHand.MAIN_HAND);
+        h.assertTrue(pig.getVehicle() == null && a.getVehicle() == d, "sneaking with an empty hand did not set the pig down");
+        a.stopRiding();
+        pig.discard();
+        d.discard();
+        h.succeed();
+    }
+
+    /** A leap tears a Drifter-wide hole in hanging vines: those above it stay, the walls it brushes and vines off its path stand. */
+    @GameTest(template = "empty5", batch = "drifter_vines", timeoutTicks = 60)
+    public static void aLeapTearsOnlyTheVinesItsBodyPassesThrough(GameTestHelper h) {
+        var tendril = io.github.rowena151.endoverhaul.registry.ModWorldgen.VOID_TENDRIL.get();
+        // A strand far above the leap's end, one it goes through, and a plank beside it.
+        for (int y = 12; y <= 20; y++) h.setBlock(new BlockPos(2, y, 2), net.minecraft.world.level.block.Blocks.AIR);
+        h.setBlock(new BlockPos(2, 20, 2), net.minecraft.world.level.block.Blocks.END_STONE);
+        for (int y = 19; y >= 8; y--) h.setBlock(new BlockPos(2, y, 2), tendril);
+        h.setBlock(new BlockPos(3, 10, 2), net.minecraft.world.level.block.Blocks.OAK_PLANKS);
+        VoidDrifter d = drifter(h, true, 6.0);
+        d.setNoAi(true);
+        d.setNoGravity(true);
+        ServerPlayer p = rider(h, d);
+        d.tick();
+        Vec3 at = d.position();
+        d.setPos(at.x, at.y + 6.0, at.z); // one tick of moving up: 6.0 to 12.0, its back at 13.4
+        d.tick();
+        h.runAfterDelay(5, () -> {
+            for (int y = 8; y <= 13; y++) h.assertBlockNotPresent(tendril, new BlockPos(2, y, 2));
+            for (int y = 14; y <= 19; y++) h.assertBlockPresent(tendril, new BlockPos(2, y, 2));
+            h.assertBlockPresent(net.minecraft.world.level.block.Blocks.OAK_PLANKS, new BlockPos(3, 10, 2));
+            for (int y = 8; y <= 20; y++) h.setBlock(new BlockPos(2, y, 2), net.minecraft.world.level.block.Blocks.AIR);
+            h.setBlock(new BlockPos(3, 10, 2), net.minecraft.world.level.block.Blocks.AIR);
+            p.stopRiding();
             d.discard();
+            h.succeed();
         });
     }
 
@@ -121,8 +255,8 @@ public class DrifterGameTests {
         double power = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.drifterLeapPower(), forward = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.drifterLeapForward();
         double gravity = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.drifterLeapGravity();
         var arc = io.github.rowena151.endoverhaul.entity.DrifterLeap.arc(power, forward, gravity);
-        // From the sea (far below) up onto the islands: a full charge must clear about a hundred blocks.
-        h.assertTrue(arc.height() >= 100 && arc.distance() >= 40, "a full leap is only " + arc.height() + " up and " + arc.distance() + " along");
+        // From the sea (far below) up onto the islands: a full charge must clear 120 blocks.
+        h.assertTrue(arc.height() >= 120 && arc.distance() >= 40, "a full leap is only " + arc.height() + " up and " + arc.distance() + " along");
         var tap = io.github.rowena151.endoverhaul.entity.DrifterLeap.arc(power * 0.4, forward * 0.4, gravity);
         h.assertTrue(tap.height() < arc.height() / 3, "a tap leaps as high as a full charge");
         double y0 = d.getY();
@@ -214,16 +348,6 @@ public class DrifterGameTests {
         p.setPos(d.getX(), d.getY() + 1.2, d.getZ());
         h.assertFalse(io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.submerged(p), "a rider on a floating Drifter counts as submerged");
         p.stopRiding();
-        d.discard();
-        h.succeed();
-    }
-
-    @GameTest(template = "empty5")
-    public static void aDrifterInTheTearsIsNotOverLand(GameTestHelper h) {
-        pool(h);
-        VoidDrifter d = drifter(h, true, 3.5);
-        d.setNoAi(true);
-        h.assertFalse(d.overLand(), "a Drifter in the tears counts as over land");
         d.discard();
         h.succeed();
     }
