@@ -16,6 +16,7 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
 - `scripts/tour.sh [stop-prefix ...]`: screenshot tour under Xvfb (`client/ClientTour`): makes a world with the smoke test, copies it
   to `run-tour/saves/tour`, runs `runTourClient` once per prefix (e.g. `dome rough biome`); shots land in `run-tour/screenshots/`.
 - `python3 scripts/mob-sounds.py [creature ...]`: renders the creatures' sounds (numpy + ffmpeg) and writes sounds.json and subtitles. Build voices and wet, glass or cloth sounds from the CC0 recordings in `scripts/sound-sources/`, not from synthesized tones; a new recording must be CC0 and get a line in its `CREDITS.md`. A new creature gets its sounds there; borrowing a vanilla creature's fails `SoundAssetsTest`.
+- `scripts/music/tracks.py [piece ...] | --catalogue`: renders the End's music from recorded instruments (`scripts/music/fetch.py` gets them; numpy, scipy, soundfile, ffmpeg) and writes music.json and sounds.json (docs/16).
 - `scripts/dh-check.sh [both|dh|c2me|none ...]`: the End with Distant Horizons and C2ME loaded: a flight over fresh land, then leaving mid-generation. Run it after changes to sky, fog or sheet rendering, or to chunk mixins.
 - `./gradlew runServer`: dedicated server in `run/` for manual checks (`/endoverhaul ...` admin commands).
 - Decompiled Minecraft + NeoForge sources: `build/moddev/artifacts/neoforge-*-sources.jar` after the first build.
@@ -24,6 +25,7 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
 - Keep pure logic (lattice, scale maths) free of Minecraft types so it unit tests and ports to 26.x cheaply.
 - World-gen code must be thread safe (C2ME runs it in parallel) and must not touch `ServerLevel` during noise/feature gen.
 - Every number in the design is a config value (`config/EndOverhaulConfig`); lattice/scale are STARTUP config.
+- An attack's warning is drawn with `telegraph/Telegraph` (disc, ring, strip, beam: solid, full-bright, called once as the wind-up starts), never with smoke or portal particles, which vanish in the End's dark. Cyan is breath or where a hit lands, pale hurts no one, gold is only a chain (a dungeon arena's own marks, `client/DungeonHazardRenderer`, also use violet and star-gold for its creatures). Check it with `scripts/tour.sh fx` (no night vision, eye height).
 - New items get one-line tooltips and never a GUI. The one exception is the guide book (`client/GuideScreen`, Rowen 2026-12-19); its contents are `assets/endoverhaul/guide/guide.json`, and a new info page must be added there too (GuideGameTests checks).
 - A guide page can name a picture (`"picture"` in guide.json, `textures/gui/guide/<name>.png`, made by `scripts/guide-pictures.py`); without one it shows its creature or item large.
 - No backward compatibility for now (early beta): no migrations, no old config keys or ids kept for old saves, no old-world tests or caveats. Saving and reloading a current world must still work. (Rowen, 2026-12-21)

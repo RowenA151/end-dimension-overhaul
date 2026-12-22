@@ -25,7 +25,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Endermite | 2 | Drawn to portal use; 2–5% Eye of Ender drop closes the pearl loop; a player kill gives an Ender Pearl 20% of the time | Core |
 | Breath Grazer | 3 | Filter feeder; Domain Coral and Chorus Hives near it grow and work faster; needs an active domain or a Heart | Core |
 | Wyrm | 3 | Wingless lesser draconic; sheds Wyrm Scales (a scale crafts into Phantom Membrane); curls up in ground hollows; warns for a second before it fights back | Core |
-| Elder Wyrm | 3 | A rare, long, pale Wyrm of old living domains and the only ridable one: slow vertical flight in breath, lands and slithers outside it; tamed with Coral Dust fed from its back in breath, steered with a Breathbloom on a Stick | Built (2026-12-18) |
+| Elder Wyrm | 3 | A rare, long, pale Wyrm of old living domains and the only ridable one: slow vertical flight in breath, lands and slithers outside it; tamed with Coral Dust fed from its back in breath, steered bare-handed, spurred with a Breathbloom on a Stick | Built (2026-12-18) |
 | Wyrm-shadow Phantom | 3 | Weaker End phantom; spawns near Wyrms, never from insomnia; cats suppress | Committed |
 | Shellless Shulker | 3 | What Destabilised shulkers become; cracked shells | Core |
 | Ender Dragon (per cluster) | 3 | Patrols, perches, trails XP, sheds scales, replants posts; see The dragon | Core |
@@ -59,6 +59,7 @@ Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Frogli
 - Vaulter (T12): the Looper. Hold jump to arch and charge (spine nubs light), a full charge leaps five jumps high and glides about 20 blocks; no fall damage. Drops Husk Segments (four make a Chorus Bale).
 - Every other creature (T13a) has idle variations and active states; wild Brewers turn up in the Grove.
 - Mounts (T17): the Chorus Saddle (optional by default) makes a Drifter or Vaulter handle better; the Tether Lead holds across blinks and pulls Drifters and Grazers after you; a Brewer's Cage carries a Brewer and lets you use it through the bars.
+- Riding (2026-12-22, config `riding`): a rider learns each control on the action bar, one line at a time and with their own keys' names, until they have done it once; then never again (`mount/RidingLessons`, kept with the player through death). A line also says why a mount is not answering (a wild Elder Wyrm, thin breath). No GUI; the guide book's Riding chapter holds it all. The third-person camera eases back to fit the creature, the view widens a little with speed, wind rises in the air, and a Vaulter's charge fills the jump bar. A ridden Vaulter's glide follows its rider's look (`vaulterGlideSteer`). Check it with `scripts/tour.sh mounts` and `ride` (real keys).
 - Puffwisp (T20): Claude's balloon mob. Floating for everything round it and Floating II for whoever holds its lead; a pulse lifts small creatures; breeds on Breath Gel.
 
 ## Uses for one-use items (audit 2026-12-17, ticket A)

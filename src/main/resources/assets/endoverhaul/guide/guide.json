@@ -15,6 +15,11 @@
           "picture": "getting_there"
         },
         {
+          "chapter": "the_road",
+          "icon": "endoverhaul:trial_key",
+          "picture": "gates"
+        },
+        {
           "page": "end_guide"
         },
         {
@@ -511,6 +516,16 @@
           "chapter": "biomes",
           "icon": "endoverhaul:breath_moss",
           "picture": "biomes"
+        },
+        {
+          "chapter": "below",
+          "icon": "endoverhaul:abyss_moss",
+          "picture": "deep_breach"
+        },
+        {
+          "chapter": "the_sky",
+          "icon": "endoverhaul:stormglass",
+          "picture": "sky_layer"
         },
         {
           "page": "elder_pith",

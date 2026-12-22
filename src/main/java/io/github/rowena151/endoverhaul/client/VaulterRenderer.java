@@ -42,12 +42,7 @@ public class VaulterRenderer extends GeoEntityRenderer<Vaulter> {
                 if (v.phase() != Vaulter.RISING || !v.isVehicle()) return;
                 // Alone it rears nearly upright as it leaps (the clip, and the life layer's climb on top). Ridden, that
                 // stood its body between its rider and the way ahead: it keeps its back under them.
-                float k = riddenInFirstPerson(v) ? FIRST_PERSON_REAR : RIDDEN_REAR;
-                for (String name : REAR_BONES)
-                    getBone(name).ifPresent(b -> {
-                        b.setRotX(b.getRotX() * k);
-                        b.resetStateChanges(); // as the life layer does, so the clip still resets it next frame
-                    });
+                easePitch(riddenInFirstPerson(v) ? FIRST_PERSON_REAR : RIDDEN_REAR, REAR_BONES);
             }
 
             @Override
