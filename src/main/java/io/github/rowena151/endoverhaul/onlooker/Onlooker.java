@@ -208,8 +208,13 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
 
     /** Every eye within {@code r} of a noise turns to it, the near ones first. Returns how many. */
     public static int hear(ServerLevel level, Vec3 at, double r, int ticks) {
+        return hear(level, at, r, ticks, false);
+    }
+
+    /** The same; with {@code over} also those already turned to an earlier noise. */
+    public static int hear(ServerLevel level, Vec3 at, double r, int ticks, boolean over) {
         int n = 0;
-        for (Onlooker o : level.getEntitiesOfClass(Onlooker.class, AABB.ofSize(at, r * 2, r * 2, r * 2), o -> o.heard == null && o.isAlive() && o.distanceToSqr(at) <= r * r)) {
+        for (Onlooker o : level.getEntitiesOfClass(Onlooker.class, AABB.ofSize(at, r * 2, r * 2, r * 2), o -> (over || o.heard == null) && o.isAlive() && o.distanceToSqr(at) <= r * r)) {
             o.heard = at;
             o.heardFrom = level.getGameTime() + (long) (Math.sqrt(o.distanceToSqr(at)) * 0.5);
             o.heardUntil = o.heardFrom + ticks;

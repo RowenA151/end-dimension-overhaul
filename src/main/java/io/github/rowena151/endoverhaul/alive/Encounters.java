@@ -100,7 +100,7 @@ public final class Encounters {
         private boolean idle() {
             Mind m = Minds.of(mob);
             return m != null ? m.free() && !m.dozing() && m.friend == null && m.chase == null
-                    : mob.isAlive() && mob.getTarget() == null && mob.hurtTime == 0 && !mob.isPassenger() && !mob.isVehicle() && !mob.isLeashed();
+                    : mob.isAlive() && mob.getTarget() == null && mob.hurtTime == 0 && !mob.isPassenger() && !mob.isVehicle() && !mob.isLeashed() && !Mind.tempted(mob);
         }
 
         private boolean fits(LivingEntity o) {
@@ -232,7 +232,7 @@ public final class Encounters {
         if (g.there++ == 0 && Minds.of(me) instanceof Mind m) m.show("play"); // down on its front, tail up
         Vec3 to = o.position().subtract(me.position()).multiply(1, 0, 1).normalize();
         if (g.there == 22 && me.onGround()) me.setDeltaMovement(to.x * 0.32, 0.36, to.z * 0.32);
-        if (g.there == 26 && o.onGround()) {
+        if (g.there == 26 && o.onGround() && ground(o, to)) {
             o.setDeltaMovement(to.x * 0.35 - to.z * 0.12, 0.42, to.z * 0.35 + to.x * 0.12);
             o.hasImpulse = true;
         }
@@ -241,6 +241,15 @@ public final class Encounters {
             g.times++;
         }
         return g.times < 4 && t < 400;
+    }
+
+    /** Whether there is a floor for {@code o} to come down on, two blocks off along {@code to}, and on the way. */
+    private static boolean ground(LivingEntity o, Vec3 to) {
+        for (int i = 1; i <= 3; i++) {
+            var p = net.minecraft.core.BlockPos.containing(o.getX() + to.x * i, o.getY() - 0.5, o.getZ() + to.z * i);
+            if (!o.level().getBlockState(p).isFaceSturdy(o.level(), p, net.minecraft.core.Direction.UP)) return false;
+        }
+        return true;
     }
 
     /** One that has come apart stands before one that has not, and neither says anything. */

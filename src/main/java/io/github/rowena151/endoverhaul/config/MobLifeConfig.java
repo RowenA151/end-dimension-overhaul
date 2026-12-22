@@ -10,7 +10,7 @@ public final class MobLifeConfig {
     private MobLifeConfig() {}
 
     private static ModConfigSpec.BooleanValue ENABLED;
-    private static ModConfigSpec.IntValue HERD_RANGE, HERD_SPREAD, HEAR_RANGE, NOTICE_TICKS, NOTICE_COOLDOWN, ALARM_COOLDOWN, CALL_INTERVAL, GREET_INTERVAL, GREET_COOLDOWN, PLAY_INTERVAL, PLAY_TICKS, CURIOUS_INTERVAL, CURIOUS_RANGE, CURIOUS_COOLDOWN, DOZE_AFTER, DOZE_INTERVAL, DOZE_TICKS, WAKE_RANGE, DREAD_RANGE, DREAD_TICKS, DREAD_COOLDOWN, SATED_TICKS, STALK_RANGE, MOTH_LIGHT_RANGE, MOTH_LIGHT_LEVEL, MOTH_LIGHT_CAP, POD_RANGE, BREACH_INTERVAL, POD_BOLT_TICKS, FROG_ANSWER_RANGE, FROG_HUSH_RANGE, FROG_HUSH_TICKS, ONLOOKER_HEAR_RANGE, ONLOOKER_GLANCE_TICKS, MOTE_SCATTER_RANGE, ENCOUNTER_COOLDOWN, WAKE_LOOK_TICKS, LITH_BREACH_INTERVAL, GREET_TICKS, GREET_WAIT, HUNTER_SIGHT, DREAD_LOW, DREAD_HIGH, BOLT_TICKS;
+    private static ModConfigSpec.IntValue HERD_RANGE, HERD_SPREAD, HEAR_RANGE, NOTICE_TICKS, NOTICE_COOLDOWN, ALARM_COOLDOWN, CALL_INTERVAL, GREET_INTERVAL, GREET_COOLDOWN, PLAY_INTERVAL, PLAY_TICKS, CURIOUS_INTERVAL, CURIOUS_RANGE, CURIOUS_COOLDOWN, DOZE_AFTER, DOZE_INTERVAL, DOZE_TICKS, WAKE_RANGE, DREAD_RANGE, DREAD_TICKS, DREAD_COOLDOWN, SATED_TICKS, STALK_RANGE, MOTH_LIGHT_RANGE, MOTH_LIGHT_LEVEL, MOTH_LIGHT_CAP, POD_RANGE, BREACH_INTERVAL, POD_BOLT_TICKS, FROG_ANSWER_RANGE, FROG_HUSH_RANGE, FROG_HUSH_TICKS, ONLOOKER_HEAR_RANGE, ONLOOKER_GLANCE_TICKS, MOTE_SCATTER_RANGE, ENCOUNTER_COOLDOWN, WAKE_LOOK_TICKS, LITH_BREACH_INTERVAL, DEATH_LOOK_RANGE, GREET_TICKS, GREET_WAIT, HUNTER_SIGHT, DREAD_LOW, DREAD_HIGH, BOLT_TICKS;
     private static ModConfigSpec.DoubleValue YOUNG_CHANCE, ENCOUNTER_RATE, MOTE_SLEEPER_CHANCE, BOLT_SPEED, BREACH_POWER, FIRST_COMER_BOOST;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -52,6 +52,7 @@ public final class MobLifeConfig {
         ONLOOKER_HEAR_RANGE = b.comment("Blocks from which an Onlooker turns to a noise (0: deaf).").defineInRange("onlookerHearRange", 40, 0, 96);
         ONLOOKER_GLANCE_TICKS = b.comment("Ticks an Onlooker looks at where a noise came from.").defineInRange("onlookerGlanceTicks", 50, 1, 600);
         MOTE_SCATTER_RANGE = b.comment("Blocks within which Void Motes are flung about by somebody running through them, or by a noise (0: never).").defineInRange("moteScatterRange", 3, 0, 16);
+        DEATH_LOOK_RANGE = b.comment("Blocks within which Onlookers turn to the place where a great creature died.").defineInRange("deathLookRange", 48, 1, 128);
         BREACH_POWER = b.comment("How hard a Void Drifter leaps clear of the tears of its own accord, as a share of a ridden one's full leap.").defineInRange("breachPower", 0.28, 0.05, 1.0);
         FIRST_COMER_BOOST = b.comment("Scutters, Chorus Moths and Shardmoles: how many times likelier a group is to turn up while there are none of its kind near a player (1: no likelier).").defineInRange("firstComerBoost", 4.0, 1.0, 100.0);
         ENCOUNTER_RATE = b.comment("How often creatures of different kinds that meet do something together, as a multiple (0: never).").defineInRange("encounterRate", 1.0, 0.0, 100.0);
@@ -114,6 +115,7 @@ public final class MobLifeConfig {
     public static int onlookerHearRange() { return safe(ONLOOKER_HEAR_RANGE, 40); }
     public static int onlookerGlanceTicks() { return safe(ONLOOKER_GLANCE_TICKS, 50); }
     public static int moteScatterRange() { return safe(MOTE_SCATTER_RANGE, 3); }
+    public static int deathLookRange() { return safe(DEATH_LOOK_RANGE, 48); }
     public static double breachPower() { return safe(BREACH_POWER, 0.28); }
     public static double firstComerBoost() { return enabled() ? safe(FIRST_COMER_BOOST, 4.0) : 1; }
     public static double encounterRate() { return enabled() ? safe(ENCOUNTER_RATE, 1.0) : 0; }

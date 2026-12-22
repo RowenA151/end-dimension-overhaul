@@ -66,7 +66,13 @@ public final class Mind {
     public boolean free() {
         return mob.isAlive() && danger == null && dread == null && mob.getTarget() == null && !mob.isLeashed() && !mob.isPassenger() && !mob.isVehicle()
                 && !mob.isInFluidType() && !(mob instanceof net.minecraft.world.entity.animal.Animal a && a.isInLove()) && mob.hurtTime == 0
-                && nature.free().test(mob);
+                && nature.free().test(mob) && !tempted(mob);
+    }
+
+    /** Whether a player near enough to tempt it holds something it eats: food comes before company. */
+    static boolean tempted(PathfinderMob mob) {
+        return mob instanceof net.minecraft.world.entity.animal.Animal a && mob.level().getNearestPlayer(mob.getX(), mob.getY(), mob.getZ(), 10,
+                e -> e instanceof net.minecraft.world.entity.player.Player p && !p.isSpectator() && (a.isFood(p.getMainHandItem()) || a.isFood(p.getOffhandItem()))) != null;
     }
 
     /** What it is about, for the film log. */
@@ -92,6 +98,11 @@ public final class Mind {
     /** Head up for {@code ticks}. */
     void perk(int ticks) {
         if (alertUntil < now()) show("perk");
+        alert(ticks);
+    }
+
+    /** The same without the clip, for one that is off at a run, or busy with another. */
+    void alert(int ticks) {
         alertUntil = Math.max(alertUntil, now() + ticks);
         if (mob.getPose() != ALERT) mob.setPose(ALERT);
     }

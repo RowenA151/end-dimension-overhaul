@@ -106,6 +106,7 @@ final class Company {
             if (met == (first ? 8 : 26)) {
                 mob.playAmbientSound();
                 mind.show("greet");
+                mind.alert(14);
             }
         }
 
@@ -178,10 +179,13 @@ final class Company {
                     if (c.runner.onGround()) c.runner.getJumpControl().jump(); // caught: a hop, and about they turn
                     if (Minds.of(c.other(c.runner)) instanceof Mind m) m.show("play");
                     c.runner = c.other(c.runner);
-                    c.since = 0;
+                    c.since = -30; // the next to run bows first, and the other waits for it
                 }
             }
-            if (c.runner == mob) {
+            if (c.since < 0) {
+                mob.getNavigation().stop();
+                mob.getLookControl().setLookAt(other, 30, 30);
+            } else if (c.runner == mob) {
                 if (!mob.getNavigation().isDone()) return;
                 Vec3 to = DefaultRandomPos.getPosAway(mob, 7, 3, other.position());
                 if (to != null) mob.getNavigation().moveTo(to.x, to.y, to.z, 1.4);

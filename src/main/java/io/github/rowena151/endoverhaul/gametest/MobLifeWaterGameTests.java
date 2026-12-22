@@ -40,11 +40,11 @@ public class MobLifeWaterGameTests {
         for (int cx = -2; cx <= 2; cx++) for (int cz = -2; cz <= 3; cz++) h.getLevel().setChunkForced(c.x + cx, c.z + cz, on);
     }
 
-    /** A long pool of tears, 7 wide, its surface near relative y 2.9, open above. */
+    /** A long pool of tears, 23 wide (they veer as they swim, and none leaps with a shore close by), its surface near relative y 2.9, open above. */
     private static void pool(GameTestHelper h) {
         force(h, true);
-        for (int x = -2; x <= 6; x++) for (int z = -2; z <= 34; z++) {
-            boolean wall = x == -2 || x == 6 || z == -2 || z == 34;
+        for (int x = -10; x <= 14; x++) for (int z = -2; z <= 34; z++) {
+            boolean wall = x == -10 || x == 14 || z == -2 || z == 34;
             h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
             for (int y = 1; y <= 14; y++)
                 h.setBlock(new BlockPos(x, y, z), y > 3 ? Blocks.AIR.defaultBlockState() : wall ? Blocks.GLASS.defaultBlockState()
@@ -94,7 +94,7 @@ public class MobLifeWaterGameTests {
         h.succeedWhen(() -> {
             h.assertTrue(went[0], "it did not leap");
             h.assertTrue(top[0] > rest + 1.5, "it only rose to " + (top[0] - rest));
-            h.assertTrue(top[1] > rest + 1.5, "its pod did not follow it up: " + (top[1] - rest));
+            h.assertTrue(top[1] > rest + 1.5, "its pod did not follow it up: " + (top[1] - rest) + path + " yaw " + b.getYRot() + " " + b.driftYaw());
             h.assertTrue(!Double.isNaN(a.tearsSurface()) && !Double.isNaN(b.tearsSurface()), "one is off the tears:" + path);
             clear(h);
         });
@@ -229,6 +229,30 @@ public class MobLifeWaterGameTests {
         var g = put(h, ModGrazers.BREATH_GRAZER.get(), 2.5, 3, 5.5, 0);
         g.setNoAi(true);
         meet(h, "wake", s, g, () -> Math.hypot(s.getX() - g.getX(), s.getZ() - g.getZ()) < 2.5);
+    }
+
+    @SuppressWarnings("removal")
+    @GameTest(template = "empty5", batch = "moblife_tempt", timeoutTicks = 300)
+    public static void foodComesBeforeAMeeting(GameTestHelper h) {
+        field(h, 10);
+        var s = put(h, ModPrey.SCUTTER.get(), 2.5, 1, -4.5, 0);
+        var g = put(h, ModGrazers.BREATH_GRAZER.get(), 2.5, 3, 5.5, 0);
+        g.setNoAi(true);
+        var food = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream().map(net.minecraft.world.item.ItemStack::new).filter(s::isFood).findFirst().orElseThrow();
+        h.runAfterDelay(15, () -> h.assertTrue(Encounters.ask(s, "wake", g), "it has no such meeting"));
+        h.runAfterDelay(40, () -> {
+            h.assertTrue(Encounters.at(s, "wake"), "it did not go under the Grazer");
+            var p = h.makeMockServerPlayerInLevel();
+            p.moveTo(s.getX() + 5, s.getY(), s.getZ());
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, food);
+            h.runAfterDelay(10, () -> {
+                boolean at = Encounters.at(s, "wake");
+                h.getLevel().getServer().getPlayerList().remove(p);
+                h.assertTrue(!at, "it would sooner follow the Grazer than eat");
+                clear(h);
+                h.succeed();
+            });
+        });
     }
 
     @GameTest(template = "empty5", batch = "moblife_eye", timeoutTicks = 120)

@@ -910,7 +910,7 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
             if (planned > 0) {
                 charge = planned;
                 planned = 0;
-                return true;
+                return landingAhead(charge); // it may have turned since
             }
             if (random.nextDouble() >= EndOverhaulConfig.vaulterWildLeapChance()) return false;
             charge = 0.3 + random.nextDouble() * 0.7;

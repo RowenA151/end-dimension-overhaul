@@ -111,10 +111,9 @@ public final class DeepLayerGameTests {
             h.assertTrue(SeamCrawlerSpawner.darkInTheDeep(h.getLevel(), h.absolutePos(spot)), "the bare rock is not dark");
             h.setBlock(spot.east(), ModUnder.ABYSS_MOSS.get());
         });
-        h.runAfterDelay(40, () -> {
-            h.assertFalse(SeamCrawlerSpawner.darkInTheDeep(h.getLevel(), h.absolutePos(spot)), "a crawler could spawn in the moss's light");
-            h.succeed();
-        });
+        // light is worked out on another thread: with every test running it can take more than a second
+        h.runAfterDelay(21, () -> h.succeedWhen(() ->
+                h.assertFalse(SeamCrawlerSpawner.darkInTheDeep(h.getLevel(), h.absolutePos(spot)), "a crawler could spawn in the moss's light")));
     }
 
     /** More Drifters for a player down in the deep layer; a cap of 0 turns them off there too. */

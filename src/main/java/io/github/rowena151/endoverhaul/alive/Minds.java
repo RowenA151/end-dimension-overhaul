@@ -162,7 +162,7 @@ public final class Minds {
 
     private static void onDeath(LivingDeathEvent e) {
         if (e.getEntity().level() instanceof ServerLevel sl && MobLifeConfig.enabled() && MobLifeConfig.deathLookTicks() > 0 && e.getEntity().getType().is(WATCHED_OVER))
-            io.github.rowena151.endoverhaul.onlooker.Onlooker.hear(sl, e.getEntity().position(), Math.max(48, MobLifeConfig.onlookerHearRange()), MobLifeConfig.deathLookTicks());
+            io.github.rowena151.endoverhaul.onlooker.Onlooker.hear(sl, e.getEntity().position(), MobLifeConfig.deathLookRange(), MobLifeConfig.deathLookTicks(), true);
         Mind m = of(e.getSource().getEntity());
         if (m != null && m.nature.has(Nature.Trait.STALKS) && e.getEntity().getType().is(CRAWLER_PREY))
             m.satedUntil = e.getEntity().level().getGameTime() + MobLifeConfig.satedTicks();
