@@ -197,6 +197,13 @@ down, and the deep has been living off it since. The design is Claude's (Rowen l
   it looks out. A Bone Block or a Skeleton Skull makes it move house: it leaves the old one with its hoard (`gameplay/knucklebone_hoard`, marrow six times in ten) and hoards
   again for `hoardTicks`, a day. Hurt one and the rest within `rouseRange` 14 get up, knock on their houses and come for you; one alone fights for itself.
   `KnuckleboneSpawner` brings them out near a player, `spawnCap` 7 to a skeleton. Model: `scripts/models/knucklebone.py`, `knucklebone_anims.py`. Film: `scripts/film.sh knucklebone`.
+  - **Among themselves** (`boneshoals/CrabCompany`): two at peace walk up to each other (`meetRange` 9) and greet, claws high. If their houses are of different kinds they mostly
+    (`tradeChance` 0.7) trade: both walk out, bare tails and all, pass each other on the right, try the other's house and back in. Only for show: house and hoard stay where
+    they are, since two crabs look alike. The clip fits one distance (`CrabCompany.GAP` 2.4 blocks), so they shuffle to it first; no trade on uneven ground, nor by one with a name.
+  - **As the breath goes by** in the marrow within `drumRange` 10, each knocks on its house, one after another along the skeleton; one that is shut in knocks from inside.
+  - Sneak and keep still for `curiousTicks` 60 and one within `curiousRange` 9 comes to look at you, and waves. A dragon overhead: it follows it with its eyes, then hides.
+  - A **Seam Crawler** within `seamRange` 5 makes it hide. The Crawler has seen that bone walk: it drums on it with its forelegs, listens, drums again, and gives up (`Encounters`, "prod").
+    Films: `scripts/film.sh crabs meet-prod`.
 - **Its look**: a pale grey haze of bone dust in place of the deep's teal (`fogColor`), white flecks sinking. Sounds and music: docs/16.
 - Tests: `DragonfallTest`, `BoneShoalsGameTests`, smoke `Deep: Bone Shoals`, tour `bones`. Textures: `scripts/bone-shoals-textures.py`.
 

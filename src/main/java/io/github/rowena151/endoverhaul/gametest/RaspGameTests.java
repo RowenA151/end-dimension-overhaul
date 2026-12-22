@@ -206,4 +206,84 @@ public final class RaspGameTests {
         e.tickCount++;
         e.tick();
     }
+
+    /** Two on one floor show off to each other, and then one is after the other; whatever they are at, a scare ends it. */
+    @GameTest(template = "empty5", timeoutTicks = 700, batch = "rasp_shows")
+    public static void raspsShowOffAndChase(GameTestHelper h) {
+        TestChunks.force(h, 16);
+        box(h, -4, 0, -4, 8, 0, 8);
+        Rasp a = on(h, new Vec3(0.5, 2, 1.5), new Vec3(0, -2, 0)), b = on(h, new Vec3(4.5, 2, 3.5), new Vec3(0, -2, 0));
+        int[] ran = {0};
+        boolean[] shown = {false};
+        h.onEachTick(() -> {
+            if (!a.company().busy() && ran[0] == 0) a.company().show(b);
+            shown[0] |= a.company().showing() && b.company().showing();
+            if (a.company().chasing() && (a.mode() == Rasp.RUNNING || b.mode() == Rasp.RUNNING)) ran[0]++;
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(shown[0] && ran[0] > 15, "they never chased: shown " + shown[0] + ", ran " + ran[0]);
+            if (a.company().busy()) a.hurt(h.getLevel().damageSources().generic(), 0.5F);
+            h.assertFalse(a.company().busy() || b.company().busy(), "hurt, it plays on");
+            a.discard();
+            b.discard();
+        });
+    }
+
+    /** On a wall too, two lie down side by side and doze; hurt one and both are awake. */
+    @GameTest(template = "empty5", timeoutTicks = 500, batch = "rasp_naps")
+    public static void raspsDozeSideBySide(GameTestHelper h) {
+        TestChunks.force(h, 8);
+        box(h, 0, 0, 4, 6, 6, 4);
+        box(h, 0, 0, 0, 6, 0, 3);
+        Rasp a = on(h, new Vec3(1.5, 2.5, 3), new Vec3(0, 0, 2)), b = on(h, new Vec3(4.5, 4.5, 3), new Vec3(0, 0, 2));
+        h.assertTrue(a.face() == net.minecraft.core.Direction.NORTH, "it is not on the wall");
+        boolean[] slept = {false};
+        h.onEachTick(() -> {
+            if (!slept[0] && !a.company().busy()) a.company().nap(b);
+            if (slept[0] || !a.company().asleep() || !b.company().asleep()) return;
+            slept[0] = true;
+            double apart = a.position().distanceTo(b.position());
+            h.assertTrue(apart > 0.4 && apart < 1.2, "they lie " + apart + " apart");
+            h.runAfterDelay(20, () -> {
+                h.assertTrue(a.company().asleep() && b.company().asleep(), "they wake for nothing");
+                b.hurt(h.getLevel().damageSources().generic(), 0.5F);
+            });
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(slept[0], "they never sleep");
+            h.assertFalse(a.company().asleep() || b.company().asleep(), "they sleep on");
+            a.discard();
+            b.discard();
+        });
+    }
+
+    /** One leaps onto a Skyray, goes where it goes, and is off again when there is somewhere to go; with the Skyray gone it opens its fans. */
+    @GameTest(template = "empty27", timeoutTicks = 500, batch = "rasp_rides")
+    public static void aRaspRidesASkyray(GameTestHelper h) {
+        TestChunks.force(h, 16);
+        box(h, 8, 1, 8, 14, 1, 14);
+        var ray = io.github.rowena151.endoverhaul.registry.ModSkyfish.SKYRAY.get().create(h.getLevel());
+        Vec3 at = h.absoluteVec(new Vec3(11.5, 7, 17.5));
+        ray.moveTo(at.x, at.y, at.z, 0, 0);
+        ray.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE).setBaseValue(1.3);
+        ray.setNoAi(true);
+        ray.setPersistenceRequired();
+        h.getLevel().addFreshEntity(ray);
+        Rasp r = on(h, new Vec3(11.5, 3, 11.5), new Vec3(0, -2, 0));
+        h.runAfterDelay(3, () -> h.assertTrue(r.toRay(h.getLevel()), "it finds no way there"));
+        boolean[] on = {false};
+        h.succeedWhen(() -> {
+            if (!on[0]) {
+                h.assertTrue(r.host() == ray && r.mode() == Rasp.GROOMING, "it is not on: " + r.mode());
+                on[0] = true;
+                ray.setPos(ray.position().add(3, 1, 0));
+                h.runAfterDelay(3, () -> {
+                    h.assertTrue(r.distanceTo(ray) < 1, "it stayed behind");
+                    ray.discard();
+                });
+            }
+            h.assertTrue(ray.isRemoved() && r.mode() == Rasp.LYING && r.host() == null, "it never came down: " + r.mode());
+            r.discard();
+        });
+    }
 }

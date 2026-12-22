@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.alive;
 
+import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
 import io.github.rowena151.endoverhaul.brewer.EndBrewer;
 import io.github.rowena151.endoverhaul.config.MobLifeConfig;
@@ -8,6 +9,7 @@ import io.github.rowena151.endoverhaul.pond.TearCube;
 import io.github.rowena151.endoverhaul.prey.ChorusMoth;
 import io.github.rowena151.endoverhaul.registry.ModBoneShoals;
 import io.github.rowena151.endoverhaul.registry.ModBrewer;
+import io.github.rowena151.endoverhaul.registry.ModCaves;
 import io.github.rowena151.endoverhaul.registry.ModCrawlers;
 import io.github.rowena151.endoverhaul.registry.ModCustodian;
 import io.github.rowena151.endoverhaul.registry.ModGrazers;
@@ -15,7 +17,9 @@ import io.github.rowena151.endoverhaul.registry.ModPeeled;
 import io.github.rowena151.endoverhaul.registry.ModPrey;
 import io.github.rowena151.endoverhaul.registry.ModShellless;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModVaulters;
+import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.function.BiPredicate;
@@ -64,7 +68,8 @@ public final class Encounters {
                 new Row("regard", ModPeeled.PEELED.get(), EntityType.ENDERMAN, 16, 60, (a, b) -> ((EnderMan) b).getTarget() == null, Encounters::regard),
                 new Row("remember", ModCustodian.CUSTODIAN.get(), ModPeeled.PEELED.get(), 16, 40, (a, b) -> ((EnderMan) b).getTarget() == null, Encounters::regard),
                 new Row("shell", ModShellless.SHELLLESS.get(), EntityType.SHULKER, 14, 60, (a, b) -> !a.isPassenger(), Encounters::shell),
-                new Row("house", ModShellless.SHELLLESS.get(), ModBoneShoals.KNUCKLEBONE.get(), 14, 60, (a, b) -> !a.isPassenger() && !((Knucklebone) b).moving(), Encounters::shell));
+                new Row("house", ModShellless.SHELLLESS.get(), ModBoneShoals.KNUCKLEBONE.get(), 14, 60, (a, b) -> !a.isPassenger() && !((Knucklebone) b).moving(), Encounters::shell),
+                new Row("prod", ModCaves.SEAM_CRAWLER.get(), ModBoneShoals.KNUCKLEBONE.get(), 12, 120, (a, b) -> Math.abs(b.getY() - a.getY()) < 3 && !((Knucklebone) b).moving(), Encounters::prod));
         return rows;
     }
 
@@ -275,5 +280,23 @@ public final class Encounters {
         if (g.there++ == 40) me.playAmbientSound();
         me.getLookControl().setLookAt(o, 10, 40);
         return g.there < 320;
+    }
+
+    /** It has seen that bone walk. It taps it, listens, taps it again; nothing stirs in there, and it gives up. */
+    private static boolean prod(Meet g, PathfinderMob me, LivingEntity o, int t) {
+        if (g.there == 0 && !reach(me, o, 0.2, 0.8, t)) return t < 300;
+        me.getLookControl().setLookAt(o, 30, 40);
+        int n = g.there++;
+        if (n < 105) me.getNavigation().stop();
+        if (n == 12 || n == 58) ((SeamCrawler) me).triggerAnim(Anims.MOOD, "greet"); // up on its hind legs, and its forelegs drum on the bone
+        if (n == 23 || n == 28 || n == 69 || n == 74) {
+            o.playSound(ModSounds.KNUCKLEBONE_CLACK.get(), 0.35F, 0.8F);
+            ((Knucklebone) o).hide(60);
+        }
+        if (n == 105) {
+            Vec3 off = me.position().subtract(o.position()).multiply(1, 0, 1).normalize().scale(8).add(me.position());
+            me.getNavigation().moveTo(off.x, off.y, off.z, 0.9);
+        }
+        return n < 105 || n < 180 && !me.getNavigation().isDone();
     }
 }

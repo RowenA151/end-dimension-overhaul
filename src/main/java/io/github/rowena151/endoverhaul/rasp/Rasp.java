@@ -7,6 +7,7 @@ import io.github.rowena151.endoverhaul.registry.ModMoult;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
 import io.github.rowena151.endoverhaul.skylife.SkyDragon;
+import io.github.rowena151.endoverhaul.skylife.Skyfish;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -79,7 +80,9 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     private static final EntityDataAccessor<java.util.Optional<UUID>> FRIEND = SynchedEntityData.defineId(Rasp.class, EntityDataSerializers.OPTIONAL_UUID);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    private int modeTicks, stay = 40, run, scareIn = -1, scared, letGo, seek;
+    private final RaspCompany company = new RaspCompany(this);
+    private double run;
+    private int modeTicks, stay = 40, scareIn = -1, scared, letGo, seek;
     // a glide: its curve, how far along it is, and the face or dragon at its end
     private Vec3 from = Vec3.ZERO, bend1 = Vec3.ZERO, bend2 = Vec3.ZERO, to = Vec3.ZERO;
     private double gone, length;
@@ -122,7 +125,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         return entityData.get(FACE);
     }
 
-    private Vec3 ahead() {
+    Vec3 ahead() {
         return new Vec3(entityData.get(AHEAD));
     }
 
@@ -131,6 +134,26 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         entityData.set(AHEAD, new Vector3f((float) w.x, (float) w.y, (float) w.z));
         if (w.horizontalDistanceSqr() > 0.01) setYRot((float) (Mth.atan2(w.z, w.x) * Mth.RAD_TO_DEG) - 90);
         yBodyRot = yHeadRot = getYRot();
+    }
+
+    /** Round to face {@code to}, which is on its own face. */
+    void turnTo(Vec3 to) {
+        turn(to.subtract(belly()));
+    }
+
+    /** Round to {@code way}, along the face it lies on. */
+    void turn(Vec3 way) {
+        Vec3 n = Vec3.atLowerCornerOf(face().getNormal()), flat = way.subtract(n.scale(way.dot(n)));
+        if (flat.lengthSqr() > 0.01) head(flat);
+    }
+
+    public RaspCompany company() {
+        return company;
+    }
+
+    /** Nothing has scared it, and nobody holds out food. */
+    boolean calm() {
+        return scareIn < 0 && scared == 0 && hurtTime == 0 && !(level() instanceof ServerLevel server && (modeTicks % 10 == 0 || !company.busy()) && tempter(server) != null);
     }
 
     /** Whoever it lies on; null when it lies on none, or they are not here. */
@@ -155,7 +178,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     }
 
     /** The point its belly touches. Its box stands round that, with the box's middle a little out from the face. */
-    private Vec3 belly() {
+    Vec3 belly() {
         Direction f = face();
         return f == Direction.UP ? position() : position().add(-f.getStepX() * OUT, getBbHeight() / 2, -f.getStepZ() * OUT);
     }
@@ -200,7 +223,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     }
 
     /** One of the four ways along a face; up a wall more often than any other. */
-    private Vec3 alongAny(Direction f) {
+    Vec3 alongAny(Direction f) {
         if (f.getAxis().isHorizontal() && random.nextInt(3) == 0) return new Vec3(0, 1, 0);
         Direction d;
         do d = Direction.getRandom(random);
@@ -215,6 +238,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         ServerLevel server = (ServerLevel) level();
         modeTicks++;
         if (scared > 0) scared--;
+        company.tick(server);
         switch (mode()) {
             case LYING -> lying(server);
             case RUNNING -> running();
@@ -246,12 +270,14 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
             for (Rasp o : server.getEntitiesOfClass(Rasp.class, getBoundingBox().inflate(RaspConfig.alarm()), o -> o != this && o.mode() == LYING && o.scared == 0)) o.startle(14 + random.nextInt(14));
             return;
         }
+        if (company.busy()) return;
         if (modeTicks % 20 == 0 && tempter(server) instanceof Player p && toFood(server, p)) return;
         if (modeTicks < stay) return;
         stay = Mth.nextInt(random, RaspConfig.stayMin(), RaspConfig.stayMax());
         modeTicks = 0;
         if (tempter(server) != null) return; // it waits for what they hold
         if (random.nextDouble() < RaspConfig.dragonChance() && toDragon(server)) return;
+        if (random.nextDouble() < RaspConfig.rideChance() && toRay(server)) return;
         if (random.nextDouble() < RaspConfig.runShare()) {
             run(alongAny(face()), 2 + random.nextInt(5));
         } else leap(server, false);
@@ -259,6 +285,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
 
     /** Fans up, and off in {@code in} ticks. */
     private void startle(int in) {
+        company.end();
         triggerAnim(Anims.ACTION, "startle");
         playSound(ModSounds.RASP_STARTLE.get(), 0.7F, getVoicePitch());
         scareIn = in;
@@ -266,7 +293,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     }
 
     /** Off along the surface, {@code way} first, {@code blocks} far. Public for tests. */
-    public void run(Vec3 way, int blocks) {
+    public void run(Vec3 way, double blocks) {
         run = blocks;
         head(way);
         setMode(RUNNING);
@@ -306,7 +333,8 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
 
     /** A run of some blocks along the surface, over its edges and up whatever stands in the way. */
     private void running() {
-        double step = RaspConfig.crawl();
+        double step = Math.min(run, RaspConfig.crawl());
+        run -= step;
         Vec3 at = belly(), way = ahead();
         Direction f = face(), d = Direction.getNearest(way.x, way.y, way.z);
         if (d.getAxis() == f.getAxis()) { // it lay askew: along the face it goes
@@ -341,7 +369,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
             head(way);
         }
         if (modeTicks % 4 == 0) playSound(ModSounds.RASP_STEP.get(), 0.2F, 1);
-        if (modeTicks * step >= run) halt();
+        if (run < 1e-3) halt();
     }
 
     /** The {@code axis} coordinate of the plane of {@code pos}'s face {@code f}, or {@code or} on the other two axes. */
@@ -350,7 +378,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         return f.getAxis().choose(pos.getX(), pos.getY(), pos.getZ()) + (f.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : 0);
     }
 
-    private void halt() {
+    void halt() {
         setMode(LYING);
         stay = Mth.nextInt(random, RaspConfig.stayMin(), RaspConfig.stayMax());
     }
@@ -515,7 +543,27 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         return false;
     }
 
+    /** Off to a big enough Skyray going by, to ride on its back a while. Public for tests. */
+    public boolean toRay(ServerLevel server) {
+        int r = RaspConfig.rideRange();
+        if (r <= 0) return false;
+        for (Skyfish f : server.getEntitiesOfClass(Skyfish.class, getBoundingBox().inflate(r), f -> f.species() == Skyfish.Species.SKYRAY && f.isAlive() && !f.isPassenger() && f.getScale() >= RaspConfig.rideScale()))
+            if (server.getEntitiesOfClass(Rasp.class, f.getBoundingBox().inflate(r), o -> o != this && (o.host() == f || o.toHost == f)).isEmpty() && glideTo(lyingOn(f), null, f)) return true;
+        return false;
+    }
+
+    /** On a Skyray's back, wherever it goes; off again where there is a hold to glide to. */
+    private void riding(ServerLevel server, Skyfish ray) {
+        Vec3 at = lyingOn(ray);
+        setPos(at.x, at.y, at.z);
+        if (modeTicks > RaspConfig.rideTicks() && modeTicks % 10 == 0) leap(server, false);
+    }
+
     private void grooming(ServerLevel server) {
+        if (host() instanceof Skyfish ray && ray.isAlive()) {
+            riding(server, ray);
+            return;
+        }
         if (!(host() instanceof SkyDragon d) || !d.isPerched() || modeTicks > RaspConfig.groomTicks()) {
             if (!leap(server, false)) drop();
             return;
@@ -687,6 +735,13 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
             boolean worn = !p.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
             return Holds.onBack(at.x, at.y, at.z, yaw, lean, along, worn ? 0.26 : 0.15);
         }
+        if (host instanceof Skyfish ray) { // flat on its back, pitched and rolled with it
+            double a = Mth.rotLerp(partial, ray.yBodyRotO, ray.yBodyRot) * Mth.DEG_TO_RAD, b = -Mth.lerp(partial, ray.xRotO, ray.getXRot()) * Mth.DEG_TO_RAD, roll = ray.lean(partial) * Mth.DEG_TO_RAD;
+            Vec3 ahead = new Vec3(-Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)), right = new Vec3(-Math.cos(a), 0, -Math.sin(a));
+            Vec3 up = right.cross(ahead).scale(Math.cos(roll)).add(right.scale(Math.sin(roll)));
+            Vec3 on = at.add(0, ray.getBbHeight() / 2, 0).add(up.scale(RAY_UP * ray.getScale())).add(ahead.scale(RAY_ALONG * ray.getScale()));
+            return new Holds.Lie(new double[] {on.x, on.y, on.z}, new double[] {up.x, up.y, up.z}, new double[] {ahead.x, ahead.y, ahead.z});
+        }
         // Two of them, one either side of the spine: which side goes by its id.
         float yaw = host instanceof LivingEntity l ? Mth.rotLerp(partial, l.yBodyRotO, l.yBodyRot) : host.getYRot();
         double a = yaw * Mth.DEG_TO_RAD, k = (getId() & 1) == 0 ? 1 : -1, fx = -Math.sin(a), fz = Math.cos(a), back = BACK_ALONG + 0.35 * k;
@@ -697,6 +752,9 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
 
     /** Where a sitting Veilwing's back is: this share of its height, this far ahead of its middle. */
     private static final double BACK_UP = 0.62, BACK_ALONG = 0.6;
+
+    /** Where a Skyray's back is, off the middle of its box, at its own size of 1. */
+    private static final double RAY_UP = 0.14, RAY_ALONG = 0.05;
 
     /** How it is drawn at {@code partial}: where its belly is, and the turn from the model's own pose. Client only. */
     public Vec3 shownAt(float partial) {
@@ -710,7 +768,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
 
     public Quaternionf shownTurn(float partial) {
         Entity h = host();
-        if (h instanceof Player && mode() == CARRIED) {
+        if (h instanceof Player && mode() == CARRIED || h instanceof Skyfish && mode() == GROOMING) {
             Holds.Lie l = lieOn(h, partial);
             return turn(l.up(), l.ahead());
         }
@@ -816,6 +874,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
         if (hit && !level().isClientSide && isAlive()) {
+            company.end();
             triggerAnim(Anims.ACTION, "hurt");
             if (mode() == LYING || mode() == RUNNING) {
                 setMode(LYING);
@@ -865,7 +924,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return mode() == GLIDING || mode() == GROOMING ? null : ModSounds.RASP_AMBIENT.get();
+        return mode() == GLIDING || mode() == GROOMING || company.asleep() ? null : ModSounds.RASP_AMBIENT.get();
     }
 
     @Override
@@ -884,7 +943,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     }
 
     private static final Anims.Idles CLING = Anims.idles(MODEL, "cling", "cling_bob", "cling_look", "cling_lick", "cling_fan");
-    private static final RawAnimation SCUTTLE = Anims.loop(MODEL, "scuttle"), GLIDE = Anims.loop(MODEL, "glide"), GROOM = Anims.loop(MODEL, "groom"),
+    private static final RawAnimation SCUTTLE = Anims.loop(MODEL, "scuttle"), GLIDE = Anims.loop(MODEL, "glide"), GROOM = Anims.loop(MODEL, "groom"), DOZE = Anims.loop(MODEL, "doze"),
             RIDE = Anims.loop(MODEL, "ride"), RIDE_GLIDE = Anims.loop(MODEL, "ride_glide"), DEATH = Anims.hold(MODEL, "death");
 
     @Override
@@ -894,7 +953,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
             if (pose != null) return state.setAndContinue(Anims.loopOrHold(MODEL, pose));
             return state.setAndContinue(basePose());
         }));
-        controllers.add(Anims.actions(this, MODEL, "leap", "land", "startle", "eat", "hurt"));
+        controllers.add(Anims.actions(this, MODEL, "leap", "land", "startle", "eat", "hurt", "display", "look_up"));
     }
 
     private RawAnimation basePose() {
@@ -902,9 +961,9 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         return switch (mode()) {
             case RUNNING -> SCUTTLE;
             case GLIDING -> GLIDE;
-            case GROOMING -> GROOM;
+            case GROOMING -> host() instanceof Skyfish ? RIDE_GLIDE : GROOM;
             case CARRIED -> host() instanceof Player p && p.isFallFlying() ? RIDE_GLIDE : RIDE;
-            default -> CLING.pick(this);
+            default -> getPose() == io.github.rowena151.endoverhaul.alive.Mind.DOZING ? DOZE : CLING.pick(this);
         };
     }
 

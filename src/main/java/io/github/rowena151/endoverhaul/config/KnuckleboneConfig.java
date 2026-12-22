@@ -6,8 +6,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class KnuckleboneConfig {
     private KnuckleboneConfig() {}
 
-    private static ModConfigSpec.DoubleValue HEALTH, SPEED, DAMAGE, CHANCE, BLOCK_CHANCE, SHUT_DAMAGE;
-    private static ModConfigSpec.IntValue XP, INTERVAL, MOST, SPAWN_NEAR, SPAWN_FAR, SHY, SHUT, ROUSE, ANGER, HOARD;
+    private static ModConfigSpec.DoubleValue HEALTH, SPEED, DAMAGE, CHANCE, BLOCK_CHANCE, SHUT_DAMAGE, TRADE;
+    private static ModConfigSpec.IntValue XP, INTERVAL, MOST, SPAWN_NEAR, SPAWN_FAR, SHY, SHUT, ROUSE, ANGER, HOARD, MEET_RANGE, MEET, MEET_COOLDOWN, CURIOUS, CURIOUS_TICKS, CURIOUS_COOLDOWN, SEAM, DRUM, LOOK;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -28,6 +28,16 @@ public final class KnuckleboneConfig {
         ROUSE = b.comment("Blocks round one that is hurt within which the others come for whoever did it (0: none do).").defineInRange("rouseRange", 14, 0, 64);
         ANGER = b.comment("Ticks they stay angry.").defineInRange("angerTicks", 300, 1, 12000);
         HOARD = b.comment("Ticks after moving house before it has hoarded enough to move again.").defineInRange("hoardTicks", 24000, 0, 1728000);
+        MEET_RANGE = b.comment("Blocks within which two at peace come together to greet.").defineInRange("meetRange", 9, 1, 32);
+        MEET = b.comment("About how many ticks one with another near lets go by before it does (0: never).").defineInRange("meetInterval", 400, 0, 1728000);
+        MEET_COOLDOWN = b.comment("Ticks, on average, before it greets again.").defineInRange("meetCooldown", 1200, 1, 1728000);
+        TRADE = b.comment("Chance that two in houses of different kinds then trade: each walks into the other's. Only for show: house and hoard stay where they are.").defineInRange("tradeChance", 0.7, 0.0, 1.0);
+        CURIOUS = b.comment("Blocks within which it comes to look at somebody who sneaks and keeps still (0: never).").defineInRange("curiousRange", 9, 0, 32);
+        CURIOUS_TICKS = b.comment("Ticks they have to keep still.").defineInRange("curiousTicks", 60, 0, 12000);
+        CURIOUS_COOLDOWN = b.comment("Ticks before it comes again.").defineInRange("curiousCooldown", 900, 1, 1728000);
+        SEAM = b.comment("Blocks within which a Seam Crawler makes it hide (0: none).").defineInRange("seamRange", 5, 0, 32);
+        DRUM = b.comment("Blocks round marrow the breath passes in which it knocks on its house in answer (0: never).").defineInRange("drumRange", 10, 0, 32);
+        LOOK = b.comment("Blocks over it at which it notices a dragon, looks up and hides (0: never).").defineInRange("lookHeight", 48, 0, 256);
         b.pop();
     }
 
@@ -55,4 +65,14 @@ public final class KnuckleboneConfig {
     public static int rouseRange() { return get(ROUSE, 14); }
     public static int angerTicks() { return get(ANGER, 300); }
     public static int hoardTicks() { return get(HOARD, 24000); }
+    public static int meetRange() { return get(MEET_RANGE, 9); }
+    public static int meetInterval() { return get(MEET, 400); }
+    public static int meetCooldown() { return get(MEET_COOLDOWN, 1200); }
+    public static double tradeChance() { return get(TRADE, 0.7); }
+    public static int curiousRange() { return get(CURIOUS, 9); }
+    public static int curiousTicks() { return get(CURIOUS_TICKS, 60); }
+    public static int curiousCooldown() { return get(CURIOUS_COOLDOWN, 900); }
+    public static int seamRange() { return get(SEAM, 5); }
+    public static int drumRange() { return get(DRUM, 10); }
+    public static int lookHeight() { return get(LOOK, 48); }
 }

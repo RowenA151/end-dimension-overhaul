@@ -14,7 +14,8 @@ public final class RaspConfig {
     private static ModConfigSpec.DoubleValue TEMPT_CLOSE;
     private static ModConfigSpec.IntValue GROOMERS;
     private static ModConfigSpec.DoubleValue GROOMED_SHED;
-    private static ModConfigSpec.IntValue HEALS;
+    private static ModConfigSpec.IntValue HEALS, COMPANY, SHOW, SHOW_COOLDOWN, TAGS, NAP, NAP_TICKS, RIDE_RANGE, RIDE_TICKS, LOOK;
+    private static ModConfigSpec.DoubleValue RIDE_CHANCE, RIDE_SCALE;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The Rasp: a small gliding lizard of the Moult. It clings to anything, scrapes loose skin off resting Veilwings and, fed Dragon Slough, rides on your back and mends your Elytra.").push("rasp");
@@ -48,6 +49,17 @@ public final class RaspConfig {
         GROOMED_SHED = b.comment("Chance that a Veilwing groomed for a whole moult's worth (moultTicks) leaves a Dragon Scale with its skin.").defineInRange("groomedShedChance", 1.0, 0.0, 1.0);
         HEALS = b.comment("Health one Dragon Slough gives it back.").defineInRange("mealHeals", 4, 0, 1000);
         LET_GO = b.comment("Ticks you crouch and look straight up before it climbs off you.").defineInRange("letGoTicks", 20, 1, 1200);
+        COMPANY = b.comment("Blocks within which it takes notice of another on the same face.").defineInRange("companyRange", 9, 1, 32);
+        SHOW = b.comment("About how many ticks one with another near lets go by before the two show off to each other (0: never).").defineInRange("showInterval", 500, 0, 1728000);
+        SHOW_COOLDOWN = b.comment("Ticks before it does so again.").defineInRange("showCooldown", 1000, 0, 1728000);
+        TAGS = b.comment("How often the one that ran is caught before they stop (0: they don't chase each other).").defineInRange("tags", 4, 0, 64);
+        NAP = b.comment("About how many ticks go by before it dozes off, beside another if there is one (0: never).").defineInRange("napInterval", 1200, 0, 1728000);
+        NAP_TICKS = b.comment("Ticks it sleeps.").defineInRange("napTicks", 700, 1, 1728000);
+        RIDE_RANGE = b.comment("Blocks within which it leaps onto a Skyray that flies by (0: never).").defineInRange("rideRange", 24, 0, 96);
+        RIDE_CHANCE = b.comment("Chance per look about that it does.").defineInRange("rideChance", 0.35, 0.0, 1.0);
+        RIDE_SCALE = b.comment("Smallest size of a Skyray that can carry one.").defineInRange("rideScale", 1.2, 0.0, 16.0);
+        RIDE_TICKS = b.comment("Ticks it rides before it looks for somewhere to get off.").defineInRange("rideTicks", 500, 0, 1728000);
+        LOOK = b.comment("Blocks over it at which it notices a dragon going by (0: never).").defineInRange("lookHeight", 48, 0, 256);
         b.pop();
     }
 
@@ -115,4 +127,15 @@ public final class RaspConfig {
     public static int heals() {
         return HEALS.get();
     }
+    public static int companyRange() { return i(COMPANY, 9); }
+    public static int showInterval() { return i(SHOW, 500); }
+    public static int showCooldown() { return i(SHOW_COOLDOWN, 1000); }
+    public static int tags() { return i(TAGS, 4); }
+    public static int napInterval() { return i(NAP, 1200); }
+    public static int napTicks() { return i(NAP_TICKS, 700); }
+    public static int rideRange() { return i(RIDE_RANGE, 24); }
+    public static double rideChance() { return d(RIDE_CHANCE, 0.35); }
+    public static double rideScale() { return d(RIDE_SCALE, 1.2); }
+    public static int rideTicks() { return i(RIDE_TICKS, 500); }
+    public static int lookHeight() { return i(LOOK, 48); }
 }
