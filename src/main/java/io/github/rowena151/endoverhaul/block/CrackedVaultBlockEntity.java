@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.block;
 
 import io.github.rowena151.endoverhaul.registry.ModEnchanting;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -17,7 +18,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -72,7 +72,7 @@ public class CrackedVaultBlockEntity extends BlockEntity {
     /** Opens once for {@code player}: rolls the loot and ejects it out of the front. */
     public void open(ServerLevel level, ServerPlayer player, Direction facing) {
         if (!opened.add(player.getUUID())) {
-            level.playSound(null, worldPosition, SoundEvents.VAULT_REJECT_REWARDED_PLAYER, SoundSource.BLOCKS, 1.0F, 0.8F);
+            level.playSound(null, worldPosition, ModSounds.VAULT_REFUSE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
             player.displayClientMessage(Component.translatable("message.endoverhaul.cracked_vault.empty"), true);
             return;
         }
@@ -87,7 +87,7 @@ public class CrackedVaultBlockEntity extends BlockEntity {
             e.setDefaultPickUpDelay();
             level.addFreshEntity(e);
         }
-        level.playSound(null, worldPosition, SoundEvents.VAULT_OPEN_SHUTTER, SoundSource.BLOCKS, 1.0F, 0.7F);
+        level.playSound(null, worldPosition, ModSounds.VAULT_OPEN.get(), SoundSource.BLOCKS, 1.0F, 0.9F);
         level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), out.x, out.y, out.z, 16, 0.2, 0.2, 0.2, 0.03);
     }
 

@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.lift;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.first.Wayfinder;
 import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -10,7 +11,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
@@ -47,7 +47,7 @@ public final class EndRodUses {
                             Component.translatable("message.endoverhaul.wayfinder_rod." + d.getSerializedName()),
                             String.format(java.util.Locale.ROOT, "%,d", Math.round(well.distance(e.getPos().getX(), e.getPos().getZ())))), true);
         }
-        sl.playSound(null, e.getPos(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 0.7F);
+        sl.playSound(null, e.getPos(), ModSounds.CRYSTAL_RING.get(), SoundSource.BLOCKS, 1.0F, 0.8F);
         sl.sendParticles(ParticleTypes.END_ROD, e.getPos().getX() + 0.5, e.getPos().getY() + 0.5, e.getPos().getZ() + 0.5, 8, 0.2, 0.2, 0.2, 0.02);
     }
 
