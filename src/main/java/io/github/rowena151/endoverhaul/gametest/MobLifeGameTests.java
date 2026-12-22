@@ -40,7 +40,14 @@ public class MobLifeGameTests {
         }
     }
 
+    /** Sends off the mock players that tests of earlier batches left standing about: creatures see them, hunt them and beg from them. */
+    static void dismiss(GameTestHelper h) {
+        var list = h.getLevel().getServer().getPlayerList();
+        List.copyOf(h.getLevel().players()).forEach(list::remove);
+    }
+
     private static void force(GameTestHelper h, boolean on) {
+        if (on) dismiss(h);
         var c = new net.minecraft.world.level.ChunkPos(h.absolutePos(new BlockPos(2, 0, 2)));
         for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) h.getLevel().setChunkForced(c.x + cx, c.z + cz, on);
     }

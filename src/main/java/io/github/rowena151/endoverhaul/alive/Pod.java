@@ -138,22 +138,35 @@ public final class Pod {
         if (plays) {
             if (met == (asked ? 14 : 50) || met == (asked ? 86 : 122)) self.mood("play"); // by turns
             if (met < 160) return;
-            Vec3 away = self.position().subtract(friend.position());
-            drop();
-            self.swimTo(toward(away), 90); // they swing round, and up they go one after the other
-            breachIn = asked ? 60 : 72;
-            tries = 12;
+            part();
         } else {
             if (met == (asked ? 14 : 40)) {
                 self.mood("greet");
                 self.playAmbientSound();
             }
-            if (met > MobLifeConfig.greetTicks() + 30) {
-                Vec3 away = self.position().subtract(friend.position());
-                drop();
-                self.swimTo(toward(away), 60);
-            }
+            if (met > MobLifeConfig.greetTicks() + 30) part();
         }
+    }
+
+    /** The end of it, for both at once: each turns away, and two that played leap, one after the other. */
+    private void part() {
+        VoidDrifter other = friend;
+        other.pod().leave(self);
+        leave(other);
+    }
+
+    private void leave(VoidDrifter other) {
+        boolean played = plays;
+        drop();
+        self.swimTo(toward(self.position().subtract(other.position())), played ? 90 : 60);
+        if (!played) return;
+        breachIn = asked ? 60 : 72;
+        tries = 12;
+    }
+
+    /** About to leap. */
+    public boolean rising() {
+        return breachIn > 0;
     }
 
     private static int rate(int every) {
