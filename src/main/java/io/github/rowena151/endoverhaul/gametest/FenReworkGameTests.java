@@ -131,6 +131,26 @@ public final class FenReworkGameTests {
         h.succeed();
     }
 
+    /** A fall stays sealed however tall it is, while it runs back down, and with a slab in it: nobody in it is carried home. */
+    @GameTest(template = "empty27", timeoutTicks = 40)
+    public static void aTallOrBrokenTearFallIsStillSealed(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos ground = h.absolutePos(new BlockPos(5, 40, 5)), top = ground.above(90); // over the sea's level
+        level.setBlock(ground, Blocks.STONE.defaultBlockState(), 2);
+        var falling = ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState().setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 8);
+        for (int i = 1; i <= 90; i++) level.setBlock(ground.above(i), falling, 2);
+        boolean tall = VoidTearsLift.sealed(level, top);
+        level.setBlock(ground.above(20), Blocks.STONE_SLAB.defaultBlockState(), 2);
+        boolean slab = VoidTearsLift.sealed(level, top);
+        for (int i = 1; i <= 40; i++) level.setBlock(ground.above(i), Blocks.AIR.defaultBlockState(), 2);
+        boolean open = VoidTearsLift.sealed(level, top), end = VoidTearsLift.sealed(level, ground.above(41));
+        for (int i = 0; i <= 90; i++) level.setBlock(ground.above(i), Blocks.AIR.defaultBlockState(), 2);
+        h.assertTrue(tall, "a fall 90 tall is not sealed");
+        h.assertTrue(slab, "a fall over a slab is not sealed");
+        h.assertTrue(open && end, "a fall still running down is not sealed");
+        h.succeed();
+    }
+
     @GameTest(template = "empty27", timeoutTicks = 40)
     public static void tearsOverTheVoidAreNotSealed(GameTestHelper h) {
         var level = h.getLevel();

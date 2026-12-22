@@ -22,17 +22,25 @@ public final class VoidTearsLift {
         return s.getFluidState().getType().isSame(ModFluids.VOID_TEARS.get());
     }
 
-    /** Whether the tears at {@code pos} end, going down, on solid ground within 64 blocks (not the void, and never at or under the tear sea's level). */
+    /**
+     * Whether the tears at {@code pos} end, going down, on solid ground (not the void, and never at or under the tear sea's
+     * level). Tears still running down, or stopped by something they can't fill, end on the ground they are over.
+     */
     public static boolean sealed(Level level, BlockPos pos) {
         BlockPos.MutableBlockPos p = pos.mutable();
-        for (int i = 0; i < 64; i++) {
+        boolean running = !level.getFluidState(pos).isSource();
+        while (true) {
             p.move(0, -1, 0);
             if (p.getY() < level.getMinBuildHeight() || level.dimension() == Level.END && p.getY() <= io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL) return false; // the End's sea is never sealed
             BlockState s = level.getBlockState(p);
-            if (tears(s)) continue;
-            return !s.getFluidState().isEmpty() ? false : s.isCollisionShapeFullBlock(level, p);
+            if (tears(s)) {
+                running = !s.getFluidState().isSource();
+                continue;
+            }
+            if (!s.getFluidState().isEmpty()) return false;
+            if (s.isCollisionShapeFullBlock(level, p)) return true;
+            if (!running) return false;
         }
-        return false;
     }
 
     /** How tall the column of tears through {@code pos} runs (up and down from it, up to 64). */

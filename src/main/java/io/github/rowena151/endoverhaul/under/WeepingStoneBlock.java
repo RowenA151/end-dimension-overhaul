@@ -78,6 +78,8 @@ public class WeepingStoneBlock extends Block {
         bud.setSize(1, true);
         bud.setMergeCooldown(io.github.rowena151.endoverhaul.config.TearCubeConfig.budJoinTicks()); // or its parent takes it straight back in
         level.addFreshEntity(bud);
+        level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.TEAR_SPRAY.get(), bud.getX(), pool.getY() + 0.95, bud.getZ(), 10, 0.25, 0.05, 0.25, 0.06);
+        bud.playSound(io.github.rowena151.endoverhaul.registry.ModSounds.TEAR_CUBE_JUMP.get(), 0.6F, 1.5F);
         return bud;
     }
 

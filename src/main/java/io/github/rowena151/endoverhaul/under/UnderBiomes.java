@@ -91,6 +91,8 @@ public final class UnderBiomes {
     public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> HUSHED_KEY = net.minecraft.resources.ResourceKey.create(
             net.minecraft.core.registries.Registries.BIOME, net.minecraft.resources.ResourceLocation.parse(HUSHED_SHOALS));
 
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> GROTTO_KEY = net.minecraft.resources.ResourceKey.create(
+            net.minecraft.core.registries.Registries.BIOME, net.minecraft.resources.ResourceLocation.parse(WEEPING_GROTTO));
     public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> WATERS_KEY = net.minecraft.resources.ResourceKey.create(
             net.minecraft.core.registries.Registries.BIOME, net.minecraft.resources.ResourceLocation.parse(HANGING_WATERS));
 
