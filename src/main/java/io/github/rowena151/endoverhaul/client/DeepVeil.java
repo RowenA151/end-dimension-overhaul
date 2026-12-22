@@ -104,13 +104,13 @@ public final class DeepVeil {
     }
 
     /** Blindness and Darkness bring their own fog. */
-    private static boolean blind(net.minecraft.client.Camera camera) {
+    static boolean blind(net.minecraft.client.Camera camera) {
         return camera.getEntity() instanceof net.minecraft.world.entity.LivingEntity p
                 && (p.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) || p.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS));
     }
 
     /** The camera in water under the veil. */
-    private static boolean underwater(net.minecraft.client.Camera camera) {
+    static boolean underwater(net.minecraft.client.Camera camera) {
         var level = Minecraft.getInstance().level;
         return level != null && level.dimension() == Level.END && camera.getPosition().y < UnderConfig.veilBottom() && UnderConfig.deepOn()
                 && camera.getFluidInCamera() == net.minecraft.world.level.material.FogType.WATER;
@@ -163,7 +163,12 @@ public final class DeepVeil {
         FogReach planes = FogReach.now();
         float fogStart = planes.start(), fogEnd = planes.end();
         float reach = Math.min(fogEnd, mc.options.getEffectiveRenderDistance() * 16F);
-        if (y - hi > reach || lo - y > reach) return;
+        // Distant Horizons' land goes on past the loaded chunks: the bank covers it out there too, in the air's own colour
+        float farReach = reach;
+        if (FarLand.wanted() && RenderSystem.getShaderFogEnd() > mc.options.getEffectiveRenderDistance() * 64F) {
+            farReach = Math.max(reach, FarLand.reach());
+        }
+        if (y - hi > farReach || lo - y > farReach) return;
 
         // The world's depth, copied: the frame's own can't be read while it is drawn on. Fabulous graphics draws this stage
         // on the translucent layer's target, whose depth has the glass and water too.
@@ -186,6 +191,7 @@ public final class DeepVeil {
         shader.safeGetUniform("VeilColor").set(NR, NG, NB);
         shader.safeGetUniform("AirColor").set(fog[0], fog[1], fog[2]);
         shader.safeGetUniform("AirFog").set(fogStart, fogEnd, reach);
+        shader.safeGetUniform("FarReach").set(farReach);
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();

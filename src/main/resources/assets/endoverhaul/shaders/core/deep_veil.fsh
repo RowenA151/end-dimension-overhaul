@@ -12,18 +12,24 @@ uniform int Samples;
 uniform vec3 VeilColor;
 uniform vec3 AirColor;          // the air's fog, which the bank melts into with distance
 uniform vec3 AirFog;            // that fog's start and end, and how far the bank reaches
+uniform float FarReach;         // how far it reaches over land past that (Distant Horizons')
 
 in vec2 texCoord;
 
 out vec4 fragColor;
 
 void main() {
-    vec4 p = InverseMat * vec4(vec3(texCoord, texture(DepthSampler, texCoord).r) * 2.0 - 1.0, 1.0);
+    float seenDepth = texture(DepthSampler, texCoord).r;
+    vec4 p = InverseMat * vec4(vec3(texCoord, seenDepth) * 2.0 - 1.0, 1.0);
     vec3 seen = p.xyz / p.w;
     float len = length(seen);
     float rise = seen.y / len;
     // the part of the ray inside the bank
     float from = 0.0, to = min(len, AirFog.z);
+    // Past the loaded chunks it lies only over what stands in it, and never over the open air: there it would be a dark band
+    // along the horizon.
+    bool far = FarReach > AirFog.z && len > AirFog.z && seenDepth < 0.9999999;
+    if (far) to = min(len, FarReach);
     if (abs(rise) < 1.0e-5) discard; // a level ray crosses no height
     float a = Slab.x / rise, b = Slab.y / rise;
     from = max(from, min(a, b));
@@ -35,7 +41,7 @@ void main() {
     float through = 1.0;
     for (int i = 0; i < Samples; i++) {
         float f = clamp((from + dt * (float(i) + 0.5) - AirFog.x) / (AirFog.y - AirFog.x), 0.0, 1.0);
-        float keep = exp(-depth * (1.0 - f * f));
+        float keep = exp(-depth * (far ? 1.0 : 1.0 - f * f));
         light += through * (1.0 - keep) * mix(VeilColor, AirColor, f);
         through *= keep;
     }

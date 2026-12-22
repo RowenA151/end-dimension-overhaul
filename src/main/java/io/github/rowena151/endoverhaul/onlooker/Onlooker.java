@@ -192,11 +192,35 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         if (phase == 0 || (hollow != null && !hollow.isAlive())) hollow = findHollow(sl);
         if (phase % 5 == 0 || (focus != null && !focus.isAlive())) chooseFocus(sl);
         gaze(sl, now);
-        turnToward(lookAt);
+        if (heard != null && now >= heardFrom && transferHold == 0 && hollow == null && state() != WARN) turnTo(heard);
+        else turnToward(lookAt);
+        if (now > heardUntil) heard = null;
         if ((now + getId()) % Math.max(1, OnlookerConfig.strayCheckTicks()) == 0) gatherStray(sl);
         if ((now + getId()) % Math.max(1, OnlookerConfig.endermanCheckTicks()) == 0) turnEndermenAway(sl);
         if (transferHold > 0) transferHold--;
         else setState(lookAt == null ? IDLE : hollow != null && lookAt == hollow ? SHADOW : lookAt == focus ? WATCH : WARN);
+    }
+
+    /** Where a noise came from, and from when until when it looks there (alive/). */
+    @Nullable
+    private Vec3 heard;
+    private long heardFrom, heardUntil;
+
+    /** Every eye within {@code r} of a noise turns to it, the near ones first. Returns how many. */
+    public static int hear(ServerLevel level, Vec3 at, double r, int ticks) {
+        return hear(level, at, r, ticks, false);
+    }
+
+    /** The same; with {@code over} also those already turned to an earlier noise. */
+    public static int hear(ServerLevel level, Vec3 at, double r, int ticks, boolean over) {
+        int n = 0;
+        for (Onlooker o : level.getEntitiesOfClass(Onlooker.class, AABB.ofSize(at, r * 2, r * 2, r * 2), o -> (over || o.heard == null) && o.isAlive() && o.distanceToSqr(at) <= r * r)) {
+            o.heard = at;
+            o.heardFrom = level.getGameTime() + (long) (Math.sqrt(o.distanceToSqr(at)) * 0.5);
+            o.heardUntil = o.heardFrom + ticks;
+            n++;
+        }
+        return n;
     }
 
     /** The Hollow within hollowRange it shadows, the nearest; null if none. */
@@ -298,7 +322,11 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
             setXRot(Mth.approach(getXRot(), 0, 2));
             return;
         }
-        Vec3 to = e.getEyePosition().subtract(getEyePosition());
+        turnTo(e.getEyePosition());
+    }
+
+    private void turnTo(Vec3 at) {
+        Vec3 to = at.subtract(getEyePosition());
         double h = Math.sqrt(to.x * to.x + to.z * to.z);
         float yaw = (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90F;
         float pitch = (float) -(Mth.atan2(to.y, h) * Mth.RAD_TO_DEG);
