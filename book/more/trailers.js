@@ -24,7 +24,7 @@ const marks = () => document.querySelectorAll('[data-act=sound]').forEach(b => {
 // (scripts/book-film-trailer.js). The packs may be shown in a film but not handed on, so the page gets the film and never their files:
 // uploaded beside the book (/_blob/<id>, a version of the book holds only 256 MiB), or films/<id>.mp4 where no address is given.
 // The film lies over the live scene and takes its clock, so the timeline, keys, sound and full screen work alike; if it can't load, the live scene plays.
-const FILMS = {peeled:'/_blob/0fe52d70abc43caf5cf211190da789e7', onlooker:'/_blob/4a91e2e3ddca35a1465561c7f63ec61d', custodian:'/_blob/c6dc2b28e5ea23a01b89b5015699af1e', lith:'/_blob/16023583a2aba9f6a6300809fabfb1c1', 'shellless-shulker':'/_blob/0a6148360c789000569b907a5035e658', 'wyrm-shadow':'/_blob/daaefc60433957be0b8b46da399565b9'}; // the ones with an Enderman, a shulker or a cat in them
+const FILMS = {peeled:'/_blob/0fe52d70abc43caf5cf211190da789e7', onlooker:'/_blob/4a91e2e3ddca35a1465561c7f63ec61d', custodian:'/_blob/c6dc2b28e5ea23a01b89b5015699af1e', lith:'/_blob/beb9145abdd94db431627d00d0953491', 'shellless-shulker':'/_blob/0a6148360c789000569b907a5035e658', 'wyrm-shadow':'/_blob/3f8994802bc0924a2383533c347d404c'}; // the ones with an Enderman, a shulker or a cat in them
 const REELS = new Map(); // whole films in memory, the last two: many hosts can't start a film from its middle, so the slider needs all of it
 async function reel(id, e){
   if (REELS.has(id)) return REELS.get(id); const ctl = new AbortController(), gone = setInterval(() => { if (!e.isConnected) ctl.abort(); }, 700);
@@ -159,6 +159,8 @@ const FX = {
     void main(){ float d0 = dist(uv0), c0 = coc(d0); vec3 c = min(texture(tA, uv0).rgb, vec3(4.)); float w = 1., m = c0; float t = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))*6.283;
       for (int i=0;i<22;i++){ float f = sqrt((float(i) + .5)/22.), g = t*.35 + float(i)*2.39996; vec2 u = uv0 + vec2(cos(g)*px.x/px.y, sin(g))*f*.017; float d = dist(u), k = coc(d); if (d > d0) k = min(k, c0*1.5); float q = smoothstep(f - .25, f + .1, k); c += min(texture(tA, u).rgb, vec3(4.))*q; w += q; m = max(m, d < d0 ? k*q : 0.); }
       o = vec4(c/w, m); }`,
+  // Glowing, as the game draws it: a white line round the shape, through whatever stands before it
+  edge:'in vec2 uv0; out vec4 o; uniform sampler2D tA; uniform vec2 px; void main(){ float a = texture(tA, uv0).r, m = 0.; for (int i=0;i<12;i++){ float g = float(i)*.5236; m = max(m, texture(tA, uv0 + vec2(cos(g), sin(g))*px).r); } o = vec4(vec3(1.), clamp(m - a, 0., 1.)*.95 + a*.1); }',
   // develop: focus, shade, glow, the film curve, colour, edges, grain
   out:`in vec2 uv0; out vec4 o; uniform sampler2D tA, tB1, tB2, tO, tS; uniform vec2 px; uniform float bloom, grade, time, expo; uniform vec3 tint, lift;
     void main(){ vec2 e = px*2.; vec3 c = texture(tA, uv0).rgb; vec4 s = texture(tS, uv0);
@@ -170,6 +172,7 @@ const FX = {
       lum = dot(c, vec3(.3, .59, .11)); vec3 cc = mix(c, c*c*(3. - 2.*c), .2*grade); c = mix(vec3(dot(cc, vec3(.3, .59, .11))), cc, 1. + .1*grade); c += lift*(1. - smoothstep(0., .35, lum))*grade;
       vec2 v = (uv0 - vec2(.5, .52))*vec2(1.05, 1.); c *= mix(1., 1. - smoothstep(.3, .92, length(v))*.5, grade);
       c += (fract(sin(dot(gl_FragCoord.xy + time*61., vec2(12.9898, 78.233)))*43758.5453) - .5)*.022*grade; o = vec4(clamp(c, 0., 1.), 1.); }`};
+const MASK = new TH.MeshBasicMaterial({color:'#ffffff', fog:false, depthTest:false, depthWrite:false, side:TH.DoubleSide});
 let LENS, used = 0, idle = 0; const FR = new Map(), free = f => Object.values(f).forEach(t => { if (t.depthTexture) t.depthTexture.dispose(); t.dispose(); });
 // the lens's buffers are big: once no trailer has been drawn for a few seconds they are given back
 const rest = () => { if (performance.now() - used < 4000) idle = setTimeout(rest, 4000); else { idle = 0; FR.forEach(free); FR.clear(); } };
@@ -180,6 +183,7 @@ function lens(R){
   const s = new TH.Scene(), m = new TH.Mesh(new TH.PlaneGeometry(2, 2)), cam = new TH.OrthographicCamera(-1, 1, 1, -1, 0, 1); m.frustumCulled = false; s.add(m); const M = {};
   for (const n in FX) M[n] = new TH.ShaderMaterial({glslVersion:TH.GLSL3, vertexShader:QUAD_V, fragmentShader:'precision highp float;\n' + FX[n], depthTest:false, depthWrite:false, blending:TH.NoBlending, toneMapped:false,
     uniforms:Object.fromEntries(['tA','tB1','tB2','tO','tS','tD'].map(k => [k, {value:null}]).concat([['px', {value:new TH.Vector2()}], ['dir', {value:new TH.Vector2()}], ['NF', {value:new TH.Vector2()}], ['foc', {value:new TH.Vector2()}], ['K', {value:1}], ['bloom', {value:1}], ['expo', {value:1}], ['grade', {value:1}], ['time', {value:0}], ['tint', {value:new TH.Color()}], ['lift', {value:new TH.Color()}]]))});
+  M.edge.blending = TH.NormalBlending; M.edge.transparent = true;
   const U = M; return LENS = {run(n, to, set){ const u = U[n].uniforms; for (const k in set) if (Array.isArray(set[k])) u[k].value.set(...set[k]); else if (set[k] && set[k].isColor) u[k].value.copy(set[k]); else u[k].value = set[k]; m.material = U[n]; R.setRenderTarget(to); R.render(s, cam); }};
 }
 function frames(w, h){
@@ -198,6 +202,9 @@ function develop(S, o, R, cam, w, h){
   L.run('ao', f.ao, {tD, NF, px:[2/w, 2/h], K}); const blur = (q.dof ?? o.dof ?? 1)*cl(5.5/fd, .1, 1.4)*.46; // the closer the subject, the softer what's behind it
   L.run('soft', f.soft, {tA, tD, NF, px:[1/w, 1/h], foc:[fd, blur]});
   L.run('out', null, {tA, tB1:f.a.texture, tB2:f.c.texture, tO:f.ao.texture, tS:f.soft.texture, px, bloom:o.bloom ?? 1, grade:o.grade ?? 1, expo:o.expo ?? 1.14, time:S.X.t % 10, tint:S.tint, lift:S.lift});
+  const lit = S.X.mobs.filter(A => A.glowing && A.g.visible && A.ready); if (lit.length){ // A.glowing = true: it has the Glowing effect
+    const m = f.mask = f.mask || new TH.WebGLRenderTarget(w, h, {depthBuffer:false, stencilBuffer:false}), on = []; for (const A of lit) A.g.traverse(q => { if (q.isMesh && !q.material.transparent){ q.layers.enable(5); on.push(q); } });
+    S.scene.overrideMaterial = MASK; cam.layers.set(5); R.setRenderTarget(m); R.clear(); R.render(S.scene, cam); cam.layers.set(0); S.scene.overrideMaterial = null; on.forEach(q => q.layers.disable(5)); const ac = R.autoClear; R.autoClear = false; L.run('edge', null, {tA:m.texture, px:[2.2*h/620/w, 2.2/620]}); R.autoClear = ac; }
   return true;
 }
 // ---------- the stage ----------
