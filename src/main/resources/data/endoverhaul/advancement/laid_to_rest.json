@@ -1,5 +1,5 @@
 {
-  "parent": "endoverhaul:their_village",
+  "parent": "endoverhaul:their_well",
   "display": {
     "icon": {
       "id": "minecraft:ender_pearl"

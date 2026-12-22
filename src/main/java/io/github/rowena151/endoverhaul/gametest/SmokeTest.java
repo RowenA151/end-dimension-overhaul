@@ -2071,12 +2071,12 @@ public final class SmokeTest {
             require(courts >= 1, "no spawn-cluster arrival room has an arrival court");
             require(bad.isEmpty(), "bad courts: " + bad);
         }));
-        add.accept(new Check("/endoverhaul locate finds the nearest First villages in order, no farther than vanilla's nearest, and its teleport lands on End ground", () -> {
+        add.accept(new Check("/endoverhaul locate finds the nearest First wells in order, no farther than vanilla's nearest, and its teleport lands on End ground", () -> {
             var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var village = structures.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_village")));
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_well")));
             var hits = io.github.rowena151.endoverhaul.command.LocateStructures.nearest(end, village, BlockPos.ZERO, 3, Integer.MAX_VALUE / 2);
-            require(hits.size() == 3, "found " + hits.size() + " of 3 First villages");
+            require(hits.size() == 3, "found " + hits.size() + " of 3 First wells");
             require(hits.get(0).distance() <= hits.get(1).distance() && hits.get(1).distance() <= hits.get(2).distance(), "hits out of order: " + hits);
             var vanilla = end.getChunkSource().getGenerator().findNearestMapStructure(end, net.minecraft.core.HolderSet.direct(village), BlockPos.ZERO, 100, false);
             require(vanilla != null && hits.get(0).distance() <= Math.hypot(vanilla.getFirst().getX(), vanilla.getFirst().getZ()) + 1,
@@ -2088,14 +2088,14 @@ public final class SmokeTest {
                     "bad landing spot " + ground.get());
             require(io.github.rowena151.endoverhaul.command.LocateStructures.structuresIn(end).stream().noneMatch(h -> h.key().location().getPath().equals("xp_altar")),
                     "the End offers an Overworld structure");
-            EndOverhaul.LOGGER.info("SMOKE locate: First villages at {}, landing {}", hits.stream().map(h -> h.pos().toShortString()).toList(), ground.get());
+            EndOverhaul.LOGGER.info("SMOKE locate: First wells at {}, landing {}", hits.stream().map(h -> h.pos().toShortString()).toList(), ground.get());
         }));
-        add.accept(new Check("First villages stand in the Wastes with a Void Well round its Heart; the cloud fills a bottle without draining the well, a bottle on the well drains it, and it refills in a day", () -> {
+        add.accept(new Check("First wells stand in the Wastes with a Void Well round its Heart; the cloud fills a bottle without draining the well, a bottle on the well drains it, and it refills in a day", () -> {
             var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var village = structures.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_village")));
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_well")));
             var found = end.getChunkSource().getGenerator().findNearestMapStructure(end, net.minecraft.core.HolderSet.direct(village), BlockPos.ZERO, 100, false);
-            require(found != null, "no First village within reach of the origin");
+            require(found != null, "no First well within reach of the origin");
             BlockPos f0 = found.getFirst();
             end.getChunk(f0.getX() >> 4, f0.getZ() >> 4);
             BlockPos heart = null;
@@ -2109,8 +2109,8 @@ public final class SmokeTest {
             require(!io.github.rowena151.endoverhaul.domain.Domains.isActive(end, heart.getX(), heart.getZ())
                     && io.github.rowena151.endoverhaul.structure.FirstWellStructure.inWastes(l, heart.getX(), heart.getZ(), io.github.rowena151.endoverhaul.config.EndOverhaulConfig.villageClearance()),
                     "the village at " + heart + " is in or beside a domain");
-            EndOverhaul.LOGGER.info("SMOKE First village at {} ({} blocks from the origin)", heart, (int) Math.hypot(heart.getX(), heart.getZ()));
-            // A well site (1.0.0): the site API names it, it is one well piece (its houses are part of it), and its starter cairns stand.
+            EndOverhaul.LOGGER.info("SMOKE First well at {} ({} blocks from the origin)", heart, (int) Math.hypot(heart.getX(), heart.getZ()));
+            // A well site (1.0.0): the site API names it, it is a well piece with no houses, and its starter cairns stand.
             var site = io.github.rowena151.endoverhaul.lattice.EndLattice.wells(end.getSeed()).siteInChunk(heart.getX() >> 4, heart.getZ() >> 4);
             require(site.isPresent() && site.get().x() == heart.getX() && site.get().z() == heart.getZ(), "the site API does not name the well at " + heart + ": " + site);
             require(io.github.rowena151.endoverhaul.first.Wells.stands(end, site.get()), "the API says no well stands at " + heart);
@@ -2130,14 +2130,6 @@ public final class SmokeTest {
                         break;
                     }
             }
-            // The village (2026-12-22): it has houses, and each one's doorway can be walked through.
-            require(!piece.houses().isEmpty(), "the village at " + heart + " has no houses");
-            for (var house : piece.houses())
-                for (int up = 1; up <= 2; up++) {
-                    BlockPos door = heart.offset(house.cellX(0, 0), house.y() + up, house.cellZ(0, 0));
-                    require(end.getBlockState(door).getCollisionShape(end, door).isEmpty(), "the doorway of the " + house.kind() + " at " + door + " is shut by " + end.getBlockState(door));
-                }
-            EndOverhaul.LOGGER.info("SMOKE First village houses: {}", piece.houses());
             require(starters >= 1, "the well at " + heart + " shows none of its " + piece.starters().size() + " starter cairns");
             EndOverhaul.LOGGER.info("SMOKE First well at {} ({}, {} of {} starter cairns)", heart, piece.islet() ? "on an islet" : "on the ground", starters, piece.starters().size());
             var be = (io.github.rowena151.endoverhaul.block.WellHeartBlockEntity) end.getBlockEntity(heart);
@@ -2221,7 +2213,7 @@ public final class SmokeTest {
                     if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModFirst.VOID_WELL.get())) wells++;
                 require(wells == 8, "the " + want + " well at " + heart + " has " + wells + " of 8 well blocks");
                 var village = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
-                        .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_village"));
+                        .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_well"));
                 var start = end.structureManager().getStructureWithPieceAt(heart, village);
                 require(start.isValid() && start.getPieces().get(0) instanceof io.github.rowena151.endoverhaul.structure.FirstWellPiece fp && fp.age() == want,
                         "the well at " + heart + " is not built as " + want);
@@ -2247,9 +2239,9 @@ public final class SmokeTest {
         add.accept(new Check("a generated well is a way in: its liquid gives underfoot, a player in it is in its basin, it leads to another well, and the trip lands on that well's rim", () -> {
             var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var village = structures.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_village")));
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_well")));
             var found = end.getChunkSource().getGenerator().findNearestMapStructure(end, net.minecraft.core.HolderSet.direct(village), BlockPos.ZERO, 100, false);
-            require(found != null, "no First village within reach of the origin");
+            require(found != null, "no First well within reach of the origin");
             BlockPos heart = wellHeart(end, found.getFirst().getX() + 8, found.getFirst().getZ() + 8);
             require(heart != null, "the village at " + found.getFirst() + " has no Well Heart");
             var be = (io.github.rowena151.endoverhaul.block.WellHeartBlockEntity) end.getBlockEntity(heart);
@@ -2273,12 +2265,12 @@ public final class SmokeTest {
             EndOverhaul.LOGGER.info("SMOKE well entry: the well at {} leads to the well at {} ({} blocks), landing {}", heart, next,
                     (int) Math.hypot(tx - heart.getX(), tz - heart.getZ()), land);
         }));
-        add.accept(new Check("Void Motes gather by a First village's well, and a shaken bottle feels the well from 100 blocks off", () -> {
+        add.accept(new Check("Void Motes gather by a First well's well, and a shaken bottle feels the well from 100 blocks off", () -> {
             var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var village = structures.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_village")));
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_well")));
             var found = end.getChunkSource().getGenerator().findNearestMapStructure(end, net.minecraft.core.HolderSet.direct(village), BlockPos.ZERO, 100, false);
-            require(found != null, "no First village within reach of the origin");
+            require(found != null, "no First well within reach of the origin");
             BlockPos f0 = found.getFirst();
             end.getChunk(f0.getX() >> 4, f0.getZ() >> 4);
             server.managedBlock(() -> server.getPendingTasksCount() == 0);
@@ -2296,7 +2288,7 @@ public final class SmokeTest {
                 motes.forEach(net.minecraft.world.entity.Entity::discard);
             }
         }));
-        add.accept(new Check("A Hollow can drift into open Wastes far from any well, but not into a First village", () -> {
+        add.accept(new Check("A Hollow can drift into open Wastes far from any well, but not into a First well", () -> {
             var hl = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
             var hr = new java.util.Random(5);
             io.github.rowena151.endoverhaul.hollow.Hollow made = null;
@@ -2314,9 +2306,9 @@ public final class SmokeTest {
             // By a village well: never.
             var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var village = structures.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_village")));
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(EndOverhaul.MODID, "first_well")));
             var found = end.getChunkSource().getGenerator().findNearestMapStructure(end, net.minecraft.core.HolderSet.direct(village), BlockPos.ZERO, 100, false);
-            require(found != null, "no First village within reach of the origin");
+            require(found != null, "no First well within reach of the origin");
             BlockPos f0 = found.getFirst();
             end.getChunk(f0.getX() >> 4, f0.getZ() >> 4);
             server.managedBlock(() -> server.getPendingTasksCount() == 0);
@@ -4156,7 +4148,7 @@ public final class SmokeTest {
     /**
      * Every End structure the furniture rule covers: no Overworld furniture or wood in any of them (Rowen, round 3).
      */
-    private static final String[] END_STRUCTURES = {"minecraft:end_city", "endoverhaul:first_village", "endoverhaul:arrival_room",
+    private static final String[] END_STRUCTURES = {"minecraft:end_city", "endoverhaul:first_well", "endoverhaul:arrival_room",
             "endoverhaul:ender_relay", "endoverhaul:eyrie_landing", "endoverhaul:eyrie_arena", "endoverhaul:eyrie_spire", "endoverhaul:keeper_dungeon", "endoverhaul:rift_outpost", "endoverhaul:wild_dungeon"};
     private static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> OVERWORLD_FURNITURE =
             net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, EndOverhaul.id("overworld_furniture"));

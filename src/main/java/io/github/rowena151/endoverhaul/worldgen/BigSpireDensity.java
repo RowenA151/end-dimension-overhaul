@@ -19,7 +19,7 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
  *
  * <p>Where one stands is a pure function of the seed. The End is cut into cells; a cell in the Wastes, the Crystal
  * Shelf or the deep Wastes may raise one spire on the thickest land it holds. To keep the ground under structures as
- * it was, a spire never stands near a spot where an End City, First village or Ender Relay could start on
+ * it was, a spire never stands near a spot where an End City, First well or Ender Relay could start on
  * land (nor where a First quarry could stand in the Obsidian Wastes), and never in a domain or the First Margin. Thread safe: immutable lattice, startup
  * config, a concurrent cache and a per-thread memo.
  */
