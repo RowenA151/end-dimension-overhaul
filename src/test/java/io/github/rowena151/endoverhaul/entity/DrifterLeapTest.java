@@ -140,7 +140,7 @@ class DrifterLeapTest {
     private static double[] leant(double[] v, double pitch, DrifterLeap.Trim trim, int ticks, double lean) {
         double y = 0, top = 0;
         for (int t = 0; t < ticks; t++) {
-            v = DrifterLeap.lean(DrifterLeap.glide(v[0], v[1], v[2], 0.0, DrifterLeap.dive(pitch), 0.5, 2.0, 1.8, trim), DrifterLeap.elytra(v[0], v[1], v[2], 0.0, Math.toRadians(pitch)), lean);
+            v = DrifterLeap.lean(DrifterLeap.glide(v[0], v[1], v[2], 0.0, DrifterLeap.dive(pitch), 0.5, 2.0, 1.8, trim), DrifterLeap.elytra(v[0], v[1], v[2], 0.0, Math.toRadians(pitch), 1.0), lean);
             y += v[1];
             top = Math.max(top, y);
         }

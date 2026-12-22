@@ -599,7 +599,7 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     private double[] aileron(double[] g, Vec3 v, Vec3 input) {
         double lean = GravityConfig.drifterAileronLean();
         if (lean <= 0) return g;
-        if (input.z >= 0) g = DrifterLeap.lean(g, DrifterLeap.elytra(v.x, v.y, v.z, getYRot() * Mth.DEG_TO_RAD, getControllingPassenger().getXRot() * Mth.DEG_TO_RAD), lean);
+        if (input.z >= 0) g = DrifterLeap.lean(g, DrifterLeap.elytra(v.x, v.y, v.z, getYRot() * Mth.DEG_TO_RAD, getControllingPassenger().getXRot() * Mth.DEG_TO_RAD, control()), lean);
         double push = AileronCompat.updraft(level(), blockPosition()) * lean;
         if (push > 0) g[1] = Math.max(g[1], Math.min(g[1] + push, 1.0));
         return g;

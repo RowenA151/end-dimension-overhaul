@@ -116,10 +116,11 @@ public final class DrifterLeap {
 
     /**
      * One tick of an elytra's flight as vanilla flies it (Aileron keeps it so): nose down gathers speed, nose up spends it to
-     * climb, and what speed it has it keeps. {@code pitch} in radians, + down; {@code yaw} in radians. Returns {x, y, z} speed.
+     * climb, and what speed it has it keeps. {@code pitch} in radians, + down; {@code yaw} in radians; {@code grip} is how
+     * quickly it turns (1 as an elytra, more with a saddle). Returns {x, y, z} speed.
      */
-    public static double[] elytra(double vx, double vy, double vz, double yaw, double pitch) {
-        double fx = -Math.sin(yaw), fz = Math.cos(yaw), level = Math.cos(pitch), h = Math.hypot(vx, vz), lift = level * level;
+    public static double[] elytra(double vx, double vy, double vz, double yaw, double pitch, double grip) {
+        double turn = Math.min(0.5, 0.1 * grip), fx = -Math.sin(yaw), fz = Math.cos(yaw), level = Math.cos(pitch), h = Math.hypot(vx, vz), lift = level * level;
         double x = vx, y = vy + 0.08 * (-1.0 + lift * 0.75), z = vz;
         if (y < 0 && level > 1.0E-6) {
             double turned = y * -0.1 * lift;
@@ -133,7 +134,7 @@ public final class DrifterLeap {
             y += climb * 3.2;
             z -= fz * climb;
         }
-        return new double[] {(x + (fx * h - x) * 0.1) * 0.99, y * 0.98, (z + (fz * h - z) * 0.1) * 0.99};
+        return new double[] {(x + (fx * h - x) * turn) * 0.99, y * 0.98, (z + (fz * h - z) * turn) * 0.99};
     }
 
     /** {@code own}, leant {@code lean} (0..1) of the way towards {@code to}. */
