@@ -1421,7 +1421,7 @@ public final class EndOverhaulConfig {
         CUSTODIAN_SHUT_DAMAGE = b.comment("Share of damage it takes while its plates are shut (watched, Pinned, or healing); open after a blink it takes it all.").defineInRange("shutDamage", 0.3, 0.0, 1.0);
         CUSTODIAN_DAMAGE = b.comment("Damage of a hit from its slab arm.").defineInRange("attackDamage", 11.0, 0.0, 200.0);
         CUSTODIAN_KNOCKBACK = b.comment("How far its slab throws you back (its attack knockback attribute, capped at 5).").defineInRange("knockback", 1.4, 0.0, 5.0);
-        CUSTODIAN_SWING = b.comment("Ticks its slab is raised before the blow lands, on whoever is still in reach.").defineInRange("swingWindup", 9, 0, 100);
+        CUSTODIAN_SWING = b.comment("Ticks its slab is raised before the blow lands, on whoever is still in reach.").defineInRange("swingWindup", 16, 0, 100);
         CUSTODIAN_REACH = b.comment("Blocks its slab reaches (arm's length).").defineInRange("reach", 3.0, 1.0, 8.0);
         CUSTODIAN_ATTACK_COOLDOWN = b.comment("Ticks between its swings.").defineInRange("attackCooldownTicks", 30, 1, 400);
         CUSTODIAN_WINDUP = b.comment("Ticks of violet light leaking from its plates before it blinks (looking back at it in time stops the blink).").defineInRange("blinkWindupTicks", 8, 0, 100);
@@ -1625,6 +1625,7 @@ public final class EndOverhaulConfig {
         CRAWLER_BURST = b.comment("Ticks a Seam Crawler moves in one burst before it freezes.").defineInRange("burstTicks", 16, 1, 400);
         CRAWLER_FREEZE = b.comment("Ticks it freezes between bursts (0: it never freezes).").defineInRange("freezeTicks", 10, 0, 400);
         CRAWLER_DROP_REACH = b.comment("A crawler on a wall lets go and drops onto a target this many blocks to the side of it and at least 2 below.").defineInRange("dropReach", 3.0, 0.0, 16.0);
+        CRAWLER_LEDGE = b.comment("Blocks a second a hunting Crawler runs down the face of an edge it walks over (0: it falls).").defineInRange("ledgeSpeed", 5.0, 0.0, 20.0);
         CRAWLER_SAFE_FALL = b.comment("Blocks a Seam Crawler falls before it takes fall damage.").defineInRange("safeFall", 8, 0, 64);
         CRAWLER_FLEE_RANGE = b.comment("Blocks a crawler caught in bright light looks for darkness within.").defineInRange("fleeRange", 8, 2, 32);
         CRAWLER_INTERVAL = b.comment("Ticks between spawn attempts per player in the End.").defineInRange("spawnInterval", 200, 1, 72000);
@@ -2069,6 +2070,7 @@ public final class EndOverhaulConfig {
         ANIM_MAIN = b.comment("Chance a pick is the creature's main idle rather than one of its variations.").defineInRange("idleMainShare", 0.4, 0.0, 1.0);
         ANIM_LIFE = b.comment("Whether creatures get the life layer over their clips (client): heads that look at you, breathing, blinking, tails and tendrils that trail their motion.").define("lifeLayer", true);
         ANIM_LIFE_STRENGTH = b.comment("How strongly the life layer moves creatures (1 as made; 0.5 calmer; 2 exaggerated).").defineInRange("lifeStrength", 1.0, 0.0, 3.0);
+        ANIM_GRIP = b.comment("Crawlers within this many blocks of you lean round edges and corners, and each foot finds its own hold on uneven ground (client; 0: only their clips move them).").defineInRange("crawlerGripRange", 40.0, 0.0, 256.0);
         STIR_CHANCE = b.comment("Chance per second that a calm dragon curled up on its perch stirs: it gets up, looks about, stretches, and lies down again.").defineInRange("dragonStirChance", 0.01, 0.0, 1.0);
         STIR_MIN = b.comment("Fewest ticks a stirring dragon stays up before it curls up again.").defineInRange("dragonStirMinTicks", 300, 20, 12000);
         STIR_MAX = b.comment("Most ticks a stirring dragon stays up.").defineInRange("dragonStirMaxTicks", 700, 20, 12000);
@@ -2281,6 +2283,7 @@ public final class EndOverhaulConfig {
         StructureLootConfig.define(b); // structure audit ticket D: structureLoot
         StilledConfig.define(b); // 2026-12-22: stilled
         WickConfig.define(b); // 2026-12-22: wick
+        YokedConfig.define(b); // 2026-12-22: yoked
         QuarryConfig.define(b); // w4 audit ticket C: quarry
         WaypostConfig.define(b); // Ribbons landmark (Dec 21): waypost
         OpenLandConfig.define(b); // Dec 22: islets, shard fans, crystal clusters
@@ -3006,7 +3009,7 @@ public final class EndOverhaulConfig {
     public static double custodianShutDamage() { return safeD(CUSTODIAN_SHUT_DAMAGE, 0.3); }
     public static double custodianAttackDamage() { return safeD(CUSTODIAN_DAMAGE, 11.0); }
     public static double custodianKnockback() { return safeD(CUSTODIAN_KNOCKBACK, 1.4); }
-    public static int custodianSwingWindup() { return safe(CUSTODIAN_SWING, 9); }
+    public static int custodianSwingWindup() { return safe(CUSTODIAN_SWING, 16); }
     public static double custodianReach() { return safeD(CUSTODIAN_REACH, 3.0); }
     public static int custodianAttackCooldown() { return safe(CUSTODIAN_ATTACK_COOLDOWN, 30); }
     public static int custodianBlinkWindup() { return safe(CUSTODIAN_WINDUP, 8); }
@@ -3405,6 +3408,7 @@ public final class EndOverhaulConfig {
     public static int crawlerBurstTicks() { return safe(CRAWLER_BURST, 16); }
     public static int crawlerFreezeTicks() { return safe(CRAWLER_FREEZE, 10); }
     public static double crawlerDropReach() { return safeD(CRAWLER_DROP_REACH, 3.0); }
+    public static double crawlerLedgeSpeed() { return safeD(CRAWLER_LEDGE, 5.0); }
     public static int crawlerSafeFall() { return safe(CRAWLER_SAFE_FALL, 8); }
     public static int crawlerFleeRange() { return safe(CRAWLER_FLEE_RANGE, 8); }
     public static int crawlerSpawnInterval() { return safe(CRAWLER_INTERVAL, 200); }
@@ -3860,8 +3864,9 @@ public final class EndOverhaulConfig {
     public static int animIdleSlotTicks() { return safe(ANIM_SLOT, 200); }
     public static double animIdleMainShare() { return safeD(ANIM_MAIN, 0.4); }
     private static ModConfigSpec.BooleanValue ANIM_LIFE;
-    private static ModConfigSpec.DoubleValue ANIM_LIFE_STRENGTH;
+    private static ModConfigSpec.DoubleValue ANIM_LIFE_STRENGTH, ANIM_GRIP, CRAWLER_LEDGE;
     public static boolean animLife() { return safeB(ANIM_LIFE, true); }
+    public static double crawlerGripRange() { return safeD(ANIM_GRIP, 40.0); }
     public static double animLifeStrength() { return safeD(ANIM_LIFE_STRENGTH, 1.0); }
     public static double dragonStirChance() { return safeD(STIR_CHANCE, 0.01); }
     public static int dragonStirMin() { return safe(STIR_MIN, 300); }

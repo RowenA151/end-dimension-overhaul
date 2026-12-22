@@ -25,7 +25,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * One block of a 2×2 End frame: a ring of eight around a 2×2 opening. Socket blocks take an Eye of Ender; when every
  * socket in a ring holds an Eye the opening fills with a {@link ThresholdPortalBlock}. A ring has 2–4 sockets,
- * always vanilla Eyes. Frames can't be mined, crafted or moved: the lattice placed every one.
+ * always vanilla Eyes. Frames can't be crafted or moved: the lattice placed
+ * every one. Mined, one drops nothing and its portal goes out, for good.
  */
 public class ThresholdFrameBlock extends Block {
     public static final MapCodec<ThresholdFrameBlock> CODEC = simpleCodec(ThresholdFrameBlock::new);
@@ -97,6 +98,17 @@ public class ThresholdFrameBlock extends Block {
             return true;
         }
         return false;
+    }
+
+    /** A broken ring holds no portal. */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
+        if (!next.is(this) && !level.isClientSide)
+            for (BlockPos corner : candidateOpenings(pos))
+                if (ring(corner).contains(pos))
+                    for (BlockPos o : opening(corner))
+                        if (level.getBlockState(o).is(ModBlocks.THRESHOLD_PORTAL.get())) level.setBlock(o, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        super.onRemove(state, level, pos, next, moved);
     }
 
     /** The north-west corners of every 2×2 opening whose ring could include {@code p}. */

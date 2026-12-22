@@ -98,7 +98,7 @@
       "values": ["endoverhaul:end_wastes", "endoverhaul:first_margin"]
     },
     {
-      "entries": ["endoverhaul:stilled", "endoverhaul:wick"],
+      "entries": ["endoverhaul:stilled", "endoverhaul:wick", "endoverhaul:yoked"],
       "values": ["endoverhaul:end_wastes", "endoverhaul:first_margin"]
     }
   ]

@@ -2,17 +2,14 @@ package io.github.rowena151.endoverhaul.wick;
 
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.anim.GaitController;
-import io.github.rowena151.endoverhaul.anim.SafeGeoEntity;
-import io.github.rowena151.endoverhaul.city.CityFolk;
+import io.github.rowena151.endoverhaul.city.CityKin;
 import io.github.rowena151.endoverhaul.config.WickConfig;
 import io.github.rowena151.endoverhaul.registry.ModCityFolk;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.EnumSet;
-import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -26,7 +23,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -42,11 +38,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * The Wick (docs/12): Enderman-kin the dragons hollowed out to hold a light. It stands chained in a city's room, a flame
@@ -56,13 +49,12 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * real. Walk toward a long drop and it stands at the edge with its arm across your way. Use it again and it sits down where
  * it is, a lamp, until you come back for it. It never fights: near a monster on the hunt it folds up over its light.
  */
-public class Wick extends PathfinderMob implements SafeGeoEntity {
+public class Wick extends CityKin {
     public static final String MODEL = "wick";
 
     /** What it is busy with, for the client's pose. */
     private enum Mood { NONE, REST, WARN, COWER }
 
-    private static final EntityDataAccessor<Boolean> OPEN = SynchedEntityData.defineId(Wick.class, EntityDataSerializers.BOOLEAN);
     /** Whether the cage's door (and the shackle) still hang on it. */
     private static final EntityDataAccessor<Boolean> DOOR = SynchedEntityData.defineId(Wick.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> MOOD = SynchedEntityData.defineId(Wick.class, EntityDataSerializers.BYTE);
@@ -77,15 +69,6 @@ public class Wick extends PathfinderMob implements SafeGeoEntity {
     /** Ticks of the {@code opened} clip, and when in it the door lies on the ground. */
     private static final int OPENED_TICKS = 100, DOOR_DOWN = 30, DEATH_TICKS = 48;
 
-    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
-
-    @Nullable
-    private BlockPos home;
-    /** The registry key of the domain whose dragon keeps it; none for one from an egg, which only a hand can open. */
-    private long domainKey = CityFolk.NOBODY;
-    @Nullable
-    private UUID friend;
-    private int openedLeft;
     /** Where its light stands in the world. */
     @Nullable
     private BlockPos glow;
@@ -93,7 +76,6 @@ public class Wick extends PathfinderMob implements SafeGeoEntity {
     public Wick(EntityType<? extends Wick> type, Level level) {
         super(type, level);
         xpReward = WickConfig.xp();
-        setPersistenceRequired();
         if (!level.isClientSide) {
             getAttribute(Attributes.MAX_HEALTH).setBaseValue(WickConfig.health());
             getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(WickConfig.movementSpeed());
@@ -108,7 +90,6 @@ public class Wick extends PathfinderMob implements SafeGeoEntity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(OPEN, false);
         b.define(DOOR, true);
         b.define(MOOD, (byte) 0);
     }
@@ -116,15 +97,15 @@ public class Wick extends PathfinderMob implements SafeGeoEntity {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new StandGoal(Mood.NONE));
+        goalSelector.addGoal(1, new StandGoal(() -> openedLeft > 0, false));
         goalSelector.addGoal(2, new PanicGoal(this, 1.0) {
             @Override
             public boolean canUse() {
                 return isOpen() && super.canUse();
             }
         });
-        goalSelector.addGoal(3, new StandGoal(Mood.REST));
-        goalSelector.addGoal(4, new StandGoal(Mood.COWER));
+        goalSelector.addGoal(3, new StandGoal(this::isResting, true));
+        goalSelector.addGoal(4, new StandGoal(this::isCowering, false));
         goalSelector.addGoal(5, new LeadGoal());
         goalSelector.addGoal(6, new MoveTowardsRestrictionGoal(this, CHAINED));
         goalSelector.addGoal(7, new RandomStrollGoal(this, CHAINED, 140));
@@ -133,10 +114,6 @@ public class Wick extends PathfinderMob implements SafeGeoEntity {
     }
 
     // ---------------------------------------------------------------- state
-    public boolean isOpen() {
-        return entityData.get(OPEN);
-    }
-
     public boolean hasDoor() {
         return entityData.get(DOOR);
     }
@@ -161,54 +138,48 @@ public class Wick extends PathfinderMob implements SafeGeoEntity {
         entityData.set(MOOD, (byte) m.ordinal());
     }
 
-    public void setHome(BlockPos at) {
-        home = at.immutable();
-        restrictTo(home, WickConfig.chainLength());
-    }
-
-    public void setDomainKey(long key) {
-        domainKey = key;
-    }
-
-    public long domainKey() {
-        return domainKey;
-    }
-
-    /** Its cage open from the start (a Decaying City's), and no one's yet. {@link #open} is the moment itself. */
+    @Override
     public void setOpen() {
-        entityData.set(OPEN, true);
+        super.setOpen();
         entityData.set(DOOR, false);
     }
 
-    @Nullable
-    public UUID friend() {
-        return friend;
-    }
-
-    /** Whoever it follows, if they are in this world with it. */
-    @Nullable
-    private Player friendHere() {
-        Player p = friend == null ? null : level().getPlayerByUUID(friend);
-        return p == null || !p.isAlive() || p.isSpectator() ? null : p;
-    }
-
-    /** The latch lifts and the door falls: by {@code by}'s hand, or (null) because its dragon is dead. */
-    public void open(@Nullable Player by) {
-        if (isOpen()) return;
-        entityData.set(OPEN, true);
-        openedLeft = OPENED_TICKS;
+    /** The latch lifts and the door falls. */
+    @Override
+    protected void onOpened() {
         setMood(Mood.NONE); // whatever it was afraid of
-        if (by != null) friend = by.getUUID();
-        getNavigation().stop();
         playAction("opened");
         playSound(ModSounds.WICK_OPENED.get(), 1.2F, 1.0F);
     }
 
-    /** Nobody walks off with someone else's Wick on a lead. The game ties one before it asks the creature. */
-    public static void guardLead(PlayerInteractEvent.EntityInteract e) {
-        if (!(e.getTarget() instanceof Wick w) || !e.getItemStack().is(Items.LEAD) || w.friend == null || w.friend.equals(e.getEntity().getUUID())) return;
-        e.setCanceled(true);
-        e.setCancellationResult(InteractionResult.FAIL);
+    @Override
+    protected int chainLength() {
+        return WickConfig.chainLength();
+    }
+
+    @Override
+    protected int checkTicks() {
+        return WickConfig.checkTicks();
+    }
+
+    @Override
+    protected int healTicks() {
+        return WickConfig.healTicks();
+    }
+
+    @Override
+    protected int openedTicks() {
+        return OPENED_TICKS;
+    }
+
+    @Override
+    protected int deathTicks() {
+        return DEATH_TICKS;
+    }
+
+    @Override
+    protected SoundEvent blinkSound() {
+        return ModSounds.WICK_BLINK.get();
     }
 
     @Override
@@ -236,19 +207,7 @@ public class Wick extends PathfinderMob implements SafeGeoEntity {
     public void aiStep() {
         super.aiStep();
         if (!(level() instanceof ServerLevel sl) || !isAlive()) return;
-        if (openedLeft > 0 && --openedLeft == OPENED_TICKS - DOOR_DOWN) entityData.set(DOOR, false);
-        if (isOpen()) {
-            // With its friend gone (logged off, in another world) it waits about where it last saw them.
-            if (friend == null || friendHere() != null) {
-                if (hasRestriction()) clearRestriction();
-            } else if (!hasRestriction()) restrictTo(blockPosition(), WickConfig.chainLength());
-        } else {
-            if (home == null || home.distSqr(blockPosition()) > 256) setHome(blockPosition()); // carried off, chain and all
-            if (!hasRestriction()) setHome(home);
-            if ((tickCount + getId()) % WickConfig.checkTicks() == 0 && domainKey != CityFolk.NOBODY && !CityFolk.dragonHolds(sl, domainKey)) open(null);
-        }
-        int heal = WickConfig.healTicks();
-        if (heal > 0 && tickCount % heal == 0 && getHealth() < getMaxHealth()) heal(1);
+        if (openedLeft == OPENED_TICKS - DOOR_DOWN) entityData.set(DOOR, false);
         if (tickCount % 5 == 0) {
             shine(sl);
             fear();
@@ -310,26 +269,6 @@ public class Wick extends PathfinderMob implements SafeGeoEntity {
     }
 
     // ---------------------------------------------------------------- goals
-    /** It stands (or sits, or folds up) where it is, for as long as {@code mood} holds; NONE: while its door falls. */
-    private final class StandGoal extends Goal {
-        private final Mood mood;
-
-        StandGoal(Mood mood) {
-            this.mood = mood;
-            setFlags(mood == Mood.REST ? EnumSet.of(Flag.MOVE, Flag.JUMP) : EnumSet.of(Flag.MOVE, Flag.JUMP, Flag.LOOK));
-        }
-
-        @Override
-        public boolean canUse() {
-            return mood == Mood.NONE ? openedLeft > 0 : mood() == mood;
-        }
-
-        @Override
-        public void start() {
-            getNavigation().stop();
-        }
-    }
-
     /** Ahead of its friend with the lamp, and at an edge between them and the drop. */
     private final class LeadGoal extends Goal {
         private Player p;
@@ -468,73 +407,15 @@ public class Wick extends PathfinderMob implements SafeGeoEntity {
         }
     }
 
-    /** Where it could stand within two blocks of {@code at}'s height; null: nowhere. */
-    @Nullable
-    private Vec3 foothold(Vec3 at) {
-        BlockPos.MutableBlockPos q = BlockPos.containing(at.x, at.y + 0.2, at.z).mutable();
-        if (!level().isLoaded(q)) return null;
-        for (int dy : new int[] {0, 1, -1, 2, -2}) {
-            BlockPos f = BlockPos.containing(at.x, at.y + 0.2 + dy, at.z), below = f.below();
-            if (level().getBlockState(below).isFaceSturdy(level(), below, Direction.UP) && level().getBlockState(f).getCollisionShape(level(), f).isEmpty()
-                    && level().getBlockState(f.above()).getCollisionShape(level(), f.above()).isEmpty() && level().getFluidState(f).isEmpty()) return Vec3.atBottomCenterOf(f);
-        }
-        return null;
-    }
-
-    /** What the dragons made it forget, and someone to go to made it remember. */
-    private boolean blinkTo(Player p) {
-        for (int i = 0; i < 12; i++) {
-            Vec3 at = foothold(p.position().add(random.nextInt(7) - 3, 0, random.nextInt(7) - 3));
-            if (at == null || at.distanceToSqr(p.position()) < 2 || !level().noCollision(this, getDimensions(getPose()).makeBoundingBox(at))) continue;
-            puff();
-            moveTo(at.x, at.y, at.z, getYRot(), getXRot());
-            getNavigation().stop();
-            puff();
-            playSound(ModSounds.WICK_BLINK.get(), 1.0F, getVoicePitch());
-            return true;
-        }
-        return false;
-    }
-
-    private void puff() {
-        if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1, getZ(), 12, 0.25, 0.6, 0.25, 0.02);
-    }
-
     // ---------------------------------------------------------------- the rest of it
-    /** A free one is never in the way: it walks before people, and they walk through it. */
-    @Override
-    public boolean isPushable() {
-        return !isOpen() && super.isPushable();
-    }
-
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (friend != null && source.getEntity() instanceof Player p && friend.equals(p.getUUID()) && !p.getAbilities().instabuild) return false; // no swing that goes wide hurts it
         boolean hit = super.hurt(source, amount);
         if (hit && isAlive() && !level().isClientSide) {
             playAction("hurt");
             if (isResting()) setMood(Mood.NONE);
         }
         return hit;
-    }
-
-    @Override
-    public boolean canBeLeashed() {
-        return isOpen() && isAlive();
-    }
-
-    @Override
-    public boolean removeWhenFarAway(double distSqr) {
-        return false;
-    }
-
-    /** It lies dying for as long as its death animation takes, not vanilla's one second. */
-    @Override
-    protected void tickDeath() {
-        if (++deathTime >= DEATH_TICKS && !level().isClientSide && !isRemoved()) {
-            level().broadcastEntityEvent(this, (byte) 60);
-            remove(RemovalReason.KILLED);
-        }
     }
 
     // ---------------------------------------------------------------- animation
@@ -561,15 +442,6 @@ public class Wick extends PathfinderMob implements SafeGeoEntity {
         }
         if (moving) return !isOpen() ? WALK : Math.hypot(getX() - xo, getZ() - zo) * 20 > RUNS_FROM ? RUN : FREE_WALK;
         return (isOpen() ? FREE_IDLES : IDLES).pick(this);
-    }
-
-    @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return geoCache;
-    }
-
-    private void playAction(String anim) {
-        if (!level().isClientSide && !isDeadOrDying()) triggerAnim(Anims.ACTION, anim);
     }
 
     // ---------------------------------------------------------------- sound
@@ -602,22 +474,14 @@ public class Wick extends PathfinderMob implements SafeGeoEntity {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        if (home != null) tag.put("Home", NbtUtils.writeBlockPos(home));
-        if (domainKey != CityFolk.NOBODY) tag.putLong("Domain", domainKey);
-        if (friend != null) tag.putUUID("Friend", friend);
         if (glow != null) tag.put("Glow", NbtUtils.writeBlockPos(glow));
-        tag.putBoolean("Open", isOpen());
         tag.putBoolean("Resting", isResting());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        NbtUtils.readBlockPos(tag, "Home").ifPresent(this::setHome);
-        if (tag.contains("Domain")) domainKey = tag.getLong("Domain");
-        friend = tag.hasUUID("Friend") ? tag.getUUID("Friend") : null;
         glow = NbtUtils.readBlockPos(tag, "Glow").orElse(null);
-        entityData.set(OPEN, tag.getBoolean("Open"));
         entityData.set(DOOR, !isOpen());
         setMood(tag.getBoolean("Resting") ? Mood.REST : Mood.NONE);
     }
