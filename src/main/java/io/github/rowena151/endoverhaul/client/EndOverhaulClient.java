@@ -85,6 +85,7 @@ public final class EndOverhaulClient {
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDomain.DRAGON_HEART_BE.get(), DragonHeartRenderer::new);
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDomain.CHAIN_POST_BE.get(), ChainPostRenderer::new);
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModShelf.DRIFT_CRYSTAL_BE.get(), DriftCrystalRenderer::new);
+        e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModRelay.ENDER_RELAY_BE.get(), EnderRelayRenderer::new);
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_CORE_ENTITY.get(), TrialCoreRenderer::new);
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_VAULT_ENTITY.get(), TrialVaultRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModChains.CHAIN_SHOT.get(), ChainShotRenderer::new);
@@ -316,11 +317,13 @@ public final class EndOverhaulClient {
         SkyStorms.register(); // docs/22: the storm banks that drift through the sky layer, over the veil
         ThermalView.register(); // docs/22: the Breath Thermals
         MigrationView.register(); // docs/22: the migration routes' currents
+        DrifterTrail.register(); // a gliding Void Drifter's trails
         DomeEdge.register();
         io.github.rowena151.endoverhaul.compat.SpyglassImprovementsCompat.register();
         e.enqueueWork(() -> {
             ItemBlockRenderTypes.setRenderLayer(ModFluids.VOID_TEARS.get(), RenderType.translucent());
             ItemBlockRenderTypes.setRenderLayer(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get(), RenderType.translucent());
+            ItemBlockRenderTypes.setRenderLayer(io.github.rowena151.endoverhaul.registry.ModStray.STRAY_DOOR.get(), RenderType.translucent());
             ItemBlockRenderTypes.setRenderLayer(ModFluids.FLOWING_VOID_TEARS.get(), RenderType.translucent());
             EndInstrumentsClient.register();
             // The Draconic Compass turns like a lodestone compass towards the target the server keeps on it.

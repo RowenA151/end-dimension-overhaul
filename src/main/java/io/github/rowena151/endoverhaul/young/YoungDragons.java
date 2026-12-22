@@ -289,7 +289,7 @@ public final class YoungDragons {
             DomainRegistry.Entry parent = reg.peek(y.parentKey());
             boolean parentLives = parent == null || parent.state() == DomainState.ACTIVE;
             if (entry.state() == DomainState.ACTIVE && !parentLives) {
-                scatter(end, y);
+                scatter(end, y, null);
                 continue;
             }
             if (entry.state() != DomainState.ACTIVE) {
@@ -382,20 +382,35 @@ public final class YoungDragons {
         return entry != null && entry.state() == DomainState.ACTIVE;
     }
 
+    /** Where the parent of {@code d} fell, as near as anyone here knows (its nest, over the horizon), if it was slain; else null. For an Eyas first seen after. */
+    @javax.annotation.Nullable
+    static net.minecraft.world.phys.Vec3 slainParent(ServerLevel end, YoungDragon d) {
+        DomainRegistry reg = DomainRegistry.get(end.getServer());
+        DomainRegistry.Young y = d.domainKey() == 0 ? null : reg.young(d.domainKey());
+        if (y == null || y.dragon() != null && !y.dragon().equals(d.getUUID())) return null;
+        DomainRegistry.Entry parent = reg.peek(y.parentKey());
+        if (parent == null || parent.state() != DomainState.SLAIN) return null;
+        ClusterLattice l = EndLattice.get(end.getServer());
+        var nest = l.cluster(io.github.rowena151.endoverhaul.lattice.CellPos.fromKey(y.cell())).domain(y.parentWild());
+        int e = l.settings().endScale();
+        return nest == null ? null : new net.minecraft.world.phys.Vec3(nest.centerX() * e + 0.5, d.getY(), nest.centerZ() * e + 0.5);
+    }
+
     /** The parent died: its young scatter (the loaded ones fly off now, others when they load) and their domains fade. */
-    public static int onParentDied(ServerLevel end, long parentKey) {
+    public static int onParentDied(ServerLevel end, long parentKey, @javax.annotation.Nullable net.minecraft.world.phys.Vec3 at) {
         int n = 0;
-        for (DomainRegistry.Young y : DomainRegistry.get(end.getServer()).youngOf(parentKey)) if (scatter(end, y)) n++;
+        for (DomainRegistry.Young y : DomainRegistry.get(end.getServer()).youngOf(parentKey)) if (scatter(end, y, at)) n++;
         return n;
     }
 
-    private static boolean scatter(ServerLevel end, DomainRegistry.Young y) {
+    /** {@code at}: where the parent fell, if it was just now. */
+    private static boolean scatter(ServerLevel end, DomainRegistry.Young y, @javax.annotation.Nullable net.minecraft.world.phys.Vec3 at) {
         DomainRegistry reg = DomainRegistry.get(end.getServer());
         DomainRegistry.Entry entry = reg.peek(y.key());
         if (entry == null || entry.state() != DomainState.ACTIVE) return false;
         reg.setState(y.key(), DomainState.SLAIN, end.getGameTime());
         YoungDragon d = find(end, y);
-        if (d != null) d.leave();
+        if (d != null) d.leave(at);
         EndOverhaul.LOGGER.info("The young of {} scatter; their domain {} fades", y.domain().parentKey(), y.domain());
         return true;
     }

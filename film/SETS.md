@@ -21,5 +21,16 @@ A set is `film/sets/<name>.js`: `window.SETS = window.SETS || {}; SETS.name = {l
 
 ## The player and vanilla mobs: Fresh Moves
 Run `film/fresh-fetch.sh` once (packs go to /tmp/packs or $FRESH_DIR, never into the repo). `film/fresh.js` is a small CEM player: `FRESHRIG(jem, material, {skip})` builds the pack's model and compiles its own formulas; `run(env, pose)` takes the vanilla pose (game units and axes) and gives back the pack's. `hero.js` shows the whole hook-up: scenes set the vanilla pose on `P.parts`, `fresh()` runs last in the frame. Eyes, blinks, breathing, walk and sprint come from the pack. `P.raw = true` keeps a hand-made body pose (falling, riding) and still runs the eyes.
-Credits every video needs: Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0), Fresh Animations by FreshLX.
+Credits every video needs: Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0), Fresh Animations by FreshLX. A mix's `titles` line takes them as its fifth value.
 Narration: the First speak in notes with translated captions (Rowen, 2026-12-22): see first/README.md. `first/script.json` holds the lines, `first/speak.py --script` makes the audio and the caption times in `audio/vo/lines.json`.
+
+## The lore saga: `city.js` and `ancient.js`
+Both use `sets/structures.js`, the game's own structure templates (made by `film/blocks.py`; `SET.tpl(X, name, x, y, z, {keep, into})` in kit.js places one). Load: kit, blocks, structures, overworld, satellite (its small frame, for ancient), then the set. Test scenes: `x14a`, `x14b`.
+
+**`SETS.city`**: the End City going up in the clear purple End. Towers and ship seen from +x, everything runs along z.
+- Marks: `lane` (two ends, 24 long, walk along z at x 15), `builders` (five places, facing the towers), `stacks` (tops of the block piles), `ender` (8 blocks out from the lane), `ledge` (the finished tower's roof), `openTop` (middle of the lowest open course), `doorA`, `doorB`, `bridge`, `ship`. `cams`: lane, laneLow, up (looking up the tall tower), ender, wide, ledge, work (level with the open courses), ship.
+- `X.ct.build` 0 to 1 lifts the last courses into place one at a time. `X.ct.set` is the course that landed in this frame, else -1: hang the sound on it.
+
+**`SETS.ancient`**: the game's Ancient City centre with its great empty frame, nearly black. Walk in along +x.
+- Marks: `walk` (16 long, z 0), `threes` and `stop` (where the three start and end), `frame` (its middle), `sill`, `small` and `atSmall` (the First's lit frame beside the way). `cams`: behind, low, inside (from the great frame looking back), small, side.
+- `X.st.lit` is the small frame, 0 to 1. `X.an.wake` 0 to 1 stirs the sculk and the light behind the frame. Use `cave:true` on the scene.

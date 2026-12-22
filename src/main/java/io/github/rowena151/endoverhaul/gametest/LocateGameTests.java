@@ -193,6 +193,53 @@ public final class LocateGameTests {
         h.succeed();
     }
 
+    /** A biome find puts you on level ground in that biome, whatever height you ask from; vanilla's /locate suggests the same command. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void locateGotoBiomeLandsOnItsGround(GameTestHelper h) throws Exception {
+        ServerLevel level = h.getLevel();
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        try {
+            var src = p.createCommandSourceStack().withPermission(4).withSuppressedOutput();
+            BlockPos far = h.absolutePos(BlockPos.ZERO).offset(-3000, 0, 3000);
+            p.teleportTo(level, far.getX(), level.getMaxBuildHeight() - 4, far.getZ(), 0, 0);
+            level.getServer().getCommands().getDispatcher().execute("endoverhaul locate goto overworld biome minecraft:plains " + far.getX() + " " + far.getZ(), src);
+            LocateJobs.drain(level.getServer());
+            BlockPos at = p.blockPosition();
+            int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ());
+            h.assertTrue(at.getY() == ground && !level.getBlockState(at.below()).isAir() && at.closerThan(far.atY(at.getY()), 64), "landed at " + at + ", ground " + ground);
+        } finally {
+            level.getServer().getPlayerList().remove(p);
+        }
+        List<String> clicks = new java.util.ArrayList<>();
+        CommandSource listen = new CommandSource() {
+            @Override
+            public void sendSystemMessage(Component c) {
+                if (c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t)
+                    for (Object a : t.getArgs()) if (a instanceof Component x && x.getStyle().getClickEvent() != null) clicks.add(x.getStyle().getClickEvent().getValue());
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        };
+        var asked = new CommandSourceStack(listen, Vec3.atBottomCenterOf(h.absolutePos(BlockPos.ZERO)), Vec2.ZERO, level, 4, "landing-test", Component.literal("landing-test"),
+                level.getServer(), null);
+        level.getServer().getCommands().getDispatcher().execute("locate biome minecraft:plains", asked);
+        h.assertTrue(clicks.size() == 1 && clicks.get(0).startsWith("/endoverhaul locate goto overworld biome minecraft:plains "), "vanilla /locate suggests " + clicks);
+        h.succeed();
+    }
+
     /** The [Teleport] button for an underground find puts you in the pocket, not on the surface above it. */
     @GameTest(template = "empty5", timeoutTicks = 100)
     public static void locateGotoUndergroundFindsRoom(GameTestHelper h) {

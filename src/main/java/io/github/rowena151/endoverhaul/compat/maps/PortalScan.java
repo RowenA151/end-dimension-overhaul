@@ -91,6 +91,7 @@ public record PortalScan(Map<BlockPos, Portal> portals, Set<BlockPos> seen, Boun
 
     private static boolean marked(BlockState s) {
         return s.is(ModRift.RIFT_GATE.get()) || s.getBlock() instanceof EndPortalBlock || s.is(ModDeadLattice.DEAD_PORTAL.get())
+                || s.is(io.github.rowena151.endoverhaul.registry.ModStray.STRAY_DOOR.get())
                 || s.is(ModFirst.WELL_HEART.get());
     }
 
@@ -123,7 +124,8 @@ public record PortalScan(Map<BlockPos, Portal> portals, Set<BlockPos> seen, Boun
         if (!whole) return null;
         BlockPos middle = new BlockPos(Math.floorDiv(min.getX() + max.getX(), 2), min.getY(), Math.floorDiv(min.getZ() + max.getZ(), 2));
         PortalKind kind = block instanceof ThresholdPortalBlock ? PortalKind.THRESHOLD_PORTAL
-                : block instanceof EndPortalBlock ? PortalKind.EYRIE_PORTAL : PortalKind.COLD_DOORWAY;
+                : block instanceof EndPortalBlock ? PortalKind.EYRIE_PORTAL
+                : block instanceof io.github.rowena151.endoverhaul.stray.StrayDoorBlock ? PortalKind.STRAY_DOORWAY : PortalKind.COLD_DOORWAY;
         return new Portal(kind, middle, name(kind.id()));
     }
 

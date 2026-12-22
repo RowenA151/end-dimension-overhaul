@@ -35,7 +35,7 @@ public final class LocateBiomes {
 
     private static java.util.concurrent.ForkJoinPool pool;
 
-    private static synchronized java.util.concurrent.ForkJoinPool pool() {
+    static synchronized java.util.concurrent.ForkJoinPool pool() {
         if (pool == null) {
             java.util.concurrent.atomic.AtomicInteger n = new java.util.concurrent.atomic.AtomicInteger();
             pool = new java.util.concurrent.ForkJoinPool(LocateConfig.biomeThreads(), p -> {
@@ -93,7 +93,7 @@ public final class LocateBiomes {
                 for (BiomeHit h : hits) {
                     ResourceLocation id = h.biome().unwrapKey().orElseThrow().location();
                     found.add(new Found(Locate.pretty(id), id + "\nClick to search for it alone", "/endoverhaul locate biome " + d.id + " " + id, h.pos(), true,
-                            h.distance(), "/endoverhaul locate goto " + d.id + " pos " + h.pos().getX() + " " + h.pos().getY() + " " + h.pos().getZ()));
+                            h.distance(), LocateGoto.biomeCommand(d, id, h.pos())));
                 }
                 String title = target == null ? "Nearest biomes in " + d.label : "Nearest " + Locate.pretty(target.asPrintable()) + " in " + d.label;
                 Locate.send(source, title, Locate.from(source, d, origin), reach, partial || work.isCompletedExceptionally(), origin, found, again, found.size());
