@@ -21,13 +21,14 @@ const bytes = b => { const s = atob(b), a = new Uint8Array(s.length); for (let i
 const buf = n => BUF[n] || (BUF[n] = pack(n.startsWith('voice/') ? 'voices.json' : 'sounds.json').then(p => new Promise((ok, no) => AC.decodeAudioData(bytes(p[n]), ok, no))).catch(() => null));
 const marks = () => document.querySelectorAll('[data-act=sound]').forEach(b => { const v = b.closest('figure').querySelector('.v3d')?._v, me = on && v && v.S === live; b.setAttribute('aria-pressed', me); b.textContent = me ? 'Sound on' : 'Sound'; });
 // ---------- filmed trailers: the same trailer, filmed with the player and the game's own mobs on Fresh Moves and Fresh Animations ----------
-// (scripts/book-film-trailer.js). The packs may be shown in a film but not handed on, so the page gets films/<id>.mp4 and never their files.
+// (scripts/book-film-trailer.js). The packs may be shown in a film but not handed on, so the page gets the film and never their files:
+// uploaded beside the book (/_blob/<id>, a version of the book holds only 256 MiB), or films/<id>.mp4 where no address is given or the upload won't load.
 // The film lies over the live scene and takes its clock, so the timeline, keys, sound and full screen work alike; if it can't load, the live scene plays.
-const FILMS = new Set(['peeled', 'onlooker', 'lith', 'shellless-shulker', 'custodian', 'wyrm-shadow']); // the ones with an Enderman, a shulker or a cat in them
+const FILMS = {peeled:'/_blob/58e9f5f4cfa4f5812f0bb448b60ecfaa', onlooker:'/_blob/4a91e2e3ddca35a1465561c7f63ec61d', custodian:'/_blob/02c357361612560829c063829db8d858', lith:'/_blob/e55ce59a16295f09dbf6d5299d882ce8', 'shellless-shulker':'', 'wyrm-shadow':'/_blob/daaefc60433957be0b8b46da399565b9'}; // the ones with an Enderman, a shulker or a cat in them
 const REELS = new Map(); // whole films in memory, the last two: many hosts can't start a film from its middle, so the slider needs all of it
 async function reel(id, e){
   if (REELS.has(id)) return REELS.get(id); const ctl = new AbortController(), gone = setInterval(() => { if (!e.isConnected) ctl.abort(); }, 700);
-  try { const r = await fetch(`films/${id}.mp4`, {signal:ctl.signal}); if (!r.ok) return null; const u = URL.createObjectURL(new Blob([await r.arrayBuffer()], {type:'video/mp4'})); REELS.set(id, u);
+  try { const r = await fetch(FILMS[id] || `films/${id}.mp4`, {signal:ctl.signal}); if (!r.ok) return null; const u = URL.createObjectURL(new Blob([await r.arrayBuffer()], {type:'video/mp4'})); REELS.set(id, u);
     for (const [k, b] of REELS) if (REELS.size > 2 && k !== id){ URL.revokeObjectURL(b); REELS.delete(k); } return u; } catch (x) { return null; } finally { clearInterval(gone); }
 }
 function tape(S, v, id){
@@ -35,7 +36,8 @@ function tape(S, v, id){
   const e = document.createElement('video'); e.className = 'tape'; e.muted = e.defaultMuted = true; e.playsInline = true; e.setAttribute('playsinline', ''); e.preload = 'auto'; e.style.opacity = 0; v.cv.after(e);
   e.addEventListener('loadeddata', () => { if (S.tape || !e.isConnected || !(e.duration > 1)) return; hush(S); S.film.dur = e.duration; S.film.cam = () => ({p:V3(0,1,9), t:V3()}); S.dark = null; e.currentTime = Math.min(S.ft, e.duration - .1); S.tape = e; e.style.opacity = 1; v.el.classList.add('taped'); window.WORLD.mount(v.el); });
   // a host that won't play a film from memory gets it the plain way
-  e.addEventListener('error', () => { if (e.src.startsWith('blob:')) e.src = `films/${id}.mp4`; else e.remove(); }); setTimeout(() => reel(id, e).then(u => { if (u && e.isConnected) e.src = u; else e.remove(); }), 400);
+  const ways = [FILMS[id], `films/${id}.mp4`].filter(Boolean), plain = () => { const u = e.isConnected && ways.shift(); if (u) e.src = u; else e.remove(); };
+  e.addEventListener('error', plain); setTimeout(() => reel(id, e).then(u => { if (u && e.isConnected) e.src = u; else plain(); }), 400);
   const w = setInterval(() => { if (!e.isConnected) return clearInterval(w); if (S.tape === e && !e.paused && performance.now() - S.rolled > 500) e.pause(); }, 400); // out of sight: stop
 }
 function roll(S){
@@ -373,7 +375,7 @@ function stage(id, o){
       if (o.slow && this.playing && !window.REEL && t > X.t && t - X.t < .12) for (const [a, b, k] of o.slow) if (X.t >= a && X.t < b){ t = this.ft = X.t + (t - X.t)*k; break; } // slow: [[from, to, speed], ...] stretches a moment
       this.go(t);
     },
-    init(v){ bar(this, v); if (FILMS.has(id)) tape(this, v, id); },
+    init(v){ bar(this, v); if (id in FILMS) tape(this, v, id); },
     // a jump along the timeline: everything the trailer set up on the way is set again without sound or sparks, then the last second and a half runs, so the pose, the springs and the particles are what they would have been
     jump(t){
       const from = Math.max(0, t - 1.5), had = this.redo || t < X.t ? -1 : X.t, keep = [X.emit, X.bits, X.flash, X.shake]; this.redo = false; hush(this); X.mute = true;

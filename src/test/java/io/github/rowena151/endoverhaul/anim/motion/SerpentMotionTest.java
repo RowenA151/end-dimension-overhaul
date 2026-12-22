@@ -19,21 +19,30 @@ abstract class SerpentMotionTest {
     @TestInstance(TestInstance.Lifecycle.PER_CLASS)
     static class WyrmTest extends SerpentMotionTest {
         WyrmTest() {
-            super("wyrm", new SerpentMotion.Nature(14, 0.3125F, 4.5F, 28, 1.3F, 4, 1.5F, List.of("look_around", "stretch", "preen", "tail_flick", "scratch", "shake", "snap", "yawn"), 5), 0.08F);
+            super("wyrm", new SerpentMotion.Nature(14, 0.3125F, 4.5F, 28, 1.3F, 4, 1.5F, List.of("look_around", "stretch", "preen", "tail_flick", "scratch", "shake", "snap", "yawn"), 5), 0.08F, "hunt", "rear", "fall");
+        }
+    }
+
+    @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+    static class ElderWyrmTest extends SerpentMotionTest {
+        ElderWyrmTest() {
+            super("elder_wyrm", new SerpentMotion.Nature(20, 0.3125F, 5.6F, 24, 0.9F, 4.5F, 1, List.of("look_around", "stretch", "preen", "rub", "nod", "shake", "tail_flick", "yawn"), 8), 0.12F, "carry", "eat", "refuse", "tame", "hum");
         }
     }
 
     private final String model;
     private final SerpentMotion.Nature nature;
     private final float trunk;
+    private final List<String> own;
     private final Map<String, MotionClip> clips = new HashMap<>();
     private final List<String> bones = new ArrayList<>();
     private MotionRig rig;
 
-    SerpentMotionTest(String model, SerpentMotion.Nature nature, float trunk) {
+    SerpentMotionTest(String model, SerpentMotion.Nature nature, float trunk, String... own) {
         this.model = model;
         this.nature = nature;
         this.trunk = trunk;
+        this.own = List.of(own);
     }
 
     @BeforeAll
@@ -84,12 +93,26 @@ abstract class SerpentMotionTest {
     @Test
     void itsMovesDoNotJerk() {
         for (String move : clips.keySet()) {
-            if (List.of("hover", "swim", "hunt", "slither", "fall", "coil", "curl", "wake", "death", "rear").contains(move)) continue;
+            if (List.of("hover", "swim", "hunt", "slither", "fall", "coil", "curl", "wake", "death", "rear", "carry").contains(move)) continue;
             Stance at = move.equals("peer") || move.equals("dream") ? Stance.CURL : Stance.SWIM;
             SerpentMotion s = serpent();
             for (float t = 0; t < 0.5F; t += 1 / 60F) s.update(now(t, at, 0));
             s.call(move);
             smooth(move, s, 0.5F, 0.5F + clips.get(move).length(), 1 / 60F, 14, t -> now(t, at, 0));
+        }
+    }
+
+    /** Somebody climbs on, rides it straight up, and gets off: no jolt, and it never tips so far that they would slide off. */
+    @Test
+    void itCarriesSomebodyGently() {
+        int pitch = bones.indexOf("root") * 9;
+        SerpentMotion s = serpent();
+        java.util.function.Function<Float, Now> ride = t -> new Now(t, 5, Stance.SWIM, 0, t < 3 ? 0 : 3, t < 3 || t > 6 ? 0 : 6, t > 1 && t < 8, 0, null);
+        for (float t = 0; t < 0.5F; t += 1 / 60F) s.update(ride.apply(t));
+        smooth("ridden", s, 0.5F, 10, 1 / 60F, 14, ride);
+        for (float t = 10; t < 14; t += 1 / 60F) {
+            s.update(new Now(t, 5, Stance.SWIM, 0, 1, 6, true, 0, null));
+            assertTrue(Math.abs(s.pose()[pitch]) < 0.6F, "it tips by " + s.pose()[pitch]);
         }
     }
 
@@ -193,6 +216,6 @@ abstract class SerpentMotionTest {
 
     @Test
     void everyClipItMayAskForIsThere() {
-        for (String n : SerpentMotion.names(nature, List.of("hunt", "rear", "fall"))) assertTrue(clips.containsKey(n), n);
+        for (String n : SerpentMotion.names(nature, own)) assertTrue(clips.containsKey(n), n);
     }
 }
