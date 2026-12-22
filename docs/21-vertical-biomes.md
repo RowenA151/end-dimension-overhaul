@@ -117,6 +117,13 @@ the First with a lamp in its lintel, built of that cave's stone, whose air strea
   the edge. Each cave has its own three waves (`dungeon_themes/strayed_*.json`, ground `endoverhaul:strayed/<cave>`) and all share
   one loot table (`dungeon/strayed_hall`). Like a free-standing arena, a core here pays no Threshold Keys
   (`wildPaysKeys`).
+- **Each cave's hall looks and lies its own way** (2026-12-22): `stray/StrayGround` shapes the arena's floor by up to
+  `strayedHalls.relief` 3 blocks, a step at a time, and level round the core, the vault, the doors and the pillars; `stray/StrayDressing` adds
+  what clung to the rock. Grotto: sunk basins with tears standing round the lamps. Crystal: tilted plates, amethyst growing at the rim.
+  Lantern: one great root winding under the floor, moth roosts under the lit pillars. Heart: four sunk chambers, its grey vessels along the walls between
+  them. Breach: torn across, one side heaved up, Breathing Slate in the tear and moss on the rim.
+- **No gravity crystal over a doorway**: a deep shoal's Upfall Cluster (field 14 wide, 40 long) used to pull whoever walked to one in
+  six or so of the Breach's doorways up past it. World gen asks `StrayDoors.pulls` and hangs none there.
 - **One hall for each doorway**, shared by everyone who uses it, built on the server thread the first time and kept
   (`StrayHalls.Halls`). Halls lie `hallSpacing` apart at negative z, on the far side of the players' pockets.
 - **Placing** (`stray/StrayDoors`): a pure function of the cave's site. The whole doorway fits one chunk, which alone reads its ground and
@@ -124,7 +131,7 @@ the First with a lamp in its lintel, built of that cave's stone, whose air strea
   before a hollow grows anything. Where the island's own rock fills that part of the room to over head height, a passage (`strayedHalls.passage` 10
   blocks) is cut from it toward the middle.
 - `/endoverhaul locate doorway` finds the nearest. Tests: `StrayLayoutTest`, `StrayHallGameTests`, the smoke check "Stray doorways"
-  (looks at the nearest three of each cave and walks a whole hall). Tour `stray` or `stray-<cave>` (`grotto`, `crystal`, `lantern`,
+  (looks at the nearest three of each cave and walks a whole hall). `scripts/play.sh stray_<cave>[_iron]` fights one. Tour `stray` or `stray-<cave>` (`grotto`, `crystal`, `lantern`,
   `heart`, `breach`). The doorway's texture: `scripts/stray-door.py`.
 
 ## The deep layer's forms (2026-12-21, Rowen: "too flat and basic")
