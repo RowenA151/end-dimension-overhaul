@@ -34,11 +34,14 @@ public class DriftCrystalBlock extends TooltipBlock implements net.minecraft.wor
     /** A placed crystal with stored XP (set by its block entity on the server): it holds its field outside a Heart's zone. */
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty FUELED =
             net.minecraft.world.level.block.state.properties.BooleanProperty.create("fueled");
+    /** A placed crystal a Dragon Heart powers (set by its block entity). Only its look reads this; {@link DriftFields} asks the Heart. */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty HEART =
+            net.minecraft.world.level.block.state.properties.BooleanProperty.create("heart");
 
     public DriftCrystalBlock(Properties props) {
         super(props);
         registerDefaultState(stateDefinition.any().setValue(NATURAL, false).setValue(FACING, net.minecraft.core.Direction.UP).setValue(POWERED, false)
-                .setValue(FUELED, false));
+                .setValue(FUELED, false).setValue(HEART, false));
     }
 
     @Override
@@ -152,7 +155,12 @@ public class DriftCrystalBlock extends TooltipBlock implements net.minecraft.wor
 
     @Override
     protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> b) {
-        b.add(NATURAL, FACING, POWERED, FUELED);
+        b.add(NATURAL, FACING, POWERED, FUELED, HEART);
+    }
+
+    /** Whether it looks alive: the gem floats and its shards circle. A still one lies dull in its cradle. */
+    public static boolean works(BlockState state) {
+        return !state.getValue(POWERED) && (state.getValue(NATURAL) || state.getValue(FUELED) || state.getValue(HEART));
     }
 
     @Override
@@ -166,7 +174,7 @@ public class DriftCrystalBlock extends TooltipBlock implements net.minecraft.wor
         if (state.getValue(POWERED)) return;
         double rad;
         if (!state.getValue(NATURAL)) { // a fed placed crystal shows its smaller field
-            if (!state.getValue(FUELED)) return;
+            if (!works(state)) return;
             rad = Math.min(8, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.shelfRadius() * io.github.rowena151.endoverhaul.config.EndOverhaulConfig.heartFieldScale());
         } else {
             if (!level.getBiome(pos).is(io.github.rowena151.endoverhaul.shelf.DriftFields.SHELF_BIOME)) return;
