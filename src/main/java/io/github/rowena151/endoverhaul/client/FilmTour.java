@@ -128,6 +128,7 @@ final class FilmTour {
         if (onlys.stream().anyMatch(o -> "film-skyvisit-".startsWith(o))) visit(end, sink);
         if (onlys.stream().anyMatch(o -> "film-eyasmourns-".startsWith(o))) mourn(end, sink);
         if (onlys.stream().anyMatch(o -> "film-dragonvisit-".startsWith(o))) company(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-dragonbeats-".startsWith(o))) beats(end, sink);
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-fight-" + f.mob() + "-").startsWith(o))) fight(end, f, sink);
         sink.add("film-done", List.of("tick rate 20"), 20, FilmTour::cut);
@@ -500,6 +501,38 @@ final class FilmTour {
             sink.add("film-dragonvisit-play", List.of(tp), 10, i == 0 ? () -> roll("dragonvisit") : () -> {});
         }
         sink.add("film-dragonvisit-cut", List.of("tick rate 20", "gamemode spectator @s", "kill @e[type=endoverhaul:cluster_dragon,distance=..64]"), 5, () -> cut());
+    }
+
+    /** What an Eyrie dragon does between its attacks (scripts/film.sh dragonbeats): sizes the camera up, is thrown by a blow, roars over a kill. */
+    private static void beats(ServerLevel end, VisualPassTour.Sink sink) {
+        io.github.rowena151.endoverhaul.dragon.ClusterDragon[] d = {null};
+        sink.add("film-dragonbeats-set", List.of("tick rate 20", "gamemode creative @s", "effect give @s minecraft:resistance infinite 255 true",
+                END + "tp @s " + (X + 0.5) + " " + Y + " " + (Z - 27.5) + " 0 -12"), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+        });
+        var beat = io.github.rowena151.endoverhaul.dragon.DragonAttacks.Beat.values();
+        for (int i = 2; i < beat.length; i++) {
+            var b = beat[i];
+            boolean first = i == 2;
+            sink.add("film-dragonbeats-play", List.of("tick rate 10", END + "fill " + (X - 1) + " " + (Y - 1) + " " + (Z - 29) + " " + (X + 1) + " " + (Y - 1) + " " + (Z - 27) + " barrier",
+                    "gamemode survival @s") /* on foot: one in creative is no foe */, b == io.github.rowena151.endoverhaul.dragon.DragonAttacks.Beat.GLOAT ? 260 : 130, () -> {
+                if (first) {
+                    d[0] = (io.github.rowena151.endoverhaul.dragon.ClusterDragon) BuiltInRegistries.ENTITY_TYPE.get(EndOverhaul.id("cluster_dragon")).create(end);
+                    d[0].setCell(new io.github.rowena151.endoverhaul.lattice.CellPos(9999, 9999)); // a domain of its own
+                    d[0].setFightOrigin(new BlockPos(X, Y, Z));
+                    end.addFreshEntity(d[0]);
+                    fixed = null;
+                    star = d[0].getId();
+                    roll("dragonbeats");
+                }
+                d[0].moveTo(X + 0.5, Y + 14, Z + 4.5, 0, 0); // a dragon's heading points out behind it: it faces the camera
+                d[0].provoke();
+                d[0].attacks().beatForTests(b, end.getServer().getPlayerList().getPlayers().get(0));
+            });
+        }
+        sink.add("film-dragonbeats-cut", List.of("tick rate 20", "gamemode spectator @s", "effect clear @s", "kill @e[type=endoverhaul:cluster_dragon,distance=..128]"), 5, () -> cut());
     }
 
     /** A young dragon whose parent has just fallen: it calls to it, then flies off (scripts/film.sh eyasmourns). */
