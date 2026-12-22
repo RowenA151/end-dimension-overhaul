@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import software.bernie.geckolib.animatable.GeoAnimatable;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
@@ -27,10 +28,17 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> {
     private static final Map<ResourceLocation, ResourceLocation> GLOWS = new ConcurrentHashMap<>();
     private final DoubleSupplier strength;
+    private final boolean far;
 
     public GlowLayer(GeoRenderer<T> renderer, DoubleSupplier strength) {
+        this(renderer, strength, false);
+    }
+
+    /** With {@code far}, it brightens with distance ({@code look.glow.farBoost}): for what is seen from across an arena. */
+    public GlowLayer(GeoRenderer<T> renderer, DoubleSupplier strength, boolean far) {
         super(renderer);
         this.strength = strength;
+        this.far = far;
     }
 
     /** The glow texture for a base texture: the same file name under textures/entity/glow/. */
@@ -53,9 +61,16 @@ public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> 
             double t = mc.level.getGameTime() + partialTick + (e.getId() * 37 % 200);
             s *= 1.0F - pulse * 0.5F + pulse * 0.5F * (float) Math.sin(t * 0.06);
         }
-        int c = Math.min(255, Math.round(255 * Math.min(1.0F, s)));
+        if (far && animatable instanceof Entity e && mc.level != null && mc.level.getEntity(e.getId()) == e) { // not one drawn in a screen
+            double dist = Math.sqrt(mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(e.position()));
+            s *= 1.0F + LookConfig.GLOW_FAR.f() * Mth.clamp((float) (dist - 32) / 64.0F, 0.0F, 1.0F);
+        }
         RenderType glow = RenderType.eyes(glowOf(getTextureResource(animatable)));
-        getRenderer().reRender(model, pose, buffers, animatable, glow, buffers.getBuffer(glow), partialTick, LightTexture.FULL_BRIGHT, overlay,
-                0xFF000000 | c << 16 | c << 8 | c);
+        // it is added to what is there: strength past 1 is drawn as further passes
+        for (; s > 0.01F; s -= 1.0F) {
+            int c = Math.round(255 * Math.min(1.0F, s));
+            getRenderer().reRender(model, pose, buffers, animatable, glow, buffers.getBuffer(glow), partialTick, LightTexture.FULL_BRIGHT, overlay,
+                    0xFF000000 | c << 16 | c << 8 | c);
+        }
     }
 }

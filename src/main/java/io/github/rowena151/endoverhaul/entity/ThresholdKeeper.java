@@ -62,6 +62,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
 
     private final ServerBossEvent bossBar = new ServerBossEvent(Component.translatable("entity.endoverhaul.threshold_keeper"),
             BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_6);
+    { bossBar.setPlayBossMusic(true); } // its own piece (client/EndMusic)
     private int phase = DORMANT, shifting, pullCooldown = 40, sweepCooldown = 60, sweepWindup = -1, sweepsLeft, vulnerable;
     private int slamCooldown = 40, slamWindup = -1, glareCooldown = 40, glareWindup = -1, idle, slamsLanded;
     /** The players who have attacked it: only they see its bar. */

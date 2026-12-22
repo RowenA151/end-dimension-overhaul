@@ -6,28 +6,36 @@
   "waves": [
     [
       {
-        "entity": "minecraft:enderman",
-        "count": 2
+        "entity": "minecraft:endermite",
+        "count": 3,
+        "from": "ring"
       },
       {
-        "entity": "minecraft:endermite",
-        "count": 3
+        "entity": "endoverhaul:shellless_shulker",
+        "count": 1,
+        "from": "back",
+        "after": 80
       }
     ],
     [
       {
         "entity": "endoverhaul:shellless_shulker",
-        "count": 3
+        "count": 3,
+        "from": "flanks"
       }
     ],
     [
       {
         "entity": "endoverhaul:shellward",
-        "count": 2
+        "count": 1,
+        "from": "back",
+        "lead": true
       },
       {
         "entity": "endoverhaul:seam_crawler",
-        "count": 1
+        "count": 2,
+        "from": "gate",
+        "after": 120
       }
     ]
   ]
