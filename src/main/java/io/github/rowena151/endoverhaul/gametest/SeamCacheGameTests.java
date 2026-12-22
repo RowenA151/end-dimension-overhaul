@@ -92,6 +92,8 @@ public final class SeamCacheGameTests {
             h.setBlock(at, urn);
             var be = (DecoratedPotBlockEntity) level.getBlockEntity(p);
             be.setTheItem(new ItemStack(Items.ENDER_PEARL, 5));
+            var pipe = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, p, net.minecraft.core.Direction.UP);
+            h.assertTrue(pipe != null && pipe.getStackInSlot(0).getCount() == 5, "a pipe can't see into the urn");
             var saved = be.saveWithFullMetadata(level.registryAccess());
             var back = net.minecraft.world.level.block.entity.BlockEntity.loadStatic(p, level.getBlockState(p), saved, level.registryAccess());
             h.assertTrue(back instanceof io.github.rowena151.endoverhaul.block.FirstUrnBlockEntity u && u.getTheItem().getCount() == 5, "the urn's stack was lost in a save: " + saved);

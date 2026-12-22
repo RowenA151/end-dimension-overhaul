@@ -110,5 +110,9 @@ public final class ModEndStone {
         bus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent e) -> e.registerBlockEntity(
                 net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, END_FURNACE_BLOCK_ENTITY.get(),
                 net.neoforged.neoforge.items.wrapper.SidedInvWrapper::new));
+        // The same for the urn: vanilla's pot has one.
+        bus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent e) -> e.registerBlockEntity(
+                net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, FIRST_URN_BLOCK_ENTITY.get(),
+                (be, side) -> new net.neoforged.neoforge.items.wrapper.InvWrapper(be)));
     }
 }
