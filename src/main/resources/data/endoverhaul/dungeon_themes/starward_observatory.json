@@ -8,7 +8,7 @@
   "waves": [
     [
       {
-        "entity": "minecraft:shulker",
+        "entity": "endoverhaul:shellless_shulker",
         "count": 2,
         "from": "flanks"
       },
@@ -40,7 +40,7 @@
         "lead": true
       },
       {
-        "entity": "minecraft:shulker",
+        "entity": "endoverhaul:shellless_shulker",
         "count": 2,
         "from": "flanks",
         "after": 60
