@@ -116,6 +116,27 @@ public class ElderWyrmGameTests {
         h.succeed();
     }
 
+    /** Told to rest where it could fly, it comes down, and clients hear of it (the pose is synced, the order is not), so they show it coiled. */
+    @GameTest(template = "empty5", batch = "elder_wyrm_rest", timeoutTicks = 100)
+    public static void toldToRestItComesDownAndClientsKnow(GameTestHelper h) {
+        BlockPos heart = heart(h);
+        ElderWyrm w = elder(h, 4, true);
+        w.refreshAirworthy();
+        w.goalSelector.removeAllGoals(g -> true);
+        w.getMoveControl().setWantedPosition(w.getX(), w.getY() + 1, w.getZ(), 1); // it has flown somewhere first
+        h.runAfterDelay(5, () -> {
+            w.setOrderedToSit(true);
+            h.assertTrue(w.isInSittingPose() && !w.flying(), "told to rest, its clients are not told");
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(h.getTick() > 6, "waiting");
+            h.assertTrue(w.onGround(), "told to rest, it stays in the air");
+            w.setOrderedToSit(false);
+            h.assertTrue(!w.isInSittingPose() && w.flying(), "told to get up, it lies there");
+            unheart(h, heart);
+        });
+    }
+
     @GameTest(template = "empty5", batch = "elder_wyrm_tame", timeoutTicks = 60)
     public static void itIsTamedOnlyByCoralDustFedFromItsBackInBreath(GameTestHelper h) {
         floor(h);

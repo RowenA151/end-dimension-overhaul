@@ -2140,7 +2140,6 @@ public final class EndOverhaulConfig {
         EW_SHED_MIN = b.comment("Fewest ticks between a nourished Elder Wyrm's shed scales.").defineInRange("shedMinTicks", 9000, 20, 720000);
         EW_SHED_MAX = b.comment("Most ticks between a nourished Elder Wyrm's shed scales.").defineInRange("shedMaxTicks", 18000, 20, 720000);
         EW_CAMERA = b.comment("Blocks the third-person camera stands back from an Elder Wyrm's rider (vanilla's is 4; the Wyrm is long).").defineInRange("riderCameraDistance", 9.0, 4.0, 32.0);
-        EW_IDLE = b.comment("Chance a tick that a still Elder Wyrm plays an idle (looks about, shakes out its frills).").defineInRange("idleChance", 0.006, 0.0, 1.0);
         b.pop();
         b.comment("Mounts and handling (T17): the Chorus Saddle, how the Void Drifter and the Vaulter turn, and riders' falls.").push("mounts");
         MOUNT_SADDLE_REQUIRED = b.comment("Whether a Void Drifter or a Vaulter needs a Chorus Saddle to be steered (without one a rider can sit on it but not steer). Off: anyone may steer one, and a saddle only makes it handle better.").define("saddleRequired", false);
@@ -4076,7 +4075,7 @@ public final class EndOverhaulConfig {
 
     // ---- the Elder Wyrm (docs/19) ----
     private static final ModConfigSpec.DoubleValue EW_HEALTH, EW_WALK, EW_FLY, EW_RISE, EW_ACCEL, EW_LAND, EW_BOOST_FACTOR, EW_TURN,
-            EW_HEAL, EWS_CHANCE, EW_LIFE, EW_IDLE, EW_CAMERA;
+            EW_HEAL, EWS_CHANCE, EW_LIFE, EW_CAMERA;
     private static final ModConfigSpec.IntValue EW_BOOST, EW_TAME_FEEDS, EW_BREATH_BAND, EW_DISMOUNT_FALL, EW_HEIGHT_MIN, EW_HEIGHT_MAX, EW_SEEK,
             EW_INTERVAL, EW_DAYS, EW_CAP, EW_RANGE, EW_SHED_MIN, EW_SHED_MAX;
     public static double elderWyrmHealth() { return safeD(EW_HEALTH, 60.0); }
@@ -4104,5 +4103,4 @@ public final class EndOverhaulConfig {
     public static int elderWyrmShedMin() { return safe(EW_SHED_MIN, 9000); }
     public static int elderWyrmShedMax() { return Math.max(elderWyrmShedMin(), safe(EW_SHED_MAX, 18000)); }
     public static double elderWyrmRiderCamera() { return safeD(EW_CAMERA, 9.0); }
-    public static double elderWyrmIdleChance() { return safeD(EW_IDLE, 0.006); }
 }
