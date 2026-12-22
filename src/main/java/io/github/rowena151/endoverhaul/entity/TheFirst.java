@@ -172,6 +172,12 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         return other instanceof TheFirst || other instanceof io.github.rowena151.endoverhaul.hollow.Hollow;
     }
 
+    /** Swims chest deep; the usual 0.4 blocks would stand one this tall on the water. Against a bank it rises to climb out. */
+    @Override
+    public double getFluidJumpThreshold() {
+        return horizontalCollision ? super.getFluidJumpThreshold() : Math.max(super.getFluidJumpThreshold(), 0.5 * getBbHeight());
+    }
+
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new io.github.rowena151.endoverhaul.anim.GaitController<>(this, "base", 8, state -> {

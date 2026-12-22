@@ -134,6 +134,12 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         return 32;
     }
 
+    /** Swims chest deep; the usual 0.4 blocks would stand one this tall on the water. Against a bank it rises to climb out. */
+    @Override
+    public double getFluidJumpThreshold() {
+        return horizontalCollision ? super.getFluidJumpThreshold() : Math.max(super.getFluidJumpThreshold(), 0.5 * getBbHeight());
+    }
+
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         String model = modelName();
