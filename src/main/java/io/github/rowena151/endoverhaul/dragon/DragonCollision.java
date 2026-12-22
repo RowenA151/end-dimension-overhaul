@@ -63,7 +63,7 @@ public final class DragonCollision {
 
     /**
      * Whether its body is solid this tick. Not while it circles in on its first flight (laid out in open sky), flies home to die or settles onto or lifts off its own perch (LANDING, TAKEOFF: the
-     * nest was built round vanilla's ghost of a body, and those phases only fly the last few blocks over it), nor dying.
+     * nest was built round vanilla's ghost of a body, and its way in is laid over the ground and the towers it passes, ClusterDragon.glide), nor dying.
      */
     public static boolean active(ClusterDragon d) {
         if (!DragonCollisionConfig.enabled() || d.level().isClientSide || d.isDeadOrDying() || d.dragonDeathTime > 0 || d.slippingThrough()
