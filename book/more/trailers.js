@@ -488,8 +488,8 @@ const meadow = (X, cx, o={}) => {
     if (hn(x, z, 9) > (Math.hypot(x, z) < 6 ? .95 : .82) && !(o.bare && o.bare(x, z))) X.put(cx+x, h+1, z, 'short_grass'); }
   for (const [x, z, h] of o.trees || []){ const g = high(x, z); for (let y=h-1;y<=h+2;y++){ const r = y > h ? 1 : 2; for (let a=-r;a<=r;a++) for (let b=-r;b<=r;b++) if (!(Math.abs(a) === r && Math.abs(b) === r && (y === h+2 || hn(x+a, z+b, y) > .5))) X.put(cx+x+a, g+y, z+b, 'oak_leaves'); } for (let y=1;y<=h;y++) X.put(cx+x, g+y, z, 'oak_log'); }
   const hz = new TH.Color(o.haze || '#c79a86'), top = new TH.Color(o.sky || '#3d5f9c'), sky = dome(X.s, top, hz), fog = X.s.fog, was = {}, L = {key:X.key, fill:X.fill, rim:X.rim}, lit = {key:[o.keyCol || '#ffd9b0', o.key || 1.5], fill:['#c8d4f0', o.fill || .5], rim:['#ffcfa8', o.rim || .5]}; let on = 0; if (sky){ sky.renderOrder = -9; sky.visible = false; }
-  X.day = () => { if (on) return; on = 1; was.c = fog.color.clone(); was.n = fog.near; was.f = fog.far; fog.color.copy(hz); fog.near = 14; fog.far = R - 2; if (sky) sky.visible = true; for (const k in L){ was[k] = [L[k].color.clone(), L[k].intensity]; L[k].color.set(lit[k][0]); L[k].intensity = lit[k][1]; } };
-  X.fresh.push({back(){ if (!on) return; on = 0; fog.color.copy(was.c); fog.near = was.n; fog.far = was.f; if (sky) sky.visible = false; for (const k in L){ L[k].color.copy(was[k][0]); L[k].intensity = was[k][1]; } }, draw(){}});
+  X.day = () => { if (on) return; on = 1; was.c = fog.color.clone(); was.n = fog.near; was.f = fog.far; fog.color.copy(hz); fog.near = 14; fog.far = R - 2; if (sky) sky.visible = true; if (X.stars) X.stars.visible = false; for (const k in L){ was[k] = [L[k].color.clone(), L[k].intensity]; L[k].color.set(lit[k][0]); L[k].intensity = lit[k][1]; } };
+  X.fresh.push({back(){ if (!on) return; on = 0; fog.color.copy(was.c); fog.near = was.n; fog.far = was.f; if (sky) sky.visible = false; if (X.stars) X.stars.visible = true; for (const k in L){ L[k].color.copy(was[k][0]); L[k].intensity = was[k][1]; } }, draw(){}});
 };
 const trailer = (id, o) => { SC['trailer_' + id] = () => stage(id, chapters(o)); };
 const cellAt = (X, x, y, z) => X.cell(x, y, z) || '';
