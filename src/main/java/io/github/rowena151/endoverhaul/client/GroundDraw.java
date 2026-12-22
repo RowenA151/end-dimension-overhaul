@@ -41,7 +41,7 @@ abstract class GroundDraw extends Particle {
     };
     static final float[] CYAN = {0x3F / 255F, 0xE6 / 255F, 0xD2 / 255F}, PALE = {0xC8 / 255F, 0xFF / 255F, 0xF6 / 255F},
             NAVY = {0x0E / 255F, 0x2A / 255F, 0x3A / 255F}, WHITE = {1, 1, 1}, BED = {0x0C / 255F, 0x6C / 255F, 0x74 / 255F};
-    /** Blocks over and under the start's ground a column's top is looked for. */
+    /** Blocks over and under the expected height a column's top is looked for. */
     private static final int UP = 4, DOWN = 7;
 
     private final Long2FloatOpenHashMap tops = new Long2FloatOpenHashMap();
@@ -72,20 +72,36 @@ abstract class GroundDraw extends Particle {
         vert(b, x0, y0, z0, us[q], vs[q], c, a0);
     }
 
+    /** A level quad seen from above only: half the work of {@link #quad}, for the many pieces that lie on the ground. */
+    static void floor(VertexConsumer b, TextureAtlasSprite s, double x0, double z0, double x1, double z1, double x2, double z2, double x3, double z3, double h,
+            float[] c, float alpha) {
+        float u0 = s.getU0(), u1 = s.getU1(), v0 = s.getV0(), v1 = s.getV1();
+        vert(b, x3, h, z3, u1, v1, c, alpha);
+        vert(b, x2, h, z2, u1, v0, c, alpha);
+        vert(b, x1, h, z1, u0, v0, c, alpha);
+        vert(b, x0, h, z0, u0, v1, c, alpha);
+    }
+
     private static void vert(VertexConsumer b, double x, double y, double z, float u, float v, float[] c, float a) {
         b.addVertex((float) x, (float) y, (float) z).setUv(u, v).setColor(c[0], c[1], c[2], Mth.clamp(a, 0, 1)).setLight(LightTexture.FULL_BRIGHT);
     }
 
-    /** The top of the ground in the column at (x, z), near the start's height; the start's own height over the void or in a wall. */
+    /** The height the ground at (x, z) should be near: the start's, unless the shape itself climbs. */
+    double expected(double px, double pz) {
+        return y;
+    }
+
+    /** The top of the ground in the column at (x, z), near its {@link #expected} height; that height itself over the void or in a wall. */
     double top(double px, double pz) {
         int bx = Mth.floor(px), bz = Mth.floor(pz);
         long key = (long) bx << 32 | bz & 0xFFFFFFFFL;
         float h = tops.get(key);
         if (Float.isNaN(h)) {
-            h = (float) y;
+            double near = expected(px, pz);
+            h = (float) near;
             var m = new BlockPos.MutableBlockPos();
-            int from = Mth.floor(y) + UP;
-            for (int by = from; by >= Mth.floor(y) - DOWN; by--) {
+            int from = Mth.floor(near) + UP;
+            for (int by = from; by >= Mth.floor(near) - DOWN; by--) {
                 var shape = level.getBlockState(m.set(bx, by, bz)).getCollisionShape(level, m);
                 if (shape.isEmpty()) continue;
                 if (by < from) h = (float) (by + shape.max(Direction.Axis.Y));

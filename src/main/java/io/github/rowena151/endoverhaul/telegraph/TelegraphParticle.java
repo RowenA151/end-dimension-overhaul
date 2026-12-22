@@ -11,8 +11,9 @@ import net.minecraft.network.codec.StreamCodec;
 
 /**
  * One whole attack warning, drawn on the client ({@code client/TelegraphMark}) from a single particle at its centre or
- * start. Make them with {@link Telegraph}. {@code owner} is the attacker's entity id (-1: none): its warnings go when it
- * dies or calls {@link Telegraph#cancel}. {@code dx dy dz} runs from the start to the far end of a strip or beam;
+ * start. Make them with {@link Telegraph}. {@code owner} is the attacker's entity id (-1: none): its warnings go when a
+ * client sees it die, or on {@link Telegraph#cancel}. {@code dx dy dz} runs from the start to the far end of a strip; for a beam it is
+ * where on its owner the beam starts, the owner facing south;
  * {@code size} is a disc's or ring's radius, a strip's or beam's width; {@code target} is the entity a beam follows (-1:
  * none). It fills over {@code warn} ticks, then flashes for {@code flash} (0: it just fades).
  */

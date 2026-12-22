@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.config.LookConfig;
 import io.github.rowena151.endoverhaul.telegraph.TelegraphParticle.Shape;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -14,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  * <li>{@link #disc}: a hit lands everywhere inside. {@link #ring}: only an edge, for a safe circle or a reach.
  * <li>{@link #strip}: a lane on the ground, chevrons running its way. {@link #beam}: a line in the air that can follow its target.
- * <li>{@link #cancel}: the attack was broken off.
+ * <li>{@link #cancel}: the attack was broken off, or the attacker died (one that only goes out of sight keeps its warnings).
  * </ul>
  * One colour rule: {@link #CYAN} is breath or where a hit lands, {@link #PALE} hurts no one, {@link #GOLD} is only a chain.
  */
@@ -41,13 +42,16 @@ public final class Telegraph {
 
     /** A line of light from {@code from} (it moves with {@code owner}) to the middle of {@code target}, growing toward it over {@code warn} ticks. */
     public static void beam(ServerLevel level, @Nullable Entity owner, Vec3 from, Entity target, double width, int color, int warn) {
-        Vec3 d = target.getBoundingBox().getCenter().subtract(from);
+        // where on its owner it starts, as if the owner faced south: the client turns it with the owner it draws
+        Vec3 d = owner == null ? Vec3.ZERO : from.subtract(owner.position()).yRot(owner.getYRot() * Mth.DEG_TO_RAD);
         send(level, from, new TelegraphParticle(Shape.BEAM, id(owner), target.getId(), (float) d.x, (float) d.y, (float) d.z, (float) width, color, warn, LookConfig.TELE_FLASH.i()));
     }
 
     /** Takes down every warning {@code owner} has up (a stagger, a target lost). */
     public static void cancel(ServerLevel level, Entity owner) {
-        send(level, owner.position(), new TelegraphParticle(Shape.CANCEL, owner.getId(), -1, 0, 0, 0, 0, 0, 0, 0));
+        // to everyone: a warning may have been near a player its owner is not
+        var p = new TelegraphParticle(Shape.CANCEL, owner.getId(), -1, 0, 0, 0, 0, 0, 0, 0);
+        for (ServerPlayer q : level.players()) level.sendParticles(q, p, true, q.getX(), q.getY(), q.getZ(), 1, 0, 0, 0, 0);
     }
 
     private static int id(@Nullable Entity e) {

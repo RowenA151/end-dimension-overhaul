@@ -30,8 +30,6 @@ final class TelegraphMark extends GroundDraw {
     private final TelegraphParticle o;
     private final TextureAtlasSprite fill, curtain, arrow, solid;
     private final float[] color, light, bed;
-    /** A beam's start from its owner, so it moves with it. */
-    @Nullable private final Vec3 held;
     private Vec3 from, to, fromO, toO;
     private int fadeFrom = Integer.MAX_VALUE;
 
@@ -46,10 +44,14 @@ final class TelegraphMark extends GroundDraw {
         light = mix(color, WHITE, 0.65F);
         bed = mix(color, new float[] {0, 0, 0.06F}, 0.6F);
         lifetime = Math.max(1, o.warn()) + Math.max(o.flash(), FADE);
-        from = fromO = new Vec3(x, y, z);
-        to = toO = from.add(o.dx(), o.dy(), o.dz());
-        Entity owner = o.owner() < 0 ? null : level.getEntity(o.owner());
-        held = owner == null ? null : from.subtract(owner.position());
+        from = new Vec3(x, y, z);
+        to = from.add(o.dx(), o.dy(), o.dz());
+        if (o.shape() == Shape.BEAM) {
+            to = from;
+            aim();
+        }
+        fromO = from;
+        toO = to;
     }
 
     /** A new warning, or null when {@code o} only takes its owner's down. */
@@ -84,13 +86,26 @@ final class TelegraphMark extends GroundDraw {
             return;
         }
         Entity owner = o.owner() < 0 ? null : level.getEntity(o.owner());
-        if (held != null && (owner == null || !owner.isAlive())) drop();
+        // an owner that is only out of sight keeps its warnings: its hit still lands
+        if (owner != null && !owner.isAlive()) drop();
         if (o.shape() != Shape.BEAM) return;
         fromO = from;
         toO = to;
-        if (held != null && owner != null) from = owner.position().add(held);
-        Entity t = o.target() < 0 ? null : level.getEntity(o.target());
+        aim();
+    }
+
+    /** A beam's ends now: the spot on its owner it leaves from, turned as its owner is, and its target's middle until it fires. */
+    private void aim() {
+        Entity owner = o.owner() < 0 ? null : level.getEntity(o.owner()), t = o.target() < 0 ? null : level.getEntity(o.target());
+        if (owner != null) from = owner.position().add(new Vec3(o.dx(), o.dy(), o.dz()).yRot(-owner.getYRot() * Mth.DEG_TO_RAD));
         if (t != null && age <= o.warn()) to = t.getBoundingBox().getCenter();
+    }
+
+    @Override
+    double expected(double px, double pz) {
+        double len2 = o.dx() * o.dx() + o.dz() * o.dz();
+        if (o.shape() != Shape.STRIP || len2 < 0.01) return y;
+        return y + o.dy() * Mth.clamp(((px - x) * o.dx() + (pz - z) * o.dz()) / len2, 0, 1);
     }
 
     @Override
@@ -111,7 +126,7 @@ final class TelegraphMark extends GroundDraw {
         else if (fadeFrom != Integer.MAX_VALUE) show *= Mth.clamp(1 - (t - fadeFrom) / FADE, 0, 1);
         boolean flash = landed && o.flash() > 0;
         // the last third blinks faster, so the moment to move is felt
-        float blink = landed || full < 0.66F ? 1 : 0.8F + 0.2F * Mth.sin(t * 1.5F);
+        float blink = landed || full < 0.66F ? 1 : 0.88F + 0.12F * Mth.sin(t * 1.5F);
         switch (o.shape()) {
             case DISC -> disc(b, cam, full, show * blink, flash, t);
             case RING -> edge(b, cam, o.size(), show, 0.6F, t);
@@ -138,14 +153,15 @@ final class TelegraphMark extends GroundDraw {
 
     private void disc(VertexConsumer b, Vec3 cam, float full, float show, boolean flash, float t) {
         float body = LookConfig.TELE_BODY.f();
-        int n = around(o.size()), rings = Math.max(1, Mth.ceil(o.size()));
+        int rings = Math.max(1, Mth.ceil(o.size()));
         for (int k = 0; k < rings; k++) {
             double r0 = o.size() * k / rings, r1 = o.size() * (k + 1.0) / rings;
+            int n = Mth.clamp(Mth.ceil(r1 * Mth.TWO_PI / 1.2), 10, 110);
             for (int i = 0; i < n; i++) {
                 double a0 = Math.PI * 2 * i / n, a1 = Math.PI * 2 * (i + 1) / n;
-                piece(b, solid, cam, a0, a1, r0, r1, 0.04, flash ? light : bed, show * (flash ? 0.8F : body), 0);
+                piece(b, solid, cam, a0, a1, r0, r1, 0.04, flash ? light : bed, show * (flash ? 0.8F : body));
                 double f1 = Math.min(r1, o.size() * full);
-                if (!flash && f1 > r0) piece(b, fill, cam, a0, a1, r0, f1, 0.06, color, show * Math.min(1, body + 0.25F), i + k & 3);
+                if (!flash && f1 > r0) piece(b, fill, cam, a0, a1, r0, f1, 0.06, color, show * Math.min(1, body + 0.25F));
             }
         }
         // the front of the fill: a bright line that meets the edge as the hit lands
@@ -170,19 +186,19 @@ final class TelegraphMark extends GroundDraw {
     /** A line round the centre whose outer rim is at {@code r}. */
     private void hoop(VertexConsumer b, Vec3 cam, double r, double lift, float[] c, float alpha, double width) {
         int n = around(r);
-        for (int i = 0; i < n; i++) piece(b, solid, cam, Math.PI * 2 * i / n, Math.PI * 2 * (i + 1) / n, Math.max(0, r - width), r, lift, c, alpha, 0);
+        for (int i = 0; i < n; i++) piece(b, solid, cam, Math.PI * 2 * i / n, Math.PI * 2 * (i + 1) / n, Math.max(0, r - width), r, lift, c, alpha);
     }
 
-    private void piece(VertexConsumer b, TextureAtlasSprite s, Vec3 cam, double a0, double a1, double r0, double r1, double lift, float[] c, float alpha, int turn) {
-        flat(b, s, cam, x + Math.cos(a0) * r0, z + Math.sin(a0) * r0, x + Math.cos(a0) * r1, z + Math.sin(a0) * r1,
-                x + Math.cos(a1) * r1, z + Math.sin(a1) * r1, x + Math.cos(a1) * r0, z + Math.sin(a1) * r0, lift, c, alpha, turn);
+    private void piece(VertexConsumer b, TextureAtlasSprite s, Vec3 cam, double a0, double a1, double r0, double r1, double lift, float[] c, float alpha) {
+        double c0 = Mth.cos((float) a0), s0 = Mth.sin((float) a0), c1 = Mth.cos((float) a1), s1 = Mth.sin((float) a1); // the table: thousands a frame
+        flat(b, s, cam, x + c0 * r0, z + s0 * r0, x + c0 * r1, z + s0 * r1, x + c1 * r1, z + s1 * r1, x + c1 * r0, z + s1 * r0, lift, c, alpha);
     }
 
     /** A flat quad on the highest ground under its corners. */
     private void flat(VertexConsumer b, TextureAtlasSprite s, Vec3 cam, double x0, double z0, double x1, double z1, double x2, double z2, double x3, double z3,
-            double lift, float[] c, float alpha, int turn) {
+            double lift, float[] c, float alpha) {
         double h = Math.max(Math.max(top(x0, z0), top(x1, z1)), Math.max(top(x2, z2), top(x3, z3))) + lift - cam.y;
-        quad(b, s, x0 - cam.x, h, z0 - cam.z, x1 - cam.x, h, z1 - cam.z, x2 - cam.x, h, z2 - cam.z, x3 - cam.x, h, z3 - cam.z, c, alpha, alpha, turn);
+        floor(b, s, x0 - cam.x, z0 - cam.z, x1 - cam.x, z1 - cam.z, x2 - cam.x, z2 - cam.z, x3 - cam.x, z3 - cam.z, h, c, alpha);
     }
 
     private void wall(VertexConsumer b, Vec3 cam, double x0, double z0, double x1, double z1, float high, float[] c, float alpha, int k, float t) {
@@ -203,14 +219,14 @@ final class TelegraphMark extends GroundDraw {
             double r0 = k * step, r1 = r0 + step;
             for (int p = 0; p < across; p++) {
                 double w0 = -half + o.size() * p / across, w1 = -half + o.size() * (p + 1) / across;
-                lane(b, solid, cam, fx, fz, sx, sz, r0, r1, w0, w1, 0.04, flash ? light : bed, show * (flash ? 0.8F : body), 0);
+                lane(b, solid, cam, fx, fz, sx, sz, r0, r1, w0, w1, 0.04, flash ? light : bed, show * (flash ? 0.8F : body));
                 double f1 = Math.min(r1, len * full);
-                if (!flash && f1 > r0) lane(b, fill, cam, fx, fz, sx, sz, r0, f1, w0, w1, 0.06, color, show * Math.min(1, body + 0.25F), 0);
+                if (!flash && f1 > r0) lane(b, fill, cam, fx, fz, sx, sz, r0, f1, w0, w1, 0.06, color, show * Math.min(1, body + 0.25F));
             }
             for (int side = -1; side <= 1; side += 2) {
                 double e = side * half, out = side * w * 0.75, in = -side * w;
-                lane(b, solid, cam, fx, fz, sx, sz, r0, r1, Math.min(e, e + out), Math.max(e, e + out), 0.07, NAVY, show, 0);
-                lane(b, solid, cam, fx, fz, sx, sz, r0, r1, Math.min(e, e + in), Math.max(e, e + in), 0.08, light, show, 0);
+                lane(b, solid, cam, fx, fz, sx, sz, r0, r1, Math.min(e, e + out), Math.max(e, e + out), 0.07, NAVY, show);
+                lane(b, solid, cam, fx, fz, sx, sz, r0, r1, Math.min(e, e + in), Math.max(e, e + in), 0.08, light, show);
                 wall(b, cam, x + fx * r0 + sx * e, z + fz * r0 + sz * e, x + fx * r1 + sx * e, z + fz * r1 + sz * e, high, color, show * 0.85F, k, t);
             }
         }
@@ -218,7 +234,7 @@ final class TelegraphMark extends GroundDraw {
         // arrows running the way it will come
         double size = Mth.clamp(o.size() * 0.7, 1.0, 4.0), gap = size * 1.8;
         for (double r = t * 0.12 % 1 * gap; r + size <= len; r += gap)
-            lane(b, arrow, cam, fx, fz, sx, sz, r, r + size, -size / 2, size / 2, 0.1, WHITE, show * 0.9F, 0);
+            lane(b, arrow, cam, fx, fz, sx, sz, r, r + size, -size / 2, size / 2, 0.1, WHITE, show * 0.9F);
     }
 
     /** How far the eye is from the lane's line. */
@@ -228,9 +244,9 @@ final class TelegraphMark extends GroundDraw {
     }
 
     private void lane(VertexConsumer b, TextureAtlasSprite s, Vec3 cam, double fx, double fz, double sx, double sz, double r0, double r1, double w0, double w1,
-            double lift, float[] c, float alpha, int turn) {
+            double lift, float[] c, float alpha) {
         flat(b, s, cam, x + fx * r0 + sx * w0, z + fz * r0 + sz * w0, x + fx * r1 + sx * w0, z + fz * r1 + sz * w0,
-                x + fx * r1 + sx * w1, z + fz * r1 + sz * w1, x + fx * r0 + sx * w1, z + fz * r0 + sz * w1, lift, c, alpha, turn);
+                x + fx * r1 + sx * w1, z + fz * r1 + sz * w1, x + fx * r0 + sx * w1, z + fz * r0 + sz * w1, lift, c, alpha);
     }
 
     /** A thin steady line that shows the whole aim, a thick one growing along it to the target, then a bar of light. */

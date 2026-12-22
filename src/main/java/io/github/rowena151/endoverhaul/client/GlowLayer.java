@@ -61,7 +61,7 @@ public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> 
             double t = mc.level.getGameTime() + partialTick + (e.getId() * 37 % 200);
             s *= 1.0F - pulse * 0.5F + pulse * 0.5F * (float) Math.sin(t * 0.06);
         }
-        if (far && animatable instanceof Entity e) {
+        if (far && animatable instanceof Entity e && mc.level != null && mc.level.getEntity(e.getId()) == e) { // not one drawn in a screen
             double dist = Math.sqrt(mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(e.position()));
             s *= 1.0F + LookConfig.GLOW_FAR.f() * Mth.clamp((float) (dist - 32) / 64.0F, 0.0F, 1.0F);
         }
