@@ -9,9 +9,9 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class MobUsesConfig {
     private MobUsesConfig() {}
 
-    private static ModConfigSpec.IntValue TUNED_WATCH, TUNED_GLOW, TUNED_REST, TUNED_HOME, SHADOW_GUARD, LITH_BRUSH, LITH_BREATH, ORE_RANGE, ORE_DEPTH, ORE_WALK, ORE_POINT, ORE_STANCE, DON_TICKS, WEB_TICKS, KEPT_PATCH;
+    private static ModConfigSpec.IntValue TUNED_WATCH, TUNED_GLOW, TUNED_REST, TUNED_HOME, SHADOW_GUARD, LITH_BRUSH, LITH_BREATH, ORE_RANGE, ORE_DEPTH, ORE_WALK, ORE_POINT, ORE_STANCE, DON_TICKS, WEB_TICKS, KEPT_PATCH, MOTH_REST;
     private static ModConfigSpec.DoubleValue MOTH_CROP, FROG_XP, WISP_BUCKET, LED_SPEED;
-    private static ModConfigSpec.BooleanValue KEEP_LED, SHADOW_BOTTLE, LITH_GROWN, FROG_PESTS, FISHER, DON, ANYWHERE_FORAGE, LEAD_FISH;
+    private static ModConfigSpec.BooleanValue KEEP_LED, SHADOW_BOTTLE, LITH_GROWN, LITH_ICE, FROG_PESTS, FISHER, DON, ANYWHERE_FORAGE, LEAD_FISH;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("What creatures do for a player who takes them along: ore-finding Shardmoles, moths in a crop field, fish in a bucket.").push("mobUses");
@@ -24,6 +24,7 @@ public final class MobUsesConfig {
         ORE_POINT = b.comment("Ticks it stays dug in over the ore, throwing up bits of it.").defineInRange("shardmoleOrePointTicks", 400, 20, 12000);
         ANYWHERE_FORAGE = b.comment("Whether a fed Scutter also finds things in soil, sand, gravel and Nether ground (loot tables gameplay/scutter_forage_*).")
                 .define("scutterForagesAnywhere", true);
+        MOTH_REST = b.comment("Ticks a Chorus Moth stays on a crop it tends before it goes on to the next.").defineInRange("mothCropRest", 80, 20, 24000);
         MOTH_CROP = b.comment("Chance a crop a Chorus Moth rests on by night grows a step (0: moths leave crops alone).").defineInRange("mothCropChance", 0.6, 0.0, 1.0);
         FROG_PESTS = b.comment("Whether Tear Frogs also eat Silverfish and the smallest Magma Cubes; a Magma Cube leaves a Void Froglight in the frog's colour.")
                 .define("tearFrogEatsPests", true);
@@ -44,6 +45,7 @@ public final class MobUsesConfig {
         SHADOW_GUARD = b.comment("Blocks within which the shadow of a tended Wyrm goes for a monster that hunts a player (0: tended Wyrms' shadows are like any other).").defineInRange("tendedShadowGuard", 24, 0, 64);
         LITH_GROWN = b.comment("Whether Dragon's Breath poured on a Lith Mooring grows a Lith between it and the nearest free Mooring, in any dimension.").define("mooringsGrowLiths", true);
         LITH_BREATH = b.comment("Ticks of growing a bottle of Dragon's Breath saves a small Lith (it takes 24000).").defineInRange("lithBreathGrowth", 6000, 0, 24000);
+        LITH_ICE = b.comment("Whether a Lith breaks the ice that forms on water in its way (only while the mobGriefing game rule is on).").define("lithBreaksIce", true);
         LITH_BRUSH = b.comment("Ticks before a Lith has something to brush off again (0: never anything).").defineInRange("lithBrushTicks", 24000, 0, 1728000);
         b.pop();
     }
@@ -63,6 +65,7 @@ public final class MobUsesConfig {
     public static int oreStanceTicks() { return get(ORE_STANCE, 50); }
     public static int orePointTicks() { return get(ORE_POINT, 400); }
     public static boolean foragesAnywhere() { return get(ANYWHERE_FORAGE, true); }
+    public static int mothCropRest() { return get(MOTH_REST, 80); }
     public static double mothCropChance() { return get(MOTH_CROP, 0.6); }
     public static boolean frogPests() { return get(FROG_PESTS, true); }
     public static double frogXp() { return get(FROG_XP, 1.0); }
@@ -81,6 +84,7 @@ public final class MobUsesConfig {
     public static int shadowGuard() { return get(SHADOW_GUARD, 24); }
     public static boolean mooringsGrowLiths() { return get(LITH_GROWN, true); }
     public static int lithBreathGrowth() { return get(LITH_BREATH, 6000); }
+    public static boolean lithBreaksIce() { return get(LITH_ICE, true); }
     public static int lithBrushTicks() { return get(LITH_BRUSH, 24000); }
     public static int donTicks() { return get(DON_TICKS, 34); }
 }

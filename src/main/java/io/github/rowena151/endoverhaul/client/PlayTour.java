@@ -66,7 +66,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 final class PlayTour {
     private PlayTour() {}
 
-    enum Bot { OFF, STAND, WANDER, FIGHT, CLIMB, GLIDE, HUNT, LISTEN, WALK, FEED, SEEK, TREK, CHASE, SWIM, CLIFF, LIFT, DROP, MARK }
+    enum Bot { OFF, STAND, WANDER, FIGHT, CLIMB, GLIDE, HUNT, LISTEN, WALK, FEED, SEEK, TREK, CHASE, SWIM, CLIFF, LIFT, DROP, MARK, USES }
 
     private static final String END = "execute in minecraft:the_end run ";
     private static final int FRAME_EVERY = 4;
@@ -202,6 +202,8 @@ final class PlayTour {
                 case "mooring" -> scene(sink, scene, () -> ruin(io.github.rowena151.endoverhaul.skylayer.SkyRuins.Kind.SLIPPED_MOORING, c), 2400, Bot.TREK);
                 // the newest places, on foot, in the water and on the wing (PlayPlaces)
                 case "moult", "boneshoals", "waters", "cliffglide", "cityaltar", "journey", "eyriebow", "eyriesword" -> PlayPlaces.scene(sink, scene, name, ax, az, perch, c);
+                // creatures put to use as a player would, mostly at home in the Overworld (PlayUses)
+                case "uses_lith", "uses_chime", "uses_shadow", "uses_mole", "uses_moth" -> PlayUses.scene(sink, scene, name);
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
                 // the sky's dungeons, their Trial Cores started as the bot comes in
                 case "aerie", "observatory" -> scene(sink, scene, () -> skyTrial(name.equals("aerie"), c), 4800, Bot.HUNT);
@@ -252,6 +254,7 @@ final class PlayTour {
             route = null;
             PlayPlaces.reset();
             PlayWhole.reset();
+            PlayUses.reset();
             atRest = false;
             TourRoute.avoid.clear();
             opened = false;
@@ -646,7 +649,7 @@ final class PlayTour {
     }
 
     /** On the floor of the nearest {@code name} biome to the main domain. */
-    private static void biome(String name) {
+    static void biome(String name) {
         var found = end.findClosestBiome3d(b -> b.is(EndOverhaul.id(name)), new BlockPos(1500, 64, 1500), 6400, 32, 24);
         if (found == null) {
             EndOverhaul.LOGGER.warn("PLAY no biome {}", name);
@@ -791,6 +794,7 @@ final class PlayTour {
         if (bot == Bot.TREK) trek(player());
         PlayPlaces.serverTick(player());
         PlayWhole.serverTick(player());
+        PlayUses.serverTick();
         if (bot == Bot.SEEK || bot == Bot.GLIDE && perched != null) flight(player());
         // its chunk may have been away while the bot was dead: the one that stands there now
         if (core != null && where.isLoaded(core.getBlockPos()) && where.getBlockEntity(core.getBlockPos()) instanceof TrialCoreBlockEntity t) core = t;
@@ -1134,6 +1138,7 @@ final class PlayTour {
             boolean inside = (bot == Bot.HUNT || bot == Bot.WALK) && home != null || where != end; // an arena or a hall, maybe under the ground
             server.execute(() -> {
                 if (PlayWhole.on()) PlayWhole.back();
+                else if (bot == Bot.USES) PlayUses.back();
                 else if (inside) beside(BlockPos.containing(home), 8);
                 else stand(at.x, at.z);
             });
@@ -1174,6 +1179,7 @@ final class PlayTour {
             case LIFT -> PlayWhole.ride(mc, me);
             case DROP -> PlayWhole.drop(mc, me);
             case MARK -> PlayWhole.shoot(mc, me);
+            case USES -> PlayUses.tick(mc, me);
             case LISTEN -> {
                 for (Entity e : mc.level.entitiesForRendering())
                     if (e instanceof Mob) {

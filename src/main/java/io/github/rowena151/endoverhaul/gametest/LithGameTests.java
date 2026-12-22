@@ -273,6 +273,7 @@ public class LithGameTests {
         LithLanes lanes = LithLanes.get(level);
         var m = h.absolutePos(new net.minecraft.core.BlockPos(2, 14, 40)); // clear of the other tests of the batch
         var far = m.offset(28, 2, 0);
+        TestChunks.force(h, new net.minecraft.world.phys.AABB(m.offset(-4, 0, -4)).minmax(new net.minecraft.world.phys.AABB(far.offset(4, 0, 4)))); // a Lith in a chunk half loaded isn't found
         mooringAt(level, m, true);
         ServerPlayer p = survivor(h), q = survivor(h), r = survivor(h);
         LithLanes.Lane lane = null;
@@ -283,9 +284,10 @@ public class LithGameTests {
             mooringAt(level, far, true);
             level.setBlockAndUpdate(m.offset(14, 0, 0), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
             said = io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, m, q);
-            level.setBlockAndUpdate(m.offset(14, 0, 0), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(m.offset(14, 0, 0), net.minecraft.world.level.block.Blocks.ICE.defaultBlockState()); // the frost on a lake is no rock
             h.assertTrue("blocked".equals(said), "with a rock in the way: " + said);
             said = io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, m, r);
+            level.setBlockAndUpdate(m.offset(14, 0, 0), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
             h.assertTrue("woken".equals(said), "no Lith grew: " + said);
             lane = lanes.all().stream().filter(l -> l.mooringA == m.asLong()).findFirst().orElse(null);
             h.assertTrue(lane != null && lane.mooringB == far.asLong() && lane.placed && lane.variant == LithVariant.SHELF, "its lane is wrong");
@@ -293,6 +295,8 @@ public class LithGameTests {
             h.assertTrue("taken".equals(io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, far, p)), "a second Lith grew at the same Mooring");
             lith = LithManager.spawn(level, lane, level.getGameTime(), false);
             h.assertTrue(lith != null && lith.growth() < 0.4F, "it did not start small");
+            double back = lith.getY() + lith.getBbHeight(), shore = lane.shore(false, 2).y;
+            h.assertTrue(Math.abs(back - shore) < 0.05, "a small one's back is " + (shore - back) + " under the shore");
             for (int i = 0; i < 5 && lith.growth() < 1; i++) {
                 p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DRAGON_BREATH));
                 p.interactOn(lith, InteractionHand.MAIN_HAND);
@@ -304,7 +308,8 @@ public class LithGameTests {
             h.assertTrue(p.getVehicle() == null && p.getMainHandItem().getDamageValue() > 0 && lane.brushAt > level.getGameTime(), "the brush did nothing");
             h.assertFalse(lith.brush(level, lane), "it could be brushed twice");
             lith.kill();
-            h.assertTrue("dying".equals(io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, m, p)), "breath was spent on a Lith still crumbling");
+            said = io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, m, p);
+            h.assertTrue("dying".equals(said), "breath on a Lith still crumbling: " + said + ", alive " + lith.isAlive() + ", its lane " + lane.alive() + " held by it " + lith.getUUID().equals(lane.entity));
             lith.discard();
             h.assertTrue("woken".equals(io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, m, p)) && lane.alive(), "breath did not bring it back");
             // A roof over the shore and a tree on it are not the shore.
