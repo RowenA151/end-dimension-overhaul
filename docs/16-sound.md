@@ -107,6 +107,12 @@ Rowen: the calls are not bad, "they are just so dead between". So every creature
 | `fidget` | An antenna, fang, frill, finger or fin stirs | With that twitch on the model, at that bone |
 | `shift` | Coils, plates, feet or folded wings settle | As it comes to rest or turns about, and now and then |
 | `murmur` | Its voice under its breath | Now and then; not in a fight, asleep, alert or just after a call |
+| `greet` | A few notes of welcome | As its greeting clip lifts the head. The newest nine have one; the others greet with a murmur |
+
+A creature's one-off moments are heard too: greeting, play, yawns, sniffs, a look up, grooming, a shake, a stretch and the
+variants of its idle. `sound/ClipTable` picks the sound by the words in the clip's name, and `sound/ClipPeaks` finds the
+clip's own strongest movements to time it by, so an animator who changes a clip has nothing to retime (`client/ClipSounds`).
+Clips that loop and attacks are left out. `PLAY_AUDIO=1 scripts/play.sh moments_<creature>` asks for each in turn.
 
 - `sound/SmallTable` has a row per creature: which kinds it has, how often, how far they carry, and the bone that is its mouth. The Keeper, Custodian and Lith have no lungs or voice: only their stone moves. An alert creature holds still, so a herd that goes quiet has heard something.
 - `client/SmallSounds` plays them, on the client only. The life layer says when a breath turns or a twitch starts; one behind you, with no picture to go by, keeps its own time.

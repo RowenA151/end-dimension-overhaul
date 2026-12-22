@@ -10,6 +10,7 @@ import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
 import io.github.rowena151.endoverhaul.config.LookConfig;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
 import io.github.rowena151.endoverhaul.sound.SmallTable.Kind;
+import io.github.rowena151.endoverhaul.sound.ClipTable;
 import io.github.rowena151.endoverhaul.sound.SmallTable;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -72,7 +73,7 @@ public final class SmallSounds {
     private static final class State {
         /** How loud it may be now; 0 if others are nearer. */
         float share;
-        int drawn = -1000, quietTill = -1000;
+        int drawn = -1000, quietTill = -1000, murmured = -1000;
         float effort;
         /** The tick each kind's next sound is due. */
         final int[] due = new int[Kind.values().length];
@@ -231,6 +232,33 @@ public final class SmallSounds {
         if (life.twitched() != null) stir(e, name, row, s, life.twitched());
     }
 
+    /** Whether {@code e} is among those that make small sounds now. */
+    static boolean heard(Entity e) {
+        State s = STATES.get(e);
+        return s != null && s.share > 0;
+    }
+
+    /** A clip of {@code e}'s has come to a moment that sounds. It stands in for the next small sound of its kind. */
+    static void cue(Entity e, ClipTable.Cue cue) {
+        State s = STATES.get(e);
+        String name = name(e);
+        SmallTable.Row row = SmallTable.of(name);
+        if (s == null || s.share <= 0 || row == null) return;
+        Kind kind = cue.kind();
+        if ((kind == Kind.GREET || kind == Kind.BREATH) && !row.has(kind)) kind = Kind.MURMUR; // a fish yawns with its voice
+        if (!row.has(kind)) kind = Kind.FIDGET;
+        if (!row.has(kind)) return;
+        if ((kind == Kind.MURMUR || kind == Kind.BREATH) && e.tickCount < s.quietTill) return; // a greeting is seen, so it is heard
+        if (kind == Kind.MURMUR && e.tickCount - s.murmured < 10) return; // it has just done so by the clock
+        if (kind == Kind.GREET) {
+            s.quietTill = e.tickCount + LookConfig.SMALL_QUIET.i();
+            s.due[Kind.MURMUR.ordinal()] = next(e.tickCount, row.murmur(), e.level().random);
+        } else {
+            s.due[kind.ordinal()] = next(e.tickCount, row.every(kind), e.level().random);
+        }
+        play(e, name, kind, s, kind == Kind.SHIFT ? null : row.mouth(), cue.volume(), cue.pitch());
+    }
+
     /** The model as just drawn says where the bones that make sounds are, whatever size, height and pose it was drawn in. */
     private static void place(GeoRenderEvent.Entity.Post event) {
         Entity e = event.getEntity();
@@ -268,6 +296,7 @@ public final class SmallSounds {
     }
 
     private static void play(Entity e, String name, Kind kind, State s, @Nullable String bone, float volume, float pitch) {
+        if (kind == Kind.MURMUR) s.murmured = e.tickCount;
         Vec3 at = place(e, bone);
         RandomSource r = e.level().random;
         float young = e instanceof LivingEntity l && l.isBaby() ? 1.3F : 1;
