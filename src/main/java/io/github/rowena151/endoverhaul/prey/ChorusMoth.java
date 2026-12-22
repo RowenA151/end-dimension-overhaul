@@ -165,8 +165,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         var flower = BlockPos.findClosestMatch(from, r, Math.max(2, r / 2), p -> flower(level.getBlockState(p))
                 && level.getBlockState(p.above()).isAir() && open.test(p));
         if (flower.isPresent()) return flower.get().immutable();
-        BlockPos rod = io.github.rowena151.endoverhaul.lift.EndRodUses.nearestRod(level, from, r);
-        return rod != null && open.test(rod) ? rod : null;
+        return io.github.rowena151.endoverhaul.lift.EndRodUses.nearestRod(level, from, r, r / 2 + 1, r / 2 + 1, open);
     }
 
     /** Where it stands on a perch. */
@@ -176,8 +175,28 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
 
     /** Whether it can fly straight to {@code to}: it steers in a line, and would press against whatever is between. */
     private boolean straightTo(Vec3 to) {
+        return lineTo(to).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+    }
+
+    private net.minecraft.world.phys.BlockHitResult lineTo(Vec3 to) {
         return level().clip(new net.minecraft.world.level.ClipContext(position().add(0, 0.2, 0), to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
-                net.minecraft.world.level.ClipContext.Fluid.NONE, this)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+                net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+    }
+
+    /**
+     * Whether it can fly to the top of {@code perch}. From lower down the line meets the perch's own side first: that is
+     * open too, since it climbs as it steers and slides up over the edge. From right under it, it could not get round.
+     * Public for tests.
+     */
+    public boolean reaches(BlockPos perch) {
+        var hit = lineTo(spotOn(perch));
+        return hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || hit.getBlockPos().equals(perch) && hit.getDirection() != net.minecraft.core.Direction.DOWN;
+    }
+
+    /** The perch it would settle on from here: the nearest it can fly to, or null. Public for tests. */
+    @Nullable
+    public BlockPos perchInReach() {
+        return perchNear(level(), blockPosition(), this::reaches);
     }
 
     /**
@@ -214,7 +233,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
             if (random.nextInt(60) != 0) return false;
             int less = EndOverhaulConfig.mothCaveSettle();
             if (less > 1 && random.nextInt(less) != 0 && io.github.rowena151.endoverhaul.under.MothFlights.hollowAt(level(), blockPosition()) != null) return false;
-            perch = perchNear(level(), blockPosition(), p -> straightTo(spotOn(p)));
+            perch = perchInReach();
             return perch != null;
         }
 

@@ -191,6 +191,52 @@ public final class LanternHollowGameTests {
         });
     }
 
+    /** From below and beside it a moth takes a flower and really gets onto it; from right under it, or with a wall between, not. */
+    @GameTest(template = "empty5", timeoutTicks = 200)
+    public static void aMothReachesAFlowerFromBelowItsTop(GameTestHelper h) {
+        BlockPos stem = new BlockPos(2, 2, 2), flower = stem.above();
+        h.setBlock(new BlockPos(2, 1, 2), Blocks.END_STONE);
+        h.setBlock(stem, Blocks.END_STONE);
+        h.setBlock(flower, Blocks.CHORUS_FLOWER);
+        Vec3[] from = {new Vec3(0.5, 2.6, 2.5), new Vec3(4.5, 2.6, 2.5), new Vec3(2.5, 2.6, 0.5), new Vec3(4.4, 2.8, 4.4)};
+        Vec3 top = h.absoluteVec(new Vec3(2.5, 4.02, 2.5));
+        java.util.List<ChorusMoth> moths = new java.util.ArrayList<>();
+        for (Vec3 v : from) {
+            ChorusMoth m = h.spawn(ModPrey.CHORUS_MOTH.get(), v);
+            m.goalSelector.removeAllGoals(g -> true); // only the steering a settling moth does, below
+            m.setPersistenceRequired();
+            h.assertTrue(h.absolutePos(flower).equals(m.perchInReach()), "from " + v + " it takes " + m.perchInReach());
+            moths.add(m);
+        }
+        ChorusMoth under = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(2.5, 1.2, 0.8));
+        h.setBlock(stem, Blocks.AIR);
+        under.setPos(h.absoluteVec(new Vec3(2.5, 2.1, 2.5)));
+        h.assertFalse(under.reaches(h.absolutePos(flower)), "it means to fly up through the flower");
+        h.setBlock(stem, Blocks.END_STONE);
+        under.discard();
+        h.onEachTick(() -> moths.removeIf(m -> {
+            m.getMoveControl().setWantedPosition(top.x, top.y, top.z, 1.0);
+            if (m.position().distanceToSqr(top) >= 0.3) return false;
+            m.discard();
+            return true;
+        }));
+        h.succeedWhen(() -> h.assertTrue(moths.isEmpty(), moths.size() + " moths did not get onto the flower"));
+    }
+
+    /** The nearest rod is behind a wall: it takes the next one, not none. */
+    @GameTest(template = "empty5")
+    public static void aMothTakesTheNearestRodItCanFlyTo(GameTestHelper h) {
+        for (int y = 0; y < 5; y++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(3, y, z), Blocks.GLASS);
+        h.setBlock(new BlockPos(4, 2, 2), Blocks.END_ROD);
+        BlockPos open = new BlockPos(0, 1, 0);
+        h.setBlock(open, Blocks.END_ROD);
+        ChorusMoth m = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(2.5, 2.5, 2.5));
+        h.assertFalse(m.reaches(h.absolutePos(new BlockPos(4, 2, 2))), "it means to fly through the glass");
+        h.assertTrue(h.absolutePos(open).equals(m.perchInReach()), "it takes " + m.perchInReach());
+        m.discard();
+        h.succeed();
+    }
+
     private static void shear(GameTestHelper h) {
         @SuppressWarnings("removal")
         ServerPlayer p = h.makeMockServerPlayerInLevel();
