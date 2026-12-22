@@ -9,7 +9,7 @@ public final class StarfallConfig {
 
     private static ModConfigSpec.BooleanValue ON;
     private static ModConfigSpec.IntValue SLOT, MIN, MAX, GAP_MIN, GAP_MAX, NEAR, FAR, TOP, DEEP, BURN, LIGHT, XP, CATCH_ROLLS, STREAKS, FARS, FADE, WAKE, HEARD;
-    private static ModConfigSpec.DoubleValue CHANCE, SPEED, STRAY, REACH, SCORCH, BRIGHT;
+    private static ModConfigSpec.DoubleValue CHANCE, SPEED, STRAY, REACH, SCORCH, BRIGHT, SONG;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("Starfall: now and then, all over the End at once, stars streak across the sky, and some come down near each player, through",
@@ -21,8 +21,8 @@ public final class StarfallConfig {
         MAX = b.comment("Longest Starfall, ticks.").defineInRange("maxTicks", 4800, 200, 240000);
         GAP_MIN = b.comment("Fewest ticks between two stars that come down near a player.").defineInRange("starGapMin", 200, 10, 24000);
         GAP_MAX = b.comment("Most ticks between two stars that come down near a player.").defineInRange("starGapMax", 440, 10, 24000);
-        NEAR = b.comment("Nearest to a player (blocks, sideways) that a star is aimed.").defineInRange("starNear", 28, 0, 256);
-        FAR = b.comment("Farthest from a player (blocks, sideways) that a star is aimed; only ever into chunks that tick.").defineInRange("starFar", 88, 8, 256);
+        NEAR = b.comment("Nearest to a player (blocks, sideways) that a star passes their height.").defineInRange("starNear", 28, 0, 256);
+        FAR = b.comment("Farthest from a player (blocks, sideways) that a star passes their height; only ever through chunks that tick.").defineInRange("starFar", 88, 8, 256);
         TOP = b.comment("Height (y) the stars come from.").defineInRange("starTop", 440, 128, 640);
         SPEED = b.comment("Blocks a tick a star falls.").defineInRange("starSpeed", 1.6, 0.2, 3.5);
         STRAY = b.comment("Chance a star comes down anywhere at all, often past the island's edge into the deep void; the others make for ground at the player's own height.").defineInRange("strayChance", 0.35, 0.0, 1.0);
@@ -31,6 +31,7 @@ public final class StarfallConfig {
         LIGHT = b.comment("Light a fallen star gives off (0: none).").defineInRange("starLight", 13, 0, 15);
         SCORCH = b.comment("End Stone within this many blocks of where a star lands is scorched (0: none; never with mobGriefing off).").defineInRange("scorchRadius", 1.6, 0.0, 6.0);
         HEARD = b.comment("Blocks within which creatures hear a star land, start and turn to it (0: none do).").defineInRange("heardRange", 32, 0, 64);
+        SONG = b.comment("How loud a falling star sings: heard for 16 blocks times this.").defineInRange("songVolume", 9.0, 0.0, 32.0);
         REACH = b.comment("How near (blocks) a player must come to a star to take it, lying or falling.").defineInRange("takeReach", 1.25, 0.25, 8.0);
         XP = b.comment("Experience a star gives.").defineInRange("starXp", 25, 0, 10000);
         CATCH_ROLLS = b.comment("Times its loot is rolled if it is caught before it lands (a fallen one: once).").defineInRange("caughtRolls", 2, 1, 16);
@@ -65,6 +66,7 @@ public final class StarfallConfig {
     public static int light() { return get(LIGHT, 13); }
     public static double scorch() { return get(SCORCH, 1.6); }
     public static int heardRange() { return get(HEARD, 32); }
+    public static float songVolume() { return get(SONG, 9.0).floatValue(); }
     public static double reach() { return get(REACH, 1.25); }
     public static int xp() { return get(XP, 25); }
     public static int caughtRolls() { return get(CATCH_ROLLS, 2); }

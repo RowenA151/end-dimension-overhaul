@@ -3,7 +3,6 @@ package io.github.rowena151.endoverhaul.starfall;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.SkyConfig;
 import io.github.rowena151.endoverhaul.config.StarfallConfig;
-import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModStarfall;
 import java.util.HashMap;
 import java.util.Map;
@@ -161,7 +160,8 @@ public final class Starfall {
         Vec3[] pick = null;
         int best = -1;
         for (int i = 0; i < 12 && best < 2; i++) {
-            Vec3 from = around(r, p, top), to = around(r, p, bottom);
+            double[] way = StarfallMath.way(r.nextDouble(), r.nextDouble(), r.nextDouble(), r.nextDouble(), StarfallConfig.near(), StarfallConfig.far());
+            Vec3 from = passing(p, way, Math.max(top, p.y + 1)), to = passing(p, way, bottom);
             if (!end.isPositionEntityTicking(BlockPos.containing(from)) || !end.isPositionEntityTicking(BlockPos.containing(to))) continue;
             Vec3 at = landing(end, from, to);
             int worth = stray || at != null && Layer.at(at.y) == mine ? 2 : at != null ? 1 : 0;
@@ -173,9 +173,9 @@ public final class Starfall {
         return pick == null ? null : drop(end, pick[0], pick[1]);
     }
 
-    private static Vec3 around(RandomSource r, Vec3 p, double y) {
-        double a = r.nextDouble() * Math.PI * 2, d = StarfallConfig.near() + r.nextDouble() * (StarfallConfig.far() - StarfallConfig.near());
-        return new Vec3(p.x + Math.cos(a) * d, y, p.z + Math.sin(a) * d);
+    /** The point at height {@code y} of a {@link StarfallMath#way} past {@code p}. */
+    private static Vec3 passing(Vec3 p, double[] way, double y) {
+        return new Vec3(p.x + way[0] + way[2] * (y - p.y), y, p.z + way[1] + way[3] * (y - p.y));
     }
 
     /** A star that sets out from {@code from} toward {@code to}. */
@@ -184,7 +184,6 @@ public final class Starfall {
         s.moveTo(from.x, from.y, from.z, 0, 0);
         s.setDeltaMovement(to.subtract(from).normalize().scale(StarfallConfig.speed()));
         level.addFreshEntity(s);
-        level.playSound(null, s, ModSounds.STARFALL_FALL.get(), net.minecraft.sounds.SoundSource.WEATHER, 12.0F, 0.9F + level.random.nextFloat() * 0.2F);
         return s;
     }
 }

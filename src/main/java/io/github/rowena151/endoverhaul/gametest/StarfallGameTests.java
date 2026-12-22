@@ -10,8 +10,10 @@ import io.github.rowena151.endoverhaul.starfall.Starfall;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -110,6 +112,18 @@ public final class StarfallGameTests {
             h.assertFalse(p.getInventory().isEmpty(), Starfall.Layer.at(y) + " star held nothing");
         }
         p.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "empty5")
+    public static void aStarfallIsBroughtOnAndCalledOff(GameTestHelper h) {
+        ServerLevel end = h.getLevel().getServer().getLevel(Level.END);
+        Starfall.stop(end);
+        h.assertTrue(Starfall.now(end) == null, "it goes on after it was called off");
+        h.assertFalse(Starfall.stop(end), "there was one left to call off");
+        Starfall.start(end, 400);
+        h.assertTrue(Starfall.now(end) != null && Starfall.now(end).until() == end.getGameTime() + 400, "it did not come");
+        h.assertTrue(Starfall.stop(end) && Starfall.now(end) == null, "it could not be called off");
         h.succeed();
     }
 }

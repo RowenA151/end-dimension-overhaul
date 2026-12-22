@@ -48,4 +48,16 @@ public final class StarfallMath {
         Shower s = inSlot(seed, Math.floorDiv(now, p.slot()), p);
         return s != null && s.on(now) ? s : null;
     }
+
+    /** How far a star slants at most: blocks sideways for each one down. */
+    public static final double SLANT = 0.15;
+
+    /**
+     * A star's way past a player, from four numbers of 0 to 1: how far off it passes their height (x, z; {@code near} to
+     * {@code far} blocks), and how far it lies to the side for each block above that (x, z).
+     */
+    public static double[] way(double a, double b, double c, double d, double near, double far) {
+        double off = near + b * (far - near), turn = a * Math.PI * 2, lean = d * SLANT, side = c * Math.PI * 2;
+        return new double[] {Math.cos(turn) * off, Math.sin(turn) * off, Math.cos(side) * lean, Math.sin(side) * lean};
+    }
 }

@@ -49,15 +49,19 @@ import net.minecraft.world.phys.Vec3;
  * caught before it lands. It harms nothing. Never saved.
  */
 public class FallingStar extends Entity {
-    private static final EntityDataAccessor<Boolean> LANDED = SynchedEntityData.defineId(FallingStar.class, EntityDataSerializers.BOOLEAN);
+    /** The game time it landed at; -1 while it falls. */
+    private static final EntityDataAccessor<Long> LANDED = SynchedEntityData.defineId(FallingStar.class, EntityDataSerializers.LONG);
     /** Ticks before its end that a fallen star begins to dim. */
     public static final int DIM = 200;
 
     /** The stars the client has, for the drawing of their trails (client/StarfallView). */
     public static final Set<FallingStar> SEEN = ConcurrentHashMap.newKeySet();
 
-    /** Ticks since it landed, on either side. */
-    private int lain;
+    /** Ticks its falling song lasts. */
+    private static final int SONG = 68;
+
+    /** The tick of its life at which it last began to sing. */
+    private int sang = -SONG;
     /** Where it set out from, as far as this side knows. */
     @Nullable private Vec3 from;
     /** The way it fell. */
@@ -72,15 +76,16 @@ public class FallingStar extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
-        b.define(LANDED, false);
+        b.define(LANDED, -1L);
     }
 
     public boolean landed() {
-        return entityData.get(LANDED);
+        return entityData.get(LANDED) >= 0;
     }
 
+    /** Ticks since it landed. */
     public int lain() {
-        return lain;
+        return landed() ? (int) (level().getGameTime() - entityData.get(LANDED)) : 0;
     }
 
     /** Where it was first seen falling. */
@@ -95,7 +100,7 @@ public class FallingStar extends Entity {
 
     /** How brightly it burns, 1 to 0. */
     public float burning(float partial) {
-        return landed() ? Math.clamp((StarfallConfig.burnTicks() - lain - partial) / Math.min(DIM, StarfallConfig.burnTicks()), 0F, 1F) : 1;
+        return landed() ? Math.clamp((StarfallConfig.burnTicks() - lain() - partial) / Math.min(DIM, StarfallConfig.burnTicks()), 0F, 1F) : 1;
     }
 
     /** Where a star's loot at height {@code y} comes from. */
@@ -140,7 +145,21 @@ public class FallingStar extends Entity {
         if (level() instanceof ServerLevel server) {
             if (stopped) land(server);
             else if (getY() < server.getMinBuildHeight()) discard();
+            else sing(server);
         } else if (stopped) setDeltaMovement(way.scale(1.0E-2)); // it waits there for the server's word
+    }
+
+    /** Sings as it comes within a song's fall of a player, so that the song ends about when it passes them; again for one farther down. */
+    private void sing(ServerLevel server) {
+        double reach = StarfallConfig.speed() * SONG;
+        if (tickCount - sang < SONG) return;
+        for (ServerPlayer p : server.players()) {
+            double above = getY() - p.getY();
+            if (above < 0 || above > reach || distanceToSqr(p) > 256 * StarfallConfig.songVolume() * StarfallConfig.songVolume()) continue;
+            sang = tickCount;
+            server.playSound(null, this, ModSounds.STARFALL_FALL.get(), SoundSource.WEATHER, StarfallConfig.songVolume(), 0.9F + random.nextFloat() * 0.2F);
+            return;
+        }
     }
 
     /** The player nearest its way who is within reach of it. */
@@ -169,7 +188,7 @@ public class FallingStar extends Entity {
             discard();
             return;
         }
-        entityData.set(LANDED, true);
+        entityData.set(LANDED, server.getGameTime());
         setDeltaMovement(Vec3.ZERO);
         Stir.burst(server, position(), 0, 2.5, 0.8);
         Stir.blow(server, position(), 4, 0.8);
@@ -193,7 +212,7 @@ public class FallingStar extends Entity {
     }
 
     private void lie() {
-        lain++;
+        int lain = lain();
         if (level() instanceof ServerLevel server) {
             Player by = reached(server, getBoundingBox(), position(), position().add(0, 0.25, 0));
             if (by != null) {
@@ -202,14 +221,13 @@ public class FallingStar extends Entity {
             }
             if (lain % 50 == 25 && lain < StarfallConfig.burnTicks() - DIM)
                 server.playSound(null, getX(), getY(), getZ(), ModSounds.STARFALL_BURN.get(), SoundSource.WEATHER, 2.5F, 0.9F + random.nextFloat() * 0.2F);
-            if (lain >= StarfallConfig.burnTicks() || !supported(server)) discard();
+            if (lain >= StarfallConfig.burnTicks() || lain % 10 == 0 && !supported(server)) discard();
         } else if (random.nextInt(3) == 0 && burning(0) > 0.2F)
             level().addParticle(ParticleTypes.END_ROD, true, getX() + (random.nextDouble() - 0.5) * 0.5, getY() + 0.3, getZ() + (random.nextDouble() - 0.5) * 0.5, 0, 0.06 + random.nextDouble() * 0.12, 0);
     }
 
     /** Whether what it lies on is still there. */
     private boolean supported(ServerLevel server) {
-        if (lain % 10 != 0) return true;
         BlockState s = server.getBlockState(BlockPos.containing(position().add(way.scale(0.1))));
         return !s.isAir();
     }
@@ -236,7 +254,7 @@ public class FallingStar extends Entity {
     @Override
     public void onRemovedFromLevel() {
         super.onRemovedFromLevel();
-        SEEN.remove(this);
+        if (level().isClientSide) SEEN.remove(this);
     }
 
     @Override

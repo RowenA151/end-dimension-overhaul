@@ -65,6 +65,7 @@ public final class StarfallView {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             Starfall.client = Starfall.Sync.NONE;
             clear();
+            FallingStar.SEEN.clear(); // the level is not yet gone here
         });
     }
 
@@ -78,7 +79,7 @@ public final class StarfallView {
     private static void tick() {
         var level = Minecraft.getInstance().level;
         if (level == null || level.dimension() != Level.END) {
-            if (!WAKES.isEmpty() || !FARS.isEmpty() || !landed.isEmpty()) clear();
+            if (!WAKES.isEmpty() || !FARS.isEmpty() || !landed.isEmpty() || !FallingStar.SEEN.isEmpty()) clear();
             return;
         }
         long now = level.getGameTime();

@@ -47,4 +47,15 @@ class StarfallMathTest {
             assertNotNull(StarfallMath.inSlot(9, i, new StarfallMath.Params(24000, 1, 2400, 4800)));
         }
     }
+
+    @Test
+    void aStarPassesAPlayerNeitherTooNearNorTooFar() {
+        java.util.Random r = new java.util.Random(7);
+        for (int i = 0; i < 10000; i++) {
+            double[] w = StarfallMath.way(r.nextDouble(), r.nextDouble(), r.nextDouble(), r.nextDouble(), 28, 88);
+            double off = Math.hypot(w[0], w[1]);
+            assertTrue(off >= 27.999 && off <= 88.001, "passes " + off + " blocks off");
+            assertTrue(Math.hypot(w[2], w[3]) <= StarfallMath.SLANT + 1.0E-9);
+        }
+    }
 }
