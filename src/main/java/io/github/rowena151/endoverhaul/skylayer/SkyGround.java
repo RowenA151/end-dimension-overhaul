@@ -6,6 +6,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
@@ -47,17 +48,17 @@ public final class SkyGround {
 
     /** The highest block at or under {@code from} that {@code type} counts, or one under the world's floor. */
     private static int top(ChunkAccess chunk, Heightmap.Types type, int lx, int lz, int from) {
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(chunk.getPos().getMinBlockX() + lx, from, chunk.getPos().getMinBlockZ() + lz);
-        while (p.getY() >= chunk.getMinBuildHeight()) {
-            // A section with nothing in it is skipped whole: most of the way down from under the sky is air.
-            if (chunk.getSection(chunk.getSectionIndex(p.getY())).hasOnlyAir()) {
-                p.setY((p.getY() & ~15) - 1);
-                continue;
-            }
-            if (type.isOpaque().test(chunk.getBlockState(p))) return p.getY();
-            p.move(0, -1, 0);
+        var counts = type.isOpaque();
+        int floor = chunk.getMinBuildHeight(), y = from;
+        while (y >= floor) {
+            // One section at a time, and one with nothing in it is skipped whole: most of the way down is air.
+            LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(y));
+            int bottom = y & ~15;
+            if (!section.hasOnlyAir())
+                for (; y >= bottom; y--) if (counts.test(section.getBlockState(lx, y & 15, lz))) return y;
+            y = bottom - 1;
         }
-        return chunk.getMinBuildHeight() - 1;
+        return floor - 1;
     }
 
     /** Whether column (x, z) of the End has anything in its sky (the heightmap stands over the ground ceiling). */

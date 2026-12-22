@@ -18,7 +18,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -163,8 +162,7 @@ public final class Upfall {
     /** The working fields within {@code slack} blocks of reaching {@code at}. */
     private static List<Field> look(ServerLevel level, Vec3 at, double slack) {
         List<Field> out = new ArrayList<>();
-        level.getPoiManager().getInRange(h -> h.is(ModGravity.UPFALL_POI), BlockPos.containing(at), GravityConfig.maxReach() + (int) Math.ceil(slack),
-                PoiManager.Occupancy.ANY).map(q -> q.getPos()).forEach(q -> {
+        NearPoi.within(level, ModGravity.UPFALL_POI, BlockPos.containing(at), GravityConfig.maxReach() + (int) Math.ceil(slack)).forEach(q -> {
                     if (!level.isLoaded(q)) return;
                     BlockState s = level.getBlockState(q);
                     if (holdsField(level, q, s)) out.add(field(level, q, s));

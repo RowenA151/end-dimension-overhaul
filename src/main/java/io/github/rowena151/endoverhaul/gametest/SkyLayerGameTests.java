@@ -218,6 +218,35 @@ public final class SkyLayerGameTests {
         h.succeed();
     }
 
+    /** Under a block high in the sky, the ground is found block by block: the top one the heightmap counts, or none. */
+    @GameTest(template = "empty5")
+    public static void theGroundUnderASkyBlock(GameTestHelper h) {
+        BlockPos at = h.absolutePos(new BlockPos(2, 1, 2));
+        BlockPos high = at.atY(SkyConfig.groundCeiling() + 20), torch = at.above(20);
+        var chunk = h.getLevel().getChunk(at);
+        int lx = at.getX() & 15, lz = at.getZ() & 15;
+        h.getLevel().setBlockAndUpdate(high, Blocks.END_STONE.defaultBlockState());
+        try {
+            for (var type : new Heightmap.Types[] {Heightmap.Types.WORLD_SURFACE, Heightmap.Types.MOTION_BLOCKING}) {
+                for (int stone : new int[] {0, 15, 16, 17, 40}) {
+                    if (stone > 0) h.getLevel().setBlock(at.above(stone), Blocks.END_STONE.defaultBlockState(), 2);
+                    int plain = SkyConfig.groundCeiling();
+                    while (plain >= chunk.getMinBuildHeight() && !type.isOpaque().test(chunk.getBlockState(at.atY(plain)))) plain--;
+                    int found = SkyGround.chunkHeight(chunk, type, lx, lz);
+                    h.assertTrue(found == plain && (stone == 0 || found == at.getY() + stone), type + ": ground at " + found + ", not " + plain);
+                    if (stone > 0) h.getLevel().setBlock(at.above(stone), Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+            h.getLevel().setBlock(torch, Blocks.TORCH.defaultBlockState(), 2 | 16);
+            h.assertTrue(SkyGround.chunkHeight(chunk, Heightmap.Types.WORLD_SURFACE, lx, lz) == torch.getY(), "a torch is a surface");
+            h.assertTrue(SkyGround.chunkHeight(chunk, Heightmap.Types.MOTION_BLOCKING, lx, lz) < torch.getY(), "a torch blocks no motion");
+        } finally {
+            h.getLevel().setBlock(torch, Blocks.AIR.defaultBlockState(), 2);
+            h.getLevel().setBlock(high, Blocks.AIR.defaultBlockState(), 2);
+        }
+        h.succeed();
+    }
+
     /**
      * A guest's sky in a shared world (Rowen 2026-12-22): someone else slew the dragon, so a plain elytra is chained down
      * over {@code chainFloor}, but a Dragonwing is not, until it is worn out.
