@@ -133,6 +133,7 @@ final class FilmTour {
         if (onlys.stream().anyMatch(o -> "film-skyvisit-".startsWith(o))) visit(end, sink);
         if (onlys.stream().anyMatch(o -> "film-eyasmourns-".startsWith(o))) mourn(end, sink);
         if (onlys.stream().anyMatch(o -> "film-eyasplays-".startsWith(o))) play(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-wyrmswims-".startsWith(o))) swims(end, sink);
         if (onlys.stream().anyMatch(o -> "film-dragonvisit-".startsWith(o))) company(end, sink);
         if (onlys.stream().anyMatch(o -> "film-dragonbeats-".startsWith(o))) beats(end, sink);
         for (Film f : FILMS)
@@ -336,7 +337,10 @@ final class FilmTour {
             m[0].moveTo(X - 0.5, Y + 1.5, Z + 2.5, -90, 0);
             roll("jaws");
         });
-        for (int i = 0; i < 2; i++) sink.add("film-jaws-" + i, List.of(from[i]), 60, () -> ((io.github.rowena151.endoverhaul.entity.Wyrm) m[0]).triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "rear"));
+        for (int i = 0; i < 2; i++) {
+            sink.add("film-jaws-" + i, List.of(from[i]), 36, () -> ((io.github.rowena151.endoverhaul.entity.Wyrm) m[0]).rear(true));
+            sink.add("film-jaws-shut-" + i, List.of(), 24, () -> ((io.github.rowena151.endoverhaul.entity.Wyrm) m[0]).rear(false));
+        }
         sink.add("film-jaws-cut", List.of("tick rate 20"), 5, () -> {
             fixed = null;
             cut();
@@ -582,6 +586,35 @@ final class FilmTour {
         });
         sink.add("film-eyasmourns-play", List.of(), 340, () -> roll("eyasmourns"));
         sink.add("film-eyasmourns-cut", List.of("tick rate 20"), 5, () -> {
+            fixed = null;
+            cut();
+        });
+    }
+
+    /** A Wyrm hanging about, close by, then swimming to and fro and round (scripts/film.sh wyrmswims). */
+    private static void swims(ServerLevel end, VisualPassTour.Sink sink) {
+        io.github.rowena151.endoverhaul.entity.Wyrm[] w = new io.github.rowena151.endoverhaul.entity.Wyrm[1];
+        sink.add("film-wyrmswims-set", List.of("tick rate 20", "gamemode spectator @s", END + "tp @s " + (X + 0.5) + " " + (Y + 1.6) + " " + (Z - 4.5) + " 0 0"), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+        });
+        sink.add("film-wyrmswims-roll", List.of("tick rate 10"), 10, () -> {
+            fixed = new Vec3(X + 0.5, Y + 2, Z + 2.5);
+            w[0] = (io.github.rowena151.endoverhaul.entity.Wyrm) bring(end, "endoverhaul:wyrm", ",NoAI:1b,NoGravity:1b", X - 1, Z + 2.5, 70);
+            w[0].moveTo(X - 1, Y + 1.8, Z + 2.5, 70, 0);
+        });
+        sink.add("film-wyrmswims-hang", List.of(), 280, () -> roll("wyrmswims"));
+        double[][] way = {{-7, 3, 6}, {-3, 4, 9}, {5, 2.5, 7}, {7, 3.5, 2}, {1, 2, 2}, {-6, 4, 3}, {-6, 2.5, 8}, {2, 6, 9}, {7, 3, 5}, {0, 2.5, 1.5}, {-7, 3, 3}};
+        for (int i = 0; i < way.length; i++) {
+            double[] at = way[i];
+            sink.add("film-wyrmswims-" + i, i == 0 ? List.of(END + "tp @s " + (X + 0.5) + " " + (Y + 2.5) + " " + (Z - 7.5) + " 0 0") : List.of(), 32, () -> {
+                fixed = new Vec3(X + 0.5, Y + 3, Z + 3);
+                w[0].setNoAi(false);
+                w[0].getNavigation().moveTo(X + at[0], Y + at[1], Z + at[2], 2.2);
+            });
+        }
+        sink.add("film-wyrmswims-cut", List.of("tick rate 20"), 5, () -> {
             fixed = null;
             cut();
         });

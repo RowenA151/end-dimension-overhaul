@@ -3,14 +3,8 @@ package io.github.rowena151.endoverhaul.anim.motion;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import io.github.rowena151.endoverhaul.anim.motion.DragonMotion.Now;
 import io.github.rowena151.endoverhaul.anim.motion.DragonMotion.Stance;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -71,32 +65,7 @@ abstract class DragonMotionTest {
 
     @BeforeAll
     void read() throws Exception {
-        JsonObject all;
-        try (InputStream in = DragonMotionTest.class.getResourceAsStream("/assets/endoverhaul/animations/" + model + ".animation.json")) {
-            all = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("animations");
-        }
-        for (Map.Entry<String, JsonElement> e : all.entrySet()) {
-            JsonObject clip = e.getValue().getAsJsonObject();
-            List<MotionClip.Track> tracks = new ArrayList<>();
-            for (Map.Entry<String, JsonElement> b : clip.getAsJsonObject("bones").entrySet()) {
-                if (!bones.contains(b.getKey())) bones.add(b.getKey());
-                for (Map.Entry<String, JsonElement> ch : b.getValue().getAsJsonObject().entrySet()) {
-                    int part = switch (ch.getKey()) { case "rotation" -> 0; case "position" -> 3; default -> 6; };
-                    var keys = ch.getValue().getAsJsonObject().entrySet();
-                    float[] times = new float[keys.size()], values = new float[keys.size() * 3];
-                    int i = 0;
-                    for (Map.Entry<String, JsonElement> k : keys) {
-                        times[i] = Float.parseFloat(k.getKey());
-                        var v = k.getValue().getAsJsonObject().getAsJsonArray("vector");
-                        for (int a = 0; a < 3; a++) values[i * 3 + a] = part == 0 ? (float) Math.toRadians(v.get(a).getAsFloat()) : v.get(a).getAsFloat() - (part == 6 ? 1 : 0);
-                        i++;
-                    }
-                    tracks.add(new MotionClip.Track(bones.indexOf(b.getKey()), part, times, values));
-                }
-            }
-            String name = e.getKey().substring(e.getKey().lastIndexOf('.') + 1);
-            clips.put(name, new MotionClip(name, clip.get("animation_length").getAsFloat(), tracks));
-        }
+        ClipFile.read(model, bones, clips);
         rig = new MotionRig(bones, trunk, DragonMotion.feel(quick));
     }
 

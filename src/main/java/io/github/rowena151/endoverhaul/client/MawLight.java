@@ -17,7 +17,7 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 /** The breath a Wyrm draws in before its dive glows in its open jaws, brightest at the throat. Sizes are the model's (geo/wyrm.geo.json). */
 final class MawLight extends GeoRenderLayer<Wyrm> {
     private static final RenderType GLOW = RenderType.eyes(ResourceLocation.withDefaultNamespace("textures/misc/white.png"));
-    private static final float THROAT = -18.8F / 16, TIP = -26.4F / 16, HALF = 2.3F / 16, ROOF = 7.05F / 16, FLOOR = 7.25F / 16, HINGE_Y = 7.2F / 16, HINGE_Z = -18.2F / 16;
+    private static final float THROAT = -21.4F / 16, TIP = -30.4F / 16, HALF = 2.0F / 16, ROOF = 8.65F / 16, FLOOR = 9.05F / 16, HINGE_Y = 9.1F / 16, HINGE_Z = -20.4F / 16;
 
     MawLight(GeoRenderer<Wyrm> renderer) {
         super(renderer);
@@ -41,7 +41,7 @@ final class MawLight extends GeoRenderLayer<Wyrm> {
             float partialTick, int light, int overlay) {
         PoseStack.Pose p = head;
         head = null; // one layer draws every Wyrm
-        float k = LitWithin.lit(wyrm, "rear", partialTick);
+        float k = LitWithin.lit(wyrm, wyrm.isRearing(), partialTick);
         if (p == null || k <= 0 || wyrm.isInvisible()) return;
         // it fills the wedge between the roof of the mouth and the jaw, which turns about its hinge
         float cos = Mth.cos(open), sin = Mth.sin(open), down = FLOOR - HINGE_Y, out = TIP - HINGE_Z;

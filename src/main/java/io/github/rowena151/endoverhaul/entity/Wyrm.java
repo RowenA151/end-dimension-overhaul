@@ -6,10 +6,13 @@ import io.github.rowena151.endoverhaul.config.FlyerCombatConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.Breath;
 import java.util.EnumSet;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import io.github.rowena151.endoverhaul.anim.MotionCalls;
+import io.github.rowena151.endoverhaul.anim.motion.SerpentMotion;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -49,65 +52,55 @@ import net.minecraft.world.phys.Vec3;
  * ({@code tendedWyrms}).
  */
 public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
-    private static final String MODEL = "wyrm";
-    private static final software.bernie.geckolib.animation.RawAnimation HOVER = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "hover"),
-            DRIFT = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "drift"),
-            SWIM = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "swim"),
-            FALL = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "fall"),
-            SWOOP = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "swoop"),
-            CURL = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "curl"),
-            /** Landing in its nook and coiling down, then the curl. */
-            COIL = software.bernie.geckolib.animation.RawAnimation.begin().thenPlay(io.github.rowena151.endoverhaul.anim.Anims.name(MODEL, "coil"))
-                    .thenLoop(io.github.rowena151.endoverhaul.anim.Anims.name(MODEL, "curl")),
-            HUNT = io.github.rowena151.endoverhaul.anim.Anims.loop(MODEL, "hunt"),
-            DEATH = io.github.rowena151.endoverhaul.anim.Anims.hold(MODEL, "death");
+    public static final String MODEL = "wyrm";
+    /** Its links and how it swims, and what it does of its own accord while it hangs about ({@link SerpentMotion}). */
+    public static final SerpentMotion.Nature NATURE = new SerpentMotion.Nature(14, 0.3125F, 4.5F, 28, 1.3F, 4, 1.5F,
+            List.of("look_around", "look_around", "stretch", "preen", "tail_flick", "tail_flick", "scratch", "shake", "snap", "yawn"), 5);
+    /** The one-shots the server can trigger, and those its client adds. */
+    private static final String[] ACTIONS = {"burst", "shed", "hurt", "anger", "lunge", "reel", "peer", "look_around", "stretch", "preen", "tail_flick", "scratch", "shake"};
+    private static final List<String> CALLS = List.of("burst", "shed", "hurt", "flinch_left", "flinch_right", "anger", "lunge", "reel", "peer", "hunt", "rear", "fall");
+
+    static {
+        // so a test finds a clip missing from the file
+        SerpentMotion.names(NATURE, CALLS).forEach(n -> io.github.rowena151.endoverhaul.anim.Anims.name(MODEL, n));
+    }
+
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
             software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+    /** Client: one-shots not yet drawn. */
+    private final MotionCalls calls = new MotionCalls();
+    /** Client: when it last got up from its rest, and ticks it has been on the ground. */
+    private int wokeAt = Integer.MIN_VALUE / 2, grounded;
+    /** Ticks its clip takes to uncoil. */
+    private static final int WAKES = 46;
 
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.gaitController(this, "base", 8, state -> {
-            var pose = basePose();
-            state.setControllerSpeed(poseSpeed(pose));
-            return state.setAndContinue(pose);
-        }));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "burst", "shed", "hurt", "anger", "bite", "rear", "lunge", "reel", "wake",
-                "look_around", "stretch", "preen", "tail_flick", "scratch", "shake", "peer"));
+        controllers.add(MotionCalls.carrier(this, MODEL, move -> calls.add(move, random.nextBoolean()), ACTIONS));
     }
 
-    /** The idles a hovering Wyrm plays now and then. */
-    public static final String[] IDLES = {"look_around", "stretch", "preen", "tail_flick", "scratch", "shake"};
-
-    /** The swimming clips play at the speed it flies (each made for the blocks per second given here). */
-    private float poseSpeed(software.bernie.geckolib.animation.RawAnimation pose) {
-        if (pose == DRIFT) return io.github.rowena151.endoverhaul.anim.Anims.gait(this, 1.2, 0.6F, 1.5F);
-        if (pose == SWIM) return io.github.rowena151.endoverhaul.anim.Anims.gait(this, 4.0, 0.7F, 1.5F);
-        if (pose == HUNT) return io.github.rowena151.endoverhaul.anim.Anims.gait(this, 5.0, 0.7F, 1.5F);
-        return 1.0F;
+    /** Client: the one-shots its next frame lays over what it is doing. */
+    public java.util.Queue<String> motionCalls() {
+        return calls.waiting();
     }
 
-    /** Client: the tick it curled up (synced state change, not the load-in), and the curl clip chosen for this rest. */
-    private int curledAt = Integer.MIN_VALUE / 2;
-    @Nullable private software.bernie.geckolib.animation.RawAnimation curlPose;
+    /** What it is doing, for its body to show (client). */
+    public SerpentMotion.Stance stance() {
+        if (isDeadOrDying()) return SerpentMotion.Stance.DEATH;
+        if (isFalling()) return SerpentMotion.Stance.FALL;
+        if (isCurled()) return SerpentMotion.Stance.CURL;
+        if (isRearing()) return SerpentMotion.Stance.REAR;
+        if (state() != STATE_CALM) return SerpentMotion.Stance.HUNT;
+        if (tickCount - wokeAt < WAKES) return SerpentMotion.Stance.WAKE;
+        return grounded > 5 ? SerpentMotion.Stance.SLITHER : SerpentMotion.Stance.SWIM;
+    }
 
-    /**
-     * Dead, falling from a cleared sky, curled up resting, hunting whoever angered it; else by its flight: a swoop
-     * down, swimming through the air at speed, drifting slowly, or hovering still (with its idles on top).
-     */
-    private software.bernie.geckolib.animation.RawAnimation basePose() {
-        if (isDeadOrDying()) return DEATH;
-        if (isFalling()) return FALL;
-        if (isCurled()) {
-            // The coil (landing) only when it curled up just now; a Wyrm found already asleep shows the curl.
-            if (curlPose == null) curlPose = tickCount - curledAt < 40 ? COIL : CURL;
-            return curlPose;
-        }
-        curlPose = null;
-        double speed = Math.sqrt((getX() - xo) * (getX() - xo) + (getZ() - zo) * (getZ() - zo)); // steadier than the client's motion
-        double dy = getY() - yo;
-        if (state() == STATE_ANGRY && speed > 0.02) return HUNT;
-        if (dy < -0.08 && speed > 0.06) return SWOOP;
-        return speed > 0.12 ? SWIM : speed > 0.02 ? DRIFT : HOVER;
+    /** What its body shows this frame (client). A small one is quick for its length. */
+    public SerpentMotion.Now motion(float partial) {
+        double x = getX() - xo, z = getZ() - zo;
+        float blocks = 20 / getScale();
+        return new SerpentMotion.Now((tickCount % 96000 + partial) / 20F, getId() * 31 + 7, stance(), Mth.rotLerp(partial, yBodyRotO, yBodyRot),
+                (float) Math.sqrt(x * x + z * z) * blocks, (float) (getY() - yo) * blocks, false, (deathTime + partial) / 20F, io.github.rowena151.endoverhaul.anim.Anims.tourPose(this));
     }
 
     // ---- temperament and rest ----
@@ -129,6 +122,21 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         refreshDimensions();
     }
 
+    /** Client: whether it lay curled till the last word from the server. */
+    private boolean curledBefore;
+
+    /** Drawn back, breathing in, about to dive at somebody. */
+    private static final EntityDataAccessor<Boolean> DATA_REARING = SynchedEntityData.defineId(Wyrm.class, EntityDataSerializers.BOOLEAN);
+
+    public boolean isRearing() {
+        return entityData.get(DATA_REARING);
+    }
+
+    /** It draws back to dive, or lets go. Public for the film. */
+    public void rear(boolean on) {
+        entityData.set(DATA_REARING, on);
+    }
+
     public boolean isCurled() {
         return state() == STATE_CURLED;
     }
@@ -139,8 +147,8 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         if (DATA_STATE.equals(key)) {
             refreshDimensions();
             if (level().isClientSide) {
-                curlPose = null;
-                if (isCurled() && tickCount > 0) curledAt = tickCount; // tickCount 0: the data that came with it on load
+                if (curledBefore && !isCurled()) wokeAt = tickCount;
+                curledBefore = isCurled();
             }
         }
     }
@@ -196,7 +204,6 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         nook = null;
         stir = null;
         setState(STATE_CALM);
-        playAction("wake");
         setDeltaMovement(0, 0.2, 0);
         rising = tickCount + 40;
     }
@@ -399,10 +406,11 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         private void enter(Phase p, int ticks) {
             phase = p;
             time = ticks;
+            Wyrm.this.rear(p == Phase.REAR);
         }
 
         private void done() {
-            if (phase == Phase.REAR) stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "rear");
+            Wyrm.this.rear(false);
             if (aim != null) AttackTurns.release(Wyrm.this, aim);
             aim = null;
         }
@@ -455,7 +463,6 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             aim = t;
             spot = heart;
             enter(Phase.REAR, FlyerCombatConfig.rearTicks());
-            if (time > 0) playAction("rear");
             playSound(io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_REAR.get(), 1.5F, getVoicePitch());
         }
 
@@ -685,6 +692,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         super.defineSynchedData(b);
         b.define(DATA_FALLING, false);
         b.define(DATA_STATE, STATE_CALM);
+        b.define(DATA_REARING, false);
     }
 
     @Override
@@ -871,6 +879,10 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
     @Override
     public void aiStep() {
         super.aiStep();
+        if (level().isClientSide) {
+            calls.tick();
+            grounded = onGround() ? grounded + 1 : 0;
+        }
         // Growing up runs on its own clock (a NoAI hatchling grows too): then it leaves its tree and joins the adults.
         // A tended one keeps its egg's spot as its home for life.
         if (hatchling && !level().isClientSide && --growTicks <= 0) {
@@ -912,9 +924,6 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             }
             default -> {}
         }
-        // A hovering Wyrm plays its idles now and then: looking about, stretching, preening, flicking its tail.
-        if (state() == STATE_CALM && getNavigation().isDone() && getDeltaMovement().lengthSqr() < 0.004 && random.nextDouble() < EndOverhaulConfig.wyrmIdleChance())
-            playAction(IDLES[random.nextInt(IDLES.length)]);
         if (burstCooldown > 0) burstCooldown--;
         else if (!isCurled() && !tended && tickCount % 5 == 0) { // a tended Wyrm knows people: it pushes no one off
             Player p = crowding(sl);
@@ -1153,8 +1162,8 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         return 400;
     }
 
-    /** Ticks it lies dying: long enough for its death animation (2.4 s), not vanilla's one second. */
-    private static final int DEATH_TICKS = 48;
+    /** Ticks it lies dying: long enough for its death animation (2.9 s), not vanilla's one second. */
+    private static final int DEATH_TICKS = 58;
     private final DyingFall dying = new DyingFall();
 
     @Override

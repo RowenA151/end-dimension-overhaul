@@ -319,7 +319,7 @@ public final class FlyerCombatGameTests {
 
     @GameTest(template = "empty27", batch = "flyerfights")
     public static void theFlyersBlowsHaveTheirClips(GameTestHelper h) {
-        Map<EntityType<? extends Mob>, List<String>> all = Map.of(ModWyrms.WYRM.get(), List.of("rear", "lunge", "reel"),
+        Map<EntityType<? extends Mob>, List<String>> all = Map.of(ModWyrms.WYRM.get(), List.of("lunge", "reel"),
                 ModWyrms.WYRM_SHADOW.get(), List.of("flare", "bite"), ModTearPond.TEAR_CUBE.get(), List.of("slam_windup", "slam"));
         List<Mob> made = new ArrayList<>();
         all.forEach((type, clips) -> {

@@ -174,7 +174,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue GB_CRUISE_MIN, GB_CRUISE_MAX, GB_SWOOP_MIN, GB_SWOOP_MAX, GB_FLOWER_RANGE, GB_GRAZE_TICKS, GB_ROOST_RANGE;
     private static final ModConfigSpec.DoubleValue GB_SWOOP_SPEED, GB_ORB_HITBOX, GB_BOB, GB_GROVE_LAV, GB_GROVE_ROSE, GB_ROOST_ROSE, GB_MARGIN_LAV, GB_MARGIN_ROSE;
     private static final ModConfigSpec.IntValue WB_REST_CHECK, WB_REST_MIN, WB_REST_MAX, WB_NOOK_RANGE, WB_ANGER_TICKS, WB_AGGRO_TICKS, WB_ATTACK_COOLDOWN;
-    private static final ModConfigSpec.DoubleValue WB_IDLE_CHANCE, WB_REST_CHANCE, WB_ATTACK_DAMAGE, WB_SWOOP_CHANCE;
+    private static final ModConfigSpec.DoubleValue WB_REST_CHANCE, WB_ATTACK_DAMAGE, WB_SWOOP_CHANCE;
     private static final ModConfigSpec.IntValue GRAZER_EXHALE, GRAZER_ORB_REGROW, GRAZER_FLEE_TICKS, GRAZER_SEEK, GRAZER_INTERVAL, GRAZER_BASE_CAP,
             GRAZER_MAX_CAP, GRAZER_RANGE, GRAZER_HERD, GRAZER_LAYER_TICKS, GRAZER_NEST_TICKS;
     private static final ModConfigSpec.DoubleValue GRAZER_PER_DAY, GRAZER_FLEE_SPEED;
@@ -1868,8 +1868,7 @@ public final class EndOverhaulConfig {
         GB_MARGIN_LAV = b.comment("Share of pale lavender Grazers in the First Margin.").defineInRange("marginLavender", 0.85, 0.0, 1.0);
         GB_MARGIN_ROSE = b.comment("Share of rose-gold Grazers in the First Margin.").defineInRange("marginRoseGold", 0.05, 0.0, 1.0);
         b.pop();
-        b.comment("Wyrm behaviour (T10): idles, resting curled in ground nooks, swoops, and the anger warning before it fights back.").push("wyrmBehaviour");
-        WB_IDLE_CHANCE = b.comment("Chance a tick that a hovering Wyrm plays an idle (look around, stretch, preen, tail flick).").defineInRange("idleChance", 0.008, 0.0, 1.0);
+        b.comment("Wyrm behaviour (T10): resting curled in ground nooks, swoops, and the anger warning before it fights back.").push("wyrmBehaviour");
         WB_REST_CHECK = b.comment("Ticks between a Wyrm's thoughts of resting.").defineInRange("restCheckTicks", 400, 20, 72000);
         WB_REST_CHANCE = b.comment("Chance at each of those that it goes to find a nook and curl up.").defineInRange("restChance", 0.25, 0.0, 1.0);
         WB_REST_MIN = b.comment("Fewest ticks a Wyrm rests curled up.").defineInRange("restMinTicks", 1200, 20, 72000);
@@ -3521,7 +3520,6 @@ public final class EndOverhaulConfig {
     public static int grazerRoostRange() { return safe(GB_ROOST_RANGE, 160); }
     public static double grazerMarginLavender() { return safeD(GB_MARGIN_LAV, 0.85); }
     public static double grazerMarginRoseGold() { return safeD(GB_MARGIN_ROSE, 0.05); }
-    public static double wyrmIdleChance() { return safeD(WB_IDLE_CHANCE, 0.008); }
     public static int wyrmRestCheckTicks() { return safe(WB_REST_CHECK, 400); }
     public static double wyrmRestChance() { return safeD(WB_REST_CHANCE, 0.25); }
     public static int wyrmRestMinTicks() { return safe(WB_REST_MIN, 1200); }
