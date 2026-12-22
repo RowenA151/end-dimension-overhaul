@@ -25,6 +25,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import io.github.rowena151.endoverhaul.telegraph.Telegraph;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
@@ -172,6 +173,11 @@ public final class DragonAttacks {
     @Nullable
     public Vec3 driveForTests() {
         return drive();
+    }
+
+    /** Tests: whether {@code attack} may be chosen with only {@code p} to fight. */
+    public boolean suitsForTests(ServerLevel level, Attack attack, ServerPlayer p) {
+        return suits(level, attack, List.of(p));
     }
 
     /** Tests: on a Talon Rake's pass now. */
@@ -334,10 +340,10 @@ public final class DragonAttacks {
 
     private boolean suits(ServerLevel level, Attack x, List<ServerPlayer> targets) {
         return switch (x) {
-            case GROUNDING_CHAIN -> targets.stream().anyMatch(p -> flier(level, p));
+            case GROUNDING_CHAIN -> targets.stream().anyMatch(p -> chainable(level, p));
             case TOWER_SWEEP -> targets.stream().anyMatch(p -> tower(level, p) != null);
             case LAST_BREATH -> d.getHealth() / Math.max(1.0F, d.getMaxHealth()) <= LB_FIRST.get();
-            default -> true;
+            default -> !DragonFightPlan.grounded(x) || targets.stream().anyMatch(p -> !flier(level, p));
         };
     }
 
@@ -345,7 +351,7 @@ public final class DragonAttacks {
     private ServerPlayer aim(ServerLevel level, Attack x, List<ServerPlayer> targets) {
         List<ServerPlayer> c = new ArrayList<>();
         for (ServerPlayer p : targets) {
-            if (x == Attack.GROUNDING_CHAIN && !flier(level, p)) continue;
+            if (x == Attack.GROUNDING_CHAIN && !chainable(level, p) || DragonFightPlan.grounded(x) && flier(level, p)) continue;
             if (x == Attack.TOWER_SWEEP && tower(level, p) == null) continue;
             c.add(p);
         }
@@ -418,6 +424,8 @@ public final class DragonAttacks {
         current = x;
         victim = p;
         t = stage = stageT = approach = passes = climb = 0;
+        seenAt = null;
+        flew = 0;
         begun = false;
         hit.clear();
         lastHit.clear();
@@ -834,19 +842,31 @@ public final class DragonAttacks {
         if (stageT >= DD_LOW.i()) end(true); // hanging low: the opening for arrows
     }
 
+    /** Grounding Chain: where its victim was last tick, and how far they went in it. */
+    @Nullable
+    private Vec3 seenAt;
+    private double flew;
+
     private void groundingChain(ServerLevel level) {
         if (victim == null || !victim.isAlive()) {
             end(true);
             return;
         }
         look = victim.position();
+        if (seenAt != null) flew = victim.position().distanceTo(seenAt); // a player's own motion never reaches the server
+        seenAt = victim.position();
         if (t < tele) {
             send(level, mark(GOLD, 1.5F), mouth().x, mouth().y - 0.2, mouth().z, 4, 0.4, 0.2, 0.4, 0.0);
-            if (t % 5 == 0) sound(level, SoundEvents.CHAIN_STEP, 3.0F, 0.6F + 0.05F * t);
+            if (t == 0) Telegraph.beam(level, d, mouth(), victim, 0.3, Telegraph.GOLD, tele);
+            if (t % 5 == 0) {
+                sound(level, SoundEvents.CHAIN_STEP, 3.0F, 0.6F + 0.05F * t);
+                // and in the ears of whoever it is for: they may be flying away from it, out of earshot
+                victim.playNotifySound(SoundEvents.CHAIN_STEP, SoundSource.HOSTILE, 1.0F, 0.6F + 0.05F * t);
+            }
         } else if (t == tele) {
             d.playAction("spit");
-            ChainShot.fire(level, ChainShot.Kind.DRAGON, mouth(), victim, GC_SPEED.get(),
-                    dmg(GC_DAMAGE.get()), GC_FOLD.i(), null).thrownBy(d);
+            ChainShot.fire(level, ChainShot.Kind.DRAGON, mouth(), victim, DragonFightPlan.chainSpeed(GC_SPEED.get(), flew, GC_GAIN.get()),
+                    dmg(GC_DAMAGE.get()), GC_FOLD.i(), null);
             sound(level, SoundEvents.CHAIN_PLACE, 4.0F, 0.5F);
         } else if (t >= tele + 5) end(true);
     }
@@ -1135,6 +1155,10 @@ public final class DragonAttacks {
     }
 
     /** A flier (gliding, riding something airborne) or a player {@code groundingChain.minHeight} over the ground. */
+    private boolean chainable(ServerLevel level, ServerPlayer p) {
+        return flier(level, p) && p.distanceTo(d) <= GC_RANGE.get();
+    }
+
     private boolean flier(ServerLevel level, ServerPlayer p) {
         if (p.isFallFlying() || p.getVehicle() != null && !p.getVehicle().onGround()) return true;
         return p.getY() - ground(level, p.position()) >= GC_HEIGHT.get();

@@ -113,6 +113,16 @@ public final class DragonFightPlan {
         return a == Attack.DOWNDRAFT || a == Attack.STARFALL_DIVE || a == Attack.LAST_BREATH;
     }
 
+    /** Whether {@code a} strikes only what is on the ground or near it: wasted on someone high in the air. */
+    public static boolean grounded(Attack a) {
+        return a == Attack.STORM_CALL || a == Attack.BREATH_SWEEP || a == Attack.TALON_RAKE || a == Attack.DOWNDRAFT;
+    }
+
+    /** The speed of a chain thrown at someone moving at {@code flight}: its own, or {@code gain} over theirs. */
+    public static double chainSpeed(double own, double flight, double gain) {
+        return Math.max(own, flight + gain);
+    }
+
     /** What flows out of {@code a} in the same string: each picks up where the last one left the players. */
     public static List<Attack> follows(Attack a) {
         return switch (a) {

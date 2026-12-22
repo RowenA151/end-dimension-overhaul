@@ -156,6 +156,23 @@ public final class DragonAttackGameTests {
         });
     }
 
+    /** Someone gliding high up is chained or strafed, never breathed at on the ground beneath them; too far off, it closes in first. */
+    @GameTest(template = "empty27", timeoutTicks = 60)
+    public static void nothingMeantForTheGroundGoesForAFlier(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(13.5, 7, 13.5));
+        ServerPlayer p = player(h, new Vec3(13.5, 1, 13.5));
+        for (Attack a : new Attack[] {Attack.STORM_CALL, Attack.BREATH_SWEEP, Attack.TALON_RAKE, Attack.DOWNDRAFT})
+            h.assertTrue(d.attacks().suitsForTests(h.getLevel(), a, p), a + " is not for someone on the ground");
+        h.assertFalse(d.attacks().suitsForTests(h.getLevel(), Attack.GROUNDING_CHAIN, p), "it chains someone on the ground");
+        p.startFallFlying();
+        for (Attack a : new Attack[] {Attack.STORM_CALL, Attack.BREATH_SWEEP, Attack.TALON_RAKE, Attack.DOWNDRAFT})
+            h.assertFalse(d.attacks().suitsForTests(h.getLevel(), a, p), a + " goes for a glider");
+        h.assertTrue(d.attacks().suitsForTests(h.getLevel(), Attack.GROUNDING_CHAIN, p), "it does not chain a glider");
+        p.setPos(d.getX() + io.github.rowena151.endoverhaul.config.DragonAttackConfig.GC_RANGE.get() + 2, d.getY(), d.getZ());
+        h.assertFalse(d.attacks().suitsForTests(h.getLevel(), Attack.GROUNDING_CHAIN, p), "it chains a glider out of its range");
+        done(h, d, p);
+    }
+
     @GameTest(template = "empty27", timeoutTicks = 100)
     public static void theGroundingChainFliesAtAFlier(GameTestHelper h) {
         ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));
