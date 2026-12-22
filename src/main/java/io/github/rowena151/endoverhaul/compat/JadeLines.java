@@ -669,6 +669,21 @@ final class JadeLines {
         }
     }
 
+    /** The Stilled: what holds it, or that it is free to be led. */
+    enum StilledInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.stilled.Stilled s) grey(t, s.isFree() ? "stilled.free" : "stilled.held");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("stilled");
+        }
+    }
+
     /** A Wyrm Shadow (audit 2 ticket E): where it comes from and what keeps it off. */
     enum WyrmShadowInfo implements IEntityComponentProvider {
         INSTANCE;
