@@ -102,6 +102,8 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
     private boolean risen;
     /** Server: height last tick, to tell the rise of a leap from its glide. */
     private double lastY;
+    /** Server: whether it last moved up, not down (a ridden one is moved by packets, not every tick). */
+    private boolean wentUp;
     /** Ticks of the current charge (both sides keep their own count; the server's is synced for the nubs). */
     private int chargeTicks;
     /** Client: how far into its arch it is drawn (0..1), last tick and this, eased toward the charge. */
@@ -620,10 +622,11 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
     /**
      * Server, ridden: let go of jump, its rider's client has already launched it by the time the server hears of either, so
      * it is a step or two off the ground here. Without this the server never saw a ridden leap: no launch sound, sparks,
-     * leap or glide animation, for anyone (found by the "mounts" tour, 2026-12-22).
+     * leap or glide animation, for anyone (found by the "mounts" tour, 2026-12-22). It must be on its way up: knocked off
+     * a ledge with a charge held, it is falling, and its client does not leap.
      */
     private boolean justLeft() {
-        return !level().isClientSide && !isControlledByLocalInstance() && !level().noCollision(this, getBoundingBox().expandTowards(0.0, -3.0, 0.0));
+        return !level().isClientSide && !isControlledByLocalInstance() && (getY() == lastY ? wentUp : getY() > lastY) && !level().noCollision(this, getBoundingBox().expandTowards(0.0, -3.0, 0.0));
     }
 
     /**
@@ -703,6 +706,7 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
             lessons.tick();
             if (spooked > 0) spooked--;
             if (leaping && phase() == RISING && getY() < lastY - 1.0E-3) entityData.set(DATA_PHASE, GLIDING);
+            if (getY() != lastY) wentUp = getY() > lastY;
             lastY = getY();
             if (!leaping && phase() != GROUND) entityData.set(DATA_PHASE, GROUND);
             if (phase() == GLIDING && tickCount % 3 == 0)

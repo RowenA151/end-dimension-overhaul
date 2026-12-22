@@ -38,10 +38,11 @@ public final class RidingLessons {
 
     private final Mob mount;
     private final List<Step> steps;
-    private final int[] held;
+    /** Per step: ticks it has been done; when its line last came up, and was last sent (ticks aboard, 0 never). */
+    private final int[] held, up, sent;
     @Nullable private ServerPlayer rider;
     @Nullable private Step current;
-    private int aboard, shown, rest;
+    private int aboard, rest;
     private double lastY;
     private boolean sinking;
 
@@ -50,6 +51,8 @@ public final class RidingLessons {
         this.mount = mount;
         this.steps = steps;
         held = new int[steps.size()];
+        up = new int[held.length];
+        sent = new int[held.length];
     }
 
     /** Server, once a tick, whether or not anyone rides. */
@@ -59,7 +62,7 @@ public final class RidingLessons {
             rider = p;
             aboard = rest = 0;
             current = null;
-            java.util.Arrays.fill(held, 0);
+            for (int[] a : new int[][] {held, up, sent}) java.util.Arrays.fill(a, 0);
         }
         // A ridden mount is moved by packets, not every tick: it is sinking until it is seen to rise.
         if (mount.getY() != lastY) sinking = mount.getY() < lastY;
@@ -85,13 +88,23 @@ public final class RidingLessons {
             return;
         }
         if (aboard < RidingConfig.lessonDelay()) return;
-        if (next != current) {
-            current = next;
-            shown = 0;
-        }
+        current = next;
         if (current == null) return;
-        int t = shown++ % RidingConfig.lessonRepeat();
-        if (t < RidingConfig.lessonShow() && t % RESEND == 0) p.displayClientMessage(current.line(), true);
+        // Counted per step, so one that comes and goes (a tapped key, a string of short leaps) still waits its turn.
+        int i = steps.indexOf(current);
+        if (up[i] == 0 || aboard - up[i] >= RidingConfig.lessonRepeat()) {
+            up[i] = aboard;
+            sent[i] = 0;
+        }
+        if (aboard - up[i] >= RidingConfig.lessonShow() || sent[i] > 0 && aboard - sent[i] < RESEND) return;
+        sent[i] = aboard;
+        p.displayClientMessage(current.line(), true);
+    }
+
+    /** Ticks aboard when lesson {@code id}'s line was last sent, 0 if it was not (tests). */
+    public int lastSent(String id) {
+        for (int i = 0; i < sent.length; i++) if (steps.get(i).id.equals(id)) return sent[i];
+        return 0;
     }
 
     /** The line up now, or null (tests). */
@@ -123,8 +136,9 @@ public final class RidingLessons {
         return ((LivingEntityJumpingAccessor) p).endoverhaul$jumping();
     }
 
+    /** Going forward on a mount that answers them (not, say, one that still wants a saddle). */
     public static boolean forward(Player p) {
-        return p.zza > 0;
+        return p.zza > 0 && p.getControlledVehicle() != null;
     }
 
     /** Pushing any control a mount would answer. */

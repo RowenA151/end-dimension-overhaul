@@ -38,6 +38,8 @@ public final class RidingClient {
     private static float cameraBack;
     private static long cameraAt;
     @Nullable private static Wind wind;
+    /** Ticks before a wind that is not playing is tried again. */
+    private static int windRetry;
 
     @SubscribeEvent
     static void camera(CalculateDetachedCameraDistanceEvent e) {
@@ -105,7 +107,11 @@ public final class RidingClient {
         // After the player's own tick, which fills the bar at a horse's pace.
         if (p.getControlledVehicle() instanceof Vaulter v) ((LocalPlayerJumpBarAccessor) p).endoverhaul$setJumpRidingScale((float) v.riderCharge());
         Entity mount = p.getVehicle();
-        if (ours(mount) && RidingConfig.windVolume() > 0 && (wind == null || wind.isStopped() || wind.mount != mount) && aloft(mount)) {
+        if (windRetry > 0) windRetry--;
+        // Sounds can be cut off under it (a resource reload, the volume at zero): it is not "stopped" then, only gone.
+        boolean blowing = wind != null && !wind.isStopped() && wind.mount == mount && (windRetry > 0 || mc.getSoundManager().isActive(wind));
+        if (ours(mount) && RidingConfig.windVolume() > 0 && !blowing && aloft(mount)) {
+            windRetry = 40;
             wind = new Wind(p, mount);
             mc.getSoundManager().play(wind);
         }

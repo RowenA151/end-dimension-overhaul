@@ -113,6 +113,13 @@ public class MountGameTests {
         p.setPlayerInput(0, 0, true, false);
         for (int i = 0; i < delay + 1; i++) w.lessons().tick();
         h.assertTrue("elder_wyrm.grounded".equals(w.lessons().showing()), "asked to climb out of the breath, the line is " + w.lessons().showing());
+        // Tapping jump does not send it again each time.
+        int first = w.lessons().lastSent("elder_wyrm.grounded");
+        for (int i = 0; i < 10; i++) {
+            p.setPlayerInput(0, 0, i % 2 == 1, false);
+            w.lessons().tick();
+        }
+        h.assertTrue(first > 0 && w.lessons().lastSent("elder_wyrm.grounded") == first, "each tap of jump sends the line again");
         p.stopRiding();
         w.discard();
         done(h, p);
@@ -139,6 +146,35 @@ public class MountGameTests {
         });
         h.runAfterDelay(v.fullCharge() + 12, () -> {
             h.assertTrue(v.isLeaping() && v.phase() != Vaulter.GROUND, "the server missed its leap (phase " + v.phase() + ")");
+            p.stopRiding();
+            v.discard();
+            done(h, p);
+            h.succeed();
+        });
+    }
+
+    /** Knocked off a ledge with a charge held: letting go while it falls is no leap (its rider's client does not leap). */
+    @GameTest(template = "empty5", batch = "mount_riding", timeoutTicks = 100)
+    public static void aFallingVaulterLetGoOfIsNoLeap(GameTestHelper h) {
+        floor(h);
+        Vaulter v = ModVaulters.VAULTER.get().create(h.getLevel());
+        Vec3 at = h.absoluteVec(new Vec3(2.5, 3.5, 2.5));
+        v.moveTo(at.x, h.absoluteVec(new Vec3(0, 1, 0)).y, at.z, 0, 0);
+        h.getLevel().addFreshEntity(v);
+        ServerPlayer p = survivor(h, new Vec3(2.5, 2, 2.5));
+        v.tame(p);
+        p.startRiding(v, true);
+        p.setPlayerInput(0, 0, true, false);
+        h.runAfterDelay(v.fullCharge() + 10, () -> {
+            v.setPos(at.x, at.y, at.z);
+            v.setOnGround(false);
+        });
+        h.runAfterDelay(v.fullCharge() + 11, () -> {
+            p.setPlayerInput(0, 0, false, false);
+            v.setPos(at.x, at.y - 0.6, at.z);
+        });
+        h.runAfterDelay(v.fullCharge() + 13, () -> {
+            h.assertTrue(!v.isLeaping() && v.phase() == Vaulter.GROUND, "falling off a ledge counted as a leap");
             p.stopRiding();
             v.discard();
             done(h, p);
