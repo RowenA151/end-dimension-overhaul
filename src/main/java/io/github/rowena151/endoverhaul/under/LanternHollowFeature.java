@@ -80,8 +80,9 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
         }
         boolean any = false;
         for (CaveSites.Site s : here) {
+            var door = io.github.rowena151.endoverhaul.stray.StrayDoors.find(level, s, x0, z0); // on the bare floor, before anything grows on it
             any |= dress(level, l, s, x0, z0, ctx.random());
-            any |= io.github.rowena151.endoverhaul.stray.StrayDoors.place(level, s, x0, z0);
+            any |= io.github.rowena151.endoverhaul.stray.StrayDoors.build(level, s, door);
         }
         return any;
     }

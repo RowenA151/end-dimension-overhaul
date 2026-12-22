@@ -162,16 +162,29 @@ public final class StrayDoors {
         return 0;
     }
 
-    /** World gen, after a cave is dressed: builds its doorway if it has one in this chunk. */
+    /** World gen, after a cave is dressed whose dressing makes its floor: finds and builds its doorway if it has one in this chunk. */
     public static boolean place(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
+        return build(level, s, find(level, s, x0, z0));
+    }
+
+    /**
+     * World gen: the doorway of a site in this chunk with the y its foot stands at on the floor as it is now, or null. A cave
+     * whose floor the noise cut asks before it is dressed, or the top of a crystal or a root would count as ground.
+     */
+    public static Door find(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
         double reach = s.kind().reach() * 1.3 + 8;
-        if (Math.abs(x0 + 8 - s.x()) > reach + 8 || Math.abs(z0 + 8 - s.z()) > reach + 8 || !rolled(s)) return false;
+        if (Math.abs(x0 + 8 - s.x()) > reach + 8 || Math.abs(z0 + 8 - s.z()) > reach + 8 || !rolled(s)) return null;
         Door d = of(s);
-        if (d == null || d.x >> 4 != x0 >> 4 || d.z >> 4 != z0 >> 4) return false;
+        if (d == null || d.x >> 4 != x0 >> 4 || d.z >> 4 != z0 >> 4) return null;
         int y = foot(level, s, d);
-        if (y == Integer.MIN_VALUE) return false;
+        return y == Integer.MIN_VALUE ? null : new Door(d.x, d.z, d.face, y);
+    }
+
+    /** World gen, after the cave is dressed: builds what {@link #find} found, over anything that grew there. */
+    public static boolean build(WorldGenLevel level, CaveSites.Site s, Door d) {
+        if (d == null) return false;
         StraySkin skin = StraySkin.of(s.kind().id());
-        BlockPos foot = new BlockPos(d.x, y, d.z);
+        BlockPos foot = d.about();
         BlockState air = Blocks.AIR.defaultBlockState();
         // room for it: nothing in front, no pool that would run in
         for (int side = -SIDE; side <= SIDE; side++)
