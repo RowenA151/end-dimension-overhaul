@@ -34,6 +34,12 @@ public class SkyfishRenderer extends GeoEntityRenderer<Skyfish> {
         super.render(fish, yaw, partialTick, pose, buffers, LightTexture.pack(Math.max(SELF_LIGHT, LightTexture.block(light)), LightTexture.sky(light)));
     }
 
+    /** One in a dragon's jaws is drawn there, by {@link CatchLayer}. */
+    @Override
+    public boolean shouldRender(Skyfish fish, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+        return !CatchLayer.draws(fish) && super.shouldRender(fish, frustum, x, y, z);
+    }
+
     /** It pitches about its middle, up or down the way it swims. */
     @Override
     protected void applyRotations(Skyfish fish, PoseStack pose, float ageInTicks, float rotationYaw, float partialTick, float nativeScale) {

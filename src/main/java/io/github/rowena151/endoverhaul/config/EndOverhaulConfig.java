@@ -1870,6 +1870,7 @@ public final class EndOverhaulConfig {
         HORN_ECHO_DELAY = b.comment("Ticks before a horn's first echo; the second comes twice as late.").defineInRange("hornEchoDelay", 14, 1, 200);
         END_MUSIC = b.comment("Play the mod's End music: pieces for each biome, a living domain, the sky and a dragon fight. Off: vanilla's End music everywhere.").define("endMusic", true);
         MusicConfig.define(b);
+        AmbienceConfig.define(b);
         DRIFTER_CALL = b.comment("Average ticks between a Void Drifter's calls.").defineInRange("drifterCallInterval", 400, 20, 72000);
         WEATHER_SOUNDS = b.comment("Domain weather has its own sounds (T19): a storm's bed and far rumbles, the Hush's onset, Ember Fall's crackle, a Mote Swarm's chimes.").define("weatherSounds", true);
         STORM_RUMBLE_CHANCE = b.comment("Chance a tick, in a full Dragon Storm, of a far rumble.").defineInRange("stormRumbleChance", 0.008, 0.0, 1.0);
@@ -2241,6 +2242,7 @@ public final class EndOverhaulConfig {
         ShelfHomeConfig.define(b); // gameplay audit C: shelfHome
         WyrmConfig.define(b); // bestiary sphere 3: tendedWyrms
         FirstConfig.define(b); // docs/07 (ticket A): firstTable, peeledDrops
+        FirstDaysConfig.define(b); // docs/07 (2026-12-22): firstDays, firstRegard
         TearCubeConfig.define(b);
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
         BiomeLifeConfig.define(b); // docs/11 (w3-biomes): biomeLife
@@ -2273,6 +2275,7 @@ public final class EndOverhaulConfig {
         LookConfig.define(b); // polish Dec 21: look (End sky, glows, ground marks)
         GravityConfig.define(b); // change plan 2026-12-20 (E2): gravity
         GroveConfig.define(b); // change plan Dec 20: chorusGrove
+        GrowthConfig.define(b); // 2026-12-22: growth (petals, motes, plants that stir)
         DuskcapConfig.define(b); // change plan Dec 20: duskcapForest
         SpawnConfig.define(b); // admin command: spawnCommand
         LocateConfig.define(b); // admin command: locateCommand
@@ -3304,7 +3307,7 @@ public final class EndOverhaulConfig {
         }
     }
 
-    private static double safeD(ModConfigSpec.DoubleValue v, double fallback) {
+    static double safeD(ModConfigSpec.DoubleValue v, double fallback) {
         try {
             return v.get();
         } catch (IllegalStateException e) {

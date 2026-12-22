@@ -4,17 +4,17 @@
   "effects": {
     "fog_color": 4715261,
     "mood_sound": {
-      "block_search_extent": 8,
-      "offset": 2.0,
       "sound": "endoverhaul:ambient.shelf.mood",
-      "tick_delay": 6000
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
     },
     "sky_color": 1063492,
     "water_color": 4187858,
     "water_fog_color": 1262911,
     "additions_sound": {
       "sound": "endoverhaul:ambient.shelf.additions",
-      "tick_chance": 0.004
+      "tick_chance": 0.0025
     },
     "ambient_sound": "endoverhaul:ambient.shelf.loop",
     "particle": {

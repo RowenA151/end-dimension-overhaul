@@ -197,10 +197,20 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
                 double s = share * EndZones.coverShare(Math.min(0, depth[i]), ramp, spill, spillShare); // a Wastes quart over the noise's edge counts as the edge
                 if (s <= 0 || GroundMath.unit(seed ^ SPILL_SALT, x, 0, z) >= s) continue;
             }
+            if (stepped(level, x, y, z)) continue;
             level.setBlock(m.set(x, y, z), Blocks.MYCELIUM.defaultBlockState(), Block.UPDATE_CLIENTS);
             changed = true;
         }
         return changed;
+    }
+
+    /** Whether the top at (x, y, z) has a lower neighbour in its own chunk (the next chunk's heights depend on which was grown first): mycelium there shows its brown side as a band along the step. */
+    private static boolean stepped(WorldGenLevel level, int x, int y, int z) {
+        for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL)
+            if ((x + d.getStepX()) >> 4 == x >> 4 && (z + d.getStepZ()) >> 4 == z >> 4
+                    && io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, x + d.getStepX(), z + d.getStepZ()) - 1 < y)
+                return true;
+        return false;
     }
 
     /**
@@ -265,9 +275,50 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
                 for (int k = 0; k < (thick == 2 ? 2 : 1); k++) placed |= put(level, foot.offset(dx, k, dz), stem());
                 root(level, foot.offset(dx, 0, dz));
             }
+        if (thick == 2) dress(level, r, foot, h, lx, lz);
+        cluster(level, r, foot);
         double rad = Math.min(9, 3.0 + h / 4.0 + r.nextDouble());
         placed |= dome(level, r, tx + (thick - 1) / 2.0, tz + (thick - 1) / 2.0, foot.getY() + h, rad) != Integer.MIN_VALUE;
         return placed;
+    }
+
+    /** What a tall giant's 2x2 stem wears (2026-12-22): small bracket caps up its sides and often a ragged pale veil under its cap. */
+    private static void dress(WorldGenLevel level, RandomSource r, BlockPos foot, int h, double lx, double lz) {
+        int n = r.nextInt(DuskcapConfig.giantBrackets() + 1), side = r.nextInt(4);
+        for (int b = 0; b < n; b++) {
+            int k = 4 + (int) ((h - 9) * (b + r.nextDouble()) / n);
+            double t = k / (double) h;
+            var d = net.minecraft.core.Direction.from2DDataValue(side + b * 2 + r.nextInt(2));
+            int out = d.getAxisDirection() == net.minecraft.core.Direction.AxisDirection.POSITIVE ? 2 : 1;
+            ElderDuskcap.bracket(level, foot.getX() + (int) Math.round(lx * t * t), foot.getY() + k, foot.getZ() + (int) Math.round(lz * t * t), d, out, 1 + r.nextInt(2));
+        }
+        if (r.nextDouble() >= DuskcapConfig.giantVeil()) return;
+        int k = h - 4 - r.nextInt(2);
+        double t = k / (double) h;
+        int x = foot.getX() + (int) Math.round(lx * t * t), z = foot.getZ() + (int) Math.round(lz * t * t);
+        for (int dx = -1; dx <= 2; dx++)
+            for (int dz = -1; dz <= 2; dz++) {
+                boolean cx = dx == -1 || dx == 2, cz = dz == -1 || dz == 2;
+                if (cx == cz) continue; // the stem itself, and the corners
+                put(level, new BlockPos(x + dx, foot.getY() + k, z + dz), stem());
+                if (r.nextInt(3) == 0) put(level, new BlockPos(x + dx, foot.getY() + k - 1, z + dz), stem());
+            }
+    }
+
+    /** Little Duskcaps (a stem one or two high and a cap) on the ground 2 to 5 blocks round a giant's foot. */
+    private static void cluster(WorldGenLevel level, RandomSource r, BlockPos foot) {
+        int most = DuskcapConfig.giantCluster(), n = most == 0 ? 0 : (most + 1) / 2 + r.nextInt(most / 2 + 1);
+        for (int i = 0; i < n; i++) {
+            double a = r.nextDouble() * Math.PI * 2, d = 3 + r.nextDouble() * 2.5;
+            BlockPos at = foot.offset((int) Math.round(Math.cos(a) * d), 2, (int) Math.round(Math.sin(a) * d));
+            int tall = 1 + r.nextInt(2);
+            for (int k = 0; k < 5 && level.getBlockState(at.below()).isAir(); k++) at = at.below();
+            var ground = level.getBlockState(at.below());
+            if (!level.getBlockState(at).isAir() || !ground.is(Blocks.END_STONE) && !ground.is(Blocks.MYCELIUM)) continue;
+            for (int k = 0; k < tall; k++) put(level, at.above(k), stem());
+            root(level, at);
+            put(level, at.above(tall), cap());
+        }
     }
 
     /**

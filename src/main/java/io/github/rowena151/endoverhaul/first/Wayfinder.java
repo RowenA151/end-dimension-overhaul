@@ -6,7 +6,6 @@ import io.github.rowena151.endoverhaul.registry.ModMotes;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -66,7 +65,7 @@ public final class Wayfinder {
         f.escort(player, next);
         f.playAction("offering");
         f.speak();
-        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, f.getX(), f.getY() + 1.5, f.getZ(), 20, 0.3, 0.5, 0.3, 0.02);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), f.getX(), f.getY() + 1.5, f.getZ(), 20, 0.3, 0.5, 0.3, 0.02);
         return InteractionResult.SUCCESS;
     }
 

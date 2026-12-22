@@ -9,6 +9,7 @@ public class ElderWyrmRenderer extends GeoEntityRenderer<ElderWyrm> {
     public ElderWyrmRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>(ElderWyrm.MODEL));
         shadowRadius = 1.1F;
+        addRenderLayer(new GlowLayer<>(this, io.github.rowena151.endoverhaul.config.LookConfig.WYRM_GLOW::get));
     }
 
     @Override
