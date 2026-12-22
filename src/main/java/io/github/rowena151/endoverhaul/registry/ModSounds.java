@@ -370,8 +370,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SHARDMOLE_STEP = reg("entity.shardmole.step");
 
     /**
-     * A block sound type of the mod's own: five events {@code block.<name>.break|step|place|hit|fall}, each one
-     * re-pitched vanilla sound in sounds.json (scripts/t19-sounds.py), so a resource pack can swap any of them.
+     * A block sound type of the mod's own: five events {@code block.<name>.break|step|place|hit|fall}, made
+     * by scripts/block-sounds.py, so a resource pack can swap any of them.
      */
     private static SoundType blockSet(String name) {
         String p = "block." + name + ".";
@@ -395,7 +395,51 @@ public final class ModSounds {
     public static final SoundType CHORUS_LITTER = blockSet("chorus_litter");
     public static final SoundType UNSTABLE_CHORUS = blockSet("unstable_chorus");
 
+    // The other families (2026-12-22); BlockSounds says which block has which.
+    public static final SoundType END_STONE = blockSet("end_stone");
+    public static final SoundType END_STONE_BRICKS = blockSet("end_stone_bricks");
+    public static final SoundType PINSTONE = blockSet("pinstone");
+    public static final SoundType CRUMBLED_PURPUR = blockSet("crumbled_purpur");
+    public static final SoundType FEN_SILT = blockSet("fen_silt");
+    public static final SoundType FEN_ASH = blockSet("fen_ash");
+    public static final SoundType VOID_MOSS = blockSet("void_moss");
+    public static final SoundType SHELF_CRYSTAL = blockSet("shelf_crystal");
+    public static final SoundType GRAVITY_CRYSTAL = blockSet("gravity_crystal");
+    public static final SoundType HOARD_CRYSTAL = blockSet("hoard_crystal");
+    public static final SoundType STORMGLASS = blockSet("stormglass");
+    public static final SoundType LATTICE_GLASS = blockSet("lattice_glass");
+    public static final SoundType DIMENSIONAL_TEAR = blockSet("dimensional_tear");
+    public static final SoundType VOID_FROGLIGHT = blockSet("void_froglight");
+    public static final SoundType CHORUS_WOOD = blockSet("chorus_wood");
+    public static final SoundType CHORUS_FRONDS = blockSet("chorus_fronds");
+    public static final SoundType CHORUS_LITTER_BLOCK = blockSet("chorus_litter_block");
+    public static final SoundType CHORUS_LITTER_BRICKS = blockSet("chorus_litter_bricks");
+    public static final SoundType GROVE_SPROUT = blockSet("grove_sprout");
+    public static final SoundType CHORUS_NEST = blockSet("chorus_nest");
+    public static final SoundType DUSKCAP = blockSet("duskcap");
+    public static final SoundType HEARTVEIN = blockSet("heartvein");
+    public static final SoundType BREATHBLOOM = blockSet("breathbloom");
+    public static final SoundType DOMAIN_CORAL = blockSet("domain_coral");
+    public static final SoundType BLEACHED_CORAL = blockSet("bleached_coral");
+    public static final SoundType SILK = blockSet("silk");
+    public static final SoundType END_CHAIN = blockSet("end_chain");
+    public static final SoundType TRIAL_VAULT = blockSet("trial_vault");
+    public static final SoundType RIFT_GATE = blockSet("rift_gate");
+    public static final SoundType WELL_SCULK = blockSet("well_sculk");
+    public static final SoundType ALTAR = blockSet("altar");
+    public static final SoundType WYRM_EGG = blockSet("wyrm_egg");
+
+    // Shelf Crystal buds: the crystal's own sounds, smaller and higher the younger they are.
+    public static final SoundType LARGE_SHELF_CRYSTAL_BUD = pitched(SHELF_CRYSTAL, 0.9F, 1.12F);
+    public static final SoundType MEDIUM_SHELF_CRYSTAL_BUD = pitched(SHELF_CRYSTAL, 0.8F, 1.25F);
+    public static final SoundType SMALL_SHELF_CRYSTAL_BUD = pitched(SHELF_CRYSTAL, 0.7F, 1.4F);
+
+    private static SoundType pitched(SoundType of, float volume, float pitch) {
+        return new DeferredSoundType(volume, pitch, of::getBreakSound, of::getStepSound, of::getPlaceSound, of::getHitSound, of::getFallSound);
+    }
+
     public static void register(IEventBus bus) {
         SOUNDS.register(bus);
+        BlockSounds.register(bus);
     }
 }
