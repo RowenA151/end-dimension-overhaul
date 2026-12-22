@@ -219,6 +219,46 @@ const AFTER = {dur:11.4, uses:X => [X.A, X.P],
     [9.2, {on:X => V3(O+.5,1.95,.6), a:[0,0,3], at:(X,t,u) => V3(O+.1+.3*u,1.7-.1*u,-2.6-1.7*u), fov:42}]],
   caps:[[.4,'A free one can be led.'],[3.5,'Where you let it go, it stays,'],[7.0,'and makes crumbled purpur whole.'],[9.5,'Nobody tells it to.'],[11,'']],
   cues:[...ST.falls(kS, {free:true}).filter(c => c[0] < 3.7 || c[0] > 5.5),...[.4,.8,1.2,1.6,2.0,2.4,4.9,5.3].map(k => [k, X => X.snd('the_first/step',.4,1.3)]),[1.3,X => X.snd('stilled/free',.6)],[4.4,X => X.snd('stilled/lift')],[7.7,X => { X.snd('stilled/lay'); X.shake(.1); ST.dust(X, V3(O-1.1,2.3,.65), 12); }],[9.6,X => X.snd('stilled/free',.9)]]};
+// ---------- what a Creeper blows up near its place, it gathers and sets back, the lowest block first (stilled/Stilled.java, MendGoal) ----------
+const Q = 1200, HOLE = [[0,0,1,'grass_block'],[-1,1,0,'stone_bricks'],[0,1,0,'stone_bricks'],[1,1,0,'stone_bricks'],[0,2,0,'glass'],[-1,2,0,'oak_planks'],[1,2,0,'glass'],[0,3,0,'oak_planks'],[1,3,0,'oak_planks']];
+const mC = [[-1,Q+4.6,0,7.6],[2.55,Q+.35,0,1.5],[30,Q+.35,0,1.5]], mR = [[8.6,Q+3.1,0,3.3],[10.3,Q+.1,0,2.35]], mG = [[14.2,Q+2.6,0,2.6],[16.2,Q-.05,0,.98]], mT = [[21.7,Q+1.0,0,1.6],[22.4,Q+1.0,0,.98]];
+const BLAST = 4.35, MENDS = [[11.0,[0]],[13.6,[1,2,3]],[16.9,[4]],[19.4,[5,6,7]],[23.1,[8]]]; // when each block is back; those between two cuts all at once
+const REBUILD = {dur:29.5, slow:[[4.3,4.75,.4]], dips:[13.6,19.4], uses:X => [X.A, X.P],
+  set(X){ window.TR.meadow(X, Q, {seed:4, bare:(x, z) => Math.abs(z) < 2 || Math.hypot(x, z-2) < 2, trees:[[-9,-8,5],[-3,-13,6],[6,-10,5],[13,-7,4],[12,9,5],[-13,6,5],[18,-16,6],[-20,-12,6],[2,-22,6]]});
+    // a wall round somebody's land: stone below, oak and glass above, a post every fourth block
+    for (let x=-16;x<=16;x++) for (let y=1;y<=4;y++){ if (HOLE.some(h => h[0] === x && h[1] === y && !h[2])) continue; const post = (x+17)%5 === 0; for (let k=-3;k<1;k++) if (y === 1) X.put(Q+x, k, 0, k ? 'dirt' : 'grass_block'); if (y === 4 && !post) X.put(Q+x, 4, 0, 'stone_brick_slab'); else X.put(Q+x, y, 0, post ? 'oak_log' : y === 1 ? 'stone_bricks' : y === 2 && ((x+17)%5 === 2 || (x+17)%5 === 3) ? 'glass' : 'oak_planks'); X.put(Q+x, 5, 0, post ? 'lantern' : null); }
+    X.put(Q, 0, 1, null); X.hb = HOLE.map(([x,y,z,b]) => { const m = X.blk(b, Q+x, y-.5, z); m.traverse(q => { q.castShadow = b !== 'glass'; q.receiveShadow = true; }); return m; });
+    X.ck = X.mob('creeper'); X.ck.still = true; X.lds = {}; X.fresh.push({back(){ REBUILD.held(X, null); }, draw(){}}); X.boom = X.lamp(V3(Q,1.4,1.6), '#ffd8a0', 0, 13); },
+  // the block it has in its hands, drawn where the game draws it; null gives it its city's purpur back
+  held(X, b){ const l = X.A.ready && X.A.bone('load'); if (!l) return; if (!X.ldm) X.ldm = l.children.slice(); X.ldm.forEach(m => { m.visible = !b; }); if (b && !X.lds[b]){ X.lds[b] = X.blk(b, 0, 0, -.8, {g:l, s:10}); X.lds[b].traverse(q => { q.castShadow = true; }); } for (const k in X.lds) X.lds[k].visible = k === b; },
+  upd(t, X){ const A = X.A, P = X.P, C = X.ck, B = BLAST; reset(X); light(X, 0, 0); X.day(); X.key.intensity = 1.35;
+    // the Creeper: comes along the wall, stops, swells and flashes
+    C.g.visible = t < B; C.path(mC, t); if (t > 2.4) C.face(lerp(Math.atan2(-4.25,-6.1), Math.atan2(-3.2,2.1), seg(t,2.4,2.9))); C.seq2([[0,'walk',1.15],[2.55,'idle']], t, .15); const sw = cl((t-2.85)/1.5), wob = 1 + Math.sin(sw*100)*sw*.01; C.g.scale.set((1+sw*sw*sw*sw*.4)*wob, (1+sw*sw*sw*sw*.1)/wob, (1+sw*sw*sw*sw*.4)*wob); if (C.ready) C.mats.forEach(m => { if (m.emissive){ m.emissive.setRGB(1,1,1); m.emissiveMap = null; m.emissiveIntensity = sw > 0 && (sw*10|0)%2 ? .28 : 0; } });
+    const bm = t-B; X.boom.intensity = bm > 0 ? 7*Math.exp(-bm*9) : 0;
+    X.hb.forEach((m, i) => { const back = MENDS.find(q => q[1].includes(i))[0]; m.visible = t < B || t >= back; });
+    // the free one: looks on, lifts them afresh one by one, walks them over
+    const R0 = V3(Q+3.1,0,3.3), wall = PI, atC = yaw(R0, V3(Q+.35,0,1.5)); let clips, b = null, load = false, hi = 0;
+    if (t < 13.6){ A.at(kf(mR, t), ST.turn([[0,-PI*.8],[3.4,atC,1.0],[7.0,atC],[8.6,yaw(V3(Q+3.1,0,3.3), V3(Q+.1,0,2.35)),.9],[10.5,wall,.7]], t)); clips = [[0,'free_idle',1,.6],[3.0,'free_perk'],[5.2,'free_idle',1,1],[6.9,'lift'],ST.step(8.6,'walk_load',mR,t),[10.3,'lay'],[12.1,'free_idle']]; b = 'grass_block'; load = t > 7.4 && t < 11.0; hi = -1.0*seg(t,10.4,10.95)*(1-seg(t,11.3,11.9)); }
+    else if (t < 19.4){ A.at(kf(mG, t), ST.turn([[13.6,yaw(V3(Q+2.6,0,2.6), V3(Q-.05,0,.98))],[16.3,wall,.8]], t)); clips = [ST.step(13.6,'walk_load',mG,t),[16.2,'lay'],[18.0,'free_idle',1,1]]; b = 'glass'; load = t < 16.9; }
+    else { A.at(kf(mT, t), ST.turn([[19.4,wall+.35],[21.7,wall+.2,.6],[22.4,wall,.5],[24.6,wall],[25.9,yaw(V3(Q+1,0,.98), V3(Q+2.6,0,4.2))-2*PI,1.2]], t)); clips = [[19.4,'free_idle',1,1],[19.9,'lift'],ST.step(21.7,'walk_load',mT,t),[22.4,'lay'],[24.2,'free_stretch']]; b = 'oak_planks'; load = t > 20.4 && t < 23.1; hi = seg(t,22.3,23.0)*(1-seg(t,23.5,24.1)); }
+    A.seq2(clips, t, .3); ST.wear(A, true, load); REBUILD.held(X, b); ST.reach(A, hi); if (hi < 0 && A.ready){ for (const s of ['left','right']) A.bone('upper_arm_'+s).rotation.x += .55*hi; A.bone('load').position.y += 9*hi; A.bone('chest').rotation.x += .3*hi; }
+    // whoever lives there
+    P.path([[-1,Q-1.9,0,3.0],[2.9,Q-1.9,0,3.0],[3.8,Q-3.1,0,4.6],[13.5,Q-3.1,0,4.6],[13.6,Q-5.3,0,5.4],[25.2,Q-5.3,0,5.4],[27.4,Q-1.4,0,3.2],[40,Q-1.4,0,3.2]], t); const CR = V3(Q+.3,1.2,1.4), AH = A.ready ? A.wpos('head') : V3(); if (t < 2.4) P.g.rotation.y = 2.6; else if (t < 25.2) P.g.rotation.y = lerp(2.6, yaw(P.g.position, CR), seg(t,2.4,2.8)); else if (t > 27.3) P.g.rotation.y = lerp(yaw(V3(Q-5.3,0,5.4), V3(Q-1.4,0,3.2)), yaw(V3(Q-1.4,0,3.2), V3(Q+.4,0,0)), seg(t,27.3,27.8)); P.look(t < 2.4 ? V3(Q-1,1.6,-3) : t < 6 ? CR : t < 27.6 ? AH : V3(Q+.5,2.3,0));
+    const duck = seg(t,B,B+.12)*(1-seg(t,B+.8,B+1.4)); P.sneak = duck; if (duck > 0){ P.parts.right_arm.rotation.x = lerp(P.parts.right_arm.rotation.x, -2.0, duck); P.parts.left_arm.rotation.x = lerp(P.parts.left_arm.rotation.x, -1.9, duck); }
+    ST.gaze(A, t < B ? C.g.position.clone().setY(1.4) : t < 6.9 ? CR : t > 25.4 ? P.g.position.clone().setY(1.6) : CR, t < 6.9 ? .9*seg(t,1.2,1.8) : t > 25.4 ? .8*seg(t,25.4,26.2) : 0);
+    dim(P); X.c = C.g.position.clone().add(V3(0,1,0)); X.a = A.g.position.clone().add(V3(0,1.5,0)); X.hd = AH; X.p = P.g.position.clone().add(V3(0,1.3,0)); },
+  shots:[[0, {on:X => X.c.clone().lerp(V3(Q-.9,1.6,2.2),.6), a:[0,0,3], at:(X,t,u) => V3(Q-1.4-.3*u,1.7,9.4-.7*u), fov:56, follow:4}],
+    [2.75, {on:X => X.c.clone().add(V3(.35,.05,0)), a:[0,0,3], at:(X,t,u) => V3(Q-2.3+.2*u,.8,3.9-.3*u), fov:50, focus:X => X.c}],
+    [4.1, {on:X => V3(Q+.4,1.5,1.2), a:[0,0,3], at:(X,t,u) => V3(Q-1.0-.2*u,2.1,9.4+.3*u), fov:52, hand:1.6}],
+    [5.9, {on:X => V3(Q+1.3,1.35,1.2), a:[0,0,3], at:(X,t,u) => V3(Q-3.0+.3*u,1.9,6.2-.3*u), fov:54}],
+    [8.5, {on:X => X.a.clone().add(V3(-.5,-.5,-.2)), a:[0,0,3], at:(X,t,u) => V3(Q-2.4+.1*u,1.15,4.2-.2*u), fov:52, follow:5}],
+    [13.6, {on:X => X.a.clone().add(V3(-.45,.05,-.2)), a:[0,0,3], at:(X,t,u) => V3(Q-2.7+.2*u,1.6,3.9-.3*u), fov:52, follow:5}],
+    [16.0, {on:X => V3(Q-.2,1.75,.5), a:[0,0,3], at:(X,t,u) => V3(Q+1.3-.1*u,2.15,-2.9), fov:48, focus:X => V3(Q-.1,1.8,.4)}],
+    [19.4, {on:X => X.a.clone().add(V3(-.3,.1,-.3)), a:[0,0,3], at:(X,t,u) => V3(Q-1.9,1.5+.3*u,3.8-.2*u), fov:56, follow:5}],
+    [24.6, {on:X => V3(Q+.2,1.75,1.4), a:[0,0,3], at:(X,t,u) => V3(Q-3.0+.8*u,1.9+.2*u,8.8+.5*u), fov:50}]],
+  caps:[[.4,'Let a free one off its lead by something of yours.'],[3.2,''],[5.9,'What a Creeper blows up,'],[7.6,'it gathers,'],[10.0,'and puts back where it was.'],[13.9,'The lowest first.'],[16.6,'Glass is glass again.'],[20.4,'Block by block,'],[24.8,'until nothing happened here.'],[28.8,'']],
+  cues:[...ST.falls(mR, {free:true}),...ST.falls(mG.map(k => k), {free:true}),...ST.falls(mT, {free:true}),[2.85,X => X.snd('chime_crawler/breath',.9,1.5)],[3.2,X => X.snd('stilled/ambient',.6)],[BLAST,X => { X.snd('threshold_keeper/slam',1,.75); X.snd('lith/crumble'); X.snd('lattice_glass/break',.8); X.shake(1.6); const c = V3(Q+.2,1.4,1.2); X.flash(c, '#fff0d8', 3, .3); for (let i=0;i<16;i++) X.emit('explosion', c.clone().add(V3(hn(i,1,2)*3-1.5,hn(i,2,2)*2.4-1,hn(i,3,2)*2-1)), {n:1, r:0, v:[0,0,0], sp:0, size:2.2+1.8*hn(i,4,2), life:.3+.35*hn(i,5,2), col:'#e6e2dc', add:false, op:.95}); X.emit('poof', c, {n:40, r:1, v:[0,1.2,0], sp:4.5, drag:2, size:.6, life:1.5, col:'#cfc9c0', add:false, op:.7, grow:.8}); for (const [b,n] of [['stone_bricks',9],['oak_planks',9],['glass',7],['dirt',7]]) X.bits(b, V3(Q,1.5,.4), n, {sp:7, up:4.5}); }],
+    [7.3,X => X.snd('stilled/lift')],...[[11.0,0],[16.9,4],[23.1,8]].map(([k, i]) => [k, X => { const [x,y,z,b] = HOLE[i], p = V3(Q+x, y+(y ? -.4 : .1), z+(y ? .55 : 0)); X.snd('stilled/lay'); X.shake(.12); X.bits(b, p, 12, {sp:1.6, up:1.2}); X.emit('poof', p, {n:8, r:.35, sp:.5, v:[0,.1,0], size:.3, life:.9, col:'#d8cfc0', add:false, op:.5}); }]),[20.3,X => X.snd('stilled/lift')],[25.4,X => X.snd('stilled/free',.8)]]};
 trailer('stilled', {...WASTE, title:'The Stilled', dur:28, still:15, cave:true, fixKey:false, haze:'#50618c', hazeK:.6, top:'#171a3c', fog:[16,80], amb:.54, ambCol:'#b9b6f4', bounce:'#3c3a5a', key:1.05, keyCol:'#ffe9d2', keyAt:DAY, shadow:15, rim:.55, bloom:.8, rimCol:'#9fa4ff', fill:.95, expo:1.24, moteN:90, moteCol:'#d9c8ff', slow:[],
   set(X){ room(X); X.A = X.mob('stilled'); X.A.still = true; X.P = X.player(); X.P.g.rotation.order = 'YXZ'; X.pk = X.P.hold('pickaxe', .05); X.sw = X.P.hold('sword', .05); X.sw.visible = false;
     X.plug = X.blk('purpur_block', -8, 2.5, 0); X.plug.traverse(m => { m.castShadow = m.receiveShadow = true; }); X.drop = new TH.Group(); X.blk('purpur_block', 0, 0, 0, {g:X.drop, s:.27}); dull(X.drop); X.s.add(X.drop);
@@ -256,7 +296,7 @@ trailer('stilled', {...WASTE, title:'The Stilled', dur:28, still:15, cave:true, 
     ...[4.9,5.3,5.7,6.1,6.5,8.4,8.75,9.1,13.3,13.65].map(k => [k, X => X.snd('the_first/step',.45,1.3)]),
     ...[9.66,10.06,10.46].map(k => [k, X => { X.snd('custodian/crack',.5,1.3); X.bits('purpur_block', V3(-7.45,2.4,0), 5, {sp:1.6}); X.shake(.08); }]),[10.95,X => { X.snd('custodian/crack',.8,1.1); X.bits('purpur_block', V3(-7.5,2.4,0), 16, {sp:2.4}); X.shake(.25); }],
     [15.6,X => X.snd('stilled/ambient',.8,1.05)],[18.15,X => X.snd('stilled/lift')],[20.4,X => X.snd('stilled/ambient',.7)],[23.98,X => { X.snd('stilled/lay'); X.shake(.2); ST.dust(X, V3(-7.4,2.35,0), 18); }],[26.2,X => X.snd('stilled/ambient',.8,.92)]],
-  more:[REST, FOLK, STRUCK, SLAM, DEATH, FREED, AFTER]});
+  more:[REST, FOLK, STRUCK, SLAM, DEATH, FREED, AFTER, REBUILD]});
 
 // ---------- the Wick: a small one the dragons hollowed out to hold a light, caged in their cities as a lamp ----------
 const WI = {

@@ -441,7 +441,9 @@ trailer('chorus-crawler', {...window.TRSETS.GROVE, title:'Chorus Crawler', dur:2
     X.stab = new TH.Group(); X.stab.position.y = .5; window.WK.bx(X.stab, 0, 0, 0, .6, .98, .6, 'stabilised_chorus_plant'); X.s.add(X.stab); X.stab.visible = false; X.th = [0,1,2,3].map(i => X.beam(i%2 ? '#bfe6ff' : '#f0c8ff', .012)); X.puffl = X.lamp(V3(0,1,1), '#c58cff', 0, 8); X.hv = X.lamp(V3(2,1.2,-1), '#ffb46a', .5, 5);
     X.py = Math.max(0, X.floor(-5, 5)); X.trn = (o, want, rate) => o.hd = o.hd === undefined || !X.dt ? want : o.hd + Math.atan2(Math.sin(want-o.hd), Math.cos(want-o.hd))*(1 - Math.exp(-X.dt*rate)); X.gz = (P, to, r=8) => { P.lk = !P.lk || !X.dt ? to.clone() : P.lk.lerp(to, 1 - Math.exp(-X.dt*r)); P.look(P.lk); };
     X.go = (A, K, t, look, rate=8) => { const p = kf(K, t), v = kf(K,t+.06).sub(kf(K,t-.06)); A.onWall = false; A.at(p, X.trn(A, Math.hypot(v.x,v.z) > .03 ? Math.atan2(v.x,v.z) : look ? yaw(p, look) : A.hd || 0, rate)); };
-    X.stem = (A, y, a, dir=1, tilt=0) => { const s = Math.sin(a), k = Math.cos(a), R = .3; A.onWall = true; A.g.position.set(s*R, y, k*R); A.orient(V3(s,0,k), V3(k*tilt,dir,-s*tilt)); A.hd = a; }; },
+    X.stem = (A, y, a, dir=1, tilt=0) => { const s = Math.sin(a), k = Math.cos(a), R = .3; A.onWall = true; A.g.position.set(s*R, y, k*R); A.orient(V3(s,0,k), V3(k*tilt,dir,-s*tilt)); A.hd = a; };
+    // its climbing clips tip it up a wall themselves; on a stem it is laid against the bark already
+    X.lay = A => { if (!A.ready) return; const b = A.bone('root'), q = A.M.rest.root; b.position.copy(q.p); b.rotation.copy(q.r); }; },
   upd(t, X){
     const P = X.P, [a,b,c,n] = X.C, O = V3(), eye = V3(P.g.position.x, 1.2, P.g.position.z), calm = t < 13.15 || t > 18, scare = t > 13.35 && t < 15.7;
     // ---- a: leads the file, climbs and chews, is struck off the stem, puffs, carries its load home
@@ -503,7 +505,7 @@ trailer('chorus-crawler', {...window.TRSETS.GROVE, title:'Chorus Crawler', dur:2
     const m0 = V3(1.75,0,2.35); X.go(a, [[0,2.6,0,1.2],[2.6,2.6,0,1.2],[3.6,2.0,0,1.9],[7.4,2.0,0,1.9],[8.4,.35,0,.5]], t, t < 2.6 ? eye : t < 7.4 ? m0 : O, 7); X.go(b, [[0,.6,0,3.2],[2.6,.6,0,3.2],[3.6,1.35,0,2.75],[8.2,1.35,0,2.75],[9.6,-.8,0,1.5],[25,-.8,0,1.5]], t, t < 2.6 ? eye : t < 8.2 ? m0 : V3(-3,0,3), 7);
     b.seq2([[0,'idle_scan'],[2.0,'idle_tap',1.4],[2.6,'walk'],[3.6,'greet'],[4.8,'idle_settle'],[8.2,'walk'],[9.6,'idle_settle'],[13.2,'doze_in'],[15.2,'doze'],[19.4,'perk'],[20.0,'idle_scan',1.6]], t, .2);
     // ---- the first climbs back up the stalk and hangs there feeding
-    if (t < 8.4) a.seq2([[0,'idle_scan'],[1.4,'idle_tap',1.4],[2.6,'walk'],[3.6,'greet'],[4.8,'idle_settle'],[7.4,'walk']], t, .2); else { X.stem(a, lerp(.5,2.2,seg(t,8.4,10.6)), .55 + seg(t,8.4,10.6)*.5, 1, Math.sin(t*.9)*.1); a.seq2([[8.4,'climb'],[10.6,'cling'],[11.3,'cling_chew'],[15.5,'cling'],[17.5,'cling_chew']], t, .2); }
+    if (t < 8.4) a.seq2([[0,'idle_scan'],[1.4,'idle_tap',1.4],[2.6,'walk'],[3.6,'greet'],[4.8,'idle_settle'],[7.4,'walk']], t, .2); else { X.stem(a, lerp(.5,2.2,seg(t,8.4,10.6)), .55 + seg(t,8.4,10.6)*.5, 1, Math.sin(t*.9)*.1); a.seq2([[8.4,'climb'],[10.6,'cling'],[11.3,'cling_chew'],[15.5,'cling'],[17.5,'cling_chew']], t, .2); X.lay(a); }
     // ---- the nymph: unfolds, looks up at them, tumbles about by itself
     X.go(n, [[4.4,1.75,0,2.35],[12.6,1.75,0,2.35],[13.4,.9,0,2.5],[14.8,.9,0,2.5],[15.4,.3,0,2.0],[25,.3,0,2.0]], t, t < 7 ? V3(2.2,0,1.4) : t < 9 ? eye : t < 12.6 ? V3(1.2,0,4) : V3(-.8,0,1.5), 9); n.seq2([[4.4,'hatch'],[5.8,'look_up'],[8.3,'idle_tap',1.6],[10.0,'idle_scan',1.6],[12.6,'scurry'],[13.4,'play'],[14.8,'scurry'],[15.4,'greet'],[16.6,'play'],[18.6,'idle_settle']], t, .16);
     // ---- the third: swollen with fruit, struck too hard
@@ -526,6 +528,39 @@ trailer('chorus-crawler', {...window.TRSETS.GROVE, title:'Chorus Crawler', dur:2
   caps:[[.5,'A Chorus Flower each,'],[3.0,'and there is a nymph.'],[7.6,''],[9.0,'Grown ones climb, cling and feed.'],[13.2,'The young play. The old doze.'],[17.2,'One that glows is carrying fruit.'],[20.4,'Killed, it leaves that, and Chorus Litter.'],[24.4,'']],
   cues:[[.7,X => X.snd('chorus_crawler/ambient',.8)],[1.5,X => { X.snd('chorus_crawler/nibble'); X.emit('heart', X.a.clone().add(V3(0,.4,0)), {n:4, r:.3, v:[0,.7,0], sp:.3, size:.2, life:1, add:false}); }],[2.5,X => { X.snd('chorus_crawler/nibble',1,1.1); X.emit('heart', X.b.clone().add(V3(0,.4,0)), {n:4, r:.3, v:[0,.7,0], sp:.3, size:.2, life:1, add:false}); }],[4.4,X => { X.snd('chorus_crawler/gather',.8,1.2); X.emit('heart', V3(1.75,.5,2.35), {n:7, r:.45, v:[0,.7,0], sp:.5, size:.22, life:1.1, add:false}); X.flash(V3(1.75,.8,2.6),'#ffc8f0',.5,.5); }],[6.2,X => X.snd('chorus_crawler/ambient',.6,1.5)],[9,X => X.snd('chorus_crawler/step',.8)],[9.8,X => X.snd('chorus_crawler/step',.8)],[11.6,X => X.snd('chorus_crawler/nibble')],[12.4,X => X.snd('chorus_crawler/nibble',.8)],[13.6,X => X.snd('chorus_crawler/hop',.6,1.3)],[16.7,X => X.snd('chorus_crawler/ambient',.6,1.5)],
     ...[20,20.5].map((a,i) => [a, X => { X.snd(i ? 'chorus_crawler/death' : 'chorus_crawler/hurt'); X.shake(.4); X.emit('crit', X.cc, {n:8, sp:2.6, v:[0,1.2,0], size:.17, life:.45, g:5}); }]),[21.95,X => X.emit('poof', V3(3.6,.25,1.6), {n:14, r:.4, v:[0,.5,0], sp:.8, size:.36, life:.8, col:'#f0dcf4', add:false, op:.7})]]
-  }]});
+  },
+{
+  // ---- the third part: a crafted hive cuts Sugar Cane and Bamboo over the lowest block, and what it cuts goes into a barrel or chest that touches it (crawler/ChorusCrawler.cut, ChorusHiveBlockEntity)
+  dur:23.5, dips:[18.2], uses:X => [X.C[0], X.C[1], X.P],
+  set(X){ const Q = X.Q = 1200, put = (x, y, z, b) => X.put(Q+x, y, z, b); SET.isle(X, 13, {x:Q, hill:2.4, flat:8, deep:7, seed:19, top:n => n < .16 ? 'worn_end_stone' : 'end_stone'}); SET.far(X, [[Q-24,-4,-30,9],[Q+26,3,-38,11],[Q+3,-8,-52,12]]);
+    for (let x=-5;x<=-2;x++) for (let z=-2;z<=2;z++) put(x, 0, z, x === -4 && Math.abs(z) < 2 ? 'water' : 'grass_block'); for (let z=-1;z<=1;z++) put(-4, -1, z, 'dirt'); X.cane = []; for (const [x,z,h] of [[-3,-1,3],[-3,0,3],[-3,1,3],[-5,-1,2],[-5,0,3],[-5,1,1]]) for (let y=1;y<=h;y++) if (x === -3 && z >= 0) X.cane.push({z, y, m:X.blk('sugar_cane', Q+x, y-.5, z)}); else put(x, y, z, 'sugar_cane'); for (const c of X.cane) c.m.traverse(m => { m.castShadow = m.receiveShadow = true; });
+    put(-5, 1, 2, 'short_grass'); put(2, 1, 0, 'barrel'); put(2, 2, 0, 'chorus_hive'); SET.chorus(X, Q+6, -5, 1.1); SET.chorus(X, Q-8, -6, .9); for (const [x,z,b] of [[4,-2,'breathbloom'],[3,-3,'grove_sprout'],[-1,-4,'grove_sprout'],[4,3,'chorus_litter'],[-7,2,'grove_sprout'],[0,-5,'domain_coral'],[5,1,'grove_sprout']]) if (X.has(Q+x,0,z) && !X.has(Q+x,1,z)) put(x, 1, z, b);
+    X.sc = [0,1].map(() => { const g = window.WK.itemModel('sugar-cane', .6); g.position.set(0,0,-3.84); g.rotation.z = Math.PI/2; g.traverse(m => { m.castShadow = true; }); return g; }); X.ps = X.P.hold('sugar-cane', .045); X.fresh.push({back(){ X.sc.forEach(g => { g.visible = false; }); X.fl.visible = X.ps.visible = false; X.C[0].g.scale.set(1,1,1); X.C[1].g.scale.set(1,1,1); X.C[1].g.visible = true; }, draw(){}}); // only in this part: a jump back to another finds them empty-jawed and whole
+     X.hl3 = X.lamp(V3(Q+1,2.2,1.4), '#ffb46a', 0, 5); },
+  upd(t, X){
+    const Q = X.Q, P = X.P, [a,b] = X.C, late = t >= 18.2, cut = [5.0,6.1], home = [10.6,13.0]; X.stab.visible = false; X.th.forEach(m => m.visible = false); X.puffl.intensity = 0; X.hv.intensity = .5; X.fl.visible = false; X.hl3.intensity = .35 + .6*home.reduce((s, h) => s + Math.exp(-Math.abs(t-h)*3), 0); a.hurt(0); b.hurt(0);
+    X.C.slice(0, 2).forEach((A, i) => { if (A.ready && !X.sc[i].parent) A.bone('head').add(X.sc[i]); X.sc[i].visible = !late && t > cut[i]; });
+    X.cane.forEach(c => { c.m.visible = late || c.y === 1 || t < cut[c.z]; });
+    // each walks out, bites its stalk off from the ground beside it, takes it home up the barrel and in
+    const trip = (A, i, K, z, off) => { const up = home[i]-1.6, n = V3(-1,0,0), face = V3(Q-3,.3,z); A.g.scale.set(1,1,1); if (t < up){ X.go(A, K, t, t < cut[i]+.2 ? face : null, 7); A.g.rotation.x = A.g.rotation.z = 0; } else { A.onWall = true; const h = seg(t, home[i]-.25, home[i]+.1), y = lerp(.25, 1.2, cl((t-up)/1.4)); A.orient(n, V3(0,1,0)); A.g.quaternion.slerp(new TH.Quaternion().setFromEuler(new TH.Euler(0, Math.PI/2, 0)), h); A.g.position.set(Q+1.5-.12*Math.sin(h*Math.PI)+.5*seg(t, home[i], home[i]+.55), y+.05*h, off); A.g.scale.set(1, 1, 1-.85*seg(t, home[i]+.05, home[i]+.55)); A.hd = Math.PI/2; }
+      A.seq2([[0,'walk',1.05],[K[1][0],'chew'],[cut[i]+.15,'walk',1.05],[up,'climb']], t, .15); if (t >= up) X.lay(A); A.g.visible = t < home[i]+.5; };
+    if (!late){ trip(a, 0, [[0,Q+.7,0,.15],[3.1,Q-2.05,0,0],[cut[0]+.2,Q-2.05,0,0],[cut[0]+.7,Q-1.7,0,.12],[home[0]-1.6,Q+.95,0,.05]], 0, .05); trip(b, 1, [[0,Q+.9,0,1.9],[3.7,Q-2.05,0,1.05],[cut[1]+.2,Q-2.05,0,1.05],[cut[1]+.7,Q-1.7,0,1.15],[home[1]-1.6,Q+.95,0,.1]], 1, 0); }
+    else { const u = t-18.2; X.go(a, [[0,Q+.2,0,.3],[2.9,Q-2.05,0,0],[9,Q-2.05,0,0]], u, V3(Q-3,.3,0), 7); X.go(b, [[0,Q+1.1,0,1.4],[4.0,Q-2.05,0,1.05],[9,Q-2.05,0,1.05]], u, V3(Q-3,.3,1), 7); [a,b].forEach(A => { A.g.rotation.x = A.g.rotation.z = 0; A.g.scale.set(1,1,1); A.g.visible = true; }); a.seq2([[18.2,'walk',1.05],[21.1,'chew']], t, .15); b.seq2([[18.2,'walk',1.05],[22.2,'chew']], t, .15); }
+    // the one whose barrel it is
+    P.path([[0,Q-.6,0,5.0],[13.2,Q-.6,0,5.0],[15.0,Q+.85,0,1.25],[18.1,Q+.85,0,1.25],[18.2,Q+3.4,0,3.4],[40,Q+3.4,0,3.4]], t); P.g.visible = t > 12.6; P.g.rotation.order = 'YXZ'; P.g.rotation.x = 0; const B = V3(Q+2,.7,0); if (t > 14.8) P.g.rotation.y = late ? yaw(P.g.position, V3(Q-2,0,.5)) : yaw(P.g.position, B); X.gz(P, late ? low(a,.2) : t < 16.6 ? B : V3(Q+1.6,1.2,1), 8);
+    P.sneak = 0; P.parts.right_arm.rotation.x = lerp(P.parts.right_arm.rotation.x, -1.15, late ? 0 : seg(t,15.0,15.4)*(1-.35*seg(t,16.2,16.7))); X.ps.visible = t > 16.0;
+    if (!late) for (const [A, i] of [[a,0],[b,1]]) if (t > [3.2,3.9][i] && t < cut[i]) X.pour('sg'+i, 7, k => X.bits('sugar_cane', V3(Q-2.8,1.05,i), 1, {sp:.8, up:.4}));
+    X.a = low(a,.2); X.b = low(b,.2); X.pc = P.g.position.clone().add(V3(0,1.1,0)); X.nh = a.ready ? a.wpos('head') : X.a; },
+  shots:[
+    [0, {on:X => V3(X.Q-.8,1.05,.2), at:(X,t,u) => V3(X.Q+.9-u*.4,1.7,6.8-u*.6), fov:48, dof:.4}],
+    [3.2, {on:X => X.nh.clone().add(V3(-.1,.35,.2)), at:(X,t,u) => V3(X.Q-.75-u*.1,1.15,2.9-u*.2), fov:46, dof:.8, follow:4}],
+    [6.4, {on:X => X.a.clone().add(V3(.15,.15,0)), at:(X,t,u) => X.a.clone().add(V3(1.35,.5,1.9)), fov:42, dof:.9, follow:7}],
+    [8.7, {on:X => V3(X.Q+1.5,1.15,.1), at:(X,t,u) => V3(X.Q-.6+u*.2,1.5,3.0-u*.2), fov:46, dof:.7}],
+    [13.2, {on:X => V3(X.Q+1.3,1.15,.7), at:(X,t,u) => V3(X.Q+3.5-u*.2,1.5,3.4-u*.2), fov:52, dof:.5}],
+    [18.2, {on:X => V3(X.Q-.7,1.1,.6), at:(X,t,u) => V3(X.Q+.2+u*.4,2.0,7.2+u*.6), fov:50, dof:.3}]].map(([t, q]) => [t, {a:[0,0,5], ...q}]),
+  caps:[[.5,'A crafted hive has other work.'],[3.3,'They cut Sugar Cane and Bamboo,'],[5.2,'over the lowest block,'],[7.0,'and carry it home.'],[9.6,'A barrel that touches the hive is where it goes.'],[13.0,''],[15.2,'All of it is yours.'],[18.6,'What is left grows, and they come again.'],[23.0,'']],
+  cues:[...[.6,1.4,2.2,6.9,7.7,8.5,18.8,19.6,20.4].map(k => [k, X => X.snd('chorus_crawler/step',.7)]),[3.4,X => X.snd('chorus_crawler/nibble')],[4.3,X => X.snd('chorus_crawler/nibble',.9,1.1)],[5.5,X => X.snd('chorus_crawler/nibble',.7,.95)],
+    ...[0,1].map(i => [[5.0,6.1][i], X => { X.snd('grove_sprout/break'); for (const y of [2,3]) X.bits('sugar_cane', V3(X.Q-3,y-.6,i), 9, {sp:2, up:1.6}); }]),...[10.7,13.1].map(k => [k, X => { X.snd('chorus_crawler/gather',.8); X.emit('end_rod', V3(X.Q+1.35,1.6,.1), {n:9, r:.3, v:[-.3,.5,0], sp:.4, size:.11, life:1, col:'#ffd9a0'}); }]),[11.5,X => X.snd('bone_plume/step',.6,.7)],[15.5,X => X.snd('bone_plume/step',.9,.7)],[16.1,X => X.snd('grove_sprout/step',.9)],[21.3,X => X.snd('chorus_crawler/nibble',.8)],[22.4,X => X.snd('chorus_crawler/ambient',.7)]]
+}]});
 
 }

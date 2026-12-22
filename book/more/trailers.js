@@ -480,7 +480,18 @@ const chapters = o => {
     shots:P.flatMap(p => here(p, 'shots', ([q, ...r]) => [p === P[0] ? q : {...q, on:q.on && local(p, q.on), at:local(p, q.at), focus:local(p, q.focus), roll:local(p, q.roll)}, ...r])),
     caps:P.flatMap(p => (p === P[0] ? [] : [[p.t0, '']]).concat(here(p, 'caps'))), say:P.flatMap(p => here(p, 'say')), cues:P.flatMap(p => here(p, 'cues'))};
 };
+// ---------- a piece of the Overworld for a chapter that takes a creature home: rolling grass from x cx on, flat in the middle, and an evening sky ----------
+// Its sky and light last for a frame: such a chapter calls X.day() first thing in upd, and every other chapter has the End's again.
+const meadow = (X, cx, o={}) => {
+  const R = o.R || 44, flat = o.flat || 9, high = (x, z) => { const d = Math.hypot(x, z); return d < flat ? 0 : Math.round(cl((d-flat)/14)*(SET.vein(x+80, z+80, o.seed || 6, 11)*5 - 1.4)); };
+  for (let x=-R;x<=R;x++) for (let z=-R;z<=R;z++){ if (Math.hypot(x, z) > R) continue; const h = high(x, z); for (let y=h;y>h-4;y--) X.put(cx+x, y, z, y === h ? 'grass_block' : 'dirt');
+    if (hn(x, z, 9) > (Math.hypot(x, z) < 6 ? .95 : .82) && !(o.bare && o.bare(x, z))) X.put(cx+x, h+1, z, 'short_grass'); }
+  for (const [x, z, h] of o.trees || []){ const g = high(x, z); for (let y=h-1;y<=h+2;y++){ const r = y > h ? 1 : 2; for (let a=-r;a<=r;a++) for (let b=-r;b<=r;b++) if (!(Math.abs(a) === r && Math.abs(b) === r && (y === h+2 || hn(x+a, z+b, y) > .5))) X.put(cx+x+a, g+y, z+b, 'oak_leaves'); } for (let y=1;y<=h;y++) X.put(cx+x, g+y, z, 'oak_log'); }
+  const hz = new TH.Color(o.haze || '#c79a86'), top = new TH.Color(o.sky || '#3d5f9c'), sky = dome(X.s, top, hz), fog = X.s.fog, was = {}, L = {key:X.key, fill:X.fill, rim:X.rim}, lit = {key:[o.keyCol || '#ffd9b0', o.key || 1.5], fill:['#c8d4f0', o.fill || .5], rim:['#ffcfa8', o.rim || .5]}; let on = 0; if (sky){ sky.renderOrder = -9; sky.visible = false; }
+  X.day = () => { if (on) return; on = 1; was.c = fog.color.clone(); was.n = fog.near; was.f = fog.far; fog.color.copy(hz); fog.near = 14; fog.far = R - 2; if (sky) sky.visible = true; for (const k in L){ was[k] = [L[k].color.clone(), L[k].intensity]; L[k].color.set(lit[k][0]); L[k].intensity = lit[k][1]; } };
+  X.fresh.push({back(){ if (!on) return; on = 0; fog.color.copy(was.c); fog.near = was.n; fog.far = was.f; if (sky) sky.visible = false; for (const k in L){ L[k].color.copy(was[k][0]); L[k].intensity = was[k][1]; } }, draw(){}});
+};
 const trailer = (id, o) => { SC['trailer_' + id] = () => stage(id, chapters(o)); };
 const cellAt = (X, x, y, z) => X.cell(x, y, z) || '';
-window.TR = Object.assign({trailer, SET, line, cl, lerp, rad, yaw:(a, b) => Math.atan2(b.x-a.x, b.z-a.z), arc:(a, b, u, h) => a.clone().lerp(b, u).add(V3(0, Math.sin(Math.PI*cl(u))*h, 0))}, W);
+window.TR = Object.assign({trailer, SET, meadow, line, cl, lerp, rad, yaw:(a, b) => Math.atan2(b.x-a.x, b.z-a.z), arc:(a, b, u, h) => a.clone().lerp(b, u).add(V3(0, Math.sin(Math.PI*cl(u))*h, 0))}, W);
 }
