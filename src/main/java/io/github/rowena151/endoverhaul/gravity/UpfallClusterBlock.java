@@ -45,8 +45,10 @@ public class UpfallClusterBlock extends TooltipBlock {
     public static final BooleanProperty NATURAL = BooleanProperty.create("natural");
     /** Fresh shards have grown on it. */
     public static final BooleanProperty RIPE = BooleanProperty.create("ripe");
+    /** The longest beam, in {@link #SPAN_STEP}s: 72 blocks, up the tallest crystal tower on the lowest ground. */
+    public static final int SPAN_MAX = 18;
     /** A narrow beam set by world gen beside something to climb: its length in {@link #SPAN_STEP}s of blocks (0: the usual field). */
-    public static final IntegerProperty SPAN = IntegerProperty.create("span", 0, 15);
+    public static final IntegerProperty SPAN = IntegerProperty.create("span", 0, UpfallClusterBlock.SPAN_MAX);
     public static final int SPAN_STEP = 4;
     private static final Map<Direction, VoxelShape> SHAPES = Map.of(
             Direction.UP, box(3, 0, 3, 13, 13, 13),
