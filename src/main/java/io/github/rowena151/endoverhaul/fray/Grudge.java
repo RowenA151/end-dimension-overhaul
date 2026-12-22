@@ -13,8 +13,9 @@ final class Grudge {
     long lastBlow = FrayRules.NEVER;
     /** How often its own ways dropped the foe since that blow (it lost sight, blinked off, ended a swoop). */
     int letGo;
-    /** The player the fight is owed to. */
-    @Nullable UUID by;
+    /** The one it gave up on, and until when it leaves them be if they don't strike again. */
+    @Nullable Mob shunned;
+    long shunUntil = FrayRules.NEVER;
     /** The player it was after when it began. */
     @Nullable LivingEntity before;
     /** It has won and gets its breath until then; 0: it isn't. */

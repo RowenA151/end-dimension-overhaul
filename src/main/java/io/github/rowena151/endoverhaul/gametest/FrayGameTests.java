@@ -576,28 +576,118 @@ public final class FrayGameTests {
         });
     }
 
-    /** The blow was meant for you: what comes of it is yours; two that fight over nothing to do with you are not. */
-    @GameTest(template = "empty27", batch = "frays12", timeoutTicks = 200)
-    public static void aBlowMeantForYouMakesTheFightYours(GameTestHelper h) {
+    /** Yours only if you had a hand in it: not for being hunted, nor for a blow long before, nor for what the winner does next. */
+    @GameTest(template = "empty27", batch = "frays12", timeoutTicks = 500)
+    public static void aFightYouOnlyWatchIsNotYours(GameTestHelper h) {
         ServerPlayer[] p = {null};
+        Mob[] m = new Mob[3];
         dark(h, () -> {
             p[0] = player(h, 2.5, 2.5);
-            Mob a = put(h, ModPeeled.PEELED.get(), 8.5, 1, 8.5), v = post(h, ModShellless.SHELLLESS.get(), 10.5, 8.5);
-            Mob b = put(h, ModPeeled.PEELED.get(), 8.5, 1, 12.5), w = post(h, ModShellless.SHELLLESS.get(), 10.5, 12.5);
-            strike(b, w, 5000);
-            h.assertTrue(w.getKillCredit() != p[0], "a fight you had no part in is yours");
+            Mob a = put(h, ModPeeled.PEELED.get(), 8.5, 1, 12.5), v = post(h, ModShellless.SHELLLESS.get(), 10.5, 12.5);
             a.setTarget(p[0]);
             h.assertTrue(a.getTarget() == p[0], "the Peeled won't hunt the test's player");
             strike(a, v, 1);
-            h.assertTrue(Frays.foe(v) == a, "it did not turn on the Peeled");
             strike(v, a, 1);
             h.assertTrue(Frays.foe(a) == v && a.getTarget() == v, "the Peeled is still after the player: " + a.getTarget());
             a.setTarget(p[0]);
             h.assertTrue(a.getTarget() == v, "it took its eyes off its foe");
             strike(v, a, 5000);
-            h.assertTrue(a.getKillCredit() == p[0], "the kill counts for " + a.getKillCredit());
+            h.assertTrue(a.getKillCredit() != p[0], "a fight you only watched is yours");
+            v.discard();
+            m[0] = post(h, ModPeeled.PEELED.get(), 8.5, 8.5);
+            m[1] = post(h, ModShellless.SHELLLESS.get(), 10.5, 8.5);
+            m[2] = post(h, ModCityFolk.STILLED.get(), 8.5, 10.5);
+            m[0].hurt(p[0].damageSources().playerAttack(p[0]), 1);
+            strike(m[0], m[1], 5000);
+            h.assertTrue(m[1].getKillCredit() == p[0], "the first kill is not yours");
+        }, t -> {
+            h.assertTrue(t > CaveGameTests.SETUP + FrayConfig.creditTicks() + 5, "waiting");
+            strike(m[0], m[2], 5000);
+            h.assertTrue(m[2].getKillCredit() != p[0], "its next kill, long after your blow, is yours too");
             gone(p[0]);
+        });
+    }
+
+    /** Hit while it hunted nobody by one it can't reach: it gives up for good, and has eyes for a player who comes by. */
+    @GameTest(template = "empty27", batch = "frays14", timeoutTicks = 600)
+    public static void onceItGaveUpItSeesYouComing(GameTestHelper h) {
+        ServerPlayer[] p = {null};
+        Mob[] m = new Mob[2];
+        dark(h, () -> {
+            m[0] = sturdy(put(h, ModShellless.SHELLLESS.get(), 6.5, 1, 6.5));
+            m[0].getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+            m[0].getAttribute(Attributes.JUMP_STRENGTH).setBaseValue(0);
+            m[1] = post(h, EntityType.PIG, 13.5, 13.5);
+            strike(m[1], m[0], 1);
+            h.assertTrue(Frays.foe(m[0]) == m[1], "it did not turn on what struck it");
+        }, t -> {
+            int over = CaveGameTests.SETUP + FrayConfig.patience() + 10;
+            if (t == over) {
+                h.assertTrue(Frays.foe(m[0]) == null && m[0].getTarget() == null, "it can't let go of " + m[0].getTarget());
+                p[0] = player(h, 9.5, 6.5);
+            }
+            if (p[0] != null) p[0].setHealth(p[0].getMaxHealth());
+            h.assertTrue(t > over && m[0].getTarget() == p[0], "it is after " + m[0].getTarget());
+            gone(p[0]);
+        });
+    }
+
+    /** A Stilled called up against a creature drops it for the player who hits it. */
+    @GameTest(template = "empty27", batch = "frays14", timeoutTicks = 200)
+    public static void aCalledStilledTurnsToYou(GameTestHelper h) {
+        dark(h, () -> {
+            ServerPlayer p = player(h, 6.5, 6.5);
+            Mob struck = put(h, ModCityFolk.STILLED.get(), 8.5, 1, 8.5), called = put(h, ModCityFolk.STILLED.get(), 11.5, 1, 8.5), by = post(h, ModShellless.SHELLLESS.get(), 8.5, 11.5);
+            strike(by, struck, 1);
+            h.assertTrue(called.getTarget() == by && Frays.foe(called) == by, "it did not come: it is after " + called.getTarget());
+            called.hurt(p.damageSources().playerAttack(p), 1);
+            h.assertTrue(called.getTarget() == p, "you hit it, and it is after " + called.getTarget());
+            gone(p);
         }, t -> {});
+    }
+
+    /** A Wyrm and its shadow forgive each other, and one drawn off you by a creature comes back for you. */
+    @GameTest(template = "empty27", batch = "frays14", timeoutTicks = 400)
+    public static void aWyrmForgivesItsShadowAndRemembersYou(GameTestHelper h) {
+        Object[] s = new Object[3];
+        dark(h, () -> {
+            ServerPlayer p = player(h, 8.5, 5.5);
+            Wyrm w = sturdy(put(h, ModWyrms.WYRM.get(), 8.5, 4, 12.5));
+            Mob shadow = put(h, ModWyrms.WYRM_SHADOW.get(), 11.5, 5, 12.5);
+            h.assertTrue(!Strays.fair(w, shadow) && !Strays.fair(shadow, w), "a stray bite hurts the other");
+            Mob by = post(h, ModPeeled.PEELED.get(), 11.5, 8.5);
+            h.assertTrue(Strays.fair(w, by), "a stray bite spares a Peeled");
+            w.provoke(p);
+            strike(by, w, 1);
+            s[0] = p;
+            s[1] = w;
+            s[2] = by;
+        }, t -> {
+            ServerPlayer p = (ServerPlayer) s[0];
+            p.setHealth(p.getMaxHealth());
+            Wyrm w = (Wyrm) s[1];
+            Mob by = (Mob) s[2];
+            if (by.isAlive() && w.getTarget() == by) by.kill();
+            h.assertTrue(!by.isAlive() && w.getTarget() == p, "it is after " + w.getTarget());
+            gone(p);
+        });
+    }
+
+    /** A Tear Cube struck in its sleep wakes to it, though asleep it sees no one. */
+    @GameTest(template = "empty27", batch = "frays14", timeoutTicks = 400)
+    public static void aBlowWakesASleeper(GameTestHelper h) {
+        Mob[] m = new Mob[2];
+        dark(h, () -> {
+            m[0] = sturdy(put(h, ModTearPond.TEAR_CUBE.get(), 6.5, 1, 6.5));
+            ((TearCube) m[0]).setSize(3, true);
+            m[1] = post(h, ModPeeled.PEELED.get(), 9.5, 6.5);
+        }, t -> {
+            TearCube c = (TearCube) m[0];
+            if (!c.company().asleep()) c.company().settle();
+            h.assertTrue(c.company().asleep(), "it won't sleep");
+            strike(m[1], c, 1);
+            h.assertTrue(Frays.foe(c) == m[1] && c.getTarget() == m[1], "struck asleep, it is after " + c.getTarget());
+        });
     }
 
     /** Strike one yourself and it is you again; and one that can't get at its foe lets it be and remembers you. */

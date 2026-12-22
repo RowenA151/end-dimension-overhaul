@@ -6,7 +6,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class FrayConfig {
     private FrayConfig() {}
 
-    private static ModConfigSpec.BooleanValue ON, STRAYS, MEANT;
+    private static ModConfigSpec.BooleanValue ON, STRAYS;
     private static ModConfigSpec.IntValue HOLD, PATIENCE, BREATHER, HAND, CRASH_TICKS;
     private static ModConfigSpec.DoubleValue RANGE, NEAR, CRASH_SPEED, CRASH_DAMAGE, CRASH_PER, CRASH_MOST, DAZZLE;
 
@@ -20,8 +20,7 @@ public final class FrayConfig {
         PATIENCE = b.comment("Ticks without a blow either way after which it gives up on a foe it can't get at, and remembers you.").defineInRange("patienceTicks", 200, 20, 6000);
         RANGE = b.comment("Blocks beyond which it lets a foe go (or as far as it sees its prey, if that is farther: an Enderman's first step is a blink).").defineInRange("range", 32.0, 4.0, 128.0);
         BREATHER = b.comment("Ticks the winner gets its breath before it goes for a player again.").defineInRange("breatherTicks", 40, 0, 1200);
-        HAND = b.comment("A kill is yours (loot and experience) if you hit either of them within this many ticks before the fight began, or before the kill.").defineInRange("creditTicks", 200, 0, 12000);
-        MEANT = b.comment("It is also yours if the blow that started the fight was meant for you.").define("creditIfMeantForYou", true);
+        HAND = b.comment("A kill is yours (loot and experience) if you hit either of them within this many ticks before it.").defineInRange("creditTicks", 200, 0, 12000);
         NEAR = b.comment("Blocks within which you must be when it dies.").defineInRange("creditRange", 48.0, 0.0, 256.0);
         CRASH_SPEED = b.comment("A creature knocked away at this many blocks per tick or faster hurts itself and whichever other it flies into.").defineInRange("crashSpeed", 0.8, 0.1, 10.0);
         CRASH_DAMAGE = b.comment("Damage to each at that speed...").defineInRange("crashDamage", 3.0, 0.0, 100.0);
@@ -47,7 +46,6 @@ public final class FrayConfig {
     public static double range() { return or(RANGE, 32.0); }
     public static int breather() { return or(BREATHER, 40); }
     public static int creditTicks() { return or(HAND, 200); }
-    public static boolean meantForYou() { return or(MEANT, true); }
     public static double creditRange() { return or(NEAR, 48.0); }
     public static double crashSpeed() { return or(CRASH_SPEED, 0.8); }
     public static double crashDamage() { return or(CRASH_DAMAGE, 3.0); }

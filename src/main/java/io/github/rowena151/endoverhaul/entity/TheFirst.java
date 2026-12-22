@@ -815,7 +815,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         }
         // Nor does it brawl with a creature that struck it by mistake: only an Aberrant is worth a blow.
         if (hit && isAlive() && !level().isClientSide && (source.getEntity() instanceof Player
-                || source.getEntity() instanceof net.minecraft.world.entity.Mob m && m != getTarget() && !(m instanceof io.github.rowena151.endoverhaul.aberrant.Aberrant) && io.github.rowena151.endoverhaul.fray.Frays.known(m))) {
+                || source.getEntity() instanceof net.minecraft.world.entity.Mob m && m != getTarget() && !(m instanceof io.github.rowena151.endoverhaul.aberrant.Aberrant) && io.github.rowena151.endoverhaul.config.FrayConfig.enabled() && io.github.rowena151.endoverhaul.fray.Frays.known(m))) {
             getNavigation().stop();
             int r = EndOverhaulConfig.firstPhaseRange();
             for (int i = 0; i < 16; i++)

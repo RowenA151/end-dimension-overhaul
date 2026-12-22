@@ -2,6 +2,8 @@ package io.github.rowena151.endoverhaul.fray;
 
 import io.github.rowena151.endoverhaul.combat.SwingGoal;
 import io.github.rowena151.endoverhaul.config.FrayConfig;
+import io.github.rowena151.endoverhaul.entity.Wyrm;
+import io.github.rowena151.endoverhaul.entity.WyrmShadow;
 import java.util.Comparator;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -22,7 +24,7 @@ public final class Strays {
 
     /** Could a blow of {@code by}'s that wasn't meant for {@code e} hurt it? */
     public static boolean fair(Mob by, @Nullable Entity e) {
-        return FrayConfig.strayBlows() && other(by, e) && e.getType() != by.getType() && by.canAttack((LivingEntity) e);
+        return FrayConfig.strayBlows() && other(by, e) && !Frays.kin(by, e) && by.canAttack((LivingEntity) e);
     }
 
     private static boolean other(Mob by, @Nullable Entity e) {
@@ -31,7 +33,8 @@ public final class Strays {
 
     /** Does a player look after it? */
     private static boolean kept(Mob m) {
-        return m.hasCustomName() || m.isLeashed() || m instanceof OwnableEntity o && o.getOwnerUUID() != null || m.hasPassenger(p -> p instanceof Player);
+        return m.hasCustomName() || m.isLeashed() || m instanceof OwnableEntity o && o.getOwnerUUID() != null || m.hasPassenger(p -> p instanceof Player)
+                || m instanceof Wyrm w && w.isTended() || m instanceof WyrmShadow s && s.isGuard();
     }
 
     /** Everyone but {@code aim} whom a blow of {@code by}'s within {@code box} could hurt, nearest first. */

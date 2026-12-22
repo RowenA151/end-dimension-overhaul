@@ -9,6 +9,7 @@ import io.github.rowena151.endoverhaul.crawler.ChainboundCrawler;
 import io.github.rowena151.endoverhaul.custodian.Custodian;
 import io.github.rowena151.endoverhaul.entity.BreathGrazer;
 import io.github.rowena151.endoverhaul.entity.Wyrm;
+import io.github.rowena151.endoverhaul.entity.WyrmShadow;
 import io.github.rowena151.endoverhaul.mixin.HurtByPlayerAccessor;
 import io.github.rowena151.endoverhaul.pond.TearCube;
 import java.util.Collections;
@@ -31,6 +32,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.EntityHitResult;
@@ -104,6 +106,11 @@ public final class Frays {
         return e instanceof Mob && (e.getType().is(FIGHTS) || e.getType().is(TIMID) || e.getType().is(APART) || e instanceof EnderMan);
     }
 
+    /** Of one kind, who forgive each other: a Wyrm and the shadows it casts are too. */
+    static boolean kin(Entity a, Entity b) {
+        return a.getType() == b.getType() || (a instanceof Wyrm || a instanceof WyrmShadow) && (b instanceof Wyrm || b instanceof WyrmShadow);
+    }
+
     @Nullable
     private static Grudge peek(@Nullable Entity e) {
         return e != null && e.hasData(GRUDGE) ? e.getData(GRUDGE) : null;
@@ -135,7 +142,7 @@ public final class Frays {
     public static boolean setOn(Mob who, LivingEntity on, @Nullable Player by) {
         if (by != null) stir(who, by);
         if (!(on instanceof Mob foe) || !takesUp(who, foe)) return false;
-        begin(who, foe, by == null ? credit(who, foe) : by.getUUID());
+        begin(who, foe);
         Grudge g = of(who);
         return g.foe == foe || g.lastBlow == who.level().getGameTime();
     }
@@ -200,6 +207,7 @@ public final class Frays {
     /** {@code a} struck {@code v}, or tried to. */
     private static void blow(Mob v, Mob a) {
         if (!FrayConfig.enabled() || apart(a) || apart(v)) return;
+        if (v.getType() == EntityType.ENDERMAN && !known(a)) return; // in the Overworld it stays as vanilla has it
         long now = v.level().getGameTime();
         Grudge his = peek(a);
         if (his != null && his.foe == v) {
@@ -214,22 +222,22 @@ public final class Frays {
             return;
         }
         if (!takesUp(v, a) || g != null && !FrayRules.turns(g.foe != null && !g.blind, now, g.lastBlow, FrayConfig.holdTicks())) return;
-        begin(v, a, credit(v, a));
+        begin(v, a);
     }
 
     /** Would {@code v} fight {@code a} at all? Its own kind only if that was dazzled, or is. */
     private static boolean takesUp(Mob v, Mob a) {
         return FrayConfig.enabled() && fights(v) && !apart(a) && v.isAlive() && a.isAlive() && a.level() == v.level() && v.level().getDifficulty() != Difficulty.PEACEFUL
-                && (v.getType() != a.getType() || dazzled(a) || dazzled(v)) && !v.isAlliedTo(a) && v.canAttack(a) && !v.isPassengerOfSameVehicle(a)
+                && (!kin(v, a) || dazzled(a) || dazzled(v)) && !v.isAlliedTo(a) && v.canAttack(a) && !v.isPassengerOfSameVehicle(a)
                 && !(v.getControllingPassenger() instanceof Player);
     }
 
-    private static void begin(Mob v, Mob a, @Nullable UUID by) {
+    private static void begin(Mob v, Mob a) {
         Grudge g = of(v);
         if (g.foe == null && g.restUntil == 0) g.before = v.getTarget() instanceof Player p ? p : null;
         long now = v.level().getGameTime();
-        g.by = by != null || now - g.lastBlow > FrayConfig.patience() ? by : g.by; // a fight stays whose it was
         g.foe = a;
+        g.shunned = null;
         g.lastBlow = now;
         g.letGo = 0;
         g.restUntil = 0;
@@ -238,7 +246,7 @@ public final class Frays {
         else g.foe = null;
     }
 
-    /** Points {@code v} at {@code a}; false if it won't have it, or keeps the fight up by itself (then the credit still stands). */
+    /** Points {@code v} at {@code a}; false if it won't have it, or keeps the fight up by itself. */
     private static boolean goesFor(Mob v, Mob a) {
         if (v instanceof Wyrm w) { // it rears up and warns first
             w.provoke(a);
@@ -249,19 +257,19 @@ public final class Frays {
             return false;
         }
         if (v instanceof Custodian c && !c.onFloors(a.position(), 0)) return false;
+        int hurt = v.hurtTime;
+        v.hurtTime = Math.max(hurt, 10); // struck, or as good as: it wakes, and one asleep sees no one
         v.setTarget(a);
-        return v.getTarget() == a;
+        if (v.getTarget() == a) return true;
+        v.hurtTime = hurt;
+        return false;
     }
 
-    /** Whose fight this is: whoever hit either last, whoever the fight already belongs to, or whom {@code a} was striking at. */
+    /** Whose fight this is: the player who hit either of the two last, if that was within {@code creditTicks}. */
     @Nullable
     private static UUID credit(Mob v, Mob a) {
         Grudge his = peek(a), mine = peek(v);
-        long now = v.level().getGameTime();
-        UUID hand = FrayRules.hand(mine == null ? null : mine.hand, mine == null ? 0 : mine.handAt, his == null ? null : his.hand, his == null ? 0 : his.handAt, now, FrayConfig.creditTicks());
-        if (hand != null) return hand;
-        if (his != null && his.by != null && now - his.lastBlow <= FrayConfig.patience()) return his.by;
-        return FrayConfig.meantForYou() && a.getTarget() instanceof Player p ? p.getUUID() : null;
+        return FrayRules.hand(mine == null ? null : mine.hand, mine == null ? 0 : mine.handAt, his == null ? null : his.hand, his == null ? 0 : his.handAt, v.level().getGameTime(), FrayConfig.creditTicks());
     }
 
     // ---- while it lasts ----
@@ -271,13 +279,17 @@ public final class Frays {
         LivingEntity to = e.getNewAboutToBeSetTarget();
         if (!(e.getEntity() instanceof Mob m) || to == null || m.level().isClientSide || !FrayConfig.enabled()) return;
         if (to instanceof Mob t && t == m.getLastHurtByMob() && known(t) && known(m)
-                && (apart(m) || apart(t) || t.getType() == m.getType() && !dazzled(t) && !dazzled(m))) { // a stray blow from there is forgiven
+                && (apart(m) || apart(t) || kin(t, m) && !dazzled(t) && !dazzled(m))) { // a stray blow from there is forgiven
             e.setCanceled(true);
             return;
         }
         Grudge g = peek(m);
         if (g == null) return;
         long now = m.level().getGameTime();
+        if (to == g.shunned && now < g.shunUntil) {
+            e.setCanceled(true);
+            return;
+        }
         if (g.foe != null ? to != g.foe && g.foe.isAlive() : to instanceof Player && (now < g.restUntil || now < g.dazzledUntil)) e.setCanceled(true);
     }
 
@@ -323,11 +335,15 @@ public final class Frays {
 
     /** It is done with its foe, and takes up what it was at before. */
     private static void end(Mob m, Grudge g) {
-        if (g.foe != null && m.getTarget() == g.foe) {
-            g.foe = null;
-            m.setTarget(null);
-        }
+        Mob foe = g.foe;
         g.foe = null;
+        if (foe != null) {
+            g.shunned = foe;
+            g.shunUntil = m.level().getGameTime() + FrayConfig.patience();
+            // vanilla's goals hold on to whoever struck it and would point it there again, blind to any player
+            m.targetSelector.getAvailableGoals().stream().filter(WrappedGoal::isRunning).forEach(WrappedGoal::stop);
+            if (m.getTarget() == foe) m.setTarget(null);
+        }
         g.blind = false;
         g.restUntil = 0;
         LivingEntity p = g.before;
@@ -347,7 +363,7 @@ public final class Frays {
         Mob near = level.getEntitiesOfClass(Mob.class, m.getBoundingBox().inflate(r), o -> o != m && known(o) && m.distanceToSqr(o) <= r * r && takesUp(m, o) && m.hasLineOfSight(o))
                 .stream().min(Comparator.comparingDouble(m::distanceToSqr)).orElse(null);
         if (near == null) return;
-        begin(m, near, credit(m, near));
+        begin(m, near);
         g.blind = g.foe != null;
     }
 
@@ -395,11 +411,8 @@ public final class Frays {
         if (!(e.getEntity() instanceof Mob v) || !(v.level() instanceof ServerLevel level) || !FrayConfig.enabled() || !known(v)) return;
         Entity by = e.getSource().getEntity();
         if (by instanceof Player || by != null && (!known(by) || apart(by) || by == v)) return;
-        Grudge g = peek(v);
-        long now = level.getGameTime();
-        // no one's blow (it fell, or drowned): the fight it was in, if that was just now
-        UUID owed = by instanceof Mob a ? credit(v, a) : null;
-        if (owed == null && g != null && now - g.lastBlow <= FrayConfig.patience()) owed = g.by;
+        Mob a = by instanceof Mob m ? m : foe(v); // no one's blow (it fell, or drowned): whoever it was fighting
+        UUID owed = a == null ? null : credit(v, a);
         if (owed == null || !(level.getPlayerByUUID(owed) instanceof ServerPlayer p) || p.isSpectator() || p.distanceToSqr(v) > FrayConfig.creditRange() * FrayConfig.creditRange()) return;
         HurtByPlayerAccessor last = (HurtByPlayerAccessor) v;
         last.endoverhaul$hurtBy(p);

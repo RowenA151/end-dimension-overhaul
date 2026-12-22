@@ -108,6 +108,8 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
     /** Calm, curled up resting in a nook, giving its anger warning, or fighting back. */
     public static final int STATE_CALM = 0, STATE_CURLED = 1, STATE_WARNING = 2, STATE_ANGRY = 3;
     private static final EntityDataAccessor<Integer> DATA_STATE = SynchedEntityData.defineId(Wyrm.class, EntityDataSerializers.INT);
+    /** The player it hunted when a creature's blow drew it off. */
+    @Nullable private Player before;
     private int angerTicks, aggroTicks, biteCooldown, restTicks;
     @Nullable private net.minecraft.world.entity.LivingEntity angeredBy;
     @Nullable private BlockPos nook;
@@ -170,6 +172,12 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         if (by instanceof Player pl && (pl.isSpectator() || pl.getAbilities().instabuild)) return;
         if (tended && by instanceof Player) return; // a tended Wyrm knows people: a stray swing never turns it on you
         if (by instanceof io.github.rowena151.endoverhaul.skylife.SkyDragon) return; // its breath went astray: no Wyrm turns on a dragon
+        boolean stray = by instanceof net.minecraft.world.entity.Mob && io.github.rowena151.endoverhaul.config.FrayConfig.enabled();
+        // at it with one creature, it isn't drawn off by the next one's blow
+        if (stray && state() == STATE_ANGRY && getTarget() instanceof net.minecraft.world.entity.Mob t && t != by && t.isAlive()
+                && EndOverhaulConfig.wyrmAggroTicks() - aggroTicks < io.github.rowena151.endoverhaul.config.FrayConfig.holdTicks()) return;
+        if (!stray) before = null;
+        else if (state() != STATE_CALM && (state() == STATE_WARNING ? angeredBy : getTarget()) instanceof Player p) before = p;
         angeredBy = by;
         if (state() == STATE_ANGRY) {
             setTarget(by);
@@ -194,7 +202,20 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         setTarget(angeredBy);
     }
 
+    /** Done with a creature that struck it: back to the player it was hunting, if that one is still about. */
+    private void done(@Nullable net.minecraft.world.entity.LivingEntity with) {
+        Player p = before;
+        before = null;
+        if (p == null || with == p || !p.isAlive() || p.isRemoved() || p.level() != level() || p.isSpectator() || p.getAbilities().instabuild || distanceToSqr(p) > 48 * 48) {
+            calmDown();
+            return;
+        }
+        angeredBy = p;
+        turnAngry();
+    }
+
     private void calmDown() {
+        before = null;
         setState(STATE_CALM);
         setTarget(null);
         angeredBy = null;
@@ -924,7 +945,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             case STATE_ANGRY -> {
                 net.minecraft.world.entity.LivingEntity t = getTarget();
                 if (--aggroTicks <= 0 || t == null || !t.isAlive() || t.level() != level() || distanceToSqr(t) > 48 * 48
-                        || (t instanceof Player pl && (pl.isSpectator() || pl.getAbilities().instabuild))) calmDown();
+                        || (t instanceof Player pl && (pl.isSpectator() || pl.getAbilities().instabuild))) done(t);
                 return;
             }
             default -> {}
