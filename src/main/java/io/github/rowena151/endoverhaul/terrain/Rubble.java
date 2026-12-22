@@ -77,6 +77,14 @@ public final class Rubble {
         public double extent;
         Shape shape;
         final double[] scratch = new double[3];
+
+        /** How far this lump's rock reaches from its middle column in the direction (ux, uz), a unit vector, blocks. */
+        public double edge(double ux, double uz) {
+            for (double d = Math.ceil(extent); d > 0; d -= 0.5)
+                for (int k = 0; k < n; k++)
+                    if (span(this, k, mx + (int) Math.round(ux * d), mz + (int) Math.round(uz * d), scratch)) return d;
+            return 0;
+        }
     }
 
     /**

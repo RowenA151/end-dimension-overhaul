@@ -5,7 +5,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /** A Wyrm's shadow (GeckoLib), translucent: smaller and fainter than the Wyrm that cast it. */
-public class WyrmShadowRenderer extends GeoEntityRenderer<WyrmShadow> {
+public class WyrmShadowRenderer extends GeoEntityRenderer<WyrmShadow> implements QuickCubes<WyrmShadow> {
     public WyrmShadowRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("wyrm_shadow", "wyrm_shadow", true));
         shadowRadius = 0.0F; // a shadow casts none
