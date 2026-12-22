@@ -60,7 +60,8 @@ public class CausewayWaymarkFeature extends Feature<NoneFeatureConfiguration> {
         int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
         if (y <= level.getMinBuildHeight() + 1) return Integer.MIN_VALUE;
         BlockPos p = new BlockPos(x, y, z);
-        return level.getBlockState(p).is(Blocks.END_STONE) && level.getBlockState(p.above()).isAir() ? y : Integer.MIN_VALUE;
+        BlockState ground = level.getBlockState(p);
+        return (ground.is(Blocks.END_STONE) || ground.is(io.github.rowena151.endoverhaul.registry.ModGround.SCORCHED_END_STONE.get())) && level.getBlockState(p.above()).isAir() ? y : Integer.MIN_VALUE;
     }
 
     /** The paved span over one stone, level with its middle, and its two snapped ends out over the void. */

@@ -193,6 +193,16 @@ def _(R, v):  # a sheet of water coming down on water
     return mix((body, 0, 0.8), (rumble(R, d, 60, 240, amp), 0, 0.6), (bubbles(R, d * 0.85, 60, 300, 1500), 0.1, 0.7), (unit(rec("gurgle_pour", dur=2.0, pitch=0.8)), 0.4, 0.25))
 
 
+@sound("block.void_tears.pour", -24, 3, "Tears fall")
+def _(R, v):  # a thin, clear stream into a still pool under a stone roof, each drop with a little glass in it
+    d = 3.0
+    amp = ((0, 0), (0.2, 1), (0.75, 1), (1, 0))
+    body = unit(band(noise(R, d), 700, 3200, 1)) * (0.7 + 0.3 * wander(R, n_of(d), 6)) * curve(amp, n_of(d))
+    wet = mix((body, 0, 0.45), (bubbles(R, d * 0.85, 70, 500, 2400), 0.1, 0.9), (unit(rec("gurgle_pour", at=0.15 * v, dur=2.0, pitch=1.15)), 0.35, 0.35),
+              (lowpass(unit(rec("sing_glass", at=0.4 * v, dur=2.2, pitch=(1.0, 0.9, 1.12)[v])), 3000) * curve(amp, len(rec("sing_glass", at=0.4 * v, dur=2.2, pitch=(1.0, 0.9, 1.12)[v]))), 0.3, 0.16))
+    return space(R, wet, 1.4, 0.35, 3200)
+
+
 def closed(x):
     """Fades the last SEAM seconds into the first: the join is as even as the rest."""
     n, s = n_of(BED), n_of(SEAM)

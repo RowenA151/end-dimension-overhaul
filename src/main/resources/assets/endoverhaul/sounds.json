@@ -12496,5 +12496,13 @@
         "attenuation_distance": 11
       }
     ]
+  },
+  "block.void_tears.pour": {
+    "sounds": [
+      "endoverhaul:ambient/deep/void_tears_pour1",
+      "endoverhaul:ambient/deep/void_tears_pour2",
+      "endoverhaul:ambient/deep/void_tears_pour3"
+    ],
+    "subtitle": "subtitles.endoverhaul.block.void_tears.pour"
   }
 }

@@ -52,7 +52,7 @@ public final class DeepSounds {
         Vec3 ear = mc.gameRenderer.getMainCamera().getPosition();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         Vec3 spout = null, fall = null;
-        boolean spoutQuiet = false;
+        boolean spoutQuiet = false, tears = false;
         for (int i = 0; i < EndOverhaulConfig.deepWaterSoundSamples(); i++) {
             m.set(Mth.floor(ear.x) + r.nextInt(2 * reach + 1) - reach, Mth.floor(ear.y) + r.nextInt(2 * reach + 1) - reach, Mth.floor(ear.z) + r.nextInt(2 * reach + 1) - reach);
             BlockState s = level.getBlockState(m);
@@ -64,9 +64,12 @@ public final class DeepSounds {
                     spout = at;
                     spoutQuiet = quiet;
                 }
-            } else if (pourIn == 0 && fall(s) && level.getBiome(m).is(UnderBiomes.WATERS_KEY)) {
+            } else if (pourIn == 0 && fall(s) && (!s.getFluidState().is(net.minecraft.tags.FluidTags.WATER) || level.getBiome(m).is(UnderBiomes.WATERS_KEY))) {
                 Vec3 at = nearest(level, m, ear);
-                if (closer(at, fall, ear, reach)) fall = at;
+                if (closer(at, fall, ear, reach)) {
+                    fall = at;
+                    tears = !s.getFluidState().is(net.minecraft.tags.FluidTags.WATER);
+                }
             }
         }
         float carry = Math.max(1.0F, (float) reach / USUAL_REACH); // over 1 a volume only carries further
@@ -76,7 +79,7 @@ public final class DeepSounds {
         }
         if (fall != null) {
             pourIn = 46 + r.nextInt(6);
-            play(ModSounds.HANGING_WATERS_POUR.get(), fall, carry, 1.0F, r);
+            play((tears ? ModSounds.VOID_TEARS_POUR : ModSounds.HANGING_WATERS_POUR).get(), fall, carry, 1.0F, r);
         }
     }
 
@@ -85,8 +88,10 @@ public final class DeepSounds {
         return d < (double) reach * reach && (best == null || d < best.distanceToSqr(ear));
     }
 
+    /** Falling water, or tears falling down a Weeping Grotto or over the lips of its pools. */
     private static boolean fall(BlockState s) {
-        return s.getBlock() instanceof LiquidBlock && s.getFluidState().is(net.minecraft.tags.FluidTags.WATER) && s.getFluidState().getValue(FlowingFluid.FALLING);
+        return s.getBlock() instanceof LiquidBlock && s.getFluidState().hasProperty(FlowingFluid.FALLING) && (s.getFluidState().is(net.minecraft.tags.FluidTags.WATER)
+                || io.github.rowena151.endoverhaul.entity.VoidDrifter.isTears(s.getFluidState())) && s.getFluidState().getValue(FlowingFluid.FALLING);
     }
 
     /** The middle of the block of {@code at}'s column nearest the ear. */
