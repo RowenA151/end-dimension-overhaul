@@ -67,6 +67,47 @@ public final class FenReworkGameTests {
         });
     }
 
+    /** A wide pool (2026-12-22): dug in flat ground it holds its tears when disturbed, dries whole and fills whole. */
+    @GameTest(template = "empty27", timeoutTicks = 120)
+    public static void aWidePoolHoldsItsTearsAndDriesAndFillsWhole(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos base = floor(h, 9, 8);
+        int[] ground = new int[256], solid = new int[256];
+        java.util.Arrays.fill(ground, base.getY() - 1);
+        java.util.Arrays.fill(solid, 24);
+        int x0 = base.getX() - 8, z0 = base.getZ() - 8;
+        for (BlockPos q : BlockPos.betweenClosed(new BlockPos(x0, base.getY() - 6, z0), new BlockPos(x0 + 15, base.getY() - 1, z0 + 15)))
+            level.setBlock(q, Blocks.END_STONE.defaultBlockState(), 2);
+        var settings = new io.github.rowena151.endoverhaul.terrain.FenPool.Settings(6, 6, 3, 1, 14, 1);
+        var shape = io.github.rowena151.endoverhaul.terrain.FenPool.shape(settings, ground, solid, 8, 8, -1, new java.util.Random(4)::nextDouble);
+        h.assertTrue(shape != null && shape.cells() >= 60, "no wide pool on flat ground: " + (shape == null ? 0 : shape.cells()));
+        io.github.rowena151.endoverhaul.fen.FenFeature.fill(level, x0, z0, shape, true);
+        BlockPos start = null;
+        for (int k = 0; k < 256; k++) {
+            if (shape.depth()[k] == 0) continue;
+            BlockPos top = new BlockPos(x0 + k / 16, shape.level(), z0 + k % 16);
+            if (start == null) start = top.below(shape.depth()[k]);
+            level.updateNeighborsAt(top, Blocks.STONE);
+            level.scheduleTick(top, ModFluids.VOID_TEARS.get(), 1);
+        }
+        BlockPos silt = start;
+        h.runAfterDelay(60, () -> {
+            for (boolean dry : new boolean[] {false, true, false}) {
+                if (dry || level.getBlockState(silt).getValue(io.github.rowena151.endoverhaul.fen.FenSiltBlock.DRY)) {
+                    int n = io.github.rowena151.endoverhaul.fen.FenSiltBlock.settle(level, silt, dry).size();
+                    h.assertTrue(n == shape.cells(), n + " of the pool's " + shape.cells() + " columns turned");
+                }
+                for (int k = 0; k < 256; k++)
+                    for (int y = shape.level() - 4; y <= shape.level() + 1; y++) {
+                        BlockPos q = new BlockPos(x0 + k / 16, y, z0 + k % 16);
+                        boolean want = !dry && y <= shape.level() && y > shape.level() - shape.depth()[k];
+                        h.assertTrue(want == !level.getFluidState(q).isEmpty(), (want ? "no tears" : "tears") + " at " + q + (dry ? " in a dry pool" : ""));
+                    }
+            }
+            h.succeed();
+        });
+    }
+
     /** A pool of tears swims like water (Rowen 2026-12-22): sprinting under the surface is swimming, and a deep pool doesn't push you out. */
     @GameTest(template = "empty27", timeoutTicks = 40)
     public static void aDeepPoolOfTearsIsForSwimming(GameTestHelper h) {
