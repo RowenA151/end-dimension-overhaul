@@ -70,7 +70,8 @@ public class RiftGateBlock extends BaseEntityBlock {
     @Override
     protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         if (!player.hasCorrectToolForDrops(state)) return 0.0F;
-        // One its link still holds can be broken too, slowly; it is lost, not taken (RiftNetwork#mine refuses it).
+        // One its link still holds can be broken too, slowly, but not taken (RiftNetwork#mine refuses it): it drops
+        // nothing, and only the other half, once freed, can call it back.
         float held = state.getValue(CHAINED) || state.getValue(BOUND) ? io.github.rowena151.endoverhaul.registry.Sturdy.HELD_GATE_SPEED : 1.0F;
         return super.getDestroyProgress(state, player, level, pos) * held;
     }
