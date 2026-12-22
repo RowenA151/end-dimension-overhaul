@@ -1646,6 +1646,132 @@ def _(R, v):  # the code raises its pitch with every spine nub that lights
     return mix((pith(R, 440, 0.2), 0, 0.8), (unit(tone(0.45, [(0, 660), (1, 690)], [(0, 0), (0.08, 1), (1, 0)], ((1, 1), (2, 0.3)), beat=4)), 0.01, 0.8))
 
 
+# ---------------------------------------------------------------- Blows: a wind-up you can hear coming, then the strike
+# (combat/SwingGoal). A strike sound starts 0.15 s before the blow lands, so its weight falls there.
+
+@sound("seam_crawler.rear", -23, 3, "Seam Crawler rears")
+def _(R, v):  # 0.4 s: the forelegs come up scraping, fangs spread
+    breath = rec("raptor_growl", [0.3, 1.2, 2.1][v], 0.6, 1.7, fade=(0.08, 0.1))
+    return mix((unit(rasp(R, 0.4, [(0, 26), (1, 80)], [(0, 1500), (1, 2700)], STONE, 0.01, [(0, 0.3), (0.9, 1), (1, 0.2)])), 0, 0.8), (breath, 0.02, 0.45))
+
+
+@sound("seam_crawler.bite", -18, 3, "Seam Crawler bites")
+def _(R, v):
+    p = [1, 0.9, 1.12][v]
+    snap = rec("celery", [0.05, 0.12, 0.2][v], 0.22, 0.75 * p)
+    return mix((rec("swish_b", 0.02, 0.3, 1.3 * p), 0, 0.5), (snap, 0.13, 1), (unit(tick(R, 1500 * p, 0.05, STONE, 0.8)), 0.14, 0.8))
+
+
+@sound("chime_crawler.rear", -25, 3, "Chime Crawler rears")
+def _(R, v):
+    f = [1500, 1700, 1350][v]
+    return mix((unit(rasp(R, 0.4, [(0, 22), (1, 70)], [(0, f), (1, f * 1.5)], GLASS, 0.03, [(0, 0.2), (0.9, 1), (1, 0)], loose=0.2)), 0, 0.8),
+               (rec("tiny_chimes_a", 0.3 + 0.3 * v, 0.5, 1.4, fade=(0.1, 0.2)), 0, 0.4))
+
+
+@sound("chime_crawler.bite", -19, 3, "Chime Crawler bites")
+def _(R, v):
+    p = [1, 0.92, 1.1][v]
+    return mix((rec("swish_b", 0.02, 0.3, 1.4 * p), 0, 0.45), (rec("celery", 0.05 + 0.07 * v, 0.2, 0.95 * p), 0.13, 0.8),
+               (unit(modal(R, 0.35, 1900 * p * GLASS, [0.25, 0.2, 0.12, 0.08, 0.05], [1, .7, .5, .3, .2], 0.0005)), 0.14, 0.6))
+
+
+@sound("chainbound_crawler.rear", -21, 3, "Chainbound Crawler rears")
+def _(R, v):
+    return mix((rec("chain_up", 0.02, 0.5, [0.95, 0.85, 1.05][v], fade=(0.02, 0.15)), 0, 0.7), (rec("slow_growl", 0.1 + 0.3 * v, 0.55, 1.05, fade=(0.08, 0.12)), 0.02, 0.6))
+
+
+@sound("chainbound_crawler.bite", -17, 3, "Chainbound Crawler bites")
+def _(R, v):
+    p = [1, 0.92, 1.08][v]
+    return mix((rec("swish_a", 0.25, 0.3, 0.9 * p), 0, 0.5), (rec("celery", 0.05 + 0.07 * v, 0.25, 0.55 * p), 0.13, 1), (rec("chain_drop", 0.0, 0.4, 1.15 * p), 0.14, 0.6))
+
+
+@sound("shellless_shulker.windup", -22, 3, "Shellless Shulker gapes")
+def _(R, v):  # 0.5 s: the wet lid peels open, a rising whine under it
+    whine = rec("pig_moan", 0.05, 0.6, [(0, 1.15), (1, [1.75, 1.6, 1.9][v])], fade=(0.08, 0.08))
+    return mix((rec("lips_a", 0.05 + 0.15 * v, 0.4, 0.75), 0, 0.9), (whine, 0.02, 0.5), (gel(R, 0.3, 160, 5, 1.4), 0.05, 0.4))
+
+
+@sound("shellless_shulker.bite", -18, 3, "Shellless Shulker bites")
+def _(R, v):
+    p = [1, 0.9, 1.1][v]
+    return mix((rec("squelch", 0.05, 0.25, 1.3 * p), 0, 0.4), (rec("lips_c", 0.0, 0.25, 0.7 * p), 0.12, 1), (unit(thump(R, 120 * p, 0.09)), 0.14, 0.6))
+
+
+@sound("shellless_shulker.leap", -20, 3, "Shellless Shulker leaps")
+def _(R, v):
+    p = [1, 0.92, 1.08][v]
+    return mix((rec("cork", 0.53, 0.3, 0.6 * p), 0, 0.6), (rec("wet_shake_a", 0.05, 0.4, 1.1 * p), 0, 0.6), (rec("pig_squeal_a", 0.7, 0.35, 1.35 * p), 0.03, 0.4))
+
+
+@sound("shellless_shulker.splat", -18, 3, "Shellless Shulker splats")
+def _(R, v):
+    p = [1, 0.9, 1.08][v]
+    return mix((rec("squelch", 0.05, 0.6, 0.75 * p), 0, 1), (unit(thump(R, 85 * p, 0.14)), 0, 0.7), (rec("pig_grunt", 0.1, 0.35, 1.3 * p), 0.08, 0.35))
+
+
+@sound("shellward.rear", -20, 3, "Shellward rocks back")
+def _(R, v):  # 0.55 s: stone drags on stone as the box tips
+    return mix((rec("rock_scrape", [0.1, 0.5, 0.9][v], 0.55, 0.85, fade=(0.03, 0.08)), 0, 1), (rec("creak_a", 0.4 + 0.9 * v, 0.5, 0.7, fade=(0.05, 0.1)), 0.02, 0.4))
+
+
+@sound("shellward.lunge", -22, 3, "Shellward lunges")
+def _(R, v):
+    return mix((rec("rock_scrape", [0.3, 0.7, 1.1][v], 0.25, 1.2, fade=(0.02, 0.08)), 0, 0.8), (rec("swoosh", 0.55, 0.35, 0.8, fade=(0.04, 0.1)), 0, 0.7), (rec("chain_drop", 0, 0.3, 1.1), 0.1, 0.4))
+
+
+@sound("peeled.windup", -21, 3, "Peeled draws its arm back")
+def _(R, v):  # 0.5 s: a breath dragged in, skin tearing over the shoulder
+    gasp = rec("dying_breath", [0.4, 1.6, 2.8][v], 0.55, 1.15, back=True, fade=(0.12, 0.03))
+    return space(R, mix((gasp, 0, 1), (rec("cloth_rip", 0.6 + 0.9 * v, 0.4, 0.7, fade=(0.05, 0.1)), 0.05, 0.5)), 0.3, 0.12, 2800)
+
+
+@sound("peeled.swipe", -18, 4, "Peeled swipes")
+def _(R, v):
+    p = [1, 0.9, 1.1, 0.95][v]
+    grunt = rec("male_death", [0.02, 0.85, 1.2, 0.02][v], 0.3, 0.7 * p)
+    return mix((rec("swish_a", 0.2, 0.45, 0.75 * p), 0, 1), (rec("cloth_rip", 1.4 + 0.5 * v, 0.25, 1.1 * p), 0.03, 0.4), (grunt, 0.05, 0.45))
+
+
+@sound("peeled.stretch", -18, 3, "Peeled's arm stretches")
+def _(R, v):  # 0.85 s: sinew pulled long, creaking higher
+    p = [1, 0.92, 1.06][v]
+    sinew = rec("creak_b", [0.2, 0.9, 1.6][v], 0.9, [(0, 0.7 * p), (1, 1.4 * p)], fade=(0.08, 0.05))
+    skin = rec("card_rip", [0.5, 1.8, 3.0][v], 0.8, [(0, 0.6), (1, 1.1)], fade=(0.1, 0.05))
+    under = rec("slow_voice", 0.3 + 0.5 * v, 0.9, [(0, 0.8), (1, 1.4)], back=True, fade=(0.2, 0.05))
+    return space(R, mix((sinew, 0, 0.9), (skin, 0.02, 0.6), (under, 0, 0.5)), 0.4, 0.15, 2600)
+
+
+@sound("peeled.whip", -16, 3, "Peeled's arm whips out")
+def _(R, v):
+    p = [1, 0.93, 1.07][v]
+    crack = ad(highpass(noise(R, 0.1), 1800), 0.0005, 0.05)
+    return space(R, mix((rec("swish_c", 0.02, 0.35, 0.7 * p), 0, 1), (unit(crack), 0.15, 0.7), (rec("cloth_rip", 2.2 + v, 0.2, 1.3), 0.13, 0.7), (rec("mouth_death", 0.3, 0.35, 0.8 * p), 0.05, 0.4)), 0.4, 0.15, 3000)
+
+
+@sound("aberrant.windup", -20, 3, "Aberrant Enderman draws back")
+def _(R, v):
+    p = [1, 0.92, 1.06][v]
+    one = rec("angry_growl", [0.1, 0.4, 0.7][v], 0.5, [(0, 0.6 * p), (1, 0.85 * p)], back=True, fade=(0.1, 0.04))
+    two_ = rec("murmur_b", 0.2 + 0.4 * v, 0.55, [(0, 0.7), (1, 0.95)], back=True, fade=(0.1, 0.04))
+    return space(R, mix((one, 0, 1), (two_, 0.02, 0.6)), 0.5, 0.2, 2200)
+
+
+@sound("aberrant.claw", -17, 4, "Aberrant Enderman claws")
+def _(R, v):
+    p = [1, 0.9, 1.1, 0.95][v]
+    return space(R, mix((rec("swish_c", 0.02, 0.35, 0.8 * p), 0, 1), (rec("swish_b", 0.02, 0.3, 0.75 * p), 0.03, 0.6), (rec("angry_growl", 0.1 + 0.25 * v, 0.3, 0.9 * p), 0.03, 0.5)), 0.4, 0.18, 2600)
+
+
+@sound("the_first.strike", -17, 3, "The First strikes")
+def _(R, v):  # its blow falls half a second in: the arm goes up on a breath, then down
+    p = [1, 0.93, 1.07][v]
+    up = rec("whispers", 0.4 + 1.2 * v, 0.55, 0.8, back=True, fade=(0.15, 0.03))
+    return space(R, mix((up, 0, 0.5), (rec("swoosh", 0.55, 0.5, 0.75 * p, fade=(0.1, 0.15)), 0.28, 0.9), (unit(thump(R, 70 * p, 0.2)), 0.5, 0.8)), 0.6, 0.2, 2400)
+
+
+
 # ----------------------------------------------------------------
 
 def render(job):
