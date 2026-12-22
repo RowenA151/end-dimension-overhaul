@@ -157,6 +157,7 @@ final class PlayTour {
         sink.add("play-" + scene + "-place", kit, 160, () -> {
             cut();
             core = null;
+            unreached = drawTicks = 0;
             lastTrial = "";
             place.run();
         });
@@ -571,12 +572,15 @@ final class PlayTour {
             if (e instanceof Mob m && m.isAlive() && (m instanceof Enemy || m.isAggressive()) && !(m instanceof net.minecraft.world.entity.monster.EnderMan && !m.isAggressive())
                     && m.distanceTo(me) < 24 && Math.abs(m.getY() - me.getY()) < 6 && (foe == null || m.distanceTo(me) < foe.distanceTo(me))) foe = m;
         if (foe != null) {
-            // it can't be walked to (up a ledge, over a drop): the bow, until it moves
+            // it can't be walked to (up a ledge, over a drop): three arrows, then it tries to walk again
+            if (unreached > 115) unreached = 0;
             unreached = foe.distanceTo(me) > 3.5 && me.position().distanceToSqr(me.xo, me.yo, me.zo) < 0.001 ? unreached + 1 : Math.max(0, unreached - 4);
             if (unreached > 40) shootAt(mc, me, foe.getBoundingBox().getCenter());
             else swing(mc, me, foe);
             return;
         }
+        mc.options.keyUse.setDown(false);
+        drawTicks = 0;
         if (home != null && me.position().distanceTo(home) > 9) heading = yawTo(me, home);
         else if (headingTicks-- <= 0) turn(me, me.getRandom().nextFloat() * 120 - 60, 60);
         walk(mc, me, heading);
