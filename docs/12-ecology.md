@@ -16,7 +16,25 @@ Creatures are aware of each other (2026-12-22, `alive/`, config `mobLife`). Whic
 - **Hunting.** A Seam Crawler with no player about stalks Scutters and Shardmoles (entity tag `crawler_prey`), then is fed for five minutes.
 - **Light.** Chorus Moths come to a light held in the hand and circle it.
 
-A creature's mood reaches clients as its pose (sitting: asleep, sniffing: alert), and the life layer shows it: eyes shut, head down and slow breath, or head up and quick.
+- **On the tears.** Void Drifters swim as a pod the way the one they go by is going, a ridden one before all. When one leaps clear of the tears the rest follow it up, and under a passing Lith they do it often. Hurt one and the pod makes off. Tear Frogs answer each other's croaks; they hush, and the wild ones dive in, when somebody walks up without sneaking.
+- **In the air.** Every Onlooker in range turns to a noise, and looks a long while at the place where a great creature died (entity tag `watched_over`). Void Motes are flung about by a runner, and hang over sleepers.
+
+Different kinds that meet do something together (Rowen 2026-12-22; `alive/Encounters`, one row a pair). **The rarer the meeting, the more unusual what comes of it, and the likelier it is to happen**, so whoever comes on such a pair sees it. Nobody is hurt and nothing is gained.
+
+| Meeting | What happens | How rare |
+|---|---|---|
+| Scutter, Breath Grazer | the Scutter keeps under it as it goes | neighbours |
+| Chorus Moth, Breath Grazer or a brewing End Brewer | the moth circles it | neighbours |
+| Chorus Crawler, resting Chorus Moth | it steals up a step at a time; the moth is always gone in time | neighbours |
+| Vaulter, Breath Grazer | it squares up and leaps clean over | seldom |
+| young Vaulter, small Tear Cube | it crouches and pounces, the cube hops out from under it | seldom |
+| Peeled, Enderman | they stand face to face and look | hardly ever |
+| Custodian, Peeled | what it was and what it became, face to face | hardly ever |
+| Shellless Shulker, shulker | it presses up against the shell and stays | hardly ever |
+
+A creature's mood reaches clients as its pose (sitting: asleep, sniffing: alert), and the life layer shows it: eyes shut and slow breath, or head up and quick. The models' own mood clips (`doze`, `wake`, `perk`, `look_up`, `cower`, `greet`, `play`; `Anims.moods`) do the rest.
+
+While no Scutter, Chorus Moth or Shardmole is near a player, a group is four times likelier to turn up (`mobLife.firstComerBoost`), so new ground is not left to the Endermen for long.
 
 Full entries with plates, behaviours, interaction tables and drops are in the [Bestiary of the End](../bestiary/README.md). The roster and its build status:
 

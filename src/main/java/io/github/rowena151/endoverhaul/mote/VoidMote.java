@@ -196,6 +196,25 @@ public class VoidMote extends AmbientCreature implements io.github.rowena151.end
     /** Ticks before it can shy from someone again. */
     private int startleCooldown;
 
+    /** Ticks before it can be flung again. */
+    private int flung;
+
+    /** Flung away from {@code from}, a couple of blocks through open air; it drifts back home after. */
+    public void scatter(Vec3 from) {
+        Vec3 off = position().subtract(from);
+        if (flung > 0 || fading || off.lengthSqr() < 1.0E-4) return;
+        flung = 40;
+        Vec3 way = null;
+        for (int tries = 0; way == null && tries < 5; tries++) {
+            way = off.normalize().add(random.nextGaussian() * 0.3, random.nextGaussian() * 0.3 + 0.2, random.nextGaussian() * 0.3).normalize();
+            for (int i = 1; way != null && i <= 3; i++) if (!openAt(level(), BlockPos.containing(position().add(way.scale(i))))) way = null; // it has no physics: never into a wall
+        }
+        if (way == null) return;
+        setDeltaMovement(way.scale(0.22 + random.nextDouble() * 0.06));
+        triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "startle");
+        startleCooldown = 100;
+    }
+
     @Override
     public void aiStep() {
         super.aiStep();
@@ -206,6 +225,12 @@ public class VoidMote extends AmbientCreature implements io.github.rowena151.end
             // its facing); the travelling lean is for being carried faster than it drifts.
             moving = moving ? sp > 0.042 : sp > 0.052;
             return;
+        }
+        if (flung > 0) flung--;
+        else if (tickCount % 4 == 0 && io.github.rowena151.endoverhaul.config.MobLifeConfig.enabled()) {
+            Player runner = level().getNearestPlayer(getX(), getY(), getZ(), io.github.rowena151.endoverhaul.config.MobLifeConfig.moteScatterRange(),
+                    p -> p instanceof Player q && !q.isSpectator() && q.isSprinting());
+            if (runner != null) scatter(runner.position().add(0, 1, 0));
         }
         // Shies from someone who comes right up to it (now and then, not at every step they take).
         if (startleCooldown > 0) startleCooldown--;
@@ -254,6 +279,11 @@ public class VoidMote extends AmbientCreature implements io.github.rowena151.end
             double r = perch != null || lure != null ? EndOverhaulConfig.rodMotePerchRoam() : EndOverhaulConfig.moteRoam();
             Vec3 next = Vec3.atCenterOf(home).add((random.nextDouble() * 2 - 1) * r, (random.nextDouble() * 2 - 1) * r * 0.4, (random.nextDouble() * 2 - 1) * r);
             // Motes avoid the End caves (never a lit path down): a mote whose home is out in the open never wanders under an island.
+            // It may hang over a sleeper for a while instead.
+            if (perch == null && lure == null && random.nextDouble() < io.github.rowena151.endoverhaul.config.MobLifeConfig.moteSleeperChance()) {
+                var asleep = level().getEntitiesOfClass(net.minecraft.world.entity.PathfinderMob.class, getBoundingBox().inflate(8, 5, 8), m -> m.getPose() == io.github.rowena151.endoverhaul.alive.Mind.DOZING);
+                if (!asleep.isEmpty()) next = asleep.get(random.nextInt(asleep.size())).position().add(random.nextDouble() * 1.6 - 0.8, 1.1 + random.nextDouble() * 0.7, random.nextDouble() * 1.6 - 0.8);
+            }
             BlockPos at = BlockPos.containing(next);
             boolean cave = !inCave(level(), home) && inCave(level(), at);
             if (openAt(level(), at) && !cave) target = next;
