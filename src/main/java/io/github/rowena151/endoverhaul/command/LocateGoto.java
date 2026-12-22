@@ -65,7 +65,7 @@ public final class LocateGoto {
                         .executes(c -> biome(c, d))))))
                 .then(Commands.literal("pos").then(whole("x").then(whole("y").then(whole("z").executes(c -> pos(c, d))))))
                 .then(Commands.literal("air").then(whole("x").then(whole("y").then(whole("z").executes(c -> air(c, d))))))
-                .then(whole("x").then(whole("z").executes(c -> column(c, d, x(c), z(c), ""))
+                .then(whole("x").then(whole("z").executes(c -> column(c.getSource(), d, x(c), z(c), ""))
                         .then(Commands.argument("structure", ResourceLocationArgument.id()).executes(c -> structure(c, d)))));
     }
 
@@ -110,7 +110,7 @@ public final class LocateGoto {
 
     /** Plans spots on a worker, then generates and looks at one a tick until one is good. */
     private static final class Land extends LocateJobs.Job {
-        private final ServerPlayer player;
+        private final java.util.UUID who;
         private final Dim d;
         private final ServerLevel level;
         @Nullable private final Holder<Biome> biome;
@@ -122,7 +122,7 @@ public final class LocateGoto {
 
         Land(CommandSourceStack src, ServerPlayer player, Dim d, ServerLevel level, @Nullable Holder<Biome> biome, String name, int x, int z) {
             super(src, "a good spot in " + name);
-            this.player = player;
+            this.who = player.getUUID();
             this.d = d;
             this.level = level;
             this.biome = biome;
@@ -160,6 +160,12 @@ public final class LocateGoto {
                         + (partial ? " (the search ran out of time)" : "") + "; not teleporting"));
                 return;
             }
+            // dying or leaving the End meanwhile makes a new player of the same one
+            ServerPlayer player = level.getServer().getPlayerList().getPlayer(who);
+            if (player == null || !player.isAlive()) {
+                source.sendFailure(Component.literal("Not teleporting: you died meanwhile"));
+                return;
+            }
             boolean drop = visit.ground() != null && Landing.byADrop(level, to);
             arrive(player, level, to, null, drop);
             said(source, d, to, " (" + name + ")", visit.outside() ? ". There is no safe ground in it: this is the nearest beside it, above or below"
@@ -178,31 +184,47 @@ public final class LocateGoto {
         var structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOptional(id).orElseThrow(() -> Locate.BAD_ID.create(id));
         ChunkAccess chunk = level.getChunk(x >> 4, z >> 4, ChunkStatus.STRUCTURE_STARTS);
         StructureStart start = level.structureManager().getStartForStructure(SectionPos.bottomOf(chunk), structure, chunk);
-        if (start == null || !start.isValid()) return column(c, d, x, z, what);
-        BoundingBox box = start.getBoundingBox();
+        if (start == null || !start.isValid()) return column(c.getSource(), d, x, z, what);
         Landing.Stand stand = by(level, start);
+        BoundingBox box = box(start);
         if (stand != null) {
             arrive(player, level, stand.feet(), Vec3.atCenterOf(box.getCenter()), false);
             said(c.getSource(), d, stand.feet(), what, "");
             return 1;
         }
         BlockPos mid = box.getCenter();
+        BlockPos water = new BlockPos(mid.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING, mid.getX(), mid.getZ()) - 1, mid.getZ());
+        if (water.getY() > box.maxY() && Landing.surface(level, water) != null) {
+            arrive(player, level, water, null, false);
+            said(c.getSource(), d, water, what, ". It is under water, below you");
+            return 1;
+        }
         BlockPos to = new BlockPos(mid.getX(), Math.min(level.getMaxBuildHeight() - 2, box.maxY() + 2), mid.getZ());
-        Optional<BlockPos> ground = LocateStructures.findRoomNear(level, to.getX(), to.getY(), to.getZ(), LocateConfig.standReach());
+        Optional<BlockPos> ground = LocateStructures.findRoomNear(level, to.getX(), to.getY(), to.getZ(), LocateConfig.standReach())
+                .or(() -> ground(level, mid.getX(), mid.getZ()));
         arrive(player, level, ground.orElse(to), null, ground.isEmpty());
         said(c.getSource(), d, ground.orElse(to), what, ground.isEmpty() ? FLOATING : "");
         return 1;
     }
 
+    /** The structure's box as its pieces stand now (the start's own is kept from before they were built). */
+    public static BoundingBox box(StructureStart start) {
+        return BoundingBox.encapsulatingBoxes(start.getPieces().stream().map(StructurePiece::getBoundingBox)::iterator).orElseGet(start::getBoundingBox);
+    }
+
     /** Where to stand for a structure: on the ground beside its first piece, else on a floor of its own; null when neither is found. */
     @Nullable
     public static Landing.Stand by(ServerLevel level, StructureStart start) {
-        BoundingBox box = start.getBoundingBox();
         List<StructurePiece> pieces = start.getPieces();
-        BoundingBox first = pieces.getFirst().getBoundingBox();
+        // Some pieces (igloos, shipwrecks, buried treasure) only learn their height as their chunk is made.
+        Landing.load(level, pieces.getFirst().getBoundingBox().getCenter(), 8);
+        BoundingBox box = box(start), first = pieces.getFirst().getBoundingBox();
         BlockPos mid = first.getCenter();
-        level.getChunk(mid.getX() >> 4, mid.getZ() >> 4);
-        boolean buried = SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, mid.getX(), mid.getZ()) > box.maxY() + 2;
+        int top = SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, mid.getX(), mid.getZ());
+        boolean buried = top > box.maxY() + 2;
+        // An igloo's first piece is its cellar: what stands in the open is the highest one.
+        if (!buried && first.maxY() < top - 2)
+            first = pieces.stream().map(StructurePiece::getBoundingBox).max(java.util.Comparator.comparingInt(BoundingBox::maxY)).orElse(first);
         Landing.Stand beside = buried ? null : beside(level, first, pieces);
         if (beside != null && beside.quality() >= FAIR) return beside;
         Landing.Stand inside = inside(level, pieces);
@@ -214,6 +236,7 @@ public final class LocateGoto {
     private static Landing.Stand beside(ServerLevel level, BoundingBox first, List<StructurePiece> pieces) {
         Landing.Stand best = null;
         for (int out : BESIDE) {
+            if (out > LocateConfig.landingBeside()) break;
             BoundingBox ring = first.inflatedBy(out);
             for (int x = ring.minX(); x <= ring.maxX(); x += 2)
                 for (int z = ring.minZ(); z <= ring.maxZ(); z += x == ring.minX() || x + 2 > ring.maxX() ? 2 : Math.max(2, ring.maxZ() - ring.minZ())) {
@@ -261,7 +284,7 @@ public final class LocateGoto {
         ServerLevel level = Locate.level(c.getSource(), d);
         ServerPlayer player = c.getSource().getPlayerOrException();
         var room = LocateStructures.findRoomNear(level, x(c), IntegerArgumentType.getInteger(c, "y"), z(c), LocateConfig.standReach());
-        if (room.isEmpty()) return column(c, d, x(c), z(c), "");
+        if (room.isEmpty()) return column(c.getSource(), d, x(c), z(c), "");
         arrive(player, level, room.get(), null, false);
         said(c.getSource(), d, room.get(), "", "");
         return 1;
@@ -276,8 +299,7 @@ public final class LocateGoto {
     }
 
     /** The ground at (x, z); in the End with none near, the nearest there is, looked for as a biome's is. */
-    private static int column(CommandContext<CommandSourceStack> c, Dim d, int x, int z, String what) throws CommandSyntaxException {
-        CommandSourceStack src = c.getSource();
+    static int column(CommandSourceStack src, Dim d, int x, int z, String what) throws CommandSyntaxException {
         ServerLevel level = Locate.level(src, d);
         ServerPlayer player = src.getPlayerOrException();
         var ground = ground(level, x, z);
@@ -294,7 +316,7 @@ public final class LocateGoto {
     /** Level ground at or near (x, z), below the sky layer. */
     static Optional<BlockPos> ground(ServerLevel level, int x, int z) {
         return LocateStructures.findGround(level, x, z, LocateConfig.groundRadius()).map(g -> {
-            Landing.Stand s = Landing.settle(level, g, Landing.SETTLE, 2, null);
+            Landing.Stand s = Landing.settle(level, g, LocateConfig.landingSettle(), 2, null);
             return s == null ? g : s.feet();
         });
     }

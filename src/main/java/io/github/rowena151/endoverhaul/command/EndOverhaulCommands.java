@@ -227,13 +227,7 @@ public final class EndOverhaulCommands {
         if (level == null) throw UNKNOWN_DIM.create();
         double f = EndOverhaulConfig.scale().factor(DimensionScale.OVERWORLD, dim.location().toString()).orElseThrow(UNKNOWN_DIM::create);
         int tx = (int) Math.floor(x * f), tz = (int) Math.floor(z * f);
-        var player = src.getPlayerOrException();
-        var ground = LocateGoto.ground(level, tx, tz);
-        LocateGoto.arrive(player, level, ground.orElse(new net.minecraft.core.BlockPos(tx, LocateGoto.floatY(level), tz)), null, ground.isEmpty());
-        var at = player.blockPosition();
-        src.sendSuccess(() -> Component.literal(String.format("Teleported to %s %d %d %d", dim.location(), at.getX(), at.getY(), at.getZ())
-                + (ground.isEmpty() ? LocateGoto.FLOATING : "")), true);
-        return 1;
+        return LocateGoto.column(src, LocateStructures.Dim.of(dim), tx, tz, "");
     }
 
     private static int setState(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {

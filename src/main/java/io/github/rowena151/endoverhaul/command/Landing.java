@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.block.RiftGateBlock;
 import io.github.rowena151.endoverhaul.block.VoidWellBlock;
 import io.github.rowena151.endoverhaul.config.LocateConfig;
 import io.github.rowena151.endoverhaul.config.SkyConfig;
+import io.github.rowena151.endoverhaul.fluid.VoidTearsBlock;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.patchbiome.SporePuffBlock;
 import io.github.rowena151.endoverhaul.skylayer.SkySolid;
@@ -51,8 +52,6 @@ public final class Landing {
     private static final int[][] WAYS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
     /** Heights between the biome samples that say whether a column holds the biome at all. */
     private static final int BAND = 8;
-    /** A fall this deep beside you is a drop. */
-    private static final int DROP = 12;
     /** Blocks between a spot and the neighbours that say whether it stands on land or on a spike. */
     private static final int NEIGHBOUR = 6;
     /** Blocks between columns when only narrow ledges are left to find. */
@@ -139,13 +138,13 @@ public final class Landing {
                         chunks.add(net.minecraft.world.level.ChunkPos.asLong(f.feet()));
                 }
                 if (chunks.size() >= tries) break;
-                if (dry.isEmpty() && !wet.isEmpty() && r >= step * 32) break; // a place that is all water
+                if (dry.isEmpty() && !wet.isEmpty() && r >= step * 16) break; // a place that is all water
             }
         }
 
         private List<Spot> rank(List<Spot> in) {
             List<Spot> first = in.stream().parallel().map(s -> new Spot(s.feet(), s.wet(),
-                    2 * inside(s.feet()) - (biome == null ? 4.0 : 1.0) * Math.hypot(s.feet().getX() - x, s.feet().getZ() - z) / radius))
+                    2 * inside(s.feet()) - (biome == null || anywhere ? 4.0 : 1.0) * Math.hypot(s.feet().getX() - x, s.feet().getZ() - z) / radius))
                     .sorted(Comparator.comparingDouble(Spot::score).reversed()).limit(SHORTLIST).toList();
             List<Spot> all = new ArrayList<>(first.stream().parallel().map(s -> new Spot(s.feet(), s.wet(), s.score() + land(s))).toList());
             all.sort(Comparator.comparingDouble(Spot::score).reversed());
@@ -201,7 +200,7 @@ public final class Landing {
                         if (y < noiseMax) low = true;
                         else high = true;
                     }
-            if (high && sky != null) {
+            if (high && sky != null && !anywhere) {
                 int top;
                 synchronized (sky) {
                     top = sky.top(bx, bz);
@@ -215,7 +214,7 @@ public final class Landing {
                 if (floor.isAir() || !c.getBlock(y).isAir() || !c.getBlock(y + 1).isAir()) continue;
                 if (floor.getFluidState().isEmpty()) {
                     if (in(bx, y, bz)) return new Spot(new BlockPos(bx, y, bz), false, 0);
-                } else if (in(bx, y - 1, bz)) return new Spot(new BlockPos(bx, y - 1, bz), true, 0); // never a cave under a sea
+                } else if (!harmful(floor) && in(bx, y - 1, bz)) return new Spot(new BlockPos(bx, y - 1, bz), true, 0); // never a cave under a sea
             }
             return null;
         }
@@ -223,8 +222,8 @@ public final class Landing {
 
     /** A place at least this good is taken without looking at the next ({@link Stand#quality}); each spot looked at in vain lowers it by {@code SETTLED}. */
     static final double GOOD = 0.7, SETTLED = 0.1;
-    /** Blocks to each side, and up and down, that a planned spot may be off by: what grows and is built there isn't in the plan. */
-    static final int SETTLE = 6, SETTLE_UP = 12;
+    /** Blocks up and down that a planned spot may be off by: what grows and is built there isn't in the plan. */
+    static final int SETTLE_UP = 12;
 
     /** Goes through a finished plan's spots against the real world, one a {@link #step}, until one is good. Server thread. */
     public static final class Visit {
@@ -245,10 +244,12 @@ public final class Landing {
             Spot s = plan.spots.get(at++);
             if (s.wet()) {
                 water = surface(plan.level, s.feet());
-                return water != null || at >= plan.spots.size();
+                // the plan doesn't know what freezes over
+                if (water == null && best == null) best = settle(plan.level, s.feet(), LocateConfig.landingSettle(), 2, plan.anywhere ? null : plan.biome);
+                return water != null || best != null || at >= plan.spots.size();
             }
-            Stand stand = plan.anywhere ? null : settle(plan.level, s.feet(), SETTLE, SETTLE_UP, plan.biome);
-            if (stand == null && edge == null) edge = settle(plan.level, s.feet(), SETTLE, SETTLE_UP, null);
+            Stand stand = plan.anywhere ? null : settle(plan.level, s.feet(), LocateConfig.landingSettle(), SETTLE_UP, plan.biome);
+            if (stand == null && edge == null) edge = settle(plan.level, s.feet(), LocateConfig.landingSettle(), SETTLE_UP, null);
             // A later spot (farther, or nearer an edge) must be clearly better.
             if (stand != null && (best == null || stand.quality() > best.quality() + SETTLED)) best = stand;
             return best != null && best.quality() >= GOOD - SETTLED * (at - 1) || at >= plan.spots.size();
@@ -328,11 +329,12 @@ public final class Landing {
 
     /** Whether a step or two from here is a fall that hurts. */
     static boolean byADrop(ServerLevel level, BlockPos feet) {
+        int drop = LocateConfig.landingDrop();
         for (int[] w : WAYS) {
             int dy = 1;
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-            while (dy > -DROP && level.getBlockState(p.setWithOffset(feet, 2 * w[0], dy, 2 * w[1])).getCollisionShape(level, p).isEmpty()) dy--;
-            if (dy == -DROP) return true;
+            while (dy > -drop && level.getBlockState(p.setWithOffset(feet, 2 * w[0], dy, 2 * w[1])).getCollisionShape(level, p).isEmpty()) dy--;
+            if (dy == -drop) return true;
         }
         return false;
     }
@@ -355,7 +357,7 @@ public final class Landing {
     private static boolean harmful(BlockState s) {
         Block b = s.getBlock();
         if (b instanceof Portal || b instanceof RiftGateBlock || b instanceof VoidWellBlock || b instanceof DimensionalTearBlock
-                || b instanceof TearspoutBlock || b instanceof SporePuffBlock) return true;
+                || b instanceof TearspoutBlock || b instanceof VoidTearsBlock || b instanceof SporePuffBlock) return true;
         return s.is(BlockTags.FIRE) || s.is(BlockTags.CAMPFIRES) || s.is(Blocks.MAGMA_BLOCK) || s.is(Blocks.CACTUS) || s.is(Blocks.LAVA)
                 || s.is(Blocks.SWEET_BERRY_BUSH) || s.is(Blocks.WITHER_ROSE) || s.is(Blocks.POWDER_SNOW) || s.is(Blocks.COBWEB);
     }

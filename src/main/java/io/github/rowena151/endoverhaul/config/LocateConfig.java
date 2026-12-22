@@ -15,7 +15,7 @@ public final class LocateConfig {
     private static ModConfigSpec.IntValue POI_NEAR, POI_FAR, BLOCK_NEAR, BLOCK_FAR, ENTITY_NEAR, ENTITY_FAR, DOMAIN_NEAR, DOMAIN_FAR;
     private static ModConfigSpec.IntValue BIOME_THREADS, MAX_COUNT, UNKNOWN_REACH, SLOW_FALL_S, FLOAT_Y;
     private static ModConfigSpec.IntValue TICK_MS, TIMEOUT_S, PROGRESS_S, DEFAULT_COUNT, BLOCK_HITS, GROUND_RADIUS, STAND_REACH;
-    private static ModConfigSpec.IntValue LAND_RADIUS, LAND_STEP, LAND_INSIDE, LAND_TRIES;
+    private static ModConfigSpec.IntValue LAND_RADIUS, LAND_STEP, LAND_INSIDE, LAND_TRIES, LAND_SETTLE, LAND_BESIDE, LAND_DROP;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -68,6 +68,9 @@ public final class LocateConfig {
         LAND_INSIDE = b.comment("Blocks from the biome's edge that count as well inside it: it lands you this deep where the biome is big enough.")
                 .defineInRange("landingInside", 48, 4, 256);
         LAND_TRIES = b.comment("Most planned spots it generates and looks at before taking the best of them.").defineInRange("landingTries", 6, 1, 64);
+        LAND_SETTLE = b.comment("Blocks round a planned spot in which it picks the most level ground.").defineInRange("landingSettle", 6, 0, 16);
+        LAND_BESIDE = b.comment("Farthest from a structure it lands you when it stands in the open.").defineInRange("landingBeside", 16, 3, 16);
+        LAND_DROP = b.comment("A fall this deep a step or two away gives you Slow Falling as you land.").defineInRange("landingDrop", 12, 4, 256);
         b.pop();
     }
 
@@ -112,5 +115,8 @@ public final class LocateConfig {
     public static int landingStep() { return get(LAND_STEP, 8); }
     public static int landingInside() { return get(LAND_INSIDE, 48); }
     public static int landingTries() { return get(LAND_TRIES, 6); }
+    public static int landingSettle() { return get(LAND_SETTLE, 6); }
+    public static int landingBeside() { return get(LAND_BESIDE, 16); }
+    public static int landingDrop() { return get(LAND_DROP, 12); }
     public static int standReach() { return get(STAND_REACH, 24); }
 }

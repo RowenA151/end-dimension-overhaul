@@ -29,9 +29,11 @@ final class LandingSmoke {
     private LandingSmoke() {}
 
     /** The one biome that is all water: its surface will do. */
-    private static final Set<String> WATER = Set.of("endoverhaul:hanging_waters", "minecraft:ocean", "minecraft:river");
+    private static final Set<String> WATER = Set.of("endoverhaul:hanging_waters", "minecraft:ocean", "minecraft:river", "minecraft:frozen_ocean");
     /** What hangs under islands, some of it with no ledge to stand on: the island over it will do. */
     private static final Set<String> LEDGES = Set.of("endoverhaul:inverted_shelf");
+    /** What lies on a sea's floor: you are put on the water over it. */
+    private static final Set<String> SUNK = Set.of("minecraft:shipwreck");
     /** Blocks a structure's landing may be from its box. */
     private static final int NEAR = 24;
 
@@ -48,9 +50,9 @@ final class LandingSmoke {
     static void overworld(ServerLevel ow) {
         List<String> bad = new ArrayList<>();
         var known = ow.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
-        biomes(ow, BlockPos.ZERO, java.util.stream.Stream.of(Biomes.PLAINS, Biomes.LUSH_CAVES, Biomes.OCEAN, Biomes.RIVER)
+        biomes(ow, BlockPos.ZERO, java.util.stream.Stream.of(Biomes.PLAINS, Biomes.LUSH_CAVES, Biomes.OCEAN, Biomes.RIVER, Biomes.FROZEN_OCEAN)
                 .<Holder<Biome>>map(known::getHolderOrThrow).toList(), bad);
-        structures(ow, BlockPos.ZERO, List.of("endoverhaul:threshold_stronghold", "minecraft:trial_chambers", "minecraft:village_plains"), bad);
+        structures(ow, BlockPos.ZERO, List.of("endoverhaul:threshold_stronghold", "minecraft:trial_chambers", "minecraft:village_plains", "minecraft:shipwreck", "minecraft:igloo"), bad);
         if (!bad.isEmpty()) throw new IllegalStateException(String.join("; ", bad));
     }
 
@@ -89,11 +91,12 @@ final class LandingSmoke {
             var start = level.structureManager().getStartForStructure(SectionPos.bottomOf(chunk), s.value(), chunk);
             String id = s.key().location().toString();
             if (start == null || !start.isValid()) continue;
-            BoundingBox box = start.getBoundingBox();
             long t0 = System.nanoTime();
             Landing.Stand stand = LocateGoto.by(level, start);
+            BoundingBox box = LocateGoto.box(start);
             EndOverhaul.LOGGER.info("SMOKE landing {}: box {}, landed {} quality {} in {} ms", id, box, stand == null ? "nowhere" : stand.feet().toShortString(),
                     stand == null ? "none" : stand.quality(), (System.nanoTime() - t0) / 1_000_000);
+            if (stand == null && SUNK.contains(id)) continue;
             if (stand == null) bad.add("nowhere to land at " + id);
             else if (!stands(level, stand.feet()) || !box.inflatedBy(NEAR).isInside(stand.feet())) bad.add(id + " lands at " + stand.feet().toShortString() + ", its box is " + box);
         }
