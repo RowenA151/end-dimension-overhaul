@@ -174,8 +174,11 @@ public final class Dragonfall {
         out.clear();
         double px = x + 0.5, pz = z + 0.5;
         double in = -site.outside(px, pz) - 5 - 7 * coast.noise(px / 23, pz / 23);
-        if (in <= 0) return;
         double u = site.u(px, pz) / site.scale(), v = site.v(px, pz) / site.scale();
+        // under the head the ground is pressed flat and whole, and reaches out before the jaws, so there is a way up into them
+        double pressed = ease((30 - Math.hypot(u - 76, v)) / 8);
+        if (pressed > 0) in = Math.max(in, Math.min(-site.outside(px, pz), in + 10 * pressed));
+        if (in <= 0) return;
         // the plates: cells of a jittered grid, their edges bent a little
         double wx = (px + 3 * coast.noise(px / 13 + 71, pz / 13)) / s.plate(), wz = (pz + 3 * coast.noise(px / 13, pz / 13 - 71)) / s.plate();
         int gx = (int) Math.floor(wx), gz = (int) Math.floor(wz);
@@ -204,11 +207,12 @@ public final class Dragonfall {
         double toEdge = wide < 1e-6 ? 0 : (d2 - d1) / (2 * wide) * s.plate(); // blocks from the line halfway to the next plate
         double body = Math.exp(-(v / 15) * (v / 15)) * ease((u + 66) / 12) * ease((86 - u) / 12); // 1 under the body, 0 far from it
         double crack = 0.5 * s.crack() * (0.55 + 0.45 * coast.noise(px / 17 - 33, pz / 17 + 33)) * (1 - 0.45 * body);
-        if (toEdge < crack) return;
+        crack *= 1 - pressed;
+        if (pressed < 1 && toEdge < crack) return;
         double off = Math.min(1, Math.max(0, 1 - in / (0.7 * site.reach())));
         // a plate stands or falls whole, by where its middle lies
         double mu = site.u(cx1 * s.plate(), cz1 * s.plate()) / site.scale(), mv = site.v(cx1 * s.plate(), cz1 * s.plate()) / site.scale();
-        if (unit(mix(h1 ^ 3)) < s.gone() * off * Math.min(1, Math.max(0, Math.abs(mv) - 14) / 20)) return;
+        if (unit(mix(h1 ^ 3)) < s.gone() * off * (1 - pressed) * Math.min(1, Math.max(0, Math.abs(mv) - 14) / 20)) return;
         double top = s.top() + (unit(mix(h1 ^ 4)) * 2 - 1) * s.topVary();
         // the lean: its own, and out from the body where the blow threw it up
         double ta = unit(mix(h1 ^ 5)) * Math.PI * 2, tm = unit(mix(h1 ^ 6)) * s.tilt() * 0.6;
@@ -218,6 +222,7 @@ public final class Dragonfall {
         top += Math.cos(ta) * tm * ox + Math.sin(ta) * tm * oz;
         top += thrown * (s.heave() - s.tilt() * 1.6 * Math.signum(mv) * (v - mv) * site.scale());
         top -= s.trough() * along * Math.exp(-(v / 16) * (v / 16));
+        top = top * (1 - pressed) + s.top() * pressed;
         top += 0.9 * roll.noise(px / 8, pz / 8) + 0.5 * roll.noise(px / 3.3, pz / 3.3);
         top = Math.min(top, ceiling() - 1);
         double e = Math.min(1, Math.min((toEdge - crack) / 7, in / 9));

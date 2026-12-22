@@ -140,34 +140,52 @@ class DragonfallTest {
         return false;
     }
 
-    /** On foot, a jump up at a time, from the brain case down the tongue bone to the ground; and so up to the chest as well. */
+    /** On foot, jumping cracks, from the brain case down the tongue bone and out between the jaws onto the open ground beside the skull; and so up to the chest as well. */
     @Test
     void theSkullIsEnteredOnFoot() {
-        for (long seed = -12; seed < 12; seed++) {
-            Dragonfall.Site s = any(falls(seed));
+        int shut = 0;
+        StringBuilder which = new StringBuilder();
+        for (long seed = -40; seed < 40; seed++) {
+            Dragonfall f = falls(seed);
+            Dragonfall.Site s = any(f);
             DragonBones b = DragonBones.of(s, S, 0.04);
-            int[] room = b.room();
-            ArrayDeque<int[]> open = new ArrayDeque<>();
-            Set<Long> seen = new HashSet<>();
-            open.add(room);
-            int low = room[1];
-            while (!open.isEmpty()) {
-                int[] p = open.poll();
-                if (!seen.add((long) p[0] << 40 ^ (long) (p[2] & 0xFFFFF) << 16 ^ p[1] & 0xFFFF)) continue;
-                low = Math.min(low, p[1]);
-                for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}})
-                    for (int up = -1; up <= 1; up++) { // both ways: the higher end needs room over the lower one's head
-                        int x = p[0] + d[0], y = p[1] + up, z = p[2] + d[1];
-                        if (b.at(x, y - 1, z) == DragonBones.NONE || !clear(b, x, y, z) || !clear(b, x, y + 1, z)) continue;
-                        if (up == 1 && !clear(b, p[0], p[1] + 2, p[2]) || up == -1 && !clear(b, x, y + 2, z)) continue;
-                        open.add(new int[] {x, y, z});
-                    }
-            }
-            assertTrue(low <= S.top() + 2, "the lowest step under the skull is at y " + low + ", the ground at " + S.top() + ", seed " + seed);
+            if (out(f, s, b)) continue;
+            shut++;
+            which.append(' ').append(seed);
         }
+        assertTrue(shut == 0, shut + " of 80 skulls have no way in on foot, seeds" + which);
     }
 
-    private static boolean clear(DragonBones b, int x, int y, int z) {
-        return b.at(x, y, z) == DragonBones.NONE;
+    private static boolean out(Dragonfall f, Dragonfall.Site s, DragonBones b) {
+        double[] m = b.mouth(), w = b.facing();
+        ArrayDeque<int[]> open = new ArrayDeque<>();
+        Set<Long> seen = new HashSet<>();
+        open.add(b.room());
+        int ground = 0;
+        while (!open.isEmpty()) {
+            int[] p = open.poll();
+            if (!seen.add((long) p[0] << 40 ^ (long) (p[2] & 0xFFFFF) << 16 ^ p[1] & 0xFFFF)) continue;
+            double side = Math.abs((p[0] + 0.5 - m[0]) * w[1] - (p[2] + 0.5 - m[2]) * w[0]);
+            if (side > 9 && b.at(p[0], p[1] - 1, p[2]) == DragonBones.NONE && ++ground > 40) return true;
+            // where a player could have come from: a step or a jump over a crack two wide, up one or down three
+            for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}})
+                for (int far = 1; far <= 3; far++)
+                    for (int up = -1; up <= 3; up++) {
+                        int x = p[0] + d[0] * far, y = p[1] + up, z = p[2] + d[1] * far, over = Math.max(y, p[1]) + (up == 0 && far == 1 ? 1 : 2);
+                        if (clear(f, s, b, x, y - 1, z)) continue;
+                        boolean free = true;
+                        for (int i = 0; i <= far && free; i++)
+                            for (int h = i == 0 ? p[1] : i == far ? y : Math.max(y, p[1]); h <= over && free; h++) free = clear(f, s, b, p[0] + d[0] * i, h, p[2] + d[1] * i);
+                        if (free) open.add(new int[] {x, y, z});
+                    }
+        }
+        return false;
+    }
+
+    private static boolean clear(Dragonfall f, Dragonfall.Site s, DragonBones b, int x, int y, int z) {
+        if (b.at(x, y, z) != DragonBones.NONE) return false;
+        Dragonfall.Column c = new Dragonfall.Column();
+        f.column(s, x, z, c);
+        return !c.rock() || y + 0.5 > c.hi || y + 0.5 < c.lo;
     }
 }

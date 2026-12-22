@@ -104,11 +104,13 @@ public final class BoneShoalsSmoke {
         double[] mouth = bones.mouth(), way = bones.facing();
         List<Vec3> in = null;
         BlockPos from = null;
-        for (int out = 4; out < 14 && in == null; out++) {
-            BlockPos p = TourRoute.footing(end, BlockPos.containing(mouth[0] + way[0] * out, mouth[1] - 1, mouth[2] + way[1] * out), 1);
+        // from the open ground on either side of the jaws
+        for (int i = 0; i < 24 && in == null; i++) {
+            double side = (i % 2 == 0 ? 1 : -1) * (12 + i % 4 / 2), out = i / 4 * 2 - 2;
+            BlockPos p = TourRoute.footing(end, BlockPos.containing(mouth[0] + way[0] * out - way[1] * side, mouth[1] - 4, mouth[2] + way[1] * out + way[0] * side), 3);
             if (p != null) in = TourRoute.find(end, from = p, new BlockPos(room[0], room[1], room[2]), 3.2);
         }
-        require(in != null, "nobody can walk from " + from + " before the jaws up to the chest in the skull at " + java.util.Arrays.toString(room));
+        require(in != null, "nobody can walk from " + from + " beside the jaws up to the chest in the skull at " + java.util.Arrays.toString(room));
 
         Knucklebone crab = null;
         for (int i = 0; i < 40 && crab == null; i++) crab = KnuckleboneSpawner.trySpawn(end, l, site, new BlockPos(x0, 0, z0));

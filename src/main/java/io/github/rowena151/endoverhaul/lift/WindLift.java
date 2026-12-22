@@ -29,8 +29,6 @@ public final class WindLift {
     private static final int[] DOWNWIND = {2, 6, 10, 14}, UPWIND = {8, 16};
     /** Height of a wall that turns the whole wind, and the least that turns any. */
     private static final double WHOLE = 10, LEAST = 4;
-    /** Speed forward a tick of the whole wind gives a slow glider; the air takes a hundredth of theirs away. */
-    private static final double CARRY = 0.03;
 
     private static ResourceKey<Biome> key(String path) {
         return ResourceKey.create(Registries.BIOME, EndOverhaul.id(path));
@@ -92,8 +90,10 @@ public final class WindLift {
     public static Vec3 lifted(Vec3 v, Vec3 look, double strength) {
         if (strength <= 0) return v;
         double most = OpenLandConfig.liftClimb() * strength;
+        // wings turn speed into climb: with their nose up past the fastest climb it adds nothing
+        double carry = OpenLandConfig.liftCarryPush() * strength * (most <= 0 ? 0 : Mth.clamp(1 - (v.y - most) / (0.1 * most), 0, 1));
         if (v.y < most) v = new Vec3(v.x, Math.min(most, v.y + OpenLandConfig.liftPush() * strength), v.z);
-        double on = Math.min(CARRY * strength, OpenLandConfig.liftCarry() - v.horizontalDistance());
+        double on = Math.min(carry, OpenLandConfig.liftCarry() - v.horizontalDistance());
         return on <= 0 ? v : v.add(look.x * on, 0, look.z * on);
     }
 

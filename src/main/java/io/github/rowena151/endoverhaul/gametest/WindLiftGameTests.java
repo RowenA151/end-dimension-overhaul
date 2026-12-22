@@ -41,6 +41,8 @@ public class WindLiftGameTests {
         Vec3 slow = new Vec3(0, 0.3, 0); // held up, with nothing to fall for: the wind carries it on, the way it looks
         for (int i = 0; i < 100; i++) slow = WindLift.lifted(slow, look, 1).multiply(0.99, 1, 0.99);
         h.assertTrue(slow.x == 0 && slow.z > OpenLandConfig.liftCarry() * 0.95 && slow.z <= OpenLandConfig.liftCarry(), "a glider held up goes at " + slow.z);
+        Vec3 up = new Vec3(0, OpenLandConfig.liftClimb() * 1.2, 0.3); // nose up: more speed would only be more climb
+        h.assertTrue(WindLift.lifted(up, look, 1).equals(up), "a glider past the fastest climb was carried on");
         h.assertTrue(WindLift.felt(100, 100) == 1 && WindLift.felt(100 + OpenLandConfig.liftReach(), 100) == 0 && WindLift.felt(70, 100) == 0, "felt too far off");
         h.succeed();
     }

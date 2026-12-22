@@ -287,7 +287,8 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
     /** Off to a hold within reach of {@code p}, who holds what it eats, unless it or another is there already. Public for tests. */
     public boolean toFood(ServerLevel server, Player p) {
         double close = RaspConfig.temptClose();
-        if (close <= 0 || !server.getEntitiesOfClass(Rasp.class, getBoundingBox().inflate(RaspConfig.tempt() * 2),
+        // only one that would take it, and not to somebody who has one already
+        if (close <= 0 || !hungry() || friend() != null || carriedBy(p) != null || !server.getEntitiesOfClass(Rasp.class, getBoundingBox().inflate(RaspConfig.tempt() * 2),
                 o -> o.mode() != CARRIED && (o.mode() == GLIDING && o.length > 0 && o.toHost == null ? o.to : o.middle()).distanceTo(p.getEyePosition()) < close + 0.5).isEmpty()) return false;
         Vec3 eye = p.getEyePosition();
         for (int i = 0; i < 16; i++) {
