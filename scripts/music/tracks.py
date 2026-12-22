@@ -753,7 +753,7 @@ def ph_unmade():
     for i, q in enumerate(('e4', 'd4', 'b3')): s.add('r', cellos().note(n(q), 1.8, 40, a=.05, r=1)[::-1], 3 + i * 2.1, .5, .3 - .3 * i)
     return s.mix({'v': {**HALL, 'wow': 25}, 'r': {**HALL, 'lp': 2000}}, -26, .05, 3)
 
-@phrase('shulker', 'A Shellless Shulker', ('shellless_shulker', 'minecraft:shulker'), ('cracked_shulker_shell',))
+@phrase('shulker', 'A Shellless Shulker', ('shellless_shulker', 'minecraft:shulker'), ('minecraft:shulker_shell',))
 def ph_shulker():
     s = Song(12, 114); line(s, 'o', oboe, [('e4', 1.1), ('c4', .9), ('b3', 1.3), ('a3', 3.6)], .3, .45, .1, .2, 1.2, .1); pluck(s, 'p', soft, [('a2', 2.2), ('e3', 2)], 4.2, .5, 0, 100)
     return s.mix({'o': HALL, 'p': HALL}, -26, .05, 3)
