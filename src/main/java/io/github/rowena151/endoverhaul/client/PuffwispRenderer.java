@@ -10,7 +10,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** The Puffwisp (T20): a translucent pale-violet sac with a glowing heart and trailing tendrils; a calf is half size. */
-public class PuffwispRenderer extends GeoEntityRenderer<Puffwisp> {
+public class PuffwispRenderer extends GeoEntityRenderer<Puffwisp> implements QuickCubes<Puffwisp> {
     public PuffwispRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("puffwisp", "puffwisp", true));
         addRenderLayer(new AutoGlowingGeoLayer<>(this)); // its heart and tendril tips

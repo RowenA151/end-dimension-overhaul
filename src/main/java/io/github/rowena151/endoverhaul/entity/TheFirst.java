@@ -34,7 +34,7 @@ import net.minecraft.world.phys.Vec3;
  * never enter an active domain, and never attack a player: hurt one and it phases away. An Echo Shard in their well
  * makes them go still and mourn. Their voice is the Enderman's language spoken forward and lower.
  */
-public class TheFirst extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
+public class TheFirst extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.alive.Manners.Mannered {
     private static final String MODEL = "the_first";
     /**
      * At rest (scripts/models/the_first_anims.py): its idle (a deep contrapposto, slow breath), shifting its weight,
@@ -145,6 +145,33 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         this.xpReward = 3;
     }
 
+    private static final java.util.Map<String, Integer> MOMENTS = java.util.Map.of("perk", 12, "look_up", 70, "greet", 24);
+    private final io.github.rowena151.endoverhaul.alive.Manners manners = new io.github.rowena151.endoverhaul.alive.Manners(this, MOMENTS);
+
+    @Override
+    public io.github.rowena151.endoverhaul.alive.Manners manners() {
+        return manners;
+    }
+
+    @Override
+    public boolean calm() {
+        // nothing it has set out to do is broken off for one: only its strolls and looks
+        return idle() && !isAggressive() && !pilgrim() && goalSelector.getAvailableGoals().stream()
+                .noneMatch(g -> g.isRunning() && g.getPriority() < 9 && !(g.getGoal() instanceof io.github.rowena151.endoverhaul.alive.Manners.Hold));
+    }
+
+    /** Who comes to its well is greeted, by how they are held (FirstDays). */
+    @Override
+    public boolean wary() {
+        return false;
+    }
+
+    /** And those that came loose from them. */
+    @Override
+    public boolean kin(net.minecraft.world.entity.Mob other) {
+        return other instanceof TheFirst || other instanceof io.github.rowena151.endoverhaul.hollow.Hollow;
+    }
+
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new io.github.rowena151.endoverhaul.anim.GaitController<>(this, "base", 8, state -> {
@@ -153,6 +180,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
                     ? strideSpeed((io.github.rowena151.endoverhaul.anim.GaitController<?>) state.getController(), state.getPartialTick()) : 1F);
             return state.setAndContinue(pose);
         }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.manners(this, MODEL, false, (f, clip) -> !f.mourning() && !f.isAggressive() && f.doing() == Doing.NONE, MOMENTS.keySet()));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "hurt", "offering", "bow", "nod", "phase_in", "flicker", "attack", "convert"));
     }
 
@@ -251,6 +279,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         goalSelector.addGoal(8, new io.github.rowena151.endoverhaul.first.FirstDays.StillGoal(this));
         goalSelector.addGoal(8, new io.github.rowena151.endoverhaul.first.WellLife.EdgeGoal(this));
         goalSelector.addGoal(8, new io.github.rowena151.endoverhaul.first.WellLife.ReturnGoal(this));
+        goalSelector.addGoal(6, new io.github.rowena151.endoverhaul.alive.Manners.Hold(this));
         goalSelector.addGoal(9, new Stroll());
         goalSelector.addGoal(9, new LookAtPlayerGoal(this, Player.class, 10.0F, 0.02F));
         goalSelector.addGoal(10, new RandomLookAroundGoal(this));
@@ -593,6 +622,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if (level() instanceof ServerLevel msl) manners.tick(msl);
         // Pinstone (docs/19): stability is what unmade them. Caught in a field it stops flickering and leaves by the
         // shortest way; it keeps out of one.
         if (tickCount % EndOverhaulConfig.pinstoneFirstCheckTicks() == 0 && level() instanceof ServerLevel psl) {

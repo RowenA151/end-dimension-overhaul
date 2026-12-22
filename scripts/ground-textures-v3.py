@@ -7,8 +7,7 @@ Every ground block now starts from End Stone's own pale yellow palette and textu
   pebbled_loam(_top)       End Stone gravel in dusky mauve soil (pebbles as End Stone chips, not yellow dots)
   chorus_loam(_top)        soft mauve-grey soil with a few chorus specks (less saturated, no grid)
   breath_moss              clumpy moss in muted lilac, 3 frames that breathe (same mcmeta)
-  void_slate_top           deepslate-like top, irregular cracks (no repeated spiral)
-  (scorched_end_stone moved to block-texture-pass.py)
+  (scorched_end_stone and void_slate_top moved to block-texture-pass.py)
 Run from the repo root: python3 scripts/ground-textures-v3.py
 """
 import os
@@ -174,24 +173,6 @@ def moss_frames(seed):
     return frames[0] + frames[1] + frames[2]
 
 
-SLATE = [(66, 62, 84), (58, 54, 76), (50, 47, 67), (43, 40, 58), (36, 33, 50)]
-
-
-def slate_top(seed):
-    rng = random.Random(seed)
-    n = fbm(rng, ((4, 0.5), (8, 0.3), (16, 0.2)))
-    img = [[ramp(SLATE, 1 - n[y][x]) for x in range(N)] for y in range(N)]
-    # Short faint scratches and pale flecks, like deepslate's top.
-    for _ in range(7):
-        x, y = rng.randrange(N), rng.randrange(N)
-        for k in range(rng.randrange(2, 4)):
-            img[y % N][(x + k) % N] = shade(img[y % N][(x + k) % N], 0.72)
-    for _ in range(6):
-        x, y = rng.randrange(N), rng.randrange(N)
-        img[y][x] = (82, 78, 104)
-    return img
-
-
 def main():
     save(crusted(11, False), "crusted_end_stone_top")
     save(crusted(11, True), "crusted_end_stone")
@@ -200,7 +181,6 @@ def main():
     save(chorus_loam(31, False), "chorus_loam_top")
     save(chorus_loam(32, True), "chorus_loam")
     save(moss_frames(41), "breath_moss")
-    save(slate_top(51), "void_slate_top")
 
 
 if __name__ == "__main__":

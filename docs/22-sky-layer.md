@@ -315,7 +315,7 @@ off its largest one by `ruinChance` (0.3, where there is room: about one every 4
   floor (`chests/torn_tower`); two Shulkers (`tornTowerShulkers`) wait on the way.
 - **Slipped Mooring**: an islet a great chain once held. The chain hangs from a pin through a shaft in it, its last link still
   clenched round a piece of what it was tied to. A Driftvine is the way down and back up; two of the First's Urns
-  (`mooringUrns`, `pots/slipped_mooring`) and Hoard Crystals lie there. Only on islets high enough for three links.
+  (`mooringUrns`, `pots/slipped_mooring`) and Hoard Crystals lie there. A brick ledge square to the vine's top is the way back out. Only on islets high enough for three links.
 Like the Aerie, a ruin is worked out whole once (`SkyVolume`), cached, and each chunk writes its share. `SkyRuinsTest` walks from
 the islet to each chest and urn and back. Tour: `skyx-ruins`.
 

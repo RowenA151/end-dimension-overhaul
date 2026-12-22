@@ -22,7 +22,7 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
  * Its Eye glows (the glowmask); its violet seams glow from their own layer, as bright as {@link Shellward#seamGlow}
  * says: a faint slow pulse while it stands dormant, brighter awake and open, a flicker at full as it charges a Glare.
  */
-public class ShellwardRenderer extends GeoEntityRenderer<Shellward> {
+public class ShellwardRenderer extends GeoEntityRenderer<Shellward> implements QuickCubes<Shellward> {
     private static final ResourceLocation SEAMS = EndOverhaul.id("textures/entity/shellward_seams.png");
 
     public ShellwardRenderer(EntityRendererProvider.Context ctx) {
@@ -46,7 +46,7 @@ public class ShellwardRenderer extends GeoEntityRenderer<Shellward> {
         public void render(PoseStack pose, Shellward ward, BakedGeoModel model, RenderType renderType, MultiBufferSource buffers, VertexConsumer buffer,
                 float partialTick, int light, int overlay) {
             if (ward.isInvisible()) return;
-            int v = Math.round(255 * Math.max(0, Math.min(1, ward.seamGlow(partialTick))));
+            int v = Math.round(255 * PackGlow.fade(Math.max(0, Math.min(1, ward.seamGlow(partialTick)))));
             if (v <= 0) return;
             RenderType glow = RenderType.eyes(SEAMS);
             getRenderer().reRender(model, pose, buffers, ward, glow, buffers.getBuffer(glow), partialTick, LightTexture.FULL_BRIGHT,

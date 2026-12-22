@@ -15,7 +15,7 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  * slab arm, its sealed joints. The violet under its plates glows, and the seams of its slab light up as it raises it; the
  * plates it has shed as it comes loose are not drawn.
  */
-public class CustodianRenderer extends GeoEntityRenderer<Custodian> {
+public class CustodianRenderer extends GeoEntityRenderer<Custodian> implements QuickCubes<Custodian> {
     /** How brightly the slab of the one being drawn shines. */
     private float slab;
 
