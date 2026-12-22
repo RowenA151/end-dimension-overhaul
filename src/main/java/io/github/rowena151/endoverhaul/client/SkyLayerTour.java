@@ -62,7 +62,7 @@ final class SkyLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("skyx"));
-        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal", "life", "fly", "migrate", "storms", "dress", "forms", "deeds")) {
+        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal", "life", "fly", "migrate", "storms", "dress", "forms", "deeds", "aerie")) {
             String n = "skyx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(n) || n.startsWith(o))) continue;
             switch (part) {
@@ -81,6 +81,7 @@ final class SkyLayerTour {
                 case "dress" -> dress(sink);
                 case "forms" -> forms(sink);
                 case "deeds" -> deeds(sink);
+                case "aerie" -> aerie(sink);
                 default -> {}
             }
         }
@@ -112,6 +113,48 @@ final class SkyLayerTour {
     }
 
     // ---- stops ----
+
+    /** The Elder Aerie nearest the first Roost in each of its forms: from the main crag's side, from below, over its arena, and from the core and the vault. */
+    private static void aerie(VisualPassTour.Sink sink) {
+        for (io.github.rowena151.endoverhaul.skylayer.SkyAerie.Form form : io.github.rowena151.endoverhaul.skylayer.SkyAerie.Form.values()) {
+            String n = "skyx-aerie-" + form.name().toLowerCase(java.util.Locale.ROOT).replace("_", "-");
+            var at = new java.util.concurrent.atomic.AtomicReference<io.github.rowena151.endoverhaul.skylayer.SkyAerie.Aerie>();
+            sink.add(n, List.of(), 520, () -> {
+                at.set(lat.clustersAround(0, 0, 4).stream().map(c -> SkyLayout.roost(lat, p, c).aerie()).filter(a -> a != null && a.form() == form)
+                        .min(java.util.Comparator.comparingDouble(a -> Math.hypot(a.x(), a.z()))).orElseThrow());
+                load(at.get().x(), at.get().z(), 100);
+                see(at.get(), 58, 10, 26, 0, -14, 0);
+            });
+            sink.add(n + "-side", List.of(), 160, () -> see(at.get(), 10, -4, 62, 0, -20, 0));
+            sink.add(n + "-low", List.of(), 160, () -> see(at.get(), 48, -52, -36, 0, -24, 0));
+            sink.add(n + "-top", List.of(), 160, () -> see(at.get(), 34, 30, 20, 0, 0, 0));
+            sink.add(n + "-way", List.of(), 160, () -> {
+                int[] d = at.get().door();
+                double c = Math.cos(at.get().toward()), s = Math.sin(at.get().toward());
+                eye(d[0] + 0.5 + c * 14, d[1] + 5, d[2] + 0.5 + s * 14, at.get().x(), d[1] + 1, at.get().z());
+            });
+            sink.add(n + "-core", List.of(), 160, () -> {
+                int[] c = at.get().core(), v = at.get().vault();
+                double dx = c[0] - v[0], dz = c[2] - v[2], d = Math.hypot(dx, dz);
+                eye(c[0] + 0.5 + dx / d * 8 - dz / d * 3, c[1] + 4, c[2] + 0.5 + dz / d * 8 + dx / d * 3, v[0] + 0.5, v[1] + 1, v[2] + 0.5);
+            });
+            sink.add(n + "-vault", List.of(), 160, () -> {
+                int[] c = at.get().core(), v = at.get().vault();
+                double dx = c[0] - v[0], dz = c[2] - v[2], d = Math.hypot(dx, dz);
+                eye(c[0] + 0.5 - dz / d * 4, c[1] + 3, c[2] + 0.5 + dx / d * 4, v[0] + 0.5 - dx / d * 2, v[1] + 3, v[2] + 0.5 - dz / d * 2);
+            });
+            sink.add(n + "-out", List.of(), 160, () -> {
+                int[] c = at.get().core(), v = at.get().vault();
+                eye(v[0] + 0.5 + (c[0] - v[0]) * 0.25, v[1] + 1.6, v[2] + 0.5 + (c[2] - v[2]) * 0.25, c[0] + 0.5, c[1] + 2, c[2] + 0.5);
+            });
+        }
+    }
+
+    /** Stands the eye {@code al} toward the main crag from the Aerie's middle, {@code h} over its base and {@code ac} across, looking at the second such spot. */
+    private static void see(io.github.rowena151.endoverhaul.skylayer.SkyAerie.Aerie a, double al, double h, double ac, double al2, double h2, double ac2) {
+        double c = Math.cos(a.toward()), s = Math.sin(a.toward());
+        eye(a.x() + al * c - ac * s, a.base() + h, a.z() + al * s + ac * c, a.x() + al2 * c - ac2 * s, a.base() + h2, a.z() + al2 * s + ac2 * c);
+    }
 
     private static void roost(VisualPassTour.Sink sink) {
         sink.add("skyx-roost", List.of(), 520, () -> {

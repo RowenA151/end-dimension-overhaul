@@ -596,6 +596,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         }
         if (near == null || near.getAbilities().invulnerable) return;
         m.setTarget(near);
+        if (m instanceof io.github.rowena151.endoverhaul.entity.Wyrm w) w.provoke(near); // a calm Wyrm fights no one, target or not
         if (m instanceof NeutralMob n) {
             n.setPersistentAngerTarget(near.getUUID());
             n.startPersistentAngerTimer();

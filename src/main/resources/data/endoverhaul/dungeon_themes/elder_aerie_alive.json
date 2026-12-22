@@ -1,0 +1,54 @@
+{
+  "biomes": [
+    "endoverhaul:high_roost"
+  ],
+  "life": "alive",
+  "weight": 10,
+  "loot": "endoverhaul:dungeon/elder_aerie_alive",
+  "waves": [
+    [
+      {
+        "entity": "endoverhaul:wyrm",
+        "count": 3,
+        "from": "ring"
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:shellless_shulker",
+        "count": 2,
+        "from": "back"
+      },
+      {
+        "entity": "endoverhaul:wyrm",
+        "count": 2,
+        "from": "flanks",
+        "after": 100
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:wyrm",
+        "count": 1,
+        "from": "back",
+        "lead": true
+      },
+      {
+        "entity": "endoverhaul:wyrm",
+        "count": 2,
+        "from": "flanks",
+        "after": 80
+      },
+      {
+        "entity": "endoverhaul:shellless_shulker",
+        "count": 2,
+        "from": "gate",
+        "after": 220
+      }
+    ]
+  ],
+  "hazards": {
+    "beams": 2,
+    "lifts": 2
+  }
+}

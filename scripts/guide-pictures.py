@@ -27,6 +27,7 @@ PHOTOS = {
     'dungeons': ('dungeons/02-chime-warren-run.png', 0.50, 0.52, 0.95, 1.4),
     'dungeon_themes': ('dungeons/05-lantern-crypt-run.png', 0.50, 0.55, 0.95, 1.2),
     'drowned_reliquary': ('deep/12-reliquary-dais.png', 0.45, 0.58, 0.75, 1.5),
+    'elder_aerie': ('hanging-ribcage-outside.png', 0.52, 0.50, 0.85, 1.45),
     'domains': ('surface/26-revived-fen-from-above.png', 0.50, 0.45, 1.00, 1.2),
     'the_dragon': ('fight/01-dragon-hovering.png', 0.52, 0.33, 0.95, 1.4),
     'crystal_towers': ('after/ctower-caged-ladder-foot.png', 0.55, 0.62, 0.78, 1.45),
