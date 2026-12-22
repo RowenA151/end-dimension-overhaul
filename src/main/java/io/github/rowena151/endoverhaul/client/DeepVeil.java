@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.BoneShoalsConfig;
 import io.github.rowena151.endoverhaul.config.HangingWatersConfig;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import javax.annotation.Nullable;
@@ -67,6 +68,7 @@ public final class DeepVeil {
             depth = null;
             if (d != null) RenderSystem.recordRenderCall(d::destroyBuffers);
         });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> dust());
         NeoForge.EVENT_BUS.addListener(DeepVeil::render);
         PackPass.replay(DeepVeil::render);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, true, ViewportEvent.RenderFog.class, e -> {
@@ -96,11 +98,24 @@ public final class DeepVeil {
             int sea = io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL, top = UnderConfig.veilBottom();
             float t = (float) Mth.clamp((top - e.getCamera().getPosition().y) / Math.max(1, top - sea), 0, 1);
             int a = UnderConfig.deepFogColor(), b = UnderConfig.deepFogColorSea();
-            float deep = depth(e.getCamera());
-            e.setRed(Mth.lerp(deep, e.getRed(), Mth.lerp(t, (a >> 16 & 255) / 255F, (b >> 16 & 255) / 255F)));
-            e.setGreen(Mth.lerp(deep, e.getGreen(), Mth.lerp(t, (a >> 8 & 255) / 255F, (b >> 8 & 255) / 255F)));
-            e.setBlue(Mth.lerp(deep, e.getBlue(), Mth.lerp(t, (a & 255) / 255F, (b & 255) / 255F)));
+            float deep = depth(e.getCamera()), bone = Mth.lerp((float) e.getPartialTick(), dustBefore, dust);
+            int c = BoneShoalsConfig.fogColor();
+            e.setRed(Mth.lerp(deep, e.getRed(), Mth.lerp(bone, Mth.lerp(t, (a >> 16 & 255) / 255F, (b >> 16 & 255) / 255F), (c >> 16 & 255) / 255F)));
+            e.setGreen(Mth.lerp(deep, e.getGreen(), Mth.lerp(bone, Mth.lerp(t, (a >> 8 & 255) / 255F, (b >> 8 & 255) / 255F), (c >> 8 & 255) / 255F)));
+            e.setBlue(Mth.lerp(deep, e.getBlue(), Mth.lerp(bone, Mth.lerp(t, (a & 255) / 255F, (b & 255) / 255F), (c & 255) / 255F)));
         });
+    }
+
+    /** How deep in the Bone Shoals' pale dust the camera is, 0 to 1, now and a tick ago: it thickens and thins over a second or two. */
+    private static float dust, dustBefore;
+
+    private static void dust() {
+        Minecraft mc = Minecraft.getInstance();
+        dustBefore = dust;
+        if (mc.level == null || mc.isPaused()) return;
+        var camera = mc.gameRenderer.getMainCamera();
+        boolean in = below(camera) && mc.level.getBiome(camera.getBlockPosition()).is(io.github.rowena151.endoverhaul.under.UnderBiomes.BONE_KEY);
+        dust = Mth.clamp(dust + (in ? 0.03F : -0.03F), 0, 1);
     }
 
     /** Blindness and Darkness bring their own fog. */

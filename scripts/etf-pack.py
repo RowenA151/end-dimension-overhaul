@@ -51,6 +51,7 @@ MOBS = {
     'custodian': None,
     'stilled': None,
     'wick': None,
+    'knucklebone': None,  # its three houses are its variants
     'yoked': None,
     'shellless_shulker': ([E + 'end_wastes'], [E + 'obsidian_wastes']),
     'tear_cube': ([E + 'end_wastes'], [E + 'void_kelp_forest']),

@@ -2289,6 +2289,7 @@ public final class EndOverhaulConfig {
         UndercroftConfig.define(b); // 2026-12-22: undercroft
         RaspConfig.define(b);
         WickConfig.define(b); // 2026-12-22: wick
+        KnuckleboneConfig.define(b); // 2026-12-22: knucklebone
         YokedConfig.define(b); // 2026-12-22: yoked
         QuarryConfig.define(b); // w4 audit ticket C: quarry
         WaypostConfig.define(b); // Ribbons landmark (Dec 21): waypost

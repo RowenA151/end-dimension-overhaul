@@ -126,6 +126,7 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCityFolk.CAST_OFF.get(), CastOffRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModMoult.RASP.get(), RaspRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCityFolk.WICK.get(), WickRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModBoneShoals.KNUCKLEBONE.get(), KnuckleboneRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCityFolk.YOKED.get(), YokedRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModAberrant.ABERRANT.get(), AberrantRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModShellless.SHELLLESS.get(), ShelllessRenderer::new);

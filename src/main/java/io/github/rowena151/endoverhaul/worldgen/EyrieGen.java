@@ -117,9 +117,13 @@ public final class EyrieGen {
         return Math.abs(dx) <= 14 + margin && dz >= -24 - margin && dz <= 18 + margin;
     }
 
-    /** Neither in the nest nor under the Spire: where trees, chorus and grove flora may grow. */
+    /** Neither in the nest, under the Spire nor on a fallen dragon's ground (the surface's plants find it from above): where trees, chorus and grove flora may grow. */
     public static boolean clear(long seed, double x, double z) {
-        return !inNest(seed, x, z) && !inSpire(seed, x, z);
+        return !inNest(seed, x, z) && !inSpire(seed, x, z) && !onDragonfall(seed, x, z);
+    }
+
+    private static boolean onDragonfall(long seed, double x, double z) {
+        return DragonfallSource.in(EndLattice.forSeed(seed), (int) Math.floor(x), (int) Math.floor(z));
     }
 
     /** Where wild chorus may root: no part of its sprawl in the breath zone's fringe, and outside the Spire's chorus margin. */
@@ -129,7 +133,7 @@ public final class EyrieGen {
 
     /** {@link #clearForChorus(long, double, double)} for a plant that reaches {@code reach} blocks from its root. */
     public static boolean clearForChorus(long seed, double x, double z, int reach) {
-        if (inSpire(seed, x, z, EndOverhaulConfig.spireChorusMargin())) return false;
+        if (inSpire(seed, x, z, EndOverhaulConfig.spireChorusMargin()) || onDragonfall(seed, x, z)) return false;
         // None of the plant may reach into the breath zone, not even its loose fringe.
         double diag = reach * 0.75;
         return breathDepth(seed, x, z) <= 0 && breathDepth(seed, x + reach, z) <= 0 && breathDepth(seed, x - reach, z) <= 0
