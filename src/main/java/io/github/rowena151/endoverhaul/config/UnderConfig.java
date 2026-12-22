@@ -323,7 +323,7 @@ public final class UnderConfig {
     private static ModConfigSpec.IntValue L_ROOST_DROP, L_ROOSTS_MIN, L_ROOSTS_MAX, L_CAPACITY, L_BASE_LIGHT, L_LIGHT_PER_MOTH, L_SHEAR_DUST, L_CALM_LIGHT, L_CALM_REACH,
             L_HATCH_TICKS, L_HATCH_FLOWER, L_MOTH_CAP, L_MOTH_CAP_RANGE, L_ROOST_SEARCH, L_ROOST_TICK, L_GARDEN_MIN, L_GARDEN_MAX, L_PLANTS_MIN, L_PLANTS_MAX,
             L_GARDEN_PATCHES_MIN, L_GARDEN_PATCHES_MAX, L_PLANT_SPACING, L_ROOST_SPACING, L_ROOST_PULL,
-            L_MOUTH_RANGE, L_MOUTH_PLANTS, L_CRAWLERS_QUIET, L_VINE_MAX, L_OUT_ALIVE, L_OUT_QUIET, L_STAY, L_COMPANY_RANGE, L_RESTOCK, L_SACS_QUIET, L_SACS_ALIVE, L_SAC_HEIGHT;
+            L_MOUTH_RANGE, L_MOUTH_PLANTS, L_CRAWLERS_QUIET, L_VINE_MAX, L_OUT_ALIVE, L_OUT_QUIET, L_STAY, L_COMPANY_RANGE, L_RESTOCK, L_STALL, L_SACS_QUIET, L_SACS_ALIVE, L_SAC_HEIGHT;
     private static ModConfigSpec.DoubleValue L_FLUE_SPEED, L_CAPS, L_FLUTTER, L_ALIVE_POTENTIAL, L_QUIET_SHARE, L_MOUTH_LITTER, L_GARDEN_SHARE, L_GARDEN_LEAVES;
 
     private static ModConfigSpec.BooleanValue L_OPEN_FLOWERS;
@@ -373,6 +373,7 @@ public final class UnderConfig {
         L_SACS_ALIVE = b.comment("Crawler Sacs in the walls of a hollow with life (its lit roosts keep most of them shut).").defineInRange("aliveSacs", 2, 0, 32);
         L_SAC_HEIGHT = b.comment("A hollow's Crawler Sacs sit from 2 blocks over the floor up to this many higher.").defineInRange("sacHeight", 6, 1, 16);
         L_FLUE_SPEED = b.comment("Blocks a tick a moth flies up or down a hollow's flue.").defineInRange("mothFlueSpeed", 0.22, 0.05, 1.0);
+        L_STALL = b.comment("Ticks a moth on its way in or out may get no nearer before it gives up and tries again later.").defineInRange("mothStallTicks", 60, 10, 1200);
         L_OUT_ALIVE = b.comment("Moths kept fluttering in a hollow with life, day and night, while a player is near (its roosts let them out one at a time).").defineInRange("mothsOutAlive", 18, 0, 64);
         L_OUT_QUIET = b.comment("The same in a quiet hollow.").defineInRange("mothsOutQuiet", 5, 0, 64);
         L_STAY = b.comment("Least ticks such a moth stays out before it goes home by day (at most twice this).").defineInRange("mothStayTicks", 2400, 20, 72000);
@@ -420,6 +421,7 @@ public final class UnderConfig {
     public static int lanternQuietSacs() { return get(L_SACS_QUIET, 5); }
     public static int lanternAliveSacs() { return get(L_SACS_ALIVE, 2); }
     public static int lanternSacHeight() { return get(L_SAC_HEIGHT, 6); }
+    public static int mothStallTicks() { return get(L_STALL, 60); }
     public static double mothFlueSpeed() { return get(L_FLUE_SPEED, 0.22); }
     public static int mothsOutAlive() { return get(L_OUT_ALIVE, 18); }
     public static int mothsOutQuiet() { return get(L_OUT_QUIET, 5); }

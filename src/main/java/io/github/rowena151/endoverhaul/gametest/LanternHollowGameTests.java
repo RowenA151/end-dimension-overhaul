@@ -120,6 +120,16 @@ public final class LanternHollowGameTests {
         h.succeed();
     }
 
+    /** By day a moth goes home from above its roost too (moths used to press on the lantern's top for good). */
+    @GameTest(template = "empty5", timeoutTicks = 500)
+    public static void aMothOverItsRoostGoesIn(GameTestHelper h) {
+        h.getLevel().setDayTime(6000);
+        h.setBlock(ROOST, roost(0, 0));
+        ChorusMoth m = h.spawn(ModPrey.CHORUS_MOTH.get(), new Vec3(2.5, 5.1, 2.5));
+        MothFlights.setHome(m, h.absolutePos(ROOST));
+        h.succeedWhen(() -> h.assertTrue(!m.isAlive() && h.getBlockState(ROOST).getValue(MothRoostBlock.MOTHS) == 1, "the moth is still out"));
+    }
+
     /** Come to an emptied roost at night, or in a quiet hollow: moths still turn up in the dome, up to the quiet number. */
     @GameTest(template = "empty5")
     public static void anEmptyDomeGetsMothsWhileSomeoneIsNear(GameTestHelper h) {

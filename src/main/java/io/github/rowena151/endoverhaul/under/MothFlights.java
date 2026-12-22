@@ -127,7 +127,9 @@ public final class MothFlights {
         /** The hollow whose flue its path runs through, or null. */
         @Nullable
         private CaveSites.Site flue;
-        private int ticks, cooldown;
+        private int ticks, cooldown, stalled;
+        /** How near it has come to the next point, squared. */
+        private double nearest;
 
         public FlightGoal(ChorusMoth moth) {
             this.moth = moth;
@@ -154,6 +156,13 @@ public final class MothFlights {
             if (cooldown-- > 0 || WeatherMath.night(level.getDayTime()) || moth.getPersistentData().getLong(STAY) > level.getGameTime()) return false;
             cooldown = 100 + moth.getRandom().nextInt(100);
             BlockPos home = home(moth);
+            CaveSites.Site in = hollowAt(level, moth.blockPosition());
+            if (in != null && moth.getY() > in.top() + 2 && moth.getY() < mouth(level, in).y - 5) { // left in the flue: back down it
+                for (Vec3 p : outward(level, in)) if (p.y < moth.getY()) path.addFirst(p);
+                path.add(new Vec3(path.peekLast() == null ? moth.getX() : path.peekLast().x, in.top() - 6, path.peekLast() == null ? moth.getZ() : path.peekLast().z));
+                flue = in;
+                return true;
+            }
             int search = UnderConfig.roostSearch();
             // a roost-less moth looks only inside a hollow (the search is a cube of blocks, too dear for every wild moth)
             boolean known = home != null && home.closerThan(moth.blockPosition(), homeRange()) && roomAt(level, home);
@@ -183,6 +192,8 @@ public final class MothFlights {
         @Override
         public void start() {
             ticks = 1200;
+            stalled = 0;
+            nearest = Double.MAX_VALUE;
         }
 
         @Override
@@ -193,6 +204,7 @@ public final class MothFlights {
         @Override
         public void stop() {
             path.clear();
+            moth.noPhysics = false;
             moth.getPersistentData().remove(LEAVING);
         }
 
@@ -201,16 +213,29 @@ public final class MothFlights {
             ticks--;
             Vec3 t = path.peekFirst();
             if (t == null) return;
+            double left = moth.position().distanceToSqr(t);
+            if (left < nearest - 0.1) {
+                nearest = left;
+                stalled = 0;
+            } else if (++stalled > UnderConfig.mothStallTicks()) {
+                ticks = 0; // caught on a stem or a twig: flutter off and try again from elsewhere
+                return;
+            }
             // In the narrow flue it steers straight at the next point: the move control circles as it climbs, and moths
             // jammed under the first ledge (2026-12-22).
-            if (flue != null && moth.getY() >= flue.top() - 3) {
+            // The ledges leave gaps hardly wider than a moth, so it slips past their corners there.
+            moth.noPhysics = flue != null && moth.getY() >= flue.top() - 3;
+            if (moth.noPhysics) {
                 Vec3 d = t.subtract(moth.position());
                 double far = d.length();
                 if (far > 1.0E-3) moth.setDeltaMovement(d.scale(Math.min(far, UnderConfig.mothFlueSpeed()) / far));
                 if (d.horizontalDistanceSqr() > 0.01) moth.setYRot((float) Math.toDegrees(Math.atan2(-d.x, d.z)));
             } else moth.getMoveControl().setWantedPosition(t.x, t.y, t.z, 1.2);
-            if (moth.position().distanceToSqr(t) > 1.6) return;
+            // at the roost from any side: one coming from above would press on the lantern's top, never reaching the way in under it
+            boolean atRoost = path.size() == 1 && roost != null && moth.distanceToSqr(Vec3.atCenterOf(roost)) < 3;
+            if (!atRoost && moth.position().distanceToSqr(t) > 1.6) return;
             path.pollFirst();
+            nearest = Double.MAX_VALUE;
             if (path.isEmpty() && roost != null && moth.level() instanceof ServerLevel level) {
                 if (MothRoostBlock.enter(level, roost, moth)) return;
                 roost = null;
