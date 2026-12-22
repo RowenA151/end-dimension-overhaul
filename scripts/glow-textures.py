@@ -17,7 +17,9 @@ Palette only (docs/THEME.md): abyss cyan #3FE6D2, pale #C8FFF6, star-gold #E8DFA
 (look.glow.*); these files hold the shape and the relative brightness.
 
   textures/entity/glow/<name>.png for cluster_dragon, wild_dragon, their dragon_age variants, sky_dragon, young_dragon,
-  wyrm, elder_wyrm, wyrm_shadow, void_drifter
+  wyrm, elder_wyrm, wyrm_shadow, void_drifter; threshold_keeper_chain and threshold_keeper_eye, which only show as the
+  Keeper winds up (its chain in star-gold with its runes, its Eye in cyan); custodian (only the seams of its
+  slab, lit as it raises it)
 
 Run from the repo root: python3 scripts/glow-textures.py
 """
@@ -30,6 +32,7 @@ OUT = TEX + 'glow/'
 CYAN = (0x3F, 0xE6, 0xD2)
 PALE = (0xC8, 0xFF, 0xF6)
 GOLD = (0xE8, 0xDF, 0xAE)
+VIOLET = (0xC7, 0x73, 0xFF)  # as the light under a Custodian's plates
 OWN = None  # an eye: glows in its own colour, its dark slit pupil left dark
 
 
@@ -318,6 +321,48 @@ def drifter():
     return m
 
 
+def slab(geo, base):
+    """The Custodian's slab: light in the dark grooves of its face, faint on the rest of it."""
+    w, h, bs = bones(geo)
+    m, px = Mask(w, h), base.load()
+    for b in bs:
+        if b['name'] != 'slab':
+            continue
+        for c in b['cubes']:
+            for f in faces(c):
+                _, x0, y0, x1, y1 = f
+                lum = {(x, y): sum(px[x, y][:3]) for y in range(y0, y1) for x in range(x0, x1)}
+                if not lum:
+                    continue
+                mid = (min(lum.values()) + max(lum.values())) / 2
+                for (x, y), v in lum.items():
+                    m.put(x, y, VIOLET, 0.95 if v < mid else 0.12)
+    return m
+
+
+def keeper(base):
+    """The Threshold Keeper's two glows: the chain and keystone at its wrist, and the Eye behind its visor."""
+    w, h, bs = bones('threshold_keeper.geo.json')
+    chain, eye = Mask(w, h), Mask(w, h)
+    px = base.load()
+    for b in bs:
+        for c in b.get('cubes', []):
+            for f in faces(c):
+                _, x0, y0, x1, y1 = f
+                if b['name'].startswith('chain_'):
+                    chain.fill(f, GOLD, 0.5)
+                elif b['name'] == 'keystone':
+                    chain.rim(f, GOLD, 0.3)
+                for y in range(y0, y1):
+                    for x in range(x0, x1):
+                        r, g, bl, a = px[x, y]
+                        if a and g > r + 25 and g > bl:  # the Eye's own green
+                            eye.put(x, y, CYAN if (x + y) % 3 else PALE, 0.9)
+                        elif a and bl > 200 and bl > g + 50 and b['name'] == 'keystone':  # its runes
+                            chain.put(x, y, PALE, 0.7)
+    return chain, eye
+
+
 def main():
     import os
     os.makedirs(OUT, exist_ok=True)
@@ -332,7 +377,12 @@ def main():
     eyes_only('young_dragon.geo.json').save(OUT + 'young_dragon.png', Image.open(TEX + 'young_dragon.png').convert('RGBA'))
     for name in ('wyrm', 'elder_wyrm', 'wyrm_shadow'):
         wyrm(name + '.geo.json').save(OUT + name + '.png', Image.open(TEX + name + '.png').convert('RGBA'))
+    base = Image.open(TEX + 'threshold_keeper.png').convert('RGBA')
+    for mask, name in zip(keeper(base), ('chain', 'eye')):
+        mask.save(OUT + 'threshold_keeper_' + name + '.png', base)
     drifter().save(OUT + 'void_drifter.png', Image.open(TEX + 'void_drifter.png').convert('RGBA'))
+    custodian = Image.open(TEX + 'custodian.png').convert('RGBA')
+    slab('custodian.geo.json', custodian).save(OUT + 'custodian.png', custodian)
 
 
 if __name__ == '__main__':

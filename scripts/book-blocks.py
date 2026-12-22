@@ -195,8 +195,8 @@ for ns, names in (('minecraft', VANILLA), ('endoverhaul', modstates)):
             if ns == 'endoverhaul' and 'no model elements' in str(e): print('no model, drawn by the book:', n)
             else: missing.append('%s:%s (%s)' % (ns, n, e))
 
-# a second state of a block, under a name of its own
-for n, m in {'breathbloom_open': 'endoverhaul:block/breathbloom_open'}.items(): blocks[n] = {'e': block('endoverhaul', n, [{'model': m}])}
+# a second state of a block, under a name of its own; and the Ender Relays with the light and the eye that the game's renderer draws in them
+for n, m in {'breathbloom_open': 'endoverhaul:block/breathbloom_open', 'ender_relay': 'endoverhaul:item/ender_relay', 'crafted_ender_relay': 'endoverhaul:item/crafted_ender_relay'}.items(): blocks[n] = {'e': block('endoverhaul', n, [{'model': m}])}
 
 particles = {}
 for p in PARTICLES:

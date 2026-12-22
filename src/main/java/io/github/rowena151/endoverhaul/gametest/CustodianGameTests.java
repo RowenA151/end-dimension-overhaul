@@ -134,6 +134,8 @@ public class CustodianGameTests {
             p.moveTo(p.getX(), p.getY(), p.getZ() - 4);
             h.runAfterDelay(EndOverhaulConfig.custodianSwingWindup() + 3, () -> {
                 h.assertFalse(c.isSwinging(), "the slab never came down");
+                double toward = Math.toDegrees(Math.atan2(-(p.getX() - c.getX()), p.getZ() - c.getZ()));
+                h.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(c.yBodyRot - toward)) < 45, "it swung facing " + c.yBodyRot + ", not " + toward);
                 h.assertTrue(p.getHealth() == health, "it hit someone out of its reach");
                 done(h, p, c);
             });

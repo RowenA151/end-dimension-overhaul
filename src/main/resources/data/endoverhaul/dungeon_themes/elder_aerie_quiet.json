@@ -1,0 +1,55 @@
+{
+  "biomes": [
+    "endoverhaul:high_roost"
+  ],
+  "life": "quiet",
+  "weight": 10,
+  "loot": "endoverhaul:dungeon/elder_aerie_quiet",
+  "waves": [
+    [
+      {
+        "entity": "minecraft:endermite",
+        "count": 5,
+        "from": "ring"
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:peeled",
+        "count": 2,
+        "from": "back"
+      },
+      {
+        "entity": "endoverhaul:chainbound_crawler",
+        "count": 2,
+        "from": "flanks",
+        "after": 80
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:peeled",
+        "count": 1,
+        "from": "back",
+        "lead": true
+      },
+      {
+        "entity": "endoverhaul:aberrant_enderman",
+        "count": 2,
+        "from": "flanks",
+        "after": 100
+      },
+      {
+        "entity": "minecraft:endermite",
+        "count": 3,
+        "from": "gate",
+        "after": 220
+      }
+    ]
+  ],
+  "hazards": {
+    "beams": 1,
+    "falls": 3,
+    "fall": "minecraft:bone_block"
+  }
+}
