@@ -51,7 +51,7 @@ def humanoid_look(L, e, yaw=40.0, period=None):
 
 
 # ------------------------------------------------------------------ Cluster Dragon
-# Cluster Dragon: scripts/models/cluster_dragon_anims.py
+# Eyrie Sovereign (cluster_dragon): scripts/models/eyrie_sovereign_anims.py
 
 
 def main():

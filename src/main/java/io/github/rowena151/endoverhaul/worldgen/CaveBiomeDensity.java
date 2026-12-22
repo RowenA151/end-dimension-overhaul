@@ -47,12 +47,12 @@ public record CaveBiomeDensity(DensityFunction island) implements CellFold {
         if (c != null && c.lattice == l) return c;
         if (SITES.size() > 8) SITES.clear();
         CaveSites s = SITES.computeIfAbsent(l, CaveBiomeDensity::make);
-        last = c = new Last(l, s, kindIndex(s, io.github.rowena151.endoverhaul.under.UnderBiomes.DEEP_BREACH));
+        last = c = new Last(l, s, new IslandRock(l), kindIndex(s, io.github.rowena151.endoverhaul.under.UnderBiomes.DEEP_BREACH));
         return c;
     }
 
     /** The last lattice asked for and its sites (perf pass: one volatile read per block instead of a map look-up). */
-    private record Last(ClusterLattice lattice, CaveSites sites, int breach) {}
+    private record Last(ClusterLattice lattice, CaveSites sites, IslandRock rock, int breach) {}
 
     private static volatile Last last;
 
@@ -92,6 +92,19 @@ public record CaveBiomeDensity(DensityFunction island) implements CellFold {
         return sites(l).nearMouth(x, z, reach + UnderConfig.mouthTreeClearance());
     }
 
+    /** How far over the island's own top a hill (a mesa, a fin) may rise, and the gap under rock past which that hangs over the ground (a stacked island: 8 at least) instead of standing on it. */
+    private static final int HILL = 96, GAP = 6;
+
+    /** The planned top of the ground at (x, z), hills included, from the seed alone; NaN where there is no island. Shears and terraces may leave the real one a few blocks off. */
+    public static double ground(ClusterLattice l, int x, int z) {
+        double[] span = of(l).rock.span(x, z);
+        if (span == null) return Double.NaN;
+        double top = span[1];
+        for (int y = (int) Math.floor(top) + 1; y <= top + GAP && y <= span[1] + HILL; y++)
+            if (TallTerrainDensity.INSTANCE.compute(new SinglePointContext(x, y, z)) > 0) top = y;
+        return top;
+    }
+
     /** Index of a kind by its biome id in {@link #sites}, or -1. */
     public static int kindIndex(CaveSites s, String id) {
         for (int i = 0; i < s.kinds().size(); i++) if (s.kinds().get(i).id().equals(id)) return i;
@@ -125,6 +138,8 @@ public record CaveBiomeDensity(DensityFunction island) implements CellFold {
         }
         double c = UnderConfig.caveChance(kind.id(), EndBiomes.zone(l, x, z));
         if (c <= 0) return 0;
+        // a breach's forced keel would break an Inverted Shelf's hanging range
+        if (kind.breach() != null && EndBiomes.invertedDepth(l, x, z) > 0) return 0;
         if (EndZones.nearEyrie(l, x, z, UnderConfig.caveEyrieClearance() + r)) return 0;
         int e = l.settings().endScale();
         Cluster cl = l.nearestCluster(x / (double) e, z / (double) e);

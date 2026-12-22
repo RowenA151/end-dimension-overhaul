@@ -24,6 +24,10 @@
           "biome": "endoverhaul:halo"
         },
         {
+          "rule": "endoverhaul:moult",
+          "biome": "endoverhaul:moult"
+        },
+        {
           "rule": "endoverhaul:wyrm_cradle",
           "biome": "endoverhaul:wyrm_cradle"
         },

@@ -252,9 +252,14 @@ final class CaveFixTour {
 
     /** Looks at the way in of the nearest {@code kind} from {@code dist} blocks off, {@code up} over it, from the clearest side. */
     private static void mouth(String kind, double dist, double up) {
+        mouth(kind, dist, up, 20);
+    }
+
+    /** {@code from}: the bearing looked from, where there is room, degrees. */
+    private static void mouth(String kind, double dist, double up, int from) {
         CaveSites.Site s = nearest(kind, 64);
         if (s == null) return;
-        load(s.x(), s.z(), 64);
+        load(s.x(), s.z(), (int) Math.max(64, dist + 16));
         double[] a = CaveSites.axis(s, s.top() + 20);
         int ground = 0, n = 0;
         for (int k = 0; k < 8; k++) {
@@ -266,7 +271,7 @@ final class CaveFixTour {
             }
         }
         double fy = n == 0 ? s.top() + 16 : ground / (double) n;
-        if (!around(a[0], fy + 1.5, a[1], dist, up, 20)) eye(a[0] + dist, fy + up + 8, a[1], a[0], fy, a[1]);
+        if (!around(a[0], fy + 1.5, a[1], dist, up, from)) eye(a[0] + dist, fy + up + 8, a[1], a[0], fy, a[1]);
     }
 
     private static void cave(VisualPassTour.Sink sink, String kind, String n) {
@@ -290,7 +295,9 @@ final class CaveFixTour {
         });
         // the way in as a player comes on it: from the ground beside it, and from a glide over it
         sink.add(p + "-mouth", List.of(), 360, () -> mouth(kind, 22, 5));
+        sink.add(p + "-mouthside", List.of(), 200, () -> mouth(kind, 30, 6, 110));
         sink.add(p + "-mouthfar", List.of(), 200, () -> mouth(kind, 44, 12));
+        sink.add(p + "-mouthaway", List.of(), 300, () -> mouth(kind, 96, 14));
         switch (n) {
             case "grotto" -> {
                 sink.add(p + "-weep", List.of(), 140, () -> {
@@ -395,6 +402,7 @@ final class CaveFixTour {
             SITES.put("breach", s);
             mouth(UnderBiomes.DEEP_BREACH, 26, 8);
         });
+        sink.add(p + "-mouthaway", List.of(), 300, () -> mouth(UnderBiomes.DEEP_BREACH, 96, 14));
         sink.add(p + "-down", List.of(), 160, () -> {
             CaveSites.Site s = SITES.get("breach");
             if (s == null) return;

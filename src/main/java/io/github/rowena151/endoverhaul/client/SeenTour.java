@@ -159,8 +159,14 @@ final class SeenTour {
         for (String[] s : shots) {
             String clip = s[0], cam = s[1];
             List<String> cmds = new ArrayList<>(List.of(END + "kill @e[type=endoverhaul:cluster_dragon,tag=seendragon]"));
-            // the Eyrie Dragon has no clip of a wild one's own (sniff, scratch, shake): it holds its plain perch then
-            String eyrieClip = clip.equals("perch_sniff") || clip.equals("perch_shake") ? "perch_idle" : clip;
+            // the Eyrie Sovereign's small moves are laid over its pose (DragonMotion.Now.held)
+            String eyrieClip = switch (clip) {
+                case "perch_wing_stretch", "perch_sniff", "perch_shake" -> clip.substring(6) + "+perch_idle";
+                case "perch_roar", "breath" -> clip + "+perch_idle";
+                case "soar" -> "glide";
+                case "charge" -> "dive";
+                default -> clip;
+            };
             cmds.add(END + "summon endoverhaul:cluster_dragon " + (x + 0.5) + " " + (y + 1 + drop) + " " + (z + 0.5)
                     + " {NoAI:1b,PersistenceRequired:1b,Tags:[\"seendragon\"],CustomName:'\"anim:" + eyrieClip + "\"'}");
             cmds.add(END + "summon endoverhaul:cluster_dragon " + (x + 24.5) + " " + (y + 1 + drop * io.github.rowena151.endoverhaul.config.EndOverhaulConfig.wildDragonScale())

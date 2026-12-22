@@ -49,7 +49,7 @@ public final class CitySettle {
 
     /** What a city is built of (its stone, lights, banners and ladders), as against the land it stands on. */
     public static boolean built(BlockState s) {
-        return cosmetic(s) || s.is(net.minecraft.tags.BlockTags.BANNERS) || s.is(Blocks.LADDER);
+        return cosmetic(s) || s.is(net.minecraft.tags.BlockTags.BANNERS) || s.getBlock() instanceof net.minecraft.world.level.block.LadderBlock;
     }
 
     private static boolean solid(BlockState s) {

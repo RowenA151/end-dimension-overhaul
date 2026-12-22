@@ -1,0 +1,60 @@
+{
+  "biomes": [
+    "endoverhaul:halo"
+  ],
+  "life": "any",
+  "weight": 10,
+  "loot": "endoverhaul:dungeon/starward_observatory",
+  "waves": [
+    [
+      {
+        "entity": "endoverhaul:shellless_shulker",
+        "count": 2,
+        "from": "flanks"
+      },
+      {
+        "entity": "minecraft:endermite",
+        "count": 3,
+        "from": "gate",
+        "after": 60
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:wyrm_shadow",
+        "count": 2,
+        "from": "ring"
+      },
+      {
+        "entity": "endoverhaul:aberrant_enderman",
+        "count": 2,
+        "from": "back",
+        "after": 80
+      }
+    ],
+    [
+      {
+        "entity": "endoverhaul:shellward",
+        "count": 1,
+        "from": "back",
+        "lead": true
+      },
+      {
+        "entity": "endoverhaul:shellless_shulker",
+        "count": 2,
+        "from": "flanks",
+        "after": 60
+      },
+      {
+        "entity": "endoverhaul:wyrm_shadow",
+        "count": 2,
+        "from": "ring",
+        "after": 200
+      }
+    ]
+  ],
+  "hazards": {
+    "falls": 3,
+    "fall": "endoverhaul:shelf_crystal"
+  }
+}

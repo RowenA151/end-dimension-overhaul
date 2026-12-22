@@ -37,7 +37,7 @@ final class MusicTour {
         sink.add("musicfight-on", List.of("execute in minecraft:the_end run tp @s 3000 120 3000"), 100, () -> bar(true));
         sink.add("musicfight-dragon-dies", List.of("execute at @s run summon endoverhaul:cluster_dragon ~ ~20 ~", "data merge entity @e[type=endoverhaul:cluster_dragon,limit=1] {Health:0f}"), 60, () -> {});
         sink.add("musicfight-over", List.of(), 300, () -> bar(false));
-        for (String b : List.of("high_roost", "halo", "wyrm_cradle", "starward_shoals"))
+        for (String b : List.of("high_roost", "halo", "wyrm_cradle", "moult", "starward_shoals"))
             sink.add("music-" + b, List.of("execute in minecraft:the_end run tp @s 3000 400 3000", HERE + b), 160, () -> {});
         sink.add("musicfight-keeper", List.of("execute in minecraft:overworld run tp @s 0 200 0", "execute at @s run fill ~-3 ~-1 ~-3 ~3 ~-1 ~3 minecraft:stone",
                 "execute at @s run summon endoverhaul:threshold_keeper ~3 ~ ~ {NoAI:1b,Phase:1}"), 100, () -> {});

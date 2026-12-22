@@ -126,6 +126,9 @@ blocks("bleached_coral", [("bones_rattle", 1.0, 0.8, 0.2, 0), ("eggshell_dry", 0
        [("bones_rattle", 1.1, 0.8, 0.16, 0), ("eggshell_dry", 0.65, 0.4, 0.14, 0)], (-22, -24.5), (9000, 7000), 100)
 blocks("breath_gel", [("slime", 0.7, 1, 0.3, 0), ("squelch", 0.7, 0.5, 0.3, 0.02), ("bubble_a", 0.8, 0.3, 0.3, 0.04)],
        [("slime", 0.8, 1, 0.24, 0), ("squelch", 0.8, 0.2, 0.2, 0.02)], (-23, -26), (5000, 4000))
+# Dragon Slough: a dry, papery hide that gives and settles.
+blocks("dragon_slough", [("velvet_bag", 0.8, 1, 0.26, 0), ("cloth_rip", 0.95, 0.45, 0.16, 0.01, 2, 0.05), ("paper", 0.7, 0.3, 0.2, 0.02)],
+       [("velvet_bag", 0.95, 1, 0.2, 0), ("leaves_crumple", 0.7, 0.25, 0.14, 0.01)], (-24, -30), (6500, 4000))
 blocks("silk", [("cloth_rip", 0.75, 0.8, 0.2, 0, 3, 0.05), ("velvet_bag", 0.7, 0.8, 0.25, 0), ("squelch", 0.7, 0.2, 0.2, 0.03)],
        [("velvet_bag", 0.75, 1, 0.2, 0), ("cloth_rip", 0.7, 0.15, 0.1, 0)], (-25, -28), (5500, 4000))
 

@@ -538,6 +538,23 @@ def cradle():
     line(s, 'low', bassoon, [('f2', 3), ('e2', 3), ('d2', 9)], 4 + 16 * bar, .3, .5, .6, 2, .3)
     return s.mix({'h': dict(dry=.35, wet=.45, rt=5.5, dark=2600, lp=3400), 'm': dict(dry=.16, wet=.58, rt=7, lp=3000), 'st': dict(dry=.2, wet=.5, rt=7, lp=2200), 'low': dict(dry=.1, wet=.5, rt=8, lp=900)}, -25, 2, 12)
 
+@track('sky_old_skins', 2, 'What They Leave Behind', moult=5, roost=1, cradle=1, sky=1)
+def old_skins():
+    # A tune that sheds: every time it comes round it has lost its last note, while the one under it grows by one. E dorian.
+    s = Song(184, 97)
+    old = [('b4', 2.6), ('a4', 1.3), ('f#4', 2.6), ('g4', 1.3), ('e4', 5.2)]; new = [('e3', 2.6), ('g3', 1.3), ('a3', 2.6), ('c#4', 1.3), ('b3', 6.5)]
+    roots = [['e2', 'b2', 'g3'], ['a2', 'e3', 'c#4'], ['g2', 'd3', 'b3'], ['b2', 'f#3', 'd4'], ['c#3', 'g3', 'b3'], ['e2', 'b2', 'f#3']]
+    for i in range(6):
+        t = 10 + i * 26
+        if i < 5: line(s, 'o', [clarinet, oboe][i % 2], old[:5 - i], t, .46 - .04 * i, -.3, .2, 1.6, .2, 40)
+        line(s, 'n', cellos, new[:i], t + 13, .34 + .03 * i, .25, .4, 1.6, .3) if i else None
+        strings(s, 'st', roots[i], t - 2, 15, .36, 5, 6); strings(s, 'st', roots[(i + 1) % 6][:2], t + 11, 15, .28, 5, 6)
+        # what comes loose drifts down
+        for j, q in enumerate(('e6', 'b5', 'a5', 'f#5', 'e5', 'b4')[:3 + i % 4]): s.play('k', [kalimba, glass][j % 2](), q, t + 7.5 + j * (.62 + .13 * j), None, 40, .34 - .035 * j, .7 * np.sin(i * 2 + j * .7))
+    for t, g in ((3, .26), (61, .3), (113, .34), (152, .26)): s.play('r', timp_roll(), 'e3', t, 6, 30, g, .3, a=3, r=4)
+    s.add('air', wind(182, 200, 1100, 97), 0, .8)
+    return s.mix({'o': dict(dry=.14, wet=.6, rt=8, dark=2800, lp=3200), 'n': dict(dry=.2, wet=.55, rt=7.5, lp=2200), 'st': dict(dry=.3, wet=.5, rt=7, lp=2300), 'k': dict(dry=.1, wet=.65, rt=9, dark=4200, lp=5200), 'r': dict(dry=.1, wet=.5, rt=9, lp=420), 'air': dict(dry=.35, wet=.3, lp=1300)}, -25.5, 2, 14)
+
 @track('sky_loose_stars', -3, 'Loose Stars', shoals=5, halo=1, sky=1, wastes=1)
 def loose_stars():
     # Islets too small to stand on: piano notes scattered so far apart the tune falls between them. F# minor.
@@ -789,9 +806,9 @@ def ph_gliding():
 
 BIOMES = dict(end_wastes='wastes', obsidian_wastes='obsidian', ribbons='ribbons', duskcap_forest='duskcap', crystal_shelf='shelf', void_kelp_forest='kelp', inverted_shelf='inverted',
               first_margin='margin', chorus_grove='grove', breath_fen='fen', crystal_hollow='crystal_cave', lantern_hollow='lantern_cave', heart_hollow='heart_cave', weeping_grotto='grotto',
-              deep_breach='deep', deep_shelf='deep', hushed_shoals='hushed', bone_shoals='bones', hanging_waters='waters', high_roost='sky_roost', halo='sky_halo', wyrm_cradle='sky_cradle', starward_shoals='sky_shoals')
+              deep_breach='deep', deep_shelf='deep', hushed_shoals='hushed', bone_shoals='bones', hanging_waters='waters', high_roost='sky_roost', halo='sky_halo', wyrm_cradle='sky_cradle', moult='sky_moult', starward_shoals='sky_shoals')
 QUIET = ['withered', 'margin', 'hushed']  # long silences between pieces
-SKY = {'roost': 'sky_roost', 'halo': 'sky_halo', 'cradle': 'sky_cradle', 'shoals': 'sky_shoals'}
+SKY = {'roost': 'sky_roost', 'halo': 'sky_halo', 'cradle': 'sky_cradle', 'moult': 'sky_moult', 'shoals': 'sky_shoals'}
 
 def catalogue(assets):
     """Writes music.json and the music.end.* entries of sounds.json."""

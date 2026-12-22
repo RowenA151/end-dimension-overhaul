@@ -272,7 +272,10 @@ public final class EndInfo {
             "end_furnace",
             "first_urn",
             "stormglass",
-            "fixed_star"
+            "fixed_star",
+            "dragon_slough",
+            "slough_tatters",
+            "second_skin"
     };
 
     /** Every item id with a page (for tests). */
@@ -294,6 +297,7 @@ public final class EndInfo {
             {"drowned_reliquary", "void_slate_tiles"},
             {"elder_aerie", "minecraft:bone_block"},
             {"strayed_halls", "minecraft:ender_pearl"},
+            {"starward_observatory", "minecraft:spyglass"},
             {"gravity_set", "drift_crystal"},
             {"crystal_towers", "minecraft:end_crystal"},
             {"chain_anchor", "minecraft:chain"},
@@ -318,6 +322,7 @@ public final class EndInfo {
             {"waymast", "well_heart"},
             {"waypost", "end_respawn_anchor"},
             {"sky_layer", "stormglass"},
+            {"the_moult", "dragon_slough"},
             {"elder_perch", "dragon_scale"}
     };
 

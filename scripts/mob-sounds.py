@@ -31,6 +31,7 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sound_synth import *  # noqa: E402,F403
 from sound_samples import cry, hit, hits, prompt, rec, shape  # noqa: E402
+from small_sounds import KINDS, MORE, SMALL, reach  # noqa: E402
 
 ASSETS = Path(__file__).resolve().parent.parent / "src/main/resources/assets/endoverhaul"
 STEP = "footsteps"
@@ -272,32 +273,6 @@ def _(R, v):
 
 # ---------------------------------------------------------------- The First and what became of them
 
-def speech(R, word, f0, dur, scale=0.72, breath=0.22, rough=0.12, **kw):
-    """Forward First speech: slow syllables from a throat longer than ours, each hit hard and let fall."""
-    n = n_of(dur)
-    syl = len(word)
-    amp, pitch = np.zeros(n), []
-    at = 0.0
-    lens = R.uniform(0.7, 1.3, syl)
-    lens /= lens.sum()
-    for i, s in enumerate(lens):
-        a, b = int(at * n), int(min(n, (at + s) * n))
-        k = np.linspace(0, 1, b - a)
-        amp[a:b] = np.minimum(1, k / 0.12) * (1 - k) ** 0.6 * R.uniform(0.7, 1)
-        lift = R.uniform(0.94, 1.18) * (1.08 if i == 0 else 1)
-        pitch += [(at, f0 * lift * 1.06), (at + s * 0.95, f0 * lift * 0.86)]
-        at += s
-    amp = np.convolve(np.pad(amp, 400, mode="edge"), np.ones(801) / 801, "valid")
-    x = voice(R, dur, pitch, vowels(word, scale), breath, rough, 1.0, 0.012, **kw)
-    return unit(x * amp)
-
-
-def two(R, word, f0, dur, ratio=0.667, second=0.5, **kw):
-    """Two voices from one body, the second a fifth under."""
-    seed = int(R.integers(1 << 31))
-    return mix((speech(np.random.default_rng(seed), word, f0, dur, **kw), 0, 1), (speech(np.random.default_rng(seed), word, f0 * ratio, dur, **kw), 0.012, second))
-
-
 @sound("the_first.ambient", -20, 6, "The First speaks")
 def _(R, v):
     p = R.uniform(0.94, 1.05)
@@ -380,12 +355,6 @@ def _(R, v):
 @sound("hollow.fade", -24, 2, "Hollow fades")
 def _(R, v):
     return space(R, mix((rec("long_breath", [0.6, 1.1][v], 1.6, [(0, 0.85), (1, 0.55)], fade=(0.2, 1.4)), 0, 1), (rec("whispers", 0.9 + 2 * v, 1.3, 0.6, fade=(0.3, 1.2)), 0.1, 0.5)), 1.4, 0.45, 1700)
-
-
-def torn(R, word, f0, dur, **kw):
-    """First speech played backwards with the throat ripped open."""
-    kw = {"breath": 0.35, "rough": 0.55, "sub": 0.45, "growl": 0.45, "growl_rate": 44, "drive": 2.2, "scale": 0.85} | kw
-    return speech(R, word, f0, dur, **kw)[::-1]
 
 
 @sound("peeled.ambient", -20, 5, "Peeled mutters")
@@ -514,14 +483,6 @@ def _(R, v):
 
 
 # ---------------------------------------------------------------- Dragons and Wyrms
-
-def throat(R, dur, f0, size=1.0, amp=((0, 0), (0.15, 1), (0.6, 0.8), (1, 0)), word="oa", breath=0.35, growl=0.55, rate=24, sub=0.5, drive=2.0, tilt=0.9, rough=0.35):
-    """The dragons' voice: a cracked low throat, sized by `size` (1 = the island's dragon)."""
-    k = size ** -0.5
-    forms = [(c if np.isscalar(c) else c, b * 1.4, g) for c, b, g in vowels(word, 0.62 * k, 1.3, (1, 0.65, 0.35))]
-    x = voice(R, dur, f0, forms, breath, rough, tilt, 0.03, sub, growl, rate, drive=drive, floor=0.02)
-    return unit(x * curve(amp, len(x)))
-
 
 @sound("cluster_dragon.growl", -9, 5, "Dragon growls")
 def _(R, v):
@@ -821,8 +782,8 @@ def _(R, v):
 @sound("wyrm.rear", -17, 3, "Wyrm rears back")
 def _(R, v):  # a hiss drawn in through the teeth, over a growl that climbs: about 0.8 s, as long as the wind-up
     p = [1.0, 0.92, 1.1][v]
-    h = whoosh(R, 0.85, [(0, 1700), (1, 4600)], 0.8, [(0, 0), (0.85, 1), (1, 0)]) * (0.6 + 0.4 * np.sin(TAU * 26 * np.arange(n_of(0.85)) / SR))
-    return mix((unit(h), 0, 0.7), (rec("raptor_growl", 1.5 + 0.35 * v, 0.85, 0.9 * p, fade=(0.1, 0.08)), 0, 0.9))
+    h = rec("dino_hiss", 1.4 + 0.3 * v, 0.95, [(0, 0.8 * p), (1, 1.4 * p)], back=True, fade=(0.6, 0.05))
+    return mix((h, 0, 0.7), (rec("raptor_growl", 1.5 + 0.35 * v, 0.85, 0.9 * p, fade=(0.1, 0.08)), 0, 0.9))
 
 
 @sound("wyrm.dive", -16, 3, "Wyrm dives")
@@ -834,7 +795,7 @@ def _(R, v):  # a shriek let go at once, and the air torn past it
 @sound("wyrm.bite", -17, 3, "Wyrm bites")
 def _(R, v):
     p = [1.0, 0.9, 1.1][v]
-    return mix((unit(tick(R, 420 * p, 0.08, WOOD, 0.7)), 0, 1), (rec("crunch", 1.9 + 0.15 * v, 0.25, p), 0.01, 0.8))
+    return mix((hit("wood_knock", v, 0.15, 0.9 * p), 0, 1), (rec("crunch", 1.9 + 0.15 * v, 0.25, p), 0.01, 0.8))
 
 
 @sound("wyrm.spit", -18, 3, "Wyrm spits")
@@ -877,7 +838,7 @@ def _(R, v):
 def _(R, v):  # cloth snapped open, then a moan drawn in backwards, rising until it swoops
     p = [1.0, 0.93, 1.07][v]
     moan = rec("whispers", 2.7 + 0.5 * v, 0.9, 0.55 * p, back=True, fade=(0.3, 0.04))
-    return space(R, mix((rec("cloth_rip", 2.6, 0.3, 0.6 * p, fade=(0.01, 0.15)), 0, 0.7), (husk(R, 0.9, "uo", 0.6)[::-1], 0, 0.8), (moan, 0, 0.8)), 0.7, 0.4, 1500)
+    return space(R, mix((rec("cloth_rip", 2.6, 0.3, 0.6 * p, fade=(0.01, 0.15)), 0, 0.7), (rec("howler", 0.8 + 0.5 * v, 0.55, 0.6 * p, back=True, fade=(0.4, 0.05)), 0, 0.8), (moan, 0, 0.8)), 0.7, 0.4, 1500)
 
 
 @sound("wyrm_shadow.bite", -20, 3, "Wyrm-shadow bites")
@@ -935,25 +896,6 @@ def _(R, v):
 
 
 # ---------------------------------------------------------------- Stone and iron
-
-def slab(R, dur, lo=300, hi=1400, count=40, amp=((0, 0), (0.2, 1), (0.8, 0.8), (1, 0))):
-    """Stone dragged on stone: a low grind with grains catching in it."""
-    n = n_of(dur)
-    base = band(R.standard_normal(n), lo * 0.4, hi) * (0.55 + 0.45 * np.abs(wander(R, n, 34)))
-    return unit(mix((unit(base), 0, 0.8), (unit(grit(R, dur, count, lo, hi * 1.5, (0.01, 0.04))), 0, 0.6), (unit(rumble(R, dur, 45, 160)), 0, 0.5)) * curve(amp, n))
-
-
-def iron(R, f, dur=0.8, bright=1.0, t=0.7):
-    """A big struck plate."""
-    fr = f * np.array([1, 1.47, 2.09, 2.76, 3.9, 5.4, 6.8])
-    return unit(modal(R, dur, fr, t / np.arange(1, 8) ** 0.6, np.array([1, .8, .9, .6, .5, .35, .25]) ** (1 / bright), 0.0008, 0.02) + 0.3 * fit(ad(band(noise(R, 0.05), 500, 5000), 0.0005, 0.04), dur))
-
-
-def groan(R, dur, f, amp=((0, 0), (0.25, 1), (0.7, 0.7), (1, 0))):
-    """Metal under load: a bowed plate, sliding."""
-    x = voice(R, dur, f, [(420, 90, 1), (1130, 120, 0.7), (1870, 160, 0.5), (2950, 220, 0.25)], 0.12, 0.35, 0.7, 0.03, 0.4, 0.25, 17, drive=1.6)
-    return unit(x * curve(amp, len(x)))
-
 
 @sound("threshold_keeper.ambient", -24, 4, "Threshold Keeper stirs")
 def _(R, v):
@@ -1313,7 +1255,7 @@ def _(R, v):
 @sound("tear_cube.gather", -19, 3, "Tear Cube gathers itself")
 def _(R, v):  # it sinks and draws itself together: a slow wet squeeze, tightening
     p = [1.0, 0.92, 1.08][v]
-    return mix((rec("wet_shake_a", 0.02, 0.55, 0.6 * p, back=True, fade=(0.1, 0.05)), 0, 1), (rec("big_gurgle", 1.4 + 0.3 * v, 0.8, 0.8 * p, fade=(0.1, 0.1)), 0, 0.6), (gel(R, 0.5, 70 * p, 8), 0, 0.5))
+    return mix((rec("wet_shake_a", 0.02, 0.55, 0.6 * p, back=True, fade=(0.1, 0.05)), 0, 1), (rec("big_gurgle", 1.4 + 0.3 * v, 0.8, 0.8 * p, fade=(0.1, 0.1)), 0, 0.6), (rec("wet_cloth", 0.6 + 1.7 * v, 0.45, 0.75 * p, fade=(0.1, 0.05)), 0, 0.6))
 
 
 @sound("tear_cube.slam", -15, 3, "Tear Cube slams down")
@@ -1644,6 +1586,12 @@ def _(R, v):
     return mix((rec("flap_a", 0.12, 0.5, 0.78 * p), 0, 1), (rec("low_woosh", 0, 0.58, 0.8 * p), 0.02, 0.8), (rec("swish_a", 0.05, 0.5, 0.8 * p), 0.05, 0.3))
 
 
+@sound("sky_dragon.moult", -20, 3, "Veilwing rubs its skin off")
+def _(R, v):  # scale dragged along rock, and the old hide giving
+    drag = rec("rock_scrape", 0.1 + 0.3 * v, 0.9, [0.6, 0.54, 0.66][v], fade=(0.12, 0.3))
+    return mix((drag, 0, 0.6), (rec("cloth_rip", 0.5 + 0.6 * v, 0.8, 0.5, fade=(0.1, 0.3)), 0.25, 0.8), (rec("low_growl", 0.4 + 0.8 * v, 0.9, 0.85, fade=(0.2, 0.4)), 0.1, 0.3))
+
+
 @sound("sky_dragon.shoot", -13, 3, "Veilwing spits breath")
 def _(R, v):
     p = [1, 0.93, 1.06][v]
@@ -1705,45 +1653,46 @@ def _(R, v):
 
 
 @sound("skylance.ambient", -33, 5, "Skylance sings")
-def _(R, v):
-    # wind over a taut sail: a thin edge tone that bends, and the cut of the blade through the air under it
-    f = R.uniform(880, 1180)
-    edge = tone(0.7, [(0, f * 0.94), (0.4, f * 1.05), (1, f * 0.98)], [(0, 0), (0.35, 1), (1, 0)], ((1, 1), (2.01, 0.25), (3.02, 0.08)), vib=0.012, vib_rate=7)
-    cut = whoosh(R, 0.55, [(0, 1200), (0.45, 3600), (1, 1500)], 1.2, [(0, 0), (0.45, 1), (1, 0)])
-    return space(R, mix((unit(edge), 0, 0.45), (unit(cut), 0.05, 0.8)), 0.9, 0.35)
+def _(R, v):  # wind over the edge of a sail: a glass rim rubbed till it speaks, and the air the blade cuts under it
+    p = R.uniform(0.94, 1.06)
+    edge = rec("sing_glass", 1.0 + 3.2 * v, 0.9, [(0, 1.15 * p), (0.4, 1.4 * p), (1, 1.2 * p)], fade=(0.2, 0.35))
+    cut = rec("whoosh_long", 0.6 + 0.6 * v, 0.8, 1.3 * p, fade=(0.2, 0.3))
+    return space(R, mix((edge, 0, 0.6), (cut, 0.05, 0.8)), 0.9, 0.3, 5000)
 
 
 @sound("skylance.hurt", -23, 4, "Skylance hurts")
 def _(R, v):
     p = [1.2, 1.32, 1.1, 1.4][v]
-    cry = rec("starling", [0.1, 0.0, 0.15, 0.05][v], [0.26, 0.3, 0.24, 0.28][v], [(0, p), (0.2, 1.25 * p), (1, 0.8 * p)])
-    snap = unit(whoosh(R, 0.16, [(0, 4200), (1, 1200)], 1, [(0, 0), (0.08, 1), (1, 0)]))
-    return space(R, mix((cry, 0, 1), (snap, 0, 0.7)), 0.4, 0.2, 5200)
+    yelp = rec("starling", [0.1, 0.0, 0.15, 0.05][v], [0.26, 0.3, 0.24, 0.28][v], [(0, p), (0.2, 1.25 * p), (1, 0.8 * p)])
+    return space(R, mix((yelp, 0, 1), (rec("swish_b", 0.02, 0.3, 1.5 * p), 0, 0.7)), 0.4, 0.2, 5200)
 
 
 @sound("skylance.death", -22, 2, "Skylance dies")
-def _(R, v):
-    f = [1240, 1120][v]
-    fall = tone(0.9, [(0, f), (0.1, f * 1.15), (1, f * 0.32)], [(0, 0), (0.04, 1), (0.6, 0.5), (1, 0)], ((1, 1), (2.01, 0.3), (3.02, 0.12)), vib=0.02, vib_rate=11)
-    return space(R, mix((unit(fall), 0, 0.6), (rec("pigeon_wings", 1.0 + 0.4 * v, 0.6, 1.2), 0.05, 0.6), (unit(whoosh(R, 0.9, [(0, 3000), (1, 420)], 1)), 0, 0.6)), 0.9, 0.35)
+def _(R, v):  # the note it sang slides off, and the sail falls slack
+    p = [1, 0.9][v]
+    fall = rec("scream_high", 0.1 + 0.4 * v, 1.1, [(0, 1.5 * p), (0.1, 1.7 * p), (1, 0.6 * p)], fade=(0.01, 0.6))
+    rim = rec("sing_glass", 4.0 + 5 * v, 1.0, [(0, 1.5 * p), (1, 0.5 * p)], fade=(0.02, 0.7))
+    return space(R, mix((fall, 0, 0.5), (rim, 0, 0.6), (rec("pigeon_wings", 1.0 + 0.4 * v, 0.6, 1.2), 0.05, 0.7), (rec("cloth_flap", 1.2 + 3 * v, 0.9, 0.9, fade=(0.05, 0.6)), 0.3, 0.6)), 0.9, 0.3)
 
 
 @sound("gloamfish.ambient", -34, 5, "Gloamfish hums")
-def _(R, v):
-    # deep water with a lamp in it: a slow gulp, and a glassy note that swells and goes out
-    lamp = modal(R, 1.1, R.uniform(360, 470) * GLASS, 0.9, None, 0.05)
-    return space(R, mix((unit(bubble(R, R.uniform(120, 190), 0.16, 1.3)), 0, 0.9), (unit(bubble(R, R.uniform(200, 280), 0.1, 1.3)), 0.24, 0.5), (unit(lamp), 0.12, 0.35)), 1.4, 0.45, 2400)
+def _(R, v):  # deep water with a lamp in it: a slow gulp, and a glass note that swells and goes out
+    p = R.uniform(0.92, 1.07)
+    lamp = rec("bowl_high", 0.4 + 0.5 * v, 1.0, 0.62 * p, fade=(0.5, 0.9))
+    return space(R, mix((rec(["bubble_a", "bubble_b"][v % 2], 0.12, 0.6, 0.62 * p, fade=(0.02, 0.3)), 0, 1), (rec("swallow", 0.3 + 0.8 * v, 0.4, 0.6 * p), 0.2, 0.4), (lamp, 0.12, 0.35)), 1.4, 0.4, 2400)
 
 
 @sound("gloamfish.hurt", -23, 4, "Gloamfish hurts")
 def _(R, v):
-    return space(R, mix((gel(R, 0.22, R.uniform(150, 200), 7, 0.6), 0, 0.9), (tick(R, R.uniform(1900, 2500), 0.03), 0, 0.5), (tick(R, R.uniform(1700, 2300), 0.03), 0.07, 0.4)), 0.6, 0.25, 3200)
+    p = [1, 1.1, 0.92, 1.05][v]
+    return space(R, mix((rec(["wet_shake_a", "wet_shake_b"][v % 2], 0.02, 0.4, 0.85 * p), 0, 1), (rec("squelch", 0.1, 0.4, 1.1 * p), 0, 0.7), (rec("frog_b", 0.0, 0.3, 0.7 * p), 0.02, 0.6)), 0.6, 0.22, 3200)
 
 
 @sound("gloamfish.death", -22, 2, "Gloamfish goes out")
-def _(R, v):
-    lamp = modal(R, 0.9, [300, 340][v] * GLASS, 0.5, None, 0.002)
-    return space(R, mix((unit(lamp), 0, 0.6), (gel(R, 0.4, 120, 5, 0.6), 0.03, 0.9), (unit(bubbles(R, 0.8, 7, 160, 420, (0.05, 0.12), dens=(1, 2))), 0.15, 0.5)), 1.2, 0.4, 2600)
+def _(R, v):  # the lamp pops, and what it held bubbles away
+    p = [1, 0.88][v]
+    lamp = rec("bowl_high", 0.02, 1.4, [(0, 0.8 * p), (1, 0.55 * p)], fade=(0.002, 1.0))
+    return space(R, mix((hit("wine_knock", 0, 0.3, 0.8 * p), 0, 0.8), (lamp, 0, 0.5), (rec("squelch", 0.1, 0.5, 0.7 * p), 0.03, 0.9), (rec("fizz", 1.0 + 2 * v, 1.0, 0.7 * p, fade=(0.1, 0.8)), 0.15, 0.6)), 1.2, 0.35, 2600)
 
 
 @sound("tideray.ambient", -36, 4, "Tideray ripples")
@@ -2585,6 +2534,20 @@ def _(R, v):  # 4 s, with the clip: the house down at 0.2, the crab out of it, t
                          (hit("wood_knock", v + 1, 0.25, 0.7 * p), 3.1, 0.5), (hit("bones_rattle", v + 1, 0.3, 0.8 * p), 3.6, 0.7), (hit("bones_rattle", v + 2, 0.2, 0.9 * p), 3.8, 0.4)), 0.8, 0.22, 4600)
 
 
+# ---------------------------------------------------------------- the small sounds between calls (small_sounds.py)
+
+SOUNDS.update(SMALL)
+
+
+def longer(fn, had, recipes):
+    return lambda R, v: fn(R, v) if v < had else recipes[v - had](R, v)
+
+
+for _name, _recipes in MORE.items():
+    _db, _had, _sub, _fn = SOUNDS[_name]
+    SOUNDS[_name] = (_db, _had + len(_recipes), _sub, longer(_fn, _had, _recipes))
+
+
 # ----------------------------------------------------------------
 
 def render(job):
@@ -2615,9 +2578,14 @@ def main():
         print(f"{name:34s} {len(d)} takes  {min(r[2] for r in d):.2f}-{max(r[2] for r in d):.2f} s  {np.mean([r[3] for r in d]):.1f} dB (asked {SOUNDS[name][0]})  peak {max(r[4] for r in d):.2f}")
 
     book, words = ASSETS / "sounds.json", ASSETS / "lang/en_us.json"
-    sounds, lang = json.loads(book.read_text()), json.loads(words.read_text())
+    sounds, lang, far = json.loads(book.read_text()), json.loads(words.read_text()), reach()
+    for key in [k for k in sounds if k.startswith("entity.") and k.split(".")[2] in KINDS and k[7:] not in SOUNDS]:
+        del sounds[key]  # a small sound no recipe makes any more
     for name, (_, takes, sub, _) in SOUNDS.items():
         key = f"entity.{name}"
+        if sub is None:  # a small sound carries only as far as its creature's row says, and shows no subtitle
+            sounds[key] = {"sounds": [{"name": f"endoverhaul:entity/{name.replace('.', '/')}{t + 1}", "attenuation_distance": far[name.split(".")[0]]} for t in range(takes)]}
+            continue
         foot = sub == STEP
         sounds[key] = {"subtitle": "subtitles.block.generic.footsteps" if foot else f"subtitles.endoverhaul.{key}",
                        "sounds": [f"endoverhaul:entity/{name.replace('.', '/')}{t + 1}" for t in range(takes)]}
