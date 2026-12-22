@@ -28,3 +28,10 @@ Narration: `audio/vo/lines.json` holds each line's captions and their times. No 
 `sets/village.js`: Nettlecombe. `SETS.village` (late afternoon), `SETS.village_dusk`, `SETS.village_dawn` are one place in three lights, so marks are the same in all. Test scene: `scenes/x11.js`.
 - `X.vl.hammer.visible`, `X.vl.scarf.visible`: the two hooks in the smithy. `X.vl.night` 0 to 1 lights windows and lanterns; `X.vl.smith` the forge.
 - `X.vl.sun([x, z])` moves the sun's shadows; call it with [4,-50] for the hill, [0,-4] for the green, [0,-20] for the gate.
+`sets/overworld.js`: trees, far hills, clouds, water and plant light for any Overworld set; load after blocks.js.
+`sets/satellite.js` (test scene `scenes/x12.js`): the mod's stronghold. x is the game's x less 11, z the same; z- is out, z+ is in.
+- `SETS.satellite_out`, `SETS.satellite_out_dusk`: the hillside, gatehouse and pillager camp, ground at y 0. Set `X.noCamp = true` before build to leave the camp out.
+- `SETS.satellite`: every room, floors at y 0, the ground outside at y 14. Use `cave:true`. Shoot the mouth from outside with satellite_out.
+- `X.st.lit` 0 to 1 lights the frame, `X.st.eye.visible` is its last Eye, `X.st.fire` 0 to 1 all torches and lanterns.
+- `marks.run`: 40 points from the frame's step to daylight. Doorways and corridor are 3 wide: run two by two, or use `marks.lanes` (x offsets) in single file through doors.
+`sets/arrival.js` (test scene `scenes/x13.js`): the room on the End side, same frame switches. Needs satellite.js.
