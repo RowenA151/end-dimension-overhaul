@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.FireBlock;
+import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.PressurePlateBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
@@ -89,6 +90,8 @@ public final class ModChorusWood {
             () -> new FenceBlock(like(Blocks.OAK_FENCE, MapColor.TERRACOTTA_PURPLE)));
     public static final DeferredBlock<FenceGateBlock> CHORUS_FENCE_GATE = BLOCKS.register("chorus_fence_gate",
             () -> new FenceGateBlock(CHORUS_WOOD_TYPE, like(Blocks.OAK_FENCE_GATE, MapColor.TERRACOTTA_PURPLE)));
+    public static final DeferredBlock<LadderBlock> CHORUS_LADDER = BLOCKS.register("chorus_ladder",
+            () -> new LadderBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.LADDER)));
     public static final DeferredBlock<DoorBlock> CHORUS_DOOR = BLOCKS.register("chorus_door",
             () -> new DoorBlock(CHORUS_SET, like(Blocks.OAK_DOOR, MapColor.TERRACOTTA_PURPLE)));
     public static final DeferredBlock<TrapDoorBlock> CHORUS_TRAPDOOR = BLOCKS.register("chorus_trapdoor",
@@ -131,6 +134,7 @@ public final class ModChorusWood {
     public static final DeferredItem<BlockItem> CHORUS_SLAB_ITEM = item(CHORUS_SLAB);
     public static final DeferredItem<BlockItem> CHORUS_FENCE_ITEM = item(CHORUS_FENCE);
     public static final DeferredItem<BlockItem> CHORUS_FENCE_GATE_ITEM = item(CHORUS_FENCE_GATE);
+    public static final DeferredItem<BlockItem> CHORUS_LADDER_ITEM = item(CHORUS_LADDER);
     public static final DeferredItem<BlockItem> CHORUS_DOOR_ITEM = ITEMS.register("chorus_door",
             () -> new TooltipBlockItem.Door(CHORUS_DOOR.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> CHORUS_TRAPDOOR_ITEM = item(CHORUS_TRAPDOOR);

@@ -18,9 +18,20 @@ public final class DrifterLeap {
     /** Peak height and distance in blocks, and ticks in the air, of a leap that comes back down to where it left. */
     public record Arc(double height, double distance, int ticks) {}
 
-    /** The share of the full launch a jump bar at {@code jumpPower} (0..100) gives: 0.4 for a tap, 1 for a full charge. */
+    /**
+     * Where the jump bar counts as full. Vanilla's bar peaks at 100 for a single tick (half a second in) and then sinks back
+     * to about 80 for as long as jump is held on, so a rider who simply holds it down lets go at about 82.
+     */
+    public static final int FULL_BAR = 80;
+
+    /** The share of the full launch a jump bar at {@code jumpPower} (0..100) gives: 0.4 for a tap, 1 for a full charge, however long it is held. */
     public static double charge(int jumpPower) {
-        return 0.4 + 0.6 * Math.max(0, Math.min(jumpPower, 100)) / 100.0;
+        return 0.4 + 0.6 * Math.max(0, Math.min(jumpPower, FULL_BAR)) / FULL_BAR;
+    }
+
+    /** The upward speed that peaks {@code height} blocks up, falling {@code gravity} a tick (the first tick's fall comes off it at once). */
+    public static double launchFor(double height, double gravity) {
+        return height <= 0 ? 0 : gravity / 2 + Math.sqrt(gravity * gravity / 4 + 2 * gravity * height);
     }
 
     /** The next tick's upward and forward speed in the air, falling {@code gravity} a tick. */
@@ -64,12 +75,26 @@ public final class DrifterLeap {
         return new Arc(peak, x, ticks);
     }
 
+    /** Degrees either side of level a rider's look counts as level (riding, one looks a little down), and past which it counts in full. */
+    public static final double LEVEL_LOOK = 15.0, FULL_LOOK = 60.0;
+
+    /** How far a look at {@code pitch} degrees (+ down) tips a glide: -1 nose up, 0 level, 1 a full dive. */
+    public static double dive(double pitch) {
+        double p = Math.max(0.0, Math.min(Math.abs(pitch), FULL_LOOK) - LEVEL_LOOK) / (FULL_LOOK - LEVEL_LOOK);
+        return pitch < 0 ? -p : p;
+    }
+
     /**
-     * One tick of a glide with fins out (change plan 2026-12-20): forward at least {@code minSpeed}, sinking one block for
-     * every {@code ratio} forward. Returns {forward speed, vertical speed}.
+     * One tick of a glide, a small slow cousin of the elytra's: it settles to {@code cruise} blocks a tick along {@code yaw}
+     * (radians), sinking one block for every {@code ratio} forward. Tipped down ({@code dive} above 0) it steepens and
+     * gathers speed, up to {@code diveSpeed} times cruise; tipped up it spends speed to sink less, until it is slow and
+     * sinks again. It never climbs. Everything eases, so nothing snaps. Returns the next {x, y, z} speed.
      */
-    public static double[] glide(double forward, double minSpeed, double ratio) {
-        double f = Math.max(forward, minSpeed);
-        return new double[] {f, -f / Math.max(1.0, ratio)};
+    public static double[] glide(double vx, double vy, double vz, double yaw, double dive, double cruise, double ratio, double diveSpeed) {
+        double want = cruise * (dive > 0 ? 1 + (diveSpeed - 1) * dive : 1 + 0.4 * dive);
+        double x = vx + (-Math.sin(yaw) * want - vx) * 0.08, z = vz + (Math.cos(yaw) * want - vz) * 0.08;
+        double speed = Math.hypot(x, z), stall = Math.min(2.0, Math.max(1.0, cruise / Math.max(speed, 1.0E-6)));
+        double sink = cruise / Math.max(1.0, ratio) * (dive > 0 ? 1 + 3 * dive : 1 + 0.6 * dive) * stall;
+        return new double[] {x, Math.min(0.0, vy + (-sink - vy) * 0.1), z};
     }
 }

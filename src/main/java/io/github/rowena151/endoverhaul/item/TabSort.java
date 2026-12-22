@@ -49,12 +49,12 @@ public final class TabSort {
             "end_cobblestone", "mossy_end_cobblestone", "chorus_wood", "pith_limb", "stripped_chorus_pith", "void_slate");
 
     private static final Pattern BUILDING = Pattern.compile(
-            ".*(_stairs|_slab|_wall|_bricks|_planks|_fence|_fence_gate|_door|_trapdoor|_button|_pressure_plate|_tiles|_pillar|_litter_block)$"
+            ".*(_stairs|_slab|_wall|_bricks|_planks|_fence|_fence_gate|_ladder|_door|_trapdoor|_button|_pressure_plate|_tiles|_pillar|_litter_block)$"
                     + "|^(polished|cobbled|chiseled|cracked|stripped)_.*");
 
     /** Endings a building block's variants add to their base block's id, longest first. */
     private static final List<String> VARIANTS = List.of("_pressure_plate", "_fence_gate", "_trapdoor", "_button", "_stairs", "_slab",
-            "_wall", "_fence", "_door", "_pillar");
+            "_wall", "_fence", "_ladder", "_door", "_pillar");
 
     public static Tab of(String path, Kind kind) {
         if (CREATURES.contains(path) || kind == Kind.SPAWN_EGG) return Tab.CREATURES;
