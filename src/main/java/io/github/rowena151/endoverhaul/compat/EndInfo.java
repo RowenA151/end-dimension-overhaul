@@ -37,6 +37,9 @@ public final class EndInfo {
             "void_well",
             "amethyst_spyglass",
             "swingline",
+            "chained_arrow",
+            "chain_crossbow",
+            "shell_shield",
             "void_enchantment",
             "void_altar",
             "golden_chorus_fruit",
@@ -389,5 +392,5 @@ public final class EndInfo {
     }
 
     /** The Void enchantments with info pages (for tests). */
-    public static final List<String> ENCHANTMENTS = List.of("voidstep", "first_sight", "voidbane", "homing", "pinning");
+    public static final List<String> ENCHANTMENTS = List.of("voidstep", "first_sight", "voidbane", "homing", "pinning", "rebound");
 }

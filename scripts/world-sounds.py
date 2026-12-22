@@ -598,6 +598,21 @@ def _(R, v):
     return mix((hits(R, "chain_small", 7, 0.05, 0.1, 1.0), 0, 0.7), (core("swish_a", 0.4, 0.8, back=True), 0, 0.5))
 
 
+@sound("item.chain_crossbow.reel", -17, 3, "Chain reels in")
+def _(R, v):
+    return mix((hits(R, "chain_up", 6, 0.08, 0.16, 1.05 + 0.05 * v), 0, 0.8), (hits(R, "chain_small", 9, 0.05, 0.1, 1.1), 0.05, 0.4), (hit("creak_a", v, 0.35, 0.9), 0, 0.35))
+
+
+@sound("item.chained_arrow.hold", -17, 3, "Chain pulls tight")
+def _(R, v):
+    return mix((hit("chain_drop", v, 0.5, 0.95), 0, 0.8), (hit("anvil_b", 0, 0.3, 0.7 + 0.04 * v), 0.12, 0.35), (hit("chain_ground", v, 0.5, 1.0), 0.15, 0.6))
+
+
+@sound("item.shield.rebound", -14, 3, "Shot flies back")
+def _(R, v):
+    return mix((hit("ceramic_a", v, 0.3, 0.75), 0, 0.8), (hit("anvil_b", 0, 0.35, 1.25 + 0.05 * v), 0, 0.35), (core("swish_b", 0.4, 1.15), 0.05, 0.6))
+
+
 @sound("item.goat_horn.void_echo", -22, 3, "The void answers")
 def _(R, v):
     return space(R, shape(lowpass(rec("howler", 0.1, 1.4, pick(v, 0.6, 0.54, 0.5)), 900), [(0, 0), (0.4, 1), (1, 0)]), 3.0, 1.0, 1200)

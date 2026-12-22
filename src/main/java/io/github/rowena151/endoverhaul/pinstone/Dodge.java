@@ -1,0 +1,36 @@
+package io.github.rowena151.endoverhaul.pinstone;
+
+import io.github.rowena151.endoverhaul.overcharge.EndEnchants;
+import io.github.rowena151.endoverhaul.peeled.Peeled;
+import io.github.rowena151.endoverhaul.registry.ModOvercharge;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.alchemy.PotionContents;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * One rule (Rowen, 2026-12-22): an Enderman that can't teleport can't dodge. That is one Pinned (the potion, the
+ * enchantment), one in a Pinstone field, one struck by an arrow that itself pins, and the Peeled, who lost the knack.
+ */
+public final class Dodge {
+    private Dodge() {}
+
+    /** Whether {@code man} may slip away from {@code shot} the way Endermen do. */
+    public static boolean can(EnderMan man, @Nullable Entity shot) {
+        return !(man instanceof Peeled) && !man.hasEffect(ModOvercharge.PINNED) && !(shot != null && pins(shot)) && !Pinstone.pinned(man);
+    }
+
+    /** An arrow tipped with Pinning, or shot from (or, a trident, being) a weapon with the Pinning enchantment. */
+    private static boolean pins(Entity shot) {
+        if (!(shot instanceof AbstractArrow arrow)) return false;
+        ItemStack weapon = arrow.getWeaponItem();
+        if (weapon != null && EndEnchants.level(shot.level(), EndEnchants.PINNING, weapon) > 0) return true;
+        PotionContents tip = arrow.getPickupItemStackOrigin().getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+        for (MobEffectInstance e : tip.getAllEffects()) if (e.is(ModOvercharge.PINNED)) return true;
+        return false;
+    }
+}

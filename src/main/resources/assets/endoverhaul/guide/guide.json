@@ -329,6 +329,19 @@
           "enchantment": "endoverhaul:pinning"
         },
         {
+          "page": "enchantment.rebound",
+          "enchantment": "endoverhaul:rebound"
+        },
+        {
+          "page": "shell_shield"
+        },
+        {
+          "page": "chain_crossbow"
+        },
+        {
+          "page": "chained_arrow"
+        },
+        {
           "page": "golden_chorus_fruit"
         },
         {

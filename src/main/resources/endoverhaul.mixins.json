@@ -64,7 +64,9 @@
     "EyeOfEnderLandingMixin",
     "SinglePoolElementAccessor",
     "AncientCityFrameMixin",
-    "PeeledProjectileMixin",
+    "EnderManDodgeMixin",
+    "ArrowHitsPinnedMixin",
+    "AxeShieldMixin",
     "MobEffectInstanceAccessor",
     "SculkVeinRecedeMixin",
     "ChorusPlantSupportMixin",
@@ -91,6 +93,7 @@
   },
   "client": [
     "UpfallMouseMixin",
+    "ChainCrossbowHandsMixin",
     "WorldOpenFlowsMixin",
     "LocalPlayerWingsMixin",
     "LocalPlayerJumpBarAccessor",
