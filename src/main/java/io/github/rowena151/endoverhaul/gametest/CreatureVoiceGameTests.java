@@ -68,6 +68,15 @@ public final class CreatureVoiceGameTests {
                 }
             });
             for (String s : borrowed(heard)) bad.add(id + " plays " + s);
+            // Then a real blow and a real death: whatever hurt() and die() play on top.
+            ResourceLocation death = voice(mob, "getDeathSound", hurt).getLocation();
+            mob.setHealth(mob.getMaxHealth());
+            List<ResourceLocation> blow = heard(() -> mob.hurt(hurt, 0.5F));
+            mob.invulnerableTime = 0;
+            List<ResourceLocation> last = heard(() -> mob.hurt(h.getLevel().damageSources().genericKill(), Float.MAX_VALUE));
+            for (String s : borrowed(blow)) bad.add(id + " struck plays " + s);
+            for (String s : borrowed(last)) bad.add(id + " dying plays " + s);
+            if (last.stream().filter(death::equals).count() > 1) bad.add(id + " dies twice over: " + last);
             mob.discard();
         }
         h.assertTrue(mobs >= 28, "only " + mobs + " creatures found");

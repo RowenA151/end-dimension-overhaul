@@ -44,7 +44,7 @@
   "ambient.wastes.additions": {
     "sounds": [
       {
-        "name": "minecraft:entity.enderman.ambient",
+        "name": "endoverhaul:entity.the_first.ambient",
         "type": "event",
         "volume": 0.12,
         "pitch": 0.5,
@@ -1983,70 +1983,57 @@
     ]
   },
   "entity.skyray.ambient": {
+    "subtitle": "subtitles.endoverhaul.entity.skyray.ambient",
     "sounds": [
-      {
-        "name": "minecraft:entity.phantom.flap",
-        "type": "event",
-        "volume": 0.18,
-        "pitch": 1.8
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.entity.skyray.ambient"
+      "endoverhaul:entity/skyray/ambient1",
+      "endoverhaul:entity/skyray/ambient2",
+      "endoverhaul:entity/skyray/ambient3",
+      "endoverhaul:entity/skyray/ambient4",
+      "endoverhaul:entity/skyray/ambient5"
+    ]
   },
   "entity.skyray.hurt": {
+    "subtitle": "subtitles.endoverhaul.entity.skyray.hurt",
     "sounds": [
-      {
-        "name": "minecraft:entity.phantom.hurt",
-        "type": "event",
-        "volume": 0.35,
-        "pitch": 1.9
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.entity.skyray.hurt"
+      "endoverhaul:entity/skyray/hurt1",
+      "endoverhaul:entity/skyray/hurt2",
+      "endoverhaul:entity/skyray/hurt3",
+      "endoverhaul:entity/skyray/hurt4"
+    ]
   },
   "entity.skyray.death": {
+    "subtitle": "subtitles.endoverhaul.entity.skyray.death",
     "sounds": [
-      {
-        "name": "minecraft:entity.phantom.death",
-        "type": "event",
-        "volume": 0.35,
-        "pitch": 1.8
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.entity.skyray.death"
+      "endoverhaul:entity/skyray/death1",
+      "endoverhaul:entity/skyray/death2"
+    ]
   },
   "entity.moonfish.ambient": {
+    "subtitle": "subtitles.endoverhaul.entity.moonfish.ambient",
     "sounds": [
-      {
-        "name": "minecraft:block.bubble_column.bubble_pop",
-        "type": "event",
-        "volume": 0.5,
-        "pitch": 0.8
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.entity.moonfish.ambient"
+      "endoverhaul:entity/moonfish/ambient1",
+      "endoverhaul:entity/moonfish/ambient2",
+      "endoverhaul:entity/moonfish/ambient3",
+      "endoverhaul:entity/moonfish/ambient4",
+      "endoverhaul:entity/moonfish/ambient5"
+    ]
   },
   "entity.moonfish.hurt": {
+    "subtitle": "subtitles.endoverhaul.entity.moonfish.hurt",
     "sounds": [
-      {
-        "name": "minecraft:entity.puffer_fish.blow_out",
-        "type": "event",
-        "volume": 0.6,
-        "pitch": 1.8
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.entity.moonfish.hurt"
+      "endoverhaul:entity/moonfish/hurt1",
+      "endoverhaul:entity/moonfish/hurt2",
+      "endoverhaul:entity/moonfish/hurt3",
+      "endoverhaul:entity/moonfish/hurt4"
+    ]
   },
   "entity.moonfish.death": {
+    "subtitle": "subtitles.endoverhaul.entity.moonfish.death",
     "sounds": [
-      {
-        "name": "minecraft:entity.puffer_fish.blow_up",
-        "type": "event",
-        "volume": 0.7,
-        "pitch": 2.0
-      }
-    ],
-    "subtitle": "subtitles.endoverhaul.entity.moonfish.death"
+      "endoverhaul:entity/moonfish/death1",
+      "endoverhaul:entity/moonfish/death2",
+      "endoverhaul:entity/moonfish/death3"
+    ]
   },
   "entity.scutter.ambient": {
     "subtitle": "subtitles.endoverhaul.entity.scutter.ambient",
@@ -3107,6 +3094,121 @@
     "subtitle": "subtitles.endoverhaul.entity.aberrant.stare",
     "sounds": [
       "endoverhaul:entity/aberrant/stare1"
+    ]
+  },
+  "entity.sky_dragon.growl": {
+    "subtitle": "subtitles.endoverhaul.entity.sky_dragon.growl",
+    "sounds": [
+      "endoverhaul:entity/sky_dragon/growl1",
+      "endoverhaul:entity/sky_dragon/growl2",
+      "endoverhaul:entity/sky_dragon/growl3",
+      "endoverhaul:entity/sky_dragon/growl4"
+    ]
+  },
+  "entity.sky_dragon.hurt": {
+    "subtitle": "subtitles.endoverhaul.entity.sky_dragon.hurt",
+    "sounds": [
+      "endoverhaul:entity/sky_dragon/hurt1",
+      "endoverhaul:entity/sky_dragon/hurt2",
+      "endoverhaul:entity/sky_dragon/hurt3",
+      "endoverhaul:entity/sky_dragon/hurt4"
+    ]
+  },
+  "entity.sky_dragon.death": {
+    "subtitle": "subtitles.endoverhaul.entity.sky_dragon.death",
+    "sounds": [
+      "endoverhaul:entity/sky_dragon/death1"
+    ]
+  },
+  "entity.sky_dragon.flap": {
+    "subtitle": "subtitles.endoverhaul.entity.sky_dragon.flap",
+    "sounds": [
+      "endoverhaul:entity/sky_dragon/flap1",
+      "endoverhaul:entity/sky_dragon/flap2",
+      "endoverhaul:entity/sky_dragon/flap3",
+      "endoverhaul:entity/sky_dragon/flap4",
+      "endoverhaul:entity/sky_dragon/flap5"
+    ]
+  },
+  "entity.sky_dragon.shoot": {
+    "subtitle": "subtitles.endoverhaul.entity.sky_dragon.shoot",
+    "sounds": [
+      "endoverhaul:entity/sky_dragon/shoot1",
+      "endoverhaul:entity/sky_dragon/shoot2",
+      "endoverhaul:entity/sky_dragon/shoot3"
+    ]
+  },
+  "entity.the_first.recoil": {
+    "subtitle": "subtitles.endoverhaul.entity.the_first.recoil",
+    "sounds": [
+      "endoverhaul:entity/the_first/recoil1",
+      "endoverhaul:entity/the_first/recoil2",
+      "endoverhaul:entity/the_first/recoil3"
+    ]
+  },
+  "entity.threshold_keeper.crack": {
+    "subtitle": "subtitles.endoverhaul.entity.threshold_keeper.crack",
+    "sounds": [
+      "endoverhaul:entity/threshold_keeper/crack1",
+      "endoverhaul:entity/threshold_keeper/crack2",
+      "endoverhaul:entity/threshold_keeper/crack3"
+    ]
+  },
+  "entity.ingestor.give": {
+    "subtitle": "subtitles.endoverhaul.entity.ingestor.give",
+    "sounds": [
+      "endoverhaul:entity/ingestor/give1",
+      "endoverhaul:entity/ingestor/give2",
+      "endoverhaul:entity/ingestor/give3"
+    ]
+  },
+  "entity.ingestor.refuse": {
+    "subtitle": "subtitles.endoverhaul.entity.ingestor.refuse",
+    "sounds": [
+      "endoverhaul:entity/ingestor/refuse1",
+      "endoverhaul:entity/ingestor/refuse2",
+      "endoverhaul:entity/ingestor/refuse3"
+    ]
+  },
+  "entity.elder_wyrm.step": {
+    "subtitle": "subtitles.block.generic.footsteps",
+    "sounds": [
+      "endoverhaul:entity/elder_wyrm/step1",
+      "endoverhaul:entity/elder_wyrm/step2",
+      "endoverhaul:entity/elder_wyrm/step3",
+      "endoverhaul:entity/elder_wyrm/step4"
+    ]
+  },
+  "entity.wyrm.lay": {
+    "subtitle": "subtitles.endoverhaul.entity.wyrm.lay",
+    "sounds": [
+      "endoverhaul:entity/wyrm/lay1",
+      "endoverhaul:entity/wyrm/lay2"
+    ]
+  },
+  "entity.wyrm.egg_crack": {
+    "subtitle": "subtitles.endoverhaul.entity.wyrm.egg_crack",
+    "sounds": [
+      "endoverhaul:entity/wyrm/egg_crack1",
+      "endoverhaul:entity/wyrm/egg_crack2",
+      "endoverhaul:entity/wyrm/egg_crack3",
+      "endoverhaul:entity/wyrm/egg_crack4"
+    ]
+  },
+  "entity.wyrm.egg_hatch": {
+    "subtitle": "subtitles.endoverhaul.entity.wyrm.egg_hatch",
+    "sounds": [
+      "endoverhaul:entity/wyrm/egg_hatch1",
+      "endoverhaul:entity/wyrm/egg_hatch2",
+      "endoverhaul:entity/wyrm/egg_hatch3"
+    ]
+  },
+  "entity.chainbound_crawler.drop": {
+    "subtitle": "subtitles.endoverhaul.entity.chainbound_crawler.drop",
+    "sounds": [
+      "endoverhaul:entity/chainbound_crawler/drop1",
+      "endoverhaul:entity/chainbound_crawler/drop2",
+      "endoverhaul:entity/chainbound_crawler/drop3"
     ]
   }
 }

@@ -172,4 +172,14 @@ public class ChimeCrawler extends SeamCrawler {
     protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
         playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CHIME_CRAWLER_STEP.get(), 0.2F, 1.0F);
     }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent dropSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.CHIME_CRAWLER_DROP.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent pounceSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.CHIME_CRAWLER_DROP.get();
+    }
 }

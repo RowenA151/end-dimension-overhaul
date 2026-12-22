@@ -149,7 +149,7 @@ public class Ingestor extends EndBrewer {
             playAction("give");
             player.setItemInHand(hand, out.split(Math.min(out.getCount(), out.getMaxStackSize())));
             if (!out.isEmpty() && !player.getInventory().add(out)) player.drop(out, false);
-            level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_GIVE.get(), SoundSource.NEUTRAL, 1.0F, 0.75F);
+            level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_GIVE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
             return InteractionResult.SUCCESS;
         }
         if (!held.is(SEEDS)) {
@@ -159,7 +159,7 @@ public class Ingestor extends EndBrewer {
             if (!level().isClientSide && hand == InteractionHand.MAIN_HAND && !(held.getItem() instanceof net.minecraft.world.item.SpawnEggItem)
                     && !player.getOffhandItem().is(SEEDS)) {
                 player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.endoverhaul.ingestor.refuses", seedNames()), true);
-                level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.END_BREWER_REFUSE.get(), SoundSource.NEUTRAL, 1.0F, 0.7F);
+                level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_REFUSE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
             }
             return InteractionResult.PASS;
         }
@@ -313,5 +313,10 @@ public class Ingestor extends EndBrewer {
     @Override
     protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
         playSound(io.github.rowena151.endoverhaul.registry.ModSounds.INGESTOR_STEP.get(), 0.4F, 1.0F);
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 80;
     }
 }

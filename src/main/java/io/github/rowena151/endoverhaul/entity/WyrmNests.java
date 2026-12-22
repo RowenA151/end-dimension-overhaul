@@ -219,7 +219,7 @@ public final class WyrmNests extends SavedData {
         BlockPos spot = nestSpot(level, top);
         if (spot == null) return null;
         level.setBlockAndUpdate(spot, ModWyrms.WYRM_EGG.get().defaultBlockState());
-        level.playSound(null, spot, SoundEvents.SNIFFER_EGG_PLOP, SoundSource.NEUTRAL, 0.8F, 1.2F);
+        level.playSound(null, spot, io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_LAY.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
         nests.record(top, now);
         return spot;
     }

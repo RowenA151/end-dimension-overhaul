@@ -751,7 +751,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
                 e.push(away.x * KeeperCombatConfig.slamKnockback(), KeeperCombatConfig.slamLift(), away.z * KeeperCombatConfig.slamKnockback());
                 e.hurtMarked = true;
             }
-            level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_SLAM.get(), SoundSource.HOSTILE, 1.5F, 1.0F);
+            level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_SLAM.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
             if (level() instanceof ServerLevel sl)
                 sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.2, getZ(), 3, r / 3, 0.1, r / 3, 0);
             slamCooldown = EndOverhaulConfig.keeperSlamCooldown();
@@ -851,7 +851,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     /** The golem under it plays its own cracks and blows: a Keeper has its own. */
     @Override
     public void playSound(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
-        if (sound == net.minecraft.sounds.SoundEvents.IRON_GOLEM_DAMAGE) sound = io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_HURT.get();
+        if (sound == net.minecraft.sounds.SoundEvents.IRON_GOLEM_DAMAGE) sound = io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_CRACK.get();
         else if (sound == net.minecraft.sounds.SoundEvents.IRON_GOLEM_ATTACK) sound = io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_ATTACK.get();
         super.playSound(sound, volume, pitch);
     }

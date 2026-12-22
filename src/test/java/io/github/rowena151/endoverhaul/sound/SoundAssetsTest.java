@@ -76,6 +76,10 @@ class SoundAssetsTest {
         List<String> bad = new ArrayList<>();
         int creatures = 0;
         for (Map.Entry<String, JsonElement> e : json("sounds.json").entrySet()) {
+            if (e.getKey().startsWith("ambient.")) { // a far-off dragon or First must be ours too
+                for (JsonElement s : e.getValue().getAsJsonObject().getAsJsonArray("sounds"))
+                    if (s.isJsonObject() && s.getAsJsonObject().get("name").getAsString().matches("minecraft:entity[./](ender|phantom|warden).*")) bad.add(e.getKey() + " plays " + s);
+            }
             if (!e.getKey().startsWith("entity.")) continue;
             creatures++;
             String own = "endoverhaul:" + e.getKey().replace('.', '/');

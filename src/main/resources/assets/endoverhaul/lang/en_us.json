@@ -1892,5 +1892,18 @@
   "subtitles.endoverhaul.entity.chime_crawler.burst": "Chime Crawler rings out",
   "subtitles.endoverhaul.entity.chainbound_crawler.windup": "Chainbound Crawler swings its chain",
   "subtitles.endoverhaul.entity.chainbound_crawler.clank": "Chainbound Crawler's plates turn a blow",
-  "subtitles.endoverhaul.entity.aberrant.stare": "Aberrant Enderman stares back"
+  "subtitles.endoverhaul.entity.aberrant.stare": "Aberrant Enderman stares back",
+  "subtitles.endoverhaul.entity.sky_dragon.growl": "Sky Dragon calls",
+  "subtitles.endoverhaul.entity.sky_dragon.hurt": "Sky Dragon hurts",
+  "subtitles.endoverhaul.entity.sky_dragon.death": "Sky Dragon dies",
+  "subtitles.endoverhaul.entity.sky_dragon.flap": "Sky Dragon flaps",
+  "subtitles.endoverhaul.entity.sky_dragon.shoot": "Sky Dragon spits breath",
+  "subtitles.endoverhaul.entity.the_first.recoil": "The First recoil",
+  "subtitles.endoverhaul.entity.threshold_keeper.crack": "Threshold Keeper cracks",
+  "subtitles.endoverhaul.entity.ingestor.give": "Ingestor gives up its harvest",
+  "subtitles.endoverhaul.entity.ingestor.refuse": "Ingestor refuses",
+  "subtitles.endoverhaul.entity.wyrm.lay": "Wyrm lays an egg",
+  "subtitles.endoverhaul.entity.wyrm.egg_crack": "Wyrm egg cracks",
+  "subtitles.endoverhaul.entity.wyrm.egg_hatch": "Wyrm egg hatches",
+  "subtitles.endoverhaul.entity.chainbound_crawler.drop": "Chainbound Crawler drops"
 }

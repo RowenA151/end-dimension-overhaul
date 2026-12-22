@@ -86,6 +86,7 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
             public void start() {
                 super.start();
                 playAction("leap");
+                playSound(pounceSound(), 1.0F, 1.0F);
             }
 
             @Override
@@ -264,9 +265,19 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
             crawler.setClimbing(false);
             crawler.playAction("leap");
             crawler.setDeltaMovement(new Vec3(t.getX() - crawler.getX(), 0, t.getZ() - crawler.getZ()).scale(0.2));
-            crawler.playSound((crawler instanceof io.github.rowena151.endoverhaul.under.ChimeCrawler ? io.github.rowena151.endoverhaul.registry.ModSounds.CHIME_CRAWLER_DROP : io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_DROP).get(), 1.0F, 1.0F);
+            crawler.playSound(crawler.dropSound(), 1.0F, 1.0F);
             crawler.dropCooldown = 60;
         }
+    }
+
+    /** Letting go of a ceiling onto prey. */
+    protected net.minecraft.sounds.SoundEvent dropSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_DROP.get();
+    }
+
+    /** Springing at prey along the ground. */
+    protected net.minecraft.sounds.SoundEvent pounceSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_POUNCE.get();
     }
 
     /** Frozen between bursts: only while it isn't about to bite, and only on the ground (never let go of a wall by it). */

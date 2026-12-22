@@ -22,7 +22,7 @@ import java.util.List;
 import software.bernie.geckolib.animation.RawAnimation;
 
 /**
- * One cluster's dragon: vanilla's sounds and attacks with the mod's own model (GeckoLib), flying around its own perch
+ * One cluster's dragon: vanilla's attacks with the mod's own model (GeckoLib) and voice, flying around its own perch
  * instead of the End's origin. It belongs to a lattice cell and reports its death to {@link ClusterFights}, which owns
  * the fight around it. Its animations follow the synced fight phase; one-shots (hurt, a shed scale, the resummon) are
  * triggered from the server.
@@ -2109,7 +2109,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
 
     @Override
     protected net.minecraft.sounds.SoundEvent getDeathSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_DEATH.get();
+        // The last blow only: the long death roar comes as it falls (DragonDeathRoarMixin).
+        return io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_HURT.get();
     }
 
     @Override

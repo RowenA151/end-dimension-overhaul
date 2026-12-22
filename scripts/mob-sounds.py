@@ -1256,6 +1256,125 @@ def _(R, v):
     return space(R, tone(1.1, [(0, 2217), (0.3, 1976), (1, 660)], [(0, 0), (0.04, 1), (1, 0)], ((1, 1), (2.76, 0.25)), beat=6), 1.0, 0.5, 5000)
 
 
+@sound("sky_dragon.growl", -11, 4, "Sky Dragon calls")
+def _(R, v):
+    d = R.uniform(1.7, 2.3)
+    f = R.uniform(98, 120)
+    x = throat(R, d, [(0, f * 0.8), (0.25, f * 1.7), (0.7, f * 1.4), (1, f * 0.7)], 0.7, [(0, 0), (0.2, 1), (0.7, 0.7), (1, 0)], ["uoa", "oue", "uao", "oeu"][v % 4], 0.45, 0.35, R.uniform(20, 27))
+    wind = whoosh(R, d, [(0, 500), (0.4, 1900), (1, 600)], 0.9)  # the storm it lives in
+    return space(R, mix((x, 0, 1), (unit(wind), 0, 0.35), (unit(rumble(R, d, 35, 130)), 0.1, 0.35)), 1.8, 0.45, 1600)
+
+
+@sound("sky_dragon.hurt", -11, 4, "Sky Dragon hurts")
+def _(R, v):
+    f = R.uniform(150, 180)
+    return space(R, throat(R, 0.75, [(0, f), (0.15, f * 1.7), (1, f * 0.8)], 0.65, [(0, 0), (0.06, 1), (0.5, 0.6), (1, 0)], "ea", rate=35, drive=2.5, tilt=0.8), 0.8, 0.3, 1800)
+
+
+@sound("sky_dragon.death", -8, 1, "Sky Dragon dies")
+def _(R, v):
+    d = 3.8
+    x = throat(R, d, [(0, 130), (0.1, 250), (0.5, 170), (1, 48)], 0.7, [(0, 0), (0.05, 1), (0.5, 0.75), (1, 0)], "eaou", 0.45, 0.5, 26, 0.5, 2.8, 0.75, 0.5)
+    return space(R, mix((x, 0, 1), (unit(whoosh(R, d, [(0, 2200), (1, 300)], 1, [(0, 0), (0.2, 1), (1, 0)])), 0, 0.4), (unit(rumble(R, d, 28, 100)), 0, 0.5)), 2.6, 0.5, 1400)
+
+
+@sound("sky_dragon.flap", -19, 5, "Sky Dragon flaps")
+def _(R, v):
+    return wingbeat(R, R.uniform(0.6, 0.75), 200, 0.8)
+
+
+@sound("sky_dragon.shoot", -13, 3, "Sky Dragon spits breath")
+def _(R, v):
+    x = throat(R, 0.5, [(0, 210), (1, 90)], 0.7, [(0, 0), (0.08, 1), (1, 0)], "eu", 0.6, 0.4, 33)
+    return space(R, mix((x, 0, 0.7), (unit(whoosh(R, 0.75, [(0, 2400), (0.3, 1100), (1, 350)], 1, [(0, 0), (0.1, 1), (1, 0)])), 0.02, 1)), 0.7, 0.3, 2000)
+
+
+@sound("skyray.ambient", -34, 5, "Skyray flutters")
+def _(R, v):
+    beats = [(unit(whoosh(R, 0.13, [(0, 900), (0.4, 2100 + 150 * i), (1, 1100)], 0.8, [(0, 0), (0.3, 1), (1, 0)])), 0.1 * i + R.uniform(0, 0.02), 0.9 - 0.12 * i) for i in range(R.integers(4, 7))]
+    f = R.uniform(1500, 1900)
+    chirp = tone(0.18, [(0, f), (1, f * 1.35)], [(0, 0), (0.2, 1), (1, 0)], ((1, 1), (2, 0.15)))
+    return space(R, mix(*beats, (unit(chirp), 0.22, 0.25)), 0.6, 0.3)
+
+
+@sound("skyray.hurt", -23, 4, "Skyray hurts")
+def _(R, v):
+    f = R.uniform(1500, 1800)
+    x = tone(0.2, [(0, f), (0.2, f * 1.5), (1, f * 0.8)], [(0, 0), (0.08, 1), (1, 0)], ((1, 1), (2, 0.3), (3, 0.12)))
+    return mix((unit(x), 0, 0.8), (unit(ad(band(noise(R, 0.12), 800, 4000), 0.002, 0.1)), 0, 0.7))
+
+
+@sound("skyray.death", -22, 2, "Skyray dies")
+def _(R, v):
+    x = tone(0.6, [(0, 1900), (0.15, 2200), (1, 620)], [(0, 0), (0.05, 1), (1, 0)], ((1, 1), (2, 0.3), (3, 0.1)), vib=0.04, vib_rate=14)
+    return space(R, mix((unit(x), 0, 0.8), (unit(whoosh(R, 0.7, [(0, 2400), (1, 500)], 1)), 0, 0.6)), 0.7, 0.3)
+
+
+@sound("moonfish.ambient", -34, 5, "Moonfish bubbles")
+def _(R, v):
+    n = R.integers(3, 6)
+    glass = modal(R, 0.5, R.uniform(900, 1300) * GLASS, 0.3, None, 0.004)  # light on the bubble's skin
+    return space(R, mix(*[(unit(bubble(R, R.uniform(420, 900), R.uniform(0.05, 0.1), 1.6)), 0.11 * i + R.uniform(0, 0.05), 0.8) for i in range(n)], (unit(glass), 0.05, 0.25)), 0.6, 0.3)
+
+
+@sound("moonfish.hurt", -23, 4, "Moonfish hurts")
+def _(R, v):
+    return mix((gel(R, 0.18, R.uniform(300, 380), 9, 0.7), 0, 0.8), (unit(bubble(R, R.uniform(700, 900), 0.09, 1.8)), 0.03, 0.9))
+
+
+@sound("moonfish.death", -21, 3, "Moonfish pops")
+def _(R, v):
+    return mix((unit(ad(band(noise(R, 0.03), 900, 7000), 0.0004, 0.02)), 0, 0.8), (unit(bubble(R, 820, 0.06, 2.6)), 0, 1), (unit(bubbles(R, 0.5, 9, 600, 1700, (0.02, 0.05), dens=(1, 2))), 0.04, 0.6))
+
+
+@sound("the_first.recoil", -19, 3, "The First recoil")
+def _(R, v):
+    w = ["ue", "ae", "oe"][v % 3]
+    low = two(R, w, R.uniform(72, 84), 0.6, breath=0.45, rough=0.25)
+    return space(R, mix((low, 0, 1), (two(R, w[::-1], R.uniform(100, 118), 0.5, breath=0.5, rough=0.2), 0.07, 0.6)), 1.1, 0.4, 1600)
+
+
+@sound("threshold_keeper.crack", -17, 3, "Threshold Keeper cracks")
+def _(R, v):
+    return space(R, mix((unit(tick(R, 420, 0.09, STONE, 0.9)), 0, 1), (unit(grit(R, 0.6, 26, 500, 2600, (0.01, 0.05), STONE, (1, 2.2), 0.3)), 0.02, 0.9), (unit(thump(R, 70, 0.2)), 0, 0.5)), 0.5, 0.2, 2200)
+
+
+@sound("ingestor.give", -20, 3, "Ingestor gives up its harvest")
+def _(R, v):
+    return mix((gel(R, 0.45, 70, 8, 1), 0, 1), (unit(bubble(R, 190, 0.14, 2.0)), 0.32, 0.8), (flask(R, 620, 0.3), 0.36, 0.3))
+
+
+@sound("ingestor.refuse", -23, 3, "Ingestor refuses")
+def _(R, v):
+    return mix((flask(R, 420, 0.22), 0, 0.8), (unit(bubble(R, 150, 0.16, -0.4)), 0.02, 0.9), (flask(R, 385, 0.22), 0.16, 0.7))
+
+
+@sound("elder_wyrm.step", -24, 4, STEP)
+def _(R, v):
+    drag = ad(band(noise(R, 0.3), 180, 1500), 0.05, 0.28)
+    return mix((unit(thump(R, 52, 0.22)), 0, 0.9), (unit(drag), 0.03, 0.5), (unit(tick(R, 500, 0.03, STONE, 0.5)), 0.01, 0.35))
+
+
+@sound("wyrm.lay", -25, 2, "Wyrm lays an egg")
+def _(R, v):
+    return mix((gel(R, 0.25, 150, 7, 0.8), 0, 0.9), (unit(tick(R, 700, 0.06, STONE, 0.4)), 0.18, 0.7), (throat(R, 0.4, [(0, 120), (1, 80)], 0.5, word="uo", breath=0.7, growl=0.2), 0.05, 0.35))
+
+
+@sound("wyrm.egg_crack", -25, 4, "Wyrm egg cracks")
+def _(R, v):
+    return mix((unit(tick(R, R.uniform(1500, 2000), 0.03, STONE, 0.9)), 0, 1), (unit(grit(R, 0.25, 9, 1500, 4500, (0.004, 0.015), STONE, (1, 2))), 0.02, 0.7))
+
+
+@sound("wyrm.egg_hatch", -20, 3, "Wyrm egg hatches")
+def _(R, v):
+    return mix((unit(grit(R, 0.55, 26, 1100, 4200, (0.006, 0.03), STONE, (1, 2))), 0, 1), (gel(R, 0.25, 220, 7, 0.7), 0.12, 0.6), (throat(R, 0.35, [(0, 420), (0.4, 640), (1, 480)], 0.25, word="ie", breath=0.6, growl=0.3, rate=40), 0.42, 0.6))
+
+
+@sound("chainbound_crawler.drop", -18, 3, "Chainbound Crawler drops")
+def _(R, v):
+    return mix((unit(whoosh(R, 0.35, [(0, 500), (1, 1500)], 0.9)), 0, 0.5), (unit(chain(R, 0.6, 1300, 12, 0.3)), 0.12, 0.9), (unit(legs(R, 5, 0.03, 1500, 0.02, CHITIN, 0.3)), 0.05, 0.4))
+
+
 @sound("onlooker.ambient", -31, 5, "Onlooker hums")
 def _(R, v):
     f = [147, 156, 139, 165, 131][v]
@@ -1475,7 +1594,8 @@ def path(name, take):
 
 
 def main():
-    only = sys.argv[1:]
+    dry = "--dry" in sys.argv
+    only = [a for a in sys.argv[1:] if a != "--dry"]
     jobs = [(n, t) for n, s in SOUNDS.items() for t in range(s[1]) if not only or any(n.startswith(o) for o in only)]
     with ProcessPoolExecutor() as pool:
         done = list(pool.map(render, jobs, chunksize=4))
@@ -1492,9 +1612,10 @@ def main():
                        "sounds": [f"endoverhaul:entity/{name.replace('.', '/')}{t + 1}" for t in range(takes)]}
         if not foot:
             lang[f"subtitles.endoverhaul.{key}"] = sub
-    if "--dry" not in only:
-        book.write_text(json.dumps(sounds, indent=2, ensure_ascii=False) + "\n")
-        words.write_text(json.dumps(lang, indent=2, ensure_ascii=False) + "\n")
+    if dry:  # the files alone: no JSON, no clean-up
+        return
+    book.write_text(json.dumps(sounds, indent=2, ensure_ascii=False) + "\n")
+    words.write_text(json.dumps(lang, indent=2, ensure_ascii=False) + "\n")
     # A take that no recipe makes any more is litter.
     keep = {path(n, t) for n, s in SOUNDS.items() for t in range(s[1])}
     for f in (ASSETS / "sounds/entity").rglob("*.ogg"):

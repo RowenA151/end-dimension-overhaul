@@ -144,7 +144,10 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
         public void start() {
             aim = crawler.getTarget();
             windup = EndOverhaulConfig.chainboundLashWindup();
-            if (windup > 0) crawler.playAction("lash_windup");
+            if (windup > 0) {
+                crawler.playAction("lash_windup");
+                crawler.playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CHAINBOUND_WINDUP.get(), 1.0F, 1.0F);
+            }
         }
 
         @Override
@@ -216,5 +219,15 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
     public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         lashCooldown = tag.getInt("LashCooldown");
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent dropSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.CHAINBOUND_CRAWLER_DROP.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent pounceSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.CHAINBOUND_CRAWLER_DROP.get();
     }
 }

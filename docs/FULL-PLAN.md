@@ -209,7 +209,7 @@ Two cheap, lore-bearing changes apply everywhere Endermen exist: eye contact bec
 ## The dragon
 
 
-Every cluster has its own dragon and its own fight. Vanilla's dragon fight is a singleton hard-wired to the End's origin, so the fight controller is rewritten per cluster from the start: pillars, crystals, a boss bar scoped to players inside the domain, the perch, the kill, the resummon. The vanilla dragon is cut. Its pathing and phases are hard-wired around (0, 0), so every cluster's dragon is a new entity: the vanilla model, textures, sounds and attack set (strafe, charge, breath, perch) on an AI written for a moving centre, a patrol route and a perch cycle. The vanilla dragon never spawns in this End. The fight is vanilla-style with the domain and crystal mechanics layered on, and it is never required to use the Eyrie as a hub; keys do that one link at a time. The dragon is not static: it patrols and perches on a cycle, its flyovers thicken the breath along its routes, and it replants broken Chain Posts, one every few minutes along its route.
+Every cluster has its own dragon and its own fight. Vanilla's dragon fight is a singleton hard-wired to the End's origin, so the fight controller is rewritten per cluster from the start: pillars, crystals, a boss bar scoped to players inside the domain, the perch, the kill, the resummon. The vanilla dragon is cut. Its pathing and phases are hard-wired around (0, 0), so every cluster's dragon is a new entity: the vanilla model, textures and attack set (strafe, charge, breath, perch), with its own voice, on an AI written for a moving centre, a patrol route and a perch cycle. The vanilla dragon never spawns in this End. The fight is vanilla-style with the domain and crystal mechanics layered on, and it is never required to use the Eyrie as a hub; keys do that one link at a time. The dragon is not static: it patrols and perches on a cycle, its flyovers thicken the breath along its routes, and it replants broken Chain Posts, one every few minutes along its route.
 
 The design goal is that a server argues about whether to kill it. The living dragon gives services; the kill gives objects. Neither is the wrong answer.
 
@@ -932,7 +932,7 @@ C2ME (Concurrent Chunk Management Engine, the NeoForge port, mod id `c2me`) is a
 ## Sound and music
 
 
-Sound is where the End's tone lives, because the design allows almost no words. The rules: every zone has a sound you can recognise with your eyes closed, silence is a resource, and every new sound starts from a vanilla one so it feels like it belongs. Every sound has a subtitle, as vanilla does.
+Sound is where the End's tone lives, because the design allows almost no words. The rules: every zone has a sound you can recognise with your eyes closed, silence is a resource, and every creature has a voice of its own, never a vanilla creature's. Every sound has a subtitle, as vanilla does.
 
 ### Zones
 
@@ -958,7 +958,7 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 | Rift Gate cracking | Anvil-like stress at each crack stage | Anvil |
 | Breath tide | The domain wind rises with the moon | Wind, breath |
 | Destabilised creature | A shiver and a thin, cold exhale | Strider, glass |
-| The First | Speech forward: the source of the Enderman's reversed voice. Limbs arriving before the body have their own soft whoosh | Enderman sounds reversed and re-pitched |
+| The First | Speech forward: the source of the Enderman's reversed voice. Limbs arriving before the body have their own soft whoosh | Made from code: one throat, two voices a fifth apart |
 | Well Heart shriek | A muffled warden-like pulse | Sculk shrieker |
 | Offering accepted / refused | A deep swallow / a soft surfacing splash | Bubble column, water |
 | Goat horn in End air | Each variant plays longer and lower, with a void echo | Goat horns |
@@ -974,7 +974,7 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 
 ### Built (2026-12-15 polish pass)
 
-- Every creature has its own sound events and subtitles (`endoverhaul:entity.<mob>.*`), each a re-pitched vanilla sound (one sound per event, so a pack can replace it; mobs with their own voice pitch keep it unchanged): Tear Frog, Tear Cube (and its merge), the Lith (drift, dock, cast off, crack, crumble), Breath Grazer, Wyrm (shed, spit), Wyrm-shadow, The First (voice, arrival), Hollow, Peeled, Aberrant, Threshold Keeper, Void Mote (a faint chime), Shellless Shulker, End Brewer, Void Drifter (call, leap, splash), Chorus Crawler (chitter, phase hop), Seam Crawler (click, step, the drop onto prey).
+- Every creature has its own sound events and subtitles (`endoverhaul:entity.<mob>.*`), made from code (`scripts/mob-sounds.py`): Tear Frog, Tear Cube (and its merge), the Lith (drift, dock, cast off, crack, crumble), Breath Grazer, Wyrm (shed, spit), Wyrm-shadow, The First (voice, arrival), Hollow, Peeled, Aberrant, Threshold Keeper, Void Mote (a faint chime), Shellless Shulker, End Brewer, Void Drifter (call, leap, splash), Chorus Crawler (chitter, phase hop), Seam Crawler (click, step, the drop onto prey).
 - Rift Gate place, Tether recall (reel-in snap) and a Tether going dull have their own events.
 - Goat horns in End air echo twice through the void, lower and quieter (`sound.hornEcho`).
 - Chorus wood uses bamboo's hollow knock.
