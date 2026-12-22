@@ -39,6 +39,8 @@ public final class HeartPulse {
 
     private static final Map<BlockPos, Pulse> PULSES = new HashMap<>();
     private static ClientLevel of;
+    /** Most veins one Heart lights, and the ticks between two readings of them: bounds on the work, not on the look. */
+    private static final int MOST_VEINS = 6000, READ_EVERY = 200;
 
     static void register() {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
@@ -56,8 +58,8 @@ public final class HeartPulse {
         Pulse p = PULSES.computeIfAbsent(heart.immutable(), h -> new Pulse());
         long now = level.getGameTime();
         // the wood changes seldom (a vein cut or woken): read it again every ten seconds or so, not on every beat
-        if (p.readAt == Long.MIN_VALUE || now - p.readAt >= 200 || now < p.readAt) {
-            p.steps = HeartVessels.steps(level, heart, UnderConfig.beatWaveReach(), 6000);
+        if (p.readAt == Long.MIN_VALUE || now - p.readAt >= READ_EVERY || now < p.readAt) {
+            p.steps = HeartVessels.steps(level, heart, UnderConfig.beatWaveReach(), MOST_VEINS);
             p.faces = p.steps.stream().map(veins -> open(level, veins)).toList();
             p.readAt = now;
         }
@@ -67,11 +69,11 @@ public final class HeartPulse {
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (PULSES.isEmpty() || mc.isPaused()) return;
-        if (level == null || level != of) {
+        if (level != of) { // left: let go of the world we were in
             PULSES.clear();
-            return;
+            of = null;
         }
+        if (PULSES.isEmpty() || mc.isPaused()) return;
         var eye = mc.gameRenderer.getMainCamera().getPosition();
         PULSES.entrySet().removeIf(e -> {
             Pulse p = e.getValue();
@@ -102,6 +104,7 @@ public final class HeartPulse {
         Matrix4f pose = e.getPoseStack().last().pose();
         var buffers = mc.renderBuffers().bufferSource();
         VertexConsumer c = null;
+        double range = UnderConfig.beatRange();
         float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
         for (Pulse p : PULSES.values()) {
             if (p.front < 0) continue;
@@ -116,7 +119,7 @@ public final class HeartPulse {
                 byte[] faces = p.faces.get(i);
                 for (int v = 0; v < veins.length; v++) {
                     float x = (float) (BlockPos.getX(veins[v]) + 0.5 - eye.x), y = (float) (BlockPos.getY(veins[v]) + 0.5 - eye.y), z = (float) (BlockPos.getZ(veins[v]) + 0.5 - eye.z);
-                    if (x * x + y * y + z * z > 64 * 64) continue;
+                    if (x * x + y * y + z * z > range * range) continue;
                     for (Direction d : Direction.values()) if ((faces[v] & 1 << d.get3DDataValue()) != 0) face(c, pose, x, y, z, d, alpha);
                 }
             }

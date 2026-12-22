@@ -93,6 +93,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
         any |= garden(level, s, x0, z0, alive, host);
         any |= roots(level, s, x0, z0);
         any |= roosts(level, s, x0, z0, alive, r);
+        any |= rootlets(level, s, x0, z0);
         any |= sacs(level, s, x0, z0, alive ? UnderConfig.lanternAliveSacs() : UnderConfig.lanternQuietSacs());
         if (in(s.x(), s.z(), x0, z0)) {
             niche(level, s, r);
@@ -183,13 +184,13 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
 
     /**
      * {@code rootsMin..Max} great chorus roots, broken through the roof round the flue and arching down along the dome to
-     * grip the floor by the walls, some forking; thin rootlets hang from the roof between them.
+     * grip the floor by the walls, some forking.
      */
     private static boolean roots(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
         SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x4007500L));
         int lo = UnderConfig.lanternRootsMin(), n = lo + r.nextInt(UnderConfig.lanternRootsMax() - lo + 1);
         double thick = UnderConfig.lanternRootThickness(), cx = s.x() + 0.5, cz = s.z() + 0.5;
-        BlockState wood = ModChorusWood.CHORUS_WOOD.get().defaultBlockState(), twig = ModChorusWood.CHORUS_FENCE.get().defaultBlockState();
+        BlockState wood = ModChorusWood.CHORUS_WOOD.get().defaultBlockState();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         boolean[] any = {false};
         CaveShapes.Visitor put = (x, y, z, t, d) -> {
@@ -209,16 +210,28 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
                 CaveShapes.limb(from, new double[] {(from[0] + to[0]) / 2, from[1] - 1, (from[2] + to[2]) / 2}, to, t -> w * 0.6 * (1 - 0.3 * t), x0, z0, put);
             }
         }
+        return any[0];
+    }
+
+    /** Thin rootlets hanging from the roof between the great roots: after the roosts, and never in a roost's column. */
+    private static boolean rootlets(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
+        SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x4007501L));
+        double cx = s.x() + 0.5, cz = s.z() + 0.5;
+        BlockState twig = ModChorusWood.CHORUS_FENCE.get().defaultBlockState();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        boolean any = false;
         for (int i = 0, k = UnderConfig.lanternRootlets(); i < k; i++) {
             double t = r.nextDouble() * Math.PI * 2, d = 0.15 + 0.6 * r.nextDouble();
             int x = (int) Math.floor(cx + Math.cos(t) * s.rx() * d), z = (int) Math.floor(cz + Math.sin(t) * s.rz() * d), len = 1 + r.nextInt(4);
             if (!in(x, z, x0, z0) || CaveSites.inShaft(s, x, s.top(), z, 2)) continue;
             int y = ceiling(level, s, x, z, m);
             if (y == Integer.MIN_VALUE || y - len < s.floor() + 7) continue;
+            BlockState over = level.getBlockState(m.set(x, y + 1, z));
+            if (over.is(ModUnder.MOTH_ROOST.get()) || over.is(twig.getBlock())) continue;
             for (int j = 0; j < len && level.getBlockState(m.set(x, y - j, z)).isAir(); j++) level.setBlock(m, twig, Block.UPDATE_CLIENTS);
-            any[0] = true;
+            any = true;
         }
-        return any[0];
+        return any;
     }
 
     /** A point on the dome's roof, {@code far} of the way out at bearing {@code a}, {@code in} blocks into the rock. */
@@ -306,10 +319,19 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
 
     /** The real ceiling over column (x, z): the lowest air with rock over it, looking down from a little over the dome's maths; MIN_VALUE where uncut. */
     private static int ceiling(WorldGenLevel level, CaveSites.Site s, int x, int z, BlockPos.MutableBlockPos m) {
+        return ceiling(level, s, x, z, m, false);
+    }
+
+    /** The same, looking through the great roots where {@code rootless}. */
+    private static int ceiling(WorldGenLevel level, CaveSites.Site s, int x, int z, BlockPos.MutableBlockPos m, boolean rootless) {
         int roof = (int) Math.floor(CaveSites.roofAt(s, x, z));
         for (int yy = Math.min(roof + 6, s.top() + 3); yy > s.floor() + 4; yy--)
-            if (level.getBlockState(m.set(x, yy, z)).isAir() && !level.getBlockState(m.set(x, yy + 1, z)).isAir()) return yy;
+            if (open(level.getBlockState(m.set(x, yy, z)), rootless) && !open(level.getBlockState(m.set(x, yy + 1, z)), rootless)) return yy;
         return Integer.MIN_VALUE;
+    }
+
+    private static boolean open(BlockState b, boolean rootless) {
+        return b.isAir() || rootless && b.is(ModChorusWood.CHORUS_WOOD.get());
     }
 
     /** The hollow's Moth Roosts ({@link #roostSpots}) in this chunk, each hung from the first ceiling over open air. */
@@ -329,9 +351,10 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
             boolean mine = false;
             for (int[] c : roostCandidates(s, spot)) {
                 if (Math.abs((c[0] >> 4) - (x0 >> 4)) > 1 || Math.abs((c[1] >> 4) - (z0 >> 4)) > 1) break; // out of sight: not this chunk's
+                // chosen as if no root were there, since a neighbour's may not be yet; hung from what really is over it
+                if (ceiling(level, s, c[0], c[1], m, true) == Integer.MIN_VALUE) continue;
                 int cy = ceiling(level, s, c[0], c[1], m);
-                if (cy == Integer.MIN_VALUE) continue;
-                mine = in(c[0], c[1], x0, z0);
+                mine = in(c[0], c[1], x0, z0) && cy != Integer.MIN_VALUE;
                 x = c[0];
                 z = c[1];
                 y = cy;
@@ -386,7 +409,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
                 }
                 BlockState b = level.getBlockState(m.set(x, y, z));
                 if (b.is(ModCaves.CRAWLER_SAC.get())) break;
-                if (!b.isSolidRender(level, m)) {
+                if (!b.isSolidRender(level, m) || b.is(ModChorusWood.CHORUS_WOOD.get())) { // past a great root: a neighbour's may not be there yet
                     open = true;
                     continue;
                 }
@@ -421,7 +444,7 @@ public class LanternHollowFeature extends Feature<NoneFeatureConfiguration> {
         for (int d = 1; d < s.rx() * 1.3; d++) {
             int x = s.x() + (int) Math.round(Math.cos(a) * d), z = s.z() + (int) Math.round(Math.sin(a) * d);
             if ((x >> 4) != (s.x() >> 4) || (z >> 4) != (s.z() >> 4)) return;
-            if (level.getBlockState(m.set(x, y, z)).isAir()) continue;
+            if (level.getBlockState(m.set(x, y, z)).isAir() || level.getBlockState(m).is(ModChorusWood.CHORUS_WOOD.get())) continue;
             BlockPos mark = m.immutable(), pot = mark.relative(out);
             if ((pot.getX() >> 4) != (s.x() >> 4) || (pot.getZ() >> 4) != (s.z() >> 4) || !SeamCaches.sealable(level, pot, mark)) return;
             level.setBlock(mark, ModChorus.PLAIN_LITTER_SET.bricks().get().defaultBlockState(), Block.UPDATE_CLIENTS);

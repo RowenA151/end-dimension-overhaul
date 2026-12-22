@@ -348,7 +348,7 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
         BlockState moss = io.github.rowena151.endoverhaul.life.LifeRules.deepLook(ModUnder.ABYSS_MOSS.get().defaultBlockState(), potential(s));
         boolean any = false;
         for (int i = 0; i < n; i++) {
-            double t = (i + 0.7 * r.nextDouble()) * Math.PI * 2 / n + s.ph(), d = near + (far - near) * r.nextDouble(), w = 1.1 + 1.3 * r.nextDouble();
+            double t = (i + 0.7 * r.nextDouble()) * Math.PI * 2 / n + s.ph(), d = near + (far - near) * r.nextDouble(), w = 1.1 + (UnderConfig.breachFallenWidth() - 1.1) * r.nextDouble();
             int tall = 2 + r.nextInt(UnderConfig.breachFallenHeight()), cx = (int) Math.floor(c[0] + Math.cos(t) * d), cz = (int) Math.floor(c[1] + Math.sin(t) * d);
             boolean snapped = r.nextInt(3) == 0, mossy = r.nextInt(3) != 0;
             double off = Math.abs(Math.atan2(Math.sin(t - toHall), Math.cos(t - toHall)));

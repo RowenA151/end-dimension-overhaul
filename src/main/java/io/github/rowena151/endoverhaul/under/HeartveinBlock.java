@@ -88,7 +88,7 @@ public class HeartveinBlock extends RotatedPillarBlock {
             if (r.nextDouble() < Math.min(1, 1365.0 / Math.max(1, UnderConfig.veinDieTicks())))
                 level.setBlock(pos, state.setValue(SPENT, true).setValue(BEAT, false), Block.UPDATE_ALL);
         } else if (state.getValue(SPENT) && state.getValue(NATURAL) && near) level.setBlock(pos, state.setValue(SPENT, false), Block.UPDATE_ALL);
-        else if (!state.getValue(SPENT) && near && r.nextDouble() < UnderConfig.pulsePodSproutChance()) sprout(level, pos, state, r);
+        else if (!state.getValue(SPENT) && heartNear(level, pos) && r.nextDouble() < UnderConfig.pulsePodSproutChance()) sprout(level, pos, state, r);
     }
 
     /**

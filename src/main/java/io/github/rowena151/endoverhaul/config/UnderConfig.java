@@ -288,7 +288,7 @@ public final class UnderConfig {
     static final Map<EndZones.Zone, Double> GROTTO_CHANCE = Map.of(EndZones.Zone.WASTES, 0.18, EndZones.Zone.FEN, 0.55, EndZones.Zone.DEEP, 0.55);
     private static ModConfigSpec.IntValue G_TERRACES_MIN, G_TERRACES_MAX, G_STALACTITES_MIN, G_STALACTITES_MAX, G_STALACTITE_LEN, G_FROGS_MIN, G_FROGS_MAX,
             G_DRIP_REACH, G_BROOD_CAP, G_BROOD_RANGE, G_SEALED_DEPTH;
-    private static ModConfigSpec.DoubleValue G_POOL_GLOW, G_POOL_GLOW_QUIET, G_RIM_WEEPING, G_FROGLIGHT_ALIVE, G_FROGLIGHT_QUIET, G_DRIP, G_DRIP_QUIET, G_BROOD, G_ALIVE_POTENTIAL;
+    private static ModConfigSpec.DoubleValue G_POOL_GLOW, G_POOL_GLOW_QUIET, G_RIM_WEEPING, G_FROGLIGHT_ALIVE, G_FROGLIGHT_QUIET, G_DRIP, G_DRIP_SOUND, G_DRIP_QUIET, G_BROOD, G_ALIVE_POTENTIAL;
 
     private static ModConfigSpec.IntValue G_PILLARS_MIN, G_PILLARS_MAX;
     private static ModConfigSpec.DoubleValue G_STAL_R;
@@ -314,6 +314,7 @@ public final class UnderConfig {
         G_FROGS_MIN = b.comment("Fewest Tear Frogs set in a grotto at world gen (they stay: grotto frogs never fade).").defineInRange("frogsMin", 2, 0, 16);
         G_FROGS_MAX = b.comment("Most Tear Frogs set in a grotto at world gen.").defineInRange("frogsMax", 4, 0, 16);
         G_DRIP = b.comment("Chance per random tick a Weeping Stone drips a level of Void Tears into a cauldron below (about one bottle per 7-8 minutes).").defineInRange("dripChance", 0.15, 0.0, 1.0);
+        G_DRIP_SOUND = b.comment("Share of the Void Tears falling close by that are heard to land.").defineInRange("dripSoundShare", 0.33, 0.0, 1.0);
         G_DRIP_QUIET = b.comment("The drip chance where the dragons above are gone, as a share of dripChance.").defineInRange("dripQuietShare", 0.25, 0.0, 1.0);
         G_DRIP_REACH = b.comment("Blocks under a Weeping Stone a cauldron or a brood pool may be.").defineInRange("dripReach", 10, 1, 32);
         G_BROOD = b.comment("Chance per random tick a drip into a one-deep tear pool with a size-2-or-bigger Tear Cube in it buds a tiny cube (brood pool).").defineInRange("broodChance", 0.05, 0.0, 1.0);
@@ -340,6 +341,7 @@ public final class UnderConfig {
     public static int grottoFrogsMin() { return get(G_FROGS_MIN, 2); }
     public static int grottoFrogsMax() { return Math.max(grottoFrogsMin(), get(G_FROGS_MAX, 4)); }
     public static double weepingDripChance() { return get(G_DRIP, 0.15); }
+    public static double tearDripSoundShare() { return get(G_DRIP_SOUND, 0.33); }
     public static double weepingDripQuietShare() { return get(G_DRIP_QUIET, 0.25); }
     public static int weepingDripReach() { return get(G_DRIP_REACH, 10); }
     public static double broodChance() { return get(G_BROOD, 0.05); }
@@ -600,7 +602,7 @@ public final class UnderConfig {
             R_RADIUS, R_SINK, R_WALL, R_PILLARS, R_CHANNEL, R_QUIET_SACS;
     private static ModConfigSpec.BooleanValue R_ON;
     private static ModConfigSpec.DoubleValue R_MOSS, R_PUDDLES;
-    private static ModConfigSpec.DoubleValue B_WANDER, B_LEDGE_ARC, B_LEDGE_WIDTH, B_KEEL_WALL, B_KEEL_SLOPE, B_SLAB_THICK, B_HOARD_MULT, B_THROAT_MOSS,
+    private static ModConfigSpec.DoubleValue B_FALLEN_W, B_WANDER, B_LEDGE_ARC, B_LEDGE_WIDTH, B_KEEL_WALL, B_KEEL_SLOPE, B_SLAB_THICK, B_HOARD_MULT, B_THROAT_MOSS,
             B_ALIVE, B_LIFT, B_LIFT_QUIET, B_SINK, B_DRIFT, B_ACCEL;
 
     private static ModConfigSpec.IntValue B_FALLEN_MIN, B_FALLEN_MAX, B_FALLEN_H;
@@ -614,6 +616,7 @@ public final class UnderConfig {
         kind(b, BREACH, BREACH_CHANCE, "breach", UnderConfig::breachShape);
         B_FALLEN_MIN = b.comment("Fewest fangs fallen from the lip and standing in the landing slab.").defineInRange("fallenFangsMin", 6, 0, 32);
         B_FALLEN_MAX = b.comment("Most fallen fangs.").defineInRange("fallenFangsMax", 10, 0, 32);
+        B_FALLEN_W = b.comment("Widest a fallen fang may be at its foot, blocks from its middle.").defineInRange("fallenFangWidth", 2.4, 1.1, 5.0);
         B_FALLEN_H = b.comment("How much taller than two blocks a fallen fang may stand.").defineInRange("fallenFangHeight", 6, 1, 16);
         B_SLAB_MOSS = b.comment("How much of the landing slab under the Throat Abyss Moss covers, in patches thinning toward the lip (0: none).").defineInRange("slabMossCover", 0.6, 0.0, 1.0);
         B_WANDER = b.comment("How far the shaft wanders off its axis, blocks (a sine with height).").defineInRange("wander", BREACH_SHAPE.wander(), 0.0, 8.0);
@@ -690,6 +693,7 @@ public final class UnderConfig {
     public static int breachRimShards() { return get(B_SHARDS, 4); }
     public static int breachFallenMin() { return get(B_FALLEN_MIN, 6); }
     public static int breachFallenMax() { return Math.max(breachFallenMin(), get(B_FALLEN_MAX, 10)); }
+    public static double breachFallenWidth() { return get(B_FALLEN_W, 2.4); }
     public static int breachFallenHeight() { return get(B_FALLEN_H, 6); }
     public static double breachSlabMoss() { return get(B_SLAB_MOSS, 0.6); }
     public static int breachFangsMin() { return get(B_FANGS_MIN, 12); }
@@ -734,7 +738,7 @@ public final class UnderConfig {
             EndZones.Zone.MUSHROOM, 0.40, EndZones.Zone.OBSIDIAN, 0.40);
     private static ModConfigSpec.IntValue H_LIFE_R, H_CRADLE_R, H_WELL_CLEAR, H_VEIN_REACH, H_DIE_TICKS, H_BEAT, H_BEAT_LEN, H_VEIN_LIGHT, H_BEAT_LIGHT,
             H_ROOTS, H_ROOT_MIN, H_ROOT_MAX, H_BRANCHES, H_POOL, H_FROGS_MIN, H_FROGS_MAX, H_BLOOMS_MIN, H_BLOOMS_MAX, H_VINES_MIN, H_VINES_MAX, H_ARCHES,
-            H_CRADLE_REFRESH, H_CRADLE_HEIGHT, H_PODS_MIN, H_PODS_MAX, H_POD_SPACING, H_POD_LIGHT, H_POD_YOUNG_LIGHT, H_POD_REGEN_TICKS, H_POD_REGEN_LEVEL, H_BEAT_MOTES, H_WAVE_MOTES, H_WAVE_REACH;
+            H_CRADLE_REFRESH, H_CRADLE_HEIGHT, H_PODS_MIN, H_PODS_MAX, H_POD_SPACING, H_POD_LIGHT, H_POD_YOUNG_LIGHT, H_POD_REGEN_TICKS, H_POD_REGEN_LEVEL, H_BEAT_MOTES, H_WAVE_MOTES, H_BEAT_RANGE, H_WAVE_REACH;
     private static ModConfigSpec.BooleanValue H_CRADLE_LAMPS;
     private static ModConfigSpec.DoubleValue H_POD_GROW, H_POD_SPROUT, H_POD_MIN_LIFE, H_CRADLE_SPARKS;
     private static ModConfigSpec.DoubleValue H_LIFE, H_CRADLE_LIFE, H_FADE_DAYS, H_RETURN_DAYS, H_RIM_WEIGHT, H_RIM_FROM, H_RIM_TO, H_BEAT_VOLUME, H_TRUNK;
@@ -803,6 +807,7 @@ public final class UnderConfig {
         H_GLOW = b.comment("How bright a Dragon Heart's halo is drawn (0: none).").defineInRange("heartGlow", 1.0, 0.0, 2.0);
         H_LIGHT = b.comment("Light a Dragon Heart gives.").defineInRange("heartLight", 15, 0, 15);
         H_WAVE_MOTES = b.comment("Most sparks a tick off the ring of light each beat sends out through the living Heartvein (0: none).").defineInRange("beatWaveMotes", 3, 0, 128);
+        H_BEAT_RANGE = b.comment("How near a player must be for a cradled Heart to beat for them and its ring of light to be drawn, blocks.").defineInRange("beatRange", 64, 8, 128);
         H_WAVE_REACH = b.comment("How far from the Heart that ring runs, blocks.").defineInRange("beatWaveReach", 28, 1, 64);
         H_WAVE_SPEED = b.comment("Blocks of wood that ring runs along each tick.").defineInRange("beatWaveSpeed", 1.0, 0.1, 8.0);
         H_WAVE_GLOW = b.comment("How bright that ring lights the wood (0: not at all).").defineInRange("beatWaveGlow", 0.8, 0.0, 1.0);
@@ -842,6 +847,7 @@ public final class UnderConfig {
     public static double beatVolume() { return get(H_BEAT_VOLUME, 1.5); }
     public static int cradleRefreshTicks() { return get(H_CRADLE_REFRESH, 100); }
     public static int beatWaveMotes() { return get(H_WAVE_MOTES, 3); }
+    public static int beatRange() { return get(H_BEAT_RANGE, 64); }
     public static int beatWaveReach() { return get(H_WAVE_REACH, 28); }
     public static double beatWaveGlow() { return get(H_WAVE_GLOW, 0.8); }
     public static double beatWaveLength() { return get(H_WAVE_LENGTH, 7.0); }

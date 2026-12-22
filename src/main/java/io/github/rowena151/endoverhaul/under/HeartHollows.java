@@ -237,7 +237,7 @@ public final class HeartHollows {
         if (level.getGameTime() % every != 0) return;
         for (BlockPos h : hearts(level)) {
             if (!level.isLoaded(h) || !level.getBlockState(h).is(ModDomain.DRAGON_HEART.get()) || !cradledCached(level, h)) continue;
-            if (level.players().stream().noneMatch(p -> p.distanceToSqr(h.getCenter()) < 64 * 64)) continue; // spectators see it beat too
+            if (level.players().stream().noneMatch(p -> p.distanceToSqr(h.getCenter()) < (double) UnderConfig.beatRange() * UnderConfig.beatRange())) continue; // spectators see it beat too
             beat(level, h);
         }
     }

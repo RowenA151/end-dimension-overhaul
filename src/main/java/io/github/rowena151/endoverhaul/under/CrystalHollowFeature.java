@@ -227,13 +227,29 @@ public class CrystalHollowFeature extends Feature<NoneFeatureConfiguration> {
             });
     }
 
+    /** Whether a nest pod with its middle at (x, y, z) stands clear of every giant crystal. */
+    private static boolean clear(java.util.List<CaveShapes.Crystal> crystals, double x, double y, double z) {
+        for (var c : crystals)
+            for (double t = 0; t <= c.length(); t += 0.5) {
+                double dx = c.x() + c.ux() * t - x - 0.5, dy = c.y() + c.uy() * t - y, dz = c.z() + c.uz() * t - z - 0.5;
+                if (Math.sqrt(dx * dx + dy * dy + dz * dz) < c.radius() + 3.2) return false;
+            }
+        return true;
+    }
+
     /** {@code nestsMin..Max} nest pods on the floor: a Calcite and amethyst shell, a dark room with two Chime Nests and cobwebs, one way out. */
     private static void pods(WorldGenLevel level, CaveSites.Site s, int x0, int z0, BlockPos.MutableBlockPos m) {
         SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x9E575L));
+        var crystals = crystals(s);
         int lo = UnderConfig.crystalNestsMin(), n = lo + r.nextInt(UnderConfig.crystalNestsMax() - lo + 1);
         for (int i = 0; i < n; i++) {
-            double a = r.nextDouble() * Math.PI * 2, d = 0.45 + r.nextDouble() * 0.35;
-            int px = s.x() + (int) Math.round(Math.cos(a) * s.rx() * d), pz = s.z() + (int) Math.round(Math.sin(a) * s.rz() * d);
+            int px = 0, pz = 0;
+            for (int k = 0; k < 24; k++) { // off the giant crystals' feet: a pod would hollow them out
+                double a = r.nextDouble() * Math.PI * 2, d = 0.45 + r.nextDouble() * 0.35;
+                px = s.x() + (int) Math.round(Math.cos(a) * s.rx() * d);
+                pz = s.z() + (int) Math.round(Math.sin(a) * s.rz() * d);
+                if (clear(crystals, px, s.floor() + CaveSites.rise(s, px, pz) + 1.5, pz)) break;
+            }
             Direction door = Direction.from2DDataValue(r.nextInt(4));
             long seed = r.nextLong();
             int pf = s.floor() + CaveSites.rise(s, px, pz); // the pod stands on the prism at its middle

@@ -224,7 +224,7 @@ public class WeepingGrottoFeature extends Feature<NoneFeatureConfiguration> {
                     if (cell.kind() == Kind.ROCK || cell.kind() == Kind.OUTSIDE || CaveSites.inShaft(s, x, s.top(), z, 0.5)) continue;
                     double d = Math.hypot(x - p.x(), z - p.z());
                     int floor = cell.top() + 1, roof = (int) Math.floor(CaveSites.roofAt(s, x, z)) + 1;
-                    while (roof > floor && level.getBlockState(m.set(x, roof, z)).isAir()) roof++; // a cave took some of the roof
+                    while (roof > floor && roof <= s.top() + 4 && level.getBlockState(m.set(x, roof, z)).isAir()) roof++; // a cave took some of the roof
                     if (roof > s.top() + 4) continue;
                     while (roof > floor && !level.getBlockState(m.set(x, roof - 1, z)).isAir()) roof--; // roof: the lowest rock over the room
                     if (roof - floor < 4) continue;
