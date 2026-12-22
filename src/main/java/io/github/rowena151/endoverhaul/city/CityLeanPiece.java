@@ -258,7 +258,7 @@ public class CityLeanPiece extends StructurePiece implements CityPiece {
             List<StructureTemplate> temps = new ArrayList<>();
             List<StructurePiece> own = new ArrayList<>();
             BoundingBox stem = null;
-            int foot = Integer.MAX_VALUE;
+            int foot = Integer.MAX_VALUE, sound = Integer.MIN_VALUE; // sound: up to here the tower is on the way to the altar, and stands
             for (StructurePiece q : pieces) {
                 if (!(q instanceof TemplateStructurePiece t)) continue;
                 String n = name(t);
@@ -270,12 +270,14 @@ public class CityLeanPiece extends StructurePiece implements CityPiece {
                 temps.add(t.template());
                 own.add(q);
                 foot = Math.min(foot, b.minY());
+                if (q instanceof CityPiece cp && cp.endoverhaul$sound()) sound = Math.max(sound, b.maxY());
                 if ("tower_piece".equals(n)) stem = b;
             }
             if (stem == null) continue;
             // What broke: the blocks over the ruin's break, and all of a top the city lost.
-            var broken = upright(parts, temps, (part, w) -> EndCities.dropsPiece(part.name(), seed, part.pos())
-                    || CityRuin.collapsed(seed, baseY, w.getX(), w.getY(), w.getZ(), collapse)).blocks();
+            int stands = sound;
+            var broken = upright(parts, temps, (part, w) -> w.getY() > stands && (EndCities.dropsPiece(part.name(), seed, part.pos())
+                    || CityRuin.collapsed(seed, baseY, w.getX(), w.getY(), w.getZ(), collapse))).blocks();
             if (broken.size() < 24) continue;
             int low = Integer.MAX_VALUE;
             for (long k : broken.keySet()) low = Math.min(low, BlockPos.getY(k));

@@ -49,11 +49,12 @@ public class KelpForestGameTests {
     @GameTest(template = "empty27")
     public static void strayTendrilsHangFromTheUnderside(GameTestHelper h) {
         var level = h.getLevel();
+        // every column counts as clear: a test plot can land on a fallen dragon's ground, where none may hang
         // an island with a hollow in it: End Stone at 23 and 26, air between
         for (int x = 8; x < 19; x++)
             for (int z = 8; z < 19; z++) for (int y = 1; y <= 26; y++) h.setBlock(new BlockPos(x, y, z), y == 23 || y == 26 ? Blocks.END_STONE : Blocks.AIR); // the plot's barrier ceiling too
         BlockPos at = h.absolutePos(new BlockPos(13, 0, 13));
-        int placed = io.github.rowena151.endoverhaul.worldgen.StrayTendrilsFeature.clump(level, at.getX(), at.getZ(), at.getY(), net.minecraft.util.RandomSource.create(5));
+        int placed = io.github.rowena151.endoverhaul.worldgen.StrayTendrilsFeature.clump(level, at.getX(), at.getZ(), at.getY(), net.minecraft.util.RandomSource.create(5), (sx, sz) -> true);
         int n = 0;
         for (BlockPos p : BlockPos.betweenClosed(0, 1, 0, 26, 25, 26)) {
             if (!h.getBlockState(p).is(ModWorldgen.VOID_TENDRIL.get())) continue;
@@ -66,7 +67,7 @@ public class KelpForestGameTests {
         // where the underside is another rock, none: the hollow's ceiling above it is no underside
         for (int x = 8; x < 19; x++)
             for (int z = 8; z < 19; z++) for (int y = 1; y <= 25; y++) h.setBlock(new BlockPos(x, y, z), y == 9 ? Blocks.OBSIDIAN : Blocks.AIR);
-        h.assertValueEqual(io.github.rowena151.endoverhaul.worldgen.StrayTendrilsFeature.clump(level, at.getX(), at.getZ(), at.getY(), net.minecraft.util.RandomSource.create(5)), 0,
+        h.assertValueEqual(io.github.rowena151.endoverhaul.worldgen.StrayTendrilsFeature.clump(level, at.getX(), at.getZ(), at.getY(), net.minecraft.util.RandomSource.create(5), (sx, sz) -> true), 0,
                 "tendrils in a hollow");
         h.succeed();
     }
