@@ -318,7 +318,7 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
 
     /** Nothing presses on it: it is free to be met, called to a rite, or to turn to a guest. */
     public boolean idle() {
-        return isAlive() && !mourning() && !watchingNow() && !escorting() && attending <= 0 && carried == 0 && getTarget() == null && doing() == Doing.NONE
+        return isAlive() && !mourning() && !watchingNow() && !escorting() && !searching && lostPrey == null && attending <= 0 && carried == 0 && getTarget() == null && doing() == Doing.NONE
                 && (getMainHandItem().isEmpty() || role() == io.github.rowena151.endoverhaul.first.FirstRole.WELLKEEPER); // not while it carries a stone
     }
 
@@ -545,13 +545,20 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
     private io.github.rowena151.endoverhaul.prey.Shardmole hunted;
     @Nullable
     private BlockPos lostPrey;
+    private long lostAt;
+    /** Whether it is on its way to such a spot, or bent over it. */
+    private boolean searching;
 
-    /** Where prey has just dug itself in, once: asking forgets it. */
+    /** Where prey has just dug itself in, once: asking forgets it. Null too when that was a while ago, or far from here. */
     @Nullable
     public BlockPos takeLostPrey() {
         BlockPos p = lostPrey;
         lostPrey = null;
-        return p;
+        return p != null && level().getGameTime() - lostAt <= 100 && p.distToCenterSqr(position()) <= 16 * 16 ? p : null;
+    }
+
+    public void setSearching(boolean s) {
+        searching = s;
     }
 
     /** Whether {@code e} is something the First hunt for food: the small prey, a wild Breath Grazer or Void Drifter. */
@@ -620,7 +627,10 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         if (quarry(getTarget()) && !huntsNow(getTarget())) setTarget(null);
         if (hunted != null && getTarget() != hunted) {
             // One that dug itself in under its hands is looked for a while.
-            if (getTarget() == null && hunted.isAlive() && hunted.burrowed() && hunted.distanceToSqr(this) <= 16 * 16) lostPrey = hunted.blockPosition();
+            if (getTarget() == null && hunted.isAlive() && hunted.burrowed() && hunted.distanceToSqr(this) <= 16 * 16) {
+                lostPrey = hunted.blockPosition();
+                lostAt = level().getGameTime();
+            }
             hunted = null;
         }
         if (getTarget() instanceof io.github.rowena151.endoverhaul.aberrant.Aberrant a && level() instanceof ServerLevel sl) {

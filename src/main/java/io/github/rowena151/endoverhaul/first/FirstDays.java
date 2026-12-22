@@ -477,6 +477,7 @@ public final class FirstDays {
         @Override
         public void start() {
             late = bent = 0;
+            f.setSearching(true);
         }
 
         @Override
@@ -511,6 +512,7 @@ public final class FirstDays {
         @Override
         public void stop() {
             at = null;
+            f.setSearching(false);
             f.setDoing(Doing.NONE);
             f.getNavigation().stop();
         }

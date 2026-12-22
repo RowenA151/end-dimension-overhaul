@@ -86,12 +86,29 @@ public class FirstDaysGameTests {
         mole.setPersistenceRequired();
         f.setTarget(mole);
         boolean[] bent = new boolean[1];
+        h.onEachTick(() -> h.assertFalse(mole.burrowed() && f.getTarget() == null && f.getNavigation().isInProgress() && f.doing() == TheFirst.Doing.NONE && !bent[0] && f.idle(),
+                "on its way to the spot it is free to be called off"));
         h.onEachTick(() -> bent[0] |= mole.burrowed() && f.doing() == TheFirst.Doing.FORAGE && f.distanceToSqr(mole) < 9);
         h.succeedWhen(() -> {
             h.assertTrue(bent[0], "it has not searched the ground: mole dug in " + mole.burrowed() + ", First " + f.doing() + " " + f.distanceTo(mole) + " off");
             h.assertTrue(f.doing() == TheFirst.Doing.NONE, "it never gave up");
             h.assertTrue(mole.isAlive(), "the dug-in mole was killed");
         });
+    }
+
+    @GameTest(template = "empty27", batch = "first_search_late", timeoutTicks = 300)
+    public static void aFirstForgetsPreyThatDugInLongAgo(GameTestHelper h) {
+        WellHeartBlockEntity be = well(h);
+        TheFirst f = first(h, be, FirstRole.GATHERER, 6, 6);
+        f.hurry(FirstDays.SearchGoal.class);
+        var mole = h.spawn(io.github.rowena151.endoverhaul.registry.ModPrey.SHARDMOLE.get(), new BlockPos(9, 1, 6));
+        mole.setPersistenceRequired();
+        mole.setBurrowed(true);
+        f.mourn(130, mole.position()); // held still past the time it would still look
+        f.setTarget(mole);
+        h.onEachTick(() -> h.assertFalse(f.doing() == TheFirst.Doing.FORAGE, "it searched for prey long gone"));
+        h.runAfterDelay(20, () -> h.assertTrue(f.getTarget() == null, "it still hunts a dug-in mole"));
+        h.runAfterDelay(220, h::succeed);
     }
 
     @SuppressWarnings("removal")
