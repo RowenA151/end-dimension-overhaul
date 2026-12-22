@@ -89,6 +89,28 @@ public class WyrmEggBlock extends Block {
         if (!level.isClientSide && !state.getValue(BROOD)) level.scheduleTick(pos, this, stage());
     }
 
+    /** A wild egg broken in the sky, where the Wyrms keep their brood: those near it turn on whoever did it. */
+    @Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.player.Player player) {
+        if (level instanceof ServerLevel sl && !state.getValue(TENDED) && !state.getValue(BROOD)
+                && io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(sl, Vec3.atCenterOf(pos))) guard(sl, pos, player);
+        return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    /** Sets the nearest grown, wild Wyrms on {@code thief}, at most {@code skyLife.eggGuards}; returns how many. Public for tests. */
+    public static int guard(ServerLevel level, BlockPos pos, net.minecraft.world.entity.player.Player thief) {
+        if (thief.isSpectator() || thief.getAbilities().instabuild) return 0;
+        double range = io.github.rowena151.endoverhaul.config.SkyLifeConfig.eggGuardRange();
+        Vec3 at = Vec3.atCenterOf(pos);
+        List<Wyrm> near = level.getEntitiesOfClass(Wyrm.class, new net.minecraft.world.phys.AABB(pos).inflate(range),
+                w -> w.isAlive() && !w.isTended() && !w.isHatchling() && !w.isFalling() && w.distanceToSqr(at) <= range * range);
+        near.sort(java.util.Comparator.comparingDouble(w -> w.distanceToSqr(at)));
+        int n = Math.min(near.size(), io.github.rowena151.endoverhaul.config.SkyLifeConfig.eggGuards());
+        for (int i = 0; i < n; i++) near.get(i).provoke(thief);
+        if (n > 0) io.github.rowena151.endoverhaul.ModAdvancements.moment(thief, io.github.rowena151.endoverhaul.advancement.Moment.BROOD_ROBBED);
+        return n;
+    }
+
     /** A brood egg taken or broken: its clutch counts its eggs again at once. */
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {

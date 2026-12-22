@@ -18,6 +18,15 @@ public final class SkyLifeConfig {
             ESCORT_RADIUS, WARY, AGGRO, BREATH_EVERY, STOOP_EVERY, LANDMARK_RANGE, WYRM_FAR, TOP, WYRM_DRIFT, ELDER_FAR, OVER_PLAYER, HUNT_R, HUNT_H, HUNT_FAR, STOOP_MAX, BREATH_MIN, COOLDOWN;
     private static ModConfigSpec.DoubleValue ELDER_CHANCE, SCALE, HEALTH, SPEED, HUNT_SPEED, STOOP_SPEED, DAMAGE, PERCH_CHANCE, NEST_CHANCE, ESCORT_CHANCE, SHED, WYRM_SPEED;
 
+    private static ModConfigSpec.IntValue MUSIC_MIN, MUSIC_MAX, GUARD_RANGE, GUARDS;
+    private static ModConfigSpec.DoubleValue BROOD_DRAW;
+
+    /** The sky's music, in the {@code sound} section beside the other zones'. */
+    static void defineMusic(ModConfigSpec.Builder b) {
+        MUSIC_MIN = b.comment("Fewest ticks between plays of the sky biomes' music.").defineInRange("skyMusicMinDelay", 6000, 0, 720000);
+        MUSIC_MAX = b.comment("Most ticks between plays of the sky biomes' music.").defineInRange("skyMusicMaxDelay", 18000, 0, 720000);
+    }
+
     static void define(ModConfigSpec.Builder b) {
         b.comment("The dragons' sky (docs/22): sky dragons, Wyrms and Elder Wyrms that fly in the sky biomes round a player who is up there,",
                 "whatever has become of the domain below.").push("skyLife");
@@ -77,6 +86,9 @@ public final class SkyLifeConfig {
         STOOP_MAX = b.comment("Ticks before it breaks off a stoop that has not landed.").defineInRange("dragonStoopTicks", 80, 10, 1200);
         BREATH_MIN = b.comment("It spits no breath at a quarry nearer than this, blocks.").defineInRange("dragonBreathDistance", 14, 0, 128);
         COOLDOWN = b.comment("Ticks after a player near it saw a sky dragon killed before another comes to them (0: at once).").defineInRange("dragonKillCooldown", 12000, 0, 1728000);
+        GUARD_RANGE = b.comment("A player who breaks a wild Wyrm Egg in the sky is set upon by the Wyrms within this many blocks.").defineInRange("eggGuardRange", 32, 0, 128);
+        GUARDS = b.comment("Most Wyrms that turn on them for one egg, the nearest first (0: none do).").defineInRange("eggGuards", 4, 0, 64);
+        BROOD_DRAW = b.comment("Chance that a Wyrm in the sky with a brood rock near makes its next drift round it.").defineInRange("broodDrawChance", 0.4, 0.0, 1.0);
         DESPAWN = b.comment("A wild sky dragon with no player this near is gone, blocks.").defineInRange("dragonDespawnDistance", 208, 32, 1024);
         b.pop();
     }
@@ -151,5 +163,10 @@ public final class SkyLifeConfig {
     public static int stoopTicks() { return i(STOOP_MAX, 80); }
     public static int breathDistance() { return i(BREATH_MIN, 14); }
     public static int killCooldown() { return i(COOLDOWN, 12000); }
+    public static int musicMinDelay() { return i(MUSIC_MIN, 6000); }
+    public static int musicMaxDelay() { return Math.max(musicMinDelay(), i(MUSIC_MAX, 18000)); }
+    public static int eggGuardRange() { return i(GUARD_RANGE, 32); }
+    public static int eggGuards() { return i(GUARDS, 4); }
+    public static double broodDrawChance() { return d(BROOD_DRAW, 0.4); }
     public static double nestChance() { return d(NEST_CHANCE, 0.35); }
 }

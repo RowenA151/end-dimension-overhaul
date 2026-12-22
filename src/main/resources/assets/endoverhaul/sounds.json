@@ -2646,5 +2646,145 @@
       }
     ],
     "subtitle": "subtitles.endoverhaul.heart_hollow.beat"
+  },
+  "music.end.sky": {
+    "sounds": [
+      {
+        "name": "endoverhaul:music/sky",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.sky.loop": {
+    "sounds": [
+      {
+        "name": "minecraft:item.elytra.flying",
+        "type": "event",
+        "volume": 0.1,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "ambient.sky.mood": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.ambient",
+        "type": "event",
+        "volume": 0.12,
+        "pitch": 0.5
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.ambient.sky.mood"
+  },
+  "ambient.roost.additions": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.ender_dragon.flap",
+        "type": "event",
+        "volume": 0.2,
+        "pitch": 0.6,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:entity.ender_dragon.growl",
+        "type": "event",
+        "volume": 0.06,
+        "pitch": 0.6,
+        "weight": 1
+      },
+      {
+        "name": "minecraft:entity.lightning_bolt.thunder",
+        "type": "event",
+        "volume": 0.05,
+        "pitch": 0.5,
+        "weight": 1
+      },
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "volume": 0.25,
+        "pitch": 0.5,
+        "weight": 2
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.ambient.roost"
+  },
+  "ambient.halo.additions": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.5,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "volume": 0.3,
+        "pitch": 0.7,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block.beacon.ambient",
+        "type": "event",
+        "volume": 0.2,
+        "pitch": 1.6,
+        "weight": 1
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.ambient.halo"
+  },
+  "ambient.cradle.additions": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.phantom.ambient",
+        "type": "event",
+        "volume": 0.12,
+        "pitch": 1.5,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:entity.phantom.flap",
+        "type": "event",
+        "volume": 0.2,
+        "pitch": 0.7,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block.sniffer_egg.plop",
+        "type": "event",
+        "volume": 0.15,
+        "pitch": 0.6,
+        "weight": 1
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.ambient.cradle"
+  },
+  "ambient.shoals.additions": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.idle_air",
+        "type": "event",
+        "volume": 0.15,
+        "pitch": 0.5,
+        "weight": 3
+      },
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "volume": 0.35,
+        "pitch": 0.4,
+        "weight": 1
+      },
+      {
+        "name": "minecraft:entity.ender_dragon.flap",
+        "type": "event",
+        "volume": 0.08,
+        "pitch": 0.5,
+        "weight": 1
+      }
+    ],
+    "subtitle": "subtitles.endoverhaul.ambient.shoals"
   }
 }

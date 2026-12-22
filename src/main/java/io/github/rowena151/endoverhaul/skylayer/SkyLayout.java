@@ -29,9 +29,9 @@ public final class SkyLayout {
             int glassMin, int glassMax, int haloCell, double haloChance, double haloClear, int haloY, int haloRadius,
             int cradleBottom, int cradleCell, double cradleChance, int shoalCell, double shoalChance, double shoalCrystal, int shoalTopMin, int shoalTopMax,
             int thermalsMin, int thermalsMax, int cragGapMin, int cragGapMax, double cragStep, double cragLinks, int nestScalePiles,
-            int shoalChainMin, int shoalChainMax, int shoalGapMin, int shoalGapMax) {
+            int shoalChainMin, int shoalChainMax, int shoalGapMin, int shoalGapMax, SkyDressing.Params dressing) {
         public static final Params DEFAULT = new Params(304, 0.45, 320, 64, 6, 14, 352, 392, 4, 12, 1536, 0.35, 1.15, 364, 64,
-                392, 112, 0.45, 144, 0.6, 0.35, 324, 380, 3, 6, 10, 20, 0.6, 0.8, 4, 5, 9, 4, 9);
+                392, 112, 0.45, 144, 0.6, 0.35, 324, 380, 3, 6, 10, 20, 0.6, 0.8, 4, 5, 9, 4, 9, SkyDressing.Params.DEFAULT);
     }
 
     /** What a sky column is, from above {@code biomeBottom}. */
@@ -413,6 +413,18 @@ public final class SkyLayout {
         return out;
     }
 
+    /** The nearest brood rock in the Wyrm Cradle cells round End (x, z), {x, top y, z, radius}, or null. */
+    public static int[] broodNear(ClusterLattice lattice, Params p, double x, double z) {
+        int cell = p.cradleCell(), ci = Math.floorDiv((int) Math.floor(x), cell), cj = Math.floorDiv((int) Math.floor(z), cell);
+        Rock best = null;
+        for (int i = ci - 1; i <= ci + 1; i++)
+            for (int j = cj - 1; j <= cj + 1; j++) {
+                Rock r = cradleRock(lattice, p, i, j);
+                if (r != null && (best == null || Math.hypot(r.x() - x, r.z() - z) < Math.hypot(best.x() - x, best.z() - z))) best = r;
+            }
+        return best == null || Math.hypot(best.x() - x, best.z() - z) > cell ? null : new int[] {best.x(), best.top(), best.z(), best.radius()};
+    }
+
     private static void landmark(List<int[]> out, double x, double z, int range, int lx, int top, int lz, int radius) {
         if (Math.hypot(lx - x, lz - z) <= range) out.add(new int[] {lx, top, lz, radius});
     }
@@ -428,7 +440,7 @@ public final class SkyLayout {
             for (Crag c : r.crags()) {
                 int reach = (int) Math.ceil(c.radius() * 1.25) + 8;
                 if (c.x() + reach < x0 || c.x() - reach > x1 || c.z() + reach < z0 || c.z() - reach > z1) continue;
-                out.add(new SkyShapes.CragShape(c, r));
+                out.add(new SkyShapes.CragShape(c, r, p.dressing()));
             }
             for (Link k : r.links()) {
                 if (Math.max(k.a().x(), k.b().x()) + 4 < x0 || Math.min(k.a().x(), k.b().x()) - 4 > x1
@@ -444,24 +456,24 @@ public final class SkyLayout {
                 if (h == null) continue;
                 int reach = 52;
                 if (h.x() + reach < x0 || h.x() - reach > x1 || h.z() + reach < z0 || h.z() - reach > z1) continue;
-                out.add(new SkyShapes.HaloShape(h));
+                out.add(new SkyShapes.HaloShape(h, p.dressing()));
             }
         // cradle rocks and shoal islets
         int cc = p.cradleCell();
         for (int i = Math.floorDiv(x0 - 24, cc); i <= Math.floorDiv(x1 + 24, cc); i++)
-            for (int j = Math.floorDiv(z0 - 24, cc); j <= Math.floorDiv(z1 + 24, cc); j++) addRock(out, cradleRock(lattice, p, i, j), x0, z0);
+            for (int j = Math.floorDiv(z0 - 24, cc); j <= Math.floorDiv(z1 + 24, cc); j++) addRock(out, cradleRock(lattice, p, i, j), p, x0, z0);
         int sc = p.shoalCell();
         for (int i = Math.floorDiv(x0 - CHAIN_REACH, sc); i <= Math.floorDiv(x1 + CHAIN_REACH, sc); i++)
             for (int j = Math.floorDiv(z0 - CHAIN_REACH, sc); j <= Math.floorDiv(z1 + CHAIN_REACH, sc); j++)
-                for (Rock r : shoals(lattice, p, i, j)) addRock(out, r, x0, z0);
+                for (Rock r : shoals(lattice, p, i, j)) addRock(out, r, p, x0, z0);
         return out;
     }
 
-    private static void addRock(List<SkyShapes.Shape> out, Rock r, int x0, int z0) {
+    private static void addRock(List<SkyShapes.Shape> out, Rock r, Params p, int x0, int z0) {
         if (r == null) return;
-        int rr = r.radius() + (r.cradle() ? 11 : 3);
+        int rr = r.radius() + (r.cradle() ? 13 : 3);
         if (r.x() + rr < x0 || r.x() - rr > x0 + 15 || r.z() + rr < z0 || r.z() - rr > z0 + 15) return;
-        out.add(new SkyShapes.RockShape(r));
+        out.add(new SkyShapes.RockShape(r, p.dressing()));
     }
 
     /** A Breath Thermal: 3 x 3 column centred on (x, z), from {@code bottom} to {@code top}. */

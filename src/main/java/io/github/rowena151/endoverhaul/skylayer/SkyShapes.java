@@ -11,7 +11,8 @@ public final class SkyShapes {
     /** The blocks the sky is built of (the feature maps them to block states). */
     public enum Mat {
         END_STONE, OBSIDIAN, VOID_SLATE, END_STONE_BRICKS, BONE, BONE_X, BONE_Z, STORMGLASS, STORMGLASS_TIP, FIXED_STAR, END_ROD, DRIFT_CRYSTAL, WYRM_EGG,
-        BREATH_MOSS, SCALE_PILE, SCALE_HEAP, BRICK_POST
+        BREATH_MOSS, SCALE_PILE, SCALE_HEAP, BRICK_POST,
+        SCORCHED, HOARD, VINE, VINE_RIPE, VINE_TIP, SHELF_CRYSTAL, CRYSTAL_CLUSTER_DOWN, BREATHBLOOM, CHORUS, CHORUS_FLOWER, TEARS, SPORE_PUFF
     }
 
     /** Where a shape writes. */
@@ -90,12 +91,15 @@ public final class SkyShapes {
     }
 
     /** A floating crag: End Stone over obsidian bands, a hanging keel, wind grooves on the rims, Stormglass on the windward rim. */
-    public record CragShape(SkyLayout.Crag c, SkyLayout.Roost roost) implements Shape {
+    public record CragShape(SkyLayout.Crag c, SkyLayout.Roost roost, SkyDressing.Params dress) implements Shape {
         @Override
         public void fill(int x0, int z0, Sink sink) {
+            var fans = SkyDressing.spots(c, dress.scorchFans(), 0.3, 0.6, 400);
+            var veins = SkyDressing.spots(c, dress.hoardVeins(), 0.3, 0.75, 500);
             int reach = (int) Math.ceil(c.radius() * (1 + RIM)) + 1;
             for (int x = Math.max(x0, c.x() - reach); x <= Math.min(x0 + 15, c.x() + reach); x++)
-                for (int z = Math.max(z0, c.z() - reach); z <= Math.min(z0 + 15, c.z() + reach); z++) column(x, z, sink);
+                for (int z = Math.max(z0, c.z() - reach); z <= Math.min(z0 + 15, c.z() + reach); z++) column(x, z, fans, veins, sink);
+            SkyDressing.preyBones(dress, this, x0, z0, sink);
             if (c.main()) {
                 perch(x0, z0, sink);
                 bones(x0, z0, sink);
@@ -126,7 +130,7 @@ public final class SkyShapes {
             return r;
         }
 
-        private void column(int x, int z, Sink sink) {
+        private void column(int x, int z, java.util.List<SkyDressing.Spot> fans, java.util.List<SkyDressing.Spot> veins, Sink sink) {
             double dx = x - c.x(), dz = z - c.z(), d = Math.sqrt(dx * dx + dz * dz);
             double a = Math.atan2(dz, dx);
             double rw = rim(c, a);
@@ -141,8 +145,11 @@ public final class SkyShapes {
                 if (t > 0.9 && Math.floorMod(y, 4) == 0 && y < top) continue;
                 Mat m = y > c.top() + 1 && y < top ? Mat.VOID_SLATE // the outcrops' dark cores show at their steps
                         : y == top ? Mat.END_STONE : t > 0.45 && Math.floorMod(c.top() - y, 7) == 3 ? Mat.OBSIDIAN : Mat.END_STONE;
+                if (y == top && SkyDressing.scorched(c, fans, x, z)) m = Mat.SCORCHED;
+                else if (y < top - 2 && SkyDressing.hoard(c, veins, x, y, z, y - bottom)) m = Mat.HOARD;
                 sink.set(x, y, z, m);
             }
+            if (t < 0.88) SkyDressing.vine(dress, c.seed(), x, z, bottom, dress.vines(), sink); // the grooves cut the rim's own underside away
             // Breath Moss in the lee, small patches out of the wind
             if (t < 0.85 && t > (c.main() ? 0.55 : 0.0) && Math.cos(a - roost.wind()) < -0.1
                     && noise(c.seed() + 11, x / 5.0, z / 5.0) > 0.74) sink.set(x, top, z, Mat.BREATH_MOSS);
@@ -368,7 +375,7 @@ public final class SkyShapes {
     // ---- the Halo ----
 
     /** The Halo's inner ring radius and spoke angle, from its seed. */
-    static double innerRing(SkyLayout.Halo h) {
+    public static double innerRing(SkyLayout.Halo h) {
         return 22 + SkyLayout.unit(SkyLayout.mix(h.seed() + 10)) * 4;
     }
 
@@ -397,7 +404,7 @@ public final class SkyShapes {
     }
 
     /** The Halo: two or three broken, stepped rings of End Stone over Void Slate, a spoke to a platform, the Fixed Star in an End Rod crown. */
-    public record HaloShape(SkyLayout.Halo h) implements Shape {
+    public record HaloShape(SkyLayout.Halo h, SkyDressing.Params dress) implements Shape {
         @Override
         public void fill(int x0, int z0, Sink sink) {
             int rings = 2 + (int) (SkyLayout.unit(SkyLayout.mix(h.seed() + 1)) * 2);
@@ -413,11 +420,10 @@ public final class SkyShapes {
                     for (int k = 0; k < rings; k++) {
                         if (Math.abs(d - radius[k]) > width[k] / 2) continue;
                         // 20-30% of each ring is gone, in a few long gaps (never at the spoke's landing)
-                        double g = wobble(SkyLayout.mix(h.seed() + 60 + k), a);
                         boolean atSpoke = k == 0 && Math.abs(Math.IEEEremainder(a - sp, Math.PI * 2)) < 0.25;
                         int y = h.y() + tilt(h, k, a);
                         long bh = SkyLayout.hash(h.seed(), x, z, 0x6A95 + k);
-                        if (g > 0.42 && !atSpoke) {
+                        if (SkyDressing.gap(h, k, a)) {
                             // the gaps: the ring's broken pieces still drift where it was
                             if (SkyLayout.unit(bh) < 0.07) sink.set(x, y + (int) (SkyLayout.unit(SkyLayout.mix(bh)) * 5) - 2, z, SkyLayout.unit(SkyLayout.mix(bh + 5)) < 0.5 ? Mat.END_STONE : Mat.VOID_SLATE);
                             continue;
@@ -427,6 +433,7 @@ public final class SkyShapes {
                         double mid = 1 - Math.abs(d - radius[k]) / (width[k] / 2);
                         int under = (int) Math.round(mid * (1.5 + 2.5 * noise(h.seed() + k, d / 3.0, a * radius[k] / 5.0)));
                         for (int q = 1; q <= under; q++) sink.set(x, y - q, z, Mat.VOID_SLATE);
+                        if (mid > 0.4) SkyDressing.haloSpire(dress, h.seed() + k, x, z, y - under, sink);
                         // End Rods stand here and there on the ring, lamps enough to light the way round
                         if (mid > 0.5 && !atSpoke && SkyLayout.unit(SkyLayout.mix(bh + 9)) < 0.05) sink.set(x, y + 1, z, Mat.END_ROD);
                     }
@@ -451,20 +458,25 @@ public final class SkyShapes {
                     }
                     if (x == h.x() && z == h.z()) sink.set(x, sy, z, Mat.FIXED_STAR);
                 }
+            for (int k = 0; k < rings; k++) SkyDressing.haloCrystals(dress, h, k, radius[k], x0, z0, sink);
         }
     }
 
     // ---- brood rocks and islets ----
 
     /** A small floating rock: a brood rock of the Wyrm Cradle (an obsidian nest bowl with Wyrm Eggs) or a shoal islet (maybe a Drift Crystal). */
-    public record RockShape(SkyLayout.Rock r) implements Shape {
+    public record RockShape(SkyLayout.Rock r, SkyDressing.Params dress) implements Shape {
         @Override
         public void fill(int x0, int z0, Sink sink) {
             if (r.cradle()) {
                 cradle(x0, z0, sink);
+                SkyDressing.cots(dress, r, x0, z0, sink);
                 return;
             }
             int reach = r.radius() + 3;
+            SkyDressing.Growth growth = SkyDressing.growth(dress, r);
+            double pool = growth == SkyDressing.Growth.POOL ? SkyDressing.poolRadius(r) : 0;
+            int level = pool > 0 ? poolLevel(pool) : 0;
             for (int x = Math.max(x0, r.x() - reach); x <= Math.min(x0 + 15, r.x() + reach); x++)
                 for (int z = Math.max(z0, r.z() - reach); z <= Math.min(z0 + 15, r.z() + reach); z++) {
                     double t = spread(x, z, 0.24);
@@ -473,9 +485,39 @@ public final class SkyShapes {
                     double lump = 0.7 + 0.6 * noise(r.seed() + 5, x / 2.5, z / 2.5);
                     int bottom = top - Math.max(1, (int) Math.round(r.depth() * Math.pow(1 - t, 1.25) * lump));
                     int skin = r.radius() > 4 ? 2 + (int) (2 * noise(r.seed() + 7, x / 3.0, z / 3.0)) : 1;
+                    double off = Math.hypot(x - r.x(), z - r.z());
+                    if (off <= pool + 1.5 && pool > 0) { // the pool's bowl: solid under it, a level bank all round it
+                        top = off > pool ? level : level - (off < pool * 0.5 ? 2 : 1);
+                        bottom = Math.min(bottom, level - 4);
+                    }
                     for (int y = bottom; y <= top; y++) sink.set(x, y, z, y > top - skin ? Mat.END_STONE : Mat.VOID_SLATE);
+                    if (off <= pool && pool > 0) for (int y = top + 1; y <= level; y++) sink.set(x, y, z, Mat.TEARS);
+                    if (t < 0.75) SkyDressing.vine(dress, r.seed(), x, z, bottom, dress.vines() * 2, sink);
                 }
-            if (r.extra() > 0 && inChunk(r.x(), r.z(), x0, z0)) sink.set(r.x(), isletTop(r.x(), r.z(), 0) + 1, r.z(), Mat.DRIFT_CRYSTAL);
+            if (growth == SkyDressing.Growth.CHORUS)
+                for (SkyDressing.Stalk s : SkyDressing.chorus(r)) {
+                    double t = spread(s.x(), s.z(), 0.24);
+                    if (t <= 0.9) SkyDressing.stalk(s, isletTop(s.x(), s.z(), t), x0, z0, sink);
+                }
+            if (growth == SkyDressing.Growth.SPORE_PUFF && inChunk(r.x(), r.z(), x0, z0)) sink.set(r.x(), isletTop(r.x(), r.z(), 0) + 1, r.z(), Mat.SPORE_PUFF);
+            if (r.extra() > 0) {
+                // the crystal stands in the middle, or on the bank of a pool there
+                int cx = r.x() + (pool > 0 ? (int) Math.floor(pool + 1.4) : 0);
+                if (inChunk(cx, r.z(), x0, z0)) sink.set(cx, (pool > 0 ? level : isletTop(cx, r.z(), 0)) + 1, r.z(), Mat.DRIFT_CRYSTAL);
+            }
+        }
+
+        /** The height a pool of radius {@code pool} fills to: the mean of the land round it, which is levelled to it as its bank. */
+        private int poolLevel(double pool) {
+            int reach = (int) Math.ceil(pool + 1.5), n = 0, sum = 0;
+            for (int x = r.x() - reach; x <= r.x() + reach; x++)
+                for (int z = r.z() - reach; z <= r.z() + reach; z++) {
+                    double off = Math.hypot(x - r.x(), z - r.z());
+                    if (off <= pool || off > pool + 1.5) continue;
+                    n++;
+                    sum += isletTop(x, z, spread(x, z, 0.24));
+                }
+            return (int) Math.round(sum / (double) Math.max(1, n));
         }
 
         /** How far out (x, z) lies: 0 the middle, 1 the rim (which wobbles by {@code rough}). */
@@ -510,7 +552,11 @@ public final class SkyShapes {
                         Mat m = y > floor - 2 ? Mat.END_STONE : y <= bottom + 2 || noise(r.seed() + 9, (x + z) / 4.0, y / 2.0) > 0.62 ? Mat.VOID_SLATE : Mat.END_STONE;
                         sink.set(x, y, z, m);
                     }
-                    if (t < 0.5 || t < 0.62 && SkyLayout.unit(SkyLayout.mix(cell + 7)) < 0.6) sink.set(x, floor, z, Mat.BREATH_MOSS);
+                    if (t < 0.5 || t < 0.62 && SkyLayout.unit(SkyLayout.mix(cell + 7)) < 0.6) {
+                        sink.set(x, floor, z, Mat.BREATH_MOSS);
+                        if (t < 0.5 && SkyDressing.bloom(dress, r, x, z)) sink.set(x, floor + 1, z, Mat.BREATHBLOOM);
+                    }
+                    SkyDressing.vine(dress, r.seed(), x, z, bottom, t < 0.8 ? dress.vines() * 2 : 0, sink);
                     // the lip: a woven ring stepping up outward, its crest ragged
                     if (t > 0.64 && t <= 0.98) {
                         sink.set(x, floor + 1, z, SkyLayout.unit(SkyLayout.mix(cell + 5)) < 0.2 ? Mat.OBSIDIAN : Mat.END_STONE_BRICKS);

@@ -1,0 +1,26 @@
+{
+  "parent": "endoverhaul:where_dragons_go",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:wyrm_egg"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.the_nest_was_not_empty.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.the_nest_was_not_empty.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "brood_robbed": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "brood_robbed"
+      }
+    }
+  }
+}

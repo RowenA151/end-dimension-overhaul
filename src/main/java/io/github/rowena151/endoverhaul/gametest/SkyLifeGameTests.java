@@ -173,4 +173,39 @@ public final class SkyLifeGameTests {
         h.assertTrue(SkyDragonkind.ELDER.cap(SkyLayout.Biome.HIGH_ROOST) > 0 && SkyDragonkind.ELDER.cap(SkyLayout.Biome.WYRM_CRADLE) > 0, "no Elder Wyrms over the Roost or the Cradle");
         h.succeed();
     }
+
+    /** A player who breaks a brood egg has the wild Wyrms near it on them, a few and no more; tended ones and hatchlings keep out of it. */
+    @GameTest(template = "empty5", batch = "sky_eggs")
+    public static void wyrmsTurnOnWhoeverBreaksAnEgg(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos egg = h.absolutePos(new BlockPos(2, 2, 2));
+        var thief = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        thief.moveTo(egg.getX() + 0.5, egg.getY(), egg.getZ() + 0.5);
+        java.util.List<io.github.rowena151.endoverhaul.entity.Wyrm> wyrms = new java.util.ArrayList<>();
+        try {
+            for (int i = 0; i < SkyLifeConfig.eggGuards() + 3; i++) {
+                var w = io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM.get().create(level);
+                w.moveTo(egg.getX() + 0.5, egg.getY() + 1 + i, egg.getZ() + 0.5);
+                w.setNoAi(true);
+                if (i == 0) w.setTended(egg);
+                if (i == 1) w.setHatchling(true, egg);
+                level.addFreshEntity(w);
+                wyrms.add(w);
+            }
+            int n = io.github.rowena151.endoverhaul.entity.WyrmEggBlock.guard(level, egg, thief);
+            h.assertTrue(n == SkyLifeConfig.eggGuards(), n + " Wyrms turned on the thief");
+            int roused = 0;
+            for (int i = 0; i < wyrms.size(); i++) {
+                boolean up = wyrms.get(i).state() != io.github.rowena151.endoverhaul.entity.Wyrm.STATE_CALM;
+                h.assertFalse(up && i < 2, i == 0 ? "a tended Wyrm turned on a player" : "a hatchling fights");
+                if (up) roused++;
+            }
+            h.assertTrue(roused == n && !wyrms.get(2).isTended() && wyrms.get(2).state() != 0 && wyrms.get(wyrms.size() - 1).state() == 0, "not the nearest: " + roused);
+            var maker = h.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
+            h.assertTrue(io.github.rowena151.endoverhaul.entity.WyrmEggBlock.guard(level, egg, maker) == 0, "they turn on a player in creative");
+        } finally {
+            wyrms.forEach(net.minecraft.world.entity.Entity::discard);
+        }
+        h.succeed();
+    }
 }
