@@ -455,7 +455,7 @@ public class WellHeartBlockEntity extends BlockEntity {
 
     /** The well as a portal: a First comes or goes through it at {@code at}. */
     public static void portal(ServerLevel level, Vec3 at) {
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 0.6, at.z, 40, 0.35, 0.9, 0.35, 0.04);
+        level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), at.x, at.y + 0.6, at.z, 40, 0.35, 0.9, 0.35, 0.04);
         level.sendParticles(ParticleTypes.SCULK_SOUL, at.x, at.y + 0.3, at.z, 6, 0.3, 0.1, 0.3, 0.02);
         level.playSound(null, at.x, at.y, at.z, io.github.rowena151.endoverhaul.registry.ModSounds.THE_FIRST_ARRIVE.get(), SoundSource.NEUTRAL, 0.8F, 0.8F);
     }
@@ -784,7 +784,7 @@ public class WellHeartBlockEntity extends BlockEntity {
                 level.setBlock(at, s.setValue(RiftGateBlock.CRACKS, io.github.rowena151.endoverhaul.rift.RiftNetwork.crackStage(moves, EndOverhaulConfig.riftMoveLimit())), 3);
             Vec3 c = Vec3.atCenterOf(at);
             level.sendParticles(ParticleTypes.SCULK_SOUL, c.x, c.y + 0.6, c.z, 6, 0.3, 0.3, 0.3, 0.02);
-            level.sendParticles(ParticleTypes.REVERSE_PORTAL, c.x, c.y, c.z, 12, 0.3, 0.4, 0.3, 0.02);
+            level.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), c.x, c.y, c.z, 12, 0.3, 0.4, 0.3, 0.02);
             level.playSound(null, at, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 0.6F, 1.3F);
         }
         return mended;

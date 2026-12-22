@@ -447,7 +447,7 @@ public final class WellLife {
         ResourceLocation id = pick == null ? null : ResourceLocation.tryParse(pick);
         if (id == null) return null;
         Vec3 at = Vec3.atBottomCenterOf(top.above());
-        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 0.3, at.z, 30, 0.3, 0.4, 0.3, 0.05);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), at.x, at.y + 0.3, at.z, 30, 0.3, 0.4, 0.3, 0.05);
         sl.playSound(null, top, SoundEvents.ENDER_EYE_DEATH, SoundSource.NEUTRAL, 1.0F, 0.6F);
         var type = BuiltInRegistries.ENTITY_TYPE.getOptional(id);
         if (type.isPresent() && !BuiltInRegistries.ITEM.containsKey(id)) {
@@ -519,7 +519,7 @@ public final class WellLife {
 
     /** {@code f} eats {@code mote}: it is gone, and the First is healed a little. */
     public static void eat(ServerLevel sl, TheFirst f, Entity mote) {
-        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, mote.getX(), mote.getY() + 0.3, mote.getZ(), 16, 0.2, 0.2, 0.2, 0.02);
+        sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), mote.getX(), mote.getY() + 0.3, mote.getZ(), 16, 0.2, 0.2, 0.2, 0.02);
         sl.playSound(null, mote.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 0.7F, 0.6F);
         mote.discard();
         f.heal(4.0F);
