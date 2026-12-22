@@ -185,6 +185,7 @@ public final class StrayDoors {
         Door d = of(s);
         if (d == null) return false;
         boolean breach = s.kind().breach() != null, any = false;
+        if (!breach) CaveWalls.footing(level, s, x0, z0); // first: it would fill the passage again, and a cave under the room would be read as its floor
         double[] mid = breach ? CaveSites.slabCentre(s) : new double[] {s.x(), s.z()};
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int out = FRONT; out <= FRONT + StrayHallConfig.passage(); out++) {
@@ -205,7 +206,7 @@ public final class StrayDoors {
     }
 
     /**
-     * World gen: the doorway of a site in this chunk with the y its foot stands at on the floor as it is now, or null. A cave
+     * World gen: the doorway of a site in this chunk with the y its foot stands at on the floor as it is now, or null; {@link #passage} comes first. A cave
      * whose floor the noise cut asks before it is dressed, or the top of a crystal or a root would count as ground.
      */
     public static Door find(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
@@ -213,7 +214,6 @@ public final class StrayDoors {
         if (Math.abs(x0 + 8 - s.x()) > reach + 8 || Math.abs(z0 + 8 - s.z()) > reach + 8 || !rolled(s)) return null;
         Door d = of(s);
         if (d == null || d.x >> 4 != x0 >> 4 || d.z >> 4 != z0 >> 4) return null;
-        if (s.kind().form() != CaveSites.Form.PLAIN) CaveWalls.footing(level, s, x0, z0); // else a natural cave under the room would be read as its floor
         return new Door(d.x, d.z, d.face, foot(level, s, d));
     }
 
