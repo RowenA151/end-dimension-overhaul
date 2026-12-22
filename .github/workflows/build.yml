@@ -5,8 +5,9 @@ name: Build
 # job compiles for itself: that is quicker than waiting for one job to hand its classes to the others. The slow smoke
 # test (real world generation on eight seeds) runs on demand instead: see smoke.yml.
 # One run per pushed commit: PRs show the checks of their head commit, so there is no separate pull_request run.
-# A newer push to a branch cancels the older, superseded run; main runs every merge to the end (it writes the
-# Gradle cache). Branches are tested as pushed, not merged with main: scripts/merge/land.sh merges main in first.
+# A newer push to a branch cancels the older, superseded run. The merge train tests the exact tree it puts on main,
+# so its merges start no run there; a merge by hand does, and runs to the end. Branches are tested as pushed, not
+# merged with main: the merge train does that (land.yml). A hung step times out as a failure, not a cancelled job.
 # Every job first asks .github/scripts/ci_scope.py what the change can affect: the book, docs and tools skip all of it
 # and edited models, animations and textures skip the game tests. The jobs still run and pass, so the four checks are
 # always there. Anything else, any doubt, and every push to main run everything.
@@ -68,7 +69,7 @@ jobs:
       # Unit test classes on four threads (a runner has four cores; build.gradle, test task).
       - name: Build and unit tests
         if: steps.scope.outputs.build == 'true'
-        run: ./gradlew build -PtestThreads=4 $RETRY
+        run: timeout 12m ./gradlew build -PtestThreads=4 $RETRY
       - uses: actions/upload-artifact@v4
         if: steps.scope.outputs.build == 'true'
         with:
@@ -114,5 +115,5 @@ jobs:
         if: steps.scope.outputs.gametest == 'true'
         run: |
           set -o pipefail
-          ./gradlew runGameTestServer -PgameTestShard=${{ matrix.shard }}/3 $RETRY 2>&1 | tee gametest.log
+          timeout 12m ./gradlew runGameTestServer -PgameTestShard=${{ matrix.shard }}/3 $RETRY 2>&1 | tee gametest.log
           grep -E "All [0-9]+ required tests passed" gametest.log || { echo "::error::the game-test server ran no tests"; exit 1; }
