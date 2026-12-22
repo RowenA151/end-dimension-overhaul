@@ -1,9 +1,9 @@
 package io.github.rowena151.endoverhaul.item;
 
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
@@ -30,7 +30,7 @@ public class VoidTearsBottleItem extends Item {
         if (user instanceof ServerPlayer player) {
             player.awardStat(Stats.ITEM_USED.get(this));
             DimensionTransition t = player.findRespawnPositionAndUseSpawnBlock(true, DimensionTransition.DO_NOTHING); // true: not a death, keeps anchor charges
-            level.playSound(null, player.blockPosition(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.6F);
+            level.playSound(null, player.blockPosition(), ModSounds.VOID_SLIP.get(), SoundSource.PLAYERS, 1.0F, 0.8F);
             ItemStack rest = ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE), false);
             player.server.tell(new net.minecraft.server.TickTask(player.server.getTickCount(), () -> player.changeDimension(t)));
             return rest;

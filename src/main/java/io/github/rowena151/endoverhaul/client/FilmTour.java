@@ -69,10 +69,11 @@ final class FilmTour {
             new Film("first", "endoverhaul:the_first", Set.FLOOR, null, 8, 1.6, ""),
             new Film("hollow", "endoverhaul:hollow", Set.FLOOR, null, 8, 1.6, ""),
             new Film("peeled", "endoverhaul:peeled", Set.FLOOR, "minecraft:pig", 7, 1.6, ""),
+            new Film("wick", "endoverhaul:wick", Set.FLOOR, null, 5, 1.6, ""),
             new Film("aberrant", "endoverhaul:aberrant_enderman", Set.FLOOR, "minecraft:pig", 7, 1.6, ""),
             new Film("vaulter", "endoverhaul:vaulter", Set.FLOOR, null, 7, 1.6, ""),
             new Film("stilled", "endoverhaul:stilled", Set.FLOOR, "minecraft:pig", 7, 1.6, ",Domain:1L") /* held: film land is no dragon's */,
-            new Film("wick", "endoverhaul:wick", Set.FLOOR, null, 5, 1.6, ""),
+            new Film("vaulter-ride", "endoverhaul:vaulter", Set.FLOOR, null, 4.5, 1.6, ",Passengers:[{id:\"minecraft:armor_stand\",ShowArms:1b,ArmorItems:[{id:\"minecraft:leather_boots\",count:1},{id:\"minecraft:leather_leggings\",count:1},{id:\"minecraft:leather_chestplate\",count:1},{}]}]"),
             new Film("custodian", "endoverhaul:custodian", Set.FLOOR, "minecraft:pig", 8, 1.6, ""),
             new Film("puffwisp", "endoverhaul:puffwisp", Set.FLOOR, null, 5, 1.6, ""),
             new Film("mote", "endoverhaul:void_mote", Set.FLOOR, null, 3, 1.6, ""));
@@ -107,11 +108,12 @@ final class FilmTour {
                 END + "tp @s " + (X + 0.5) + " " + (Y + 1) + " " + (Z - 8) + " 0 0"), 160, () -> onClient(() -> Minecraft.getInstance().options.hideGui = true));
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-" + f.mob() + "-").startsWith(o))) shoot(server, end, f, sink);
+        FilmCity.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-cubes-".startsWith(o))) cubes(end, sink);
         if (onlys.stream().anyMatch(o -> "film-grazerpack-".startsWith(o))) grazerPack(end, sink);
         if (onlys.stream().anyMatch(o -> "film-pour-".startsWith(o))) pour(end, sink);
         FilmHerds.stops(end, onlys, sink);
-        FilmCity.stops(end, onlys, sink);
+        if (onlys.stream().anyMatch(o -> "film-moonfish-".startsWith(o))) moonfish(end, sink);
         if (onlys.stream().anyMatch(o -> "film-well-".startsWith(o))) well(end, sink);
         if (onlys.stream().anyMatch(o -> "film-skydragon-".startsWith(o))) stoop(end, sink);
         for (Film f : FILMS)
@@ -431,6 +433,38 @@ final class FilmTour {
         });
     }
 
+    /** A Moonfish close by (scripts/film.sh moonfish): hanging in the air, each of its antics, and how it dies. */
+    private static void moonfish(ServerLevel end, VisualPassTour.Sink sink) {
+        sink.add("film-moonfish-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + (Y + 0.6) + " " + (Z - 2.6) + " 0 0"), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+        });
+        sink.add("film-moonfish-roll", List.of("tick rate 10"), 10, () -> {
+            fixed = new Vec3(X + 0.5, Y + 2.35, Z + 1.5);
+            actor = bring(end, "endoverhaul:moonfish", ",NoAI:1b", X + 0.5, Z + 1.5, 140);
+            actor.moveTo(X + 0.5, Y + 1.75, Z + 1.5);
+        });
+        String[] clips = {"glide", "blow", "tumble", "lap", "dizzy", "puff"};
+        int[] ticks = {80, 108, 86, 80, 84, 44};
+        for (int i = 0; i < clips.length; i++) {
+            String clip = clips[i];
+            boolean first = i == 0;
+            sink.add("film-moonfish-" + clip, List.of(), ticks[i], () -> {
+                if (first) roll("moonfish");
+                actor.setCustomName(net.minecraft.network.chat.Component.literal("anim:" + clip)); // Anims.tourPose
+            });
+        }
+        sink.add("film-moonfish-death", List.of(), 70, () -> {
+            fixed = new Vec3(X + 0.5, Y + 2.8, Z + 1.5); // it goes up
+            actor.hurt(end.damageSources().genericKill(), 1.0E6F);
+        });
+        sink.add("film-moonfish-cut", List.of("tick rate 20"), 5, () -> {
+            fixed = null;
+            cut();
+        });
+    }
+
     /** One block of liquid let into the floor, on ground of its own. */
     private static void pit(ServerLevel end, int x, int z, BlockState liquid) {
         end.setBlock(new BlockPos(x, Y - 2, z), Blocks.END_STONE.defaultBlockState(), 2);
@@ -440,10 +474,12 @@ final class FilmTour {
     static Mob bring(ServerLevel end, String type, String nbt, double x, double z, float yaw) {
         EntityType<?> t = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(type));
         Mob m = (Mob) t.create(end);
+        net.minecraft.nbt.ListTag riders;
         try {
             var tag = m.saveWithoutId(new net.minecraft.nbt.CompoundTag());
             tag.merge(net.minecraft.nbt.TagParser.parseTag("{PersistenceRequired:1b" + nbt + "}"));
             m.load(tag);
+            riders = tag.getList("Passengers", net.minecraft.nbt.Tag.TAG_COMPOUND);
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
             throw new IllegalStateException(e);
         }
@@ -452,6 +488,13 @@ final class FilmTour {
         m.setYHeadRot(yaw);
         m.addTag("film");
         end.addFreshEntity(m);
+        for (int i = 0; i < riders.size(); i++)
+            EntityType.create(riders.getCompound(i), end).ifPresent(r -> {
+                r.moveTo(x, Y, z, yaw, 0);
+                r.addTag("film");
+                end.addFreshEntity(r);
+                r.startRiding(m, true);
+            });
         return m;
     }
 

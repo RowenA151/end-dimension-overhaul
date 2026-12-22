@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.lift;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.Domains;
 import io.github.rowena151.endoverhaul.registry.ModLift;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -251,7 +252,7 @@ public class LiftPadBlockEntity extends BlockEntity {
         e.teleportTo(x, y, z);
         e.setDeltaMovement(Vec3.ZERO);
         e.resetFallDistance();
-        e.level().playSound(null, x, y, z, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1.4F);
+        e.level().playSound(null, x, y, z, ModSounds.CRYSTAL_RING.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1.2F);
     }
 
     /** A crouching player on a pad that a column below ends at drops through it into that column. */
