@@ -63,6 +63,7 @@ final class FilmTour {
             new Film("frog", "endoverhaul:tear_frog", Set.FLOOR, null, 4, 1.6, ""),
             new Film("cube", "endoverhaul:tear_cube", Set.FLOOR, "minecraft:pig", 5, 1.6, ",Size:1"),
             new Film("bigcube", "endoverhaul:tear_cube", Set.FLOOR, "minecraft:pig", 7, 1.6, ",Size:3,MergeCooldown:9999,DrinkCooldown:9999"),
+            new Film("elder", "endoverhaul:elder_wyrm", Set.FLOOR, null, 13, 1.6, ""),
             new Film("wyrm", "endoverhaul:wyrm", Set.FLOOR, "minecraft:pig", 10, 1.6, ""),
             new Film("shadow", "endoverhaul:wyrm_shadow", Set.FLOOR, "minecraft:pig", 11, 1.6, ""),
             // No Lith: it lives only on a lane LithManager laid, and leaves at once anywhere else (tour: anim-lith).
@@ -166,7 +167,7 @@ final class FilmTour {
                     .filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast).findFirst().orElse(null)));
         }
         sink.add(n + "-hurt", List.of(), 30, () -> actor.hurt(end.damageSources().generic(), 1));
-        sink.add(n + "-death", List.of(), 50, () -> actor.hurt(end.damageSources().genericKill(), 1.0E6F));
+        sink.add(n + "-death", List.of(), f.type().endsWith("wyrm") ? 100 : 50, () -> actor.hurt(end.damageSources().genericKill(), 1.0E6F));
         sink.add(n + "-cut", List.of("tick rate 20"), 5, () -> {
             EndOverhaul.LOGGER.info("FILM {}: {} ended {} ({})", f.mob(), actor, actor.position(), actor.getRemovalReason());
             cut();
@@ -191,6 +192,7 @@ final class FilmTour {
             fixed = new Vec3(X + 0.5, Y + (f.dist() > 8 ? 2.6 : 0.9), Z + 2.5); // the flyers need sky
             prey[0] = bring(end, "minecraft:villager", ",NoAI:1b,Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000}]", X + 0.5, Z + 2.5, 90);
             pack.add(bring(end, f.type(), f.nbt(), X - 3.5, Z + 2.5, -90));
+            if (pack.getFirst() instanceof io.github.rowena151.endoverhaul.crawler.SeamCrawler c) c.setPounceCooldown(0); // else it is on its prey, and biting, before it may
             pack.forEach(m -> hunt(m, prey[0]));
         });
         sink.add(n + "-stand", List.of(), 220, () -> roll("fight-" + f.mob()));

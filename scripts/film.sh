@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Films living mobs as a player sees them (client/FilmTour): real AI, walking, climbing, hunting, hurt and death.
-# Usage: scripts/film.sh <mob> ...   e.g. scripts/film.sh seam chorus   (names: the FILMS list in FilmTour, plus cubes, pour and change)
+# Usage: scripts/film.sh <mob> ...   e.g. scripts/film.sh seam chorus   (names: the FILMS list in FilmTour, plus cubes, pour, change and the herds, meetings and moods in FilmHerds)
 # Videos land in run-tour/film/<mob>.mp4 (30 fps, game speed), with a contact sheet <mob>.png (5 frames a second).
 # Needs a tour world: scripts/tour.sh makes one (or copy one to run-tour/saves/tour).
 set -euo pipefail

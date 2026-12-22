@@ -549,6 +549,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
                 if (isLeashed()) dropLeash(true, true); // too big for a lead
                 stopRiding();
                 setChange(LEAVING);
+                io.github.rowena151.endoverhaul.alive.Minds.watch(this); // the others look on as it swells
             }
             return InteractionResult.SUCCESS;
         }
@@ -610,7 +611,10 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
                 changed(sl);
                 if (isRemoved()) return;
                 setChange(STEADY); // something stopped it: it stays as it is
-            } else if (change() == ARRIVING && changeTicks >= arriveTicks()) setChange(STEADY);
+            } else if (change() == ARRIVING && changeTicks >= arriveTicks()) {
+                setChange(STEADY);
+                io.github.rowena151.endoverhaul.alive.Minds.welcome(this); // small again: one of the others comes to see who it is
+            }
         }
         if (feral() && isLeashed()) calm(); // led home on a lead, it settles
         if (isBaby() && --growTicks <= 0) setBaby(false);
@@ -648,6 +652,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         Ingestor i = become(ModBrewer.INGESTOR.get());
         if (i == null) return;
         sl.playSound(null, i.blockPosition(), ModSounds.END_BREWER_SWELL.get(), SoundSource.NEUTRAL, 1.4F, 1.0F);
+        io.github.rowena151.endoverhaul.alive.Minds.duck(i);
         sl.sendParticles(ParticleTypes.DRAGON_BREATH, i.getX(), i.getY() + 1.5, i.getZ(), 60, 1.2, 1.2, 1.2, 0.02);
     }
 

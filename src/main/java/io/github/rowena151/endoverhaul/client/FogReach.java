@@ -14,6 +14,19 @@ import net.minecraft.client.Minecraft;
 record FogReach(float start, float end) {
     /** This frame's. */
     static FogReach now() {
+        FogReach plain = plain();
+        // where the End's air lies over far land too, all of ours thins into the sky with it, not at the loaded chunks' rim
+        if (FarLand.airy() && RenderSystem.getShaderFogEnd() > FAR) {
+            float edge = Minecraft.getInstance().options.getEffectiveRenderDistance() * 64 * 0.9F;
+            return new FogReach(Math.min(FarLand.airStart(), edge * 0.5F), Math.max(plain.end, Math.min(FarLand.airEnd(), edge)));
+        }
+        return plain;
+    }
+
+    /** Past this a fog counts as taken away. */
+    private static final float FAR = 100_000;
+
+    private static FogReach plain() {
         return of(RenderSystem.getShaderFogStart(), RenderSystem.getShaderFogEnd(), Minecraft.getInstance().options.getEffectiveRenderDistance() * 16);
     }
 
