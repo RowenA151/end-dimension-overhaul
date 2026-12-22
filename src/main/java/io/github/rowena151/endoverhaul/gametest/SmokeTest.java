@@ -89,6 +89,7 @@ public final class SmokeTest {
             }
         }));
         add.accept(new Check("a new dragon flies in clear of all land, waits to be seen and settles in its nest", () -> DragonArrivalSmoke.run(end, l)));
+        add.accept(new Check("a dragon's fight has its rhythm: strings of attacks with rests, a roar as each phase begins", () -> DragonFightSmoke.run(server, end, l)));
         add.accept(new Check("a Breathbloom's power follows its distance from the centre of its living domain", () -> {
             int cx = spawn.centerX() * e, cz = spawn.centerZ() * e, rad = spawn.domainRadius() * e;
             int bonus = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.bloomTideBonus();

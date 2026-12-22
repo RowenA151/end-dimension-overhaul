@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.under;
 
+import io.github.rowena151.endoverhaul.block.DragonHeartBlock;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.domain.HeartRegistry;
@@ -125,6 +126,21 @@ public final class HeartHollows {
         return t == null || t[0] < 0 || t[1] >= t[0];
     }
 
+    /** Whether {@code pos} lies in (or in the walls or way in of) a Heart Hollow whose Heart is in its cradle. */
+    public static boolean fedByHollow(ServerLevel level, BlockPos pos) {
+        ClusterLattice l = EndLattice.activeOrNull();
+        if (l == null || level.dimension() != Level.END) return false;
+        for (CaveSites.Site s : near(l, pos.getX(), pos.getZ(), veinsReach(l))) if (lit(level, s)) return true;
+        return false;
+    }
+
+    /** How far from a hollow's middle its own veins may grow, blocks. */
+    private static double veinsReach(ClusterLattice l) {
+        CaveSites sites = CaveBiomeDensity.sites(l);
+        int k = kind(sites);
+        return k < 0 ? 0 : sites.kinds().get(k).rMax() * 1.2 + 6;
+    }
+
     /** A Dragon Heart was placed or removed at {@code pos} (from {@link io.github.rowena151.endoverhaul.block.DragonHeartBlock}). */
     public static void onHeart(ServerLevel level, BlockPos pos, boolean placed) {
         cradleCache.clear();
@@ -181,9 +197,9 @@ public final class HeartHollows {
     }
 
     private static List<BlockPos> heartsCache = List.of();
-    private static long heartsAt = Long.MIN_VALUE;
+    private static long heartsAt = Long.MIN_VALUE / 2;
 
-    private static List<BlockPos> hearts(ServerLevel level) {
+    public static List<BlockPos> hearts(ServerLevel level) {
         long now = level.getGameTime();
         if (now - heartsAt >= UnderConfig.cradleRefreshTicks() || now < heartsAt) {
             heartsCache = HeartRegistry.get(level.getServer()).in(level.dimension().location().toString());
@@ -221,7 +237,7 @@ public final class HeartHollows {
         if (level.getGameTime() % every != 0) return;
         for (BlockPos h : hearts(level)) {
             if (!level.isLoaded(h) || !level.getBlockState(h).is(ModDomain.DRAGON_HEART.get()) || !cradledCached(level, h)) continue;
-            if (level.getNearestPlayer(h.getX() + 0.5, h.getY() + 0.5, h.getZ() + 0.5, 64, false) == null) continue;
+            if (level.players().stream().noneMatch(p -> p.distanceToSqr(h.getCenter()) < (double) UnderConfig.beatRange() * UnderConfig.beatRange())) continue; // spectators see it beat too
             beat(level, h);
         }
     }
@@ -239,6 +255,7 @@ public final class HeartHollows {
                 level.scheduleTick(v, b.getBlock(), UnderConfig.beatLength());
             }
         level.playSound(null, heart, ModUnder.HEART_BEAT.get(), SoundSource.BLOCKS, (float) UnderConfig.beatVolume(), 1.0F);
+        level.blockEvent(heart, ModDomain.DRAGON_HEART.get(), DragonHeartBlock.BEAT_EVENT, 0); // the clients run it out through the wood (HeartPulse)
         // the beat seen: a puff of pale cyan motes off the Heart and a few pale sparks rising from its basket
         int n = UnderConfig.beatMotes();
         if (n > 0) {
@@ -258,7 +275,7 @@ public final class HeartHollows {
             level.getServer().execute(() -> {
                 if (level.getBlockState(c).is(ModDomain.DRAGON_HEART.get())) {
                     HeartRegistry.get(level.getServer()).add(level.dimension().location().toString(), c);
-                    heartsAt = Long.MIN_VALUE;
+                    heartsAt = Long.MIN_VALUE / 2;
                 }
             });
         }
@@ -275,7 +292,7 @@ public final class HeartHollows {
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             cradleCache.clear();
             heartsCache = List.of();
-            heartsAt = Long.MIN_VALUE;
+            heartsAt = Long.MIN_VALUE / 2;
         });
     }
 }

@@ -98,6 +98,31 @@ public final class DragonCollisionGameTests {
         h.succeed();
     }
 
+    /** Playtest, 2026-12-22: a wall took its speed each tick, so it never looked wedged and hung beside its nest for good. */
+    @GameTest(template = "empty5")
+    public static void heldByAWallShortOfWhereItFliesItIsWedged(GameTestHelper h) {
+        ClusterDragon d = dragon(h);
+        List<BlockPos> wall = wall(h, d, Blocks.OBSIDIAN);
+        try {
+            for (int i = 0; i < 30; i++) d.move(MoverType.SELF, new Vec3(1.5, 0, 0));
+            var phases = d.getPhaseManager();
+            var charge = net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.CHARGING_PLAYER;
+            phases.setPhase(charge);
+            phases.getPhase(charge).setTarget(d.position().add(40, 0, 0));
+            d.setStuckTicks(0);
+            for (int i = 0; i < 30; i++) d.move(MoverType.SELF, new Vec3(0.05, 0, 0));
+            h.assertTrue(d.stuckTicks() >= 29, "held for 30 ticks, it counts " + d.stuckTicks());
+            phases.getPhase(charge).setTarget(d.position().add(2, 0, 0));
+            d.setStuckTicks(0);
+            for (int i = 0; i < 30; i++) d.move(MoverType.SELF, new Vec3(0.05, 0, 0));
+            h.assertTrue(d.stuckTicks() == 0, "where it was flying, it counts as wedged");
+        } finally {
+            takeDown(h, wall);
+            d.discard();
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty5")
     public static void itNeverBreaksAWallItCouldOnceFlyThrough(GameTestHelper h) {
         ClusterDragon d = dragon(h);
