@@ -1,4 +1,4 @@
-// The friends, trailer 4: Two Hundred and Seven. Hob alone. a the frame stays dark, b the well, c the grove, d the sign.
+// The friends, trailer 4: Two Hundred and Seven (scripts: FRIENDS-SCRIPT.md). Hob alone. a the frame stays dark, b the well, c the grove, d the fire.
 for (const s of ['blocks','overworld','satellite','arrival','well','grove']) document.write(`<script src="../film/sets/${s}.js"><\/script>`);
 {
 const {scene, TH, V3, ss, seg, cl, lerp, arc, yaw, hn, friends, eyeOf, place, walk, line} = window.TR, hd = P => P.eyeP(), at = (n, dy=0) => X => X.F.C[n].eyeP().add(V3(0,dy,0)), stand = (P, p, y, t) => P.go([[0,...p],[99,...p]], t, {yaw:y});
@@ -12,111 +12,126 @@ const cloth = X => { const g = new TH.Group(), m = ['#e0b458','#c2923a'].map(c =
 // one of the First, turning slowly to what it looks at; sway while it speaks
 const face = (X, A, p, look, k=1.3) => { const a = yaw(p, look); if (!A.set || X.dt === 0 || Math.abs(X.dt) > .3){ A.set = 1; A.at(p, a); } else { const d = Math.atan2(Math.sin(a-A.g.rotation.y), Math.cos(a-A.g.rotation.y)); A.at(p, A.g.rotation.y + d*Math.min(1, X.dt*k)); } };
 const up = (A, h=2.7) => A.g.position.clone().add(V3(0,h,0));
+const turnTo = (a, b, u) => a + Math.atan2(Math.sin(b-a), Math.cos(b-a))*u;
 
 // ---------- the frame stays dark ----------
-scene('n04a', place('arrival', X => { X.F = friends(X, [[1.5,'h_comeon'],[5.2,'h_allright'],[16.6,'h_hello'],[24.2,'h_talking']]); X.F.add('hob', {step:'fx/step_hall'}); hammers(X); eye(X); X.st.lit = 0; X.st.eye.visible = false; X.C = X.mob('seam-crawler', {s:1.7}); X.el = X.lamp(V3(), '#b06cff', .3, 7); X.Y = X.mob('the-first@wayfinder'); X.yl = X.lamp(V3(), '#b9d2ff', 0, 13);
-    X.K = walk(X, [[1.7,0,2.1],[1.2,0,3.4],[1,0,5.4],[1,0,9],[.2,0,13]], 29.4, 1.5); },
-  {dur:34, flat:.06, tune:NIGHT,
+scene('n04a', place('arrival', X => { X.F = friends(X, [[2.3,'h15_come'],[16.7,'h15_back','x',1.3]]); X.F.add('hob', {step:'fx/step_hall'}); hammers(X); eye(X); X.st.lit = 0; X.st.eye.visible = false; X.C = X.mob('seam-crawler', {s:1.7}); X.el = X.lamp(V3(), '#b06cff', .3, 7); X.Y = X.mob('the-first@wayfinder'); X.yl = X.lamp(V3(), '#b9d2ff', 0, 13);
+    X.K = walk(X, [[1.7,0,2.1],[1.2,0,3.4],[1,0,5.4],[1,0,9],[.2,0,13]], 31.6, 1.7); X.FW = [[0,-3.6,0,-4.4],[12.4,-3.6,0,-4.4],[16,-1,0,-.4],[25.2,-1,0,-.4],[27,-1,0,2.6],[28.4,.9,0,4.6],[30,1,0,7.6],[35.5,-.6,0,16]]; },
+  {dur:35.5, flat:.06, tune:NIGHT,
   upd(t, X){ const {hob} = X.F.C, A = X.C, Y = X.Y, sock = V3(...X.m.eyeAt); X.town.tick(t, X); X.st.rl.forEach(l => { l.intensity *= .35; });
-    const turn = t > 8.7; if (t < 29.4) stand(hob, [1.7,0,2.1], turn ? -.08 : 2.75, t); else hob.go(X.K, t, {turn:4, step:'fx/step_hall'}); const fight = t > 9 && t < 25.6; X.hold(fight);
-    // the Eye goes in; the frame does nothing; he takes it out again
-    const out = ss(seg(t,6.8,7.4)), h = hob.g.localToWorld(V3(.28,1.2,.6)); X.eyeAt(sock.clone().lerp(h, out), t < .7 ? .6 : lerp(.5,.28,seg(t,1,4)), hob.g.rotation.y*out); if (t < 8.4) hob.reach(t < 6.8 ? sock : X.E.position, t < 1.2 || t > 6 ? 1 : .0 + (1-seg(t,1.2,1.8)) + seg(t,5.8,6.2), 'left'); if (t >= 8.4){ X.E.visible = t < 8.7; X.gl.intensity = 0; } hob.crouch(t < 8.4 ? 1 - ss(seg(t,7.4,8.2)) : 0);
-    // it has come in over the threshold while his back was turned
-    const p = line([[0,1,0,9.4],[4,1,0,8.6],[8,1,0,7.2],[9,1,0,6.9],[12.4,1.1,0,5.6],[13.6,1.1,0,5.6],[16.2,.8,0,8.4],[17.4,-1.4,0,11],[19,-6,0,14]], t), p2 = line([[0,1,0,9.4],[4,1,0,8.6],[8,1,0,7.2],[9,1,0,6.9],[12.4,1.1,0,5.6],[13.6,1.1,0,5.6],[16.2,.8,0,8.4],[17.4,-1.4,0,11],[19,-6,0,14]], t+.2); A.at(p, t < 16 ? Math.PI : yaw(p, p2)); A.g.visible = t < 18.9; A.seq2([[0,'stalk'],[8.6,'freeze'],[9.6,'stalk'],[12.2,'freeze'],[13.7,'stalk',-1],[16.1,'walk',1.8]], t, .25); X.el.position.copy(A.g.position).add(V3(0,1.1,-1)); X.el.intensity = 9*.38*seg(t,7,8.6)*(1-seg(t,13.4,16)); X.el.visible = A.g.visible;
-    if (t > 9 && t < 24){ hob.parts.right_arm.rotation.x = -1.5 - .12*Math.sin(t*3) + .25*ss(seg(t,21,24)); }
-    // and what it does not want to meet
-    const yp = t < 28 ? V3(1,0,lerp(13,8.6,ss(seg(t,12.6,16.4)))) : line([[28,1,0,8.6],[34,-.8,0,17]], t); Y.g.visible = t > 12.6; Y.at(yp, t < 27.8 ? Math.PI : Math.PI - Math.min(1, (t-27.8)/1.3)*(Math.PI+.2)); Y.seq2([[0,'stretch_walk',.9],[16.4,'idle_wayfinder_lantern'],[27.9,'stretch_walk',1.1]], t, .5); X.yl.position.copy(Y.g.position).add(V3(.3,2.1,-.5)); X.yl.intensity = 9*.4*ss(seg(t,12.6,15.6));
-    hob.idle = t < 5 ? sock : t < 8.6 ? (t < 6.8 ? V3(2.5,.6,-.5) : X.E.position) : t < 15 ? A.g.position.clone().add(V3(0,.9,0)) : up(Y); if (t > 29.8) hob.idle = up(Y, 2.2); if (t > 16.4 && t < 29.4) hob.eyesOn = up(Y); else hob.eyesOn = null; X.F.upd(t); },
+    const fp = line(X.FW, t), fp2 = line(X.FW, t+.2), yf = P => yaw(P.g.position, fp); if (t < 31.6) stand(hob, [1.7,0,2.1], t < 9.2 ? 2.75 : t < 16.2 ? -.08 : t < 26.4 ? -2.25 : t < 30 || t > 31.3 ? .1 : 2.6, t); else hob.go(X.K, t, {turn:4, step:'fx/step_hall'}); X.hold(t > 9 && t < 30);
+    // in; nothing; out, rubbed on his shirt; in again; nothing
+    hob.g.updateMatrixWorld(true); X.hold(t > 9 && t < 26.6); const h = hob.g.localToWorld(V3(.24,1.15,.55)), shirt = hob.g.localToWorld(V3(.05,1.05,.36)), out = t < .9 ? 1 - ss(seg(t,.2,.9)) : t < 6.9 ? ss(seg(t,4.6,5)) : t < 30 ? 1 - ss(seg(t,6.9,7.4)) : ss(seg(t,30.7,31.2)), rub = ss(seg(t,5,5.3))*(1-ss(seg(t,6.6,6.9))); const p0 = sock.clone().lerp(h, out).lerp(shirt.add(V3(.05*Math.sin(t*16),.04*Math.cos(t*16),0)), rub); X.eyeAt(p0, .16, hob.g.rotation.y*out); X.gl.intensity = 0; X.E.rotation.x = -Math.PI/2*(1-out); X.E.visible = t < 31.4; if (t > 30.1 && t < 31.6) hob.reach(X.E.position.clone().add(V3(0,.1,0)), ss(seg(t,30.1,30.6))*(1-seg(t,31.3,31.6)), 'right'); if (t < 9){ hob.reach(X.E.position.clone().add(V3(0,.1,0)), 1 - seg(t,8.5,9), 'right'); hob.reach(X.E.position.clone().add(V3(.08,.1,0)), (1 - rub)*(1 - seg(t,8.5,9)), 'left'); } hob.crouch(t < 9 ? .7*(1 - ss(seg(t,8.4,8.9))) : 0);
+    if (t > 9 && t < 26){ const sh = t < 16 ? .05*Math.sin(t*31)*seg(t,10,12) : .02*Math.sin(t*28); hob.parts.right_arm.rotation.x = -1.5 + sh + .5*ss(seg(t,21,25)); hob.reach(hob.g.localToWorld(V3(-.05,1.25 + sh,.7)), .9*(1-seg(t,21,23)), 'left'); } if (t > 16.1 && t < 17.2) hob.swing(seg(t,16.1,17.2));
+    // it comes in after him, and thinks better of it
+    const K = [[0,1,0,12],[4,1,0,9.6],[8,1,0,7.2],[12.4,1.1,0,5.2],[13.8,1.1,0,5.2],[16.2,.8,0,8.4],[17.4,-1.4,0,11],[19,-6,0,14]], p = line(K, t), p2 = line(K, t+.2); A.at(p, t < 16 ? Math.PI : yaw(p, p2)); A.g.visible = t < 18.9; A.seq2([[0,'stalk'],[9,'freeze'],[9.8,'stalk'],[12.4,'pounce_windup',.4],[13.8,'stalk',-1],[16.1,'walk',1.8]], t, .25); X.el.position.copy(A.g.position).add(V3(0,1.1,-1)); X.el.intensity = 9*.38*seg(t,5,8.6)*(1-seg(t,13.8,16)); X.el.visible = A.g.visible;
+    Y.g.visible = t > 12; Y.at(fp, t < 25.2 ? yaw(fp, t < 16 ? fp2.distanceTo(fp) > .01 ? fp2 : hob.g.position : hob.g.position) : turnTo(yaw(V3(-1,0,-.4), V3(1.7,0,2.1)), yaw(fp, fp2), ss(seg(t,25.2,26)))); Y.seq2([[0,'idle_wayfinder_lantern'],[12.4,'stretch_walk',.9],[16,'idle_wayfinder_lantern'],[25.2,'stretch_walk',1.1]], t, .5); X.yl.position.copy(Y.g.position).add(V3(.5,2.1,.4)); X.yl.intensity = 9*.42*ss(seg(t,12.4,15.4));
+    const cr = A.g.position.clone().add(V3(0,.9,0)); hob.idle = t < 8 ? X.E.position.clone() : t < 16 ? cr : t < 30.4 ? up(Y) : t < 31.4 ? V3(-6,1,14) : up(Y, 2.2); hob.eyesOn = t > 7.9 && t < 8.6 ? V3(1,1,7) : t > 16.4 && t < 29 ? up(Y) : t > 29.6 && t < 31.2 ? V3(-6,1,14) : null; X.F.upd(t); },
   shots:[
-    [0, {eye:[[4.4,1.7,2.9],[4.1,1.7,2.8]], at:[[2,1.2,.9],[2,1.25,1]], fov:46, fi:.9, foc:at('hob'), ap:.3}],
-    [4.8, {eye:[[3.3,1.55,1],[3.2,1.55,1.1]], at:[[1.7,1.35,2.1],[1.7,1.35,2.1]], fov:44, foc:at('hob')}],
-    [8.2, {eye:[[3.4,1.9,.7],[3.2,1.9,.9]], at:[[1.1,1,5.6],[1.1,1,5.2]], fov:50, foc:X => X.C.g.position.clone().add(V3(0,.8,0)), ap:.2}],
-    [11.6, {eye:[[1,2.6,8.6],[1,2.4,8.3]], at:[[1.5,1,3.2],[1.5,1.05,3]], fov:50, foc:at('hob'), ap:.2, under:1}],
-    [13.8, {eye:[[3.1,2,.4],[3,2.1,.7]], at:[[1,1.6,8],[1,1.9,8]], fov:50, foc:X => up(X.Y,2), ap:.15}],
-    [17, {eye:[[.5,1.7,4.6],[.6,1.7,4.4]], at:[[1.7,1.55,2.1],[1.7,1.55,2.1]], fov:42, foc:at('hob')}],
-    [20.3, {eye:[[2.1,1.2,5.2],[2,1.25,5.4]], at:[[1,2.5,8.6],[1,2.6,8.6]], fov:44, foc:X => up(X.Y), under:1}],
-    [23.9, {eye:[[.6,1.7,4.2],[.65,1.7,4.1]], at:[[1.7,1.55,2.1],[1.7,1.55,2.1]], fov:40, foc:at('hob')}],
-    [25.8, {eye:[[4.6,2.5,1],[4.4,2.7,1.2]], at:[[1,1.7,7],[.8,1.7,8]], fov:50, foc:X => up(X.Y,2), ap:.12}],
-    [30.6, {eye:[[2.6,2.4,20],[2.2,2.6,20.8]], at:[[.6,1.7,10],[.2,1.7,11]], fov:46, foc:X => up(X.Y,2), ap:.12, fo:1}]],
-  cues:[[.75, X => { X.snd('fx/eye_set', .8, .7); X.emit('portal', V3(...X.m.eyeAt), {n:8, r:.15, sp:.5, v:[0,.3,0], size:.1, life:.7}); }], [7, X => X.snd('fx/hook', .7, 1.2)], [8.2, X => X.snd('seam_crawler/ambient', .9, .85)], [9.8, X => X.snd('seam_crawler/step', .8)], [11, X => X.snd('seam_crawler/step', .9)], [12, X => X.snd('seam_crawler/windup', .7, .8)], [13, X => X.snd('the_first/step', .8)], [14.4, X => { X.snd('the_first/step', .9); X.snd('seam_crawler/step', .7); }], [15.6, X => X.snd('the_first/step', .9)], [16.4, X => X.snd('seam_crawler/step', .6)], [28.4, X => X.snd('the_first/step', .9)], [30, X => X.snd('the_first/step', .8)], [31.6, X => X.snd('the_first/step', .7)]]}));
+    [0, {eye:[[3.6,1.75,.3],[3.4,1.7,.4]], at:[[1.8,1.25,1.8],[1.8,1.25,1.8]], fov:46, fi:.7, foc:at('hob',-.3), ap:.12, under:1, hand:1}],
+    [4.4, {eye:[[.3,1.6,.6],[.35,1.6,.7]], at:[[1.7,1.3,2.2],[1.7,1.3,2.2]], fov:46, foc:at('hob',-.3), ap:.12, under:1, hand:1.2}],
+    [8.3, {eye:[[2.9,1.9,-.6],[2.8,1.9,-.4]], at:[[1.2,1.1,5.6],[1.2,1,5]], fov:50, foc:X => X.C.g.position.clone().add(V3(0,.8,0)), ap:.08, under:1, hand:1.6}],
+    [11, {eye:[[1.1,1.35,4.5],[1.15,1.35,4.4]], at:[[1.6,1.5,1.6],[1.55,1.6,1.4]], fov:52, foc:at('hob'), ap:.05, under:1, hand:1.4}],
+    [13.7, {eye:[[3.4,1.9,.9],[3.4,1.9,1]], at:[[1.1,.9,6],[1,.9,7]], fov:48, foc:X => X.C.g.position.clone().add(V3(0,.8,0)), ap:.08, under:1, hand:1}],
+    [15.9, {eye:[[3.1,1.5,4.3],[3,1.5,4.2]], at:[[.3,1.9,.6],[.2,2.1,.4]], fov:54, foc:at('hob'), ap:.05, under:1, hand:2.2}],
+    [18.9, {eye:[[1.25,1.5,2.7],[1.2,1.5,2.6]], at:[[-1,2.6,-.4],[-1,2.7,-.4]], fov:52, foc:X => up(X.Y), under:1, hand:.8}],
+    [22.4, {eye:[[.2,2.2,.6],[.3,2.1,.7]], at:[[1.7,1.45,2.1],[1.7,1.45,2.1]], fov:44, foc:at('hob'), under:1, hand:.8}],
+    [25.1, {eye:[[4.4,2.3,.4],[4.2,2.3,.6]], at:[[.4,1.7,2.4],[.9,1.7,6]], fov:52, foc:X => up(X.Y,2), ap:.06, under:1, hand:.8}],
+    [29, {eye:[[3.5,1.8,.5],[3.4,1.75,.5]], at:[[1.8,1.35,1.9],[1.8,1.3,1.8]], fov:48, foc:at('hob'), under:1, hand:.8}],
+    [31.7, {eye:[[1.6,2,.6],[1.6,2.1,.9]], at:[[.8,1.5,9],[.4,1.6,12]], fov:46, foc:X => up(X.Y,1.6), ap:.05, under:1, hand:.8, fo:.8}]],
+  cues:[[.9, X => X.snd('fx/tap', .6, .8)], [4.7, X => X.snd('fx/tap', .4, 1.1)], [5.2, X => X.snd('fx/cloth', .4, 1.3)], [7.4, X => X.snd('fx/tap', .7, .75)], [5.8, X => X.snd('seam_crawler/step', .4)], [6.8, X => X.snd('seam_crawler/step', .5)], [7.9, X => X.snd('seam_crawler/step', .7)], [9.9, X => X.snd('seam_crawler/step', .8)], [11, X => X.snd('seam_crawler/step', .9)], [12.5, X => X.snd('seam_crawler/windup', .8, .8)], [13.2, X => X.snd('the_first/step', .8)], [14.4, X => { X.snd('the_first/step', .9); X.snd('seam_crawler/step', .7); }], [15.6, X => X.snd('the_first/step', .9)], [16.4, X => { X.snd('seam_crawler/step', .6); X.snd('fx/whoosh', .8, .9); }], [25.6, X => X.snd('the_first/step', .9)], [27, X => X.snd('the_first/step', .9)], [28.4, X => X.snd('the_first/step', .8)], [30, X => X.snd('the_first/step', .7)]]}));
 
 // ---------- the well: counted ----------
-scene('n04b', place('well', X => { X.F = friends(X, [[15.6,'h_imhob'],[20,'h_right'],[30.6,'h_getme'],[39.6,'h_dusty'],[43.2,'h_person']]); X.F.add('hob', {step:'fx/step'}); hammers(X); eye(X); X.G = cloth(X); X.R = {}; for (const r of ['wellkeeper','mender','gatherer','mourner','elder','wayfinder']) X.R[r] = X.mob('the-first@'+r); X.wfl = X.lamp(V3(), '#8ff0e0', .3, 9); X.face = X.lamp(V3(), '#d8c8ff', .1, 5);
-    X.K = walk(X, [[-1.6,0,19],[-1.4,0,10],[-.5,0,3.5]], -.5, 1.9); },
-  {dur:57, tune:{ex:.98},
-  upd(t, X){ const {hob} = X.F.C, R = X.R, S = X.m.spots, w = up(R.wellkeeper), h = V3(0,1.6,0); hob.go(X.K, t, {turn:4, step:'fx/step', yaw:t > X.K.end - .3 ? (t < 34.4 || t > 45.4 ? -2.45 : -2.3) : undefined}); X.town.tick(t, X);
-    const me = hob.g.position; S.gatherer = [6.2,5.4]; for (const r in S){ const p = V3(S[r][0], 0, S[r][1]); face(X, R[r], p, r === 'wellkeeper' ? (t < 7 ? h : me) : t > 2 + (S[r][0]+6)*.3 ? me : h); }
-    R.wellkeeper.seq2([[0,'idle_wellkeeper_vessel'],[7.4,'consider'],[14,'listen'],[17,'idle_reach'],[22.4,'consider'],[29.6,'listen'],[45.8,'idle_reach'],[52,'idle_wellkeeper_watch']], t, .6); R.mender.seq2([[0,'idle_mender_lens'],[5,'idle_glance'],[12,'listen'],[36,'consider'],[44,'idle_halo']], t, .6); R.gatherer.seq2([[0,'idle_gatherer_basket'],[4,'idle_glance'],[12,'listen'],[40,'idle_sway']], t, .6); R.mourner.seq2([[0,'idle_mourner_vigil'],[33.6,'consider'],[40,'idle_mourner_vigil']], t, .8); R.elder.seq2([[0,'idle_elder_rest'],[9,'listen'],[24,'idle_elder_tendrils']], t, .6);
-    // the mourner comes round to look at his face
-    { const u = ss(seg(t,31.4,35)), v = ss(seg(t,41.4,45.4)), p = V3(-5.4,0,-2.6).lerp(V3(-2.5,0,5.1), u).lerp(V3(-6.2,0,4.4), v), A = R.mourner; if (t > 31.4 && t < 45.4){ face(X, A, p, t < 34 ? V3(-2.5,0,7) : t > 41.4 ? V3(-9,0,4) : me, 4); A.seq2([[0,'idle_mourner_vigil'],[31.4,'stretch_walk'],[34.8,'consider'],[41.4,'stretch_walk'],[45,'idle_mourner_vigil']], t, .5); } else if (t >= 45.4){ face(X, A, p, me, 3); } }
-    R.wayfinder.at(V3(3.8,0,1.6), yaw(V3(3.8,0,1.6), me)); R.wayfinder.seq2([[0,'idle_wayfinder_lantern']], t); X.wfl.position.copy(R.wayfinder.g.position).add(V3(-.3,2.1,.2));
-    // the Eye, held up to be looked at; the strip of cloth, later
-    const e = ss(seg(t,21.2,22.2))*(1-ss(seg(t,29,29.9))); if (e > 0){ hob.reach(w.clone().add(V3(0,-1.1,0)), e, 'right'); X.eyeAt(palm(hob).add(V3(0,.12,0)), e*.45, hob.g.rotation.y); } else X.eyeAt(V3(0,-40,0), 0);
-    const c = ss(seg(t,51.2,52.2)); X.G.visible = c > .1; if (c > 0){ hob.reach(hob.g.localToWorld(V3(-.5,1.05,.9)), c, 'right'); X.G.position.copy(palm(hob)); X.G.rotation.set(.08*Math.sin(t*2), hob.g.rotation.y, .06*Math.sin(t*1.6)); }
-    X.st.pulse = Math.exp(-Math.pow((t-9.5)/3,2)) + Math.exp(-Math.pow((t-18.4)/1.5,2)) + .5*Math.exp(-Math.pow((t-26)/3,2)) + .7*Math.exp(-Math.pow((t-49)/3,2));
-    const mo = up(R.mourner); hob.idle = t < 3 ? h : t < 4.6 ? up(R.gatherer) : t < 6.2 ? up(R.mender) : t < 21 ? w : t < 22.6 ? X.E.position : t < 30.4 ? w : t < 33.6 ? V3(-1.4,1,2.2) : t < 41.6 ? mo : t < 51.4 ? w : X.G.position; hob.eyesOn = t > 30.5 && t < 33.4 ? V3(-1.4,1.05,2.2) : t > 39.8 && t < 41.8 ? V3(-1.6,.95,3) : t > 43 && t < 46 ? w : null; X.F.upd(t);
-    X.face.position.copy(hob.eyeP()).lerp(w, .35).add(V3(.3,0,.4)); X.hw = w; X.mo = mo; },
+// the rim is cut all round with little people, row on row; the last but one has a scarf with gold rubbed into it, the last has a hammer
+const carving = X => { const W = 64, H = 32, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'); for (let y=0;y<H;y++) for (let x=0;x<W;x++){ const n = .82 + .16*hn(x>>1, y>>1, 5) + .06*hn(x, y, 9); c.fillStyle = `rgb(${206*n|0},${204*n|0},${158*n|0})`; c.fillRect(x, y, 1, 1); }
+  const man = (x, y, o={}) => { const cut = '#5f5a42', lip = '#e9e6be', p = (a, b, w=1, h=1, col=cut) => { c.fillStyle = lip; c.fillRect(x+a, y+b+h, w, 1); c.fillStyle = col; c.fillRect(x+a, y+b, w, h); }; p(1,3,1,3); p(0,3,1,2); p(2,3,1,2); p(0,6,1,2); p(2,6,1,2); p(1,0,1,2); p(0,0,3,2); if (o.scarf){ p(0,2,3,1,'#e8b23c'); p(3,3,1,3,'#e8b23c'); } if (o.hammer){ p(4,1,1,6); p(3,0,3,2); } };
+  for (let r=0;r<3;r++) for (let i=0;i<(r < 2 ? 12 : 7);i++) man(3 + i*5 + (r%2), 1 + r*10); man(41, 21, {scarf:1}); man(49, 21, {hammer:1}); const t = new TH.CanvasTexture(cv); t.magFilter = t.minFilter = TH.NearestFilter; const m = new TH.Mesh(new TH.PlaneGeometry(1.9,.95), new TH.MeshLambertMaterial({map:t})); const b = new TH.Mesh(new TH.BoxGeometry(2,1,.12), new TH.MeshLambertMaterial({color:'#b9b78e'})); m.position.set(0,.5,1.66); b.position.set(0,.5,1.59); b.castShadow = true; X.s.add(m, b); };
+scene('n04b', place('well', X => { X.F = friends(X, [[5,'h16_home'],[20.1,'h16_door']]); X.F.add('hob', {step:'fx/step'}); hammers(X); eye(X); carving(X); X.R = {}; for (const r of ['wellkeeper','mender','gatherer','mourner','elder','wayfinder']) X.R[r] = X.mob('the-first@'+r); X.wfl = X.lamp(V3(), '#8ff0e0', .3, 9); X.cl = X.lamp(V3(.5,1.3,2.9), '#ffe9c0', 0, 4); X.w0 = X.lamp(V3(0,.9,.4), '#b48cff', 0, 6);
+    X.K = walk(X, [[-1.6,0,19],[-1.4,0,10],[-.5,0,3.5]], -1.6, 2.6); X.K2 = walk(X, [[-.5,0,3.5],[.1,0,2.4]], 26, 1.6); X.sp = {gatherer:[[0,6.2,5.4],[26,6.2,5.4],[28.4,1.9,2.1],[34,1.9,2.1],[37,4.4,5.4],[70,4.4,5.4]], mender:[[0,-4.6,6.6],[26,-4.6,6.6],[28.4,-1.8,2.3],[34,-1.8,2.3],[36.6,-3.6,4.4],[70,-3.6,4.4]], mourner:[[0,6.6,1.8],[36,6.6,1.8],[40.5,1.9,2.9],[70,1.9,2.9]]}; },
+  {dur:59, tune:{ex:.98},
+  upd(t, X){ const {hob} = X.F.C, R = X.R, S = X.m.spots, h = V3(0,1.6,0); X.town.tick(t, X); if (t < 26) hob.go(X.K, t, {turn:4, step:'fx/step', yaw:t > X.K.end - .3 ? -2.45 : undefined});
+    const me = hob.g.position; for (const r in S){ const q = X.sp[r], a = q && line(q.map(([u, x, z]) => [u, x, 0, z]), t), b = q && line(q.map(([u, x, z]) => [u, x, 0, z]), t+.25), mv = q && a.distanceTo(b) > .02, p = q ? a : V3(S[r][0], 0, S[r][1]); face(X, R[r], p, mv ? b : r === 'mourner' && t > 39 ? V3(.6,0,1.6) : t > 1 + (S[r][0]+6)*.25 ? me : h, 3); }
+    const w = up(R.wellkeeper); R.wellkeeper.seq2([[0,'idle_wellkeeper_vessel'],[5,'consider'],[9,'idle_reach'],[14,'listen'],[20.4,'consider'],[33,'idle_reach'],[44,'consider'],[47.8,'idle_reach'],[55,'idle_wellkeeper_watch']], t, .6); R.mender.seq2([[0,'idle_mender_lens'],[4,'listen'],[26,'stretch_walk'],[28.3,'idle_reach'],[34,'stretch_walk'],[36.6,'listen']], t, .5); R.gatherer.seq2([[0,'idle_gatherer_basket'],[3,'listen'],[26,'stretch_walk',1.2],[28.3,'idle_reach'],[34,'stretch_walk'],[37,'listen']], t, .5); R.mourner.seq2([[0,'idle_mourner_vigil'],[36,'stretch_walk'],[40,'consider']], t, .6); R.elder.seq2([[0,'idle_elder_rest'],[9,'listen'],[24,'idle_elder_tendrils']], t, .6);
+    R.wayfinder.at(V3(4.4,0,-1.8), yaw(V3(4.4,0,-1.8), me)); R.wayfinder.seq2([[0,'idle_wayfinder_lantern']], t); X.wfl.position.copy(R.wayfinder.g.position).add(V3(-.3,2.1,.2));
+    // it is the only thing here that looks like a way out, so he climbs into it, and they take him out again
+    if (t >= 26){ if (t < X.K2.end){ hob.go(X.K2, t, {turn:8, step:'fx/step'}); } else { const q = line([[26.9,.1,0,2.4],[27.3,.1,.9,1.75],[27.7,.1,1.02,1.4],[28.5,.1,.62,.6],[29.2,.1,.4,.45],[30,.1,1.4,.7],[31,.1,2,1.9],[32.2,-.2,1.2,3.2],[33.2,-.4,0,3.5],[80,-.4,0,3.5]], t); hob.go([[t-1,...q.toArray()],[t+1,...q.toArray()]], t, {yaw:t < 30.4 ? Math.PI : t < 33.4 ? Math.PI + .3 : t < 44 ? -2.4 : t < 47.8 ? 2.75 : -2.4, quiet:true}); hob.crouch(t > 27.3 && t < 29.4 ? .8 : 0); if (t > 27.2 && t < 29.4){ hob.reach(V3(.45,.7,.0), 1, 'right'); hob.reach(V3(-.3,.7,.0), 1, 'left'); } if (t > 29.4 && t < 33){ const k = Math.sin(t*13); hob.parts.right_leg.rotation.x = .6*k; hob.parts.left_leg.rotation.x = -.6*k; hob.parts.right_arm.rotation.z = -1; hob.parts.left_arm.rotation.z = 1; } } }
+    const e = ss(seg(t,21.6,22.4))*(1-ss(seg(t,25.2,25.8))); if (e > 0){ hob.reach(w.clone().add(V3(0,-.9,0)), e, 'right'); X.eyeAt(palm(hob).add(V3(0,.12,0)), .16, hob.g.rotation.y); X.gl.intensity = 0; X.E.visible = e > .1; } else X.eyeAt(V3(0,-40,0), 0);
+    X.cl.intensity = 9*.16*ss(seg(t,43.2,44)); X.st.pulse = Math.exp(-Math.pow((t-10)/3,2)) + .7*Math.exp(-Math.pow((t-28.6)/1.4,2)) + .5*Math.exp(-Math.pow((t-36)/3,2)) + .7*Math.exp(-Math.pow((t-50)/3,2));
+    const cv = V3(.45,.45,1.7); hob.idle = t < 2 ? h : t < 3.2 ? up(R.gatherer) : t < 4.2 ? up(R.mender) : t < 21.8 ? w : t < 25.6 ? w : t < 29.4 ? V3(0,.2,0) : t < 33 ? up(R.gatherer,2.4) : t < 43.8 ? w : t < 47.8 ? cv : w; hob.eyesOn = t > 25.4 && t < 28 ? V3(0,.6,0) : t > 43.6 && t < 47.6 ? cv : t > 54.6 ? V3(-14,2,14) : null; X.F.upd(t); X.hw = w;
+    if (t > 44 && t < 48) X.pour('chip', 9, n => X.emit('poof', V3(.62,.4,1.72), {n, r:.04, sp:.35, v:[0,.2,.15], size:.03, life:.45, col:'#e9e6be', add:false, g:3})); },
   shots:[
-    [0, {eye:[[-8.6,4.6,24],[-6.6,3.6,20]], at:[[-.6,2.4,4],[-.6,2,3]], fov:42, fi:1.2, ap:.08, foc:at('hob')}],
-    [4.6, {eye:[[.5,1.6,5.4],[.4,1.7,5.2]], at:[[-1.2,2,1.6],[-1.4,2.1,1.2]], fov:52, foc:X => X.hw, ap:.3}],
-    [9.6, {eye:[[-1,1.5,2.5],[-1,1.5,2.4]], at:[[-2.7,2.7,.2],[-2.7,2.75,.2]], fov:46, foc:X => X.hw}],
-    [14.4, {eye:[[-1.9,1.9,1.9],[-1.8,1.85,2]], at:[[-.5,1.55,3.5],[-.5,1.55,3.5]], fov:44, foc:at('hob')}],
-    [16.7, {eye:[[1,1.9,4.3],[.9,1.9,4.2]], at:[[-1.9,2.2,.9],[-1.9,2.25,.9]], fov:46, foc:X => X.hw, ap:.35}],
-    [19.7, {eye:[[-1.8,1.85,2],[-1.75,1.8,2.1]], at:[[-.5,1.5,3.5],[-.5,1.45,3.5]], fov:44, foc:at('hob')}],
-    [22.6, {eye:[[1.5,1.5,1.7],[1.3,1.6,1.9]], at:[[-1.5,2.1,2],[-1.5,2.1,1.9]], fov:52, foc:X => X.E.visible ? X.E.position.clone() : X.hw, ap:.3}],
-    [26.8, {eye:[[-1.1,1.45,2.7],[-1.1,1.45,2.6]], at:[[-2.7,2.65,.2],[-2.7,2.7,.2]], fov:44, foc:X => X.hw}],
-    [30.2, {eye:[[-1.7,1.75,2.2],[-1.65,1.7,2.3]], at:[[-.5,1.5,3.5],[-.5,1.5,3.5]], fov:40, foc:at('hob')}],
-    [33.6, {eye:[[1.1,1.4,5.5],[.9,1.5,5.4]], at:[[-1.6,2,4.4],[-1.6,2,4.4]], fov:52, foc:at('hob'), ap:.3}],
-    [36.2, {eye:[[-1.2,1.55,3.3],[-1.2,1.6,3.3]], at:[X => X.mo.clone().add(V3(0,-.1,0)), X => X.mo.clone().add(V3(0,-.1,0))], fov:46, foc:X => X.mo}],
-    [39.3, {eye:[[-1.7,1.7,2.4],[-1.7,1.7,2.4]], at:[[-.5,1.55,3.5],[-.5,1.55,3.5]], fov:40, foc:at('hob')}],
-    [45.8, {eye:[[1.1,1.8,4.2],[.9,1.85,4.1]], at:[[-1.9,2.3,.9],[-1.9,2.35,.9]], fov:46, foc:X => X.hw, ap:.35}],
-    [50.8, {eye:[[-1.1,1.75,1.75],[-1.1,1.7,1.85]], at:[[-.85,1.1,3.1],[-.85,1.1,3.1]], fov:52, foc:X => X.G.position.clone()}],
-    [54.2, {eye:[[4.6,3,8.4],[5.4,3.6,9.4]], at:[[-.8,1.6,2.6],[-.8,1.6,2.6]], fov:48, ap:.1, foc:at('hob'), fo:1}]],
-  cues:[[1.4, X => X.snd('the_first/step', .5)], [4, X => X.snd('the_first/ambient', .3, .8)], [32, X => X.snd('the_first/step', .8)], [33.4, X => X.snd('the_first/step', .8)], [34.8, X => X.snd('the_first/step', .7)], [43, X => X.snd('the_first/step', .5)]]}));
+    [0, {eye:[[-7.4,3.6,17],[-6,2.8,13.4]], at:[[-.6,1.9,4],[-.6,1.8,3]], fov:44, fi:1, ap:.05, foc:at('hob'), hand:.6}],
+    [4.7, {eye:[[-1.9,1.8,1.9],[-1.8,1.75,2]], at:[[-.5,1.55,3.5],[-.5,1.55,3.5]], fov:44, foc:at('hob'), hand:1}],
+    [8.7, {eye:[[1.1,1.7,5.2],[.9,1.75,5]], at:[[-1.7,2.1,1.6],[-1.8,2.2,1.4]], fov:52, foc:X => X.hw, ap:.08, hand:.5}],
+    [13.6, {eye:[[-1,1.5,2.5],[-1,1.5,2.4]], at:[[-2.7,2.7,.2],[-2.7,2.75,.2]], fov:46, foc:X => X.hw, hand:.4}],
+    [18.6, {eye:[[-1.9,1.8,2],[-1.8,1.75,2.1]], at:[[-.5,1.55,3.5],[-.5,1.55,3.5]], fov:42, foc:at('hob'), hand:1}],
+    [22.2, {eye:[[1,1.6,4.6],[.9,1.6,4.5]], at:[[-1.7,2,1.6],[-1.7,2,1.6]], fov:50, foc:X => X.E.visible ? X.E.position.clone() : X.hw, ap:.1, hand:.8}],
+    [25.7, {eye:[[.5,2.5,6.4],[.4,2.4,6]], at:[[0,1.2,1.4],[0,1.7,1.4]], fov:50, foc:at('hob'), ap:.05, hand:1}],
+    [30.6, {eye:[[-3.2,2,6.4],[-3.1,1.9,6.2]], at:[[0,2.1,2.2],[-.2,1.6,3]], fov:50, foc:at('hob'), ap:.05, hand:.8}],
+    [34, {eye:[[-1.1,1.45,2.7],[-1.1,1.45,2.6]], at:[[-2.7,2.65,.2],[-2.7,2.7,.2]], fov:44, foc:X => X.hw, hand:.4}],
+    [40.4, {eye:[[-1.7,1.75,2.2],[-1.65,1.7,2.3]], at:[[-.4,1.5,3.5],[-.4,1.5,3.5]], fov:42, foc:at('hob'), hand:.8}],
+    [43.8, {eye:[[-.3,.75,2.9],[.35,.6,2.62]], at:[[-.1,.5,1.66],[.45,.38,1.66]], fov:42, foc:() => V3(.4,.45,1.66), ap:.12, hand:.3, ease:1}],
+    [48, {eye:[[1,1.7,5],[.9,1.75,4.9]], at:[[-1.6,2,1.9],[-1.6,2.1,1.8]], fov:50, foc:X => X.hw, ap:.08, hand:.5}],
+    [53.4, {eye:[[-1.8,1.7,2.4],[-1.75,1.7,2.5]], at:[[-.4,1.55,3.5],[-.4,1.55,3.5]], fov:42, foc:at('hob'), hand:.8, fo:.8}]],
+  cues:[[27.3, X => X.snd('fx/step_hall', .7, .8)], [28.6, X => X.snd('fx/portal', .25, 1.5)], [29.4, X => X.snd('fx/cloth', .7)], [27, X => X.snd('the_first/step', .8)], [28, X => X.snd('the_first/step', .8)], [33.2, X => X.snd('fx/land', .3, 1.3)], [35, X => X.snd('the_first/step', .6)], [37.5, X => X.snd('the_first/step', .7)], [39, X => X.snd('the_first/step', .7)]].concat([44.3,45,45.6,46.4,47].map(q => [q, X => X.snd('fx/tap', .4, 1.7)]))}));
 
 // ---------- the grove: somebody else who came through ----------
 const life = X => { X.gr.life = 1; X.egg = window.TR.egg(X, .62); X.egg.position.set(0,1.52,0); X.M = [0,1,2,3,4].map(i => X.mob('chorus-moth', {s:.62+.14*hn(i,3,2)})); X.Gz = X.mob('breath-grazer', {s:.85}); }, live = (t, X, c) => { window.SETS.grove.tick(t, X); X.egg.mt.emissiveIntensity = .9 + .4*Math.sin(t*2.2);
   X.M.forEach((M, i) => { const f = u => { const a = u*(.34+.12*hn(i,1,4))*(i%2?1:-1)+i*1.7, R = 2.2+3*hn(i,5,1); return [c[0]+Math.cos(a)*R, 2.6+1.8*hn(i,7,1)+Math.sin(u*1.5+i*2)*.3, c[1]+Math.sin(a)*R]; }; M.fly([-1,-.5,0,.5,1].map(d => [t+d, ...f(t+d)]), t, {mid:.1, min:.6}); M.seq2([[0,i%2?'drift':'fly'],[12+i,'fly'],[20+i,'drift']], t+i*1.1); }); X.Gz.at(V3(6.4,1+.12*Math.sin(t*1.3),-3.4+t*.02), -1.1+.2*Math.sin(t*.3)); X.Gz.seq2([[0,'feed'],[9,'graze'],[18,'idle_stretch'],[26,'feed']], t, .5); };
 const SOFT = {far:130, fog:[24,150], key:1.0, motes:300, hemi:.26, ex:.96};
-scene('n04c', place('grove', X => { X.F = friends(X, [[4,'h_tall'],[8.4,'w_careful','hob'],[15.2,'h_yourewren','wren'],[17.4,'w_again','hob'],[19.6,'h_scarf','wren'],[25.6,'w_sunday','hob'],[29.4,'h_ten','wren'],[31.8,'w_ten','hob']]); X.F.add('hob', {step:'fx/step'}); X.F.add('wren', {step:'fx/step'}); hammers(X); life(X); X.G = cloth(X); X.f1 = X.lamp(V3(), '#ffe2c4', .045, 5); X.blk('grove_sprout', 1.3, .3, 6.2).scale.setScalar(.6);
-    X.K = walk(X, [[4,21],[3,14],[2,10],[1.4,7.2]], -.6, 1.75); X.W = walk(X, [[-6.4,2.2],[-4.4,3.4],[-2.3,5.4]], 21, 1.5); },
-  {dur:37.5, flat:.06, tune:SOFT,
-  upd(t, X){ const {hob, wren} = X.F.C, sp = V3(1.3,.2,6.2); hob.go(X.K, t, {turn:t > 11 ? 5 : 3, step:'fx/step', yaw:t > X.K.end - .2 ? (t < 11.6 ? Math.PI + .1 : -2) : undefined}); live(t, X, [0,4]);
-    if (t < 21) stand(wren, [-6.4,0,2.2], yaw(V3(-6.4,0,2.2), hob.g.position), t); else wren.go(X.W, t, {turn:4, step:'fx/step', yaw:t > X.W.end - .2 ? yaw(V3(-2.3,0,5.4), hob.g.position) : undefined}); if (t < 11.4){ wren.crouch(.8*(1 - ss(seg(t,9.6,11)))); }
-    // one foot in the air over the sprout
-    { const k = ss(seg(t,8.8,9.1))*(1-ss(seg(t,11.4,12))); hob.parts.right_leg.rotation.x -= .75*k; }
-    const g = 1-ss(seg(t,24.4,25.2)), c = ss(seg(t,20.4,21.2))*g; X.G.visible = c > .1; if (c > 0){ hob.reach(hd(wren).add(V3(0,-.5,0)), c*.9, 'right'); X.G.position.copy(palm(hob)); X.G.rotation.set(0, hob.g.rotation.y, .06*Math.sin(t*1.6)); }
-    hob.idle = t < 3.6 ? V3(-4+3*Math.sin(t),5,0) : t < 6 ? V3(0,2,0) : t < 8.4 ? X.M[0].g.position : t < 11.4 ? sp : hd(wren); if (t > 8.5 && t < 11.4) hob.eyesOn = t < 9.2 ? hd(wren) : sp; else hob.eyesOn = null; wren.idle = t < 8 ? V3(-6.2,.2,3.4) : t > 27.6 && t < 29.4 ? X.G.position.clone().setY(1) : t > 30.8 && t < 32.4 ? V3(2,6,9) : hd(hob); wren.eyesOn = t > 32.9 && t < 34.4 ? V3(2,6,9) : null; X.F.upd(t); const a = hd(wren), d = hob.g.position.clone().sub(wren.g.position).setY(0).normalize(); X.f1.position.copy(a).addScaledVector(d, 1.2); },
+// a plain sword, along local +y from the hilt
+const sword = X => { const g = new TH.Group(), b = (w, h, d, y, c) => { const m = new TH.Mesh(new TH.BoxGeometry(w,h,d), new TH.MeshLambertMaterial({color:c})); m.position.y = y; m.castShadow = true; g.add(m); }; b(.05,.22,.05,0,'#5a4028'); b(.26,.05,.07,.13,'#3c3a46'); b(.09,.86,.03,.58,'#b9c2cc'); b(.05,.1,.03,1.05,'#d6dde4'); X.s.add(g); return g; };
+scene('n04c', place('grove', X => { X.F = friends(X, [[4.3,'h17_hello'],[6.7,'w17_who','hob'],[8.3,'h17_me','wren'],[10.9,'w17_get','hob'],[12.4,'h17_mam','wren'],[19.4,'w17_hob','hob'],[22.6,'h17_two','wren']]); X.F.add('hob', {step:'fx/step'}); X.F.add('wren', {step:'fx/step'}); hammers(X); life(X); X.sw = sword(X); X.f1 = X.lamp(V3(), '#ffe2c4', .05, 5);
+    X.K = walk(X, [[3.6,18],[2.6,12],[1.5,8.6],[.75,7.15]], -.6, 2.3); },
+  {dur:29, flat:.06, tune:SOFT,
+  upd(t, X){ const {hob, wren} = X.F.C, spin = ss(seg(t,5.15,5.5)), wp = [-.35,0,5.55]; live(t, X, [0,4]); hob.go(X.K, t, {turn:t > 3 ? 5 : 3, step:t > 2 ? 'fx/step' : undefined, yaw:t > X.K.end - .3 ? yaw(hob.g.position, V3(...wp)) : undefined}); if (t > 5.4 && t < 6.2) hob.g.position.addScaledVector(V3(.55,0,.8), .16*seg(t,5.4,5.6)); else if (t >= 6.2) hob.g.position.addScaledVector(V3(.55,0,.8), .16);
+    const to = yaw(V3(...wp), hob.g.position); stand(wren, wp, t < 5.15 ? to + Math.PI - .25 : turnTo(to + Math.PI - .25, to, spin), t); if (t >= 5.15 && t < 5.5) wren.g.rotation.y = to + Math.PI - .25 + (Math.PI + .25)*spin; if (t < 5.1) wren.crouch(.5);
+    // the point of it is under his chin before he's finished the word
+    wren.g.updateMatrixWorld(true); hob.g.updateMatrixWorld(true); const neck = hob.eyeP().add(V3(0,-.14,0)), dn = ss(seg(t,16.8,18)), hip = wren.g.localToWorld(V3(-.38,.72,.18)), hand = wren.g.localToWorld(V3(-.2,1.18,.72)).lerp(hip, dn), dir = neck.clone().sub(hand).normalize(); if (t < 5.15) hand.copy(hip); const low = V3(0,-.8,0).add(V3(Math.sin(wren.g.rotation.y),0,Math.cos(wren.g.rotation.y)).multiplyScalar(.6)).normalize(); const d2 = low.clone().lerp(dir, t < 5.15 ? 0 : ss(seg(t,5.3,5.55))*(1-dn)).normalize(); if (t >= 5.15 && t < 5.55) hand.copy(hip).lerp(wren.g.localToWorld(V3(-.2,1.18,.72)), ss(seg(t,5.25,5.5))); X.sw.position.copy(hand); X.sw.quaternion.setFromUnitVectors(V3(0,1,0), d2); wren.reach(hand, 1, 'right');
+    if (t > 5.5 && t < 17.6){ const k = seg(t,5.5,5.8)*(1-seg(t,17,17.6)); hob.reach(hob.g.localToWorld(V3(-.42,1.35,.35)), k*.9, 'right'); hob.reach(hob.g.localToWorld(V3(.42,1.35,.35)), k*.9, 'left'); }
+    const ham = hob.g.position.clone().add(V3(.3,1.5,.2)); hob.idle = t < 2 ? V3(-3,5,2) : hd(wren); hob.eyesOn = t > 5.6 && t < 6.6 ? X.sw.position.clone().add(d2) : null; wren.idle = t < 5.15 ? V3(-.6,.3,3.8) : t > 6.4 && t < 7.8 ? V3(2.6,1.6,14) : t > 13.6 && t < 15.4 ? ham : hd(hob); wren.eyesOn = t > 10.7 && t < 12 || t > 13.6 && t < 15.2 ? ham : t > 24.6 && t < 26 ? V3(-.2,.4,7) : null; X.F.upd(t); X.f1.position.copy(hd(wren)).add(V3(.5,.3,1)); },
   shots:[
-    [0, {eye:[[6.4,6.6,27],[4.6,4.4,19.6]], at:[[2.4,1.8,10],[1.6,1.8,6]], fov:52, fi:1.2, ap:.1, foc:at('hob')}],
-    [3.8, {eye:[[.3,1.75,5.3],[.4,1.7,5.1]], at:[[2,1.4,10],[1.5,1.5,7.6]], fov:42, foc:at('hob')}],
-    [8.2, {eye:[[2.9,.55,4.7],[2.8,.55,4.7]], at:[[1.3,.95,7],[1.3,1,7]], fov:52, foc:() => V3(1.3,.5,6.6)}],
-    [10.6, {eye:[[2.1,1.9,9],[1.9,1.9,8.8]], at:[[-3.4,1.3,3.4],[-3.7,1.3,3.3]], fov:42, foc:at('wren'), ap:.3}],
-    [13.2, {eye:[[-5.1,1.5,3.4],[-5.2,1.5,3.35]], at:[[-6.4,1.5,2.2],[-6.4,1.5,2.2]], fov:42, foc:at('wren')}],
-    [15, {eye:[[-.3,1.7,6.2],[-.2,1.7,6.2]], at:[[1.4,1.55,7.2],[1.4,1.55,7.2]], fov:42, foc:at('hob')}],
-    [16.8, {eye:[[-5,1.55,3.2],[-5.1,1.55,3.1]], at:[[-6.4,1.5,2.2],[-6.4,1.5,2.2]], fov:38, foc:at('wren')}],
-    [19.4, {eye:[[-1.1,1.75,5.5],[-1,1.7,5.6]], at:[[1.2,1.35,7.1],[1.2,1.35,7.1]], fov:46, foc:at('hob'), ap:.3}],
-    [22.2, {eye:[[.1,2,11.2],[0,1.9,10.9]], at:[[-.9,1.3,6],[-.7,1.3,6.2]], fov:46, foc:at('hob'), ap:.2}],
-    [25.3, {eye:[[-.7,1.65,6.2],[-.8,1.65,6.2]], at:[[-2.3,1.52,5.4],[-2.3,1.52,5.4]], fov:42, foc:at('wren')}],
-    [29.2, {eye:[[-.7,1.7,6.2],[-.6,1.7,6.2]], at:[[1.4,1.55,7.2],[1.4,1.55,7.2]], fov:38, foc:at('hob')}],
-    [31.4, {eye:[[-.8,1.6,6.3],[-1,1.6,6.2]], at:[[-2.3,1.55,5.4],[-2.3,1.6,5.4]], fov:42, foc:at('wren')}],
-    [34.9, {eye:[[-.4,1.2,10.4],[-.4,1.2,11]], at:[[-.5,2.6,5],[-.5,3.4,4]], fov:56, ap:.08, foc:at('wren'), fo:.8}]],
-  cues:[[2, X => X.snd('chorus_moth/ambient', .4)], [6.8, X => X.snd('breath_grazer/ambient', .5)], [13.6, X => X.snd('chorus_moth/ambient', .4, 1.2)], [24, X => X.snd('breath_grazer/ambient', .4, 1.1)]]}));
+    [0, {eye:[[5.4,3.4,17.6],[3.6,2.6,12.6]], at:[[1.2,1.4,8],[.6,1.4,6]], fov:46, fi:.6, ap:.06, foc:at('hob'), hand:.6}],
+    [3.2, {eye:[[2.9,1.8,8.1],[2.8,1.8,8]], at:[[.1,1.25,6.2],[.1,1.25,6.2]], fov:46, foc:at('wren'), ap:.12, hand:1}],
+    [5.2, {eye:[[2,1.75,5.3],[1.95,1.75,5.35]], at:[[.2,1.4,6.4],[.2,1.4,6.4]], fov:52, foc:at('hob'), ap:.08, hand:2.2}],
+    [6.5, {eye:[[2.05,1.85,7.55],[2,1.85,7.5]], at:[[-.35,1.5,5.6],[-.35,1.5,5.6]], fov:42, foc:at('wren'), ap:.14, hand:.8}],
+    [8.1, {eye:[[-1.1,1.75,6.4],[-1.05,1.75,6.4]], at:[[.8,1.45,7.2],[.8,1.45,7.2]], fov:42, foc:at('hob'), ap:.14, hand:1}],
+    [10.7, {eye:[[1.85,1.8,7.2],[1.8,1.8,7.15]], at:[[-.35,1.5,5.6],[-.35,1.5,5.6]], fov:40, foc:at('wren'), ap:.14, hand:.8}],
+    [12.2, {eye:[[2.3,1.65,5],[2.25,1.65,5.05]], at:[[.2,1.4,6.3],[.2,1.4,6.3]], fov:46, foc:at('hob'), ap:.08, hand:.8}],
+    [14.4, {eye:[[.6,1.6,7],[.45,1.6,6.85]], at:[[-.35,1.54,5.55],[-.35,1.54,5.55]], fov:40, foc:at('wren'), hand:.6}],
+    [17.2, {eye:[[2.6,1.7,5.2],[2.5,1.7,5.3]], at:[[.2,1.2,6.3],[.2,1.2,6.3]], fov:48, foc:at('wren'), ap:.08, hand:.6}],
+    [19.1, {eye:[[.5,1.6,6.9],[.45,1.6,6.8]], at:[[-.35,1.54,5.55],[-.35,1.54,5.55]], fov:40, foc:at('wren'), hand:.6}],
+    [21, {eye:[[-.15,1.65,5.9],[-.1,1.65,5.95]], at:[[.8,1.5,7.2],[.8,1.5,7.2]], fov:42, foc:at('hob'), hand:.7}],
+    [24.2, {eye:[[.45,1.6,6.8],[.4,1.6,6.75]], at:[[-.35,1.54,5.55],[-.35,1.52,5.55]], fov:38, foc:at('wren'), hand:.6}],
+    [26.4, {eye:[[4.6,2.2,3.4],[5,2.4,3.2]], at:[[.2,1.2,6.3],[.2,1.3,6.3]], fov:46, foc:at('hob'), ap:.06, hand:.4, fo:.6}]],
+  cues:[[1.4, X => X.snd('chorus_moth/ambient', .4)], [5.2, X => X.snd('fx/whoosh', .9, 1.3)], [5.45, X => X.snd('fx/hook', .5, 1.6)], [17.4, X => X.snd('fx/hook', .3, .9)], [15.4, X => X.snd('breath_grazer/ambient', .4)], [27, X => X.snd('chorus_moth/ambient', .4, 1.2)]]}));
 
-// ---------- the sign ----------
-scene('n04d', place('grove', X => { X.F = friends(X, [[2,'w_forge','hob'],[4.7,'h_sign'],[10.2,'w_why','hob'],[12.6,'h_nice'],[16.4,'w_side','hob'],[21.6,'h_bett','wren'],[27.3,'w_sleep','hob']]); X.F.add('hob', {step:'fx/step'}); X.F.add('wren', {step:'fx/step'}); hammers(X); life(X); eye(X); X.set = new TH.Group(); window.WK.blk(X.set, 'lantern', 0, 0, 0, {s:.62}); X.set.position.set(-2.55,.31,3.6); X.s.add(X.set); X.sl = X.lamp(V3(-2.55,.75,3.7), '#ffd09a', .5, 9); },
-  {dur:38, flat:.06, tune:{...SOFT, hemi:.13, ex:.95},
-  upd(t, X){ const {hob, wren} = X.F.C; stand(hob, [-1.7,.02,2.9], .1, t); stand(wren, [-3.4,.02,2.7], .35, t); live(t, X, [-2.5,3.4]); hob.sit(1); wren.sit(1); X.key.intensity *= .3; X.gr.hl.intensity *= .6; for (const n of ['top','hor','low','glow','shaft']) X.look[n].multiplyScalar(.5); X.sl.intensity = 9*.21*(1+.06*Math.sin(t*11)); const lm = V3(-2.55,.5,3.6), far = V3(4,3,22);
-    // he turns the Eye over in his lap while he says it
-    X.eyeAt(hob.g.localToWorld(V3(0,.78,.62)), .4, t*.35); hob.reach(X.E.position, .8, 'right'); hob.reach(X.E.position, .8, 'left'); hob.idle = t < 4 ? hd(wren) : X.E.position; hob.eyesOn = t > 4.7 && t < 9.3 ? (t < 7.4 ? V3(-1.8,.3,5.2) : hd(wren)) : t > 12.6 && t < 14.4 ? V3(-2.1,.5,5) : null; wren.idle = t > 13.8 && t < 16 ? hd(hob) : t > 29.4 ? far : hd(hob); if (t > 29.4) hob.idle = V3(-3,14,20); X.F.upd(t); },
+// ---------- the fire ----------
+// a ring of twelve stones round a hole, as near as you can get to a frame with what's lying about
+const ring = (X, x, z, r, seed, old) => { const g = new TH.Group(); for (let i=0;i<12;i++){ const s = i/3|0, k = i%3-1, a = [[k,-2],[2,k],[-k,2],[-2,-k]][s], m = X.blk(old ? (hn(i,seed,4) > .5 ? 'end_stone_bricks' : 'end_stone') : hn(i,seed,4) > .5 ? 'end_cobblestone' : 'end_stone', a[0]*r*.5 + .05*hn(i,seed,5), .5*r*.42, a[1]*r*.5 + .05*hn(i,seed,6), {g}); m.scale.setScalar(r*.42); m.rotation.y = .5*hn(i,seed,7); if (old && hn(i,seed,8) > .86) m.position.y -= .1; } g.position.set(x, Math.max(0, X.floor(Math.round(x), Math.round(z))) + .01, z); g.rotation.y = (hn(seed,1,2)-.5)*.5; X.s.add(g); return g; };
+const RP = [-2.05,4.15];
+scene('n04d', place('grove', X => { X.F = friends(X, [[1.7,'w18_mam','hob'],[3.4,'h18_all'],[6,'w18_else','hob'],[8.3,'h18_me'],[15.4,'w18_open','hob'],[17.6,'h18_tried','wren'],[29.2,'h18_bett']]); X.F.add('hob', {step:'fx/step'}); X.F.add('wren', {step:'fx/step'}); hammers(X); life(X); eye(X); X.set = new TH.Group(); window.WK.blk(X.set, 'lantern', 0, 0, 0, {s:.62}); X.set.position.set(-3.1,.31,3.9); X.s.add(X.set); X.sl = X.lamp(V3(-3.1,.8,4), '#ffd09a', .5, 9);
+    X.rg = ring(X, RP[0], RP[1], .5, 1); X.rg.rotation.y = 0; X.old = []; for (let a=0;a<6;a++) for (let b=0;b<8;b++){ const i = a*8+b, x = -5.6 - a*2.15 + .3*hn(i,3,1), z = -5.4 + b*2.15 + (a%2)*1.05 + .3*hn(i,4,1); if (Math.hypot(x, z) > 3.4 && hn(i,9,2) > .12) X.old.push(ring(X, x, z, .56, i+20, 1)); } for (const [x, z] of [[-4.6,-1.2],[-3.6,-3.6],[-5.3,5.9],[-3.9,8]]) X.old.push(ring(X, x, z, .56, 90+z, 1)); X.gr.grow.forEach(g => { if (X.old.some(o => Math.hypot(o.position.x-g.x, o.position.z-g.z) < 1.4) || Math.hypot(g.x+2.4, g.z-3.6) < 2.4) g.g.position.y = -60; });
+    X.bk = new TH.Group(); for (const [y, c, h] of [[0,'#7d2f3a',.09],[.09,'#8f3b45',.07]]){ const m = new TH.Mesh(new TH.BoxGeometry(.62,h,.46), new TH.MeshLambertMaterial({color:c})); m.position.y = y; m.castShadow = true; X.bk.add(m); } X.s.add(X.bk); X.ff = X.lamp(V3(.6,1.5,5), '#ffd6b0', 0, 5); X.ol = [X.lamp(V3(-6.4,1.6,-.6), '#8fd8e8', 0, 9), X.lamp(V3(-3,1.6,-3.4), '#8fd8e8', 0, 9)]; },
+  {dur:47, flat:.06, tune:{...SOFT, hemi:.15, ex:.95},
+  upd(t, X){ const {hob, wren} = X.F.C, tn = ss(seg(t,35,36.6)); stand(hob, [-1.25,.02,3.1], lerp(-.55, .5, tn), t); stand(wren, [-3.5,.02,2.6], .55, t); live(t, X, [-2.5,3.4]); hob.sit(1); wren.sit(1); X.key.intensity *= .3; X.gr.hl.intensity *= .6; for (const n of ['top','hor','low','glow','shaft']) X.look[n].multiplyScalar(.5); X.sl.intensity = 9*.21*(1+.06*Math.sin(t*11)); X.ol.forEach(l => { l.intensity = 9*.14; }); X.ff.intensity = 9*.09*ss(seg(t,33,35.5));
+    // this way up, that way up
+    const c = V3(RP[0], .3, RP[1]), q = [0,9.8,11.4,13,24.6,26.4], n = q.filter(u => t > u).length - 1, u = seg(t, q[n], q[n]+.7), lift = n > 0 ? Math.sin(u*Math.PI)*.35 : 0; X.eyeAt(c.clone().add(V3(0, lift + .02, 0)), .16, (n-1+ss(u))*Math.PI/2); X.E.rotation.z = (n === 3 || n === 4 ? (n === 3 ? ss(u) : 1) : n === 5 ? 1-ss(u) : 0)*Math.PI; X.E.scale.setScalar(.5); X.gl.intensity = 0; hob.g.updateMatrixWorld(true); if (t < 28.6) hob.reach(X.E.position.clone().add(V3(.1,.14,-.06)), .95*(1 - ss(seg(t,27.6,28.6))), 'right');
+    // the blanket
+    { const lap = hob.g.localToWorld(V3(0,.62,.42)), w0 = wren.g.localToWorld(V3(-.3,.8,.5)), k = seg(t,32,32.6); X.bk.visible = t > 31; X.bk.position.copy(k <= 0 ? w0 : arc(w0, lap, k, .5)); X.bk.rotation.y = k < 1 ? k*4 : hob.g.rotation.y; if (t > 30.8 && t < 32.6) wren.reach(t < 32.1 ? w0 : lap, ss(seg(t,30.8,31.2))*(1-seg(t,32.3,32.6)), 'right'); if (t > 32.5 && t < 34.2) hob.reach(X.bk.position.clone().add(V3(0,.1,0)), ss(seg(t,32.5,32.8))*(1-seg(t,33.8,34.2)), 'left'); }
+    const far = V3(6,2.2,22); hob.idle = t < 3.2 ? X.E.position : t < 4.6 ? X.E.position : t < 8.2 ? X.E.position : t < 9.6 ? hd(wren) : t < 17.4 ? X.E.position : t < 19 ? hd(wren) : t < 28.8 ? X.E.position : t < 32 ? hd(wren) : t < 34.6 ? X.bk.position.clone() : far; hob.eyesOn = t > 17.3 && t < 19.2 ? hd(wren) : null; wren.idle = t > 9.4 && t < 15 ? X.E.position : t > 21 && t < 28 ? X.E.position : t > 36 ? V3(-3.1,.4,4.2) : hd(hob); wren.eyesOn = t > 8.8 && t < 9.8 ? V3(-3.1,.4,4.2) : null; X.F.upd(t); },
   shots:[
-    [0, {eye:[[-2.2,1.5,7.6],[-2.3,1.4,7.2]], at:[[-2.5,1.1,2.8],[-2.5,1.1,2.8]], fov:44, fi:1, foc:at('hob',-.5), ap:.2}],
-    [4.4, {eye:[[-2.6,1.05,4.9],[-2.5,1.05,4.8]], at:[[-1.7,1,2.9],[-1.7,1,2.9]], fov:42, foc:at('hob',-.55)}],
-    [9.4, {eye:[[-2.2,1.1,4.6],[-2.25,1.1,4.6]], at:[[-3.4,1,2.7],[-3.4,1,2.7]], fov:40, foc:at('wren',-.55)}],
-    [11.8, {eye:[[-2.4,1.05,4.6],[-2.35,1.05,4.5]], at:[[-1.7,1,2.9],[-1.7,1,2.9]], fov:38, foc:at('hob',-.55)}],
-    [15.8, {eye:[[-2,1.15,4.7],[-2.1,1.15,4.7]], at:[[-3.4,1,2.7],[-3.4,1,2.7]], fov:42, foc:at('wren',-.55)}],
-    [21.2, {eye:[[-2.6,1.1,4.6],[-2.55,1.1,4.5]], at:[[-1.7,1.02,2.9],[-1.7,1.02,2.9]], fov:38, foc:at('hob',-.55)}],
-    [26.9, {eye:[[-1,1.4,5.8],[-1.1,1.4,5.8]], at:[[-2.6,1,2.8],[-2.6,1,2.8]], fov:44, foc:at('wren',-.55), ap:.25}],
-    [29.6, {eye:[[-1.6,2,8.4],[1.4,9,21]], at:[[-2.5,1.2,2.8],[-1.6,4.2,1]], fov:52, ap:.06, foc:at('hob',-.5), fo:1.8}]],
-  cues:[[1, X => X.snd('chorus_moth/ambient', .35)], [15.2, X => X.snd('breath_grazer/ambient', .35, 1.1)], [29, X => X.snd('chorus_moth/ambient', .3, 1.2)]]}));
+    [0, {eye:[[-1.9,1.35,7.1],[-1.95,1.3,6.9]], at:[[-2.4,.85,2.8],[-2.4,.85,2.8]], fov:44, fi:.8, foc:at('hob',-.5), ap:.1, hand:.5}],
+    [5.8, {eye:[[-1.7,1.1,4.6],[-1.75,1.1,4.55]], at:[[-3.5,.95,2.6],[-3.5,.95,2.6]], fov:42, foc:at('wren',-.55), hand:.6}],
+    [7.9, {eye:[[-2.6,1.1,4.6],[-2.55,1.1,4.6]], at:[[-1.25,1,3.1],[-1.25,1,3.1]], fov:42, foc:at('hob',-.55), hand:.6}],
+    [9.6, {eye:[[-2.5,.95,5.3],[-2.4,.9,5.2]], at:[[-1.95,.35,4],[-1.95,.35,4]], fov:42, foc:() => V3(-2.05,.35,4.15), ap:.14, hand:.5}],
+    [15.1, {eye:[[-1.7,1.1,4.6],[-1.75,1.1,4.5]], at:[[-3.5,.95,2.6],[-3.5,.95,2.6]], fov:42, foc:at('wren',-.55), hand:.6}],
+    [17.2, {eye:[[-2.6,1.05,4.6],[-2.55,1.05,4.6]], at:[[-1.25,1,3.1],[-1.25,1,3.1]], fov:38, foc:at('hob',-.55), hand:.6}],
+    [19.4, {eye:[[-2,1.05,4.1],[-1,3.4,5.9]], at:[[-3.5,.95,2.6],[-4.8,.1,1.2]], fov:42, fov2:54, foc:at('wren',-.5), ap:.05, hand:.4, ease:1}],
+    [24, {eye:[[-9.6,2.1,.2],[-9.2,2.1,-.1]], at:[[-3.4,.5,2.8],[-3.4,.5,2.8]], fov:46, foc:() => V3(-3,.8,2.8), ap:.05, hand:.3}],
+    [28.8, {eye:[[-2.6,1.1,4.7],[-2.55,1.1,4.6]], at:[[-1.25,1,3.1],[-1.25,1,3.1]], fov:40, foc:at('hob',-.55), hand:.6}],
+    [30.7, {eye:[[-1.8,1.4,6.6],[-1.8,1.35,6.5]], at:[[-2.4,.8,2.8],[-2.4,.8,2.8]], fov:44, foc:at('hob',-.5), ap:.08, hand:.5}],
+    [35, {eye:[[-.1,1.15,5.1],[-.15,1.15,5]], at:[[-1.3,.95,3],[-1.3,.95,3]], fov:42, foc:at('hob',-.55), ap:.1, hand:.5}],
+    [38.6, {eye:[[-3.4,2,.2],[-6.6,5.2,-6.4]], at:[[-.6,1,6],[.6,.8,9]], fov:52, ap:.05, foc:at('hob',-.5), hand:.3, fo:1.6}]],
+  cues:[[1, X => X.snd('chorus_moth/ambient', .35)], [32.6, X => X.snd('fx/cloth', .7, .9)], [22, X => X.snd('breath_grazer/ambient', .35, 1.1)]].concat([10.5,12.1,13.7,25.3,27.1].map(q => [q, X => X.snd('fx/tap', .45, .9)]))}));
 }
