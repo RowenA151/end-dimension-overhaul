@@ -1,0 +1,103 @@
+{
+  "parent": "endoverhaul:under_the_islands",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:moth_roost"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.every_dark_room.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.every_dark_room.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "weeping_grotto": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:weeping_grotto"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "lantern_hollow": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:lantern_hollow"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "crystal_hollow": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:crystal_hollow"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "heart_hollow": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:heart_hollow"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "deep_breach": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:deep_breach"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 50
+  }
+}

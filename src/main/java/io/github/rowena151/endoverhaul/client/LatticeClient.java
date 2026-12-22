@@ -37,12 +37,12 @@ public final class LatticeClient {
         e.register(EndOverhaul.id("dead_lattice"), new Effects()); // a dark still void: no constellations, no Eye
     }
 
-    private static boolean inDeadLattice() {
+    static boolean inDeadLattice() {
         ClientLevel level = Minecraft.getInstance().level;
         return level != null && level.dimension() == io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_LATTICE;
     }
 
-    private static boolean inLattice() {
+    static boolean inLattice() {
         ClientLevel level = Minecraft.getInstance().level;
         return level != null && level.dimension() == ModLattice.LATTICE;
     }
