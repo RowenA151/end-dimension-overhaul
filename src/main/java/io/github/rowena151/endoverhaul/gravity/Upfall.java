@@ -281,7 +281,7 @@ public final class Upfall {
         st.guardFrom = now;
         st.guardUntil = now + Math.max(1, GravityConfig.guardTicks());
         if (ticks <= 0) return;
-        if (!le.hasEffect(MobEffects.SLOW_FALLING) || ours(le, st, now)) st.slowUntil = now + ticks;
+        if (!le.hasEffect(MobEffects.SLOW_FALLING) || ours(le, st, now)) st.slowUntil = Math.max(st.slowUntil, now + ticks);
         le.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, ticks, 0, false, true));
     }
 

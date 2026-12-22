@@ -30,17 +30,17 @@ public final class FlipMath {
 
     /**
      * One tick of an entity's upward speed while its gravity is flipped: never over {@code cap} blocks a tick (0: no cap), and
-     * a fall faster than half of {@link #fast} loses {@code brake} of its speed, so that a field stops a long drop before the
+     * a fall faster than 0.8 of {@link #fast} (over a jump off the ceiling, Jump Boost II too) loses {@code brake} of its speed, so that a field stops a long drop before the
      * faller runs out of its far end. Run by whichever side moves the entity: a player's own client.
      */
     public static double speed(double up, double cap, double brake) {
         if (cap > 0 && up > cap) return cap;
-        return up < -0.5 * fast(cap) ? up * (1 - brake) : up;
+        return up < -0.8 * fast(cap) ? up * (1 - brake) : up;
     }
 
     /** What counts as fast in a field whose lift is capped at {@code cap}. */
     private static double fast(double cap) {
-        return cap > 0 ? cap : 0.9;
+        return Math.max(cap, 0.9);
     }
 
     /** The ticks gravity takes to turn over: {@code easeTicks}, but a quarter of it for someone falling in fast. */

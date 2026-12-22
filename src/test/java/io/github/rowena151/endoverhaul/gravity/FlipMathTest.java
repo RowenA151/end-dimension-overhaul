@@ -77,6 +77,7 @@ class FlipMathTest {
         }
         assertEquals(0.9, FlipMath.speed(3, 0.9, 0.4), 1e-9);
         assertEquals(3, FlipMath.speed(3, 0, 0.4), 1e-9, "no cap");
+        assertEquals(-0.62, FlipMath.speed(-0.62, 0.5, 0.4), 1e-9, "a jump off the ceiling was braked");
     }
 
     /** A drop from as high as you like is caught before the far end: a quiet cluster's 34 blocks with 200 ms of lag, a home field's 24 with none. */
