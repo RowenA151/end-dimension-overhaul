@@ -59,6 +59,8 @@ final class PlayTour {
     private static final String END = "execute in minecraft:the_end run ";
     private static final int FRAME_EVERY = 4;
     private static final double EDGE = 4;
+    /** Enough land in a biome, of the 81 spots {@link #room} looks at, for a minute's walk. */
+    private static final int ROOMY = 45;
 
     private static MinecraftServer server;
     private static ServerLevel end;
@@ -78,6 +80,8 @@ final class PlayTour {
     /** Up a tower or in the air: where a CLIMB or GLIDE bot starts, and goes back to once it has been brought down. */
     private static volatile Vec3 perched;
     private static int downTicks;
+    /** How much land the last {@link #room} had. */
+    private static int land;
     private static String lastDragon = "", lastMusic = "";
     private static float lastDragonHealth;
 
@@ -108,12 +112,12 @@ final class PlayTour {
                 case "fighttower" -> scene(sink, scene, () -> {
                     arena(perch);
                     tower(perch);
-                }, 3600, Bot.CLIMB);
+                }, 2000, Bot.CLIMB);
                 case "fightglide" -> scene(sink, scene, () -> {
                     arena(perch);
                     for (Entity x : near(EndCrystal.class, perch)) x.discard();
                     perched = home.add(0, 45, 0);
-                }, 3600, Bot.GLIDE);
+                }, 2000, Bot.GLIDE);
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
                 default -> scene(sink, scene, () -> biome(scene), 1200, Bot.WANDER);
             }
@@ -242,7 +246,15 @@ final class PlayTour {
         EndOverhaul.LOGGER.info("PLAY {} found at {}", name, at);
         boolean surface = at.getY() > 30 && at.getY() < 128 && !name.endsWith("hollow") && !name.endsWith("grotto") && !name.equals("deep_breach");
         if (surface) {
+            // the nearest match from here is often a scrap: look from a few places and take the roomiest
             Vec3 room = room(name, at);
+            for (int i = 0; i < 3 && land < ROOMY; i++) {
+                var other = end.findClosestBiome3d(b -> b.is(EndOverhaul.id(name)), new BlockPos(i == 0 ? 5000 : 1500, 64, i == 1 ? 5000 : i == 2 ? -4000 : 1500), 6400, 32, 24);
+                int before = land;
+                Vec3 there = other == null ? null : room(name, other.getFirst());
+                if (land > before) room = there;
+                else land = before;
+            }
             stand(room.x, room.z);
             return;
         }
@@ -272,19 +284,20 @@ final class PlayTour {
         for (int cx = -7; cx <= 7; cx++) for (int cz = -7; cz <= 7; cz++) end.getChunk((at.getX() >> 4) + cx, (at.getZ() >> 4) + cz);
         for (int dx = -80; dx <= 80; dx += 8)
             for (int dz = -80; dz <= 80; dz += 8) {
-                int x = at.getX() + dx, z = at.getZ() + dz, y = SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), land = 0;
+                int x = at.getX() + dx, z = at.getZ() + dz, y = SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), round = 0;
                 if (y < 20 || !end.getBiome(new BlockPos(x, y, z)).is(EndOverhaul.id(name))) continue;
                 for (int i = -24; i <= 24; i += 6)
                     for (int j = -24; j <= 24; j += 6) {
                         int h = SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + i, z + j);
-                        if (Math.abs(h - y) <= 6 && end.getBiome(new BlockPos(x + i, h, z + j)).is(EndOverhaul.id(name))) land++;
+                        if (Math.abs(h - y) <= 6 && end.getBiome(new BlockPos(x + i, h, z + j)).is(EndOverhaul.id(name))) round++;
                     }
-                if (land > bestLand) {
-                    bestLand = land;
+                if (round > bestLand) {
+                    bestLand = round;
                     best = new Vec3(x + 0.5, y, z + 0.5);
                 }
             }
         EndOverhaul.LOGGER.info("PLAY {}: {} of 81 spots round {} are its land", name, bestLand, best);
+        land = bestLand;
         return best;
     }
 
@@ -339,6 +352,8 @@ final class PlayTour {
         if (ds.isEmpty()) return;
         ClusterDragon d = ds.get(0);
         ServerPlayer p = player();
+        // up there the bot doesn't fight, and a dragon nobody troubles goes back to sleep
+        if ((bot == Bot.CLIMB || bot == Bot.GLIDE) && end.getGameTime() % 200 == 0) d.provoke();
         String now = d.fightPhase() + " " + d.getPhaseManager().getCurrentPhase().getPhase() + " attack " + d.attacks().current() + " crystals " + d.crystalsAlive();
         if (!now.equals(lastDragon) || end.getGameTime() % 100 == 0) note("DRAGON", now + String.format(" at %.0f %.0f %.0f, %.0f from the player", d.getX(), d.getY(), d.getZ(), d.distanceTo(p)));
         lastDragon = now;
