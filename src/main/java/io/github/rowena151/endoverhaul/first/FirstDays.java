@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.entity.TheFirst;
 import io.github.rowena151.endoverhaul.entity.TheFirst.Doing;
 import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -150,7 +151,7 @@ public final class FirstDays {
         Vec3 from = f.position().add(Vec3.directionFromRotation(0, f.yBodyRot).scale(0.6)).add(0, f.getBbHeight() * 0.55, 0);
         for (int i = 0; i <= 10; i++) {
             Vec3 p = from.lerp(to, i / 10.0);
-            sl.sendParticles(ParticleTypes.REVERSE_PORTAL, p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0.0);
+            sl.sendParticles(ModWeather.VOID_SPARK.get(), p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0.0);
         }
         sl.sendParticles(ParticleTypes.SCULK_SOUL, from.x, from.y, from.z, 1, 0.05, 0.05, 0.05, 0.0);
     }
@@ -298,7 +299,7 @@ public final class FirstDays {
             if (++held % 12 == 0) {
                 // The liquid nearest it answers its hands; a dry well only gives dust.
                 Vec3 c = Vec3.atCenterOf(w), at = c.add(f.position().subtract(c).multiply(1, 0, 1).normalize().scale(1.2)).add(0, 0.2, 0);
-                sl.sendParticles(full ? ParticleTypes.REVERSE_PORTAL : ParticleTypes.WHITE_ASH, at.x, at.y, at.z, 5, 0.3, 0.05, 0.3, 0.02);
+                sl.sendParticles(full ? ModWeather.VOID_SPARK.get() : ParticleTypes.WHITE_ASH, at.x, at.y, at.z, 5, 0.3, 0.05, 0.3, 0.02);
                 if (full && held == 36) sl.sendParticles(ParticleTypes.SCULK_SOUL, at.x, at.y + 0.1, at.z, 2, 0.15, 0.05, 0.15, 0.02);
             }
             if (held == 24) sl.playSound(null, w, ModSounds.WELL_SURFACE.get(), SoundSource.BLOCKS, 0.35F, full ? 0.8F : 0.5F);

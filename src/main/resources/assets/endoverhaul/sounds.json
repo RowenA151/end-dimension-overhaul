@@ -7031,6 +7031,22 @@
       "endoverhaul:entity/wick/blink3"
     ]
   },
+  "entity.skyray.carry": {
+    "subtitle": "subtitles.endoverhaul.entity.skyray.carry",
+    "sounds": [
+      "endoverhaul:entity/skyray/carry1",
+      "endoverhaul:entity/skyray/carry2",
+      "endoverhaul:entity/skyray/carry3"
+    ]
+  },
+  "entity.moonfish.carry": {
+    "subtitle": "subtitles.endoverhaul.entity.moonfish.carry",
+    "sounds": [
+      "endoverhaul:entity/moonfish/carry1",
+      "endoverhaul:entity/moonfish/carry2",
+      "endoverhaul:entity/moonfish/carry3"
+    ]
+  },
   "entity.yoked.ambient": {
     "subtitle": "subtitles.endoverhaul.entity.yoked.ambient",
     "sounds": [

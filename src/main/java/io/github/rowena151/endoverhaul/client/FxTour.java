@@ -6,7 +6,6 @@ import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
 import io.github.rowena151.endoverhaul.dragon.DragonFightPlan.Attack;
 import io.github.rowena151.endoverhaul.fx.Stir;
-import io.github.rowena151.endoverhaul.telegraph.Telegraph;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -28,8 +27,7 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
  * Tour stops for judging effects as a fighter sees them: the End's own light (no night vision), eye height, real fight
  * distance. {@code fx-atk[-name]}: each dragon attack on a big End Stone stage, stopped with {@code tick freeze} late in
  * its warning and again as it strikes, each seen from the ground beside it and from a little way up. {@code fx-far}: the
- * dragon's body against the sky, the land and the void at 40, 80 and 120 blocks. {@code fx-mark}: every
- * shape {@code telegraph/Telegraph} draws, half filled and as it lands, from beside it and from far off. {@code fx-mob[-name]}: the
+ * dragon's body against the sky, the land and the void at 40, 80 and 120 blocks. {@code fx-mob[-name]}: the
  * creatures' attacks, as the wind-up starts, just before the hit and at the hit. {@code fx-glow}: the void's blocks and bursts.
  * {@code fx-air}: what creatures do to the world round them ({@link CreatureAir}), and the light over a well that answers.
  */
@@ -73,7 +71,7 @@ final class FxTour {
                 swimOn();
                 if (actor != null && actor.isAlive() && fake != null) {
                     if (actor.getTarget() != fake) actor.setTarget(fake);
-                    if (WindUp.of(actor) && ++wound == stopAt) {
+                    if ((WindUp.of(actor) || actor instanceof io.github.rowena151.endoverhaul.custodian.Custodian c && (c.isSwinging() || wound > 0)) && ++wound == stopAt) {
                         EndOverhaul.LOGGER.info("TOUR fx {} stopped {} ticks into its attack", actor.getType(), wound);
                         e.getServer().tickRateManager().setFrozen(true);
                         actor = null;
@@ -95,7 +93,6 @@ final class FxTour {
         if (onlys.stream().anyMatch(o -> "fx-atk".startsWith(o) || o.startsWith("fx-atk"))) attacks(onlys, sink);
         if (onlys.stream().anyMatch(o -> "fx-mob".startsWith(o) || o.startsWith("fx-mob"))) mobs(onlys, sink);
         if (onlys.stream().anyMatch("fx-far"::startsWith)) far(sink);
-        if (onlys.stream().anyMatch("fx-mark"::startsWith)) marks(sink);
         if (onlys.stream().anyMatch("fx-glow"::startsWith)) glows(sink);
         if (onlys.stream().anyMatch("fx-air"::startsWith)) air(sink);
         sink.add("fx-done", List.of("tick unfreeze", END + "kill @e[tag=fx]"), 5, null);
@@ -223,7 +220,7 @@ final class FxTour {
     private static void mobs(List<String> onlys, VisualPassTour.Sink sink) {
         for (Mobbed m : List.of(new Mobbed("peeled", new Vec3(0, 0, 3.2), 4, 16, 27), new Mobbed("seam_crawler", new Vec3(0, 0, 4.5), 10, 16, 24),
                 new Mobbed("shellless_shulker", new Vec3(0, 0, 3.5), 8, 13, 20), new Mobbed("tear_cube", new Vec3(0, 0, 5), 15, 24, 34),
-                new Mobbed("wyrm", new Vec3(0, 4, 6), 13, 18, 23))) {
+                new Mobbed("wyrm", new Vec3(0, 4, 6), 13, 18, 23), new Mobbed("custodian", new Vec3(0, 0, 2.6), 10, 15, 21))) {
             String n = "fx-mob-" + m.id().replace('_', '-');
             if (onlys.stream().noneMatch(o -> n.startsWith(o) || o.startsWith(n))) continue;
             int[] stops = {m.early(), m.late(), m.hit()};
@@ -324,37 +321,6 @@ final class FxTour {
         }
     }
 
-    private static void marks(VisualPassTour.Sink sink) {
-        sink.add("fx-mark-set", List.of("tick unfreeze"), 20, () -> {
-            clear();
-            for (int i = 0; i < 2; i++) {
-                var stand = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(end());
-                stand.moveTo(SPOT.x + 4 + i * 9, SPOT.y, SPOT.z - 12 + i * 4, 90, 0);
-                stand.addTag("fx");
-                end().addFreshEntity(stand);
-            }
-        });
-        for (int k = 0; k < 3; k++) {
-            int stop = new int[] {12, 26, 32}[k];
-            String n = "fx-mark-" + new String[] {"half", "late", "hit"}[k];
-            sink.add(n + "-set", List.of("tick unfreeze"), 60, () -> see(SPOT.add(-14, 1.62, -14), SPOT.add(2, 0, 0)));
-            sink.add(n + "-run", List.of(), stop + 8, () -> {
-                var lv = end();
-                Telegraph.disc(lv, null, SPOT, 4, Telegraph.CYAN, 30);
-                Telegraph.disc(lv, null, SPOT.add(12, 0, 12), 5, Telegraph.VIOLET, 30); // on the dark ground
-                Telegraph.ring(lv, null, SPOT.add(-7.5, 0, 6), 3, Telegraph.PALE, 40); // over the step
-                Telegraph.strip(lv, null, SPOT.add(-4, 0, -6), SPOT.add(18, 0, -6), 3, Telegraph.CYAN, 30);
-                List<Entity> stands = new java.util.ArrayList<>();
-                for (Entity e : lv.getAllEntities()) if (e.getTags().contains("fx")) stands.add(e);
-                if (stands.size() == 2) Telegraph.beam(lv, stands.get(0), stands.get(0).getEyePosition(), stands.get(1), 0.4, Telegraph.CYAN, 30);
-                freezeIn = stop;
-            });
-            sink.add(n + "-eye", List.of(), 12, null);
-            sink.add(n + "-up", List.of(), 12, () -> see(SPOT.add(-14, 12, -20), SPOT.add(4, 0, 0)));
-            sink.add(n + "-far", List.of(), 12, () -> see(SPOT.add(-32, 1.62, -32), SPOT.add(2, 0, 0)));
-        }
-    }
-
     /** The void's blocks and bursts in a row: Void Altar, Chain Post, full Void Wells, a Rift Gate; then vanilla's mote beside ours. */
     private static void glows(VisualPassTour.Sink sink) {
         sink.add("fx-glow-set", List.of("tick unfreeze"), 100, () -> {
@@ -399,6 +365,31 @@ final class FxTour {
             freezeIn = 17;
         });
         sink.add("fx-glow-ward-near", List.of(), 12, () -> see(SPOT.add(7, 14, -7), SPOT.add(10, 15.5, 0)));
+        // a Chorus Crawler's puff, and a Chainbound Crawler's lash
+        sink.add("fx-glow-crawlers-set", List.of("tick unfreeze"), 40, () -> {
+            clear();
+            cast(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(EndOverhaul.id("chorus_crawler")), SPOT.add(-4, 0, 0), true);
+            cast(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(EndOverhaul.id("chainbound_crawler")), SPOT.add(5, 0, 0), true);
+            cast(net.minecraft.world.entity.EntityType.ARMOR_STAND, SPOT.add(1, 0, 0), true);
+            see(SPOT.add(0, 1.62, -9), SPOT.add(0, 1, 0));
+        });
+        sink.add("fx-glow-crawlers", List.of(), 10, () -> {
+            net.minecraft.world.entity.LivingEntity stand = null;
+            io.github.rowena151.endoverhaul.crawler.ChainboundCrawler bound = null;
+            for (Entity e : end().getAllEntities()) {
+                if (!e.getTags().contains("fx")) continue;
+                if (e instanceof net.minecraft.world.entity.decoration.ArmorStand a) stand = a;
+                if (e instanceof io.github.rowena151.endoverhaul.crawler.ChainboundCrawler b) bound = b;
+                if (e instanceof io.github.rowena151.endoverhaul.crawler.ChorusCrawler c) c.puff(end());
+            }
+            if (stand != null && bound != null) bound.lash(stand);
+        });
+        sink.add("fx-glow-pinned", List.of("tick unfreeze"), 120, () -> {
+            clear();
+            Entity husk = cast(net.minecraft.world.entity.EntityType.HUSK, SPOT.add(0, 0, -3), true);
+            ((net.minecraft.world.entity.LivingEntity) husk).addEffect(new net.minecraft.world.effect.MobEffectInstance(io.github.rowena151.endoverhaul.registry.ModOvercharge.PINNED, 1200));
+            see(SPOT.add(0, 1.62, -9), SPOT.add(0, 1, -3));
+        });
         for (int k = 0; k < 2; k++) {
             double back = k == 0 ? 8 : 20;
             sink.add("fx-glow-burst-" + (int) back + "-set", List.of("tick unfreeze"), 40, () -> see(SPOT.add(0, 1.62, -9 - back), SPOT.add(0, 1, -9)));

@@ -36,6 +36,10 @@ public final class ModPotions {
     public static final DeferredHolder<MobEffect, io.github.rowena151.endoverhaul.effect.AscentEffect> ASCENT = EFFECTS.register("ascent",
             io.github.rowena151.endoverhaul.effect.AscentEffect::new);
 
+    /** What a school gives a glider among them (skylife/Slipstream): Skyrays drive them on, Moonfish hold them up. */
+    public static final DeferredHolder<MobEffect, MobEffect> SLIPSTREAM = EFFECTS.register("slipstream", () -> new MobEffect(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0x8FF0FF) {});
+    public static final DeferredHolder<MobEffect, MobEffect> BUOYANCY = EFFECTS.register("buoyancy", () -> new MobEffect(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xBFE9FF) {});
+
     // Gravity you carry (Rowen, 2026-12-15): Drifting is Leaping's End upgrade; Weight is Drifting corrupted.
     public static final DeferredHolder<MobEffect, MobEffect> DRIFTING = EFFECTS.register("drifting", () -> new MobEffect(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0x9FE3F0) {}
             .addAttributeModifier(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY, EndOverhaul.id("drifting_gravity"), -0.35,
