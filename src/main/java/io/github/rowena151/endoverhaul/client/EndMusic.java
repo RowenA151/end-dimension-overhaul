@@ -133,6 +133,7 @@ public final class EndMusic {
         if (next == null || !music.getEvent().value().getLocation().equals(EndOverhaul.id("music.end." + next))) return null;
         playing = new EndTrack(next, music.getEvent().value(), 1, 1);
         away = 0;
+        if (phrase != null) phrase.leave(); // it was not tuned to this piece
         recent.addLast(next);
         while (recent.size() > MusicConfig.noRepeat()) recent.removeFirst();
         next = null;
@@ -172,9 +173,12 @@ public final class EndMusic {
             phrase = null;
             if (playing != null) playing.duck(false);
         }
-        if (clock % 20 != 0 || phrase != null || clock < phraseAt || mc.player == null || mc.level.dimension() != Level.END || !EndOverhaulConfig.endMusic()
-                || LatticeClient.inLattice() || LatticeClient.inDeadLattice() || mc.gui.getBossOverlay().shouldPlayMusic() || RANDOM.nextDouble() >= MusicConfig.phraseChance()
-                || WeatherClient.factor(WeatherKind.HUSH) >= 0.3F || SILENT.equals(biomeMood(mc))) return;
+        boolean mute = noPhrases(mc);
+        if (phrase != null && mute) {
+            if (WeatherClient.factor(WeatherKind.HUSH) >= 0.3F) mc.getSoundManager().stop(phrase);
+            else phrase.leave();
+        }
+        if (mute || clock % 20 != 0 || phrase != null || clock < phraseAt || RANDOM.nextDouble() >= MusicConfig.phraseChance()) return;
         List<String> could = new ArrayList<>(phrasesNear(mc));
         could.removeIf(p -> clock - heard.getOrDefault(p, -1_000_000L) < MusicConfig.phraseRepeat());
         if (could.isEmpty()) return;
@@ -186,6 +190,12 @@ public final class EndMusic {
         EndOverhaul.LOGGER.debug("End music: phrase {} {} at pitch {}", id, under ? "over " + playing.id : "alone", MusicPicker.pitch(under ? book.key(playing.id) : 0));
         heard.put(id, clock);
         phraseAt = clock + Mth.nextInt(RANDOM, MusicConfig.phraseMinGap(), MusicConfig.phraseMaxGap());
+    }
+
+    /** Where no phrase belongs: outside the End, in a fight, and wherever silence is meant. */
+    private static boolean noPhrases(Minecraft mc) {
+        return mc.player == null || mc.level.dimension() != Level.END || !EndOverhaulConfig.endMusic() || LatticeClient.inLattice() || LatticeClient.inDeadLattice()
+                || mc.gui.getBossOverlay().shouldPlayMusic() || WeatherClient.factor(WeatherKind.HUSH) >= 0.3F || SILENT.equals(biomeMood(mc));
     }
 
     private static Set<String> phrasesNear(Minecraft mc) {

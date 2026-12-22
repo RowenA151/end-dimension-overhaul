@@ -46,6 +46,7 @@ class MusicTest {
             if (recent.size() > 2) recent.removeFirst();
         }
         assertEquals("only", MusicPicker.pick(Map.of("only", 1), List.of("only"), r::nextDouble), "one piece may repeat when there is no other");
+        for (int i = 0; i < 100; i++) assertEquals("b", MusicPicker.pick(Map.of("a", 3, "b", 1), List.of("a", "b", "a"), r::nextDouble), "a small mood takes turns");
         assertNull(MusicPicker.pick(Map.of(), List.of(), r::nextDouble));
         assertNull(MusicPicker.pick(Map.of("never", 0), List.of(), r::nextDouble));
     }

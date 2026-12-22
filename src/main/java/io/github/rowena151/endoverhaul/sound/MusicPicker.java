@@ -1,7 +1,9 @@
 package io.github.rowena151.endoverhaul.sound;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.DoubleSupplier;
 
@@ -9,10 +11,18 @@ import java.util.function.DoubleSupplier;
 public final class MusicPicker {
     private MusicPicker() {}
 
-    /** One of the pieces by weight, never one of the recent ones while another is left. Null when there is none. */
+    /**
+     * One of the pieces by weight, none of the recent ones (oldest first) while another is left; with too few pieces the oldest
+     * may return first, so the last one never follows itself unless it is alone. Null when there is none.
+     */
     public static String pick(Map<String, Integer> weights, Collection<String> recent, DoubleSupplier roll) {
-        String got = roll(weights, recent, roll);
-        return got != null ? got : roll(weights, java.util.List.of(), roll);
+        List<String> without = new ArrayList<>(recent);
+        String got = roll(weights, without, roll);
+        while (got == null && !without.isEmpty()) {
+            without.removeFirst();
+            got = roll(weights, without, roll);
+        }
+        return got;
     }
 
     private static String roll(Map<String, Integer> weights, Collection<String> without, DoubleSupplier roll) {
