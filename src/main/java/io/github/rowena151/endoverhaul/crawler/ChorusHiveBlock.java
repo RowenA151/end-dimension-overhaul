@@ -119,6 +119,12 @@ public class ChorusHiveBlock extends BaseEntityBlock {
         return natural ? Shapes.block() : HIVE_SHAPE;
     }
 
+    /** The nest's is a hair short of a full block, so what sticks out of it stays lit when it is set in a wall. */
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return natural ? CrawlerSacBlock.NEST_SHAPE : HIVE_SHAPE;
+    }
+
     /** Mobs path round a hive, as round a chest: its skep shape is not a full block, but it is never open ground. */
     @Override
     protected boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) {

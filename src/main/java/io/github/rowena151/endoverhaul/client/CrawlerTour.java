@@ -45,7 +45,7 @@ final class CrawlerTour {
         nests.add(tp(x + 1.5, y + 1.6, z + 1.2, 0, 6));
         sink.add("crawl-nests", nests, 30, null);
         sink.add("crawl-nests-night", List.of("time set midnight"), 30, null);
-        sink.add("crawl-nests-near", List.of("time set noon", tp(x - 1.5, y + 1.8, z + 4.2, 0, 10)), 30, null);
+        sink.add("crawl-nests-near", List.of("time set noon", tp(x - 0.5, y + 1.8, z + 3.2, 0, 4)), 30, null);
         sink.add("crawl-cocoon-near", List.of(tp(x + 5.5, y + 1.2, z + 3.4, 0, 2)), 30, null);
     }
 
