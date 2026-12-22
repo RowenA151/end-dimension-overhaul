@@ -24,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** The Duskcap Forest rework (change plan Dec 20): the Elder Duskcap, lit caps that bounce, and the Spore Puff. */
+/** The Duskcap Forest rework (change plan Dec 20): the Elder Duskcap, caps that bounce, and the Spore Puff. */
 @GameTestHolder(EndOverhaul.MODID)
 @PrefixGameTestTemplate(false)
 public final class DuskcapGameTests {
@@ -80,22 +80,44 @@ public final class DuskcapGameTests {
         h.succeed();
     }
 
-    /** A lit cap takes a fall and bounces; a dim cap (a dead forest) is a plain block. */
+    /** A lit cap takes the whole fall and bounces high; a dim cap (a dead forest) takes part of it and bounces lower. */
     @GameTest(template = "empty5")
-    public static void litCapsBounceAndDimCapsDoNot(GameTestHelper h) {
+    public static void litCapsBounceHighAndDimCapsLower(GameTestHelper h) {
         var level = h.getLevel();
         var lit = ModPatchBiomes.DUSKCAP.get().defaultBlockState().setValue(DuskcapBlock.LIT, true);
         var dim = lit.setValue(DuskcapBlock.LIT, false);
-        h.assertTrue(DuskcapBlock.bouncy(lit), "a lit cap does not bounce");
-        h.assertFalse(DuskcapBlock.bouncy(dim), "a dim cap bounces");
-        BlockPos at = h.absolutePos(new BlockPos(2, 1, 2));
+        BlockPos rel = new BlockPos(2, 1, 2), at = h.absolutePos(rel);
+        float litHurt = hurtBy(h, lit, at), dimHurt = hurtBy(h, dim, at), stoneHurt = hurtBy(h, Blocks.STONE.defaultBlockState(), at);
+        h.assertTrue(litHurt == 0, "a lit cap let the fall hurt");
+        h.assertTrue(dimHurt > 0 && dimHurt < stoneHurt, "a dim cap let " + dimHurt + " through, stone " + stoneHurt);
+        double litUp = thrownBy(h, lit, rel), dimUp = thrownBy(h, dim, rel);
+        h.assertTrue(dimUp > 0.2, "a dim cap does not bounce: " + dimUp);
+        h.assertTrue(litUp > dimUp + 0.1, "a lit cap (" + litUp + ") bounces no higher than a dim one (" + dimUp + ")");
+        h.assertTrue(level.getBlockState(at).is(ModPatchBiomes.DUSKCAP.get()), "the cap is gone");
+        h.succeed();
+    }
+
+    /** The health a cow loses to an eight-block fall onto {@code s}. */
+    private static float hurtBy(GameTestHelper h, net.minecraft.world.level.block.state.BlockState s, BlockPos at) {
         var cow = h.spawn(EntityType.COW, new BlockPos(2, 2, 2));
         float full = cow.getHealth();
-        lit.getBlock().fallOn(level, lit, at, cow, 12F);
-        h.assertTrue(cow.getHealth() == full, "a lit cap let the fall hurt");
-        dim.getBlock().fallOn(level, dim, at, cow, 12F);
-        h.assertTrue(cow.getHealth() < full, "a dim cap took the fall");
-        h.succeed();
+        s.getBlock().fallOn(h.getLevel(), s, at, cow, 8F);
+        float hurt = full - cow.getHealth();
+        cow.discard();
+        return hurt;
+    }
+
+    /** The upward speed a cow has just after it comes down on {@code s} at 0.9 blocks a tick. */
+    private static double thrownBy(GameTestHelper h, net.minecraft.world.level.block.state.BlockState s, BlockPos rel) {
+        h.setBlock(rel, s);
+        var cow = h.spawn(EntityType.COW, rel.above());
+        cow.setNoAi(true);
+        cow.setPos(cow.getX(), h.absolutePos(rel).getY() + 1.3, cow.getZ());
+        cow.setDeltaMovement(0, -0.9, 0);
+        cow.move(net.minecraft.world.entity.MoverType.SELF, cow.getDeltaMovement());
+        double up = cow.getDeltaMovement().y;
+        cow.discard();
+        return up;
     }
 
     /** A Spore Puff bursts to give Levitation then Slow Falling; spent, it regrows only on gel away from life; it drops nothing without Silk Touch. */

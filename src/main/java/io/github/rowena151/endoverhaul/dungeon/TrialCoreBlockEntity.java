@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -53,7 +55,9 @@ public class TrialCoreBlockEntity extends BlockEntity {
     public static final String LEAD_TAG = "endoverhaul.trial_lead";
     /** Persistent-data key on each wave creature: its core's position, so a hit on it joins the hitter to that core's run. */
     public static final String CORE_KEY = "endoverhaul.trial_core";
-    private static final ResourceLocation KEYED_HEALTH = EndOverhaul.id("keyed_trial_health"), LEAD = EndOverhaul.id("trial_leader");
+    /** Persistent-data key on each wave creature: the wave it came in, 0-based ({@link #creatureStrikes}). */
+    public static final String WAVE_KEY = "endoverhaul.trial_wave";
+    private static final ResourceLocation KEYED_HEALTH = EndOverhaul.id("keyed_trial_health"), LEAD = EndOverhaul.id("trial_leader"), WAVE_HEALTH = EndOverhaul.id("trial_wave_health");
     private static final net.minecraft.core.particles.DustParticleOptions CROWN =
             new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.95F, 0.86F, 0.55F), 0.8F);
 
@@ -423,8 +427,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
                 EndOverhaul.LOGGER.warn("Dungeon theme {} names no such creature: {}", t.id(), s.entity());
                 continue;
             }
-            // A leader comes alone however hard the run: its squad's others grow in number, not it.
-            int n = run.keyed() ? ThemeTable.keyedCount(s.count(), DungeonConfig.keyedMobFactor()) : s.count();
+            int n = ThemeTable.squadSize(s, DungeonConfig.mobFactor() * (run.keyed() ? DungeonConfig.keyedMobFactor() : 1.0));
             for (int i = 0; i < n && arrivals.size() < cap; i++) {
                 double[] spot = s.from().spot(i, n, gate, sl.random.nextDouble(), sl.random.nextDouble(), DungeonConfig.spawnRadiusMin(), DungeonConfig.spawnRadiusMax());
                 BlockPos at = standing(sl, worldPosition.getX() + (int) Math.round(Math.cos(spot[0]) * spot[1]), worldPosition.getZ() + (int) Math.round(Math.sin(spot[0]) * spot[1]));
@@ -493,6 +496,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
             m.setPersistenceRequired();
         }
         if (e instanceof LivingEntity le) {
+            raise(le, Attributes.MAX_HEALTH, WAVE_HEALTH, DungeonConfig.waveHealthBonus());
             if (run.keyed()) raise(le, Attributes.MAX_HEALTH, KEYED_HEALTH, DungeonConfig.keyedHealthBonus());
             if (a.lead()) {
                 raise(le, Attributes.MAX_HEALTH, LEAD, DungeonConfig.leadHealthBonus());
@@ -504,6 +508,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         e.addTag(MOB_TAG);
         if (a.lead()) e.addTag(LEAD_TAG);
         e.getPersistentData().putLong(CORE_KEY, worldPosition.asLong());
+        e.getPersistentData().putInt(WAVE_KEY, run.wave());
         mobs.add(e.getUUID()); // before it joins, so creatureJoined keeps it
         if (!sl.addFreshEntity(e)) {
             mobs.remove(e.getUUID());
@@ -631,6 +636,23 @@ public class TrialCoreBlockEntity extends BlockEntity {
             core.run.join(p.getUUID());
             core.setChanged();
         }
+    }
+
+    /** What comes out of a fallen wave creature (a burst cube's pieces, a Shellward's Shellless) strikes as hard as it did, without being part of the wave. */
+    public static void passStrength(Entity from, Entity to) {
+        if (from.getPersistentData().contains(WAVE_KEY)) to.getPersistentData().putInt(WAVE_KEY, from.getPersistentData().getInt(WAVE_KEY));
+    }
+
+    /**
+     * A wave creature's blow (or bolt) on a player: harder with every wave, and part of it goes through armour, so good
+     * gear helps without making the arena safe.
+     */
+    public static void creatureStrikes(LivingIncomingDamageEvent e) {
+        Entity by = e.getSource().getEntity();
+        if (by == null || !(e.getEntity() instanceof ServerPlayer) || !by.getPersistentData().contains(WAVE_KEY)) return;
+        e.setAmount((float) (e.getAmount() * (1 + DungeonConfig.waveDamageStep() * by.getPersistentData().getInt(WAVE_KEY))));
+        float kept = (float) (1 - DungeonConfig.armorPierce());
+        e.addReductionModifier(DamageContainer.Reduction.ARMOR, (c, less) -> less * kept);
     }
 
     /**
