@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.domain.DomainRegistry;
 import io.github.rowena151.endoverhaul.domain.DomainState;
 import io.github.rowena151.endoverhaul.registry.ModCities;
 import io.github.rowena151.endoverhaul.registry.ModCityFolk;
+import io.github.rowena151.endoverhaul.stilled.CastOff;
 import io.github.rowena151.endoverhaul.stilled.Stilled;
 import io.github.rowena151.endoverhaul.stilled.StilledEvents;
 import net.minecraft.core.BlockPos;
@@ -125,6 +126,29 @@ public final class StilledGameTests {
             Stilled again = ModCityFolk.STILLED.get().create(l);
             again.readAdditionalSaveData(tag);
             h.assertTrue(again.isFree() && s.home().equals(again.home()), "a reload put it back in irons, or lost its place");
+            for (CastOff.Part p : CastOff.Part.values()) h.assertTrue(again.wears(p) == s.wears(p), "a reload put back or took off its " + p);
+            h.succeed();
+        });
+    }
+
+    /** Its irons fall off one after another and lie on the floor; the block out of its hands does too when it is struck. */
+    @GameTest(template = "empty27", batch = "stilled", timeoutTicks = 200)
+    public static void whatFallsOffItLiesOnTheFloor(GameTestHelper h) {
+        room(h);
+        Stilled s = stilled(h, MIDDLE), struck = stilled(h, new BlockPos(9, 1, 9));
+        s.setNoAi(true);
+        struck.setCarrying(true);
+        struck.setTarget(h.spawn(EntityType.PIG, new BlockPos(9, 1, 7)));
+        var seen = new java.util.TreeSet<Integer>();
+        h.runAfterDelay(1, () -> s.release(h.getLevel()));
+        h.onEachTick(() -> seen.add((int) h.getEntities(ModCityFolk.CAST_OFF.get()).stream().filter(c -> c.part() != CastOff.Part.LOAD).count()));
+        h.runAfterDelay(60, () -> {
+            var fallen = h.getEntities(ModCityFolk.CAST_OFF.get());
+            var parts = fallen.stream().map(CastOff::part).sorted().toList();
+            h.assertTrue(parts.equals(java.util.List.of(CastOff.Part.values())), "on the floor lie " + parts);
+            h.assertTrue(seen.equals(java.util.Set.of(0, 1, 2, 3, 4)), "the irons did not fall one by one: " + seen);
+            for (CastOff c : fallen) h.assertTrue(c.onGround() && Math.abs(h.relativeVec(c.position()).y - 1) < 0.01, c.part() + " does not lie on the floor");
+            for (CastOff.Part p : CastOff.Part.values()) h.assertFalse(p != CastOff.Part.LOAD && s.wears(p), "it still wears its " + p);
             h.succeed();
         });
     }
