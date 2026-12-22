@@ -1,10 +1,122 @@
 {
   "variants": {
-    "lit=false": {
-      "model": "endoverhaul:block/duskcap"
-    },
-    "lit=true": {
-      "model": "endoverhaul:block/duskcap_lit"
-    }
+    "lit=false": [
+      {
+        "model": "endoverhaul:block/duskcap",
+        "weight": 6
+      },
+      {
+        "model": "endoverhaul:block/duskcap_small",
+        "weight": 2
+      },
+      {
+        "model": "endoverhaul:block/duskcap_large",
+        "weight": 1
+      },
+      {
+        "model": "endoverhaul:block/duskcap",
+        "weight": 6,
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/duskcap_small",
+        "weight": 2,
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/duskcap_large",
+        "weight": 1,
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/duskcap",
+        "weight": 6,
+        "y": 180
+      },
+      {
+        "model": "endoverhaul:block/duskcap_small",
+        "weight": 2,
+        "y": 180
+      },
+      {
+        "model": "endoverhaul:block/duskcap_large",
+        "weight": 1,
+        "y": 180
+      },
+      {
+        "model": "endoverhaul:block/duskcap",
+        "weight": 6,
+        "y": 270
+      },
+      {
+        "model": "endoverhaul:block/duskcap_small",
+        "weight": 2,
+        "y": 270
+      },
+      {
+        "model": "endoverhaul:block/duskcap_large",
+        "weight": 1,
+        "y": 270
+      }
+    ],
+    "lit=true": [
+      {
+        "model": "endoverhaul:block/duskcap_lit",
+        "weight": 6
+      },
+      {
+        "model": "endoverhaul:block/duskcap_small_lit",
+        "weight": 2
+      },
+      {
+        "model": "endoverhaul:block/duskcap_large_lit",
+        "weight": 1
+      },
+      {
+        "model": "endoverhaul:block/duskcap_lit",
+        "weight": 6,
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/duskcap_small_lit",
+        "weight": 2,
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/duskcap_large_lit",
+        "weight": 1,
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/duskcap_lit",
+        "weight": 6,
+        "y": 180
+      },
+      {
+        "model": "endoverhaul:block/duskcap_small_lit",
+        "weight": 2,
+        "y": 180
+      },
+      {
+        "model": "endoverhaul:block/duskcap_large_lit",
+        "weight": 1,
+        "y": 180
+      },
+      {
+        "model": "endoverhaul:block/duskcap_lit",
+        "weight": 6,
+        "y": 270
+      },
+      {
+        "model": "endoverhaul:block/duskcap_small_lit",
+        "weight": 2,
+        "y": 270
+      },
+      {
+        "model": "endoverhaul:block/duskcap_large_lit",
+        "weight": 1,
+        "y": 270
+      }
+    ]
   }
 }

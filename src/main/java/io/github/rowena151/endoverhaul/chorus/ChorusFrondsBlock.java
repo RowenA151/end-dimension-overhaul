@@ -1,5 +1,7 @@
 package io.github.rowena151.endoverhaul.chorus;
 
+import io.github.rowena151.endoverhaul.config.GrowthConfig;
+import io.github.rowena151.endoverhaul.registry.ModGrowth;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -60,5 +62,24 @@ public class ChorusFrondsBlock extends LeavesBlock {
     protected BlockState updateShape(BlockState s, Direction d, BlockState other, LevelAccessor level, BlockPos pos, BlockPos otherPos) {
         if (s.getValue(WATERLOGGED)) level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         return s;
+    }
+
+    /** Blossom falls from the crowns, thickest off fronds in bloom; a withered crown sheds all over. */
+    @Override
+    public void animateTick(BlockState s, net.minecraft.world.level.Level level, BlockPos pos, RandomSource r) {
+        super.animateTick(s, level, pos, r);
+        ChorusType type = s.getValue(TYPE);
+        double chance = type == ChorusType.UNSTABLE ? GrowthConfig.petalWithered() : s.getValue(BLOOM) ? GrowthConfig.petalBloom() : GrowthConfig.petalPlain();
+        if (r.nextDouble() >= chance || !level.getBlockState(pos.below()).isAir()) return;
+        level.addParticle(ModGrowth.petal(petal(type)), pos.getX() + r.nextDouble(), pos.getY() - 0.05, pos.getZ() + r.nextDouble(), 0, 0, 0);
+    }
+
+    /** The colour of a crown's petals, from its fronds' texture. */
+    private static int petal(ChorusType type) {
+        return switch (type) {
+            case PLAIN -> 0xE2B4EC;
+            case UNSTABLE -> 0xE0449A;
+            default -> 0xC4D2EE;
+        };
     }
 }
