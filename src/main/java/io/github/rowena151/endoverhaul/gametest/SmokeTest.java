@@ -2321,6 +2321,17 @@ public final class SmokeTest {
             require(!stones.isEmpty(), "the well at " + site.x() + ", " + site.z() + " has links but no stones");
             stones.sort((a, b) -> Double.compare(b.r(), a.r()));
             int islet = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.wellIsletY();
+            // The road: over the biggest stones at least one span of the First's paving is left.
+            int paved = 0;
+            for (int k = 0; k < Math.min(6, stones.size()) && paved == 0; k++) {
+                int x = (int) Math.floor(stones.get(k).x()), z = (int) Math.floor(stones.get(k).z());
+                end.getChunk(x >> 4, z >> 4);
+                for (BlockPos p : BlockPos.betweenClosed(x - 1, islet - 12, z - 1, x + 1, islet + 12, z + 1)) {
+                    var st = end.getBlockState(p);
+                    if (st.is(net.minecraft.world.level.block.Blocks.END_STONE_BRICKS) || st.is(io.github.rowena151.endoverhaul.registry.ModEndStone.CRACKED_END_STONE_BRICKS.get())) paved++;
+                }
+            }
+            require(paved > 0 || io.github.rowena151.endoverhaul.config.MarginConfig.causewayRoadShare() < 0.5, "no paving on the biggest stones of the well's causeways");
             String seen = "";
             for (int k = 0; k < Math.min(4, stones.size()); k++) {
                 var s = stones.get(k);

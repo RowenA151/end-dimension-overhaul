@@ -106,6 +106,10 @@ public final class LithManager {
             if (lane.wanders() && !aloft(p)) continue; // out of sight under the veil
             if (!lane.alive()) {
                 if (now < lane.regrowAt) continue;
+                if (lane.grown && (lane.mooringA == 0 || lane.mooringB == 0)) {
+                    lanes.removeLane(lane.id);
+                    continue;
+                }
                 lane.regrowAt = 0;
                 lane.bornAt = now; // grows back small
                 lane.health = (float) EndOverhaulConfig.lithHealth();

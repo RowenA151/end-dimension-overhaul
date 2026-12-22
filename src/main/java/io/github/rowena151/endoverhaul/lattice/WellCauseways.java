@@ -64,9 +64,10 @@ public final class WellCauseways {
 
     /**
      * One stone: its centre and radius in End blocks, its long axis (unit {@code ca, sa}) and the square root of its
-     * stretch (the long semi-axis is {@code r * k}, the short {@code r / k}), and the peak of its island value.
+     * stretch (the long semi-axis is {@code r * k}, the short {@code r / k}), the peak of its island value, and whether it is only
+     * a pebble beside a stone of the chain.
      */
-    public record Stone(double x, double z, double r, double ca, double sa, double k, float peak) {
+    public record Stone(double x, double z, double r, double ca, double sa, double k, float peak, boolean pebble) {
         /** Farthest its ragged edge reaches from its centre. */
         public double reach() {
             return r * k * EDGE_MAX;
@@ -201,14 +202,14 @@ public final class WellCauseways {
             double ang = Math.atan2(uz, ux) + (unit(lk, k, 6) - 0.5) * Math.toRadians(100);
             double kk = Math.sqrt(1 + (p.stretch() - 1) * unit(lk, k, 7));
             float peak = (float) (p.peakMin() + (80 - p.peakMin()) * unit(lk, k, 8));
-            Stone st = fit(new Stone(x, z, r, Math.cos(ang), Math.sin(ang), kk, peak), a, b);
+            Stone st = fit(new Stone(x, z, r, Math.cos(ang), Math.sin(ang), kk, peak, false), a, b);
             if (st == null || !filter.allowed(st.x(), st.z(), st.r() * st.k())) continue;
             out.add(st);
             // a pebble beside it, off to one side and a little behind or ahead
             if (unit(lk, k, 9) < p.pebbleChance()) {
                 double pr = st.r() * (0.3 + 0.25 * unit(lk, k, 10));
                 double pa = unit(lk, k, 11) * Math.PI * 2, pd = st.r() * kk + pr * 0.6;
-                Stone pb = fit(new Stone(st.x() + Math.cos(pa) * pd, st.z() + Math.sin(pa) * pd, pr, 1, 0, 1, Math.max(st.peak() - 15, 30)), a, b);
+                Stone pb = fit(new Stone(st.x() + Math.cos(pa) * pd, st.z() + Math.sin(pa) * pd, pr, 1, 0, 1, Math.max(st.peak() - 15, 30), true), a, b);
                 if (pb != null && pb.r() >= pr * 0.99 && filter.allowed(pb.x(), pb.z(), pb.r())) out.add(pb);
             }
         }
@@ -227,7 +228,7 @@ public final class WellCauseways {
         double room = Math.min(Math.hypot(s.x() - a[0], s.z() - a[1]), Math.hypot(s.x() - b[0], s.z() - b[1])) - p.courtGap();
         double r = Math.min(s.r(), room / (EDGE_MAX * s.k()));
         if (r < Math.min(s.r(), p.radiusMin() * 0.5)) return null;
-        return r == s.r() ? s : new Stone(s.x(), s.z(), r, s.ca(), s.sa(), s.k(), s.peak());
+        return r == s.r() ? s : new Stone(s.x(), s.z(), r, s.ca(), s.sa(), s.k(), s.peak(), s.pebble());
     }
 
     /**
@@ -260,24 +261,35 @@ public final class WellCauseways {
     }
 
     /**
-     * The causeway stones that carry a waymark (Dec 21) whose centre lies in the box [x0, x1] x [z0, z1] (End blocks):
-     * every {@code every}-th stone of each link, counted from its first end. Each link is taken once. Pure.
+     * One piece of the First's road over a causeway: the stone it crosses, the way the road runs there (unit
+     * {@code ux, uz}, from the stone before toward the one after), its number along the link and whether a milestone stands by it.
+     * {@code back} and {@code ahead} are the blocks to the stone (or well) before and after it: a span keeps to its own half of each.
      */
-    public List<Stone> waymarks(int x0, int z0, int x1, int z1, int every) {
-        List<Stone> out = new ArrayList<>();
-        if (every <= 0) return out;
+    public record Span(Stone stone, double ux, double uz, int k, boolean milestone, double back, double ahead) {}
+
+    /**
+     * The spans of road whose stone's centre lies in the box [x0, x1] x [z0, z1] (End blocks): one for each stone of a
+     * link but its pebbles, every {@code every}-th (0: none) with a milestone. Each link is taken once. Pure.
+     */
+    public List<Span> spans(int x0, int z0, int x1, int z1, int every) {
+        List<Span> out = new ArrayList<>();
         int ri = Math.floorDiv((x0 + x1) / 2, region), rj = Math.floorDiv((z0 + z1) / 2, region);
-        java.util.Set<Link> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         java.util.Set<String> ends = new java.util.HashSet<>();
         for (int i = ri - columnReach; i <= ri + columnReach; i++)
             for (int j = rj - columnReach; j <= rj + columnReach; j++)
                 for (Link l : links(i, j)) {
-                    if (!seen.add(l) || !ends.add(l.ax() + "," + l.az() + "," + l.bx() + "," + l.bz())) continue;
+                    if (!ends.add(l.ax() + "," + l.az() + "," + l.bx() + "," + l.bz())) continue;
                     if (l.maxX() < x0 || l.minX() > x1 || l.maxZ() < z0 || l.minZ() > z1) continue;
-                    Stone[] st = l.stones();
-                    for (int k = every - 1; k < st.length; k += every) {
-                        Stone s = st[k];
-                        if (s.x() >= x0 && s.x() < x1 + 1 && s.z() >= z0 && s.z() < z1 + 1) out.add(s);
+                    List<Stone> st = new ArrayList<>();
+                    for (Stone s : l.stones()) if (!s.pebble()) st.add(s);
+                    for (int k = 0; k < st.size(); k++) {
+                        Stone s = st.get(k);
+                        if (s.x() < x0 || s.x() >= x1 + 1 || s.z() < z0 || s.z() >= z1 + 1) continue;
+                        double fx = k == 0 ? l.ax() : st.get(k - 1).x(), fz = k == 0 ? l.az() : st.get(k - 1).z();
+                        double tx = k == st.size() - 1 ? l.bx() : st.get(k + 1).x(), tz = k == st.size() - 1 ? l.bz() : st.get(k + 1).z();
+                        double len = Math.max(1e-6, Math.hypot(tx - fx, tz - fz));
+                        out.add(new Span(s, (tx - fx) / len, (tz - fz) / len, k, every > 0 && k % every == every - 1,
+                                Math.hypot(s.x() - fx, s.z() - fz), Math.hypot(tx - s.x(), tz - s.z())));
                     }
                 }
         return out;

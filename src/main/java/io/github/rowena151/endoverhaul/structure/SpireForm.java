@@ -224,13 +224,13 @@ final class SpireForm {
                 double d = Math.hypot(x, z), a = Math.toDegrees(Math.atan2(z, x));
                 if (d <= r || d > r + 2.5 || !galleryArc(a)) continue;
                 boolean outer = d > r + 1.5;
-                b.put(slateBrickSlab(false), x, 10, z);
+                b.put(esbSlab(false), x, 10, z);
                 if (outer) {
-                    b.put(polishedSlateStairs(inward(x, z), true), x, 9, z);
+                    b.put(esbStairs(inward(x, z), true), x, 9, z);
                     if (!(Math.abs(x) <= 1 && z > 0)) b.put(slateWall(), x, 11, z);
                 } else {
-                    b.put(slateBricks(), x, 9, z);
-                    b.put(polishedSlateStairs(inward(x, z), true), x, 8, z);
+                    b.put(esb(), x, 9, z);
+                    b.put(esbStairs(inward(x, z), true), x, 8, z);
                 }
             }
         // lamp posts at the gallery's ends
@@ -403,7 +403,7 @@ final class SpireForm {
     // --- the back (toward the perch): as worked as the front (weak spots 2026-12-18: "the back is plain")
 
     /**
-     * The perch-side facade: two stepped buttresses under the gallery flanking the bridge, slits cut through the lower
+     * The perch-side facade: two stepped buttresses of pale brick on the slate root under the gallery flanking the bridge, slits cut through the lower
      * wall either side, the upper tower banded in Void Slate across its back with a row of slits over the mural, a
      * broken balcony on corbels hanging off it (its fallen pieces on the gallery below), and a corbelled bartizan with a
      * slate cone breaking the upper tower's outline. Never on the bridge's lane or toward the pod.
@@ -419,14 +419,14 @@ final class SpireForm {
                     for (double side : new double[] {-5, 5}) {
                         int[] p = ray(a + side * 6.0 / Math.max(5, r), r, 0, 0);
                         if (Math.hypot(p[0], p[1]) <= CAVITY + 0.6) continue;
-                        b.put(b.rib(p[0], y, p[1]).is(net.minecraft.world.level.block.Blocks.OBSIDIAN) ? slateBricks() : b.rib(p[0], y, p[1]), p[0], y, p[1]);
+                        b.put(y <= 2 ? slateBricks() : y == 5 ? carvedBricks() : b.at(p[0], y, p[1], 63) < .15 ? crackedBricks() : esb(), p[0], y, p[1]);
                     }
                 // the step's cap where the buttress draws in above
                 if (y == 3 || y == 5) {
                     double capR = lowerR(y) + (y == 3 ? 2.7 : 1.7);
                     for (double side : new double[] {-5, 5}) {
                         int[] p = ray(a + side * 6.0 / Math.max(5, capR), capR, 0, 0);
-                        b.put(slateBrickStairs(inward(p[0], p[1]), false), p[0], y + 1, p[1]);
+                        b.put(esbStairs(inward(p[0], p[1]), false), p[0], y + 1, p[1]);
                     }
                 }
             }

@@ -9,9 +9,9 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class MobUsesConfig {
     private MobUsesConfig() {}
 
-    private static ModConfigSpec.IntValue ORE_RANGE, ORE_DEPTH, ORE_WALK, ORE_POINT, ORE_STANCE, DON_TICKS, WEB_TICKS, KEPT_PATCH;
+    private static ModConfigSpec.IntValue TUNED_WATCH, TUNED_GLOW, TUNED_REST, TUNED_HOME, SHADOW_GUARD, LITH_BRUSH, LITH_BREATH, ORE_RANGE, ORE_DEPTH, ORE_WALK, ORE_POINT, ORE_STANCE, DON_TICKS, WEB_TICKS, KEPT_PATCH;
     private static ModConfigSpec.DoubleValue MOTH_CROP, FROG_XP, WISP_BUCKET, LED_SPEED;
-    private static ModConfigSpec.BooleanValue KEEP_LED, FROG_PESTS, FISHER, DON, ANYWHERE_FORAGE, LEAD_FISH;
+    private static ModConfigSpec.BooleanValue KEEP_LED, SHADOW_BOTTLE, LITH_GROWN, FROG_PESTS, FISHER, DON, ANYWHERE_FORAGE, LEAD_FISH;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("What creatures do for a player who takes them along: ore-finding Shardmoles, moths in a crop field, fish in a bucket.").push("mobUses");
@@ -36,6 +36,15 @@ public final class MobUsesConfig {
         LEAD_FISH = b.comment("Whether a skyfish takes a lead; let go, it makes its patch of air there.").define("skyfishTakeLeads", true);
         LED_SPEED = b.comment("Most blocks a tick a led skyfish flies to keep up.").defineInRange("skyfishLedSpeed", 0.9, 0.05, 3.0);
         KEPT_PATCH = b.comment("Radius in blocks of the patch of air a skyfish keeps to where you let it go.").defineInRange("skyfishKeptPatch", 12, 3, 64);
+        TUNED_WATCH = b.comment("Blocks within which a tuned Chime Crawler (one given an Amethyst Shard while it is hushed) rings when it sees a monster (0: none can be tuned).").defineInRange("tunedChimeWatch", 16, 0, 48);
+        TUNED_GLOW = b.comment("Ticks the monsters it sees glow when it rings.").defineInRange("tunedChimeGlowTicks", 80, 0, 1200);
+        TUNED_REST = b.comment("Ticks between two rings.").defineInRange("tunedChimeRest", 200, 20, 12000);
+        TUNED_HOME = b.comment("Blocks round the place it was tuned, let off a lead or last called to that it keeps to.").defineInRange("tunedChimeHome", 10, 2, 64);
+        SHADOW_BOTTLE = b.comment("Whether a Wyrm Shadow that swoops at somebody holding a Glass Bottle goes into it, as a Potion of Invisibility.").define("shadowBottling", true);
+        SHADOW_GUARD = b.comment("Blocks within which the shadow of a tended Wyrm goes for a monster that hunts a player (0: tended Wyrms' shadows are like any other).").defineInRange("tendedShadowGuard", 24, 0, 64);
+        LITH_GROWN = b.comment("Whether Dragon's Breath poured on a Lith Mooring grows a Lith between it and the nearest free Mooring, in any dimension.").define("mooringsGrowLiths", true);
+        LITH_BREATH = b.comment("Ticks of growing a bottle of Dragon's Breath saves a small Lith (it takes 24000).").defineInRange("lithBreathGrowth", 6000, 0, 24000);
+        LITH_BRUSH = b.comment("Ticks before a Lith has something to brush off again (0: never anything).").defineInRange("lithBrushTicks", 24000, 0, 1728000);
         b.pop();
     }
 
@@ -64,5 +73,14 @@ public final class MobUsesConfig {
     public static boolean leadFish() { return get(LEAD_FISH, true); }
     public static double ledSpeed() { return get(LED_SPEED, 0.9); }
     public static int keptPatch() { return get(KEPT_PATCH, 12); }
+    public static int tunedWatch() { return get(TUNED_WATCH, 16); }
+    public static int tunedGlowTicks() { return get(TUNED_GLOW, 80); }
+    public static int tunedRest() { return get(TUNED_REST, 200); }
+    public static int tunedHome() { return get(TUNED_HOME, 10); }
+    public static boolean shadowBottling() { return get(SHADOW_BOTTLE, true); }
+    public static int shadowGuard() { return get(SHADOW_GUARD, 24); }
+    public static boolean mooringsGrowLiths() { return get(LITH_GROWN, true); }
+    public static int lithBreathGrowth() { return get(LITH_BREATH, 6000); }
+    public static int lithBrushTicks() { return get(LITH_BRUSH, 24000); }
     public static int donTicks() { return get(DON_TICKS, 34); }
 }
