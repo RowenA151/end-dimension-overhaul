@@ -358,7 +358,7 @@ public final class UnderConfig {
     public static final CaveSites.Kind LANTERN = new CaveSites.Kind("endoverhaul:lantern_hollow", 0x3B9E5D17C40A6F21L, 256, 16, 20, 0.85, 20, 26, 18, 25,
             1.5, 0.45, 6.0, 4);
     static final Map<EndZones.Zone, Double> LANTERN_CHANCE = Map.of(EndZones.Zone.GROVE, 0.85, EndZones.Zone.MUSHROOM, 0.85);
-    private static ModConfigSpec.IntValue L_ROOST_DROP, L_ROOSTS_MIN, L_ROOSTS_MAX, L_CAPACITY, L_BASE_LIGHT, L_LIGHT_PER_MOTH, L_SHEAR_DUST, L_CALM_LIGHT, L_CALM_REACH,
+    private static ModConfigSpec.IntValue L_SCATTER, L_ROOST_DROP, L_ROOSTS_MIN, L_ROOSTS_MAX, L_CAPACITY, L_BASE_LIGHT, L_LIGHT_PER_MOTH, L_SHEAR_DUST, L_CALM_LIGHT, L_CALM_REACH,
             L_HATCH_TICKS, L_HATCH_FLOWER, L_MOTH_CAP, L_MOTH_CAP_RANGE, L_ROOST_SEARCH, L_ROOST_TICK, L_GARDEN_MIN, L_GARDEN_MAX, L_PLANTS_MIN, L_PLANTS_MAX,
             L_GARDEN_PATCHES_MIN, L_GARDEN_PATCHES_MAX, L_PLANT_SPACING, L_ROOST_SPACING, L_ROOST_PULL,
             L_MOUTH_RANGE, L_MOUTH_PLANTS, L_CRAWLERS_QUIET, L_VINE_MAX, L_OUT_ALIVE, L_OUT_QUIET, L_STAY, L_COMPANY_RANGE, L_RESTOCK, L_STALL, L_SACS_QUIET, L_SACS_ALIVE, L_SAC_HEIGHT;
@@ -422,6 +422,7 @@ public final class UnderConfig {
         L_OUT_ALIVE = b.comment("Moths kept fluttering in a hollow with life, day and night, while a player is near (its roosts let them out one at a time).").defineInRange("mothsOutAlive", 18, 0, 64);
         L_OUT_QUIET = b.comment("The same in a quiet hollow.").defineInRange("mothsOutQuiet", 5, 0, 64);
         L_STAY = b.comment("Least ticks such a moth stays out before it goes home by day (at most twice this).").defineInRange("mothStayTicks", 2400, 20, 72000);
+        L_SCATTER = b.comment("Ticks moths scattered from a roost by shears or fire stay out before they look for a way home.").defineInRange("roostScatterTicks", 600, 0, 72000);
         L_COMPANY_RANGE = b.comment("Blocks from a roost a player must be for it to let a moth out to flutter.").defineInRange("mothCompanyRange", 64, 1, 256);
         L_RESTOCK = b.comment("Average ticks a hollow's roost takes by day to make up for one lost moth: up to its full count where there is life now, one moth in quietRoostShare of the roosts where there is not.")
                 .defineInRange("roostRestockTicks", 600, 20, 1000000);
@@ -475,6 +476,7 @@ public final class UnderConfig {
     public static int mothsOutAlive() { return get(L_OUT_ALIVE, 18); }
     public static int mothsOutQuiet() { return get(L_OUT_QUIET, 5); }
     public static int mothStayTicks() { return get(L_STAY, 2400); }
+    public static int roostScatterTicks() { return get(L_SCATTER, 600); }
     public static int roostCompanyRange() { return get(L_COMPANY_RANGE, 64); }
     public static int roostRestockTicks() { return get(L_RESTOCK, 600); }
     public static int lanternQuietCrawlers() { return get(L_CRAWLERS_QUIET, 2); }

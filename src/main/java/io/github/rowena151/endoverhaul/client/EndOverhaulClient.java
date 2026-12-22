@@ -227,6 +227,10 @@ public final class EndOverhaulClient {
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> DrawnAir.spark(level, x, y, z, vx, vy, vz, sprites));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(),
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> new VoidSpark(level, x, y, z, vx, vy, vz, sprites));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.TEAR_SPRAY.get(),
+                sprites -> (o, level, x, y, z, vx, vy, vz) -> new TearSpray(level, x, y, z, vx, vy, vz, sprites));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.WELL_LIGHT.get(),
+                sprites -> (o, level, x, y, z, vx, vy, vz) -> new WellLight(level, x, y, z, sprites));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.BILLOW.get(),
                 sprites -> {
                     Billow.shapes = sprites;
@@ -304,12 +308,15 @@ public final class EndOverhaulClient {
         WaterSheen.register(); // after VoidSurface: the water hangs over it
         DeepVeil.register(); // plan Dec 21: the veil over the deep layer
         Starveil.register(); // docs/22: the Starveil over the sky layer
+        EndLight.register(); // Dec 22: the light on the land
+        CreatureAir.register(); // Dec 22: grit, wakes and wing dust
         AbyssSky.register(); // polish Dec 21: the End's abyss-cyan sky and fog
         BreathSky.register();
         Starveil.registerOver(); // from over the veil the storm lies under it: the sheet goes on top
         SkyStorms.register(); // docs/22: the storm banks that drift through the sky layer, over the veil
         ThermalView.register(); // docs/22: the Breath Thermals
         MigrationView.register(); // docs/22: the migration routes' currents
+        DrifterTrail.register(); // a gliding Void Drifter's trails
         DomeEdge.register();
         io.github.rowena151.endoverhaul.compat.SpyglassImprovementsCompat.register();
         e.enqueueWork(() -> {
