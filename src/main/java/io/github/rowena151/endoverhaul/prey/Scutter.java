@@ -80,6 +80,15 @@ public class Scutter extends Animal implements io.github.rowena151.endoverhaul.a
     /** Ground it digs in: End Stone ground, and the moss it finds a different haul in. */
     public static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> DIGS_IN =
             net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, io.github.rowena151.endoverhaul.EndOverhaul.id("scutter_digs_in"));
+    /** Ground away from the End, and what it finds there (Rowen 2026-12-22: worth taking somewhere else). The first that fits counts. */
+    private record Away(net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> ground, net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> finds) {
+        static Away of(String what) {
+            return new Away(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, io.github.rowena151.endoverhaul.EndOverhaul.id("scutter_" + what)),
+                    net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id("gameplay/scutter_forage_" + what)));
+        }
+    }
+
+    private static final java.util.List<Away> AWAY = java.util.List.of(Away.of("nether"), Away.of("sand"), Away.of("soil"));
     public static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> MOSS =
             net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, io.github.rowena151.endoverhaul.EndOverhaul.id("scutter_moss"));
 
@@ -251,6 +260,15 @@ public class Scutter extends Animal implements io.github.rowena151.endoverhaul.a
         // digCooldown is kept: a new fruit must not skip the wait between finds (refeeding would otherwise double the rate)
     }
 
+    /** What it finds in {@code ground}: the End's own, or that of another place; null if it doesn't dig there. */
+    @Nullable
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> finds(BlockState ground) {
+        if (ground.is(DIGS_IN)) return ground.is(MOSS) ? FORAGE_MOSS_LOOT
+                : ground.is(io.github.rowena151.endoverhaul.registry.ModLith.WORN_END_STONE.get()) ? FORAGE_WORN_LOOT : FORAGE_LOOT;
+        if (io.github.rowena151.endoverhaul.config.MobUsesConfig.foragesAnywhere()) for (Away a : AWAY) if (ground.is(a.ground)) return a.finds;
+        return null;
+    }
+
     /**
      * Digs up one find from the ground under it, if that ground is one it digs in; {@code fed} spends one of its meal.
      * Returns what it dropped (empty if the ground was wrong). Public for tests.
@@ -258,20 +276,21 @@ public class Scutter extends Animal implements io.github.rowena151.endoverhaul.a
     public java.util.List<ItemStack> dig(ServerLevel level, boolean fed) {
         BlockPos under = blockPosition().below();
         BlockState ground = level.getBlockState(under);
-        if (ground.isAir() || !ground.is(DIGS_IN)) {
+        var finds = finds(ground);
+        if (finds == null) {
             // on a carpet or a thin layer it stands in the block above the ground
             under = blockPosition();
             ground = level.getBlockState(under);
-            if (!ground.is(DIGS_IN)) return java.util.List.of();
+            finds = finds(ground);
+            if (finds == null) return java.util.List.of();
         }
-        var table = level.getServer().reloadableRegistries().getLootTable(ground.is(MOSS) ? FORAGE_MOSS_LOOT
-                : ground.is(io.github.rowena151.endoverhaul.registry.ModLith.WORN_END_STONE.get()) ? FORAGE_WORN_LOOT : FORAGE_LOOT);
+        var table = level.getServer().reloadableRegistries().getLootTable(finds);
         var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
                 .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, position())
                 .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, this)
                 .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.GIFT);
         // The Fragment is a config chance, not a loot table weight (smallLife.scutterFragmentChance).
-        java.util.List<ItemStack> found = level.random.nextDouble() < io.github.rowena151.endoverhaul.config.SmallLifeConfig.scutterFragmentChance()
+        java.util.List<ItemStack> found = ground.is(DIGS_IN) && level.random.nextDouble() < io.github.rowena151.endoverhaul.config.SmallLifeConfig.scutterFragmentChance()
                 ? java.util.List.of(new ItemStack(io.github.rowena151.endoverhaul.registry.ModFirst.ARCHITECTURAL_FRAGMENT.get()))
                 : table.getRandomItems(params);
         double yaw = Math.toRadians(getYRot());
