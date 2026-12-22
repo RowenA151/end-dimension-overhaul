@@ -83,6 +83,8 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   bigger, longer or louder. Colours still say what it is: cyan is breath, gold is a chain.
   This holds inside dungeons too: a creature's blow gets no floor mark. A trap that is part of the room (a blink well, a beam's vent)
   may keep a glow of its own on the block that makes it.
+- **Creatures of different kinds deal with each other** (Rowen 2026-12-22): a row a pair in `alive/Encounters`. The less
+  likely two are to meet, the more unusual what they do.
 - Ambient End life is computed from the world, appears when observed and is never saved. Only what players
   deliberately keep (leashed, tamed, the First) persists.
 - The First are neutral to players. All roles are still called "the First"; roles show in looks and builds.

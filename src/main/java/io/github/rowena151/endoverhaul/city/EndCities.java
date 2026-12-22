@@ -127,6 +127,13 @@ public final class EndCities {
         return c.distance(lx, lz) <= c.domainRadius() * EndOverhaulConfig.cityDomainEdge() ? c.cell().key() : NO_DOMAIN;
     }
 
+    /** The registry key of the domain nearest End (x, z), however far: for a city already known to belong to one. Pure lattice maths. */
+    public static long nearestKey(long seed, double x, double z) {
+        ClusterLattice l = EndLattice.forSeed(seed);
+        int e = l.settings().endScale();
+        return l.nearestCluster(x / e, z / e).cell().key();
+    }
+
     public static CityState stateAt(WorldGenLevel level, BlockPos pos) {
         return stateAt(level.getSeed(), pos.getX(), pos.getZ(), level.getLevelData().getGameTime());
     }
