@@ -395,6 +395,8 @@ public class MobUsesGameTests {
         var ray = h.spawn(ModWaterKin.TIDERAY.get(), new Vec3(2.5, 2, 2.5));
         ray.setNoAi(true);
         var dolphin = h.spawn(EntityType.DOLPHIN, new Vec3(1.5, 2, 1.5));
+        // swimming about or looking round in so small a pool can keep it busy the whole test: they rank the same as a meeting
+        dolphin.goalSelector.removeAllGoals(g -> g instanceof net.minecraft.world.entity.ai.goal.RandomStrollGoal || g instanceof net.minecraft.world.entity.ai.goal.RandomLookAroundGoal);
         h.onEachTick(() -> {
             if (!Encounters.at(dolphin, "race")) Encounters.ask(dolphin, "race", ray);
         });
@@ -403,6 +405,31 @@ public class MobUsesGameTests {
             dolphin.discard();
             ray.discard();
         });
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses_call", timeoutTicks = 500)
+    public static void aTunedChimeCrawlerComesAllTheWayToRungAmethyst(GameTestHelper h) {
+        // a deck high over the other tests, longer than it strays from its place
+        for (int x = 0; x < 24; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 24, z), Blocks.STONE);
+        for (int x = 0; x <= 24; x += 8) force(h, x, true); // only the test's own chunk ticks by itself
+        BlockPos amethyst = new BlockPos(22, 25, 2);
+        h.setBlock(amethyst, Blocks.AMETHYST_BLOCK);
+        ChimeCrawler c = wild(h, ModUnder.CHIME_CRAWLER.get(), new Vec3(1.5, 25, 2.5));
+        c.tune();
+        io.github.rowena151.endoverhaul.under.AmethystHush.ring(h.getLevel(), h.absolutePos(amethyst));
+        h.succeedWhen(() -> {
+            h.assertTrue(c.distanceToSqr(h.absolutePos(amethyst).getCenter()) < 3 * 3, "it stopped short of the amethyst, at " + h.relativeVec(c.position()));
+            c.discard();
+            for (int x = 0; x < 24; x++) for (int z = 0; z < 5; z++) for (int y = 24; y < 26; y++) h.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+            for (int x = 0; x <= 24; x += 8) force(h, x, false);
+        });
+    }
+
+    private static void force(GameTestHelper h, int x, boolean on) {
+        for (int z = 0; z < 5; z += 4) {
+            var c = new net.minecraft.world.level.ChunkPos(h.absolutePos(new BlockPos(x, 0, z)));
+            h.getLevel().setChunkForced(c.x, c.z, on);
+        }
     }
 
     @GameTest(template = "empty5", batch = "mobuses_chime")
@@ -427,6 +454,11 @@ public class MobUsesGameTests {
         zombie.setPersistenceRequired();
         h.assertTrue(c.watch(h.getLevel()) == 0, "it rings at a kept Zombie");
         zombie.discard();
+        BlockPos far = c.blockPosition().above(20); // much farther than a wild one is hushed
+        h.getLevel().setBlockAndUpdate(far, Blocks.AMETHYST_BLOCK.defaultBlockState());
+        int hushed = io.github.rowena151.endoverhaul.under.AmethystHush.ring(h.getLevel(), far);
+        h.getLevel().setBlockAndUpdate(far, Blocks.AIR.defaultBlockState());
+        h.assertTrue(hushed == 0 && far.equals(c.getRestrictCenter()), "it didn't hear amethyst rung 20 blocks off");
         var tag = new net.minecraft.nbt.CompoundTag();
         c.saveWithoutId(tag);
         ChimeCrawler back = ModUnder.CHIME_CRAWLER.get().create(h.getLevel());

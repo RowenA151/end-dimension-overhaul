@@ -474,16 +474,17 @@ final class PlayUses {
             PlayTour.walk(Minecraft.getInstance(), me(), me().getYRot());
             return false;
         });
-        step("ring amethyst for it", 80, () -> {
+        step("ring amethyst for it", 300, () -> {
             var world = Minecraft.getInstance().level;
             hold(2);
-            if (bell[0] == null) bell[0] = beside();
+            if (bell[0] == null && since % 40 < 30) bell[0] = beside();
             if (bell[0] == null) {
                 PlayTour.walk(Minecraft.getInstance(), me(), me().getYRot());
                 return false;
             }
             if (!world.getBlockState(bell[0]).is(Blocks.AMETHYST_BLOCK)) {
                 click(bell[0].below());
+                if (since % 40 == 39) bell[0] = null; // it doesn't go there: another spot, a step on
                 return false;
             }
             hold(6);
