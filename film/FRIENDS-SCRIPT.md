@@ -259,7 +259,7 @@ HOB: Bett'll come.
 Wren throws him a blanket. He doesn't lie down. He sits facing the way he came.
 Title: TWO HUNDRED AND SEVEN
 
-## 5 What We Owe (draft, not recorded)
+## 5 What We Owe
 About 2:10. They need a second Eye, and somebody has to tell his mam.
 
 ### 5a The forge door. Night
@@ -303,3 +303,50 @@ Four of them in iron at the gate, and it doesn't fit any of them. The fourth isn
 BETT: Who's minding the forge?
 Mam walks. The Eye pulls Corrie after her, then stops, and turns, and pulls the other way: back at the forge, at the scarf on its hook.
 Title: WHAT WE OWE
+
+## 6 The Keeper
+About 2:20. They go in on purpose this time.
+
+### 6a The last room
+The bits of the old Eye are still on the step. Corrie holds the new one over the empty socket and doesn't let go of it. Mam has never seen any of this. She walks once round the frame with her hammer down.
+
+MAM: And you went in that.
+TUCK: It's only cold for a second.
+BETT: Put it in.
+CORRIE: What if he's--
+BETT: Corrie. Put it in.
+It lights. Mam goes first, before anybody has said go.
+
+### 6b The other side
+The court, the arch, the marks where a hammer missed. The one with the legs unfolds off the wall behind Mam.
+
+TUCK: Behind you!
+She turns round and hits it. Once. It folds up. She looks at the hammer, then at what it did.
+MAM: Hob!
+No answer. One of the First is standing at the far gate with a light. Bett gets her crook up. It bends down, a long way, and looks at the scarf in Mam's belt.
+*The yellow cloth is two now.*
+BETT: What's it want?
+It walks. It stops. It waits.
+
+### 6c The hall
+A round hall, chains up into the dark, and the Keeper on the end of them. The way out is on its other side.
+
+CORRIE: It's asleep. Is it asleep?
+Tuck's helmet falls off. It rolls a very long way.
+BETT: Tuck!
+The Keeper gets up. They scatter. It's nothing like the thing with legs: Mam hits it and it doesn't notice. A chain sweeps Bett off her feet. The gate at the far end goes up from the other side and somebody comes through it running, with no armour on at all, and hits it in the back of the knee.
+BETT: Hob?
+HOB: Move!
+Wren goes past both of them, up the chain.
+
+### 6d After
+Dust. The Keeper is on its knees and then it isn't anything. Bett has Hob by the front of his shirt and is shaking him.
+
+BETT: You said you were coming! You said go!
+HOB: You took ages.
+She hits him, and then doesn't let go of him.
+Mam gets there last. She looks him over, all of him, the arm. She takes the pack off her back and his coat out of it.
+MAM: Put that on.
+Over her shoulder he looks at somebody standing well back by the gate. Mam turns round. Wren has one hand on the wall. Nobody moves.
+Mam takes the scarf out of her belt and holds it out.
+Title: THE KEEPER

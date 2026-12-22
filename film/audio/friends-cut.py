@@ -53,6 +53,12 @@ TAKES = {
  'c9': [('corrie', 'c19_door', 'So, there was a sort of door, and--', .25, 2.98), ('corrie', 'c19_other', "He's on the other side of it.", 3.55, 5.32), ('corrie', 'c20_left', "That's what's left.", 6.26, 7.6), ('corrie', 'c21_help', 'Can I help?', 8.48, 9.52)],
  'b10': [('bett', 'b19_kill', "She'll kill us.", .1, 1.5), ('bett', 'b20_it', 'Is that it?', 2.84, 3.85), ('bett', 'b20_box', 'Hold the box.', 5.1, 6.1), ('bett', 'b21_stop', "You're stopping here.", 6.88, 8.2), ('bett', 'b21_and', 'Yeah, and--', 9.27, 10.2), ('bett', 'b22_mind', "Who's minding the forge?", 11.13, 12.56)],
  't8': [('tuck', 't19_do', 'You do it.', .1, 1.15), ('tuck', 't20_no', 'No! Not her!', 2.4, 4.35), ('tuck', 't21_said', 'You said that last time.', 5.33, 6.88)],
+ # trailer 6, The Keeper
+ 'm8': [('mother', 'm23_that', 'And you went in that.', 0, 1.72), ('mother', 'm24_hob', 'Hob!', 2.6, 3.24), ('mother', 'm26_put', 'Put that on.', 4.44, 5.36)],
+ 'b11': [('bett', 'b23_put', 'Put it in.', .1, 1.08), ('bett', 'b23_put2', 'Corrie. Put it in.', 2.2, 4.12), ('bett', 'b24_want', "What's it want?", 5.02, 6.06), ('bett', 'b25_tuck', 'Tuck!', 6.63, 7.32), ('bett', 'b25_hob', 'Hob?', 8.14, 8.82), ('bett', 'b26_said', 'You said you were coming! You said go!', 9.37, 12.5)],
+ 'c10': [('corrie', 'c23_if', "What if he's--", .1, 1.3), ('corrie', 'c25_asleep', "It's asleep. Is it asleep?", 2.13, 4.72)],
+ 't9': [('tuck', 't23_cold', "It's only cold for a second.", 0, 1.76), ('tuck', 't24_behind', 'Behind you!', 4.3, 5.25)],
+ 'h11': [('hob', 'h25_move', 'Move!', .15, 1.06), ('hob', 'h26_ages', 'You took ages.', 2.54, 4.24)],
 }
 os.makedirs(D, exist_ok=True); P = D + 'lines.json'; L = json.load(open(P)) if os.path.exists(P) else {}
 for take, lines in TAKES.items():
