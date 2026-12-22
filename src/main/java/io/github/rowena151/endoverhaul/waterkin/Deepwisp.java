@@ -99,9 +99,9 @@ public class Deepwisp extends WaterKin {
         return position().add(0, getBbHeight() * 0.2, 0);
     }
 
-    /** Whether it throws {@code e}: something living over its bell, in the water, that isn't sneaking. */
+    /** Whether it throws {@code e}: something living over its bell, in the water, that isn't sneaking (nor a Bellfish coming to hide). */
     private boolean throwsUp(Entity e) {
-        return e instanceof LivingEntity && !(e instanceof Deepwisp) && e.isAlive() && e.isInWater() && !e.isSpectator() && !e.isShiftKeyDown() && !e.isPassenger()
+        return e instanceof LivingEntity && !(e instanceof Deepwisp || e instanceof Bellfish b && b.scared()) && e.isAlive() && e.isInWater() && !e.isSpectator() && !e.isShiftKeyDown() && !e.isPassenger()
                 && !(e instanceof Player p && p.getAbilities().flying) && e.getBbWidth() < 1.6F && e.getBoundingBox().minY > getBoundingBox().maxY - 0.5;
     }
 

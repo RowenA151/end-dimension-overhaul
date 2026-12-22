@@ -36,6 +36,8 @@ public class Bellfish extends WaterKin {
 
     /** The tick it next goes up for fresh air of its own accord, and the one its gulp ends (0: none). */
     private int airAt, gulpEnds;
+    /** The tick it may try the way up again, and the one it looks for a Deepwisp again. */
+    private int riseAt, lookAt;
     /** Whether it is on its way up for air, or at the surface. */
     private boolean surfacing;
     @Nullable
@@ -103,6 +105,17 @@ public class Bellfish extends WaterKin {
         return goal == null ? Vec3.ZERO : toward(goal, WaterKinConfig.bellfishSpeed()).add(0, Math.sin(tickCount * 0.08 + getId()) * 0.006, 0);
     }
 
+    /** Whether the water over all of it, not only its middle, is free a few blocks up. */
+    private boolean open() {
+        double r = getBbWidth() / 2;
+        for (int i = 0; i < 4; i++)
+            for (int up = 1; up < 5; up++) {
+                var p = net.minecraft.core.BlockPos.containing(getX() + ((i & 1) == 0 ? r : -r), getY() + up, getZ() + ((i & 2) == 0 ? r : -r));
+                if (!level().getBlockState(p).getCollisionShape(level(), p).isEmpty()) return false;
+            }
+        return true;
+    }
+
     /** Up to the surface, and the gulp there. Null if there is only rock overhead: it swims on and tries elsewhere. */
     @Nullable
     private Vec3 surfacing(ServerLevel level) {
@@ -114,8 +127,14 @@ public class Bellfish extends WaterKin {
             }
             return Vec3.ZERO;
         }
-        double top = surface(48);
-        if (top < -900) return null;
+        if (tickCount < riseAt) return null;
+        double top = open() ? surface(48) : -1000;
+        if (top < -900 || verticalCollision && !verticalCollisionBelow) {
+            // rock over some part of it: swim on a while, and try elsewhere
+            riseAt = tickCount + 100;
+            goal = null;
+            return null;
+        }
         double left = top - (getY() + getBbHeight());
         if (left < 0.25) {
             gulpEnds = tickCount + GULP_TICKS;
@@ -124,11 +143,11 @@ public class Bellfish extends WaterKin {
             level.sendParticles(ParticleTypes.BUBBLE_POP, getX(), top + 0.05, getZ(), 8, 0.3, 0.02, 0.3, 0.02);
             return Vec3.ZERO;
         }
-        return new Vec3(0, Math.min(left * 0.3 + 0.02, WaterKinConfig.bellfishSpeed() * 1.8), 0).add(getDeltaMovement().multiply(0.6, 0, 0.6));
+        return new Vec3(0, Math.min(left * 0.3 + 0.02, WaterKinConfig.bellfishSpeed() * 1.8), 0);
     }
 
     private static boolean needs(Player p) {
-        return p.isAlive() && !p.isSpectator() && !p.getAbilities().invulnerable
+        return p.isAlive() && !p.isSpectator() && !p.getAbilities().invulnerable && !net.minecraft.world.effect.MobEffectUtil.hasWaterBreathing(p)
                 && p.isEyeInFluid(FluidTags.WATER) && p.getAirSupply() < p.getMaxAirSupply() * WaterKinConfig.breathBelow();
     }
 
@@ -136,6 +155,7 @@ public class Bellfish extends WaterKin {
     private void look(ServerLevel level) {
         double r = WaterKinConfig.rescueRange();
         friend = level.getNearestPlayer(getX(), getY(), getZ(), Math.max(r, WaterKinConfig.breathRange()), p -> p instanceof Player q && needs(q));
+        if (friend != null) goal = null;
         if (friend != null && friend.getEyePosition().distanceTo(position().add(0, getBbHeight() / 2, 0)) <= WaterKinConfig.breathRange()) give(friend);
     }
 
@@ -158,7 +178,8 @@ public class Bellfish extends WaterKin {
 
     /** From a hunter, in among the threads of a Deepwisp if there is one near. */
     private Vec3 flee(ServerLevel level) {
-        if (goal == null || tickCount % 20 == 0) {
+        if (tickCount >= lookAt) {
+            lookAt = tickCount + 20;
             Deepwisp near = null;
             double best = WaterKinConfig.shelterRange() * WaterKinConfig.shelterRange();
             for (Deepwisp w : level.getEntitiesOfClass(Deepwisp.class, getBoundingBox().inflate(WaterKinConfig.shelterRange()), Deepwisp::isAlive)) {

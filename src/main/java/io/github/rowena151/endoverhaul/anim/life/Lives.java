@@ -14,7 +14,7 @@ public final class Lives {
         for (LifeProfile p : new LifeProfile[] {GrazerLife.profile(), ChorusCrawlerLife.profile(), ClusterDragonLife.profile(), WildDragonLife.profile(), SkyDragonLife.profile(), YoungDragonLife.profile(), EndBrewerLife.profile(),
                 CustodianLife.profile(), HollowLife.profile(), IngestorLife.profile(), LithLife.profile(), PeeledLife.profile(), PuffwispLife.profile(), OnlookerLife.profile(), SkyrayLife.profile(), MoonfishLife.profile(), SkylanceLife.profile(), GloamfishLife.profile(), ScutterLife.profile(), ChorusMothLife.profile(), ShardmoleLife.profile(), SeamCrawlerLife.profile(), ChimeCrawlerLife.profile(), ChainboundCrawlerLife.profile(),
                 TiderayLife.profile(), BellfishLife.profile(), DeepwispLife.profile(), ReedlanceLife.profile(),
-                StilledLife.profile(), ShelllessLife.profile(), ShellwardLife.profile(), TearCubeLife.profile(), TearFrogLife.profile(), TheFirstLife.profile(), ThresholdKeeperLife.profile(),
+                StilledLife.profile(), WickLife.profile(), ShelllessLife.profile(), ShellwardLife.profile(), TearCubeLife.profile(), TearFrogLife.profile(), TheFirstLife.profile(), ThresholdKeeperLife.profile(),
                 VaulterLife.profile(), VoidDrifterLife.profile(), VoidMoteLife.profile(), WyrmLife.profile(), WyrmShadowLife.profile(), ElderWyrmLife.profile()})
             BY_MODEL.put(p.model, p);
     }

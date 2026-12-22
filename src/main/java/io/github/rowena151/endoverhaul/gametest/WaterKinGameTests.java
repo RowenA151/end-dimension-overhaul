@@ -165,9 +165,7 @@ public class WaterKinGameTests {
                     f.moveTo(l.position().add(h.relativeVec(l.position()).x > 7 ? -2 : 2, 1, 0));
                     f.setNoAi(true);
                     h.getLevel().addFreshEntity(f);
-                })
-                .thenIdle(3)
-                .thenExecute(() -> {
+                    f.baseTick(); // now it knows it is in water; left alone it may despawn, with a player of another test far off
                     if (l.state() == Reedlance.LURKS) h.assertTrue(l.hunt(h.getLevel()), "it lets a wild fish by: " + h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.animal.Cod.class, l.getBoundingBox().inflate(6)).stream()
                             .map(c -> h.relativeVec(c.position()) + " wet " + c.isInWater() + " seen " + l.hasLineOfSight(c) + " kept " + c.isPersistenceRequired()).toList() + " from " + h.relativeVec(l.position()));
                 })
