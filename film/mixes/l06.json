@@ -1,0 +1,25 @@
+{
+"title": "6. Ten Steps",
+"dur": 110,
+"clips": [{"id": "l06a", "at": 0, "len": 9}, {"id": "l06b", "at": 9, "len": 8}, {"id": "l06a", "at": 17, "from": 9, "len": 93}],
+"beds": [["sfx/wind.mp3", 0, 9.4, 2, 1.4, 1], ["sfx/hall.mp3", 8.6, 17.4, 0, 0.6, 0.8], ["sfx/wind.mp3", 16.6, 82.6, 2, 1, 2], ["sfx/abyss.mp3", 81.6, 110, -9, 2, 4]],
+"music": [["wastes_old_light.flac", 0, 45, 0, 3, 4], ["after_the_fall.flac", 38, 83, 1, 4, 4], ["alone_no_one_here.flac", 81, 110, 2, 3, 4]],
+"titles": [[101, 109, "WHAT HAPPENED HERE", "6. Ten Steps"]],
+"vo_verb": -11,
+"fade": [0.05, 1.5],
+"vo": [],
+"caps": [[1.4, 7.03, "Then you come. You are small, and you are over so soon."], [9.8, 14.41, "You set a guard on the door, and you leave."], [18.4, 23.18, "Moths sit on us. We have stopped moving them."], [27.4, 31.58, "When you kill one, the ground lets go."], [33.8, 37.22, "Our hands arrive early again."], [39, 45.9, "The ones that carry stone put it down. One of them looks at its hands."], [48.8, 54.77, "Then the coral goes white. We find that we count the coral."], [58.8, 62.56, "It leaves an egg. You pick it up."], [68.8, 73.49, "Nine steps to the next well. We count again."], [77.4, 79.6, "Ten."], [84.4, 89.18, "There is a stone out there with a well on it."], [91.6, 95.95, "The one standing on it has both arms up."]],
+"say": [
+[1.4, "Then you come. You are small, and you are over so soon."],
+[9.8, "You set a guard on the door, and you leave."],
+[18.4, "Moths sit on us. We have stopped moving them."],
+[27.4, "When you kill one, the ground lets go."],
+[33.8, "Our hands arrive early again."],
+[39, "The ones that carry stone put it down. One of them looks at its hands."],
+[48.8, "Then the coral goes white. We find that we count the coral."],
+[58.8, "It leaves an egg. You pick it up."],
+[68.8, "Nine steps to the next well. We count again."],
+[77.4, "Ten."],
+[84.4, "There is a stone out there with a well on it."],
+[91.6, "The one standing on it has both arms up."]]
+}

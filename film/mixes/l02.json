@@ -7,7 +7,8 @@
 "titles": [[70.4, 75.6, "WHAT HAPPENED HERE", "2. The Egg"]],
 "vo_verb": -11,
 "fade": [0.05, 1.5],
-"vo": [["l02_0", 1.4], ["l02_1", 6.2], ["l02_2", 11.8], ["l02_3", 18.6], ["l02_4", 31.6], ["l02_5", 43.2], ["l02_6", 53.2], ["l02_7", 61.4]],
+"vo": [],
+"caps": [[1.4, 3.6, "It is warm."], [6.2, 10.47, "Beside it, our hands arrive when we do."], [11.8, 17.51, "We set it by the well. The stone under it does not move."], [18.6, 23.8, "Nine steps to the next well. We count again. Nine."], [31.6, 38.76, "Others come from stones we have lost. They ask to stand where it is nine."], [43.2, 47.3, "We cut stone, and we lift the egg up."], [53.2, 58.83, "One of us asks what laid it. We have no sound for that."], [61.4, 67.88, "Then there is light above us. There is no light here before this."]],
 "say": [
 [1.4, "It is warm."],
 [6.2, "Beside it, our hands arrive when we do."],

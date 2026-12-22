@@ -2,13 +2,25 @@
 
 _Part of the [End Dimension Overhaul design](../README.md). Source: consolidated design doc v2, 2026-10-01._
 
-The End's story is never told; it is accumulated. Three eras, three architectures, and every unexplained thing in vanilla becomes a consequence of one of them. Players read architecture before anything else, so the eras must never blur: First geometry is phased and impossible, purpur is heavy and stable, dragon-era things are organic.
+In the game the End's story is never told; it is accumulated. (Outside the game the film series "What Happened Here" tells it, `film/scenes/l01.js` to `l06.js`; the films and this page must agree.) Three eras, three architectures, and every unexplained thing in vanilla becomes a consequence of one of them. Players read architecture before anything else, so the eras must never blur: First geometry is phased and impossible, purpur is heavy and stable, dragon-era things are organic.
 
 ## Three eras
 
-First, the Origin. The First lived at wells of their own liquid in a dimension where space was not reliable, and they were fine with that; they exist in slightly more dimensions than we do. They grew sculk the way we leave footprints.
+First, the Origin. The End was close to what the vanilla End still looks like: pale End Stone in black air, chorus, no sky, nothing alive but the First (Rowen, 2026-12-22). The First lived there at wells of their own liquid. Space was not reliable. The islands drifted, a path laid between two wells would end in air the next time anyone looked, and they were fine with that; they exist in slightly more dimensions than we do. They grew sculk the way we leave footprints.
 
-Then the dragons. Dragons stabilised reality wherever they roosted. For the First inside a new domain this was a slow catastrophe: their wells decayed to void tears and they began to lose their shape. Before they finished, they built. The purpur cities are the First's last work, cruder and heavier than their old geometry because they were building in stable space for the first time, and the ships were how they moved between islands under a sky that suddenly had dragons in it. Then they lost themselves. Endermen are what they became: the stretched form compressed, the phase-walk collapsed into teleportation, the water weakness, the picking up of blocks as a residual building instinct, the speech that is the old language played backwards. Shulkers are the domain-evolved defenders left behind in the cities, and the cities survive only where the stability that shaped them survives.
+Then the egg. A dragon egg fell through from somewhere above. Round it the ground held still, for the first time, so the First put it by a well and later raised it on End Stone. Drifting islands came in and stayed. What laid it came looking, and could not lift it, because by then the egg was holding too much ground. So it lay down there.
+
+Then the merging. The dragons had a dimension of their own, above: solid, wet and full of life. The hole one dragon made was enough, and that whole dimension came down through it into the End (Rowen, 2026-12-22). It brought the two things the End is known for now:
+- **Stability.** Dragons hold ground still. Where one roosts, islands stop drifting and space behaves.
+- **The creatures.** Everything that grazes, hunts, crawls and swims in the End came down with the water in it and learned to live there. They are invaders, not natives. So are Breath Moss, the corals and the storms.
+
+What did not fit stayed where it was. That is the sky layer.
+
+What went under. The old islands could not carry a second land. The oldest went down first, slowly, with their wells still lit, and four hundred and twelve of the First would not leave them. The deep layer is those islands. Sculk is what a First leaves when it fades, so where they faded it grew; the patches met, and it is still growing. That is why the sculk is down there and nowhere above and why it listens.
+
+The slow catastrophe. For the First inside a domain stability was an illness. Their wells decayed to void tears and they began to set: their hands arrived when they did, and then stopped opening. Before they finished, they built. The purpur cities are the First's last work, cruder and heavier than their old geometry because they were building in stable space for the first time, and tall because space is looser higher up. The ships were how they moved between islands under a sky that suddenly had dragons in it. Then they lost themselves, and the dragons kept what was left (Rowen, 2026-12-22: "the people the dragons regressed and eventually enslaved"). Endermen are what they became: the stretched form compressed, the phase-walk collapsed into teleportation, the water weakness, the speech that is the old language played backwards. They carry blocks because they were made to carry stone up for the dragons, and nobody has told them to stop. A First asks a name by looking; an Enderman has none left, so it cannot bear to be looked at. Some were held longer still and never leave the End Cities: the Stilled among them, who put their loads down when the domain's dragon dies. Shulkers are the domain-evolved defenders left behind in the cities, and the cities survive only where the stability that shaped them survives.
+
+When a dragon is killed, the ground lets go again. The First that are left get their looseness back, and everything that came down with the dragons starts to go white.
 
 The escape. The End was the First's home. When the dragons took it, some of them left. They reached the Deep Dark of the Overworld and built the Ancient Cities, and at the center of each they built a great frame pointing onward, somewhere further than the End: the place the souls go, which Mojang will open as the Sift. The story never says whether any First arrived. Beside each great frame they kept a small frame of their own, and those reach only the Dead Lattice, cold pockets of their own geometry, and no further. The Ancient Cities are waystations of an exodus, and the End is the home they left behind. Sculk in the Overworld is their residue; the Warden is residue given shape, which is why it hesitates at an Echo Shard; Echo Shards are what a First leaves when it finally fades, which is why a Recovery Compass finds what was lost.
 
@@ -19,7 +31,9 @@ The builders. Overworld people found Eyes of Ender and learned where they pointe
 | Vanilla | Reading |
 | --- | --- |
 | Enderman sounds are reversed speech | The old language, degraded; the First speak the original |
-| Endermen hate water, teleport, carry blocks | Phase collapse, void nature, a building instinct that outlived the builder |
+| Endermen hate water, teleport, carry blocks | Phase collapse; water came with the dragons; carrying stone for them, long after anyone asked |
+| Endermen attack when looked at | Looking is how the First ask a name, and an Enderman has none |
+| The vanilla End, bare and black | What the whole End was before the dragons' dimension came down into it |
 | The Ancient City frame, Echo Shards, the Recovery Compass | The First's door onward (vanilla's to open, likely to the Sift); what a fading First leaves; a First artifact that finds what is lost |
 | Sculk spreads on death; the Warden is sculk | First residue; residue given shape |
 | Phantoms, insomnia, cats | Wyrm shadows bleeding through a thinned boundary; cats sense presences; in the End the shadows need no insomnia |

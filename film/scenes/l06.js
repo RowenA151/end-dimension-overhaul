@@ -58,11 +58,11 @@ scene('l06a', {dur:102, biome:'end_wastes', air:true, look:{...L.now, shadow:40,
     [60, {eye:[[10,.8,4.8],[12.4,.9,4.6]], at:[[7,1.4,.5],[13,1.4,.5]], fov:46, ap:.3, foc:X => X.tp.clone().add(V3(0,1.4,0))}],
     [64.6, {eye:[[24.4,2.6,-7.4],[25.2,3.4,-8.6]], at:[[19,1.2,.5],[23.4,.8,.6]], fov:52, ap:.12, foc:X => X.tp.clone().add(V3(0,1.6,0))}],
     [74, {eye:[[0,2.2,-31],[-3.4,2.7,-42]], at:[[-6,1.4,-52],[-5,2.2,-52]], fov:44, ap:.06, foc:X => X.zh, fo:2.4}]],
-  cues:[...[0,1,2,3,4].map(i => [.8+i*1.5, X => X.snd('fx/step',.6)]),[18.4,X => X.snd('cluster_dragon/growl',1)],[20.6,X => { X.snd('cluster_dragon/roar',.8,.8); X.shake(.6); }],[27.6,X => { X.snd('fx/blast',.8,.6); X.shake(1.6); }],[28.2,X => X.snd('fx/crack',.9,.35)],[31.3,X => X.snd('fx/eye_set',.7,.5)],[31.7,X => X.snd('fx/eye_set',.5,.5)],[34.8,X => X.snd('fx/chain_snap',.6,.9)],[43,X => X.snd('fx/crack',.2,1.6)],[56.6,X => X.snd('fx/eye_set',.6,.7)],...[0,1,2,3,4,5].map(i => [60.8+i*1.4, X => X.snd('the_first/step',.6)]),[69.4,X => X.snd('fx/crack',.6,.4)]]});
+  cues:[...[0,1,2,3,4].map(i => [.8+i*1.5, X => X.snd('fx/step',.6)]),[18.4,X => X.snd('cluster_dragon/growl',1)],[20.6,X => { X.snd('cluster_dragon/roar',.8,.8); X.shake(.6); }],[27.6,X => { X.snd('fx/blast',.8,.6); X.shake(1.6); }],[28.2,X => X.snd('fx/crack',.9,.35)],[31.3,X => X.snd('fx/eye_set',.7,.5)],[31.7,X => X.snd('fx/eye_set',.5,.5)],[34.8,X => X.snd('fx/snap',.6,.9)],[43,X => X.snd('fx/crack',.2,1.6)],[56.6,X => X.snd('fx/eye_set',.6,.7)],...[0,1,2,3,4,5].map(i => [60.8+i*1.4, X => X.snd('the_first/step',.6)]),[69.4,X => X.snd('fx/crack',.6,.4)]]});
 
 scene('l06b', {dur:8, cave:true, flat:.06, get look(){ return Object.assign({}, S.SETS.keeper.look); },
   set(X){ const m = X.m = S.SETS.keeper.build(X); X.K = X.mob('threshold-keeper', {s:1.15}); X.w = m.wards.map((p, i) => { const w = X.mob('shellward'); w.at(V3(...p), m.wardFace[i]); return w; }); X.gl = X.lamp(V3(0,4,4), '#8ff0dc', .3, 14); },
   upd(t, X){ X.kp.wake = .35; X.K.at(V3(0,0,0), 0); X.K.seq2([[0,'idle_vigil']], t); X.w.forEach((w, i) => w.seq2([[0,'idle']], t+i)); if (S.SETS.keeper.tick) S.SETS.keeper.tick(t, X); X.gl.intensity = 9*.05; },
   shots:[[0, {eye:[[2.4,1.7,10.4],[1.8,1.8,8.8]], at:[[0,2.6,0],[0,2.8,0]], fov:54, ap:.1, foc:() => V3(0,2.6,0)}]],
-  cues:[[1.4,X => X.snd('threshold_keeper/ambient',.6)]]});
+  cues:[[1.4,X => X.snd('threshold_keeper/pull',.5)]]});
 }

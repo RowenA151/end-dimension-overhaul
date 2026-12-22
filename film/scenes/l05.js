@@ -36,7 +36,7 @@ scene('l05a', {dur:71, air:true, get look(){ return Object.assign({}, S.SETS.cit
     [38.4, {eye:[[26.6,2.5,11],[26.4,2.4,15.6]], at:[[19.6,2,12],[19.6,2,16.6]], fov:50, ap:.14, foc:X => X.ea.clone().add(V3(0,1.8,0))}],
     [48.6, {eye:[[24.4,3.1,20.4],[22.9,3.7,18.9]], at:[[20.6,2.9,17.4],[20.6,3.5,17.4]], fov:44, ap:.3, foc:X => X.ea.clone().add(V3(0,2.7,0))}],
     [61, {eye:[[20.4,2.3,20.4],[19.8,1.9,20.6]], at:[[16,2.1,15],[16.2,1.8,16.4]], fov:50, ap:.2, fo:1, foc:X => X.St[0].g.position.clone().add(V3(0,1.4,0))}]],
-  cues:[[1,X => X.snd('the_first/step',.5)],[2.6,X => X.snd('the_first/step',.5)],[10.8,X => X.snd('fx/chain_snap',.3,.5)],[31.2,X => X.snd('cluster_dragon/roar',.8)],...[0,1,2,3,4,5,6,7,8,9].map(i => [28.4+i*1.0, X => X.snd('fx/land',.35,.6)]),[39.6,X => X.snd('fx/eye_set',.6,.6)],[46.4,X => X.snd('fx/eye_set',.7,.55)],[62,X => X.snd('fx/land',.35,.6)],[63.2,X => X.snd('fx/land',.35,.6)],[64.4,X => X.snd('fx/land',.35,.6)],[66.1,X => X.snd('fx/eye_set',.8,.5)]]});
+  cues:[[1,X => X.snd('the_first/step',.5)],[2.6,X => X.snd('the_first/step',.5)],[10.8,X => X.snd('fx/snap',.3,.5)],[31.2,X => X.snd('cluster_dragon/roar',.8)],...[0,1,2,3,4,5,6,7,8,9].map(i => [28.4+i*1.0, X => X.snd('fx/land',.35,.6)]),[39.6,X => X.snd('fx/eye_set',.6,.6)],[46.4,X => X.snd('fx/eye_set',.7,.55)],[62,X => X.snd('fx/land',.35,.6)],[63.2,X => X.snd('fx/land',.35,.6)],[64.4,X => X.snd('fx/land',.35,.6)],[66.1,X => X.snd('fx/eye_set',.8,.5)]]});
 
 scene('l05b', {dur:30, cave:true, flat:.06, get look(){ return Object.assign({}, S.SETS.ancient.look); },
   set(X){ X.m = S.SETS.ancient.build(X); X.F = ['@mourner','@wayfinder','@elder'].map(r => X.mob('the-first'+r)); X.l = X.lamp(V3(), '#cdbcff', 0, 9); },

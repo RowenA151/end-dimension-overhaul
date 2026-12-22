@@ -7,7 +7,8 @@
 "titles": [[69.2, 75.4, "WHAT HAPPENED HERE", "1. Loose Ground"]],
 "vo_verb": -11,
 "fade": [0.05, 1.5],
-"vo": [["l01_0", 1.4], ["l01_1", 9], ["l01_2", 15.6], ["l01_3", 23.4], ["l01_4", 37], ["l01_5", 42.2], ["l01_6", 52], ["l01_7", 60.4]],
+"vo": [],
+"caps": [[1.4, 6.43, "You ask what this place was. We are still in it."], [9, 14.63, "The stone is pale. Above the stone there is no sky yet."], [15.6, 22.9, "Each of us rises from a well. A well sits on a stone, and the stones do not stay."], [23.4, 29.96, "We lay a path to the next well. We look again, and it ends in air."], [37, 41.7, "The one poured after us stands on the next stone."], [42.2, 46.13, "It lifts both arms. Its stone goes."], [52, 55.59, "The jar in our hands is for it."], [60.4, 65.77, "A small thing falls. Nothing has fallen here before."]],
 "say": [
 [1.4, "You ask what this place was. We are still in it."],
 [9, "The stone is pale. Above the stone there is no sky yet."],

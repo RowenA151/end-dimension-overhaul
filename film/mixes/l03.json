@@ -7,7 +7,8 @@
 "titles": [[80.4, 87.4, "WHAT HAPPENED HERE", "3. The Country Above"]],
 "vo_verb": -11,
 "fade": [0.05, 1.5],
-"vo": [["l03_0", 2.2], ["l03_1", 13.4], ["l03_2", 22.4], ["l03_3", 30.8], ["l03_4", 40.6], ["l03_5", 52.6], ["l03_6", 59.2], ["l03_7", 73.4]],
+"vo": [],
+"caps": [[2.2, 5.62, "This is the one that laid it."], [13.4, 19.28, "It pulls. The egg does not lift. It holds too much ground."], [22.4, 28.96, "So it lies down round the egg. Where it sleeps, every stone stops."], [30.8, 40.1, "There are more above, on land that has never moved. That land is over us, and now it has a hole in it."], [40.6, 44.87, "It takes eleven counts to come through."], [52.6, 57.72, "Water comes with it. We do not touch water twice."], [59.2, 66.87, "Things fall in the water. They lie where they land. Then they stand up and eat."], [73.4, 78.01, "What does not fit is still above the storm."]],
 "say": [
 [2.2, "This is the one that laid it."],
 [13.4, "It pulls. The egg does not lift. It holds too much ground."],
