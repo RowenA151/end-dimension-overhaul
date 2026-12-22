@@ -13,7 +13,7 @@ const OPEN = /plant|flower|_fan|coral$|breathbloom|carpet|cluster|_bud|rod$|chai
 
 // ---------- sound: off until the reader turns it on; one trailer plays at a time ----------
 let AC = null, live = null, on = false; const BUF = {};
-const buf = n => BUF[n] || (BUF[n] = fetch(`sounds/${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(a => new Promise((ok, no) => AC.decodeAudioData(a, ok, no))).catch(() => null));
+const buf = n => BUF[n] || (BUF[n] = fetch(`sounds/${n.replace('/', '-')}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(a => new Promise((ok, no) => AC.decodeAudioData(a, ok, no))).catch(() => null));
 const marks = () => document.querySelectorAll('[data-act=sound]').forEach(b => { const v = b.closest('figure').querySelector('.v3d')?._v, me = on && v && v.S === live; b.setAttribute('aria-pressed', me); b.textContent = me ? 'Sound on' : 'Sound'; });
 window.TRAILER = {
   sound(S){
@@ -90,20 +90,20 @@ function stage(id, o){
   const cam = t => {
     let i = 0; while (i+1 < o.shots.length && o.shots[i+1][0] <= t) i++;
     const [t0, q] = o.shots[i], t1 = i+1 < o.shots.length ? o.shots[i+1][0] : o.dur, u = q.lin ? cl((t-t0)/(t1-t0)) : ss((t-t0)/(t1-t0)), f = (q.on ? q.on(X, t) : X.focus || V3()).clone(); f.y += q.dy || 0;
-    if (i !== shot || Math.abs(t - lastT) > .4) FO.copy(f); else FO.lerp(f, 1 - Math.exp(-Math.max(0, t - lastT)*(q.follow || 6))); shot = i; lastT = t;
+    if (i !== shot || t === lastT || Math.abs(t - lastT) > .4) FO.copy(f); else FO.lerp(f, 1 - Math.exp(-Math.max(0, t - lastT)*(q.follow || 6))); shot = i; lastT = t;
     const b = q.b || q.a, az = rad(lerp(q.a[0], b[0], u)), el = rad(lerp(q.a[1], b[1], u)), d = lerp(q.a[2], b[2], u)*(o.zoom || 1), c = Math.cos(el), n = k => Math.sin(t*1.1*k + k*7)*.6 + Math.sin(t*2.3*k + k)*.4;
     const p = V3(FO.x + d*c*Math.sin(az), FO.y + d*Math.sin(el), FO.z + d*c*Math.cos(az)), w = d*.004 + shk*.12;
     p.x += n(1)*w; p.y += n(1.31)*w; if (shk > .01){ p.x += (Math.random()-.5)*shk*.3; p.y += (Math.random()-.5)*shk*.3; }
     return {p, t:FO.clone(), fov:lerp(q.fov || 40, q.fov2 || q.fov || 40, u), roll:rad(q.roll || 0)};
   };
   const caps = o.caps || [], cues = o.cues || [];
-  const S = {scene:s, labels:[], cam:{fov:40}, title:o.title, bloom:o.bloom ?? 1, sounds:o.sounds, X,
+  const S = {scene:s, labels:[], cam:{fov:40}, title:o.title, bloom:o.bloom ?? 1, sounds:[...new Set(cues.flatMap(c => [...String(c[1]).matchAll(/snd\('([^']+)'/g)].map(m => m[1])))], X,
     ft:RM ? (o.still || 4) : 0, playing:!RM,
     dark:t => Math.max(1 - t/.6, (t - o.dur + .5)/.5, 0) * (RM ? 0 : 1),
     film:{dur:o.dur, steps:[[0,'']].concat(caps), cam},
-    update(T, dt){
+    update(T, dt, L, v){
       if (!X.mobs.every(m => m.ready)){ if (!RM) this.ft = 0; return; }
-      if (!X.lit){ X.lit = true; X.mobs.forEach(A => A.g.traverse(m => { if (m.isMesh && !m.material.transparent) m.castShadow = m.receiveShadow = true; })); }
+      if (!X.lit){ X.lit = true; if (v) v.dirty = true; X.mobs.forEach(A => A.g.traverse(m => { if (m.isMesh && !m.material.transparent) m.castShadow = m.receiveShadow = true; })); }
       let t = this.ft; if (t > o.dur){ t = this.ft = 0; }
       const back = t < X.t, step = back ? 0 : Math.min(.1, t - X.t);
       if (back){ POOL.forEach(p => { p.on = false; p.m.visible = false; }); chips.splice(0).forEach(c => { c.m.visible = false; free[c.b].push(c.m); }); }

@@ -11,7 +11,7 @@ const kick = () => window.WORLD && window.WORLD.mount();
 function open(f){
   fig = f; slot = document.createElement('div'); slot.style.height = f.offsetHeight + 'px'; f.replaceWith(slot); ov.appendChild(f);
   ov.hidden = false; ov.querySelector('.fx').focus({preventScroll:true}); kick();
-  const go = ov.requestFullscreen || ov.webkitRequestFullscreen; if (go) try { const p = go.call(ov); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  const go = ov.requestFullscreen || ov.webkitRequestFullscreen; if (go) try { const p = go.call(ov); if (p && p.then) p.then(() => { if (!fig) document.exitFullscreen().catch(() => {}); }, () => {}); } catch (e) {}
 }
 function close(){
   if (!fig) return; const f = fig, s = slot; fig = slot = null;
@@ -19,13 +19,13 @@ function close(){
   ov.hidden = true; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); kick();
 }
 const toggle = f => fig ? close() : f && open(f);
-document.addEventListener('dblclick', e => { const v = e.target.closest('.v3d'); if (!v || e.target.closest('button,input')) return; e.preventDefault(); if (performance.now() - tapped > 600) toggle(v.closest('figure')); });
+document.addEventListener('dblclick', e => { const v = e.target.closest('.v3d'); if (!v || e.target.closest('button,input')) return; e.preventDefault(); if (!touch) toggle(v.closest('figure')); });
 // touch screens don't always send dblclick where the page handles the touches itself
-let last = null, tapped = -1e9, down = null;
-document.addEventListener('pointerdown', e => { down = e.pointerType === 'touch' ? [e.clientX, e.clientY] : null; }, true);
+let last = null, touch = false, down = null;
+document.addEventListener('pointerdown', e => { touch = e.pointerType === 'touch'; down = touch ? [e.clientX, e.clientY] : null; }, true);
 document.addEventListener('pointerup', e => {
   const v = down && e.target.closest('.v3d'); if (!v || e.target.closest('button,input') || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 12){ last = null; return; }
-  const n = performance.now(); if (last && last.v === v && n - last.t < 380){ last = null; tapped = n; toggle(v.closest('figure')); } else last = {v, t:n};
+  const n = e.timeStamp; if (last && last.v === v && n - last.t < 380){ last = null; toggle(v.closest('figure')); } else last = {v, t:n};
 }, true);
 document.addEventListener('click', e => { const b = e.target.closest('[data-act=full]'); if (b){ e.stopPropagation(); toggle(b.closest('figure')); } }, true);
 ov.addEventListener('click', e => { if (e.target.closest('.fx')) return close(); const b = e.target.closest('[data-act]'); if (b && b.dataset.act !== 'full' && window.WORLD) window.WORLD.act(b.closest('figure'), b.dataset.act, b.dataset.k); });

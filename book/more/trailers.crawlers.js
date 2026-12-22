@@ -6,7 +6,6 @@ const HEX = '#a77dff';
 
 // ---------- Seam Crawler: stalks, freezes, pounces, misses, is hit, runs for the dark ----------
 trailer('seam-crawler', {title:'Seam Crawler', dur:24, biome:'deep_shelf', haze:'#241a3a', hazeK:.5, top:'#07040f', fog:[9,30], amb:.42, ambCol:'#b4aff0', key:.16, keyCol:'#b9b4ff', rim:.35, moteN:26, moteCol:'#8d7bb8', bloom:1.1,
-  sounds:['seam_ambient','seam_step','seam_windup','seam_pounce','seam_hurt','seam_drop'],
   set(X){
     SET.cave(X, {R:12, H:8, back:-5});
     [[-7,-4,3],[-3,-5,2],[5,-4,2],[8,-2,4],[2,-5,1]].forEach(([x,z,n]) => SET.spike(X, x, 8, z, n, hn(x,z) > .5 ? 'end_stone' : 'void_slate'));
@@ -64,21 +63,20 @@ trailer('seam-crawler', {title:'Seam Crawler', dur:24, biome:'deep_shelf', haze:
     [17.9, {on:X => X.head, a:[36,16,6], b:[22,-6,5.2], fov:44, follow:5}],
     [21.5, {on:X => X.head, a:[30,-34,4.4], b:[22,-40,2.6], fov:40}]],
   caps:[[4,'Dust from a wall means one is about to drop.'],[7.6,'It stalks you, and freezes when you look.'],[10.4,'The crouch is your warning.'],[11.7,'Sidestep the pounce and it sprawls. Hit it then.'],[16.9,'If it lands, you are slowed'],[18.2,'and it is gone, back into the dark.'],[21.6,'']],
-  cues:[[.6,X => X.snd('seam_ambient',.7)],
+  cues:[[.6,X => X.snd('seam_crawler/ambient',.7)],
     ...[4.9,5.1,5.3,5.5,5.7,5.9].map(a => [a, X => { X.emit('white_ash', V3(-2.2,4.0,-3.7), {n:9, r:.35, v:[0,-1.6,.2], sp:.25, life:1.1, size:.16, col:'#e6e2a8', add:false}); X.bits('end_stone', V3(-2.2,3.8,-3.6), 1, {sp:.6, up:.1}); }]),
-    [6.2,X => X.snd('seam_drop')],[6.75,X => { X.emit('poof', V3(-2.2,.15,-1.6), {n:14, flat:true, v:[0,.25,0], sp:1.8, r:.3, size:.42, life:.6, col:'#cfc9a0', add:false, op:.7}); X.shake(.5); }],
-    [7.6,X => X.snd('seam_step',.6)],[8.6,X => X.snd('seam_step',.6)],[10.5,X => X.snd('seam_windup')],[11.3,X => X.snd('seam_pounce')],
+    [6.2,X => X.snd('seam_crawler/drop')],[6.75,X => { X.emit('poof', V3(-2.2,.15,-1.6), {n:14, flat:true, v:[0,.25,0], sp:1.8, r:.3, size:.42, life:.6, col:'#cfc9a0', add:false, op:.7}); X.shake(.5); }],
+    [7.6,X => X.snd('seam_crawler/step',.6)],[8.6,X => X.snd('seam_crawler/step',.6)],[10.5,X => X.snd('seam_crawler/windup')],[11.3,X => X.snd('seam_crawler/pounce')],
     [11.75,X => { X.emit('poof', V3(2.4,.12,1.1), {n:16, flat:true, v:[0,.25,0], sp:2.2, r:.3, size:.45, life:.7, col:'#cfc9a0', add:false, op:.7}); X.bits('end_stone', V3(2.4,.1,1.1), 8, {sp:3}); X.shake(.7); }],
-    [13.03,X => { X.snd('seam_hurt'); X.emit('crit', low(X.C,.5), {n:14, sp:3.2, v:[0,1.4,0], size:.24, life:.5, g:5}); X.shake(.4); }],
-    [15.7,X => X.snd('seam_windup')],[16.5,X => X.snd('seam_pounce')],
+    [13.03,X => { X.snd('seam_crawler/hurt'); X.emit('crit', low(X.C,.5), {n:14, sp:3.2, v:[0,1.4,0], size:.24, life:.5, g:5}); X.shake(.4); }],
+    [15.7,X => X.snd('seam_crawler/windup')],[16.5,X => X.snd('seam_crawler/pounce')],
     [16.92,X => { X.shake(1); X.flash(V3(1.5,1.2,2.2),'#8a5cff',.6,.35); }],
     ...[17,17.2,17.4,17.6,17.9,18.2,18.5].map(a => [a, X => X.emit('effect', X.P.g.position.clone().add(V3(0,.9,0)), {n:5, r:.5, v:[0,.8,0], sp:.3, life:1, size:.26, col:'#8fb0d8'})]),
-    [18.3,X => X.snd('seam_step',.8)],[21.8,X => X.snd('seam_ambient',.5)]],
+    [18.3,X => X.snd('seam_crawler/step',.8)],[21.8,X => X.snd('seam_crawler/ambient',.5)]],
   still:8.9});
 
 // ---------- Chime Crawler: the pack circles, one rings its crystals and bursts; a good hit breaks the note ----------
 trailer('chime-crawler', {title:'Chime Crawler', dur:26, biome:'crystal_hollow', haze:'#3a2352', hazeK:.55, top:'#120820', fog:[10,34], amb:.42, ambCol:'#c9b4ff', key:.3, keyCol:'#e9d6ff', rim:.45, rimCol:'#c58cff', moteN:60, moteCol:'#d9a8ff', bloom:1.15,
-  sounds:['chime_ambient','chime_step','chime_chime','chime_hum','chime_burst','chime_break','chime_hurt'],
   set(X){
     SET.cave(X, {R:12, H:9, back:-5, bumpy:false, wall:n => n < .17 ? 'amethyst_block' : n < .3 ? 'calcite' : n < .42 ? 'smooth_basalt' : 'end_stone', floor:n => n < .1 ? 'amethyst_block' : n < .2 ? 'calcite' : 'end_stone'});
     [[-7,-3,3],[8,-2,4],[-9,2,2]].forEach(([x,z,n]) => SET.spike(X, x, 1, z, n, 'amethyst_block', true));
@@ -130,11 +128,11 @@ trailer('chime-crawler', {title:'Chime Crawler', dur:26, biome:'crystal_hollow',
     [18.65, {on:X => X.mid, a:[-22,10,5.4], b:[-14,12,4.8], fov:44}],
     [22, {on:X => X.head, a:[52,18,6.4], b:[40,12,4.6], fov:42}]],
   caps:[[4.8,'They hunt as a pack.'],[8,'Two bite. The rest circle.'],[11,'One starts to ring its crystals.'],[12.2,'Be out of the ring when the note breaks.'],[15.6,''],[17.6,'Or hit it hard enough'],[19.1,'and the note dies.'],[22.2,'They nest in the Crystal Hollows.']],
-  cues:[[.8,X => X.snd('chime_ambient',.8)],[5.2,X => X.snd('chime_step',.7)],[6.4,X => X.snd('chime_chime',.7)],[7.2,X => X.snd('chime_step',.7)],[9.3,X => { X.shake(.4); }],
-    [11.2,X => X.snd('chime_hum')],[17.6,X => X.snd('chime_hum')],
+  cues:[[.8,X => X.snd('chime_crawler/ambient',.8)],[5.2,X => X.snd('chime_crawler/step',.7)],[6.4,X => X.snd('chime_crawler/chime',.7)],[7.2,X => X.snd('chime_crawler/step',.7)],[9.3,X => { X.shake(.4); }],
+    [11.2,X => X.snd('chime_crawler/hum')],[17.6,X => X.snd('chime_crawler/hum')],
     ...[11.3,11.5,11.7,11.9,12.1,12.3,12.5,17.7,17.9,18.1,18.3,18.5,18.7,18.9].map(a => [a, X => X.emit('note', X.head.clone().add(V3(0,.5,0)), {n:2, r:.4, v:[0,1.1,0], sp:.5, life:.8, size:.26, col:'#d59bff'})]),
-    [12.72,X => { X.snd('chime_burst'); X.shake(1.4); X.flash(X.head.clone().add(V3(0,.5,0)),'#e6b8ff',.9,.7); X.emit('end_rod', X.head, {n:46, flat:true, r:.5, shell:true, sp:7, v:[0,.4,0], drag:1.6, life:.8, size:.3}); X.emit('sonic_boom', X.head, {n:1, r:0, v:[0,0,0], sp:0, life:.55, size:2.6, col:'#e8c4ff'}); X.bits('amethyst_block', X.head, 22, {sp:7, up:4}); }],
-    [19.15,X => { X.snd('chime_break'); X.shake(.7); X.flash(X.head.clone().add(V3(0,1,0)),'#e6c8ff',.7,.3); X.emit('crit', X.head, {n:18, sp:3.4, v:[0,1.5,0], size:.24, life:.55, g:5}); X.bits('amethyst_block', X.head, 9, {sp:4}); }],
-    [22.6,X => X.snd('chime_step',.7)],[24.4,X => X.snd('chime_ambient',.7)]],
+    [12.72,X => { X.snd('chime_crawler/burst'); X.shake(1.4); X.flash(X.head.clone().add(V3(0,.5,0)),'#e6b8ff',.9,.7); X.emit('end_rod', X.head, {n:46, flat:true, r:.5, shell:true, sp:7, v:[0,.4,0], drag:1.6, life:.8, size:.3}); X.emit('sonic_boom', X.head, {n:1, r:0, v:[0,0,0], sp:0, life:.55, size:2.6, col:'#e8c4ff'}); X.bits('amethyst_block', X.head, 22, {sp:7, up:4}); }],
+    [19.15,X => { X.snd('chime_crawler/break'); X.shake(.7); X.flash(X.head.clone().add(V3(0,1,0)),'#e6c8ff',.7,.3); X.emit('crit', X.head, {n:18, sp:3.4, v:[0,1.5,0], size:.24, life:.55, g:5}); X.bits('amethyst_block', X.head, 9, {sp:4}); }],
+    [22.6,X => X.snd('chime_crawler/step',.7)],[24.4,X => X.snd('chime_crawler/ambient',.7)]],
   still:11.9});
 }
