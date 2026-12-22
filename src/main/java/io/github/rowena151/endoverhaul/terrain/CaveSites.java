@@ -107,6 +107,14 @@ public final class CaveSites {
     public interface Probe {
         /** The chance a site of {@code kind} centred at End block (x, z) with radius {@code r} stands (0: not here). */
         double chance(Kind kind, int x, int z, double r);
+
+        /**
+         * The floor y and dome height, as {floor, h}, that the rock at (x, z) holds, as near the drawn ones as it allows;
+         * null when no room of this kind fits there. Asked only where {@link #chance} allows a site.
+         */
+        default int[] fit(Kind kind, int x, int z, double r, int floor, int h) {
+            return new int[] {floor, h};
+        }
     }
 
     private static final Site NONE = new Site(null, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -174,10 +182,12 @@ public final class CaveSites {
             long sseed = r.nextLong();
             double c = probe.chance(kind, x, z, rx);
             if (c <= 0) continue;
+            int[] room = probe.fit(kind, x, z, rx, floor, h);
+            if (room == null) continue;
             if (roll >= c) return NONE;
             // an earlier kind wins where two would share an island
             for (int j = 0; j < k; j++) if (near(j, x, z, rx + kinds.get(j).rMax() + 24)) return NONE;
-            return new Site(kind, x, z, floor, rx, rx * kind.zScale(), h, ph, sx, sz, sseed);
+            return new Site(kind, x, z, room[0], rx, rx * kind.zScale(), room[1], ph, sx, sz, sseed);
         }
         return NONE;
     }
@@ -199,6 +209,36 @@ public final class CaveSites {
         Kind kind = kinds.get(k);
         Site s = site(k, Math.floorDiv(x, kind.cell()), Math.floorDiv(z, kind.cell()));
         return s;
+    }
+
+    /** Whether column (x, z) lies within {@code clear} blocks of the rim of any site's way in: no tree or giant cap may stand there and roof it. */
+    public boolean nearMouth(int x, int z, double clear) {
+        for (int k = 0; k < kinds.size(); k++) {
+            Kind kind = kinds.get(k);
+            double rim = Math.max(kind.shaftR(), kind.mouthR()) * 1.3 + clear;
+            int reach = (int) Math.ceil(rim), cell = kind.cell();
+            for (int cx = Math.floorDiv(x - reach, cell); cx <= Math.floorDiv(x + reach, cell); cx++)
+                for (int cz = Math.floorDiv(z - reach, cell); cz <= Math.floorDiv(z + reach, cell); cz++) {
+                    Site s = site(k, cx, cz);
+                    if (s != null && Math.hypot(s.sx() - x, s.sz() - z) < rim) return true;
+                }
+        }
+        return false;
+    }
+
+    /** Whether column (x, z) lies within {@code clear} blocks of any site's room or way in: no geode or the like may grow into either. */
+    public boolean nearRoom(int x, int z, double clear) {
+        if (nearMouth(x, z, clear)) return true;
+        for (int k = 0; k < kinds.size(); k++) {
+            Kind kind = kinds.get(k);
+            int reach = (int) Math.ceil(kind.rMax() * 1.2 + clear), cell = kind.cell();
+            for (int cx = Math.floorDiv(x - reach, cell); cx <= Math.floorDiv(x + reach, cell); cx++)
+                for (int cz = Math.floorDiv(z - reach, cell); cz <= Math.floorDiv(z + reach, cell); cz++) {
+                    Site s = site(k, cx, cz);
+                    if (s != null && Math.hypot(s.x() - x, s.z() - z) < Math.max(s.rx(), s.rz()) * 1.2 + clear) return true;
+                }
+        }
+        return false;
     }
 
     /** Any site (of any kind) whose chamber or shaft (or a breach's landing slab) holds End block (x, y, z), grown by {@code grow} blocks, or null. */

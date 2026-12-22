@@ -143,6 +143,7 @@ public final class ElderPith {
                 if (x >> 4 != cx || z >> 4 != cz || gap(seed, i, j) || EndBiomes.groveDepth(l, x + 0.5, z + 0.5) < minDepth) continue;
                 if (nearElder(elders, x, z) || EndBiomes.zone(l, x + 0.5, z + 0.5) != EndZones.Zone.GROVE) continue;
                 if (EyrieGen.inSpire(seed, x, z, ParasolTree.REACH) || !EyrieGen.clearForChorus(seed, x, z, ParasolTree.REACH)) continue;
+                if (io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.roofsMouth(l, x, z, ParasolTree.REACH)) continue;
                 int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
                 if (y <= level.getMinBuildHeight() + 1) continue;
                 BlockPos base = new BlockPos(x, y, z);
