@@ -221,6 +221,7 @@ is fed to it by `worldgen/HangingWatersSource`.
   different environments"): sisters of the sky's creatures (docs/22). Same ancestor, same first idea of a body; water changed the rest.
   They come near players by their own spawner (`WaterKinSpawner`, config `deepLayer.waterKin`), steer themselves, and turn before the
   water ends.
+  - They notice you and one another (`alive/FishCompany`, shared with the sky's fish, docs/22): clips `scripts/models/fish_moods.py`.
   - **Tideray** (the Skyray's): a round, rippling disc instead of wings. A few trail one another low over the reefs and lie down on
     them; come close without sneaking and one lifts off in a cloud of silt. Its wake tows a swimmer (Dolphin's Grace), as the
     Skyrays' slipstream carries a glider. Prismarine Shard, sometimes.
