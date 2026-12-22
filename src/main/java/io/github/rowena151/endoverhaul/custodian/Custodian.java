@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.DomainRegistry;
 import io.github.rowena151.endoverhaul.domain.DomainState;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
 import java.util.EnumSet;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -505,7 +506,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
                 if (!sl.noCollision(this, getDimensions(getPose()).makeBoundingBox(to))) continue;
                 if (io.github.rowena151.endoverhaul.pinstone.Pinstone.pinned(sl, to)) continue;
                 sl.sendParticles(VIOLET, from.x, from.y + 1.5, from.z, 30, 0.3, 1.2, 0.3, 0.0);
-                sl.sendParticles(ParticleTypes.REVERSE_PORTAL, from.x, from.y + 1.5, from.z, 20, 0.3, 1.0, 0.3, 0.05);
+                sl.sendParticles(ModWeather.VOID_SPARK.get(), from.x, from.y + 1.5, from.z, 20, 0.3, 1.0, 0.3, 0.05);
                 sl.playSound(null, from.x, from.y, from.z, ModSounds.CUSTODIAN_BLINK.get(), getSoundSource(), 1.0F, 1.0F);
                 teleportTo(to.x, to.y, to.z);
                 getNavigation().stop();
@@ -587,7 +588,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         var peeled = convertTo(io.github.rowena151.endoverhaul.registry.ModPeeled.PEELED.get(), false);
         if (peeled != null) {
             peeled.setPersistenceRequired();
-            sl.sendParticles(ParticleTypes.REVERSE_PORTAL, peeled.getX(), peeled.getY() + 1.5, peeled.getZ(), 60, 0.5, 1.2, 0.5, 0.05);
+            sl.sendParticles(ModWeather.VOID_SPARK.get(), peeled.getX(), peeled.getY() + 1.5, peeled.getZ(), 60, 0.5, 1.2, 0.5, 0.05);
             sl.playSound(null, peeled.blockPosition(), ModSounds.CUSTODIAN_LOOSEN.get(), getSoundSource(), 1.4F, 0.7F);
         }
         return peeled;

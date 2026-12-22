@@ -27,7 +27,8 @@ import net.minecraft.world.phys.BlockHitResult;
  * A repeatable dungeon's Trial Core (change plan, Dec 21): right-click it to start a run of its waves; holding a
  * Threshold Key makes the run keyed (the key is used up). Idle it glows softly, fighting it burns brighter, just won it shines gold,
  * after a failed run it is dark; {@code client.TrialCoreRenderer} draws that, and shows each player their own wait.
- * No GUI: the run speaks on the action bar.
+ * No GUI: the crystals on its top are the waves, the light in
+ * its cage the time left.
  */
 public class TrialCoreBlock extends BaseEntityBlock {
     public static final MapCodec<TrialCoreBlock> CODEC = simpleCodec(TrialCoreBlock::new);
@@ -87,5 +88,11 @@ public class TrialCoreBlock extends BaseEntityBlock {
         if (level instanceof ServerLevel sl && player instanceof ServerPlayer sp && sl.getBlockEntity(pos) instanceof TrialCoreBlockEntity core)
             core.tryStart(sp, ItemStack.EMPTY);
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
+        if (!state.is(next.getBlock()) && level instanceof ServerLevel sl && sl.getBlockEntity(pos) instanceof TrialCoreBlockEntity be) be.broken(sl);
+        super.onRemove(state, level, pos, next, moved);
     }
 }

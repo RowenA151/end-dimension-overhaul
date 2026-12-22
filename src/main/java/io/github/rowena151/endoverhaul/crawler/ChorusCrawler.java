@@ -9,6 +9,7 @@ import io.github.rowena151.endoverhaul.registry.ModChorusWood;
 import io.github.rowena151.endoverhaul.registry.ModCrawlers;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import io.github.rowena151.endoverhaul.shelf.DriftFields;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -70,8 +71,10 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     private static final EntityDataAccessor<Boolean> DATA_CLIMBING = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_FEEDING = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_WEAVING = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.BOOLEAN);
-    /** The side its stalk is on while it clings to one (a horizontal direction's 2D value), or -1. */
+    /** The side its stalk is on while it clings to one (a horizontal direction's 2D value, plus {@link #HEAD_DOWN} head down), or -1. */
     private static final EntityDataAccessor<Integer> DATA_STALK = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.INT);
+
+    private static final int HEAD_DOWN = 4;
 
     @Nullable private BlockPos hive;
     /** The hive's dimension: a Crawler that changes dimension forgets it. */
@@ -95,6 +98,8 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     /** Ticks it has rested on a stalk, and whether it is on its way down (until it stands). */
     private int stalkRest;
     private boolean comingDown;
+    /** Stood on something last tick. */
+    private boolean footing;
     /** Something here steers it this tick, so its navigation must not run on by itself. */
     private boolean steered;
     /** The free spot by a block it goes to, kept while it goes there. */
@@ -431,14 +436,18 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
 
     /** Grips the stalk on side {@code d} for this tick, moving {@code dy} along it. */
     private void cling(Direction d, double dy) {
+        cling(d, dy, false);
+    }
+
+    private void cling(Direction d, double dy, boolean headDown) {
         getNavigation().stop();
         gripTicks = GRIP;
-        entityData.set(DATA_STALK, d.get2DDataValue());
+        entityData.set(DATA_STALK, d.get2DDataValue() + (headDown ? HEAD_DOWN : 0));
         // Centred on the stalk and pressed against it.
         double x = d.getStepX() != 0 ? d.getStepX() * 0.1 : (blockPosition().getX() + 0.5 - getX()) * 0.3;
         double z = d.getStepZ() != 0 ? d.getStepZ() * 0.1 : (blockPosition().getZ() + 0.5 - getZ()) * 0.3;
         setDeltaMovement(x, dy, z);
-        setYRot(d.toYRot());
+        setYRot(facing().toYRot());
         resetFallDistance();
     }
 
@@ -460,6 +469,17 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
 
     /** One tick of a rest on the stalk, or of the way down from it. */
     private void tickStalk() {
+        boolean stepped = footing && !onGround();
+        footing = onGround();
+        // Walked off an edge with a drop under it: head first down the face it came over.
+        if (stepped && !clinging() && !isLeashed() && hurtTime == 0 && getDeltaMovement().y <= 0 && level().noCollision(this, getBoundingBox().move(0, -0.6, 0))) {
+            Vec3 v = getDeltaMovement();
+            Direction back = Direction.getNearest(-v.x, 0, -v.z);
+            if (back.getAxis().isHorizontal() && grips(level(), blockPosition().relative(back))) {
+                comingDown = true;
+                cling(back, 0, true);
+            }
+        }
         if (comingDown && onGround()) {
             comingDown = false;
             walkGoal = null; // it judges the way afresh from down here
@@ -483,8 +503,11 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             return;
         }
         Direction side = stalkSide();
-        if (side == null || !grips(level(), blockPosition().relative(side)) || getY() - blockPosition().getY() < 0.05 && grips(level(), blockPosition().below())) letGo();
-        else cling(side, -EndOverhaulConfig.crawlerClimbSpeed() / 20);
+        if (side == null || !grips(level(), blockPosition().relative(side)) || getY() - blockPosition().getY() < 0.05 && grips(level(), blockPosition().below())) {
+            if (headDown()) comingDown = false; // the face ran out under it: it may phase again
+            letGo();
+        }
+        else cling(side, -EndOverhaulConfig.crawlerClimbSpeed() / 20, headDown());
     }
 
     /** Whether it could stand or cling at {@code p}. */
@@ -504,6 +527,16 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     public Direction stalkSide() {
         int d = entityData.get(DATA_STALK);
         return d < 0 ? null : Direction.from2DDataValue(d);
+    }
+
+    public boolean headDown() {
+        return entityData.get(DATA_STALK) >= HEAD_DOWN;
+    }
+
+    /** Clinging: the way its body is turned, to the stalk as it climbs, or away from it to go down head first. */
+    private Direction facing() {
+        Direction d = Direction.from2DDataValue(entityData.get(DATA_STALK));
+        return headDown() ? d.getOpposite() : d;
     }
 
     public boolean clinging() {
@@ -535,7 +568,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         Vec3 c = Vec3.atCenterOf(pos);
         level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.62F, 0.86F, 1.0F), 0.7F),
                 c.x, c.y, c.z, 2, 0.35, 0.35, 0.35, 0.0);
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, c.x, c.y, c.z, 1, 0.3, 0.3, 0.3, 0.01);
+        level.sendParticles(ModWeather.VOID_SPARK.get(), c.x, c.y, c.z, 1, 0.3, 0.3, 0.3, 0.01);
     }
 
     // ---- feeding ----
@@ -869,8 +902,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             steered = false;
             if (gripTicks > 0 && --gripTicks == 0) letGo();
         }
-        Direction stalk = stalkSide();
-        if (stalk != null) yBodyRot = net.minecraft.util.Mth.approachDegrees(yBodyRotO, stalk.toYRot(), 30); // belly to the stalk
+        if (clinging()) yBodyRot = net.minecraft.util.Mth.approachDegrees(yBodyRotO, facing().toYRot(), 30); // belly to the stalk
         // A fresh nymph: once its spawn has reached watching clients, it unfolds.
         if (hatchPending && !level().isClientSide && tickCount >= 3) {
             hatchPending = false;
@@ -1101,7 +1133,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         if (startleIn > 0 && --startleIn == 0) swell();
         if (swelling <= 0) return;
         getNavigation().stop();
-        if (swelling % 3 == 0) level.sendParticles(net.minecraft.core.particles.ParticleTypes.PORTAL, getX(), getY() + 0.3, getZ(), 4, 0.25, 0.15, 0.25, 0.3);
+        if (swelling % 3 == 0) level.sendParticles(ModWeather.VOID_SPARK.get(), getX(), getY() + 0.3, getZ(), 4, 0.25, 0.15, 0.25, 0.03);
         if (--swelling == 0) puff(level);
     }
 
@@ -1110,7 +1142,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         playAction("puff");
         playSound(ModSounds.CHORUS_CRAWLER_PUFF.get(), 1.0F, 1.0F);
         double r = CrawlerCombatConfig.puffRadius();
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, getX(), getY() + 0.3, getZ(), 40, r * 0.3, 0.3, r * 0.3, 0.08);
+        level.sendParticles(ModWeather.VOID_SPARK.get(), getX(), getY() + 0.3, getZ(), 40, r * 0.3, 0.3, r * 0.3, 0.08);
         int n = 0;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r),
                 e -> (e instanceof net.minecraft.world.entity.player.Player || e == getLastHurtByMob() && !e.getType().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES))

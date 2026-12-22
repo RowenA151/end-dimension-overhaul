@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
-"""Textures of the gallery polish round (Dec 21): Spiral Breath's lanes, the void crystals' chain, the Void Drifter's
+"""Textures of the gallery polish round (Dec 21): the well's light, the void crystals' chain, the Void Drifter's
 membranes. Run from the repo root: python3 scripts/look-textures.py, then scripts/glow-textures.py and scripts/etf-pack.py
 (both read the Drifter's texture). Seeded, so it redraws the same pixels. Palette: docs/THEME.md.
 
-  particle/breath_band_fill.png    a lane's body: streaks of breath running out along it (white, tinted in game)
-  particle/breath_band_edge.png    the curtain on a lane's edge: ragged tongues, clear at the top
-  particle/breath_band_arrow.png   the turn arrow: a pale chevron with a thick navy outline, pointing up
-  particle/breath_band_solid.png   plain white, for the rims
+  particle/well_light.png          plain white, for the light over a well that answers
   effect/crystal_chain.png         16x32: a chain of pale-cyan links in navy outline (left half one plane's links, right half the other's, half a link along)
   effect/crystal_chain_glow.png    the soft light round it
   entity/void_drifter.png          its shell and fins refilled as a veined, see-through membrane (the rest is untouched)
@@ -24,45 +21,8 @@ def mix(a, b, t):
     return tuple(int(round(x + (y - x) * t)) for x, y in zip(a, b))
 
 
-def band():
-    r = random.Random(7)
-    f = Image.new('RGBA', (16, 16))
-    lanes = [r.random() for _ in range(16)]
-    for x in range(16):
-        off, run = r.randrange(16), r.randrange(4, 9)
-        for y in range(16):
-            streak = ((y + off) % 16) < run
-            v = 0.62 + 0.18 * lanes[x] + (0.2 if streak else 0)
-            a = 150 + int(50 * lanes[x]) + (45 if streak else 0)
-            g = int(255 * min(1, v))
-            f.putpixel((x, y), (g, g, g, min(255, a)))
-    f.save(TEX + 'particle/breath_band_fill.png')
-    e = Image.new('RGBA', (16, 16))
-    tall = [r.randrange(8, 16) for _ in range(16)]
-    for x in range(16):
-        for y in range(16):
-            up = 15 - y  # 0 at the ground
-            if up >= tall[x]:
-                continue
-            a = (1 - up / tall[x]) ** 1.25
-            e.putpixel((x, y), (255, 255, 255, int(235 * a) if a > 0.12 else 0))
-    e.save(TEX + 'particle/breath_band_edge.png')
-    Image.new('RGBA', (16, 16), (255, 255, 255, 255)).save(TEX + 'particle/breath_band_solid.png')
-    a = Image.new('RGBA', (16, 16))
-    inside = set()
-    for x in range(16):
-        d = abs(x - 7.5) - 0.5  # 0 at the two middle columns
-        if d > 5:
-            continue
-        for k in range(4):
-            inside.add((x, int(3 + d + k)))
-    for x, y in inside:
-        a.putpixel((x, y), PALE + (255,))
-    for x in range(16):
-        for y in range(16):
-            if (x, y) not in inside and any((x + i, y + j) in inside for i in (-1, 0, 1) for j in (-1, 0, 1)):
-                a.putpixel((x, y), NAVY + (255,))
-    a.save(TEX + 'particle/breath_band_arrow.png')
+def well_light():
+    Image.new('RGBA', (16, 16), (255, 255, 255, 255)).save(TEX + 'particle/well_light.png')
 
 
 LINK = [  # one link, face on: 8 wide, 16 long, half hidden under the next
@@ -133,6 +93,6 @@ def drifter():
 
 
 if __name__ == '__main__':
-    band()
+    well_light()
     chain()
     drifter()
