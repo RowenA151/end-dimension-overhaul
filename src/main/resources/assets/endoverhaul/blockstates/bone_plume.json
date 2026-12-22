@@ -1,0 +1,56 @@
+{
+  "variants": {
+    "facing=up,open=true": {
+      "model": "endoverhaul:block/bone_plume"
+    },
+    "facing=up,open=false": {
+      "model": "endoverhaul:block/bone_plume_shut"
+    },
+    "facing=down,open=true": {
+      "model": "endoverhaul:block/bone_plume",
+      "x": 180
+    },
+    "facing=down,open=false": {
+      "model": "endoverhaul:block/bone_plume_shut",
+      "x": 180
+    },
+    "facing=north,open=true": {
+      "model": "endoverhaul:block/bone_plume",
+      "x": 90
+    },
+    "facing=north,open=false": {
+      "model": "endoverhaul:block/bone_plume_shut",
+      "x": 90
+    },
+    "facing=south,open=true": {
+      "model": "endoverhaul:block/bone_plume",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,open=false": {
+      "model": "endoverhaul:block/bone_plume_shut",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,open=true": {
+      "model": "endoverhaul:block/bone_plume",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,open=false": {
+      "model": "endoverhaul:block/bone_plume_shut",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,open=true": {
+      "model": "endoverhaul:block/bone_plume",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,open=false": {
+      "model": "endoverhaul:block/bone_plume_shut",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

@@ -6,6 +6,7 @@ Tearspouts and falls. Same tools and rules as scripts/mob-sounds.py.
 
 Beds (`.loop`) close on themselves: the end is faded into the start, so the game can play them round and round.
 """
+import importlib
 import json
 import os
 import sys
@@ -15,7 +16,9 @@ from pathlib import Path
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sound_synth import *  # noqa: E402,F403
-from sound_samples import rec  # noqa: E402
+from sound_samples import hit, rec  # noqa: E402
+
+world = importlib.import_module("world-sounds")
 
 ASSETS = Path(__file__).resolve().parent.parent / "src/main/resources/assets/endoverhaul"
 BED, SEAM = 24.0, 3.0
@@ -63,6 +66,17 @@ def _(R, v):  # still water lapping at nothing, over the deep's own breath
     return mix((air(R, d, 40, 150, 0.15), 0, 0.7), *laps, (bubbles(R, d, 34, 260, 900), 0, 0.5))
 
 
+@sound("ambient.bones.loop", -40, 1)
+def _(R, v):  # wind over the open ends of great hollow bones: slow, low, breathy notes that come and go, no two together
+    n = n_of(BED + SEAM)
+    wind = [world.air(name, n, at, pitch) for name, at, pitch in (("air_cold", 0.0, 0.7), ("air_desert", 0.3, 0.6), ("air_arctic", 0.6, 0.8), ("long_breath", 0.1, 0.5))]
+    notes = []
+    for x, f, a in zip(wind, (73.4, 110.0, 146.8, 165.0), (1.0, 0.7, 0.5, 0.35)):
+        swell = np.clip(wander(R, n, 0.13), -1, 1) * 0.5 + 0.5
+        notes.append(((unit(band(x, f * 0.98, f * 1.02, 2)) + 0.25 * unit(band(x, f * 1.96, f * 2.04, 2))) * swell**2, 0, a))
+    return mix((lowpass(wind[0], 260), 0, 0.6), (lowpass(wind[3], 700) * world.swell(R, n, 0.12, 1), 0, 0.25), *notes)
+
+
 # ---------------------------------------------------------------- far off
 
 @sound("ambient.deep.mood", -24, 3, "Something shifts in the deep")
@@ -96,7 +110,68 @@ def _(R, v):
     return far(R, rec("big_gurgle", at=(0.2, 2.4)[v - 2], dur=2.0, pitch=0.55), 2.2, 0.7, 1500)  # the whole lake turning over
 
 
+@sound("ambient.bones.additions", -28, 5, "Old bones settle")
+def _(R, v):
+    if v < 3:  # a rib knocks against its neighbour, twice or three times, and rings hollow
+        knocks = [(mix((hit("bones_rattle", v + 2 * k, 0.3, 0.42), 0, 1.0), (hit("wood_knock", v + k, 0.35, 0.5), 0, 0.9)), t, a)
+                  for k, (t, a) in enumerate(((0, 1.0), (R.uniform(0.3, 0.5), 0.5), (R.uniform(0.75, 1.0), 0.25))[: 2 + v % 2])]
+        return far(R, mix(*knocks), 2.6, 0.9, 1800)
+    return far(R, mix((lowpass(unit(rec("creak_b", dur=1.3, pitch=(0.42, 0.34)[v - 3])), 900), 0, 0.8), (lowpass(unit(rec("whoosh_long", dur=2.2, pitch=0.5)), 600), 0, 0.5)), 2.8, 0.8, 1100)
+
+
 # ---------------------------------------------------------------- heard where they are
+
+@sound("ambient.bones.creak", -21, 4, "Marrow stirs")
+def _(R, v):  # the light going through a bone: it creaks, and something in it hums
+    hum = fit(lowpass(unit(rec("sing_glass", at=0.3 * v, dur=0.6, pitch=(0.25, 0.28, 0.31, 0.33)[v])), 900), 1.6) * curve(((0, 0), (0.35, 1), (1, 0)), n_of(1.6))
+    creak = rec(("creak_b", "tree_creak")[v % 2], at=(0.0, 1.0, 0.5, 4.0)[v], dur=0.8, pitch=(0.5, 0.45, 0.6, 0.55)[v])
+    return space(R, mix((lowpass(unit(creak), 1500), 0, 0.9), (hum, 0.1, 0.7), (hit("bones_rattle", v, 0.3, 0.55), 0.05, 0.35)), 1.6, 0.45, 1800)
+
+
+@sound("ambient.bones.inhale", -20, 1, "Dragon bones draw a breath")
+def _(R, v):  # a very long breath in, over the teeth
+    d = 2.3
+    up = curve(((0, 0), (0.75, 1), (0.95, 0.8), (1, 0)), n_of(d))
+    return space(R, mix((lowpass(fit(unit(rec("long_breath", dur=1.2, pitch=0.45, back=True)), d), 1600) * up, 0, 1.0), (lowpass(fit(unit(rec("whoosh_long", dur=1.4, pitch=0.6)), d), 1100) * up, 0, 0.7),
+                        (rumble(R, d, 30, 120, ((0, 0), (0.9, 1), (1, 0))), 0, 0.6)), 1.6, 0.35, 1400)
+
+
+@sound("ambient.bones.breath", -14, 2, "Dragon bones breathe out")
+def _(R, v):  # and all of it let go: a roar with no voice left in it
+    d = 4.2
+    down = curve(((0, 0.5), (0.05, 1), (0.35, 0.75), (1, 0)), n_of(d))
+    return space(R, mix((lowpass(fit(unit(rec("dying_breath", pitch=(0.6, 0.52)[v], dur=2.4)), d), 1500) * down, 0, 1.0), (lowpass(fit(unit(rec("lion_breath", pitch=(0.5, 0.45)[v])), d), 1200) * down, 0, 0.8),
+                        (lowpass(fit(unit(rec("gale", at=0.5 * v, dur=2.4, pitch=0.55)), d), 1300) * down, 0, 0.7), (rumble(R, d, 28, 130, ((0, 0.5), (0.05, 1), (1, 0)), 9), 0, 0.8)), 2.6, 0.5, 1500)
+
+
+@sound("block.bone_plume.shut", -28, 4, "Bone Plume draws in")
+def _(R, v):  # a quick wet flick, and the lid of it
+    return mix((lowpass(unit(hit("wet_cloth", v, 0.16, 1.3)), 4500), 0, 0.8), (lowpass(unit(hit("swish_a", v, 0.16, 1.4)), 5000), 0, 0.5),
+               (hit("bones_rattle", v, 0.08, 1.7), 0.09, 0.4))
+
+
+@sound("block.bone_plume.open", -32, 4, "Bone Plume unfurls")
+def _(R, v):  # a slow, damp unrolling
+    return mix((lowpass(unit(rec("velvet_bag", at=0.1 * v, dur=0.6, pitch=0.9)), 3500) * curve(((0, 0), (0.5, 1), (1, 0)), len(rec("velvet_bag", at=0.1 * v, dur=0.6, pitch=0.9))), 0, 0.8), (bubbles(R, 0.5, 5, 900, 1900), 0.1, 0.25))
+
+
+@sound("block.marrow_bone.scoop", -20, 3, "Marrow is scooped out")
+def _(R, v):
+    return mix((lowpass(unit(rec("squelch", at=0.05 * v, dur=0.4, pitch=(0.75, 0.68, 0.82)[v])), 4000), 0, 1.0), (hit("bones_rattle", v, 0.2, 0.9), 0, 0.5),
+               (lowpass(unit(rec("sing_glass", at=0.4 * v, dur=0.8, pitch=0.6)), 1800), 0.05, 0.3))
+
+
+@sound("block.marrow_bone.fill", -20, 2, "Bone drinks breath")
+def _(R, v):
+    return mix((lowpass(unit(rec("gurgle_pour", at=0.2 * v, dur=1.0, pitch=0.7)), 2600), 0, 0.8), (lowpass(unit(rec("gasp_a", pitch=0.55)), 2200), 0.2, 0.4),
+               (lowpass(unit(rec("sing_glass", at=0.5 * v, dur=1.2, pitch=0.4)), 1200), 0.3, 0.45))
+
+
+@sound("item.dragon_marrow.fed", -20, 3, "Beast eats marrow")
+def _(R, v):  # it cracks, is licked up, and warms
+    return mix((unit(hit("bones_crunch", v, 0.45, 0.85)), 0, 0.7), (lowpass(unit(rec("squelch", dur=0.35, pitch=0.9)), 3500), 0.35, 0.5),
+               (lowpass(unit(rec("sing_glass", at=0.3 * v, dur=1.0, pitch=0.5)), 1500), 0.45, 0.35))
+
 
 @sound("block.tearspout.rush", -23, 3, "Tearspout rushes")
 def _(R, v):  # it goes up: every bubble and the air itself climb
@@ -129,7 +204,7 @@ def closed(x):
 
 
 def path(name, take):
-    return ASSETS / "sounds/ambient/deep" / f"{name.removeprefix('ambient.').removeprefix('block.').replace('.', '_')}{take + 1}.ogg"
+    return ASSETS / "sounds/ambient/deep" / f"{name.removeprefix('ambient.').removeprefix('block.').removeprefix('item.').replace('.', '_')}{take + 1}.ogg"
 
 
 def main():

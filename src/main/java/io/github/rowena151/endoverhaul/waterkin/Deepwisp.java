@@ -33,7 +33,8 @@ import software.bernie.geckolib.animation.RawAnimation;
  */
 public class Deepwisp extends WaterKin {
     private static final String MODEL = "deepwisp";
-    private static final RawAnimation SINK = Anims.loop(MODEL, "sink"), DEATH = Anims.hold(MODEL, "death");
+    private static final RawAnimation DEATH = Anims.hold(MODEL, "death");
+    private static final Anims.Idles SINK = Anims.idles(MODEL, "sink", "sink_gather", "sink_shimmer");
     /** Entity event: it throws up what is over it; a player's own client moves them. */
     private static final byte THROW = 71;
 
@@ -198,12 +199,13 @@ public class Deepwisp extends WaterKin {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(Anims.gaitController(this, "base", 8, state -> state.setAndContinue(basePose())));
+        controllers.add(Anims.shoalMoods(this, MODEL, w -> false));
         controllers.add(Anims.actions(this, MODEL, "swim", "clench", "sting", "hurt"));
     }
 
     private RawAnimation basePose() {
         if (isDeadOrDying()) return DEATH;
         String tour = Anims.tourPose(this);
-        return tour != null ? Anims.loopOrHold(MODEL, tour) : SINK;
+        return tour != null ? Anims.loopOrHold(MODEL, tour) : SINK.pick(this, COAST, 0.4);
     }
 }

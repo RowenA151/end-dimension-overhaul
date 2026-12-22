@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The Skyray's and the Moonfish's small moments: perk, look_up, greet and play, over the first pose of their glide
-(moments.Moments), and the Moonfish's other idles (blow, tumble, lap, dizzy) and its death (Rowen 2026-12-22: "more
+(moments.Moments), and the two's other idles (skim, shiver; blow, tumble, lap, dizzy) and its death (Rowen 2026-12-22: "more
 whimsical"). They hang in the air, so they have the whole of it to play in.
 
 skyray.py and moonfish.py write their animation files afresh: run this after either of them.
@@ -126,6 +126,45 @@ def ray_play(t):
     wing(p, None, 27 * r - 56 * wrap + 17 * wide - 19 * c[0], 17 * m - 40 * wrap + 11 * wide - 17 * c[1], 18 * i - 28 * wrap + 15 * wide - 21 * c[2], 5 * wide)
     tail(p, lambda q: window(q, 0.05, 0.22, 0.28, 0.42) - 1.4 * window(q, 0.42, 0.62, 0.86, 1.1) + 0.9 * bump(1.32, 0.2)(q), t, -11, 0)
     tail(p, lambda q: math.sin(TAU * u) * (1 - u) + spring(q, 1.42, 1.0, 3.2, 4.2) * (1 - ss(1.75, 1.95, q)), t, 0, 17)
+    return p
+
+
+def ray_skim(t):
+    """It lies right over on one wingtip as if to trail it in water, holds it there while the low tip feathers, and swings
+    back through level to the other side before it settles."""
+    p = {}
+    lie = sst(0.15, 0.9, t) * (1 - sst(2.5, 3.2, t)) - 0.4 * bump(3.35, 0.4)(t)
+    held = window(t, 0.8, 1.2, 2.3, 2.7)
+    feather = lambda u: math.sin(TAU * u / 0.42) * window(u, 0.9, 1.3, 2.2, 2.6)
+    rot(p, "body", 5 * held, 9 * lie, 58 * lie)
+    pos(p, "body", -2.0 * lie, -1.6 * held, 0)
+    wing(p, "l", 15 * lie, 9 * lie, 7 * lie, -5 * lie)
+    r, m, i = beat(feather, t)
+    wing(p, "r", -11 * lie + 2 * r, -8 * lie + 7 * m, 13 * held + 17 * i, 9 * lie)
+    rot(p, "head", -9 * held, -13 * held, -26 * lie)
+    horns(p, 7 * held, 9 * held)
+    tail(p, lambda u: sst(0.2, 1.0, u) * (1 - sst(2.5, 3.1, u)) - 0.5 * bump(3.3, 0.35)(u), t, 0, 15, 0.09)
+    tail(p, lambda u: math.sin(TAU * u / 1.1) * window(u, 0.8, 1.2, 2.3, 2.8), t, 5, 0, 0.12)
+    return p
+
+
+def ray_shiver(t):
+    """An itch: it hunches, a shiver runs from its horns down its back and out along both wings to the tips, the tail gets the
+    last of it as a crack, and it stretches its wings flat and wide."""
+    p = {}
+    hunch = window(t, 0.05, 0.4, 0.6, 0.95)
+    shiver = lambda u: math.sin(TAU * u / 0.14) * window(u, 0.5, 0.62, 1.15, 1.35)
+    wide = window(t, 1.55, 2.0, 2.5, 3.1)
+    rot(p, "body", 11 * hunch - 7 * wide, 0, 6 * shiver(t - 0.06))
+    pos(p, "body", 0, -1.0 * hunch + 0.8 * wide, 0)
+    rot(p, "head", 15 * hunch - 9 * wide, 8 * shiver(t), 7 * shiver(t))
+    horns(p, 11 * hunch + 9 * shiver(t), -9 * hunch + 23 * wide)
+    r, m, i = beat(shiver, t, 0.09)
+    for s, k in LR:  # the two wings a half-beat apart, so it runs across it
+        wing(p, s, 16 * hunch + 5 * k * r + 5 * wide, 11 * hunch + 9 * k * m - 9 * wide, 9 * hunch + 15 * k * i - 9 * wide, -9 * hunch + 11 * wide)
+    rot(p, "dorsal", 0, 0, 13 * shiver(t - 0.12))
+    tail(p, lambda u: spring(u, 1.25, 1, 2.6, 3) * (1 - ss(2.2, 2.6, u)), t, 0, 30, 0.05)
+    tail(p, lambda u: window(u, 0.05, 0.4, 0.6, 0.9), t, -9, 0, 0.04)
     return p
 
 
@@ -424,6 +463,8 @@ def main():
         m = Moments(model, "glide")
         write(model, {n: unwind(m.once(length, fn, fps=fps, ease=0.08)) for (n, length, fps), fn in
                       zip((("perk", 0.6, 50), ("look_up", 2.5, 24), ("greet", 1.2, 40), ("play", 2.0, 40)), clips)})
+        if model == "skyray":
+            write(model, {n: unwind(m.once(length, fn, fps=30, ease=0.1)) for n, length, fn in (("glide_skim", 3.9, ray_skim), ("glide_shiver", 3.3, ray_shiver))})
     bare = {b: c for b, c in m.start.items() if b != "blown"}  # hidden there by a scale of 0, which nothing multiplies back
     write("moonfish", {n: unwind(m.once(length, fn, fps=30, ease=0.1, over=bare)) for n, length, fn in
                        (("blow", 5.0, moon_blow), ("tumble", 3.9, moon_tumble), ("lap", 3.6, moon_lap), ("dizzy", 3.8, moon_dizzy))})

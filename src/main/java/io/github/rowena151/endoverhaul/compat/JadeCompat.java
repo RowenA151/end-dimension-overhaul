@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.compat;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.boneshoals.MarrowBoneBlock;
 import io.github.rowena151.endoverhaul.brewer.EndBrewer;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.entity.BreathGrazer;
@@ -33,7 +34,7 @@ import snownee.jade.api.config.IPluginConfig;
 public class JadeCompat implements IWailaPlugin {
     private static final ResourceLocation BREWER = EndOverhaul.id("brewer"), GRAZER = EndOverhaul.id("grazer"), DRIFT = EndOverhaul.id("drift_crystal"),
             BUD = EndOverhaul.id("shelf_crystal_bud"),
-            BLOOM = EndOverhaul.id("breathbloom"), POD = EndOverhaul.id("pulse_pod");
+            BLOOM = EndOverhaul.id("breathbloom"), POD = EndOverhaul.id("pulse_pod"), MARROW = EndOverhaul.id("marrow_bone");
 
     @Override
     public void register(IWailaCommonRegistration r) {
@@ -66,6 +67,7 @@ public class JadeCompat implements IWailaPlugin {
         r.registerBlockComponent(BudInfo.INSTANCE, io.github.rowena151.endoverhaul.shelf.ShelfCrystalBudBlock.class);
         r.registerBlockComponent(BloomInfo.INSTANCE, io.github.rowena151.endoverhaul.bloom.BreathbloomBlock.class);
         r.registerBlockComponent(PodInfo.INSTANCE, io.github.rowena151.endoverhaul.under.PulsePodBlock.class);
+        r.registerBlockComponent(MarrowInfo.INSTANCE, MarrowBoneBlock.class);
         r.registerBlockComponent(JadeLines.Blocks.RIFT_GATE, io.github.rowena151.endoverhaul.block.RiftGateBlock.class);
         r.registerBlockComponent(JadeLines.RiftInfo.INSTANCE, io.github.rowena151.endoverhaul.block.RiftGateBlock.class);
         r.registerBlockComponent(JadeLines.Blocks.VOID_WELL, io.github.rowena151.endoverhaul.block.VoidWellBlock.class);
@@ -111,6 +113,7 @@ public class JadeCompat implements IWailaPlugin {
         r.registerEntityComponent(JadeLines.StilledInfo.INSTANCE, io.github.rowena151.endoverhaul.stilled.Stilled.class);
         r.registerEntityComponent(JadeLines.RaspInfo.INSTANCE, io.github.rowena151.endoverhaul.rasp.Rasp.class);
         r.registerEntityComponent(JadeLines.WickInfo.INSTANCE, io.github.rowena151.endoverhaul.wick.Wick.class);
+        r.registerEntityComponent(JadeLines.KnuckleboneInfo.INSTANCE, io.github.rowena151.endoverhaul.boneshoals.Knucklebone.class);
         r.registerEntityComponent(JadeLines.YokedInfo.INSTANCE, io.github.rowena151.endoverhaul.yoked.Yoked.class);
         r.registerEntityComponent(JadeLines.PeeledInfo.INSTANCE, io.github.rowena151.endoverhaul.peeled.Peeled.class);
         r.registerEntityComponent(JadeLines.WyrmShadowInfo.INSTANCE, io.github.rowena151.endoverhaul.entity.WyrmShadow.class);
@@ -299,6 +302,24 @@ public class JadeCompat implements IWailaPlugin {
         @Override
         public ResourceLocation getUid() {
             return BLOOM;
+        }
+    }
+
+    /** A Marrow Bone: full (scoop it), lit as the breath passes, or dim. From its block state. */
+    enum MarrowInfo implements IBlockComponentProvider {
+        INSTANCE;
+
+        private static final String[] STATES = {"dim", "lit", "full"};
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            if (a.getBlockState().hasProperty(MarrowBoneBlock.MARROW))
+                t.add(Component.translatable("jade.endoverhaul.marrow_bone." + STATES[a.getBlockState().getValue(MarrowBoneBlock.MARROW)]).withStyle(ChatFormatting.GRAY));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return MARROW;
         }
     }
 

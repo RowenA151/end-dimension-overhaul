@@ -1,0 +1,65 @@
+{
+  "carvers": {},
+  "downfall": 0.5,
+  "effects": {
+    "fog_color": 2303535,
+    "sky_color": 723986,
+    "water_color": 6196374,
+    "water_fog_color": 1451564,
+    "particle": {
+      "options": {
+        "type": "minecraft:white_ash"
+      },
+      "probability": 0.006
+    },
+    "mood_sound": {
+      "sound": "endoverhaul:ambient.deep.mood",
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
+    },
+    "additions_sound": {
+      "sound": "endoverhaul:ambient.bones.additions",
+      "tick_chance": 0.0022
+    },
+    "ambient_sound": "endoverhaul:ambient.bones.loop"
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "endoverhaul:deep_layer",
+      "endoverhaul:deep_breach"
+    ],
+    [],
+    [],
+    [
+      "endoverhaul:dragonfall_dust"
+    ]
+  ],
+  "has_precipitation": false,
+  "spawn_costs": {},
+  "spawners": {
+    "ambient": [],
+    "axolotls": [],
+    "creature": [],
+    "misc": [],
+    "monster": [
+      {
+        "type": "minecraft:enderman",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 10
+      }
+    ],
+    "underground_water_creature": [],
+    "water_ambient": [],
+    "water_creature": []
+  },
+  "temperature": 0.5
+}
