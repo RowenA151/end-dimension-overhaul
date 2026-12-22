@@ -119,8 +119,8 @@ public class TrialCoreRenderer implements BlockEntityRenderer<TrialCoreBlockEnti
 
     @Override
     public boolean shouldRenderOffScreen(TrialCoreBlockEntity be) {
-        // Its traps lie all over the arena. Always true: the game asks once, when it builds the core's piece of land, and by
-        // then no trial runs; asked for the traps of the moment, a hole vanished whenever the core was out of view.
+        // Its traps lie all over the arena. Always true: the game asks only when it builds the core's piece of land, mostly
+        // before any trial runs; asked for the traps of the moment, a hole vanished whenever the core was out of view.
         return true;
     }
 
