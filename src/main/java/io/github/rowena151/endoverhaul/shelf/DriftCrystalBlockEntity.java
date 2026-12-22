@@ -136,7 +136,8 @@ public class DriftCrystalBlockEntity extends BlockEntity {
         if (!(state.getBlock() instanceof DriftCrystalBlock) || state.getValue(DriftCrystalBlock.NATURAL)) return;
         boolean fed = storedXp > 0 || endCrystal;
         DriftFields.noteFed(sl, worldPosition, fed);
-        if (state.getValue(DriftCrystalBlock.FUELED) != fed) sl.setBlock(worldPosition, state.setValue(DriftCrystalBlock.FUELED, fed), 3);
+        BlockState now = state.setValue(DriftCrystalBlock.FUELED, fed).setValue(DriftCrystalBlock.HEART, heart);
+        if (now != state) sl.setBlock(worldPosition, now, 3);
     }
 
     @Override

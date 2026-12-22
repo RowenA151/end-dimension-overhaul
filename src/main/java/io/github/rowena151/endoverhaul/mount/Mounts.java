@@ -34,6 +34,7 @@ public final class Mounts {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(Mounts::onEntityInteract);
+        NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.entity.VoidDrifter::breathe);
     }
 
     /** The server's saddle handling, to sync into a mount's {@link ChorusSaddleable#mountHandling()}. */

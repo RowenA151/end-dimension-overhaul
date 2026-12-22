@@ -23,12 +23,20 @@ const marks = () => document.querySelectorAll('[data-act=sound]').forEach(b => {
 // ---------- filmed trailers: the same trailer, filmed with the player and the game's own mobs on Fresh Moves and Fresh Animations ----------
 // (scripts/book-film-trailer.js). The packs may be shown in a film but not handed on, so the page gets films/<id>.mp4 and never their files.
 // The film lies over the live scene and takes its clock, so the timeline, keys, sound and full screen work alike; if it can't load, the live scene plays.
-const FILMS = new Set([]);
+const FILMS = new Set(['peeled', 'onlooker', 'lith', 'shellless-shulker', 'custodian', 'wyrm-shadow']); // the ones with an Enderman, a shulker or a cat in them
+const REELS = new Map(); // whole films in memory, the last two: many hosts can't start a film from its middle, so the slider needs all of it
+async function reel(id, e){
+  if (REELS.has(id)) return REELS.get(id); const ctl = new AbortController(), gone = setInterval(() => { if (!e.isConnected) ctl.abort(); }, 700);
+  try { const r = await fetch(`films/${id}.mp4`, {signal:ctl.signal}); if (!r.ok) return null; const u = URL.createObjectURL(new Blob([await r.arrayBuffer()], {type:'video/mp4'})); REELS.set(id, u);
+    for (const [k, b] of REELS) if (REELS.size > 2 && k !== id){ URL.revokeObjectURL(b); REELS.delete(k); } return u; } catch (x) { return null; } finally { clearInterval(gone); }
+}
 function tape(S, v, id){
-  if (window.REEL) return; const e = document.createElement('video'); e.className = 'tape'; e.muted = e.defaultMuted = true; e.playsInline = true; e.setAttribute('playsinline', ''); e.preload = 'auto'; e.style.opacity = 0; e.src = `films/${id}.mp4`;
-  e.addEventListener('loadeddata', () => { if (S.tape || !(e.duration > 1)) return; hush(S); S.film.dur = e.duration; S.film.cam = () => ({p:V3(0,1,9), t:V3()}); S.dark = null; if (S.ft > 1) e.currentTime = Math.min(S.ft, e.duration - .1); S.tape = e; e.style.opacity = 1; v.el.classList.add('taped'); v.dirty = true; window.WORLD.mount(v.el); });
-  e.addEventListener('error', () => e.remove()); v.cv.after(e);
-  setInterval(() => { if (S.tape === e && !e.paused && performance.now() - S.rolled > 500) e.pause(); }, 400); // the page was turned
+  if (window.REEL || window.FILMING) return; if (S.tape){ S.tape.pause(); S.tape = null; Object.assign(S.film, S.real.film); S.dark = S.real.dark; S.redo = true; } S.real = S.real || {film:{...S.film}, dark:S.dark};
+  const e = document.createElement('video'); e.className = 'tape'; e.muted = e.defaultMuted = true; e.playsInline = true; e.setAttribute('playsinline', ''); e.preload = 'auto'; e.style.opacity = 0; v.cv.after(e);
+  e.addEventListener('loadeddata', () => { if (S.tape || !e.isConnected || !(e.duration > 1)) return; hush(S); S.film.dur = e.duration; S.film.cam = () => ({p:V3(0,1,9), t:V3()}); S.dark = null; e.currentTime = Math.min(S.ft, e.duration - .1); S.tape = e; e.style.opacity = 1; v.el.classList.add('taped'); window.WORLD.mount(v.el); });
+  // a host that won't play a film from memory gets it the plain way
+  e.addEventListener('error', () => { if (e.src.startsWith('blob:')) e.src = `films/${id}.mp4`; else e.remove(); }); setTimeout(() => reel(id, e).then(u => { if (u && e.isConnected) e.src = u; else e.remove(); }), 400);
+  const w = setInterval(() => { if (!e.isConnected) return clearInterval(w); if (S.tape === e && !e.paused && performance.now() - S.rolled > 500) e.pause(); }, 400); // out of sight: stop
 }
 function roll(S){
   const e = S.tape; S.rolled = performance.now(); if (on && live !== S && !window.WORLD.views().some(v => v.S === live)){ live = S; marks(); } e.muted = !(on && live === S);
@@ -44,7 +52,7 @@ const css = document.createElement('style'); css.textContent = `
 .tbar input{flex:1;min-width:0;height:40px;margin:0;accent-color:#b98cff;cursor:pointer;touch-action:none}
 .tbar .tc{color:inherit;font-size:13px;min-width:5.6em;text-align:right}
 .v3d .capt.tongue{font-style:italic}.v3d .tape{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}.v3d.taped .capt,.v3d.taped .ttl{display:none}
-.f3.trailer .v3d .capt{bottom:60px}.f3.trailer .v3d .ttl{bottom:max(24%,72px)}`; document.head.appendChild(css);
+.f3.trailer .v3d .capt{bottom:60px}.f3.trailer .v3d .ttl{bottom:max(26%,112px)}`; document.head.appendChild(css);
 // arrow keys on the timeline: listened for ahead of the full-screen view, which keeps keys to itself
 addEventListener('keydown', e => { const d = e.target.nudge && {ArrowRight:2, ArrowUp:2, ArrowLeft:-2, ArrowDown:-2, PageUp:10, PageDown:-10, Home:-1e4, End:1e4}[e.key]; if (d){ e.preventDefault(); e.stopPropagation(); e.target.nudge(d); } }, true);
 function bar(S, v){
@@ -228,7 +236,7 @@ function weight(A, i, t, dt, back){
   // a knock runs through the whole body
   if (w.j > .005){ w.j *= Math.exp(-dt*7); const q = w.j*Math.cos((t - w.jt)*26); A.inner.scale.set(1 + q*.1, 1 - q*.13, 1 + q*.1); } else A.inner.scale.set(1,1,1);
 }
-// films made on our own machine move players and vanilla mobs by resource packs (book-film/fresh.js); the live page never does
+// players wear Fresh Moves (more/fresh.js); vanilla mobs wear Fresh Animations only in films made on our own machine, never on the live page
 const FILM = () => !!(window.FRESH && window.FRESHRIG);
 function stage(id, o){
   const s = new TH.Scene(), bi = window.BLK.biomes[o.biome] || {}, X = {s, mobs:[], people:[], fresh:[], wind:{value:0}, t:0, dt:0};
@@ -368,13 +376,15 @@ function stage(id, o){
       const from = Math.max(0, t - 1.5), had = this.redo || t < X.t ? -1 : X.t, keep = [X.emit, X.bits, X.flash, X.shake]; this.redo = false; hush(this); X.mute = true;
       if (had < 0){ X.t = 1e9; this.go(0); }
       if (t > 0){
-        X.emit = X.bits = X.flash = X.shake = () => {}; for (const [a, f] of cues) if (a > Math.max(0, had) && a <= from){ X.t = a; f(X); }
+        X.emit = X.bits = X.flash = X.shake = () => {}; const ends = (o.breaks || []).map(b => b - .02).filter(b => b > had && b < from); // the end of every part passed over, so its creatures are left as it leaves them
+        for (const [a, f] of cues) if (a > Math.max(0, had) && a <= from){ while (ends.length && ends[0] < a) this.go(ends.shift()); X.t = a; f(X); } ends.forEach(b => this.go(b));
         [X.emit, X.bits, X.flash, X.shake] = keep; X.t = Math.max(from, had); this.go(X.t + 1e-4); while (X.t < t - 1e-3) this.go(Math.min(t, X.t + .05)); }
       X.mute = false;
     },
     go(t){
       const back = t < X.t, step = back ? 0 : Math.min(.1, t - X.t);
-      if (back){ POOL.forEach(p => { p.on = false; p.m.visible = false; }); chips.splice(0).forEach(c => { c.m.visible = false; free[c.b].push(c.m); }); }
+      if (!X.cast) X.cast = X.mobs.concat(X.people).map(A => A.g.userData.away ? A.g.userData.was : A.g.visible); // who was on stage before the first frame: a loop or a jump back starts with the same cast, not with the last chapter's
+      if (back){ X.mobs.concat(X.people).forEach((A, i) => { if (A.g.userData.away) A.g.userData.was = X.cast[i]; else A.g.visible = X.cast[i]; }); POOL.forEach(p => { p.on = false; p.m.visible = false; }); chips.splice(0).forEach(c => { c.m.visible = false; free[c.b].push(c.m); }); }
       const t0 = back ? -1 : X.t; X.t = t; X.dt = step; X.wind.value = t; X.fresh.forEach(f => f.back()); o.upd(t, X, step); X.mobs.forEach((A, i) => { alive(A, X, i, step); weight(A, i, t, step, back); }); X.fresh.forEach(f => f.draw(t, step, back));
       (X.crystals || []).forEach(c => c.tick(t)); for (const [a, f] of cues) if (a > t0 && a <= t) f(X);
       for (const p of POOL){ if (!p.on) continue; p.a += step; if (p.a >= p.life){ p.on = false; p.m.visible = false; continue; }

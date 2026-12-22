@@ -14,7 +14,7 @@ import sys
 import urllib.request
 
 # Outside what build.yml checks out (src, gradle and the files at the top), so the build can't read it.
-UNREAD = re.compile(r'(book|docs|research|bestiary|history|packs|scripts)/|[^/]+\.md$')
+UNREAD = re.compile(r'(book|docs|research|bestiary|history|packs|scripts|film)/|[^/]+\.md$')
 # Drawn by the client only. The game tests do ask whether some of these files exist, so only edits count, not new,
 # moved or deleted files; the unit tests read them and still run.
 LOOKS = re.compile(r'src/main/resources/assets/endoverhaul/(animations|geo|models|textures)/')

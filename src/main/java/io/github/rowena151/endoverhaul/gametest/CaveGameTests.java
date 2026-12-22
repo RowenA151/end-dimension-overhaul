@@ -244,6 +244,100 @@ public final class CaveGameTests {
         });
     }
 
+    private static void spawning(GameTestHelper h, Runnable r) {
+        var rule = h.getLevel().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING);
+        boolean was = rule.get();
+        rule.set(true, h.getLevel().getServer());
+        try {
+            r.run();
+        } finally {
+            rule.set(was, h.getLevel().getServer());
+        }
+    }
+
+    private static int stringAt(GameTestHelper h, BlockPos pos) {
+        int n = 0;
+        for (var e : h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(h.absolutePos(pos)).inflate(3)))
+            if (e.getItem().is(net.minecraft.world.item.Items.STRING)) {
+                n += e.getItem().getCount();
+                e.discard();
+            }
+        return n;
+    }
+
+    private static void discardCrawlers(GameTestHelper h, BlockPos pos) {
+        h.getLevel().getEntitiesOfClass(SeamCrawler.class, new net.minecraft.world.phys.AABB(h.absolutePos(pos)).inflate(4)).forEach(net.minecraft.world.entity.Entity::discard);
+    }
+
+    private static int eggs(GameTestHelper h, BlockPos pos) {
+        return h.getBlockState(pos).getValue(CrawlerSacBlock.EGGS);
+    }
+
+    /** Shears on a full sac in the dark: string, the sac stays with no eggs, and they hatch; not full, nothing; smoked, none hatch. */
+    @GameTest(template = "empty5", batch = "caves", timeoutTicks = 200)
+    @SuppressWarnings("deprecation")
+    public static void shearingACrawlerSacGivesStringAndWakesItUnlessCalmed(GameTestHelper h) {
+        cave(h);
+        BlockPos sac = new BlockPos(1, 2, 2), face = new BlockPos(2, 2, 2);
+        h.setBlock(sac, ModCaves.CRAWLER_SAC.get());
+        var player = h.makeMockServerPlayerInLevel();
+        player.moveTo(h.absoluteVec(new Vec3(3.5, 1, 2.5)));
+        stepped(h, () -> lit(h, face, false), () -> {
+            var block = ModCaves.CRAWLER_SAC.get();
+            BlockPos abs = h.absolutePos(sac);
+            spawning(h, () -> h.assertTrue(block.harvest(h.getLevel(), abs, player), "a full sac can't be shorn"));
+            int woke = h.getLevel().getEntitiesOfClass(SeamCrawler.class, new net.minecraft.world.phys.AABB(abs).inflate(4)).size();
+            discardCrawlers(h, sac);
+            h.assertTrue(woke > 0, "nothing hatched at whoever shore it");
+            h.assertTrue(eggs(h, sac) == 0, "eggs left: " + eggs(h, sac));
+            int n = stringAt(h, sac);
+            h.assertTrue(n >= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.crawlerSacShearMin() && n <= io.github.rowena151.endoverhaul.config.EndOverhaulConfig.crawlerSacShearMax(), "sheared " + n + " string");
+            h.assertFalse(block.harvest(h.getLevel(), abs, player), "an empty sac was shorn again");
+            h.assertTrue(hatch(h, abs) == null, "a sac with no eggs hatched");
+            // smoke: a soul campfire below, unlit faces or not
+            h.setBlock(sac, ModCaves.CRAWLER_SAC.get());
+            h.setBlock(sac.below(), Blocks.SOUL_CAMPFIRE);
+            spawning(h, () -> block.harvest(h.getLevel(), abs, player));
+            woke = h.getLevel().getEntitiesOfClass(SeamCrawler.class, new net.minecraft.world.phys.AABB(abs).inflate(4)).size();
+            discardCrawlers(h, sac);
+            h.assertTrue(woke == 0, woke + " hatched out of a smoked sac");
+            h.assertTrue(stringAt(h, sac) > 0, "no string from a smoked sac");
+        }, t -> h.getLevel().getServer().getPlayerList().remove(player));
+    }
+
+    @GameTest(template = "empty5", batch = "caves")
+    public static void fireDrivesBurningHatchlingsOutOfACrawlerSac(GameTestHelper h) {
+        BlockPos sac = new BlockPos(2, 2, 2);
+        h.setBlock(sac, ModCaves.CRAWLER_SAC.get().defaultBlockState().setValue(CrawlerSacBlock.EGGS, 2));
+        spawning(h, () -> h.setBlock(sac.east(), Blocks.FIRE));
+        var out = h.getLevel().getEntitiesOfClass(SeamCrawler.class, new net.minecraft.world.phys.AABB(h.absolutePos(sac)).inflate(3));
+        boolean burning = out.stream().allMatch(c -> c.isHatchling() && c.getRemainingFireTicks() > 0);
+        int n = out.size();
+        discardCrawlers(h, sac);
+        h.setBlock(sac.east(), Blocks.AIR);
+        h.assertTrue(n == 2, n + " came out of 2 eggs");
+        h.assertTrue(burning, "they are not burning");
+        h.assertTrue(eggs(h, sac) == 0, "eggs left in the fire");
+        h.succeed();
+    }
+
+    /** A burning arrow sets a sac alight on the side it struck; a plain one does nothing. */
+    @GameTest(template = "empty5", batch = "caves")
+    public static void aBurningArrowLightsACrawlerSac(GameTestHelper h) {
+        BlockPos sac = new BlockPos(2, 2, 2), abs = h.absolutePos(sac);
+        h.setBlock(sac, ModCaves.CRAWLER_SAC.get().defaultBlockState().setValue(CrawlerSacBlock.EGGS, 0));
+        var arrow = net.minecraft.world.entity.EntityType.ARROW.create(h.getLevel());
+        arrow.setPos(Vec3.atCenterOf(abs.west()));
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(abs), net.minecraft.core.Direction.WEST, abs, false);
+        h.getBlockState(sac).onProjectileHit(h.getLevel(), h.getBlockState(sac), hit, arrow);
+        h.assertBlockPresent(Blocks.AIR, sac.west());
+        arrow.igniteForSeconds(5);
+        h.getBlockState(sac).onProjectileHit(h.getLevel(), h.getBlockState(sac), hit, arrow);
+        h.assertBlockPresent(Blocks.FIRE, sac.west());
+        h.setBlock(sac.west(), Blocks.AIR);
+        h.succeed();
+    }
+
     /**
      * Well above the test, in a sealed dark stone box (further from every test's player than the hatch range, so it
      * doesn't depend on what else runs): no player near, no hatch; a player beside the box, and the same sac hatches

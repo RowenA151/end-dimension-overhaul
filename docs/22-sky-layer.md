@@ -88,13 +88,12 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
 
 | Most near a player | High Roost | Halo | Wyrm Cradle | Shoals |
 |---|---|---|---|---|
-| Sky Dragons | 3 | 2 | 2 | 2 |
+| Veilwings (`sky_dragon`) | 3 | 2 | 2 | 2 |
 | Wyrms | 5 | 4 | 8 | 4 |
 | Elder Wyrms (rare) | 1 | 0 | 1 | 0 |
 
-- **Sky Dragon** (`sky_dragon`, `SkyDragon`): a grown dragon at `dragonScale` 0.8 of the Eyrie dragon (a wild one is 0.6),
-  on the wild dragon's rig, with a storm-blue hide and stars in its wings (`scripts/dragon-age-textures.py`,
-  `glow-textures.py`). It appears 48-144 blocks off, the farthest ticking spot first, so it flies in rather than pops up.
+- **Veilwing** (`sky_dragon`, `SkyDragon`): a grown dragon at `dragonScale` 0.8 of the Eyrie dragon (a wild one is 0.6),
+  with its own model (`scripts/models/sky_dragon.py`), a storm-blue hide and stars in its wings (`glow-textures.py`). It appears 48-144 blocks off, the farthest ticking spot first, so it flies in rather than pops up.
   - It circles an island (`SkyLayout.landmarks`: crags, the Elder Perch, Halos, brood rocks, the larger islets), rolling
     into its turns, then moves to the next one near the player.
   - `dragonPerchChance`: it comes down and perches, the Elder Perch's nest most of all (`dragonNestChance`),
@@ -105,10 +104,11 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
   - `dragonPairChance`: it falls in off another's shoulder, and they fly together for `dragonPairTicks`, the one crossing over the other.
   - `dragonSleepChance`: on its perch it curls up and sleeps (`dragonSleepTicks`), until a player comes near.
   - `dragonEscortChance`: it goes to look a player over, circling them. So does a perched one a player walks up to
-    (`dragonWaryDistance`).
+    (`dragonWaryDistance`). Stand still while it circles you (`dragonVisitStillTicks` 100, on level ground) and it comes down beside you,
+    lowers its head and sniffs, for `dragonVisitTicks`; run and it is off. It leaves no scale after a visit.
   - It harms nobody who leaves it alone. Hurt, it hunts its attacker for `dragonAngerTicks`: it circles, and every
-    `dragonAttackInterval` it draws breath (a cyan line on its quarry) and spits a dragon's fireball. After `dragonBreathsPerStoop` 2 of them it
-    rears up, hangs there roaring for `dragonRearTicks`, and stoops at a marked circle for `dragonDamage` 8: step out of it and it
+    `dragonAttackInterval` it draws breath (air streams into its jaws and its glow swells) and spits a dragon's fireball. After `dragonBreathsPerStoop` 2 of them it
+    rears up, hangs there roaring for `dragonRearTicks`, and stoops for `dragonDamage` 8 at the spot its quarry stood on, the wind of its fall beating the ground up there (over open air, rushing past them): get clear and it
     misses, then labours back up for `dragonMissTicks`, slow and near. Below `dragonFuryBelow` half its health it stoops twice in a row. It gives up on whoever drops out of the sky.
   - Killed by a player: 1-2 Dragon Scales, 25% a Wing Membrane, at the killer's feet (it dies in
     mid-air), and no other comes to the players who were near for `dragonKillCooldown` (10 minutes): no farm. No boss bar, no gates opened, no domain. Ethereal: gone
@@ -131,9 +131,11 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
 - **Veil catch** (`veilCatch`): a fall through `veilY` faster than `veilCatchSpeed` 0.8 is held to `veilCatchFall` 1.0 b/t
   and lands with no fall damage. No effect is given (THEME: effects come from items and blocks).
 - **The sky chain** (`skyChain`, `chainFloor` 256): the journey guideline, as a light touch on the existing chain. A
-  survival player without `minecraft:end/kill_dragon` (slay any cluster dragon) who glides above the floor is caught by
+  survival player without `minecraft:end/kill_dragon` (slay any cluster dragon, or be one of its
+  fighters when it dies) who glides above the floor is caught by
   the dragon's chain (`Grounding.chainGround`: elytra folded, drawn down, no fall damage) and the veil catch; a thermal
-  only buoys them at the floor. Elder Wyrm riders and Lift Pads are not held: they are earned.
+  only buoys them at the floor. Elder Wyrm riders and Lift Pads are not held: they are earned. Nor is
+  anyone wearing a working Dragonwing Elytra, kill or no kill (Rowen 2026-12-22: guests in a shared world were pulled down on it).
 - **Breath Thermals** (`thermals`): beside up to `thermalsMax` of the Roost's satellite crags, off the rim where no crag or causeway blocks the way up, 3 x 3 columns from
   `thermalBottom` 176 (the storm deck's top) to 4 over the crag. They look like a signal campfire's smoke (Rowen,
   2026-12-22: the first version, tall shafts of cyan light, looked bad and not vanilla): `ThermalSync` tells players within
@@ -196,6 +198,10 @@ veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder
 - **Skyray** (`Skyfish`, `School`): a small manta, in wedges of a dozen or so. **Moonfish**: a see-through bubble with a small
   fish in it, in round clouds. A school swims a loop of its patch, turns from islands, and scatters from anything in
   `#endoverhaul:skyfish_flee` (dragons, Wyrms) or when one is hit. These and the Skylance are in `#endoverhaul:sky_prey`. Phantom Membrane, sometimes.
+- **The Moonfish plays** (Rowen 2026-12-22: "a more whimsical death effect and probably idle"): between swims it blows a
+  bubble of its own, rolls belly up, chases its streamers dizzy, or the small fish in it swims laps. Hurt past holding, it
+  hiccups up until it pops into a ring of little bubbles (`sky_bubble`); the small fish blinks, swims up and is a star.
+  Clips: `scripts/models/skyfish_moods.py`; film: `scripts/film.sh moonfish`.
 - **Skylance** (Rowen 2026-12-22: "maybe one more high and low fish type"): the high one. A silver blade with a long bill and a tall sail,
   in ranks, commonest at the High Roost and the Wyrm Cradle.
 - **Gloamfish**: the low one. Small, near-black, with a pale lamp on a stalk; only in the deep void, only along its undertows. Glow Ink Sac, sometimes.

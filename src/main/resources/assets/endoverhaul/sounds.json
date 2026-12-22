@@ -4521,6 +4521,13 @@
       }
     ]
   },
+  "entity.threshold_keeper.coil": {
+    "subtitle": "subtitles.endoverhaul.entity.threshold_keeper.coil",
+    "sounds": [
+      "endoverhaul:entity/threshold_keeper/coil1",
+      "endoverhaul:entity/threshold_keeper/coil2"
+    ]
+  },
   "block.end_stone.break": {
     "sounds": [
       "endoverhaul:block/end_stone/break1",
@@ -6939,6 +6946,89 @@
     "sounds": [
       "endoverhaul:entity/gloamfish/death1",
       "endoverhaul:entity/gloamfish/death2"
+    ]
+  },
+  "entity.wick.ambient": {
+    "subtitle": "subtitles.endoverhaul.entity.wick.ambient",
+    "sounds": [
+      "endoverhaul:entity/wick/ambient1",
+      "endoverhaul:entity/wick/ambient2",
+      "endoverhaul:entity/wick/ambient3",
+      "endoverhaul:entity/wick/ambient4"
+    ]
+  },
+  "entity.wick.free": {
+    "subtitle": "subtitles.endoverhaul.entity.wick.free",
+    "sounds": [
+      "endoverhaul:entity/wick/free1",
+      "endoverhaul:entity/wick/free2",
+      "endoverhaul:entity/wick/free3",
+      "endoverhaul:entity/wick/free4"
+    ]
+  },
+  "entity.wick.hurt": {
+    "subtitle": "subtitles.endoverhaul.entity.wick.hurt",
+    "sounds": [
+      "endoverhaul:entity/wick/hurt1",
+      "endoverhaul:entity/wick/hurt2",
+      "endoverhaul:entity/wick/hurt3",
+      "endoverhaul:entity/wick/hurt4"
+    ]
+  },
+  "entity.wick.death": {
+    "subtitle": "subtitles.endoverhaul.entity.wick.death",
+    "sounds": [
+      "endoverhaul:entity/wick/death1",
+      "endoverhaul:entity/wick/death2"
+    ]
+  },
+  "entity.wick.step": {
+    "subtitle": "subtitles.block.generic.footsteps",
+    "sounds": [
+      "endoverhaul:entity/wick/step1",
+      "endoverhaul:entity/wick/step2",
+      "endoverhaul:entity/wick/step3",
+      "endoverhaul:entity/wick/step4",
+      "endoverhaul:entity/wick/step5"
+    ]
+  },
+  "entity.wick.opened": {
+    "subtitle": "subtitles.endoverhaul.entity.wick.opened",
+    "sounds": [
+      "endoverhaul:entity/wick/opened1",
+      "endoverhaul:entity/wick/opened2"
+    ]
+  },
+  "entity.wick.bow": {
+    "subtitle": "subtitles.endoverhaul.entity.wick.bow",
+    "sounds": [
+      "endoverhaul:entity/wick/bow1",
+      "endoverhaul:entity/wick/bow2",
+      "endoverhaul:entity/wick/bow3"
+    ]
+  },
+  "entity.wick.warn": {
+    "subtitle": "subtitles.endoverhaul.entity.wick.warn",
+    "sounds": [
+      "endoverhaul:entity/wick/warn1",
+      "endoverhaul:entity/wick/warn2",
+      "endoverhaul:entity/wick/warn3"
+    ]
+  },
+  "entity.wick.cower": {
+    "subtitle": "subtitles.endoverhaul.entity.wick.cower",
+    "sounds": [
+      "endoverhaul:entity/wick/cower1",
+      "endoverhaul:entity/wick/cower2",
+      "endoverhaul:entity/wick/cower3"
+    ]
+  },
+  "entity.wick.blink": {
+    "subtitle": "subtitles.endoverhaul.entity.wick.blink",
+    "sounds": [
+      "endoverhaul:entity/wick/blink1",
+      "endoverhaul:entity/wick/blink2",
+      "endoverhaul:entity/wick/blink3"
     ]
   }
 }

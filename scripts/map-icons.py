@@ -83,6 +83,15 @@ kDkkkkdk
 kDkkckdk
 kDkkkkdk
 kkkkkkkk""",
+    "stray_doorway": """
+.kkkkkk.
+kFFccFFk
+kFctcTFk
+kFtnntFk
+kFcnnnFk
+kFtnntFk
+kFTtctFk
+kkkkkkkk""",
     "void_well": """
 ..kkkk..
 .kssssk.
@@ -270,6 +279,29 @@ def cold_doorway():
     d.line([(4, 30), (28, 30)], fill=INK)
     for x in (5, 9, 12, 20, 23, 27):
         d.point((x, 29), fill=DARK)
+    return im, ac
+
+
+def stray_doorway():
+    """A square frame of the First, a lamp in its lintel, with the air drawn into it from in front."""
+    im, d = canvas()
+    ac, a = canvas()
+    d.rectangle([6, 5, 25, 28], fill=LIGHT, outline=INK)
+    d.rectangle([22, 6, 24, 27], fill=MID)
+    d.rectangle([10, 10, 21, 28], fill=INK)
+    for y in (12, 17, 22):
+        d.line([(7, y), (9, y)], fill=DARK)
+        d.line([(22, y + 1), (24, y + 1)], fill=DARK)
+    # the lamp, and the light in the doorway curling to its middle
+    d.rectangle([14, 6, 17, 8], fill=PALE, outline=INK)
+    a.rectangle([15, 7, 16, 7], fill=grey(255))
+    for curl in ([(11, 13), (14, 11), (18, 12), (20, 16), (18, 20), (15, 20), (14, 17), (16, 16)], [(20, 23), (17, 26), (13, 25), (11, 21)]):
+        d.line(curl, fill=PALE)
+        a.line(curl, fill=grey(235))
+    d.line([(3, 30), (28, 30)], fill=INK)
+    for x, y in ((3, 24), (4, 19), (28, 21), (27, 26)):
+        d.point((x, y), fill=MID)
+        a.point((x, y), fill=grey(200))
     return im, ac
 
 
@@ -679,8 +711,8 @@ def main():
 def sheet(out):
     """Everything on parchment, for a look by eye: icons, markers and a small island of each biome."""
     tint = {"rift_gate": 0xBE82FF, "chained_rift_gate": 0xA6AEC6, "dragon_gate": 0xF0C860, "threshold_portal": 0x40E0C8,
-            "eyrie_portal": 0xE6D28C, "cold_doorway": 0x54D8E0, "void_well": 0x40C8E0}
-    page = Image.new("RGBA", (340, 394), (226, 205, 158, 255))
+            "eyrie_portal": 0xE6D28C, "cold_doorway": 0x54D8E0, "stray_doorway": 0x3FE6D2, "void_well": 0x40C8E0}
+    page = Image.new("RGBA", (376, 394), (226, 205, 158, 255))
     for i, k in enumerate(KINDS):
         page.alpha_composite(icon(ICONS[k]).resize((24, 24), 0), (6 + 36 * i, 4))
         base, accent = MARKERS[k]()
@@ -693,7 +725,7 @@ def sheet(out):
                     base.putpixel((x, y), (p[0] * (c >> 16) // 255, p[1] * (c >> 8 & 255) // 255, p[2] * (c & 255) // 255, 255))
         page.alpha_composite(base, (2 + 36 * i, 34))
     for i, s in enumerate(STRUCTURES.values()):
-        page.alpha_composite(glow(s()), (262 + 36 * i, 34))
+        page.alpha_composite(glow(s()), (10 + 36 * len(KINDS) + 36 * i, 34))
     land = ["XXX.", "XXXX", ".X.X"]
     for i, b in enumerate(sorted(GLYPHS) + sorted(DEEP)):
         sheets = [tile(b, layout) for layout, _ in LAYOUTS]

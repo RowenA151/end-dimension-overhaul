@@ -36,7 +36,7 @@ import org.joml.Vector3f;
 public class ChainShot extends Entity {
     /** What fired it: decides what a catch does. */
     public enum Kind {
-        POST, CRYSTAL, DRAGON, ANCHOR;
+        POST, CRYSTAL, DRAGON, ANCHOR, KEEPER;
 
         static Kind byId(int id) {
             Kind[] all = values();
@@ -50,14 +50,22 @@ public class ChainShot extends Entity {
     private static final EntityDataAccessor<Integer> HELD = SynchedEntityData.defineId(ChainShot.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> KIND = SynchedEntityData.defineId(ChainShot.class, EntityDataSerializers.BYTE);
 
+    /** Ticks a thrown chain takes to come home, and after which one nobody hauls in goes. */
+    private static final int HAUL = 7, LEFT_LYING = 200;
+
     @Nullable private UUID target;
-    private double speed = 1.2, flown;
+    private double speed = 1.2, flown, reach = ChainConfig.maxRange();
     private float damage;
     private int foldTicks, holdLeft;
     /** What the dragon whose chain it is growls when it catches a player. */
     private SoundEvent growl = ModSounds.CLUSTER_DRAGON_GROWL.get();
     /** The block it is fixed to (post or anchor), or null (crystal, dragon). */
     @Nullable private BlockPos fixedTo;
+    /** The Keeper's: who threw it, where to, how many ticks it takes there, how long it has been out, and whether it is coming back. */
+    @Nullable private Entity by;
+    @Nullable private Vec3 thrownTo;
+    private int out, age;
+    private boolean home;
     /** Tests: whether it has caught anything. */
     private boolean caught;
 
@@ -88,10 +96,62 @@ public class ChainShot extends Entity {
         return c;
     }
 
+    /**
+     * The Threshold Keeper's: thrown straight from {@code from} to {@code to} in {@code out} ticks, it stays there until it is
+     * hauled in ({@link #haul}), or until {@code by} is gone. It follows nobody.
+     */
+    public static ChainShot cast(ServerLevel level, Entity by, Vec3 from, Vec3 to, int out) {
+        ChainShot c = new ChainShot(ModChains.CHAIN_SHOT.get(), level);
+        c.setPos(from);
+        c.entityData.set(ORIGIN, from.toVector3f());
+        c.entityData.set(KIND, (byte) Kind.KEEPER.ordinal());
+        c.by = by;
+        c.thrownTo = to;
+        c.out = Math.max(1, out);
+        level.addFreshEntity(c);
+        return c;
+    }
+
+    /** Draws a {@link #cast} chain back in, with {@code e} on it (null: empty). */
+    public void haul(@Nullable Entity e) {
+        if (!(level() instanceof ServerLevel) || home) return;
+        home = true;
+        caught = e != null;
+        if (e == null) return;
+        holdLeft = HAUL;
+        entityData.set(HELD, e.getId());
+        setPos(aim(e));
+    }
+
+    /** Out, taut where it landed, then home hand over hand; never left behind if whoever threw it is gone. */
+    private void castTick(ServerLevel server) {
+        Vec3 from = origin();
+        if (!home) {
+            if (by == null || !by.isAlive() || ++age > LEFT_LYING) retract(server);
+            else setPos(from.lerp(thrownTo, Math.min(1.0, (double) age / out)));
+            return;
+        }
+        Vec3 back = from.subtract(position());
+        double step = thrownTo.distanceTo(from) / HAUL;
+        if (back.length() <= step + 0.5) discard();
+        else setPos(position().add(back.normalize().scale(step)));
+    }
+
     /** The dragon that threw it, whose voice it then is, wherever it hunts. */
     public ChainShot thrownBy(ClusterDragon d) {
         growl = DragonVoice.of(d, ModSounds.CLUSTER_DRAGON_GROWL.get());
         return this;
+    }
+
+    /** It falls slack after flying {@code blocks}, not at {@code chains.maxRange}. */
+    public ChainShot reaching(double blocks) {
+        reach = blocks;
+        return this;
+    }
+
+    /** Still on its way: it has neither caught anything nor been drawn back. */
+    public boolean flying() {
+        return isAlive() && !caught && entityData.get(HELD) < 0;
     }
 
     /** Where a chain aims on {@code e}: its middle. */
@@ -140,8 +200,12 @@ public class ChainShot extends Entity {
             setPos(aim(held));
             return;
         }
+        if (thrownTo != null) {
+            castTick(server);
+            return;
+        }
         Entity t = target == null ? null : server.getEntity(target);
-        if (t == null || !t.isAlive() || flown > ChainConfig.maxRange()) {
+        if (t == null || !t.isAlive() || flown > reach) {
             retract(server);
             return;
         }

@@ -754,7 +754,7 @@ def _(R, v):
     return phase_call(R, 1.3, 0.6)
 
 
-@sound("young_dragon.ambient", -23, 5, "Young Dragon chirrs")
+@sound("young_dragon.ambient", -23, 5, "Eyas chirrs")
 def _(R, v):
     p = R.uniform(0.94, 1.07)
     chirr = [lambda: rec("purr", 0.4, 0.7, 1.5 * p), lambda: rec("raptor_growl", 1.2, 0.8, 1.5 * p), lambda: rec("cat_growl", 0.8, 0.7, 1.35 * p), lambda: rec("purr", 2.0, 0.8, 1.7 * p), lambda: rec("raptor_growl", 0.7, 0.8, 1.6 * p)][v]()
@@ -762,13 +762,13 @@ def _(R, v):
     return space(R, mix((chirr, 0, 1), (call, 0.12, 0.5)), 0.4, 0.17, 3500)
 
 
-@sound("young_dragon.flap", -26, 5, "Young Dragon flaps")
+@sound("young_dragon.flap", -26, 5, "Eyas flaps")
 def _(R, v):
     p = R.uniform(0.92, 1.08)
     return mix((rec("flap_a", 0.14, 0.45, 1.1 * p), 0, 1), (rec("swish_c", 0, 0.38, 0.9 * p), 0.02, 0.6))
 
 
-@sound("young_dragon.hurt", -17, 4, "Young Dragon yelps")
+@sound("young_dragon.hurt", -17, 4, "Eyas yelps")
 def _(R, v):
     p = R.uniform(0.95, 1.08)
     yelp = rec("pig_squeal_a", [0.0, 0.3, 0.12, 0.9][v], 0.45, [(0, 0.85 * p), (0.25, 1.08 * p), (1, 0.72 * p)])
@@ -776,7 +776,7 @@ def _(R, v):
     return space(R, mix((yelp, 0, 1), (chest, 0, 0.55)), 0.35, 0.15, 3500)
 
 
-@sound("young_dragon.death", -16, 2, "Young Dragon dies")
+@sound("young_dragon.death", -16, 2, "Eyas dies")
 def _(R, v):
     p = [1, 0.92][v]
     cry = rec("beast_roar", 0.35, 1.2, [(0, 1.5 * p), (0.25, 1.75 * p), (1, 1.05 * p)])
@@ -785,7 +785,7 @@ def _(R, v):
     return space(R, mix((cry, 0, 1), (whine, 0.1, 0.7), (last, 0.85, 0.6)), 0.7, 0.2, 2800)
 
 
-@sound("young_dragon.eat", -21, 3, "Young Dragon eats")
+@sound("young_dragon.eat", -21, 3, "Eyas eats")
 def _(R, v):
     chew = rec("horse_chew", [0.6, 1.4, 3.3][v], 0.95, 1.08)
     wet = rec("meat", [0.2, 2.2, 0.75][v], 0.7, 0.95)
@@ -1002,11 +1002,21 @@ def _(R, v):
     return space(R, mix((rec("rock_scrape", 0.3, 0.6, 0.9), 0, 1), (rec("glass_a", 0.02, 0.4, 0.5), 0.38, 0.8), (rec("wet_shake_b", 0.08, 0.4, 0.55), 0.4, 0.7), (rec("chime_deep", 0.02, 1.8, 0.8, fade=(0.01, 1.4)), 0.45, 0.7), (rec("long_breath", 0.8, 1.0, 0.6, fade=(0.1, 0.8)), 0.4, 0.5)), 1.0, 0.24, 3000)
 
 
+@sound("threshold_keeper.coil", -16, 2, "Threshold Keeper draws its chain back")
+def _(R, v):
+    # links gathered up fast, tight at 0.55 s, when it lets fly (ChargeSounds)
+    links = mix((rec(["chain_up", "chain_down"][v], 0, 0.5, [(0, 0.85), (1, 1.15)]), 0, 1), (rec(["chain_down", "chain_up"][v], 0, 0.4, 1.2), 0.2, 0.8))
+    x = mix((links, 0, 1), (rec("rock_scrape", 0.2 + 0.3 * v, 0.5, [(0, 0.55), (1, 0.85)], fade=(0.1, 0.03)), 0, 0.5))[: n_of(0.6)]
+    return space(R, shape(x, [(0, 0.2), (0.5, 0.45), (0.92, 1), (1, 0.4)]), 0.3, 0.14, 2700)
+
+
 @sound("threshold_keeper.pull", -14, 3, "Threshold Keeper hauls its chain")
 def _(R, v):
-    p = [0.72, 0.66, 0.78][v]
-    return space(R, mix((rec(["chain_up", "chain_down", "chain_up"][v], 0, 0.7, p), 0, 1), (rec(["chain_down", "chain_up", "chain_down"][v], 0, 0.6, p * 0.9), 0.32, 0.8),
-                        (rec("rock_scrape", 0.2 + 0.3 * v, 0.8, 0.6), 0.05, 0.4), (rec("chain_drop", 0, 0.6, 0.65), 0.95, 0.8)), 0.8, 0.22, 2600)
+    # the chain flies out, bites at 0.45 s, when it hauls you in, and drags home
+    p = [0.95, 0.88, 1.02][v]
+    fly = mix((rec("chain_drop", 0, 0.4, p), 0, 0.5), (rec("swoosh", 0.55, 0.45, 0.9, fade=(0.05, 0.1)), 0, 0.5))[: n_of(0.45)]
+    return space(R, mix((fly, 0, 0.7), (hit("chain_drop", 0, 0.6, 0.6 * p), 0.45, 1), (hit("anvil_b", 0, 0.4, 0.5), 0.45, 0.4), (rec(["chain_up", "chain_down", "chain_up"][v], 0, 0.7, 0.7 * p), 0.52, 0.7),
+                        (rec("rock_scrape", 0.2 + 0.3 * v, 0.7, 0.6), 0.5, 0.4)), 0.8, 0.22, 2600)
 
 
 @sound("threshold_keeper.sweep", -14, 3, "Threshold Keeper swings wide")
@@ -1602,7 +1612,7 @@ def _(R, v):
     return space(R, mix((rec("chime_one", 0.0, 1.4, [(0, [1.6, 1.42][v]), (1, 0.6)], fade=(0.01, 1.0)), 0, 1), (rec("tiny_chimes_a", 0.4 * v, 1.0, [(0, 1.2), (1, 0.7)], fade=(0.02, 0.7)), 0.03, 0.4)), 1.0, 0.4, 5500)
 
 
-@sound("sky_dragon.growl", -11, 4, "Sky Dragon calls")
+@sound("sky_dragon.growl", -11, 4, "Veilwing calls")
 def _(R, v):
     p = R.uniform(0.95, 1.05)
     a = rec(["wolf", "dino_hiss", "wolf", "dino_hiss"][v], [0.2, 1.35, 1.5, 1.5][v], [1.3, 1.6, 1.3, 1.5][v], [(0, 0.55 * p), (0.3, 0.8 * p), (1, 0.5 * p)], fade=(0.2, 0.9))
@@ -1610,7 +1620,7 @@ def _(R, v):
     return space(R, mix((a, 0, 0.8), (b, 0.03, 0.9), (rec("gale", 0.8 * v, 2.0, 0.9, fade=(0.5, 0.8)), 0, 0.3)), 1.8, 0.35, 2200)
 
 
-@sound("sky_dragon.hurt", -11, 4, "Sky Dragon hurts")
+@sound("sky_dragon.hurt", -11, 4, "Veilwing hurts")
 def _(R, v):
     p = R.uniform(0.94, 1.06)
     name, at, dur, k = [("beast_roar", 0.3, 1.1, 0.95), ("raptor_growl", 1.9, 1.15, 0.9), ("lion_a", 0.45, 1.1, 1.15), ("beast_roar", 0.4, 0.9, 1.1)][v]
@@ -1619,7 +1629,7 @@ def _(R, v):
     return space(R, mix((roar, 0, 1), (cry, 0.02, 0.42)), 0.8, 0.22, 2600)
 
 
-@sound("sky_dragon.death", -8, 1, "Sky Dragon dies")
+@sound("sky_dragon.death", -8, 1, "Veilwing dies")
 def _(R, v):
     cry = rec("beast_roar", 0.3, 1.3, [(0, 0.7), (0.25, 0.95), (1, 0.6)])
     high = rec("pig_scream_b", 0.3, 2.0, [(0, 0.5), (0.2, 0.72), (1, 0.38)])
@@ -1628,13 +1638,13 @@ def _(R, v):
     return space(R, mix((cry, 0, 1), (high, 0.03, 0.4), (fall, 1.35, 0.8), (shape(last, [(0, 0.2), (0.2, 1), (1, 0)]), 2.6, 0.45), (unit(rumble(R, 4, 28, 90)), 0, 0.2)), 2.4, 0.35, 2000)
 
 
-@sound("sky_dragon.flap", -19, 5, "Sky Dragon flaps")
+@sound("sky_dragon.flap", -19, 5, "Veilwing flaps")
 def _(R, v):
     p = R.uniform(0.93, 1.07)
     return mix((rec("flap_a", 0.12, 0.5, 0.78 * p), 0, 1), (rec("low_woosh", 0, 0.58, 0.8 * p), 0.02, 0.8), (rec("swish_a", 0.05, 0.5, 0.8 * p), 0.05, 0.3))
 
 
-@sound("sky_dragon.shoot", -13, 3, "Sky Dragon spits breath")
+@sound("sky_dragon.shoot", -13, 3, "Veilwing spits breath")
 def _(R, v):
     p = [1, 0.93, 1.06][v]
     return space(R, mix((rec("dino", 0.05, 0.55, [(0, 1.05 * p), (1, 0.75 * p)]), 0, 0.8), (rec("torch", [1.15, 2.9, 1.15][v], 0.75, 0.8 * p), 0.02, 1), (rec("spray_c", 0.05, 0.6, 0.6 * p), 0.05, 0.4)), 0.8, 0.22, 2800)
@@ -1675,7 +1685,9 @@ def _(R, v):
 @sound("moonfish.death", -21, 3, "Moonfish pops")
 def _(R, v):
     p = [1, 0.92, 1.08][v]
-    return mix((rec("cork", 0.65, 0.2, 1.35 * p), 0, 1), (rec("lips_a", 0.12, 0.3, 1.0), 0.02, 0.5), (rec("bubble_a", 0.2, 0.7, 1.25 * p), 0.05, 0.7))
+    return mix((rec("cork", 0.65, 0.2, 1.35 * p), 0, 1), (rec("lips_a", 0.12, 0.3, 1.0), 0.02, 0.5), (rec("bubble_a", 0.2, 0.7, 1.25 * p), 0.05, 0.7),
+               # the fish that was in it swims up (skylife/Skyfish.STAR) and is a star
+               (rec("bubble_b", 0.12, 0.5, [(0, 1.3 * p), (1, 2.2 * p)]), 0.55, 0.35), (rec("chime_one", 0.05, 0.9, 2.3 * p, fade=(0.01, 0.6)), 1.12, 0.4), (rec("chime_one", 0.05, 0.9, 3.4 * p, fade=(0.01, 0.6)), 1.22, 0.25))
 
 
 @sound("skylance.ambient", -33, 5, "Skylance sings")
@@ -2197,6 +2209,86 @@ def _(R, v):  # lands 0.2 s in
     p = [1, 0.94, 1.06][v]
     hit = mix((unit(thump(R, 50 * p, 0.4)), 0, 1), (rec("stones_a", 0.02, 0.8, 0.7 * p), 0, 0.8), (rec("chain_down", 0, 0.7, 0.7 * p), 0, 0.8), (rec("steel_drop", 0, 0.6, 0.6 * p), 0.01, 0.35))
     return space(R, mix((rec("low_woosh", 0.05, 0.4, 0.9 * p, fade=(0.08, 0.05)), 0, 0.7), (rec("angry_growl", 0.1 + 0.25 * v, 0.35, 0.7 * p), 0, 0.5), (hit, 0.2, 1)), 0.8, 0.25, 2200)
+
+
+# ---------------------------------------------------------------- The Wick: a dove's throat, a small flame, singing glass
+
+@sound("wick.ambient", -28, 4, "Wick murmurs")
+def _(R, v):  # its flame, and a coo let go under its breath
+    p = [1.1, 1.02, 1.18, 1.06][v]
+    coo = rec("dove", 0.1 + 0.5 * v, 0.9, [(0, p), (0.5, 0.94 * p), (1, 0.85 * p)], fade=(0.08, 0.3))
+    return space(R, mix((rec("embers", 0.3 + 1.0 * v, 1.4, 1.25, fade=(0.3, 0.5)), 0, 0.5), (coo, 0.25, 1)), 0.8, 0.25, 3200)
+
+
+@sound("wick.free", -26, 4, "Freed Wick coos")
+def _(R, v):  # the same coo with its head up, and glass ringing after it
+    p = [1.25, 1.36, 1.18, 1.3][v]
+    a = rec("dove", 0.1 + 0.5 * v, 0.7, [(0, 0.95 * p), (0.4, 1.12 * p), (1, 1.05 * p)], fade=(0.05, 0.2))
+    b = rec("dove", 0.2 + 0.5 * v, 0.45, [(0, 1.15 * p), (1, 1.3 * p)], fade=(0.04, 0.15))
+    ring = rec("sing_glass", 0.3 + 0.4 * v, 1.2, 0.9 * p, fade=(0.3, 0.6))
+    return space(R, mix((a, 0, 1), (b, 0.62, 0.8), (ring, 0.2, 0.22), (rec("embers", 0.4 + 0.7 * v, 1.2, 1.3, fade=(0.2, 0.5)), 0, 0.3)), 1.0, 0.3, 4200)
+
+
+@sound("wick.hurt", -18, 4, "Wick hurts")
+def _(R, v):  # a yelp, and its lamp knocked
+    p = [1, 0.93, 1.08, 1.03][v]
+    cry = rec("dog_whine", 0.05 + 0.12 * v, 0.35, [(0, 1.05 * p), (0.25, 1.2 * p), (1, 0.85 * p)], fade=(0.003, 0.12))
+    return space(R, mix((cry, 0, 1), (rec("teacup", 0.0, 0.22, 0.8 * p), 0, 0.5)), 0.5, 0.2, 4000)
+
+
+@sound("wick.death", -17, 2, "Wick goes out")
+def _(R, v):  # 2.4 s: a coo that runs down, the lamp set on the ground at 1.5 s, the flame gone at 2
+    p = [1, 0.94][v]
+    coo = rec("dove", 0.15 + 0.6 * v, 1.2, [(0, 1.1 * p), (1, 0.6 * p)], fade=(0.03, 0.6))
+    lamp = mix((rec("wine_glass", 0.0, 0.7, 0.75 * p), 0, 0.7), (rec("chain_drop", 0.0, 0.4, 1.15 * p), 0.02, 0.5))
+    out = rec("match", 0.02, 0.6, 0.8 * p, back=True, fade=(0.2, 0.05))
+    return space(R, mix((coo, 0.1, 1), (lamp, 1.45, 0.6), (rec("embers", 0.5 + v, 1.7, 1.1, fade=(0.1, 0.6)), 0.3, 0.5), (out, 1.5, 0.35), (rec("long_breath", 0.4 + 0.8 * v, 0.9, 0.9 * p, fade=(0.05, 0.6)), 1.95, 0.4)), 1.4, 0.35, 3000)
+
+
+@sound("wick.step", -33, 5, STEP)
+def _(R, v):  # small bare feet, and the lamp ticking on its hook
+    return mix((rec("step_bare", 0.1 + 0.85 * v, 0.22, 1.2), 0, 1), (rec("teacup", 0.02, 0.12, 1.5 + 0.06 * v), 0.05, 0.12))
+
+
+@sound("wick.opened", -15, 2, "Wick's cage opens")
+def _(R, v):  # 5 s: the latch, the door round at 0.4 s and down at 1.5, the flame up from 1.8, and its first call at 2.9
+    p = [1, 0.95][v]
+    latch = rec("chain_up", 0.0, 0.2, 1.3 * p, fade=(0.001, 0.08))
+    hinge = rec("metal_creak", 0.1 + 0.3 * v, 0.55, 1.1 * p, fade=(0.04, 0.12))
+    down = mix((rec("steel_drop", 0, 0.6, 1.05 * p), 0, 1), (rec("chain_drop", 0, 0.45, 1.0 * p), 0.04, 0.6))
+    flame = rec("match", 0.02, 0.9, 0.7 * p, fade=(0.02, 0.5))
+    ring = rec("sing_glass", 0.3 + 0.4 * v, 2.2, [(0, 0.8 * p), (0.4, 1.0 * p), (1, 1.2 * p)], fade=(0.8, 1.0))
+    call = mix((rec("dove", 0.1, 0.7, [(0, 1.05 * p), (0.4, 1.3 * p), (1, 1.35 * p)], fade=(0.05, 0.2)), 0, 1), (rec("dove", 0.6, 0.6, [(0, 1.3 * p), (1, 1.5 * p)], fade=(0.04, 0.25)), 0.75, 0.9))
+    return space(R, mix((latch, 0.05, 0.6), (hinge, 0.3, 0.5), (down, 1.45, 0.75), (flame, 1.8, 0.5), (ring, 1.9, 0.35), (call, 2.8, 0.9)), 1.5, 0.32, 4200)
+
+
+@sound("wick.bow", -24, 3, "Wick bows")
+def _(R, v):
+    p = [1.2, 1.12, 1.28][v]
+    return space(R, mix((rec("dove", 0.15 + 0.5 * v, 0.4, [(0, p), (1, 1.18 * p)], fade=(0.03, 0.15)), 0, 1), (rec("wine_glass", 0.0, 0.5, 1.2 * p, fade=(0.002, 0.3)), 0.18, 0.25)), 0.7, 0.25, 4200)
+
+
+@sound("wick.warn", -16, 3, "Wick warns of an edge")
+def _(R, v):  # its lamp struck like a small bell, twice, and a call that falls away
+    p = [1, 0.95, 1.05][v]
+    bell = rec("bowl_high", 0.0, 1.1, 1.1 * p, fade=(0.001, 0.6))
+    call = rec("dove", 0.1 + 0.4 * v, 0.7, [(0, 1.45 * p), (0.3, 1.45 * p), (1, 0.95 * p)], fade=(0.03, 0.25))
+    return space(R, mix((bell, 0, 0.8), (bell, 0.32, 0.7), (call, 0.1, 1)), 1.4, 0.32, 4500)
+
+
+@sound("wick.cower", -24, 3, "Wick whimpers")
+def _(R, v):
+    p = [1, 0.93, 1.07][v]
+    a = rec("dog_whine", 0.1 + 0.15 * v, 0.55, [(0, 0.95 * p), (0.4, 1.05 * p), (1, 0.8 * p)], fade=(0.08, 0.25))
+    return space(R, mix((a, 0, 1), (rec("gasp_a", 0.02, 0.32, 1.2 * p), 0, 0.35)), 0.6, 0.22, 3400)
+
+
+@sound("wick.blink", -22, 3, "Wick blinks")
+def _(R, v):  # a breath of glass, there and here
+    p = [1, 0.94, 1.07][v]
+    away = rec("sing_glass", 0.4 + 0.3 * v, 0.45, [(0, 0.8 * p), (1, 1.5 * p)], fade=(0.1, 0.05))
+    here = rec("tiny_chimes_a", 0.05 + 0.1 * v, 0.6, 0.9 * p, fade=(0.002, 0.3))
+    return space(R, mix((away, 0, 0.8), (rec("swish_c", 0.02, 0.3, 1.1 * p), 0.25, 0.5), (here, 0.42, 0.8)), 0.9, 0.3, 5000)
 
 
 # ----------------------------------------------------------------

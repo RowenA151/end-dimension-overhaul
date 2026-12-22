@@ -426,7 +426,7 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
             return;
         }
         super.travel(input);
-        if (!flying()) settle();
+        if (!flying() && !isDeadOrDying()) settle();
     }
 
     /**
@@ -889,10 +889,14 @@ public class ElderWyrm extends TamableAnimal implements FlyingAnimal, io.github.
 
     /** Ticks it lies dying: long enough for its death clip, not vanilla's one second. */
     private static final int DEATH_TICKS = 60;
+    private final io.github.rowena151.endoverhaul.entity.DyingFall dying = new io.github.rowena151.endoverhaul.entity.DyingFall();
 
     @Override
     protected void tickDeath() {
-        if (++deathTime >= DEATH_TICKS && !level().isClientSide && !isRemoved()) {
+        // Its rider would go on steering the body from their own game: they come off, floating down (removePassenger).
+        if (deathTime == 0 && !level().isClientSide) ejectPassengers();
+        deathTime++;
+        if (!level().isClientSide && !isRemoved() && dying.tick(this, DEATH_TICKS)) {
             level().broadcastEntityEvent(this, (byte) 60);
             remove(RemovalReason.KILLED);
         }

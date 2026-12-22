@@ -94,6 +94,8 @@
     "ItemRendererOverchargeMixin",
     "HumanoidArmorOverchargeMixin",
     "BiomeLoopHushMixin",
+    "ClientLevelShadeMixin",
+    "LightingEndMixin",
     "MusicManagerMixin",
     "GroveParticleLifeMixin",
     "CryingObsidianLifeMixin",

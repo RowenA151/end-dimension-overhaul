@@ -17,7 +17,8 @@ Palette only (docs/THEME.md): abyss cyan #3FE6D2, pale #C8FFF6, star-gold #E8DFA
 (look.glow.*); these files hold the shape and the relative brightness.
 
   textures/entity/glow/<name>.png for cluster_dragon, wild_dragon, their dragon_age variants, sky_dragon, young_dragon,
-  wyrm, elder_wyrm, wyrm_shadow, void_drifter
+  wyrm, elder_wyrm, wyrm_shadow, void_drifter; threshold_keeper_chain and threshold_keeper_eye, which only show as the
+  Keeper winds up (its chain in star-gold with its runes, its Eye in cyan)
 
 Run from the repo root: python3 scripts/glow-textures.py
 """
@@ -177,6 +178,29 @@ def dragon(geo):
                     m.rim(f, CYAN, 0.55)
                     if f[0] == 'up':
                         m.fill(f, CYAN, 0.22)
+            elif n == 'face' and mid >= 1.6 and hi >= 7 and c['origin'][1] >= 80 and c.get('rotation') \
+                    or n in ('pauldrons', 'mace') and lo == mid and hi <= 11:
+                for f in fs:  # the Sovereign's crown and the spikes on its shoulders and tail
+                    m.rim(f, GOLD, 0.4)
+            elif n == 'mace' or n == 'pauldrons':
+                for f in fs:
+                    m.rim(f, CYAN, 0.16)
+            elif n == 'chest' and not main and lo <= 1.8 and mid >= 7.2 and hi <= 15 and c['origin'][1] >= 62 \
+                    or n.startswith(('body', 'chest', 'neck', 'tail_')) and not main and lo <= 1.6 and mid <= 2 and hi >= 11 and c['origin'][1] >= 48:
+                for f in fs:  # a Ragwing's quills, a Veilwing's long keel
+                    m.rim(f, CYAN, 0.4)
+            elif n == 'head' and lo <= 1.0 and mid >= 10:
+                for f in fs:  # a Veilwing's crest
+                    m.rim(f, CYAN, 0.5)
+            elif n.startswith('vane_'):
+                for f in fs:  # its second wings
+                    if main:
+                        m.rim(f, CYAN, 0.42)
+                    elif f[0] in ('up', 'down'):
+                        m.edge(f, CYAN, 0.36)
+            elif n.startswith('streamer_'):
+                for f in fs:
+                    m.rim(f, CYAN, 0.55)
             elif n in ('fin_right', 'fin_left', 'tail_fin', 'frill_right', 'frill_left'):
                 for f in fs:
                     m.rim(f, CYAN, 0.45)
@@ -224,14 +248,14 @@ def eyes_only(geo):
 
 
 def starred(mask, geo):
-    """A sky dragon's glow: the wild dragon's, a little stronger, with faint stars strewn over its wing membranes (docs/22)."""
+    """A Veilwing's glow: a dragon's, a little stronger, with faint stars strewn over its wing membranes (docs/22)."""
     m = copy.deepcopy(mask)
     m.px = [[(min(1.0, a * 1.4), c) for a, c in row] for row in m.px]  # it flies far off, against a dark sky
     rnd = random.Random(447)
     for b in bones(geo)[2]:
         for c in b.get('cubes', [])[1:]:
             lo, mid, hi = size(c)
-            if not (b['name'].startswith('wing_') and lo <= 1.0 and hi >= 14):
+            if not (b['name'].startswith(('wing_', 'vane_')) and lo <= 1.0 and hi >= 14):
                 continue
             for n, x0, y0, x1, y1 in faces(c):
                 if n in ('up', 'down') and x1 - x0 > 4 and y1 - y0 > 4:
@@ -295,6 +319,29 @@ def drifter():
     return m
 
 
+def keeper(base):
+    """The Threshold Keeper's two glows: the chain and keystone at its wrist, and the Eye behind its visor."""
+    w, h, bs = bones('threshold_keeper.geo.json')
+    chain, eye = Mask(w, h), Mask(w, h)
+    px = base.load()
+    for b in bs:
+        for c in b.get('cubes', []):
+            for f in faces(c):
+                _, x0, y0, x1, y1 = f
+                if b['name'].startswith('chain_'):
+                    chain.fill(f, GOLD, 0.5)
+                elif b['name'] == 'keystone':
+                    chain.rim(f, GOLD, 0.3)
+                for y in range(y0, y1):
+                    for x in range(x0, x1):
+                        r, g, bl, a = px[x, y]
+                        if a and g > r + 25 and g > bl:  # the Eye's own green
+                            eye.put(x, y, CYAN if (x + y) % 3 else PALE, 0.9)
+                        elif a and bl > 200 and bl > g + 50 and b['name'] == 'keystone':  # its runes
+                            chain.put(x, y, PALE, 0.7)
+    return chain, eye
+
+
 def main():
     import os
     os.makedirs(OUT, exist_ok=True)
@@ -305,10 +352,13 @@ def main():
         for name in names:
             base = Image.open(TEX + name + '.png').convert('RGBA')
             mask.save(OUT + name.split('/')[-1] + '.png', base)
-    starred(wild, 'wild_dragon.geo.json').save(OUT + 'sky_dragon.png', Image.open(TEX + 'sky_dragon.png').convert('RGBA'))
-    eyes_only('wild_dragon.geo.json').save(OUT + 'young_dragon.png', Image.open(TEX + 'young_dragon.png').convert('RGBA'))
+    starred(dragon('sky_dragon.geo.json'), 'sky_dragon.geo.json').save(OUT + 'sky_dragon.png', Image.open(TEX + 'sky_dragon.png').convert('RGBA'))
+    eyes_only('young_dragon.geo.json').save(OUT + 'young_dragon.png', Image.open(TEX + 'young_dragon.png').convert('RGBA'))
     for name in ('wyrm', 'elder_wyrm', 'wyrm_shadow'):
         wyrm(name + '.geo.json').save(OUT + name + '.png', Image.open(TEX + name + '.png').convert('RGBA'))
+    base = Image.open(TEX + 'threshold_keeper.png').convert('RGBA')
+    for mask, name in zip(keeper(base), ('chain', 'eye')):
+        mask.save(OUT + 'threshold_keeper_' + name + '.png', base)
     drifter().save(OUT + 'void_drifter.png', Image.open(TEX + 'void_drifter.png').convert('RGBA'))
 
 
