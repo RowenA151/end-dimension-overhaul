@@ -70,6 +70,8 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     private static final EntityDataAccessor<Boolean> DATA_CLIMBING = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_FEEDING = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_WEAVING = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.BOOLEAN);
+    /** The side its stalk is on while it clings to one (a horizontal direction's 2D value), or -1. */
+    private static final EntityDataAccessor<Integer> DATA_STALK = SynchedEntityData.defineId(ChorusCrawler.class, EntityDataSerializers.INT);
 
     @Nullable private BlockPos hive;
     /** The hive's dimension: a Crawler that changes dimension forgets it. */
@@ -86,6 +88,12 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     private boolean walkable;
     private int stuckTicks, repathTicks;
     private double lastGoalDist;
+    /** Ticks its grip on the stalk still lasts: whatever holds it there renews it every tick. */
+    private int gripTicks;
+    /** {@link #moveToward} steers it this tick. */
+    private boolean steered;
+    /** The free spot by a block it goes to, kept while it goes there. */
+    @Nullable private BlockPos approach, approachFor;
     /** Block whose crack overlay it is showing, to clear it when it stops. */
     @Nullable private BlockPos cracking;
     /** Ticks until it starts to swell (a colony's puffs come one after another), ticks of the swell left, and until it may again. */
@@ -106,7 +114,8 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         return new WallClimberNavigation(this, level) {
             @Override
             public void tick() {
-                if (swelling <= 0) super.tick(); // stop() alone leaves the climber heading for its last target
+                // stop() alone leaves the climber heading (and jumping) for its last target.
+                if (swelling <= 0 && !clinging() && !(steered && isDone())) super.tick();
             }
         };
     }
@@ -130,6 +139,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         b.define(DATA_CLIMBING, false);
         b.define(DATA_FEEDING, false);
         b.define(DATA_WEAVING, false);
+        b.define(DATA_STALK, -1);
     }
 
     // ---- state ----
@@ -265,6 +275,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         }
         if (best == null) return false;
         Vec3 from = position();
+        letGo();
         playAction("hop");
         level.playSound(null, from.x, from.y, from.z, io.github.rowena151.endoverhaul.registry.ModSounds.CHORUS_CRAWLER_HOP.get(), SoundSource.NEUTRAL, 0.3F, 1.0F);
         teleportTo(best.x, best.y, best.z);
@@ -280,18 +291,21 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
 
     /**
      * Walks and climbs toward {@code to}. It phases only when the way is a gap wider than {@code crawler.teleportGap}:
-     * no path reaches the spot (or it has made no headway for {@code crawler.stuckTicks}) and the spot is further off
-     * than the gap; stuck below a sheer rise (more than {@code crawler.stuckRise} up) it phases too. Public for tests.
+     * no path or stalk reaches the spot (or it has made no headway for {@code crawler.stuckTicks}) and the spot is
+     * further off than the gap, or up a sheer rise (more than {@code crawler.stuckRise}). Public for tests.
      */
     public void moveToward(ServerLevel level, Vec3 to) {
+        steered = true;
         BlockPos goal = BlockPos.containing(to);
         double d = position().distanceTo(to);
+        // Up or down: by a stalk (or a wall) that runs all the way beside the spot's column.
+        Direction stalk = Math.abs(to.y - getY()) > 0.1 || clinging() && !onGround() ? stalkBy(level, goal) : null;
         if (!goal.equals(walkGoal)) {
-            // A path is only found from the ground: in the air or on a stalk (climbing) it judges once it stands again.
+            // A path is only found from the ground: in the air it judges once it stands again.
             boolean footing = onGround();
             net.minecraft.world.level.pathfinder.Path path = footing ? getNavigation().createPath(goal, 0) : null;
-            walkGoal = footing ? goal : null;
-            walkable = path == null ? !footing : path.canReach();
+            walkGoal = footing || clinging() ? goal : null;
+            walkable = stalk != null || (path == null ? !footing : path.canReach());
             stuckTicks = 0;
             repathTicks = 0;
             lastGoalDist = d;
@@ -308,14 +322,122 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         // A last resort, long after: stuck for stuckLastResortTicks it phases even over a narrow gap, so a spot it can
         // never walk to does not hold it for good.
         boolean hopeless = stuckTicks >= EndOverhaulConfig.crawlerStuckLastResortTicks();
-        if (hopCooldown <= 0 && (stuck && (far || rise) || hopeless || !walkable && far)) {
+        if (hopCooldown <= 0 && (stuck && (far || rise) || hopeless || !walkable && (far || rise))) {
             if (hopTo(level, to)) return;
             hopCooldown = 10;
+        }
+        if (stalk != null) {
+            if (blockPosition().getX() == goal.getX() && blockPosition().getZ() == goal.getZ()) {
+                double step = EndOverhaulConfig.crawlerClimbSpeed() / 20;
+                cling(stalk, net.minecraft.util.Mth.clamp(to.y - getY(), -step, step));
+                return;
+            }
+            // Its path ends within a step of the foot: the last bit straight, along the ground.
+            if (getNavigation().isDone() && onGround() && net.minecraft.util.Mth.lengthSquared(to.x - getX(), to.z - getZ()) < 2 * 2) {
+                getMoveControl().setWantedPosition(to.x, getY(), to.z, 1.0);
+                return;
+            }
         }
         if (--repathTicks <= 0) {
             getNavigation().moveTo(to.x, to.y, to.z, 1.0);
             repathTicks = 20;
         }
+    }
+
+    // ---- climbing ----
+
+    /** Farthest up or down a stalk it looks for a way, blocks. */
+    private static final int CLIMB_REACH = 32;
+
+    private static boolean grips(Level level, BlockPos p) {
+        return level.isLoaded(p) && !level.getBlockState(p).getCollisionShape(level, p).isEmpty();
+    }
+
+    /**
+     * The side of {@code spot}'s column on which a stalk (or a wall) runs the whole way between the height it is at and
+     * the spot, with the column itself free down to there (or to a floor on the way), or null.
+     */
+    @Nullable
+    private Direction stalkBy(ServerLevel level, BlockPos spot) {
+        int top = Math.max(spot.getY(), blockPosition().getY()), bottom = Math.min(spot.getY(), blockPosition().getY());
+        if (top - bottom > CLIMB_REACH || !level.isLoaded(spot)) return null;
+        side:
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockPos.MutableBlockPos q = spot.mutable();
+            for (int y = top; y >= bottom; y--) {
+                q.setY(y);
+                if (grips(level, q)) {
+                    if (y >= spot.getY()) continue side; // the spot itself, or the way down to it, is blocked
+                    break; // a floor below the spot: it climbs from there
+                }
+                if (!grips(level, q.relative(d))) continue side;
+            }
+            return d;
+        }
+        return null;
+    }
+
+    /** The free spot by {@code target} it goes to: the nearest side it can walk or climb to, or any open one. */
+    @Nullable
+    private BlockPos spotBy(ServerLevel level, BlockPos target) {
+        if (target.equals(approachFor) && approach != null && level.isEmptyBlock(approach)) return approach;
+        BlockPos best = null;
+        double bestD = Double.MAX_VALUE;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockPos q = target.relative(d);
+            if (!level.isLoaded(q) || !level.isEmptyBlock(q) || stalkBy(level, q) == null) continue;
+            double dd = net.minecraft.util.Mth.lengthSquared(q.getX() + 0.5 - getX(), q.getZ() + 0.5 - getZ());
+            if (dd < bestD) {
+                bestD = dd;
+                best = q;
+            }
+        }
+        approachFor = target.immutable();
+        return approach = best != null ? best : openSide(level, target);
+    }
+
+    /** Grips the stalk on side {@code d} for this tick, moving {@code dy} along it. */
+    private void cling(Direction d, double dy) {
+        getNavigation().stop();
+        gripTicks = 2;
+        entityData.set(DATA_STALK, d.get2DDataValue());
+        // Centred on the stalk and pressed against it.
+        double x = d.getStepX() != 0 ? d.getStepX() * 0.1 : (blockPosition().getX() + 0.5 - getX()) * 0.3;
+        double z = d.getStepZ() != 0 ? d.getStepZ() * 0.1 : (blockPosition().getZ() + 0.5 - getZ()) * 0.3;
+        setDeltaMovement(x, dy, z);
+        setYRot(d.toYRot());
+        resetFallDistance();
+    }
+
+    /** Off the ground with something to grip beside it: it holds on there. */
+    private void clingHere() {
+        if (onGround()) return;
+        Direction now = stalkSide();
+        if (now != null && grips(level(), blockPosition().relative(now))) {
+            cling(now, 0);
+            return;
+        }
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            if (!grips(level(), blockPosition().relative(d))) continue;
+            cling(d, 0);
+            return;
+        }
+    }
+
+    private void letGo() {
+        gripTicks = 0;
+        entityData.set(DATA_STALK, -1);
+    }
+
+    /** The side its stalk is on while it clings to one, or null. */
+    @Nullable
+    public Direction stalkSide() {
+        int d = entityData.get(DATA_STALK);
+        return d < 0 ? null : Direction.from2DDataValue(d);
+    }
+
+    public boolean clinging() {
+        return entityData.get(DATA_STALK) >= 0;
     }
 
     /** Shows (or with {@code progress} below 0 clears) the crack overlay on {@code pos} to players near. */
@@ -492,7 +614,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             if (distanceToSqr(c) > 2.2 * 2.2) {
                 entityData.set(DATA_FEEDING, false);
                 crack(sl, null, -1);
-                BlockPos side = openSide(sl, target);
+                BlockPos side = spotBy(sl, target);
                 if (side != null) moveToward(sl, new Vec3(side.getX() + 0.5, side.getY(), side.getZ() + 0.5));
                 return;
             }
@@ -504,6 +626,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             entityData.set(DATA_FEEDING, true);
             setDeltaMovement(Vec3.ZERO);
             getNavigation().stop();
+            clingHere();
             chewTicks += workRate();
             int need = EndOverhaulConfig.crawlerFeedTicks();
             crack(sl, target, chewTicks * 10 / Math.max(1, need));
@@ -584,13 +707,14 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
             if (distanceToSqr(c) > 2.2 * 2.2) {
                 entityData.set(DATA_WEAVING, false);
                 crack(sl, null, -1);
-                BlockPos side = openSide(sl, target);
+                BlockPos side = spotBy(sl, target);
                 if (side != null) moveToward(sl, new Vec3(side.getX() + 0.5, side.getY(), side.getZ() + 0.5));
                 return;
             }
             entityData.set(DATA_WEAVING, true);
             setDeltaMovement(Vec3.ZERO);
             getNavigation().stop();
+            clingHere();
             if (weaveTick(sl, h, target)) target = null;
         }
     }
@@ -660,7 +784,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
                 if (!h.enter(ChorusCrawler.this)) ticks = Math.max(ticks, 560); // no room: give up for now
                 return;
             }
-            BlockPos side = openSide(sl, hive);
+            BlockPos side = spotBy(sl, hive);
             if (side != null) moveToward(sl, new Vec3(side.getX() + 0.5, side.getY(), side.getZ() + 0.5));
         }
     }
@@ -670,7 +794,13 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide) entityData.set(DATA_CLIMBING, horizontalCollision);
+        if (!level().isClientSide) {
+            entityData.set(DATA_CLIMBING, horizontalCollision);
+            steered = false;
+            if (gripTicks > 0 && --gripTicks == 0) letGo();
+        }
+        Direction stalk = stalkSide();
+        if (stalk != null) yBodyRot = net.minecraft.util.Mth.approachDegrees(yBodyRotO, stalk.toYRot(), 30); // belly to the stalk
         // A fresh nymph: once its spawn has reached watching clients, it unfolds.
         if (hatchPending && !level().isClientSide && tickCount >= 3) {
             hatchPending = false;
@@ -721,8 +851,9 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     /** The base clip now, or null for an idle (client side, from the base controller every frame). */
     private String basePose(boolean moving) {
         if (isDeadOrDying()) return "death";
-        if (isWeaving()) return "weave";
-        if (isFeeding()) return "chew";
+        if (isWeaving()) return clinging() ? "cling_weave" : "weave";
+        if (isFeeding()) return clinging() ? "cling_chew" : "chew";
+        if (clinging()) return Math.abs(getY() - yo) > 0.01 ? "climb" : "cling";
         if (onClimbable() && !onGround()) return "climb";
         double ground = Math.hypot(getX() - xo, getZ() - zo) * 20 / (isBaby() ? 0.55 : 1.0);
         if (moving || ground > 0.15) {
@@ -761,12 +892,12 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
 
     @Override
     public boolean onClimbable() {
-        return entityData.get(DATA_CLIMBING);
+        return entityData.get(DATA_CLIMBING) && !clinging(); // clinging, it moves itself
     }
 
     @Override
     public boolean isNoGravity() {
-        return isFeeding() || isWeaving() || super.isNoGravity();
+        return clinging() || isFeeding() || isWeaving() || super.isNoGravity();
     }
 
     @Override
@@ -775,6 +906,8 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         if (feedCooldown > 0) feedCooldown--;
         if (hopCooldown > 0) hopCooldown--;
         if (level() instanceof ServerLevel here) tickPuff(here);
+        // Between two feeds it rests where it clings.
+        if (clinging() && gripTicks < 2 && feedCooldown > 0 && !isInLove()) clingHere();
         // An idle moment now and then: it grooms its antennae.
         if (!isFeeding() && !isWeaving() && getNavigation().isDone() && random.nextInt(400) == 0) playAction("groom");
         // Too far from home, or in another dimension: it forgets the hive (and never loads chunks looking for it).
@@ -841,6 +974,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
+        if (hit && !level().isClientSide) letGo();
         // Killed outright, the rest of the colony still takes fright.
         if (hit && !isAlive() && !level().isClientSide && source.getEntity() instanceof LivingEntity && CrawlerCombatConfig.puffRadius() > 0) startleMates();
         // Hurt by someone, it and the colony near it swell to puff: it holds its ground for that.
