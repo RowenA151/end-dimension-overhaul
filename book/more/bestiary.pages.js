@@ -199,7 +199,7 @@ beast('knucklebone', 'Knucklebone', 'The Bone Shoals', ['A small dark crab with 
  ['Its hoard','Dragon Marrow six times in ten, and two or three more things: bones, Hoard Crystal, an Ender Pearl, Bone Plumes, gold nuggets, amethyst, or an Architectural Fragment. It needs a day to hoard again.'],
  ['Pinch','1½ hearts'],
  ['Hurt one','And every other within 14 blocks gets up, knocks on its house and comes for you.'],
- ['Drops','Up to 2 Bones']]),
+ ['Drops','Up to 2 Bones, and its house if that was a Bone Block or a Skeleton Skull']]),
 // ---- Of the Hanging Waters: the water sisters of the sky's four ----
 beast('tideray', 'Tideray', 'The Hanging Waters, low over the reefs', ['Cousin to the Skyray: one kind took to the air, the other to the water. It is a flat, dark disc, and a ripple running round its edge drives it on.', 'A few trail one another over the reefs, then lie down on the rock. Come close and one shakes off its silt and swims away. Crouch and it stays.'], [
  ['Health','4 hearts'],
@@ -218,7 +218,7 @@ beast('deepwisp', 'Deepwisp', 'The Hanging Waters', ['Cousin to the Puffwisp, wi
  ['Drops','1 or 2 Breath Gel']]),
 beast('reedlance', 'Reedlance', 'The Hanging Waters, in stands of Void Tendrils', ['Cousin to the Skylance. There is no room to race down here, so it waits instead, upright and nose down, with leafy fins that pass for more tendrils.', 'When a small fish comes by it draws back into an S and strikes. It never goes for you, and slips away if you come close without crouching.'], [
  ['Health','6 hearts'],
- ['Company','It starts if you swim up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
+ ['Company','It starts if you swim up without crouching. It lives alone, but it greets another if they meet.'],
  ['Drops','1 or 2 Raw Cod']]),
 
 // ---- Of the caves, the dungeon and the cities ----
