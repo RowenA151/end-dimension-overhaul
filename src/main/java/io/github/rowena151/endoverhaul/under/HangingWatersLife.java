@@ -103,9 +103,9 @@ public final class HangingWatersLife {
         return true;
     }
 
-    /** Turns a fish or squid of the deep back where the water ends just ahead of it. */
+    /** Turns a fish or squid of the deep back where the water ends just ahead of it (the water kin steer clear by themselves). */
     public static void onEntityTick(EntityTickEvent.Post e) {
-        if (!(e.getEntity() instanceof WaterAnimal s) || s.level().isClientSide || s.getY() >= 0 || s.level().dimension() != Level.END || !s.isInWater()) return;
+        if (!(e.getEntity() instanceof WaterAnimal s) || s instanceof io.github.rowena151.endoverhaul.waterkin.WaterKin || s.level().isClientSide || s.getY() >= 0 || s.level().dimension() != Level.END || !s.isInWater()) return;
         Vec3 v = s.getDeltaMovement();
         double far = v.length();
         if (far < 0.005) return;

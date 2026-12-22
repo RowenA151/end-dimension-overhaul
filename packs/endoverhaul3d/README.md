@@ -6,7 +6,8 @@ block model. Load it above the mod's resources; it changes nothing else.
 
 - `pack/` is the generated pack (committed so changes diff). Do not edit it by hand.
 - `gen/build.py` writes `pack/`; `--zip OUT.zip` also zips it, `--preview OUT.png [--only a,b]` draws a contact sheet
-  (inventory view and first-person view), `--check` fails if `pack/` is stale or a model is invalid (CI runs it).
+  (inventory view and first-person view), `--check` fails if `pack/` is stale, a model is invalid or a face samples only transparent pixels,
+  which happens when a sprite is redrawn under a hand-built model (CI runs it).
 - Items with a hand-built model are in `gen/items/<group>.py` (`MODELS = {item: fn(ctx)}`). Anything else is the
   item's own sprite extruded into rounded pixels (`gen/voxel.py`), so a new mod item is covered the moment it has a
   flat item model: rerun `build.py`.
