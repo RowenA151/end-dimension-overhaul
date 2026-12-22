@@ -45,6 +45,41 @@ public class KelpForestGameTests {
         h.succeed();
     }
 
+    /** The forest from above (2026-12-22): a Kelp Crown stands on its End Stone with tendrils off it, inside its reach, and kelp hangs over a rim. */
+    @GameTest(template = "empty27")
+    public static void kelpCrownsStandAndKelpHangsOverTheRim(GameTestHelper h) {
+        var level = h.getLevel();
+        for (int x = 0; x < 27; x++)
+            for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
+        for (int k = 0; k < 4; k++) {
+            BlockPos foot = h.absolutePos(new BlockPos(6 + k % 2 * 13, 0, 6 + k / 2 * 13));
+            h.assertTrue(io.github.rowena151.endoverhaul.worldgen.KelpCrownFeature.crown(level, 7 + k, foot) > 20, "a Crown did not grow");
+        }
+        int mat = 0, kelp = 0;
+        for (int x = 0; x < 27; x++)
+            for (int z = 0; z < 27; z++)
+                for (int y = 1; y < 13; y++) { // a Crown is at most 11 high; the plot is not cleared far above that
+                    BlockPos p = h.absolutePos(new BlockPos(x, y, z));
+                    BlockState s = level.getBlockState(p);
+                    if (s.isAir()) continue;
+                    boolean in = false;
+                    for (int k = 0; k < 4; k++) in |= Math.abs(x - 6 - k % 2 * 13) <= 4 && Math.abs(z - 6 - k / 2 * 13) <= 4;
+                    h.assertTrue(in, "a Crown reaches past its four blocks, at " + x + " " + y + " " + z);
+                    if (s.is(ModWorldgen.TENDRIL_MAT.get())) mat++;
+                    if (s.is(ModWorldgen.VOID_TENDRIL.get())) {
+                        kelp++;
+                        h.assertTrue(s.canSurvive(level, p), "a tendril hangs from nothing at " + x + " " + y + " " + z);
+                    }
+                }
+        h.assertTrue(mat > 40 && kelp > 20, "four Crowns have " + mat + " mat and " + kelp + " tendrils");
+        BlockPos rim = h.absolutePos(new BlockPos(13, 22, 13));
+        int n = io.github.rowena151.endoverhaul.worldgen.KelpCrownFeature.over(level, 7, rim);
+        h.assertTrue(n >= 1 + io.github.rowena151.endoverhaul.config.KelpBellConfig.fringeMin() && level.getBlockState(rim).is(ModWorldgen.TENDRIL_MAT.get())
+                && level.getBlockState(rim.below()).is(ModWorldgen.VOID_TENDRIL.get()), "kelp over the rim laid " + n + " blocks");
+        h.assertTrue(io.github.rowena151.endoverhaul.worldgen.KelpCrownFeature.over(level, 7, rim) == 0, "kelp grew into a full spot");
+        h.succeed();
+    }
+
     @GameTest(template = "empty5")
     public static void podsArePickedByHandAndTheTendrilStays(GameTestHelper h) {
         BlockPos top = new BlockPos(2, 4, 2), at = top.below();

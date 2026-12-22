@@ -30,6 +30,9 @@ a Trial Key lights both.
 
 Admin commands (op): `/endoverhaul where`, `/endoverhaul lattice dump [radius]`, `/endoverhaul tp <i> <j> [satellite] [overworld]`,
 `/endoverhaul domain set <i> <j> <active|slain|abandoned>`. Every number lives in `config/endoverhaul-startup.toml`.
+When a different build of the mod starts, it moves the old config file to `config/endoverhaul-old/<date>/` and writes fresh
+defaults, so old numbers never linger (the log says so). To keep your own config across updates, put an empty file named
+`endoverhaul-keep-config.txt` in `config/`.
 
 ## The pitch
 

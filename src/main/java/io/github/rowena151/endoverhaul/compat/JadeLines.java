@@ -179,6 +179,35 @@ final class JadeLines {
         }
     }
 
+    /** What a Trial Core or Trial Vault means to the player looking at it (both sync what their renderers show). */
+    enum TrialInfo implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
+            java.util.UUID viewer = a.getPlayer().getUUID();
+            long now = a.getLevel().getGameTime();
+            if (a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity core) {
+                var run = core.run();
+                switch (core.look(viewer, now)) {
+                    case READY -> grey(t, "trial_core.ready");
+                    case FIGHTING -> grey(t, "trial_core.fighting", run.wave() + 1, run.waves());
+                    case DONE -> {
+                        if (run.onCooldown(viewer, now)) grey(t, "trial_core.done", (run.cooldownLeft(viewer, now) + 1199) / 1200);
+                        else grey(t, "trial_core.cleared");
+                    }
+                    case RESTING -> grey(t, "trial_core.resting");
+                }
+            } else if (a.getBlockEntity() instanceof io.github.rowena151.endoverhaul.dungeon.TrialVaultBlockEntity vault)
+                grey(t, "trial_vault." + vault.look(viewer, now).name().toLowerCase(java.util.Locale.ROOT));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("trial");
+        }
+    }
+
     /** Charge and pours toward the next charge; the limits are the server's config, which clients don't get. */
     enum AnchorInfo implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
         INSTANCE;

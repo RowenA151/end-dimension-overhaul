@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.dungeon;
 
+import io.github.rowena151.endoverhaul.anim.TrialPose;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
 import java.util.ArrayList;
@@ -39,12 +40,22 @@ import net.minecraft.world.phys.Vec3;
  * ({@code dungeons.wildPaysKeys}): the way to the dragon is earned past the satellites' gates.
  */
 public class TrialVaultBlockEntity extends BlockEntity {
-    private record Owed(String theme, boolean keyed, boolean keys) {}
+    /** @param until the game tick the player's wait at this dungeon ends */
+    private record Owed(String theme, boolean keyed, boolean keys, long until) {}
 
     private final Map<UUID, Owed> owed = new LinkedHashMap<>();
+    /** Players who took their opening: the game tick their dungeon is no longer spent (the box stands empty for them until then). */
+    private final Map<UUID, Long> paid = new LinkedHashMap<>();
+    /** Client only: the doors', lamp's and lights' eased pose. */
+    public final TrialPose.State drawn = new TrialPose.State();
 
     public TrialVaultBlockEntity(BlockPos pos, BlockState state) {
         super(ModDungeons.TRIAL_VAULT_ENTITY.get(), pos, state);
+    }
+
+    /** What this vault means to {@code viewer} at {@code now} (null: to anyone). */
+    public TrialPose.VaultLook look(UUID viewer, long now) {
+        return TrialPose.vault(viewer != null && owed.containsKey(viewer), viewer != null && paid.getOrDefault(viewer, 0L) > now);
     }
 
     public boolean owes(UUID player) {
@@ -53,7 +64,11 @@ public class TrialVaultBlockEntity extends BlockEntity {
 
     /** The vault owes each of {@code players} one opening for a run of {@code theme} (keyed or not); {@code keys}: Threshold Keys may be in it. */
     public void owe(Collection<UUID> players, String theme, boolean keyed, boolean keys) {
-        for (UUID p : players) owed.put(p, new Owed(theme, keyed, keys));
+        long until = (level == null ? 0 : level.getGameTime()) + DungeonConfig.cooldownTicks();
+        for (UUID p : players) {
+            owed.put(p, new Owed(theme, keyed, keys, until));
+            paid.remove(p);
+        }
         update();
     }
 
@@ -66,6 +81,8 @@ public class TrialVaultBlockEntity extends BlockEntity {
             sl.playSound(null, worldPosition, SoundEvents.VAULT_INSERT_ITEM_FAIL, SoundSource.BLOCKS, 1.0F, 1.0F);
             return false;
         }
+        paid.values().removeIf(until -> until <= sl.getGameTime());
+        paid.put(player.getUUID(), o.until());
         Direction face = getBlockState().hasProperty(TrialVaultBlock.FACING) ? getBlockState().getValue(TrialVaultBlock.FACING) : Direction.NORTH;
         eject(sl, worldPosition, face, rewards(sl, worldPosition, player, o.theme(), o.keyed(), o.keys()));
         sl.playSound(null, worldPosition, SoundEvents.VAULT_OPEN_SHUTTER, SoundSource.BLOCKS, 1.0F, 1.0F);
@@ -110,13 +127,30 @@ public class TrialVaultBlockEntity extends BlockEntity {
     }
 
     private void update() {
-        setChanged();
         if (level instanceof ServerLevel sl) {
             BlockState s = getBlockState();
             boolean ready = !owed.isEmpty();
             if (s.hasProperty(TrialVaultBlock.READY) && s.getValue(TrialVaultBlock.READY) != ready)
                 sl.setBlock(worldPosition, s.setValue(TrialVaultBlock.READY, ready), 3);
         }
+        sync();
+    }
+
+    /** Tells the clients round the block: what they draw follows this data ({@code client.TrialVaultRenderer}). */
+    private void sync() {
+        setChanged();
+        if (level instanceof ServerLevel sl) sl.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = saveCustomOnly(registries);
+        return tag;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
@@ -128,10 +162,19 @@ public class TrialVaultBlockEntity extends BlockEntity {
             e.putUUID("player", id);
             e.putString("theme", o.theme());
             e.putBoolean("keyed", o.keyed());
+            e.putLong("until", o.until());
             e.putBoolean("keys", o.keys());
             list.add(e);
         });
         tag.put("owed", list);
+        ListTag done = new ListTag();
+        paid.forEach((id, until) -> {
+            CompoundTag e = new CompoundTag();
+            e.putUUID("player", id);
+            e.putLong("until", until);
+            done.add(e);
+        });
+        tag.put("paid", done);
     }
 
     @Override
@@ -140,7 +183,12 @@ public class TrialVaultBlockEntity extends BlockEntity {
         owed.clear();
         for (Tag t : tag.getList("owed", Tag.TAG_COMPOUND)) {
             CompoundTag e = (CompoundTag) t;
-            if (e.hasUUID("player")) owed.put(e.getUUID("player"), new Owed(e.getString("theme"), e.getBoolean("keyed"), e.getBoolean("keys")));
+            if (e.hasUUID("player")) owed.put(e.getUUID("player"), new Owed(e.getString("theme"), e.getBoolean("keyed"), e.getBoolean("keys"), e.getLong("until")));
+        }
+        paid.clear();
+        for (Tag t : tag.getList("paid", Tag.TAG_COMPOUND)) {
+            CompoundTag e = (CompoundTag) t;
+            if (e.hasUUID("player")) paid.put(e.getUUID("player"), e.getLong("until"));
         }
     }
 }

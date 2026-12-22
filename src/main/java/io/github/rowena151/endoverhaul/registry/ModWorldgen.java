@@ -71,6 +71,9 @@ public final class ModWorldgen {
     /** The First's End Rod waymarks on every few causeway stones (Dec 21). */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.CausewayWaymarkFeature> CAUSEWAY_WAYMARKS =
             FEATURES.register("causeway_waymarks", io.github.rowena151.endoverhaul.worldgen.CausewayWaymarkFeature::new);
+    /** The Void Kelp Forest seen from above (2026-12-22): Kelp Crowns on the islands' tops and kelp hanging over their rims. */
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.KelpCrownFeature> KELP_CROWNS =
+            FEATURES.register("kelp_crowns", io.github.rowena151.endoverhaul.worldgen.KelpCrownFeature::new);
     /** The breath zone's scoured ground round every perch (T13): last in decoration, in every End biome. */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.BreathScourFeature> BREATH_SCOUR =
             FEATURES.register("breath_scour", io.github.rowena151.endoverhaul.worldgen.BreathScourFeature::new);
