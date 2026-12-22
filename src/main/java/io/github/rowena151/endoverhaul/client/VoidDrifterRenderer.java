@@ -70,7 +70,6 @@ public class VoidDrifterRenderer extends GeoEntityRenderer<VoidDrifter> {
         scaleHeight = s;
         shadowRadius = entity.isLarge() ? 1.0F : 0.3F;
         super.render(entity, yaw, partialTick, pose, buffers, light);
-        DrifterTrail.render(entity, partialTick, pose, buffers);
     }
 
     /** It sinks by its own death animation, not vanilla's sideways tip. */

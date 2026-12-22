@@ -1,15 +1,22 @@
 package io.github.rowena151.endoverhaul.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.rowena151.endoverhaul.config.LookConfig;
 import io.github.rowena151.endoverhaul.entity.DrifterLook;
 import io.github.rowena151.endoverhaul.entity.VoidDrifter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.common.NeoForge;
 
 /** The two thin trails off a gliding Void Drifter's fins: ribbons turned to the camera, thinning and fading behind it. */
 final class DrifterTrail {
@@ -18,13 +25,39 @@ final class DrifterTrail {
     /** Half its width at the fin, blocks, on a large one. */
     private static final double HALF = 0.09;
 
-    /** Drawn with {@code pose} at the Drifter's own place this frame. */
-    static void render(VoidDrifter d, float partial, PoseStack pose, MultiBufferSource buffers) {
-        DrifterLook look = d.look();
+    static void register() {
+        NeoForge.EVENT_BUS.addListener(DrifterTrail::render);
+        PackPass.replay(DrifterTrail::render);
+    }
+
+    /** After the sky's sheets and the water, which would cover a ribbon drawn with the Drifter itself. */
+    private static void render(RenderLevelStageEvent e) {
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || PackPass.deferred()) return;
+        Minecraft mc = Minecraft.getInstance();
         double opacity = LookConfig.DRIFTER_TRAIL_OPACITY.get();
-        if (look.trail().isEmpty() || opacity <= 0) return;
-        VertexConsumer out = buffers.getBuffer(RenderType.lightning());
-        Vec3 here = d.getPosition(partial), eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        if (mc.level == null || opacity <= 0) return;
+        BufferBuilder out = null;
+        for (Entity entity : mc.level.entitiesForRendering()) {
+            if (!(entity instanceof VoidDrifter d) || d.look().trail().isEmpty() || d.isInvisible()) continue;
+            if (out == null) out = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            ribbons(d, e.getPartialTick().getGameTimeDeltaPartialTick(false), opacity, out, e.getCamera().getPosition());
+        }
+        MeshData mesh = out == null ? null : out.build();
+        if (mesh == null) return;
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferUploader.drawWithShader(mesh);
+        RenderSystem.enableCull();
+        RenderSystem.depthMask(true);
+        RenderSystem.disableBlend();
+    }
+
+    private static void ribbons(VoidDrifter d, float partial, double opacity, VertexConsumer out, Vec3 eye) {
+        DrifterLook look = d.look();
         int n = look.trail().size();
         double wide = HALF * (d.isLarge() ? 1.0 : 0.4);
         for (int side = 1; side >= -1; side -= 2) {
@@ -44,7 +77,7 @@ final class DrifterTrail {
                     if (across.lengthSqr() > 1.0E-8) {
                         Vec3 sideB = across.normalize().scale(wide * (0.3 + 0.7 * left));
                         if (sideA == null) sideA = sideB;
-                        quad(out, pose.last().pose(), a.subtract(here), sideA, solidA, b.subtract(here), sideB, solid);
+                        quad(out, a.subtract(eye), sideA, solidA, b.subtract(eye), sideB, solid);
                         sideA = sideB;
                     }
                 }
@@ -54,18 +87,14 @@ final class DrifterTrail {
         }
     }
 
-    private static void quad(VertexConsumer out, Matrix4f at, Vec3 a, Vec3 sideA, float solidA, Vec3 b, Vec3 sideB, float solidB) {
-        vertex(out, at, a.add(sideA), solidA);
-        vertex(out, at, b.add(sideB), solidB);
-        vertex(out, at, b.subtract(sideB), solidB);
-        vertex(out, at, a.subtract(sideA), solidA);
-        vertex(out, at, a.subtract(sideA), solidA);
-        vertex(out, at, b.subtract(sideB), solidB);
-        vertex(out, at, b.add(sideB), solidB);
-        vertex(out, at, a.add(sideA), solidA);
+    private static void quad(VertexConsumer out, Vec3 a, Vec3 sideA, float solidA, Vec3 b, Vec3 sideB, float solidB) {
+        vertex(out, a.add(sideA), solidA);
+        vertex(out, b.add(sideB), solidB);
+        vertex(out, b.subtract(sideB), solidB);
+        vertex(out, a.subtract(sideA), solidA);
     }
 
-    private static void vertex(VertexConsumer out, Matrix4f at, Vec3 p, float solid) {
-        out.addVertex(at, (float) p.x, (float) p.y, (float) p.z).setColor(0.45F, 1.0F, 0.95F, solid);
+    private static void vertex(VertexConsumer out, Vec3 p, float solid) {
+        out.addVertex((float) p.x, (float) p.y, (float) p.z).setColor(0.45F, 1.0F, 0.95F, solid);
     }
 }
