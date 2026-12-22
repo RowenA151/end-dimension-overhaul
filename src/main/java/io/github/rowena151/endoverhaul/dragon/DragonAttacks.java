@@ -1070,7 +1070,7 @@ public final class DragonAttacks {
 
     // ---- anchored: the thrash ----
 
-    /** While an anchor's chain holds it: it coils, then every {@code thrashEvery} ticks a flash and a thrash. */
+    /** While an anchor's chain holds it: it coils, then every {@code thrashEvery} ticks it bunches up and thrashes. {@code left}: ticks until the chain lets go. */
     void thrash(ServerLevel level, int held, int left) {
         int coil = TH_COIL.i(), every = Math.max(1, TH_EVERY.i()), flash = TH_FLASH.i();
         double r = rad(TH_RADIUS.get());
@@ -1302,7 +1302,7 @@ public final class DragonAttacks {
     }
 
     /** How far it has gathered itself for the blow to come, 0 to 1: its glow follows (ClusterDragon#gathered). */
-    double gathering() {
+    public double gathering() {
         if (d.isBound()) return flare;
         if (current == null) return roaring ? 0.6 : 0;
         if (!begun || tele <= 0) return 0;

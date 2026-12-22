@@ -57,7 +57,7 @@ final class FxTour {
             new Shot(Attack.STORM_CALL, new Vec3(0, 14, 20), 30, 42),
             new Shot(Attack.BREATH_SWEEP, new Vec3(0, 12, 14), 22, 50),
             new Shot(Attack.TALON_RAKE, new Vec3(0, 12, 22), 22, 46),
-            new Shot(Attack.LANE_CHARGE, new Vec3(0, 10, 26), 36, 52),
+            new Shot(Attack.LANE_CHARGE, new Vec3(0, 10, 26), 22, 40),
             new Shot(Attack.DOWNDRAFT, new Vec3(0, 12, 6), 18, 26),
             new Shot(Attack.STARFALL_DIVE, new Vec3(0, 26, 6), 30, 62),
             new Shot(Attack.STARFALL_DIVE, new Vec3(0, 26, 6), 65, 69),
