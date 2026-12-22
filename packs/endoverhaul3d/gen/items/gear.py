@@ -445,7 +445,7 @@ def drifting_ender_eye(ctx):
 def anchored_upgrade_smithing_template(ctx):
     T, im, grid = 'layer0', ctx.image(), ctx.sprite()
     deep = [[grid[y][x] and rgb(im, x, y) == (0x2f, 0x18, 0x46) for x in range(16)] for y in range(16)]
-    star = [[grid[y][x] and rgb(im, x, y)[1] > 120 for x in range(16)] for y in range(16)]
+    star = [[grid[y][x] and rgb(im, x, y)[1] > 130 for x in range(16)] for y in range(16)]
     frame = [[grid[y][x] and not deep[y][x] and not star[y][x] for x in range(16)] for y in range(16)]
     els = []
     for part, thick in ((frame, 2.0), (deep, 1.2), (star, 2.6)):  # a raised rim, a sunk field, the star standing out of it

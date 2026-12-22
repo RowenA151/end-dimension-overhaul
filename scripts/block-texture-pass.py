@@ -844,11 +844,11 @@ def loams():
         for x, y, rows in ((2, 3, chip), (10, 1, twig), (12, 9, chip), (5, 11, twig)):
             art(im, rows, key, x, y, True)
         save(im, 'block/' + name)
-    big = ['.hhl..', 'hhllm.', 'hllmmO', 'llmmdO', '.mddO.', '..OO..']
-    mid = ['.hl.', 'hlmO', 'lmdO', '.OO.']
-    flat = ['.hhl.', 'hlmmO', '.OOO.']
-    small = ['hl.', 'mdO', '.O.']
-    stone = {'h': 'ecf2b4', 'l': 'd9da9c', 'm': 'c3bd88', 'd': 'a39c70', 'O': LOAM[0]}
+    big = ['.hhl.', 'hllmO', 'lmmdO', '.ddO.']
+    mid = ['.hl.', 'hmdO', '.dO.']
+    flat = ['hhl.', 'mmdO', '.OO.']
+    small = ['ld.', '.O.']
+    stone = {'h': 'd6d5a0', 'l': 'c2bf8d', 'm': 'aba67b', 'd': '8c8566', 'O': LOAM[0]}  # End Stone, dulled by the soil on it
     for name, seed, laid in (
             ('pebbled_loam_top', 21, ((1, 1, big), (9, 0, flat), (8, 5, mid), (13, 6, small), (2, 9, flat), (10, 11, big), (6, 13, small))),
             ('pebbled_loam', 27, ((9, 1, big), (1, 3, mid), (6, 7, small), (12, 9, mid), (2, 11, big), (9, 13, flat)))):
@@ -917,6 +917,8 @@ def void_well_empty():
             k -= 1 if gap[(y + 1) % 16, x] or gap[y, (x + 1) % 16] else 0
             put(im, x, y, mud[k])
     save(im, 'block/void_well_empty')
+    write_json('blockstates/void_well', {'variants': {'full=true': {'model': 'endoverhaul:block/void_well'}, 'full=false': [
+        {'model': 'endoverhaul:block/void_well_empty', **({'y': y} if y else {})} for y in (0, 90, 180, 270)]}})
 
 
 if __name__ == '__main__':

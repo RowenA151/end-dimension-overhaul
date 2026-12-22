@@ -51,9 +51,9 @@ def tone(tones, v):
 def webbing(name, back, silk, key):
     """Matted silk: soft wads of it, a few dark gaps between them, and short slack threads lying over it every way, so
     a wall of it has no stripes."""
-    field = clumps(key + ' silk', 34, (1.5, 2.6), 1.2, 0.8, 0.9, 0.04)
+    field = clumps(key + ' silk', 34, (1.7, 3.0), 1.2, 0.8, 0.8, 0.02)
     rnd, lines = random.Random(key), {}
-    for i in range(9):  # spread over a 3 by 3 grid, each a third of a turn from the last
+    for i in (0, 2, 4, 6, 7):  # spread over a 3 by 3 grid, each turned from the last
         x, y, turn = i % 3 * 5.3 + rnd.uniform(0, 3), i // 3 * 5.3 + rnd.uniform(0, 3), i * 1.05 + rnd.uniform(-.3, .3)
         bend = rnd.choice((-.14, .14))
         for step in range(rnd.randint(5, 7)):

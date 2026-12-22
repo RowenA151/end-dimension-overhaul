@@ -52,10 +52,6 @@ def mix(a, b, t):
     return tuple(int(round(a[i] * (1 - t) + b[i] * t)) for i in range(3))
 
 
-def shade(c, f):
-    return tuple(max(0, min(255, int(round(v * f)))) for v in c)
-
-
 def end_stone_base(rng):
     """An End-Stone-like grain: palette ramp over fbm with a few dark pits."""
     n = fbm(rng)
