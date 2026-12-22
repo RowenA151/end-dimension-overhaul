@@ -3,10 +3,13 @@ package io.github.rowena151.endoverhaul.structure;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.Satellite;
+import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModGround;
+import io.github.rowena151.endoverhaul.registry.ModLith;
 import io.github.rowena151.endoverhaul.rift.RiftLattice;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
@@ -99,7 +102,8 @@ public final class EyrieLanding {
 
     /**
      * Lays the paving: the ring walk at the shrines' radius and a path in from each shrine to the portal's plaza, in
-     * void slate tiles and polished void slate, broken where the ground shows through. Replaces only the top block.
+     * worn End Stone bricks with a void slate tile here and there, broken where the ground shows through (all void slate
+     * read as holes in the pale ground, 2026-12-22). Replaces only the top block.
      */
     public static void ring(EyriePortal.Setter set, Ground ground, long seed, Cluster c, int endScale, int cx, int cz) {
         int ring = RiftLattice.eyrieRing(c), reach = ring + 1;
@@ -121,7 +125,8 @@ public final class EyrieLanding {
                 if (k < 0.18) continue; // the ground shows through
                 Integer y = ground.top(x, z);
                 if (y == null || y > 2 || y < -4) continue;
-                set.set(x, y, z, (k < 0.6 ? ModGround.VOID_SLATE_TILES : k < 0.88 ? ModGround.POLISHED_VOID_SLATE : ModGround.COBBLED_VOID_SLATE).get().defaultBlockState());
+                set.set(x, y, z, (k < 0.45 ? Blocks.END_STONE_BRICKS : k < 0.7 ? ModEndStone.CRACKED_END_STONE_BRICKS.get() : k < 0.86 ? ModLith.WORN_END_STONE.get()
+                        : ModGround.VOID_SLATE_TILES.get()).defaultBlockState());
             }
     }
 }

@@ -163,11 +163,14 @@ public class FirstDaysGameTests {
         Vec3 at = h.absoluteVec(new Vec3(13.5, 2, 9.5));
         p.moveTo(at.x, at.y, at.z);
         be.wronged(p, h.getLevel().getGameTime(), FirstDaysConfig.killRegard());
-        f.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, p.position()); // it starts out facing them
+        // It starts face to face. Head and body are what shows: a standing mob's own yaw stays where its last step left it.
+        f.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, p.getEyePosition());
+        f.setYBodyRot(f.getYRot());
         h.succeedWhen(() -> {
             Vec3 to = p.position().subtract(f.position()).multiply(1, 0, 1).normalize();
-            h.assertTrue(f.doing() == TheFirst.Doing.TURNED && f.getViewVector(1).multiply(1, 0, 1).normalize().dot(to) < -0.5,
-                    "it has not turned its back: " + f.doing() + ", facing " + f.getViewVector(1).dot(to));
+            double head = Vec3.directionFromRotation(0, f.getYHeadRot()).dot(to), body = Vec3.directionFromRotation(0, f.yBodyRot).dot(to);
+            h.assertTrue(f.doing() == TheFirst.Doing.TURNED && head < -0.5 && body < -0.5,
+                    "it has not turned its back: " + f.doing() + ", head " + head + ", body " + body);
             h.getLevel().getServer().getPlayerList().remove(p);
         });
     }

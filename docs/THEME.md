@@ -26,6 +26,7 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 - **Keep red and orange out of new art.** They are the Nether's colours (Rowen: "be very careful"); ask before
   using any warm red or orange. Existing warm touches (Ember Fall, crying obsidian, scorched ground) stay.
   Purples and End Stone tones stay as the base.
+  End structures use the First's Urn (`endoverhaul:first_urn`), never vanilla's orange Decorated Pot.
 - **No random breath on the ground** (Rowen 2026-12-22). Breath patches come only from a dragon's attacks and the
   breath storm after its death, never as ambient decoration in a domain.
 - Exceptions: Inverted Shelf (Upfall) crystals are white-pink, never cyan (Rowen 2026-12-21; built as pearl

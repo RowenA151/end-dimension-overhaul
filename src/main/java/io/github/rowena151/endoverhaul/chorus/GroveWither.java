@@ -42,7 +42,7 @@ public final class GroveWither {
             if (p.isSpectator()) continue;
             for (int i = 0; i < GroveConfig.witherTries(); i++) {
                 int x = p.getBlockX() + r.nextInt(2 * radius + 1) - radius, z = p.getBlockZ() + r.nextInt(2 * radius + 1) - radius;
-                tryColumn(level, x, z);
+                if (!io.github.rowena151.endoverhaul.life.LifeCatchup.holds(level, new BlockPos(x, 0, z))) tryColumn(level, x, z);
             }
         }
     }
