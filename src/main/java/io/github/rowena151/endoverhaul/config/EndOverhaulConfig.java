@@ -2227,6 +2227,13 @@ public final class EndOverhaulConfig {
         OBS_COVER = b.comment("Share of the eligible End Wastes in Obsidian patches.").defineInRange("cover", 0.14, 0.0, 1.0);
         OBS_INNER = b.comment("Share of a domain's radius inside which no Obsidian patch lies (0: anywhere past the Eyrie's clearing, Dec 21).").defineInRange("innerLimit", 0.0, 0.0, 2.0);
         OBS_GROUND = b.comment("Share of an Obsidian patch's island tops turned to obsidian ground (patches; End Stone stays the most).").defineInRange("groundShare", 0.1, 0.0, 1.0);
+        OBS_SCORCH = b.comment("Burnt End Stone round a sheet of obsidian ground, as a multiple of groundShare; it thins outward.").defineInRange("glassScorch", 0.9, 0.0, 4.0);
+        OBS_RIM = b.comment("Outer part of an obsidian sheet that may stand a block up as its rim (0..1 of the way in).").defineInRange("glassRim", 0.3, 0.0, 1.0);
+        OBS_ARCS = b.comment("Share of that rim that does, in broken arcs.").defineInRange("glassRimShare", 0.5, 0.0, 1.0);
+        OBS_HEART = b.comment("How far into an obsidian sheet its middle sinks a block (1: never).").defineInRange("glassHeart", 0.5, 0.0, 1.0);
+        OBS_VEIN_SCALE = b.comment("Rough size of the plates between the veins of crying obsidian on an obsidian sheet, blocks.").defineInRange("glassVeinScale", 9.0, 2.0, 128.0);
+        OBS_VEIN_WIDTH = b.comment("Width of those veins, blocks (0: none).").defineInRange("glassVeinWidth", 1.1, 0.0, 8.0);
+        OBS_VEIN_QUIET = b.comment("Share of those veins that glow where no dragon gives life; all of them do where life is full.").defineInRange("glassVeinQuiet", 0.8, 0.0, 1.0);
         OBS_OUTCROPS = b.comment("Most obsidian outcrops (low lumps breaking the ground) per chunk of the biome.").defineInRange("outcrops", 1, 0, 16);
         OBS_RIDGE = b.comment("Chance a chunk of the biome carries an obsidian ridge (a low jagged wall).").defineInRange("ridgeChance", 0.12, 0.0, 1.0);
         OBS_SHARDS = b.comment("Most fans of leaning obsidian shards per chunk of the biome (their shape: openLand.obsidian).").defineInRange("shards", 1, 0, 8);
@@ -2333,7 +2340,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue OBS_CROWN, OBS_CROWN_LEAN;
     private static final ModConfigSpec.IntValue OBS_SCALE, OBS_OUTCROPS, OBS_SHARDS, MUSH_SCALE, MUSH_STALKS, MUSH_MIN_H, MUSH_MAX_H, MUSH_MIST, MUSH_MIST_QUIET, MUSH_MIST_CLEAR;
     private static final ModConfigSpec.DoubleValue OBS_EDGE_RAMP, OBS_EDGE_SPILL, OBS_SPILL_SHARE, MUSH_EDGE_RAMP, MUSH_EDGE_SPILL, MUSH_SPILL_SHARE;
-    private static final ModConfigSpec.DoubleValue OBS_COVER, OBS_INNER, OBS_GROUND, OBS_RIDGE, OBS_SPIKE, OBS_CRYING, OBS_CRYING_ALIVE, OBS_WEEP,
+    private static final ModConfigSpec.DoubleValue OBS_COVER, OBS_INNER, OBS_GROUND, OBS_SCORCH, OBS_RIM, OBS_ARCS, OBS_HEART, OBS_VEIN_SCALE, OBS_VEIN_WIDTH, OBS_VEIN_QUIET, OBS_RIDGE, OBS_SPIKE, OBS_CRYING, OBS_CRYING_ALIVE, OBS_WEEP,
             MUSH_COVER, MUSH_GROUND, MUSH_GIANT, MUSH_GLOW, MUSH_SPORES;
 
     /** The Obsidian and Mushroom patches (V1-I) from config: see {@link io.github.rowena151.endoverhaul.lattice.EndZones.Patches}. */
@@ -2354,6 +2361,13 @@ public final class EndOverhaulConfig {
     public static double mushroomEdgeSpill() { return safeD(MUSH_EDGE_SPILL, 0.015); }
     public static double mushroomSpillShare() { return safeD(MUSH_SPILL_SHARE, 0.25); }
     public static double obsidianGroundShare() { return safeD(OBS_GROUND, 0.1); }
+    /** How the obsidian ground's sheets are melted into the land. */
+    public static io.github.rowena151.endoverhaul.terrain.MeltedGlass.Settings obsidianGlass() {
+        return new io.github.rowena151.endoverhaul.terrain.MeltedGlass.Settings(safeD(OBS_SCORCH, 0.9), safeD(OBS_RIM, 0.3), safeD(OBS_ARCS, 0.5), safeD(OBS_HEART, 0.5));
+    }
+    public static double obsidianVeinScale() { return safeD(OBS_VEIN_SCALE, 9.0); }
+    public static double obsidianVeinWidth() { return safeD(OBS_VEIN_WIDTH, 1.1); }
+    public static double obsidianVeinQuiet() { return safeD(OBS_VEIN_QUIET, 0.8); }
     public static int obsidianOutcrops() { return safe(OBS_OUTCROPS, 1); }
     public static double obsidianRidgeChance() { return safeD(OBS_RIDGE, 0.12); }
     public static int obsidianShards() { return safe(OBS_SHARDS, 1); }

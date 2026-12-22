@@ -6,7 +6,9 @@ import io.github.rowena151.endoverhaul.ground.GroundMath;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
+import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
+import io.github.rowena151.endoverhaul.terrain.MeltedGlass;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.github.rowena151.endoverhaul.worldgen.EyrieGen;
 import net.minecraft.core.BlockPos;
@@ -20,8 +22,8 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 /**
- * The Obsidian Wastes' ground and formations (docs/11, V1-I). End Stone stays the most of the ground: obsidian lies on
- * it in patches ({@code obsidian.groundShare}), low outcrops break it, now and then a jagged ridge runs across an
+ * The Obsidian Wastes' ground and formations (docs/11, V1-I). End Stone stays the most of the ground: obsidian lies
+ * melted into it in sheets with burnt edges ({@code obsidian.groundShare}, {@link MeltedGlass}), low outcrops break it, now and then a jagged ridge runs across an
  * island, leaning shards stand on it and, rarely, the stump of a small obsidian spike. Crying obsidian is mixed in, more
  * of it where a dragon's seeded life is high ({@code obsidian.cryingQuiet} to {@code cryingAlive}); world gen never
  * reads the live state. That share is fixed once placed, deliberately: crying obsidian is a plain block that gives a
@@ -31,8 +33,11 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * may write. Keeps clear of a structure's pieces ({@link PatchLand}).
  */
 public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
-    private static final long GROUND_SALT = 0x1F83D9ABFB41BD6BL, SPILL_SALT = 0x2B3E6C1F9B05688CL, CRACK_SALT = 0x1F9B05688C2B3E6CL;
+    private static final long GROUND_SALT = 0x1F83D9ABFB41BD6BL, SPILL_SALT = 0x2B3E6C1F9B05688CL, CRACK_SALT = 0x1F9B05688C2B3E6CL, RIM_SALT = 0x7137449123EF65CDL;
     private static final java.util.concurrent.ConcurrentHashMap<Long, io.github.rowena151.endoverhaul.terrain.Cracks> CRACKS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The glowing veins over the glass, by seed. */
+    private static final java.util.concurrent.ConcurrentHashMap<Long, io.github.rowena151.endoverhaul.terrain.Cracks> VEINS = new java.util.concurrent.ConcurrentHashMap<>();
 
     public ObsidianOutcropFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -51,7 +56,7 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
         double[] depth = land.depths((x, z) -> EndBiomes.patchDepth(l, x, z, EndZones.Zone.OBSIDIAN));
         double life = EndBiomes.potential(l, land.x0 + 8, land.z0 + 8);
         double crying = EndOverhaulConfig.obsidianCryingQuiet() + (EndOverhaulConfig.obsidianCryingAlive() - EndOverhaulConfig.obsidianCryingQuiet()) * life;
-        boolean changed = ground(level, land, seed, crying, depth);
+        boolean changed = ground(level, land, seed, crying, life, depth);
         changed |= cracks(level, land, seed, crying, depth);
         java.util.List<Integer> feet = land.inner(3);
         if (feet.isEmpty()) return changed;
@@ -91,39 +96,72 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /**
-     * Patches of obsidian ground over the End Stone, by a fine noise: a pure function of seed and position. The share
+     * Sheets of glass melted into the End Stone ({@link MeltedGlass}), by a fine noise: a pure function of seed and position.
+     * Burnt stone thins out round each, its rim stands up in broken arcs, its heart lies a block lower and veins of crying obsidian run over it. The share
      * ramps in from the patch's edge ({@code obsidian.edgeRamp}) and a little spills onto the End Wastes next door as
      * scattered specks ({@code edgeSpill}, {@code spillShare}), so the cover fades instead of stopping on the biome line.
+     * Moves {@code land}'s tops with the ground, so what stands there later roots in it.
      */
-    static boolean ground(WorldGenLevel level, PatchLand land, long seed, double crying, double[] depth) {
+    static boolean ground(WorldGenLevel level, PatchLand land, long seed, double crying, double life, double[] depth) {
         double share = EndOverhaulConfig.obsidianGroundShare();
         if (share <= 0) return false;
         double ramp = EndOverhaulConfig.obsidianEdgeRamp(), spill = EndOverhaulConfig.obsidianEdgeSpill(), spillShare = EndOverhaulConfig.obsidianSpillShare();
+        MeltedGlass.Settings glass = EndOverhaulConfig.obsidianGlass();
+        var veins = VEINS.computeIfAbsent(seed, k -> new io.github.rowena151.endoverhaul.terrain.Cracks(k ^ RIM_SALT, EndOverhaulConfig.obsidianVeinScale(), EndOverhaulConfig.obsidianVeinWidth()));
+        double vein = EndOverhaulConfig.obsidianVeinQuiet() + (1 - EndOverhaulConfig.obsidianVeinQuiet()) * life;
+        BlockState scorched = ModGround.SCORCHED_END_STONE.get().defaultBlockState();
         boolean changed = false;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int i = 0; i < 256; i++) {
             int x = land.x0 + (i & 15), z = land.z0 + (i >> 4);
             int y = land.tops[i];
-            if (y != Integer.MIN_VALUE) {
-                double s = share * EndZones.coverShare(Math.max(1e-9, depth[i]), ramp, spill, spillShare);
-                if (GroundMath.patchRank(seed ^ GROUND_SALT, x, z, 20) <= 1 - s) continue;
-            } else {
+            if (y == Integer.MIN_VALUE) {
                 y = land.spill[i];
                 if (y == Integer.MIN_VALUE) continue;
                 double s = share * EndZones.coverShare(Math.min(0, depth[i]), ramp, spill, spillShare); // a Wastes quart over the noise's edge counts as the edge
                 if (s <= 0 || GroundMath.unit(seed ^ SPILL_SALT, x, 0, z) >= s) continue;
+                level.setBlock(m.set(x, y, z), glass(seed, x, y, z, crying), Block.UPDATE_CLIENTS);
+                changed = true;
+                continue;
             }
-            boolean cry = GroundMath.unit(seed ^ GROUND_SALT, x, y, z) < crying;
-            level.setBlock(m.set(x, y, z), (cry ? Blocks.CRYING_OBSIDIAN : Blocks.OBSIDIAN).defaultBlockState(), Block.UPDATE_CLIENTS);
+            double s = share * EndZones.coverShare(Math.max(1e-9, depth[i]), ramp, spill, spillShare);
+            double rank = GroundMath.patchRank(seed ^ GROUND_SALT, x, z, 20);
+            MeltedGlass.Part part = MeltedGlass.part(glass, rank, s, GroundMath.patchRank(seed ^ RIM_SALT, x, z, 7), GroundMath.unit(seed ^ RIM_SALT, x, 0, z));
+            if (part == MeltedGlass.Part.NONE) continue;
             changed = true;
+            if (part == MeltedGlass.Part.SCORCHED) {
+                level.setBlock(m.set(x, y, z), scorched, Block.UPDATE_CLIENTS);
+                continue;
+            }
+            double weeps = MeltedGlass.crying(crying, MeltedGlass.in(rank, s));
+            if (part != MeltedGlass.Part.RIM && veins.at(x, z)) weeps = Math.max(weeps, vein);
+            BlockState block = glass(seed, x, y, z, weeps);
+            boolean sunk = part == MeltedGlass.Part.HEART && level.getBlockState(m.set(x, y - 1, z)).is(Blocks.END_STONE) && level.getBlockState(m.set(x, y - 2, z)).is(Blocks.END_STONE);
+            level.setBlock(m.set(x, y, z), sunk ? Blocks.AIR.defaultBlockState() : block, Block.UPDATE_CLIENTS);
+            if (sunk) level.setBlock(m.set(x, --land.tops[i], z), block, Block.UPDATE_CLIENTS);
+            else if (part == MeltedGlass.Part.RIM && level.getBlockState(m.set(x, y + 1, z)).isAir()) level.setBlock(m.set(x, ++land.tops[i], z), Blocks.OBSIDIAN.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
         return changed;
+    }
+
+    private static BlockState glass(long seed, int x, int y, int z, double crying) {
+        return (GroundMath.unit(seed ^ GROUND_SALT, x, y, z) < crying ? Blocks.CRYING_OBSIDIAN : Blocks.OBSIDIAN).defaultBlockState();
+    }
+
+    /** Ground of any kind here: the stone, or the glass on it. */
+    private static boolean ground(BlockState s) {
+        return stone(s) || s.is(Blocks.OBSIDIAN) || s.is(Blocks.CRYING_OBSIDIAN);
+    }
+
+    /** The island's own ground, burnt or not: what a formation may stand in. */
+    private static boolean stone(BlockState s) {
+        return s.is(Blocks.END_STONE) || s.is(ModGround.SCORCHED_END_STONE.get());
     }
 
     /** Sets {@code at} if it is air or the island's own End Stone. */
     private static boolean put(WorldGenLevel level, BlockPos at, BlockState s) {
         BlockState was = level.getBlockState(at);
-        if (!was.isAir() && !was.is(Blocks.END_STONE)) return false;
+        if (!was.isAir() && !stone(was)) return false;
         level.setBlock(at, s, Block.UPDATE_CLIENTS);
         return true;
     }
@@ -177,7 +215,7 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
         boolean placed = false;
         int[] tip = new int[2];
         for (ShardCrown.Blade b : blades)
-            if (BladeFan.grounded(b, x, y, z, (gx, gy, gz) -> level.getBlockState(new BlockPos(gx, gy, gz)).is(Blocks.END_STONE) || level.getBlockState(new BlockPos(gx, gy, gz)).is(Blocks.OBSIDIAN)))
+            if (BladeFan.grounded(b, x, y, z, (gx, gy, gz) -> ground(level.getBlockState(new BlockPos(gx, gy, gz)))))
                 placed |= BladeFan.draw(b, x, y, z, BladeFan.ROOT, tip, (bx, by, bz) -> put(level, new BlockPos(bx, by, bz), pick(r, crying)));
         return placed;
     }
@@ -207,19 +245,25 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
         return changed;
     }
 
-    /** The stump of a small obsidian spike: 3x3 tapering to one block, 8..15 high, its top broken off unevenly. */
+    /**
+     * The stump of a small obsidian spike: 3x3 tapering to one block, 8..15 high, its top broken off unevenly, each column
+     * whole from the ground up. None where its foot would hang over an island's rim.
+     */
     private static boolean spike(WorldGenLevel level, RandomSource r, PatchLand land, int i, double crying) {
         int x = land.x0 + (i & 15), z = land.z0 + (i >> 4), y = land.tops[i] - 1;
         int h = 8 + r.nextInt(8);
+        int[] foot = new int[9];
+        for (int n = 0; n < 9; n++) {
+            int fx = x + n / 3 - 1, fz = z + n % 3 - 1;
+            while (foot[n] < BladeFan.ROOT && !ground(level.getBlockState(new BlockPos(fx, y - foot[n], fz)))) foot[n]++;
+            if (foot[n] == BladeFan.ROOT) return false;
+        }
         boolean placed = false;
-        for (int k = 0; k <= h; k++) {
-            double rad = 1.6 * (1 - k / (double) (h + 2)) + 0.3;
-            for (int dx = -2; dx <= 2; dx++)
-                for (int dz = -2; dz <= 2; dz++) {
-                    if (dx * dx + dz * dz > rad * rad) continue;
-                    if (k > h - 3 && r.nextInt(3) == 0) continue; // the broken top
-                    placed |= put(level, new BlockPos(x + dx, y + k, z + dz), pick(r, crying));
-                }
+        for (int n = 0; n < 9; n++) {
+            int dx = n / 3 - 1, dz = n % 3 - 1, top = 0;
+            while (top < h && Math.sqrt(dx * dx + dz * dz) <= 1.6 * (1 - (top + 1) / (double) (h + 2)) + 0.3) top++;
+            if (n != 4) top -= r.nextInt(3); // the break
+            for (int k = -foot[n]; k <= top; k++) placed |= put(level, new BlockPos(x + dx, y + k, z + dz), pick(r, crying));
         }
         return placed;
     }
