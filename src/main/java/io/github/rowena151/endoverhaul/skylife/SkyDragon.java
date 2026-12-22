@@ -69,7 +69,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     public static final DragonMotion.Nature NATURE = new DragonMotion.Nature(2.7F, 1.8F, 12, 2.0F,
             List.of("look_about", "nod", "nod", "set_sail", "comb", "ruffle", "preen", "shift_feet", "sniff", "yawn", "wing_stretch"), 9);
     /** The one-shots the server can trigger, and those its client adds. */
-    private static final String[] ACTIONS = {"hurt", "roar", "spit", "sniff", "wingover"};
+    private static final String[] ACTIONS = {"hurt", "roar_air", "spit", "sniff", "wingover"};
     private static final List<String> CALLS = List.of("hurt", "flinch_left", "flinch_right", "roar_air", "spit", "sniff", "wingover");
 
     static {
@@ -112,7 +112,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     private int islandRadius = -1;
     private double circle, height;
     private boolean clockwise, drowsy;
-    private int modeTicks, modeLength, climbTicks, levelTicks, freeTicks, stuckTicks, angerTicks, sinceAttack, spat, inhale, crouch, warned;
+    private int modeTicks, modeLength, climbTicks, levelTicks, freeTicks, stuckTicks, angerTicks, sinceAttack, spat, inhale, crouch, warned, composing;
     /** Hunting: the spot its stoop falls on (null: not picked), and whether this is the second of two in a row. */
     @Nullable private Vec3 mark;
     /** Who hurt it while it was in the middle of an attack: it turns on them once that is over. */
@@ -200,6 +200,11 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         return entityData.get(MANNER) == WARNS;
     }
 
+    /** Whether it lies asleep with its head up at someone near (both sides). */
+    public boolean halfWakes() {
+        return mode() == ASLEEP && entityData.get(MANNER) == HALF_WAKES;
+    }
+
     /** Whether it is after whoever hurt it (both sides). */
     public boolean isHunting() {
         return mode() == HUNTING || mode() == STOOPING || mode() == REARING || mode() == LABOURING;
@@ -224,7 +229,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         }
         entityData.set(MODE, m);
         entityData.set(MANNER, m == PERCHED && visiting != null ? VISITS : EASY);
-        warned = 0;
+        warned = composing = 0;
         modeTicks = 0;
         modeLength = length;
     }
@@ -430,7 +435,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         stillFor = 0;
         clockwise = random.nextBoolean();
         setMode(ESCORTING, SkyLifeConfig.escortTicks());
-        playAction("roar");
+        playAction("roar_air");
         if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 5.0F, 1.1F);
     }
 
@@ -648,6 +653,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         setDeltaMovement(Vec3.ZERO);
         noPhysics = false;
         setMode(PERCHED, between(SkyLifeConfig.perchMin(), SkyLifeConfig.perchMax()));
+        composing = LANDS;
         drowsy = visiting == null && random.nextDouble() < SkyLifeConfig.sleepChance();
     }
 
@@ -660,13 +666,17 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
             return;
         }
         rub(server);
-        Player near = modeTicks % 10 == 0 ? within(server, SkyLifeConfig.waryDistance()) : null;
-        if (mode() == PERCHED && (near != null || warned > 0) && warned < SkyLifeConfig.warnTicks()) {
-            if (modeTicks % 10 == 0 && near == null) { // they thought better of it
-                warned = 0;
-                entityData.set(MANNER, EASY);
-                return;
-            }
+        if (composing > 0) { // still folding its wings, or getting up: it minds nobody yet
+            composing--;
+            return;
+        }
+        Player near = warned > 0 || modeTicks % 10 == 0 ? within(server, SkyLifeConfig.waryDistance()) : null;
+        if (warned > 0 && near == null) { // they thought better of it
+            warned = 0;
+            entityData.set(MANNER, EASY);
+            return;
+        }
+        if (mode() == PERCHED && near != null && warned < SkyLifeConfig.warnTicks()) {
             if (warned++ == 0) { // wings up over its back, and its beak clapping
                 entityData.set(MANNER, WARNS);
                 noticed = near;
@@ -685,20 +695,21 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
             noticed = p;
             if (p != null) drowsy = false; // no sleep with someone about
         }
-        if (near == null && warned == 0 && modeTicks < modeLength) {
+        if (near == null && modeTicks < modeLength) {
             // it looks about a while before it curls up
             if (drowsy && mode() == PERCHED && modeTicks > 100) curlUp();
             return;
         }
         if (mode() == ASLEEP) { // it wakes and lifts its head before it goes; a player come near it goes to look over from there
             rubbed += modeTicks;
-            setMode(PERCHED, near == null ? 80 : 20);
+            boolean half = entityData.get(MANNER) == HALF_WAKES;
+            setMode(PERCHED, 80);
+            composing = half ? WAKES - 26 : WAKES; // half awake its head is up already
             if (near != null && !isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 3.0F, 0.8F);
             return;
         }
-        Player from = near != null ? near : warned > 0 ? noticed : null;
         rise(server);
-        if (from != null) lookOver(from);
+        if (near != null) lookOver(near);
     }
 
     /** The nearest player within {@code r} of its side; one who sneaks counts from nearer only. */
@@ -945,7 +956,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
             takeTheLead(o);
             return;
         }
-        if (modeTicks == 100) o.playAction("roar"); // it is answered
+        if (modeTicks == 100) o.playAction("roar_air"); // it is answered
         Vec3 h = o.heading(), side = new Vec3(-h.z, 0, h.x).normalize();
         double across = Math.cos(modeTicks * Math.PI / 160), gap = getBbWidth() * 1.8; // the wings reach 1.5 widths, tip to tip
         double rise = Math.min(1, (1 - Math.abs(across)) * 2.5); // over the other before their wings could meet
@@ -998,7 +1009,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
             setMode(HUNTING, 0);
         }
         if (fresh) {
-            playAction("roar");
+            playAction("roar_air");
             if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 6.0F, 0.9F);
         }
     }
@@ -1064,7 +1075,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         boolean near = distanceToSqr(t) <= Mth.square((double) SkyLifeConfig.breathDistance()); // too near to breathe at: it stoops
         if (near || spat >= SkyLifeConfig.breathsPerStoop()) {
             setMode(REARING, 0);
-            playAction("roar");
+            playAction("roar_air");
             if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 6.0F, 1.3F);
             entityData.set(GATHERING, Gathering.of(STOOPS, SkyLifeConfig.rearTicks(), 0));
         } else {
@@ -1360,7 +1371,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     }
 
     private void call(String move) {
-        calls.add(move.equals("roar") && !isPerched() ? "roar_air" : move, random.nextBoolean());
+        calls.add(move, random.nextBoolean());
     }
 
     /** Client: its mode has just come from the server (at once, or its next frame would show the new mode as if nothing led to it). */

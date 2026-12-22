@@ -23,7 +23,7 @@ Palette only (docs/THEME.md): abyss cyan #3FE6D2, pale #C8FFF6, star-gold #E8DFA
 
 Run from the repo root: python3 scripts/glow-textures.py
 """
-import copy, json, math, random
+import json, math
 from PIL import Image
 
 ROOT = 'src/main/resources/assets/endoverhaul/'
@@ -133,86 +133,6 @@ def bones(geo):
 
 def size(c):
     return sorted(c['size'])
-
-
-def dragon(geo):
-    w, h, bs = bones(geo)
-    m = Mask(w, h)
-    for b in bs:
-        n = b['name']
-        cubes = b.get('cubes', [])
-        for i, c in enumerate(cubes):
-            s = c['size']
-            lo, mid, hi = size(c)
-            fs = faces(c)
-            main = i == 0
-            if n.startswith('heart_plate'):
-                for f in fs:
-                    m.fill(f, CYAN, 0.42)
-                    m.rim(f, PALE, 0.85)
-            elif n.startswith('eye_'):
-                for f in fs:
-                    m.fill(f, OWN, 0.55)
-            elif n in ('tongue', 'tongue_tip'):
-                pass
-            elif n in ('head', 'jaw') and hi <= 2.0 and c['origin'][1] < 75:
-                for f in fs:  # teeth
-                    m.fill(f, GOLD, 0.45)
-            elif n == 'head' and c.get('rotation') and hi >= 6 and mid <= 4:
-                for f in fs:  # the swept-back horns
-                    m.rim(f, GOLD, 0.4)
-            elif n.startswith('wing_') and main:
-                for f in fs:  # the wing's bone
-                    m.rim(f, CYAN, 0.42)
-            elif n.startswith('wing_') and lo <= 0.45:
-                for f in fs:  # the fingers through the membrane
-                    m.fill(f, CYAN, 0.62)
-            elif n.startswith('wing_') and lo <= 1.0 and hi >= 14:
-                for f in fs:  # a membrane panel: lit from its trailing edge inward, so the panels read as one wing
-                    if f[0] in ('up', 'down'):
-                        m.edge(f, CYAN, 0.36)
-            elif n.startswith('wing_') and mid <= 1.6 and hi >= 10:
-                for f in fs:  # the trailing edge
-                    m.fill(f, CYAN, 0.4)
-            elif (n.startswith(('body', 'neck', 'tail', 'hips', 'chest')) and not main and c['origin'][1] >= 56
-                  and hi <= 7.2 and not (lo <= 1.2 and hi >= 9)):
-                for f in fs:  # the dorsal ridge
-                    m.rim(f, CYAN, 0.55)
-                    if f[0] == 'up':
-                        m.fill(f, CYAN, 0.22)
-            elif n == 'face' and mid >= 1.6 and hi >= 7 and c['origin'][1] >= 80 and c.get('rotation') \
-                    or n in ('pauldrons', 'mace') and lo == mid and hi <= 11:
-                for f in fs:  # the Sovereign's crown and the spikes on its shoulders and tail
-                    m.rim(f, GOLD, 0.4)
-            elif n == 'mace' or n == 'pauldrons':
-                for f in fs:
-                    m.rim(f, CYAN, 0.16)
-            elif n == 'chest' and not main and lo <= 1.8 and mid >= 7.2 and hi <= 15 and c['origin'][1] >= 62 \
-                    or n.startswith(('body', 'chest', 'neck', 'tail_')) and not main and lo <= 1.6 and mid <= 2 and hi >= 11 and c['origin'][1] >= 48:
-                for f in fs:  # a Ragwing's quills, a Veilwing's long keel
-                    m.rim(f, CYAN, 0.4)
-            elif n == 'head' and lo <= 1.0 and mid >= 10:
-                for f in fs:  # a Veilwing's crest
-                    m.rim(f, CYAN, 0.5)
-            elif n.startswith('vane_'):
-                for f in fs:  # its second wings
-                    if main:
-                        m.rim(f, CYAN, 0.42)
-                    elif f[0] in ('up', 'down'):
-                        m.edge(f, CYAN, 0.36)
-            elif n.startswith('streamer_'):
-                for f in fs:
-                    m.rim(f, CYAN, 0.55)
-            elif n in ('fin_right', 'fin_left', 'tail_fin', 'frill_right', 'frill_left'):
-                for f in fs:
-                    m.rim(f, CYAN, 0.45)
-            elif main and n.startswith(('body', 'chest', 'hips', 'neck', 'tail', 'head', 'jaw', 'fore', 'hind')):
-                for f in fs:  # a faint rim on the big blocks: the silhouette
-                    m.rim(f, CYAN, 0.16)
-            elif n.startswith(('forefoot', 'hindfoot')) and not main:
-                for f in fs:  # claws
-                    m.fill(f, GOLD, 0.3)
-    return m
 
 
 def wyrm(geo):

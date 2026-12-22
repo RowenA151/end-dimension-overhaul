@@ -218,6 +218,7 @@ public final class SkyLifeGameTests {
             d.shed(h.getLevel());
             h.assertTrue(scales(h, d).size() == 1, scales(h, d).size() + " scales left on the perch");
             d.rise(h.getLevel());
+            h.assertFalse(fly(d, 8, () -> d.getY() > nest.y + 0.1), "it leaves its perch without a crouch");
             h.assertTrue(!d.isPerched() && fly(d, 60, () -> d.getY() > nest.y + 6), "it does not rise");
         } finally {
             d.setPos(nest);
@@ -294,7 +295,33 @@ public final class SkyLifeGameTests {
             p.moveTo(d.getX() + d.getBbWidth() / 2 + SkyLifeConfig.noticeDistance() * 0.8, d.getY(), d.getZ());
             h.assertFalse(fly(d, 25, () -> !d.isPerched()) || d.isWarning(), "it does not let one be who backs off");
             p.moveTo(d.getX() + d.getBbWidth() / 2 + SkyLifeConfig.waryDistance() * 0.5, d.getY(), d.getZ());
+            h.assertTrue(fly(d, 25, d::isWarning), "it does not warn them again");
+            fly(d, SkyLifeConfig.warnTicks() - 3, () -> false);
+            p.moveTo(d.getX() + d.getBbWidth() / 2 + SkyLifeConfig.noticeDistance() * 0.8, d.getY(), d.getZ());
+            h.assertFalse(fly(d, 25, () -> !d.isPerched()) || d.isWarning(), "backing off at the last moment does not count");
+            p.moveTo(d.getX() + d.getBbWidth() / 2 + SkyLifeConfig.waryDistance() * 0.5, d.getY(), d.getZ());
             h.assertTrue(fly(d, 25 + SkyLifeConfig.warnTicks(), () -> !d.isPerched()), "it lets a player walk up to it");
+        } finally {
+            p.discard();
+            d.discard();
+        }
+        h.succeed();
+    }
+
+    /** A player already standing by its perch as it comes down still gets the whole warning, after it has folded its wings. */
+    @GameTest(template = "empty5", batch = "sky_dragon13")
+    public static void aLandingSkyDragonWarnsBeforeItLeaves(GameTestHelper h) {
+        SkyDragon d = dragon(h, 24);
+        var p = h.makeMockServerPlayerInLevel();
+        try {
+            h.assertTrue(d.comeDown(h.getLevel()) && fly(d, 600, d::isPerched), "it never perched");
+            p.moveTo(d.getX() + d.getBbWidth() / 2 + SkyLifeConfig.waryDistance() * 0.5, d.getY(), d.getZ());
+            h.assertFalse(fly(d, 50, d::isWarning), "it warns while it is still landing");
+            h.assertTrue(fly(d, 40, d::isWarning) && d.isPerched(), "it does not warn");
+            h.assertFalse(fly(d, SkyLifeConfig.warnTicks() - 5, () -> !d.isPerched()), "it cuts its warning short");
+            d.curlUp();
+            p.moveTo(d.getX() + d.getBbWidth() / 2 + SkyLifeConfig.noticeDistance() * 0.8, d.getY(), d.getZ());
+            h.assertTrue(fly(d, 25, d::halfWakes), "it sleeps on with someone near");
         } finally {
             p.discard();
             d.discard();
