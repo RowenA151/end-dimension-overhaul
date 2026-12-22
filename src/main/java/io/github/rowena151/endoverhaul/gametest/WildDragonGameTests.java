@@ -249,6 +249,36 @@ public final class WildDragonGameTests {
         }
     }
 
+    /** A wild dragon sheds a scale at its nest now and then, and stops when enough lie there. */
+    @GameTest(template = "empty5", batch = "wild_dragon_scales")
+    public static void aWildDragonShedsScalesAtItsNest(GameTestHelper h) {
+        var level = h.getLevel();
+        var at = h.absolutePos(new net.minecraft.core.BlockPos(2, 1, 2));
+        int r = EndOverhaulConfig.roostRadius();
+        var box = new net.minecraft.world.phys.AABB(at).inflate(r, 400, r);
+        java.util.function.Supplier<java.util.List<net.minecraft.world.entity.item.ItemEntity>> scales = () -> level.getEntitiesOfClass(
+                net.minecraft.world.entity.item.ItemEntity.class, box, i -> i.getItem().is(io.github.rowena151.endoverhaul.registry.ModItems.DRAGON_SCALE.get()));
+        var before = scales.get();
+        ClusterDragon d = io.github.rowena151.endoverhaul.registry.ModDragon.CLUSTER_DRAGON.get().create(level);
+        d.moveTo(at.getX() + 0.5, at.getY() + 40, at.getZ() + 0.5, 0, 0);
+        d.setWild(1);
+        int[] nest = {at.getX(), at.getZ()};
+        var t = new io.github.rowena151.endoverhaul.dragon.Roost.Timers();
+        try {
+            io.github.rowena151.endoverhaul.dragon.Roost.shedOverTime(level, nest, d, t, EndOverhaulConfig.scaleShedMin() - 1);
+            h.assertTrue(scales.get().size() == before.size(), "it shed a scale at once");
+            for (int i = 0; i < EndOverhaulConfig.maxLooseScales() + 4; i++)
+                io.github.rowena151.endoverhaul.dragon.Roost.shedOverTime(level, nest, d, t, EndOverhaulConfig.scaleShedMax() + 1);
+            h.assertTrue(scales.get().size() == Math.max(before.size(), EndOverhaulConfig.maxLooseScales()), scales.get().size() + " scales lie at its nest");
+        } finally {
+            var mine = scales.get();
+            mine.removeAll(before);
+            mine.forEach(net.minecraft.world.entity.Entity::discard);
+            d.discard();
+        }
+        h.succeed();
+    }
+
     /**
      * A wild dragon's hit boxes are its model's size: its own box and every part (head, neck, body, tail, wings) are
      * vanilla's times {@code wildDragons.renderScale}, and in flight the parts sit at vanilla's offsets times it, so
