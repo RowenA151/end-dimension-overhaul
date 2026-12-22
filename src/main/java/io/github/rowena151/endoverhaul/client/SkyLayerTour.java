@@ -273,6 +273,11 @@ final class SkyLayerTour {
         EndOverhaul.LOGGER.info("TOUR skyx Lith {} at {}", wanderer.entity == null ? null : end.getEntity(wanderer.entity), at);
     }
 
+    private static void logRide(String when) {
+        var q = player();
+        EndOverhaul.LOGGER.info("TOUR thermal {} y={} ground={} health={} effects={}", when, q.getY(), q.onGround(), q.getHealth(), q.getActiveEffects());
+    }
+
     private static void thermal(VisualPassTour.Sink sink) {
         SkyLayout.Roost r = roost();
         if (r.thermals().isEmpty()) return;
@@ -300,6 +305,19 @@ final class SkyLayerTour {
             double b = a + Math.PI + 0.6;
             eye(t[0] + 0.5, t[2] - 44, t[1] + 0.5, t[0] + 0.5 + Math.cos(b) * 10, t[2] - 42, t[1] + 0.5 + Math.sin(b) * 10);
         });
+        sink.add("skyx-thermal-ride-top", List.of("attribute @s minecraft:generic.max_health base set 20"), 60, () -> logRide("up"));
+        // the dragon hurt: its thermals let go, and Slow Falling brings the rider down all the way
+        sink.add("skyx-thermal-down", List.of("effect clear @s minecraft:resistance"), 120, () -> {
+            var d = io.github.rowena151.endoverhaul.dragon.ClusterFights.find(end, cell);
+            EndOverhaul.LOGGER.info("TOUR skyx thermal dragon {}", d);
+            if (d != null) d.setLastHurtByMob(player());
+            double b = a + Math.PI + 0.6;
+            eye(t[0] + 0.5, t[2] - 30, t[1] + 0.5, t[0] + 0.5 + Math.cos(b) * 10, t[2] - 32, t[1] + 0.5 + Math.sin(b) * 10);
+        });
+        for (int i = 1; i <= 4; i++) {
+            String n = String.valueOf(i);
+            sink.add("skyx-thermal-down-" + n, List.of(), 160, () -> logRide("down " + n));
+        }
         sink.add("skyx-thermal-end", List.of("gamemode spectator @s", "effect clear @s"), 5, () -> Minecraft.getInstance().execute(() ->
                 Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON)));
     }
