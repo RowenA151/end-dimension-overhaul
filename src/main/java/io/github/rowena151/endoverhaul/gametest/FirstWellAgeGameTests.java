@@ -146,6 +146,32 @@ public final class FirstWellAgeGameTests {
         h.succeed();
     }
 
+    /** Nothing in a house drops at its first block update: every block of each kind, at both ages, can stay where it was put. */
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void everyBlockOfAHouseHolds(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos heart = h.absolutePos(new BlockPos(13, 0, 2));
+        var clip = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(h.absolutePos(BlockPos.ZERO), h.absolutePos(new BlockPos(26, 26, 26)));
+        int lanterns = 0;
+        for (var kind : io.github.rowena151.endoverhaul.structure.FirstHouse.Kind.values())
+            for (var age : new FirstWellSites.Age[] {FirstWellSites.Age.COMMON, FirstWellSites.Age.BORDER}) {
+                ground(h);
+                var house = new io.github.rowena151.endoverhaul.structure.FirstHouse(0, 14, 0, -1, kind, 0);
+                new FirstWellPiece(heart, level.getSeed() + kind.ordinal(), false, age, FirstWellPiece.ALL_SIDES, List.of(house))
+                        .postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(), clip, new ChunkPos(heart), heart);
+                for (int u = -kind.half - 2; u <= kind.half + 2; u++)
+                    for (int v = -2; v <= kind.depth + 1; v++)
+                        for (int y = 0; y <= 13; y++) {
+                            BlockPos p = heart.offset(house.cellX(u, v), y, house.cellZ(u, v));
+                            var s = level.getBlockState(p);
+                            if (s.is(Blocks.SOUL_LANTERN) && v == -1) lanterns++;
+                            h.assertTrue(s.isAir() || s.canSurvive(level, p), "in a " + age + " " + kind + " " + s + " cannot stay at " + u + " " + y + " " + v);
+                        }
+            }
+        h.assertTrue(lanterns == 8, lanterns + " of 8 houses have the lantern by the door");
+        h.succeed();
+    }
+
     /** The full basin: the Heart and its eight well blocks. */
     private static void assertBasin(GameTestHelper h, ServerLevel level, BlockPos heart, FirstWellSites.Age age) {
         h.assertTrue(level.getBlockState(heart).is(ModFirst.WELL_HEART.get()), age + " well has no Heart");

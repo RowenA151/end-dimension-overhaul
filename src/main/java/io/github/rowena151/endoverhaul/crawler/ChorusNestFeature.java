@@ -9,6 +9,7 @@ import io.github.rowena151.endoverhaul.lattice.EndZones;
 import io.github.rowena151.endoverhaul.registry.ModBloom;
 import io.github.rowena151.endoverhaul.registry.ModCrawlers;
 import io.github.rowena151.endoverhaul.registry.ModGround;
+import io.github.rowena151.endoverhaul.skylayer.SkyGround;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.github.rowena151.endoverhaul.worldgen.EyrieGen;
 import net.minecraft.core.BlockPos;
@@ -59,7 +60,7 @@ public class ChorusNestFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int t = 0; t < 48; t++) {
             int x = x0 + 2 + r.nextInt(12), z = z0 + 2 + r.nextInt(12);
-            int top = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+            int top = SkyGround.height(level, Heightmap.Types.WORLD_SURFACE_WG, x, z);
             if (top <= level.getMinBuildHeight() + 2 || !EyrieGen.clear(level.getSeed(), x, z)) continue;
             // Down the column to a chorus root: a stem standing on End Stone or a tree's wood.
             for (int y = top; y > top - 32 && y > level.getMinBuildHeight(); y--) {
@@ -99,13 +100,15 @@ public class ChorusNestFeature extends Feature<NoneFeatureConfiguration> {
      * Their branches reach at most {@link #SPREAD} blocks sideways, inside the region being decorated.
      */
     private static boolean thicket(WorldGenLevel level, int x0, int z0, RandomSource r) {
+        // A structure's floor can be End Stone too, and chorus must not grow through it (an existing plant's nest may hang there).
+        if (level.getChunk(x0 >> 4, z0 >> 4).hasAnyStructureReferences()) return false;
         BlockPos middle = null;
         int grown = 0;
         boolean hung = false;
         for (int t = 0; t < 96 && grown < EndOverhaulConfig.crawlerNestThicket(); t++) {
             int x = middle == null ? x0 + 2 + r.nextInt(12) : middle.getX() + r.nextInt(9) - 4, z = middle == null ? z0 + 2 + r.nextInt(12) : middle.getZ() + r.nextInt(9) - 4;
             if (x < x0 + 1 || x > x0 + 14 || z < z0 + 1 || z > z0 + 14 || !EyrieGen.clearForChorus(level.getSeed(), x, z, SPREAD)) continue;
-            BlockPos root = new BlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z), z);
+            BlockPos root = new BlockPos(x, SkyGround.height(level, Heightmap.Types.WORLD_SURFACE_WG, x, z), z);
             if (root.getY() <= level.getMinBuildHeight() + 2 || !roomy(level, root)) continue;
             level.setBlock(root, Blocks.AIR.defaultBlockState(), 2);
             // Chorus can't root in moss: bare stone under the stem.
@@ -127,7 +130,12 @@ public class ChorusNestFeature extends Feature<NoneFeatureConfiguration> {
         if (!under.is(ModGround.END_GROUND) && !under.is(ModBloom.BREATH_MOSS.get())
                 || !on.isAir() && !ChorusType.isLitter(on) && !on.is(ModGround.BREATH_MOSS_CARPET.get()) && !(on.getBlock() instanceof GroveSproutBlock)) return false;
         for (int up = 1; up <= 6; up++) if (!level.isEmptyBlock(root.above(up))) return false;
-        for (Direction d : Direction.Plane.HORIZONTAL) if (!level.isEmptyBlock(root.relative(d).above())) return false;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            if (!level.isEmptyBlock(root.relative(d).above())) return false;
+            // On a slope another plant's arm can end level with this root: a stem beside it would break one of the two.
+            var beside = level.getBlockState(root.relative(d)).getBlock();
+            if (beside instanceof ChorusPlantBlock || beside instanceof ChorusFlowerBlock) return false;
+        }
         return true;
     }
 

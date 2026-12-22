@@ -135,6 +135,37 @@ class ConfigFreshenerTest {
         assertEquals(1, warn.size(), warn.toString());
     }
 
+    /** A crash between two moves: the next launch moves the rest, and both halves are kept. */
+    @Test
+    void aCrashPartWayLosesNothing() throws IOException {
+        run("a");
+        write(ConfigFreshener.BACKUPS + "/" + OLD + "/endoverhaul-startup-1.toml.bak", "older=1"); // moved before the crash
+        write(TOML, "old=1"); // not yet
+        assertEquals(Result.MOVED, run("b"));
+        assertEquals(List.of(OLD + "/endoverhaul-startup-1.toml.bak", OLD + "_2/" + TOML), backups());
+        assertEquals("old=1", read(ConfigFreshener.BACKUPS + "/" + OLD + "_2/" + TOML));
+        assertFalse(Files.exists(dir.resolve(ConfigFreshener.MARKER + ".tmp")));
+    }
+
+    /** All moved but the marker not yet written: nothing left to move, and the fresh config then counts as this build's. */
+    @Test
+    void aCrashBeforeTheMarkerDoesNotMoveTheFreshConfig() throws IOException {
+        run("a"); // the marker still names the old build, and its config is gone from the folder
+        assertEquals(Result.NONE, run("b"));
+        write(TOML, "new=1");
+        assertEquals(Result.SAME, run("b"));
+        assertEquals("new=1", read(TOML));
+    }
+
+    @Test
+    void aGarbledMarkerCountsAsAnotherBuild() throws IOException {
+        write(TOML, "old=1");
+        Files.write(dir.resolve(ConfigFreshener.MARKER), new byte[] {(byte) 0xC3, 0x28, 0, (byte) 0xFF});
+        assertEquals(Result.MOVED, run("b"));
+        assertEquals("old=1", read(ConfigFreshener.BACKUPS + "/" + OLD + "/" + TOML));
+        assertTrue(warn.isEmpty(), warn.toString());
+    }
+
     @Test
     void aReadOnlyFolderDoesNotCrash() throws IOException {
         write(TOML, "old=1");

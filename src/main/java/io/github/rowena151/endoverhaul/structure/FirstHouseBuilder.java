@@ -238,7 +238,7 @@ final class FirstHouseBuilder {
         }
         for (int u = -1; u <= 1; u++) {
             set(u, 3, 0, u == 0 ? ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState() : frame);
-            set(u, 3, -1, ModGround.VOID_SLATE_TILE_SLAB.get().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+            set(u, 3, -1, slab(ModGround.VOID_SLATE_TILE_SLAB.get())); // a low slab: the lantern hangs from its underside
         }
         if (lit) set(fallen > 0 ? -1 : 1, 2, -1, Blocks.SOUL_LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
     }

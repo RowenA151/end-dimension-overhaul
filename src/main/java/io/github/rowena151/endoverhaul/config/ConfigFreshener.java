@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -109,9 +110,20 @@ public final class ConfigFreshener {
                 moved.add(new Path[] {f, t});
             }
         } catch (IOException e) {
-            // All or nothing: half a config would be a third mix. Put back what moved.
-            for (Path[] m : moved) Files.move(m[1], m[0]);
-            Files.deleteIfExists(to); // ours and empty again
+            // All or nothing: half a config would be a third mix. Put back what moved, each on its own: one that will not go
+            // back stays in the backup (and is named), and does not keep the rest there.
+            for (Path[] m : moved) {
+                try {
+                    Files.move(m[1], m[0]);
+                } catch (IOException stuck) {
+                    warn.accept("Could not put " + m[0].getFileName() + " back (" + stuck + "); it is in " + to + ".");
+                }
+            }
+            try {
+                Files.deleteIfExists(to); // ours, and empty again unless something stuck
+            } catch (IOException notEmpty) {
+                e.addSuppressed(notEmpty);
+            }
             throw e;
         }
         mark(dir, build, warn);
@@ -136,7 +148,8 @@ public final class ConfigFreshener {
     private static String wrote(Path dir) throws IOException {
         Path m = dir.resolve(MARKER);
         if (!Files.isRegularFile(m)) return null;
-        for (String line : Files.readAllLines(m, StandardCharsets.UTF_8)) {
+        // Read as Latin-1, which takes any bytes: a marker garbled by a crash is another build's, not an error every launch.
+        for (String line : Files.readAllLines(m, StandardCharsets.ISO_8859_1)) {
             String s = line.strip();
             if (!s.isEmpty() && !s.startsWith("#")) return s;
         }
@@ -159,9 +172,12 @@ public final class ConfigFreshener {
     private static void mark(Path dir, String build, Consumer<String> warn) {
         try {
             Files.createDirectories(dir);
-            Files.writeString(dir.resolve(MARKER), "# The End Dimension Overhaul build that wrote the config here. When another build runs, the config moves to\n"
+            // Written beside it and moved over, so a crash part way never leaves half a marker.
+            Path part = dir.resolve(MARKER + ".tmp");
+            Files.writeString(part, "# The End Dimension Overhaul build that wrote the config here. When another build runs, the config moves to\n"
                     + "# " + BACKUPS + "/ and fresh defaults are written. To turn that off, make a file named " + KEEP + " in this folder.\n" + build + "\n",
                     StandardCharsets.UTF_8);
+            Files.move(part, dir.resolve(MARKER), StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException | RuntimeException e) {
             warn.accept("Could not write " + dir.resolve(MARKER) + " (" + e + "): the next launch cannot tell that this build wrote the config.");
         }
