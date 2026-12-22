@@ -64,7 +64,11 @@ public final class MannersGameTests {
         floor(h);
         var c = one(h, ModCustodian.CUSTODIAN.get(), 5, 8);
         Shellward s = one(h, ModKeeperCompanions.SHELLWARD.get(), 12, 8);
-        h.runAfterDelay(25, () -> h.assertTrue(Minds.hear(h.getLevel(), h.absoluteVec(new Vec3(8.5, 2, 4.5)), 12) >= 2, "they are deaf"));
+        c.goalSelector.removeAllGoals(g -> !(g instanceof Manners.Hold)); // on a stroll it would let the noise pass
+        h.runAfterDelay(25, () -> {
+            int heard = Minds.hear(h.getLevel(), h.absoluteVec(new Vec3(8.5, 2, 4.5)), 12);
+            h.assertTrue(heard >= 2, "only " + heard + " of them heard: " + c + " aged " + c.tickCount + " shows " + c.manners().shown() + ", " + s + " aged " + s.tickCount + " shows " + s.manners().shown());
+        });
         h.runAfterDelay(34, () -> {
             shows(h, c, "perk");
             h.assertTrue(c.manners().holding(), "the Custodian walks on");
