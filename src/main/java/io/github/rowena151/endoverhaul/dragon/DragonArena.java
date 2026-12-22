@@ -106,10 +106,10 @@ public final class DragonArena {
         return Math.max(start + margin, Math.min(start + span - margin, a));
     }
 
-    /** Whether {@code p} stands clear of every pillar already placed (room for its gravity lift between, see CrystalTowers.LIFT_OUT). */
+    /** Whether {@code p} stands clear of every pillar already placed (a body's width and a walkway between). */
     private static boolean apart(Pillar p, List<Pillar> placed) {
         for (Pillar q : placed)
-            if (Math.hypot(p.dx() - q.dx(), p.dz() - q.dz()) <= p.radius() + q.radius() + 9) return false;
+            if (Math.hypot(p.dx() - q.dx(), p.dz() - q.dz()) <= p.radius() + q.radius() + 6) return false;
         return true;
     }
 
