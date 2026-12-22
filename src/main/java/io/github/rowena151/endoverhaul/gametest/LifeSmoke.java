@@ -33,7 +33,7 @@ final class LifeSmoke {
         int[] n = new int[2];
         for (int x = at[0] - 20; x <= at[0] + 20; x++)
             for (int z = at[1] - 20; z <= at[1] + 20; z++) {
-                int top = end.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+                int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.WORLD_SURFACE, x, z) - 1;
                 for (int y = top; y > top - 3; y--) {
                     var s = end.getBlockState(new BlockPos(x, y, z));
                     if (s.is(ModBloom.BREATH_MOSS.get())) n[0]++;

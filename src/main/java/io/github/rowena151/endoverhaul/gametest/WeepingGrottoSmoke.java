@@ -81,7 +81,7 @@ public final class WeepingGrottoSmoke {
                 var b = end.getBlockState(new BlockPos(s.x(), y, s.z()));
                 col.append(y).append('=').append(b.isAir() ? "." : b.getBlock().builtInRegistryHolder().key().location().getPath()).append(' ');
             }
-            int surface = end.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, s.x(), s.z());
+            int surface = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, s.x(), s.z());
             require(false, "the grotto at " + mid + " (top " + s.top() + ", shaft " + s.sx() + " " + s.sz() + ", surface " + surface
                     + ") is not hollow (" + open + " open columns); centre column: " + col);
         }
