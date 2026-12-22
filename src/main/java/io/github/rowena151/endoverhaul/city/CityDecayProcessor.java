@@ -46,22 +46,17 @@ public class CityDecayProcessor extends StructureProcessor {
 
     /**
      * The age on a city beyond the per-block wear: its base height (for collapse and height-driven wear), how far its
-     * towers have fallen, how much sags over holes, how much of what fell lies in heaps, how overgrown, and whether this
-     * piece is a base floor (whose middle keeps clear for the altar).
+     * towers have fallen, how much sags over holes, how much of what fell lies in heaps, how overgrown, and
+     * where the piece's tower was cut.
      */
-    public record Ruin(int baseY, float collapse, float sag, float debris, float overgrowth, boolean baseFloor, int leanCut) {
-        public static final Ruin NONE = new Ruin(CityRuin.NO_BASE, 0, 0, 0, 0, false);
-
-        public Ruin(int baseY, float collapse, float sag, float debris, float overgrowth, boolean baseFloor) {
-            this(baseY, collapse, sag, debris, overgrowth, baseFloor, CityPiece.NO_CUT);
-        }
+    public record Ruin(int baseY, float collapse, float sag, float debris, float overgrowth, int leanCut) {
+        public static final Ruin NONE = new Ruin(CityRuin.NO_BASE, 0, 0, 0, 0, CityPiece.NO_CUT);
         public static final Codec<Ruin> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.INT.optionalFieldOf("base_y", CityRuin.NO_BASE).forGetter(Ruin::baseY),
                 Codec.floatRange(0, 2).optionalFieldOf("collapse", 0f).forGetter(Ruin::collapse),
                 Codec.floatRange(0, 1).optionalFieldOf("sag", 0f).forGetter(Ruin::sag),
                 Codec.floatRange(0, 2).optionalFieldOf("debris", 0f).forGetter(Ruin::debris),
                 Codec.floatRange(0, 1).optionalFieldOf("overgrowth", 0f).forGetter(Ruin::overgrowth),
-                Codec.BOOL.optionalFieldOf("base_floor", false).forGetter(Ruin::baseFloor),
                 Codec.INT.optionalFieldOf("lean_cut", CityPiece.NO_CUT).forGetter(Ruin::leanCut)).apply(i, Ruin::new));
 
         boolean settles() {
@@ -121,17 +116,6 @@ public class CityDecayProcessor extends StructureProcessor {
         return ground.getFluidState().isEmpty() && ground.isCollisionShapeFullBlock(level, below);
     }
 
-    /** The base floor's altar spot (EndCities.ALTAR_LOCAL) in the world. */
-    private static BlockPos altar(BlockPos origin, StructurePlaceSettings settings) {
-        return origin.offset(StructureTemplate.calculateRelativePosition(settings, EndCities.ALTAR_LOCAL));
-    }
-
-    /** Whether a floor block is under or beside the base floor's altar, which stays on dry floor. */
-    private static boolean besideAltar(BlockPos at, BlockPos origin, StructurePlaceSettings settings) {
-        BlockPos altar = altar(origin, settings);
-        return at.getY() == altar.getY() - 1 && Math.abs(at.getX() - altar.getX()) <= 1 && Math.abs(at.getZ() - altar.getZ()) <= 1;
-    }
-
     /** What rubble can lie on: a city floor still standing. */
     private static boolean floor(BlockState s) {
         return s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.PURPUR_PILLAR) || s.is(Blocks.END_STONE_BRICKS) || s.is(ModCities.CRUMBLED_PURPUR.get())
@@ -166,17 +150,16 @@ public class CityDecayProcessor extends StructureProcessor {
         List<StructureTemplate.StructureBlockInfo> out = new ArrayList<>(processed.size());
         BlockState heap = ModCities.FRAGMENT_RUBBLE.get().defaultBlockState();
         BlockState tears = io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState();
-        BlockPos altarAt = altar(offset, settings);
         Set<BlockPos> pooled = new HashSet<>();
         for (var b : processed) {
             BlockPos at = b.pos();
-            if (tearPools > 0 && floors.contains(at) && !besideAltar(at, offset, settings) && pool(level, at, floors, open)) {
+            if (tearPools > 0 && floors.contains(at) && pool(level, at, floors, open)) {
                 out.add(new StructureTemplate.StructureBlockInfo(at, tears, null));
                 pooled.add(at);
-            } else if (rubble > 0 && b.state().isAir() && floors.contains(at.below()) && !(ruin.baseFloor() && at.equals(altarAt))
+            } else if (rubble > 0 && b.state().isAir() && floors.contains(at.below())
                     && CityState.roll(seed, at.getX(), at.getY(), at.getZ(), 4) < rubble)
                 out.add(new StructureTemplate.StructureBlockInfo(at, heap, null));
-            else if (b.state().isAir() && floors.contains(at.below()) && !(ruin.baseFloor() && at.equals(altarAt)) && FirstGrowth.patch(seed, at.getX(), at.getY() - 1, at.getZ(), first)
+            else if (b.state().isAir() && floors.contains(at.below()) && FirstGrowth.patch(seed, at.getX(), at.getY() - 1, at.getZ(), first)
                     && FirstGrowth.vein(seed, at.getX(), at.getY(), at.getZ(), EndOverhaulConfig.cityFirstVeins()) instanceof BlockState v)
                 out.add(new StructureTemplate.StructureBlockInfo(at, v, null)); // the First walked here
             else out.add(b);
@@ -211,13 +194,7 @@ public class CityDecayProcessor extends StructureProcessor {
                 protect.add(b.pos().above());
             }
         }
-        if (ruin.baseFloor()) { // the altar's spot, the space over it and the floor round it
-            BlockPos a = altar(offset, settings);
-            protect.add(a);
-            protect.add(a.above());
-            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) protect.add(a.offset(dx, -1, dz));
-        }
-        // What decay took from under a piece of furniture or the altar stays, crumbled.
+        // What decay took from under a piece of furniture stays, crumbled.
         for (BlockPos q : protect) {
             BlockState before = was.get(q);
             if (removed.remove(q) && before != null) {
@@ -248,6 +225,9 @@ public class CityDecayProcessor extends StructureProcessor {
         if (!s.isAir() && CityRuin.collapsed(seed, ruin.baseY(), at.getX(), at.getY(), at.getZ(), ruin.collapse())) return air(current);
         // A tower whose top leans or fell: from its cut up, the lean piece draws it tipped ({@link CityLeanPiece}).
         if (CityLeanPiece.above(seed, ruin.leanCut(), at.getX(), at.getY(), at.getZ())) return s.isAir() ? current : air(current);
+        // No Overworld ladders in an End City (Rowen 2026-12-22): the climbs are Chorus Ladders.
+        if (s.is(Blocks.LADDER)) return new StructureTemplate.StructureBlockInfo(at,
+                io.github.rowena151.endoverhaul.registry.ModChorusWood.CHORUS_LADDER.get().withPropertiesOf(s), null);
         // docs/10: the ender chest becomes the Ender Relay (no screens in the End), facing the same way
         if (s.is(Blocks.ENDER_CHEST)) return new StructureTemplate.StructureBlockInfo(at,
                 io.github.rowena151.endoverhaul.registry.ModRelay.ENDER_RELAY.get().defaultBlockState()

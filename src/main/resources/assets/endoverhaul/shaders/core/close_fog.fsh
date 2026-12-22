@@ -17,11 +17,22 @@ out vec4 fragColor;
 
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 
+float shine(vec3 c) {
+    return max(c.r, max(c.g, c.b));
+}
+
 void main() {
     vec3 c = texture(DiffuseSampler, texCoord).rgb;
     float depth = texture(DepthSampler, texCoord).r;
     // motes and other lights that float before the sky leave no depth: what shines brighter than any sky stays
-    float light = smoothstep(0.72, 0.92, max(c.r, max(c.g, c.b)));
+    float light = smoothstep(0.72, 0.92, shine(c));
+    // but a pack's whole sky may flash (Bliss's magenta lightning): a light is small, and brighter than what is round it
+    if (light > 0.0) {
+        float round = 0.0;
+        vec2 wide = vec2(0.045 * float(textureSize(DiffuseSampler, 0).y) / float(textureSize(DiffuseSampler, 0).x), 0.045);
+        for (int i = 0; i < 8; i++) round += shine(texture(DiffuseSampler, texCoord + vec2(cos(float(i) * 0.785398), sin(float(i) * 0.785398)) * wide).rgb);
+        light *= smoothstep(0.08, 0.3, shine(c) - round / 8.0);
+    }
     vec3 hazed = AirColor * min(1.0, dot(c, LUMA) / max(dot(AirColor, LUMA), 0.001));
     if (Water >= 0.0) {
         // the pack's water has its own fog, and looks through its own faces: only its colour becomes the End's, evenly

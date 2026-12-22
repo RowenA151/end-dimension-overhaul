@@ -43,6 +43,7 @@ public final class BlockSounds {
         set(ModSounds.SHELF_CRYSTAL, "shelf_crystal", "shelf_crystal_cluster");
         set(ModSounds.GRAVITY_CRYSTAL, "drift_crystal", "upfall_crystal", "upfall_cluster");
         set(ModSounds.HOARD_CRYSTAL, "hoard_crystal");
+        set(ModSounds.DRAGON_SLOUGH, "dragon_slough", "slough_tatters");
         set(ModSounds.STORMGLASS, "stormglass", "fixed_star");
         set(ModSounds.LATTICE_GLASS, "threshold_frame", "threshold_portal", "dead_portal", "stray_door");
         set(ModSounds.DIMENSIONAL_TEAR, "dimensional_tear");

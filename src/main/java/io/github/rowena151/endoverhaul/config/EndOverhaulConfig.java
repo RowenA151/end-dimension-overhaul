@@ -20,7 +20,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue POST_ANIMATE, POST_STIR, POST_STRAIN, POST_MOTES;
     private static final ModConfigSpec.DoubleValue POST_SWAY, POST_CLINK;
     private static final ModConfigSpec.IntValue POST_STIR_RANGE, POST_RENDER_DISTANCE;
-    private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE, DECK_CALM_OPACITY, DECK_SHEET, DECK_CHURN, DECK_TOWERS, DECK_CHIP_SIZE, DECK_CHIP_OPACITY, DECK_CHIP_HEIGHT, DECK_CHIP_DENSITY, DECK_GREEN_TINT, DECK_LAYER_OPACITY, PACK_WATER_TINT;
+    private static final ModConfigSpec.DoubleValue DOME_STRENGTH, DOME_INSIDE, DECK_CALM_OPACITY, DECK_SHEET, DECK_CHURN, DECK_TOWERS, DECK_CHIP_SIZE, DECK_CHIP_OPACITY, DECK_CHIP_HEIGHT, DECK_CHIP_DENSITY, DECK_GREEN_TINT, DECK_LAYER_OPACITY, PACK_WATER_TINT, PACK_DEEP_LIGHT;
     private static final ModConfigSpec.IntValue DOME_BOTTOM, DOME_CURVE;
     private static final ModConfigSpec.BooleanValue VOID_SURFACE;
     private static final ModConfigSpec.DoubleValue VOID_SURFACE_TINT, VOID_SURFACE_FOG_DIM, VOID_STAR_SIZE, VOID_STAR_BRIGHT, VOID_STAR_TWINKLE, VOID_STAR_TWINKLE_SPEED;
@@ -94,7 +94,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue PATROL_MIN, PATROL_MAX, PATROL_RADIUS_MIN, PATROL_RADIUS_MAX, PATROL_WAYPOINTS, PATROL_HEIGHT,
             PATROL_MARGIN, PATROL_MAX_TICKS, DRAGON_REPLANT_REACH, DRAGON_REPLANT_INTERVAL, DRAGON_REPLANT_RETRY, STORM_FOG_DISTANCE, STORM_FOG_MIN, STORM_FOG_BAND, STORM_FOG_FADE;
     private static final ModConfigSpec.DoubleValue STORM_FOG_PER_DAY;
-    private static final ModConfigSpec.IntValue CITY_SAT_CLEAR;
+    private static final ModConfigSpec.IntValue CITY_EYRIE_CLEAR, CITY_MIN_SURFACE, CITY_SAT_CLEAR;
     private static final ModConfigSpec.IntValue ARRIVAL_HEIGHT, ARRIVAL_WATCH, ARRIVAL_CLOUD, GLIDE_CLEARANCE, OVERHANG_REACH, LIFT_OFF, DEATH_FLIGHT;
     private static final ModConfigSpec.DoubleValue ARRIVAL_RADIUS, ARRIVAL_SPEED, SETTLE_SPEED;
     private static final ModConfigSpec.IntValue PERCH_OFFSET, PERCH_RISE, PILLAR_COUNT, PILLAR_RING, ARENA_RADIUS, DRAGON_LINK_DELAY,
@@ -292,7 +292,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue SHELLLESS_SPEED, SHELLLESS_LITH_RANGE, SHELLLESS_LODGED_DAMAGE, SHELLLESS_LODGED_LEAVE, SHELLLESS_LODGED_REACH;
     private static final ModConfigSpec.IntValue SHELLLESS_LITH_PITS, SHELLLESS_RELODGE;
     private static final ModConfigSpec.IntValue BUNDLE_COOLDOWN;
-    private static final ModConfigSpec.DoubleValue CITY_INNER, CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD;
+    private static final ModConfigSpec.DoubleValue CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD;
     private static final ModConfigSpec.DoubleValue STARE_HOLD_WIDTH, DRAGON_HEAD_VISIBILITY;
     private static final ModConfigSpec.IntValue ASCENT_DURATION, ASCENT_ABOVE, ASCENT_CLOUD, ASCENT_LIFT, ASCENT_MAX_LAUNCH, ASCENT_STALL, ASCENT_LANDING,
             ASCENT_GRACE;
@@ -825,6 +825,7 @@ public final class EndOverhaulConfig {
         PACK_POST_EFFECTS = b.comment("With an Iris shader pack: draw the storm and breath deck, the void sea's shade, the deep layer's veil and the dome's edge after the pack has finished the frame, against its depth, as without a pack (inside its pipeline a real pack fogs and darkens them out of sight; false: leave them to the pack, and the deep veil is not drawn; client).")
                 .define("shaderPackPostEffects", true);
         PACK_WATER_TINT = b.comment("Under a shader pack: how far the deep layer's water, seen from in it, turns from the pack's colour to the End's teal (0: not at all; client).").defineInRange("shaderPackWaterTint", 0.8, 0.0, 1.0);
+        PACK_DEEP_LIGHT = b.comment("Under a shader pack: how much night vision it is told of in the deep layer, so that land without light is dim there, as without a pack, and not wholly black (0: none; client).").defineInRange("shaderPackDeepLight", 0.6, 0.0, 1.0);
         DECK_GREEN_TINT = b.comment("How green the storm's green boxes are: about a quarter of them, more near the tops, lean from violet to the End's pale green (0: all violet; client).").defineInRange("deckGreenTint", 0.8, 0.0, 1.0);
         DECK_WALL_OPACITY = b.comment("Opacity of the storm's far wall: the storm past where its cells are drawn, seen from a domain's edge or from outside it (0: none; client).").defineInRange("deckWallOpacity", 0.9, 0.0, 1.0);
         DECK_WALL_INNER = b.comment("The far wall shows within this many blocks of a domain's rim and outside it (deep inside, the cells fill the sky; client).").defineInRange("deckWallInner", 700, 0, 8192);
@@ -966,9 +967,9 @@ public final class EndOverhaulConfig {
         b.pop();
 
         b.comment("End Cities in two states: Domain Cities in living domains, Decaying Cities in the Wastes.").push("cities");
-        CITY_INNER = b.comment("No End City starts closer to its cluster's centre than the domain radius times this: cities ring a domain's outer edge (and stand in the Wastes beyond), never on the Eyrie. At or above cities.domainEdge there are no Domain Cities at all; 0 lets cities stand on Eyries.")
-                .defineInRange("innerLimit", 0.8, 0.0, 2.0);
-        CITY_SAT_CLEAR = b.comment("No End City starts within this many End blocks of a satellite island's edge.").defineInRange("satelliteClearance", 200, 0, 4000);
+        CITY_EYRIE_CLEAR = b.comment("No End City starts within this many End blocks of a cluster's centre, so none stands on or over its Eyrie; the rest of a domain is theirs.").defineInRange("eyrieClearance", 500, 0, 10000);
+        CITY_MIN_SURFACE = b.comment("Lowest ground, by its Y, an End City may start on. Vanilla's 60 rules out most of a domain's land, which lies just under it.").defineInRange("minSurface", 56, 0, 60);
+        CITY_SAT_CLEAR = b.comment("No End City starts within this many End blocks of a satellite's or a wild nest's island edge.").defineInRange("satelliteClearance", 200, 0, 4000);
         CITY_EDGE = b.comment("A city within the domain radius times this is a Domain City (the domain's edge counts).").defineInRange("domainEdge", 1.15, 0.0, 4.0);
         CITY_DECAY_DAYS = b.comment("In-game days after a dragon's death before cities generating in its domain are Decaying.").defineInRange("decayDays", 10, 0, 1000);
         CITY_TOPS = b.comment("Chance a Decaying City tower loses its top.").defineInRange("topsLost", 0.6, 0.0, 1.0);
@@ -980,7 +981,7 @@ public final class EndOverhaulConfig {
         CITY_SHIP = b.comment("Decay multiplier on a Decaying City's ship.").defineInRange("shipDecay", 1.8, 0.0, 10.0);
         CITY_ELYTRA = b.comment("Chance a Decaying City ship still holds its (damaged) elytra.").defineInRange("elytraChance", 0.5, 0.0, 1.0);
         CITY_ELYTRA_LEFT = b.comment("Average durability left on a Decaying City elytra (0 to 1).").defineInRange("elytraDurability", 0.2, 0.01, 1.0);
-        CITY_ALTARS = b.comment("Each End City holds a one-time enchanting altar in the middle of its base floor.").define("altars", true);
+        CITY_ALTARS = b.comment("Each End City holds a one-time enchanting altar on the roof of its tallest tower, which still stands in a Decaying City.").define("altars", true);
         CITY_TOP_VAULT = b.comment("A Domain City's fat tower keeps its top vault in its top room: the best table and a guaranteed Void Enchantment, chained while its guards live.").define("topVault", true);
         CITY_ELYTRA_SPREAD = b.comment("How far the durability left varies either way, as a share of the average.").defineInRange("elytraSpread", 0.5, 0.0, 1.0);
         CITY_GUARD_RADIUS = b.comment("A Domain City's Guarded Vault stays chained while a shulker lives this close to it (shellless ones count).").defineInRange("vaultGuardRadius", 12.0, 2.0, 48.0);
@@ -2826,6 +2827,7 @@ public final class EndOverhaulConfig {
     public static boolean deckCachedMesh() { return safeB(DECK_CACHED_MESH, true); }
     public static boolean deckTimingLog() { return safeB(DECK_TIMING_LOG, false); }
     public static double packWaterTint() { return safeD(PACK_WATER_TINT, 0.8); }
+    public static double packDeepLight() { return safeD(PACK_DEEP_LIGHT, 0.6); }
     public static boolean packPostEffects() { return safeB(PACK_POST_EFFECTS, true); }
     public static io.github.rowena151.endoverhaul.domain.BreathDeck.Params deckParams() {
         var d = io.github.rowena151.endoverhaul.domain.BreathDeck.Params.DEFAULT;
@@ -2923,7 +2925,8 @@ public final class EndOverhaulConfig {
     public static double skyStarNear() { return safeD(SKY_FIGURE_NEAR, 0.35); }
     public static double skyFigureLines() { return safeD(SKY_FIGURE_LINES, 0.22); }
     public static double skyFigureScopedLines() { return safeD(SKY_FIGURE_SCOPED_LINES, 0.4); }
-    public static double cityInnerLimit() { return safeD(CITY_INNER, 0.8); }
+    public static int cityEyrieClearance() { return safe(CITY_EYRIE_CLEAR, 500); }
+    public static int cityMinSurface() { return safe(CITY_MIN_SURFACE, 56); }
     public static int citySatelliteClearance() { return safe(CITY_SAT_CLEAR, 200); }
     public static double cityDomainEdge() { return safeD(CITY_EDGE, 1.15); }
     public static int cityDecayDays() { return safe(CITY_DECAY_DAYS, 10); }

@@ -16,6 +16,7 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.rowena151.endoverhaul.config.DomainSkyConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.LookConfig;
 import io.github.rowena151.endoverhaul.domain.BreathDeck;
 import io.github.rowena151.endoverhaul.domain.BreathTide;
 import io.github.rowena151.endoverhaul.domain.DomainSync;
@@ -89,6 +90,7 @@ public final class BreathSky {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             forget = true;
             DeckMesh.release();
+            CloudLight.release();
             HeartSync.clientHearts = HeartSync.Hearts.EMPTY; // the next world starts with none
         });
     }
@@ -405,6 +407,7 @@ public final class BreathSky {
             layer.setClearColor(0, 0, 0, 0);
         } else if (layer.width != w || layer.height != h) layer.resize(w, h, Minecraft.ON_OSX);
         layer.clear(Minecraft.ON_OSX);
+        CloudLight.keep(target, w, h, main.isStencilEnabled());
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, target);
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, layer.frameBufferId);
         GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
@@ -434,6 +437,10 @@ public final class BreathSky {
         RenderSystem.disableDepthTest();
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
                 GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        if (op > 0 && CloudLight.lay(layer, op)) {
+            afterLayer();
+            return;
+        }
         Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
         VertexSorting sorting = RenderSystem.getVertexSorting();
         RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, 1, 0, 1, -1, 1), VertexSorting.ORTHOGRAPHIC_Z);
@@ -451,6 +458,10 @@ public final class BreathSky {
         stack.popMatrix();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.setProjectionMatrix(projection, sorting);
+        afterLayer();
+    }
+
+    private static void afterLayer() {
         RenderSystem.enableDepthTest();
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
@@ -547,10 +558,16 @@ public final class BreathSky {
     private static void face(BufferBuilder b, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, float dx, float dy,
             float dz, float u0, float v0, float u1, float v1, float r, float g, float bl, float light, float a) {
         float fr = Math.min(1.0F, r * light), fg = Math.min(1.0F, g * light), fb = Math.min(1.0F, bl * light);
-        b.addVertex(ax, ay, az).setUv(u0, v1).setColor(fr, fg, fb, a);
+        float low = ay < by ? foot() : 1; // a side's lower corners
+        b.addVertex(ax, ay, az).setUv(u0, v1).setColor(fr * low, fg * low, fb * low, a);
         b.addVertex(bx, by, bz).setUv(u0, v0).setColor(fr, fg, fb, a);
         b.addVertex(cx, cy, cz).setUv(u1, v0).setColor(fr, fg, fb, a);
-        b.addVertex(dx, dy, dz).setUv(u1, v1).setColor(fr, fg, fb, a);
+        b.addVertex(dx, dy, dz).setUv(u1, v1).setColor(fr * low, fg * low, fb * low, a);
+    }
+
+    /** How much light is left at the foot of a box's sides. */
+    static float foot() {
+        return 1 - LookConfig.CLOUD_FOOT.f();
     }
 
     static HeartClouds.Params heartParams() {

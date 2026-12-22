@@ -61,9 +61,9 @@ public final class FieldGuideGameTests {
         }
     }
 
-    /** A creature: a living thing a player can meet, so it belongs in the guide (not a bolt, marker or projectile). */
+    /** A creature: a living thing a player can meet, so it belongs in the guide (not a bolt, marker or projectile, nor the skin a Second Skin leaves standing). */
     private static boolean creature(EntityType<?> type) {
-        return DefaultAttributes.hasSupplier(type);
+        return DefaultAttributes.hasSupplier(type) && type != io.github.rowena151.endoverhaul.registry.ModMoult.EMPTY_SKIN.get();
     }
 
     private static List<EntityType<?>> ours() {

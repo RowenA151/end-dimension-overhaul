@@ -3,9 +3,12 @@ package io.github.rowena151.endoverhaul.skylife;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.config.SkyConfig;
 import io.github.rowena151.endoverhaul.config.SkyLifeConfig;
+import io.github.rowena151.endoverhaul.config.SkyMoultConfig;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.registry.ModItems;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
+import io.github.rowena151.endoverhaul.skylayer.SkyMoult;
 import io.github.rowena151.endoverhaul.telegraph.Gathering;
 import io.github.rowena151.endoverhaul.telegraph.Stirred;
 import java.util.List;
@@ -116,6 +119,8 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     @Nullable private Player visiting;
     @Nullable private Vec3 stoodAt;
     private int stillFor;
+    /** Ticks it has sat on this perch before what it is doing there now. */
+    private int rubbed;
     /** The skyfish it is after or has in its jaws, and the dragon it flies beside. */
     @Nullable private LivingEntity prey;
     @Nullable private SkyDragon partner;
@@ -351,7 +356,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
             if (random.nextDouble() < SkyLifeConfig.feedChance() && goFeed(server)) return;
             if (random.nextDouble() < SkyLifeConfig.pairChance() && pairUp(server)) return;
             double roll = random.nextDouble();
-            if (roll < SkyLifeConfig.perchChance() && comeDown(server)) return;
+            if (roll < (moultHere(server) != null ? SkyMoultConfig.perchChance() : SkyLifeConfig.perchChance()) && comeDown(server)) return;
             if (roll >= 1 - SkyLifeConfig.escortChance() && server.getNearestPlayer(getX(), getY(), getZ(), SkyLifeConfig.escortRange(), SkyDragon::seen) instanceof Player p
                     && SkyHold.inSky(server, p.position()) == ofTheSky()) {
                 lookOver(p);
@@ -627,6 +632,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
             if (!sniff()) rise(server);
             return;
         }
+        rub(server);
         Player near = modeTicks % 10 == 0 ? within(server, SkyLifeConfig.waryDistance()) : null;
         if (near == null && mode() == PERCHED && modeTicks % 10 == 0) {
             Player p = within(server, SkyLifeConfig.noticeDistance());
@@ -643,6 +649,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
             return;
         }
         if (mode() == ASLEEP) { // it wakes and lifts its head before it goes; a player come near it goes to look over from there
+            rubbed += modeTicks;
             setMode(PERCHED, near == null ? 80 : 20);
             if (near != null && !isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 3.0F, 0.8F);
             return;
@@ -661,12 +668,19 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     /** Curls up asleep where it sits. Public for the tour. */
     public void curlUp() {
         drowsy = false;
+        rubbed += modeTicks;
         setMode(ASLEEP, SkyLifeConfig.sleepTicks());
     }
 
     /** Leaves its perch, now and then with a scale shed on it. Public for tests. */
     public void rise(ServerLevel server) {
-        if (isPerched() && visiting == null && random.nextDouble() < SkyLifeConfig.shedChance()) shed(server); // a visit is no way to farm them
+        if (isPerched() && visiting == null) { // a visit is no way to farm them
+            SkyMoult.Moult moult = moultHere(server);
+            boolean moulted = moult != null && modeTicks + rubbed >= SkyMoultConfig.rubTicks(); // called off early, it keeps its skin
+            if (random.nextDouble() < (moulted ? SkyMoultConfig.shedChance() : SkyLifeConfig.shedChance())) shed(server);
+            if (moulted) moult(server, moult);
+        }
+        rubbed = 0;
         perch = null;
         visiting = null;
         noticed = null;
@@ -677,6 +691,48 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         climbTicks = 20;
         if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_FLAP.get(), 4.0F, 0.9F);
         soar();
+    }
+
+    /** The Moult it is in ({@link SkyMoult}), or null. */
+    @Nullable
+    private SkyMoult.Moult moultHere(ServerLevel server) {
+        return !SkyHold.inSky(server, position()) ? null : SkyMoult.at(EndLattice.get(server.getServer()), SkyConfig.layout(), getX(), getZ(), 0);
+    }
+
+    /** On a perch in a Moult it rubs its old skin off: dry flakes come away and drift down the wind. */
+    private void rub(ServerLevel server) {
+        if (modeTicks % 20 != 5 || moultHere(server) == null) return;
+        double w = getBbWidth() * 0.5;
+        server.sendParticles(ModWeather.SLOUGH_FLAKE.get(), getX(), getY() + getBbHeight() * 0.5, getZ(), 10, w, getBbHeight() * 0.3, w, 0.02);
+        if (modeTicks % 80 == 5 && !isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_MOULT.get(), 2.5F, 0.9F + random.nextFloat() * 0.2F);
+    }
+
+    /**
+     * It leaves its old skin behind: new slough hangs wherever the Moult's skins have been cut away near its perch, the nearest
+     * first, as far as one skin goes ({@code moult.skinRenewBlocks}). Only ever fills air. How many blocks it hung. Public for tests.
+     */
+    public int moult(ServerLevel server, SkyMoult.Moult moult) {
+        int reach = SkyMoultConfig.renewReach(), most = SkyMoultConfig.renewBlocks(), hung = 0;
+        BlockPos at = blockPosition();
+        server.sendParticles(ModWeather.SLOUGH_FLAKE.get(), getX(), getY() + 2, getZ(), 60, getBbWidth(), 2, getBbWidth(), 0.06);
+        if (most <= 0 || reach <= 0 || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(server, this)) return 0;
+        List<BlockPos> gone = new java.util.ArrayList<>();
+        for (int cx = (at.getX() - reach) >> 4; cx <= (at.getX() + reach) >> 4; cx++)
+            for (int cz = (at.getZ() - reach) >> 4; cz <= (at.getZ() + reach) >> 4; cz++) {
+                if (!server.hasChunk(cx, cz)) continue;
+                for (int[] b : moult.skins(cx << 4, cz << 4)) {
+                    BlockPos p = new BlockPos(b[0], b[1], b[2]);
+                    if (p.distSqr(at) <= (double) reach * reach && server.isEmptyBlock(p)) gone.add(p);
+                }
+            }
+        gone.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(at)));
+        BlockState skin = io.github.rowena151.endoverhaul.registry.ModMoult.DRAGON_SLOUGH.get().defaultBlockState();
+        for (BlockPos p : gone) {
+            if (hung >= most) break;
+            if (!server.getEntities((Entity) null, new net.minecraft.world.phys.AABB(p), e -> e instanceof LivingEntity).isEmpty()) continue; // never round somebody
+            if (server.setBlock(p, skin, 3)) hung++;
+        }
+        return hung;
     }
 
     /** Leaves one Dragon Scale where it is. */

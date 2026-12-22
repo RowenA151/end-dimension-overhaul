@@ -1039,5 +1039,12 @@
    4.7,
    "We call through it. We hear nothing."
   ]
- ]
+ ],
+"n4a": [[0.08, 2.09, "This one is loud."]],
+"n4b": [[0.08, 2.45, "Walk behind the light."]],
+"n4c": [[0.08, 3.52, "We count what comes through the door."], [4.12, 7.35, "This one is two hundred and seven."]],
+"n4d": [[0.08, 2.45, "Two hundred and seven."]],
+"n4e": [[0.08, 4.31, "The door here is whole. The door there is empty."], [4.91, 7.14, "It opens from there."]],
+"n4f": [[0.08, 4.52, "It leaks. Two hundred and six leaks also."]],
+"n4g": [[0.08, 3.81, "It is your size. It has the yellow cloth."], [4.41, 6.57, "It is in the trees."]]
 }
