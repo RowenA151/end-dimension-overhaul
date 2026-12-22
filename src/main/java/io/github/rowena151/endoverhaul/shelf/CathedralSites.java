@@ -76,6 +76,7 @@ public final class CathedralSites {
                 double hgt = ClusterIslandsDensity.height(l, x, z);
                 if (hgt < best) continue;
                 if (EndBiomes.zone(l, x, z) != EndZones.Zone.SHELF) continue;
+                if (io.github.rowena151.endoverhaul.worldgen.EyrieGen.onWildNest(l.seed(), x, z, CrystalCathedralFeature.REACH + 4)) continue; // a Ragwing's nest is laid there
                 best = hgt;
                 // the middle sits 6-9 blocks into its chunk, so everything it builds stays in the chunks next door
                 bx = (x & ~15) + 7;

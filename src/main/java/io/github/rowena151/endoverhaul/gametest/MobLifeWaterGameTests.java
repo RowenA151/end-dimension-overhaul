@@ -205,8 +205,18 @@ public class MobLifeWaterGameTests {
 
     @GameTest(template = "empty5", batch = "moblife_vault", timeoutTicks = 300)
     public static void aVaulterGoesOverAGrazer(GameTestHelper h) {
+        goesOver(h, 7);
+    }
+
+    /** One that stands right beside it walks off for a run at it first. */
+    @GameTest(template = "empty5", batch = "moblife_vaultnear", timeoutTicks = 300)
+    public static void aVaulterTooCloseToAGrazerBacksOffFirst(GameTestHelper h) {
+        goesOver(h, 1.9);
+    }
+
+    private static void goesOver(GameTestHelper h, double from) {
         field(h, 16);
-        var v = put(h, ModVaulters.VAULTER.get(), 2.5, 1, -4.5, 0);
+        var v = put(h, ModVaulters.VAULTER.get(), 2.5, 1, 2.5 - from, 0);
         var g = put(h, ModGrazers.BREATH_GRAZER.get(), 2.5, 1.5, 2.5, 0);
         g.setNoAi(true);
         boolean[] over = {false};

@@ -176,7 +176,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         cleared = false;
         spawnWave(sl, t);
         lastTold = -1;
-        hazards.lay(sl, worldPosition, t.hazards(), () -> spawnSpot(sl));
+        hazards.lay(sl, worldPosition, t.hazards(), () -> levelSpot(sl));
         setState(sl, TrialCoreBlock.CoreState.ACTIVE);
         sl.playSound(null, worldPosition, keyed ? ModSounds.TRIAL_CORE_WAKE_KEYED.get() : ModSounds.TRIAL_CORE_WAKE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         Component name = themeName(t.id());
@@ -290,8 +290,9 @@ public class TrialCoreBlockEntity extends BlockEntity {
         if (now % DungeonConfig.hazardTicks() == 0 && arenaEntitiesLoaded(sl)) {
             ThemeTable.Theme ht = DungeonThemes.byId(theme).orElse(null);
             // After a restart or reload the run is still on but its traps (kept in memory) are gone: lay them again.
-            if (ht != null && ht.hazards().any() && !hazards.laid()) hazards.lay(sl, worldPosition, ht.hazards(), () -> spawnSpot(sl));
+            if (ht != null && ht.hazards().any() && !hazards.laid()) hazards.lay(sl, worldPosition, ht.hazards(), () -> levelSpot(sl));
             shedHangers(sl, now);
+            shedFloaters(sl);
             hazards.tick(sl, worldPosition, arenaPlayers(sl), liveMobs(), (x, z) -> standing(sl, x, z),
                     run.wave() + 1 >= DungeonConfig.volleysFromWave() && arrivals.isEmpty() && nextWaveAt < 0);
         }
@@ -480,6 +481,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         long now = arriving = sl.getGameTime();
         int cap = DungeonConfig.waveCap(), warn = DungeonConfig.arriveWarnTicks();
         double gate = gateBearing(sl);
+        int shulkers = 0;
         for (ThemeTable.Spawn s : wave) {
             if (EntityType.byString(s.entity()).isEmpty()) {
                 EndOverhaul.LOGGER.warn("Dungeon theme {} names no such creature: {}", t.id(), s.entity());
@@ -488,11 +490,15 @@ public class TrialCoreBlockEntity extends BlockEntity {
             int n = ThemeTable.squadSize(s, DungeonConfig.mobFactor() * (run.keyed() ? DungeonConfig.keyedMobFactor() : 1.0));
             for (int i = 0; i < n && arrivals.size() < cap; i++) {
                 double[] spot = s.from().spot(i, n, gate, sl.random.nextDouble(), sl.random.nextDouble(), spawnMin(), spawnMax());
-                BlockPos at = standing(sl, worldPosition.getX() + (int) Math.round(Math.cos(spot[0]) * spot[1]), worldPosition.getZ() + (int) Math.round(Math.sin(spot[0]) * spot[1]));
-                if (at == null) at = spawnSpot(sl);
+                double grown = s.lead() && i == 0 ? 1 + DungeonConfig.leadScaleBonus() : 1;
+                String who = s.entity();
+                if (who.equals("minecraft:shulker") && ++shulkers > DungeonConfig.shulkersPerWave()) who = "endoverhaul:shellless_shulker";
+                var type = EntityType.byString(who).orElseThrow();
+                BlockPos at = roomy(sl, worldPosition.getX() + (int) Math.round(Math.cos(spot[0]) * spot[1]), worldPosition.getZ() + (int) Math.round(Math.sin(spot[0]) * spot[1]),
+                        type.getWidth() * grown, type.getHeight() * grown);
                 // One after another within a squad, so a wave is heard and seen coming.
                 long marked = now + s.after() + (long) i * DungeonConfig.arriveStaggerTicks();
-                arrivals.add(new Arrival(s.entity(), at, marked, marked + warn, s.lead() && i == 0));
+                arrivals.add(new Arrival(who, at, marked, marked + warn, s.lead() && i == 0));
             }
         }
         if (!arrivals.isEmpty()) sl.playSound(null, worldPosition, ModSounds.TRIAL_CORE_ARRIVALS.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
@@ -668,6 +674,46 @@ public class TrialCoreBlockEntity extends BlockEntity {
         return worldPosition.above();
     }
 
+    /** The standing spot nearest to (x, z) where a creature this big is clear of the steps round it, or any standing spot when there is none within two blocks. */
+    private BlockPos roomy(ServerLevel sl, int x, int z, double wide, double tall) {
+        BlockPos best = null;
+        int near = Integer.MAX_VALUE;
+        for (int dx = -2; dx <= 2; dx++)
+            for (int dz = -2; dz <= 2; dz++) {
+                int d = dx * dx + dz * dz;
+                if (d >= near) continue;
+                BlockPos p = standing(sl, x + dx, z + dz);
+                if (p == null || !sl.noCollision(net.minecraft.world.phys.AABB.ofSize(net.minecraft.world.phys.Vec3.atBottomCenterOf(p).add(0, tall / 2 + 0.01, 0), wide, tall, wide))) continue;
+                near = d;
+                best = p;
+            }
+        return best == null ? spawnSpot(sl) : best;
+    }
+
+    /** Levitation lets go of a fighter it has lifted too high over the arena. A drink that lifts them (it shows no bubbles) is their own business. */
+    private void shedFloaters(ServerLevel sl) {
+        int top = DungeonConfig.levitationTop();
+        if (top <= 0) return;
+        for (ServerPlayer p : arenaPlayers(sl)) {
+            var lift = p.getEffect(net.minecraft.world.effect.MobEffects.LEVITATION);
+            if (lift == null || !lift.isVisible() || p.getY() < worldPosition.getY() + top) continue;
+            p.removeEffect(net.minecraft.world.effect.MobEffects.LEVITATION);
+            sl.sendParticles(ModWeather.VOID_SPARK.get(), p.getX(), p.getY(), p.getZ(), 10, 0.3, 0.1, 0.3, 0.02);
+        }
+    }
+
+    /** A standing spot with level floor all round it, for a hole to be worn in; any standing spot when none turns up. */
+    private BlockPos levelSpot(ServerLevel sl) {
+        for (int tries = 0; tries < 24; tries++) {
+            BlockPos p = spawnSpot(sl);
+            boolean level = true;
+            for (int dx = -1; dx <= 1 && level; dx++)
+                for (int dz = -1; dz <= 1 && level; dz++) level = standing(sl, p.getX() + dx, p.getZ() + dz) instanceof BlockPos q && q.getY() == p.getY();
+            if (level) return p;
+        }
+        return spawnSpot(sl);
+    }
+
     /** Drops the fallen from the wave, brings strays back into the arena and keeps every creature on a fighter. */
     private void keepMobs(ServerLevel sl, List<ServerPlayer> fighters) {
         int leash = DungeonConfig.leashRadius();
@@ -710,7 +756,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
     /** Brings a wave creature back into the arena, beside the core. */
     private void fetch(ServerLevel sl, Entity e) {
         approaches.remove(e.getUUID());
-        BlockPos at = spawnSpot(sl);
+        BlockPos near = spawnSpot(sl), at = roomy(sl, near.getX(), near.getZ(), e.getBbWidth(), e.getBbHeight());
         sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
         e.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         if (e instanceof Mob m) m.getNavigation().stop();

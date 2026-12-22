@@ -60,6 +60,7 @@ public class ChainPostFeature extends Feature<NoneFeatureConfiguration> {
         if (!holdsPost(level.getSeed(), l, cx, cz)) return false;
         for (int i = 0; i < TRIES; i++) {
             int x = (cx << 4) + r.nextInt(16), z = (cz << 4) + r.nextInt(16);
+            if (EyrieGen.onWildNest(level.getSeed(), x, z, 0)) continue; // the rim is laid there
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
             if (y <= level.getMinBuildHeight() + 1) continue;
             BlockPos at = new BlockPos(x, y, z);

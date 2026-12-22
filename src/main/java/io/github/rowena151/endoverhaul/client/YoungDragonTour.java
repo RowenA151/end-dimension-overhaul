@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.client;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.YoungDragonConfig;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
+import io.github.rowena151.endoverhaul.dragon.WildNest;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -35,17 +36,13 @@ final class YoungDragonTour {
                 END + "fill " + (x - 40) + " " + (y - 2) + " " + (z - 30) + " " + (x + 40) + " " + (y - 1) + " " + (z + 30) + " minecraft:end_stone"));
         for (int dy = 0; dy < 42; dy += 6) // in slices: one fill holds 32768 blocks
             setup.add(END + "fill " + (x - 40) + " " + (y + dy) + " " + (z - 30) + " " + (x + 40) + " " + (y + dy + 5) + " " + (z + 30) + " minecraft:air");
-        // a low broken ring of a nest, as WildNest lays it
-        for (int k = 0; k < 16; k++) {
-            if (k % 5 == 3) continue;
-            double a = k * Math.PI / 8;
-            int bx = x + (int) Math.round(Math.cos(a) * 5), bz = z + (int) Math.round(Math.sin(a) * 5);
-            setup.add(END + "setblock " + bx + " " + y + " " + bz + (k % 3 == 0 ? " minecraft:obsidian" : " minecraft:end_stone"));
-        }
         setup.add(tp(x + 0.5, y + 7, z + 26.5, x + 0.5, y + 4, z + 0.5));
         // there first: a fill needs its chunks loaded
         sink.add("young-there", List.of("gamemode spectator @s", tp(x + 0.5, y + 7, z + 26.5, x + 0.5, y + 4, z + 0.5)), 100, null);
         sink.add("young-go", setup, 160, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true));
+
+        // the nest itself, once the ground is there
+        sink.add("young-laid", List.of(), 20, () -> server.execute(() -> WildNest.lay(end, x, z)));
 
         // the old parent on its nest and two young: one perched on the ring, one gliding over it
         List<String> nest = new ArrayList<>(List.of(KILL));
@@ -100,7 +97,7 @@ final class YoungDragonTour {
                 + "f,0f],CustomName:'\"anim:" + clip + "\"'}";
     }
 
-    private static String wildDragon(double x, double y, double z, int step, String clip, float yaw) {
+    static String wildDragon(double x, double y, double z, int step, String clip, float yaw) {
         return END + "summon endoverhaul:cluster_dragon " + x + " " + y + " " + z + " {NoAI:1b,PersistenceRequired:1b,Cell:123456789L,Wild:1,AgeStep:" + step
                 + ",Tags:[\"youngtour\"],Rotation:[" + yaw + "f,0f],CustomName:'\"anim:" + clip + "\"'}";
     }

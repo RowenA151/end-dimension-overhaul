@@ -9,6 +9,9 @@ import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModShelf;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import io.github.rowena151.endoverhaul.rift.RiftExtras;
+import io.github.rowena151.endoverhaul.shelf.CrystalShelfFeature;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -263,6 +266,16 @@ public class DungeonIslandPiece extends BuildPiece {
         return new int[] {(int) Math.round(-gateX / len * 4), (int) Math.round(-gateZ / len * 4)};
     }
 
+    /** World gen tells no neighbours: gives the hive's and the geode's crystal in this chunk its part in the columns it stands in. */
+    private void fitCrystal(WorldGenLevel level, BoundingBox box) {
+        BoundingBox mine = getBoundingBox();
+        List<BlockPos> crystal = new ArrayList<>();
+        for (BlockPos q : BlockPos.betweenClosed(Math.max(mine.minX(), box.minX()), Math.max(mine.minY(), box.minY()), Math.max(mine.minZ(), box.minZ()),
+                Math.min(mine.maxX(), box.maxX()), Math.min(mine.maxY(), box.maxY()), Math.min(mine.maxZ(), box.maxZ())))
+            if (level.getBlockState(q).is(ModShelf.SHELF_CRYSTAL.get())) crystal.add(q.immutable());
+        CrystalShelfFeature.fit(level, crystal);
+    }
+
     @Override
     protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random, BoundingBox box, ChunkPos chunk, BlockPos pivot) {
         ArenaDressing look = new ArenaDressing(this, style, alive, gateX, gateZ);
@@ -299,8 +312,15 @@ public class DungeonIslandPiece extends BuildPiece {
                         double kind = patches(x, z, 5.0, 901);
                         top = kind < 0.45 ? w[0] : kind < 0.8 || d < edge * 0.75 ? w[1] : w[2];
                     } else if (rim && rand(902 + salt) < 0.3) top = w[0];
-                    set(x, 0, z, top);
-                    for (int y = 1; y <= headroom; y++) set(x, y, z, air);
+                    // the floor lies as its look has it, its risers and pit walls in the look's own stone
+                    int lie = look.lie(x, z);
+                    if (lie != 0) {
+                        for (int y = Math.min(lie, 0) - 1; y < lie; y++) set(x, y, z, floor);
+                        BlockState own = look.lieAt(x, z, lie);
+                        if (own != null) top = own;
+                    } else if (d < 11) for (int y = -3; y < 0; y++) set(x, y, z, floor);
+                    set(x, lie, z, top);
+                    for (int y = lie + 1; y <= headroom; y++) set(x, y, z, air);
                     continue;
                 }
                 // The rim: terraces stepping from the floor down (or up) to the island's own ground, so the arena sits in its
@@ -340,7 +360,7 @@ public class DungeonIslandPiece extends BuildPiece {
             double sgn = side == 0 ? -1 : 1;
             int px = (int) Math.round(ax - uz * 2.5 * sgn), pz = (int) Math.round(az + ux * 2.5 * sgn);
             arch[side] = new int[] {px, pz};
-            for (int y = 1; y <= 4; y++) set(px, y, pz, pillar);
+            for (int y = Math.min(1, look.lie(px, pz) + 1); y <= 4; y++) set(px, y, pz, pillar);
         }
         int lx0 = arch[0][0], lz0 = arch[0][1], lx1 = arch[1][0], lz1 = arch[1][1];
         int n = Math.max(1, Math.max(Math.abs(lx1 - lx0), Math.abs(lz1 - lz0)));
@@ -357,25 +377,31 @@ public class DungeonIslandPiece extends BuildPiece {
             for (int[] q : arch) nearArch |= Math.abs(px - q[0]) <= 2 && Math.abs(pz - q[1]) <= 2;
             if (nearArch) continue;
             boolean broken = rand(700 + i) < DungeonConfig.arenaBrokenPillars();
+            int foot = look.lie(px, pz);
             if (!broken) {
                 int h = 3 + (rand(730 + i) < 0.3 ? 1 : 0);
-                for (int y = 1; y <= h; y++) set(px, y, pz, pillar);
-                set(px, h + 1, pz, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
+                for (int y = 1; y <= h; y++) set(px, foot + y, pz, pillar);
+                set(px, foot + h + 1, pz, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP));
                 continue;
             }
             int h = 1 + (int) (rand(720 + i) * 2);
-            for (int y = 1; y <= h; y++) set(px, y, pz, pillar);
-            set(px, h + 1, pz, rubble(rand(740 + i) * 0.5));
+            for (int y = 1; y <= h; y++) set(px, foot + y, pz, pillar);
+            set(px, foot + h + 1, pz, rubble(rand(740 + i) * 0.5));
             // The fallen top lies on the floor inward of its stump, its rod still lit at the end.
             double fx = -Math.cos(a), fz = -Math.sin(a);
             BlockState lying = pillar.hasProperty(net.minecraft.world.level.block.RotatedPillarBlock.AXIS)
                     ? pillar.setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Math.abs(fx) > Math.abs(fz) ? Direction.Axis.X : Direction.Axis.Z)
                     : pillar;
-            for (int k = 2; k <= 3; k++) set(px + (int) Math.round(fx * k), 1, pz + (int) Math.round(fz * k), lying);
+            for (int k = 2; k <= 3; k++) {
+                int qx = px + (int) Math.round(fx * k), qz = pz + (int) Math.round(fz * k);
+                set(qx, look.lie(qx, qz) + 1, qz, lying);
+            }
             Direction out = Math.abs(fx) > Math.abs(fz) ? (fx > 0 ? Direction.EAST : Direction.WEST) : (fz > 0 ? Direction.SOUTH : Direction.NORTH);
-            set(px + (int) Math.round(fx * 4), 1, pz + (int) Math.round(fz * 4), Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, out));
+            int ex = px + (int) Math.round(fx * 4), ez = pz + (int) Math.round(fz * 4);
+            set(ex, look.lie(ex, ez) + 1, ez, Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, out));
         }
         look.build();
+        if (style == ArenaStyle.HIVE_SPIRE) fitCrystal(level, box);
         // The dais and the Trial Core, told the ground its runs' themes come from.
         for (int x = -1; x <= 1; x++)
             for (int z = -1; z <= 1; z++) set(x, 0, z, accent);

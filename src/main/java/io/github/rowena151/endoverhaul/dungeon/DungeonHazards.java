@@ -185,9 +185,12 @@ public final class DungeonHazards {
         clear();
         kind = h == null ? ThemeTable.Hazards.NONE : h;
         for (int i = 0; i < kind.blinkTraps(); i++) {
-            BlockPos p = spot.get();
-            if (p.equals(core.above()) || traps.stream().anyMatch(t -> t.at.distSqr(p) < 9)) continue; // not on the core, not in a heap
-            traps.add(new Trap(p));
+            for (int tries = 0; tries < 8; tries++) {
+                BlockPos p = spot.get();
+                if (p.equals(core.above()) || traps.stream().anyMatch(t -> t.at.distSqr(p) < 9)) continue; // not on the core, not in a heap
+                traps.add(new Trap(p));
+                break;
+            }
         }
         changed = true;
         nextVolleyAt = kind.volleys() ? sl.getGameTime() + DungeonConfig.volleyIntervalTicks() : -1;
@@ -314,7 +317,9 @@ public final class DungeonHazards {
         Vec3 d = b.b.subtract(b.a), way = d.normalize(), side = new Vec3(-way.z, 0, way.x);
         for (int i = 0; i < (fired ? 22 : 5); i++) {
             double far = sl.random.nextDouble() * (fired ? 1 : power), off = (sl.random.nextDouble() * 2 - 1) * w;
-            Vec3 q = b.a.add(d.scale(far)).add(side.scale(off)).add(0, 0.3 + sl.random.nextDouble() * (fired ? DungeonConfig.beamHeight() - 0.6 : 0.5), 0);
+            Vec3 q = b.a.add(d.scale(far)).add(side.scale(off));
+            // over raised ground, and straight across a trench
+            q = new Vec3(q.x, Math.max(q.y, ground(sl, q)), q.z).add(0, 0.3 + sl.random.nextDouble() * (fired ? DungeonConfig.beamHeight() - 0.6 : 0.5), 0);
             double pace = fired ? 0.55 + 0.35 * sl.random.nextDouble() : 0.08 + 0.3 * power;
             sl.sendParticles(i % 3 == 2 ? ModWeather.ABYSS_BREATH.get() : ModWeather.BILLOW.get(), q.x, q.y, q.z, 0, way.x, 0.03, way.z, pace);
         }
@@ -406,14 +411,14 @@ public final class DungeonHazards {
         Stir.burst(sl, s.at, Math.max(0, to - 1.1), Math.min(to + 0.3, rim), 1.2); // the floor heaves as it passes, breath rolling out with it
         for (int i = 0, n = 4 + (int) (to * 1.6); i < n && to < rim; i++) {
             double turn = (i + sl.random.nextDouble()) * Math.PI * 2 / n, cx = Math.cos(turn), cz = Math.sin(turn);
-            sl.sendParticles(i % 2 == 0 ? ModWeather.BILLOW.get() : ModWeather.ABYSS_BREATH.get(), s.at.x + cx * to, s.at.y + 0.25, s.at.z + cz * to, 0, cx, 0.02, cz, DungeonConfig.pulseSpeed());
+            sl.sendParticles(i % 2 == 0 ? ModWeather.BILLOW.get() : ModWeather.ABYSS_BREATH.get(), s.at.x + cx * to, ground(sl, s.at.add(cx * to, 0, cz * to)) + 0.25, s.at.z + cz * to, 0, cx, 0.02, cz, DungeonConfig.pulseSpeed());
         }
         if (before < s.lands) sl.playSound(null, BlockPos.containing(s.at), ModSounds.HAZARD_SLAM.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         java.util.Set<java.util.UUID> hit = caught.computeIfAbsent(s, x -> new java.util.HashSet<>());
         for (ServerPlayer p : players) {
             if (!hazardous(p) || hit.contains(p.getUUID())) continue;
-            double dx = p.getX() - s.at.x, dz = p.getZ() - s.at.z, d = Math.hypot(dx, dz), up = p.getY() - s.at.y;
-            if (d < from - 0.3 || d > to + 0.3 || up > DungeonConfig.pulseHeight() || up < -1.1) continue;
+            double dx = p.getX() - s.at.x, dz = p.getZ() - s.at.z, d = Math.hypot(dx, dz);
+            if (d < from - 0.3 || d > to + 0.3 || Math.abs(p.getY() - s.at.y) > 5 || !grounded(sl, p, DungeonConfig.pulseHeight())) continue;
             hit.add(p.getUUID());
             p.hurt(sl.damageSources().magic(), (float) DungeonConfig.pulseDamage());
             if (d > 0.01) p.push(dx / d * DungeonConfig.pulsePush(), DungeonConfig.pulseToss(), dz / d * DungeonConfig.pulsePush());
@@ -422,6 +427,24 @@ public final class DungeonHazards {
         if (to < rim) return false;
         caught.remove(s);
         return true;
+    }
+
+    /** How high the arena's floor lies at {@code q}: the top of the highest full block with air over it, from three over q's own height to four under; q's own when there is none. */
+    private static double ground(ServerLevel sl, Vec3 q) {
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        int x = net.minecraft.util.Mth.floor(q.x), y = net.minecraft.util.Mth.floor(q.y), z = net.minecraft.util.Mth.floor(q.z);
+        boolean air = sl.getBlockState(m.set(x, y + 3, z)).isAir();
+        for (int i = 2; i >= -4; i--) {
+            boolean free = sl.getBlockState(m.set(x, y + i, z)).isAir();
+            if (air && !free) return y + i + 1;
+            air = free;
+        }
+        return q.y;
+    }
+
+    /** Whether there is ground within {@code within} blocks under {@code p}'s feet, however high the arena's floor lies there. */
+    private static boolean grounded(ServerLevel sl, ServerPlayer p, double within) {
+        return !sl.noCollision(p, p.getBoundingBox().expandTowards(0, -within, 0));
     }
 
     /** A fall or lift lands on whoever is within its mark. */
@@ -482,9 +505,9 @@ public final class DungeonHazards {
         for (ServerPlayer p : players) {
             if (!hazardous(p)) continue;
             double[] push = push(b.a().x, b.a().z, b.b().x, b.b().z, p.getX(), p.getZ(), w);
-            // as tall as its breath rolls, and a step down off the floor
+            // as tall as its breath rolls over the ground, and a step down off the floor: a trench two deep is out of the wind
             double up = p.getY() - b.a().y;
-            if (push == null || up < -1.1 || up > DungeonConfig.beamHeight()) continue;
+            if (push == null || up < -1.1 || up > DungeonConfig.beamHeight() && !grounded(sl, p, DungeonConfig.beamHeight())) continue;
             p.push(push[0] * DungeonConfig.beamPush(), DungeonConfig.beamLift(), push[1] * DungeonConfig.beamPush());
             p.hurtMarked = true;
             hit++;
