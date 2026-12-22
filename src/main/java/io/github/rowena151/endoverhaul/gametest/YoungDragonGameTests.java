@@ -336,6 +336,24 @@ public final class YoungDragonGameTests {
         });
     }
 
+    /** Neither a wall between them nor the feeder standing in its way keeps it from landing: it comes in from above. */
+    @GameTest(template = "empty27", batch = "young11", timeoutTicks = 600)
+    public static void aFedYoungDragonComesOverAWallToWhoFedIt(GameTestHelper h) {
+        YoungDragon d = sitting(h);
+        d.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 21, 2.5)));
+        d.settle(d.blockPosition(), 0);
+        for (int z = 0; z < 27; z++) for (int y = 21; y < 25; y++) h.setBlock(9, y, z, net.minecraft.world.level.block.Blocks.END_STONE);
+        var p = h.makeMockServerPlayerInLevel();
+        p.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(22.5, 21, 22.5))); // 28 off
+        d.feed(h.getLevel(), p, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.GRAZER_FLANK.get(), 1));
+        d.sit(4000);
+        h.succeedWhen(() -> {
+            h.assertTrue(d.mode() == YoungDragon.PERCH_MODE && d.distanceTo(p) < 12, "mode " + d.mode() + ", " + d.distanceTo(p) + " off");
+            d.discard();
+            p.discard();
+        });
+    }
+
     private static boolean isDrop(net.minecraft.world.entity.Entity e) {
         return e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.ExperienceOrb;
     }
