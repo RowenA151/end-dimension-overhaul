@@ -97,8 +97,8 @@ public final class LookConfig {
     public static final Num LIGHT_OPEN = t("light", "openColour", 0x8B827E, 0, 0xFFFFFF,
             "The light on open land where no lamp shines and nothing lives, before the brightness setting (vanilla's End: 0x3F4740, greenish).");
     public static final Num LIGHT_ALIVE = t("light", "aliveColour", 0xA29792, 0, 0xFFFFFF, "The same where living dragons give the land life.");
-    public static final Num LIGHT_FREE = d("light", "coverDepth", 8.0, 1.0, 64.0,
-            "Under this many blocks of ground it starts to be a cave, whose light stays vanilla's; from twice this it is one.");
+    public static final Num LIGHT_FREE = d("light", "coverDepth", 3.0, 0.5, 64.0,
+            "Under more than this many blocks of rock it starts to be a cave, whose light stays vanilla's; from twice this it is one.");
     public static final Num LIGHT_EASE = d("light", "easeSeconds", 1.5, 0.0, 30.0, "Seconds the light takes to follow you into a cave or out.");
     public static final Num LIGHT_SIDED = d("light", "sided", 1.0, 0.0, 1.0,
             "How much the light comes from one side, on blocks and creatures (0: vanilla's even light). Blocks follow a change after F3+A.");
@@ -152,6 +152,7 @@ public final class LookConfig {
 
     // ---- what creatures do to the world round them (client/CreatureAir) ----
     public static final Num LITH_GRIT = d("creatureAir", "lithGrit", 0.35, 0.0, 10.0, "Grains of stone that fall from a Lith each tick (0: none).");
+    public static final Num LITH_CRUMBLE = d("creatureAir", "lithCrumble", 14.0, 0.0, 100.0, "Chunks a dying Lith sheds each tick as it breaks up (0: none).");
     public static final Num DRIFTER_WAKE = d("creatureAir", "drifterWake", 5.0, 0.0, 20.0, "Spray a Void Drifter throws off its shoulders as it swims, drops a tick at a fair speed (0: none).");
     public static final Num DRIFTER_CROWN = d("creatureAir", "drifterCrown", 40.0, 0.0, 200.0, "Drops in the crown of tears where it breaks the surface, for each block of its width (0: none).");
     public static final Num WASH = d("creatureAir", "wingDust", 16.0, 0.0, 100.0, "Dust a dragon's wings raise off the land close under it, motes a tick (0: none).");

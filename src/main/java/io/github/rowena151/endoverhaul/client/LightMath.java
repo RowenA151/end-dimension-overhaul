@@ -20,12 +20,12 @@ final class LightMath {
     }
 
     /**
-     * How open a spot is: the share of columns round it whose ground is not far over the eye. A column counts whole up to
-     * {@code free} blocks of ground over the eye, and not at all from twice that.
+     * How open a spot is, from how many blocks of rock lie over the eye in each column round it: a column counts whole
+     * with up to {@code free} of them, and not at all from twice that.
      */
-    static float open(double eye, int[] ground, double free) {
+    static float open(int[] cover, double free) {
         double sum = 0;
-        for (int g : ground) sum += Math.clamp(2 - (g - eye) / Math.max(1, free), 0.0, 1.0);
-        return ground.length == 0 ? 1 : (float) (sum / ground.length);
+        for (int c : cover) sum += Math.clamp(2 - c / Math.max(0.5, free), 0.0, 1.0);
+        return cover.length == 0 ? 1 : (float) (sum / cover.length);
     }
 }

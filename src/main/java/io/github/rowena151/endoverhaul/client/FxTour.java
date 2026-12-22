@@ -265,6 +265,9 @@ final class FxTour {
             lith.setCustomName(net.minecraft.network.chat.Component.literal("anim:idle")); // one with no lane would leave
             see(SPOT.add(-10, 1.62, -8), SPOT.add(0, 7, 0));
         });
+        sink.add("fx-air-lith-dies", List.of(), 30, () -> {
+            for (Entity e : end().getAllEntities()) if (e instanceof io.github.rowena151.endoverhaul.lith.Lith l && l.getTags().contains("fx")) l.setHealth(0);
+        });
         sink.add("fx-air-keeper-set", List.of(), 20, () -> {
             clear();
             cast(io.github.rowena151.endoverhaul.registry.ModEntities.THRESHOLD_KEEPER.get(), SPOT, true);

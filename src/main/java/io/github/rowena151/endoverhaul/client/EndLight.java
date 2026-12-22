@@ -6,7 +6,9 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
@@ -37,7 +39,7 @@ public final class EndLight {
     private static final int[][] ROUND = {{0, 0}, {6, 0}, {-6, 0}, {0, 6}, {0, -6}, {12, 12}, {-12, 12}, {12, -12}, {-12, -12}};
 
     /** How open the land round the camera is, eased, 0..1. */
-    private static float open = 1;
+    private static float open = 1, want = 1;
     private static boolean fresh = true;
     private static boolean hazed;
 
@@ -53,13 +55,31 @@ public final class EndLight {
             fresh = true;
             return;
         }
+        if (!fresh && level.getGameTime() % 4 != 0) {
+            ease();
+            return;
+        }
         var eye = mc.gameRenderer.getMainCamera().getPosition();
-        int x = Mth.floor(eye.x), z = Mth.floor(eye.z);
-        int[] ground = new int[ROUND.length];
-        for (int i = 0; i < ROUND.length; i++) ground[i] = SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + ROUND[i][0], z + ROUND[i][1]);
-        float want = LightMath.open(eye.y, ground, LookConfig.LIGHT_FREE.get());
-        open = fresh ? want : open + (want - open) * (float) Math.min(1, 0.05 / Math.max(0.05, LookConfig.LIGHT_EASE.get()));
+        int x = Mth.floor(eye.x), y = Mth.floor(eye.y), z = Mth.floor(eye.z);
+        int enough = (int) Math.ceil(LookConfig.LIGHT_FREE.get() * 2);
+        int[] cover = new int[ROUND.length];
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < ROUND.length; i++) {
+            int cx = x + ROUND[i][0], cz = z + ROUND[i][1];
+            // only the rock counts: not a tree's crown, nor the gap between a cave's floor and its roof
+            for (int top = SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, cx, cz), at = y + 1; at < top && cover[i] < enough; at++) {
+                var b = level.getBlockState(p.set(cx, at, cz));
+                if (b.canOcclude() && !b.is(BlockTags.LEAVES) && !b.is(BlockTags.LOGS)) cover[i]++;
+            }
+        }
+        want = LightMath.open(cover, LookConfig.LIGHT_FREE.get());
+        if (fresh) open = want;
         fresh = false;
+        ease();
+    }
+
+    private static void ease() {
+        open += (want - open) * (float) Math.min(1, 0.05 / Math.max(0.05, LookConfig.LIGHT_EASE.get()));
     }
 
     private static boolean on() {
@@ -76,11 +96,11 @@ public final class EndLight {
         if (!on()) return;
         float k = open * (1 - DeepVeil.depth(Minecraft.getInstance().gameRenderer.getMainCamera()));
         if (k <= 0) return;
-        int want = FastColor.ARGB32.lerp(AbyssSky.life(), LookConfig.LIGHT_OPEN.i(), LookConfig.LIGHT_ALIVE.i());
+        int light = FastColor.ARGB32.lerp(AbyssSky.life(), LookConfig.LIGHT_OPEN.i(), LookConfig.LIGHT_ALIVE.i());
         float block = (c.x - R) / (1 - R);
-        c.x = LightMath.ambient(c.x, R, (want >> 16 & 255) / 255F, block, k);
-        c.y = LightMath.ambient(c.y, G, (want >> 8 & 255) / 255F, block, k);
-        c.z = LightMath.ambient(c.z, B, (want & 255) / 255F, block, k);
+        c.x = LightMath.ambient(c.x, R, (light >> 16 & 255) / 255F, block, k);
+        c.y = LightMath.ambient(c.y, G, (light >> 8 & 255) / 255F, block, k);
+        c.z = LightMath.ambient(c.z, B, (light & 255) / 255F, block, k);
     }
 
     /** Whether the End's blocks take their shade from here. */

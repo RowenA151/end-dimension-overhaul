@@ -26,7 +26,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * What a creature does to the world round it, as the mod's films show it (Rowen 2026-12-22): grit falls from a Lith, a Void
+ * What a creature does to the world round it, as the mod's films show it (Rowen 2026-12-22): grit falls from a Lith and chunks as it dies, a Void
  * Drifter leaves a furrow on the tears and throws up a crown of them as it breaks the surface, a dragon's wings raise dust
  * off the land under it, and loose stones fly to a Threshold Keeper as it puts itself together. Looks only, on the client
  * alone ({@code look.creatureAir}).
@@ -59,7 +59,7 @@ public final class CreatureAir {
         Int2ObjectOpenHashMap<Seen> now = new Int2ObjectOpenHashMap<>();
         for (Entity e : level.entitiesForRendering()) {
             if (!(e instanceof Lith || e instanceof VoidDrifter || e instanceof ThresholdKeeper || e instanceof EnderDragon || e instanceof SkyDragon)
-                    || !e.isAlive() || e.isInvisible() || e.position().distanceToSqr(eye) > SIGHT * SIGHT) continue;
+                    || !e.isAlive() && !(e instanceof Lith) || e.isInvisible() || e.position().distanceToSqr(eye) > SIGHT * SIGHT) continue;
             Seen was = seen.get(e.getId());
             Vec3 moved = was == null ? Vec3.ZERO : e.position().subtract(was.at);
             boolean state = switch (e) {
@@ -89,6 +89,13 @@ public final class CreatureAir {
     /** A little of it is always coming off its underside. */
     private static void grit(ClientLevel level, Lith l, RandomSource r) {
         double half = l.getBbWidth() * 0.5 + 1;
+        if (l.deathTime > 0) {
+            // it breaks up: chunks come off all over it
+            var chunk = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.END_STONE.defaultBlockState());
+            for (int n = count(LookConfig.LITH_CRUMBLE.get() * l.growth(), r); n > 0; n--)
+                level.addParticle(chunk, l.getX() + (r.nextDouble() - 0.5) * 2 * half, l.getY() + r.nextDouble() * l.getBbHeight(), l.getZ() + (r.nextDouble() - 0.5) * 2 * half,
+                        (r.nextDouble() - 0.5) * 0.3, 0.05 * r.nextDouble(), (r.nextDouble() - 0.5) * 0.3);
+        }
         var dust = new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.END_STONE.defaultBlockState());
         for (int n = count(LookConfig.LITH_GRIT.get() * l.growth(), r); n > 0; n--)
             level.addParticle(dust, l.getX() + (r.nextDouble() - 0.5) * 2 * half, l.getY() - 0.1, l.getZ() + (r.nextDouble() - 0.5) * 2 * half, 0, 0, 0);
@@ -125,8 +132,8 @@ public final class CreatureAir {
         if (rate <= 0 || reach <= 0) return;
         if (dragon.onGround() || dragon instanceof EnderDragon d && d.getPhaseManager().getCurrentPhase().isSitting()) return;
         int x = Mth.floor(dragon.getX()), z = Mth.floor(dragon.getZ());
-        int ground = SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-        if (dragon.getY() > io.github.rowena151.endoverhaul.config.SkyConfig.groundCeiling()) ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int ground = SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, x, z);
+        if (dragon.getY() > io.github.rowena151.endoverhaul.config.SkyConfig.groundCeiling()) ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
         double over = dragon.getY() - (dragon instanceof ClusterDragon ? ClusterDragon.DROP : 0) - ground;
         if (over < -1 || over > reach || ground <= level.getMinBuildHeight()) return;
         double near = 1 - Math.max(0, over) / reach, wide = Math.min(10, dragon.getBbWidth() * 0.6);

@@ -37,9 +37,8 @@ class LightMathTest {
 
     @Test
     void openUnderTheSkyClosedInACave() {
-        assertEquals(1, LightMath.open(70, new int[] {68, 68, 70, 74}, 8));
-        assertEquals(0, LightMath.open(20, new int[] {68, 68, 70, 74}, 8));
-        assertEquals(0.5F, LightMath.open(70, new int[] {68, 120}, 8)); // half under a cliff
-        assertEquals(1, LightMath.open(70, new int[] {-64, -64}, 8)); // over the void
+        assertEquals(1, LightMath.open(new int[] {0, 0, 3, 1}, 3));
+        assertEquals(0, LightMath.open(new int[] {6, 6, 6, 6}, 3));
+        assertEquals(0.5F, LightMath.open(new int[] {0, 6}, 3)); // half under a cliff
     }
 }
