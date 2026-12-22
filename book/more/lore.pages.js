@@ -473,7 +473,7 @@ ${jade('Vaulter',['Wild: feed it Driftberries where it can’t see you looking']
 ${jade('Elder Wyrm',['No breath here: it will not fly'],'mob-elder-wyrm')}
 ${jade('Onlooker',['Sneak and hold its gaze to pay XP in; stand and hold it to draw XP out','Holds 40 stray XP'],'mob-onlooker')}
 ${jade('Aberrant Enderman',['About to shriek: hold an Echo Shard or back off'],'mob-aberrant')}
-${jade('Hoard Crystal',['Mined: 8 to 16 XP (Silk Touch keeps it)'],'hoard-crystal')}
+${jade('Hoard Crystal',['Mined: 20 to 40 XP (Silk Touch keeps it)'],'hoard-crystal')}
 ${jade('Shelf Crystal Bud',['Growing slowly: a placed Drift field, paid in its XP'],'shelf-bud')}
 ${jade('Threshold Keeper',['Toughened for 2 players'],'trial-key')}
 </div>
@@ -484,7 +484,7 @@ ${jade('Threshold Keeper',['Toughened for 2 players'],'trial-key')}
 <p>All three recipe viewers get an information page for every item, block and creature, so “what is this for?” has an answer. The same pages are in the game itself, in the Wayfarer’s Guide to the End. Here are three as the mod writes them:</p>
 ${info('portal','Rift Gate','A pair of linked portal blocks. Place the Anchor, carry the Tether, and place it where you want the other end; throw an Ender Pearl into either to cross. Each move cracks the gate a little; after six moves it breaks and needs an XP Altar. Placed within a dozen blocks of a First well, the First slowly mend its cracks.')}
 ${info('breathbloom','Breathbloom','Grows in the Breath Moss of Chorus Grove floors, thickest toward the Eyrie. It stands open and glows (light 6) wherever its domain lives, and shuts when the dragon is slain. Its power is set by where it stands: 15 at the centre of the domain falling to 1 at its edge, up to 2 more at a high Breath Tide (full moon), and none outside a domain.')}
-${info('hoard-crystal','Hoard Crystal','Deep in an island’s core, in the Void Slate, the dragons’ trailed experience set into small veins. Mine one with an iron pickaxe or better and it drops nothing but experience, 8 to 16 points a block and 3 more for each level of Fortune. Silk Touch keeps the block itself.')}
+${info('hoard-crystal','Hoard Crystal','Deep in an island’s core, in the Void Slate, the dragons’ trailed experience set into small veins. Mine one with an iron pickaxe or better and it drops nothing but experience, 20 to 40 points a block and 8 more for each level of Fortune. Silk Touch keeps the block itself.')}
 <p class="small">Shortened where long. Seven creative tabs: End Building Blocks, End Natural Blocks, End Functional Blocks, End Tools &amp; Travel, End Food &amp; Materials, End Enchanting &amp; Brewing, and End Creatures.</p>`},
 
 {title:'The Wayfarer’s Guide', html:`

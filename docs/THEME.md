@@ -91,6 +91,8 @@ general guideline when designing, polishing and reviewing. Don't build hard lock
   earned and be hinted at from above. The deep layer does NOT unlock the sky.
 - **The sky is the finale.** The dragon's chain holds players down, so they can't elytra up to the sky
   early. The dragon's death breaks the chain and opens the sky.
+- **The sky is the dragons' own** (Rowen, 2026-12-22). Dragons and Wyrms dominate every sky biome: anyone up there should
+  soon see one. Other sky life is their prey, or keeps out of their way.
 - Every system should feed this path where it naturally can. Polish rounds aim at it.
 - Biomes can sit anywhere. Life (domains, Hearts, clutches) decides whether they look alive or quiet, in
   new and already-generated chunks.

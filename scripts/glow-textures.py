@@ -16,11 +16,11 @@ What glows is chosen from the model (geo JSON), face by face, so it lines up wit
 Palette only (docs/THEME.md): abyss cyan #3FE6D2, pale #C8FFF6, star-gold #E8DFAE. The strength in game is config
 (look.glow.*); these files hold the shape and the relative brightness.
 
-  textures/entity/glow/<name>.png for cluster_dragon, wild_dragon, their dragon_age variants, void_drifter
+  textures/entity/glow/<name>.png for cluster_dragon, wild_dragon, their dragon_age variants, sky_dragon, void_drifter
 
 Run from the repo root: python3 scripts/glow-textures.py
 """
-import json, math
+import copy, json, math, random
 from PIL import Image
 
 ROOT = 'src/main/resources/assets/endoverhaul/'
@@ -172,6 +172,23 @@ def dragon(geo):
     return m
 
 
+def starred(mask, geo):
+    """A sky dragon's glow: the wild dragon's, a little stronger, with faint stars strewn over its wing membranes (docs/22)."""
+    m = copy.deepcopy(mask)
+    m.px = [[(min(1.0, a * 1.4), c) for a, c in row] for row in m.px]  # it flies far off, against a dark sky
+    rnd = random.Random(447)
+    for b in bones(geo)[2]:
+        for c in b.get('cubes', [])[1:]:
+            lo, mid, hi = size(c)
+            if not (b['name'].startswith('wing_') and lo <= 1.0 and hi >= 14):
+                continue
+            for n, x0, y0, x1, y1 in faces(c):
+                if n in ('up', 'down') and x1 - x0 > 4 and y1 - y0 > 4:
+                    for _ in range((x1 - x0) * (y1 - y0) // 28):
+                        m.put(rnd.randrange(x0 + 1, x1 - 1), rnd.randrange(y0 + 1, y1 - 1), PALE, rnd.choice((0.35, 0.5, 0.9)))
+    return m
+
+
 def membrane(bone, i, cube):
     """Whether a Void Drifter cube is a membrane: its shell segments, fins and tail fan (scripts/look-textures.py fills them)."""
     lo, mid, hi = size(cube)
@@ -237,6 +254,7 @@ def main():
         for name in names:
             base = Image.open(TEX + name + '.png').convert('RGBA')
             mask.save(OUT + name.split('/')[-1] + '.png', base)
+    starred(wild, 'wild_dragon.geo.json').save(OUT + 'sky_dragon.png', Image.open(TEX + 'sky_dragon.png').convert('RGBA'))
     drifter().save(OUT + 'void_drifter.png', Image.open(TEX + 'void_drifter.png').convert('RGBA'))
 
 

@@ -21,6 +21,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(EndOverhaul.MODID)
 @PrefixGameTestTemplate(false)
 public final class ShelllessGameTests {
+    /** A player's walk on the flat, blocks a second (a sprint is 5.6). */
+    private static final double PLAYER_WALK = 4.317;
+
     private ShelllessGameTests() {}
 
     @GameTest(template = "empty5", batch = "shellless")
@@ -130,6 +133,72 @@ public final class ShelllessGameTests {
             lost.discard();
             keeper.discard(); // left on the grid they would guard a neighbouring test's vault
             loser.discard();
+        });
+    }
+
+    /** A flat strip of End Stone down the middle of the empty27 template, clear above. */
+    private static void strip(GameTestHelper h) {
+        for (int x = 0; x < 27; x++) for (int z = 10; z < 17; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.END_STONE);
+    }
+
+    /** Its steady pace, blocks a second, over the ground along the strip at navigation speed {@code modifier}. */
+    private static void paceAt(GameTestHelper h, double modifier, java.util.function.DoubleConsumer check) {
+        strip(h);
+        var body = h.spawn(ModShellless.SHELLLESS.get(), new BlockPos(2, 1, 13));
+        body.setPersistenceRequired();
+        body.goalSelector.removeAllGoals(g -> true);
+        body.targetSelector.removeAllGoals(g -> true);
+        var to = h.absoluteVec(new net.minecraft.world.phys.Vec3(24.5, 1, 13.5));
+        h.runAfterDelay(5, () -> body.getNavigation().moveTo(to.x, to.y, to.z, modifier));
+        double[] x0 = {0};
+        h.runAfterDelay(20, () -> x0[0] = body.position().distanceTo(to));
+        h.runAfterDelay(50, () -> {
+            double pace = (x0[0] - body.position().distanceTo(to)) / 30 * 20;
+            EndOverhaul.LOGGER.info("Shellless Shulker pace at {}: {} blocks/s", modifier, pace);
+            body.discard();
+            check.accept(pace);
+            h.succeed();
+        });
+    }
+
+    /** Rowen 2026-12-22: too fast. It wanders at a crawl, well under half a player's walk. */
+    @GameTest(template = "empty27", batch = "shellless_pace", timeoutTicks = 100)
+    public static void aShelllessShulkerWandersSlowly(GameTestHelper h) {
+        paceAt(h, 0.9, pace -> h.assertTrue(pace > 1.0 && pace < 2.0, "it wanders at " + pace + " blocks/s"));
+    }
+
+    @GameTest(template = "empty27", batch = "shellless_pace", timeoutTicks = 100)
+    public static void aShelllessShulkerChasesSlowerThanAWalk(GameTestHelper h) {
+        paceAt(h, 1.25, pace -> h.assertTrue(pace > 2.5 && pace < 3.5, "it chases at " + pace + " blocks/s"));
+    }
+
+    /** With its leaps counted too: prey that walks off at a player's pace from just out of its bite gets away unbitten. */
+    @GameTest(template = "empty27", batch = "shellless_pace", timeoutTicks = 140)
+    public static void walkingPreyGetsAwayFromAShelllessShulker(GameTestHelper h) {
+        strip(h);
+        var body = h.spawn(ModShellless.SHELLLESS.get(), new BlockPos(1, 1, 13));
+        body.setPersistenceRequired();
+        var prey = h.spawn(EntityType.PIG, new BlockPos(4, 1, 13));
+        prey.setNoAi(true);
+        var start = prey.position();
+        var dir = h.absoluteVec(new net.minecraft.world.phys.Vec3(1, 0, 0)).subtract(h.absoluteVec(net.minecraft.world.phys.Vec3.ZERO));
+        double gap = body.distanceTo(prey);
+        int[] t = {0};
+        h.onEachTick(() -> {
+            if (t[0] >= 90) return;
+            body.setTarget(prey);
+            t[0]++;
+            prey.setPos(start.add(dir.scale(PLAYER_WALK / 20 * t[0])));
+        });
+        h.runAfterDelay(92, () -> {
+            double now = body.distanceTo(prey);
+            var bitten = prey.getLastHurtByMob();
+            EndOverhaul.LOGGER.info("Shellless Shulker chasing walking prey: gap {} then {}, bitten {}", gap, now, bitten != null);
+            body.discard();
+            prey.discard();
+            h.assertTrue(bitten == null, "it bit prey walking away from it");
+            h.assertTrue(now > gap + 2, "walking prey gained only " + (now - gap) + " blocks on it");
+            h.succeed();
         });
     }
 }

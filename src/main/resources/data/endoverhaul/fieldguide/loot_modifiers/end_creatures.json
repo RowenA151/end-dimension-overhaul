@@ -42,6 +42,10 @@
       "values": ["endoverhaul:dragon_scale", "endoverhaul:dragon_heart", "minecraft:dragon_head", "endoverhaul:wing_membrane"]
     },
     {
+      "entry": "endoverhaul:sky_dragon",
+      "values": ["endoverhaul:dragon_scale", "endoverhaul:wing_membrane"]
+    },
+    {
       "entry": "endoverhaul:scutter",
       "value": "minecraft:chorus_fruit"
     },

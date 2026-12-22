@@ -65,8 +65,8 @@ public final class Destabilisation {
                     io.github.rowena151.endoverhaul.shellless.Shedding.shed(end, shulker);
                     continue;
                 }
-                if (dead == null || nearHeart(hearts, living.position())) {
-                    // Not in a dead domain (alive, or never one: the Wastes), or sheltered by a Heart: unaffected.
+                if (dead == null || nearHeart(hearts, living.position()) || dragonkindAloft(end, living)) {
+                    // Not in a dead domain (alive, or never one: the Wastes), sheltered by a Heart, or a Wyrm up in the sky: unaffected.
                     update(end, living, fate, true, 0, now);
                     continue;
                 }
@@ -94,6 +94,11 @@ public final class Destabilisation {
     /** Whether a creature at {@code at} is spared: outside any dead domain, or within a placed Heart's zone. */
     public static boolean sheltered(ServerLevel level, Vec3 at) {
         return deadDomain(level, at.x, at.z) == null || inHeartZone(level, at);
+    }
+
+    /** A Wyrm in the sky biomes (docs/22): the dragons' own air holds it, whatever became of the domain below. */
+    private static boolean dragonkindAloft(ServerLevel end, LivingEntity e) {
+        return e instanceof io.github.rowena151.endoverhaul.entity.Wyrm && io.github.rowena151.endoverhaul.skylife.SkyHold.inSky(end, e.position());
     }
 
     /** Whether {@code at} is within a placed Dragon Heart's radius in its level. */

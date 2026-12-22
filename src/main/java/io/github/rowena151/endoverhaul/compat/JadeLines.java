@@ -299,7 +299,7 @@ final class JadeLines {
         @Override
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
             if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.puffwisp.Puffwisp w)) return;
-            grey(t, w.isLeashed() ? "puffwisp.tethered" : "puffwisp.wild");
+            grey(t, w.giant() ? "puffwisp.giant" : w.isLeashed() ? "puffwisp.tethered" : "puffwisp.wild");
         }
 
         @Override
@@ -349,6 +349,21 @@ final class JadeLines {
         @Override
         public ResourceLocation getUid() {
             return EndOverhaul.id("prey");
+        }
+    }
+
+    /** Skyfish (docs/22): glide with a school and it carries you. */
+    enum SkyfishInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.skylife.Skyfish f) grey(t, f.darting() ? "skyfish.scattered" : f.species().id() + ".rule");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("skyfish");
         }
     }
 
@@ -445,6 +460,8 @@ final class JadeLines {
                 case 0 -> grey(t, "lith.drifting");
                 case 1 -> grey(t, "lith.docked");
                 case 2 -> grey(t, "lith.limping");
+                case 3 -> grey(t, "lith.wandering");
+                case 4 -> grey(t, "lith.calling");
                 default -> {}
             }
         }
@@ -699,6 +716,22 @@ final class JadeLines {
         @Override
         public ResourceLocation getUid() {
             return EndOverhaul.id("young_dragon");
+        }
+    }
+
+    /** A Sky Dragon: whether it is calm, perched or on the hunt. */
+    enum SkyDragonInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.skylife.SkyDragon d)
+                grey(t, d.isPerched() ? "sky_dragon.perched" : d.isHunting() ? "sky_dragon.hunting" : "sky_dragon.calm");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("sky_dragon");
         }
     }
 }

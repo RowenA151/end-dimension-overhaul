@@ -49,9 +49,9 @@ public final class WyrmShadows {
     public static Phantom trySpawnNear(ServerLevel level, ServerPlayer p) {
         int range = EndOverhaulConfig.shadowRange();
         if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return null;
-        // Only Wyrms that are fed cast shadows: inside a living domain or a Heart's zone, nowhere else.
+        // Only Wyrms that are fed cast shadows: inside a living domain, a Heart's zone or the sky, nowhere else.
         List<Wyrm> wyrms = level.getEntitiesOfClass(Wyrm.class, p.getBoundingBox().inflate(range),
-                w -> w.isAlive() && !w.isFalling() && BreathGrazer.nourishing(level, w.position()));
+                w -> w.isAlive() && !w.isFalling() && io.github.rowena151.endoverhaul.skylife.SkyHold.holds(level, w.position()));
         if (wyrms.isEmpty()) return null;
         long shadows = level.getEntitiesOfClass(Phantom.class, p.getBoundingBox().inflate(range), ph -> ph.getTags().contains(TAG)).size();
         if (shadows >= EndOverhaulConfig.shadowCap()) return null;

@@ -18,6 +18,14 @@ window.MOBSTATES = {
   ['Startled', 'A player close while it rests', ['startle']],
   ['Taking off', '', ['take_off','fly']],
   ['Hurt and death', 'Death spirals it down', ['hurt','death']]],
+'skyray': [
+  ['Schooling', 'Beats its wings a while, then glides, now and then banking', ['swim','glide','bank','swim']],
+  ['Scattering', 'A dragon or Wyrm near, or one of the school hit', ['dart']],
+  ['Hurt and death', 'It tumbles', ['hurt','death']]],
+'moonfish': [
+  ['Schooling', 'Bobs along, then hangs in the air; now and then its bubble swells', ['swim','glide','puff','glide','swim']],
+  ['Scattering', 'Its bubble squeezed long', ['dart']],
+  ['Hurt and death', 'It pops', ['hurt','death']]],
 'chainbound-crawler': [
   ['Idle', 'Main idle and its variations', ['idle','idle_groom','idle','idle_taste','idle','idle_twitch']],
   ['Moving', 'Steady: stalks, walks, turns, climbs walls (no bursts, not light-shy)', ['stalk','walk','turn_left','walk','turn_right','climb']],

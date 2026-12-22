@@ -18,7 +18,7 @@ public final class ShelllessLife {
                 .chain("tail").turn(Y, 0.08F, 2).drag(6, 0).sway(Y, 4, 2.4F, 0).feel(2.2F, 0.35F, 1, 25).done()
                 .chain("dome").turn(Z, 0.01F, 1).drag(1.2F, 2.5F).feel(3.2F, 0.3F, 1, 12).done()
                 .lean("body", 0.006F, 0.6F, 0, 6)
-                .runSpeed(5)
+                .runSpeed(3)
                 .build();
     }
 }

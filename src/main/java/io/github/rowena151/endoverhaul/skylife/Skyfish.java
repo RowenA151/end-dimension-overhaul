@@ -1,0 +1,382 @@
+package io.github.rowena151.endoverhaul.skylife;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.config.SkyFlyersConfig;
+import io.github.rowena151.endoverhaul.registry.ModSkyfish;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
+import java.util.Locale;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+/**
+ * A skyfish of the sky biomes (docs/22): the Skyray, a small manta, or the Moonfish, a living bubble. They live in the
+ * open air and need no land: a {@link School} of them swims round its own patch of sky, scatters from dragons and Wyrms
+ * ({@link #FLEE}) and closes up again. A player gliding among them is carried ({@link Slipstream}). Wild ones are not
+ * saved; a named or egg-spawned one is, with its patch.
+ */
+public class Skyfish extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
+    /** What skyfish scatter from: dragons and Wyrms. */
+    public static final TagKey<EntityType<?>> FLEE = TagKey.create(Registries.ENTITY_TYPE, EndOverhaul.id("skyfish_flee"));
+    private static final EntityDataAccessor<Boolean> DARTING = SynchedEntityData.defineId(Skyfish.class, EntityDataSerializers.BOOLEAN);
+    /** An egg-spawned fish joins a school whose patch holds it, up to this many fish. */
+    private static final int SCHOOL_MAX = 40;
+
+    public enum Species {
+        SKYRAY, MOONFISH;
+
+        public String id() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+
+        public double speed() {
+            return this == SKYRAY ? SkyFlyersConfig.skyraySpeed() : SkyFlyersConfig.moonfishSpeed();
+        }
+
+        public SkyFlyersConfig.Spawns spawns() {
+            return this == SKYRAY ? SkyFlyersConfig.SKYRAYS : SkyFlyersConfig.MOONFISH;
+        }
+    }
+
+    private final Species species;
+    private final RawAnimation swim, dart, death;
+    private final Anims.Idles glide;
+    @Nullable
+    private School school;
+    @Nullable
+    private SkyHome home;
+    private Vec3 slot = Vec3.ZERO;
+    private float bob;
+
+    public Skyfish(EntityType<? extends Skyfish> type, Level level, Species species) {
+        super(type, level);
+        this.species = species;
+        String m = species.id();
+        swim = Anims.loop(m, "swim");
+        dart = Anims.loop(m, "dart");
+        death = Anims.hold(m, "death");
+        glide = Anims.idles(m, "glide", species == Species.SKYRAY ? "bank" : "puff");
+        setNoGravity(true);
+        var hp = getAttribute(Attributes.MAX_HEALTH);
+        if (hp != null && hp.getBaseValue() != SkyFlyersConfig.fishHealth()) {
+            hp.setBaseValue(SkyFlyersConfig.fishHealth());
+            setHealth(getMaxHealth());
+        }
+        xpReward = 1;
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 6.0).add(Attributes.MOVEMENT_SPEED, 0.2);
+    }
+
+    public Species species() {
+        return species;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(DARTING, false);
+    }
+
+    /** Whether it is fleeing something. */
+    public boolean darting() {
+        return entityData.get(DARTING);
+    }
+
+    // ---- its school ----
+
+    /** Places a whole school in the clear air round {@code at}: SkySpawner's placer. Public for tests. */
+    public static java.util.List<Skyfish> place(ServerLevel level, EntityType<Skyfish> type, Species species, Vec3 at, int count) {
+        SkyFlyersConfig.Spawns s = species.spawns();
+        School school = new School(SkyHome.at(at, s.radius(), s.height()), species, at, level.random.nextDouble() * Math.PI * 2);
+        java.util.List<Skyfish> out = new java.util.ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            Skyfish f = SkySpawner.add(level, type, SkySpawner.jitter(level.random, at, 3.5, 2));
+            if (f == null) continue;
+            f.join(school);
+            out.add(f);
+        }
+        return out;
+    }
+
+    void join(School s) {
+        if (school != null) school.leave(this);
+        school = s;
+        home = s.home;
+        slot = station(s.join(this), species);
+        bob = random.nextFloat() * Mth.TWO_PI;
+    }
+
+    /**
+     * The {@code i}th place in a school, off its point: x back, y up, z to the side. Skyrays fly in a loose flat wedge,
+     * Moonfish hang in a round cloud.
+     */
+    static Vec3 station(int i, Species species) {
+        double gap = SkyFlyersConfig.spacing(), a = i * 2.399963, r = gap * 0.75 * Math.sqrt(i);
+        if (species == Species.SKYRAY) return new Vec3(Math.cos(a) * r * 1.3 + Math.abs(Math.sin(a) * r) * 0.5, Math.sin(i * 1.7) * gap * 0.55, Math.sin(a) * r * 1.2);
+        double up = Math.sin(i * 2.1), out = Math.cbrt(i) * gap * 0.95;
+        return new Vec3(Math.cos(a) * out * Math.sqrt(1 - up * up * 0.8), up * out * 0.8, Math.sin(a) * out * Math.sqrt(1 - up * up * 0.8));
+    }
+
+    @Nullable
+    public SkyHome home() {
+        return home;
+    }
+
+    int schoolSize() {
+        return school == null ? 0 : school.size();
+    }
+
+    /** A fish with no school (from an egg, /summon or a save) joins one of its kind near it, or starts one where it is. */
+    private School findSchool(ServerLevel level) {
+        for (Skyfish f : level.getEntitiesOfClass(Skyfish.class, getBoundingBox().inflate(16), f -> f != this && f.species == species && f.school != null))
+            if (f.school.size() < SCHOOL_MAX && (home == null || home.holds(f.school.home.center()))) return f.school;
+        SkyFlyersConfig.Spawns s = species.spawns();
+        SkyHome h = home != null ? home : SkyHome.at(position(), s.radius(), s.height());
+        return new School(h, species, position(), random.nextDouble() * Math.PI * 2);
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (!(level() instanceof ServerLevel sl)) return;
+        if (school == null) join(findSchool(sl));
+        school.tick(sl);
+        long now = sl.getGameTime();
+        boolean scared = school.scared(now);
+        if (darting() != scared) entityData.set(DARTING, scared);
+        Vec3 v = getDeltaMovement(), want;
+        if (scared && school.threat() != null) {
+            // Every fish its own way out, all of them away from what came.
+            Vec3 off = position().subtract(school.threat());
+            Vec3 own = new Vec3(Math.cos(bob * 3), Math.sin(bob * 5) * 0.6, Math.sin(bob * 3));
+            want = off.lengthSqr() < 1e-4 ? own : off.normalize().add(own.scale(0.8));
+            // Not past the edge of its patch for good: the farther out, the more it curls back.
+            double out = school.home.out(position());
+            if (out > 1.3) want = want.add(school.home.center().subtract(position()).normalize().scale(out));
+            // A burst, easing off once it is well clear, so the school doesn't lose itself.
+            double left = Mth.clamp((SkyFlyersConfig.fleeRange() + 8 - off.length()) / 12, 0.12, 1);
+            want = want.normalize().scale(SkyFlyersConfig.dartSpeed() * left);
+        } else {
+            Vec3 h = school.heading();
+            double flat = Math.max(1e-4, Math.sqrt(h.x * h.x + h.z * h.z)), hx = h.x / flat, hz = h.z / flat;
+            double sway = Math.sin(now * 0.045 + bob), rise = Math.sin(now * (species == Species.MOONFISH ? 0.07 : 0.04) + bob * 2);
+            double back = slot.x + sway * 0.4, side = slot.z + sway * 0.6;
+            Vec3 at = school.point().add(-hx * back - hz * side, slot.y + rise * (species == Species.MOONFISH ? 0.6 : 0.3), -hz * back + hx * side);
+            Vec3 to = at.subtract(position());
+            double most = Math.max(school.speed() * 1.6, species.speed() * 2.5);
+            want = h.scale(school.speed()).add(to.scale(0.07));
+            if (want.length() > most) want = want.normalize().scale(most);
+        }
+        // Against an island it slides up and over.
+        if (horizontalCollision) want = want.add(0, 0.2, 0);
+        else if (verticalCollision) want = want.add(random.nextGaussian() * 0.1, onGround() ? 0.15 : -0.15, random.nextGaussian() * 0.1);
+        setDeltaMovement(v.lerp(want, scared ? 0.3 : 0.16));
+        face(getDeltaMovement());
+    }
+
+    /** Nose along its flight, turning no faster than a fish can. */
+    private void face(Vec3 v) {
+        double flat = Math.sqrt(v.x * v.x + v.z * v.z);
+        if (flat < 0.01) return;
+        float yaw = (float) (Mth.atan2(v.z, v.x) * Mth.RAD_TO_DEG) - 90F, pitch = (float) -(Mth.atan2(v.y, flat) * Mth.RAD_TO_DEG);
+        setYRot(Mth.approachDegrees(getYRot(), yaw, 14));
+        yBodyRot = yHeadRot = getYRot();
+        setXRot(Mth.approach(getXRot(), Mth.clamp(pitch, -50, 50), 6));
+    }
+
+    // ---- body: it swims in air ----
+
+    @Override
+    public void travel(Vec3 input) {
+        if (isControlledByLocalInstance()) {
+            move(MoverType.SELF, getDeltaMovement());
+            calculateEntityAnimation(false);
+            return;
+        }
+        super.travel(input);
+    }
+
+    @Override
+    public boolean isNoGravity() {
+        return true;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {}
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return false;
+    }
+
+    @Override
+    public boolean checkSpawnRules(LevelAccessor level, MobSpawnType reason) {
+        return true; // it swims in the open sky: no light or ground rule
+    }
+
+    /** It keeps to its school, not to a lead. */
+    @Override
+    public boolean canBeLeashed() {
+        return false;
+    }
+
+    /** A school is close company: another fish is no obstruction. */
+    @Override
+    public boolean checkSpawnObstruction(net.minecraft.world.level.LevelReader level) {
+        return !level.containsAnyLiquid(getBoundingBox());
+    }
+
+    /** Hit, the whole school scatters. */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hit = super.hurt(source, amount);
+        if (hit && level() instanceof ServerLevel sl) {
+            if (isAlive()) triggerAnim(Anims.ACTION, "hurt");
+            Entity by = source.getEntity();
+            if (school != null) school.scare(by != null ? by.position() : position(), sl.getGameTime());
+        }
+        return hit;
+    }
+
+    /** A Moonfish pops like the bubble it is; a Skyray tumbles. */
+    @Override
+    protected void tickDeath() {
+        ++deathTime;
+        if (species == Species.MOONFISH && deathTime == 3 && level() instanceof ServerLevel sl)
+            sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY(0.5), getZ(), 14, 0.25, 0.25, 0.25, 0.03);
+        if (deathTime >= (species == Species.MOONFISH ? 12 : 20) && !level().isClientSide() && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            remove(RemovalReason.KILLED);
+        }
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (school != null) school.leave(this);
+        super.remove(reason);
+    }
+
+    // ---- wild ones come and go ----
+
+    @Nullable
+    @Override
+    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty,
+            MobSpawnType type, @Nullable net.minecraft.world.entity.SpawnGroupData data) {
+        if (type == MobSpawnType.SPAWN_EGG || type == MobSpawnType.DISPENSER || type == MobSpawnType.BUCKET) setPersistenceRequired();
+        return super.finalizeSpawn(level, difficulty, type, data);
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
+        return super.shouldBeSaved() && (isPersistenceRequired() || hasCustomName());
+    }
+
+    /** No chance despawn in sight: a school goes as one, past 144 blocks. */
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return !isPersistenceRequired() && !hasCustomName() && distance > 144 * 144;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (home != null) tag.put("SkyHome", home.save());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("SkyHome")) home = SkyHome.load(tag.getCompound("SkyHome"));
+    }
+
+    // ---- sounds ----
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return (species == Species.SKYRAY ? ModSounds.SKYRAY_AMBIENT : ModSounds.MOONFISH_AMBIENT).get();
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return (species == Species.SKYRAY ? ModSounds.SKYRAY_HURT : ModSounds.MOONFISH_HURT).get();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return (species == Species.SKYRAY ? ModSounds.SKYRAY_DEATH : ModSounds.MOONFISH_DEATH).get();
+    }
+
+    /** A school is a dozen voices: each speaks seldom. */
+    @Override
+    public int getAmbientSoundInterval() {
+        return 900;
+    }
+
+    // ---- model (GeckoLib) ----
+
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(Anims.gaitController(this, "base", 8, state -> {
+            RawAnimation pose = basePose();
+            state.setControllerSpeed(pose == swim || pose == dart ? Anims.gait(this, pose == dart ? 13 : species.speed() * 22, 0.7F, 1.7F) : 1.0F);
+            return state.setAndContinue(pose);
+        }));
+        controllers.add(Anims.actions(this, species.id(), "hurt"));
+    }
+
+    private RawAnimation basePose() {
+        if (isDeadOrDying()) return death;
+        String tour = Anims.tourPose(this);
+        if (tour != null) return Anims.loopOrHold(species.id(), tour);
+        if (darting()) return dart;
+        // Swim a few strokes, then glide a while: each fish at its own time.
+        long t = level().getGameTime() + (getUUID().hashCode() & 0xFF);
+        return t % 200 < (species == Species.SKYRAY ? 110 : 130) ? swim : glide.pick(this);
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
+    /** The registered type of {@code s}. */
+    public static EntityType<Skyfish> type(Species s) {
+        return s == Species.SKYRAY ? ModSkyfish.SKYRAY.get() : ModSkyfish.MOONFISH.get();
+    }
+}
