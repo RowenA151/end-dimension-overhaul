@@ -41,7 +41,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue SAT_MIN;
     private static final ModConfigSpec.IntValue SAT_PEAK, SAT_PEAK_WIDTH, WILD_MAX, WILD_RADIUS;
     private static final ModConfigSpec.DoubleValue SAT_FALLOFF, WILD_CHANCE;
-    private static final ModConfigSpec.DoubleValue LIFE_FULL, LIFE_HALF_STEP, LIFE_CUTOFF, LIFE_FADE_DAYS, LIFE_HAZE_MIN, LIFE_ADDITIONS_MIN, LIFE_LOOP_FLOOR, LIFE_SPAWN_MIN, LIFE_BREATH_MIN, LIFE_MUSIC_MIN, LIFE_SEED_DAYS;
+    private static final ModConfigSpec.DoubleValue LIFE_FULL, LIFE_HALF_STEP, LIFE_CUTOFF, LIFE_FADE_DAYS, LIFE_HAZE_MIN, LIFE_ADDITIONS_MIN, LIFE_LOOP_FLOOR, LIFE_SPAWN_MIN, LIFE_MUSIC_MIN, LIFE_SEED_DAYS;
     private static final ModConfigSpec.IntValue LIFE_SEED_INTERVAL;
     private static final ModConfigSpec.DoubleValue WILD_HEALTH, WILD_SCALE;
     private static final ModConfigSpec.IntValue WILD_SCALES_MIN, WILD_SCALES_MAX, WILD_MEMBRANES, WILD_XP, WILD_NEST_RADIUS, WILD_ISLAND_RADIUS, WILD_ARENA;
@@ -92,20 +92,16 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue WILD_RETURNS;
     private static final ModConfigSpec.BooleanValue DRAGON_PATROL, STORM_FOG;
     private static final ModConfigSpec.IntValue PATROL_MIN, PATROL_MAX, PATROL_RADIUS_MIN, PATROL_RADIUS_MAX, PATROL_WAYPOINTS, PATROL_HEIGHT,
-            PATROL_MARGIN, PATROL_MAX_TICKS, DRAGON_REPLANT_REACH, DRAGON_REPLANT_INTERVAL, DRAGON_REPLANT_RETRY, TRAIL_INTERVAL, TRAIL_MAX_NEARBY, TRAIL_RADIUS,
-            STORM_FOG_DISTANCE, STORM_FOG_MIN, STORM_FOG_BAND, STORM_FOG_FADE;
-    private static final ModConfigSpec.DoubleValue TRAIL_CHANCE, STORM_FOG_PER_DAY;
+            PATROL_MARGIN, PATROL_MAX_TICKS, DRAGON_REPLANT_REACH, DRAGON_REPLANT_INTERVAL, DRAGON_REPLANT_RETRY, STORM_FOG_DISTANCE, STORM_FOG_MIN, STORM_FOG_BAND, STORM_FOG_FADE;
+    private static final ModConfigSpec.DoubleValue STORM_FOG_PER_DAY;
     private static final ModConfigSpec.IntValue CITY_SAT_CLEAR;
     private static final ModConfigSpec.IntValue ARRIVAL_HEIGHT, ARRIVAL_WATCH, ARRIVAL_CLOUD, GLIDE_CLEARANCE, DEATH_FLIGHT;
     private static final ModConfigSpec.DoubleValue ARRIVAL_RADIUS, ARRIVAL_SPEED, SETTLE_SPEED;
     private static final ModConfigSpec.IntValue PERCH_OFFSET, PERCH_RISE, PILLAR_COUNT, PILLAR_RING, ARENA_RADIUS, DRAGON_LINK_DELAY,
             DRAGON_SEEK_SECONDS, DRAGON_BAR_RANGE;
-    private static final ModConfigSpec.IntValue CLOUD_MEAN, TIDE_AMPLITUDE, LAYER_VIEW, POST_RANGE, GROUNDING_DELAY, DRAG_TICKS, BREATH_INTERVAL,
-            BREATH_MAX_NEARBY, BREATH_DURATION;
-    private static final ModConfigSpec.DoubleValue BREATH_CHANCE;
+    private static final ModConfigSpec.IntValue CLOUD_MEAN, TIDE_AMPLITUDE, LAYER_VIEW, POST_RANGE, GROUNDING_DELAY, DRAG_TICKS;
     private static final ModConfigSpec.IntValue ROOST_RADIUS, XP_TRAIL_INTERVAL, XP_TRAIL_VALUE, SCALE_SHED_MIN, SCALE_SHED_MAX, STORM_CALM,
-            STORM_WILD, ROOST_BREATH_FACTOR, MAX_LOOSE_SCALES;
-    private static final ModConfigSpec.DoubleValue ROOST_BREATH_CHANCE;
+            STORM_WILD, MAX_LOOSE_SCALES;
     private static final ModConfigSpec.IntValue KILL_SCALES_MIN, KILL_SCALES_MAX, FIRST_KILL_XP, REPEAT_KILL_XP, STORM_CLOUDS, STORM_CLOUDS_PER_DAY,
             STORM_CLOUDS_MAX, STORM_DURATION, KILL_MEMBRANES, VAULT_REACH, STORM_SPREAD, HEART_RADIUS, DESTABILISE_INTERVAL,
             RESUMMON_CRYSTALS;
@@ -178,7 +174,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.DoubleValue GB_SWOOP_SPEED, GB_ORB_HITBOX, GB_BOB, GB_GROVE_LAV, GB_GROVE_ROSE, GB_ROOST_ROSE, GB_MARGIN_LAV, GB_MARGIN_ROSE;
     private static final ModConfigSpec.IntValue WB_REST_CHECK, WB_REST_MIN, WB_REST_MAX, WB_NOOK_RANGE, WB_ANGER_TICKS, WB_AGGRO_TICKS, WB_ATTACK_COOLDOWN;
     private static final ModConfigSpec.DoubleValue WB_IDLE_CHANCE, WB_REST_CHANCE, WB_ATTACK_DAMAGE, WB_SWOOP_CHANCE;
-    private static final ModConfigSpec.IntValue GRAZER_EXHALE, GRAZER_CAP_FACTOR, GRAZER_ORB_REGROW, GRAZER_FLEE_TICKS, GRAZER_SEEK, GRAZER_INTERVAL, GRAZER_BASE_CAP,
+    private static final ModConfigSpec.IntValue GRAZER_EXHALE, GRAZER_ORB_REGROW, GRAZER_FLEE_TICKS, GRAZER_SEEK, GRAZER_INTERVAL, GRAZER_BASE_CAP,
             GRAZER_MAX_CAP, GRAZER_RANGE, GRAZER_HERD, GRAZER_LAYER_TICKS, GRAZER_NEST_TICKS;
     private static final ModConfigSpec.DoubleValue GRAZER_PER_DAY, GRAZER_FLEE_SPEED;
     private static final ModConfigSpec.IntValue WYRM_SHED_MIN, WYRM_SHED_MAX, WYRM_BURST_COOLDOWN, WYRM_SEEK, WYRM_HEIGHT_MIN, WYRM_HEIGHT_MAX,
@@ -387,8 +383,6 @@ public final class EndOverhaulConfig {
                 .defineInRange("loopFloor", 0.35, 0.0, 1.0);
         LIFE_SPAWN_MIN = b.comment("Domain creatures (Breath Grazers, Wyrms, Ingestors) spawn only where life is at least this; their chance scales with it.")
                 .defineInRange("spawnMin", 0.1, 0.0, 1.0);
-        LIFE_BREATH_MIN = b.comment("Breath clouds settle round a player only where life is at least this; more often the higher it is.")
-                .defineInRange("breathMin", 0.1, 0.0, 1.0);
         LIFE_MUSIC_MIN = b.comment("The domain's music plays where life round the player is at least this (client).")
                 .defineInRange("musicMin", 0.25, 0.0, 1.0);
         LIFE_SEED_DAYS = b.comment("In-game days a Dragon Egg on a placed Dragon Heart takes to bring a slain domain's life from nothing back to full (no dragon, no fight).")
@@ -755,12 +749,6 @@ public final class EndOverhaulConfig {
                 .defineInRange("replantInterval", 2400, 20, 72000);
         DRAGON_REPLANT_RETRY = b.comment("After a look for a lost Chain Post below it finds none it can replant, the dragon waits this many ticks before",
                 "looking again.").defineInRange("replantRetry", 200, 20, 72000);
-        TRAIL_INTERVAL = b.comment("Ticks between chances of the dragon leaving a breath cloud behind it while it flies over its domain.")
-                .defineInRange("breathTrailInterval", 80, 1, 24000);
-        TRAIL_CHANCE = b.comment("Chance each breath-trail interval.").defineInRange("breathTrailChance", 0.35, 0.0, 1.0);
-        TRAIL_MAX_NEARBY = b.comment("No trail cloud settles where this many breath clouds already hang within breathTrailRadius.")
-                .defineInRange("breathTrailMaxNearby", 3, 0, 64);
-        TRAIL_RADIUS = b.comment("Radius (blocks) the breath-trail cap counts clouds in.").defineInRange("breathTrailRadius", 24, 4, 128);
         b.pop();
 
         b.comment("The dragon's domain: the breath cloud layer, its tide, and the Chain Posts that ground fliers under it.").push("domain");
@@ -779,12 +767,6 @@ public final class EndOverhaulConfig {
                 .defineInRange("groundingDelay", 40, 0, 400);
         DRAG_TICKS = b.comment("Longest a grounding drag lasts, in ticks.").defineInRange("dragTicks", 100, 10, 600);
         DRAG_SPEED = b.comment("Downward speed of a grounding drag, in blocks per tick.").defineInRange("dragSpeed", 1.2, 0.2, 4.0);
-        BREATH_INTERVAL = b.comment("Seconds between chances of a breath cloud settling near each player in an active domain.")
-                .defineInRange("breathInterval", 15, 1, 600);
-        BREATH_CHANCE = b.comment("Chance of a breath cloud each interval at the domain's edge; it rises to 1.5x this at the Eyrie.")
-                .defineInRange("breathChance", 0.4, 0.0, 1.0);
-        BREATH_MAX_NEARBY = b.comment("No new breath cloud settles where this many already hang within 32 blocks.").defineInRange("breathMaxNearby", 4, 0, 32);
-        BREATH_DURATION = b.comment("Ticks a breath cloud hangs before it thins away.").defineInRange("breathDuration", 1200, 100, 24000);
         DOME_EDGE = b.comment("Draw the dome: a faint shimmering wall at a living domain's edge, rising to the breath layer and curving in over it (client side).")
                 .define("domeEdge", true);
         DOME_STRENGTH = b.comment("Opacity of the dome at its strongest, seen from outside (0 hides it).").defineInRange("domeStrength", 0.22, 0.0, 1.0);
@@ -876,9 +858,6 @@ public final class EndOverhaulConfig {
         SCALE_SHED_MAX = b.comment("Most ticks between shed Dragon Scales.").defineInRange("scaleShedMax", 9600, 200, 72000);
         STORM_CALM = b.comment("Ticks between storm strikes while every crystal stands.").defineInRange("stormCalm", 600, 20, 12000);
         STORM_WILD = b.comment("Ticks between storm strikes once every crystal has fallen.").defineInRange("stormWild", 100, 10, 12000);
-        ROOST_BREATH_FACTOR = b.comment("Breath clouds settle this many times as often in the Roost, and this many times as many may hang there.")
-                .defineInRange("roostBreathFactor", 4, 1, 16);
-        ROOST_BREATH_CHANCE = b.comment("Chance of a breath cloud each Roost interval.").defineInRange("roostBreathChance", 0.6, 0.0, 1.0);
         MAX_LOOSE_SCALES = b.comment("No scale is shed while this many lie loose in the Roost.").defineInRange("maxLooseScales", 16, 1, 256);
         b.pop();
 
@@ -1665,8 +1644,7 @@ public final class EndOverhaulConfig {
                 .defineInRange("localCap", 4, 0, 64);
         b.pop();
         b.comment("Breath Grazers (bestiary sphere 3): filter feeders of active domains. Their death outside a domain is in domain.fates").push("grazers");
-        GRAZER_EXHALE = b.comment("Ticks a Grazer feeds in a breath cloud before it breathes out a new one.").defineInRange("exhaleTicks", 1200, 20, 72000);
-        GRAZER_CAP_FACTOR = b.comment("Grazers may breathe clouds up to this many times the usual breath cap around them.").defineInRange("cloudCapFactor", 2, 1, 16);
+        GRAZER_EXHALE = b.comment("Ticks a Grazer feeds in breath before it breathes out a puff.").defineInRange("exhaleTicks", 1200, 20, 72000);
         GRAZER_ORB_REGROW = b.comment("Ticks a popped orb takes to grow back (6000 = 5 minutes). Orbs grow back one at a time, and only where the Grazer is fed.")
                 .defineInRange("orbRegrowTicks", 6000, 1, 720000);
         GRAZER_FLEE_TICKS = b.comment("Ticks a Grazer flees, rising and drifting away, after its second orb is popped.").defineInRange("fleeTicks", 200, 0, 72000);
@@ -1687,7 +1665,7 @@ public final class EndOverhaulConfig {
         b.comment("Domain Coral (placed features): glowing growth that reads a domain's health; feeds on breath.").push("coral");
         CORAL_SPREAD = b.comment("Chance per random tick that fed coral spreads to bare End Stone nearby.").defineInRange("spreadChance", 0.04, 0.0, 1.0);
         CORAL_REGROW = b.comment("Chance per random tick that bleached coral in a fed spot comes back to life (slow regrowth after a resummon).").defineInRange("regrowChance", 0.01, 0.0, 1.0);
-        CORAL_BREATH_FACTOR = b.comment("Spread and regrowth are multiplied by this near a breath cloud (8 blocks): coral grows toward breath.").defineInRange("breathFactor", 4.0, 1.0, 64.0);
+        CORAL_BREATH_FACTOR = b.comment("Spread and regrowth are multiplied by this near a Breath Grazer or a breath cloud (8 blocks): coral grows toward breath.").defineInRange("breathFactor", 4.0, 1.0, 64.0);
         CORAL_CROWD = b.comment("Coral stops spreading where this many already grow within 3 blocks: patches, not carpets.").defineInRange("crowdCap", 8, 1, 147);
         CORAL_BREATH_GROWTH = b.comment("Coral a bottle of dragon's breath cultivates at once.").defineInRange("breathGrowth", 1, 0, 16);
         CORAL_MEMBRANE_GROWTH = b.comment("Coral a Phantom Membrane makes surge at once.").defineInRange("membraneGrowth", 3, 0, 16);
@@ -1786,7 +1764,7 @@ public final class EndOverhaulConfig {
         BLOOM_TIDE_BONUS = b.comment("Most power a high Breath Tide adds to a Breathbloom (full moon; none at new moon). A bloom's own power is 15 at its domain's centre down to 1 at the edge, and the sum never passes 15.").defineInRange("tideBonus", 2, 0, 14);
         BLOOM_LIGHT = b.comment("Light level of an open Breathbloom.").defineInRange("light", 6, 0, 15);
         BLOOM_RECHECK = b.comment("Ticks between an open bloom's checks of its domain and for a Grazer over it (it shuts on the first check with the domain dead).").defineInRange("recheckTicks", 40, 1, 1200);
-        BLOOM_SPENT = b.comment("Ticks a bloom stays shut after a Breath Grazer eats it (24000 = one day).").defineInRange("spentTicks", 24000, 1, 720000);
+        BLOOM_SPENT = b.comment("Ticks a bloom stays shut after a Breath Grazer eats it or a glass bottle draws its breath (24000 = one day).").defineInRange("spentTicks", 24000, 1, 720000);
         BLOOM_GRAZER_REACH = b.comment("Blocks sideways within which a Breath Grazer eats an open bloom (it may hover two higher).").defineInRange("grazerReach", 1.5, 0.5, 8.0);
         BLOOM_PLANT_RADIUS = b.comment("Blocks sideways within which a bottle of dragon's breath used on a bloom plants a new bud.").defineInRange("plantRadius", 3, 1, 8);
         BLOOM_PATCH_CENTER = b.comment("Chance a Chorus Grove chunk at the Eyrie holds a bloom patch (world gen).").defineInRange("patchChanceCenter", 0.5, 0.0, 1.0);
@@ -1946,7 +1924,7 @@ public final class EndOverhaulConfig {
         CRAWLER_KILL_MIN = b.comment("Fewest fruit a full Crawler drops when killed.").defineInRange("killFruitMin", 1, 0, 64);
         CRAWLER_KILL_MAX = b.comment("Most fruit a full Crawler drops when killed.").defineInRange("killFruitMax", 2, 0, 64);
         CRAWLER_LITTER = b.comment("Chance a feed drops a Chorus Litter under the plant.").defineInRange("litterChance", 0.15, 0.0, 1.0);
-        CRAWLER_BOOST_TICKS = b.comment("Ticks a hive's Crawlers fill faster after a breath cloud drifts over it.").defineInRange("breathBoostTicks", 1200, 0, 72000);
+        CRAWLER_BOOST_TICKS = b.comment("Ticks a hive's Crawlers fill faster after a Breath Grazer or a breath cloud drifts over it.").defineInRange("breathBoostTicks", 1200, 0, 72000);
         CRAWLER_BOOST_FACTOR = b.comment("How much faster they fill then (each feed counts this many times).").defineInRange("breathBoostFactor", 2, 1, 16);
         CRAWLER_NEST_PLAYER = b.comment("A natural nest lets its Crawlers out only while a player is within this many blocks.").defineInRange("nestPlayerRange", 32, 4, 128);
         CRAWLER_NEST_REGROW = b.comment("Ticks an under-filled natural nest takes to gain a Crawler (a wild colony renews itself).").defineInRange("nestRegrowTicks", 24000, 20, 720000);
@@ -2392,7 +2370,6 @@ public final class EndOverhaulConfig {
     public static double lifeAdditionsMin() { return safeD(LIFE_ADDITIONS_MIN, 0.25); }
     public static double lifeLoopFloor() { return safeD(LIFE_LOOP_FLOOR, 0.35); }
     public static double lifeSpawnMin() { return safeD(LIFE_SPAWN_MIN, 0.1); }
-    public static double lifeBreathMin() { return safeD(LIFE_BREATH_MIN, 0.1); }
     public static double lifeMusicMin() { return safeD(LIFE_MUSIC_MIN, 0.25); }
     /** Ticks a Dragon Egg on a Heart takes to seed a slain domain's life from 0 back to 1. */
     public static long lifeSeedTicks() { return Math.max(1, Math.round(safeD(LIFE_SEED_DAYS, 5.0) * 24000L)); }
@@ -2828,10 +2805,6 @@ public final class EndOverhaulConfig {
     public static int dragonReplantReach() { return safe(DRAGON_REPLANT_REACH, 32); }
     public static int dragonReplantInterval() { return safe(DRAGON_REPLANT_INTERVAL, 2400); }
     public static int dragonReplantRetry() { return safe(DRAGON_REPLANT_RETRY, 200); }
-    public static int breathTrailInterval() { return safe(TRAIL_INTERVAL, 80); }
-    public static double breathTrailChance() { return safeD(TRAIL_CHANCE, 0.35); }
-    public static int breathTrailMaxNearby() { return safe(TRAIL_MAX_NEARBY, 3); }
-    public static int breathTrailRadius() { return safe(TRAIL_RADIUS, 24); }
     public static boolean breathStormFog() { return safeB(STORM_FOG, true); }
     public static int breathStormFogDistance() { return safe(STORM_FOG_DISTANCE, 48); }
     public static double breathStormFogPerDay() { return safeD(STORM_FOG_PER_DAY, 2.0); }
@@ -2855,10 +2828,6 @@ public final class EndOverhaulConfig {
     public static int groundingDelay() { return safe(GROUNDING_DELAY, 40); }
     public static int dragTicks() { return safe(DRAG_TICKS, 100); }
     public static double dragSpeed() { return safeD(DRAG_SPEED, 1.2); }
-    public static int breathInterval() { return safe(BREATH_INTERVAL, 15); }
-    public static double breathChance() { return safeD(BREATH_CHANCE, 0.4); }
-    public static int breathMaxNearby() { return safe(BREATH_MAX_NEARBY, 4); }
-    public static int breathDuration() { return safe(BREATH_DURATION, 1200); }
     public static int roostRadius() { return safe(ROOST_RADIUS, 80); }
     public static int xpTrailInterval() { return safe(XP_TRAIL_INTERVAL, 100); }
     public static int xpTrailValue() { return safe(XP_TRAIL_VALUE, 4); }
@@ -2866,8 +2835,6 @@ public final class EndOverhaulConfig {
     public static int scaleShedMax() { return Math.max(scaleShedMin(), safe(SCALE_SHED_MAX, 9600)); }
     public static int stormCalm() { return safe(STORM_CALM, 600); }
     public static int stormWild() { return Math.min(stormCalm(), safe(STORM_WILD, 100)); }
-    public static int roostBreathFactor() { return safe(ROOST_BREATH_FACTOR, 4); }
-    public static double roostBreathChance() { return safeD(ROOST_BREATH_CHANCE, 0.6); }
     public static int maxLooseScales() { return safe(MAX_LOOSE_SCALES, 16); }
     public static int killScalesMin() { return safe(KILL_SCALES_MIN, 4); }
     public static int killScalesMax() { return Math.max(killScalesMin(), safe(KILL_SCALES_MAX, 8)); }
@@ -3459,7 +3426,6 @@ public final class EndOverhaulConfig {
     public static int grazerExhaleTicks() { return safe(GRAZER_EXHALE, 1200); }
     public static int grazerLayerTicks() { return safe(GRAZER_LAYER_TICKS, 6000); }
     public static int grazerNestTicks() { return safe(GRAZER_NEST_TICKS, 3600); }
-    public static int grazerCloudCapFactor() { return safe(GRAZER_CAP_FACTOR, 2); }
     public static int grazerOrbRegrowTicks() { return safe(GRAZER_ORB_REGROW, 6000); }
     public static int grazerFleeTicks() { return safe(GRAZER_FLEE_TICKS, 200); }
     public static double grazerFleeSpeed() { return safeD(GRAZER_FLEE_SPEED, 0.45); }

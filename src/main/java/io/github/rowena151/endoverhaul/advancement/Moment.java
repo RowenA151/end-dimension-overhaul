@@ -15,7 +15,7 @@ public enum Moment implements StringRepresentable {
     GROUNDED("grounded"),
     /** Left a living dragon's domain (not the domain dying round them). */
     THE_AIR_CLEARS("the_air_clears"),
-    /** Filled a bottle from a breath cloud settled over a domain. */
+    /** Filled a bottle from an open Breathbloom or a breath storm's cloud. */
     BREATH_BOTTLED("breath_bottled"),
     /** Opened the Eyrie Vault. */
     THE_SPIRES_HOARD("the_spires_hoard"),

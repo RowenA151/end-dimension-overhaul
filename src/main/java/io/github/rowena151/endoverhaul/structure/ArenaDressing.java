@@ -775,7 +775,7 @@ final class ArenaDressing {
             int h = broken ? 3 + (int) (p.rand(3260 + i) * 3) : 8;
             for (int y = 3; y <= h; y++) put(q[0], y, q[1], pillar);
             if (broken) continue;
-            put(q[0], 9, q[1], lamp(3270 + i) ? b(Blocks.SEA_LANTERN) : chis);
+            put(q[0], 9, q[1], lamp(3270 + i) ? b(ModTearPond.TEAL_FROGLIGHT.get()) : chis);
             put(q[0], 10, q[1], chis);
             boolean next = !(p.rand(3250 + (i + 1) % n) < 0.3 && (i + 1) % n != 0) && turn(a + Math.PI / n, back + Math.PI) > 0.4;
             if (next && (i < 3 || i > 6)) for (int k = 0; k <= 16; k++) {
@@ -790,7 +790,7 @@ final class ArenaDressing {
             int[] c = polar(back + k * w / 4, 14.4);
             for (int y = 3; y <= 7; y++) put(c[0], y, c[1], Math.abs(k) == 4 || y == 7 || y == 3 ? chis : b(Blocks.CYAN_STAINED_GLASS));
             int[] c2 = polar(back + k * w / 4, 15.4);
-            if (Math.abs(k) < 3) for (int y = 4; y <= 6; y++) put(c2[0], y, c2[1], b(Blocks.SEA_LANTERN));
+            if (Math.abs(k) < 3) for (int y = 4; y <= 6; y++) put(c2[0], y, c2[1], b(ModTearPond.TEAL_FROGLIGHT.get()));
         }
     }
 

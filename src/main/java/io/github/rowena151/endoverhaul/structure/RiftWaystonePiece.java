@@ -7,6 +7,7 @@ import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModRift;
 import io.github.rowena151.endoverhaul.registry.ModShelf;
 import io.github.rowena151.endoverhaul.registry.ModStructures;
+import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import io.github.rowena151.endoverhaul.rift.RiftExtras;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -175,14 +176,14 @@ public class RiftWaystonePiece extends BuildPiece {
 
     /**
      * The dungeon waystone (change plan, Dec 21: the arrival room must show which gate goes to the dragon and which to the
-     * offshoots): the ordinary waystone, but its corner posts carry sea lanterns (abyss cyan, where an ordinary waystone
-     * burns white end rods) and a void slate post with a sea lantern stands where the arrow lies, so the dungeon gates read
+     * offshoots): the ordinary waystone, but its corner posts carry Teal Void Froglights (abyss cyan, where an ordinary waystone
+     * burns white end rods) and a void slate post with another stands where the arrow lies, so the dungeon gates read
      * apart from the satellite's own way to the Eyrie.
      */
     private void dungeonWaystone() {
         waystone();
         for (int x = -1; x <= 1; x += 2)
-            for (int z = -1; z <= 1; z += 2) set(x, 2, z, Blocks.SEA_LANTERN.defaultBlockState());
+            for (int z = -1; z <= 1; z += 2) set(x, 2, z, ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState());
         int dx = (int) Math.round(Math.cos(bearing) * 2), dz = (int) Math.round(Math.sin(bearing) * 2);
         int ex = Math.max(-2, Math.min(2, dx)), ez = Math.max(-2, Math.min(2, dz));
         if (Math.abs(ex) < 2 && Math.abs(ez) < 2) {
@@ -192,7 +193,7 @@ public class RiftWaystonePiece extends BuildPiece {
         foundation(ex, -1, ez, Blocks.END_STONE.defaultBlockState(), 6);
         set(ex, 0, ez, b(ModGround.POLISHED_VOID_SLATE.get()));
         set(ex, 1, ez, b(ModGround.VOID_SLATE_BRICK_WALL.get()));
-        set(ex, 2, ez, Blocks.SEA_LANTERN.defaultBlockState());
+        set(ex, 2, ez, ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState());
         set(ex, 3, ez, Blocks.AIR.defaultBlockState());
     }
 

@@ -1263,31 +1263,6 @@ public final class SmokeTest {
             require(io.github.rowena151.endoverhaul.domain.Grounding.holdingPost(end, under).isPresent(), "post " + post[0] + " does not hold a flier at " + under);
             require(io.github.rowena151.endoverhaul.domain.Grounding.holdingPost(end, over).isEmpty(), "post " + post[0] + " holds a flier above the cloud at " + over);
         }));
-        add.accept(new Check("breath clouds settle on the Eyrie's land, up to the cap", () -> {
-            int cx = spawn.centerX() * e, cz = spawn.centerZ() * e;
-            BlockPos near = new BlockPos(cx, top(end, cx, cz), cz);
-            // As round a player: the chunks the cap counts over are forced (entity ticking), so a cloud settled in one is
-            // in sight of the count. A chunk merely loaded inside this one tick keeps its entities hidden until its status
-            // change runs, and clouds there went uncounted (Dec 21: 5 and 6 over a cap of 4 on three seeds).
-            int r = 3;
-            for (int dx = -r; dx <= r; dx++)
-                for (int dz = -r; dz <= r; dz++) end.setChunkForced((cx >> 4) + dx, (cz >> 4) + dz, true);
-            try {
-                for (int pass = 0; pass < 4; pass++) {
-                    end.getChunkSource().tick(() -> true, false);
-                    while (end.getChunkSource().pollTask()) {}
-                }
-                int made = 0;
-                for (int i = 0; i < 40; i++) if (io.github.rowena151.endoverhaul.domain.Breath.settle(end, near) != null) made++;
-                require(made > 0, "no breath cloud settled near " + near);
-                int max = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.breathMaxNearby();
-                require(made <= max, made + " clouds settled, over the cap " + max);
-                for (var c : io.github.rowena151.endoverhaul.domain.Breath.nearby(end, near, 64)) c.discard();
-            } finally {
-                for (int dx = -r; dx <= r; dx++)
-                    for (int dz = -r; dz <= r; dz++) end.setChunkForced((cx >> 4) + dx, (cz >> 4) + dz, false);
-            }
-        }));
         add.accept(new Check("the Eyrie Spire stands between the portal and the perch, off the hill and out of the pillar ring, its lift spanning the break", () -> {
             BlockPos v = eyrieVault(end, spawn, e);
             require(v != null, "no Eyrie Vault in the Spire's pod");
@@ -1737,8 +1712,6 @@ public final class SmokeTest {
                 d.ageReplant(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.postReplantInterval());
                 require(io.github.rowena151.endoverhaul.domain.PostReplant.tick(end, broken) != null,
                         "the timer did not replant once the dragon's replant was " + io.github.rowena151.endoverhaul.config.EndOverhaulConfig.postReplantInterval() + " ticks old");
-                require(io.github.rowena151.endoverhaul.domain.Breath.trail(end, broken.getX(), broken.getZ(), 24, 1000) != null, "no trail cloud over " + broken);
-                require(io.github.rowena151.endoverhaul.domain.Breath.trail(end, broken.getX(), broken.getZ(), 24, 1) == null, "the trail ignored its cap");
                 // Its patrol loop stays inside its own living domain, above the ground.
                 // the smallest loop, planned from the perch over land loaded all round it (the smoke run's own loaded
                 // land is in pieces out there, and a patrol never crosses a gap)
@@ -2787,17 +2760,35 @@ public final class SmokeTest {
                     int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, g.getBlockX(), g.getBlockZ());
                     require(g.getY() > ground && g.getY() < ground + 12, "a Grazer spawned at y " + g.getY() + ", ground " + ground);
                 }
-                // The watcher only draws the herd: it goes before the breaths, whose animation trigger would be sent to
-                // its embedded connection (which never negotiated GeckoLib's channel) if a Grazer stands in its view.
-                server.getPlayerList().remove(fp);
-                // Over real land, a Grazer's breath out settles a fresh cloud (the flat game-test world sits too low for one).
-                net.minecraft.world.entity.AreaEffectCloud out = null;
-                for (int i = 0; i < 32 && out == null; i++) out = all.get(0).exhale(end);
-                require(out != null, "32 breaths out over the Eyrie's island settled no cloud");
-                io.github.rowena151.endoverhaul.domain.Breath.nearby(end, all.get(0).blockPosition(), 32).forEach(net.minecraft.world.entity.Entity::discard);
             } finally {
                 all.forEach(net.minecraft.world.entity.Entity::discard);
                 if (server.getPlayerList().getPlayer(fp.getUUID()) != null) server.getPlayerList().remove(fp);
+            }
+        }));
+        add.accept(new Check("a wild Elder Wyrm carrying a rider climbs to the breath layer, where it can be tamed", () -> {
+            var gl = io.github.rowena151.endoverhaul.lattice.EndLattice.get(server);
+            int[] spot = eyrieLifeSpot(server, end, gl.cluster(0, 0), gl.settings().endScale());
+            int x = spot[0], z = spot[1];
+            for (int cx = -5; cx <= 5; cx++) for (int cz = -5; cz <= 5; cz++) end.getChunk((x >> 4) + cx, (z >> 4) + cz);
+            var w = io.github.rowena151.endoverhaul.registry.ModElderWyrms.ELDER_WYRM.get().create(end);
+            var rider = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(end);
+            try {
+                double from = top(end, x, z) + 15;
+                w.moveTo(x + 0.5, from, z + 0.5, 0, 0);
+                rider.moveTo(w.position());
+                end.addFreshEntity(w);
+                end.addFreshEntity(rider);
+                require(rider.startRiding(w, true), "nothing could ride it");
+                int t = 0;
+                while (t < 6000 && !w.inBreath(end)) {
+                    w.tick();
+                    t++;
+                }
+                EndOverhaul.LOGGER.info("SMOKE Elder Wyrm carried its rider from y {} to {} in {} ticks", from, w.getY(), t);
+                require(w.inBreath(end), "after " + t + " ticks it is at y " + w.getY() + " (from " + from + "), the layer at " + io.github.rowena151.endoverhaul.domain.Domains.cloudHeight(end));
+            } finally {
+                rider.discard();
+                w.discard();
             }
         }));
         add.accept(new Check("Domain Coral grows in patches on the End Stone around the Eyrie", () -> {

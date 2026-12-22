@@ -1,6 +1,11 @@
 {
   "values": [
     "minecraft:bundle",
-    { "id": "metalbundles:leather_bundle", "required": false }
+    { "id": "metalbundles:leather_bundle", "required": false },
+    { "id": "metalbundles:copper_bundle", "required": false },
+    { "id": "metalbundles:iron_bundle", "required": false },
+    { "id": "metalbundles:golden_bundle", "required": false },
+    { "id": "metalbundles:diamond_bundle", "required": false },
+    { "id": "metalbundles:netherite_bundle", "required": false }
   ]
 }
