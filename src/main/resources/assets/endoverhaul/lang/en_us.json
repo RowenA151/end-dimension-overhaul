@@ -374,7 +374,7 @@
   "biome.endoverhaul.inverted_shelf": "Inverted Shelf",
   "block.endoverhaul.duskcap": "Duskcap",
   "tooltip.endoverhaul.duskcap": "A bouncy giant mushroom cap; it glows, and bounces higher, while a living dragon is near",
-  "info.endoverhaul.duskcap": "The cap of the Duskcap Forest's giant mushrooms. It glows in a living dragon's domain and slowly dims after that dragon dies. Land on it to bounce: a glowing cap throws you high and takes the whole fall, a dim one throws you lower and takes half. Sneak to land without a bounce.",
+  "info.endoverhaul.duskcap": "The cap of the Duskcap Forest's giant mushrooms. It glows in a living dragon's domain and slowly dims after that dragon dies. Land on it to bounce: a glowing cap throws you high and takes the whole fall, a dim one throws you lower and takes half. Glide into one on an Elytra and it throws you up, still gliding. Sneak to land without a bounce.",
   "block.endoverhaul.spore_puff": "Spore Puff",
   "tooltip.endoverhaul.spore_puff": "Bursts to throw you high, then lets you down slowly; Breath Gel recharges it",
   "info.endoverhaul.spore_puff": "Walk into one and it bursts, lifting you about 9 blocks, then giving Slow Falling. In a living domain or by a Dragon Heart it regrows in 30 seconds. Elsewhere, one Breath Gel gives it 8 regrowths. Lit Duskcaps bounce you high and take your fall; dim ones bounce you lower and take half.",
