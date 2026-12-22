@@ -40,7 +40,7 @@ scene('s08a', {dur:73, flat:.06, get look(){ return Object.assign({}, S.SETS.eyr
     S.SETS.eyrie.tick(t, X); const st = S.SETS.eyrie_storm.look, w = ss(seg(t,62,72)); for (const n of ['top','hor','low','glow','shaft']) X.look[n] = new TH.Color(X.look0[n]).lerp(new TH.Color(st[n]), w*.85); X.key.intensity = X.ey.key*(1-.6*w); X.ey.wall.shine(1-.55*w); X.ey.deck.shine(1-.6*w);
   },
   shots:[
-    [0, {eye:[X => V3(4.4,3,47), X => X.pc.clone().add(V3(2.4,1,6.4))], at:[[0,11,0],[0,10,0]], fov:58, ap:.1, fo:1, fi:1.6, foc:X => X.pc}],
+    [0, {eye:[X => V3(4.4,5.4,47), X => X.pc.clone().add(V3(2,2.5,5.2))], at:[[0,7.4,0],[0,5,0]], fov:60, ap:.1, fi:1.6, foc:X => X.pc}],
     [6.2, {eye:[X => X.eyeP.clone().add(V3(-1.5,.1,-2.5)), X => X.eyeP.clone().add(V3(-1.2,.1,-2.3))], at:[X => X.eyeP, X => X.eyeP], fov:44, foc:X => X.eyeP, ap:.5}],
     [8.8, {eye:[[6.4,.9,33.4],[5.6,.9,33]], at:[X => X.d.clone().lerp(X.pc,.58), X => X.d.clone().lerp(X.pc,.55)], fov:64, foc:X => X.pc, ap:.08}],
     [13, {eye:[[2,17,40],[0,19,36]], at:[X => X.d.clone().lerp(V3(-31,26,14),.5), X => X.d.clone().lerp(V3(-31,26,14),.45)], fov:60, ap:.02, foc:X => X.d}],
