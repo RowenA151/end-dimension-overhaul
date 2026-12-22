@@ -7,7 +7,8 @@ Every clip below replaces the one of the same name.
 Riders stand on it and Shellless Shulkers sit in its pits, and both are placed by the server, not the model, so the
 slab itself only ever moves a little (a degree or two, a pixel or two). The weight is in the timing: everything loose
 lags it on slow springs (gaitlib.jiggle): the broken chunks at its rim bob and grind a beat behind the slab, the
-chorus on a grove sways back against each list, the kelp of a kelp Lith trails like weed in a current. Docking is an
+chorus on a grove sways back against each list, the roots of
+stone beneath it creak and the loose stones it drags along swim after it, the kelp of a kelp Lith trails like weed in a current. Docking is an
 impact (it noses in, the slab thuds, the chunks clatter and settle); leaving is a heave (it sinks first, then lifts
 off). Brought down it limps, listing and lurching; at its end it crumbles, chunks falling away one by one.
 Directions in the JSON: +X pitches the front (-z) down; +Z rolls it; a position keyframe's +x is toward geo +x.
@@ -15,12 +16,15 @@ Directions in the JSON: +X pitches the front (-z) down; +Z rolls it; a position 
 import math
 
 import animlib
-from animlib import TAU, add, bump, env, fresh, mul, sn, write
+from animlib import TAU, add, bump, env, fresh, mul, sn, thin, write
 from gaitlib import jiggle, jiggle_once
 
 M = "lith"
 CHUNKS = {1: (-31, 26, -31), 2: (30, 25, 26), 3: (-34, 15, 22), 4: (33, 16, -18), 5: (-6, 25, 34), 6: (12, 6, -26)}
 TENDRILS = {1: 6, 2: 7, 3: 5, 4: 6, 5: 4}
+ROOTS = range(1, 10)
+STONES = {1: (-30, -6, -24), 2: (28, -9, -20), 3: (34, -2, 14), 4: (-34, -8, 12), 5: (9, -17, 27), 6: (-10, -19, -8), 7: (17, -15, 3), 8: (-22, -14, 27)}
+LIDS = {i + 1: th + a for i, (th, a) in enumerate([(th, a) for th in (0, 90, 180, 270) for a in (25, 0, -25)] + [(45, 0), (225, 0)])}  # bearing
 clips = {}
 
 
@@ -51,6 +55,25 @@ def chunks(L, lag, rattle=lambda t: 0.0, wander=1.1, slide=lambda t, x: (0.0, 0.
                                                  -lag(t) * (0.8 + 0.08 * k) + wander * sn(L / 2, t, 1.7 * k) + 0.4 * rattle(t) * math.sin(9 * t + k) + slide(t, x)[1], 0]),
             "rotation": add(lambda t, k=k: [3.0 * sn(L, t, 2 * k) + 3 * rattle(t) * math.sin(11 * t + k), 0, 3.0 * sn(L, t, 2 * k + 1) - 2 * rattle(t) * math.sin(13 * t + 2 * k)])}
     return mods
+
+
+def under(L, lag=lambda t: 0.0, roll=lambda t: 0.0, amp=1.0, drop=lambda t: 0.0, late=0.35):
+    """What hangs beneath it: the roots of stone creak a degree or so against the slab's list, their tips further and
+    later; the loose stones wander each on its own small round, a long beat behind it (lag, px), sunk by drop(t)."""
+    mods = {}
+    for i in ROOTS:
+        mods[f"root_{i}"] = {"rotation": add(lambda t, i=i: [amp * 0.9 * sn(L / 2, t, 0.8 * i) - 0.5 * lag(t), 0, amp * 0.8 * sn(L, t, 1.3 * i) - 0.5 * roll(t)])}
+        mods[f"root_{i}_tip"] = {"rotation": add(lambda t, i=i: [amp * 2.2 * sn(L / 2, t, 0.8 * i - 0.9) - 1.4 * lag(t - late), 0, amp * 2.0 * sn(L, t, 1.3 * i - 0.7) - 1.1 * roll(t - late)])}
+    for i, (x, y, z) in STONES.items():
+        mods[f"stone_{i}"] = {
+            "position": add(lambda t, i=i, x=x: [amp * 2.6 * sn(L, t, 2.1 * i), amp * 1.9 * sn(L / 2, t, 1.4 * i) - 1.6 * lag(t - late) - drop(t) - 0.03 * x * roll(t - late), amp * 2.6 * sn(L, t, 2.1 * i + 1.57)]),
+            "rotation": add(lambda t, i=i: [amp * 14 * sn(L, t, i), amp * 20 * sn(L, t, 0.6 * i), amp * 12 * sn(L, t, 1.9 * i)])}
+    return mods
+
+
+def lids(open_deg, wave=0.0):
+    """The stone lids over its upper seam: open_deg(t) lifts them, each `wave` seconds a quarter turn after its neighbour."""
+    return {f"lid_{i}": {"rotation": add(lambda t, d=wave * a / 90.0: [-open_deg(t - d), 0, 0])} for i, a in LIDS.items()}
 
 
 def chorus(L, roll, amp=6.0):
@@ -91,6 +114,16 @@ def merge(*ms):
     return out
 
 
+# ------------------------------------------------------------------ breath (its own controller, under everything)
+# A slow swell and fall. The seams open as it fills and the lids over them lift, the breath running round it from the front.
+L = 6.0
+full = lambda t: 0.5 - 0.5 * math.cos(TAU * t / L)
+breath = lambda t: full(t) ** 1.5
+clips["breathe"] = fresh(L, merge(
+    {"body": {"scale": mul(lambda t: [1 + 0.006 * full(t), 1 + 0.022 * full(t), 1 + 0.006 * full(t)]), "position": add(lambda t: [0, 0.8 * full(t), 0])},
+     "seams": {"scale": mul(lambda t: [1, 0.8 + 1.1 * breath(t), 1])}},
+    lids(lambda t: 3 + 21 * breath(t), wave=0.35)), steps=72)
+
 # ------------------------------------------------------------------ drifting
 # Drift: it rides the air like a moored barge, a slow pitch and a slower roll; the rim chunks bob a beat behind.
 L = 10.0
@@ -99,7 +132,7 @@ roll = lambda t: 1.0 * sn(L, t, 1.2)
 lag = jiggle(bob, L, 0.45, 0.35)
 clips["drift"] = fresh(L, merge(
     {"root": {"rotation": add(lambda t: [1.2 * sn(L, t), 0, roll(t)]), "position": add(lambda t: [0, bob(t), 0])}},
-    chunks(L, lag), chorus(L, roll), tendrils(L, lag=lambda t: -4 * lag(t))), steps=200)
+    chunks(L, lag), under(L, lag, roll), chorus(L, roll), tendrils(L, lag=lambda t: -4 * lag(t))), steps=200)
 
 # Roll: a long, slow list to one side and back, as if a current turned it; the chunks shift downhill a little, late.
 L = 10.0
@@ -108,7 +141,7 @@ lag = jiggle(roll, L, 0.35, 0.3)
 clips["drift_roll"] = fresh(L, merge(
     {"root": {"rotation": add(lambda t: [1.4 * sn(L, t, 1.4), 0, roll(t)]), "position": add(lambda t: [0, 0.4 * sn(L / 2, t), 0])}},
     chunks(L, lambda t: 0.0, wander=0.8, slide=lambda t, x: (-0.25 * (roll(t) + lag(t)), -0.012 * x * (roll(t) + 0.5 * lag(t)))),
-    chorus(L, roll, amp=6), tendrils(L, lag=lambda t: 2 * lag(t))), steps=200)
+    under(L, roll=lambda t: roll(t) + lag(t)), chorus(L, roll, amp=6), tendrils(L, lag=lambda t: 2 * lag(t))), steps=200)
 
 # Stir: its loose chunks lift and grind round one at a time and drop back with a clack the slab feels.
 L = 10.0
@@ -119,7 +152,14 @@ jolt = lambda t: sum(bump(a + 0.55, 0.12)(t) for a in ATS.values())
 bob = lambda t: 0.5 * sn(L / 2, t)
 mods = merge({"root": {"rotation": add(lambda t: [1.0 * sn(L, t) + 0.25 * jolt(t), 0, 0.8 * sn(L, t, 1.2) - 0.15 * jolt(t)]),
                        "position": add(lambda t: [0, bob(t) - 0.15 * jolt(t), 0])}},
-             chorus(L, lambda t: 0.8 * sn(L, t, 1.2)), tendrils(L))
+             under(L), chorus(L, lambda t: 0.8 * sn(L, t, 1.2)), tendrils(L))
+# meanwhile the loose stones are drawn half a turn round beneath it, one after another, and let go again
+for i, (x, y, z) in STONES.items():
+    swing = lambda t, i=i: 1.1 * ease((t - 0.8 - 0.25 * i) / 2.6) * (1 - ease((t - 5.2 - 0.25 * i) / 2.6))
+    mods[f"stone_{i}"] = {
+        "position": add(lambda t, x=x, z=z, i=i, swing=swing: [x * (math.cos(swing(t)) - 1) - z * math.sin(swing(t)), 3 * swing(t) + 1.9 * sn(L / 2, t, 1.4 * i),
+                                                              x * math.sin(swing(t)) + z * (math.cos(swing(t)) - 1)]),
+        "rotation": add(lambda t, i=i, swing=swing: [14 * sn(L, t, i), 150 * swing(t), 12 * sn(L, t, 1.9 * i)])}
 for k in CHUNKS:
     mods[f"chunk_{k}"] = {"position": add(lambda t, k=k: [0, 1.4 * lift[k](t) + 1.5 * clack[k](t) + 0.2 * sn(L / 2, t, k), 0]),
                           "rotation": add(lambda t, k=k: [5 * lift[k](t) + 6 * clack[k](t), 14 * ease((t - ATS[k]) / 0.5) * (1 - ease((t - ATS[k] - 0.8) / 0.6)),
@@ -130,7 +170,7 @@ clips["drift_stir"] = fresh(L, mods, steps=200)
 L = 10.0
 e = env(L, 0.2, 0.3)
 mods = merge({"root": {"rotation": add(lambda t: [1.2 * sn(L, t), 0, 0.9 * sn(L, t, 1.2)]), "position": add(lambda t: [0, 0.5 * sn(L / 2, t), 0])}},
-             chunks(L, lambda t: 0.0), chorus(L, lambda t: 0.9 * sn(L, t, 1.2)))
+             chunks(L, lambda t: 0.0), under(L, amp=1.6), chorus(L, lambda t: 0.9 * sn(L, t, 1.2)))
 for s, n in TENDRILS.items():
     for j in range(1, n + 1):
         mods[f"tendril_{s}_{j}"] = {"rotation": add(lambda t, s=s, j=j: [5 + (8 + 2.5 * j) * e(t) * sn(L / 2, t, -s - 0.5 * j) + (4 + j) * sn(L / 2, t, -0.7 * j),
@@ -152,6 +192,7 @@ mods = merge({"root": {"position": add(lambda t: [0, -2.2 * come(t) - 0.8 * thud
                        "rotation": add(lambda t: [-2.0 * come(t) * (1 - ease((t - 0.9) / 0.5)) + 1.5 * thud(t) - 1.2 * rock(t) - 0.5 * ease((t - 1.3) / 0.8), 0,
                                                   0.9 * come(t) - 0.4 * rock(t) - 0.5 * ease((t - 1.3) / 0.8)])}},
              chunks(L, lambda t: 0.0, rattle=lambda t: thud(t) + 0.6 * abs(rock(t)), wander=0.0),
+             under(L, lambda t: -2 * thud(t) - 3 * rock(t), amp=0.0, drop=lambda t: 3.0 * bump(1.15, 0.3)(t), late=0.12),
              chorus(L, lambda t: 2 * thud(t) - 1.5 * rock(t), amp=0.0))
 for s, n in TENDRILS.items():
     for j in range(1, n + 1):
@@ -169,7 +210,8 @@ up = lambda t: ease((t - 0.35) / 0.8)
 over = jiggle_once(lambda t: up(t), L, 0.8, 0.35)
 mods = merge({"root": {"position": add(lambda t: [0, -2.2 * (1 - up(t)) - 0.9 * sink(t) - 1.2 * over(t), 0]),
                        "rotation": add(lambda t: [-0.5 * (1 - up(t)) + 1.2 * sink(t) - 1.6 * over(t), 0, -0.5 * (1 - up(t)) + 0.5 * over(t)])}},
-             chunks(L, lambda t: 0.0, rattle=lambda t: 0.4 * sink(t), wander=0.0))
+             chunks(L, lambda t: 0.0, rattle=lambda t: 0.4 * sink(t), wander=0.0),
+             under(L, lambda t: -3 * over(t), amp=0.0, drop=lambda t: 5 * bump(0.85, 0.4)(t), late=0.15))
 for k in CHUNKS:
     mods[f"chunk_{k}"]["position"] = add(lambda t, k=k: [0, 1.6 * over(t) - 0.6 * sink(t), 0])
 for s, n in TENDRILS.items():
@@ -187,6 +229,7 @@ roll = lambda t: -5.5 + 1.5 * sn(L / 2, t) + 2.0 * lurch(t)
 mods = merge({"root": {"rotation": add(lambda t: [2.0 + 1.0 * sn(L / 2, t, 0.6) + 1.5 * lurch(t) - 1.0 * catch(t), 0, roll(t) - 1.2 * catch(t)]),
                        "position": add(lambda t: [0, -1.5 + 0.5 * sn(L / 2, t) - 2.5 * lurch(t) - 1.5 * catch(t), 0])}},
              chunks(L, lambda t: 2.0 * catch(t), rattle=lambda t: lurch(t) + 0.5 * abs(catch(t)), wander=0.5),
+             under(L, lambda t: 2.0 * catch(t), lambda t: 0.5 * roll(t), amp=0.7, drop=lambda t: 4.0 + 3 * lurch(t - 0.1)),
              chorus(L, roll, amp=3.5), tendrils(L, amp=0.6, lag=lambda t: -8 * catch(t), hang=1.0))
 clips["limp"] = fresh(L, mods, steps=200)
 
@@ -212,6 +255,16 @@ for i, (k, (x, y, z)) in enumerate(sorted(CHUNKS.items())):
         "position": add(lambda t, t0=t0, out=out: [out[0] * (6 * fall(t, t0) + 0.3 * trem(t) * math.sin(30 * t)), 1.5 * bump(t0, 0.2)(t) - 0.5 * G * fall(t, t0) ** 2, out[1] * 6 * fall(t, t0)]),
         "rotation": add(lambda t, t0=t0, k=k: [(110 if k % 2 else -110) * fall(t, t0), 70 * fall(t, t0), (90 if k % 3 else -90) * fall(t, t0)]),
         "scale": mul(lambda t, t0=t0: [1 - 0.99 * ease((fall(t, t0) - 0.8) / 0.3)] * 3)}
+for i in ROOTS:  # the roots work loose; the tips snap off first
+    mods[f"root_{i}"] = {"rotation": add(lambda t, i=i: [2.5 * trem(t) * math.sin(31 * t + i), 0, 2.5 * trem(t) * math.sin(27 * t + 2 * i)])}
+    mods[f"root_{i}_tip"] = {"position": add(lambda t, i=i: [0, -0.5 * G * max(0.0, t - 0.5 - 0.17 * i) ** 2, 0]),
+                             "rotation": add(lambda t, i=i: [60 * max(0.0, t - 0.5 - 0.17 * i) * (1 if i % 2 else -1), 0, 40 * max(0.0, t - 0.5 - 0.17 * i)]),
+                             "scale": mul(lambda t, i=i: [1 - 0.99 * ease((t - 1.3 - 0.17 * i) / 0.3)] * 3)}
+for i in STONES:  # what it held up with nothing, it lets go of at once
+    mods[f"stone_{i}"] = {"position": add(lambda t, i=i: [0, 1.2 * bump(0.12, 0.12)(t) - 0.5 * G * max(0.0, t - 0.15 - 0.05 * i) ** 2, 0]),
+                          "rotation": add(lambda t, i=i: [80 * max(0.0, t - 0.15 - 0.05 * i), 0, 50 * max(0.0, t - 0.15 - 0.05 * i) * (1 if i % 2 else -1)]),
+                          "scale": mul(lambda t, i=i: [1 - 0.99 * ease((t - 1.1 - 0.05 * i) / 0.3)] * 3)}
+mods.update(lids(lambda t: 34 * ease(t / 1.4) + 5 * shake(t) - 30 * ease((t - 2.1) / 0.5), wave=0.04))
 for s, n in TENDRILS.items():
     for j in range(1, n + 1):
         mods[f"tendril_{s}_{j}"] = {"rotation": add(lambda t, s=s, j=j: [5 * (1 - sag(t)) + 3 * trem(t) * sn(0.3, t, j + s) - 6 * sag(t) * (j == 1), 0, 2 * trem(t) * sn(0.4, t, j)])}
@@ -228,6 +281,7 @@ mods = {"body": {"position": add(lambda t: [0, -2.6 * hit(t) + 2.0 * ring(t), 0]
 for k in CHUNKS:
     mods[f"chunk_{k}"] = {"position": add(lambda t, k=k: [0, 2.4 * hit(t) * (1 + 0.2 * k % 3) - 1.8 * ring(t), 0]),
                           "rotation": add(lambda t, k=k: [12 * ring(t) * (1 if k % 2 else -1), 0, 10 * hit(t) * (1 if k % 3 else -1)])}
+mods.update(lids(lambda t: 11 + 26 * hit(t) - 14 * ring(t)))
 clips["hurt"] = fresh(L, mods, loop=False, steps=36)
 
 # ------------------------------------------------------------------ manners (lith/LithManners)
@@ -241,6 +295,8 @@ mods = {"body": {"position": add(lambda t: [0, -2.6 * load(t) + 2.4 * give(t), 0
 for k in CHUNKS:
     mods[f"chunk_{k}"] = {"position": add(lambda t, k=k: [0, 2.2 * load(t - 0.04) - 2.6 * give(t - 0.05 * k), 0]),
                           "rotation": add(lambda t, k=k: [7 * give(t - 0.05 * k) * (1 if k % 2 else -1), 0, 6 * give(t - 0.05 * k) * (1 if k % 3 else -1)])}
+for i in STONES:  # and the stones beneath it are pushed down and swim back up
+    mods[f"stone_{i}"] = {"position": add(lambda t, i=i: [0, -3.0 * bump(0.3 + 0.03 * i, 0.26)(t) + 1.2 * bump(0.85 + 0.03 * i, 0.3)(t), 0])}
 clips["settle"] = fresh(L, mods, loop=False, steps=54)
 
 # Greet: to another Lith going by. It bows its front edge, slow; every loose chunk lifts off it and turns half about,
@@ -257,6 +313,11 @@ for k, (x, y, z) in CHUNKS.items():
     up = lambda t, k=k: ease((t - 0.25 - 0.07 * k) / 0.7) * (1 - ease((t - home[k]) / 0.24))
     mods[f"chunk_{k}"] = {"position": add(lambda t, k=k, up=up, x=x, z=z: [0.09 * x * up(t), 6.0 * up(t) + 0.7 * math.sin(TAU * t / 0.9 + k) * up(t), 0.09 * z * up(t)]),
                           "rotation": add(lambda t, k=k, up=up: [8 * up(t) * math.sin(TAU * t / 1.3 + k), 50 * up(t) * (1 if k % 2 else -1), 8 * up(t) * math.sin(TAU * t / 1.1 + 2 * k)])}
+mods.update(lids(lambda t: 6 + 26 * flare(t), wave=0.09))  # its lids lift in a wave, front to back, twice
+for i, (x, y, z) in STONES.items():  # and the stones beneath swing out wide, turning
+    wide = lambda t, i=i: ease((t - 0.3 - 0.05 * i) / 0.9) * (1 - ease((t - 2.2 - 0.05 * i) / 1.0))
+    mods[f"stone_{i}"] = {"position": add(lambda t, x=x, z=z, wide=wide: [0.35 * x * wide(t), 7 * wide(t), 0.35 * z * wide(t)]),
+                          "rotation": add(lambda t, i=i, wide=wide: [20 * wide(t), 120 * wide(t) * (1 if i % 2 else -1), 0])}
 clips["greet"] = fresh(L, mods, loop=False, steps=108)
 
 # Still: a dragon goes over. It snaps its seams shut, draws its loose chunks in against itself and hangs dead level,
@@ -272,6 +333,12 @@ for k, (x, y, z) in CHUNKS.items():
 for s, n in TENDRILS.items():
     for j in range(1, n + 1):
         mods[f"tendril_{s}_{j}"] = {"rotation": add(lambda t: [0, 0, 0])}
+mods.update(lids(lambda t: 11 * (1 - shut(t)) - 2.5 * bump(0.38, 0.08)(t)))
+for i in ROOTS:
+    mods[f"root_{i}"] = {"rotation": add(lambda t: [0, 0, 0])}
+    mods[f"root_{i}_tip"] = {"rotation": add(lambda t: [0, 0, 0])}
+for i, (x, y, z) in STONES.items():  # the loose stones are pulled up hard against its underside
+    mods[f"stone_{i}"] = {"position": add(lambda t, x=x, y=y, z=z: [-0.38 * x * clamp(t), min(16.0, 2 - y) * clamp(t), -0.38 * z * clamp(t)]), "rotation": add(lambda t: [0, 0, 0])}
 clips["still"] = fresh(L, mods, loop="hold", steps=24)
 
 
@@ -294,4 +361,4 @@ def seams_open_where_they_are(clip):
 
 for name, kept in animlib.load(M)["animations"].items():
     clips.setdefault(name.rsplit(".", 1)[1], kept)
-write(M, {name: seams_open_where_they_are(c) for name, c in clips.items()})
+write(M, {name: thin(seams_open_where_they_are(c)) for name, c in clips.items()})
