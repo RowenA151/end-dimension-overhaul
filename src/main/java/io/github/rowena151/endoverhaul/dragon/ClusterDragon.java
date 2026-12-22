@@ -2076,6 +2076,21 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         stuckTicks = ticks;
     }
 
+    /** Server: the way it backs off what it was wedged against, a tick's flight, and the ticks left of it. */
+    private Vec3 backOff = Vec3.ZERO;
+    private int backOffLeft;
+
+    public void backOff(Vec3 step, int ticks) {
+        backOff = step;
+        backOffLeft = ticks;
+    }
+
+    /** This tick's flight while it backs off; null when it does not. */
+    @org.jetbrains.annotations.Nullable
+    public Vec3 backingOff() {
+        return backOffLeft > 0 ? backOff : null;
+    }
+
     /** Wedged too long: for {@code ticks} it slips through blocks, so it is never trapped for good. */
     public void slipThrough(int ticks) {
         slipLeft = Math.max(slipLeft, ticks);
@@ -2192,6 +2207,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             return;
         }
         if (slipLeft > 0) slipLeft--;
+        if (backOffLeft > 0) backOffLeft--;
         if (tuckLeft > 0 && --tuckLeft == 0) setTucked(false);
         bindTick();
         if (staggerLeft <= 0) return;

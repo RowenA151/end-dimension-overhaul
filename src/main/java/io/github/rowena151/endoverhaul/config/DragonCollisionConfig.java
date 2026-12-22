@@ -11,9 +11,9 @@ public final class DragonCollisionConfig {
     private DragonCollisionConfig() {}
 
     private static ModConfigSpec.BooleanValue ENABLED, BREAK_BLOCKS;
-    private static ModConfigSpec.IntValue PROBE_RAYS, STAGGER_TICKS, UNSTICK_TICKS;
+    private static ModConfigSpec.IntValue PROBE_RAYS, STAGGER_TICKS, UNSTICK_TICKS, BACK_OFF_AFTER, BACK_OFF_REACH;
     private static ModConfigSpec.DoubleValue LENGTH, NOSE, WIDTH, HEIGHT, PROBE_LENGTH, CLIMB_CHECK, PULL_UP, BRAKE, TURN_RATE, SPAN,
-            TUCK_SPAN, STAGGER_SPEED, STAGGER_DROP, STAGGER_MULT;
+            TUCK_SPAN, STAGGER_SPEED, STAGGER_DROP, STAGGER_MULT, BACK_OFF_SPEED;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -49,6 +49,10 @@ public final class DragonCollisionConfig {
         STAGGER_MULT = b.comment("Damage it takes while staggered, as a multiple.").defineInRange("staggerDamageMultiplier", 1.5, 1.0, 10.0);
         UNSTICK_TICKS = b.comment("Ticks wedged (wanting to fly on but barely moving) before it climbs out; twice this and it slips free",
                 "of the blocks for a moment, so a dragon is never trapped for good.").defineInRange("unstickTicks", 40, 1, 1200);
+        BACK_OFF_AFTER = b.comment("Ticks wedged before it backs off into open air, whichever way has the most of it, and comes at it again.")
+                .defineInRange("backOffAfter", 20, 1, 1200);
+        BACK_OFF_REACH = b.comment("How far it backs off at most (blocks). 0: never, it only climbs.").defineInRange("backOffReach", 12, 0, 48);
+        BACK_OFF_SPEED = b.comment("How fast it backs off (blocks/tick).").defineInRange("backOffSpeed", 0.5, 0.1, 3.0);
         b.pop();
     }
 
@@ -98,4 +102,7 @@ public final class DragonCollisionConfig {
     public static double staggerDrop() { return safeD(STAGGER_DROP, 4.0); }
     public static double staggerDamageMultiplier() { return safeD(STAGGER_MULT, 1.5); }
     public static int unstickTicks() { return safe(UNSTICK_TICKS, 40); }
+    public static int backOffAfter() { return safe(BACK_OFF_AFTER, 20); }
+    public static int backOffReach() { return safe(BACK_OFF_REACH, 12); }
+    public static double backOffSpeed() { return safeD(BACK_OFF_SPEED, 0.5); }
 }
