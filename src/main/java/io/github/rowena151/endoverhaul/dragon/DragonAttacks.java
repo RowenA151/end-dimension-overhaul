@@ -846,7 +846,7 @@ public final class DragonAttacks {
         } else if (t == tele) {
             d.playAction("spit");
             ChainShot.fire(level, ChainShot.Kind.DRAGON, mouth(), victim, GC_SPEED.get(),
-                    dmg(GC_DAMAGE.get()), GC_FOLD.i(), null);
+                    dmg(GC_DAMAGE.get()), GC_FOLD.i(), null).thrownBy(d);
             sound(level, SoundEvents.CHAIN_PLACE, 4.0F, 0.5F);
         } else if (t >= tele + 5) end(true);
     }

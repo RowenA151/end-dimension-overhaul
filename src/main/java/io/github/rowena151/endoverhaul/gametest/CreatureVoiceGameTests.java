@@ -147,6 +147,29 @@ public final class CreatureVoiceGameTests {
         h.succeed();
     }
 
+    /** The growl as a dragon's chain catches a player sounds at the player, but is still that dragon's. */
+    @GameTest(template = "empty27")
+    public static void aWildDragonsChainGrowlsAsAWildDragon(GameTestHelper h) {
+        var dragon = io.github.rowena151.endoverhaul.registry.ModDragon.CLUSTER_DRAGON.get().create(h.getLevel());
+        for (int wild = 0; wild < 2; wild++) {
+            dragon.setWild(wild);
+            var p = h.makeMockServerPlayerInLevel();
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            var at = h.absoluteVec(new net.minecraft.world.phys.Vec3(13.5, 6, 13.5));
+            p.moveTo(at.x, at.y, at.z);
+            var shot = io.github.rowena151.endoverhaul.chain.ChainShot.fire(h.getLevel(), io.github.rowena151.endoverhaul.chain.ChainShot.Kind.DRAGON,
+                    at.add(0, 4, 0), p, 1.2, 0, 20, null).thrownBy(dragon);
+            List<String> growls = heard(() -> {
+                for (int i = 0; i < 10 && !shot.hasCaught(); i++) shot.tick();
+            }).stream().map(ResourceLocation::getPath).filter(s -> s.contains("_dragon.")).toList();
+            shot.discard();
+            p.discard();
+            h.assertTrue(growls.equals(List.of(wild == 1 ? "entity.wild_dragon.growl" : "entity.cluster_dragon.growl")),
+                    (wild == 1 ? "a wild dragon's" : "an Eyrie dragon's") + " chain caught with " + growls);
+        }
+        h.succeed();
+    }
+
     /** Entities are equal by their number alone: a creature that takes another's number must not take its footsteps too. */
     @GameTest(template = "empty5")
     public static void aCreatureWithAnotherOnesNumberHasItsOwnSteps(GameTestHelper h) {
