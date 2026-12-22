@@ -20,6 +20,7 @@ import io.github.rowena151.endoverhaul.domain.BreathTide;
 import io.github.rowena151.endoverhaul.domain.DomainSync;
 import io.github.rowena151.endoverhaul.domain.HeartClouds;
 import io.github.rowena151.endoverhaul.domain.HeartSync;
+import io.github.rowena151.endoverhaul.domain.SkyBanks;
 import io.github.rowena151.endoverhaul.domain.StormWall;
 import java.util.Arrays;
 import net.minecraft.client.CloudStatus;
@@ -51,7 +52,7 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class BreathSky {
     private BreathSky() {}
 
-    private static final net.minecraft.resources.ResourceLocation PUFF = io.github.rowena151.endoverhaul.EndOverhaul.id("textures/environment/storm_puff.png");
+    static final net.minecraft.resources.ResourceLocation PUFF = io.github.rowena151.endoverhaul.EndOverhaul.id("textures/environment/storm_puff.png");
     private static double builtX = Double.NaN, builtY, builtZ, builtTime, builtStorm;
     private static boolean builtAbove;
     private static long builtKey;
@@ -65,7 +66,7 @@ public final class BreathSky {
      * ({@link #LOWER} or {@link #UPPER}) and a phase for its churn. Last, for a far wall mass, how far it was pulled in
      * toward the camera ({@link #wall}; 0 for the deck's own boxes).
      */
-    private static final int F = 15;
+    static final int F = 15;
     private static final float LOWER = 0, UPPER = 1;
     private static float[] puffs = new float[F * 1024];
     private static int puffCount;
@@ -258,6 +259,39 @@ public final class BreathSky {
         // The boxes are drawn into a layer of their own first (with the world's depth, so the ground still hides them),
         // nearer boxes over farther ones and hiding them, and the layer is then laid over the world at one opacity: the
         // clouds are evenly see-through, with no streaks where boxes overlap (as Better Clouds does it).
+        int target = beginLayer(mc);
+        // A far wall mass is fixed in the world (no drift) and was pulled in toward the camera: it moves with the camera
+        // only by its pull, so it keeps its true bearing between builds instead of swimming like something near.
+        float mx = (float) (builtX - cam.x), my = (float) (builtY - cam.y), mz = (float) (builtZ - cam.z);
+        boolean drawn = cached && DeckMesh.draw(ox, oy, oz, mx, my, mz, churn, heavePhase, swellPhase);
+        boxNanos = 0;
+        if (!drawn) {
+            // Without the cached mesh: the same boxes built again this frame.
+            long g0 = System.nanoTime();
+            BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            for (int i = 0; i < puffCount; i++) {
+                int o = i * F;
+                float pull = puffs[o + 14];
+                if (pull > 0) cube(b, o, mx * pull, my * pull, mz * pull, churn, heavePhase, swellPhase);
+                else cube(b, o, ox, oy, oz, churn, heavePhase, swellPhase);
+            }
+            var mesh = b.build();
+            boxNanos = System.nanoTime() - g0;
+            if (mesh != null) {
+                BufferUploader.drawWithShader(mesh);
+                drawn = true;
+            }
+        }
+        // Nothing drawn: laid at no opacity, only putting the target and the state back.
+        float op = (float) (EndOverhaulConfig.deckLayerOpacity() * (1 - Starveil.over(cam.y) * (1 - io.github.rowena151.endoverhaul.config.SkyConfig.veilStormShow())));
+        layLayer(mc, target, drawn ? op : 0.0F);
+    }
+
+    /**
+     * Binds the clouds' own layer, cleared and with the world's depth, set up to take boxes. Returns the target that was
+     * bound, for {@link #layLayer}.
+     */
+    static int beginLayer(Minecraft mc) {
         int target = GlStateManager.getBoundFramebuffer();
         RenderTarget main = mc.getMainRenderTarget();
         int w = main.width, h = main.height;
@@ -283,42 +317,17 @@ public final class BreathSky {
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderTexture(0, PUFF);
-        // A far wall mass is fixed in the world (no drift) and was pulled in toward the camera: it moves with the camera
-        // only by its pull, so it keeps its true bearing between builds instead of swimming like something near.
-        float mx = (float) (builtX - cam.x), my = (float) (builtY - cam.y), mz = (float) (builtZ - cam.z);
-        boolean drawn = cached && DeckMesh.draw(ox, oy, oz, mx, my, mz, churn, heavePhase, swellPhase);
-        boxNanos = 0;
-        if (!drawn) {
-            // Without the cached mesh: the same boxes built again this frame.
-            long g0 = System.nanoTime();
-            BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-            for (int i = 0; i < puffCount; i++) {
-                int o = i * F;
-                float pull = puffs[o + 14];
-                if (pull > 0) cube(b, o, mx * pull, my * pull, mz * pull, churn, heavePhase, swellPhase);
-                else cube(b, o, ox, oy, oz, churn, heavePhase, swellPhase);
-            }
-            var mesh = b.build();
-            boxNanos = System.nanoTime() - g0;
-            if (mesh != null) {
-                BufferUploader.drawWithShader(mesh);
-                drawn = true;
-            }
-        }
-        if (!drawn) {
-            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
-            GlStateManager._viewport(0, 0, w, h);
-            RenderSystem.enableCull();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.disableBlend();
-            return;
-        }
+        return target;
+    }
+
+    /** Lays the clouds' layer over {@code target} at one opacity and puts the drawing state back. */
+    static void layLayer(Minecraft mc, int target, float op) {
+        int w = mc.getMainRenderTarget().width, h = mc.getMainRenderTarget().height;
         // Lay the layer over the world: its colour already carries its coverage, so it adds in at the layer's opacity
         // and covers what is behind by that coverage. Coverage goes into the target's alpha too, as translucent blocks'
         // does: under Fabulous the bound target is the translucent one, which is composited by its alpha.
         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
         GlStateManager._viewport(0, 0, w, h);
-        float op = (float) (EndOverhaulConfig.deckLayerOpacity() * (1 - Starveil.over(cam.y) * (1 - io.github.rowena151.endoverhaul.config.SkyConfig.veilStormShow())));
         RenderSystem.depthMask(false);
         RenderSystem.disableDepthTest();
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
@@ -390,7 +399,7 @@ public final class BreathSky {
     }
 
     /** Box {@code o}'s colour on face {@code face} of {@link DeckMesh} (top, bottom, x, x, z, z), lit as {@link #cube} lights it. */
-    private static void faceColour(float[] puffs, int o, int face, float[] out) {
+    static void faceColour(float[] puffs, int o, int face, float[] out) {
         float light = face == 0 ? FACE_TOP : face == 1 ? FACE_BOTTOM : face < 4 ? FACE_X : FACE_Z;
         float glow = puffs[o + 8];
         for (int c = 0; c < 3; c++) out[c] = Math.min(1.0F, (puffs[o + 4 + c] + (GLOW[c] - puffs[o + 4 + c]) * glow) * light);
@@ -763,13 +772,145 @@ public final class BreathSky {
         return out;
     }
 
-    private static void build(Minecraft mc, Vec3 cam, double time, double cx, double cz, int radius, float view, boolean fast, BreathDeck.Params p,
-            boolean deck, java.util.List<net.minecraft.core.BlockPos> hearts) {
+    /** How a sky's cells are coloured and how thick they are: its lit tops and dark bases, how stormy (0..1), and the deck's opacities and tower numbers. */
+    record Look(float[] top, float[] bottom, float storm, float opacity, float sheetOpacity, double tall, double towerShare) {}
+
+    /**
+     * One storm cell as boxes, added to the list from {@code n}: its centre from the camera ({@code wx}, {@code up},
+     * {@code wz}), how much of it is there, its shape, growth and storm strength, its glow and its seed. Its boxes grow
+     * fewer and bigger toward {@code limit} and fade out at {@code sight}. Returns the new count.
+     */
+    private static int cellBoxes(int n, double wx, double wz, double up, double weight, long shape, double grow, double cs, float flash, long cellSeed, Look look,
+            float limit, float sight, boolean fast) {
+        float[] top = look.top(), bottom = look.bottom();
+        float storm = look.storm(), opacity = look.opacity(), sheetOpacity = look.sheetOpacity();
+        double tall = look.tall(), towerShare = look.towerShare();
+        boolean above = up < -BreathDeck.SHEET_Y;
+        int lowRank = above ? 0 : 2, upRank = above ? 2 : 0;
+        float[] sheetCol = new float[3];
+        for (int q = 0; q < 3; q++) sheetCol[q] = bottom[q] + (top[q] - bottom[q]) * (above ? 0.8F : 0.3F);
+        topSheet = above ? sheetCol : null;
+        // Cells sort far to near by their centre; a cell's own quads keep its layer order.
+        float cellD = (float) Math.sqrt(wx * wx + wz * wz + up * up * 0.25);
+        long cellKey = (long) (Integer.MAX_VALUE - Float.floatToIntBits(cellD)) << 32;
+        int sheetNo = 0;
+        if (sheetOpacity > 0)
+            for (BreathDeck.Sheet sh : BreathDeck.sheets(shape, grow, cs)) {
+                sheetNo++;
+                double px = wx + sh.x(), pz = wz + sh.z(), py = up + sh.y();
+                double d = Math.sqrt(px * px + pz * pz + py * py * 0.25);
+                float fade = (float) Mth.clamp((sight - d) / (sight * 0.3), 0.0, 1.0);
+                float a = (float) (weight * sh.density()) * fade * sheetOpacity * opacity;
+                if (a < 0.012F) continue;
+                // the sheet: the middle layer
+                n = sheetChips(n, BreathDeck.mix(cellSeed, 900 + sheetNo), px, py, pz, sh.half(), sheetCol, a, d, limit, fast,
+                        cellKey | (1L << 30), cellD);
+            }
+        int j = 0;
+        boolean fringeFar = wx * wx + wz * wz > limit * 0.4 * (limit * 0.4);
+        for (BreathDeck.Puff puff : BreathDeck.puffs(shape, grow, cs, towerShare)) {
+            j++;
+            if (fast && !puff.core()) continue;
+            // Far off the thin fringe puffs are lost in the body anyway: leave them out to spend the cap near by.
+            if (!puff.core() && fringeFar) continue;
+            double px = wx + puff.x(), pz = wz + puff.z(), py = up + puff.y();
+            double d = Math.sqrt(px * px + pz * pz + py * py * 0.25);
+            float fade = (float) Mth.clamp((sight - d) / (sight * 0.3), 0.0, 1.0);
+            float a = (float) weight * fade * (puff.core() ? opacity : opacity * 0.45F);
+            if (a < 0.012F) continue;
+            float[] pr = proto;
+            // How high in the deck it sits (0 underside .. 1 tower top): the colour runs from the dark base up.
+            // A storm's base is dark well up into the body; calm air's lightens quickly (pale, thin).
+            float h = (float) Math.pow(Mth.clamp((puff.y() + puff.r() * 0.5 + 2) / tall, 0.0, 1.0), 0.5 + 0.7 * storm);
+            // A tower standing out of the deck catches the light, seen from above: at least as lit as the deck's top.
+            if (puff.upper() && above) h = 0.75F + 0.25F * (float) Math.sqrt(Mth.clamp((puff.y() + puff.r() * 0.5 + 2) / tall, 0.0, 1.0));
+            float shade = 0.9F + 0.2F * puff.shade();
+            pr[0] = (float) px;
+            pr[1] = (float) py;
+            pr[2] = (float) pz;
+            pr[3] = (float) puff.r();
+            pr[4] = (bottom[0] + (top[0] - bottom[0]) * h) * shade;
+            pr[5] = (bottom[1] + (top[1] - bottom[1]) * h) * shade;
+            pr[6] = (bottom[2] + (top[2] - bottom[2]) * h) * shade;
+            pr[7] = a;
+            pr[8] = flash * (1.0F - h * 0.6F);
+            pr[11] = (float) puff.stretch();
+            pr[12] = puff.upper() ? UPPER : LOWER;
+            pr[14] = 0;
+            pr[13] = (float) (puff.shade() * Math.PI * 2 + j);
+            // Within the cell: its layer, then far to near by each chip's own distance (see chips).
+            long rank = puff.upper() ? upRank : lowRank;
+            // Seeded by the puff's own shade (fixed for the puff whatever else the cell adds), not its place in the list.
+            n = chips(n, BreathDeck.mix(cellSeed, Float.floatToIntBits(puff.shade())), d, limit, fast, cellKey | (rank << 30), cellD, true);
+        }
+        return n;
+    }
+
+    /** The colours of a sky as stormy as {@code storm} (0..1). */
+    private static Look look(float storm, double strength, double towerShare) {
+        float[] top = new float[3], bottom = new float[3];
+        for (int c = 0; c < 3; c++) {
+            top[c] = CALM_TOP[c] + (TOP[c] - CALM_TOP[c]) * storm;
+            bottom[c] = CALM_BASE[c] + (BASE[c] - CALM_BASE[c]) * storm;
+        }
+        double calm = EndOverhaulConfig.deckCalmOpacity();
+        return new Look(top, bottom, storm, (float) (EndOverhaulConfig.deckOpacity() * (calm + (1 - calm) * storm)), (float) EndOverhaulConfig.deckSheetOpacity(),
+                thickness(strength), towerShare);
+    }
+
+    private static void readChips() {
         chipSize = EndOverhaulConfig.deckChipSize();
         chipDensity = EndOverhaulConfig.deckChipDensity();
         chipOpacity = EndOverhaulConfig.deckChipOpacity();
         chipHeight = EndOverhaulConfig.deckChipHeight();
         greenTint = EndOverhaulConfig.deckGreenTint();
+    }
+
+    /**
+     * A bank of the sky layer's drifting storm ({@link SkyStorms}) as boxes in the deck's own look, sorted for an eye from
+     * which the bank's middle lies at ({@code x}, {@code y}, {@code z}): {@link #F} floats each, placed from the bank's middle. Not faded with distance
+     * (they outlast the eye's moves: {@link SkyStorms} fades the whole bank).
+     */
+    static float[] bankBoxes(SkyBanks.Bank bank, double x, double y, double z, float limit, boolean fast) {
+        readChips();
+        greenTint *= io.github.rowena151.endoverhaul.config.SkyStormConfig.green();
+        Look look = look((float) bank.strength(), bank.strength(), io.github.rowena151.endoverhaul.config.SkyStormConfig.towerShare());
+        int n = 0;
+        for (SkyBanks.Lobe l : SkyBanks.lobes(bank))
+            n = cellBoxes(n, x + l.x(), z + l.z(), y + l.y(), 1.0, l.shape(), l.grow(), bank.strength(), 0.0F, l.shape(), look, limit, Float.MAX_VALUE, fast);
+        Arrays.sort(order, 0, n);
+        float[] out = new float[n * F];
+        for (int k = 0; k < n; k++) {
+            int o = k * F;
+            System.arraycopy(scratch, (int) (order[k] & INDEX) * F, out, o, F);
+            out[o] -= (float) x;
+            // Heaped taller than the deck, its boxes with it (they stay a little flatter than cubes).
+            out[o + 1] = (out[o + 1] - (float) y) * (float) io.github.rowena151.endoverhaul.config.SkyStormConfig.params().tall();
+            out[o + 10] *= 1.4F;
+            out[o + 2] -= (float) z;
+        }
+        return out;
+    }
+
+    /** Draws a bank's boxes without a cached mesh, its middle at (x, y, z) from the camera, each at {@code alpha} of its opacity. */
+    static void drawBank(float[] boxes, float x, float y, float z, float churn, float heavePhase, float swellPhase, float alpha) {
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        float[] deck = puffs;
+        puffs = boxes;
+        alphaScale = alpha;
+        try {
+            for (int o = 0; o < boxes.length; o += F) cube(b, o, x, y, z, churn, heavePhase, swellPhase);
+        } finally {
+            puffs = deck;
+            alphaScale = 1.0F;
+        }
+        var mesh = b.build();
+        if (mesh != null) BufferUploader.drawWithShader(mesh);
+    }
+
+    private static void build(Minecraft mc, Vec3 cam, double time, double cx, double cz, int radius, float view, boolean fast, BreathDeck.Params p,
+            boolean deck, java.util.List<net.minecraft.core.BlockPos> hearts) {
+        readChips();
         double strength = strength(mc.level);
         double base = BreathTide.height(mc.level.getDayTime(), DomainSync.clientCloudMean, DomainSync.clientTideAmplitude);
         long seed = BreathDeck.mix(DomainSync.clientLayerX, DomainSync.clientLayerZ);
@@ -778,19 +919,14 @@ public final class BreathSky {
         // to speak of (deckCalm at or near 1) the sky is simply as stormy as its strength.
         double span = 1 - p.calm();
         float storm = (float) (span < 0.05 ? strength : Mth.clamp((strength - p.calm()) / span, 0.0, 1.0));
-        float[] top = new float[3], bottom = new float[3];
-        for (int c = 0; c < 3; c++) {
-            top[c] = CALM_TOP[c] + (TOP[c] - CALM_TOP[c]) * storm;
-            bottom[c] = CALM_BASE[c] + (BASE[c] - CALM_BASE[c]) * storm;
-        }
+        Look look = look(storm, strength, EndOverhaulConfig.deckTowerShare());
         // Only a close fog (a grove's haze, a storm's) pulls the deck in; the End's ordinary fog does not, so the deck
         // reads across the sky like vanilla's clouds and fades softly with distance instead.
         float fogEnd = RenderSystem.getShaderFogEnd();
-        float limit = fogEnd < EndOverhaulConfig.deckFogNear() ? Math.min(view, Math.max(48.0F, fogEnd * 1.5F)) : view;
-        float opacity = (float) (EndOverhaulConfig.deckOpacity() * (EndOverhaulConfig.deckCalmOpacity() + (1 - EndOverhaulConfig.deckCalmOpacity()) * storm));
-        float sheetOpacity = (float) EndOverhaulConfig.deckSheetOpacity();
+        // (Over the veil a close fog is a sky bank's, round the eye only: the deck far below keeps its glow.)
+        boolean overVeil = cam.y > io.github.rowena151.endoverhaul.config.SkyConfig.veilTop() && Starveil.over(cam.y) > 0;
+        float limit = !overVeil && fogEnd < EndOverhaulConfig.deckFogNear() ? Math.min(view, Math.max(48.0F, fogEnd * 1.5F)) : view;
         double flashChance = EndOverhaulConfig.deckFlashChance();
-        double tall = thickness(strength), towerShare = EndOverhaulConfig.deckTowerShare();
         boolean camAbove = cam.y > base + BreathDeck.SHEET_Y;
         // Each cell's layers in the order the camera needs: from above base, sheet, towers; from below the reverse.
         // (Each cell's sheet colour and layer order are worked out with it below: from above a sheet is its top, lit a
@@ -879,67 +1015,9 @@ public final class BreathSky {
                 cs = Math.min(1.0, strength + fed);
                 flash = (float) BreathDeck.flash(seed, job.index(), time, cs, flashChance);
             }
-            long cellSeed = job.seed();
-            boolean above = cam.y > cb + BreathDeck.SHEET_Y;
-            int lowRank = above ? 0 : 2, upRank = above ? 2 : 0;
-            float[] sheetCol = new float[3];
-            for (int q = 0; q < 3; q++) sheetCol[q] = bottom[q] + (top[q] - bottom[q]) * (above ? 0.8F : 0.3F);
-            topSheet = above ? sheetCol : null;
-            // Cells sort far to near by their centre; a cell's own quads keep its layer order.
-            float cellD = (float) Math.sqrt(wx * wx + wz * wz + (cb - cam.y) * (cb - cam.y) * 0.25);
-            long cellKey = (long) (Integer.MAX_VALUE - Float.floatToIntBits(cellD)) << 32;
-            int sheetNo = 0;
-            if (sheetOpacity > 0)
-                for (BreathDeck.Sheet sh : BreathDeck.sheets(job.shape(), grow, cs)) {
-                    sheetNo++;
-                    double px = wx + sh.x(), pz = wz + sh.z(), py = cb + sh.y() - cam.y;
-                    double d = Math.sqrt(px * px + pz * pz + py * py * 0.25);
-                    float fade = (float) Mth.clamp((limit - d) / (limit * 0.3), 0.0, 1.0);
-                    float a = (float) (job.weight() * sh.density()) * fade * sheetOpacity * opacity;
-                    if (a < 0.012F) continue;
-                    // the sheet: the middle layer
-                    n = sheetChips(n, BreathDeck.mix(cellSeed, 900 + sheetNo), px, py, pz, sh.half(), sheetCol, a, d, limit, fast,
-                            cellKey | (1L << 30), cellD);
-                }
-            int j = 0;
-            boolean fringeFar = job.near() > limit * 0.4 * (limit * 0.4);
-            for (BreathDeck.Puff puff : BreathDeck.puffs(job.shape(), grow, cs, towerShare)) {
-                j++;
-                if (fast && !puff.core()) continue;
-                // Far off the thin fringe puffs are lost in the body anyway: leave them out to spend the cap near by.
-                if (!puff.core() && fringeFar) continue;
-                double px = wx + puff.x(), pz = wz + puff.z(), py = cb + puff.y() - cam.y;
-                double d = Math.sqrt(px * px + pz * pz + py * py * 0.25);
-                float fade = (float) Mth.clamp((limit - d) / (limit * 0.3), 0.0, 1.0);
-                float a = (float) job.weight() * fade * (puff.core() ? opacity : opacity * 0.45F);
-                if (a < 0.012F) continue;
-                float[] pr = proto;
-                // How high in the deck it sits (0 underside .. 1 tower top): the colour runs from the dark base up.
-                // A storm's base is dark well up into the body; calm air's lightens quickly (pale, thin).
-                float h = (float) Math.pow(Mth.clamp((puff.y() + puff.r() * 0.5 + 2) / tall, 0.0, 1.0), 0.5 + 0.7 * storm);
-                // A tower standing out of the deck catches the light, seen from above: at least as lit as the deck's top.
-                if (puff.upper() && above) h = 0.75F + 0.25F * (float) Math.sqrt(Mth.clamp((puff.y() + puff.r() * 0.5 + 2) / tall, 0.0, 1.0));
-                float shade = 0.9F + 0.2F * puff.shade();
-                pr[0] = (float) px;
-                pr[1] = (float) py;
-                pr[2] = (float) pz;
-                pr[3] = (float) puff.r();
-                pr[4] = (bottom[0] + (top[0] - bottom[0]) * h) * shade;
-                pr[5] = (bottom[1] + (top[1] - bottom[1]) * h) * shade;
-                pr[6] = (bottom[2] + (top[2] - bottom[2]) * h) * shade;
-                pr[7] = a;
-                pr[8] = flash * (1.0F - h * 0.6F);
-                pr[11] = (float) puff.stretch();
-                pr[12] = puff.upper() ? UPPER : LOWER;
-                pr[14] = 0;
-                pr[13] = (float) (puff.shade() * Math.PI * 2 + j);
-                // Within the cell: its layer, then far to near by each chip's own distance (see chips).
-                long rank = puff.upper() ? upRank : lowRank;
-                // Seeded by the puff's own shade (fixed for the puff whatever else the cell adds), not its place in the list.
-                n = chips(n, BreathDeck.mix(cellSeed, Float.floatToIntBits(puff.shade())), d, limit, fast, cellKey | (rank << 30), cellD, true);
-            }
+            n = cellBoxes(n, wx, wz, cb - cam.y, job.weight(), job.shape(), grow, cs, flash, job.seed(), look, limit, limit, fast);
         }
-        if (deck) n = wall(mc, cam, time, cx, cz, radius, limit, base, top, bottom, opacity, strength, seed, fogEnd, p, n);
+        if (deck) n = wall(mc, cam, time, cx, cz, radius, limit, base, look.top(), look.bottom(), look.opacity(), strength, seed, fogEnd, p, n);
         Arrays.sort(order, 0, n);
         // Past the cap only the nearest are kept, and the farthest fifth of those fades out by rank, so the cut is a soft
         // falloff, never a hard ring in the sky. The far wall has its own share of the cap (at most half), so a crowded
