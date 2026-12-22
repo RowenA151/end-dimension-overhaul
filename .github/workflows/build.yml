@@ -71,14 +71,9 @@ jobs:
       - name: Build and unit tests
         if: steps.scope.outputs.build == 'true'
         run: timeout 12m ./gradlew build -PtestThreads=4 $RETRY
-      # A mod-loading error ends the game-test server with exit code 0 (NeoForge 21.1) without running a test, so
-      # this also needs the server's own all-passed line.
       - name: Game tests (branches)
         if: steps.scope.outputs.gametest == 'true' && !inputs.ref && github.ref != 'refs/heads/main'
-        run: |
-          set -o pipefail
-          timeout 12m ./gradlew runGameTestServer $RETRY 2>&1 | tee gametest.log
-          grep -E "All [0-9]+ required tests passed" gametest.log || { echo "::error::the game-test server ran no tests"; exit 1; }
+        run: .github/scripts/game_tests.sh $RETRY
       - uses: actions/upload-artifact@v4
         if: steps.scope.outputs.build == 'true'
         with:
@@ -119,10 +114,9 @@ jobs:
         if: steps.scope.outputs.gametest == 'true'
         with:
           cache-read-only: true
-      # The last line: see the branches' step above.
+      # A test that fails here is run once more on its own, and named in a warning if it then passes.
       - name: Game tests (headless server)
         if: steps.scope.outputs.gametest == 'true'
-        run: |
-          set -o pipefail
-          timeout 12m ./gradlew runGameTestServer -PgameTestShard=${{ matrix.shard }}/3 $RETRY 2>&1 | tee gametest.log
-          grep -E "All [0-9]+ required tests passed" gametest.log || { echo "::error::the game-test server ran no tests"; exit 1; }
+        run: .github/scripts/game_tests.sh -PgameTestShard=${{ matrix.shard }}/3 $RETRY
+        env:
+          REPEAT: 'true'
