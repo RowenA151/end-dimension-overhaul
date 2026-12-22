@@ -139,4 +139,21 @@ class TrialRunTest {
         assertTrue(DungeonHazards.push(-10, 2, 10, 2, 3, 5, 0, 0, 1.25) == null, "a player off the line was caught");
         assertTrue(DungeonHazards.push(-10, 2, 10, 2, 12, 2, 0, 0, 1.25) == null, "a player past the beam's end was caught");
     }
+
+    @Test
+    void squadsComeFromWhereTheThemePutsThem() {
+        double gate = 0.7;
+        for (ThemeTable.From from : ThemeTable.From.values())
+            for (int n = 1; n <= 9; n++)
+                for (int i = 0; i < n; i++)
+                    for (double u : new double[] {0, 0.5, 0.99}) {
+                        double[] s = from.spot(i, n, gate, u, u, 4, 9);
+                        assertTrue(s[1] >= 4 && s[1] <= 9, from + " lands " + s[1] + " out");
+                        double toGate = Math.cos(s[0] - gate);
+                        if (from == ThemeTable.From.GATE) assertTrue(toGate > 0.4, "a gate squad off the gate: " + toGate);
+                        if (from == ThemeTable.From.BACK) assertTrue(toGate < -0.4, "a back squad off the back: " + toGate);
+                    }
+        double left = Math.sin(ThemeTable.From.FLANKS.spot(0, 4, gate, 0.5, 0.5, 4, 9)[0] - gate), right = Math.sin(ThemeTable.From.FLANKS.spot(1, 4, gate, 0.5, 0.5, 4, 9)[0] - gate);
+        assertTrue(left * right < 0, "both halves of a flanking squad come from one side");
+    }
 }

@@ -204,6 +204,119 @@ public class CrawlerGameTests {
         });
     }
 
+    /** Up a chorus stem it goes on foot: it walks to the stem, climbs it steadily with a grip on it, and clings there to chew. */
+    @GameTest(template = "empty5", batch = "crawler_climb", timeoutTicks = 300)
+    public static void aCrawlerClimbsAStemAndClingsToItToChew(GameTestHelper h) {
+        TestChunks.force(h, 2);
+        floor(h);
+        for (int y = 1; y <= 4; y++) h.setBlock(new BlockPos(2, y, 2), Blocks.CHORUS_PLANT.defaultBlockState().setValue(net.minecraft.world.level.block.ChorusPlantBlock.DOWN, true));
+        ChorusCrawler c = crawler(h, new BlockPos(0, 1, 0));
+        c.dropGoals();
+        BlockPos spot = h.absolutePos(new BlockPos(1, 4, 2));
+        net.minecraft.world.phys.Vec3 to = net.minecraft.world.phys.Vec3.atBottomCenterOf(spot);
+        double[] last = {c.getY()};
+        h.onEachTick(() -> {
+            c.moveToward(h.getLevel(), to);
+            h.assertTrue(c.clinging() || c.onGround() || c.getY() < h.absolutePos(new BlockPos(0, 1, 0)).getY() + 0.6, "it left the ground without a grip on the stem, at " + c.position());
+            h.assertTrue(!c.clinging() || c.getY() >= last[0] - 0.01, "it slipped down the stem");
+            last[0] = c.getY();
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(c.hops() == 0, "it phased " + c.hops() + " times up a stem it can climb");
+            h.assertTrue(Math.abs(c.getY() - to.y) < 0.1 && c.blockPosition().equals(spot), "it has not climbed there yet: " + c.position());
+            h.assertTrue(c.stalkSide() == net.minecraft.core.Direction.EAST, "it does not face the stem: " + c.stalkSide());
+        });
+    }
+
+    /** A chorus stem four high at (2, 2) and a Crawler with no goals of its own that climbs to its top on the west side. */
+    private static ChorusCrawler climber(GameTestHelper h, java.util.function.BooleanSupplier climbing) {
+        TestChunks.force(h, 2);
+        floor(h);
+        for (int y = 1; y <= 4; y++) h.setBlock(new BlockPos(2, y, 2), Blocks.CHORUS_PLANT.defaultBlockState());
+        ChorusCrawler c = crawler(h, new BlockPos(1, 1, 2));
+        c.dropGoals();
+        net.minecraft.world.phys.Vec3 to = net.minecraft.world.phys.Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 4, 2)));
+        h.onEachTick(() -> {
+            if (climbing.getAsBoolean()) c.moveToward(h.getLevel(), to);
+        });
+        return c;
+    }
+
+    private static boolean atTop(GameTestHelper h, ChorusCrawler c) {
+        return c.clinging() && c.getY() > h.absolutePos(new BlockPos(1, 4, 2)).getY() - 0.1;
+    }
+
+    /** Resting on a stem with nothing to do (a full one without a hive, a nymph), it climbs down in the end. */
+    @GameTest(template = "empty5", batch = "crawler_rest", timeoutTicks = 800)
+    public static void aCrawlerWithNothingToDoClimbsDownAgain(GameTestHelper h) {
+        boolean[] up = {false};
+        ChorusCrawler c = climber(h, () -> !up[0]);
+        double[] last = {0};
+        h.onEachTick(() -> {
+            if (atTop(h, c)) up[0] = true;
+            h.assertTrue(!up[0] || last[0] - c.getY() < 0.3, "it dropped off instead of climbing down");
+            last[0] = c.getY();
+        });
+        h.succeedWhen(() -> h.assertTrue(up[0] && !c.clinging() && c.onGround(), "it still hangs there, at " + c.position()));
+    }
+
+    /** A lead pulls it off the stem. */
+    @GameTest(template = "empty5", batch = "crawler_lead", timeoutTicks = 200)
+    public static void aLeadPullsACrawlerOffItsStem(GameTestHelper h) {
+        boolean[] up = {false};
+        ChorusCrawler c = climber(h, () -> !up[0]);
+        var holder = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, new BlockPos(0, 1, 0));
+        h.onEachTick(() -> {
+            if (!up[0] && atTop(h, c)) {
+                up[0] = true;
+                c.setLeashedTo(holder, true);
+            }
+        });
+        h.succeedWhen(() -> h.assertTrue(up[0] && !c.clinging() && c.onGround(), "it still clings on the lead, at " + c.position()));
+    }
+
+    /** A spot further than the gap but in a Pinstone field: it can't phase there, so it climbs down and walks. */
+    @GameTest(template = "empty5", batch = "crawler_pinned_spot", timeoutTicks = 400)
+    public static void aClingingCrawlerClimbsDownForASpotItCannotPhaseTo(GameTestHelper h) {
+        boolean[] up = {false};
+        ChorusCrawler c = climber(h, () -> !up[0]);
+        var level = h.getLevel();
+        BlockPos spot = h.absolutePos(new BlockPos(4, 1, 4));
+        net.minecraft.world.phys.Vec3 to = net.minecraft.world.phys.Vec3.atBottomCenterOf(spot);
+        // Far enough off that its field holds the spot and not the stem's top.
+        BlockPos pin = spot.east(EndOverhaulConfig.pinstoneRadius() - 1);
+        var before = level.getBlockState(pin);
+        level.setBlock(pin, io.github.rowena151.endoverhaul.registry.ModPinstone.PINSTONE.get().defaultBlockState(), 3);
+        h.onEachTick(() -> {
+            if (!up[0] && atTop(h, c)) {
+                up[0] = true;
+                h.assertTrue(io.github.rowena151.endoverhaul.pinstone.Pinstone.pinned(level, to), "the spot is not in the field");
+                h.assertFalse(io.github.rowena151.endoverhaul.pinstone.Pinstone.pinned(c), "the stem's top is in the field");
+            }
+            if (up[0]) c.moveToward(level, to);
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(up[0] && c.onGround() && c.position().distanceTo(to) < 1.5, "it has not come down to the spot: " + c.position());
+            level.setBlock(pin, before, 3);
+        });
+    }
+
+    /** A spot a step away from where it clings: it climbs down and walks, since the gap is not wide enough to phase. */
+    @GameTest(template = "empty5", batch = "crawler_near_spot", timeoutTicks = 400)
+    public static void aClingingCrawlerDoesNotPhaseOverANarrowGap(GameTestHelper h) {
+        boolean[] up = {false};
+        ChorusCrawler c = climber(h, () -> !up[0]);
+        net.minecraft.world.phys.Vec3 to = net.minecraft.world.phys.Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 4, 3)));
+        h.onEachTick(() -> {
+            if (atTop(h, c)) up[0] = true;
+            if (up[0]) c.moveToward(h.getLevel(), to);
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(c.hops() == 0, "it phased " + c.hops() + " times to a spot a step away");
+            h.assertTrue(up[0] && c.clinging() && c.position().distanceTo(to) < 0.5, "it is not there yet: " + c.position());
+        });
+    }
+
     /**
      * T22c: stuck at a gap no wider than crawler.teleportGap on its own level (here a wall it cannot pass), the Crawler
      * makes no headway for well past crawler.stuckTicks and still does not phase.
