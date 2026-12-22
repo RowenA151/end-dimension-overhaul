@@ -34,6 +34,11 @@ public final class EndReiPlugin implements REIClientPlugin {
                     List.of(me.shedaniel.rei.api.common.util.EntryIngredients.of(result)),
                     me.shedaniel.rei.plugin.common.displays.DefaultSmithingDisplay.SmithingRecipeType.TRANSFORM, java.util.Optional.of(h.id())));
         }
+        // Bottling a clump is a custom recipe too.
+        for (var h : io.github.rowena151.endoverhaul.brewer.ClumpBottlingRecipe.viewerRecipes())
+            registry.add(new me.shedaniel.rei.plugin.common.displays.crafting.DefaultCustomShapelessDisplay(h.id(), null,
+                    h.value().getIngredients().stream().map(i -> me.shedaniel.rei.api.common.util.EntryIngredients.of(i.getItems()[0])).toList(),
+                    List.of(me.shedaniel.rei.api.common.util.EntryIngredients.of(h.value().getResultItem(null)))));
     }
 
     /** The End Furnace smelts and burns fuel as vanilla's furnace does. */

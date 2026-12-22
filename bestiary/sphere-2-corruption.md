@@ -258,6 +258,7 @@ _Creature (city-grown) · Passive · **Built** (moved from Sphere 1 on 2026-12-1
 **Field notes.** Transparent and liquid-filled; bubbles in the potion's colour while it works. It is the End's answer to the No-GUI rule: brewing is a creature, not a block with a screen. Breath in a living domain's air makes it brew twice as fast.
 
 **Behaviours**
+- Most feral ones (`brewer.wildBrewChance`, 0.75) already hold one clump of a spilled potion (potion tag `wild_brews`), in its colour. An empty hand takes it, if you can catch one.
 - Feral ones flee players; a lead or a Chorus Fruit calms one for good.
 - Leashable and relocatable. Breaking its cage frees a caged one; using the cage uses the Brewer through the bars.
 
@@ -266,11 +267,11 @@ _Creature (city-grown) · Passive · **Built** (moved from Sphere 1 on 2026-12-1
 | Single ingredient fed | Begins brewing, skipping the awkward-potion base entirely |
 | Empty-hand right-click when ready | A sticky potion clump, usable directly |
 | Sneak + empty-hand right-click | Empties it: a brew in progress is lost, ready clumps drop |
-| Its own Brewer Residue | Brews itself: a baby Brewer buds off (once a day); the baby grows up in a day |
+| Duskcap Sprouts or a Brown Mushroom (item tag `brewer_bud_food`) | It ferments and brews itself: a baby Brewer buds off (once a day); the baby grows up in a day |
 | Glass bottle on a clump (crafting) | Bottled potion with extended duration |
 | JADE hover | Current potion and progress; feral, young or budding |
 
-**Drops.** Brewer Residue, a minor crafting component and the Brewer's own budding food.
+**Drops.** The Potion Clump it was brewing; every clump it holds, if it was ready; an Awkward Clump (an Awkward Potion with a glass bottle), if it was empty. A young one leaves nothing.
 
 **Design notes**
 - Final model on its model branch; the stand-in is a glass bulb on legs.

@@ -44,7 +44,7 @@ ICONS = {
  'ct-clump':'item:endoverhaul:potion_clump:1=33ebff',
  'ct-crumbled':'item:endoverhaul:crumbled_purpur', 'ct-elytra':'m:item/dragonwing_elytra',
  'ct-fragment':'m:item/architectural_fragment', 'ct-glowstone':'v:item/glowstone_dust', 'ct-potion':'potion:33ebff',
- 'ct-redstone':'v:item/redstone', 'ct-residue':'m:item/brewer_residue', 'ct-rubble':'item:endoverhaul:fragment_rubble',
+ 'ct-redstone':'v:item/redstone', 'ct-sprouts':'item:endoverhaul:duskcap_sprouts', 'ct-rubble':'item:endoverhaul:fragment_rubble',
  'ct-shell':'v:item/shulker_shell', 'ct-sugar':'v:item/sugar', 'ct-xpbottle':'v:item/experience_bottle',
  'debris':'item:minecraft:ancient_debris', 'diamond':'v:item/diamond', 'draconic-compass':'m:item/draconic_compass_00',
  'dragon-egg':'item:minecraft:dragon_egg', 'dragon-head':'crop:v:entity/enderdragon/dragon:128,46,16,16',
