@@ -117,6 +117,10 @@ final class PlayPlaces {
 
     /** Whether there is something after the sights: it is begun. */
     static boolean next() {
+        if (PlayWhole.on()) {
+            PlayWhole.next(player());
+            return true;
+        }
         if (far != null) {
             road(player());
             return true;
