@@ -69,6 +69,8 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 - **Every number is a config value.**
 - **Every creature has its own sounds** (Rowen 2026-12-22): idle, step, hurt, death and each special move, with
   subtitles, never a vanilla creature's sound however re-pitched. Recipes live in `scripts/mob-sounds.py`.
+- **Music is lonely first** (Rowen 2026-12-22): every biome has its own pieces, loosely picked, some of them nearly empty.
+  A new biome needs a mood in `scripts/music/tracks.py`. Recorded CC0 instruments, never bare synths.
 - Ambient End life is computed from the world, appears when observed and is never saved. Only what players
   deliberately keep (leashed, tamed, the First) persists.
 - The First are neutral to players. All roles are still called "the First"; roles show in looks and builds.

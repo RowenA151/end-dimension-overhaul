@@ -1,0 +1,29 @@
+{
+  "parent": "endoverhaul:stones_that_waited",
+  "display": {
+    "icon": {
+      "id": "minecraft:trial_spawner"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.three_waves.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.three_waves.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "trial_cleared": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "trial_cleared"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 30
+  }
+}

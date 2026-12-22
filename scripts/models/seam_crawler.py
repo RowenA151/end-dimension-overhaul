@@ -45,7 +45,7 @@ f.legs(2.8, [(10, 1.4, 58), (12.5, 1, -60), (3, 0.7, -86)], [femur, shin, claw],
        [[(8.6, 1.8, 2, joint)], [(0, 3, 1.4, shin)], []])
 write_model(m)
 
-clips = crawler_clips(M, belly_up=9.0)
+clips = crawler_clips(M, belly_up=9.0, idle=(0.6, 1.0, 5.0, 18.0))
 SIDES = (('left', 1), ('right', -1))
 
 # Pounce wind-up (pounceWindup, 14 ticks): it sinks and draws back on its haunches, trembling, spines up, fangs wide.
