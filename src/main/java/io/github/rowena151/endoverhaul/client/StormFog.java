@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.client;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.SkyStormConfig;
 import io.github.rowena151.endoverhaul.domain.BreathStormFog;
 import io.github.rowena151.endoverhaul.domain.StormFogCurve;
 import net.minecraft.client.Minecraft;
@@ -85,6 +86,15 @@ public final class StormFog {
         if (haze > 0.001F) {
             bestFar = StormFogCurve.blend(1024.0F, EndOverhaulConfig.deckFogDistance(), haze);
             best = new Thick(haze, EndOverhaulConfig.deckFogDistance());
+        }
+        // So does a storm bank of the sky layer (SkyStorms), the thicker the deeper the eye is in it.
+        float bank = SkyStorms.haze(eye);
+        if (bank > 0.001F) {
+            float far = StormFogCurve.blend(1024.0F, SkyStormConfig.fogDistance(), bank);
+            if (far < bestFar) {
+                bestFar = far;
+                best = new Thick(bank, SkyStormConfig.fogDistance());
+            }
         }
         for (BreathStormFog.ClientStorm s : storms) {
             float k = s.strength(eye.x, eye.y, eye.z, now);

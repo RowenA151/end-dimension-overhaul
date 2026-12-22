@@ -162,6 +162,12 @@ public final class DeckMesh {
     static void upload(float[] puffs, int f, int count, float margin, float churn, FaceColour face) {
         filled = false;
         if (!available()) return;
+        if (buffer == null) buffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
+        filled = fill(buffer, puffs, f, count, margin, churn, face);
+    }
+
+    /** {@link #upload} into a buffer of the caller's own (a sky bank's, {@link SkyStorms}); false if it holds nothing to draw. */
+    static boolean fill(VertexBuffer buffer, float[] puffs, int f, int count, float margin, float churn, FaceColour face) {
         RenderSystem.assertOnRenderThread();
         if (bytes == null) bytes = new ByteBufferBuilder(STRIDE * 4 * 3 * Math.max(1024, count));
         int vertices = 0;
@@ -190,14 +196,13 @@ public final class DeckMesh {
         var result = bytes.build();
         if (result == null || vertices == 0) {
             if (result != null) result.close();
-            return;
+            return false;
         }
-        if (buffer == null) buffer = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
         buffer.bind();
         buffer.upload(new MeshData(result, new MeshData.DrawState(format, vertices, VertexFormat.Mode.QUADS.indexCount(vertices),
                 VertexFormat.Mode.QUADS, VertexFormat.IndexType.least(vertices))));
         VertexBuffer.unbind();
-        filled = true;
+        return true;
     }
 
     /** A box's colour on one face, lit as that face is (see {@link BreathSky}). */
@@ -236,7 +241,12 @@ public final class DeckMesh {
      * nothing uploaded to draw.
      */
     static boolean draw(float dx, float dy, float dz, float wx, float wy, float wz, float churn, float heavePhase, float swellPhase) {
-        if (!filled || buffer == null || shader == null) return false;
+        return filled && buffer != null && draw(buffer, dx, dy, dz, wx, wy, wz, churn, heavePhase, swellPhase);
+    }
+
+    /** {@link #draw} for a buffer made by {@link #fill}. */
+    static boolean draw(VertexBuffer buffer, float dx, float dy, float dz, float wx, float wy, float wz, float churn, float heavePhase, float swellPhase) {
+        if (shader == null) return false;
         shader.safeGetUniform("DeckOffset").set(dx, dy, dz);
         shader.safeGetUniform("WallOffset").set(wx, wy, wz);
         shader.safeGetUniform("Churn").set(churn, heavePhase, swellPhase);
