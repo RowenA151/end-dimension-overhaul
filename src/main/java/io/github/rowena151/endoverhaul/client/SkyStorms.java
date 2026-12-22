@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.client;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
@@ -43,6 +44,8 @@ public final class SkyStorms {
         boolean fast, above, any;
         float limit;
         long seen;
+        /** When it was first made: a bank gathers in over {@link #GATHER} from then, so none pops into view. */
+        final long born = System.nanoTime();
         int count;
 
         void close() {
@@ -52,13 +55,14 @@ public final class SkyStorms {
     }
 
     private static final Map<Long, Baked> BAKED = new HashMap<>();
-    /** Banks made again in one frame, at most (a new bank is always made: it would be missing). */
-    private static final int BAKES = 1;
+    /** Banks made or made again in one frame, at most, the nearest first: coming up through the veil never makes them all at once. */
+    private static final int BAKES = 2;
+    /** Nanoseconds a newly made bank takes to show in full. */
+    private static final float GATHER = 1.5E9F;
     /** A bank is made again once the eye has moved this share of its distance (never under {@link #MOVE} blocks). */
     private static final double TURN = 0.2, MOVE = 8;
-    /** Frames a bank out of sight keeps its boxes. */
-    private static final int KEEP = 600;
-    private static long frame;
+    /** Nanoseconds a bank out of sight keeps its boxes. */
+    private static final long KEEP = 10_000_000_000L;
     /** A move (blocks) no eye makes: every face of a bank's boxes goes in, since they may be looked at from any side before they are made again. */
     private static final float EVERY_FACE = 1.0E6F;
 
@@ -102,20 +106,27 @@ public final class SkyStorms {
             if (!BAKED.isEmpty()) clear();
             return;
         }
-        frame++;
+        long now = System.nanoTime();
         double time = time(mc, e.getPartialTick().getGameTimeDeltaPartialTick(false));
         SkyBanks.Params p = SkyStormConfig.params();
         float limit = (float) Math.min(SkyStormConfig.drawDistance(), Math.max(128, mc.gameRenderer.getDepthFar() * 0.9));
         List<SkyBanks.Bank> banks = SkyBanks.near(cam.x, cam.z, limit, time, p);
         Comparator<SkyBanks.Bank> byDistance = Comparator.comparingDouble(b -> cam.distanceToSqr(b.x(), b.y(), b.z()));
         banks.sort(byDistance);
-        if (banks.size() > SkyStormConfig.drawMax()) banks = banks.subList(0, SkyStormConfig.drawMax());
+        // Past the most that are drawn, sight ends at the first bank left out, so the cut is a soft fade, never a pop.
+        int most = SkyStormConfig.drawMax();
+        float sight = limit;
+        if (banks.size() > most) {
+            SkyBanks.Bank out = banks.get(most);
+            sight = Math.min(limit, (float) Math.sqrt(cam.distanceToSqr(out.x(), out.y(), out.z())));
+            banks = banks.subList(0, most);
+        }
         // Out of sight: not drawn (they keep their boxes a while).
         double reach = SkyBanks.reach(p);
         long start = System.nanoTime();
         banks.removeIf(b -> !e.getFrustum().isVisible(new net.minecraft.world.phys.AABB(b.x() - reach, b.y() - 50, b.z() - reach, b.x() + reach, b.y() + 150, b.z() + reach)));
         BAKED.values().removeIf(b -> {
-            if (frame - b.seen <= KEEP) return false;
+            if (now - b.seen <= KEEP) return false;
             b.close();
             return true;
         });
@@ -123,14 +134,15 @@ public final class SkyStorms {
         boolean direct = DeckMesh.shaderPackInUse() && !PackPass.replaying(); // as BreathSky: a pack's own target can't take the layer
         boolean mesh = EndOverhaulConfig.deckCachedMesh() && DeckMesh.available(), fast = BreathSky.clouds(mc) == CloudStatus.FAST;
         int left = BAKES;
-        for (SkyBanks.Bank b : banks) if (bake(b, cam, limit, fast, mesh, left > 0)) left--;
+        for (SkyBanks.Bank b : banks) if (bake(b, cam, limit, fast, mesh, left > 0, now)) left--;
 
-        float opacity = (float) SkyStormConfig.opacity() * show;
+        float opacity = (float) SkyStormConfig.opacity() * show, inside = haze(cam);
         float heave = (float) ((time * 0.04) % (Math.PI * 2)), swell = (float) ((time * 0.052) % (Math.PI * 2));
         int target = 0;
         if (direct) {
             RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
+            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
+                    GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
             RenderSystem.enableDepthTest();
             RenderSystem.depthMask(false);
             RenderSystem.disableCull();
@@ -144,7 +156,10 @@ public final class SkyStorms {
             if (m == null || !m.any) continue;
             float x = (float) (b.x() - cam.x), y = (float) (b.y() - cam.y), z = (float) (b.z() - cam.z);
             // It melts into the air at the end of sight, as it does at the ends of its life.
-            float a = (float) b.weight() * smooth((limit - Mth.sqrt(x * x + z * z)) / (limit * 0.35F));
+            float d = Mth.sqrt(x * x + y * y + z * z);
+            float a = (float) b.weight() * smooth((sight - d) / (sight * 0.35F)) * smooth((now - m.born) / GATHER);
+            // From inside a bank its fog hides the others.
+            a *= 1 - inside * smooth((d - (float) reach) / (float) reach);
             if (a < 0.01F) continue;
             float churn = churn(b), glow = 1 + 0.7F * (float) BreathDeck.flash(b.shape(), 0, time, b.strength(), EndOverhaulConfig.deckFlashChance());
             RenderSystem.setShaderColor(glow, glow, glow, direct ? 1 : a);
@@ -155,6 +170,7 @@ public final class SkyStorms {
         if (direct) {
             RenderSystem.enableCull();
             RenderSystem.depthMask(true);
+            RenderSystem.defaultBlendFunc();
             RenderSystem.disableBlend();
         } else BreathSky.layLayer(mc, target, opacity);
         if (EndOverhaulConfig.deckTimingLog()) timing(banks.size(), System.nanoTime() - start);
@@ -179,20 +195,21 @@ public final class SkyStorms {
         return (float) (EndOverhaulConfig.deckChurn() * (0.15 + 0.85 * b.strength()));
     }
 
-    /** Makes the bank's boxes if they are missing, or (with {@code may}) if the eye has gone too far round them. True if it did. */
-    private static boolean bake(SkyBanks.Bank b, Vec3 cam, float limit, boolean fast, boolean mesh, boolean may) {
+    /** With {@code may}, makes the bank's boxes if they are missing or the eye has gone too far round them. True if it did. */
+    private static boolean bake(SkyBanks.Bank b, Vec3 cam, float limit, boolean fast, boolean mesh, boolean may, long now) {
         Baked m = BAKED.get(b.shape());
         double x = b.x() - cam.x, y = b.y() - cam.y, z = b.z() - cam.z;
         boolean above = y < -BreathDeck.SHEET_Y;
         if (m != null) {
-            m.seen = frame;
+            m.seen = now;
             boolean usable = (m.buffer != null) == mesh || !m.any;
             double moved = Mth.lengthSquared(x - m.x, y - m.y, z - m.z), far = move(m.x, m.y, m.z);
             if (usable && m.fast == fast && m.above == above && m.limit == limit && moved < far * far) return false;
             if (usable && !may) return false;
         } else {
+            if (!may) return false;
             m = new Baked();
-            m.seen = frame;
+            m.seen = now;
             BAKED.put(b.shape(), m);
         }
         long start = System.nanoTime();

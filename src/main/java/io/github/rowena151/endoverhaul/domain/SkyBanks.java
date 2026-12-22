@@ -25,16 +25,17 @@ public final class SkyBanks {
      * @param lobesMin fewest storm cells in a bank
      * @param lobesMax most storm cells in a bank
      * @param strength 0..1: how stormy the banks are, on average (dark and towering, or thin and pale)
+     * @param tall     a bank stands this many times as tall as the same cells do in a domain's flat deck: a thunderhead, not a sheet
      */
     public record Params(double cell, double chance, int winds, double speed, double bottom, double top, double climb, double life, int lobesMin, int lobesMax,
-            double strength) {
-        public static final Params DEFAULT = new Params(350, 0.75, 3, 0.07, 308, 412, 24000, 36000, 4, 14, 0.85);
+            double strength, double tall) {
+        public static final Params DEFAULT = new Params(350, 0.75, 3, 0.07, 308, 412, 24000, 36000, 4, 14, 0.85, 1.7);
     }
 
     /** One bank now: its middle, how much of it is there (0..1), how stormy it is, its wind's bearing, its cells and its shape's seed (its id). */
     public record Bank(double x, double y, double z, double weight, double strength, double bearing, int lobes, long shape) {}
 
-    /** One storm cell of a bank: its centre from the bank's middle ({@code y} before {@link #TALL}), how full grown it is and its shape's seed. */
+    /** One storm cell of a bank: its centre from the bank's middle ({@code y} before {@link Params#tall}), how full grown it is and its shape's seed. */
     public record Lobe(double x, double y, double z, double grow, long shape) {}
 
     /** How far (blocks, across) a bank of the largest size may reach from its middle. */
@@ -44,8 +45,6 @@ public final class SkyBanks {
 
     /** A bank's half-width is this many blocks times the root of its cells; it is {@link #LONG} times that long and {@link #WIDE} times that wide. */
     private static final double SPREAD = 20, LONG = 1.5, WIDE = 0.85;
-    /** A bank stands this many times as tall as the same cells do in a domain's flat deck: a thunderhead on its own, not a sheet. */
-    public static final double TALL = 1.7;
     private static final long SALT = 0x5B1D5A17L;
 
     /** Every bank whose middle is within {@code reach} blocks (across) of (x, z) at world time {@code time}. */
@@ -114,21 +113,20 @@ public final class SkyBanks {
 
     /** How thick the banks' breath is at a point (0 clear air .. 1 deep in a full bank). */
     public static double density(double x, double y, double z, double time, Params p) {
-        if (y < p.bottom() - 40 || y > p.top() + 110) return 0;
+        if (y < p.bottom() - 40 * p.tall() || y > p.top() + 60 * p.tall()) return 0;
         double most = 0;
-        for (Bank b : near(x, z, reach(p), time, p)) most = Math.max(most, density(b, x, y, z));
+        for (Bank b : near(x, z, reach(p), time, p)) most = Math.max(most, density(b, x, y, z, p.tall()));
         return most;
     }
 
     /** {@link #density} of one bank. */
-    public static double density(Bank b, double x, double y, double z) {
+    public static double density(Bank b, double x, double y, double z, double tall) {
         double dy = y - b.y();
-        if (Math.abs(dy) > 110) return 0;
         double most = 0;
         for (Lobe l : lobes(b)) {
             // The body of a storm cell: its base and heaps, wider than tall, over its foot.
             double size = (0.5 + 0.5 * l.grow()) * (0.65 + 0.35 * b.strength());
-            double ax = (x - b.x() - l.x()) / (36 * size), az = (z - b.z() - l.z()) / (36 * size), ay = (dy / TALL - l.y() - 6 * size) / (16 * size);
+            double ax = (x - b.x() - l.x()) / (36 * size), az = (z - b.z() - l.z()) / (36 * size), ay = (dy / tall - l.y() - 6 * size) / (16 * size);
             most = Math.max(most, smooth((1 - Math.sqrt(ax * ax + ay * ay + az * az)) / 0.5));
         }
         return most * b.weight();

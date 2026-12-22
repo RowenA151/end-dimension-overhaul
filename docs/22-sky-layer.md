@@ -109,15 +109,15 @@ islands overhead neither thin the ground's spawns nor get any; chunk-gen creatur
 
 ## The drifting storm (`domain/SkyBanks`, `client/SkyStorms`)
 Rowen, 2026-12-22: the dragon domain's clouds in the sky biomes too, at random, moving through all of the layers.
-- Banks of the domain deck's own storm cloud, 4-14 storm cells heaped into a thunderhead 1.7 times as tall as the deck's.
+- Banks of the domain deck's own storm cloud, 4-14 storm cells heaped into a thunderhead `bankTallness` 1.7 times as tall as the deck's.
   `winds` 3 cross the sky at about `windSpeed` 0.07 b/t, each with at most one bank per `bankCell` 350 square at `bankChance` 0.75.
 - Each bank also climbs and sinks through the whole layer (foot at y 308-412, `bankClimbTicks` 24000 up and back), so banks
   hang at every height; it gathers and thins away over `bankLifeTicks` 36000 and is rolled again elsewhere.
 - A pure function of game time, the same for every player, nothing sent. The server can ask `SkyBanks.density(x, y, z, time, params)`.
 - They touch nothing (no effect, no damage); inside one the storm's violet fog closes to `bankFogDistance` 40. Seen only from
   over the Starveil. Clouds: Off hides them, Fast thins them.
-- Cost: a bank's boxes go to the graphics card once and are only moved; one bank a frame at most is made again as the eye goes
-  round it (`deckTimingLog` logs it). Config: `skyLayer.storms`. Tour: `scripts/tour.sh skyx-storms`.
+- Cost: a bank's boxes go to the graphics card once and are only moved; two banks a frame at most are made, or made again as the
+  eye goes round them (`deckTimingLog` logs it). Under a shader pack they are built every frame, as the deck is. Config: `skyLayer.storms`. Tour: `scripts/tour.sh skyx-storms`.
 
 ## Shadows (Rowen's question)
 The End has no skylight (`has_skylight` false), so nothing in the sky casts a shadow on the land below; light there is

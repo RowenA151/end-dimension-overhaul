@@ -13,7 +13,7 @@ public final class SkyStormConfig {
 
     private static ModConfigSpec.BooleanValue ON;
     private static ModConfigSpec.IntValue CELL, WINDS, BOTTOM, TOP, CLIMB, LIFE, LOBES_MIN, LOBES_MAX, FOG, VIEW, MOST;
-    private static ModConfigSpec.DoubleValue CHANCE, SPEED, STRENGTH, OPACITY, TOWERS, GREEN;
+    private static ModConfigSpec.DoubleValue CHANCE, SPEED, STRENGTH, OPACITY, TOWERS, GREEN, TALL;
 
     static void define(ModConfigSpec.Builder b) {
         SkyBanks.Params p = SkyBanks.Params.DEFAULT;
@@ -31,10 +31,11 @@ public final class SkyStormConfig {
         LOBES_MIN = b.comment("Fewest storm cells in a bank (each about 70 blocks across).").defineInRange("bankCellsMin", p.lobesMin(), 1, 24);
         LOBES_MAX = b.comment("Most storm cells in a bank.").defineInRange("bankCellsMax", p.lobesMax(), 1, 24);
         STRENGTH = b.comment("How stormy the banks are on average (0 thin and pale, 1 dark and towering).").defineInRange("bankStrength", p.strength(), 0.0, 1.0);
+        TALL = b.comment("How many times as tall a bank stands as the same cells in a domain's flat deck.").defineInRange("bankTallness", p.tall(), 0.25, 6.0);
         OPACITY = b.comment("Client: how solid the banks are over what is behind them.").defineInRange("bankOpacity", 0.86, 0.0, 1.0);
         TOWERS = b.comment("Client: share of a full storm's cells in a bank that raise a tower (the domain's deck: deckTowerShare).").defineInRange("bankTowerShare", 0.6, 0.0, 1.0);
         GREEN = b.comment("Client: how green a bank's green boxes are, as a share of the domain deck's (deckGreenTint; in between, violet and green mix to grey).").defineInRange("bankGreen", 1.0, 0.0, 2.0);
-        FOG = b.comment("Client: how far you see from deep inside a bank, blocks (0: no fog in them).").defineInRange("bankFogDistance", 40, 0, 1024);
+        FOG = b.comment("Client: how far you see from deep inside a bank, blocks (0: no fog in them; kill.breathStormFog off turns it off too).").defineInRange("bankFogDistance", 40, 0, 1024);
         VIEW = b.comment("Client: the banks are drawn this far out, or to the far plane if that is nearer, blocks.").defineInRange("bankDrawDistance", 1024, 64, 4096);
         MOST = b.comment("Client: at most this many banks are drawn, the nearest.").defineInRange("bankDrawMax", 24, 0, 256);
         b.pop();
@@ -65,7 +66,7 @@ public final class SkyStormConfig {
         SkyBanks.Params d = SkyBanks.Params.DEFAULT;
         p = new SkyBanks.Params(get(CELL, (int) d.cell()), get(CHANCE, d.chance()), get(WINDS, d.winds()), get(SPEED, d.speed()), get(BOTTOM, (int) d.bottom()),
                 get(TOP, (int) d.top()), get(CLIMB, (int) d.climb()), get(LIFE, (int) d.life()), get(LOBES_MIN, d.lobesMin()), get(LOBES_MAX, d.lobesMax()),
-                get(STRENGTH, d.strength()));
+                get(STRENGTH, d.strength()), get(TALL, d.tall()));
         if (EndOverhaulConfig.STARTUP_SPEC.isLoaded()) cache = p;
         return p;
     }

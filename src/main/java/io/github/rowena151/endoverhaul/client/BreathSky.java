@@ -885,7 +885,7 @@ public final class BreathSky {
             System.arraycopy(scratch, (int) (order[k] & INDEX) * F, out, o, F);
             out[o] -= (float) x;
             // Heaped taller than the deck, its boxes with it (they stay a little flatter than cubes).
-            out[o + 1] = (out[o + 1] - (float) y) * (float) SkyBanks.TALL;
+            out[o + 1] = (out[o + 1] - (float) y) * (float) io.github.rowena151.endoverhaul.config.SkyStormConfig.params().tall();
             out[o + 10] *= 1.4F;
             out[o + 2] -= (float) z;
         }
@@ -923,7 +923,9 @@ public final class BreathSky {
         // Only a close fog (a grove's haze, a storm's) pulls the deck in; the End's ordinary fog does not, so the deck
         // reads across the sky like vanilla's clouds and fades softly with distance instead.
         float fogEnd = RenderSystem.getShaderFogEnd();
-        float limit = fogEnd < EndOverhaulConfig.deckFogNear() ? Math.min(view, Math.max(48.0F, fogEnd * 1.5F)) : view;
+        // (Over the veil a close fog is a sky bank's, round the eye only: the deck far below keeps its glow.)
+        boolean overVeil = cam.y > io.github.rowena151.endoverhaul.config.SkyConfig.veilTop() && Starveil.over(cam.y) > 0;
+        float limit = !overVeil && fogEnd < EndOverhaulConfig.deckFogNear() ? Math.min(view, Math.max(48.0F, fogEnd * 1.5F)) : view;
         double flashChance = EndOverhaulConfig.deckFlashChance();
         boolean camAbove = cam.y > base + BreathDeck.SHEET_Y;
         // Each cell's layers in the order the camera needs: from above base, sheet, towers; from below the reverse.

@@ -59,16 +59,16 @@ class SkyBanksTest {
     void breathIsThickInABankAndClearOutsideIt() {
         SkyBanks.Bank full = SkyBanks.near(0, 0, 3000, 50_000, P).stream().max(java.util.Comparator.comparingDouble(SkyBanks.Bank::weight)).orElseThrow();
         SkyBanks.Lobe l = SkyBanks.lobes(full).get(0);
-        double x = full.x() + l.x(), y = full.y() + (l.y() + 5) * SkyBanks.TALL, z = full.z() + l.z();
+        double x = full.x() + l.x(), y = full.y() + (l.y() + 5) * P.tall(), z = full.z() + l.z();
         assertTrue(SkyBanks.density(x, y, z, 50_000, P) > 0.8);
-        assertEquals(0, SkyBanks.density(full, x, y + 125, z));
+        assertEquals(0, SkyBanks.density(full, x, y + 125, z, P.tall()));
         assertEquals(0, SkyBanks.density(x, 100, z, 50_000, P));
-        assertEquals(0, SkyBanks.density(full, full.x() + SkyBanks.reach(P), full.y(), full.z()));
+        assertEquals(0, SkyBanks.density(full, full.x() + SkyBanks.reach(P), full.y(), full.z(), P.tall()));
     }
 
     @Test
     void noChanceNoBanks() {
-        SkyBanks.Params none = new SkyBanks.Params(420, 0, 3, 0.07, 308, 412, 24000, 36000, 2, 7, 0.7);
+        SkyBanks.Params none = new SkyBanks.Params(420, 0, 3, 0.07, 308, 412, 24000, 36000, 2, 7, 0.7, 1.7);
         assertEquals(List.of(), SkyBanks.near(0, 0, 2000, 0, none));
     }
 }
