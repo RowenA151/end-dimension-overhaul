@@ -194,6 +194,8 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         @Override
         public boolean canUse() {
             if (random.nextInt(60) != 0) return false;
+            int less = EndOverhaulConfig.mothCaveSettle();
+            if (less > 1 && random.nextInt(less) != 0 && io.github.rowena151.endoverhaul.under.MothFlights.hollowAt(level(), blockPosition()) != null) return false;
             perch = perchNear(level(), blockPosition());
             return perch != null;
         }
@@ -260,11 +262,41 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         @Override
         public void start() {
             ticks = 100;
+            Vec3 in = underRoof();
+            if (in != null) {
+                target = in;
+                return;
+            }
             double x = getX() + (random.nextDouble() * 2 - 1) * 6, z = getZ() + (random.nextDouble() * 2 - 1) * 6;
             int ground = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level(), Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
             // Over the void it keeps near its own height.
             double y = ground <= level().getMinBuildHeight() + 1 ? getY() + random.nextDouble() * 2 - 1 : ground + 1 + random.nextDouble() * 4;
             target = new Vec3(x, y, z);
+        }
+
+        /**
+         * Under a roof (a Lantern Hollow, a cave), a spot in open air over the floor it can fly straight to (inside a
+         * hollow its own spot when there is none); null in the open or with no floor near. By the surface's height alone it would press up against the ceiling.
+         */
+        @Nullable
+        private Vec3 underRoof() {
+            var site = io.github.rowena151.endoverhaul.under.MothFlights.hollowAt(level(), blockPosition());
+            boolean hollow = site != null && getBlockY() <= site.top() + 2; // in the dome, not up its flue
+            if (!hollow && io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level(), Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ()) <= getBlockY() + 1) return null;
+            BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+            for (int i = 0; i < 8; i++) {
+                double reach = 8 * (7 - i) / 7.0; // nearer each try, its own column last
+                double x = getX() + (random.nextDouble() * 2 - 1) * reach, z = getZ() + (random.nextDouble() * 2 - 1) * reach;
+                int y = getBlockY(), low = y - EndOverhaulConfig.mothFloorSearch();
+                if (!level().getBlockState(m.set(Mth.floor(x), y, Mth.floor(z))).isAir()) continue;
+                while (y > low && level().getBlockState(m.set(Mth.floor(x), y - 1, Mth.floor(z))).isAir()) y--;
+                if (y <= low) continue; // no floor near: out over a drop
+                Vec3 to = new Vec3(x, y + 1 + random.nextDouble() * EndOverhaulConfig.mothCaveHeight(), z);
+                var hit = level().clip(new net.minecraft.world.level.ClipContext(position().add(0, 0.2, 0), to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                        net.minecraft.world.level.ClipContext.Fluid.NONE, ChorusMoth.this));
+                if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return to;
+            }
+            return hollow ? position() : null;
         }
 
         @Override

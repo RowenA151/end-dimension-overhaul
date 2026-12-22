@@ -26,7 +26,11 @@ import net.minecraft.world.phys.Vec3;
 public final class MothFlights {
     private MothFlights() {}
 
-    private static final String HOME = "endoverhaul:roost", DUST = "endoverhaul:roost_dust", PLUME = "endoverhaul:plume";
+    private static final String HOME = "endoverhaul:roost", DUST = "endoverhaul:roost_dust", PLUME = "endoverhaul:plume",
+            LEAVING = "endoverhaul:leaving", STAY = "endoverhaul:stay_out";
+
+    /** Blocks a moth keeps from the flue's axis, away from the ledge at its height. */
+    private static final double FLUE_OFF_LEDGE = 0.6;
 
     public static void setHome(ChorusMoth m, BlockPos roost) {
         m.getPersistentData().put(HOME, NbtUtils.writeBlockPos(roost));
@@ -51,6 +55,28 @@ public final class MothFlights {
 
     static void startPlume(ServerLevel level, ChorusMoth m, BlockPos roost) {
         m.getPersistentData().putBoolean(PLUME, true);
+        m.getPersistentData().putBoolean(LEAVING, true);
+    }
+
+    /** Whether it is on its way out of its hollow for the night. */
+    static boolean leaving(ChorusMoth m) {
+        return m.getPersistentData().getBoolean(LEAVING);
+    }
+
+    /** It does not go home before game time {@code until}. */
+    static void stayOut(ChorusMoth m, long until) {
+        m.getPersistentData().putLong(STAY, until);
+    }
+
+    /** Blocks from its roost a moth still finds the way home. */
+    static int homeRange() {
+        return UnderConfig.roostSearch() * 4;
+    }
+
+    /** {@link #hollowAt(BlockPos)} in the End, else null. */
+    @Nullable
+    public static CaveSites.Site hollowAt(Level level, BlockPos pos) {
+        return level.dimension() == Level.END ? hollowAt(pos) : null;
     }
 
     /** The Lantern Hollow whose chamber or flue holds {@code pos}, or null. */
@@ -79,14 +105,16 @@ public final class MothFlights {
         return new Vec3(top[0], y + 4, top[1]);
     }
 
-    /** The waypoints from inside a hollow out of its mouth: the flue's foot, a point halfway up, the mouth. */
+    /** The waypoints from inside a hollow out of its mouth: the flue's foot, a point every 2 blocks up it, clear of its ledges, the mouth. */
     static ArrayDeque<Vec3> outward(Level level, CaveSites.Site s) {
         ArrayDeque<Vec3> path = new ArrayDeque<>();
         Vec3 mouth = mouth(level, s);
-        int foot = s.top() - 2, mid = (foot + (int) mouth.y) / 2;
-        double[] a = CaveSites.axis(s, foot), b = CaveSites.axis(s, mid);
-        path.add(new Vec3(a[0], foot, a[1]));
-        path.add(new Vec3(b[0], mid, b[1]));
+        for (int y = s.top() - 2; y < mouth.y - 1; y += 2) {
+            double[] a = CaveSites.axis(s, y);
+            // a ledge every few blocks, on the side its angle gives: pass on the other
+            double t = CaveSites.ledgeAngle(s, y + 1), off = s.kind().ledgeStep() > 0 ? FLUE_OFF_LEDGE : 0;
+            path.add(new Vec3(a[0] - Math.cos(t) * off, y, a[1] - Math.sin(t) * off));
+        }
         path.add(mouth);
         return path;
     }
@@ -96,7 +124,12 @@ public final class MothFlights {
         private final ChorusMoth moth;
         private final ArrayDeque<Vec3> path = new ArrayDeque<>();
         private BlockPos roost;
-        private int ticks, cooldown;
+        /** The hollow whose flue its path runs through, or null. */
+        @Nullable
+        private CaveSites.Site flue;
+        private int ticks, cooldown, stalled;
+        /** How near it has come to the next point, squared. */
+        private double nearest;
 
         public FlightGoal(ChorusMoth moth) {
             this.moth = moth;
@@ -108,25 +141,38 @@ public final class MothFlights {
             if (!(moth.level() instanceof ServerLevel level) || moth.resting()) return false;
             path.clear();
             roost = null;
+            flue = null;
             if (moth.getPersistentData().getBoolean(PLUME)) {
                 moth.getPersistentData().remove(PLUME);
-                CaveSites.Site s = hollowAt(moth.blockPosition());
-                if (s == null) return false;
+                CaveSites.Site s = hollowAt(level, moth.blockPosition());
+                if (s == null) {
+                    moth.getPersistentData().remove(LEAVING);
+                    return false;
+                }
                 path.addAll(outward(level, s));
+                flue = s;
                 return true;
             }
-            if (cooldown-- > 0 || WeatherMath.night(level.getDayTime())) return false;
+            if (cooldown-- > 0 || WeatherMath.night(level.getDayTime()) || moth.getPersistentData().getLong(STAY) > level.getGameTime()) return false;
             cooldown = 100 + moth.getRandom().nextInt(100);
             BlockPos home = home(moth);
+            CaveSites.Site in = hollowAt(level, moth.blockPosition());
+            if (in != null && moth.getY() > in.top() + 2 && moth.getY() < mouth(level, in).y - 5) { // left in the flue: back down it
+                for (Vec3 p : outward(level, in)) if (p.y < moth.getY()) path.addFirst(p);
+                path.add(new Vec3(path.peekLast() == null ? moth.getX() : path.peekLast().x, in.top() - 6, path.peekLast() == null ? moth.getZ() : path.peekLast().z));
+                flue = in;
+                return true;
+            }
             int search = UnderConfig.roostSearch();
             // a roost-less moth looks only inside a hollow (the search is a cube of blocks, too dear for every wild moth)
-            boolean known = home != null && home.closerThan(moth.blockPosition(), search * 2.0) && roomAt(level, home);
-            if (!known) home = home != null || hollowAt(moth.blockPosition()) != null ? find(level, moth.blockPosition(), search) : null;
+            boolean known = home != null && home.closerThan(moth.blockPosition(), homeRange()) && roomAt(level, home);
+            if (!known) home = home != null || hollowAt(level, moth.blockPosition()) != null ? find(level, moth.blockPosition(), search) : null;
             if (home == null) return false;
             roost = home;
-            CaveSites.Site s = hollowAt(home);
-            if (s != null && hollowAt(moth.blockPosition()) == null) {
+            CaveSites.Site s = hollowAt(level, home);
+            if (s != null && hollowAt(level, moth.blockPosition()) == null) {
                 var out = outward(level, s);
+                flue = s;
                 while (!out.isEmpty()) path.add(out.pollLast());
             }
             path.add(Vec3.atBottomCenterOf(home).add(0, -0.7, 0));
@@ -146,6 +192,8 @@ public final class MothFlights {
         @Override
         public void start() {
             ticks = 1200;
+            stalled = 0;
+            nearest = Double.MAX_VALUE;
         }
 
         @Override
@@ -156,6 +204,8 @@ public final class MothFlights {
         @Override
         public void stop() {
             path.clear();
+            moth.noPhysics = false;
+            moth.getPersistentData().remove(LEAVING);
         }
 
         @Override
@@ -163,9 +213,29 @@ public final class MothFlights {
             ticks--;
             Vec3 t = path.peekFirst();
             if (t == null) return;
-            moth.getMoveControl().setWantedPosition(t.x, t.y, t.z, 1.2);
-            if (moth.position().distanceToSqr(t) > 1.6) return;
+            double left = moth.position().distanceToSqr(t);
+            if (left < nearest - 0.1) {
+                nearest = left;
+                stalled = 0;
+            } else if (++stalled > UnderConfig.mothStallTicks()) {
+                ticks = 0; // caught on a stem or a twig: flutter off and try again from elsewhere
+                return;
+            }
+            // In the narrow flue it steers straight at the next point: the move control circles as it climbs, and moths
+            // jammed under the first ledge (2026-12-22).
+            // The ledges leave gaps hardly wider than a moth, so it slips past their corners there.
+            moth.noPhysics = flue != null && moth.getY() >= flue.top() - 3;
+            if (moth.noPhysics) {
+                Vec3 d = t.subtract(moth.position());
+                double far = d.length();
+                if (far > 1.0E-3) moth.setDeltaMovement(d.scale(Math.min(far, UnderConfig.mothFlueSpeed()) / far));
+                if (d.horizontalDistanceSqr() > 0.01) moth.setYRot((float) Math.toDegrees(Math.atan2(-d.x, d.z)));
+            } else moth.getMoveControl().setWantedPosition(t.x, t.y, t.z, 1.2);
+            // at the roost from any side: one coming from above would press on the lantern's top, never reaching the way in under it
+            boolean atRoost = path.size() == 1 && roost != null && moth.distanceToSqr(Vec3.atCenterOf(roost)) < 3;
+            if (!atRoost && moth.position().distanceToSqr(t) > 1.6) return;
             path.pollFirst();
+            nearest = Double.MAX_VALUE;
             if (path.isEmpty() && roost != null && moth.level() instanceof ServerLevel level) {
                 if (MothRoostBlock.enter(level, roost, moth)) return;
                 roost = null;
