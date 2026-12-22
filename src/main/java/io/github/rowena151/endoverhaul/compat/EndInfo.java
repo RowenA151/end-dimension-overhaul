@@ -282,6 +282,7 @@ public final class EndInfo {
             {"trial_vault", "minecraft:vault"},
             {"dungeon_themes", "trial_key"},
             {"drowned_reliquary", "void_slate_tiles"},
+            {"elder_aerie", "minecraft:bone_block"},
             {"strayed_halls", "minecraft:ender_pearl"},
             {"gravity_set", "drift_crystal"},
             {"crystal_towers", "minecraft:end_crystal"},

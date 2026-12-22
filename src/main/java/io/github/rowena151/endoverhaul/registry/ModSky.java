@@ -37,7 +37,7 @@ public final class ModSky {
     public static final DeferredItem<BlockItem> STORMGLASS_ITEM = ITEMS.register("stormglass", () -> new TooltipBlockItem(STORMGLASS.get(), new Item.Properties()));
 
     public static final DeferredBlock<FixedStarBlock> FIXED_STAR = BLOCKS.register("fixed_star",
-            () -> new FixedStarBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(-1.0F, 3600000.0F).noLootTable()
+            () -> new FixedStarBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(Sturdy.HARDNESS, Sturdy.BLAST).noLootTable()
                     .lightLevel(s -> 15).sound(SoundType.AMETHYST).pushReaction(PushReaction.BLOCK).isValidSpawn((s, l, p, t) -> false)
                     .emissiveRendering((s, l, p) -> true)));
     public static final DeferredItem<BlockItem> FIXED_STAR_ITEM = ITEMS.register("fixed_star", () -> new TooltipBlockItem(FIXED_STAR.get(), new Item.Properties()));
