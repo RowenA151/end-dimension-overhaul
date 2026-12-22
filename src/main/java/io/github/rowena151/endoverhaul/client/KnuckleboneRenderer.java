@@ -11,7 +11,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** The Knucklebone's model (GeckoLib, scripts/models/knucklebone.py), in the one of its three houses it wears. */
-public class KnuckleboneRenderer extends GeoEntityRenderer<Knucklebone> {
+public class KnuckleboneRenderer extends GeoEntityRenderer<Knucklebone> implements QuickCubes<Knucklebone> {
     public KnuckleboneRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>(Knucklebone.MODEL));
         shadowRadius = 0.45F;

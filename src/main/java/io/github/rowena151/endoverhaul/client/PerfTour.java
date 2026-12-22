@@ -47,6 +47,11 @@ final class PerfTour {
                         "endoverhaul weather " + cell + "dragon_storm 600", "endoverhaul dragon " + cell + "spawn"),
                 () -> new double[] {perch[0] - 60, 130, perch[1] - 60, perch[0], 150, perch[1]});
         spot(sink, "sky", "in the sky layer", List.of("endoverhaul weather " + cell + "clear 1"), () -> SkyLayerTour.spot(server, "roost"));
+        spot(sink, "skyfly", "gliding through the sky layer", List.of("endoverhaul weather " + cell + "clear 1"), () -> SkyLayerTour.spot(server, "roost"), () -> {
+            // 1.5 blocks a tick, an easy glide: clouds and land have to keep up with the eye
+            var p = server.getPlayerList().getPlayers().get(0);
+            p.teleportTo(server.getLevel(Level.END), p.getX() + 1.5, p.getY(), p.getZ(), -90, 10);
+        });
         spot(sink, "waters", "at a Hanging Waters lake", List.of(), () -> {
             var k = HangingWatersSmoke.nearestCairn(l);
             return new double[] {k.x() + 30, k.floor() + 9, k.z() + 30, k.x(), k.floor() + 4, k.z()};
@@ -64,6 +69,11 @@ final class PerfTour {
 
     /** One place: go there and hover ({@code at}: x, y, z and the point to look at), let it settle, then measure. */
     private static void spot(VisualPassTour.Sink sink, String name, String label, List<String> commands, Supplier<double[]> at) {
+        spot(sink, name, label, commands, at, null);
+    }
+
+    /** {@link #spot}, doing {@code moving} (null: nothing) every tick while it measures. */
+    private static void spot(VisualPassTour.Sink sink, String name, String label, List<String> commands, Supplier<double[]> at, Runnable moving) {
         if (skipped(name)) return;
         sink.add("perf-" + name + "-go", commands, SETTLE, () -> {
             // not a spectator: nothing spawns round one
@@ -75,7 +85,10 @@ final class PerfTour {
             p.getAbilities().flying = p.getAbilities().mayfly = true;
             p.onUpdateAbilities();
         });
-        sink.add("perf-" + name, List.of(), MEASURE, () -> start(label));
+        sink.add("perf-" + name, List.of(), MEASURE, () -> {
+            start(label);
+            if (moving != null) ClientTour.eachTick(moving);
+        });
         sink.add("perf-" + name + "-done", List.of(), 1, PerfTour::report);
     }
 

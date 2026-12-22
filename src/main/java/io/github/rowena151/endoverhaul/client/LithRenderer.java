@@ -15,7 +15,7 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  * breathe along its flanks. What its lane gave it (chorus, crystal, a crying pool, trailing tendrils, First carvings,
  * a purpur ruin, craters) is a bone group per variant; only its own is shown. A regrown Lith is drawn at its growth.
  */
-public class LithRenderer extends GeoEntityRenderer<Lith> {
+public class LithRenderer extends GeoEntityRenderer<Lith> implements QuickCubes<Lith> {
     public LithRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("lith"));
         addRenderLayer(new AutoGlowingGeoLayer<>(this)); // the seams, the pool, the tendril tips

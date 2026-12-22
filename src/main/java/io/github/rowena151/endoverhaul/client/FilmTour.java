@@ -587,30 +587,26 @@ final class FilmTour {
         });
     }
 
-    /** A young dragon at play (scripts/film.sh eyasplays): it pounces at a Scutter, then freezes at the camera and bolts. */
+    /** A young dragon at play (scripts/film.sh eyasplays): it fidgets, pounces at a Scutter, naps, then wakes to the camera, freezes and bolts. */
     private static void play(ServerLevel end, VisualPassTour.Sink sink) {
         var d = new io.github.rowena151.endoverhaul.young.YoungDragon[1];
-        sink.add("film-eyasplays-set", List.of("tick rate 20", "gamemode spectator @s", END + "tp @s " + (X + 0.5) + " " + (Y + 1.5) + " " + (Z - 11.5) + " 0 0"), 30, () -> {
+        sink.add("film-eyasplays-set", List.of("tick rate 20", "gamemode spectator @s", END + "tp @s " + (X + 0.5) + " " + (Y + 1.5) + " " + (Z - 6.5) + " 0 0"), 30, () -> {
             cut();
             strike(end);
             build(end, Set.FLOOR);
         });
         sink.add("film-eyasplays-roll", List.of("tick rate 10"), 10, () -> {
-            d[0] = (io.github.rowena151.endoverhaul.young.YoungDragon) bring(end, "endoverhaul:young_dragon", "", X - 3.5, Z + 0.5, 270);
+            d[0] = (io.github.rowena151.endoverhaul.young.YoungDragon) bring(end, "endoverhaul:young_dragon", "", X - 1.5, Z + 0.5, 235);
             d[0].settle(d[0].blockPosition(), 0);
             d[0].sit(4000);
-            var toy = (net.minecraft.world.entity.LivingEntity) bring(end, "endoverhaul:scutter", "", X + 5.5, Z + 1.5, 90);
-            ((net.minecraft.world.entity.Mob) toy).setNoAi(true);
             fixed = null;
             star = d[0].getId();
             roll("eyasplays");
-            end.getServer().tell(new net.minecraft.server.TickTask(end.getServer().getTickCount() + 30, () -> {
-                ((net.minecraft.world.entity.Mob) toy).setNoAi(false);
-                d[0].pounceAt(toy);
-            }));
         });
-        sink.add("film-eyasplays-play", List.of(), 200, () -> {});
-        sink.add("film-eyasplays-bolt", List.of("gamemode creative @s"), 140, () -> {}); // one it can see
+        sink.add("film-eyasplays-play", List.of(), 220, () -> {});
+        sink.add("film-eyasplays-pounce", List.of(), 170, () -> d[0].pounceAt((net.minecraft.world.entity.LivingEntity) bring(end, "endoverhaul:scutter", "", X + 3.5, Z + 1.5, 90)));
+        sink.add("film-eyasplays-nap", List.of(), 170, () -> d[0].napNow());
+        sink.add("film-eyasplays-bolt", List.of("gamemode creative @s"), 200, () -> {}); // one it can see
         sink.add("film-eyasplays-cut", List.of("tick rate 20", "gamemode spectator @s"), 5, () -> {
             fixed = null;
             cut();

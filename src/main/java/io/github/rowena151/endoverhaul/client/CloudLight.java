@@ -26,7 +26,7 @@ import org.lwjgl.opengl.GL30;
  * The light on the storm clouds. {@link BreathSky} and {@link SkyStorms} draw their boxes into a layer of their own, each
  * face one flat colour; when that layer is laid over the world, this lights every pixel by the shape of the cloud round it
  * (folds between heaps go dark, crests catch the light), lets far clouds melt into the sky behind them, and thins a cloud
- * where it meets the land instead of cutting it off in a line. All of it from the layer's own depth, so it costs the same
+ * where it meets the land instead of cutting it off in a line, and before what stands close to the eye. All of it from the layer's own depth, so it costs the same
  * however many boxes there are, and looks the same after a shader pack.
  */
 @EventBusSubscriber(modid = EndOverhaul.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -55,7 +55,7 @@ final class CloudLight {
 
     /** Keeps the depth of the framebuffer {@code target}, {@code w} by {@code h}, before clouds are drawn; {@code stencil}: its depth has one too. */
     static void keep(int target, int w, int h, boolean stencil) {
-        if (!on() || LookConfig.CLOUD_CONTACT.get() <= 0) return;
+        if (!on() || LookConfig.CLOUD_CONTACT.get() <= 0 && LookConfig.CLOUD_NEAR_LAND.get() <= 0) return;
         if (solid == null || solid.isStencilEnabled() != stencil) {
             if (solid != null) solid.destroyBuffers();
             solid = new TextureTarget(w, h, true, Minecraft.ON_OSX);
@@ -90,6 +90,7 @@ final class CloudLight {
         s.safeGetUniform("Crest").set((crest >> 16 & 255) / 255F, (crest >> 8 & 255) / 255F, (crest & 255) / 255F);
         s.safeGetUniform("Air").set(LookConfig.CLOUD_AIR.f());
         s.safeGetUniform("Contact").set(solid == null ? 0 : contact);
+        s.safeGetUniform("Near").set(solid == null ? 0 : LookConfig.CLOUD_NEAR_LAND.f(), LookConfig.CLOUD_NEAR_LEFT.f());
         RenderSystem.setShader(() -> s);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
         b.addVertex(0, 0, 0);

@@ -68,6 +68,29 @@ final class OpenBiomesTour {
                         sink.add(s + "-fin-near", List.of(view(end, fin.x() + 0.5, fin.y() + 6, fin.z() + 0.5, 17, -2, across + 140)), 120, null);
                     }
                 }
+                if (b[1] == EndZones.Zone.OBSIDIAN) { // a burst islet, from off and from inside the break; and a trail of splinters
+                    int[] burst = find(end, at, 130, (cx, cy, cz) -> {
+                        for (int cd = 0; cd < 14; cd++) {
+                            BlockPos c = new BlockPos(cx, cy - cd, cz);
+                            if (cy - cd > 30 && end.getBlockState(c).is(io.github.rowena151.endoverhaul.registry.ModHoard.HOARD_CRYSTAL.get())
+                                    && net.minecraft.core.Direction.Plane.HORIZONTAL.stream().anyMatch(d -> end.getBlockState(c.relative(d)).isAir())) return cy - cd;
+                        }
+                        return Integer.MIN_VALUE;
+                    });
+                    EndOverhaul.LOGGER.info("TOUR burst islet at {}", java.util.Arrays.toString(burst));
+                    if (burst != null) for (int a = 0; a < 2; a++) { // from off and up, with the open break before it
+                        double best = 0, deep = -1;
+                        for (int yaw = 0; yaw < 360; yaw += 10) {
+                            double ca = Math.toRadians(yaw), free = 0;
+                            while (free < 24 && end.getBlockState(BlockPos.containing(burst[0] + 0.5 + Math.cos(ca) * (free + 1.5), burst[1] + 0.5 + free * 0.35, burst[2] + 0.5 + Math.sin(ca) * (free + 1.5))).isAir()) free++;
+                            if (free > deep) {
+                                deep = free;
+                                best = yaw;
+                            }
+                        }
+                        sink.add(s + "-burst-" + a, List.of(view(end, burst[0] + 0.5, burst[1] + 1, burst[2] + 0.5, 13 + 9 * a, 5 + 4 * a, best)), a == 0 ? 320 : 120, null);
+                    }
+                }
                 if (k == 1) sink.add(s + "-gust", List.of(tp(x, y + 1.2, z, x - 20, y + 2, z + 30)), 140, null);
                 sink.add(s + "-eye-back", List.of(tp(x, y + 0.2, z, x + 30, y + 3, z + 20)), 80, null);
             }
