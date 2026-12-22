@@ -11,7 +11,7 @@ public final class FirstDaysConfig {
     private FirstDaysConfig() {}
 
     private static ModConfigSpec.BooleanValue DAYS_ON, REGARD_ON;
-    private static ModConfigSpec.IntValue DAY, VIGIL, STILL, VIGIL_ROUND, RIM, MEET, MEND, KIN_MOURN, GREET_COOLDOWN, HOLD;
+    private static ModConfigSpec.IntValue DAY, VIGIL, STILL, VIGIL_ROUND, RIM, MEET, MEND, KIN_MOURN, GREET_COOLDOWN, HOLD, SEARCH, MOTE_NOD;
     private static ModConfigSpec.DoubleValue VIGIL_GEN, MEND_HEAL, GREET_RANGE, GIFT, ASK, TRINKET, ABERRANT, PER_DAY, HURT, KILL, FADE, MAX, WRONGED, KNOWN, FRIEND,
             WRONGED_GEN, KNOWN_GEN, FRIEND_GEN;
 
@@ -29,6 +29,8 @@ public final class FirstDaysConfig {
         MEND = b.comment("Average ticks between a Mender looking for hurt kin to mend (0: never).").defineInRange("mendIntervalTicks", 160, 0, 1000000);
         MEND_HEAL = b.comment("Health a Mender gives back each time.").defineInRange("mendHealth", 8.0, 0.0, 1000.0);
         HOLD = b.comment("Ticks an offering hangs over the liquid while the First turn to it, before the well answers (0: it answers at once).").defineInRange("offeringHoldTicks", 50, 0, 1200);
+        SEARCH = b.comment("Ticks a First bends over the spot where a Shardmole it hunted dug itself in, searching the ground, before it gives up (0: it just turns away).").defineInRange("searchTicks", 140, 0, 24000);
+        MOTE_NOD = b.comment("Ticks the First by a well turn to watch a Void Mote let out of its bottle there; the nearest of them nods (0: they take no notice).").defineInRange("moteWatchTicks", 80, 0, 24000);
         KIN_MOURN = b.comment("Ticks the First near one that dies stand and mourn it (0: they don't).").defineInRange("kinMournTicks", 240, 0, 24000);
         b.pop();
         b.comment("What a well's First remember of each player: gifts raise it (over days), harm lowers it, and it fades with time. It shows in how",
@@ -73,6 +75,8 @@ public final class FirstDaysConfig {
     public static int mendIntervalTicks() { return get(MEND, 160); }
     public static double mendHealth() { return get(MEND_HEAL, 8.0); }
     public static int offeringHoldTicks() { return get(HOLD, 50); }
+    public static int searchTicks() { return get(SEARCH, 140); }
+    public static int moteWatchTicks() { return get(MOTE_NOD, 80); }
     public static int kinMournTicks() { return get(KIN_MOURN, 240); }
     public static boolean regardOn() { return get(REGARD_ON, true); }
     public static double greetRange() { return get(GREET_RANGE, 8.0); }
