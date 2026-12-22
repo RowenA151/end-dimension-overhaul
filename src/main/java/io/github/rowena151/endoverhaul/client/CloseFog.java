@@ -115,6 +115,10 @@ public final class CloseFog {
     /** How far the eye is into the deep layer, or 1 in its water. */
     private static float deep;
 
+    static float deep() {
+        return deep;
+    }
+
     /** How much night vision a shader pack is told of in the deep layer (not in a storm or the Starveil, which are to darken it), so that its unlit land is dim and not black. */
     public static float packLight() {
         return Minecraft.getInstance().level == null ? 0 : deep * (float) EndOverhaulConfig.packDeepLight();

@@ -28,7 +28,27 @@ final class PackGlow {
 
     /** {@code strength} of a glow, where past 1 it is drawn again: more of it under a pack. */
     static float strength(float strength) {
-        return world && DeckMesh.shaderPackInUse() ? strength * LookConfig.GLOW_PACK.f() : strength;
+        return world && DeckMesh.shaderPackInUse() ? strength * LookConfig.GLOW_PACK.f() * own() : strength;
+    }
+
+    /** Packs that make such light so much stronger that a creature with broad markings came out as one flat block of it, and how much of it is enough there. */
+    private static final java.util.Map<String, LookConfig.Num> STRONG = java.util.Map.of("bsl", LookConfig.GLOW_BSL, "solas", LookConfig.GLOW_SOLAS, "bliss", LookConfig.GLOW_BLISS);
+
+    /** The pack's name when {@link #share} was looked up, and that. */
+    private static String named = "";
+    private static LookConfig.Num share;
+
+    private static float own() {
+        String pack = PackScale.packName();
+        if (!pack.equals(named)) {
+            named = pack;
+            share = null;
+            String low = pack.toLowerCase(java.util.Locale.ROOT);
+            STRONG.forEach((name, much) -> {
+                if (low.startsWith(name)) share = much;
+            });
+        }
+        return share == null ? 1 : share.f();
     }
 
     /** One colour (0..1) of light that fades: raised under a pack, so that it comes out of the pack's power about as it went in. */
