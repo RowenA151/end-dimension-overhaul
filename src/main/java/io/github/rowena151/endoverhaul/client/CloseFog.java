@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FogRenderer;
@@ -134,7 +135,7 @@ public final class CloseFog {
         s.safeGetUniform("AirColor").set(fog[0], fog[1], fog[2]);
         s.safeGetUniform("AirFog").set(planes.start(), planes.end());
         s.safeGetUniform("Amount").set(amount, sky);
-        s.safeGetUniform("Water").set(e.getCamera().getFluidInCamera() == FogType.WATER ? 1F : 0F);
+        s.safeGetUniform("Water").set(e.getCamera().getFluidInCamera() == FogType.WATER ? (float) EndOverhaulConfig.packWaterTint() : -1F);
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();

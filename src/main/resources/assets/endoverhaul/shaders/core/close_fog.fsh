@@ -9,7 +9,7 @@ uniform vec3 AirColor;
 uniform vec2 AirFog;              // the fog's start and end
 uniform vec2 Amount;              // how much of it shows: over the land, over the sky
 
-uniform float Water;               // 1 with the eyes under water
+uniform float Water;               // eyes under water: how far its colour turns to AirColor; else -1
 
 in vec2 texCoord;
 
@@ -23,9 +23,9 @@ void main() {
     // motes and other lights that float before the sky leave no depth: what shines brighter than any sky stays
     float light = smoothstep(0.72, 0.92, max(c.r, max(c.g, c.b)));
     vec3 hazed = AirColor * min(1.0, dot(c, LUMA) / max(dot(AirColor, LUMA), 0.001));
-    if (Water > 0.5) {
+    if (Water >= 0.0) {
         // the pack's water has its own fog, and looks through its own faces: only its colour becomes the End's, evenly
-        fragColor = vec4(mix(c, hazed, Amount.y * 0.8 * (1.0 - light)), 1.0);
+        fragColor = vec4(mix(c, hazed, Amount.y * Water * (1.0 - light)), 1.0);
         return;
     }
     if (depth >= 0.9999999) {

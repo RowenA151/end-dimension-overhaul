@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.compat.dh.DistantHorizonsBridge;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -89,8 +90,9 @@ public final class FarLand {
         });
     }
 
-    private static void broken(Throwable ex) {
-        present = drawn = false;
+    /** Its API is not the one we know: from here on nothing of this runs. */
+    public static void broken(Throwable ex) {
+        present = drawn = close = false;
         EndOverhaul.LOGGER.warn("This Distant Horizons is not one we know: the void sea and the clouds draw over its land", ex);
     }
 
@@ -226,7 +228,7 @@ public final class FarLand {
         GlStateManager._viewport(0, 0, w, h);
         s.setSampler("FarSampler", cutTexture);
         s.safeGetUniform("FarToWorld").set(new Matrix4f(toFarScreen).invert());
-        s.safeGetUniform("Keep").set(y > TEARS ? (float) (TEARS - y) : -1e9F, from == Integer.MAX_VALUE ? 1e9F : (float) (from - y));
+        s.safeGetUniform("Keep").set(y > TEARS && EndOverhaulConfig.voidSurface() ? (float) (TEARS - y) : -1e9F, from == Integer.MAX_VALUE ? 1e9F : (float) (from - y));
         screen(s);
         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
         RenderSystem.enableDepthTest();
