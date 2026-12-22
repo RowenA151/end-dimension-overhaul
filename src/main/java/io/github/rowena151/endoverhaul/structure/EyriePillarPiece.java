@@ -82,7 +82,7 @@ public class EyriePillarPiece extends BuildPiece {
     }
 
     private static BoundingBox box(BlockPos o, DragonArena.Pillar p, int base, int liftGround) {
-        int r = p.radius() + CrystalTowers.LIFT_OUT + 1;
+        int r = p.radius() + CrystalTowers.LIFT_OUT + 2;
         int low = liftGround == NO_LIFT ? base - 8 : Math.min(base - 8, liftGround - 4);
         return new BoundingBox(o.getX() - r, o.getY() + low, o.getZ() - r, o.getX() + r, o.getY() + p.height() + 5, o.getZ() + r);
     }
@@ -318,7 +318,7 @@ public class EyriePillarPiece extends BuildPiece {
      */
     private void lift(int[] f, int ground, int feet) {
         if (ground == NO_LIFT || !CrystalTowerConfig.towerLift()) return;
-        int steps = CrystalTowers.beamSteps(ground + 1, feet, UpfallClusterBlock.SPAN_STEP, 15, 4);
+        int steps = CrystalTowers.beamSteps(ground + 1, feet, UpfallClusterBlock.SPAN_STEP, UpfallClusterBlock.SPAN_MAX, 4);
         if (steps == 0) return;
         BlockState bricks = ModGround.VOID_SLATE_BRICKS.get().defaultBlockState(), polished = ModGround.POLISHED_VOID_SLATE.get().defaultBlockState();
         boolean onGround = ground == liftGround;
@@ -328,8 +328,12 @@ public class EyriePillarPiece extends BuildPiece {
                 BlockState floor = mid ? ModGravity.UPFALL_CRYSTAL.get().defaultBlockState() : k == 0 || s == 0 ? polished : bricks;
                 out(f, CrystalTowers.LIFT_OUT + k, s, ground, floor);
                 if (onGround) for (int d = 1; d <= 3; d++) out(f, CrystalTowers.LIFT_OUT + k, s, ground - d, bricks);
-                for (int d = 1; d <= 3; d++) out(f, CrystalTowers.LIFT_OUT + k, s, ground + d, Blocks.AIR.defaultBlockState());
             }
+        // room to step in, and for the beam's foot where the ground rises beside it
+        for (int k = -2; k <= 2; k++)
+            for (int s = -2; s <= 2; s++)
+                for (int d = Math.abs(k) == 2 || Math.abs(s) == 2 ? 2 : 1; d <= 6; d++)
+                    if (Math.abs(k) + Math.abs(s) < 4) out(f, CrystalTowers.LIFT_OUT + k, s, ground + d, Blocks.AIR.defaultBlockState());
         // the way up is lit by Upfall Crystals set into the face beside the beam (a ruin has lost half of them)
         int every = CrystalTowerConfig.liftCrystalSpacing();
         if (every > 0) for (int y = ground + every; y < feet - 5; y += every)
@@ -406,7 +410,6 @@ public class EyriePillarPiece extends BuildPiece {
         return Math.abs(x) >= Math.abs(z) ? (x > 0 ? Direction.WEST : Direction.EAST) : (z > 0 ? Direction.NORTH : Direction.SOUTH);
     }
 
-    /** The surface block of column (x, z) at or below dy, scanning down through air; null if none within reach. */
     /** As {@link #surface}, but this piece's own plinth, steps and ladders count as air (the same answer in every chunk). */
     private BlockPos ground(int x, int dy, int z) {
         BlockPos.MutableBlockPos p = at(x, dy, z).mutable();
@@ -420,6 +423,7 @@ public class EyriePillarPiece extends BuildPiece {
                 || s.is(ModGround.VOID_SLATE_BRICKS.get()) || s.is(ModGround.POLISHED_VOID_SLATE.get());
     }
 
+    /** The surface block of column (x, z) at or below dy, scanning down through air; null if none within reach. */
     private BlockPos surface(int x, int dy, int z) {
         BlockPos.MutableBlockPos p = at(x, dy, z).mutable();
         for (int k = 0; k < 48 && level().getBlockState(p).isAir(); k++) p.move(0, -1, 0);

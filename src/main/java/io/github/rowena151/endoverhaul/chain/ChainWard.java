@@ -97,7 +97,8 @@ public final class ChainWard {
         int r = ChainConfig.crystalWardRange();
         if (p.distanceToSqr(c) > (double) r * r) return false;
         boolean flier = p.isFallFlying() || p.getVehicle() != null && !p.getVehicle().onGround()
-                || p.getY() > c.getY() + ChainConfig.crystalWardTriggerAbove();
+                // not someone the tower's own lift just carried over its top
+                || p.getY() > c.getY() + ChainConfig.crystalWardTriggerAbove() && !io.github.rowena151.endoverhaul.gravity.Upfall.carried(p);
         if (!flier) return false;
         Vec3 from = c.position().add(0, 1.0, 0), to = p.position().add(0, p.getBbHeight() * 0.5, 0); // where its chain aims
         return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, c)).getType() == HitResult.Type.MISS;

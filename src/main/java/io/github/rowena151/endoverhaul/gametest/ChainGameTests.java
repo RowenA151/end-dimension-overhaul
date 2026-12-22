@@ -87,6 +87,17 @@ public final class ChainGameTests {
         low.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         low.moveTo(at.getX() + 3.5, at.getY(), at.getZ() + 0.5);
         h.assertFalse(ChainWard.wanted(level, c, low), "a player standing beside the crystal is a target");
+        // someone its tower's lift carried up over it is no flier, until they spread their wings
+        BlockPos lift = at.offset(5, 0, 0);
+        level.setBlock(lift.below(), net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState(), 3);
+        level.setBlock(lift, io.github.rowena151.endoverhaul.registry.ModGravity.UPFALL_CLUSTER.get().defaultBlockState()
+                .setValue(io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock.FACING, net.minecraft.core.Direction.UP)
+                .setValue(io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock.SPAN, 3), 3);
+        low.moveTo(lift.getX() + 0.5, at.getY() + 8, lift.getZ() + 0.5);
+        h.assertTrue(ChainWard.wanted(level, c, low), "a player well above the crystal is not a target");
+        io.github.rowena151.endoverhaul.gravity.Upfall.update(level, low);
+        h.assertFalse(ChainWard.wanted(level, c, low), "a lift's rider above the crystal is a target");
+        level.removeBlock(lift, false);
         low.discard();
         ServerPlayer p = flier(h, new Vec3(at.getX() + 6.5, at.getY() + 8, at.getZ() + 0.5));
         h.assertTrue(ChainWard.wanted(level, c, p), "a flier above the crystal is not a target (instabuild " + p.getAbilities().instabuild

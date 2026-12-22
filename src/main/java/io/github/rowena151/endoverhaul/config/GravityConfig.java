@@ -121,7 +121,7 @@ public final class GravityConfig {
     /** The widest any field reaches from its cluster (the POI search radius). */
     public static int maxReach() {
         double r = Math.max(Math.max(prismFieldWidth(), beamFieldWidth()), Math.max(clusterFieldWidth(), placedFieldWidth()));
-        double dd = Math.max(Math.max(prismFieldLength(), 60), Math.max(clusterFieldLength(), placedFieldLength()));
+        double dd = Math.max(Math.max(prismFieldLength(), io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock.SPAN_MAX * io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock.SPAN_STEP), Math.max(clusterFieldLength(), placedFieldLength()));
         return (int) Math.ceil(Math.sqrt(r * r + dd * dd)) + 1;
     }
 
