@@ -46,6 +46,8 @@ def rec(name, at=0.0, dur=None, pitch=1.0, back=False, fade=(0.008, 0.06)):
     if dur is not None and (at + dur) * SR > len(x) + 0.03 * SR:
         raise ValueError(f"{name}: asked for {at:.2f} to {at + dur:.2f} s of {len(x) / SR:.2f} s")
     x = x[n_of(at) if at else 0 : None if dur is None else n_of(at) + n_of(dur)]
+    if np.abs(x).max() < 0.035 * np.abs(recording(name)).max():
+        raise ValueError(f"{name}: only room noise at {at:.2f} s, and evening out its level would play it loud")
     if back:
         x = x[::-1]
     if np.isscalar(pitch):
@@ -74,6 +76,11 @@ def soften(x, cut):
     f = np.fft.rfft(x)
     f[int(cut * len(x)) :] = 0
     return np.fft.irfft(f, len(x))
+
+
+def cry(name, at, dur, k=1.0, lift=1.2, fall=0.75, **kw):
+    """A stretch of voice that jumps up and falls away: a hurt or a call."""
+    return rec(name, at, dur, [(0, 0.92 * k), (0.2, lift * k), (1, fall * k)], **kw)
 
 
 def shape(x, pts):
