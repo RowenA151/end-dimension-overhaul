@@ -40,6 +40,9 @@ public final class ModWeather {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> WIND_DUST = PARTICLES.register("wind_dust", () -> new SimpleParticleType(false));
     /** The same over dark ground: ash off the Obsidian Wastes. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> WIND_ASH = PARTICLES.register("wind_ash", () -> new SimpleParticleType(false));
+    /** Dust a Dragon Storm's wind carries off the ground, and the sparks of its lightning (client/StormGround). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STORM_DUST = PARTICLES.register("storm_dust", () -> new SimpleParticleType(false));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> STORM_SPARK = PARTICLES.register("storm_spark", () -> new SimpleParticleType(true));
     /** A Void Tear dripping from Weeping Stone (gallery finding 18, Dec 21: they dripped water blue). */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> TEAR_DRIP = PARTICLES.register("tear_drip", () -> new SimpleParticleType(false));
     /** The dragon's attack breath in the palette (abyss cyan to pale), drawn like vanilla's magenta dragon breath (polish Dec 21). */
