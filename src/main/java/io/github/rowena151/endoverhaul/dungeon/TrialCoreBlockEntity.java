@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.dungeon;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.anim.TrialPose;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
 import java.util.ArrayList;
@@ -54,6 +55,12 @@ public class TrialCoreBlockEntity extends BlockEntity {
 
     private final TrialRun run = new TrialRun();
     private String theme = "";
+    /** Whether the last run was won: a core at rest after it shows gold, not dark. */
+    private boolean cleared;
+    /** Client only: the server's length of a run and of a winner's wait, ticks (its config is not the client's). */
+    private int clockTicks = DungeonConfig.runTicks(), waitTicks = DungeonConfig.cooldownTicks();
+    /** Client only: the claws', crystal's and lights' eased pose. */
+    public final TrialPose.State drawn = new TrialPose.State();
     private final List<UUID> mobs = new ArrayList<>();
     /** Game tick the next wave comes in, or -1 while a wave is being fought. */
     private long nextWaveAt = -1;
@@ -73,6 +80,21 @@ public class TrialCoreBlockEntity extends BlockEntity {
 
     public TrialRun run() {
         return run;
+    }
+
+    /** Client side: the whole of a run's clock, ticks. */
+    public int clockTicks() {
+        return clockTicks;
+    }
+
+    /** Client side: the whole of a winner's wait, ticks. */
+    public int waitTicks() {
+        return waitTicks;
+    }
+
+    /** What this core means to {@code viewer} at {@code now} (null: to anyone). */
+    public TrialPose.CoreLook look(UUID viewer, long now) {
+        return TrialPose.core(run.phase() == TrialRun.Phase.ACTIVE, run.phase() == TrialRun.Phase.RESTING, cleared, viewer != null && run.onCooldown(viewer, now));
     }
 
     /** The current (or last) run's theme id, "" before the first run. */
@@ -132,6 +154,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         mobs.clear();
         lastFighterSeen = now;
         nextWaveAt = -1;
+        cleared = false;
         spawnWave(sl, t);
         hazards.lay(sl, worldPosition, t.hazards(), () -> spawnSpot(sl));
         setState(sl, TrialCoreBlock.CoreState.ACTIVE);
@@ -139,7 +162,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         Component name = themeName(t.id());
         for (ServerPlayer p : arenaPlayers(sl))
             p.sendSystemMessage(Component.translatable(keyed ? "message.endoverhaul.dungeon.start_keyed" : "message.endoverhaul.dungeon.start", name, t.waves().size()));
-        setChanged();
+        sync();
         return true;
     }
 
@@ -222,12 +245,11 @@ public class TrialCoreBlockEntity extends BlockEntity {
         }
         if (o == TrialRun.Outcome.READY) {
             setState(sl, TrialCoreBlock.CoreState.IDLE);
-            setChanged();
+            sync();
             return;
         }
         if (run.phase() != TrialRun.Phase.ACTIVE) {
-            if (run.phase() == TrialRun.Phase.RESTING && getBlockState().getValue(TrialCoreBlock.STATE) != TrialCoreBlock.CoreState.COOLING)
-                setState(sl, TrialCoreBlock.CoreState.COOLING);
+            if (run.phase() == TrialRun.Phase.RESTING) setState(sl, cleared ? TrialCoreBlock.CoreState.CLEARED : TrialCoreBlock.CoreState.COOLING);
             return;
         }
         if (now % DungeonConfig.hazardTicks() == 0 && arenaEntitiesLoaded(sl)) {
@@ -282,7 +304,9 @@ public class TrialCoreBlockEntity extends BlockEntity {
             for (ServerPlayer p : arenaPlayers(sl)) p.displayClientMessage(msg, true);
         } else if (o == TrialRun.Outcome.CLEARED) {
             hazards.clear();
-            setState(sl, TrialCoreBlock.CoreState.COOLING);
+            cleared = true;
+            setState(sl, TrialCoreBlock.CoreState.CLEARED);
+            sl.sendParticles(ParticleTypes.END_ROD, worldPosition.getX() + 0.5, worldPosition.getY() + 1.1, worldPosition.getZ() + 0.5, 40, 0.2, 0.3, 0.2, 0.12);
             sl.playSound(null, worldPosition, SoundEvents.TRIAL_SPAWNER_EJECT_ITEM, SoundSource.BLOCKS, 1.0F, 1.0F);
             pay(sl, owed);
             for (UUID f : run.fighters()) {
@@ -293,7 +317,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         } else if (o == TrialRun.Outcome.FAILED) {
             failed(sl);
         }
-        setChanged();
+        sync();
     }
 
     private void failed(ServerLevel sl) {
@@ -309,11 +333,12 @@ public class TrialCoreBlockEntity extends BlockEntity {
         mobs.clear();
         hazards.clear();
         nextWaveAt = -1;
+        cleared = false;
         setState(sl, TrialCoreBlock.CoreState.COOLING);
         sl.playSound(null, worldPosition, SoundEvents.TRIAL_SPAWNER_CLOSE_SHUTTER, SoundSource.BLOCKS, 1.0F, 0.8F);
         Component msg = Component.translatable("message.endoverhaul.dungeon.failed");
         for (UUID f : run.fighters()) if (sl.getPlayerByUUID(f) instanceof ServerPlayer p) p.sendSystemMessage(msg);
-        setChanged();
+        sync();
     }
 
     /** Hands {@code owed} to the nearest Trial Vault round the core, or pays them at the core when there is none. */
@@ -322,6 +347,13 @@ public class TrialCoreBlockEntity extends BlockEntity {
         TrialVaultBlockEntity vault = nearestVault(sl);
         if (vault != null) {
             vault.owe(owed, theme, run.keyed(), paysKeys());
+            // A line of light from the core to the vault: where the winners go next.
+            net.minecraft.world.phys.Vec3 a = worldPosition.getCenter().add(0, 0.6, 0), d = vault.getBlockPos().getCenter().subtract(a);
+            int steps = Math.max(1, (int) (d.length() * 2));
+            for (int i = 1; i <= steps; i++) {
+                net.minecraft.world.phys.Vec3 at = a.add(d.scale(i / (double) steps));
+                sl.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 1, 0.03, 0.03, 0.03, 0.0);
+            }
             return;
         }
         for (UUID id : owed)
@@ -496,10 +528,20 @@ public class TrialCoreBlockEntity extends BlockEntity {
 
     // ---------------------------------------------------------------- to clients
 
+    /** Tells the clients round the block: what they draw follows this data ({@code client.TrialCoreRenderer}). */
+    private void sync() {
+        setChanged();
+        if (level instanceof ServerLevel sl) sl.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+    }
+
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = new CompoundTag();
+        CompoundTag tag = saveCustomOnly(registries);
+        tag.remove("mobs"); // the clients have no use for these
+        tag.remove("fighters");
         tag.put("hazards", hazards.write());
+        tag.putInt("clockTicks", DungeonConfig.runTicks());
+        tag.putInt("waitTicks", DungeonConfig.cooldownTicks());
         return tag;
     }
 
@@ -520,6 +562,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         tag.putLong("restsUntil", run.restsUntil());
         tag.putBoolean("keyed", run.keyed());
         tag.putString("theme", theme);
+        tag.putBoolean("cleared", cleared);
         if (ground != null) tag.putString("ground", ground);
         tag.putBoolean("wild", wild);
         tag.putLong("nextWaveAt", nextWaveAt);
@@ -543,9 +586,10 @@ public class TrialCoreBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        if (tag.contains("hazards")) { // a client's update tag: only what it draws
+        if (tag.contains("hazards")) { // a client's update tag: what only it needs
             hazards.read(tag.getCompound("hazards"));
-            return;
+            clockTicks = tag.getInt("clockTicks");
+            waitTicks = tag.getInt("waitTicks");
         }
         ground = tag.contains("ground") ? tag.getString("ground") : null;
         wild = tag.getBoolean("wild");
@@ -564,6 +608,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
         }
         run.restore(phase, tag.getInt("wave"), tag.getInt("waves"), tag.getLong("endsAt"), tag.getLong("restsUntil"), tag.getBoolean("keyed"), fighters, cooldowns);
         theme = tag.getString("theme");
+        cleared = tag.getBoolean("cleared");
         nextWaveAt = tag.contains("nextWaveAt") ? tag.getLong("nextWaveAt") : -1;
         lastFighterSeen = tag.getLong("lastFighterSeen");
         mobs.clear();

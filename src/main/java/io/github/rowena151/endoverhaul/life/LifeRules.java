@@ -111,6 +111,7 @@ public final class LifeRules {
         int n = 0;
         BlockState here = level.getBlockState(at);
         if (AshenMossBlock.crumbles(at)) {
+            Crumbled.add(level, at);
             if (!here.is(Blocks.END_STONE)) {
                 level.setBlock(at, Blocks.END_STONE.defaultBlockState(), flags);
                 n++;
@@ -126,6 +127,33 @@ public final class LifeRules {
             n++;
         }
         return n;
+    }
+
+    /**
+     * Brings the crumbled moss at {@code pos} back, now that its spot is alive: Breath Moss again, dressed as a fen born
+     * alive dresses it. A spot somebody has changed since (dug out, built on) stays as it is. Either way the chunk forgets
+     * it. Returns the blocks changed.
+     */
+    public static int regrow(ServerLevel level, BlockPos pos, Where where) {
+        Crumbled.forget(level.getChunkAt(pos), pos);
+        BlockState up = level.getBlockState(pos.above());
+        if (!level.getBlockState(pos).is(Blocks.END_STONE) || !up.isAir() && !up.is(ModFen.FEN_ASH.get())) return 0;
+        level.setBlock(pos, ModBloom.BREATH_MOSS.get().defaultBlockState(), Block.UPDATE_ALL);
+        int n = 1;
+        if (!up.isAir()) {
+            level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            n++;
+        }
+        return n + dress(level, pos, where);
+    }
+
+    /** What a fen born alive has over its moss at this spot, a Breath Moss Carpet or a Breathbloom bud, set back where the air is free. */
+    public static int dress(ServerLevel level, BlockPos moss, Where where) {
+        if (!where.inFen(moss) || !level.getBlockState(moss.above()).isAir()) return 0;
+        BlockState s = io.github.rowena151.endoverhaul.fen.FenFeature.dressing(level.getSeed(), moss);
+        if (s == null || !s.canSurvive(level, moss.above())) return 0;
+        level.setBlock(moss.above(), s, Block.UPDATE_ALL);
+        return 1;
     }
 
     /**
@@ -170,7 +198,7 @@ public final class LifeRules {
                     level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                     n++;
                 }
-                return n;
+                return n + dress(level, pos, where);
             }
             return moss == LifeLook.DEAD && where.inFen(pos) ? layDeadFenFloor(level, pos, Block.UPDATE_ALL) : 0;
         }

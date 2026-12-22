@@ -226,6 +226,38 @@ public final class ClientTour {
         timer = s.waitTicks();
     }
 
+    /** Every loaded Cluster Dragon in the End. */
+    private static List<io.github.rowena151.endoverhaul.dragon.ClusterDragon> dragons() {
+        var found = new ArrayList<io.github.rowena151.endoverhaul.dragon.ClusterDragon>();
+        Minecraft.getInstance().getSingleplayerServer().getLevel(Level.END).getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(
+                io.github.rowena151.endoverhaul.dragon.ClusterDragon.class), d -> true, found);
+        return found;
+    }
+
+    /** A new dragon seen from beside its nest: high on its circle, coming down, settling; then killed in the air and flying home to die. */
+    private static void arriveStops(ClusterLattice l, Cluster c, String end) {
+        int e = l.settings().endScale();
+        int[] perch = io.github.rowena151.endoverhaul.dragon.DragonArena.perch(c, e, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.perchOffset());
+        String dragon = "@e[type=endoverhaul:cluster_dragon,limit=1]";
+        // a player, not a spectator, or it would never come down: put back in the air each stop, drifting a little between
+        String look = end + "tp @s " + (perch[0] - 26) + " 100 " + (perch[1] - 26) + " facing entity " + dragon;
+        STOPS.add(new Stop("arrive-go", List.of("endoverhaul domain set " + c.cell().i() + " " + c.cell().j() + " active", "clear @s", "gamerule sendCommandFeedback false",
+                "gamemode creative @s", "effect give @s minecraft:night_vision infinite 0 true", "effect give @s minecraft:slow_falling infinite 0 true",
+                end + "tp @s " + (perch[0] - 26) + " 110 " + (perch[1] - 26) + " -45 0"), 200));
+        // the one that came while the land loaded has settled by now: send it off and watch the next one from the start
+        STOPS.add(new Stop("arrive-clear", List.of(), 5, () -> dragons().forEach(net.minecraft.world.entity.Entity::discard)));
+        STOPS.add(new Stop("arrive-spawn", List.of(end + "endoverhaul dragon " + c.cell().i() + " " + c.cell().j() + " spawn"), 5));
+        for (int i = 0; i < 22; i++) STOPS.add(new Stop("arrive-" + (char) ('a' + i), List.of(look), 20));
+        STOPS.add(new Stop("arrive-up", List.of(), 10, () -> {
+            for (var d : dragons()) {
+                d.moveTo(perch[0] + 40, 130, perch[1] + 30, 0, 0);
+                d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
+            }
+        }));
+        STOPS.add(new Stop("arrive-killed", List.of(end + "damage " + dragon + " 100000 minecraft:player_attack by @s", look), 10));
+        for (int i = 0; i < 6; i++) STOPS.add(new Stop("arrive-killed-" + (char) ('a' + i), List.of(look), 20));
+    }
+
     /**
      * The offshoot dungeon islands round the spawn cluster's satellites (the far ends of their DUNGEON gates): each arena
      * from above and from its side, to see it sit in its island (P3-1 of the Dec 21 audit).
@@ -857,6 +889,7 @@ public final class ClientTour {
         List<String> onlys = only == null ? List.of() : java.util.Arrays.stream(only.split(",")).map(String::strip).filter(x -> !x.isEmpty()).toList();
         boolean all = onlys.isEmpty();
         if (all || onlys.stream().anyMatch(o -> "city".startsWith(o) || o.startsWith("city"))) cityStops(server, l, c, end);
+        if (has(onlys, "arrive")) arriveStops(l, c, end);
         if (has(onlys, "perf")) perfStops(server, l, c, end); // perf pass: never in the full tour
         if (all || has(onlys, "court")) courtStops(server, l, c, end);
         if (all || has(onlys, "dungeon")) dungeonStops(server, l, end);
@@ -1243,6 +1276,7 @@ public final class ClientTour {
         if (has(onlys, "skyx")) SkyLayerTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/22: the sky layer
         if (has(onlys, "inv")) InvertedShelfTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "wfx")) WorldFixesTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Dec 21 world fixes
+        if (has(onlys, "ctower")) TowerTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the crystal towers, one of each kind
         if (has(onlys, "sight")) FirstSightTour.stops(server, ax, az, c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20
         if (has(onlys, "pk")) IrisPackTour.stops(c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: under a real shader pack
         if (has(onlys, "seen")) SeenTour.stops(server, ax, az, c, e, first(onlys, "seen"), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
@@ -1255,6 +1289,7 @@ public final class ClientTour {
         if (has(onlys, "home")) HomeFieldTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // gameplay audit C: Drift field at home
         if (has(onlys, "pack3d")) Pack3dTour.stops(ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "polish")) PolishTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // polish Dec 21: End light, sky, glows
+        if (has(onlys, "trial")) TrialTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Trial Core and Vault looks
         if (has(onlys, "guide")) GuideTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the guide book and creative tabs
         if (has(onlys, "maps")) MapTour.stops(ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: portal icons in the map mods
         if (has(onlys, "v1j")) TerrainTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
