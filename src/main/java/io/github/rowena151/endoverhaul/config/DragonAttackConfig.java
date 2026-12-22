@@ -151,8 +151,12 @@ public final class DragonAttackConfig {
     public static final Num GC_DAMAGE = d("groundingChain", "damage", 2.0, 0.0, 100.0, "Damage of the chain when it catches (never fall damage).");
     public static final Num GC_SPEED = d("groundingChain", "chainSpeed", 1.4, 0.2, 4.0, "The drawn chain's speed, blocks a tick.");
     public static final Num GC_HEIGHT = d("groundingChain", "minHeight", 10.0, 0.0, 64.0, "Only at fliers, or players this far over the ground.");
-    public static final Num GC_RANGE = d("groundingChain", "range", 44.0, 4.0, 256.0, "It spits no chain at a flier farther off than this: it closes in first.");
-    public static final Num GC_GAIN = d("groundingChain", "gain", 0.5, 0.0, 4.0, "The chain flies at least this much faster than whoever it is after, blocks a tick: they turn or take cover, never just outrun it.");
+    public static final Num GC_RANGE = d("groundingChain", "range", 80.0, 4.0, 256.0, "It goes for no flier farther off than this. While its chain rattles it flies after them.");
+    public static final Num GC_GAIN = d("groundingChain", "gain", 1.2, 0.0, 4.0, "The chain flies at least this much faster than whoever it is after, blocks a tick: they turn or take cover, never just outrun it.");
+    public static final Num GC_TOP = d("groundingChain", "topSpeed", 4.0, 0.2, 8.0, "And at most this fast.");
+    public static final Num GC_REACH = d("groundingChain", "reach", 180.0, 4.0, 512.0, "It falls slack after flying this far.");
+    public static final Num GC_STANDOFF = d("groundingChain", "standoff", 20.0, 0.0, 128.0, "How near it flies up to them while the chain rattles, blocks.");
+    public static final Num GC_WAIT = t("groundingChain", "waitTicks", 60, 5, 400, "Longest it waits to see whether its chain catches before it goes on: whoever is caught it can then set upon.");
     public static final Num GC_FOLD = t("groundingChain", "elytraFoldTicks", 100, 0, 1200, "A caught glider's wings stay folded this long.");
     public static final Num GC_CD = t("groundingChain", "cooldown", 200, 0, 12000, "Ticks before it is picked again.");
 

@@ -52,7 +52,7 @@ public class ChainShot extends Entity {
     private static final EntityDataAccessor<Byte> KIND = SynchedEntityData.defineId(ChainShot.class, EntityDataSerializers.BYTE);
 
     @Nullable private UUID target;
-    private double speed = 1.2, flown;
+    private double speed = 1.2, flown, reach = ChainConfig.maxRange();
     private float damage;
     private int foldTicks, holdLeft;
     /** What the dragon whose chain it is growls when it catches a player. */
@@ -93,6 +93,17 @@ public class ChainShot extends Entity {
     public ChainShot thrownBy(ClusterDragon d) {
         growl = DragonVoice.of(d, ModSounds.CLUSTER_DRAGON_GROWL.get());
         return this;
+    }
+
+    /** It falls slack after flying {@code blocks}, not at {@code chains.maxRange}. */
+    public ChainShot reaching(double blocks) {
+        reach = blocks;
+        return this;
+    }
+
+    /** Still on its way: it has neither caught anything nor been drawn back. */
+    public boolean flying() {
+        return isAlive() && !caught && entityData.get(HELD) < 0;
     }
 
     /** Where a chain aims on {@code e}: its middle. */
@@ -142,7 +153,7 @@ public class ChainShot extends Entity {
             return;
         }
         Entity t = target == null ? null : server.getEntity(target);
-        if (t == null || !t.isAlive() || flown > ChainConfig.maxRange()) {
+        if (t == null || !t.isAlive() || flown > reach) {
             retract(server);
             return;
         }
