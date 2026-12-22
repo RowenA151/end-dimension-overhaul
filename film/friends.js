@@ -8,11 +8,14 @@ const {TH, V3, cl, lerp, ss, hero, seg} = window.TR;
 // Tuck wears his sister's cast-offs: her clothes in other colours
 const recolour = f => im => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0,0,64,64), a = d.data; for (let i=0;i<a.length;i+=4){ if (!a[i+3]) continue; const px = (i/4)%64, py = (i/4)/64|0, o = f(a[i], a[i+1], a[i+2], px, py); if (o){ a[i] = o[0]; a[i+1] = o[1]; a[i+2] = o[2]; } } x.putImageData(d, 0, 0); return c; };
 const tone = (l, c) => c.map(v => Math.min(255, v*l/120));
+// mud up to the knees: fresh from running about in a field at night
+const MUD = [104,74,46], mud = recolour((r, g, b, x, y) => { const leg = x < 16 && y >= 26 && y < 32 || x < 16 && y >= 42 && y < 48 || x >= 16 && x < 32 && y >= 58 || x < 16 && y >= 58, sole = (y === 26 || y === 42 || y === 58) && (x*7 + y*3) % 5 < 3; return leg && !sole ? tone(86 + (x*37 + y*91) % 60, MUD) : null; });
 const WHO = {
   corrie:{skin:'slim/ari', id:11}, hob:{skin:'wide/zuri', id:23, size:1.06}, bett:{skin:'slim/sunny', id:37, size:.98},
   tuck:{skin:'slim/sunny', id:52, size:.8, paint:recolour((r, g, b, x, y) => { const l = (r+g+b)/3; if (y < 16) return Math.max(r,g,b) - Math.min(r,g,b) < 24 ? tone(l*1.25, [92,66,44]) : null; if (b > r*1.25) return tone(l, [150,112,70]); if (g > r*1.12 && g > b*1.3) return tone(l*1.25, [206,196,168]); })},
   mother:{skin:'slim/makena', id:64}, wren:{skin:'slim/efe', id:4, scarf:true},
 };
+window.TR.mud = mud;
 window.TR.friends = (X, SAY=[]) => { const C = {}, L = window.LINES || {}, F = {C};
   F.add = (n, o={}) => { const w = Object.assign({scarf:false, step:'fx/step_grass'}, WHO[n], o), P = C[n] = hero(X, w), pt = P.parts; P.name = n; P.size = w.size || 1; P.g.scale.setScalar(P.size); P.seed = w.id; P.k = 0;
     // the mouth: a dark gap that opens down from the skin's own mouth line
