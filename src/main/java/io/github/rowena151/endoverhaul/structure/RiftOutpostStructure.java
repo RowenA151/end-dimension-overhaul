@@ -24,6 +24,8 @@ import net.minecraft.world.level.levelgen.structure.StructureType;
  */
 public class RiftOutpostStructure extends Structure {
     public static final MapCodec<RiftOutpostStructure> CODEC = simpleCodec(RiftOutpostStructure::new);
+    public static final net.minecraft.resources.ResourceKey<Structure> KEY = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
+            io.github.rowena151.endoverhaul.EndOverhaul.id("rift_outpost"));
     /** Crypt footprint samples (piece-local x, z): chamber, side rooms, ossuary, stair. */
     private static final int[][] SAMPLES = {{0, 0}, {-11, 0}, {11, 0}, {0, 11}, {-4, -4}, {4, 4}, {0, -10}};
 
@@ -41,7 +43,7 @@ public class RiftOutpostStructure extends Structure {
         return Optional.of(new GenerationStub(new BlockPos(first.farX(), 64, first.farZ()), b -> {
             for (RiftExtras.Extra x : here) {
                 if (x.kind() == RiftExtras.Kind.DUNGEON) {
-                    b.addPiece(DungeonIslandPlan.atGate(ctx, x, seed));
+                    DungeonIslandPlan.atGate(ctx, x, seed).forEach(b::addPiece);
                     continue;
                 }
                 int y = ctx.chunkGenerator().getFirstOccupiedHeight(x.farX(), x.farZ(), Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());

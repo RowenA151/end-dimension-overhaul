@@ -77,6 +77,8 @@ public final class LookConfig {
     public static final Num CLOUD_RELIEF_SIZE = d("clouds", "reliefSize", 14.0, 1.0, 64.0, "How broad the folds and crests are, blocks.");
     public static final Num CLOUD_BILLOWS = d("clouds", "billows", 0.13, 0.0, 1.0, "How much lighter and darker patches of a cloud are than the rest.");
     public static final Num CLOUD_BODY = d("clouds", "body", 0.7, 0.05, 1.0, "Where this much of a cloud's boxes covers what is behind, it is solid cloud; thinner, it is a soft edge (1: as thin as the boxes make it).");
+    public static final Num CLOUD_SOFTEN = d("clouds", "soften", 0.75, 0.0, 1.0, "How much the boxes a cloud is made of run into each other, so that it reads as one soft heap and not as stacked plates (0: every box's edge shows).");
+    public static final Num CLOUD_SOFTEN_SIZE = d("clouds", "softenSize", 3.0, 0.25, 16.0, "Over how many blocks they do.");
     public static final Num CLOUD_FOOT = d("clouds", "footShade", 0.3, 0.0, 1.0, "How much darker each box's sides are at the foot than at the top.");
     public static final Num CLOUD_AIR = d("clouds", "airDistance", 1100.0, 0.0, 16384.0, "How far off a cloud has mostly melted into the sky behind it, blocks (0: never).");
     public static final Num CLOUD_CONTACT = d("clouds", "contact", 7.0, 0.0, 64.0, "A cloud thins over this many blocks before the land it touches (0: cut off in a line).");
@@ -152,6 +154,9 @@ public final class LookConfig {
     public static final Num GLOW_GATHER = d("glow", "gather", 2.5, 0.0, 6.0, "Extra strength the dragon's glow builds up to as it gathers an attack.");
     public static final Num GLOW_SLAB = d("glow", "custodianSlab", 1.1, 0.0, 6.0, "How brightly the seams of a Custodian's slab shine when it is about to fall (past 1 is brighter still).");
     public static final Num GLOW_PACK = d("glow", "packBoost", 1.0, 1.0, 4.0, "How many times as strong the glows are drawn under a shader pack (each whole step is one more pass). Some packs dim them (Complementary: 2 looks as without a pack), others light them up themselves (BSL: leave it at 1).");
+    public static final Num GLOW_BSL = d("glow", "underBsl", 0.6, 0.0, 1.0, "How much of the glows' strength is drawn under BSL, which makes them stronger itself: at all of it a Void Drifter was one flat block of light.");
+    public static final Num GLOW_SOLAS = d("glow", "underSolas", 0.5, 0.0, 1.0, "The same under Solas.");
+    public static final Num GLOW_BLISS = d("glow", "underBliss", 0.6, 0.0, 1.0, "The same under Bliss.");
     public static final Num GLOW_PULSE = d("glow", "pulse", 0.18, 0.0, 1.0, "How much the glows breathe (0: steady).");
 
     // ---- the small sounds between a creature's calls (client/SmallSounds) ----

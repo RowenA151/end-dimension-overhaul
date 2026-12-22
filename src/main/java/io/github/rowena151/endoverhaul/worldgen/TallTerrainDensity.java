@@ -604,6 +604,15 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction,
      * From the seed alone.
      */
     public static double structureDistance(ClusterLattice l, int x, int z, int reach) {
+        return structureDistance(l, x, z, reach, true);
+    }
+
+    /** As {@link #structureDistance}, but for the rift outposts' far halves: what a trial dungeon under one of those must keep clear of. */
+    public static double builtDistance(ClusterLattice l, int x, int z, int reach) {
+        return structureDistance(l, x, z, reach, false);
+    }
+
+    private static double structureDistance(ClusterLattice l, int x, int z, int reach, boolean outposts) {
         long seed = l.seed();
         double best = Double.POSITIVE_INFINITY;
         int c0x = (x - reach) >> 4, c1x = (x + reach) >> 4, c0z = (z - reach) >> 4, c1z = (z + reach) >> 4;
@@ -627,7 +636,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction,
                 double d = Math.hypot(x - w.centerX() * e, z - w.centerZ() * e) - nest;
                 if (d <= reach) best = Math.min(best, d);
             }
-            if (EndOverhaulConfig.riftExtras())
+            if (outposts && EndOverhaulConfig.riftExtras())
                 for (Satellite sat : cl.satellites())
                     for (RiftExtras.Extra ex : RiftExtraGates.plan(l, sat)) {
                         if (ex.kind().setOnUse()) continue;
