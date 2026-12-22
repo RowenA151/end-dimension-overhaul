@@ -58,6 +58,7 @@ public final class ModSkyfish {
             e.put(MOONFISH.get(), Skyfish.createAttributes().build());
         });
         SkyFlyers.register();
+        io.github.rowena151.endoverhaul.migration.Migrations.register(bus);
         NeoForge.EVENT_BUS.addListener(Slipstream::onPlayerTick);
     }
 }
