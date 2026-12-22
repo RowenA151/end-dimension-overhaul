@@ -251,7 +251,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.BooleanValue CUSTODIAN_ON;
     private static final ModConfigSpec.IntValue CUSTODIAN_WATCH_RANGE, CUSTODIAN_ATTACK_COOLDOWN, CUSTODIAN_WINDUP, CUSTODIAN_OPEN, CUSTODIAN_BLINK_COOLDOWN,
             CUSTODIAN_HOME_RADIUS, CUSTODIAN_HOME_BELOW, CUSTODIAN_HOME_ABOVE, CUSTODIAN_TOWER_DEPTH, CUSTODIAN_LEASH, CUSTODIAN_XP, CUSTODIAN_CHECK,
-            CUSTODIAN_REACH_CHECK, CUSTODIAN_TEND, CUSTODIAN_MAX_FIGHTERS;
+            CUSTODIAN_REACH_CHECK, CUSTODIAN_TEND, CUSTODIAN_MAX_FIGHTERS, CUSTODIAN_SWING;
     private static final ModConfigSpec.BooleanValue CUSTODIAN_ANY_WATCHER;
     private static final ModConfigSpec.DoubleValue CUSTODIAN_PER_FIGHTER;
     private static final ModConfigSpec.DoubleValue CUSTODIAN_HEALTH, CUSTODIAN_SPEED, CUSTODIAN_WATCHED_SPEED, CUSTODIAN_SHUT_DAMAGE, CUSTODIAN_DAMAGE,
@@ -1418,6 +1418,7 @@ public final class EndOverhaulConfig {
         CUSTODIAN_SHUT_DAMAGE = b.comment("Share of damage it takes while its plates are shut (watched, Pinned, or healing); open after a blink it takes it all.").defineInRange("shutDamage", 0.3, 0.0, 1.0);
         CUSTODIAN_DAMAGE = b.comment("Damage of a hit from its slab arm.").defineInRange("attackDamage", 11.0, 0.0, 200.0);
         CUSTODIAN_KNOCKBACK = b.comment("How far its slab throws you back (its attack knockback attribute, capped at 5).").defineInRange("knockback", 1.4, 0.0, 5.0);
+        CUSTODIAN_SWING = b.comment("Ticks its slab is raised before the blow lands, on whoever is still in reach.").defineInRange("swingWindup", 9, 0, 100);
         CUSTODIAN_REACH = b.comment("Blocks its slab reaches (arm's length).").defineInRange("reach", 3.0, 1.0, 8.0);
         CUSTODIAN_ATTACK_COOLDOWN = b.comment("Ticks between its swings.").defineInRange("attackCooldownTicks", 30, 1, 400);
         CUSTODIAN_WINDUP = b.comment("Ticks of violet light leaking from its plates before it blinks (looking back at it in time stops the blink).").defineInRange("blinkWindupTicks", 8, 0, 100);
@@ -2990,6 +2991,7 @@ public final class EndOverhaulConfig {
     public static double custodianShutDamage() { return safeD(CUSTODIAN_SHUT_DAMAGE, 0.3); }
     public static double custodianAttackDamage() { return safeD(CUSTODIAN_DAMAGE, 11.0); }
     public static double custodianKnockback() { return safeD(CUSTODIAN_KNOCKBACK, 1.4); }
+    public static int custodianSwingWindup() { return safe(CUSTODIAN_SWING, 9); }
     public static double custodianReach() { return safeD(CUSTODIAN_REACH, 3.0); }
     public static int custodianAttackCooldown() { return safe(CUSTODIAN_ATTACK_COOLDOWN, 30); }
     public static int custodianBlinkWindup() { return safe(CUSTODIAN_WINDUP, 8); }

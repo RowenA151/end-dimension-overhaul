@@ -33,6 +33,20 @@ public final class KeeperRules {
         return 0F;
     }
 
+    /** Ticks it stands off between two of its chain moves: long on guard, shorter in each phase after. */
+    public static int rest(int phase, int guard, int unbound, int bared) {
+        return Math.max(0, phase >= BARED ? bared : phase == UNBOUND ? unbound : guard);
+    }
+
+    /**
+     * Whether the thrown chain catches someone at (x, z): its lane runs from (fromX, fromZ) along the unit heading
+     * (dirX, dirZ) for {@code length} blocks, {@code half} blocks to either side.
+     */
+    public static boolean inLane(double x, double z, double fromX, double fromZ, double dirX, double dirZ, double length, double half) {
+        double dx = x - fromX, dz = z - fromZ, along = dx * dirX + dz * dirZ;
+        return (dirX != 0 || dirZ != 0) && along >= 0 && along <= length && Math.abs(dx * dirZ - dz * dirX) <= half;
+    }
+
     /** The co-op health multiplier for {@code fighters} players: {@code 1 + perFighter × (n − 1)}, n capped at {@code max}. */
     public static double healthMultiplier(int fighters, double perFighter, int max) {
         int n = Math.max(1, Math.min(fighters, Math.max(1, max)));
