@@ -7,6 +7,7 @@ import io.github.rowena151.endoverhaul.config.CrawlerCombatConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
 import java.util.EnumSet;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -163,7 +164,7 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
         if (level() instanceof ServerLevel sl) {
             for (int i = 0; i <= 8; i++) {
                 Vec3 p = position().add(0, 0.4, 0).lerp(t.position().add(0, t.getBbHeight() * 0.5, 0), i / 8.0);
-                sl.sendParticles(ParticleTypes.REVERSE_PORTAL, p.x, p.y, p.z, 2, 0.04, 0.04, 0.04, 0);
+                sl.sendParticles(ModWeather.VOID_SPARK.get(), p.x, p.y, p.z, 2, 0.04, 0.04, 0.04, 0);
             }
         }
     }

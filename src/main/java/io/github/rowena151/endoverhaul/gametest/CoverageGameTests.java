@@ -55,11 +55,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public class CoverageGameTests {
     /** Blocks that are deliberately never dropped as themselves: technical or world-only blocks without a loot table. */
     static final Set<String> NO_LOOT = Set.of(
-            "chain_anchor", // a crystal tower's top once its crystal is broken: unbreakable, part of the tower
-            "fixed_star", // the Halo's landmark (docs/22): unbreakable, a world feature
+            "chain_anchor", // a crystal tower's top once its crystal is broken: part of the tower
+            "fixed_star", // the Halo's landmark (docs/22): a world feature
             // Portals, fluids and world features: never an item.
-            "threshold_frame", "threshold_portal", "dead_portal", "dimensional_tear", "void_tears",
-            // Unbreakable or vanilla-vault-like: they never drop (vanilla's vault has no loot table either), and like
+            "threshold_frame", "threshold_portal", "dead_portal", "stray_door", "dimensional_tear", "void_tears",
+            // Set pieces (registry/Sturdy): they never drop (vanilla's vault has no loot table either), and like
             // vanilla's vault (hardness 50, in no mineable tag) no tool speeds up breaking them.
             "cracked_vault", "guarded_vault", "top_vault", "eyrie_vault", "ruin_vault", "void_altar", "ender_relay", "void_well", "well_heart",
             "trial_core", "trial_vault", // the repeatable dungeons (change plan, Dec 21)
@@ -71,6 +71,8 @@ public class CoverageGameTests {
             "tearspout",
             // The light a freed Wick walks in: air that glows, gone when it moves on.
             "wick_glow");
+    /** What can't be mined because it is no block at all: portal films, tears, rising water and glowing air. Everything else breaks (Rowen, 2026-12-22). */
+    static final Set<String> NOT_MINED = Set.of("threshold_portal", "dead_portal", "stray_door", "dimensional_tear", "tearspout", "wick_glow");
     /** Entities that are not creatures a player can meet as a mob, so they get no spawn egg. */
     static final Set<String> NO_EGG = Set.of(
             // Bosses bound to their place: the Keeper to its ruin hall, the dragon to its domain.
@@ -115,6 +117,26 @@ public class CoverageGameTests {
 
     private static boolean ours(ResourceLocation id) {
         return id.getNamespace().equals(EndOverhaul.MODID);
+    }
+
+    /** Anything can be broken, not everything can be taken (docs/THEME.md): every block mines in survival. */
+    @GameTest(template = "empty5")
+    public static void everyBlockCanBeBroken(GameTestHelper h) {
+        List<String> bad = new ArrayList<>();
+        var at = h.absolutePos(new net.minecraft.core.BlockPos(2, 1, 2));
+        var p = h.makeMockServerPlayerInLevel();
+        p.getAbilities().instabuild = false;
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.NETHERITE_PICKAXE));
+        for (var b : BuiltInRegistries.BLOCK) {
+            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(b);
+            if (!ours(id) || NOT_MINED.contains(id.getPath()) || b instanceof net.minecraft.world.level.block.LiquidBlock) continue;
+            for (var s : b.getStateDefinition().getPossibleStates())
+                if (s.getDestroyProgress(p, h.getLevel(), at) <= 0) {
+                    bad.add("block can't be mined: " + s);
+                    break;
+                }
+        }
+        fail(h, bad);
     }
 
     @GameTest(template = "empty5")

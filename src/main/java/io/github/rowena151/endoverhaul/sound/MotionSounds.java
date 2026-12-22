@@ -46,17 +46,18 @@ public final class MotionSounds {
     private static final int DRAWN = 5;
 
     /** By entity id path. Feet: the bones that swing forward; a creature on four feet steps in diagonal pairs, so its front two do. */
-    static final Map<String, Beat> BEATS = Map.of(
-            "threshold_keeper", new Beat(ModSounds.THRESHOLD_KEEPER_STEP::get, 1.0F, true, 20, 0.9F, "thigh_left", "thigh_right"),
-            "custodian", new Beat(ModSounds.CUSTODIAN_STEP::get, 0.8F, true, 25, 1.1F, "thigh_left", "thigh_right"),
-            "peeled", new Beat(ModSounds.PEELED_STEP::get, 0.5F, true, 25, 1.4F, "thigh_left", "thigh_right"),
-            "the_first", new Beat(ModSounds.THE_FIRST_STEP::get, 0.5F, true, 20, 1.6F, "thigh_left", "thigh_right"),
-            "shellward", new Beat(ModSounds.SHELLWARD_STEP::get, 0.4F, true, 30, 0.7F, "leg_fl", "leg_fr"),
-            "ingestor", new Beat(ModSounds.INGESTOR_STEP::get, 0.4F, true, 8, 0.2F, "leg_front_left", "leg_front_right"),
-            "cluster_dragon", new Beat(ModSounds.CLUSTER_DRAGON_FLAP::get, 5.0F, false, 22, 0, "wing_arm_left"),
-            "sky_dragon", new Beat(ModSounds.SKY_DRAGON_FLAP::get, 3.0F, false, 22, 60, "wing_arm_left"),
-            "young_dragon", new Beat(ModSounds.YOUNG_DRAGON_FLAP::get, 0.8F, false, 22, 30, "wing_arm_left"),
-            "wyrm_shadow", new Beat(ModSounds.WYRM_SHADOW_FLAP::get, 1.0F, false, 14, 0, "skirt_left_2"));
+    static final Map<String, Beat> BEATS = Map.ofEntries(
+            Map.entry("yoked", new Beat(ModSounds.YOKED_STEP::get, 0.9F, true, 18, 0.7F, "upper_arm_left", "upper_arm_right")),
+            Map.entry("threshold_keeper", new Beat(ModSounds.THRESHOLD_KEEPER_STEP::get, 1.0F, true, 20, 0.9F, "thigh_left", "thigh_right")),
+            Map.entry("custodian", new Beat(ModSounds.CUSTODIAN_STEP::get, 0.8F, true, 25, 1.1F, "thigh_left", "thigh_right")),
+            Map.entry("peeled", new Beat(ModSounds.PEELED_STEP::get, 0.5F, true, 25, 1.4F, "thigh_left", "thigh_right")),
+            Map.entry("the_first", new Beat(ModSounds.THE_FIRST_STEP::get, 0.5F, true, 20, 1.6F, "thigh_left", "thigh_right")),
+            Map.entry("shellward", new Beat(ModSounds.SHELLWARD_STEP::get, 0.4F, true, 30, 0.7F, "leg_fl", "leg_fr")),
+            Map.entry("ingestor", new Beat(ModSounds.INGESTOR_STEP::get, 0.4F, true, 8, 0.2F, "leg_front_left", "leg_front_right")),
+            Map.entry("cluster_dragon", new Beat(ModSounds.CLUSTER_DRAGON_FLAP::get, 5.0F, false, 22, 0, "wing_arm_left")),
+            Map.entry("sky_dragon", new Beat(ModSounds.SKY_DRAGON_FLAP::get, 3.0F, false, 22, 60, "wing_arm_left")),
+            Map.entry("young_dragon", new Beat(ModSounds.YOUNG_DRAGON_FLAP::get, 0.8F, false, 22, 30, "wing_arm_left")),
+            Map.entry("wyrm_shadow", new Beat(ModSounds.WYRM_SHADOW_FLAP::get, 1.0F, false, 14, 0, "skirt_left_2")));
 
     /** By the very object: entities are equal by their number alone, which one that comes back, or another world's, has again. */
     private static final Map<Entity, State> STATES = new MapMaker().weakKeys().makeMap();

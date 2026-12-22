@@ -99,6 +99,7 @@ public final class HangingWatersSmoke {
             require(s.canSurvive(end, p), "a tendril holds on to nothing at " + p + ": " + s);
             tendrils++;
         }
+        EndOverhaul.LOGGER.info("SMOKE Void Tendrils round the cairn lake: {}", tendrils);
         require(tendrils > 20, "only " + tendrils + " Void Tendrils round the cairn lake");
 
         // scooped out of its underside, a block fills up again for good
@@ -128,6 +129,15 @@ public final class HangingWatersSmoke {
                 all.forEach(net.minecraft.world.entity.Entity::discard);
             }
             require(got > 0, "no " + (squid ? "Glow Squid" : "fish") + " would spawn round the lake at " + top);
+        }
+        for (var kind : io.github.rowena151.endoverhaul.waterkin.WaterKinSpawner.kinds()) {
+            int got = 0;
+            for (int i = 0; i < 120 && got == 0; i++) {
+                var all = io.github.rowena151.endoverhaul.waterkin.WaterKinSpawner.trySpawnNear(end, top, kind, false);
+                got += all.size();
+                all.forEach(net.minecraft.world.entity.Entity::discard);
+            }
+            require(got > 0, "no " + kind.type() + " would spawn round the lake at " + top);
         }
         EndOverhaul.LOGGER.info("SMOKE hanging waters: cairn lake at {} (chest {}), {} faces hold, fall {}", top, chest, stirred, fallMsg);
     }

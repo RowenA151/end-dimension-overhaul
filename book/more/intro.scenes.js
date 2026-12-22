@@ -140,7 +140,7 @@ function bolt(g){ const lg = new TH.BufferGeometry(); lg.setAttribute('position'
 // ======================================================================
 // A FIRST SESSION, told end to end in seven films
 // ======================================================================
-function hudBar(hp, max=120){ const n = Math.round(hp/max*20); return `Threshold Keeper  ${'■'.repeat(Math.max(0,n))}${'□'.repeat(20-Math.max(0,n))}  ${Math.max(0,Math.round(hp))}/${max}`; }
+function hudBar(hp, max=400){ const n = Math.round(hp/max*20); return `Threshold Keeper  ${'■'.repeat(Math.max(0,n))}${'□'.repeat(20-Math.max(0,n))}  ${Math.max(0,Math.round(hp))}/${max}`; }
 
 // 1. The Eye leads to a satellite, a Threshold Stronghold with a pillager camp
 function tent(vb, x, z, col){ for (let k=0;k<3;k++) for (let dz=-1;dz<=1;dz++){ vb.add(x-k,k+1,z+dz, k===2 ? 'dark_oak_planks' : col); vb.add(x+k,k+1,z+dz, k===2 ? 'dark_oak_planks' : col); } for (let dz=-1;dz<=1;dz++) vb.add(x,3,z+dz,'dark_oak_log'); }
@@ -208,7 +208,7 @@ SC.intro_fs_keeper = () => {
   vb.build(s);
   const K = rig('threshold-keeper', 1.2, () => { const m = keeperModel(); m.scale.setScalar(.75); return m; }); K.g.position.set(0,.5,-4); s.add(K.g);
   const pl = person(); s.add(pl);
-  const chain = line(s,'#c9c9d6'); const sweep = ringLine(s, 1, '#ff6b6b', .6, .9), slam = ringLine(s, 1, '#ffb36b', .6, .9);
+  const chain = line(s,'#c9c9d6'); const dust = burst(s,'#cfc78a');
   const eye = bx(s,0,0,0,.5,.5,.5,'#5ff2d6',{glow:1}); const glare = beamMesh(s,'#5ff2d6',.08);
   const links = Array.from({length:6}, () => chainRod(s,.4));
   const key = itemModel('trial-key',.08); s.add(key); const key2 = itemModel('trial-key',.08); s.add(key2); const hit = burst(s,'#ffffff'), die = burst(s,'#3fae8f');
@@ -222,7 +222,7 @@ SC.intro_fs_keeper = () => {
       [0,'Far out in the Wastes, under a broken parapet and down a shaft, the Keeper stands dormant in its hall: end stone and chains, held together by one Eye of Ender.'],
       [3,'Come within 8 blocks or strike it and it rises, untouchable for 2 seconds. Its boss bar shows to whoever attacks it, and two fighters give it half again its health.'],
       [6,'Stand off between 6 and 16 blocks and it pulls you in on its chain.'],
-      [10,'Its sweep is telegraphed: a wind-up of just over a second, then 10 damage within 4.5 blocks. Step out of it.'],
+      [10,'Its chain burns gold as it winds back for a sweep, and loose ground jumps all round it. A second later: 10 damage within 4.5 blocks. Step out of it.'],
       [11.6,'After a sweep it is open for 3 seconds and takes double damage. That is your window.'],
       [18,'At 60% health it sheds its chains: now a double sweep, and the Chain Slam.'],
       [23,'At 25% its Eye is bared. It moves faster, its openings last longer, and it charges the Glare: a beam that lands only if you are still in its sight.'],
@@ -245,8 +245,7 @@ SC.intro_fs_keeper = () => {
       if (t > 23 && t < 28) K.g.position.x = Math.sin((t-23)*.8)*1.2;
       const hand = K.at('hand_right'), head = K.at('head');
       chain.visible = t > 6 && t < 7.8; setLine(chain, hand, pp.clone().add(V3(0,1.2,0)));
-      sweep.visible = (t > 10 && t < 11.8) || (t > 19 && t < 22); const sw = t < 12 ? (t - 10)/1.4 : ((t - 19) % 1.5)/1.2; sweep.position.set(kpos.x, .6, kpos.z); sweep.scale.setScalar(.5 + cl01(sw)*4.5); sweep.material.color.set(sw > .85 ? '#ffffff' : '#ff6b6b');
-      slam.visible = t > 21 && t < 22.5; slam.position.set(kpos.x, .6, kpos.z); slam.scale.setScalar(1 + cl01((t-21)/1.2)*5);
+      { const at = [11.4, 20.3, 21.8].find(q => t > q && t < q + .8); showBurst(dust, kpos.clone().add(V3(0,.5,0)), at ? (t - at)/.8 : -1); }
       links.forEach((l,i) => { const u = cl01((t - 18.2 - i*.08)/.8); l.visible = t > 18 && t < 19.5; l.position.copy(hand).add(V3((i-3)*.2, -u*3, .2)); l.rotation.z = u*3 + i; });
       eye.visible = t > 23 && t < 28; eye.position.copy(head).add(V3(0,.1,0)); eye.scale.setScalar(1 + Math.sin(T*6)*.15);
       const gl = t > 24 && t < 26, aim = t < 25.4 ? pp.clone().add(V3(0,1.3,0)) : V3(-5,2,4); glare.visible = gl; beamBetween(glare, head, aim); glare.scale.x = glare.scale.z = t < 25.2 ? .4 : 2;
@@ -258,7 +257,7 @@ SC.intro_fs_keeper = () => {
       L[3].hide = !(t > 32);
       showBurst(hit, pp.clone().lerp(kpos, .5).add(V3(0,1.6,0)), ((t*2.5) % 1) / .6 * ((t > 12.4 && t < 14.6) || (t > 26.8 && t < 28) ? 1 : -1));
       showBurst(die, kpos.clone().add(V3(0,1.5,0)), (t-29.2)/1);
-      const h = hp(t); hud.t = t < 3 ? 'Dormant' : t > 33 ? 'Vault: key back · a Rift Gate each · the next Survey' : t > 29 ? 'A Threshold Key for each fighter' : hudBar(h*1.5, 180);
+      const h = hp(t); hud.t = t < 3 ? 'Dormant' : t > 33 ? 'Vault: key back · a Rift Gate each · the next Survey' : t > 29 ? 'A Threshold Key for each fighter' : hudBar(h*5, 600);
       L[0].hide = false; L[0].t = t < 3 ? 'Dormant' : t < 5 ? 'Rising · invulnerable' : t < 7.8 && t > 6 ? 'Chain pull · 6–16 blocks' : t > 10 && t < 11.6 ? 'Sweep wind-up' : t > 11.6 && t < 14.6 ? 'Open · double damage' : t > 18 && t < 19 ? 'Sheds its chains' : t > 19 && t < 22 ? (t > 21 ? 'Chain Slam' : 'Double sweep') : t > 23 && t < 28 ? (gl ? (t < 25.4 ? 'The Glare: charging' : 'Out of sight: the Glare misses') : 'Eye bared · faster') : t > 28 ? 'Falls' : 'Threshold Keeper';
       L[0].p.copy(kpos).add(V3(0,4.4,0));
       L[1].hide = !(t > 29 && t < 32.5); L[1].t = 'Two fighters, two keys'; L[1].p.set(kpos.x, 2.6, kpos.z + 1);

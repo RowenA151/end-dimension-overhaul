@@ -85,6 +85,8 @@ public final class DragonAttackConfig {
     public static final Num PHASE3 = d("", "phase3Health", 0.35, 0.0, 1.0, "Phase 3 (Unbound) starts at this share of its health. There is no health floor in any phase.");
     public static final Num P3_LAND = t("", "phase3LandEveryTicks", 900, 0, 24000,
             "In phase 3 it comes down to its perch for a short ground window at least this often (Rowen: it still lands in phase 3). 0: only its usual perch cycle.");
+    public static final Num PERCH_BREATHS = t("", "perchBreaths", 2, 1, 16,
+            "Breaths it breathes on its perch, about 12 seconds each, before it takes off again (vanilla 4), unless it is hurt enough to leave sooner.");
     public static final Num RANGE = d("", "attackRange", 112.0, 8.0, 512.0, "A fighter farther than this from the dragon is not attacked.");
     public static final Num MARKER_RANGE = d("", "markerRange", 128.0, 16.0, 512.0, "Its attacks' breath and sparks are sent only to players this close.");
     public static final Num GUST = t("", "gustTicks", 10, 2, 200, "The wind it drives ahead of a rake or a charge comes in gusts, one every this many ticks.");

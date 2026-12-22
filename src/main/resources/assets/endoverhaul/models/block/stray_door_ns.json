@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/nether_portal_ns",
+  "textures": {
+    "particle": "endoverhaul:block/stray_door",
+    "portal": "endoverhaul:block/stray_door"
+  }
+}

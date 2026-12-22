@@ -59,9 +59,61 @@ final class HangingWatersTour {
                 look(server, end, f.getX(), f.getY(), f.getZ(), 5, f.getY() + 0.7);
             }
         });
+        // the water kin: each called up where it can be seen, then looked at from close by
+        for (var kind : io.github.rowena151.endoverhaul.waterkin.WaterKinSpawner.kinds()) {
+            String name = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(kind.type()).getPath();
+            sink.add("waters-kin-" + name + "-go", List.of("effect give @s night_vision infinite 0 true"), 60, () -> {
+                for (int i = 0; i < 80; i++) io.github.rowena151.endoverhaul.waterkin.WaterKinSpawner.trySpawnNear(end, new BlockPos(cairn.x(), cairn.floor() + 5, cairn.z()), kind, true);
+                close(server, end, kind.type());
+            });
+            sink.add("waters-kin-" + name, List.of(), 40, () -> close(server, end, kind.type()));
+            sink.add("waters-kin-" + name + "-later", List.of("effect clear @s"), 140, () -> close(server, end, kind.type()));
+        }
+        sink.add("waters-kin-count", List.of(), 40, () -> count(end, "with the kin"));
         sink.add("waters-fall-load", List.of(), 900, () -> look(server, end, fall.getX(), (fallTop + fallBottom) / 2.0, fall.getZ(), 22, (fallTop + fallBottom) / 2.0));
         sink.add("waters-fall", List.of(), 200, () -> look(server, end, fall.getX(), (fallTop + fallBottom) / 2.0, fall.getZ(), 16, (fallTop + fallBottom) / 2.0 + 1));
         sink.add("waters-two", List.of(), 200, () -> look(server, end, fall.getX(), -32, fall.getZ(), 60, -11));
+    }
+
+    /** Looks at one of {@code type} near the cairn from a few blocks off; the same one each time. */
+    private static void close(MinecraftServer server, ServerLevel end, net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Entity> type) {
+        var all = end.getEntities(type, new net.minecraft.world.phys.AABB(new BlockPos(cairn.x(), cairn.floor(), cairn.z())).inflate(100, 50, 100), net.minecraft.world.entity.Entity::isAlive);
+        EndOverhaul.LOGGER.info("TOUR waters {}: {}, {} in water", type, all.size(), all.stream().filter(net.minecraft.world.entity.Entity::isInWater).count());
+        // the one with the most open water round it holds still for its picture
+        net.minecraft.world.entity.Entity star = null;
+        long most = -1;
+        for (var e : all) {
+            long open = BlockPos.betweenClosedStream(e.blockPosition().offset(-4, -2, -4), e.blockPosition().offset(4, 3, 4)).filter(p -> end.getBlockState(p).is(net.minecraft.world.level.block.Blocks.WATER)).count();
+            if (((net.minecraft.world.entity.Mob) e).isNoAi()) open += 10000;
+            if (open > most) {
+                most = open;
+                star = e;
+            }
+        }
+        if (star == null) return;
+        ((net.minecraft.world.entity.Mob) star).setNoAi(true);
+        look(server, end, star.getX(), star.getY() + star.getBbHeight() / 2, star.getZ(), 2.6 + star.getBbHeight(), star.getY() + star.getBbHeight() / 2 + 0.7);
+    }
+
+    /** The few Void Tendrils under ordinary islands: each clump from close by and its island from further off. Run with {@code scripts/tour.sh stray}. */
+    static void stray(MinecraftServer server, VisualPassTour.Sink sink) {
+        ServerLevel end = server.getLevel(Level.END);
+        List<BlockPos> clumps = new java.util.concurrent.CopyOnWriteArrayList<>();
+        sink.add("stray-go", List.of("gamerule doDaylightCycle false", "gamemode spectator @s", "effect clear @s"), 40, () -> {
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
+            clumps.addAll(io.github.rowena151.endoverhaul.gametest.StrayTendrilsSmoke.find(end, EndLattice.get(server), 80, new int[1]));
+        });
+        for (int i = 0; i < 3; i++) {
+            int k = i;
+            sink.add("stray-far-" + i, List.of(), 700, () -> at(server, end, clumps, k, 55, 14));
+            sink.add("stray-near-" + i, List.of(), 100, () -> at(server, end, clumps, k, 13, 7));
+        }
+    }
+
+    private static void at(MinecraftServer server, ServerLevel end, List<BlockPos> clumps, int k, double r, double below) {
+        if (k >= clumps.size()) return;
+        BlockPos p = clumps.get(k);
+        look(server, end, p.getX() + 0.5, p.getY() - 2, p.getZ() + 0.5, r, p.getY() - below);
     }
 
     /** How many of the lake's fish and squid there are, and how many swim in water: they should stay in it. */

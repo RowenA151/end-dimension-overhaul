@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BlockSoundAccessor",
+    "LocateCommandMixin",
     "ChunkAccessPendingAccessor",
     "TearSeaNoLavaMixin",
     "HeldWaterMixin",
@@ -73,6 +74,7 @@
     "DriftProjectileGravityMixin",
     "UpfallMoveMixin",
     "UpfallJumpMixin",
+    "UpfallPoseMixin",
     "ServerGamePacketListenerAccessor",
     "LithMoveCheckMixin",
     "SculkCatalystWellMixin",

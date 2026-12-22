@@ -24,7 +24,7 @@ public class GravityCrystalItem extends TooltipItem {
         super(props);
     }
 
-    private static boolean allowed(Level level) {
+    static boolean allowed(Level level) {
         return level.dimension() == Level.END || level.getServer() instanceof net.minecraft.gametest.framework.GameTestServer;
     }
 

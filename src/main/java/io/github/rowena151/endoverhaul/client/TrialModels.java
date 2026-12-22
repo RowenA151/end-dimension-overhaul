@@ -27,7 +27,7 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 final class TrialModels {
     private TrialModels() {}
 
-    static final ModelResourceLocation CRYSTAL = id("trial_crystal"), SHELL = id("trial_crystal_shell"), CORE_LIGHTS = id("trial_core_lights"), CORE_HALO = id("trial_core_halo"), LAMP = id("trial_core_lamp"),
+    static final ModelResourceLocation CRYSTAL = id("trial_crystal"), SHELL = id("trial_crystal_shell"), CORE_LIGHTS = id("trial_core_lights"), CORE_HALO = id("trial_core_halo"), WAVE_CRYSTAL = id("trial_core_crystal"), WAVE_STUB = id("trial_core_stub"), CHARGE = id("trial_core_charge"),
             SHUTTER = id("trial_core_shutter"), SEAL = id("trial_core_seal"), VAULT_LIGHTS = id("trial_vault_lights"),
             VAULT_HALO = id("trial_vault_halo"), DOOR_LEFT = id("trial_vault_door_left"), DOOR_RIGHT = id("trial_vault_door_right"),
             LOCK_LEFT = id("trial_vault_lock_left"), LOCK_RIGHT = id("trial_vault_lock_right");
@@ -39,7 +39,7 @@ final class TrialModels {
 
     @SubscribeEvent
     static void register(ModelEvent.RegisterAdditional e) {
-        for (ModelResourceLocation m : List.of(CRYSTAL, SHELL, CORE_LIGHTS, CORE_HALO, LAMP, SHUTTER, SEAL, VAULT_LIGHTS, VAULT_HALO, DOOR_LEFT, DOOR_RIGHT, LOCK_LEFT, LOCK_RIGHT)) e.register(m);
+        for (ModelResourceLocation m : List.of(CRYSTAL, SHELL, CORE_LIGHTS, CORE_HALO, WAVE_CRYSTAL, WAVE_STUB, CHARGE, SHUTTER, SEAL, VAULT_LIGHTS, VAULT_HALO, DOOR_LEFT, DOOR_RIGHT, LOCK_LEFT, LOCK_RIGHT)) e.register(m);
     }
 
     private static void draw(VertexConsumer c, PoseStack pose, ModelResourceLocation model, float r, float g, float b, int light) {
