@@ -190,7 +190,7 @@ public final class Grounding {
         s.flying = 0;
         p.stopFallFlying();
         drag(p, post);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.5F, 1.2F);
+        p.serverLevel().playSound(null, p.blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), SoundSource.HOSTILE, 1.5F, 1.2F);
         io.github.rowena151.endoverhaul.ModAdvancements.moment(p, io.github.rowena151.endoverhaul.advancement.Moment.GROUNDED);
     }
 
@@ -243,7 +243,7 @@ public final class Grounding {
             level.sendParticles(ParticleTypes.REVERSE_PORTAL, q.x, q.y, q.z, 2, 0.05, 0.05, 0.05, 0.0);
         }
         level.playSound(null, post, io.github.rowena151.endoverhaul.registry.ModSounds.DOMAIN_GROUNDED.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
-        level.playSound(null, p.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.5F, 1.2F);
+        level.playSound(null, p.blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), SoundSource.HOSTILE, 1.5F, 1.2F);
         io.github.rowena151.endoverhaul.ModAdvancements.moment(p, io.github.rowena151.endoverhaul.advancement.Moment.GROUNDED);
         EndOverhaul.LOGGER.debug("{} grounded by the Chain Post at {}", p.getName().getString(), post);
     }

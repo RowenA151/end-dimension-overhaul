@@ -168,7 +168,6 @@ public class ChimeCrawler extends SeamCrawler {
             if (t != null) crawler.getLookControl().setLookAt(t, 30.0F, 30.0F);
             int done = windup - crawler.humming;
             if (crawler.level() instanceof ServerLevel sl && done % 4 == 0) crawler.ring(sl, CrawlerCombatConfig.burstRadius(), MOTE, 28);
-            if (done % 6 == 0) crawler.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 0.7F + 1.1F * done / windup);
             if (--crawler.humming <= 0) crawler.burst();
         }
     }
@@ -273,7 +272,7 @@ public class ChimeCrawler extends SeamCrawler {
     public int chime(LivingEntity attacker) {
         int r = UnderConfig.chimeRange(), n = 0;
         if (r <= 0) return 0;
-        level().playSound(null, blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 1.0F, 1.4F);
+        level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.CHIME_CRAWLER_CHIME.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         for (ChimeCrawler c : level().getEntitiesOfClass(ChimeCrawler.class, new AABB(blockPosition()).inflate(r), e -> e.isAlive() && e != this)) {
             c.setTarget(attacker);
             n++;
@@ -382,5 +381,15 @@ public class ChimeCrawler extends SeamCrawler {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         hushed = tag.getInt("Hushed");
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent dropSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.CHIME_CRAWLER_DROP.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent pounceSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.CHIME_CRAWLER_DROP.get();
     }
 }

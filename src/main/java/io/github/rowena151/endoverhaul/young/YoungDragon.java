@@ -10,7 +10,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityDimensions;
@@ -260,7 +259,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         if (home == null) home = blockPosition();
         if (mode == FLEE_MODE) startGlide();
         else if (mode == PERCH_MODE) modeLength = Math.max(modeLength, modeTicks + YoungDragonConfig.fedCalmTicks());
-        playSound(SoundEvents.GENERIC_EAT, 0.8F, 1.6F);
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_EAT.get(), 0.8F, 1.0F);
         server.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, getX(), getY() + getBbHeight(), getZ(), 3, 0.4, 0.2, 0.4, 0.0);
         io.github.rowena151.endoverhaul.ModAdvancements.moment(by, io.github.rowena151.endoverhaul.advancement.Moment.YOUNG_DRAGON_FED);
         if (now < shedReadyAt) return false;
@@ -270,7 +269,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         item.setDefaultPickUpDelay();
         server.addFreshEntity(item);
         server.sendParticles(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, getX(), getY() + getBbHeight() * 0.5, getZ(), 12, 0.4, 0.3, 0.4, 0.01);
-        playSound(SoundEvents.ENDER_DRAGON_FLAP, 0.6F, 1.8F);
+        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_FLAP.get(), 0.8F, 1.0F);
         return true;
     }
 
@@ -417,22 +416,22 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return isPerched() ? null : SoundEvents.ENDER_DRAGON_FLAP;
+        return isPerched() || random.nextInt(3) == 0 ? io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_AMBIENT.get() : io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_FLAP.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.ENDER_DRAGON_HURT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.ENDER_DRAGON_HURT;
+        return io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_DEATH.get();
     }
 
     @Override
     public float getVoicePitch() {
-        return 1.8F + random.nextFloat() * 0.3F; // a young dragon's voice is high
+        return 0.95F + random.nextFloat() * 0.15F;
     }
 
     @Override

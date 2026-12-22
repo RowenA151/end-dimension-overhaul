@@ -193,7 +193,7 @@ public class Hollow extends PathfinderMob implements io.github.rowena151.endover
             level.addFreshEntity(shard);
         }
         level.sendParticles(ParticleTypes.SCULK_SOUL, getX(), getY() + 1.5, getZ(), 16, 0.3, 0.8, 0.3, 0.02);
-        level.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.SCULK_SHRIEKER_BREAK, SoundSource.NEUTRAL, 0.6F, 0.5F);
+        level.playSound(null, blockPosition(), ModSounds.HOLLOW_FADE.get(), SoundSource.NEUTRAL, 0.8F, 1.0F);
         discard();
     }
 
@@ -288,7 +288,12 @@ public class Hollow extends PathfinderMob implements io.github.rowena151.endover
 
     @Override
     protected net.minecraft.sounds.SoundEvent getAmbientSound() {
-        return null;
+        return ModSounds.HOLLOW_AMBIENT.get(); // only a breath, now and then
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 400;
     }
 
     /** Ticks it lies dying: long enough for its death animation (2 s), not vanilla's one second. */
@@ -310,5 +315,10 @@ public class Hollow extends PathfinderMob implements io.github.rowena151.endover
     @Override
     protected net.minecraft.sounds.SoundEvent getDeathSound() {
         return io.github.rowena151.endoverhaul.registry.ModSounds.HOLLOW_DEATH.get();
+    }
+
+    @Override
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        playSound(ModSounds.HOLLOW_STEP.get(), 0.5F, 1.0F);
     }
 }

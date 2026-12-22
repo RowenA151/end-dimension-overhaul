@@ -760,7 +760,8 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
 
     @Override
     protected SoundEvent getDeathSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.LITH_CRUMBLE.get();
+        // The blow itself: die() plays the crumble, louder, so it carries across the gap.
+        return io.github.rowena151.endoverhaul.registry.ModSounds.LITH_HURT.get();
     }
 
     @Override

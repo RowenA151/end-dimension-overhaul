@@ -331,4 +331,19 @@ public class Aberrant extends EnderMan {
     protected net.minecraft.sounds.SoundEvent getDeathSound() {
         return ModSounds.ABERRANT_DEATH.get();
     }
+
+    @Override
+    protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        playSound(ModSounds.ABERRANT_STEP.get(), 0.5F, 1.0F);
+    }
+
+    /** Its own stare, heard only by who it stares at (vanilla's plays the Enderman's). */
+    @Override
+    public void playStareSound() {
+        if (isSilent() || tickCount < nextStare) return;
+        nextStare = tickCount + 400;
+        level().playLocalSound(getX(), getEyeY(), getZ(), ModSounds.ABERRANT_STARE.get(), getSoundSource(), 2.5F, 1.0F, false);
+    }
+
+    private int nextStare;
 }

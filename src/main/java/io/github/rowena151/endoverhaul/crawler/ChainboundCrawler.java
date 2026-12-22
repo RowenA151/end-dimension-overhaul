@@ -264,4 +264,14 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
         super.readAdditionalSaveData(tag);
         lashCooldown = tag.getInt("LashCooldown");
     }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent dropSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.CHAINBOUND_CRAWLER_DROP.get();
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent pounceSound() {
+        return io.github.rowena151.endoverhaul.registry.ModSounds.CHAINBOUND_CRAWLER_DROP.get();
+    }
 }

@@ -121,7 +121,7 @@ public class WyrmEggBlock extends Block {
         if (!(state.getBlock() instanceof WyrmEggBlock) || state.getValue(BROOD) || !warm(level, pos)) return false;
         int h = state.getValue(HATCH);
         if (h < MAX_HATCH) {
-            level.playSound(null, pos, SoundEvents.SNIFFER_EGG_CRACK, SoundSource.BLOCKS, 0.7F, 1.3F + level.random.nextFloat() * 0.2F);
+            level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_EGG_CRACK.get(), SoundSource.BLOCKS, 0.7F, 0.9F + level.random.nextFloat() * 0.2F);
             level.setBlock(pos, state.setValue(HATCH, h + 1), Block.UPDATE_CLIENTS); // onPlace schedules the next stage
         } else hatch(level, pos);
         return true;
@@ -134,7 +134,7 @@ public class WyrmEggBlock extends Block {
     public static List<Wyrm> hatch(ServerLevel level, BlockPos pos) {
         List<Wyrm> out = new ArrayList<>();
         boolean tended = level.getBlockState(pos).getOptionalValue(TENDED).orElse(false);
-        level.playSound(null, pos, SoundEvents.SNIFFER_EGG_HATCH, SoundSource.BLOCKS, 0.7F, 1.3F + level.random.nextFloat() * 0.2F);
+        level.playSound(null, pos, io.github.rowena151.endoverhaul.registry.ModSounds.WYRM_EGG_HATCH.get(), SoundSource.BLOCKS, 0.7F, 0.9F + level.random.nextFloat() * 0.2F);
         level.levelEvent(2001, pos, Block.getId(level.getBlockState(pos)));
         level.removeBlock(pos, false);
         int lo = EndOverhaulConfig.wyrmEggHatchMin(), hi = EndOverhaulConfig.wyrmEggHatchMax();
