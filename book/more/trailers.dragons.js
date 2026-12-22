@@ -181,6 +181,76 @@ const SV = {
     else if (D.ready){ X.hd = D.bone('head').localToWorld(V3(0,-1,-14)); X.jw = D.bone('jaw').localToWorld(V3(0,1,-15)).lerp(D.bone('head').localToWorld(V3(0,-3,-29)), .5); X.ct = D.wpos(D.bone('heart') ? 'heart' : 'chest').addScaledVector(fwd(D), .2); } else X.hd = X.jw = X.ct = D.c.clone(); X.pc = X.P.on.clone().add(V3(0,1.25,0)); },
 };
 window.TR.SV = SV; // the Veilwing flies in other creatures' trailers too
+// ---------- the Wyrms move here as they do in the game (anim/motion/SerpentMotion, Mover, Overlays): their spine is in no clip, it goes where the head went ----------
+// SM.go(A, t, part) places and poses one. A part is {id, K:the keys its shoulders swim along, s:its size, st:[[t, SWIM HUNT REAR SLITHER CURL WAKE FALL DEATH], ...],
+// calls:[[t, one-shot clip, strength, until], ...], face:[[t, yaw or null], ...], spins:[t, ...] (rolls about its own length), feet: 1 or t => 0..1 (its keys are where it
+// lies on the ground, as the game places it, not its shoulders), carried: t => bool (somebody rides it), age: t => seconds since it died, ph: where in its wave it is}. The way it came is run
+// once for each part from its first key and kept, so its pose is the same however t is reached; give one that is already under way keys from before it is seen.
+// What tells one Wyrm from another is A.way (default SM.WYRM): the numbers of its NATURE and of its life layer.
+const SM = {
+  // entity/Wyrm.NATURE, WyrmRenderer, WyrmLife, MawLight: blocks a link, its wave and sway, how fast it runs when it hangs still, the speed it swims at in earnest, how quick its loose parts are; seconds its trunk takes over a change;
+  // how far and with what its neck looks; where it breathes; the light in its open jaws (from the head's joint, in pixels: throat, tip, half its width, roof, floor, the jaw's hinge); where its eyes and mouth are
+  WYRM:{links:14, link:.3125, wave:4.5, sway:28, idle:1.3, cruise:4, quick:1.5, trunk:.08, neck:[['neck_1',.2],['neck_2',.2],['head',.6]], far:[1.047,.611], breath:[['body_2',3.2,.03],['body_3',3.2,.025]], twitch:[['frill_left',1,12,5],['frill_right',1,-12,5.5]], blink:[5,.2],
+    maw:{throat:-1.8, tip:-10.8, half:2, roof:-2.15, floor:-1.75, hinge:[-1.7,-.8]}, eye:[0,1,-5], mouth:[0,-1.6,-11.5], habits:['look_around','stretch','preen','tail_flick','scratch','shake','snap','yawn','look_back','peer','dream']},
+  FEEL:[['tail_tip',.4,2.4,.5],['tail_fan',.42,2.2,.4],['neck_1',.13,0,1],['neck',.15,7,.7],['head',.17,7,.65],['jaw',.09,0,1],['eye',.05,0,1],['lip',.08,0,1],['tongue',.12,0,1],['throat',.16,4,.4],['frill_tip',.16,3.4,.34],['frill',.12,4.2,.4],['crest',.15,4.4,.4],['spine',.15,4.6,.4],['fin',.2,3.4,.45],['beard',.2,2.6,.32],['mane',.2,2.8,.34],
+    ['whisker',.22,2.3,.32],['foreleg_foot',.16,5,.5],['hindleg_foot',.18,5,.5],['foreleg_low',.14,6,.6],['hindleg_low',.16,6,.6]],
+  LOOSE:{SWIM:1, HUNT:1, SLITHER:1, REAR:1}, BEND:21, ROLL:2.2,
+  way:A => A.way || SM.WYRM,
+  rig(A){ const W = SM.way(A), names = Object.keys(A.M.bones), n = names.length*9, F = () => new Float64Array(n), at = {}, q = W.quick; names.forEach((b, i) => at[b] = i);
+    const feel = names.map(b => { const m = /^body_(\d+)/.exec(b); if (m) return [(.13 + .24*m[1]/W.links)/q, 0, 1]; const f = SM.FEEL.concat(W.feel || []).find(z => b.startsWith(z[0])); return f ? [f[1]/q, f[2]*q, f[3]] : [W.trunk, 0, 1]; }), ix = f => [...Array(W.links+1)].map((_, i) => at[f(i+1)]);
+    A.sv = {way:W, names, at, feel, clips:{}, pose:F(), base:F(), baseV:F(), off:F(), offV:F(), spr:F(), sprV:F(), out:F(), t:-1e9, body:ix(i => i > W.links ? 'tail_tip' : 'body_'+i), spine:ix(i => 'spine_'+i), finL:ix(i => 'fin_left_'+i), finR:ix(i => 'fin_right_'+i)};
+    const j = V3(); for (let b = A.M.bones.body_1, m; (m = names.find(x => A.M.bones[x] === b)); b = b.parent) j.add(A.M.rest[m].p); A.sv.joint = j.multiplyScalar(1/16); },
+  // ---- what it did on the way here: heading, pitch and roll at every step, and how fast, how hard, how angry
+  track(A, p, t){ const all = A.runs = A.runs || {}, h = 1/60; let T = all[p.id]; if (!T) T = all[p.id] = {t0:Math.min(p.K[0][0], p.st[0][0]), F:[], left:0}; while (T.F.length <= (t - T.t0)/h + 2) SM.step(T, p, SM.way(A), T.t0 + T.F.length*h, T.F.length ? h : 0);
+    const x = Math.max(0, (t - T.t0)/h), i = x | 0, a = T.F[i], b = T.F[i+1], u = x-i, o = {}; for (const k in a) o[k] = a[k] + (b[k]-a[k])*u; o.from = a.from; o.i = i; o.F = T.F; return o; },
+  step(T, p, W, t, h){ const s = p.s || 1, fresh = !h, was = T.F[T.F.length-1], n = SV.now(p, t), S = n.s, m = DR.pth(p.K, t+.1).sub(DR.pth(p.K, t-.1)).multiplyScalar(5/s), e = fresh ? 1 : h, much = fresh ? 1000 : 1, to = SV.to, carried = !!(p.carried && p.carried(t)), yaw = -SV.yaw(p, t)*57.2958, turned = fresh ? 0 : DR.ang((yaw - was.heading)/57.2958)*57.2958, ground = S === 'SLITHER', loose = SM.LOOSE[S] || S === 'WAKE' && n.in > .7;
+    const o = fresh ? {speed:0, climb:0, turning:0, follow:0, fast:0, anger:0, sway:0, aloft:0, pitch:0, roll:0, rolled:0, phase:p.ph || 0, dip:(p.ph || 0)*.7, ripple:0, dist:0, from:0, rear:0, carry:0, lit:0} : {...was}, v = Math.hypot(m.x, m.z), c = m.y;
+    o.heading = fresh ? yaw : was.heading + turned; o.speed = to(o.speed, v, e, 5*much); o.climb = to(o.climb, c, e, 5*much); o.turning = to(o.turning, h ? turned/h : 0, e, 3.5*much); o.follow = to(o.follow, loose ? 1 : S === 'FALL' ? .5 : 0, e, (loose ? 1.6 : 2.6)*much); o.fast = to(o.fast, SV.ramp(W.cruise*.12, W.cruise, v), e, 2.2*much);
+    o.anger = to(o.anger, S === 'HUNT' ? 1 : S === 'REAR' ? 1.25 : 0, e, 3*much); const want = S === 'REAR' ? .25 : ground ? .25 + 1.1*SV.ramp(.05, .8, v) : .5 + .5*o.fast; o.sway = to(o.sway, want*(carried && !ground ? .55 : 1), e, 2*much); o.aloft = to(o.aloft, ground || S === 'REAR' ? 0 : carried ? .4 : 1, e, 2.5*much);
+    o.pitch = to(o.pitch, cl(Math.atan2(o.climb, Math.max(ground ? .6 : .5 + W.idle, o.speed))*57.2958, -62, 62), e, 4*much);
+    if (p.spins && h && T.left <= 0 && o.follow > .6 && p.spins.some(q => q > t-h && q <= t)) T.left = SM.ROLL; if (T.left > 0){ const a = T.left/SM.ROLL; T.left = Math.max(0, T.left - h*(loose ? 1 : 1.6)); o.rolled += 360*(SV.ramp(0, 1, a) - SV.ramp(0, 1, T.left/SM.ROLL)); }
+    o.roll = to(o.roll, ground ? 0 : cl(o.turning*.22, -28, 28)*(carried ? .4 : 1), e, 3*much); o.phase += h*(W.idle + o.speed*1.2)/W.wave; o.dip += h*(W.idle*.7 + o.speed*.7)/W.wave; o.ripple += h*(.9 + .22*o.speed + .5*o.anger)*W.quick*.7;
+    o.rear = to(o.rear, S === 'REAR' ? 1 : 0, e, 7*much); o.carry = to(o.carry, carried && S !== 'DEATH' ? 1 : 0, e, 2.5*much); o.lit = cl(o.lit + (S === 'REAR' ? 2 : -4)*h);
+    if (fresh || o.follow < .02) o.from = T.F.length; else o.dist += h*Math.max(o.speed, W.idle*.8); o.lean = o.roll + o.rolled; T.F.push(o); },
+  // its heading, pitch and lean when its shoulders were `back` blocks behind where they are
+  mark(N, back){ const d = N.dist - back, F = N.F; let a = N.from, b = N.i; if (b <= a || d <= F[a].dist) return F[Math.min(a, N.i)]; if (d >= F[b].dist){ const u = N.dist > F[b].dist ? (d-F[b].dist)/(N.dist-F[b].dist) : 1, f = F[b]; return {heading:f.heading+(N.heading-f.heading)*u, pitch:f.pitch+(N.pitch-f.pitch)*u, lean:f.lean+(N.lean-f.lean)*u}; }
+    while (b-a > 1){ const m = (a+b) >> 1; if (F[m].dist <= d) a = m; else b = m; } const f = F[a], g = F[b], u = (d-f.dist)/(g.dist-f.dist); return {heading:f.heading+(g.heading-f.heading)*u, pitch:f.pitch+(g.pitch-f.pitch)*u, lean:f.lean+(g.lean-f.lean)*u}; },
+  bend(A, N){ const S = A.sv, W = S.way, P = S.pose, w = N.follow, T = 6.28319, R = 1/57.2958, add = (b, x, v) => { if (b !== undefined) P[b*9+x] += v*R; }, soft = v => SM.BEND*Math.tanh(v/SM.BEND); add(S.at.root, 2, -N.rolled - N.roll*w); if (w < .001) return; add(S.at.root, 0, N.pitch*w);
+    let h0 = N.heading, p0 = N.pitch, r0 = N.lean, s0 = 0, v0 = 0; for (let i=0;i<=W.links;i++){ const back = (i+.5)*W.link, u = i/W.links, q = SM.mark(N, back), grow = .25 + .95*Math.sqrt(u), s = W.sway*N.sway*grow*Math.sin(T*(N.phase - back/W.wave)), v = 13*N.sway*(1.5-N.fast)*N.aloft*grow*Math.sin(T*(N.dip - back/(W.wave*1.25))), side = soft(q.heading-h0+s-s0), up = soft(q.pitch-p0+v-v0);
+      add(S.body[i], 1, -side*w); add(S.body[i], 0, up*w); add(S.body[i], 2, -cl(q.lean-r0, -40, 40)*w); h0 = q.heading; p0 = q.pitch; r0 = q.lean; s0 = s; v0 = v;
+      add(S.spine[i], 0, -(Math.min(26, Math.abs(side)*.9) + 24*N.anger*(.8+.2*Math.sin(T*(N.ripple-u*1.5))))*w); const fin = (9+13*N.sway)*(.6+.4*Math.sin(Math.PI*u))*Math.sin(T*(N.ripple-i*.16)); add(S.finL[i], 2, (fin-7*N.anger)*w); add(S.finR[i], 2, -(fin-7*N.anger)*w); }
+    const nod = W.sway*N.sway*.22*Math.sin(T*(N.phase+.1)); add(S.at.neck_1, 1, nod*w); add(S.at.head, 1, -nod*.9*w); add(S.at.head, 0, -N.pitch*.25*w); add(S.at.head, 2, cl(N.roll, -28, 28)*.6*w); },
+  // ---- place and pose
+  go(A, t, p){ const s = p.s || 1, at = DR.pth(p.K, t), y = SV.yaw(p, t); if (!A.sv && A.ready) SM.rig(A); A.stiff = A.still = true; const S = A.sv, j = S ? S.joint : V3(0,.5,-.5625), k = typeof p.feet === 'function' ? p.feet(t) : p.feet || 0, d = V3(0, j.y, -j.z).applyAxisAngle(V3(0,1,0), y).multiplyScalar(s);
+    A.inner.position.y = 0; A.g.rotation.set(0, y, 0, 'YXZ'); A.g.position.copy(at).addScaledVector(d, k-1); A.fy = y; A.p0 = A.g.position.clone().add(d); A.size = s; if (!S){ A.g.updateMatrixWorld(true); return A.p0; }
+    const n0 = p.st[0][0]; if (S.id !== p.id || t < S.t-1e-4 || t-S.t > .35){ let q = Math.max(Math.min(p.K[0][0], n0), t-1.2); S.id = p.id; S.cut = true; S.dt = 0; SM.act(A, q, p); while (q < t-1e-6){ S.dt = Math.min(.05, t-q); q += S.dt; SM.act(A, q, p); } } else { S.dt = t-S.t; if (S.dt > 1e-6) SM.act(A, t, p); } S.t = t; SM.show(A, t, p); A.g.updateMatrixWorld(true); return A.p0; },
+  act(A, t, p){ const S = A.sv, P = S.pose, dt = S.dt, n = SV.now(p, t), N = S.now = SM.track(A, p, t), len = c => SV.clip(A, c).len; P.fill(0); A.cur = n.s; let show;
+    const loop = (c, u, w=1) => SV.lay(A, c, u, w, false, true), once = (c, u) => SV.lay(A, c, Math.max(0, u), 1); switch (n.s){ case 'DEATH': show = 'death'; once('death', p.age ? p.age(t) : n.in); break; case 'CURL': if (n.in < len('coil')) once(show = 'coil', n.in); else loop(show = 'curl', n.in-len('coil')); break;
+      case 'FALL': loop(show = 'fall', n.in); break; case 'SLITHER': loop(show = 'slither', n.in); break; default: if (n.s === 'WAKE' && n.in < len('wake')){ once(show = 'wake', n.in); break; } show = 'flight'; const a = cl(N.anger); loop('hover', t, (1-N.fast)*(1-a)); loop('swim', t, N.fast*(1-a)); loop('hunt', t, a); }
+    // another move than last frame's: the difference, and the speed it had, dies away, soonest in the shoulders and last at the tail's end
+    const L = P.length, T = 2*Math.PI, turned = !S.cut && show !== S.shown; S.shown = show; for (let i=0;i<L;i++){ if (S.cut) S.off[i] = S.offV[i] = 0; else if (turned){ let d = S.base[i]-P[i]; if (i%9 < 3){ const w = T*Math.round(d/T); d -= w; S.base[i] -= w; S.spr[i] -= w; } S.off[i] = d; S.offV[i] = S.baseV[i]; }
+      if (dt > 0 && (S.off[i] || S.offV[i])){ const w = 1.678/S.feel[i/9|0][0], e = Math.exp(-w*dt), j = S.offV[i]+w*S.off[i]; S.off[i] = (S.off[i]+j*dt)*e; S.offV[i] = (S.offV[i]-w*j*dt)*e; } const v = P[i]+S.off[i]; S.baseV[i] = S.cut ? 0 : dt > 0 ? (v-S.base[i])/dt : S.baseV[i]; S.base[i] = P[i] = v; }
+    SM.bend(A, N); if (N.carry > .004 && A.an.carry) SV.lay(A, 'carry', t, N.carry, true, true); if (N.rear > .004) SV.lay(A, 'rear', t, N.rear, true, true);
+    for (const [a, c, k=1, u=1e9] of SM.calls(p, S.way)){ const q = t-a, l = len(c); if (q >= 0 && q < l) SV.lay(A, c, q, k*Math.min(1, q/.05)*Math.min(1, (l-q)/.12)*(1-SV.ramp(0, .45, t-u)), true); }
+    for (const b of ['eye_left','eye_right']) if (S.at[b] !== undefined) P[S.at[b]*9+7] = Math.min(.12, P[S.at[b]*9+7]);
+    const steps = Math.max(1, Math.ceil(dt/.008)), h = dt/steps, B = S.out; B.set(P); for (let b=0;b<S.feel.length;b++){ const [, f, z] = S.feel[b]; if (!f) continue; const w = T*f, d = 2*z*w; for (let i=b*9;i<b*9+3;i++){ if (S.cut){ S.spr[i] = P[i]; S.sprV[i] = 0; continue; } let x = S.spr[i], v = S.sprV[i]; for (let q=0;q<steps;q++){ v += (w*w*(P[i]-x)-d*v)*h; x += v*h; } S.spr[i] = B[i] = x; S.sprV[i] = v; } } S.cut = false; },
+  // what lies over it: what it does of its own accord gives way to anything else, a second blow close on the first is weaker, and the dead do nothing
+  calls(p, W){ if (p.laid) return p.laid; const st = p.st, own = c => W.habits.includes(c), C = (p.calls || []).slice().sort((a, b) => a[0]-b[0]), after = (t, f) => { const q = st.find((s, i) => i && s[0] > t && f(s[1])); return q ? q[0] : 1e9; }; return p.laid = C.map(([a, c, k, u=1e9], i) => { const e = Math.min(u, after(a, s => s === 'DEATH' || (c === 'peer' || c === 'dream' ? s !== 'CURL' : own(c))), own(c) ? (C.find(q => q[0] > a && !own(q[1])) || [1e9])[0] : 1e9), l = C.slice(0, i).reverse().find(q => q[1] === c); return [a, c, k ?? (l && a-l[0] < .55 ? .55 : 1), e]; }); },
+  show(A, t, p){ const S = A.sv, W = S.way, B = S.out, dead = SV.now(p, t).s === 'DEATH', lid = {}, [ev, bd] = W.blink, bl = (t+1.3)%ev, shut = dead ? 0 : cl(1-Math.abs(bl-bd)/bd), br = {}; if (!dead) for (const [b, q, k] of W.breath) br[b] = k*Math.sin(t*6.283/q);
+    S.names.forEach((b, j) => { const g = A.M.bones[b], r = A.M.rest[b], i = j*9, k = r.s ? r.s.x : 1, m = v => k*Math.max(1e-4, 1+v), z = br[b] || 0; g.rotation.set(r.r.x+B[i], r.r.y+B[i+1], r.r.z+B[i+2], r.r.order); g.position.set(r.p.x+B[i+3], r.p.y+B[i+4], r.p.z+B[i+5]); g.scale.set(m(B[i+6]+z), m(B[i+7]+z)*(b.startsWith('eye_') ? 1-.9*shut : 1), m(B[i+8])); });
+    if (!dead) W.twitch.forEach(([b, x, deg, q], j) => { const u = t/q + j*.61, h = Math.floor(u), v = (u-h)*q; if (A.M.bones[b] && v < .3) A.M.bones[b].rotation[x ? 'y' : 'x'] += Math.sin(v/.3*Math.PI)*deg/57.3; }); SM.maw(A, S.now.lit*(.85+.15*Math.sin(t*38))); },
+  // the breath it draws in lights its open jaws from the throat
+  maw(A, k){ const S = A.sv, M = S.way.maw; if (!M || !A.bone('head') || !A.bone('jaw')) return; if (!S.glow){ if (k <= 0) return; const g = new TH.BufferGeometry(), F = TH.Float32BufferAttribute, c = [], T = [.35*.8,.95*.8,.8]; for (let i=0;i<4;i++) for (const on of [1,0,0,1]) c.push(...T.map(v => v*on)); g.setAttribute('position', new F(new Array(48).fill(0), 3)); g.setAttribute('color', new F(c, 3)); g.setIndex([0,1,2,3].flatMap(i => [0,1,2,2,3,0].map(v => v+i*4)));
+      S.glow = new TH.Mesh(g, new TH.MeshBasicMaterial({vertexColors:true, transparent:true, blending:TH.AdditiveBlending, depthWrite:false, side:TH.DoubleSide, fog:false})); S.glow.frustumCulled = false; A.bone('head').add(S.glow); }
+    S.glow.visible = k > 0; if (k <= 0) return; S.glow.material.color.setScalar(k); const o = A.bone('jaw').rotation.x, [hy, hz] = M.hinge, d = M.floor-hy, q = M.tip-hz, ty = hy + d*Math.cos(o) - q*Math.sin(o), tz = hz + d*Math.sin(o) + q*Math.cos(o), w = M.half, V = []; for (const x of [-w, w]) V.push(x,M.roof,M.throat, x,M.roof,M.tip, x,ty,tz, x,M.floor,M.throat); V.push(-w,M.roof,M.throat, -w,M.roof,M.tip, w,M.roof,M.tip, w,M.roof,M.throat, -w,M.floor,M.throat, -w,ty,tz, w,ty,tz, w,M.floor,M.throat); const a = S.glow.geometry.attributes.position; a.array.set(V); a.needsUpdate = true; },
+  // its neck and head turn toward a place, k of the way and no farther than they can. Call after go
+  look(A, at, k=1){ if (!A.ready || !A.sv || !at || k < .01) return; const W = A.sv.way, h = A.wpos('head'), d = at.clone().sub(h), y = cl(DR.ang(Math.atan2(d.x, d.z)-A.g.rotation.y), -W.far[0], W.far[0])*k, q = cl(Math.atan2(d.y, Math.hypot(d.x, d.z)), -W.far[1], W.far[1])*k; for (const [n, f] of W.neck){ const b = A.bone(n); if (b){ b.rotation.y += y*f; b.rotation.x += q*f; } } A.g.updateMatrixWorld(true); },
+  // where its face, its mouth and (x blocks behind its shoulders) its back are
+  hd:A => A.ready && A.sv ? A.bone('head').localToWorld(V3(...A.sv.way.eye)) : A.p0.clone(), jw:A => A.ready && A.sv ? A.bone('head').localToWorld(V3(...A.sv.way.mouth)) : A.p0.clone(), gaze:A => A.ready ? V3(0,0,-1).applyQuaternion(A.bone('head').getWorldQuaternion(new TH.Quaternion())) : V3(0,0,1),
+  at(A, x){ if (!A.ready || !A.sv) return A.p0.clone(); const L = A.sv.way.link*A.size, n = A.sv.way.links, u = cl(x/L, 0, n-.01), i = u|0, b = j => A.wpos(j < n ? 'body_'+(j+1) : 'tail_tip'); return b(i).lerp(b(i+1), u-i); },
+  hit:T => SV.hit(T),
+};
+window.TR.SM = SM; // a Wyrm hunts in the Skyray's trailer
 trailer('cluster-dragon', {...AIR, title:'Eyrie Sovereign', dur:29.4, biome:'chorus_grove', haze:'#587ab4', hazeK:.8, top:'#16244c', still:20.7, fog:[40,170], amb:.44, bounce:'#a89a86', key:.58, rim:1.15, rimCol:'#9fd0ff', fill:.36, slow:[[2.75,3.15,.45],[13.45,13.75,.35]],
   set(X){
     // the nest: a low broken rim round a burnt hollow, open to the south, burn fans thrown out from it
@@ -981,145 +1051,146 @@ const SP = {
   item(X, n, s=.036){ const g = window.WK.itemModel(n, s); X.s.add(g); return g; },
   start(P, t, X){ if (X.gel) X.gel.visible = false; if (t < .06){ P.ty = P.gy = P.yw = undefined; P.ph = 0; } P.g.visible = true; P.hurt(0); },
 };
-const NEST = V3(4.5,0,9.5), CROWN = V3(4,17,-8);
+// how a Wyrm's clear of the ground when it hangs or lies: its shoulders are half a block over its place
+const WG = (A, t, p) => SM.go(A, t, p), CROWN = V3(4,17,-8);
+// round a middle: keys from t0 to t1, angle a0 turning w a second, radius and height eased from one to the other
+const WR = (t0, t1, c, a0, w, r0, r1, y0, y1, d=.25) => { const k = []; for (let t=t0;t<=t1+.01;t+=d){ const a = a0 + (t-t0)*w, u = (t-t0)/(t1-t0); k.push([t, c[0]+Math.cos(a)*lerp(r0,r1,ss(u)), lerp(y0,y1,ss(u)), c[1]+Math.sin(a)*lerp(r0,r1,ss(u))]); } return k; };
 const WYRM_MORE = [
 // ---- asleep in a hollow; it lifts its head at whoever walks near, gets up if they come on, and puffs away whoever stands too close ----
-{dur:13, uses:X => [X.W, ...X.E, X.P],
+{dur:14.6, uses:X => [X.W, ...X.E, X.P],
   set(X){
     for (let x=-1;x<=10;x++) for (let z=4;z<=15;z++) if (Math.hypot(x-4.5, z-9.5) < 5.3 + hn(x,z,6)){ for (let y=1;y<=4;y++) X.put(x, y, z, null); if (!X.has(x,0,z)) X.put(x, 0, z, 'end_stone'); }
     for (let x=2;x<=7;x++) for (let z=7;z<=12;z++) if (Math.hypot(x-4.5, z-9.5) < 2.7) X.put(x, 0, z, Math.hypot(x-4.5, z-9.5) < 1.9 || x > 4 && z > 9 ? 'breath_moss' : 'end_stone');
     for (const x of [4,5]) for (const z of [9,10]){ X.put(x, 0, z, null); X.put(x, -1, z, 'breath_moss'); X.put(x, -2, z, 'end_stone'); }
-    [[2,8,'domain_coral'],[3,12,'breathbloom'],[7,11,'grove_sprout'],[7,12,'chorus_litter'],[2,11,'grove_sprout'],[8,8,'breathbloom']].forEach(([x,z,b]) => X.put(x, X.floor(x,z)+1, z, b));
-    X.H1 = [[0,-4,7,15.5],[.8,.4,5.2,16],[1.5,4.6,3,14.4],[2.05,5.7,1,11.8],[2.5,4.75,-.3,9.85],[14,4.5,-.35,9.45]];
-    X.H2 = [[5,4.7,-.35,9.8],[8.8,4.5,-.35,9.45],[9.4,4,.7,8.7],[9.9,3.3,1.45,7.6],[10.4,2.8,1.65,6.9],[10.9,2.6,1.75,6.6],[11.7,1.2,2.9,4.2],[12.6,-.6,4,.8],[13.4,-3.4,5,2.8]];
-    X.HE = [[[0,-1.6,3.1,10.6],[13,-.4,3.4,9.8]],[[0,9.4,3.8,14.2],[13,8.6,3.5,13]]];
+    [[0,10,'domain_coral'],[2,13,'breathbloom'],[8,11,'grove_sprout'],[8,12,'chorus_litter'],[2,11,'grove_sprout'],[8,8,'breathbloom']].forEach(([x,z,b]) => X.put(x, X.floor(x,z)+1, z, b));
+    X.NY = -2.8; X.H1 = [[-1.6,-13,6.4,9.4],[-.6,-7.4,4.6,12.2],[.3,-2.8,2.8,14],[1,.6,1.5,14.7],[1.6,3.2,.7,14.5],[2.1,4.9,.5,13.7],[2.7,5.4,.5,12.5],[3.2,5.1,.5,11.4],[3.8,4.5,0,9.5],[4.05,4.5,-.1,9.5],[4.9,4.5,-1,9.5],[4.95,4.5,-1,9.5],[9,4.5,-1,9.5]];
+    X.H2 = [[7.2,4.5,-1,9.5],[10,4.5,-1,9.5],[10.35,4.5,-.4,9.4],[10.8,4,.75,8.9],[11.3,3.1,1.45,8],[11.8,2.75,1.6,7.5],[12.2,2.6,1.65,7.35],[12.8,1.2,2.6,5.6],[13.5,-1.4,3.9,2.6],[14.3,-4.8,5.2,.6],[15.4,-9.6,6.6,-1]];
+    X.HE = [[[-1,-1.6,3,10.2],[14,-.5,3.3,9.6]],[[-1,9.6,3.7,14.4],[14,8.8,3.5,13.2]]];
   },
   upd(t, X){
-    const W = X.W, P = X.P, a = t < 6.2; SP.start(P, t, X); X.scale.visible = false; X.sh.visible = false; X.glow.intensity = 0; X.sw.visible = false; W.hurt(0); W.g.visible = true;
-    W.seq2(a ? [[0,'swim'],[2.35,'coil'],[4.3,'curl']] : [[0,'curl'],[8.75,'wake',1.15],[10.35,'burst'],[11.4,'swim',1.2]], t, a ? .3 : .25); if (!a && t < 8.75) DF.over(W, 'peer', t, 6.45, 1.1);
-    const k = a ? 1 - seg(t,2.4,3.2) : seg(t,8.95,9.6); swim(W, a ? X.H1 : X.H2, t, {k, nk:a ? k*.8 : k*(t < 11.2 ? .3 : .85), amp:a ? .17*(1 - seg(t,1.7,2.4)) : t < 11.2 ? .05 : .2, w:t > 11.2 ? 6 : 3});
-    X.E.forEach((e, i) => { e.g.visible = true; e.seq2(i ? [[0,'hover'],[1,'shake'],[2.6,'tail_flick'],[3.5,'hover'],[8.6,'tail_flick'],[9.5,'look_around']] : [[0,'hover'],[.6,'scratch'],[3,'hover'],[8,'preen'],[11,'hover']], t, .3); swim(e, X.HE[i], t, {k:.6, nk:.2, amp:.07, w:2.2}); });
+    const W = X.W, P = X.P, a = t < 7.2; SP.start(P, t, X); X.scale.visible = false; X.sh.visible = false; X.glow.intensity = 0; X.sw.visible = false; W.hurt(0); W.g.visible = true;
+    WG(W, t, a ? {id:'n0', K:X.H1, st:[[-1.6,'SWIM'],[2.05,'SLITHER'],[3.15,'CURL']], feet:q => seg(q,3.1,3.7), face:[[-1.6,null],[3.1,null],[3.6,X.NY]], calls:[[5.5,'dream']]} : {id:'n1', K:X.H2, st:[[7.2,'CURL'],[10,'WAKE'],[12.3,'SWIM']], feet:q => 1-seg(q,10.1,10.7), calls:[[7.65,'peer'],[11.55,'burst']], face:[[7.2,X.NY],[10.3,X.NY],[11.3,1.9],[12.15,1.9],[12.75,null]]});
+    X.E.forEach((e, i) => { e.g.visible = true; WG(e, t+i*.7, {id:'he'+i, K:X.HE[i], s:1, st:[[-1,'SWIM']], ph:i*.4, face:[[-1,i ? -2.3 : 1.2]], calls:i ? [[.3,'yawn'],[4.4,'tail_flick'],[9.5,'look_around']] : [[.2,'scratch'],[4,'snap'],[8.4,'preen']]}); });
     // he comes up behind it to look; it turns its head, and out comes the breath
-    const at = V3(5,0,6.1), to = V3(8,0,4.9), fly = t > 10.5 && t < 11.05; if (fly){ const u = (t-10.5)/.55; DR.go(P, X, [[0,5,0,6.1]], t, {face:W.p0}); P.g.position.copy(at).lerp(to, 1-(1-u)*(1-u)).y = Math.sin(u*Math.PI)*.5; const b = P.parts; b.right_arm.rotation.x = b.left_arm.rotation.x = -1.4; b.right_leg.rotation.x = -.7; b.left_leg.rotation.x = -.3; P.g.rotation.x = -.18; }
-    else DR.go(P, X, t < 10.5 ? [[0,10.6,0,6],[6.2,10.6,0,6],[7,8.8,0,5.2],[7.7,8.8,0,5.2],[8.75,6,0,6.4],[9.6,5,0,6.1],[10.6,5,0,6.1]] : [[10,8,0,4.9],[11.1,8,0,4.9],[13,7.6,0,4.9]], t, {face:W.p0 || at, ground:false}); if (t >= 11.05 && t < 11.9) DR.brace(P, 1 - seg(t,11.4,11.9));
-    X.pc = P.g.position.clone().add(V3(0,1.25,0)); P.look(X.hd || X.pc); SP.look(W, X.pc, a ? 0 : (seg(t,6.9,7.3)*(1 - seg(t,8.7,8.9)) + seg(t,9.5,10.1))*(1 - seg(t,11.1,11.5)));
-    X.hd = W.ready ? W.wpos('head') : V3(); X.d = W.p0; const jw = W.ready ? W.wpos('chin') : X.hd;
-    if (t > 10.42 && t < 11.05) X.pour('puff', 46, n => X.emit('dragon_breath', jw, {n, r:.12, v:X.pc.clone().sub(jw).normalize().multiplyScalar(6.5).toArray(), sp:1.5, drag:1.6, size:.42, life:.7, grow:1.2, col:'#4fc0d2', op:.36}));
-    if (t > 3.6 && t < 6.2) X.pour('sleep', 1.6, n => X.emit('dragon_breath', jw, {n, r:.05, v:[0,.35,0], sp:.12, size:.16, life:1.3, col:'#5fd6e6', op:.5}));
+    const u0 = t - 1.2, at = V3(5,0,6.1), to = V3(8,0,4.9), fly = u0 > 10.5 && u0 < 11.05; if (fly){ const u = (u0-10.5)/.55; DR.go(P, X, [[0,5,0,6.1]], t, {face:W.p0}); P.g.position.copy(at).lerp(to, 1-(1-u)*(1-u)).y = Math.sin(u*Math.PI)*.5; const b = P.parts; b.right_arm.rotation.x = b.left_arm.rotation.x = -1.4; b.right_leg.rotation.x = -.7; b.left_leg.rotation.x = -.3; P.g.rotation.x = -.18; }
+    else DR.go(P, X, u0 < 10.5 ? [[0,10.6,0,6],[7.4,10.6,0,6],[8.2,8.8,0,5.2],[8.9,8.8,0,5.2],[9.95,6,0,6.4],[10.8,5,0,6.1],[11.8,5,0,6.1]] : [[11,8,0,4.9],[12.3,8,0,4.9],[14.6,7.6,0,4.9]], t, {face:W.p0 || at, ground:false}); if (u0 >= 11.05 && u0 < 11.9) DR.brace(P, 1 - seg(u0,11.4,11.9));
+    X.pc = P.g.position.clone().add(V3(0,1.25,0)); P.look(SM.hd(W)); SM.look(W, X.pc, a ? 0 : (seg(t,8,8.4)*(1 - seg(t,9.9,10.1))*.8 + seg(t,10.8,11.3))*(1 - seg(t,12.3,12.7)));
+    X.hd = SM.hd(W); X.d = W.p0; X.mid = SM.at(W, 1.2); const jw = SM.jw(W);
+    if (t > 11.66 && t < 12.25) X.pour('puff', 52, n => X.emit('dragon_breath', jw, {n, r:.12, v:X.pc.clone().sub(jw).normalize().multiplyScalar(6.5).toArray(), sp:1.5, drag:1.6, size:.42, life:.7, grow:1.2, col:'#4fc0d2', op:.36}));
+    if (t > 5.6 && t < 7.2) X.pour('sleep', 1.6, n => X.emit('dragon_breath', jw, {n, r:.05, v:[0,.35,0], sp:.12, size:.16, life:1.3, col:'#5fd6e6', op:.5}));
   },
   shots:[
-    [0, {on:X => X.d.clone().lerp(V3(4.5,.2,9.5), .25), at:(X,t,u) => V3(1.1 + u*.5, .62, 6.9), fov:64, fov2:54, follow:9, hand:1.5}],
-    [2.55, {on:X => V3(4.5,-.55,9.5), a:[205,50,4.4], b:[238,40,3], fov:40}],
-    [6.2, {on:X => X.hd.clone().lerp(X.pc,.34), at:(X,t,u) => V3(3.4 + u*.3, 1.35 - u*.3, 13.4 - u*.5), fov:46, follow:7, dof:.4, focus:X => X.hd}],
-    [8.25, {on:X => X.hd.clone().lerp(X.d,.45), a:[112,6,4], b:[88,2,3.4], fov:46, follow:6}],
-    [9.7, {on:X => X.hd.clone().lerp(X.pc,.5 + .25*seg(X.lt,10.5,10.9)).add(V3(0,-.2,0)), at:(X,t,u) => V3(6 + u*.4, 1.15, 1.6 - u*.5), fov:52, fov2:62, follow:9, hand:1.8, dof:.6}]],
-  caps:[[.6,'It sleeps in a hollow in the ground,'],[3.6,'and through every Dragon Storm.'],[6.5,'Walk near and it lifts its head to look.'],[8.8,'Come on, and it gets up to go.'],[10.4,'Crowd it and it puffs. That does no harm.'],[12.6,'']],
-  cues:[[.4,X => X.snd('wyrm/ambient',.6)],[2.35,X => { X.emit('poof', V3(4.5,-.6,9.6), {n:14, flat:true, v:[0,.5,0], sp:1.6, r:.6, size:.4, life:.7, col:'#c9d8c0', add:false, op:.4}); X.shake(.15); }],[4.6,X => X.snd('wyrm/breath',.7)],[6.6,X => X.snd('wyrm/shift',.8)],[7.3,X => X.snd('wyrm/murmur',.8)],[8.9,X => X.snd('wyrm/ambient',.8,1.1)],[10.45,X => { X.snd('wyrm/spit'); X.shake(.6); }],[11.05,X => { X.shake(.3); X.emit('poof', V3(8,.15,4.9), {n:9, flat:true, v:[0,.2,0], sp:1.8, r:.3, size:.35, life:.5, col:'#d8dcb4', add:false, op:.5}); }],[11.9,X => X.snd('wyrm/ambient',.5,.95)]]},
+    [0, {on:X => X.d.clone().lerp(V3(4.8,.3,11), .25), at:(X,t,u) => V3(1.4 + u*.6, .62, 8 + u*.6), fov:60, fov2:54, follow:9, hand:1.5}],
+    [3.1, {on:X => V3(4.5,-.45,9.6), a:[205,46,4.6], b:[238,38,3.1], fov:44, fov2:40}],
+    [7.2, {on:X => X.hd.clone().lerp(X.pc,.3), at:(X,t,u) => V3(3 + u*.3, 1.25 - u*.2, 12.9 - u*.5), fov:46, follow:7, dof:.4, focus:X => X.hd}],
+    [9.5, {on:X => X.hd.clone().lerp(X.mid,.5), at:(X,t,u) => V3(8.2 - u*.6, 1.2 + u*.3, 10.6 - u*.4), fov:50, follow:6}],
+    [11.05, {on:X => X.hd.clone().lerp(X.pc,(.42 + .2*seg(X.lt,11.7,12))*(1-.8*seg(X.lt,12.25,12.9))).add(V3(0,-.1,0)), at:(X,t,u) => V3(6 + u*.4, 1.25, 1.9 - u*.5), fov:52, fov2:62, follow:9, hand:1.8, dof:.6}]],
+  caps:[[.6,'It sleeps in a hollow in the ground,'],[4.4,'and through every Dragon Storm.'],[7.6,'Walk near and it lifts its head to look.'],[10,'Come on, and it gets up to go.'],[11.6,'Crowd it and it puffs. That does no harm.'],[14.1,'']],
+  cues:[[.4,X => X.snd('wyrm/ambient',.6)],[1.95,X => { X.emit('poof', V3(5.5,.1,13.6), {n:8, flat:true, v:[0,.3,0], sp:1.3, r:.4, size:.3, life:.6, col:'#c9d8c0', add:false, op:.4}); X.snd('wyrm/shift',.7); }],[3.9,X => { X.emit('poof', V3(4.5,-.7,9.6), {n:12, flat:true, v:[0,.5,0], sp:1.6, r:.6, size:.4, life:.7, col:'#c9d8c0', add:false, op:.4}); X.shake(.12); }],[4.9,X => X.snd('wyrm/fidget',.5)],[5.8,X => X.snd('wyrm/breath',.7)],[7.7,X => X.snd('wyrm/shift',.8)],[8.5,X => X.snd('wyrm/murmur',.8)],[10.35,X => X.snd('wyrm/ambient',.8,1.1)],[11.65,X => { X.snd('wyrm/spit'); X.shake(.6); }],[12.25,X => { X.shake(.3); X.emit('poof', V3(8,.15,4.9), {n:9, flat:true, v:[0,.2,0], sp:1.8, r:.3, size:.35, life:.5, col:'#d8dcb4', add:false, op:.5}); }],[13.1,X => X.snd('wyrm/ambient',.5,.95)]]},
 // ---- company: two that meet climb a spiral round each other and part; a tended one comes down to circle whoever comes home ----
 {dur:17, uses:X => [X.W, ...X.E, X.P],
   set(X){
     // the turn of the spiral, in its own time s: 16 s from end to end, closing from 3.2 to 1.5 blocks, six blocks up
-    X.sp = (s, i) => { const u = cl(s/16), r = lerp(3.2, 1.5, u), a = 1.5*s + i*Math.PI + .4; return V3(1.2 + Math.cos(a)*r, 1.5 + 6*u, 4.6 + Math.sin(a)*r); };
+    X.sp = (s, i) => { const u = cl(s/16), r = lerp(3.2, 1.5, cl(u*2)) + (u > .85 ? (u-.85)*12 : 0), a = 1.5*s + i*Math.PI + .4; return V3(1.2 + Math.cos(a)*r, 1.5 + Math.max(0, u-.2)*7.5, 4.6 + Math.sin(a)*r); };
     const run = (i, s0, s1, t0) => { const k = []; for (let s=s0;s<=s1+.01;s+=.2){ const p = X.sp(s, i); k.push([t0 + s-s0, p.x, p.y, p.z]); } return k; };
-    X.S1 = [0,1].map(i => run(i, -.6, 6.4, -1.4)); X.S2 = [0,1].map(i => { const k = run(i, 10, 15, 3.1), p = X.sp(15, i), d = p.clone().sub(V3(1.2,p.y,4.6)).normalize(); return [...k, [8.9, p.x+d.x*2.2-d.z*1, p.y+.3, p.z+d.z*2.2+d.x*1], [10.4, p.x+d.x*5, p.y+1, p.z+d.z*5+d.x*1.5]]; });
-    X.HM = [[9.4,-9,7,-3],[10.6,-4.6,4.6,.8],...(() => { const k = []; for (let t=11.5;t<=16.01;t+=.25){ const a = -2.5 - (t-11.5)*1.45, r = lerp(3.1,2.5,seg(t,11.5,13)); k.push([t, 1.2+Math.cos(a)*r, lerp(2.6,1.4,seg(t,11.5,13)), 5+Math.sin(a)*r]); } return k; })(),[17.4,2.2,1.5,1.6],[19,5,2,0]];
+    X.S1 = [0,1].map(i => run(i, -1.4, 6.4, -2.2)); X.S2 = [0,1].map(i => { const k = run(i, 8, 15.4, .7), p = X.sp(15.4, i), d = p.clone().sub(V3(1.2,p.y,4.6)).normalize(); return [...k, [8.5,p.x+d.x*1.2-d.z*.6,p.y+.2,p.z+d.z*1.2+d.x*.6], [9.2,p.x+d.x*2.1-d.z*.8,p.y+.35,p.z+d.z*2.1+d.x*.8], [10.4,p.x+d.x*3.6,p.y+.6,p.z+d.z*3.6+d.x*1]]; });
+    X.HM = [[8.2,-10,7.6,-7.4],[9.5,-6.2,5.4,-3.6],[10.5,-3.6,3.6,.4],...WR(11.2, 17.4, [1.2,5], -2.65, -1.7, 3.3, 3, 2.3, 1.35).map(k => [k[0], k[1], k[2] + .28*Math.sin(k[0]*1.4), k[3]])];
   },
   upd(t, X){
     const [E, T] = X.E, W = X.W, P = X.P, k = t < 4.4 ? 0 : t < 9.6 ? 1 : 2, two = [W, E]; SP.start(P, t, X); X.scale.visible = X.sh.visible = false; X.glow.intensity = 0; X.sw.visible = false; P.g.visible = k === 2; T.g.visible = k === 2; if (X.ck !== k){ X.ck = k; P.ty = P.gy = undefined; }
-    two.forEach((w, i) => { w.g.visible = k < 2; w.hurt(0); if (k > 1) return; const K = k ? X.S2[i] : X.S1[i]; w.seq2(k ? [[0,'swim'],i ? [8.2,'stretch'] : [8.2,'shake'],[9.8,'swim']] : [[0,'swim']], t + i*.4, .3); swim(w, K, t, {amp:.13, w:4.6, nk:.9}); const c = V3(1.2, w.p0.y, 4.6); if (t < 8) SP.look(w, k ? X.sp(10 + t - 3.1, 1-i) : X.sp(t+.8, 1-i), .45);
-      if (t < 8.1) X.pour('sp'+i, 20, n => { for (let j=0;j<n;j++){ const f = w.along ? w.along(.6 + Math.random()*1.8).p : w.p0; X.emit('dragon_breath', f, {n:1, r:.12, v:[0,.05,0], sp:.08, life:2.2, size:.3, col:'#5fe0ee', op:.7}); } }); });
-    X.d = k < 2 ? W.p0.clone().lerp(E.p0, .5) : T.p0 || V3(); X.hd = (k < 2 ? W : T).ready ? (k < 2 ? W : T).wpos('head') : X.d;
-    if (k === 2){ T.hurt(0); T.seq2([[0,'swim'],[16,'tail_flick']], t, .3); swim(T, X.HM, t, {amp:.13, w:5, nk:.8}); DR.go(P, X, [[9.6,8,0,10.4],[11.6,1.6,0,5.6],[12.1,1.2,0,5],[17,1.2,0,5]], t, {face:t < 12 ? V3(0,0,3) : X.hd}); P.look(X.hd, 1); SP.look(T, P.on.clone().add(V3(0,1.5,0)), seg(t,10.8,11.6)*.8); const a = P.parts; if (t > 12.7 && t < 15.6) a.left_arm.rotation.x -= .9*seg(t,12.7,13.1)*(1-seg(t,15.1,15.6)); X.hd = T.ready ? T.wpos('head') : X.d; }
+    two.forEach((w, i) => { w.g.visible = k < 2; w.hurt(0); if (k > 1) return; WG(w, t, k ? {id:'d1', K:X.S2[i], st:[[.7,'SWIM']], ph:i*.5, calls:[[8.15,i ? 'stretch' : 'shake']]} : {id:'d0', K:X.S1[i], st:[[-2.2,'SWIM']], ph:i*.5}); if (t < 8.3) SM.look(w, k ? X.sp(8 + t - .7, 1-i) : X.sp(t+.8, 1-i), .75*(1-seg(t,7.8,8.2)));
+      if (t < 8.1) X.pour('sp'+i, 20, n => { for (let j=0;j<n;j++) X.emit('dragon_breath', SM.at(w, .4 + Math.random()*3), {n:1, r:.12, v:[0,.05,0], sp:.08, life:2.2, size:.3, col:'#5fe0ee', op:.7}); }); });
+    X.d = k < 2 ? W.p0.clone().lerp(E.p0, .5) : T.p0 || V3(); X.hd = SM.hd(k < 2 ? W : T);
+    if (k === 2){ T.hurt(0); WG(T, t, {id:'hm', K:X.HM, st:[[8.2,'SWIM']]}); DR.go(P, X, [[9.6,8,0,10.4],[11.6,1.6,0,5.6],[12.1,1.2,0,5],[17,1.2,0,5]], t, {face:t < 12 ? V3(0,0,3) : X.hd}); P.look(X.hd, 1); SM.look(T, P.on.clone().add(V3(0,1.5,0)), seg(t,10.6,11.4)); const a = P.parts; if (t > 12.7 && t < 15.6) a.left_arm.rotation.x -= .9*seg(t,12.7,13.1)*(1-seg(t,15.1,15.6)); X.hd = SM.hd(T); }
     X.pc = P.on ? P.on.clone().add(V3(0,1.25,0)) : V3(1.2,1.25,5);
   },
   shots:[
-    [0, {on:X => X.d.clone().add(V3(0,.1,0)), at:(X,t,u) => V3(6.6 - u*.6, 1, 10.4 - u*.8), fov:56, fov2:50, follow:5, hand:1.4, dof:.3}],
+    [0, {on:X => X.d.clone().add(V3(0,.1,0)), at:(X,t,u) => V3(7.6 - u*.6, 1, 11.6 - u*.8), fov:58, fov2:52, follow:5, hand:1.4, dof:.3}],
     [2.4, {on:X => X.hd, at:X => { const o = DR.flat(X.hd, V3(1.2,0,4.6)), s = V3(o.z,0,-o.x); return X.hd.clone().addScaledVector(o, 2.7).addScaledVector(s, -1.4).add(V3(0,.5,0)); }, fov:54, follow:16, hand:1.8, dof:.6}],
-    [4.4, {on:X => X.d.clone().add(V3(0,.3,0)), at:(X,t,u) => V3(2.6, .7, 8.6 - u*.6), fov:62, fov2:58, follow:4, hand:1.2, roll:-4, roll2:5}],
-    [6.7, {on:X => X.d.clone().add(V3(0,-.2,0)), at:(X,t,u) => V3(-4.6 + u*.4, 9.8 - u*.4, 8.8), fov:58, fov2:64, follow:6, hand:1.8}],
-    [9.6, {on:X => X.pc.clone().lerp(X.d, .45), at:(X,t,u) => V3(5.2 - u*.6, 1.1, 12.2 - u*1), fov:60, fov2:54, follow:6, hand:1.6, dof:.3}],
-    [12.1, {on:X => X.pc.clone().lerp(X.hd, .3), at:(X,t,u) => V3(-2.8 + u*.5, 1.1, 9.4 - u*.4), fov:58, fov2:52, follow:6, hand:1.6, dof:.4}],
-    [14.6, {on:X => X.pc.clone().lerp(X.hd, .35), at:(X,t,u) => V3(-1.7 + u*.6, 2.5 - u*.2, .1), fov:50, fov2:46, follow:7, hand:1.4, dof:.5}]],
+    [4.4, {on:X => X.d.clone().add(V3(0,-.2,0)), at:(X,t,u) => V3(2.6, .7, 9 - u*.6), fov:66, fov2:60, follow:4, hand:1.2, roll:-4, roll2:5}],
+    [6.7, {on:X => X.d.clone().add(V3(0,-.4,0)), at:(X,t,u) => V3(-3.7 + u*.3, 9.4 - u*.4, 8.6), fov:58, fov2:66, follow:6, hand:1.8}],
+    [9.6, {on:X => X.pc.clone().lerp(X.d, .45), at:(X,t,u) => V3(6 - u*.6, 1.1, 12.8 - u*1), fov:62, fov2:56, follow:6, hand:1.6, dof:.3}],
+    [12.1, {on:X => X.pc.clone().lerp(X.hd, .3), at:(X,t,u) => V3(-3.6 + u*.5, 1.1, 10.2 - u*.4), fov:60, fov2:54, follow:6, hand:1.6, dof:.4}],
+    [14.6, {on:X => X.pc.clone().lerp(X.hd, .35), at:(X,t,u) => V3(-1.7 + u*.6, 2.9 - u*.2, -.6), fov:54, fov2:48, follow:7, hand:1.4, dof:.5}]],
   caps:[[.5,'Two that meet may climb round each other,'],[4.6,'calling in turn, and then part.'],[9.8,'Leave a tended one two minutes or more,'],[12.4,'and it comes to circle you home.'],[16.4,'']],
-  cues:[[.4,X => X.snd('wyrm/ambient',.8)],[1.9,X => X.snd('wyrm/ambient',.8,1.15)],[3.4,X => X.snd('wyrm/ambient',.7,.95)],[5,X => X.snd('wyrm/ambient',.8,1.15)],[6.6,X => X.snd('wyrm/ambient',.7,.95)],[8.2,X => { X.snd('wyrm/fidget',.8); X.emit('dragon_breath', X.d, {n:16, r:1.2, v:[0,.2,0], sp:1, life:1, size:.35, col:'#5fe0ee', op:.6}); }],[10.6,X => X.snd('wyrm/ambient',.9,1.1)],[12.9,X => X.snd('wyrm/murmur',.9)],[14.6,X => X.snd('wyrm/murmur',.9,1.1)],[16,X => X.snd('wyrm/fidget',.7)]]},
+  cues:[[.4,X => X.snd('wyrm/ambient',.8)],[1.9,X => X.snd('wyrm/ambient',.8,1.15)],[3.4,X => X.snd('wyrm/ambient',.7,.95)],[5,X => X.snd('wyrm/ambient',.8,1.15)],[6.6,X => X.snd('wyrm/ambient',.7,.95)],[8.3,X => X.snd('wyrm/fidget',.8)],[10.6,X => X.snd('wyrm/ambient',.9,1.1)],[12.9,X => X.snd('wyrm/murmur',.9)],[14.6,X => X.snd('wyrm/murmur',.9,1.1)],[16,X => X.snd('wyrm/fidget',.5)]]},
 // ---- struck: its warning, the circle, the dive that lands, the dive that doesn't, and its end ----
-{dur:16, uses:X => [X.W, ...X.E, X.P], slow:[[5.18,5.42,.35],[9.2,9.5,.4]],
+{dur:16.4, uses:X => [X.W, ...X.E, X.P], slow:[[5.18,5.42,.35],[9.2,9.5,.4]],
   set(X){
-    X.sc2 = [SP.item(X,'wyrm-scale'), SP.item(X,'wyrm-scale')]; X.bn = [SP.bone(X), SP.bone(X)]; const C = [1.6,3.4], ci = (t0, t1, a0, w, r0, r1, y0, y1) => { const k = []; for (let t=t0;t<=t1+.01;t+=.3){ const a = a0 + (t-t0)*w, u = (t-t0)/(t1-t0), r = lerp(r0, r1, ss(u*2)); k.push([t, C[0]+Math.cos(a)*r, lerp(y0, y1, ss(u*1.6)), C[1]+Math.sin(a)*r]); } return k; };
-    X.G = [
-      [0, [[-3,-1.6,2,-2.2],[-1.5,-.2,1.75,-.7],[0,.1,1.75,-.45],[1.95,.14,1.75,-.44],...ci(2.5,4,-1.5,1.35,4.2,5.2,2.6,3.6),[4.4,6.3,3.7,5.7],[4.65,6.1,4,6],[4.95,5.8,4.1,5.95],[5.25,1.9,1.1,3.6],[5.42,-.6,1.2,2.5],[5.9,-4,2.9,2],...ci(6.4,8.1,3.3,-1.2,5.6,5.4,3.3,3.7).map(k => k),[8.4,3.3,3.9,8.6],[8.7,3,4.15,8.3],[9.02,2.8,4.2,7.95],[9.36,-.5,1.05,2.6],[9.6,-1.75,1.25,.7],[10.2,-2,1.45,.2],[13,-2.05,1.5,.1]]]];
-    X.GE = [[[10,-14,9,-6],[13,-6,8,2],[15,2,7.6,4],[17,12,8,1]],[[10.6,-15,9.8,-8],[13.6,-7,8.8,.4],[15.6,1,8.4,2.4],[17.6,11,8.8,-1]]];
+    X.sc2 = [SP.item(X,'wyrm-scale'), SP.item(X,'wyrm-scale')]; X.bn = [SP.bone(X), SP.bone(X)]; const C = [1.6,3.4];
+    // it is struck at .9, puffs itself up for a second, circles him six blocks off, draws back at 4.1 and dives; climbs, circles, draws back at 8.2, dives past him and hangs there
+    X.G0 = [[-3,-2.6,2.6,-5],[-1.5,-.9,1.9,-1.6],[0,.05,1.75,-.5],[.88,.12,1.75,-.44],[1.05,-.35,1.85,-.9],[1.9,-.4,2,-.95],[2.3,-.1,2.3,-1.2],...WR(2.7, 4.05, C, -1.33, 1.25, 4.6, 5.5, 2.7, 3.8, .27),[4.4,7.3,4,4.6],[4.7,7.35,4.15,4.7],[4.93,7.2,4.15,4.65],[5.26,2.1,1.35,3.5],[5.38,.6,1.75,3.7],[5.5,-.9,2.5,3.8],[5.9,-5.2,2.9,1.5],[6.2,-6.4,3.7,.1],...WR(6.5, 8.12, [-1,2.2], 3.55, 1.3, 6, 6, 4, 4.1, .27)];
+    X.G1 = [[8.12,2.4,4.2,-2.6],[8.4,2.9,4.35,-3],[8.75,3.05,4.45,-3.1],[9.02,2.9,4.4,-2.9],[9.36,-.45,1.3,2.2],[9.52,-1.7,1.35,3.9],[9.8,-2.4,1.6,4.7],[10.3,-2.6,1.7,4.9],[11.5,-2.65,1.7,4.95],[11.62,-2.7,1.6,5],[11.95,-2.75,.5,5.05],[12,-2.75,.5,5.05],[17,-2.75,.5,5.05]];
+    X.GE = [[[9.4,-18,10,-8],[11,-13.4,9,-6],[13.6,-6,8,1],[15.6,2,7.6,4],[17.6,13,8,1]],[[9.6,-20,10.6,-10],[11.6,-14,9.8,-8],[14.2,-6.4,8.8,-.6],[16.2,1,8.4,2.4],[18.2,12,8.8,-1]]];
   },
   upd(t, X){
     const W = X.W, P = X.P, H = [.9,10.4,10.95,11.5], sore = H.some(h => t > h && t < h+.35), dead = t > 11.5; SP.start(P, t, X); X.scale.visible = X.sh.visible = false; X.glow.intensity = 0; X.sw.visible = true;
-    W.seq2([[0,'hover'],[.9,'hurt'],[1.12,'anger'],[2.1,'hunt'],[4.1,'rear'],[4.93,'lunge',1.2],[5.7,'swim',1.5],[6.4,'hunt'],[8.2,'rear'],[9.0,'lunge'],[9.6,'reel'],[10.95,'hurt'],[11.5,'death']], t, .16);
-    const slow = t < 2.1 || t > 9.6, rr = seg(t,4.1,4.4)*(1-seg(t,4.88,5)) + seg(t,8.2,8.5)*(1-seg(t,8.95,9.08)), kn = seg(t,.9,1.08)*(1 - seg(t,1.2,2)), up = seg(t,1.1,1.5)*(1-seg(t,2,2.4)), K = dead ? 1 - seg(t,11.5,12.3)*.75 : 1;
-    swim(W, X.G[0][1], t, {amp:slow ? .07 : .17, w:slow ? 2.4 : 6.4, k:K*(1-.35*rr), nk:(slow ? .3 : .8)*(1-rr)*K, tilt:.2*up, off:V3(-.7*kn, .6*up - (dead ? .1*seg(t,11.9,13.2) : 0), -.6*kn)}); W.g.visible = t < 13.85; if (dead) SP.lay(W, seg(t,11.8,12.6)); W.hurt(sore ? 1 : 0);
-    X.E.forEach((e, i) => { e.g.visible = t > 11.6; e.seq2([[0,'swim']], t + i*.6); swim(e, X.GE[i], t, {amp:.2, w:5}); });
+    WG(W, t, {id:'f', K:X.G0.concat(X.G1), st:[[-3,'SWIM'],[.9,'HUNT'],[4.1,'REAR'],[4.93,'HUNT'],[8.2,'REAR'],[9.02,'HUNT'],[11.5,'DEATH']], calls:[[.92,'anger'],[4.93,'lunge'],[9.02,'lunge'],[9.56,'reel'],...SV.hit([10.4,10.95])], face:[[-3,null],[.6,null],[1.1,.75],[2.1,.75],[2.7,null],[4.1,null],[4.4,-1.75],[5,-1.75],[5.3,null],[8.1,null],[8.45,-.6],[9.05,-.6],[9.3,null],[9.8,-.6],[10.4,.9],[17,.9]]}); W.g.visible = t < 14.4; W.hurt(sore ? 1 : 0);
+    X.E.forEach((e, i) => { e.g.visible = t > 11.6; WG(e, t, {id:'ge'+i, K:X.GE[i], st:[[9.4,'SWIM']], ph:i*.4}); });
     // the player strikes, backs off, is knocked flat, rolls clear, and cuts it down while it reels
-    const A = V3(1.6,0,3.4), B = V3(-1.5,0,2), S = V3(-.6,0,2.4), R = V3(1.7,0,1.2);
-    if (DR.thrown(P, t, 5.27, A, B, Math.atan2(3.8,1.75), {h:1.2, air:.6, lie:.5, up:.8})); else if (DR.roll(P, t, 8.86, S, R, .6));
-    else DR.go(P, X, t < 5.27 ? [[-.2,2.9,0,3],[.75,1.75,0,1.25],[1.05,1.75,0,1.25],[1.8,1.6,0,3.4],[5.3,1.6,0,3.4]] : t < 9 ? [[5,-1.5,0,2],[7.3,-1.5,0,2],[7.9,-.6,0,2.4],[9,-.6,0,2.4]] : [[9,1.7,0,1.2],[9.62,1.7,0,1.2],[10.25,-.15,0,.7],[11.7,-.15,0,.7],[12.4,.3,0,1.1],[13.9,.3,0,1.1],[14.7,-.7,0,1.5],[16,-.7,0,1.5]], t, {face:t > 13.6 ? V3(-1.3,0,1.6) : W.p0 || A, back:t < 2 && t > 1});
-    X.hd = W.ready ? W.wpos('head') : V3(); X.d = W.p0 || V3(); X.pc = P.on.clone().add(V3(0,1.2,0)); X.mid = W.along ? W.along(1.4).p : X.d;
-    const busy = t > 5.27 && t < 7.2 || t > 8.86 && t < 9.46; if (!busy){ P.look(t > 13.4 ? V3(-1.4,0,1.7) : X.hd); if (t > 1.2 && t < 5.27 || t > 7.4 && t < 8.8) DR.brace(P, .75); for (const h of H) P.swing(t, h - .12); } P.hurt(t > 5.27 && t < 5.65 ? 1 : 0); if (t > 12.4 && !busy) DR.sneak(P, seg(t,14.6,14.9)*(1-seg(t,15.4,15.7)));
-    if (t > .9 && t < 8.8 && !(t > 5 && t < 6.4)) SP.look(W, X.pc, t < 2.1 ? .8 : t > 4 && t < 5 || t > 8.2 ? .9 : .45);
+    const A = V3(1.6,0,3.4), B = V3(-1.5,0,2), S = V3(-.6,0,2.4), R = V3(1.7,0,3.4);
+    if (DR.thrown(P, t, 5.27, A, B, Math.atan2(3.8,1.75), {h:.5, air:.6, lie:.5, up:.8})); else if (DR.roll(P, t, 8.86, S, R, .6));
+    else DR.go(P, X, t < 5.27 ? [[-.2,2.9,0,3],[.75,1.55,0,1.15],[1.05,1.55,0,1.15],[1.8,1.6,0,3.4],[5.3,1.6,0,3.4]] : t < 9 ? [[5,-1.5,0,2],[7.3,-1.5,0,2],[7.9,-.6,0,2.4],[9,-.6,0,2.4]] : [[9,1.7,0,3.4],[9.62,1.7,0,3.4],[10.25,-.55,0,6.35],[11.7,-.55,0,6.35],[12.4,.2,0,6.9],[14.3,.2,0,6.9],[15.2,-1.3,0,6.9],[17,-1.3,0,6.9]], t, {face:t > 14 ? V3(-3.2,0,7.1) : W.p0 || A, back:t < 2 && t > 1});
+    X.hd = SM.hd(W); X.d = W.p0 || V3(); X.pc = P.on.clone().add(V3(0,1.2,0)); X.mid = SM.at(W, 1.4);
+    const busy = t > 5.27 && t < 7.2 || t > 8.86 && t < 9.46; if (!busy){ P.look(t > 13.9 ? V3(-3,0,7.1) : X.hd); if (t > 1.2 && t < 5.27 || t > 7.4 && t < 8.8) DR.brace(P, .75); for (const h of H) P.swing(t, h - .12); } P.hurt(t > 5.27 && t < 5.65 ? 1 : 0); if (t > 12.4 && !busy) DR.sneak(P, seg(t,14.9,15.2)*(1-seg(t,15.6,15.9)));
+    SM.look(W, X.pc, dead ? 0 : t < .7 ? .3 : 1-.7*seg(t,5.2,5.4)*(1-seg(t,6,6.4))-.8*seg(t,9.3,9.5)); X.hd = SM.hd(W);
     // it draws breath, and what it can't hold streams off it all the way down; the wind of it gets there first
-    const jw = W.ready ? W.wpos('chin') : X.hd, da = t < 6 ? [4.1,4.95,5.27,A] : [8.2,9.02,9.4,S]; if (t > da[0] && t < da[1]) SP.draw(X, jw, da[3].clone().add(V3(0,1.2,0)), seg(t,da[0]+.05,da[1]-.1)*(1 + .12*Math.sin(t*46)));
+    const jw = SM.jw(W), da = t < 6 ? [4.1,4.93,5.27,A] : [8.2,9.02,9.4,S]; if (t > da[0] && t < da[1]) SP.draw(X, jw, jw.clone().addScaledVector(SM.gaze(W), 3.5), seg(t,da[0]+.05,da[1]-.1)*(1 + .12*Math.sin(t*46)));
     if (t >= da[1] && t < da[2] + .15){ X.glow.position.copy(jw); X.glow.intensity = lerp(2.6, .7, seg(t,da[1],da[1]+.18))*(1-seg(t,da[2]-.1,da[2]+.15)); X.pour('wake', 90, n => X.emit('dragon_breath', jw, {n, r:.35, v:[0,.2,0], sp:.6, life:.7, size:.55, col:'#5fe0ee', op:.6})); const d = DR.flat(da[3], X.d); if (t < da[2]) X.pour('gust', 60, n => { for (let i=0;i<n;i++) X.emit('poof', da[3].clone().add(V3((Math.random()-.5)*2.6, .1 + Math.random()*.3, (Math.random()-.5)*2.6)), {n:1, r:0, v:[d.x*5, .8 + Math.random(), d.z*5], sp:.8, size:.32, life:.6, col:'#d8dcb4', add:false, op:.55}); }); }
-    if (t > 1.15 && t < 2.05) X.pour('mist', 26, n => X.emit('dragon_breath', X.hd, {n, r:.2, v:[.3,.2,.3], sp:.5, size:.26, life:.6, col:'#5fd6e6', op:.7}));
-    const c = V3(-1.9,.7,.4); SP.drop(X, X.sc2[0], t, 11.6, c, V3(-1.1,.32,1.9), [15,X.pc]); SP.drop(X, X.sc2[1], t, 11.65, c, V3(-1.9,.32,2.1), [15.15,X.pc]); SP.drop(X, X.bn[0], t, 11.7, c, V3(-1.5,.3,2.6), [15.3,X.pc]); SP.drop(X, X.bn[1], t, 11.75, c, V3(-.9,.3,2.5), [15.1,X.pc]);
+    if (t > .95 && t < 2.05) X.pour('mist', 26, n => X.emit('dragon_breath', X.hd, {n, r:.2, v:[.3,.2,.3], sp:.5, size:.26, life:.6, col:'#5fd6e6', op:.7}));
+    const c = V3(-2.4,.9,5.2); SP.drop(X, X.sc2[0], t, 11.6, c, V3(-2.6,.32,7), [15.4,X.pc]); SP.drop(X, X.sc2[1], t, 11.65, c, V3(-3.4,.32,6.8), [15.55,X.pc]); SP.drop(X, X.bn[0], t, 11.7, c, V3(-3.1,.3,7.4), [15.7,X.pc]); SP.drop(X, X.bn[1], t, 11.75, c, V3(-2.3,.3,7.6), [15.5,X.pc]);
   },
   shots:[
     [0, {on:X => X.d.clone().lerp(X.pc, .5), a:[-58,3,4.8], b:[-52,0,4.4], fov:46}],
-    [1.12, {on:X => X.hd, a:[42,-6,3.4], b:[52,-3,2.3], fov:46, follow:8, hand:2}],
-    [2.1, {on:X => X.mid.clone().lerp(X.pc, .3), at:X => { const f = DR.flat(X.pc, X.mid); return X.pc.clone().addScaledVector(f, 2.5).add(V3(f.z*.9, .35, -f.x*.9)); }, fov:62, follow:8, hand:1.8, dof:.4}],
-    [4.1, {on:X => X.hd.clone().lerp(X.pc, .45).add(V3(0,-.3,0)), at:(X,t,u) => V3(1 + u*.3, 1.75, 8.9 - u*.4), fov:56, follow:9, hand:1.8, dof:.3}],
-    [5.12, {on:X => X.pc.clone().add(V3(.1,.2,0)), at:(X,t,u) => V3(-2.4 - u*.4, .8, 5.6), fov:58, fov2:48, follow:9, hand:2.4, dof:.6}],
-    [6.45, {on:X => X.pc.clone().add(V3(0,.3,0)), at:X => { const e = X.W.along ? X.W.along(1.7) : {p:X.d, u:V3(0,1,0)}; return e.p.clone().add(V3(0,1.15,0)).add(DR.flat(e.p, X.pc).multiplyScalar(.7)); }, fov:64, follow:12, hand:1.2, dof:.5, focus:X => X.pc}],
-    [8.15, {on:X => X.hd.clone().lerp(V3(.4,0,4),.36), at:(X,t,u) => V3(-2.3 + u*.2, 2, .9 + u*.2), fov:50, fov2:44, follow:8, hand:2, dof:.35}],
-    [9.16, {on:X => X.d.clone().lerp(X.pc,.45), at:(X,t,u) => V3(3.7, .8, 5.4 - u*.6), fov:60, follow:9, hand:2, dof:.4}],
-    [9.85, {on:X => X.hd.clone().lerp(X.pc,.4), at:(X,t,u) => V3(.6 - u*.4, 1.2, -2.7), fov:52, fov2:46, follow:7, hand:1.8, dof:.6}],
-    [11.45, {on:X => X.mid.clone().lerp(X.hd,.5), at:(X,t,u) => V3(-5 + u*.3, .9, 2.4), fov:50, fov2:42, follow:6}],
-    [13.7, {on:X => V3(-.9,.75,1.6), at:(X,t,u) => V3(-2.6 - u*.2, .55, 4.9), fov:54, follow:5, dof:.7}]],
-  caps:[[.9,'Strike it and it rears up. You have a second.'],[2.6,'It circles, draws breath,'],[4.7,'and dives where you stand.'],[5.9,''],[7.9,'Its jaws light: step aside,'],[9.6,'and it reels. Strike then.'],[11.6,''],[13.4,'It leaves 1 or 2 Wyrm Scales, and up to 2 Bones.'],[15.7,'']],
-  cues:[...[.9,10.4,10.95].map(a => [a, X => { X.snd('wyrm/hurt'); X.shake(.6); X.emit('crit', X.mid.clone().lerp(X.pc,.3), {n:14, sp:3, v:[0,1,0], size:.2, life:.5, g:5}); }]),[1.15,X => X.snd('wyrm/spit',.8,.9)],[2.6,X => X.snd('wyrm/ambient',.8,1.2)],[4.1,X => X.snd('wyrm/rear')],[4.55,X => X.shake(.35)],[4.93,X => X.snd('wyrm/dive')],
-    [5.27,X => { X.snd('wyrm/bite'); X.shake(1.7); X.emit('crit', X.pc, {n:20, sp:3.6, v:[-1,1.4,-.4], size:.22, life:.5, g:5}); }],[5.9,X => { X.shake(.5); X.bits('end_stone', V3(-1.3,.1,2.1), 8, {sp:3}); X.emit('poof', V3(-1.4,.15,2), {n:14, flat:true, v:[0,.3,0], sp:2.2, r:.4, size:.4, life:.6, col:'#d8dcb4', add:false, op:.5}); }],[8.2,X => X.snd('wyrm/rear',1,1.05)],[9,X => X.snd('wyrm/dive',1,1.05)],
-    [9.38,X => { X.shake(.8); X.emit('poof', V3(-.6,.2,2.4), {n:18, flat:true, v:[-.8,.5,-1.6], sp:2, r:.6, size:.5, life:.7, col:'#d8dcb4', add:false, op:.5}); }],[11.5,X => { X.snd('wyrm/death'); X.shake(1); X.emit('crit', X.mid, {n:22, sp:3.4, v:[0,1.2,0], size:.22, life:.6, g:5}); }],[12.75,X => { X.shake(.3); X.emit('poof', V3(-1.8,.15,.6), {n:14, flat:true, v:[0,.2,0], sp:1.4, r:.9, size:.45, life:.8, col:'#d8dcb4', add:false, op:.45}); }],[13.85,X => { for (let i=0;i<5;i++) X.emit('poof', V3(-2.1+i*.3,.4,.1+i*.45), {n:4, r:.3, sp:.5, v:[0,.5,0], size:.42, life:.9, col:'#e8e4f0', add:false, op:.8}); }],[14.2,X => X.snd('wyrm/ambient',.4,.9)]]},
+    [1.12, {on:X => X.hd.clone().lerp(X.mid,.18), at:(X,t,u) => V3(2.3 - u*.25, 1.55, -1 + u*.35), fov:58, fov2:50, follow:8, hand:2, dof:.5}],
+    [2.1, {on:X => X.mid.clone().lerp(X.pc, .3), at:X => { const f = DR.flat(X.pc, X.mid); return X.pc.clone().addScaledVector(f, 2.5).add(V3(f.z*1.7, .3, -f.x*1.7)); }, fov:64, follow:8, hand:1.8, dof:.4}],
+    [4.1, {on:X => X.hd.clone().lerp(X.pc, .36), at:(X,t,u) => V3(2.4 + u*.3, 1.9, 9.6 - u*.4), fov:62, follow:9, hand:1.8, dof:.3}],
+    [5.12, {on:X => X.pc.clone().add(V3(.1,.2,0)), at:(X,t,u) => V3(-2.4 - u*.4, .8, 6.2), fov:62, fov2:52, follow:9, hand:2.4, dof:.6}],
+    [6.45, {on:X => X.pc.clone().lerp(X.hd,.55), at:X => { const e = SM.at(X.W, 1.2); return e.clone().add(V3(0,2.5,0)).add(DR.flat(e, X.pc).multiplyScalar(2.1)); }, fov:66, follow:9, hand:1.2, dof:.3, focus:X => X.hd}],
+    [8.15, {on:X => X.hd.clone().lerp(X.pc,.5), at:(X,t,u) => V3(-3.9 + u*.2, 1.4, .2 + u*.2), fov:62, fov2:58, follow:8, hand:2, dof:.35}],
+    [9.16, {on:X => X.d.clone().lerp(X.pc,.45), at:(X,t,u) => V3(3.4, .9, 7.8 - u*.6), fov:62, follow:9, hand:2, dof:.4}],
+    [9.95, {on:X => X.hd.clone().lerp(X.pc,.4), at:(X,t,u) => V3(-4.3 - u*.3, 1.25, 8.4), fov:52, fov2:46, follow:7, hand:1.8, dof:.6}],
+    [11.45, {on:X => X.mid.clone().lerp(X.hd,.4), at:(X,t,u) => V3(-5.6 + u*.3, 1.5, 8.6), fov:56, fov2:46, follow:6}],
+    [14.25, {on:X => V3(-2.1,1,7), at:(X,t,u) => V3(-1.4 - u*.2, 1.5, 10.8), fov:58, follow:5, dof:.7}]],
+  caps:[[.9,'Strike it and it puffs up. You have a second.'],[2.6,'It circles, draws breath,'],[4.7,'and dives where you stand.'],[5.9,''],[7.9,'Its jaws light: step aside,'],[9.6,'and it reels. Strike then.'],[11.6,''],[13.9,'It leaves 1 or 2 Wyrm Scales, and up to 2 Bones.'],[16.1,'']],
+  cues:[...[.9,10.4,10.95].map(a => [a, X => { X.snd('wyrm/hurt'); X.shake(.6); X.emit('crit', X.hd.clone().lerp(X.pc,.15), {n:14, sp:3, v:[0,1,0], size:.2, life:.5, g:5}); }]),[1,X => X.snd('wyrm/spit',.8,.9)],[2.6,X => X.snd('wyrm/ambient',.8,1.2)],[4.1,X => X.snd('wyrm/rear')],[4.55,X => X.shake(.35)],[4.93,X => X.snd('wyrm/dive')],
+    [5.27,X => { X.snd('wyrm/bite'); X.shake(1.7); X.emit('crit', X.pc, {n:20, sp:3.6, v:[-1,1.4,-.4], size:.22, life:.5, g:5}); }],[5.9,X => { X.shake(.5); X.bits('end_stone', V3(-1.3,.1,2.1), 8, {sp:3}); X.emit('poof', V3(-1.4,.15,2), {n:14, flat:true, v:[0,.3,0], sp:2.2, r:.4, size:.4, life:.6, col:'#d8dcb4', add:false, op:.5}); }],[8.2,X => X.snd('wyrm/rear',1,1.05)],[9.02,X => X.snd('wyrm/dive',1,1.05)],
+    [9.38,X => { X.shake(.8); X.emit('poof', V3(-.6,.2,2.4), {n:18, flat:true, v:[-1,.5,1.4], sp:2, r:.6, size:.5, life:.7, col:'#d8dcb4', add:false, op:.5}); }],[11.5,X => { X.snd('wyrm/death'); X.shake(1); X.emit('crit', X.mid, {n:22, sp:3.4, v:[0,1.2,0], size:.22, life:.6, g:5}); }],[12.95,X => { X.shake(.3); X.emit('poof', X.mid.clone().setY(.15), {n:14, flat:true, v:[0,.2,0], sp:1.4, r:.9, size:.45, life:.8, col:'#d8dcb4', add:false, op:.45}); }],[14.4,X => { for (let i=0;i<6;i++) X.emit('poof', SM.at(X.W, i*.8), {n:4, r:.3, sp:.5, v:[0,.5,0], size:.42, life:.9, col:'#e8e4f0', add:false, op:.8}); }],[14.9,X => X.snd('wyrm/ambient',.4,.9)]]},
 // ---- the dragon is dead, and the breath that held it up is gone ----
-{dur:5.2, uses:X => [X.W], slow:[[1.75,1.95,.4]],
-  set(X){ X.fs = [SP.item(X,'wyrm-scale'), SP.item(X,'wyrm-scale')]; X.K0 = X.K0 || [X.key.intensity, X.rim.intensity]; },
+{dur:5.4, uses:X => [X.W], slow:[[1.75,1.95,.4]],
+  set(X){ X.fs = [SP.item(X,'wyrm-scale'), SP.item(X,'wyrm-scale')]; },
   upd(t, X){
-    const W = X.W, L = 1.85, u = cl(t/L), g = V3(.6,0,6), y = lerp(15.4, 0, Math.pow(u, 1.75)); X.scale.visible = X.sh.visible = false; X.glow.intensity = 0; W.g.visible = t < 4.6; W.hurt(0);
-    W.seq2([[0,'fall'],[L,'death',1.15,.45]], t, .12); const z = seg(t,L,L+.25), hop = t > L ? Math.max(0, Math.sin(cl((t-L)/.4)*Math.PI))*.35 : 0; SP.still(W, V3(lerp(-1.2,.6,u), y + hop + .24*seg(t,L+.1,L+.8), lerp(7.4,6,u)), 1.9 + (1-u)*1.6, lerp(.75, 0, z), lerp(Math.sin(t*5)*.5, 0, z)); if (t > L) SP.lay(W, seg(t,L,L+.6));
-    X.hd = W.ready ? W.wpos('head') : g; X.d = W.ready ? W.wpos('body_3') : g; const c = g.clone().add(V3(0,.5,0)); SP.drop(X, X.fs[0], t, L+.05, c, V3(-.7,.32,6)); SP.drop(X, X.fs[1], t, L+.12, c, V3(1.5,.32,4.5));
+    const W = X.W, L = 1.85, g = V3(.6,0,6); X.scale.visible = X.sh.visible = false; X.glow.intensity = 0; W.g.visible = t < L+2.9; W.hurt(0);
+    const K = X.FK = X.FK || [...Array(12)].map((_, i) => { const u = i/11; return [u*L, lerp(-1.6,.6,u), .5 + 15.4*(1 - Math.pow(u,1.75)), lerp(7.4,6,u)]; }).concat([[1.9,.6,.5,6],[9,.6,.5,6]]);
+    WG(W, t, {id:'fall', K, st:[[-1,'FALL'],[L,'DEATH']], face:[[-1,2.6],[L,1.9]]});
+    X.hd = SM.hd(W); X.d = SM.at(W, 1.2); const u = cl(t/L), c = g.clone().add(V3(0,.5,0)); SP.drop(X, X.fs[0], t, L+.05, c, V3(-.7,.32,7)); SP.drop(X, X.fs[1], t, L+.12, c, V3(1.5,.32,4.5));
     if (t < L) X.pour('thin', 16, n => X.emit('dragon_breath', X.d, {n, r:.5, v:[0,1.5,0], sp:.6, size:.3, life:.8, col:'#5fd6e6', op:.35*(1-u)}));
   },
   shots:[
-    [0, {on:X => X.d.clone().add(V3(0,-.4,0)), at:(X,t,u) => V3(-1.5, .55, 1.6), fov:56, fov2:50, follow:16, hand:2, dof:.4}],
-    [2.3, {on:X => X.hd.clone().lerp(X.d,.4), at:(X,t,u) => V3(-1.7 + u*.3, .85, 3.3 + u*.2), fov:46, fov2:42, follow:6}]],
-  caps:[[.2,'When its dragon dies, the breath fails it.'],[4.7,'']],
-  cues:[[.15,X => X.snd('wyrm/ambient',.9,.8)],[1.85,X => { X.snd('wyrm/death'); X.shake(2); X.bits('end_stone', V3(.6,.1,6), 14, {sp:4, up:3}); X.emit('poof', V3(.6,.15,6), {n:34, flat:true, v:[0,.6,0], sp:4.6, r:.8, size:.7, life:1, col:'#d8dcb4', add:false, op:.55, grow:.7}); }],[1.92,X => X.snd('wyrm/shed',.8)],[4.6,X => { for (let i=0;i<4;i++) X.emit('poof', X.d.clone().add(V3((i-1.5)*.5,.1,0)), {n:4, r:.3, sp:.5, v:[0,.5,0], size:.42, life:.7, col:'#e8e4f0', add:false, op:.8}); }]]},
+    [0, {on:X => X.d.clone().add(V3(0,-.4,0)), at:(X,t,u) => V3(-1.5, .55, 1.2), fov:42, fov2:58, follow:16, hand:2, dof:.4}],
+    [2.3, {on:X => X.hd.clone().lerp(X.d,.5), at:(X,t,u) => V3(1.9 + u*.3, 1.1, 9.6 - u*.2), fov:50, fov2:44, follow:6}]],
+  caps:[[.2,'When its dragon dies, the breath fails it.'],[4.9,'']],
+  cues:[[.15,X => X.snd('wyrm/ambient',.9,.8)],[1.85,X => { X.snd('wyrm/death'); X.shake(2); X.bits('end_stone', V3(.6,.1,6), 14, {sp:4, up:3}); X.emit('poof', V3(.6,.15,6), {n:34, flat:true, v:[0,.6,0], sp:4.6, r:.8, size:.7, life:1, col:'#d8dcb4', add:false, op:.55, grow:.7}); }],[1.92,X => X.snd('wyrm/shed',.8)],[4.75,X => { for (let i=0;i<6;i++) X.emit('poof', SM.at(X.W, i*.8), {n:4, r:.3, sp:.5, v:[0,.5,0], size:.42, life:.6, col:'#e8e4f0', add:false, op:.8}); }]]},
 // ---- an egg in the crown of a great tree; and one set down by hand ----
 {dur:14.6, uses:X => [X.W, ...X.E, X.P],
   set(X){
     const [cx, cz] = [4,-8], top = (() => { for (let y=26;y>8;y--) if (X.cell(cx,y,cz) === 'chorus_pith') return y; return 17; })(); X.top = top; CROWN.y = top;
     for (let a=-11;a<=11;a++) for (let b=-11;b<=11;b++){ const d = Math.hypot(a,b), n = hn(a+9,b+9,4); if (d < 11) for (let y=1;y<=7;y++) X.put(cx+a, top+y, cz+b, null); if (d > 4.6 + n*1.2) continue; if (d > .5 && !X.has(cx+a,top,cz+b)) X.put(cx+a, top, cz+b, 'chorus_fronds'); if (d > 1.6 && d < 3.2 + n || d > 1.2 && n > .8) X.put(cx+a, top+1, cz+b, 'chorus_fronds'); }
-    X.egg = X.blk('wyrm_egg', cx, top+.5, cz); X.egg2 = X.blk('wyrm_egg', 1, .5, 4); X.eg = X.lamp(V3(cx, top+1.4, cz), '#b48cff', 0, 6); X.B = [0,1].map(() => X.mob('wyrm', {s:.52})); X.gel = X.P.hold('breath-gel', .034); X.sc3 = SP.item(X,'wyrm-scale');
-    const ci = (t0, t1, a0, w, r0, r1, y0, y1, c=[cx,cz]) => { const k = []; for (let t=t0;t<=t1+.01;t+=.25){ const a = a0 + (t-t0)*w, u = (t-t0)/(t1-t0); k.push([t, c[0]+Math.cos(a)*lerp(r0,r1,u), lerp(y0,y1,ss(u)), c[1]+Math.sin(a)*lerp(r0,r1,u)]); } return k; };
-    X.BR = [[...ci(-1.4,1.6,-1.6,1.25,6.4,4.6,top+3.4,top+2.2),[2.2,3.6,top+1.95,-6],[2.8,3.9,top+1.75,-7.4],[3.6,4.05,top+1.9,-8],[4.5,4.6,top+2.7,-9.3],[5.5,6.4,top+2.5,-10.2],[6.4,7.4,top+1.8,-9.3],[9,7.1,top+1.6,-8.9]], ci(-1.4,6.4,1.5,1.25,6.6,6.2,top+2.2,top+3)];
-    X.BB = [0,1].map(i => [[6.4,cx,top+.15,cz],[6.9,cx+(i ? .5 : -.4),top+.7,cz+.5],...ci(7.4,12,i*3.1+1.2,1.6,.9,2.1,top+.95,top+1.5+i*.35)]);
-    X.T1 = [[8,-4,5,1],[9.3,-1.6,2.9,1.4],...ci(9.6,11.2,-2.6,1.75,2.7,2.3,2.4,1.7,[1.4,4.2]),[11.7,3,1.55,5.9],[12.6,2.7,1.5,6],[13.4,1.4,1.9,6.8],[14.6,-1.6,2.6,5.6],[16,-3,3.4,2]];
+    X.egg = X.blk('wyrm_egg', cx, top+.5, cz); X.egg2 = X.blk('wyrm_egg', 1, .5, 4); X.eg = X.lamp(V3(cx, top+1.4, cz), '#b48cff', 0, 6); X.B = [0,1].map(() => X.mob('wyrm', {s:.4})); X.gel = X.P.hold('breath-gel', .034); X.sc3 = SP.item(X,'wyrm-scale');
+    X.BR = [[...WR(-2.2,1.4,[cx,cz],-2.6,1.3,6.6,4.8,top+3.6,top+2.6),[2.1,5.4,top+2.4,-5],[2.7,5.1,top+2.1,-6.4],[3.3,4.7,top+1.95,-7.2],[3.8,4.5,top+2.3,-8.2],[4.6,5.3,top+3,-9.8],[5.6,7.2,top+2.7,-10.4],[6.4,8,top+2.3,-9.8],[10,7.7,top+2.2,-9.4]], WR(-2.2,6.4,[cx,cz],1.2,1.2,6.8,6.6,top+2.4,top+3.4)];
+    X.BB = [0,1].map(i => Array.from({length:36}, (_, j) => { const t = 6.4 + j*.16, a = i*3.1 + 1.2 + (t-7.4)*1.6, r = .2 + .95*ss(cl((t-6.4)/1.5)) + .9*ss(cl((t-8)/4)); return [t, cx+Math.cos(a)*r, top+.5+.95*ss(cl((t-6.4)/1.4))+i*.5*ss(cl((t-6.4)/.9))+(.45-i*.1)*ss(cl((t-8)/4)), cz+Math.sin(a)*r]; }));
+    X.T1 = [[7.2,-8,7.4,-2],[8.4,-4.6,4.9,.2],...WR(9.2,11,[1.4,4.2],-2.7,1.75,3.2,2.6,3,1.85),[11.5,3.35,1.75,5.7],[12.1,3.35,1.7,6],[12.8,3.2,1.7,6.05],[13.5,1.9,2.1,7],[14.6,-1.6,2.8,6],[16,-4,3.6,2]];
   },
   upd(t, X){
     const W = X.W, [E, T] = X.E, P = X.P, a = t < 8.4, tp = X.top; SP.start(P, t, X); X.scale.visible = X.sh.visible = false; X.glow.intensity = 0; X.sw.visible = false; P.g.visible = !a; W.g.visible = a; E.g.visible = a; T.g.visible = t > 9.6; W.hurt(0);
-    if (a){ W.seq2([[0,'swim'],[2.2,'drift'],[2.7,'hover'],[4,'drift'],[6.4,'look_around']], t, .35); swim(W, X.BR[0], t, {amp:t > 2.1 && t < 4 || t > 6 ? .06 : .16, w:t > 2.1 && t < 4 ? 2.4 : 5, nk:t > 6 ? .3 : .8}); SP.look(W, V3(4,tp+.6,-8), seg(t,2.2,2.8)*(1-seg(t,3.9,4.4))*.8 + seg(t,6,6.6)*.9); E.seq2([[0,'swim']], t+.7); swim(E, X.BR[1], t, {amp:.18, w:5}); }
+    if (a){ WG(W, t, {id:'br', K:X.BR[0], st:[[-2.2,'SWIM']], face:[[-2.2,null],[6,null],[6.6,-1.3]], calls:[[6.9,'look_around']]}); SM.look(W, V3(4,tp+.6,-8), seg(t,2.1,2.7)*(1-seg(t,3.9,4.4)) + seg(t,5.9,6.5)); WG(E, t, {id:'br', K:X.BR[1], st:[[-2.2,'SWIM']], ph:.3}); SM.look(E, V3(4,tp+.6,-8), .7*seg(t,2.8,3.4)); }
     X.egg.visible = t > 2.95 && t < 6.6; const j = [5.1,5.85,6.35].reduce((s, h) => s + (t > h && t < h+.4 ? Math.sin((t-h)*40)*.09*(1-(t-h)/.4) : 0), 0); X.egg.rotation.z = j; X.egg.rotation.x = j*.6; X.eg.intensity = a ? .25*seg(t,3,3.6) + .5*seg(t,5,6.6)*(1-seg(t,7,8)) : 0;
-    X.B.forEach((b, i) => { b.g.visible = a && t > 6.6 + i*.12; b.seq2(i ? [[0,'shake'],[7.7,'swim']] : [[0,'stretch',1.4],[7.8,'swim']], t, .2); swim(b, X.BB[i], t, {amp:.06, w:6, k:seg(t,6.9,7.5)}); });
+    X.B.forEach((b, i) => { b.g.visible = a && t > 6.6 + i*.12; WG(b, t, {id:'bb', s:.4, K:X.BB[i], st:[[6.5,'SWIM']], ph:i*.5, calls:[[6.6,i ? 'shake' : 'stretch']]}); });
     // the one he raised: he sets the egg down in the moss; grown, it comes to his hand
-    const c = V3(1,0,4), H = V3(2.5,0,3.4); X.egg2.visible = t > 9 && t < 9.6; DR.go(P, X, t < 9.6 ? [[8.2,2.7,0,2.6],[8.7,2.1,0,3.2],[9.6,2.1,0,3.2]] : [[9.6,1.4,0,4],[14.6,1.4,0,4]], t, {face:t < 9.6 ? c : T.p0 || c}); P.look(t < 9.6 ? c : X.hd || c);
+    const c = V3(1,0,4); X.egg2.visible = t > 9 && t < 9.6; DR.go(P, X, t < 9.6 ? [[8.2,2.7,0,2.6],[8.7,2.1,0,3.2],[9.6,2.1,0,3.2]] : [[9.6,1.4,0,4],[14.6,1.4,0,4]], t, {face:t < 9.6 ? c : T.p0 || c}); P.look(t < 9.6 ? c : X.hd || c);
     if (t < 9.6){ const k = seg(t,8.5,8.85)*(1-seg(t,9.25,9.6)); DR.sneak(P, k); P.parts.right_arm.rotation.x = P.parts.left_arm.rotation.x = -.9*k; } X.gel.visible = t > 9.6 && t < 11.9; if (t > 10.7 && t < 12) P.parts.right_arm.rotation.x = -1.45*seg(t,10.7,11.1)*(1-seg(t,11.8,12)); if (t > 12.3 && t < 13.4) P.parts.left_arm.rotation.x = -1.2*seg(t,12.3,12.6)*(1-seg(t,13,13.4));
-    if (!a){ T.seq2([[0,'swim'],[11.1,'hover'],[11.9,'shed'],[13.4,'swim']], t, .3); swim(T, X.T1, t, {amp:t > 11 && t < 13.2 ? .05 : .14, w:t > 11 && t < 13.2 ? 2.4 : 5, nk:t > 11 && t < 13.2 ? .3 : .85}); X.hd = T.ready ? T.wpos('head') : c; X.pc = P.on.clone().add(V3(0,1.25,0)); SP.look(T, X.pc, seg(t,10,10.6)*(1-seg(t,13.2,13.7))*.95); X.hd = T.ready ? T.wpos('head') : c; X.d = T.p0 || c; } else X.hd = W.ready ? W.wpos('head') : c;
-    const m = T.ready && !a ? T.wpos('body_2').add(V3(0,-.3,0)) : c, hand = P.g.position.clone().add(V3(.75,1.15,.75)); if (t < 12.05) X.m0 = m; const u = cl((t-12.05)/.75); X.sc3.visible = t > 12.05 && t < 13.1; X.sc3.position.copy(X.m0 || m).lerp(hand, ss(u)); X.sc3.position.x += Math.sin(u*9)*.2*(1-u); X.sc3.rotation.set(Math.sin(u*12)*.6*(1-u), t*2.4, 0);
+    if (!a){ WG(T, t, {id:'t1', K:X.T1, st:[[7.2,'SWIM']], face:[[7.2,null],[11.3,null],[11.8,-2.3],[12.7,-2.3],[13.3,null]], calls:[[11.92,'shed'],[13.6,'tail_flick']]}); X.pc = P.on.clone().add(V3(0,1.25,0)); SM.look(T, X.pc, seg(t,10,10.6)*(1-seg(t,13.2,13.7))); X.hd = SM.hd(T); X.d = T.p0 || c; } else X.hd = SM.hd(W);
+    const m = !a ? SM.at(T, 1).add(V3(0,-.3,0)) : c, hand = P.g.position.clone().add(V3(.75,1.15,.75)); if (t < 12.05) X.m0 = m; const u = cl((t-12.05)/.75); X.sc3.visible = t > 12.05 && t < 13.1; X.sc3.position.copy(X.m0 || m).lerp(hand, ss(u)); X.sc3.position.x += Math.sin(u*9)*.2*(1-u); X.sc3.rotation.set(Math.sin(u*12)*.6*(1-u), t*2.4, 0);
   },
   shots:[
     [0, {on:X => V3(4,X.top+1.6,-8), at:(X,t,u) => V3(-3 + u*.8, X.top + 2.3, -15), fov:58, fov2:52, dof:.3}],
@@ -1134,7 +1205,7 @@ const WYRM_MORE = [
     [9,X => { X.shake(.12); X.emit('poof', V3(1,.1,4), {n:8, flat:true, v:[0,.2,0], sp:1, r:.4, size:.25, life:.5, col:'#cfe0c0', add:false, op:.4}); }],[10,X => X.snd('wyrm/ambient',.8,1.05)],[11.75,X => { X.snd('wyrm/ambient',.6,1.3); X.emit('heart', X.hd.clone().add(V3(0,.5,0)), {n:2, r:.35, v:[0,.7,0], sp:.2, life:1.1, size:.24, add:false}); }],[12.05,X => { X.snd('wyrm/shed'); X.emit('end_rod', X.sc3.position, {n:9, sp:1, v:[0,.4,0], size:.14, life:.8}); }],[13.1,X => X.emit('end_rod', X.sc3.position, {n:6, sp:.7, v:[0,.6,0], size:.13, life:.6})]]},
 ];
 // ---------- end of the Wyrm's chapters ----------
-trailer('wyrm', {...GROVE, title:'Wyrm', dur:23.3, still:4, more:WYRM_MORE, haze:'#4f9aa0', hazeK:.72, top:'#0c3038', fog:[12,62], key:.25, expo:1.2, keyAt:[10,30,8], rim:1.05, rimCol:'#a9e6ff', fill:.72, moteN:60, moteSize:1.2,
+trailer('wyrm', {...GROVE, title:'Wyrm', dur:23.3, still:3.85, more:WYRM_MORE, haze:'#4f9aa0', hazeK:.72, top:'#0c3038', fog:[12,62], key:.25, expo:1.2, keyAt:[10,30,8], rim:1.05, rimCol:'#a9e6ff', fill:.72, moteN:60, moteSize:1.2,
   set(X){
     const T = [[-3,-2],[4,-8],[-10,-7],[9,0],[-10,4],[1,-14],[13,-9],[-5,-13]];
     X.land(18, (x,z,d,n) => { const near = Math.min(...T.map(q => Math.hypot(x-q[0], z-q[1]))), v = SET.vein(x, z, 21, 4.5), h = d < 8 ? 0 : Math.max(0, (SET.vein(x, z, 5, 5) - .45)*2.6)*cl((d-8)/4) - (d > 15.5 ? 1 : 0); return {h, b: near < 2.2 + n && n > .25 ? 'chorus_loam' : v > .9 ? 'breath_moss' : 'end_stone'}; }, {deep:8});
@@ -1144,42 +1215,39 @@ trailer('wyrm', {...GROVE, title:'Wyrm', dur:23.3, still:4, more:WYRM_MORE, haze
     let i = 0; for (const [x,z] of T) for (let k=0;k<5;k++){ i++; const a = hn(i,2,5)*6.283, r = 1.6 + hn(i,4,5)*1.9, p = Math.round(x + Math.cos(a)*r), q = Math.round(z + Math.sin(a)*r), y = X.floor(p,q); if (y > -3 && y < 3 && X.cell(p,y,q) && Math.hypot(p-1,q-2) > 2.6 && /stone|loam|moss/.test(X.cell(p,y,q))) X.put(p, y+1, q, ['grove_sprout','chorus_litter','domain_coral','breathbloom','grove_sprout'][k]); }
     X.put(2, 1, 6, 'grove_sprout'); X.put(3, 1, 6, 'breathbloom'); X.put(-2, 1, 7, 'chorus_litter');
     SET.far(X, [[-36,2,-40,9],[32,-6,-44,9],[2,8,-62,11]]);
-    X.W = X.mob('wyrm', {s:1.3}); X.E = [X.mob('wyrm', {s:1.2}), X.mob('wyrm', {s:1.05})]; X.F = [0,1,2,3,4,5].map(i => X.mob('skyray', {s:1.3 + i*.08})); X.P = X.player(); X.sw = X.P.hold('sword', .05); X.scale = window.WK.itemModel('wyrm-scale', .036); X.s.add(X.scale); X.glow = X.lamp(V3(), '#6ff0ff', 0, 7);
+    X.W = X.mob('wyrm'); X.E = [X.mob('wyrm'), X.mob('wyrm')]; X.F = [0,1,2,3,4,5].map(i => X.mob('skyray', {s:1.3 + i*.08})); X.P = X.player(); X.sw = X.P.hold('sword', .05); X.scale = window.WK.itemModel('wyrm-scale', .036); X.s.add(X.scale); X.glow = X.lamp(V3(), '#6ff0ff', 0, 7);
     X.sh = X.shaft(V3(3.5,15,-6), V3(-.5,0,-1), 2.6, '#c9f2ff', .16);
-    const hx = []; for (let k=0;k<=26;k++){ const t = 5.1 + k*.16, a = 1.0 - (t-5.1)*3.5; hx.push([t, -3 + Math.cos(a)*1.22, 1.5 + (t-5.1)*1.75, -2 + Math.sin(a)*1.22]); }
-    X.R = [
-      [0, [[0,14,6,-22],[1.1,8.2,4,-13],[2,2,2.7,-9.5],[2.8,-.4,1.8,-5],[3.5,1.2,1.35,.5],[4.15,.3,1.3,5.6],[4.8,-2.6,1.9,10.5]]],
-      [4.5, [[4.1,4,.9,3.6],[4.6,.4,1,1.2],...hx,[9.8,-1,9.6,1.5]]],
-      [8.6, [[7.4,-8,2.9,-5.5],[8.8,-4.6,2.3,-4.2],[10,-1.6,2,-2.2],[11,-.2,1.75,-.7],[12,.1,1.75,-.45],[16,.12,1.75,-.44]]],
-      [16.95, [[16.2,-2.4,3.4,-3.6],[16.95,-.3,3.1,-1.2],[17.4,1.75,1.45,1.6],[17.9,3.7,1.9,4.2],[18.7,3.4,3.4,8],[19.6,-1,4.6,9]]],
-      [19.4, [[17.6,16,3,8],[19.4,7.4,3.4,4.6],[20.9,.4,3.4,3.2],[22,-5.4,4,-.6],[23,-6.6,4.6,-6.2],[24.1,-2.2,5,-10.6],[25.1,3,5.2,-11.2],[26.2,7,5.6,-16.5],[27.6,5,8,-25],[30.4,-6,13,-42]]]];
-    X.K2 = [[2.7,.75,1.9],[-2.5,.35,3.1]].map(([d,h,l], i) => X.R[4][1].map((k, n, a) => { const p = a[Math.max(0,n-1)], q = a[Math.min(a.length-1,n+1)], x = q[1]-p[1], z = q[3]-p[3], l2 = Math.hypot(x,z) || 1; return [k[0] + .55 + i*.45, k[1] - z/l2*d*.45, k[2] + h, k[3] + x/l2*d*.45]; }));
+    const hx = []; for (let k=0;k<=26;k++){ const t = 5.1 + k*.16, a = 1.0 - (t-5.1)*3.5; hx.push([t, -3 + Math.cos(a)*1.22, 1.5 + (t-5.1)*1.35, -2 + Math.sin(a)*1.22]); }
+    X.R = [[-1.8,17,6.2,-16.5],[0,9.6,4,-9.6],[1.2,5.2,2.8,-5.3],[2.2,1.7,1.9,-3],[3.2,1.2,1.4,.8],[4,.4,1.35,5.2],[4.8,-2.6,1.9,10.4]];
+    X.R1 = [[3.2,7.6,1.2,7.4],[3.8,4.6,1,4.6],[4.4,1.2,1.1,2.2],...hx,[9.8,-1,9.6,1.5]];
+    X.R2 = [[5.6,-15,5,-8],[7,-10,3.4,-6.6],[8.4,-6.2,2.5,-4.9],[9.6,-2.6,2.1,-2.9],[10.6,-.6,1.8,-1.1],[11.5,-.05,1.75,-.55],[14.5,0,1.75,-.5]];
+    X.R4 = [[11.4,18,3,9],[12.6,12.6,3.2,6.6],[13.7,7.4,3.4,4.6],[15.2,.4,3.4,3.2],[16.3,-5.4,4,-.6],[17.3,-6.6,4.6,-6.2],[18.4,-2.2,5,-10.6],[19.4,3,5.2,-11.2],[20.5,7,5.6,-16.5],[21.9,5,8,-25],[24.7,-6,13,-42]];
+    X.K2 = [[2.7,.75,1.9],[-2.5,.35,3.1]].map(([d,h,l], i) => X.R4.map((k, n, a) => { const p = a[Math.max(0,n-1)], q = a[Math.min(a.length-1,n+1)], x = q[1]-p[1], z = q[3]-p[3], l2 = Math.hypot(x,z) || 1; return [k[0] + .7 + i*.65, k[1] - z/l2*d*.45, k[2] + h, k[3] + x/l2*d*.45]; }));
   },
   upd(t, X){
-    const D = X.W, P = X.P; X.gel.visible = false; X.sw.visible = true; if (t > 13.7) t += 5.7; else if (t < 4.5) t = .9 + t*.8; // the skein's keys are timed from its own start
-    D.seq2([[0,'swim'],[4.5,'swim'],[8.6,'drift'],[10.2,'look_around'],[11.7,'shed'],[13.9,'swim']], t, .3);
-    const slow = t > 9.8 && t < 16.95; swim(D, railAt(X.R, t), t, {amp: slow ? .1 : t > 4.5 && t < 8.6 ? .05 : .2, w: slow ? 2.4 : 6, k: 1 - .55*seg(t,11.4,12)*(t < 16.95 ? 1 : 0)}); D.hurt(0);
-    X.E.forEach((e, i) => { e.g.visible = t > 19.4 || t < 4.5; if (t < 4.5){ const K = X.E0 = X.E0 || [0,1].map(j => [[0,-16+j*5,8+j,-26],[2,-9+j*4,7,-18],[4.6,-2+j*3,8.5+j,-20]]); e.seq2([[0,'swim']], t + i*.5); swim(e, K[i], t, {amp:.22}); } else { e.seq2([[4.5,'swim']], t + i*.6); swim(e, X.K2[i], t, {amp:.2, w:5.4 + i*.5}); } });
+    const D = X.W, P = X.P; X.gel.visible = false; X.sw.visible = true;
+    WG(D, t, t < 4.5 ? {id:'p0', K:X.R, st:[[-1.7,'SWIM']]} : t < 8.6 ? {id:'p1', K:X.R1, st:[[3.2,'SWIM']]} : t < 13.7 ? {id:'p2', K:X.R2, st:[[5.6,'SWIM']], face:[[5.6,null],[10.6,null],[11.6,.6]], calls:[[9.35,'snap'],[11.62,'shed']]} : {id:'p4', K:X.R4, st:[[11.4,'SWIM']], spins:[14.5]}); D.hurt(0);
+    X.E.forEach((e, i) => { e.g.visible = t > 13.7 || t < 4.5; if (t < 4.5){ const K = X.E0 = X.E0 || [0,1].map(j => [[-2,-22+j*5,8.6+j,-31],[-.9,-16+j*5,7.4+j,-25],[1.4,-9+j*4,5.6,-18],[4.6,-2+j*3,7.5+j,-20]]); WG(e, t, {id:'e0', K:K[i], st:[[-2,'SWIM']], ph:i*.4}); } else WG(e, t, {id:'e4', K:X.K2[i], st:[[12,'SWIM']], ph:.3+i*.4, calls:i ? [[16.6,'look_back']] : [], spins:i ? [] : [18.2]}); });
     // a school of Skyrays ahead of them, that bursts apart as they come
-    X.F.forEach((f, i) => { f.g.visible = t > 19.4; if (t < 19.4) return; const K = X.R[4][1], o = V3((hn(i,1,4)-.5)*4, .6 + (hn(i,2,4)-.5)*3, 1.4 + (hn(i,3,4)-.5)*3), a = i*1.05 + .4, b = seg(t,26.7,28.6), q = s => line(K, s+.85).add(o).add(V3(Math.cos(a)*10, 1.5 + (i%3)*2.4 - 2, Math.sin(a)*7 - 2).multiplyScalar(seg(s,26.7,28.6)*.9)), p = q(t), v = q(t+.12).sub(q(t-.12)); f.onWall = true; f.seq2([[0,'glide'],[26.6,'dart',1],[28.2,'swim']], t + i*.2, .2); f.g.position.copy(p); f.g.rotation.set(-Math.atan2(v.y, Math.hypot(v.x, v.z))*.8, Math.atan2(v.x, v.z), Math.sin(t*2 + i*2)*.25 + b*(1-b)*3*(i%2 ? 1 : -1), 'YXZ'); });
-    // she comes out from the trees, stops for it, takes the scale, then spoils it
-    P.path([[0,5.4,0,5.6],[10,5.4,0,5.6],[11.6,3.4,0,3.4],[13.7,3.4,0,3.4],[19.4,3,0,3],[29,3.8,0,2.4]], t);
-    P.face(D.p0 || D.g.position); P.look(D.p0 || D.g.position); P.parts.right_arm.rotation.x -= .25;
+    X.F.forEach((f, i) => { f.g.visible = t > 13.7; if (t < 13.7) return; const K = X.R4, o = V3((hn(i,1,4)-.5)*4, .6 + (hn(i,2,4)-.5)*3, 1.4 + (hn(i,3,4)-.5)*3), a = i*1.05 + .4, b = seg(t,21,22.9), q = s => line(K, s+.85).add(o).add(V3(Math.cos(a)*10, 1.5 + (i%3)*2.4 - 2, Math.sin(a)*7 - 2).multiplyScalar(seg(s,21,22.9)*.9)), p = q(t), v = q(t+.12).sub(q(t-.12)); f.onWall = true; f.seq2([[0,'glide'],[20.9,'dart',1],[22.5,'swim']], t + i*.2, .2); f.g.position.copy(p); f.g.rotation.set(-Math.atan2(v.y, Math.hypot(v.x, v.z))*.8, Math.atan2(v.x, v.z), Math.sin(t*2 + i*2)*.25 + b*(1-b)*3*(i%2 ? 1 : -1), 'YXZ'); });
+    // she comes out from the trees, stops for it, takes the scale
+    P.path([[0,5.4,0,5.6],[10,5.4,0,5.6],[11.6,3.4,0,3.4],[24,3.4,0,3.4]], t);
+    P.face(D.p0 || D.g.position); P.look(SM.hd(D)); P.parts.right_arm.rotation.x -= .25;
     if (t > 12.6 && t < 13.5){ const u = Math.sin(seg(t,12.6,13.05)*(1 - seg(t,13.1,13.5))*Math.PI/2); P.parts.left_arm.rotation.x = -1.25*u; }
-    P.hurt(0); P.g.rotation.x = P.g.rotation.z = 0;
-    const m = D.ready ? D.wpos('body_2') : D.g.position, u = cl((t-12)/1); X.from = u <= 0 ? m.clone() : X.from || m.clone(); X.scale.visible = t > 12 && t < 13.35; const g2 = seg(t,13.0,13.35), hand = P.g.position.clone().add(V3(-.35,1.15,-.45)); X.scale.position.set(lerp(X.from.x, 2.2, u) + Math.sin(u*11)*.28*(1-u), lerp(X.from.y - .2, .75, u), lerp(X.from.z, 2.1, u)).lerp(hand, g2); X.scale.rotation.set(Math.sin(u*12)*.7*(1-u), t*2.2, 0);
-    X.hd = D.ready ? D.wpos('head') : D.g.position.clone(); X.th = D.ready ? D.wpos('throat') : X.hd; X.d = D.p0.clone(); X.pc = P.g.position.clone().add(V3(0,1.2,0)); X.mid = D.along ? D.along(1.6).p : X.d;
+    P.hurt(0); P.g.rotation.x = P.g.rotation.z = 0; X.pc = P.g.position.clone().add(V3(0,1.2,0)); if (t > 8.6 && t < 13.7) SM.look(D, X.pc, .9*seg(t,10.7,11.3)*(1-.6*seg(t,12.4,13)));
+    const m = SM.at(D, 1), u = cl((t-12)/1); X.from = u <= 0 ? m.clone() : X.from || m.clone(); X.scale.visible = t > 12 && t < 13.35; const g2 = seg(t,13.0,13.35), hand = P.g.position.clone().add(V3(-.35,1.15,-.45)); X.scale.position.set(lerp(X.from.x, 2.2, u) + Math.sin(u*11)*.28*(1-u), lerp(X.from.y - .2, .75, u), lerp(X.from.z, 2.1, u)).lerp(hand, g2); X.scale.rotation.set(Math.sin(u*12)*.7*(1-u), t*2.2, 0);
+    X.hd = SM.hd(D); X.d = D.p0.clone(); X.mid = SM.at(D, 1.6);
     X.glow.intensity = 0;
-    X.sh.visible = t < 19.4;
+    X.sh.visible = t < 13.7;
   },
   shots:[
-    [0, {on:X => X.d, a:[0,0,4], at:(X,t,u) => V3(1.75 - u*.25, .82, 6.9), fov:50, fov2:58, follow:14, hand:1.6}],
+    [0, {on:X => X.d, a:[0,0,4], at:(X,t,u) => V3(1.75 - u*.25, .82, 6.9 - 1.2*(1-u)), fov:30, fov2:62, follow:14, hand:1.6}],
     [4.5, {on:X => X.d.clone().lerp(V3(-3, X.d.y, -2), .6), a:[0,0,4], at:(X,t,u) => V3(1.1 - u*1.6, 1.1 + u*.6, 3.4 - u*1), fov:56, fov2:50, follow:7}],
-    [6.7, {on:X => X.hd, a:[0,0,4], at:X => { const c = V3(-3, 0, -2), q = X.d.clone().sub(c); q.y = 0; q.applyAxisAngle(V3(0,1,0), -.75).setLength(2.5); return c.add(q).setY(X.d.y + 1.7); }, fov:58, follow:14}],
+    [6.7, {on:X => X.hd, a:[0,0,4], at:X => { const c = V3(-3, 0, -2), q = X.d.clone().sub(c); q.y = 0; q.applyAxisAngle(V3(0,1,0), -1).setLength(3.3); return c.add(q).setY(X.d.y + 1.1); }, fov:58, follow:18}],
     [8.6, {on:X => X.hd.clone().lerp(X.d, .2), a:[70,2,3.6], b:[24,-4,2.2], fov:44, follow:8}],
     [11.35, {on:X => X.d.clone().lerp(X.pc, .12), a:[0,0,4], at:(X,t,u) => V3(3.6 - u*.25, 1.75, 5.5 - u*.3), fov:36, fov2:33, focus:(X,t) => X.scale.visible ? X.scale.position : X.d}],
     [12.35, {on:X => X.scale.position, a:[200,6,2.6], b:[212,8,2.3], fov:46, follow:10}],
-    [13.7, {on:X => X.mid, a:[0,0,4], at:X => { const e = X.W.along ? X.W.along(1) : null; return e ? e.p.clone().add(V3(-1.2,.2,-4)) : V3(0,4,-2); }, fov:54, follow:12}],
+    [13.7, {on:X => X.mid, a:[0,0,4], at:X => { return SM.at(X.W, 1).add(V3(-1.2,.2,-4)); }, fov:54, follow:12}],
     [16.4, {on:X => X.d.clone().lerp(X.E[0].p0, .4), a:[0,0,4], at:(X,t,u) => V3(-1.6 + u*.5, 1, -7.4), fov:64, fov2:58, follow:7}],
     [19.5, {on:X => X.d.clone().lerp(X.E[0].p0,.35).lerp(X.F[0].g.position, .3), a:[0,0,4], at:(X,t,u) => V3(5.6, 2 + u*1.4, -13.2), fov:58, fov2:44, follow:5}]],
   caps:[[4.5,'Dragon-kin without wings, and peaceful.'],[8.6,''],[11.4,'Well fed, it sheds a Wyrm Scale.'],[13.7,''],[14.3,'In the sky they fly in skeins,'],[19.6,'and chase Skyrays they never catch.'],[22.8,'']],
@@ -1337,7 +1405,7 @@ const SHADOW_MORE = [
   set(X){ X.RQ = [[-1,-1.5,4,-19],[0,-.6,3.6,-14.4],[1.5,.6,3.1,-9],[3,2,2.8,-3],[4.2,4.4,3.6,2],[5.2,7.6,5,7],[6.4,14,9,15],[7.6,24,14,24]];
     X.RU = [[[2,.1,3.3,-8.6],[3.4,.6,3.2,-7.2],[4.3,1.6,2.8,-3.4],[5.2,3.5,3,1.6],[6.2,2,3.2,5.6],[7.4,-3,3,5.8],[8.6,-5.4,3.6,1],[10,-3.4,5.2,-6],[11.6,2,8,-14]], [[3.1,-1.7,4.1,-9.8],[4.6,-1.3,3.9,-8.4],[5.6,1.4,3.6,-5],[6.8,4.2,3.2,-1.6],[7.8,3.4,2.7,2],[8.6,1.3,2.3,3.8],[9.4,-1.8,3,4.6],[10.4,-4,4.6,-.4],[11.8,-1,7,-9]]]; },
   upd(t, X){
-    if (X.sw2) X.sw2.visible = false; X.W.g.visible = t < 7.4; X.W.hurt(0); X.W.seq2([[0,'swim']], t); swim(X.W, X.RQ, t, {amp:.2, w:5.4});
+    if (X.sw2) X.sw2.visible = false; X.W.g.visible = t < 7.4; X.W.hurt(0); SM.go(X.W, t, {id:'cast', K:X.RQ.map(k => [k[0]-.65,...k.slice(1)]), st:[[-2,'SWIM']], calls:[[3.9,'look_back',.8]]});
     X.S.forEach((S, i) => { const a = [2.05,3.2][i]; S.g.visible = t > a; S.hurt(0); S.seq2(i ? [[0,'spawn',1,-a],[a,'spawn'],[a+1.4,'glide_ripple'],[7.2,'glide_snap',1,2.05],[9.3,'glide_soar']] : [[0,'spawn'],[a,'spawn'],[a+1.4,'glide'],[4.7,'glide_roll',1,2.3],[7.8,'climb'],[9,'glide_soar']], t, .25); swim(S, X.RU[i], t, {amp:.17*seg(t,a+.6,a+1.6), w:5, wave:.9}); });
     const A = X.S[0], B = X.S[1]; X.w = X.W.p0 || V3(0,3,-10); X.d = t < 2.1 ? V3(.1,3.3,-8.4) : A.p0 || V3(); X.d2 = B.p0 || V3(0,3,-8); X.haze.material.opacity = .95;
     X.S.forEach((S, i) => { const a = [2.05,3.2][i]; if (t > a && t < a+1.2) X.pour('un'+i, 26, n => X.emit('large_smoke', X.RU[i] && (S.p0 || X.d).clone(), {n, r:.7, sp:.5, v:[0,.25,0], size:.42, life:.9, col:'#2a2340', add:false, op:.5})); });
@@ -1394,12 +1462,12 @@ trailer('wyrm-shadow', {...GROVE, title:'Wyrm Shadow', dur:27, more:SHADOW_MORE,
     // the bright haze low in the sky that the dark shapes are seen against
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64,64,2,64,64,64); q.addColorStop(0,'rgba(214,255,250,1)'); q.addColorStop(.3,'rgba(150,232,232,.55)'); q.addColorStop(1,'rgba(90,190,200,0)'); g.fillStyle = q; g.fillRect(0,0,128,128);
     X.haze = new TH.Sprite(new TH.SpriteMaterial({map:new TH.CanvasTexture(c), transparent:true, depthWrite:false, fog:false, opacity:.62})); X.haze.position.set(1, 15, -88); X.haze.scale.set(100, 72, 1); X.haze.renderOrder = -5; X.s.add(X.haze);
-    X.S = [0,1].map(i => X.mob('wyrm-shadow', {s:1.2 + i*.08})); X.W = X.mob('wyrm', {s:1.3}); X.P = X.player(); X.cat = X.mob('cat', {s:.8});
+    X.S = [0,1].map(i => X.mob('wyrm-shadow', {s:1.2 + i*.08})); X.W = X.mob('wyrm'); X.P = X.player(); X.cat = X.mob('cat', {s:.8});
     const ring = (t0, t1, a0, w, r, y) => { const k = []; for (let t=t0;t<=t1+.01;t+=.3){ const a = a0 + (t-t0)*w; k.push([t, Math.cos(a)*r, y + Math.sin(t*1.3 + a0)*.5, Math.sin(a)*r]); } return k; };
     // the Wyrm over the clearing, then across the glow; each shadow on the same line, late, a little to one side
     const over = [[-1,-12,10,10],[.8,-5.6,9.6,4.4],[2,0,9.4,.6],[3.2,5.6,9.6,-2.6],[4.6,13,10,-5]], glow = [[3,-11,4.6,-13],[4.6,-5,4.2,-8.4],[6,-.4,3.9,-6.4],[7.4,3.6,5.2,-9],[9,5,7.6,-16],[11,2,11,-27]];
     const late = (K, d, o) => K.map(k => [k[0]+d, k[1]+o[0], k[2]+o[1], k[3]+o[2]]);
-    X.RW = [[0, over],[4.1, glow]];
+    X.RW = [[0, over],[4.1, late(glow, 0, [0,1.1,-1.3])]];
     X.RS = [0,1].map(i => { const o = [[.5,-.4,.8],[-.9,.5,-.5],[.7,.9,-1.2]][i], f = i*3.14;
       return [[0, late(over, .85 + i*.55, o)],[4.1, late(glow, .8 + i*.5, o)],
         [7.9, i ? late([[6.8,-9,4,-12],[8,-3.4,4.2,-9.4],[9.2,3,4.6,-9],[10.6,9,6,-12]], i*.35, [0,i*.9,-i*1.6]) : [[6.9,2,5,-18],[7.9,.8,3.2,-11],[8.6,-1.2,2.1,-6.4],[9.3,-2.5,1.6,-1.8],[9.9,-2.2,1.6,2.2],[10.6,-2.8,2.2,7]]],
@@ -1411,7 +1479,7 @@ trailer('wyrm-shadow', {...GROVE, title:'Wyrm Shadow', dur:27, more:SHADOW_MORE,
   },
   upd(t, X){
     if (X.sw2) X.sw2.visible = false; X.S.forEach(S => { S.g.visible = true; S.hurt(0); });
-    const P = X.P, A = P.parts, S0 = X.S[0]; X.W.g.visible = t < 8.4; X.W.seq2([[0,'swim'],[5,'drift'],[6.4,'swim']], t); swim(X.W, railAt(X.RW, t), t, {amp:.2, w:5.4});
+    const P = X.P, A = P.parts, S0 = X.S[0]; X.W.g.visible = t < 8.4; const wk = t < 4.1 ? 0 : 1; SM.go(X.W, t, {id:'by'+wk, K:X.RW[wk][1], st:[[wk ? 3 : -1,'SWIM']], calls:wk ? [[5.3,'look_around',.8]] : []});
     X.S.forEach((S, i) => { S.seq2(i === 0 ? [[0,'glide'],[4.1,'glide_ripple'],[7.9,'glide'],[10,'circle_left'],[10.5,'flare'],[11.3,'swoop'],[12.5,'bite'],[12.95,'climb'],[14.1,'circle_left'],[16.9,'flare'],[17.8,'swoop'],[18.5,'recoil'],[19.6,'climb'],[23.2,'glide']] : [[0,'glide'],[4.1,'glide_ripple',1,i],[7.9,'glide'],[10,'circle_left'],[19.0,'recoil'],[19.9,'climb'],[23.2,'glide']], t + (i ? i*.13 : 0), .22);
       swim(S, railAt(X.RS[i], t), t + i*.7, {amp: i === 0 && (t > 11.5 && t < 12.7 || t > 17.8 && t < 18.5) ? .03 : .17, w:5, wave:.9}); });
     // he crosses the clearing, a shadow runs over him and he stops and looks up

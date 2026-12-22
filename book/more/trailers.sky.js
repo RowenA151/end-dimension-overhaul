@@ -137,12 +137,12 @@ trailer('skyray', {...SKY, title:'Skyray', dur:29.8, still:16.4, cave:true, haze
     cues:[[.8,X => X.snd('skyray/ambient',.5,.9)],[2.4,X => X.snd('skyray/ambient',.8)],[3.4,X => X.snd('skyray/ambient',1,1.1)],[4.1,X => X.snd('skyray/ambient',.9,.95)],[6.2,X => X.snd('skyray/ambient',.35,1.1)],[8.86,X => X.snd('young_dragon/flap',.5,1.3)]]},
   // ---- hunted: a Wyrm for play, a Sky Dragon for food
   {dur:12.1, slow:[[7.18,7.5,.35]], uses:X => [...X.F, X.D],
-    set(X){ X.Wy = X.mob('wyrm', {s:1.25}); },
+    set(X){ X.Wy = X.mob('wyrm'); },
     upd(t, X){
       X.P.h.visible = X.S.g.visible = false; const a = X.F[0], W = X.Wy, D = X.D, V = [[-1,-56,43,-18],[0,-44,42,-10],[1,-31,40,-3],[2,-17,41,0],[2.9,-6,43.4,7],[3.5,-4.6,45,15.5],[4.1,-9,46.4,24],[5,-21,47,30],[6,-34,48,28]], U = V.slice(0,4).map(k => [k[0]+.31,...k.slice(1)]).concat([[3.1,-7.4,43,4.6],[3.7,-.5,43.6,10],[4.4,5.5,45,12.4],[5.2,11,47,11.5],[6,18,49,8]]);
       const play = t < 5; W.g.visible = play; X.F.forEach((f, i) => { f.stiff = false; f.hurt(0); f.g.visible = !play ? !(i === 2 && t > 11.05) : i === 0; });
       if (play){ const e = .55*Math.sin(t*4.2), R = rail(V, t), at = q => { const r = rail(V, q); return off(r, .7*Math.sin(q*4.2), .35*Math.sin(q*3.1)); }; const v = at(t+.05).sub(at(t-.05)).divideScalar(.1), b = wrap(rail(V,t+.25).y - rail(V,t-.1).y); nose(a, at(t), v, cl(-b*2 + e*.5,-1.2,1.2)); a.seq2([[0,'dart',1.25],[4.1,'swim',1.2]], t);
-        W.fly(U, t, {mid:.5, bank:1.3}); W.seq2([[0,'hunt'],[3.3,'swim'],[4.1,'shake',1.1]], t, .3); X.r = a.g.position.clone(); X.R = R; X.w = W.wpos('head'); }
+        window.TR.SM.go(W, t, {id:'chase', K:U, st:[[-1,'SWIM']], calls:[[1.9,'snap'],[4.1,'shake']]}); window.TR.SM.look(W, a.g.position, t < 3.6 ? 1 : 0); X.r = a.g.position.clone(); X.R = R; X.w = W.wpos('head'); }
       else {
         const K = [[4,-36,41,-22],[6,-14,40.6,-22],[7.25,-2,40.2,-22],[9,16,42,-30],[11,26,46,-52],[13,30,50,-72]], hit = 7.28;
         const G = [[4.6,-39.5,70,-65],[5.6,-27.5,60,-53.5],[6.5,-18,47.3,-40],[7.28,-7.1,37.4,-28.6],[8.1,7.5,36.6,-13.5],[9.2,29,45,9],[10.6,39,54,28],[12.6,46,60,60],[14,48,62,80]];
@@ -521,6 +521,28 @@ trailer('onlooker', {...WASTE, title:'Onlooker', dur:30, still:18.9, cave:true, 
       [13.05, {at:(X,t,u) => X.e.clone().addScaledVector(X.d,2.95-u*.5).addScaledVector(X.side,.8-u*.5).add(V3(0,-.1,0)), on:X => X.e.clone().addScaledVector(X.d,.7), follow:20, fov:52, fov2:46, dof:.35}]]),
     caps:[[.4,'In the open sky, small ones wheel about a great one.'],[5,'Where a Hollow goes, it follows.'],[9.2,'Experience left lying'],[11.2,'drifts up into it.'],[14.8,'']],
     cues:[[.6,X => X.snd('onlooker/ambient',.8,.9)],[2.2,X => X.snd('onlooker/ambient',.5,1.4)],[3.7,X => X.snd('onlooker/ambient',.5,1.25)],[5.2,X => X.snd('hollow/ambient',.8)],[7.4,X => X.snd('onlooker/ambient',.8,.75)],[10.8,X => X.snd('onlooker/ambient',.8,.85)],...[0,2,4,6,8,10].map(i => [12.15+i*.24, X => X.emit('reverse_portal', X.e.clone().addScaledVector(X.d,1.1), {n:4, r:.3, sp:.8, size:.16, life:.5, col:'#c79aff'})])]},
+  // ---- what it does when nobody is paying: it greets its own, starts at a noise, looks up at a dragon (alive/Manners)
+  {dur:9.8, uses:X => [X.O, ...X.o],
+    set(X){ X.M9 = X.player(); X.D9 = X.mob('wild-dragon', {s:.85}); X.b9 = new TH.Group(); X.blk('end_stone', 0, .5, 0, {g:X.b9}); X.b9.position.set(2,0,4); X.s.add(X.b9); },
+    upd(t, X){
+      X.off1(); X.xp.forEach(g => g.visible = false); const O = X.O, S = X.o[1], P = X.M9, W = X.D9, hit = 4.15, N = V3(2,.4,4), wob = k => V3(Math.sin(t*.7+k)*.1, Math.sin(t*.95+k)*.14, Math.cos(t*.6+k)*.08), a = line([[-1,-4.2,4.7,-2],[1,-3,4.6,-1.6],[4,-2.6,4.7,-1.4],[11,-2.2,4.8,-1.2]], t).add(wob(0)), b = line([[-1,2.8,5.3,.6],[1,1.2,4.9,.1],[4,1.3,4.8,-.2],[11,1.6,5,-.4]], t).add(wob(2)), up = seg(t,6.6,7.1)*.18;
+      // the eyes: on each other, then as one on the noise, and from there up
+      const see = (c, o, t0) => { const f = q => X.dirTo(c, q), d = f(o).lerp(f(V3(o.x*.3,3.6,7)), ss(cl((t-3)/.5))).normalize(); return d.lerp(f(N), ss(cl((t-t0)/.16))).lerp(V3(.12,-.05,1), ss(cl((t-5.7)/.6))).normalize(); }, da = see(a, b, hit+.22), db = see(b, a, hit+.2);
+      X.aim(O, a, 1.3, da, Math.sin(t*.8)*.04); X.aim(S, b, .62, db, Math.sin(t*.9+1)*.05);
+      O.seq2([[0,'drift',1],[1.05,'greet'],[2.25,'idle_scan',1,1],[hit+.24,'perk'],[hit+.84,'watch'],[6.6,'look_up'],[9.1,'watch']], t, .18); S.seq2([[0,'drift',1.1],[1.75,'greet'],[2.95,'idle_roll',1,1],[hit+.22,'perk'],[hit+.82,'watch',1,.5],[6.75,'look_up'],[9.25,'watch',1,1]], t, .18);
+      [0,2,3].forEach((i, j) => { const w = t*.3+j*2.1, c = V3(-2+Math.cos(w)*10, 9+j*.7+Math.sin(t+j)*.3, -13+Math.sin(w)*4); X.aim(X.o[i], c, .5, V3(-Math.sin(w),0,Math.cos(w))); X.o[i].seq2([[0,'drift',1,i]], t); });
+      // he is only after the stone
+      P.at(3.3,0,4.9); P.walk(0,0); P.face(N); for (const k of [3.25,3.62,3.99]) P.swing(t, k); P.look(t < 4.6 ? N : N.clone().lerp(t < 6.6 ? a : V3(0,14,-8), ss(cl((t-4.6)/.35)))); X.b9.visible = t < hit;
+      W.g.visible = t > 5.5; W.way = SV.RAG; W.still = true; SV.fly(W, t, {id:'om', s:.85, K:[[5.4,36,24,-26],[7,14,18.5,-19],[8.2,-3,17.4,-16],[10,-30,22,-12]], st:[[5.4,'FLY']]}); SV.look(W, null);
+      X.e = a; X.d = da; X.b2 = b; X.db = db; X.side = V3(da.z,0,-da.x).normalize(); X.lit3(a, da); X.pn = V3(2.6,.9,4.4); },
+    shots:film([
+      [0, {at:(X,t,u) => X.b2.clone().addScaledVector(X.db,-1.3).add(V3(.2,.5,3.1-u*.25)), on:X => X.e.clone().lerp(X.b2,.45), focus:X => X.e, follow:12, fov:50, dof:.5}],
+      [1.68, {at:(X,t,u) => X.e.clone().addScaledVector(X.d,1.7).add(V3(-.2,-.15,1.7)), on:X => X.b2.clone(), focus:X => X.b2, follow:12, fov:44, fov2:40, dof:.6}],
+      [3.1, {at:(X,t,u) => V3(5.9-u*.2,1.5,6.6-u*.2), on:X => V3(.3,2.6,1.3), focus:(X,t) => t < 4.15 ? X.pn : X.pn.clone().lerp(X.e, ss(cl((t-4.15)/.25))), follow:6, fov:58, dof:.6}],
+      [4.95, {at:(X,t,u) => X.e.clone().addScaledVector(X.d,3-u*.3).addScaledVector(X.side,.3).add(V3(0,-.1,0)), on:X => X.e.clone().addScaledVector(X.d,.6), follow:16, fov:50, dof:.4}],
+      [6.15, {at:(X,t,u) => V3(-.9+u*.3,2.4,6.6-u*.3), on:X => V3(-.7,6.6,-1.4), follow:6, fov:62, dof:.15}]]),
+    caps:[[.5,'Two that meet greet each other.'],[4.4,'A noise, and they start.'],[6.7,'They look up at a dragon going over.'],[9.4,'']],
+    cues:[[1.05,X => X.snd('onlooker/ambient',.9)],[3.33,X => X.snd('the_first/step',.5,1.4)],[3.7,X => X.snd('the_first/step',.55,1.45)],[4.15,X => { X.snd('marrow_bone/break',.9,.85); X.shake(.2); X.bits('end_stone', V3(2,.4,4), 18, {sp:2.2}); }],[6.9,X => X.snd('wild_dragon/flap',.6)],[8.2,X => X.snd('wild_dragon/flap',.8,.95)]]},
   // ---- a death in its sight: it keeps the lot, and gives it back
   {dur:13.4, slow:[[3.02,3.3,.4]], uses:X => [X.O, ...X.o],
     set(X){ X.V = X.player(); X.vs = X.V.hold('sword', .05); X.Pe = X.mob('peeled'); X.drop = window.WK.itemModel('sword', .035); X.s.add(X.drop); X.cg = X.lamp(V3(), '#c06cff', 0, 6); },

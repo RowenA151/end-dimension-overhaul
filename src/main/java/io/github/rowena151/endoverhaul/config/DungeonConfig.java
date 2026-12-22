@@ -15,7 +15,7 @@ public final class DungeonConfig {
 
     private static ModConfigSpec.BooleanValue ON, FIRST_KEY, WILD, WILD_KEYS, DRESS;
     private static ModConfigSpec.IntValue RUN_SECONDS, WAVE_DELAY, COOLDOWN_MINUTES, CLEAR_REST, FAIL_REST, ARENA, SPAWN_MIN, SPAWN_MAX, LEASH, STUCK, ABANDON,
-            WAVE_CAP, VAULT_SEARCH, ISLAND_RADIUS, CAVE_REACH, CAVE_DEPTH, CAVE_STEP, HAZARD_TICKS, BLINK_RANGE, BLINK_REARM, VOLLEY_INTERVAL, VOLLEY_WAVE, BEAM_WARN,
+            WAVE_CAP, VAULT_SEARCH, ISLAND_RADIUS, CAVE_REACH, CAVE_DEPTH, CAVE_STEP, HAZARD_TICKS, FALL_TICKS, HANG_SECONDS, HANG_REST, BLINK_RANGE, BLINK_REARM, VOLLEY_INTERVAL, VOLLEY_WAVE, BEAM_WARN,
             SKIRT, TERRACE_STEP, GROUND_STEP, WILD_SPACING, WILD_TRIES, WILD_CAVE_CELLS, WILD_CLEAR, WILD_EYRIE, WILD_CENTRE, BLINK_WINDUP, BEAM_SHOW,
             DRESS_HEIGHT, RENDER_DISTANCE, ARRIVE, LOSE_HEART, LAST_SECONDS, PULSE_WARN, PULSE_GAP, FALL_WARN, LIFT_WARN, ARRIVE_STAGGER, STRIKE_STAGGER;
     private static ModConfigSpec.DoubleValue KEYED_FACTOR, KEYED_HEALTH, ALIVE_LIFE, CAVE_SHARE, BLINK_RADIUS, BEAM_WIDTH, BEAM_PUSH, BEAM_LIFT, BEAM_OFFSET, BEAM_HEIGHT,
@@ -73,6 +73,9 @@ public final class DungeonConfig {
         CAVE_STEP = b.comment("Blocks between the columns (and heights) sampled in that search.").defineInRange("caveThemeStep", 12, 4, 32);
         CAVE_SHARE = b.comment("Share of runs at a dungeon with a cave near it that take the cave's theme (the rest take the biome's own).")
                 .defineInRange("caveThemeShare", 0.6, 0.0, 1.0);
+        HANG_SECONDS = b.comment("Seconds a fighter may hang head-down over an arena during a run before they lose their hold (0: as long as they like).")
+                .defineInRange("hangSeconds", 6, 0, 600);
+        HANG_REST = b.comment("Seconds nothing flips a fighter who has lost their hold.").defineInRange("hangRestSeconds", 8, 0, 600);
         HAZARD_TICKS = b.comment("Ticks between checks of an arena's traps (blink traps and pushing beams, for themes that have them).")
                 .defineInRange("hazardTicks", 2, 1, 20);
         BLINK_RADIUS = b.comment("Blocks from a blink trap's middle a player sets it off.").defineInRange("blinkTrapRadius", 1.0, 0.3, 4.0);
@@ -82,7 +85,7 @@ public final class DungeonConfig {
                 .defineInRange("volleyIntervalSeconds", 7, 1, 600);
         VOLLEY_WAVE = b.comment("The wave from which those volleys come (1: from the start). Until then a fighter meets the arena and its creatures alone.")
                 .defineInRange("volleysFromWave", 2, 1, 20);
-        PULSE_WARN = b.comment("Ticks the core's ring glows before a pulse leaves it.").defineInRange("pulseWarnTicks", 30, 0, 200);
+        PULSE_WARN = b.comment("Ticks the core drags the floor's grit to it before a pulse leaves it.").defineInRange("pulseWarnTicks", 30, 0, 200);
         PULSE_GAP = b.comment("Ticks between two pulses of one volley.").defineInRange("pulseGapTicks", 24, 1, 200);
         PULSE_SPEED = b.comment("How fast a pulse runs out over the floor, blocks a tick.").defineInRange("pulseSpeed", 0.35, 0.05, 3.0);
         PULSE_HEIGHT = b.comment("Height of a pulse over the floor, blocks: a player whose feet are over it as it passes has jumped it.").defineInRange("pulseHeight", 0.5, 0.1, 4.0);
@@ -90,11 +93,13 @@ public final class DungeonConfig {
         PULSE_PUSH = b.comment("How hard a pulse shoves whoever it catches away from the core, blocks a tick.").defineInRange("pulsePush", 0.5, 0.0, 4.0);
         PULSE_TOSS = b.comment("How hard a pulse throws whoever it catches up, blocks a tick.").defineInRange("pulseToss", 0.25, 0.0, 4.0);
         STRIKE_STAGGER = b.comment("Ticks between one fall or lift of a volley landing and the next.").defineInRange("strikeStaggerTicks", 4, 0, 200);
-        FALL_WARN = b.comment("Ticks a falling block's spot is marked before it lands.").defineInRange("fallWarnTicks", 34, 0, 200);
-        FALL_RADIUS = b.comment("Blocks round its mark a falling block hits.").defineInRange("fallRadius", 1.4, 0.25, 6.0);
+        FALL_WARN = b.comment("Ticks a falling block shakes loose, crumbs dropping where it will hit, before it lands.").defineInRange("fallWarnTicks", 34, 0, 200);
+        FALL_TICKS = b.comment("Ticks a falling block takes to come down once it lets go, under open sky: so how high it hangs (a lower ceiling holds it lower).")
+                .defineInRange("fallTicks", 14, 1, 30);
+        FALL_RADIUS = b.comment("Blocks round its middle a falling block hits (it is drawn that big).").defineInRange("fallRadius", 1.4, 0.25, 6.0);
         FALL_DAMAGE = b.comment("Damage a falling block does to players and to the wave's creatures alike.").defineInRange("fallDamage", 6.0, 0.0, 100.0);
-        LIFT_WARN = b.comment("Ticks a lift's spot is marked before it goes off.").defineInRange("liftWarnTicks", 30, 0, 200);
-        LIFT_RADIUS = b.comment("Blocks round its mark a lift throws players and creatures up.").defineInRange("liftRadius", 1.75, 0.25, 6.0);
+        LIFT_WARN = b.comment("Ticks the ground's grit floats up off a lift's spot before it goes off.").defineInRange("liftWarnTicks", 30, 0, 200);
+        LIFT_RADIUS = b.comment("Blocks round its middle a lift throws players and creatures up.").defineInRange("liftRadius", 1.75, 0.25, 6.0);
         LIFT_SPEED = b.comment("Upward speed a lift gives, blocks a tick (1.0 is about six blocks up).").defineInRange("liftSpeed", 1.0, 0.0, 4.0);
         ARRIVE_STAGGER = b.comment("Ticks between one creature of a squad being marked and the next.").defineInRange("arriveStaggerTicks", 3, 0, 200);
         ARRIVE = b.comment("Ticks the floor stirs where a creature will step out before it comes in (0: at once).").defineInRange("arriveWarnTicks", 30, 0, 200);
@@ -105,12 +110,12 @@ public final class DungeonConfig {
         LAST_SECONDS = b.comment("Seconds left at which the light in the Trial Core flickers and it ticks aloud (0: never).").defineInRange("lastSeconds", 30, 0, 600);
         SWIFT = b.comment("Share of the clock that must be left at the clear for the vault to roll the arena's loot once more (1: never).")
                 .defineInRange("swiftClearShare", 0.5, 0.0, 1.0);
-        BEAM_WARN = b.comment("Ticks a pushing beam glows along its line before it fires.").defineInRange("beamWarnTicks", 40, 0, 400);
+        BEAM_WARN = b.comment("Ticks the wind rises along a pushing beam's line before its gust comes.").defineInRange("beamWarnTicks", 40, 0, 400);
         BEAM_WIDTH = b.comment("Blocks either side of a pushing beam's line a player is caught by it.").defineInRange("beamWidth", 1.25, 0.25, 8.0);
-        BEAM_PUSH = b.comment("Sideways speed a pushing beam gives a caught player, away from the core (blocks a tick).").defineInRange("beamPush", 1.6, 0.0, 6.0);
+        BEAM_PUSH = b.comment("Speed a pushing beam gives a caught player, the way it blows (blocks a tick).").defineInRange("beamPush", 1.2, 0.0, 6.0);
         BEAM_LIFT = b.comment("Upward speed a pushing beam gives a caught player (blocks a tick).").defineInRange("beamLift", 0.35, 0.0, 2.0);
         BEAM_OFFSET = b.comment("Farthest a pushing beam's line passes from the core, as a share of the arena's radius.").defineInRange("beamOffset", 0.5, 0.0, 1.0);
-        BEAM_HEIGHT = b.comment("Blocks over the arena's floor a pushing beam reaches: it is drawn that tall, and a player jumping or gliding over it is not caught.")
+        BEAM_HEIGHT = b.comment("Blocks over the arena's floor a pushing beam reaches: its breath rolls that tall, and a player jumping or gliding over it is not caught.")
                 .defineInRange("beamHeight", 2.6, 0.5, 16.0);
         SKIRT = b.comment("Width (blocks) of an arena's broken rim, where the floor steps down into the island's own ground (world gen).")
                 .defineInRange("arenaSkirt", 5, 0, 10);
@@ -144,9 +149,9 @@ public final class DungeonConfig {
         WILD_EYRIE = b.comment("End blocks a free-standing arena keeps from an Eyrie.").defineInRange("wildEyrieClearance", 480, 0, 4000);
         WILD_CENTRE = b.comment("End blocks a free-standing arena keeps from the End's middle (the main island and its void).")
                 .defineInRange("wildFromCentre", 1200, 0, 20000);
-        BLINK_WINDUP = b.comment("Ticks between a player stepping on a blink trap and the blink: its ring closes and hums meanwhile, and stepping off in time",
+        BLINK_WINDUP = b.comment("Ticks between a player stepping on a blink trap and the blink: it gapes and hums meanwhile, and stepping off in time",
                 "saves them (0: at once).").defineInRange("blinkWindupTicks", 14, 0, 100);
-        BEAM_SHOW = b.comment("Ticks a pushing beam stays drawn, bright, after it fires (it shoves only as it fires).").defineInRange("beamShowTicks", 10, 1, 60);
+        BEAM_SHOW = b.comment("Ticks a pushing beam's gust goes on blowing after it fires (it shoves only as it fires).").defineInRange("beamShowTicks", 10, 1, 60);
         RENDER_DISTANCE = b.comment("Blocks away a Trial Core's and Trial Vault's moving, glowing parts are drawn (client side; past it only their stone shows).")
                 .defineInRange("trialRenderDistance", 96, 16, 256);
         b.pop();
@@ -189,6 +194,9 @@ public final class DungeonConfig {
     public static int caveThemeDepth() { return get(CAVE_DEPTH, 112); }
     public static int caveThemeStep() { return get(CAVE_STEP, 12); }
     public static double caveThemeShare() { return get(CAVE_SHARE, 0.6); }
+    public static int fallTicks() { return get(FALL_TICKS, 14); }
+    public static int hangTicks() { return get(HANG_SECONDS, 6) * 20; }
+    public static int hangRestTicks() { return get(HANG_REST, 8) * 20; }
     public static int hazardTicks() { return get(HAZARD_TICKS, 2); }
     public static double blinkTrapRadius() { return get(BLINK_RADIUS, 1.0); }
     public static int blinkRange() { return get(BLINK_RANGE, 8); }
@@ -219,7 +227,7 @@ public final class DungeonConfig {
     public static double swiftClearShare() { return get(SWIFT, 0.5); }
     public static int beamWarnTicks() { return get(BEAM_WARN, 40); }
     public static double beamWidth() { return get(BEAM_WIDTH, 1.25); }
-    public static double beamPush() { return get(BEAM_PUSH, 1.6); }
+    public static double beamPush() { return get(BEAM_PUSH, 1.2); }
     public static double beamLift() { return get(BEAM_LIFT, 0.35); }
     public static double beamHeight() { return get(BEAM_HEIGHT, 2.6); }
     public static double beamOffset() { return get(BEAM_OFFSET, 0.5); }

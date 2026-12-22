@@ -37,19 +37,21 @@ public final class KeeperCompanionGameTests {
         return pig;
     }
 
-    @GameTest(template = "empty5")
+    @GameTest(template = "empty5", timeoutTicks = 400)
     public static void chainboundIsNotLightShy(GameTestHelper h) {
         floor(h);
         h.setBlock(new BlockPos(2, 1, 2), Blocks.GLOWSTONE);
         ChainboundCrawler c = h.spawn(ModKeeperCompanions.CHAINBOUND_CRAWLER.get(), new BlockPos(1, 1, 1));
         c.setPersistenceRequired();
         BlockPos lit = h.absolutePos(new BlockPos(1, 1, 2));
-        h.assertTrue(io.github.rowena151.endoverhaul.crawler.SeamCrawler.isBright(h.getLevel(), lit), "the glowstone doesn't light its neighbour");
         h.assertFalse(c.lightShy(), "a Chainbound Crawler is light-shy");
-        h.assertFalse(c.isBright(lit), "light keeps a Chainbound Crawler away");
         h.assertFalse(c.isFrozen(), "a Chainbound Crawler freezes between bursts");
         h.assertTrue(c.getArmorValue() > 0, "no armour from its plate");
-        h.succeed();
+        // the light engine runs on its own thread: the glow can come a tick or more late
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(io.github.rowena151.endoverhaul.crawler.SeamCrawler.isBright(h.getLevel(), lit), "the glowstone doesn't light its neighbour"))
+                .thenExecute(() -> h.assertFalse(c.isBright(lit), "light keeps a Chainbound Crawler away"))
+                .thenSucceed();
     }
 
     @GameTest(template = "empty5")

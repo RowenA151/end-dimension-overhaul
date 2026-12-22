@@ -128,18 +128,17 @@ class TrialRunTest {
     }
 
     @Test
-    void aPushingBeamShovesAwayFromTheCoreAndOnlyThoseOnItsLine() {
-        // A beam along x from (-10, 2) to (10, 2), core at the origin: a player on the line at (3, 2.5) goes +z (away from the core).
-        double[] p = DungeonHazards.push(-10, 2, 10, 2, 3, 2.5, 0, 0, 1.25);
-        assertTrue(p != null && Math.abs(p[0]) < 1e-9 && p[1] > 0.99, "pushed " + java.util.Arrays.toString(p));
-        // On the core's side of the line: still pushed away from the core (crossing the beam toward the rim).
-        p = DungeonHazards.push(-10, 2, 10, 2, 3, 1.5, 0, 0, 1.25);
-        assertTrue(p != null && p[1] > 0.99, "pushed " + java.util.Arrays.toString(p));
-        // A beam through the core pushes each player out to their own side.
-        p = DungeonHazards.push(-10, 0, 10, 0, 4, -1, 0, 0, 1.25);
-        assertTrue(p != null && p[1] < -0.99, "pushed " + java.util.Arrays.toString(p));
-        assertTrue(DungeonHazards.push(-10, 2, 10, 2, 3, 5, 0, 0, 1.25) == null, "a player off the line was caught");
-        assertTrue(DungeonHazards.push(-10, 2, 10, 2, 12, 2, 0, 0, 1.25) == null, "a player past the beam's end was caught");
+    void aPushingBeamSweepsThoseOnItsLineAlongWithIt() {
+        // A beam blowing from (-10, 2) to (10, 2): whoever stands on its line goes +x, on either side of its middle.
+        for (double z : new double[] {2.5, 1.5}) {
+            double[] p = DungeonHazards.push(-10, 2, 10, 2, 3, z, 1.25);
+            assertTrue(p != null && p[0] > 0.99 && Math.abs(p[1]) < 1e-9, "pushed " + java.util.Arrays.toString(p));
+        }
+        // the other way round it blows the other way
+        double[] back = DungeonHazards.push(10, 2, -10, 2, 3, 2, 1.25);
+        assertTrue(back != null && back[0] < -0.99, "pushed " + java.util.Arrays.toString(back));
+        assertTrue(DungeonHazards.push(-10, 2, 10, 2, 3, 5, 1.25) == null, "a player off the line was caught");
+        assertTrue(DungeonHazards.push(-10, 2, 10, 2, 12, 2, 1.25) == null, "a player past the beam's end was caught");
     }
 
     @Test

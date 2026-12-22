@@ -54,6 +54,25 @@
           ]
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.3
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:ender_bundle"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "endoverhaul:end_respawn_anchor"
+        }
+      ]
     }
   ]
 }

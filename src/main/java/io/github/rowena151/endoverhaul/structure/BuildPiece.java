@@ -119,6 +119,11 @@ public abstract class BuildPiece extends StructurePiece {
         }
     }
 
+    /** Whether something solid already stands at (x, y, z), inside the part being built. */
+    protected boolean solid(int x, int y, int z) {
+        return inClip(x, y, z) && LEVEL.get().getBlockState(at(x, y, z)).isSolid();
+    }
+
     /** A box with walls, floor and ceiling of {@code shell} and air inside. */
     protected void room(int x0, int y0, int z0, int x1, int y1, int z1, BlockState shell, BlockState air) {
         fill(x0, y0, z0, x1, y1, z1, shell);
