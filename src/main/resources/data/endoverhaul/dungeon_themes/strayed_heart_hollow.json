@@ -8,13 +8,13 @@
   "waves": [
     [
       {
-        "entity": "endoverhaul:peeled",
-        "count": 2,
-        "from": "flanks"
+        "entity": "minecraft:endermite",
+        "count": 4,
+        "from": "ring"
       },
       {
-        "entity": "minecraft:endermite",
-        "count": 2,
+        "entity": "endoverhaul:shellless_shulker",
+        "count": 1,
         "from": "back",
         "after": 80
       }
@@ -27,7 +27,7 @@
       },
       {
         "entity": "endoverhaul:peeled",
-        "count": 2,
+        "count": 1,
         "from": "gate",
         "after": 120
       }
@@ -46,8 +46,8 @@
         "after": 80
       },
       {
-        "entity": "endoverhaul:peeled",
-        "count": 2,
+        "entity": "minecraft:endermite",
+        "count": 3,
         "from": "ring",
         "after": 200
       }
@@ -56,6 +56,6 @@
   "hazards": {
     "blinkTraps": 4,
     "lifts": 1,
-    "beams": 1
+    "pulses": 1
   }
 }

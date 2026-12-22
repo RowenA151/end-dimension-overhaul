@@ -116,7 +116,7 @@ final class StrayHallSmoke {
         return far < 9 ? "no way to walk to it from more than " + far + " blocks off" : null;
     }
 
-    /** How far off (blocks sideways, at most {@code enough}) one may walk from a spot: a block up, three down, no jumps over gaps. */
+    /** From how far off (blocks sideways, at most {@code enough}) one may walk to a spot: a block up, three down, no jumps over gaps. Found walking backwards. */
     private static int walk(ServerLevel end, BlockPos from, int enough) {
         var open = new java.util.ArrayDeque<BlockPos>(List.of(from));
         var seen = new java.util.HashSet<BlockPos>(open);
@@ -125,15 +125,20 @@ final class StrayHallSmoke {
             BlockPos p = open.poll();
             far = Math.max(far, (int) Math.hypot(p.getX() - from.getX(), p.getZ() - from.getZ()));
             for (Direction d : Direction.Plane.HORIZONTAL)
-                for (int up = 1; up >= -3; up--) {
+                for (int up = -1; up <= 3; up++) { // the step to p from q
                     BlockPos q = p.relative(d).above(up);
-                    if (!free(end, q) || !free(end, q.above()) || up > 0 && !free(end, p.above(2)) || up < 0 && !free(end, p.relative(d).above())) continue;
+                    if (!free(end, q) || !free(end, q.above()) || up < 0 && !free(end, q.above(2)) || up > 0 && !clear(end, p, up)) continue;
                     if (free(end, q.below()) && end.getFluidState(q.below()).isEmpty()) continue;
                     if (seen.add(q)) open.add(q);
-                    break;
                 }
         }
         return Math.min(far, enough);
+    }
+
+    /** Nothing in the way of a drop of {@code down} blocks to {@code p}, for a player two blocks tall. */
+    private static boolean clear(ServerLevel end, BlockPos p, int down) {
+        for (int y = 2; y < down + 2; y++) if (!free(end, p.above(y))) return false;
+        return true;
     }
 
     private static boolean free(ServerLevel end, BlockPos p) {

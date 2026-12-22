@@ -464,15 +464,23 @@ final class PlayTour {
             for (int y = at.getY() - 7; y <= at.getY() + 7; y++) {
                 if (!end.getBlockState(at.atY(y)).is(io.github.rowena151.endoverhaul.registry.ModStray.STRAY_DOOR.get())) continue;
                 doorway = at.atY(y);
-                for (int out = 8; out > 1; out--)
-                    for (int dy = 3; dy >= -3; dy--) {
-                        BlockPos p = doorway.relative(d.door().face(), out).above(dy);
-                        if (!free(p) || !free(p.above()) || free(p.below())) continue;
-                        player().teleportTo(end, p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0, 0);
-                        home = player().position();
-                        EndOverhaul.LOGGER.info("PLAY {} blocks before the stray doorway at {} ({})", out, doorway, d.site().kind().id());
-                        return;
+                // out from it as far as one can walk straight back in: the bot finds no way round
+                BlockPos p = doorway.relative(d.door().face(), 1);
+                int out = 1;
+                step:
+                for (; out < 8; out++) {
+                    for (int dy : new int[] {0, -1, 1}) {
+                        BlockPos q = p.relative(d.door().face()).above(dy);
+                        if (!free(q) || !free(q.above()) || free(q.below()) || dy < 0 && !free(q.above(2)) || dy > 0 && !free(p.above(2))) continue;
+                        p = q;
+                        continue step;
                     }
+                    break;
+                }
+                player().teleportTo(end, p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0, 0);
+                home = player().position();
+                EndOverhaul.LOGGER.info("PLAY {} blocks before the stray doorway at {} ({})", out, doorway, d.site().kind().id());
+                return;
             }
         }
         EndOverhaul.LOGGER.warn("PLAY no stray doorway");
