@@ -174,6 +174,28 @@ def perch_preen(t):
     return p
 
 
+def sniff(t):
+    """It has come down to look at someone (8 s, once): the tall neck unrolls towards them, the head hangs at their
+    height, tips one way and then the other, breathes them in with the barbels reaching, and draws slowly back up."""
+    p = {}
+    C.perch_base(p, t, PL)
+    down = sst(0.3, 2.2, t) * (1 - sst(6.2, 7.8, t))
+    tall = 1 - down
+    C.neck_s(p, base=-8 * tall + 17 * down, s=1 - 0.7 * down, lift=12 * tall)
+    rot(p, "head", 27 * tall - 26 * down, 0, 0)
+    tip = window(t, 2.2, 2.9, 3.6, 4.2) - window(t, 4.0, 4.6, 5.4, 6.2)
+    rot(p, "head", 0, 7 * tip, 15 * tip)
+    C.neck_s(p, yaw=6 * tip)
+    breath = window(t, 2.3, 2.6, 5.7, 6.1) * max(0.0, math.sin(TAU * t / 0.8)) ** 2
+    rot(p, "jaw", 5 * breath, 0, 0)
+    pos(p, "head", 0, 0, -0.9 * breath)
+    C.crouch(p, 5 * down, fore=1.3, hind=0.6)
+    vanes(p, sweep=48, lift=-10 + 6 * down)
+    streamers(p, t, PL, n=1, amp=5, rise=2)
+    barbels(p, t, PL, n=2, back=-1.6 * down)
+    return p
+
+
 def main():
     f = C.faced
     clips = {
@@ -191,6 +213,7 @@ def main():
         "perch_sail": clip(PL, f("perch_sail", perch_sail), fps=16),
         "perch_preen": clip(PL, f("perch_preen", perch_preen), fps=20),
         "roar": clip(2.0, f("roar", dressed(C.roar, 2.0, sweep=10, roar=(0.2, 0.5, 1.4, 1.9))), loop=False, fps=24),
+        "sniff": clip(PL, f("sniff", sniff), loop=False, fps=20),
         "spit": clip(0.9, f("spit", dressed(C.spit, 0.9, n=1, roar=(0.15, 0.3, 0.5, 0.8))), loop=False, fps=30),
         "land": clip(2.6, f("land", dressed(C.land, 2.6, sweep=30, lift=4, roar=(0.2, 0.7, 1.4, 2.2))), loop=False, fps=30),
         "takeoff": clip(2.2, f("takeoff", dressed(C.takeoff, 2.2, sweep=34, roar=(0.7, 1.2, 1.7, 2.2))), loop=False, fps=30),

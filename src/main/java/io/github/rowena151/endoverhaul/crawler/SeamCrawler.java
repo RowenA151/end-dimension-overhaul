@@ -56,7 +56,8 @@ import net.minecraft.world.phys.Vec3;
  * The Seam Crawler (bestiary sphere 2): a pale crawler of the End caves. A vanilla spider underneath (wall climbing,
  * but light-shy: its paths never step into light of {@code seamCrawler.lightLimit} or more, it never pounces or
  * drops onto a target standing in such light, and one caught in light (a torch placed by it) runs for the dark first.
- * It is an ambusher ({@code crawlerCombat.seam}): it moves in short bursts with freezes between, crouches and pounces at
+ * It is an ambusher ({@code crawlerCombat.seam}): it moves in short bursts with freezes between, holds dead still while
+ * the player it stalks looks its way (until its nerve breaks), crouches and pounces at
  * where its target stood (a miss leaves it sprawled, a hit pins the target a moment and sends it back to the dark), and
  * lets go of a wall, dust falling first, to drop onto a target below. It drops string.
  * A hatchling (from a Crawler Sac) is small and weak, and frogs eat it until it grows up.
@@ -68,6 +69,9 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
     private int pounceCooldown = 30;
     /** Ticks it still lies sprawled after a missed pounce, and ticks it still runs from the one it pounced on. */
     private int sprawled, retreating;
+    /** Ticks its prey has had it in view (running down again while it looks away), and ticks its nerve stays broken after too long of that. */
+    private int stared, bold;
+    private boolean watched;
     /** Clinging to a wall with its grip loosening (server side): it neither slides nor lets go until the warning ends. */
     private boolean hanging;
     /** Server side: the way to the wall it is climbing down, or null. */
@@ -526,7 +530,37 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
         if (freeze <= 0 || !onGround() || isClimbing()) return false;
         LivingEntity t = getTarget();
         if (t != null && distanceToSqr(t) < 9) return false;
+        if (isStaredDown()) return true;
         return (tickCount + getId() * 7) % (burst + freeze) >= burst;
+    }
+
+    /** Does it hold still under its prey's eyes? (The Chime Crawlers' pack comes on regardless.) */
+    protected boolean mindsTheGaze() {
+        return true;
+    }
+
+    /** Has {@code p} got it in view: near the middle of the screen, with nothing between? */
+    private boolean inViewOf(Player p) {
+        Vec3 to = getBoundingBox().getCenter().subtract(p.getEyePosition());
+        double d = to.length();
+        return d > 1.0E-4 && p.getViewVector(1.0F).dot(to) / d >= Math.cos(Math.toRadians(CrawlerCombatConfig.gazeDegrees())) && p.hasLineOfSight(this);
+    }
+
+    /** Counts how long its prey has watched it: past {@code gazeNerveTicks} it comes on anyway for {@code gazeBoldTicks}. */
+    private void feelGaze() {
+        if (bold > 0) bold--;
+        int nerve = CrawlerCombatConfig.gazeNerveTicks();
+        watched = nerve > 0 && mindsTheGaze() && getTarget() instanceof Player p && inViewOf(p) && !isBright(blockPosition()); // light sends it running, watched or not
+        if (!watched) stared = Math.max(0, stared - 1); // a glance aside doesn't give it its nerve back
+        else if (bold <= 0 && ++stared > nerve) {
+            stared = 0;
+            bold = CrawlerCombatConfig.gazeBoldTicks();
+        }
+    }
+
+    /** Is it holding still because its prey looks at it? */
+    public boolean isStaredDown() {
+        return watched && bold <= 0;
     }
 
     @Override
@@ -591,6 +625,7 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
         super.aiStep();
         if (level().isClientSide) return;
         setAggressive(getTarget() != null); // synced: the client shows its hunting freeze
+        feelGaze();
         if (dropCooldown > 0) dropCooldown--;
         if (pounceCooldown > 0) pounceCooldown--;
         if (sprawled > 0) sprawled--;

@@ -21,7 +21,8 @@ window.BOOK.add('bestiary', [
 {ch:'bestiary', title:'Bestiary', html:`
 <h2>Bestiary</h2>
 <p>Everything that lives in the End. Tap one to see it.</p>
-${WALL.map(([g, L]) => `<h4 class="wh">${g}</h4><div class="wall">${L.map(([n, i]) => tileOf(n, i)).join('')}</div>`).join('')}`},
+${WALL.map(([g, L]) => `<h4 class="wh">${g}</h4><div class="wall">${L.map(([n, i]) => tileOf(n, i)).join('')}</div>`).join('')}
+<p class="small">The players in these trailers wear <a href="https://modrinth.com/resourcepack/tras-fresh-player" target="_blank" rel="noopener">Fresh Moves</a> by IthanMendoza (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>; its player model and skins, repacked for this page). In the six filmed ones, Endermen, shulkers and the cat wear <a href="https://modrinth.com/resourcepack/fresh-animations" target="_blank" rel="noopener">Fresh Animations</a> by FreshLX.</p>`},
 
 // ---- Of the Origin ----
 beast('the-first', 'The First', 'A Void Well in the Wastes, far from any living domain', ['Tall, quiet, and here before the dragons. Two to five of them keep a well. They leave you alone unless you hurt one, and they answer offerings dropped at the well.', 'Each has a role. It shows in what they carry, and it changes what they will do for you.'], [
@@ -115,10 +116,10 @@ beast('tear-cube', 'Tear Cube', 'Tear pools of the Wastes and the Kelp Forest', 
  ['A tiny one','Fits in a glass bottle: a Bottle of Void Tears.'],
  ['An empty bucket','Draws out what it drank.'],
  ['Eaten by','Tear Frogs, who leave a froglight']]),
-beast('void-drifter', 'Void Drifter', 'The tear seas', ['A great glass-bodied fish that swims the void and carries two: two players, or you and an animal you are leading. It needs no saddle.', 'Hold jump for a leap from the sea up over the islands. Then it glides: look down to dive, up to hold it. On land it only creeps.'], [
+beast('void-drifter', 'Void Drifter', 'The tear seas', ['A great glass-bodied fish that swims the void and carries two: two players, or you and an animal you are leading. It needs no saddle.', 'Hold jump for a leap from the sea up over the islands. Then it glides: look down to dive, sprint to fold its fins and plunge, and look up to turn that speed into a swoop. It swims in water too, and its riders keep their breath. On land it only creeps.'], [
  ['Health','6 hearts'],
  ['Feed it','Driftberries or Tendril Pods, for up to three pips. A leap with a pip goes about 25 blocks higher.'],
- ['Chorus Saddle','Makes it quicker.'],
+ ['Chorus Saddle','Makes it quicker, and closer in its turns and braking.'],
  ['Small ones','Fit in a bucket. Frogs eat them unless they are named or leashed.'],
  ['Drops','1 or 2 Drifter Fillets']]),
 
@@ -130,14 +131,17 @@ beast('cluster-dragon', 'Eyrie Sovereign', 'The Eyrie at the middle of every liv
 beast('wild-dragon', 'Ragwing', 'A nest of its own, out past a cluster’s domain', ['Hatched outside the Eyries and bound to none. Lean and weathered, with a ram’s horns, a mane of quills and wings torn to rags.', 'It scans the ground as it flies and is never still on its nest. It has no heart plates, so it spits instead of mending.'], [
  ['Size','A little over half the Eyrie Sovereign'],
  ['Ages','An old one goes dark and scarred. Only an old Ragwing raises young, one or two, on islets at the rim of its domain.'],
+ ['Shed scales','While it is home and you are near, a Dragon Scale falls at its nest now and then.'],
  ['Drops','Dragon Scales, but no Dragon Heart']]),
 beast('young-dragon', 'Eyas', 'Islets at the rim of an old Ragwing’s domain', ['A quarter of an Eyrie Sovereign’s size and all in down, with big eyes and stubs for wings. It keeps a small domain of its own, flees from players and never fights.', 'Hurt it, and its parent comes for you.'], [
  ['Health','12 hearts'],
+ ['If its parent dies','It turns to where the old one fell and calls, then leaves for good.'],
  ['Feed it','Crouch with a Grazer Flank and feed it on its perch. At most once a day it sheds a Wing Membrane.'],
  ['Drops','A Dragon Scale, and sometimes a Wing Membrane']]),
 beast('sky-dragon', 'Veilwing', 'Every sky biome', ['A grown dragon of the open sky, storm-blue and slender, with long wings, a second small pair behind them and a tail that ends in streamers. It circles crags, Halos and islets, comes down to perch, and flies over to look you over.', 'Leave it alone and it does the same. Hurt it and it hunts you, spitting breath and diving, until it calms or you drop out of the sky.'], [
  ['Health','40 hearts'],
  ['Dive','4 hearts'],
+ ['Stand still','While it circles you, on level ground, and it lands beside you, lowers its head and sniffs. Run and it is off.'],
  ['The peaceful way','One that leaves its perch sometimes leaves a Dragon Scale there. The nest on the Elder Perch is a favourite.'],
  ['Drops','1 or 2 Dragon Scales, and a Wing Membrane a quarter of the time. No other comes near you for ten minutes.']]),
 beast('wyrm', 'Wyrm', 'Living domains and the sky biomes', ['Wingless dragon-kin with soft horns, cheek frills and a breath pouch in its throat. In a domain it curls up in small hollows; in the sky it flies in skeins.', 'It is peaceful. Strike it and it rears up for a second, then fights.'], [
@@ -160,8 +164,8 @@ beast('moonfish', 'Moonfish', 'The sky biomes, thickest at the Halos', ['Living 
  ['Drops','A Phantom Membrane, about one time in three. It mends an Elytra.']]),
 
 // ---- Of the caves, the dungeon and the cities ----
-beast('seam-crawler', 'Seam Crawler', 'End caves, dim Duskcaps and the deep layer', ['The stalker, gaunt on high needle legs, with violet slits for eyes. It creeps up on you and freezes when you look at it.', 'Its crouch lasts under a second, then it pounces at the spot where you stood. Step aside and it lies sprawled for just over a second, open to a hit. If it lands, you are slowed and it runs back into the dark.'], [
- ['Health','8 hearts'],['Bite','1.5 hearts'],['Light','It never steps into light of 10 or more. One torch or Void Froglight makes a cave safe.'],['Nest','Crawler Sacs on dark cave walls hatch a small one now and then while a player is near.'],['Drops','0 to 2 String. Tear Frogs eat the hatchlings.']]),
+beast('seam-crawler', 'Seam Crawler', 'End caves, dim Duskcaps and the deep layer', ['The stalker, gaunt on high needle legs, with violet slits for eyes. It creeps up on you and holds still while you look at it, but only for about three seconds, and never within three blocks.', 'Its crouch lasts under a second, then it pounces at the spot where you stood. Step aside and it lies sprawled for just over a second, open to a hit. If it lands, you are slowed and it runs back into the dark.'], [
+ ['Health','8 hearts'],['Bite','1.5 hearts'],['Light','It never steps into light of 10 or more. One torch or Void Froglight makes a cave safe.'],['Nest','Crawler Sacs on dark cave walls hatch a small one now and then while a player is near. Shear a full one for 2 to 4 String, over a campfire if you want its eggs to stay quiet.'],['Drops','0 to 2 String. Tear Frogs eat the hatchlings.']]),
 beast('chime-crawler', 'Chime Crawler', 'Crystal Hollows, round a Chime Nest', ['The brood, heavy and slow, with amethyst grown through its back. Hurt one and every one within 12 blocks turns on you: two bite while the rest circle.', 'Now and then one rings its crystals for a second and a half. When the note breaks it hurts everything within 4 blocks, and more with others close by. Get clear, or hit it hard enough to kill the note.'], [
  ['Health','10 hearts, with a little armour'],['Bite','1.5 hearts'],['Burst','2 hearts, plus half a heart for each other Chime Crawler near, up to three'],['Quiet them','Right-click an Amethyst Block and every one within 8 blocks freezes for 3 seconds. That block then rests for 10.'],['Use','Climbing an Amethyst Block, it grows buds there, so a dark pen of amethyst is an amethyst farm. Two Amethyst Shards make a nest lay.'],['Drops','0 to 2 String, and an Amethyst Shard half the time']]),
 beast('chainbound-crawler', 'Chainbound Crawler', 'The Keeper’s dungeon, from a Bound Cocoon', ['A Seam Crawler yoked by the Keeper’s builders: low and plated, with one green Eye and a trailing chain. It does not fear light.', 'Arrows from the front glance off, except while it rears to lash. The lash hauls you in and slows you.'], [

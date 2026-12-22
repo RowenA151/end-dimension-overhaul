@@ -633,7 +633,7 @@ function person(shirt='#3d7fd0'){
   }
   const {right_leg:rl, left_leg:ll, right_arm:ra, left_arm:la} = parts;
   g.userData.walk = (t, on) => { const a = on ? Math.sin(t*9) : 0; rl.rotation.x = a*.8; ll.rotation.x = -a*.8; ra.rotation.x = -a*.6; la.rotation.x = a*.6; };
-  g.userData.parts = parts;
+  g.userData.parts = parts; g.userData.skin = skin;
   return g;
 }
 // A player gliding on an Elytra, head first along +z (the vanilla elytra model and texture)
