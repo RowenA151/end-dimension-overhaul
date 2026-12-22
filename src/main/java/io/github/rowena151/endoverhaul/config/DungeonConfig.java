@@ -16,7 +16,7 @@ public final class DungeonConfig {
     private static ModConfigSpec.BooleanValue ON, FIRST_KEY, WILD, WILD_KEYS, DRESS;
     private static ModConfigSpec.IntValue RUN_SECONDS, WAVE_DELAY, COOLDOWN_MINUTES, CLEAR_REST, FAIL_REST, ARENA, SPAWN_MIN, SPAWN_MAX, LEASH, STUCK, ABANDON,
             WAVE_CAP, VAULT_SEARCH, ISLAND_RADIUS, CAVE_REACH, CAVE_DEPTH, CAVE_STEP, HAZARD_TICKS, FALL_TICKS, HANG_SECONDS, HANG_REST, BLINK_RANGE, BLINK_REARM, VOLLEY_INTERVAL, VOLLEY_WAVE, BEAM_WARN,
-            RELIEF, SHULKERS, SKIRT, TERRACE_STEP, GROUND_STEP, WILD_SPACING, WILD_TRIES, WILD_CAVE_CELLS, WILD_CLEAR, WILD_EYRIE, WILD_CENTRE, BLINK_WINDUP, BEAM_SHOW,
+            RELIEF, SHULKERS, LIFT_TOP, SKIRT, TERRACE_STEP, GROUND_STEP, WILD_SPACING, WILD_TRIES, WILD_CAVE_CELLS, WILD_CLEAR, WILD_EYRIE, WILD_CENTRE, BLINK_WINDUP, BEAM_SHOW,
             DRESS_HEIGHT, RENDER_DISTANCE, ARRIVE, LOSE_HEART, LAST_SECONDS, PULSE_WARN, PULSE_GAP, FALL_WARN, LIFT_WARN, ARRIVE_STAGGER, STRIKE_STAGGER;
     private static ModConfigSpec.DoubleValue KEYED_FACTOR, KEYED_HEALTH, ALIVE_LIFE, CAVE_SHARE, BLINK_RADIUS, BEAM_WIDTH, BEAM_PUSH, BEAM_LIFT, BEAM_OFFSET, BEAM_HEIGHT,
             EDGE_WOBBLE, WEAR, RUBBLE, BROKEN_PILLARS, DRESS_LIGHTS, DRESS_LIGHTS_QUIET, LEAD_HEALTH, LEAD_SCALE, LEAD_DAMAGE, MOB_FACTOR, WAVE_HEALTH, WAVE_DAMAGE, ARMOR_PIERCE, SWIFT, PULSE_SPEED, PULSE_HEIGHT, PULSE_DAMAGE, PULSE_PUSH, PULSE_TOSS, FALL_RADIUS, FALL_DAMAGE, LIFT_RADIUS, LIFT_SPEED;
@@ -117,8 +117,10 @@ public final class DungeonConfig {
         BEAM_OFFSET = b.comment("Farthest a pushing beam's line passes from the core, as a share of the arena's radius.").defineInRange("beamOffset", 0.5, 0.0, 1.0);
         BEAM_HEIGHT = b.comment("Blocks over the ground a pushing beam reaches: its breath rolls that tall, and a player gliding over it is not caught, nor one in a trench two blocks deep or more.")
                 .defineInRange("beamHeight", 2.6, 0.5, 16.0);
-        SHULKERS = b.comment("Most Shulkers in one wave; any more a theme calls for come without their shells. Two take turns to lift a fighter until they drift out of the arena.")
+        SHULKERS = b.comment("Most Shulkers in one wave; any more a theme calls for come without their shells. Two would keep a fighter in the air.")
                 .defineInRange("shulkersPerWave", 1, 0, 16);
+        LIFT_TOP = b.comment("Blocks over the Trial Core at which Levitation lets go of a fighter: an open arena has no ceiling, and Shulkers would lift them until the trial gives them up (0: never).")
+                .defineInRange("levitationTop", 7, 0, 64);
         RELIEF = b.comment("Most blocks an arena's floor rises over or sinks under its core: ridges, pits, trenches and steps, each look its own (0: every floor flat; world gen).")
                 .defineInRange("arenaRelief", 3, 0, 3);
         SKIRT = b.comment("Width (blocks) of an arena's broken rim, where the floor steps down into the island's own ground (world gen).")
@@ -200,6 +202,7 @@ public final class DungeonConfig {
     public static double caveThemeShare() { return get(CAVE_SHARE, 0.6); }
     public static int fallTicks() { return get(FALL_TICKS, 14); }
     public static int shulkersPerWave() { return get(SHULKERS, 1); }
+    public static int levitationTop() { return get(LIFT_TOP, 7); }
     public static int arenaRelief() { return get(RELIEF, 3); }
     public static int hangTicks() { return get(HANG_SECONDS, 6) * 20; }
     public static int hangRestTicks() { return get(HANG_REST, 8) * 20; }

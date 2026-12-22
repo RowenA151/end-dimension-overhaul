@@ -714,6 +714,31 @@ public class DungeonGameTests {
         h.succeed();
     }
 
+    /** An open arena has no ceiling: Levitation carries a fighter only so high over it. */
+    @GameTest(template = "empty27", batch = "dungeon_lift_top", timeoutTicks = 200)
+    public static void levitationLetsGoOverAnArena(GameTestHelper h) {
+        arena(h);
+        ServerPlayer p = player(h);
+        p.getAbilities().invulnerable = true;
+        TrialCoreBlockEntity core = core(h);
+        h.assertTrue(core.tryStart(p, ItemStack.EMPTY), "no run");
+        BlockPos at = core.getBlockPos();
+        int top = DungeonConfig.levitationTop();
+        var lift = net.minecraft.world.effect.MobEffects.LEVITATION;
+        p.teleportTo(at.getX() + 3.5, at.getY() + top - 2, at.getZ() + 0.5);
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(lift, 10_000));
+        h.startSequence().thenIdle(8).thenExecute(() -> {
+            h.assertTrue(p.hasEffect(lift), "it let go of the fighter low down");
+            p.teleportTo(at.getX() + 3.5, at.getY() + top + 0.5, at.getZ() + 0.5);
+        }).thenIdle(8).thenExecute(() -> {
+            boolean held = p.hasEffect(lift);
+            core.liveMobs().forEach(Entity::discard);
+            core.run().fail(h.getLevel().getGameTime(), DungeonConfig.rules());
+            h.getLevel().getServer().getPlayerList().remove(p);
+            h.assertFalse(held, "Levitation still lifts a fighter " + top + " blocks over the core");
+        }).thenSucceed();
+    }
+
     /** Light keeps a Seam Crawler off, but not one that a Trial Core called: it would sit out its wave beyond the lamps. */
     @GameTest(template = "empty27", batch = "dungeon_crawler_light", timeoutTicks = 100)
     public static void aTrialsCrawlerMindsNoLight(GameTestHelper h) {

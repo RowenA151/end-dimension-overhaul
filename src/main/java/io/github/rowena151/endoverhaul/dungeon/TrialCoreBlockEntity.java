@@ -292,6 +292,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
             // After a restart or reload the run is still on but its traps (kept in memory) are gone: lay them again.
             if (ht != null && ht.hazards().any() && !hazards.laid()) hazards.lay(sl, worldPosition, ht.hazards(), () -> levelSpot(sl));
             shedHangers(sl, now);
+            shedFloaters(sl);
             hazards.tick(sl, worldPosition, arenaPlayers(sl), liveMobs(), (x, z) -> standing(sl, x, z),
                     run.wave() + 1 >= DungeonConfig.volleysFromWave() && arrivals.isEmpty() && nextWaveAt < 0);
         }
@@ -687,6 +688,18 @@ public class TrialCoreBlockEntity extends BlockEntity {
                 best = p;
             }
         return best == null ? spawnSpot(sl) : best;
+    }
+
+    /** Levitation lets go of a fighter it has lifted too high over the arena. A drink that lifts them (it shows no bubbles) is their own business. */
+    private void shedFloaters(ServerLevel sl) {
+        int top = DungeonConfig.levitationTop();
+        if (top <= 0) return;
+        for (ServerPlayer p : arenaPlayers(sl)) {
+            var lift = p.getEffect(net.minecraft.world.effect.MobEffects.LEVITATION);
+            if (lift == null || !lift.isVisible() || p.getY() < worldPosition.getY() + top) continue;
+            p.removeEffect(net.minecraft.world.effect.MobEffects.LEVITATION);
+            sl.sendParticles(ModWeather.VOID_SPARK.get(), p.getX(), p.getY(), p.getZ(), 10, 0.3, 0.1, 0.3, 0.02);
+        }
     }
 
     /** A standing spot with level floor all round it, for a hole to be worn in; any standing spot when none turns up. */
