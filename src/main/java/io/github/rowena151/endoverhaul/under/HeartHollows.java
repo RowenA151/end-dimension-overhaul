@@ -197,9 +197,9 @@ public final class HeartHollows {
     }
 
     private static List<BlockPos> heartsCache = List.of();
-    private static long heartsAt = Long.MIN_VALUE;
+    private static long heartsAt = Long.MIN_VALUE / 2;
 
-    private static List<BlockPos> hearts(ServerLevel level) {
+    public static List<BlockPos> hearts(ServerLevel level) {
         long now = level.getGameTime();
         if (now - heartsAt >= UnderConfig.cradleRefreshTicks() || now < heartsAt) {
             heartsCache = HeartRegistry.get(level.getServer()).in(level.dimension().location().toString());
@@ -275,7 +275,7 @@ public final class HeartHollows {
             level.getServer().execute(() -> {
                 if (level.getBlockState(c).is(ModDomain.DRAGON_HEART.get())) {
                     HeartRegistry.get(level.getServer()).add(level.dimension().location().toString(), c);
-                    heartsAt = Long.MIN_VALUE;
+                    heartsAt = Long.MIN_VALUE / 2;
                 }
             });
         }
@@ -292,7 +292,7 @@ public final class HeartHollows {
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             cradleCache.clear();
             heartsCache = List.of();
-            heartsAt = Long.MIN_VALUE;
+            heartsAt = Long.MIN_VALUE / 2;
         });
     }
 }

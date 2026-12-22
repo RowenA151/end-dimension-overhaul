@@ -50,6 +50,7 @@ public final class HeartHollowSmoke {
             require(false, "no Dragon Heart in the cradle at " + cradle + " (shaft over it: " + CaveSites.inShaft(s, s.x(), s.top(), s.z(), 0) + "): " + col);
         }
         require(HeartHollows.cradled(end, cradle), "the Heart at " + cradle + " is not cradled: " + end.getBlockState(cradle.below()));
+        require(HeartHollows.hearts(end).contains(cradle), "the Heart at " + cradle + " is not among those that beat and give life");
         int veins = 0;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int y = s.floor(); y <= s.top(); y++) if (end.getBlockState(m.set(s.x() + 1, y, s.z())).is(ModUnder.HEARTVEIN.get())) veins++;
