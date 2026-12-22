@@ -150,12 +150,17 @@ public class RibbonEdgeFeature extends Feature<NoneFeatureConfiguration> {
      * chunk the fin crosses can see, so they all agree. Public for the smoke test.
      */
     public static boolean built(LevelReader level, Fin at) {
-        int reach = (int) Math.ceil(at.shape().reach()) + 4, cx = at.x() >> 4, cz = at.z() >> 4;
+        return built(level, at.x(), at.z(), (int) Math.ceil(at.shape().reach()) + 4);
+    }
+
+    /** The same for anything that reaches {@code reach} blocks from (x, z), the chunk of which decides. */
+    static boolean built(LevelReader level, int x, int z, int reach) {
+        int cx = x >> 4, cz = z >> 4;
         for (int i = -6; i <= 6; i++)
             for (int j = -6; j <= 6; j++) {
-                if (!level.hasChunk(cx + i, cz + j)) continue;
+                if (!(level instanceof net.minecraft.server.level.ServerLevel) && !level.hasChunk(cx + i, cz + j)) continue; // a check on the made world loads them
                 for (var start : level.getChunk(cx + i, cz + j, ChunkStatus.STRUCTURE_STARTS).getAllStarts().values())
-                    if (start.isValid() && start.getBoundingBox().intersects(at.x() - reach, at.z() - reach, at.x() + reach, at.z() + reach)) return true;
+                    if (start.isValid() && start.getBoundingBox().intersects(x - reach, z - reach, x + reach, z + reach)) return true;
             }
         return false;
     }
