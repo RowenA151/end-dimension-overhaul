@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.config.OpenLandConfig;
 import io.github.rowena151.endoverhaul.patchbiome.BladeFan;
 import io.github.rowena151.endoverhaul.patchbiome.ShardCrown;
 import io.github.rowena151.endoverhaul.registry.ModShelf;
+import io.github.rowena151.endoverhaul.worldgen.EyrieGen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
@@ -36,6 +37,9 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
     private static final java.util.concurrent.ConcurrentHashMap<Long, net.minecraft.world.level.levelgen.synth.SimplexNoise> NOISE = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** Crystals keep this far off the rim of a Ragwing's nest: they lean. */
+    private static final int NEST_CLEAR = 7;
+
     public CrystalShelfFeature() {
         super(NoneFeatureConfiguration.CODEC);
     }
@@ -57,6 +61,8 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
         // Structure pieces over this chunk and its rim (a village's paving, a gate's court): their floors stay as built.
         java.util.List<BoundingBox> built = structureBoxes(level, cx, cz);
         // The island tops of this chunk that lie in the biome (asked once per 4x4, the grain biomes have).
+        long world = level.getSeed();
+        boolean nest = EyrieGen.onWildNest(world, x0 + 8, z0 + 8, NEST_CLEAR + 24); // a Ragwing's nest stands near: leave its ground bare
         int[] tops = new int[256];
         int land = 0;
         byte[] shelf = new byte[16]; // 0 not asked, 1 Shelf, 2 not
@@ -66,7 +72,7 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
             int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z) - 1;
             if (y <= minY + 1 || y + 16 >= level.getMaxBuildHeight()) continue;
             if (!level.getBlockState(m.set(x, y, z)).is(Blocks.END_STONE)) continue; // open sea, a tear spire, someone's structure
-            if (built(built, x, y, z)) continue;
+            if (built(built, x, y, z) || nest && EyrieGen.onWildNest(world, x, z, NEST_CLEAR)) continue;
             int q = ((i & 15) >> 2) + ((i >> 4) >> 2) * 4;
             if (shelf[q] == 0) shelf[q] = (byte) (level.getBiome(m.set(x, y, z)).is(DriftFields.SHELF_BIOME) ? 1 : 2);
             if (shelf[q] != 1) continue; // follow the biome's edge, not the chunk's
@@ -89,7 +95,7 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
             int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z) - 1;
             if (y <= minY + 1 || y + 16 >= level.getMaxBuildHeight()) continue;
             if (!level.getBlockState(m.set(x, y, z)).is(Blocks.END_STONE)) continue;
-            if (built(built, x, y, z)) continue;
+            if (built(built, x, y, z) || nest && EyrieGen.onWildNest(world, x, z, NEST_CLEAR)) continue;
             if (!level.getBiome(m.set(x, y, z)).is(DriftFields.SHELF_BIOME)) continue;
             rim[i] = y;
             rimLand++;
@@ -146,7 +152,19 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
         if (rimLand > 0) crust(level, seed, rim, 32, Math.min(rimLand, 256), x0 - 8, z0 - 8, minY, crystal, crusted);
         buds(level, RandomSource.create(seed ^ net.minecraft.world.level.ChunkPos.asLong(cx, cz) * 0x9E3779B97F4A7C15L), crusted);
         if (land > 0) rimSlate(level, seed, tops, x0, z0);
+        fit(level, placed);
+        fit(level, crusted);
         return true;
+    }
+
+    /** World gen tells no neighbours: once all crystal of a feature stands, gives each block its part of it ({@link ShelfCrystalBlock}). */
+    public static void fit(WorldGenLevel level, java.util.Collection<BlockPos> crystal) {
+        for (BlockPos p : crystal) {
+            BlockState was = level.getBlockState(p);
+            if (!(was.getBlock() instanceof ShelfCrystalBlock b)) continue;
+            BlockState is = b.fit(level, p);
+            if (is != was) level.setBlock(p, is, Block.UPDATE_CLIENTS);
+        }
     }
 
     /**
@@ -233,6 +251,7 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
         if (share <= 0 && hang <= 0) return;
         var n = noise(level.getSeed());
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        java.util.List<BlockPos> hung = new java.util.ArrayList<>();
         // The patches follow a noise of position; the line is set per call so that exactly the share of the land looked at
         // lies above it (an islet in a low patch of the noise is crusted all the same).
         double[] v = new double[tops.length];
@@ -264,11 +283,14 @@ public class CrystalShelfFeature extends Feature<NoneFeatureConfiguration> {
             while (y > minY + 6 && top - y < 48 && !level.getBlockState(m.set(x, y - 1, z)).isAir()) y--;
             if (!level.getBlockState(m.set(x, y, z)).is(Blocks.END_STONE) || !level.getBlockState(m.set(x, y - 1, z)).isAir()) continue;
             level.setBlock(m.set(x, y, z), crystal, Block.UPDATE_CLIENTS);
+            hung.add(m.immutable());
             for (int k = 1, len = r.nextInt(4); k <= len; k++) {
                 if (!level.getBlockState(m.set(x, y - k, z)).isAir()) break;
                 level.setBlock(m, crystal, Block.UPDATE_CLIENTS);
+                hung.add(m.immutable());
             }
         }
+        fit(level, hung);
     }
 
     /** Shelf Crystal Buds on the open faces of the spires, small ones commonest; they grow only in a Drift field. */

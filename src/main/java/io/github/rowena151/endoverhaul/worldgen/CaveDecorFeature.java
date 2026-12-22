@@ -76,7 +76,8 @@ public class CaveDecorFeature extends Feature<NoneFeatureConfiguration> {
                 any = true;
             }
         }
-        if (chamber != null && EndOverhaulConfig.cavesMouthChance() > 0 && r.nextDouble() < EndOverhaulConfig.cavesMouthChance() && offRooms(chamber))
+        if (chamber != null && EndOverhaulConfig.cavesMouthChance() > 0 && r.nextDouble() < EndOverhaulConfig.cavesMouthChance() && offRooms(chamber)
+                && !EyrieGen.onWildNest(level.getSeed(), chamber.getX(), chamber.getZ(), EndOverhaulConfig.cavesMouthWidthMax()))
             any |= mouth(level, chamber, x0, z0, r, Heightmap.Types.WORLD_SURFACE_WG);
         return any;
     }

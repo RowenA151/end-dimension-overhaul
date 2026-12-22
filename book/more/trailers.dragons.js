@@ -192,6 +192,9 @@ const SM = {
   // how far and with what its neck looks; where it breathes; the light in its open jaws (from the head's joint, in pixels: throat, tip, half its width, roof, floor, the jaw's hinge); where its eyes and mouth are
   WYRM:{links:14, link:.3125, wave:4.5, sway:28, idle:1.3, cruise:4, quick:1.5, trunk:.08, neck:[['neck_1',.2],['neck_2',.2],['head',.6]], far:[1.047,.611], breath:[['body_2',3.2,.03],['body_3',3.2,.025]], twitch:[['frill_left',1,12,5],['frill_right',1,-12,5.5]], blink:[5,.2],
     maw:{throat:-1.8, tip:-10.8, half:2, roof:-2.15, floor:-1.75, hinge:[-1.7,-.8]}, eye:[0,1,-5], mouth:[0,-1.6,-11.5], habits:['look_around','stretch','preen','tail_flick','scratch','shake','snap','yawn','look_back','peer','dream']},
+  // elder/ElderWyrm.NATURE, ElderWyrmRenderer, ElderWyrmLife: twenty links, all of it slower. tip: degrees it tips at most with somebody on its back
+  ELDER:{links:20, link:.3125, wave:5.6, sway:24, idle:.9, cruise:4.5, quick:1, trunk:.12, tip:30, neck:[['neck_1',.1],['neck_2',.2],['neck_3',.2],['head',.5]], far:[1.047,.559], breath:[['body_3',4.2,.03],['body_4',4.2,.025]], twitch:[['frill_left',1,10,6],['frill_right',1,-10,6.5]], blink:[7,.32], feel:[['barbel',.2,2.6,.32],['brow',.13,5,.5]],
+    eye:[0,1.1,-6.4], mouth:[0,-2.6,-15], habits:['look_around','stretch','preen','rub','nod','shake','tail_flick','yawn','look_back','peer','dream']},
   FEEL:[['tail_tip',.4,2.4,.5],['tail_fan',.42,2.2,.4],['neck_1',.13,0,1],['neck',.15,7,.7],['head',.17,7,.65],['jaw',.09,0,1],['eye',.05,0,1],['lip',.08,0,1],['tongue',.12,0,1],['throat',.16,4,.4],['frill_tip',.16,3.4,.34],['frill',.12,4.2,.4],['crest',.15,4.4,.4],['spine',.15,4.6,.4],['fin',.2,3.4,.45],['beard',.2,2.6,.32],['mane',.2,2.8,.34],
     ['whisker',.22,2.3,.32],['foreleg_foot',.16,5,.5],['hindleg_foot',.18,5,.5],['foreleg_low',.14,6,.6],['hindleg_low',.16,6,.6]],
   LOOSE:{SWIM:1, HUNT:1, SLITHER:1, REAR:1}, BEND:21, ROLL:2.2,
@@ -207,7 +210,7 @@ const SM = {
     const o = fresh ? {speed:0, climb:0, turning:0, follow:0, fast:0, anger:0, sway:0, aloft:0, pitch:0, roll:0, rolled:0, phase:p.ph || 0, dip:(p.ph || 0)*.7, ripple:0, dist:0, from:0, rear:0, carry:0, lit:0} : {...was}, v = Math.hypot(m.x, m.z), c = m.y;
     o.heading = fresh ? yaw : was.heading + turned; o.speed = to(o.speed, v, e, 5*much); o.climb = to(o.climb, c, e, 5*much); o.turning = to(o.turning, h ? turned/h : 0, e, 3.5*much); o.follow = to(o.follow, loose ? 1 : S === 'FALL' ? .5 : 0, e, (loose ? 1.6 : 2.6)*much); o.fast = to(o.fast, SV.ramp(W.cruise*.12, W.cruise, v), e, 2.2*much);
     o.anger = to(o.anger, S === 'HUNT' ? 1 : S === 'REAR' ? 1.25 : 0, e, 3*much); const want = S === 'REAR' ? .25 : ground ? .25 + 1.1*SV.ramp(.05, .8, v) : .5 + .5*o.fast; o.sway = to(o.sway, want*(carried && !ground ? .55 : 1), e, 2*much); o.aloft = to(o.aloft, ground || S === 'REAR' ? 0 : carried ? .4 : 1, e, 2.5*much);
-    o.pitch = to(o.pitch, cl(Math.atan2(o.climb, Math.max(ground ? .6 : .5 + W.idle, o.speed))*57.2958, -62, 62), e, 4*much);
+    o.pitch = to(o.pitch, cl(Math.atan2(o.climb, Math.max(ground ? .6 : .5 + W.idle, o.speed))*57.2958, -(carried && W.tip || 62), carried && W.tip || 62), e, 4*much);
     if (p.spins && h && T.left <= 0 && o.follow > .6 && p.spins.some(q => q > t-h && q <= t)) T.left = SM.ROLL; if (T.left > 0){ const a = T.left/SM.ROLL; T.left = Math.max(0, T.left - h*(loose ? 1 : 1.6)); o.rolled += 360*(SV.ramp(0, 1, a) - SV.ramp(0, 1, T.left/SM.ROLL)); }
     o.roll = to(o.roll, ground ? 0 : cl(o.turning*.22, -28, 28)*(carried ? .4 : 1), e, 3*much); o.phase += h*(W.idle + o.speed*1.2)/W.wave; o.dip += h*(W.idle*.7 + o.speed*.7)/W.wave; o.ripple += h*(.9 + .22*o.speed + .5*o.anger)*W.quick*.7;
     o.rear = to(o.rear, S === 'REAR' ? 1 : 0, e, 7*much); o.carry = to(o.carry, carried && S !== 'DEATH' ? 1 : 0, e, 2.5*much); o.lit = cl(o.lit + (S === 'REAR' ? 2 : -4)*h);
@@ -1049,7 +1052,7 @@ const SP = {
   drop(X, m, t, t0, a, b, take){ const u = cl((t-t0)/.55), k = take ? seg(t, take[0], take[0]+.3) : 0; m.visible = t > t0 && k < 1; m.position.copy(arc(a, b, u, .7)); if (u >= 1) m.position.y += .05 + Math.sin(t*2.4 + t0*5)*.05; if (k > 0) m.position.lerp(take[1], k); m.rotation.set(0, t*1.6 + t0*9, 0); },
   bone(X, s=.036){ const g = new TH.Group(), a = new TH.MeshLambertMaterial({color:'#e9e6d2'}), b = new TH.MeshLambertMaterial({color:'#b9b59a'}); for (let i=-4;i<=4;i++) for (const o of Math.abs(i) > 2 ? [-1,0,1] : [0,1]){ if (Math.abs(i) === 4 && o === 0) continue; const m = new TH.Mesh(new TH.BoxGeometry(s,s,s), o === 1 ? a : b); m.position.set((i-o)*s*.75, (i+o)*s*.75, 0); g.add(m); } g.rotation.order = 'YXZ'; X.s.add(g); return g; },
   item(X, n, s=.036){ const g = window.WK.itemModel(n, s); X.s.add(g); return g; },
-  start(P, t, X){ if (X.gel) X.gel.visible = false; if (t < .06){ P.ty = P.gy = P.yw = undefined; P.ph = 0; } P.g.visible = true; P.hurt(0); },
+  start(P, t, X){ if (X.gel) X.gel.visible = false; if (t < .06){ P.ty = P.gy = P.yw = undefined; P.ph = 0; } P.g.visible = P.parts.head.visible = P.parts.hat.visible = true; P.hurt(0); },
 };
 // how a Wyrm's clear of the ground when it hangs or lies: its shoulders are half a block over its place
 const WG = (A, t, p) => SM.go(A, t, p), CROWN = V3(4,17,-8);
@@ -1254,90 +1257,111 @@ trailer('wyrm', {...GROVE, title:'Wyrm', dur:23.3, still:3.85, more:WYRM_MORE, h
   cues:[[.5,X => X.snd('wyrm/ambient',.6)],[3.5,X => X.snd('wyrm/ambient',.9,1.06)],[4.05,X => X.shake(.35)],[8.9,X => X.snd('wyrm/ambient',.8)],[11.95,X => { X.snd('wyrm/shed'); X.W.jolt(.7); X.emit('end_rod', X.scale.position, {n:10, sp:1, v:[0,.4,0], size:.14, life:.8}); }],[13.3,X => X.emit('end_rod', X.scale.position, {n:7, sp:.7, v:[0,.6,0], size:.13, life:.6})],
     [14.5,X => X.snd('wyrm/ambient',.8,.95)],[16.9,X => X.snd('wyrm/ambient',.7,1.1)],[20.6,X => X.snd('wyrm/ambient',.6,1.2)],[21.1,X => X.snd('skyray/ambient',.8)],[21.7,X => X.snd('skyray/ambient',.6,1.15)]]});
 
-// ---------- Elder Wyrm: tamed, ridden up through the clouds, glides home and coils ----------
+// ---------- Elder Wyrm: climbed on wild, won in the breath, flown, and left to rest ----------
 // ---------- the Elder Wyrm's further chapters ----------
-// its rider, in the saddle: legs round it, leaning into speed; q: fast, feed, head [x, y], arms
-const ELDER_RIDE = (X, D, P, t, q={}) => { const A = P.parts, g = D.g.quaternion, up = V3(0,1,0).applyQuaternion(g), fw = V3(0,0,1).applyQuaternion(g), sd = D.ready ? D.wpos('saddle') : D.g.position, fast = q.fast || 0, feed = q.feed || 0, sw = q.sway || 0; DR.sneak(P, 0); P.g.rotation.order = 'YXZ'; P.g.quaternion.copy(g); P.g.position.copy(sd).addScaledVector(up, -.56 + Math.sin(t*4.2)*.03).addScaledVector(fw, .1);
-  A.body.rotation.set(.12 + fast*.34 + feed*.5, 0, sw); A.right_leg.rotation.set(-1.3,0,-.42); A.left_leg.rotation.set(-1.3,0,.42); for (const n of ['right_arm','left_arm']) A[n].rotation.set(-1 - fast*.35 + Math.sin(t*4.2 + (n > 'm' ? 1 : 0))*.05, 0, sw*2); if (feed) A.right_arm.rotation.x -= feed*.6; A.head.rotation.set(-.1 + (q.head ? q.head[0] : 0), sw + (q.head ? q.head[1] : 0), 0, 'YXZ'); A.hat.rotation.copy(A.head.rotation); A.head.visible = A.hat.visible = true; P.on = P.g.position.clone(); };
-const EG = .7; // how high its first joint lies over the ground it rests on
+// its rider, where the game seats one (ElderWyrm.getPassengerAttachmentPoint): on the saddle plate, half a block ahead of its middle, level whatever its back does. q: low 0..1 it is down on
+// the ground, fast, feed 0..1 the hand held out, use 0..1 the stick flicked, sway, head [x, y]
+const EP = (A, t, p) => { A.way = SM.ELDER; return SM.go(A, t, p); };
+const ELDER_RIDE = (X, D, P, t, q={}) => { const A = P.parts, y = D.g.rotation.y, fast = q.fast || 0, feed = q.feed || 0, sw = q.sway || 0, hd = q.head || [0,0], br = Math.sin(t*1.9)*.03; DR.sneak(P, 0); P.g.rotation.set(0, y, sw*.4, 'YXZ'); P.g.position.copy(D.g.position).add(V3(Math.sin(y)*.5, .29 - .25*(q.low || 0), Math.cos(y)*.5));
+  A.body.rotation.set(.06 + fast*.16 + feed*.1, 0, sw*.5); A.right_leg.rotation.set(-1.41,.31,.08); A.left_leg.rotation.set(-1.41,-.31,-.08); A.right_arm.rotation.set(-.63 - fast*.25 + br - (q.use || 0)*1.1 - feed*.8, feed*.2, .06 + feed*.25 + sw); A.left_arm.rotation.set(-.63 - fast*.25 - br, 0, -.06 + sw); A.head.rotation.set(-.04 + hd[0], hd[1], 0, 'YXZ'); A.hat.rotation.copy(A.head.rotation); A.head.visible = A.hat.visible = true; P.on = P.g.position.clone(); P.ty = P.gy = undefined; P.yw = y; };
+// what every shot needs to know of it
+const ELDER_AT = (X, W, P) => { X.d = W.p0.clone(); X.hd = SM.hd(W); X.jw = SM.jw(W); X.at = x => SM.at(W, x); X.pc = P.g.position.clone().add(V3(0,1.15,0)); };
+// banks of breath it swims through, k 0..1 how thick, laid about a place
+const ELDER_BANK = (X, c, k, n0=44) => { if (k > .03) X.pour('bank', n0*k, n => { for (let i=0;i<n;i++) X.emit('dragon_breath', c.clone().add(V3((Math.random()-.5)*11, -2.6 + Math.random()*2.2, (Math.random()-.5)*9)), {n:1, r:0, v:[0,.12,0], sp:.3, life:2.4, size:.9, col:'#4ab8c4', op:.3, grow:.5}); }); };
+const EF = .53; // how high its shoulders are over what it lies on
 const ELDER_MORE = [
-// ---- where the breath ends it turns for home; a rider who steps off drifts down ----
-{dur:13, uses:X => [X.W, X.P],
-  set(X){ X.V = [[-1.2,1,5.4,-1],[0,3,6,5],[1.6,6.4,6.6,14],[2.8,9.4,7,20.5],[3.7,13,6.8,23.6],[4.6,17,6.6,21.6],[5.6,17.6,6.8,15.4],[6.8,12.6,7.2,9.4],[7.8,7.4,7.4,6.6],[8.6,4.6,7.3,5.2],[9.6,3,7,4.4],[10.8,2,6.8,3.8],[14,1,6.7,3.2]]; },
+// ---- at rest: it dreams, looks up at who comes near, and gets up when it is asked to; left to hang about, it rubs its antlers and nods off ----
+{dur:15.4, uses:X => [X.W, X.P],
+  set(X){ X.LY = [1.2,EF,-1.8]; X.RB = [[-3,-.6,2.6,5],[8.3,1.2,2.5,4.4],[12,1.25,2.55,4.38]]; X.ND = [[-3,-3.4,2.7,-1],[11,-3.1,2.5,1.4],[16,-3.05,2.45,1.5]]; },
   upd(t, X){
-    const D = X.W, P = X.P, A = P.parts, off = 7.75; SP.start(P, t, X); D.g.visible = true; D.hurt(0); X.st.visible = false; X.rod.visible = t < off;
-    D.seq2([[0,'glide',1.2],[3.2,'ridden'],[5,'glide',1.1],[7.6,'hover'],[10.2,'look_around']], t, .4); swim(D, X.V, t, {amp:t > 8.4 ? .1 : .26, w:t > 8.4 ? 2.2 : 5, nk:t > 8.4 ? .4 : .75});
-    const e = D.along ? D.along(0) : {p:V3(), f:V3(0,0,1), u:V3(0,1,0)}; X.al = x => D.along ? D.along(x) : e;
-    if (t < off) ELDER_RIDE(X, D, P, t, {fast:1-seg(t,2,3)*.8, head:[t > 2.6 && t < 5 ? .25 : 0, seg(t,2.5,3)*(1-seg(t,4.6,5.2))*-.8 + seg(t,6.4,7)*.4], sway:t > 2.8 && t < 4.6 ? .1 : 0});
-    else { const s = D.ready ? D.wpos('saddle') : e.p; if (!X.sp0 || t < off+.06) X.sp0 = V3(7.6,7.5,6.7); const T = 2.5, u = cl((t-off)/T), a = X.sp0, x = lerp(a.x, 3.6, 1-(1-u)*(1-u)), z = lerp(a.z, 7.6, 1-(1-u)*(1-u)), fl = Math.max(0, X.floor(3.6,7.6)), y = lerp(a.y, fl, u*u*(1.35 - .35*u)); P.g.rotation.order = 'YXZ'; const yw = lerp(-1.9, -.4, ss(u));
-      if (u < 1){ DR.sneak(P, 0); DR.body(P, V3(x,y,z), yw, .1*Math.sin(t*3)); const k = .75 + .25*Math.sin(t*2.6); A.body.rotation.set(0,0,0); A.right_arm.rotation.set(-.3,0,1.35*k); A.left_arm.rotation.set(-.3,0,-1.35*k); A.right_leg.rotation.set(-.35 + Math.sin(t*3.4)*.25,0,.08); A.left_leg.rotation.set(.1 - Math.sin(t*3.4)*.25,0,-.08); P.ty = yw; P.gy = fl; P.yw = yw; P.look(V3(3.6,0,7.6), .8); }
-      else { DR.go(P, X, [[9,3.6,0,7.6],[14,3.6,0,7.6]], t, {face:e.p}); DR.sneak(P, 1-seg(t,off+T+.1,off+T+.45)); P.look(e.p); if (t > 11.2) A.right_arm.rotation.x = -2.5*seg(t,11.2,11.6)*(1-seg(t,12.4,12.8)); } }
-    if (t > 8.4) SP.look(D, P.g.position.clone().add(V3(0,1.4,0)), seg(t,8.4,9.4)*.9);
-    X.hd = D.ready ? D.wpos('head') : e.p; X.d = e.p; X.pc = P.g.position.clone().add(V3(0,1.1,0));
-    // breath streams by, and thins to nothing at the edge
-    const th = t < 5 ? 1 - seg(t,1.2,2.8) : seg(t,5,6.2)*.7; if (th > .03 && t < 8.5) X.pour('bank', 44*th, n => { const c = X.al(-3 - Math.random()*7).p; for (let i=0;i<n;i++) X.emit('dragon_breath', c.clone().add(V3((Math.random()-.5)*11, -2.6 + Math.random()*2.2, (Math.random()-.5)*8)), {n:1, r:0, v:[0,.1,0], sp:.3, life:2, size:.9, col:'#4ab8c4', op:.3, grow:.5}); });
-    if (t > off && t < off+2.5) X.pour('fall', 14, n => X.emit('cloud', P.g.position.clone().add(V3(0,.2,0)), {n, r:.5, v:[0,.6,0], sp:.3, life:.8, size:.2, col:'#d5f4f6', op:.5}));
+    const W = X.W, P = X.P, k = t < 7.9 ? 0 : t < 11 ? 1 : 2; SP.start(P, t, X); X.st.visible = X.rod.visible = false; W.g.visible = true; W.hurt(0); P.g.visible = k === 0; if (X.ek !== k){ X.ek = k; P.ty = P.gy = undefined; }
+    if (k === 0) EP(W, t, {id:'ly', K:[[-9,...X.LY],[9,...X.LY]], st:[[-9,'CURL'],[5.35,'WAKE']], face:[[-9,-2.1]], calls:[[.35,'dream'],[2.5,'peer']]});
+    else if (k === 1) EP(W, t, {id:'rb', K:X.RB, st:[[4,'SWIM']], face:[[4,1.9]], calls:[[7.35,'rub']]});
+    else EP(W, t, {id:'nd', K:X.ND, st:[[8,'SWIM']], face:[[8,.7]], ph:.35, calls:[[10.2,'nod']]});
+    ELDER_AT(X, W, P); if (k === 0){ DR.go(P, X, [[0,-5.6,0,-7.4],[.8,-5,0,-7],[3.2,-2,0,-4.3],[12,-2,0,-4.3]], t, {face:X.hd}); P.look(X.hd); DR.sneak(P, seg(t,4.9,5.1)*(1-seg(t,5.5,5.75))); if (t > 5 && t < 5.5) P.parts.right_arm.rotation.x -= .8*Math.sin((t-5)/.5*Math.PI); X.pc = P.on.clone().add(V3(0,1.2,0)); }
+    if (k === 0 && t < 2.4) X.pour('sleep', 1.6, n => X.emit('dragon_breath', X.jw, {n, r:.05, v:[0,.3,0], sp:.1, size:.17, life:1.3, col:'#7fdfe6', op:.45}));
   },
   shots:[
-    [0, {on:X => X.al(-4).p, at:X => { const e = X.al(6.6); return e.p.add(V3(0,2.5,0)); }, fov:56, fov2:62, follow:16, hand:2, dof:.3}],
-    [2.2, {on:X => X.d.clone().lerp(X.pc,.4), at:(X,t,u) => V3(18.4 - u*1.4, 6.2 + u*1.4, 28.6), fov:46, fov2:54, follow:9, hand:2, dof:.35}],
-    [5, {on:X => X.pc.clone().lerp(X.hd,.5), at:(X,t,u) => { const e = X.al(-5.6 + u*2.6); return e.p.addScaledVector(e.f.clone().cross(V3(0,1,0)).normalize(), 2.8 - u*4.6).add(V3(0,-1.1 + u*2,0)); }, fov:52, follow:16, hand:2}],
-    [7.35, {on:(X,t,u) => X.pc.clone().lerp(X.d,.14*(1-ss((X.lt-7.7)/2))).add(V3(0,-.35*ss((X.lt-7.7)/2),0)), at:(X,t,u) => V3(.2 + u*.4, 1.1 + u*.2, 9.9), fov:50, fov2:50, follow:9, hand:1.6, dof:.4}],
-    [10.4, {on:X => X.pc.clone().lerp(X.hd,.26), at:(X,t,u) => V3(1.7 - u*.3, 1.6, 9.8 + u*.2), fov:72, fov2:68, follow:6, dof:.3}]],
-  caps:[[.9,'Where the breath thins it turns back by itself.'],[5.2,''],[7.6,'Step off up there and you drift down.'],[11.4,'']],
-  cues:[[.3,X => X.snd('elder_wyrm/ambient',.6,1.05)],[2.7,X => X.snd('elder_wyrm/refuse',.7,.9)],[5.4,X => X.snd('elder_wyrm/boost',.5,.95)],[7.75,X => X.shake(.3)],[10.25,X => { X.shake(.2); X.emit('poof', V3(3.6,X.floor(3.6,7.6)+.12,7.6), {n:10, flat:true, v:[0,.2,0], sp:1.4, r:.3, size:.3, life:.6, col:'#d8e8dc', add:false, op:.5}); }],[11.3,X => X.snd('elder_wyrm/ambient',.7,.95)]]},
+    [0, {on:X => X.hd.clone().add(V3(.3,-.25,0)), at:(X,t,u) => V3(-1.8 + u*.25, 1.7 - u*.2, .6 - u*.2), fov:50, fov2:44}],
+    [2.3, {on:X => X.hd.clone().lerp(X.pc,.45).add(V3(0,-.15,0)), at:(X,t,u) => V3(3 - u*.5, 1.9, -7.6 + u*.5), fov:60, fov2:48, follow:9, hand:1.3, dof:.4}],
+    [5.2, {on:X => X.hd.clone().lerp(X.at(1.6),.45), at:(X,t,u) => V3(-2.6 + u*.7, 1.1 + u*.3, .8 + u*1), fov:58, fov2:62, follow:5, hand:1.4, dof:.4}],
+    [7.9, {on:X => X.hd.clone().lerp(X.at(1.4),.4), at:(X,t,u) => V3(.9 - u*.7, 3.7 - u*.2, 1.1 + u*.2), fov:54, fov2:46, follow:5, dof:.6}],
+    [11, {on:X => X.hd.clone().lerp(X.d,.18), at:(X,t,u) => V3(.6 - u*.3, 2.3, 3.9 - u*.2), fov:52, fov2:44, follow:5, dof:.6}]],
+  caps:[[.4,'At rest it dreams,'],[2.7,'and lifts its head to whoever comes near.'],[5.2,'Crouch again and it gets up.'],[7.95,'Left to itself it rubs its antlers,'],[11.2,'and nods off.'],[14.1,'']],
+  cues:[[.5,X => X.snd('elder_wyrm/breath',.7)],[1.6,X => X.snd('elder_wyrm/breath',.6,.95)],[2.6,X => X.snd('elder_wyrm/shift',.8)],[3.4,X => X.snd('elder_wyrm/murmur',.8)],[5.4,X => X.snd('elder_wyrm/shift',.9,.92)],[8.4,X => X.snd('elder_wyrm/fidget',.7)],[9.3,X => X.snd('elder_wyrm/fidget',.7,1.06)],[10.2,X => X.snd('elder_wyrm/fidget',.6,.96)],[11.5,X => X.snd('elder_wyrm/breath',.7,.92)],[12.9,X => X.snd('elder_wyrm/breath',.7,.88)],[14.1,X => { X.snd('elder_wyrm/murmur',.9,1.15); }]]},
+// ---- where the breath ends it turns for home; a rider who steps off drifts down ----
+{dur:11.8, uses:X => [X.W, X.P],
+  set(X){ X.V = [[-1.4,.6,5.4,-2.6],[0,4,6.2,3],[1,6.4,6.6,7.2],[2,9,6.8,11.3],[2.9,11.8,6.8,14.7],[3.7,14.8,6.6,15.6],[4.4,16.4,6.6,13],[5.2,15.2,6.8,10],[6.2,12.4,7,8.4],[7.3,9.7,7.1,7.4],[8.4,7.7,7,6.9],[9.6,6.9,6.9,6.8],[13,6.7,6.9,6.8]]; },
+  upd(t, X){
+    const D = X.W, P = X.P, A = P.parts, off = 7.6; SP.start(P, t, X); D.g.visible = P.g.visible = true; D.hurt(0); X.st.visible = X.rod.visible = false;
+    EP(D, t, {id:'ed', K:X.V, st:[[-1.4,'SWIM']], face:[[-1.4,null],[8,null],[9.4,-1.75]], carried:q => q < off, calls:[[9.5,'hum']]});
+    if (t < off) ELDER_RIDE(X, D, P, t, {fast:.8 - seg(t,2,3)*.6, head:[t > 2.6 && t < 5 ? .2 : 0, seg(t,2.5,3)*(1-seg(t,4.6,5.2))*-.9 + seg(t,6.4,7)*.5], sway:.12*seg(t,2.7,3)*(1-seg(t,4.2,4.6))});
+    else { const T = 2.45, u = cl((t-off)/T), a = X.sp0 = X.sp0 || V3(9.2,7.15,8.1), b = V3(5.6,0,8.4), e = 1-(1-u)*(1-u), fl = Math.max(0, X.floor(b.x,b.z)), yw = lerp(-1.3,-2.4,ss(u));
+      if (u < 1){ DR.sneak(P, 0); DR.body(P, V3(lerp(a.x,b.x,e), lerp(a.y,fl,u*(.3+.7*u)), lerp(a.z,b.z,e)), yw, .1*Math.sin(t*3)); const k = .75 + .25*Math.sin(t*2.6); A.body.rotation.set(0,0,0); A.right_arm.rotation.set(-.3,0,1.35*k); A.left_arm.rotation.set(-.3,0,-1.35*k); A.right_leg.rotation.set(-.35 + Math.sin(t*3.4)*.25,0,.08); A.left_leg.rotation.set(.1 - Math.sin(t*3.4)*.25,0,-.08); P.ty = P.yw = yw; P.gy = fl; P.look(b, .8); }
+      else { DR.go(P, X, [[9,b.x,0,b.z],[14,b.x,0,b.z]], t, {face:D.p0}); DR.sneak(P, 1-seg(t,off+T+.1,off+T+.45)); P.look(SM.hd(D)); } }
+    ELDER_AT(X, D, P); SM.look(D, P.g.position.clone().add(V3(0,1.4,0)), seg(t,8.4,9.2)*.9); X.hd = SM.hd(D); if (t > off) X.pc = P.on.clone().add(V3(0,1.1,0));
+    ELDER_BANK(X, X.at(3 + Math.random()*4), t < 5 ? 1 - seg(t,1.2,2.8) : t < 8.5 ? seg(t,5,6.2)*.7 : 0);
+    if (t > off && t < off+2.4) X.pour('fall', 14, n => X.emit('cloud', P.g.position.clone().add(V3(0,.2,0)), {n, r:.5, v:[0,.6,0], sp:.3, life:.8, size:.2, col:'#d5f4f6', op:.5}));
+  },
+  shots:[
+    [0, {on:X => X.hd.clone().lerp(X.pc,.4), at:X => { const f = fwd(X.W), s = V3(f.z,0,-f.x); return X.d.clone().addScaledVector(f, 5).addScaledVector(s, 1.6).add(V3(0,1,0)); }, fov:54, fov2:58, follow:14, hand:2, dof:.4}],
+    [2.1, {on:X => X.d.clone().lerp(X.at(3),.5), at:(X,t,u) => V3(19.4 - u*.8, 9.6 + u*.5, 19.6 - u*.6), fov:52, fov2:58, follow:7, hand:1.8, dof:.35}],
+    [4.9, {on:X => X.pc.clone().lerp(X.hd,.5), at:(X,t,u) => { const f = fwd(X.W), s = V3(f.z,0,-f.x); return X.d.clone().addScaledVector(f, 3.4 - u*1.4).addScaledVector(s, 2.6 - u*.2).add(V3(0,-.7 + u*1.3,0)); }, fov:54, follow:16, hand:1.8}],
+    [7.45, {on:X => X.pc.clone().lerp(X.d,.18), at:(X,t,u) => V3(2.4 + u*.4, 1.5 + u*.2, 10.6), fov:46, fov2:54, follow:9, hand:1.6, dof:.4}],
+    [9.95, {on:X => X.pc.clone().lerp(X.hd,.62), at:(X,t,u) => V3(3 + u*.2, 9.4 - u*.2, 3 + u*.2), fov:64, fov2:58, follow:6, dof:.3}]],
+  caps:[[.7,'Where the breath thins it turns back by itself.'],[5,''],[7.5,'Step off up there and you drift down.'],[10.8,'']],
+  cues:[[.3,X => X.snd('elder_wyrm/ambient',.6,1.05)],[2.7,X => X.snd('elder_wyrm/murmur',.9,.9)],[7.6,X => X.shake(.3)],[10.05,X => { X.shake(.2); X.emit('poof', V3(5.6,X.floor(5.6,8.4)+.12,8.4), {n:10, flat:true, v:[0,.2,0], sp:1.4, r:.3, size:.3, life:.6, col:'#d8e8dc', add:false, op:.5}); }],[9.6,X => X.snd('elder_wyrm/ambient',.8,.95)]]},
 // ---- a wild one, and someone who only wants its scales ----
 {dur:11.5, uses:X => [X.W], slow:[[6.0,6.2,.4]],
-  set(X){ X.H = X.player('#5a3f6a'); X.hs = X.H.hold('sword', .05); X.D4 = [0,1,2,3].map(() => SP.item(X,'wyrm-scale')); X.D2 = [0,1].map(() => SP.bone(X)); X.VH = [[-2,-5.6,2.1,1],[0,-4,1.75,1.4],[3.1,-2.2,1.6,1.7],[3.6,-1.7,1.7,1.7],[4.6,0,2,1],[5.6,2.2,1.8,-.4],[6.2,3.2,1.6,-1.2],[12,3.7,1.55,-1.7]]; },
+  set(X){ X.H = X.player('#5a3f6a'); X.hs = X.H.hold('sword', .05); X.mid = V3(); X.D4 = [0,1,2,3].map(() => SP.item(X,'wyrm-scale')); X.D2 = [0,1].map(() => SP.bone(X)); X.VH = [[-4,-5,2.2,1.2],[-1,-2.3,1.75,1.6],[3.1,-2.2,1.65,1.7],[3.35,-1.95,1.8,1.45],[4,-1.2,1.85,1.05],[4.9,-.4,1.8,.7],[5,-.38,1.8,.68],[5.25,-.1,1.92,.5],[5.7,.3,1.75,.35],[6.05,.4,1.7,.3],[6.12,.42,1.68,.28],[6.4,.5,EF,.2],[12,.5,EF,.2]]; },
   upd(t, X){
-    const D = X.W, H = X.H, hit = [3.1,5,6.05], dead = t > 6.05; SP.start(H, t, X); X.st.visible = X.rod.visible = false; D.g.visible = t < 9.1; D.hurt(hit.some(h => t > h && t < h+.4) ? 1 : 0);
-    D.seq2([[0,'look_around',1.3],[2.4,'hover'],[3.1,'hurt'],[3.7,'glide',1.3],[5,'hurt'],[5.6,'hover'],[6.05,'death']], t, .2); const K = dead ? 1 - seg(t,6.4,7.8)*.8 : 1, kn = Math.sin(seg(t,3.1,3.6)*3.14) + Math.sin(seg(t,5,5.5)*3.14); swim(D, X.VH, t, {amp:dead ? .04 : .13, w:t > 3.4 && t < 5 ? 5 : 2.2, k:K, nk:K*.6, off:V3(-.1*kn, dead ? -(1.22-EG)*Math.pow(seg(t,6.3,7.9),1.6) : .12*kn, -.4*kn)});
-    X.hd = D.ready ? D.wpos('head') : V3(); X.d = D.p0; X.mid = D.along ? D.along(2).p : X.d; SP.look(D, H.g.position.clone().add(V3(0,1.4,0)), t < 2.9 ? seg(t,1.4,2)*.9 : t > 3.3 && t < 6 ? .5 : 0);
-    DR.go(H, X, [[0,.2,0,7.4],[1.2,.2,0,7.2],[2.6,-1.4,0,3.6],[3.5,-1.4,0,3.6],[4.8,.5,0,2.4],[5.3,.7,0,2.3],[5.9,2,0,1.4],[6.6,2,0,1.4],[7.2,2,0,1.9],[9.2,2,0,1.9],[9.9,2.2,0,1],[12,2.2,0,1]], t, {face:t > 9 ? V3(2.4,0,-1) : X.mid}); H.look(t > 7.4 ? V3(2.6,.3,-.6) : X.hd); for (const h of hit) H.swing(t, h - .12); DR.sneak(H, seg(t,10,10.4)); X.pc = H.on.clone().add(V3(0,1.2,0));
-    const c = V3(2.8,1,-.6); X.D4.forEach((m, i) => SP.drop(X, m, t, 6.15 + i*.05, c, V3([1.4,2.6,.5,3.6][i], .32, [.1,.5,-.7,.2][i])));if (dead) DR.up(D, 'neck_1', .45*seg(t,6.4,7.6)); X.D2.forEach((m, i) => SP.drop(X, m, t, 6.4 + i*.05, c, V3([2.1,3.2][i], .3, [-.6,1.1][i])));
+    const D = X.W, H = X.H, hit = [3.1,5,6.05], dead = t > 6.05; SP.start(H, t, X); X.st.visible = X.rod.visible = false; D.g.visible = t < 9.96; D.hurt(hit.some(h => t > h && t < h+.4) ? 1 : 0);
+    EP(D, t, {id:'vh', K:X.VH, st:[[-4,'SWIM'],[6.05,'DEATH']], face:[[-4,1.7],[3.1,1.7],[3.9,1.95],[12,1.95]], calls:[[-1.6,'preen'],...SV.hit([3.1,5])]});
+    ELDER_AT(X, D, H); SM.look(D, H.g.position.clone().add(V3(0,1.4,0)), dead ? 0 : t < 3 ? seg(t,2.3,2.8)*.5 : seg(t,3.4,3.9)*.8); X.hd = SM.hd(D); X.mid = SM.at(D, 1.2);
+    DR.go(H, X, [[0,-4.4,0,8.4],[1.2,-3.6,0,7.2],[2.7,-.9,0,4],[3.5,-.8,0,4],[4.7,1,0,2.7],[5.6,1.1,0,2.6],[5.9,1.2,0,2.5],[6.6,1.2,0,2.5],[7.4,1.6,0,3.2],[9.9,1.6,0,3.2],[10.4,1.2,0,2.6],[12,1.2,0,2.6]], t, {face:t > 9.8 ? V3(.6,0,.6) : X.mid, back:t > 6.5 && t < 7.4}); H.look(t > 7 ? V3(.8,.3,.4) : X.hd); for (const h of hit) H.swing(t, h - .12); DR.sneak(H, seg(t,10.4,10.7)); X.pc = H.on.clone().add(V3(0,1.2,0));
+    const c = V3(.6,.9,.5); X.D4.forEach((m, i) => SP.drop(X, m, t, 6.15 + i*.05, c, V3([-.3,1.1,-1,2][i], .32, [1.9,1.3,1.4,1.5][i]))); X.D2.forEach((m, i) => SP.drop(X, m, t, 6.4 + i*.05, c, V3([.4,2.5][i], .3, [1.5,1.1][i])));
   },
   shots:[
-    [0, {on:X => X.hd.clone().lerp(X.d,.2), at:(X,t,u) => V3(1.2 - u*.3, 1.35, 4.2 - u*.4), fov:44, fov2:40, follow:6}],
-    [2.35, {on:X => X.mid.clone().lerp(X.pc,.45), at:(X,t,u) => V3(-4.1, 1.3, 7 - u*.4), fov:50, follow:6, hand:1.8, dof:.5}],
-    [3.75, {on:X => X.hd.clone().lerp(X.pc,.4), at:(X,t,u) => V3(3.4 + u*.8, 1.1, 5 - u*.6), fov:54, fov2:48, follow:8, hand:2.2, dof:.5}],
-    [5.85, {on:X => X.mid.clone().lerp(X.hd,.45), at:(X,t,u) => V3(4.6 - u*.4, .85, 3.9 - u*.3), fov:52, fov2:44, follow:6, hand:1.4, dof:.7}],
-    [8.6, {on:X => V3(2.1,.7,.5), at:(X,t,u) => V3(-.6 - u*.4, .7, -2.6 - u*.2), fov:52, fov2:56, follow:4, dof:.6}]],
-  caps:[[3.3,'Struck, it never strikes back.'],[6.2,''],[7.2,'It leaves 3 to 5 Wyrm Scales and 1 to 3 Bones.'],[10.4,'']],
-  cues:[[.6,X => X.snd('elder_wyrm/ambient',.8)],...[3.1,5].map(a => [a, X => { X.snd('elder_wyrm/hurt'); X.shake(.6); X.emit('crit', X.mid.clone().lerp(X.pc,.35), {n:14, sp:3, v:[0,1,0], size:.2, life:.5, g:5}); }]),[6.05,X => { X.snd('elder_wyrm/death'); X.shake(1.2); X.emit('crit', X.mid.clone().lerp(X.pc,.3), {n:20, sp:3.4, v:[0,1.2,0], size:.22, life:.6, g:5}); }],[7.85,X => { X.shake(.5); X.emit('poof', V3(2.6,.15,-.8), {n:24, flat:true, v:[0,.3,0], sp:2.6, r:1.2, size:.5, life:.9, col:'#d8e8dc', add:false, op:.5}); }],[9.1,X => { for (let i=0;i<7;i++) X.emit('poof', V3(3.4 - i*.6,.45,-1.4 + i*.4), {n:4, r:.35, sp:.5, v:[0,.5,0], size:.45, life:.9, col:'#efeaf6', add:false, op:.8}); }]]},
+    [0, {on:X => X.hd.clone().lerp(X.at(1.4),.4), at:(X,t,u) => V3(.3 - u*.2, 1.5, 4.4 - u*.2), fov:46, fov2:42, follow:6}],
+    [2.35, {on:X => X.mid.clone().lerp(X.pc,.45), at:(X,t,u) => V3(-4.6, 1.3, 5.4 - u*.3), fov:52, follow:6, hand:1.8, dof:.5}],
+    [3.75, {on:X => X.hd.clone().lerp(X.pc,.4), at:(X,t,u) => V3(4.7 - u*.2, 1.5, 2.6 - u*.6), fov:54, fov2:48, follow:8, hand:2.2, dof:.5}],
+    [5.85, {on:X => X.at(1.4).lerp(X.hd,.4).lerp(X.pc,.2), at:(X,t,u) => V3(3.3 - u*.9, 1.5, -3.2 - u*.2), fov:58, fov2:54, follow:6, hand:1.4, dof:.7}],
+    [9.3, {on:X => V3(.7,.6,1), at:(X,t,u) => V3(-1.6 - u*.3, .9, -2.4 - u*.2), fov:52, fov2:50, follow:4, dof:.6}]],
+  caps:[[3.3,'Struck, it never strikes back.'],[6.2,''],[7.2,'It leaves 3 to 5 Wyrm Scales and 1 to 3 Bones.'],[10.8,'']],
+  cues:[[.3,X => X.snd('elder_wyrm/fidget',.7)],...[3.1,5].map(a => [a, X => { X.snd('elder_wyrm/hurt'); X.shake(.6); X.emit('crit', X.mid.clone().lerp(X.pc,.35), {n:14, sp:3, v:[0,1,0], size:.2, life:.5, g:5}); }]),[6.05,X => { X.snd('elder_wyrm/death'); X.shake(1.2); X.emit('crit', X.mid.clone().lerp(X.pc,.3), {n:20, sp:3.4, v:[0,1.2,0], size:.22, life:.6, g:5}); }],[6.4,X => { X.shake(.5); X.bits('end_stone', V3(.5,.1,.2), 12, {sp:2.4, up:2}); X.emit('poof', V3(.5,.15,.2), {n:20, flat:true, v:[0,.3,0], sp:2.6, r:1, size:.45, life:.9, col:'#d8e8dc', add:false, op:.5}); }],[9.95,X => { for (let i=0;i<8;i++) X.emit('poof', SM.at(X.W, i*.85), {n:4, r:.35, sp:.5, v:[0,.5,0], size:.45, life:.9, col:'#efeaf6', add:false, op:.8}); }]]},
 // ---- out in the wastes, with no breath to hold it: it slithers, a stray blow finds it, and Coral Dust mends it ----
-{dur:15, uses:X => [X.W, X.P],
+{dur:13.6, uses:X => [X.W, X.P],
   set(X){
-    X.land(17, (x,z,d,n) => { const v = SET.vein(x, z, 33, 5); return {h:d < 9 ? 0 : Math.max(0, (SET.vein(x,z,9,5)-.45)*4)*cl((d-9)/4), b:v > .9 ? 'worn_end_stone' : v < .08 ? 'cobbled_void_slate' : 'end_stone'}; }, {x:200, deep:9}); for (const [x,z,h] of [[194,-8,4],[195,-9,6],[208,-10,3],[209,-9,5],[210,-10,2]]) SET.spike(X, x, X.floor(x,z)+1, z, h, 'end_stone', true);
+    X.land(17, (x,z,d,n) => { const v = SET.vein(x, z, 33, 5); return {h:d < 9 || Math.abs(z-1.5) < 5 ? 0 : Math.max(0, (SET.vein(x,z,9,5)-.45)*4)*cl((d-9)/4), b:v > .9 ? 'worn_end_stone' : v < .08 ? 'cobbled_void_slate' : 'end_stone'}; }, {x:200, deep:9}); for (const [x,z,h] of [[194,-8,4],[195,-9,6],[208,-10,3],[209,-9,5],[210,-10,2]]) SET.spike(X, x, X.floor(x,z)+1, z, h, 'end_stone', true);
     SET.far(X, [[170,4,-40,9],[232,-6,-44,10],[206,12,-66,11],[240,2,20,8]]);
-    X.R4 = [[-1,190,EG,2.4],[1,193.6,EG,2.9],[2.6,196.6,EG,1.7],[4.2,199,EG,2.6],[5.6,201,EG,3],[7.2,202.2,EG,2.5],[16,202.6,EG,2.2]]; X.Y = X.mob('wild-dragon', {s:.85}); X.Y.still = true; X.ball = X.orb('#c9fdff', .5); X.gl2 = X.lamp(V3(), '#5fd6e6', 0, 14);
-    X.YF = [[3.6,176,22,-46],[5,189,15,-26],[6,197,11,-13],[6.8,203.5,10,-3],[7.6,211,12.5,9],[8.6,221,18,24],[10,236,26,44]];
+    X.R4 = [[-2,185.6,EF,1],[-1,188.4,EF,2.4],[0,191,EF,3.4],[1,193.6,EF,3.2],[2,196,EF,2.1],[3,198.2,EF,1],[4,200.4,EF,1],[5,202.4,EF,2],[5.9,203.8,EF,3],[6.6,204.3,EF,3.5],[7,204.35,EF,3.55],[10.2,204.4,EF,3.6],[10.9,205,EF,3.9],[11.8,206.8,EF,3.4],[13,208.6,EF,1.2],[14.6,209,EF,-2]]; X.Y = X.mob('wild-dragon', {s:.85}); X.Y.still = true; X.ball = X.orb('#c9fdff', .5); X.gl2 = X.lamp(V3(), '#5fd6e6', 0, 14);
+    X.YF = [[3.4,172,24,-56],[5,189,16,-28],[6,198,12.4,-14],[6.8,204.5,11.4,-4],[7.6,212,13,7],[8.6,222,18,20],[10,238,26,40]];
   },
   upd(t, X){
-    const D = X.W, P = X.P, A = P.parts, Y = X.Y, hit = 7.05; SP.start(P, t, X); D.g.visible = true; D.hurt(t > hit && t < hit+.4 ? 1 : 0); X.rod.visible = false; X.st.visible = t > 9.4 && t < 12;
-    D.seq2([[0,'slither'],[6.4,'slither',.35],[hit,'hurt'],[hit+.6,'look_around',1.15],[10.95,'eat'],[12.55,'shake'],[14.3,'coil']], t, .4); const rest = seg(t,6.4,7.4); swim(D, X.R4, t, {amp:.14*(1-rest), w:4, k:1-rest, nk:.6*(1-rest)});
-    X.al = x => D.along ? D.along(x) : {p:X.d || V3(200,1,2), f:V3(1,0,0), u:V3(0,1,0)}; X.d = D.p0 || V3(200,1,2);
-    const tug = t > 1.9 && t < 3.6 ? Math.max(0, Math.sin((t-1.9)*7.4)) : 0; DR.fly(Y, X.YF, t, {s:.85, bank:.9}); Y.g.visible = t > 3.8 && t < 10; Y.seq2([[0,'glide'],[5.3,'fly'],[5.95,'spit'],[6.85,'fly',1.3]], t); const jw = Y.ready ? Y.bone('jaw').localToWorld(V3(0,-1,-12)) : Y.g.position;
-    // he pulls it up: it lifts its head and stays where it is. Then the shadow, the ball of breath, the ground
-    const down = 8.7, S0 = V3(202.6,0,3.9); if (t < down){ ELDER_RIDE(X, D, P, t, {head:[tug*-.4 - (t > 4.6 && t < 6.6 ? .5 : 0), t > 4.6 && t < 6.6 ? .9 : 0], sway:t > hit && t < hit+.7 ? Math.sin((t-hit)*18)*.25*(1-(t-hit)/.7) : 0}); P.g.position.y += tug*.22; A.right_arm.rotation.x -= tug*.7; A.left_arm.rotation.x -= tug*.7; }
-    else { P.g.rotation.order = 'YXZ'; DR.go(P, X, [[8.7,202.6,0,3.9],[9.6,204.3,0,4.3],[10.2,204.7,0,3.4],[16,204.7,0,3.4]], t, {face:X.hd || X.d}); P.look(X.hd || X.d); DR.sneak(P, seg(t,10.1,10.5)*(1-seg(t,13.4,13.8))); if (t > 10.2 && t < 12.2) A.right_arm.rotation.x = -1.5*seg(t,10.2,10.6)*(1-seg(t,11.9,12.2)); if (t > 12.5 && t < 14.4) A.left_arm.rotation.x = -1.35*seg(t,12.5,12.8)*(1-seg(t,14,14.4)) + Math.sin(t*7)*.08; }
-    if (tug) DR.up(D, 'neck_1', .3*tug); X.hd = D.ready ? D.wpos('head') : X.d; X.pc = P.g.position.clone().add(V3(0,1.1,0)); SP.look(D, t < 8.6 ? jw : X.pc, t > 4.8 && t < 6.9 ? seg(t,4.8,5.4)*.7 : t > 9.2 ? seg(t,9.2,10)*(1-seg(t,10.8,11))*.8 + seg(t,12.5,13)*.7 : 0);
-    const to = V3(201,1.2,1.6), u = (t-6.3)/(hit-6.3), ch = t > 5.6 && t < 6.3 ? seg(t,5.6,6.2) : 0; X.ball.visible = u > 0 && u < 1 || ch > .1; X.ball.scale.setScalar(ch ? ch*.6 : 1); if (ch) X.ball.position.copy(jw); if (t < 6.31) X.b0 = jw.clone(); if (u > 0 && u < 1){ X.ball.position.copy(X.b0 || jw).lerp(to, u); X.pour('trail', 90, n => X.emit('dragon_breath', X.ball.position, {n, r:.4, v:[0,.2,0], sp:.8, life:.6, size:.6, col:'#5fe0ea', op:.6})); }
-    X.gl2.position.copy(u < 1 ? X.ball.position : V3(201,2.2,1)); X.gl2.intensity = ch || u > 0 && u < 1 ? .9 : u >= 1 ? .8*(1-seg(t,hit,8.8)) : 0; if (u >= 1 && t < 9.2) X.pour('pool', 24, n => X.emit('dragon_breath', V3(200.4,.3,.2), {n, flat:true, r:2, v:[0,.4,0], sp:.6, life:1.3, size:.75, col:'#3fb8c8', op:.4}));
-    if (t < 5.6) X.pour('drag', 7, n => X.emit('poof', X.al(1 + Math.random()*4).p.setY(.12), {n, flat:true, r:.3, v:[0,.15,0], sp:.5, life:.8, size:.3, col:'#d8d2a6', add:false, op:.4}));
+    const D = X.W, P = X.P, A = P.parts, Y = X.Y, hit = 7.05; SP.start(P, t, X); D.g.visible = P.g.visible = true; D.hurt(t > hit && t < hit+.4 ? 1 : 0); X.rod.visible = false; X.st.visible = t > 7.9 && t < 9.2;
+    EP(D, t, {id:'wa', K:X.R4, st:[[-2,'SLITHER']], face:[[-2,null],[6,null],[6.7,.75],[10.1,.75],[10.9,null]], carried:() => true, calls:[...SV.hit([hit]),[8.3,'eat']]}); ELDER_AT(X, D, P);
+    // the shadow of a Ragwing, a ball of its breath, the ground
+    Y.way = SV.RAG; Y.g.visible = t > 3.6 && t < 10; SV.fly(Y, t, {id:'yf', s:.85, K:X.YF, st:[[3.4,'FLY']], gather:q => seg(q,5.4,6.1)*(1-seg(q,6.3,6.5)), calls:[[6.05,'spit']]}); SV.look(Y, t > 4.6 && t < 6.9 ? X.d : null); const jw = Y.ready ? Y.bone('jaw').localToWorld(V3(0,-1,-12)) : Y.g.position.clone();
+    const jump = [1.7,2.3].reduce((s, a) => s + Math.max(0, Math.sin(cl((t-a)/.4)*Math.PI)), 0), feed = seg(t,8.15,8.45)*(1-seg(t,9.1,9.4)), pat = seg(t,9.7,9.95)*(1-seg(t,10.5,10.8)), k = t > hit && t < hit+.8 ? 1-(t-hit)/.8 : 0;
+    ELDER_RIDE(X, D, P, t, {low:1, feed:feed + pat*(.35+.12*Math.sin(t*9)), sway:k*Math.sin((t-hit)*18)*.3, head:[-.35*jump - (t > 4.4 && t < 6.6 ? .45*seg(t,4.4,4.8) : 0) + .3*k + .35*(feed+pat), t > 4.4 && t < 6.8 ? 1.0*seg(t,4.4,4.8)*(1-seg(t,6.5,6.8)) : 0]}); A.right_arm.rotation.x -= jump*.5; A.left_arm.rotation.x -= jump*.5; X.pc = P.g.position.clone().add(V3(0,1.1,0));
+    SM.look(D, t < 7 ? jw : V3(209,1.4,1), t > 4.9 && t < 6.9 ? seg(t,4.9,5.5)*(1-seg(t,6.7,6.9))*.8 : 0); X.hd = SM.hd(D);
+    const to = V3(202.9,.9,4.9), u = (t-6.3)/(hit-6.3), ch = t > 5.5 && t < 6.3 ? seg(t,5.5,6.2) : 0; X.ball.visible = u > 0 && u < 1 || ch > .1; X.ball.scale.setScalar(ch ? ch*.4 : .55); if (ch) X.ball.position.copy(jw); if (t < 6.31) X.b0 = jw.clone(); if (u > 0 && u < 1){ X.ball.position.copy(X.b0 || jw).lerp(to, u); X.pour('trail', 90, n => X.emit('dragon_breath', X.ball.position, {n, r:.4, v:[0,.2,0], sp:.8, life:.6, size:.6, col:'#5fe0ea', op:.6})); }
+    X.gl2.position.copy(u < 1 ? X.ball.position : V3(202.8,2,5)); X.gl2.intensity = ch || u > 0 && u < 1 ? .9 : u >= 1 ? .8*(1-seg(t,hit,8.8)) : 0; if (u >= 1 && t < 9.2) X.pour('pool', 20, n => X.emit('dragon_breath', V3(202,.3,5.4), {n, flat:true, r:1.6, v:[0,.4,0], sp:.6, life:1.3, size:.75, col:'#3fb8c8', op:.4}));
+    if (t < 6 || t > 10.4) X.pour('drag', 7, n => X.emit('poof', X.at(1 + Math.random()*4).setY(.12), {n, flat:true, r:.3, v:[0,.15,0], sp:.5, life:.8, size:.3, col:'#d8d2a6', add:false, op:.4}));
   },
   shots:[
-    [0, {on:X => X.hd.clone().lerp(X.pc,.45), at:(X,t,u) => V3(199.4 + u*.3, .55, 5.6 - u*.4), fov:52, fov2:48, follow:7, hand:1.6, dof:.6}],
-    [2.9, {on:X => X.pc.clone().lerp(X.d,.4), at:(X,t,u) => X.al(-3.4).p.setY(2.1 - u*.5).add(V3(0,0,3.6)), fov:46, follow:8, hand:1.6}],
-    [4.7, {on:X => X.Y.g.position.clone().lerp(X.pc,.45), at:(X,t,u) => V3(204.6, .8, 9.4), fov:70, fov2:60, follow:9, hand:2, dof:.2}],
-    [6.8, {on:X => X.pc.clone().lerp(X.hd,.3).add(V3(0,-.1,0)), at:(X,t,u) => V3(205.6 - u*.4, 1, 6.6 - u*.3), fov:54, fov2:48, follow:8, hand:2.2, dof:.6}],
-    [8.75, {on:X => X.hd.clone().lerp(X.pc,.45), at:(X,t,u) => V3(206.6 - u*.4, 1.25, .1 + u*.2), fov:48, fov2:42, follow:6}],
-    [12.6, {on:X => X.hd.clone().lerp(X.pc,.5).add(V3(0,.15,0)), at:(X,t,u) => V3(208.6 + u*.8, .8 + u*.4, -.9 - u*.9), fov:46, fov2:52, follow:5}]],
-  caps:[[.5,'With no breath under it, it cannot fly.'],[3.4,'It slithers.'],[5,''],[10,'Hurt, it mends on Coral Dust.'],[14.2,'']],
-  cues:[...[.4,1.3,2.2,3.1,4,4.9,5.8].map((a, i) => [a, X => X.snd('elder_wyrm/step',.7,.95 + (i%3)*.05)]),[2.1,X => X.snd('elder_wyrm/refuse',.6)],[4.6,X => X.snd('cluster_dragon/growl',.7,1.1)],[5.7,X => X.snd('cluster_dragon/flap',.9,1.1)],[6.3,X => { X.snd('cluster_dragon/shoot',.9,1.1); X.shake(.5); }],[6.75,X => { X.snd('cluster_dragon/flap',1,1.05); X.shake(.8); }],
-    [7.05,X => { X.snd('elder_wyrm/hurt'); X.shake(1.8); X.flash(V3(201,1.6,1.2), '#9ff4ff', 2, .5); X.emit('dragon_breath', V3(201,1,1.4), {n:34, r:.4, sp:5, v:[0,1.2,0], size:.7, life:.9, col:'#5fd6e6', op:.55, grow:.8}); X.bits('end_stone', V3(200.6,.2,.6), 14, {sp:5, up:4}); }],[8.6,X => X.snd('elder_wyrm/ambient',.6,.85)],[11.1,X => { X.snd('elder_wyrm/eat'); X.emit('end_rod', X.hd.clone().add(V3(0,.2,0)), {n:9, r:.3, sp:.7, v:[0,.2,0], size:.13, life:.7, col:'#ff9ad0'}); }],[13,X => X.snd('elder_wyrm/ambient',.8,1.08)]]},
+    [0, {on:X => X.hd.clone().lerp(X.pc,.45), at:(X,t,u) => V3(197.6 + u*.3, .7, 6 - u*.4), fov:54, fov2:48, follow:7, hand:1.6, dof:.6}],
+    [2.6, {on:X => X.d.clone().lerp(X.at(3),.5), at:(X,t,u) => V3(201.6 + u*.6, 4.3 - u*.8, -3.4 + u*.4), fov:56, fov2:52, follow:7, hand:1.4, dof:.4}],
+    [4.5, {on:X => X.Y.g.position.clone().lerp(X.pc,.56), at:(X,t,u) => V3(207.4, 1.1, 9), fov:74, fov2:66, follow:9, hand:2, dof:.2}],
+    [6.8, {on:X => X.pc.clone().lerp(X.hd,.35).add(V3(0,-.1,0)), at:(X,t,u) => V3(208.4 - u*.4, 1.3, 6.6 - u*.3), fov:54, fov2:48, follow:8, hand:2.2, dof:.6}],
+    [8.1, {on:X => X.pc.clone().lerp(X.hd,.5), at:(X,t,u) => V3(203.5 + u*.5, 1.9, 7 - u*.2), fov:52, fov2:46, follow:6}],
+    [10.6, {on:X => X.d.clone().lerp(X.at(2.6),.4).add(V3(0,.3,0)), at:(X,t,u) => V3(203.2 + u*.6, 2.4 + u*.6, -2.6), fov:54, fov2:58, follow:5}]],
+  caps:[[.5,'With no breath under it, it cannot fly.'],[3,'It slithers.'],[4.7,''],[8.2,'Hurt, it mends on Coral Dust.'],[12.4,'']],
+  cues:[...[.4,1.3,2.2,3.1,4,4.9,5.8,11,11.9,12.8].map((a, i) => [a, X => X.snd('elder_wyrm/step',.7,.95 + (i%3)*.05)]),[4.4,X => X.snd('wild_dragon/growl',.7)],[5.5,X => X.snd('wild_dragon/flap',.9)],[6.3,X => { X.snd('wild_dragon/shoot',.9); X.shake(.5); }],[6.75,X => { X.snd('wild_dragon/flap',1,1.05); X.shake(.8); }],
+    [7.05,X => { X.snd('elder_wyrm/hurt'); X.shake(1.8); X.flash(V3(202.9,1.6,4.9), '#9ff4ff', 2, .5); X.emit('dragon_breath', V3(202.9,1,4.9), {n:34, r:.4, sp:5, v:[0,1.2,0], size:.7, life:.9, col:'#5fd6e6', op:.55, grow:.8}); X.bits('end_stone', V3(202.6,.2,5.2), 14, {sp:5, up:4}); }],[8.75,X => { X.snd('elder_wyrm/eat'); X.emit('end_rod', X.jw, {n:9, r:.3, sp:.7, v:[0,.2,0], size:.13, life:.7, col:'#ff9ad0'}); }],[10.4,X => X.snd('elder_wyrm/ambient',.8,1.08)]]},
 ];
 // ---------- end of the Elder Wyrm's chapters ----------
-trailer('elder-wyrm', {...AIR, title:'Elder Wyrm', dur:33, more:ELDER_MORE, biome:'wyrm_cradle', haze:'#5aa3ac', hazeK:.75, top:'#0d3038', fog:[30,130], still:24.2, key:.21, keyAt:[14,34,16], fill:.52, rim:1, rimCol:'#a4ecff', moteN:80, slow:[[12.55,12.8,.4]],
+trailer('elder-wyrm', {...AIR, title:'Elder Wyrm', dur:34.8, more:ELDER_MORE, biome:'wyrm_cradle', haze:'#5aa3ac', hazeK:.75, top:'#0d3038', fog:[30,130], still:27.4, key:.21, keyAt:[14,34,16], fill:.52, rim:1, rimCol:'#a4ecff', moteN:80, slow:[[2.5,2.8,.5]],
   set(X){
     // a brood rock of the Cradle: a moss-lined bowl, ribs standing round it, eggs in one corner
     X.land(13, (x,z,d,n) => { const v = SET.vein(x, z, 21, 4); return {h: d > 11.4 ? -1 : d > 8.6 && SET.vein(x, z, 6, 4) > .55 ? 1 : 0, b: Math.hypot(x+6, z-3) < 2.6 + n || v > .86 && d < 9 ? 'breath_moss' : v < .1 ? 'worn_end_stone' : 'end_stone'}; }, {deep:12});
@@ -1349,54 +1373,49 @@ trailer('elder-wyrm', {...AIR, title:'Elder Wyrm', dur:33, more:ELDER_MORE, biom
     for (let a=0;a<=90;a++) for (let w=0;w<3;w++) for (let z=-1;z<=1;z++){ const g = a/90*Math.PI, r = 8 + w + (hn(a>>2, z, 8) > .6 ? .5 : 0); X.put(28 + Math.cos(g)*r, 13 + Math.sin(g)*r*1.15, -50 + z + Math.round(Math.sin(g*3)*.6), w === 0 && hn(a>>1,z,3) > .75 ? 'worn_end_stone' : 'end_stone'); }
     [[25,-47],[31,-47],[30,-53],[24,-52]].forEach(([x,z], i) => X.put(x, 13, z, ['domain_coral','breathbloom','domain_coral','chorus_litter'][i]));
     SET.far(X, [[-34,4,-30,9],[46,14,-24,9],[-12,30,-96,12],[52,2,-74,11],[-46,-12,14,8],[8,-22,-34,9],[-26,18,-74,8],[43,-17,-34,8],[20,-18,-22,6],[31,4,-86,9]]);
-    X.W = X.mob('elder-wyrm', {s:1.3}); X.P = X.player(); X.st = X.P.hold('coral-dust', .032); X.rod = new TH.Group(); const a = window.WK.itemModel('chorus-stick', .045), b = window.WK.itemModel('breathbloom', .022); b.position.set(.3,.34,0); X.rod.add(a, b); X.rod.position.set(0,-.62,.22); X.rod.rotation.set(Math.PI/2, Math.PI/2, 0); X.P.parts.right_arm.add(X.rod);
-    const spin = (t0, t1, a0, a1, y0, y1, r0, r1) => { const k = []; for (let i=0;i<=20;i++){ const u = i/20, e = 1 - (1-u)*(1-u)*.55 - (1-u)*.45, a = lerp(a0, a1, e); k.push([lerp(t0, t1, u), Math.cos(a)*lerp(r0,r1,u), lerp(y0, y1, ss(u)), Math.sin(a)*lerp(r0,r1,u)]); } return k; }, G = .7;
-    X.R = [
-      [0, [[-.6,-9,-24,-24],[.9,-4,-9,-19],[2,-.6,-.5,-14.8],[2.9,.8,5.4,-13.6],[3.9,3.4,10,-13],[5,7,11.5,-9]]],
-      [4.4, [...spin(3.2, 7.4, -1.5708 - 9.2, -1.5708, 8.4, G, 7.5, 4), [30,.02,G,-4]]],
-      [11.6, [[11,-3,G,-4],[11.7,0,G,-4],[12.3,1.4,1.5,-3.6],[13,5.4,3.6,-2.6],[13.7,11.4,4.4,-3.4],[14.4,18.4,1,-7],[15.2,26,-6,-13],[16,32,-8.4,-21],[16.8,34.8,-.5,-28],[17.6,34,10.4,-33.6],[18.4,31,16.8,-41],[19,28.4,17,-49],[19.7,25,18,-57.5],[20.6,18,21.4,-64],[21.6,8,24.6,-61],[22.6,2,28.4,-52],[23.4,5.6,31,-43],[24.2,13,29,-39],[25.4,20,22,-46],[26.4,22,16,-56]]],
-      [25.3, [...spin(23.2, 27.4, -1.5708 - 8.4, -1.5708, 12, G, 11, 4), [40,.02,G,-4]]]];
+    X.W = X.mob('elder-wyrm'); X.W.way = SM.ELDER; X.P = X.player(); X.st = X.P.hold('coral-dust', .032); X.rod = new TH.Group(); const a = window.WK.itemModel('chorus-stick', .045), b = window.WK.itemModel('breathbloom', .022); b.position.set(.3,.34,0); X.rod.add(a, b); X.rod.position.set(0,-.62,.22); X.rod.rotation.set(Math.PI/2, Math.PI/2, 0); X.P.parts.right_arm.add(X.rod);
+    X.HG = [-3,1.7,-1.6];
+    X.K = {
+      // up over the rim, round him, down to look at him; then off with him
+      ar:[[-1.6,-9,-7,-31],[-.6,-6.6,-4,-26],[.4,-3.8,-.6,-21.6],[1.3,-1.4,2.4,-17.6],[2.2,.8,3.9,-13.2],[3.1,2.6,3.9,-8.6],[4,4.4,3.3,-4.2],[4.8,4.8,2.9,-.2],[5.6,2.6,2.6,2.9],[6.4,-1,2.3,3.4],[7.2,-3.4,2,1.4],[7.9,-3.6,1.8,-.5],[8.5,...X.HG],[11.4,...X.HG],[11.9,-2.8,2,-2.1],[12.6,-1.8,3.5,-4.6],[13.3,-.4,5.4,-7.8],[14.2,1.4,7.8,-11.8]],
+      br:[[11.2,-20,22,-18.4],[13.4,-13.6,23,-20.4],[15.4,-7.6,23.7,-20.2],[17.4,-1.6,24.5,-18.6],[19.4,4.2,25.4,-18.4],[21.4,10,26.4,-20]],
+      fl:[[17.6,36,15.6,-16.4],[18.8,33.6,15.4,-21.2],[19.9,31.6,15.2,-25.4],[21,30,15.1,-29.6],[21.8,29.2,15.8,-32.8],[22.6,28.5,17.4,-35.8],[23.2,28.2,18.5,-38.4],[23.9,28,18.4,-42.6],[24.6,28,17.9,-47.4],[25.2,27.9,17.9,-51.6],[25.9,26.8,18.4,-56.2],[26.45,24.4,19,-58.6],[27,21.1,19.6,-58.3],[27.5,19.4,20,-55.6],[28,18.6,20.2,-52.6],[28.5,16.2,20.4,-50.6],[29.1,12.6,20.6,-51.6],[30.4,6,21,-56]],
+      hm:[[26.8,12,7,-22],[27.8,8.4,5.2,-17],[28.6,5,3.7,-12.6],[29.3,1.6,2.4,-8.2],[29.9,-.4,1.65,-5.2],[30.35,-1.2,1.32,-3.9],[30.75,-1.5,1.24,-3.2],[31.1,-1.65,1.08,-2.8],[31.45,-1.78,.84,-2.5],[31.8,-1.88,.6,-2.25],[32,-1.9,EF,-2.2],[40,-1.9,EF,-2.2]]};
   },
   upd(t, X){
-    const q0 = t; t = t < 13.4 ? t : t < 18.2 ? 13.4 + (t-13.4)*.5833 : t - 2; // q0 the clock, t where on its way: slow while it is won
-    const D = X.W, P = X.P, A = P.parts, down = t > 7 && t < 11.7 || t > 27.2;
-    D.seq2([[0,'rise'],[3.4,'glide'],[5.4,'descend'],[6.9,'land'],[8.95,'shake'],[9.9,'refuse'],[11.1,'look_around'],[11.75,'rise',1.3],[13.1,'ridden'],[13.75,'eat',1.6],[14.75,'eat',1.6],[15.75,'eat',1.6],[16.7,'tame',1.8],[18,'ridden'],[19,'rise'],[20.8,'glide'],[22.4,'ridden'],[27.3,'descend'],[29,'land'],[30.5,'coil']], q0, .3); D.hurt(0); X.sw && (X.sw.visible = false);
-    const rest = seg(t,28.2,29.4); swim(D, railAt(X.R, t), t, {amp: down ? .02 : t > 11.6 && t < 13 ? .1 : .3, w:down ? 1.5 : t > 14 && t < 25 ? 5.6 : 4.2, k:1 - rest, nk: down ? .55*(1-rest) : t > 14 && t < 25 ? .7 : .85});
-    const ride = t > 8.5 && t < 27.9; if (D.p0) X.c0 = D.p0.clone();
-    if (!ride){ P.g.rotation.order = 'XYZ'; P.g.rotation.x = P.g.rotation.z = 0; for (const n in A) A[n].rotation.set(0,0,0); A.head.visible = A.hat.visible = true;
-      if (t < 4.4) P.path([[0,.2,0,-6.4],[1.4,-.1,0,-8.6],[2.2,-.1,0,-8.6],[2.7,.3,0,-8]], t); else if (t < 8.6) P.path([[4.4,-2.2,0,1.4],[7.5,-2.2,0,1.4],[8.55,-.3,0,-2.7]], t); else P.path([[27.9,.6,0,-3.2],[28.9,1.5,0,-1.2],[31,1.5,0,-1.2]], t);
-      const see = D.ready ? D.wpos('head') : D.g.position; if (t < 7.5 || t > 28.9) P.face(see); else if (t < 1.4) P.g.rotation.y = Math.PI; P.look(see); A.right_arm.rotation.x -= .2;
-      const cr = seg(t,29.1,29.35)*(1 - seg(t,30.2,30.5)); A.body.rotation.x = .6*cr; A.right_leg.position.z = A.left_leg.position.z = -.32*cr; P.g.position.y = X.floor(P.g.position.x, P.g.position.z) - .14*cr; if (P.g.position.y < -1) P.g.position.y = 0; if (t > 29.1) A.right_arm.rotation.x = -1.3*cr; }
-    else { const q = D.g.quaternion, up = V3(0,1,0).applyQuaternion(q), fw = V3(0,0,1).applyQuaternion(q), sd = D.ready ? D.wpos('saddle') : D.g.position, g = D.v0 ? 0 : 0; P.g.quaternion.copy(q); const bob = Math.sin(t*4.2)*.03; P.g.position.copy(sd).addScaledVector(up, -.56 + bob).addScaledVector(fw, .1);
-      const fast = seg(t,13,14.6)*(1 - seg(t,19.6,21)), feed = seg(t,9.55,9.8)*(1 - seg(t,10.55,10.8)) + [13.55,14.55,15.55].reduce((s, a) => s + seg(q0,a,a+.25)*(1 - seg(q0,a+.55,a+.85)), 0), sway = t < 9.9 ? Math.sin(t*17)*.12*(1 - seg(t,9.3,9.9)) : 0; A.body.rotation.set(.12 + fast*.34 + feed*.5, 0, sway); const h = A.body.rotation.x; A.right_leg.position.z = A.left_leg.position.z = 0;
-      A.right_leg.rotation.set(-1.3,0,-.42); A.left_leg.rotation.set(-1.3,0,.42); for (const n of ['right_arm','left_arm']){ A[n].rotation.set(-1 - fast*.35 + Math.sin(t*4.2 + (n > 'm' ? 1 : 0))*.05, 0, sway*2); } if (feed > 0) A.right_arm.rotation.x = -1.35 - feed*.5;
-      A.head.rotation.set(-.1 + fast*.1 + feed*.4, sway + (t > 20.4 && t < 25 ? Math.sin(t*1.7)*.7 : 0), 0, 'YXZ'); if (t > 11 && t < 11.7) A.head.rotation.x = .35; A.hat.rotation.copy(A.head.rotation); const pov = t >= 16.2 && t < 19.9; A.head.visible = A.hat.visible = !pov; X.eye = P.g.position.clone().addScaledVector(up, 1.78).addScaledVector(fw, .1 + fast*.2); }
-    X.st.visible = t > 6 && t < 10.7 || q0 > 13.4 && q0 < 16.3; X.rod.visible = t > 19.9 && t < 27.9;
-    X.d = D.g.position.clone(); X.hd = D.ready ? D.wpos('head') : X.d; X.pc = P.g.position.clone().add(V3(0,1.1,0)); X.al = x => D.along ? D.along(x) : {p:X.d.clone(), f:V3(0,0,1), u:V3(0,1,0)};
-    // the breath layer: slow banks of it that they rise through
-    if (q0 > 12.9 && q0 < 18.6) X.pour('bank', 44, n => { const c = X.al(-2 - Math.random()*9).p; for (let i=0;i<n;i++) X.emit('dragon_breath', c.clone().add(V3((Math.random()-.5)*11, -2.6 + Math.random()*2, (Math.random()-.5)*9)), {n:1, r:0, v:[0,.12,0], sp:.3, life:2.6, size:.9, col:'#4ab8c4', op:.3, grow:.5}); });
-    // the rider's-eye view leans with it
-    const e = X.al(0), hz = V3(0,1,0).cross(e.f).normalize(); X.lean = -Math.asin(cl(e.u.dot(hz), -1, 1))*57.3*.55;
-    if (t > 13.4 && t < 25) X.pour('w', 16, n => X.emit('cloud', X.al(-14).p.add(V3((Math.random()-.5)*9,(Math.random()-.5)*7,(Math.random()-.5)*9)), {n:1, r:0, v:[0,0,0], sp:.2, life:1.8, size:.32, col:'#d5f4f6', op:.4}));
+    const D = X.W, P = X.P, A = P.parts, K = X.K, k = t < 13.3 ? 0 : t < 19.7 ? 1 : t < 28.2 ? 2 : 3, ride = t > 8.5 && t < 30.3; SP.start(P, t, X); if (X.ek !== k){ X.ek = k; P.ty = P.gy = undefined; } D.g.visible = P.g.visible = true; D.hurt(0);
+    if (k === 0) EP(D, t, {id:'ar', K:K.ar, st:[[-1.6,'SWIM']], face:[[-1.6,null],[7.5,null],[8.4,2.72],[11.4,2.72],[12.1,null]], carried:q => q > 8.5, spins:[1.1], calls:[[6.5,'hum'],[9.85,'refuse']]});
+    else if (k === 1) EP(D, t, {id:'br', K:K.br, st:[[11.2,'SWIM']], carried:() => true, calls:[[13.5,'eat',1,16],[16.35,'eat'],[16.35,'tame']]});
+    else if (k === 2) EP(D, t, {id:'fl', K:K.fl, st:[[17.6,'SWIM']], carried:() => true, calls:[[26.9,'look_back']]});
+    else EP(D, t, {id:'hm', K:K.hm, st:[[26.8,'SWIM'],[31.95,'SLITHER'],[32.1,'CURL']], face:[[26.8,null],[30.2,null],[30.8,-.35],[40,-.35]], carried:q => q < 30.3});
+    const pov = t >= 19.7 && t < 22.75; if (t < 8.5){ DR.go(P, X, [[0,.2,0,-6.4],[1.4,-.1,0,-8.6],[2.4,-.1,0,-8.6],[3.2,.2,0,-7.6],[4.8,.2,0,-7.4],[7.4,-1.4,0,-5.5],[9,-1.4,0,-5.5]], t, {face:D.p0}); P.look(t < 1 ? V3(-4,1,-22) : SM.hd(D)); }
+    else if (ride){ const feed = seg(t,9.5,9.8)*(1-seg(t,10.6,10.9)) + seg(t,13.35,13.6)*(1-seg(t,14.3,14.6)) + seg(t,16.2,16.45)*(1-seg(t,17,17.3)), use = seg(t,22.85,23)*(1-seg(t,23.05,23.4)); ELDER_RIDE(X, D, P, t, {fast:t < 19 ? .2 : seg(t,22.9,23.4)*(1-seg(t,28,29.4)), feed, use, head:[.3*feed + (t > 17.2 && t < 19.7 ? .25 : 0) - (t > 21 && t < 22.7 ? .3 : 0), feed*.3 + (t > 25.6 && t < 28.2 ? .5*Math.sin((t-25.6)*1.9) : 0)], sway:t < 9.6 ? Math.sin(t*15)*.12*(1-seg(t,8.9,9.6)) : 0}); A.head.visible = A.hat.visible = !pov; if (t > 17.4 && t < 19.4){ const p = seg(t,17.4,17.8)*(1-seg(t,19,19.4)); A.left_arm.rotation.x -= p*(.35 + .12*Math.sin(t*9)); } }
+    else { DR.go(P, X, [[30.3,-2.5,0,3.2],[40,-2.5,0,3.2]], t, {face:D.p0}); P.look(SM.hd(D)); DR.sneak(P, seg(t,30.5,30.7)*(1-seg(t,31.3,31.55))); if (t > 30.6 && t < 31.05) A.right_arm.rotation.x -= .8*Math.sin((t-30.6)/.45*Math.PI); }
+    if (t < 8.5){ SM.look(D, P.g.position.clone().add(V3(0,1.5,0)), seg(t,6.9,7.7)*.95); } else if (t > 30.3 && t < 31.6) SM.look(D, P.g.position.clone().add(V3(0,1.4,0)), seg(t,30.3,30.7)*(1-seg(t,31.1,31.6))*.7);
+    X.st.visible = t > 9.4 && t < 10.9 || t > 13.3 && t < 14.4 || t > 16.1 && t < 17.1; X.rod.visible = t > 19.7 && t < 30.3; ELDER_AT(X, D, P); if (!ride) X.pc = P.on.clone().add(V3(0,1.2,0)); const f = fwd(D); X.eye = P.g.position.clone().add(V3(0,1.62,0)).addScaledVector(f, .16); X.fw = f; X.sd = V3(f.z,0,-f.x);
+    // the breath layer: slow banks of it that they swim through
+    if (k === 1 || t > 12.7 && t < 13.3) ELDER_BANK(X, X.at(Math.random()*7), 1);
+    if (k === 2) X.pour('w', 16, n => X.emit('cloud', X.d.clone().addScaledVector(f, 11).add(V3((Math.random()-.5)*9,(Math.random()-.5)*7,(Math.random()-.5)*9)), {n:1, r:0, v:[0,0,0], sp:.2, life:1.8, size:.32, col:'#d5f4f6', op:.4}));
   },
   shots:[
-    [0, {on:X => V3(X.d.x*.6, Math.max(X.d.y*.8, 2.1), X.d.z), a:[0,0,4], at:(X,t,u) => V3(1.7 - u*.4, 2.1 - u*.7, -5 - u*.6), fov:52, fov2:62, follow:5, dof:.5}],
-    [4.4, {on:X => X.pc.clone().lerp(X.d, .6), a:[0,0,4], at:(X,t,u) => V3(-2 + u*2.8, 1.3, 8.2 - u*1.2), fov:58, fov2:48, follow:9, dof:.5}],
-    [7.3, {on:X => X.hd, a:[34,8,3.8], b:[14,2,2.9], fov:42}],
-    [8.5, {on:X => X.hd.clone().lerp(X.pc, .55), a:[30,10,5], b:[14,6,4.2], fov:46, dof:.6}],
-    [11.55, {on:X => X.hd.clone().lerp(X.pc,.3), a:[0,0,4], at:(X,t,u) => V3(6.4, .7, -1.5), fov:50, fov2:64, follow:12, hand:2.5}],
-    [13.35, {on:X => X.hd.clone().lerp(X.pc, .45), a:[0,0,4], at:(X,t,u) => { const e = X.al(-3.1 + u*.5); return e.p.addScaledVector(e.f.clone().cross(V3(0,1,0)).normalize(), -3.3 + u*.5).add(V3(0,.9,0)); }, fov:52, fov2:46, follow:16, hand:1.6, dof:.6}],
-    [16.6, {on:X => X.hd.clone().lerp(X.pc, .4), a:[0,0,4], at:X => { const e = X.al(-6.6); return e.p.add(V3(0,1.5,0)).addScaledVector(e.f.clone().cross(V3(0,1,0)).normalize(), .9); }, fov:44, follow:16, hand:1.6, dof:.6}],
-    [18.2, {on:X => X.al(-9).p.lerp(X.hd, .5), a:[0,0,4], at:X => X.eye || X.pc, fov:72, fov2:78, follow:20, hand:1.5, dof:0}],
-    [21.9, {on:X => X.pc.clone().lerp(X.hd, .5), a:[0,0,4], at:(X,t,u) => { const e = X.al(-6.4 + u*2); return e.p.addScaledVector(e.f.clone().cross(e.u), 2.6 - u*5).add(V3(0,-1.6 + u*2.4,0)); }, fov:52, follow:16, hand:2}],
-    [24.5, {on:X => X.d.clone().add(V3(0,-1.8,0)), a:[0,0,4], at:(X,t,u) => V3(12, 21 + u*1.5, -51), fov:58, follow:8}],
-    [27.3, {on:X => X.d.clone().lerp(V3(0,1.6,-2), .3), a:[0,0,4], at:(X,t,u) => V3(6.4 - u, .8 + u*.4, 6.4), fov:60, fov2:44, follow:10, dof:.6}],
-    [30.1, {on:X => X.d.clone().add(V3(1.1,.5,.9)), a:[-30,14,7], b:[-14,10,5.8], fov:46}]],
-  caps:[[4.4,'The only Wyrm that carries a rider.'],[7.4,''],[8.9,'Even a wild one lets you climb on.'],[10.3,'But it only eats in the breath,'],[12.2,'so let it carry you up there.'],[13.9,'A few handfuls of Coral Dust win it.'],[17.9,'Now forward flies where you look,'],[19.1,'and jump climbs.'],[20.8,'A Breathbloom on a Stick spurs it on.'],[23,''],[30.6,'Crouch, and it rests where you leave it.']],
-  cues:[[.7,X => X.snd('elder_wyrm/ambient',.7,.9)],[2.4,X => { X.shake(.5); }],[5,X => X.snd('elder_wyrm/ambient',.8)],[7.2,X => { X.shake(.7); X.W.jolt(.5); X.emit('poof', V3(-.6,.15,-4), {n:26, flat:true, v:[0,.3,0], sp:3.4, r:1.4, size:.55, life:.8, col:'#d8e8dc', add:false, op:.5}); }],
-    [9,X => X.snd('elder_wyrm/ambient',.8,1.12)],[9.95,X => { X.snd('elder_wyrm/refuse'); X.emit('smoke', X.hd.clone().add(V3(0,.4,0)), {n:8, r:.5, sp:.5, v:[0,.5,0], size:.26, life:.9, col:'#6a6478', add:false, op:.7}); }],
-    ...[13.85,14.85,15.85].map(a => [a, X => { X.snd('elder_wyrm/eat'); X.emit('end_rod', X.hd.clone().add(V3(0,.2,0)), {n:9, r:.3, sp:.7, v:[0,.2,0], size:.13, life:.7, col:'#ff9ad0'}); }]),[16.8,X => { X.snd('elder_wyrm/tame'); X.emit('heart', X.hd.clone().add(V3(0,.6,0)), {n:9, r:.8, v:[0,.8,0], sp:.4, life:1.1, size:.24, add:false}); }],[11.8,X => { X.snd('elder_wyrm/ambient',.9,1.05); X.shake(.8); X.emit('poof', V3(.4,.2,-4), {n:34, flat:true, v:[0,.4,0], sp:5.4, r:1.2, size:.7, life:.9, col:'#d8f0e8', add:false, op:.5}); }],
-    [12.7,X => X.shake(1)],[19,X => X.snd('elder_wyrm/ambient',.7)],[20.9,X => { X.snd('elder_wyrm/boost',.7,1.15); X.shake(.7); }],[24.8,X => X.snd('elder_wyrm/ambient',.6,.92)],[29.4,X => { X.shake(.6); X.emit('poof', V3(-.6,.15,-4), {n:22, flat:true, v:[0,.3,0], sp:3, r:1.3, size:.5, life:.8, col:'#d8e8dc', add:false, op:.5}); }],[31.6,X => X.snd('elder_wyrm/ambient',.5,.85)]]});
+    [0, {on:X => V3(X.d.x*.6, Math.max(X.d.y*.8, 2.1), X.d.z), at:(X,t,u) => V3(1.7 - u*.4, 2.1 - u*.7, -5 - u*.6), fov:52, fov2:62, follow:5, dof:.5}],
+    [3.9, {on:X => X.pc.clone().lerp(X.d, .55), at:(X,t,u) => V3(3.4 - u*1.2, 2.2 - u*.2, -11.2 + u*.5), fov:54, fov2:44, follow:8, dof:.3}],
+    [6.6, {on:X => X.hd.clone().lerp(X.pc,.62), at:(X,t,u) => V3(2 - u*.5, 1.6, -5.4 + u*.2), fov:50, fov2:44, follow:7, dof:.6}],
+    [8.5, {on:X => X.hd.clone().lerp(X.pc, .55), at:(X,t,u) => V3(.6 - u*.3, 2.5 - u*.1, -4.9 - u*.4), fov:54, fov2:48, follow:7, dof:.6}],
+    [11.35, {on:X => X.hd.clone().lerp(X.pc,.3), at:(X,t,u) => V3(3.4, .8, -4.2), fov:54, fov2:64, follow:10, hand:2.2}],
+    [13.3, {on:X => X.hd.clone().lerp(X.pc, .5), at:(X,t,u) => X.d.clone().addScaledVector(X.fw, 2.6 - u*.4).addScaledVector(X.sd, -2.6).add(V3(0,1.1 - u*.2,0)), fov:54, fov2:46, follow:16, hand:1.4, dof:.6}],
+    [16.1, {on:X => X.at(1.4).lerp(X.hd, .3), at:(X,t,u) => X.d.clone().addScaledVector(X.fw, 1.3 - u*3.4).addScaledVector(X.sd, -3.5 - u*.3).add(V3(0,1.3 + u*1.3,0)), fov:54, fov2:62, follow:14, hand:1.4, dof:.5}],
+    [19.7, {on:X => X.eye.clone().addScaledVector(X.fw, 8).add(V3(0,-1 + 1.2*seg(X.t,20.9,21.7),0)), at:X => X.eye, fov:74, fov2:80, follow:20, hand:1.5, dof:0}],
+    [22.75, {on:X => X.pc.clone().lerp(X.hd, .45), at:(X,t,u) => X.d.clone().addScaledVector(X.fw, 1.9 - u*4).addScaledVector(X.sd, 3 - u*.6).add(V3(0,.7 + u*.8,0)), fov:54, fov2:66, follow:16, hand:2}],
+    [24.3, {on:X => X.hd.clone().lerp(X.d,.5), at:(X,t,u) => V3(25.6 - u*.4, 16.6, -57.6), fov:58, fov2:66, follow:9, hand:2, dof:.3}],
+    [25.9, {on:X => X.d.clone().lerp(X.at(3.4),.5), at:(X,t,u) => V3(15.6 + u*.8, 25.4 - u*.6, -59.6), fov:54, fov2:58, follow:7, dof:.2}],
+    [28.2, {on:X => X.d.clone().lerp(X.pc,.4), at:(X,t,u) => V3(3.4 - u*.6, .9 + u*.4, -3.4 + u*1.2), fov:60, fov2:50, follow:9, dof:.5}],
+    [30.3, {on:X => X.at(1).lerp(X.pc,.42 - .34*seg(X.t,31.3,32.8)).add(V3(0,-.1,0)), at:(X,t,u) => V3(1.7 - ss(u)*1.2, 1.7 + u*.8, 6.4 - ss(u)*2.4), fov:58, fov2:46, follow:6}]],
+  caps:[[4,'The only Wyrm that carries a rider.'],[6.8,''],[8.6,'Even a wild one lets you climb on.'],[10.3,'But it only eats in the breath,'],[11.8,'so let it carry you to some.'],[13.6,'A few handfuls of Coral Dust win it.'],[17.6,''],[19.8,'Now forward flies where you look,'],[21.2,'and jump climbs.'],[22.8,'A Breathbloom on a Stick spurs it on.'],[25.4,''],[30.5,'Crouch, and it rests where you leave it.']],
+  cues:[[.7,X => X.snd('elder_wyrm/ambient',.7,.9)],[2.5,X => { X.shake(.5); }],[6.5,X => X.snd('elder_wyrm/ambient',.9)],
+    [8.75,X => X.snd('elder_wyrm/shift',.7)],[9.9,X => { X.snd('elder_wyrm/refuse'); X.emit('smoke', X.d.clone().add(V3(0,.6,0)), {n:8, r:.6, sp:.5, v:[0,.5,0], size:.26, life:.9, col:'#6a6478', add:false, op:.7}); }],
+    ...[13.95,16.8].map(a => [a, X => { X.snd('elder_wyrm/eat'); X.emit('end_rod', X.jw, {n:9, r:.3, sp:.7, v:[0,.2,0], size:.13, life:.7, col:'#ff9ad0'}); }]),[16.9,X => { X.snd('elder_wyrm/tame'); for (let i=0;i<4;i++) X.emit('heart', X.at(i*.5).add(V3(0,.9,0)), {n:2, r:.5, v:[0,.8,0], sp:.4, life:1.2, size:.24, add:false}); }],[11.7,X => { X.snd('elder_wyrm/ambient',.9,1.05); X.shake(.5); X.emit('poof', V3(-2.8,.2,-1.6), {n:22, flat:true, v:[0,.3,0], sp:3.4, r:1, size:.55, life:.9, col:'#d8f0e8', add:false, op:.4}); }],
+    [12.8,X => X.shake(.6)],[19.8,X => X.snd('elder_wyrm/ambient',.6)],[22.95,X => { X.snd('elder_wyrm/boost',.8); X.shake(.6); }],[25.5,X => X.shake(.7)],[28.2,X => X.snd('elder_wyrm/ambient',.6,.92)],[31.95,X => { X.snd('elder_wyrm/shift',.9); X.shake(.3); X.emit('poof', V3(-1.7,.15,-2.4), {n:16, flat:true, v:[0,.2,0], sp:2, r:1, size:.4, life:.8, col:'#d8e8dc', add:false, op:.45}); }],[32.6,X => X.snd('elder_wyrm/murmur',.7,.9)]]});
 
 // ---------- the Wyrm Shadow's further chapters ----------
 const SHADOW_MORE = [

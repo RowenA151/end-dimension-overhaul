@@ -1,12 +1,15 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.SkyConfig;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.skylayer.SkyMoult;
 import io.github.rowena151.endoverhaul.terrain.DeepLayer;
 import io.github.rowena151.endoverhaul.worldgen.DeepLayerDensity;
 import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
 import io.github.rowena151.endoverhaul.under.UnderBiomes;
+import io.github.rowena151.endoverhaul.worldgen.DragonfallSource;
 import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,8 +26,8 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 /**
  * The world-gen benchmark (perf pass, 2026-12-21): run with {@code ./gradlew runSmokeTest -PsmokeOnly=benchmark}.
- * Generates a fixed set of fresh chunks in up to eleven areas (a domain, the Wastes, an Inverted Shelf patch, the deep layer,
- * a Ribbon region, lifted islands; and since Dec 22 four kinds of hollow and a free-standing arena) one status at a time on the server thread, logging ms a chunk per status, then
+ * Generates a fixed set of fresh chunks in up to thirteen areas (a domain, the Wastes, an Inverted Shelf patch, the deep layer,
+ * a Ribbon region, lifted islands; and since Dec 22 four kinds of hollow, the Moult, the Bone Shoals and a free-standing arena) one status at a time on the server thread, logging ms a chunk per status, then
  * generates another fixed block of chunks per area all at once (the worker pool in parallel, as C2ME would) for
  * throughput. It logs a hash of every block and biome of the inner chunks after CARVERS (the noise, surface and
  * carvers: fully deterministic) and after FULL (features too), so an optimisation can prove it leaves the world
@@ -80,6 +83,19 @@ final class WorldgenBenchmark {
             names.add(kind.substring(kind.indexOf(':') + 1));
             spots.add(new int[] {two.get(0)[0] - N * 8, two.get(0)[1] - N * 8});
             second.add(new int[] {two.get(1)[0] - P * 8, two.get(1)[1] - P * 8});
+        }
+        // the two biomes of the second Dec 22 round: the site nearest the spawn Eyrie, and the next one for the parallel block
+        var moults = SkyMoult.around(l, SkyConfig.layout(), c0.centerX() * e, c0.centerZ() * e, 12);
+        if (moults.size() > 1) {
+            names.add("moult");
+            spots.add(new int[] {moults.get(0).x() - N * 8, moults.get(0).z() - N * 8});
+            second.add(new int[] {moults.get(1).x() - P * 8, moults.get(1).z() - P * 8});
+        }
+        List<int[]> falls = falls(l, c0.centerX() * e, c0.centerZ() * e);
+        if (falls.size() > 1) {
+            names.add("bone_shoals");
+            spots.add(new int[] {falls.get(0)[0] - N * 8, falls.get(0)[1] - N * 8});
+            second.add(new int[] {falls.get(1)[0] - P * 8, falls.get(1)[1] - P * 8});
         }
         List<int[]> arenas = arenas(l, c0.centerX() * e, c0.centerZ() * e);
         if (arenas.size() > 1) {
@@ -146,6 +162,20 @@ final class WorldgenBenchmark {
                     var s = sites.site(k, ox + dx, oz + dz);
                     if (s != null) out.add(new int[] {s.x(), s.z()});
                 }
+        return out;
+    }
+
+    /** The middles of the fallen dragons within 16 grid cells, nearest first. */
+    private static List<int[]> falls(ClusterLattice l, double x, double z) {
+        var falls = DragonfallSource.falls(l);
+        int cell = falls.settings().cell(), ox = (int) Math.floor(x / cell), oz = (int) Math.floor(z / cell);
+        List<int[]> out = new ArrayList<>();
+        for (int dx = -16; dx <= 16; dx++)
+            for (int dz = -16; dz <= 16; dz++) {
+                var s = falls.site(ox + dx, oz + dz);
+                if (s != null) out.add(new int[] {(int) s.x(), (int) s.z()});
+            }
+        out.sort(java.util.Comparator.comparingDouble(s -> (s[0] - x) * (s[0] - x) + (s[1] - z) * (s[1] - z)));
         return out;
     }
 
