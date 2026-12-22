@@ -113,6 +113,11 @@ public final class DuskcapGameTests {
         off.setPos(Vec3.atBottomCenterOf(h.absolutePos(rel.west())).subtract(0, -0.2, 0)); // beside the cap, as after flying into it
         off.hurt(h.getLevel().damageSources().flyIntoWall(), 4);
         h.assertTrue(off.getHealth() == full, "flying into a cap hurt");
+        // Along a wall of cap at about ten degrees: turned off it, and on the way it was going.
+        Vec3 graze = io.github.rowena151.endoverhaul.patchbiome.CapGlide.turned(new Vec3(0.17, -0.1, 0.98), new Vec3(0, -0.1, 0.98), DuskcapBlock.bounce(lit), true);
+        h.assertTrue(graze.x < 0 && graze.z > 0.9 && graze.y > 0.3, "a glider grazing a wall of cap left it with " + graze);
+        Vec3 step = io.github.rowena151.endoverhaul.patchbiome.CapGlide.turned(new Vec3(0.9, -0.1, 0), new Vec3(0, -0.1, 0), DuskcapBlock.bounce(lit), false);
+        h.assertTrue(step.x > 0.8, "a glider did not skip over a cap's low step: " + step);
         var stone = glide(h, Blocks.STONE.defaultBlockState(), rel, false);
         h.assertTrue(stone.onGround() && stone.getDeltaMovement().y <= 0, "stone bounced a glider");
         h.succeed();

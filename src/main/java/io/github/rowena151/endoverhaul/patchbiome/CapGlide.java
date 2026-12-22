@@ -46,12 +46,19 @@ public final class CapGlide {
         if (!p.isLocalPlayer() || !p.isFallFlying() || !p.horizontalCollision || p.isSuppressingBounce()) return;
         BlockPos side = touching(p, 0.1, 0);
         if (side == null) return;
-        // A cap's edge is a flight of steps: over a low one you skip on, off a wall of cap you are turned back.
-        boolean wall = touching(p, 0.1, 1.3) != null;
-        double keep = wall ? -DuskcapConfig.glideBounceBack() : 1;
-        Vec3 up = thrown(new Vec3(before.x, Math.min(before.y, 0), before.z), DuskcapBlock.bounce(p.level().getBlockState(side)));
-        p.setDeltaMovement(up.x * keep, up.y, up.z * keep);
+        p.setDeltaMovement(turned(before, p.getDeltaMovement(), DuskcapBlock.bounce(p.level().getBlockState(side)), touching(p, 0.1, 1.3) != null));
         p.setOnGround(false);
+    }
+
+    /**
+     * The speed a glider leaves a cap's side with, from its speed before and after hitting it. A cap's edge is a flight of
+     * steps: over a low one it skips on. Off a {@code wall} of cap it is turned back, but only the way it was stopped: one
+     * who grazes the wall flies on along it. Public for game tests.
+     */
+    public static Vec3 turned(Vec3 before, Vec3 after, double bounce, boolean wall) {
+        Vec3 up = thrown(new Vec3(before.x, Math.min(before.y, 0), before.z), bounce);
+        double back = wall ? -DuskcapConfig.glideBounceBack() : 1;
+        return new Vec3(after.x == 0 ? up.x * back : up.x, up.y, after.z == 0 ? up.z * back : up.z);
     }
 
     /** Flying into a cap never hurts, unless you crouch. */
