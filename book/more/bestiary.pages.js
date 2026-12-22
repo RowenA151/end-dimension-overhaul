@@ -21,7 +21,8 @@ window.BOOK.add('bestiary', [
 {ch:'bestiary', title:'Bestiary', html:`
 <h2>Bestiary</h2>
 <p>Everything that lives in the End. Tap one to see it.</p>
-${WALL.map(([g, L]) => `<h4 class="wh">${g}</h4><div class="wall">${L.map(([n, i]) => tileOf(n, i)).join('')}</div>`).join('')}`},
+${WALL.map(([g, L]) => `<h4 class="wh">${g}</h4><div class="wall">${L.map(([n, i]) => tileOf(n, i)).join('')}</div>`).join('')}
+<p class="small">The players in these trailers wear <a href="https://modrinth.com/resourcepack/tras-fresh-player" target="_blank" rel="noopener">Fresh Moves</a> by IthanMendoza (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>; its player model and skins, repacked for this page).</p>`},
 
 // ---- Of the Origin ----
 beast('the-first', 'The First', 'A Void Well in the Wastes, far from any living domain', ['Tall, quiet, and here before the dragons. Two to five of them keep a well. They leave you alone unless you hurt one, and they answer offerings dropped at the well.', 'Each has a role. It shows in what they carry, and it changes what they will do for you.'], [
@@ -144,7 +145,7 @@ beast('wyrm', 'Wyrm', 'Living domains and the sky biomes', ['Wingless dragon-kin
  ['Health','12 hearts'],
  ['Shedding','Well fed, it sheds Wyrm Scales: one makes a Phantom Membrane, four make leather. One you raised from an egg sheds twice as often, and at once for Breath Gel.'],
  ['Drops','1 or 2 Wyrm Scales and up to 2 Bones']]),
-beast('elder-wyrm', 'Elder Wyrm', 'Old living domains, the High Roost and the Wyrm Cradle', ['Longer and paler than a Wyrm, with antler horns, a beard and a saddle plate behind its neck. It is the only one you can ride.', 'Climb on with an empty hand and feed it Coral Dust a few times to tame it. Steer with a Breathbloom on a Stick: forward flies where you look, jump climbs.'], [
+beast('elder-wyrm', 'Elder Wyrm', 'Old living domains, the High Roost and the Wyrm Cradle', ['Longer and paler than a Wyrm, with antler horns, a beard and a saddle plate behind its neck. It is the only one you can ride.', 'Climb on with an empty hand. Up in the breath, feed it Coral Dust from its back a few times to tame it. You steer it bare-handed: forward flies where you look, jump climbs. A Breathbloom on a Stick only gives it a short burst of speed.'], [
  ['Health','30 hearts'],
  ['Where it flies','In breath, or anywhere up in the sky biomes. Elsewhere it settles and slithers.'],
  ['Rest','Crouch and use it. Neither of you takes fall damage.'],
