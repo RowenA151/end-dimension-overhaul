@@ -10,8 +10,12 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -54,6 +58,23 @@ public final class RecipeUnlockGameTests {
         p.inventoryMenu.broadcastChanges();
         h.assertTrue(p.getRecipeBook().contains(relay), "an Architectural Fragment did not unlock the Ender Relay");
         h.assertTrue(p.getRecipeBook().contains(bundle), "an Architectural Fragment did not unlock the Ender Bundle");
+        h.getLevel().getServer().getPlayerList().remove(p);
+        h.succeed();
+    }
+
+    /** Most End ingredients come from chests and vaults: one moved out of an open chest counts once it is closed. */
+    @GameTest(template = "empty5")
+    public static void lootTakenFromAChestUnlocksItsRecipes(GameTestHelper h) {
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        ResourceLocation relay = EndOverhaul.id("crafted_ender_relay");
+        SimpleContainer chest = new SimpleContainer(27);
+        chest.setItem(0, new ItemStack(ModFirst.ARCHITECTURAL_FRAGMENT.get()));
+        p.openMenu(new SimpleMenuProvider((id, inv, who) -> ChestMenu.threeRows(id, inv, chest), Component.literal("chest")));
+        p.containerMenu.quickMoveStack(p, 0);
+        p.containerMenu.broadcastChanges();
+        p.closeContainer();
+        h.assertTrue(p.getInventory().countItem(ModFirst.ARCHITECTURAL_FRAGMENT.get()) == 1, "the fragment did not leave the chest");
+        h.assertTrue(p.getRecipeBook().contains(relay), "a fragment taken from a chest did not unlock the Ender Relay");
         h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
     }

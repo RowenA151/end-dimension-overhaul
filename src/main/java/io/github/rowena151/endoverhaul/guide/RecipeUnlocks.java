@@ -11,6 +11,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerListener;
 import net.minecraft.world.item.Item;
@@ -22,6 +23,8 @@ import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SmithingRecipe;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /**
@@ -49,10 +52,23 @@ public final class RecipeUnlocks {
         // A respawned player is a new entity with a new inventory menu.
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> watch(e.getEntity()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> watch(e.getEntity()));
+        // While a chest or vault is open the inventory's own listeners stay silent, and on closing it is taken as already seen.
+        NeoForge.EVENT_BUS.addListener((PlayerContainerEvent.Close e) -> scan(e.getEntity()));
+        // After /reload, for the recipes it brought.
+        NeoForge.EVENT_BUS.addListener((OnDatapackSyncEvent e) -> { if (e.getPlayer() == null) e.getPlayerList().getPlayers().forEach(RecipeUnlocks::scan); });
     }
 
-    /** Listens to the player's own inventory; it reports everything already in it at once. */
-    private static void watch(net.minecraft.world.entity.player.Player player) {
+    /** Everything the player carries now. */
+    public static void scan(Player player) {
+        if (!(player instanceof ServerPlayer p)) return;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+            ItemStack stack = p.getInventory().getItem(i);
+            if (!stack.isEmpty()) found(p, stack.getItem());
+        }
+    }
+
+    /** Listens to what lands in the player's own inventory from now on, and takes stock of what is in it already. */
+    private static void watch(Player player) {
         if (!(player instanceof ServerPlayer p)) return;
         p.inventoryMenu.addSlotListener(new ContainerListener() {
             @Override
@@ -63,6 +79,7 @@ public final class RecipeUnlocks {
             @Override
             public void dataChanged(AbstractContainerMenu menu, int data, int value) {}
         });
+        scan(p);
     }
 
     /** The player holds {@code item}: every recipe it unlocks that they don't know goes in their book. */
