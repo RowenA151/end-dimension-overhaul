@@ -192,7 +192,6 @@ public class EmptySkin extends Mob {
     public void die(DamageSource source) {
         if (isRemoved() || dead) return;
         dead = true;
-        playSound(ModSounds.SECOND_SKIN_SAG.get(), 1.0F, 1.2F);
         fall();
     }
 
@@ -202,9 +201,8 @@ public class EmptySkin extends Mob {
     }
 
     @Override
-    @Nullable
     protected SoundEvent getDeathSound() {
-        return null;
+        return ModSounds.SECOND_SKIN_SAG.get();
     }
 
     @Override
