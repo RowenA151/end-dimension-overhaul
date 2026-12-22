@@ -748,7 +748,7 @@ public final class UnderConfig {
     private static ModConfigSpec.DoubleValue H_POD_GROW, H_POD_SPROUT, H_POD_MIN_LIFE, H_CRADLE_SPARKS;
     private static ModConfigSpec.DoubleValue H_LIFE, H_CRADLE_LIFE, H_FADE_DAYS, H_RETURN_DAYS, H_RIM_WEIGHT, H_RIM_FROM, H_RIM_TO, H_BEAT_VOLUME, H_TRUNK;
 
-    private static ModConfigSpec.DoubleValue H_GLOW_SIZE, H_GLOW;
+    private static ModConfigSpec.DoubleValue H_GLOW_SIZE;
     private static ModConfigSpec.IntValue H_LIGHT;
 
     private static ModConfigSpec.DoubleValue AIR_MOTES, AIR_GLINTS, AIR_DRAFT;
@@ -808,8 +808,7 @@ public final class UnderConfig {
                 "basket so it reads from the chamber floor (off: the Heart itself is the brightest thing in its cave).").define("cradleLamps", false);
         H_CRADLE_SPARKS = b.comment("Chance each client display tick that a cradled Heart sheds a pale spark rising out of its basket (0: none).")
                 .defineInRange("cradleSparkChance", 0.35, 0.0, 1.0);
-        H_GLOW_SIZE = b.comment("How big a cradled Dragon Heart shows: its crystal's half-width, blocks (a Heart set down anywhere else keeps its block's size).").defineInRange("heartSize", 1.2, 0.3, 2.0);
-        H_GLOW = b.comment("How bright a Dragon Heart's halo is drawn (0: none).").defineInRange("heartGlow", 1.0, 0.0, 2.0);
+        H_GLOW_SIZE = b.comment("How big a cradled Dragon Heart shows: half of how many times its block's size (1.2 = 2.4 times; a Heart set down anywhere else keeps its block's size).").defineInRange("heartSize", 1.2, 0.3, 2.0);
         H_LIGHT = b.comment("Light a Dragon Heart gives.").defineInRange("heartLight", 15, 0, 15);
         H_WAVE_MOTES = b.comment("Most sparks a tick off the ring of light each beat sends out through the living Heartvein (0: none).").defineInRange("beatWaveMotes", 3, 0, 128);
         H_BEAT_RANGE = b.comment("How near a player must be for a cradled Heart to beat for them and its ring of light to be drawn, blocks.").defineInRange("beatRange", 64, 8, 128);
@@ -865,7 +864,6 @@ public final class UnderConfig {
     public static double heartTrunkRadius() { return get(H_TRUNK, 2.0); }
     public static int cradleHeight() { return get(H_CRADLE_HEIGHT, 5); }
     public static double heartSize() { return get(H_GLOW_SIZE, 1.2); }
-    public static double heartGlow() { return get(H_GLOW, 1.0); }
     public static int heartLight() { return get(H_LIGHT, 15); }
     public static boolean cradleLamps() { return get(H_CRADLE_LAMPS, false); }
     public static double cradleSparkChance() { return get(H_CRADLE_SPARKS, 0.35); }
