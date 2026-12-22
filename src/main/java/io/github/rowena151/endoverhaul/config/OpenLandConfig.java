@@ -14,9 +14,10 @@ public final class OpenLandConfig {
 
     private static ModConfigSpec.DoubleValue ISLET_MIN, ISLET_MAX, ISLET_SHARD, ISLET_ROOT, ISLET_ROOT_DEPTH, ISLET_TIP,
             FAN_LEAN, CRACK_COVER, CRACK_WIDTH, CRACK_GLOW, CLUSTER_LEAN, STACK_COVER, STACK_BEDS, STACK_SCOUR,
-            CURL_H, CURL_COVER, TRACK_W, TRACK_COVER, CAIRN, CAIRN_FALLEN, CAIRN_LIT, GUST_DUST, GUST_SPEED, GUST_VOLUME, GUST_WASTES, GUST_OBSIDIAN, GUST_MARGIN, GUST_FRONT, GUST_BED, STACK_FIELD, STACK_LONE;
+            CURL_H, CURL_COVER, TRACK_W, TRACK_COVER, CAIRN, CAIRN_FALLEN, CAIRN_LIT, GUST_DUST, GUST_SPEED, GUST_VOLUME, GUST_WASTES, GUST_OBSIDIAN, GUST_MARGIN, GUST_FRONT, GUST_BED, STACK_FIELD, STACK_LONE,
+            LIFT_PUSH, LIFT_CLIMB, LIFT_REACH, FIN, CAIRN_GREAT, PULSE_SPEED, THICKET_COVER, THICKET_LONE, THICKET_DENSITY;
     private static ModConfigSpec.IntValue FAN_MIN_H, FAN_MAX_H, FAN_MIN, FAN_MAX, FAN_FLOW, CRACK_SCALE, CLUSTER_MIN_H, CLUSTER_MAX_H, CLUSTER_MIN, CLUSTER_MAX, WIND, STACK_SCALE,
-            CURL_LEN, CAIRN_RANGE, CAIRN_H, GUST_RANGE, GLINTS, GUST_PERIOD;
+            CURL_LEN, CAIRN_RANGE, CAIRN_H, GUST_RANGE, GLINTS, GUST_PERIOD, FIN_MIN_H, FIN_MAX_H, PULSE_RANGE, CAIRN_GREAT_H, PULSE_PERIOD, PULSE_MOTES, THICKET_SCALE;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The open biomes' land forms (Dec 22, docs/11).").push("openLand");
@@ -50,19 +51,41 @@ public final class OpenLandConfig {
         GUST_MARGIN = b.comment("The same over the First Margin.").defineInRange("margin", 0.35, 0.0, 1.0);
         GLINTS = b.comment("Tries a tick for a glint of light on a Shelf Crystal near the player on the Crystal Shelf (0: none).").defineInRange("shelfGlints", 24, 0, 256);
         b.pop();
+        b.comment("Wind lift: where that wind meets a wall of rock it is turned upward, and carries an Elytra gliding along the wall.").push("lift");
+        LIFT_PUSH = b.comment("Speed upward it gives a glider each tick at a gust's height, blocks a tick (0: no wind lift).").defineInRange("push", 0.05, 0.0, 1.0);
+        LIFT_CLIMB = b.comment("Fastest it makes a glider climb, blocks a tick.").defineInRange("climb", 0.35, 0.0, 2.0);
+        LIFT_REACH = b.comment("Farthest over the wall's top it is felt, blocks.").defineInRange("reach", 28.0, 7.0, 128.0);
+        b.pop();
         b.comment("What the wind has done to the Ribbons.").push("ribbons");
+        FIN = b.comment("Chance that a chunk tries a wind fin, a tall blade of rock edge-on to the wind (one stands only where its spot lies on a strip).").defineInRange("finChance", 0.14, 0.0, 1.0);
+        FIN_MIN_H = b.comment("Shortest a fin stands on a wide strip, blocks.").defineInRange("finMinHeight", 9, 4, 18);
+        FIN_MAX_H = b.comment("Tallest a fin stands, blocks.").defineInRange("finMaxHeight", 17, 4, 18);
         CURL_H = b.comment("Tallest the windward edge curls up, blocks (0: none).").defineInRange("curlHeight", 8.0, 0.0, 14.0);
         CURL_LEN = b.comment("Rough length of a stretch of curled edge, blocks.").defineInRange("curlLength", 55, 8, 512);
         CURL_COVER = b.comment("Share of the windward edge that curls.").defineInRange("curlCover", 0.5, 0.0, 1.0);
         TRACK_W = b.comment("Half width of the scoured track of Worn End Stone down a Ribbon's middle, blocks (0: none).").defineInRange("trackWidth", 1.4, 0.0, 8.0);
         TRACK_COVER = b.comment("Share of a Ribbon's length that shows the track.").defineInRange("trackCover", 0.55, 0.0, 1.0);
         b.pop();
+        b.comment("Wild Unstable Chorus gathers in thickets, so the land between them lies open (how many plants: chorus.unstablePlants).").push("unstableThickets");
+        THICKET_COVER = b.comment("Share of the land at a domain's edge that lies in a thicket.").defineInRange("cover", 0.22, 0.0, 1.0);
+        THICKET_SCALE = b.comment("Rough size of a thicket, blocks.").defineInRange("scale", 44, 16, 1024);
+        THICKET_DENSITY = b.comment("How much thicker it grows inside one.").defineInRange("density", 2.0, 0.0, 10.0);
+        THICKET_LONE = b.comment("The same between them.").defineInRange("loneDensity", 0.06, 0.0, 10.0);
+        b.pop();
+        b.comment("A First well's pulse: a beat of light that runs out from it over the First Margin's land and lights each way cairn it passes.").push("pulse");
+        PULSE_PERIOD = b.comment("Ticks from one pulse of a well to the next.").defineInRange("period", 400, 40, 72000);
+        PULSE_SPEED = b.comment("Blocks a pulse runs outward in a tick.").defineInRange("speed", 0.7, 0.05, 10.0);
+        PULSE_RANGE = b.comment("How far from the well it runs, blocks.").defineInRange("range", 150, 16, 1024);
+        PULSE_MOTES = b.comment("Spots of ground round each player that light up in a tick as it passes (0: no pulse).").defineInRange("motes", 5, 0, 64);
+        b.pop();
         b.comment("The First Margin's way cairns, whose capstones point to the nearest well.").push("cairns");
-        CAIRN = b.comment("Chance per chunk of a cairn right by a well; it falls to about a third of this at cairnRange.").defineInRange("chance", 0.3, 0.0, 1.0);
+        CAIRN = b.comment("Chance per chunk of a cairn right by a well, if it has ground for one; it falls to about a third of this at cairnRange.").defineInRange("chance", 0.7, 0.0, 1.0);
         CAIRN_RANGE = b.comment("Farthest from its well a cairn stands, blocks.").defineInRange("range", 240, 16, 1024);
         CAIRN_H = b.comment("Tallest a cairn's pillar stands, by its well, blocks.").defineInRange("maxHeight", 6, 3, 10);
+        CAIRN_GREAT = b.comment("Share of standing cairns that are great ones: three blocks wide at the foot, with a long pointing arm.").defineInRange("greatShare", 0.3, 0.0, 1.0);
+        CAIRN_GREAT_H = b.comment("Tallest a great cairn stands, blocks.").defineInRange("greatHeight", 13, 7, 24);
         CAIRN_FALLEN = b.comment("Share of cairns that have fallen and point nowhere.").defineInRange("fallenShare", 0.25, 0.0, 1.0);
-        CAIRN_LIT = b.comment("Share of standing cairns topped with an End Rod.").defineInRange("litShare", 0.2, 0.0, 1.0);
+        CAIRN_LIT = b.comment("Share of standing cairns topped with an End Rod.").defineInRange("litShare", 0.4, 0.0, 1.0);
         b.pop();
         b.comment("The Obsidian Wastes' shards and cracks (how many shards a chunk tries is obsidian.shards).").push("obsidian");
         FAN_MIN_H = b.comment("Shortest a shard fan's tallest blade stands, blocks.").defineInRange("fanMinHeight", 5, 2, 16);
@@ -131,11 +154,30 @@ public final class OpenLandConfig {
     public static double trackWidth() { return get(TRACK_W, 1.4); }
     public static double trackCover() { return get(TRACK_COVER, 0.55); }
 
-    public static double cairnChance() { return get(CAIRN, 0.3); }
+    public static double liftPush() { return get(LIFT_PUSH, 0.05); }
+    public static double liftClimb() { return get(LIFT_CLIMB, 0.35); }
+    public static double liftReach() { return get(LIFT_REACH, 28.0); }
+    public static double finChance() { return get(FIN, 0.14); }
+    public static int finMinHeight() { return Math.min(get(FIN_MIN_H, 9), get(FIN_MAX_H, 17)); }
+    public static int finMaxHeight() { return get(FIN_MAX_H, 17); }
+
+    public static double thicketCover() { return get(THICKET_COVER, 0.22); }
+    public static int thicketScale() { return get(THICKET_SCALE, 44); }
+    public static double thicketDensity() { return get(THICKET_DENSITY, 2.0); }
+    public static double thicketLone() { return get(THICKET_LONE, 0.06); }
+
+    public static int pulseRange() { return get(PULSE_RANGE, 150); }
+    public static int pulsePeriod() { return get(PULSE_PERIOD, 400); }
+    public static double pulseSpeed() { return get(PULSE_SPEED, 0.7); }
+    public static int pulseMotes() { return get(PULSE_MOTES, 5); }
+
+    public static double cairnChance() { return get(CAIRN, 0.7); }
     public static int cairnRange() { return get(CAIRN_RANGE, 240); }
     public static int cairnHeight() { return get(CAIRN_H, 6); }
+    public static double cairnGreat() { return get(CAIRN_GREAT, 0.3); }
+    public static int cairnGreatHeight() { return get(CAIRN_GREAT_H, 13); }
     public static double cairnFallen() { return get(CAIRN_FALLEN, 0.25); }
-    public static double cairnLit() { return get(CAIRN_LIT, 0.2); }
+    public static double cairnLit() { return get(CAIRN_LIT, 0.4); }
 
     public static int fanMinHeight() { return Math.min(get(FAN_MIN_H, 5), get(FAN_MAX_H, 13)); }
     public static int fanMaxHeight() { return get(FAN_MAX_H, 13); }

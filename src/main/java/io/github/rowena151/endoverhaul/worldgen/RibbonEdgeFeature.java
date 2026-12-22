@@ -11,7 +11,10 @@ import io.github.rowena151.endoverhaul.registry.ModLith;
 import io.github.rowena151.endoverhaul.terrain.RibbonCurl;
 import io.github.rowena151.endoverhaul.terrain.RibbonField;
 import io.github.rowena151.endoverhaul.terrain.Ribbons;
+import io.github.rowena151.endoverhaul.terrain.WindFin;
+import io.github.rowena151.endoverhaul.terrain.WindStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -23,11 +26,11 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 /**
  * What the wind has done to the Ribbons (Dec 22): their windward edge curls up in long stretches ({@link RibbonCurl})
  * that the walk sweeps up into, and a scoured track of Worn End Stone wanders down the middle, where
- * Scutters dig well. All from the strips' own maths ({@link Ribbons}) at each column of this chunk, so neighbouring chunks
+ * Scutters dig well, and here and there a wind fin ({@link WindFin}) stands on it. All from the strips' own maths ({@link Ribbons}) at each column of this chunk, so neighbouring chunks
  * agree; it reads this chunk's blocks and writes only inside it (C2ME safe), and leaves structures alone.
  */
 public class RibbonEdgeFeature extends Feature<NoneFeatureConfiguration> {
-    private static final long TRACK_SALT = 0x1F83D9ABFB41BD6BL;
+    private static final long TRACK_SALT = 0x1F83D9ABFB41BD6BL, FIN_SALT = 0x428A2F98D728AE22L;
 
     public RibbonEdgeFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -72,7 +75,82 @@ public class RibbonEdgeFeature extends Feature<NoneFeatureConfiguration> {
                 }
             }
         }
+        return fins(level, ribbons, l, e, seed, x0, z0, wind, c, m, stone, worn) | placed;
+    }
+
+    /**
+     * The wind fins that reach into this chunk. A fin belongs to the chunk its middle lies in and stands at the strip's
+     * height there by the strips' own maths, so every chunk it crosses draws its own part of the same fin.
+     */
+    private static boolean fins(WorldGenLevel level, Ribbons ribbons, ClusterLattice l, double e, long seed, int x0, int z0, double wind, Ribbons.Column c,
+            BlockPos.MutableBlockPos m, BlockState stone, BlockState worn) {
+        double beds = OpenLandConfig.stackBedShare();
+        boolean placed = false;
+        for (int i = -1; i <= 1; i++)
+            for (int j = -1; j <= 1; j++) {
+                Fin at = finIn(ribbons, l, e, seed, x0 + i * 16, z0 + j * 16, wind, c);
+                if (at == null) continue;
+                WindFin fin = at.shape();
+                int x = at.x(), y = at.y(), z = at.z();
+                for (int bx = x0; bx < x0 + 16; bx++)
+                    for (int bz = z0; bz < z0 + 16; bz++)
+                        for (int k = -WindFin.ROOT; k < fin.height; k++) {
+                            if (!fin.rock(bx - x, k, bz - z)) continue;
+                            if (k < 0 && !rooted(level, m, bx, y, bz)) continue; // past the strip's edge the blade hangs free
+                            if (!level.getBlockState(m.set(bx, y + 1 + k, bz)).isAir()) continue;
+                            level.setBlock(m, k > 0 && WindStack.bed(seed, bx, y + 1 + k, bz, beds) ? worn : stone, Block.UPDATE_CLIENTS);
+                            placed = true;
+                        }
+            }
         return placed;
+    }
+
+    /** A wind fin whose middle stands on the walk block (x, y, z). */
+    public record Fin(int x, int y, int z, WindFin shape) {}
+
+    /** The fin whose middle lies in the chunk with corner (cx, cz), from the seed alone, or null; {@code c} is scratch. */
+    private static Fin finIn(Ribbons ribbons, ClusterLattice l, double e, long seed, int cx, int cz, double wind, Ribbons.Column c) {
+        RandomSource r = RandomSource.create(GroundMath.hash(seed ^ FIN_SALT, cx, 0, cz));
+        if (r.nextDouble() >= OpenLandConfig.finChance()) return null;
+        int x = cx + r.nextInt(16), z = cz + r.nextInt(16), y = Integer.MIN_VALUE;
+        if (!ribbons.mayHold(x, z)) return null;
+        ribbons.column(x, z, EndZones.pastAnyEdge(l, x / e, z / e), c);
+        double wide = 0;
+        for (int k = 0; k < c.layers; k++)
+            if (!c.loose[k] && c.body[k] >= 4) {
+                y = (int) Math.floor(c.top[k]);
+                wide = c.bodyHalf[k];
+            }
+        if (y == Integer.MIN_VALUE) return null;
+        // a narrow strip carries a smaller fin
+        int most = OpenLandConfig.finMinHeight() + r.nextInt(OpenLandConfig.finMaxHeight() - OpenLandConfig.finMinHeight() + 1);
+        return new Fin(x, y, z, new WindFin(r.nextLong(), Math.max(4, (int) Math.min(most, wide * 1.3)), wind));
+    }
+
+    /** The nearest fin at least {@code least} blocks high round (x, z), within {@code chunks} chunks, from the seed alone; null if none (the tour). */
+    public static Fin nearestFin(ClusterLattice l, int x, int z, int chunks, int least) {
+        Ribbons ribbons = EndBiomes.ribbons(l);
+        if (ribbons == null) return null;
+        Ribbons.Column c = new Ribbons.Column();
+        double wind = Math.toRadians(OpenLandConfig.windDegrees()), bd = Double.MAX_VALUE;
+        Fin best = null;
+        for (int i = -chunks; i <= chunks; i++)
+            for (int j = -chunks; j <= chunks; j++) {
+                Fin f = finIn(ribbons, l, l.settings().endScale(), l.seed(), (x >> 4) + i << 4, (z >> 4) + j << 4, wind, c);
+                if (f == null || f.shape().height < least) continue;
+                double d = Math.hypot(f.x() - x, f.z() - z);
+                if (d < bd) {
+                    bd = d;
+                    best = f;
+                }
+            }
+        return best;
+    }
+
+    /** Whether column (x, z) has rock for a fin's foot at walk height {@code y} to stand on. */
+    private static boolean rooted(WorldGenLevel level, BlockPos.MutableBlockPos m, int x, int y, int z) {
+        for (int k = 0; k <= WindFin.ROOT; k++) if (!level.getBlockState(m.set(x, y - k, z)).isAir()) return true;
+        return false;
     }
 
     /** The strip's top block at (x, z), looked for round its maths' height (a shear may have lifted it), open above; or MIN_VALUE. */

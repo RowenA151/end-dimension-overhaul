@@ -1,9 +1,11 @@
 package io.github.rowena151.endoverhaul.client;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.OpenLandConfig;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
+import io.github.rowena151.endoverhaul.lift.WindLift;
 import io.github.rowena151.endoverhaul.patchbiome.PatchSearch;
 import io.github.rowena151.endoverhaul.skylayer.SkyGround;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
@@ -34,6 +36,7 @@ final class OpenBiomesTour {
     static void stops(MinecraftServer server, List<String> onlys, VisualPassTour.Sink sink) {
         ServerLevel end = server.getLevel(Level.END);
         ClusterLattice l = EndLattice.get(server);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(OpenBiomesTour::tick);
         sink.add("open-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "weather clear", "gamerule doMobSpawning false",
                 "effect clear @s"), 40, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true));
         sink.add("open-gust", List.of(), 5, () -> OpenAir.tourGust = 1);
@@ -50,16 +53,73 @@ final class OpenBiomesTour {
                 String s = n + "-" + (k + 1);
                 sink.add(s + "-wide", List.of(view(end, x, y + 2, z, 58, 26, 225)), 320, null);
                 if (k == 1 && b[1] == EndZones.Zone.MARGIN) sink.add(s + "-cairn", List.of(view(end, x, y - 1, z, 9, 3, 100)), 160, null);
+                if (b[1] == EndZones.Zone.MARGIN) { // the land round its well, from the air
+                    var near = EndLattice.wells(end.getSeed()).near(x, z, 400);
+                    if (!near.isEmpty()) sink.add(s + "-well", List.of(view(end, near.get(0).x() + 0.5, 70, near.get(0).z() + 0.5, 95, 75, 200)), 320, null);
+                }
                 sink.add(s + "-side", List.of(view(end, x, y + 3, z, 30, 7, 135)), 160, null);
                 sink.add(s + "-eye", List.of(tp(x, y + 0.2, z, x - 30, y + 4, z - 30)), 120, null);
+                if (b[1] == EndZones.Zone.RIBBON) { // a big wind fin from across the wind, and from up it
+                    var fin = io.github.rowena151.endoverhaul.worldgen.RibbonEdgeFeature.nearestFin(l, at[0], at[2], 60 + 60 * k, 11 + 4 * k);
+                    if (fin != null) {
+                        double across = OpenLandConfig.windDegrees() + 90;
+                        sink.add(s + "-fin", List.of(view(end, fin.x() + 0.5, fin.y() + 7, fin.z() + 0.5, 28, 4, across)), 320, null);
+                        sink.add(s + "-fin-near", List.of(view(end, fin.x() + 0.5, fin.y() + 6, fin.z() + 0.5, 17, -2, across + 140)), 120, null);
+                    }
+                }
                 if (k == 1) sink.add(s + "-gust", List.of(tp(x, y + 1.2, z, x - 20, y + 2, z + 30)), 140, null);
                 sink.add(s + "-eye-back", List.of(tp(x, y + 0.2, z, x + 30, y + 3, z + 20)), 80, null);
             }
         }
+        if (onlys.stream().anyMatch(o -> o.startsWith("open-lift"))) lift(end, l, sink);
         sink.add("open-done", List.of("gamerule doMobSpawning true"), 5, () -> {
             OpenAir.tourGust = -1;
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = false);
         });
+    }
+
+    /** {@code open-lift}: glides along a Ribbon's windward edge, nose level, and logs its height and the wind's lift ({@link WindLift}). */
+    private static void lift(ServerLevel end, ClusterLattice l, VisualPassTour.Sink sink) {
+        int[] p = io.github.rowena151.endoverhaul.gametest.VerticalTerrainSmoke.ribbonSpot(l);
+        double wind = Math.toRadians(OpenLandConfig.windDegrees()), wx = Math.cos(wind), wz = Math.sin(wind);
+        for (int d = 0; p != null && d < 60; d++) {
+            double x = p[0] + 0.5 - wx * d, z = p[1] + 0.5 - wz * d;
+            for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) end.getChunk(((int) Math.floor(x) >> 4) + i, ((int) Math.floor(z) >> 4) + j, ChunkStatus.FULL, true);
+            WindLift.Wall w = WindLift.wall(end, x, z);
+            if (w.turn() < 0.9 || SkyGround.height(end, Heightmap.Types.OCEAN_FLOOR, (int) Math.floor(x), (int) Math.floor(z)) > 40) continue;
+            sink.add("open-lift-go", List.of("gamemode survival @s", "item replace entity @s armor.chest with elytra",
+                    tp(x, w.top() + 6, z, x - wz * 30, w.top() + 7.62, z + wx * 30)), 120, () -> Minecraft.getInstance().execute(() -> gliding = 110));
+            sink.add("open-lift-done", List.of("gamemode spectator @s"), 10, null);
+            return;
+        }
+        EndOverhaul.LOGGER.info("TOUR open-lift: no windward edge found");
+    }
+
+    /** Ticks of {@link #lift}'s glide left. */
+    private static int gliding;
+
+    static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post e) {
+        var p = Minecraft.getInstance().player;
+        if (gliding <= 0 || p == null) return;
+        gliding--;
+        if (!p.isFallFlying()) {
+            p.startFallFlying();
+            p.connection.send(new net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket(p, net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
+            Vec3 way = p.getLookAngle();
+            p.setDeltaMovement(way.x * 0.7, 0, way.z * 0.7);
+        }
+        if (WindLift.wall(p.level(), p.getX(), p.getZ()).turn() <= 0) { // lost the edge: turn back to it, as a player would
+            double wind = Math.toRadians(OpenLandConfig.windDegrees()), wx = Math.cos(wind) * 12, wz = Math.sin(wind) * 12;
+            for (int way : new int[] {1, -1})
+                if (WindLift.wall(p.level(), p.getX() + wx * way, p.getZ() + wz * way).turn() > 0) {
+                    Vec3 look = p.getLookAngle();
+                    p.setYRot(p.getYRot() + 3 * (float) Math.signum((look.x * wz - look.z * wx) * way));
+                    break;
+                }
+        }
+        if (gliding % 5 == 0)
+            EndOverhaul.LOGGER.info("TOUR LIFT y {} climb {} speed {} lift {}", String.format(Locale.ROOT, "%.1f", p.getY()), String.format(Locale.ROOT, "%.3f", p.getDeltaMovement().y),
+                    String.format(Locale.ROOT, "%.2f", p.getDeltaMovement().horizontalDistance()), String.format(Locale.ROOT, "%.2f", WindLift.strength(p.level(), p.getX(), p.getY(), p.getZ())));
     }
 
     /** The {@code k}th place looked at for a biome: an island top well inside it (x, feet y, z), or null. */
