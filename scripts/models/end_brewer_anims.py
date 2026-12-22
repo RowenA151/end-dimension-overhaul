@@ -657,6 +657,268 @@ def play(t):
     return p
 
 
+# ---------------------------------------------------------------- changing shape, and being poured into
+SKIN = {n: np.array([[-(c["origin"][0] + c["size"][0] * i), c["origin"][1] + c["size"][1] * j, c["origin"][2] + c["size"][2] * k, 1.0]
+                     for c in b["cubes"] for i in (0, 1) for j in (0, 1) for k in (0, 1)]).T
+        for n, b in RIG.bones.items() if b.get("cubes") and n not in CLUMPS}
+RIM = np.array([0.0, 16.2, 0.0, 1.0])  # the middle of its collar: the way in, once the bulb is tipped off it
+
+
+def mats(p):
+    zero, one = [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]
+    return RIG.matrices({}, 0, {b: (c.get("rotation", zero), c.get("position", zero), c.get("scale", one)) for b, c in p.items()})
+
+
+def ground(p, air=0.0):
+    """Stands the pose on the floor (its lowest corner `air` px over it)."""
+    m = mats(p)
+    pos(p, "root", 0, air - min((m[n] @ c)[1].min() for n, c in SKIN.items()), 0)
+    return p
+
+
+def press(p, h, wide=0.0):
+    """Its bowl pushed h px down on its pegs, which give under it with their feet where they stood (`wide`: px further
+    out)."""
+    for n, (x, z) in LEGS.items():
+        d = math.hypot(x, z)
+        fx, fz = wide * x / d, wide * z / d
+        rot(p, n, math.degrees(math.atan2(fz, PEG - h)), 0, -math.degrees(math.atan2(fx, PEG - h)))
+        s = math.hypot(PEG - h, wide) / PEG
+        scl(p, n, 1, s, 1)
+        pos(p, n, 0, -h, 0)
+    pos(p, "body", 0, -h, 0)
+
+
+def crumpled(p, k):
+    """Wrung up in a bundle by k: bowl squashed and twisted down onto its folded pegs, bulb pulled right in, arms tight."""
+    for n in LEGS:
+        x, z = LEGS[n]
+        scl(p, n, 1, 1 - 0.55 * k, 1)
+        pos(p, n, 0.45 * x * k, -2.5 * k, -0.45 * z * k)
+        rot(p, n, -6 * z * k, 0, 5 * x * k)
+    pos(p, "body", 0, -3.4 * k, 0)
+    scl(p, "body", 1 + 0.02 * k, 1 - 0.30 * k, 1 + 0.02 * k)
+    rot(p, "body", 4 * k, -20 * k, 6 * k)
+    pos(p, "neck", 0, -1.8 * k, 0)
+    rot(p, "head", 12 * k, 30 * k, -10 * k)
+    scl(p, "head", 1, 1 - 0.12 * k, 1)
+    arms(p, 0, -5 * k)
+    scl(p, "liquid", 1 - 0.06 * k, 1 - 0.1 * k, 1 - 0.06 * k)
+
+
+def fill(p, k):
+    """The brew's level raised by the fraction k over the floor of the bowl."""
+    scl(p, "liquid", 1, 1 + k, 1)
+    pos(p, "liquid", 0, 3.2 * k, 0)
+
+
+def crane(p, up):
+    """The neck stretched `up` px longer, the bulb carried up on it unchanged."""
+    scl(p, "neck", 1, 1 + up / 2, 1)
+    scl(p, "head", 1, 1 / (1 + up / 2), 1)
+
+
+def one_eye(p, e, shut, wide=0.0):
+    scl(p, e, 1 + 0.15 * wide + 0.1 * shut, (1 - 0.88 * shut) * (1 + 0.3 * wide), 1)
+
+
+def shrunk_out(t):
+    """What an Ingestor leaves: a shivering bundle that goes pop: it shoots up tall off the ground, drops on its pegs and
+    wobbles, opens one eye and then the other, stares down at its own small feet, lifting one to be sure, and shakes."""
+    p = merge(but(REST, LEGS))
+    out = 1 - sst(1.42, 1.6, t)
+    k = 1 - ss(0.24, 0.33, t)
+    crumpled(p, k + 0.22 * window(t, 0.12, 0.23, 0.24, 0.29))
+    sh = (1 - ss(0.2, 0.28, t)) * math.sin(TAU * 12 * t)
+    pos(p, "body", 0.25 * sh, 0, 0)
+    rot(p, "body", 0, 0, 1.8 * sh)
+    u = clamp((t - 0.27) / 0.30)
+    hop = 4 * u * (1 - u)
+    tall = window(t, 0.25, 0.34, 0.42, 0.57)
+    land = settle(t, 0.56, 1.0, 3.6, 5.5) * out
+    scl(p, "body", 1 - 0.17 * tall + 0.15 * land, 1 + 0.34 * tall - 0.21 * land, 1 - 0.17 * tall + 0.15 * land)
+    if t >= 0.33:
+        press(p, 0.9 * max(0.0, land) - 0.3 * tall)
+    for n, (x, z) in LEGS.items():  # pegs flung straight in the air
+        rot(p, n, -7 * z * hop * tall, 0, 7 * x * hop * tall)
+    rot(p, "body", 0, 0, 11 * settle(t, 0.62, 1.0, 2.3, 3.6) * out)
+    rot(p, "liquid", 9 * land, 0, -13 * settle(t, 0.68, 1.0, 2.3, 3.6) * out)
+    crane(p, 1.5 * tall)
+    pos(p, "neck", 0, -0.8 * max(0.0, land), 0)
+    rot(p, "neck", 0, 0, -9 * settle(t, 0.69, 1.0, 2.3, 3.6) * out)
+    look = window(t, 0.88, 0.98, 1.16, 1.24)
+    cock = window(t, 0.66, 0.74, 0.86, 0.94)
+    rot(p, "head", -7 * tall + 10 * land + 40 * look, -14 * look, 13 * cock - 12 * settle(t, 0.74, 1.0, 2.3, 4.0) * out)
+    pos(p, "head", 0, 0.5 * look, -1.2 * look)
+    rot(p, "body", 8 * look, 0, 0)
+    pos(p, "neck", 0, 0.3 * look, -1.0 * look)
+    lift = window(t, 0.96, 1.02, 1.12, 1.18)  # is that mine?
+    rot(p, "leg_front_right", -26 * lift + 9 * lift * math.sin(TAU * t / 0.1), 0, 0)
+    pos(p, "leg_front_right", 0, 1.1 * lift, 0)
+    e = lambda tt: window(tt, 1.16, 1.22, 1.38, 1.56)
+    tw = lambda d: e(t - d) * math.sin(TAU * (t - d - 1.16) / 0.13) * out
+    rot(p, "body", 0, 19 * tw(0.0), 0)
+    rot(p, "liquid", 0, -13 * tw(0.04), 0)
+    rot(p, "head", 0, 32 * tw(0.05), 13 * tw(0.03))
+    a, b = 96 * tall + 30 * abs(land), 34 * e(t) + 16 * tw(0.04)
+    arms(p, -14 * tall + 16 * look, a + b, -14 * tall + 16 * look, a + 34 * e(t) - 16 * tw(0.06))
+    blink = window(t, 1.17, 1.21, 1.36, 1.44)
+    one_eye(p, "eye_right", clamp(1 - ss(0.62, 0.68, t) + blink), 0.9 * window(t, 0.62, 0.7, 1.1, 1.18))
+    one_eye(p, "eye_left", clamp(1 - ss(0.78, 0.84, t) + blink), 0.9 * window(t, 0.78, 0.86, 1.1, 1.18))
+    if t < 0.62:
+        ground(p, 4.4 * hop)
+    return p
+
+
+PULSES = ((0.66, 1.20, 1.05), (1.08, 1.36, 1.10), (1.56, 1.54, 1.15))  # when, how wide it gets, what it falls back to
+
+
+def swell_up(t):
+    """The last gulp of breath takes: a hiccup, the gulp sliding down into the bowl, then three pulses, each blowing it
+    up further and letting it back less, the pegs shuffled wide and shaking under the weight, eyes straining."""
+    p = merge(but(REST, LEGS))
+    tr = lambda ph=0.0, hz=12.0: math.sin(TAU * hz * t + ph)
+    hic = window(t, 0.05, 0.10, 0.14, 0.26)
+    u = clamp((t - 0.07) / 0.2)
+    pos(p, "root", 0, 1.9 * 4 * u * (1 - u), 0)
+    scl(p, "body", 1 - 0.07 * hic, 1 + 0.13 * hic, 1 - 0.07 * hic)
+    # the gulp: a lump down the neck and into the bowl
+    g1, g2 = window(t, 0.32, 0.40, 0.42, 0.52), window(t, 0.44, 0.54, 0.56, 0.68)
+    scl(p, "neck", 1 + 0.55 * g1, 1 + 0.10 * g1, 1 + 0.55 * g1)
+    scl(p, "head", 1 / (1 + 0.40 * g1), 1, 1 / (1 + 0.40 * g1))
+    scl(p, "body", 1 + 0.07 * g2, 1 - 0.06 * g2, 1 + 0.07 * g2)
+    w, last, tall, hit = 1.0, 1.0, 0.0, 0.0
+    for at, big, back in PULSES:
+        w += (big - last) * ss(at - 0.10, at + 0.10, t) + (back - big) * ss(at + 0.14, at + 0.34, t)
+        last = back
+        tall += window(t, at - 0.10, at + 0.06, at + 0.14, at + 0.32) * (big - 1)
+        hit += settle(t, at + 0.26, big - 1, 4.0, 7.0)
+    full = ss(0.6, 1.9, t)
+    w += 0.18 * hit
+    shake = full * (0.5 + 0.5 * ss(1.8, 2.1, t))
+    scl(p, "body", w, 1 + 0.35 * tall - 0.07 * full - 0.2 * hit, w)
+    wide = 0.75 * ss(0.62, 0.74, t) + 0.75 * ss(1.04, 1.18, t) + 0.6 * ss(1.52, 1.68, t)
+    press(p, 0.75 * full + 0.5 * max(0.0, hit) * 2, wide)
+    for i, n in enumerate(LEGS):  # each stands wider with a quick step, and quakes
+        for at, d in ((0.62, 0.12), (1.04, 0.14), (1.52, 0.16)):
+            pos(p, n, 0, 0.8 * math.sin(math.pi * clamp((t - at - 0.02 * i) / d)), 0)
+        rot(p, n, 2.6 * shake * tr(i * 2.1), 0, 2.2 * shake * tr(i * 1.7 + 1))
+    pos(p, "body", 0.28 * shake * tr(), 0, 0.2 * shake * tr(1.4))
+    rot(p, "body", -5 * hic, 0, 1.6 * shake * tr(0.7) + 5 * window(t, 1.0, 1.12, 1.2, 1.4) - 6 * window(t, 1.48, 1.62, 1.72, 1.9))
+    fill(p, 0.10 * full + 0.2 * tall)
+    rot(p, "liquid", 5 * hit * 4 + 2 * shake * tr(2.0), 0, 3 * shake * tr(2.9))
+    # its bulb stays the size it was, thrown back by each pulse, cheeks full
+    scl(p, "head", 1 / w ** 0.6, 1, 1 / w ** 0.6)
+    crane(p, 1.0 * hic + 2.2 * tall)
+    pos(p, "neck", 0, -0.5 * full, 0)
+    rot(p, "head", -13 * hic + 16 * g1 - 34 * tall - 4 * full + 2.5 * shake * tr(1.1), 0, 3 * shake * tr(2.2))
+    a = 60 * hic + 150 * tall + 34 * full
+    arms(p, 0, a + 6 * shake * tr(0.4), 0, a + 6 * shake * tr(1.9))
+    eyes(p, 0.95 * window(t, 0.32, 0.38, 0.5, 0.58), 1.2 * window(t, 0.05, 0.1, 0.24, 0.32))
+    strain = 0.0
+    for at, _, _ in PULSES:
+        strain = max(strain, window(t, at - 0.10, at - 0.02, at + 0.14, at + 0.24))
+    eyes(p, 0.92 * strain + 0.72 * ss(1.95, 2.1, t), 1.2 * full * (1 - strain) * (1 - ss(1.95, 2.1, t)))
+    return p
+
+
+CATCH = (1.15, 2.3)
+GULPS = (1.22, 1.46, 1.70, 1.94, 2.16)
+
+
+def catch_pose(t):
+    p = merge(but(REST, LEGS))
+    out = 1 - sst(2.8, 3.0, t)
+    start = window(t, 0.02, 0.09, 0.16, 0.28)
+    see = ss(0.08, 0.2, t) * (1 - ss(0.52, 0.72, t))
+    up = arrive(t, 0.52, 0.86, 0.14, 3.0, 9.0) * (1 - sst(2.34, 2.58, t))
+    drink = window(t, 1.12, 1.22, 2.26, 2.36)
+    # shuffling round under it, a peg at a time, onto a wider stance
+    wide = 0.8 * ss(0.34, 0.8, t) * (1 - ss(2.52, 2.72, t))
+    lump = [window(t, g, g + 0.07, g + 0.09, g + 0.19) for g in GULPS]
+    late = [window(t, g + 0.08, g + 0.16, g + 0.18, g + 0.30) for g in GULPS]
+    g1, g2 = sum(lump), sum(late)
+    hic = window(t, 2.44, 2.49, 2.52, 2.62)
+    bob = settle(t, 2.52, 1.0, 3.0, 5.0) * out
+    press(p, -0.25 * up * (1 - drink) + 0.7 * drink + 0.55 * g2 + 0.5 * bob, wide)
+    for i, n in enumerate(("leg_front_left", "leg_back", "leg_front_right")):
+        for a in (0.32, 0.58):
+            pos(p, n, 0, 1.3 * math.sin(math.pi * clamp((t - a - 0.075 * i) / 0.11)), 0)
+        pos(p, n, 0, 0.7 * math.sin(math.pi * clamp((t - 2.54 - 0.05 * i) / 0.10)), 0)
+    fuss = window(t, 0.32, 0.42, 0.7, 0.84) * math.sin(TAU * (t - 0.32) / 0.26)
+    rot(p, "body", -5 * start - 6 * see + 9 * up, 7 * fuss, 6 * fuss)
+    scl(p, "body", 1 - 0.05 * up + 0.10 * g2 + 0.04 * drink, 1 + 0.17 * up - 0.08 * g2, 1 - 0.05 * up + 0.10 * g2 + 0.04 * drink)
+    # the bulb tips right back off its collar like the lid of a pot, and the collar stretches up and wide
+    lid = arrive(t, 0.62, 0.84, 0.12, 3.5, 9.0) * (1 - ss(2.32, 2.42, t))
+    s = 1 + 0.85 * up + 0.28 * g1
+    scl(p, "neck", s, s, s)
+    scl(p, "head", 1 / s, 1 / s, 1 / s)
+    pos(p, "neck", 0, 0.4 * start + 0.3 * see + 0.5 * hic, 0)
+    a = 86 * lid
+    ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+    # hinge: the back edge of the bulb's foot (2.6 px behind its middle) stays on the back of the collar
+    pos(p, "head", 0, (2.6 * sa - 0.7 * lid) / s, (2.6 - 2.6 * ca + 1.1 * lid) / s)
+    shake = window(t, 2.60, 2.66, 2.82, 2.95)
+    tw = lambda d: window(t - d, 2.60, 2.66, 2.80, 2.93) * math.sin(TAU * (t - d - 2.6) / 0.13) * out
+    rot(p, "head", -a - 14 * start - 24 * see * (1 - lid) - 20 * hic, 13 * window(t, 0.16, 0.24, 0.34, 0.44) - 9 * fuss, -7 * g1 * lid)
+    rot(p, "body", 0, 13 * tw(0.0), 0)
+    rot(p, "head", 0, 26 * tw(0.05), 9 * tw(0.03))
+    rot(p, "liquid", 9 * bob - 5 * g2, -9 * tw(0.05) + 9 * drink * math.sin(TAU * (t - 1.15) / 0.38), 5 * g1 - 5 * fuss)
+    # the brew rises
+    level = sst(1.2, 2.3, t) * (1 - sst(2.5, 2.95, t))
+    low = ss(0.5, 0.9, t) * (1 - sst(1.15, 1.6, t))
+    fill(p, 0.34 * level - 0.24 * low + 0.05 * g2)
+    # arms held up to it like a child's, pumping with each gulp
+    arms(p, -34 * up, 30 * start + 14 * fuss + 100 * up - 26 * g1 + 30 * hic + 24 * shake + 12 * tw(0.04), -34 * up,
+         26 * start - 14 * fuss + 94 * up - 22 * g2 + 30 * hic + 24 * shake - 12 * tw(0.06))
+    eyes(p, clamp(0.85 * drink + 0.95 * window(t, 2.62, 2.67, 2.8, 2.9)), 1.1 * window(t, 0.06, 0.12, 1.05, 1.15) + 1.1 * window(t, 2.42, 2.47, 2.54, 2.6))
+    return p
+
+
+def rim(p):
+    return (mats(p)["neck"] @ RIM)[:3]
+
+
+RIM_AT = rim(catch_pose(1.13))
+
+
+def catch_pour(t):
+    """Poured into by an Ingestor before it: a start, a look up, a hurried shuffle; it tips its bulb back like a lid and
+    stretches its collar up to the stream with both arms; it is driven down on its pegs, gulp after gulp running down
+    into the bowl, eyes screwed up; the bulb claps shut on a hiccup, it shakes and settles."""
+    p = catch_pose(t)
+    w = window(t, CATCH[0] - 0.08, CATCH[0] - 0.02, CATCH[1] + 0.01, CATCH[1] + 0.09)
+    if w:  # it bobs under the stream, but the way in stays where the stream comes down
+        dip = -0.45 + 0.45 * math.cos(TAU * (t - 1.15) / 0.24) if t < 2.3 else 0.0
+        d = (RIM_AT + [0.2 * math.sin(TAU * 7 * t), dip * 0.9, 0] - rim(p)) * w
+        pos(p, "body", -d[0], d[1], d[2])
+    # what stands in the open collar: a bubble spread into a pool of brew
+    pool = ss(1.12, 1.24, t) * (1 - ss(2.30, 2.40, t))
+    if pool > 0:
+        m = mats(p)
+        at = (np.linalg.inv(m["liquid"]) @ m["neck"] @ [0, 15.9, 0, 1])[:3]
+        x, y, z = RIG.bones["bubble_4"]["pivot"]
+        old = p["bubble_4"]
+        want = [-(at[0] + x), at[1] - y, at[2] - z]
+        old["position"] = [a + (b - a) * ss(0.0, 0.15, pool) for a, b in zip(old["position"], want)]
+        k = 5.8 * pool
+        old["scale"] = [k, 0.9 * pool + 0.05, k]
+    return p
+
+
+def report():
+    """What the game needs to know: where the stream lands, and the silhouettes at the two swaps."""
+    rig = Rig(M)
+    tr = rig.clip("catch_pour")[1]
+    pts = np.array([rig.matrices(tr, t)["neck"] @ RIM for t in np.linspace(*CATCH, 61)])[:, :3]
+    mid = (pts.min(0) + pts.max(0)) / 2
+    print("  catch_pour: opening %.3f blocks up, %.3f in front (moves %.2f px)" % (mid[1] / 16, -mid[2] / 16, np.linalg.norm(pts - mid, axis=1).max()))
+    for name, t, k in (("shrunk_out", 0.0, 1.0), ("swell_up", 2.4, 1.9)):
+        m = rig.matrices(rig.clip(name)[1], t)
+        q = np.concatenate([(m[n] @ c)[:3].T for n, c in SKIN.items()]) * k
+        print("  %s at %.1f s, drawn at %.1fx: %s px wide, tall, deep (floor %.2f)" % (name, t, k, np.round(np.ptp(q, 0), 2), q[:, 1].min()))
+
+
 def main():
     clips = {
         "idle": clip(4.0, idle, fps=12),
@@ -682,6 +944,9 @@ def main():
         "cower": clip(1.0, cower, fps=50),
         "greet": clip(1.2, greet, loop=False, fps=40),
         "play": clip(2.0, play, loop=False, fps=50),
+        "shrunk_out": clip(1.6, shrunk_out, loop=False, fps=50),
+        "swell_up": clip(2.4, swell_up, loop="hold", fps=50),
+        "catch_pour": clip(3.0, catch_pour, loop=False, fps=50),
     }
     for n in ("idle", "idle_look", "idle_stir", "idle_bubble", "idle_shake", "idle_settle", "walk", "flee", "brewing",
               "ready", "demonstrate", "doze", "cower"):
@@ -689,6 +954,7 @@ def main():
     for n, g in (("walk", WALK), ("flee", FLEE)):
         print("  %-5s planted at %.2f b/s" % (n, nominal(g)))
     write(M, clips)
+    report()
 
 
 if __name__ == "__main__":

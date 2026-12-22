@@ -588,6 +588,361 @@ def play(t):
     return p
 
 
+# ---------------------------------------------------------------- changing shape, and pouring
+# An Ingestor and a Brewer are swapped for one another at the end of one clip and the start of the next, so the clips
+# meet on a silhouette: fit() scales the root until the pose fills the same box as the other creature does there.
+SKIN = {n: corners(n) for n, b in RIG.bones.items() if b.get("cubes")}
+
+
+def mats(p):
+    zero, one = [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]
+    return RIG.matrices({}, 0, {b: (c.get("rotation", zero), c.get("position", zero), c.get("scale", one)) for b, c in p.items()})
+
+
+def box(p):
+    """The pose's bounding box: (lowest corner, highest corner), in GeckoLib pixels."""
+    m = mats(p)
+    pts = np.concatenate([(m[n] @ c)[:3].T for n, c in SKIN.items()])
+    return pts.min(0), pts.max(0)
+
+
+def ground(p, air=0.0):
+    """Stands the pose on the floor (its lowest corner `air` px over it)."""
+    pos(p, "root", 0, air - box(p)[0][1], 0)
+    return p
+
+
+def fit(p, target):
+    """The root's scale that makes pose p (its root at rest) as wide, tall and deep as target, a (low, high) box."""
+    lo, hi = box(p)
+    return [(b - a) / (d - c) for a, b, c, d in zip(target[0], target[1], lo, hi)]
+
+
+def centre(p, target, w=1.0):
+    """Slides the pose by w of the way to stand over the middle of the target box."""
+    lo, hi = box(p)
+    d = [(a + b - c - e) / 2 * w for a, b, c, e in zip(target[0], target[1], lo, hi)]
+    pos(p, "root", -d[0], 0, d[2])
+
+
+def brewer_box(name, t, k=1.0):
+    """The End Brewer's silhouette in a clip of its own (run end_brewer_anims.py first), drawn at k times its size."""
+    rig = Rig("end_brewer")
+    m = rig.matrices(rig.clip(name)[1], t)
+    pts = np.concatenate([np.array([(m[n] @ [-(c["origin"][0] + c["size"][0] * i), c["origin"][1] + c["size"][1] * j, c["origin"][2] + c["size"][2] * l, 1.0])[:3]
+                                    for i in (0, 1) for j in (0, 1) for l in (0, 1)])
+                          for n, b in rig.bones.items() for c in b.get("cubes", []) if not n.startswith("clump")])
+    return pts.min(0) * k, pts.max(0) * k
+
+
+def tuck(p, name, k, small=0.62):
+    """A leg drawn in under the sac by k (0 standing, 1 a knob against its underside)."""
+    x, z = LEGS[name]
+    pos(p, name, (-1 if x > 0 else 1) * 4.5 * k, 5.0 * k, -math.copysign(4.5, z) * k)
+    rot(p, name, (34 if z < 0 else -34) * k, 0, (-1 if x > 0 else 1) * -20 * k)
+    s = 1 - (1 - small) * k
+    scl(p, name, s, s, s)
+
+
+BLOWS = (0.6, 1.0, 1.4)  # when each heave blows its breath out
+SIZES = (1.0, 0.88, 0.76, 0.63)  # how big it is before the first and after each
+
+
+def bundle(p, k, twist=1.0):
+    """The sac caved in on itself by k: wrung round, dented to one side, its mouth screwed down shut on top."""
+    scl(p, "body", 1 - 0.10 * k, 1 - 0.34 * k, 1 - 0.02 * k)
+    rot(p, "body", 5 * k, 30 * k * twist, -7 * k)
+    rot(p, "mouth", -6 * k, -46 * k * twist, 9 * k)
+    scl(p, "mouth", 1 - 0.18 * k, 1 + 0.25 * k, 1 - 0.18 * k)
+    lips(p, -1.0 * k)
+    rot(p, "liquid", 0, -24 * k * twist, 5 * k)
+    scl(p, "liquid", 1 - 0.10 * k, 1 - 0.16 * k, 1 - 0.10 * k)
+    for arm, s in (("arm_right", 1), ("arm_left", -1)):
+        rot(p, arm, 24 * k, 0, -s * 62 * k)
+        pos(p, arm, s * 5.0 * k, 0, 0)
+        scl(p, arm, 1 - 0.3 * k, 1 - 0.3 * k, 1 - 0.3 * k)
+    for b, s in (("bud_right", 1), ("bud_left", -1)):
+        rot(p, b, 0, 0, s * 70 * k)
+
+
+def shrink_pose(t):
+    """Everything but the root's scale: (pose, how high it is off the floor)."""
+    p = merge(but(REST, CORNERS))
+    planted(p)
+    tr = lambda ph=0.0, hz=11.0: math.sin(TAU * hz * t + ph)
+    # it feels it coming: up on its toes, stiff, staring, the needle hard against the top
+    stiff = arrive(t, 0.02, 0.16, 0.25, 4.0, 9.0) * (1 - ss(0.42, 0.52, t))
+    sac(p, -0.13 * stiff, -5 * stiff, 0.8 * tr() * stiff, 1.6 * tr(1.3) * stiff, 0, 2.0 * stiff)
+    lips(p, -0.30 * stiff)
+    # three heaves: a breath dragged in, then blown out of the top so hard that it flattens
+    air = 0.0
+    for i, h in enumerate(BLOWS):
+        big = 1.0 + 0.15 * i
+        draw = window(t, h - 0.17, h - 0.06, h - 0.05, h + 0.01)
+        blow = window(t, h - 0.05, h + 0.02, h + 0.07, h + 0.17)
+        back = settle(t, h + 0.13, 1.0, 3.6, 8.0) * (1 - ss(h + 0.33, h + 0.43, t))
+        sac(p, -0.12 * draw + 0.36 * big * blow - 0.17 * back, -7 * draw + 9 * blow, (5 if i % 2 else -5) * (blow + back), -9 * blow + 12 * back, (6 if i % 2 else -6) * back, 3 * blow)
+        rot(p, "body", 0, (9 if i % 2 else -9) * (blow + 0.7 * back), 0)
+        lips(p, -0.25 * draw + 1.25 * window(t, h - 0.03, h + 0.02, h + 0.13, h + 0.24), 15 * window(t, h, h + 0.04, h + 0.12, h + 0.3), t * 2.4)
+        pos(p, "mouth", 0, -1.5 * draw + 4.0 * blow, 0)
+        scl(p, "mouth", 1 + 0.16 * blow - 0.1 * draw, 1 + 0.5 * blow, 1 + 0.16 * blow - 0.1 * draw)
+        eyes(p, 0.95 * window(t, h - 0.06, h, h + 0.12, h + 0.2))
+        for n, (x, z) in LEGS.items():  # braced wide against it
+            leg_add(p, n, blow, x, z)
+        for b, s, d in (("bud_right", 1, 0.03), ("bud_left", -1, 0.05)):
+            rot(p, b, 0, 0, -s * 46 * window(t - d, h - 0.02, h + 0.05, h + 0.1, h + 0.28))
+        for arm, s in (("arm_right", 1), ("arm_left", -1)):
+            rot(p, arm, -26 * draw, 0, s * (-30 * draw + 50 * window(t, h - 0.02, h + 0.06, h + 0.14, h + 0.32)))
+        u = clamp((t - h - 0.12) / 0.17)  # and kicks it off its feet as it springs back, to land smaller
+        air += 4.2 * 4 * u * (1 - u)
+        for n, (x, z) in LEGS.items():
+            f = math.sin(math.pi * u)
+            rot(p, FEET[n], 24 * f, 0, 0)
+    # the last of it gone, the sac falls in and wrings itself up, the legs snatched in one at a time
+    cave = 0.45 * arrive(t, 1.62, 1.80, 0.10, 4.0, 9.0) + 0.55 * arrive(t, 2.08, 2.42, 0.08, 3.5, 8.0)
+    bundle(p, cave)
+    rot(p, "body", 0, 0, 19 * window(t, 1.62, 1.8, 1.86, 2.1) - 21 * window(t, 1.95, 2.12, 2.18, 2.42))
+    rot(p, "body", 12 * window(t, 1.74, 1.92, 1.98, 2.2), 0, 0)
+    for i, n in enumerate(("leg_front_left", "leg_back_right", "leg_front_right", "leg_back_left")):
+        a = 1.68 + 0.19 * i
+        tuck(p, n, arrive(t, a, a + 0.13, 0.16, 4.0, 10.0))
+        jolt = settle(t, a + 0.11, 1.0, 4.5, 12.0)
+        rot(p, "liquid", 6 * jolt, 0, 7 * jolt * (1 if i % 2 else -1))
+    eyes(p, 0.85 * ss(2.2, 2.45, t), 1.25 * stiff + 0.6 * window(t, 1.6, 1.72, 2.05, 2.3))
+    shake = ss(2.4, 2.6, t)
+    pos(p, "body", 0.8 * shake * tr(0.0, 12), 0, 0.5 * shake * tr(1.7, 12))
+    rot(p, "body", 0, 0, 1.6 * shake * tr(0.9, 12))
+    rot(p, "mouth", 0, 0, 3 * shake * tr(2.4, 12))
+    needle = 58 * ss(0.05, 0.28, t) + 4 * tr() * stiff
+    for i, h in enumerate(BLOWS):
+        needle -= 16 * ss(h, h + 0.12, t)
+    rot(p, "gauge_needle", 0, 0, needle - 66 * sst(1.6, 2.5, t) + 14 * settle(t, 0.28, 1.0, 5, 8))
+    return p, air
+
+
+def leg_add(p, n, k, x, z):
+    """The stance of a blow, over a standing leg: the hip sunk and the leg leaning out."""
+    if k <= 0.0:
+        return
+    p.pop(n, None), p.pop(FEET[n], None)
+    column(p, n, -2.6 * k, (1.6 if z < 0 else -1.6) * k)
+
+
+def column(p, n, dy, dz, tiptoe=0.0):
+    """A leg whose hip has moved by (dy up, dz back) over a foot that stays where it stood, or stands on its toes with its
+    heel lifted by `tiptoe` degrees: it leans, and stretches or squashes to reach."""
+    a = math.radians(tiptoe)
+    ay, az = 3 * math.cos(a) + 9 * math.sin(a), -9 + 9 * math.cos(a) - 3 * math.sin(a)  # the ankle
+    vy, vz = ay - (13 + dy), az - dz
+    lean, s = math.degrees(math.atan2(vz, -vy)), math.hypot(vy, vz) / SHIN
+    rot(p, n, lean, 0, 0)
+    pos(p, n, 0, dy, dz)
+    scl(p, n, 1, s, 1)
+    # the stretch would skew a foot bent against it: bend it so that its sole comes out right, then stand it on the ground
+    # with its toes where they were
+    f, b = FEET[n], math.radians(tiptoe - lean)
+    bend = math.atan2(math.sin(b) / s, math.cos(b))
+    r, size = [math.degrees(bend), 0, 0], [1, 1 / s, 1 / math.hypot(s * math.sin(bend), math.cos(bend))]
+    m = RIG.local(n, p[n]["rotation"], p[n]["position"], p[n]["scale"])
+    q = m @ RIG.local(f, r, (0, 0, 0), size) @ CORNERS[f]
+    toe = CORNERS[f][2].argmin()
+    d = np.linalg.solve(m[:3, :3], [0, -q[1].min(), CORNERS[f][2][toe] - q[2][toe]])
+    rot(p, f, *r)
+    pos(p, f, -d[0], d[1], d[2])
+    scl(p, f, *size)
+
+
+SMALL = brewer_box("shrunk_out", 0.0)
+SMALL_FIT = fit(shrink_pose(3.0)[0], SMALL)
+
+
+def shrink_down(t):
+    """The breath leaves it: it stiffens, blows itself out in three great heaves, each leaving it smaller, and what is
+    left caves in, wrings itself up and draws in its legs until it is a shivering bundle no bigger than a Brewer."""
+    p, air = shrink_pose(t)
+    k = SIZES[0]
+    for i, h in enumerate(BLOWS):
+        k += (SIZES[i + 1] - SIZES[i]) * arrive(t, h + 0.08, h + 0.24, 0.30, 4.0, 9.0)
+    w = 0.28 * arrive(t, 1.64, 1.84, 0.20, 4.0, 9.0) + 0.72 * arrive(t, 2.06, 2.5, 0.08, 3.5, 9.0)
+    scl(p, "root", *[k ** (1 - w) * (f * k / SIZES[-1]) ** w if t < 1.62 else SIZES[-1] * (f / SIZES[-1]) ** w for f in SMALL_FIT])
+    ground(p, air)
+    centre(p, SMALL, ss(2.3, 2.8, t))
+    return p
+
+
+BIG = brewer_box("swell_up", 2.4, 1.9)
+
+
+def grow_pose(t):
+    """Everything but the root: (pose, height off the floor)."""
+    p = merge(but(REST, CORNERS))
+    planted(p)
+    tr = math.sin(TAU * 13 * t)
+    tight = 1 - ss(0.12, 0.24, t)  # still a swollen Brewer: narrow at the top, its legs drawn in, holding its breath
+    scl(p, "mouth", 1 - 0.38 * tight, 1 + 0.75 * tight, 1 - 0.38 * tight)
+    lips(p, -1.0 * tight)
+    eyes(p, 0.9 * tight)
+    for arm, s in (("arm_right", 1), ("arm_left", -1)):
+        rot(p, arm, 0, 0, -s * 58 * tight)
+        scl(p, arm, 1 - 0.3 * tight, 1 - 0.3 * tight, 1 - 0.3 * tight)
+    cr = window(t, 0.02, 0.12, 0.13, 0.2)
+    sac(p, 0.13 * cr, 0, 2.2 * tr * tight, 3 * tr * tight, 0, 0)
+    # bang: it leaps out to size, the sac first round and then ringing like jelly
+    burst = window(t, 0.14, 0.27, 0.30, 0.44)
+    ring = lambda d, hz=3.1, dec=2.7: settle(t, 0.40 + d, 1.0, hz, dec) * (1 - sst(1.55, 1.95, t))
+    scl(p, "body", 1 + 0.13 * burst + 0.19 * ring(0.0), 1 + 0.10 * burst - 0.24 * ring(0.02), 1 + 0.13 * burst + 0.19 * ring(0.05))
+    rot(p, "body", 0, 0, 7 * ring(0.10, 2.3))
+    rot(p, "liquid", 11 * ring(0.09, 2.7), 0, -9 * ring(0.17, 2.3))
+    pos(p, "liquid", 0, 2.5 * burst - 3 * max(0.0, ring(0.06)), 0)
+    # its legs punch out in the air: the front pair slams down first, then the back pair, the body rocking over each
+    u = clamp((t - 0.16) / 0.30)
+    fr, bk = window(t, 0.15, 0.26, 0.36, 0.46), window(t, 0.15, 0.30, 0.56, 0.68)
+    for i, (n, (x, z)) in enumerate(LEGS.items()):
+        k = fr if z < 0 else bk
+        out = 1 if x > 0 else -1
+        s0 = 1 - 0.34 * tight
+        scl(p, n, s0, s0, s0)
+        pos(p, n, out * -2.5 * tight, -2.0 * tight, -math.copysign(2.5, z) * tight)
+        rot(p, n, (-44 if z < 0 else 40) * k, 0, -out * 24 * k)
+        rot(p, FEET[n], (20 if z < 0 else -10) * k, 0, 0)
+    pitch = 15 * window(t, 0.38, 0.47, 0.54, 0.69)
+    lipo = 1.15 * window(t, 0.15, 0.24, 0.80, 0.92)
+    smack = settle(t, 0.92, 1.0, 4.0, 6.0)
+    lips(p, lipo - 0.75 * window(t, 0.88, 0.95, 1.02, 1.14), 13 * window(t, 0.2, 0.3, 0.7, 0.9) + 14 * abs(smack) * (1 - ss(1.3, 1.45, t)), t * 2.0)
+    pos(p, "mouth", 0, 3.0 * burst - 1.6 * smack, 0)
+    eyes(p, 0.9 * window(t, 0.88, 0.93, 1.0, 1.1) + 0.45 * window(t, 1.12, 1.24, 1.38, 1.5), 1.3 * window(t, 0.18, 0.28, 0.75, 0.9))
+    for arm, s in (("arm_right", 1), ("arm_left", -1)):
+        rot(p, arm, 0, 0, s * (54 * window(t, 0.16, 0.3, 0.5, 0.8) + 24 * ring(0.12)))
+    for b, s in (("bud_right", 1), ("bud_left", -1)):
+        rot(p, b, 26 * ring(0.14), 0, -s * (40 * burst) + s * 24 * ring(0.18, 2.6))
+    # proud of itself: drawn up tall with its eyes half shut, until a burp gets out
+    proud = window(t, 1.08, 1.28, 1.46, 1.52)
+    burp = window(t, 1.50, 1.55, 1.62, 1.76)
+    sac(p, -0.10 * proud + 0.11 * burp, -7 * proud + 6 * burp, 0, 0, 0, 2 * proud)
+    lips(p, -0.12 * proud + 0.62 * burp, 17 * window(t, 1.5, 1.56, 1.66, 1.84), t * 2.2)
+    pos(p, "mouth", 0, 1.6 * proud + 2.0 * burp, 0)
+    eyes(p, 0, 0.9 * window(t, 1.5, 1.56, 1.7, 1.85))
+    gauge(p, 46 * window(t, 0.1, 0.24, 0.5, 0.9) + 34 * ring(0.05, 4.2) + 30 * burp)
+    return p, pitch, 7.0 * 4 * u * (1 - u) * 1.0
+
+
+BIG_FIT = fit(grow_pose(0.0)[0], BIG)
+
+
+def grow_out(t):
+    """The Brewer bursts: out of its silhouette an Ingestor swells past its full size in one go, legs flung out, lands on
+    its front pair and then its back, rings like jelly, smacks its lips, looks proud, and burps."""
+    p, pitch, air = grow_pose(t)
+    out = arrive(t, 0.13, 0.32, 0.20, 2.6, 6.0)
+    out += (1 - out) * sst(1.4, 1.9, t)
+    scl(p, "root", *[f + (1 - f) * out for f in BIG_FIT])
+    rot(p, "root", pitch, 0, 0)
+    if t < 0.72:
+        ground(p, air)
+    centre(p, BIG, 1 - ss(0.13, 0.3, t))
+    return p
+
+
+SPOUT = np.array([0.0, 51.6, -10.6, 1.0])  # the rim of the front lip, where the stream leaves it
+HOLD = (0.9, 2.1)
+
+
+def pour_pose(t, squeeze=True):
+    p = merge(but(REST, CORNERS))
+    out = 1 - sst(2.7, 3.0, t)
+    back = window(t, 0.12, 0.46, 0.54, 0.80)  # rocked back on its hind legs, winding the brew round
+    tip = ss(0.58, 0.9, t) ** 1.25 * (1 - sst(2.14, 2.56, t))
+    flick = window(t, 2.08, 2.16, 2.2, 2.4)
+    over = settle(t, 2.5, 1.0, 2.4, 5.0) * out  # rocking back down
+    hold = window(t, 0.84, 0.95, 2.05, 2.12)
+    sq = 0.0
+    for i in range(3):
+        a = 0.98 + 0.38 * i
+        sq += window(t, a, a + 0.13, a + 0.17, a + 0.36)
+    sq *= 1.0 if squeeze else 0.0
+    tr = math.sin(TAU * 11 * t) * hold
+    B, M = 47.0, 17.0
+    rot(p, "body", B * tip - 15 * back - 6 * over, 0, 1.0 * tr + 5 * window(t, 0.05, 0.25, 0.3, 0.5) * math.sin(TAU * t / 0.45))
+    pos(p, "body", 0, 7.5 * tip - 0.8 * back, -3.0 * tip + 2.6 * back)
+    # the belly draws in as it leans on it, and each squeeze wrings it narrower and longer toward the mouth
+    scl(p, "body", 1 - 0.03 * tip - 0.11 * sq + 0.05 * back, 1 + 0.03 * tip + 0.075 * sq - 0.06 * back, 1 - 0.09 * tip - 0.08 * sq + 0.05 * back)
+    scl(p, "body", 1 + 0.06 * over, 1 - 0.09 * over, 1 + 0.06 * over)
+    rot(p, "mouth", M * tip - 34 * flick + 8 * back, 0, 0)
+    pos(p, "mouth", 0, 1.6 * tip + 1.5 * flick, 0)
+    # lips: pursed while it winds up, then the front one let down as a spout, the sides cupped, the back one raised
+    lips(p, -0.2 * back)
+    drip = window(t, 2.42, 2.5, 2.72, 2.86) * math.sin(TAU * (t - 2.42) / 0.14)
+    rot(p, "lip_front", 34 * tip - 30 * flick, 0, 0)
+    scl(p, "lip_front", 1 - 0.16 * tip, 1 + 0.25 * tip, 1)
+    rot(p, "lip_back", 10 * tip, 0, 0)
+    for l, s in (("lip_right", -1), ("lip_left", 1)):
+        rot(p, l, 0, 0, s * -9 * tip)
+    wipe = window(t, 2.6, 2.7, 2.78, 2.94)
+    lips(p, -0.30 * wipe + 0.18 * window(t, 2.74, 2.82, 2.86, 2.98))
+    rot(p, "mouth", 0, 13 * drip, 8 * drip)
+    # the brew: whirled round, thrown forward, and wrung out toward the mouth until little is left
+    c = TAU * 2.2 * (t - 0.1)
+    wind = window(t, 0.12, 0.3, 0.6, 0.82)
+    gone = sst(0.95, 2.1, t) * (1 - sst(2.2, 2.9, t))
+    rot(p, "liquid", 11 * wind * math.cos(c) - 4 * tip + 10 * over, 46 * wind * math.sin(c), 11 * wind * math.sin(c))
+    scl(p, "liquid", 1 - 0.03 * wind - 0.15 * tip - 0.08 * gone, 1 + 0.12 * tip - 0.44 * gone + 0.05 * sq * tip, 1 - 0.03 * wind - 0.14 * tip - 0.22 * gone)
+    pos(p, "liquid", 0, 5.2 * tip + 8.0 * gone + 1.2 * sq * tip, 0.4 * tip - 0.8 * gone)
+    pos(p, "culture", 0, 2.5 * wind * math.sin(c) + 3 * tip, 0)
+    churn(p, t, 3.0, 1.1 * wind + 0.8 * hold, 4)
+    rot(p, "arm_right", 26 * back - 48 * tip + 5 * tr, 0, -10 + 32 * back + 22 * tip + 16 * drip)
+    rot(p, "arm_left", 26 * back - 42 * tip - 5 * tr, 0, 10 - 32 * back - 26 * tip + 16 * drip)
+    for b in ("arm_right", "arm_left"):
+        rot(p, b, 0, 0, (10 if b == "arm_right" else -10) * 1.0)
+    rot(p, "bud_right", -24 * back + 44 * tip + 20 * over, 0, 6 * sq + 16 * drip)
+    rot(p, "bud_left", -20 * back + 38 * tip + 24 * over, 0, -7 * sq + 18 * drip)
+    eyes(p, 0.0, 0.9 * window(t, 0.0, 0.12, 0.5, 0.7))
+    lid = 0.35 * window(t, 0.2, 0.3, 0.7, 0.85) + 0.5 * sq * hold + 0.25 * hold + 0.85 * window(t, 2.1, 2.16, 2.26, 2.4) + 0.8 * wipe
+    eyes(p, clamp(lid, 0, 0.95))
+    gauge(p, 30 * back - 60 * gone + 28 * over)
+    # legs: rocked back the front ones reach; tipped, the front ones buckle and the back ones go up on their toes
+    for n, (x, z) in LEGS.items():
+        if z < 0:
+            column(p, n, 1.5 * back - 4.0 * tip + 0.9 * over, 1.8 * back - 2.5 * tip + 0.3 * tr)
+        else:
+            column(p, n, -2.2 * back + 13.5 * tip - 0.9 * over, 2.0 * back - 9.0 * tip, 33 * tip)
+    return p
+
+
+def spout(p):
+    return (mats(p)["lip_front"] @ SPOUT)[:3]
+
+
+SPOUT_AT = spout(pour_pose(0.9, False))
+
+
+def pour_into(t):
+    """Pours its brew into a Brewer in front of it: it eyes it, rocks back winding its brew round, then heaves its whole
+    hind end up onto its toes and tips over its bent front legs, the front lip let down as a spout; it wrings itself out
+    in three squeezes, jerks up to cut the stream, rocks back, shakes off the drip and wipes its lips."""
+    p = pour_pose(t)
+    w = window(t, 0.82, HOLD[0], HOLD[1], HOLD[1] + 0.05)
+    if w:  # the sac moves about its mouth, never the mouth: the stream starts there
+        d = (SPOUT_AT + [0.25 * math.sin(TAU * 11 * t), 0.35 * math.sin(TAU * 2.63 * t), 0] - spout(p)) * w
+        pos(p, "body", -d[0], d[1], d[2])
+    return p
+
+
+def report(model=M):
+    """What the game needs to know: where the stream leaves, and the silhouettes at the two swaps."""
+    rig = Rig(model)
+    tr = rig.clip("pour_into")[1]
+    pts = np.array([rig.matrices(tr, t)["lip_front"] @ SPOUT for t in np.linspace(*HOLD, 61)])[:, :3]
+    mid = (pts.min(0) + pts.max(0)) / 2
+    m = rig.matrices(tr, 1.5)["mouth"]
+    print("  pour_into: spout %.3f blocks up, %.3f in front (moves %.2f px); mouth tilted %.0f degrees" %
+          (mid[1] / 16, -mid[2] / 16, np.linalg.norm(pts - mid, axis=1).max(), math.degrees(math.acos(m[1, 1] / np.linalg.norm(m[:3, 1])))))
+    for name, t, target in (("shrink_down", 3.0, SMALL), ("grow_out", 0.0, BIG)):
+        ma = rig.matrices(rig.clip(name)[1], t)
+        q = np.concatenate([(ma[n] @ c)[:3].T for n, c in SKIN.items()])
+        print("  %s at %.1f s: %s px wide, tall, deep (floor %.2f); the Brewer: %s (floor %.2f)" %
+              (name, t, np.round(np.ptp(q, 0), 2), q[:, 1].min(), np.round(target[1] - target[0], 2), target[0][1]))
+
+
 def main():
     clips = {
         "idle": clip(4.0, idle, fps=12),
@@ -611,11 +966,15 @@ def main():
         "cower": clip(1.0, cower, fps=50),
         "greet": clip(1.2, greet, loop=False, fps=40),
         "play": clip(2.0, play, loop=False, fps=40),
+        "shrink_down": clip(3.0, shrink_down, loop="hold", fps=50),
+        "grow_out": clip(2.0, grow_out, loop=False, fps=50),
+        "pour_into": clip(3.0, pour_into, loop=False, fps=50),
     }
     for n in ("idle", "idle_look", "idle_swirl", "idle_gulp", "idle_stamp", "idle_yawn", "walk", "cultivate", "doze", "cower"):
         check_loop(n, clips[n])
     print("  walk planted at %.2f b/s" % nominal(WALK))
     write(M, hand_over(clips))
+    report()
 
 
 if __name__ == "__main__":
