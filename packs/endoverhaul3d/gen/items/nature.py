@@ -12,6 +12,7 @@ import os
 from PIL import Image
 
 import mc
+from items import containers
 import voxel
 
 MOD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../src/main/resources/assets/endoverhaul')
@@ -807,7 +808,138 @@ def architectural_fragment(ctx):
     return mc.model({'s': t[0], 't': t[1], 'r': r}, els, display=disp(held(mc.DISPLAY_OBJECT, 0.5), gui(rx=28, ry=-35, s=0.78)))
 
 
+# ------------------------------------------------------------------------------ the Bone Shoals and the Moult
+
+BONE = ('e9e6d4', 'dcd8c2', 'b3ae90')
+
+
+def bone_texture():
+    """Smooth bone, its grain running up it."""
+    return band_texture([(BONE[0], BONE[1]), (BONE[1], 'cbc7ab'), ('cbc7ab', BONE[2]), (BONE[0], 'cbc7ab')], noise=4, seed=3)
+
+
+def bone_plume(ctx):
+    """The worm out of its bone: a ringed tube with a lip, and its crown of feathers fanned wide."""
+    bone = ctx.save_texture('bone_plume_tube', bone_texture())
+    crown = ctx.save_texture('bone_plume_crown', band_texture([('a6f3ea', '279a9a'), ('e6fffb', '56d3cb'), ('17606c', '0f3a48')]))
+    side = lambda a, y0, y1: band_uv(1 if a % 90 else 0, 16 - min(16, 2 * y1), 16 - 2 * y0)
+    els = []
+    for y0, y1, r in ((0, 1.4, 3.4), (1.4, 2.6, 2.3), (2.6, 3.5, 2.6), (3.5, 4.7, 2.2), (4.7, 5.6, 2.5), (5.6, 6.4, 2.9)):
+        els += containers.lathe('b', 8, 8, r, y0, y1, side=lambda a, p, q: side(a, p, q), top=band_uv(0, 0, 4), bottom=band_uv(2, 8, 16))
+    els += containers.lathe('c', 8, 8, 2.2, 6.4, 6.5, side=None, top=band_uv(2, 4, 16))
+    # feathers: a ring that leans far out, a steeper one inside it, each a stalk that opens into a paler vane
+    for axis, sign in (('z', 1), ('z', -1), ('x', 1), ('x', -1)):
+        turn = lambda a: (axis, a * sign)
+        for angle, h, out in ((45, 4.0, 0.9), (22.5, 5.0, 0.5)):
+            t = turn(angle)
+            off = (-sign * out, 0) if axis == 'z' else (0, sign * out)
+            foot = (8 + off[0], 6.3, 8 + off[1])
+            els.append(bar('c', 0, foot, h, 0.8, t, v=(6, 16)))
+            p = tip_of(foot, h * 0.45, t)
+            vane = dict(w=0.4, d=3.4) if axis == 'z' else dict(w=3.4, d=0.4)
+            els.append(bar('c', 0, p, h * 0.62, tilt=t, v=(2, 11), **vane))
+            tip = tip_of(foot, h, t)
+            up = turn(angle - 22.5) if angle > 22.5 else None
+            els.append(bar('c', 1, tip, 1.7, 0.9, up, v=(0, 9)))
+            els.append(bar('c', 1, tip_of(foot, h * 0.8, t), 1.2, 1.9, t, v=(2, 12), d=0.6) if axis == 'x' else
+                       bar('c', 1, tip_of(foot, h * 0.8, t), 1.2, 0.6, t, v=(2, 12), d=1.9))
+    els.append(bar('c', 0, (8, 6.4, 8), 6.6, 1.1, v=(3, 16)))
+    els.append(bar('c', 1, (8, 13.0, 8), 1.8, 1.3, v=(0, 8)))
+    return mc.model({'b': bone, 'c': crown}, els, display=disp(held(PLANT, 0.48), gui(ry=-30, s=0.98)))
+
+
+def dragon_marrow(ctx):
+    """Marrow heaped in the shard of bone it was scooped out with."""
+    bone = ctx.save_texture('dragon_marrow_bone', bone_texture())
+    gold = ctx.save_texture('dragon_marrow', band_texture([('fbe9a4', 'c2a551'), ('fffbe0', 'efd98a'), ('c2a551', '8f7a3e')], noise=6, seed=5))
+    els = []
+    shell = lambda a, y0, y1: band_uv(int(a / 45) % 2, 16 - 2 * y1, 16 - 2 * y0)
+    for y0, y1, r in ((0.6, 1.8, 3.2), (1.8, 3.4, 4.9), (3.4, 5.4, 5.9), (5.4, 6.6, 6.3)):
+        els += containers.lathe('b', 8, 8, r, y0, y1, side=shell, top=band_uv(0, 0, 3), bottom=band_uv(2, 8, 16))
+    # the shard's rim is broken: three splinters stand above it
+    for x, z, h, tilt in ((2.9, 6.6, 2.4, None), (12.9, 9.2, 1.7, None), (9.6, 13.0, 1.3, None)):
+        els.append(bar('b', 0, (x, 6.2, z), h, 1.5, tilt, v=(0, 8)))
+    heap = lambda a, y0, y1: band_uv(int(a / 45) % 2, max(0, 14 - 2.2 * (y1 - 6)), 16 - 2.2 * (y0 - 6.0))
+    for y0, y1, r in ((6.0, 7.3, 5.3), (7.3, 8.5, 4.8), (8.5, 9.5, 4.0), (9.5, 10.3, 3.0), (10.3, 10.9, 1.8)):
+        els += containers.lathe('g', 8, 8, r, y0, y1, side=heap, top=band_uv(1, 0, 8))
+    els += [cube('g', 1, (6.9, 10.6, 9.0), 1.9, v=(0, 6)), cube('g', 1, (10.9, 8.6, 10.6), 1.7, v=(0, 6))]
+    return mc.model({'b': bone, 'g': gold}, els, display=disp(held(mc.DISPLAY_OBJECT, 0.45), gui(s=0.98)))
+
+
+PEARL = ('9fb0bb', 'bccbd0', 'd5e0e0', 'e9f0ea', 'fbfdf4')
+
+
+def slough_texture():
+    """Shed skin with the print of the scales that lay under it, as the block's texture has it, but solid."""
+    scale = ['e..e', 'e..e', '.ee.', '....']
+    im = Image.new('RGBA', (16, 16))
+    for y in range(16):
+        for x in range(16):
+            sx = (x + (2 if (y // 4) % 2 else 0)) % 4
+            c = PEARL[3] if scale[y % 4][sx] == 'e' else PEARL[1] if y % 4 == 3 or scale[y % 4 - 1][sx] == 'e' and y % 4 else PEARL[2]
+            im.putpixel((x, y), hexrgb(c) + (255,))
+    return im
+
+
+def sheet_box(frm, to, tex='s', at=(0, 0), rotation=None, skip=()):
+    """A box of slough: every face takes its own size of the scale print, starting at texel at."""
+    size = {'x': to[0] - frm[0], 'y': to[1] - frm[1], 'z': to[2] - frm[2]}
+    uvs = {}
+    for d in mc.FACES:
+        w, h = (size['x'], size['y']) if d in ('north', 'south') else (size['z'], size['y']) if d in ('east', 'west') else (size['x'], size['z'])
+        u, v = min(at[0], 16 - w), min(at[1], 16 - h)
+        uvs[d] = (u, v, u + w, v + h)
+    return mc.solid(frm, to, tex, uvs, rotation=rotation, skip=skip)
+
+
+def second_skin(ctx):
+    """An empty skin holding the shape of whoever wore it: a hood with dark holes for eyes, slack arms, legs in rags."""
+    skin = ctx.save_texture('second_skin', slough_texture())
+    dark = ctx.save_texture('second_skin_holes', band_texture([('26303e', '1a222e'), ('4b5a6c', '3a4656')], noise=2))
+    hole = lambda frm, to, k=0: mc.solid(frm, to, 'd', {d: band_uv(k, 0, 8) for d in mc.FACES})
+    els = [sheet_box((5, 9.6, 5.6), (11, 15.2, 10.6)), sheet_box((5.6, 15.2, 6.2), (10.4, 15.8, 10.0), at=(3, 2)),  # the head
+           hole((5.8, 12.0, 10.4), (7.4, 13.8, 10.7)), hole((8.6, 12.0, 10.4), (10.2, 13.8, 10.7)), hole((7.0, 10.2, 10.4), (9.0, 11.2, 10.7), 1),
+           sheet_box((6.6, 8.6, 6.8), (9.4, 9.6, 9.4), at=(1, 5)),                                        # the slack neck
+           sheet_box((4.4, 4.4, 6.4), (11.6, 8.8, 9.8), at=(2, 1)),                                       # the body
+           hole((7.7, 4.8, 9.7), (8.3, 8.6, 9.95), 1)]                                                   # where it split
+    # arms, hung out from the shoulders and torn at the hand
+    for sign in (1, -1):
+        x = 8 + 3.4 * sign
+        turn = ((x, 8.6, 8), 'z', 22.5 * sign)
+        lo, hi = (x, x + 2.2) if sign > 0 else (x - 2.2, x)
+        els.append(sheet_box((lo, 3.6, 6.9), (hi, 8.5, 9.2), at=(4, 3), rotation=turn))
+        els.append(sheet_box((lo + 0.1, 2.4, 7.1), (lo + 1.0, 3.6, 8.9), at=(1, 9), rotation=turn))
+        els.append(sheet_box((lo + 1.3, 1.6, 7.2), (lo + 2.1, 3.6, 8.8), at=(5, 9), rotation=turn))
+    # and the legs: strips of different lengths
+    for x, w, y, z in ((4.6, 1.8, 1.6, 7.0), (6.6, 1.3, 2.8, 7.3), (8.2, 1.6, 0.6, 6.9), (10.0, 1.4, 2.2, 7.2)):
+        els.append(sheet_box((x, y, z), (x + w, 4.4, z + 2.0), at=(int(x), 8)))
+        els.append(sheet_box((x + 0.3, y - 0.8, z + 0.3), (x + w - 0.4, y, z + 1.4), at=(int(x), 12)))
+    return mc.model({'s': skin, 'd': dark}, els, display=disp(held(mc.DISPLAY_ITEM, 0.5), gui(rx=15, ry=-28, s=0.95)))
+
+
+def slough_tatters(ctx):
+    """Three rags hanging from a fold of skin, each kinked its own way and torn to a point."""
+    skin = ctx.save_texture('slough_tatters', slough_texture())
+    els = [sheet_box((1.4, 14.2, 6.6), (14.6, 15.8, 9.4), at=(0, 1))]
+    rags = [(3.4, 8.2, 3.2, [(4.2, 0), (3.4, 22.5), (2.2, 0)]), (8.2, 7.6, 3.8, [(4.8, 0), (4.4, -22.5), (3.2, 0)]),
+            (12.6, 8.4, 2.8, [(3.4, 0), (2.8, 22.5)])]
+    for n, (x, z, w, segs) in enumerate(rags):
+        y = 14.4
+        for i, (h, a) in enumerate(segs):
+            wide = w * (1 - 0.2 * i)
+            els.append(sheet_box((x - wide / 2, y - h, z - 0.45 + 0.03 * i), (x + wide / 2, y, z + 0.45 + 0.03 * i), at=(3 * n, 3 * i),
+                                 rotation=((x, y, z), 'z', a) if a else None))
+            x, y = x + h * math.sin(math.radians(a)), y - h * math.cos(math.radians(a)) + 0.35
+        els.append(sheet_box((x - w * 0.25, y - 1.4, z - 0.3), (x + w * 0.12, y, z + 0.3), at=(2 * n, 12)))
+        els.append(sheet_box((x + w * 0.16, y - 0.7, z - 0.25), (x + w * 0.28, y, z + 0.25), at=(2 * n, 12)))
+    return mc.model({'s': skin}, els, display=disp(held(mc.DISPLAY_ITEM, 0.5), gui(rx=15, ry=-28, s=0.95)))
+
+
 MODELS = {
+    'bone_plume': bone_plume,
+    'dragon_marrow': dragon_marrow,
+    'second_skin': second_skin,
+    'slough_tatters': slough_tatters,
     'domain_coral': lambda c: coral(c, 'domain_coral'),
     'bleached_domain_coral': lambda c: coral(c, 'bleached_domain_coral'),
     'domain_coral_fan': lambda c: coral_fan(c, 'domain_coral_fan'),

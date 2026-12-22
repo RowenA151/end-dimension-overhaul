@@ -13,7 +13,7 @@ const WALL = [['Of the Origin',[['The First',0],['The Hollow',1],['Void Mote',2]
  ['Of the Wastes and the Shelf',[['Scutter',6],['The Lith',7],['End Brewer',8],['The Ingestor',9],['Shardmole',10],['Puffwisp',11]]],
  ['Of the groves and pools',[['Chorus Crawler',12],['Breath Grazer',13],['Chorus Moth',14],['The Vaulter',15],['Tear Frog',16],['Tear Cube',17],['Void Drifter',18]]],
  ['Of the dragons',[['Eyrie Sovereign',19],['Ragwing',20],['Eyas',21],['Veilwing',22],['Wyrm',23],['Elder Wyrm',24],['Wyrm Shadow',25]]],
- ['Of the sky and the deep void',[['Skyray',26],['Moonfish',27],['The Rasp',44],['Skylance',35],['Gloamfish',36]]],
+ ['Of the sky and the deep void',[['Skyray',26],['Moonfish',27],['The Rasp',44],['Skylance',35],['Gloamfish',36],['Knucklebone',45]]],
  ['Of the Hanging Waters',[['Tideray',40],['Bellfish',41],['Deepwisp',42],['Reedlance',43]]],
  ['Of the caves, the dungeon and the cities',[['Seam Crawler',28],['Chime Crawler',29],['Chainbound Crawler',30],['Shellward',31],['Threshold Keeper',32],['Shellless Shulker',33],['The Custodian',34],['The Stilled',37],['The Wick',38],['The Yoked',39]]]];
 const N = WALL.reduce((n, g) => n + g[1].length, 0), COLS = 8, ROWS = Math.ceil(N/COLS);
@@ -104,7 +104,7 @@ beast('breath-grazer', 'Breath Grazer', 'Living domains, in herds', ['It drifts 
  ['Colours','Violet, pale lavender at the Margin, and rose-gold near the Roost'],
  ['Breed','On a Breathbloom. Hold one on a lead for a farm.'],
  ['Drops','1 or 2 Grazer Flank']]),
-beast('chorus-moth', 'Chorus Moth', 'The Chorus Grove and Lantern Hollows', ['Pale and fuzzy, with a chorus-flower eye on each wing. It flutters low and settles on End Rods and chorus flowers.', 'A flower it rests on sometimes grows a step. Feed one eight Stabilised Chorus Fruit by hand and it hangs itself on a wall and turns into an Elytra.'], [
+beast('chorus-moth', 'Chorus Moth', 'The Chorus Grove and Lantern Hollows', ['Pale and fuzzy, with a chorus-flower eye on each wing. It flutters low and settles on End Rods and chorus flowers.', 'A flower it rests on sometimes grows a step. Feed one eight Stabilised Chorus Fruit by hand and it hangs itself on a wall and turns into an Elytra. It follows the fruit in your hand, so you can lead it to a wall.'], [
  ['Health','1½ hearts'],
  ['Hunted by','The First, who can only catch it while it rests'],
  ['Drops','Up to 1 Moth Dust, which works like bone meal on the grove’s plants']]),
@@ -150,7 +150,7 @@ beast('sky-dragon', 'Veilwing', 'Every sky biome', ['A grown dragon of the open 
  ['Health','40 hearts'],
  ['Dive','4 hearts'],
  ['Prey','Skyrays, Moonfish and Skylances. It stoops on a school for one pass, and what it catches it carries off in its jaws and eats on the wing.'],
- ['On its perch','It raises its head at whoever comes near and growls. Sneak and you get closer before it sees you.'],
+ ['On its perch','It raises its head at whoever comes near and growls. Sneak and you get closer before it sees you. Come right up and it throws its wings up over you: back off within two and a half seconds and it lets you be, or it takes off.'],
  ['Stand still','While it circles you, on level ground, and it lands beside you, lowers its head and sniffs. Run and it is off.'],
  ['The peaceful way','One that leaves its perch sometimes leaves a Dragon Scale there. The nest on the Elder Perch is a favourite.'],
  ['Drops','1 or 2 Dragon Scales, and a Wing Membrane a quarter of the time. No other comes near you for ten minutes.']]),
@@ -175,36 +175,50 @@ beast('rasp', 'The Rasp', 'The Moult, up in the sky', ['A flat gliding lizard th
  ['Its work','A Veilwing they have finished with always leaves a Dragon Scale beside its skin.'],
  ['Mending','120 points of an Elytra for each Dragon Slough, up to four ahead. With it on your back, use Slough in the open air to feed it.'],
  ['On your back','It comes along wherever you go. Crouch and look straight up to let it off, and use it with an empty hand to take it back.'],
- ['Drops','A Dragon Slough half the time']], null, 1),
+ ['Drops','A Dragon Slough half the time']]),
 beast('skyray', 'Skyray', 'The open sky, in packs of a dozen or more', ['Small rays with starlit backs. A pack flies one behind the other in a wide V and turns as one.', 'Glide with three or more close by and they give you Slipstream: it drives you on the way you look, no rockets needed. They have their own way to go and won’t follow you. Dragons and Wyrms scatter them.'], [
  ['Slipstream','Lasts about eight seconds after you leave them'],
+ ['Company','It starts if you fly up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['Drops','A Phantom Membrane, about one time in three. It mends an Elytra.']]),
 beast('moonfish', 'Moonfish', 'The sky biomes, thickest at the Halos', ['Living bubbles that hang in schools. Glide in among three or more and they give you Buoyancy, which lifts you.', 'They pop when they die.'], [
  ['Buoyancy','Lasts about eight seconds after you leave them'],
+ ['Company','It starts if you fly up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['Drops','A Phantom Membrane, about one time in three. It mends an Elytra.']]),
 beast('skylance', 'Skylance', 'High in the sky biomes, round the High Roosts and Wyrm Cradles', ['Long silver fish with a tall sail and a long bill. A school flies in ranks, every bill pointing the same way.', 'Glide up among three or more and the climb costs you no speed. They scatter from dragons and Wyrms.'], [
  ['Health','3 hearts'],
  ['Climbs','They swim loops that rise from an islet to a Skyray flyway. Join one there and you reach the flyway with no rockets.'],
+ ['Company','It starts if you fly up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['Drops','A Phantom Membrane, about one time in three']]),
 beast('gloamfish', 'Gloamfish', 'The deep void, low over the tear sea', ['Small dark fish that carry their own light. With three or more close by, you fall slowly.', 'Their schools drift along the undertows. An undertow catches anyone who falls into it, Elytra or not, and carries them round over a shoal. Sneak there and it lets you down.'], [
  ['Health','3 hearts'],
  ['Jumping','A jump on the shoal is left alone.'],
+ ['Company','It starts if you come up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['Drops','A Glow Ink Sac, about one time in three']]),
+beast('knucklebone', 'Knucklebone', 'The Bone Shoals', ['A small dark crab with gold eyes that wears a loose bone of the fallen dragon. Walk up to it and it shuts itself in, and you see a bone like any other. Sneak, and it looks out again.', 'Hold out a Bone Block or a Skeleton Skull and it comes to you. Give it one and it moves house, and leaves behind what it had hoarded in the old one.'], [
+ ['Health','7 hearts. Shut in, it takes only about a seventh of a blow.'],
+ ['Its hoard','Dragon Marrow six times in ten, and two or three more things: bones, Hoard Crystal, an Ender Pearl, Bone Plumes, gold nuggets, amethyst, or an Architectural Fragment. It needs a day to hoard again.'],
+ ['Pinch','1½ hearts'],
+ ['Hurt one','And every other within 14 blocks gets up, knocks on its house and comes for you.'],
+ ['Drops','Up to 2 Bones, and its house if that was a Bone Block or a Skeleton Skull']]),
 // ---- Of the Hanging Waters: the water sisters of the sky's four ----
 beast('tideray', 'Tideray', 'The Hanging Waters, low over the reefs', ['Cousin to the Skyray: one kind took to the air, the other to the water. It is a flat, dark disc, and a ripple running round its edge drives it on.', 'A few trail one another over the reefs, then lie down on the rock. Come close and one shakes off its silt and swims away. Crouch and it stays.'], [
  ['Health','4 hearts'],
  ['A tow','Swim in its wake and you get Dolphin’s Grace, and it swims faster for you.'],
+ ['Company','It starts if you swim up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['Drops','A Prismarine Shard, about one time in three']]),
 beast('bellfish', 'Bellfish', 'The Hanging Waters', ['Cousin to the Moonfish. Its skin has gone dark but for a clear brow, and the brow is full of air round a gold heart.', 'Run short of breath near one and it comes to you and gives you all it has. Then its brow hangs slack, until it has been up to the surface to gulp it full again.'], [
  ['Health','3 hearts'],
  ['Has it air to give?','If you can see its gold heart high in a round brow, it has.'],
  ['In danger','It hides among a Deepwisp’s threads, which don’t sting it.'],
+ ['Company','It starts if you swim up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['Drops','A Pufferfish, about one time in three']]),
 beast('deepwisp', 'Deepwisp', 'The Hanging Waters', ['Cousin to the Puffwisp, with no gas to float on. It clenches its bell to rise, and sinks between strokes.', 'Swim over the bell and it throws you up, out of the water if the surface is near. Crouch and it lets you be. Don’t swim under it: its long threads sting and slow you.'], [
  ['Health','5 hearts'],
+ ['Company','It starts if you swim up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['Drops','1 or 2 Breath Gel']]),
 beast('reedlance', 'Reedlance', 'The Hanging Waters, in stands of Void Tendrils', ['Cousin to the Skylance. There is no room to race down here, so it waits instead, upright and nose down, with leafy fins that pass for more tendrils.', 'When a small fish comes by it draws back into an S and strikes. It never goes for you, and slips away if you come close without crouching.'], [
  ['Health','6 hearts'],
+ ['Company','It starts if you swim up without crouching. It lives alone, but it greets another if they meet.'],
  ['Drops','1 or 2 Raw Cod']]),
 
 // ---- Of the caves, the dungeon and the cities ----
@@ -237,12 +251,14 @@ beast('stilled', 'The Stilled', 'The rooms of the End Cities', ['An Enderman the
  ['Health','15 hearts'],
  ['Its work','About half a minute after you break city blocks near one, it starts putting them back, one at a time.'],
  ['Set free','Its dragon’s death drops its irons, one piece after another. Then you can lead it, and where you let it go it makes crumbled purpur whole.'],
+ ['Company','In irons it starts at a stranger, and ducks when a dragon goes over. Free, it looks up instead. It greets a Wick or a Yoked it passes.'],
  ['Drops','Up to 3 Purpur Blocks, and a Chain half the time if it was still chained']]),
 beast('wick', 'The Wick', 'The rooms of the End Cities', ['A small, gentle kin of the Endermen, hollowed out to hold a light and caged as a lamp.', 'Use it to open the cage. It walks about three blocks ahead of you and lights the way, and at a long drop it stops and holds an arm across your path. Crouch and it lets you by.'], [
  ['Health','10 hearts'],
  ['As a lamp','Use it again and it sits down where it is.'],
  ['Left behind','It blinks to your side.'],
  ['In danger','It folds up over its lamp near a hunting monster, and the light dims. It never fights.'],
+ ['Company','Caged, it starts at a stranger and ducks when a dragon goes over. Free, it looks up instead, and it is glad when you come home after a couple of minutes away.'],
  ['Light','Dim in its cage (7), as bright as a torch once it is free (14)'],
  ['Drops','An End Rod']]),
 beast('yoked', 'The Yoked', 'Level ground at the foot of an End City', ['Kin of the Endermen, as big as a wagon, that hauled purpur up from below until it went down on all fours and stayed there. A yoke of its own bone has grown over its neck, with a basket on either end.', 'Use a pickaxe on it three times and its irons break. The purpur slides off its back, it lows, and from then on it follows you at a trot and carries your things.'], [
@@ -250,6 +266,7 @@ beast('yoked', 'The Yoked', 'Level ground at the foot of an End City', ['Kin of 
  ['Load it','Use it with something in your hand. It holds 27 stacks, and picks up more of what it already carries.'],
  ['Take it back','Crouch and use it with an empty hand: a stack at a time.'],
  ['Unload it','Use it with an empty hand and it kneels. Beside chests, barrels or shulker boxes it puts everything away. Use it again and it gets up.'],
+ ['Company','In irons it starts at a stranger and ducks when a dragon goes over. Free, it looks up instead, and it is glad when you come home after a couple of minutes away.'],
  ['Struck','It never fights. It draws itself in under its load, and little gets through.'],
  ['Left behind','It blinks to your side.'],
  ['When the domain dies','Its irons fall by themselves, and it follows the first to use it.'],

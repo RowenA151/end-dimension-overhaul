@@ -66,7 +66,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * When its domain dies it comes loose over the city's days of decay ({@code cities.decayDays}): its plates fall one by one
  * and at the end it walks out a Peeled. Killed, it drops only XP, and its top vault opens.
  */
-public class Custodian extends Monster implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
+public class Custodian extends Monster implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.alive.Manners.Mannered {
     public static final String MODEL = "custodian";
     /** Its plates as model bones, in the order they fall as it comes loose (scripts/models/custodian.py). */
     public static final String[] PLATES = {"plate_shin_left", "plate_shin_right", "plate_tabard", "plate_hip_left", "plate_hip_right", "plate_back",
@@ -83,10 +83,11 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
     private static final ResourceLocation COOP_HEALTH = io.github.rowena151.endoverhaul.EndOverhaul.id("custodian_coop_health");
     private static final DustParticleOptions VIOLET = new DustParticleOptions(new Vector3f(0.78F, 0.45F, 1.0F), 1.2F);
 
-    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_tend", "idle_window");
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_tend", "idle_window", "idle_crown", "idle_slab", "idle_remember"),
+            WATCHED_IDLES = Anims.idles(MODEL, "idle_watched", "watched_strain", "watched_level");
     /** Blocks a second its walk clip's feet are planted at: stride 20 px over 0.55 of 2.4 s (custodian_anims.py). */
     private static final double WALK_SPEED = 20 / (0.55 * 2.4) / 16;
-    private static final RawAnimation WALK = Anims.loop(MODEL, "walk"), WATCHED_IDLE = Anims.loop(MODEL, "idle_watched"),
+    private static final RawAnimation WALK = Anims.loop(MODEL, "walk"),
             WINDUP = Anims.loop(MODEL, "windup"), OPEN = Anims.loop(MODEL, "open"), DEATH = Anims.hold(MODEL, "death");
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
@@ -107,6 +108,8 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
     private LivingEntity swingAt;
     /** Client: how far its raised slab has lit up, 0..1, this tick and last. */
     private float slabLit, slabLitBefore;
+    /** Client: game time at which it was last not watched. */
+    private long watchedSince;
     private long lastBlink = -100000;
     private boolean reachable = true;
     /** Players its co-op health counts this fight: those on its floors when it turned on someone, and anyone who hurt it. */
@@ -145,6 +148,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new HoldGoal());
         goalSelector.addGoal(2, new KeepGoal());
+        goalSelector.addGoal(4, new io.github.rowena151.endoverhaul.alive.Manners.Hold(this));
         // Its round of the upper floors: a stop every custodian.roundTicks or so (the idles at a stop: the vault, a
         // window, fallen purpur put back). restrictTo keeps it on its floors.
         goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.RandomStrollGoal(this, 0.7, EndOverhaulConfig.custodianRoundTicks()) {
@@ -250,6 +254,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
     public void aiStep() {
         super.aiStep();
         if (level().isClientSide) {
+            if (!isWatched()) watchedSince = level().getGameTime();
             slabLitBefore = slabLit;
             boolean up = entityData.get(RAISED) && isAlive();
             slabLit = net.minecraft.util.Mth.clamp(slabLit + (up ? 1.0F / Math.max(1, EndOverhaulConfig.custodianSwingWindup()) : -0.25F), 0, 1);
@@ -260,6 +265,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         keepTarget(sl); // first, so a target who died or logged out this tick is let go before its gaze is read
         boolean watched = heldByGaze(), pinned = isPinned();
         entityData.set(WATCHED, watched);
+        manners.tick(sl);
         speed(watched, pinned);
         fight(sl, watched, pinned);
         heal();
@@ -769,6 +775,20 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
     }
 
     // ---------------------------------------------------------------- animation
+
+    private static final java.util.Map<String, Integer> MOMENTS = java.util.Map.of("perk", 12, "look_up", 50, "greet", 24);
+    private final io.github.rowena151.endoverhaul.alive.Manners manners = new io.github.rowena151.endoverhaul.alive.Manners(this, MOMENTS);
+
+    @Override
+    public io.github.rowena151.endoverhaul.alive.Manners manners() {
+        return manners;
+    }
+
+    @Override
+    public boolean calm() {
+        return isAlive() && getTarget() == null && phase() == Phase.STILL && swingLeft < 0 && !isWatched();
+    }
+
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new io.github.rowena151.endoverhaul.anim.GaitController<>(this, "base", 4, state -> {
@@ -776,6 +796,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
             state.setControllerSpeed(pose == WALK ? Anims.gait(this, WALK_SPEED, 0.4F, 2.4F) : 1F);
             return state.setAndContinue(pose);
         }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.manners(this, MODEL, false, (c, clip) -> c.phase() == Phase.STILL && !c.isWatched(), MOMENTS.keySet()));
         controllers.add(Anims.actions(this, MODEL, "arrive", "attack", "hurt"));
     }
 
@@ -786,7 +807,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
         return switch (phase()) {
             case WINDUP -> WINDUP;
             case OPEN -> OPEN;
-            default -> moving ? WALK : isWatched() ? WATCHED_IDLE : IDLES.pick(this);
+            default -> moving ? WALK : isWatched() ? WATCHED_IDLES.pick(this, EndOverhaulConfig.animIdleSlotTicks(), EndOverhaulConfig.animIdleMainShare(), watchedSince) : IDLES.pick(this);
         };
     }
 

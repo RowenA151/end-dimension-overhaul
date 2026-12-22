@@ -2,12 +2,13 @@
 Run from the repo root: python3 scripts/block-texture-pass.py. It owns every texture it writes; the scripts that drew
 them before no longer do.
 """
+import json
 import os
 import random
 
 import numpy as np
 
-from texture_kit import CYAN, END_STONE, art, canvas, clumps, end_stone, mix, put, ramp, save
+from texture_kit import CYAN, END_STONE, art, canvas, clumps, end_stone, mix, put, ramp, rgb, save
 
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../src/main/resources/assets/endoverhaul')
 SHELF = ['4d8791', '69a3ad', '93c7ce', 'c2e8ec', 'ffffff']
@@ -591,6 +592,137 @@ def dimensional_tear():
     save(art(canvas(), rows, {'q': '4b2390', 'p': '9646dc', 'w': 'e0b4ff', 'k': '0c0416', '*': '3d2a78'}), 'block/dimensional_tear')
 
 
+SLATE = ['16151f', '211f30', '2c2a41', '373451', '444163', '555179']  # blue-black, a little violet; brighter reads as a blue floor
+
+
+def write_json(path, obj):
+    with open(os.path.join(ASSETS, path + '.json'), 'w') as f:
+        json.dump(obj, f, indent=2)
+        f.write('\n')
+
+
+def slate_top(seed):
+    """The top of a sheet: broad flat flakes, each a step above the next, in the sides' own blue."""
+    f = 0.75 * clumps(seed + 40, 16, (2.4, 4.2), 1.5, 0.5, 0.7, 0.05) + 0.25 * clumps(seed + 60, 40, (1.0, 1.8), 1.8, 0.5)
+    f = f.flatten().argsort(kind='stable').argsort(kind='stable').reshape(16, 16) / 255.0
+    return ramp(f, SLATE, [2, 10, 30, 36, 18, 4])
+
+
+def slate_cut():
+    """The worked slates: polished, bricks and tiles. Each brick and tile is a stone of its own tone, with no
+    flecks: on a wall they made a grid of dots."""
+    rnd = random.Random(7)
+
+    def stone(im, x0, y0, x1, y1, tone):
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                k = tone + (rnd.random() < 0.18) - (rnd.random() < 0.18)
+                if y == y0 or x == x0:
+                    k = tone + 2 if y == y0 and x < x1 - 1 else tone + 1
+                elif y == y1 - 1 or x == x1 - 1:
+                    k = tone - 1
+                put(im, x, y, SLATE[max(1, min(5, k))], True)
+
+    def blank():
+        im = canvas()
+        im.paste(rgb(SLATE[0]) + (255,), (0, 0, 16, 16))
+        return im
+
+    im = blank()
+    stone(im, 0, 0, 15, 15, 3)
+    for x, y in ((3, 9), (4, 8), (5, 7), (6, 6), (9, 12), (10, 11), (11, 10)):  # the grain, polished flat
+        put(im, x, y, SLATE[4])
+    save(im, 'block/polished_void_slate')
+    im = blank()
+    for row, tones in enumerate(((3, 2), (2, 3), (3, 3), (2, 2))):
+        for col, tone in enumerate(tones):
+            x = col * 8 + (4 if row % 2 else 0)
+            stone(im, x, row * 4, x + 7, row * 4 + 3, tone)
+    save(im, 'block/void_slate_bricks')
+    im = blank()
+    for i, tone in enumerate((3, 2, 2, 3)):
+        stone(im, i % 2 * 8, i // 2 * 8, i % 2 * 8 + 7, i // 2 * 8 + 7, tone)
+    save(im, 'block/void_slate_tiles')
+
+
+def void_slate():
+    """Slate in split sheets, lit along their upper edges. Three sides that differ; only one holds a violet fleck, so
+    a cliff of it shows a few flecks and no grid of them."""
+    for k, seed in enumerate((3, 8, 19)):
+        rnd = random.Random(seed)
+        f = clumps(seed, 26, (1.0, 1.7), 3.4, 0.0, 1.0, 0.10)
+        # the splits: dark lines that wander a pixel up or down and break off
+        for base in (3, 8, 13):
+            y, gap = base + rnd.randint(-1, 1), rnd.randrange(16)
+            for x in range(16):
+                if x and x % rnd.choice((4, 5, 6)) == 0 and x < 12:
+                    y = max(base - 1, min(base + 1, y + rnd.choice((-1, 1))))
+                elif x >= 12:
+                    y += (base > y) - (base < y)
+                if (x - gap) % 16 > 3:
+                    f[y % 16, x] = 0.02
+                    f[(y + 1) % 16, x] = max(f[(y + 1) % 16, x], 0.72)
+        im = ramp(f, SLATE, [12, 14, 24, 27, 17, 6])
+        if k == 0:
+            for x, y, c in ((10, 5, '7f66a6'), (11, 5, '644f8c'), (10, 6, '564479'), (4, 11, '644f8c')):
+                put(im, x, y, c)
+        name = 'void_slate' + ('_%d' % k if k else '')
+        save(im, 'block/' + name)
+        save(slate_top(seed), 'block/void_slate_top' + ('_%d' % k if k else ''))
+        for turned in ('', '_horizontal'):
+            write_json('models/block/void_slate' + turned + ('_%d' % k if k else ''), {
+                'parent': 'minecraft:block/cube_column' + turned,
+                'textures': {'end': 'endoverhaul:block/void_slate_top' + ('_%d' % k if k else ''), 'side': 'endoverhaul:block/' + name}})
+    pick = lambda turned, **turn: [{'model': 'endoverhaul:block/void_slate' + turned + n, **turn, **w}
+                                   for n, w in (('', {}), ('_1', {'weight': 2}), ('_2', {'weight': 2}))]
+    write_json('blockstates/void_slate', {'variants': {
+        'axis=x': pick('_horizontal', x=90, y=90), 'axis=y': pick(''), 'axis=z': pick('_horizontal', x=90)}})
+
+
+def cobbled_void_slate():
+    """Broken slate: separate stones, each with a lit upper left edge, a dark foot and a dark gap round it."""
+    stones = [(2.5, 2, 0), (8, 1.5, 1), (13.3, 3, 0), (5, 6.5, 1), (10.5, 6.6, 0), (15.6, 8, 1), (2, 10.6, 0), (7.6, 11.4, 1), (12.7, 12, 0), (4.4, 15, 0)]
+    d = np.zeros((len(stones), 16, 16))
+    for i, (cx, cy, _) in enumerate(stones):
+        for y in range(16):
+            for x in range(16):
+                wave = 0.5 * np.sin(x * np.pi / 4 + i * 2) + 0.5 * np.sin(y * np.pi / 4 + i)
+                d[i, y, x] = wave * 0.7 + np.hypot((x - cx + 8) % 16 - 8, ((y - cy + 8) % 16 - 8) * 1.25)
+    own, near = d.argmin(0), np.sort(d, 0)
+    gap = near[1] - near[0] < 0.95
+    im = canvas()
+    for y in range(16):
+        for x in range(16):
+            i = own[y, x]
+            if gap[y, x]:
+                put(im, x, y, SLATE[0])
+                continue
+            other = lambda dx, dy: gap[(y + dy) % 16, (x + dx) % 16] or own[(y + dy) % 16, (x + dx) % 16] != i
+            k = 2 + stones[i][2]
+            k += 2 if other(0, -1) and other(-1, 0) else 1 if other(0, -1) or other(-1, 0) else 0
+            k -= 1 if other(0, 1) or other(1, 0) else 0
+            put(im, x, y, SLATE[k])
+    save(im, 'block/cobbled_void_slate')
+
+
+def scale_pile():
+    """Dragon scales lying over one another, points down: each has a sheen on its shoulder and a dark edge."""
+    scale = ['OdmmmmdO', 'OmhlmmdO', '.OmlmdO.', '..OmdO..']
+    key = {'O': '0c0713', 'd': '2a1838', 'm': '432558', 'l': '6d3a86', 'h': 'b05cc0', 'x': '1b1026'}
+    im = canvas()
+    for y in range(16):
+        for x in range(16):
+            put(im, x, y, key['x'])
+    for row in (3, 2, 1, 0):
+        for col in (0, 1):
+            dull = {'h': key['l'], 'l': '5a3070'} if (row, col) in ((0, 1), (1, 0), (2, 0), (3, 1)) else {}
+            art(im, scale, key | dull, col * 8 + (4 if row % 2 else 0), row * 4, True)
+            # the point reaches down over the shoulders of the row below
+            put(im, col * 8 + (4 if row % 2 else 0) + 3, row * 4 + 4, key['m'], True)
+            put(im, col * 8 + (4 if row % 2 else 0) + 4, row * 4 + 4, key['O'], True)
+    save(im, 'block/scale_pile')
+
+
 if __name__ == '__main__':
     crystal_set()
     weeping_stone()
@@ -617,3 +749,7 @@ if __name__ == '__main__':
     duskcap()
     moth_roost()
     dimensional_tear()
+    void_slate()
+    slate_cut()
+    cobbled_void_slate()
+    scale_pile()

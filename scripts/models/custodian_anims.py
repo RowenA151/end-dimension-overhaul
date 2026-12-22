@@ -7,7 +7,9 @@ is tipped and set (the head bone's rest pose) and barely moves. Watched, it lock
 the plates. Unwatched it creaks: weight shifts in steps, the slab arm settles, plates tick.
 
 Clips: idle (unwatched), idle_watched (locked), idle_tend (puts fallen purpur back into a wall), idle_window (turns its
-whole frame to look out, since its neck is set), walk (the reach, then the crack), windup (violet light leaks from its
+whole frame to look out, since its neck is set), idle_crown (pushes a sunk shard of its crown home), idle_slab (looks at
+what its arm has become), idle_remember (sways like a First, then catches), watched_strain and watched_level (what it
+manages while your eyes hold it), walk (the reach, then the crack), windup (violet light leaks from its
 seams before it blinks), blink_out (it thins to nothing), arrive (limbs first, then the body), open (plates stand open on
 the violet), attack (the slab), hurt, death (topples like a statue, plates bursting).
 Usage: python3 scripts/models/custodian_anims.py   (after scripts/models/custodian.py)
@@ -84,16 +86,22 @@ def idle(t, L=6.0):
     return merge(p, tremor(t, 2.0, 1))
 
 
-def idle_watched(t):
-    """Watched: locked. It does not breathe; it does not shift. A tremor runs through the plates and the left hand,
-    and now and then the whole frame jolts once, as if something inside it pulled against the stone."""
+def idle_watched_pose(t):
+    """How it locks, its left hand trembling: what every clip of it watched is laid over."""
     p = merge(STANCE)
     rot(p, "chest", 1.5, 0, 0)
     rot(p, "upper_arm_left", 0, 0, 2)
+    rot(p, "hand_left", 5 * loop_noise(t, 4.0, 3, (4, 7, 9)), 0, 0)
+    return p
+
+
+def idle_watched(t):
+    """Watched: locked. It does not breathe; it does not shift. A tremor runs through the plates and the left hand,
+    and now and then the whole frame jolts once, as if something inside it pulled against the stone."""
+    p = idle_watched_pose(t)
     jolt = settle(t, 2.1, 1.0, 9.0, 14.0)
     rot(p, "torso", 3.5 * jolt, 2 * jolt, 2.5 * jolt)
     rot(p, "upper_arm_left", 7 * jolt, 0, -5 * jolt)
-    rot(p, "hand_left", 5 * loop_noise(t, 4.0, 3, (4, 7, 9)), 0, 0)
     return merge(p, tremor(t, 2.6, 11))
 
 
@@ -130,6 +138,112 @@ def idle_window(t):
     lean = window(t, 2.6, 3.0, 5.0, 5.4)
     rot(p, "chest", 4 * lean, 0, 0)
     return merge(p, tremor(t, 0.7, 9))
+
+
+def idle_crown(t):
+    """A shard of its crown has sunk out of its place. The left hand goes up to it in cracks, sets its heel under the
+    shard and pushes it home; the others jump and ring down after it."""
+    p = merge(STANCE)
+    up = (crack(t, 0.9) + crack(t, 1.5) + crack(t, 2.1)) / 3 * (1 - (crack(t, 5.6) + crack(t, 6.2)) / 2)
+    push = crack(t, 3.6, 0.08) * (1 - crack(t, 4.6, 0.1))
+    sunk = sst(0.0, 0.9, t) * (1 - crack(t, 3.62, 0.08))
+    rot(p, "upper_arm_left", -112 * up - 7 * push, 0, -25 * up)
+    rot(p, "forearm_left", -88 * up + 16 * push, 0, 0)
+    rot(p, "hand_left", -18 * up - 14 * push, 0, 0)
+    rot(p, "torso", 0, 4 * up, 3.5 * up)  # it leans away under the lifted arm: the shoulder does not turn alone
+    rot(p, "chest", -4 * up, 4 * up, 4 * up)
+    rot(p, "neck", 5 * up, 0, -4 * up)
+    rot(p, "upper_arm_right", 6 * up, 0, 4 * up)
+    pos(p, HALOS[0], 0, -2.6 * sunk, 0)
+    rot(p, HALOS[0], 0, 0, 12 * sunk)
+    ring = settle(t, 3.68, 1.0, 5.0, 4.0)
+    for i, h in enumerate(HALOS):
+        pos(p, h, 0, (1.4 - 0.25 * i) * settle(t, 3.68 + 0.04 * i, 1.0, 5.0, 4.0), 0)
+    rot(p, "head", 3 * ring, 0, 2 * ring)
+    return merge(p, tremor(t, 0.8 + 1.2 * window(t, 3.6, 3.7, 4.4, 5.0), 13))
+
+
+def idle_slab(t):
+    """It has forgotten what its right arm turned into. It brings the slab up before its face, a notch at a time, turns
+    it one way and the other, and the weight of it wins: it falls back, and the whole frame takes the blow."""
+    p = merge(STANCE)
+    drop = sst(5.7, 5.86, t)
+    up = (crack(t, 0.8) + crack(t, 1.3) + crack(t, 1.8)) / 3 * (1 - drop)
+    turn = (crack(t, 2.7) - 2 * crack(t, 3.8) + crack(t, 4.9)) * (1 - drop)
+    sag = sst(4.9, 5.7, t) * (1 - drop)
+    blow = settle(t, 5.86, 1.0, 4.0, 5.5)
+    rot(p, "upper_arm_right", -52 * up + 14 * sag, 0, 6 * up)
+    rot(p, "forearm_right", -62 * up + 12 * sag, -48 * up + 24 * turn, 0)  # in front of it, not out at its side
+    rot(p, "torso", -4 * up + 5 * sag + 3 * blow, -5 * up, -2.5 * up + 2 * blow)
+    rot(p, "chest", 5 * up + 3 * blow, -6 * up, 0)
+    rot(p, "neck", 9 * up, -4 * up, 0)
+    rot(p, "head", 3 * up, 0, 5 * turn)
+    pos(p, "pelvis", 0, -0.8 * max(0.0, blow), 0)
+    for s in ("right", "left"):  # the knees give under the blow, by as much as the hips drop
+        k = 6.5 * max(0.0, blow) ** 0.5
+        rot(p, "thigh_" + s, -k, 0, 0)
+        rot(p, "shin_" + s, 2 * k, 0, 0)
+        rot(p, "foot_" + s, -k, 0, 0)
+    rot(p, "upper_arm_left", 10 * up - 6 * blow, 0, -8 * up)
+    return merge(p, tremor(t, 0.7 + 2.4 * window(t, 5.8, 5.9, 6.2, 7.0), 17))
+
+
+def idle_remember(t):
+    """For a few breaths the First in it comes back: the stone goes quiet, the shoulders sink, and it sways on long soft
+    arms as they do. Then it catches, crack by crack from the hips up, and is a statue again."""
+    p = merge(STANCE)
+    soft = sst(0.6, 2.4, t)
+    hip, chest, arm = (soft * (1 - crack(t, a)) for a in (5.4, 5.8, 6.2))
+    sway, late = math.sin(TAU * (t - 0.6) / 3.2), math.sin(TAU * (t - 1.1) / 3.2)
+    pos(p, "pelvis", 0.7 * sway * hip, 0, 0)
+    for s in ("right", "left"):
+        lean = 0.7 * sway * hip / 1.5 * SHIFT
+        rot(p, "thigh_" + s, 0, 0, lean)
+        rot(p, "foot_" + s, 0, 0, -lean)
+    rot(p, "torso", 4 * hip, 4 * late * hip, -3 * sway * hip)
+    rot(p, "chest", 6 * chest, 5 * late * chest, 3.5 * late * chest)
+    rot(p, "neck", 12 * chest + 3 * late * chest, 0, 5 * late * chest)
+    rot(p, "head", 6 * arm, 7 * late * arm, 0)
+    for s, sgn in (("right", 1), ("left", -1)):
+        rot(p, "upper_arm_" + s, (3 + 9 * math.sin(TAU * (t - 1.3) / 3.2 + sgn * 0.5)) * arm, 0, -sgn * (3 if s == "right" else -5) * arm)
+        rot(p, "forearm_" + s, (4 + 7 * math.sin(TAU * (t - 1.7) / 3.2 + sgn * 0.5)) * arm, 0, 0)
+    rot(p, "hand_left", (8 + 12 * math.sin(TAU * (t - 2.0) / 3.2)) * arm, 0, 0)
+    for i, h in enumerate(HALOS):
+        pos(p, h, 0, 1.1 * arm * math.sin(TAU * (t - 0.5 * i) / 3.2), 0)
+    return merge(p, tremor(t, 0.9 * (1 - soft) + 2.0 * window(t, 5.4, 5.5, 6.4, 7.2), 19))
+
+
+def watched_strain(t):
+    """Held by your eyes, its left hand still comes up at you, a tick at a time, shaking harder the higher it gets,
+    until the stone has it again and it drops."""
+    p = idle_watched_pose(t)
+    n = sum(crack(t, 0.8 + 0.55 * i) for i in range(8)) / 8
+    up = n * (1 - crack(t, 6.3, 0.1))
+    shake = loop_noise(t, 8.0, 5, (31, 43, 57)) * up
+    rot(p, "upper_arm_left", -58 * up + 2.5 * shake, 0, 7 * up)
+    rot(p, "forearm_left", -14 * up + 3 * shake, 0, 0)
+    rot(p, "hand_left", 34 * up + 6 * shake, 0, 0)
+    rot(p, "chest", 3 * up, 5 * up, 0)
+    rot(p, "torso", 2.5 * up, 0, 0)
+    drop = settle(t, 6.42, 1.0, 5.0, 7.0)
+    rot(p, "torso", 3 * drop, 0, 2 * drop)
+    return merge(p, tremor(t, 2.2 + 3.0 * up, 23))
+
+
+def watched_level(t):
+    """Held by your eyes, its tipped head grinds upright, notch by notch, until it looks at you straight; its crown
+    shivers; then the head falls back to where it was set."""
+    p = idle_watched_pose(t)
+    n = sum(crack(t, 0.9 + 0.7 * i) for i in range(5)) / 5
+    up = n * (1 - crack(t, 6.4, 0.06))
+    rot(p, "head", -4 * up, 0, 13 * up)
+    rot(p, "neck", -5 * up, 0, 3 * up)
+    rot(p, "chest", -2.5 * up, 0, 0)
+    for i, h in enumerate(HALOS):
+        pos(p, h, 0, 1.0 * up + 0.5 * up * loop_noise(t, 8.0, 40 + i, (17, 23, 37)), 0)
+    fall = settle(t, 6.5, 1.0, 5.0, 7.0)
+    rot(p, "neck", 4 * fall, 0, -3 * fall)
+    return merge(p, tremor(t, 2.4 + 1.6 * up, 29))
 
 
 # ---------------------------------------------------------------- walk
@@ -303,6 +417,11 @@ def main():
     c["idle_watched"] = clip(4.0, idle_watched, fps=20)
     c["idle_tend"] = clip(7.5, idle_tend, loop=False, fps=20)
     c["idle_window"] = clip(8.0, idle_window, loop=False, fps=20)
+    c["idle_crown"] = clip(8.0, idle_crown, loop=False, fps=20)
+    c["idle_slab"] = clip(8.0, idle_slab, loop=False, fps=20)
+    c["idle_remember"] = clip(8.0, idle_remember, loop=False, fps=20)
+    c["watched_strain"] = clip(8.0, watched_strain, loop=False, fps=20)
+    c["watched_level"] = clip(8.0, watched_level, loop=False, fps=20)
     c["walk"] = clip(2.4, walk, steps=48)
     c["windup"] = clip(0.4, windup, fps=40)
     c["blink_out"] = clip(0.3, blink_out, loop="hold", fps=40)
