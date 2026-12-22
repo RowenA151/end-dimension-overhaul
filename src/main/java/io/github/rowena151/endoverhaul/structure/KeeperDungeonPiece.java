@@ -54,7 +54,7 @@ public class KeeperDungeonPiece extends RuinBuild {
     /** The Keeper's post (piece-local). */
     public static final BlockPos POST = new BlockPos(11, 1, 23);
     /** The vault (piece-local), the Bound Cocoon hanging in the alcove, and the spawner a config may put there instead. */
-    public static final BlockPos VAULT = new BlockPos(11, 1, 38), COCOON = new BlockPos(15, 2, 9), SPAWNER = COCOON.below();
+    public static final BlockPos VAULT = new BlockPos(11, 1, 38), COCOON = new BlockPos(14, 2, 9), SPAWNER = COCOON.below();
     /** The Shellwards' posts (piece-local), in the order they are filled: either side of the way in, then either side of the
      *  reward room's door. A post by the hall's fallen corner is skipped (its rubble is there), so at most three are used. */
     public static final BlockPos[] WARD_POSTS = {new BlockPos(8, 1, 17), new BlockPos(14, 1, 17), new BlockPos(8, 1, 29), new BlockPos(14, 1, 29)};

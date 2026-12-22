@@ -252,4 +252,152 @@ public final class CrawlerCombatGameTests {
             h.getLevel().getServer().getPlayerList().remove(p);
         });
     }
+
+    // ---- from the review of PR 441 ----
+
+    /** It rings and crouches where it stands: the climber's straight-line heading must not carry it on. */
+    @GameTest(template = "empty27", batch = "crawlerfights2", timeoutTicks = 300)
+    public static void aRingingChimeCrawlerStandsStill(GameTestHelper h) {
+        room(h);
+        Object[] s = new Object[2];
+        double[] from = {-1};
+        CaveGameTests.stepped(h, () -> CaveGameTests.lit(h, new BlockPos(6, 1, 6), false), () -> {
+            s[0] = tank(h, 9.5, 6.5);
+            ChimeCrawler c = spawn(h, ModUnder.CHIME_CRAWLER.get(), 2.5, 6.5);
+            c.setBurstCooldown(0);
+            c.setTarget((Pig) s[0]);
+            s[1] = c;
+        }, t -> {
+            ChimeCrawler c = (ChimeCrawler) s[1];
+            double d = c.distanceTo((Pig) s[0]);
+            if (c.isHumming() && from[0] < 0) from[0] = d;
+            h.assertTrue(from[0] >= 0 && !c.isHumming(), "it hasn't rung yet");
+            h.assertTrue(from[0] - d <= 0.5, "it walked " + (from[0] - d) + " blocks while it rang");
+        });
+    }
+
+    /** Its prey gone 60 blocks off (an Ender Pearl) in the crouch: it calls the pounce off rather than launch after it. */
+    @GameTest(template = "empty27", batch = "crawlerfights2", timeoutTicks = 300)
+    public static void aPounceIsCalledOffWhenThePreyIsFarAway(GameTestHelper h) {
+        room(h);
+        Object[] s = new Object[2];
+        double[] fastest = {0};
+        int[] step = {0};
+        CaveGameTests.stepped(h, () -> CaveGameTests.lit(h, new BlockPos(6, 1, 6), false), () -> {
+            s[0] = tank(h, 6.5, 6.5);
+            SeamCrawler c = spawn(h, ModCaves.SEAM_CRAWLER.get(), 2.5, 6.5);
+            c.setPounceCooldown(0);
+            c.setTarget((Pig) s[0]);
+            s[1] = c;
+        }, t -> {
+            Pig pig = (Pig) s[0];
+            SeamCrawler c = (SeamCrawler) s[1];
+            if (++step[0] == 5) pig.moveTo(pig.getX() + 60, pig.getY() - 3, pig.getZ()); // low, so it stays dark
+            fastest[0] = Math.max(fastest[0], c.getDeltaMovement().horizontalDistance());
+            h.assertTrue(step[0] > 5 + CrawlerCombatConfig.pounceWindup() + 5, "waiting");
+            pig.discard();
+            h.assertTrue(fastest[0] <= 1, "it launched at " + fastest[0] + " blocks a tick");
+        });
+    }
+
+    @GameTest(template = "empty27", batch = "crawlerfights2", timeoutTicks = 300)
+    public static void aSprawledSeamCrawlerDoesNotBite(GameTestHelper h) {
+        room(h);
+        Object[] s = new Object[2];
+        boolean[] lay = {false}, bit = {false};
+        CaveGameTests.stepped(h, () -> CaveGameTests.lit(h, new BlockPos(6, 1, 6), false), () -> {
+            s[0] = tank(h, 6.5, 6.5);
+            SeamCrawler c = spawn(h, ModCaves.SEAM_CRAWLER.get(), 2.5, 6.5);
+            c.setPounceCooldown(0);
+            c.setTarget((Pig) s[0]);
+            s[1] = c;
+        }, t -> {
+            Pig pig = (Pig) s[0];
+            SeamCrawler c = (SeamCrawler) s[1];
+            if (!lay[0] && c.getDeltaMovement().y > 0.2) pig.moveTo(h.absoluteVec(new Vec3(6.5, 1, 8.8))); // just beside it
+            lay[0] |= c.isSprawled();
+            if (c.isSprawled()) {
+                bit[0] |= pig.getHealth() < 1000 || c.doHurtTarget(pig);
+            }
+            h.assertFalse(bit[0], "it bit from its back");
+            h.assertTrue(lay[0] && !c.isSprawled(), "it hasn't lain sprawled and got up");
+        });
+    }
+
+    /** Under a low ceiling too the puff works, and always leaves you out of its reach. */
+    @GameTest(template = "empty27")
+    public static void aPuffClearsYouOutOfItsReachUnderALowCeiling(GameTestHelper h) {
+        room(h);
+        for (int x = 1; x < 12; x++) for (int z = 1; z < 12; z++) h.setBlock(new BlockPos(x, 3, z), Blocks.STONE); // 2 of air
+        ChorusCrawler c = spawn(h, ModCrawlers.CHORUS_CRAWLER.get(), 6.5, 6.5);
+        c.dropGoals();
+        c.setNoAi(true);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        Vec3 home = h.absoluteVec(new Vec3(6.5, 1, 6.5)), stood = h.absoluteVec(new Vec3(5.5, 1, 6.5));
+        int moved = 0;
+        try {
+            for (int i = 0; i < 100; i++) {
+                c.moveTo(home);
+                p.moveTo(stood);
+                if (c.puff(h.getLevel()) == 0) continue;
+                moved++;
+                double d = p.position().distanceTo(home);
+                h.assertTrue(d >= CrawlerCombatConfig.puffRadius() - 0.01, "the puff left the player " + d + " blocks off");
+            }
+        } finally {
+            h.getLevel().getServer().getPlayerList().remove(p);
+        }
+        h.assertTrue(moved > 90, "only " + moved + " of 100 puffs moved the player");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty27")
+    public static void killingAChorusCrawlerStartlesItsColony(GameTestHelper h) {
+        room(h);
+        ChorusCrawler c = spawn(h, ModCrawlers.CHORUS_CRAWLER.get(), 6.5, 6.5), mate = spawn(h, ModCrawlers.CHORUS_CRAWLER.get(), 8.5, 6.5);
+        c.dropGoals();
+        mate.dropGoals();
+        c.hurt(h.getLevel().damageSources().mobAttack(tank(h, 2.5, 2.5)), 100);
+        h.assertFalse(c.isAlive(), "it lived");
+        h.succeedWhen(() -> h.assertTrue(mate.isSwelling(), "its colony took no notice"));
+    }
+
+    /** Against a wall there is no room below it: whatever hatches is clear of the wall. */
+    @GameTest(template = "empty27")
+    public static void aBoundCocoonNeverHatchesIntoAWall(GameTestHelper h) {
+        room(h);
+        BlockPos at = new BlockPos(11, 2, 6);
+        h.setBlock(at, ModKeeperCompanions.BOUND_COCOON.get());
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.moveTo(h.absoluteVec(new Vec3(2.5, 1, 2.5)));
+        var rule = h.getLevel().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+        boolean was = rule.get();
+        rule.set(true, h.getLevel().getServer());
+        try {
+            ChainboundCrawler c = BoundCocoonBlock.hatch(h.getLevel(), h.absolutePos(at));
+            h.assertTrue(c != null, "nothing came out");
+            h.assertFalse(c.isInWall(), "it hatched into the wall");
+            c.discard();
+        } finally {
+            rule.set(was, h.getLevel().getServer());
+            h.getLevel().getServer().getPlayerList().remove(p);
+        }
+        h.succeed();
+    }
+
+    /** Nests are walls to a mob's path, and hold what is fixed to them. */
+    @GameTest(template = "empty5")
+    public static void nestsAreSolidToPathsAndTorches(GameTestHelper h) {
+        BlockPos at = new BlockPos(2, 1, 2), abs = h.absolutePos(at);
+        for (var b : new net.minecraft.world.level.block.Block[] {ModCaves.CRAWLER_SAC.get(), ModUnder.CHIME_NEST.get(), ModCrawlers.CHORUS_NEST.get(), ModKeeperCompanions.BOUND_COCOON.get()}) {
+            h.setBlock(at, b);
+            var state = h.getBlockState(at);
+            h.assertFalse(state.isPathfindable(net.minecraft.world.level.pathfinder.PathComputationType.LAND), b + " is open to paths");
+            if (b == ModKeeperCompanions.BOUND_COCOON.get()) continue;
+            for (var d : net.minecraft.core.Direction.values()) h.assertTrue(state.isFaceSturdy(h.getLevel(), abs, d), b + " holds nothing on its " + d + " face");
+        }
+        h.succeed();
+    }
 }

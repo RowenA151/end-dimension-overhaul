@@ -58,6 +58,11 @@ public class BoundCocoonBlock extends Block {
     }
 
     @Override
+    protected boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) {
+        return false;
+    }
+
+    @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
         if (!level.isClientSide && !old.is(this)) level.scheduleTick(pos, this, LOOK);
     }
@@ -77,7 +82,7 @@ public class BoundCocoonBlock extends Block {
             level.scheduleTick(pos, this, out ? lo + random.nextInt(hi - lo + 1) : LOOK);
         } else if (wakes(level, pos)) {
             level.setBlock(pos, state.setValue(STIRRING, true), Block.UPDATE_CLIENTS);
-            level.playSound(null, pos, ModSounds.BOUND_COCOON_STIR.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+            level.playSound(null, pos, ModSounds.CHAINBOUND_STIR.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
             level.scheduleTick(pos, this, CrawlerCombatConfig.cocoonStir());
         } else {
             level.scheduleTick(pos, this, LOOK);
@@ -104,17 +109,20 @@ public class BoundCocoonBlock extends Block {
         EventHooks.finalizeMobSpawn(c, level, level.getCurrentDifficultyAt(exit), MobSpawnType.SPAWNER, null);
         if (c.isSpawnCancelled()) return null;
         level.addFreshEntity(c);
-        level.playSound(null, pos, ModSounds.BOUND_COCOON_OPEN.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+        level.playSound(null, pos, ModSounds.CHAINBOUND_HATCH.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(pos)), pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, 24, 0.3, 0.2, 0.3, 0.05);
         return c;
     }
 
-    /** The free cell it opens onto, below it first, or null. */
+    /** The cell it opens onto, below it first, with room for a grown Crawler (clear of walls), or null. */
     @Nullable
     private static BlockPos exit(ServerLevel level, BlockPos pos) {
         for (Direction d : Direction.values()) {
             BlockPos q = pos.relative(d);
-            if (d != Direction.UP && level.getBlockState(q).getCollisionShape(level, q).isEmpty() && level.getFluidState(q).isEmpty()) return q;
+            if (d == Direction.UP || !level.getBlockState(q).getCollisionShape(level, q).isEmpty() || !level.getFluidState(q).isEmpty()) continue;
+            // a hair of slack: beside the cocoon it brushes its shell
+            AABB room = ModKeeperCompanions.CHAINBOUND_CRAWLER.get().getSpawnAABB(q.getX() + 0.5, q.getY(), q.getZ() + 0.5).deflate(0.05, 0.01, 0.05);
+            if (level.noCollision(room)) return q;
         }
         return null;
     }

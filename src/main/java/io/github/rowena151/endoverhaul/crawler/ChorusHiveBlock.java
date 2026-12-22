@@ -125,6 +125,11 @@ public class ChorusHiveBlock extends BaseEntityBlock {
         return natural ? CrawlerSacBlock.NEST_SHAPE : HIVE_SHAPE;
     }
 
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return natural ? Shapes.block() : super.getBlockSupportShape(state, level, pos);
+    }
+
     /** Mobs path round a hive, as round a chest: its skep shape is not a full block, but it is never open ground. */
     @Override
     protected boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) {

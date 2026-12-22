@@ -24,7 +24,7 @@ public final class CrawlerCombatConfig {
                 "it pins you for a moment and runs back to the dark.").push("seam");
         POUNCE_MIN = b.comment("It pounces at targets at least this many blocks off...").defineInRange("pounceMinRange", 2.5, 0.0, 16.0);
         POUNCE_MAX = b.comment("...and at most this many (0: it never pounces).").defineInRange("pounceMaxRange", 6.5, 0.0, 16.0);
-        POUNCE_WINDUP = b.comment("Ticks it crouches before it springs.").defineInRange("pounceWindup", 14, 0, 100);
+        POUNCE_WINDUP = b.comment("Ticks it crouches before it springs.").defineInRange("pounceWindup", 14, 1, 100);
         POUNCE_LOCK = b.comment("Ticks before the spring at which it stops following its target: it lands where you were then.").defineInRange("pounceLock", 5, 0, 100);
         POUNCE_LIFT = b.comment("Upward speed of the spring, blocks per tick.").defineInRange("pounceLift", 0.4, 0.1, 1.5);
         POUNCE_COOLDOWN = b.comment("Ticks between pounces.").defineInRange("pounceCooldown", 90, 0, 6000);

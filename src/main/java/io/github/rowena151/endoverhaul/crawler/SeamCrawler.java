@@ -141,6 +141,13 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
             return new PathFinder(this.nodeEvaluator, maxVisitedNodes);
         }
 
+        /** Stops it dead: vanilla's drops only the path, and the climber would go on heading for its straight-line target. */
+        @Override
+        public void stop() {
+            super.stop();
+            pathTo = null;
+        }
+
         /** May the crawler steer straight at {@code pos}? Not into light, unless it is in light already. */
         private boolean mayHead(BlockPos pos) {
             return !(mob instanceof SeamCrawler c) || !c.isBright(pos) || c.isBright(c.blockPosition());
@@ -306,8 +313,8 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
         @Override
         public void tick() {
             if (time > 0) {
-                if (!fair(aim) || crawler.isBright(aim.blockPosition())) {
-                    over = true; // its prey is gone, or safe in the light
+                if (!crawler.inReach(aim, CrawlerCombatConfig.pounceMax()) || crawler.isBright(aim.blockPosition())) {
+                    over = true; // its prey is gone, far off or safe in the light
                     crawler.playAction("hurt");
                     return;
                 }
@@ -319,7 +326,7 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
                 crawler.spring(spot);
                 return;
             }
-            if (fair(aim) && crawler.getBoundingBox().inflate(0.35).intersects(aim.getBoundingBox())) {
+            if (crawler.inReach(aim, CrawlerCombatConfig.pounceMax()) && crawler.getBoundingBox().inflate(0.35).intersects(aim.getBoundingBox())) {
                 over = true;
                 crawler.pinned(aim);
             } else if (time < -3 && (crawler.onGround() || crawler.isInWater()) || time < -40) {
@@ -327,6 +334,11 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
                 crawler.sprawl();
             }
         }
+    }
+
+    /** Is {@code t} still fair game, in this world and no further than half as far again as {@code range}? (It may have teleported.) */
+    private boolean inReach(@Nullable LivingEntity t, double range) {
+        return fair(t) && t.level() == level() && distanceTo(t) <= range * 1.5;
     }
 
     /** May it pounce at {@code t} now? In range on the ground, in sight, in the dark; hatchlings are too small. */
@@ -356,7 +368,7 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
         setDeltaMovement(way.x / Math.max(1, reach), up, way.z / Math.max(1, reach));
         hasImpulse = true;
         playAction("leap");
-        playSound(pounceSound(), 1.0F, 1.0F);
+        playSound(ModSounds.SEAM_CRAWLER_POUNCE.get(), 1.0F, 1.0F);
     }
 
     /** A pounce that landed: a bite, a moment of Slowness, and it runs for the dark. */
@@ -477,20 +489,13 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
             crawler.hanging = false;
             crawler.setClimbing(false);
             crawler.playAction("leap");
-            crawler.setDeltaMovement(new Vec3(t.getX() - crawler.getX(), 0, t.getZ() - crawler.getZ()).scale(0.2));
-            crawler.playSound(crawler.dropSound(), 1.0F, 1.0F);
+            Vec3 way = t == null || t.level() != crawler.level() ? Vec3.ZERO : new Vec3(t.getX() - crawler.getX(), 0, t.getZ() - crawler.getZ());
+            double reach = EndOverhaulConfig.crawlerDropReach();
+            if (way.lengthSqr() > reach * reach) way = way.normalize().scale(reach); // it moved off during the warning
+            crawler.setDeltaMovement(way.scale(0.2));
+            crawler.playSound(ModSounds.SEAM_CRAWLER_DROP.get(), 1.0F, 1.0F);
             crawler.dropCooldown = 60;
         }
-    }
-
-    /** Letting go of a ceiling onto prey. */
-    protected net.minecraft.sounds.SoundEvent dropSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_DROP.get();
-    }
-
-    /** Springing at prey along the ground. */
-    protected net.minecraft.sounds.SoundEvent pounceSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.SEAM_CRAWLER_POUNCE.get();
     }
 
     /** Frozen between bursts: only while it isn't about to bite, and only on the ground (never let go of a wall by it). */
@@ -620,6 +625,7 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
 
     @Override
     public boolean doHurtTarget(Entity target) {
+        if (sprawled > 0) return false; // on its back
         boolean hit = super.doHurtTarget(target);
         if (hit) playAction("attack");
         return hit;

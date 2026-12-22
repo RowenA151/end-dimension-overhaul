@@ -16,7 +16,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -177,7 +176,7 @@ public class ChimeCrawler extends SeamCrawler {
         if (humming <= 0) return;
         humming = 0;
         playAction("hurt");
-        level().playSound(null, blockPosition(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.HOSTILE, 1.0F, 0.7F);
+        level().playSound(null, blockPosition(), ModSounds.CHIME_CRAWLER_BREAK.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
     }
 
     // ---- the circling ----
@@ -381,15 +380,5 @@ public class ChimeCrawler extends SeamCrawler {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         hushed = tag.getInt("Hushed");
-    }
-
-    @Override
-    protected net.minecraft.sounds.SoundEvent dropSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.CHIME_CRAWLER_DROP.get();
-    }
-
-    @Override
-    protected net.minecraft.sounds.SoundEvent pounceSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.CHIME_CRAWLER_DROP.get();
     }
 }

@@ -57,6 +57,17 @@ public class ChimeNestBlock extends Block {
         return io.github.rowena151.endoverhaul.crawler.CrawlerSacBlock.NEST_SHAPE;
     }
 
+    /** But things still stand on it and hang from it as on a full block, and nothing paths into it (as Soul Sand). */
+    @Override
+    protected net.minecraft.world.phys.shapes.VoxelShape getBlockSupportShape(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        return net.minecraft.world.phys.shapes.Shapes.block();
+    }
+
+    @Override
+    protected boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) {
+        return false;
+    }
+
     /** String and shards from the broken webbing, unless Silk Touch moved the nest (its loot table drops the nest then). */
     @Override
     protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropXp) {

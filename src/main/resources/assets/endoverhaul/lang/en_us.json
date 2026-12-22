@@ -1235,8 +1235,6 @@
   "block.endoverhaul.bound_cocoon": "Bound Cocoon",
   "tooltip.endoverhaul.bound_cocoon": "Hatches Chainbound Crawlers while a player is near, light or not",
   "info.endoverhaul.bound_cocoon": "Hangs from a chain in the side room of a Threshold Keeper's dungeon. While you are within 16 blocks it stirs, its seams glowing wide, and lets out a Chainbound Crawler, up to 4 about at once. Light doesn't stop it. Break it with a pickaxe for a Chain; Silk Touch moves it.",
-  "subtitles.endoverhaul.block.bound_cocoon.stir": "Bound Cocoon stirs",
-  "subtitles.endoverhaul.block.bound_cocoon.open": "Bound Cocoon opens",
   "item.endoverhaul.chainbound_crawler_spawn_egg": "Chainbound Crawler Spawn Egg",
   "tooltip.endoverhaul.chainbound_crawler_spawn_egg": "A plated Seam Crawler bound to the Keeper; light doesn't stop it",
   "info.endoverhaul.chainbound_crawler_spawn_egg": "A Seam Crawler yoked by the Keeper's builders, with an armour plate and a green Eye. It does not fear light. Arrows from the front glance off, except while it rears to lash the chain that pulls and slows you. Hurt the Keeper and all of them near it attack. It drops String and sometimes a Chain.",
@@ -1832,7 +1830,6 @@
   "subtitles.endoverhaul.entity.chime_crawler.ambient": "Chime Crawler shivers",
   "subtitles.endoverhaul.entity.chime_crawler.hurt": "Chime Crawler hurts",
   "subtitles.endoverhaul.entity.chime_crawler.death": "Chime Crawler dies",
-  "subtitles.endoverhaul.entity.chime_crawler.drop": "Chime Crawler drops",
   "subtitles.endoverhaul.entity.chime_crawler.chime": "Chime Crawler rings for its pack",
   "subtitles.endoverhaul.entity.the_first.fade": "The First fades",
   "subtitles.endoverhaul.entity.the_first.gone": "The First is gone",
@@ -1910,5 +1907,7 @@
   "subtitles.endoverhaul.entity.wyrm.lay": "Wyrm lays an egg",
   "subtitles.endoverhaul.entity.wyrm.egg_crack": "Wyrm egg cracks",
   "subtitles.endoverhaul.entity.wyrm.egg_hatch": "Wyrm egg hatches",
-  "subtitles.endoverhaul.entity.chainbound_crawler.drop": "Chainbound Crawler drops"
+  "subtitles.endoverhaul.entity.chime_crawler.break": "Chime Crawler's note breaks",
+  "subtitles.endoverhaul.entity.chainbound_crawler.stir": "Bound Cocoon stirs",
+  "subtitles.endoverhaul.entity.chainbound_crawler.hatch": "Bound Cocoon opens"
 }

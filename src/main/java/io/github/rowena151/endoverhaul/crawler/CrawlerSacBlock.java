@@ -37,6 +37,17 @@ public class CrawlerSacBlock extends Block {
         return NEST_SHAPE;
     }
 
+    /** But things still stand on it and hang from it as on a full block, and nothing paths into it (as Soul Sand). */
+    @Override
+    protected net.minecraft.world.phys.shapes.VoxelShape getBlockSupportShape(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        return net.minecraft.world.phys.shapes.Shapes.block();
+    }
+
+    @Override
+    protected boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) {
+        return false;
+    }
+
     /** String from the broken eggs, unless Silk Touch moved the sac (its loot table drops the sac then). */
     @Override
     protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, net.minecraft.world.item.ItemStack tool, boolean dropXp) {

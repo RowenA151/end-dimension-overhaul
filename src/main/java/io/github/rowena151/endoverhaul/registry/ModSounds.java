@@ -136,7 +136,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> WYRM_LAY = reg("entity.wyrm.lay");
     public static final DeferredHolder<SoundEvent, SoundEvent> WYRM_EGG_CRACK = reg("entity.wyrm.egg_crack");
     public static final DeferredHolder<SoundEvent, SoundEvent> WYRM_EGG_HATCH = reg("entity.wyrm.egg_hatch");
-    public static final DeferredHolder<SoundEvent, SoundEvent> CHAINBOUND_CRAWLER_DROP = reg("entity.chainbound_crawler.drop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHIME_CRAWLER_BREAK = reg("entity.chime_crawler.break");
     public static final DeferredHolder<SoundEvent, SoundEvent> SKYRAY_AMBIENT = reg("entity.skyray.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> SKYRAY_HURT = reg("entity.skyray.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> SKYRAY_DEATH = reg("entity.skyray.death");
@@ -193,8 +193,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_DEATH = reg("entity.seam_crawler.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_STEP = reg("entity.seam_crawler.step");
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_DROP = reg("entity.seam_crawler.drop");
-    public static final DeferredHolder<SoundEvent, SoundEvent> BOUND_COCOON_STIR = reg("block.bound_cocoon.stir");
-    public static final DeferredHolder<SoundEvent, SoundEvent> BOUND_COCOON_OPEN = reg("block.bound_cocoon.open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAINBOUND_STIR = reg("entity.chainbound_crawler.stir");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAINBOUND_HATCH = reg("entity.chainbound_crawler.hatch");
 
     // Music (docs/16): first-pass synthesized tracks (scripts/music-synth.py), streamed. Swap the .ogg files to replace them.
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_DOMAIN = reg("music.end.domain");
@@ -240,7 +240,6 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CHIME_CRAWLER_HURT = reg("entity.chime_crawler.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHIME_CRAWLER_DEATH = reg("entity.chime_crawler.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHIME_CRAWLER_STEP = reg("entity.chime_crawler.step");
-    public static final DeferredHolder<SoundEvent, SoundEvent> CHIME_CRAWLER_DROP = reg("entity.chime_crawler.drop");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHIME_CRAWLER_CHIME = reg("entity.chime_crawler.chime");
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_WINDUP = reg("entity.seam_crawler.windup");
     public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_POUNCE = reg("entity.seam_crawler.pounce");

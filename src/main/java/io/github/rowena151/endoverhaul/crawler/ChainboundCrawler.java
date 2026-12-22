@@ -23,8 +23,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The Chainbound Crawler (2026-12-17): a Seam Crawler the Keeper's builders yoked into its service, an End Stone plate
- * riveted to its back, a collar and a trailing chain, one green Eye among its slits. The Keeper dungeon's spawner makes
- * them. Unlike a Seam Crawler it is past fearing light (so it follows a player into the Keeper's lit hall) and it moves
+ * riveted to its back, a collar and a trailing chain, one green Eye among its slits. They hatch from the Bound Cocoon
+ * in the Keeper's dungeon. Unlike a Seam Crawler it is past fearing light (so it follows a player into the Keeper's lit hall) and it moves
  * steadily, with no bursts and freezes; plated, it has armour. At {@code lashMinRange}–{@code lashMaxRange} blocks it
  * lashes its chain at a target in sight: a yank toward it and a moment of Slowness, a small copy of the Keeper's chain
  * pull. Its plates turn projectiles from the front, except while it rears to lash ({@code crawlerCombat.chainbound}).
@@ -263,15 +263,5 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
     public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         lashCooldown = tag.getInt("LashCooldown");
-    }
-
-    @Override
-    protected net.minecraft.sounds.SoundEvent dropSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.CHAINBOUND_CRAWLER_DROP.get();
-    }
-
-    @Override
-    protected net.minecraft.sounds.SoundEvent pounceSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.CHAINBOUND_CRAWLER_DROP.get();
     }
 }
