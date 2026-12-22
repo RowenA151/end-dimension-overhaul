@@ -62,7 +62,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * </ul>
  * Ethereal: a wild one is not saved; one a player is keeping (lingering), a named one, or one made to persist is.
  */
-public class Onlooker extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
+public class Onlooker extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.alive.Manners.Mannered {
     /** What it is doing, synced for its clips. */
     public static final byte IDLE = 0, WATCH = 1, WARN = 2, DRAW = 3, PAY = 4, SHADOW = 5;
     private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(Onlooker.class, EntityDataSerializers.BYTE);
@@ -187,6 +187,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
     public void aiStep() {
         super.aiStep();
         if (!(level() instanceof ServerLevel sl) || !isAlive()) return;
+        manners.tick(sl);
         long now = sl.getGameTime();
         int phase = (int) ((now + getId()) % 20);
         if (phase == 0 || (hollow != null && !hollow.isAlive())) hollow = findHollow(sl);
@@ -783,6 +784,24 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
     private static final RawAnimation DEATH = Anims.hold(MODEL, "death");
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
+    private static final java.util.Map<String, Integer> MOMENTS = java.util.Map.of("perk", 12, "look_up", 50, "greet", 24);
+    private final io.github.rowena151.endoverhaul.alive.Manners manners = new io.github.rowena151.endoverhaul.alive.Manners(this, MOMENTS);
+
+    @Override
+    public io.github.rowena151.endoverhaul.alive.Manners manners() {
+        return manners;
+    }
+
+    @Override
+    public boolean calm() {
+        return isAlive() && transferHold == 0 && (state() == IDLE || state() == WATCH || state() == SHADOW);
+    }
+
+    @Override
+    public boolean floats() {
+        return true;
+    }
+
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         // The eye's mood: what it is doing (synced); moving, it drifts with its trail streaming; else one of its idles.
@@ -791,6 +810,7 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
             state.setControllerSpeed(pose == DRIFT ? Anims.gait(this, 2.0, 0.6F, 1.8F) : 1.0F);
             return state.setAndContinue(pose);
         }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.manners(this, MODEL, true, (o, clip) -> o.state() == IDLE || o.state() == WATCH || o.state() == SHADOW, MOMENTS.keySet()));
         controllers.add(Anims.actions(this, MODEL, "hurt", "blink"));
     }
 

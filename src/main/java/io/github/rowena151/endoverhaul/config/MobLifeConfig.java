@@ -10,7 +10,7 @@ public final class MobLifeConfig {
     private MobLifeConfig() {}
 
     private static ModConfigSpec.BooleanValue ENABLED;
-    private static ModConfigSpec.IntValue HERD_RANGE, HERD_SPREAD, HEAR_RANGE, NOTICE_TICKS, NOTICE_COOLDOWN, ALARM_COOLDOWN, CALL_INTERVAL, GREET_INTERVAL, GREET_COOLDOWN, PLAY_INTERVAL, PLAY_TICKS, CURIOUS_INTERVAL, CURIOUS_RANGE, CURIOUS_COOLDOWN, DOZE_AFTER, DOZE_INTERVAL, DOZE_TICKS, WAKE_RANGE, DREAD_RANGE, DREAD_TICKS, DREAD_COOLDOWN, SATED_TICKS, STALK_RANGE, MOTH_LIGHT_RANGE, MOTH_LIGHT_LEVEL, MOTH_LIGHT_CAP, POD_RANGE, BREACH_INTERVAL, POD_BOLT_TICKS, FROG_ANSWER_RANGE, FROG_HUSH_RANGE, FROG_HUSH_TICKS, ONLOOKER_HEAR_RANGE, ONLOOKER_GLANCE_TICKS, MOTE_SCATTER_RANGE, ENCOUNTER_COOLDOWN, WAKE_LOOK_TICKS, LITH_BREACH_INTERVAL, DEATH_LOOK_RANGE, GREET_TICKS, GREET_WAIT, HUNTER_SIGHT, DREAD_LOW, DREAD_HIGH, BOLT_TICKS, DUCK_RANGE, DUCK_TICKS, MOTH_DOZE_TICKS, CUBE_RIDE_TICKS, WYRM_DANCE_TICKS, WYRM_WELCOME_AFTER, LITH_WAIT_TICKS, LITH_WAIT_RANGE, LITH_GREET_RANGE, CUBE_COMPANY_RANGE, WYRM_DANCE_RANGE, WYRM_DANCE_RISE, FISH_NOTICE_RANGE, FISH_PLAY_INTERVAL, FISH_PLAY_SPREAD, FISH_SEEN, FISH_GREET_RANGE, FISH_PLAY_RANGE, FISH_LOOK_HEIGHT, FISH_START_COOLDOWN, FISH_LOOK_COOLDOWN, FOLK_SEEN, FOLK_NOTICE_RANGE, FOLK_START_COOLDOWN, FOLK_GREET_RANGE, FOLK_AWAY_RANGE, FOLK_MISS_TICKS, FOLK_HOME_RANGE;
+    private static ModConfigSpec.IntValue HERD_RANGE, HERD_SPREAD, HEAR_RANGE, NOTICE_TICKS, NOTICE_COOLDOWN, ALARM_COOLDOWN, CALL_INTERVAL, GREET_INTERVAL, GREET_COOLDOWN, PLAY_INTERVAL, PLAY_TICKS, CURIOUS_INTERVAL, CURIOUS_RANGE, CURIOUS_COOLDOWN, DOZE_AFTER, DOZE_INTERVAL, DOZE_TICKS, WAKE_RANGE, DREAD_RANGE, DREAD_TICKS, DREAD_COOLDOWN, SATED_TICKS, STALK_RANGE, MOTH_LIGHT_RANGE, MOTH_LIGHT_LEVEL, MOTH_LIGHT_CAP, POD_RANGE, BREACH_INTERVAL, POD_BOLT_TICKS, FROG_ANSWER_RANGE, FROG_HUSH_RANGE, FROG_HUSH_TICKS, ONLOOKER_HEAR_RANGE, ONLOOKER_GLANCE_TICKS, MOTE_SCATTER_RANGE, ENCOUNTER_COOLDOWN, WAKE_LOOK_TICKS, LITH_BREACH_INTERVAL, DEATH_LOOK_RANGE, GREET_TICKS, GREET_WAIT, HUNTER_SIGHT, DREAD_LOW, DREAD_HIGH, BOLT_TICKS, DUCK_RANGE, DUCK_TICKS, MOTH_DOZE_TICKS, CUBE_RIDE_TICKS, WYRM_DANCE_TICKS, WYRM_WELCOME_AFTER, LITH_WAIT_TICKS, LITH_WAIT_RANGE, LITH_GREET_RANGE, CUBE_COMPANY_RANGE, WYRM_DANCE_RANGE, WYRM_DANCE_RISE, FISH_NOTICE_RANGE, FISH_PLAY_INTERVAL, FISH_PLAY_SPREAD, FISH_SEEN, FISH_GREET_RANGE, FISH_PLAY_RANGE, FISH_LOOK_HEIGHT, FISH_START_COOLDOWN, FISH_LOOK_COOLDOWN, FOLK_SEEN, FOLK_NOTICE_RANGE, FOLK_START_COOLDOWN, FOLK_GREET_RANGE, FOLK_AWAY_RANGE, FOLK_MISS_TICKS, FOLK_HOME_RANGE, MANNERS_SEEN, MANNERS_NOTICE_RANGE, MANNERS_START_COOLDOWN, MANNERS_GREET_RANGE;
     private static ModConfigSpec.DoubleValue YOUNG_CHANCE, ENCOUNTER_RATE, MOTE_SLEEPER_CHANCE, BOLT_SPEED, BREACH_POWER, FIRST_COMER_BOOST, MOTH_DOZE_CHANCE, WYRM_REST_COMPANY;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -98,6 +98,10 @@ public final class MobLifeConfig {
         FOLK_AWAY_RANGE = b.comment("Blocks beyond which the friend of a freed Yoked or Wick counts as gone.").defineInRange("folkAwayRange", 32, 1, 256);
         FOLK_MISS_TICKS = b.comment("Ticks they must have been gone for it to be glad when they come home (0: it never shows it).").defineInRange("folkMissTicks", 2400, 0, 720000);
         FOLK_HOME_RANGE = b.comment("Blocks from which it is.").defineInRange("folkHomeRange", 10, 1, 48);
+        MANNERS_SEEN = b.comment("Blocks within which somebody must be for the First, Hollows, Peeled, Custodians, Threshold Keepers, Shellwards and Onlookers to look round at all.").defineInRange("mannersSeenRange", 40, 0, 128);
+        MANNERS_NOTICE_RANGE = b.comment("Blocks from which one of them starts at a stranger who walks up, not sneaking (0: never).").defineInRange("mannersNoticeRange", 12, 0, 48);
+        MANNERS_START_COOLDOWN = b.comment("Fewest ticks between two times the same one starts at a noise or at somebody (0: it never does).").defineInRange("mannersStartCooldown", 400, 0, 72000);
+        MANNERS_GREET_RANGE = b.comment("Blocks between two of them that greet (how often: greetInterval; 0: never).").defineInRange("mannersGreetRange", 7, 0, 48);
         b.pop();
     }
 
@@ -190,5 +194,9 @@ public final class MobLifeConfig {
     public static int folkAwayRange() { return safe(FOLK_AWAY_RANGE, 32); }
     public static int folkMissTicks() { return safe(FOLK_MISS_TICKS, 2400); }
     public static int folkHomeRange() { return safe(FOLK_HOME_RANGE, 10); }
+    public static int mannersSeenRange() { return safe(MANNERS_SEEN, 40); }
+    public static int mannersNoticeRange() { return safe(MANNERS_NOTICE_RANGE, 12); }
+    public static int mannersStartCooldown() { return safe(MANNERS_START_COOLDOWN, 400); }
+    public static int mannersGreetRange() { return safe(MANNERS_GREET_RANGE, 7); }
     public static double youngChance() { return safe(YOUNG_CHANCE, 0.25); }
 }

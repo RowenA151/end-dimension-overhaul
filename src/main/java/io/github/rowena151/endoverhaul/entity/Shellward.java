@@ -56,7 +56,7 @@ import software.bernie.geckolib.animation.RawAnimation;
  * When it breaks, the Shellless inside crawls out at {@code releaseChance}; the Keeper's death breaks every Shellward of
  * its hall ({@link KeeperCompanions}).
  */
-public class Shellward extends Monster implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, KeeperAlly {
+public class Shellward extends Monster implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.alive.Manners.Mannered, KeeperAlly {
     private static final EntityDataAccessor<Boolean> DATA_OPEN = SynchedEntityData.defineId(Shellward.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_AWAKE = SynchedEntityData.defineId(Shellward.class, EntityDataSerializers.BOOLEAN);
     /** Charging a Glare (synced: the model braces and its Eye swells, the seams brighten). */
@@ -146,6 +146,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
                 Swing.of(MobCombatConfig.SHELLWARD_BASH, "bash_windup", "bash", "bash_miss", 3, ModSounds.SHELLWARD_REAR, ModSounds.SHELLWARD_LUNGE))));
         goalSelector.addGoal(3, new AwakeGoal(new MoveTowardsRestrictionGoal(this, 0.9)));
         goalSelector.addGoal(4, new AwakeGoal(new GoHomeGoal()));
+        goalSelector.addGoal(5, new io.github.rowena151.endoverhaul.alive.Manners.Hold(this));
         goalSelector.addGoal(7, new AwakeGoal(new LookAtPlayerGoal(this, Player.class, 10.0F)));
         // Target goals keep running through a Glare (stopping one drops the target): they only need it awake.
         targetSelector.addGoal(1, new AwakeGoal(new HurtByTargetGoal(this), true));
@@ -163,6 +164,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
             playSound(open ? ModSounds.SHELLWARD_OPEN.get() : ModSounds.SHELLWARD_CLOSE.get(), 1.0F, 1.0F);
         }
         if (level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL && getTarget() != null) super.setTarget(null);
+        if (level() instanceof ServerLevel msl) manners.tick(msl);
         if (!isAwake()) {
             if (level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return; // it stands shut at its post
             Player p = level().getNearestPlayer(this, EndOverhaulConfig.shellwardWakeRange());
@@ -455,14 +457,15 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
     /** Clip lengths in ticks (settle, wake, close). */
     private static final int SETTLE_TICKS = 36, WAKE_TICKS = 46, CLOSE_TICKS = 14;
     private static final software.bernie.geckolib.animation.RawAnimation DEATH = Anims.hold(MODEL, "death"),
-            DORMANT = Anims.loop(MODEL, "dormant"), SETTLE = Anims.hold(MODEL, "settle"),
+            SETTLE = Anims.hold(MODEL, "settle"),
             WAKE = RawAnimation.begin().thenPlay(Anims.name(MODEL, "wake")).thenLoop(Anims.name(MODEL, "idle")),
             WALK = Anims.loop(MODEL, "walk"), RUN = Anims.loop(MODEL, "run"), BRACE = Anims.loop(MODEL, "brace"),
             OPEN = RawAnimation.begin().thenPlay(Anims.name(MODEL, "open")).thenLoop(Anims.name(MODEL, "open_idle")),
             OPEN_IDLE = Anims.loop(MODEL, "open_idle"),
             CLOSE = Anims.once(MODEL, "close"),
             CHARGE = RawAnimation.begin().thenPlay(Anims.name(MODEL, "charge")).thenLoop(Anims.name(MODEL, "charge_hold"));
-    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_peek", "idle_shift", "idle_rattle");
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_peek", "idle_shift", "idle_rattle"),
+            DORMANTS = Anims.idles(MODEL, "dormant", "dormant_knock", "dormant_peek", "dormant_turn");
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache = software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
     /**
      * Client side: when it last woke or shut down, opened or closed, began charging (tickCount), its gait, and whether
@@ -531,6 +534,30 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
         return (open ? 0.7F : 0.5F) + 0.06F * (float) Math.sin(t * Math.PI * 2 / 3.0);
     }
 
+    private static final java.util.Map<String, Integer> MOMENTS = java.util.Map.of("perk", 28, "look_up", 60, "greet", 46, "stir", 52);
+    private final io.github.rowena151.endoverhaul.alive.Manners manners = new io.github.rowena151.endoverhaul.alive.Manners(this, MOMENTS);
+
+    @Override
+    public io.github.rowena151.endoverhaul.alive.Manners manners() {
+        return manners;
+    }
+
+    @Override
+    public boolean calm() {
+        return isAlive() && getTarget() == null && !isOpen() && !isCharging();
+    }
+
+    @Override
+    public boolean dormant() {
+        return !isAwake();
+    }
+
+    /** Its own, and the Keeper they guard. */
+    @Override
+    public boolean kin(net.minecraft.world.entity.Mob other) {
+        return other instanceof KeeperAlly;
+    }
+
     @Override
     public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
         // Base (the box and its legs): asleep at its post it sits down on its feet; it settles into that and wakes out of
@@ -542,7 +569,8 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
             if (isDeadOrDying()) return state.setAndContinue(DEATH);
             String tour = Anims.tourPose(this);
             if (tour != null) return state.setAndContinue(Anims.loopOrHold(MODEL, tour));
-            if (!isAwake()) return state.setAndContinue(tickCount - awakeAt < SETTLE_TICKS ? SETTLE : DORMANT);
+            if (!isAwake()) return state.setAndContinue(tickCount - awakeAt < SETTLE_TICKS ? SETTLE : DORMANTS.pick(this, EndOverhaulConfig.animIdleSlotTicks(), EndOverhaulConfig.animIdleMainShare(),
+                    level().getGameTime() - (tickCount - awakeAt) + SETTLE_TICKS));
             if (tickCount - awakeAt < WAKE_TICKS) return state.setAndContinue(WAKE);
             double ground = Math.hypot(getX() - xo, getZ() - zo) * 20;
             if (state.isMoving() || ground > 0.15) {
@@ -566,6 +594,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
             if (tickCount - openAt < CLOSE_TICKS) return state.setAndContinue(CLOSE);
             return software.bernie.geckolib.animation.PlayState.STOP;
         }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.manners(this, MODEL, false, (s, clip) -> !s.isOpen() && !s.isCharging() && s.isAwake() != clip.equals(STIR), MOMENTS.keySet()));
         controllers.add(Anims.actions(this, MODEL, "bash", "bash_windup", "bash_miss", "fire", "hurt_shut", "hurt_open"));
     }
 
