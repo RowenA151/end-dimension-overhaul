@@ -74,6 +74,10 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   Prefer giving an existing thing a job over adding a new one. Dead-end items get cut or given a use.
 - **Tooltips, never UI.** Items get a one-line tooltip saying what they do (no lore, no numbers). Nothing the
   mod adds or generates opens a screen (players may still place vanilla screen blocks). The one exception is the guide book; new info pages go in `guide.json`.
+- **Anything can be broken, not everything can be taken** (Rowen 2026-12-22: "anything can be broken just not
+  everthing taken"). Every block mines in survival. Special ones (vaults, Trial Cores, altars, frames, found Relays)
+  take as long as vanilla's vault (`registry/Sturdy`) and drop nothing. Only portal films and tears, which are no blocks,
+  stay out of reach.
 - **Every number is a config value.**
 - **Every creature has its own sounds** (Rowen 2026-12-22): idle, step, hurt, death and each special move, with
   subtitles, never a vanilla creature's sound however re-pitched. Recipes live in `scripts/mob-sounds.py`.

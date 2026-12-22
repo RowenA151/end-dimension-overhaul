@@ -105,6 +105,18 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> WICK_WARN = reg("entity.wick.warn");
     public static final DeferredHolder<SoundEvent, SoundEvent> WICK_COWER = reg("entity.wick.cower");
     public static final DeferredHolder<SoundEvent, SoundEvent> WICK_BLINK = reg("entity.wick.blink");
+    public static final DeferredHolder<SoundEvent, SoundEvent> YOKED_AMBIENT = reg("entity.yoked.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> YOKED_FREE = reg("entity.yoked.free");
+    public static final DeferredHolder<SoundEvent, SoundEvent> YOKED_HURT = reg("entity.yoked.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> YOKED_DEATH = reg("entity.yoked.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> YOKED_STEP = reg("entity.yoked.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> YOKED_FREED = reg("entity.yoked.freed");
+    public static final DeferredHolder<SoundEvent, SoundEvent> YOKED_IRONS = reg("entity.yoked.irons");
+    public static final DeferredHolder<SoundEvent, SoundEvent> YOKED_STOW = reg("entity.yoked.stow");
+    public static final DeferredHolder<SoundEvent, SoundEvent> YOKED_TIP = reg("entity.yoked.tip");
+    public static final DeferredHolder<SoundEvent, SoundEvent> YOKED_KNEEL = reg("entity.yoked.kneel");
+    public static final DeferredHolder<SoundEvent, SoundEvent> YOKED_HUNKER = reg("entity.yoked.hunker");
+    public static final DeferredHolder<SoundEvent, SoundEvent> YOKED_BLINK = reg("entity.yoked.blink");
     public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_AMBIENT = reg("entity.custodian.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_CRACK = reg("entity.custodian.crack");
     public static final DeferredHolder<SoundEvent, SoundEvent> CUSTODIAN_BLINK = reg("entity.custodian.blink");
@@ -168,6 +180,9 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SKYRAY_AMBIENT = reg("entity.skyray.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> SKYRAY_HURT = reg("entity.skyray.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> SKYRAY_DEATH = reg("entity.skyray.death");
+    /** They take a glider into their slipstream; the Moonfish take one up. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKYRAY_CARRY = reg("entity.skyray.carry");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOONFISH_CARRY = reg("entity.moonfish.carry");
     public static final DeferredHolder<SoundEvent, SoundEvent> MOONFISH_AMBIENT = reg("entity.moonfish.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> MOONFISH_HURT = reg("entity.moonfish.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> MOONFISH_DEATH = reg("entity.moonfish.death");
@@ -520,6 +535,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_WAKE_KEYED = reg("block.trial_core.wake_keyed");
     public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_WAKE = reg("block.trial_core.wake");
     public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_TICK = reg("block.trial_core.tick");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_CRYSTAL = reg("block.trial_core.crystal");
     public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_WAVE = reg("block.trial_core.wave");
     public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_CLEARED = reg("block.trial_core.cleared");
     public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_CLOSE = reg("block.trial_core.close");
