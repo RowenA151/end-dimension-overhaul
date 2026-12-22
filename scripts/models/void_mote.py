@@ -43,14 +43,14 @@ def drift_parts(L=DL, k=1):
     speeds and rising and falling, the trail swaying a beat behind the bob."""
     c = lambda n: n * k  # cycles over the clip
     return {
-        "root": {"position": lambda t: [0.45 * s(c(1), t, L), 0.7 * s(c(2), t, L, 0.4), 0.35 * s(c(1), t, L, 1.7)]},
-        "core": {"scale": lambda t: [1 + 0.07 * s(c(3), t, L)] * 3},
-        "lattice": {"rotation": lambda t: [10 * s(c(1), t, L, 0.9), 0, 6 * s(c(2), t, L)]},
-        "lattice_inner": {"rotation": lambda t: [0, 0, 9 * s(c(1), t, L, 2.1)]},
-        "spark_1": {"rotation": lambda t: [14, 0, 0], "position": lambda t: [0, 0.35 * s(c(3), t, L), 0]},
-        "spark_2": {"rotation": lambda t: [-10, 0, 12], "position": lambda t: [0, 0.3 * s(c(2), t, L, 1.0), 0]},
-        "spark_3": {"rotation": lambda t: [6, 0, -16], "position": lambda t: [0, 0.3 * s(c(3), t, L, 2.0), 0]},
-        "trail": {"rotation": lambda t: [12 * s(c(2), t, L, -0.6), 0, 14 * s(c(1), t, L, -0.8)]},
+        "root": {"position": lambda t: [1.1 * s(c(1), t, L), 1.6 * s(c(2), t, L, 0.4), 0.8 * s(c(1), t, L, 1.7)]},
+        "core": {"scale": lambda t: [1 + 0.18 * s(c(3), t, L)] * 3},
+        "lattice": {"rotation": lambda t: [24 * s(c(1), t, L, 0.9), 0, 15 * s(c(2), t, L)]},
+        "lattice_inner": {"rotation": lambda t: [0, 0, 22 * s(c(1), t, L, 2.1)]},
+        "spark_1": {"rotation": lambda t: [14, 0, 0], "position": lambda t: [0, 0.8 * s(c(3), t, L), 0]},
+        "spark_2": {"rotation": lambda t: [-10, 0, 12], "position": lambda t: [0, 0.7 * s(c(2), t, L, 1.0), 0]},
+        "spark_3": {"rotation": lambda t: [6, 0, -16], "position": lambda t: [0, 0.7 * s(c(3), t, L, 2.0), 0]},
+        "trail": {"rotation": lambda t: [24 * s(c(2), t, L, -0.6), 0, 28 * s(c(1), t, L, -0.8)]},
     }
 
 
@@ -139,7 +139,7 @@ def follow():
     tipped forward into its way, the sparks swept back, the trail streaming behind and fluttering."""
     L = 2.4
     return clip(L, {
-        "root": {"rotation": lambda t: [16, 0, 4 * s(1, t, L)], "position": lambda t: [0.2 * s(1, t, L), 0.35 * s(2, t, L), 0]},
+        "root": {"rotation": lambda t: [16, 0, 4 * s(1, t, L)], "position": lambda t: [0.7 * s(1, t, L), 1.0 * s(2, t, L), 0]},
         "core": {"scale": lambda t: [0.94, 0.94, 1.12 + 0.04 * s(2, t, L)]},
         "lattice": {"rotation": lambda t: [-35 + 6 * s(1, t, L), 0, 8 * s(1, t, L, 0.5)]},
         "lattice_inner": {"rotation": lambda t: [20, 0, 6 * s(2, t, L)]},

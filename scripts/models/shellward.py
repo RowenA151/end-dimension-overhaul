@@ -464,13 +464,13 @@ def open_shell(p, a=1.0, head_up=None, t=0.0, live=1.0):
     chains(p, 98 * a)  # the chains hang straight down again off the thrown-back lid
     if live:
         L = 3.0
-        rot(p, "head", 2 * live * math.sin(TAU * t / L), 9 * live * math.sin(TAU * t / L * 1) * head_up, 2.5 * live * math.sin(TAU * t / L + 1))
-        pos(p, "head", 0, 0.3 * live * math.sin(TAU * t / (L / 2)), 0)
-        scl(p, "soft", 1 + 0.03 * live * math.sin(TAU * t / (L / 2) - 0.6), 1 + 0.05 * live * math.sin(TAU * t / (L / 2) - 0.6), 1 + 0.03 * live * math.sin(TAU * t / (L / 2) - 0.6))
+        rot(p, "head", 2 * live * math.sin(TAU * t / L), 22 * live * math.sin(TAU * t / L * 1) * head_up, 6 * live * math.sin(TAU * t / L + 1))
+        pos(p, "head", 0, 0.7 * live * math.sin(TAU * t / (L / 2)), 0)
+        scl(p, "soft", 1 + 0.06 * live * math.sin(TAU * t / (L / 2) - 0.6), 1 + 0.12 * live * math.sin(TAU * t / (L / 2) - 0.6), 1 + 0.06 * live * math.sin(TAU * t / (L / 2) - 0.6))
         for nm, ph in (("l", 0.0), ("r", 1.7)):
-            rot(p, "tendril_" + nm, 12 * live * math.sin(TAU * t / (L / 2) + ph), 8 * live * math.sin(TAU * t / L + ph), 0)
-        rot(p, "jaw", 4 * live * max(0.0, math.sin(TAU * t / L - 2.0)), 0, 0)
-        rot(p, "lid", 0.8 * live * math.sin(TAU * t / L), 0, 0)
+            rot(p, "tendril_" + nm, 24 * live * math.sin(TAU * t / (L / 2) + ph), 16 * live * math.sin(TAU * t / L + ph), 0)
+        rot(p, "jaw", 12 * live * max(0.0, math.sin(TAU * t / L - 2.0)), 0, 0)
+        rot(p, "lid", 3 * live * math.sin(TAU * t / L), 0, 0)
     return p
 
 
@@ -487,16 +487,20 @@ def opening(t, t0=0.0):
 
 # ---------------------------------------------------------------- base clips
 def idle(t):
-    """Standing guard. The stone doesn't breathe but what is inside does: the lid lifts a hair on each breath and a thin
-    line of light shows at the seam; the box settles from foot to foot."""
+    """Standing guard. The stone doesn't breathe but what is inside does: the lid lifts on each breath and light shows at
+    the seam, and drops with a knock; the heavy box rolls its weight from foot to foot and turns a little to keep watch,
+    the chains swinging late."""
     L = 4.0
     p = stand({})
     b = math.sin(TAU * t / L)
-    pos(p, "body", 0.12 * math.sin(TAU * t / L + 0.8), 0.06 * b, 0)
-    rot(p, "body", 0.3 * math.sin(TAU * t / L - 0.4), 0, 0.5 * math.sin(TAU * t / L + 0.8))
+    breath = 0.5 - 0.5 * math.cos(TAU * t / (L / 2))
+    knock = settle((t + 0.12) % (L / 2), 0.0, 1.0, 3.2, 6.0)  # the lid dropping back on its seat, once a breath
+    roll = math.sin(TAU * t / L + 0.8)
+    pos(p, "body", 0.7 * roll, 0.35 * breath - 0.35 + 0.12 * knock, 0)
+    rot(p, "body", 0.8 * math.sin(TAU * t / (L / 2) - 0.4), 4.0 * b, 2.4 * roll)
     shut(p)
-    rot(p, "lid", -0.9 * max(0.0, b), 0, 0)
-    chains(p, 1.5 * math.sin(TAU * t / L - 1.0), 1.0 * math.sin(TAU * t / L))
+    rot(p, "lid", -5.5 * breath ** 1.5 - 0.8 * max(0.0, knock), 0, 0)
+    chains(p, 6 * math.sin(TAU * t / (L / 2) - 1.0), 8.0 * math.sin(TAU * t / L))
     return p
 
 
@@ -624,9 +628,12 @@ def brace(t):
     """Planted while it charges: sunk low and wide, the box trembling harder as the Glare builds."""
     L = 1.0
     p = shut({})
-    pos(p, "body", 0, -CROUCH - 1.1, 0.4)
+    pos(p, "body", 0, -CROUCH - 1.3, 0.4)
     sh = math.sin(TAU * t / (L / 12)) * 0.5 + math.sin(TAU * t / (L / 7)) * 0.3
-    rot(p, "body", -2.0 + 0.3 * sh, 0, 0.4 * sh)
+    heave = math.sin(TAU * t / L)
+    pos(p, "body", 0.25 * sh, 0.35 * heave, 0)
+    rot(p, "body", -3.0 + 1.0 * sh, 1.5 * sh, 1.6 * sh)
+    chains(p, 10 * sh, 7 * heave)
     p["_feet"] = {n: dict(lat=0.6) for n in LEGS}
     del p["lid"]  # the shell controller holds the lid open over this
     return p
@@ -676,8 +683,8 @@ def gait(g, phases, k):
     return fn
 
 
-_K_WALK = dict(w=0.004, dip=0.35, bounce=0.0, shift=0.55, sway_ph=-0.9, pitch=0.6, lean=0.8, yaw=1.6, roll=1.6, lid=1.6, chain=7)
-_K_RUN = dict(w=0.006, dip=0.6, bounce=0.35, shift=0.3, sway_ph=0.0, pitch=1.4, lean=3.0, yaw=1.0, roll=1.0, lid=3.5, chain=12)
+_K_WALK = dict(w=0.004, dip=0.75, bounce=0.2, shift=0.9, sway_ph=-0.9, pitch=1.5, lean=1.5, yaw=4.0, roll=4.5, lid=5.0, chain=16)
+_K_RUN = dict(w=0.006, dip=1.0, bounce=0.45, shift=0.5, sway_ph=0.0, pitch=3.5, lean=5.0, yaw=2.5, roll=2.5, lid=10.0, chain=24)
 
 
 def nominal(g):
@@ -826,9 +833,10 @@ def hurt_shut(t):
     p = {}
     h = math.exp(-((t - 0.04) / 0.05) ** 2)
     w = settle(t, 0.04, 1.0, 3.0, 6.0)
-    pos(p, "body", 0.4 * w, -CROUCH - 0.7 * h, 0.3 * h)
-    rot(p, "body", 2 * h, 0, 3.5 * w)
-    rot(p, "lid", -6 * math.exp(-((t - 0.08) / 0.04) ** 2) + 1.5 * settle(t, 0.12, 1.0, 4.0, 8.0), 0, 0)
+    pos(p, "body", 1.1 * w, -CROUCH - 1.6 * h, 0.9 * h)
+    rot(p, "body", 5 * h, 5 * w, 8 * w)
+    chains(p, 26 * settle(t, 0.05, 1.0, 2.0, 4.0), 18 * w)
+    rot(p, "lid", -16 * math.exp(-((t - 0.08) / 0.04) ** 2) + 1.5 * settle(t, 0.12, 1.0, 4.0, 8.0), 0, 0)
     p["_feet"] = {n: {} for n in LEGS}
     return p
 

@@ -41,16 +41,18 @@ def jelly(bob, length, freq=3.2, damping=0.28, once=False, squash=0.06, flop=9.0
 
 
 # ------------------------------------------------------------------ idles
-# Idle: it sits soft and heavy, breathing (the life layer adds a breath too); now and then the lid lifts a crack to
-# peek out and drops shut with a little wobble.
+# Idle: it sits soft and heavy, heaving with each breath like a set jelly nudged, leaning to one side and the other;
+# now and then the lid lifts to peek out and drops shut with a wobble. Sized to be seen from six blocks off.
 L = 6.0
 peek = lambda t: bump(2.4, 0.45)(t) + 0.6 * bump(4.6, 0.3)(t)
-bob = lambda t: -0.15 * (0.5 + 0.5 * sn(L / 2, t, -math.pi / 2))
-sc, dm = jelly(bob, L)
+bob = lambda t: -0.5 * (0.5 + 0.5 * sn(L / 3, t, -math.pi / 2)) - 0.5 * bump(2.95, 0.12)(t)
+heave = lambda t: 0.5 + 0.5 * sn(L / 3, t, -math.pi / 2)
+sc, dm = jelly(bob, L, squash=0.12)
 clips["idle"] = fresh(L, {
-    "body": {"position": add(lambda t: [0, bob(t), 0]), "scale": mul(sc)},
-    "dome": {"rotation": add(lambda t: [-9 * peek(t) + dm(t)[0] + 1.5 * bump(2.95, 0.12)(t), 2 * sn(L, t), 0])},
-    "tail": {"rotation": add(lambda t: [0, 6 * sn(L / 2, t), 0])},
+    "body": {"position": add(lambda t: [0, bob(t), 0]), "rotation": add(lambda t: [0, 3 * sn(L, t), 5 * sn(L, t, 0.4)]),
+             "scale": mul(lambda t: [a * b for a, b in zip(sc(t), [1 + 0.08 * heave(t), 1 - 0.13 * heave(t), 1 + 0.08 * heave(t)])])},
+    "dome": {"rotation": add(lambda t: [-24 * peek(t) - 4 * heave(t - 0.2) + dm(t)[0] + 4 * bump(2.95, 0.12)(t), 9 * sn(L, t) + 14 * peek(t) * sn(1.5, t), -4 * sn(L, t, 0.1)])},
+    "tail": {"rotation": add(lambda t: [5 * heave(t), 18 * sn(L / 2, t), 0])},
 }, steps=72)
 
 # Look: it rears up on its back feet, front feet pawing the air, and turns its dome to peer about.
@@ -77,8 +79,8 @@ e = env(L, 0.2, 0.2)
 shiv = lambda t: e(t) * sn(0.11, t) * (0.6 + 0.4 * sn(1.75, t))
 pf = {f: {"position": add(lambda t, side=side, fb=fb: [-0.4 * side * e(t), 0, 0.5 * fb * -e(t)])} for f, (side, fb) in FEET.items()}
 clips["idle_curl"] = fresh(L, {
-    "body": {"scale": mul(lambda t: [1 + 0.1 * e(t), 1 - 0.16 * e(t) + 0.015 * shiv(t), 1 + 0.06 * e(t)]),
-             "position": add(lambda t: [0, -0.4 * e(t), 0]), "rotation": add(lambda t: [0, 0, 1.2 * shiv(t)])},
+    "body": {"scale": mul(lambda t: [1 + 0.18 * e(t) + 0.03 * shiv(t), 1 - 0.3 * e(t) + 0.05 * shiv(t) + 0.05 * e(t) * sn(1.75, t), 1 + 0.12 * e(t)]),
+             "position": add(lambda t: [0, -0.4 * e(t), 0]), "rotation": add(lambda t: [0, 0, 4 * shiv(t)])},
     "dome": {"rotation": add(lambda t: [5 * e(t), 0, 0])},
     "tail": {"rotation": add(lambda t: [0, 65 * e(t), 0])},
     **pf}, steps=140)
@@ -86,7 +88,7 @@ clips["idle_curl"] = fresh(L, {
 # Shiver: a wet-dog shake that starts in the body, whips through the dome and tail a beat later, and wobbles out.
 L = 5.0
 e = env(L, 0.15, 0.3, start=1.5, end=3.2)
-shake = lambda t: 16 * e(t) * sn(0.18, t)
+shake = lambda t: 30 * e(t) * sn(0.18, t)
 lag = jiggle(shake, L, 4.0, 0.2)
 clips["idle_shiver"] = fresh(L, {
     "body": {"rotation": add(lambda t: [0, shake(t), 0.35 * shake(t)]),
@@ -99,9 +101,9 @@ clips["idle_shiver"] = fresh(L, {
 L = 4.0
 peek = lambda t: bump(2.6, 0.5)(t)
 clips["cling"] = fresh(L, {
-    "body": {"scale": mul(lambda t: [1.08 + 0.02 * sn(L / 2, t), 0.86 - 0.02 * sn(L / 2, t), 1.08]), "rotation": add(lambda t: [5, 0, 0]),
+    "body": {"scale": mul(lambda t: [1.08 + 0.06 * sn(L / 2, t), 0.86 - 0.08 * sn(L / 2, t), 1.08 + 0.06 * sn(L / 2, t)]), "rotation": add(lambda t: [5, 0, 0]),
              "position": add(lambda t: [0, -0.3, 0])},
-    "dome": {"rotation": add(lambda t: [6 - 14 * peek(t) + 2 * sn(L / 2, t, 1), 8 * peek(t) * sn(1.0, t), 0])},
+    "dome": {"rotation": add(lambda t: [6 - 24 * peek(t) + 2 * sn(L / 2, t, 1), 8 * peek(t) * sn(1.0, t), 0])},
     "tail": {"rotation": add(lambda t: [6, 10 * sn(L, t), 0])},
     **{f: {"position": add(lambda t, side=side, fb=fb: [0.9 * side, 0, 0.9 * fb]),
            "rotation": add(lambda t, side=side, fb=fb: [-20 * fb, 0, 18 * side])} for f, (side, fb) in FEET.items()}}, steps=48)
@@ -179,10 +181,10 @@ op = lambda t: ease(t / 0.1) * (1 - ease((t - 0.15) / 0.05))
 lunge = lambda t: bump(0.18, 0.1)(t)
 wob = jiggle_once(lambda t: 2 * lunge(t), L, 5.0, 0.25)
 mods = {
-    "body": {"position": add(lambda t: [0, 0.4 * op(t), 0.8 * op(t) - 1.8 * lunge(t)]),
-             "rotation": add(lambda t: [-6 * op(t) + 8 * lunge(t), 0, 0]),
-             "scale": mul(lambda t: [1 - 0.04 * lunge(t), 1 + 0.06 * op(t) - 0.08 * lunge(t) + 0.03 * wob(t), 1 + 0.12 * lunge(t)])},
-    "dome": {"rotation": add(lambda t: [-48 * op(t) + 6 * lunge(t) + 5 * wob(t), 0, 0])},
+    "body": {"position": add(lambda t: [0, 0.8 * op(t), 1.4 * op(t) - 3.4 * lunge(t)]),
+             "rotation": add(lambda t: [-14 * op(t) + 14 * lunge(t), 0, 0]),
+             "scale": mul(lambda t: [1 - 0.08 * lunge(t), 1 + 0.14 * op(t) - 0.14 * lunge(t) + 0.06 * wob(t), 1 + 0.24 * lunge(t)])},
+    "dome": {"rotation": add(lambda t: [-68 * op(t) + 8 * lunge(t) + 5 * wob(t), 0, 0])},
     "tail": {"rotation": add(lambda t: [-10 * lunge(t), 0, 0])},
 }
 clips["bite"] = fresh(L, mods, loop=False, steps=33)
@@ -210,8 +212,8 @@ L = 0.5
 fl = bump(0.06, 0.08)
 wob = jiggle_once(lambda t: -2 * fl(t), L, 5.0, 0.25)
 clips["hurt"] = fresh(L, {
-    "body": {"scale": mul(lambda t: [1 + 0.15 * fl(t) - 0.03 * wob(t), 1 - 0.25 * fl(t) + 0.06 * wob(t), 1 + 0.1 * fl(t)]),
-             "position": add(lambda t: [0, -0.5 * fl(t), 0.8 * fl(t)]), "rotation": add(lambda t: [-8 * fl(t), 0, 6 * wob(t)])},
+    "body": {"scale": mul(lambda t: [1 + 0.26 * fl(t) - 0.06 * wob(t), 1 - 0.42 * fl(t) + 0.13 * wob(t), 1 + 0.18 * fl(t)]),
+             "position": add(lambda t: [0, -0.5 * fl(t), 0.8 * fl(t)]), "rotation": add(lambda t: [-16 * fl(t), 0, 14 * wob(t)])},
     "dome": {"rotation": add(lambda t: [6 * fl(t) + 7 * wob(t), 0, 0])},
     "tail": {"rotation": add(lambda t: [0, 20 * wob(t), 0])},
 }, loop=False, steps=30)
@@ -222,7 +224,7 @@ sh = lambda t: math.sin(TAU * t / 0.09) * bump(0.18, 0.18)(t)
 melt = lambda t: ease((t - 0.3) / 0.9)
 wob = jiggle_once(lambda t: -4 * melt(t), L, 2.4, 0.3)
 mods = {
-    "body": {"scale": mul(lambda t: [1 + 0.35 * melt(t) - 0.03 * wob(t), 1 - 0.5 * melt(t) + 0.05 * wob(t), 1 + 0.25 * melt(t)]),
+    "body": {"scale": mul(lambda t: [1 + 0.5 * melt(t) - 0.06 * wob(t), 1 - 0.68 * melt(t) + 0.1 * wob(t), 1 + 0.4 * melt(t)]),
              "rotation": add(lambda t: [0, 4 * sh(t), 3 * sh(t) + 4 * melt(t)]), "position": add(lambda t: [0, -0.7 * melt(t), 0])},
     "dome": {"rotation": add(lambda t: [-30 * ease((t - 0.25) / 0.3) + 18 * melt(t) + 4 * wob(t), 0, 0])},
     "tail": {"rotation": add(lambda t: [10 * melt(t), 20 * sh(t), 0])},

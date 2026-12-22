@@ -32,7 +32,7 @@ def peels(p, t, L, amt=1.0, speed=0.0):
     """Peeled skin lifting and settling, each strip on its own time; faster and further when it moves."""
     for i, b in enumerate(PEELS):
         n = 2 + i % 3
-        rot(p, b, (5 + 8 * speed) * amt * wave(t, L / n, i * 1.3) + 6 * speed, 0, 3 * amt * wave(t, L / (n + 1), i * 0.7))
+        rot(p, b, (10 + 8 * speed) * amt * wave(t, L / n, i * 1.3) + 6 * speed, 0, 3 * amt * wave(t, L / (n + 1), i * 0.7))
     for i, f in enumerate(FLAKES):
         pos(p, f, 0, 0.3 * amt * wave(t, L / 2, i), 0.3 * amt * wave(t, L / 3, i * 2))
 
@@ -63,17 +63,18 @@ def idle(t, c=1.0):
     """Breathing, an unsteady sway it keeps correcting, the head never quite still, the jaw working, skin fluttering."""
     p = stance(t, c + 0.15 * loop_noise(t, IL, 1))
     b = wave(t, 4.0)
-    rot(p, "torso", -1.2 * b, 0, 0)
-    pos(p, "upper_arm_right", 0, 0.15 * b, 0)
-    pos(p, "upper_arm_left", 0, 0.15 * b, 0)
+    rot(p, "torso", -3.5 * b, 0, 0)
+    pos(p, "upper_arm_right", 0, 0.5 * b, 0)
+    pos(p, "upper_arm_left", 0, 0.5 * b, 0)
     sway = loop_noise(t, IL, 4)
     rot(p, "pelvis", 0, 0, 1.2 * sway)
-    rot(p, "torso", 0, 0, -1.6 * loop_noise(t, IL, 4.3))
-    rot(p, "head", 2 * loop_noise(t, IL, 5), 6 * loop_noise(t, IL, 6), 2 * loop_noise(t, IL, 7))
-    rot(p, "jaw", 3 + 3 * max(0.0, loop_noise(t, IL, 8)), 0, 0)
+    rot(p, "torso", 0, 3 * loop_noise(t, IL, 4.6), -4.5 * loop_noise(t, IL, 4.3))
+    rot(p, "head", 5 * loop_noise(t, IL, 5), 17 * loop_noise(t, IL, 6), 6 * loop_noise(t, IL, 7))
+    rot(p, "jaw", 3 + 9 * max(0.0, loop_noise(t, IL, 8)), 0, 0)
     for side, s in SIDES:
-        rot(p, "upper_arm_" + side, 3 * wave(t, IL / 2, s), 0, s * 1.5 * wave(t, IL, s))
-        rot(p, "hand_" + side, 5 * loop_noise(t, IL, 9 + s), 0, 0)
+        rot(p, "upper_arm_" + side, 9 * wave(t, IL / 2, s), 0, s * 4 * wave(t, IL, s))
+        rot(p, "forearm_" + side, -5 * wave(t, IL / 2, s - 0.8), 0, 0)
+        rot(p, "hand_" + side, 13 * loop_noise(t, IL, 9 + s), 0, 0)
     peels(p, t, IL)
     return p
 
@@ -319,11 +320,12 @@ def hurt(t):
     """Struck: it flinches back, curls a shoulder in, the head jerks, the peels flare; a wobble back."""
     p = {}
     j = math.exp(-((t - 0.06) / 0.08) ** 2)
-    rot(p, "torso", -12 * j + 4 * settle(t, 0.16, 1, 2.2, 6), 0, 5 * j)
+    pos(p, "root", 0, 0, 1.6 * j)
+    rot(p, "torso", -22 * j + 8 * settle(t, 0.16, 1, 2.2, 6), 8 * j, 10 * j)
     rot(p, "head", 14 * math.exp(-((t - 0.04) / 0.04) ** 2) - 12 * math.exp(-((t - 0.15) / 0.07) ** 2), 0, -8 * j)
     rot(p, "jaw", 24 * j, 0, 0)
     for side, s in SIDES:
-        rot(p, "upper_arm_" + side, -16 * j, 0, s * 14 * j)
+        rot(p, "upper_arm_" + side, -30 * j, 0, s * 30 * j)
     for b in PEELS:
         rot(p, b, -30 * j, 0, 0)
     return p

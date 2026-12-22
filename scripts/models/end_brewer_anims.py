@@ -71,19 +71,24 @@ IL = 8.0
 
 
 def rest(t, L, bub=1.0):
-    """Its simmer: a slow breath in the brew, the bowl rocking a little on its pegs, the bulb bobbing late."""
+    """Its simmer: the bowl rocks over from peg to peg and bounces softly on each breath of the brew, the brew tips the
+    other way a beat late, the bulb bobs and peers about on its stretching neck, the arms fidget at the rim."""
     p = {}
     planted(p)
     hide_clumps(p)
-    rock = math.sin(TAU * t / L)
-    rock2 = math.sin(TAU * t / L * 2 + 0.6)
-    rot(p, "body", 0.6 * rock2, 0, 1.5 * rock)
-    pos(p, "body", 0, 0.12 * (1 + math.sin(TAU * t / L * 2)), 0)
-    brew(p, t, L, -0.8 * rock2, -1.6 * math.sin(TAU * t / L - 0.5), 0.02 * math.sin(TAU * t / L * 2))
-    rot(p, "neck", -2, 0, -1.2 * math.sin(TAU * t / L - 0.4))
-    rot(p, "head", -3 + 1.5 * math.sin(TAU * t / L * 2 - 0.9), 6 * math.sin(TAU * t / L - 1.0), -1.5 * math.sin(TAU * t / L - 0.8))
+    n = max(1, round(L / 4.0))  # a 4 s rhythm whatever the clip's length, so a variation takes over in step
+    rock = math.sin(TAU * t * n / L)
+    rock2 = math.sin(TAU * t * n / L * 2 + 0.6)
+    breath = math.sin(TAU * t * n / L * 2)
+    rot(p, "body", 1.8 * rock2, 3.0 * math.sin(TAU * t * n / L - 0.5), 4.2 * rock)
+    pos(p, "body", 0, 0.32 * (1 + breath), 0)
+    scl(p, "body", 1 - 0.018 * breath, 1 + 0.03 * breath, 1 - 0.018 * breath)
+    brew(p, t, L, -3.0 * rock2, -5.0 * math.sin(TAU * t * n / L - 0.6), 0.05 * breath)
+    rot(p, "neck", -2 + 3 * math.sin(TAU * t * n / L * 2 - 0.5), 0, -4.5 * math.sin(TAU * t * n / L - 0.4))
+    pos(p, "neck", 0, 0.35 * math.sin(TAU * t * n / L * 2 - 0.7), 0)
+    rot(p, "head", -3 + 6 * math.sin(TAU * t * n / L * 2 - 1.1), 17 * math.sin(TAU * t * n / L - 1.0), -6 * math.sin(TAU * t * n / L - 0.8))
     for arm, s in (("arm_right", 1), ("arm_left", -1)):
-        rot(p, arm, 3 * math.sin(TAU * t / L * 2 + (0 if s > 0 else 1.3)), 0, s * (5 + 2.5 * math.sin(TAU * t / L * 2 + 0.4)))
+        rot(p, arm, 13 * math.sin(TAU * t * n / L * 2 + (0 if s > 0 else 1.3)), 0, s * (9 + 8 * math.sin(TAU * t * n / L * 2 + 0.4)))
     bubbles(p, t, L, bub)
     return p
 
@@ -249,10 +254,10 @@ def waddle(t, T, step, duty, lift, k):
     return p
 
 
-WALK = dict(T=0.6, step=4.0, duty=0.7, lift=1.1)
+WALK = dict(T=0.66, step=4.2, duty=0.66, lift=1.8)
 FLEE = dict(T=0.36, step=6.0, duty=0.5, lift=1.8)
-_K_WALK = {"lurch": 4.0, "lean": 1.5, "dip": 0.25, "rise": 0.1, "slosh": 5, "nod": 6, "bob": 6, "arm_x": 6, "arm_z": 8, "bubbles": 1 / 0.6}
-_K_FLEE = {"lurch": 7.0, "lean": 8.0, "dip": 0.45, "rise": 0.3, "slosh": 9, "nod": 8, "bob": 10, "arm_x": 18, "arm_z": 40, "bubbles": 2 / 0.36}
+_K_WALK = {"lurch": 10.0, "lean": 2.5, "dip": 0.6, "rise": 0.35, "slosh": 11, "nod": 11, "bob": 13, "arm_x": 18, "arm_z": 14, "bubbles": 1 / 0.66}
+_K_FLEE = {"lurch": 12.0, "lean": 11.0, "dip": 0.9, "rise": 0.7, "slosh": 15, "nod": 13, "bob": 18, "arm_x": 34, "arm_z": 50, "bubbles": 2 / 0.36}
 
 
 def nominal(g):
@@ -283,16 +288,17 @@ def brewing(t):
     hide_clumps(p)
     pulse = 0.5 + 0.5 * math.sin(TAU * t / (L / 2))
     trem = math.sin(TAU * t / (L / 8)) * 0.6 + math.sin(TAU * t / (L / 5) + 1) * 0.4
-    rot(p, "body", 1.0 * trem, 0, 2.5 * math.sin(TAU * t / L))
-    pos(p, "body", 0, 0.15 * pulse, 0)
-    brew(p, t, L, 3 * math.sin(TAU * t / (L / 2) - 0.6), 4 * math.sin(TAU * t / L - 0.6), 0.06 * pulse)
+    rot(p, "body", 1.8 * trem, 4 * math.sin(TAU * t / L + 0.5), 5.0 * math.sin(TAU * t / L))
+    pos(p, "body", 0, 0.7 * pulse, 0)
+    scl(p, "body", 1.03 - 0.06 * pulse, 0.95 + 0.1 * pulse, 1.03 - 0.06 * pulse)
+    brew(p, t, L, 6 * math.sin(TAU * t / (L / 2) - 0.6), 8 * math.sin(TAU * t / L - 0.6), 0.06 * pulse)
     rot(p, "liquid", 0, 20 * math.sin(TAU * t / L), 0)
     rot(p, "neck", -3, 0, 0)
-    rot(p, "head", -6 + 7 * math.sin(TAU * t / (L / 2) - 1.0), 8 * math.sin(TAU * t / L - 0.4), 4 * math.sin(TAU * t / L - 0.8))
+    rot(p, "head", -6 + 14 * math.sin(TAU * t / (L / 2) - 1.0), 16 * math.sin(TAU * t / L - 0.4), 4 * math.sin(TAU * t / L - 0.8))
     pos(p, "head", 0, 0.3 * pulse, 0)
     for arm, s in (("arm_right", 1), ("arm_left", -1)):
         ph = TAU * t / (L / 2) + (0 if s > 0 else math.pi)
-        rot(p, arm, -20 + 18 * math.sin(ph), 0, s * (18 + 8 * math.cos(ph)))
+        rot(p, arm, -24 + 34 * math.sin(ph), 0, s * (24 + 18 * math.cos(ph)))
     bubbles(p, t, L, 3.0, height=3.0, wobble=0.5)
     return p
 
@@ -303,14 +309,15 @@ def ready(t):
     L = 3.0
     p = {}
     planted(p)
-    rot(p, "body", -2, 0, 1.2 * math.sin(TAU * t / L))
-    pos(p, "body", 0, 0.3, 0)
+    sway = math.sin(TAU * t / L)
+    rot(p, "body", -2 + 1.5 * math.sin(TAU * t / L * 2), 8 * math.sin(TAU * t / L - 0.3), 4.5 * sway)
+    pos(p, "body", 0, 0.45 + 0.35 * math.sin(TAU * t / L * 2 - 0.4), 0)
     pos(p, "neck", 0, 0.6, 0)
     rot(p, "head", -10 + 2 * math.sin(TAU * t / L * 2), 16 * math.sin(TAU * t / L - 0.5), 6 * math.sin(TAU * t / L - 0.9))
     for arm, s in (("arm_right", 1), ("arm_left", -1)):
-        rot(p, arm, -6, 0, s * (24 + 4 * math.sin(TAU * t / L + s)))
+        rot(p, arm, -6 + 8 * math.sin(TAU * t / L * 2), 0, s * (28 + 11 * math.sin(TAU * t / L + s)))
     for i, c in enumerate(CLUMPS):
-        rot(p, c, 7 * math.sin(TAU * t / L + i * 2.1), 0, 6 * math.sin(TAU * t / L + i * 2.1 + 1.2))
+        rot(p, c, 13 * math.sin(TAU * t / L + i * 2.1), 0, 15 * math.sin(TAU * t / L + i * 2.1 + 1.2))
         sq = 0.05 * math.sin(TAU * t / L * 2 + i)
         scl(p, c, 1 - 0.5 * sq, 1 + sq, 1 - 0.5 * sq)
     brew(p, t, L, 0, 1.2 * math.sin(TAU * t / L - 0.6), 0.0)
@@ -376,9 +383,15 @@ def hurt(t):
     """Hit: the bowl jolts away and slops, the bulb snaps back and wobbles back into place."""
     p = {}
     h = settle(t, 0.0, 1.0, 2.6, 6.0)
-    rot(p, "body", -8 * h, 0, 5 * h)
-    rot(p, "liquid", 10 * settle(t, 0.05, 1.0, 2.6, 5.0), 0, 0)
-    rot(p, "head", -20 * settle(t, 0.04, 1.0, 2.2, 5.0), 0, 10 * h)
+    hop = math.sin(math.pi * clamp(t / 0.24)) if t < 0.24 else 0.0
+    squash = settle(t, 0.22, 1.0, 3.0, 9.0)
+    pos(p, "root", 0, 2.2 * hop, 0)
+    scl(p, "body", 1 + 0.1 * squash - 0.05 * hop, 1 - 0.16 * squash + 0.08 * hop, 1 + 0.1 * squash - 0.05 * hop)
+    rot(p, "body", -16 * h, 0, 12 * h)
+    for arm, s in (("arm_right", 1), ("arm_left", -1)):
+        rot(p, arm, -20 * hop, 0, s * 45 * hop)
+    rot(p, "liquid", 18 * settle(t, 0.05, 1.0, 2.6, 5.0), 0, 0)
+    rot(p, "head", -34 * settle(t, 0.04, 1.0, 2.2, 5.0), 0, 18 * h)
     for c in CLUMPS:
         rot(p, c, 10 * settle(t, 0.08, 1.0, 2.5, 5.0), 0, 0)
     return p

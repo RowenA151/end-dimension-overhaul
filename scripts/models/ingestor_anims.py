@@ -61,8 +61,8 @@ def churn(p, t, L, amt=1.0, turns=1):
 
 
 def buds(p, t, L, amt=1.0, perk=0.0):
-    rot(p, "bud_right", -perk * 14 + amt * 6 * math.sin(TAU * t / L + 0.3), 0, amt * 4 * math.sin(TAU * t / L * 2 + 0.3))
-    rot(p, "bud_left", -perk * 14 + amt * -5 * math.sin(TAU * t / L + 1.9), 0, amt * 6 * math.sin(TAU * t / L * 2 + 1.9))
+    rot(p, "bud_right", -perk * 14 + amt * 11 * math.sin(TAU * t / L + 0.3), 0, amt * 8 * math.sin(TAU * t / L * 2 + 0.3))
+    rot(p, "bud_left", -perk * 14 + amt * -10 * math.sin(TAU * t / L + 1.9), 0, amt * 10 * math.sin(TAU * t / L * 2 + 1.9))
 
 
 # ---------------------------------------------------------------- standing
@@ -76,12 +76,13 @@ def breathe(t, L):
     planted(p)
     b = math.sin(TAU * t / L)
     b_late = math.sin(TAU * t / L - 0.7)
-    sac(p, -0.025 * b, 0.4 * math.sin(TAU * t / L * 2), 0.8 * math.sin(TAU * t / L), 0, 0.6 * math.sin(TAU * t / L - 1.2), 0.7 * b_late)
-    lips(p, 0.05 + 0.05 * b_late, 3 * math.sin(TAU * t / L * 2), t)
+    sac(p, -0.05 * b, 1.0 * math.sin(TAU * t / L * 2), 2.2 * math.sin(TAU * t / L), 0, 2.4 * math.sin(TAU * t / L - 1.2), 1.4 * b_late)
+    pos(p, "mouth", 0, 0.9 * b_late, 0)
+    lips(p, 0.14 + 0.14 * b_late, 6 * math.sin(TAU * t / L * 2), t)
     churn(p, t, L, 0.6)
     buds(p, t, L)
     for arm, s in (("arm_right", 1), ("arm_left", -1)):
-        rot(p, arm, 3 * math.sin(TAU * t / L + s), 0, s * 3 * b_late)
+        rot(p, arm, 9 * math.sin(TAU * t / L + s), 0, s * (4 + 9 * b_late))
     return p
 
 
@@ -209,12 +210,12 @@ def walk(t):
         f, l = foot(u - ph, step, duty, lift)
         leg(p, name, f, l)
     lx, lz, dip = state(t)
-    pos(p, "body", 0.8 * lx, -0.5 * dip, 0.4 * lz)
-    rot(p, "body", -1.5 * lz, 0, 2.0 * lx)  # leans with its weight, over the planted feet
+    pos(p, "body", 1.2 * lx, -0.8 * dip, 0.6 * lz)
+    rot(p, "body", -2.5 * lz, 0, 4.0 * lx)  # leans with its weight, over the planted feet
     lx2, lz2, dip2 = state(t - 0.18)
     lx3, lz3, dip3 = state(t - 0.32)
-    scl(p, "body", 1 + 0.02 * dip2, 1 - 0.03 * dip2, 1 + 0.02 * dip2)
-    rot(p, "liquid", 2.5 * lz2, 0, -3.0 * lx2)  # the brew stays level a beat: tipped against the lean
+    scl(p, "body", 1 + 0.035 * dip2, 1 - 0.06 * dip2, 1 + 0.035 * dip2)
+    rot(p, "liquid", 5 * lz2, 0, -6.0 * lx2)  # the brew stays level a beat: tipped against the lean
     pos(p, "liquid", 0, -0.6 * dip2, 0)
     lips(p, 0.05, 8 * dip3, t)
     rot(p, "mouth", -1.5 * lz3, 0, 2 * lx3)
@@ -292,8 +293,8 @@ def hurt(t):
     """Hit: the sac squashes in and bounces back, wobbling, the brew sloshing a beat behind and the mouth gasping."""
     p = {}
     h = settle(t, 0.0, 1.0, 3.4, 6.0)
-    sac(p, 0.09 * h, -5 * h, 0, 7 * settle(t, 0.05, 1.0, 3.0, 6.0), 0, 0)
-    lips(p, 0.4 * max(0.0, h))
+    sac(p, 0.17 * h, -9 * h, 4 * h, 14 * settle(t, 0.05, 1.0, 3.0, 6.0), 0, 0)
+    lips(p, 0.75 * max(0.0, h))
     return p
 
 

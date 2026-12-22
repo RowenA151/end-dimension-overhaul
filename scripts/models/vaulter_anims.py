@@ -139,12 +139,17 @@ clips["gallop"], S_GALLOP = inch(GALLOP_L, GALLOP_A, 42, lift=1.6)
 
 # ------------------------------------------------------------------ idles
 def idle_base(L, extra=None, steps=None):
-    """Breathing as a ripple: each segment swells a little after the one behind it; the front end feels the air."""
+    """Breathing as a ripple you can watch run from tail to head: each segment swells after the one behind it. The front
+    end noses from side to side with a pause at each, the body bending after it; the tail wags out of step."""
+    nose = lambda t: math.sin(TAU * t / L + 0.45 * math.sin(2 * TAU * t / L))
     mods = {}
     for k, b in enumerate(ORDER):
-        mods[b] = {"scale": (lambda k: lambda t, base: [1 + 0.025 * sn(L / 2, t, -k * 0.45), 1 + 0.04 * sn(L / 2, t, -k * 0.45), 1])(k)}
-    mods["head"]["rotation"] = add(lambda t: [-2 * sn(L / 2, t, 0.8), 3 * sn(L, t), 0])
-    mods["tail"]["rotation"] = add(lambda t: [0, 3 * sn(L, t, 2.0), 0])
+        mods[b] = {"scale": (lambda k: lambda t, base: [1 + 0.075 * sn(L / 2, t, -k * 0.55), 1 + 0.12 * sn(L / 2, t, -k * 0.55), 1])(k)}
+    mods["head"]["rotation"] = add(lambda t: [-4 - 5 * sn(L / 2, t, 0.8), 11 * nose(t), 3 * nose(t)])
+    mods["seg_f3"]["rotation"] = add(lambda t: [0, 5 * nose(t - 0.12), 0])
+    mods["seg_f2"]["rotation"] = add(lambda t: [0, 2.5 * nose(t - 0.24), 0])
+    mods["tail"]["rotation"] = add(lambda t: [2 + 2 * sn(L / 2, t, 2.0), 10 * sn(L, t, 2.0), 0])
+    mods["seg_b3"]["rotation"] = add(lambda t: [0, 4 * sn(L, t, 2.4), 0])
     for b, ch in (extra or {}).items():
         mods.setdefault(b, {}).update(ch)
     return fresh(L, mods, steps=steps)
@@ -180,21 +185,21 @@ L = 6.0
 e = env(L, 0.15, 0.2)
 ex = {}
 for k, b in enumerate(ORDER):
-    ex[b] = {"rotation": (lambda k: add(lambda t: [0, 0, 5 * math.sin(TAU * t / L * 2 - k * 0.35) * e(t) * (0.4 if k != 4 else 1)]))(k)}
-ex["seg_mid"]["rotation"] = add(lambda t: [0, 0, 4 * math.sin(TAU * t / L * 2 - 1.4) * e(t)])
+    ex[b] = {"rotation": (lambda k: add(lambda t: [0, 0, 9 * math.sin(TAU * t / L * 2 - k * 0.35) * e(t) * (0.4 if k != 4 else 1)]))(k)}
+ex["seg_mid"]["rotation"] = add(lambda t: [0, 0, 7 * math.sin(TAU * t / L * 2 - 1.4) * e(t)])
 clips["idle_roll"] = idle_base(L, ex, steps=60)
 
 # ------------------------------------------------------------------ charge (held arch: the renderer scales its X and Y)
 ARCH, ARCH_RISE = 22.5, 21
 L = 1.2
-mods = {"seg_mid": {"position": lambda t, b: [0, ARCH_RISE, 0], "rotation": lambda t, b: [0, 0, 1.2 * sn(0.15, t)],
-                    "scale": lambda t, b: [1.06 + 0.02 * sn(L / 4, t), 0.95 - 0.02 * sn(L / 4, t), 1]}}
+mods = {"seg_mid": {"position": lambda t, b: [0, ARCH_RISE, 0], "rotation": lambda t, b: [0, 0, 3.0 * sn(0.15, t)],
+                    "scale": lambda t, b: [1.06 + 0.06 * sn(L / 4, t), 0.95 - 0.06 * sn(L / 4, t), 1]}}
 for k, b in enumerate(FRONT):
-    mods[b] = {"rotation": (lambda k: lambda t, b0: [ARCH, 1.5 * sn(0.13, t, k), 1.0 * sn(0.17, t, 2 * k)])(k),
-               "scale": (lambda k: lambda t, b0: [1 + 0.03 * sn(L / 4, t, -k * 0.6), 1 + 0.03 * sn(L / 4, t, -k * 0.6), 1])(k)}
+    mods[b] = {"rotation": (lambda k: lambda t, b0: [ARCH, 3.0 * sn(0.13, t, k), 2.2 * sn(0.17, t, 2 * k)])(k),
+               "scale": (lambda k: lambda t, b0: [1 + 0.09 * sn(L / 4, t, -k * 0.6), 1 + 0.09 * sn(L / 4, t, -k * 0.6), 1])(k)}
 for k, b in enumerate(BACK):
-    mods[b] = {"rotation": (lambda k: lambda t, b0: [-ARCH, 1.5 * sn(0.14, t, k + 1), 1.0 * sn(0.16, t, 2 * k + 1)])(k),
-               "scale": (lambda k: lambda t, b0: [1 + 0.03 * sn(L / 4, t, -k * 0.6 + 1), 1 + 0.03 * sn(L / 4, t, -k * 0.6 + 1), 1])(k)}
+    mods[b] = {"rotation": (lambda k: lambda t, b0: [-ARCH, 3.0 * sn(0.14, t, k + 1), 2.2 * sn(0.16, t, 2 * k + 1)])(k),
+               "scale": (lambda k: lambda t, b0: [1 + 0.09 * sn(L / 4, t, -k * 0.6 + 1), 1 + 0.09 * sn(L / 4, t, -k * 0.6 + 1), 1])(k)}
 for b in ("leg_head", "leg_tail"):
     mods[b] = {"rotation": lambda t, b0: [0, 0, 4 * sn(0.11, t)]}  # gripping (on Z: X would be scaled away)
 clips["charge"] = fresh(L, mods, steps=48)
@@ -269,13 +274,13 @@ clips["refuse"] = fresh(L, mods, loop=False, steps=50)
 L = 5.0
 mods = {"seg_mid": {"position": add(lambda t: [0, -1, 0])}}
 for k, b in enumerate(FRONT):
-    mods[b] = {"rotation": (lambda k: add(lambda t: [2 if k == 3 else 0, -22 - (4 if k == 3 else 0) + 1.5 * sn(L, t, k * 0.5), 0]))(k)}
+    mods[b] = {"rotation": (lambda k: add(lambda t: [2 if k == 3 else 0, -22 - (4 if k == 3 else 0) + 3.5 * sn(L, t, k * 0.5), 0]))(k)}
 for k, b in enumerate(BACK):
-    mods[b] = {"rotation": (lambda k: add(lambda t: [0, -20 + 1.5 * sn(L, t, 2 + k * 0.5), 0]))(k)}
+    mods[b] = {"rotation": (lambda k: add(lambda t: [0, -20 + 3.5 * sn(L, t, 2 + k * 0.5), 0]))(k)}
 for k, b in enumerate(ORDER):
-    mods[b].setdefault("scale", (lambda k: lambda t, b0: [1 + 0.025 * sn(L / 2, t, -k * 0.5), 1 + 0.04 * sn(L / 2, t, -k * 0.5), 1])(k)) if b in mods else None
+    mods[b].setdefault("scale", (lambda k: lambda t, b0: [1 + 0.07 * sn(L / 2, t, -k * 0.5), 1 + 0.11 * sn(L / 2, t, -k * 0.5), 1])(k)) if b in mods else None
     if b not in mods:
-        mods[b] = {"scale": (lambda k: lambda t, b0: [1 + 0.025 * sn(L / 2, t, -k * 0.5), 1 + 0.04 * sn(L / 2, t, -k * 0.5), 1])(k)}
+        mods[b] = {"scale": (lambda k: lambda t, b0: [1 + 0.07 * sn(L / 2, t, -k * 0.5), 1 + 0.11 * sn(L / 2, t, -k * 0.5), 1])(k)}
 clips["sit"] = fresh(L, mods, steps=50)
 
 # Hurt: a flinch that runs from the middle out to both ends, the ends jerking up.
@@ -284,11 +289,11 @@ mods = {}
 for b in ORDER:
     k = abs(ORDER.index(b) - 4)
     h = lambda t, k=k: math.exp(-((t - 0.05 - 0.025 * k) / 0.06) ** 2)
-    mods[b] = {"scale": (lambda h: lambda t, b0: [1 + 0.12 * h(t), 1 - 0.15 * h(t), 1 - 0.05 * h(t)])(h)}
+    mods[b] = {"scale": (lambda h: lambda t, b0: [1 + 0.22 * h(t), 1 - 0.3 * h(t), 1 - 0.08 * h(t)])(h)}
     if b in FRONT:
-        mods[b]["rotation"] = (lambda h: add(lambda t: [-6 * h(t), 0, 0]))(h)
+        mods[b]["rotation"] = (lambda h: add(lambda t: [-14 * h(t), 0, 0]))(h)
     elif b in BACK:
-        mods[b]["rotation"] = (lambda h: add(lambda t: [6 * h(t), 0, 0]))(h)
+        mods[b]["rotation"] = (lambda h: add(lambda t: [14 * h(t), 0, 0]))(h)
 clips["hurt"] = fresh(L, mods, loop=False, steps=30)
 
 # Death: it rears, writhes once, curls tight and rolls onto its side, the last segments twitching.

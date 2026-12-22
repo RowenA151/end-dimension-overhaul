@@ -56,7 +56,7 @@ final class FilmTour {
             new Film("moth", "endoverhaul:chorus_moth", Set.CHORUS, null, 4, 1.6, ""),
             new Film("shellward", "endoverhaul:shellward", Set.FLOOR, "minecraft:pig", 6, 1.6, ""),
             new Film("shellless", "endoverhaul:shellless_shulker", Set.FLOOR, null, 4, 1.6, ""),
-            new Film("keeper", "endoverhaul:threshold_keeper", Set.FLOOR, "minecraft:iron_golem", 9, 1.6, ""),
+            new Film("keeper", "endoverhaul:threshold_keeper", Set.FLOOR, "minecraft:iron_golem", 9, 1.6, ",Phase:1"),
             new Film("grazer", "endoverhaul:breath_grazer", Set.FLOOR, null, 8, 1.6, ""),
             new Film("brewer", "endoverhaul:end_brewer", Set.FLOOR, null, 5, 1.6, ""),
             new Film("ingestor", "endoverhaul:ingestor", Set.FLOOR, null, 9, 1.6, ""),
@@ -90,6 +90,8 @@ final class FilmTour {
             registered = true;
             NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Post e) -> frame(e.getPartialTick().getGameTimeDeltaPartialTick(false)));
             NeoForge.EVENT_BUS.addListener(FilmTour::look);
+            // The middle of the usual 70 degrees, so a window half as wide shows the mob at the size a player sees it.
+            NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFov e) -> e.setFOV(38.6));
         }
         ServerLevel end = server.getLevel(Level.END);
         sink.add("film-go", List.of("gamerule sendCommandFeedback false", "gamerule doMobSpawning false", "gamerule doMobLoot false", "gamemode spectator @s",

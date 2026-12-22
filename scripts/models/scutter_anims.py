@@ -63,6 +63,12 @@ def overrides(pose, t):
                 ch.get("scale", lambda t: (1, 1, 1))(t)) for b, ch in pose.items()}
 
 
+def smooth_hold(u):
+    """A look about over one turn of u: to one side and hold, across to the other and hold, back (-1..1, loops)."""
+    u %= 1.0
+    return seg(u, 0.05, 0.17) - 2 * seg(u, 0.45, 0.6) + seg(u, 0.9, 1.0)
+
+
 # ------------------------------------------------------------------ legs on targets (idles, rearing, grooming)
 REST_FEET = None
 
@@ -107,22 +113,26 @@ def standing(L, pose, steps, off=None, free=None, loop=True):
 
 # ------------------------------------------------------------------ the idle's base: breath, feelers, mouth
 def base_pose(L, extra=None):
-    """Breathing as a ripple along the plates (period 2 s: every idle is a whole number of them, so each variation
-    ends exactly where the main idle starts), antennae sweeping slowly out of step, mandibles fidgeting."""
+    """Breathing as a swell that rolls along the plates and lifts the whole back (period 2 s: every idle is a whole
+    number of them, so each variation ends exactly where the main idle starts), its weight rocking over from side to
+    side on planted feet, the head peering about, antennae sweeping wide and out of step, mandibles fidgeting. Sized to
+    be seen from six blocks off: the back rises and falls most of a pixel, the antenna tips swing several."""
+    peer = lambda t: 11 * smooth_hold(t / 4.0)  # looks one way, holds, looks the other
     pose = {}
     for k, p in enumerate(PLATES):
-        pose[p] = {"scale": (lambda k: lambda t: [1 + 0.012 * sn(2.0, t, -k * 0.5), 1 + 0.03 * sn(2.0, t, -k * 0.5), 1])(k),
-                   "rotation": (lambda k: lambda t: [0.6 * sn(2.0, t, -k * 0.5 + 1), 0, 0])(k)}
-    pose["root"] = {"position": lambda t: [0, 0.05 * sn(2.0, t), 0]}
-    pose["antenna_l"] = {"rotation": lambda t: [3 * sn(4.0, t), -6 * sn(4.0, t, 0.6), 0]}
-    pose["antenna_r"] = {"rotation": lambda t: [3 * sn(4.0, t, 1.9), 6 * sn(4.0, t, 2.5), 0]}
-    pose["antenna_l_tip"] = {"rotation": lambda t: [5 * sn(2.0, t, 0.8), -4 * sn(4.0, t, 1.4), 0]}
-    pose["antenna_r_tip"] = {"rotation": lambda t: [5 * sn(2.0, t, 2.6), 4 * sn(4.0, t, 3.3), 0]}
-    pose["mandible_l"] = {"rotation": lambda t: [0, -6 * max(0, sn(1.0, t)) ** 3, 0]}
-    pose["mandible_r"] = {"rotation": lambda t: [0, 6 * max(0, sn(1.0, t)) ** 3, 0]}
-    pose["uropod_l"] = {"rotation": lambda t: [0, -3 * sn(4.0, t, 0.4), 0]}
-    pose["uropod_r"] = {"rotation": lambda t: [0, 3 * sn(4.0, t, 0.4), 0]}
-    pose["head"] = {"rotation": lambda t: [1.2 * sn(2.0, t, 1.2), 0, 0]}
+        pose[p] = {"scale": (lambda k: lambda t: [1 + 0.03 * sn(2.0, t, -k * 0.5), 1 + 0.085 * sn(2.0, t, -k * 0.5), 1])(k),
+                   "rotation": (lambda k: lambda t: [1.6 * sn(2.0, t, -k * 0.5 + 1), 0.8 * sn(4.0, t, -k * 0.6), 0])(k)}
+    pose["root"] = {"position": lambda t: [0, -0.4 + 0.4 * sn(2.0, t), 0]}
+    pose["body"] = {"position": lambda t: [0.35 * sn(4.0, t), 0, 0], "rotation": lambda t: [0, 1.5 * sn(4.0, t, -0.7), 2.5 * sn(4.0, t, 0.3)]}
+    pose["antenna_l"] = {"rotation": lambda t: [9 * sn(4.0, t), -15 * sn(4.0, t, 0.6), 0]}
+    pose["antenna_r"] = {"rotation": lambda t: [9 * sn(4.0, t, 1.9), 15 * sn(4.0, t, 2.5), 0]}
+    pose["antenna_l_tip"] = {"rotation": lambda t: [13 * sn(2.0, t, 0.8), -9 * sn(4.0, t, 1.4), 0]}
+    pose["antenna_r_tip"] = {"rotation": lambda t: [13 * sn(2.0, t, 2.6), 9 * sn(4.0, t, 3.3), 0]}
+    pose["mandible_l"] = {"rotation": lambda t: [0, -14 * max(0, sn(1.0, t)) ** 3, 0]}
+    pose["mandible_r"] = {"rotation": lambda t: [0, 14 * max(0, sn(1.0, t)) ** 3, 0]}
+    pose["uropod_l"] = {"rotation": lambda t: [0, -9 * sn(4.0, t, 0.4), 0]}
+    pose["uropod_r"] = {"rotation": lambda t: [0, 9 * sn(4.0, t, 0.4), 0]}
+    pose["head"] = {"rotation": lambda t: [3.5 * sn(2.0, t, 1.2), peer(t), -0.25 * peer(t)]}
     for b, ch in (extra or {}).items():
         for c, fn in ch.items():
             if b in pose and c in pose[b]:
@@ -224,20 +234,20 @@ clips["idle_sniff"] = standing(L, pose, 96, free=rear_free)
 def gait(L, stride, duty, phases, steps, bob, sway, ripple, lift, antennae_back=0.0, low=0.0):
     pose = {
         "root": {"position": lambda t: [0, -low + bob * (0.5 + 0.5 * math.cos(TAU * 2 * t / L)), 0]},
-        "body": {"rotation": lambda t: [0, sway * sn(L, t), 0.6 * sway * sn(L, t, 0.6)]},
+        "body": {"rotation": lambda t: [0, sway * sn(L, t), 0.9 * sway * sn(L, t, 0.6)]},
     }
     for k, p in enumerate(PLATES):
         pose[p] = {"rotation": (lambda k: lambda t: [ripple * sn(L, t, -k * 0.9), 0.5 * sway * sn(L, t, -k * 0.7), 0])(k)}
     mods = legs_gait(rig, L, LEGS, phases, duty, steps, pose=pose, stride=stride, lift=lift, ground=GROUND)
     feel = {
-        "head": {"rotation": lambda t: [1.5 * sn(L / 2, t, 0.5), -0.6 * sway * sn(L, t, -1.0), 0]},
-        "antenna_l": {"rotation": lambda t: [antennae_back + 5 * sn(L, t, 0.3), -antennae_back * 0.3 - 6 * sn(L * 2, t), 0]},
-        "antenna_r": {"rotation": lambda t: [antennae_back + 5 * sn(L, t, 2.0), antennae_back * 0.3 + 6 * sn(L * 2, t, 1.3), 0]},
-        "antenna_l_tip": {"rotation": lambda t: [6 * sn(L, t, -0.4), 0, 0]},
-        "antenna_r_tip": {"rotation": lambda t: [6 * sn(L, t, 1.2), 0, 0]},
-        "uropod_l": {"rotation": lambda t: [0, -4 * sn(L, t, -2.5), 0]},
-        "uropod_r": {"rotation": lambda t: [0, 4 * sn(L, t, -2.5), 0]},
-        "tail": {"rotation": lambda t: [1.5 * sn(L / 2, t, 1.0), 2 * sn(L, t, -3.0), 0]},
+        "head": {"rotation": lambda t: [3.5 * sn(L / 2, t, 0.5), -1.1 * sway * sn(L, t, -1.0), 0]},
+        "antenna_l": {"rotation": lambda t: [antennae_back + 11 * sn(L, t, 0.3), -antennae_back * 0.3 - 6 * sn(L * 2, t), 0]},
+        "antenna_r": {"rotation": lambda t: [antennae_back + 11 * sn(L, t, 2.0), antennae_back * 0.3 + 6 * sn(L * 2, t, 1.3), 0]},
+        "antenna_l_tip": {"rotation": lambda t: [14 * sn(L, t, -0.4), 0, 0]},
+        "antenna_r_tip": {"rotation": lambda t: [14 * sn(L, t, 1.2), 0, 0]},
+        "uropod_l": {"rotation": lambda t: [0, -10 * sn(L, t, -2.5), 0]},
+        "uropod_r": {"rotation": lambda t: [0, 10 * sn(L, t, -2.5), 0]},
+        "tail": {"rotation": lambda t: [4 * sn(L / 2, t, 1.0), 6 * sn(L, t, -3.0), 0]},
     }
     return fresh(L, merge(absolute(pose), absolute(feel), mods), steps=steps)
 
@@ -255,10 +265,10 @@ def phases_tripod():
     return [0.0 if (i + (s == "r")) % 2 == 0 else 0.5 for i, s in LEG_IDS]
 
 
-WALK_L, WALK_S, WALK_D = 0.36, 3.4, 0.62
-RUN_L, RUN_S, RUN_D = 0.2, 4.0, 0.45
-clips["walk"] = gait(WALK_L, WALK_S, WALK_D, phases_wave(), 36, bob=0.08, sway=1.5, ripple=0.8, lift=0.9)
-clips["run"] = gait(RUN_L, RUN_S, RUN_D, phases_tripod(), 30, bob=0.15, sway=2.5, ripple=1.2, lift=1.2, antennae_back=-12, low=0.3)
+WALK_L, WALK_S, WALK_D = 0.40, 5.0, 0.6
+RUN_L, RUN_S, RUN_D = 0.26, 5.6, 0.45
+clips["walk"] = gait(WALK_L, WALK_S, WALK_D, phases_wave(), 36, bob=0.55, sway=4.0, ripple=2.2, lift=1.7)
+clips["run"] = gait(RUN_L, RUN_S, RUN_D, phases_tripod(), 30, bob=0.9, sway=5.5, ripple=3.2, lift=2.0, antennae_back=-16, low=0.4)
 
 
 # ------------------------------------------------------------------ the ball
@@ -472,13 +482,15 @@ mods = {
 }
 clips["love"] = fresh(L, mods, loop=False, steps=60)
 
-# Hurt (0.35 s): the shell jolts (a squash through the body) and the antennae snap back; only bones the curl does
+# Hurt (0.35 s): it is knocked off its feet, the shell squashing flat and springing back tilted and the antennae snap back; only bones the curl does
 # not key, so it plays cleanly over the ball closing.
 L = 0.35
 hit = lambda t: math.exp(-((t - 0.05) / 0.05) ** 2)
 rec = jiggle_once(lambda t: -hit(t), L, 5.0, 0.3)
 mods = {
-    "body": {"scale": lambda t, b: [1 + 0.12 * hit(t) - 0.05 * rec(t), 1 - 0.16 * hit(t) + 0.08 * rec(t), 1 + 0.06 * hit(t)]},
+    "body": {"scale": lambda t, b: [1 + 0.2 * hit(t) - 0.08 * rec(t), 1 - 0.32 * hit(t) + 0.16 * rec(t), 1 + 0.12 * hit(t)],
+             "position": lambda t, b: [0, 2.6 * bump(0.14, 0.1)(t), 0],
+             "rotation": lambda t, b: [-9 * bump(0.12, 0.11)(t), 0, 13 * bump(0.13, 0.12)(t) - 4 * bump(0.27, 0.07)(t)]},
     "mandible_l": {"rotation": lambda t, b: [0, -20 * hit(t), 0]},
     "mandible_r": {"rotation": lambda t, b: [0, 20 * hit(t), 0]},
 }

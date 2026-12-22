@@ -106,22 +106,26 @@ def planted(off=None):
 
 # ------------------------------------------------------------------ idle base
 def base_pose(L, extra=None):
-    """A slow deep breath (period 2 s: every idle is a whole number of them), the snout working, whiskers flicking,
-    the crystals catching the light (a faint shimmer of scale, each out of step), the tail swaying."""
+    """A deep breath that heaves its whole back (period 2 s: every idle is a whole number of them), its weight rolling
+    from one side to the other over planted feet, the head nosing left and right, the snout working, whiskers flicking,
+    the crystals rocking on its back a beat behind, the tail wagging. Sized to be seen from six blocks off."""
+    nose = lambda t: 13 * (seg((t / 4) % 1, 0.05, 0.17) - 2 * seg((t / 4) % 1, 0.45, 0.6) + seg((t / 4) % 1, 0.9, 1.0))
     pose = {
         "root": {"position": lambda t: [0, -CROUCH, 0]},
-        "body": {"scale": lambda t: [1 + 0.03 * sn(2.0, t), 1 + 0.025 * sn(2.0, t), 1 + 0.01 * sn(2.0, t)],
-                 "position": lambda t: [0, 0.08 * sn(2.0, t), 0]},
-        "head": {"rotation": lambda t: [1.5 * sn(2.0, t, 1.0), 0, 0]},
-        "snout": {"rotation": lambda t: [-3 * max(0, sn(0.5, t)) ** 4 * (0.5 + 0.5 * sn(2.0, t)), 0, 0]},
-        "whisker_l": {"rotation": lambda t: [0, -6 * max(0, sn(1.0, t, 0.3)) ** 6, 0]},
-        "whisker_r": {"rotation": lambda t: [0, 6 * max(0, sn(1.0, t, 1.9)) ** 6, 0]},
+        "body": {"scale": lambda t: [1 + 0.055 * sn(2.0, t), 1 + 0.07 * sn(2.0, t), 1 + 0.02 * sn(2.0, t)],
+                 "position": lambda t: [0.35 * sn(4.0, t), -0.35 + 0.35 * sn(2.0, t), 0],
+                 "rotation": lambda t: [1.2 * sn(2.0, t, 0.8), 0.1 * nose(t), 2.6 * sn(4.0, t, 0.3)]},
+        "head": {"rotation": lambda t: [4 * sn(2.0, t, 1.0), nose(t), -0.25 * nose(t)]},
+        "snout": {"rotation": lambda t: [-9 * max(0, sn(0.5, t)) ** 3 * (0.5 + 0.5 * sn(2.0, t)), 0, 0]},
+        "whisker_l": {"rotation": lambda t: [0, -16 * max(0, sn(1.0, t, 0.3)) ** 5, 0]},
+        "whisker_r": {"rotation": lambda t: [0, 16 * max(0, sn(1.0, t, 1.9)) ** 5, 0]},
         "jaw": {"rotation": lambda t: [1.0 + sn(2.0, t, 2.0), 0, 0]},
-        "tail": {"rotation": lambda t: [0, 8 * sn(4.0, t), 0]},
-        "tail_tip": {"rotation": lambda t: [0, 10 * sn(4.0, t, -1.0), 0]},
+        "tail": {"rotation": lambda t: [0, 20 * sn(2.0, t), 0]},
+        "tail_tip": {"rotation": lambda t: [0, 24 * sn(2.0, t, -1.0), 0]},
     }
     for i, c in enumerate(CRYSTALS):
-        pose[c] = {"scale": (lambda i: lambda t: [1, 1 + 0.025 * sn(2.0, t, i * 1.3), 1])(i)}
+        pose[c] = {"scale": (lambda i: lambda t: [1, 1 + 0.03 * sn(2.0, t, i * 1.3), 1])(i),
+                   "rotation": (lambda i: lambda t: [2.5 * sn(2.0, t, -0.9 - i * 0.2), 0, 3.5 * sn(4.0, t, -0.8 - i * 0.2)])(i)}
     for b, ch in (extra or {}).items():
         for c, fn in ch.items():
             if b in pose and c in pose[b]:
@@ -222,7 +226,7 @@ clips["idle_eat"] = standing(L, pose, 96, off=scrape_off)
 def gait(L, stride, duty, phases, steps, lift, bob, roll, yaw, pitch=0.0):
     pose = {
         "root": {"position": lambda t: [0, -CROUCH - 0.1 + bob * (0.5 + 0.5 * math.cos(TAU * 2 * t / L)), 0]},
-        "body": {"rotation": lambda t: [pitch + 1.2 * sn(L / 2, t, 0.4), yaw * sn(L, t), roll * sn(L, t, 0.5)]},
+        "body": {"rotation": lambda t: [pitch + 2.5 * sn(L / 2, t, 0.4), yaw * sn(L, t), roll * sn(L, t, 0.5)]},
     }
 
     def target(k, t):
@@ -233,23 +237,23 @@ def gait(L, stride, duty, phases, steps, lift, bob, roll, yaw, pitch=0.0):
 
     mods = limbs(L, steps, pose, target)
     feel = {
-        "head": {"rotation": lambda t: [-1.5 * sn(L / 2, t, 1.2), -0.7 * yaw * sn(L, t), -0.6 * roll * sn(L, t, 0.5)]},
-        "snout": {"rotation": lambda t: [-2 * sn(L / 2, t, 2.0), 0, 0]},
-        "tail": {"rotation": lambda t: [0, 1.6 * yaw * sn(L, t, -1.2), 0]},
-        "tail_tip": {"rotation": lambda t: [0, 2.2 * yaw * sn(L, t, -2.0), 0]},
-        "whisker_l": {"rotation": lambda t: [0, 4 * sn(L / 2, t), 0]},
-        "whisker_r": {"rotation": lambda t: [0, -4 * sn(L / 2, t), 0]},
+        "head": {"rotation": lambda t: [-6 * sn(L / 2, t, 1.2), -1.3 * yaw * sn(L, t), -0.6 * roll * sn(L, t, 0.5)]},
+        "snout": {"rotation": lambda t: [-5 * sn(L / 2, t, 2.0), 0, 0]},
+        "tail": {"rotation": lambda t: [0, 3.2 * yaw * sn(L, t, -1.2), 0]},
+        "tail_tip": {"rotation": lambda t: [0, 4.4 * yaw * sn(L, t, -2.0), 0]},
+        "whisker_l": {"rotation": lambda t: [0, 9 * sn(L / 2, t), 0]},
+        "whisker_r": {"rotation": lambda t: [0, -9 * sn(L / 2, t), 0]},
     }
     for i, c in enumerate(CRYSTALS):
-        feel[c] = {"rotation": (lambda i: lambda t: [1.5 * sn(L / 2, t, 1.5 + i * 0.3), 0, 2 * sn(L, t, 1.0 + i * 0.4)])(i)}
+        feel[c] = {"rotation": (lambda i: lambda t: [5 * sn(L / 2, t, 1.5 + i * 0.3), 0, 6 * sn(L, t, -0.6 - i * 0.25)])(i)}
     return fresh(L, merge(absolute(pose), absolute(feel), mods), steps=steps)
 
 
 # four-beat walk: left hind, left fore, right hind, right fore
-WALK_L, WALK_S, WALK_D = 0.56, 2.7, 0.72
-RUN_L, RUN_S, RUN_D = 0.26, 3.0, 0.5
-clips["walk"] = gait(WALK_L, WALK_S, WALK_D, [0.25, 0.75, 0.0, 0.5], 42, lift=1.1, bob=0.15, roll=3.5, yaw=3.0)
-clips["run"] = gait(RUN_L, RUN_S, RUN_D, [0.0, 0.5, 0.5, 0.0], 30, lift=1.5, bob=0.3, roll=2.5, yaw=2.0)
+WALK_L, WALK_S, WALK_D = 0.56, 3.8, 0.68
+RUN_L, RUN_S, RUN_D = 0.32, 4.2, 0.5
+clips["walk"] = gait(WALK_L, WALK_S, WALK_D, [0.25, 0.75, 0.0, 0.5], 42, lift=1.8, bob=0.6, roll=8.0, yaw=6.0)
+clips["run"] = gait(RUN_L, RUN_S, RUN_D, [0.0, 0.5, 0.5, 0.0], 30, lift=2.2, bob=1.0, roll=4.5, yaw=4.0)
 
 
 # ------------------------------------------------------------------ digging in and out
@@ -388,7 +392,10 @@ L = 0.4
 hit = lambda t: math.exp(-((t - 0.05) / 0.05) ** 2)
 rec = jiggle_once(lambda t: -hit(t), L, 5.0, 0.3)
 mods = {
-    "head": {"rotation": lambda t, b: [-14 * hit(t) + 4 * rec(t), 0, 0]},
+    "body": {"scale": lambda t, b: [1 + 0.14 * hit(t) - 0.06 * rec(t), 1 - 0.22 * hit(t) + 0.12 * rec(t), 1 + 0.08 * hit(t)],
+             "position": lambda t, b: [0, 1.8 * bump(0.15, 0.11)(t), 0.8 * bump(0.12, 0.11)(t)],
+             "rotation": lambda t, b: [-8 * bump(0.12, 0.11)(t), 0, 11 * bump(0.14, 0.13)(t) - 4 * bump(0.3, 0.08)(t)]},
+    "head": {"rotation": lambda t, b: [-24 * hit(t) + 8 * rec(t), 0, -9 * bump(0.16, 0.12)(t)]},
     "snout": {"rotation": lambda t, b: [-10 * hit(t), 0, 0]},
     "jaw": {"rotation": lambda t, b: [12 * hit(t), 0, 0]},
 }

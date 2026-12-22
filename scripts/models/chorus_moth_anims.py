@@ -275,22 +275,25 @@ REST_L = 6.0
 
 
 def rest(t, L=REST_L):
-    """On the perch: folded, breathing (the abdomen swells, the wings lift a hair with it), antennae sweeping slowly."""
+    """On the perch: folded, breathing hard enough to see from below (the abdomen pumps, the tent of the wings lifts and
+    shuts with it), swaying over its grip, the head turning, antennae sweeping wide."""
     p = pose()
     br = math.sin(TAU * t / (L / 2))
     tent(p)
     for s, k in SIDES:
-        wing(p, s, k, up=0.8 * br)
-    abdomen(p, curl=2 + 1.5 * br)
+        wing(p, s, k, up=4 + 5 * br, sweep=-3 * br)
+        wing(p, s, k, up=3 + 3.5 * math.sin(TAU * t / (L / 2) - 0.4), hind=True)
+    abdomen(p, curl=3 + 6 * math.sin(TAU * t / (L / 2) - 0.5), sway=3 * math.sin(TAU * t / L))
     for i in range(3):
-        scl(p, f"abdomen_{i + 1}", 1 + 0.035 * math.sin(TAU * t / (L / 2) - 0.6 * i), 1 + 0.05 * math.sin(TAU * t / (L / 2) - 0.6 * i), 1)
-    scl(p, "body", 1 + 0.015 * br, 1 + 0.02 * br, 1)
+        scl(p, f"abdomen_{i + 1}", 1 + 0.06 * math.sin(TAU * t / (L / 2) - 0.6 * i), 1 + 0.10 * math.sin(TAU * t / (L / 2) - 0.6 * i), 1)
+    scl(p, "body", 1 + 0.03 * br, 1 + 0.05 * br, 1)
     sw = math.sin(TAU * t / L)
     for s, k in SIDES:
-        rot(p, f"antenna_{s}", 3 * math.sin(TAU * t / L + k), -k * (4 + 5 * sw * k), 0)
-        rot(p, f"antenna_{s}_tip", 4 * math.sin(TAU * 2 * t / L + 1 + k), 0, 0)
-    rot(p, "head", 2 * math.sin(TAU * t / L + 0.5), 3 * sw, 0)
-    pos(p, "body", 0, 0.08 * br, 0)
+        rot(p, f"antenna_{s}", 10 * math.sin(TAU * 2 * t / L + k), -k * (6 + 14 * sw * k), 0)
+        rot(p, f"antenna_{s}_tip", 10 * math.sin(TAU * 2 * t / L + 0.2 + k), 0, 0)
+    rot(p, "head", 4 * math.sin(TAU * t / L + 0.5), 14 * sw, -4 * sw)
+    pos(p, "body", 0.25 * sw, 0.25 * br, 0)
+    rot(p, "body", 1.5 * br, 2.5 * math.sin(TAU * t / L - 0.5), 3 * sw)
     return p
 
 

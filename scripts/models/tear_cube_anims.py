@@ -50,10 +50,14 @@ def insides(L, lag=lambda t: 0.0, tumble=4.0):
 
 
 # ------------------------------------------------------------------ idles
-# Idle: it sits and breathes, the core turning, the motes orbiting, the drips swelling and letting go in turn.
+# Idle: it sits and heaves, spreading as it sinks and drawing up tall, leaning over to one side and the other, the
+# inside sloshing a beat behind, the core turning, the drips swelling and letting go in turn. Sized to be seen from
+# six blocks off.
 L = 6.0
-mods = insides(L, lag=lambda t: 0.25 * sn(L / 2, t, -0.8))
-mods["shell"] = {"scale": mul(lambda t: [1 + 0.015 * sn(L / 2, t), 1 + 0.02 * sn(L / 2, t, math.pi), 1 + 0.015 * sn(L / 2, t)])}
+mods = insides(L, lag=lambda t: 0.8 * sn(L / 3, t, -0.9))
+mods["inner"] = {"position": add(lambda t: [-0.7 * sn(L, t, -0.7), 0.8 * sn(L / 3, t, -0.9), 0.4 * sn(L, t, 0.6)])}
+mods["shell"] = {"scale": mul(lambda t: [1 - 0.06 * sn(L / 3, t), 1 + 0.10 * sn(L / 3, t), 1 - 0.06 * sn(L / 3, t)]),
+                 "rotation": add(lambda t: [2.0 * sn(L, t, 1.2), 0, 3.5 * sn(L, t)])}
 for d, s0 in DRIPS.items():
     mods[d] = {"scale": mul(drip(L, s0))}
 clips["idle"] = fresh(L, mods, steps=120)
@@ -64,9 +68,9 @@ e = env(L, 0.2, 0.3)
 push = lambda t: e(t) * sn(1.5, t)
 lag = jiggle(push, L, 1.1, 0.3)
 mods = insides(L)
-mods["shell"] = {"scale": mul(lambda t: [1 + 0.07 * push(t), 1 - 0.04 * abs(push(t)), 1 - 0.07 * push(t)]),
-                 "rotation": add(lambda t: [0, 0, 2.5 * push(t)])}
-mods["inner"] = {"position": add(lambda t: [-0.7 * (push(t) + lag(t)), 0, 0.3 * lag(t)])}
+mods["shell"] = {"scale": mul(lambda t: [1 + 0.15 * push(t), 1 - 0.10 * abs(push(t)), 1 - 0.15 * push(t)]),
+                 "rotation": add(lambda t: [0, 0, 7 * push(t)])}
+mods["inner"] = {"position": add(lambda t: [-1.2 * (push(t) + lag(t)), 0, 0.6 * lag(t)])}
 for d, s0 in DRIPS.items():
     mods[d] = {"scale": mul(drip(L, s0 + 0.6))}
 clips["idle_wobble"] = fresh(L, mods, steps=120)
@@ -81,7 +85,7 @@ mods["core"] = {"rotation": add(lambda t: [6 * e(t) * sn(0.5, t), 0.5 * spin(t),
 for m, k in MOTES.items():
     mods[m] = {"rotation": add(lambda t, k=k: [0, k * spin(t), 0]),
                "position": add(lambda t, k=k: [0, 0.9 * e(t) * sn(1.0, t, k), 0])}
-mods["shell"] = {"scale": mul(lambda t: [1 + 0.02 * e(t) * sn(0.5, t)] * 3)}
+mods["shell"] = {"scale": mul(lambda t: [1 + 0.07 * e(t) * sn(0.5, t), 1 - 0.09 * e(t) * sn(0.5, t), 1 + 0.07 * e(t) * sn(0.5, t)])}
 for d, s0 in DRIPS.items():
     mods[d] = {"scale": mul(drip(L, s0 + 1.1))}
 clips["idle_swirl"] = fresh(L, mods, steps=150)
@@ -91,7 +95,7 @@ L = 6.0
 slump = lambda t: ease((t - 0.8) / 1.0) * (1 - ease((t - 4.0) / 0.5))
 lag = jiggle(slump, L, 1.6, 0.25)
 mods = insides(L, lag=lambda t: -1.4 * slump(t) - 0.6 * lag(t))
-mods["shell"] = {"scale": mul(lambda t: [1 + 0.14 * slump(t) - 0.05 * lag(t), 1 - 0.24 * slump(t) + 0.08 * lag(t), 1 + 0.14 * slump(t) - 0.05 * lag(t)])}
+mods["shell"] = {"scale": mul(lambda t: [1 + 0.26 * slump(t) - 0.10 * lag(t), 1 - 0.40 * slump(t) + 0.16 * lag(t), 1 + 0.26 * slump(t) - 0.10 * lag(t)])}
 for d, s0 in DRIPS.items():
     mods[d] = {"scale": mul(lambda t, f=drip(L, s0 + 0.3): [1 + 0.5 * slump(t), f(t)[1] * (1 - 0.5 * slump(t)), 1 + 0.5 * slump(t)])}
 clips["idle_settle"] = fresh(L, mods, steps=120)
@@ -103,7 +107,7 @@ L = 0.35
 c = lambda t: ease(t / 0.2)
 q = lambda t: c(t) * math.sin(TAU * t / 0.07)
 mods = insides(L, lag=lambda t: -0.9 * c(t))
-mods["shell"] = {"scale": mul(lambda t: [1 + 0.1 * c(t) + 0.01 * q(t), 1 - 0.18 * c(t), 1 + 0.1 * c(t) + 0.01 * q(t)])}
+mods["shell"] = {"scale": mul(lambda t: [1 + 0.2 * c(t) + 0.02 * q(t), 1 - 0.32 * c(t), 1 + 0.2 * c(t) + 0.02 * q(t)])}
 for d in DRIPS:
     mods[d] = {"scale": mul(lambda t: [1, 0.4 * (1 - 0.7 * c(t)), 1])}
 clips["crouch"] = fresh(L, mods, loop="hold", steps=21)
@@ -111,7 +115,7 @@ clips["crouch"] = fresh(L, mods, loop="hold", steps=21)
 # Hop (in the air, rising): the inside hangs low (it hasn't caught up), the drips trail long under it.
 L = 0.6
 mods = insides(L, lag=lambda t: -0.8 + 0.08 * sn(L, t))
-mods["shell"] = {"scale": mul(lambda t: [0.97 + 0.01 * sn(L / 2, t), 1.03, 0.97 + 0.01 * sn(L / 2, t, 1)])}
+mods["shell"] = {"scale": mul(lambda t: [0.91 + 0.035 * sn(L / 2, t), 1.12 - 0.05 * sn(L / 2, t), 0.91 + 0.035 * sn(L / 2, t, 1)])}
 for d in DRIPS:
     mods[d] = {"scale": mul(lambda t: [0.85, 1.8 + 0.1 * sn(L, t), 0.85])}
 clips["hop"] = fresh(L, mods, steps=24)
@@ -119,7 +123,7 @@ clips["hop"] = fresh(L, mods, steps=24)
 # Fall (in the air, coming down): the inside floats up, the drips pull in, the shell widens a little to meet the ground.
 L = 0.6
 mods = insides(L, lag=lambda t: 0.7 + 0.08 * sn(L, t))
-mods["shell"] = {"scale": mul(lambda t: [1.04, 0.95, 1.04])}
+mods["shell"] = {"scale": mul(lambda t: [1.08 + 0.03 * sn(L / 2, t), 0.90 - 0.04 * sn(L / 2, t), 1.08 + 0.03 * sn(L / 2, t, 1)])}
 for d in DRIPS:
     mods[d] = {"scale": mul(lambda t: [1.1, 0.35, 1.1])}
 clips["fall"] = fresh(L, mods, steps=24)
@@ -130,7 +134,7 @@ L = 0.8
 hit = lambda t: bump(0.04, 0.06)(t)
 lag = jiggle_once(lambda t: -hit(t), L, 4.0, 0.2)
 mods = insides(L, lag=lambda t: -1.0 * hit(t) + 1.4 * lag(t))
-mods["shell"] = {"scale": mul(lambda t: [1 + 0.12 * hit(t) - 0.06 * lag(t), 1 - 0.15 * hit(t) + 0.12 * lag(t), 1 + 0.12 * hit(t) - 0.06 * lag(t)])}
+mods["shell"] = {"scale": mul(lambda t: [1 + 0.22 * hit(t) - 0.13 * lag(t), 1 - 0.3 * hit(t) + 0.24 * lag(t), 1 + 0.22 * hit(t) - 0.13 * lag(t)])}
 for m, k in MOTES.items():
     mods[m] = {"rotation": add(lambda t, k=k: [0, 50 * k * ease(t / 0.3) * (1 - ease((t - 0.35) / 0.4)), 0]), "position": add(lambda t, k=k: [0, -0.6 * hit(t) + 0.8 * lag(t) * k / abs(k), 0])}
 for d in DRIPS:
@@ -142,8 +146,8 @@ clips["land"] = fresh(L, mods, loop=False, steps=48)
 L = 0.5
 k = lambda t: bump(0.05, 0.07)(t)
 lag = jiggle_once(lambda t: k(t), L, 4.5, 0.22)
-mods = {"shell": {"scale": mul(lambda t: [1 + 0.1 * k(t) - 0.05 * lag(t), 1 - 0.1 * k(t) + 0.06 * lag(t), 1 - 0.03 * k(t)]),
-                  "rotation": add(lambda t: [0, 0, 4 * k(t) - 3 * lag(t)])},
+mods = {"shell": {"scale": mul(lambda t: [1 + 0.22 * k(t) - 0.12 * lag(t), 1 - 0.26 * k(t) + 0.16 * lag(t), 1 - 0.08 * k(t)]),
+                  "rotation": add(lambda t: [-5 * k(t), 0, 13 * k(t) - 8 * lag(t)])},
         "inner": {"position": add(lambda t: [1.0 * k(t) + 1.2 * lag(t), 0.3 * k(t), 0])},
         "core": {"rotation": add(lambda t: [10 * k(t), 40 * ease(t / 0.25), -8 * lag(t)]), "scale": mul(lambda t: [1 + 0.2 * k(t)] * 3)}}
 clips["hurt"] = fresh(L, mods, loop=False, steps=30)
