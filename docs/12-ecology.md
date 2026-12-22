@@ -20,6 +20,7 @@ Creatures are aware of each other (2026-12-22, `alive/`, config `mobLife`). Whic
 - **Light.** Chorus Moths come to a light held in the hand and circle it. A moth that settles on a flower or an End Rod with nobody about may sleep there (`mothDozeChance` 0.35, likelier beside one that sleeps), one to a perch; a noise or somebody coming sends it up.
 - **Brewers.** As one swells the others look on; when it bursts out as an Ingestor those within `duckRange` 10 duck for `duckTicks` 32, then look up at it. When it has shrunk again the nearest comes to greet it. Hurt one and the rest look round, as any creature does that keeps no herd.
 
+- **Those the dragons keep.** The Yoked, the Wick and the Stilled start at a stranger who walks up, not sneaking (`folkNoticeRange` 8). A dragon goes over: in irons they duck, free they look up at it. Two that stand near each other greet, of whatever kind; in irons, so that nobody else would see. A freed Yoked or Wick whose friend has been gone for `folkMissTicks` 2400 is glad when they come home, on its feet or where it was told to wait. Code `alive/FolkCompany`, tests `FolkCompanyGameTests`.
 - **On the tears.** Void Drifters swim as a pod the way the one they go by is going, a ridden one before all. When one leaps clear of the tears the rest follow it up, and under a passing Lith they do it often. Hurt one and the pod makes off. Two draw up head to head and greet; two small ones play, by turns, then swing round and leap one after the other. Tear Frogs answer each other's croaks; they hush, and the wild ones dive in, when somebody walks up without sneaking.
 - **Tear Cubes** (2026-12-22, `alive/CubeCompany`). One that hunts nobody turns to a noise and hops over to see. Left in peace it runs out into a puddle and sleeps; then it sees nobody, so a sneaking player can pass it, until a noise or somebody walking up wakes it. Cubes that can join still do; two that can't keep company: they lean on each other, small ones leap by turns, and one half the size of another or less climbs on its back and rides about (`cubeRideTicks` 700). Under a dragon a cube looks up, then lies flat. Dungeon cubes do none of it.
 - **Wyrms** (2026-12-22, `alive/WyrmRounds`). Curled in its nook a Wyrm sleeps. A far noise, or somebody sneaking close, makes it lift its head and look; somebody walking up, or a second noise, sends it up and away. It likes the hollow nearest to one that already sleeps, never the same one. Two that meet in the air sometimes spiral up round each other, breath trailing off them, and part (`wyrmDanceTicks` 320). A tended Wyrm that has seen nobody for a while (`wyrmWelcomeAfter` 2400) comes down to whoever comes home and circles them.
@@ -177,7 +178,7 @@ Rowen, 2026-12-22: End City mobs, "another enderman that has been further and fu
 - Struck, it puts its load down, and every other one within 16 blocks comes with it. They never follow far out of their rooms.
 - Freed: its domain's dragon dies, its irons fall, it stands up straight and looks at the sky. A free one can be led. Where you let it go it stays, and makes crumbled purpur round it whole.
 - It cannot blink any more, water does nothing to it, and staring at it does nothing. Vanilla Endermen are untouched.
-- Numbers: STARTUP section `stilled` (`config/StilledConfig`), blows in `mobCombat`. Model and clips: `scripts/models/stilled.py`, `stilled_anims.py`. Tests: `StilledGameTests`; the smoke test counts them in both kinds of city.
+- Numbers: STARTUP section `stilled` (`config/StilledConfig`), blows in `mobCombat`. Model and clips: `scripts/models/stilled.py`, `stilled_anims.py`, `city_moods.py`. Tests: `StilledGameTests`; the smoke test counts them in both kinds of city.
 
 The Wick (Rowen picked it from three ideas, 2026-12-22: small, gentle, "a kept light: leads the way"):
 
@@ -188,7 +189,7 @@ The Wick (Rowen picked it from three ideas, 2026-12-22: small, gentle, "a kept l
 - Walk toward a drop of `warnDrop` (8) blocks or more and it stands at the edge with its arm across your way. Crouch and it stands aside.
 - Use it again and it sits down as a lamp until you come back. Left more than `blinkRange` (18) behind, it blinks to you. While you are out of its world it waits about where it last saw you, and nobody else's lead takes it.
 - It never fights. Near a monster on the hunt it folds up over its light. Your own swings don't hurt it, and you walk through it.
-- Numbers: STARTUP section `wick` (`config/WickConfig`). Model and clips: `scripts/models/wick.py`, `wick_anims.py`. Tests: `WickGameTests`. Film: `scripts/film.sh wick wick-walk`.
+- Numbers: STARTUP section `wick` (`config/WickConfig`). Model and clips: `scripts/models/wick.py`, `wick_anims.py`, `city_moods.py`. Tests: `WickGameTests`. Film: `scripts/film.sh wick wick-walk`.
 
 The Yoked (Rowen picked it from the same three, 2026-12-22: "a beast of burden: carries your goods"):
 
@@ -201,7 +202,7 @@ The Yoked (Rowen picked it from the same three, 2026-12-22: "a beast of burden: 
 - It never fights. Struck, it draws itself in under its load for four seconds, and blows do about a third (`hunkerDamage`).
 - Left more than `blinkRange` (24) behind, or falling out of the world, it blinks to you. Killed, it drops all it carries.
 - What it shares with the Wick (freeing, a friend, blinking, waiting for one who is gone) is `city/CityKin`.
-- Numbers: STARTUP section `yoked` (`config/YokedConfig`). Model and clips: `scripts/models/yoked.py`, `yoked_anims.py`. Tests: `YokedGameTests`. Films: `scripts/film.sh yoked yoked-freed yoked-pack`.
+- Numbers: STARTUP section `yoked` (`config/YokedConfig`). Model and clips: `scripts/models/yoked.py`, `yoked_anims.py`, `city_moods.py`. Tests: `YokedGameTests`. Films: `scripts/film.sh yoked yoked-freed yoked-pack yoked-moods` (also `wick-moods`, `stilled-moods`).
 
 ## Fights you can read (2026-12-22)
 
