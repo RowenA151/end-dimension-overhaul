@@ -53,6 +53,7 @@ public final class LifeCatchupGameTests {
         final int x0, z0, x1, z1;
         volatile double life, gen;
         final boolean real, grove;
+        io.github.rowena151.endoverhaul.life.LifeFront front;
         double newMinutes = 0, dieMinutes = 0.05, reviveMinutes = 0.05;
 
         Patch(BlockPos centre, int r, double life, double gen, boolean real, boolean grove) {
@@ -112,6 +113,11 @@ public final class LifeCatchupGameTests {
         @Override
         public boolean end() {
             return false;
+        }
+
+        @Override
+        public io.github.rowena151.endoverhaul.life.LifeFront front(ServerLevel level, BlockPos at) {
+            return front;
         }
 
         @Override
@@ -181,6 +187,35 @@ public final class LifeCatchupGameTests {
                 h.assertTrue(LifeLook.moss(LifeLook.at(d.shown(), 4)) == LifeLook.DEAD, "a chunk does not record that it shows a dead fen");
             }
             done(h, p, base, R, 1);
+        });
+    }
+
+    /** A chunk the front has not reached yet stays as it was, its blocks' own random ticks included; then it turns. */
+    @GameTest(template = "empty27", timeoutTicks = 500, batch = "lifeCatchupFront")
+    public static void blocksWaitForTheFront(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        var quiet = io.github.rowena151.endoverhaul.under.TearspoutBlock.QUIET;
+        BlockPos base = lay(h, 0, io.github.rowena151.endoverhaul.registry.ModUnder.ABYSS_MOSS.get().defaultBlockState().setValue(quiet, false), 1);
+        Patch p = new Patch(base, 0, 1, 1, false, false);
+        ChunkPos c = new ChunkPos(base);
+        // Its middle lies 3 blocks along the front: 100 ticks at the 0.6 blocks a second it goes at.
+        p.front = new io.github.rowena151.endoverhaul.life.LifeFront(c.getMinBlockX() + 11, c.getMinBlockZ() + 8, 6);
+        LifeCatchup.watch(level, p, p.chunks(), true);
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(settled(level, p), "the patch did not settle");
+            p.life = 0;
+        });
+        boolean[] waited = {false};
+        h.runAfterDelay(20 + 60, () -> {
+            h.assertTrue(LifeCatchup.holds(level, base), "no catch-up waits for the front");
+            for (int i = 0; i < 20; i++) level.getBlockState(base).randomTick(level, base, level.random);
+            h.assertFalse(level.getBlockState(base).getValue(quiet), "the moss went quiet ahead of the front");
+            waited[0] = true;
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(waited[0], "not checked yet");
+            h.assertTrue(level.getBlockState(base).getValue(quiet) && settled(level, p), "the front never turned the moss");
+            done(h, p, base, 0, 1);
         });
     }
 

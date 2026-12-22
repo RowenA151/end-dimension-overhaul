@@ -112,10 +112,10 @@ public class DomainCoralBlock extends TooltipBlock {
                 // It spreads in patches, not carpets: not where enough coral already grows.
                 if (grows(level, pos, r, EndOverhaulConfig.coralSpreadChance()) && crowd(level, pos) < EndOverhaulConfig.coralCrowd())
                     spread(level, pos, r, 1, 6, EndOverhaulConfig.coralFanSpreadChance());
-            } else if (bleachDue(level, pos)) {
+            } else if (bleachDue(level, pos) && !io.github.rowena151.endoverhaul.life.LifeCatchup.holds(level, pos)) {
                 level.setBlock(pos, ModCoral.BLEACHED_DOMAIN_CORAL.get().defaultBlockState(), Block.UPDATE_ALL);
             }
-        } else if (fed && grows(level, pos, r, EndOverhaulConfig.coralRegrowChance())) {
+        } else if (fed && grows(level, pos, r, EndOverhaulConfig.coralRegrowChance()) && !io.github.rowena151.endoverhaul.life.LifeCatchup.holds(level, pos)) {
             level.setBlock(pos, ModCoral.DOMAIN_CORAL.get().defaultBlockState(), Block.UPDATE_ALL);
         }
     }
