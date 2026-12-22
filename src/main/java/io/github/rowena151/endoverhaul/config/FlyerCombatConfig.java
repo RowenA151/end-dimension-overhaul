@@ -32,7 +32,7 @@ public final class FlyerCombatConfig {
         FLARE = b.comment("Ticks it hangs there before it swoops (0: it swoops at once).").defineInRange("flareTicks", 14, 0, 40);
         FLARE_WAIT = b.comment("Most ticks more it hangs there while others attack you.").defineInRange("waitTicks", 60, 0, 1200);
         b.pop();
-        b.comment("A big Tear Cube's slam: it sinks into a wide crouch, a ring closes on the spot, and it comes down there and splats.").push("tearCubeSlam");
+        b.comment("A big Tear Cube's slam: it sinks into a wide crouch, tears squeezed out of it, springs, and splats where it comes down.").push("tearCubeSlam");
         SLAM_SIZE = b.comment("Smallest size that slams.").defineInRange("minSize", 3, 1, 127);
         SLAM_MIN = b.comment("It slams at targets at least this many blocks from its side...").defineInRange("minRange", 0.8, 0.0, 16.0);
         SLAM_MAX = b.comment("...and at most this many (0: never).").defineInRange("maxRange", 6.0, 0.0, 16.0);

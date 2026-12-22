@@ -336,6 +336,12 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         return entityData.get(WILD);
     }
 
+    /** To players an Eyrie's dragon is the Eyrie Sovereign and a wild one a Ragwing. */
+    @Override
+    protected net.minecraft.network.chat.Component getTypeName() {
+        return isWild() ? net.minecraft.network.chat.Component.translatable("entity.endoverhaul.wild_dragon") : super.getTypeName();
+    }
+
     /**
      * Makes it a wild dragon of nest {@code wild} (0: the portal dragon): smaller ({@code wildDragons.renderScale}) and
      * weaker ({@code wildDragons.health}), the fight on its own nest and not the portal's.
@@ -641,13 +647,16 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
                 slayer = pl.getUUID();
                 // A wild dragon is no boss: its kill earns neither Free the End nor the Monsters Hunted line.
                 if (wild == 0 && pl instanceof net.minecraft.server.level.ServerPlayer sp) awardVanillaKill(sp);
+                // Everyone in the fight freed the End, not only who struck last: it opens the sky to each of them.
+                if (wild == 0 && level() instanceof ServerLevel server)
+                    for (var f : server.players()) if (fighters.has(f.getUUID())) awardVanillaKill(f);
                 io.github.rowena151.endoverhaul.ModAdvancements.moment(pl, wild == 0 ? io.github.rowena151.endoverhaul.advancement.Moment.DOMAIN_DRAGON_SLAIN : io.github.rowena151.endoverhaul.advancement.Moment.WILD_DRAGON_SLAIN);
             }
         }
         super.die(src);
     }
 
-    /** The vanilla dragon is cut, so nothing in the world is a minecraft:ender_dragon: a cluster dragon's slayer earns
+    /** The vanilla dragon is cut, so nothing in the world is a minecraft:ender_dragon: a cluster dragon's slayer, and everyone in its last fight, earns
      *  the advancements vanilla gives for one (Free the End, which opens its branch, and its line in Monsters Hunted). */
     public static void awardVanillaKill(net.minecraft.server.level.ServerPlayer p) {
         award(p, "end/kill_dragon", "killed_dragon");

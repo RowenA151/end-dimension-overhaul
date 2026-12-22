@@ -3,9 +3,9 @@ see-through skin with a bright shine on it, a small silver fish curled inside ro
 gold-rimmed eyes and a pouting mouth pressed to the skin, and little cyan fins: a pair at the sides, a crest, a keel and
 a tail fan with two streamers of two links each.
 
-Model and clips in one file. Run from the repo root:  python3 scripts/models/moonfish.py
+Model and clips in one file. Run from the repo root:  python3 scripts/models/moonfish.py, then skyfish_moods.py (this starts the clip file afresh)
 Clips: swim (bobbing along with the school), glide (hanging in the air), dart (squeezed long), puff (swells now and then),
-hurt, death (it pops).
+hurt. Its death, its small moments and its other idles are in skyfish_moods.py.
 """
 import math, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
@@ -109,6 +109,17 @@ def eye(face, x, y, w, h, r):
 EYE = Material(GOLD, fn=eye, edge=0, glow_fn=lambda f, x, y, w, h: (*GOLD[:3], 90) if f in ('east', 'west')
                and 0.72 <= math.hypot((x + 0.5) / w - 0.5, (y + 0.5) / h - 0.5) * 2 <= 1.2 else None)
 
+def blown_skin(f, x, y, w, h, r):
+    rim = x in (0, w - 1) or y in (0, h - 1)
+    if (x, y) == (1, 1):
+        return WHITE
+    return (*mix(CYAN, PALE, 0.6)[:3], 170) if rim else (*PALE[:3], 26)
+
+
+def gone(a):
+    a.scale('blown', (0, (0, 0, 0)))
+
+
 m = Model('moonfish', density=2, bounds=(1.6, 1.4, 0.4))
 root = m.bone('root', pivot=(0, 0, 0))
 body = m.bone('body', root, pivot=(0, MID, 0))
@@ -139,6 +150,9 @@ for s, k in (('u', 1), ('d', -1)):
     f1.box((0, MID + k * 1.8, 11.0), (0, 1.2, 5.0), fin(CYAN, CYAN, 'z', torn=0.0), faces=('west',))
     f2 = m.bone(f'streamer_{s}_tip', f1, pivot=(0, MID + k * 1.8, 13.4))
     f2.box((0, MID + k * 1.8, 15.4), (0, 0.6, 4.0), fin(CYAN, PALE, 'z', torn=0.2), faces=('west',))
+# A little bubble it blows (the `blow` idle); every other clip that moves the body scales it to nothing.
+blown = m.bone('blown', body, pivot=(0, MID - 0.8, -6.1))
+blown.box((0, MID - 0.8, -7.5), (2.6, 2.6, 2.6), Material(PALE, edge=0, fn=blown_skin))
 film = m.bone('film', body, pivot=(0, MID, 0))  # last: drawn over what is inside it
 bubble(film)
 
@@ -161,32 +175,38 @@ def paddle(a, amp, cycles, base=0.0):
 
 
 a = m.anim('swim', 1.6)
-wobble(a, 0.035, 2)
+gone(a)
+wobble(a, 0.06, 2)
 wag(a, 20, 2)
 paddle(a, 26, 2)
-a.wave('body', 'position', (0, 0.6, 0), 1, 0.25)
-a.wave('body', 'rotation', (3, 0, 4), 1)
+a.wave('body', 'position', (0, 1.0, 0), 2, 0.25)
+a.wave('body', 'rotation', (4, 0, 7), 1)
 a.wave('crest', 'rotation', (0, 0, 6), 1, -0.2)
 a.wave('keel', 'rotation', (0, 0, 6), 1, -0.3)
 a.wave('heart', 'scale', (0.1, 0.1, 0.1), 2, 0, base=(1, 1, 1))
 
 a = m.anim('glide', 4.0)
-wobble(a, 0.03, 2)
+gone(a)
+wobble(a, 0.055, 2)
 wag(a, 9, 1)
 paddle(a, 14, 2)
-a.wave('body', 'position', (0, 0.9, 0), 1, 0.25)
-a.wave('body', 'rotation', (3, 0, 7), 1)
+a.wave('body', 'position', (0, 1.6, 0), 1, 0.25)
+a.wave('body', 'rotation', (4, 0, 10), 1)
+for e in ('eye_l', 'eye_r'):  # it blinks, twice close together
+    a.scale(e, (0, (1, 1, 1)), (2.5, (1, 1, 1)), (2.57, (1.05, 0.1, 1)), (2.66, (1, 1, 1)), (2.78, (1, 1, 1)), (2.84, (1.05, 0.1, 1)), (2.95, (1, 1, 1)), (4.0, (1, 1, 1)), lerp='linear')
 a.wave('crest', 'rotation', (0, 0, 5), 1, -0.2)
 a.wave('keel', 'rotation', (0, 0, 5), 1, -0.3)
 a.wave('heart', 'scale', (0.12, 0.12, 0.12), 3, 0, base=(1, 1, 1))
 
 a = m.anim('dart', 0.6)
+gone(a)
 a.wave('film', 'scale', (0.02, 0.02, 0.04), 1, 0, base=(0.9, 0.88, 1.14))
 wag(a, 30, 1)
 paddle(a, 10, 1, base=-42)
 a.wave('core', 'position', (0, 0, 0.2), 1, 0, base=(0, 0, 0.5))
 
 a = m.anim('puff', 1.8, loop=False)
+gone(a)
 a.scale('film', (0, (1, 1, 1)), (0.5, (1.24, 1.2, 1.18)), (0.9, (1.2, 1.24, 1.16)), (1.3, (0.94, 0.95, 0.97)), (1.55, (1.03, 1.02, 1.02)), (1.8, (1, 1, 1)))
 a.scale('heart', (0, (1, 1, 1)), (0.5, (1.5, 1.5, 1.5)), (1.3, (0.9, 0.9, 0.9)), (1.8, (1, 1, 1)))
 a.pos('mouth', (0, (0, 0, 0)), (0.5, (0, 0, -0.9)), (0.9, (0, 0, -0.8)), (1.3, (0, 0, 0.2)), (1.8, (0, 0, 0)))
@@ -200,18 +220,6 @@ a.pos('tail', (0, (0, 0, 0)), (0.5, (0, 0, 0.9)), (0.9, (0, 0, 0.8)), (1.3, (0, 
 a = m.anim('hurt', 0.4, loop=False)
 a.scale('film', (0, (1, 1, 1)), (0.08, (1.2, 0.8, 1.1)), (0.2, (0.88, 1.14, 0.94)), (0.4, (1, 1, 1)))
 a.rot('root', (0, (0, 0, 0)), (0.1, (0, 0, 20)), (0.25, (0, 0, -9)), (0.4, (0, 0, 0)))
-
-a = m.anim('death', 0.6, loop='hold')
-a.scale('film', (0, (1, 1, 1)), (0.12, (1.35, 1.35, 1.35)), (0.16, (0, 0, 0)), (0.6, (0, 0, 0)))
-a.rot('root', (0, (0, 0, 0)), (0.16, (0, 0, 12)), (0.6, (36, 0, 96)))
-a.pos('body', (0, (0, 0, 0)), (0.16, (0, 0.4, 0)), (0.6, (0, -4.0, 0)))
-for s, k in (('l', 1), ('r', -1)):
-    a.pos(f'eye_{s}', (0, (0, 0, 0)), (0.12, (k * 0.9, 0, 0)), (0.24, (-k * 2.6, 0, 0)))
-    a.pos(f'fin_{s}', (0, (0, 0, 0)), (0.12, (k * 1.0, 0, 0)), (0.24, (-k * 3.2, 0, 0)))
-a.pos('crest', (0, (0, 0, 0)), (0.24, (0, -2.6, 0)))
-a.pos('keel', (0, (0, 0, 0)), (0.24, (0, 2.6, 0)))
-a.pos('mouth', (0, (0, 0, 0)), (0.24, (0, 0.6, 1.8)))
-a.pos('tail', (0, (0, 0, 0)), (0.24, (0, 0, -1.6)))
 
 path = f'{ASSETS}/animations/moonfish.animation.json'
 if os.path.exists(path):

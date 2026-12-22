@@ -1,0 +1,534 @@
+{
+ "s1a": [
+  [
+   0.08,
+   2.02,
+   "One at the door."
+  ],
+  [
+   2.62,
+   4.28,
+   "It is small."
+  ],
+  [
+   4.88,
+   7.11,
+   "Two hundred and six."
+  ]
+ ],
+ "s1b": [
+  [
+   0.08,
+   2.88,
+   "It looks at the flat dragon."
+  ],
+  [
+   3.48,
+   5.92,
+   "That is not the dragon."
+  ],
+  [
+   6.52,
+   8.25,
+   "It has wings."
+  ],
+  [
+   8.85,
+   10.44,
+   "It is flat."
+  ]
+ ],
+ "s1c": [
+  [
+   0.08,
+   1.88,
+   "It is through."
+  ],
+  [
+   2.48,
+   4.45,
+   "It has fire."
+  ],
+  [
+   5.05,
+   7.42,
+   "A small one. In a box."
+  ],
+  [
+   8.02,
+   10.85,
+   "Keep it off the water."
+  ]
+ ],
+ "s2a": [
+  [
+   0.08,
+   1.67,
+   "It is loud."
+  ],
+  [
+   2.27,
+   4.28,
+   "It has hard feet."
+  ]
+ ],
+ "s2b": [
+  [
+   0.08,
+   2.38,
+   "It gives them a hand."
+  ],
+  [
+   2.98,
+   5.35,
+   "They do not eat hands."
+  ]
+ ],
+ "s2c": [
+  [
+   0.08,
+   1.58,
+   "Stop."
+  ],
+  [
+   2.06,
+   4.29,
+   "It does not hear us."
+  ],
+  [
+   4.89,
+   6.39,
+   "Dragon."
+  ]
+ ],
+ "s2d": [
+  [
+   0.08,
+   1.81,
+   "Under. Under."
+  ]
+ ],
+ "s3a": [
+  [
+   0.08,
+   1.67,
+   "It is here."
+  ],
+  [
+   2.27,
+   4.21,
+   "Do not touch it."
+  ],
+  [
+   4.81,
+   6.89,
+   "It has no fingers."
+  ],
+  [
+   7.49,
+   9.37,
+   "It has the box."
+  ],
+  [
+   9.97,
+   13.47,
+   "The box is close to the water."
+  ]
+ ],
+ "s3b": [
+  [
+   0.08,
+   1.58,
+   "Give."
+  ],
+  [
+   2.06,
+   4.72,
+   "The last one gives a boot."
+  ]
+ ],
+ "s3c": [
+  [
+   0.08,
+   1.88,
+   "Down is there."
+  ],
+  [
+   2.48,
+   5.3,
+   "It breaks if it falls."
+  ],
+  [
+   5.9,
+   8.06,
+   "Nine hundred steps."
+  ]
+ ],
+ "s4a": [
+  [
+   0.08,
+   1.74,
+   "Where is it?"
+  ],
+  [
+   2.34,
+   4.28,
+   "Under the floor."
+  ],
+  [
+   4.88,
+   6.82,
+   "What is with it?"
+  ],
+  [
+   7.42,
+   8.92,
+   "Legs."
+  ]
+ ],
+ "s4b": [
+  [
+   0.08,
+   1.58,
+   "Above."
+  ],
+  [
+   2.06,
+   3.56,
+   "Above it."
+  ]
+ ],
+ "s4c": [
+  [
+   0.08,
+   1.59,
+   "They sing."
+  ],
+  [
+   2.19,
+   4.21,
+   "They do not sing."
+  ],
+  [
+   4.81,
+   7.54,
+   "Get away from the loud one."
+  ]
+ ],
+ "s4d": [
+  [
+   0.08,
+   2.24,
+   "Stone. Stone. None."
+  ]
+ ],
+ "s5a": [
+  [
+   0.08,
+   1.81,
+   "Does it land?"
+  ],
+  [
+   2.41,
+   3.91,
+   "Not yet."
+  ],
+  [
+   4.39,
+   6.12,
+   "Does it land?"
+  ],
+  [
+   6.72,
+   8.22,
+   "Not yet."
+  ]
+ ],
+ "s5b": [
+  [
+   0.08,
+   2.17,
+   "It lands in water."
+  ],
+  [
+   2.77,
+   4.74,
+   "Whose water?"
+  ],
+  [
+   5.34,
+   7.64,
+   "Nobody puts it there."
+  ]
+ ],
+ "s5c": [
+  [
+   0.08,
+   2.24,
+   "The drifter has it."
+  ],
+  [
+   2.84,
+   5.24,
+   "Does it eat them?"
+  ],
+  [
+   5.84,
+   7.92,
+   "It spits them out."
+  ]
+ ],
+ "s6a": [
+  [
+   0.08,
+   2.09,
+   "Why does it stop?"
+  ],
+  [
+   2.69,
+   6.45,
+   "They fold. Then they do not move."
+  ]
+ ],
+ "s6b": [
+  [
+   0.08,
+   1.74,
+   "Is it empty?"
+  ],
+  [
+   2.34,
+   4.39,
+   "It makes air."
+  ]
+ ],
+ "s6c": [
+  [
+   0.08,
+   2.31,
+   "It does not look up."
+  ]
+ ],
+ "s7a": [
+  [
+   0.08,
+   2.74,
+   "That one is from our well."
+  ],
+  [
+   3.34,
+   5.57,
+   "It does not look up."
+  ],
+  [
+   6.17,
+   8.39,
+   "It does not know us."
+  ]
+ ],
+ "s7b": [
+  [
+   0.08,
+   2.52,
+   "It is behind the stone."
+  ],
+  [
+   3.12,
+   5.64,
+   "Do not put the head out."
+  ]
+ ],
+ "s7d": [
+  [
+   0.08,
+   2.45,
+   "It has it by the feet."
+  ],
+  [
+   3.05,
+   5.42,
+   "It lets go of the box."
+  ]
+ ],
+ "s7c": [
+  [
+   0.08,
+   2.52,
+   "The Keeper comes apart."
+  ],
+  [
+   3.12,
+   4.85,
+   "Bring a bowl."
+  ]
+ ],
+ "s8a": [
+  [
+   0.08,
+   2.24,
+   "It walks out there."
+  ],
+  [
+   2.84,
+   4.57,
+   "Stop looking."
+  ],
+  [
+   5.17,
+   7.18,
+   "It is very small."
+  ]
+ ],
+ "s8b": [
+  [
+   0.08,
+   2.88,
+   "The dragon drinks the light."
+  ],
+  [
+   3.48,
+   6.42,
+   "It throws sticks at the light."
+  ]
+ ],
+ "s8c": [
+  [
+   0.08,
+   2.38,
+   "Get behind the stone."
+  ],
+  [
+   2.98,
+   4.64,
+   "Which stone?"
+  ],
+  [
+   5.24,
+   6.89,
+   "The big one."
+  ]
+ ],
+ "s8d": [
+  [
+   0.08,
+   1.58,
+   "It runs."
+  ],
+  [
+   2.06,
+   4.43,
+   "It runs the wrong way."
+  ]
+ ],
+ "s9a": [
+  [
+   0.08,
+   2.24,
+   "It hits the dragon."
+  ],
+  [
+   2.84,
+   4.35,
+   "With what?"
+  ],
+  [
+   4.95,
+   6.89,
+   "The small knife."
+  ]
+ ],
+ "s9b": [
+  [
+   0.08,
+   2.02,
+   "The dragon goes."
+  ],
+  [
+   2.62,
+   4.94,
+   "It goes to fold."
+  ]
+ ],
+ "s9c": [
+  [
+   0.08,
+   2.02,
+   "It is too quiet."
+  ],
+  [
+   2.62,
+   4.71,
+   "That is the chain."
+  ]
+ ],
+ "s9d": [
+  [
+   0.08,
+   2.48,
+   "It takes the egg."
+  ],
+  [
+   3.08,
+   4.58,
+   "Let it."
+  ]
+ ],
+ "s10a": [
+  [
+   0.08,
+   1.67,
+   "It goes up."
+  ],
+  [
+   2.27,
+   4.49,
+   "Nothing is up there."
+  ]
+ ],
+ "s10c": [
+  [
+   0.08,
+   2.31,
+   "It has the egg."
+  ],
+  [
+   2.91,
+   5.28,
+   "It goes the wrong way."
+  ],
+  [
+   5.88,
+   8.25,
+   "The door is behind it."
+  ]
+ ],
+ "s10d": [
+  [
+   0.08,
+   1.95,
+   "It folds again."
+  ],
+  [
+   2.55,
+   4.61,
+   "It makes air."
+  ],
+  [
+   5.21,
+   7.44,
+   "Two hundred and six."
+  ],
+  [
+   8.04,
+   9.62,
+   "Still here."
+  ]
+ ],
+ "s10b": [
+  [
+   0.08,
+   2.45,
+   "Something is up there."
+  ]
+ ]
+}
