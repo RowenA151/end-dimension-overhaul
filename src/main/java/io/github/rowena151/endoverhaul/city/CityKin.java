@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.city;
 
+import io.github.rowena151.endoverhaul.alive.FolkCompany;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.anim.SafeGeoEntity;
 import java.util.EnumSet;
@@ -33,7 +34,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * The gentle ones of those the dragons keep in the End Cities (docs/12): held at their place until a hand, or their dragon's
  * death, frees them; then the friend of whoever freed them (or first uses them), whom they blink to when left far behind.
  */
-public abstract class CityKin extends PathfinderMob implements SafeGeoEntity {
+public abstract class CityKin extends PathfinderMob implements SafeGeoEntity, FolkCompany.Folk {
     private static final EntityDataAccessor<Boolean> OPEN = SynchedEntityData.defineId(CityKin.class, EntityDataSerializers.BOOLEAN);
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
@@ -46,6 +47,7 @@ public abstract class CityKin extends PathfinderMob implements SafeGeoEntity {
     protected UUID friend;
     /** Ticks left of the clip in which its irons fall: it does nothing else meanwhile. */
     protected int openedLeft;
+    private final FolkCompany company = new FolkCompany(this);
 
     protected CityKin(EntityType<? extends CityKin> type, Level level) {
         super(type, level);
@@ -112,6 +114,27 @@ public abstract class CityKin extends PathfinderMob implements SafeGeoEntity {
         return p == null || !p.isAlive() || p.isSpectator() ? null : p;
     }
 
+    // ---------------------------------------------------------------- company
+    @Override
+    public FolkCompany company() {
+        return company;
+    }
+
+    @Override
+    public boolean isUnbound() {
+        return isOpen();
+    }
+
+    @Override
+    public Player companion() {
+        return friendHere();
+    }
+
+    @Override
+    public boolean knows(Player p) {
+        return p.getUUID().equals(friend);
+    }
+
     /** Freed by {@code by}, or (null) because its dragon is dead. */
     public void open(@Nullable Player by) {
         if (isOpen()) return;
@@ -159,6 +182,7 @@ public abstract class CityKin extends PathfinderMob implements SafeGeoEntity {
             if (!hasRestriction()) setHome(home);
             if ((tickCount + getId()) % checkTicks() == 0 && domainKey != CityFolk.NOBODY && !CityFolk.dragonHolds(sl, domainKey)) open(null);
         }
+        company.tick(sl);
         int heal = healTicks();
         if (heal > 0 && tickCount % heal == 0 && getHealth() < getMaxHealth()) heal(1);
     }
@@ -268,6 +292,7 @@ public abstract class CityKin extends PathfinderMob implements SafeGeoEntity {
         if (domainKey != CityFolk.NOBODY) tag.putLong("Domain", domainKey);
         if (friend != null) tag.putUUID("Friend", friend);
         tag.putBoolean("Open", isOpen());
+        company.save(tag);
     }
 
     @Override
@@ -277,5 +302,6 @@ public abstract class CityKin extends PathfinderMob implements SafeGeoEntity {
         if (tag.contains("Domain")) domainKey = tag.getLong("Domain");
         friend = tag.hasUUID("Friend") ? tag.getUUID("Friend") : null;
         entityData.set(OPEN, tag.getBoolean("Open"));
+        company.load(tag);
     }
 }

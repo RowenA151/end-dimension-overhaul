@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.stilled;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.alive.FolkCompany;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.anim.GaitController;
 import io.github.rowena151.endoverhaul.anim.SafeGeoEntity;
@@ -78,7 +79,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * free one owes nobody anything, but it can be led; wherever you let it off its lead it stays, and makes any crumbled
  * purpur round there whole.
  */
-public class Stilled extends PathfinderMob implements SafeGeoEntity {
+public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany.Folk {
     public static final String MODEL = "stilled";
     /** City blocks it puts back. */
     public static final TagKey<Block> MENDS = TagKey.create(Registries.BLOCK, EndOverhaul.id("stilled_mends"));
@@ -91,9 +92,10 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
     private static final int[] FALLS = {2, 9, 16, 23};
     private static final EntityDataAccessor<Boolean> CARRYING = SynchedEntityData.defineId(Stilled.class, EntityDataSerializers.BOOLEAN);
 
-    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_shift", "idle_hands", "idle_up");
+    private static final Anims.Idles IDLES = Anims.idles(MODEL, "idle", "idle_shift", "idle_hands", "idle_up", "idle_wrists", "idle_lean"),
+            FREE_IDLES = Anims.idles(MODEL, "free_idle", "free_hands", "free_stretch", "free_far"), LOAD_IDLES = Anims.idles(MODEL, "idle_load", "idle_heft");
     private static final RawAnimation WALK = Anims.loop(MODEL, "walk"), WALK_LOAD = Anims.loop(MODEL, "walk_load"), FREE_WALK = Anims.loop(MODEL, "free_walk"),
-            RUN = Anims.loop(MODEL, "run"), IDLE_LOAD = Anims.loop(MODEL, "idle_load"), FREE_IDLE = Anims.loop(MODEL, "free_idle"), DEATH = Anims.hold(MODEL, "death");
+            RUN = Anims.loop(MODEL, "run"), DEATH = Anims.hold(MODEL, "death");
     /** Blocks a second its clips' feet are planted at (stilled_anims.py prints them). */
     private static final double WALK_SPEED = 0.882, RUN_SPEED = 2.349;
     /** Its working pace, times its movement speed: with the default 0.24, the walk clip's own speed. */
@@ -128,6 +130,9 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
     private final BlockPos[] cracked = new BlockPos[CRACKS];
     private int cracksLeft;
     private long restUntil;
+    private final FolkCompany company = new FolkCompany(this);
+    /** Whether it is about its work. */
+    private boolean working;
 
     public Stilled(EntityType<? extends Stilled> type, Level level) {
         super(type, level);
@@ -173,6 +178,16 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
                 if (s.line()) crack();
             }
         });
+        goalSelector.addGoal(3, new Goal() {
+            {
+                setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP, Flag.LOOK));
+            }
+
+            @Override
+            public boolean canUse() {
+                return company.holding();
+            }
+        });
         goalSelector.addGoal(4, new WorkGoal());
         goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, WORK_PACE));
         goalSelector.addGoal(7, new RandomStrollGoal(this, WORK_PACE, 160));
@@ -183,6 +198,26 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
     // ---------------------------------------------------------------- state
     public boolean isFree() {
         return entityData.get(FREE);
+    }
+
+    @Override
+    public FolkCompany company() {
+        return company;
+    }
+
+    @Override
+    public boolean isUnbound() {
+        return isFree();
+    }
+
+    @Override
+    public boolean calm() {
+        return getTarget() == null && !working && !isCarrying() && freedLeft <= 0;
+    }
+
+    @Override
+    public SoundEvent cringeSound() {
+        return ModSounds.STILLED_CHAIN.get();
     }
 
     public boolean isCarrying() {
@@ -252,6 +287,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
         super.aiStep();
         if (!(level() instanceof ServerLevel sl) || !isAlive()) return;
         if (freedLeft > 0) freedLeft--;
+        company.tick(sl);
         if (isFree() && entityData.get(WORN) != 0) shed(sl);
         if (cracksLeft > 0 && --cracksLeft == 0) healCracks(sl);
         led();
@@ -351,7 +387,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
         if (hit && isAlive() && level() instanceof ServerLevel sl) {
-            if (!WindUp.of(this)) playAction("hurt");
+            if (!WindUp.of(this)) playAction(isCarrying() ? "load_hurt" : isFree() ? "free_hurt" : "hurt");
             if (source.getEntity() instanceof LivingEntity a && !(a instanceof Stilled) && canAttack(a)) {
                 if (getTarget() == null) setTarget(a);
                 if (!getTags().contains(TrialCoreBlockEntity.MOB_TAG)) rouse(sl, a); // one fought in a trial brings no others down from the city
@@ -560,12 +596,14 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
 
         @Override
         public void start() {
+            working = true;
             getNavigation().stop();
             to(isCarrying() ? Step.CARRY : Step.LIFT);
         }
 
         @Override
         public void stop() {
+            working = false;
             place = null;
             mend = null;
             getNavigation().stop();
@@ -665,13 +703,14 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
             state.setControllerSpeed(nominal > 0 ? Anims.gait(this, nominal, 0.5F, 1.8F) : 1F);
             return state.setAndContinue(pose);
         }));
-        controllers.add(Anims.fightActions(this, MODEL, "lift", "lay", "called", "freed", "shove_windup", "shove", "shove_miss", "slam_windup", "slam", "slam_miss", "hurt"));
+        controllers.add(Anims.folkMoods(this, MODEL, s -> s.isAggressive() || s.isCarrying(), s -> null));
+        controllers.add(Anims.fightActions(this, MODEL, "lift", "lay", "called", "freed", "shove_windup", "shove", "shove_miss", "slam_windup", "slam", "slam_miss", "hurt", "free_hurt", "load_hurt"));
     }
 
     private RawAnimation basePose(boolean moving) {
         if (isDeadOrDying()) return DEATH;
         if (moving) return isAggressive() ? RUN : isCarrying() ? WALK_LOAD : isFree() ? FREE_WALK : WALK;
-        return isCarrying() ? IDLE_LOAD : isFree() ? FREE_IDLE : IDLES.pick(this);
+        return (isCarrying() ? LOAD_IDLES : isFree() ? FREE_IDLES : IDLES).pick(this);
     }
 
     @Override

@@ -26,6 +26,7 @@ final class FilmCity {
         if (onlys.contains("film-wick-cower-")) wickCower(end, sink);
         if (onlys.contains("film-yoked-freed-")) yokedFreed(end, sink);
         if (onlys.contains("film-yoked-pack-")) yokedPack(end, sink);
+        for (String mob : List.of("yoked", "wick", "stilled")) if (onlys.contains("film-" + mob + "-moods-")) moods(end, sink, mob);
     }
 
     /** One of the Stilled in a city room (scripts/film.sh stilled-work): it carries a block to the wall and sets it, then its irons fall. */
@@ -208,5 +209,45 @@ final class FilmCity {
             FilmTour.ease = 0.08;
             FilmTour.cut();
         });
+    }
+
+    /** What one of them does about you, its dragon and the others (scripts/film.sh yoked-moods wick-moods stilled-moods): first in irons, then free, then told to wait. */
+    private static void moods(ServerLevel end, VisualPassTour.Sink sink, String mob) {
+        String n = "film-" + mob + "-moods";
+        var m = new net.minecraft.world.entity.Mob[1];
+        boolean kin = !mob.equals("stilled");
+        double back = mob.equals("yoked") ? 7 : 4.5;
+        sink.add(n + "-set", List.of("tick rate 20", FilmTour.END + "tp @s " + (X - 1.5) + " " + Y + " " + (Z - back) + " 0 8"), 60, () -> {
+            FilmTour.cut();
+            FilmTour.strike(end);
+            FilmTour.build(end, FilmTour.Set.FLOOR);
+        });
+        sink.add(n + "-roll", List.of("tick rate 10"), 10, () -> {
+            m[0] = FilmTour.bring(end, "endoverhaul:" + mob, "", X + 0.5, Z + 0.5, 180);
+            m[0].goalSelector.removeAllGoals(g -> true);
+            FilmTour.follow(m[0]);
+        });
+        sink.add(n + "-held", List.of(), 30, () -> FilmTour.roll(mob + "-moods"));
+        for (String mood : List.of("perk", "greet", "cringe")) sink.add(n + "-" + mood, List.of(), 90, () -> mood(m[0], mood));
+        sink.add(n + "-free", List.of(), 30, () -> {
+            if (m[0] instanceof io.github.rowena151.endoverhaul.city.CityKin k) k.setOpen();
+            else ((Stilled) m[0]).setFree();
+        });
+        for (String mood : List.of("free_perk", "free_greet", "free_look_up")) sink.add(n + "-" + mood, List.of(), 95, () -> mood(m[0], mood));
+        if (kin) {
+            sink.add(n + "-glad", List.of(), 90, () -> mood(m[0], "glad"));
+            sink.add(n + "-hands", List.of("gamemode creative @s"), 5, () -> {});
+            sink.add(n + "-wait", List.of(), 50, () -> {
+                me(end).setItemInHand(InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+                me(end).interactOn(m[0], InteractionHand.MAIN_HAND);
+                me(end).interactOn(m[0], InteractionHand.MAIN_HAND);
+            });
+            sink.add(n + "-waitglad", List.of("gamemode spectator @s"), 80, () -> mood(m[0], ((io.github.rowena151.endoverhaul.alive.FolkCompany.Folk) m[0]).waiting() + "_glad"));
+        }
+        sink.add(n + "-cut", List.of("tick rate 20"), 5, FilmTour::cut);
+    }
+
+    private static void mood(net.minecraft.world.entity.Mob m, String mood) {
+        ((io.github.rowena151.endoverhaul.anim.SafeGeoEntity) m).triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.MOOD, mood);
     }
 }
