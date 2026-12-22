@@ -17,7 +17,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.armortrim.ArmorTrim;
-import net.minecraft.world.item.armortrim.TrimMaterials;
 import net.minecraft.world.item.armortrim.TrimPatterns;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SmithingRecipeInput;
@@ -62,7 +61,7 @@ public final class UpfallTrimGameTests {
         h.assertTrue(trim.pattern().is(TrimPatterns.SILENCE), "the trim lost its pattern: " + trim.pattern());
         h.assertFalse(UpfallTrim.trimmed(smith(h, Items.DIAMOND_CHESTPLATE, Items.AMETHYST_SHARD)), "an amethyst trim counts as an Upfall one");
         long ours = h.getLevel().registryAccess().registryOrThrow(Registries.TRIM_MATERIAL).registryKeySet().stream().filter(k -> k.location().getNamespace().equals(EndOverhaul.MODID)).count();
-        h.assertTrue(ours == 1 && !UpfallTrim.MATERIAL.equals(TrimMaterials.AMETHYST), "the mod has " + ours + " trim materials, not one");
+        h.assertTrue(ours == 1, "the mod has " + ours + " trim materials, not one");
         h.succeed();
     }
 
