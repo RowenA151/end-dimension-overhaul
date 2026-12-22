@@ -234,7 +234,7 @@ public class Ingestor extends EndBrewer {
     /** The nearest cauldron within {@code brewer.ingestorPourRange} that takes a dose of what it holds, else the nearest open Breathbloom; null with nothing to pour or nowhere to. */
     @javax.annotation.Nullable
     public net.minecraft.core.BlockPos cauldronToFill() {
-        if (stock() <= 0 || !Cultures.brewable(level(), seed())) return null;
+        if (stock() <= 0 || Cultures.solid(seed()) || !Cultures.brewable(level(), seed())) return null;
         int r = EndOverhaulConfig.ingestorPourRange();
         return net.minecraft.core.BlockPos.findClosestMatch(blockPosition(), r, 1, p -> CultureCauldronBlock.takes(level(), p, seed()))
                 .or(() -> net.minecraft.core.BlockPos.findClosestMatch(blockPosition(), r, 1, p -> CultureBloomBlock.takes(level(), p)
@@ -296,7 +296,7 @@ public class Ingestor extends EndBrewer {
 
     /** A dose of its culture lands in the cauldron or bloom at {@code pos}; if that no longer takes it, it keeps the dose. */
     public boolean fillCauldron(ServerLevel sl, net.minecraft.core.BlockPos pos) {
-        if (stock() <= 0 || !Cultures.brewable(sl, seed()) || !CultureCauldronBlock.pourInto(sl, pos, seed()) && !CultureBloomBlock.pourInto(sl, pos, seed())) return false;
+        if (stock() <= 0 || Cultures.solid(seed()) || !Cultures.brewable(sl, seed()) || !CultureCauldronBlock.pourInto(sl, pos, seed()) && !CultureBloomBlock.pourInto(sl, pos, seed())) return false;
         entityData.set(DATA_STOCK, stock() - 1);
         sl.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFF000000 | liquidColor()), pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 6, 0.2, 0.1, 0.2, 1.0);
         return true;

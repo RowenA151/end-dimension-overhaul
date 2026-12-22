@@ -173,7 +173,19 @@ public class IngestorPourGameTests {
         i.load(tag);
         i.pourOut();
         h.assertTrue(dropped(h, i, Items.BLAZE_POWDER) == 0 && dropped(h, i, ModBrewer.BOTTLED_CULTURE.get()) == 1, "the bottle did not come back as a bottle");
-        done(h, p, i);
+        // A seed is for the hand: never poured, turned down in a bottle, and grown without the name it was given.
+        feed(p, i, Cultures.bottled(new ItemStack(Items.PHANTOM_MEMBRANE)));
+        h.assertTrue(i.seed().isEmpty(), "a bottled seed would grow solid");
+        ItemStack named = new ItemStack(Items.PHANTOM_MEMBRANE);
+        named.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Mine"));
+        feed(p, i, named);
+        h.assertTrue(i.seed().is(Items.PHANTOM_MEMBRANE) && !i.seed().has(DataComponents.CUSTOM_NAME), "the seed is " + i.seed());
+        i.ageCulture(EndOverhaulConfig.ingestorGrowTicks() * 2L + 5);
+        h.setBlock(POT, Blocks.CAULDRON);
+        h.runAfterDelay(25, () -> {
+            h.assertTrue(i.stock() > 0 && i.cauldronToFill() == null && !i.fillCauldron(h.getLevel(), h.absolutePos(POT)), "it would pour a seed away");
+            done(h, p, i);
+        });
     }
 
     /** A brewing stand and an End Brewer take the bottled liquid for the real ingredient and give the bottle back. */

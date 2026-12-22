@@ -1694,7 +1694,7 @@ public final class EndOverhaulConfig {
         INGESTOR_GEL = b.comment("Breath Gel a Brewer must be fed, in a living domain or a Heart's zone, to grow into an Ingestor (T9: replaces ingestorBreath's 16 bottles of Dragon's Breath).").defineInRange("ingestorGel", 8, 1, 256);
         INGESTOR_GROW = b.comment("Ticks an Ingestor takes to grow one more of its seeded ingredient (24000: one a day).").defineInRange("ingestorGrowTicks", 24000, 20, 2400000);
         INGESTOR_STOCK = b.comment("Most of its ingredient an Ingestor holds before it stops growing more.").defineInRange("ingestorStock", 8, 1, 64);
-        INGESTOR_POUR_RANGE = b.comment("Blocks round an Ingestor in which it pours its culture into a cauldron, for glass bottles (0: never).").defineInRange("ingestorPourRange", 5, 0, 16);
+        INGESTOR_POUR_RANGE = b.comment("Blocks sideways (and one up or down) in which an Ingestor pours its culture into a cauldron or an open Breathbloom, for glass bottles (0: never).").defineInRange("ingestorPourRange", 5, 0, 16);
         INGESTOR_POUR_INTERVAL = b.comment("Ticks an Ingestor rests between pours.").defineInRange("ingestorPourInterval", 200, 80, 72000);
         INGESTOR_WILD_CAP = b.comment("Wild Ingestors near one domain's Roost (0: none grow wild).").defineInRange("ingestorWildCap", 2, 0, 16);
         INGESTOR_WILD_DAYS = b.comment("Days a domain must have stood unbroken before wild Ingestors are found near its Roost.").defineInRange("ingestorWildDays", 3, 0, 1000);
