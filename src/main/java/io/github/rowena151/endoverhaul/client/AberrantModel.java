@@ -29,10 +29,20 @@ public class AberrantModel extends EndermanModel<EnderMan> {
         body.zRot = 0.0F;
         rightArm.yRot = 0.0F;
         leftArm.yRot = 0.0F;
+        body.yRot = 0.0F;
+        rightArm.x = -5.0F;
+        leftArm.x = 5.0F;
+        rightArm.z = 0.0F;
+        leftArm.z = 0.0F;
         float still = 1.0F - Mth.clamp(limbSwingAmount * 2.5F, 0.0F, 1.0F);
         byte mood = e instanceof io.github.rowena151.endoverhaul.aberrant.Aberrant a ? a.mood() : 0;
         if (mood != io.github.rowena151.endoverhaul.aberrant.Aberrant.NONE) {
             moodPose(mood, age);
+            hat.copyFrom(head);
+            return;
+        }
+        if (e instanceof io.github.rowena151.endoverhaul.aberrant.Aberrant a && a.claw() != io.github.rowena151.endoverhaul.aberrant.Aberrant.CLAW_REST) {
+            clawPose(a.claw(), a.clawAge(age), age);
             hat.copyFrom(head);
             return;
         }
@@ -99,6 +109,53 @@ public class AberrantModel extends EndermanModel<EnderMan> {
                 leftArm.zRot = -1.25F - tremble;
             }
         }
+    }
+
+    /** Eased 0 to 1 as {@code t} goes from {@code a} to {@code b}. */
+    private static float ease(float a, float b, float t) {
+        float u = Mth.clamp((t - a) / (b - a), 0.0F, 1.0F);
+        return u * u * (3.0F - 2.0F * u);
+    }
+
+    /**
+     * Its claws (Aberrant's ClawGoal), {@code t} ticks into each: one arm drawn high and back over a twisted body, the
+     * other reaching for you, shaking; then raked down and across (the blow is 3 ticks in) and slowly lifted again. A miss
+     * throws it half round and doubles it over.
+     */
+    private void clawPose(byte claw, float t, float age) {
+        boolean left = claw == io.github.rowena151.endoverhaul.aberrant.Aberrant.CLAW_LEFT_BACK || claw == io.github.rowena151.endoverhaul.aberrant.Aberrant.CLAW_LEFT;
+        float s = left ? -1.0F : 1.0F, back = 0.0F, rake = 0.0F, miss = 0.0F;
+        switch (claw) {
+            case io.github.rowena151.endoverhaul.aberrant.Aberrant.CLAW_RIGHT_BACK, io.github.rowena151.endoverhaul.aberrant.Aberrant.CLAW_LEFT_BACK ->
+                    back = ease(0.0F, left ? 3.0F : 5.0F, t);
+            case io.github.rowena151.endoverhaul.aberrant.Aberrant.CLAW_RIGHT, io.github.rowena151.endoverhaul.aberrant.Aberrant.CLAW_LEFT -> {
+                back = 1.0F - ease(0.4F, 2.6F, t);
+                rake = ease(1.0F, 3.2F, t) * (1.0F - 0.5F * ease(5.0F, 10.0F, t));
+            }
+            default -> miss = ease(0.0F, 2.5F, t) * (1.0F - ease(12.0F, 20.0F, t));
+        }
+        float shake = back * Mth.sin(age * 2.6F) * 0.06F;
+        ModelPart arm = left ? leftArm : rightArm, other = left ? rightArm : leftArm;
+        body.yRot = s * (0.45F * back - 0.6F * rake) - 0.7F * miss;
+        body.xRot = -0.12F * back + 0.4F * rake + 0.65F * miss;
+        arm.xRot = -2.75F * back - 0.75F * rake + shake - 0.9F * miss;
+        arm.yRot = s * (0.25F * back - 0.55F * rake);
+        arm.zRot = s * (0.55F * back - 0.35F * rake) + 0.2F * miss * Mth.sin(age * 0.8F);
+        other.xRot = -1.45F * back + 0.7F * rake + 0.5F * miss;
+        other.yRot = 0.0F;
+        other.zRot = -s * (0.05F * back + 0.5F * rake + 0.7F * miss);
+        // the shoulders turn with the body
+        float turn = body.yRot;
+        rightArm.x = -5.0F * Mth.cos(turn);
+        rightArm.z = 5.0F * Mth.sin(turn) - 4.0F * (rake + miss);
+        leftArm.x = 5.0F * Mth.cos(turn);
+        leftArm.z = -5.0F * Mth.sin(turn) - 4.0F * (rake + miss);
+        head.z = -4.0F * rake - 6.0F * miss;
+        head.y += 1.0F * rake + 2.5F * miss;
+        head.xRot += -0.15F * back + 0.1F * rake + 0.5F * miss;
+        head.zRot = s * (-0.35F * back + 0.25F * rake) + 0.3F * miss * Mth.sin(age * 0.9F) + shake;
+        rightLeg.xRot += left ? 0.0F : 0.35F * rake;
+        leftLeg.xRot += left ? 0.35F * rake : 0.0F;
     }
 
     private void idle(EnderMan e, float age, float w) {

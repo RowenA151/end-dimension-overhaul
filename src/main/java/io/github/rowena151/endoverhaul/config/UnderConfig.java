@@ -167,7 +167,7 @@ public final class UnderConfig {
         WILD_CLEAR = b.comment("End blocks a chamber's wall keeps from a wild dragon's nest.").defineInRange("wildNestClearance", 64, 0, 2048);
         SITE_CLEAR = b.comment("Blocks a chamber's wall keeps from End cities, relays, Keeper dungeons, rift outposts, First wells and Big Spires (a Deep Breach has its own structureClearance).").defineInRange("structureClearance", 12, 0, 256);
         TREE_CLEAR = b.comment("Blocks between a cave biome's mouth and the farthest a chorus tree's or giant Duskcap's crown may reach, so none roofs the way in.").defineInRange("mouthTreeClearance", 0, 0, 64);
-        GEODE_CLEAR = b.comment("Blocks between a cave biome\'s room or way in and the middle of the nearest End geode (one is about 9 blocks to its rim).").defineInRange("geodeClearance", 10, 0, 64);
+        GEODE_CLEAR = b.comment("Blocks between a cave biome\'s room or way in, or a Keeper\'s dungeon, and the middle of the nearest End geode (one is about 9 blocks to its rim).").defineInRange("geodeClearance", 10, 0, 64);
         CRAGS_MIN = b.comment("Fewest crags standing round the mouth of a Weeping Grotto (Weeping Stone) or a Crystal Hollow (amethyst), so the way in shows from afar.").defineInRange("mouthCragsMin", 4, 0, 16);
         CRAGS_MAX = b.comment("Most crags round such a mouth.").defineInRange("mouthCragsMax", 6, 0, 16);
         CRAG_H_MIN = b.comment("Lowest crag, blocks.").defineInRange("mouthCragHeightMin", 2, 1, 16);

@@ -275,6 +275,26 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> HOLLOW_FADE = reg("entity.hollow.fade");
     public static final DeferredHolder<SoundEvent, SoundEvent> PEELED_STEP = reg("entity.peeled.step");
     public static final DeferredHolder<SoundEvent, SoundEvent> PEELED_STARE = reg("entity.peeled.stare");
+    // the blows of the common creatures (combat/SwingGoal)
+    public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_REAR = reg("entity.seam_crawler.rear");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SEAM_CRAWLER_BITE = reg("entity.seam_crawler.bite");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHIME_CRAWLER_REAR = reg("entity.chime_crawler.rear");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHIME_CRAWLER_BITE = reg("entity.chime_crawler.bite");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAINBOUND_REAR = reg("entity.chainbound_crawler.rear");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAINBOUND_BITE = reg("entity.chainbound_crawler.bite");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHELLLESS_SHULKER_WINDUP = reg("entity.shellless_shulker.windup");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHELLLESS_SHULKER_BITE = reg("entity.shellless_shulker.bite");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHELLLESS_SHULKER_LEAP = reg("entity.shellless_shulker.leap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHELLLESS_SHULKER_SPLAT = reg("entity.shellless_shulker.splat");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHELLWARD_REAR = reg("entity.shellward.rear");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHELLWARD_LUNGE = reg("entity.shellward.lunge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEELED_WINDUP = reg("entity.peeled.windup");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEELED_SWIPE = reg("entity.peeled.swipe");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEELED_STRETCH = reg("entity.peeled.stretch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PEELED_WHIP = reg("entity.peeled.whip");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_WINDUP = reg("entity.aberrant.windup");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_CLAW = reg("entity.aberrant.claw");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FIRST_STRIKE = reg("entity.the_first.strike");
     public static final DeferredHolder<SoundEvent, SoundEvent> PEELED_TELEPORT = reg("entity.peeled.teleport");
     public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_STARE = reg("entity.aberrant.stare");
     public static final DeferredHolder<SoundEvent, SoundEvent> ABERRANT_STEP = reg("entity.aberrant.step");

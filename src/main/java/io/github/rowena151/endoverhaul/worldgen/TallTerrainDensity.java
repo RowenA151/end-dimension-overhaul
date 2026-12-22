@@ -573,16 +573,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
                     if (ClusterIslandsDensity.height(l, bx, bz) <= 0) continue;
                     best = Math.min(best, Math.hypot(x - bx, z - bz) - START_REACH);
                 }
-        // Keeper dungeons: the footprint the start will most likely take (it searches up to four chunks out)
-        int keeper = Math.max(8, EndOverhaulConfig.keeperDungeonSpacing() / 16);
-        Sites ks = new Sites(keeper, keeper / 2, KEEPER_SALT, RandomSpreadType.TRIANGULAR);
-        int kr = KeeperDungeonSites.SEARCH + 3; // chunks: the search, and the footprint's 40 blocks
-        for (int i = Math.floorDiv(c0x - kr, keeper); i <= Math.floorDiv(c1x + kr, keeper); i++)
-            for (int j = Math.floorDiv(c0z - kr, keeper); j <= Math.floorDiv(c1z + kr, keeper); j++) {
-                int[] at = start(r, seed, ks, i, j);
-                if (at[0] < c0x - kr || at[0] > c1x + kr || at[1] < c0z - kr || at[1] > c1z + kr) continue;
-                for (KeeperDungeonSites.Site site : KeeperDungeonSites.planned(l, at[0], at[1])) best = Math.min(best, site.distance(x, z));
-            }
+        best = Math.min(best, keeperDistance(l, x, z, reach));
         // rift outposts: the far halves of the satellites' extra gates (seed-only plans)
         if (EndOverhaulConfig.riftExtras()) {
             double e = l.settings().endScale();
@@ -594,6 +585,23 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction 
                         if (d <= reach) best = Math.min(best, d);
                     }
         }
+        return best;
+    }
+
+    /** Distance from (x, z) to the nearest Keeper dungeon's footprint, the one its start will most likely take (it searches up to four chunks out), looking {@code reach} blocks round; infinite if none. From the seed alone. */
+    public static double keeperDistance(ClusterLattice l, int x, int z, int reach) {
+        double best = Double.POSITIVE_INFINITY;
+        int c0x = (x - reach) >> 4, c1x = (x + reach) >> 4, c0z = (z - reach) >> 4, c1z = (z + reach) >> 4;
+        WorldgenRandom r = new WorldgenRandom(new LegacyRandomSource(0L));
+        int keeper = Math.max(8, EndOverhaulConfig.keeperDungeonSpacing() / 16);
+        Sites ks = new Sites(keeper, keeper / 2, KEEPER_SALT, RandomSpreadType.TRIANGULAR);
+        int kr = KeeperDungeonSites.SEARCH + 3; // chunks: the search, and the footprint's 40 blocks
+        for (int i = Math.floorDiv(c0x - kr, keeper); i <= Math.floorDiv(c1x + kr, keeper); i++)
+            for (int j = Math.floorDiv(c0z - kr, keeper); j <= Math.floorDiv(c1z + kr, keeper); j++) {
+                int[] at = start(r, l.seed(), ks, i, j);
+                if (at[0] < c0x - kr || at[0] > c1x + kr || at[1] < c0z - kr || at[1] > c1z + kr) continue;
+                for (KeeperDungeonSites.Site site : KeeperDungeonSites.planned(l, at[0], at[1])) best = Math.min(best, site.distance(x, z));
+            }
         return best;
     }
 
