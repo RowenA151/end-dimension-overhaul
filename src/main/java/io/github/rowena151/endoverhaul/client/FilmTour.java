@@ -115,6 +115,7 @@ final class FilmTour {
         if (onlys.stream().anyMatch(o -> "film-blink-".startsWith(o))) blink(end, sink);
         if (onlys.stream().anyMatch(o -> "film-pour-".startsWith(o))) pour(end, sink);
         FilmHerds.stops(end, onlys, sink);
+        FilmDragon.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-moonfish-".startsWith(o))) moonfish(end, sink);
         if (onlys.stream().anyMatch(o -> "film-well-".startsWith(o))) well(end, sink);
         if (onlys.stream().anyMatch(o -> "film-skydragon-".startsWith(o))) stoop(end, sink);

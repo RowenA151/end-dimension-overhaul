@@ -86,6 +86,10 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   only: no cartoon gestures.
 - **Creatures of different kinds deal with each other** (Rowen 2026-12-22): a row a pair in `alive/Encounters`. The less
   likely two are to meet, the more unusual what they do.
+- **The bigger the creature, the more detail** (Rowen 2026-12-22: "the bigger the mob the more detail you need there"). A dragon is as
+  big as a house, so it is many shaped pieces, each able to move: jointed legs and toes, wings with fingers, a face with brows and lips,
+  blades and frills that rise with its temper. Fresh Animations is the bar for motion: weight, follow-through, parts moving in their own
+  time, small idles, and no change of pose that snaps (`anim/motion` plays the dragons; `scripts/models/dragon_stage.py` writes their clips).
 - **An attack's effects belong to the creature** (Rowen 2026-12-22: "effects should appear as if they are part of the
   mobs ability rather than some drawn attack breaking the like immersion"). Never draw a ring, disc, lane, arrow or
   aiming line to show where a blow will land. The warning is what the creature does or causes: its pose and wind-up, glow gathering in its

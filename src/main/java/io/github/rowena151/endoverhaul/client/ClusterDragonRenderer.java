@@ -52,6 +52,8 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> {
         // adds a little, or the two together tip it past the vertical.
         float rollScale = dragon.rollScale(partialTick);
         pose.mulPose(Axis.ZP.rotationDegrees(net.minecraft.util.Mth.clamp(-turn * 1.5F, -25.0F, 25.0F) * flight * rollScale));
+        // The Sovereign's body leans into a climb by itself, and rears where it hangs (DragonMotion): less is left to do here.
+        if (!dragon.isWild()) climb = Mth.clamp(climb * 0.7F, -3.2F, 2.4F) * dragon.levelling(partialTick);
         pose.mulPose(Axis.XP.rotationDegrees(climb * 10.0F * flight));
         // A wild dragon (V1-A) has its own model on the same rig, drawn smaller; its drop into the hitbox shrinks with it.
         float s = dragon.renderScale();
@@ -73,6 +75,8 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> {
                 WILD_AGED = {EndOverhaul.id("textures/entity/dragon_age/wild_dragon_young.png"), WILD_TEXTURE,
                         EndOverhaul.id("textures/entity/dragon_age/wild_dragon_old.png")};
 
+        private static final DragonPoser SOVEREIGN = new DragonPoser("cluster_dragon", ANIMATIONS, ClusterDragon.SOVEREIGN, 0.13F);
+
         @Override
         public ResourceLocation getModelResource(ClusterDragon dragon) {
             return dragon.isWild() ? WILD_GEO : GEO;
@@ -91,6 +95,7 @@ public class ClusterDragonRenderer extends GeoEntityRenderer<ClusterDragon> {
         @Override
         public void setCustomAnimations(ClusterDragon e, long instanceId, software.bernie.geckolib.animation.AnimationState<ClusterDragon> state) {
             super.setCustomAnimations(e, instanceId, state);
+            if (!e.isWild()) SOVEREIGN.pose(this, e, instanceId, e.motion(state.getPartialTick()), e.motionCalls());
             LifeLayer.apply(this, e, instanceId, state, e.isWild() ? "wild_dragon" : "cluster_dragon");
             // Its wings sweep back and fold toward the perch pose while a probe has them tucked (dragonCollision.wingTuckSpan).
             float t = e.tuck(state.getPartialTick());

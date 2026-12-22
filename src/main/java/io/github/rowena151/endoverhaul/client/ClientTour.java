@@ -1340,17 +1340,17 @@ public final class ClientTour {
             STOPS.add(new Stop("anim-dragon-floor", List.of(
                     ow1 + "fill " + (dx - 16) + " " + dy + " " + (dz - 12) + " " + (dx + 16) + " " + dy + " " + (dz + 12) + " minecraft:smooth_stone"), 20));
             // clip, frames, ticks between frames
-            Object[][] dshots = {{"perch_idle", 1, 1}, {"perch_wing_stretch", 8, 12}, {"perch_roar", 7, 9}, {"land", 11, 5},
-                    {"takeoff", 9, 5}, {"fly", 9, 3}, {"fly_loose", 8, 12}, {"hover", 5, 6}, {"glide", 1, 1}, {"bank_left", 2, 40},
-                    {"strafe", 7, 7}, {"charge_windup", 5, 6}, {"breath", 8, 9}, {"replant", 7, 8}, {"lie_down", 9, 10},
-                    {"rest_curled", 2, 80}, {"wake_up", 8, 9}, {"resummon", 9, 10}};
+            Object[][] dshots = {{"perch_idle", 1, 1}, {"wing_stretch+perch_idle", 8, 12}, {"perch_roar+perch_idle", 7, 9}, {"land", 11, 5},
+                    {"takeoff", 9, 5}, {"fly", 9, 3}, {"fly_tired", 8, 4}, {"hover", 5, 6}, {"glide", 1, 1}, {"bank_left+glide", 1, 1},
+                    {"dive", 2, 10}, {"breath+perch_idle", 8, 9}, {"replant+perch_idle", 7, 8}, {"lie_down", 9, 10},
+                    {"rest_curled", 2, 80}, {"wake_up", 8, 9}, {"walk", 8, 5}, {"warn", 2, 20}, {"resummon", 9, 10}};
             // A dragon outside its cluster's record leaves on its 100th tick, so each frame is a fresh dragon shot
             // `wait` ticks into its clip (the clip starts when it is summoned).
             for (Object[] dshot : dshots) {
                 String a = (String) dshot[0];
                 int frames = (Integer) dshot[1], gap = (Integer) dshot[2];
                 for (int f = 0; f < frames; f++)
-                    STOPS.add(new Stop("anim-dragon-" + a + "-" + f, List.of("kill @e[type=endoverhaul:cluster_dragon]",
+                    STOPS.add(new Stop("anim-dragon-" + a.replace('+', '-') + "-" + f, List.of("kill @e[type=endoverhaul:cluster_dragon]",
                             ow1 + "summon endoverhaul:cluster_dragon " + (dx + 0.5) + " " + (dy + 1 + io.github.rowena151.endoverhaul.dragon.ClusterDragon.DROP) + " " + (dz + 0.5)
                                     + " {NoAI:1b,PersistenceRequired:1b,CustomName:'\"anim:" + a + "\"'}", dview), Math.min(95, 8 + f * gap)));
             }
