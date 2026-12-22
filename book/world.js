@@ -587,11 +587,9 @@ function coralModel(){
   return g;
 }
 function chorusPlant(g, x, y, z, s=1, type){
-  // a vanilla chorus plant from the real blocks: a 5-high stem, four arms, a flower on every tip
-  const cv = new CVB(type);
-  for (let k=1;k<=5;k++) cv.add(0,k,0);
-  for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){ cv.add(dx,3,dz); cv.add(dx,4,dz); cv.add(dx,5,dz,'f'); }
-  cv.add(0,6,0,'f');
+  // a wild chorus plant from the real blocks, grown the vanilla way on a short stem; the same place always grows the same plant
+  const cv = new CVB(type), r = rng(Math.abs(Math.round(x*31 + z*17 + y*7)) + 5);
+  cv.add(0,1,0); cv.add(0,2,0); chorusGrow(cv, 0, 3, 0, r, 4);
   const h = new TH.Group(), k = new TH.Group(); h.position.set(x,y,z); k.scale.setScalar(s); k.position.y = -.5*s; h.add(k); cv.build(k); g.add(h); return h;
 }
 // The player: the vanilla player model (wide arms) in a real skin: Steve for the default, else one of the other default
@@ -2204,9 +2202,16 @@ const BL = [document.createElement('canvas'), document.createElement('canvas')];
 function bloom(x, cv, w, h, amt){
   BL.forEach((b, i) => { const k = i ? 18 : 6, bw = Math.max(2, w/k|0), bh = Math.max(2, h/k|0); if (b.width !== bw || b.height !== bh){ b.width = bw; b.height = bh; }
     const c = b.getContext('2d'); c.imageSmoothingEnabled = true; c.globalCompositeOperation = 'copy'; c.drawImage(i ? BL[0] : cv, 0, 0, bw, bh);
-    if (!i){ c.globalCompositeOperation = 'multiply'; c.drawImage(b, 0, 0); c.drawImage(b, 0, 0); c.drawImage(b, 0, 0); } });
+    if (!i){ c.globalCompositeOperation = 'multiply'; for (let k=0;k<(i ? 0 : 4);k++) c.drawImage(b, 0, 0); } });
   x.save(); x.globalCompositeOperation = 'lighter'; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
   x.globalAlpha = .55*amt; x.drawImage(BL[0], 0, 0, w, h); x.globalAlpha = .7*amt; x.drawImage(BL[1], 0, 0, w, h); x.restore();
+}
+// The film look: the frame laid over itself in soft light (deeper shadows, richer colour), and darker towards the edges.
+function grade(x, cv, w, h, amt){
+  x.save(); x.globalCompositeOperation = 'soft-light'; x.globalAlpha = .3*amt; x.drawImage(cv, 0, 0);
+  x.globalCompositeOperation = 'multiply'; x.globalAlpha = amt; x.fillStyle = '#ffeaf6'; x.fillRect(0, 0, w, h); // End Stone is cream, not lime: take a little green out
+  const g = x.createRadialGradient(w/2, h*.48, Math.min(w,h)*.42, w/2, h/2, Math.hypot(w,h)*.56); g.addColorStop(0, 'rgba(8,4,18,0)'); g.addColorStop(1, 'rgba(8,4,18,.62)');
+  x.globalCompositeOperation = 'source-over'; x.globalAlpha = amt; x.fillStyle = g; x.fillRect(0, 0, w, h); x.restore();
 }
 class View {
   constructor(el){
@@ -2268,6 +2273,7 @@ class View {
     ensure(w,h); R.setViewport(0,0,w,h); R.setScissor(0,0,w,h); R.setScissorTest(true); R.render(this.S.scene, cam);
     this.ctx.clearRect(0,0,w,h); this.ctx.drawImage(R.domElement, 0, RH-h, w, h, 0, 0, w, h);
     if (this.S.bloom) bloom(this.ctx, this.cv, w, h, this.S.bloom);
+    if (this.S.grade) grade(this.ctx, this.cv, w, h, this.S.grade);
     if (this.S.dark){ const k = this.S.dark(this.S.ft); if (k > .004){ this.ctx.fillStyle = `rgba(5,3,10,${k})`; this.ctx.fillRect(0,0,w,h); } }
     const v = V3();
     for (const [d,l] of this.lbs){
@@ -2358,7 +2364,7 @@ window.WORLD = {thumb,
   }
 };
 // The scene kit for extension files in more/: they add scenes to WK.SC (and creatures to WK.BEASTS); boot.js mounts.
-window.WK = {burstKind, isBlk, bcol, btex, bcanvas, bgeo, blk, tiledBox, pfx, TH, RM, C, rng, hn, ntex, M, BG, bx, VB, island, lights, V3, cloudBoxes, dragonModel, humanoid, firstModel, hollowModel, endermanModel, drifterModel, grazerModel, wyrmModel, keeperModel, postModel, crawlerModel, brewerModel, moteModel, shelllessModel, mitesModel, shadowModel, tearModel, wellHeartModel, coralModel, chorusPlant, vaulterModel, tearFrogModel, tearCubeModel, seamCrawlerModel, shulkerModel, custodianModel, cagedBrewer, onlookerModel, lithModel, BEASTS, itemModel, glider, SC, ss, seg, kf, person, flag, burst, showBurst, clock, skyBg, atmos, beamBetween, beamMesh, catModel, chorusTree, pickScene, lab, bigChorus, bloomObj, mobLoad, mobBuild, mobG, mobsReady, scutterModel, mothModel, shardmoleModel, ingestorModel, chainboundModel, shellwardModel, puffwispModel};
+window.WK = {gl2:R.capabilities.isWebGL2, burstKind, isBlk, bcol, btex, bcanvas, bgeo, blk, tiledBox, pfx, TH, RM, C, rng, hn, ntex, M, BG, bx, VB, island, lights, V3, cloudBoxes, dragonModel, humanoid, firstModel, hollowModel, endermanModel, drifterModel, grazerModel, wyrmModel, keeperModel, postModel, crawlerModel, brewerModel, moteModel, shelllessModel, mitesModel, shadowModel, tearModel, wellHeartModel, coralModel, chorusPlant, vaulterModel, tearFrogModel, tearCubeModel, seamCrawlerModel, shulkerModel, custodianModel, cagedBrewer, onlookerModel, lithModel, BEASTS, itemModel, glider, SC, ss, seg, kf, person, flag, burst, showBurst, clock, skyBg, atmos, beamBetween, beamMesh, catModel, chorusTree, pickScene, lab, bigChorus, bloomObj, mobLoad, mobBuild, mobG, mobsReady, scutterModel, mothModel, shardmoleModel, ingestorModel, chainboundModel, shellwardModel, puffwispModel};
 Object.assign(window.WK, {CVB, chorusGrow, pithTree, wellTop, voidWell, tearSea});
 document.documentElement.classList.add('w3d');
 }

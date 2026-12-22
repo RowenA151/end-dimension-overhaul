@@ -29,16 +29,88 @@ function play(S, n, vol=1, rate=1){
   buf(n).then(b => { if (!b || !on) return; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol*.8; s.connect(g); g.connect(AC.destination); s.start(); });
 }
 
+// ---------- the sky: the mod's own dome (shaders/core/abyss_sky.fsh), so it has the same cloudy grain ----------
+const SKY_F = `precision highp float; precision highp int;
+uniform vec3 SkyColor, HazeColor; uniform vec2 Haze; uniform float Darken, Grain; in vec3 direction; out vec4 fragColor;
+const float GRAIN_UP = 0.245;
+const mat3 TURN = mat3(0.813019, 0.511292, -0.278534, -0.453759, 0.856168, 0.247141, 0.364833, -0.074543, 0.928084);
+
+float hash(uint n) {
+    n *= 1597334673u;
+    n = (n ^ (n >> 15u)) * 2246822519u;
+    return float((n ^ (n >> 13u)) >> 8u) / 16777215.0;
+}
+
+float noise(vec3 p) {
+    const uvec3 K = uvec3(1597334673u, 3812015801u, 2798796415u);
+    uvec3 a = uvec3(ivec3(floor(p))) * K, b = a + K;
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    vec4 near = vec4(hash(a.x ^ a.y ^ a.z), hash(b.x ^ a.y ^ a.z), hash(a.x ^ b.y ^ a.z), hash(b.x ^ b.y ^ a.z));
+    vec4 far = vec4(hash(a.x ^ a.y ^ b.z), hash(b.x ^ a.y ^ b.z), hash(a.x ^ b.y ^ b.z), hash(b.x ^ b.y ^ b.z));
+    vec4 z = mix(near, far, f.z);
+    vec2 y = mix(z.xy, z.zw, f.y);
+    return mix(y.x, y.y, f.x);
+}
+
+void main() {
+    vec3 d = normalize(direction);
+    float elev = asin(clamp(d.y, -1.0, 1.0)), up = max(d.y, 0.0);
+
+    vec3 sky = SkyColor * (1.0 - Darken * up);
+    float haze = mix(1.0, Haze.x, smoothstep(0.0, GRAIN_UP, elev)) * (1.0 - smoothstep(0.0, Haze.y, elev));
+    vec3 color = mix(sky, HazeColor, haze);
+
+    float grain = Grain * smoothstep(0.0, GRAIN_UP, elev);
+    if (grain > 0.001) {
+        vec3 p = TURN * d;
+        float cloud = 0.5 * noise(p * 16.0);
+        p = TURN * p;
+        cloud += 0.3 * noise(p * 32.0 + 37.0);
+        p = TURN * p;
+        cloud += 0.2 * noise(p * 64.0 + 71.0);
+        p = TURN * p;
+        float speckle = noise(p * 260.0) - 0.5;
+        color *= 1.0 - grain * (0.38 * (1.0 - cloud) - 0.12 * speckle);
+    }
+    float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+    fragColor = vec4(color + dither / 255.0, 1.0);
+}`;
+function dome(s, top, haze){
+  if (!W.gl2) return;
+  const m = new TH.Mesh(new TH.SphereGeometry(400, 32, 20), new TH.ShaderMaterial({glslVersion:TH.GLSL3, side:TH.BackSide, depthWrite:false, depthTest:false, fog:false, fragmentShader:SKY_F,
+    vertexShader:'out vec3 direction; void main(){ direction = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }',
+    uniforms:{SkyColor:{value:new TH.Color(top)}, HazeColor:{value:haze}, Haze:{value:new TH.Vector2(.85, .95)}, Darken:{value:.35}, Grain:{value:1}}}));
+  m.renderOrder = -10; m.frustumCulled = false; m.onBeforeRender = (r, sc, cam) => { m.position.copy(cam.position); m.updateMatrixWorld(); m.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse, m.matrixWorld); }; s.add(m); return m;
+}
 // ---------- the stage ----------
+const AO = [1, .8, .64, .5], SWAY = /_fan|coral$|breathbloom|sprout|tendril|kelp|fern|roots|litter$/;
+// a head that wanders on its own while its clip leaves it free: glances, held a moment, then somewhere else
+const BUSY = /attack|bite|death|hurt|sleep|rest|roll|curl|swoop|leap|glide|charge|slam|pounce|spit|breath|roar|stare|gaze|shriek|scream|lash|bash|land|eat|feed|drink|graze|dig|burrow|sit|mourn|offer|consider|teleport|blink|swell|burst|windup|stomp|raise|pull|dive|tongue/;
+function alive(A, X, i, dt){
+  if (!A.ready || !A.g.visible || A.still) return;
+  const h = A.bone('head'); if (!h) return;
+  const free = BUSY.test(A.cur || '') || Math.abs(A.g.rotation.x) > .5 ? 0 : 1; A.lk = lerp(A.lk || 0, free, 1 - Math.exp(-dt*5));
+  if (A.lk < .01) return;
+  const beat = 1.7 + hn(i, 3, 9)*1.6, k = Math.floor(X.t/beat + i*.37), r = hn(k, i*7 + 1, 5), r2 = hn(k, i*7 + 2, 6);
+  let yw = (r - .5)*1.1, pt = (r2 - .45)*.35;
+  // half of the time it looks at whoever is nearest in front of it
+  const who = r2 > .42 && X.people.concat(X.mobs).filter(o => o !== A && o.g.visible).map(o => ({o, d:o.g.position.distanceTo(A.g.position)})).filter(q => q.d > .8 && q.d < 11).sort((a, b) => a.d - b.d)[0];
+  if (who){ const o = who.o, to = o.g.position.clone(); to.y += o.parts ? 1.5 : (o.h || 1)*o.g.scale.y*.7; A.wpos('head', EY); const y = Math.atan2(to.x - EY.x, to.z - EY.z) - A.g.rotation.y, a = Math.atan2(Math.sin(y), Math.cos(y)); if (Math.abs(a) < 1.7){ yw = cl(a, -.85, .85); pt = cl(Math.atan2(to.y - EY.y, Math.hypot(to.x - EY.x, to.z - EY.z)), -.45, .45); } }
+  const e = 1 - Math.exp(-dt*7); A.ly = lerp(A.ly || 0, yw, e); A.lp = lerp(A.lp || 0, pt, e);
+  h.rotation.y += A.ly*A.lk; h.rotation.x += A.lp*A.lk;
+}
+const EY = V3();
 function stage(id, o){
-  const s = new TH.Scene(), bi = window.BLK.biomes[o.biome] || {}, X = {s, mobs:[], t:0, dt:0};
+  const s = new TH.Scene(), bi = window.BLK.biomes[o.biome] || {}, X = {s, mobs:[], people:[], wind:{value:0}, t:0, dt:0};
   const fc = new TH.Color(o.haze || bi.fog_color || '#24606e').multiplyScalar(o.hazeK ?? .55), f = o.fog || [14, 46];
   atmos(s, {biome:o.biome, R:o.motes || 16, n:o.moteN ?? 70, y0:-1, h:12, size:o.moteSize || 2, particle:o.mote, col:o.moteCol});
-  s.background = skyBg(o.top || bi.sky_color || '#09181c', '#' + fc.getHexString()); s.fog = new TH.Fog(fc, f[0], f[1]);
-  s.add(new TH.AmbientLight(o.ambCol || '#cfd6ff', o.amb ?? .5));
-  const key = new TH.DirectionalLight(o.keyCol || '#fff3e0', o.key ?? .85), S0 = o.shadow || 13; key.position.set(...(o.keyAt || [7,15,9])); key.castShadow = true;
+  s.background = skyBg(o.top || bi.sky_color || '#09181c', '#' + fc.getHexString()); s.fog = new TH.Fog(fc, f[0], f[1]); if (o.cave !== true) dome(s, new TH.Color(o.top || bi.sky_color || '#09181c').multiplyScalar(1.5), fc);
+  s.add(new TH.AmbientLight(o.ambCol || '#cfd6ff', (o.amb ?? .5)*.74));
+  s.add(new TH.HemisphereLight(o.skyCol || '#8fb4e8', o.bounce || '#5a4a34', (o.amb ?? .5)*.42)); // sky from above, ground from below
+  const key = new TH.DirectionalLight(o.keyCol || '#fff3e0', (o.key ?? .85)*1.1), S0 = o.shadow || 13; key.position.set(...(o.keyAt || [7,15,9])); key.castShadow = true;
   Object.assign(key.shadow.camera, {left:-S0, right:S0, top:S0, bottom:-S0, near:1, far:o.far || 50}); key.shadow.mapSize.set(1024,1024); key.shadow.bias = -.0015; key.shadow.normalBias = .03; s.add(key);
-  const rim = new TH.DirectionalLight(o.rimCol || '#9d86ff', o.rim ?? .5); rim.position.set(-7,5,-9); s.add(rim); X.key = key;
+  const rim = new TH.DirectionalLight(o.rimCol || '#9d86ff', (o.rim ?? .5)*1.9); rim.position.set(-7,5,-9); s.add(rim); X.key = key; X.rim = rim; // it follows the camera: always from behind and to one side, so a dark creature keeps its outline
   // blocks: put(x,y,z,id) by cell; y 0 is the layer whose top is the floor. Buried ones are never drawn.
   const cells = new Map(), K = (x,y,z) => x + ',' + y + ',' + z;
   X.put = (x, y, z, b) => { x = Math.round(x); y = Math.round(y); z = Math.round(z); if (b) cells.set(K(x,y,z), [x,y,z,b]); else cells.delete(K(x,y,z)); };
@@ -49,16 +121,41 @@ function stage(id, o){
   X.land = (R, top, o2={}) => { const cx = o2.x || 0, cz = o2.z || 0; for (let x=-R;x<=R;x++) for (let z=-R;z<=R;z++){ const d = Math.hypot(x,z), n = hn(x+cx, z+cz, o2.seed || 3); if (d > R - n*1.6) continue; const r = top(x, z, d, n); if (!r) continue;
     const h = Math.round(r.h || 0), low = Math.round(Math.max(1, (1 - d/R)*(o2.deep || 4) + n*1.5)); for (let y=h; y>=Math.min(0,h)-low; y--) X.put(cx+x, (o2.y||0)+y, cz+z, y === h ? r.b || 'end_stone' : y > h-3 ? 'end_stone' : (o2.core || 'void_slate')); } };
   X.blk = (n, x, y, z, q={}) => { const m = blk(q.g || s, n, x, y, z, q); if (q.rx) m.rotation.x = q.rx; if (q.rz) m.rotation.z = q.rz; return m; };
-  X.build = () => { const vb = new VB(), full = (x,y,z) => { const c = cells.get(K(x,y,z)); return c && !OPEN.test(c[3]); };
-    for (const [x,y,z,b] of cells.values()){ if (full(x+1,y,z) && full(x-1,y,z) && full(x,y+1,z) && full(x,y-1,z) && full(x,y,z+1) && full(x,y,z-1)) continue; vb.add(x, y-.5+.0, z, b); }
-    vb.build(s).forEach(m => { m.castShadow = m.receiveShadow = true; }); };
+  // one mesh a block type: buried faces left out, corners shaded where blocks meet (as the game's smooth lighting does),
+  // and small plants that sway
+  X.build = () => {
+    const full = (x,y,z) => { const c = cells.get(K(x,y,z)); return !!c && !OPEN.test(c[3]); }, by = new Map(), rest = new VB();
+    for (const c of cells.values()){ const b = c[3]; if (!W.isBlk(b)){ rest.add(c[0], c[1]-.5, c[2], b); continue; } if (!by.has(b)) by.set(b, []); by.get(b).push(c); }
+    rest.build(s).forEach(m => { m.castShadow = m.receiveShadow = true; });
+    for (const [b, list] of by){
+      const {geo, mat} = bgeo(b), P = geo.attributes.position.array, N = geo.attributes.normal.array, U = geo.attributes.uv.array, q = P.length/12, pos = [], nor = [], uv = [], col = [], idx = [], lit = !!mat.emissiveMap, sway = SWAY.test(b);
+      for (const [x,y,z] of list) for (let f=0;f<q;f++){
+        const o = f*12, n = [Math.round(N[o]), Math.round(N[o+1]), Math.round(N[o+2])], ax = n[0] ? 0 : n[1] ? 1 : 2, square = Math.abs(n[0]) + Math.abs(n[1]) + Math.abs(n[2]) === 1 && Math.abs(N[o+ax]) > .99, rim = square && Math.abs(P[o+ax]) > .49;
+        if (rim && full(x+n[0], y+n[1], z+n[2])) continue;
+        const base = pos.length/3, ao = [];
+        for (let k=0;k<4;k++){
+          const px = P[o+k*3], py = P[o+k*3+1], pz = P[o+k*3+2]; pos.push(x+px, y-.5+py, z+pz); nor.push(N[o+k*3], N[o+k*3+1], N[o+k*3+2]); uv.push(U[(f*4+k)*2], U[(f*4+k)*2+1]);
+          let a = 1;
+          if (rim && !lit){ const v = [px,py,pz].map(w => w > .25 ? 1 : w < -.25 ? -1 : 0), t = [0,1,2].filter(w => w !== ax), at = (i1, i2) => { const c = [x+n[0], y+n[1], z+n[2]]; if (i1) c[t[0]] += v[t[0]]; if (i2) c[t[1]] += v[t[1]]; return full(...c) ? 1 : 0; };
+            const e1 = at(1,0), e2 = at(0,1), c = at(1,1); a = AO[e1 && e2 ? 3 : e1 + e2 + c]; if (n[1] < 0) a *= .82; }
+          else if (!lit && !square && py < 0) a = .72; // a plant's foot sits in shade
+          ao.push(a); col.push(a, a, a);
+        }
+        // split the face along its brighter diagonal, so a dark corner doesn't smear across it
+        if (ao[0] + ao[2] >= ao[1] + ao[3]) idx.push(base, base+2, base+1, base, base+3, base+2); else idx.push(base+1, base+3, base+2, base+1, base, base+3);
+      }
+      if (!idx.length) continue;
+      const g = new TH.BufferGeometry(), F = TH.Float32BufferAttribute; g.setAttribute('position', new F(pos,3)); g.setAttribute('normal', new F(nor,3)); g.setAttribute('uv', new F(uv,2)); g.setAttribute('color', new F(col,3)); g.setIndex(idx);
+      const m2 = mat.clone(); m2.vertexColors = true; if (sway) m2.onBeforeCompile = h => { h.uniforms.uT = X.wind; h.vertexShader = 'uniform float uT;\n' + h.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); float hk = fract(position.y + .5 + 100.); hk = hk < .01 ? 0. : hk; transformed.x += hk*(sin(uT*1.7 + position.x*.9 + position.z*.6)*.07 + sin(uT*3.1 + position.z*1.7)*.025); transformed.z += hk*cos(uT*1.3 + position.x*.7)*.05;'); };
+      const m = new TH.Mesh(g, m2); m.castShadow = m.receiveShadow = true; s.add(m);
+    } };
   // a creature, and a player; both cast shadows
   X.mob = (mid, q={}) => { const A = W.actor(q.on || s, mid, q); X.mobs.push(A); A.seq2 = seqOf(A); A.fly = flyOf(A);
     A.hurt = k => { if (A.mats) A.mats.forEach(m => { m.color.setRGB(1, 1-.62*k, 1-.62*k); }); }; return A; };
-  X.player = shirt => { const g = person(shirt), P = {g, parts:g.userData.parts}; s.add(g); g.traverse(m => { if (m.isMesh){ m.castShadow = true; } });
+  X.player = shirt => { const g = person(shirt), P = {g, parts:g.userData.parts}; X.people.push(P); s.add(g); g.traverse(m => { if (m.isMesh){ m.castShadow = true; } });
     const mat = P.parts.body.material; P.hurt = k => mat.color.setRGB(1, 1-.62*k, 1-.62*k);
     P.at = (x, y, z, yaw) => { g.position.set(x, y, z); if (yaw !== undefined) g.rotation.y = yaw; };
-    P.walk = (t, k=1) => { g.userData.walk(t, true); for (const n of ['right_leg','left_leg','right_arm','left_arm']) P.parts[n].rotation.x *= k; };
+    P.walk = (t, k=1) => { g.userData.walk(t, true); for (const n of ['right_leg','left_leg','right_arm','left_arm']) P.parts[n].rotation.x *= k; const b = .05 + Math.cos(t*1.8)*.05; P.parts.right_arm.rotation.z = b; P.parts.left_arm.rotation.z = -b; };
     P.path = (keys, t) => { const p = kf(keys, t), q = kf(keys, t+.12), b = kf(keys, t-.12), d = q.clone().sub(b); d.y = 0; g.position.copy(p); const sp = d.length()/.24; if (sp > .15) g.rotation.y = Math.atan2(d.x, d.z); P.walk(t, cl(sp/3)); return p; };
     P.look = (p, k=1) => { const d = p.clone().sub(g.position), y = Math.atan2(d.x, d.z) - g.rotation.y; const h = P.parts.head, a = cl(Math.atan2(Math.sin(y), Math.cos(y)), -1.1, 1.1)*k, e = cl(-Math.atan2(d.y - 1.6, Math.hypot(d.x, d.z)), -1, 1)*k; h.rotation.set(e, a, 0, 'YXZ'); if (P.parts.hat) P.parts.hat.rotation.set(e, a, 0, 'YXZ'); };
     P.face = p => { g.rotation.y = Math.atan2(p.x - g.position.x, p.z - g.position.z); };
@@ -104,10 +201,11 @@ function stage(id, o){
     const p = V3(FO.x + d*c*Math.sin(az), FO.y + d*Math.sin(el), FO.z + d*c*Math.cos(az)), w = d*.004 + shk*.12;
     p.x += n(1)*w; p.y += n(1.31)*w; if (shk > .01){ p.x += (Math.random()-.5)*shk*.3; p.y += (Math.random()-.5)*shk*.3; }
     if (o.cave !== true){ const fy = X.floor(p.x, p.z); if (p.y > fy - 6 && p.y < fy + .35) p.y = fy + .35; } // never under the ground
+    const back = Math.atan2(p.x - FO.x, p.z - FO.z) + 2.25; X.rim.position.set(Math.sin(back)*10, 1.6, Math.cos(back)*10);
     return {p, t:FO.clone(), fov:lerp(q.fov || 40, q.fov2 || q.fov || 40, u), roll:rad(q.roll || 0)};
   };
   const caps = o.caps || [], cues = o.cues || [];
-  const S = {scene:s, labels:[], cam:{fov:40}, title:o.title, bloom:o.bloom ?? 1, sounds:[...new Set(cues.flatMap(c => [...String(c[1]).matchAll(/snd\('([^']+)'/g)].map(m => m[1])))], X,
+  const S = {scene:s, labels:[], cam:{fov:40}, title:o.title, bloom:o.bloom ?? 1, grade:o.grade ?? 1, sounds:[...new Set(cues.flatMap(c => [...String(c[1]).matchAll(/snd\('([^']+)'/g)].map(m => m[1])))], X,
     ft:RM ? (o.still || 4) : 0, playing:!RM,
     dark:t => Math.max(1 - t/.6, (t - o.dur + .5)/.5, 0) * (RM ? 0 : 1),
     film:{dur:o.dur, steps:[[0,'']].concat(caps), cam},
@@ -117,7 +215,7 @@ function stage(id, o){
       let t = this.ft; if (t > o.dur){ t = this.ft = 0; }
       const back = t < X.t, step = back ? 0 : Math.min(.1, t - X.t);
       if (back){ POOL.forEach(p => { p.on = false; p.m.visible = false; }); chips.splice(0).forEach(c => { c.m.visible = false; free[c.b].push(c.m); }); }
-      const t0 = back ? -1 : X.t; X.t = t; X.dt = step; o.upd(t, X, step);
+      const t0 = back ? -1 : X.t; X.t = t; X.dt = step; X.wind.value = t; o.upd(t, X, step); X.mobs.forEach((A, i) => alive(A, X, i, step));
       (X.crystals || []).forEach(c => c.tick(t)); for (const [a, f] of cues) if (a > t0 && a <= t) f(X);
       for (const p of POOL){ if (!p.on) continue; p.a += step; if (p.a >= p.life){ p.on = false; p.m.visible = false; continue; }
         const u = p.a/p.life, mt = p.m.material, k = btex(p.k[Math.min(p.k.length-1, u*p.k.length|0)]); if (mt.map !== k) mt.map = k;

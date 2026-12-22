@@ -1,7 +1,7 @@
 // Trailers for the End's dragons and Wyrms.
 {
 const {trailer, SET, TH, V3, ss, seg, cl, lerp, kf, line, yaw, arc, hn, rng} = window.TR;
-const AIR = {haze:'#2f7480', top:'#0a2a30', fog:[34,150], moteN:120, motes:30, amb:.44, ambCol:'#cfe2ff', key:.36, keyCol:'#eafcff', rim:.4, rimCol:'#7fd8ff', shadow:30, far:110, keyAt:[18,42,20]};
+const AIR = {haze:'#2f7480', top:'#0a2a30', fog:[34,150], moteN:120, motes:30, amb:.44, ambCol:'#e2dcff', key:.4, keyCol:'#fff0e4', rim:.4, rimCol:'#7fd8ff', shadow:30, far:110, keyAt:[18,42,20]};
 const jaw = D => D.ready ? D.wpos('jaw') : D.g.position.clone();
 const fwd = D => V3(0,0,1).applyQuaternion(D.g.quaternion);
 const RUBBLE = (x, z) => Math.hypot(x, z) < 5;
@@ -184,7 +184,7 @@ trailer('elder-wyrm', {...AIR, title:'Elder Wyrm', dur:26, biome:'wyrm_cradle', 
   cues:[[.9,X => X.snd('elder_wyrm/ambient')],[6.9,X => X.snd('elder_wyrm/eat')],[8.1,X => { X.snd('elder_wyrm/tame'); X.emit('heart', X.hd.clone().add(V3(0,.5,0)), {n:8, r:.7, v:[0,.8,0], sp:.4, life:1.1, size:.28, add:false}); }],[10,X => { X.snd('elder_wyrm/boost'); X.emit('poof', V3(.4,.2,0), {n:22, flat:true, v:[0,.4,0], sp:4, r:1, size:.7, life:.8, col:'#d8f0e8', add:false, op:.5}); }],[17,X => X.snd('elder_wyrm/ambient',.7)],[23.2,X => X.emit('poof', V3(.4,.2,1), {n:14, flat:true, v:[0,.3,0], sp:2.6, r:1, size:.5, life:.7, col:'#d8f0e8', add:false, op:.5})]]});
 
 // ---------- Wyrm Shadow: circles in the dark, stoops, bites; a cat sees it off ----------
-trailer('wyrm-shadow', {...GROVE, title:'Wyrm Shadow', dur:20, still:8.3, amb:.42, key:.4, rim:.9, haze:'#3b7a86', top:'#123c44',
+trailer('wyrm-shadow', {...GROVE, title:'Wyrm Shadow', dur:20, still:8.3, amb:.4, key:.32, rim:.6, haze:'#3b7a86', top:'#123c44',
   set(X){ grove(X, 14); X.S = [0,1,2].map(i => X.mob('wyrm-shadow', {s:1+i*.05})); X.P = X.player('#4a8f4a'); X.cat = X.mob('cat', {s:.8}); X.lan = X.lamp(V3(1.6,1.2,1.4), '#8fd8ff', .3, 9); X.put(1, 1, 1, 'soul_lantern'); },
   upd(t, X){
     const P = X.P, ring = (a, r, y) => [Math.cos(a)*r, y, Math.sin(a)*r];
