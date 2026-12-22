@@ -51,6 +51,10 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     private static final EntityDataAccessor<Boolean> PERCHED = SynchedEntityData.defineId(YoungDragon.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Float> SCALE = SynchedEntityData.defineId(YoungDragon.class, EntityDataSerializers.FLOAT);
 
+    /** The id of what it looks at (dragon/Gaze). */
+    private static final EntityDataAccessor<Integer> WATCHING = SynchedEntityData.defineId(YoungDragon.class, EntityDataSerializers.INT);
+    private final io.github.rowena151.endoverhaul.dragon.Gaze gaze = new io.github.rowena151.endoverhaul.dragon.Gaze();
+
     /** What it is doing (server). */
     public static final int GLIDE_MODE = 0, LAND_MODE = 1, PERCH_MODE = 2, FLEE_MODE = 3, LEAVE_MODE = 4;
 
@@ -95,6 +99,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(PERCHED, false);
+        b.define(WATCHING, io.github.rowena151.endoverhaul.dragon.Gaze.NOTHING);
         b.define(SCALE, (float) YoungDragonConfig.renderScale());
     }
 
@@ -207,6 +212,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         if (tickCount % 40 == 0 && mode != LEAVE_MODE && !YoungDragons.belongs(server, this)) leave(YoungDragons.slainParent(server, this));
         modeTicks++;
         if (mode == LEAVE_MODE) {
+            entityData.set(WATCHING, io.github.rowena151.endoverhaul.dragon.Gaze.NOTHING);
             if (mournLeft > 0 && mourned != null) {
                 mourn();
                 return;
@@ -216,6 +222,11 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
             return;
         }
         if (tickCount % 5 == 0) lookForPlayers();
+        if (tickCount % 10 == 0) {
+            // curious about everything; fleeing it looks where it goes
+            net.minecraft.world.entity.Entity at = mode == FLEE_MODE ? gaze.fix(null) : gaze.glance(this, YoungDragonConfig.watchDistance(), 10);
+            entityData.set(WATCHING, at == null ? io.github.rowena151.endoverhaul.dragon.Gaze.NOTHING : at.getId());
+        }
         switch (mode) {
             case FLEE_MODE -> flee();
             case LAND_MODE -> land();
@@ -256,6 +267,17 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     /** A player crouching with its food in either hand: it lets them come. */
     public static boolean offering(Player p) {
         return p.isShiftKeyDown() && (p.getMainHandItem().is(FOOD) || p.getOffhandItem().is(FOOD));
+    }
+
+    @Override
+    protected net.minecraft.world.entity.ai.control.BodyRotationControl createBodyControl() {
+        return io.github.rowena151.endoverhaul.dragon.Gaze.body(this);
+    }
+
+    /** What it looks at, or null (both sides). */
+    @Nullable
+    public net.minecraft.world.entity.Entity watching() {
+        return level().getEntity(entityData.get(WATCHING));
     }
 
     /** Whether it was fed lately and flees no one. */
@@ -513,6 +535,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     public void tick() {
         super.tick();
         if (level().isClientSide) {
+            if (!isDeadOrDying()) io.github.rowena151.endoverhaul.dragon.Gaze.turn(this, entityData.get(WATCHING), yBodyRot, isPerched() ? position().add(0, io.github.rowena151.endoverhaul.dragon.Gaze.STANDING * renderScale(), 0) : getEyePosition());
             dropO = drop;
             String pose = Anims.tourPose(this);
             boolean standing = isPerched() || isDeadOrDying() || pose != null && (pose.startsWith("perch") || pose.equals("land"));

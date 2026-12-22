@@ -12,7 +12,7 @@ public final class YoungDragonConfig {
 
     private static ModConfigSpec.BooleanValue ON;
     private static ModConfigSpec.IntValue MIN_STEP, MAX, TRIES, SAMPLES, CHECK, APPEAR, CIRCLE, ROAM, HEIGHT_MIN, HEIGHT_MAX, GLIDE_MIN, GLIDE_MAX, PERCH_MIN,
-            PERCH_MAX, FLEE_DISTANCE, ANGER, CALL, LEAVE, MOURN, POSTS, STEPS, AGE_CHECK, FED_CALM, FED_SHED, XP;
+            PERCH_MAX, FLEE_DISTANCE, WATCH_DISTANCE, ANGER, CALL, LEAVE, MOURN, POSTS, STEPS, AGE_CHECK, FED_CALM, FED_SHED, XP;
     private static ModConfigSpec.DoubleValue RADIUS, RIM_MIN, RIM_MAX, CLEARANCE, REACH, SCALE, HEALTH, SPEED, FLEE_SPEED, STEP_DAYS, Y_SCALE, O_SCALE,
             Y_SPEED, O_SPEED, Y_BREATH, O_BREATH, Y_SIZE, O_SIZE;
 
@@ -44,6 +44,7 @@ public final class YoungDragonConfig {
         SPEED = b.comment("A young dragon's gliding speed, blocks a tick.").defineInRange("speed", 0.35, 0.01, 2.0);
         FLEE_SPEED = b.comment("A young dragon's speed fleeing a player, blocks a tick.").defineInRange("fleeSpeed", 0.75, 0.01, 3.0);
         FLEE_DISTANCE = b.comment("A young dragon flees a player who comes within this many blocks.").defineInRange("fleeDistance", 20, 0, 128);
+        WATCH_DISTANCE = b.comment("Blocks within which players and other creatures catch a young dragon's eye: its head follows them (0: nothing does).").defineInRange("watchDistance", 40, 0, 128);
         CIRCLE = b.comment("Radius of the circles a young dragon glides round its island.").defineInRange("circleRadius", 22, 4, 128);
         ROAM = b.comment("Farthest a young dragon strays from its island (fleeing included).").defineInRange("roamRadius", 56, 8, 256);
         HEIGHT_MIN = b.comment("Lowest a gliding young dragon flies over its island's ground.").defineInRange("glideHeightMin", 12, 2, 128);
@@ -124,6 +125,7 @@ public final class YoungDragonConfig {
     public static double health() { return safeD(HEALTH, 24.0); }
     public static double speed() { return safeD(SPEED, 0.35); }
     public static double fleeSpeed() { return safeD(FLEE_SPEED, 0.75); }
+    public static int watchDistance() { return safe(WATCH_DISTANCE, 40); }
     public static int fleeDistance() { return safe(FLEE_DISTANCE, 20); }
     public static int circleRadius() { return safe(CIRCLE, 22); }
     public static int roamRadius() { return safe(ROAM, 56); }

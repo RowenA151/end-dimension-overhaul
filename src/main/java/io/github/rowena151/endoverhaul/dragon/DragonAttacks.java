@@ -138,6 +138,12 @@ public final class DragonAttacks {
         return current != null ? current : vanilla;
     }
 
+    /** Whom the attack under way is for, or null. */
+    @Nullable
+    ServerPlayer victim() {
+        return busy() ? victim : null;
+    }
+
     /** Whether it is diving (a Starfall Dive): it rams, so a tower in the way staggers it. */
     public boolean diving() {
         return diving;

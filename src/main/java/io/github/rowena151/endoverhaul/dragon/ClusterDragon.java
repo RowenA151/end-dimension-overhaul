@@ -140,6 +140,95 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (entityData.get(GATHERED) != step) entityData.set(GATHERED, step);
     }
 
+    // ---- its temper and its eyes (docs/05, "Its temper") ----
+
+    /** Its {@link DragonMood}, the attack under way (its ordinal, -1 none) and the id of what it looks at ({@link Gaze}); all synced. */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Byte> MOOD =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BYTE),
+            PLAYING = net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BYTE);
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> WATCHING =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    /** Ticks between two looks around. */
+    private static final int LOOK_EVERY = 10;
+    private final Gaze gaze = new Gaze();
+    /** Server: game time someone was last near its perch, and of its last warning growl. */
+    private long companyAt = Long.MIN_VALUE / 2, warnedAt = Long.MIN_VALUE / 2;
+
+    @Override
+    protected net.minecraft.world.entity.ai.control.BodyRotationControl createBodyControl() {
+        return io.github.rowena151.endoverhaul.dragon.Gaze.body(this);
+    }
+
+    /** How it takes whoever is near (both sides). */
+    public DragonMood mood() {
+        return DragonMood.values()[entityData.get(MOOD)];
+    }
+
+    /** The attack under way, vanilla's strafe and charge too, or null (both sides). */
+    @org.jetbrains.annotations.Nullable
+    public DragonFightPlan.Attack attackPlaying() {
+        int i = entityData.get(PLAYING);
+        return i < 0 ? null : DragonFightPlan.Attack.values()[i];
+    }
+
+    /** What it looks at, or null (both sides). */
+    @org.jetbrains.annotations.Nullable
+    public net.minecraft.world.entity.Entity watching() {
+        int id = entityData.get(WATCHING);
+        return id == Gaze.NOTHING ? null : level().getEntity(id);
+    }
+
+    /** Server, each tick: what it is about, for the clients to show. */
+    private void moodTick(ServerLevel server) {
+        var now = windupLeft > 0 ? DragonFightPlan.Attack.LANE_CHARGE : attacks.playing();
+        byte playing = (byte) (now == null ? -1 : now.ordinal());
+        if (entityData.get(PLAYING) != playing) entityData.set(PLAYING, playing);
+        if (tickCount % LOOK_EVERY == 0) lookAround(server);
+    }
+
+    /** Server: takes in who is near. Public for tests, which hold its other ticks. */
+    public void lookAround(ServerLevel server) {
+        long time = server.getGameTime();
+        double watch = io.github.rowena151.endoverhaul.config.DragonMoodConfig.WATCH.get(), sneak = io.github.rowena151.endoverhaul.config.DragonMoodConfig.SNEAK.get();
+        var near = watch <= 0 ? null : server.getNearestPlayer(getX(), getY(), getZ(), watch, e -> e.isAlive() && !e.isSpectator());
+        boolean calm = calm(), curled = entityData.get(RESTING);
+        boolean perched = getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING;
+        DragonMood mood = DragonMood.of(calm, perched, curled, weather == io.github.rowena151.endoverhaul.weather.WeatherKind.HUSH,
+                near == null ? -1 : near.distanceTo(this), near != null && near.isShiftKeyDown(), watch, sneak, io.github.rowena151.endoverhaul.config.DragonMoodConfig.WARN.get());
+        if (mood == DragonMood.WARN || mood == DragonMood.REST_WATCH) {
+            // someone new: it gets up for a look at them; whoever comes close it stands over for as long as they stay
+            boolean fresh = time - companyAt > io.github.rowena151.endoverhaul.config.DragonMoodConfig.FORGET.i();
+            companyAt = time;
+            int up = mood == DragonMood.WARN ? 60 : fresh ? io.github.rowena151.endoverhaul.config.DragonMoodConfig.NOTICE.i() : 0;
+            if (up > 0 && !neverStirs) {
+                if (curled) stirNow(up);
+                else stirUntil = Math.max(stirUntil, time + up);
+            }
+            if (mood == DragonMood.WARN && time - warnedAt >= io.github.rowena151.endoverhaul.config.DragonMoodConfig.WARN_EVERY.i()) {
+                warnedAt = time;
+                if (!curled) playAction("perch_roar");
+                if (!isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 4.0F, 0.75F);
+            }
+        } else if (near != null && mood == DragonMood.ALERT && perched) companyAt = time;
+        if (entityData.get(MOOD) != (byte) mood.ordinal()) entityData.set(MOOD, (byte) mood.ordinal());
+        var at = eyesOn(server, mood, near);
+        int id = at == null ? Gaze.NOTHING : at.getId();
+        if (entityData.get(WATCHING) != id) entityData.set(WATCHING, id);
+    }
+
+    /** What it has its eyes on: whom it fights or warns, else now one thing and now another. */
+    @org.jetbrains.annotations.Nullable
+    private net.minecraft.world.entity.Entity eyesOn(ServerLevel server, DragonMood mood, @org.jetbrains.annotations.Nullable net.minecraft.world.entity.player.Player near) {
+        if (isDeadOrDying() || isStaggered() || mood == DragonMood.ASLEEP || attacks.diving()) return gaze.fix(null);
+        if (mood == DragonMood.WARN || mood == DragonMood.REST_WATCH) return gaze.fix(near);
+        if (mood != DragonMood.FIGHTING) return gaze.glance(this, io.github.rowena151.endoverhaul.config.DragonMoodConfig.WATCH.get(), LOOK_EVERY);
+        var victim = attacks.victim();
+        if (victim != null && victim.isAlive() && victim.level() == server) return gaze.fix(victim);
+        net.minecraft.world.entity.player.Player best = null;
+        for (var p : server.players()) if (fighters.has(p.getUUID()) && p.isAlive() && (best == null || p.distanceToSqr(this) < best.distanceToSqr(this))) best = p;
+        return gaze.fix(best != null ? best : near);
+    }
+
     void setAttackPose(int pose) {
         if (entityData.get(ATTACK_POSE) != pose) entityData.set(ATTACK_POSE, pose);
     }
@@ -263,6 +352,9 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         builder.define(BOUND, false);
         builder.define(ATTACK_POSE, 0);
         builder.define(GATHERED, (byte) 0);
+        builder.define(MOOD, (byte) DragonMood.ALERT.ordinal());
+        builder.define(PLAYING, (byte) -1);
+        builder.define(WATCHING, Gaze.NOTHING);
     }
 
     @Override
@@ -734,7 +826,11 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             }
             if (tickCount % 20 == 0) restCycle();
             if (!isNoAi()) flightTick();
+            if (!isNoAi() && level() instanceof ServerLevel server) moodTick(server);
         }
+        // its body is drawn at the heading it had a moment ago, and a dragon's heading points out behind it
+        if (level().isClientSide && !isDeadOrDying()) Gaze.turn(this, mood() == DragonMood.REST_WATCH ? Gaze.NOTHING : entityData.get(WATCHING), // curled up it has no clip yet with its head up
+                     (float) getLatencyPos(7, 1.0F)[0] + 180.0F, head.position().with(net.minecraft.core.Direction.Axis.Y, flyingPose() ? head.getY(0.5) : getY() + Gaze.STANDING * renderScale()));
     }
 
     /** Client: the bank pose playing now (-1 left, 0 none, 1 right): only soaring or strafing bank. */

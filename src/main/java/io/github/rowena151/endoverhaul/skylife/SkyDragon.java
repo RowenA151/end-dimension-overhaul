@@ -77,6 +77,9 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
 
     /** What it gathers itself for (telegraph/Gathering): its glow flares with it, and air streams into its jaws. */
     private static final EntityDataAccessor<Integer> GATHERING = SynchedEntityData.defineId(SkyDragon.class, EntityDataSerializers.INT);
+    /** The id of what it looks at (dragon/Gaze). */
+    private static final EntityDataAccessor<Integer> WATCHING = SynchedEntityData.defineId(SkyDragon.class, EntityDataSerializers.INT);
+    private final io.github.rowena151.endoverhaul.dragon.Gaze gaze = new io.github.rowena151.endoverhaul.dragon.Gaze();
     private static final int BREATHES = 1, STOOPS = 2;
     /** Client: the tick it began to gather. */
     private int gatherSince;
@@ -130,6 +133,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         b.define(MODE, SOARING);
         b.define(SCALE, (float) SkyLifeConfig.scale());
         b.define(GATHERING, Gathering.NONE);
+        b.define(WATCHING, io.github.rowena151.endoverhaul.dragon.Gaze.NOTHING);
     }
 
     @Override
@@ -305,6 +309,34 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
             default -> glide(server);
         }
         if (!isPerched()) unstick();
+        if (tickCount % 10 == 0) {
+            Entity at = eyesOn();
+            entityData.set(WATCHING, at == null ? io.github.rowena151.endoverhaul.dragon.Gaze.NOTHING : at.getId());
+        }
+    }
+
+    @Override
+    protected net.minecraft.world.entity.ai.control.BodyRotationControl createBodyControl() {
+        return io.github.rowena151.endoverhaul.dragon.Gaze.body(this);
+    }
+
+    /** What it looks at, or null (both sides). */
+    @Nullable
+    public Entity watching() {
+        return level().getEntity(entityData.get(WATCHING));
+    }
+
+    /** Whom it hunts, visits, looks over or flies beside; at peace now one thing and now another. */
+    @Nullable
+    private Entity eyesOn() {
+        return switch (mode()) {
+            case ASLEEP, STOOPING -> gaze.fix(null);
+            case HUNTING, REARING, LABOURING -> gaze.fix(quarry);
+            case ESCORTING -> gaze.fix(watched);
+            case FEEDING -> gaze.fix(isVehicle() ? null : prey);
+            case PERCHED -> visiting != null ? gaze.fix(visiting) : gaze.glance(this, io.github.rowena151.endoverhaul.config.DragonMoodConfig.WATCH.get(), 10);
+            default -> gaze.glance(this, io.github.rowena151.endoverhaul.config.DragonMoodConfig.WATCH.get(), 10);
+        };
     }
 
     private void glide(ServerLevel server) {
@@ -1107,6 +1139,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     public void tick() {
         super.tick();
         if (!level().isClientSide) return;
+        if (!isDeadOrDying()) io.github.rowena151.endoverhaul.dragon.Gaze.turn(this, entityData.get(WATCHING), yBodyRot, isPerched() ? position().add(0, io.github.rowena151.endoverhaul.dragon.Gaze.STANDING * renderScale(), 0) : mouth());
         if (Gathering.kind(entityData.get(GATHERING)) == BREATHES)
             Stirred.air(level(), throat(), heading(), 5.0, 1.1, position().subtract(xo, yo, zo), 3 + (int) (7 * gathered(0)));
         dropO = drop;

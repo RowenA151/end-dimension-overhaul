@@ -121,6 +121,7 @@ final class FilmTour {
         if (onlys.stream().anyMatch(o -> "film-keeperfar-".startsWith(o))) far(end, sink);
         if (onlys.stream().anyMatch(o -> "film-skyvisit-".startsWith(o))) visit(end, sink);
         if (onlys.stream().anyMatch(o -> "film-eyasmourns-".startsWith(o))) mourn(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-dragonvisit-".startsWith(o))) company(end, sink);
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-fight-" + f.mob() + "-").startsWith(o))) fight(end, f, sink);
         sink.add("film-done", List.of("tick rate 20"), 20, FilmTour::cut);
@@ -361,6 +362,31 @@ final class FilmTour {
         });
         sink.add("film-skyvisit-play", List.of(), 540, () -> roll("skyvisit"));
         sink.add("film-skyvisit-cut", List.of("tick rate 20", "gamemode spectator @s"), 5, () -> cut());
+    }
+
+    /** A visitor walks round a sleeping Eyrie dragon, comes close and backs off (scripts/film.sh dragonvisit): it gets up, follows them with its head, warns them. */
+    private static void company(ServerLevel end, VisualPassTour.Sink sink) {
+        sink.add("film-dragonvisit-set", List.of("tick rate 20", "gamemode creative @s", END + "tp @s " + (X + 0.5) + " " + Y + " " + (Z - 27.5) + " 0 0"), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+        });
+        sink.add("film-dragonvisit-roll", List.of("tick rate 10"), 10, () -> {
+            var d = (io.github.rowena151.endoverhaul.dragon.ClusterDragon) BuiltInRegistries.ENTITY_TYPE.get(EndOverhaul.id("cluster_dragon")).create(end);
+            d.setCell(new io.github.rowena151.endoverhaul.lattice.CellPos(9999, 9999)); // a domain of its own
+            d.setFightOrigin(new BlockPos(X, Y, Z));
+            d.moveTo(X + 0.5, Y, Z + 0.5, 0, 0); // a dragon's heading points out behind it: it faces the camera
+            d.restNow();
+            end.addFreshEntity(d);
+            fixed = null;
+            star = d.getId();
+        });
+        for (int i = 0; i <= 44; i++) {
+            double r = i < 30 ? 28 : i < 38 ? 28 - (i - 29) * 1.9 : 13, a = Math.PI / 2 * Math.sin(i * Math.PI / 15);
+            String tp = END + "tp @s " + (X + 0.5 + Math.sin(a) * r) + " " + Y + " " + (Z + 0.5 - Math.cos(a) * r);
+            sink.add("film-dragonvisit-play", List.of(tp), 10, i == 0 ? () -> roll("dragonvisit") : () -> {});
+        }
+        sink.add("film-dragonvisit-cut", List.of("tick rate 20", "gamemode spectator @s", "kill @e[type=endoverhaul:cluster_dragon,distance=..64]"), 5, () -> cut());
     }
 
     /** A young dragon whose parent has just fallen: it calls to it, then flies off (scripts/film.sh eyasmourns). */

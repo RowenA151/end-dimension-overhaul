@@ -175,4 +175,34 @@ public final class EyrieGameTests {
             });
         });
     }
+
+    /**
+     * Its temper (docs/05): it sleeps while no one is near, gets up to look at a visitor, stands over one who comes close
+     * and growls, all without a fight; whoever sneaks is noticed later, and its eyes follow them.
+     */
+    @GameTest(template = "empty5", batch = "dragon_temper", timeoutTicks = 100)
+    public static void aCalmDragonNoticesAVisitorAndWarnsThemOff(GameTestHelper h) {
+        ClusterDragon d = h.spawn(ModDragon.CLUSTER_DRAGON.get(), new BlockPos(2, 2, 2));
+        d.setNoAi(true);
+        d.setPersistenceRequired();
+        d.setFightOrigin(h.absolutePos(new BlockPos(2, 1, 2)).offset(0, 200, 0)); // no one is on its perch
+        var p = h.makeMockServerPlayerInLevel();
+        p.setShiftKeyDown(true);
+        p.moveTo(d.getX() + 40, d.getY(), d.getZ());
+        d.restNow();
+        d.lookAround(h.getLevel());
+        h.assertTrue(d.mood() == io.github.rowena151.endoverhaul.dragon.DragonMood.ASLEEP && d.watching() == null, "sneaking 40 blocks off, it took them as " + d.mood());
+        p.setShiftKeyDown(false);
+        d.lookAround(h.getLevel());
+        h.assertTrue(d.isStirring() && d.watching() == p, "it did not get up for a visitor, or looks at " + d.watching());
+        p.moveTo(d.getX() + 10, d.getY(), d.getZ());
+        d.lookAround(h.getLevel());
+        h.assertTrue(d.mood() == io.github.rowena151.endoverhaul.dragon.DragonMood.WARN && d.watching() == p && d.calm(), "10 blocks off it took them as " + d.mood());
+        d.provoke();
+        d.lookAround(h.getLevel());
+        h.assertTrue(d.mood() == io.github.rowena151.endoverhaul.dragon.DragonMood.FIGHTING, "provoked, it is " + d.mood());
+        p.discard();
+        d.discard();
+        h.succeed();
+    }
 }

@@ -1,0 +1,97 @@
+package io.github.rowena151.endoverhaul.dragon;
+
+import io.github.rowena151.endoverhaul.config.DragonMoodConfig;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * What a dragon looks at. The server picks it (one per dragon: {@link #glance}) and the dragon syncs its id; each client
+ * turns the dragon's head to it ({@link #turn}), which the life layer spreads down the neck.
+ */
+public final class Gaze {
+    /** The synced id for looking at nothing. */
+    public static final int NOTHING = -1;
+    /** Degrees off its nose at which it loses sight of something behind it, and (nearer its nose) sees it again. */
+    static final float LOSES = 150, FINDS = 125;
+
+    /** Blocks up to a full-sized dragon's head as it stands (its hit boxes lie much lower there). */
+    public static final double STANDING = 8.5;
+
+    @Nullable private Entity at;
+    private int left;
+
+    /**
+     * The next thing to look at, {@code every} ticks after the last call: a while at one thing, then at another. Mostly
+     * the nearest player within {@code range}, else some creature near, or nothing.
+     */
+    @Nullable
+    public Entity glance(LivingEntity self, double range, int every) {
+        if (at != null && (!at.isAlive() || at.isSpectator() || at.level() != self.level() || at.distanceTo(self) > range * 1.5 + self.getBbWidth())) left = 0;
+        if ((left -= every) > 0) return at;
+        var random = self.getRandom();
+        int lo = DragonMoodConfig.GLANCE_MIN.i(), hi = Math.max(lo, DragonMoodConfig.GLANCE_MAX.i());
+        left = lo + random.nextInt(hi - lo + 1);
+        Player p = range <= 0 ? null : self.level().getNearestPlayer(self.getX(), self.getY(), self.getZ(), range, e -> e.isAlive() && !e.isSpectator());
+        if (p != null && random.nextDouble() < DragonMoodConfig.GLANCE_PLAYER.get()) return at = p;
+        double r = Math.min(range, DragonMoodConfig.GLANCE_RANGE.get());
+        List<LivingEntity> others = r <= 0 ? List.of() : self.level().getEntitiesOfClass(LivingEntity.class, self.getBoundingBox().inflate(r),
+                e -> e != self && !(e instanceof Player) && e.isAlive() && !e.isInvisible() && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand));
+        return at = others.isEmpty() || random.nextInt(3) == 0 ? null : others.get(random.nextInt(others.size()));
+    }
+
+    /** Looks at {@code e} from now on, until the next glance is due. */
+    @Nullable
+    public Entity fix(@Nullable Entity e) {
+        at = e;
+        left = 0;
+        return e;
+    }
+
+    /** Degrees its head turns from {@code facing} to look along {@code want} (both yaws); 0 for what is behind it. */
+    public static float side(float facing, float want, boolean had) {
+        float off = Mth.wrapDegrees(want - facing);
+        return Math.abs(off) > (had ? LOSES : FINDS) ? 0 : off;
+    }
+
+    /** The yaw and pitch (vanilla's) from {@code from} to {@code to}. */
+    static float yaw(Vec3 from, Vec3 to) {
+        return (float) (Mth.atan2(to.z - from.z, to.x - from.x) * Mth.RAD_TO_DEG) - 90.0F;
+    }
+
+    static float pitch(Vec3 from, Vec3 to) {
+        return (float) -(Mth.atan2(to.y - from.y, Math.hypot(to.x - from.x, to.z - from.z)) * Mth.RAD_TO_DEG);
+    }
+
+    /**
+     * Client, at the end of its tick: turns {@code self}'s head (not its body) to the entity {@code id}. {@code facing}: the
+     * yaw its body is drawn at; {@code head}: where its head is. With nothing to look at it looks straight ahead.
+     */
+    public static void turn(LivingEntity self, int id, float facing, Vec3 head) {
+        Entity e = id == NOTHING ? null : self.level().getEntity(id);
+        float off = 0, tip = 0;
+        if (e != null) {
+            Vec3 to = e.getEyePosition();
+            off = side(facing, yaw(head, to), Math.abs(Mth.wrapDegrees(self.yHeadRotO - self.yBodyRotO)) > 0.01F);
+            if (off != 0) tip = pitch(head, to);
+        }
+        self.yHeadRot = self.yBodyRot + off;
+        self.setXRot(tip);
+    }
+
+    /** A dragon's body keeps to its own heading: a mob's usual control would swing it round after its head. */
+    public static BodyRotationControl body(Mob self) {
+        return new BodyRotationControl(self) {
+            @Override
+            public void clientTick() {
+                self.yBodyRot = self.getYRot();
+            }
+        };
+    }
+}
