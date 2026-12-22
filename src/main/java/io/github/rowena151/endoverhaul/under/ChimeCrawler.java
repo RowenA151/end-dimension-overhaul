@@ -102,6 +102,8 @@ public class ChimeCrawler extends SeamCrawler {
             net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, io.github.rowena151.endoverhaul.EndOverhaul.id("chime_crawler_lets_pass"));
     /** Ticks before it may ring at a monster again. */
     private int watchRest;
+    /** Its place was in another dimension: it settles where it finds itself. */
+    private boolean astray;
 
     @Override
     protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder b) {
@@ -159,7 +161,7 @@ public class ChimeCrawler extends SeamCrawler {
         int r = MobUsesConfig.tunedWatch();
         if (r <= 0) return 0;
         var seen = level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, getBoundingBox().inflate(r), m -> m instanceof net.minecraft.world.entity.monster.Enemy && m != this
-                && m.isAlive() && !m.isPersistenceRequired() && !m.hasCustomName() && (m.getTarget() != null || !m.getType().is(LETS_PASS))
+                && m.isAlive() && !m.hasCustomName() && (m.getTarget() != null || !m.isPersistenceRequired() && !m.getType().is(LETS_PASS))
                 && !(m instanceof io.github.rowena151.endoverhaul.entity.WyrmShadow s && s.isGuard()) && m.distanceToSqr(this) <= r * r && hasLineOfSight(m));
         if (seen.isEmpty()) return 0;
         watchRest = MobUsesConfig.tunedRest();
@@ -462,7 +464,10 @@ public class ChimeCrawler extends SeamCrawler {
         if (burstCooldown > 0) burstCooldown--;
         if (watchRest > 0) watchRest--;
         else if (isTuned() && hushed <= 0 && (tickCount + getId()) % 10 == 0 && level() instanceof ServerLevel sl) watch(sl);
-        if (isTuned() && isLeashed()) settle(blockPosition());
+        if (isTuned() && (astray || isLeashed() || isPassenger())) {
+            astray = false;
+            settle(blockPosition());
+        }
         if ((tickCount + getId()) % 20 == 0 && level() instanceof ServerLevel sl) tend(sl);
     }
 
@@ -556,6 +561,7 @@ public class ChimeCrawler extends SeamCrawler {
         if (isTuned()) {
             tag.putBoolean("Tuned", true);
             tag.putLong("Place", getRestrictCenter().asLong());
+            tag.putString("PlaceIn", level().dimension().location().toString());
         }
     }
 
@@ -567,6 +573,7 @@ public class ChimeCrawler extends SeamCrawler {
         if (tag.getBoolean("Tuned")) {
             entityData.set(TUNED, true);
             settle(BlockPos.of(tag.getLong("Place")));
+            astray = !level().dimension().location().toString().equals(tag.getString("PlaceIn"));
         }
     }
 }

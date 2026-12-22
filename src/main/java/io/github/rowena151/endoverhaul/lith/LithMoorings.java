@@ -13,12 +13,14 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BellBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -179,7 +181,14 @@ public final class LithMoorings {
             int x = Mth.floor(m.getX() + 0.5 + dx * i), z = Mth.floor(m.getZ() + 0.5 + dz * i);
             end.getChunk(x >> 4, z >> 4, ChunkStatus.FULL, true);
             if (!void_) {
-                int g = ground(end, x, z, top + 2, top - Mth.ceil(height) - 1);
+                int g = ground(end, x, z, top - 1, top - Mth.ceil(height) - 1);
+                boolean step = solid(end, x, top, z), over = solid(end, x, top + 1, z) || solid(end, x, top + 2, z);
+                if (step) { // a step up is still the shore; a wall, a tree or a hedge just stands on it
+                    BlockState s = end.getBlockState(new BlockPos(x, top, z));
+                    if (!over && !s.is(BlockTags.LEAVES) && !s.is(BlockTags.LOGS)) top++;
+                    continue;
+                }
+                if (g == OPEN && over) continue;
                 if (g == OPEN) return new Vec3(m.getX() + 0.5 + dx * (i + 2.5), top - height, m.getZ() + 0.5 + dz * (i + 2.5));
                 // Down a slope with it, but not under the water: it keeps to the height of the shore.
                 if (end.getFluidState(new BlockPos(x, g, z)).isEmpty()) top = g;
@@ -202,11 +211,16 @@ public final class LithMoorings {
         return OPEN;
     }
 
+    private static boolean solid(ServerLevel level, int x, int y, int z) {
+        return ground(level, x, z, y, y) != OPEN;
+    }
+
     /** Whether nothing solid stands in the way of a Lith (and of who sits on it) from dock to dock, away from the shores. */
     private static boolean clearAnywhere(ServerLevel level, Vec3 a, Vec3 b, double height) {
         double len = a.distanceTo(b);
         Vec3 dir = b.subtract(a).normalize(), side = new Vec3(-dir.z, 0, dir.x).normalize();
-        for (double s = 4.5; s <= len - 4.5; s += 1.0) {
+        double ends = Math.min(4.5, len / 2);
+        for (double s = ends; s <= len - ends; s += 1.0) {
             Vec3 p = a.add(dir.scale(s));
             for (int k = -3; k <= 3; k++) {
                 int x = Mth.floor(p.x + side.x * k), z = Mth.floor(p.z + side.z * k);
@@ -247,9 +261,17 @@ public final class LithMoorings {
     public static String wake(ServerLevel level, BlockPos m, Player player) {
         LithLanes lanes = LithLanes.get(level);
         long now = level.getGameTime(), key = m.asLong();
-        for (LithLanes.Lane l : lanes.all()) {
+        boolean guarded = EndOverhaulConfig.serverPreset() == EndOverhaulConfig.Preset.PUBLIC;
+        UUID mine = lanes.mooringOwner(m);
+        if (guarded && mine != null && !mine.equals(player.getUUID())) return say(player, "not_yours");
+        for (LithLanes.Lane l : List.copyOf(lanes.all())) {
             if (l.mooringA != key && l.mooringB != key) continue;
             if (l.alive()) return say(player, "taken");
+            if (l.entity != null && level.getEntity(l.entity) instanceof Lith gone && !gone.isRemoved()) return say(player, "dying"); // still crumbling
+            if (l.grown && (l.mooringA == 0 || l.mooringB == 0)) { // its other Mooring is gone, and it with that
+                lanes.removeLane(l.id);
+                continue;
+            }
             l.regrowAt = 0;
             l.bornAt = now;
             l.held = now - (l.mooringA == key ? 0 : LithPath.clockFor(l.length(), EndOverhaulConfig.lithSpeed(), EndOverhaulConfig.lithPause(), 1, true));
@@ -272,7 +294,7 @@ public final class LithMoorings {
                 continue;
             }
             UUID owner = lanes.mooringOwner(o);
-            if (EndOverhaulConfig.serverPreset() == EndOverhaulConfig.Preset.PUBLIC && owner != null && !owner.equals(player.getUUID())) {
+            if (guarded && owner != null && !owner.equals(player.getUUID())) {
                 why = "not_yours";
                 continue;
             }

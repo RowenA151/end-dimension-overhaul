@@ -36,7 +36,7 @@ public final class WyrmShadows {
         if (level.getGameTime() % EndOverhaulConfig.shadowInterval() != 0 || !level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING)) return;
         for (ServerPlayer p : level.players())
             // Away from the End (Wyrms hatched by a Heart there) only by night: a phantom burns by day.
-            if (!p.isSpectator() && (level.dimension() == Level.END || !level.isDay()) && level.random.nextDouble() < EndOverhaulConfig.shadowChance()) trySpawnNear(level, p);
+            if (!p.isSpectator() && (level.dimension() == Level.END || level.isNight()) && level.random.nextDouble() < EndOverhaulConfig.shadowChance()) trySpawnNear(level, p);
     }
 
     /** Whether a tamed cat within the configured radius keeps shadows off {@code at}. */

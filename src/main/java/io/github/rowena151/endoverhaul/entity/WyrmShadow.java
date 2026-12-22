@@ -104,7 +104,7 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
     /** Swept into a Glass Bottle {@code by} holds up: what is in it then hides whoever drinks it. Returns whether it went in. */
     public boolean bottle(Player by, InteractionHand hand) {
         ItemStack held = by.getItemInHand(hand);
-        if (!held.is(Items.GLASS_BOTTLE) || !MobUsesConfig.shadowBottling() || isGuard() || !isAlive() || !(level() instanceof ServerLevel sl)) return false;
+        if (!held.is(Items.GLASS_BOTTLE) || !MobUsesConfig.shadowBottling() || isGuard() || getTags().contains(io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity.MOB_TAG) || !isAlive() || !(level() instanceof ServerLevel sl)) return false;
         by.setItemInHand(hand, ItemUtils.createFilledResult(held, by, PotionContents.createItemStack(Items.POTION, Potions.INVISIBILITY)));
         by.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(Items.GLASS_BOTTLE));
         level().playSound(null, by.blockPosition(), net.minecraft.sounds.SoundEvents.BOTTLE_FILL_DRAGONBREATH, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 0.8F);
@@ -181,7 +181,7 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
     /** Vanilla drops the target as each swoop ends, whether it bit, was struck or met a wall: its turn is over then. */
     @Override
     public void setTarget(@javax.annotation.Nullable net.minecraft.world.entity.LivingEntity target) {
-        if (isGuard() && target instanceof Player) target = null;
+        if (isGuard() && target instanceof Player) return; // vanilla offers it one every few seconds: it keeps to the monster it is after
         if (turnOn != null && target != turnOn) {
             AttackTurns.release(this, turnOn);
             turnOn = null;

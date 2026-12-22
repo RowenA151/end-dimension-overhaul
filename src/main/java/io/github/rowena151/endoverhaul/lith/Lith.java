@@ -753,6 +753,17 @@ public class Lith extends Mob implements io.github.rowena151.endoverhaul.anim.Sa
         return item;
     }
 
+    /** A small one, like any young creature, leaves nothing. */
+    @Override
+    protected boolean shouldDropLoot() {
+        return growth() >= 1.0F && super.shouldDropLoot();
+    }
+
+    @Override
+    public boolean shouldDropExperience() {
+        return growth() >= 1.0F && super.shouldDropExperience();
+    }
+
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
         super.dropCustomDeathLoot(level, source, recentlyHit);

@@ -303,6 +303,20 @@ public class LithGameTests {
             p.interactOn(lith, InteractionHand.MAIN_HAND);
             h.assertTrue(p.getVehicle() == null && p.getMainHandItem().getDamageValue() > 0 && lane.brushAt > level.getGameTime(), "the brush did nothing");
             h.assertFalse(lith.brush(level, lane), "it could be brushed twice");
+            lith.kill();
+            h.assertTrue("dying".equals(io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, m, p)), "breath was spent on a Lith still crumbling");
+            lith.discard();
+            h.assertTrue("woken".equals(io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, m, p)) && lane.alive(), "breath did not bring it back");
+            // A roof over the shore and a tree on it are not the shore.
+            lanes.removeLane(lane.id);
+            for (int i = 3; i <= 6; i++) level.setBlockAndUpdate(m.offset(i, 2, 0), net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState());
+            for (int i = 2; i <= 6; i++) level.setBlockAndUpdate(m.offset(i, 0, 0), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            ServerPlayer roofer = survivor(h);
+            said = io.github.rowena151.endoverhaul.lith.LithMoorings.wake(level, m, roofer);
+            level.getServer().getPlayerList().remove(roofer);
+            for (int i = 2; i <= 6; i++) for (int y = 0; y <= 2; y += 2) level.setBlockAndUpdate(m.offset(i, y, 0), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            lane = lanes.all().stream().filter(l -> l.mooringA == m.asLong()).findFirst().orElse(null);
+            h.assertTrue("woken".equals(said) && lane.a.y < m.getY(), "under a roof it docks at " + (lane == null ? said : lane.a));
         } finally {
             if (lith != null) lith.discard();
             if (lane != null) lanes.removeLane(lane.id);

@@ -38,7 +38,7 @@ public final class MobUsesConfig {
         KEPT_PATCH = b.comment("Radius in blocks of the patch of air a skyfish keeps to where you let it go.").defineInRange("skyfishKeptPatch", 12, 3, 64);
         TUNED_WATCH = b.comment("Blocks within which a tuned Chime Crawler (one given an Amethyst Shard while it is hushed) rings when it sees a monster (0: none can be tuned).").defineInRange("tunedChimeWatch", 16, 0, 48);
         TUNED_GLOW = b.comment("Ticks the monsters it sees glow when it rings.").defineInRange("tunedChimeGlowTicks", 80, 0, 1200);
-        TUNED_REST = b.comment("Ticks between two rings.").defineInRange("tunedChimeRest", 100, 20, 12000);
+        TUNED_REST = b.comment("Ticks between two rings.").defineInRange("tunedChimeRest", 200, 20, 12000);
         TUNED_HOME = b.comment("Blocks round the place it was tuned, let off a lead or last called to that it keeps to.").defineInRange("tunedChimeHome", 10, 2, 64);
         SHADOW_BOTTLE = b.comment("Whether a Wyrm Shadow that swoops at somebody holding a Glass Bottle goes into it, as a Potion of Invisibility.").define("shadowBottling", true);
         SHADOW_GUARD = b.comment("Blocks within which the shadow of a tended Wyrm goes for a monster that hunts a player (0: tended Wyrms' shadows are like any other).").defineInRange("tendedShadowGuard", 24, 0, 64);
@@ -75,7 +75,7 @@ public final class MobUsesConfig {
     public static int keptPatch() { return get(KEPT_PATCH, 12); }
     public static int tunedWatch() { return get(TUNED_WATCH, 16); }
     public static int tunedGlowTicks() { return get(TUNED_GLOW, 80); }
-    public static int tunedRest() { return get(TUNED_REST, 100); }
+    public static int tunedRest() { return get(TUNED_REST, 200); }
     public static int tunedHome() { return get(TUNED_HOME, 10); }
     public static boolean shadowBottling() { return get(SHADOW_BOTTLE, true); }
     public static int shadowGuard() { return get(SHADOW_GUARD, 24); }

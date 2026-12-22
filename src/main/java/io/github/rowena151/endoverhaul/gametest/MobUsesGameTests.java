@@ -429,6 +429,12 @@ public class MobUsesGameTests {
         ChimeCrawler back = ModUnder.CHIME_CRAWLER.get().create(h.getLevel());
         back.load(tag);
         h.assertTrue(back.isTuned() && back.getRestrictCenter().equals(c.getRestrictCenter()), "reloaded, it is wild again or lost its place");
+        tag.putString("PlaceIn", "minecraft:the_nether");
+        tag.putLong("Place", 0);
+        back.load(tag);
+        back.moveTo(c.position());
+        back.aiStep();
+        h.assertTrue(back.getRestrictCenter().equals(back.blockPosition()), "through a portal, it looks for its old place");
         BlockPos amethyst = new BlockPos(3, 1, 3);
         h.setBlock(amethyst, Blocks.AMETHYST_BLOCK);
         h.assertTrue(io.github.rowena151.endoverhaul.under.AmethystHush.ring(h.getLevel(), h.absolutePos(amethyst)) == 0 && !c.hushed(), "rung amethyst froze it");
@@ -442,6 +448,9 @@ public class MobUsesGameTests {
         WyrmShadow s = wild(h, ModWyrms.WYRM_SHADOW.get(), new Vec3(2.5, 2, 2.5));
         s.setNoAi(true);
         Player p = holding(h, new ItemStack(Items.GLASS_BOTTLE));
+        s.addTag(io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity.MOB_TAG);
+        h.assertFalse(s.bottle(p, InteractionHand.MAIN_HAND), "a Trial's shadow went into a bottle");
+        s.removeTag(io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity.MOB_TAG);
         h.assertFalse(s.doHurtTarget(p), "it bit through the bottle");
         var potion = p.getMainHandItem().get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
         h.assertTrue(potion != null && potion.is(net.minecraft.world.item.alchemy.Potions.INVISIBILITY) && s.isRemoved(), "the bottle holds " + p.getMainHandItem());
@@ -467,7 +476,12 @@ public class MobUsesGameTests {
         zombie.setNoAi(true);
         zombie.setTarget(p);
         boolean[] went = {false};
-        h.onEachTick(() -> went[0] |= s.getTarget() == zombie);
+        h.onEachTick(() -> {
+            if (s.getTarget() != zombie) return;
+            went[0] = true;
+            s.setTarget(p); // as vanilla's own goal does, every few seconds
+            h.assertTrue(s.getTarget() == zombie, "a player near made it drop the Zombie");
+        });
         h.succeedWhen(() -> {
             h.assertTrue(went[0], "it left the Zombie alone");
             s.discard();
