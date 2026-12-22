@@ -317,17 +317,28 @@ public final class LanternHollowGameTests {
         h.succeed();
     }
 
-    /** Hung beside a fire that already burns: the moths come out a tick later, not lost with the paper. */
+    /**
+     * Hung beside a fire that already burns: the moths come out a tick later, not lost with the paper. A player stands by:
+     * with only another test's player in the world, far off, the moths would despawn in the tick they come out.
+     */
     @GameTest(template = "empty5")
+    @SuppressWarnings("removal")
     public static void aRoostHungByAFireLetsItsMothsOut(GameTestHelper h) {
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.moveTo(h.absoluteVec(new Vec3(0.5, 1, 0.5)));
         h.setBlock(ROOST.east().below(), Blocks.NETHERRACK);
         h.setBlock(ROOST.east(), Blocks.FIRE);
+        BlockPos abs = h.absolutePos(ROOST);
         h.setBlock(ROOST, roost(2, 0));
-        h.succeedWhen(() -> {
-            var out = h.getLevel().getEntitiesOfClass(ChorusMoth.class, new AABB(h.absolutePos(ROOST)).inflate(6));
-            h.assertTrue(out.size() == 2, out.size() + " moths came out");
-            out.forEach(net.minecraft.world.entity.Entity::discard);
+        h.runAfterDelay(3, () -> {
+            var out = h.getLevel().getEntitiesOfClass(ChorusMoth.class, new AABB(abs).inflate(6), m -> abs.equals(MothFlights.home(m)));
+            int in = h.getBlockState(ROOST).getValue(MothRoostBlock.MOTHS);
             h.setBlock(ROOST.east(), Blocks.AIR);
+            out.forEach(net.minecraft.world.entity.Entity::discard);
+            h.getLevel().getServer().getPlayerList().remove(p);
+            h.assertTrue(in == 0, in + " moths stayed in");
+            h.assertTrue(out.size() == 2, out.size() + " moths came out");
+            h.succeed();
         });
     }
 
