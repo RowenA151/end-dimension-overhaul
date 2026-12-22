@@ -13,7 +13,7 @@ public final class SkyStormConfig {
 
     private static ModConfigSpec.BooleanValue ON, SEA;
     private static ModConfigSpec.IntValue CELL, WINDS, BOTTOM, TOP, CLIMB, LIFE, LOBES_MIN, LOBES_MAX, FOG, VIEW, MOST, SEA_CELL, SEA_LOW, SEA_HIGH, SEA_MOST;
-    private static ModConfigSpec.DoubleValue CHANCE, SPEED, STRENGTH, OPACITY, TOWERS, GREEN, TALL, SEA_CHANCE, SEA_STRENGTH, SEA_TALL;
+    private static ModConfigSpec.DoubleValue CHANCE, SPEED, STRENGTH, OPACITY, TOWERS, GREEN, TALL, SEA_CHANCE, SEA_STRENGTH, SEA_TALL, SEA_DETAIL;
 
     static void define(ModConfigSpec.Builder b) {
         SkyBanks.Params p = SkyBanks.Params.DEFAULT;
@@ -47,6 +47,7 @@ public final class SkyStormConfig {
         SEA_STRENGTH = b.comment("How stormy the sea is (0 thin and pale, 1 dark and towering).").defineInRange("seaStrength", s.strength(), 0.0, 1.0);
         SEA_TALL = b.comment("How many times as tall the sea stands as a domain's deck.").defineInRange("seaTallness", s.tall(), 0.25, 6.0);
         SEA_MOST = b.comment("Client: at most this many of the sea's banks are drawn, the nearest.").defineInRange("seaDrawMax", 40, 0, 256);
+        SEA_DETAIL = b.comment("Client: how far off the sea keeps its fine boxes, as a share of the drifting banks' own distance: lower draws faster.").defineInRange("seaDetail", 0.5, 0.05, 1.0);
         b.pop();
     }
 
@@ -65,6 +66,7 @@ public final class SkyStormConfig {
     public static int fogDistance() { return get(FOG, 40); }
     public static int drawDistance() { return get(VIEW, 1024); }
     public static int drawMax() { return get(MOST, 24); }
+    public static float seaDetail() { return get(SEA_DETAIL, 0.5).floatValue(); }
     public static int seaDrawMax() { return get(SEA_MOST, 40); }
     public static boolean sea() { return get(SEA, true); }
 

@@ -235,6 +235,8 @@ final class SkyLayerTour {
     private static void fly(VisualPassTour.Sink sink) {
         group(sink, "skyx-fly-rays", () -> io.github.rowena151.endoverhaul.skylife.Skyfish.place(end, io.github.rowena151.endoverhaul.registry.ModSkyfish.SKYRAY.get(),
                 io.github.rowena151.endoverhaul.skylife.Skyfish.Species.SKYRAY, openAir, 15), 9, 22);
+        // the pack from straight above, along its round
+        for (int i = 1; i <= 6; i++) sink.add("skyx-fly-rays-pack-" + i, List.of(), 25, () -> frame(1, 24, 0));
         group(sink, "skyx-fly-moons", () -> io.github.rowena151.endoverhaul.skylife.Skyfish.place(end, io.github.rowena151.endoverhaul.registry.ModSkyfish.MOONFISH.get(),
                 io.github.rowena151.endoverhaul.skylife.Skyfish.Species.MOONFISH, openAir, 12), 5, 13);
         group(sink, "skyx-fly-lances", () -> Skyfish.place(end, Skyfish.type(Skyfish.Species.SKYLANCE), Skyfish.Species.SKYLANCE, openAir, 10), 5, 13);
@@ -277,7 +279,7 @@ final class SkyLayerTour {
                     default -> io.github.rowena151.endoverhaul.skylife.SkyFlyers.drift(end, openAir, 9, 1);
                 };
             });
-            sink.add("skyx-carry-" + what, List.of(), 14, () -> {
+            sink.add("skyx-carry-" + what, List.of(), 5, () -> {
                 Vec3 at = shown.get(0).position(), way = shown.get(0).getDeltaMovement();
                 if (what.equals("bounce")) eye(at.x - 14, shown.get(0).getY(0.8), at.z, at.x + 10, shown.get(0).getY(0.7), at.z);
                 else {
@@ -286,11 +288,12 @@ final class SkyLayerTour {
                 }
                 player().setNoGravity(false);
                 player().startFallFlying();
+            });
+            // the push once the move there has reached the client, which stops it
+            sink.add("skyx-carry-" + what + "-off", List.of(), 8, () -> {
                 double push = what.equals("bounce") ? 1 : 0.4;
                 Minecraft.getInstance().execute(() -> Minecraft.getInstance().player.setDeltaMovement(Minecraft.getInstance().player.getLookAngle().scale(push)));
             });
-            // again once the move there has reached the client, which stops it
-            if (what.equals("bounce")) sink.add("skyx-carry-bounce-off", List.of(), 5, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().player.setDeltaMovement(Minecraft.getInstance().player.getLookAngle())));
             for (int i = 1; i <= (what.equals("bounce") ? 7 : 3); i++) sink.add("skyx-carry-" + what + "-" + i, List.of(), 8, () -> EndOverhaul.LOGGER.info("TOUR skyx carry {}: y {} gliding {} speed {} effects {}", what, (int) player().getY(),
                     player().isFallFlying(), player().getKnownMovement(), player().getActiveEffects()));
         }

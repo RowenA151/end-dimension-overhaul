@@ -61,13 +61,13 @@ public final class CarryView {
         rush = Mth.lerp(0.12F, rush, s ? 1 : b ? 0.4F : 0);
         if (!s && !b) return;
         for (Skyfish f : mc.level.getEntitiesOfClass(Skyfish.class, p.getBoundingBox().inflate(SHOWN), LivingEntity::isAlive)) {
-            if (s && f.species() == Skyfish.Species.SKYRAY) tips(mc.level, f, f.getY(0.5), 0.68 * f.getScale(), f.lean(1));
+            if (s && f.species() == Skyfish.Species.SKYRAY) tips(mc.level, f, f.getY(0.5), 0.68 * f.getScale(), f.lean(1), 0.2);
             if (b && f.species() == Skyfish.Species.MOONFISH && f.getRandom().nextInt(2) == 0) bubble(mc.level, f.position().add(0, f.getBbHeight() * 0.7, 0), 0.35, f.getDeltaMovement(), f.getRandom());
         }
         RandomSource r = p.getRandom();
         Vec3 v = p.getDeltaMovement();
         if (s) {
-            tips(mc.level, p, p.getY() + 0.3, 1.1, 0);
+            tips(mc.level, p, p.getY() + 0.3, 1.1, 0, 0.07);
             if (v.lengthSqr() > 0.04) {
                 // Air dragged along past them: born ahead, all round their path, and left behind.
                 Vec3 at = p.getEyePosition().add(v.normalize().scale(7)).add(r.nextGaussian() * 1.8, r.nextGaussian() * 1.8, r.nextGaussian() * 1.8);
@@ -85,11 +85,11 @@ public final class CarryView {
         p.level().playLocalSound(p.getX(), p.getY(), p.getZ(), sound, SoundSource.NEUTRAL, 1.2F, 0.95F + p.getRandom().nextFloat() * 0.1F, false);
     }
 
-    /** A thread of light from each wingtip of {@code e}, {@code span} blocks from its middle at height {@code y}. */
-    private static void tips(ClientLevel level, LivingEntity e, double y, double span, float lean) {
+    /** A thread of light from each wingtip of {@code e}, {@code span} blocks from its middle at height {@code y}, a speck every {@code gap} blocks. */
+    private static void tips(ClientLevel level, LivingEntity e, double y, double span, float lean, double gap) {
         double a = e.yBodyRot * Mth.DEG_TO_RAD, roll = lean * Mth.DEG_TO_RAD, out = Math.cos(roll) * span, down = Math.sin(roll) * span;
         // all the way it came this tick, so the thread has no gaps at speed
-        double step = 1 / Mth.clamp(Math.ceil(Math.sqrt(e.distanceToSqr(e.xo, e.yo, e.zo)) / 0.16), 1, 10);
+        double step = 1 / Mth.clamp(Math.ceil(Math.sqrt(e.distanceToSqr(e.xo, e.yo, e.zo)) / gap), 1, 20);
         for (int side = -1; side <= 1; side += 2)
             for (double back = 0; back < 0.999; back += step)
                 level.addParticle(ModWeather.RAY_WAKE.get(), true, Mth.lerp(back, e.getX(), e.xo) - Math.cos(a) * out * side, y + (e.yo - e.getY()) * back - down * side,
@@ -122,7 +122,7 @@ public final class CarryView {
             friction = 0.9F;
             hasPhysics = false;
             lifetime = bubble ? 24 + random.nextInt(20) : 22;
-            size = bubble ? 0.07F + random.nextFloat() * 0.09F : 0.05F;
+            size = bubble ? 0.07F + random.nextFloat() * 0.09F : 0.04F;
             quadSize = size;
             if (!bubble) setColor(0.56F, 0.94F, 1);
         }
@@ -139,7 +139,9 @@ public final class CarryView {
             }
             float left = 1 - age / (float) lifetime;
             quadSize = size * left;
-            alpha = Math.min(1, left * 1.4F);
+            // thins out by the eye, where single specks would show
+            double eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(new Vec3(x, y, z));
+            alpha = Math.min(1, left * 1.4F) * (float) Mth.clamp((eye - 1.5) / 2.5, 0, 1);
         }
 
         @Override
