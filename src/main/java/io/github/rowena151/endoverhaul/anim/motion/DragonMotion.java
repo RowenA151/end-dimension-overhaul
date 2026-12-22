@@ -38,6 +38,8 @@ public final class DragonMotion {
         final boolean held;
         float t, weight;
         boolean wanted = true;
+        /** A one-shot broken off: seconds since, and how strongly it lay then. */
+        float broken = -1, from;
 
         Overlay(MotionClip clip, float strength, boolean held) {
             this.clip = clip;
@@ -67,6 +69,8 @@ public final class DragonMotion {
     private final List<Overlay> overlays = new ArrayList<>();
     /** Seconds in a stance, for one that began unseen. */
     private static final float SETTLED = 60;
+    /** Seconds in which it leaves off what it was in the middle of. */
+    private static final float BREAK_OFF = 0.45F;
     private float last = Float.NaN;
     private Stance stance;
     private String shown = "";
@@ -300,7 +304,15 @@ public final class DragonMotion {
             }
             // a breath goes on into its held loop
             boolean spare = o.wanted && alive && !(o.clip.name().equals("breath") && (in > 1.2F || now.stance != Stance.BREATH));
-            o.weight = spare ? Math.min(1, o.weight + dt / 0.05F) : toward(o.weight, 0, dt, 7);
+            if (spare) {
+                o.weight = Math.min(1, o.weight + dt / 0.05F);
+            } else {
+                if (o.broken < 0) {
+                    o.broken = 0;
+                    o.from = o.weight;
+                } else o.broken += dt;
+                o.weight = o.from * (1 - ramp(0, BREAK_OFF, o.broken)); // let go of gently at first
+            }
             float tail = Math.min(1, (o.clip.length() - o.t) / 0.12F);
             if (tail <= 0 || !spare && o.weight < 0.004F) {
                 overlays.remove(i);

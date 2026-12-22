@@ -17,25 +17,46 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
 
-/** The Eyrie Sovereign's own clips, played by the motion that plays them in the game: nothing it does may snap. */
-class DragonMotionTest {
+/** The dragons' own clips, played by the motion that plays them in the game: nothing they do may snap. */
+abstract class DragonMotionTest {
+    @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+    static class SovereignTest extends DragonMotionTest {
+        SovereignTest() {
+            super("cluster_dragon");
+        }
+    }
+
+    @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+    static class RagwingTest extends DragonMotionTest {
+        RagwingTest() {
+            super("wild_dragon");
+        }
+    }
+
+    private final String model;
+
+    DragonMotionTest(String model) {
+        this.model = model;
+    }
+
     private static final DragonMotion.Nature NATURE = new DragonMotion.Nature(2.0F, 1.45F, 16, 2.0F, List.of("yawn", "preen", "scratch"), 3);
-    private static final Map<String, MotionClip> CLIPS = new HashMap<>();
-    private static final List<String> BONES = new ArrayList<>();
-    private static MotionRig rig;
+    private final Map<String, MotionClip> clips = new HashMap<>();
+    private final List<String> bones = new ArrayList<>();
+    private MotionRig rig;
 
     @BeforeAll
-    static void read() throws Exception {
+    void read() throws Exception {
         JsonObject all;
-        try (InputStream in = DragonMotionTest.class.getResourceAsStream("/assets/endoverhaul/animations/cluster_dragon.animation.json")) {
+        try (InputStream in = DragonMotionTest.class.getResourceAsStream("/assets/endoverhaul/animations/" + model + ".animation.json")) {
             all = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("animations");
         }
         for (Map.Entry<String, JsonElement> e : all.entrySet()) {
             JsonObject clip = e.getValue().getAsJsonObject();
             List<MotionClip.Track> tracks = new ArrayList<>();
             for (Map.Entry<String, JsonElement> b : clip.getAsJsonObject("bones").entrySet()) {
-                if (!BONES.contains(b.getKey())) BONES.add(b.getKey());
+                if (!bones.contains(b.getKey())) bones.add(b.getKey());
                 for (Map.Entry<String, JsonElement> ch : b.getValue().getAsJsonObject().entrySet()) {
                     int part = switch (ch.getKey()) { case "rotation" -> 0; case "position" -> 3; default -> 6; };
                     var keys = ch.getValue().getAsJsonObject().entrySet();
@@ -47,13 +68,13 @@ class DragonMotionTest {
                         for (int a = 0; a < 3; a++) values[i * 3 + a] = part == 0 ? (float) Math.toRadians(v.get(a).getAsFloat()) : v.get(a).getAsFloat() - (part == 6 ? 1 : 0);
                         i++;
                     }
-                    tracks.add(new MotionClip.Track(BONES.indexOf(b.getKey()), part, times, values));
+                    tracks.add(new MotionClip.Track(bones.indexOf(b.getKey()), part, times, values));
                 }
             }
             String name = e.getKey().substring(e.getKey().lastIndexOf('.') + 1);
-            CLIPS.put(name, new MotionClip(name, clip.get("animation_length").getAsFloat(), tracks));
+            clips.put(name, new MotionClip(name, clip.get("animation_length").getAsFloat(), tracks));
         }
-        rig = new MotionRig(BONES, 0.13F, DragonMotion.FEEL);
+        rig = new MotionRig(bones, 0.13F, DragonMotion.FEEL);
     }
 
     private static Now now(float t, Stance s) {
@@ -61,8 +82,8 @@ class DragonMotionTest {
         return new Now(t, 5, s, s == Stance.HANG ? 1 : air ? 14 : 0, s == Stance.CHARGE ? -12 : 0, 0, 0, 0, false, air, Math.max(0, t - 5), null);
     }
 
-    private static DragonMotion dragon() {
-        return new DragonMotion(rig, CLIPS::get, NATURE);
+    private DragonMotion dragon() {
+        return new DragonMotion(rig, clips::get, NATURE);
     }
 
     @Test
@@ -83,7 +104,7 @@ class DragonMotionTest {
                 for (int i = 0; i < c.length; i++) {
                     // how much its speed changes in one frame, in degrees (or pixels, or hundredths of its size) a frame
                     float jolt = Math.abs(i % 9 < 3 ? (float) Math.IEEEremainder(c[i] - 2 * b[i] + a[i], 2 * Math.PI) : c[i] - 2 * b[i] + a[i]) * (i % 9 < 3 ? 57.3F : i % 9 < 6 ? 1 : 100);
-                    assertTrue(jolt < (i % 9 < 6 ? 4 : 12), from + " to " + to + ": " + BONES.get(i / 9) + " " + i % 9 + " jolts by " + jolt + " in frame " + f);
+                    assertTrue(jolt < (i % 9 < 6 ? 4 : 12), from + " to " + to + ": " + bones.get(i / 9) + " " + i % 9 + " jolts by " + jolt + " in frame " + f);
                 }
                 a = b;
                 b = c;
@@ -99,7 +120,7 @@ class DragonMotionTest {
                 if (Math.round(t * 50) % 25 == 0) for (String c : List.of("hurt", "flinch_left", "flinch_right")) d.call(c);
                 d.update(now(t, s));
                 float[] p = d.pose();
-                for (int i = 0; i < p.length; i++) if (i % 9 > 5) assertTrue(1 + p[i] > 0, s + ": " + BONES.get(i / 9) + " is " + (1 + p[i]) + " of its size");
+                for (int i = 0; i < p.length; i++) if (i % 9 > 5) assertTrue(1 + p[i] > 0, s + ": " + bones.get(i / 9) + " is " + (1 + p[i]) + " of its size");
             }
         }
     }
@@ -110,7 +131,7 @@ class DragonMotionTest {
         d.update(now(1, Stance.PERCH));
         d.update(now(90, Stance.REST));
         float[] asleep = new float[rig.size() * 9];
-        CLIPS.get("rest_curled").addLoop(0, 1, asleep);
+        clips.get("rest_curled").addLoop(0, 1, asleep);
         assertArrayEquals(asleep, d.pose(), 1e-4F);
     }
 
@@ -119,7 +140,7 @@ class DragonMotionTest {
         DragonMotion a = dragon();
         a.update(now(3, Stance.PERCH));
         float[] rest = new float[rig.size() * 9];
-        CLIPS.get("perch_idle").addLoop(0, 1, rest);
+        clips.get("perch_idle").addLoop(0, 1, rest);
         assertArrayEquals(rest, a.pose(), 1e-5F, "it should not swing into its first pose from nowhere");
     }
 
@@ -139,11 +160,11 @@ class DragonMotionTest {
         float t = 0;
         for (; t < 3; t += 0.02F) d.update(now(t, Stance.FLY));
         for (float end = t + 2; t < end; t += 0.02F) d.update(now(t, Stance.REST_WATCH));
-        int arm = BONES.indexOf("wing_arm_left") * 9;
+        int arm = bones.indexOf("wing_arm_left") * 9;
         float least = Float.MAX_VALUE;
-        for (float at = 0; at < CLIPS.get("rest_watch").length(); at += 0.02F) {
+        for (float at = 0; at < clips.get("rest_watch").length(); at += 0.02F) {
             float[] want = new float[rig.size() * 9];
-            CLIPS.get("rest_watch").add(at, 1, want);
+            clips.get("rest_watch").add(at, 1, want);
             least = Math.min(least, Math.abs(want[arm + 2] - d.pose()[arm + 2]));
         }
         assertTrue(least < 0.02F, "two seconds on, the wing is still " + least + " rad off");
@@ -167,6 +188,6 @@ class DragonMotionTest {
 
     @Test
     void everyClipItMayAskForIsThere() {
-        for (String n : DragonMotion.names(NATURE, List.of())) assertTrue(CLIPS.containsKey(n), n);
+        for (String n : DragonMotion.names(NATURE, List.of())) assertTrue(clips.containsKey(n), n);
     }
 }
