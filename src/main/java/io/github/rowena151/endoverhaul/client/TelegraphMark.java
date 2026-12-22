@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.client;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.rowena151.endoverhaul.config.LookConfig;
+import io.github.rowena151.endoverhaul.telegraph.Telegraph;
 import io.github.rowena151.endoverhaul.telegraph.TelegraphParticle;
 import io.github.rowena151.endoverhaul.telegraph.TelegraphParticle.Shape;
 import java.lang.ref.WeakReference;
@@ -68,6 +69,33 @@ final class TelegraphMark extends GroundDraw {
         var m = new TelegraphMark(level, x, y, z, o, sprites);
         LIVE.add(new WeakReference<>(m));
         return m;
+    }
+
+    /**
+     * The way out of the warnings on the ground that {@code p} stands in and that are at least {@code seen} ticks old, as a
+     * player who minds them would go ({@link PlayTour}); null if it stands in none.
+     */
+    @Nullable
+    static Vec3 wayOut(Vec3 p, int seen) {
+        Vec3 out = Vec3.ZERO;
+        boolean in = false;
+        for (var r : LIVE) {
+            TelegraphMark m = r.get();
+            if (m == null || !m.isAlive() || m.age < seen || m.age > m.o.warn() || m.fadeFrom != Integer.MAX_VALUE) continue;
+            if (m.o.color() == Telegraph.PALE || m.o.shape() != Shape.DISC && m.o.shape() != Shape.STRIP || Math.abs(p.y - m.y) > 5) continue;
+            Vec3 near = m.from, along = m.to.subtract(m.from).multiply(1, 0, 1);
+            double half = m.o.size();
+            if (m.o.shape() == Shape.STRIP) {
+                half /= 2;
+                near = m.from.add(along.scale(Mth.clamp(p.subtract(m.from).dot(along) / Math.max(0.01, along.lengthSqr()), 0, 1)));
+            }
+            Vec3 away = p.subtract(near).multiply(1, 0, 1);
+            double d = away.length();
+            if (d > half + 0.8) continue;
+            in = true;
+            out = out.add(d > 0.1 ? away.scale(1 / d) : new Vec3(along.z, 0, -along.x).normalize().add(0.01, 0, 0));
+        }
+        return in ? out : null;
     }
 
     private static float[] mix(float[] a, float[] b, float t) {

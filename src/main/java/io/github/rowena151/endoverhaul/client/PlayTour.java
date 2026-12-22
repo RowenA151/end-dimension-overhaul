@@ -66,6 +66,11 @@ final class PlayTour {
     private static final String END = "execute in minecraft:the_end run ";
     private static final int FRAME_EVERY = 4;
     private static final double EDGE = 4;
+    /** On a scene's name: the bot steps out of the warnings on the ground, once it has had {@link #NOTICE} ticks to see them. */
+    private static final String CAREFUL = "_careful";
+    private static final int NOTICE = 6;
+    /** On a scene's name: plain iron armour and sword. */
+    private static final String IRON = "_iron";
     /** Enough land in a biome, of the 81 spots {@link #room} looks at, for a minute's walk. */
     private static final int ROOMY = 45;
 
@@ -87,6 +92,7 @@ final class PlayTour {
     /** Up a tower or in the air: where a CLIMB or GLIDE bot starts, and goes back to once it has been brought down. */
     private static volatile Vec3 perched;
     private static int downTicks, unreached;
+    private static volatile boolean careful;
     /** The Trial Core of the arena being played, or null. */
     private static TrialCoreBlockEntity core;
     private static String lastTrial = "";
@@ -133,15 +139,17 @@ final class PlayTour {
                     perched = home.add(0, 45, 0);
                 }, 2000, Bot.GLIDE);
                 // the Threshold Keeper in its hall
-                case "keeper" -> scene(sink, scene, () -> keeper(ax, az), 2400, Bot.HUNT);
+                case "keeper", "keeper_careful" -> scene(sink, scene, () -> keeper(ax, az), 2400, Bot.HUNT);
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
                 default -> {
                     // an arena of each kind, its Trial Core started as the bot comes in: trial_chain_forge ...
                     ArenaStyle style = null;
-                    for (ArenaStyle a : ArenaStyle.values()) if (scene.equals("trial_" + a.name().toLowerCase(java.util.Locale.ROOT))) style = a;
+                    for (ArenaStyle a : ArenaStyle.values()) if (scene.replace(CAREFUL, "").replace(IRON, "").equals("trial_" + a.name().toLowerCase(java.util.Locale.ROOT))) style = a;
                     ArenaStyle arena = style;
-                    if (arena != null) scene(sink, scene, () -> trial(arena, c), 2400, Bot.HUNT);
-                    else scene(sink, scene, () -> biome(scene), 1200, Bot.WANDER);
+                    if (arena != null) scene(sink, scene, () -> trial(arena, c), 1900, Bot.HUNT);
+                    else scene(sink, scene, () -> {
+                        if (!structure(scene)) biome(scene);
+                    }, 1200, Bot.WANDER);
                 }
             }
         }
@@ -157,6 +165,7 @@ final class PlayTour {
         sink.add("play-" + scene + "-place", kit, 160, () -> {
             cut();
             core = null;
+            home = null;
             unreached = drawTicks = 0;
             lastTrial = "";
             place.run();
@@ -169,6 +178,7 @@ final class PlayTour {
                 "item replace entity @s hotbar.0 with diamond_sword[enchantments={levels:{'minecraft:sharpness':4}}]",
                 "item replace entity @s hotbar.1 with bow[enchantments={levels:{'minecraft:power':4,'minecraft:infinity':1}}]",
                 "give @s arrow 64", "effect give @s instant_health 1 4", "effect give @s saturation 1 10"));
+        if (scene.contains(IRON)) gear.replaceAll(g -> g.startsWith("item replace") && g.contains("diamond_") ? g.replaceAll("\\[enchantments.*", "").replace("diamond_", "iron_") : g);
         if (how == Bot.GLIDE) {
             gear.add("item replace entity @s armor.chest with elytra");
             gear.add("item replace entity @s hotbar.2 with firework_rocket[fireworks={flight_duration:1}] 64");
@@ -177,6 +187,7 @@ final class PlayTour {
             var p = player();
             p.fallDistance = 0;
             roll(scene);
+            careful = scene.contains(CAREFUL);
             if (core != null) EndOverhaul.LOGGER.info("PLAY trial started: {}", core.tryStart(p, net.minecraft.world.item.ItemStack.EMPTY));
             bot = how;
         });
@@ -282,6 +293,29 @@ final class PlayTour {
                         }
         }
         EndOverhaul.LOGGER.warn("PLAY no {} arena", style);
+    }
+
+    /** Beside the nearest structure of this name (ours, or the End's own such as end_city), to walk about it; false if there is none. */
+    private static boolean structure(String name) {
+        var all = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+        for (var id : List.of(EndOverhaul.id(name), net.minecraft.resources.ResourceLocation.withDefaultNamespace(name))) {
+            var holder = all.getHolder(id).orElse(null);
+            if (holder == null) continue;
+            for (var hit : LocateStructures.nearest(end, holder, new BlockPos(1500, 64, 1500), 1, 16000)) {
+                var chunk = end.getChunk(hit.pos().getX() >> 4, hit.pos().getZ() >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS);
+                var start = end.structureManager().getStartForStructure(net.minecraft.core.SectionPos.bottomOf(chunk), holder.value(), chunk);
+                if (start == null || !start.isValid()) continue;
+                var box = start.getBoundingBox();
+                for (int cx = (box.minX() >> 4) - 2; cx <= (box.maxX() >> 4) + 2; cx++) for (int cz = (box.minZ() >> 4) - 2; cz <= (box.maxZ() >> 4) + 2; cz++) end.getChunk(cx, cz);
+                stand(box.minX() - 3, box.getCenter().getZ());
+                home = Vec3.atCenterOf(box.getCenter()).multiply(1, 0, 1).add(0, player().getY(), 0);
+                EndOverhaul.LOGGER.info("PLAY {} at {}", name, box);
+                return true;
+            }
+            EndOverhaul.LOGGER.warn("PLAY no {} within reach", name);
+            return true;
+        }
+        return false;
     }
 
     /** In the nearest Keeper's dungeon to the spawn cluster, across the hall from its post. */
@@ -560,13 +594,24 @@ final class PlayTour {
             swing(mc, me, foe);
             return;
         }
-        if (headingTicks-- <= 0) turn(me, me.getRandom().nextFloat() * 90 - 45, 160);
+        if (home != null && me.position().distanceTo(home) > 28 && headingTicks < 60) {
+            heading = yawTo(me, home);
+            headingTicks = 160;
+        } else if (headingTicks-- <= 0) turn(me, me.getRandom().nextFloat() * 90 - 45, 160);
         walk(mc, me, heading);
         aim(me, heading, 6, 0.15F);
     }
 
     /** Goes after every monster about, the nearest first, and keeps to the arena it was put in. */
     private static void hunt(Minecraft mc, LocalPlayer me) {
+        Vec3 out = careful ? TelegraphMark.wayOut(me.position(), NOTICE) : null;
+        if (out != null) {
+            mc.options.keyUse.setDown(false);
+            heading = yawTo(me, me.position().add(out));
+            aim(me, heading, 6, 0.6F);
+            walk(mc, me, heading);
+            return;
+        }
         Mob foe = null;
         for (Entity e : mc.level.entitiesForRendering())
             if (e instanceof Mob m && m.isAlive() && (m instanceof Enemy || m.isAggressive()) && !(m instanceof net.minecraft.world.entity.monster.EnderMan && !m.isAggressive())
