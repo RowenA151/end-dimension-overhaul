@@ -31,9 +31,34 @@ public class VoidDrifterRenderer extends GeoEntityRenderer<VoidDrifter> {
                 float tuck = d.look().tuck(partial), flare = LookConfig.DRIFTER_FLARE.f();
                 for (int i = 1; i <= 4; i++) {
                     float up = d.look().flare(partial + (1 - i) * 1.5F) * flare - tuck * 14.0F, back = tuck * 38.0F;
-                    turn("fin_left_" + i, 0.0F, back, up);
-                    turn("fin_right_" + i, 0.0F, -back, -up);
+                    turn("fin_left_" + i, 0.0F, back, -up); // GeckoLib mirrors x: a left fin lifts by a turn below zero
+                    turn("fin_right_" + i, 0.0F, -back, up);
                 }
+                wings(d, partial, d.look().flare(partial) * flare);
+            }
+
+            /**
+             * A small wing on each side, under the fins: it swings out from along the body, then its tip after it, a little
+             * raised; away it is not drawn. Set outright each frame, for no clip moves it.
+             */
+            private void wings(VoidDrifter d, float partial, float flare) {
+                float out = d.look().wing(partial), size = LookConfig.DRIFTER_WING.f();
+                float root = Mth.clamp(out * 1.4F, 0.0F, 1.0F), end = Mth.clamp(out * 1.4F - 0.4F, 0.0F, 1.0F);
+                for (int side = 1; side >= -1; side -= 2) {
+                    String name = side > 0 ? "fin_wing_left" : "fin_wing_right";
+                    wing(name, side, root * size, (1.0F - root) * 70.0F, 8.0F * out + flare * 0.6F, size);
+                    wing(name + "_tip", side, end, (1.0F - end) * 60.0F + 8.0F, 6.0F * end + flare * 0.6F, 1.0F);
+                }
+            }
+
+            private void wing(String bone, int side, float reach, float back, float up, float chord) {
+                getBone(bone).ifPresent(b -> {
+                    b.setHidden(reach < 0.02F);
+                    b.setScaleX(reach);
+                    b.setScaleZ(chord);
+                    b.setRotY(side * back * Mth.DEG_TO_RAD);
+                    b.setRotZ(-side * up * Mth.DEG_TO_RAD);
+                });
             }
 
             private void turn(String bone, float x, float y) {

@@ -3,6 +3,7 @@
 # Usage: scripts/film.sh <mob> ...   e.g. scripts/film.sh seam chorus   (names: the FILMS list in FilmTour, plus cubes, pour, skydragon, skyvisit, dragonvisit, dragonbeats, eyasplays, eyasmourns, keeperfar and the herds, meetings and moods in FilmHerds)
 # Videos land in run-tour/film/<mob>.mp4 (30 fps, game speed), with a contact sheet <mob>.png (5 frames a second).
 # Needs a tour world: scripts/tour.sh makes one (or copy one to run-tour/saves/tour).
+# `scripts/film.sh change` films a Brewer growing into an Ingestor and shrinking back.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 only=film-go,$(printf 'film-%s-,' "$@")film-done

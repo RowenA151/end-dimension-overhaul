@@ -2008,6 +2008,11 @@ def _(R, v):
     return rec("moth_wings", [0.02, 0.6, 1.15, 3.1, 3.85][v], 0.55, 0.85 * p, fade=(0.06, 0.25))
 
 
+@sound("chorus_moth.eat", -28, 3, "Chorus Moth eats")
+def _(R, v):
+    return mix((hits(R, "celery_chew", 4, 0.09, 0.08, 1.7), 0, 0.7), (rec("moth_wings", (0.6, 1.15, 3.1)[v], 0.4, 1.1, fade=(0.05, 0.2)), 0.05, 0.4))
+
+
 @sound("chorus_moth.hurt", -24, 4, "Chorus Moth hurts")
 def _(R, v):
     p = R.uniform(0.94, 1.08)

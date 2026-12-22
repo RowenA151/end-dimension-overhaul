@@ -1,6 +1,6 @@
 """The Ingestor: a Brewer grown huge on dragon's breath. A heavy, translucent sac on short, thick legs, its liquid
 churning with breath, a purpur band round its middle, and a wide mouth on top that opens to take things in. Its front is
-its face: two heavy-lidded eyes set in purpur sockets over the band, and a pressure gauge between them.
+its face: two heavy-lidded eyes set in purpur sockets over the band, and a shut chorus bud between them.
 The liquid_* cubes are painted pale so the renderer can tint them; the culture bone is where its seed is drawn.
 
 Every round part is an octagon of three boxes. The parts of a box's face that lie inside another box are left clear, so
@@ -280,15 +280,16 @@ def eye_fn(face, x, y, w, h, rng):
 
 eye = Material((26, 8, 38), fn=eye_fn, glow_fn=lambda f, x, y, w, h: (*EYE_COL[EYE[y][x]], 235) if f == 'north' and EYE[y][x] != 'p' and EYE[y][x] != '.' else None)
 
-# the gauge's dial, 5x5: bone white, a tick at each step and a violet mark at the full end
-DIAL = ['tbbbt',
-        'bbbbb',
-        'tbbbv',
-        'bbbbv',
-        '.bbb.']
-DIAL_COL = {'b': (240, 236, 210), 't': (120, 112, 88), 'v': (138, 91, 176), '.': (201, 197, 143)}
-dial = Material((240, 236, 210), fn=lambda f, x, y, w, h, r: (*(DIAL_COL[DIAL[y][x]] if f == 'north' else (201, 197, 143)), 255))
-needle_mat = Material((58, 26, 84), var=0, edge=0)
+# the breath bud: a chorus flower grown shut over the band, pale where its petals meet. It lights with what the sac holds
+# (client/EndBrewerRenderer, brewer_glow.py) and throbs with every jolt (ingestor_anims.throb)
+BLOOM = ['.ppp.',
+         'pplpp',
+         'plwlp',
+         'pplpp',
+         '.ppp.']
+BLOOM_COL = {'.': (107, 65, 142), 'p': (150, 104, 194), 'l': (196, 150, 236), 'w': (244, 230, 255)}
+bloom = Material((138, 91, 176), fn=lambda f, x, y, w, h, r: (*(BLOOM_COL[BLOOM[y][x]] if f == 'north' else (107, 65, 142) if f == 'down' else (150, 104, 194)), 255))
+petal = plain(('d6b4f0', '8a5bb0', '6b418e', '5a2e7a'))
 
 # ---------------------------------------------------------------- the creature
 root = m.bone('root', pivot=(0, 0, 0))
@@ -361,13 +362,13 @@ for nm, x in (('right', -7.5), ('left', 7.5)):
     e.box((x, 33.4, -20.2), (4.9, 3.9, 0.8), eye)
     l = m.bone('lid_' + nm, body, pivot=(x, 36, -19))
     l.box((x, 35.5, -20.1), (7.14, 2.0, 2.6), hood)
-# and between them, on the band, the gauge that shows how full it is; its needle swings about the middle of the dial
-body.box((0, 28, -21.0), (8, 5, 1.8), socket)
-body.box((0, 28, -20.9), (6, 7, 1.6), hood)
-body.box((0, 28, -21.8), (4.9, 4.9, 0.6), dial)
-g = m.bone('gauge_needle', body, pivot=(0, 27, -22.2))
-g.box((0, 28.1, -22.25), (0.7, 2.8, 0.3), needle_mat)
-g.box((0, 27, -22.3), (1.2, 1.2, 0.6), socket)
+# and between them, rooted in the band, the breath bud in its cup of four petals
+body.box((0, 28, -20.9), (7, 3.4, 1.4), socket)
+body.box((0, 28, -20.8), (3.4, 7, 1.4), socket)
+bb = m.bone('breath_bud', body, pivot=(0, 28, -21))
+bb.box((0, 28, -21.9), (4.9, 4.9, 2.2), bloom)
+for px, py in ((-2.5, 2.5), (2.5, 2.5), (-2.5, -2.5), (2.5, -2.5)):
+    bb.box((px, 28 + py, -21.7), (1.8, 1.8, 2.0), petal)
 
 for solid in (band, glass, liquid):
     solid.finish()

@@ -6948,6 +6948,36 @@
       "endoverhaul:entity/gloamfish/death2"
     ]
   },
+  "block.moth_cocoon.spin": {
+    "subtitle": "subtitles.endoverhaul.block.moth_cocoon.spin",
+    "sounds": [
+      "endoverhaul:block/moth_cocoon/spin1",
+      "endoverhaul:block/moth_cocoon/spin2",
+      "endoverhaul:block/moth_cocoon/spin3"
+    ]
+  },
+  "block.moth_cocoon.open": {
+    "subtitle": "subtitles.endoverhaul.block.moth_cocoon.open",
+    "sounds": [
+      "endoverhaul:block/moth_cocoon/open1",
+      "endoverhaul:block/moth_cocoon/open2"
+    ]
+  },
+  "block.moth_cocoon.take": {
+    "subtitle": "subtitles.endoverhaul.block.moth_cocoon.take",
+    "sounds": [
+      "endoverhaul:block/moth_cocoon/take1",
+      "endoverhaul:block/moth_cocoon/take2"
+    ]
+  },
+  "entity.chorus_moth.eat": {
+    "subtitle": "subtitles.endoverhaul.entity.chorus_moth.eat",
+    "sounds": [
+      "endoverhaul:entity/chorus_moth/eat1",
+      "endoverhaul:entity/chorus_moth/eat2",
+      "endoverhaul:entity/chorus_moth/eat3"
+    ]
+  },
   "entity.wick.ambient": {
     "subtitle": "subtitles.endoverhaul.entity.wick.ambient",
     "sounds": [
