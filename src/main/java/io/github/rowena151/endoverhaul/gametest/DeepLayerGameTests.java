@@ -1,7 +1,12 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.HushedConfig;
+import io.github.rowena151.endoverhaul.config.UnderConfig;
+import io.github.rowena151.endoverhaul.crawler.SeamCrawlerSpawner;
+import io.github.rowena151.endoverhaul.entity.DrifterSpawner;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
 import io.github.rowena151.endoverhaul.under.SpoutBottles;
@@ -48,6 +53,57 @@ public final class DeepLayerGameTests {
         h.assertTrue(src.getNoiseBiome(-90, -14, 40, s).is(DEEP_SHELF), "the sea surface is not deep_shelf");
         h.assertFalse(src.getNoiseBiome(3, -16, 7, s).is(DEEP_SHELF), "the floor quart (y -64) was claimed");
         h.assertFalse(src.getNoiseBiome(3, 0, 7, s).is(DEEP_SHELF), "y 2 was claimed");
+        h.succeed();
+    }
+
+    /** The Hushed Shoals take their own columns of the band, and only those; deep_shelf keeps the rest. */
+    @GameTest(template = "empty5")
+    public static void theHushedShoalsTakeTheirOwnColumns(GameTestHelper h) {
+        var biomes = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var end = biomes.getHolderOrThrow(Biomes.THE_END);
+        var lat = EndLattice.activeOrNull();
+        h.assertTrue(lat != null, "no active lattice");
+        var src = new ClusterBiomeSource(end, end, end, end, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty(), Optional.empty(), List.of(new ClusterBiomeSource.Vertical(UnderBiomes.HUSHED_SHOALS, biomes.getHolderOrThrow(UnderBiomes.HUSHED_KEY)),
+                        new ClusterBiomeSource.Vertical(UnderBiomes.DEEP_SHELF, biomes.getHolderOrThrow(DEEP_SHELF))));
+        var s = net.minecraft.world.level.biome.Climate.empty();
+        int hushed = 0, plain = 0;
+        for (int qx = -600; qx < 600; qx += 9)
+            for (int qz = -600; qz < 600; qz += 9) {
+                int x = (qx << 2) + 2, z = (qz << 2) + 2;
+                var want = io.github.rowena151.endoverhaul.under.HushedShoals.in(lat, x, z) ? UnderBiomes.HUSHED_KEY : DEEP_SHELF;
+                if (want == UnderBiomes.HUSHED_KEY) hushed++;
+                else plain++;
+                var got = src.getNoiseBiome(qx, -10, qz, s);
+                h.assertTrue(got.is(want), "at " + x + " " + z + " the deep is " + got + ", not " + want);
+            }
+        h.assertTrue(hushed > 0 && plain > hushed, "hushed " + hushed + ", plain " + plain);
+        h.succeed();
+    }
+
+    /** Seam Crawlers want the deep's rock wholly dark: Abyss Moss, lit or quiet, keeps them off. */
+    @GameTest(template = "empty5")
+    public static void mossLightKeepsSeamCrawlersOff(GameTestHelper h) {
+        // a sealed 1-block hollow, so the lights of the tests next door don't reach it
+        var spot = new BlockPos(2, 2, 2);
+        BlockPos.betweenClosed(1, 1, 1, 3, 3, 3).forEach(p -> { if (!p.equals(spot)) h.setBlock(p, ModGround.VOID_SLATE.get()); });
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(SeamCrawlerSpawner.darkInTheDeep(h.getLevel(), h.absolutePos(spot)), "the bare rock is not dark");
+            h.setBlock(spot.east(), ModUnder.ABYSS_MOSS.get());
+        });
+        h.runAfterDelay(40, () -> {
+            h.assertFalse(SeamCrawlerSpawner.darkInTheDeep(h.getLevel(), h.absolutePos(spot)), "a crawler could spawn in the moss's light");
+            h.succeed();
+        });
+    }
+
+    /** More Drifters for a player down in the deep layer; a cap of 0 turns them off there too. */
+    @GameTest(template = "empty5")
+    public static void moreDriftersInTheDeep(GameTestHelper h) {
+        int top = UnderConfig.biomeTop();
+        h.assertValueEqual(DrifterSpawner.capAt(6, top + 10), 6, "the cap over the deep");
+        h.assertValueEqual(DrifterSpawner.capAt(6, top - 10), Math.max(6, HushedConfig.drifterCap()), "the cap in the deep");
+        h.assertValueEqual(DrifterSpawner.capAt(0, top - 10), 0, "a cap of 0 in the deep");
         h.succeed();
     }
 

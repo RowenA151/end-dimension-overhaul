@@ -682,6 +682,12 @@
           "picture": "deep_layer"
         },
         {
+          "page": "hushed_shoals",
+          "icon": "minecraft:sculk",
+          "title": "guide.endoverhaul.title.hushed_shoals",
+          "picture": "hushed_shoals"
+        },
+        {
           "page": "abyss_moss"
         },
         {

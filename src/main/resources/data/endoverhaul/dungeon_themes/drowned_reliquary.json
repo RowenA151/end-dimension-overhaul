@@ -1,6 +1,7 @@
 {
   "biomes": [
     "endoverhaul:deep_shelf",
+    "endoverhaul:hushed_shoals",
     "endoverhaul:deep_breach"
   ],
   "life": "any",

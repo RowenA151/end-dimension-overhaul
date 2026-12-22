@@ -20,6 +20,9 @@ public final class UnderBiomes {
 
     public static final String DEEP_SHELF = "endoverhaul:deep_shelf";
 
+    /** The sculk stretches of the deep layer (2026-12-22). */
+    public static final String HUSHED_SHOALS = "endoverhaul:hushed_shoals";
+
     private static final Set<EndZones.Zone> ALL = Set.copyOf(EnumSet.allOf(EndZones.Zone.class));
 
     /** The deep layer: every quart in its band, under any surface biome. */
@@ -31,6 +34,27 @@ public final class UnderBiomes {
         @Override public boolean test(ClusterLattice lattice, int x, int y, int z) { return true; }
         @Override public String toString() { return "VerticalBiomeRule[" + DEEP_SHELF + "]"; }
     };
+
+    /** Part of the deep layer's band, by column. */
+    private static VerticalBiomeRule deepPart(String id, ColumnTest in) {
+        return new VerticalBiomeRule() {
+            @Override public String id() { return id; }
+            @Override public Set<EndZones.Zone> hosts() { return ALL; }
+            @Override public int minY() { return UnderConfig.biomeBottom(); }
+            @Override public int maxY() { return UnderConfig.biomeTop(); }
+            @Override public boolean test(ClusterLattice lattice, int x, int y, int z) { return in.test(lattice, x, z); }
+            @Override public String toString() { return "VerticalBiomeRule[" + id + "]"; }
+        };
+    }
+
+    private interface ColumnTest {
+        boolean test(ClusterLattice lattice, int x, int z);
+    }
+
+    /** Whether a biome is one of the deep layer's two. */
+    public static boolean deep(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
+        return biome.is(DEEP_SHELF_KEY) || biome.is(HUSHED_KEY);
+    }
 
     /** A small cave biome: its chamber and shaft (grown 2 blocks) wherever {@link CaveSites} puts one of its kind. */
     public static VerticalBiomeRule cave(String id, int minY) {
@@ -58,6 +82,9 @@ public final class UnderBiomes {
     public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> DEEP_SHELF_KEY = net.minecraft.resources.ResourceKey.create(
             net.minecraft.core.registries.Registries.BIOME, net.minecraft.resources.ResourceLocation.parse(DEEP_SHELF));
 
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> HUSHED_KEY = net.minecraft.resources.ResourceKey.create(
+            net.minecraft.core.registries.Registries.BIOME, net.minecraft.resources.ResourceLocation.parse(HUSHED_SHOALS));
+
     /** Registers the rules (mod construction). */
     public static void register() {
         VerticalBiomeRules.GLOBAL.register(cave(WEEPING_GROTTO, -40));
@@ -65,6 +92,7 @@ public final class UnderBiomes {
         VerticalBiomeRules.GLOBAL.register(cave(CRYSTAL_HOLLOW, -40));
         VerticalBiomeRules.GLOBAL.register(cave(DEEP_BREACH, -40));
         VerticalBiomeRules.GLOBAL.register(cave(HEART_HOLLOW, -40));
+        VerticalBiomeRules.GLOBAL.register(deepPart(HUSHED_SHOALS, HushedShoals::in));
         VerticalBiomeRules.GLOBAL.register(DEEP);
     }
 }

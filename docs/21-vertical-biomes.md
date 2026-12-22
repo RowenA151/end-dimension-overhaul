@@ -29,7 +29,7 @@ Shelf's vertical band and the deep layer's `deep_shelf` get their biome. Registe
   hosts contain the zone, whose band holds the quart's centre y (`(qy << 2) + 2`) and whose predicate says yes, wins.
   The End's list must run: the cave biomes (they win inside their own chambers), then `endoverhaul:inverted_shelf`
   (it owns the band under a hanging range down to `invertedShelf.biomeFloor`, -14), then `endoverhaul:deep_shelf` last
-  (it lies under everything, up to `deepLayer.biomeTop`, -8). `TheEndVerticalOrderTest` checks this.
+  (it lies under everything, up to `deepLayer.biomeTop`, -8; `hushed_shoals` shares its band and goes just before it). `TheEndVerticalOrderTest` checks this.
 - None: the 2D biome stands. With no `"vertical"` entries the source skips all of this.
 
 ## Rules for rule writers
@@ -67,3 +67,13 @@ The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) i
   `deepSeaRippleSpeed`, `deepSeaRippleSize`; `deepSea` off: the bare tears) instead of the black it shows from the islands. The sea's glow lifts unlit rock a little
   (`deepLight` 0.4, `deepLightColor`). All of it eases in over `deepBlend` 6 blocks under the veil.
   Under a shader pack, or with `look.endSky` off, the sky is not ours, so far rock can still stand out against it.
+
+## The Hushed Shoals (2026-12-22, Rowen: "parts of the underground dark biomes where there's more skulk used")
+A second deep biome, `hushed_shoals`, in `deep_shelf`'s band (`under/HushedShoals`, config `deepLayer.hushed`): `share` 0.25 of
+the deep, in stretches about `scale` 190 across.
+- Sculk covers `sculkCover` 0.62 of the rock there on every side (shoals, keels, shards and sea stacks), with veins at the patches'
+  edges and Sensors, Catalysts and Shriekers on the tops. The shriekers never call a Warden. It takes the place of the Abyss
+  Moss, End Rods and Driftvine, so there is no moss light.
+- Life: Seam Crawlers spawn on the whole deep layer's rock and sculk where there is no block light at all (moss keeps them off); up to `deepLayer.life.drifterCap` 12 Void Drifters near a
+  player down there.
+- Tests: `DeepLayerGameTests.theHushedShoalsTakeTheirOwnColumns`, smoke `Deep: Hushed Shoals`, tour `hush`.
