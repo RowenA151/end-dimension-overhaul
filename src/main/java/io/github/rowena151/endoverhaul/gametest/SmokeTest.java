@@ -2539,7 +2539,8 @@ public final class SmokeTest {
                 for (int j = -4; j <= 4; j++) {
                     var ch = end.getChunk((spire.x() >> 4) + i, (spire.z() >> 4) + j, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS);
                     if (Math.hypot(i * 16, j * 16) > 64) continue; // inside every clearance, whatever the spire's place in its chunk
-                    require(ch.getAllStarts().values().stream().noneMatch(st -> st.isValid()), "a structure starts " + i + ", " + j + " chunks from the spire at " + spire.x() + ", " + spire.z());
+                    require(ch.getAllStarts().values().stream().noneMatch(st -> st.isValid()), "a structure starts " + i + ", " + j + " chunks from the spire at " + spire.x() + ", " + spire.z() + ": "
+                            + ch.getAllStarts().keySet().stream().map(k -> end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getKey(k)).toList());
                 }
             EndOverhaul.LOGGER.info("SMOKE big spire at {} {} (radius {}, height {}), top of the column at its middle {}", spire.x(), spire.z(), (int) spire.radius(), (int) spire.height(), top);
         }));

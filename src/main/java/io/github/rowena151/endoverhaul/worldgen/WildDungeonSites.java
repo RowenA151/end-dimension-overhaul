@@ -194,7 +194,7 @@ public final class WildDungeonSites {
                     CaveSites.Site s = caves.site(k, Math.floorDiv(x, cell) + a, Math.floorDiv(z, cell) + b);
                     if (s != null && Math.hypot(s.sx() - x, s.sz() - z) < Math.max(s.kind().shaftR(), s.kind().mouthR()) * 1.3 + reach + 4) return false;
                 }
-        if (TallTerrainDensity.spireDistance(l, x, z) < clear) return false;
+        if (TallTerrainDensity.spireDistance(l, x, z) < Math.max(clear, EndOverhaulConfig.bigSpireClearance())) return false;
         if (TallTerrainDensity.wellDistance(l, x, z, clear) < clear) return false;
         return TallTerrainDensity.structureDistance(l, x, z, clear) >= clear;
     }

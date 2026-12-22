@@ -7,6 +7,7 @@ import io.github.rowena151.endoverhaul.dungeon.DungeonThemes;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.registry.ModDungeons;
 import io.github.rowena151.endoverhaul.worldgen.WildDungeonSites;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
@@ -34,14 +35,18 @@ public final class WildDungeonSmoke {
             if (seen.add(s.style())) furthest = s.distance(ox, oz);
             if (built >= LOOKED_AT) continue;
             built++;
-            TrialCoreBlockEntity core = null;
+            // by its block, in the arena's middle column: a chunk saved half made and read back holds its block entities
+            // back until something asks for them by place, so a walk over getBlockEntities() can miss a core that stands
             for (int cx = -2; cx <= 2; cx++)
-                for (int cz = -2; cz <= 2; cz++)
-                    for (var be : end.getChunk(s.chunkX() + cx, s.chunkZ() + cz, ChunkStatus.FULL, true) instanceof net.minecraft.world.level.chunk.LevelChunk c
-                            ? c.getBlockEntities().values() : java.util.List.<net.minecraft.world.level.block.entity.BlockEntity>of())
-                        if (be instanceof TrialCoreBlockEntity t) core = t;
+                for (int cz = -2; cz <= 2; cz++) end.getChunk(s.chunkX() + cx, s.chunkZ() + cz, ChunkStatus.FULL, true);
+            TrialCoreBlockEntity core = null;
+            BlockPos.MutableBlockPos col = new BlockPos.MutableBlockPos();
+            for (int y = end.getMinBuildHeight(); y < end.getMaxBuildHeight() && core == null; y++)
+                if (end.getBlockState(col.set(s.x(), y, s.z())).is(ModDungeons.TRIAL_CORE.get()) && end.getBlockEntity(col.immutable()) instanceof TrialCoreBlockEntity t) core = t;
             String at = s.style() + " at " + s.x() + ", " + s.z();
-            require(core != null, "no Trial Core in the free-standing arena " + at);
+            require(core != null, "no Trial Core in the free-standing arena " + at + ": its chunk's starts "
+                    + end.getChunk(s.chunkX(), s.chunkZ()).getAllStarts().entrySet().stream().map(x -> end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+                            .getKey(x.getKey()) + (x.getValue().isValid() ? " " + x.getValue().getBoundingBox() : " invalid")).toList());
             require(core.ground().equals(s.style().ground()), "the arena " + at + " has the ground " + core.ground());
             require(core.nearestVault(end) != null, "no Trial Vault by the core of " + at);
             for (double u = 0.05; u < 1; u += 0.1) {
