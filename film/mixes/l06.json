@@ -4,7 +4,7 @@
 "clips": [{"id": "l06a", "at": 0, "len": 9}, {"id": "l06b", "at": 9, "len": 6}, {"id": "l06a", "at": 15, "len": 6.5, "from": 9.5}, {"id": "l06a", "at": 21.5, "len": 20.5, "from": 18}, {"id": "l06a", "at": 42.0, "len": 8.75, "from": 40.75}, {"id": "l06a", "at": 50.75, "len": 8, "from": 51.5}, {"id": "l06a", "at": 58.75, "len": 13.5, "from": 60}, {"id": "l06a", "at": 72.25, "len": 6.5, "from": 75}, {"id": "l06c", "at": 78.75, "len": 11}],
 "beds": [["sfx/wind.mp3", 0, 9.4, 2, 1.4, 1], ["sfx/hall.mp3", 8.6, 15.4, 0, 0.6, 0.8], ["sfx/wind.mp3", 14.6, 72.8, 2, 1, 2], ["sfx/abyss.mp3", 71.8, 89.75, -1, 2, 4]],
 "music": [["wastes_old_light.flac", 0, 40, 0, 3, 4], ["after_the_fall.flac", 33, 73.5, 1, 4, 4], ["alone_no_one_here.flac", 71.5, 89.75, 2, 3, 4]],
-"titles": [[83, 89.4, "WHAT HAPPENED HERE", "6. Ten Steps"]],
+"titles": [[83, 89.4, "WHAT HAPPENED HERE", "6. Ten Steps", "Player movement: Fresh Moves by IthanMendoza (CC BY-NC-SA 4.0), Fresh Animations by FreshLX"]],
 "vo_verb": -11,
 "fade": [0.05, 1.5],
 "vo": [["l06_0", 2], ["l06_1", 10], ["l06_2", 16.2], ["l06_3", 25.7], ["l06_4", 28.75], ["l06_5", 34.8], ["l06_6", 45.4], ["l06_7", 55.2], ["l06_8", 59.8], ["l06_9", 69.4]],
