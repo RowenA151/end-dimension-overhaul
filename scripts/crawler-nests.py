@@ -154,8 +154,8 @@ def crystal(face, u, v, w, length, angle, axis, tex='#crystal'):
 
 def model(name, textures, elements, parent='minecraft:block/block'):
     with open(os.path.join(ASSETS, 'models/block', name + '.json'), 'w') as f:
-        json.dump({'parent': parent, 'render_type': 'minecraft:cutout', 'textures': textures, 'elements': elements}, f, indent=1)
-        f.write('\n')
+        head = json.dumps({'parent': parent, 'render_type': 'minecraft:cutout', 'textures': textures})
+        f.write(head[:-1] + ', "elements": [\n' + ',\n'.join(json.dumps(e) for e in elements) + '\n]}\n')  # an element a line
 
 
 def tilt(face):
