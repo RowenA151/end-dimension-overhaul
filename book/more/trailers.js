@@ -32,7 +32,7 @@ function bar(S, v){
   const [b, sk, tc] = el.children; let held = null; v.tc = tc; v.sk = {set value(x){ if (held === null) sk.value = x; }}; // the view moves the handle, except while it is held
   const show = () => { v.dirty = true; window.WORLD.mount(v.el); };
   const grab = () => { if (held === null){ held = S.playing; S.playing = false; } }, drop = () => { if (held !== null){ S.playing = held; held = null; show(); } };
-  b.addEventListener('click', e => { e.stopPropagation(); hush(); S.redo = true; S.ft = 0; S.playing = true; show(); });
+  b.addEventListener('click', e => { e.stopPropagation(); hush(S); S.redo = true; S.ft = 0; S.playing = true; show(); });
   sk.addEventListener('pointerdown', grab); for (const n of ['pointerup', 'pointercancel', 'change', 'blur']) sk.addEventListener(n, drop);
   sk.addEventListener('input', e => { e.stopPropagation(); S.ft = sk.value/1000*F.dur; show(); });
   sk.nudge = d => { S.ft = Math.max(0, Math.min(F.dur - .1, S.ft + d)); show(); };
@@ -46,9 +46,9 @@ window.TRAILER = {
 function play(S, n, vol=1, rate=1){
   if (!on) return;
   if (live !== S){ if (window.WORLD.views().some(v => v.S === live)) return; live = S; marks(); } // the page was turned: the next trailer takes over
-  buf(n).then(b => { if (!b || !on) return; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol*.8; s.connect(g); g.connect(AC.destination); s.start(); NOW.add(s); s.onended = () => NOW.delete(s); });
+  buf(n).then(b => { if (!b || !on) return; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol*.8; s.connect(g); g.connect(AC.destination); s.start(); NOW.set(s, S); s.onended = () => NOW.delete(s); });
 }
-const NOW = new Set(), hush = () => { NOW.forEach(s => s.stop()); NOW.clear(); }; // what is sounding right now, so a jump along the timeline can cut it off
+const NOW = new Map(), hush = S => NOW.forEach((of, s) => { if (of === S){ s.stop(); NOW.delete(s); } }); // what each trailer is sounding right now, so a jump along its timeline can cut it off
 
 // ---------- the sky: the mod's own dome (shaders/core/abyss_sky.fsh), so it has the same cloudy grain ----------
 const SKY_F = `precision highp float; precision highp int;
@@ -139,7 +139,9 @@ const FX = {
       lum = dot(c, vec3(.3, .59, .11)); vec3 cc = mix(c, c*c*(3. - 2.*c), .2*grade); c = mix(vec3(dot(cc, vec3(.3, .59, .11))), cc, 1. + .1*grade); c += lift*(1. - smoothstep(0., .35, lum))*grade;
       vec2 v = (uv0 - vec2(.5, .52))*vec2(1.05, 1.); c *= mix(1., 1. - smoothstep(.3, .92, length(v))*.5, grade);
       c += (fract(sin(dot(gl_FragCoord.xy + time*61., vec2(12.9898, 78.233)))*43758.5453) - .5)*.022*grade; o = vec4(clamp(c, 0., 1.), 1.); }`};
-let LENS; const FR = new Map();
+let LENS, used = 0, idle = 0; const FR = new Map(), free = f => Object.values(f).forEach(t => { if (t.depthTexture) t.depthTexture.dispose(); t.dispose(); });
+// the lens's buffers are big: once no trailer has been drawn for a few seconds they are given back
+const rest = () => { if (performance.now() - used < 4000) idle = setTimeout(rest, 4000); else { idle = 0; FR.forEach(free); FR.clear(); } };
 function lens(R){
   if (LENS !== undefined) return LENS; const gl = R.getContext();
   if (!R.capabilities.isWebGL2 || !(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))) return LENS = null;
@@ -150,8 +152,9 @@ function lens(R){
   const U = M; return LENS = {run(n, to, set){ const u = U[n].uniforms; for (const k in set) if (Array.isArray(set[k])) u[k].value.set(...set[k]); else if (set[k] && set[k].isColor) u[k].value.copy(set[k]); else u[k].value = set[k]; m.material = U[n]; R.setRenderTarget(to); R.render(s, cam); }};
 }
 function frames(w, h){
+  used = performance.now(); if (!idle) idle = setTimeout(rest, 4000);
   const id = w + 'x' + h; let f = FR.get(id); if (f){ FR.delete(id); FR.set(id, f); return f; }
-  if (FR.size > 2){ const [k, old] = FR.entries().next().value; Object.values(old).forEach(t => { if (t.depthTexture) t.depthTexture.dispose(); t.dispose(); }); FR.delete(k); }
+  if (FR.size > 2){ const [k, old] = FR.entries().next().value; free(old); FR.delete(k); }
   const T = (k, o={}) => new TH.WebGLRenderTarget(Math.max(2, w/k|0), Math.max(2, h/k|0), {type:TH.HalfFloatType, format:TH.RGBAFormat, minFilter:TH.LinearFilter, magFilter:TH.LinearFilter, depthBuffer:false, stencilBuffer:false, ...o});
   const main = new TH.WebGLMultisampleRenderTarget(w, h, {type:TH.HalfFloatType, format:TH.RGBAFormat, minFilter:TH.LinearFilter, magFilter:TH.LinearFilter, stencilBuffer:false}); main.samples = 4; main.depthTexture = new TH.DepthTexture(w, h, TH.UnsignedIntType);
   f = {main, ao:T(2), soft:T(2), a:T(4), b:T(4), c:T(12), d:T(12)}; FR.set(id, f); return f;
@@ -330,6 +333,7 @@ function stage(id, o){
       if (!X.mobs.every(m => m.ready)){ if (!RM) this.ft = 0; return; }
       if (!X.lit){ X.lit = true; if (v) v.dirty = true; X.mobs.forEach(A => A.g.traverse(m => { if (m.isMesh && !m.material.transparent) m.castShadow = m.receiveShadow = true; })); }
       let t = this.ft; if (t > o.dur){ t = this.ft = 0; }
+      if (t <= .05 && X.t > .5 && (!this.playing || X.t < o.dur - .5)) hush(this); // dragged back to the very start
       if (this.redo || t < X.t - .01 && t > .05 || t > X.t + .4){ if (!window.REEL) return this.jump(t); this.redo = false; }
       if (o.slow && this.playing && !window.REEL && t > X.t && t - X.t < .12) for (const [a, b, k] of o.slow) if (X.t >= a && X.t < b){ t = this.ft = X.t + (t - X.t)*k; break; } // slow: [[from, to, speed], ...] stretches a moment
       this.go(t);
@@ -337,7 +341,7 @@ function stage(id, o){
     init(v){ bar(this, v); },
     // a jump along the timeline: everything the trailer set up on the way is set again without sound or sparks, then the last second and a half runs, so the pose, the springs and the particles are what they would have been
     jump(t){
-      const from = Math.max(0, t - 1.5), had = this.redo || t < X.t ? -1 : X.t, keep = [X.emit, X.bits, X.flash, X.shake]; this.redo = false; hush(); X.mute = true;
+      const from = Math.max(0, t - 1.5), had = this.redo || t < X.t ? -1 : X.t, keep = [X.emit, X.bits, X.flash, X.shake]; this.redo = false; hush(this); X.mute = true;
       if (had < 0){ X.t = 1e9; this.go(0); }
       if (t > 0){
         X.emit = X.bits = X.flash = X.shake = () => {}; for (const [a, f] of cues) if (a > Math.max(0, had) && a <= from){ X.t = a; f(X); }

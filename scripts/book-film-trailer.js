@@ -25,7 +25,7 @@ function font(){
 }
 // opens the book on this machine with its draw loop stopped and one trailer mounted, w by h
 async function open(id, w, h, o={}){
-  const srv = http.createServer((q, r) => { const f = path.join(BOOK, decodeURIComponent(q.url.split('?')[0])); fs.readFile(f.endsWith('/') ? f + 'index.html' : f, (e, d) => { r.writeHead(e ? 404 : 200, {'content-type':TYPE[path.extname(f) || '.html'] || 'application/octet-stream'}); r.end(d); }); }); await new Promise(r => srv.listen(0, r));
+  const srv = http.createServer((q, r) => { const f = path.join(BOOK, decodeURIComponent(q.url.split('?')[0])); if (!(f + path.sep).startsWith(BOOK + path.sep)){ r.writeHead(403); return r.end(); } fs.readFile(f.endsWith('/') ? f + 'index.html' : f, (e, d) => { r.writeHead(e ? 404 : 200, {'content-type':TYPE[path.extname(f) || '.html'] || 'application/octet-stream'}); r.end(d); }); }); await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const br = await pw.chromium.launch({args:['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']}), pg = await br.newPage({viewport:{width:w + 20, height:h + 20}}), close = async () => { await br.close(); srv.close(); };
   pg.on('pageerror', e => console.error('PAGE ' + e.message)); pg.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) console.error('PAGE ' + m.text().slice(0, 400)); });
   await pg.route(/fonts\.g/, r => r.abort()); const P = o.packs === undefined ? packs() : o.packs;
@@ -34,7 +34,7 @@ async function open(id, w, h, o={}){
     let s = 7; Math.random = () => (s = s*16807 % 2147483647)/2147483647; window.reseed = () => { s = 7; };
     // a trailer smooths its edges in its own buffer; the last pass is one flat quad, and drawing that smoothed too only costs time
     const gc = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function(k, o){ return gc.call(this, k, /webgl/.test(k) ? {...o, antialias:false} : o); }; }, {p:P, reel:!!o.reel});
-  await pg.goto(`http://localhost:${srv.address().port}/`); await pg.waitForFunction(() => window.WORLD && window.TR); if (P) await pg.addScriptTag({content:fs.readFileSync(path.join(REPO, 'book-film/fresh.js'), 'utf8')});
+  await pg.goto(`http://127.0.0.1:${srv.address().port}/`); await pg.waitForFunction(() => window.WORLD && window.TR); if (P) await pg.addScriptTag({content:fs.readFileSync(path.join(REPO, 'book-film/fresh.js'), 'utf8')});
   const ff = font(); const info = await pg.evaluate(async ({id, w, h, ff}) => {
     if (window.FRESHRIG) await FRESHRIG.load(); if (ff){ const f = new FontFace('Pixelify Sans', `url(data:font/woff2;base64,${ff})`, {weight:'400 700'}); document.fonts.add(await f.load()); }
     if (!WK.SC['trailer_' + id]) return null; document.body.innerHTML = `<figure class="f3 trailer" style="width:${w}px;margin:0"><div class="v3d" data-scene="trailer_${id}" style="width:${w}px;height:${h}px;aspect-ratio:auto"><canvas></canvas><div class="lb"></div></div></figure>`; WORLD.mount();
