@@ -71,7 +71,7 @@ final class PlayTour {
     private static final double EDGE = 4;
     /** On the name of an arena or a Keeper's hall: the bot backs off from a creature winding up close to it, once it has had {@link #NOTICE} ticks to see them. */
     private static final String CAREFUL = "_careful";
-    private static final int NOTICE = 6;
+    private static final int NOTICE = 5;
     /** On a scene's name: plain iron armour and sword. */
     private static final String IRON = "_iron";
     /** Enough land in a biome, of the 81 spots {@link #room} looks at, for a minute's walk. */
@@ -86,7 +86,7 @@ final class PlayTour {
     private static ExecutorService writer;
     private static int frame, ticks, headingTicks, drawTicks, stuck;
     private static float heading;
-    private static boolean forward, jump, left, right;
+    private static boolean forward, back, jump, left, right;
     private static Vec3 lastPos = Vec3.ZERO;
     /** Where the bot last died, until it has been put back there. */
     private static volatile Vec3 fell;
@@ -104,6 +104,10 @@ final class PlayTour {
     /** For a careful bot: where the nearest creature is that is about to strike it; null if none. */
     private static volatile Vec3 threat;
     private static int threatTicks;
+    /** The Keeper whose fist is drawn back at the bot, and what {@link #blow} knows of that punch. */
+    private static ThresholdKeeper puncher;
+    private static long punchAt, steppedAway, keeperHurt;
+    private static double punchGap, gap;
     /** The Trial Core of the arena being played, or null. */
     private static TrialCoreBlockEntity core;
     private static String lastTrial = "";
@@ -180,6 +184,7 @@ final class PlayTour {
             core = null;
             home = null;
             fell = died = null;
+            puncher = null;
             unreached = drawTicks = blocked = detour = 0;
             lastTrial = "";
             place.run();
@@ -449,14 +454,16 @@ final class PlayTour {
         NeoForge.EVENT_BUS.addListener((MovementInputUpdateEvent e) -> {
             if (bot == Bot.OFF) return;
             var in = e.getInput();
-            in.forwardImpulse = forward ? 1 : 0;
+            in.forwardImpulse = forward ? 1 : back ? -1 : 0;
             in.leftImpulse = (left ? 1 : 0) - (right ? 1 : 0);
             in.up = forward;
+            in.down = back;
             in.jumping = jump;
         });
         NeoForge.EVENT_BUS.addListener((PlaySoundEvent e) -> sound(e.getSound()));
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
             var from = e.getSource().getEntity();
+            if (from instanceof ThresholdKeeper && e.getEntity() instanceof ServerPlayer) keeperHurt = end.getGameTime();
             if (e.getEntity() instanceof ServerPlayer p)
                 note("HURT", String.format("%.1f by %s (%s) health %.1f", e.getNewDamage(), e.getSource().getMsgId(),
                         from == null ? "-" : BuiltInRegistries.ENTITY_TYPE.getKey(from.getType()), p.getHealth()));
@@ -497,6 +504,7 @@ final class PlayTour {
     private static void dragonTick() {
         if (log == null) return;
         threat = careful ? winding(player()) : null;
+        blow(player());
         if (core != null) {
             String now = core.run().phase() + " wave " + core.run().wave() + " mobs " + core.liveMobs().size();
             if (!now.equals(lastTrial)) note("TRIAL", now);
@@ -514,6 +522,26 @@ final class PlayTour {
         lastDragon = now;
         if (d.getHealth() != lastDragonHealth) note("DRAGON_HP", String.format("%.1f / %.0f", d.getHealth(), d.getMaxHealth()));
         lastDragonHealth = d.getHealth();
+    }
+
+    /** Each punch of a Keeper: how far off the bot was as the fist went back and as it came, when it first stepped away, and whether it was hit. */
+    private static void blow(ServerPlayer p) {
+        if (puncher == null) {
+            for (ThresholdKeeper k : end.getEntitiesOfClass(ThresholdKeeper.class, p.getBoundingBox().inflate(8), k -> k.isAlive() && k.isPunching())) puncher = k;
+            if (puncher == null) return;
+            punchAt = end.getGameTime();
+            punchGap = gap = puncher.distanceTo(p);
+            steppedAway = -1;
+            return;
+        }
+        long now = end.getGameTime() - punchAt;
+        double was = gap;
+        gap = puncher.distanceTo(p);
+        if (steppedAway < 0 && gap > was + 0.03) steppedAway = now;
+        if (puncher.isPunching() && puncher.isAlive() && now < 200) return;
+        note("BLOW", String.format("after %d ticks, gap %.2f then %.2f, first step away %s, %s, %s", now, punchGap, gap,
+                steppedAway < 0 ? "never" : "at " + steppedAway, p.isSprinting() ? "sprinting" : "walking", end.getGameTime() - keeperHurt <= 1 ? "HIT" : "missed"));
+        puncher = null;
     }
 
     /** The nearest creature within 7 blocks of the player that has been winding up a blow for {@link #NOTICE} ticks. */
@@ -546,7 +574,7 @@ final class PlayTour {
 
     private static void cut() {
         bot = Bot.OFF;
-        forward = jump = left = right = false;
+        forward = back = jump = left = right = false;
         folder = null;
         onClient(() -> Minecraft.getInstance().options.keyUse.setDown(false));
         if (log != null) log.close();
@@ -580,7 +608,7 @@ final class PlayTour {
         }
         if (ticks % 100 == 0) census(mc, me);
         if (ticks % FRAME_EVERY == 0) shoot(mc);
-        forward = jump = left = right = false;
+        forward = back = jump = left = right = false;
         switch (bot) {
             case WANDER -> wander(mc, me);
             case FIGHT -> fight(mc, me);
@@ -654,7 +682,7 @@ final class PlayTour {
         if (from != null) {
             mc.options.keyUse.setDown(false);
             heading = yawTo(me, me.position().scale(2).subtract(from));
-            aim(me, heading, 6, 0.6F);
+            look(me, from.add(0, 1.5, 0), 0.5F); // it keeps its eyes on it and backs away
             walk(mc, me, heading);
             return;
         }
@@ -835,6 +863,7 @@ final class PlayTour {
         if (!safe(mc, me, yaw)) return;
         float off = Mth.wrapDegrees(yaw - me.getYRot());
         forward = Math.abs(off) < 67;
+        back = Math.abs(off) > 113;
         right = off > 22 && off < 158;
         left = off < -22 && off > -158;
         jump = me.horizontalCollision || me.isInWater();
