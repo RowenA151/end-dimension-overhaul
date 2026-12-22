@@ -520,6 +520,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_WAKE_KEYED = reg("block.trial_core.wake_keyed");
     public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_WAKE = reg("block.trial_core.wake");
     public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_TICK = reg("block.trial_core.tick");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_CRYSTAL = reg("block.trial_core.crystal");
     public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_WAVE = reg("block.trial_core.wave");
     public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_CLEARED = reg("block.trial_core.cleared");
     public static final DeferredHolder<SoundEvent, SoundEvent> TRIAL_CORE_CLOSE = reg("block.trial_core.close");

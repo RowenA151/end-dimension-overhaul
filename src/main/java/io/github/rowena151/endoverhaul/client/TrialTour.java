@@ -9,7 +9,7 @@ import net.minecraft.nbt.NbtUtils;
 /**
  * Tour stops for the Trial Core and Trial Vault, prefix {@code trial}, in the End's own light: every look of both side by
  * side on a Void Slate deck far out over the void (core: ready, fighting, keyed, done, resting; vault: locked, owed,
- * emptied), from across an arena and close up, and beside vanilla's Trial Spawner and Vault, which they should pass for kin of.
+ * emptied), from across an arena and close up, a run at three points of its waves and time, and beside vanilla's Trial Spawner and Vault, which they should pass for kin of.
  */
 final class TrialTour {
     private TrialTour() {}
@@ -30,14 +30,23 @@ final class TrialTour {
         sink.add("trial-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "difficulty normal", "weather clear", "effect clear @s",
                 END + "tp @s " + (X + 8) + " " + (Y + 5) + " " + (Z - 14) + " 0 14"), 200, () -> Minecraft.getInstance().options.hideGui = true);
         List<String> build = new java.util.ArrayList<>(List.of(
-                END + "fill " + (X - 6) + " " + Y + " " + (Z - 8) + " " + (X + 22) + " " + Y + " " + (Z + 10) + " endoverhaul:void_slate_tiles",
-                END + "fill " + (X - 6) + " " + (Y + 1) + " " + (Z - 8) + " " + (X + 22) + " " + (Y + 12) + " " + (Z + 10) + " minecraft:air"));
+                END + "fill " + (X - 6) + " " + Y + " " + (Z - 8) + " " + (X + 44) + " " + Y + " " + (Z + 10) + " endoverhaul:void_slate_tiles",
+                END + "fill " + (X - 6) + " " + (Y + 1) + " " + (Z - 8) + " " + (X + 44) + " " + (Y + 12) + " " + (Z + 10) + " minecraft:air"));
         for (int i = 0; i < cores.length; i++) build.add(END + "setblock " + (X + i * 4) + " " + (Y + 1) + " " + Z + " endoverhaul:trial_core[state=" + cores[i]);
         for (int i = 0; i < vaults.length; i++)
             build.add(END + "setblock " + (X + 2 + i * 6) + " " + (Y + 1) + " " + (Z + 7) + " endoverhaul:trial_vault[facing=north,ready=" + vaults[i]);
         String[] kin = {"minecraft:trial_spawner[trial_spawner_state=waiting_for_players]", "endoverhaul:trial_core", "endoverhaul:trial_vault[facing=north]", "minecraft:vault[facing=north,vault_state=active]"};
         for (int i = 0; i < kin.length; i++) build.add(END + "setblock " + (X - 5 + i * 2) + " " + (Y + 1) + " " + (Z - 6) + " " + kin[i]);
+        // A run at its start, half through and near its end, seen as a fighter sees them: eye height, ten and sixteen blocks off.
+        double[] share = {0.97, 0.55, 0.2};
+        for (int w = 0; w < share.length; w++)
+            build.add(END + "setblock " + (X + 30 + w * 4) + " " + (Y + 1) + " " + Z + " endoverhaul:trial_core[state=active]{theme:\"endoverhaul:hollow_pith_alive\",phase:\"ACTIVE\",wave:" + w
+                    + ",waves:3,endsAt:" + (now + 300 + (long) (DungeonConfig.runTicks() * share[w])) + "L,nextWaveAt:" + far + "L,lastFighterSeen:" + far + "L}");
         sink.add("trial-build", build, 60, null);
+        sink.add("trial-wave-close", List.of(at(X + 34.5, Y + 1, Z - 5.5, 0, 6)), 30, null);
+        sink.add("trial-wave-ten", List.of(at(X + 34.5, Y + 1, Z - 9.5, 0, 6)), 20, null);
+        sink.add("trial-wave-far", List.of(at(X + 34.5, Y + 1, Z - 15.5, 0, 5)), 20, null);
+        for (int w = 0; w < share.length; w++) sink.add("trial-wave-" + (w + 1), List.of(at(X + 30 + w * 4 + 2.2, Y + 1.2, Z - 1.6, 37, 25)), 20, null);
         sink.add("trial-all", List.of(at(X + 8.5, Y + 4.5, Z - 9.5, 0, 14)), 30, null);
         sink.add("trial-far", List.of(at(X + 8.5, Y + 5, Z - 24.5, 0, 8)), 20, null);
         sink.add("trial-vanilla", List.of(at(X - 1.5, Y + 1.6, Z - 10.2, 0, 18)), 20, null);

@@ -22,7 +22,7 @@ public final class ModBlocks {
     public static final DeferredBlock<ThresholdFrameBlock> THRESHOLD_FRAME = BLOCKS.register("threshold_frame",
             () -> new ThresholdFrameBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN)
                     .instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.GLASS).lightLevel(s -> 1)
-                    .strength(-1.0F, 3600000.0F).noLootTable().pushReaction(PushReaction.BLOCK)));
+                    .strength(Sturdy.HARDNESS, Sturdy.BLAST).noLootTable().pushReaction(PushReaction.BLOCK)));
 
     public static final DeferredBlock<ThresholdPortalBlock> THRESHOLD_PORTAL = BLOCKS.register("threshold_portal",
             () -> new ThresholdPortalBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).noCollission()

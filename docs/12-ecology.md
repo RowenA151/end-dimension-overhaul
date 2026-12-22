@@ -68,7 +68,7 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Threshold Keeper | Overworld | Satellite miniboss construct; drops the Threshold Key | Core |
 | Chain Post | Feature | The grounding object; breakable; replanted by the dragon | Core |
 | Dimensional Tear | Feature | Vertical slash; a First well within \~2,000 blocks; framing it does nothing (tear pockets cut 2026-12-19) | Core |
-| Well Heart | Feature | Refills the well over a day; unmineable; retaliates | Committed |
+| Well Heart | Feature | Refills the well over a day; drops nothing if mined; retaliates | Committed |
 | Domain Coral | Flora | Bioluminescent domain health indicator; bleaches on clearance | Committed |
 | Stabilised Chorus | Flora | Directed teleport fruit; Anchoring ingredient; not heritable | Committed |
 | Pinstone | Block | Veins of 3-9 in the End caves, thickest under domain islands; iron pickaxe, drops itself; nothing teleports within 6 blocks of it (`pinstone.radius`), in or out; redstone turns it off; no ore, no ingot | Built (2026-12-18) |

@@ -23,8 +23,8 @@ public final class TrialPose {
     }
 
     public static final int CYAN = 0x3FE6D2, PALE_CYAN = 0x9CFFF2, GOLD = 0xF5DE8E, ASH = 0x3A3848, LILAC = 0xB99CFF;
-    /** Most wave lamps a side of the core has room for. */
-    public static final int MAX_LAMPS = 6;
+    /** Most wave crystals the core's top has room for. */
+    public static final int MAX_CRYSTALS = 6;
 
     public static CoreLook core(boolean active, boolean resting, boolean cleared, boolean spentForViewer) {
         if (active) return CoreLook.FIGHTING;
@@ -36,27 +36,51 @@ public final class TrialPose {
         return owed ? VaultLook.OWED : paidAndSpent ? VaultLook.EMPTIED : VaultLook.LOCKED;
     }
 
-    /** Whether wave lamp {@code i} is lit: the waves already beaten, all of them once won. */
-    public static boolean lampLit(CoreLook look, int i, int wave) {
-        return look == CoreLook.DONE || look == CoreLook.FIGHTING && i < wave;
+    /** How many wave crystals stand on a core of {@code waves} waves (three before it has run any). */
+    public static int crystals(int waves) {
+        return waves <= 0 ? 3 : Math.min(MAX_CRYSTALS, waves);
     }
 
-    /** Whether lamp {@code i} blinks: the wave being fought. */
-    public static boolean lampBlinks(CoreLook look, int i, int wave) {
+    /** Whether wave crystal {@code i} is broken: its wave is beaten. A failed run's stay as they were until the core has rested. */
+    public static boolean crystalBroken(CoreLook look, int i, int wave) {
+        return look == CoreLook.DONE || (look == CoreLook.FIGHTING || look == CoreLook.RESTING) && i < wave;
+    }
+
+    /** Whether crystal {@code i} beats: the wave being fought. */
+    public static boolean crystalBeats(CoreLook look, int i, int wave) {
         return look == CoreLook.FIGHTING && i == wave;
     }
 
     /**
+     * Where crystal {@code i} of {@code n} stands on the core's top: {x, z} off its middle and its height, all in blocks.
+     * The ring is turned a little, so that from none of the four sides does one hide behind another.
+     */
+    public static float[] crystalSpot(int i, int n) {
+        double a = Math.PI * 2 * i / n + Math.toRadians(15), r = 5.0 / 16;
+        return new float[] {(float) (Math.sin(a) * r), (float) (Math.cos(a) * r), (i % 3 == 0 ? 8F : i % 3 == 1 ? 6.8F : 7.4F) / 16F};
+    }
+
+    /** How full of light the core's cage is: the share of the run's time left, or empty when none runs. */
+    public static float charge(CoreLook look, long left, int total) {
+        return look != CoreLook.FIGHTING || total <= 0 ? 0F : Math.max(0F, Math.min(1F, left / (float) total));
+    }
+
+    /**
      * The drawn state, eased from look to look. {@code open}: the core's windows or the vault's door, 0 shut to 1 open.
+     * {@code charge}: the light standing in the core's cage, 0 to 1; {@code grown}: each wave crystal's height, 0 broken.
      * {@code spin}: the crystal's angle, radians; {@code prize}: its size, 0 (none) to 1. {@code glow}: light, 0 to 1.
      */
     public static final class State {
-        public float open, spin, prize, glow, r, g, b;
+        public float open, spin, prize, glow, charge, r, g, b;
+        public final float[] grown = new float[MAX_CRYSTALS];
         private float speed;
         private float last = Float.NaN;
 
         /** Moves toward {@code look} at {@code time} seconds; the first call lands on it at once. */
-        public void core(CoreLook look, boolean keyed, float time) {
+        public void core(CoreLook look, boolean keyed, int wave, float charge, float time) {
+            float k = ease(time);
+            this.charge += (charge - this.charge) * (charge > this.charge ? 1F - (float) Math.sqrt(1F - k) : k); // it wells up slower than it dies
+            for (int i = 0; i < MAX_CRYSTALS; i++) grown[i] = crystalBroken(look, i, wave) ? 0F : grown[i] + (1F - grown[i]) * k; // breaks at once, grows back
             switch (look) {
                 case READY -> step(time, 1F, 0.9F, 0.9F, 0.9F, CYAN);
                 case FIGHTING -> step(time, 1F, 5F, 0.97F, 1F, keyed ? LILAC : PALE_CYAN);
@@ -73,12 +97,16 @@ public final class TrialPose {
             }
         }
 
-        private void step(float time, float open, float speed, float prize, float glow, int rgb) {
-            // Game time wraps and unloaded blocks skip: a long or backward step lands on the look instead of easing.
+        /** Game time wraps and unloaded blocks skip: a long or backward step lands on the look (1) instead of easing. */
+        private float ease(float time) {
             float dt = time - last;
+            return dt >= 0F && dt < 5F ? 1F - (float) Math.exp(-Math.min(dt, 0.25F) * 6F) : 1F;
+        }
+
+        private void step(float time, float open, float speed, float prize, float glow, int rgb) {
+            float dt = time - last, k = ease(time);
             boolean snap = !(dt >= 0F && dt < 5F);
             last = time;
-            float k = snap ? 1F : 1F - (float) Math.exp(-Math.min(dt, 0.25F) * 6F);
             this.open += (open - this.open) * k;
             this.speed += (speed - this.speed) * k;
             this.prize += (prize - this.prize) * k;
