@@ -734,7 +734,7 @@ public class DungeonGameTests {
         h.startSequence().thenIdle(8).thenExecute(() -> {
             h.assertTrue(p.hasEffect(lift), "it let go of the fighter low down");
             p.teleportTo(at.getX() + 3.5, at.getY() + top + 0.5, at.getZ() + 0.5);
-        }).thenIdle(8).thenExecute(() -> {
+        }).thenIdle(12).thenExecute(() -> { // the core looks every 10 ticks
             boolean held = p.hasEffect(lift);
             core.liveMobs().forEach(Entity::discard);
             core.run().fail(h.getLevel().getGameTime(), DungeonConfig.rules());
