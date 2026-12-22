@@ -64,6 +64,27 @@ final class HangingWatersTour {
         sink.add("waters-two", List.of(), 200, () -> look(server, end, fall.getX(), -32, fall.getZ(), 60, -11));
     }
 
+    /** The few Void Tendrils under ordinary islands: each clump from close by and its island from further off. Run with {@code scripts/tour.sh stray}. */
+    static void stray(MinecraftServer server, VisualPassTour.Sink sink) {
+        ServerLevel end = server.getLevel(Level.END);
+        List<BlockPos> clumps = new java.util.concurrent.CopyOnWriteArrayList<>();
+        sink.add("stray-go", List.of("gamerule doDaylightCycle false", "gamemode spectator @s", "effect clear @s"), 40, () -> {
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
+            clumps.addAll(io.github.rowena151.endoverhaul.gametest.StrayTendrilsSmoke.find(end, EndLattice.get(server), 80, new int[1]));
+        });
+        for (int i = 0; i < 3; i++) {
+            int k = i;
+            sink.add("stray-far-" + i, List.of(), 700, () -> at(server, end, clumps, k, 55, 14));
+            sink.add("stray-near-" + i, List.of(), 100, () -> at(server, end, clumps, k, 13, 7));
+        }
+    }
+
+    private static void at(MinecraftServer server, ServerLevel end, List<BlockPos> clumps, int k, double r, double below) {
+        if (k >= clumps.size()) return;
+        BlockPos p = clumps.get(k);
+        look(server, end, p.getX() + 0.5, p.getY() - 2, p.getZ() + 0.5, r, p.getY() - below);
+    }
+
     /** How many of the lake's fish and squid there are, and how many swim in water: they should stay in it. */
     private static void count(ServerLevel end, String when) {
         var all = end.getEntitiesOfClass(net.minecraft.world.entity.animal.WaterAnimal.class, new net.minecraft.world.phys.AABB(new BlockPos(cairn.x(), cairn.floor(), cairn.z())).inflate(120, 60, 120));

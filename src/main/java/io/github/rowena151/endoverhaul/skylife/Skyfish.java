@@ -151,6 +151,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         for (int i = 0; i < count; i++) {
             Skyfish f = SkySpawner.add(level, type, SkySpawner.jitter(level.random, at, 3.5, 2));
             if (f == null) continue;
+            f.grow();
             f.join(school);
             out.add(f);
         }
@@ -168,6 +169,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         for (int i = 0; i < count; i++) {
             Skyfish f = SkySpawner.add(level, type(species), school.place(skein(i, species)));
             if (f == null) continue;
+            f.grow();
             f.join(school);
             f.face(school.heading());
             out.add(f);
@@ -186,26 +188,64 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         if (!isPersistenceRequired() && !hasCustomName()) discard();
     }
 
+    /** A wild Skyray is a size of its own. */
+    private void grow() {
+        var size = getAttribute(Attributes.SCALE);
+        if (species != Species.SKYRAY || size == null) return;
+        double lo = SkyFlyersConfig.skyrayScaleMin(), hi = Math.max(lo, SkyFlyersConfig.skyrayScaleMax());
+        size.setBaseValue(lo + random.nextDouble() * (hi - lo));
+        refreshDimensions();
+    }
+
+    /** Client: how far a Skyray leans into its turn, degrees (more than none: to its right), eased. */
+    private float lean, leanO;
+
+    public float lean(float partial) {
+        return Mth.lerp(partial, leanO, lean);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide || species != Species.SKYRAY) return;
+        leanO = lean;
+        lean = Mth.lerp(0.15F, lean, Mth.clamp(Mth.wrapDegrees(getYRot() - yRotO) * 22, -55, 55));
+    }
+
     void join(School s) {
         if (school != null) school.leave(this);
         school = s;
-        int i = s.join(this);
         home = s.migrates() ? null : s.home();
-        slot = s.migrates() ? skein(i, species) : station(i, species);
+        takePlace(s.join(this));
         bob = random.nextFloat() * Mth.TWO_PI;
     }
 
+    /** Its place in its school from now on. */
+    void takePlace(int i) {
+        slot = school.migrates() ? skein(i, species) : station(i, species);
+    }
+
+    /** Blocks it is from its place in its school; 0 if it has none. Public for tests. */
+    public double astray() {
+        return school == null ? 0 : school.place(slot).distanceTo(position());
+    }
+
     /**
-     * The {@code i}th place in a school, off its point: x back, y up, z to the side. Skyrays fly in a loose flat wedge,
+     * The {@code i}th place in a school, off its point: x back, y up, z to the side. Skyrays fly in one wedge, the first at its point,
      * Skylances side by side in ranks like thrown spears, Moonfish and Gloamfish hang in a round cloud.
      */
     static Vec3 station(int i, Species species) {
-        double gap = SkyFlyersConfig.spacing(), a = i * 2.399963, r = gap * 0.75 * Math.sqrt(i);
+        double gap = SkyFlyersConfig.spacing(), a = i * 2.399963;
         if (species == Species.SKYLANCE) {
             int file = (i % 5 + 1) / 2 * ((i % 5 & 1) == 0 ? 1 : -1);
             return new Vec3(Math.abs(file) * gap * 0.7 + i / 5 * gap * 1.2 + Math.sin(i * 4.1) * gap * 0.4, (i / 5 % 2) * gap * 0.8 + Math.sin(i * 1.7) * 0.4, file * gap * 0.75);
         }
-        if (species == Species.SKYRAY) return new Vec3(Math.cos(a) * r * 1.3 + Math.abs(Math.sin(a) * r) * 0.5, Math.sin(i * 1.7) * gap * 0.55, Math.sin(a) * r * 1.2);
+        if (species == Species.SKYRAY) {
+            // a little uneven, as living things fly
+            double apart = SkyFlyersConfig.skyraySpacing();
+            int rank = (i + 1) / 2, side = (i & 1) == 0 ? 1 : -1;
+            return new Vec3((rank + (i == 0 ? 0 : 0.25 * Math.sin(i * 4.1))) * apart, Math.sin(i * 1.7) * apart * 0.45, side * rank * apart);
+        }
         double up = Math.sin(i * 2.1), out = Math.cbrt(i) * gap * 0.95;
         return new Vec3(Math.cos(a) * out * Math.sqrt(1 - up * up * 0.8), up * out * 0.8, Math.sin(a) * out * Math.sqrt(1 - up * up * 0.8));
     }
@@ -269,12 +309,14 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
             double left = Mth.clamp((SkyFlyersConfig.fleeRange() + 8 - off.length()) / 12, 0.12, 1);
             want = want.normalize().scale(SkyFlyersConfig.dartSpeed() * left);
         } else {
-            Vec3 h = school.heading();
+            // The way the school went where it is: a turn reaches it a beat after those ahead.
+            Vec3 h = school.way(slot.x);
+            boolean ray = species == Species.SKYRAY;
             double sway = Math.sin(now * 0.045 + bob), rise = Math.sin(now * (soft() ? 0.07 : 0.04) + bob * 2);
-            Vec3 at = school.place(slot.add(sway * 0.4, rise * (soft() ? 0.6 : 0.3), sway * 0.6));
+            Vec3 at = school.place(slot.add(sway * (ray ? 0.2 : 0.4), rise * (soft() ? 0.6 : 0.3), sway * (ray ? 0.25 : 0.6)));
             Vec3 to = at.subtract(position());
             double most = Math.max(school.speed() * 1.6, species.speed() * 2.5);
-            want = h.scale(school.speed()).add(to.scale(0.07));
+            want = h.scale(school.speed()).add(to.scale(ray ? 0.12 : 0.07));
             if (want.length() > most) want = want.normalize().scale(most);
         }
         // Against an island it slides up and over.

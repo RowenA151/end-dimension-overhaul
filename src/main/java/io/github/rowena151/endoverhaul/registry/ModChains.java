@@ -27,7 +27,7 @@ public final class ModChains {
                     .updateInterval(1).noSave().noSummon().build("chain_shot"));
 
     public static final DeferredBlock<ChainAnchorBlock> CHAIN_ANCHOR = BLOCKS.register("chain_anchor",
-            () -> new ChainAnchorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(-1.0F, 3600000.0F).noLootTable()
+            () -> new ChainAnchorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(Sturdy.HARDNESS, Sturdy.BLAST).noLootTable()
                     .sound(SoundType.CHAIN).lightLevel(s -> s.getValue(ChainAnchorBlock.CHARGED) ? 9 : 3).pushReaction(PushReaction.BLOCK)));
 
     public static void register(IEventBus bus) {
