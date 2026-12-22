@@ -30,7 +30,7 @@ PHOTOS = {
     'elder_aerie': ('hanging-ribcage-outside.png', 0.52, 0.50, 0.85, 1.45),
     'strayed_halls': ('crystal-doorway.png', 0.47, 0.46, 0.72, 1.2),
     'domains': ('surface/26-revived-fen-from-above.png', 0.50, 0.45, 1.00, 1.2),
-    'the_dragon': ('shots/sovereign-hovering.png', 0.50, 0.33, 0.62, 1.35),
+    'the_dragon': ('shots/sovereign-hovering.png', 0.50, 0.325, 0.42, 1.5),
     'crystal_towers': ('after/ctower-caged-ladder-foot.png', 0.55, 0.62, 0.78, 1.45),
     'biomes': ('surface/06-duskcap-forest.png', 0.55, 0.50, 0.95, 1.2),
     'elder_duskcap': ('surface/06-duskcap-forest.png', 0.68, 0.32, 0.62, 1.25),
