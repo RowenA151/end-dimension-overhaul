@@ -65,6 +65,8 @@
     "SinglePoolElementAccessor",
     "AncientCityFrameMixin",
     "PeeledProjectileMixin",
+    "LeapAtTargetGoalMixin",
+    "ClingPlaceMixin",
     "MobEffectInstanceAccessor",
     "SculkVeinRecedeMixin",
     "ChorusPlantSupportMixin",
