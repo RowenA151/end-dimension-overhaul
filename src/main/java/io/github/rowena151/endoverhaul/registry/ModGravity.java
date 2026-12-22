@@ -63,5 +63,6 @@ public final class ModGravity {
         Upfall.register();
         io.github.rowena151.endoverhaul.gravity.Push.register(bus);
         io.github.rowena151.endoverhaul.gravity.WingsInHand.register();
+        io.github.rowena151.endoverhaul.gravity.UpfallTrim.register();
     }
 }

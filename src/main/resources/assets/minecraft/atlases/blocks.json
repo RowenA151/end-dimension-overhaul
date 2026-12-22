@@ -1,5 +1,6 @@
 {
   "sources": [
-    {"type": "minecraft:single", "resource": "minecraft:entity/elytra"}
+    {"type": "minecraft:single", "resource": "minecraft:entity/elytra"},
+    {"type": "endoverhaul:upfall_trims", "folder": "trims/items"}
   ]
 }
