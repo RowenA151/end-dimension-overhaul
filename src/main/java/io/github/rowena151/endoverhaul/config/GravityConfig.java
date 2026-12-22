@@ -10,7 +10,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class GravityConfig {
     private GravityConfig() {}
 
-    private static ModConfigSpec.DoubleValue PRISM_R, PRISM_D, NATURAL_R, NATURAL_D, CEILING_REACH, BEAM_R, RISE, GUARD_CAP, PLACED_R, PLACED_D, FLIP_FALL_CAP, RIPEN, QUIET_SCALE;
+    private static ModConfigSpec.DoubleValue PRISM_R, PRISM_D, NATURAL_R, NATURAL_D, CEILING_REACH, BEAM_R, RISE, BRAKE, GUARD_CAP, PLACED_R, PLACED_D, FLIP_FALL_CAP, RIPEN, QUIET_SCALE;
     private static ModConfigSpec.IntValue GUARD, MOTES, EASE, ROLL, BREAK_SLOW, LEAVE_SLOW, CHECK, SHARD_MIN, SHARD_MAX, HARVEST_MIN, HARVEST_MAX,
             CRYSTAL_CEILING, CRYSTAL_LEVELS, CRYSTAL_DRAIN, CRYSTAL_SLOW, CRYSTAL_COOLDOWN;
     private static ModConfigSpec.BooleanValue PLACED_ANYWHERE, TURN_COSTS;
@@ -35,6 +35,8 @@ public final class GravityConfig {
                 .defineInRange("ceilingReach", 8.0, 0.0, 32.0);
         RISE = b.comment("Fastest a field lifts you, blocks a tick (0: no limit). With no ceiling over a field you bob at its top instead of being flung.")
                 .defineInRange("riseSpeed", 0.9, 0.0, 4.0);
+        BRAKE = b.comment("How many times as hard a field pulls on someone falling into it at over 1.5 times riseSpeed, so it catches a long drop (1: no extra pull).")
+                .defineInRange("fallBrake", 5.0, 1.0, 10.0);
         MOTES = b.comment("Rising motes drawn in a crystal's field each time it glitters (client).").defineInRange("fieldMotes", 3, 0, 32);
         PLACED_ANYWHERE = b.comment("Whether a placed Upfall Cluster's field works outside the End (grown ones work only in the End).").define("placedWorksAnywhere", true);
         QUIET_SCALE = b.comment("Share of a grown cluster's field size where no dragon gives life (quiet).").defineInRange("quietFieldShare", 0.85, 0.0, 1.0);
@@ -84,6 +86,7 @@ public final class GravityConfig {
     public static double beamFieldWidth() { return d(BEAM_R, 2.5); }
     public static double ceilingReach() { return d(CEILING_REACH, 8.0); }
     public static double riseSpeed() { return d(RISE, 0.9); }
+    public static double fallBrake() { return d(BRAKE, 5.0); }
     public static int fieldMotes() { return i(MOTES, 3); }
     public static int guardTicks() { return i(GUARD, 1200); }
     public static double guardFallCap() { return d(GUARD_CAP, 4.0); }

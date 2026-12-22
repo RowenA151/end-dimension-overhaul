@@ -50,7 +50,7 @@ class FlipMathTest {
         double y = 10, v = 0, mod = 0, top = 48, highest = 0, rise = 0;
         for (int t = 0; t < 2000; t++) {
             boolean in = y >= 0 && y <= top;
-            mod = FlipMath.ease(mod, FlipMath.aim(in, rise, 0.9), 8);
+            mod = FlipMath.ease(mod, FlipMath.aim(in, rise, 0.9, 5), 8);
             y += v;
             rise = v;
             v = (v - 0.08 * (1 + mod)) * 0.98;
@@ -59,6 +59,23 @@ class FlipMathTest {
         }
         assertTrue(highest < top + 10, "flung " + (highest - top) + " blocks over the field");
         assertTrue(FlipMath.COAST < -1, "coasting would turn the player back over");
+    }
+
+    /** A drop from as high as you like into a quiet cluster's field (34 blocks) is caught before the far end, and then bobs. */
+    @Test
+    void aFieldCatchesALongDrop() {
+        for (double from : new double[] {40, 100, 300}) {
+            double y = from, v = 0, mod = 0, top = 0, end = -34, rise = 0, lowest = 0;
+            for (int t = 0; t < 1500; t++) {
+                mod = FlipMath.ease(mod, FlipMath.aim(y >= end && y <= top, rise, 0.9, 5), 8);
+                y += v;
+                rise = v;
+                v = (v - 0.08 * (1 + mod)) * 0.98;
+                lowest = Math.min(lowest, y);
+            }
+            assertTrue(lowest > end, "dropped from " + from + " it fell out of the bottom: " + lowest);
+            assertTrue(y > top - 16 && y < top + 16, "not bobbing at the top: " + y);
+        }
     }
 
     @Test

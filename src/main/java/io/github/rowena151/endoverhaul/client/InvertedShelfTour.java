@@ -38,6 +38,9 @@ final class InvertedShelfTour {
                 () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true));
         int[] quiet = InvertedShelfSmoke.spot(l);
         int[] alive = InvertedShelfSmoke.aliveSpot(l, 120000, 0.3);
+        int[] plain = plainSpot(l);
+        EndOverhaul.LOGGER.info("TOUR Inverted Shelf: under an ordinary island {}", java.util.Arrays.toString(plain));
+        if (plain != null) quiet = plain;
         EndOverhaul.LOGGER.info("TOUR Inverted Shelf: hanging spot {}, alive spot {}", java.util.Arrays.toString(quiet), java.util.Arrays.toString(alive));
         if (quiet != null) {
             views(sink, end, l, quiet, "inv-far-");
@@ -89,6 +92,19 @@ final class InvertedShelfTour {
         }
     }
 
+    /** The nearest hanging range under a broad island at its ordinary height (not one V1-J lifted): what most of them look like. */
+    private static int[] plainSpot(ClusterLattice l) {
+        InvertedShelf.Column col = new InvertedShelf.Column();
+        var c0 = l.cluster(0, 0);
+        int e = l.settings().endScale();
+        return PatchSearch.nearest(l, c0.centerX() * e, c0.centerZ() * e, EndZones.Zone.INVERTED, 60000, 60, (x, z) -> {
+            double[] rad = {0};
+            TallTerrainDensity.quartHeight(l, x, z, rad);
+            TallTerrainDensity.hangingColumn(l, x, z, col);
+            return rad[0] > 50 && col.strength > 0.55 && !TallTerrainDensity.liftedIn(l, x >> 4, z >> 4);
+        });
+    }
+
     private static volatile boolean watching;
 
     /** Logs where the player is and how it does while a walking stop runs (a real client's physics). */
@@ -120,32 +136,77 @@ final class InvertedShelfTour {
     private static void walk(VisualPassTour.Sink sink, ServerLevel end, ClusterLattice l, int[] at) {
         var first = net.minecraft.client.CameraType.FIRST_PERSON;
         var third = net.minecraft.client.CameraType.THIRD_PERSON_BACK;
-        InvertedShelf.Column col = new InvertedShelf.Column();
-        // a plain bit of ceiling near the spot, and the edge past it along +x
-        int x = at[0], z = at[1];
-        for (int dx = 0; dx < 24; dx++) {
-            TallTerrainDensity.hangingColumn(l, at[0] + dx, z, col);
-            if (col.any() && col.shelves == 0 && col.bottom >= col.base - 1) {
-                x = at[0] + dx;
-                break;
-            }
-        }
-        TallTerrainDensity.hangingColumn(l, x, z, col);
-        double under = Math.floor(col.bottom) - 8;
-        sink.add("inv-walk-arrive", List.of(END + "tp @s " + (x + 0.5) + " " + under + " " + (z + 0.5), "gamemode survival @s"), 60, keys(false, false, first));
-        sink.add("inv-walk-ceiling", List.of(END + "execute as @s at @s run tp @s ~ ~ ~ -90 -5"), 60, keys(false, false, first));
+        sink.add("inv-walk-arrive", List.of("gamemode survival @s", "effect clear @s"), 80, () -> {
+            keys(false, false, first).run();
+            place(end, at[0], at[1], 0, 0);
+        });
+        sink.add("inv-walk-ceiling", List.of(), 40, () -> {
+            keys(false, false, first).run();
+            turn(end, 0, 5);
+        });
+        sink.add("inv-walk-along", List.of(), 40, () -> {
+            keys(false, false, first).run();
+            turn(end, 90, 15);
+        });
         sink.add("inv-walk-third", List.of(), 40, keys(false, false, third));
-        sink.add("inv-walk-on", List.of(), 40, keys(true, false, first));
-        int rim = x;
-        while (rim < x + 160 && io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, rim, z) > end.getMinBuildHeight() + 2) rim++;
-        int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, rim - 4, z);
-        sink.add("inv-rim-top", List.of("effect clear @s", END + "tp @s " + (rim - 3.5) + " " + (top + 1) + " " + (z + 0.5) + " -90 35"), 60, keys(false, false, first));
-        sink.add("inv-rim-off", List.of(), 30, keys(true, false, first));
+        sink.add("inv-walk-on", List.of(), 60, keys(true, false, first));
+        sink.add("inv-rim-top", List.of("gamemode survival @s", "effect clear @s", "effect give @s instant_health 1 10"), 60, () -> {
+            keys(false, false, first).run();
+            place(end, at[0], at[1], 1, 0);
+        });
+        sink.add("inv-rim-off", List.of(), 26, keys(true, false, first));
         sink.add("inv-rim-loop", List.of(), 200, keys(false, false, third));
         sink.add("inv-rim-in", List.of(), 80, keys(false, true, first));
+        // past the edge at the top's height, hands off: the loop
+        sink.add("inv-rim-bob", List.of("gamemode survival @s", "effect clear @s", "effect give @s instant_health 1 10"), 260, () -> {
+            keys(false, false, third).run();
+            place(end, at[0], at[1], 2, 2);
+        });
         // a long drop into the field from high over the edge
-        sink.add("inv-rim-drop", List.of("effect clear @s", END + "tp @s " + (rim + 4.5) + " " + (top + 60) + " " + (z + 0.5) + " 90 20"), 300, keys(false, false, first));
+        sink.add("inv-rim-drop", List.of("effect clear @s", "effect give @s instant_health 1 10"), 300, () -> {
+            keys(false, false, first).run();
+            place(end, at[0], at[1], 2, 60);
+        });
         sink.add("inv-rim-done", List.of("gamemode spectator @s"), 10, keys(false, false, first));
+    }
+
+    private static net.minecraft.server.level.ServerPlayer player(ServerLevel end) {
+        return end.getServer().getPlayerList().getPlayers().get(0);
+    }
+
+    private static void turn(ServerLevel end, float yaw, float pitch) {
+        var p = player(end);
+        p.teleportTo(end, p.getX(), p.getY(), p.getZ(), yaw, pitch);
+    }
+
+    /** Puts the player under the plainest ceiling near (x0, z0) ({@code how} 0), on the island's edge along +x (1) or {@code up} over the void past it (2). */
+    private static void place(ServerLevel end, int x0, int z0, int how, int up) {
+        var l = EndLattice.get(end.getServer());
+        InvertedShelf.Column col = new InvertedShelf.Column();
+        if (how == 0) {
+            int x = x0;
+            for (int dx = 0; dx < 24; dx++) {
+                TallTerrainDensity.hangingColumn(l, x0 + dx, z0, col);
+                if (col.any() && col.shelves == 0 && col.bottom >= col.base - 1) {
+                    x = x0 + dx;
+                    break;
+                }
+            }
+            TallTerrainDensity.hangingColumn(l, x, z0, col);
+            player(end).teleportTo(end, x + 0.5, Math.floor(col.bottom) - 8, z0 + 0.5, 90, 10);
+            return;
+        }
+        int rim = x0, top = 60;
+        while (rim < x0 + 200) {
+            var ch = end.getChunk(rim >> 4, z0 >> 4);
+            int h = ch.getHeight(Heightmap.Types.MOTION_BLOCKING, rim & 15, z0 & 15);
+            if (h < 0) break;
+            top = h;
+            rim++;
+        }
+        if (how == 1) top = end.getChunk((rim - 3) >> 4, z0 >> 4).getHeight(Heightmap.Types.MOTION_BLOCKING, (rim - 3) & 15, z0 & 15);
+        EndOverhaul.LOGGER.info("TOUR walk: edge at x {} top {}", rim, top);
+        player(end).teleportTo(end, how == 1 ? rim - 2.5 : rim + 4.5, top + 1 + up, z0 + 0.5, how == 1 ? -90 : 90, 35);
     }
 
     private static String tp(double x, double y, double z, double fx, double fy, double fz) {
