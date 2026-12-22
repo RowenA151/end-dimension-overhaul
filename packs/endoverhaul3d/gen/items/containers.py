@@ -296,6 +296,19 @@ def plain_bottle(ctx, seed):
                   [c(6, 3), c(10, 3)], seed)
 
 
+def bottled_culture(ctx):
+    """The same flask with a grey liquid the game tints (tint 0, the sprite's layer0), stopped with chorus pith."""
+    g = lambda *vs: [(v, v, v, 255) for v in vs]
+    m = bottle(ctx, [g(235, 215, 205), g(205, 190, 180), g(130, 115, 95)], g(255, 245),
+               [(0x8a, 0x5e, 0xa0, 255), (0x6a, 0x42, 0x80, 255)], [(0xc9, 0xa0, 0xd8, 255), (0x8a, 0x5e, 0xa0, 255)],
+               [(0xc4, 0xb4, 0xdc, 255), (0xb3, 0xcf, 0xec, 255)], 31)
+    for e in m['elements']:
+        for f in e['faces'].values():
+            if f['texture'] == '#t' and max(f['uv'][1], f['uv'][3]) <= 12:  # the liquid's rows; pith and lip sit below them
+                f['tintindex'] = 0
+    return m
+
+
 def sealed_first_liquid(ctx):
     c = sprite_px(ctx)
     darks, brights = body_colours(ctx, (4, 8, 12, 14), skip=[c(4, 9)[:3]], dark=60)
@@ -862,6 +875,7 @@ MODELS = {
     'bottled_void_mote': lambda ctx: plain_bottle(ctx, 11),
     'first_liquid': lambda ctx: plain_bottle(ctx, 12),
     'void_tears_bottle': lambda ctx: plain_bottle(ctx, 13),
+    'bottled_culture': bottled_culture,
     'sealed_first_liquid': sealed_first_liquid,
     'void_tears_bucket': void_tears_bucket,
     'void_drifter_bucket': void_drifter_bucket,
