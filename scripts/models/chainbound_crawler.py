@@ -74,7 +74,7 @@ write_model(m)
 # ------------------------------------------------------------------ clips
 rig = Rig(M)
 CHAINS = [f"chain_{i + 1}" for i in range(CHAIN)]
-clips = crawler_clips(M, belly_up=8.0)
+clips = crawler_clips(M, belly_up=8.0, idle=(0.6, 0.9, 4.0, 13.0))
 
 # Walk: the shared tripod at the same stride and speed (so its planted feet keep the same pace), but carried
 # lower and steadier under the plates: less sway, a heavier dip as each tripod lands, the plates knocking on their
