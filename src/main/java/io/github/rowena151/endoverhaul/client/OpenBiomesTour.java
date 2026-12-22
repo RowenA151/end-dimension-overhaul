@@ -68,6 +68,31 @@ final class OpenBiomesTour {
                         sink.add(s + "-fin-near", List.of(view(end, fin.x() + 0.5, fin.y() + 6, fin.z() + 0.5, 17, -2, across + 140)), 120, null);
                     }
                 }
+                if (b[1] == EndZones.Zone.WASTES) { // the greatest wind ridge near by, from over it, beside it and before its nose
+                    List<io.github.rowena151.endoverhaul.terrain.WindRidge> ridges = new java.util.ArrayList<>();
+                    io.github.rowena151.endoverhaul.terrain.WindRidge.near(OpenLandConfig.ridges(), l.seed(), x, z, 320, ridges);
+                    ridges.removeIf(r -> { // on level land, where its own shape shows
+                        int lo = 999, hi = 0;
+                        for (int side = -1; side <= 1; side += 2) for (int way = -1; way <= 1; way++) {
+                            int gx = (int) Math.floor(r.x() - side * r.windZ() * (r.width() + 4) + way * 9 * r.windX()), gz = (int) Math.floor(r.z() + side * r.windX() * (r.width() + 4) + way * 9 * r.windZ());
+                            end.getChunk(gx >> 4, gz >> 4, ChunkStatus.FULL, true);
+                            int g = SkyGround.height(end, Heightmap.Types.OCEAN_FLOOR, gx, gz);
+                            lo = Math.min(lo, g);
+                            hi = Math.max(hi, g);
+                        }
+                        int top = SkyGround.height(end, Heightmap.Types.OCEAN_FLOOR, (int) Math.floor(r.x()), (int) Math.floor(r.z()));
+                        return lo < 50 || hi - lo > 2 || top - lo < 1 || top - lo > 5;
+                    });
+                    ridges.sort(java.util.Comparator.comparingDouble(r -> -r.height()));
+                    EndOverhaul.LOGGER.info("TOUR {} wind ridges stand near {}", ridges.size(), s);
+                    if (!ridges.isEmpty()) {
+                        var r = ridges.get(0);
+                        double ry = SkyGround.height(end, Heightmap.Types.OCEAN_FLOOR, (int) Math.floor(r.x()), (int) Math.floor(r.z())), wind = OpenLandConfig.windDegrees();
+                        sink.add(s + "-ridge-wide", List.of(view(end, r.x(), ry, r.z(), 42, 20, wind + 120)), 320, null);
+                        sink.add(s + "-ridge-side", List.of(view(end, r.x(), ry, r.z(), 15, 3, wind + 80)), 160, null);
+                        sink.add(s + "-ridge-nose", List.of(view(end, r.x(), ry, r.z(), 20, 3, wind + 205)), 120, null);
+                    }
+                }
                 if (b[1] == EndZones.Zone.OBSIDIAN) { // the widest sheet of melted glass near by, from two sides
                     int[] sheet = null;
                     int most = 0;
