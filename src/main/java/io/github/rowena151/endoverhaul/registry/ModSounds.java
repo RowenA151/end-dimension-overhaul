@@ -385,6 +385,11 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> INGESTOR_SHRINK = reg("entity.ingestor.shrink");
     public static final DeferredHolder<SoundEvent, SoundEvent> VOID_DRIFTER_EAT = reg("entity.void_drifter.eat");
     public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_EXHALE = reg("entity.breath_grazer.exhale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_CALL = reg("entity.breath_grazer.call");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_SWELL = reg("entity.breath_grazer.swell");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_INHALE = reg("entity.breath_grazer.inhale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_GULP = reg("entity.breath_grazer.gulp");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREATH_GRAZER_CHOKE = reg("entity.breath_grazer.choke");
     public static final DeferredHolder<SoundEvent, SoundEvent> SCUTTER_STEP = reg("entity.scutter.step");
     public static final DeferredHolder<SoundEvent, SoundEvent> SCUTTER_DIG = reg("entity.scutter.dig");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHARDMOLE_STEP = reg("entity.shardmole.step");

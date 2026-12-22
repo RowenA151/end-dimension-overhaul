@@ -210,10 +210,11 @@ public class AberrantGameTests {
     public static void aHuntingAberrantBlinksOnItsOwn(GameTestHelper h) {
         for (int x = 0; x < 27; x++)
             for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
-        Aberrant a = h.spawn(ModAberrant.ABERRANT.get(), new BlockPos(4, 1, 4));
+        Aberrant a = h.spawn(ModAberrant.ABERRANT.get(), new BlockPos(6, 1, 6));
         a.setPersistenceRequired();
         // No claws: a mock player counts as creative, and vanilla's melee goal drops such a target each time it stops.
-        a.goalSelector.removeAllGoals(g -> g instanceof io.github.rowena151.endoverhaul.combat.SwingGoal);
+        a.goalSelector.removeAllGoals(g -> g instanceof io.github.rowena151.endoverhaul.combat.SwingGoal
+                || g instanceof net.minecraft.world.entity.ai.goal.RandomStrollGoal); // with nothing to close in with, a stroll took it out of blink range for good
         var p = survivor(h, new BlockPos(13, 1, 13), 45.0F);
         boolean[] marked = {false};
         h.onEachTick(() -> {

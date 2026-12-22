@@ -4599,5 +4599,44 @@
       "endoverhaul:ambient/deep/hanging_waters_pour3"
     ],
     "subtitle": "subtitles.endoverhaul.block.hanging_waters.pour"
+  },
+  "entity.breath_grazer.call": {
+    "subtitle": "subtitles.endoverhaul.entity.breath_grazer.call",
+    "sounds": [
+      "endoverhaul:entity/breath_grazer/call1",
+      "endoverhaul:entity/breath_grazer/call2",
+      "endoverhaul:entity/breath_grazer/call3"
+    ]
+  },
+  "entity.breath_grazer.swell": {
+    "subtitle": "subtitles.endoverhaul.entity.breath_grazer.swell",
+    "sounds": [
+      "endoverhaul:entity/breath_grazer/swell1",
+      "endoverhaul:entity/breath_grazer/swell2"
+    ]
+  },
+  "entity.breath_grazer.inhale": {
+    "subtitle": "subtitles.endoverhaul.entity.breath_grazer.inhale",
+    "sounds": [
+      "endoverhaul:entity/breath_grazer/inhale1",
+      "endoverhaul:entity/breath_grazer/inhale2",
+      "endoverhaul:entity/breath_grazer/inhale3"
+    ]
+  },
+  "entity.breath_grazer.gulp": {
+    "subtitle": "subtitles.endoverhaul.entity.breath_grazer.gulp",
+    "sounds": [
+      "endoverhaul:entity/breath_grazer/gulp1",
+      "endoverhaul:entity/breath_grazer/gulp2",
+      "endoverhaul:entity/breath_grazer/gulp3"
+    ]
+  },
+  "entity.breath_grazer.choke": {
+    "subtitle": "subtitles.endoverhaul.entity.breath_grazer.choke",
+    "sounds": [
+      "endoverhaul:entity/breath_grazer/choke1",
+      "endoverhaul:entity/breath_grazer/choke2",
+      "endoverhaul:entity/breath_grazer/choke3"
+    ]
   }
 }

@@ -548,6 +548,192 @@ def play(idle):
     return clip(L, f, loop=False, fps=40)
 
 
+# ------------------------------------------------------------------ provoked: the pack (Rowen 2026-12-22)
+def pack(idle):
+    """Closing up on whoever struck one of them: head low and thrust forward, brow down, buds bristling up over its back,
+    quick hard wingbeats; it bobs like a boxer."""
+    L = 0.8
+    r = rest_pose(idle)
+
+    def f(t):
+        s, late = stroke(t / L), stroke(t / L - 0.12)
+        h = sn(L, t, -1.9)
+        p = merge(r)
+        pos(p, "body", 0, 1.1 * h, -1.0)
+        rot(p, "body", 9 + 2 * h, 0, 1.5 * sn(L, t, 0.6))
+        rot(p, "head", 6 - 3 * h, 0, 0)
+        pos(p, "head", 0, 0, -1.4)
+        lid(p, 0.55)
+        scl(p, "mouth", 1.06, 0.9 + 0.08 * h, 1.05)
+        fins(p, 10 + 30 * s, 4, 20 * late, 10 + 28 * stroke(t / L - 0.04), 4, 19 * stroke(t / L - 0.16))
+        bud(p, "left", 34 + 5 * sn(L, t, -2.6), 10, 0, 0.7)
+        bud(p, "right", 30 + 5 * sn(L, t, -3.0), 10, 0, 0.7)
+        bud(p, "top", 40 + 6 * sn(L, t, -2.8), 0, 0, 0.7)
+        rot(p, "tail", 14 + 4 * sn(L, t, -2.4), 0, 0)
+        rot(p, "tail_end", 16 + 6 * sn(L, t, -3.2), 0, 0)
+        return p
+    return clip(L, f, fps=40)
+
+
+def gaping(idle, t, k, L=0.5):
+    """Breathing in with everything it has (k: how far into it): mouth stretched wide, body swollen like a bellows, fins
+    braced forward against its own pull, buds dragged forward over its back by the rush; it all judders."""
+    sh = lambda ph=0.0: math.sin(TAU * 4 * t / L + ph)
+    slow = lambda ph=0.0: sn(L, t, ph)
+    p = rest_pose(idle)
+    pos(p, "body", 0.25 * k * sh(), 0.6 * k + 0.3 * k * slow(), 1.6 * k)
+    rot(p, "body", -5 * k, 0, 0.9 * k * sh(0.8))
+    b = 1 + 0.17 * k + 0.03 * k * slow(0.4)
+    scl(p, "body", b, b, 1 + 0.08 * k)
+    rot(p, "head", 3 * k + 1.2 * k * sh(1.5), 0, 0)
+    pos(p, "head", 0, 0, -1.8 * k)
+    lid(p, -0.8 * k)
+    m = 0.10 * k * sh(0.5)
+    scl(p, "mouth", 1 + 0.75 * k + m, 1 + 1.15 * k - m, 1 + 0.35 * k)
+    scl(p, "breath_wisps", 1 + 0.9 * k, 1 + 0.9 * k, 1 + 1.2 * k + 0.4 * k * slow())
+    fins(p, 16 * k + 2.5 * k * sh(0.3), -30 * k, 14 * k + 4 * k * sh(1.1), 14 * k + 2.5 * k * sh(2.0), -28 * k, 13 * k + 4 * k * sh(2.7))
+    bud(p, "left", 52 * k + 4 * k * sh(0.9), 6 * k, 0, 0.8)
+    bud(p, "right", 47 * k + 4 * k * sh(2.2), 6 * k, 0, 0.8)
+    bud(p, "top", 58 * k + 4 * k * sh(1.6), 0, 0, 0.8)
+    for i, sac in enumerate(SACS):
+        q = 1 + 0.30 * k + 0.07 * k * slow(-0.9 * i)
+        scl(p, sac, q, q, q)
+    rot(p, "tail", 18 * k + 2 * k * sh(2.0), 0, 0)
+    rot(p, "tail_end", 24 * k + 3 * k * sh(2.9), 0, 0)
+    return p
+
+
+def inhale(idle):
+    return clip(0.5, lambda t: gaping(idle, t, 1.0), fps=60)
+
+
+def swell(idle):
+    """The warning (1.4 s; the game fits it to the wind-up): it empties itself, sinking, small and hunched, mouth pinched;
+    holds a beat; then rears and opens up, wider and wider, into the breath."""
+    L = 1.4
+    r = rest_pose(idle)
+
+    def f(t):
+        out = window(t, 0.0, 0.32, 0.5, 0.85)
+        k = arrive(t, 0.55, 1.25, 0.10, 1.4, 6.0) if t < 1.38 else 1.0
+        g = gaping(idle, t + 0.1, max(0.0, k))  # t + 0.1: at 1.4 s it is where the loop starts
+        p = blend_in(r, g, min(1.0, ss(0.5, 0.6, t)))
+        scl(p, "body", 1 - 0.13 * out, 1 - 0.15 * out, 1 - 0.05 * out)
+        pos(p, "body", 0, -2.6 * out, 0.8 * out)
+        rot(p, "head", 15 * out, 0, 0)
+        scl(p, "mouth", 1 - 0.2 * out, 1 - 0.4 * out, 1)
+        lid(p, 0.7 * out)
+        fins(p, -26 * out, 22 * out, -14 * out, -24 * out, 20 * out, -13 * out)
+        for i, n in enumerate(("left", "right", "top")):
+            bud(p, n, -20 * out, 0, 0, 0.5)
+            q = 1 - 0.2 * out
+            scl(p, "sac_" + n, q, q, q)
+        rot(p, "tail", -10 * out, 0, 0)
+        return p
+    return clip(L, f, loop="hold", fps=40)
+
+
+def winded(idle):
+    """Spent: it hangs low, small and slack, fins and buds drooping, panting with its mouth half open."""
+    L = 0.9
+    r = rest_pose(idle)
+
+    def f(t):
+        h, late = sn(L, t), sn(L, t, -0.9)
+        p = merge(r)
+        pos(p, "body", 0, -3.6 + 1.1 * h, 0)
+        rot(p, "body", 10 + 2 * late, 0, 3 * sn(L, t, 0.5) * 0.5)
+        k = 0.95 + 0.055 * h
+        scl(p, "body", k, k, 1)
+        rot(p, "head", 17 + 5 * late, 0, 4)
+        scl(p, "mouth", 1.1 + 0.08 * h, 1.2 + 0.22 * h, 1.05)
+        lid(p, 0.75 + 0.1 * late)
+        fins(p, -20 + 6 * late, 14, -16 + 8 * sn(L, t, -1.7), -23 + 6 * late, 12, -18 + 8 * sn(L, t, -1.9))
+        bud(p, "left", -34 + 4 * late, 0, 0, 0.4)
+        bud(p, "right", -30 + 4 * late, 0, 0, 0.45)
+        bud(p, "top", -42 + 5 * late, 0, 0, 0.4)
+        for i, sac in enumerate(SACS):
+            q = 0.86 + 0.04 * sn(L, t, -0.7 * i)
+            scl(p, sac, q, q, q)
+        rot(p, "tail", -14 + 4 * late, 0, 0)
+        rot(p, "tail_end", -16 + 6 * sn(L, t, -1.8), 0, 0)
+        return p
+    return clip(L, f, fps=40)
+
+
+def choke(idle):
+    """Struck in mid-breath: it gags, bucking on each cough, mouth snapping, buds thrown about."""
+    L = 0.6
+    r = rest_pose(idle)
+
+    def f(t):
+        c = lambda d=0.0: max(0.0, math.sin(TAU * (t - d) / L)) ** 3
+        p = merge(r)
+        pos(p, "body", 0, -1.2 + 2.4 * c(), 2.2 * c())
+        rot(p, "body", 6 - 15 * c(), 0, 7 * sn(L, t, 0.6))
+        rot(p, "head", 20 * c(0.06) - 8, 9 * sn(L, t), -8 * sn(L, t, 0.9))
+        s = 1 - 0.09 * c() + 0.05 * c(0.2)
+        scl(p, "body", s, s, 1)
+        scl(p, "mouth", 1 + 0.35 * c(0.05), 0.8 + 0.8 * c(0.05), 1)
+        lid(p, 0.9 - 0.5 * c())
+        fins(p, 26 * c() - 8, 10, 16 * c(0.05), 20 * c(0.03) - 10, 14, 14 * c(0.08))
+        for i, n in enumerate(("left", "right", "top")):
+            bud(p, n, -14 + 34 * c(0.08 + 0.03 * i), 0, 10 * sn(L, t, -1.0 - i), 0.7)
+        rot(p, "tail", 16 * c(0.1) - 6, 8 * sn(L, t, -1.0), 0)
+        rot(p, "tail_end", 20 * c(0.16) - 8, 12 * sn(L, t, -1.7), 0)
+        return p
+    return clip(L, f, fps=50)
+
+
+def gulp(idle):
+    """It has someone: the mouth snaps shut on them, cheeks bulging, then it spits them out, thrown back by it."""
+    L = 0.9
+    r = rest_pose(idle)
+
+    def f(t):
+        out = 1 - sst(0.7, 0.9, t)
+        shut = window(t, 0.0, 0.05, 0.14, 0.22)
+        spit = window(t, 0.16, 0.24, 0.32, 0.62)
+        p = merge(r)
+        rot(p, "head", 12 * shut - 16 * spit, 0, 0)
+        pos(p, "head", 0, 0, 2.0 * shut - 3.4 * spit)
+        scl(p, "mouth", 1 + 0.35 * shut + 0.5 * spit, 1 - 0.55 * shut + 0.8 * spit, 1 + 0.4 * spit)
+        rot(p, "body", 6 * shut - 10 * spit, 0, 0)
+        pos(p, "body", 0, 0, -1.5 * shut + 5.0 * window(t, 0.2, 0.32, 0.36, 0.8))
+        q = 1 + 0.12 * shut - 0.10 * spit
+        scl(p, "body", q, q, 1)
+        lid(p, 0.9 * shut)
+        fins(p, 34 * spit, -16 * spit, 20 * spit)
+        for n in ("left", "right", "top"):
+            bud(p, n, 30 * settle(t, 0.22, 1.0, 1.7, 4.0) * out, 0, 0, 0.7)
+        return p
+    return clip(L, f, loop=False, fps=50)
+
+
+def rally(idle):
+    """The call to the herd: head thrown up, a long bellow with the whole body shaking, buds flung wide."""
+    L = 1.1
+    r = rest_pose(idle)
+
+    def f(t):
+        k = window(t, 0.05, 0.28, 0.75, 1.08)
+        sh = lambda ph=0.0: k * math.sin(TAU * 9 * t + ph)
+        p = merge(r)
+        rot(p, "body", -13 * k, 0, 1.6 * sh())
+        pos(p, "body", 0, 1.8 * k, 0)
+        rot(p, "head", -20 * k, 0, 2 * sh(1.0))
+        scl(p, "mouth", 1 + 0.3 * k, 1 + 0.75 * k + 0.08 * sh(), 1 + 0.3 * k)
+        lid(p, 0.4 * k)
+        fins(p, 28 * k, -10 * k, 18 * k + 3 * sh(0.5), 26 * k, -9 * k, 17 * k + 3 * sh(1.2))
+        bud(p, "left", 26 * k, 18 * k, 0, 0.7)
+        bud(p, "right", 24 * k, 18 * k, 0, 0.7)
+        bud(p, "top", 34 * k, 0, 0, 0.7)
+        rot(p, "tail", 14 * k, 0, 0)
+        rot(p, "tail_end", 18 * k, 0, 0)
+        return p
+    return clip(L, f, loop=False, fps=40)
+
+
 def main():
     idle = base_of(M, "idle")
     clips = {
@@ -557,8 +743,10 @@ def main():
         "exhale": exhale(), "breed": breed(), "orb_flinch": orb_flinch(),
         "doze": doze(idle), "doze_in": doze_in(idle), "wake": wake(idle), "perk": perk(idle), "look_up": look_up(idle),
         "cower": cower(idle), "greet": greet(idle), "play": play(idle),
+        "pack": pack(idle), "swell": swell(idle), "inhale": inhale(idle), "winded": winded(idle), "choke": choke(idle),
+        "gulp": gulp(idle), "rally": rally(idle),
     }
-    for n in ("doze", "cower"):
+    for n in ("doze", "cower", "pack", "inhale", "winded", "choke"):
         check_loop(n, clips[n])
     write(M, clips)
 

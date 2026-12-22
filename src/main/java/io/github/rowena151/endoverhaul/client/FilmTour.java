@@ -104,6 +104,7 @@ final class FilmTour {
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-" + f.mob() + "-").startsWith(o))) shoot(server, end, f, sink);
         if (onlys.stream().anyMatch(o -> "film-cubes-".startsWith(o))) cubes(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-grazerpack-".startsWith(o))) grazerPack(end, sink);
         FilmHerds.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-well-".startsWith(o))) well(end, sink);
         for (Film f : FILMS)
@@ -210,6 +211,74 @@ final class FilmTour {
         if (!m.isAlive() || m.getTarget() != null) return;
         if (m instanceof io.github.rowena151.endoverhaul.entity.Wyrm w) w.provoke(prey); // it hunts no one who left it alone
         else m.setTarget(prey);
+    }
+
+    /**
+     * Provoked Grazers (scripts/film.sh grazerpack): three on a villager that lets itself be dragged in and gulped, then on one
+     * that steps out of the lane, then one of them struck in mid-breath.
+     */
+    private static void grazerPack(ServerLevel end, VisualPassTour.Sink sink) {
+        Mob[] prey = new Mob[1];
+        List<io.github.rowena151.endoverhaul.entity.BreathGrazer> herd = new ArrayList<>();
+        int[] seen = {0, 0, 0}; // breaths begun, the pose last tick, ticks swelling
+        sink.add("film-grazerpack-set", List.of("tick rate 20", END + "tp @s " + (X + 7.5) + " " + (Y + 1.4) + " " + (Z - 3.5) + " 50 6"), 30, () -> {
+            cut();
+            strike(end);
+            herd.clear();
+            build(end, Set.FLOOR);
+        });
+        sink.add("film-grazerpack-roll", List.of("tick rate 10"), 10, () -> {
+            fixed = new Vec3(X + 0.8, Y + 1.5, Z + 2.5);
+            // it does not walk, but whatever pushes it moves it
+            prey[0] = bring(end, "minecraft:villager", ",Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000},{id:\"minecraft:generic.movement_speed\",base:0}]", X + 4.5, Z + 2.5, 90);
+            for (int i = 0; i < 3; i++) herd.add((io.github.rowena151.endoverhaul.entity.BreathGrazer) bring(end, "endoverhaul:breath_grazer", "", X - 4.5 + i, Z + 0.5 + 2 * i, -90));
+        });
+        sink.add("film-grazerpack-calm", List.of(), 40, () -> roll("grazerpack"));
+        sink.add("film-grazerpack-fight", List.of(), 700, () -> {
+            packFilm = true;
+            herd.get(0).provoke(prey[0]);
+            NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Pre e) -> {
+                if (packFilm && e.getLevel() == end) direct(prey[0], herd, seen);
+            });
+        });
+        // Then through the eyes of the one they drag: the player's own client has to move them.
+        sink.add("film-grazerpack-you", List.of("gamemode survival @s", "effect give @s minecraft:resistance 60 1 true", END + "tp @s " + (X + 4.5) + " " + Y + " " + (Z + 2.5) + " 90 -5"), 320, () -> {
+            packFilm = false;
+            fixed = null;
+            prey[0].discard();
+            star = -1; // the player's own view
+            var me = end.players().get(0);
+            for (int i = 0; i < herd.size(); i++) {
+                herd.get(i).discard();
+                herd.set(i, (io.github.rowena151.endoverhaul.entity.BreathGrazer) bring(end, "endoverhaul:breath_grazer", "", X - 4.5 + i, Z + 0.5 + 2 * i, -90));
+            }
+            NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Pre e) -> {
+                if (e.getLevel() != end || end.getGameTime() % 10 != 0 || !herd.get(0).isAlive()) return;
+                if (herd.get(0).packPose() == 0) herd.get(0).provoke(me); // once the game mode has changed
+                EndOverhaul.LOGGER.info("FILM grazerpack you: pose {}, player at {} health {}", herd.get(0).packPose(), me.position(), me.getHealth());
+            });
+        });
+        sink.add("film-grazerpack-end", List.of("gamemode spectator @s"), 5, () -> {});
+        sink.add("film-grazerpack-cut", List.of("tick rate 20"), 5, () -> {
+            packFilm = false;
+            fixed = null;
+            cut();
+        });
+    }
+
+    private static boolean packFilm;
+
+    /** The villager's part in {@link #grazerPack}, each tick: {@code seen} holds the breaths begun and the herd's last pose. */
+    private static void direct(Mob prey, List<io.github.rowena151.endoverhaul.entity.BreathGrazer> herd, int[] seen) {
+        int pose = herd.get(0).packPose(), inhale = io.github.rowena151.endoverhaul.entity.GrazerPack.INHALE;
+        if (pose != seen[1]) EndOverhaul.LOGGER.info("FILM grazerpack: pose {} after {}, breath {}, prey at {}", pose, seen[1], seen[0], prey.position());
+        if (pose == inhale && seen[1] != inhale) seen[0]++;
+        if (pose == io.github.rowena151.endoverhaul.entity.GrazerPack.GATHER && seen[1] == io.github.rowena151.endoverhaul.entity.GrazerPack.WINDED) prey.moveTo(X + 4.5, Y, Z + 2.5, 90, 0);
+        seen[2] = pose == io.github.rowena151.endoverhaul.entity.GrazerPack.SWELL ? seen[2] + 1 : 0;
+        boolean marked = seen[0] == 1 && seen[2] > io.github.rowena151.endoverhaul.config.GrazerPackConfig.swellTicks() + 6 || seen[0] == 2 && pose == inhale;
+        if (marked && prey.getZ() < Z + 6.5) prey.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(0, 0, 0.2)); // out of the lane at a walk
+        if (pose == inhale && seen[0] == 3 && prey.distanceTo(herd.get(0)) < 5) for (var g : herd.subList(1, 3)) g.provoke(prey);
+        seen[1] = pose;
     }
 
     /** Tear Cubes together (scripts/film.sh cubes): they gather and join, drink a pool of tears and a block of water, and burst. */

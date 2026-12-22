@@ -24,6 +24,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -68,6 +69,11 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
     private static final EntityDataAccessor<Integer> DATA_VARIANT = SynchedEntityData.defineId(BreathGrazer.class, EntityDataSerializers.INT);
     /** What its swoop is doing ({@link #MOTION_NONE} and on), for the animations. */
     private static final EntityDataAccessor<Integer> DATA_MOTION = SynchedEntityData.defineId(BreathGrazer.class, EntityDataSerializers.INT);
+    /** What it is doing in a {@link GrazerPack} ({@link GrazerPack#NONE} and on). */
+    private static final EntityDataAccessor<Integer> DATA_PACK = SynchedEntityData.defineId(BreathGrazer.class, EntityDataSerializers.INT);
+    /** While it leads a breath in: where the air is drawn to, and the way the pack faces, as long as the pull is strong (zero: none). */
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_DRAW_TO = SynchedEntityData.defineId(BreathGrazer.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_DRAW = SynchedEntityData.defineId(BreathGrazer.class, EntityDataSerializers.VECTOR3);
     public static final int MOTION_NONE = 0, MOTION_SWOOP = 1, MOTION_GRAZE = 2, MOTION_RISE = 3;
     /** Ticks after an orb pops in which further hits from a player do nothing: one swing, one orb. */
     private static final int POP_GRACE = 10;
@@ -87,6 +93,11 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
             REST = Anims.loop(MODEL, "rest_drift"),
             FEED = Anims.loop(MODEL, "feed"),
             FLEE = Anims.loop(MODEL, "flee"),
+            PACK = Anims.loop(MODEL, "pack"),
+            SWELL = Anims.hold(MODEL, "swell"),
+            INHALE = Anims.loop(MODEL, "inhale"),
+            WINDED = Anims.loop(MODEL, "winded"),
+            CHOKE = Anims.loop(MODEL, "choke"),
             DEATH = Anims.hold(MODEL, "death");
     /** Client: its body's turn, smoothed (degrees per tick, + to the right), and the turn clip it plays (-1 left, 1 right, 0 none). */
     private float turnRate;
@@ -110,6 +121,11 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
     private int swoopCooldown = 100;
     /** The last tick a goal steered it by hand (no idle bob over that). */
     private int steeredTick = -100;
+    /** The herd it is fighting back with, or null; and the ticks it has left to choke. */
+    @Nullable GrazerPack pack;
+    private int choking;
+    /** The players who have fed it (or bred its parents): it never turns on them. */
+    private final java.util.Set<java.util.UUID> friends = new java.util.HashSet<>();
     /** Each orb's own hitbox, in {@link GrazerOrbs} order. */
     private final GrazerOrbPart[] parts;
 
@@ -193,7 +209,10 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
     public boolean hurtOrb(int i, DamageSource source, float amount) {
         if (!level().isClientSide && isAlive() && !isBaby() && source.getEntity() instanceof Player player && !isInvulnerableTo(source)) {
             if (tickCount - lastPopTick < POP_GRACE) return false;
-            if (intactOrbs() > 1 && popOrb(i, player.position())) return true;
+            if (intactOrbs() > 1 && popOrb(i, player.position())) {
+                provoke(player);
+                return true;
+            }
         }
         return hurt(source, amount);
     }
@@ -263,6 +282,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new OrbFleeGoal());
+        goalSelector.addGoal(1, new PackGoal());
         goalSelector.addGoal(1, new PanicGoal(this, 1.6));
         goalSelector.addGoal(2, new BreedGoal(this, 1.0));
         goalSelector.addGoal(3, new TemptGoal(this, 1.0, this::isFood, false));
@@ -281,6 +301,9 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
         b.define(DATA_ORBS, GrazerOrbs.ALL_INTACT);
         b.define(DATA_VARIANT, GrazerVariants.VIOLET);
         b.define(DATA_MOTION, MOTION_NONE);
+        b.define(DATA_PACK, GrazerPack.NONE);
+        b.define(DATA_DRAW_TO, new org.joml.Vector3f());
+        b.define(DATA_DRAW, new org.joml.Vector3f());
     }
 
     public boolean isFeeding() {
@@ -315,12 +338,14 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
         if (!(level() instanceof ServerLevel sl)) return;
         if (tickCount % 20 == 0 || tickCount < 2) nourished = nourishing(sl, position());
         growOrbs(nourished);
+        if (pack != null) pack.tick(sl);
+        if (choking > 0 && --choking == 0 && pack != null) packPose(GrazerPack.GATHER);
         if (orbFleeTicks > 0) orbFleeTicks--;
         if (fleeTicks > 0) fleeTicks--;
         boolean fleeing = fleeTicks > 0 || isPanicking();
         if (entityData.get(DATA_FLEEING) != fleeing) entityData.set(DATA_FLEEING, fleeing);
         if (nest == null && tickCount % 20 == 0 && sl.dimension() == Level.END && Domains.isActive(sl, getX(), getZ())) nest = findNest(sl);
-        boolean feeding = !fleeing && tickCount % 10 == 0 ? (cloudHere(sl) != null || inLayer(sl)) && nourishing(sl, position()) : isFeeding() && !fleeing;
+        boolean feeding = pack == null && !fleeing && tickCount % 10 == 0 ? (cloudHere(sl) != null || inLayer(sl)) && nourishing(sl, position()) : isFeeding() && !fleeing;
         if (feeding != isFeeding()) entityData.set(DATA_FEEDING, feeding);
         if (!feeding) feedTicks = 0; // one cloud's worth of feeding, not time gathered across many
         else if (++feedTicks >= EndOverhaulConfig.grazerExhaleTicks()) {
@@ -344,6 +369,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
     public void aiStep() {
         super.aiStep();
         if (!level().isClientSide || isDeadOrDying()) return;
+        drawIn();
         // A turn held a moment plays its banking turn clip (with hysteresis, so it doesn't flicker in and out). From its
         // yaw, which the client has lerped by now (yBodyRot only follows later in the tick, in tickHeadTurn).
         turnRate += (net.minecraft.util.Mth.wrapDegrees(getYRot() - yRotO) - turnRate) * 0.3F;
@@ -830,6 +856,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
         triggerAnim(FLINCH, "orb_flinch");
         setPersistenceRequired(); // harvested: someone's herd now, kept with its missing orbs
         if (intactOrbs() <= 1) {
+            if (pack != null) pack.drop(this);
             orbFleeTicks = EndOverhaulConfig.grazerFleeTicks();
             fleeTicks = Math.max(fleeTicks, orbFleeTicks);
             fleeFrom = from != null ? from : position();
@@ -881,6 +908,139 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
         }
     }
 
+    // ---- provoked: the pack ----
+
+    /** {@code by} struck it: it and its herd turn on them (see {@link GrazerPack}). */
+    public void provoke(LivingEntity by) {
+        if (pack != null) pack.struck(this);
+        GrazerPack.provoke(this, by);
+    }
+
+    /** Whether it would join a pack against {@code by}: grown, free, with an orb to spare, and never fed by them. */
+    boolean canPack(LivingEntity by) {
+        return isAlive() && !isBaby() && !isNoAi() && !isLeashed() && !isVehicle() && !isPassenger() && orbFleeTicks <= 0 && fleeTicks <= 0 && intactOrbs() > 1
+                && !knows(by) && (pack == null || pack.target == by);
+    }
+
+    /** Whether {@code e} has fed it or its parents: then it never turns on them. */
+    public boolean knows(LivingEntity e) {
+        return friends.contains(e.getUUID());
+    }
+
+    /** What it is doing in its pack ({@link GrazerPack#NONE}: it is in none). */
+    public int packPose() {
+        return entityData.get(DATA_PACK);
+    }
+
+    void packPose(int pose) {
+        entityData.set(DATA_PACK, pose);
+    }
+
+    void joinPack(GrazerPack p) {
+        pack = p;
+        choking = 0;
+        setTarget(p.target);
+        packPose(GrazerPack.GATHER);
+        triggerAnim(ACTION, "rally");
+    }
+
+    void leftPack() {
+        pack = null;
+        choking = 0;
+        setTarget(null);
+        packPose(GrazerPack.NONE);
+        hideDraw();
+    }
+
+    void choke() {
+        choking = Math.max(1, io.github.rowena151.endoverhaul.config.GrazerPackConfig.chokeTicks());
+        packPose(GrazerPack.CHOKE);
+    }
+
+    void gulped() {
+        triggerAnim(ACTION, "gulp");
+    }
+
+    void showDraw(Vec3 to, Vec3 pull) {
+        entityData.set(DATA_DRAW_TO, to.toVector3f());
+        entityData.set(DATA_DRAW, pull.toVector3f());
+    }
+
+    void hideDraw() {
+        entityData.set(DATA_DRAW, new org.joml.Vector3f());
+    }
+
+    /** The middle of its open mouth. */
+    public Vec3 mouth() {
+        float rad = yBodyRot * net.minecraft.util.Mth.DEG_TO_RAD;
+        return position().add(-net.minecraft.util.Mth.sin(rad) * 1.05 * getScale(), 0.55 * getScale(), net.minecraft.util.Mth.cos(rad) * 1.05 * getScale());
+    }
+
+    /** Client: the air streaming into its mouth, and, from the one that leads, the drag on this player. */
+    private void drawIn() {
+        if (packPose() == GrazerPack.INHALE) {
+            Vec3 m = mouth();
+            float yaw = yBodyRot * net.minecraft.util.Mth.DEG_TO_RAD;
+            double reach = io.github.rowena151.endoverhaul.config.GrazerPackConfig.reach();
+            for (int i = 0; i < 3; i++) {
+                double far = 1.5 + random.nextDouble() * (reach - 2), a = yaw + (random.nextDouble() - 0.5) * 0.6;
+                double x = m.x - Math.sin(a) * far, y = m.y + (random.nextDouble() - 0.5) * 0.35 * far, z = m.z + Math.cos(a) * far;
+                level().addAlwaysVisibleParticle(io.github.rowena151.endoverhaul.registry.ModWeather.DRAWN_AIR.get(), x, y, z, m.x - x, m.y - y, m.z - z);
+            }
+        }
+        org.joml.Vector3f pull = entityData.get(DATA_DRAW);
+        if (pull.lengthSquared() < 1.0E-8F) return;
+        for (Player p : level().players())
+            if (p.isLocalPlayer() && !p.isCreative() && !p.isSpectator()) GrazerPack.drag(p, new Vec3(entityData.get(DATA_DRAW_TO)), new Vec3(pull));
+    }
+
+    /** With its pack: to its place in the wall, then mouth first at whoever provoked them. */
+    private class PackGoal extends Goal implements io.github.rowena151.endoverhaul.combat.WindUp {
+        PackGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return pack != null;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public boolean windingUp() {
+            return pack != null && pack.attacking() && packPose() == pack.phase();
+        }
+
+        @Override
+        public void start() {
+            getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            if (pack == null) return;
+            steeredTick = tickCount;
+            Vec3 to = pack.place(BreathGrazer.this);
+            if (to == null) { // winded, choking, or nowhere to stand: it sags on the air
+                setDeltaMovement(getDeltaMovement().scale(0.85).add(0, packPose() == GrazerPack.GATHER ? 0 : -0.002, 0));
+                return;
+            }
+            Vec3 d = to.subtract(position());
+            double far = d.length(), speed = Math.min(io.github.rowena151.endoverhaul.config.GrazerPackConfig.flySpeed(), far * 0.2);
+            setDeltaMovement(far < 0.05 ? getDeltaMovement().scale(0.5) : getDeltaMovement().lerp(d.scale(speed / far), 0.25));
+            // Far off it flies nose first; near its place it turns its mouth on them.
+            Vec3 at = far > 4 ? d : pack.faces(BreathGrazer.this).subtract(position());
+            float yaw = (float) (Math.atan2(at.z, at.x) * 180.0 / Math.PI) - 90.0F;
+            setYRot(net.minecraft.util.Mth.approachDegrees(getYRot(), yaw, 12.0F));
+            yBodyRot = getYRot();
+            getLookControl().setLookAt(pack.target, 20, 20);
+        }
+    }
+
     // ---- breeding and the lead ----
 
     @Override
@@ -891,6 +1051,8 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
             InteractionResult r = super.mobInteract(player, hand);
             if (r.consumesAction()) {
                 setPersistenceRequired();
+                friends.add(player.getUUID());
+                if (pack != null && pack.target == player) pack.drop(this);
                 if (bottled && !player.getAbilities().instabuild && !player.getInventory().add(new ItemStack(Items.GLASS_BOTTLE)))
                     player.drop(new ItemStack(Items.GLASS_BOTTLE), false); // the bottle comes back
             }
@@ -925,6 +1087,8 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
         BreathGrazer child = ModGrazers.BREATH_GRAZER.get().create(level);
         if (child != null) {
             child.setPersistenceRequired();
+            child.friends.addAll(friends);
+            if (other instanceof BreathGrazer o) child.friends.addAll(o.friends);
             // A calf takes either parent's colour.
             child.setVariant(random.nextBoolean() || !(other instanceof BreathGrazer o) ? variant() : o.variant());
         }
@@ -955,6 +1119,9 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
         super.addAdditionalSaveData(tag);
         tag.putIntArray("OrbRegrow", regrow);
         if (nest != null) tag.putLong("Nest", nest.asLong());
+        var fedBy = new net.minecraft.nbt.ListTag();
+        for (java.util.UUID id : friends) fedBy.add(net.minecraft.nbt.NbtUtils.createUUID(id));
+        tag.put("FedBy", fedBy);
         tag.putString("Variant", GrazerVariants.NAMES[variant()]);
     }
 
@@ -967,6 +1134,8 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
         for (int i = 0; i < regrow.length; i++) regrow[i] = i < saved.length ? net.minecraft.util.Mth.clamp(saved[i], 0, most) : 0;
         syncOrbs();
         nest = tag.contains("Nest") ? BlockPos.of(tag.getLong("Nest")) : null;
+        friends.clear();
+        for (net.minecraft.nbt.Tag id : tag.getList("FedBy", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) friends.add(net.minecraft.nbt.NbtUtils.loadUUID(id));
         String v = tag.getString("Variant");
         for (int i = 0; i < GrazerVariants.COUNT; i++) if (GrazerVariants.NAMES[i].equals(v)) setVariant(i);
     }
@@ -979,11 +1148,16 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
         // Grazer down to it is hurt (and can be killed) like any animal.
         if (!level().isClientSide && isAlive() && !isBaby() && source.getEntity() instanceof Player player && !isInvulnerableTo(source)) {
             if (tickCount - lastPopTick < POP_GRACE) return false;
-            if (intactOrbs() > 1 && popOrb(orbHit(source, player), player.position())) return true;
+            if (intactOrbs() > 1 && popOrb(orbHit(source, player), player.position())) {
+                provoke(player);
+                return true;
+            }
         }
         boolean wasCalm = fleeTicks <= 0;
         boolean hit = super.hurt(source, amount);
         if (hit && isAlive() && !level().isClientSide) {
+            if (source.getEntity() instanceof Player player) provoke(player);
+            if (pack != null) pack.drop(this); // wounded: it only wants away
             fleeTicks = 100;
             triggerAnim(ACTION, wasCalm ? "startled" : "hurt");
         }
@@ -1060,7 +1234,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
             return state.setAndContinue(pose);
         }));
         AnimationController<BreathGrazer> action = new AnimationController<>(this, ACTION, 3, state -> PlayState.STOP);
-        for (String a : new String[] {"idle_peek", "startled", "hurt", "pop_left", "pop_right", "pop_top", "breed", "exhale"})
+        for (String a : new String[] {"idle_peek", "startled", "hurt", "pop_left", "pop_right", "pop_top", "breed", "exhale", "gulp", "rally"})
             action.triggerableAnim(a, Anims.once(MODEL, a));
         controllers.add(action);
         // The whole-body flinch when an orb pops: on the root bone only, so it plays over the orb's own pop.
@@ -1076,6 +1250,7 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
     private float poseSpeed(RawAnimation pose) {
         if (pose == CRUISE) return Anims.gait(this, 3.5, 0.8F, 1.5F);
         if (pose == DRIFT) return Anims.gait(this, 1.2, 0.7F, 1.4F);
+        if (pose == SWELL) return 28F / Math.max(1, io.github.rowena151.endoverhaul.config.GrazerPackConfig.swellTicks() + io.github.rowena151.endoverhaul.config.GrazerPackConfig.warnTicks()); // made for 1.4 s
         if (pose == FLEE) return Anims.gait(this, 5.0, 0.85F, 1.5F);
         // a calf: its plain hover idles only (the variations are timed to the idle slot)
         return isBaby() && (pose == IDLES.clips().get(0) || pose == IDLES.clips().get(1)) ? 1.25F : 1.0F;
@@ -1090,6 +1265,14 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
     private RawAnimation basePose() {
         if (isDeadOrDying()) return DEATH;
         if (entityData.get(DATA_FLEEING)) return FLEE;
+        switch (packPose()) {
+            case GrazerPack.GATHER: return PACK;
+            case GrazerPack.SWELL: return SWELL;
+            case GrazerPack.INHALE: return INHALE;
+            case GrazerPack.WINDED: return WINDED;
+            case GrazerPack.CHOKE: return CHOKE;
+            default: break;
+        }
         switch (motion()) {
             case MOTION_SWOOP: return SWOOP;
             case MOTION_GRAZE: return GRAZE;
