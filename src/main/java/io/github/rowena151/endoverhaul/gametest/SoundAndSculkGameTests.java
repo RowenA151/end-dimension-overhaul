@@ -169,4 +169,22 @@ public class SoundAndSculkGameTests {
         h.assertTrue(VillageSculk.shrieked(h.getLevel(), h.absolutePos(shrieker), player) == null, "the Wellkeeper answered twice in a row");
         h.succeed();
     }
+
+    /** The End's music (docs/16): every creature and item that can bring in a phrase, and every biome with a mood, exists. */
+    @GameTest(template = "empty5", batch = "end_music")
+    public static void theMusicBookNamesRealThings(GameTestHelper h) {
+        io.github.rowena151.endoverhaul.sound.MusicBook book;
+        try (var in = new java.io.InputStreamReader(EndOverhaul.class.getResourceAsStream("/assets/endoverhaul/music.json"), java.nio.charset.StandardCharsets.UTF_8)) {
+            book = io.github.rowena151.endoverhaul.sound.MusicBook.read(in);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+        for (String id : book.entities().keySet())
+            h.assertTrue(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.containsKey(net.minecraft.resources.ResourceLocation.parse(id)), "no creature " + id);
+        for (String id : book.items().keySet())
+            h.assertTrue(id.startsWith("#") || net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(net.minecraft.resources.ResourceLocation.parse(id)), "no item " + id);
+        var biomes = h.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        for (String id : book.biomes().keySet()) h.assertTrue(biomes.containsKey(net.minecraft.resources.ResourceLocation.parse(id)), "no biome " + id);
+        h.succeed();
+    }
 }
