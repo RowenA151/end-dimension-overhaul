@@ -630,6 +630,107 @@ def dormant(t):
     return dormant_pose({}, math.sin(TAU * t / L))
 
 
+def crack_open(p, a, look=0.0, eye=1.0):
+    """The lid up a crack with the Eye in the gap, looking (deg, + right): a = 1 is as far as its idle's peek."""
+    rot(p, "lid", -15 * a, 0, 0)
+    pos(p, "soft", 0, 0.6 * a, 0)
+    pos(p, "head", 0, 1.9 * a, -0.3 * a)
+    rot(p, "head", -3 * a, look, 0)
+    scl(p, "eye", 1, 0.2 + 0.8 * eye if a > 0.01 else 1.0, 1)
+    return p
+
+
+def dormant_knock(t):
+    """Asleep, something in it knocks: once, a wait, twice; each lifts the lid a finger and lets it drop, and the box
+    rocks on its feet."""
+    p = dormant_pose({})
+    for t0, a in ((1.4, 0.7), (3.9, 1.0), (4.3, 0.8)):
+        hit = math.exp(-((t - t0) / 0.06) ** 2)
+        after = settle(t, t0 + 0.1, a, 3.6, 5.0)
+        rot(p, "lid", -8 * a * hit + 1.2 * min(0.0, -after), 0, 0)
+        rot(p, "body", -0.7 * a * hit, 0, 1.3 * after * (1 if t0 < 4 else -1))
+        pos(p, "body", 0, 0.22 * a * hit, 0)
+        chains(p, 7 * settle(t, t0 + 0.05, a, 1.5, 2.2), 5 * after)
+    return p
+
+
+def dormant_peek(t):
+    """Asleep but not quite: the lid creeps up by a hair, and in the dark under it the Eye opens, looks one way, then the
+    other, and shuts; the lid lets itself down without a sound."""
+    a = 0.62 * sst(0.8, 2.2, t) * (1 - sst(5.8, 7.2, t))
+    look = 20 * sst(2.9, 3.3, t) - 42 * sst(4.0, 4.5, t) + 22 * sst(5.2, 5.6, t)
+    p = crack_open(dormant_pose({}), a, look, sst(1.9, 2.4, t) * (1 - sst(5.5, 5.9, t)))
+    pos(p, "body", 0, 0.12 * a, 0)
+    return p
+
+
+def dormant_turn(t):
+    """What sleeps in it turns over: the box leans to one side as the weight goes, hangs there, slides over to the
+    other, and settles with a sigh that lifts the lid; its chains drag after."""
+    p = dormant_pose({})
+    lean = 2.6 * sst(0.7, 1.6, t) - 4.6 * sst(2.6, 3.3, t) + 2.0 * sst(4.6, 5.4, t)
+    late = 2.6 * sst(0.9, 1.9, t) - 4.6 * sst(2.9, 3.7, t) + 2.0 * sst(4.9, 5.8, t)
+    rot(p, "body", 0, 0.7 * lean, lean)
+    pos(p, "body", 0, 0.05 * abs(lean) + 0.15 * settle(t, 3.3, 1.0, 2.4, 4.0), 0)
+    rot(p, "lid", -2.2 * window(t, 5.2, 5.7, 5.9, 6.8) - 0.8 * max(0.0, settle(t, 3.3, 1.0, 3.0, 4.0)), 0, -0.4 * lean)
+    chains(p, 0, -2.0 * (late - lean) - 0.8 * lean)
+    return p
+
+
+def stir(t):
+    """A noise while it sleeps: the lid starts up a crack, the Eye is there at once, wide, and holds; then the lid drops
+    and it is a box again."""
+    a = 0.75 * (arrive(t, 0.12, 0.24, 0.2, 5.0, 9.0) if t > 0.12 else 0.0) * (1 - sst(2.0, 2.14, t))
+    p = crack_open(dormant_pose({}), a, -9 * sst(0.9, 1.0, t) + 15 * sst(1.4, 1.5, t) - 6 * sst(1.85, 1.98, t), sst(0.2, 0.3, t))
+    clunk = settle(t, 2.14, 1.0, 3.2, 6.0)
+    pos(p, "body", 0, 0.3 * window(t, 0.1, 0.16, 0.2, 0.34) - 0.12 * max(0.0, clunk), 0)
+    rot(p, "body", -0.8 * window(t, 0.1, 0.16, 0.24, 0.5), 0, 0.5 * clunk)
+    chains(p, 7 * settle(t, 0.18, 1.0, 1.7, 2.6) + 6 * settle(t, 2.16, 1.0, 1.7, 3.0), 0)
+    return p
+
+
+def perk(t):
+    """A noise: the box hops a hair off its knees and lands turned toward it, the lid clapped up a crack on the Eye,
+    chains flung out; a held look, and the lid claps to."""
+    p = crack_open(shut(stand({})), 0.8 * (arrive(t, 0.1, 0.2, 0.25, 5.0, 9.0) if t > 0.1 else 0.0) * (1 - sst(0.95, 1.06, t)), 0, sst(0.12, 0.2, t))
+    hop, land = window(t, 0.04, 0.12, 0.14, 0.24), settle(t, 0.24, 1.0, 3.2, 7.0)
+    turned = sst(0.06, 0.2, t) * (1 - sst(1.0, 1.25, t))
+    pos(p, "body", 0, 0.3 * hop - 0.5 * max(0.0, land), 0)
+    rot(p, "body", -3.5 * turned - 1.5 * land, -7 * turned, 1.5 * land)
+    chains(p, 16 * settle(t, 0.1, 1.0, 1.6, 3.0) + 8 * settle(t, 1.06, 1.0, 1.8, 4.0), 6 * land)
+    return p
+
+
+def look_up(t):
+    """Something goes over: it leans its box back on bent hind legs, front legs long, and lifts the lid on the Eye, which
+    follows what passes from one side to the other; then it sits level and shuts."""
+    back = arrive(t, 0.1, 0.6, 0.1, 1.8, 5.0) * (1 - sst(2.35, 2.8, t)) if t > 0.1 else 0.0
+    a = 1.5 * sst(0.35, 0.75, t) * (1 - sst(2.25, 2.45, t))
+    look = 26 * sst(0.6, 0.9, t) - 52 * sst(1.0, 2.0, t) + 26 * sst(2.1, 2.4, t)
+    p = crack_open(shut(stand({})), a, look, sst(0.45, 0.65, t))
+    rot(p, "head", -9 * a, 0, 0)
+    rot(p, "body", -9 * back, 0.12 * look * back, 0)
+    pos(p, "body", 0, -0.9 * back, 0.5 * back)
+    clunk = settle(t, 2.45, 1.0, 3.0, 6.0)
+    rot(p, "lid", 1.2 * max(0.0, clunk), 0, 0)
+    chains(p, 9 * back + 7 * settle(t, 2.5, 1.0, 1.6, 3.0), 0)
+    return p
+
+
+def greet(t):
+    """To its own, or the Keeper it guards: it dips on its front legs and claps its lid, once and once more, and from
+    inside comes the Eye, for a moment, before it stands."""
+    dip = sst(0.1, 0.4, t) * (1 - sst(1.7, 2.1, t))
+    claps = sum(window(t, t0, t0 + 0.09, t0 + 0.12, t0 + 0.2) for t0 in (0.5, 0.82))
+    a = 0.9 * sst(1.1, 1.3, t) * (1 - sst(1.62, 1.76, t))
+    p = crack_open(shut(stand({})), a, 0, sst(1.18, 1.3, t))
+    rot(p, "lid", -13 * claps, 0, 0)
+    rot(p, "body", 5.5 * dip - 1.2 * claps, 0, 0)
+    pos(p, "body", 0, -0.7 * dip + 0.15 * claps, -0.5 * dip)
+    chains(p, -5.5 * dip + sum(5 * settle(t, t0, 1.0, 2.0, 4.0) for t0 in (0.7, 1.02, 1.76)), 0)
+    return p
+
+
 def settle_clip(t):
     """Shutting down: it sinks, each foot stepping out a little wider as the legs draw up, front pair then back; the
     last of its weight drops with a thud that jolts the lid and the chains."""
@@ -1028,6 +1129,13 @@ def main():
     IL = 4.0
     clips = {
         "dormant": compose(6.0, dormant, fps=6),
+        "dormant_knock": compose(8.0, dormant_knock, loop=False, fps=24),
+        "dormant_peek": compose(8.0, dormant_peek, loop=False, fps=16),
+        "dormant_turn": compose(8.0, dormant_turn, loop=False, fps=16),
+        "stir": compose(2.6, stir, loop=False, fps=40),
+        "perk": compose(1.4, from_idle(perk, 1.4, 0.1), loop=False, fps=50),
+        "look_up": compose(3.0, from_idle(look_up, 3.0, 0.15), loop=False, fps=30),
+        "greet": compose(2.3, from_idle(greet, 2.3, 0.15), loop=False, fps=40),
         "settle": compose(1.8, settle_clip, loop="hold", fps=30),
         "wake": compose(2.3, wake, loop=False, fps=30),
         "idle": compose(IL, idle, fps=10),

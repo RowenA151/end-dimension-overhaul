@@ -317,6 +317,8 @@ public final class EndOverhaulClient {
         PackPass.register();
         TearsView.register(); // eyes under Void Tears; before CloseFog, which keeps its fog under packs
         CloseFog.register(); // docs/14: our own fogs, kept under Distant Horizons and shader packs
+        PackGlow.register();
+        MawLight.register(); // a Wyrm's lit jaws, under a shader pack: after the pack's fog is closed in, before the clouds that may hide them
         VoidSurface.register();
         WaterSheen.register(); // after VoidSurface: the water hangs over it
         DeepVeil.register(); // plan Dec 21: the veil over the deep layer

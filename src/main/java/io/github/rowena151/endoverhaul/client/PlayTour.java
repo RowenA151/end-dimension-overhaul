@@ -65,7 +65,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 final class PlayTour {
     private PlayTour() {}
 
-    private enum Bot { OFF, STAND, WANDER, FIGHT, CLIMB, GLIDE, HUNT, LISTEN, WALK, FEED, SEEK }
+    private enum Bot { OFF, STAND, WANDER, FIGHT, CLIMB, GLIDE, HUNT, LISTEN, WALK, FEED, SEEK, TREK }
 
     private static final String END = "execute in minecraft:the_end run ";
     private static final int FRAME_EVERY = 4;
@@ -192,6 +192,9 @@ final class PlayTour {
                     perched = home.add(0, 40, 0);
                 }, 3600, Bot.SEEK);
                 case "shelfglide" -> scene(sink, scene, PlayTour::shelf, 2400, Bot.GLIDE);
+                // from the islet over the stepping stones into a ruin of the Starward Shoals, to its loot and back
+                case "torntower" -> scene(sink, scene, () -> ruin(io.github.rowena151.endoverhaul.skylayer.SkyRuins.Kind.TORN_TOWER, c), 2400, Bot.TREK);
+                case "mooring" -> scene(sink, scene, () -> ruin(io.github.rowena151.endoverhaul.skylayer.SkyRuins.Kind.SLIPPED_MOORING, c), 2400, Bot.TREK);
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
                 // the sky's dungeons, their Trial Cores started as the bot comes in
                 case "aerie", "observatory" -> scene(sink, scene, () -> skyTrial(name.equals("aerie"), c), 4800, Bot.HUNT);
@@ -238,6 +241,10 @@ final class PlayTour {
             goal = null;
             hall = null;
             doorway = middle = null;
+            sights.clear();
+            route = null;
+            opened = false;
+            lost = 0;
             breakCore = scene.startsWith(BREAK_CORE);
             breakVault = scene.startsWith(BREAK_VAULT);
             place.run();
@@ -252,7 +259,7 @@ final class PlayTour {
                 "give @s arrow 64", "effect give @s instant_health 1 4", "effect give @s saturation 1 10"));
         if (scene.contains(IRON)) gear.replaceAll(g -> g.startsWith("item replace") && g.contains("diamond_") ? g.replaceAll("\\[enchantments.*", "").replace("diamond_", "iron_") : g);
         if (scene.startsWith(BREAK_CORE)) gear.addAll(List.of("effect give @s resistance 600 4", "effect give @s haste 600 19")); // or six creatures kill it long before the Core gives
-        if (how == Bot.SEEK) gear.add("advancement grant @s only minecraft:end/kill_dragon"); // or the dragon's chain pulls it down from the sky
+        if (how == Bot.SEEK || how == Bot.TREK) gear.add("advancement grant @s only minecraft:end/kill_dragon"); // or the dragon's chain pulls it down from the sky
         if (how == Bot.FEED) gear.add("item replace entity @s hotbar.3 with endoverhaul:stabilised_chorus_fruit 16");
         if (how == Bot.GLIDE || how == Bot.SEEK) {
             gear.add("item replace entity @s armor.chest with elytra");
@@ -718,6 +725,7 @@ final class PlayTour {
         threat = careful ? winding(player()) : null;
         blow(player());
         if (bot == Bot.WALK) lead(player());
+        if (bot == Bot.TREK) trek(player());
         if (bot == Bot.SEEK || bot == Bot.GLIDE && perched != null) flight(player());
         // its chunk may have been away while the bot was dead: the one that stands there now
         if (core != null && where.isLoaded(core.getBlockPos()) && where.getBlockEntity(core.getBlockPos()) instanceof TrialCoreBlockEntity t) core = t;
@@ -801,6 +809,134 @@ final class PlayTour {
         var r = hall.rooms().get(room);
         return p.distanceToSqr(middle.getX() + r.x(), middle.getY() + r.y(), middle.getZ() + r.z());
     }
+
+    /** TREK: what is left to visit, the way to the first of it, and where the walk began. */
+    private static final List<BlockPos> sights = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static volatile List<Vec3> route;
+    private static volatile int leg;
+    private static int lost;
+
+    /** On the islet the nearest ruin of this kind lies off, before its stepping stones, with its chest or urns to visit. */
+    private static void ruin(io.github.rowena151.endoverhaul.skylayer.SkyRuins.Kind kind, Cluster c) {
+        var lat = EndLattice.get(server);
+        double e = lat.settings().endScale(), cx = c.centerX() * e, cz = c.centerZ() * e;
+        io.github.rowena151.endoverhaul.skylayer.SkyRuins.Ruin r = null;
+        for (int i = -14; i <= 14; i++)
+            for (int j = -14; j <= 14; j++) {
+                var q = io.github.rowena151.endoverhaul.skylayer.SkyRuins.ruin(lat, io.github.rowena151.endoverhaul.config.SkyConfig.layout(), i, j);
+                if (q != null && q.kind() == kind && (r == null || Math.hypot(q.x() - cx, q.z() - cz) < Math.hypot(r.x() - cx, r.z() - cz))) r = q;
+            }
+        if (r == null) {
+            EndOverhaul.LOGGER.warn("PLAY no {}", kind);
+            return;
+        }
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) end.getChunk((r.x() >> 4) + x, (r.z() >> 4) + z);
+        for (BlockPos p : BlockPos.betweenClosed(r.x() - 14, r.ground() - 64, r.z() - 14, r.x() + 14, r.ground() + 26, r.z() + 14)) {
+            var s = end.getBlockState(p);
+            if (s.is(net.minecraft.world.level.block.Blocks.CHEST) || s.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) sights.add(p.immutable());
+        }
+        BlockPos from = TourRoute.footing(end, new BlockPos(r.x() + (int) Math.round(Math.cos(r.toward()) * 19), r.ground(), r.z() + (int) Math.round(Math.sin(r.toward()) * 19)), 5);
+        EndOverhaul.LOGGER.info("PLAY {}: from {} to {}", r, from, sights);
+        if (from == null) return;
+        home = Vec3.atBottomCenterOf(from);
+        player().teleportTo(end, home.x, home.y, home.z, 0, 0);
+    }
+
+    /** TREK on the server: finds the way to the next sight, and back at the end. */
+    private static void trek(ServerPlayer p) {
+        if (home == null || p.isDeadOrDying()) return;
+        List<Vec3> on = route; // the client drops both once a sight is done
+        BlockPos sight = sights.stream().findFirst().orElse(null);
+        if (on != null) {
+            if (sight != null && end.getGameTime() % 10 == 0 && leg >= on.size() && end.getBlockState(sight).isAir()) {
+                Vec3 at = Vec3.atCenterOf(sight);
+                StringBuilder b = new StringBuilder();
+                for (var i : end.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, net.minecraft.world.phys.AABB.ofSize(at, 12, 40, 12)))
+                    b.append(String.format(" %s (%.1f off, %.1f down)", i.getItem(), i.position().subtract(at).horizontalDistance(), at.y - i.getY()));
+                note("DROPS", b.isEmpty() ? "none left" : b.substring(1));
+            }
+            Vec3 to = on.get(Math.min(leg, on.size() - 1));
+            lost = p.getY() < to.y - 5 || p.position().distanceTo(to) > 6 ? lost + 1 : 0;
+            if (lost > 60) {
+                note("LOST", String.format("at %.0f %.0f %.0f, step %d of %d", p.getX(), p.getY(), p.getZ(), leg, on.size()));
+                route = null;
+                if (p.getY() < to.y - 5) p.teleportTo(end, home.x, home.y, home.z, 0, 0);
+                p.fallDistance = 0;
+            }
+            return;
+        }
+        if (!p.onGround() || end.getGameTime() % 10 != 0) return;
+        lost = 0;
+        BlockPos to = sight == null ? BlockPos.containing(home) : sight, from = TourRoute.footing(end, BlockPos.containing(p.position().add(0, 0.1, 0)), 1);
+        var way = from == null ? null : TourRoute.find(end, from, to, sight == null ? 2 : 3.2);
+        note("ROUTE", (sight == null ? "back to " : "to ") + to.toShortString() + (way == null ? ": NO WAY" : ": " + way.size() + " steps"));
+        if (way == null) {
+            if (sight == null) bot = Bot.STAND;
+            else sights.remove(0);
+            return;
+        }
+        leg = 0;
+        route = way;
+    }
+
+    /** TREK on the client: along the way found, shooting the Shulkers it can see, and at its end the chest is opened and emptied or the urn broken. */
+    private static void follow(Minecraft mc, LocalPlayer me) {
+        Mob foe = null;
+        for (Entity e : mc.level.entitiesForRendering())
+            if (e instanceof net.minecraft.world.entity.monster.Shulker s && s.isAlive() && s.distanceTo(me) < 16 && me.hasLineOfSight(s) && (foe == null || s.distanceTo(me) < foe.distanceTo(me))) foe = s;
+        if (foe != null && (foe.distanceTo(me) < 3.4 || me.onGround())) {
+            if (foe.distanceTo(me) < 3.4) swing(mc, me, foe);
+            else shootAt(mc, me, foe.getBoundingBox().getCenter());
+            return;
+        }
+        mc.options.keyUse.setDown(false);
+        List<Vec3> way = route;
+        if (way == null) return;
+        if (leg >= way.size()) {
+            if (sights.isEmpty()) {
+                note("TREK", "back where it began");
+                bot = Bot.STAND;
+                return;
+            }
+            BlockPos at = sights.get(0);
+            look(me, Vec3.atCenterOf(at), 0.5F);
+            me.getInventory().selected = 0;
+            if (mc.level.getBlockState(at).isAir()) {
+                if (--linger > 0) { // up to what fell out of it
+                    if (me.position().distanceTo(Vec3.atBottomCenterOf(at)) > 0.8) walk(mc, me, yawTo(me, Vec3.atCenterOf(at)));
+                    return;
+                }
+                dug = 0;
+                sights.remove(0);
+                route = null;
+                return;
+            }
+            linger = 60;
+            if (mc.level.getBlockState(at).is(net.minecraft.world.level.block.Blocks.CHEST) && !opened) {
+                opened = true;
+                mc.gameMode.useItemOn(me, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false));
+                return;
+            }
+            dig(mc, me, at);
+            return;
+        }
+        Vec3 to = way.get(leg), off = to.subtract(me.position());
+        boolean vine = me.onClimbable();
+        if (off.horizontalDistance() < 0.3 && Math.abs(off.y) < (vine ? 0.5 : 0.8)) {
+            leg++;
+            return;
+        }
+        // on a vine: let go to slide, jump to climb; else straight at the next step, whatever lies beside it
+        boolean plumb = vine && off.horizontalDistance() < 0.3;
+        if (!plumb) {
+            aim(me, yawTo(me, to), 15, 0.6F);
+            forward = Math.abs(Mth.wrapDegrees(yawTo(me, to) - me.getYRot())) < 25;
+        }
+        jump = vine && off.y > 0.3 || me.onGround() && (off.y > 0.6 && off.horizontalDistance() < 1.6 || off.horizontalDistance() > 1.7 || me.horizontalCollision && forward);
+    }
+
+    private static int linger;
+    private static boolean opened;
 
     /** How a glide goes: speed, climb and what holds it up, twice a second. */
     private static void flight(ServerPlayer p) {
@@ -916,6 +1052,7 @@ final class PlayTour {
             }
             case FEED -> feed(mc, me);
             case SEEK -> seek(mc, me);
+            case TREK -> follow(mc, me);
             case LISTEN -> {
                 for (Entity e : mc.level.entitiesForRendering())
                     if (e instanceof Mob) {
@@ -1146,7 +1283,7 @@ final class PlayTour {
         boolean start = dug == 0;
         dug += mc.level.getBlockState(at).getDestroyProgress(me, mc.level, at);
         if (dug >= 1) {
-            tell = net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK;
+            if (!start) tell = net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK; // else it gives at the first blow
             dug = 0;
         }
         if (start || dug == 0) me.connection.send(new net.minecraft.network.protocol.game.ServerboundPlayerActionPacket(tell, at, net.minecraft.core.Direction.UP));

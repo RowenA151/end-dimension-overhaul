@@ -102,8 +102,18 @@ public final class DeckMesh {
     @Nullable
     private static Object irisApi;
     @Nullable
-    private static java.lang.reflect.Method irisInUse;
+    private static java.lang.reflect.Method irisInUse, irisShadows;
     private static boolean irisLooked, irisBroken;
+
+    /** Whether a shader pack is drawing the world for its shadows now, not for the picture. */
+    static boolean shadowPass() {
+        if (irisShadows == null || irisBroken) return false;
+        try {
+            return (Boolean) irisShadows.invoke(irisApi);
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            return false;
+        }
+    }
 
     /**
      * Whether an Iris (or Oculus) shader pack is drawing the world: its pipeline does not know the deck's own shader
@@ -118,6 +128,7 @@ public final class DeckMesh {
                     Class<?> c = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
                     irisApi = c.getMethod("getInstance").invoke(null);
                     irisInUse = c.getMethod("isShaderPackInUse");
+                    irisShadows = c.getMethod("isRenderingShadowPass");
                 } catch (ReflectiveOperationException | LinkageError | RuntimeException ex) {
                     EndOverhaul.LOGGER.warn("Iris is loaded but its API was not found: the storm deck is built every frame", ex);
                     irisBroken = true;

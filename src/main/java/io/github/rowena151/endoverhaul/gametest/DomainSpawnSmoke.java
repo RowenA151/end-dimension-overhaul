@@ -71,8 +71,8 @@ final class DomainSpawnSmoke {
         double rad = c.domainRadius() * e;
         var out = new java.util.ArrayList<BlockPos>();
         for (int k = 0; k < 64 && out.size() < max; k++) {
-            double a = k * Math.PI * 2 / 64 + 0.07;
-            for (double r = 120; r < rad * 0.85 && out.size() < max; r += 40) {
+            double a = k * 25 % 64 * Math.PI * 2 / 64 + 0.07; // 25: the first few rays already point all round the domain
+            for (double r = 120; r < rad * 0.85 && out.size() < max; r += SPOT_STEP) {
                 int x = cx + (int) Math.round(Math.cos(a) * r), z = cz + (int) Math.round(Math.sin(a) * r);
                 if (BreathZoneLife.refused(end, x + 0.5, z + 0.5) || Domains.at(end, x + 0.5, z + 0.5) == null) continue;
                 end.getChunk(x >> 4, z >> 4);
@@ -83,6 +83,9 @@ final class DomainSpawnSmoke {
         }
         return out;
     }
+
+    /** Blocks between two spots of a ray. Close together, so the 160 spots lie on a few rays: 240 at 40 blocks brought in up to 37,000 chunks. */
+    private static final int SPOT_STEP = 20;
 
     /** Blocks down from the surface a spot is looked for (deeper is a cave, not the island's top). */
     static final int SPOT_DEPTH = 40;
@@ -145,7 +148,7 @@ final class DomainSpawnSmoke {
         require(d != null, "no domain 200 blocks from the spawn Eyrie");
         var before = reg.touch(d, end.getGameTime());
         require(before.state() == DomainState.ACTIVE, "the spawn domain is " + before.state() + " at the start");
-        var spots = spots(end, l, c, 240);
+        var spots = spots(end, l, c, 160);
         require(spots.size() >= 40, "only " + spots.size() + " land spots in the spawn domain");
 
         // A living domain: Endermen on its ground, Breath Moss included.
