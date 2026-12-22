@@ -128,9 +128,16 @@ public class IngestorPourGameTests {
             h.assertTrue(Cultures.real(p.getMainHandItem()).is(Items.SUGAR), "a bottle took " + p.getMainHandItem());
             h.assertTrue(h.getBlockState(POT).equals(open), "the bloom did not open again: " + h.getBlockState(POT));
             h.assertTrue(i.fillCauldron(h.getLevel(), h.absolutePos(POT)), "it would not fill a second time");
-            h.setBlock(POT.below(), Blocks.STONE);
-            h.assertBlockPresent(Blocks.AIR, POT);
-            done(h, p, i);
+            // Bottled with no living domain round it, it shuts at once, even with an old check still waiting.
+            h.getLevel().scheduleTick(h.absolutePos(POT), bloom, 1000);
+            bottle(h, p);
+            h.runAfterDelay(3, () -> {
+                h.assertTrue(h.getBlockState(POT).equals(bloom.defaultBlockState()), "the bottled bloom stayed open: " + h.getBlockState(POT));
+                h.setBlock(POT, ModBrewer.CULTURE_BLOOM.get());
+                h.setBlock(POT.below(), Blocks.STONE);
+                h.assertBlockPresent(Blocks.AIR, POT);
+                done(h, p, i);
+            });
         });
     }
 

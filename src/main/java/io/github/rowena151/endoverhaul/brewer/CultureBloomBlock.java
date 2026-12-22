@@ -62,6 +62,8 @@ public class CultureBloomBlock extends Block implements EntityBlock {
         if (!level.isClientSide) {
             player.setItemInHand(hand, ItemUtils.createFilledResult(held, player, Cultures.bottled(be.culture())));
             // Open again; it reads its domain on the next tick and shuts if that has died meanwhile.
+            // A check left over from before the pour would hold that one off, so it goes first.
+            ((ServerLevel) level).getBlockTicks().clearArea(new net.minecraft.world.level.levelgen.structure.BoundingBox(pos));
             level.setBlockAndUpdate(pos, ModBloom.BREATHBLOOM.get().defaultBlockState().setValue(BreathbloomBlock.OPEN, true));
             level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
             level.gameEvent(player, GameEvent.FLUID_PICKUP, pos);
