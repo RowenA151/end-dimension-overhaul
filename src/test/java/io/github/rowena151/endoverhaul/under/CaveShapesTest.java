@@ -66,6 +66,19 @@ class CaveShapesTest {
         }
     }
 
+    /** Seed 4's hollow at 2248 2884 (Dec 22): a slim crystal's middle ran through a block corner that was left air. */
+    @Test
+    void aSlimCrystalHoldsItsWholeMiddleLine() {
+        var c = new CaveShapes.Crystal(2.51, 20.5, 10.21, 0.30998, 0.9497, -0.04447, 9.58, 0.775, 1.7493);
+        Set<List<Integer>> all = new HashSet<>();
+        for (int cx = -1; cx <= 1; cx++)
+            for (int cz = -1; cz <= 1; cz++) c.visit(0, cx * 16, cz * 16, (x, y, z, t, d) -> all.add(List.of(x, y, z)));
+        for (double s = 0; s <= c.length(); s += 0.05) {
+            var at = List.of((int) Math.floor(c.x() + c.ux() * s), (int) Math.floor(c.y() + c.uy() * s), (int) Math.floor(c.z() + c.uz() * s));
+            assertTrue(all.contains(at), "no crystal at its middle line, " + at);
+        }
+    }
+
     @Test
     void aConeNarrowsToItsTip() {
         int last = Integer.MAX_VALUE;
