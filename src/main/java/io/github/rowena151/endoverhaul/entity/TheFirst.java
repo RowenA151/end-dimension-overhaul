@@ -561,6 +561,11 @@ public class TheFirst extends PathfinderMob implements io.github.rowena151.endov
         searching = s;
     }
 
+    /** Whether it is after prey that dug itself in (bending down for a crop or a cairn's stone is not that). */
+    public boolean searching() {
+        return searching;
+    }
+
     /** Whether {@code e} is something the First hunt for food: the small prey, a wild Breath Grazer or Void Drifter. */
     public static boolean quarry(@Nullable net.minecraft.world.entity.Entity e) {
         return e instanceof io.github.rowena151.endoverhaul.prey.EndPrey || e instanceof io.github.rowena151.endoverhaul.entity.BreathGrazer

@@ -40,6 +40,11 @@ public class MobLifeGameTests {
         }
     }
 
+    /** Over a {@link #pen} of the same {@code r}, for one that flies. */
+    private static void roof(GameTestHelper h, int r, net.minecraft.world.level.block.Block b) {
+        for (int x = 1 - r; x <= 3 + r; x++) for (int z = 1 - r; z <= 3 + r; z++) h.setBlock(new BlockPos(x, 4, z), b);
+    }
+
     /** Sends off the mock players that tests of earlier batches left standing about: creatures see them, hunt them and beg from them. */
     static void dismiss(GameTestHelper h) {
         var list = h.getLevel().getServer().getPlayerList();
@@ -256,7 +261,7 @@ public class MobLifeGameTests {
     @GameTest(template = "empty5", batch = "moblife_moth", timeoutTicks = 200)
     public static void aMothComesToALightInTheHandAndLeavesWhenItGoesOut(GameTestHelper h) {
         pen(h, 5);
-        for (int x = -4; x <= 8; x++) for (int z = -4; z <= 8; z++) h.setBlock(new BlockPos(x, 4, z), Blocks.GLASS); // or it flutters out over the wall, out of sight of the light
+        roof(h, 5, Blocks.GLASS); // or it flutters out over the wall, out of sight of the light
         var moth = put(h, ModPrey.CHORUS_MOTH.get(), -1.5, -1.5);
         ServerPlayer p = h.makeMockServerPlayerInLevel();
         p.setGameMode(GameType.SURVIVAL);
@@ -272,7 +277,7 @@ public class MobLifeGameTests {
         });
         h.runAfterDelay(175, () -> {
             h.assertFalse(doing(moth, "MothLight"), "it still circles a dark hand: " + p.getMainHandItem() + p.getOffhandItem() + " " + moth.isRemoved() + " " + moth.tickCount + " " + moth.hurtTime + " " + moth.getHealth());
-            for (int x = -4; x <= 8; x++) for (int z = -4; z <= 8; z++) h.setBlock(new BlockPos(x, 4, z), Blocks.AIR);
+            roof(h, 5, Blocks.AIR);
             clear(h);
             h.succeed();
         });
@@ -346,6 +351,7 @@ public class MobLifeGameTests {
     @GameTest(template = "empty5", batch = "moblife_mothdoze", timeoutTicks = 2400)
     public static void aMothSleepsOnItsPerchAndANoiseSendsItUp(GameTestHelper h) {
         pen(h, 3);
+        roof(h, 3, Blocks.GLASS); // or it flutters out over the wall and never finds its way back to a perch
         for (int x = 0; x <= 4; x += 2) for (int z = 0; z <= 4; z += 4) h.setBlock(new BlockPos(x, 1, z), Blocks.END_ROD);
         var m = put(h, ModPrey.CHORUS_MOTH.get(), 2.5, 2.5);
         h.runAfterDelay(5, () -> Minds.of(m).settle());
@@ -358,10 +364,11 @@ public class MobLifeGameTests {
             if (h.getTick() == slept[0] + 45) Minds.hear(h.getLevel(), h.absoluteVec(new Vec3(5, 1, 5)), 12);
         });
         h.succeedWhen(() -> {
-            h.assertTrue(slept[0] >= 0, "it never slept");
+            h.assertTrue(slept[0] >= 0, "it never slept: at " + h.relativeVec(m.position()) + ", resting " + m.resting() + ", disturbed " + Minds.of(m).disturbed() + ", perch " + m.perchInReach());
             h.assertTrue(h.getTick() > slept[0] + 46, "waiting");
             if (!still[0]) h.fail("it did not sleep on");
             h.assertTrue(!m.sleeping() && !m.resting(), "the noise did not wake it");
+            roof(h, 3, Blocks.AIR);
             clear(h);
         });
     }
