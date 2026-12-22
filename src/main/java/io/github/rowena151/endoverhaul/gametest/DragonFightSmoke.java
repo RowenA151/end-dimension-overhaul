@@ -100,7 +100,7 @@ final class DragonFightSmoke {
                     string = string == 0 || now.equals("perch") || now.equals("landing") || now.equals("-") && t - since > DragonAttackConfig.LINK.i() + 25 ? 1 : string + 1;
                     longest = Math.max(longest, string);
                 }
-                if (d.attacks().beat() != DragonAttacks.Beat.NONE) string = 0; // it does these in its rests, never within a string
+                if (d.attacks().beat() != DragonAttacks.Beat.NONE) string = 0; // nobody hits it here, so it is sizing someone up at the end of a rest, or roars at a new phase
                 if (now.equals("-")) quiet += t - since;
                 now = is;
                 since = t;

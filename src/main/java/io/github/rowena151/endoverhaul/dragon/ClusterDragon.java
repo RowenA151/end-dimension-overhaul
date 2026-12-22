@@ -244,12 +244,12 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
 
     /**
      * The phase of its fight: Tower Watch while a crystal on its towers stands, Unbound at or under
-     * {@code dragonAttacks.phase3Health}, the Hunt between. A wild dragon (no towers) is always hunting.
+     * {@code dragonAttacks.phase3Health}, the Hunt between; never one before what this fight has reached. A wild dragon (no towers) is always hunting.
      */
     public DragonFightPlan.Phase fightPhase() {
         if (isWild()) return DragonFightPlan.Phase.HUNT;
-        return DragonFightPlan.phase(crystalsAlive(), getHealth() / Math.max(1.0F, getMaxHealth()),
-                io.github.rowena151.endoverhaul.config.DragonAttackConfig.PHASE3.get());
+        return attacks.reached(DragonFightPlan.phase(crystalsAlive(), getHealth() / Math.max(1.0F, getMaxHealth()),
+                io.github.rowena151.endoverhaul.config.DragonAttackConfig.PHASE3.get()));
     }
 
     /** Hanging in the air before a charge (synced; the client plays charge_windup, then the charge). */
@@ -2247,6 +2247,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         tag.putInt("AgeStep", ageStep());
         if (slayer != null) tag.putUUID("Slayer", slayer);
         fighters.save(tag);
+        if (attacks.rank() >= 0) tag.putInt("FightRank", attacks.rank());
         if (fightSize > 1) tag.putInt("FightSize", fightSize); // its health modifier is saved with its attributes
         if (entityData.get(RESTING)) tag.putBoolean("Resting", true);
         if (arriving) tag.putBoolean("Arriving", true);
@@ -2276,6 +2277,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (p.length == 3) setFightOrigin(new BlockPos(p[0], p[1], p[2]));
         if (tag.hasUUID("Slayer")) slayer = tag.getUUID("Slayer");
         fighters.load(tag);
+        if (tag.contains("FightRank")) attacks.loadRank(tag.getInt("FightRank"));
         fightSize = Math.max(1, tag.getInt("FightSize"));
         if (tag.contains("LastHealSpill")) lastHealSpill = tag.getLong("LastHealSpill");
         if (tag.getLong("ProvokedFor") > 0) provokedUntil = level().getGameTime() + tag.getLong("ProvokedFor");

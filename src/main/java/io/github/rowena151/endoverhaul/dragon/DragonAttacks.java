@@ -95,12 +95,14 @@ public final class DragonAttacks {
         NONE, ROAR, SIZE_UP, RECOIL, GLOAT
     }
 
+    /** A kill this many ticks old it no longer roars over. */
+    private static final int GLOAT_WITHIN = 200;
     private Beat beat = Beat.NONE;
     /** Whether it has already thought about sizing someone up before this string, and whom it settled on. */
     private boolean pondered;
     @Nullable private ServerPlayer chosen;
-    /** Its last victim, watched for their death at its hands; where that was, until when it cares. */
-    @Nullable private ServerPlayer foe;
+    /** Those it killed who still lie there; where the last one fell, until when it cares. */
+    private final Set<UUID> slain = new HashSet<>();
     @Nullable private Vec3 fallen;
     private long fallenUntil;
     /** Blows taken lately: how much, since when; which way the last threw it; when another may throw it off its line. */
@@ -244,8 +246,15 @@ public final class DragonAttacks {
     public void beatForTests(Beat b, ServerPlayer p) {
         if (busy()) end(false);
         chosen = victim = p;
-        thrown = new Vec3(1, 0, 0);
+        if (b == Beat.RECOIL) thrown = new Vec3(1, 0, 0);
+        if (b == Beat.SIZE_UP) nextAt = d.level().getGameTime() + SIZE_UP.i();
         begin(b, p.position());
+    }
+
+    /** Tests: whom its attack is for. */
+    @Nullable
+    public ServerPlayer victimForTests() {
+        return victim;
     }
 
     /** Tests: whom it has settled on for its next attack. */
@@ -266,20 +275,18 @@ public final class DragonAttacks {
         poolsTick(level);
         long gameTime = level.getGameTime();
         var flying = d.getPhaseManager().getCurrentPhase();
-        if (flying.isSitting() && flying.getPhase() != EnderDragonPhase.HOVERING) landAt = gameTime + P3_LAND.i(); // a ground window counts from its last
+        if (flying.isSitting() && flying.getPhase() != EnderDragonPhase.HOVERING) { // on its perch
+            landAt = gameTime + P3_LAND.i(); // a ground window counts from its last
+            chosen = null;
+            pondered = false;
+        }
+        long now = gameTime;
+        watchKills(level, now);
         if (busy()) {
             if (!stillOn()) end(false);
             else if (beat != Beat.NONE) beat(level);
             else run(level);
             return;
-        }
-        long now = gameTime;
-        if (foe != null && foe.isDeadOrDying()) {
-            if (GLOAT.i() > 0 && foe.getKillCredit() == d && foe.level() == level) {
-                fallen = foe.position();
-                fallenUntil = now + 200;
-            }
-            foe = null;
         }
         if (d.calm() || d.fighters().isEmpty() && targets(level).isEmpty()) forget();
         if (vanilla == null && directs() && vanillaFlying()) { // one vanilla began of itself (off its perch) counts as its own
@@ -300,16 +307,15 @@ public final class DragonAttacks {
         if (fallen != null) {
             Vec3 at = fallen;
             fallen = null;
-            if (now < fallenUntil) {
-                begin(Beat.GLOAT, at);
-                return;
-            }
+            begin(Beat.GLOAT, at);
+            return;
         }
         if (thrown != null) {
             begin(Beat.RECOIL, d.position().add(thrown.scale(-20)));
             return;
         }
-        if (rank >= 0 && SIZE_UP.i() > 0 && step == 0 && opener == null && !pondered && now < nextAt && nextAt - now <= SIZE_UP.i()) {
+        if (rank >= 0 && SIZE_UP.i() > 0 && step == 0 && opener == null && !pondered && nextAt - now <= SIZE_UP.i()
+                && nextAt - now >= Math.max(1, SIZE_UP.i() / 2) && !landsNext()) {
             pondered = true;
             ServerPlayer p = d.getRandom().nextDouble() < SIZE_UP_CHANCE.get() ? aim(level, null, targets(level)) : null;
             if (p != null && !flier(level, p)) {
@@ -324,7 +330,6 @@ public final class DragonAttacks {
         double share = d.getHealth() / Math.max(1.0F, d.getMaxHealth());
         boolean wild = d.isWild(), cornered = wild && share <= WILD_CORNER.get();
         Phase phase = d.fightPhase();
-        if (!wild && phase.ordinal() < rank) phase = Phase.values()[rank]; // healed, or a crystal left far off: a fight never goes back a phase
         int reached = DragonFightPlan.rank(phase, wild, cornered);
         if (reached > rank) {
             boolean first = rank < 0;
@@ -359,6 +364,46 @@ public final class DragonAttacks {
         }
         ServerPlayer p = aim(level, pick, targets);
         if (p == null || !start(level, pick, p, targets)) nextAt = now + 20;
+    }
+
+    /** Notices whom it has killed. With none of its fighters left it goes home, once it has roared over them. */
+    private void watchKills(ServerLevel level, long now) {
+        for (ServerPlayer p : level.players()) {
+            if (!p.isDeadOrDying()) slain.remove(p.getUUID());
+            else if (p.getKillCredit() == d && slain.add(p.getUUID())) {
+                fallen = p.position();
+                fallenUntil = now + (GLOAT.i() > 0 ? GLOAT_WITHIN : 0);
+            }
+        }
+        if (fallen != null && now >= fallenUntil) { // too late to roar about it
+            fallen = null;
+            goHomeIfDone(level);
+        }
+    }
+
+    private void goHomeIfDone(ServerLevel level) {
+        double r = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.dragonBarRange();
+        for (ServerPlayer p : level.players())
+            if (d.fighters().has(p.getUUID()) && p.isAlive() && !p.isSpectator() && p.distanceToSqr(d) <= r * r) return;
+        d.standDown();
+    }
+
+    /** Whether, its rest over, it lands rather than attacks. */
+    private boolean landsNext() {
+        return !d.isWild() && P3_LAND.i() > 0 && rank == Phase.UNBOUND.ordinal() && landAt != 0 && nextAt >= landAt && !d.isPatrolling();
+    }
+
+    /** The phase {@code now} is, or the one its fight has reached: healed, or with a crystal left far off, a fight never goes back a phase. */
+    Phase reached(Phase now) {
+        return !d.isWild() && now.ordinal() < rank ? Phase.values()[rank] : now;
+    }
+
+    int rank() {
+        return rank;
+    }
+
+    void loadRank(int saved) {
+        rank = Math.min(saved, Phase.values().length - 1);
     }
 
     /** The fight is over: the next one begins from its first phase again. */
@@ -496,7 +541,6 @@ public final class DragonAttacks {
         var phases = d.getPhaseManager();
         last = x;
         lastTarget = p.getUUID();
-        foe = p;
         chosen = null;
         pondered = false;
         thrown = null; // a blow from before does not throw it later
@@ -696,7 +740,8 @@ public final class DragonAttacks {
         pose(POSE_HOVER);
         if (b == Beat.GLOAT) {
             pose(POSE_FLY);
-            hold(at.add(0, 12, 0), APPROACH_SPEED.get());
+            boolean far = at.distanceTo(d.position()) > GLOAT_REACH.get();
+            hold(far ? d.position() : at.add(0, GLOAT_HEIGHT.get(), 0), APPROACH_SPEED.get());
         }
     }
 
@@ -736,17 +781,17 @@ public final class DragonAttacks {
                 hold(d.position().add(new Vec3(-out.z, 0, out.x).scale(4)), 0.12);
                 if (t == 4) sound(level, ModSounds.CLUSTER_DRAGON_GROWL.get(), 6.0F, 0.8F);
                 if (t % 6 == 0) puff(level, mouth(), new Vec3(0, -0.4, 0), 2, 0.1); // breathes out through its teeth
-                if (t < SIZE_UP.i()) return;
+                if (level.getGameTime() < nextAt) return; // it adds nothing to the rest
                 if (d.getRandom().nextDouble() < DOUBT.get()) {
                     chosen = null;
                     pondered = false;
                     nextAt = level.getGameTime() + BREATHER[Math.max(0, rank)].i();
-                } else nextAt = level.getGameTime();
+                }
                 end(true);
             }
             case RECOIL -> {
                 if (t == 1) {
-                    hold(d.position().add(thrown.scale(9)).add(0, -4, 0), 0.9);
+                    hold(d.position().add(thrown.scale(RECOIL_THROW.get())).add(0, -4, 0), 0.9);
                     sound(level, ModSounds.CLUSTER_DRAGON_GROWL.get(), 8.0F, 1.25F);
                     Vec3 hurtAt = d.position().add(0, d.getBbHeight() * 0.5, 0);
                     puff(level, hurtAt, thrown.scale(-1), 10, 0.4);
@@ -769,7 +814,7 @@ public final class DragonAttacks {
                     if (t % 4 == 0) Stir.shake(level, new Vec3(d.getX(), ground(level, d.position()), d.getZ()), 12, 0.5);
                     if (t >= GLOAT.i()) {
                         end(true);
-                        if (targets(level).isEmpty()) d.standDown();
+                        goHomeIfDone(level);
                     }
                 }
             }

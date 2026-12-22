@@ -89,7 +89,10 @@ public final class DragonAttackConfig {
             "Hurt this share of its health within two seconds between two attacks, it is knocked off its line and shakes itself. 0: never. An attack under way is not cut short.");
     public static final Num RECOIL_TICKS = t("", "recoilTicks", 26, 1, 200, "How long that takes.");
     public static final Num RECOIL_EVERY = t("", "recoilEveryTicks", 300, 0, 12000, "Ticks before a blow can do it again.");
-    public static final Num GLOAT = t("", "gloatTicks", 50, 0, 400, "Having killed someone it flies over them and roars this long. 0: it does not. With no one left to fight it goes home.");
+    public static final Num RECOIL_THROW = d("", "recoilThrow", 9.0, 0.0, 32.0, "How far such a blow throws it.");
+    public static final Num GLOAT = t("", "gloatTicks", 50, 0, 400, "Having killed someone it flies over them and roars this long. 0: it does not. With no one left to fight it goes home either way.");
+    public static final Num GLOAT_HEIGHT = d("", "gloatHeight", 12.0, 0.0, 64.0, "How high over them.");
+    public static final Num GLOAT_REACH = d("", "gloatReach", 48.0, 0.0, 256.0, "Someone who fell farther off than this (into the void, say) it roars after from where it is.");
     public static final Num APPROACH = t("", "approachTicks", 80, 0, 400, "It flies into place at most this long before an attack's telegraph begins, so an attack never starts without it.");
     public static final Num APPROACH_SPEED = d("", "approachSpeed", 1.6, 0.2, 4.0, "Its speed flying into place, blocks a tick.");
     public static final Num PHASE3 = d("", "phase3Health", 0.35, 0.0, 1.0, "Phase 3 (Unbound) starts at this share of its health. There is no health floor in any phase.");

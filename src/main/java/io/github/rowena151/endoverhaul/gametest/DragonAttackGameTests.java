@@ -328,7 +328,9 @@ public final class DragonAttackGameTests {
         d.attacks().tickForTests(h.getLevel());
         h.assertTrue(d.attacks().beat() == DragonAttacks.Beat.RECOIL, "20 damage left it in " + d.attacks().beat() + ", " + d.attacks().playing());
         h.onEachTick(() -> {
-            if (d.attacks().beat() == DragonAttacks.Beat.RECOIL) d.attacks().tickForTests(h.getLevel());
+            if (d.attacks().beat() != DragonAttacks.Beat.RECOIL) return;
+            h.assertTrue(d.attacks().struckForTests().isEmpty(), "shaking itself it hurt someone");
+            d.attacks().tickForTests(h.getLevel());
         });
         h.succeedWhen(() -> {
             h.assertTrue(d.attacks().beat() == DragonAttacks.Beat.NONE && d.getPhaseManager().getCurrentPhase().getPhase() == EnderDragonPhase.HOLDING_PATTERN, "it never flew on");
@@ -336,44 +338,89 @@ public final class DragonAttackGameTests {
         });
     }
 
-    /** It sizes someone up, its eyes on them, then goes for them (or, now and then, thinks better of it). */
+    /** It sizes someone up, its eyes on them and hurting nobody, then goes for them (or, now and then, thinks better of it). */
     @GameTest(template = "empty27", timeoutTicks = 100)
     public static void itGoesForWhomItSizedUp(GameTestHelper h) {
         ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));
         ServerPlayer p = player(h, new Vec3(5.5, 1, 5.5)), other = player(h, new Vec3(20.5, 1, 20.5));
         d.provoke();
+        d.fighters().attackedBy(p);
+        d.fighters().attackedBy(other);
         d.attacks().beatForTests(DragonAttacks.Beat.SIZE_UP, p);
         d.lookAround(h.getLevel());
         h.assertTrue(d.watching() == p, "sizing one up, it looks at " + d.watching());
         h.onEachTick(() -> {
-            if (d.attacks().beat() == DragonAttacks.Beat.SIZE_UP) d.attacks().tickForTests(h.getLevel());
+            if (d.attacks().beat() != DragonAttacks.Beat.SIZE_UP) return;
+            h.assertTrue(d.attacks().struckForTests().isEmpty(), "sizing someone up hurt them");
+            d.attacks().tickForTests(h.getLevel());
         });
         h.succeedWhen(() -> {
             h.assertTrue(d.attacks().beat() == DragonAttacks.Beat.NONE, "it hangs there still");
-            h.assertTrue(d.attacks().struckForTests().isEmpty(), "sizing someone up hurt them");
-            h.assertTrue(d.attacks().chosenForTests() == null || d.attacks().chosenForTests() == p, "it settled on someone else");
+            if (d.attacks().chosenForTests() != null) { // no second thoughts
+                d.attacks().tickForTests(h.getLevel()); // its first phase begins, or its attack does
+                if (d.attacks().current() == null) d.attacks().tickForTests(h.getLevel());
+                h.assertTrue(d.attacks().current() == null || d.attacks().victimForTests() == p, "it went for someone else");
+            }
             done(h, d, p, other);
         });
     }
 
-    /** With the last of its fighters dead by it, it roars over them and goes back to being calm. */
-    @GameTest(template = "empty27", timeoutTicks = 200)
-    public static void itRoarsOverItsKillThenGoesHome(GameTestHelper h) {
+    /** It roars over someone it killed and fights on while another fighter lives; with the last of them dead it goes home. */
+    @GameTest(template = "empty27", timeoutTicks = 400)
+    public static void itRoarsOverItsKillsAndGoesHomeAfterTheLast(GameTestHelper h) {
         ClusterDragon d = dragon(h, new Vec3(13.5, 13, 13.5));
-        ServerPlayer p = player(h, new Vec3(13.5, 1, 13.5));
+        ServerPlayer first = player(h, new Vec3(13.5, 1, 13.5)), last = player(h, new Vec3(5.5, 1, 5.5));
+        d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
         d.provoke();
-        p.setGameMode(GameType.SPECTATOR); // gone: no one is left to fight
-        d.attacks().beatForTests(DragonAttacks.Beat.GLOAT, p);
-        boolean[] roared = {false};
+        d.fighters().attackedBy(first);
+        d.fighters().attackedBy(last);
+        ServerPlayer[] dying = {first};
+        killedBy(d, first);
         h.onEachTick(() -> {
-            if (d.attacks().beat() == DragonAttacks.Beat.GLOAT) d.attacks().tickForTests(h.getLevel());
-            roared[0] |= d.attacks().gathering() > 0;
+            var beat = d.attacks().beat();
+            if (dying[0] == null) return;
+            d.attacks().tickForTests(h.getLevel());
+            if (beat != DragonAttacks.Beat.GLOAT || d.attacks().beat() == DragonAttacks.Beat.GLOAT) return;
+            if (dying[0] == first) { // roared over the first
+                h.assertFalse(d.calm(), "it went home with someone still fighting it");
+                d.attacks().abort();
+                d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+                killedBy(d, last);
+                dying[0] = last;
+            } else dying[0] = null;
         });
         h.succeedWhen(() -> {
-            h.assertTrue(roared[0] && d.attacks().beat() == DragonAttacks.Beat.NONE, "it did not roar over them");
-            // other tests' players on the plots beside this one may still be there to fight
-            done(h, d, p);
+            h.assertTrue(dying[0] == null, "it has not roared over " + (dying[0] == first ? "the first" : "the last") + ": " + d.attacks().beat());
+            h.assertTrue(d.calm(), "with nobody left to fight it is still angry");
+            done(h, d, first, last);
         });
+    }
+
+    private static void killedBy(ClusterDragon d, ServerPlayer p) {
+        p.setLastHurtByMob(d);
+        p.setHealth(0);
+    }
+
+    /** Healed above the share its last phase begins at, it stays in that phase. */
+    @GameTest(template = "empty27", timeoutTicks = 60)
+    public static void aHealedDragonDoesNotGoBackAPhase(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));
+        ServerPlayer p = player(h, new Vec3(5.5, 1, 5.5));
+        d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+        d.provoke();
+        d.setHealth(d.getMaxHealth() * 0.3F);
+        d.attacks().readyNow();
+        d.attacks().tickForTests(h.getLevel());
+        d.setHealth(d.getMaxHealth() * 0.6F);
+        h.assertTrue(d.fightPhase() == Phase.UNBOUND, "healed, it went back to " + d.fightPhase());
+        var tag = new net.minecraft.nbt.CompoundTag();
+        d.addAdditionalSaveData(tag);
+        ClusterDragon again = dragon(h, new Vec3(13.5, 10, 13.5));
+        again.readAdditionalSaveData(tag);
+        again.setHealth(again.getMaxHealth() * 0.6F);
+        h.assertTrue(again.fightPhase() == Phase.UNBOUND, "saved and loaded, it went back to " + again.fightPhase());
+        again.discard();
+        done(h, d, p);
     }
 
     /**
