@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.DragonAttackConfig;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
 import io.github.rowena151.endoverhaul.dragon.ClusterFights;
+import io.github.rowena151.endoverhaul.dragon.DragonAttacks;
 import io.github.rowena151.endoverhaul.dragon.DragonCollision;
 import io.github.rowena151.endoverhaul.dragon.DragonFightPlan.Attack;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
@@ -63,7 +64,7 @@ final class DragonFightSmoke {
                 if (t % 100 == 0) d.provoke();
                 p.setHealth(1000);
                 p.invulnerableTime = 0;
-                if (t == 2000) for (EndCrystal c : end.getEntitiesOfClass(EndCrystal.class, new AABB(o).inflate(160))) {
+                if (t == 2000) for (EndCrystal c : end.getEntitiesOfClass(EndCrystal.class, new AABB(o).inflate(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRingMax() + 12, 96, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.pillarRingMax() + 12))) {
                     CompoundTag tag = new CompoundTag();
                     c.save(tag);
                     crystals.add(tag);
@@ -83,7 +84,7 @@ final class DragonFightSmoke {
                 if (phase.isSitting() && phase.getPhase() != EnderDragonPhase.HOVERING) landings++;
                 SmokeTest.require(caught < 40, "it hangs caught in blocks in " + phase.getPhase() + " at " + d.blockPosition().toShortString() + ", " + t + " ticks in: " + score);
                 Attack a = d.attacks().playing();
-                String is = d.attacks().roaring() ? "ROAR" : a != null ? a.name() : d.isWindingUp() ? "windup" : down ? "perch" : phase.getPhase() == EnderDragonPhase.LANDING_APPROACH ? "landing" : "-";
+                String is = d.attacks().roaring() ? "ROAR" : d.attacks().beat() != DragonAttacks.Beat.NONE ? d.attacks().beat().name().toLowerCase(java.util.Locale.ROOT) : a != null ? a.name() : d.isWindingUp() ? "windup" : down ? "perch" : phase.getPhase() == EnderDragonPhase.LANDING_APPROACH ? "landing" : "-";
                 if (is.equals(now)) continue;
                 score.add(now + " " + (t - since));
                 if (!now.equals("-") && !now.equals("perch") && !now.equals("landing")) slowest = Math.max(slowest, t - since);
@@ -96,9 +97,10 @@ final class DragonFightSmoke {
                     awaiting = false;
                     attacks++;
                     seen.add(a);
-                    string = now.equals("perch") || now.equals("landing") || now.equals("-") && t - since > DragonAttackConfig.LINK.i() + 25 ? 1 : string + 1;
+                    string = string == 0 || now.equals("perch") || now.equals("landing") || now.equals("-") && t - since > DragonAttackConfig.LINK.i() + 25 ? 1 : string + 1;
                     longest = Math.max(longest, string);
                 }
+                if (d.attacks().beat() != DragonAttacks.Beat.NONE) string = 0; // it does these in its rests, never within a string
                 if (now.equals("-")) quiet += t - since;
                 now = is;
                 since = t;

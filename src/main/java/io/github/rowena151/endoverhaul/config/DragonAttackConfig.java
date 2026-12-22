@@ -80,6 +80,16 @@ public final class DragonAttackConfig {
             "Ticks a Breath Strafe or a Lane Charge may take to line up before it is called off, so the fight never goes slack.");
     public static final Num TURN = t("", "phaseRoarTicks", 50, 0, 400,
             "As its fight enters a new phase it stops to roar this long, hurting nobody, then opens with that phase's own attack. 0: no roar.");
+    // ---- what it does between them (dragon.DragonAttacks.Beat) ----
+    public static final Num SIZE_UP = t("", "sizeUpTicks", 35, 0, 400,
+            "At the end of a rest it now and then hangs in the air this long, its eyes on whoever it goes for next. It adds nothing to the rest. 0: never.");
+    public static final Num SIZE_UP_CHANCE = d("", "sizeUpChance", 0.5, 0.0, 1.0, "Chance of that before a string of attacks.");
+    public static final Num DOUBT = d("", "secondThoughtChance", 0.12, 0.0, 1.0, "Chance that, having sized someone up, it thinks better of it, turns away and rests once more.");
+    public static final Num RECOIL = d("", "recoilShare", 0.06, 0.0, 1.0,
+            "Hurt this share of its health within two seconds between two attacks, it is knocked off its line and shakes itself. 0: never. An attack under way is not cut short.");
+    public static final Num RECOIL_TICKS = t("", "recoilTicks", 26, 1, 200, "How long that takes.");
+    public static final Num RECOIL_EVERY = t("", "recoilEveryTicks", 300, 0, 12000, "Ticks before a blow can do it again.");
+    public static final Num GLOAT = t("", "gloatTicks", 50, 0, 400, "Having killed someone it flies over them and roars this long. 0: it does not. With no one left to fight it goes home.");
     public static final Num APPROACH = t("", "approachTicks", 80, 0, 400, "It flies into place at most this long before an attack's telegraph begins, so an attack never starts without it.");
     public static final Num APPROACH_SPEED = d("", "approachSpeed", 1.6, 0.2, 4.0, "Its speed flying into place, blocks a tick.");
     public static final Num PHASE3 = d("", "phase3Health", 0.35, 0.0, 1.0, "Phase 3 (Unbound) starts at this share of its health. There is no health floor in any phase.");

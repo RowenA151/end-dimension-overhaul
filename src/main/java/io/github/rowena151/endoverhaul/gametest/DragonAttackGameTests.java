@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.gametest;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.chain.ChainShot;
 import io.github.rowena151.endoverhaul.dragon.ClusterDragon;
+import io.github.rowena151.endoverhaul.dragon.DragonAttacks;
 import io.github.rowena151.endoverhaul.dragon.DragonFightPlan.Attack;
 import io.github.rowena151.endoverhaul.dragon.DragonFightPlan.Phase;
 import io.github.rowena151.endoverhaul.registry.ModDragon;
@@ -306,6 +307,71 @@ public final class DragonAttackGameTests {
         h.succeedWhen(() -> {
             h.assertTrue(next[0] != null, "it never attacked after its roar");
             h.assertTrue(next[0] == Attack.STARFALL_DIVE, "phase 3 opened with " + next[0]);
+            done(h, d, p);
+        });
+    }
+
+    /** A heavy blow between two attacks throws it off its line, a light one does not, and it hurts nobody as it shakes itself. */
+    @GameTest(template = "empty27", timeoutTicks = 160)
+    public static void aHeavyBlowThrowsItOffItsLine(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));
+        ServerPlayer p = player(h, new Vec3(5.5, 1, 5.5));
+        d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+        d.provoke();
+        d.hurt(d.head, d.damageSources().playerAttack(p), 2);
+        d.attacks().tickForTests(h.getLevel());
+        h.assertFalse(d.attacks().beat() == DragonAttacks.Beat.RECOIL, "a scratch threw it");
+        d.attacks().abort();
+        d.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
+        d.invulnerableTime = 0;
+        d.hurt(d.head, d.damageSources().playerAttack(p), 20);
+        d.attacks().tickForTests(h.getLevel());
+        h.assertTrue(d.attacks().beat() == DragonAttacks.Beat.RECOIL, "20 damage left it in " + d.attacks().beat() + ", " + d.attacks().playing());
+        h.onEachTick(() -> {
+            if (d.attacks().beat() == DragonAttacks.Beat.RECOIL) d.attacks().tickForTests(h.getLevel());
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(d.attacks().beat() == DragonAttacks.Beat.NONE && d.getPhaseManager().getCurrentPhase().getPhase() == EnderDragonPhase.HOLDING_PATTERN, "it never flew on");
+            done(h, d, p);
+        });
+    }
+
+    /** It sizes someone up, its eyes on them, then goes for them (or, now and then, thinks better of it). */
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void itGoesForWhomItSizedUp(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));
+        ServerPlayer p = player(h, new Vec3(5.5, 1, 5.5)), other = player(h, new Vec3(20.5, 1, 20.5));
+        d.provoke();
+        d.attacks().beatForTests(DragonAttacks.Beat.SIZE_UP, p);
+        d.lookAround(h.getLevel());
+        h.assertTrue(d.watching() == p, "sizing one up, it looks at " + d.watching());
+        h.onEachTick(() -> {
+            if (d.attacks().beat() == DragonAttacks.Beat.SIZE_UP) d.attacks().tickForTests(h.getLevel());
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(d.attacks().beat() == DragonAttacks.Beat.NONE, "it hangs there still");
+            h.assertTrue(d.attacks().struckForTests().isEmpty(), "sizing someone up hurt them");
+            h.assertTrue(d.attacks().chosenForTests() == null || d.attacks().chosenForTests() == p, "it settled on someone else");
+            done(h, d, p, other);
+        });
+    }
+
+    /** With the last of its fighters dead by it, it roars over them and goes back to being calm. */
+    @GameTest(template = "empty27", timeoutTicks = 200)
+    public static void itRoarsOverItsKillThenGoesHome(GameTestHelper h) {
+        ClusterDragon d = dragon(h, new Vec3(13.5, 13, 13.5));
+        ServerPlayer p = player(h, new Vec3(13.5, 1, 13.5));
+        d.provoke();
+        p.setGameMode(GameType.SPECTATOR); // gone: no one is left to fight
+        d.attacks().beatForTests(DragonAttacks.Beat.GLOAT, p);
+        boolean[] roared = {false};
+        h.onEachTick(() -> {
+            if (d.attacks().beat() == DragonAttacks.Beat.GLOAT) d.attacks().tickForTests(h.getLevel());
+            roared[0] |= d.attacks().gathering() > 0;
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(roared[0] && d.attacks().beat() == DragonAttacks.Beat.NONE, "it did not roar over them");
+            // other tests' players on the plots beside this one may still be there to fight
             done(h, d, p);
         });
     }

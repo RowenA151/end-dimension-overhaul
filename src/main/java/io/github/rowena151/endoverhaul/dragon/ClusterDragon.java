@@ -145,6 +145,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     /** Its {@link DragonMood}, the attack under way (its ordinal, -1 none) and the id of what it looks at ({@link Gaze}); all synced. */
     private static final net.minecraft.network.syncher.EntityDataAccessor<Byte> MOOD =
             net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BYTE),
+            BEAT = net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BYTE),
             PLAYING = net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BYTE);
     private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> WATCHING =
             net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
@@ -171,6 +172,11 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         return i < 0 ? null : DragonFightPlan.Attack.values()[i];
     }
 
+    /** What it does between two attacks now (both sides). */
+    public DragonAttacks.Beat beat() {
+        return DragonAttacks.Beat.values()[entityData.get(BEAT)];
+    }
+
     /** What it looks at, or null (both sides). */
     @org.jetbrains.annotations.Nullable
     public net.minecraft.world.entity.Entity watching() {
@@ -183,6 +189,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         var now = windupLeft > 0 ? DragonFightPlan.Attack.LANE_CHARGE : attacks.playing();
         byte playing = (byte) (now == null ? -1 : now.ordinal());
         if (entityData.get(PLAYING) != playing) entityData.set(PLAYING, playing);
+        byte beat = (byte) attacks.beat().ordinal();
+        if (entityData.get(BEAT) != beat) entityData.set(BEAT, beat);
         if (tickCount % LOOK_EVERY == 0) lookAround(server);
         // vanilla's scan breathes on anyone within 20 blocks once it has run a second: a calm dragon only looks at them
         if (calm() && getPhaseManager().getCurrentPhase() instanceof io.github.rowena151.endoverhaul.mixin.SittingScanningAccessor scan) scan.endoverhaul$setScanningTime(0);
@@ -355,6 +363,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         builder.define(GATHERED, (byte) 0);
         builder.define(MOOD, (byte) DragonMood.ALERT.ordinal());
         builder.define(PLAYING, (byte) -1);
+        builder.define(BEAT, (byte) 0);
         builder.define(WATCHING, Gaze.NOTHING);
     }
 
@@ -385,7 +394,10 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     @Override
     protected boolean reallyHurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         boolean hurt = super.reallyHurt(source, amount);
-        if (hurt) playAction("hurt");
+        if (hurt) {
+            playAction("hurt");
+            if (!level().isClientSide) attacks.battered(amount, source.getSourcePosition());
+        }
         return hurt;
     }
     private CellPos cell = new CellPos(0, 0);
@@ -1135,6 +1147,11 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             if (getPhaseManager().getCurrentPhase().getPhase() == net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING)
                 getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_ATTACKING);
         }
+    }
+
+    /** Its last fighter is dead: it has nothing left to be angry at, and goes home. */
+    void standDown() {
+        provokedUntil = level().getGameTime();
     }
 
     /**

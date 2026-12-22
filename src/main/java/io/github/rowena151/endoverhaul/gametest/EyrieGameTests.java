@@ -207,7 +207,7 @@ public final class EyrieGameTests {
     }
 
     /** A calm dragon that has had its look at someone standing 18 blocks off lies down again: vanilla's scan would breathe on them. */
-    @GameTest(template = "empty5", batch = "dragon_temper", timeoutTicks = 200)
+    @GameTest(template = "empty5", batch = "dragon_visitor", timeoutTicks = 200)
     public static void aCalmDragonLeavesAVisitorWhoKeepsOffAlone(GameTestHelper h) {
         ClusterDragon d = h.spawn(ModDragon.CLUSTER_DRAGON.get(), new BlockPos(2, 70, 2));
         d.setPersistenceRequired();
