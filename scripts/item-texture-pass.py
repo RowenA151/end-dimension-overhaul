@@ -84,12 +84,6 @@ ICONS = {
         '......OhqhqO....', '......OhqOOO....', '......OhqhqqO...', '......OOOOOOO...'],
         {'O': '241531', 'g': 'd3b873', 'l': 'f3ebc0', 'd': '9a8050', 'h': 'c79bcb', 'q': '8c5f93', 'W': 'dffffa', 'C': '9ff5ea', 'c': '3fe6d2', 'b': '1c7a80'}),
     # a Shulker's lid with a corner gone and the split running up from it
-    'cracked_shulker_shell': (0, [
-        '................', '.....OOOOOO.....', '...OOhhhhllOO...', '..OhhhhkllllhO..', '.OhhhhkkllllllO.',
-        '.OhhhllkkllllmO.', '.OOOhhhlkkllOOO.', '.OllOOhhlkOOmdO.', '.OllmmOOOkOmddO.', '.OllmmmmOkOmddO.',
-        '.OlmmmmOkOOmddO.', '.OlmmmO..OmmddO.', '.OlmmmO..OmddOO.', '.OmOmmO...OddO..', '.OO.OmO...OdO...',
-        '.....OO...OO....'],
-        {'O': '3d2645', 'h': 'c39ac3', 'l': 'a67ca6', 'm': '87568b', 'd': '66406d', 'k': '1c0e22'}),
     # a coil of rope wound from chorus fibre, the loose end still carrying the Gate's light
     'rift_tether': (0, [
         '....OOOOOOO.....', '..OOhlmhlmhOO...', '.OhlmOOOOOhlmO..', 'OhlOOhlmhlOOmhO.', 'OlmOhOOOOOhOhlO.',

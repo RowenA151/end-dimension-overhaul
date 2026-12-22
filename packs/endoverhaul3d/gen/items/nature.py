@@ -1,5 +1,5 @@
 """End nature: corals, shelf and drift crystals, grove plants, chorus litter, tendrils, and the creature drops
-(husk segment, cracked shulker shell, dragon and wyrm scales, wing membrane, architectural fragment).
+(husk segment, dragon and wyrm scales, wing membrane, architectural fragment).
 
 Most shapes are thin square bars (stems, branches, bones) and prisms (crystals) built with mc boxes, coloured from
 small gradient textures drawn here in each sprite's own palette. Thin flat parts (coral fan blades, the scales'
@@ -593,40 +593,6 @@ def shell_texture(light, mid, dark, crack, cracks):
     return im
 
 
-def cracked_shulker_shell(ctx):
-    lid = ctx.save_texture('cracked_shulker_lid', shell_texture('a67ca6', '966796', '744f73', '28142d',
-                                                                [((3, 0), (6, 5), (5, 9), (8, 13)), ((6, 5), (11, 7), (15, 6))]))
-    wall = ctx.save_texture('cracked_shulker_wall', shell_texture('87568b', '744f73', '53355e', '28142d',
-                                                                  [((9, 0), (8, 4), (10, 8)), ((2, 3), (4, 9), (3, 15))]))
-    inner = ctx.save_texture('cracked_shulker_inner', band_texture([('53355e', '28142d')]))
-    s, n, i = 'w', 'l', 'i'
-    full = lambda w, h: (0, 16 - min(16, h), min(16, w), 16)
-    els = []
-    # the lid: a domed top plate with a raised centre
-    els.append(mc.box((1.5, 10, 1.5), (14.5, 12, 14.5), {
-        'up': mc.face(n, (1.5, 1.5, 14.5, 14.5)), 'down': mc.face(i, band_uv(0, 0, 16)),
-        'north': mc.face(s, (0, 0, 13, 2)), 'south': mc.face(s, (0, 0, 13, 2)),
-        'east': mc.face(s, (0, 0, 13, 2)), 'west': mc.face(s, (0, 0, 13, 2))}))
-    els.append(mc.solid((4, 12, 4), (12, 13, 12), n, {'up': (4, 4, 12, 12), 'north': (4, 0, 12, 1), 'south': (4, 0, 12, 1),
-                                                     'east': (4, 0, 12, 1), 'west': (4, 0, 12, 1)}, skip=('down',)))
-    # four walls, open below; the front-left one broken off short
-    walls = [((1.5, 0.8, 1.5), (14.5, 10, 2.8)), ((1.5, 0.8, 13.2), (8.5, 10, 14.5)), ((8.5, 5.0, 13.2), (14.5, 10, 14.5)),
-             ((1.5, 0.8, 2.8), (2.8, 10, 13.2)), ((13.2, 0.8, 2.8), (14.5, 10, 13.2))]
-    for frm, to in walls:
-        w, h, d = to[0] - frm[0], to[1] - frm[1], to[2] - frm[2]
-        els.append(mc.box(frm, to, {
-            'north': mc.face(s, full(w, h)), 'south': mc.face(s, full(w, h)),
-            'east': mc.face(s, full(d, h)), 'west': mc.face(s, full(d, h)),
-            'down': mc.face(i, band_uv(0, 12, 16)), 'up': mc.face(s, (0, 0, min(16, w), 1))}))
-    # the broken-off piece, leaning against the gap
-    els.append(mc.box((9.5, 0.0, 14.8), (14.5, 1.3, 17.6), {
-        'up': mc.face(s, (2, 6, 7, 9)), 'down': mc.face(i, band_uv(0, 12, 16)),
-        'north': mc.face(s, (0, 9, 5, 10.3)), 'south': mc.face(s, (0, 9, 5, 10.3)),
-        'east': mc.face(s, (0, 9, 3, 10.3)), 'west': mc.face(s, (0, 9, 3, 10.3))}, rotation=((12, 0.6, 16.2), 'y', 22.5)))
-    return mc.model({'w': wall, 'l': lid, 'i': inner}, els,
-                    display=disp(held(mc.DISPLAY_OBJECT, 0.45), gui(rx=25, ry=-35, s=0.72, ty=0.5)))
-
-
 def bent_extrusion(tex, grid, levels=3, step=0.6, thickness=1.0, bend=22.5, cut=(5, 11)):
     """The sprite extruded with rounded (puffed) pixels and bent like a curved plate: the strips left of cut[0] and
     right of cut[1] fold back about those columns."""
@@ -953,7 +919,6 @@ MODELS = {
     'void_tendril': void_tendril,
     'tendril_pods': tendril_pods,
     'husk_segment': husk_segment,
-    'cracked_shulker_shell': cracked_shulker_shell,
     'dragon_scale': dragon_scale,
     'wyrm_scale': wyrm_scale,
     'wing_membrane': wing_membrane,

@@ -41,7 +41,7 @@ ICONS = {
  'coral-dust':'m:item/coral_dust', 'coral-fan':'m:block/domain_coral_fan', 'cracked-vault':'item:endoverhaul:cracked_vault',
  'crawler-sac':'item:endoverhaul:crawler_sac', 'ct-anchored':'m:item/anchored_upgrade_smithing_template',
  'ct-book':'v:item/enchanted_book', 'ct-bundle':'m:item/ender_bundle', 'ct-cage':'item:endoverhaul:brewer_cage',
- 'ct-clump':'item:endoverhaul:potion_clump:1=33ebff', 'ct-cracked-shell':'m:item/cracked_shulker_shell',
+ 'ct-clump':'item:endoverhaul:potion_clump:1=33ebff',
  'ct-crumbled':'item:endoverhaul:crumbled_purpur', 'ct-elytra':'m:item/dragonwing_elytra',
  'ct-fragment':'m:item/architectural_fragment', 'ct-glowstone':'v:item/glowstone_dust', 'ct-potion':'potion:33ebff',
  'ct-redstone':'v:item/redstone', 'ct-residue':'m:item/brewer_residue', 'ct-rubble':'item:endoverhaul:fragment_rubble',

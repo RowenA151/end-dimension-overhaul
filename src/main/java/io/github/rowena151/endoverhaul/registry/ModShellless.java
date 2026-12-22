@@ -1,7 +1,6 @@
 package io.github.rowena151.endoverhaul.registry;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
-import io.github.rowena151.endoverhaul.item.TooltipItem;
 import io.github.rowena151.endoverhaul.shellless.ShelllessShulker;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
@@ -14,7 +13,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Shellless Shulkers and their Cracked Shulker Shells (bestiary sphere 3). */
+/** Shellless Shulkers, and the cracks on a Decaying City's shulkers (bestiary sphere 3). */
 public final class ModShellless {
     private ModShellless() {}
 
@@ -33,7 +32,6 @@ public final class ModShellless {
                     lines.add(net.minecraft.network.chat.Component.translatable("tooltip.endoverhaul.shellless_shulker_spawn_egg").withStyle(net.minecraft.ChatFormatting.GRAY));
                 }
             });
-    public static final DeferredItem<Item> CRACKED_SHELL = ITEMS.register("cracked_shulker_shell", () -> new TooltipItem(new Item.Properties()));
 
     public static final DeferredRegister<net.neoforged.neoforge.attachment.AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(net.neoforged.neoforge.registries.NeoForgeRegistries.ATTACHMENT_TYPES, EndOverhaul.MODID);

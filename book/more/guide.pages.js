@@ -160,7 +160,7 @@ const CH = [
   one('enchanting', {shot:['city-altar', 'A Void Altar. The crystal’s colour names its rune.']}),
   ...cards('Void enchantments', ['void_altar','void_enchantment','enchantment.voidstep','enchantment.first_sight','enchantment.voidbane','enchantment.homing','enchantment.pinning','golden_chorus_fruit']),
   page('Vaults', `${pic('g-city-vault', 'A Guarded Vault, still chained')}<p>Most loot out here sits in vaults. It comes out as items, once for each player, and no screen opens.</p>`),
-  ...cards('Vaults and relays', ['guarded_vault','top_vault','cracked_vault','eyrie_vault','ruin_vault','ender_relay','crafted_ender_relay','ender_bundle','cracked_shulker_shell','hoard_crystal']),
+  ...cards('Vaults and relays', ['guarded_vault','top_vault','cracked_vault','eyrie_vault','ruin_vault','ender_relay','crafted_ender_relay','ender_bundle','hoard_crystal']),
   reel('cities_relay', 'Relays', 'Your ender chest, out in the End.', 'pick')]],
 ['vaults', 'Dungeons', () => [
   one('dungeons', {shot:['dg-real', 'A Trial Core waiting in its arena'], title:'Dungeons'}),

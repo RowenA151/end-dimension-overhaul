@@ -1785,3 +1785,8 @@ Optional, data only plus one guard in the Tear Cube; targets Spelunkery 1.21.1-0
 ## Rowen, 2026-12-22: the Elytra leaves its item frame
 - "remove elytra from a frame and have it just be placed or something the frame is weird. Your choice on how to address that. Or possibly rework how you get it, less reliance on an end city, maybe even turning a mob into the item."
 - Built both: a Chorus Moth fed by hand spins a Moth Cocoon that opens on an Elytra, and an End Ship has an open cocoon where the frame was (docs/10, docs/12). Claude's calls: the Chorus Moth, Stabilised Chorus Fruit as its food, eight meals, half an hour of growing, a rare wild cocoon in Lantern Hollows, ships keeping vanilla's rate.
+
+## Rowen, 2026-12-22: no Cracked Shulker Shells
+- "We should remove cracked shulker shells and just make the drop more rare." The item, its recipe (two made a whole shell), its guide page, its ask at the wells and its 3D model are gone. What gave one now gives a whole Shulker Shell, more seldom.
+- Claude's numbers, about half the whole shells the old items added up to: a shed shell is left whole 25% of the time (was always a cracked one); a Decaying City's cracked shulker keeps each shell it would drop at the same 25% (12.5% a kill before Looting); a Shellless Shulker drops one at 12% plus 3% per Looting level (was a cracked one at 50%); a Shellward at 4% plus 1% (was 15%); the quiet Fallen Spire's vault gives about half the shells. New config `shellless.shellChance`.
+- The cracks drawn on a Decaying City's shulkers stay, and so do whole shulkers' own drops.
