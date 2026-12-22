@@ -1,4 +1,4 @@
-// Trailers for the End Cities: the Stilled and the Wick.
+// Trailers for the End Cities: the Stilled, the Wick and the Yoked.
 {
 const {trailer, SET, TH, V3, ss, seg, cl, lerp, kf, yaw, arc, hn} = window.TR, {WASTE, item} = window.TRSETS, PI = Math.PI;
 
@@ -420,4 +420,212 @@ trailer('wick', {...WASTE, title:'The Wick', dur:30.6, still:17.9, cave:true, ha
   cues:[[.9,X => X.snd('wick/ambient',.8)],...WI.falls(mA, 3.1, 6.4),[7.3,X => X.snd('wick/ambient',.6,1.06)],[11.0,X => X.snd('wick/ambient',.8,1.15)],...WI.falls(mP, 10.0, 14.2, 1.1, 'p', .4),[14.95,X => X.snd('wick/opened')],[16.42,X => { X.shake(.3); X.emit('poof', V3(.35,.1,.8), {n:10, r:.3, flat:true, sp:1, v:[0,.2,0], size:.28, life:.7, col:'#c9b4cf', add:false, op:.5}); }],[17.0,X => X.emit('end_rod', X.fp, {n:16, r:.3, sp:.6, v:[0,.5,0], size:.12, life:1.6})],[20.0,X => X.snd('wick/free',.9)],
     ...WI.falls(mA2, 21.3, 24.3, .6),...WI.falls(mP2, 21.3, 25, 1.1, 'p', .4),[24.7,X => X.snd('wick/free',.8,1.05)],...WI.falls(mA3, 26.4, 30.4, .75, 'wick/step', .3)],
   more:[EDGE, WAIT, FEAR, OUT_, LOOSE]});
+
+// ---------- the Yoked: one of those who hauled the cities up from below, chained at a city's foot under the last of its load ----------
+window.ICONDEF('yk-bone', 'yk-bone', {W:'#f4f1e2', w:'#cfcab4', k:'#6d6a58'}, null, ["................","...........kk...","..........kWWk..","..........kWWWk.",".........kWWWWk.","........kWWWwk..",".......kWWwkk...","......kWWwk.....",".....kWWwk......","..kkkWWwk.......",".kWWWWwk........",".kWWWWk.........","..kWWWk.........","...kWwk.........","....kk..........","................"]);
+const YO = {
+  WALK:.668, TROT:3.603, // blocks a second its clips' feet are planted at (Yoked.java)
+  IRONS:['muzzle','shackle_a_left','shackle_a_right','shackle_b_left','shackle_b_right'], LOAD:['load','goods_left','goods_right'],
+  // what it wears: its irons, the dragons' purpur, and a sack for every nine stacks of a friend's
+  wear(A, irons, load, sacks=0){ if (!A.ready) return; for (const n of YO.IRONS) A.bone(n).visible = irons; for (const n of YO.LOAD) A.bone(n).visible = load; for (let i=1;i<4;i++) A.bone('sack_'+i).visible = i <= sacks; },
+  // its gaze: slow and low, from the neck as much as the head; 45 degrees and no further
+  gaze(A, p, k=1){ if (!A.ready || k <= 0) return; const e = A.wpos('head'), y = Math.atan2(p.x-e.x, p.z-e.z) - A.g.rotation.y, a = cl(Math.atan2(Math.sin(y), Math.cos(y)), -.79, .79)*k, q = cl(Math.atan2(p.y-e.y, Math.hypot(p.x-e.x, p.z-e.z)), -.44, .44)*k; A.bone('neck').rotation.y += a*.45; A.bone('head').rotation.y += a*.55; A.bone('neck').rotation.x += q*.35; A.bone('head').rotation.x += q*.5; },
+  // a second clip over the one it stands in, as the game's action controller lays it: its turns added to those already there
+  over(A, clip, t, t0, k=1){ const c = A.an[clip], lt = t-t0; if (!A.ready || !c || lt < 0 || lt > c.len) return; const was = A.last, B = c.bones.map(b => b.n).filter(n => A.bone(n)), keep = {}; k *= 1-seg(lt, c.len-.2, c.len);
+    for (const n of B){ const b = A.bone(n); keep[n] = [b.position.clone(), b.rotation.clone()]; } A.pose(clip, lt); const d = B.map(n => { const b = A.bone(n), r = A.M.rest[n]; return [b.position.clone().sub(r.p), b.rotation.x-r.r.x, b.rotation.y-r.r.y, b.rotation.z-r.r.z]; });
+    A.pose(...was); B.forEach((n, i) => { const b = A.bone(n), q = d[i]; b.position.copy(keep[n][0]).addScaledVector(q[0], k); b.rotation.copy(keep[n][1]); b.rotation.x += q[1]*k; b.rotation.y += q[2]*k; b.rotation.z += q[3]*k; }); },
+  // baskets and leash swing on from every start and stop along a way
+  sway(A, w, t, k=1){ if (!A.ready) return; let s = 0; for (let u=.1;u<2.2;u+=.1){ const a = (w.d(t-u+.1)-2*w.d(t-u)+w.d(t-u-.1))/.01; s += a*Math.exp(-u*1.7)*Math.sin(u*4.6)*.1; } s = cl(s*.055*k, -.5, .5); A.bone('basket_left').rotation.x += s; A.bone('basket_right').rotation.x += s*.85; A.bone('leash_1').rotation.x += s*1.2; },
+  falls(w, a, b, trot=false, v=.8){ return WI.falls(w, a, b, trot ? 1.19 : .568, 'y').map(([t]) => [t, trot ? X => { X.snd('yoked/step', .8); X.shake(.07); } : X => { X.snd('yoked/step', .6); X.shake(.05); }]); },
+  dust(X, p, n=12, sp=1.4){ POOF(X, p.clone().setY(p.y+.1), n, sp); },
+  mini(X, b, s=.27){ const g = new TH.Group(); X.blk(b, 0, 0, 0, {g, s}); X.s.add(g); g.visible = false; return dull(g); },
+  // a block held in the hand
+  held(P, X, b){ const g = new TH.Group(); X.blk(b, 0, 0, 0, {g, s:.3}); g.position.set(-.02,-.72,.2); g.rotation.set(.3,.7,0); P.parts.right_arm.add(g); g.visible = false; return dull(g); },
+  fwd:(p, y, f, s=0, h=0) => V3(p.x+Math.sin(y)*f+Math.cos(y)*s, p.y+h, p.z+Math.cos(y)*f-Math.sin(y)*s), // f ahead of it, s to its left
+};
+// what every scene starts from
+const calm = X => { const {A, P} = X; A.g.visible = true; A.hurt(0); P.g.visible = true; P.g.rotation.x = P.g.rotation.z = 0; P.g.position.y = 0; P.sneak = 0; P.hurt(0); for (const h of [X.pk, X.sw, X.hb]) h.visible = false; X.ib.visible = false; X.fill.intensity = .85; X.key.intensity = .82; night(X, 1); };
+// how light the sky is, and the motes in the air brought along to where the scene plays
+const night = (X, k, x=0) => { X.sky = X.sky || X.s.children.filter(c => c.isAmbientLight || c.isHemisphereLight).map(l => [l, l.intensity]); X.sky.forEach(([l, i]) => { l.intensity = i*k; }); X.air = X.air || X.s.children.filter(c => c.isPoints); X.air.forEach(p => { p.position.x = x; }); };
+const use = (P, t, k, a=1.15) => { P.parts.right_arm.rotation.x -= a*seg(t,k-.25,k)*(1-seg(t,k+.14,k+.5)); };
+
+// ---------- the foot of the city ----------
+const cityFoot = X => {
+  SET.isle(X, 24, {hill:2.4, flat:15, deep:9, seed:41, top:n => n < .13 ? 'worn_end_stone' : 'end_stone'}); SET.far(X, [[-46,-2,34,10],[44,-8,40,11],[-52,6,-16,9],[10,-14,62,12]]);
+  // the ground it has walked bare, as far as five blocks let it
+  for (let x=-7;x<=7;x++) for (let z=-4;z<=6;z++){ const d = Math.hypot(x*.8, z-.4), n = hn(x, z, 12); if (d < 2.1+n && Math.abs(z-.4) < 2.2 || d > 3.4 && d < 4.4 && n > .35) X.put(x, 0, z, n > .8 ? 'end_cobblestone' : 'worn_end_stone'); }
+  const wall = (R, y0, y1, zc, o={}) => { for (let y=y0;y<=y1;y++) for (let x=-R;x<=R;x++) for (let z=-R;z<=R;z++){ const cx = Math.abs(x) === R, cz = Math.abs(z) === R; if (!cx && !cz) continue; if (o.door && z === R && Math.abs(x) < 2 && y < 4) continue; const win = o.win && y > y0+1 && y < y0+4 && (Math.abs(x) === 2 || Math.abs(z) === 2) && !(cx && cz); if (win) continue; X.put(x, y, zc+z, cx && cz ? 'purpur_pillar' : y === y1 ? 'purpur_block' : 'end_stone_bricks'); } },
+    slab = (R, y, zc) => { for (let x=-R;x<=R;x++) for (let z=-R;z<=R;z++) X.put(x, y, zc+z, Math.abs(x) === R || Math.abs(z) === R ? 'purpur_block' : 'end_stone_bricks'); };
+  const C = -10.5; for (let x=-6;x<=6;x++) for (let z=-6;z<=6;z++) X.put(x, 0, Math.round(C)+z, 'end_stone_bricks');
+  wall(5, 1, 6, -10, {door:true}); slab(6, 7, -10); wall(6, 8, 13, -10, {win:true}); slab(7, 14, -10); wall(3, 15, 30, -10); slab(5, 31, -10); wall(5, 32, 37, -10, {win:true}); slab(6, 38, -10);
+  for (const [x,z] of [[-6,-4],[6,-4]]) X.put(x, 6, z, 'end_rod'); for (const x of [-7,7]) X.put(x, 13, -3, 'end_rod');
+  // purpur it has brought and nobody has fetched
+  for (const [x,y,z] of [[6,1,-4],[7,1,-4],[6,1,-3],[6,2,-4],[8,1,-6]]) X.put(x, y, z, 'purpur_block'); X.put(7, 1, -3, 'purpur_slab');
+  SET.chorus(X, -10, 3, 1.1); SET.chorus(X, 11, 5, .9);
+};
+const yA = WI.way([[3.4,2.6,.5],[3.7,2.55,.5],[8.8,-1.15,.36],[9.25,-1.3,.35]]), yP = WI.way([[11.2,-6.8,13.2],[13.1,-4.4,6.4],[15.0,-2.75,2.35],[15.5,-2.6,2.2]]), yP2 = WI.way([[23.0,-2.6,2.2],[23.4,-2.5,2.4],[24.6,-1.75,5.0],[24.9,-1.7,5.1]]), yP3 = WI.way([[25.6,-1.7,5.1],[25.9,-1.6,5.5],[28.4,.9,15.2],[30.5,2.2,23.6]]), yA2 = WI.way([[26.0,-1.3,.35],[26.25,-1.32,.5],[27.2,-1.35,2.6],[28.4,-.5,7.2],[30.5,1.0,15.6]]);
+const YHIT = [16.7,17.5,18.3], YF = 18.3, YS = V3(-1.3,0,.35);
+
+// ---------- loaded, and what lies about ----------
+const O2 = 200, cS = V3(O2,0,0), cY = -.55, cM = V3(O2+1.7,0,-3.1), cMy = 2.1, cSp = V3(O2+4,0,-5), cP = WI.way([[-1,O2-5.6,1.8],[1.9,O2-2.0,.75],[2.4,O2-1.85,.65]]), cR = WI.way([[8.7,O2-12,4.2],[9.0,O2-10.4,4.2],[12.3,O2+7.6,3.6],[12.8,O2+10.2,3.4]]), cT = WI.way([[8.7,O2-16.2,3.6],[9.0,O2-14.6,3.7],[12.3,O2+3.2,3.7],[12.8,O2+5.8,3.6]]), STOW = [3.0,4.45,5.15];
+// trims a finished chapter: each [from, to] of its own clock is left out of the film (ends on a camera cut, so it reads as one)
+const trim = (q, out) => { const film = t => t-out.reduce((n, [a, b]) => n+cl((t-a)/(b-a))*(b-a), 0), own = t => out.reduce((n, [a, b]) => n >= a-1e-6 ? n+b-a : n, t), kept = t => !out.some(([a, b]) => t >= a && t < b), at = l => l && l.map(([t, ...r]) => [film(t), ...r]);
+  return {...q, dur:film(q.dur), upd:(t, X, dt) => q.upd(own(t), X, dt), shots:q.shots.map(([t, s]) => { const c = {...s}; for (const k of ['on','at','focus']) if (typeof s[k] === 'function') c[k] = (X, t, u) => s[k](X, own(t), u); return [film(t), c]; }),
+    caps:at(q.caps), cues:at((q.cues || []).filter(c => kept(c[0]))), dips:(q.dips || []).map(film), slow:(q.slow || []).map(([a, b, k]) => [film(a), film(b), k])}; };
+
+const LADEN = {dur:12.0, uses:X => [X.A, X.P],
+  set(X){ SET.isle(X, 18, {x:O2, hill:1.6, flat:16, deep:8, seed:51, top:n => n < .12 ? 'worn_end_stone' : 'end_stone'}); SET.isle(X, 9, {x:O2+50, hill:1.4, flat:8, deep:7, seed:57, top:n => n < .14 ? 'worn_end_stone' : 'end_stone'}); SET.far(X, [[O2-34,-4,-40,10],[O2+20,6,-52,10],[O2+14,-12,46,9]]);
+    for (const [x,z,h] of [[4,-6,3],[5,-5,2],[5,-6,4],[6,-6,2]]) for (let y=1;y<=h;y++) X.put(O2+x, y, z, 'end_stone'); SET.chorus(X, O2-6, -7, 1.1); SET.chorus(X, O2+9, 6.5, .9); SET.chorus(X, O2+52, -4, 1);
+    X.rock = [2,1].map(y => { const m = X.blk('end_stone', cSp.x, y-.5, cSp.z); m.traverse(q => { q.castShadow = q.receiveShadow = true; }); return m; }); X.bit = [0,1].map(() => YO.mini(X, 'end_stone')); },
+  upd(t, X){ const {A, P} = X; calm(X); night(X, 1, O2); const phase = t < 5.75 ? 0 : t < 8.8 ? 1 : 2; X.rock.forEach((m, i) => m.visible = t < [6.95,8.05][i]); const H0 = () => A.ready ? A.wpos('head') : V3();
+    if (phase === 0){ const n = t < STOW[0] ? 0 : t < STOW[1] ? 1 : t < STOW[2] ? 2 : 3; A.at(cS, cY); A.seq2([[-.55,'free_scent',1.1],[4.3,'free_idle',1,1]], t, .3); YO.wear(A, false, false, n); STOW.forEach(k => YO.over(A, 'stow', t, k, k === STOW[0] ? 1.5 : 1.2));
+      WI.go(P, cP, t); const face = yaw(P.g.position, YO.fwd(cS, cY, .3)); if (t > 1.6) P.g.rotation.y = WI.aim(cP.y(t), t, [[1.7,30,face,.5]]); P.look(H0()); for (const k of STOW) use(P, t, k, 1.3); X.hb.visible = t < STOW[0] || t > STOW[0]+.9 && t < STOW[1] || t > STOW[1]+.3 && t < STOW[2]; YO.gaze(A, P.g.position.clone().add(V3(0,1.5,0)), .5*seg(t,3.6,4.3)); }
+    else if (phase === 1){ A.at(cM, cMy); A.seq2([[-1,'free_idle',1,1]], t); YO.wear(A, false, false, 3); const M = V3(O2+5.65,0,-3.35); P.at(M.x, 0, M.z, yaw(M, cSp)); P.walk(t, 0); P.look(cSp.clone().setY(t < 7 ? 1.6 : .7)); X.pk.visible = true; for (const k of [5.85,6.2,6.55,6.85,7.3,7.65,7.98]) P.swing(t, k, 1.25);
+      // a block falls, lies half a second, and is gone into the sacks
+      X.bit.forEach((g, i) => { const t0 = [6.95,8.05][i], u = t-t0, a = V3(cSp.x-.2,1.3-i*.8,cSp.z+.2), b = V3(cSp.x-.35,.28,cSp.z+1.35), end = YO.fwd(cM, cMy, .3, 0, 1.6); g.visible = u > 0 && u < .98; g.position.copy(u < .4 ? arc(a, b, cl(u/.4), .25) : b.clone().add(V3(0,.05*Math.sin((u-.4)*5),0))); if (u > .72) g.position.lerp(end, seg(u,.72,.98)); g.rotation.y = t*2.2; });
+      YO.gaze(A, t < 6.95 ? cSp.clone().setY(1.4) : cSp.clone().add(V3(-.35,.3,1.35)), .9); YO.over(A, 'stow', t, 7.93, .4); YO.over(A, 'stow', t, 9.03, .4); }
+    else { A.at(cT.p(t), cT.y(t)); A.seq2([WI.step(8.7,'trot',cT,t,YO.TROT)], t); YO.wear(A, false, false, 3); YO.sway(A, cT, t); WI.go(P, cR, t); P.look(V3(O2+30,1.6,3)); YO.gaze(A, P.g.position.clone().setY(1.5), .5); }
+    dim(P); X.hd = H0(); X.a = A.g.position.clone().add(V3(0,1.3,0)); X.p = P.g.position.clone().add(V3(0,1.3,0)); X.bk = YO.fwd(A.g.position, A.g.rotation.y, -.25, 0, 1.9); },
+  shots:[[0, {on:(X,t) => X.hd.clone().add(V3(.15,-.12,0)), a:[0,0,3], at:(X,t,u) => V3(O2-2.6+.3*u,2.05,3.7-.2*u), fov:46, follow:4, focus:X => X.hd}],
+    [2.55, {on:X => X.bk.clone().lerp(X.p,.4).add(V3(-.1,-.35,.3)), a:[0,0,3], at:(X,t,u) => V3(O2+.7-.15*u,1.9,4.7-.1*u), fov:48}],
+    [4.3, {on:X => X.bk, a:[0,0,3], at:(X,t,u) => V3(O2+3.1,2.0,1.2-.15*u), fov:48}],
+    [5.0, {on:X => X.bk.clone().add(V3(0,-.15,0)), a:[0,0,3], at:(X,t,u) => V3(O2+1.5,2.5,-3.2+.1*u), fov:50}],
+    [5.75, {on:X => V3(O2+3.55,.95,-3.6), a:[0,0,3], at:(X,t,u) => V3(O2+4.9-.2*u,.85,.6-.15*u), fov:56, focus:(X,t) => t < 6.95 ? X.a : cSp.clone().add(V3(-.35,.3,1.35)), dof:.7}],
+    [8.8, {on:(X,t) => X.a.clone().lerp(X.p,lerp(.42,.12,seg(t,9.6,11.6))).add(V3(0,-.2,0)), a:[0,0,3], at:(X,t,u) => V3(X.a.x+lerp(6.6,2.7,u),.55,8.0-1.9*u), fov:54, follow:10, hand:1.8, lin:true}]],
+  caps:[[.5,''],[2.7,'Give it what you hold.'],[4.35,'It carries 27 stacks.'],[6.0,'What it has some of,'],[7.4,'it picks up by itself.'],[9.3,'And you will not outrun it.'],[11.8,'']],
+  cues:[[.6,X => X.snd('yoked/free',.8)],...WI.falls(cP, 0, 2.3, 1.1, 'p', .4),[3.0,X => { X.snd('yoked/stow'); X.shake(.12); }],...STOW.slice(1).map(k => [k, X => { X.snd('yoked/stow',.9,1.05); X.shake(.1); }]),...[5.95,6.3,6.65,7.4,7.75].map(k => [k, X => { X.snd('custodian/crack',.35,1.5); X.bits('end_stone', V3(cSp.x+.3,t0y(X),cSp.z+.5), 4, {sp:1.4, up:.8}); }]),...[6.95,8.05].map((k, i) => [k, X => { X.snd('custodian/crack',.6,1.2); X.bits('end_stone', V3(cSp.x,1.5-i,cSp.z+.2), 14, {sp:2.2}); X.shake(.12); }]),[7.93,X => X.snd('yoked/stow',.6,1.1)],...YO.falls(cT, 8.8, 12.35, true),...WI.falls(cR, 8.8, 12.35, 1.5, 'p', .4)]};
+const t0y = X => X.lt < 6.65 ? 1.6 : .7;
+
+// ---------- left behind ----------
+const G0 = O2+16.2, gR = WI.way([[-.6,O2+6,3.2],[0,O2+9.2,3.0],[.95,O2+14.4,2.2],[1.2,O2+15.8,2.0]]), gT = WI.way([[-.6,O2+1.8,3.4],[0,O2+5.0,3.2],[1.35,O2+11.2,2.4],[2.1,O2+13.1,1.9],[2.4,O2+13.3,1.85]]), gF = [[1.2,O2+15.8,0,2.0],[1.55,G0+1.6,.75,1.8],[2.0,G0+7,.9,1.2],[2.9,G0+18,1.0,-.2],[3.8,O2+44.6,.35,-1.2]], gW2 = WI.way([[3.7,O2+44.2,-1.2],[3.9,O2+45.2,-1.2],[4.5,O2+47.2,-1.1],[4.8,O2+47.5,-1.1]]), GB = 5.35;
+const FAR = {dur:7.6, uses:X => [X.A, X.P],
+  upd(t, X){ const {A, P} = X; calm(X); night(X, 1, O2+30); X.rock.concat(X.bit).forEach(m => m.visible = false); const gone = t > GB, L = V3(O2+47.5,0,-1.1), N = V3(O2+46.9,0,1.5);
+    if (!gone){ A.at(gT.p(t), gT.y(t)); A.seq2([WI.step(-1,'trot',gT,t,YO.TROT),[2.05,'free_idle',1,.6]], t, .35); YO.sway(A, gT, t); } else { A.at(N, yaw(N, V3(O2+50,0,-.2))); A.seq2([[GB-1,'free_idle',1,2]], t); if (A.ready) for (const n of ['basket_left','basket_right']) A.bone(n).rotation.z += .16*Math.exp(-(t-GB)*2)*Math.sin((t-GB)*9); } YO.wear(A, false, false, 3);
+    const air = t > 1.2 && t < 3.8, q = P.parts; X.wings.visible = air;
+    if (t <= 1.2) WI.go(P, gR, t); else if (air){ const p = window.TR.line(gF, t), v = window.TR.line(gF, t+.08).sub(window.TR.line(gF, t-.08)), k = seg(t,1.3,1.65)*(1-seg(t,3.4,3.78)); P.g.position.copy(p); P.g.rotation.y = Math.atan2(v.x, v.z); P.g.rotation.x = 1.42*k; P.walk(t, 0); q.head.rotation.x = q.hat.rotation.x = -1.0*k; q.right_arm.rotation.set(.25*k,0,.2*k); q.left_arm.rotation.set(.25*k,0,-.2*k); }
+    else { WI.go(P, gW2, t); P.g.rotation.y = WI.aim(gW2.y(t), t, [[4.45,30,-PI/2,.5]]); if (t > GB+.35) P.g.rotation.y = WI.aim(-PI/2, t, [[GB+.35,30,yaw(L, N),.4]]); P.look(t < GB+.25 ? V3(O2+13,1.4,1.9) : YO.fwd(N, yaw(N, V3(O2+50,0,-.2)), 1.5, 0, 1.4), seg(t,4.4,4.8)); if (t > GB+.7) use(P, t, GB+1.5, .8); }
+    YO.gaze(A, gone ? P.g.position.clone().setY(1.5) : P.g.position.clone().add(V3(0,1.6,0)), gone ? .9*seg(t,GB+.5,GB+1.2) : .8); dim(P); X.hd = A.ready ? A.wpos('head') : V3(); X.a = A.g.position.clone().add(V3(0,1.3,0)); X.p = P.g.position.clone().add(V3(0,1.2*(air ? .5 : 1),0)); },
+  set(X){ X.wings = window.WK.mobG('elytra', {clip:'glide'}); X.P.g.add(X.wings); X.wings.visible = false; },
+  shots:[[0, {on:X => X.p.clone().lerp(X.a,.4), a:[0,0,3], at:(X,t,u) => V3(O2+12.4,1.2,6.4-.3*u), fov:58, follow:9, hand:1.6}],
+    [1.95, {on:X => X.hd.clone().add(V3(-.2,-.05,0)), a:[0,0,3], at:(X,t,u) => V3(O2+16.9+.2*u,.95,.5-.1*u), fov:42, follow:4}],
+    [3.55, {on:(X,t) => V3(O2+46.4,1.1,.1), a:[0,0,3], at:(X,t,u) => V3(O2+51.6-.5*u,1.7,1.4), fov:42, focus:(X,t) => t < 4.6 ? X.p : t < GB ? V3(O2+13,1,1.9) : X.p, dof:.7}]],
+  caps:[[.4,'Go where it cannot,'],[3.0,''],[5.6,'and it blinks to your side.'],[7.4,'']],
+  cues:[...WI.falls(gR, 0, 1.15, 1.5, 'p', .45),...YO.falls(gT, 0, 2.1, true),[1.95,X => { X.snd('yoked/step'); YO.dust(X, V3(O2+13.9,0,1.8), 12, 1.6); X.bits('end_stone', V3(O2+14.3,.1,1.9), 5, {sp:1.2, up:.5}); }],[2.45,X => X.snd('yoked/free',.9,.96)],[3.8,X => { X.shake(.15); YO.dust(X, V3(O2+44.8,0,-1.2), 9); }],[GB-.02,X => { X.emit('end_rod', V3(O2+13.3,1.2,1.85), {n:26, r:1.1, sp:.6, v:[0,.3,0], size:.34, life:1.2}); }],[GB,X => { X.snd('yoked/blink'); X.shake(.2); X.emit('end_rod', V3(O2+46.9,1.1,1.5), {n:30, r:1.0, sp:.55, v:[0,.25,0], size:.2, life:1.2}); X.flash(V3(O2+46.9,1.6,1.5), '#f0e0ff', 1.6, .4); YO.dust(X, V3(O2+46.9,0,1.5), 10); }],[GB+1.5,X => X.snd('yoked/free',.8,1.06)]]};
+
+// ---------- put away ----------
+const HX = -200, hS = V3(HX,0,0), hY = .62, hT = 3.15, TIPS = [...Array(11)].map((_, i) => +(hT+.55+i*.4).toFixed(2)), hP = WI.way([[2.3,HX-1.2,2.35],[2.5,HX-1.2,2.35],[3.0,HX-.55,2.95],[3.3,HX-.5,3.0]]), hP2 = WI.way([[6.6,HX-.5,3.0],[6.8,HX-.5,3.0],[7.5,HX+.55,2.7],[7.8,HX+.6,2.62]]);
+const HOMEY = {dur:10.0, uses:X => [X.A, X.P],
+  set(X){ SET.isle(X, 14, {x:HX, hill:3, flat:9, deep:8, seed:61, top:n => n < .14 ? 'worn_end_stone' : 'end_stone'}); SET.far(X, [[HX-34,-3,-36,10],[HX+34,4,-40,9]]);
+    // a hollow under a ledge, where someone keeps their things
+    for (let x=-3;x<=7;x++) for (let z=-7;z<=-3;z++){ const h = Math.round(3.4-Math.abs(x-3)*.45+hn(x,z,8)*1.2); for (let y=1;y<=h;y++) if (!(z > -5 && y < 3 && x > 0 && x < 6)) X.put(HX+x, y, z, 'end_stone'); }
+    for (const [x,y,z] of [[2,1,-3],[3,1,-3],[3,1,-2],[2,2,-3],[4,1,-3],[3,2,-3]]) X.put(HX+x, y, z, 'barrel'); SET.chorus(X, HX-6, -5, 1); SET.chorus(X, HX+8, 3, .8); X.hl2 = X.lamp(V3(HX+3.5,2.4,-1.6), '#ffd9b0', .7, 7); },
+  upd(t, X){ const {A, P} = X; calm(X); night(X, 1, HX); const n = t < TIPS[1] ? 2 : t < TIPS[10] ? 1 : 0, dn = t > hT; X.pk.visible = false;
+    A.at(hS, hY); A.seq2([[-2,'free_idle',1,1],[hT,'kneel',1,.3]], t, .55); YO.wear(A, false, false, n); YO.over(A, 'tip', t, 1.35, 1.3); const k0 = TIPS.filter(k => k <= t).pop(); if (k0 !== undefined){ YO.over(A, 'tip', t, k0, 1); if (t-k0 < .4 && k0 > TIPS[0] && t < TIPS[10]+.3) YO.over(A, 'tip', t, k0-.4, .5*(1-cl((t-k0)/.3))); }
+    // the hand that takes, the hand that asks, the hand that says well done
+    WI.go(P, t < 5 ? hP : hP2, t); const H = A.ready ? A.wpos('head') : V3(); P.g.rotation.y = WI.aim(t < 5 ? hP.y(t) : hP2.y(t), t, [[-9,2.35,yaw(V3(HX-1.2,0,2.35), YO.fwd(hS,hY,.5)),.3],[2.95,6.7,yaw(V3(HX-.5,0,3.0), H),.35],[7.45,30,yaw(V3(HX+.6,0,2.62), H),.35]]);
+    P.sneak = seg(t,.5,.75)*(1-seg(t,2.1,2.35)) + seg(t,7.7,8.1); use(P, t, 1.35, 1.0); X.hb.visible = t > 1.5 && t < 2.6; use(P, t, hT, 1.0); const pet = seg(t,8.0,8.5)*(1-seg(t,10.0,10.3)); P.parts.right_arm.rotation.x -= (1.15+.1*Math.sin(t*5))*pet; P.parts.right_arm.rotation.z += .12*Math.sin(t*2.5)*pet; P.look(t > 3.6 && t < 7 ? V3(HX+2.5,1.4,-2.5) : H);
+    const bar = V3(HX+2.6,.9,-2.2); YO.gaze(A, t < hT ? P.g.position.clone().add(V3(0,1.2,0)) : t < 8 ? bar : H, t < hT ? .8 : t < 7.6 ? .8*seg(t,hT+.2,hT+.8) : .8*(1-seg(t,7.6,8.1))); if (A.ready && pet > 0){ A.bone('head').rotation.x += .16*pet; A.bone('head').rotation.z += .1*pet*Math.sin(t*1.8); for (const s of ['left','right']){ const l = A.bone('lid_'+s); const lk = seg(t,8.9,9.3); l.position.y -= .9*lk; l.scale.y = Math.max(l.scale.y, 1+.9*lk); } }
+    dim(P); X.hd = H; X.a = hS.clone().add(V3(0,1.2,0)); X.p = P.g.position.clone().add(V3(0,1.3,0)); X.bk = YO.fwd(hS, hY, -.25, 0, dn ? 1.3 : 1.9); },
+  shots:[[0, {on:X => X.hd.clone().lerp(X.p,.55).add(V3(0,-.05,0)), a:[0,0,3], at:(X,t,u) => V3(HX+2.5-.2*u,1.15,4.2), fov:44}],
+    [2.5, {on:X => X.a.clone().add(V3(.35,-.3,.6)), a:[0,0,3], at:(X,t,u) => V3(HX+3.6-.2*u,.75,3.4-.1*u), fov:54}],
+    [4.35, {on:X => X.bk.clone().lerp(V3(HX+2.6,1.0,-2.4),.2).add(V3(0,-.2,0)), a:[0,0,3], at:(X,t,u) => V3(HX+4.0-.5*u,1.6-.3*u,2.2+.3*u), fov:56}],
+    [7.6, {on:X => X.hd.clone().lerp(X.p,.3).add(V3(0,.1,0)), a:[0,0,3], at:(X,t,u) => V3(HX+3.2-.2*u,.85,2.6-.05*u), fov:48, focus:X => X.hd}]],
+  caps:[[.5,'Crouch, and it hands a stack back.'],[2.8,'Ask with an empty hand, and it kneels.'],[4.6,'Chests, barrels, shulker boxes:'],[6.3,'it puts everything away.'],[8.0,''],[9.8,'']],
+  cues:[[1.4,X => X.snd('yoked/tip')],[hT,X => X.snd('yoked/kneel')],[hT+.45,X => { X.shake(.45); X.snd('yoked/step'); YO.dust(X, YO.fwd(hS,hY,.9,.85), 9); YO.dust(X, YO.fwd(hS,hY,.9,-.85), 9); }],...TIPS.map((k, i) => [k+.05, i % 2 ? X => X.snd('yoked/tip',.8) : X => X.snd('yoked/tip',.8,1.06)]),[8.6,X => X.snd('yoked/free',.8,.95)]]};
+
+// ---------- a decaying city: the ground its last scenes play on ----------
+const D2 = 420, ruinFoot = X => {
+  SET.isle(X, 22, {x:D2, hill:2.4, flat:15, deep:9, seed:71, top:n => n < .3 ? 'worn_end_stone' : n > .93 ? 'end_cobblestone' : 'end_stone'}); SET.far(X, [[D2-46,-2,-20,10],[D2+44,-8,-34,11],[D2+6,-14,-66,12],[D2-30,-8,46,9]]);
+  const at = (x, y, z) => { const n = hn(x*2+y, z*3-y, 9), top = 5.4+3.2*Math.sin(x*.7+1)+2.4*Math.cos(z*.9)-(x > 2 ? 2.6 : 0); if (y > top) return; const c = Math.abs(x) === 5 && Math.abs(z) === 5; X.put(D2+x, y, -10+z, c ? 'crumbled_purpur_pillar' : y === 6 || y === 3 ? (n > .4 ? 'crumbled_purpur' : 'purpur_block') : n > .5 ? 'cracked_end_stone_bricks' : 'end_stone_bricks'); };
+  for (let x=-5;x<=5;x++) for (let z=-5;z<=5;z++) if (Math.abs(x) === 5 || Math.abs(z) === 5) for (let y=1;y<=10;y++) if (!(z === 5 && Math.abs(x) < 2 && y < 4)) at(x, y, z);
+  for (const [x,y,z,b] of [[4,1,-3,'crumbled_purpur'],[5,1,-2,'crumbled_purpur_slab'],[-5,1,-3,'crumbled_purpur'],[-6,1,-2,'crumbled_purpur_slab'],[-5,1,-2,'crumbled_purpur_stairs'],[8,1,-1,'crumbled_purpur_pillar'],[8,2,-1,'crumbled_purpur_pillar'],[-9,1,2,'crumbled_purpur'],[6,1,-4,'crumbled_purpur']]) X.put(D2+x, y, z, b);
+  for (let y=1;y<=5;y++) X.put(D2-10, y, -6, 'crumbled_purpur_pillar'); X.put(D2-10, 6, -6, 'crumbled_purpur');
+};
+
+// ---------- it takes no side ----------
+const nS = V3(D2,0,.6), nY = 1.25, sK = [[-.5,D2-1.2,0,-5.4],[.5,D2-1.0,0,-3.0],[1.5,D2-.1,0,.1],[1.95,D2+.5,0,1.7],[2.2,D2+.62,0,2.0]], N1 = 6.35, N2 = 7.35, qA = WI.way([[4.9,D2+6.4,4.6],[5.5,D2+4.2,3.1],[6.1,D2+2.75,2.45],[6.4,D2+2.6,2.4]]), qB = WI.way([[7.7,D2+2.6,2.4],[7.9,D2+2.6,2.4],[8.7,D2+2.9,3.4],[9.2,D2+4.4,4.2],[11.0,D2+13.5,8.4]]), pB = WI.way([[8.0,D2-6.4,4.6],[8.2,D2-5.4,4.4],[9.3,D2+.3,3.1],[9.8,D2+1.5,2.75],[10.1,D2+1.6,2.7]]);
+const MEEK = {dips:[4.8], dur:12.8, slow:[[2.95,3.15,.45]], uses:X => [X.A, X.P],
+  set(X){ ruinFoot(X); X.K = X.mob('shellless-shulker', {s:1.3}); X.K.still = true; X.Q = X.player('#8f3a3a'); X.Q.g.rotation.order = 'YXZ'; X.Q.hold('sword', .05); },
+  upd(t, X){ const {A, P, K, Q} = X, one = t < 4.8; calm(X); night(X, .95, D2); K.g.visible = one; Q.g.visible = !one; X.sw.visible = t < 11.1; const H = () => A.ready ? A.wpos('head') : V3(); A.at(nS, nY); K.hurt(0); Q.hurt(0);
+    if (one){ // a Shellless Shulker, out of the ruin, under its belly and at the player
+      const S0 = V3(D2+.62,0,2.0), P0 = V3(D2+1.6,0,5.0), P1 = V3(D2+2.75,0,4.6), LE = 2.75, LA = 3.3, S1 = V3(D2+1.75,0,5.2); A.seq2([[-3,'free_idle',1,1]], t); YO.wear(A, false, false, 2);
+      const kp = t < LE ? kf(sK, t) : arc(S0, S1, cl((t-LE)/(LA-LE)), .85); K.at(kp, t < 2.0 ? Math.atan2(kf(sK,t+.1).x-kf(sK,t-.1).x, kf(sK,t+.1).z-kf(sK,t-.1).z) : yaw(S0, P0)); K.seq2([[-1,'run',1.2],[2.15,'leap_windup',3.6],[LE,'leap',1.9],[LA,'splat'],[3.9,'hurt'],[4.02,'death']], t, .08); K.hurt(t > 3.9 && t < 4.2 ? 1 : 0);
+      P.path([[-1,P0.x,0,P0.z],[2.62,P0.x,0,P0.z],[2.98,P1.x,0,P1.z],[9,P1.x,0,P1.z]], t); P.face(kp); ready(P); P.look(kp.clone().setY(.4)); P.swing(t, 3.76, 1.5); YO.gaze(A, kp.clone().setY(.3), .9*seg(t,1.6,2.1)); }
+    else { // someone else's blade
+      A.seq2([[4,'free_idle',1,2],[N1+.12,'hunker',1,0],[N2+4,'free_idle',1,.2]], t, t > N2+3 ? .8 : .28); YO.wear(A, false, false, 2); YO.over(A, 'hurt', t, N1, 1.3); YO.over(A, 'hurt', t, N2, .7); A.hurt(t > N1 && t < N1+.3 || t > N2 && t < N2+.25 ? 1 : 0);
+      WI.go(Q, t < 7.7 ? qA : qB, t); if (t < 7.9) Q.face(YO.fwd(nS,nY,1)); else Q.g.rotation.y = WI.aim(qB.y(t), t, [[7,8.75,yaw(V3(D2+2.6,0,2.4), V3(D2-1,0,3.4)),.3]]); ready(Q, 1-seg(t,8.2,8.8)); Q.swing(t, N1-.13, 1.5); Q.swing(t, N2-.13, 1.5); if (t < 8.9) Q.look(t < 7.9 ? H() : V3(D2,1.5,3));
+      P.g.visible = t > 8; WI.go(P, pB, t); if (t > 9.7){ P.g.rotation.y = WI.aim(pB.y(t), t, [[9.7,11.1,yaw(V3(D2+1.6,0,2.7), V3(D2+9,0,6)),.3],[11.1,30,yaw(V3(D2+1.6,0,2.7), YO.fwd(nS,nY,1.4)),.45]]); } ready(P, 1-seg(t,10.8,11.3)); P.look(t < 11.1 ? Q.g.position.clone().setY(1.5) : H());
+      YO.gaze(A, P.g.position.clone().add(V3(0,1.5,0)), .95*seg(t,11.6,12.3)); }
+    dim(P); dim(Q); X.hd = H(); X.k = K.g.position.clone().add(V3(0,.35,0)); X.a = nS.clone().add(V3(0,1.2,0)); X.p = P.g.position.clone().add(V3(0,1.3,0)); X.q = Q.g.position.clone().add(V3(0,1.3,0)); },
+  shots:[[0, {on:(X,t) => X.k.clone().add(V3(.25,.3+.25*(1-seg(t,.8,1.6)),1.2)), a:[0,0,3], at:(X,t,u) => { const k = kf(sK, Math.min(t, 1.62)); return V3(k.x-.35,.5+.3*(1-seg(t,.5,1.3)),k.z-1.75); }, fov:64, follow:12, focus:X => X.k, dof:.5, hand:2}],
+    [2.12, {on:X => X.k.clone().lerp(X.p,.5).lerp(X.a,.3), a:[0,0,3], at:(X,t,u) => V3(D2+4.9-.2*u,.9,7.4-.1*u), fov:52, follow:7}],
+    [4.8, {on:X => V3(D2+1.7,1.15,1.6), a:[0,0,3], at:(X,t,u) => V3(D2+.9,1.25,5.6-.25*u), fov:54}],
+    [6.68, {on:X => V3(D2+.95,.85,.95), a:[0,0,3], at:(X,t,u) => V3(D2+3.7-.2*u,.6,-.75+.1*u), fov:46}],
+    [8.45, {on:(X,t) => V3(D2+lerp(.6,2.2,seg(t,8.6,9.8)),1.1,2.4), a:[0,0,3], at:(X,t,u) => V3(D2-2.6+.2*u,1.45,6.3-.3*u), fov:56, hand:1.5}],
+    [10.7, {on:(X,t) => V3(D2+1.55,lerp(.95,1.25,seg(t,11.2,12)),1.55), a:[0,0,3], at:(X,t,u) => V3(D2+4.5-.25*u,1.0,.75), fov:46, focus:X => X.hd}]],
+  caps:[[.4,'What hunts you'],[1.9,'has no quarrel with it.'],[4.6,''],[5.2,'It never fights. Struck,'],[6.8,'it draws itself in under its load.'],[8.4,'A blow then does about a third.'],[10.6,''],[12.6,'']],
+  cues:[...[0,.25,.5,.75,1.0,1.25,1.5,1.75].map(k => [k+.03, X => X.snd('shellless_shulker/step',.45)]),[2.15,X => { X.snd('shellless_shulker/windup'); X.bits('end_stone', V3(D2+.55,.05,1.9), 6, {sp:1.4, up:.6}); }],[2.75,X => X.snd('shellless_shulker/leap')],[3.3,X => { X.snd('shellless_shulker/splat'); X.shake(.3); YO.dust(X, V3(D2+1.75,0,5.2), 10); }],[3.9,X => { X.snd('shellless_shulker/death'); X.shake(.4); X.emit('crit', V3(D2+1.75,.4,5.1), {n:12, sp:2.4, v:[0,1,0], size:.18, life:.45, g:5}); }],
+    ...WI.falls(qA, 4.95, 6.2, 1.1, 'p', .4),[N1,X => { X.snd('yoked/hurt'); X.shake(.5); X.emit('crit', X.hd, {n:14, sp:2.6, v:[-.6,.8,0], size:.18, life:.45, g:5}); }],[N1+.14,X => { X.snd('yoked/hunker'); YO.dust(X, nS, 12, 1.6); }],[N2,X => { X.snd('yoked/hurt',.7,.92); X.snd('yoked/stow',.8,.8); X.shake(.25); X.emit('crit', X.hd.clone().add(V3(0,.3,0)), {n:6, sp:2, v:[-.4,.8,0], size:.14, life:.4, g:5}); }],...WI.falls(pB, 8.05, 9.8, 1.4, 'p', .5),...WI.falls(qB, 8.6, 11, 1.4, 'p', .4),[N2+4,X => X.snd('yoked/kneel',.8,1.05)],[12.3,X => X.snd('yoked/free',.8)]]};
+
+// ---------- its end ----------
+const eS = V3(D2-3.2,0,3.6), eY = .35, EH = .75, EG = EH+2.6, eQ = WI.way([[1.6,D2-2.3,6.6],[2.0,D2-2.1,6.8],[4.2,D2+4.6,10.8],[5,D2+7.6,12.6]]), eF = WI.way([[2.5,D2-11.5,7.6],[2.7,D2-10.6,7.2],[4.2,D2-5.1,5.3],[4.5,D2-4.7,5.15],[5.2,D2-4.7,5.15],[5.9,D2-4.0,5.75],[6.2,D2-3.95,5.8]]);
+const HEAP = [['end_stone',.5,.9],['purpur_block',-.35,1.1],['end_stone_bricks',.95,.25],['void_slate',-.8,.2],['obsidian',.15,-.35],['end_stone',-.5,-.55],['purpur_pillar',.8,-.5]];
+const SPENT = {dur:8.1, uses:X => [X.A, X.P, X.Q],
+  set(X){ X.hp = HEAP.map(([b]) => YO.mini(X, b)); X.bn = [0,1,2].map(() => item(X, 'yk-bone', .024)); },
+  upd(t, X){ const {A, P, Q} = X; calm(X); night(X, .8, D2); X.key.intensity = .5; X.fill.intensity = .75; X.K.g.visible = false; Q.g.visible = true; X.sw.visible = t < 4.6; A.at(eS, eY); A.g.visible = t < EG;
+    A.seq2([[-2,'hunker'],[EH,'death']], t, .2); YO.wear(A, false, false, 2); YO.over(A, 'hurt', t, EH, 1); A.hurt(t > EH && t < EH+.35 ? 1 : 0); const hd = A.ready ? A.wpos('head') : eS;
+    WI.go(Q, eQ, t); Q.hurt(0); if (t < 2) Q.face(eS); ready(Q, 1-seg(t,1.2,1.8)); Q.swing(t, EH-.13, 1.5); if (t < 2.2) Q.look(hd);
+    P.g.visible = t > 2.55; WI.go(P, eF, t); const heart = eS.clone().add(V3(0,.3,0)); if (t > 4.3) P.g.rotation.y = WI.aim(eF.y(t), t, [[4.3,30,yaw(eF.p(t), YO.fwd(eS,eY,.2)),.3]]); P.look(heart); const kn = seg(t,6.1,6.6); P.sneak = kn; P.parts.right_arm.rotation.x -= .75*kn*(1-.0*t);
+    const D = t-EG; X.hp.forEach((g, i) => { const [, s, f] = HEAP[i], q = YO.fwd(eS, eY, f*1.1, s*1.15, .26); g.visible = D > 0; g.position.copy(arc(YO.fwd(eS,eY,0,0,.9), q, cl(D/.5), .5)); g.position.y += .05*Math.sin(t*2.4+i)*cl(D); g.rotation.y = t*1.5+i; });
+    X.bn.forEach((g, i) => { const q = YO.fwd(eS, eY, [1.35,1.0,1.55][i], [-.55,-.95,.0][i], .3); g.visible = D > 0; g.position.copy(arc(YO.fwd(eS,eY,.5,0,.8), q, cl(D/.5), .6)); g.position.y += .05*Math.sin(t*2.4+i*2)*cl(D); g.rotation.set(0, t*1.5+i*2, 0); if (i === 0 && t > 6.7){ const h = P.g.position.clone().add(V3(0,.9,0)); g.position.lerp(h, seg(t,6.7,6.95)); g.visible = t < 6.95; } }); X.ib.visible = t > 6.95; if (t > 6.95) P.look(P.g.position.clone().add(V3(Math.sin(P.g.rotation.y)*.8,.55,Math.cos(P.g.rotation.y)*.8)));
+    dim(P); dim(Q); X.hd = hd; X.a = eS.clone().add(V3(0,.9,0)); X.p = P.g.position.clone().add(V3(0,1.2,0)); },
+  shots:[[0, {on:X => X.a.clone().add(V3(.15,.05,.4)), a:[0,0,3], at:(X,t,u) => V3(D2-6.4+.15*u,.75,6.0-.1*u), fov:52, focus:X => X.hd}],
+    [1.75, {on:X => X.hd.clone().add(V3(0,.15,0)), a:[0,0,3], at:(X,t,u) => V3(D2-1.0-.1*u,.5,6.3-.1*u), fov:44, follow:3}],
+    [3.3, {on:X => V3(D2-3.4,.75,4.3), a:[0,0,3], at:(X,t,u) => V3(D2-.2-.4*u,1.7-.3*u,7.6-.3*u), fov:50}],
+    [5.9, {on:X => X.p.clone().add(V3(.3,-.35,-.25)), a:[0,0,3], at:(X,t,u) => V3(D2-1.9,.8,7.6-.2*u), fov:44, follow:4}]],
+  caps:[[.9,'It goes down under its load.'],[3.6,'All that it carried falls with it.'],[5.9,'Of itself it leaves a few bones.'],[7.9,'']],
+  cues:[[EH,X => { X.snd('yoked/death'); X.shake(.5); X.emit('crit', X.hd.clone().add(V3(0,.2,0)), {n:14, sp:2.6, v:[0,.8,-.4], size:.18, life:.45, g:5}); }],[EH+.55,X => { X.shake(.35); X.snd('yoked/step'); YO.dust(X, YO.fwd(eS,eY,.8), 10); }],[EH+1.05,X => { X.shake(.5); X.snd('yoked/step',1,.8); X.snd('yoked/stow',.7,.75); YO.dust(X, YO.fwd(eS,eY,.9,.85), 9); YO.dust(X, YO.fwd(eS,eY,.9,-.85), 9); }],[EG,X => X.emit('poof', eS.clone().add(V3(0,.7,.2)), {n:26, r:1.1, sp:.6, v:[0,.5,0], size:.45, life:.9, add:false, op:.65})],...WI.falls(eQ, 2.1, 3.6, 1.4, 'p', .3),...WI.falls(eF, 2.6, 6.1, 1.3, 'p', .45)]};
+
+// ---------- one that waits ----------
+const lS = V3(D2+1.4,0,3.0), lY = -.5, lW = WI.way([[.6,D2-9.8,8.8],[.9,D2-8.6,8.4],[2.7,D2-2.1,6.1],[3.1,D2-1.6,5.9]]), lW2 = WI.way([[5.3,D2-1.6,5.9],[5.6,D2-1.1,6.5],[6.2,D2+2.0,7.8],[9.6,D2+14.8,11.6]]), lP = WI.way([[1.0,D2-10.6,8.2],[1.3,D2-9.4,7.9],[3.3,D2-.55,5.0],[3.7,D2-.2,4.85]]), lP2 = WI.way([[5.5,D2-.2,4.85],[5.8,D2+.1,5.4],[6.4,D2+1.7,6.6],[9.6,D2+11.8,10.2]]), lA = WI.way([[6.9,D2+1.4,3.0],[7.15,D2+1.45,3.3],[7.8,D2+2.5,5.4],[9.6,D2+8.6,8.6]]), LU = 4.15;
+const WAITS = {dur:9.2, uses:X => [X.A, X.P],
+  set(X){ X.W = X.mob('wick'); X.W.still = true; X.wf = X.lamp(V3(), '#f1e4ff', 0, 17); X.wf.decay = 1.25; X.wl = X.lamp(V3(), '#f1e4ff', 0, 11); X.wl.decay = 1.3; },
+  upd(t, X){ const {A, P, W} = X; calm(X); night(X, .42, D2); X.K.g.visible = X.Q.g.visible = false; X.key.intensity = .12; X.fill.intensity = .3; W.g.visible = t > .5; const go = t > 5.4;
+    A.at(t < 6.9 ? lS : lA.p(t), WI.aim(t < 6.9 ? lY : lA.y(t), t, [[-9,6.9,lY,.7]])); A.seq2([[-3,'free_idle',1,1.2],WI.step(6.9,'trot',lA,t,YO.TROT*.9)], t, .3); YO.wear(A, false, false, 0); YO.over(A, 'stow', t, LU, 1.2); if (t > 6.9) YO.sway(A, lA, t);
+    const w = go ? lW2 : lW; W.at(w.p(t), WI.aim(w.y(t), t, [[2.9,5.5,yaw(V3(D2-1.6,0,5.9), YO.fwd(lS,lY,1.4)),.4]])); W.seq2([WI.step(0,'run',lW,t,2.663),[3.0,'free_idle',1,1],WI.step(5.5,'run',lW2,t,2.3)], t, .25); WI.irons(W, false); WI.shine({A:W, fl:X.wf, pl:X.wl, t, lit:X.lit}, 1);
+    WI.go(P, go ? lP2 : lP, t); const H = A.ready ? A.wpos('head') : V3(); if (!go) P.g.rotation.y = WI.aim(lP.y(t), t, [[3.35,30,yaw(V3(D2-.2,0,4.85), H),.35]]); const kk = seg(t,3.75,LU)*(1-seg(t,5.0,5.4)); P.parts.right_arm.rotation.x -= 1.2*kk; P.look(go ? V3(D2+24,1.7,14) : H);
+    WI.gaze(W, go ? V3(D2+24,1.4,14) : H, .7); YO.gaze(A, t < 3.2 ? X.wf.position : P.g.position.clone().add(V3(0,1.4,0)), t < 6.9 ? .95*seg(t,1.5,2.4) : .5); dim(P); X.hd = H; X.a = A.g.position.clone().add(V3(0,1.2,0)); X.p = P.g.position.clone().add(V3(0,1.3,0)); },
+  shots:[[0, {on:X => X.hd.clone().add(V3(0,-.05,0)), a:[0,0,3], at:(X,t,u) => V3(D2+.75-.05*u,1.1,7.2-.3*u), fov:44}],
+    [3.3, {on:X => X.hd.clone().lerp(X.p,.35).add(V3(.1,-.08,0)), a:[0,0,3], at:(X,t,u) => V3(D2-1.9+.1*u,1.3,2.35+.1*u), fov:50}],
+    [5.45, {on:(X,t) => V3(D2+lerp(1.0,5.6,seg(t,5.6,9)),1.0,lerp(4.8,7.2,seg(t,5.6,9))), a:[0,0,3], at:(X,t,u) => V3(D2+5.4-.6*u,1.5+.5*u,.4-.4*u), fov:56, dof:.4}]],
+  caps:[[.5,'In a Decaying City'],[2.0,'one may stand free already.'],[3.7,'Use it, and it is yours.'],[6.4,''],[8.9,'']],
+  cues:[...WI.falls(lW, .7, 3.0, .75, 'wick/step', .4),...WI.falls(lP, 1.1, 3.4, 1.1, 'p', .4),[.9,X => X.snd('yoked/free',.6,.92)],[LU,X => X.snd('yoked/free')],...WI.falls(lW2, 5.5, 9, .75, 'wick/step', .4),...WI.falls(lP2, 5.6, 9, 1.1, 'p', .35),...YO.falls(lA, 7, 9.1, true)]};
+
+trailer('yoked', trim({...WASTE, title:'The Yoked', dur:29.9, still:2.6, cave:true, haze:'#50618c', hazeK:.6, top:'#171a3c', fog:[18,95], amb:.5, ambCol:'#b9b6f4', bounce:'#3c3a5a', key:1.05, keyCol:'#ffe9d2', keyAt:[-8,30,-14], far:80, shadow:16, rim:.6, rimCol:'#9fa4ff', fill:.8, bloom:.85, expo:1.24, moteN:90, moteCol:'#d9c8ff', slow:[[19.72,19.95,.45]],
+  set(X){ cityFoot(X); window.WK.dome(X.s, new TH.Color('#22264e'), new TH.Color('#50618c').multiplyScalar(.6)); X.A = X.mob('yoked'); X.A.still = true; X.P = X.player(); X.P.g.rotation.order = 'YXZ'; X.pk = X.P.hold('pickaxe', .05); X.sw = X.P.hold('sword', .05); X.hb = YO.held(X.P, X, 'end_stone'); X.ib = X.P.hold('yk-bone', .035); X.ib.visible = false; X.pd = [0,1].map(() => YO.mini(X, 'purpur_block')); },
+  upd(t, X){ const {A, P} = X, IR = YF+1.75, LD = YF+2.55, off = t > 26.0; calm(X); X.pk.visible = true; X.fill.intensity = t > 14.3 && t < 23.55 ? 1.25 : .95;
+    // hauling, as far as it goes; asleep on its feet; freed; off after the one who did it
+    const p = off ? yA2.p(t) : yA.p(t); A.at(p, off ? WI.aim(yA2.y(t), t, [[-9,26.0,-PI/2,.75]]) : -PI/2); A.seq2([[0,'idle',1,1.0],WI.step(3.5,'walk',yA,t,YO.WALK),[9.3,'idle_nod'],[15.2,'idle',1,.2],[YF,'freed'],[24.3,'free_idle',1,.3],WI.step(26.05,'free_walk',yA2,t,1.4),WI.step(26.5,'trot',yA2,t,YO.TROT)], t, .3);
+    YO.wear(A, t < IR, t < LD); if (t < 12) YO.sway(A, yA, t); if (off) YO.sway(A, yA2, t); YHIT.slice(0,2).forEach(k => YO.over(A, 'hurt', t, k, .8));
+    X.pd.forEach((g, i) => { const u = t-LD, q = V3(-1.15+i*.75,.27,1.85+.2*i); g.visible = u > 0 && t < 26.4; g.position.copy(arc(V3(-1.3,.6,1.5), q, cl(u/.4), .3)); g.position.y += .05*Math.sin(t*2.4+i)*cl(u); g.rotation.y = t*1.5+i; if (t > 22.9+i*.12) g.position.lerp(P.g.position.clone().add(V3(0,.8,0)), seg(t,22.9+i*.12,23.15+i*.12)); if (t > 23.15+i*.12) g.visible = false; });
+    P.g.visible = t > 11.25; const H = A.ready ? A.wpos('head') : V3(), P0 = V3(-2.6,0,2.2); if (t < 23){ WI.go(P, yP, t); P.g.rotation.y = WI.aim(yP.y(t), t, [[14.9,30,yaw(P0, V3(-2.0,0,.6)),.5]]); } else if (t < 25.6){ WI.go(P, yP2, t); P.g.rotation.y = WI.aim(yP2.y(t), t, [[-9,23.05,yaw(P0, V3(-2.0,0,.6)),.3],[24.75,30,yaw(V3(-1.7,0,5.1), YS)+.35,.45]]); } else { WI.go(P, yP3, t); P.g.rotation.y = WI.aim(yP3.y(t), t, [[-9,25.65,yaw(V3(-1.7,0,5.1), YS)+.35,.35]]); }
+    P.look(t < 13 ? V3(0,14,-8) : t < 16.2 ? H : t < YF+.6 ? V3(-1.95,.35,.85) : t < 23.1 ? H : t < 24.7 ? V3(0,1.6,20) : t < 25.7 ? H : V3(4,1.6,30)); for (const k of YHIT) P.swing(t, k-.14, 1.5); P.parts.right_arm.rotation.x -= .25; if (t > 16.1 && t < 18.8) P.g.rotation.x = .1;
+    YO.gaze(A, P.g.position.clone().add(V3(0,1.55,0)), t < YF ? .75*seg(t,13.9,14.8) : t < 26 ? .9*seg(t,23.9,24.6) : .7); dim(P); X.a = p.clone().add(V3(0,1.3,0)); X.hd = H; X.p = P.g.position.clone().add(V3(0,1.35,0)); },
+  shots:[
+    [0, {on:X => X.hd.clone().add(V3(.12,.08,0)), a:[0,0,3], at:(X,t,u) => V3(-.55+.15*u,.62+.08*u,2.0-.2*u), fov:42, hand:.7}],
+    [3.6, {on:(X,t) => V3(lerp(1.6,-.2,seg(t,4,8)), lerp(13,1.75,seg(t,3.7,6.8)), lerp(-9,0,seg(t,3.7,6.8))), a:[0,0,3], at:(X,t,u) => V3(6.4-3.4*u,.9+.15*u,10.6-4.0*u), fov:58, fov2:52, dof:.3}],
+    [8.2, {on:(X,t) => X.hd.clone().lerp(X.p, .34*seg(t,12.9,13.7)).add(V3(0,.1,0)), a:[0,0,3], at:(X,t,u) => V3(-4.45,.95+.15*u,-1.35-.1*u), fov:46, follow:3, focus:(X,t) => X.hd.clone().lerp(X.p, seg(t,13.35,13.8))}],
+    [14.35, {on:X => X.hd.clone().lerp(X.p,.3).add(V3(0,.12,0)), a:[0,0,3], at:(X,t,u) => V3(-5.0+.15*u,1.5-.1*u,2.75-.1*u), fov:46, focus:X => X.hd}],
+    [16.15, {on:X => V3(-2.35,.8,1.15), a:[0,0,3], at:(X,t,u) => V3(-4.75+.1*u,.55,1.5), fov:50, dof:.7}],
+    [17.3, {on:X => X.hd.clone().add(V3(0,.0,0)), a:[0,0,3], at:(X,t,u) => V3(-4.35,.95,-.25), fov:42, follow:12}],
+    [18.08, {on:X => V3(-2.0,.55,.85), a:[0,0,3], at:(X,t,u) => V3(-3.75+.1*u,.4,.5+.1*u), fov:50, dof:.8}],
+    [18.95, {on:X => X.hd.clone().add(V3(.1,-.1,0)), a:[0,0,3], at:(X,t,u) => V3(-4.6,.95,.95), fov:46, follow:9}],
+    [20.15, {on:X => V3(-1.2,1.15,.9), a:[0,0,3], at:(X,t,u) => V3(.9+.2*u,1.0,4.6), fov:52}],
+    [21.45, {on:X => X.hd.clone().add(V3(.35,-.3,.1)), a:[0,0,3], at:(X,t,u) => V3(-4.7-.15*u,2.2+.5*u,.55+.2*u), fov:52, follow:4, dof:.5}],
+    [23.55, {on:X => X.a.clone().lerp(X.p,.3).add(V3(0,.35,0)), a:[0,0,3], at:(X,t,u) => V3(-4.4+.15*u,1.6,8.0-.3*u), fov:46, focus:(X,t) => X.p.clone().lerp(X.hd, seg(t,24.6,25.1))}],
+    [26.35, {on:(X,t) => X.a.clone().add(V3(0,-.05,0)), a:[0,0,3], at:(X,t,u) => V3(3.5,.5,13.7), fov:48, fov2:44, follow:8, hand:1.3}]],
+  caps:[[.6,'At the foot of an End City'],[3.4,'stands one of those that hauled it up.'],[6.4,'Its chain is five blocks long.'],[9.4,''],[14.4,'The yoke is its own bone.'],[16.5,'The irons are only iron.'],[18.9,'Three strokes of a pickaxe.'],[21.6,''],[24.2,'Walk away,'],[26.4,'and it comes with you.'],[29.6,'']],
+  cues:[[.7,X => X.snd('yoked/ambient',.9)],...YO.falls(yA, 3.6, 9.2),[5.2,X => X.snd('yoked/ambient',.6,.95)],[10.2,X => X.snd('yoked/ambient',.7,.9)],...WI.falls(yP, 11.4, 15.2, 1.1, 'p', .5),[13.3,X => { X.snd('yoked/kneel',.6,1.1); X.shake(.15); }],
+    ...YHIT.map((k, i) => [k, X => { X.shake(.3+.15*i); X.bits('chain', V3(-1.95,.35,.9), 12, {sp:2.2, up:1.4}); X.emit('crit', V3(-1.95,.4,.95), {n:8, sp:2.4, v:[-.5,1,.8], size:.14, life:.4, g:5, col:'#ffe2b0'}); }]),...YHIT.slice(0,2).map((k, i) => [k, i ? X => X.snd('yoked/irons',1,1.08) : X => X.snd('yoked/irons')]),[YF,X => X.snd('yoked/freed')],[YF+.4,X => { YO.dust(X, V3(-1.9,0,.8), 8); X.shake(.25); }],[YF+1.7,X => { X.bits('chain', V3(-3.0,.3,.35), 8, {sp:1.6, up:1}); X.shake(.3); YO.dust(X, V3(-3.0,0,.35), 7); }],[YF+2.5,X => { X.shake(.8); X.bits('purpur_block', V3(-1.3,.6,1.6), 26, {sp:2.8, up:1.8}); YO.dust(X, V3(-1.2,0,1.7), 16, 2.2); }],...WI.falls(yP2, 23, 24.8, 1.1, 'p', .4),...WI.falls(yP3, 25.8, 30, 1.1, 'p', .35),[25.2,X => X.snd('yoked/free',.8)],...YO.falls(yA2, 26.2, 30, true)],
+  more:[trim(LADEN, [[2.2,2.55]]), trim(FAR, [[3.25,3.55]]), HOMEY, trim(MEEK, [[10.2,10.7]]), trim(SPENT, [[5.2,5.9]]), trim(WAITS, [[2.7,3.3]])]}, [[3.0,3.6],[7.4,8.2],[13.95,14.35]]));
 }
