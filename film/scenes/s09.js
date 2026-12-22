@@ -1,10 +1,6 @@
 // Scene 9, The Chain Breaks: storm, three pounces and what gives them away; the dragon goes home, and the chain lets go.
 {
 const {scene, SET, TH, V3, ss, seg, cl, lerp, kf, line, yaw, hn, hero} = window.TR, S = window, k = Math.sin;
-// the dragon's egg: stacked slabs, dark with violet flecks. Its foot is at the group's origin
-window.TR.egg = (X, s=1) => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); for (let i=0;i<256;i++){ const n = hn(i%16, i>>4, 3); x.fillStyle = n > .93 ? '#b98cf0' : n > .78 ? '#4a2c70' : n > .4 ? '#1d1230' : '#130b20'; x.fillRect(i%16, i>>4, 1, 1); }
-  const tx = new TH.CanvasTexture(c); tx.magFilter = tx.minFilter = TH.NearestFilter; const m = new TH.MeshLambertMaterial({map:tx, emissive:new TH.Color('#b48cff'), emissiveMap:tx, emissiveIntensity:.8}), g = new TH.Group(); let y = 0;
-  for (const [w, h] of [[10,1],[12,2],[14,5],[12,3],[10,2],[6,2],[4,1]]){ const b = new TH.Mesh(new TH.BoxGeometry(w/16, h/16, w/16), m); b.position.y = y + h/32; y += h/16; b.castShadow = true; g.add(b); } g.scale.setScalar(s); g.mt = m; X.s.add(g); return g; };
 const hold = (a, b, x, y, z) => [[a,x,y,z],[a+.01,x,y,z],[b-.01,x,y,z],[b,x,y,z]];
 const SNAP = {3:45.4, 2:46.8, 1:48.2, 4:50.2, 0:52.6}, CUT = {0:.62, 1:.5, 2:.45, 3:.55, 4:.58};
 
@@ -21,6 +17,8 @@ scene('s09a', {dur:79, flat:.06, get look(){ return Object.assign({}, S.SETS.eyr
     const duck = [[4.3,5.5],[10.3,12.1],[18.5,19.8]].reduce((a, [p, q]) => Math.max(a, ss(seg(t,p,p+.55))*(1-seg(t,q,q+.12))), 0);
     D.fly(DK, t, {mid:t > 27 ? 3*ss(seg(t,27,28.5)) : 0, bank:t > 28 ? 1.1 : 0, pitch:.55, min:3, yaw:t < 29 ? dy : undefined}); D.g.visible = t < 41; if (t < 26.5 && t > 2.6) D.g.position.y += -.42*duck; if (duck) D.g.rotation.x += -.07*duck;
     D.seq2([[0,'glide'],[1.6,'land',1.2],[3,'perch_look'],[4.3,'charge_windup',.85],[5.5,'charge',1.1],[6.5,'perch_idle'],[8.4,'perch_look'],[10.3,'charge_windup',.62],[12.1,'charge',1.1],[13.1,'perch_idle'],[14.2,'hurt'],[14.7,'perch_idle'],[14.95,'hurt'],[15.4,'perch_tail_sweep',1.3],[17,'takeoff',1.8],[17.9,'perch_roar',1.4],[18.5,'charge_windup',.85],[19.8,'charge',.9],[20.55,'hurt',.8],[21.3,'perch_idle',.7],[23,'perch_look',.6],[26.3,'takeoff',.9],[28,'fly',.8],[31.6,'glide'],[33.4,'fly',.8],[36,'glide']], t, .22);
+    // on the ground its feet stay on the ground: the wind-up is made in the air, so it is let down onto its hind feet
+    if (D.ready && (duck > 0 || t > 6.6 && t < 12.1 || t > 18 && t < 19.8)){ D.g.updateMatrixWorld(true); const low = Math.min(D.wpos('hindfoot_right').y, D.wpos('hindfoot_left').y); D.g.position.y -= (low - .5)*ss(Math.max(duck, .001)*2); D.g.updateMatrixWorld(true); }
     D.hurt([14.2,14.95,20.55].some(a => t > a && t < a+.28) ? 1 : 0);
     // the traveler
     const K = [...hold(0,4.2,1,0,24.6),...hold(4.9,6.05,1.4,0,23.6),[6.35,3.4,0,25],...hold(7.1,9.9,8,0,29),...hold(10.8,12.3,7.6,0,29.4),[12.7,5,0,29.6],...hold(13.2,14,3.9,0,28),...hold(14.4,15.5,4.2,0,27.6),[16,2,0,28.6],...hold(16.6,17.2,-.6,0,29.4),...hold(18,19.95,-1,0,27.6),[20.5,.2,0,23],[21,1.6,0,19.6],...hold(21.5,27.4,2,0,18.6),...hold(31,33,2.4,0,17),...hold(37,44.4,2.6,0,14.6),[46,1.6,0,16.4],...hold(47.4,49.7,1.2,0,17),[50.4,3,0,16.4],...hold(51.4,59.4,6.4,0,15),[63,3.6,0,11],...hold(66.4,73.4,.1,0,5.3),...hold(75.4,79,.6,0,7.6)];
@@ -55,7 +53,7 @@ scene('s09a', {dur:79, flat:.06, get look(){ return Object.assign({}, S.SETS.eyr
     [3.3, {eye:[[-5.4,1.3,30],[-4.8,1.3,29.4]], at:[X => X.d.clone().add(V3(.6,5,3)), X => X.d.clone().add(V3(.6,4.4,3))], fov:64, ap:.05, foc:X => X.d}],
     [5.35, {eye:[[13,1.4,20.4],[12,1.5,22]], at:[X => X.pc.clone().lerp(X.d,.4).add(V3(0,2.4,0)), X => X.pc.clone().add(V3(-1.4,.4,-1))], fov:62, ap:.05, foc:X => X.pc}],
     [7.2, {eye:[X => X.pc.clone().add(V3(2.6,.5,2.4)), X => X.pc.clone().add(V3(2.2,.7,2.6))], at:[X => X.pc.clone().lerp(X.d,.16).add(V3(0,-.5,0)), X => X.pc.clone().lerp(X.d,.2).add(V3(0,.2,0))], fov:56, ap:.12, foc:X => X.pc}],
-    [10.1, {eye:[[-7.6,2.6,11],[-6.8,2.2,11.6]], at:[X => X.hip.clone().lerp(X.pc,.3).add(V3(0,-1.6,0)), X => X.hip.clone().lerp(X.pc,.3).add(V3(0,-1.6,0))], fov:62, ap:.08, foc:X => X.d}],
+    [10.1, {eye:[[3.4,1.2,10],[3,1.1,10.8]], at:[X => X.hip.clone().lerp(X.pc,.3).add(V3(0,-1.6,0)), X => X.hip.clone().lerp(X.pc,.3).add(V3(0,-1.6,0))], fov:62, ap:.08, foc:X => X.d}],
     [11.8, {eye:[[-5,1.4,32.4],[-4.6,1.5,32]], at:[[3.4,3.8,25],[4.6,2.6,26.4]], fov:66, ap:.05, foc:X => X.pc}],
     [13.7, {eye:[X => X.pc.clone().add(V3(-3.6,.3,2.2)), X => X.pc.clone().add(V3(-3.4,.4,2.8))], at:[X => X.pc.clone().add(V3(2,.5,-.8)), X => X.pc.clone().add(V3(2,.5,-.8))], fov:56, ap:.1, foc:X => X.pc}],
     [15.5, {eye:[[-6,2.6,35],[-6.6,2.4,35.4]], at:[X => X.d.clone().lerp(X.pc,.5).add(V3(0,1.4,0)), X => X.d.clone().lerp(X.pc,.5).add(V3(0,1.4,0))], fov:58, ap:.04, foc:X => X.pc}],

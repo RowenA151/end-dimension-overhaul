@@ -42,3 +42,10 @@ window.TR.hero = (X, o={}) => {
   H.lantern = (b='lantern', col='#ffd9a0', i=.8, d=11) => { const L = new TH.Group(); W.blk(L, b, 0, -.28, 0, {s:.62}); L.position.set(0,-.66,.06); pt.left_arm.add(L); const l = X.lamp(V3(), col, i, d); (X.ticks = X.ticks || []).push(t => { L.rotation.x = -pt.left_arm.rotation.x + Math.sin(t*3)*.05; l.position.copy(L.getWorldPosition(V3())); l.visible = L.visible && g.visible; l.intensity = i*9*(1 + .07*Math.sin(t*11) + .05*Math.sin(t*17.3)); }); H.lan = L; return l; };
   (X.ticks = X.ticks || []).unshift((t, dt) => { fresh(); scarf(t, dt); }); { const hu = H.hurt; H.hurtK = 0; H.hurt = k => { H.hurtK = k; hu(k); }; } H.tails = tails; H.neck = [neck, knot]; return H; };
 }
+{
+const {TH, hn} = window.TR;
+// the dragon's egg: stacked slabs, dark with violet flecks. Its foot is at the group's origin
+window.TR.egg = (X, s=1) => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); for (let i=0;i<256;i++){ const n = hn(i%16, i>>4, 3); x.fillStyle = n > .93 ? '#b98cf0' : n > .78 ? '#4a2c70' : n > .4 ? '#1d1230' : '#130b20'; x.fillRect(i%16, i>>4, 1, 1); }
+  const tx = new TH.CanvasTexture(c); tx.magFilter = tx.minFilter = TH.NearestFilter; const m = new TH.MeshLambertMaterial({map:tx, emissive:new TH.Color('#b48cff'), emissiveMap:tx, emissiveIntensity:.8}), g = new TH.Group(); let y = 0;
+  for (const [w, h] of [[10,1],[12,2],[14,5],[12,3],[10,2],[6,2],[4,1]]){ const b = new TH.Mesh(new TH.BoxGeometry(w/16, h/16, w/16), m); b.position.y = y + h/32; y += h/16; b.castShadow = true; g.add(b); } g.scale.setScalar(s); g.mt = m; X.s.add(g); return g; };
+}

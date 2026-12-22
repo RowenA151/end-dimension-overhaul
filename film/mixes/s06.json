@@ -1,1 +1,1 @@
-{"title": "6. The Grove", "dur": 62, "clips": [{"id": "s06a", "at": 0, "len": 62}], "vo": [["s6a", 1.8], ["s6b", 32.8], ["s6c", 51.6]], "beds": [["sfx/grove.mp3", 0, 62, 1, 1.5, 2.5]], "music": [["grove_grown_thick.flac", 0.5, 62, 5, 2, 3.5]], "vo_verb": -13}
+{"title": "6. The Grove", "dur": 62, "clips": [{"id": "s06a", "at": 0, "len": 62}], "vo": [["s6a", 1.8], ["s6b", 32.8], ["s6c", 51.6]], "beds": [["sfx/grove.mp3", 0, 62, 11, 1.5, 2.5]], "music": [["grove_grown_thick.flac", 0.5, 62, 5, 2, 3.5]], "vo_verb": -13}
