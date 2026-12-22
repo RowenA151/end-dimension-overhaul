@@ -6,9 +6,11 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import io.github.rowena151.endoverhaul.config.DomainSkyConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.domain.BreathTide;
 import io.github.rowena151.endoverhaul.domain.DomainSync;
+import io.github.rowena151.endoverhaul.domain.StormBreak;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.util.Mth;
@@ -43,7 +45,9 @@ public final class DomeEdge {
         int radius = DomainSync.clientLayerRadius;
         if (mc.level == null || mc.level.dimension() != Level.END || radius <= 0) return;
         float strength = (float) EndOverhaulConfig.domeStrength();
-        if (strength <= 0) return;
+        // The dome stands as long as the storm does at the rim: it goes when the hole a dragon's death tears reaches it.
+        strength *= (float) StormBreak.standing(BreathSky.sky(), radius, radius, DomainSkyConfig.params());
+        if (strength <= 0.01F) return;
         var cam = e.getCamera().getPosition();
         double cx = DomainSync.clientLayerX, cz = DomainSync.clientLayerZ;
         double dist = Math.hypot(cam.x - cx, cam.z - cz);

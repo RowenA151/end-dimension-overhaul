@@ -101,6 +101,12 @@ def paint(model, picks):
                     if abs(i + 0.5 - mid) > 1.0:
                         continue
                     c = ROD if j in (fh // 2, fh // 2 + 1) else HIDE_DARK
+                elif kind in ("strap", "strap_across"):
+                    # The same strap where it goes on over a step in the side, or crosses a top or a belly.
+                    along, across = (i, fw) if kind == "strap" else (j, fh)
+                    if abs(along + 0.5 - across / 2.0) > 1.0:
+                        continue
+                    c = HIDE_DARK
                 else:
                     raise ValueError(kind)
                 px[x, y] = c
@@ -117,6 +123,14 @@ paint("vaulter", {
     ("seg_mid", 1, "south"): "flap",
     ("seg_mid", 0, "east"): "girth",
     ("seg_mid", 0, "west"): "girth",
+    # its barrel is stepped: the girth goes down each step and round under the belly
+    ("seg_mid", 3, "east"): "strap",
+    ("seg_mid", 3, "west"): "strap",
+    ("seg_mid", 0, "up"): "strap_across",
+    ("seg_mid", 0, "down"): "strap_across",
+    ("seg_mid", 6, "east"): "strap",
+    ("seg_mid", 6, "west"): "strap",
+    ("seg_mid", 6, "down"): "strap_across",
 })
 # A large Drifter's rider sits over its second body segment.
 paint("void_drifter", {

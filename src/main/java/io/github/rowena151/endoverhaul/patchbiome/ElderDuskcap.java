@@ -109,7 +109,7 @@ public final class ElderDuskcap {
         BlockPos pot = new BlockPos(x, apex + 1, z);
         if (!level.getBlockState(pot).isAir()) return null;
         level.getChunk(pot).removeBlockEntity(pot);
-        level.setBlock(pot, Blocks.DECORATED_POT.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.from2DDataValue(r.nextInt(4))),
+        level.setBlock(pot, io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.from2DDataValue(r.nextInt(4))),
                 Block.UPDATE_CLIENTS);
         net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, r, pot, WayfarerUrnFeature.lootTable("endoverhaul:duskcap_forest"));
         BlockPos rod = pot.relative(Direction.from2DDataValue(start + 1));
