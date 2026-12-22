@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.dragon.DragonArena;
 import io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock;
 import io.github.rowena151.endoverhaul.registry.ModChorusWood;
 import io.github.rowena151.endoverhaul.registry.ModDragon;
+import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModGravity;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
@@ -105,7 +106,7 @@ public class EyriePillarPiece extends BuildPiece {
                 lift(face, liftGround, height);
             }
             case WATCHTOWER -> {
-                int mid = Math.max(base + 6, (base + 4 + height) / 2); // halfway up from its foot
+                int mid = balconyAt();
                 ladder(face, mid);
                 balcony(mid, back);
                 landing(back);
@@ -128,6 +129,11 @@ public class EyriePillarPiece extends BuildPiece {
         }
     }
 
+    /** The height of a watchtower's balcony: halfway up from its foot. */
+    private int balconyAt() {
+        return Math.max(base + 6, (base + 4 + height) / 2);
+    }
+
     private void shaft() {
         int r = radius, h = height;
         BlockState obsidian = Blocks.OBSIDIAN.defaultBlockState(), crying = Blocks.CRYING_OBSIDIAN.defaultBlockState();
@@ -140,24 +146,26 @@ public class EyriePillarPiece extends BuildPiece {
                 boolean rim = x * x + z * z > (r - 1) * (r - 1) + 1;
                 // a vein runs up one face: crying obsidian in broken runs
                 boolean onVein = rim && (vein == 0 ? x == r : vein == 1 ? x == -r : vein == 2 ? z == r : z == -r);
+                int cased = rim && grounded ? foot + casing(x, z) : base;
                 for (int y = base; y < h; y++) {
                     boolean cry = onVein ? Math.floorMod(y * 7 + index, 11) < 4 : rim && rand(7200 + index * 977 + x * 131 + z * 17 + y * 3) < .04;
                     // a ruined pillar is banded with runes every six blocks, and its top rim is broken
                     boolean band = kind == CrystalTowers.Kind.RUINED_STAIR && rim && Math.floorMod(y - foot, 6) == 5;
                     if (kind == CrystalTowers.Kind.RUINED_STAIR && rim && y == h - 1 && (x != 0 || z != 0)
                             && Math.abs(x) + Math.abs(z) > 1 && rand(7250 + x * 31 + z) < .35) continue;
-                    set(x, y, z, band ? ModGround.VOID_SLATE_TILES.get().defaultBlockState() : cry ? crying : obsidian);
+                    boolean pale = rim && (y >= foot - 4 && y < cased || course(y, foot));
+                    set(x, y, z, pale ? masonry(x, y, z) : band ? ModGround.VOID_SLATE_TILES.get().defaultBlockState() : cry ? crying : obsidian);
                 }
             }
         BlockState slateBricks = ModGround.VOID_SLATE_BRICKS.get().defaultBlockState();
         BlockState polished = ModGround.POLISHED_VOID_SLATE.get().defaultBlockState();
-        // The collar: void slate brick corbels under a polished ring two blocks below the top (a ruined pillar lost it).
+        // The collar: pale End Stone Brick corbels under a ring of the same two blocks below the top (a ruined pillar lost it).
         if (kind != CrystalTowers.Kind.RUINED_STAIR) for (int x = -r - 1; x <= r + 1; x++)
             for (int z = -r - 1; z <= r + 1; z++) {
                 int d2 = x * x + z * z;
                 if (d2 <= r * r + 1 || d2 > (r + 1) * (r + 1) + 1) continue;
-                set(x, h - 2, z, polished);
-                set(x, h - 3, z, ModGround.VOID_SLATE_BRICK_STAIRS.get().defaultBlockState()
+                set(x, h - 2, z, masonry(x, h - 2, z));
+                set(x, h - 3, z, Blocks.END_STONE_BRICK_STAIRS.defaultBlockState()
                         .setValue(StairBlock.FACING, inwardOf(x, z)).setValue(StairBlock.HALF, Half.TOP));
             }
         if (!grounded) return;
@@ -200,6 +208,35 @@ public class EyriePillarPiece extends BuildPiece {
     }
 
     /**
+     * How far up the rim's column (x, z) the builders' End Stone Brick casing still stands: most of the way on some sides,
+     * nearly gone on others, stepping down from one to the next, so the foot reads as pale stone worn off a dark core.
+     */
+    private int casing(int x, int z) {
+        int most = Math.min(CrystalTowerConfig.towerCasingHeight(), (height - base - 4) / 3);
+        if (most <= 0) return 0;
+        double turn = Math.atan2(z, x), at = rand(7800 + index) * Math.PI * 2;
+        double side = .5 + .3 * Math.cos(turn - at) + .2 * Math.cos(3 * turn + at);
+        return (int) Math.round(side * most + rand(7810 + x * 31 + z) * 2 - 1);
+    }
+
+    /**
+     * Whether a pale course, two blocks tall, runs round the rim at {@code y}. A ruined pillar has none, so its pale stair
+     * stays the one line to follow, and a watchtower none right by its balcony.
+     */
+    private boolean course(int y, int foot) {
+        int every = CrystalTowerConfig.towerCourseSpacing();
+        if (every <= 0 || kind == CrystalTowers.Kind.RUINED_STAIR || y <= foot || y >= height - 6) return false;
+        if (kind == CrystalTowers.Kind.WATCHTOWER && Math.abs(y - balconyAt()) < 5) return false;
+        return Math.floorMod(y - foot, every) >= every - 2;
+    }
+
+    /** The towers' pale stone: End Stone Bricks, cracked in places, with a carved one in the middle of each face. */
+    private BlockState masonry(int x, int y, int z) {
+        if ((x == 0 || z == 0) && Math.floorMod(y, 2) == 0) return ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState();
+        return rand(7820 + x * 131 + z * 17 + y * 3) < .22 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState() : Blocks.END_STONE_BRICKS.defaultBlockState();
+    }
+
+    /**
      * A tower's few lamps, each set into the stone ({@code towerLamps}): Teal Void Froglights under the collar, one a
      * side; a ruined pillar keeps two in its highest rune band. The lamp over the caged crystal is {@link #cage}'s, and the
      * way up is lit by {@link #lift}'s own crystals. On a standing tower also a crenellated parapet round the top with End
@@ -226,7 +263,7 @@ public class EyriePillarPiece extends BuildPiece {
         }
         if (ruined || !CrystalTowerConfig.towerCrown()) return;
         // the parapet: merlons on the top's rim (gaps left where a ladder comes up), End Rods on the four outermost
-        BlockState merlon = ModGround.VOID_SLATE_BRICK_WALL.get().defaultBlockState();
+        BlockState merlon = Blocks.END_STONE_BRICK_WALL.defaultBlockState();
         BlockState rod = Blocks.END_ROD.defaultBlockState().setValue(net.minecraft.world.level.block.EndRodBlock.FACING, Direction.UP);
         for (int x = -r; x <= r; x++)
             for (int z = -r; z <= r; z++) {
@@ -373,7 +410,7 @@ public class EyriePillarPiece extends BuildPiece {
                 if (!hatch) set(x, y, z, floor);
                 // no parapet where the lower lift's riders come in, nor where the jetty leaves
                 boolean open = Math.abs(x * face[1]) + Math.abs(z * face[0]) <= 1;
-                if (d2 > (r + 1) * (r + 1) + 1 && !open) set(x, y + 1, z, wall);
+                if (d2 > (r + 1) * (r + 1) + 1 && !open) set(x, y + 1, z, masonry(x, y + 1, z));
             }
         set(hatchAt[0], y, hatchAt[1], ladderState(face)); // the climber steps out onto the walkway
         if (!CrystalTowerConfig.towerLift()) return;
