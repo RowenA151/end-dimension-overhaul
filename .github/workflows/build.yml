@@ -114,7 +114,7 @@ jobs:
         if: steps.scope.outputs.gametest == 'true'
         with:
           cache-read-only: true
-      # A test that fails here is run once more on its own, and named in a warning if it then passes.
+      # One to three failures get the whole run repeated once; if it passes, a warning names them.
       - name: Game tests (headless server)
         if: steps.scope.outputs.gametest == 'true'
         run: .github/scripts/game_tests.sh -PgameTestShard=${{ matrix.shard }}/3 $RETRY
