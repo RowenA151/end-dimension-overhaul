@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Every creature's own sounds (docs/16-sound.md), never vanilla audio. Two ways to make one:
-rec() from scripts/sound_samples.py layers and re-pitches real public-domain recordings (scripts/sound-sources), and
-scripts/sound_synth.py makes sound from maths. Use recordings for anything with a throat, a body or glass in it: the
-synthesized ones sounded fake there and Rowen had 28 remade (2026-12-22). Maths is for ticks, rumbles and wind.
+"""Every creature's own sounds (docs/16-sound.md), never vanilla audio. Every recipe layers, re-pitches and reverses real
+public-domain recordings (scripts/sound-sources, cut by rec(), hit() and cry() in scripts/sound_samples.py); sounds made
+from maths came out electronic and Rowen sent them back (2026-12-22). scripts/sound_synth.py only mixes, filters and
+adds a rumble or thump under a big sound.
+
+In time with the picture: a blow's sound (attack, bash, slam, lash, glare_hit, hurt) hits at 0 s, because the game plays
+it on the tick the blow lands. A charge-up lands at the time sound/ChargeSounds gives. Steps and wingbeats are played by
+sound/MotionSounds as the foot or wing on screen comes down.
 
   python3 scripts/mob-sounds.py [name-prefix ...]   writes sounds/entity/<mob>/*.ogg, sounds.json and the subtitles
                                                     (a prefix, e.g. `seam_crawler`, remakes only those files)
@@ -42,21 +46,6 @@ def sound(name, db, takes, subtitle):
 
 
 # ---------------------------------------------------------------- Crawlers
-
-def legs(R, count, gap, f, d=0.02, body=CHITIN, hiss=0.6, slow=1.0):
-    """Feet or mandibles one after the other, never quite even."""
-    parts, t = [], 0.0
-    for _ in range(count):
-        parts.append((tick(R, f * R.uniform(0.82, 1.2), d * R.uniform(0.7, 1.3), body, hiss), t, R.uniform(0.5, 1)))
-        t += gap * R.uniform(0.6, 1.4)
-        gap *= slow
-    return mix(*parts)
-
-
-def squeal(R, dur, hi, lo, forms, rough=0.5, breath=0.45):
-    """An insect's cry: a rough falling whistle, more air than voice."""
-    return voice(R, dur, [(0, hi * 0.8), (0.12, hi), (1, lo)], forms, breath=breath, rough=rough, tilt=0.7, jitter=0.05, sub=0.35, growl=0.5,
-                 growl_rate=R.uniform(55, 80), drive=1.5, top=12000) * curve([(0, 0), (0.05, 1), (0.6, 0.6), (1, 0)], n_of(dur))
 
 
 @sound("seam_crawler.ambient", -21, 5, "Seam Crawler clicks")
@@ -302,9 +291,6 @@ def speech(R, word, f0, dur, scale=0.72, breath=0.22, rough=0.12, **kw):
     return unit(x * amp)
 
 
-FIRST_WORDS = ["om", "uoa", "aum", "orua", "mou", "eom"]
-
-
 def two(R, word, f0, dur, ratio=0.667, second=0.5, **kw):
     """Two voices from one body, the second a fifth under."""
     seed = int(R.integers(1 << 31))
@@ -365,13 +351,6 @@ def _(R, v):
 def _(R, v):
     pull = rec("long_breath", 0.8 + 0.5 * v, 0.7, [(0, 0.9), (1, 1.4)], back=True, fade=(0.4, 0.01))
     return space(R, mix((pull, 0, 0.9), (hit("step_cave", v, 0.4, 0.45), 0.6, 1), (rec("cloth_rip", 1.0 + v, 0.2, 0.7), 0.52, 0.25)), 1.0, 0.35, 1700)
-
-
-def husk(R, dur, word, scale=0.75):
-    """Breath through an empty body: the vowels are there, the voice is not."""
-    n = n_of(dur)
-    x = formants(R.standard_normal(n), vowels(word, scale, 1.2, (1, 0.9, 0.5)))
-    return unit(x * curve([(0, 0), (0.2, 1), (0.7, 0.6), (1, 0)], n) * (0.8 + 0.2 * wander(R, n, 12)))
 
 
 @sound("hollow.ambient", -34, 4, "Hollow breathes")
@@ -463,11 +442,6 @@ def _(R, v):
     return space(R, mix((rec("cloth_rip", [1.0, 1.9, 2.8][v], 0.4, [(0, 1.3 * p), (1, 0.6 * p)]), 0.05, 1), (rec("murmur_a", 0.3 + 0.4 * v, 0.35, 0.7, back=True), 0, 0.6), (rec("low_woosh", 0, 0.58, 0.8 * p), 0.05, 0.6)), 0.5, 0.25, 2400)
 
 
-def pair(R, word, f0, dur, **kw):
-    """The Aberrant: two torn throats a sour semitone and a bit apart."""
-    return unit(mix((torn(R, word, f0, dur, **kw), 0, 1), (torn(R, word[::-1], f0 * 1.115, dur, **kw), 0.02, 0.85)))
-
-
 @sound("aberrant.ambient", -20, 5, "Aberrant Enderman mutters")
 def _(R, v):
     p = R.uniform(0.95, 1.05)
@@ -546,13 +520,6 @@ def throat(R, dur, f0, size=1.0, amp=((0, 0), (0.15, 1), (0.6, 0.8), (1, 0)), wo
     forms = [(c if np.isscalar(c) else c, b * 1.4, g) for c, b, g in vowels(word, 0.62 * k, 1.3, (1, 0.65, 0.35))]
     x = voice(R, dur, f0, forms, breath, rough, tilt, 0.03, sub, growl, rate, drive=drive, floor=0.02)
     return unit(x * curve(amp, len(x)))
-
-
-def wingbeat(R, dur, f=160, size=1.0):
-    """Skin taking air: a soft thud and the wash after it."""
-    w = whoosh(R, dur, [(0, f * 1.2), (0.3, f * 3), (1, f)], 1.1, [(0, 0), (0.22, 1), (0.5, 0.35), (1, 0)])
-    leather = ad(band(noise(R, 0.12), 300 / size, 2200 / size), 0.004, 0.09)
-    return mix((unit(w), 0, 1), (unit(thump(R, 48 / size + 20, 0.2, click=0.2)), dur * 0.16, 0.55), (unit(leather), dur * 0.2, 0.25))
 
 
 @sound("cluster_dragon.growl", -9, 5, "Dragon growls")
@@ -776,11 +743,6 @@ def groan(R, dur, f, amp=((0, 0), (0.25, 1), (0.7, 0.7), (1, 0))):
     """Metal under load: a bowed plate, sliding."""
     x = voice(R, dur, f, [(420, 90, 1), (1130, 120, 0.7), (1870, 160, 0.5), (2950, 220, 0.25)], 0.12, 0.35, 0.7, 0.03, 0.4, 0.25, 17, drive=1.6)
     return unit(x * curve(amp, len(x)))
-
-
-def beam(dur, f, amp, sour=1.06):
-    """An Eye's light: two hard tones that beat."""
-    return unit(tone(dur, f, amp, ((1, 1), (2, 0.5), (3, 0.35), (sour, 0.8), (2 * sour, 0.3)), vib=0.01, vib_rate=13))
 
 
 @sound("threshold_keeper.ambient", -24, 4, "Threshold Keeper stirs")
@@ -1037,15 +999,6 @@ def _(R, v):
 
 # ---------------------------------------------------------------- Soft, wet and drifting things
 
-def croak(R, f0, dur, rate, scale=1.0, wet=0.2):
-    """A frog's pouch: pulses of throat, each ringing."""
-    n = n_of(dur)
-    t = np.arange(n) / SR
-    r = np.cumsum(curve(rate, n)) / SR
-    pulse = np.exp(-5 * (r % 1.0))
-    x = voice(R, dur, f0, [(560 * scale, 150, 1), (1180 * scale, 220, 0.7), (2300 * scale, 500, 0.2)], 0.12, 0.2, 0.8, 0.015)
-    return mix((unit(x * pulse * curve([(0, 0), (0.1, 1), (0.8, 0.9), (1, 0)], n)), 0, 1), (unit(bubbles(R, dur, 5, 350, 900)), 0, wet))
-
 
 @sound("tear_frog.ambient", -26, 6, "Tear Frog croaks")
 def _(R, v):
@@ -1091,13 +1044,6 @@ def _(R, v):
 def _(R, v):
     gulp = rec("swallow", [1.55, 2.95, 4.05][v], 0.5, 0.95)
     return mix((rec(["lips_b", "lips_a", "lips_c"][v], 0, 0.3, 0.9), 0, 0.6), (gulp, 0.14, 1), (rec("frog", 0, 0.4, 0.8), 0.5, 0.3))
-
-
-def gel(R, dur, f, count=9, slap=0.6):
-    """Thick liquid moving under a skin."""
-    wob = tone(dur, [(0, f), (0.35, f * 1.7), (1, f * 0.8)], [(0, 0), (0.1, 1), (1, 0)], ((1, 1), (2, 0.35)), vib=0.12, vib_rate=17)
-    s = ad(formants(noise(R, dur), [([(0, 900), (0.4, 1700), (1, 600)], 700, 1)]), 0.006, dur)
-    return mix((unit(wob), 0, 0.8), (unit(s), 0, slap), (unit(bubbles(R, dur, count, f * 2.2, f * 8, (0.02, 0.07))), 0.01, 0.6))
 
 
 @sound("tear_cube.squish", -21, 4, "Tear Cube squishes")
@@ -1177,10 +1123,6 @@ def _(R, v):
 def _(R, v):
     p = [1, 0.93, 1.07][v]
     return mix((rec("cork", 0.65, 0.2, 0.75 * p), 0, 1), (rec("wet_shake_b", 0.1, 0.35, 0.95 * p), 0.02, 0.9), (hits(R, "pebbles", 4, 0.05, 0.1, 1.2), 0.04, 0.35))
-
-
-def flask(R, f=1300, t=0.25):
-    return unit(modal(R, t * 1.5, f * GLASS, [t, t * 0.7, t * 0.4, t * 0.25, t * 0.15], [1, .7, .5, .3, .2], 0.0006))
 
 
 @sound("end_brewer.ambient", -30, 4, "End Brewer clinks")
@@ -1288,11 +1230,6 @@ def _(R, v):
 @sound("ingestor.shrink", -19, 1, "Ingestor shrinks back")
 def _(R, v):
     return mix((rec("spray_c", 0.05, 0.85, [(0, 1.0), (1, 0.55)], fade=(0.01, 0.6)), 0, 0.6), (rec("gurgle", 1.0, 0.9, [(0, 0.6), (1, 1.2)]), 0, 0.9), (rec("squelch", 0.1, 0.4, 0.75), 0.75, 1))
-
-
-def whale(R, dur, f, amp=((0, 0), (0.25, 1), (0.7, 0.8), (1, 0)), scale=0.8, breath=0.12, word="ou", **kw):
-    x = voice(R, dur, f, vowels(word, scale, 1.1, (1, 0.35, 0.1)), breath, 0.05, 1.5, 0.006, vib=0.012, vib_rate=4.2, **kw)
-    return unit(x * curve(amp, len(x)))
 
 
 @sound("void_drifter.ambient", -25, 6, "Void Drifter calls")
@@ -1640,10 +1577,6 @@ def _(R, v):
     return mix((rec("moth_wings", [3.8, 3.1][v], 0.6, [(0, 1.4 * p), (1, 0.55 * p)], fade=(0.005, 0.3)), 0, 1), (rec("rat_b", 0.05, 0.4, [(0, 1.6 * p), (1, 0.6 * p)]), 0, 0.5))
 
 
-def snuffle(R, d=0.12, f=700):
-    return unit(formants(noise(R, d), [([(0, f), (1, f * 1.6)], 400, 1), (2300, 800, 0.4)]) * curve([(0, 0), (0.6, 1), (1, 0)], n_of(d)))
-
-
 @sound("shardmole.ambient", -30, 5, "Shardmole snuffles")
 def _(R, v):
     p = R.uniform(0.95, 1.08)
@@ -1667,12 +1600,6 @@ def _(R, v):
     return mix((hit("step_dirt", 2 * v, 0.1, 1.4), 0, 1), (hit("stone_taps", v, 0.04, 1.6), 0.01, 0.4))
 
 
-def digging(R, d, amp):
-    n = n_of(d)
-    scrape = band(R.standard_normal(n), 300, 2400) * np.maximum(0, np.sin(TAU * 7.5 * np.arange(n) / SR)) ** 1.5
-    return unit(mix((unit(scrape), 0, 0.8), (unit(grit(R, d, int(46 * d), 600, 3000, (0.006, 0.02))), 0, 0.9)) * curve(amp, n))
-
-
 @sound("shardmole.burrow", -23, 3, "Shardmole digs in")
 def _(R, v):
     p = [1, 0.93, 1.07][v]
@@ -1685,13 +1612,6 @@ def _(R, v):
     p = [1, 0.93, 1.07][v]
     dig = shape(rec("ground", 0.1 + 0.2 * v, 0.85, 1.25 * p), [(0, 0.1), (0.8, 1), (1, 0.6)])
     return mix((dig, 0, 1), (hits(R, "pebbles", 5, 0.08, 0.12, 1.0), 0.35, 0.7), (hits(R, "flasks", 3, 0.08, 0.15, 1.5), 0.55, 0.25), (rec("dog_sniff", 0.85, 0.35, 1.3), 0.72, 0.5))
-
-
-def pith(R, f, t=0.12):
-    """Chorus flesh: a hollow, slightly rubbery knock."""
-    n = n_of(t * 1.6)
-    k = np.exp(-np.arange(n) / SR * 40)
-    return unit(sum(a * np.sin(TAU * np.cumsum(f * m * (1 + 0.35 * k)) / SR) * np.exp(-6.9 * np.arange(n) / SR / (t / m**0.5)) for m, a in ((1, 1), (2.05, 0.5), (3.4, 0.25))))
 
 
 @sound("vaulter.ambient", -26, 5, "Vaulter creaks")
