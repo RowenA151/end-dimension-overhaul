@@ -15,6 +15,9 @@ public final class DuskcapConfig {
             GROVE_MIN_H, GROVE_MAX_H, PUFFS_MIN, PUFFS_MAX, PUFF_LIFT_AMP, PUFF_LIFT_TICKS, PUFF_FALL_TICKS, PUFF_REGROW, PUFF_GEL;
     private static ModConfigSpec.DoubleValue BOUNCE_FACTOR, BOUNCE_MIN, ELDER_DEPTH, ELDER_LAND, GROVE_DEPTH, GROVE_CHANCE, PUFF_REACH;
 
+    private static ModConfigSpec.IntValue GIANT_BRACKETS, CLUSTER;
+    private static ModConfigSpec.DoubleValue VEIL;
+
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
         b.comment("Duskcap Forest rework (change plan, Dec 20): lit caps bounce, one Elder Duskcap per patch, dense staggered groves you",
@@ -45,6 +48,9 @@ public final class DuskcapConfig {
         GROVE_SPACING = b.comment("Least distance between two giants' feet in one chunk, blocks.").defineInRange("groveSpacing", 7, 2, 16);
         GROVE_MIN_H = b.comment("Shortest grove giant, blocks: grove heights are staggered so caps make steps.").defineInRange("groveHeightMin", 10, 6, 30);
         GROVE_MAX_H = b.comment("Tallest grove giant, blocks.").defineInRange("groveHeightMax", 22, 6, 30);
+        GIANT_BRACKETS = b.comment("Most small bracket caps up a tall giant's stem (2026-12-22; steps to climb, lit like the cap).").defineInRange("giantBrackets", 2, 0, 4);
+        VEIL = b.comment("Chance a tall giant wears a veil: a pale ring round its stem under the cap.").defineInRange("giantVeilChance", 0.6, 0.0, 1.0);
+        CLUSTER = b.comment("Most little Duskcaps clustered round a giant's foot.").defineInRange("giantCluster", 5, 0, 16);
         PUFFS_MIN = b.comment("Fewest Spore Puffs tried on a Duskcap chunk's mycelium.").defineInRange("puffsMin", 2, 0, 16);
         PUFFS_MAX = b.comment("Most Spore Puffs tried on a Duskcap chunk's mycelium.").defineInRange("puffsMax", 4, 0, 16);
         PUFF_LIFT_AMP = b.comment("Levitation amplifier a bursting Spore Puff gives (7 with 17 ticks lifts about 9 blocks).").defineInRange("puffLiftAmplifier", 7, 0, 30);
@@ -84,6 +90,9 @@ public final class DuskcapConfig {
     public static int groveSpacing() { return get(GROVE_SPACING, 7); }
     public static int groveHeightMin() { return Math.min(get(GROVE_MIN_H, 10), get(GROVE_MAX_H, 22)); }
     public static int groveHeightMax() { return Math.max(get(GROVE_MIN_H, 10), get(GROVE_MAX_H, 22)); }
+    public static int giantBrackets() { return get(GIANT_BRACKETS, 2); }
+    public static double giantVeil() { return get(VEIL, 0.6); }
+    public static int giantCluster() { return get(CLUSTER, 5); }
     public static int puffsMin() { return Math.min(get(PUFFS_MIN, 2), get(PUFFS_MAX, 4)); }
     public static int puffsMax() { return Math.max(get(PUFFS_MIN, 2), get(PUFFS_MAX, 4)); }
     public static int puffLiftAmplifier() { return get(PUFF_LIFT_AMP, 7); }

@@ -173,6 +173,8 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent e) {
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.EMBER_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, false));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModGrowth.PETAL.get(), PetalParticle.Provider::new);
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModGrowth.DRIFT_MOTE.get(), DriftMoteParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.TEAR_DRIP.get(), TearDripParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.SWARM_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, true));
         // All dragon's breath is abyss cyan (one colour rule, Dec 21): the dragon's attacks, and vanilla's own breath
@@ -216,6 +218,7 @@ public final class EndOverhaulClient {
         WeatherSounds.register();
         GroveAmbience.register();
         PatchBiomeAmbience.register();
+        KelpAmbience.register();
         FenAmbience.register(); // docs/20: the Breath Fen's air
         EndMusic.register();
         SkyRenderer.register();

@@ -16,13 +16,7 @@
       "sound": "endoverhaul:ambient.kelp.additions",
       "tick_chance": 0.006
     },
-    "ambient_sound": "endoverhaul:ambient.kelp.loop",
-    "particle": {
-      "options": {
-        "type": "minecraft:reverse_portal"
-      },
-      "probability": 0.002
-    }
+    "ambient_sound": "endoverhaul:ambient.kelp.loop"
   },
   "features": [
     [

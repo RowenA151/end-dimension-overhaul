@@ -216,9 +216,11 @@ public final class LifeRules {
         // Grove chorus.
         ChorusType t = ChorusType.living(s);
         if (t != null) {
-            if (!where.inGrove(pos)) return 0;
+            // A fen willow's crown (only its fronds) withers and comes back pale; the rest is a grove's.
+            boolean willow = !where.inGrove(pos) && b instanceof io.github.rowena151.endoverhaul.chorus.ChorusFrondsBlock && where.inFen(pos);
+            if (!willow && !where.inGrove(pos)) return 0;
             if (grove == LifeLook.DEAD && t != ChorusType.UNSTABLE) return GroveWither.turn(level, pos, ChorusType.UNSTABLE);
-            if (grove == LifeLook.ALIVE && t == ChorusType.UNSTABLE && LifeCatchupConfig.groveRevives()) return GroveWither.turn(level, pos, ChorusType.PLAIN);
+            if (grove == LifeLook.ALIVE && t == ChorusType.UNSTABLE && LifeCatchupConfig.groveRevives()) return GroveWither.turn(level, pos, willow ? ChorusType.STABLE : ChorusType.PLAIN);
             return 0;
         }
         for (ChorusType k : ChorusType.values()) {

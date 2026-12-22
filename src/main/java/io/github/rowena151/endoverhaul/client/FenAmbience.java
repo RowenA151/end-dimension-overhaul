@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.domain.DomainSync;
 import io.github.rowena151.endoverhaul.domain.StormFogCurve;
 import io.github.rowena151.endoverhaul.registry.ModFen;
 import io.github.rowena151.endoverhaul.registry.ModFluids;
+import io.github.rowena151.endoverhaul.registry.ModGrowth;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
 import net.minecraft.client.Minecraft;
@@ -144,7 +145,7 @@ public final class FenAmbience {
             if (!level.getBlockState(at).isAir() || !level.getBiome(at).is(ModFen.BREATH_FEN)) continue;
             if (r.nextDouble() * n < motes) {
                 if (r.nextInt(3) == 0) level.addParticle(ModWeather.SWARM_MOTE.get(), x, y, z, 0, 0, 0);
-                else level.addParticle(ParticleTypes.SPORE_BLOSSOM_AIR, x, y, z, 0, 0, 0);
+                else level.addParticle(ModGrowth.mote(r.nextInt(3) == 0 ? ModGrowth.LILAC : ModGrowth.CYAN), x, y, z, 0, 0.006, 0);
             } else {
                 level.addParticle(r.nextInt(3) == 0 ? ParticleTypes.WHITE_ASH : ParticleTypes.ASH, x, y, z, (r.nextDouble() - 0.5) * 0.02, -0.02, (r.nextDouble() - 0.5) * 0.02);
             }
