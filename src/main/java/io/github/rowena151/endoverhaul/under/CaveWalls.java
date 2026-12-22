@@ -27,7 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * <p>Each chunk faces only its own columns, from the site's pure shape: a wall is a block beside a column the plan
  * leaves open. Thread safe.
  */
-final class CaveWalls {
+public final class CaveWalls {
     private CaveWalls() {}
 
     private enum Side { FLOOR, ROOF, WALL }
@@ -82,7 +82,7 @@ final class CaveWalls {
      * underside hangs above the plan: Void Slate from the floor up to that underside, ragged below. Over a natural cave
      * (rock again further down) or a crack right through, the room itself is cut whole: only a floor across it. Before anything else is placed.
      */
-    static void footing(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
+    public static void footing(WorldGenLevel level, CaveSites.Site s, int x0, int z0) {
         BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         int lowest = EndOverhaulConfig.cavesMinY() - EndOverhaulConfig.cavesFloor(); // the rock under the deepest natural cave
