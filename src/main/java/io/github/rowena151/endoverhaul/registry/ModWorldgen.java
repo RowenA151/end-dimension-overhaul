@@ -53,6 +53,9 @@ public final class ModWorldgen {
     public static final DeferredRegister<net.minecraft.world.level.levelgen.feature.Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, EndOverhaul.MODID);
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.VoidTendrilFeature> VOID_TENDRILS =
             FEATURES.register("void_tendrils", () -> new io.github.rowena151.endoverhaul.worldgen.VoidTendrilFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
+    /** A few Void Tendrils under ordinary islands (2026-12-22). */
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.StrayTendrilsFeature> STRAY_TENDRILS =
+            FEATURES.register("stray_tendrils", () -> new io.github.rowena151.endoverhaul.worldgen.StrayTendrilsFeature(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
     /** The Void Kelp Forest's Bell (Dec 21): a hollow ring of long tendrils under the biggest island of a square. */
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.levelgen.feature.Feature<?>, io.github.rowena151.endoverhaul.worldgen.KelpBellFeature> KELP_BELL =
             FEATURES.register("kelp_bell", io.github.rowena151.endoverhaul.worldgen.KelpBellFeature::new);

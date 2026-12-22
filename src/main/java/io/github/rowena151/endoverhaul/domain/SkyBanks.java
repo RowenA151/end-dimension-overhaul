@@ -26,10 +26,17 @@ public final class SkyBanks {
      * @param lobesMax most storm cells in a bank
      * @param strength 0..1: how stormy the banks are, on average (dark and towering, or thin and pale)
      * @param tall     a bank stands this many times as tall as the same cells do in a domain's flat deck: a thunderhead, not a sheet
+     * @param salt     sets one sky of banks apart from another
      */
     public record Params(double cell, double chance, int winds, double speed, double bottom, double top, double climb, double life, int lobesMin, int lobesMax,
-            double strength, double tall) {
-        public static final Params DEFAULT = new Params(350, 0.75, 3, 0.07, 308, 412, 24000, 36000, 4, 14, 0.85, 1.7);
+            double strength, double tall, long salt) {
+        public static final Params DEFAULT = new Params(330, 0.85, 3, 0.07, 308, 412, 24000, 36000, 4, 14, 0.85, 1.7);
+        /** The dragons' storm sea: the banks of one wind, broad, low and so close that they join into a domain's deck, with rents in it. */
+        public static final Params SEA = new Params(150, 0.95, 1, 0.05, 300, 310, 24000, 72000, 14, 20, 0.95, 1.0, 0x3EA0D5L);
+
+        public Params(double cell, double chance, int winds, double speed, double bottom, double top, double climb, double life, int lobesMin, int lobesMax, double strength, double tall) {
+            this(cell, chance, winds, speed, bottom, top, climb, life, lobesMin, lobesMax, strength, tall, 0);
+        }
     }
 
     /** One bank now: its middle, how much of it is there (0..1), how stormy it is, its wind's bearing, its cells and its shape's seed (its id). */
@@ -68,13 +75,14 @@ public final class SkyBanks {
 
     /** Wind {@code w}'s motion, blocks a tick (x, z). */
     public static double[] wind(int w, Params p) {
-        long s = BreathDeck.mix(SALT, w);
+        long s = BreathDeck.mix(SALT + p.salt(), w);
         double a = (w + 0.6 * (BreathDeck.unit(s, 1) - 0.5)) / Math.max(1, p.winds()) * Math.PI * 2 + 0.7, v = p.speed() * (0.7 + 0.6 * BreathDeck.unit(s, 2));
         return new double[] {Math.cos(a) * v, Math.sin(a) * v};
     }
 
     private static Bank bank(int w, double[] wind, long i, long j, double gx, double gz, double cell, double time, Params p) {
-        long id = BreathDeck.mix(BreathDeck.mix(i, j), SALT + w);
+        // (One number at a time: near the world's middle mix(i, j) alone gives two squares the same bank.)
+        long id = BreathDeck.mix(BreathDeck.mix(BreathDeck.mix(SALT + p.salt(), w), i), j);
         double turns = time / (Math.max(200, p.life()) * (0.8 + 0.4 * BreathDeck.unit(id, 1))) + BreathDeck.unit(id, 2);
         double trip = Math.floor(turns), life = turns - trip;
         long shape = BreathDeck.mix(id, (long) trip);
