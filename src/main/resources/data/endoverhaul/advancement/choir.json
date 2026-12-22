@@ -1,0 +1,29 @@
+{
+  "parent": "endoverhaul:under_the_islands",
+  "display": {
+    "icon": {
+      "id": "minecraft:amethyst_cluster"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.choir.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.choir.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "sung": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "choir_sung"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 30
+  }
+}

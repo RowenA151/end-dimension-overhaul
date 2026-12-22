@@ -13,6 +13,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
@@ -20,7 +23,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * Block or cluster, with anything in hand, to ring it. Every Chime Crawler within {@code hushRange} freezes for
  * {@code hushTicks}, and that block goes dull and silent for {@code dullTicks}, so you keep moving to fresh crystal. An
  * Amethyst Block in a column at least {@code choirTrunkMin} tall (the Choir Tree's trunk) rings out to
- * {@code choirHushRange}, but only once per {@code choirHushCooldown} for the whole trunk.
+ * {@code choirHushRange}, but only once per {@code choirHushCooldown} for the whole trunk. An arrow or anything else thrown
+ * rings it as a hand does. A Crystal Hollow's giant crystal rings as one ({@link CrystalChoir}).
  */
 public final class AmethystHush {
     private AmethystHush() {}
@@ -42,15 +46,27 @@ public final class AmethystHush {
         if (rings(level.getBlockState(e.getPos()))) ring(level, e.getPos());
     }
 
+    public static void onHit(ProjectileImpactEvent e) {
+        if (e.getRayTraceResult() instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK && e.getProjectile().level() instanceof ServerLevel level
+                && rings(level.getBlockState(hit.getBlockPos()))) ring(level, hit.getBlockPos(), false);
+    }
+
     /** Rings the amethyst at {@code pos}: returns the crawlers hushed, or -1 when the block (or trunk) is still dull. Public for tests. */
     public static int ring(ServerLevel level, BlockPos pos) {
+        return ring(level, pos, true);
+    }
+
+    /** {@code knock}: whether dull amethyst answers with a knock (a rocket held against it hits it every tick). */
+    private static int ring(ServerLevel level, BlockPos pos, boolean knock) {
         BlockState s = level.getBlockState(pos);
         if (!rings(s)) return -1;
         Map<Long, Long> m = dull(level);
         if (m.size() > 4096) m.entrySet().removeIf(en -> en.getValue() < level.getGameTime());
         BlockPos key = pos;
         int range = UnderConfig.hushRange(), dullFor = UnderConfig.dullTicks();
-        if (s.is(Blocks.AMETHYST_BLOCK)) {
+        CrystalChoir.Voice voice = CrystalChoir.voice(level, pos);
+        if (voice != null) key = voice.key();
+        else if (s.is(Blocks.AMETHYST_BLOCK)) {
             BlockPos lo = pos, hi = pos;
             while (level.getBlockState(lo.below()).is(Blocks.AMETHYST_BLOCK)) lo = lo.below();
             while (level.getBlockState(hi.above()).is(Blocks.AMETHYST_BLOCK)) hi = hi.above();
@@ -63,11 +79,12 @@ public final class AmethystHush {
         long now = level.getGameTime();
         Long until = m.get(key.asLong());
         if (until != null && until > now) {
-            level.playSound(null, pos, ModSounds.CRYSTAL_RING.get(), SoundSource.BLOCKS, 0.4F, 0.6F);
+            if (knock) level.playSound(null, pos, ModSounds.CRYSTAL_RING.get(), SoundSource.BLOCKS, 0.4F, 0.6F);
             return -1;
         }
         m.put(key.asLong(), now + dullFor);
-        level.playSound(null, pos, ModSounds.CRYSTAL_HUM.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
+        if (voice != null) CrystalChoir.ring(level, voice, pos);
+        else level.playSound(null, pos, ModSounds.CRYSTAL_HUM.get(), SoundSource.BLOCKS, 1.5F, 1.0F);
         level.sendParticles(ParticleTypes.NOTE, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 3, 0.4, 0.2, 0.4, 0.5);
         int n = 0;
         double r2 = (double) range * range + 1;
