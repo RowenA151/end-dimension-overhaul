@@ -167,6 +167,9 @@ public class ObsidianQuarryPiece extends BuildPiece {
         }
         // Benches read apart from the faces: the floors are worn, chipped with void slate, and weep little.
         double r = rand(2000 + x * 37 + z * 3);
+        // The brink of each bench is dressed in void slate, a clean line that shows how the pit steps down.
+        int deeper = Math.max(Math.max(l.depth(x + 1, z), l.depth(x - 1, z)), Math.max(l.depth(x, z + 1), l.depth(x, z - 1)));
+        if (deeper > d) return b(r < 0.7 ? ModGround.VOID_SLATE_BRICKS.get() : ModGround.COBBLED_VOID_SLATE.get());
         return r < 0.28 ? b(ModGround.COBBLED_VOID_SLATE.get()) : r < 0.28 + crying * 0.25 ? b(Blocks.CRYING_OBSIDIAN) : b(Blocks.OBSIDIAN);
     }
 

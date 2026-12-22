@@ -1,1 +1,16 @@
-{"variants":{"quiet=false":{"model":"endoverhaul:block/tearspout"},"quiet=true":{"model":"endoverhaul:block/tearspout"}}}
+{
+  "variants": {
+    "crown=false,quiet=false": {
+      "model": "endoverhaul:block/tearspout"
+    },
+    "crown=false,quiet=true": {
+      "model": "endoverhaul:block/tearspout_quiet"
+    },
+    "crown=true,quiet=false": {
+      "model": "endoverhaul:block/tearspout_crown"
+    },
+    "crown=true,quiet=true": {
+      "model": "endoverhaul:block/tearspout_crown_quiet"
+    }
+  }
+}

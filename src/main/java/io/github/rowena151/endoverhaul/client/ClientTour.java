@@ -103,6 +103,70 @@ public final class ClientTour {
      *  it, facing it. Not NoAI: a NoAI dragon's client copy never takes position updates. */
     private static int[] fogEdge;
 
+    private static net.minecraft.core.BlockPos bloomAt;
+
+    /** Takes the tourist to the Chorus Grove nearest the perch. */
+    private static void bloomGrove(int[] perch) {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        server.execute(() -> {
+            var end = server.getLevel(net.minecraft.world.level.Level.END);
+            var grove = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, io.github.rowena151.endoverhaul.EndOverhaul.id("chorus_grove"));
+            var at = end.findClosestBiome3d(b -> b.is(grove), new net.minecraft.core.BlockPos(perch[0], 70, perch[1]), 3200, 32, 64);
+            if (at == null) {
+                io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.warn("TOUR no Chorus Grove near the perch");
+                return;
+            }
+            server.getPlayerList().getPlayers().get(0).teleportTo(end, at.getFirst().getX() + 0.5, 110, at.getFirst().getZ() + 0.5, 0, 60);
+        });
+    }
+
+    /** The open Breathbloom nearest the tourist with level ground beside it gets an Ingestor ready to pour, and the tourist a side view. */
+    private static void bloomIngestor() {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        server.execute(() -> {
+            var p = server.getPlayerList().getPlayers().get(0);
+            var end = p.serverLevel();
+            var blooms = end.getPoiManager().findAllClosestFirstWithType(h -> h.is(io.github.rowena151.endoverhaul.registry.ModBloom.BREATHBLOOM_POI_TYPE.getKey()), b -> true,
+                    p.blockPosition(), 128, net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).map(com.mojang.datafixers.util.Pair::getSecond).toList();
+            io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.info("TOUR {} Breathblooms near", blooms.size());
+            for (var b : blooms) {
+                if (!io.github.rowena151.endoverhaul.brewer.CultureBloomBlock.takes(end, b)) continue;
+                boolean level = true;
+                for (int dx = -5; dx <= 2 && level; dx++) for (int dz = -5; dz <= 1 && level; dz++) {
+                    var q = b.offset(dx, 0, dz);
+                    level = end.getBlockState(q).getCollisionShape(end, q).isEmpty() && end.getBlockState(q.above()).getCollisionShape(end, q.above()).isEmpty()
+                            && end.getBlockState(q.above(2)).getCollisionShape(end, q.above(2)).isEmpty() && end.getBlockState(q.below()).isSolid();
+                }
+                // The one it will pick: no other as near to where it stands.
+                var stand = b.offset(-3, 0, 0);
+                if (!level || blooms.stream().anyMatch(o -> !o.equals(b) && o.distSqr(stand) <= 10)) continue;
+                bloomAt = b;
+                var i = io.github.rowena151.endoverhaul.registry.ModBrewer.INGESTOR.get().create(end);
+                var tag = i.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+                tag.putInt("Stock", 3);
+                tag.put("Seed", new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BLAZE_POWDER).save(end.registryAccess()));
+                i.load(tag);
+                i.setNoAi(true);
+                i.setPersistenceRequired();
+                i.moveTo(b.getX() - 2.7, b.getY(), b.getZ() + 0.5, -90, 0);
+                i.yBodyRot = i.yHeadRot = -90;
+                end.addFreshEntity(i);
+                p.teleportTo(end, b.getX() + 0.6, b.getY() + 0.2, b.getZ() - 3.6, 14, 8);
+                return;
+            }
+            io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.warn("TOUR no open Breathbloom on level ground");
+        });
+    }
+
+    /** Right up to the bloom it poured into. */
+    private static void bloomClose() {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        server.execute(() -> {
+            var p = server.getPlayerList().getPlayers().get(0);
+            if (bloomAt != null) p.teleportTo(p.serverLevel(), bloomAt.getX() + 0.9, bloomAt.getY() - 0.1, bloomAt.getZ() - 1.2, 14, 32);
+        });
+    }
+
     /** From the perch west to where the island ends; stand 8 blocks inside it, or fly 28 out past it, looking out. */
     private static void fogEdge(int[] perch, boolean out) {
         var server = Minecraft.getInstance().getSingleplayerServer();
@@ -1231,6 +1295,39 @@ public final class ClientTour {
                     40, () -> io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = -1));
             for (int n = 0; n < 8; n++) STOPS.add(new Stop("anim-ingestor-poses-" + n, List.of(), 6));
         }
+        if (has(onlys, "ingestor-bloom")) {
+            // The Ingestor pours into a wild Breathbloom: one is looked for in the nearest Chorus Grove, and an Ingestor set by it.
+            STOPS.add(new Stop("ingestor-bloom-go", List.of("gamemode spectator @s", "gamerule sendCommandFeedback false", "time set noon"), 300, () -> {
+                Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true);
+                bloomGrove(perch);
+            }));
+            STOPS.add(new Stop("ingestor-bloom-set", List.of(), 10, ClientTour::bloomIngestor));
+            for (int n = 0; n < 9; n++) STOPS.add(new Stop("ingestor-bloom-" + n, List.of(), 9));
+            STOPS.add(new Stop("ingestor-bloom-close", List.of(), 20, ClientTour::bloomClose));
+        }
+        if (has(onlys, "ingestor-pour")) {
+            // The Ingestor's liquids (Rowen 2026-12-22): one with Blaze Powder grown pours into a cauldron; more cauldrons
+            // stand by, a level each of other cultures, for their colours, and bottled cultures lie in front.
+            int ix = ox - 190, iy = oy + 70, iz = oz + 120;
+            String iview = ow1 + "tp @s " + (ix + 2.5) + " " + (iy + 4.2) + " " + (iz - 5.5) + " 0 32";
+            List<String> set = new java.util.ArrayList<>(List.of("time set noon", "gamerule sendCommandFeedback false",
+                    ow1 + "fill " + (ix - 10) + " " + iy + " " + (iz - 10) + " " + (ix + 14) + " " + iy + " " + (iz + 6) + " minecraft:end_stone",
+                    ow1 + "setblock " + (ix + 3) + " " + (iy + 1) + " " + iz + " minecraft:cauldron",
+                    ow1 + "summon endoverhaul:ingestor " + (ix - 0.5) + " " + (iy + 1) + " " + (iz + 0.5)
+                            + " {NoAI:1b,PersistenceRequired:1b,Rotation:[-90f,0f],Stock:3,Seed:{id:\"minecraft:blaze_powder\",count:1}}"));
+            String[] cultures = {"minecraft:nether_wart", "minecraft:sugar", "minecraft:ghast_tear"};
+            for (int n = 0; n < cultures.length; n++) {
+                set.add(ow1 + "setblock " + (ix + 5 + n % 2) + " " + (iy + 1) + " " + (iz - 3 + n) + " endoverhaul:culture_cauldron[level=" + (n + 1) + "]{culture:{id:\"" + cultures[n] + "\",count:1}}");
+                set.add("item replace entity @s hotbar." + n + " with endoverhaul:bottled_culture[endoverhaul:culture=\"" + cultures[n] + "\"]");
+            }
+            set.add("item replace entity @s hotbar.3 with endoverhaul:bottled_culture[endoverhaul:culture=\"minecraft:blaze_powder\"]");
+            set.add("item replace entity @s hotbar.4 with minecraft:potion[minecraft:potion_contents={potion:\"minecraft:swiftness\"}]");
+            set.add("item replace entity @s hotbar.5 with endoverhaul:void_tears_bottle");
+            STOPS.add(new Stop("ingestor-pour-go", List.of("gamemode spectator @s", iview), 100));
+            STOPS.add(new Stop("ingestor-pour-set", set, 5));
+            for (int n = 0; n < 8; n++) STOPS.add(new Stop("ingestor-pour-" + n, n == 0 ? List.of(iview) : List.of(), 9));
+            STOPS.add(new Stop("ingestor-pour-bottles", List.of("gamemode creative @s", "tp @s ~ ~-3 ~"), 20));
+        }
         if (has(onlys, "anim-dragon")) {
             // Animation pass: one NoAI Cluster Dragon (it floats where summoned) posed in each clip in turn by name
             // (anim:<clip>, looped), seen side on from far enough back to hold the whole wingspan; frames sample it. A NoAI
@@ -1291,7 +1388,11 @@ public final class ClientTour {
         if (has(onlys, "pk")) IrisPackTour.stops(c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: under a real shader pack
         if (has(onlys, "seen")) SeenTour.stops(server, ax, az, c, e, first(onlys, "seen"), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "bl")) BiomeLifeTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/11: thin biomes (w3-biomes)
+        if (has(onlys, "open")) OpenBiomesTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the open biomes
         if (has(onlys, "life")) LifeTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Dec 21: life catch-up
+        if (has(onlys, "dsky-break")) DomainSkyTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // a storm at its dragon's death and return
+        if (has(onlys, "dsky-storm")) DomainSkyTour.ground(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // a Dragon Storm on the ground
+        if (has(onlys, "grow")) GrowthTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/11: Grove, Kelp Forest, Duskcap Forest, Fen
         if (has(onlys, "fen")) FenTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20: the Breath Fen
         if (has(onlys, "onlooker")) OnlookerTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/19: onlooker
         if (has(onlys, "young")) YoungDragonTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20: young dragons, ages
@@ -1300,6 +1401,7 @@ public final class ClientTour {
         if (has(onlys, "pack3d")) Pack3dTour.stops(ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "fx")) FxTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // effects as a fighter sees them
         if (has(onlys, "polish")) PolishTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // polish Dec 21: End light, sky, glows
+        if (has(onlys, "mounts")) MountRideTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // real keys on a Vaulter and an Elder Wyrm
         if (has(onlys, "ride")) DrifterRideTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // a real ridden Drifter: leap height, glide, creep
         if (has(onlys, "music")) MusicTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/16: which piece plays where
         if (has(onlys, "ambience")) AmbienceTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/16: what each biome sounds like

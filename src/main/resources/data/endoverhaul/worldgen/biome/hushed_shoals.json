@@ -13,15 +13,16 @@
       "probability": 0.002
     },
     "mood_sound": {
-      "sound": "minecraft:ambient.cave",
+      "sound": "endoverhaul:ambient.deep.mood",
       "tick_delay": 6000,
       "block_search_extent": 8,
       "offset": 2.0
     },
     "additions_sound": {
-      "sound": "minecraft:block.sculk.charge",
-      "tick_chance": 0.0006
-    }
+      "sound": "endoverhaul:ambient.hushed.additions",
+      "tick_chance": 0.0016
+    },
+    "ambient_sound": "endoverhaul:ambient.hushed.loop"
   },
   "features": [
     [],

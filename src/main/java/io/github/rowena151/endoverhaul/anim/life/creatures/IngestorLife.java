@@ -9,6 +9,7 @@ public final class IngestorLife {
 
     public static LifeProfile profile() {
         return LifeProfile.of("ingestor")
+                .blink(7F, 0.24F, "eye_left", "eye_right")
                 .breathe("body", 3.2F, 0.015F) // the clips breathe the sac too: this only keeps it from ever being still
                 .breathe("mouth", 3.2F, 0.08F, 0.0F, 0.08F, 0, 0)
                 .chain("arm_left").turn(Z, 0.03F, 1).drag(7, 0).feel(2, 0.4F, 1, 20).done()

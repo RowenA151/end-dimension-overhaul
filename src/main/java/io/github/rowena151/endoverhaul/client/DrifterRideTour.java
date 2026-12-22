@@ -56,7 +56,8 @@ final class DrifterRideTour {
             jumpTicks = 40;
             track = true;
         });
-        sink.add("ride-top", List.of(), 62, null);
+        sink.add("ride-rise-later", List.of(), 5, null);
+        sink.add("ride-top", List.of(), 57, null);
         sink.add("ride-glide", List.of(), 60, () -> strand());
         sink.add("ride-dive", List.of(), 40, () -> look = 60.0F);
         sink.add("ride-down", List.of(), 260, () -> look = 0.0F);

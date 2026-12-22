@@ -58,6 +58,45 @@ class DragonFightPlanTest {
     }
 
     @Test
+    void stringsFlowAndEndOnAnOpening() {
+        List<Attack> hunt = DragonFightPlan.pool(Phase.HUNT, false, false), unbound = DragonFightPlan.pool(Phase.UNBOUND, false, false);
+        for (double r = 0; r < 1; r += 0.02) {
+            Attack first = DragonFightPlan.compose(hunt, a -> true, null, 0, 2, r);
+            assertFalse(DragonFightPlan.closes(first), "a string of two opened with " + first);
+            assertEquals(Attack.DOWNDRAFT, DragonFightPlan.compose(hunt, a -> true, Attack.TALON_RAKE, 1, 2, r));
+            assertEquals(Attack.STARFALL_DIVE, DragonFightPlan.compose(unbound, a -> true, Attack.ABYSS_BARRAGE, 2, 3, r), "the barrage ends in the dive");
+            // what would follow is on cooldown: anything else that is ready, never the same attack twice
+            Attack other = DragonFightPlan.compose(hunt, a -> a == Attack.LANE_CHARGE || a == Attack.TALON_RAKE, Attack.TALON_RAKE, 1, 2, r);
+            assertEquals(Attack.LANE_CHARGE, other);
+        }
+        assertNull(DragonFightPlan.compose(hunt, a -> false, null, 0, 2, 0.3));
+        assertTrue(DragonFightPlan.stringOver(Attack.DOWNDRAFT, 0, 3), "an attack that leaves it low must rest");
+        assertFalse(DragonFightPlan.stringOver(Attack.TALON_RAKE, 0, 2));
+        assertTrue(DragonFightPlan.stringOver(Attack.TALON_RAKE, 1, 2));
+    }
+
+    @Test
+    void eachPhaseOpensWithItsOwnAttack() {
+        assertNull(DragonFightPlan.opener(0, false));
+        for (Phase p : List.of(Phase.HUNT, Phase.UNBOUND)) {
+            Attack a = DragonFightPlan.opener(DragonFightPlan.rank(p, false, false), false);
+            assertEquals(p, a.phase);
+            assertTrue(DragonFightPlan.pool(p, false, false).contains(a));
+        }
+        assertEquals(0, DragonFightPlan.rank(Phase.HUNT, true, false));
+        Attack cornered = DragonFightPlan.opener(DragonFightPlan.rank(Phase.HUNT, true, true), true);
+        assertTrue(DragonFightPlan.pool(Phase.HUNT, true, true).contains(cornered));
+    }
+
+    @Test
+    void theShockCatchesOnlyThoseOnTheGroundAsItPasses() {
+        assertTrue(DragonFightPlan.onWave(8.0, 7.0, 7.5, 0.0));
+        assertFalse(DragonFightPlan.onWave(8.0, 7.0, 7.5, 1.0), "jumped");
+        assertFalse(DragonFightPlan.onWave(8.0, 5.0, 6.0, 0.0), "not there yet");
+        assertTrue(DragonFightPlan.onWave(8.0, 4.0, 20.0, 0.0), "a fast shock skips nobody");
+    }
+
+    @Test
     void telegraphsScaleWithAgeAndKeepTheirFloor() {
         assertEquals(40, DragonFightPlan.telegraph(40, 1.0, true, 20));
         assertEquals(47, DragonFightPlan.telegraph(40, 0.85, true, 20));

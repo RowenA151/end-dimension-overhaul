@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Every creature's own sounds (docs/16-sound.md), never vanilla audio. Two ways to make one:
-rec() from scripts/sound_samples.py layers and re-pitches real public-domain recordings (scripts/sound-sources), and
-scripts/sound_synth.py makes sound from maths. Use recordings for anything with a throat, a body or glass in it: the
-synthesized ones sounded fake there and Rowen had 28 remade (2026-12-22). Maths is for ticks, rumbles and wind.
+"""Every creature's own sounds (docs/16-sound.md), never vanilla audio. Every recipe layers, re-pitches and reverses real
+public-domain recordings (scripts/sound-sources, cut by rec(), hit() and cry() in scripts/sound_samples.py); sounds made
+from maths came out electronic and Rowen sent them back (2026-12-22). scripts/sound_synth.py only mixes, filters and
+adds a rumble or thump under a big sound.
+
+In time with the picture: a blow's sound (attack, bash, slam, lash, glare_hit, hurt) hits at 0 s, because the game plays
+it on the tick the blow lands. A charge-up lands at the time sound/ChargeSounds gives. Steps and wingbeats are played by
+sound/MotionSounds as the foot or wing on screen comes down.
 
   python3 scripts/mob-sounds.py [name-prefix ...]   writes sounds/entity/<mob>/*.ogg, sounds.json and the subtitles
                                                     (a prefix, e.g. `seam_crawler`, remakes only those files)
@@ -26,7 +30,7 @@ from pathlib import Path
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sound_synth import *  # noqa: E402,F403
-from sound_samples import rec, shape  # noqa: E402
+from sound_samples import cry, hit, hits, prompt, rec, shape  # noqa: E402
 
 ASSETS = Path(__file__).resolve().parent.parent / "src/main/resources/assets/endoverhaul"
 STEP = "footsteps"
@@ -43,92 +47,75 @@ def sound(name, db, takes, subtitle):
 
 # ---------------------------------------------------------------- Crawlers
 
-def legs(R, count, gap, f, d=0.02, body=CHITIN, hiss=0.6, slow=1.0):
-    """Feet or mandibles one after the other, never quite even."""
-    parts, t = [], 0.0
-    for _ in range(count):
-        parts.append((tick(R, f * R.uniform(0.82, 1.2), d * R.uniform(0.7, 1.3), body, hiss), t, R.uniform(0.5, 1)))
-        t += gap * R.uniform(0.6, 1.4)
-        gap *= slow
-    return mix(*parts)
-
-
-def squeal(R, dur, hi, lo, forms, rough=0.5, breath=0.45):
-    """An insect's cry: a rough falling whistle, more air than voice."""
-    return voice(R, dur, [(0, hi * 0.8), (0.12, hi), (1, lo)], forms, breath=breath, rough=rough, tilt=0.7, jitter=0.05, sub=0.35, growl=0.5,
-                 growl_rate=R.uniform(55, 80), drive=1.5, top=12000) * curve([(0, 0), (0.05, 1), (0.6, 0.6), (1, 0)], n_of(dur))
-
 
 @sound("seam_crawler.ambient", -21, 5, "Seam Crawler clicks")
 def _(R, v):
-    clicks = legs(R, R.integers(2, 5), 0.085, 2100, 0.03, STONE)
-    r = rasp(R, R.uniform(0.35, 0.55), [(0, 34), (0.5, 62), (1, 28)], [(0, 1700), (0.5, 2500), (1, 1500)], STONE, 0.011)
-    hiss = whoosh(R, 0.5, [(0, 2600), (1, 3900)], 0.9)
-    return mix((unit(clicks), 0, 1.0), (unit(r), 0.16, 0.8), (unit(hiss), 0.14, 0.28))
+    p = R.uniform(0.9, 1.1)
+    scratch = rec("ground", [0.2, 0.55, 0.0, 0.7, 0.35][v], 0.5, 1.15 * p)
+    return mix((hits(R, "stone_taps", int(R.integers(3, 6)), 0.07, 0.07, 1.3 * p), 0, 1), (scratch, 0.18, 0.55), (rec("cat_growl", 0.4 + 0.7 * v, 0.7, 1.7 * p), 0.12, 0.35))
 
 
 @sound("seam_crawler.hurt", -18, 4, "Seam Crawler hurts")
 def _(R, v):
-    s = squeal(R, R.uniform(0.28, 0.38), 1050, 520, [(1900, 700, 1), (3600, 1100, 0.8), (6200, 1800, 0.3)])
-    return mix((unit(s), 0.01, 1), (unit(tick(R, 900, 0.06, STONE, 1)), 0, 0.9), (unit(grit(R, 0.25, 7, 1500, 4000)), 0.05, 0.4))
+    p = R.uniform(0.94, 1.08)
+    shriek = cry("raptor_growl", [1.6, 1.9, 2.2, 2.4][v], 0.6, 1.75 * p)
+    return mix((shriek, 0.01, 1), (hit("ice_c", v, 0.25, 1.1 * p), 0, 0.8), (hits(R, "stone_taps", 3, 0.04, 0.06, 1.4), 0.08, 0.35))
 
 
 @sound("seam_crawler.death", -18, 2, "Seam Crawler dies")
 def _(R, v):
-    s = squeal(R, 0.85, 980, 230, [(1700, 700, 1), (3300, 1100, 0.7)], 0.6, 0.55)
-    curl = legs(R, 11, 0.045, 1900, 0.025, STONE, slow=1.14)
-    return mix((unit(s), 0, 1), (unit(curl), 0.45, 0.8), (unit(rasp(R, 0.7, [(0, 70), (1, 14)], [(0, 2200), (1, 1100)], STONE)), 0.3, 0.6))
+    p = [1, 0.9][v]
+    shriek = rec("raptor_growl", 1.6, 1.4, [(0, 1.5 * p), (0.2, 1.85 * p), (1, 0.85 * p)])
+    legs_ = hits(R, "stone_taps", 9, 0.05, 0.07, 1.2, slow=1.15)
+    return mix((shriek, 0, 1), (legs_, 0.5, 0.6), (rec("ice_b", [0.1, 2.5][v], 0.8, 0.9), 0.55, 0.5))
 
 
 @sound("seam_crawler.step", -24, 5, STEP)
 def _(R, v):
-    return legs(R, 3, 0.03, 2300, 0.016, STONE, 0.9)
+    return hits(R, "stone_taps", 3, 0.032, 0.05, 1.45)
 
 
 @sound("seam_crawler.drop", -18, 3, "Seam Crawler drops")
 def _(R, v):
-    r = rasp(R, 0.42, [(0, 25), (1, 130)], [(0, 1500), (1, 3600)], STONE, 0.009, [(0, 0.1), (0.85, 1), (1, 0)])
-    w = whoosh(R, 0.5, [(0, 900), (0.8, 3800), (1, 3000)], 0.7, [(0, 0), (0.8, 1), (1, 0)])
-    return mix((unit(r), 0, 0.8), (unit(w), 0, 0.6), (unit(legs(R, 3, 0.02, 1500, 0.04, STONE)), 0.45, 1.1))
+    # it lets go of the stone, and falls
+    return mix((hits(R, "rocks", 3, 0.025, 0.12, 1.4), 0, 1.1), (hits(R, "stone_taps", 3, 0.02, 0.06, 1.2), 0, 0.7), (rec("swish_a", 0.05, 0.6, 1.2), 0.03, 0.6), (hits(R, "pebbles", 4, 0.07, 0.1, 1.2), 0.1, 0.4))
 
 
 @sound("chorus_crawler.ambient", -22, 5, "Chorus Crawler chitters")
 def _(R, v):
-    out, t = [], 0.0
-    for _ in range(R.integers(2, 4)):  # soft hollow trills, each climbing a little
-        d, f = R.uniform(0.1, 0.17), R.uniform(850, 1150)
-        out.append((unit(rasp(R, d, [(0, 45), (1, 68)], [(0, f), (1, f * 1.3)], WOOD, 0.018, [(0, 0.4), (0.5, 1), (1, 0.1)], 0.05)), t, R.uniform(0.6, 1)))
-        t += d + R.uniform(0.04, 0.1)
-    return mix(*out)
+    p = R.uniform(0.92, 1.1)
+    return mix((rec("cricket", 0.2 + 0.5 * v, 0.35, 0.42 * p), 0, 0.7), (hits(R, "pencils", int(R.integers(3, 6)), 0.075, 0.09, 0.95 * p), 0.05, 1), (rec("creak_a", 0.4 + 0.8 * v, 0.4, 1.1 * p), 0.25, 0.25))
 
 
 @sound("chorus_crawler.hurt", -16, 4, "Chorus Crawler hurts")
 def _(R, v):
-    s = squeal(R, 0.24, 1700, 950, [(1900, 500, 1), (3500, 900, 0.5)], 0.3, 0.3)
-    return mix((unit(s), 0, 1), (unit(tick(R, 700, 0.07, WOOD, 0.4)), 0, 0.9))
+    p = R.uniform(0.94, 1.08)
+    return mix((cry("rat_d", [0.2, 0.35, 0.25, 0.3][v], 0.32, 0.8 * p), 0, 1), (hit("branch", v, 0.15, 0.95 * p), 0, 0.8), (cry("cat_growl", 0.6 * v, 0.4, 1.8 * p), 0, 0.4))
 
 
 @sound("chorus_crawler.death", -15, 2, "Chorus Crawler dies")
 def _(R, v):
-    s = squeal(R, 0.55, 1600, 480, [(1700, 500, 1), (3100, 900, 0.4)], 0.35, 0.4)
-    return mix((unit(s), 0, 1), (unit(legs(R, 8, 0.045, 760, 0.05, WOOD, 0.3, 1.15)), 0.25, 0.9))
+    p = [1, 0.9][v]
+    wail = rec("rat_a", [0.75, 0.3][v], 0.55, [(0, 0.8 * p), (0.2, 0.9 * p), (1, 0.42 * p)])
+    return mix((wail, 0, 1), (rec("raptor_growl", 1.8, 0.9, [(0, 1.7), (1, 0.9)]), 0, 0.45), (hits(R, "pencils", 8, 0.05, 0.1, 0.75, slow=1.15), 0.35, 0.9))
 
 
 @sound("chorus_crawler.step", -29, 5, STEP)
 def _(R, v):
-    return legs(R, 3, 0.028, 1300, 0.022, WOOD, 0.5)
+    return hits(R, "pencils", 3, 0.03, 0.06, 1.15)
 
 
 @sound("chorus_crawler.hop", -17, 3, "Chorus Crawler phases")
 def _(R, v):
-    swell = whoosh(R, 0.18, [(0, 700), (1, 2600)], 0.6, [(0, 0), (0.95, 1), (1, 0)])
-    chirp = tone(0.2, [(0, 1900), (0.3, 1000), (1, 520)], [(0, 0), (0.05, 1), (1, 0)], ((1, 1), (2.05, 0.4)), beat=9)
-    return space(R, mix((unit(swell), 0, 0.7), (unit(chirp), 0.15, 0.8), (unit(tick(R, 900, 0.05, WOOD, 0.3)), 0.16, 0.7)), 0.35, 0.25)
+    p = [1, 0.93, 1.08][v]
+    pull = rec("tiny_chimes_a", 0.2 + 0.4 * v, 0.35, [(0, 0.7), (1, 1.2)], back=True, fade=(0.12, 0.01))
+    air = rec("swish_a", 0.05, 0.5, 1.3 * p, back=True, fade=(0.2, 0.01))
+    return space(R, mix((air, 0, 0.8), (pull, 0, 0.5), (rec("cork", 0.65, 0.2, 0.8 * p), 0.3, 1), (rec("swish_c", 0, 0.35, 0.9 * p), 0.3, 0.5)), 0.4, 0.22, 3500)
 
 
 @sound("chorus_crawler.gather", -24, 3, "Chorus Crawler gathers chorus")
 def _(R, v):
-    return mix((unit(rasp(R, 0.32, [(0, 26), (1, 40)], [(0, 900), (1, 1250)], WOOD, 0.02)), 0, 0.8), (unit(tick(R, 520, 0.09, WOOD, 0.3)), 0.3, 1))
+    return mix((rec("card_rip", 0.3 + 1.1 * v, 0.35, 1.0), 0, 0.8), (hit("celery", 0, 0.25, 0.8 + 0.08 * v), 0.3, 1), (hits(R, "pencils", 2, 0.06, 0.07, 1.0), 0.02, 0.4))
 
 
 @sound("chorus_crawler.weave", -23, 2, "Chorus Crawler finishes weaving")
@@ -140,33 +127,31 @@ def _(R, v):
 
 @sound("chorus_crawler.nibble", -27, 4, "Chorus Crawler nibbles")
 def _(R, v):
-    return legs(R, R.integers(3, 5), 0.075, 980, 0.025, WOOD, 1.2)
+    return hits(R, "gnaw", int(R.integers(3, 6)), 0.08, 0.07, 1.0)
 
 
 @sound("chime_crawler.ambient", -25, 5, "Chime Crawler shivers")
 def _(R, v):
-    f = R.uniform(1500, 1900)
-    shiver = rasp(R, 0.4, [(0, 24), (0.6, 46), (1, 20)], [(0, f), (0.6, f * 1.25), (1, f)], GLASS, 0.035, loose=0.2)
-    ring = modal(R, 0.7, f * 0.5 * GLASS, [0.7, 0.5, 0.3, 0.2, 0.1], [0.8, 0.5, 0.3, 0.2, 0.1], 0.02)
-    return mix((unit(shiver), 0, 0.9), (unit(ring), 0.1, 0.4))
+    p = R.uniform(0.92, 1.1)
+    return mix((rec("tiny_chimes_a", 0.1 + 0.3 * v, 0.6, 1.1 * p, fade=(0.02, 0.4)), 0, 0.9), (hits(R, "flasks", 3, 0.09, 0.15, 1.5 * p), 0.05, 0.4))
 
 
 @sound("chime_crawler.hurt", -19, 4, "Chime Crawler hurts")
 def _(R, v):
-    s = squeal(R, 0.26, 1500, 850, [(2400, 700, 1), (4600, 1200, 0.7)], 0.35, 0.35)
-    return mix((unit(modal(R, 0.45, R.uniform(1100, 1500) * GLASS, [0.4, 0.3, 0.2, 0.1, 0.06], [1, .8, .6, .4, .3], 0.0005)), 0, 0.9), (unit(s), 0.01, 0.75))
+    p = R.uniform(0.94, 1.08)
+    return mix((rec("glass_b", 0.02, 0.35, 1.2 * p), 0, 0.7), (rec("wine_glass", 0.12, 0.4, 1.3 * p), 0, 0.6), (cry("rat_c", 0.12, 0.4, 0.95 * p), 0.01, 1))
 
 
 @sound("chime_crawler.death", -18, 2, "Chime Crawler dies")
 def _(R, v):
-    fall = grit(R, 0.9, 26, 1100, 4200, (0.05, 0.2), GLASS, (1.1, 2.2), 0.35)
-    s = squeal(R, 0.5, 1400, 420, [(2100, 700, 1), (4100, 1200, 0.5)], 0.4, 0.45)
-    return mix((unit(s), 0, 0.9), (unit(fall), 0.12, 0.9))
+    p = [1, 0.9][v]
+    wail = rec("rat_a", 0.75, 0.5, [(0, 0.95 * p), (0.2, 1.05 * p), (1, 0.45 * p)])
+    return mix((wail, 0, 0.85), (rec(["wine_glass", "beaker"][v], [0.12, 0][v], 1.1, 0.95 * p), 0.3, 1), (rec("tiny_chimes_a", 0.2, 1.2, 0.85, fade=(0.05, 0.8)), 0.4, 0.5))
 
 
 @sound("chime_crawler.step", -28, 5, STEP)
 def _(R, v):
-    return legs(R, 3, 0.032, 2700, 0.05, GLASS, 0.3)
+    return hits(R, "flasks", 3, 0.035, 0.08, 1.9)
 
 
 @sound("chime_crawler.chime", -17, 2, "Chime Crawler rings for its pack")
@@ -179,51 +164,56 @@ def _(R, v):
 
 @sound("chainbound_crawler.ambient", -21, 4, "Chainbound Crawler rattles")
 def _(R, v):
-    g = voice(R, 0.55, [(0, 92), (0.5, 110), (1, 80)], [(420, 220, 1), (1100, 400, 0.6), (2600, 900, 0.3)], 0.5, 0.5, 0.8, 0.04, 0.3, 0.7, 31, drive=2)
-    g *= curve([(0, 0), (0.3, 1), (1, 0)], len(g))
-    return mix((unit(g), 0.05, 0.8), (unit(chain(R, 0.5, 1700, 5, 0.16)), 0, 0.7), (unit(legs(R, 2, 0.1, 1500, 0.04, STONE)), 0.02, 0.6))
+    p = R.uniform(0.92, 1.06)
+    return mix((rec("cat_growl", 0.4 + 0.9 * v, 0.8, 0.95 * p), 0.03, 0.9), (rec(["chain_up", "chain_down"][v % 2], 0.05, 0.6, 1.05 * p), 0, 0.6), (hits(R, "stone_taps", 2, 0.1, 0.08, 1.0), 0.02, 0.4))
 
 
 @sound("chainbound_crawler.hurt", -18, 4, "Chainbound Crawler hurts")
 def _(R, v):
-    s = squeal(R, 0.34, 640, 300, [(1200, 500, 1), (2700, 900, 0.8), (5200, 1500, 0.3)], 0.6)
-    return mix((unit(s), 0.01, 1), (unit(modal(R, 0.4, 520 * BAR, [0.3, 0.2, 0.1, 0.05], [1, 0.8, 0.6, 0.3], 0.0005)), 0, 0.7), (unit(chain(R, 0.35, 2000, 4, 0.08)), 0.04, 0.4))
+    p = R.uniform(0.94, 1.06)
+    return mix((cry("raptor_growl", [1.6, 1.9, 2.2, 2.4][v], 0.6, 1.25 * p), 0.01, 1), (rec("pan", 0, 0.4, 1.1 * p), 0, 0.5), (rec("chain_drop", 0, 0.45, 1.1 * p), 0.03, 0.5))
 
 
 @sound("chainbound_crawler.death", -18, 2, "Chainbound Crawler dies")
 def _(R, v):
-    s = squeal(R, 0.8, 600, 130, [(1000, 450, 1), (2300, 800, 0.7)], 0.7, 0.5)
-    return mix((unit(s), 0, 1), (unit(chain(R, 1.0, 1500, 16, 0.4)), 0.4, 0.9), (unit(thump(R, 90, 0.2)), 0.7, 0.6))
+    p = [1, 0.92][v]
+    fall = rec("raptor_growl", 1.5, 1.5, [(0, 1.1 * p), (0.2, 1.3 * p), (1, 0.6 * p)])
+    return mix((fall, 0, 1), (rec("chain_drop", 0, 0.74, 0.85), 0.6, 0.9), (rec("chain_down", 0, 0.7, 0.8), 0.85, 0.6), (hit("rocks", 3 + v, 0.3, 0.7), 0.7, 0.6))
 
 
 @sound("chainbound_crawler.step", -25, 5, STEP)
 def _(R, v):
-    return mix((unit(legs(R, 2, 0.05, 1500, 0.025, STONE, 0.8)), 0, 0.9), (unit(chain(R, 0.2, 2300, 2, 0.05)), 0.02, 0.5))
+    return mix((hits(R, "stone_taps", 2, 0.05, 0.08, 1.0), 0, 0.9), (rec(["chain_up", "chain_down"][v % 2], 0.08 * v, 0.2, 1.4), 0.01, 0.4))
 
 
 @sound("chainbound_crawler.lash", -17, 3, "Chainbound Crawler lashes its chain")
 def _(R, v):
-    w = whoosh(R, 0.3, [(0, 500), (0.8, 2600), (1, 1500)], 0.8, [(0, 0), (0.8, 1), (1, 0)])
-    crack = ad(highpass(noise(R, 0.12), 1500), 0.0005, 0.06)
-    return mix((unit(w), 0, 0.8), (unit(chain(R, 0.3, 1900, 7, 0.12)), 0.02, 0.5), (unit(crack), 0.26, 1), (unit(chain(R, 0.5, 1500, 9, 0.1)), 0.27, 1))
+    # the crack comes with the yank, the links after it
+    p = [1, 0.93, 1.07][v]
+    return mix((rec("pan", 0, 0.35, 1.25 * p), 0.02, 0.5), (rec("chain_drop", 0, 0.7, 1.0 * p), 0, 1.1), (rec("swish_a", 0.05, 0.3, 1.5 * p), 0, 0.6), (rec("chain_up", 0.05, 0.3, 1.25 * p), 0.2, 0.5))
 
 
 @sound("seam_crawler.windup", -20, 3, "Seam Crawler tenses")
-def _(R, v):  # 0.6 s: it crouches, the slits flare
-    r = rasp(R, 0.58, [(0, 16), (1, 95)], [(0, 1300), (1, 2300)], STONE, 0.012, [(0, 0.25), (0.9, 1), (1, 0.3)])
-    return mix((unit(r), 0, 0.9), (unit(whoosh(R, 0.6, [(0, 1700), (1, 3600)], 0.8, [(0, 0), (0.9, 1), (1, 0)])), 0, 0.45))
+def _(R, v):
+    # tightening to 0.7 s, when it springs
+    scrape = rec("ground", 0.0, 1.05, [(0, 1.2), (1, 1.75)])
+    hiss = rec("cat_growl", 0.5 + v, 1.0, [(0, 1.15), (1, 1.65)])
+    x = mix((scrape, 0, 0.7), (hiss, 0, 0.8))[: n_of(0.74)]
+    return shape(x, [(0, 0.12), (0.6, 0.4), (0.94, 1), (1, 0)])
 
 
 @sound("seam_crawler.pounce", -18, 3, "Seam Crawler pounces")
 def _(R, v):
-    s = squeal(R, 0.26, 900, 640, [(1900, 700, 1), (3600, 1100, 0.8)], 0.5, 0.6)
-    return mix((unit(legs(R, 4, 0.012, 1500, 0.03, STONE)), 0, 1), (unit(whoosh(R, 0.42, [(0, 700), (0.4, 2600), (1, 1200)], 0.9)), 0.02, 0.7), (unit(s), 0.03, 0.5))
+    p = [1, 1.08, 0.93][v]
+    return mix((hits(R, "stone_taps", 4, 0.014, 0.08, 1.1), 0, 0.9), (rec("swish_a", 0.05, 0.55, 1.3 * p), 0.02, 0.8), (cry("raptor_growl", 1.8 + 0.2 * v, 0.6, 1.9 * p), 0.02, 0.7))
 
 
 @sound("chorus_crawler.swell", -21, 2, "Chorus Crawler swells")
-def _(R, v):  # 1 s: startled, it fills and glows
-    fill = tone(1.0, [(0, 170), (1, 430)], [(0, 0.1), (0.95, 1), (1, 0)], ((1, 1), (2, 0.4), (3, 0.15)), vib=0.05, vib_rate=14)
-    return mix((unit(fill), 0, 0.8), (unit(rasp(R, 1.0, [(0, 14), (1, 58)], [(0, 700), (1, 1400)], WOOD, 0.02, [(0, 0.3), (1, 1)])), 0, 0.6))
+def _(R, v):
+    strain = rec("creak_b", [0.2, 1.2][v], 1.0, [(0, 0.7), (1, 1.35)], fade=(0.2, 0.05))
+    fill = shape(rec("long_breath", 0.8 + 0.4 * v, 1.0, [(0, 0.8), (1, 1.25)]), [(0, 0.2), (0.95, 1), (1, 0.5)])
+    x = mix((strain, 0, 0.7), (fill, 0, 0.8), (hits(R, "pencils", 6, 0.14, 0.08, 0.9, slow=0.85), 0.1, 0.3))[: n_of(1.05)]
+    return shape(x, [(0, 0.12), (0.5, 0.3), (0.93, 1), (1, 0.6)])  # fullest at 1.0 s, when it bursts
 
 
 @sound("chorus_crawler.puff", -16, 3, "Chorus Crawler bursts its spores")
@@ -236,9 +226,13 @@ def _(R, v):
 
 
 @sound("chime_crawler.hum", -18, 2, "Chime Crawler hums higher")
-def _(R, v):  # 1.5 s, rising to the burst
-    x = tone(1.5, [(0, 392), (1, 1175)], [(0, 0.05), (0.95, 1), (1, 0)], ((1, 1), (2.32, 0.35), (4.25, 0.15)), beat=5)
-    return mix((unit(x), 0, 1), (unit(rasp(R, 1.5, [(0, 12), (1, 80)], [(0, 1400), (1, 3000)], GLASS, 0.02, [(0, 0.1), (1, 1)])), 0, 0.35))
+def _(R, v):
+    # rises to 1.5 s, when it bursts
+    ring = rec("chime_run", 2.0 + v, 1.45, [(0, 0.85), (1, 1.12)], back=True, fade=(0.4, 0.02))
+    shiver = rec("tiny_chimes_a", 0.2 + 0.3 * v, 1.2, [(0, 0.65), (1, 0.95)], back=True, fade=(0.5, 0.02))
+    rub = rec("bowed_glass", [0.05, 1.8][v], 1.65, [(0, 0.95), (1, 1.2)], fade=(0.4, 0.04))
+    x = mix((ring, 0, 1), (shiver, 0, 0.8), (rub, 0, 0.35))[: n_of(1.52)]
+    return shape(x, [(0, 0.2), (0.97, 1), (1, 0)])
 
 
 @sound("chime_crawler.burst", -14, 2, "Chime Crawler rings out")
@@ -249,32 +243,31 @@ def _(R, v):
 
 
 @sound("chainbound_crawler.windup", -19, 3, "Chainbound Crawler swings its chain")
-def _(R, v):  # 0.4 s overhead
-    turn = lambda f, g: (unit(whoosh(R, 0.2, [(0, 400), (0.5, f), (1, 500)], 0.8)), g)
-    return mix((turn(1200, 0)[0], 0, 0.7), (turn(1700, 0)[0], 0.19, 1), (unit(chain(R, 0.4, 1900, 8, 0.2)), 0, 0.6))
+def _(R, v):
+    turn = rec("swish_c", 0, 0.38, 0.95)
+    return mix((turn, 0, 0.7), (rec("swish_c", 0, 0.38, 1.15), 0.2, 1), (rec(["chain_up", "chain_down", "chain_up"][v], 0.05 * v, 0.55, 1.3), 0, 0.7))
 
 
 @sound("chainbound_crawler.clank", -17, 4, "Chainbound Crawler's plates turn a blow")
 def _(R, v):
-    return mix((iron(R, R.uniform(620, 780), 0.4, 1.2, 0.3), 0, 1), (unit(chain(R, 0.25, 2200, 2, 0.05)), 0.03, 0.4), (unit(tick(R, 1500, 0.02, BAR, 1)), 0, 0.6))
+    p = R.uniform(0.92, 1.08)
+    return mix((rec("anvil_a", 0, 0.45, 0.8 * p), 0, 0.8), (rec("pan", 0, 0.4, 0.9 * p), 0, 0.6), (rec("chain_drop", 0, 0.35, 1.2 * p), 0.03, 0.45))
 
 
 @sound("chime_crawler.break", -17, 3, "Chime Crawler's note breaks")
-def _(R, v):  # the ringing cut short: a crack, shards, and the tone falling away
-    sag = tone(0.45, [(0, 900), (1, 310)], [(0, 1), (0.3, 0.6), (1, 0)], ((1, 1), (2.32, 0.35)), beat=11)
-    return mix((unit(ad(highpass(noise(R, 0.08), 1800), 0.0005, 0.05)), 0, 0.8), (unit(grit(R, 0.5, 14, 1900, 5200, (0.02, 0.08), GLASS, (1, 2.5))), 0.01, 0.9), (unit(sag), 0, 0.6))
+def _(R, v):
+    p = [1, 0.93, 1.08][v]
+    return mix((rec("bottle_smash", 0.05, 0.6, 1.3 * p), 0, 0.8), (rec(["wine_glass", "beaker", "wine_glass"][v], [0.12, 0, 0.15][v], 0.8, 1.15 * p), 0, 0.9), (rec("chime_one", 0, 0.7, [(0, 1.0 * p), (1, 0.85 * p)], fade=(0.002, 0.3)), 0, 0.35))
 
 
 @sound("chainbound_crawler.stir", -20, 3, "Bound Cocoon stirs")
-def _(R, v):  # its chain takes the weight, something scrapes inside
-    r = rasp(R, 0.9, [(0, 9), (1, 34)], [(0, 500), (1, 1000)], STONE, 0.03, [(0, 0.2), (0.8, 1), (1, 0)])
-    return mix((unit(chain(R, 0.9, 1300, 8, 0.35)), 0, 0.8), (unit(r), 0.05, 0.8), (unit(thump(R, 95, 0.15)), 0.35, 0.5), (unit(thump(R, 85, 0.15)), 0.75, 0.6))
+def _(R, v):
+    return mix((rec(["chain_down", "chain_up", "chain_down"][v], 0, 0.72, 0.75), 0, 0.8), (rec("rock_scrape", 0.1 + 0.35 * v, 0.8, 0.85), 0.05, 0.7), (hit("rocks", 5 + v, 0.2, 0.6), 0.35, 0.6), (hit("rocks", 8 + v, 0.2, 0.55), 0.75, 0.7))
 
 
 @sound("chainbound_crawler.hatch", -17, 3, "Bound Cocoon opens")
 def _(R, v):
-    crack = grit(R, 0.45, 20, 700, 3200, (0.008, 0.04), STONE, (1, 2))
-    return mix((unit(thump(R, 80, 0.2)), 0, 0.7), (unit(crack), 0.01, 1), (unit(chain(R, 0.7, 1600, 13, 0.25)), 0.15, 0.7), (unit(legs(R, 5, 0.035, 1500, 0.02, STONE)), 0.4, 0.6))
+    return mix((rec("ice_b", [0.0, 1.25, 2.5][v], 0.6, 0.85), 0, 1), (hit("rocks", v, 0.25, 0.65), 0, 0.7), (rec("chain_drop", 0, 0.74, 0.95), 0.18, 0.8), (hits(R, "stone_taps", 5, 0.04, 0.07, 1.2), 0.45, 0.5))
 
 
 # ---------------------------------------------------------------- The First and what became of them
@@ -299,9 +292,6 @@ def speech(R, word, f0, dur, scale=0.72, breath=0.22, rough=0.12, **kw):
     return unit(x * amp)
 
 
-FIRST_WORDS = ["om", "uoa", "aum", "orua", "mou", "eom"]
-
-
 def two(R, word, f0, dur, ratio=0.667, second=0.5, **kw):
     """Two voices from one body, the second a fifth under."""
     seed = int(R.integers(1 << 31))
@@ -310,80 +300,86 @@ def two(R, word, f0, dur, ratio=0.667, second=0.5, **kw):
 
 @sound("the_first.ambient", -20, 6, "The First speaks")
 def _(R, v):
-    w = FIRST_WORDS[v % 6]
-    return space(R, two(R, w, R.uniform(84, 104), 0.32 * len(w) + 0.25), 0.8, 0.3, 1800)
+    p = R.uniform(0.94, 1.05)
+    name, at, d = [("murmur_a", 0.1, 0.8), ("murmur_b", 0.1, 0.8), ("murmur_a", 0.6, 0.8), ("slow_voice", 0.3, 1.5), ("murmur_b", 0.7, 0.8), ("murmur_a", 0.95, 0.85)][v]
+    k = 1.0 if name == "slow_voice" else 0.52
+    word = rec(name, at, d, [(0, k * p), (0.5, 1.08 * k * p), (1, 0.86 * k * p)])
+    under = rec(name, at, d, [(0, 0.67 * k * p), (1, 0.6 * k * p)])  # the second voice, a fifth under
+    return space(R, mix((word, 0, 1), (under, 0.01, 0.5), (rec("cow_a", 0.4, 0.8, 0.55 * p), 0.05, 0.25)), 0.9, 0.28, 2000)
 
 
 @sound("the_first.hurt", -17, 4, "The First hurts")
 def _(R, v):
-    return space(R, mix((two(R, "ae", 135, 0.4, breath=0.35, rough=0.3), 0, 1), (unit(thump(R, 95, 0.12)), 0, 0.4)), 0.5, 0.25, 2000)
+    p = R.uniform(0.95, 1.05)
+    name, at = [("groan", 3.0), ("male_death", 0.0), ("groan", 0.3), ("mouth_death", 0.0)][v]
+    return space(R, mix((cry(name, at, 0.45, 0.62 * p, 1.1, 0.8), 0, 1), (cry("cow_b", 0.3, 0.4, 0.75 * p), 0.01, 0.35)), 0.6, 0.25, 2200)
 
 
 @sound("the_first.death", -16, 2, "The First dies")
 def _(R, v):
-    x = two(R, "aoum", 108, 1.7, breath=0.4, rough=0.25)
-    return space(R, x * curve([(0, 1), (0.5, 0.8), (1, 0.15)], len(x)), 1.4, 0.4, 1600)
+    p = [1, 0.92][v]
+    voice_ = rec("cow_b", 0.2, 1.2, [(0, 0.78 * p), (0.3, 0.7 * p), (1, 0.4 * p)])
+    last = rec("male_death", 0.0, 0.9, [(0, 0.6 * p), (1, 0.45 * p)])
+    return space(R, mix((last, 0, 1), (voice_, 0.1, 0.55), (rec("long_breath", 0.8, 1.6, [(0, 0.8), (1, 0.5)]), 1.2, 0.4)), 1.4, 0.35, 1900)
 
 
 @sound("the_first.arrive", -18, 3, "The First arrives")
 def _(R, v):
-    limbs = mix(*[(unit(whoosh(R, 0.28, [(0, 260), (0.6, 900), (1, 500)], 0.9)), 0.13 * i, 0.45 + 0.12 * i) for i in range(4)])  # limbs before the body
-    return space(R, mix((limbs, 0), (unit(tone(0.6, [(0, 52), (1, 74)], [(0, 0), (0.15, 1), (1, 0)], ((1, 1), (2, 0.5), (3, 0.3)))), 0.5, 0.9)), 0.8, 0.35, 1500)
+    p = [1, 0.94, 1.06][v]
+    limbs = mix(*[(rec("flap_a" if i % 2 else "swoosh", 0.02, 0.3, (0.8 + 0.08 * i) * p), 0.13 * i, 0.4 + 0.15 * i) for i in range(4)])  # limbs before the body
+    return space(R, mix((limbs, 0, 1), (rec("cow_a", 0.4, 0.9, [(0, 0.45 * p), (1, 0.55 * p)]), 0.45, 0.8), (hit("step_cave", v, 0.4, 0.6), 0.5, 0.9), (rec("slow_growl", 0.1 + 0.2 * v, 0.8, 0.8 * p), 0.45, 0.4)), 0.7, 0.2, 1800)
 
 
 @sound("the_first.answer", -17, 1, "A Wellkeeper answers the shriek")
 def _(R, v):
-    x = mix((two(R, "ouaou", 72, 2.4, second=0.9, breath=0.3), 0, 1), (two(R, "ouaou", 108, 2.4, breath=0.4), 0.1, 0.5))
-    return space(R, x, 1.8, 0.45, 1400)
+    a = rec("cow_b", 0.1, 1.4, [(0, 0.5), (0.4, 0.62), (1, 0.45)], fade=(0.3, 0.7))
+    b = rec("howler", 0.3, 2.6, [(0, 0.8), (0.5, 0.95), (1, 0.7)], fade=(0.5, 0.8))
+    return space(R, mix((a, 0, 1), (b, 0.1, 0.55), (rec("cow_a", 0.3, 1.1, 0.42), 0.4, 0.5)), 1.9, 0.42, 1700)
 
 
 @sound("the_first.step", -33, 5, STEP)
 def _(R, v):
-    return mix((unit(thump(R, 85, 0.1, click=0.8)), 0, 0.8), (unit(ad(band(noise(R, 0.12), 300, 1800), 0.01, 0.1)), 0.01, 0.4))
+    return mix((hit("step_bare", v, 0.2, 0.75), 0, 1), (rec("cloth_rip", 0.7 + 0.5 * v, 0.12, 0.6), 0.02, 0.12))
 
 
 @sound("the_first.fade", -22, 2, "The First fades")
 def _(R, v):
-    x = two(R, "mum", 78, 1.9, breath=0.65)
-    return space(R, mix((x * np.linspace(1, 0.1, len(x)), 0, 1), (unit(whoosh(R, 1.9, [(0, 500), (1, 1700)], 0.8)), 0.1, 0.4)), 1.2, 0.4, 1500)
+    word = rec("murmur_b", 0.1, 1.0, [(0, 0.55), (1, 0.4)], fade=(0.05, 1.5))
+    return space(R, mix((word, 0, 1), (rec("whispers", 0.9 + 1.5 * v, 1.6, 0.8, fade=(0.4, 0.9)), 0.1, 0.5), (rec("long_breath", 0.8, 1.6, 0.85, fade=(0.3, 1)), 0.1, 0.4)), 1.3, 0.38, 1900)
 
 
 @sound("the_first.gone", -23, 2, "The First is gone")
 def _(R, v):
-    pull = whoosh(R, 0.55, [(0, 300), (1, 1300)], 0.8, [(0, 0), (0.95, 1), (1, 0)])
-    return space(R, mix((unit(pull), 0, 0.7), (unit(thump(R, 60, 0.4)), 0.52, 0.8)), 1.0, 0.4, 1400)
-
-
-def husk(R, dur, word, scale=0.75):
-    """Breath through an empty body: the vowels are there, the voice is not."""
-    n = n_of(dur)
-    x = formants(R.standard_normal(n), vowels(word, scale, 1.2, (1, 0.9, 0.5)))
-    return unit(x * curve([(0, 0), (0.2, 1), (0.7, 0.6), (1, 0)], n) * (0.8 + 0.2 * wander(R, n, 12)))
+    pull = rec("long_breath", 0.8 + 0.5 * v, 0.7, [(0, 0.9), (1, 1.4)], back=True, fade=(0.4, 0.01))
+    return space(R, mix((pull, 0, 0.9), (hit("step_cave", v, 0.4, 0.45), 0.6, 1), (rec("cloth_rip", 1.0 + v, 0.2, 0.7), 0.52, 0.25)), 1.0, 0.35, 1700)
 
 
 @sound("hollow.ambient", -34, 4, "Hollow breathes")
 def _(R, v):
-    return space(R, husk(R, R.uniform(1.1, 1.6), ["ou", "uo", "um", "ao"][v % 4]), 0.9, 0.4, 1500)
+    breath = rec("long_breath", [0.5, 1.0, 1.5, 0.8][v], 1.3, [0.8, 0.7, 0.9, 0.62][v], fade=(0.4, 0.8))
+    return space(R, mix((breath, 0, 1), (rec("whispers", 0.6 + 1.1 * v, 1.0, 0.65, fade=(0.3, 0.6)), 0.15, 0.4)), 0.9, 0.35, 1900)
 
 
 @sound("hollow.hurt", -21, 4, "Hollow hurts")
 def _(R, v):
-    return space(R, mix((husk(R, 0.45, "ae"), 0, 1), (unit(modal(R, 0.3, R.uniform(210, 260) * WOOD, [0.2, 0.12, 0.08, 0.05], [1, 0.6, 0.4, 0.2])), 0, 0.8)), 0.5, 0.3, 1800)
+    p = R.uniform(0.94, 1.06)
+    return space(R, mix((rec(["gasp_a", "gasp_b"][v % 2], 0, 0.45, 0.75 * p), 0, 1), (hit("pencils", 3 * v + 1, 0.2, 0.5 * p), 0, 0.8), (hits(R, "pencils", 2, 0.06, 0.1, 0.6), 0.06, 0.4)), 0.5, 0.25, 2200)
 
 
 @sound("hollow.death", -20, 2, "Hollow falls apart")
 def _(R, v):
-    return space(R, mix((husk(R, 1.5, "aou"), 0, 1), (unit(grit(R, 1.1, 22, 220, 900, (0.03, 0.09), WOOD, (1.3, 1.8), 0.3)), 0.3, 0.7)), 1.0, 0.35, 1700)
+    p = [1, 0.92][v]
+    return space(R, mix((rec("dying_breath", 2.0, 2.0, [(0, 1.0 * p), (1, 0.6 * p)]), 0, 1), (hits(R, "pencils", 12, 0.09, 0.14, 0.55, slow=1.1), 0.3, 0.8), (rec("cloth_rip", 1.0 + v, 0.9, 0.6), 0.1, 0.35)), 1.0, 0.3, 2000)
 
 
 @sound("hollow.step", -36, 4, STEP)
 def _(R, v):
-    return mix((unit(ad(band(noise(R, 0.16), 400, 2200), 0.03, 0.14)), 0, 0.8), (unit(tick(R, 240, 0.05, WOOD, 0.2)), 0.02, 0.5))
+    return mix((hit("step_bare", v + 5, 0.18, 0.9), 0, 0.7), (rec("cloth_rip", 0.8 + 0.6 * v, 0.2, 0.55), 0, 0.3), (hit("pencils", v, 0.08, 0.6), 0.03, 0.3))
 
 
 @sound("hollow.fade", -24, 2, "Hollow fades")
 def _(R, v):
-    return space(R, husk(R, 1.7, "uom") * np.linspace(1, 0.1, n_of(1.7)), 1.4, 0.5, 1300)
+    return space(R, mix((rec("long_breath", [0.6, 1.1][v], 1.6, [(0, 0.85), (1, 0.55)], fade=(0.2, 1.4)), 0, 1), (rec("whispers", 0.9 + 2 * v, 1.3, 0.6, fade=(0.3, 1.2)), 0.1, 0.5)), 1.4, 0.45, 1700)
 
 
 def torn(R, word, f0, dur, **kw):
@@ -403,8 +399,11 @@ def _(R, v):
 
 @sound("peeled.scream", -13, 3, "Peeled screams")
 def _(R, v):
-    x = voice(R, 1.25, [(0, 280), (0.15, 520), (0.7, 470), (1, 250)], [(900, 350, 1), (1900, 500, 0.9), (3400, 900, 0.6)], 0.35, 0.6, 0.6, 0.05, 0.5, 0.4, 61, drive=3, top=12000)
-    return space(R, unit(x * curve([(0, 0), (0.08, 1), (0.7, 0.8), (1, 0)], len(x))), 0.6, 0.25, 2800)
+    p = [1, 0.93, 1.07][v]
+    main = rec("man_scream", [0.35, 0.5, 0.4][v], 1.0, [(0, 0.8 * p), (0.2, 0.95 * p), (0.8, 0.85 * p), (1, 0.6 * p)])
+    raw = rec("cat_rasp", 0.1 + 0.3 * v, 0.8, 0.7 * p)
+    hiss = rec("scream_hiss", [0.25, 0.7, 0.45][v], 1.0, 0.8 * p)
+    return space(R, mix((main, 0, 1), (raw, 0, 0.7), (hiss, 0.02, 0.45), (rec("cloth_rip", 1.2 + 0.7 * v, 0.7, 0.8), 0, 0.35)), 0.5, 0.15, 3400)
 
 
 @sound("peeled.hurt", -16, 4, "Peeled hurts")
@@ -418,64 +417,70 @@ def _(R, v):
 
 @sound("peeled.death", -14, 2, "Peeled dies")
 def _(R, v):
-    x = voice(R, 1.7, [(0, 380), (0.3, 300), (1, 70)], [([(0, 850), (1, 400)], 320, 1), ([(0, 1800), (1, 900)], 450, 0.7), (3100, 900, 0.3)], 0.4, 0.7, 0.8, 0.05, 0.5, 0.5, 38, drive=2.6)
-    return space(R, unit(x * curve([(0, 0), (0.05, 1), (0.6, 0.6), (1, 0)], len(x))), 0.8, 0.25, 2000)
+    p = [1, 0.92][v]
+    fall = rec("male_death", 0.05, 0.9, [(0, 0.8 * p), (0.2, 0.75 * p), (1, 0.5 * p)])
+    rattle = rec("gargle", 1.0 + v, 1.0, [(0, 0.8), (1, 0.6)], fade=(0.2, 0.8))
+    return space(R, mix((fall, 0, 1), (rec("man_scream", 0.35, 0.7, 0.55 * p), 0, 0.4), (rec("cloth_rip", 1.2, 0.9, 0.7), 0.05, 0.5), (rattle, 0.8, 0.6), (rec("squelch", 0.1, 0.5, 0.6), 1.2, 0.6)), 0.7, 0.15, 2600)
 
 
 @sound("peeled.step", -32, 5, STEP)
 def _(R, v):
-    return mix((unit(thump(R, 90, 0.09, click=0.7)), 0, 0.6), (unit(bubbles(R, 0.12, 5, 350, 1300, (0.015, 0.04))), 0.01, 0.7))
+    return mix((hit("step_bare", 2 * v, 0.18, 0.72), 0, 0.8), (rec("wet_shake_a", 0.06 + 0.02 * v, 0.14, 0.95), 0, 0.5))
 
 
 @sound("peeled.stare", -17, 1, "Peeled stares back")
 def _(R, v):
-    d = 4.5
-    x = voice(R, d, [(0, 95), (0.8, 210), (1, 230)], [([(0, 450), (1, 950)], 260, 1), ([(0, 1100), (1, 2100)], 420, 0.8), (3300, 900, 0.3)], 0.45, 0.5, 0.8, 0.03, 0.4, 0.6, 24, drive=2)
-    return space(R, unit(x) * curve([(0, 0), (0.15, 0.3), (0.95, 1), (1, 0)], n_of(d)), 0.8, 0.3, 2200)
+    breath = rec("whispers", 0.6, 3.6, [(0, 0.6), (0.9, 1.0), (1, 1.0)], back=True)
+    chest = rec("cat_growl", 0.2, 3.9, [(0, 0.6), (1, 1.1)])
+    rise = rec("groan", 1.0, 3.3, [(0, 0.55), (0.9, 0.95), (1, 0.9)], back=True)
+    x = mix((chest, 0, 0.9), (breath, 0, 0.5), (rise, 0, 0.7))[: n_of(4.5)]
+    return space(R, shape(x, [(0, 0), (0.15, 0.3), (0.95, 1), (1, 0)]), 0.8, 0.25, 2600)
 
 
 @sound("peeled.teleport", -17, 3, "Peeled teleports")
 def _(R, v):
-    rip = ad(formants(noise(R, 0.4), [([(0, 2400), (1, 300)], 900, 1)]), 0.004, 0.4)
-    return space(R, mix((unit(rip), 0.06, 0.9), (torn(R, "uo", 90, 0.4), 0, 0.7)), 0.5, 0.3, 1800)
-
-
-def pair(R, word, f0, dur, **kw):
-    """The Aberrant: two torn throats a sour semitone and a bit apart."""
-    return unit(mix((torn(R, word, f0, dur, **kw), 0, 1), (torn(R, word[::-1], f0 * 1.115, dur, **kw), 0.02, 0.85)))
+    p = [1, 0.93, 1.07][v]
+    return space(R, mix((rec("cloth_rip", [1.0, 1.9, 2.8][v], 0.4, [(0, 1.3 * p), (1, 0.6 * p)]), 0.05, 1), (rec("murmur_a", 0.3 + 0.4 * v, 0.35, 0.7, back=True), 0, 0.6), (rec("low_woosh", 0, 0.58, 0.8 * p), 0.05, 0.6)), 0.5, 0.25, 2400)
 
 
 @sound("aberrant.ambient", -20, 5, "Aberrant Enderman mutters")
 def _(R, v):
-    w = FIRST_WORDS[(v + 3) % 6]
-    return space(R, pair(R, w, R.uniform(66, 80), 0.3 * len(w) + 0.25, scale=0.68, growl_rate=27), 0.8, 0.35, 1700)
+    p = R.uniform(0.95, 1.05)
+    name, at, d = [("murmur_b", 0.1, 0.85), ("murmur_a", 0.1, 0.9), ("murmur_b", 0.6, 0.85), ("murmur_a", 0.7, 0.9), ("murmur_a", 0.4, 0.9)][v]
+    one = rec(name, at, d, [(0, 0.5 * p), (1, 0.58 * p)], back=True)
+    two_ = rec(name, at, d, [(0, 0.56 * p), (1, 0.63 * p)])  # its other throat, forwards and a sour step up
+    return space(R, mix((one, 0, 1), (two_, 0.03, 0.8), (rec("low_growl", 0.4 + 0.8 * v, 1.2, 0.9), 0, 0.5)), 0.9, 0.3, 2000)
 
 
 @sound("aberrant.scream", -13, 3, "Aberrant Enderman screams")
 def _(R, v):
-    def one(f):
-        x = voice(R, 1.5, [(0, f * 0.5), (0.2, f), (0.75, f * 0.9), (1, f * 0.4)], [(700, 320, 1), (1500, 450, 0.9), (2900, 800, 0.5)], 0.35, 0.6, 0.65, 0.05, 0.5, 0.5, 47, drive=3, top=11000)
-        return unit(x * curve([(0, 0), (0.1, 1), (0.7, 0.85), (1, 0)], len(x)))
-
-    return space(R, mix((one(300), 0, 1), (one(338), 0.03, 0.8)), 0.9, 0.3, 2300)
+    p = [1, 0.93, 1.06][v]
+    a = rec("man_scream", [0.35, 0.5, 0.4][v], 1.05, [(0, 0.55 * p), (0.2, 0.65 * p), (0.8, 0.6 * p), (1, 0.45 * p)])
+    b = rec("raptor_growl", 0.1 + 0.2 * v, 0.9, 0.6 * p)
+    return space(R, mix((a, 0, 1), (b, 0, 0.7), (rec("lion_c", 0.3, 1.2, 0.75 * p), 0, 0.8), (rec("cat_rasp", 0.1, 0.7, 0.5 * p), 0.03, 0.4)), 0.8, 0.2, 2800)
 
 
 @sound("aberrant.hurt", -16, 4, "Aberrant Enderman hurts")
 def _(R, v):
-    return space(R, pair(R, "ao", 125, 0.5, scale=0.72), 0.4, 0.25, 1900)
+    p = R.uniform(0.95, 1.05)
+    name, at = [("male_death", 0.02), ("mouth_death", 0.3), ("male_death", 0.85), ("male_death", 1.2)][v]
+    return space(R, mix((cry(name, at, 0.48, 0.55 * p), 0, 1), (cry(name, at, 0.48, 0.62 * p), 0.02, 0.75), (cry("angry_growl", 0.1 * v, 0.6, 0.8 * p), 0, 0.5)), 0.5, 0.22, 2300)
 
 
 @sound("aberrant.death", -14, 2, "Aberrant Enderman dies")
 def _(R, v):
-    x = pair(R, "aoeu", 112, 2.1, scale=0.7)
-    return space(R, x * curve([(0, 1), (1, 0.3)], len(x)), 1.4, 0.4, 1700)
+    p = [1, 0.92][v]
+    a = rec("male_death", 0.05, 0.9, [(0, 0.6 * p), (0.2, 0.58 * p), (1, 0.38 * p)])
+    return space(R, mix((a, 0, 1), (rec("lion_a", 0.3, 1.4, [(0, 0.8), (1, 0.45)]), 0, 0.9), (rec("man_scream", 0.35, 1.0, [(0, 0.5 * p), (1, 0.38 * p)]), 0.03, 0.4), (rec("gargle", 1.5, 0.9, 0.6, fade=(0.3, 0.9)), 1.4, 0.5)), 1.2, 0.25, 2200)
 
 
 @sound("aberrant.stare", -18, 1, "Aberrant Enderman stares back")
 def _(R, v):
-    d = 4.0
-    x = pair(R, "umoum", 70, d, scale=0.66, growl_rate=19, rough=0.4)
-    return space(R, x * curve([(0, 0), (0.15, 0.3), (0.95, 1), (1, 0)], len(x)), 0.9, 0.35, 1900)
+    low = rec("low_growl", 0.4, 3.2, [(0, 0.7), (1, 1.1)])
+    a = rec("groan", 1.0, 3.0, [(0, 0.5), (1, 0.85)], back=True)
+    b = rec("groan", 1.0, 3.0, [(0, 0.56), (1, 0.95)])
+    x = mix((low, 0, 0.8), (a, 0, 0.7), (b, 0.05, 0.6))[: n_of(4.0)]
+    return space(R, shape(x, [(0, 0), (0.15, 0.3), (0.95, 1), (1, 0)]), 0.9, 0.3, 2300)
 
 
 @sound("aberrant.wail", -18, 2, "Aberrant Enderman wails")
@@ -491,22 +496,21 @@ def _(R, v):
 
 @sound("aberrant.shriek", -12, 2, "Aberrant Enderman shrieks")
 def _(R, v):
-    d = 2.4
-    x = [voice(R, d, [(0, f * 0.6), (0.06, f), (0.6, f * 0.92), (1, f * 0.35)], [(1100, 500, 1), (2300, 700, 1), (4100, 1200, 0.6)], 0.4, 0.7, 0.5, 0.06, 0.5, 0.6, r, drive=3.5, top=13000)
-         for f, r in ((430, 34), (487, 53))]
-    amp = curve([(0, 0), (0.03, 1), (0.6, 0.75), (1, 0)], n_of(d))
-    return space(R, mix((unit(x[0]) * amp, 0, 1), (unit(x[1]) * amp, 0.02, 0.8), (unit(rumble(R, d, 40, 180)), 0, 0.5)), 1.4, 0.35, 2600)
+    p = [1, 0.93][v]
+    a = rec("scream_hiss", 0.25, 1.8, [(0, 0.65 * p), (0.1, 0.8 * p), (1, 0.55 * p)])
+    b = rec("man_scream", 0.35, 1.5, [(0, 0.7 * p), (0.1, 0.85 * p), (1, 0.55 * p)])
+    return space(R, mix((b, 0, 1), (a, 0.02, 0.6), (rec("lion_c", 0.2, 1.5, 0.65), 0, 0.9), (rec("beast_roar", 0.1, 1.2, 0.6 * p), 0, 0.6)), 1.2, 0.22, 3200)
 
 
 @sound("aberrant.blink", -16, 3, "Aberrant Enderman blinks")
 def _(R, v):
-    rip = [ad(formants(noise(R, 0.35), [([(0, a), (1, 220)], 700, 1)]), 0.004, 0.35) for a in (1900, 2600)]
-    return space(R, mix((unit(rip[0]), 0, 0.9), (unit(rip[1]), 0.09, 0.9), (unit(thump(R, 58, 0.35)), 0.08, 0.8)), 0.7, 0.35, 1600)
+    p = [1, 0.93, 1.07][v]
+    return space(R, mix((rec("cloth_rip", [1.0, 1.9, 2.8][v], 0.35, [(0, 1.1 * p), (1, 0.5 * p)]), 0, 0.8), (rec("cloth_rip", [2.4, 0.9, 1.6][v], 0.35, [(0, 0.9 * p), (1, 0.45 * p)]), 0.09, 0.8), (rec("low_woosh", 0, 0.58, 0.55 * p), 0.03, 1), (hit("step_cave", v, 0.4, 0.45), 0.1, 0.5)), 0.7, 0.28, 2000)
 
 
 @sound("aberrant.step", -31, 5, STEP)
 def _(R, v):
-    return mix((unit(thump(R, 85, 0.1, click=1.2)), 0, 0.8), (unit(thump(R, 95, 0.08, click=1.2)), 0.055, 0.5), (unit(ad(band(noise(R, 0.12), 400, 2400), 0.006, 0.1)), 0.01, 0.6))
+    return mix((hit("step_bare", v, 0.2, 0.62), 0, 0.9), (hit("step_bare", v + 4, 0.18, 0.7), 0.055, 0.5), (hit("stone_taps", v, 0.05, 1.1), 0.01, 0.2))
 
 
 # ---------------------------------------------------------------- Dragons and Wyrms
@@ -519,67 +523,66 @@ def throat(R, dur, f0, size=1.0, amp=((0, 0), (0.15, 1), (0.6, 0.8), (1, 0)), wo
     return unit(x * curve(amp, len(x)))
 
 
-def wingbeat(R, dur, f=160, size=1.0):
-    """Skin taking air: a soft thud and the wash after it."""
-    w = whoosh(R, dur, [(0, f * 1.2), (0.3, f * 3), (1, f)], 1.1, [(0, 0), (0.22, 1), (0.5, 0.35), (1, 0)])
-    leather = ad(band(noise(R, 0.12), 300 / size, 2200 / size), 0.004, 0.09)
-    return mix((unit(w), 0, 1), (unit(thump(R, 48 / size + 20, 0.2, click=0.2)), dur * 0.16, 0.55), (unit(leather), dur * 0.2, 0.25))
-
-
 @sound("cluster_dragon.growl", -9, 5, "Dragon growls")
 def _(R, v):
-    d = R.uniform(1.9, 2.7)
-    f = R.uniform(46, 58)
-    x = throat(R, d, [(0, f * 0.9), (0.35, f * 1.35), (1, f * 0.8)], 1.0, word=["ora", "uao", "aou", "oro", "uoa"][v % 5], rate=R.uniform(17, 26))
-    return space(R, mix((x, 0, 1), (unit(rumble(R, d, 28, 110)), 0, 0.6), (unit(whoosh(R, d, [(0, 500), (0.4, 1300), (1, 400)], 1)), 0, 0.16)), 1.3, 0.3, 1100)
+    p = R.uniform(0.94, 1.05)
+    name, at, d, k = [("lion_c", 0.05, 1.4, 0.62), ("dino_hiss", 1.3, 1.4, 0.72), ("low_growl", 0.5, 2.0, 0.85), ("lion_c", 1.3, 1.3, 0.6), ("tube_roar", 0.3, 1.6, 0.72)][v]
+    chest = rec(name, at, d, [(0, k * p), (0.35, 1.15 * k * p), (1, 0.82 * k * p)], fade=(0.12, 0.5))
+    return space(R, mix((chest, 0, 1), (rec("slow_growl", 0.05, 1.3, 0.6 * p), 0.1, 0.5), (rec("lion_breath", 2.7, 1.2, 0.6), 0.4, 0.3), (unit(rumble(R, 2.2, 28, 110)), 0, 0.3)), 1.3, 0.27, 1500)
 
 
 @sound("cluster_dragon.roar", -6, 3, "Dragon roars")
 def _(R, v):
-    d = R.uniform(2.8, 3.3)
-    f = R.uniform(74, 88)
-    x = throat(R, d, [(0, f * 0.6), (0.14, f * 1.5), (0.55, f * 1.3), (1, f * 0.5)], 0.9, [(0, 0), (0.1, 1), (0.6, 0.85), (1, 0)], "oaao", 0.4, 0.5, 29, 0.6, 3.2, 0.65, 0.5)
-    hi = throat(R, d, [(0, f * 2), (0.14, f * 4.2), (0.6, f * 3.4), (1, f * 1.5)], 0.35, [(0, 0), (0.12, 1), (0.5, 0.6), (0.9, 0)], "aea", 0.45, 0.6, 41, 0.4, 3, 0.7, 0.6)
-    return space(R, mix((x, 0, 1), (hi, 0.03, 0.38), (unit(rumble(R, d, 26, 100)), 0, 0.7)), 2.2, 0.4, 1300)
+    p = [1, 0.93, 1.06][v]
+    a = rec("dino_hiss", 1.35, 2.0, [(0, 0.6 * p), (0.15, 0.85 * p), (0.6, 0.74 * p), (1, 0.45 * p)], fade=(0.05, 0.6))
+    b = rec("lion_c", [0.1, 1.2, 0.3][v], 1.5, [(0, 0.5 * p), (0.2, 0.66 * p), (1, 0.42 * p)], fade=(0.05, 0.6))
+    hi = rec("scream_hiss", 0.25, 1.4, [(0, 0.35 * p), (0.15, 0.5 * p), (1, 0.3 * p)], fade=(0.08, 1.0))
+    return space(R, mix((a, 0, 1), (b, 0, 0.9), (hi, 0.05, 0.35), (rec("thunder_a", 0.45, 1.8, 0.7), 0, 0.35), (unit(rumble(R, 2.8, 26, 100)), 0, 0.35)), 2.2, 0.34, 2000)
 
 
 @sound("cluster_dragon.hurt", -9, 4, "Dragon hurts")
 def _(R, v):
-    f = R.uniform(88, 105)
-    x = throat(R, 0.95, [(0, f), (0.15, f * 1.5), (1, f * 0.7)], 0.85, [(0, 0), (0.06, 1), (0.5, 0.6), (1, 0)], "ao", rate=33, drive=3, tilt=0.75)
-    return space(R, mix((x, 0, 1), (unit(thump(R, 55, 0.25)), 0, 0.5)), 0.7, 0.25, 1300)
+    p = R.uniform(0.95, 1.05)
+    name, at, d, k = [("beast_roar", 0.3, 0.95, 0.72), ("lion_c", 0.2, 0.85, 0.72), ("dino", 0.05, 0.6, 0.6), ("beast_roar", 0.5, 0.8, 0.66)][v]
+    return space(R, mix((cry(name, at, d, k * p, 1.25), 0, 1), (cry("pig_scream_b", 0.5 + 0.3 * v, 0.6, 0.45 * p), 0.02, 0.3), (hit("rocks", v, 0.3, 0.45), 0, 0.35)), 0.8, 0.2, 2200)
 
 
 @sound("cluster_dragon.death", -5, 1, "Dragon dies")
 def _(R, v):
-    d = 6.5
-    a = throat(R, d, [(0, 60), (0.08, 135), (0.4, 105), (0.75, 58), (1, 30)], 0.95, [(0, 0), (0.05, 1), (0.45, 0.85), (0.8, 0.5), (1, 0)], "oaaou", 0.45, 0.55, 22, 0.6, 3.2, 0.7, 0.55)
-    b = throat(R, 3.6, [(0, 190), (0.1, 390), (1, 120)], 0.35, [(0, 0), (0.08, 1), (0.5, 0.5), (1, 0)], "aeo", 0.5, 0.6, 37, 0.4, 3, 0.7, 0.6)
-    chains = mix(*[(unit(chain(R, 0.8, 700 + 70 * i, 12, 0.25)), 1.2 + 0.75 * i, 0.32) for i in range(6)])  # the domain's chains going
-    return space(R, mix((a, 0, 1), (b, 0.05, 0.4), (unit(rumble(R, d, 24, 90)), 0, 0.8), (chains, 0, 1)), 3.5, 0.5, 1100)
+    a = rec("beast_roar", 0.25, 1.4, [(0, 0.55), (0.2, 0.78), (1, 0.42)])
+    b = rec("dino_hiss", 1.35, 2.2, [(0, 0.62), (0.3, 0.7), (1, 0.32)], fade=(0.1, 1.0))
+    hi = rec("scream_hiss", 0.25, 2.2, [(0, 0.35), (0.12, 0.52), (1, 0.24)], fade=(0.05, 1.5))
+    low = rec("lion_a", 0.2, 1.7, [(0, 0.6), (1, 0.32)], fade=(0.2, 1.2))
+    last = shape(rec("dying_breath", 1.0, 3.8, [(0, 0.8), (1, 0.5)]), [(0, 0.2), (0.2, 1), (1, 0)])
+    chains = mix(*[(rec(["chain_drop", "chain_down", "chain_up"][i % 3], 0, 0.7, 0.55 + 0.04 * i), 1.2 + 0.75 * i, 0.5) for i in range(6)])  # the domain's chains going
+    x = mix((a, 0, 1), (hi, 0.05, 0.35), (b, 1.1, 0.9), (low, 2.9, 0.7), (last, 3.4, 0.4), (chains, 0, 0.5), (rec("thunder_a", 0.45, 3.0, 0.55), 0.1, 0.35), (unit(rumble(R, 6, 24, 90)), 0, 0.35))
+    return space(R, x[: n_of(7.5)], 3.0, 0.36, 1800)
 
 
 @sound("cluster_dragon.flap", -17, 5, "Dragon flaps")
 def _(R, v):
-    return wingbeat(R, R.uniform(0.75, 0.95), 130, 1)
+    p = R.uniform(0.92, 1.07)
+    return mix((rec("flap_a", 0.12, 0.55, 0.62 * p), 0, 1), (rec("low_woosh", 0, 0.58, 0.62 * p), 0.03, 0.9), (rec("flap_b", 0.1, 0.5, 0.55 * p), 0.02, 0.3))
 
 
 @sound("cluster_dragon.shoot", -12, 3, "Dragon spits breath")
 def _(R, v):
-    x = throat(R, 0.6, [(0, 120), (1, 55)], 0.9, [(0, 0), (0.08, 1), (1, 0)], "ou", 0.6, 0.4, 30)
-    return space(R, mix((x, 0, 0.8), (unit(whoosh(R, 0.8, [(0, 1500), (0.3, 700), (1, 250)], 1, [(0, 0), (0.1, 1), (1, 0)])), 0.02, 1)), 0.6, 0.25, 1500)
+    p = [1, 0.93, 1.06][v]
+    return space(R, mix((rec("dino", 0.05, 0.6, [(0, 0.8 * p), (1, 0.55 * p)]), 0, 0.8), (rec("torch", [1.15, 2.9, 1.15][v], 0.75, 0.62 * p), 0.02, 1), (rec("spray_c", 0.05, 0.8, 0.45 * p), 0.05, 0.4)), 0.7, 0.2, 2400)
 
 
 @sound("young_dragon.ambient", -23, 5, "Young Dragon chirrs")
 def _(R, v):
-    f = R.uniform(250, 310)
-    n = R.integers(1, 4)
-    return space(R, mix(*[(throat(R, 0.24, [(0, f * 0.9), (0.4, f * (1.25 + 0.12 * i)), (1, f)], 0.28, word="oa", growl=0.7, rate=36, sub=0.2, drive=1.3, breath=0.3), 0.23 * i, 0.8) for i in range(n)]), 0.4, 0.2, 2500)
+    p = R.uniform(0.94, 1.07)
+    chirr = [lambda: rec("purr", 0.4, 0.7, 1.5 * p), lambda: rec("raptor_growl", 1.2, 0.8, 1.5 * p), lambda: rec("cat_growl", 0.8, 0.7, 1.35 * p), lambda: rec("purr", 2.0, 0.8, 1.7 * p), lambda: rec("raptor_growl", 0.7, 0.8, 1.6 * p)][v]()
+    call = rec("dove", 0.6 + 0.6 * v, 0.35, [(0, 0.62 * p), (0.5, 0.8 * p), (1, 0.66 * p)])
+    return space(R, mix((chirr, 0, 1), (call, 0.12, 0.5)), 0.4, 0.17, 3500)
 
 
 @sound("young_dragon.flap", -26, 5, "Young Dragon flaps")
 def _(R, v):
-    return wingbeat(R, 0.42, 300, 0.45)
+    p = R.uniform(0.92, 1.08)
+    return mix((rec("flap_a", 0.14, 0.45, 1.1 * p), 0, 1), (rec("swish_c", 0, 0.38, 0.9 * p), 0.02, 0.6))
 
 
 @sound("young_dragon.hurt", -17, 4, "Young Dragon yelps")
@@ -608,109 +611,144 @@ def _(R, v):
 
 @sound("wyrm.ambient", -24, 5, "Wyrm hisses")
 def _(R, v):
-    d = R.uniform(0.8, 1.2)
-    h = whoosh(R, d, [(0, 2200), (0.4, 3400), (1, 2500)], 0.8, [(0, 0), (0.25, 1), (0.7, 0.5), (1, 0)]) * (0.65 + 0.35 * np.sin(TAU * 21 * np.arange(n_of(d)) / SR))
-    f = R.uniform(150, 185)
-    return space(R, mix((unit(h), 0, 0.8), (throat(R, d * 0.8, [(0, f), (0.5, f * 1.3), (1, f * 0.9)], 0.45, word="mo", growl=0.8, rate=21, breath=0.4, drive=1.2), 0.08, 0.7)), 0.4, 0.15)
+    p = R.uniform(0.93, 1.07)
+    h = rec("hiss", 0.1, 0.78, [(0, 0.8 * p), (0.4, 0.95 * p), (1, 0.75 * p)], fade=(0.15, 0.4))
+    g = rec("cat_growl", 0.3 + 0.75 * v, 1.0, [(0, 0.95 * p), (0.5, 1.15 * p), (1, 0.9 * p)], fade=(0.1, 0.4))
+    return space(R, mix((g, 0.05, 1), (h, 0, 0.4)), 0.4, 0.14, 4000)
 
 
 @sound("wyrm.hurt", -18, 4, "Wyrm hurts")
 def _(R, v):
-    return mix((throat(R, 0.45, [(0, 230), (0.2, 360), (1, 190)], 0.38, [(0, 0), (0.06, 1), (1, 0)], "eo", 0.4, 0.4, 41, 0.4, 2.2), 0, 1), (unit(whoosh(R, 0.4, [(0, 4200), (1, 2200)], 0.8, [(0, 0), (0.1, 1), (1, 0)])), 0, 0.4))
+    p = R.uniform(0.95, 1.06)
+    return mix((cry("raptor_growl", [1.5, 1.8, 2.1, 2.3][v], 0.65, 1.2 * p, 1.25), 0, 1), (cry("cat_moan", 1.0 + 0.3 * v, 0.45, 0.9 * p), 0, 0.4), (rec("hiss", 0.3, 0.4, 1.1), 0.02, 0.25))
 
 
 @sound("wyrm.death", -17, 2, "Wyrm dies")
 def _(R, v):
-    x = throat(R, 1.5, [(0, 330), (0.2, 280), (1, 75)], 0.42, [(0, 0), (0.05, 1), (0.6, 0.6), (1, 0)], "eou", 0.45, 0.55, 27, 0.5, 2)
-    return space(R, mix((x, 0, 1), (unit(whoosh(R, 1.7, [(0, 3600), (1, 1200)], 0.9)), 0.1, 0.45)), 0.9, 0.3, 1900)
+    p = [1, 0.92][v]
+    a = rec("raptor_growl", 1.4, 1.75, [(0, 1.15 * p), (0.15, 1.3 * p), (1, 0.6 * p)], fade=(0.01, 0.6))
+    return space(R, mix((a, 0, 1), (rec("cat_howl", 0.6, 1.4, [(0, 0.75 * p), (1, 0.42 * p)]), 0.05, 0.5), (rec("dying_breath", 2.0, 1.4, 1.0), 1.4, 0.35)), 0.9, 0.24, 2400)
 
 
 @sound("wyrm.shed", -26, 3, "Wyrm sheds its skin")
 def _(R, v):
-    d = 1.3
-    peel = grit(R, d, 60, 900, 4200, (0.004, 0.014), CHITIN, (1.4, 1.4))  # dry skin parting, crackle by crackle
-    return mix((unit(peel), 0, 0.8), (unit(whoosh(R, d, [(0, 1300), (1, 2600)], 1)), 0, 0.6))
+    return mix((rec("paper_b", [0.0, 0.2, 0.35][v], 0.95, 0.75), 0, 0.8), (rec("cloth_rip", 0.9 + 1.1 * v, 1.2, 0.9), 0.05, 0.5), (rec("ant", 0.6 + v, 1.2, 0.9), 0, 0.6))
+
+
+@sound("wyrm.rear", -17, 3, "Wyrm rears back")
+def _(R, v):  # a hiss drawn in through the teeth, over a growl that climbs: about 0.8 s, as long as the wind-up
+    p = [1.0, 0.92, 1.1][v]
+    h = whoosh(R, 0.85, [(0, 1700), (1, 4600)], 0.8, [(0, 0), (0.85, 1), (1, 0)]) * (0.6 + 0.4 * np.sin(TAU * 26 * np.arange(n_of(0.85)) / SR))
+    return mix((unit(h), 0, 0.7), (rec("raptor_growl", 1.5 + 0.35 * v, 0.85, 0.9 * p, fade=(0.1, 0.08)), 0, 0.9))
+
+
+@sound("wyrm.dive", -16, 3, "Wyrm dives")
+def _(R, v):  # a shriek let go at once, and the air torn past it
+    p = [1.0, 1.08, 0.93][v]
+    return mix((rec("swoosh", 0.0, 0.7, 0.8 * p), 0, 1), (rec("angry_growl", 0.2, 0.5, 1.35 * p, fade=(0.02, 0.2)), 0, 0.7))
+
+
+@sound("wyrm.bite", -17, 3, "Wyrm bites")
+def _(R, v):
+    p = [1.0, 0.9, 1.1][v]
+    return mix((unit(tick(R, 420 * p, 0.08, WOOD, 0.7)), 0, 1), (rec("crunch", 1.9 + 0.15 * v, 0.25, p), 0.01, 0.8))
 
 
 @sound("wyrm.spit", -18, 3, "Wyrm spits")
 def _(R, v):
-    return mix((throat(R, 0.16, [(0, 200), (1, 330)], 0.4, word="ue", growl=0.8, rate=50), 0, 0.6), (unit(ad(formants(noise(R, 0.4), [([(0, 3200), (1, 900)], 1100, 1)]), 0.003, 0.35)), 0.13, 1), (unit(bubbles(R, 0.2, 5, 400, 1200)), 0.12, 0.4))
+    p = [1, 0.93, 1.07][v]
+    return mix((rec("raptor_growl", 2.2, 0.25, 1.6 * p), 0, 0.6), (rec("spray_c", 0.05, 0.45, 0.85 * p), 0.13, 0.9), (rec("wet_catch", 0.45, 0.35, 0.8 * p), 0.13, 1), (rec("lips_a", 0.12, 0.2, 0.9), 0.1, 0.5))
 
 
 @sound("wyrm_shadow.ambient", -26, 4, "Wyrm-shadow moans")
 def _(R, v):
-    x = husk(R, R.uniform(1.6, 2.1), ["uou", "oao", "uao", "ouo"][v % 4], 0.6)
-    f = R.uniform(62, 74)
-    y = throat(R, len(x) / SR, [(0, f), (0.5, f * 1.4), (1, f * 0.9)], 1.2, word="uou", breath=0.7, growl=0.2, drive=0.8)
-    return space(R, mix((x[::-1], 0, 1), (y, 0, 0.45)), 1.6, 0.6, 1300)
+    p = R.uniform(0.93, 1.05)
+    moan = rec(["howler", "wolf", "howler", "wolf"][v], [0.3, 0.3, 1.2, 1.4][v], 1.7, [(0, 0.5 * p), (0.5, 0.62 * p), (1, 0.46 * p)], back=True, fade=(0.7, 0.9))
+    return space(R, mix((moan, 0, 1), (rec("gale", 0.7 * v, 2.2, 0.8, fade=(0.8, 0.9)), 0, 0.45)), 1.7, 0.5, 1500)
 
 
 @sound("wyrm_shadow.hurt", -20, 4, "Wyrm-shadow hurts")
 def _(R, v):
-    return space(R, mix((husk(R, 0.6, "ae", 0.65), 0, 1), (throat(R, 0.55, [(0, 190), (1, 90)], 0.7, word="ao", breath=0.7, growl=0.4), 0, 0.6)), 0.9, 0.5, 1600)
+    p = R.uniform(0.95, 1.05)
+    return space(R, mix((rec(["gasp_a", "gasp_b"][v % 2], 0, 0.45, 0.65 * p), 0, 1), (cry("lion_b", 0.3 + 0.2 * v, 0.6, 0.75 * p), 0, 0.8), (cry("cat_moan", 1.0 + 0.2 * v, 0.4, 0.55 * p, 1.08), 0, 0.4)), 0.8, 0.3, 1800)
 
 
 @sound("wyrm_shadow.death", -18, 2, "Wyrm-shadow dies")
 def _(R, v):
-    x = husk(R, 2.2, "aou", 0.6) * np.linspace(1, 0.2, n_of(2.2))
-    return space(R, mix((x, 0, 1), (throat(R, 2.0, [(0, 170), (1, 38)], 0.9, word="aou", breath=0.65, growl=0.3), 0, 0.6)), 2.0, 0.6, 1300)
+    p = [1, 0.92][v]
+    return space(R, mix((rec("wolf", 0.3, 1.6, [(0, 0.8 * p), (1, 0.34 * p)], fade=(0.05, 1.5)), 0, 1), (rec("dying_breath", 1.4, 2.2, 0.75, fade=(0.3, 1)), 0.2, 0.5), (rec("howler", 1.0, 1.4, [(0, 0.7), (1, 0.35)], fade=(0.1, 1)), 0.05, 0.6)), 2.0, 0.5, 1500)
 
 
 @sound("wyrm_shadow.flap", -33, 4, "Wyrm-shadow flaps")
 def _(R, v):
-    return lowpass(wingbeat(R, 0.9, 110, 0.9), 700)
+    return lowpass(mix((rec("flap_a", 0.12, 0.55, 0.6 * R.uniform(0.92, 1.08)), 0, 1), (rec("low_woosh", 0, 0.58, 0.6), 0.03, 1)), 1100)
 
 
 @sound("wyrm_shadow.swoop", -29, 3, "Wyrm-shadow swoops")
 def _(R, v):
-    return space(R, unit(whoosh(R, 1.0, [(0, 260), (0.6, 1300), (1, 400)], 0.8, [(0, 0), (0.6, 1), (1, 0)])), 0.9, 0.5, 1500)
+    p = [1, 0.92, 1.08][v]
+    return space(R, mix((rec("swoosh", 0, 1.0, 0.8 * p), 0, 1), (rec("howler", 0.8 + 0.8 * v, 0.7, 0.7 * p, back=True, fade=(0.3, 0.3)), 0, 0.35)), 0.9, 0.4, 1800)
+
+
+@sound("wyrm_shadow.flare", -20, 3, "Wyrm-shadow spreads its wings")
+def _(R, v):  # cloth snapped open, then a moan drawn in backwards, rising until it swoops
+    p = [1.0, 0.93, 1.07][v]
+    moan = rec("whispers", 2.7 + 0.5 * v, 0.9, 0.55 * p, back=True, fade=(0.3, 0.04))
+    return space(R, mix((rec("cloth_rip", 2.6, 0.3, 0.6 * p, fade=(0.01, 0.15)), 0, 0.7), (husk(R, 0.9, "uo", 0.6)[::-1], 0, 0.8), (moan, 0, 0.8)), 0.7, 0.4, 1500)
 
 
 @sound("wyrm_shadow.bite", -20, 3, "Wyrm-shadow bites")
 def _(R, v):
-    return mix((unit(ad(band(noise(R, 0.12), 400, 2800), 0.002, 0.1)), 0, 0.8), (unit(tick(R, 330, 0.08, WOOD, 0.6)), 0.01, 1), (husk(R, 0.35, "ea", 0.65), 0.02, 0.5))
+    p = [1, 0.92, 1.08][v]
+    return mix((hit("celery", 0, 0.3, 0.55 * p), 0, 1), (hit("knuckles", v, 0.15, 0.6 * p), 0, 0.8), (rec("gasp_b", 0.05, 0.35, 0.8 * p), 0.02, 0.5))
 
 
 @sound("elder_wyrm.ambient", -17, 5, "Elder Wyrm rumbles")
 def _(R, v):
-    d = R.uniform(2.0, 2.8)
-    f = R.uniform(58, 68)
-    x = throat(R, d, [(0, f), (0.4, f * 1.25), (1, f * 0.85)], 0.8, word=["mom", "uom", "mou", "omu", "mum"][v % 5], breath=0.25, growl=0.85, rate=R.uniform(13, 18), sub=0.3, drive=1.2, tilt=1.1)
-    return space(R, mix((x, 0, 1), (unit(whoosh(R, d, [(0, 1700), (0.5, 2300), (1, 1500)], 0.9)), 0, 0.12)), 0.9, 0.25, 1300)
+    p = R.uniform(0.94, 1.05)
+    name, at, k = [("purr", 0.3, 0.5), ("low_growl", 0.4, 0.95), ("purr", 2.4, 0.55), ("cat_growl", 0.3, 0.5), ("low_growl", 2.6, 0.9)][v]
+    d = 2.3 * k
+    return space(R, mix((rec(name, at, d, [(0, k * p), (0.4, 1.12 * k * p), (1, 0.85 * k * p)], fade=(0.3, 0.7)), 0, 1), (rec("lion_breath", 2.6, 1.2, 0.55), 0.3, 0.45)), 0.9, 0.22, 1900)
 
 
 @sound("elder_wyrm.hurt", -13, 4, "Elder Wyrm hurts")
 def _(R, v):
-    return space(R, throat(R, 0.8, [(0, 110), (0.18, 175), (1, 85)], 0.65, [(0, 0), (0.06, 1), (1, 0)], "ao", 0.4, 0.45, 31, 0.5, 2.6, 0.75), 0.6, 0.25, 1500)
+    p = R.uniform(0.95, 1.05)
+    name, at, d, k = [("raptor_growl", 1.5, 0.8, 0.72), ("lion_a", 0.35, 0.8, 0.9), ("raptor_growl", 2.0, 0.8, 0.68), ("beast_roar", 0.35, 0.8, 0.85)][v]
+    return space(R, mix((cry(name, at, d, k * p, 1.22), 0, 1), (cry("angry_growl", 0.1, 0.8, 0.7 * p), 0, 0.5)), 0.6, 0.2, 2300)
 
 
 @sound("elder_wyrm.death", -12, 2, "Elder Wyrm dies")
 def _(R, v):
-    x = throat(R, 3.2, [(0, 120), (0.1, 165), (0.5, 100), (1, 34)], 0.8, [(0, 0), (0.05, 1), (0.6, 0.6), (1, 0)], "aoum", 0.45, 0.6, 19, 0.5, 2.4)
-    return space(R, mix((x, 0, 1), (unit(rumble(R, 3, 30, 100)), 0, 0.4)), 2.0, 0.4, 1200)
+    p = [1, 0.93][v]
+    a = rec("raptor_growl", 1.4, 1.75, [(0, 0.7 * p), (0.12, 0.85 * p), (1, 0.4 * p)], fade=(0.02, 1.0))
+    b = rec("lion_a", 0.2, 1.7, [(0, 0.65 * p), (1, 0.36 * p)], fade=(0.1, 1.2))
+    return space(R, mix((a, 0, 1), (b, 0.5, 0.8), (rec("dying_breath", 1.0, 2.6, [(0, 0.8), (1, 0.55)], fade=(0.5, 1.5)), 1.9, 0.45), (unit(rumble(R, 3, 30, 100)), 0, 0.2)), 2.0, 0.32, 1700)
 
 
 @sound("elder_wyrm.eat", -22, 3, "Elder Wyrm eats")
 def _(R, v):
-    crunch = mix(*[(unit(grit(R, 0.13, 12, 700, 2600, (0.01, 0.04), GLASS)), 0.24 * i, 0.8) for i in range(3)])
-    return mix((crunch, 0, 0.8), (unit(thump(R, 85, 0.14)), 0.72, 0.5), (throat(R, 0.5, 66, 0.8, word="mo", growl=0.85, rate=16, drive=1), 0.7, 0.5))
+    p = [1, 0.93, 1.06][v]
+    return mix((rec("crunch", [0.45, 1.6, 2.4][v], 0.8, 0.62 * p), 0, 1), (hits(R, "ice_a", 3, 0.24, 0.2, 0.7), 0, 0.5), (rec("swallow", 4.05, 0.5, 0.5), 0.95, 0.7), (rec("purr", 0.4 + v, 0.5, 0.55), 0.8, 0.4))
 
 
 @sound("elder_wyrm.refuse", -20, 3, "Elder Wyrm snorts")
 def _(R, v):
-    puff = lambda: unit(ad(formants(noise(R, 0.3), [(480, 420, 1), (1500, 900, 0.5)]), 0.012, 0.28))
-    return mix((puff(), 0, 1), (puff(), 0.24, 0.7), (throat(R, 0.35, 80, 0.8, word="m", growl=0.7), 0, 0.4))
+    p = [1, 0.92, 1.07][v]
+    return mix((rec("horse_blow", 0.05, 0.6, 0.7 * p), 0, 1), (rec("horse_blow", 0.1, 0.45, 0.8 * p), 0.62, 0.45), (rec("low_growl", 0.8 + v, 0.5, 1.0), 0, 0.3))
 
 
 @sound("elder_wyrm.tame", -18, 1, "Elder Wyrm trusts you")
 def _(R, v):
-    a = throat(R, 1.9, [(0, 62), (0.5, 98), (1, 92)], 0.8, [(0, 0), (0.3, 1), (0.75, 0.8), (1, 0)], "moa", 0.2, 0.7, 14, 0.1, 1, 1.1)
-    return space(R, mix((a, 0, 1), (unit(tone(1.9, [(0, 124), (0.5, 196), (1, 184)], [(0, 0), (0.45, 1), (1, 0)], ((1, 1), (2, 0.4), (3, 0.2)), 0.8)), 0.1, 0.4)), 1.3, 0.35, 1800)
+    a = rec("purr", 0.4, 1.5, [(0, 0.55), (0.6, 0.85), (1, 0.8)], fade=(0.4, 0.8))
+    b = rec("cow_a", 0.3, 1.15, [(0, 0.45), (0.6, 0.72), (1, 0.66)], fade=(0.3, 0.8))
+    return space(R, mix((a, 0, 1), (b, 0.15, 0.7), (rec("lion_breath", 2.6, 1.1, 0.6), 1.2, 0.35)), 1.2, 0.28, 2200)
 
 
 @sound("elder_wyrm.boost", -17, 3, "Elder Wyrm surges")
 def _(R, v):
-    return mix((wingbeat(R, 0.8, 190, 0.8), 0, 1), (unit(whoosh(R, 1.1, [(0, 500), (0.4, 1800), (1, 600)], 0.9)), 0.1, 0.5), (throat(R, 0.5, [(0, 80), (1, 120)], 0.7, word="uo"), 0, 0.35))
+    p = [1, 0.93, 1.07][v]
+    return mix((rec("flap_a", 0.12, 0.55, 0.75 * p), 0, 1), (rec("swoosh", 0.1, 0.95, 0.9 * p), 0.1, 0.8), (rec("raptor_growl", 1.8, 0.45, 0.85 * p), 0, 0.5))
 
 
 # ---------------------------------------------------------------- Stone and iron
@@ -734,52 +772,51 @@ def groan(R, dur, f, amp=((0, 0), (0.25, 1), (0.7, 0.7), (1, 0))):
     return unit(x * curve(amp, len(x)))
 
 
-def beam(dur, f, amp, sour=1.06):
-    """An Eye's light: two hard tones that beat."""
-    return unit(tone(dur, f, amp, ((1, 1), (2, 0.5), (3, 0.35), (sour, 0.8), (2 * sour, 0.3)), vib=0.01, vib_rate=13))
-
-
 @sound("threshold_keeper.ambient", -24, 4, "Threshold Keeper stirs")
 def _(R, v):
-    d = R.uniform(1.0, 1.5)
-    return space(R, mix((groan(R, d, [(0, 58), (0.5, 66), (1, 54)]), 0, 0.7), (slab(R, d * 0.8, 250, 900, 20), 0.1, 0.5), (unit(chain(R, 0.7, 800, 6, 0.3)), 0.2, 0.5)), 0.9, 0.3, 1600)
+    p = R.uniform(0.94, 1.06)
+    return space(R, mix((rec("rock_scrape", 0.1 + 0.22 * v, 0.9, 0.5), 0, 1), (rec(["chain_up", "chain_down"][v % 2], 0.05, 0.65, 0.6), 0.3, 0.8), (rec("metal_creak", 0.3 + 1.1 * v, 0.8, 0.5 * p, fade=(0.3, 0.6)), 0.1, 0.35)), 0.7, 0.2, 2200)
 
 
 @sound("threshold_keeper.hurt", -15, 4, "Threshold Keeper clanks")
 def _(R, v):
-    return space(R, mix((iron(R, R.uniform(165, 205), 0.8), 0, 1), (unit(chain(R, 0.45, 900, 6, 0.12)), 0.03, 0.45), (unit(thump(R, 75, 0.15)), 0, 0.5)), 0.6, 0.2, 2200)
+    p = R.uniform(0.94, 1.06)
+    return space(R, mix((rec("anvil_a", 0, 0.7, 0.5 * p), 0, 1), (rec("pipe_thump", 0.05, 0.6, 0.65 * p), 0, 0.7), (rec("chain_drop", 0, 0.5, 0.75 * p), 0.04, 0.45)), 0.6, 0.18, 2800)
 
 
 @sound("threshold_keeper.death", -11, 1, "Threshold Keeper falls")
 def _(R, v):
-    fall = mix(*[(iron(R, f, 1.2), t, g) for f, t, g in ((150, 0.9, 1), (190, 1.25, 0.7), (128, 1.7, 1), (210, 2.05, 0.4))], *[(unit(thump(R, 50, 0.4)), t, 0.8) for t in (0.9, 1.7)])
-    return space(R, mix((groan(R, 1.6, [(0, 95), (1, 38)]), 0, 0.9), (fall, 0, 1), (unit(chain(R, 1.8, 760, 26, 0.7)), 0.8, 0.6), (unit(grit(R, 1.5, 36, 250, 1400, (0.02, 0.06), STONE, (1.2, 2))), 1.2, 0.5)), 1.8, 0.35, 1800)
+    fall = mix(*[(mix((rec("anvil_a", 0, 0.95, k), 0, 0.7), (rec("pipe_thump", 0.05, 1.2, k + 0.05), 0, 0.6), (hit("rocks", i * 3, 0.4, 0.45), 0, 1)), t, g) for i, (k, t, g) in enumerate([(0.42, 0.9, 1), (0.5, 1.25, 0.7), (0.36, 1.7, 1), (0.55, 2.05, 0.4)])])
+    return space(R, mix((rec("rock_scrape", 0.3, 0.8, 0.6), 0, 0.9), (rec("beast_roar", 0.1, 1.0, [(0, 0.5), (1, 0.32)], fade=(0.02, 0.9)), 0, 0.7), (fall, 0, 1), (rec("chain_drop", 0, 0.74, 0.5), 0.95, 0.9), (rec("chain_down", 0, 0.74, 0.5), 1.8, 0.8), (rec("debris", 0.4, 2.2, 0.8), 0.95, 0.9), (rec("debris", 1.0, 1.8, 0.65), 1.7, 0.9)), 1.4, 0.22, 2600)
 
 
 @sound("threshold_keeper.step", -23, 4, STEP)
 def _(R, v):
-    return mix((unit(thump(R, 52, 0.28, click=0.5)), 0, 1), (iron(R, 300, 0.25, 0.8, 0.2), 0.01, 0.5), (unit(chain(R, 0.25, 950, 3, 0.07)), 0.05, 0.4), (unit(grit(R, 0.15, 6, 400, 1500)), 0.02, 0.25))
+    p = R.uniform(0.94, 1.06)
+    return mix((rec("pipe_thump", 0.05, 0.4, 0.5 * p), 0, 0.8), (hit("rocks", 2 * v, 0.3, 0.5 * p), 0, 1), (rec(["chain_up", "chain_down"][v % 2], 0.1 * v, 0.3, 0.8), 0.05, 0.4))
 
 
 @sound("threshold_keeper.awaken", -10, 1, "Threshold Keeper wakes")
 def _(R, v):
-    return space(R, mix((slab(R, 1.7, 180, 800, 60), 0, 0.9), (groan(R, 1.8, [(0, 40), (0.7, 88), (1, 80)], [(0, 0), (0.7, 1), (1, 0)]), 0.2, 1), (unit(chain(R, 1.4, 780, 20, 0.5)), 0.4, 0.6), (beam(0.9, [(0, 160), (1, 330)], [(0, 0), (0.4, 1), (1, 0)]), 1.5, 0.35), (iron(R, 120, 1.2), 1.55, 0.8)), 1.6, 0.35, 1700)
+    return space(R, mix((shape(rec("rock_scrape", 0.05, 1.6, 0.6), [(0, 0.3), (0.7, 1), (1, 0.4)]), 0, 1), (rec("gate", 0.2, 1.3, 0.5, fade=(0.3, 0.3)), 0.2, 0.6), (rec("chain_up", 0, 0.74, 0.55), 0.5, 0.8), (rec("chain_drop", 0, 0.74, 0.6), 1.0, 0.7), (rec("beast_roar", 0.1, 1.0, 0.4, fade=(0.3, 0.8)), 1.2, 0.7), (rec("anvil_a", 0, 0.95, 0.36), 1.6, 0.8), (hit("rocks", 0, 0.4, 0.4), 1.6, 1)), 1.4, 0.24, 2200)
 
 
 @sound("threshold_keeper.attack", -17, 3, "Threshold Keeper strikes")
 def _(R, v):
-    return mix((unit(whoosh(R, 0.22, [(0, 250), (0.8, 900), (1, 500)], 0.9, [(0, 0), (0.8, 1), (1, 0)])), 0, 0.6), (iron(R, 260, 0.35, 0.9, 0.25), 0.18, 0.9), (unit(thump(R, 68, 0.18)), 0.18, 0.9))
+    # played as the blow lands: stone first
+    p = [1, 0.93, 1.06][v]
+    return shape(mix((hit("rocks", 3 * v, 0.35, 0.5 * p), 0, 1.1), (rec("pipe_thump", 0.05, 0.4, 0.65 * p), 0, 0.7), (rec("chain_drop", 0, 0.5, 0.8 * p), 0.02, 0.6)), [(0, 1), (0.2, 0.7), (0.5, 0.3), (1, 0)])
 
 
 @sound("threshold_keeper.break_chains", -10, 2, "Threshold Keeper breaks its chains")
 def _(R, v):
-    snaps = mix(*[(mix((iron(R, R.uniform(420, 620), 0.5, 1, 0.35), 0, 0.8), (unit(ad(highpass(noise(R, 0.06), 1200), 0.0004, 0.04)), 0, 0.8)), 0.17 * i + R.uniform(0, 0.05), R.uniform(0.7, 1)) for i in range(4)])
-    return space(R, mix((snaps, 0, 1), (unit(chain(R, 1.3, 820, 24, 0.45)), 0.1, 0.7), (groan(R, 1.2, [(0, 60), (0.4, 105), (1, 70)]), 0.2, 0.6)), 1.3, 0.35, 2000)
+    snaps = mix(*[(mix((rec("anvil_b", 0, 0.5, R.uniform(0.65, 0.9)), 0, 0.9), (rec("chain_drop", 0, 0.5, R.uniform(0.8, 1.0)), 0.01, 0.9)), 0.17 * i + R.uniform(0, 0.05), R.uniform(0.7, 1)) for i in range(4)])
+    return space(R, mix((snaps, 0, 1), (rec("metal_creak", 1.0 + 1.5 * v, 0.9, [(0, 0.55), (0.4, 0.85), (1, 0.6)]), 0.15, 0.6), (rec("chain_down", 0, 0.74, 0.65), 0.7, 0.8)), 1.3, 0.28, 2600)
 
 
 @sound("threshold_keeper.eye_opens", -13, 1, "Threshold Keeper's Eye is bared")
 def _(R, v):
-    return space(R, mix((slab(R, 0.6, 400, 1600, 24), 0, 0.7), (beam(1.6, [(0, 210), (0.3, 420), (1, 395)], [(0, 0), (0.3, 1), (1, 0)]), 0.35, 0.8), (unit(modal(R, 1.2, 640 * GLASS, [1.1, 0.7, 0.4, 0.2, 0.1], [1, .6, .4, .2, .1])), 0.5, 0.45)), 1.2, 0.35, 3000)
+    return space(R, mix((rec("rock_scrape", 0.3, 0.6, 0.9), 0, 1), (rec("glass_a", 0.02, 0.4, 0.5), 0.38, 0.8), (rec("wet_shake_b", 0.08, 0.4, 0.55), 0.4, 0.7), (rec("chime_deep", 0.02, 1.8, 0.8, fade=(0.01, 1.4)), 0.45, 0.7), (rec("long_breath", 0.8, 1.0, 0.6, fade=(0.1, 0.8)), 0.4, 0.5)), 1.0, 0.24, 3000)
 
 
 @sound("threshold_keeper.pull", -14, 3, "Threshold Keeper hauls its chain")
@@ -791,201 +828,229 @@ def _(R, v):
 
 @sound("threshold_keeper.sweep", -14, 3, "Threshold Keeper swings wide")
 def _(R, v):
-    p = [1, 0.92, 1.08][v]
-    air = rec("swoosh", 0, 1.1, 0.72 * p)
-    return space(R, mix((air, 0, 1), (rec("swish_c", 0, 0.4, 0.45 * p), 0.2, 0.6), (rec("chain_up", 0.02, 0.6, 0.8 * p), 0.45, 0.45)), 0.7, 0.2, 2600)
+    # the chain drags back and winds up, then the swing and its crash land at 1.2 s (ChargeSounds)
+    p = [1, 0.95, 1.05][v]
+    drag = shape(rec(["chain_up", "chain_down", "chain_up"][v], 0, 0.74, 0.7 * p), [(0, 0.3), (1, 1)])
+    air = shape(rec("swoosh", 0, 0.72, 0.85 * p), [(0, 0.2), (0.8, 1), (1, 0.5)])
+    return space(R, mix((drag, 0, 0.6), (rec("rock_scrape", 0.2 + 0.3 * v, 0.5, 0.6), 0.1, 0.4), (air, 0.5, 0.9), (rec("swish_c", 0, 0.4, 0.45 * p), 0.75, 0.7), (rec("chain_drop", 0, 0.7, 0.7 * p), 1.19, 1.1), (rec("pipe_thump", 0.05, 0.5, 0.6 * p), 1.2, 0.7)), 0.6, 0.18, 2600)
 
 
 @sound("threshold_keeper.raise", -17, 2, "Threshold Keeper raises its fists")
 def _(R, v):
-    return space(R, mix((groan(R, 1.0, [(0, 45), (1, 92)], [(0, 0), (0.8, 1), (1, 0)]), 0, 1), (slab(R, 0.8, 250, 1000, 26), 0.05, 0.6)), 0.6, 0.25)
+    # up to the top of the lift at 1 s, where the slam comes down
+    up = shape(mix((rec("rock_scrape", 0.2 + 0.4 * v, 0.62, 0.62), 0, 1), (rec("chain_up", 0, 0.74, 0.78), 0.03, 0.9), (rec("metal_creak", [0.4, 2.4][v], 0.6, [(0, 0.55), (1, 0.7)], fade=(0.25, 0.1)), 0, 0.4)), [(0, 0.12), (0.6, 0.4), (0.92, 1), (1, 0.3)])
+    return space(R, up, 0.3, 0.12, 2800)
 
 
 @sound("threshold_keeper.slam", -10, 3, "Threshold Keeper slams the ground")
 def _(R, v):
-    return space(R, mix((unit(thump(R, 38, 0.7, 1.4, 0.7)), 0, 1.1), (iron(R, 125, 0.8, 0.8, 0.5), 0, 0.6), (unit(grit(R, 1.0, 55, 250, 2000, (0.01, 0.05), STONE, (1, 3))), 0.03, 0.7), (unit(rumble(R, 0.9, 30, 140, [(0, 1), (1, 0)])), 0, 0.6)), 1.2, 0.3, 1500)
+    p = [1, 0.93, 1.06][v]
+    return space(R, mix((rec("blast", 0.0, 1.0, 0.8 * p, fade=(0.001, 0.8)), 0, 0.7), (rec("pipe_thump", 0.05, 0.9, 0.4 * p), 0, 0.8), (rec("anvil_a", 0, 0.8, 0.4 * p), 0, 0.35), (hits(R, "rocks", 9, 0.07, 0.25, 0.7, slow=1.15), 0.05, 0.8), (unit(thump(R, 38, 0.7, 1.4, 0.7)), 0, 0.7)), 1.2, 0.24, 2200)
 
 
 @sound("threshold_keeper.glare", -16, 1, "Threshold Keeper's Eye charges")
 def _(R, v):
-    d = 1.5
-    return space(R, mix((beam(d, [(0, 150), (1, 470)], [(0, 0), (0.95, 1), (1, 0)]), 0, 1), (unit(rasp(R, d, [(0, 12), (1, 70)], [(0, 900), (1, 2200)], GLASS, 0.02, [(0, 0.1), (1, 1)])), 0, 0.35)), 0.7, 0.25, 3000)
+    a = rec("chime_run", 1.5, 1.7, [(0, 0.45), (1, 0.75)], back=True, fade=(0.5, 0.03))
+    b = rec("lion_breath", 0.5, 1.6, 0.6, back=True, fade=(0.5, 0.03))
+    c = rec("bowed_glass", 0.05, 1.6, [(0, 0.5), (1, 0.7)], fade=(0.6, 0.03))
+    return space(R, shape(mix((a, 0, 1), (b, 0, 0.9), (c, 0, 0.45), (hits(R, "ice_a", 8, 0.17, 0.2, 0.8, slow=0.88), 0.1, 0.5)), [(0, 0.15), (0.95, 1), (1, 0.6)])[: n_of(1.5)], 0.45, 0.15, 3800)
 
 
 @sound("threshold_keeper.glare_hit", -14, 2, "Threshold Keeper's glare lands")
 def _(R, v):
-    z = tone(0.5, [(0, 1500), (0.2, 520), (1, 170)], [(0, 0), (0.02, 1), (1, 0)], ((1, 1), (1.06, 0.9), (2, 0.5), (3.1, 0.3)))
-    return space(R, mix((unit(np.tanh(2 * z)), 0, 0.9), (unit(ad(band(noise(R, 0.4), 700, 5000), 0.001, 0.3)), 0, 0.7), (unit(thump(R, 70, 0.25)), 0, 0.7)), 0.7, 0.25, 3000)
+    p = [1, 0.93][v]
+    return shape(space(R, mix((rec("ice_a", 0.2, 0.7, 0.8 * p), 0, 1), (rec("torch", 1.15, 0.6, 0.8 * p), 0, 0.7), (rec("wine_glass", 0.12, 0.7, 0.6 * p), 0, 0.5), (hit("rocks", 4 * v, 0.3, 0.5), 0, 0.6)), 0.7, 0.2, 3500), [(0, 1), (0.2, 0.7), (0.5, 0.3), (1, 0)])
 
 
 @sound("threshold_keeper.glare_miss", -22, 2, "Threshold Keeper's glare dies")
 def _(R, v):
-    return mix((beam(0.7, [(0, 440), (1, 110)], [(0, 1), (1, 0)]), 0, 0.8), (unit(whoosh(R, 0.7, [(0, 2500), (1, 700)], 0.8, [(0, 1), (1, 0)])), 0, 0.4))
+    return mix((rec("long_breath", 1.0, 0.8, [(0, 1.1), (1, 0.7)]), 0, 1), (rec("chime_run", [1.0, 2.5][v], 0.6, [(0, 0.9), (1, 0.6)], fade=(0.01, 0.4)), 0, 0.6))
 
 
 @sound("shellward.ambient", -22, 4, "Shellward grinds")
 def _(R, v):
-    return mix((slab(R, R.uniform(0.6, 0.9), 450, 1500, 20), 0, 0.8), (unit(modal(R, 0.4, 310 * STONE, 0.2, [1, .7, .5, .3, .2, .1])), R.uniform(0.4, 0.6), 0.7))
+    p = R.uniform(0.93, 1.07)
+    return mix((rec("rock_scrape", 0.1 + 0.28 * v, 0.7, 0.95 * p, fade=(0.1, 0.3)), 0, 1), (hit("rocks", 3 * v, 0.2, 0.8 * p), R.uniform(0.4, 0.6), 0.7))
 
 
 @sound("shellward.hurt", -15, 4, "Shellward hurts")
 def _(R, v):
-    f = R.uniform(260, 320)
-    wet = voice(R, 0.34, [(0, f), (0.2, f * 1.4), (1, f * 0.7)], [(620, 260, 1), (1500, 400, 0.6)], 0.35, 0.5, 0.9, 0.04, 0.4, 0.4, 40, drive=2)
-    return mix((unit(wet * curve([(0, 0), (0.08, 1), (1, 0)], len(wet))), 0, 1), (unit(modal(R, 0.25, 480 * STONE, 0.12)), 0, 0.6))
+    p = R.uniform(0.94, 1.06)
+    return mix((cry("pig_moan", 0.05 + 0.1 * v, 0.4, 0.85 * p), 0, 1), (hit("rocks", 3 * v + 1, 0.22, 0.85 * p), 0, 0.8), (rec("squelch", 0.1, 0.3, 0.9 * p), 0, 0.35))
 
 
 @sound("shellward.hurt_shut", -17, 4, "Shellward's shell takes the blow")
 def _(R, v):
-    return mix((unit(modal(R, 0.35, R.uniform(330, 420) * STONE, [0.22, 0.18, 0.14, 0.1, 0.07, 0.05], [1, .8, .7, .5, .4, .3], 0.0006)), 0, 1), (unit(thump(R, 120, 0.09)), 0, 0.6))
+    p = R.uniform(0.92, 1.08)
+    return mix((hit("rocks", [0, 4, 7, 11][v], 0.28, 0.75 * p), 0, 1), (hit("stone_taps", 3 * v, 0.1, 0.6 * p), 0, 0.6), (rec("pipe_thump", 0.05, 0.25, 1.0 * p), 0, 0.35))
 
 
 @sound("shellward.death", -14, 2, "Shellward breaks")
 def _(R, v):
-    return space(R, mix((unit(modal(R, 0.5, 260 * STONE, 0.3)), 0, 1), (unit(grit(R, 1.2, 50, 350, 2200, (0.02, 0.07), STONE, (1, 2.4), 0.3)), 0.05, 1), (beam(0.9, [(0, 380), (1, 70)], [(0, 1), (1, 0)]), 0, 0.35)), 0.7, 0.25)
+    p = [1, 0.92][v]
+    return space(R, mix((rec("ice_b", [0.0, 2.45][v], 0.9, 0.7 * p), 0, 1), (rec("rocks", [0.35, 1.3][v], 1.4, 0.75 * p, fade=(0.01, 0.6)), 0.15, 0.9), (rec("pig_moan", 0.05, 0.75, [(0, 0.75), (1, 0.42)]), 0, 0.6), (rec("squelch", 0.1, 0.5, 0.7), 0.05, 0.4)), 0.7, 0.18, 3000)
 
 
 @sound("shellward.step", -26, 5, STEP)
 def _(R, v):
-    return mix((unit(thump(R, 85, 0.12)), 0, 0.8), (unit(tick(R, 520, 0.05, STONE, 0.5)), 0, 0.7), (unit(slab(R, 0.14, 500, 1500, 4)), 0.03, 0.3))
+    return mix((hit("rocks", 2 * v, 0.18, 0.85), 0, 1), (hit("stone_taps", v, 0.08, 0.8), 0.01, 0.5))
 
 
 @sound("shellward.open", -19, 3, "Shellward opens")
 def _(R, v):
-    return mix((slab(R, 0.35, 500, 1700, 14, [(0, 0), (0.3, 1), (1, 0)]), 0, 0.9), (unit(modal(R, 0.3, 390 * STONE, 0.16)), 0.3, 0.8), (unit(whoosh(R, 0.35, 1400, 0.8)), 0.1, 0.25))
+    p = [1, 0.93, 1.07][v]
+    return mix((rec("rock_scrape", 0.3 + 0.35 * v, 0.42, 1.1 * p), 0, 1), (hit("rocks", 4 * v, 0.2, 0.8 * p), 0.33, 0.8), (rec("lips_a", 0.12, 0.25, 0.7), 0.15, 0.25))
 
 
 @sound("shellward.close", -18, 3, "Shellward shuts")
 def _(R, v):
-    return mix((slab(R, 0.2, 500, 1600, 8), 0, 0.6), (unit(modal(R, 0.35, 270 * STONE, 0.2, strike=0.0005)), 0.17, 1), (unit(thump(R, 95, 0.14)), 0.17, 0.8))
+    p = [1, 0.93, 1.07][v]
+    return mix((rec("rock_scrape", 0.4 + 0.3 * v, 0.24, 1.2 * p), 0, 0.6), (hit("rocks", 4 * v + 2, 0.3, 0.6 * p), 0.17, 1.1), (rec("pipe_thump", 0.05, 0.25, 0.85), 0.17, 0.5))
 
 
 @sound("shellward.glare", -18, 1, "Shellward's Eye charges")
 def _(R, v):
-    return space(R, beam(1.2, [(0, 300), (1, 820)], [(0, 0), (0.95, 1), (1, 0)], 1.045), 0.5, 0.2, 4000)
+    # charges to 1.5 s, when it fires
+    a = rec("chime_run", 3.0, 1.9, [(0, 0.95), (1, 1.4)], back=True, fade=(0.4, 0.03))
+    b = rec("hiss", 0.05, 0.85, 0.55, fade=(0.5, 0.03))
+    c = rec("bowed_glass", 1.8, 1.7, [(0, 0.95), (1, 1.2)], fade=(0.5, 0.03))
+    x = mix((a, 0, 1), (b, 0, 0.6), (c, 0, 0.35))[: n_of(1.5)]
+    return space(R, shape(x, [(0, 0.12), (0.7, 0.45), (0.97, 1), (1, 0.6)]), 0.3, 0.12, 4500)
 
 
 @sound("shellward.glare_hit", -17, 2, "Shellward's glare lands")
 def _(R, v):
-    z = tone(0.38, [(0, 2300), (0.2, 900), (1, 380)], [(0, 0), (0.02, 1), (1, 0)], ((1, 1), (1.045, 0.9), (2, 0.5)))
-    return mix((unit(np.tanh(2 * z)), 0, 0.9), (unit(ad(band(noise(R, 0.3), 1200, 6500), 0.001, 0.2)), 0, 0.6))
+    p = [1, 0.92][v]
+    return shape(mix((rec("ice_a", 0.2, 0.55, 1.15 * p), 0, 1), (rec("torch", 1.15, 0.5, 1.15 * p), 0, 0.6), (rec("wine_glass", 0.12, 0.5, 1.0 * p), 0, 0.4)), [(0, 1), (0.2, 0.7), (0.5, 0.3), (1, 0)])
 
 
 @sound("shellward.glare_miss", -24, 2, "Shellward's glare dies")
 def _(R, v):
-    return beam(0.5, [(0, 760), (1, 220)], [(0, 1), (1, 0)], 1.045)
+    return mix((rec("spray_c", 0.05, 0.6, [(0, 1.0), (1, 0.7)], fade=(0.01, 0.5)), 0, 0.8), (rec("chime_run", [1.5, 3.0][v], 0.5, [(0, 1.3), (1, 0.9)], fade=(0.01, 0.35)), 0, 0.7))
 
 
 @sound("shellward.bash", -18, 3, "Shellward shoves")
 def _(R, v):
-    return mix((unit(whoosh(R, 0.16, 700, 0.9, [(0, 0), (0.9, 1), (1, 0)])), 0, 0.5), (unit(thump(R, 78, 0.18)), 0.13, 1), (unit(modal(R, 0.3, 300 * STONE, 0.18, strike=0.0005)), 0.13, 0.8))
+    # played as the shove lands
+    p = [1, 0.93, 1.07][v]
+    return shape(mix((hit("rocks", 5 * v, 0.3, 0.65 * p), 0, 1.1), (rec("pipe_thump", 0.05, 0.35, 0.8 * p), 0, 0.7), (rec("rock_scrape", 0.3 + 0.3 * v, 0.3, 1.1 * p), 0.04, 0.35)), [(0, 1), (0.2, 0.7), (0.5, 0.3), (1, 0)])
 
 
 @sound("custodian.ambient", -24, 4, "Custodian grinds")
 def _(R, v):
-    w = FIRST_WORDS[v]
-    return space(R, mix((slab(R, 1.2, 180, 800, 26), 0, 0.8), (speech(R, w, 52, 1.1, 0.55, breath=0.5), 0.1, 0.55)), 0.9, 0.35, 1200)
+    p = R.uniform(0.95, 1.05)
+    word = rec(["murmur_a", "murmur_b", "slow_voice", "murmur_a"][v], [0.2, 0.2, 0.4, 0.9][v], 0.6, [0.42, 0.42, 0.7, 0.4][v] * p, fade=(0.1, 0.4))
+    return space(R, mix((rec("rock_scrape", 0.05 + 0.3 * v, 0.75, 0.55 * p, fade=(0.2, 0.5)), 0, 1), (word, 0.1, 0.5)), 0.9, 0.27, 1700)
 
 
 @sound("custodian.crack", -18, 3, "Custodian cracks")
 def _(R, v):
-    return mix((unit(modal(R, 0.3, 210 * STONE, 0.16, strike=0.0004)), 0, 1), (unit(ad(highpass(noise(R, 0.08), 900), 0.0004, 0.05)), 0, 0.7), (unit(grit(R, 0.6, 24, 400, 2600, dens=(1, 2.6))), 0.03, 0.7))
+    p = [1, 0.93, 1.07][v]
+    return mix((rec("ice_b", [2.45, 0.0, 1.25][v], 0.6, 0.75 * p), 0, 1), (hit("rocks", 4 * v + 1, 0.3, 0.6 * p), 0, 0.8), (hits(R, "pebbles", 5, 0.08, 0.12, 0.9, slow=1.2), 0.08, 0.4))
 
 
 @sound("custodian.blink", -17, 3, "Custodian blinks")
 def _(R, v):
-    return space(R, mix((unit(whoosh(R, 0.45, [(0, 200), (0.8, 1100), (1, 300)], 0.9, [(0, 0), (0.85, 1), (1, 0)])), 0, 0.7), (unit(thump(R, 46, 0.45)), 0.4, 1), (unit(grit(R, 0.3, 9, 300, 1200)), 0.42, 0.4)), 0.9, 0.35, 1400)
+    p = [1, 0.93, 1.07][v]
+    pull = rec("swoosh", 0.1, 0.55, 0.9 * p, back=True, fade=(0.3, 0.01))
+    return space(R, mix((pull, 0, 0.8), (hit("rocks", 4 * v, 0.4, 0.42 * p), 0.55, 1.1), (hits(R, "pebbles", 4, 0.06, 0.12, 0.8), 0.58, 0.4)), 0.9, 0.25, 1900)
 
 
 @sound("custodian.open", -17, 2, "Custodian opens")
 def _(R, v):
-    return space(R, mix((slab(R, 1.0, 220, 1000, 40), 0, 1), (unit(modal(R, 0.5, 150 * STONE, 0.35)), 0.95, 0.9), (speech(R, "oa", 58, 0.8, 0.55, breath=0.5), 0.5, 0.5)), 0.8, 0.3, 1500)
+    # it lands from its blink (0.05 s), then the plates draw apart
+    p = [1, 0.92][v]
+    return space(R, mix((hit("rocks", 6 * v, 0.4, 0.45), 0.03, 1), (hit("step_dirt", 2 * v, 0.3, 0.45), 0.03, 0.6), (rec("rock_scrape", [0.1, 0.5][v], 0.8, 0.62 * p, fade=(0.1, 0.3)), 0.2, 0.9), (rec("ice_b", [0.0, 2.45][v], 0.5, 0.6), 0.2, 0.5), (rec("cow_b", 0.3, 0.6, 0.42), 0.6, 0.35)), 0.6, 0.2, 2000)
 
 
 @sound("custodian.attack", -19, 3, "Custodian swings")
 def _(R, v):
-    return mix((unit(whoosh(R, 0.32, [(0, 180), (0.8, 750), (1, 300)], 0.9, [(0, 0), (0.8, 1), (1, 0)])), 0, 0.8), (unit(thump(R, 58, 0.25)), 0.26, 1), (unit(modal(R, 0.3, 190 * STONE, 0.17, strike=0.0005)), 0.26, 0.8))
+    # played as the slab lands
+    p = [1, 0.93, 1.07][v]
+    return shape(mix((hit("rocks", 5 * v, 0.35, 0.45 * p), 0, 1.2), (hit("step_dirt", 3 * v, 0.3, 0.5), 0, 0.6), (rec("rock_scrape", 0.2 + 0.3 * v, 0.4, 0.75 * p), 0.06, 0.4), (hits(R, "pebbles", 4, 0.06, 0.12, 0.8), 0.12, 0.3)), [(0, 1), (0.2, 0.7), (0.5, 0.3), (1, 0)])
 
 
 @sound("custodian.hurt", -16, 4, "Custodian hurts")
 def _(R, v):
-    return space(R, mix((unit(modal(R, 0.35, R.uniform(180, 230) * STONE, 0.2, strike=0.0006)), 0, 1), (speech(R, "o", 74, 0.35, 0.6, breath=0.35, rough=0.4), 0.01, 0.6)), 0.4, 0.2, 1500)
+    p = R.uniform(0.94, 1.06)
+    return space(R, mix((hit("rocks", 3 * v, 0.35, 0.5 * p), 0, 1), (rec("ice_b", [0.0, 1.25, 2.45, 3.4][v], 0.3, 0.8 * p), 0, 0.6), (cry("cow_a", 0.45, 0.35, 0.55 * p), 0.01, 0.5)), 0.4, 0.17, 2100)
 
 
 @sound("custodian.death", -12, 1, "Custodian crumbles")
 def _(R, v):
-    boulders = mix(*[(mix((unit(thump(R, R.uniform(45, 70), 0.35)), 0, 1), (unit(modal(R, 0.4, R.uniform(130, 230) * STONE, 0.22)), 0, 0.7)), t, g) for t, g in ((0.7, 0.8), (1.05, 1), (1.6, 0.9), (1.95, 0.6), (2.5, 0.4))])
-    return space(R, mix((speech(R, "oum", 60, 1.6, 0.55, breath=0.45, rough=0.3), 0, 0.8), (boulders, 0, 1), (unit(grit(R, 2.4, 110, 220, 2000, (0.01, 0.06), STONE, (1.8, 2.2))), 0.4, 0.8)), 1.4, 0.35, 1500)
+    boulders = mix(*[(hit("rocks", i * 3, 0.5, k), t, g) for i, (k, t, g) in enumerate([(0.42, 0.7, 0.8), (0.36, 1.05, 1), (0.4, 1.6, 0.9), (0.5, 1.95, 0.6), (0.55, 2.5, 0.4)])])
+    return space(R, mix((rec("cow_b", 0.2, 1.1, [(0, 0.5), (1, 0.3)], fade=(0.05, 1.5)), 0, 0.8), (boulders, 0, 1.2), (rec("debris", 0.5, 2.4, 0.8, fade=(0.1, 1.5)), 0.6, 0.6), (rec("rocks", 0.3, 2.5, 0.8, fade=(0.1, 1.2)), 0.7, 0.6)), 1.4, 0.27, 2000)
 
 
 @sound("custodian.loosen", -21, 3, "Custodian comes loose")
 def _(R, v):
-    return mix((slab(R, 0.4, 260, 1100, 16), 0, 0.7), (unit(grit(R, 0.7, 20, 350, 1700, (0.01, 0.05), STONE, (1.2, 2))), 0.1, 0.9), (unit(thump(R, 80, 0.15)), 0.35, 0.5))
+    p = [1, 0.93, 1.07][v]
+    return mix((rec("rock_scrape", 0.1 + 0.4 * v, 0.4, 0.75 * p), 0, 0.8), (hits(R, "pebbles", 6, 0.08, 0.15, 0.8 * p, slow=1.2), 0.1, 0.8), (hit("rocks", 3 * v + 1, 0.25, 0.6), 0.35, 0.6))
 
 
 @sound("custodian.step", -25, 4, STEP)
 def _(R, v):
-    return mix((unit(thump(R, 48, 0.3, click=0.5)), 0, 1), (slab(R, 0.22, 250, 900, 6), 0.02, 0.45))
+    return mix((hit("rocks", 3 * v, 0.4, 0.42), 0, 1), (rec("rock_scrape", 0.2 + 0.3 * v, 0.2, 0.7), 0.03, 0.4))
 
 
 @sound("lith.drift", -25, 4, "Lith grinds along")
 def _(R, v):
-    return mix((slab(R, 2.2, 110, 520, 50, [(0, 0), (0.3, 1), (0.7, 0.9), (1, 0)]), 0, 1), (unit(rumble(R, 2.2, 28, 90)), 0, 0.8))
+    p = R.uniform(0.94, 1.06)
+    return mix((rec("rock_scrape", 0.02 + 0.12 * v, 1.3, 0.48 * p, fade=(0.7, 0.9)), 0, 1), (unit(rumble(R, 2.4, 28, 90)), 0, 0.5))
 
 
 @sound("lith.dock", -18, 2, "Lith docks")
 def _(R, v):
-    return space(R, mix((slab(R, 0.7, 130, 700, 20), 0, 0.7), (unit(thump(R, 36, 0.8, 0.9, 0.6)), 0.55, 1.1), (unit(modal(R, 0.7, 105 * STONE, 0.45)), 0.55, 0.6), (unit(grit(R, 0.7, 24, 250, 1300, dens=(1, 2.5))), 0.58, 0.5)), 1.2, 0.35, 1100)
+    p = [1, 0.92][v]
+    return space(R, mix((rec("rock_scrape", 0.1, 0.45, 0.55 * p), 0, 0.7), (hit("rocks", 6 * v, 0.5, 0.33 * p), 0.6, 1.2), (rec("blast", 0, 0.8, 0.55 * p, fade=(0.001, 0.7)), 0.6, 0.5), (hits(R, "pebbles", 8, 0.07, 0.15, 0.7, slow=1.15), 0.65, 0.5)), 1.2, 0.27, 1600)
 
 
 @sound("lith.undock", -20, 2, "Lith casts off")
 def _(R, v):
-    return space(R, mix((unit(modal(R, 0.4, 130 * STONE, 0.25)), 0, 0.8), (slab(R, 1.3, 120, 650, 34, [(0, 1), (0.4, 0.8), (1, 0)]), 0.05, 1)), 0.9, 0.3, 1200)
+    p = [1, 0.92][v]
+    return space(R, mix((rec("ice_b", [0.0, 2.45][v], 0.5, 0.5 * p), 0, 0.9), (rec("rock_scrape", 0.2, 0.9, 0.52 * p, fade=(0.02, 1.0)), 0.06, 1)), 0.9, 0.25, 1700)
 
 
 @sound("lith.hurt", -20, 4, "Lith cracks")
 def _(R, v):
-    return mix((unit(modal(R, 0.45, R.uniform(140, 190) * STONE, 0.24, strike=0.0005)), 0, 1), (unit(grit(R, 0.5, 14, 350, 1800, dens=(1, 2.5))), 0.03, 0.6), (unit(thump(R, 60, 0.2)), 0, 0.6))
+    p = R.uniform(0.94, 1.06)
+    return mix((hit("rocks", 3 * v + 1, 0.4, 0.45 * p), 0, 1), (rec("ice_b", [0.0, 1.25, 2.45, 3.4][v], 0.4, 0.65 * p), 0, 0.6), (hits(R, "pebbles", 4, 0.08, 0.12, 0.8), 0.08, 0.35))
 
 
 @sound("lith.crumble", -16, 2, "Lith crumbles")
 def _(R, v):
-    boulders = mix(*[(unit(thump(R, R.uniform(38, 60), 0.4)), t, g) for t, g in ((0.1, 1), (0.5, 0.8), (0.85, 0.9), (1.5, 0.5))])
-    return space(R, mix((boulders, 0, 1), (unit(grit(R, 2.2, 120, 180, 1700, (0.015, 0.07), STONE, (1.2, 2))), 0, 0.9), (unit(rumble(R, 2, 30, 120, [(0, 0), (0.1, 1), (1, 0)])), 0, 0.7)), 1.4, 0.35, 1200)
+    p = [1, 0.92][v]
+    boulders = mix(*[(hit("rocks", i * 3 + v, 0.5, k * p), t, g) for i, (k, t, g) in enumerate([(0.35, 0.05, 1), (0.42, 0.5, 0.8), (0.38, 0.85, 0.9), (0.5, 1.5, 0.5)])])
+    return space(R, mix((boulders, 0, 1.2), (rec("rocks", 0.3, 2.4, 0.75 * p, fade=(0.01, 1.2)), 0, 0.8), (rec("debris", 0.4, 2.0, 0.75, fade=(0.05, 1.2)), 0, 0.5)), 1.4, 0.27, 1700)
 
 
 # ---------------------------------------------------------------- Soft, wet and drifting things
 
-def croak(R, f0, dur, rate, scale=1.0, wet=0.2):
-    """A frog's pouch: pulses of throat, each ringing."""
-    n = n_of(dur)
-    t = np.arange(n) / SR
-    r = np.cumsum(curve(rate, n)) / SR
-    pulse = np.exp(-5 * (r % 1.0))
-    x = voice(R, dur, f0, [(560 * scale, 150, 1), (1180 * scale, 220, 0.7), (2300 * scale, 500, 0.2)], 0.12, 0.2, 0.8, 0.015)
-    return mix((unit(x * pulse * curve([(0, 0), (0.1, 1), (0.8, 0.9), (1, 0)], n)), 0, 1), (unit(bubbles(R, dur, 5, 350, 900)), 0, wet))
-
 
 @sound("tear_frog.ambient", -26, 6, "Tear Frog croaks")
 def _(R, v):
-    f = R.uniform(150, 185)
-    a = croak(R, [(0, f), (1, f * 1.15)], R.uniform(0.3, 0.45), [(0, 26), (1, 19)])
-    return space(R, mix((a, 0, 1), (croak(R, [(0, f * 1.2), (1, f * 1.5)], 0.18, 32), 0.48, 0.8)) if v % 2 else a, 0.7, 0.3, 1800)
+    p = R.uniform(0.94, 1.06)
+    name, at, d, k = [("frog", 0, 0.5, 0.82), ("frog_c", 0.3, 0.5, 0.85), ("frog_b", 0, 0.45, 0.8), ("frog_c", 1.88, 0.55, 0.8), ("frog", 0, 0.5, 0.7), ("frog_c", 0.62, 0.35, 0.78)][v]
+    one = rec(name, at, d, [(0, k * p), (1, 1.12 * k * p)])
+    return space(R, mix((one, 0, 1), (rec("frog", 0, 0.45, 1.0 * p), 0.55, 0.6)) if v % 2 else one, 0.7, 0.22, 2400)
 
 
 @sound("tear_frog.hurt", -17, 4, "Tear Frog hurts")
 def _(R, v):
-    return mix((croak(R, [(0, 330), (0.2, 420), (1, 230)], 0.3, 55, 1.1), 0, 1), (unit(bubbles(R, 0.2, 6, 400, 1500)), 0, 0.35))
+    p = R.uniform(0.94, 1.08)
+    name, at, d = [("frog", 0, 0.45), ("frog_b", 0, 0.42), ("frog_c", 0.3, 0.4), ("frog", 0.05, 0.4)][v]
+    return mix((cry(name, at, d, 1.25 * p, 1.35), 0, 1), (rec("wet_shake_b", 0.1, 0.25, 1.1), 0, 0.5))
 
 
 @sound("tear_frog.death", -17, 2, "Tear Frog dies")
 def _(R, v):
-    return space(R, mix((croak(R, [(0, 340), (1, 105)], 0.85, [(0, 48), (1, 11)]), 0, 1), (unit(bubbles(R, 0.8, 14, 250, 1000, dens=(2, 1.4))), 0.2, 0.4)), 0.6, 0.3, 1800)
+    p = [1, 0.92][v]
+    return space(R, mix((rec("frog_c", [0.3, 1.88][v], 0.75, [(0, 1.25 * p), (1, 0.5 * p)]), 0, 1), (rec("squelch", 0.1, 0.5, 0.8), 0.6, 0.6), (rec("bubble_a", 0.2, 0.5, 0.8), 0.75, 0.4)), 0.6, 0.22, 2300)
 
 
 @sound("tear_frog.step", -33, 5, STEP)
 def _(R, v):
-    return mix((unit(ad(band(noise(R, 0.07), 300, 1800), 0.002, 0.06)), 0, 0.8), (unit(bubble(R, R.uniform(320, 520), 0.05)), 0.01, 0.6))
+    return mix((hit("step_wet", v, 0.12, 1.3), 0, 1), (rec("lips_c", 0.02 * v, 0.1, 1.1), 0.01, 0.4))
 
 
 @sound("tear_frog.jump", -27, 3, "Tear Frog leaps")
@@ -1008,37 +1073,34 @@ def _(R, v):
     return mix((rec(["lips_b", "lips_a", "lips_c"][v], 0, 0.3, 0.9), 0, 0.6), (gulp, 0.14, 1), (rec("frog", 0, 0.4, 0.8), 0.5, 0.3))
 
 
-def gel(R, dur, f, count=9, slap=0.6):
-    """Thick liquid moving under a skin."""
-    wob = tone(dur, [(0, f), (0.35, f * 1.7), (1, f * 0.8)], [(0, 0), (0.1, 1), (1, 0)], ((1, 1), (2, 0.35)), vib=0.12, vib_rate=17)
-    s = ad(formants(noise(R, dur), [([(0, 900), (0.4, 1700), (1, 600)], 700, 1)]), 0.006, dur)
-    return mix((unit(wob), 0, 0.8), (unit(s), 0, slap), (unit(bubbles(R, dur, count, f * 2.2, f * 8, (0.02, 0.07))), 0.01, 0.6))
-
-
 @sound("tear_cube.squish", -21, 4, "Tear Cube squishes")
 def _(R, v):
-    return gel(R, 0.34, R.uniform(95, 125))
+    p = R.uniform(0.92, 1.08)
+    return mix((rec(["squelch", "wet_shake_a", "slime", "wet_shake_b"][v], [0.1, 0.08, 0.75, 0.1][v], 0.4, [0.72, 0.68, 0.8, 0.68][v] * p), 0, 1), (hit("plop", 0, 0.25, 0.6 * p), 0.03, 0.5))
 
 
 @sound("tear_cube.jump", -21, 4, "Tear Cube bounces")
 def _(R, v):
-    return gel(R, 0.4, [80, 88, 96, 84][v], 6, 0.35)[::-1] + 0
+    p = [0.72, 0.8, 0.86, 0.76][v]
+    return mix((rec("balloon", 0.1 + 0.15 * v, 0.2, 0.5), 0, 0.25), (rec("wet_shake_a", 0.06, 0.32, [(0, 0.85 * p), (1, 1.35 * p)]), 0, 1), (rec("bubble_b", 0.12, 0.4, p), 0.08, 0.5))
 
 
 @sound("tear_cube.hurt", -18, 4, "Tear Cube hurts")
 def _(R, v):
-    return mix((gel(R, 0.3, 150, 8, 1), 0, 1), (unit(modal(R, 0.25, 900 * GLASS, 0.18)), 0, 0.25))
+    p = R.uniform(0.94, 1.08)
+    return mix((rec(["wet_catch", "squelch", "wet_shake_b", "wet_catch"][v], [0.45, 0.1, 0.1, 0.5][v], 0.35, [0.85, 0.95, 0.85, 0.75][v] * p), 0, 1), (hit("slime", v, 0.25, 0.95 * p), 0, 0.6), (rec("wine_glass", 0.12, 0.25, 1.3 * p), 0, 0.15))
 
 
 @sound("tear_cube.death", -18, 2, "Tear Cube bursts")
 def _(R, v):
-    splash = ad(band(noise(R, 0.7), 500, 5000), 0.004, 0.55)
-    return mix((gel(R, 0.35, 120, 8, 1), 0, 0.9), (unit(splash), 0.03, 0.8), (unit(bubbles(R, 0.8, 26, 300, 1800, dens=(1, 1.8))), 0.05, 0.8))
+    p = [1, 0.9][v]
+    return mix((rec("squelch", 0.1, 0.5, 0.75 * p), 0, 0.9), (rec("splash_b", 0.15, 1.1, 0.9 * p), 0.03, 1), (rec("bubble_a", 0.2, 0.7, 0.8), 0.35, 0.4))
 
 
 @sound("tear_cube.merge", -20, 3, "Tear Cubes merge")
 def _(R, v):
-    return mix((gel(R, 0.5, 78, 12), 0, 1), (unit(bubble(R, 130, 0.25, 1.2)), 0.22, 0.9))
+    p = [1, 0.92, 1.07][v]
+    return mix((rec("squelch", 0.1, 0.55, 0.6 * p), 0, 1), (rec("big_gurgle", 0.6 + 1.2 * v, 0.6, 0.75 * p), 0.08, 0.6), (hit("plop", 0, 0.35, 0.45 * p), 0.3, 0.9))
 
 
 @sound("tear_cube.drink", -20, 3, "Tear Cube drinks")
@@ -1051,61 +1113,72 @@ def _(R, v):  # it draws the pool up through its skin (a pour, run backwards), t
 
 @sound("tear_cube.attack", -21, 3, "Tear Cube slaps")
 def _(R, v):
-    return mix((unit(ad(band(noise(R, 0.12), 300, 3000), 0.001, 0.1)), 0, 1), (gel(R, 0.24, 135, 5), 0.01, 0.7))
+    p = [1, 0.92, 1.08][v]
+    return mix((rec("wave_slap", 0.1, 0.4, 0.95 * p), 0, 0.8), (rec("wet_catch", 0.45, 0.35, 0.8 * p), 0, 1), (rec("lips_b", 0.12, 0.2, 0.6 * p), 0, 0.4))
+
+
+@sound("tear_cube.gather", -19, 3, "Tear Cube gathers itself")
+def _(R, v):  # it sinks and draws itself together: a slow wet squeeze, tightening
+    p = [1.0, 0.92, 1.08][v]
+    return mix((rec("wet_shake_a", 0.02, 0.55, 0.6 * p, back=True, fade=(0.1, 0.05)), 0, 1), (rec("big_gurgle", 1.4 + 0.3 * v, 0.8, 0.8 * p, fade=(0.1, 0.1)), 0, 0.6), (gel(R, 0.5, 70 * p, 8), 0, 0.5))
+
+
+@sound("tear_cube.slam", -15, 3, "Tear Cube slams down")
+def _(R, v):  # its whole weight on the ground: a deep thud, and the slap and spatter of it going flat
+    p = [1.0, 0.92, 1.08][v]
+    thud = ad(np.sin(TAU * np.cumsum(np.linspace(95, 42, n_of(0.35)) * p) / SR), 0.002, 0.3)
+    return mix((unit(thud), 0, 1), (rec("squelch", 0.05, 0.45, 0.6 * p, fade=(0.005, 0.2)), 0.0, 0.9), (rec("wet_shake_b", 0.02, 0.55, 0.8 * p, fade=(0.01, 0.3)), 0.05, 0.5))
 
 
 @sound("shellless_shulker.ambient", -23, 5, "Shellless Shulker whimpers")
 def _(R, v):
-    f = R.uniform(390, 470)
-    x = voice(R, 0.36, [(0, f), (0.4, f * 1.25), (1, f * 0.85)], [(760, 220, 1), (1900, 420, 0.5)], 0.35, 0.25, 1.1, 0.03, vib=0.03, vib_rate=11)
-    return mix((unit(x * curve([(0, 0), (0.3, 1), (1, 0)], len(x))), 0, 1), (unit(bubbles(R, 0.3, 4, 500, 1300)), 0.05, 0.25))
+    p = R.uniform(0.94, 1.06)
+    return mix((rec("dog_whine", 0.3 + 0.5 * v, 0.5, [(0, 0.95 * p), (0.4, 1.08 * p), (1, 0.85 * p)], fade=(0.05, 0.2)), 0, 1), (rec("lips_a", 0.12, 0.3, 0.7), 0.1, 0.2))
 
 
 @sound("shellless_shulker.hurt", -17, 4, "Shellless Shulker hurts")
 def _(R, v):
-    x = voice(R, 0.32, [(0, 560), (0.15, 820), (1, 480)], [(980, 300, 1), (2400, 600, 0.6)], 0.3, 0.45, 0.8, 0.04, 0.3, drive=1.8)
-    return mix((unit(x * curve([(0, 0), (0.08, 1), (1, 0)], len(x))), 0, 1), (gel(R, 0.2, 190, 4, 1), 0, 0.45))
+    p = R.uniform(0.95, 1.07)
+    return mix((cry("dog_whine", [0.4, 1.0, 1.6, 2.1][v], 0.42, 1.25 * p, 1.3), 0, 1), (cry("pig_squeal_a", 0.25 * v, 0.3, 0.9 * p), 0, 0.45), (rec("squelch", 0.1, 0.3, 1.0), 0, 0.5))
 
 
 @sound("shellless_shulker.death", -16, 2, "Shellless Shulker dies")
 def _(R, v):
-    x = voice(R, 0.95, [(0, 700), (0.2, 620), (1, 190)], [([(0, 980), (1, 600)], 280, 1), (2100, 600, 0.4)], 0.4, 0.4, 0.9, 0.04, 0.3, vib=0.05, vib_rate=9, drive=1.5)
-    return mix((unit(x * curve([(0, 0), (0.05, 1), (0.6, 0.6), (1, 0)], len(x))), 0, 1), (gel(R, 0.4, 110, 9), 0.6, 0.6))
+    p = [1, 0.92][v]
+    return mix((rec("dog_whine", [0.4, 1.5][v], 1.0, [(0, 1.3 * p), (0.2, 1.2 * p), (1, 0.55 * p)], fade=(0.01, 0.5)), 0, 1), (rec("pig_moan", 0.05, 0.6, [(0, 0.9 * p), (1, 0.5 * p)]), 0.05, 0.4), (rec("squelch", 0.1, 0.55, 0.65), 0.75, 0.8))
 
 
 @sound("shellless_shulker.step", -32, 5, STEP)
 def _(R, v):
-    return gel(R, 0.13, 190, 4, 1)
+    return rec(["lips_a", "wet_shake_a", "lips_c", "wet_shake_b", "lips_a"][v], [0.12, 0.08, 0.0, 0.1, 0.3][v], 0.17, [0.8, 1.1, 0.8, 1.15, 0.75][v])
 
 
 @sound("shellless_shulker.lodge", -21, 3, "Shellless Shulker digs into the stone")
 def _(R, v):
-    return mix((gel(R, 0.25, 150, 5, 0.8), 0, 0.8), (slab(R, 0.3, 400, 1500, 10), 0.08, 0.7), (unit(tick(R, 330, 0.08, STONE, 0.4)), 0.32, 0.9))
+    p = [1, 0.93, 1.07][v]
+    return mix((rec("squelch", 0.1, 0.35, 0.9 * p), 0, 0.8), (rec("rock_scrape", 0.2 + 0.4 * v, 0.35, 1.05 * p), 0.06, 0.8), (hit("rocks", 4 * v, 0.2, 0.85), 0.34, 0.9))
 
 
 @sound("shellless_shulker.leave", -21, 3, "Shellless Shulker springs loose")
 def _(R, v):
-    return mix((unit(bubble(R, 260, 0.1, 2.4)), 0, 1), (gel(R, 0.28, 170, 6, 1), 0.02, 0.7), (unit(grit(R, 0.25, 7, 500, 2000)), 0.03, 0.35))
-
-
-def flask(R, f=1300, t=0.25):
-    return unit(modal(R, t * 1.5, f * GLASS, [t, t * 0.7, t * 0.4, t * 0.25, t * 0.15], [1, .7, .5, .3, .2], 0.0006))
+    p = [1, 0.93, 1.07][v]
+    return mix((rec("cork", 0.65, 0.2, 0.75 * p), 0, 1), (rec("wet_shake_b", 0.1, 0.35, 0.95 * p), 0.02, 0.9), (hits(R, "pebbles", 4, 0.05, 0.1, 1.2), 0.04, 0.35))
 
 
 @sound("end_brewer.ambient", -30, 4, "End Brewer clinks")
 def _(R, v):
-    return mix((flask(R, R.uniform(1300, 1700), 0.3), 0, 0.7), (flask(R, R.uniform(1700, 2200), 0.2), R.uniform(0.09, 0.2), 0.5), (unit(bubbles(R, 0.7, 6, 260, 700)), 0.1, 0.7))
+    return mix((hit("bottle_clink", v, 0.4, 0.95), 0, 0.8), (hit("flasks", v + 2, 0.3, 1.0), R.uniform(0.1, 0.22), 0.6), (rec("straw", 0.4 + 0.9 * v, 0.6, 0.75, fade=(0.1, 0.3)), 0.1, 0.45))
 
 
 @sound("end_brewer.brew", -27, 4, "End Brewer bubbles")
 def _(R, v):
-    d = R.uniform(1.4, 1.9)
-    return mix((unit(bubbles(R, d, 34, 200, 900, (0.04, 0.12))), 0, 1), (unit(formants(noise(R, d), [(600, 500, 1)]) * curve([(0, 0), (0.3, 1), (1, 0)], n_of(d))), 0, 0.2))
+    return mix((rec("straw", [0.2, 1.2, 2.1, 3.0][v], 1.4, [0.8, 0.75, 0.85, 0.7][v], fade=(0.2, 0.5)), 0, 1), (rec("gurgle", 0.8 * v, 1.2, 0.8, fade=(0.3, 0.5)), 0.1, 0.5))
 
 
 @sound("end_brewer.hurt", -19, 4, "End Brewer hurts")
 def _(R, v):
-    return mix((flask(R, R.uniform(800, 1000), 0.35), 0, 1), (gel(R, 0.25, 170, 5), 0.01, 0.6))
+    p = R.uniform(0.94, 1.08)
+    return mix((rec(["teacup", "wine_knock"][v % 2], 0, 0.3, 0.9 * p), 0, 0.8), (hit("bottles_b", v, 0.4, 0.95 * p), 0, 0.8), (rec("gurgle_pour", 0.3 + 0.4 * v, 0.35, 0.95), 0.03, 0.7))
 
 
 @sound("end_brewer.death", -15, 2, "End Brewer shatters")
@@ -1115,55 +1188,56 @@ def _(R, v):
 
 @sound("end_brewer.step", -33, 5, STEP)
 def _(R, v):
-    return mix((unit(tick(R, 640, 0.03, WOOD, 0.4)), 0, 0.8), (flask(R, 1900, 0.08), 0.015, 0.3))
+    return mix((hit("flasks", v, 0.12, 1.3), 0, 0.5), (hit("step_cave", v, 0.12, 1.3), 0, 0.8))
 
 
 @sound("end_brewer.drink", -20, 3, "End Brewer drinks")
 def _(R, v):
-    return mix(*[(unit(bubble(R, f, 0.13, 1.1)), 0.17 * i, 0.9) for i, f in enumerate(R.uniform(190, 280, 3))], (flask(R, 1500, 0.2), 0, 0.3))
+    return rec("chug", [0.25, 1.6, 3.0][v], 0.75, 0.9)
 
 
 @sound("end_brewer.start", -20, 2, "End Brewer starts to brew")
 def _(R, v):
-    return mix((unit(bubble(R, 180, 0.16, 1)), 0, 0.8), (unit(bubbles(R, 1.2, 28, 220, 1100, dens=(2, 1.3))), 0.1, 1), (flask(R, 1200, 0.4), 0.02, 0.4))
+    return mix((hit("plop", 0, 0.35, 0.8), 0, 0.9), (shape(rec("straw", [0.3, 2.2][v], 1.4, [(0, 0.7), (1, 1.05)], fade=(0.2, 0.4)), [(0, 0.3), (1, 1)]), 0.12, 1), (rec("teacup", 0, 0.35, 0.8), 0.02, 0.5))
 
 
 @sound("end_brewer.ready", -23, 2, "End Brewer's potion is ready")
 def _(R, v):
-    return mix((unit(bubble(R, 420, 0.1, 1.6)), 0, 0.8), (flask(R, 1180, 0.6), 0.1, 0.8), (flask(R, 1770, 0.6), 0.24, 0.8))
+    return mix((rec("cork", 0.65, 0.2, 1.15), 0, 0.8), (rec("chime_one", 0, 0.9, 1.0, fade=(0.002, 0.7)), 0.12, 0.7), (rec("chime_one", 0, 0.9, [1.5, 1.335][v], fade=(0.002, 0.6)), 0.27, 0.7))
 
 
 @sound("end_brewer.give", -20, 3, "End Brewer gives up a clump")
 def _(R, v):
-    return mix((gel(R, 0.3, 125, 7, 1), 0, 1), (unit(bubble(R, 330, 0.08, 2.2)), 0.24, 0.8))
+    p = [1, 0.93, 1.07][v]
+    return mix((rec("squelch", 0.1, 0.4, 0.85 * p), 0, 1), (rec("cork", 0.65, 0.2, 0.9 * p), 0.25, 0.8), (rec("lips_a", 0.12, 0.25, 0.8), 0.05, 0.4))
 
 
 @sound("end_brewer.refuse", -25, 3, "End Brewer refuses")
 def _(R, v):
-    return mix((flask(R, 760, 0.16), 0, 0.8), (flask(R, 700, 0.16), 0.11, 0.8), (unit(bubble(R, 260, 0.09, -0.4)), 0.02, 0.8))
+    return mix((rec("wine_knock", 0, 0.2, 0.85), 0, 0.9), (rec("wine_knock", 0, 0.2, 0.78), 0.12, 0.8), (rec("big_gurgle", 0.6 + 1.2 * v, 0.35, [(0, 1.0), (1, 0.7)]), 0.04, 0.6))
 
 
 @sound("end_brewer.swell", -17, 1, "End Brewer swells into an Ingestor")
 def _(R, v):
-    grow = tone(1.3, [(0, 60), (0.8, 130), (1, 80)], [(0, 0), (0.8, 1), (1, 0)], ((1, 1), (2, 0.6), (3, 0.3)), vib=0.08, vib_rate=9)
-    return mix((unit(grow), 0, 0.9), (unit(bubbles(R, 1.4, 40, 130, 700, (0.06, 0.16), dens=(2, 1.2))), 0, 0.9), (unit(rasp(R, 1.0, [(0, 9), (1, 40)], 900, GLASS, 0.03)), 0.1, 0.3), (gel(R, 0.6, 62, 9, 1), 1.1, 1))
+    churn = shape(rec("gurgle", 0.5, 1.4, [(0, 1.1), (1, 0.55)], fade=(0.3, 0.3)), [(0, 0.3), (0.9, 1), (1, 0.7)])
+    return mix((churn, 0, 1), (rec("creak_b", 0.4, 1.0, [(0, 1.0), (1, 0.6)], fade=(0.3, 0.2)), 0.05, 0.4), (rec("bowed_glass", 0.1, 1.0, [(0, 1.1), (1, 0.55)], fade=(0.4, 0.3)), 0.1, 0.3), (rec("squelch", 0.1, 0.6, 0.5), 1.25, 1.1), (rec("wine_knock", 0, 0.35, 0.5), 1.3, 0.5))
 
 
 @sound("end_brewer.bud", -22, 2, "End Brewer buds")
 def _(R, v):
-    return mix((gel(R, 0.35, 170, 6), 0, 0.8), (unit(bubble(R, 380, 0.1, 2.5)), 0.28, 1), (flask(R, 2300, 0.25), 0.36, 0.45))
+    return mix((rec("wet_shake_b", 0.1, 0.4, 0.95), 0, 0.8), (rec("cork", 0.65, 0.2, [1.1, 1.25][v]), 0.3, 0.9), (rec("teacup", 0, 0.3, 1.3), 0.38, 0.5))
 
 
 @sound("ingestor.ambient", -27, 4, "Ingestor churns")
 def _(R, v):
-    d = R.uniform(1.8, 2.4)
-    churn = tone(d, [(0, 52), (0.5, 70), (1, 48)], [(0, 0), (0.3, 1), (1, 0)], ((1, 1), (2, 0.7), (3, 0.4)), vib=0.15, vib_rate=3.5)
-    return mix((unit(churn), 0, 0.6), (unit(bubbles(R, d, 26, 110, 420, (0.08, 0.2))), 0, 1))
+    p = R.uniform(0.94, 1.06)
+    return mix((rec("gurgle", 0.2 + 0.9 * v, 1.3, 0.6 * p, fade=(0.4, 0.8)), 0, 1), (rec("big_gurgle", 0.6 + 0.9 * v, 0.9, 0.55 * p, fade=(0.3, 0.6)), 0.3, 0.7))
 
 
 @sound("ingestor.hurt", -17, 4, "Ingestor hurts")
 def _(R, v):
-    return mix((gel(R, 0.45, 72, 8, 0.9), 0, 1), (flask(R, R.uniform(430, 520), 0.4), 0, 0.7))
+    p = R.uniform(0.94, 1.06)
+    return mix((rec("wine_knock", 0, 0.4, 0.5 * p), 0, 0.8), (hit("bottles_b", v, 0.5, 0.6 * p), 0, 0.6), (cry("pig_moan", 0.05 + 0.08 * v, 0.45, 0.62 * p), 0.01, 0.8), (rec("squelch", 0.1, 0.4, 0.6 * p), 0, 0.6))
 
 
 @sound("ingestor.death", -14, 2, "Ingestor shatters")
@@ -1174,151 +1248,148 @@ def _(R, v):
 
 @sound("ingestor.step", -25, 4, STEP)
 def _(R, v):
-    return mix((gel(R, 0.25, 66, 5, 0.8), 0, 0.8), (unit(thump(R, 62, 0.16)), 0, 0.7))
+    return mix((hit("step_wet", v, 0.25, 0.6), 0, 0.8), (hit("step_dirt", 3 * v, 0.25, 0.55), 0, 0.9), (rec("gurgle", 0.6 + v, 0.2, 0.7), 0.05, 0.35))
 
 
 @sound("ingestor.gulp", -18, 3, "Ingestor gulps")
 def _(R, v):
-    return mix((unit(bubble(R, 150, 0.26, 1.3)), 0, 1), (unit(bubble(R, 195, 0.2, 1.4)), 0.24, 0.8), (gel(R, 0.4, 90, 8, 1), 0, 0.8))
+    p = [1, 0.92, 1.07][v]
+    return mix((rec("swallow", [1.55, 2.95, 4.05][v], 0.5, 0.5 * p), 0, 1.2), (rec("chug", [0.25, 1.6, 3.0][v], 0.5, 0.55 * p), 0.15, 0.7), (rec("squelch", 0.1, 0.5, 0.6 * p), 0, 0.6))
 
 
 @sound("ingestor.pour", -20, 2, "Ingestor pours itself out")
 def _(R, v):
-    d = 1.0
-    return mix((unit(bubbles(R, d, 44, 200, 1100, (0.03, 0.09), dens=(1.3, 1.5))), 0, 1), (unit(formants(noise(R, d), [([(0, 700), (1, 1500)], 700, 1)]) * curve([(0, 0), (0.15, 1), (0.7, 0.8), (1, 0)], n_of(d))), 0, 0.6))
+    return mix((rec("gurgle_pour", [0.15, 0.9][v], 1.2, 0.85, fade=(0.03, 0.3)), 0, 1), (rec("splash_b", 0.15, 1.0, 0.7), 0.15, 0.5), (rec("big_gurgle", 1.0 + v, 0.8, 0.8), 0, 0.5))
 
 
 @sound("ingestor.grow", -21, 2, "Ingestor's harvest rises")
 def _(R, v):
-    return mix((unit(bubbles(R, 1.3, 26, 140, 800, (0.06, 0.16), dens=(2.4, 1.2))), 0, 1), (unit(tone(1.2, [(0, 70), (1, 140)], [(0, 0), (0.8, 1), (1, 0)], ((1, 1), (2, 0.5)), vib=0.05)), 0, 0.5))
+    return mix((shape(rec("gurgle", 0.6 + 1.5 * v, 1.0, [(0, 0.55), (1, 1.05)], fade=(0.2, 0.2)), [(0, 0.4), (1, 1)]), 0, 1), (rec("creak_a", 0.5 + v, 0.9, [(0, 0.6), (1, 0.95)], fade=(0.3, 0.2)), 0.1, 0.35), (hit("plop", 0, 0.35, 0.6), 1.15, 0.7))
 
 
 @sound("ingestor.shrink", -19, 1, "Ingestor shrinks back")
 def _(R, v):
-    fall = tone(0.8, [(0, 140), (1, 55)], [(0, 1), (1, 0)], ((1, 1), (2, 0.6)), vib=0.1, vib_rate=11)
-    return mix((unit(fall), 0, 0.8), (unit(ad(band(noise(R, 0.8), 400, 3000), 0.02, 0.7)), 0, 0.5), (gel(R, 0.3, 120, 7), 0.6, 0.9))
-
-
-def whale(R, dur, f, amp=((0, 0), (0.25, 1), (0.7, 0.8), (1, 0)), scale=0.8, breath=0.12, word="ou", **kw):
-    x = voice(R, dur, f, vowels(word, scale, 1.1, (1, 0.35, 0.1)), breath, 0.05, 1.5, 0.006, vib=0.012, vib_rate=4.2, **kw)
-    return unit(x * curve(amp, len(x)))
+    return mix((rec("spray_c", 0.05, 0.85, [(0, 1.0), (1, 0.55)], fade=(0.01, 0.6)), 0, 0.6), (rec("gurgle", 1.0, 0.9, [(0, 0.6), (1, 1.2)]), 0, 0.9), (rec("squelch", 0.1, 0.4, 0.75), 0.75, 1))
 
 
 @sound("void_drifter.ambient", -25, 6, "Void Drifter calls")
 def _(R, v):
-    f = R.uniform(170, 230)
-    bends = [[(0, 1), (0.6, 1.6), (1, 1.5)], [(0, 1.7), (1, 1)], [(0, 1), (0.4, 1.4), (1, 0.9)], [(0, 1.2), (0.3, 1), (1, 1.9)], [(0, 1.5), (0.5, 1.1), (1, 1.4)], [(0, 1), (1, 1.25)]][v]
-    x = whale(R, R.uniform(1.0, 1.5), [(p, f * k) for p, k in bends])
-    clicks = rasp(R, 0.35, [(0, 14), (1, 38)], 1500, WOOD, 0.012)
-    return space(R, mix((x, 0, 1), (unit(clicks), 0.15, 0.12)) if v % 2 else x, 1.8, 0.6, 1800)
+    p = R.uniform(0.95, 1.05)
+    name, at, d, bend = [("wolf", 0.4, 0.8, [(0, 0.55), (0.6, 0.8), (1, 0.74)]), ("dove", 0.5, 0.55, [(0, 0.5), (1, 0.34)]), ("howler", 0.8, 1.0, [(0, 0.8), (0.4, 1.05), (1, 0.72)]), ("dove", 1.8, 0.55, [(0, 0.36), (1, 0.52)]), ("wolf", 1.6, 0.8, [(0, 0.78), (0.5, 0.6), (1, 0.74)]), ("cow_a", 0.4, 0.95, [(0, 0.8), (0.5, 1.05), (1, 0.75)])][v]
+    call = rec(name, at, d, [(t, k * p) for t, k in bend], fade=(0.2, 0.6))
+    return space(R, mix((call, 0, 1), (hits(R, "knuckles", 5, 0.05, 0.05, 1.3, slow=0.9), 0.2, 0.1)) if v % 2 else call, 1.8, 0.5, 2200)
 
 
 @sound("void_drifter.hurt", -17, 4, "Void Drifter hurts")
 def _(R, v):
-    return space(R, whale(R, 0.42, [(0, 420), (0.2, 640), (1, 300)], [(0, 0), (0.08, 1), (1, 0)], word="ea", breath=0.2, sub=0.3, drive=1.6), 0.7, 0.3, 2200)
+    p = R.uniform(0.95, 1.06)
+    call = cry(["cow_a", "cow_b", "cow_a", "cow_b"][v], 0.4 + 0.08 * v, 0.55, [1.25, 1.15, 1.35, 1.2][v] * p, 1.25)
+    return space(R, mix((call, 0, 1), (cry("wolf", 0.6, 0.45, 1.0 * p, 1.2), 0, 0.6), (rec("wave_slap", 0.1, 0.4, 0.9), 0, 0.35)), 0.6, 0.2, 2800)
 
 
 @sound("void_drifter.death", -16, 2, "Void Drifter dies")
 def _(R, v):
-    return space(R, whale(R, 1.7, [(0, 480), (0.15, 560), (1, 105)], [(0, 0), (0.05, 1), (0.6, 0.6), (1, 0)], word="eou", breath=0.25), 2.0, 0.6, 1700)
+    p = [1, 0.93][v]
+    return space(R, mix((rec(["howler", "wolf"][v], [0.9, 0.5][v], 1.3, [(0, 1.05 * p), (0.15, 1.15 * p), (1, 0.42 * p)], fade=(0.02, 1.0)), 0, 1), (rec("cow_b", 0.3, 1.0, [(0, 0.8), (1, 0.4)], fade=(0.1, 0.8)), 0.2, 0.5)), 2.0, 0.48, 2200)
 
 
 @sound("void_drifter.leap", -20, 3, "Void Drifter leaps")
 def _(R, v):
-    return space(R, mix((unit(whoosh(R, 1.1, [(0, 300), (0.35, 1500), (1, 500)], 0.9, [(0, 0), (0.25, 1), (1, 0)])), 0, 1), (whale(R, 0.7, [(0, 160), (1, 330)]), 0.05, 0.45)), 0.9, 0.3)
+    p = [1, 0.93, 1.07][v]
+    return space(R, mix((rec("swoosh", 0, 1.2, 0.85 * p), 0, 1), (rec("wolf", 0.4 + 0.5 * v, 0.5, [(0, 0.55 * p), (1, 0.95 * p)], fade=(0.1, 0.3)), 0.05, 0.45), (rec("splash_a", 0.02, 0.6, 1.0), 0, 0.2)), 0.9, 0.25, 2800)
 
 
 @sound("void_drifter.splash", -19, 3, "Void Drifter splashes")
 def _(R, v):
-    n = 1.2
-    return mix((unit(thump(R, 65, 0.25)), 0, 0.6), (unit(ad(band(noise(R, n), 350, 4200), 0.012, 0.9)), 0, 0.9), (unit(bubbles(R, n, 46, 200, 1500, (0.02, 0.09), dens=(1, 2))), 0.03, 0.9))
+    p = [1, 0.93, 1.07][v]
+    return mix((rec("splash_b", 0.15, 1.2, 0.75 * p), 0, 1), (rec("wave_slap", 0.1, 0.6, 0.6 * p), 0, 0.8), (rec("bubble_a", 0.2, 0.8, 0.7), 0.35, 0.4), (unit(thump(R, 65, 0.25)), 0, 0.3))
 
 
 @sound("void_drifter.eat", -22, 3, "Void Drifter eats")
 def _(R, v):
-    return mix(*[(gel(R, 0.13, 150, 3, 1), 0.17 * i, 0.8) for i in range(3)], (whale(R, 0.35, [(0, 170), (1, 220)], word="mo"), 0.45, 0.35))
+    p = [1, 0.93, 1.07][v]
+    return mix((rec("meat", [0.2, 2.2, 0.75][v], 0.55, 0.85 * p), 0, 1), (rec("lips_a", 0.12, 0.3, 0.7), 0.18, 0.6), (rec("dove", 0.8 + 0.5 * v, 0.25, 0.5), 0.5, 0.35))
 
 
 @sound("breath_grazer.ambient", -25, 5, "Breath Grazer hums")
 def _(R, v):
-    f = R.uniform(118, 150)
-    d = R.uniform(1.6, 2.2)
-    a = whale(R, d, [(0, f), (0.5, f * R.uniform(1.15, 1.35)), (1, f * 0.95)], scale=0.62, breath=0.25, word=["mum", "mom", "umo", "mou", "omu"][v])
-    b = whale(R, d, [(0, f * 1.5), (0.5, f * 1.9), (1, f * 1.45)], scale=0.7, breath=0.3, word="mum")
-    return space(R, mix((a, 0, 1), (b, 0.06, 0.4)), 1.2, 0.4, 1500)
+    p = R.uniform(0.94, 1.06)
+    at = [0.4, 0.8, 1.2, 0.6, 1.0][v]
+    hum = rec("blown_bottle", at, 1.5, [(0, 0.9 * p), (0.5, [1.12, 1.05, 1.18, 0.98, 1.1][v] * p), (1, 0.88 * p)], fade=(0.3, 0.7))
+    chest = rec("cow_a", 0.35, 1.0, [(0, 0.48 * p), (0.5, 0.58 * p), (1, 0.46 * p)], fade=(0.4, 0.8))
+    return space(R, mix((hum, 0, 0.8), (chest, 0, 1)), 1.2, 0.3, 1900)
 
 
 @sound("breath_grazer.hurt", -18, 4, "Breath Grazer hurts")
 def _(R, v):
-    return space(R, mix((whale(R, 0.55, [(0, 190), (0.2, 290), (1, 150)], [(0, 0), (0.1, 1), (1, 0)], 0.7, 0.3, "ao", sub=0.2), 0, 1), (unit(whoosh(R, 0.45, [(0, 1500), (1, 600)], 0.9, [(0, 0), (0.1, 1), (1, 0)])), 0, 0.5)), 0.6, 0.25, 1700)
+    p = R.uniform(0.95, 1.06)
+    return space(R, mix((cry(["cow_a", "cow_b"][v % 2], 0.4, 0.55, [0.85, 0.75, 0.95, 0.85][v] * p, 1.15), 0, 1), (rec("spray_c", 0.05, 0.5, 0.7 * p), 0, 0.4)), 0.6, 0.2, 2300)
 
 
 @sound("breath_grazer.death", -17, 2, "Breath Grazer dies")
 def _(R, v):
-    x = whale(R, 2.0, [(0, 230), (0.2, 210), (1, 58)], [(0, 0), (0.05, 1), (0.6, 0.6), (1, 0)], 0.65, 0.35, "aoum")
-    return space(R, mix((x, 0, 1), (unit(whoosh(R, 2.1, [(0, 1300), (1, 350)], 1, [(0, 0), (0.15, 1), (1, 0)])), 0, 0.5)), 1.5, 0.45, 1400)
+    p = [1, 0.93][v]
+    return space(R, mix((rec(["cow_b", "cow_a"][v], [0.2, 0.35][v], 1.1, [(0, 0.8 * p), (0.2, 0.75 * p), (1, 0.38 * p)], fade=(0.02, 1.0)), 0, 1), (rec("dying_breath", 1.0, 2.6, [(0, 1.0), (1, 0.7)], fade=(0.4, 1.4)), 0.5, 0.5), (rec("spray_c", 0.05, 0.85, 0.42, fade=(0.02, 1.2)), 0.1, 0.35)), 1.5, 0.35, 1900)
 
 
 @sound("breath_grazer.pop", -19, 3, "Breath orb pops")
 def _(R, v):
-    return mix((unit(ad(band(noise(R, 0.05), 300, 2800), 0.0006, 0.04)), 0, 0.9), (unit(bubble(R, 240, 0.09, 2)), 0, 0.9), (unit(whoosh(R, 0.5, [(0, 1400), (1, 500)], 1, [(0, 1), (1, 0)])), 0.01, 0.5))
+    p = [1, 0.92, 1.08][v]
+    return mix((rec("cork", 0.65, 0.3, 0.75 * p), 0, 1), (rec("spray_b", 0.25, 0.55, 0.65 * p, fade=(0.003, 0.5)), 0.01, 0.6), (rec("bubble_b", 0.12, 0.3, 0.9), 0.01, 0.4))
 
 
 @sound("breath_grazer.exhale", -27, 3, "Breath Grazer breathes out")
 def _(R, v):
-    n = n_of(1.4)
-    x = formants(R.standard_normal(n), vowels("ouu", 0.6, 1.5, (1, 0.7, 0.3))) * curve([(0, 0), (0.2, 1), (0.5, 0.6), (1, 0)], n)
-    return space(R, unit(x), 0.7, 0.25, 1400)
+    return space(R, mix((rec("lion_breath", [2.6, 0.5, 2.8][v], 1.1, 0.75, fade=(0.2, 0.7)), 0, 1), (rec("long_breath", 0.8 + 0.4 * v, 1.0, 0.7, fade=(0.2, 0.8)), 0, 0.6)), 0.7, 0.2, 1900)
 
 
 @sound("puffwisp.ambient", -31, 5, "Puffwisp sighs")
 def _(R, v):
-    d = R.uniform(0.6, 0.9)
-    f = R.uniform(820, 1050)
-    whistle = formants(noise(R, d), [([(0, f), (0.4, f * 1.3), (1, f * 0.9)], 60, 1)])
-    return space(R, mix((unit(whistle * curve([(0, 0), (0.35, 1), (1, 0)], len(whistle))), 0, 0.8), (unit(whoosh(R, d, [(0, 1100), (1, 700)], 1)), 0, 0.5)), 0.7, 0.3)
+    p = [1, 0.92, 1.08, 1.15, 0.86][v]
+    whistle = rec("blown_bottle", 0.4 + 0.4 * v, 1.5, [(0, 2.2 * p), (0.4, 2.6 * p), (1, 2.1 * p)], fade=(0.2, 0.4))
+    return space(R, mix((whistle, 0, 0.8), (rec("long_breath", 0.6 + 0.35 * v, 0.9, 1.25, fade=(0.2, 0.4)), 0, 0.7)), 0.7, 0.26, 3500)
 
 
 @sound("puffwisp.hurt", -21, 4, "Puffwisp puffs")
 def _(R, v):
-    f = R.uniform(1250, 1500)
-    w = formants(noise(R, 0.22), [([(0, f), (0.3, f * 1.4), (1, f * 0.8)], 90, 1)])
-    return mix((unit(ad(w, 0.01, 0.22)), 0, 0.8), (unit(ad(band(noise(R, 0.16), 500, 3000), 0.003, 0.13)), 0, 0.8))
+    p = R.uniform(0.93, 1.08)
+    return mix((rec("spray_b", 0.22 + 0.04 * v, 0.35, 0.95 * p), 0, 0.9), (cry("dove", [0.7, 1.4, 2.2, 3.0][v], 0.25, 1.35 * p, 1.35), 0, 0.7))
 
 
 @sound("puffwisp.pop", -20, 3, "Puffwisp pops")
 def _(R, v):
-    return mix((unit(ad(band(noise(R, 0.04), 500, 5000), 0.0005, 0.03)), 0, 0.8), (unit(bubble(R, 460, 0.07, 2.4)), 0, 0.9), (unit(whoosh(R, 0.45, [(0, 2600), (1, 1100)], 1, [(0, 1), (1, 0)])), 0.01, 0.4))
+    p = [1, 0.92, 1.08][v]
+    return mix((rec("cork", 0.65, 0.2, 1.2 * p), 0, 1), (rec("spray_b", 0.25, 0.5, 1.0 * p, fade=(0.003, 0.4)), 0.01, 0.55), (rec("bubble_b", 0.12, 0.25, 1.4 * p), 0, 0.4))
 
 
 @sound("puffwisp.pulse", -29, 3, "Puffwisp pulses")
 def _(R, v):
-    return mix((unit(whoosh(R, 0.45, [(0, 420), (0.4, 950), (1, 500)], 0.9, [(0, 0), (0.25, 1), (1, 0)])), 0, 0.9), (unit(thump(R, 120, 0.12, click=0.1)), 0.04, 0.4))
+    p = [1, 0.93, 1.07][v]
+    return mix((rec("low_woosh", 0, 0.55, 1.1 * p, fade=(0.05, 0.25)), 0, 0.9), (rec("long_breath", 0.9 + 0.4 * v, 0.5, 1.1 * p, fade=(0.08, 0.3)), 0, 0.5))
 
 
 @sound("void_mote.ambient", -40, 5, "Void Mote chimes")
 def _(R, v):
-    f = [1480, 1660, 1976, 2217, 1318][v]
-    return space(R, tone(1.3, f, [(0, 0), (0.08, 1), (0.4, 0.4), (1, 0)], ((1, 1), (2.76, 0.18)), beat=3.5), 1.0, 0.5, 6000)
+    k = [1.0, 1.122, 1.335, 1.498, 0.891][v]
+    return space(R, mix((rec("chime_one", 0.03, 2.2, 1.4 * k, fade=(0.12, 1.0)), 0, 1), (rec("tiny_chimes_a", 0.3 * v, 0.6, 1.2, fade=(0.1, 0.4)), 0.1, 0.12)), 1.0, 0.4, 6000)
 
 
 @sound("void_mote.hurt", -30, 3, "Void Mote flickers")
 def _(R, v):
-    return mix(*[(tone(0.09, R.uniform(1900, 2900), [(0, 0), (0.1, 1), (1, 0)], ((1, 1), (2.76, 0.3))), 0.05 * i, 0.8) for i in range(4)])
+    return mix((rec("glass_c", 0.02, 0.2, [1.3, 1.45, 1.6][v]), 0, 0.5), (rec("tiny_chimes_b", 0.1 + 0.2 * v, 0.4, 1.15, fade=(0.002, 0.25)), 0, 0.9))
 
 
 @sound("void_mote.death", -29, 2, "Void Mote fades")
 def _(R, v):
-    return space(R, tone(1.1, [(0, 2217), (0.3, 1976), (1, 660)], [(0, 0), (0.04, 1), (1, 0)], ((1, 1), (2.76, 0.25)), beat=6), 1.0, 0.5, 5000)
+    return space(R, mix((rec("chime_one", 0.0, 1.4, [(0, [1.6, 1.42][v]), (1, 0.6)], fade=(0.01, 1.0)), 0, 1), (rec("tiny_chimes_a", 0.4 * v, 1.0, [(0, 1.2), (1, 0.7)], fade=(0.02, 0.7)), 0.03, 0.4)), 1.0, 0.4, 5500)
 
 
 @sound("sky_dragon.growl", -11, 4, "Sky Dragon calls")
 def _(R, v):
-    d = R.uniform(1.7, 2.3)
-    f = R.uniform(98, 120)
-    x = throat(R, d, [(0, f * 0.8), (0.25, f * 1.7), (0.7, f * 1.4), (1, f * 0.7)], 0.7, [(0, 0), (0.2, 1), (0.7, 0.7), (1, 0)], ["uoa", "oue", "uao", "oeu"][v % 4], 0.45, 0.35, R.uniform(20, 27))
-    wind = whoosh(R, d, [(0, 500), (0.4, 1900), (1, 600)], 0.9)  # the storm it lives in
-    return space(R, mix((x, 0, 1), (unit(wind), 0, 0.35), (unit(rumble(R, d, 35, 130)), 0.1, 0.35)), 1.8, 0.45, 1600)
+    p = R.uniform(0.95, 1.05)
+    a = rec(["wolf", "dino_hiss", "wolf", "dino_hiss"][v], [0.2, 1.35, 1.5, 1.5][v], [1.3, 1.6, 1.3, 1.5][v], [(0, 0.55 * p), (0.3, 0.8 * p), (1, 0.5 * p)], fade=(0.2, 0.9))
+    b = rec("lion_c", [0.1, 0.3, 1.2, 0.2][v], 1.3, [(0, 0.75 * p), (0.3, 0.95 * p), (1, 0.6 * p)], fade=(0.1, 0.6))
+    return space(R, mix((a, 0, 0.8), (b, 0.03, 0.9), (rec("gale", 0.8 * v, 2.0, 0.9, fade=(0.5, 0.8)), 0, 0.3)), 1.8, 0.35, 2200)
 
 
 @sound("sky_dragon.hurt", -11, 4, "Sky Dragon hurts")
@@ -1341,21 +1412,20 @@ def _(R, v):
 
 @sound("sky_dragon.flap", -19, 5, "Sky Dragon flaps")
 def _(R, v):
-    return wingbeat(R, R.uniform(0.6, 0.75), 200, 0.8)
+    p = R.uniform(0.93, 1.07)
+    return mix((rec("flap_a", 0.12, 0.5, 0.78 * p), 0, 1), (rec("low_woosh", 0, 0.58, 0.8 * p), 0.02, 0.8), (rec("swish_a", 0.05, 0.5, 0.8 * p), 0.05, 0.3))
 
 
 @sound("sky_dragon.shoot", -13, 3, "Sky Dragon spits breath")
 def _(R, v):
-    x = throat(R, 0.5, [(0, 210), (1, 90)], 0.7, [(0, 0), (0.08, 1), (1, 0)], "eu", 0.6, 0.4, 33)
-    return space(R, mix((x, 0, 0.7), (unit(whoosh(R, 0.75, [(0, 2400), (0.3, 1100), (1, 350)], 1, [(0, 0), (0.1, 1), (1, 0)])), 0.02, 1)), 0.7, 0.3, 2000)
+    p = [1, 0.93, 1.06][v]
+    return space(R, mix((rec("dino", 0.05, 0.55, [(0, 1.05 * p), (1, 0.75 * p)]), 0, 0.8), (rec("torch", [1.15, 2.9, 1.15][v], 0.75, 0.8 * p), 0.02, 1), (rec("spray_c", 0.05, 0.6, 0.6 * p), 0.05, 0.4)), 0.8, 0.22, 2800)
 
 
 @sound("skyray.ambient", -34, 5, "Skyray flutters")
 def _(R, v):
-    beats = [(unit(whoosh(R, 0.13, [(0, 900), (0.4, 2100 + 150 * i), (1, 1100)], 0.8, [(0, 0), (0.3, 1), (1, 0)])), 0.1 * i + R.uniform(0, 0.02), 0.9 - 0.12 * i) for i in range(R.integers(4, 7))]
-    f = R.uniform(1500, 1900)
-    chirp = tone(0.18, [(0, f), (1, f * 1.35)], [(0, 0), (0.2, 1), (1, 0)], ((1, 1), (2, 0.15)))
-    return space(R, mix(*beats, (unit(chirp), 0.22, 0.25)), 0.6, 0.3)
+    p = R.uniform(0.94, 1.07)
+    return space(R, rec("moth_wings", [0.02, 0.6, 1.15, 3.1, 3.85][v], 0.55, 1.1 * p, fade=(0.03, 0.2)), 0.5, 0.18, 5500)
 
 
 @sound("skyray.hurt", -23, 4, "Skyray hurts")
@@ -1367,63 +1437,67 @@ def _(R, v):
 
 @sound("skyray.death", -22, 2, "Skyray dies")
 def _(R, v):
-    x = tone(0.6, [(0, 1900), (0.15, 2200), (1, 620)], [(0, 0), (0.05, 1), (1, 0)], ((1, 1), (2, 0.3), (3, 0.1)), vib=0.04, vib_rate=14)
-    return space(R, mix((unit(x), 0, 0.8), (unit(whoosh(R, 0.7, [(0, 2400), (1, 500)], 1)), 0, 0.6)), 0.7, 0.3)
+    p = [1, 0.92][v]
+    return space(R, mix((rec("pigeon_wings", 0.95, 0.7, [(0, 1.5), (1, 0.8)], fade=(0.01, 0.4)), 0, 1), (rec("rat_b", 0.05, 0.35, [(0, 1.4 * p), (1, 0.8 * p)]), 0, 0.6)), 0.5, 0.18, 4500)
 
 
 @sound("moonfish.ambient", -34, 5, "Moonfish bubbles")
 def _(R, v):
-    n = R.integers(3, 6)
-    glass = modal(R, 0.5, R.uniform(900, 1300) * GLASS, 0.3, None, 0.004)  # light on the bubble's skin
-    return space(R, mix(*[(unit(bubble(R, R.uniform(420, 900), R.uniform(0.05, 0.1), 1.6)), 0.11 * i + R.uniform(0, 0.05), 0.8) for i in range(n)], (unit(glass), 0.05, 0.25)), 0.6, 0.3)
+    p = R.uniform(0.93, 1.08)
+    bub = rec(["bubble_a", "bubble_b", "straw", "bubble_a", "straw"][v], [0.2, 0.1, 0.4, 0.3, 2.0][v], 0.55, [1.0, 1.1, 1.35, 1.2, 1.5][v] * p, fade=(0.02, 0.2))
+    return space(R, mix((bub, 0, 1), (rec("chime_one", 0.05, 1.0, 1.8 * p, fade=(0.1, 0.5)), 0.05, 0.18)), 0.6, 0.24, 4500)
 
 
 @sound("moonfish.hurt", -23, 4, "Moonfish hurts")
 def _(R, v):
-    return mix((gel(R, 0.18, R.uniform(300, 380), 9, 0.7), 0, 0.8), (unit(bubble(R, R.uniform(700, 900), 0.09, 1.8)), 0.03, 0.9))
+    p = R.uniform(0.94, 1.08)
+    return mix((rec(["lips_b", "wet_shake_b", "lips_c", "wet_shake_a"][v], [0.12, 0.1, 0.0, 0.08][v], 0.25, 1.2 * p), 0, 0.9), (rec("bubble_b", 0.12, 0.35, 1.5 * p), 0.02, 0.8), (cry("squid", [0.15, 2.0, 0.6, 3.4][v], 0.25, 1.3 * p), 0.01, 0.35))
 
 
 @sound("moonfish.death", -21, 3, "Moonfish pops")
 def _(R, v):
-    return mix((unit(ad(band(noise(R, 0.03), 900, 7000), 0.0004, 0.02)), 0, 0.8), (unit(bubble(R, 820, 0.06, 2.6)), 0, 1), (unit(bubbles(R, 0.5, 9, 600, 1700, (0.02, 0.05), dens=(1, 2))), 0.04, 0.6))
+    p = [1, 0.92, 1.08][v]
+    return mix((rec("cork", 0.65, 0.2, 1.35 * p), 0, 1), (rec("lips_a", 0.12, 0.3, 1.0), 0.02, 0.5), (rec("bubble_a", 0.2, 0.7, 1.25 * p), 0.05, 0.7))
 
 
 @sound("the_first.recoil", -19, 3, "The First recoil")
 def _(R, v):
-    w = ["ue", "ae", "oe"][v % 3]
-    low = two(R, w, R.uniform(72, 84), 0.6, breath=0.45, rough=0.25)
-    return space(R, mix((low, 0, 1), (two(R, w[::-1], R.uniform(100, 118), 0.5, breath=0.5, rough=0.2), 0.07, 0.6)), 1.1, 0.4, 1600)
+    p = [1, 0.93, 1.06][v]
+    name, at = [("gasp_a", 0.0), ("gasp_b", 0.0), ("gasp_a", 0.0)][v]
+    return space(R, mix((rec(name, at, 0.48, 0.7 * p), 0, 1), (rec("cow_a", 0.4, 0.6, [(0, 0.75 * p), (1, 0.5 * p)]), 0.05, 0.6), (rec("murmur_a", 0.2 + 0.4 * v, 0.4, 0.55 * p), 0.3, 0.5)), 1.0, 0.32, 1900)
 
 
 @sound("threshold_keeper.crack", -17, 3, "Threshold Keeper cracks")
 def _(R, v):
-    return space(R, mix((unit(tick(R, 420, 0.09, STONE, 0.9)), 0, 1), (unit(grit(R, 0.6, 26, 500, 2600, (0.01, 0.05), STONE, (1, 2.2), 0.3)), 0.02, 0.9), (unit(thump(R, 70, 0.2)), 0, 0.5)), 0.5, 0.2, 2200)
+    p = [1, 0.93, 1.07][v]
+    return space(R, mix((rec("ice_b", [0.0, 1.25, 2.45][v], 0.8, 0.7 * p), 0, 1), (hit("rocks", 5 * v, 0.3, 0.55 * p), 0, 0.8), (hits(R, "pebbles", 5, 0.09, 0.12, 0.8, slow=1.2), 0.1, 0.4)), 0.5, 0.17, 2600)
 
 
 @sound("ingestor.give", -20, 3, "Ingestor gives up its harvest")
 def _(R, v):
-    return mix((gel(R, 0.45, 70, 8, 1), 0, 1), (unit(bubble(R, 190, 0.14, 2.0)), 0.32, 0.8), (flask(R, 620, 0.3), 0.36, 0.3))
+    p = [1, 0.93, 1.07][v]
+    return mix((rec("squelch", 0.1, 0.55, 0.58 * p), 0, 1), (rec("big_gurgle", 0.6 + v, 0.4, 0.7), 0.1, 0.5), (rec("cork", 0.65, 0.25, 0.6 * p), 0.42, 0.9))
 
 
 @sound("ingestor.refuse", -23, 3, "Ingestor refuses")
 def _(R, v):
-    return mix((flask(R, 420, 0.22), 0, 0.8), (unit(bubble(R, 150, 0.16, -0.4)), 0.02, 0.9), (flask(R, 385, 0.22), 0.16, 0.7))
+    return mix((rec("wine_knock", 0, 0.3, 0.55), 0, 0.9), (rec("wine_knock", 0, 0.3, 0.5), 0.17, 0.8), (rec("big_gurgle", 0.6 + v, 0.4, [(0, 0.8), (1, 0.5)]), 0.04, 0.8))
 
 
 @sound("elder_wyrm.step", -24, 4, STEP)
 def _(R, v):
-    drag = ad(band(noise(R, 0.3), 180, 1500), 0.05, 0.28)
-    return mix((unit(thump(R, 52, 0.22)), 0, 0.9), (unit(drag), 0.03, 0.5), (unit(tick(R, 500, 0.03, STONE, 0.5)), 0.01, 0.35))
+    p = R.uniform(0.93, 1.07)
+    return mix((hit("step_dirt", 2 * v, 0.3, 0.6 * p), 0, 1), (hit("rocks", v, 0.2, 0.55 * p), 0, 0.4), (rec("ground", 0.1 + 0.3 * v, 0.3, 0.7), 0.05, 0.3))
 
 
 @sound("wyrm.lay", -25, 2, "Wyrm lays an egg")
 def _(R, v):
-    return mix((gel(R, 0.25, 150, 7, 0.8), 0, 0.9), (unit(tick(R, 700, 0.06, STONE, 0.4)), 0.18, 0.7), (throat(R, 0.4, [(0, 120), (1, 80)], 0.5, word="uo", breath=0.7, growl=0.2), 0.05, 0.35))
+    return mix((rec("wet_shake_b", 0.08, 0.35, 0.8 - 0.08 * v), 0, 0.8), (rec("squelch", 0.1, 0.45, 0.75), 0.05, 0.6), (hit("rocks", 2 + v, 0.2, 1.0), 0.3, 0.7), (rec("purr", 0.5 + v, 0.4, 0.9), 0.05, 0.35))
 
 
 @sound("wyrm.egg_crack", -25, 4, "Wyrm egg cracks")
 def _(R, v):
-    return mix((unit(tick(R, R.uniform(1500, 2000), 0.03, STONE, 0.9)), 0, 1), (unit(grit(R, 0.25, 9, 1500, 4500, (0.004, 0.015), STONE, (1, 2))), 0.02, 0.7))
+    return mix((hit("egg_a", 2 * v, 0.3, 0.85), 0, 1), (hit("egg_a", 2 * v + 5, 0.2, 1.05), 0.09, 0.5))
 
 
 @sound("wyrm.egg_hatch", -20, 3, "Wyrm egg hatches")
@@ -1436,11 +1510,11 @@ def _(R, v):
 
 @sound("onlooker.ambient", -31, 5, "Onlooker hums")
 def _(R, v):
-    f = [147, 156, 139, 165, 131][v]
-    d = 2.6
-    x = tone(d, [(0, f), (0.5, f * 1.03), (1, f)], [(0, 0), (0.35, 1), (0.65, 1), (1, 0)], ((1, 1), (2, 0.8), (3, 0.6), (4.02, 0.4), (6.03, 0.25)), beat=1.3)
-    wet = legs(R, 2, 0.06, 900, 0.02, WOOD, 1)  # the lid
-    return space(R, mix((unit(x), 0, 1), (unit(wet), R.uniform(0.6, 1.8), 0.25)), 1.4, 0.4, 1800)
+    k = [1.0, 1.06, 0.94, 1.12, 0.89][v]
+    rub = rec("bowed_glass", 0.1 + 0.35 * v, 1.4, [(0, 0.36 * k), (0.5, 0.39 * k), (1, 0.36 * k)], fade=(1.0, 1.4))
+    hum = rec("blown_bottle", 0.5 + 0.2 * v, 1.5, 0.7 * k, fade=(0.8, 1.0))
+    lid = mix((rec("lips_a", 0.12, 0.12, 0.8), 0, 1), (rec("lips_a", 0.3, 0.12, 0.7), 0.12, 0.8))
+    return space(R, mix((rub, 0, 1), (hum, 0.4, 0.7), (lid, R.uniform(0.8, 1.8), 0.4)), 1.4, 0.32, 2200)
 
 
 @sound("onlooker.hurt", -20, 4, "Onlooker flinches")
@@ -1453,13 +1527,16 @@ def _(R, v):
 
 @sound("onlooker.death", -17, 2, "Onlooker falls in")
 def _(R, v):
-    x = tone(1.6, [(0, 320), (1, 34)], [(0, 0), (0.05, 1), (0.7, 0.7), (1, 0)], ((1, 1), (2, 0.6), (3.05, 0.35)), beat=5)
-    return space(R, mix((unit(x), 0, 0.9), (unit(whoosh(R, 1.6, [(0, 2000), (1, 200)], 0.9, [(0, 0), (0.9, 1), (1, 0)])), 0, 0.5), (gel(R, 0.3, 90, 8, 1), 1.5, 0.8)), 1.2, 0.35, 1500)
+    p = [1, 0.93][v]
+    fall = rec("squid", [0.15, 2.0][v], 1.0, [(0, 0.95 * p), (1, 0.35 * p)], fade=(0.01, 0.3))
+    pull = shape(rec("dying_breath", 1.2, 1.9, [(0, 0.8), (1, 1.5)], back=True), [(0, 0.15), (0.95, 1), (1, 0)])
+    return space(R, mix((fall, 0, 1), (pull, 0, 0.6), (rec("squelch", 0.1, 0.6, 0.55), 1.55, 1), (rec("swallow", 4.05, 0.5, 0.5), 1.6, 0.6)), 1.2, 0.27, 2200)
 
 
 @sound("onlooker.blink", -19, 3, "Onlooker blinks away")
 def _(R, v):
-    return space(R, mix((unit(legs(R, 2, 0.05, 700, 0.03, WOOD, 1.4)), 0, 0.8), (unit(tone(0.35, [(0, 200), (1, 760)], [(0, 0), (0.7, 1), (1, 0)], ((1, 1), (2, 0.4)))), 0.03, 0.8), (unit(whoosh(R, 0.35, [(0, 600), (1, 2400)], 0.8)), 0.03, 0.5)), 0.6, 0.35)
+    p = [1, 0.93, 1.07][v]
+    return space(R, mix((rec("lips_a", 0.12, 0.15, 0.7 * p), 0, 1), (rec("lips_b", 0.12, 0.15, 0.65 * p), 0.06, 0.8), (rec("swish_a", 0.05, 0.5, [(0, 0.8 * p), (1, 1.6 * p)]), 0.05, 0.8), (rec("chime_run", 3.0 + 0.7 * v, 0.4, [(0, 0.7), (1, 1.3)], back=True), 0.03, 0.4)), 0.6, 0.27, 3500)
 
 
 @sound("onlooker.draw", -23, 3, "Onlooker draws XP")
@@ -1489,116 +1566,98 @@ def _(R, v):
 
 @sound("scutter.ambient", -31, 5, "Scutter clicks")
 def _(R, v):
-    return mix((unit(legs(R, R.integers(3, 6), 0.05, 3300, 0.01, CHITIN, 0.4)), 0, 0.9), (unit(rasp(R, 0.16, 95, 3900, CHITIN, 0.004)), 0.2, 0.4))
+    p = R.uniform(0.94, 1.08)
+    return mix((hits(R, "mints", int(R.integers(4, 7)), 0.05, 0.04, 1.5 * p), 0, 1), (rec("cricket", 0.3 + 0.5 * v, 0.2, 1.1 * p), 0.22, 0.25))
 
 
 @sound("scutter.hurt", -20, 4, "Scutter hurts")
 def _(R, v):
-    return mix((unit(squeal(R, 0.18, 2400, 1500, [(2700, 700, 1), (5000, 1200, 0.5)], 0.3, 0.25)), 0, 1), (unit(tick(R, 1700, 0.03)), 0, 0.7))
+    p = R.uniform(0.94, 1.08)
+    return mix((cry("rat_a", [0.05, 0.1, 0.05, 0.1][v], 0.25, 1.3 * p, 1.2), 0, 1), (hit("nut", v, 0.12, 1.1 * p), 0, 0.8))
 
 
 @sound("scutter.death", -20, 2, "Scutter dies")
 def _(R, v):
-    return mix((unit(squeal(R, 0.4, 2300, 800, [(2300, 700, 1), (4400, 1200, 0.4)], 0.35, 0.35)), 0, 1), (unit(legs(R, 9, 0.03, 3000, 0.012, slow=1.17)), 0.18, 0.7))
+    p = [1, 0.92][v]
+    return mix((rec("rat_d", 0.2, 0.42, [(0, 1.35 * p), (0.2, 1.4 * p), (1, 0.6 * p)]), 0, 1), (hit("nut", v, 0.2, 0.8), 0, 0.7), (hits(R, "mints", 8, 0.035, 0.05, 1.3, slow=1.17), 0.2, 0.6))
 
 
 @sound("scutter.curl", -25, 3, "Scutter rolls up")
 def _(R, v):
-    return mix((unit(rasp(R, 0.26, [(0, 40), (1, 110)], [(0, 1700), (1, 2700)], CHITIN, 0.01, [(0, 0.3), (1, 1)])), 0, 0.9), (unit(tick(R, 1200, 0.05, WOOD, 0.5)), 0.26, 1))
+    p = [1, 0.92, 1.08][v]
+    return mix((rec("ant", 0.6 + v, 0.35, 1.2 * p), 0, 0.6), (hits(R, "mints", 6, 0.035, 0.05, 1.2 * p, slow=0.9), 0, 0.8), (hit("walnut", v, 0.15, 1.1 * p), 0.24, 1))
 
 
 @sound("scutter.step", -34, 5, STEP)
 def _(R, v):
-    return legs(R, 4, 0.018, 3600, 0.007, CHITIN, 0.6)
+    return hits(R, "mints", 4, 0.02, 0.03, 1.7)
 
 
 @sound("scutter.dig", -25, 3, "Scutter turns something up")
 def _(R, v):
-    return mix((unit(grit(R, 0.35, 18, 900, 3200, (0.005, 0.015))), 0, 1), (unit(ad(band(noise(R, 0.12), 500, 2500), 0.004, 0.1)), 0.3, 0.8), (unit(tick(R, 1500, 0.03)), 0.42, 0.7))
+    p = [1, 0.93, 1.07][v]
+    return mix((rec("ground", 0.2 + 0.3 * v, 0.5, 1.4 * p), 0, 1), (hits(R, "pebbles", 4, 0.05, 0.08, 1.4), 0.15, 0.6), (hit("nut", v, 0.1, 1.2), 0.4, 0.8))
 
 
 @sound("chorus_moth.ambient", -37, 5, "Chorus Moth flutters")
 def _(R, v):
-    d = R.uniform(0.5, 0.8)
-    n = n_of(d)
-    beat = np.maximum(0, np.sin(TAU * np.cumsum(34 * (1 + 0.2 * wander(R, n, 6))) / SR)) ** 2
-    return band(R.standard_normal(n), 350, 2600) * beat * curve([(0, 0), (0.2, 1), (0.7, 0.7), (1, 0)], n)
+    p = R.uniform(0.92, 1.08)
+    return rec("moth_wings", [0.02, 0.6, 1.15, 3.1, 3.85][v], 0.55, 0.85 * p, fade=(0.06, 0.25))
 
 
 @sound("chorus_moth.hurt", -24, 4, "Chorus Moth hurts")
 def _(R, v):
-    f = R.uniform(3000, 3600)
-    return mix((unit(tone(0.13, [(0, f), (0.3, f * 1.2), (1, f * 0.7)], [(0, 0), (0.1, 1), (1, 0)], ((1, 1), (2, 0.2)), vib=0.05, vib_rate=60)), 0, 0.8), (unit(ad(band(noise(R, 0.1), 600, 3000), 0.002, 0.09)), 0, 0.8))
+    p = R.uniform(0.94, 1.08)
+    return mix((cry("rat_b", [0.05, 0.85, 1.5, 0.3][v], 0.25, 1.5 * p, 1.6), 0, 0.8), (rec("moth_wings", 0.6 * (v % 3), 0.25, 1.2 * p), 0, 0.9))
 
 
 @sound("chorus_moth.death", -24, 2, "Chorus Moth dies")
 def _(R, v):
-    d = 0.55
-    n = n_of(d)
-    beat = np.maximum(0, np.sin(TAU * np.cumsum(curve([(0, 48), (1, 11)], n)) / SR)) ** 2
-    fl = band(R.standard_normal(n), 350, 2600) * beat * np.linspace(1, 0.2, n)
-    return mix((unit(fl), 0, 0.9), (unit(tone(0.35, [(0, 3400), (1, 1300)], [(0, 0), (0.05, 1), (1, 0)], vib=0.05, vib_rate=40)), 0, 0.5))
-
-
-def snuffle(R, d=0.12, f=700):
-    return unit(formants(noise(R, d), [([(0, f), (1, f * 1.6)], 400, 1), (2300, 800, 0.4)]) * curve([(0, 0), (0.6, 1), (1, 0)], n_of(d)))
+    p = [1, 0.9][v]
+    return mix((rec("moth_wings", [3.8, 3.1][v], 0.6, [(0, 1.4 * p), (1, 0.55 * p)], fade=(0.005, 0.3)), 0, 1), (rec("rat_b", 0.05, 0.4, [(0, 1.6 * p), (1, 0.6 * p)]), 0, 0.5))
 
 
 @sound("shardmole.ambient", -30, 5, "Shardmole snuffles")
 def _(R, v):
-    n = R.integers(2, 5)
-    f = R.uniform(190, 230)
-    g = voice(R, 0.18, [(0, f), (1, f * 0.8)], vowels("om", 1.2), 0.3, 0.3, 1.1, 0.03, growl=0.4, growl_rate=33)
-    return mix(*[(snuffle(R, R.uniform(0.07, 0.12)), 0.14 * i, R.uniform(0.6, 1)) for i in range(n)], (unit(g * curve([(0, 0), (0.2, 1), (1, 0)], len(g))), 0.14 * n, 0.6))
+    p = R.uniform(0.95, 1.08)
+    return mix((rec("dog_sniff", [0.35, 0.85, 1.4, 1.95, 2.4][v], 0.75, 1.3 * p, fade=(0.01, 0.1)), 0, 1), (rec("pig_grunt", 0.18 + 0.1 * v, 0.3, 1.35 * p), 0.6, 0.45))
 
 
 @sound("shardmole.hurt", -19, 4, "Shardmole hurts")
 def _(R, v):
-    x = voice(R, 0.28, [(0, 420), (0.2, 620), (1, 340)], vowels("ea", 1.25, 1.3), 0.25, 0.4, 0.8, 0.03, 0.3, drive=1.8)
-    return mix((unit(x * curve([(0, 0), (0.08, 1), (1, 0)], len(x))), 0, 1), (unit(modal(R, 0.2, 1700 * GLASS, 0.15)), 0, 0.3))
+    p = R.uniform(0.95, 1.07)
+    return mix((cry("pig_squeal_a", [0.0, 0.3, 0.6, 0.9][v], 0.35, 1.2 * p, 1.35), 0, 1), (rec("dog_sniff", 0.4, 0.2, 1.3), 0.2, 0.2), (hit("flasks", v, 0.2, 1.4 * p), 0, 0.3))
 
 
 @sound("shardmole.death", -19, 2, "Shardmole dies")
 def _(R, v):
-    x = voice(R, 0.75, [(0, 560), (0.15, 600), (1, 170)], vowels("eao", 1.2, 1.3), 0.35, 0.4, 0.9, 0.03, 0.3, drive=1.5)
-    return mix((unit(x * curve([(0, 0), (0.05, 1), (1, 0)], len(x))), 0, 1), (unit(grit(R, 0.5, 9, 1500, 3500, (0.05, 0.14), GLASS)), 0.35, 0.4))
+    p = [1, 0.92][v]
+    return mix((rec("pig_squeal_a", [0.0, 0.5][v], 0.75, [(0, 1.25 * p), (0.15, 1.3 * p), (1, 0.55 * p)]), 0, 1), (hits(R, "flasks", 5, 0.09, 0.25, 1.4), 0.4, 0.4), (rec("dog_sniff", 1.4, 0.3, 0.9), 0.75, 0.25))
 
 
 @sound("shardmole.step", -34, 5, STEP)
 def _(R, v):
-    return mix((unit(ad(band(noise(R, 0.05), 250, 1300), 0.003, 0.045)), 0, 0.9), (unit(legs(R, 2, 0.02, 2300, 0.012, STONE)), 0.01, 0.6))
-
-
-def digging(R, d, amp):
-    n = n_of(d)
-    scrape = band(R.standard_normal(n), 300, 2400) * np.maximum(0, np.sin(TAU * 7.5 * np.arange(n) / SR)) ** 1.5
-    return unit(mix((unit(scrape), 0, 0.8), (unit(grit(R, d, int(46 * d), 600, 3000, (0.006, 0.02))), 0, 0.9)) * curve(amp, n))
+    return mix((hit("step_dirt", 2 * v, 0.1, 1.4), 0, 1), (hit("stone_taps", v, 0.04, 1.6), 0.01, 0.4))
 
 
 @sound("shardmole.burrow", -23, 3, "Shardmole digs in")
 def _(R, v):
-    x = digging(R, 1.1, [(0, 0.7), (0.4, 1), (1, 0)])
-    return mix((x, 0, 1), (unit(rumble(R, 1.0, 60, 220)), 0.1, 0.4))
+    p = [1, 0.93, 1.07][v]
+    dig = shape(mix((rec("ground", 0.0, 1.55, 1.25 * p), 0, 1), (rec("ground", 0.1, 1.3, 0.95 * p), 0.12, 0.8)), [(0, 0.7), (0.4, 1), (1, 0)])
+    return mix((dig, 0, 1), (hits(R, "pebbles", 9, 0.1, 0.12, 0.9), 0.05, 0.6), (hits(R, "step_dirt", 5, 0.17, 0.2, 0.7), 0, 0.5))
 
 
 @sound("shardmole.emerge", -23, 3, "Shardmole climbs out")
 def _(R, v):
-    return mix((digging(R, 0.6, [(0, 0), (0.8, 1), (1, 0.6)]), 0, 0.9), (unit(grit(R, 0.4, 8, 1400, 3200, (0.05, 0.13), GLASS)), 0.5, 0.6), (snuffle(R, 0.12), 0.68, 0.6))
-
-
-def pith(R, f, t=0.12):
-    """Chorus flesh: a hollow, slightly rubbery knock."""
-    n = n_of(t * 1.6)
-    k = np.exp(-np.arange(n) / SR * 40)
-    return unit(sum(a * np.sin(TAU * np.cumsum(f * m * (1 + 0.35 * k)) / SR) * np.exp(-6.9 * np.arange(n) / SR / (t / m**0.5)) for m, a in ((1, 1), (2.05, 0.5), (3.4, 0.25))))
+    p = [1, 0.93, 1.07][v]
+    dig = shape(rec("ground", 0.1 + 0.2 * v, 0.85, 1.25 * p), [(0, 0.1), (0.8, 1), (1, 0.6)])
+    return mix((dig, 0, 1), (hits(R, "pebbles", 5, 0.08, 0.12, 1.0), 0.35, 0.7), (hits(R, "flasks", 3, 0.08, 0.15, 1.5), 0.55, 0.25), (rec("dog_sniff", 0.85, 0.35, 1.3), 0.72, 0.5))
 
 
 @sound("vaulter.ambient", -26, 5, "Vaulter creaks")
 def _(R, v):
-    f = R.uniform(150, 185)
-    c = rasp(R, R.uniform(0.4, 0.6), [(0, 18), (0.5, 34), (1, 15)], [(0, 480), (0.5, 640), (1, 430)], WOOD, 0.03, loose=0.1)
-    m = whale(R, 0.6, [(0, f), (0.5, f * 1.4), (1, f * 1.1)], scale=0.95, breath=0.2, word="uo")
-    return mix((unit(c), 0, 0.8), (m, 0.15, 0.5), (pith(R, 330), 0.62, 0.5))
+    p = R.uniform(0.94, 1.06)
+    return mix((rec("creak_a", 0.3 + 0.9 * v, 0.6, 0.9 * p, fade=(0.03, 0.2)), 0, 0.8), (rec("pig_moan", 0.05, 0.6, [(0, 0.85 * p), (0.5, 1.1 * p), (1, 0.9 * p)], fade=(0.08, 0.25)), 0.12, 0.6), (hit("celery", 0, 0.2, 0.7 * p), 0.7, 0.6))
 
 
 @sound("vaulter.hurt", -18, 4, "Vaulter hurts")
@@ -1611,12 +1670,14 @@ def _(R, v):
 
 @sound("vaulter.death", -18, 2, "Vaulter dies")
 def _(R, v):
-    return space(R, mix((whale(R, 1.2, [(0, 420), (1, 95)], [(0, 0), (0.05, 1), (1, 0)], 0.95, 0.3, "eou"), 0, 1), (unit(rasp(R, 0.9, [(0, 40), (1, 8)], [(0, 700), (1, 330)], WOOD, 0.03, [(0, 1), (1, 0.3)])), 0.2, 0.7), (pith(R, 150, 0.2), 1.05, 0.9)), 0.6, 0.25)
+    p = [1, 0.92][v]
+    return space(R, mix((rec("pig_squeal_a", 0.0, 0.85, [(0, 0.8 * p), (0.2, 0.85 * p), (1, 0.38 * p)]), 0, 1), (rec("creak_b", [0.2, 1.3][v], 0.8, [(0, 0.9), (1, 0.5)]), 0.2, 0.6), (hit("celery", 0, 0.35, 0.45), 1.15, 1), (hit("branch", 0, 0.3, 0.7), 1.15, 0.6)), 0.6, 0.18, 3000)
 
 
 @sound("vaulter.step", -28, 5, "Vaulter inches along")
 def _(R, v):
-    return mix((pith(R, R.uniform(300, 380), 0.05), 0, 0.8), (unit(ad(band(noise(R, 0.09), 300, 1500), 0.012, 0.08)), 0.01, 0.5), (pith(R, R.uniform(340, 430), 0.04), 0.07, 0.5))
+    p = R.uniform(0.94, 1.08)
+    return mix((hit("celery", 0, 0.12, 0.9 * p), 0, 0.7), (rec("creak_a", 0.3 + 0.8 * v, 0.15, 1.2 * p), 0, 0.5), (hit("step_dirt", v, 0.12, 1.0), 0.05, 0.6))
 
 
 @sound("vaulter.leap", -20, 3, "Vaulter leaps")
@@ -1628,7 +1689,8 @@ def _(R, v):
 
 @sound("vaulter.land", -20, 3, "Vaulter lands")
 def _(R, v):
-    return mix((unit(thump(R, 82, 0.2)), 0, 0.9), (pith(R, 190, 0.14), 0, 0.9), (unit(rasp(R, 0.22, [(0, 60), (1, 25)], 620, WOOD, 0.02, [(0, 1), (1, 0)])), 0.03, 0.4))
+    p = [1, 0.93, 1.07][v]
+    return mix((hit("step_dirt", 3 * v, 0.3, 0.7 * p), 0, 1), (hit("celery", 0, 0.3, 0.55 * p), 0, 0.8), (rec("creak_b", 0.3 + 0.7 * v, 0.3, [(0, 1.0), (1, 0.7)]), 0.05, 0.4))
 
 
 @sound("vaulter.eat", -22, 3, "Vaulter eats")
@@ -1638,42 +1700,44 @@ def _(R, v):
 
 @sound("vaulter.refuse", -22, 3, "Vaulter turns away")
 def _(R, v):
-    return mix((whale(R, 0.22, [(0, 250), (1, 180)], word="mo", scale=1), 0, 0.9), (whale(R, 0.26, [(0, 210), (1, 140)], word="mo", scale=1), 0.24, 0.9), (pith(R, 220), 0.02, 0.4))
+    p = [1, 0.93, 1.07][v]
+    return mix((rec("pig_grunt", 0.15, 0.25, [(0, 1.0 * p), (1, 0.75 * p)]), 0, 1), (rec("pig_grunt", 0.4, 0.3, [(0, 0.85 * p), (1, 0.6 * p)]), 0.27, 0.9), (rec("creak_a", 0.5 + v, 0.3, 1.0), 0.05, 0.3))
 
 
 @sound("vaulter.charge", -27, 3, "Vaulter charges")
-def _(R, v):  # the code raises its pitch with every spine nub that lights
-    return mix((pith(R, 440, 0.2), 0, 0.8), (unit(tone(0.45, [(0, 660), (1, 690)], [(0, 0), (0.08, 1), (1, 0)], ((1, 1), (2, 0.3)), beat=4)), 0.01, 0.8))
+def _(R, v):
+    return mix((hit("celery", 0, 0.12, 1.3), 0, 0.6), (rec("chime_one", 0, 0.7, [1.5, 1.47, 1.53][v], fade=(0.004, 0.4)), 0.005, 1))
 
 
 # ---------------------------------------------------------------- Blows: a wind-up you can hear coming, then the strike
 # (combat/SwingGoal). A strike sound starts 0.15 s before the blow lands, so its weight falls there.
 
+
 @sound("seam_crawler.rear", -23, 3, "Seam Crawler rears")
 def _(R, v):  # 0.4 s: the forelegs come up scraping, fangs spread
     breath = rec("raptor_growl", [0.3, 1.2, 2.1][v], 0.6, 1.7, fade=(0.08, 0.1))
-    return mix((unit(rasp(R, 0.4, [(0, 26), (1, 80)], [(0, 1500), (1, 2700)], STONE, 0.01, [(0, 0.3), (0.9, 1), (1, 0.2)])), 0, 0.8), (breath, 0.02, 0.45))
+    scrape = shape(rec("ground", [0.0, 0.3, 0.55][v], 0.42, [(0, 1.1), (1, 1.7)]), [(0, 0.2), (0.9, 1), (1, 0.2)])
+    return mix((scrape, 0, 0.9), (hits(R, "stone_taps", 4, 0.07, 0.07, 1.5, slow=0.85), 0.05, 0.4), (breath, 0.02, 0.45))
 
 
 @sound("seam_crawler.bite", -18, 3, "Seam Crawler bites")
 def _(R, v):
     p = [1, 0.9, 1.12][v]
-    snap = rec("celery", [0.05, 0.12, 0.2][v], 0.22, 0.75 * p)
-    return mix((rec("swish_b", 0.02, 0.3, 1.3 * p), 0, 0.5), (snap, 0.13, 1), (unit(tick(R, 1500 * p, 0.05, STONE, 0.8)), 0.14, 0.8))
+    return mix((rec("swish_a", 0.2, 0.22, 1.2 * p, fade=(0.1, 0.03)), 0, 0.35), (hit("celery", 0, 0.22, 0.75 * p), 0.15, 1), (hit("stone_taps", v, 0.12, 1.2 * p), 0.15, 0.8))
 
 
 @sound("chime_crawler.rear", -25, 3, "Chime Crawler rears")
 def _(R, v):
-    f = [1500, 1700, 1350][v]
-    return mix((unit(rasp(R, 0.4, [(0, 22), (1, 70)], [(0, f), (1, f * 1.5)], GLASS, 0.03, [(0, 0.2), (0.9, 1), (1, 0)], loose=0.2)), 0, 0.8),
+    p = [1, 1.1, 0.92][v]
+    glass = shape(rec("bottles", 0.1 + 0.4 * v, 0.42, [(0, 1.1 * p), (1, 1.6 * p)]), [(0, 0.2), (0.9, 1), (1, 0.1)])
+    return mix((glass, 0, 0.8), (rec("cat_growl", 0.4 + 0.7 * v, 0.4, 1.8 * p, fade=(0.1, 0.08)), 0, 0.35),
                (rec("tiny_chimes_a", 0.3 + 0.3 * v, 0.5, 1.4, fade=(0.1, 0.2)), 0, 0.4))
 
 
 @sound("chime_crawler.bite", -19, 3, "Chime Crawler bites")
 def _(R, v):
     p = [1, 0.92, 1.1][v]
-    return mix((rec("swish_b", 0.02, 0.3, 1.4 * p), 0, 0.45), (rec("celery", 0.05 + 0.07 * v, 0.2, 0.95 * p), 0.13, 0.8),
-               (unit(modal(R, 0.35, 1900 * p * GLASS, [0.25, 0.2, 0.12, 0.08, 0.05], [1, .7, .5, .3, .2], 0.0005)), 0.14, 0.6))
+    return mix((rec("swish_a", 0.2, 0.22, 1.35 * p, fade=(0.1, 0.03)), 0, 0.3), (hit("celery", 0, 0.2, 0.95 * p), 0.15, 0.8), (hit("bottle_clink", v, 0.35, 1.3 * p, fade=(0.002, 0.2)), 0.15, 0.7))
 
 
 @sound("chainbound_crawler.rear", -21, 3, "Chainbound Crawler rears")
@@ -1684,19 +1748,19 @@ def _(R, v):
 @sound("chainbound_crawler.bite", -17, 3, "Chainbound Crawler bites")
 def _(R, v):
     p = [1, 0.92, 1.08][v]
-    return mix((rec("swish_a", 0.25, 0.3, 0.9 * p), 0, 0.5), (rec("celery", 0.05 + 0.07 * v, 0.25, 0.55 * p), 0.13, 1), (rec("chain_drop", 0.0, 0.4, 1.15 * p), 0.14, 0.6))
+    return mix((rec("swish_a", 0.2, 0.2, 0.9 * p, fade=(0.12, 0.03)), 0, 0.4), (hit("celery", 0, 0.25, 0.55 * p), 0.15, 1), (hit("chain_drop", 0, 0.4, 1.15 * p), 0.15, 0.6))
 
 
 @sound("shellless_shulker.windup", -22, 3, "Shellless Shulker gapes")
 def _(R, v):  # 0.5 s: the wet lid peels open, a rising whine under it
     whine = rec("pig_moan", 0.05, 0.6, [(0, 1.15), (1, [1.75, 1.6, 1.9][v])], fade=(0.08, 0.08))
-    return mix((rec("lips_a", 0.05 + 0.15 * v, 0.4, 0.75), 0, 0.9), (whine, 0.02, 0.5), (gel(R, 0.3, 160, 5, 1.4), 0.05, 0.4))
+    return mix((rec("lips_a", 0.05 + 0.15 * v, 0.4, 0.75), 0, 0.9), (whine, 0.02, 0.5), (rec("slime", 0.05 + 0.2 * v, 0.35, 1.2), 0.05, 0.4))
 
 
 @sound("shellless_shulker.bite", -18, 3, "Shellless Shulker bites")
 def _(R, v):
     p = [1, 0.9, 1.1][v]
-    return mix((rec("squelch", 0.05, 0.25, 1.3 * p), 0, 0.4), (rec("lips_c", 0.0, 0.25, 0.7 * p), 0.12, 1), (unit(thump(R, 120 * p, 0.09)), 0.14, 0.6))
+    return mix((rec("squelch", 0.15, 0.2, 1.3 * p, fade=(0.1, 0.03)), 0, 0.3), (hit("lips_c", 0, 0.25, 0.7 * p), 0.15, 1), (unit(thump(R, 120 * p, 0.09)), 0.15, 0.6))
 
 
 @sound("shellless_shulker.leap", -20, 3, "Shellless Shulker leaps")
@@ -1731,7 +1795,7 @@ def _(R, v):  # 0.5 s: a breath dragged in, skin tearing over the shoulder
 def _(R, v):
     p = [1, 0.9, 1.1, 0.95][v]
     grunt = rec("male_death", [0.02, 0.85, 1.2, 0.02][v], 0.3, 0.7 * p)
-    return mix((rec("swish_a", 0.2, 0.45, 0.75 * p), 0, 1), (rec("cloth_rip", 1.4 + 0.5 * v, 0.25, 1.1 * p), 0.03, 0.4), (grunt, 0.05, 0.45))
+    return mix((rec("swish_a", 0.05, 0.6, 0.75 * p, fade=(0.03, 0.06)), 0, 1), (rec("cloth_rip", 1.4 + 0.5 * v, 0.25, 1.1 * p), 0.12, 0.4), (grunt, 0.1, 0.4))
 
 
 @sound("peeled.stretch", -18, 3, "Peeled's arm stretches")
@@ -1746,8 +1810,8 @@ def _(R, v):  # 0.85 s: sinew pulled long, creaking higher
 @sound("peeled.whip", -16, 3, "Peeled's arm whips out")
 def _(R, v):
     p = [1, 0.93, 1.07][v]
-    crack = ad(highpass(noise(R, 0.1), 1800), 0.0005, 0.05)
-    return space(R, mix((rec("swish_c", 0.02, 0.35, 0.7 * p), 0, 1), (unit(crack), 0.15, 0.7), (rec("cloth_rip", 2.2 + v, 0.2, 1.3), 0.13, 0.7), (rec("mouth_death", 0.3, 0.35, 0.8 * p), 0.05, 0.4)), 0.4, 0.15, 3000)
+    swing = rec("swish_c", 0.1, 0.2, 0.75 * p, fade=(0.12, 0.08))
+    return space(R, mix((swing, 0, 0.5), (hit("branch", v, 0.14, 1.5 * p), 0.15, 1), (rec("cloth_rip", 1.4 + 0.5 * v, 0.2, 1.3), 0.14, 0.6), (rec("mouth_death", 0.3, 0.35, 0.8 * p), 0.1, 0.35)), 0.4, 0.15, 3000)
 
 
 @sound("aberrant.windup", -20, 3, "Aberrant Enderman draws back")
@@ -1771,14 +1835,16 @@ def _(R, v):  # its blow falls half a second in: the arm goes up on a breath, th
     return space(R, mix((up, 0, 0.5), (rec("swoosh", 0.55, 0.5, 0.75 * p, fade=(0.1, 0.15)), 0.28, 0.9), (unit(thump(R, 70 * p, 0.2)), 0.5, 0.8)), 0.6, 0.2, 2400)
 
 
-
 # ----------------------------------------------------------------
 
 def render(job):
     name, take = job
     db, _, _, fn = SOUNDS[name]
     R = np.random.default_rng(zlib.crc32(f"{name}/{take}".encode()))
-    x = finish(fn(R, take), db)
+    x = fn(R, take)
+    if name.endswith((".hurt", ".hurt_shut", ".attack", ".bash", ".glare_hit")):
+        x = prompt(x)
+    x = finish(x, db)
     write(path(name, take), x)
     return name, take, len(x) / SR, loudness(x), float(np.abs(x).max())
 
