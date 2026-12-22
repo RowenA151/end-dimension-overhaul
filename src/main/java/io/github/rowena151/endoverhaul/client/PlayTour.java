@@ -192,7 +192,11 @@ final class PlayTour {
     private static final List<Mob> company = new ArrayList<>();
 
     private static void listen(VisualPassTour.Sink sink, String scene, int ax, int az) {
-        var type = BuiltInRegistries.ENTITY_TYPE.get(EndOverhaul.id(scene.substring(scene.indexOf('_') + 1)));
+        String creature = scene.substring(scene.indexOf('_') + 1);
+        var type = BuiltInRegistries.ENTITY_TYPE.stream().filter(t -> {
+            var id = BuiltInRegistries.ENTITY_TYPE.getKey(t);
+            return id.getNamespace().equals(EndOverhaul.MODID) && io.github.rowena151.endoverhaul.sound.SmallTable.creature(id.getPath(), false).equals(creature);
+        }).findFirst().orElseThrow(() -> new IllegalArgumentException("no creature " + creature));
         sink.add("play-" + scene + "-place", List.of("gamemode spectator @s", "clear @s", "gamerule doMobSpawning false", "stopsound @s"), 60, () -> {
             cut();
             stand(ax - 45.5, az - 7.5); // open ground, off the arrival court

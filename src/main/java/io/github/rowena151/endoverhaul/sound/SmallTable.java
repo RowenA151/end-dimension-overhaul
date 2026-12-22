@@ -67,7 +67,7 @@ public final class SmallTable {
         row("the_first", 11, "head", 5.5, false, 6, 11, 10);
         row("hollow", 12, "head", 4.5, false, 7, 12, 0);
         row("peeled", 12, "jaw", 2.6, false, 4, 9, 8);
-        row("aberrant", 12, null, 2.8, false, 5, 9, 8);
+        row("aberrant", 12, "head", 2.8, false, 5, 9, 8);
         row("stilled", 12, "jaw", 3.6, false, 5, 10, 11);
         row("wick", 10, "head", 3, false, 5, 10, 9);
         row("vaulter", 11, "head", 3.6, true, 4, 9, 7);
@@ -115,6 +115,15 @@ public final class SmallTable {
 
     public static Map<String, Row> all() {
         return Collections.unmodifiableMap(ROWS);
+    }
+
+    /** The creature an entity type of the mod is, by the name its sounds go by. */
+    public static String creature(String type, boolean wild) {
+        return switch (type) {
+            case "aberrant_enderman" -> "aberrant";
+            case "cluster_dragon" -> wild ? "wild_dragon" : type;
+            default -> type;
+        };
     }
 
     /** One creature that could be heard: which, what kind of creature, and how far off. */

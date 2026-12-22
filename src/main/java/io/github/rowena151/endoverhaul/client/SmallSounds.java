@@ -98,9 +98,8 @@ public final class SmallSounds {
     /** The creature's name in {@link SmallTable}, or null for one that isn't the mod's. */
     @Nullable
     private static String name(Entity e) {
-        if (e instanceof ClusterDragon d && d.isWild()) return "wild_dragon";
         ResourceLocation id = EntityType.getKey(e.getType());
-        return id.getNamespace().equals(EndOverhaul.MODID) ? id.getPath() : null;
+        return id.getNamespace().equals(EndOverhaul.MODID) ? SmallTable.creature(id.getPath(), e instanceof ClusterDragon d && d.isWild()) : null;
     }
 
     private static void tick() {
