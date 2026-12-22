@@ -54,6 +54,10 @@ class ArenaGroundTest {
                         next.add(new int[] {x, z});
                     }
                 }
+                int steep = 0;
+                for (int x = 0; x < 30; x++)
+                    for (int z = 0; z < 30; z++) if (Math.hypot(x - 15, z - 15) <= 10) steep = Math.max(steep, Math.max(Math.abs(h[x][z] - h[x + 1][z]), Math.abs(h[x][z] - h[x][z + 1])));
+                assertTrue(steep <= (style == ArenaStyle.LANTERN_CRYPT ? 2 : 1), style + " has a wall " + steep + " high");
                 int lost = 0;
                 for (int x = 0; x < 31; x++) for (int z = 0; z < 31; z++) if (!been[x][z] && Math.hypot(x - 15, z - 15) <= 10) lost++;
                 assertEquals(0, lost, style + " has places nobody can walk out of (bearing " + k + ")");

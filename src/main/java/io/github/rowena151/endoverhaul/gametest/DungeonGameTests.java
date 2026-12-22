@@ -741,7 +741,7 @@ public class DungeonGameTests {
     }
 
     /** How far over the core's floor the ground to stand on at (dx, dz) lies, or MIN_VALUE where there is none with two blocks free over it. */
-    private static int floorAt(net.minecraft.server.level.ServerLevel l, BlockPos o, int dx, int dz) {
+    static int floorAt(net.minecraft.server.level.ServerLevel l, BlockPos o, int dx, int dz) {
         for (int y = 4; y >= -4; y--)
             if (l.getBlockState(o.offset(dx, y, dz)).blocksMotion())
                 return y < 4 && !l.getBlockState(o.offset(dx, y + 2, dz)).blocksMotion() ? y : Integer.MIN_VALUE;
@@ -777,6 +777,7 @@ public class DungeonGameTests {
                         int f = floorAt(l, o, dx, dz);
                         if (f == Integer.MIN_VALUE) shut++;
                         else if (f != 0) moved++;
+                        h.assertTrue(l.getBlockState(o.offset(dx, 1, dz)).isAir() || !l.getBlockState(o.offset(dx, 0, dz)).isAir(), "something hangs over the sunk floor of " + style + " at " + dx + ", " + dz);
                     }
                     for (int y = 0; y <= 14; y++) kinds.add(l.getBlockState(o.offset(dx, y, dz)).getBlock());
                 }
@@ -913,12 +914,15 @@ public class DungeonGameTests {
                 new net.minecraft.world.level.ChunkPos(o), o);
         // Each bearing across the quarter: where the floor ends, and the rim's tops beyond it (the ground's surface, under any
         // pillar or rubble standing on it).
+        for (int px = 1; px <= 12; px++)
+            for (int pz = 1; pz <= 12; pz++)
+                h.assertTrue(h.getBlockState(new BlockPos(px, floorY + 1, pz)).isAir() || !h.getBlockState(new BlockPos(px, floorY, pz)).isAir(), "a pillar or its fallen top hangs in the air at " + px + ", " + pz);
         int terraced = 0, steps = 0;
         double minEdge = Double.MAX_VALUE, maxEdge = 0;
         for (int i = 1; i <= 8; i++) {
             double a = i * (Math.PI / 2) / 9;
             int last = floorY, edgeAt = -1;
-            for (double d = 2; d <= 20; d += 0.5) {
+            for (double d = 9.5; d <= 20; d += 0.5) { // inside it the floor itself rises and sinks
                 int lx = 3 + (int) Math.round(Math.cos(a) * d), lz = 3 + (int) Math.round(Math.sin(a) * d);
                 if (lx > 24 || lz > 24) break;
                 int top = groundY;

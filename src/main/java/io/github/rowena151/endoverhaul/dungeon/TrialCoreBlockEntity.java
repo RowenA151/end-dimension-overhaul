@@ -488,8 +488,10 @@ public class TrialCoreBlockEntity extends BlockEntity {
             int n = ThemeTable.squadSize(s, DungeonConfig.mobFactor() * (run.keyed() ? DungeonConfig.keyedMobFactor() : 1.0));
             for (int i = 0; i < n && arrivals.size() < cap; i++) {
                 double[] spot = s.from().spot(i, n, gate, sl.random.nextDouble(), sl.random.nextDouble(), spawnMin(), spawnMax());
-                BlockPos at = standing(sl, worldPosition.getX() + (int) Math.round(Math.cos(spot[0]) * spot[1]), worldPosition.getZ() + (int) Math.round(Math.sin(spot[0]) * spot[1]));
-                if (at == null) at = spawnSpot(sl);
+                double grown = s.lead() && i == 0 ? 1 + DungeonConfig.leadScaleBonus() : 1;
+                var type = EntityType.byString(s.entity()).orElseThrow();
+                BlockPos at = roomy(sl, worldPosition.getX() + (int) Math.round(Math.cos(spot[0]) * spot[1]), worldPosition.getZ() + (int) Math.round(Math.sin(spot[0]) * spot[1]),
+                        type.getWidth() * grown, type.getHeight() * grown);
                 // One after another within a squad, so a wave is heard and seen coming.
                 long marked = now + s.after() + (long) i * DungeonConfig.arriveStaggerTicks();
                 arrivals.add(new Arrival(s.entity(), at, marked, marked + warn, s.lead() && i == 0));
@@ -668,6 +670,22 @@ public class TrialCoreBlockEntity extends BlockEntity {
         return worldPosition.above();
     }
 
+    /** The standing spot nearest to (x, z) where a creature this big is clear of the steps round it, or any standing spot when there is none within two blocks. */
+    private BlockPos roomy(ServerLevel sl, int x, int z, double wide, double tall) {
+        BlockPos best = null;
+        int near = Integer.MAX_VALUE;
+        for (int dx = -2; dx <= 2; dx++)
+            for (int dz = -2; dz <= 2; dz++) {
+                int d = dx * dx + dz * dz;
+                if (d >= near) continue;
+                BlockPos p = standing(sl, x + dx, z + dz);
+                if (p == null || !sl.noCollision(net.minecraft.world.phys.AABB.ofSize(net.minecraft.world.phys.Vec3.atBottomCenterOf(p).add(0, tall / 2 + 0.01, 0), wide, tall, wide))) continue;
+                near = d;
+                best = p;
+            }
+        return best == null ? spawnSpot(sl) : best;
+    }
+
     /** A standing spot with level floor all round it, for a hole to be worn in; any standing spot when none turns up. */
     private BlockPos levelSpot(ServerLevel sl) {
         for (int tries = 0; tries < 24; tries++) {
@@ -722,7 +740,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
     /** Brings a wave creature back into the arena, beside the core. */
     private void fetch(ServerLevel sl, Entity e) {
         approaches.remove(e.getUUID());
-        BlockPos at = spawnSpot(sl);
+        BlockPos near = spawnSpot(sl), at = roomy(sl, near.getX(), near.getZ(), e.getBbWidth(), e.getBbHeight());
         sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
         e.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         if (e instanceof Mob m) m.getNavigation().stop();

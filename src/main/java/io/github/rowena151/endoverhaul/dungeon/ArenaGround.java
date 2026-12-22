@@ -23,6 +23,21 @@ public final class ArenaGround {
 
     /** The floor's height over the core's own floor at (x, z), blocks: 0 level, under 0 sunk. */
     public static int at(ArenaStyle style, int x, int z, Lay l) {
+        int h = cut(style, x, z, l);
+        if (h == 0 || style == ArenaStyle.LANTERN_CRYPT) return h;
+        // never more than a block higher or lower than the ground beside it
+        int side = Integer.signum(h), far = Math.abs(h);
+        for (int dx = -2; dx <= 2; dx++)
+            for (int dz = -2; dz <= 2; dz++) {
+                int k = Math.abs(dx) + Math.abs(dz);
+                if (k == 0 || k >= far) continue;
+                far = Math.min(far, Math.max(0, cut(style, x + dx, z + dz, l) * side) + k);
+            }
+        return side * far;
+    }
+
+    /** {@link #at} before its steps are eased. */
+    private static int cut(ArenaStyle style, int x, int z, Lay l) {
         double d = Math.hypot(x, z);
         if (d < 4 && Math.hypot(x - l.vx, z - l.vz) > 3 || d > 14) return 0;
         double along = x * l.bx + z * l.bz, across = -x * l.bz + z * l.bx;

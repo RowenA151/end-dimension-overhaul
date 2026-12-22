@@ -115,10 +115,10 @@ public final class DungeonConfig {
         BEAM_PUSH = b.comment("Speed a pushing beam gives a caught player, the way it blows (blocks a tick).").defineInRange("beamPush", 1.2, 0.0, 6.0);
         BEAM_LIFT = b.comment("Upward speed a pushing beam gives a caught player (blocks a tick).").defineInRange("beamLift", 0.35, 0.0, 2.0);
         BEAM_OFFSET = b.comment("Farthest a pushing beam's line passes from the core, as a share of the arena's radius.").defineInRange("beamOffset", 0.5, 0.0, 1.0);
-        BEAM_HEIGHT = b.comment("Blocks over the arena's floor a pushing beam reaches: its breath rolls that tall, and a player jumping or gliding over it is not caught.")
+        BEAM_HEIGHT = b.comment("Blocks over the ground a pushing beam reaches: its breath rolls that tall, and a player gliding over it is not caught, nor one in a trench two blocks deep or more.")
                 .defineInRange("beamHeight", 2.6, 0.5, 16.0);
         RELIEF = b.comment("Most blocks an arena's floor rises over or sinks under its core: ridges, pits, trenches and steps, each look its own (0: every floor flat; world gen).")
-                .defineInRange("arenaRelief", 3, 0, 4);
+                .defineInRange("arenaRelief", 3, 0, 3);
         SKIRT = b.comment("Width (blocks) of an arena's broken rim, where the floor steps down into the island's own ground (world gen).")
                 .defineInRange("arenaSkirt", 5, 0, 10);
         TERRACE_STEP = b.comment("Height of each step of that rim's terraces, blocks (world gen).").defineInRange("arenaTerraceStep", 2, 1, 6);
