@@ -30,6 +30,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -62,7 +63,7 @@ public final class WaterSheen {
     private static final Long2ObjectOpenHashMap<int[]> CHUNKS = new Long2ObjectOpenHashMap<>();
     /** The falls' open sides, by chunk; only chunks that have some. */
     private static final Long2ObjectOpenHashMap<int[]> FALLS = new Long2ObjectOpenHashMap<>();
-    private static final boolean[] MASK = new boolean[256];
+    private static final boolean[] MASK = new boolean[256], WET = new boolean[256];
     /** This frame's chunks: near enough for the fog and in view. */
     private static final List<int[]> SEEN = new ArrayList<>();
     private static int cursor, near;
@@ -135,7 +136,8 @@ public final class WaterSheen {
     }
 
     private static boolean falling(BlockState s) {
-        return s.getFluidState().is(FluidTags.WATER) && s.getFluidState().getValue(FlowingFluid.FALLING);
+        FluidState f = s.getFluidState();
+        return !f.isEmpty() && f.is(FluidTags.WATER) && f.getValue(FlowingFluid.FALLING);
     }
 
     /** The open sides of one chunk's falling water, each column's side joined from top to bottom. */
@@ -144,18 +146,23 @@ public final class WaterSheen {
         ClientLevel level = Minecraft.getInstance().level;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ();
-        boolean any = false;
-        for (int sy = LOW >> 4; sy <= HIGH >> 4 && !any; sy++) {
+        // the heights any falling water can be at: only sections that may hold some
+        int lo = HIGH + 1, hi = LOW - 1;
+        for (int sy = LOW >> 4; sy <= HIGH >> 4; sy++) {
             int at = chunk.getSectionIndexFromSectionY(sy);
-            any = at >= 0 && at < chunk.getSectionsCount() && chunk.getSection(at).maybeHas(WaterSheen::falling);
+            if (at < 0 || at >= chunk.getSectionsCount() || !chunk.getSection(at).maybeHas(WaterSheen::falling)) continue;
+            lo = Math.min(lo, Math.max(LOW, sy << 4));
+            hi = Math.min(HIGH, (sy << 4) + 15);
         }
-        for (int c = 0; any && c < 256; c++) {
-            int x = x0 + (c & 15), z = z0 + (c >> 4);
+        for (int c = 0; hi >= lo && c < 256; c++) {
+            int x = x0 + (c & 15), z = z0 + (c >> 4), low = lo;
+            while (low <= hi && !falling(at(chunk, c & 15, low, c >> 4))) low++;
+            if (low > hi) continue; // nothing falls in this column
             for (int side = 0; side < 4; side++) {
                 Direction d = Direction.from2DDataValue(side);
                 int from = Integer.MIN_VALUE;
-                for (int y = LOW; y <= HIGH + 1; y++) {
-                    boolean open = y <= HIGH && falling(at(chunk, c & 15, y, c >> 4)) && level.getBlockState(m.set(x + d.getStepX(), y, z + d.getStepZ())).isAir();
+                for (int y = low; y <= hi + 1; y++) {
+                    boolean open = y <= hi && falling(at(chunk, c & 15, y, c >> 4)) && level.getBlockState(m.set(x + d.getStepX(), y, z + d.getStepZ())).isAir();
                     if (open && from == Integer.MIN_VALUE) from = y;
                     if (open || from == Integer.MIN_VALUE) continue;
                     if (out == null) out = new IntArrayList();
@@ -174,7 +181,8 @@ public final class WaterSheen {
     }
 
     private static boolean water(BlockState s) {
-        return s.getFluidState().is(FluidTags.WATER) && s.getFluidState().isSource();
+        FluidState f = s.getFluidState();
+        return !f.isEmpty() && f.isSource() && f.is(FluidTags.WATER); // the tag is the dear part, and nearly every block is no fluid
     }
 
     /** One chunk's open water faces, as rectangles. */
@@ -187,17 +195,20 @@ public final class WaterSheen {
             if (at < 0 || at >= chunk.getSectionsCount()) continue;
             LevelChunkSection section = chunk.getSection(at);
             if (section.hasOnlyAir() || !section.maybeHas(WaterSheen::water)) continue;
-            for (int y = Math.max(LOW, sy << 4); y <= Math.min(HIGH, (sy << 4) + 15); y++)
-                for (int up = 0; up < 2; up++) {
+            for (int y = Math.max(LOW, sy << 4); y <= Math.min(HIGH, (sy << 4) + 15); y++) {
+                boolean wet = false;
+                for (int c = 0; c < 256; c++) wet |= WET[c] = water(section.getBlockState(c & 15, y & 15, c >> 4));
+                for (int up = 0; wet && up < 2; up++) {
                     boolean any = false;
                     for (int c = 0; c < 256; c++) {
-                        MASK[c] = water(section.getBlockState(c & 15, y & 15, c >> 4)) && at(chunk, c & 15, up == 1 ? y + 1 : y - 1, c >> 4).isAir();
+                        MASK[c] = WET[c] && at(chunk, c & 15, up == 1 ? y + 1 : y - 1, c >> 4).isAir();
                         any |= MASK[c];
                     }
                     if (!any) continue;
                     if (out == null) out = new IntArrayList();
                     join(out, x0, z0, y, up);
                 }
+            }
         }
         return out == null ? EMPTY : out.toIntArray();
     }
@@ -247,6 +258,7 @@ public final class WaterSheen {
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
         RenderSystem.depthMask(false);
+        PackPass.lay(true);
 
         // the shade, on the face turned to the eye. The alpha counts too: Fabulous lays this layer over the world by it
         float shade = (float) HangingWatersConfig.sheenShade() * deep;
@@ -299,6 +311,7 @@ public final class WaterSheen {
         }
         streaks(mc, e, pose, cam, deep, fogEnd);
         RenderSystem.defaultBlendFunc();
+        PackPass.lay(false);
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
         RenderSystem.enableCull();
