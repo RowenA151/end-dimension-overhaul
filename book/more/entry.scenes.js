@@ -329,7 +329,7 @@ W.SC.entry_suspended = () => {
   const s = new TH.Scene(); lights(s,.8,.85); atmos(s,{R:40, y0:-4, h:24, seed:90, biome:'crystal_shelf'});
   tearsSea(s, -14, 200, 12);
   const vb = new VB(); island(vb,-10,0,0,6,(x,z,n)=> n>.85?'shelf_crystal':C.es,11); island(vb,16,0,2,5,C.es,12);
-  for (let y=1;y<=6;y++) vb.add(-10,y,-3,'shelf_crystal'); vb.build(s);
+  for (let y=1;y<=6;y++) vb.add(-10,y,-3,y===1?'shelf_crystal_foot':'shelf_crystal_shaft'); vb.build(s);
   const cry = blk(s,'drift_crystal',-10,7.3,-3,{s:1.6}), lever = new TH.Group(); lever.position.set(-9,.5,-2); blk(lever,'lever',0,.5,0); s.add(lever);
   const cryOn = cry.material, cryOff = cryOn.clone(); cryOff.color.set('#6a7a84'); cryOff.emissiveIntensity = 0;
   const field = new TH.Mesh(new TH.SphereGeometry(12, 28, 18), new TH.MeshBasicMaterial({color:'#8ff0ff', transparent:true, opacity:.07, depthWrite:false})); field.position.set(-10,7,-3); s.add(field);

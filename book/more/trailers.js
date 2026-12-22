@@ -447,7 +447,8 @@ const SET = {
     }
   },
   // hanging or standing spikes of stone
-  spike(X, x, y, z, n, b='end_stone', up=false){ for (let i=0;i<n;i++) X.put(x, y + (up ? i : -i), z, b); },
+  // (a Shelf Crystal has a foot, smooth sides and a glowing point)
+  spike(X, x, y, z, n, b='end_stone', up=false){ for (let i=0;i<n;i++) X.put(x, y + (up ? i : -i), z, b !== 'shelf_crystal' ? b : i === n-1 ? b + (up ? '_tip' : '_drop') : b + (i ? '_shaft' : '_foot')); },
 };
 // ---------- flight: a smooth line through [t, x, y, z] keys at a steady pace ----------
 const line = (K, t) => { const n = K.length; if (t <= K[0][0]) return V3(K[0][1],K[0][2],K[0][3]); if (t >= K[n-1][0]) return V3(K[n-1][1],K[n-1][2],K[n-1][3]);
