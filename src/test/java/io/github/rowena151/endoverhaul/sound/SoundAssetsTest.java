@@ -104,4 +104,51 @@ class SoundAssetsTest {
         assertTrue(creatures > 150, "found only " + creatures + " creature sounds");
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
+
+    /** Rowen, 2026-12-22: biomes and weather sound like themselves. Nothing ambient may point at a vanilla sound again. */
+    @Test
+    void ambienceAndWeatherAreOurOwn() throws IOException {
+        List<String> bad = new ArrayList<>();
+        int n = 0;
+        for (Map.Entry<String, JsonElement> e : json("sounds.json").entrySet()) {
+            if (!e.getKey().startsWith("ambient.") && !e.getKey().startsWith("weather.")) continue;
+            n++;
+            for (JsonElement s : e.getValue().getAsJsonObject().getAsJsonArray("sounds")) {
+                JsonObject o = s.isJsonObject() ? s.getAsJsonObject() : null;
+                String name = o == null ? s.getAsString() : o.get("name").getAsString();
+                if (!name.startsWith("endoverhaul:")) bad.add(e.getKey() + " plays " + name);
+                // A bed is half a minute long: streamed, or the game holds all of it in memory.
+                if (e.getKey().endsWith(".loop") && (o == null || !o.has("stream") || !o.get("stream").getAsBoolean())) bad.add(e.getKey() + " is not streamed");
+            }
+        }
+        assertTrue(n > 40, "found only " + n + " ambient and weather sounds");
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
+
+    /** Each biome is told apart by ear: a bed and far-off sounds that no other biome has. */
+    @Test
+    void everyBiomeHasItsOwnBed() throws IOException {
+        // The Breath Fen's bed follows the life there, so the client plays it (FenAmbience); the deep layer's three have their own change.
+        java.util.Set<String> elsewhere = java.util.Set.of("breath_fen", "deep_shelf", "hushed_shoals", "hanging_waters");
+        JsonObject sounds = json("sounds.json");
+        Map<String, String> owner = new java.util.HashMap<>();
+        List<String> bad = new ArrayList<>();
+        try (var files = Files.list(ROOT.resolve("src/main/resources/data/endoverhaul/worldgen/biome"))) {
+            for (Path f : files.sorted().toList()) {
+                String biome = f.getFileName().toString().replace(".json", "");
+                if (elsewhere.contains(biome)) continue;
+                JsonObject fx = JsonParser.parseString(Files.readString(f)).getAsJsonObject().getAsJsonObject("effects");
+                if (!fx.has("ambient_sound") || !fx.has("additions_sound") || !fx.has("mood_sound")) {
+                    bad.add(biome + " has no bed, far-off sounds or mood");
+                    continue;
+                }
+                for (String id : new String[] {fx.get("ambient_sound").getAsString(), fx.getAsJsonObject("additions_sound").get("sound").getAsString()}) {
+                    if (!id.startsWith("endoverhaul:") || !sounds.has(id.substring("endoverhaul:".length()))) bad.add(biome + " plays " + id + ", which is not ours");
+                    String other = owner.put(id, biome);
+                    if (other != null) bad.add(biome + " and " + other + " share " + id);
+                }
+            }
+        }
+        assertTrue(bad.isEmpty(), String.join("\n", bad));
+    }
 }

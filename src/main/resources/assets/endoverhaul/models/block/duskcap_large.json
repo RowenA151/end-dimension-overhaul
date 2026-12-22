@@ -1,0 +1,84 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "endoverhaul:block/duskcap",
+    "cap": "endoverhaul:block/duskcap",
+    "gills": "endoverhaul:block/duskcap_gills",
+    "spots": "endoverhaul:block/duskcap_spots_large"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#gills",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#cap",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#cap",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#cap",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#cap",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#cap",
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#spots",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#spots",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#spots",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#spots",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#spots",
+          "cullface": "east"
+        }
+      }
+    }
+  ]
+}

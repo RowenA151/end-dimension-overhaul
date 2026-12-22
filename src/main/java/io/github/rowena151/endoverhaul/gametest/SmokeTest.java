@@ -89,6 +89,7 @@ public final class SmokeTest {
             }
         }));
         add.accept(new Check("a new dragon flies in clear of all land, waits to be seen and settles in its nest", () -> DragonArrivalSmoke.run(end, l)));
+        add.accept(new Check("a dragon's fight has its rhythm: strings of attacks with rests, a roar as each phase begins", () -> DragonFightSmoke.run(server, end, l)));
         add.accept(new Check("a Breathbloom's power follows its distance from the centre of its living domain", () -> {
             int cx = spawn.centerX() * e, cz = spawn.centerZ() * e, rad = spawn.domainRadius() * e;
             int bonus = io.github.rowena151.endoverhaul.config.EndOverhaulConfig.bloomTideBonus();
@@ -704,6 +705,14 @@ public final class SmokeTest {
                 if (bs.is(net.minecraft.world.level.block.Blocks.DECORATED_POT)) urns++;
             }
             require(urns == 4, urns + " urns round the Keeper's vault at " + v);
+            for (BlockPos q : BlockPos.betweenClosed(hallPost.offset(-9, 0, -7), hallPost.offset(9, 7, 7)))
+                require(!end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.CALCITE) && !end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK)
+                        && !end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.SMOOTH_BASALT), "a geode has grown into the Keeper's hall at " + q);
+            // The binders' cell off the corridor: its two urns, and a way in from the corridor.
+            BlockPos o = new BlockPos(box.minX(), hallPost.getY() - 1, box.minZ() + 2);
+            for (BlockPos q : new BlockPos[] {o.offset(3, 1, 6), o.offset(3, 1, 10)})
+                require(end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.DECORATED_POT), "no urn in the binders' cell at " + q + ": " + end.getBlockState(q));
+            for (int x = 4; x <= 10; x++) require(end.getBlockState(o.offset(x, 1, 8)).isAir() && end.getBlockState(o.offset(x, 2, 8)).isAir(), "the way into the binders' cell is blocked at " + o.offset(x, 1, 8));
             if (io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperDungeonSpawner()) {
                 BlockPos sp = new BlockPos(box.minX(), hallPost.getY() - 1, box.minZ() + 2).offset(io.github.rowena151.endoverhaul.structure.KeeperDungeonPiece.COCOON);
                 require(end.getBlockState(sp).is(io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.BOUND_COCOON.get()), "no Bound Cocoon at " + sp);
@@ -1083,9 +1092,12 @@ public final class SmokeTest {
             EndOverhaul.LOGGER.info("SMOKE sea floor at {} {}: y {}", x, z, floor);
             require(end.getBlockState(new BlockPos(x, sl + 2, z)).isAir(), "ocean above the sea level");
             // Tear spires break the surface here and there (rare and short, so the sea still reads as void): count needles 3 blocks above the tears.
-            int spires = 0;
-            for (int cx = -4; cx <= 4; cx++)
-                for (int cz = -4; cz <= 4; cz++) {
+            // Shoals and Tearspouts keep them off in places, so the search widens ring by ring until it has one (at least 4 rings).
+            int spires = 0, rings = 0;
+            for (; rings <= 8 && (rings <= 4 || spires == 0); rings++)
+            for (int cx = -rings; cx <= rings; cx++)
+                for (int cz = -rings; cz <= rings; cz++) {
+                    if (Math.max(Math.abs(cx), Math.abs(cz)) != rings) continue;
                     var ch = end.getChunk((x >> 4) + cx, (z >> 4) + cz, ChunkStatus.FULL, true);
                     boolean found = false;
                     for (int bx = 0; bx < 16 && !found; bx++)
@@ -1096,7 +1108,7 @@ public final class SmokeTest {
                         }
                     if (found) spires++;
                 }
-            EndOverhaul.LOGGER.info("SMOKE tear spires: {} of 81 chunks near {} {}", spires, x, z);
+            EndOverhaul.LOGGER.info("SMOKE tear spires: {} within {} chunks of {} {}", spires, rings - 1, x, z);
             require(spires > 0, "no tear spires break the sea near " + x + " " + z);
         }));
         add.accept(new Check("falling into void tears at End (8000, 8000) lands in the Overworld at (1000, 1000)", () -> {

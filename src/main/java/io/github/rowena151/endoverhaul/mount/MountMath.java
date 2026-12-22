@@ -24,6 +24,12 @@ public final class MountMath {
         return current + step;
     }
 
+    /** How far {@code v} is from {@code from} (0) to {@code full} (1), held within them. */
+    public static double share(double v, double from, double full) {
+        if (full <= from) return v >= full ? 1.0 : 0.0;
+        return Math.max(0.0, Math.min(1.0, (v - from) / (full - from)));
+    }
+
     /** One tick of easing {@code current} toward {@code target} by the share {@code ease} (pitch and the like). */
     public static float ease(float current, float target, float ease) {
         return current + (target - current) * ease;

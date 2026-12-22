@@ -12,12 +12,14 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
   `gametest/` and exits non-zero on failure. Templates live in `src/main/resources/data/endoverhaul/structure/`.
 - `./gradlew runGameTestServer -PgameTestOnly=text`: only the tests whose name holds the text (several: `text,text`), for a quick local check; CI runs them all.
 - `./gradlew runSmokeTest`: dedicated server on a fresh normal world (seed 20261214) that runs `gametest/SmokeTest`
-  and exits non-zero on failure (`-PsmokeSeed=N` for another seed, `-PsmokeOnly="text|text"` for only the checks whose name holds a text; `scripts/smoke-seeds.sh` runs the seven CI seeds). Needed for anything the superflat game-test world can't show (End terrain, dimension overrides).
+  and exits non-zero on failure (`-PsmokeSeed=N` for another seed, `-PsmokeOnly="text|text"` for only the checks whose name holds a text; `scripts/smoke-seeds.sh` runs the eight CI seeds). Needed for anything the superflat game-test world can't show (End terrain, dimension overrides).
 - `scripts/tour.sh [stop-prefix ...]`: screenshot tour under Xvfb (`client/ClientTour`): makes a world with the smoke test, copies it
   to `run-tour/saves/tour`, runs `runTourClient` once per prefix (e.g. `dome rough biome`); shots land in `run-tour/screenshots/`.
-- `python3 scripts/mob-sounds.py [creature ...]`: renders the creatures' sounds (numpy + ffmpeg) and writes sounds.json and subtitles. Build voices and wet, glass or cloth sounds from the CC0 recordings in `scripts/sound-sources/`, not from synthesized tones; a new recording must be CC0 and get a line in its `CREDITS.md`. A new creature gets its sounds there; borrowing a vanilla creature's fails `SoundAssetsTest`.
+- `python3 scripts/mob-sounds.py [creature ...]`: renders the creatures' sounds (numpy + ffmpeg) and writes sounds.json and subtitles. Build every sound from the CC0 recordings in `scripts/sound-sources/`, not from synthesized tones; a blow's sound hits at 0 s, a charge-up lands when `sound/ChargeSounds` says, big feet and wings are timed by `sound/MotionSounds`; a new recording must be CC0 and get a line in its `CREDITS.md`. A new creature gets its sounds there; borrowing a vanilla creature's fails `SoundAssetsTest`.
+- `python3 scripts/world-sounds.py [name-prefix ...]`: the same for biome ambience and weather. Every biome has its own bed and far-off sounds; a new biome gets its recipe there (`SoundAssetsTest` checks).
 - `scripts/music/tracks.py [piece ...] | --catalogue`: renders the End's music from recorded instruments (`scripts/music/fetch.py` gets them; numpy, scipy, soundfile, ffmpeg) and writes music.json and sounds.json (docs/16).
 - `scripts/dh-check.sh [both|dh|c2me|none ...]`: the End with Distant Horizons and C2ME loaded: a flight over fresh land, then leaving mid-generation. Run it after changes to sky, fog or sheet rendering, or to chunk mixins.
+- `scripts/shader-check.sh PACK.zip[+dh] ...`: the screenshot tour under real Iris shader packs (`none` = Iris and Sodium without one), with or without Distant Horizons; look at the shots by eye. Run it after adding a see-through effect or a sky or fog change.
 - `./gradlew runServer`: dedicated server in `run/` for manual checks (`/endoverhaul ...` admin commands).
 - Decompiled Minecraft + NeoForge sources: `build/moddev/artifacts/neoforge-*-sources.jar` after the first build.
 
@@ -35,7 +37,11 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
 - Run `scripts/merge/setup.sh` once per clone. It turns on merge drivers for the files every branch touches (en_us.json, guide.json, sounds.json,
   the config and registration classes, docs): they keep both sides' additions and leave a conflict only where both changed the same thing.
   On a branch from before it: `git fetch origin main && git show origin/main:scripts/merge/setup.sh | bash`.
-- `scripts/merge/land.sh <pr>` lands a reviewed PR from what is pushed: merges main in, waits for the checks, squash-merges.
+- `scripts/merge/land.sh <pr>` puts a reviewed PR on the merge train (`.github/workflows/land.yml`, label `land`) and you are done: the train merges
+  every waiting PR with main, tests them together once and squashes them. Never merge by hand or merge main in just to land. A PR that conflicts
+  or fails loses the label and gets a comment: fix it, push, run it again. Only a PR that changes `.github/` is merged by hand, once its checks pass.
 - Never commit `docs/FULL-PLAN.md`: edit the `docs/NN-*.md` files, and the "Full plan" workflow writes it on main.
-- The four checks always run (all of them in full on main). Changes only to book/, docs/, research/, bestiary/, history/, packs/, scripts/ or top-level *.md pass at once; edits to existing
+- A push to a branch runs one check, `build` (compile, unit and game tests, about 5 minutes). Changes only to book/, docs/, research/, bestiary/, history/, packs/, scripts/ or top-level *.md pass at once; edits to existing
   animations, geo, models and textures skip the game tests (`.github/scripts/ci_scope.py`). Keep the book in its own PR to profit.
+- Runners are shared (about 20 jobs at once): push when a piece is done, not every commit. On a branch, run the smoke workflow only for
+  world-gen changes, with `seeds` or `only` set where that is enough.
