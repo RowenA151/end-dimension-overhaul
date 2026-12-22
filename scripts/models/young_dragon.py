@@ -13,7 +13,7 @@ Usage (repo root): python3 scripts/models/young_dragon.py && python3 scripts/mod
 from detail_kit import flat
 from dragon_rig import hide, horn, horny, mirror, ray, scutes, skin
 from mobgen import Material, Model
-from wild_dragon import seg_box
+from dragon_rig import seg_box
 
 M = "young_dragon"
 LOW = 14  # how much shorter its legs are than a grown dragon's

@@ -34,6 +34,10 @@ public final class ModCityFolk {
     public static final DeferredItem<DeferredSpawnEggItem> STILLED_SPAWN_EGG = ITEMS.register("stilled_spawn_egg",
             () -> egg(STILLED, 0x241F2E, 0xA97CA9, "tooltip.endoverhaul.stilled_spawn_egg"));
 
+    /** What falls off one of the Stilled; it has no egg, being no creature. */
+    public static final DeferredHolder<EntityType<?>, EntityType<io.github.rowena151.endoverhaul.stilled.CastOff>> CAST_OFF = ENTITIES.register("stilled_cast_off",
+            () -> EntityType.Builder.of(io.github.rowena151.endoverhaul.stilled.CastOff::new, MobCategory.MISC).sized(0.4F, 0.3F).clientTrackingRange(6).noSave().noSummon().fireImmune().build("stilled_cast_off"));
+
     public static final DeferredHolder<EntityType<?>, EntityType<Wick>> WICK = ENTITIES.register("wick",
             () -> EntityType.Builder.of(Wick::new, MobCategory.MISC).sized(0.6F, 1.95F).eyeHeight(1.7F).clientTrackingRange(8).build("wick"));
     public static final DeferredItem<DeferredSpawnEggItem> WICK_SPAWN_EGG = ITEMS.register("wick_spawn_egg",

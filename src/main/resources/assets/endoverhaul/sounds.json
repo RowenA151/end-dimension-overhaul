@@ -11704,6 +11704,187 @@
       "endoverhaul:entity/sky_dragon/moult3"
     ]
   },
+  "entity.rasp.ambient": {
+    "subtitle": "subtitles.endoverhaul.entity.rasp.ambient",
+    "sounds": [
+      "endoverhaul:entity/rasp/ambient1",
+      "endoverhaul:entity/rasp/ambient2",
+      "endoverhaul:entity/rasp/ambient3",
+      "endoverhaul:entity/rasp/ambient4",
+      "endoverhaul:entity/rasp/ambient5"
+    ]
+  },
+  "entity.rasp.hurt": {
+    "subtitle": "subtitles.endoverhaul.entity.rasp.hurt",
+    "sounds": [
+      "endoverhaul:entity/rasp/hurt1",
+      "endoverhaul:entity/rasp/hurt2",
+      "endoverhaul:entity/rasp/hurt3",
+      "endoverhaul:entity/rasp/hurt4"
+    ]
+  },
+  "entity.rasp.death": {
+    "subtitle": "subtitles.endoverhaul.entity.rasp.death",
+    "sounds": [
+      "endoverhaul:entity/rasp/death1",
+      "endoverhaul:entity/rasp/death2"
+    ]
+  },
+  "entity.rasp.step": {
+    "subtitle": "subtitles.block.generic.footsteps",
+    "sounds": [
+      "endoverhaul:entity/rasp/step1",
+      "endoverhaul:entity/rasp/step2",
+      "endoverhaul:entity/rasp/step3",
+      "endoverhaul:entity/rasp/step4",
+      "endoverhaul:entity/rasp/step5"
+    ]
+  },
+  "entity.rasp.leap": {
+    "subtitle": "subtitles.endoverhaul.entity.rasp.leap",
+    "sounds": [
+      "endoverhaul:entity/rasp/leap1",
+      "endoverhaul:entity/rasp/leap2",
+      "endoverhaul:entity/rasp/leap3"
+    ]
+  },
+  "entity.rasp.land": {
+    "subtitle": "subtitles.endoverhaul.entity.rasp.land",
+    "sounds": [
+      "endoverhaul:entity/rasp/land1",
+      "endoverhaul:entity/rasp/land2",
+      "endoverhaul:entity/rasp/land3"
+    ]
+  },
+  "entity.rasp.startle": {
+    "subtitle": "subtitles.endoverhaul.entity.rasp.startle",
+    "sounds": [
+      "endoverhaul:entity/rasp/startle1",
+      "endoverhaul:entity/rasp/startle2",
+      "endoverhaul:entity/rasp/startle3"
+    ]
+  },
+  "entity.rasp.eat": {
+    "subtitle": "subtitles.endoverhaul.entity.rasp.eat",
+    "sounds": [
+      "endoverhaul:entity/rasp/eat1",
+      "endoverhaul:entity/rasp/eat2",
+      "endoverhaul:entity/rasp/eat3"
+    ]
+  },
+  "entity.rasp.rasp": {
+    "subtitle": "subtitles.endoverhaul.entity.rasp.rasp",
+    "sounds": [
+      "endoverhaul:entity/rasp/rasp1",
+      "endoverhaul:entity/rasp/rasp2",
+      "endoverhaul:entity/rasp/rasp3",
+      "endoverhaul:entity/rasp/rasp4"
+    ]
+  },
+  "entity.rasp.breath": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/rasp/breath1",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/breath2",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/breath3",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/breath4",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/breath5",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/breath6",
+        "attenuation_distance": 9
+      }
+    ]
+  },
+  "entity.rasp.fidget": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/rasp/fidget1",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/fidget2",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/fidget3",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/fidget4",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/fidget5",
+        "attenuation_distance": 9
+      }
+    ]
+  },
+  "entity.rasp.shift": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/rasp/shift1",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/shift2",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/shift3",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/shift4",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/shift5",
+        "attenuation_distance": 9
+      }
+    ]
+  },
+  "entity.rasp.murmur": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/rasp/murmur1",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/murmur2",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/murmur3",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/murmur4",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/murmur5",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/murmur6",
+        "attenuation_distance": 9
+      }
+    ]
+  },
   "block.marrow_bone.break": {
     "sounds": [
       "endoverhaul:block/marrow_bone/break1",

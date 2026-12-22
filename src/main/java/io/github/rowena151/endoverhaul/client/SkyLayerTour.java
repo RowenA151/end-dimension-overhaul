@@ -19,6 +19,8 @@ import io.github.rowena151.endoverhaul.skylife.Skyfish;
 import io.github.rowena151.endoverhaul.skylayer.SkyShapes;
 import io.github.rowena151.endoverhaul.skylayer.ThermalSync;
 import io.github.rowena151.endoverhaul.registry.ModSky;
+import io.github.rowena151.endoverhaul.rasp.Rasp;
+import io.github.rowena151.endoverhaul.registry.ModMoult;
 import io.github.rowena151.endoverhaul.registry.ModSkyLife;
 import io.github.rowena151.endoverhaul.registry.ModWyrms;
 import io.github.rowena151.endoverhaul.skylife.SkyDragon;
@@ -1009,6 +1011,61 @@ final class SkyLayerTour {
             d.comeDown(end);
             eye(s[0] + 17, s[1] + 7, s[2] + 13, s[0], s[1] + 3, s[2]);
         });
+        sink.add("skyx-moult-rasps", List.of(), 110, () -> { // two glide in and set to work on it
+            Vec3 seat = Vec3.atCenterOf(new BlockPos(nearMoult().seats().get(0)[0], nearMoult().seats().get(0)[1], nearMoult().seats().get(0)[2]));
+            SkyDragon d = java.util.Collections.min(end.getEntities(ModSkyLife.SKY_DRAGON.get(), e -> true), java.util.Comparator.comparingDouble(e -> e.distanceToSqr(seat)));
+            for (int i = 0; i < 2; i++) {
+                Rasp r = rasp(d.position().add(9 - 18 * i, 9, 5), new Vec3(0, 0, 0));
+                EndOverhaul.LOGGER.info("TOUR rasp {} goes to the dragon: {}, perched {}", i, r.toDragon(end), d.isPerched());
+            }
+            double a = Math.toRadians(d.yBodyRot + 40);
+            eye(d.getX() - Math.sin(a) * 7, d.getY() + 7, d.getZ() + Math.cos(a) * 7, d.getX(), d.getY() + 3.5, d.getZ());
+        });
+        for (String clip : new String[] {"cling_bob", "cling_fan", "scuttle"})
+            sink.add("skyx-moult-rasp-" + clip.replace('_', '-'), List.of(), 50, () -> {
+                clearRasps();
+                SkyMoult.Needle n = nearMoult().needles().get(1);
+                Rasp r = rasp(new Vec3(n.x() + 16, n.collar() - 9, n.z() + 0.5), new Vec3(-24, 0, 0));
+                r.setNoAi(true);
+                r.setCustomName(net.minecraft.network.chat.Component.literal("anim:" + clip));
+                eye(r.getX() + 2.2, r.getY() + 0.9, r.getZ() + 1.9, r.getX(), r.getY() + 0.25, r.getZ());
+            });
+        sink.add("skyx-moult-rasp-glide", List.of(), 50, () -> {
+            clearRasps();
+            int[] s = nearMoult().seats().get(1);
+            Rasp r = rasp(new Vec3(s[0] + 9, s[1] + 6, s[2] + 9), new Vec3(0, 0, 0));
+            r.setNoAi(true);
+            r.setCustomName(net.minecraft.network.chat.Component.literal("anim:glide"));
+            eye(r.getX() + 2, r.getY() + 1.2, r.getZ() + 2.4, r.getX(), r.getY() + 0.2, r.getZ());
+        });
+        sink.add("skyx-moult-rasp-back", List.of("gamemode creative @s"), 60, () -> {
+            int[] s = nearMoult().seats().get(1);
+            clearRasps();
+            player().teleportTo(end, s[0] + 0.5, s[1] + 1, s[2] + 0.5, 30, 14);
+            player().setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ELYTRA));
+            rasp(player().position().add(0, 1, 0), Vec3.ZERO).board(player());
+            Minecraft.getInstance().execute(() -> {
+                Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                Minecraft.getInstance().getToasts().clear();
+            });
+        });
+        sink.add("skyx-moult-rasp-up", List.of(), 10, () -> {
+            player().setNoGravity(true);
+            eye(nearMoult().x() - 60, nearMoult().jaws()[1] + 20, nearMoult().z() + 60, nearMoult().x(), nearMoult().jaws()[1] - 4, nearMoult().z());
+        });
+        sink.add("skyx-moult-rasp-fly", List.of(), 34, () -> { // creative: the Starveil's chain would hold anyone else
+            player().getAbilities().flying = false;
+            player().onUpdateAbilities();
+            player().setNoGravity(false);
+            player().startFallFlying();
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().player.setDeltaMovement(Minecraft.getInstance().player.getLookAngle().scale(0.7)));
+        });
+        sink.add("skyx-moult-rasp-fly-2", List.of(), 12, () -> EndOverhaul.LOGGER.info("TOUR rasp on the back: gliding {} at {}, rasps {}", player().isFallFlying(), player().position(),
+                end.getEntities(ModMoult.RASP.get(), e -> true).stream().map(r -> r.mode() + " " + r.position()).toList()));
+        sink.add("skyx-moult-rasp-off", List.of("gamemode spectator @s", "item replace entity @s armor.chest with air"), 5, () -> {
+            clearRasps();
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON));
+        });
         sink.add("skyx-moult-skin", List.of(), 60, () -> {
             int[] s = nearMoult().seats().get(1);
             for (SkyDragon d : end.getEntities(ModSkyLife.SKY_DRAGON.get(), e -> true)) d.discard();
@@ -1016,6 +1073,19 @@ final class SkyLayerTour {
             var skin = io.github.rowena151.endoverhaul.skylayer.SecondSkinItem.slip(end, player());
             if (skin != null) eye(skin.getX() + 1.4, skin.getY() + 1.9, skin.getZ() + 3.2, skin.getX(), skin.getY() + 1, skin.getZ());
         });
+    }
+
+    private static void clearRasps() {
+        List.copyOf(end.getEntities(ModMoult.RASP.get(), e -> true)).forEach(net.minecraft.world.entity.Entity::discard);
+    }
+
+    /** A Rasp at {@code at}, on the first face met along {@code way} if there is one. */
+    private static Rasp rasp(net.minecraft.world.phys.Vec3 at, net.minecraft.world.phys.Vec3 way) {
+        Rasp r = ModMoult.RASP.get().create(end);
+        r.setPos(at.x, at.y, at.z);
+        r.cling(at, way);
+        end.addFreshEntity(r);
+        return r;
     }
 
     /** What lies and grows on the islands (docs/22, "On the islands"): over and under a Roost crag, a Halo's gap, a Cradle's cots, each kind of islet. */

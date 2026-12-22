@@ -1652,6 +1652,66 @@ def _(R, v):
                (rec("bubble_b", 0.12, 0.5, [(0, 1.3 * p), (1, 2.2 * p)]), 0.55, 0.35), (rec("chime_one", 0.05, 0.9, 2.3 * p, fade=(0.01, 0.6)), 1.12, 0.4), (rec("chime_one", 0.05, 0.9, 3.4 * p, fade=(0.01, 0.6)), 1.22, 0.25))
 
 
+# ---------------------------------------------------------------- The Rasp: a gecko's chirp, a file, dry little feet
+
+@sound("rasp.ambient", -27, 5, "Rasp chirps")
+def _(R, v):
+    p = [1.0, 1.12, 0.94, 1.06, 0.9][v]
+    n = 2 + v % 3
+    chirps = [(rec("gecko", [0.08, 2.68, 0.4][(v + i) % 3], [0.16, 0.17, 0.32][(v + i) % 3], [(0, p), (0.4, 1.12 * p), (1, 0.85 * p)], fade=(0.01, 0.08)), 0.24 * i, 1 - 0.18 * i) for i in range(n)]
+    return space(R, mix(*chirps), 0.6, 0.22, 5200)
+
+
+@sound("rasp.hurt", -20, 4, "Rasp hurts")
+def _(R, v):
+    p = [1.25, 1.38, 1.15, 1.3][v]
+    return space(R, mix((rec("gecko", [0.08, 2.68][v % 2], 0.17, [(0, p), (0.2, 1.35 * p), (1, 0.8 * p)], fade=(0.002, 0.08)), 0, 1), (rec("cat_rasp", 0.3 + 0.2 * v, 0.2, 1.7 * p, fade=(0.002, 0.1)), 0, 0.6)), 0.4, 0.18, 5200)
+
+
+@sound("rasp.death", -20, 2, "Rasp dies")
+def _(R, v):  # a chirp that runs down; it rolls over at 0.45 s
+    p = [1.1, 1.0][v]
+    cry = rec("gecko", [2.68, 0.08][v], 0.18, [(0, 1.0 * p), (0.3, 0.8 * p), (1, 0.4 * p)], fade=(0.003, 0.1))
+    return space(R, mix((cry, 0, 1), (rec("cloth_flap", 1.2, 0.3, 1.3 * p, fade=(0.005, 0.15)), 0.45, 0.6), (rec("sandpaper", 0.6 + v, 0.35, 1.1, fade=(0.03, 0.2)), 0.4, 0.4)), 0.7, 0.25, 4200)
+
+
+@sound("rasp.step", -34, 5, STEP)
+def _(R, v):
+    return hits(R, "mints", 2, 0.05, 0.05, [1.3, 1.45, 1.2, 1.38, 1.26][v])
+
+
+@sound("rasp.leap", -25, 3, "Rasp leaps")
+def _(R, v):  # claws let go, and the fans snap open at 0.15 s
+    p = [1.2, 1.3, 1.1][v]
+    return space(R, mix((rec("sandpaper", 0.4 + v, 0.12, 1.5 * p, fade=(0.003, 0.05)), 0, 0.6), (rec("cloth_flap", 1.2 + 1.5 * v, 0.4, 1.35 * p, fade=(0.005, 0.2)), 0.12, 1), (rec("swish_b", 0.02, 0.3, 1.2 * p), 0.15, 0.5)), 0.5, 0.2, 4800)
+
+
+@sound("rasp.land", -27, 3, "Rasp lands")
+def _(R, v):  # feet at 0.12 s with its clip
+    p = [1.1, 1.2, 1.0][v]
+    return mix((hits(R, "mints", 4, 0.018, 0.06, 1.1 * p), 0.1, 1), (rec("cloth_flap", 1.4 + 1.3 * v, 0.3, 1.2 * p, fade=(0.02, 0.15)), 0, 0.5))
+
+
+@sound("rasp.startle", -20, 3, "Rasp flares")
+def _(R, v):
+    p = [1.0, 1.1, 0.92][v]
+    return space(R, mix((rec("cat_rasp", 0.2 + 0.3 * v, 0.5, 1.6 * p, fade=(0.01, 0.2)), 0, 0.9), (rec("cloth_flap", 1.2 + 1.5 * v, 0.35, 1.5 * p, fade=(0.003, 0.2)), 0, 0.8), (rec("gecko", [0.08, 2.68, 0.08][v], 0.17, 1.5 * p, fade=(0.01, 0.1)), 0.12, 0.7)), 0.5, 0.2, 5200)
+
+
+@sound("rasp.eat", -24, 3, "Rasp eats")
+def _(R, v):  # a snap at 0.1 s, three dry chews
+    p = [1.2, 1.3, 1.1][v]
+    chew = [(rec("leaves_crumple", 0.2 + 0.3 * i + 0.2 * v, 0.14, 1.3 * p, fade=(0.005, 0.06)), 0.32 + 0.28 * i, 0.8 - 0.1 * i) for i in range(3)]
+    return mix((hit("mints", v, 0.08, 0.9 * p), 0.1, 1), *chew)
+
+
+@sound("rasp.rasp", -23, 4, "Rasp scrapes")
+def _(R, v):  # its chin on loose skin: three strokes there and back, and a strip torn off
+    p = [1.0, 1.08, 0.93, 1.03][v]
+    strokes = [(rec("sandpaper", 0.3 + 0.5 * ((v + i) % 6), 0.2, [(0, (0.9 + 0.2 * (i % 2)) * p), (1, (1.1 - 0.2 * (i % 2)) * p)], fade=(0.03, 0.06)), 0.167 * i, 1 - 0.3 * (i % 2)) for i in range(6)]
+    return space(R, mix(*strokes, (rec("leaves_crumple", 0.4 + 0.3 * v, 0.3, 1.0 * p, fade=(0.01, 0.12)), 1.25, 0.6)), 0.4, 0.15, 4800)
+
+
 @sound("skylance.ambient", -33, 5, "Skylance sings")
 def _(R, v):  # wind over the edge of a sail: a glass rim rubbed till it speaks, and the air the blade cuts under it
     p = R.uniform(0.94, 1.06)

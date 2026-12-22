@@ -4161,7 +4161,7 @@ public final class SmokeTest {
         var way = new java.util.ArrayList<net.minecraft.world.level.levelgen.structure.BoundingBox>();
         int bridges = 0;
         for (var p : pieces) {
-            if (!(p instanceof io.github.rowena151.endoverhaul.city.CityPiece cp) || !cp.endoverhaul$sound()) continue;
+            if (!(p instanceof io.github.rowena151.endoverhaul.city.CityPiece cp) || !cp.endoverhaul$sound() || p instanceof io.github.rowena151.endoverhaul.city.CityLiftPiece) continue;
             var b = p.getBoundingBox();
             way.add(b);
             if (!p.createTag(net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext.fromLevel(end)).getString("Template").equals("bridge_piece")) continue;

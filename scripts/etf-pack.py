@@ -70,6 +70,7 @@ MOBS = {
     'onlooker': ([E + 'crystal_shelf', E + 'ribbons'], [E + 'void_kelp_forest', E + 'obsidian_wastes']),
     'skyray': None,
     'moonfish': None,
+    'rasp': None,
     'skylance': None,
     'gloamfish': None,
     'tideray': None,

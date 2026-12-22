@@ -98,6 +98,7 @@ public final class SmallTable {
         // in the air
         row("skyray", 14, "head", 0, false, 4, 6, 8);
         row("moonfish", 13, "mouth", 0, false, 4, 6, 8);
+        row("rasp", 9, "head", 1.6, false, 3, 6, 6);
         row("skylance", 11, "jaw", 0, false, 4, 5, 8);
         row("gloamfish", 11, "jaw", 0, false, 4, 6, 7);
         row("tideray", 14, "body", 0, false, 4, 6, 8);

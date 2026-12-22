@@ -110,6 +110,11 @@ small("yoked",  # a muzzled ox under a load: its chest, its irons, its baskets
       fidget=(-31, 5, lambda R, v: mix((part(R, v, "chain_small", 0.35, 0.6 * p(R), 5, (0.01, 0.15)), 0, 1), (part(R, v, "horse_nose", 0.35, 0.65, 5, (0.05, 0.2)), 0.12, 0.5))),
       shift=(-29, 5, lambda R, v: mix((part(R, v, "creak_a", 0.7, 0.6 * p(R), 5, (0.15, 0.3)), 0, 1), (part(R, v, "straw", 0.5, 0.7, 5, (0.1, 0.25)), 0.2, 0.5), (part(R, v, "chain_ground", 0.5, 0.55, 5, (0.1, 0.3)), 0.35, 0.35))),
       murmur=(-30, 6, lambda R, v: space(R, lowpass(part(R, v, ["cow_a", "cow_b"][v % 2], 0.5, bend(0.42 * p(R), 1, 1.08, 0.88), fade=(0.15, 0.4)), 900, 1), 0.7, 0.2, 1200)))
+small("rasp",
+      breath=(-37, 6, lambda R, v: air(R, v, "dog_nose", 0.25, 1.5 * p(R), 4200)),
+      fidget=(-33, 5, lambda R, v: hits(R, "mints", 2 + v % 2, 0.05, 0.05, 1.5 * p(R))),
+      shift=(-33, 5, lambda R, v: mix((part(R, v, "sandpaper", 0.25, 1.4 * p(R), 5, (0.04, 0.12)), 0, 0.8), (hits(R, "mints", 3, 0.05, 0.05, 1.3), 0.08, 0.7))),
+      murmur=(-33, 6, lambda R, v: part(R, v, "gecko", 0.3, 1.1 * p(R), fade=(0.03, 0.12))))
 small("wick",
       breath=(-35, 6, lambda R, v: air(R, v, "embers", 0.8, 0.9 * p(R), 2600)),
       fidget=(-33, 5, lambda R, v: mix((hit("embers", 3 * v, 0.12, 1.2 * p(R)), 0, 1), (part(R, v, "bell_charm", 0.25, 0.9, 5, (0.02, 0.2)), 0.05, 0.3))),

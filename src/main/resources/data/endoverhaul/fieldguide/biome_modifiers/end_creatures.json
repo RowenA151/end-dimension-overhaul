@@ -112,6 +112,10 @@
     {
       "entries": ["endoverhaul:knucklebone"],
       "values": ["endoverhaul:bone_shoals"]
+    },
+    {
+      "entries": ["endoverhaul:rasp"],
+      "values": ["endoverhaul:moult"]
     }
   ]
 }

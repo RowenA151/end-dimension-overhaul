@@ -95,6 +95,15 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_SHOVE = reg("entity.stilled.shove");
     public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_HAUL = reg("entity.stilled.haul");
     public static final DeferredHolder<SoundEvent, SoundEvent> STILLED_SLAM = reg("entity.stilled.slam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RASP_AMBIENT = reg("entity.rasp.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RASP_HURT = reg("entity.rasp.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RASP_DEATH = reg("entity.rasp.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RASP_STEP = reg("entity.rasp.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RASP_LEAP = reg("entity.rasp.leap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RASP_LAND = reg("entity.rasp.land");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RASP_STARTLE = reg("entity.rasp.startle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RASP_EAT = reg("entity.rasp.eat");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RASP_RASP = reg("entity.rasp.rasp");
     public static final DeferredHolder<SoundEvent, SoundEvent> WICK_AMBIENT = reg("entity.wick.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> WICK_FREE = reg("entity.wick.free");
     public static final DeferredHolder<SoundEvent, SoundEvent> WICK_HURT = reg("entity.wick.hurt");

@@ -4,7 +4,11 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.rowena151.endoverhaul.config.LookConfig;
 import io.github.rowena151.endoverhaul.wick.Wick;
+import javax.annotation.Nullable;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.util.FastColor;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
@@ -17,8 +21,24 @@ public class WickRenderer extends GeoEntityRenderer<Wick> {
     public WickRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("wick"));
         shadowRadius = 0.35F;
-        addRenderLayer(new AutoGlowingGeoLayer<>(this)); // its eyes, its flame and its lamp
-        addRenderLayer(new GlowLayer<>(this, LookConfig.CITY_GLOW::get));
+        // its eyes, its flame and its lamp, which dim while it is folded up over them
+        addRenderLayer(new AutoGlowingGeoLayer<>(this) {
+            @Override
+            public void render(PoseStack pose, Wick w, BakedGeoModel model, @Nullable RenderType type, MultiBufferSource buffers, @Nullable VertexConsumer buffer,
+                    float partialTick, int light, int overlay) {
+                RenderType glow = getRenderType(w, buffers);
+                if (glow == null) return;
+                float lit = shown(w, partialTick);
+                getRenderer().reRender(model, pose, buffers, w, glow, buffers.getBuffer(glow), partialTick, LightTexture.FULL_SKY, overlay,
+                        FastColor.ARGB32.multiply(getRenderer().getRenderColor(w, partialTick, light).argbInt(), FastColor.ARGB32.colorFromFloat(1, lit, lit, lit)));
+            }
+        });
+        addRenderLayer(new GlowLayer<>(this, LookConfig.CITY_GLOW::get).brighter(WickRenderer::shown));
+    }
+
+    /** The share of its glow that still shows. */
+    private static float shown(Wick w, float partialTick) {
+        return 0.3F + 0.7F * w.lamp(partialTick);
     }
 
     @Override
