@@ -8,12 +8,12 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 
 | Zone | Ambient bed | Music |
 | --- | --- | --- |
-| Active domain | Low breath wind, distant wingbeats, chain creak near posts; denser toward the Eyrie | The domain theme, rare, low strings over the vanilla End drone |
-| The Roost | Storm rumble, lightning cracks on the pillars, crystal hum | None while the dragon lives; the boss fight uses its own track |
-| Cleared domain | The bed thins over days as the ecology dies; wind without breath | None |
-| The Wastes | Near silence; an occasional far First call; void-tear lapping near the ocean | Very rare, sparse piano |
-| The sky biomes | Thin high wind; wings at the Roost, ringing at a Halo, Wyrms at the Cradle, sighing air over the Shoals | High strings and far cries, now and then |
-| First well | Low resonance from the Well Heart, First voices nearby | None |
+| Active domain | Low breath wind, distant wingbeats, chain creak near posts; denser toward the Eyrie | The domain's own pieces (low strings, horns), mixed two to one into the biome's |
+| The Roost | Storm rumble, lightning cracks on the pillars, crystal hum | As any living domain until you strike the dragon; then the fight's own two pieces, and one more when it dies |
+| Cleared domain | The bed thins over days as the ecology dies; wind without breath | The biome's pieces alone. A withered Grove has its own, rare; a dead Breath Fen none |
+| The Wastes | Near silence; an occasional far First call; void-tear lapping near the ocean | Sparse piano, bowed glass, long gaps |
+| The sky biomes | Thin high wind; wings at the Roost, ringing at a Halo, Wyrms at the Cradle, sighing air over the Shoals | Each sky biome its own, over a shared one of high strings and far cries |
+| First well | Low resonance from the Well Heart, First voices nearby | The Margin's own, very rare |
 | The Lattice | Nothing at all. No ambient, no music, no footsteps | None |
 | The Dead Lattice | A single cold tone, barely there | None |
 | Ancient City side frame | The Deep Dark's own ambience, untouched | Vanilla |
@@ -49,8 +49,8 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 - Rift Gate place, Tether recall (reel-in snap) and a Tether going dull have their own events.
 - Goat horns in End air echo twice through the void, lower and quieter (`sound.hornEcho`).
 - Chorus wood uses bamboo's hollow knock.
-- Music: the domain theme (low strings), the Wastes piano, the sky's high strings and the fight track are first-pass tracks synthesized from code (`scripts/music-synth.py`), not recordings. They play by zone through `client/EndMusic`; a cleared domain and the First's margin are silent (the music timer keeps running there, so leaving doesn't start a track at once), and a domain or Wastes track plays out when you leave its zone; `sound.endMusic` off gives vanilla's End music. Replace the four files in `assets/endoverhaul/sounds/music/` (or ship a resource pack) when real tracks exist.
-- Music disc "Lattice" (audit F, 2026-12-18): `endoverhaul:music_disc_lattice`, a rare disc playing the jukebox song `endoverhaul:lattice` ("End Overhaul - Lattice", 157 s, comparator 12). Synthesized like the zone tracks (`scripts/music-synth.py <dir> lattice`: cold E-minor string pad, glass chimes, a low breath pulse), written mono so the jukebox places it in the world (`assets/endoverhaul/sounds/records/lattice.ogg`). Found in the Keeper dungeon vault (8%) and the Eyrie Vault (12%); in `#c:music_discs`. Texture: vanilla disc 13 recoloured (`scripts/audit-f-music-disc-texture.py`).
+- Music: replaced on 2026-12-22, see "The End's music" below.
+- Music disc "Lattice" (audit F, 2026-12-18): `endoverhaul:music_disc_lattice`, a rare disc playing the jukebox song `endoverhaul:lattice` ("End Overhaul - Lattice", 157 s, comparator 12). Synthesized (`scripts/music-synth.py <dir> lattice`: cold E-minor string pad, glass chimes, a low breath pulse), written mono so the jukebox places it in the world (`assets/endoverhaul/sounds/records/lattice.ogg`). Found in the Keeper dungeon vault (8%) and the Eyrie Vault (12%); in `#c:music_discs`. Texture: vanilla disc 13 recoloured (`scripts/audit-f-music-disc-texture.py`).
 
 ## Built (2026-12-16, T19)
 
@@ -93,3 +93,17 @@ Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the v
 - `ambient.hushed.*`: the same dark with a slow double pulse in the sculk; dry clicks run through it.
 - `ambient.waters.*`: laps and bubbles; now and then the lake turns over.
 - `block.tearspout.rush`, `block.tearspout.catch` and `block.hanging_waters.pour` are heard where they stand (`client/DeepSounds`, `deepWaterSoundReach`).
+
+## Built (2026-12-22): the End's music
+
+Rowen: "make a ton of ambient and biome dependent end music or maybe item/mob dependent with some looseness to it", and then: "in some cases a bit more end a bit more alone". 37 pieces of about three minutes and 21 short phrases.
+
+- **One idea in all of it**: five notes, the First's call (1 5 4 2 1). Slow piano in the Wastes, upside down on the Inverted Shelf, on glass over the Crystal Shelf, horns where a dragon lives.
+- **Some are nearly empty.** The `alone_*` and `hushed_*` pieces are a few notes, a great deal of hall and long waits. The barren biomes (Wastes, Ribbons, Obsidian Wastes, Margin, the deep) draw on them; living ones rarely do.
+- **Loose, not fixed.** Every biome has a mood, every mood a weighted list of pieces, several shared with its neighbours. Chance picks, never one of the last three while another is left (`noRepeat`), and never the same piece twice running. A living domain blends its own pieces in (`domainShare`). Leave a biome and its piece plays on for 45 s, then fades. The Margin, the withered Grove and the Hushed Shoals wait longer between pieces.
+- **Fights.** Two pieces for the dragon and one for the Threshold Keeper, wherever its hall is; as the boss bar, only for players who struck it. When the dragon dies its fight fades and After the Fall begins (`afterDelay`): one cello finishing the call.
+- **Phrases.** Now and then a creature within 32 blocks, or what you hold or glide on, brings in a phrase of about 15 s. Phrases are written on the white notes, and the game shifts each one into the key of the piece that is playing, which steps back under it.
+- Silent on purpose: the Lattice, the Dead Lattice, the Hush, a dead Breath Fen. `sound.endMusic` off gives vanilla's End music. Numbers: `sound.music` in the config.
+- **Code**: `client/EndMusic` (when), `sound/MusicPicker` (which, pure), `client/EndTrack` (fades), `assets/endoverhaul/music.json` (moods, keys, phrases). A resource pack can replace any `sounds/music/*.ogg`, or music.json itself.
+- **To change or add a piece**: edit `scripts/music/tracks.py`, run it with the piece's name, then with `--catalogue`, which rewrites music.json and the `music.end.*` entries of sounds.json. Never edit those by hand. `MusicTest` and the game test `theMusicBookNamesRealThings` check them. `scripts/tour.sh music` walks through it in game.
+- **Instruments** are recordings, all CC0 (public domain): VSCO 2 Community Edition by Versilian Studios, and Glass and Kalimba from the FreePats project. `scripts/music/fetch.py` downloads them.

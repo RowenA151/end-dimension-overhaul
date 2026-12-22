@@ -126,9 +126,9 @@ public class TearspoutBlock extends Block {
                 if (level.getBlockState(pos.relative(d)).is(this)) continue;
                 for (int i = 0; i < 2; i++) {
                     double along = r.nextDouble() - 0.5;
-                    level.addParticle(ParticleTypes.SPLASH, pos.getX() + 0.5 + d.getStepX() * 0.55 + d.getStepZ() * along, pos.getY() + 0.7 + r.nextDouble() * 0.5,
-                            pos.getZ() + 0.5 + d.getStepZ() * 0.55 + d.getStepX() * along, d.getStepX() * (0.08 + r.nextDouble() * 0.12), 0,
-                            d.getStepZ() * (0.08 + r.nextDouble() * 0.12));
+                    level.addParticle(io.github.rowena151.endoverhaul.registry.ModWeather.TEAR_DRIP.get(), pos.getX() + 0.5 + d.getStepX() * 0.55 + d.getStepZ() * along,
+                            pos.getY() + 0.9 + r.nextDouble() * 0.4, pos.getZ() + 0.5 + d.getStepZ() * 0.55 + d.getStepX() * along,
+                            d.getStepX() * (0.05 + r.nextDouble() * 0.1), 0.15 + r.nextDouble() * 0.2, d.getStepZ() * (0.05 + r.nextDouble() * 0.1));
                 }
             }
             if (r.nextInt(3) == 0)

@@ -18,14 +18,8 @@ public final class SkyLifeConfig {
             ESCORT_RADIUS, WARY, AGGRO, BREATH_EVERY, STOOP_EVERY, LANDMARK_RANGE, WYRM_FAR, TOP, WYRM_DRIFT, ELDER_FAR, OVER_PLAYER, HUNT_R, HUNT_H, HUNT_FAR, STOOP_MAX, BREATH_MIN, COOLDOWN;
     private static ModConfigSpec.DoubleValue ELDER_CHANCE, SCALE, HEALTH, SPEED, HUNT_SPEED, STOOP_SPEED, DAMAGE, PERCH_CHANCE, NEST_CHANCE, ESCORT_CHANCE, SHED, WYRM_SPEED;
 
-    private static ModConfigSpec.IntValue MUSIC_MIN, MUSIC_MAX, GUARD_RANGE, GUARDS;
+    private static ModConfigSpec.IntValue GUARD_RANGE, GUARDS;
     private static ModConfigSpec.DoubleValue BROOD_DRAW;
-
-    /** The sky's music, in the {@code sound} section beside the other zones'. */
-    static void defineMusic(ModConfigSpec.Builder b) {
-        MUSIC_MIN = b.comment("Fewest ticks between plays of the sky biomes' music.").defineInRange("skyMusicMinDelay", 6000, 0, 720000);
-        MUSIC_MAX = b.comment("Most ticks between plays of the sky biomes' music.").defineInRange("skyMusicMaxDelay", 18000, 0, 720000);
-    }
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The dragons' sky (docs/22): sky dragons, Wyrms and Elder Wyrms that fly in the sky biomes round a player who is up there,",
@@ -163,8 +157,6 @@ public final class SkyLifeConfig {
     public static int stoopTicks() { return i(STOOP_MAX, 80); }
     public static int breathDistance() { return i(BREATH_MIN, 14); }
     public static int killCooldown() { return i(COOLDOWN, 12000); }
-    public static int musicMinDelay() { return i(MUSIC_MIN, 6000); }
-    public static int musicMaxDelay() { return Math.max(musicMinDelay(), i(MUSIC_MAX, 18000)); }
     public static int eggGuardRange() { return i(GUARD_RANGE, 32); }
     public static int eggGuards() { return i(GUARDS, 4); }
     public static double broodDrawChance() { return d(BROOD_DRAW, 0.4); }

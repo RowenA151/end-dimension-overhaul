@@ -173,6 +173,7 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent e) {
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.EMBER_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, false));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.THERMAL_SMOKE.get(), ThermalSmokeParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.TEAR_DRIP.get(), TearDripParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.SWARM_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, true));
         // All dragon's breath is abyss cyan (one colour rule, Dec 21): the dragon's attacks, and vanilla's own breath
@@ -182,6 +183,8 @@ public final class EndOverhaulClient {
         e.registerSpriteSet(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, EndOverhaulClient::breath);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.BREATH_BAND.get(),
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> new BreathBand(level, x, y, z, o, sprites));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.TELEGRAPH.get(),
+                sprites -> (o, level, x, y, z, vx, vy, vz) -> TelegraphMark.of(level, x, y, z, o, sprites));
         // A dragon telegraph's mark: dust in its palette colour, full-bright so it reads on the End's dark ground.
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.MARK.get(), sprites -> (o, level, x, y, z, vx, vy, vz) ->
                 new net.minecraft.client.particle.DustParticle(level, x, y, z, vx, vy, vz, new net.minecraft.core.particles.DustParticleOptions(o.color(), o.scale()), sprites) {
@@ -204,6 +207,11 @@ public final class EndOverhaulClient {
                     net.minecraft.util.Mth.lerp(t, (a & 255), (b & 255)) / 255F);
             return p;
         };
+    }
+
+    @SubscribeEvent
+    static void musicBook(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent e) {
+        e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) EndMusic::load);
     }
 
     @SubscribeEvent

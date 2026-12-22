@@ -197,12 +197,7 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CHAINBOUND_STIR = reg("entity.chainbound_crawler.stir");
     public static final DeferredHolder<SoundEvent, SoundEvent> CHAINBOUND_HATCH = reg("entity.chainbound_crawler.hatch");
 
-    // Music (docs/16): first-pass synthesized tracks (scripts/music-synth.py), streamed. Swap the .ogg files to replace them.
-    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_DOMAIN = reg("music.end.domain");
-    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_WASTES = reg("music.end.wastes");
-    /** The sky biomes' own track: high strings, far cries. */
-    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_SKY = reg("music.end.sky");
-    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_FIGHT = reg("music.end.fight");
+    // The End's pieces and phrases (music.end.*, scripts/music/tracks.py) are client-side only: client/EndMusic names them by assets/endoverhaul/music.json.
     /** No sounds at all: chosen as the music of a silent zone, so the music timer keeps counting there. */
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_SILENCE = reg("music.end.silence");
 

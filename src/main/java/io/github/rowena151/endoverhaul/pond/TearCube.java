@@ -346,8 +346,13 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
     /** Whether it and {@code other} are both ready and small enough to be one. A dungeon's cubes join only each other, and
      * two that are both named stay two. */
     public boolean canJoin(TearCube other) {
-        return other != this && readyToJoin() && other.readyToJoin() && inTrial() == other.inTrial() && !(hasCustomName() && other.hasCustomName())
+        return other != this && !leads() && !other.leads() && readyToJoin() && other.readyToJoin() && inTrial() == other.inTrial() && !(hasCustomName() && other.hasCustomName())
                 && CubeMass.joined(getSize(), other.getSize(), EndOverhaulConfig.pondMergeCap()) > 0;
+    }
+
+    /** A trial wave's leader stays its own cube: taken in, it would count as fallen. */
+    private boolean leads() {
+        return getTags().contains(TrialCoreBlockEntity.LEAD_TAG);
     }
 
     private boolean inTrial() {
