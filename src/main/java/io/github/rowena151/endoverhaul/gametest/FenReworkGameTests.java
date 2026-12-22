@@ -63,6 +63,27 @@ public final class FenReworkGameTests {
         h.succeed();
     }
 
+    /** A pool of tears swims like water (Rowen 2026-12-22): sprinting under the surface is swimming, and a deep pool doesn't push you out. */
+    @GameTest(template = "empty27", timeoutTicks = 40)
+    public static void aDeepPoolOfTearsIsForSwimming(GameTestHelper h) {
+        var level = h.getLevel();
+        for (BlockPos p : BlockPos.betweenClosed(4, 2, 4, 10, 8, 10)) {
+            boolean wall = p.getY() == 2 || p.getX() == 4 || p.getX() == 10 || p.getZ() == 4 || p.getZ() == 10;
+            h.setBlock(p, wall ? io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE.get() : ModFluids.VOID_TEARS_BLOCK.get());
+        }
+        BlockPos in = h.absolutePos(new BlockPos(7, 4, 7));
+        h.assertTrue(VoidTearsLift.sealed(level, in), "the pool is not sealed");
+        var p = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        p.moveTo(in.getX() + 0.5, in.getY(), in.getZ() + 0.5);
+        h.assertFalse(VoidTearsLift.lift(level, in, p), "a deep pool lifts you out of it");
+        p.setSprinting(true);
+        p.baseTick();
+        p.baseTick(); // the eyes' fluid is known a tick later
+        p.updateSwimming();
+        h.assertTrue(p.isSwimming(), "sprinting under the tears is not swimming");
+        h.succeed();
+    }
+
     @GameTest(template = "empty27", timeoutTicks = 40)
     public static void tearsOverTheVoidAreNotSealed(GameTestHelper h) {
         var level = h.getLevel();

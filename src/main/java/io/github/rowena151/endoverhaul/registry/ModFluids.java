@@ -22,7 +22,7 @@ public final class ModFluids {
 
     public static final DeferredHolder<FluidType, FluidType> VOID_TEARS_TYPE = TYPES.register("void_tears", () -> new FluidType(
             FluidType.Properties.create().descriptionId("block.endoverhaul.void_tears").density(3000).viscosity(6000)
-                    .lightLevel(2).canSwim(false).canDrown(false).canExtinguish(true).supportsBoating(false)
+                    .lightLevel(2).canSwim(true).canDrown(false).canExtinguish(true).supportsBoating(false)
                     .motionScale(0.002).fallDistanceModifier(0F)
                     .sound(net.neoforged.neoforge.common.SoundActions.BUCKET_FILL, net.minecraft.sounds.SoundEvents.BUCKET_FILL)
                     .sound(net.neoforged.neoforge.common.SoundActions.BUCKET_EMPTY, net.minecraft.sounds.SoundEvents.BUCKET_EMPTY)));
