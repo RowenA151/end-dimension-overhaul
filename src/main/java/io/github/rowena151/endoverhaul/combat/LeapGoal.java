@@ -134,7 +134,7 @@ public abstract class LeapGoal extends Goal implements WindUp {
                 return;
             }
             if (time > lock()) spot = aim.position();
-            else if (!marked && mob.level() instanceof ServerLevel sl) {
+            if (!marked && time <= Math.max(1, lock()) && mob.level() instanceof ServerLevel sl) {
                 marked = true;
                 Telegraph.disc(sl, mob, spot, markRadius(), Telegraph.CYAN, time + flight());
             }

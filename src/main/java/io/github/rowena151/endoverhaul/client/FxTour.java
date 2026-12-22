@@ -129,6 +129,7 @@ final class FxTour {
             }
         }
         if (onlys.stream().anyMatch(o -> "fx-atk-tower-sweep".startsWith(o) || o.startsWith("fx-atk-tower"))) towerSweep(sink);
+        if (onlys.stream().anyMatch(o -> "fx-atk-thrash".startsWith(o) || o.startsWith("fx-atk-thrash"))) thrash(sink);
         if (onlys.stream().anyMatch(o -> "fx-atk-last-breath".startsWith(o) || o.startsWith("fx-atk-last"))) lastBreath(sink);
         sink.add("fx-atk-end", List.of("tick unfreeze", END + "kill @e[tag=fx]"), 5, null);
     }
@@ -161,6 +162,26 @@ final class FxTour {
             sink.add(n + "-under", List.of(), 12, () -> see(SPOT.add(-3, 1.62, -3), SPOT.add(-1, 8, 0)));
         }
         sink.add("fx-atk-tower-clear", List.of("tick unfreeze"), 5, FxTour::stage);
+    }
+
+    /** Held by an anchor's chain, a moment before its first thrash: from the land and level with it. */
+    private static void thrash(VisualPassTour.Sink sink) {
+        int stop = io.github.rowena151.endoverhaul.config.DragonAttackConfig.TH_COIL.i() + io.github.rowena151.endoverhaul.config.DragonAttackConfig.TH_EVERY.i() - 3;
+        sink.add("fx-atk-thrash-set", List.of("tick unfreeze"), 30, () -> cast(new Shot(Attack.STORM_CALL, new Vec3(0, 14, 6), stop, stop)));
+        sink.add("fx-atk-thrash-run", List.of(), stop + 8, () -> {
+            ClusterDragon d = dragon();
+            if (d == null) return;
+            freezeIn = stop;
+            d.bindTo(BlockPos.containing(SPOT), 100);
+        });
+        sink.add("fx-atk-thrash-eye", List.of(), 12, () -> {
+            ClusterDragon d = dragon();
+            if (d != null) see(SPOT.add(-15, 1.62, -9), d.position());
+        });
+        sink.add("fx-atk-thrash-level", List.of(), 12, () -> {
+            ClusterDragon d = dragon();
+            if (d != null) see(d.position().add(-16, 3, -10), d.position());
+        });
     }
 
     /** Last Breath's line, staged at the camera itself (the attack picks only real players): what the one it aims at sees. */

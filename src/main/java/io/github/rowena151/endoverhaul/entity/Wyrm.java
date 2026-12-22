@@ -360,7 +360,7 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             setDeltaMovement(getDeltaMovement().scale(0.7).add(flat.scale(-0.02)).add(0, 0.012, 0)); // it draws back and up
             face(to, 20.0F);
             getLookControl().setLookAt(spot.x, spot.y, spot.z, 40.0F, 40.0F);
-            if (!marked && time <= FlyerCombatConfig.rearLock() && flat != Vec3.ZERO && level() instanceof ServerLevel sl) light(sl, to, flat);
+            if (!marked && time <= Math.max(1, FlyerCombatConfig.rearLock()) && flat != Vec3.ZERO && level() instanceof ServerLevel sl) light(sl, to, flat);
             if (--time > 0) return;
             way = to.lengthSqr() < 1.0E-4 ? new Vec3(0, -1, 0) : to.normalize();
             enter(Phase.DIVE, (int) Math.ceil((to.length() + FlyerCombatConfig.divePast()) / FlyerCombatConfig.diveSpeed()));

@@ -695,7 +695,7 @@ public final class DragonAttacks {
     private void towerSweep(ServerLevel level) {
         double band = SWEEP_T_BAND.get(), reach = SWEEP_T_REACH.get();
         if (t < tele) {
-            if (t == 0) Telegraph.band(level, d, spot.add(0, -band / 2.0, 0), reach, band, Telegraph.CYAN, tele);
+            if (t == 0) Telegraph.band(level, d, spot.add(0, -band / 2.0 - 0.5, 0), reach, band + 1, Telegraph.CYAN, tele); // whose body is level with it is hit
             if (t == tele - 10) sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 8.0F, 1.4F);
         } else if (t == tele) {
             pose(POSE_ROAR);
@@ -748,10 +748,8 @@ public final class DragonAttacks {
             // one growl as the strips appear, a higher one just before it comes
             if (stageT == 0 || stageT == tele - 10) sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 6.0F, stageT == 0 ? 1.0F : 1.4F);
             if (stageT >= tele && (d.position().distanceTo(a) < 4 || stageT >= tele + 40)) {
-                if (stageT > tele) { // it came late to its place: the strips start over with its pass
-                    Telegraph.cancel(level, d);
-                    rakeStrips(level, gap, strip, pass);
-                }
+                Telegraph.cancel(level, d); // the strips start over and fill as it flies along them
+                rakeStrips(level, gap, strip, pass);
                 next();
                 hold(b, RAKE_SPEED.get());
                 pose(POSE_DIVE);
@@ -860,22 +858,24 @@ public final class DragonAttacks {
 
     private void starfallDive(ServerLevel level) {
         if (stage == 0) {
-            int lock = tele - DIVE_LOCK.i();
+            int lock = Math.max(0, tele - DIVE_LOCK.i());
             if (t < lock && victim != null && victim.isAlive() && victim.level() == level && victim.distanceTo(d) <= RANGE.get()) {
                 groundY = ground(level, victim.position());
                 aimDive(victim);
             } else if (t == lock) { // it has its mark: from here the ring stays put
                 send(level, mark(PALE, 2.0F), spot.x, spot.y + 0.4, spot.z, 24, 0.4, 0.2, 0.4, 0.0);
                 sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_GROWL.get(), 8.0F, 1.4F);
-                int lands = tele - lock + (int) ((DIVE_CLIMB.get() - 3) / DIVE_SPEED.get());
-                Telegraph.disc(level, d, spot, rad(DIVE_RING_TO.get()), Telegraph.CYAN, lands);
-                Telegraph.ring(level, d, spot, rad(DIVE_OUTER_R.get()), Telegraph.CYAN, lands); // how far the shock will run
+                diveMark(level, tele - lock + (int) ((DIVE_CLIMB.get() - 3) / DIVE_SPEED.get()));
             }
             double r = DragonFightPlan.ring(rad(DIVE_RING_FROM.get()), rad(DIVE_RING_TO.get()), t / (double) Math.max(1, tele));
             if (t < lock && t % 2 == 0) ring(level, spot.add(0, 0.2, 0), r, mark(CYAN, 1.5F), 28); // it moves with its target
             send(level, mark(PALE, 2.2F), mouth().x, mouth().y + 0.1, mouth().z, 3, 0.3, 0.3, 0.3, 0.0);
             if (t % 8 == 0) send(level, ParticleTypes.END_ROD, mouth().x, mouth().y + 0.1, mouth().z, 4, 0.2, 0.2, 0.2, 0.05);
             if (t >= tele && (d.position().distanceTo(drive) < 6 || t >= tele + 60)) {
+                if (t > tele) { // it came late to its place: the mark starts over with the dive
+                    Telegraph.cancel(level, d);
+                    diveMark(level, Math.max(1, (int) ((d.position().distanceTo(spot) - 3) / DIVE_SPEED.get())));
+                }
                 next();
                 diving = true;
                 hold(spot.add(0, 1, 0), DIVE_SPEED.get());
@@ -896,6 +896,11 @@ public final class DragonAttacks {
         }
         shock(level);
         if (stageT >= Math.max(DIVE_RECOVER.i(), DIVE_WAVE_DELAY.i() + DIVE_WAVE.i() + 1)) end(true); // down on the ground: in reach of swords
+    }
+
+    private void diveMark(ServerLevel level, int lands) {
+        Telegraph.disc(level, d, spot, rad(DIVE_RING_TO.get()), Telegraph.CYAN, lands);
+        Telegraph.ring(level, d, spot, rad(DIVE_OUTER_R.get()), Telegraph.CYAN, lands); // how far the shock will run
     }
 
     private void impact(ServerLevel level) {
@@ -1008,8 +1013,9 @@ public final class DragonAttacks {
         }
         if (stage == 1) {
             send(level, mark(PALE, 2.0F), mouth().x, mouth().y - 0.1, mouth().z, 4, 0.3, 0.3, 0.3, 0.0);
-            if (stageT == 0) // whom it will reach: put something solid in the line's way
-                for (ServerPlayer p : near(level, d.position(), LB_RANGE.get())) Telegraph.beam(level, d, mouth(), p, LB_AIM.get(), Telegraph.CYAN, tele);
+            if (stageT < tele) // whom it will reach, also those who come later: put something solid in the line's way
+                for (ServerPlayer p : near(level, d.position(), LB_RANGE.get()))
+                    if (hit.add(p.getUUID())) Telegraph.beam(level, d, mouth(), p, LB_AIM.get(), Telegraph.CYAN, tele - stageT);
             int chime = Math.max(1, tele / 5);
             if (stageT % chime == 0 && stageT / chime < 5)
                 for (ServerPlayer p : near(level, d.position(), LB_RANGE.get())) // it hangs too high for a chime to carry: everyone it will reach hears the count
@@ -1052,8 +1058,8 @@ public final class DragonAttacks {
 
     // ---- anchored: the thrash ----
 
-    /** While an anchor's chain holds it: it coils, then every {@code thrashEvery} ticks a flash and a thrash. */
-    void thrash(ServerLevel level, int held) {
+    /** While an anchor's chain holds it: it coils, then every {@code thrashEvery} ticks a flash and a thrash. {@code left}: ticks the chain still holds. */
+    void thrash(ServerLevel level, int held, int left) {
         int coil = TH_COIL.i(), every = Math.max(1, TH_EVERY.i()), flash = TH_FLASH.i();
         double r = rad(TH_RADIUS.get());
         Vec3 c = d.position();
@@ -1062,7 +1068,8 @@ public final class DragonAttacks {
             return;
         }
         int k = (held - coil) % every;
-        if (k == Math.max(0, every - 1 - flash)) Telegraph.disc(level, d, new Vec3(c.x, ground(level, c.add(0, 2, 0)), c.z), r, Telegraph.CYAN, Math.min(flash, every - 1)); // the flash
+        int warn = Math.min(flash, every - 1); // the flash: a band round its body, for it hangs in the air; none if the chain lets go first
+        if (k == every - 1 - warn && warn < left) Telegraph.band(level, d, c.add(0, -r / 2, 0), r, r, Telegraph.CYAN, warn);
         if (k != every - 1) return;
         d.playAction("hurt");
         sound(level, io.github.rowena151.endoverhaul.registry.ModSounds.CLUSTER_DRAGON_FLAP.get(), 10.0F, 0.75F);

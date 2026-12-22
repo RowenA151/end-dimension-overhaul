@@ -741,7 +741,6 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (windupLeft > 0) {
             if (phase != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING || windupTarget == null) {
                 endWindup(); // knocked out of it (landed, died, a crystal reset the fight)
-                if (level() instanceof ServerLevel server) io.github.rowena151.endoverhaul.telegraph.Telegraph.cancel(server, this);
             } else {
                 faceToward(windupTarget);
                 // rears up off the perch as it winds up: hover straight above where it is (no sideways steering)
@@ -784,6 +783,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     }
 
     private void endWindup() {
+        // broken off: its lane goes too
+        if (windupLeft > 0 && level() instanceof ServerLevel server) io.github.rowena151.endoverhaul.telegraph.Telegraph.cancel(server, this);
         windupLeft = 0;
         windupTarget = null;
         entityData.set(WINDUP, false);
@@ -1701,6 +1702,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (isDeadOrDying()) return;
         if (lastBlowTicks++ == 0) {
             attacks.abort();
+            if (level() instanceof ServerLevel server) io.github.rowena151.endoverhaul.telegraph.Telegraph.cancel(server, this); // a thrash's band, an ended attack's mark
             endWindup();
             endLanding(); // the way home is laid from here
             arriving = false;
@@ -2040,7 +2042,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             return;
         }
         holdBound();
-        if (level() instanceof ServerLevel server) attacks.thrash(server, bindTicks - bindLeft); // Anchor + Thrash
+        if (level() instanceof ServerLevel server) attacks.thrash(server, bindTicks - bindLeft, bindLeft); // Anchor + Thrash
         if (bindLeft % 4 == 0 && level() instanceof ServerLevel server)
             server.sendParticles(new net.minecraft.core.particles.DustParticleOptions(CYAN, 1.4F), head.getX(), head.getY(0.5), head.getZ(), 4, 0.5, 0.3, 0.5, 0.0);
         if (--bindLeft == 0) {
