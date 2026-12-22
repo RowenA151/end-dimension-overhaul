@@ -38,6 +38,8 @@ def main(cfg, out):
         for t, name, vol, rate in json.load(open(f"{OUT}/{c['id']}.json")):
             at = t + c['at'] - c.get('from', 0)
             if at < 0 or at > c['at'] + c['len']: continue
+            if name.startswith('vo/'):   # a line spoken in the scene (friends.js)
+                a = load(f'friends/{name[3:]}.mp3'); rms = np.sqrt((a**2).mean()); add(vo, a / max(rms, 1e-4) * db(-21), at, vol, max(-.35, min(.35, (rate or 1) - 1))); continue
             if name in S:
                 d = S[name]
                 if d is None: continue
