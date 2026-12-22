@@ -2263,6 +2263,7 @@ public final class EndOverhaulConfig {
         CrawlerCombatConfig.define(b); // 2026-12-22: crawlerCombat
         MobCombatConfig.define(b); // 2026-12-22: mobCombat
         FlyerCombatConfig.define(b); // 2026-12-22: wyrmDive, shadowFlare, tearCubeSlam
+        GrazerPackConfig.define(b); // 2026-12-22: grazerPack
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
         DragonCollisionConfig.define(b); // change plan Dec 21 (dragon track): dragonCollision
         RidingConfig.define(b); // 2026-12-22: riding

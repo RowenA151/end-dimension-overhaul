@@ -1526,6 +1526,41 @@ def _(R, v):
     return space(R, mix((rec("lion_breath", [2.6, 0.5, 2.8][v], 1.1, 0.75, fade=(0.2, 0.7)), 0, 1), (rec("long_breath", 0.8 + 0.4 * v, 1.0, 0.7, fade=(0.2, 0.8)), 0, 0.6)), 0.7, 0.2, 1900)
 
 
+@sound("breath_grazer.call", -15, 3, "Breath Grazer calls its herd")
+def _(R, v):  # a lowing bellow that climbs, with the bottle hum of its body under it
+    p = [1, 0.93, 1.06][v]
+    a = rec(["cow_a", "cow_b", "cow_a"][v], [0.1, 0.1, 0.15][v], 1.3, [(0, 0.62 * p), (0.35, 0.86 * p), (1, 0.6 * p)], fade=(0.04, 0.6))
+    return space(R, mix((a, 0, 1), (rec("blown_bottle", 0.5 + 0.3 * v, 1.4, [(0, 0.75 * p), (0.4, 1.0 * p), (1, 0.7 * p)], fade=(0.1, 0.6)), 0.05, 0.7)), 1.4, 0.32, 2200)
+
+
+@sound("breath_grazer.swell", -18, 2, "Breath Grazers swell")
+def _(R, v):  # emptied in a sigh, then everything stretching: about 1.4 s, as long as the wind-up
+    p = [1, 0.93][v]
+    return mix((rec("long_breath", 0.8 + 0.3 * v, 0.6, 0.8 * p, fade=(0.03, 0.35)), 0, 0.7), (rec("balloon", 0.1 + 0.15 * v, 0.8, [(0, 0.5 * p), (1, 0.85 * p)], fade=(0.1, 0.1)), 0.55, 0.5),
+               (rec("blown_bottle", 0.6, 0.85, [(0, 0.6 * p), (1, 1.3 * p)], fade=(0.35, 0.06)), 0.55, 1))
+
+
+@sound("breath_grazer.inhale", -15, 3, "Breath Grazers suck in air")
+def _(R, v):  # a gale dragged through wide mouths; played once a second, each running into the next
+    p = [1, 0.94, 1.06][v]
+    return mix((rec("gale", 0.4 + 1.3 * v, 1.7, 1.25 * p, fade=(0.3, 0.6)), 0, 1), (rec("tube_roar", 0.3 + 0.4 * v, 1.6, 0.9 * p, fade=(0.3, 0.6)), 0, 0.8),
+               (rec("blown_bottle", 0.5 + 0.3 * v, 1.5, 0.7 * p, fade=(0.3, 0.6)), 0, 0.5))
+
+
+@sound("breath_grazer.gulp", -16, 3, "Breath Grazer gulps and spits")
+def _(R, v):  # shut on you at 0 s, spat out a quarter of a second later
+    p = [1, 0.92, 1.08][v]
+    return mix((rec("swallow", 0.1, 0.35, 0.65 * p), 0, 0.9), (unit(thump(R, 60, 0.2)), 0, 0.7), (rec("wet_catch", 0.45, 0.35, 0.65 * p), 0, 0.7),
+               (rec("cork", 0.65, 0.3, 0.55 * p), 0.22, 0.9), (rec("spray_c", 0.05, 0.6, 0.6 * p, fade=(0.003, 0.4)), 0.23, 0.8))
+
+
+@sound("breath_grazer.choke", -17, 3, "Breath Grazer chokes")
+def _(R, v):
+    p = [1, 0.92, 1.08][v]
+    return mix((rec("horse_blow", 0.05 + 0.05 * v, 0.5, 0.75 * p), 0, 1), (rec("gargle", 0.4 + 0.3 * v, 0.6, 0.7 * p, fade=(0.02, 0.3)), 0.12, 0.7),
+               (cry(["cow_b", "cow_a"][v % 2], 0.4, 0.35, 1.0 * p, 1.1), 0.0, 0.5), (rec("horse_blow", 0.15, 0.45, 0.85 * p), 0.6, 0.7))
+
+
 @sound("puffwisp.ambient", -31, 5, "Puffwisp sighs")
 def _(R, v):
     p = [1, 0.92, 1.08, 1.15, 0.86][v]
