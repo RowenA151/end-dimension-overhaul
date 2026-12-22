@@ -92,6 +92,25 @@ Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the v
 - Still vanilla on purpose: blocks a creature handles (chains, cages, anvils), buckets and bottles, saddles and shears, the dragon's fireball blast, a tethered mob's recall (the ender pearl's sound), and the splashes and falls every vanilla mob shares.
 - `SoundAssetsTest` fails if a creature event names a vanilla sound; `CreatureVoiceGameTests` listens as every creature calls, takes a blow and is killed, and checks the swapped sounds.
 
+## Built (2026-12-22): creatures sound alive between their calls
+
+Rowen: the calls are not bad, "they are just so dead between". So every creature now makes small sounds of its own as well, quieter than its calls and only heard close by (8 to 40 blocks, by its size).
+
+| Kind | What it is | When |
+| --- | --- | --- |
+| `breath` | A breath out | As the drawn chest falls; quicker and louder after a run or a blow |
+| `sleep` | The same asleep, a snore where it has the nose for it | In place of `breath` while it sleeps |
+| `fidget` | An antenna, fang, frill, finger or fin stirs | With that twitch on the model, at that bone |
+| `shift` | Coils, plates, feet or folded wings settle | As it comes to rest or turns about, and now and then |
+| `murmur` | Its voice under its breath | Now and then; not in a fight, asleep, alert or just after a call |
+
+- `sound/SmallTable` has a row per creature: which kinds it has, how often, how far they carry, and the bone that is its mouth. The Keeper, Custodian and Lith have no lungs or voice: only their stone moves. An alert creature holds still, so a herd that goes quiet has heard something.
+- `client/SmallSounds` plays them, on the client only. The life layer says when a breath turns or a twitch starts; one behind you, with no picture to go by, keeps its own time.
+- A herd is a few animals near you, never a wall of noise: only the seven nearest creatures make small sounds, three of a kind, each softer than the one before, and creatures of a kind don't call within 8 ticks of each other. All of it is in the client config, `look.smallSounds`.
+- Calls come from the mouth, not from between the feet, and the same take never plays twice running. Each creature's call has three to five more takes than before.
+- Recipes are in `scripts/small_sounds.py` (`mob-sounds.py` renders them with the rest). `SoundAssetsTest` fails for a creature without them. They show no subtitle: they would fill the list and hide the calls that matter.
+- To hear one in the game: `PLAY_AUDIO=1 scripts/play.sh mob_wyrm herd_scutter` stands beside it for half a minute and logs each sound.
+
 ## Built (2026-12-22): the deep layer's own sounds
 
 `scripts/deep-sounds.py` makes them all (same tools as the creatures'), into `sounds/ambient/deep/`. Beds are 24 s and close on themselves.

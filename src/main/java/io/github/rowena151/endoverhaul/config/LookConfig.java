@@ -128,6 +128,14 @@ public final class LookConfig {
     public static final Num GLOW_GATHER = d("glow", "gather", 2.5, 0.0, 6.0, "Extra strength the dragon's glow builds up to as it gathers an attack.");
     public static final Num GLOW_PULSE = d("glow", "pulse", 0.18, 0.0, 1.0, "How much the glows breathe (0: steady).");
 
+    // ---- the small sounds between a creature's calls (client/SmallSounds) ----
+    public static final Num SMALL_VOLUME = d("smallSounds", "volume", 1.0, 0.0, 1.0, "How loud creatures breathe, stir and murmur between their calls (0: not at all).");
+    public static final Num SMALL_VOICES = t("smallSounds", "creatures", 7, 0, 64, "Only this many creatures make them at once, the nearest.");
+    public static final Num SMALL_PER_KIND = t("smallSounds", "ofOneKind", 3, 0, 64, "And only this many of one kind, so a herd never becomes a wall of noise.");
+    public static final Num SMALL_HERD = d("smallSounds", "herdFade", 0.65, 0.0, 1.0, "The second of a kind is this much as loud as the nearest, the third this much again.");
+    public static final Num SMALL_QUIET = t("smallSounds", "quietTicks", 30, 0, 400, "Ticks a creature doesn't breathe out loud or murmur after a call.");
+    public static final Num CALL_GAP = t("smallSounds", "callGapTicks", 8, 0, 200, "Creatures of one kind near each other call at least this many ticks apart (0: all at once if they like).");
+
     // ---- the dragon's ground marks (server) ----
     public static final Num MARK_SCALE = d("marks", "scale", 1.6, 0.2, 6.0, "A telegraph mark's particle size, times the attack's own.");
 

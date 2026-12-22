@@ -309,6 +309,7 @@ public final class EndOverhaulClient {
         Starveil.register(); // docs/22: the Starveil over the sky layer
         EndLight.register(); // Dec 22: the light on the land
         CreatureAir.register(); // Dec 22: grit, wakes and wing dust
+        SmallSounds.register(); // Dec 22: breath, stirs and murmurs between a creature's calls
         AbyssSky.register(); // polish Dec 21: the End's abyss-cyan sky and fog
         BreathSky.register();
         Starveil.registerOver(); // from over the veil the storm lies under it: the sheet goes on top

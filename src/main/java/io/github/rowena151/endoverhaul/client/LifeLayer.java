@@ -58,6 +58,7 @@ public final class LifeLayer {
                 Anims.cowering(manager) ? LifeInput.COWERING : e.getPose() == io.github.rowena151.endoverhaul.alive.Mind.DOZING ? LifeInput.DOZING
                         : e.getPose() == io.github.rowena151.endoverhaul.alive.Mind.ALERT ? LifeInput.ALERT : LifeInput.PLAIN);
         Map<String, float[]> offsets = on ? life.update(in, (float) EndOverhaulConfig.animLifeStrength()) : life.updateSpins(in);
+        if (on) SmallSounds.drawn(e, life, bone -> model.getBone(bone).map(b -> new net.minecraft.world.phys.Vec3(b.getPivotX(), b.getPivotY(), b.getPivotZ()).scale(1 / 16.0)).orElse(null));
         for (Map.Entry<String, float[]> en : offsets.entrySet()) {
             float[] o = en.getValue();
             model.getBone(en.getKey()).ifPresent(b -> {
