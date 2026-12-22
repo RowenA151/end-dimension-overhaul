@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.migration.MigrationMap;
 import io.github.rowena151.endoverhaul.migration.MigrationRoute;
 import io.github.rowena151.endoverhaul.migration.Migrations;
 import io.github.rowena151.endoverhaul.puffwisp.Puffwisp;
+import io.github.rowena151.endoverhaul.registry.ModPotions;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
@@ -16,7 +17,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * What the sky's creatures do to a player's flight. Glide among {@code skyfish.draftFish} skyfish and they carry you:
  * Skyrays push you on the way you look, Moonfish buoy you up, Skylances drive you on while you look up, and Gloamfish ease your
  * fall, gliding or not. Along their migration routes a current carries you with no fish by;
- * the Gloamfish's undertows, in the deep void, take hold of whoever falls into them. Come down on a giant Puffwisp and it throws you back up.
+ * the Gloamfish's undertows, in the deep void, take hold of whoever falls into them. Come down on a giant Puffwisp, or glide into it, and it throws you back up.
  * Run on the player's own client, which is what moves a player; the server spares them the fall (Puffwisp#bounceAll).
  */
 public final class Slipstream {
@@ -26,6 +27,10 @@ public final class Slipstream {
         Player p = e.getEntity();
         if (p.isSpectator() || p.isPassenger()) return;
         if (p instanceof ServerPlayer sp) {
+            if (p.isFallFlying() && p.tickCount % 5 == 0) {
+                give(p, Skyfish.Species.SKYRAY, ModPotions.SLIPSTREAM);
+                give(p, Skyfish.Species.MOONFISH, ModPotions.BUOYANCY);
+            }
             // The server's part: no fall to pay for, and no "flying is not enabled" for one who is held up.
             if (Migrations.deep(p.getY()) && falling(p) && (undertow(p, Vec3.ZERO) != null || eased(p))) {
                 p.resetFallDistance();
@@ -34,7 +39,7 @@ public final class Slipstream {
             return;
         }
         if (!p.level().isClientSide || !p.isLocalPlayer()) return;
-        if (SkyFlyersConfig.bounce() > 0 && p.getDeltaMovement().y <= 0.05)
+        if (p.getDeltaMovement().y < 2)
             for (Puffwisp w : p.level().getEntitiesOfClass(Puffwisp.class, p.getBoundingBox().inflate(0.5), w -> w.bounces(p))) {
                 p.setDeltaMovement(Puffwisp.thrown(p));
                 p.resetFallDistance();
@@ -51,11 +56,26 @@ public final class Slipstream {
         if (!p.isFallFlying()) return;
         current(p);
         if (SkyFlyersConfig.draftFish() <= 0) return;
-        p.setDeltaMovement(carried(p.getDeltaMovement(), p.getLookAngle(), by(p, Skyfish.Species.SKYRAY), by(p, Skyfish.Species.MOONFISH), by(p, Skyfish.Species.SKYLANCE)));
+        p.setDeltaMovement(carried(p.getDeltaMovement(), p.getLookAngle(), carriers(p, Skyfish.Species.SKYRAY, ModPotions.SLIPSTREAM), carriers(p, Skyfish.Species.MOONFISH, ModPotions.BUOYANCY), by(p, Skyfish.Species.SKYLANCE)));
+    }
+
+    /** Gives {@code p} what a school of {@code kind} gives a glider among them; it lasts a few seconds past the school. Public for tests. */
+    public static void give(Player p, Skyfish.Species kind, net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) {
+        int ticks = SkyFlyersConfig.carryTicks(), need = SkyFlyersConfig.draftFish();
+        var has = p.getEffect(effect);
+        // Topped up once a second, not with every look.
+        if (ticks <= 0 || need <= 0 || has != null && has.getDuration() > ticks - 20 || by(p, kind) < need) return;
+        // No swirls: the fish show it (client/CarryView).
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(effect, ticks, 0, false, false, true));
+    }
+
+    /** The fish of a kind that carry {@code p}: those by them, or as many as it takes while the kind's effect lasts. */
+    private static int carriers(Player p, Skyfish.Species kind, net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) {
+        return p.hasEffect(effect) ? SkyFlyersConfig.draftFish() : by(p, kind);
     }
 
     /** How many fish of a kind are close enough to {@code p} to carry them. */
-    private static int by(Player p, Skyfish.Species kind) {
+    public static int by(Player p, Skyfish.Species kind) {
         double r = SkyFlyersConfig.draftRange();
         return p.level().getEntitiesOfClass(Skyfish.class, p.getBoundingBox().inflate(r), f -> f.species() == kind && f.isAlive() && f.distanceToSqr(p) <= r * r).size();
     }
