@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.anim.TrialPose;
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.fx.Stir;
+import io.github.rowena151.endoverhaul.gravity.Upfall;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
@@ -74,6 +75,8 @@ public class TrialCoreBlockEntity extends BlockEntity {
     private final List<UUID> mobs = new ArrayList<>();
     /** How each wave creature is getting on toward the fighters (not saved: after a reload each gets its full time again). */
     private final Map<UUID, Approach> approaches = new HashMap<>();
+    /** Since when each fighter has hung head-down over the arena, out of its creatures' reach. */
+    private final Map<UUID, Long> hanging = new HashMap<>();
     private final List<Arrival> arrivals = new ArrayList<>();
     /** The last tick the wave's arrivals were looked after (not saved: a gap means the arena was unloaded). */
     private long arriving;
@@ -288,6 +291,7 @@ public class TrialCoreBlockEntity extends BlockEntity {
             ThemeTable.Theme ht = DungeonThemes.byId(theme).orElse(null);
             // After a restart or reload the run is still on but its traps (kept in memory) are gone: lay them again.
             if (ht != null && ht.hazards().any() && !hazards.laid()) hazards.lay(sl, worldPosition, ht.hazards(), () -> spawnSpot(sl));
+            shedHangers(sl, now);
             hazards.tick(sl, worldPosition, arenaPlayers(sl), liveMobs(), (x, z) -> standing(sl, x, z),
                     run.wave() + 1 >= DungeonConfig.volleysFromWave() && arrivals.isEmpty() && nextWaveAt < 0);
         }
@@ -520,6 +524,30 @@ public class TrialCoreBlockEntity extends BlockEntity {
         List<ServerPlayer> fighters = arenaPlayers(sl);
         for (Arrival a : due) bringIn(sl, a, fighters);
         sync();
+    }
+
+    /**
+     * A ceiling is a place to dodge to, not to sit a wave out: a fighter who hangs head-down through a fight loses their hold
+     * after {@code dungeons.hangSeconds}. For the last stretch the sparks that hold them stream off toward the floor.
+     */
+    private void shedHangers(ServerLevel sl, long now) {
+        int hold = DungeonConfig.hangTicks();
+        List<ServerPlayer> fighters = arenaPlayers(sl);
+        hanging.keySet().removeIf(id -> fighters.stream().noneMatch(p -> p.getUUID().equals(id) && Upfall.headDown(p)));
+        if (hold <= 0) return;
+        for (ServerPlayer p : fighters) {
+            if (!Upfall.headDown(p)) continue;
+            long left = hanging.computeIfAbsent(p.getUUID(), k -> now) + hold - now;
+            if (left > 40) continue;
+            for (int i = 0; i < 4; i++)
+                sl.sendParticles(ModWeather.VOID_SPARK.get(), p.getX() + (sl.random.nextDouble() - 0.5) * 1.4, p.getY() + sl.random.nextDouble() * p.getBbHeight(),
+                        p.getZ() + (sl.random.nextDouble() - 0.5) * 1.4, 0, 0, -0.2, 0, 1);
+            if (left > 40 - DungeonConfig.hazardTicks()) sl.playSound(null, p.blockPosition(), ModSounds.HAZARD_ARM.get(), SoundSource.BLOCKS, 1.0F, ModSounds.armPitch(40));
+            if (left > 0) continue;
+            hanging.remove(p.getUUID());
+            Upfall.letGo(p, DungeonConfig.hangRestTicks());
+            sl.playSound(null, p.blockPosition(), ModSounds.VOID_SLIP.get(), SoundSource.BLOCKS, 1.0F, 0.8F);
+        }
     }
 
     /** Where a creature is about to step out: the ground shivers, and sparks of the void are drawn up out of it, faster as it nears; more of both for a leader. */

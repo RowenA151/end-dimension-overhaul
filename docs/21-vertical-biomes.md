@@ -113,7 +113,7 @@ the First with a lamp in its lintel, built of that cave's stone, whose air strea
 - **Behind it** lies a hall torn out of the End: three platforms and an arena adrift in the dark of the Dead Lattice, joined only by
   doors. A platform has three. One draws the air in and leads on; the still, dim ones lead back to the first platform, and so does a
   fall (`fallDepth`). A way out stands at both ends. Which door is right comes from the hall's seed.
-- **The arena** has a Trial Core and Vault. Its two side doors lead to each other, blink traps throw a fighter about and beams push toward
+- **The arena** has a Trial Core and Vault. Its two side doors lead to each other, blink traps throw a fighter about and gusts sweep them toward
   the edge. Each cave has its own three waves (`dungeon_themes/strayed_*.json`, ground `endoverhaul:strayed/<cave>`) and all share
   one loot table (`dungeon/strayed_hall`). Like a free-standing arena, a core here pays no Threshold Keys
   (`wildPaysKeys`).
