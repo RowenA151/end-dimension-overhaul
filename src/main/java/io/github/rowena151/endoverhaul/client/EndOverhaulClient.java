@@ -221,8 +221,6 @@ public final class EndOverhaulClient {
         // here, on the client: a cloud still holds vanilla's particle, so a bottle fills from it as before.
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), EndOverhaulClient::breath);
         e.registerSpriteSet(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, EndOverhaulClient::breath);
-        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.TELEGRAPH.get(),
-                sprites -> (o, level, x, y, z, vx, vy, vz) -> TelegraphMark.of(level, x, y, z, o, sprites));
         e.registerSpecial(io.github.rowena151.endoverhaul.registry.ModWeather.DRAWN_GRIT.get(), (o, level, x, y, z, vx, vy, vz) -> DrawnGrit.at(level, x, y, z, vx, vy, vz));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.DRAWN_AIR.get(),
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> DrawnAir.breath(level, x, y, z, vx, vy, vz, sprites));
@@ -230,6 +228,8 @@ public final class EndOverhaulClient {
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> DrawnAir.spark(level, x, y, z, vx, vy, vz, sprites));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(),
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> new VoidSpark(level, x, y, z, vx, vy, vz, sprites));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.PINNED_SPARK.get(),
+                sprites -> (o, level, x, y, z, vx, vy, vz) -> new VoidSpark(level, x, y, z, 0, io.github.rowena151.endoverhaul.config.LookConfig.SPARK_PINNED_RISE.get(), 0, sprites));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.TEAR_SPRAY.get(),
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> new TearSpray(level, x, y, z, vx, vy, vz, sprites));
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.WELL_LIGHT.get(),
@@ -245,7 +245,7 @@ public final class EndOverhaulClient {
         });
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.CHAIN_REAR.get(),
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> ChainRear.of(level, x, y, z, o));
-        // A dragon telegraph's mark: dust in its palette colour, full-bright so it reads on the End's dark ground.
+        // A mote in a palette colour (a chain's gold): dust, but full-bright so it shows in the End's dark.
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.MARK.get(), sprites -> (o, level, x, y, z, vx, vy, vz) ->
                 new net.minecraft.client.particle.DustParticle(level, x, y, z, vx, vy, vz, new net.minecraft.core.particles.DustParticleOptions(o.color(), o.scale()), sprites) {
                     @Override

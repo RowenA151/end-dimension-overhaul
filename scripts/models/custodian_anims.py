@@ -251,12 +251,13 @@ def open_pose(t, L=1.5):
 
 
 def attack(t):
-    """The slab: the plates shut with a crack, the slab arm comes up stiff to the side, and swings across and down at
-    arm's length; it holds, and settles back."""
+    """The slab: the plates shut with a crack, the slab arm comes up stiff over its shoulder and hangs there, trembling
+    harder and harder, then swings across and down at arm's length; it holds, and settles back. The blow lands where
+    custodian.swingWindup (16 ticks) says: 0.69 s, after the 3 ticks the game takes to blend into the clip."""
     p = merge(STANCE)
-    wind = crack(t, 0.15, 0.2) * (1 - sst(0.42, 0.5, t))
-    strike = crack(t, 0.42, 0.0, 1.4) * (1 - sst(0.75, 1.1, t))
-    rot(p, "upper_arm_right", -95 * wind - 60 * strike, 0, 40 * wind - 10 * strike)
+    wind = crack(t, 0.05, 0.14) * (1 - sst(0.63, 0.71, t))
+    strike = crack(t, 0.63, 0.0, 1.4) * (1 - sst(0.96, 1.3, t))
+    rot(p, "upper_arm_right", -150 * wind - 60 * strike, 0, 40 * wind - 10 * strike)
     rot(p, "forearm_right", -15 * wind - 10 * strike, 0, 0)
     rot(p, "chest", -6 * wind + 10 * strike, 12 * wind - 18 * strike, 0)
     rot(p, "torso", 0, 8 * wind - 12 * strike, 0)
@@ -264,7 +265,7 @@ def attack(t):
     rot(p, "thigh_left", -14 * strike, 0, 0)
     rot(p, "shin_left", 10 * strike, 0, 0)
     pos(p, "pelvis", 0, -1.2 * strike, -1.0 * strike)
-    return merge(p, tremor(t, 2.0 * strike, 41))
+    return merge(p, tremor(t, 2.0 * strike + 3.5 * wind * sst(0.2, 0.63, t), 41))
 
 
 def hurt(t):
@@ -307,7 +308,7 @@ def main():
     c["blink_out"] = clip(0.3, blink_out, loop="hold", fps=40)
     c["arrive"] = clip(0.75, arrive_clip, loop=False, fps=40)
     c["open"] = clip(1.5, open_pose, fps=20)
-    c["attack"] = clip(1.2, attack, loop=False, fps=30)
+    c["attack"] = clip(1.4, attack, loop=False, fps=30)
     c["hurt"] = clip(0.5, hurt, loop=False, fps=40)
     c["death"] = clip(3.0, death, loop="hold", fps=20)
     for n, cl in c.items():
