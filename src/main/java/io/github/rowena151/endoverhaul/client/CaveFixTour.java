@@ -91,6 +91,23 @@ final class CaveFixTour {
         return BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id));
     }
 
+    /** The column of a site's Weep: {x, z, its top, the pool it falls into}, or null. */
+    private static int[] weep(String n) {
+        CaveSites.Site s = SITES.get(n);
+        if (s == null) return null;
+        load(s.x(), s.z(), 40);
+        Block tears = io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get();
+        for (int x = s.sx() - 3; x <= s.sx() + 3; x++)
+            for (int z = s.sz() - 3; z <= s.sz() + 3; z++) {
+                int up = s.top() + 2, down = up;
+                if (!end.getBlockState(new BlockPos(x, up, z)).is(tears)) continue;
+                while (end.getBlockState(new BlockPos(x, up + 1, z)).is(tears)) up++;
+                while (end.getBlockState(new BlockPos(x, down - 1, z)).is(tears)) down--;
+                return new int[] {x, z, up, down};
+            }
+        return null;
+    }
+
     private static ServerPlayer player() {
         return server.getPlayerList().getPlayers().get(0);
     }
@@ -318,6 +335,33 @@ final class CaveFixTour {
                     BlockPos q = pools.get(pools.size() / 3);
                     if (!around(q.getX() + 0.5, q.getY() + 1, q.getZ() + 0.5, 3.2, 0.9, 0)) closeUp(pools, 6, 2, "grotto pool");
                 });
+                // the Weep from the ground and from the pools, a survival player riding it, and what lives here after some minutes
+                sink.add(p + "-fall", List.of(), 160, () -> {
+                    int[] w = weep(n);
+                    if (w != null) around(w[0] + 0.5, w[2] - 8, w[1] + 0.5, 15, 3, 0);
+                });
+                sink.add(p + "-fallin", List.of(), 160, () -> {
+                    int[] w = weep(n);
+                    if (w != null) around(w[0] + 0.5, w[3] + 3, w[1] + 0.5, 9, 3, 0);
+                });
+                sink.add(p + "-lift", List.of("gamemode survival @s", "effect clear @s"), 40, () -> {
+                    int[] w = weep(n);
+                    if (w != null) player().teleportTo(end, w[0] + 0.5, w[3] + 0.2, w[1] + 0.5, 0, -30);
+                });
+                for (int i = 0; i < 4; i++) sink.add(p + "-lift" + i, List.of(), 50, () -> EndOverhaul.LOGGER.info("TOUR cvf grotto lift: {} at {}, health {}", player().gameMode.getGameModeForPlayer(), player().position(), player().getHealth()));
+                sink.add(p + "-life", List.of("gamemode creative @s", "gamerule doMobSpawning true", "difficulty normal"), 40, () -> {
+                    CaveSites.Site s = SITES.get(n);
+                    if (s != null) around(s.x() + 0.5, s.floor() + 3, s.z() + 0.5, 11, 4, 0);
+                    player().getAbilities().flying = true;
+                    player().onUpdateAbilities();
+                });
+                for (int i = 0; i < 6; i++) sink.add(p + "-life" + i, List.of(), 900, () -> {
+                    var box = new net.minecraft.world.phys.AABB(player().blockPosition()).inflate(40);
+                    EndOverhaul.LOGGER.info("TOUR cvf grotto life: frogs {}, cubes {}, froglights dropped {}", end.getEntitiesOfClass(io.github.rowena151.endoverhaul.pond.TearFrog.class, box).size(),
+                            end.getEntitiesOfClass(io.github.rowena151.endoverhaul.pond.TearCube.class, box).stream().map(c -> c.getSize()).toList(),
+                            end.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).stream().map(e -> e.getItem().toString()).toList());
+                });
+                sink.add(p + "-lifeend", List.of("gamemode spectator @s", "gamerule doMobSpawning false"), 10, null);
             }
             case "lantern" -> {
                 sink.add(p + "-roost", List.of(), 160, () -> {

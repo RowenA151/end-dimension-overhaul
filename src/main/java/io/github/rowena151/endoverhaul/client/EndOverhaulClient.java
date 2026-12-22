@@ -40,6 +40,17 @@ public final class EndOverhaulClient {
         e.registerFluidType(new IClientFluidTypeExtensions() {
             private static final ResourceLocation STILL = ResourceLocation.withDefaultNamespace("block/water_still");
             private static final ResourceLocation FLOW = ResourceLocation.withDefaultNamespace("block/water_flow");
+            private static final ResourceLocation FALL = EndOverhaul.id("block/void_tears_fall");
+
+            private static boolean falls(net.minecraft.world.level.material.FluidState state) {
+                return state.hasProperty(net.minecraft.world.level.material.FlowingFluid.FALLING) && state.getValue(net.minecraft.world.level.material.FlowingFluid.FALLING);
+            }
+
+            /** Falling tears catch the light: bright strands, in their own colour (scripts/tear-fall-texture.py). */
+            @Override
+            public ResourceLocation getFlowingTexture(net.minecraft.world.level.material.FluidState state, net.minecraft.world.level.BlockAndTintGetter getter, net.minecraft.core.BlockPos pos) {
+                return falls(state) ? FALL : FLOW;
+            }
 
             @Override
             public ResourceLocation getStillTexture() {
@@ -71,6 +82,7 @@ public final class EndOverhaulClient {
                 var level = net.minecraft.client.Minecraft.getInstance().level;
                 if (level == null || level.dimension() != net.minecraft.world.level.Level.END
                         || pos.getY() < io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.SEA_LEVEL) return getTintColor();
+                if (falls(state)) return 0xFFFFFFFF;
                 return 0xE0000000 | net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(getter, pos) & 0xFFFFFF;
             }
         }, ModFluids.VOID_TEARS_TYPE.get());

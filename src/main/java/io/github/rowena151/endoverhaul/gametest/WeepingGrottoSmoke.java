@@ -24,7 +24,7 @@ public final class WeepingGrottoSmoke {
     }
 
     /** Grottos past the nearest whose pools are looked at. */
-    private static final int MORE = 3;
+    private static final int MORE = Integer.getInteger("endoverhaul.grottos", 3);
 
     /** Whether the tears at {@code p} have an open side to run out of (the smoke test runs in one tick, before they would flow). */
     private static boolean spills(ServerLevel end, BlockPos p) {
@@ -34,6 +34,41 @@ public final class WeepingGrottoSmoke {
             if (st.getFluidState().isEmpty() && st.getCollisionShape(end, q).isEmpty()) return true;
         }
         return false;
+    }
+
+    /** Whether tears fall from a source over the ground down the grotto's way in to one of its pools, unbroken, and lift what is in them. */
+    private static boolean weeps(ServerLevel end, CaveSites.Site s) {
+        var tears = ModFluids.VOID_TEARS_BLOCK.get();
+        for (int x = s.sx() - 3; x <= s.sx() + 3; x++)
+            for (int z = s.sz() - 3; z <= s.sz() + 3; z++) {
+                BlockPos p = new BlockPos(x, s.top() + 2, z);
+                if (!end.getBlockState(p).is(tears)) continue;
+                int up = p.getY(), down = p.getY();
+                while (end.getBlockState(p.atY(up + 1)).is(tears)) up++;
+                while (end.getBlockState(p.atY(down - 1)).is(tears)) down--;
+                require(end.getFluidState(p.atY(up)).isSource() && end.getFluidState(p.atY(down)).isSource(), "the fall at " + p + " runs from " + up + " to " + down + " with no source at an end");
+                require(io.github.rowena151.endoverhaul.fen.VoidTearsLift.sealed(end, p.atY(up)) && io.github.rowena151.endoverhaul.fen.VoidTearsLift.fall(end, p, 3), "the fall at " + p + " does not lift");
+                for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) require(!end.getBlockState(p.atY(up).relative(d)).isAir(), "the source at " + p.atY(up) + " is open to the " + d);
+                EndOverhaul.LOGGER.info("SMOKE weeping grotto at {} {} {}: tears fall {} blocks", s.x(), s.floor(), s.z(), up - down);
+                return true;
+            }
+        EndOverhaul.LOGGER.info("SMOKE weeping grotto at {} {} {}: no fall", s.x(), s.floor(), s.z());
+        return false;
+    }
+
+    /** Beside someone standing in a grotto a Tear Cube comes up in its pools. */
+    private static void comesAlive(ServerLevel end, CaveSites.Site s) {
+        if (end.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return;
+        var p = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(end);
+        p.moveTo(s.x() + 0.5, s.floor() + 4, s.z() + 0.5);
+        java.util.List<net.minecraft.world.entity.Mob> all = new java.util.ArrayList<>();
+        int tries = 0;
+        for (; tries < 400; tries++) all.addAll(io.github.rowena151.endoverhaul.pond.TearPondSpawner.trySpawnNear(end, p, false));
+        // the cap itself is tested on a ticking level (WeepingGrottoGameTests): before the server ticks, creatures in some of these chunks are hidden from it
+        long cubes = all.stream().filter(m -> m instanceof io.github.rowena151.endoverhaul.pond.TearCube).count();
+        EndOverhaul.LOGGER.info("SMOKE weeping grotto: {} came up in {} tries, {} of them cubes", all.size(), tries, cubes);
+        all.forEach(net.minecraft.world.entity.Entity::discard);
+        require(cubes > 0, "no Tear Cube came up in the grotto at " + s.x() + " " + s.z());
     }
 
     public static void check(ServerLevel end, ClusterLattice l) {
@@ -88,6 +123,9 @@ public final class WeepingGrottoSmoke {
         require(pools > 0, "no tear pool on the Weeping Stair at " + mid);
         require(spill == null, "a pool spills sideways at " + spill + " in the grotto at " + mid);
         require(sealedPools == pools, sealedPools + " of " + pools + " pools are sealed at " + mid);
+        comesAlive(end, s);
+        int falls = 0;
+        if (weeps(end, s)) falls++;
         // and the next ones out: a grotto's floor rises where its island's underside does, and no pool may spill there
         int more = 0;
         for (int r = 0; r <= 24 && more < MORE; r++)
@@ -99,6 +137,7 @@ public final class WeepingGrottoSmoke {
                     more++;
                     for (int cx = (t.x() - 32) >> 4; cx <= (t.x() + 32) >> 4; cx++)
                         for (int cz = (t.z() - 32) >> 4; cz <= (t.z() + 32) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+                    if (weeps(end, t)) falls++;
                     int raised = 0, held = 0;
                     for (int x = t.x() - 24; x <= t.x() + 24; x++)
                         for (int z = t.z() - 24; z <= t.z() + 24; z++) {
@@ -114,6 +153,8 @@ public final class WeepingGrottoSmoke {
                         }
                     EndOverhaul.LOGGER.info("SMOKE weeping grotto {} further at {} {} {}: {} sealed pools, {} left as rock", more, t.x(), t.floor(), t.z(), held, raised);
                 }
+        EndOverhaul.LOGGER.info("SMOKE weeping grotto: tears fall down the way in of {} of {}", falls, more + 1);
+        require(!io.github.rowena151.endoverhaul.config.UnderConfig.grottoWeepFalls() || falls * 4 >= (more + 1) * 3, "tears fall down the way in of only " + falls + " of " + (more + 1) + " grottos");
         EndOverhaul.LOGGER.info("SMOKE weeping grotto at {} (r {}, floor {}, top {}): {} open columns, {} sealed pools, {} dressed so far",
                 mid, (int) s.rx(), s.floor(), s.top(), open, pools, WeepingGrottoFeature.DRESSED.size());
     }

@@ -104,6 +104,14 @@ the site's seed; each chunk sets only its own columns.
   and the tree opens into a cluster and `choirBuds` new ones grow. Then the tree rests for `choirRest` (saved). Left alone, a crystal now and then hums and its neighbour answers.
 - **Weeping Grotto** (`under.weepingGrotto`): thick stalactites with stalagmites under the longest, `pillarsMin`-`pillarsMax`
   pillars, wet runs in long streaks. A Void Tear is heard where it is seen to land.
+  **The Weep** (`weepFalls`): tears well out of the tip of the horn over the way in and fall down the shaft into the pools, seen
+  from across the island. It is a sealed tear-fall: it carries you up and out, lets you down softly, and crouching sinks. Its one
+  source sits closed in the stone of the tip, so the fall heals itself; take the source and it dries.
+  **Cascades** (`cascades` a terrace, `cascadeWidth`): the tears run over each lip into the pool below; the Cistern lies behind the lowest.
+  **What lives there**: up to `cubesMost` Tear Cubes come up in the pools while a player is near (before, only pools under the open
+  sky got any, so no grotto ever had one). The drip buds tiny ones off them (`broodChance`) and the frogs eat those, each leaving a
+  Void Froglight. Frogs come back where a grotto's own have gone. Void Tendrils mostly hang under a cave now, not into its room
+  (`roomTendrils`, all the cave biomes).
 - **Lantern Hollow** (`under.lanternHollow`): great chorus roots arch from the roof to the foot of the walls (`rootsMin`-`rootsMax`),
   rootlets between them, never in a Moth Roost's column; the walls are calmer.
 - **Deep Breach** (`under.deepBreach`): the landing slab's moss is patches (`slabMossCover`), with fangs fallen from the lip

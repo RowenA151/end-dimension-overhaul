@@ -55,6 +55,47 @@ public final class WeepingGrottoGameTests {
         h.succeed();
     }
 
+    /** However often the spawner looks, a grotto gets its few frogs back and its few cubes, and no more. */
+    @GameTest(template = "empty5", timeoutTicks = 100)
+    public static void aGrottoNeverFillsUp(GameTestHelper h) {
+        for (BlockPos p : BlockPos.betweenClosed(0, 1, 0, 4, 1, 4)) h.setBlock(p, io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE.get());
+        h.setBlock(new BlockPos(2, 1, 2), ModFluids.VOID_TEARS_BLOCK.get());
+        BlockPos pool = h.absolutePos(new BlockPos(2, 1, 2));
+        var box = h.getBounds();
+        for (int i = 1; i <= 30; i++) h.runAfterDelay(i, () -> {
+            for (int k = 0; k < 10; k++) io.github.rowena151.endoverhaul.pond.TearPondSpawner.inGrotto(h.getLevel(), pool, box);
+        });
+        h.runAfterDelay(35, () -> {
+            int size = 0;
+            for (TearCube c : h.getLevel().getEntitiesOfClass(TearCube.class, box)) size += c.getSize();
+            int frogs = h.getLevel().getEntitiesOfClass(io.github.rowena151.endoverhaul.pond.TearFrog.class, box).size();
+            int most = io.github.rowena151.endoverhaul.config.UnderConfig.grottoCubes() * io.github.rowena151.endoverhaul.config.UnderConfig.grottoCubeSize();
+            h.assertTrue(size > 0 && size <= most, "cubes of size " + size + " in all came up, of at most " + most);
+            h.assertTrue(frogs == io.github.rowena151.endoverhaul.config.UnderConfig.grottoFrogsMin(), frogs + " frogs came back");
+            h.succeed();
+        });
+    }
+
+    /** Tears run through the gap in a pool's lip into the pool below, and nowhere else. */
+    @GameTest(template = "empty27", timeoutTicks = 200)
+    public static void tearsRunFromPoolToPoolAndStayThere(GameTestHelper h) {
+        Block slate = io.github.rowena151.endoverhaul.registry.ModGround.VOID_SLATE.get(), tears = ModFluids.VOID_TEARS_BLOCK.get();
+        for (BlockPos p : BlockPos.betweenClosed(1, 1, 1, 7, 1, 5)) h.setBlock(p, slate);
+        for (BlockPos p : BlockPos.betweenClosed(1, 2, 1, 7, 2, 5)) h.setBlock(p, p.getX() >= 5 && p.getX() <= 6 && p.getZ() >= 2 && p.getZ() <= 4 ? tears : slate); // the lower pool
+        for (BlockPos p : BlockPos.betweenClosed(1, 3, 1, 4, 3, 5)) h.setBlock(p, slate);
+        for (BlockPos p : BlockPos.betweenClosed(1, 4, 1, 4, 4, 5)) h.setBlock(p, p.getX() >= 2 && p.getX() <= 3 && p.getZ() >= 2 && p.getZ() <= 4 || p.getX() == 4 && p.getZ() == 3 ? tears : slate); // the upper, its lip open at (4, 3)
+        h.getLevel().scheduleTick(h.absolutePos(new BlockPos(4, 4, 3)), ModFluids.VOID_TEARS.get(), 1);
+        h.runAfterDelay(160, () -> {
+            h.assertTrue(!h.getLevel().getFluidState(h.absolutePos(new BlockPos(5, 3, 3))).isEmpty(), "no tears run over the lip");
+            for (BlockPos p : BlockPos.betweenClosed(0, 1, 0, 8, 6, 6)) {
+                boolean run = p.getX() == 5 && p.getY() >= 3 && p.getY() <= 4;
+                boolean pool = p.getY() == 2 && p.getX() >= 5 && p.getX() <= 6 || p.getY() == 4 && p.getX() >= 2 && p.getX() <= 4;
+                h.assertTrue(run || pool || h.getLevel().getFluidState(h.absolutePos(p)).isEmpty(), "tears ran out to " + p.toShortString());
+            }
+            h.succeed();
+        });
+    }
+
     /** Weeping Stone's drips turn a cauldron below it into a Void Tears cauldron and fill it a level at a time. */
     @GameTest(template = "empty5")
     public static void weepingStoneFillsACauldron(GameTestHelper h) {

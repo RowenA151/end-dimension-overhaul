@@ -27,6 +27,8 @@ import net.minecraft.world.level.block.state.BlockState;
 final class CaveLandmarks {
     private CaveLandmarks() {}
 
+    private static final long SALT = 0x4C414E444D41524BL;
+
     /** How far round a foot the ground is looked at, and the most it may fall away there, blocks. */
     private static final int BRINK = 5, DROP = 6;
 
@@ -86,11 +88,11 @@ final class CaveLandmarks {
         double far = s.kind().mouthR() * 1.3 + reach();
         if (x0 + 16 < a[0] - far || x0 > a[0] + far || z0 + 16 < a[1] - far || z0 > a[1] + far) return false;
         Pen pen = new Pen(level, s, x0, z0);
-        SplittableRandom r = new SplittableRandom(s.seed() ^ 0x4C414E444D41524BL);
+        SplittableRandom r = new SplittableRandom(s.seed() ^ SALT);
         double rim = s.kind().mouthR() * 1.3;
         if (breach) fangs(pen, a, rim, r);
         else switch (s.kind().form()) {
-            case PLAIN -> horn(pen, a, rim, r);
+            case PLAIN -> horn(pen);
             case SHARDS -> crystals(pen, a, rim, r);
             case LOBES -> arch(pen, a, rim, r);
             case BOWL -> { } // HeartHollowFeature.arches
@@ -98,15 +100,37 @@ final class CaveLandmarks {
         return pen.any;
     }
 
-    /** One hooked horn of Void Slate, streaked with Weeping Stone and all Weeping Stone at the tip that hangs at the hole's edge. */
-    private static void horn(Pen pen, double[] a, double rim, SplittableRandom r) {
-        BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState(), weeping = ModUnder.WEEPING_STONE.get().defaultBlockState();
-        double out = rim + 4, t = firm(pen, a, out, r.nextDouble() * Math.PI * 2);
+    /** A grotto's horn: its foot, bend and tip, all from the seed. */
+    private record Horn(double[] foot, double[] bend, double[] tip) {}
+
+    private static Horn plan(CaveSites.Site s) {
+        double[] a = CaveSites.axis(s, s.top() + 20);
+        double rim = s.kind().mouthR() * 1.3, out = rim + 4;
+        SplittableRandom r = new SplittableRandom(s.seed() ^ SALT);
+        Pen pen = new Pen(null, s, 0, 0);
+        double t = firm(pen, a, out, r.nextDouble() * Math.PI * 2);
         int h = height(r);
         double[] foot = pen.foot(a[0] + Math.cos(t) * out, a[1] + Math.sin(t) * out);
-        if (foot == null) return;
+        if (foot == null) return null;
+        int[] weep = WeepingGrottoFeature.weep(s); // the tip hangs over the column its tears fall down
+        double tx = weep == null ? a[0] + Math.cos(t) * rim * 0.6 : weep[0] + 0.5, tz = weep == null ? a[1] + Math.sin(t) * rim * 0.6 : weep[1] + 0.5;
         // up and back a little, then over toward the way in: it is about h tall where the bend turns
-        double[] b = {foot[0] + Math.cos(t) * 5, foot[1] + h * 1.45, foot[2] + Math.sin(t) * 5}, c = {a[0] + Math.cos(t) * rim * 0.6, foot[1] + h * 0.7, a[1] + Math.sin(t) * rim * 0.6};
+        return new Horn(foot, new double[] {foot[0] + Math.cos(t) * 5, foot[1] + h * 1.45, foot[2] + Math.sin(t) * 5}, new double[] {tx, Math.floor(foot[1] + h * 0.7) + 0.5, tz});
+    }
+
+    /** The block in the tip of a grotto's horn that its tears well out of, or null where no horn stands. Pure. */
+    static BlockPos hornTip(CaveSites.Site s) {
+        if (UnderConfig.landmarkHeightMax() <= 0) return null;
+        Horn horn = plan(s);
+        return horn == null ? null : BlockPos.containing(horn.tip()[0], horn.tip()[1], horn.tip()[2]);
+    }
+
+    /** One hooked horn of Void Slate, streaked with Weeping Stone and all Weeping Stone at the tip that hangs over the hole. */
+    private static void horn(Pen pen) {
+        BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState(), weeping = ModUnder.WEEPING_STONE.get().defaultBlockState();
+        Horn horn = plan(pen.s);
+        if (horn == null) return;
+        double[] foot = horn.foot(), b = horn.bend(), c = horn.tip();
         double thick = UnderConfig.landmarkThickness();
         pen.clear = foot[1] + 6;
         pen.root(foot, 0.8 + thick * 0.95, slate);

@@ -395,6 +395,8 @@ public class MobUsesGameTests {
         var ray = h.spawn(ModWaterKin.TIDERAY.get(), new Vec3(2.5, 2, 2.5));
         ray.setNoAi(true);
         var dolphin = h.spawn(EntityType.DOLPHIN, new Vec3(1.5, 2, 1.5));
+        // swimming about or looking round in so small a pool can keep it busy the whole test: they rank the same as a meeting
+        dolphin.goalSelector.removeAllGoals(g -> g instanceof net.minecraft.world.entity.ai.goal.RandomStrollGoal || g instanceof net.minecraft.world.entity.ai.goal.RandomLookAroundGoal);
         h.onEachTick(() -> {
             if (!Encounters.at(dolphin, "race")) Encounters.ask(dolphin, "race", ray);
         });
@@ -403,6 +405,31 @@ public class MobUsesGameTests {
             dolphin.discard();
             ray.discard();
         });
+    }
+
+    @GameTest(template = "empty5", batch = "mobuses_call", timeoutTicks = 500)
+    public static void aTunedChimeCrawlerComesAllTheWayToRungAmethyst(GameTestHelper h) {
+        // a deck high over the other tests, longer than it strays from its place
+        for (int x = 0; x < 24; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 24, z), Blocks.STONE);
+        for (int x = 0; x <= 24; x += 8) force(h, x, true); // only the test's own chunk ticks by itself
+        BlockPos amethyst = new BlockPos(22, 25, 2);
+        h.setBlock(amethyst, Blocks.AMETHYST_BLOCK);
+        ChimeCrawler c = wild(h, ModUnder.CHIME_CRAWLER.get(), new Vec3(1.5, 25, 2.5));
+        c.tune();
+        io.github.rowena151.endoverhaul.under.AmethystHush.ring(h.getLevel(), h.absolutePos(amethyst));
+        h.succeedWhen(() -> {
+            h.assertTrue(c.distanceToSqr(h.absolutePos(amethyst).getCenter()) < 3 * 3, "it stopped short of the amethyst, at " + h.relativeVec(c.position()));
+            c.discard();
+            for (int x = 0; x < 24; x++) for (int z = 0; z < 5; z++) for (int y = 24; y < 26; y++) h.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+            for (int x = 0; x <= 24; x += 8) force(h, x, false);
+        });
+    }
+
+    private static void force(GameTestHelper h, int x, boolean on) {
+        for (int z = 0; z < 5; z += 4) {
+            var c = new net.minecraft.world.level.ChunkPos(h.absolutePos(new BlockPos(x, 0, z)));
+            h.getLevel().setChunkForced(c.x, c.z, on);
+        }
     }
 
     @GameTest(template = "empty5", batch = "mobuses_chime")
@@ -427,6 +454,11 @@ public class MobUsesGameTests {
         zombie.setPersistenceRequired();
         h.assertTrue(c.watch(h.getLevel()) == 0, "it rings at a kept Zombie");
         zombie.discard();
+        BlockPos far = c.blockPosition().above(20); // much farther than a wild one is hushed
+        h.getLevel().setBlockAndUpdate(far, Blocks.AMETHYST_BLOCK.defaultBlockState());
+        int hushed = io.github.rowena151.endoverhaul.under.AmethystHush.ring(h.getLevel(), far);
+        h.getLevel().setBlockAndUpdate(far, Blocks.AIR.defaultBlockState());
+        h.assertTrue(hushed == 0 && far.equals(c.getRestrictCenter()), "it didn't hear amethyst rung 20 blocks off");
         var tag = new net.minecraft.nbt.CompoundTag();
         c.saveWithoutId(tag);
         ChimeCrawler back = ModUnder.CHIME_CRAWLER.get().create(h.getLevel());
@@ -505,6 +537,151 @@ public class MobUsesGameTests {
             h.assertTrue(((io.github.rowena151.endoverhaul.mixin.PhantomAnchorAccessor) s).endoverhaul$anchor().equals(w.blockPosition().above(6)), "it circles somewhere else");
             s.discard();
             w.discard();
+        });
+    }
+
+    /** A free Stilled somebody led to {@code at}. */
+    private static io.github.rowena151.endoverhaul.stilled.Stilled led(GameTestHelper h, BlockPos at) {
+        var s = h.spawn(io.github.rowena151.endoverhaul.registry.ModCityFolk.STILLED.get(), at);
+        s.setFree();
+        s.setHome(h.absolutePos(at));
+        var tag = new net.minecraft.nbt.CompoundTag();
+        s.addAdditionalSaveData(tag);
+        tag.putBoolean("Settled", true);
+        s.readAdditionalSaveData(tag);
+        return s;
+    }
+
+    private static final BlockPos YARD = new BlockPos(1, 0, 1), YARD_END = new BlockPos(13, 3, 13);
+
+    /** A walled yard of dirt with a plank wall across it. */
+    private static void yard(GameTestHelper h) {
+        for (BlockPos p : BlockPos.betweenClosed(YARD, new BlockPos(13, 2, 13))) h.setBlock(p, p.getY() == 2 ? Blocks.COARSE_DIRT : Blocks.DIRT);
+        for (int i = 0; i <= 14; i++) for (int y = 3; y <= 5; y++) for (BlockPos p : List.of(new BlockPos(i, y, 0), new BlockPos(i, y, 14), new BlockPos(0, y, i), new BlockPos(14, y, i))) h.setBlock(p, Blocks.OBSIDIAN);
+        for (int z = 6; z <= 8; z++) h.setBlock(new BlockPos(9, 3, z), z == 7 ? Blocks.GLASS : Blocks.OAK_PLANKS);
+    }
+
+    private static java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> look(GameTestHelper h) {
+        var all = new java.util.HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
+        for (BlockPos p : BlockPos.betweenClosed(YARD, YARD_END)) all.put(p.immutable(), h.getBlockState(p));
+        return all;
+    }
+
+    private static long gone(GameTestHelper h, java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> was) {
+        return was.entrySet().stream().filter(e -> h.getBlockState(e.getKey()).getBlock() != e.getValue().getBlock()).count();
+    }
+
+    private static void blow(GameTestHelper h, Entity by, Vec3 at) {
+        Vec3 to = h.absoluteVec(at);
+        h.getLevel().explode(by, to.x, to.y, to.z, 2.5F, net.minecraft.world.level.Level.ExplosionInteraction.MOB);
+    }
+
+    @GameTest(template = "empty27", batch = "mobuses_blast", timeoutTicks = 6000)
+    public static void aFreeStilledBuildsUpWhatACreeperBlewUp(GameTestHelper h) {
+        yard(h);
+        var was = look(h);
+        h.setBlock(new BlockPos(8, 3, 9), Blocks.LANTERN);
+        var s = led(h, new BlockPos(4, 3, 4));
+        var creeper = h.spawn(EntityType.CREEPER, new BlockPos(8, 3, 7));
+        creeper.setNoAi(true);
+        h.runAfterDelay(5, () -> {
+            blow(h, creeper, new Vec3(8.5, 3.3, 7.5));
+            creeper.discard();
+            h.assertTrue(gone(h, was) <= 1, "the wall went before the blast was over"); // the lantern is no part of the yard as it was
+        });
+        h.runAfterDelay(10, () -> {
+            long hole = was.entrySet().stream().filter(e -> h.getBlockState(e.getKey()).isAir() && !e.getValue().isAir()).count();
+            h.assertTrue(hole > 5, "the blast took only " + hole);
+            h.assertTrue(s.remembered() == hole, "it gathered " + s.remembered() + " of " + hole);
+            h.assertTrue(h.getEntities(EntityType.ITEM).stream().allMatch(i -> i.getItem().is(Items.LANTERN)) && h.getEntities(EntityType.ITEM).size() <= 1, "blocks it gathered dropped as well");
+            h.getEntities(EntityType.ITEM).forEach(Entity::discard);
+            h.succeedWhen(() -> {
+                s.hurryUp();
+                h.assertBlockPresent(Blocks.AIR, new BlockPos(8, 3, 9)); // a lantern dropped, so it must not come back too
+                h.assertTrue(gone(h, was) == 0, gone(h, was) + " still missing, " + s.remembered() + " in hand; it is at " + h.relativePos(s.blockPosition()));
+                h.assertTrue(s.remembered() == 0 && h.getEntities(EntityType.ITEM).isEmpty(), "it still holds " + s.remembered() + ", or let something fall");
+            });
+        });
+    }
+
+    @GameTest(template = "empty27", batch = "mobuses_blastdrop", timeoutTicks = 100)
+    public static void aStilledTakesNothingThatIsYours(GameTestHelper h) {
+        yard(h);
+        var s = led(h, new BlockPos(4, 3, 4));
+        blow(h, h.makeMockPlayer(GameType.SURVIVAL), new Vec3(12.5, 3.3, 12.5));
+        h.assertTrue(s.remembered() == 0, "it gathered what a player blew up");
+        h.getEntities(EntityType.ITEM).forEach(Entity::discard);
+        var creeper = h.spawn(EntityType.CREEPER, new BlockPos(8, 3, 7));
+        blow(h, creeper, new Vec3(8.5, 3.3, 7.5));
+        creeper.discard();
+        h.runAfterDelay(5, () -> {
+            int n = s.remembered();
+            h.assertTrue(n > 0 && h.getEntities(EntityType.ITEM).isEmpty(), "gathered " + n);
+            s.hurt(h.getLevel().damageSources().genericKill(), 1000);
+            int dropped = h.getEntities(EntityType.ITEM).stream().mapToInt(i -> i.getItem().getCount()).sum();
+            h.assertTrue(dropped == n || dropped == n - 1, "it died with " + n + " blocks and " + dropped + " fell"); // glass never drops
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty27", batch = "mobuses_cut", timeoutTicks = 1200)
+    public static void aHivesCrawlerCutsCaneIntoTheBarrelUnderIt(GameTestHelper h) {
+        for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.GRASS_BLOCK);
+        BlockPos hive = new BlockPos(4, 2, 4), barrel = hive.below(), cane = new BlockPos(7, 1, 6);
+        h.setBlock(barrel, Blocks.BARREL);
+        h.setBlock(hive, io.github.rowena151.endoverhaul.registry.ModCrawlers.CHORUS_HIVE.get());
+        h.setBlock(cane.below().east(), Blocks.WATER);
+        for (int i = 0; i < 3; i++) h.setBlock(cane.above(i), Blocks.SUGAR_CANE);
+        var c = h.spawn(io.github.rowena151.endoverhaul.registry.ModCrawlers.CHORUS_CRAWLER.get(), new BlockPos(5, 1, 5));
+        c.setHive(h.absolutePos(hive), true);
+        h.succeedWhen(() -> {
+            var in = (net.minecraft.world.level.block.entity.BarrelBlockEntity) h.getBlockEntity(barrel);
+            h.assertTrue(in.countItem(Items.SUGAR_CANE) == 2, "in the barrel " + in.countItem(Items.SUGAR_CANE) + ", in its jaws " + c.cut() + " at " + h.relativePos(c.blockPosition()));
+            h.assertBlockPresent(Blocks.SUGAR_CANE, cane);
+            h.assertBlockPresent(Blocks.AIR, cane.above());
+        });
+    }
+
+    private static io.github.rowena151.endoverhaul.rasp.Rasp friendly(GameTestHelper h, Vec3 at) {
+        var r = io.github.rowena151.endoverhaul.registry.ModMoult.RASP.get().create(h.getLevel());
+        Vec3 from = h.absoluteVec(at);
+        r.setPos(from.x, from.y, from.z);
+        h.assertTrue(r.cling(from, new Vec3(0, -3, 0)), "nothing to lie on");
+        var tag = new net.minecraft.nbt.CompoundTag();
+        r.addAdditionalSaveData(tag);
+        tag.putUUID("Friend", java.util.UUID.randomUUID());
+        tag.put("Home", net.minecraft.core.GlobalPos.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, net.minecraft.core.GlobalPos.of(h.getLevel().dimension(), r.blockPosition())).getOrThrow());
+        r.readAdditionalSaveData(tag);
+        r.setPersistenceRequired();
+        h.getLevel().addFreshEntity(r);
+        return r;
+    }
+
+    @GameTest(template = "empty27", batch = "mobuses_copper", timeoutTicks = 3000)
+    public static void aFriendlyRaspScrapesCopperButNotWaxed(GameTestHelper h) {
+        for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        List<BlockPos> copper = List.of(new BlockPos(5, 0, 5), new BlockPos(6, 0, 5), new BlockPos(6, 1, 7));
+        for (BlockPos p : copper) h.setBlock(p, Blocks.WEATHERED_COPPER);
+        h.setBlock(new BlockPos(5, 0, 6), Blocks.WAXED_OXIDIZED_COPPER);
+        var r = friendly(h, new Vec3(2.5, 1.5, 2.5));
+        h.succeedWhen(() -> {
+            for (BlockPos p : copper) h.assertBlockPresent(Blocks.COPPER_BLOCK, p);
+            h.assertBlockPresent(Blocks.WAXED_OXIDIZED_COPPER, new BlockPos(5, 0, 6));
+            r.discard();
+        });
+    }
+
+    @GameTest(template = "empty27", batch = "mobuses_scute", timeoutTicks = 1200)
+    public static void aFriendlyRaspScrapesAScuteOffAnArmadillo(GameTestHelper h) {
+        for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        for (int i = 0; i < 9; i++) for (BlockPos p : List.of(new BlockPos(i, 1, 0), new BlockPos(i, 1, 8), new BlockPos(0, 1, i), new BlockPos(8, 1, i))) h.setBlock(p, Blocks.STONE_BRICK_WALL);
+        var a = h.spawn(EntityType.ARMADILLO, new BlockPos(6, 1, 6));
+        var r = friendly(h, new Vec3(2.5, 1.5, 2.5));
+        h.runAfterDelay(20, () -> h.assertTrue(r.toArmadillo(h.getLevel()), "it finds no way to the Armadillo: scared " + a.isScared() + " at " + h.relativePos(a.blockPosition())));
+        h.succeedWhen(() -> {
+            h.assertTrue(h.getEntities(EntityType.ITEM).stream().anyMatch(i -> i.getItem().is(Items.ARMADILLO_SCUTE)), "no scute yet; it lies at " + h.relativePos(r.blockPosition()) + " in mode " + r.mode());
+            r.discard();
+            a.discard();
         });
     }
 }

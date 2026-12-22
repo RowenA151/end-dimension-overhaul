@@ -9,7 +9,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class MobUsesConfig {
     private MobUsesConfig() {}
 
-    private static ModConfigSpec.IntValue TUNED_WATCH, TUNED_GLOW, TUNED_REST, TUNED_HOME, SHADOW_GUARD, LITH_BRUSH, LITH_BREATH, ORE_RANGE, ORE_DEPTH, ORE_WALK, ORE_POINT, ORE_STANCE, DON_TICKS, WEB_TICKS, KEPT_PATCH, MOTH_REST, ORE_VEIN;
+    private static ModConfigSpec.IntValue BLAST_TRIES, STALK_HEIGHT, RASP_ARMADILLO, BLAST_MENDS, BLAST_MOST, BLAST_DELAY, BLAST_REST, STALKS, RASP_COPPER, RASP_SCRAPE, RASP_SCUTE, RASP_HOME, TUNED_WATCH, TUNED_GLOW, TUNED_REST, TUNED_HOME, SHADOW_GUARD, LITH_BRUSH, LITH_BREATH, ORE_RANGE, ORE_DEPTH, ORE_WALK, ORE_POINT, ORE_STANCE, DON_TICKS, WEB_TICKS, KEPT_PATCH, MOTH_REST, ORE_VEIN, TUNED_CALL;
     private static ModConfigSpec.DoubleValue MOTH_CROP, FROG_XP, WISP_BUCKET, LITH_CLEAR, LED_SPEED;
     private static ModConfigSpec.BooleanValue KEEP_LED, SHADOW_BOTTLE, LITH_GROWN, LITH_ICE, FROG_PESTS, FISHER, DON, ANYWHERE_FORAGE, LEAD_FISH;
 
@@ -41,6 +41,7 @@ public final class MobUsesConfig {
         TUNED_WATCH = b.comment("Blocks within which a tuned Chime Crawler (one given an Amethyst Shard while it is hushed) rings when it sees a monster (0: none can be tuned).").defineInRange("tunedChimeWatch", 16, 0, 48);
         TUNED_GLOW = b.comment("Ticks the monsters it sees glow when it rings.").defineInRange("tunedChimeGlowTicks", 80, 0, 1200);
         TUNED_REST = b.comment("Ticks between two rings.").defineInRange("tunedChimeRest", 200, 20, 12000);
+        TUNED_CALL = b.comment("Blocks at which a tuned Chime Crawler hears amethyst a player rings and comes to it (0: it never comes).").defineInRange("tunedChimeCall", 32, 0, 64);
         TUNED_HOME = b.comment("Blocks round the place it was tuned, let off a lead or last called to that it keeps to.").defineInRange("tunedChimeHome", 10, 2, 64);
         SHADOW_BOTTLE = b.comment("Whether a Wyrm Shadow that swoops at somebody holding a Glass Bottle goes into it, as a Potion of Invisibility.").define("shadowBottling", true);
         SHADOW_GUARD = b.comment("Blocks within which the shadow of a tended Wyrm goes for a monster that hunts a player (0: tended Wyrms' shadows are like any other).").defineInRange("tendedShadowGuard", 24, 0, 64);
@@ -49,6 +50,18 @@ public final class MobUsesConfig {
         LITH_CLEAR = b.comment("Blocks a Lith's back is over a shore that is right at the water, so the water doesn't wash over it.").defineInRange("lithFreeboard", 0.4, 0.0, 1.0);
         LITH_ICE = b.comment("Whether a Lith breaks the ice that forms on water in its way (only while the mobGriefing game rule is on).").define("lithBreaksIce", true);
         LITH_BRUSH = b.comment("Ticks before a Lith has something to brush off again (0: never anything).").defineInRange("lithBrushTicks", 24000, 0, 1728000);
+        BLAST_MENDS = b.comment("Blocks round the place you led a freed Stilled to within which it builds up again what a monster (a Creeper, a Ghast) blew up; those blocks don't drop (0: never).").defineInRange("stilledBlastMends", 12, 0, 32);
+        BLAST_MOST = b.comment("Most such blocks one of them has to put back at a time; the rest of the blast is as ever.").defineInRange("stilledBlastMost", 96, 1, 1024);
+        BLAST_DELAY = b.comment("Ticks after the blast before it sets to work.").defineInRange("stilledBlastDelay", 100, 0, 240000);
+        BLAST_REST = b.comment("Ticks it stands between two of those blocks.").defineInRange("stilledBlastRest", 10, 0, 24000);
+        BLAST_TRIES = b.comment("Times it tries again at one it can't get to before it lets that block fall.").defineInRange("stilledBlastTries", 6, 0, 100);
+        STALK_HEIGHT = b.comment("Blocks above and below a Chorus Hive it looks for stalks to cut.").defineInRange("hiveCutHeight", 4, 0, 16);
+        STALKS = b.comment("Ticks between a crafted Chorus Hive's looks for stalks its Crawlers can cut (Sugar Cane, Bamboo: block tag chorus_crawler_cuts), within crawler.tendRange (0: they cut none).").defineInRange("hiveCutTicks", 100, 0, 24000);
+        RASP_COPPER = b.comment("Blocks within which a Rasp that is somebody's friend goes to tarnished copper to scrape it (0: never). Waxed copper it leaves.").defineInRange("raspCopperRange", 8, 0, 24);
+        RASP_SCRAPE = b.comment("Ticks it takes it to scrape a block one stage cleaner.").defineInRange("raspScrapeTicks", 80, 1, 24000);
+        RASP_SCUTE = b.comment("Ticks before such a Rasp climbs on an Armadillo again to scrape a scute off it (0: never does).").defineInRange("raspScuteTicks", 12000, 0, 1728000);
+        RASP_ARMADILLO = b.comment("Blocks within which it goes to an Armadillo.").defineInRange("raspArmadilloRange", 16, 1, 32);
+        RASP_HOME = b.comment("Blocks round the place it climbed off your back that it keeps to.").defineInRange("raspHome", 16, 4, 96);
         b.pop();
     }
 
@@ -60,6 +73,18 @@ public final class MobUsesConfig {
         }
     }
 
+    public static int blastTries() { return get(BLAST_TRIES, 6); }
+    public static int hiveCutHeight() { return get(STALK_HEIGHT, 4); }
+    public static int raspArmadillo() { return get(RASP_ARMADILLO, 16); }
+    public static int blastMends() { return get(BLAST_MENDS, 12); }
+    public static int blastMost() { return get(BLAST_MOST, 96); }
+    public static int blastDelay() { return get(BLAST_DELAY, 100); }
+    public static int blastRest() { return get(BLAST_REST, 10); }
+    public static int hiveCutTicks() { return get(STALKS, 100); }
+    public static int raspCopper() { return get(RASP_COPPER, 8); }
+    public static int raspScrapeTicks() { return get(RASP_SCRAPE, 80); }
+    public static int raspScuteTicks() { return get(RASP_SCUTE, 12000); }
+    public static int raspHome() { return get(RASP_HOME, 16); }
     public static boolean keepLed() { return get(KEEP_LED, true); }
     public static int oreRange() { return get(ORE_RANGE, 10); }
     public static int oreDepth() { return get(ORE_DEPTH, 12); }
@@ -81,6 +106,7 @@ public final class MobUsesConfig {
     public static int tunedWatch() { return get(TUNED_WATCH, 16); }
     public static int tunedGlowTicks() { return get(TUNED_GLOW, 80); }
     public static int tunedRest() { return get(TUNED_REST, 200); }
+    public static int tunedCall() { return get(TUNED_CALL, 32); }
     public static int tunedHome() { return get(TUNED_HOME, 10); }
     public static boolean shadowBottling() { return get(SHADOW_BOTTLE, true); }
     public static int shadowGuard() { return get(SHADOW_GUARD, 24); }
