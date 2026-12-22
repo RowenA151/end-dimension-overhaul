@@ -5,7 +5,6 @@ import io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity;
 import io.github.rowena151.endoverhaul.config.QuarryConfig;
 import io.github.rowena151.endoverhaul.peeled.Peeled;
 import io.github.rowena151.endoverhaul.registry.ModEnchanting;
-import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.structure.ObsidianQuarryPiece;
 import io.github.rowena151.endoverhaul.structure.ObsidianQuarryStructure;
 import io.github.rowena151.endoverhaul.structure.QuarryLayout;
@@ -39,23 +38,13 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public class QuarryGameTests {
     /**
      * Built into a slab of End Stone: terraces cut down to the floor with obsidian faces and End Stone left on the lip, a
-     * haul stair of polished void slate, the Cracked Vault on vault/obsidian_quarry in the bottom face, and one
+     * haul stair of pale brick, the lift frame with its slung block, the Cracked Vault on vault/obsidian_quarry in the bottom face, and one
      * persistent Peeled on the floor.
      */
-    private static boolean armInOneChunk(ObsidianQuarryPiece piece, BlockPos o) {
-        var post = piece.layout().liftPost();
-        int px = Integer.signum(post.x()), pz = Integer.signum(post.z());
-        return (o.getX() + post.x()) >> 4 == (o.getX() + post.x() - px * 3) >> 4 && (o.getZ() + post.z()) >> 4 == (o.getZ() + post.z() - pz * 3) >> 4;
-    }
-
     @GameTest(template = "empty5", timeoutTicks = 100)
     public static void aQuarryIsCutInTerracesWithItsVaultAndGuard(GameTestHelper h) {
         ServerLevel level = h.getLevel();
-        // The lift post's arm reaches three blocks in, and the piece builds the frame only from the post's own chunk (it
-        // finds the post's ground there), so an arm across a chunk line hangs no chains. Where that falls depends on
-        // where the test grid puts this test, so the quarry is moved a little to keep its post and arm in one chunk.
         BlockPos o = h.absolutePos(new BlockPos(2, 150, 2));
-        for (int k = 0; k < 16 && !armInOneChunk(new ObsidianQuarryPiece(o, 20261214L), o); k++) o = o.offset(1, 0, 1);
         ObsidianQuarryPiece piece = new ObsidianQuarryPiece(o, 20261214L);
         QuarryLayout l = piece.layout();
         BoundingBox b = piece.getBoundingBox();
@@ -78,7 +67,7 @@ public class QuarryGameTests {
                         var fl = level.getBlockState(o.offset(x, -d, z));
                         h.assertTrue(level.getBlockState(o.offset(x, -d + 1, z)).isAir() || !fl.isAir(), "the cut at " + x + "," + z + " is not open");
                         if (level.getBlockState(o.offset(x, -d + 1, z)).isAir() && fl.isSolid()) open[d]++;
-                        if (fl.is(ModGround.POLISHED_VOID_SLATE_STAIRS.get())) stairs++;
+                        if (fl.is(Blocks.END_STONE_BRICK_STAIRS)) stairs++;
                     }
                     if (d == 0 && l.depth(x + 1, z) >= l.step) {
                         if (level.getBlockState(o.offset(x, -1, z)).is(Blocks.OBSIDIAN) || level.getBlockState(o.offset(x, -1, z)).is(Blocks.CRYING_OBSIDIAN)) faces++;
@@ -92,12 +81,17 @@ public class QuarryGameTests {
             // the lift frame: a standing purpur post on the rim, chains hung from its arm, its fellow fallen
             var post = l.liftPost();
             int pillars = 0, chains = 0;
-            for (int y = 1; y <= 6; y++) if (level.getBlockState(o.offset(post.x(), y, post.z())).is(Blocks.PURPUR_PILLAR)) pillars++;
+            for (int y = 1; y <= 9; y++) if (level.getBlockState(o.offset(post.x(), y, post.z())).is(Blocks.PURPUR_PILLAR)) pillars++;
             for (BlockPos q : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()))
                 if (level.getBlockState(q).is(Blocks.CHAIN)) chains++;
             h.assertTrue(pillars >= 3, "the lift post at " + post + " stands " + pillars + " pillars high");
             h.assertTrue(chains >= 3, "only " + chains + " chains in the quarry");
-            // Dec 21: a seeded share of quarries keep a dormant Lift Pad under the chains
+            // the stone they left, on its rollers behind the vault
+            int left = 0;
+            for (BlockPos q : BlockPos.betweenClosed(b.minX(), o.getY() + 2, b.minZ(), b.maxX(), o.getY() + 3, b.maxZ()))
+                if (level.getBlockState(q).is(Blocks.OBSIDIAN) && level.getBlockState(q.atY(o.getY() + 1)).isAir()) left++;
+            h.assertTrue(left >= 12, "the stone left on the rim is only " + left + " blocks");
+            // Dec 21: a seeded share of quarries keep a dormant Lift Pad beside the slung block
             int pads = 0;
             for (BlockPos q : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()))
                 if (level.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModLift.LIFT_PAD.get())) pads++;

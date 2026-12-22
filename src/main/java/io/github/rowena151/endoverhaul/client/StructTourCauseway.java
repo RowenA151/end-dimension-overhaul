@@ -33,7 +33,37 @@ final class StructTourCauseway {
         sink.add("causeway-side", List.of(), 200, () -> look(server, 0.5, 60, 70, 0.5, 0));
         // straight down over the middle: the chain's shape
         sink.add("causeway-above", List.of(), 200, () -> look(server, 0.5, 95, 1, 0.5, 0));
+        // the road close by: over the stones the link's milestones stand on, then along the road of the first
+        sink.add("causeway-milestone", List.of(), 200, () -> stone(server, 0, 16, 9));
+        sink.add("causeway-road", List.of(), 140, () -> stone(server, 2, 13, 20));
         sink.add("causeway-done", List.of("effect clear @s"), 5, () -> gui(true));
+    }
+
+    /** Puts the camera {@code back} blocks off and {@code up} over the {@code n}-th stone counted on from the first milestone, looking at it. */
+    private static void stone(MinecraftServer server, int n, double back, double up) {
+        server.execute(() -> {
+            ServerLevel end = server.getLevel(Level.END);
+            WellCauseways.Link l = found;
+            if (end == null || l == null) return;
+            List<WellCauseways.Stone> st = java.util.Arrays.stream(l.stones()).filter(s -> !s.pebble()).toList();
+            // only the stones that stand and still carry paving: the first milestone from the start, then the n-th on
+            List<net.minecraft.core.BlockPos> paved = new java.util.ArrayList<>();
+            int first = 0, every = io.github.rowena151.endoverhaul.config.MarginConfig.causewayWaymarkEvery();
+            for (int k = 0; k < st.size(); k++) {
+                int x = (int) Math.floor(st.get(k).x()), z = (int) Math.floor(st.get(k).z());
+                end.getChunk(x >> 4, z >> 4);
+                var p = end.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, new net.minecraft.core.BlockPos(x, 0, z)).below();
+                boolean brick = net.minecraft.core.BlockPos.betweenClosedStream(p.offset(-2, -1, -2), p.offset(2, 0, 2)).anyMatch(q -> end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.END_STONE_BRICKS));
+                if (!brick) continue;
+                if (first == 0 && every > 0 && k % every == every - 1) first = paved.size();
+                paved.add(p);
+            }
+            EndOverhaul.LOGGER.info("TOUR causeway: {} of {} stones paved, first milestone at {}", paved.size(), st.size(), first);
+            if (paved.isEmpty()) return;
+            var c = paved.get(Math.min(paved.size() - 1, first + n));
+            float yaw = (float) (Math.toDegrees(Math.atan2(-back, -back)) - 90), pitch = (float) Math.toDegrees(Math.atan2(up, back * Math.sqrt(2)));
+            server.getPlayerList().getPlayers().get(0).teleportTo(end, c.getX() + back, c.getY() + up, c.getZ() + back, yaw, pitch);
+        });
     }
 
     /**
@@ -63,14 +93,12 @@ final class StructTourCauseway {
         ClusterLattice l = EndLattice.get(server);
         WellCauseways cw = CausewayStones.of(l);
         if (cw == null) return null;
-        int e = l.settings().endScale();
-        var spawn = l.cluster(0, 0);
         var sites = EndLattice.wells(end.getSeed());
-        for (var s : sites.near(spawn.centerX() * e, spawn.centerZ() * e, 16000)) {
+        for (var s : sites.near(0, 0, 16000)) {
             if (!io.github.rowena151.endoverhaul.first.Wells.stands(end, s)) continue;
             WellCauseways.Link best = null;
             for (WellCauseways.Link k : cw.links(s.ri(), s.rj()))
-                if (k.stones().length >= 5 && (best == null || k.length() > best.length())) best = k;
+                if (k.stones().length >= 8 && (best == null || k.length() > best.length())) best = k;
             if (best == null) continue;
             double len = best.length();
             for (double t = -48; t <= len + 16; t += 16)
