@@ -33,6 +33,14 @@ final class BiomeLifeSmoke {
         if (!ok) throw new AssertionError(msg);
     }
 
+    /** Whether no structure stands on the chunk at (x, z) or those round it: a city over a small patch leaves it little ground to grow on. */
+    static boolean unbuilt(ServerLevel end, int x, int z) {
+        for (int i = -1; i <= 1; i++)
+            for (int j = -1; j <= 1; j++)
+                if (!end.getChunk((x >> 4) + i, (z >> 4) + j, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_REFERENCES).getAllReferences().isEmpty()) return false;
+        return true;
+    }
+
     /**
      * Whether generated End (x, z) is mostly dry island: at least 6 of 9 columns 16 apart round it stand above the
      * void-tear sea. PatchSearch's island height is the islands' plan, before the sea and the rough terrain cut it, so a

@@ -1390,6 +1390,7 @@ public final class ClientTour {
         if (has(onlys, "wfx")) WorldFixesTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // Dec 21 world fixes
         if (has(onlys, "ctower")) TowerTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the crystal towers, one of each kind
         if (has(onlys, "citylift")) CityLiftTour.stops(server, l, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // the crystal towers, one of each kind
+        if (has(onlys, "cityclimb")) CityClimbTour.stops(server, l, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // a player on foot from the ground floor to the altar
         if (has(onlys, "sight")) FirstSightTour.stops(server, ax, az, c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/20
         if (has(onlys, "pk")) IrisPackTour.stops(c, e, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/14: under a real shader pack
         if (has(onlys, "seen")) SeenTour.stops(server, ax, az, c, e, first(onlys, "seen"), (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
