@@ -472,9 +472,9 @@ public final class EndOverhaulConfig {
         ROUGH_SHEAR_MAX = b.comment("Greatest rise of the slipped side, blocks.").defineInRange("shearMaxRise", 6, 1, 16);
         ROUGH_TERRACE_STEP = b.comment("Height of a step where slopes come out stepped.").defineInRange("terraceStep", 3, 2, 8);
         ROUGH_TERRACE_SHARE = b.comment("Share of the land with stepped slopes at full roughness.").defineInRange("terraceShare", 0.5, 0.0, 1.0);
-        ROUGH_SPIRE_CHANCE = b.comment("Chance per chunk of a jagged spire at full roughness.").defineInRange("spireChance", 0.25, 0.0, 1.0);
-        ROUGH_SPIRE_MIN = b.comment("Shortest spire, blocks.").defineInRange("spireMinHeight", 7, 2, 64);
-        ROUGH_SPIRE_MAX = b.comment("Tallest spire, blocks.").defineInRange("spireMaxHeight", 20, 2, 64);
+        ROUGH_SPIRE_CHANCE = b.comment("Chance per chunk of a wind-worn stack (and at times a hanging spire under it) at full roughness; more in a stack field, less outside (openLand.stacks).").defineInRange("spireChance", 0.25, 0.0, 1.0);
+        ROUGH_SPIRE_MIN = b.comment("Shortest stack or spire, blocks.").defineInRange("spireMinHeight", 7, 2, 64);
+        ROUGH_SPIRE_MAX = b.comment("Tallest stack or spire, blocks.").defineInRange("spireMaxHeight", 20, 2, 64);
         ROUGH_HANGING_CHANCE = b.comment("Chance a spire's island also grows a hanging spire underneath.").defineInRange("hangingSpireChance", 0.6, 0.0, 1.0);
         ROUGH_CRATER_CHANCE = b.comment("Chance per chunk of a crater with a void-tear pool, deep Wastes only, at full roughness.").defineInRange("craterChance", 0.2, 0.0, 1.0);
         ROUGH_CRATER_DEPTH = b.comment("Depth of a crater at its centre, blocks.").defineInRange("craterDepth", 4, 2, 8);
@@ -1340,7 +1340,7 @@ public final class EndOverhaulConfig {
         SHELF_HEART_CRYSTALS = b.comment("Placed Drift Crystals one placed Dragon Heart powers (the nearest to it); 0 turns player-made fields off.").defineInRange("heartCrystals", 3, 0, 32);
         SHELF_HEART_SCALE = b.comment("A Heart-powered crystal's field radius, as a fraction of fieldRadius.").defineInRange("heartFieldScale", 0.5, 0.1, 1.0);
         SHELF_DRIFT_CHANCE = b.comment("Chance a Shelf chunk with spires crowns one with a Drift Crystal.").defineInRange("driftChance", 0.1, 0.0, 1.0);
-        SHELF_SPIRES = b.comment("Most crystal spires a Shelf chunk tries to grow.").defineInRange("spiresPerChunk", 3, 0, 16);
+        SHELF_SPIRES = b.comment("Most crystal clusters a Shelf chunk tries to grow (their shape: openLand.shelf).").defineInRange("spiresPerChunk", 2, 0, 16);
         SHELF_SMALL_ISLAND = b.comment("A Shelf island with at most this many land columns in a chunk (of 256) counts as small and is crusted most heavily (world gen).").defineInRange("smallIslandColumns", 110, 0, 256);
         SHELF_CRUST_SMALL = b.comment("Share of a small Shelf island's top that is crusted with Shelf Crystal (world gen).").defineInRange("crustShareSmall", 0.3, 0.0, 1.0);
         SHELF_CRUST_LARGE = b.comment("Share of the top crusted where a whole chunk is Shelf land; chunks between ease from the small share to this.").defineInRange("crustShareLarge", 0.12, 0.0, 1.0);
@@ -2206,7 +2206,7 @@ public final class EndOverhaulConfig {
         OBS_GROUND = b.comment("Share of an Obsidian patch's island tops turned to obsidian ground (patches; End Stone stays the most).").defineInRange("groundShare", 0.1, 0.0, 1.0);
         OBS_OUTCROPS = b.comment("Most obsidian outcrops (low lumps breaking the ground) per chunk of the biome.").defineInRange("outcrops", 1, 0, 16);
         OBS_RIDGE = b.comment("Chance a chunk of the biome carries an obsidian ridge (a low jagged wall).").defineInRange("ridgeChance", 0.12, 0.0, 1.0);
-        OBS_SHARDS = b.comment("Most leaning obsidian shards per chunk of the biome.").defineInRange("shards", 1, 0, 8);
+        OBS_SHARDS = b.comment("Most fans of leaning obsidian shards per chunk of the biome (their shape: openLand.obsidian).").defineInRange("shards", 1, 0, 8);
         OBS_SPIKE = b.comment("Chance a chunk of the biome carries a small obsidian spike (a broken pillar's stump).").defineInRange("spikeChance", 0.06, 0.0, 1.0);
         OBS_CROWN_SPACING = b.comment("Shard Crowns (Dec 21): at most one per square of this many blocks; one chunk of each square, seeded, may hold it.").defineInRange("crownSpacing", 96, 32, 1024);
         OBS_CROWN = b.comment("Chance a square's chosen chunk raises a Shard Crown (deep enough in a patch: half of edgeRamp in, on level ground).").defineInRange("crownChance", 0.6, 0.0, 1.0);
@@ -2268,6 +2268,7 @@ public final class EndOverhaulConfig {
         StructureLootConfig.define(b); // structure audit ticket D: structureLoot
         QuarryConfig.define(b); // w4 audit ticket C: quarry
         WaypostConfig.define(b); // Ribbons landmark (Dec 21): waypost
+        OpenLandConfig.define(b); // Dec 22: islets, shard fans, crystal clusters
         CathedralConfig.define(b); // Dec 21: the Crystal Shelf's Cathedral
         WellAgeConfig.define(b); // w5 audit ticket C: wellAges
         CrystalTowerConfig.define(b); // change plan Dec 21 (dragon track): crystalTowers
@@ -3137,7 +3138,7 @@ public final class EndOverhaulConfig {
     public static int heartCrystals() { return safe(SHELF_HEART_CRYSTALS, 3); }
     public static double heartFieldScale() { return safeD(SHELF_HEART_SCALE, 0.5); }
     public static double shelfDriftChance() { return safeD(SHELF_DRIFT_CHANCE, 0.1); }
-    public static int shelfSpires() { return safe(SHELF_SPIRES, 3); }
+    public static int shelfSpires() { return safe(SHELF_SPIRES, 2); }
     public static int shelfSmallIsland() { return safe(SHELF_SMALL_ISLAND, 110); }
     public static double shelfCrustSmall() { return safeD(SHELF_CRUST_SMALL, 0.3); }
     public static double shelfCrustLarge() { return safeD(SHELF_CRUST_LARGE, 0.12); }
