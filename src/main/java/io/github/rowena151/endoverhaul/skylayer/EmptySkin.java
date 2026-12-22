@@ -26,7 +26,9 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 /**
  * The skin a player slipped out of with a {@link SecondSkinItem}: it stands where they stood, holding their shape, and
@@ -44,6 +46,8 @@ public class EmptySkin extends Mob {
     private static final Set<EmptySkin> STANDING = ConcurrentHashMap.newKeySet();
 
     @Nullable private UUID owner;
+    /** The hunters its owner has struck since: they know better now. */
+    private final Set<UUID> undeceived = new java.util.HashSet<>();
     private int life = SkyMoultConfig.huskTicks();
     /** Ticks since it began to sag, on either side. */
     private int sag;
@@ -84,8 +88,7 @@ public class EmptySkin extends Mob {
     /** Whether {@code mob} takes this for {@code p}: it is theirs, still stands, is near enough, and they have not struck it since. */
     boolean fools(Mob mob, Player p) {
         return isAlive() && !entityData.get(SAGGING) && p.getUUID().equals(owner) && mob.level() == level() && !mob.getType().is(NOT_FOOLED)
-                && mob.distanceToSqr(this) <= (double) SkyMoultConfig.huskRange() * SkyMoultConfig.huskRange()
-                && !(mob.getLastHurtByMob() == p && mob.getLastHurtByMobTimestamp() + tickCount >= mob.tickCount);
+                && mob.distanceToSqr(this) <= (double) SkyMoultConfig.huskRange() * SkyMoultConfig.huskRange() && !undeceived.contains(mob.getUUID());
     }
 
     /** The skin {@code p} left that still stands near {@code mob} and fools it; or null. */
@@ -121,6 +124,38 @@ public class EmptySkin extends Mob {
         if (s != null) e.setNewAboutToBeSetTarget(s);
     }
 
+    /** An owner who strikes a hunter shows it where they really are. */
+    public static void onHurt(LivingDamageEvent.Post e) {
+        if (STANDING.isEmpty() || !(e.getSource().getEntity() instanceof Player p) || !(e.getEntity() instanceof Mob m) || m.level().isClientSide) return;
+        for (EmptySkin s : STANDING) {
+            if (!p.getUUID().equals(s.owner) || s.level() != m.level() || !s.undeceived.add(m.getUUID())) continue;
+            if (s.hunts(m)) turn(m, p);
+        }
+    }
+
+    /** An Enderman that hunts the skin stays by it: its own goal would still have it step after the player. */
+    public static void onTeleport(EntityTeleportEvent.EnderEntity e) {
+        if (STANDING.isEmpty() || !(e.getEntityLiving() instanceof Mob m) || !(m.getTarget() instanceof EmptySkin s)) return;
+        double to = s.distanceToSqr(e.getTargetX(), e.getTargetY(), e.getTargetZ());
+        if (to > 16 && to > s.distanceToSqr(m)) e.setCanceled(true);
+    }
+
+    /** Whether {@code m} is after this skin now. */
+    private boolean hunts(Mob m) {
+        return m.getTarget() == this || m.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET) && m.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).orElse(null) == this;
+    }
+
+    /** Sets {@code m} on {@code who}, or on nobody. */
+    private static void turn(Mob m, @Nullable LivingEntity who) {
+        if (m.getBrain().hasMemoryValue(MemoryModuleType.ATTACK_TARGET)) m.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, java.util.Optional.ofNullable(who));
+        m.setTarget(who);
+    }
+
+    /** With the skin gone, whoever was at it has nobody, and looks about for someone new. */
+    private void release(ServerLevel server) {
+        for (Mob m : server.getEntitiesOfClass(Mob.class, getBoundingBox().inflate(SkyMoultConfig.huskRange() + 16.0), this::hunts)) turn(m, null);
+    }
+
     @Override
     public void onAddedToLevel() {
         super.onAddedToLevel();
@@ -130,7 +165,7 @@ public class EmptySkin extends Mob {
     @Override
     public void onRemovedFromLevel() {
         super.onRemovedFromLevel();
-        STANDING.remove(this);
+        if (STANDING.remove(this) && level() instanceof ServerLevel server) release(server);
     }
 
     @Override
@@ -193,11 +228,6 @@ public class EmptySkin extends Mob {
     @Override
     public boolean isAffectedByPotions() {
         return false;
-    }
-
-    @Override
-    public boolean canBeSeenByAnyone() {
-        return true;
     }
 
     @Override

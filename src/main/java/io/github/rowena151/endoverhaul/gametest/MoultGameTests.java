@@ -44,11 +44,39 @@ public final class MoultGameTests {
         h.assertTrue(p.getRemainingFireTicks() <= 0, "still on fire");
         z.setTarget(p);
         h.assertTrue(z.getTarget() == skin, "it looked again and was not fooled");
-        z.setLastHurtByMob(p);
-        z.setTarget(p);
+        z.hurt(h.getLevel().damageSources().playerAttack(p), 1);
         h.assertTrue(z.getTarget() == p, "struck, it still takes the skin for them");
+        z.setTarget(null);
+        z.setTarget(p);
+        h.assertTrue(z.getTarget() == p, "it forgot it had been struck");
         skin.discard();
         h.succeed();
+    }
+
+    /** Live hunters go for the skin, an Enderman does not step after the player, and with the skin gone nobody hunts its ghost. */
+    @GameTest(template = "empty5", timeoutTicks = 200)
+    public static void huntersLetGoOfASkinThatIsGone(GameTestHelper h) {
+        var p = h.makeMockPlayer(GameType.SURVIVAL);
+        for (BlockPos q : BlockPos.betweenClosed(0, 0, 0, 4, 0, 4)) h.setBlock(q, Blocks.STONE);
+        Vec3 at = h.absoluteVec(new Vec3(2.5, 1, 2.5));
+        p.moveTo(at.x, at.y, at.z);
+        Zombie z = h.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        var man = h.spawn(EntityType.ENDERMAN, new BlockPos(3, 1, 3));
+        z.setTarget(p);
+        man.setTarget(p);
+        EmptySkin skin = SecondSkinItem.slip(h.getLevel(), p);
+        h.assertTrue(skin != null && z.getTarget() == skin && man.getTarget() == skin, "they were not fooled");
+        p.moveTo(at.x + 40, at.y, at.z);
+        var away = new net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderEntity(man, at.x + 30, at.y, at.z);
+        h.assertTrue(net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(away).isCanceled(), "the Enderman steps after the player");
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(z.getTarget() == skin || skin.isRemoved(), "the zombie lost interest: " + z.getTarget());
+            skin.discard();
+            h.assertTrue(z.getTarget() != skin && man.getTarget() != skin, "someone still hunts a skin that is gone");
+            z.discard();
+            man.discard();
+            h.succeed();
+        });
     }
 
     /** With its time up the skin sags and is gone, leaving a piece of slough. */

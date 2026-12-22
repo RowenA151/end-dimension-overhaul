@@ -72,8 +72,6 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     public static final int SOARING = 0, ESCORTING = 1, LANDING = 2, PERCHED = 3, HUNTING = 4, STOOPING = 5, FEEDING = 6, WINGING = 7, ASLEEP = 8, REARING = 9, LABOURING = 10;
     /** Ticks into its spit clip that the breath leaves its jaws. */
     private static final int SPIT_LEAD = 7;
-    /** Ticks it must sit in a Moult before its old skin is off. */
-    private static final int MOULT_TICKS = 200;
     /** Ticks between its looks at how a player moves. */
     private static final int STEP = 10;
 
@@ -624,7 +622,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     public void rise(ServerLevel server) {
         if (isPerched() && visiting == null) { // a visit is no way to farm them
             SkyMoult.Moult moult = moultHere(server);
-            boolean moulted = moult != null && modeTicks + rubbed >= MOULT_TICKS; // called off early, it keeps its skin
+            boolean moulted = moult != null && modeTicks + rubbed >= SkyMoultConfig.rubTicks(); // called off early, it keeps its skin
             if (random.nextDouble() < (moulted ? SkyMoultConfig.shedChance() : SkyLifeConfig.shedChance())) shed(server);
             if (moulted) moult(server, moult);
         }

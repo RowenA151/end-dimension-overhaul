@@ -72,7 +72,7 @@ What it has that the others don't: height instead of ground, a floor that is sof
 - A stand is worked out once (about 30 ms) as a volume and cached; each chunk writes its share. `SkyMoultTest` walks 40 stands from
   every seat to the tail, the jaws and each urn.
 - **Shedding**: a Veilwing in a Moult perches far more often (`moultPerchChance` 0.8) and rubs itself on the rock, flakes coming away.
-  Having sat 10 seconds, it leaves its skin when it rises: slough grows back wherever the Moult's own skins were cut within `skinRenewReach` 48,
+  Having sat `moultTicks` 200, it leaves its skin when it rises: slough grows back wherever the Moult's own skins were cut within `skinRenewReach` 48,
   nearest first, `skinRenewBlocks` 96 at most, and a Dragon Scale half the time. So the skins can be harvested for good, by
   leaving dragons in peace. Scared off early, it keeps its skin.
 - **Dragon Slough**: soft (no fall damage from any height, `sloughSpring` 0.35 of the speed given back), and hushed like wool (steps on it reach no

@@ -54,5 +54,7 @@ public final class ModMoult {
         ENTITIES.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(EMPTY_SKIN.get(), Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 20).add(Attributes.KNOCKBACK_RESISTANCE, 1).build()));
         NeoForge.EVENT_BUS.addListener(EmptySkin::onChangeTarget);
+        NeoForge.EVENT_BUS.addListener(EmptySkin::onHurt);
+        NeoForge.EVENT_BUS.addListener(EmptySkin::onTeleport);
     }
 }

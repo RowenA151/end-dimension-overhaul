@@ -9,7 +9,7 @@ public final class SkyMoultConfig {
 
     private static final SkyMoult.Params D = SkyMoult.Params.DEFAULT;
     private static ModConfigSpec.IntValue CELL, RADIUS, NEEDLES_MIN, NEEDLES_MAX, STUMPS, DECK_MIN, DECK_MAX, URNS, SCALES,
-            GROW_REACH, GROW_BLOCKS, HUSK_TICKS, HUSK_COOLDOWN, HUSK_RANGE;
+            GROW_REACH, RUB_TICKS, GROW_BLOCKS, HUSK_TICKS, HUSK_COOLDOWN, HUSK_RANGE;
     private static ModConfigSpec.DoubleValue CHANCE, SWAGS, FLAGS, TATTERS, HOLES, TURNS, PERCH, SHED, HUSK_HEALTH, BOUNCE;
 
     static void define(ModConfigSpec.Builder b) {
@@ -31,6 +31,7 @@ public final class SkyMoultConfig {
         SCALES = b.comment("Scale Piles in the Great Skin and, half as many, on each broken needle.").defineInRange("moultScalePiles", D.scales(), 0, 8);
         PERCH = b.comment("Chance that a Veilwing done with a circle in a Moult comes down to shed (elsewhere: skyLife.dragonPerchChance).").defineInRange("moultPerchChance", 0.8, 0.0, 1.0);
         SHED = b.comment("Chance that a Veilwing leaves a Dragon Scale where it shed (elsewhere: skyLife.dragonShedChance).").defineInRange("moultShedChance", 0.5, 0.0, 1.0);
+        RUB_TICKS = b.comment("Ticks a Veilwing must sit in a Moult before its old skin is off.").defineInRange("moultTicks", 200, 0, 72000);
         GROW_REACH = b.comment("A Veilwing that sheds hangs new skin where some is missing within this many blocks of it.").defineInRange("skinRenewReach", 48, 0, 96);
         GROW_BLOCKS = b.comment("Most blocks of new skin one visit hangs (0: none).").defineInRange("skinRenewBlocks", 96, 0, 4096);
         BOUNCE = b.comment("Dragon Slough: how much of a fall it gives back (0: none, 1: a slime block's). It never hurts to land on.").defineInRange("sloughSpring", 0.35, 0.0, 1.0);
@@ -66,6 +67,7 @@ public final class SkyMoultConfig {
 
     public static double perchChance() { return d(PERCH, 0.8); }
     public static double shedChance() { return d(SHED, 0.5); }
+    public static int rubTicks() { return i(RUB_TICKS, 200); }
     public static int renewReach() { return i(GROW_REACH, 48); }
     public static int renewBlocks() { return i(GROW_BLOCKS, 96); }
     public static double spring() { return d(BOUNCE, 0.35); }
