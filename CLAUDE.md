@@ -38,7 +38,7 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
   every waiting PR with main, tests them together once and squashes them. Never merge by hand or merge main in just to land. A PR that conflicts
   or fails loses the label and gets a comment: fix it, push, run it again. Only a PR that changes `.github/` is merged by hand, once its checks pass.
 - Never commit `docs/FULL-PLAN.md`: edit the `docs/NN-*.md` files, and the "Full plan" workflow writes it on main.
-- The four checks always run (all of them in full on main). Changes only to book/, docs/, research/, bestiary/, history/, packs/, scripts/ or top-level *.md pass at once; edits to existing
+- A push to a branch runs one check, `build` (compile, unit and game tests, about 5 minutes). Changes only to book/, docs/, research/, bestiary/, history/, packs/, scripts/ or top-level *.md pass at once; edits to existing
   animations, geo, models and textures skip the game tests (`.github/scripts/ci_scope.py`). Keep the book in its own PR to profit.
-- Runners are shared (about 20 jobs at once, 4 per push): push when a piece is done, not every commit. On a branch, run the smoke workflow only for
+- Runners are shared (about 20 jobs at once): push when a piece is done, not every commit. On a branch, run the smoke workflow only for
   world-gen changes, with `seeds` or `only` set where that is enough.
