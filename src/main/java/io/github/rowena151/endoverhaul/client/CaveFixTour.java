@@ -65,7 +65,7 @@ final class CaveFixTour {
                     Minecraft.getInstance().options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
-        for (String part : List.of("heart", "lantern", "crystal", "grotto", "dun", "trap", "fight")) {
+        for (String part : List.of("heart", "lantern", "crystal", "grotto", "breach", "dun", "trap", "fight")) {
             String p = "cvf-" + part;
             if (onlys.stream().noneMatch(o -> o.startsWith(p) || p.startsWith(o))) continue;
             switch (part) {
@@ -73,6 +73,7 @@ final class CaveFixTour {
                 case "lantern" -> cave(sink, UnderBiomes.LANTERN_HOLLOW, part);
                 case "crystal" -> cave(sink, UnderBiomes.CRYSTAL_HOLLOW, part);
                 case "grotto" -> cave(sink, UnderBiomes.WEEPING_GROTTO, part);
+                case "breach" -> breach(sink);
                 case "dun" -> arenas(sink, onlys);
                 case "fight" -> fights(sink);
                 default -> traps(sink);
@@ -375,9 +376,53 @@ final class CaveFixTour {
                         }
                     }
                 });
+                // the same view at three points of the beat: its light running out through the wood
+                sink.add(p + "-beat1", List.of(), 130, () -> {});
+                sink.add(p + "-beat2", List.of(), 47, () -> {});
+                sink.add(p + "-beat3", List.of(), 47, () -> {});
             }
             default -> {}
         }
+    }
+
+    /** The way down a Deep Breach: its mouth, the shaft from the lip, a rest ledge, the Throat and the landing slab under it. */
+    private static void breach(VisualPassTour.Sink sink) {
+        String p = "cvf-breach";
+        sink.add(p + "-mouth", List.of(), 360, () -> {
+            CaveSites.Site s = nearest(UnderBiomes.DEEP_BREACH, 64);
+            EndOverhaul.LOGGER.info("TOUR cvf breach site {}", s);
+            if (s == null) return;
+            SITES.put("breach", s);
+            mouth(UnderBiomes.DEEP_BREACH, 26, 8);
+        });
+        sink.add(p + "-down", List.of(), 160, () -> {
+            CaveSites.Site s = SITES.get("breach");
+            if (s == null) return;
+            int y = s.kind().breach().mouthFromY() + 6;
+            double[] a = CaveSites.axis(s, y), b = CaveSites.axis(s, s.top() + 4);
+            eye(a[0], y, a[1], b[0] + 2, s.top() + 4, b[1]);
+        });
+        sink.add(p + "-ledge", List.of(), 160, () -> {
+            CaveSites.Site s = SITES.get("breach");
+            if (s == null) return;
+            int step = Math.max(1, s.kind().ledgeStep()), y = s.top() + step * 2;
+            double[] a = CaveSites.axis(s, y + 3);
+            double t = CaveSites.ledgeAngle(s, y), r = s.kind().shaftR();
+            eye(a[0] - Math.cos(t) * r * 0.6, y + 4, a[1] - Math.sin(t) * r * 0.6, a[0] + Math.cos(t) * r, y + 1, a[1] + Math.sin(t) * r);
+        });
+        sink.add(p + "-slab", List.of(), 160, () -> {
+            CaveSites.Site s = SITES.get("breach");
+            if (s == null) return;
+            double[] c = CaveSites.slabCentre(s);
+            double r = CaveSites.slabRadius(s);
+            if (!around(c[0], CaveSites.slabTop(s) + 2, c[1], r + 4, 7, 100)) around(c[0], CaveSites.slabTop(s) + 2, c[1], r * 0.8, 5, 100);
+        });
+        sink.add(p + "-slablow", List.of(), 140, () -> {
+            CaveSites.Site s = SITES.get("breach");
+            if (s == null) return;
+            double[] c = CaveSites.slabCentre(s);
+            around(c[0], CaveSites.slabTop(s) + 2, c[1], CaveSites.slabRadius(s) * 0.7, 1, 220);
+        });
     }
 
     // ---- the arenas ----
