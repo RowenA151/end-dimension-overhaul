@@ -392,7 +392,7 @@ public final class SkyShapes {
 
     static final int STAR_RISE = 5;
 
-    /** The ring spot a Fixed Star lock lands on: the inner ring where the spoke meets it, {x, y, z} (y: the ring's top). */
+    /** The ring spot a trip to a Fixed Star comes out on: the inner ring where the spoke meets it, {x, y, z} (y: the ring's top). */
     public static int[] haloLanding(SkyLayout.Halo h) {
         double a = spoke(h), r = innerRing(h);
         return new int[] {h.x() + (int) Math.round(Math.cos(a) * r), h.y() + tilt(h, 0, a), h.z() + (int) Math.round(Math.sin(a) * r)};

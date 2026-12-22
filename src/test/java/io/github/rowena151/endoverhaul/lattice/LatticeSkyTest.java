@@ -79,4 +79,26 @@ class LatticeSkyTest {
         org.junit.jupiter.api.Assertions.assertTrue(seeded.stars().size() >= 4 && seeded.stars().size() <= 7);
         org.junit.jupiter.api.Assertions.assertEquals(LatticeSky.MAX_FIGURE_STARS, LatticeSky.starsFor(500));
     }
+
+    @Test
+    void fixedStarsAlwaysShowClearOfTheBoundFigure() {
+        var p = LatticeSky.Params.DEFAULT;
+        var look = LatticeSky.StarLook.DEFAULT;
+        var r = new java.util.Random(7);
+        for (int n = 0; n < 200; n++) {
+            int tx = r.nextInt(20000) - 10000, tz = r.nextInt(20000) - 10000;
+            var bound = LatticeSky.constellations(0, 0, List.<int[]>of(new int[] {tx, tz}), 0, 0, tx, tz, true, p).get(0);
+            LatticeSky.Dir was = null;
+            for (int a = 0; a <= 720; a++) {
+                // One star swung all round the traveller: above the horizon, clear of the bound figure, never jumping.
+                double az = Math.toRadians(a / 2.0);
+                double x = 500.5 - Math.sin(az) * 5000, z = 500.5 + Math.cos(az) * 5000;
+                var d = LatticeSky.fixedStars(x, z, List.<int[]>of(new int[] {500, 500}), bound, 6, look).get(0);
+                assertTrue(Math.toDegrees(Math.asin(d.y())) >= look.height() - 1e-6, "sunk");
+                assertTrue(LatticeGlimpse.clearOf(d, bound.centre(), bound.radiusDegrees(), 6), "in the bound figure, target " + tx + " " + tz + " at " + a / 2.0);
+                if (was != null) assertTrue(LatticeGlimpse.degrees(was, d) < 2, "the star jumped");
+                was = d;
+            }
+        }
+    }
 }

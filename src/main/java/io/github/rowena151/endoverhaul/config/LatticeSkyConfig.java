@@ -11,8 +11,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class LatticeSkyConfig {
     private LatticeSkyConfig() {}
 
-    private static ModConfigSpec.DoubleValue WELL_RANGE, WELL_SCALE, WELL_BAND, GLIMPSE_RANGE, DIVERT_CONE, DIVERT_RISE, DIVERT_CLEAR;
-    private static ModConfigSpec.IntValue MAX_WELLS, WELL_REFRESH, WELL_STARS_MIN, WELL_STARS_MAX, GLIMPSE_CHECKS, DIVERT_LOOK, DIVERT_GRACE, DIVERTS;
+    private static ModConfigSpec.DoubleValue WELL_RANGE, WELL_SCALE, WELL_BAND, STAR_RANGE, STAR_HEIGHT, STAR_SPREAD, STAR_SIZE, GLIMPSE_RANGE, DIVERT_CONE, DIVERT_RISE, DIVERT_CLEAR;
+    private static ModConfigSpec.IntValue MAX_STARS, MAX_KNOWN_STARS, MAX_WELLS, WELL_REFRESH, WELL_STARS_MIN, WELL_STARS_MAX, GLIMPSE_CHECKS, DIVERT_LOOK, DIVERT_GRACE, DIVERTS;
 
     /** Defines the keys; called inside the {@code latticeSky} section while the spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -26,16 +26,24 @@ public final class LatticeSkyConfig {
                 .defineInRange("wellScale", 0.25, 0.01, 1.0);
         WELL_BAND = b.comment("Degrees above the horizon the nearest passing well stands at most (they rise as they near and sink behind).")
                 .defineInRange("wellBand", 20.0, 0.0, 80.0);
+        MAX_STARS = b.comment("Fixed Stars (docs/22) shown on every trip: the nearest this many to its way (0: only those the traveller has touched).")
+                .defineInRange("maxStars", 6, 0, 32);
+        STAR_RANGE = b.comment("End blocks from a trip's way within which an untouched Fixed Star shows.").defineInRange("starRange", 8192.0, 0.0, 65536.0);
+        MAX_KNOWN_STARS = b.comment("Fixed Stars the traveller has touched, shown from any distance (nearest first).").defineInRange("maxKnownStars", 16, 0, 32);
+        STAR_HEIGHT = b.comment("Degrees above the horizon the lowest Fixed Star stands (it rises over the bound figure where they would meet).")
+                .defineInRange("starHeight", 24.0, 0.0, 80.0);
+        STAR_SPREAD = b.comment("Degrees of height the Fixed Stars are spread over above that.").defineInRange("starSpread", 8.0, 0.0, 60.0);
+        STAR_SIZE = b.comment("Reach of a Fixed Star's rays in the Lattice, degrees.").defineInRange("starSize", 2.2, 0.2, 15.0);
         GLIMPSE_RANGE = b.comment("End blocks round a trip's far end in which an End City, a Keeper's hold, a quarry or a living domain shows as a sign star.")
                 .defineInRange("glimpseRange", 384.0, 0.0, 4096.0);
         GLIMPSE_CHECKS = b.comment("Most structure starts confirmed for one far end (nearest candidates first); a candidate not confirmed is never shown.")
                 .defineInRange("glimpseChecks", 4, 0, 32);
-        DIVERT_CONE = b.comment("Degrees from a passing well's figure the gaze must stay within to pick it.").defineInRange("divertCone", 6.0, 0.5, 45.0);
-        DIVERT_LOOK = b.comment("Ticks the gaze must hold on a passing well before a jump turns the trip aside to it.").defineInRange("divertLookTicks", 10, 1, 200);
+        DIVERT_CONE = b.comment("Degrees from a passing well's figure or a Fixed Star the gaze must stay within to pick it.").defineInRange("divertCone", 6.0, 0.5, 45.0);
+        DIVERT_LOOK = b.comment("Ticks the gaze must hold on a passing well or a Fixed Star before a jump turns the trip aside to it.").defineInRange("divertLookTicks", 10, 1, 200);
         DIVERT_GRACE = b.comment("Ticks a well looked at long enough stays picked after the gaze slips off it (passing wells sweep by fast).")
                 .defineInRange("divertGraceTicks", 10, 0, 200);
         DIVERT_RISE = b.comment("Blocks a traveller must rise over their cell's floor for the server to count a jump.").defineInRange("divertRise", 0.4, 0.05, 1.0);
-        DIVERTS = b.comment("Most times one trip can be turned aside to a passing well (0: never). A divert only ever shortens a trip.")
+        DIVERTS = b.comment("Most times one trip can be turned aside to a passing well or a Fixed Star (0: never).")
                 .defineInRange("divertsPerTrip", 2, 0, 16);
         DIVERT_CLEAR = b.comment("A well within this many End blocks of where the trip began, or of where it is bound, is never a divert.")
                 .defineInRange("divertClear", 48.0, 0.0, 4096.0);
@@ -59,6 +67,14 @@ public final class LatticeSkyConfig {
 
     public static double wellRange() { return safe(WELL_RANGE, 1200.0); }
     public static int maxWells() { return safe(MAX_WELLS, 24); }
+    public static int maxStars() { return safe(MAX_STARS, 6); }
+    public static int maxKnownStars() { return safe(MAX_KNOWN_STARS, 16); }
+    public static double starRange() { return safe(STAR_RANGE, 8192.0); }
+    /** How Fixed Stars stand in the Lattice's sky. */
+    public static LatticeSky.StarLook starLook() {
+        var d = LatticeSky.StarLook.DEFAULT;
+        return new LatticeSky.StarLook(safe(STAR_HEIGHT, d.height()), safe(STAR_SPREAD, d.spread()), safe(STAR_SIZE, d.size()));
+    }
     public static int wellRefreshTicks() { return safe(WELL_REFRESH, 10); }
     public static double glimpseRange() { return safe(GLIMPSE_RANGE, 384.0); }
     public static int glimpseChecks() { return safe(GLIMPSE_CHECKS, 4); }

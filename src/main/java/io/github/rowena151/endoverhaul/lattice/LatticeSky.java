@@ -142,7 +142,40 @@ public final class LatticeSky {
         return out;
     }
 
-    private static final long WELL_SALT = 0x57E11_5A17L, SIGN_SALT = 0x5161_0F_7EL;
+    /**
+     * How Fixed Stars stand in the sky (config {@code latticeSky.star*}): the lowest one's height over the horizon and
+     * the spread above it (degrees), and the reach of a star's rays (degrees).
+     */
+    public record StarLook(double height, double spread, double size) {
+        public static final StarLook DEFAULT = new StarLook(24, 8, 2.2);
+    }
+
+    /**
+     * Where the Fixed Stars (End x, z in each entry's first two) stand, seen from virtual (x, z): over their bearing, at
+     * a height of their own that never sinks with distance, above the passing wells. One whose bearing nears the
+     * {@code bound} figure's rises clear over it by more than {@code cone} degrees (gliding, not stepping), so every star
+     * always shows and can be picked, and no one watching where they are bound picks one by accident.
+     */
+    public static List<Dir> fixedStars(double x, double z, List<int[]> stars, Constellation bound, double cone, StarLook look) {
+        double baz = Math.atan2(-bound.centre().x(), bound.centre().z());
+        double clear = bound.radiusDegrees() + Math.max(0, cone) + 1;
+        double top = Math.min(85, Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, bound.centre().y())))) + clear);
+        double full = Math.min(120, clear * 1.8), none = Math.min(180, clear * 3.2);
+        List<Dir> out = new ArrayList<>(stars.size());
+        for (int[] s : stars) {
+            double az = Math.atan2(-(s[0] + 0.5 - x), s[1] + 0.5 - z);
+            double elev = Math.min(85, look.height() + look.spread() * unit(mix(s[0], s[1]) ^ STAR_SALT, 1));
+            if (top > elev) {
+                double off = Math.abs(Math.toDegrees(Math.IEEEremainder(az - baz, 2 * Math.PI)));
+                double u = Math.max(0, Math.min(1, (none - off) / (none - full)));
+                elev += (top - elev) * u * u * (3 - 2 * u);
+            }
+            out.add(dir(az, Math.toRadians(elev)));
+        }
+        return out;
+    }
+
+    private static final long STAR_SALT = 0xF1BED57A2L, WELL_SALT = 0x57E11_5A17L, SIGN_SALT = 0x5161_0F_7EL;
 
     /** Where the marker above the origin is, from virtual (x, z): its direction and angular radius in degrees. */
     public static double[] marker(double x, double z, Params p) {

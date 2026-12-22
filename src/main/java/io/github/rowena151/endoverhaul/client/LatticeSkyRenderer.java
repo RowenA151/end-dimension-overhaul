@@ -36,6 +36,7 @@ public final class LatticeSkyRenderer {
     private static final float[] WARM = {1.0F, 0.88F, 0.62F};
     /** Sign stars by a far end (w5 B), by LatticeGlimpse.Sign: an End City violet, a Keeper's hold amber, a quarry deep red, a living domain gold. */
     private static final float[][] SIGN = {{0.78F, 0.48F, 1.0F}, {1.0F, 0.6F, 0.12F}, {0.9F, 0.16F, 0.2F}, {1.0F, 0.86F, 0.3F}};
+    private static final float[] STAR = {0.86F, 0.84F, 1.0F};
     private static final float[] WELL = {0.3F, 0.85F, 0.8F};
     private static List<float[]> field;
     private static int namedX = Integer.MIN_VALUE, namedZ = Integer.MIN_VALUE;
@@ -225,19 +226,22 @@ public final class LatticeSkyRenderer {
     }
 
     /**
-     * The standing wells a trip passes (w5 B): small dim teal figures. The one the gaze rests on, while the trip may
+     * The Fixed Stars, and the standing wells a trip passes (w5 B): small dim teal figures. The one the gaze rests on, while the trip may
      * still turn aside to it, brightens (the server says when a jump will take it).
      */
     private static void wells(BufferBuilder b, Matrix4f pose, Minecraft mc, LatticeView v, double vx, double vz, double time) {
-        if (v.wells().length < 2) return;
+        if (v.wells().length < 2 && v.stars().length < 3) return;
         List<int[]> at = new ArrayList<>(v.wells().length / 2);
         for (int i = 0; i + 1 < v.wells().length; i += 2) at.add(new int[] {v.wells()[i], v.wells()[i + 1]});
         List<LatticeSky.Constellation> figs = LatticeSky.wells(vx, vz, at, v.look(), v.sky());
-        int picked = -1;
+        int picked = -1, star = -1;
+        var bound = LatticeSky.constellations(vx, vz, List.<int[]>of(new int[] {v.aimX(), v.aimZ()}), 0, 0, v.aimX(), v.aimZ(), true, v.sky()).get(0);
+        List<int[]> starAt = new ArrayList<>();
+        for (int i = 0; i + 2 < v.stars().length; i += 3) starAt.add(new int[] {v.stars()[i], v.stars()[i + 1], v.stars()[i + 2]});
+        List<LatticeSky.Dir> starDirs = LatticeSky.fixedStars(vx, vz, starAt, bound, v.look().cone(), v.starLook());
         if (v.canDivert() && mc.player != null) {
             List<LatticeSky.Dir> dirs = new ArrayList<>();
             List<Integer> idx = new ArrayList<>();
-            var bound = LatticeSky.constellations(vx, vz, List.<int[]>of(new int[] {v.aimX(), v.aimZ()}), 0, 0, v.aimX(), v.aimZ(), true, v.sky()).get(0);
             for (int i = 0; i < figs.size(); i++) {
                 var c = figs.get(i);
                 if (LatticeGlimpse.divertable(c.gateX(), c.gateZ(), vx, vz, v.aimX(), v.aimZ(), v.entryX(), v.entryZ(), 0)
@@ -246,9 +250,13 @@ public final class LatticeSkyRenderer {
                     idx.add(i);
                 }
             }
+            int wellCount = dirs.size();
+            dirs.addAll(starDirs);
             int k = LatticeGlimpse.aimed(dirs, LatticeGlimpse.look(mc.player.getYRot(), mc.player.getXRot()), v.look().cone());
-            if (k >= 0) picked = idx.get(k);
+            if (k >= wellCount) star = k - wellCount;
+            else if (k >= 0) picked = idx.get(k);
         }
+        for (int i = 0; i < starDirs.size(); i++) fixedStar(b, pose, starDirs.get(i), v.starLook().size(), starAt.get(i)[2] == 1, i == star, time + i * 37);
         for (int f = 0; f < figs.size(); f++) {
             LatticeSky.Constellation c = figs.get(f);
             boolean on = f == picked;
@@ -272,6 +280,29 @@ public final class LatticeSkyRenderer {
                 }
             }
         }
+    }
+
+    /**
+     * A Fixed Star: one steady white star with four long rays, like the crown of End Rods it hangs in, so it is never
+     * taken for a well (teal) or the bound figure (amber). One the traveller may not come out at yet is dim, its rays
+     * short; the one the gaze rests on brightens in a broken ring.
+     */
+    private static void fixedStar(BufferBuilder b, Matrix4f pose, LatticeSky.Dir d, double size, boolean open, boolean on, double time) {
+        float a = (open ? 0.85F : 0.35F) * (0.94F + 0.06F * (float) Math.sin(time * 0.04)) * (on && open ? 1.25F : 1F);
+        double r = size * (open ? 1.0 : 0.55) * (on && open ? 1.3 : 1.0);
+        float s = (float) Math.tan(Math.toRadians(r)) * DIST;
+        SkyDraw.glow(b, pose, d.x(), d.y(), d.z(), s * 0.9F, STAR, 0.32F * a, 16);
+        SkyDraw.glow(b, pose, d.x(), d.y(), d.z(), s * 0.3F, WHITE, Math.min(1F, a), 10);
+        Vector3f n = new Vector3f((float) d.x(), (float) d.y(), (float) d.z()).normalize();
+        Vector3f[] f = SkyDraw.frame(n);
+        float t = (float) Math.tan(Math.toRadians(r));
+        for (int k = 0; k < 4; k++) {
+            Vector3f out = new Vector3f(k % 2 == 0 ? f[0] : f[1]).mul(k < 2 ? t : -t), mid = new Vector3f(out).mul(0.45F).add(n), end = out.add(n);
+            // Two strokes, the outer one thinner and fainter, so a ray tapers.
+            SkyDraw.line(b, pose, n.x, n.y, n.z, mid.x, mid.y, mid.z, s * 0.075F, WHITE, Math.min(1F, 0.8F * a));
+            SkyDraw.line(b, pose, n.x, n.y, n.z, end.x, end.y, end.z, s * 0.035F, STAR, Math.min(1F, 0.6F * a));
+        }
+        if (on) SkyDraw.arcs(b, pose, d.x(), d.y(), d.z(), size * 1.6 + 0.8, s * 0.02F + 0.03F, 4, 0.55F, time * 0.01, STAR, open ? 0.6F : 0.25F);
     }
 
     /**

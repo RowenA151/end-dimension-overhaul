@@ -1747,6 +1747,22 @@ public final class ClientTour {
         }));
         STOPS.add(new Stop("lattice-ride-2", List.of(), 30));
         STOPS.add(new Stop("lattice-ride-look", List.of(), 16, () -> perTick = ClientTour::lookAtPassingWell));
+        STOPS.add(new Stop("lattice-ride-star", List.of(), 16, () -> perTick = () -> lookAtFixedStar(false)));
+        STOPS.add(new Stop("lattice-ride-star-open", List.of(), 16, () -> perTick = () -> lookAtFixedStar(true)));
+    }
+
+    /** The tourist's gaze on the first Fixed Star of their sky; {@code known}: as one who has touched it. */
+    private static void lookAtFixedStar(boolean known) {
+        var p = player0();
+        if (p == null) return;
+        var trip = p.getData(io.github.rowena151.endoverhaul.registry.ModLattice.TRIP);
+        if (!trip.active()) return;
+        int[] s = io.github.rowena151.endoverhaul.travel.LatticeRoad.stars(p, trip);
+        if (s.length < 3) return;
+        if (known) p.setData(io.github.rowena151.endoverhaul.registry.ModLattice.KNOWN_STARS,
+                io.github.rowena151.endoverhaul.skylayer.KnownStars.of(p).with(s[0], s[1]));
+        var c = io.github.rowena151.endoverhaul.travel.LatticeRoad.starDirs(List.<int[]>of(new int[] {s[0], s[1]}), trip.x(), trip.z(), trip.targetX(), trip.targetZ()).get(0);
+        p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), (float) Math.toDegrees(Math.atan2(-c.x(), c.z())), (float) -Math.toDegrees(Math.asin(c.y())));
     }
 
     /** The tourist's gaze on the nearest passing well that can be picked, as a player tracking it would hold it. */

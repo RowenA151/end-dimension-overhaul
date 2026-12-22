@@ -102,7 +102,7 @@ const CH = [
     ['A living Eyrie','Something rises by the Roost while its dragon is calm. Step in and it lifts you to just under the veil. Once you have killed a dragon it takes you all the way.'],
     ['An Elder Wyrm','Tame one with Coral Dust and ride it up. No chain holds its rider.'],
     ['Stormglass','A Lift Pad set on it reaches 320 blocks: a road you build once.'],
-    ['A Fixed Star','Once locked, a Sealed First Liquid lands you on its Halo.'],
+    ['A Fixed Star','On a trip through the Lattice, look at one and jump to come out on its Halo.'],
     ['Wings','After your first kill, the sky is open. Fly.']], 'facts')}${pic('g-sky-glass', 'Stormglass on a Roost’s rim', 1)}${text(E.stormglass.x)}<p>To come down, jump. The veil catches you.</p>`),
   one('elder_perch', {shot:['sky-perch', 'The nest on its twisted spire'], who:['Elder Wyrm','Sky Dragon','Wyrm']}),
   page('The Halo', `${pic('g-sky-halo', 'Broken rings, with Drift Crystals to leap the gaps', 1)}<p>Two or three rings of stone round a pale core, far out over the Wastes. The rings are broken, and the Drift Crystals at the breaks let you leap across to the middle.</p>${pic('g-sky-star', 'The Fixed Star, held in its cage of End Rods', 1)}${text(E.fixed_star.x)}`),
