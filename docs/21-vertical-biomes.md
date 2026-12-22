@@ -97,6 +97,24 @@ the site's seed; each chunk sets only its own columns.
   live life value; the Breach's draft carries flecks up the shaft.
 - Tests: `CaveShapesTest`, `HeartHollowGameTests.theBeatRunsOutAlongLivingVeinsOnly`, the caves' smoke checks. Tour `cvf-<cave>`.
 
+## Strayed Halls (2026-12-22, Rowen: "some teleport dungeons in these cave biomes rarely as well")
+About one cave in ten holds a **stray doorway** (`strayedHalls.chance`, before the few caves with no level ground for it): a frame of
+the First with a lamp in its lintel, built of that cave's stone, whose air streams in. All five cave biomes can have one.
+- **Behind it** lies a hall torn out of the End: three platforms and an arena adrift in the dark of the Dead Lattice, joined only by
+  doors. A platform has three. One draws the air in and leads on; the still, dim ones lead back to the first platform, and so does a
+  fall (`fallDepth`). A way out stands at both ends. Which door is right comes from the hall's seed.
+- **The arena** has a Trial Core and Vault. Its two side doors lead to each other, blink traps throw a fighter about and beams push toward
+  the edge. Each cave has its own three waves (`dungeon_themes/strayed_*.json`, ground `endoverhaul:strayed/<cave>`) and all share
+  one loot table (`dungeon/strayed_hall`). Like a free-standing arena, a core here pays no Threshold Keys
+  (`wildPaysKeys`).
+- **One hall for each doorway**, shared by everyone who uses it, built on the server thread the first time and kept
+  (`StrayHalls.Halls`). Halls lie `hallSpacing` apart at negative z, on the far side of the players' pockets.
+- **Placing** (`stray/StrayDoors`): a pure function of the cave's site. The whole doorway fits one chunk, which alone reads its ground and
+  builds it, so it is safe under C2ME.
+- `/endoverhaul locate doorway` finds the nearest. Tests: `StrayLayoutTest`, `StrayHallGameTests`, the smoke check "Stray doorways"
+  (looks at the nearest three of each cave and walks a whole hall). Tour `stray` or `stray-<cave>` (`grotto`, `crystal`, `lantern`,
+  `heart`, `breach`). The doorway's texture: `scripts/stray-door.py`.
+
 ## The deep layer's forms (2026-12-21, Rowen: "too flat and basic")
 The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) is no longer flat lens slabs:
 - **Shoals**: two to five overlapping lobes strung along an axis, each with its own top, so tops step in terraces,

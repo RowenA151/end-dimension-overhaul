@@ -83,6 +83,7 @@ public final class Minds {
             mob.goalSelector.addGoal(1, new Moods.Bolt(mind));
             mob.goalSelector.addGoal(5, new Company.Follow(mind));
         } else if (n.has(Nature.Trait.CURIOUS)) mob.goalSelector.addGoal(1, new Moods.Bolt(mind));
+        if (mob instanceof io.github.rowena151.endoverhaul.brewer.EndBrewer) mob.goalSelector.addGoal(0, new Moods.Duck(mind));
         if (n.has(Nature.Trait.DREADS)) mob.goalSelector.addGoal(1, new Moods.Hush(mind));
         if (n.has(Nature.Trait.PLAYS)) mob.goalSelector.addGoal(4, new Company.Play(mind));
         if (n.has(Nature.Trait.GREETS)) mob.goalSelector.addGoal(4, new Company.Greet(mind));
@@ -143,10 +144,47 @@ public final class Minds {
         m.peace = 0;
         Vec3 from = e.getSource().getSourcePosition();
         if (from != null) m.spread(from);
+        if (m.nature.has(Nature.Trait.HERD)) return;
+        for (PathfinderMob k : m.kin()) if (k.hasLineOfSight(m.mob) && of(k) instanceof Mind o) o.hear(m.mob.getEyePosition()); // the rest look round
+    }
+
+    /** The others of {@code e}'s kind that see it turn to look at it. */
+    public static void watch(PathfinderMob e) {
+        for (Mind m : witnesses(e, MobLifeConfig.herdRange())) m.hear(e.getEyePosition());
+    }
+
+    /** {@code e} has burst out among the Brewers: those that see it duck, then look up at it. */
+    public static void duck(PathfinderMob e) {
+        for (Mind m : witnesses(e, MobLifeConfig.duckRange())) if (m.free() || m.dozing()) m.startle(e);
+    }
+
+    /** {@code e} is one of them again: the nearest that is free comes to greet it. */
+    public static void welcome(PathfinderMob e) {
+        if (!(of(e) instanceof Mind self)) return;
+        witnesses(e, MobLifeConfig.duckRange()).stream().sorted(java.util.Comparator.comparingDouble(m -> m.mob.distanceToSqr(e))).filter(m -> {
+            m.sound = null; // it was looking at it already
+            return self.meet(m.mob);
+        }).findFirst();
+    }
+
+    /** The minds of the End Brewers within {@code r} that see {@code e}. */
+    private static java.util.List<Mind> witnesses(PathfinderMob e, double r) {
+        if (!MobLifeConfig.enabled() || r <= 0) return java.util.List.of();
+        return e.level().getEntitiesOfClass(io.github.rowena151.endoverhaul.brewer.EndBrewer.class, e.getBoundingBox().inflate(r, r / 2, r), b -> b != e && b.isAlive() && b.hasLineOfSight(e))
+                .stream().map(Minds::of).filter(java.util.Objects::nonNull).toList();
     }
 
     /** A hunter that turns on one of a herd in its sight is seen by it, a moment later: the chase is on. */
     private static void onHunted(LivingChangeTargetEvent e) {
+        Mind self = e.getNewAboutToBeSetTarget() == null ? null : of(e.getEntity());
+        if (self != null && self.nature.has(Nature.Trait.GUARDS) && self.mob.getTarget() == null) {
+            if (self.dozing() && self.mob.hurtTime == 0) { // it sees nobody in its sleep: a noise, the watch or a blow wakes it first
+                e.setCanceled(true);
+                return;
+            }
+            Vec3 to = self.mob.position();
+            for (PathfinderMob m : self.kin()) if (of(m) instanceof Mind o && o.dozing()) o.hear(to);
+        }
         Mind m = of(e.getNewAboutToBeSetTarget());
         if (m == null || m.dozing() || !m.nature.has(Nature.Trait.HERD) || e.getEntity() == e.getNewAboutToBeSetTarget()) return;
         double sight = MobLifeConfig.hunterSight();

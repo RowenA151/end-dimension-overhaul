@@ -151,13 +151,17 @@ public class RelayGameTests {
         h.assertTrue(r.consumesAction(), "the crouched click fell through: " + r);
         h.assertTrue(a.getMainHandItem().isEmpty(), "the stack stayed in hand");
         h.assertTrue(EnderRelays.personal(a).total() == 4 && a.getEnderChestInventory().isEmpty(), "the stack did not reach the player's own Relay store");
+        // The same block looks fuller to a than to b: it sends no shared fill, and each client draws its own.
+        h.assertTrue(h.getBlockEntity(at) instanceof io.github.rowena151.endoverhaul.block.EnderRelayBlockEntity be
+                && be.shared() == io.github.rowena151.endoverhaul.block.EnderRelayBlockEntity.OWN, "outside a domain a Relay shows a shared store");
+        h.assertTrue(RelayView.fillOf(a) > 0 && RelayView.fillOf(b) == 0, "the fill is not each player's own: " + RelayView.fillOf(a) + ", " + RelayView.fillOf(b));
         b.setShiftKeyDown(false);
         b.gameMode.useItemOn(b, h.getLevel(), b.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
         h.assertTrue(b.getMainHandItem().isEmpty(), "outside a domain another player took from someone else's Relay");
         a.setShiftKeyDown(false);
         a.gameMode.useItemOn(a, h.getLevel(), a.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
         h.assertTrue(a.getMainHandItem().is(Items.DIAMOND) && a.getMainHandItem().getCount() == 4, "the owner did not get the diamonds back");
-        h.assertTrue(EnderRelays.personal(a).isEmpty(), "the store kept a copy");
+        h.assertTrue(EnderRelays.personal(a).isEmpty() && RelayView.fillOf(a) == 0, "the store kept a copy");
         var bot = tester(h, "relay_bot");
         bot.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND));
         bot.setShiftKeyDown(true);

@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BlockSoundAccessor",
+    "LocateCommandMixin",
     "ChunkAccessPendingAccessor",
     "TearSeaNoLavaMixin",
     "HeldWaterMixin",
@@ -93,6 +94,8 @@
     "ItemRendererOverchargeMixin",
     "HumanoidArmorOverchargeMixin",
     "BiomeLoopHushMixin",
+    "ClientLevelShadeMixin",
+    "LightingEndMixin",
     "MusicManagerMixin",
     "GroveParticleLifeMixin",
     "CryingObsidianLifeMixin",

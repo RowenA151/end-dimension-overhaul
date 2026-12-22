@@ -69,7 +69,7 @@ trailer('threshold-keeper', {...DUSK, title:'Threshold Keeper', dur:37.5, still:
   set(X){ vaultHall(X); const K = X.K = X.mob('threshold-keeper'); K.still = true; K.stiff = true; X.P = X.player(); X.sw = X.P.hold('sword', .05);
     X.links = Array.from({length:24}, (_, i) => { const m = blk(X.s,'chain',0,0,0,{s:.55}); m.visible = false; return m; }); X.key2 = window.WK.itemModel('trial-key', .05); X.key2.visible = false; X.key2.traverse(m => { if (m.isMesh){ m.material = m.material.clone(); m.material.emissive = m.material.color.clone().multiplyScalar(.55); if (m.material.map) m.material.emissiveMap = m.material.map; } }); X.s.add(X.key2);
     X.pebbles = Array.from({length:16}, (_, i) => { const m = blk(X.s, ['end_stone_bricks','end_cobblestone','void_slate_bricks'][i%3], 0, 0, 0, {s:.13+hn(i,2,2)*.2}); m.castShadow = true; const a = hn(i,1,4)*6.283, r = 1.4+hn(i,3,4)*1.8; m.userData = {x:Math.cos(a)*r, z:-4+Math.sin(a)*r*.8, r:hn(i,7,7)*3, t:5.1+i*.21}; return m; });
-    X.glow = X.lamp(V3(), '#a4ecdc', 0, 8); X.torch = X.lamp(V3(0,2.4,9.6), '#ff9440', 1.5, 12); X.lan = X.lamp(V3(4,6,-1), '#a8b4ff', .9, 7.5); X.warn = X.ring('#5fffc8'); X.warn2 = X.ring('#5fffc8', .5); X.boom = X.ring('#dfeee6'); X.gl = X.beam('#5fffc8', .13); X.gl2 = X.beam('#eafff8', .05);
+    X.glow = X.lamp(V3(), '#a4ecdc', 0, 8); X.torch = X.lamp(V3(0,2.4,9.6), '#ff9440', 1.5, 12); X.lan = X.lamp(V3(4,6,-1), '#a8b4ff', .9, 7.5); X.gl = X.beam('#5fffc8', .13); X.gl2 = X.beam('#eafff8', .05);
     X.sun = X.shaft(V3(-2.1,10.4,-6.8), V3(-.1,-.1,-4), 3, '#a9c9ff', .2);
     X.eyeM = new TH.MeshBasicMaterial({color:'#5fffc8'}); X.eye = new TH.Mesh(new TH.BoxGeometry(2.7,1.7,.3), X.eyeM); X.eye.position.set(0,2,-9.55); },
   upd(t, X, dt){
@@ -110,7 +110,6 @@ trailer('threshold-keeper', {...DUSK, title:'Threshold Keeper', dur:37.5, still:
     X.links.forEach((m, i) => { const d = i*.5; m.visible = ck > .02 && d < L; if (!m.visible) return; const at = e => { const p = from.clone().addScaledVector(dir, e); p.y += Math.sin(e/L*Math.PI)*slack*(1+Math.sin(e*1.1-t*26)*.5); return p; }; m.position.copy(at(d)); m.quaternion.setFromUnitVectors(V3(0,1,0), at(d+.1).sub(at(d-.1)).normalize()); m.rotateY(i%2 ? 1.57 : 0); });
     if (K.ready && K.bone('chain_1')) K.bone('chain_1').visible = !(ck > .02);
     // the slam: dust drawn in under it, then thrown out along the floor
-    X.warn.visible = X.warn2.visible = X.boom.visible = false;
     if (t > 21.25 && t < 22.2) X.pour('ring', 60, k => { for (let i=0;i<k;i++){ const a = Math.random()*6.283, r = 1+Math.random()*1.4; X.emit('poof', V3(kp.x+Math.cos(a)*r,.12,kp.z+Math.sin(a)*r), {...DUST, n:1, r:.1, v:[-Math.cos(a)*1.4,.7,-Math.sin(a)*1.4], sp:.3, size:.4, life:.6, op:.5}); } });
     const w = (t-22.27)/.5; if (w > 0 && w < 1) X.pour('wave', 260, k => { for (let i=0;i<k;i++){ const a = Math.random()*6.283, r = .8+w*4.4; X.emit('poof', V3(kp.x+Math.cos(a)*r,.12,kp.z+Math.sin(a)*r), {...DUST, n:1, r:.12, v:[Math.cos(a)*2.4,1.5*(1-w),Math.sin(a)*2.4], sp:.4, size:.62, life:.65, op:.7}); } });
     // the Glare: a line of motes that reaches for you, then the burn
@@ -169,7 +168,7 @@ trailer('threshold-keeper', {...DUSK, title:'Threshold Keeper', dur:37.5, still:
   dur:23, uses:X => [X.K, X.P],
   set(X){ X.mend = X.lamp(V3(0,3,-4), '#8ff0d8', 0, 7); },
   upd(t, X, dt){
-    const K = X.K, P = X.P, kp = glide([[0,0,-4],[3.1,0,-4],[5.2,.3,-.6],[14.6,.3,-.6],[18.4,0,-3.9],[30,0,-3.9]], t); X.links.forEach(m => m.visible = false); [X.key2, X.warn, X.warn2, X.boom, X.gl, X.gl2].forEach(m => m.visible = false);
+    const K = X.K, P = X.P, kp = glide([[0,0,-4],[3.1,0,-4],[5.2,.3,-.6],[14.6,.3,-.6],[18.4,0,-3.9],[30,0,-3.9]], t); X.links.forEach(m => m.visible = false); [X.key2, X.gl, X.gl2].forEach(m => m.visible = false);
     const PK = [[0,1.2,13],[2.9,.7,3.4],[5.3,.7,2.6],[6.0,.7,1.9],[6.2,.7,1.9],[6.62,.9,3.9],[7.6,.9,3.9],[8.3,.6,1.6],[8.9,.6,1.6],[9.3,.9,5.6],[10.5,.9,5.6],[11.2,1.9,1.1],[12.3,1.9,1.1],[13.0,1.0,4.2],[15.4,.2,15],[30,.2,15]], pp = glide(PK, t), home = t > 14.6;
     const want = t < 2.8 ? 0 : !home ? yaw(kp, pp) : t < 18.2 ? Math.PI + .08 : 0; K.fa = dt > 0 && K.fa !== undefined ? K.fa + Math.atan2(Math.sin(want-K.fa), Math.cos(want-K.fa))*(1-Math.exp(-dt*3.6)) : want; K.at(kp, K.fa);
     K.seq2([[0,'idle_scan',1.2],[2.7,'combat_stance'],[3.1,'stalk'],[5.2,'combat_stance'],[6.05,'punch'],[7.1,'combat_stance'],[8.55,'punch'],[9.6,'combat_stance'],[11.42,'hurt'],[11.95,'hurt'],[12.5,'combat_stance'],[14.6,'stride'],[18.4,'idle_guard'],[20.4,'idle_vigil']], t, .2); K.hurt([11.42,11.95].some(h => t > h && t < h+.2) ? .62 : 0);

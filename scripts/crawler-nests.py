@@ -2,7 +2,7 @@
 """The Crawlers' nests (2026-12-22, Rowen: every spider has a hive, in its own style): block models and textures.
 
   crawler_sac       Seam Crawler: a wall of dusty webbing with clutches of pale eggs bulging out of every open face, a
-                    dark shape with a violet slit in each.
+                    dark shape with a violet slit in each; crawler_sac_0 to _2 have fewer eggs left, the rest torn husks.
   chime_nest        Chime Crawler: calcite-white webbing round lilac eggs, amethyst growing out of it; chime_nest_egg
                     adds the big glowing egg it lays when fed.
   bound_cocoon      Chainbound Crawler: a cocoon of the Keeper's plates hung from a chain and bound in iron, green light
@@ -163,14 +163,46 @@ def tilt(face):
     return {'up': 'xz', 'down': 'xz', 'north': 'xy', 'south': 'xy', 'east': 'yz', 'west': 'yz'}[face]
 
 
+def husk(face, u, v, w):
+    """What a hatched or cut egg leaves: its torn rim round a dark hollow."""
+    f, t = place(face, u, v, w, w, 0, .7)
+    f1, t1 = place(face, u + 1, v + 1, w - 2, w - 2, .7, .75)
+    hide = (OPPOSITE[face],)
+    rim = lambda fc, a, b: [8, 8, 8 + min(8, a), 8 + min(8, b)]
+    return [box(f, t, '#egg', rim, 0, hide), box(f1, t1, '#husk', lambda fc, a, b: [4, 4, 4 + min(8, a), 4 + min(8, b)], 0, hide)]
+
+
 def sac():
+    """Four looks, one a count of eggs left (crawler_sac is the full one): a face's five eggs go to husks a few at a time,
+    and only a full sac's eggs are ripe, with a lit violet slit in each."""
     webbing('crawler_sac', STONE[:3], SILK, 'sac')
     eggs_texture('crawler_sac_egg', EGG, PLUM, {(3, 3), (4, 3)})
-    rnd = random.Random('sac')
-    parts = [cube('#all')]
-    for f in FACES:
-        parts += clutch(f, rnd, (6, 5, 4, 4, 3))[0]
-    model('crawler_sac', {'all': 'endoverhaul:block/crawler_sac', 'egg': 'endoverhaul:block/crawler_sac_egg', 'particle': '#all'}, parts)
+    eggs_texture('crawler_sac_egg_unripe', EGG[:4], [EGG[1], EGG[2], EGG[2]], set())
+    # a hollow with torn threads across it, paler toward its rim (a husk shows the middle of this)
+    torn = _blotches('husk')
+    paint('crawler_sac_husk', lambda x, y: SILK[1] if (x + 2 * y) % 7 == 0 and torn(x, y) > 0 else SILK[0] if x in (4, 5) or y == 4
+          else tone(PLUM[:3], .5 + torn(x, y)))
+    slit = hexc(VEIN[3]) if isinstance(VEIN[3], str) else VEIN[3]
+    paint('crawler_sac_slit', lambda x, y: slit)
+    for eggs, whole in ((3, 5), (2, 3), (1, 1), (0, 0)):
+        rnd = random.Random('sac')
+        parts = [cube('#all')]
+        for f in FACES:
+            made, spots = clutch(f, rnd, (6, 5, 4, 4, 3))
+            parts += made[:2 * whole]
+            for u, v, w in spots[whole:]:
+                parts += husk(f, u, v, w)
+            if eggs == 3:
+                for u, v, w in spots[:3]:  # the slit of each big egg shines, so a ripe sac reads in the dark
+                    out = {6: 3, 5: 2.5, 4: 2}[w]
+                    c = (w - 2) / 4
+                    parts.append(box(*place(f, u + 1 + c * 1.5, v + 1 + c * 2, c, c, out, out + .05), '#slit', None, 13, (OPPOSITE[f],)))
+        model('crawler_sac' if eggs == 3 else 'crawler_sac_%d' % eggs,
+              {'all': 'endoverhaul:block/crawler_sac', 'egg': 'endoverhaul:block/crawler_sac_egg' + ('' if eggs == 3 else '_unripe'),
+               'husk': 'endoverhaul:block/crawler_sac_husk', 'slit': 'endoverhaul:block/crawler_sac_slit', 'particle': '#all'}, parts)
+    with open(os.path.join(ASSETS, 'blockstates/crawler_sac.json'), 'w') as f:
+        json.dump({'variants': {'eggs=%d' % n: {'model': 'endoverhaul:block/crawler_sac' + ('' if n == 3 else '_%d' % n)} for n in range(4)}}, f)
+        f.write('\n')
 
 
 def chime():
