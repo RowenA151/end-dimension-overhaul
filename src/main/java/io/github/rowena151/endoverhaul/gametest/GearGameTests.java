@@ -197,6 +197,20 @@ public class GearGameTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = "empty27", timeoutTicks = 60)
+    public static void theCrossbowsChainGoesWithAnArrowThatMissed(GameTestHelper h) {
+        floor(h, 27);
+        ServerPlayer p = player(h, 1.5, 1, 13.5);
+        p.setXRot(20);
+        shootFrom(h, p);
+        var chains = p.getBoundingBox().inflate(24);
+        h.assertTrue(!h.getLevel().getEntitiesOfClass(GearChain.class, chains).isEmpty(), "no chain behind the arrow");
+        h.runAfterDelay(12, () -> {
+            h.assertTrue(h.getLevel().getEntitiesOfClass(GearChain.class, chains, c -> c.holder() == p).isEmpty(), "the chain still lies there with the landed arrow");
+            h.succeed();
+        });
+    }
+
     // ---- shields
 
     /** Shoots {@code shot} from a target at a player who has been raising {@code shield} for {@code raised} ticks; how many rebounds. */

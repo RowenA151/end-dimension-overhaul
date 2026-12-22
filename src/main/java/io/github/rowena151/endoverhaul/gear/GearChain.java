@@ -58,6 +58,9 @@ public class GearChain extends Entity {
     private static final EntityDataAccessor<Float> LENGTH = SynchedEntityData.defineId(GearChain.class, EntityDataSerializers.FLOAT);
 
     private int left, stuck;
+    /** Where the arrow on it was a tick ago. */
+    @Nullable
+    private Vec3 arrowWas;
 
     public GearChain(EntityType<? extends GearChain> type, Level level) {
         super(type, level);
@@ -190,8 +193,10 @@ public class GearChain extends Entity {
 
     private void run(AbstractArrow arrow) {
         Entity h = holder();
-        // a landed arrow lies still; one that flew past the end of the chain goes on without it
-        if (h == null || !h.isAlive() || arrow.getDeltaMovement().lengthSqr() < 0.01 || arrow.distanceTo(h) > GearConfig.reach() || tickCount > 100) letGo();
+        // a landed arrow lies still, whatever speed it keeps; one that flew past the end of the chain goes on without it
+        boolean landed = arrow.position().equals(arrowWas);
+        arrowWas = arrow.position();
+        if (h == null || !h.isAlive() || landed || arrow.distanceTo(h) > GearConfig.reach() || tickCount > 100) letGo();
     }
 
     private void reel(LivingEntity t) {

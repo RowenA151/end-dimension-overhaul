@@ -111,6 +111,19 @@ def shell_shield():
     return im
 
 
+def gear_chain():
+    """The Chain Post's six links in worn iron, a little lighter than vanilla's chain so it reads in the End's dark."""
+    im = Image.open(os.path.join(OUT, "block/chain_post_chain.png")).convert("RGBA")
+    p = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            if p[x, y][3]:
+                v = lum(p[x, y])
+                p[x, y] = hx("a9b0bd" if v > 150 else "8b92a1" if v > 125 else "666d7d" if v > 95 else "3b4252")
+    return im
+
+
+save(gear_chain(), "block/gear_chain")
 save(chained_arrow(), "item/chained_arrow")
 save(flying_arrow(), "entity/projectiles/chained_arrow")
 for s in ("standby", "pulling_0", "pulling_1", "pulling_2", "arrow", "firework"):

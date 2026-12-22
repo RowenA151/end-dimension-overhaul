@@ -27,7 +27,7 @@ public class ChainedArrowRenderer extends ArrowRenderer<ChainedArrow> {
         Vec3 end = arrow.landed() || still < 0.1 ? tail.add(0, -0.7, 0)
                 : tail.add(back.scale(1.1)).add(0, -0.25 + 0.12 * Math.sin((arrow.tickCount + partial) * 1.7), 0);
         Vec3 mid = tail.add(end).scale(0.5).add(0, arrow.landed() ? 0 : -0.08, 0);
-        ChainShotRenderer.links(pose.last(), buffers, List.of(tail, mid, end), GearChainRenderer.THICK, light);
+        GearChainRenderer.links(pose, buffers, List.of(tail, mid, end), light);
     }
 
     @Override
