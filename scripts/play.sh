@@ -5,7 +5,7 @@
 # _careful on the end it backs off from wind-ups, with _iron it wears plain iron), a structure's name (end_city, first_well ...), or any End biome's name (end_wastes, high_roost ...),
 # or mob_<creature> / herd_<creature>: half a minute beside one, or eight, to hear it (mob_wyrm, herd_scutter ...)
 # Also aerie and observatory: the sky's two dungeons, their Trial Cores started as the bot comes in.
-# undercroft (under an End City), stray (a cave's stray doorway, its hall and fight), breakcore and breakvault (an arena's Core or Vault mined),
+# undercroft (under an End City), stray (a cave's stray doorway, its hall and fight; stray_grotto, _crystal, _lantern, _heart or _breach for one cave's), breakcore and breakvault (an arena's Core or Vault mined),
 # cocoon (a moth fed until it is an Elytra), skyglide (an elytra among the sky's packs and giants), shelfglide (in an Inverted Shelf's pull),
 # torntower and mooring (on foot from the islet to a Starward Shoals ruin's loot and back),
 # moult (through the Great Skin to its urns, then a Rasp fed and flown with), boneshoals (up into the fallen dragon's skull, its breath, a

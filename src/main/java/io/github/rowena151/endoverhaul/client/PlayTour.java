@@ -185,7 +185,8 @@ final class PlayTour {
                 case "undercroft" -> scene(sink, scene, () -> undercroft(c), 2400, Bot.HUNT);
                 case BREAK_CORE, BREAK_VAULT -> scene(sink, scene, () -> trial(name.equals(BREAK_CORE) ? ArenaStyle.CHAIN_FORGE : ArenaStyle.WAYFARER, c), name.equals(BREAK_CORE) ? 1200 : 3600, Bot.HUNT);
                 // from a cave through a stray doorway, by the drawing doors to the last platform, and its fight
-                case "stray" -> scene(sink, scene, () -> stray(c), 4000, Bot.WALK);
+                case "stray", "stray_grotto", "stray_crystal", "stray_lantern", "stray_heart", "stray_breach" ->
+                        scene(sink, scene, () -> stray(c, name.substring("stray".length()).replace("_", "")), 4000, Bot.WALK);
                 case "cocoon" -> scene(sink, scene, () -> cocoon(ax, az), 2400, Bot.FEED);
                 // on an elytra: at the giant Puffwisps and Skyrays that live in a sky biome, and in the pull of an Inverted Shelf
                 case "skyglide" -> scene(sink, scene, () -> {
@@ -453,25 +454,34 @@ final class PlayTour {
         EndOverhaul.LOGGER.warn("PLAY no undercroft");
     }
 
-    /** In a cave, some steps before the nearest stray doorway. */
-    private static void stray(Cluster c) {
+    /** In a cave, some steps before the nearest stray doorway; {@code cave} is part of the cave biome's name, or empty for any. */
+    private static void stray(Cluster c, String cave) {
         var lat = EndLattice.get(server);
         double e = lat.settings().endScale();
-        for (var d : io.github.rowena151.endoverhaul.command.LocateDoorways.find(io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.sites(lat), BlockPos.containing(c.centerX() * e, 80, c.centerZ() * e), 8000, 6)) {
+        for (var d : io.github.rowena151.endoverhaul.command.LocateDoorways.find(io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.sites(lat), BlockPos.containing(c.centerX() * e, 80, c.centerZ() * e), 16000, cave.isEmpty() ? 6 : 200)) {
+            if (!d.site().kind().id().contains(cave)) continue;
             BlockPos at = d.pos();
             for (int cx = -2; cx <= 2; cx++) for (int cz = -2; cz <= 2; cz++) end.getChunk((at.getX() >> 4) + cx, (at.getZ() >> 4) + cz);
             for (int y = at.getY() - 7; y <= at.getY() + 7; y++) {
                 if (!end.getBlockState(at.atY(y)).is(io.github.rowena151.endoverhaul.registry.ModStray.STRAY_DOOR.get())) continue;
                 doorway = at.atY(y);
-                for (int out = 8; out > 1; out--)
-                    for (int dy = 3; dy >= -3; dy--) {
-                        BlockPos p = doorway.relative(d.door().face(), out).above(dy);
-                        if (!free(p) || !free(p.above()) || free(p.below())) continue;
-                        player().teleportTo(end, p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0, 0);
-                        home = player().position();
-                        EndOverhaul.LOGGER.info("PLAY {} blocks before the stray doorway at {} ({})", out, doorway, d.site().kind().id());
-                        return;
+                // out from it as far as one can walk straight back in: the bot finds no way round
+                BlockPos p = doorway.relative(d.door().face(), 1);
+                int out = 1;
+                step:
+                for (; out < 8; out++) {
+                    for (int dy : new int[] {0, -1, 1}) {
+                        BlockPos q = p.relative(d.door().face()).above(dy);
+                        if (!free(q) || !free(q.above()) || free(q.below()) || dy < 0 && !free(q.above(2)) || dy > 0 && !free(p.above(2))) continue;
+                        p = q;
+                        continue step;
                     }
+                    break;
+                }
+                player().teleportTo(end, p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0, 0);
+                home = player().position();
+                EndOverhaul.LOGGER.info("PLAY {} blocks before the stray doorway at {} ({})", out, doorway, d.site().kind().id());
+                return;
             }
         }
         EndOverhaul.LOGGER.warn("PLAY no stray doorway");
@@ -1091,6 +1101,11 @@ final class PlayTour {
                 Vec3 to = goal;
                 if (to == null) break;
                 look(me, to.add(0, 1.2, 0), 0.4F);
+                if (doorway != null && mc.level.dimension() == net.minecraft.world.level.Level.END) { // the way in was tried step by step: straight up it
+                    forward = true;
+                    jump = me.horizontalCollision;
+                    break;
+                }
                 if (detour > 0) detour--;
                 else heading = yawTo(me, to);
                 walk(mc, me, heading);

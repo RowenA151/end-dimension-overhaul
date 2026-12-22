@@ -22,7 +22,7 @@
     [
       {
         "entity": "endoverhaul:peeled",
-        "count": 2,
+        "count": 1,
         "from": "back"
       },
       {
@@ -41,15 +41,15 @@
       },
       {
         "entity": "endoverhaul:tear_cube",
-        "count": 2,
-        "from": "flanks",
-        "after": 80
+        "count": 1,
+        "from": "gate",
+        "after": 120
       },
       {
         "entity": "minecraft:endermite",
-        "count": 4,
+        "count": 3,
         "from": "ring",
-        "after": 200
+        "after": 240
       }
     ]
   ],
