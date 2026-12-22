@@ -3,6 +3,9 @@
   "values": [
     "endoverhaul:void_slate",
     "endoverhaul:polished_void_slate",
-    "endoverhaul:weeping_stone"
+    "endoverhaul:weeping_stone",
+    "endoverhaul:pale_void_froglight",
+    "endoverhaul:teal_void_froglight",
+    "endoverhaul:violet_void_froglight"
   ]
 }

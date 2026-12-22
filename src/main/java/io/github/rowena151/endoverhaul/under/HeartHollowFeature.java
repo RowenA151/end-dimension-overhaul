@@ -86,6 +86,7 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
         if (x0 + 16 < s.x() - reach || x0 > s.x() + reach || z0 + 16 < s.z() - reach || z0 > s.z() + reach) return any;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         if (in(s.x(), s.z(), x0, z0) && CaveBiomeDensity.openFloor(level, s, s.x(), s.z(), m) == Integer.MIN_VALUE) return any; // not cut here
+        CaveWalls.paint(level, s, x0, z0);
         tree(level, s, x0, z0, m);
         pods(level, s, x0, z0, m);
         pool(level, s, x0, z0, r, m);
@@ -123,21 +124,21 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
                     double foot = Math.max(0, 1 - (y - f) / 4.0), crown = Math.max(0, 1 - (roof - y) / 4.0);
                     double r = R * (1 + 0.9 * foot + 0.9 * crown);
                     boolean ring = Math.max(Math.abs(dx), Math.abs(dz)) == 2 && d <= 2.9;
-                    boolean basket = y >= yc && y <= yc + 2;
+                    boolean basket = y >= yc && y <= yc + 3;
                     if (basket) {
-                        // The cradle: a basket open on all four sides (three-wide windows two high), four corner ribs and a
+                        // The cradle: a basket open on all four sides (three-wide windows three high), four corner ribs and a
                         // lintel ring over it, so the Heart shows from anywhere on the floor; lamps at the lintel's corners.
                         boolean inner = Math.abs(dx) <= 1 && Math.abs(dz) <= 1;
                         boolean corner = Math.abs(dx) == 2 && Math.abs(dz) == 2;
                         if (inner) {
                             if (dx == 0 && dz == 0 && y == yc) level.setBlock(m.set(x, y, z), ModDomain.DRAGON_HEART.get().defaultBlockState(), Block.UPDATE_CLIENTS);
                             // a pale lamp hung from the trunk right over the Heart: the dark Heart reads against it from below
-                            else if (dx == 0 && dz == 0 && y == yc + 2 && UnderConfig.cradleLamps())
+                            else if (dx == 0 && dz == 0 && y == yc + 3 && UnderConfig.cradleLamps())
                                 level.setBlock(m.set(x, y, z), ModTearPond.PALE_FROGLIGHT.get().defaultBlockState(), Block.UPDATE_CLIENTS);
                             else level.setBlock(m.set(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
                             continue;
                         }
-                        if (ring && y == yc + 2)
+                        if (ring && y == yc + 3)
                             level.setBlock(m.set(x, y, z), corner && UnderConfig.cradleLamps() ? lamp : up, Block.UPDATE_CLIENTS);
                         else if (corner) level.setBlock(m.set(x, y, z), up, Block.UPDATE_CLIENTS);
                         else if (d <= 2.9) level.setBlock(m.set(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -196,7 +197,7 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
             double a = r.nextDouble() * Math.PI * 2;
             int y = s.floor() + 2 + r.nextInt(Math.max(1, s.h() - 6));
             int age = r.nextInt(3) == 0 ? 1 : PulsePodBlock.MAX_AGE;
-            if (y >= yc - 2 && y <= yc + 3) continue; // the cradle stays clear
+            if (y >= yc - 2 && y <= yc + 4) continue; // the cradle stays clear
             int px = s.x(), pz = s.z();
             for (double d = 0.5; d < 6; d += 0.5) {
                 int x = s.x() + (int) Math.round(Math.cos(a) * d), z = s.z() + (int) Math.round(Math.sin(a) * d);
@@ -221,8 +222,10 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
         int w = UnderConfig.heartPoolWidth();
         if (w <= 0) return;
         SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x9001AL));
-        double a = r.nextDouble() * Math.PI * 2, d = 0.55 + r.nextDouble() * 0.15;
-        int px = s.x() + (int) Math.round(Math.cos(a) * s.rx() * d), pz = s.z() + (int) Math.round(Math.sin(a) * s.rz() * d);
+        // on the low side of the bowl, clear of its ledges
+        int[] at = CaveSites.flat(s, r, 0.5, 0.7, (int) Math.ceil(w / 2.0) + 1);
+        if (at == null) return;
+        int px = at[0], pz = at[1];
         BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState(), tears = ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState();
         double half = w / 2.0;
         for (int x = px - w; x <= px + w; x++)

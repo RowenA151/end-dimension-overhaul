@@ -22,6 +22,14 @@ final class GuideTour {
         sink.add("guide-welcome", List.of(), 20, () -> open(0, "chapter/welcome", 0, ""));
         sink.add("guide-welcome-2", List.of(), 20, () -> open(0, "chapter/welcome", 1, ""));
         sink.add("guide-rift-gate", List.of(), 20, () -> open(1, "rift_gate", 0, ""));
+        sink.add("guide-land-2", List.of(), 20, () -> open(6, null, 1, ""));
+        sink.add("guide-reliquary", List.of(), 20, () -> open(1, "drowned_reliquary", 0, ""));
+        sink.add("guide-dragon-fight", List.of(), 20, () -> open(2, "chapter/dragon_fight", 0, ""));
+        for (String k : List.of("vaulter_spawn_egg", "tear_frog_spawn_egg", "void_drifter_spawn_egg", "wyrm_spawn_egg", "onlooker_spawn_egg", "young_dragon_spawn_egg", "custodian_spawn_egg", "shardmole_spawn_egg", "chorus_moth_spawn_egg", "peeled_spawn_egg", "the_first_spawn_egg", "breath_grazer_spawn_egg", "end_brewer_spawn_egg"))
+            sink.add("guide-" + k.replace("_spawn_egg", "").replace('_', '-'), List.of(), 20, () -> open(5, k, 0, ""));
+        for (String k : List.of("shard_crown", "waypost", "rookery_stack", "heart_hollow"))
+            sink.add("guide-" + k.replace('_', '-'), List.of(), 20, () -> open(6, k, 0, ""));
+        sink.add("guide-block", List.of(), 20, () -> open(8, "void_slate_bricks", 0, ""));
         sink.add("guide-creatures", List.of(), 20, () -> open(5, null, 0, ""));
         sink.add("guide-building-2", List.of(), 20, () -> open(8, null, 1, ""));
         sink.add("guide-enchant", List.of(), 20, () -> open(4, "enchantment.voidstep", 0, ""));

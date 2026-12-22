@@ -26,15 +26,19 @@ import org.joml.Matrix4f;
  *       ({@code mixin/LevelRendererSkyCullMixin}), and a faint sheet at {@code veilY} tints the sky.</li>
  *   <li>Inside the band ({@code veilBottom}..{@code veilTop}), the fog closes to {@code bandFogEnd} in navy #0E2A3A,
  *       thickest at the sheet.</li>
- *   <li>Over it, the sheet is a pale haze ({@code veilOpacityAbove}) the islands below show dimly through.</li>
+ *   <li>Over it, the sheet is a sea of pale cloud ({@code veilOpacityAbove}, in low swells) the islands and the storm
+ *       below show dimly through; it runs out to {@code veilReach} and rises to the horizon, where the air takes its haze
+ *       colour ({@code veilAirHaze}), so it ends in no rim.</li>
  * </ul>
  */
 public final class Starveil {
     private Starveil() {}
 
     private static final float NR = 0x0E / 255F, NG = 0x2A / 255F, NB = 0x3A / 255F;
-    /** The haze seen from above: a pale abyss cyan dulled toward navy. */
-    private static final float HR = 0x6F / 255F, HG = 0x9C / 255F, HB = 0xA4 / 255F;
+    /** The cloud sea seen from above: its hollows navy-cyan, its crests a pale abyss cyan. */
+    private static final float[] HOLLOW = {0.16F, 0.36F, 0.43F}, CREST = {0.66F, 0.89F, 0.90F};
+    /** The haze the far cloud sea and the horizon melt into. */
+    private static final float[] HAZE = {0.17F, 0.38F, 0.44F};
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(Starveil::render);
@@ -51,13 +55,34 @@ public final class Starveil {
             e.setNearPlaneDistance(Math.min(e.getNearPlaneDistance(), far * 0.2F));
             e.setCanceled(true);
         });
-        NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFogColor e) -> {
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (ViewportEvent.ComputeFogColor e) -> {
+            if (inEnd() && e.getCamera().getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE) {
+                float o = over(e.getCamera().getPosition().y) * (float) SkyConfig.veilAirHaze();
+                if (o > 0) {
+                    e.setRed(Mth.lerp(o, e.getRed(), HAZE[0]));
+                    e.setGreen(Mth.lerp(o, e.getGreen(), HAZE[1]));
+                    e.setBlue(Mth.lerp(o, e.getBlue(), HAZE[2]));
+                }
+            }
             float k = band(e.getCamera());
             if (k <= 0) return;
             e.setRed(Mth.lerp(k, e.getRed(), NR));
             e.setGreen(Mth.lerp(k, e.getGreen(), NG));
             e.setBlue(Mth.lerp(k, e.getBlue(), NB));
         });
+    }
+
+    /** The sheet as seen from over it goes on after the storm deck, which lies under it (from below the storm is in front). */
+    public static void registerOver() {
+        NeoForge.EVENT_BUS.addListener(Starveil::renderOver);
+        PackPass.replay(Starveil::renderOver);
+    }
+
+    /** How far an eye at {@code y} is over the veil: 0 under its band, 1 over it. */
+    static float over(double y) {
+        if (!inEnd()) return 0;
+        int lo = SkyConfig.veilY();
+        return smooth((float) Mth.clamp((y - lo) / Math.max(1, SkyConfig.veilTop() - lo), 0, 1));
     }
 
     private static boolean inEnd() {
@@ -117,15 +142,13 @@ public final class Starveil {
         Minecraft mc = Minecraft.getInstance();
         var cam = e.getCamera().getPosition();
         int veil = SkyConfig.veilY();
-        boolean above = cam.y > veil;
-        float alpha = (float) (above ? SkyConfig.veilOpacityAbove() : SkyConfig.veilOpacityBelow());
-        // inside the band the fog does the hiding
-        if (alpha <= 0.001 || (cam.y > SkyConfig.veilBottom() && cam.y < SkyConfig.veilTop())) return;
+        float alpha = (float) SkyConfig.veilOpacityBelow();
+        // inside the band the fog does the hiding; over it, renderOver draws the cloud sea
+        if (alpha <= 0.001 || cam.y > SkyConfig.veilBottom()) return;
         float fogStart = RenderSystem.getShaderFogStart(), fogEnd = Math.max(fogStart + 1, RenderSystem.getShaderFogEnd());
         float[] fog = RenderSystem.getShaderFogColor();
         float reach = Math.max(fogEnd * 1.15F, 64);
         float y = (float) (veil - cam.y);
-        float time = (mc.level.getGameTime() + e.getPartialTick().getGameTimeDeltaPartialTick(false)) / 20F;
         // a grid fixed in the world (so the cloud patches don't swim as you move), drawn round the camera
         int cell = CELL, n = (int) Math.ceil(reach / cell) + 1;
         int gx = Mth.floor(cam.x / cell), gz = Mth.floor(cam.z / cell);
@@ -138,7 +161,7 @@ public final class Starveil {
         RenderSystem.depthMask(false);
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        Sheet sh = new Sheet(b, pose, cam.x, cam.z, y, alpha, fog, fogStart, fogEnd, reach, time, above);
+        Sheet sh = new Sheet(b, pose, cam.x, cam.z, y, alpha, fog, fogStart, fogEnd, reach);
         for (int i = -n; i < n; i++)
             for (int j = -n; j < n; j++) {
                 int wx = (gx + i) * cell, wz = (gz + j) * cell;
@@ -163,33 +186,130 @@ public final class Starveil {
 
     /** One frame's sheet: colours each world-grid vertex. */
     private record Sheet(BufferBuilder b, Matrix4f pose, double cx, double cz, float y, float alpha, float[] fog, float fogStart, float fogEnd,
-            float reach, float time, boolean above) {
+            float reach) {
         void vert(int wx, int wz) {
             float x = (float) (wx - cx), z = (float) (wz - cz);
             float d = (float) Math.sqrt(x * x + z * z);
             float f = Mth.clamp((d - fogStart) / (fogEnd - fogStart), 0, 1);
             // the sheet's edge melts away, so no rim stands against the sky
             float edge = 1 - smooth(Mth.clamp((d / reach - 0.72F) / 0.28F, 0, 1));
-            float k, r, g, bl;
-            if (above) {
-                // a cloud floor: soft drifting patches, denser toward the horizon (seen at a grazing angle), its colour
-                // dulling into the fog far off
-                float cloud = (float) (0.65 * patch(wx / 56.0 + time * 0.02, wz / 56.0) + 0.35 * patch(wx / 19.0 - time * 0.035, wz / 19.0 + 7.3));
-                float grazing = Mth.clamp(d / Math.max(1, Math.abs(y) * 6), 0, 1);
-                k = Mth.clamp(alpha * (0.55F + 0.75F * cloud) + (1 - alpha) * grazing * 0.7F, 0, 0.97F) * edge;
-                float lift = 0.12F * cloud; // the thick patches catch a little more light
-                r = Mth.lerp(f * 0.85F, HR + lift * 0.6F, fog[0]);
-                g = Mth.lerp(f * 0.85F, HG + lift, fog[1]);
-                bl = Mth.lerp(f * 0.85F, HB + lift, fog[2]);
-            } else {
-                // from below, a faint tint that fades out with distance
-                k = alpha * (1 - f * f) * edge;
-                r = Mth.lerp(f, NR, fog[0]);
-                g = Mth.lerp(f, NG, fog[1]);
-                bl = Mth.lerp(f, NB, fog[2]);
-            }
-            b.addVertex(pose, x, y, z).setColor(r, g, bl, k);
+            // a faint tint that fades out with distance
+            float k = alpha * (1 - f * f) * edge;
+            b.addVertex(pose, x, y, z).setColor(Mth.lerp(f, NR, fog[0]), Mth.lerp(f, NG, fog[1]), Mth.lerp(f, NB, fog[2]), k);
         }
+    }
+
+    /** The cloud sea's mesh: rings of corners round the eye, each {@link #GROW} times wider than the last, shared so it has no seams. */
+    private static final int AROUND = 96;
+    private static final float GROW = 1.11F, FIRST = 6;
+    private static final float[] COS = new float[AROUND], SIN = new float[AROUND];
+    /** Two rings' corners: x, y, z, r, g, b, a. */
+    private static float[] inner = new float[AROUND * 7], outer = new float[AROUND * 7];
+
+    static {
+        for (int i = 0; i < AROUND; i++) {
+            COS[i] = (float) Math.cos(i * Math.PI * 2 / AROUND);
+            SIN[i] = (float) Math.sin(i * Math.PI * 2 / AROUND);
+        }
+    }
+
+    private static void renderOver(RenderLevelStageEvent e) {
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || PackPass.deferred() || !inEnd()) return;
+        Minecraft mc = Minecraft.getInstance();
+        var cam = e.getCamera().getPosition();
+        float alpha = (float) SkyConfig.veilOpacityAbove(), up = (float) (cam.y - SkyConfig.veilY());
+        // it gathers as the eye climbs out of the band's fog
+        float show = Mth.clamp((up - 4) / Math.max(1, SkyConfig.veilTop() - SkyConfig.veilY()), 0, 1);
+        if (alpha <= 0.001F || show <= 0) return;
+        float[] fog = RenderSystem.getShaderFogColor();
+        float reach = Math.min(SkyConfig.veilReach(), mc.gameRenderer.getDepthFar() * 0.94F), swell = (float) SkyConfig.veilSwell() * Mth.clamp(up / 40, 0.2F, 1);
+        double time = (mc.level.getGameTime() + e.getPartialTick().getGameTimeDeltaPartialTick(false)) / 20.0;
+        RenderSystem.disableCull();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
+        RenderSystem.depthMask(false);
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        for (int i = 0; i < AROUND; i++) sea(inner, i, 0, cam.x, cam.z, up, reach, swell, alpha, show, fog, time);
+        for (float d = FIRST; ; d *= GROW) {
+            float at = Math.min(d, reach);
+            for (int i = 0; i < AROUND; i++) sea(outer, i, at, cam.x, cam.z, up, reach, swell, alpha, show, fog, time);
+            band(b);
+            if (at >= reach) break;
+        }
+        // the haze over the horizon: the far sheet's own colour, thinning upward into the sky (a shader pack's sky keeps its own)
+        for (int k = 1; k <= SKIRT && !PackPass.replaying(); k++) {
+            float t = k / (float) SKIRT;
+            for (int i = 0; i < AROUND; i++) {
+                int o = i * 7;
+                System.arraycopy(inner, o, outer, o, 7);
+                outer[o + 1] = reach * (0.24F * t * t + 0.04F * t) - up * 0.01F;
+                outer[o + 6] = show * (1 - smooth(t));
+            }
+            band(b);
+        }
+        var mesh = b.build();
+        if (mesh != null) BufferUploader.drawWithShader(mesh);
+        RenderSystem.depthMask(true);
+        RenderSystem.disableBlend();
+        RenderSystem.enableCull();
+    }
+
+    private static final int SKIRT = 6;
+
+    /** Draws the band between the two rings; the outer one is then the next band's inner. */
+    private static void band(BufferBuilder b) {
+        for (int i = 0; i < AROUND; i++) {
+            int j = (i + 1) % AROUND;
+            put(b, inner, i);
+            put(b, outer, i);
+            put(b, outer, j);
+            put(b, inner, j);
+        }
+        float[] t = inner;
+        inner = outer;
+        outer = t;
+    }
+
+    private static void put(BufferBuilder b, float[] v, int k) {
+        int o = k * 7;
+        b.addVertex(v[o], v[o + 1], v[o + 2]).setColor(v[o + 3], v[o + 4], v[o + 5], v[o + 6]);
+    }
+
+    /** The fine clouds have faded into the broad ones by here (the mesh is too wide out there to hold them). */
+    private static final float FINE_TO = 190;
+
+    /** One corner of the cloud sea, {@code d} out on spoke {@code i}: swells near by, one smooth haze far off that rises to the horizon. */
+    private static void sea(float[] v, int i, float d, double cx, double cz, float up, float reach, float swell, float alpha, float show, float[] fog, double time) {
+        int o = i * 7;
+        float x = COS[i] * d, z = SIN[i] * d;
+        double wx = x + cx, wz = z + cz;
+        float broad = (float) patch(wx / 210 + time * 0.006, wz / 210 - 3.7), near = 1 - smooth(Mth.clamp((d - 60) / (FINE_TO - 60), 0, 1));
+        float cloud = broad, lit = 0;
+        if (near > 0) {
+            double px = wx / 52 + time * 0.018, pz = wz / 52;
+            float body = (float) patch(px, pz), fine = (float) patch(wx / 21 - time * 0.03, wz / 21 + 7.3);
+            cloud = Mth.lerp(near, broad, 0.3F * broad + 0.48F * body + 0.22F * fine);
+            lit = near * (body - (float) patch(px + 0.35, pz + 0.25)); // the side toward the light
+        }
+        float t = smooth(Mth.clamp((cloud - 0.22F) / 0.56F, 0, 1)), far = smooth(Mth.clamp((d - 90) / (reach * 0.8F - 90), 0, 1));
+        // nor may a bright bank stand edge-on at the horizon, where a hundred blocks fold into a line: by how flat the eye looks, too
+        far = Math.max(far, smooth(Mth.clamp((0.5F - up / Math.max(1, d)) / 0.3F, 0, 1)));
+        // out past the last islands the sheet climbs, until it meets the eye's own level at its end
+        float climb = Mth.clamp((d - 200) / Math.max(1, reach - 200), 0, 1);
+        v[o] = x;
+        v[o + 1] = Mth.lerp(climb * climb * (2 - climb), -up + swell * (2 * t - 1) * near, -up * 0.01F);
+        v[o + 2] = z;
+        float bright = Mth.clamp(1 + 0.9F * lit, 0.7F, 1.35F);
+        for (int c = 0; c < 3; c++) v[o + 3 + c] = Mth.lerp(far, Math.min(1, Mth.lerp(t, HOLLOW[c], CREST[c]) * bright), fog[c]);
+        // thin in the hollows, thicker where the eye looks along it
+        float grazing = Mth.clamp(d / Math.max(1, up * 3.2F), 0, 1);
+        float k = alpha * (0.82F + 0.4F * t);
+        v[o + 6] = Mth.clamp(k + (1 - k) * Math.max(grazing * 0.85F, far), 0, 1) * show;
+        // a shader pack paints its own sky and fog: there the far sheet thins into them instead of ending in our haze
+        if (PackPass.replaying()) v[o + 6] *= 1 - far;
     }
 
     private static float smooth(float t) {

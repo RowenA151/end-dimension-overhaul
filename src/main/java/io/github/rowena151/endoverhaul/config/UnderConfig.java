@@ -195,6 +195,7 @@ public final class UnderConfig {
     }
 
     private static final List<KindSpec> KINDS = new ArrayList<>();
+    private static final Map<String, ModConfigSpec.DoubleValue> WALL_COVER = new java.util.HashMap<>();
     private static final Map<String, KindSpec> BY_ID = new java.util.HashMap<>();
 
     private static KindSpec kind(ModConfigSpec.Builder b, CaveSites.Kind d, Map<EndZones.Zone, Double> chances, String what) {
@@ -219,6 +220,8 @@ public final class UnderConfig {
         for (var e : chances.entrySet())
             ch.put(e.getKey(), b.comment("Chance per cell of one where the host is " + e.getKey().name().toLowerCase(java.util.Locale.ROOT) + ".")
                     .defineInRange("chance" + cap(e.getKey().name()), e.getValue(), 0.0, 1.0));
+        if (d.breach() == null) WALL_COVER.put(d.id(), b.comment("How much of the chamber's walls, floor and roof is faced with the hollow's own stone and growth, as a share of its full dressing (0: bare End Stone and Void Slate).")
+                .defineInRange("wallCover", 1.0, 0.0, 1.5));
         KindSpec k = new KindSpec(cell, rMin, rMax, zs, hMin, hMax, fMin, fMax, sr, fl, mr, ls, ch, d, chances, breach);
         KINDS.add(k);
         BY_ID.put(d.id(), k);
@@ -249,6 +252,8 @@ public final class UnderConfig {
 
     private static final Map<String, Map<EndZones.Zone, Double>> DEFAULT_CHANCES = new java.util.HashMap<>();
 
+    /** How much of its dressing the chamber of kind {@code id} wears ({@link io.github.rowena151.endoverhaul.under} CaveWalls). */
+    public static double wallCover(String id) { return get(WALL_COVER.get(id), 1.0); }
     public static double caveHostHeightExtra() { return get(MIN_ISLAND_EXTRA, 12.0); }
     public static double caveDomainInnerShare() { return get(INNER_HALF, 0.5); }
     public static int caveFloorThickness() { return get(FLOOR_THICK, 4); }
@@ -261,7 +266,7 @@ public final class UnderConfig {
     static final Map<EndZones.Zone, Double> GROTTO_CHANCE = Map.of(EndZones.Zone.WASTES, 0.10, EndZones.Zone.FEN, 0.20, EndZones.Zone.DEEP, 0.12);
     private static ModConfigSpec.IntValue G_TERRACES_MIN, G_TERRACES_MAX, G_STALACTITES_MIN, G_STALACTITES_MAX, G_STALACTITE_LEN, G_FROGS_MIN, G_FROGS_MAX,
             G_DRIP_REACH, G_BROOD_CAP, G_BROOD_RANGE, G_SEALED_DEPTH;
-    private static ModConfigSpec.DoubleValue G_FROGLIGHT_ALIVE, G_FROGLIGHT_QUIET, G_DRIP, G_DRIP_QUIET, G_BROOD, G_ALIVE_POTENTIAL;
+    private static ModConfigSpec.DoubleValue G_POOL_GLOW, G_POOL_GLOW_QUIET, G_RIM_WEEPING, G_FROGLIGHT_ALIVE, G_FROGLIGHT_QUIET, G_DRIP, G_DRIP_QUIET, G_BROOD, G_ALIVE_POTENTIAL;
 
     private static void grotto(ModConfigSpec.Builder b) {
         b.comment("Weeping Grotto (plan Dec 21): a cave of still tear pools stepped like rimstone under the End Wastes, Breath Fen and Void Kelp",
@@ -272,8 +277,11 @@ public final class UnderConfig {
         G_STALACTITES_MIN = b.comment("Fewest Weeping Stone stalactites round the shaft's foot.").defineInRange("stalactitesMin", 8, 0, 64);
         G_STALACTITES_MAX = b.comment("Most Weeping Stone stalactites.").defineInRange("stalactitesMax", 14, 0, 64);
         G_STALACTITE_LEN = b.comment("Longest stalactite, blocks.").defineInRange("stalactiteLength", 8, 1, 20);
-        G_FROGLIGHT_ALIVE = b.comment("Share of pool rims set with Void Froglights where the dragons round the grotto would give life (world gen).").defineInRange("rimFroglightsAlive", 0.30, 0.0, 1.0);
-        G_FROGLIGHT_QUIET = b.comment("Share of pool rims set with froglights elsewhere.").defineInRange("rimFroglightsQuiet", 0.05, 0.0, 1.0);
+        G_FROGLIGHT_ALIVE = b.comment("Share of pool rims set with Void Froglights where the dragons round the grotto would give life (world gen).").defineInRange("rimFroglightsAlive", 0.0, 0.0, 1.0);
+        G_FROGLIGHT_QUIET = b.comment("Share of pool rims set with froglights elsewhere.").defineInRange("rimFroglightsQuiet", 0.0, 0.0, 1.0);
+        G_POOL_GLOW = b.comment("Share of pool floor set with Void Froglights, their light coming up through the tears, where the grotto is alive.").defineInRange("poolGlowAlive", 0.16, 0.0, 1.0);
+        G_POOL_GLOW_QUIET = b.comment("Share of pool floor set with froglights elsewhere.").defineInRange("poolGlowQuiet", 0.07, 0.0, 1.0);
+        G_RIM_WEEPING = b.comment("Share of pool rims that are Weeping Stone, wet through (the rest is Void Slate).").defineInRange("rimWeepingShare", 0.35, 0.0, 1.0);
         G_ALIVE_POTENTIAL = b.comment("The world-gen life potential (from the dragons' domains) at or above which a grotto is dressed alive.").defineInRange("alivePotential", 0.25, 0.0, 1.0);
         G_FROGS_MIN = b.comment("Fewest Tear Frogs set in a grotto at world gen (they stay: grotto frogs never fade).").defineInRange("frogsMin", 2, 0, 16);
         G_FROGS_MAX = b.comment("Most Tear Frogs set in a grotto at world gen.").defineInRange("frogsMax", 4, 0, 16);
@@ -293,8 +301,10 @@ public final class UnderConfig {
     public static int grottoStalactitesMin() { return get(G_STALACTITES_MIN, 8); }
     public static int grottoStalactitesMax() { return Math.max(grottoStalactitesMin(), get(G_STALACTITES_MAX, 14)); }
     public static int grottoStalactiteLength() { return get(G_STALACTITE_LEN, 8); }
-    public static double grottoFroglightAlive() { return get(G_FROGLIGHT_ALIVE, 0.30); }
-    public static double grottoFroglightQuiet() { return get(G_FROGLIGHT_QUIET, 0.05); }
+    public static double grottoFroglightAlive() { return get(G_FROGLIGHT_ALIVE, 0.0); }
+    public static double grottoFroglightQuiet() { return get(G_FROGLIGHT_QUIET, 0.0); }
+    public static double grottoPoolGlow(boolean alive) { return alive ? get(G_POOL_GLOW, 0.16) : get(G_POOL_GLOW_QUIET, 0.07); }
+    public static double grottoRimWeeping() { return get(G_RIM_WEEPING, 0.35); }
     public static double grottoAlivePotential() { return get(G_ALIVE_POTENTIAL, 0.25); }
     public static int grottoFrogsMin() { return get(G_FROGS_MIN, 2); }
     public static int grottoFrogsMax() { return Math.max(grottoFrogsMin(), get(G_FROGS_MAX, 4)); }
@@ -310,21 +320,23 @@ public final class UnderConfig {
     public static final CaveSites.Kind LANTERN = new CaveSites.Kind("endoverhaul:lantern_hollow", 0x3B9E5D17C40A6F21L, 256, 16, 20, 0.85, 22, 26, 18, 22,
             1.5, 0.35, 5.0, 4);
     static final Map<EndZones.Zone, Double> LANTERN_CHANCE = Map.of(EndZones.Zone.GROVE, 0.15, EndZones.Zone.MUSHROOM, 0.10);
-    private static ModConfigSpec.IntValue L_ROOSTS_MIN, L_ROOSTS_MAX, L_CAPACITY, L_BASE_LIGHT, L_LIGHT_PER_MOTH, L_SHEAR_DUST, L_CALM_LIGHT, L_CALM_REACH,
+    private static ModConfigSpec.IntValue L_ROOST_DROP, L_ROOSTS_MIN, L_ROOSTS_MAX, L_CAPACITY, L_BASE_LIGHT, L_LIGHT_PER_MOTH, L_SHEAR_DUST, L_CALM_LIGHT, L_CALM_REACH,
             L_HATCH_TICKS, L_HATCH_FLOWER, L_MOTH_CAP, L_MOTH_CAP_RANGE, L_ROOST_SEARCH, L_ROOST_TICK, L_GARDEN_MIN, L_GARDEN_MAX, L_PLANTS_MIN, L_PLANTS_MAX,
             L_GARDEN_PATCHES_MIN, L_GARDEN_PATCHES_MAX, L_PLANT_SPACING, L_ROOST_SPACING, L_ROOST_PULL,
             L_MOUTH_RANGE, L_MOUTH_PLANTS, L_CRAWLERS_QUIET, L_VINE_MAX;
-    private static ModConfigSpec.DoubleValue L_ALIVE_POTENTIAL, L_QUIET_SHARE, L_MOUTH_LITTER, L_GARDEN_SHARE, L_GARDEN_LEAVES;
+    private static ModConfigSpec.DoubleValue L_CAPS, L_FLUTTER, L_ALIVE_POTENTIAL, L_QUIET_SHARE, L_MOUTH_LITTER, L_GARDEN_SHARE, L_GARDEN_LEAVES;
+
+    private static ModConfigSpec.BooleanValue L_OPEN_FLOWERS;
 
     private static void lantern(ModConfigSpec.Builder b) {
         b.comment("Lantern Hollow (plan Dec 21): a domed moth cavern under the Chorus Grove and Duskcap Forest, lit by Moth Roosts, a chorus garden",
                 "under a flue that flares, ragged and overgrown, into the island top. At night the moths fly up the flue; by day they come home.").push("lanternHollow");
         kind(b, LANTERN, LANTERN_CHANCE, "hollow");
-        L_ROOSTS_MIN = b.comment("Fewest Moth Roosts hung from a hollow's ceiling.").defineInRange("roostsMin", 6, 0, 32);
-        L_ROOSTS_MAX = b.comment("Most Moth Roosts.").defineInRange("roostsMax", 10, 0, 32);
+        L_ROOSTS_MIN = b.comment("Fewest Moth Roosts hung from a hollow's ceiling.").defineInRange("roostsMin", 10, 0, 32);
+        L_ROOSTS_MAX = b.comment("Most Moth Roosts.").defineInRange("roostsMax", 14, 0, 32);
         L_CAPACITY = b.comment("Chorus Moths a roost holds (at most 3).").defineInRange("roostCapacity", 3, 1, 3);
-        L_BASE_LIGHT = b.comment("Light of an empty roost.").defineInRange("roostBaseLight", 4, 0, 15);
-        L_LIGHT_PER_MOTH = b.comment("Light each moth inside adds (a full roost: 4 + 3 x 2 = 10, which Seam Crawlers never step into).").defineInRange("roostLightPerMoth", 2, 0, 5);
+        L_BASE_LIGHT = b.comment("Light of an empty roost.").defineInRange("roostBaseLight", 5, 0, 15);
+        L_LIGHT_PER_MOTH = b.comment("Light each moth inside adds (a full roost: 5 + 3 x 3 = 14, which Seam Crawlers never step into).").defineInRange("roostLightPerMoth", 3, 0, 5);
         L_SHEAR_DUST = b.comment("Moth Dust a full roost (5 dust) gives to shears when calmed.").defineInRange("roostShearDust", 3, 0, 16);
         L_CALM_LIGHT = b.comment("Block light under a roost that calms it (End Rod, Void Froglight, a lit Duskcap).").defineInRange("calmLight", 10, 1, 15);
         L_CALM_REACH = b.comment("Blocks under a roost the calming light may be.").defineInRange("calmReach", 3, 1, 8);
@@ -346,6 +358,10 @@ public final class UnderConfig {
         L_PLANT_SPACING = b.comment("Least blocks between two of the garden's chorus plants.").defineInRange("gardenPlantSpacing", 3, 1, 16);
         L_ROOST_SPACING = b.comment("Least blocks between two Moth Roosts on the ceiling.").defineInRange("roostSpacing", 4, 1, 16);
         L_ROOST_PULL = b.comment("Where a roost's planned spot lies under an uncut part of the dome (the island's underside rises there), it moves this many times toward the hollow's middle, a quarter of the way each time, looking for the cut ceiling.").defineInRange("roostPullSteps", 3, 0, 3);
+        L_ROOST_DROP = b.comment("Longest twig (Chorus Fence) a Moth Roost hangs on under the ceiling, blocks: the lanterns hang at every height (0: all against the roof).").defineInRange("roostDropMax", 13, 0, 24);
+        L_CAPS = b.comment("Share of the garden's litter that carries a lit Duskcap (twice this in the Duskcap Forest).").defineInRange("gardenDuskcapShare", 0.05, 0.0, 1.0);
+        L_FLUTTER = b.comment("Chance each roost with moths also has one flying about it when the hollow is made; it stays (a full roost has no room for it).").defineInRange("flutterShare", 0.7, 0.0, 1.0);
+        L_OPEN_FLOWERS = b.comment("Whether the garden's chorus flowers stay in bloom: set open, and a flower at its last bloom inside a Lantern Hollow neither grows nor withers.").define("openFlowers", true);
         L_MOUTH_RANGE = b.comment("Blocks round the flue's mouth the moths' extra chorus grows.").defineInRange("mouthChorusRange", 10, 0, 32);
         L_MOUTH_PLANTS = b.comment("Extra chorus plants round the mouth (the moths' work by day).").defineInRange("mouthChorusPlants", 5, 0, 32);
         L_MOUTH_LITTER = b.comment("Share of the mouth's lip edged with Chorus Litter (or Duskcaps in the Duskcap Forest): a ragged, overgrown rim.").defineInRange("mouthLitterShare", 0.7, 0.0, 1.0);
@@ -356,11 +372,15 @@ public final class UnderConfig {
         b.pop();
     }
 
-    public static int roostsMin() { return get(L_ROOSTS_MIN, 6); }
-    public static int roostsMax() { return Math.max(roostsMin(), get(L_ROOSTS_MAX, 10)); }
+    public static int roostDropMax() { return get(L_ROOST_DROP, 13); }
+    public static double gardenDuskcapShare() { return get(L_CAPS, 0.05); }
+    public static double roostFlutterShare() { return get(L_FLUTTER, 0.7); }
+    public static boolean gardenOpenFlowers() { return get(L_OPEN_FLOWERS, true); }
+    public static int roostsMin() { return get(L_ROOSTS_MIN, 10); }
+    public static int roostsMax() { return Math.max(roostsMin(), get(L_ROOSTS_MAX, 14)); }
     public static int roostCapacity() { return get(L_CAPACITY, 3); }
-    public static int roostBaseLight() { return get(L_BASE_LIGHT, 4); }
-    public static int roostLightPerMoth() { return get(L_LIGHT_PER_MOTH, 2); }
+    public static int roostBaseLight() { return get(L_BASE_LIGHT, 5); }
+    public static int roostLightPerMoth() { return get(L_LIGHT_PER_MOTH, 3); }
     public static int roostShearDust() { return get(L_SHEAR_DUST, 3); }
     public static int roostCalmLight() { return get(L_CALM_LIGHT, 10); }
     public static int roostCalmReach() { return get(L_CALM_REACH, 3); }
@@ -397,7 +417,7 @@ public final class UnderConfig {
             C_LIP_MIN, C_LIP_MAX, C_VENT_WEBS_MIN, C_VENT_WEBS_MAX, C_HUSH_RANGE, C_HUSH_TICKS, C_DULL_TICKS, C_CHOIR_RANGE, C_CHOIR_COOLDOWN, C_CHOIR_MIN,
             C_CHIME_RANGE, C_TEND_INTERVAL, C_NEST_CAP, C_NEST_RANGE, C_BREED_COUNT, C_BREED_COOLDOWN, C_EGG_HATCH, C_NEST_STRING_MIN, C_NEST_STRING_MAX,
             C_NEST_SHARD_MAX, C_XP;
-    private static ModConfigSpec.DoubleValue C_ALIVE, C_CALCITE, C_POOL, C_QUIET_WEBS, C_HEALTH, C_DAMAGE, C_ARMOR, C_SPEED, C_NEST_HATCH, C_QUIET_HATCH;
+    private static ModConfigSpec.DoubleValue C_WALL_CLUSTERS, C_ALIVE, C_CALCITE, C_POOL, C_QUIET_WEBS, C_HEALTH, C_DAMAGE, C_ARMOR, C_SPEED, C_NEST_HATCH, C_QUIET_HATCH;
 
     private static void crystal(ModConfigSpec.Builder b) {
         b.comment("Crystal Hollow (plan Dec 21): an amethyst crawler forest under big End Wastes and Obsidian Wastes islands: the Choir Tree, small",
@@ -412,6 +432,7 @@ public final class UnderConfig {
         C_BRANCH_MAX = b.comment("Longest Choir Tree branch.").defineInRange("choirBranchMax", 7, 1, 16);
         C_ALIVE = b.comment("The world-gen life potential at or above which a hollow is dressed alive (frogs at the pool; quiet: cobwebs by the Choir Tree).").defineInRange("alivePotential", 0.25, 0.0, 1.0);
         C_CALCITE = b.comment("Share of the floor that is Calcite (the rest stays End Stone).").defineInRange("calciteCover", 0.3, 0.0, 1.0);
+        C_WALL_CLUSTERS = b.comment("Chance an open block beside the hollow's wall holds an amethyst cluster or bud growing from it (they light the walls).").defineInRange("wallClusters", 0.05, 0.0, 1.0);
         C_NESTS_MIN = b.comment("Fewest nest pods (Calcite and amethyst shells, 2 Chime Nests and cobwebs inside).").defineInRange("nestsMin", 2, 0, 8);
         C_NESTS_MAX = b.comment("Most nest pods.").defineInRange("nestsMax", 4, 0, 8);
         C_POOL = b.comment("Chance of one small tear pool on the floor (Tear Frogs come to it when the hollow is alive).").defineInRange("poolChance", 0.5, 0.0, 1.0);
@@ -446,6 +467,7 @@ public final class UnderConfig {
         b.pop();
     }
 
+    public static double crystalWallClusters() { return get(C_WALL_CLUSTERS, 0.05); }
     public static int crystalTreesMin() { return get(C_TREES_MIN, 6); }
     public static int crystalTreesMax() { return Math.max(crystalTreesMin(), get(C_TREES_MAX, 10)); }
     public static int crystalTreeHeightMin() { return get(C_TREE_H_MIN, 4); }
@@ -628,6 +650,9 @@ public final class UnderConfig {
     private static ModConfigSpec.DoubleValue H_POD_GROW, H_POD_SPROUT, H_POD_MIN_LIFE, H_CRADLE_SPARKS;
     private static ModConfigSpec.DoubleValue H_LIFE, H_CRADLE_LIFE, H_FADE_DAYS, H_RETURN_DAYS, H_RIM_WEIGHT, H_RIM_FROM, H_RIM_TO, H_BEAT_VOLUME, H_TRUNK;
 
+    private static ModConfigSpec.DoubleValue H_GLOW_SIZE, H_GLOW;
+    private static ModConfigSpec.IntValue H_LIGHT;
+
     private static void heart(ModConfigSpec.Builder b) {
         b.comment("Heart Hollow (plan Dec 21): a chamber in a big island holding the Heart Tree of Heartvein and a natural Dragon Heart in its",
                 "cradle. A cradled Heart is a life source (fixed radius, no spread); take the Heart and the hollow fades, set any Heart back and it",
@@ -668,9 +693,12 @@ public final class UnderConfig {
         H_CRADLE_HEIGHT = b.comment("Blocks the natural cradle's Heart sits over the chamber floor (at most the chamber's height less 6): low enough",
                 "that the Heart shows over its plate from most of the floor.").defineInRange("cradleHeight", 5, 3, 20);
         H_CRADLE_LAMPS = b.comment("The natural cradle's frame: Violet Void Froglights at its lintel's corners and its ribs' feet and a Pale one hung over the Heart, lighting it in its",
-                "basket so it reads from the chamber floor.").define("cradleLamps", true);
+                "basket so it reads from the chamber floor (off: the Heart itself is the brightest thing in its cave).").define("cradleLamps", false);
         H_CRADLE_SPARKS = b.comment("Chance each client display tick that a cradled Heart sheds a pale spark rising out of its basket (0: none).")
                 .defineInRange("cradleSparkChance", 0.35, 0.0, 1.0);
+        H_GLOW_SIZE = b.comment("How big a cradled Dragon Heart shows: its crystal's half-width, blocks (a Heart set down anywhere else keeps its block's size).").defineInRange("heartSize", 1.2, 0.3, 2.0);
+        H_GLOW = b.comment("How bright a Dragon Heart's halo is drawn (0: none).").defineInRange("heartGlow", 1.0, 0.0, 2.0);
+        H_LIGHT = b.comment("Light a Dragon Heart gives.").defineInRange("heartLight", 15, 0, 15);
         H_BEAT_MOTES = b.comment("Motes a cradled Heart gives off on each beat (seen from the chamber floor; 0: none).").defineInRange("beatMotes", 14, 0, 64);
         H_PODS_MIN = b.comment("Fewest Pulse Pods a natural Heart Tree holds when it is made.").defineInRange("pulsePodsMin", 10, 0, 64);
         H_PODS_MAX = b.comment("Most Pulse Pods a natural Heart Tree holds when it is made.").defineInRange("pulsePodsMax", 14, 0, 64);
@@ -707,7 +735,10 @@ public final class UnderConfig {
     public static int cradleRefreshTicks() { return get(H_CRADLE_REFRESH, 100); }
     public static double heartTrunkRadius() { return get(H_TRUNK, 1.6); }
     public static int cradleHeight() { return get(H_CRADLE_HEIGHT, 5); }
-    public static boolean cradleLamps() { return get(H_CRADLE_LAMPS, true); }
+    public static double heartSize() { return get(H_GLOW_SIZE, 1.2); }
+    public static double heartGlow() { return get(H_GLOW, 1.0); }
+    public static int heartLight() { return get(H_LIGHT, 15); }
+    public static boolean cradleLamps() { return get(H_CRADLE_LAMPS, false); }
     public static double cradleSparkChance() { return get(H_CRADLE_SPARKS, 0.35); }
     public static int beatMotes() { return get(H_BEAT_MOTES, 14); }
     public static int pulsePodsMin() { return get(H_PODS_MIN, 10); }

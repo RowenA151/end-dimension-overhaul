@@ -65,6 +65,8 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModWeather.DRAGON_LIGHTNING.get(), DragonLightningRenderer::new);
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModRift.RIFT_GATE_BE.get(), RiftGateRenderer::new);
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModLift.LIFT_PAD_BE.get(), LiftBeamRenderer::new);
+        e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDungeons.TRIAL_CORE_ENTITY.get(), TrialCoreRenderer::new);
+        e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDomain.DRAGON_HEART_BE.get(), DragonHeartRenderer::new);
         e.registerBlockEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDomain.CHAIN_POST_BE.get(), ChainPostRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModChains.CHAIN_SHOT.get(), ChainShotRenderer::new);
     }
@@ -161,20 +163,15 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     static void particles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent e) {
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.EMBER_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, false));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.TEAR_DRIP.get(), TearDripParticle.Provider::new);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.SWARM_MOTE.get(), sprites -> new WeatherParticle.Provider(sprites, true));
-        // The dragon's attack breath: vanilla's dragon breath particle, recoloured from magenta to the palette.
-        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), sprites -> {
-            var breath = new net.minecraft.client.particle.DragonBreathParticle.Provider(sprites);
-            return (o, level, x, y, z, vx, vy, vz) -> {
-                var p = breath.createParticle(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, level, x, y, z, vx, vy, vz);
-                if (p == null) return null;
-                int a = io.github.rowena151.endoverhaul.config.LookConfig.BREATH_FROM.i(), b = io.github.rowena151.endoverhaul.config.LookConfig.BREATH_TO.i();
-                float t = level.random.nextFloat();
-                p.setColor(net.minecraft.util.Mth.lerp(t, (a >> 16 & 255), (b >> 16 & 255)) / 255F, net.minecraft.util.Mth.lerp(t, (a >> 8 & 255), (b >> 8 & 255)) / 255F,
-                        net.minecraft.util.Mth.lerp(t, (a & 255), (b & 255)) / 255F);
-                return p;
-            };
-        });
+        // All dragon's breath is abyss cyan (one colour rule, Dec 21): the dragon's attacks, and vanilla's own breath
+        // particle wherever it shows (lingering clouds, fireball pools, the breath in the air). Only its colour changes
+        // here, on the client: a cloud still holds vanilla's particle, so a bottle fills from it as before.
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), EndOverhaulClient::breath);
+        e.registerSpriteSet(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, EndOverhaulClient::breath);
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.BREATH_BAND.get(),
+                sprites -> (o, level, x, y, z, vx, vy, vz) -> new BreathBand(level, x, y, z, o, sprites));
         // A dragon telegraph's mark: dust in its palette colour, full-bright so it reads on the End's dark ground.
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.MARK.get(), sprites -> (o, level, x, y, z, vx, vy, vz) ->
                 new net.minecraft.client.particle.DustParticle(level, x, y, z, vx, vy, vz, new net.minecraft.core.particles.DustParticleOptions(o.color(), o.scale()), sprites) {
@@ -183,6 +180,20 @@ public final class EndOverhaulClient {
                         return 0xF000F0;
                     }
                 });
+    }
+
+    /** Vanilla's dragon breath particle in the palette's cyan ({@code look.breath}). */
+    private static net.minecraft.client.particle.ParticleProvider<net.minecraft.core.particles.SimpleParticleType> breath(net.minecraft.client.particle.SpriteSet sprites) {
+        var breath = new net.minecraft.client.particle.DragonBreathParticle.Provider(sprites);
+        return (o, level, x, y, z, vx, vy, vz) -> {
+            var p = breath.createParticle(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, level, x, y, z, vx, vy, vz);
+            if (p == null) return null;
+            int a = io.github.rowena151.endoverhaul.config.LookConfig.BREATH_FROM.i(), b = io.github.rowena151.endoverhaul.config.LookConfig.BREATH_TO.i();
+            float t = level.random.nextFloat();
+            p.setColor(net.minecraft.util.Mth.lerp(t, (a >> 16 & 255), (b >> 16 & 255)) / 255F, net.minecraft.util.Mth.lerp(t, (a >> 8 & 255), (b >> 8 & 255)) / 255F,
+                    net.minecraft.util.Mth.lerp(t, (a & 255), (b & 255)) / 255F);
+            return p;
+        };
     }
 
     @SubscribeEvent
@@ -211,6 +222,8 @@ public final class EndOverhaulClient {
         Starveil.register(); // docs/22: the Starveil over the sky layer
         AbyssSky.register(); // polish Dec 21: the End's abyss-cyan sky and fog
         BreathSky.register();
+        Starveil.registerOver(); // from over the veil the storm lies under it: the sheet goes on top
+        ThermalView.register(); // docs/22: the Breath Thermals
         DomeEdge.register();
         io.github.rowena151.endoverhaul.compat.SpyglassImprovementsCompat.register();
         e.enqueueWork(() -> {

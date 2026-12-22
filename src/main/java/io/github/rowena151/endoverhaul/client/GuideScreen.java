@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.client;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.blaze3d.systems.RenderSystem;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import java.io.Reader;
 import java.util.ArrayDeque;
@@ -11,10 +12,12 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.PageButton;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -24,11 +27,15 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -45,8 +52,19 @@ public final class GuideScreen extends Screen {
     static final int W = 292, H = 190, LEFT_X = 22, RIGHT_X = 155, PAGE_W = 116, TOP = 18, BOTTOM = 158, LINE = 9, ROW = 18;
     static final int INK = 0x3B2E4A, TITLE = 0x5A2D82, FAINT = 0x8A7F96, HOVER = 0x307A4BA8;
 
-    /** One page of the book, as the screen shows it in a list and opens it. */
-    record Entry(boolean chapter, ItemStack icon, Component title, Component text, String key) {}
+    /** The picture plate under a page's title (its frame is drawn on the sheet at PLATE_U), and how far the picture sits inside it. */
+    static final int PLATE_W = 116, PLATE_H = 56, PLATE_U = 296, INSET = 3;
+    /** The page arrows on the sheet: right and left, plain and under the mouse. */
+    static final int ARROW_W = 24, ARROW_H = 13, ARROW_U = 296, ARROW_V = 60;
+    /** Icons are drawn this much brighter than in a slot: the End's dark blocks are hard to tell apart on paper. */
+    static final float ICON_LIGHT = 1.45F;
+
+    /**
+     * One page of the book, as the screen shows it in a list and opens it. picture: textures/gui/guide/&lt;name&gt;.png, or
+     * null for a plate drawn from the icon (the creature itself for a spawn egg, zoom times its usual size: a body much
+     * bigger or smaller than its hitbox needs one).
+     */
+    record Entry(boolean chapter, ItemStack icon, Component title, Component text, String key, ResourceLocation picture, float zoom) {}
 
     record Category(String id, ItemStack icon, Component title, Component desc, List<Entry> entries) {}
 
@@ -132,7 +150,7 @@ public final class GuideScreen extends Screen {
             String id = o.get("chapter").getAsString();
             ItemStack icon = o.has("icon") ? stack(o.get("icon").getAsString()) : new ItemStack(BuiltInRegistries.ITEM.get(EndOverhaul.id("end_guide")));
             return new Entry(true, icon, Component.translatable("guide.endoverhaul.chapter." + id + ".title"),
-                    Component.translatable("guide.endoverhaul.chapter." + id), "chapter/" + id);
+                    Component.translatable("guide.endoverhaul.chapter." + id), "chapter/" + id, picture(o), zoom(o));
         }
         String page = o.get("page").getAsString();
         ItemStack icon;
@@ -144,9 +162,17 @@ public final class GuideScreen extends Screen {
         } else {
             icon = stack(o.has("icon") ? o.get("icon").getAsString() : EndOverhaul.MODID + ":" + page);
             if (icon.isEmpty()) return null; // an item a pack or a later version took out
-            title = o.has("title") ? Component.translatable(o.get("title").getAsString()) : icon.getHoverName();
+            title = o.has("title") ? Component.translatable(o.get("title").getAsString()) : icon.getItem() instanceof SpawnEggItem egg ? egg.getType(icon).getDescription() : icon.getHoverName();
         }
-        return new Entry(false, icon, title, Component.translatable("info.endoverhaul." + page), page);
+        return new Entry(false, icon, title, Component.translatable("info.endoverhaul." + page), page, picture(o), zoom(o));
+    }
+
+    private static float zoom(JsonObject o) {
+        return o.has("zoom") ? o.get("zoom").getAsFloat() : 1;
+    }
+
+    private static ResourceLocation picture(JsonObject o) {
+        return o.has("picture") ? EndOverhaul.id("textures/gui/guide/" + o.get("picture").getAsString() + ".png") : null;
     }
 
     private static ItemStack stack(String id) {
@@ -179,9 +205,26 @@ public final class GuideScreen extends Screen {
             layout();
         });
         addRenderableWidget(search);
-        back = addRenderableWidget(new PageButton(x0 + 20, y0 + H - 24, false, b -> turn(-1), true));
-        forward = addRenderableWidget(new PageButton(x0 + W - 20 - 23, y0 + H - 24, true, b -> turn(1), true));
+        back = addRenderableWidget(new Arrow(x0 + 20, y0 + H - 27, false, b -> turn(-1)));
+        forward = addRenderableWidget(new Arrow(x0 + W - 20 - ARROW_W, y0 + H - 27, true, b -> turn(1)));
         layout();
+    }
+
+    /** A page arrow drawn from the book's own sheet, dark enough to be seen on the paper. */
+    private static final class Arrow extends PageButton {
+        private final boolean right;
+
+        Arrow(int x, int y, boolean right, OnPress press) {
+            super(x, y, right, press, true);
+            this.right = right;
+            width = ARROW_W;
+            height = ARROW_H;
+        }
+
+        @Override
+        public void renderWidget(GuiGraphics g, int mx, int my, float pt) {
+            g.blit(TEXTURE, getX(), getY(), ARROW_U + (isHoveredOrFocused() ? ARROW_W : 0), ARROW_V + (right ? 0 : ARROW_H), ARROW_W, ARROW_H, 512, 256);
+        }
     }
 
     /** Works out what the current spread shows. */
@@ -224,7 +267,7 @@ public final class GuideScreen extends Screen {
             }
             case ENTRY -> {
                 lines = font.split(place.entry().text(), PAGE_W);
-                int per = (BOTTOM - TOP) / LINE, first = per - 3;
+                int per = (BOTTOM - TOP) / LINE, first = firstLines(place.entry());
                 int pages = lines.size() <= first ? 1 : 1 + (lines.size() - first + per - 1) / per;
                 spreads = Math.max(1, (pages + 1) / 2);
             }
@@ -389,9 +432,8 @@ public final class GuideScreen extends Screen {
             ItemStack icon = r.entry() == null ? categories.get(r.category()).icon() : r.entry().icon();
             Component name = r.entry() == null ? categories.get(r.category()).title() : r.entry().title();
             int iy = r.y() + (rowHeight() - 16) / 2 - 1;
-            g.renderItem(icon, r.x(), iy);
-            int color = r.entry() != null && r.entry().chapter() ? TITLE : INK;
-            g.drawString(font, fit(name, r.w() - 20), r.x() + 19, r.y() + (rowHeight() - LINE) / 2, color, false);
+            icon(g, icon, r.x(), iy);
+            drawName(g, name, r.x() + 19, r.y(), r.w() - 19, r.entry() != null && r.entry().chapter() ? TITLE : INK);
             if (over && mx < r.x() + 16) hovered = icon;
         }
         if (place.view() != View.HOME) {
@@ -406,12 +448,30 @@ public final class GuideScreen extends Screen {
         if (!hovered.isEmpty()) g.renderTooltip(font, hovered, mx, my);
     }
 
-    /** A name cut to fit a row, with an ellipsis. */
-    private FormattedCharSequence fit(Component c, int w) {
-        if (font.width(c) <= w) return c.getVisualOrderText();
-        String s = c.getString();
-        while (!s.isEmpty() && font.width(Component.literal(s + "...").withStyle(c.getStyle())) > w) s = s.substring(0, s.length() - 1);
-        return Component.literal(s.stripTrailing() + "...").withStyle(c.getStyle()).getVisualOrderText();
+    /** An item icon, lit for the page. */
+    private static void icon(GuiGraphics g, ItemStack stack, int x, int y) {
+        g.flush();
+        RenderSystem.setShaderColor(ICON_LIGHT, ICON_LIGHT, ICON_LIGHT, 1);
+        g.renderItem(stack, x, y);
+        g.flush();
+        RenderSystem.setShaderColor(1, 1, 1, 1);
+    }
+
+    /** A name in a list row: whole on one line, or in smaller letters on up to two lines, never cut off. */
+    private void drawName(GuiGraphics g, Component name, int x, int y, int w, int color) {
+        if (font.width(name) <= w) {
+            g.drawString(font, name, x, y + (rowHeight() - LINE) / 2, color, false);
+            return;
+        }
+        float scale = 0.75F;
+        List<FormattedCharSequence> two = font.split(name, (int) (w / scale));
+        int n = Math.min(2, two.size());
+        var pose = g.pose();
+        pose.pushPose();
+        pose.translate(x, y + (rowHeight() - n * LINE * scale) / 2 - 0.5F, 0);
+        pose.scale(scale, scale, 1);
+        for (int i = 0; i < n; i++) g.drawString(font, two.get(i), 0, i * LINE, color, false);
+        pose.popPose();
     }
 
     private void drawHome(GuiGraphics g) {
@@ -462,18 +522,44 @@ public final class GuideScreen extends Screen {
         }
     }
 
+    /** The title of a page over its picture: one or two bold lines, in smaller letters if it is longer still. */
+    private List<FormattedCharSequence> entryTitle(Entry e) {
+        Component t = e.title().copy().withStyle(ChatFormatting.BOLD);
+        List<FormattedCharSequence> l = font.split(t, PAGE_W);
+        return l.size() <= 2 ? l : font.split(t, (int) (PAGE_W / SMALL_TITLE));
+    }
+
+    private static final float SMALL_TITLE = 0.75F;
+
+    /** How far down the first page its text starts: under the title and the picture. */
+    private int textTop(Entry e) {
+        return Math.min(2, entryTitle(e).size()) * LINE + 2 + PLATE_H + 5;
+    }
+
+    private int firstLines(Entry e) {
+        return (BOTTOM - TOP - textTop(e)) / LINE;
+    }
+
     private void drawEntry(GuiGraphics g, int mx, int my) {
         Entry e = place.entry();
-        int per = (BOTTOM - TOP) / LINE, first = per - 3;
+        int per = (BOTTOM - TOP) / LINE, first = firstLines(e);
         for (int side = 0; side < 2; side++) {
             int page = place.spread() * 2 + side;
             int x = x0 + (side == 0 ? LEFT_X : RIGHT_X), y = y0 + TOP;
             int from, count;
             if (page == 0) {
-                g.renderItem(e.icon(), x, y - 2);
-                g.drawString(font, fit(e.title().copy().withStyle(ChatFormatting.BOLD), PAGE_W - 20), x + 19, y + 2, TITLE, false);
-                if (mx >= x && mx < x + 16 && my >= y - 2 && my < y + 14 && !e.chapter()) g.renderTooltip(font, e.icon(), mx, my);
-                y += 3 * LINE;
+                List<FormattedCharSequence> title = entryTitle(e);
+                boolean small = font.split(e.title().copy().withStyle(ChatFormatting.BOLD), PAGE_W).size() > 2;
+                for (int i = 0; i < Math.min(2, title.size()); i++) {
+                    var pose = g.pose();
+                    pose.pushPose();
+                    pose.translate(x, y + i * LINE, 0);
+                    if (small) pose.scale(SMALL_TITLE, SMALL_TITLE, 1);
+                    g.drawString(font, title.get(i), 0, 0, TITLE, false);
+                    pose.popPose();
+                }
+                plate(g, e, x, y + Math.min(2, title.size()) * LINE + 2);
+                y += textTop(e);
                 from = 0;
                 count = first;
             } else {
@@ -485,6 +571,56 @@ public final class GuideScreen extends Screen {
                 y += LINE;
             }
         }
+    }
+
+    /** The framed picture of a page: its own picture, else the living creature of a spawn egg, else its item or block, large. */
+    private void plate(GuiGraphics g, Entry e, int x, int y) {
+        int w = PLATE_W - 2 * INSET, h = PLATE_H - 2 * INSET;
+        g.blit(TEXTURE, x, y, PLATE_U, 0, PLATE_W, PLATE_H, 512, 256);
+        if (e.picture() != null) {
+            minecraft.getTextureManager().getTexture(e.picture()).setFilter(true, false); // the pictures are drawn smaller than they are
+            g.blit(e.picture(), x + INSET, y + INSET, w, h, 0, 0, w, h, w, h);
+            return;
+        }
+        LivingEntity creature = creature(e);
+        g.enableScissor(x + INSET, y + INSET, x + INSET + w, y + INSET + h);
+        if (creature != null) {
+            creature.tickCount = (int) (Util.getMillis() / 50);
+            creature.yBodyRot = creature.yBodyRotO = 215;
+            creature.setYRot(215);
+            creature.yHeadRot = creature.yHeadRotO = 215;
+            float scale = Math.min((h - 8) / Math.max(0.4F, creature.getBbHeight()), (w - 40) / Math.max(0.4F, creature.getBbWidth() * 1.4F));
+            scale *= e.zoom();
+            InventoryScreen.renderEntityInInventory(g, x + PLATE_W / 2.0F, y + PLATE_H / 2.0F, scale,
+                    new Vector3f(0, creature.getBbHeight() / 2, 0), new Quaternionf().rotationZ((float) Math.PI).rotateX((float) Math.toRadians(-12)), null, creature);
+        } else {
+            float big = 2.6F;
+            var pose = g.pose();
+            pose.pushPose();
+            pose.translate(x + PLATE_W / 2.0F - 8 * big, y + PLATE_H / 2.0F - 8 * big, 0);
+            pose.scale(big, big, big);
+            icon(g, e.icon(), 0, 0);
+            pose.popPose();
+        }
+        g.disableScissor();
+    }
+
+    private Entry creatureOf;
+    private LivingEntity creature;
+
+    /** The creature a spawn egg's page shows, made once for the page (it is never in the world); null for any other page. */
+    private LivingEntity creature(Entry e) {
+        if (creatureOf == e) return creature;
+        creatureOf = e;
+        creature = null;
+        if (e.icon().getItem() instanceof SpawnEggItem egg && minecraft.level != null) {
+            try {
+                creature = egg.getType(e.icon()).create(minecraft.level) instanceof LivingEntity l ? l : null;
+            } catch (RuntimeException ex) {
+                EndOverhaul.LOGGER.warn("The guide can't show {}: {}", e.key(), ex.toString());
+            }
+        }
+        return creature;
     }
 
     @Override

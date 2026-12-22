@@ -43,7 +43,7 @@ final class BiomeLifeSmoke {
         for (int dx = -16; dx <= 16; dx += 16)
             for (int dz = -16; dz <= 16; dz += 16) {
                 end.getChunk((x + dx) >> 4, (z + dz) >> 4); // the level's height reads the floor in an unloaded chunk
-                int top = end.getHeight(Heightmap.Types.WORLD_SURFACE, x + dx, z + dz);
+                int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.WORLD_SURFACE, x + dx, z + dz);
                 if (top > end.getMinBuildHeight() + 1 && end.getFluidState(new BlockPos(x + dx, top - 1, z + dz)).isEmpty()) dry++;
             }
         return dry >= 6;
@@ -63,7 +63,7 @@ final class BiomeLifeSmoke {
             if (minIsland > 0 && ClusterIslandsDensity.height(l, x, z) < minIsland) continue;
             looked++;
             end.getChunk(x >> 4, z >> 4);
-            int y = end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             if (y <= 2 || !biome(end, new BlockPos(x, y, z)).equals(biome)) continue;
             return new int[] {x, z, y};
         }
@@ -96,7 +96,7 @@ final class BiomeLifeSmoke {
             for (int dx = -12; dx <= 12 && placed == null; dx += 3)
                 for (int dz = -12; dz <= 12 && placed == null; dz += 3) {
                     int x = at[0] + dx, z = at[1] + dz;
-                    if (!biome(end, new BlockPos(x, end.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), z)).equals(b)) continue;
+                    if (!biome(end, new BlockPos(x, io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.WORLD_SURFACE, x, z), z)).equals(b)) continue;
                     placed = WayfarerUrnFeature.placeAt(end, x, z, Heightmap.Types.WORLD_SURFACE, rnd, id);
                 }
             require(placed != null, "no " + b + " ground near " + at[0] + ", " + at[1] + " took an urn");
@@ -148,7 +148,7 @@ final class BiomeLifeSmoke {
                 for (int bx = 0; bx < 16 && crawlers.isEmpty(); bx++)
                     for (int bz = 0; bz < 16 && crawlers.isEmpty(); bz++) {
                         int x = ch.getPos().getMinBlockX() + bx, z = ch.getPos().getMinBlockZ() + bz;
-                        int top = end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                        int top = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                         var cap = end.getBlockState(new BlockPos(x, top - 1, z));
                         if (!(cap.getBlock() instanceof DuskcapBlock)) continue;
                         if (cap.getValue(DuskcapBlock.LIT)) {
@@ -178,7 +178,7 @@ final class BiomeLifeSmoke {
             int x = pr.nextInt(400000) - 200000, z = pr.nextInt(400000) - 200000;
             if (EndBiomes.zone(l, x, z) != EndZones.Zone.RIBBON) continue;
             end.getChunk(x >> 4, z >> 4);
-            int y = end.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             if (y <= 2 || !biome(end, new BlockPos(x, y, z)).equals("ribbons")) continue;
             strips++;
             peeled = io.github.rowena151.endoverhaul.peeled.PeeledSpawner.trySpawnAt(end, x, z, false);

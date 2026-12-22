@@ -82,6 +82,7 @@ public final class DriftFields {
         if (level.dimension() != Level.END) return testServer(level);
         var l = EndLattice.activeOrNull();
         if (l == null) return false;
+        if (pos.getY() >= io.github.rowena151.endoverhaul.config.SkyConfig.biomeBottom()) return true; // the Starward Shoals' crystals (docs/22)
         var rules = EndOverhaulConfig.biomeRules();
         // Shelf patches lie anywhere (Dec 21); a patch-rank unit is about RANK_BLOCKS * shelfScale End blocks near its edge.
         double slack = (EndOverhaulConfig.shelfRadius() + 32) / (EndZones.RANK_BLOCKS * Math.max(1, rules.shelfScale()));
