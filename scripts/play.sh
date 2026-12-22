@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # A survival bot plays the End (client/PlayTour) and writes down what a player hears, sees and is hit by.
-# Usage: scripts/play.sh <scene> ...   scenes: arrive, domain, fight, or any End biome's name (end_wastes, high_roost ...)
+# Usage: scripts/play.sh <scene> ...   scenes: arrive, domain, fight (fight2 towers down, fight3 nearly dead, fighttower up a tower,
+# fightglide on an elytra), or any End biome's name (end_wastes, high_roost ...)
 # Each scene lands in run-tour/play/<scene>/: log.tsv (game time, kind, what), five frames a second, and sheet.jpg (one frame
 # every 5 seconds). Needs a tour world: scripts/tour.sh makes one (or copy one to run-tour/saves/tour).
 # PLAY_AUDIO=1 also keeps what the game sounded like, as play/audio.wav for the whole run.

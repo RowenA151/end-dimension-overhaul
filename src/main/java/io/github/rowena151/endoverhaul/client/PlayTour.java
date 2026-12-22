@@ -54,7 +54,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 final class PlayTour {
     private PlayTour() {}
 
-    private enum Bot { OFF, STAND, WANDER, FIGHT }
+    private enum Bot { OFF, STAND, WANDER, FIGHT, CLIMB, GLIDE }
 
     private static final String END = "execute in minecraft:the_end run ";
     private static final int FRAME_EVERY = 4;
@@ -75,6 +75,9 @@ final class PlayTour {
     private static Vec3 fell;
     /** Where a fight is fought from: the bot stays within a few steps of it. */
     private static volatile Vec3 home;
+    /** Up a tower or in the air: where a CLIMB or GLIDE bot starts, and goes back to once it has been brought down. */
+    private static volatile Vec3 perched;
+    private static int downTicks;
     private static String lastDragon = "", lastMusic = "";
     private static float lastDragonHealth;
 
@@ -101,6 +104,16 @@ final class PlayTour {
                     if (!scene.equals("fight")) for (Entity x : near(EndCrystal.class, perch)) x.discard();
                     if (scene.equals("fight3")) for (ClusterDragon d : near(ClusterDragon.class, perch)) d.setHealth(d.getMaxHealth() * 0.3F);
                 }, 3600, Bot.FIGHT);
+                // for the attacks only a player off the ground meets: up a tower by its crystal, and gliding with the towers down
+                case "fighttower" -> scene(sink, scene, () -> {
+                    arena(perch);
+                    tower(perch);
+                }, 3600, Bot.CLIMB);
+                case "fightglide" -> scene(sink, scene, () -> {
+                    arena(perch);
+                    for (Entity x : near(EndCrystal.class, perch)) x.discard();
+                    perched = home.add(0, 45, 0);
+                }, 3600, Bot.GLIDE);
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
                 default -> scene(sink, scene, () -> biome(scene), 1200, Bot.WANDER);
             }
@@ -115,14 +128,18 @@ final class PlayTour {
             cut();
             place.run();
         });
-        List<String> gear = List.of("gamemode survival @s",
+        List<String> gear = new ArrayList<>(List.of("gamemode survival @s",
                 "item replace entity @s armor.head with diamond_helmet[enchantments={levels:{'minecraft:protection':3}}]",
                 "item replace entity @s armor.chest with diamond_chestplate[enchantments={levels:{'minecraft:protection':3}}]",
                 "item replace entity @s armor.legs with diamond_leggings[enchantments={levels:{'minecraft:protection':3}}]",
                 "item replace entity @s armor.feet with diamond_boots[enchantments={levels:{'minecraft:protection':3,'minecraft:feather_falling':4}}]",
                 "item replace entity @s hotbar.0 with diamond_sword[enchantments={levels:{'minecraft:sharpness':4}}]",
                 "item replace entity @s hotbar.1 with bow[enchantments={levels:{'minecraft:power':4,'minecraft:infinity':1}}]",
-                "give @s arrow 64", "effect give @s instant_health 1 4", "effect give @s saturation 1 10");
+                "give @s arrow 64", "effect give @s instant_health 1 4", "effect give @s saturation 1 10"));
+        if (how == Bot.GLIDE) {
+            gear.add("item replace entity @s armor.chest with elytra");
+            gear.add("item replace entity @s hotbar.2 with firework_rocket[fireworks={flight_duration:1}] 64");
+        }
         sink.add("play-" + scene + "-start", gear, length, () -> {
             var p = player();
             p.fallDistance = 0;
@@ -192,6 +209,28 @@ final class PlayTour {
         EndOverhaul.LOGGER.info("PLAY fight ground at {} (score {}, {} crystals)", best, bestScore, crystals.size());
     }
 
+    /** On the highest footing beside the tower crystal nearest the fight ground, below its top, as a player climbing for it would be. */
+    private static void tower(int[] perch) {
+        List<EndCrystal> crystals = new ArrayList<>(near(EndCrystal.class, perch));
+        crystals.removeIf(c -> !c.showsBottom());
+        crystals.sort(java.util.Comparator.comparingDouble(c -> c.distanceToSqr(home)));
+        for (EndCrystal c : crystals) {
+            BlockPos at = c.blockPosition();
+            for (int dy = 1; dy >= -12; dy--)
+                for (int dx = -4; dx <= 4; dx++)
+                    for (int dz = -4; dz <= 4; dz++) {
+                        BlockPos p = at.offset(dx, dy, dz);
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) < 2 || !end.getBlockState(p).isAir() || !end.getBlockState(p.above()).isAir()
+                                || end.getBlockState(p.below()).getCollisionShape(end, p.below()).isEmpty()) continue;
+                        perched = Vec3.atBottomCenterOf(p);
+                        player().teleportTo(end, perched.x, perched.y, perched.z, 0, 0);
+                        EndOverhaul.LOGGER.info("PLAY up a tower at {}, its crystal at {}", p, at);
+                        return;
+                    }
+        }
+        EndOverhaul.LOGGER.warn("PLAY no footing on any of {} towers", crystals.size());
+    }
+
     /** On the floor of the nearest {@code name} biome to the main domain. */
     private static void biome(String name) {
         var found = end.findClosestBiome3d(b -> b.is(EndOverhaul.id(name)), new BlockPos(1500, 64, 1500), 6400, 32, 24);
@@ -203,7 +242,8 @@ final class PlayTour {
         EndOverhaul.LOGGER.info("PLAY {} found at {}", name, at);
         boolean surface = at.getY() > 30 && at.getY() < 128 && !name.endsWith("hollow") && !name.endsWith("grotto") && !name.equals("deep_breach");
         if (surface) {
-            stand(at.getX() + 0.5, at.getZ() + 0.5);
+            Vec3 room = room(name, at);
+            stand(room.x, room.z);
             return;
         }
         // Under the ground or up in the sky: any floor with headroom that is itself in the biome.
@@ -212,7 +252,7 @@ final class PlayTour {
                 double a = k * Math.PI * 2 / Math.max(1, ring * 6);
                 int bx = Mth.floor(at.getX() + Math.cos(a) * ring * 3), bz = Mth.floor(at.getZ() + Math.sin(a) * ring * 3);
                 end.getChunk(bx >> 4, bz >> 4);
-                for (int dy = 0; dy < 96; dy++) {
+                for (int dy = 0; dy < 200; dy++) {
                     BlockPos p = new BlockPos(bx, at.getY() + ((dy & 1) == 0 ? dy / 2 : -dy / 2), bz);
                     if (!end.getBlockState(p).isAir() || !end.getBlockState(p.above()).isAir() || !end.getBlockState(p.below()).isSolid()) continue;
                     if (!end.getBiome(p).is(EndOverhaul.id(name))) continue;
@@ -223,6 +263,29 @@ final class PlayTour {
             }
         EndOverhaul.LOGGER.warn("PLAY no floor in {} near {}", name, at);
         player().teleportTo(end, at.getX(), at.getY(), at.getZ(), 0, 0);
+    }
+
+    /** Within 128 blocks of {@code at}, the spot with the most walkable land of the biome round it (the nearest match is often a crumb of an islet). */
+    private static Vec3 room(String name, BlockPos at) {
+        Vec3 best = Vec3.atBottomCenterOf(at);
+        int bestLand = -1;
+        for (int cx = -7; cx <= 7; cx++) for (int cz = -7; cz <= 7; cz++) end.getChunk((at.getX() >> 4) + cx, (at.getZ() >> 4) + cz);
+        for (int dx = -80; dx <= 80; dx += 8)
+            for (int dz = -80; dz <= 80; dz += 8) {
+                int x = at.getX() + dx, z = at.getZ() + dz, y = SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), land = 0;
+                if (y < 20 || !end.getBiome(new BlockPos(x, y, z)).is(EndOverhaul.id(name))) continue;
+                for (int i = -24; i <= 24; i += 6)
+                    for (int j = -24; j <= 24; j += 6) {
+                        int h = SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + i, z + j);
+                        if (Math.abs(h - y) <= 6 && end.getBiome(new BlockPos(x + i, h, z + j)).is(EndOverhaul.id(name))) land++;
+                    }
+                if (land > bestLand) {
+                    bestLand = land;
+                    best = new Vec3(x + 0.5, y, z + 0.5);
+                }
+            }
+        EndOverhaul.LOGGER.info("PLAY {}: {} of 81 spots round {} are its land", name, bestLand, best);
+        return best;
     }
 
     // ---- the record ----
@@ -277,7 +340,7 @@ final class PlayTour {
         ClusterDragon d = ds.get(0);
         ServerPlayer p = player();
         String now = d.fightPhase() + " " + d.getPhaseManager().getCurrentPhase().getPhase() + " attack " + d.attacks().current() + " crystals " + d.crystalsAlive();
-        if (!now.equals(lastDragon)) note("DRAGON", now + String.format(" at %.0f %.0f %.0f, %.0f from the player", d.getX(), d.getY(), d.getZ(), d.distanceTo(p)));
+        if (!now.equals(lastDragon) || end.getGameTime() % 100 == 0) note("DRAGON", now + String.format(" at %.0f %.0f %.0f, %.0f from the player", d.getX(), d.getY(), d.getZ(), d.distanceTo(p)));
         lastDragon = now;
         if (d.getHealth() != lastDragonHealth) note("DRAGON_HP", String.format("%.1f / %.0f", d.getHealth(), d.getMaxHealth()));
         lastDragonHealth = d.getHealth();
@@ -337,6 +400,8 @@ final class PlayTour {
         switch (bot) {
             case WANDER -> wander(mc, me);
             case FIGHT -> fight(mc, me);
+            case CLIMB -> climb(mc, me);
+            case GLIDE -> glide(mc, me);
             default -> {}
         }
     }
@@ -452,6 +517,42 @@ final class PlayTour {
             mc.options.keyUse.setDown(false);
             drawTicks = 0;
         } else mc.options.keyUse.setDown(true);
+    }
+
+    /** Stays by the crystal it has climbed to, facing the dragon, and climbs back ten seconds after being knocked off. */
+    private static void climb(Minecraft mc, LocalPlayer me) {
+        if (perched == null) return;
+        downTicks = me.getY() < perched.y - 3 ? downTicks + 1 : 0;
+        if (downTicks > 200) lift();
+        for (Entity e : mc.level.entitiesForRendering()) if (e instanceof ClusterDragon d) look(me, d.position(), 0.3F);
+    }
+
+    /** Circles the fight ground on an elytra, rockets keeping it up, and is back in the air five seconds after being brought down. */
+    private static void glide(Minecraft mc, LocalPlayer me) {
+        if (perched == null || home == null) return;
+        if (!me.isFallFlying()) {
+            downTicks = me.onGround() ? downTicks + 1 : 0;
+            if (downTicks > 100 || ticks == 1) lift();
+            jump = !me.onGround() && ticks % 2 == 0; // a fresh press in the air opens the wings
+            return;
+        }
+        downTicks = 0;
+        Vec3 out = me.position().subtract(home);
+        float round = yawTo(me, home) + (out.horizontalDistance() > 34 ? 50 : 100);
+        aim(me, round, me.getY() < perched.y ? -20 : 8, 0.15F);
+        if (me.getDeltaMovement().length() < 0.8 && ticks % 20 == 0) {
+            me.getInventory().selected = 2;
+            mc.gameMode.useItem(me, net.minecraft.world.InteractionHand.MAIN_HAND);
+        }
+    }
+
+    private static void lift() {
+        downTicks = 0;
+        Vec3 to = perched;
+        server.execute(() -> {
+            player().fallDistance = 0;
+            player().teleportTo(end, to.x, to.y, to.z, 0, 0);
+        });
     }
 
     /** The flattest pitch that drops a fully drawn arrow on a point {@code to} away (3 blocks a tick, 1% drag, 0.05 gravity). */
