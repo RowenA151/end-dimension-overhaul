@@ -58,6 +58,32 @@ public final class DragonAttackGameTests {
         h.succeed();
     }
 
+    /** The pool a dragon's fireball leaves is recoloured on the client only: it still holds vanilla's breath, and a glass bottle fills from it. */
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void aBottleStillFillsFromTheDragonsOwnBreath(GameTestHelper h) {
+        for (int x = 9; x <= 17; x++) for (int z = 9; z <= 17; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.END_STONE);
+        ClusterDragon d = dragon(h, new Vec3(13.5, 20, 13.5));
+        var level = h.getLevel();
+        var ball = new net.minecraft.world.entity.projectile.DragonFireball(level, d, new Vec3(0, -1, 0));
+        Vec3 at = h.absoluteVec(new Vec3(13.5, 5, 13.5));
+        ball.moveTo(at.x, at.y, at.z);
+        level.addFreshEntity(ball);
+        h.runAfterDelay(40, () -> {
+            var pools = level.getEntitiesOfClass(net.minecraft.world.entity.AreaEffectCloud.class, new net.minecraft.world.phys.AABB(at, at).inflate(8), c -> c.getOwner() == d);
+            h.assertTrue(pools.size() == 1, "the fireball left " + pools.size() + " pools");
+            var pool = pools.get(0);
+            h.assertTrue(pool.getParticle().getType() == net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, "the pool holds " + pool.getParticle());
+            ServerPlayer p = player(h, new Vec3(13.5, 2, 13.5));
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE));
+            float was = pool.getRadius();
+            p.gameMode.useItem(p, level, p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND);
+            h.assertTrue(p.getMainHandItem().is(net.minecraft.world.item.Items.DRAGON_BREATH), "the bottle holds " + p.getMainHandItem());
+            h.assertTrue(pool.getRadius() == was - 0.5F, "the pool did not thin: " + was + " to " + pool.getRadius());
+            pool.discard();
+            done(h, d, p);
+        });
+    }
+
     @GameTest(template = "empty27", timeoutTicks = 40)
     public static void phaseThreeComesWithHealthAndTheAnchorsWithIt(GameTestHelper h) {
         ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));

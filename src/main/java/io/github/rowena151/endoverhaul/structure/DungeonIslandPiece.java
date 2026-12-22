@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.structure;
 
 import io.github.rowena151.endoverhaul.config.DungeonConfig;
+import io.github.rowena151.endoverhaul.dungeon.ArenaStyle;
 import io.github.rowena151.endoverhaul.dungeon.TrialVaultBlock;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
@@ -34,8 +35,10 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  * ({@link Ground}), or crumble off as a lip over the void; rubble and the biome's dressing on the rim
  * ({@code arenaRubble}); a ring of pillars with end rods, some broken with their tops fallen ({@code arenaBrokenPillars});
  * an entry arch from the gate; the Trial Core on a dais in the middle, the Trial Vault facing it across the floor, and the
- * gate home floating on a plate at the arena's near rim, exactly at the gate's planned far point. Its stone follows the biome it stands in ({@link Palette}); its waves and loot follow the biome and life at run
- * time ({@code dungeon_themes}).
+ * gate home floating on a plate at the arena's near rim, exactly at the gate's planned far point (a free-standing arena,
+ * {@link io.github.rowena151.endoverhaul.worldgen.WildDungeonSites}, has the way in and no gate). Its look follows the
+ * ground it stands on, or the cave beside it ({@link ArenaStyle}, {@link ArenaDressing}), and the Trial Core is told that
+ * ground, so its waves and loot ({@code dungeon_themes}) are always the look's own.
  *
  * <p>Built through the piece's clipped setter, so it is safe in parallel world generation. Origin: the arena floor's middle.
  */
@@ -62,6 +65,9 @@ public class DungeonIslandPiece extends BuildPiece {
     private final Palette palette;
     /** The island's own ground round the arena ({@link Ground}), from the generator's noise when the piece was planned. */
     private final Ground ground;
+    /** The look it is built in, and whether the dragon's life reached here when the world was made (its lamps, the hive or the geode). */
+    private final ArenaStyle style;
+    private final boolean alive;
 
     /**
      * The ground round an arena: the top solid y of the generator's base terrain (no features, no structures), sampled every
@@ -110,10 +116,18 @@ public class DungeonIslandPiece extends BuildPiece {
 
     /** {@code gateX, gateZ} are the gate's piece-local column (on the near rim); {@code ground}: the island's ground round it. */
     public DungeonIslandPiece(BlockPos origin, long seed, RiftExtras.Extra x, int radius, int gateX, int gateZ, boolean floating, Palette palette, Ground ground) {
+        this(origin, seed, x, radius, gateX, gateZ, floating, palette, ground, ArenaStyle.WAYFARER, true);
+    }
+
+    /** As above in a look of its own; {@code x} null: a free-standing arena, {@code gateX, gateZ} where its way in stands. */
+    public DungeonIslandPiece(BlockPos origin, long seed, RiftExtras.Extra x, int radius, int gateX, int gateZ, boolean floating, Palette palette, Ground ground,
+            ArenaStyle style, boolean alive) {
         super(ModDungeons.DUNGEON_ISLAND_PIECE.get(), origin, seed, new BoundingBox(origin.getX() - reach(radius), origin.getY() - 26, origin.getZ() - reach(radius),
-                origin.getX() + reach(radius), origin.getY() + 10, origin.getZ() + reach(radius)));
-        this.pair = x.pair(seed);
-        this.ref = x.ref();
+                origin.getX() + reach(radius), origin.getY() + DungeonConfig.arenaDressingHeight() + 1, origin.getZ() + reach(radius)));
+        this.pair = x == null ? null : x.pair(seed);
+        this.ref = x == null ? "" : x.ref();
+        this.style = style;
+        this.alive = alive;
         this.radius = radius;
         this.gateX = gateX;
         this.gateZ = gateZ;
@@ -129,7 +143,9 @@ public class DungeonIslandPiece extends BuildPiece {
 
     public DungeonIslandPiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super(ModDungeons.DUNGEON_ISLAND_PIECE.get(), tag);
-        this.pair = tag.getUUID("pair");
+        this.pair = tag.hasUUID("pair") ? tag.getUUID("pair") : null;
+        this.style = ArenaStyle.of(tag.getString("style"));
+        this.alive = tag.getBoolean("alive");
         this.ref = tag.getString("ref");
         this.radius = tag.getInt("radius");
         this.gateX = tag.getInt("gx");
@@ -149,7 +165,9 @@ public class DungeonIslandPiece extends BuildPiece {
     @Override
     protected void addAdditionalSaveData(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super.addAdditionalSaveData(ctx, tag);
-        tag.putUUID("pair", pair);
+        if (pair != null) tag.putUUID("pair", pair);
+        tag.putString("style", style.ground());
+        tag.putBoolean("alive", alive);
         tag.putString("ref", ref);
         tag.putInt("radius", radius);
         tag.putInt("gx", gateX);
@@ -217,7 +235,7 @@ public class DungeonIslandPiece extends BuildPiece {
     }
 
     /** Smooth value noise in [0, 1) over piece-local (x, z), features about {@code scale} blocks across: wear and fades in patches, not speckles. */
-    private double patches(int x, int z, double scale, int salt) {
+    double patches(int x, int z, double scale, int salt) {
         double fx = x / scale, fz = z / scale;
         int ix = (int) Math.floor(fx), iz = (int) Math.floor(fz);
         double u = fx - ix, v = fz - iz;
@@ -226,6 +244,11 @@ public class DungeonIslandPiece extends BuildPiece {
         double a = rand(salt + ix * 92821 + iz * 68917), b = rand(salt + (ix + 1) * 92821 + iz * 68917);
         double c = rand(salt + ix * 92821 + (iz + 1) * 68917), d = rand(salt + (ix + 1) * 92821 + (iz + 1) * 68917);
         return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+    }
+
+    /** The piece's seeded number for a column. */
+    double rand2(int x, int z, int salt) {
+        return rand(salt * 1000003 + x * 7919 + z * 104729);
     }
 
     /** The outline's wobble at bearing {@code t}, in [-1, 1]: the arena is no stamped circle. */
@@ -242,9 +265,10 @@ public class DungeonIslandPiece extends BuildPiece {
 
     @Override
     protected void build(WorldGenLevel level, StructureManager structures, ChunkGenerator gen, RandomSource random, BoundingBox box, ChunkPos chunk, BlockPos pivot) {
-        BlockState[] s = stones(), w = worn();
+        ArenaDressing look = new ArenaDressing(this, style, alive, gateX, gateZ);
+        BlockState[] s = look.stones() == null ? stones() : look.stones(), w = look.worn() == null ? worn() : look.worn();
         BlockState floor = s[0], accent = s[1], pillar = s[2], air = b(Blocks.AIR), stone = b(Blocks.END_STONE), cobble = b(ModEndStone.END_COBBLESTONE.get());
-        int r = radius, reach = reach(r), skirt = DungeonConfig.arenaSkirt(), step = DungeonConfig.arenaTerraceStep();
+        int r = radius, headroom = DungeonConfig.arenaDressing() ? DungeonConfig.arenaDressingHeight() : 9, reach = reach(r), skirt = DungeonConfig.arenaSkirt(), step = DungeonConfig.arenaTerraceStep();
         double wob = DungeonConfig.arenaEdgeWobble(), wear = DungeonConfig.arenaWear(), rubbleChance = DungeonConfig.arenaRubble();
         double gateBearing = Math.atan2(gateZ, gateX), gateDist = Math.hypot(gateX, gateZ);
         for (int x = -reach; x <= reach; x++)
@@ -254,7 +278,7 @@ public class DungeonIslandPiece extends BuildPiece {
                 int salt = x * 7919 + z * 104729;
                 // The floor's ragged outline; kept whole round the gate's plate and over the creatures' spawn ring.
                 double edge = r * (1 + wob * wobble(t)) + (rand(salt) - 0.5) * 0.8;
-                edge = Math.max(edge, DungeonConfig.spawnRadiusMax() + 1.5);
+                edge = Math.max(edge, Math.max(DungeonConfig.spawnRadiusMax() + 1.5, look.leastEdge()));
                 double off = Math.abs(Math.atan2(Math.sin(t - gateBearing), Math.cos(t - gateBearing)));
                 if (off < 0.6) edge = Math.max(edge, gateDist + 2.5);
                 int g = ground.at(x, z);
@@ -266,7 +290,8 @@ public class DungeonIslandPiece extends BuildPiece {
                     if (!floating) foundation(x, -depth - 1, z, stone, 16);
                     boolean rim = d > edge - 1.5;
                     boolean ring = Math.abs(d - 7) < 0.5 || Math.abs(d - 3) < 0.5;
-                    BlockState top = rim || ring ? accent : floor;
+                    BlockState laid = look.floorAt(x, z, d, t);
+                    BlockState top = laid != null && !rim ? laid : rim || ring ? accent : floor;
                     // Worn in patches, more toward the rim, never round the dais: cracked or cobbled, the island's own stone
                     // showing through only near the rim.
                     double wearHere = wear * (0.25 + 0.75 * (d / edge) * (d / edge));
@@ -275,7 +300,7 @@ public class DungeonIslandPiece extends BuildPiece {
                         top = kind < 0.45 ? w[0] : kind < 0.8 || d < edge * 0.75 ? w[1] : w[2];
                     } else if (rim && rand(902 + salt) < 0.3) top = w[0];
                     set(x, 0, z, top);
-                    for (int y = 1; y <= 9; y++) set(x, y, z, air);
+                    for (int y = 1; y <= headroom; y++) set(x, y, z, air);
                     continue;
                 }
                 // The rim: terraces stepping from the floor down (or up) to the island's own ground, so the arena sits in its
@@ -323,7 +348,7 @@ public class DungeonIslandPiece extends BuildPiece {
             set((int) Math.round(lx0 + (lx1 - lx0) * i / (double) n), 5, (int) Math.round(lz0 + (lz1 - lz0) * i / (double) n), accent);
         set((int) Math.round(ax), 4, (int) Math.round(az), Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.DOWN));
         // The ring of pillars round the rim, an end rod on each (the arena's lights); some broken, their tops fallen inward.
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < 8 && look.pillars(); i++) {
             double a = i * Math.PI / 4 + Math.PI / 8 + (rand(710 + i) - 0.5) * 0.25;
             double pr = r - 2.5;
             int px = (int) Math.round(Math.cos(a) * pr), pz = (int) Math.round(Math.sin(a) * pr);
@@ -350,10 +375,15 @@ public class DungeonIslandPiece extends BuildPiece {
             Direction out = Math.abs(fx) > Math.abs(fz) ? (fx > 0 ? Direction.EAST : Direction.WEST) : (fz > 0 ? Direction.SOUTH : Direction.NORTH);
             set(px + (int) Math.round(fx * 4), 1, pz + (int) Math.round(fz * 4), Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, out));
         }
-        // The dais and the Trial Core.
+        look.build();
+        // The dais and the Trial Core, told the ground its runs' themes come from.
         for (int x = -1; x <= 1; x++)
             for (int z = -1; z <= 1; z++) set(x, 0, z, accent);
         set(0, 1, 0, ModDungeons.TRIAL_CORE.get().defaultBlockState());
+        if (inClip(0, 1, 0) && level.getBlockEntity(at(0, 1, 0)) instanceof io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity core) {
+            core.setGround(style.ground());
+            if (pair == null) core.setWild();
+        }
         // The vault across the floor from the gate, facing the core.
         int[] v = vaultSpot(gateX, gateZ);
         Direction face = Math.abs(v[0]) >= Math.abs(v[1]) ? (v[0] > 0 ? Direction.WEST : Direction.EAST) : (v[1] > 0 ? Direction.NORTH : Direction.SOUTH);
@@ -362,8 +392,10 @@ public class DungeonIslandPiece extends BuildPiece {
         // The gate home on its plate at the near rim, a shelf bud under it as at every waystone.
         for (int x = -1; x <= 1; x++)
             for (int z = -1; z <= 1; z++) set(gateX + x, 0, gateZ + z, b(ModGround.POLISHED_VOID_SLATE.get()));
-        set(gateX, 1, gateZ, ModShelf.SMALL_SHELF_CRYSTAL_BUD.get().defaultBlockState().setValue(AmethystClusterBlock.FACING, Direction.UP));
-        RiftWaystonePiece.gate(this, gateX, RiftWaystonePiece.GATE_DY, gateZ, pair, 1, ref);
+        if (pair != null) {
+            set(gateX, 1, gateZ, ModShelf.SMALL_SHELF_CRYSTAL_BUD.get().defaultBlockState().setValue(AmethystClusterBlock.FACING, Direction.UP));
+            RiftWaystonePiece.gate(this, gateX, RiftWaystonePiece.GATE_DY, gateZ, pair, 1, ref);
+        }
         for (int[] c : new int[][] {{-1, -1}, {1, 1}})
                 set(gateX + c[0], 1, gateZ + c[1], ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState());
     }

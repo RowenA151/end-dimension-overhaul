@@ -100,7 +100,7 @@ public final class VoidSurface {
         RenderSystem.depthMask(false);
         RenderSystem.setShaderColor(1, 1, 1, shown);
 
-        // The shade: near-black over the tears near by, into a dimmed fog colour with distance.
+        // The shade: near-black over the tears near by, into the fog's colour with distance.
         float tint = (float) EndOverhaulConfig.voidSurfaceTint();
         dim = (float) EndOverhaulConfig.voidSurfaceFogDim(); // read once a frame, not once a vertex
         float[] fog = RenderSystem.getShaderFogColor();
@@ -210,7 +210,7 @@ public final class VoidSurface {
         return t;
     }
 
-    private static float dim = 0.3F;
+    private static float dim = 1.0F;
 
     private static void wash(BufferBuilder b, Matrix4f pose, float x, float y, float z, float tint, float[] fog, float fogStart, float fogEnd) {
         float d = (float) Math.sqrt(x * x + y * y + z * z);
@@ -222,7 +222,8 @@ public final class VoidSurface {
             b.addVertex(pose, x, y, z).setColor(VR, VG, VB, tint * (1.0F - f));
             return;
         }
-        // Into a dimmed fog colour: the End's horizon is dark, and a surface fading to the full fog read as a glowing rim.
+        // Into the fog's own colour, which is the sky's at the horizon (client/AbyssSky): a dimmed one drew a black ring
+        // between the sea and the sky.
         b.addVertex(pose, x, y, z).setColor(Mth.lerp(f, VR, fog[0] * dim), Mth.lerp(f, VG, fog[1] * dim), Mth.lerp(f, VB, fog[2] * dim), Mth.lerp(f, tint, 1.0F));
     }
 }

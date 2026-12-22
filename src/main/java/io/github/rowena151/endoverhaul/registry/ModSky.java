@@ -50,5 +50,6 @@ public final class ModSky {
         FEATURES.register(bus);
         SkyBiomes.register();
         SkyRuntime.register();
+        io.github.rowena151.endoverhaul.skylayer.ThermalSync.register(bus);
     }
 }

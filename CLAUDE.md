@@ -10,6 +10,7 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
 - `./gradlew build`: compile + JUnit tests (`src/test`, pure logic: lattice, scaling).
 - `./gradlew runGameTestServer`: headless server that runs every `@GameTestHolder("endoverhaul")` test in
   `gametest/` and exits non-zero on failure. Templates live in `src/main/resources/data/endoverhaul/structure/`.
+- `./gradlew runGameTestServer -PgameTestOnly=text`: only the tests whose name holds the text (several: `text,text`), for a quick local check; CI runs them all.
 - `./gradlew runSmokeTest`: dedicated server on a fresh normal world (seed 20261214) that runs `gametest/SmokeTest`
   and exits non-zero on failure (`-PsmokeSeed=N` for another seed; `scripts/smoke-seeds.sh` runs the seven CI seeds). Needed for anything the superflat game-test world can't show (End terrain, dimension overrides).
 - `scripts/tour.sh [stop-prefix ...]`: screenshot tour under Xvfb (`client/ClientTour`): makes a world with the smoke test, copies it
@@ -22,3 +23,5 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
 - World-gen code must be thread safe (C2ME runs it in parallel) and must not touch `ServerLevel` during noise/feature gen.
 - Every number in the design is a config value (`config/EndOverhaulConfig`); lattice/scale are STARTUP config.
 - New items get one-line tooltips and never a GUI. The one exception is the guide book (`client/GuideScreen`, Rowen 2026-12-19); its contents are `assets/endoverhaul/guide/guide.json`, and a new info page must be added there too (GuideGameTests checks).
+- A guide page can name a picture (`"picture"` in guide.json, `textures/gui/guide/<name>.png`, made by `scripts/guide-pictures.py`); without one it shows its creature or item large.
+- No backward compatibility for now (early beta): no migrations, no old config keys or ids kept for old saves, no old-world tests or caveats. Saving and reloading a current world must still work. (Rowen, 2026-12-21)

@@ -45,7 +45,8 @@ import org.joml.Vector3f;
  * awake, provoked and circling free (HOLDING_PATTERN), so its perch cycle carries on in every phase and it still lands
  * now and then. A scripted attack holds it in HOVERING and flies it itself ({@link #drive}); anything that knocks it out
  * of that (a stagger, an anchor's chain, the sitting-damage takeoff) ends the attack. Not saved: a reload starts clean.
- * Colours: purple breath (dragon breath particles), cyan where a hit lands, pale gold chains and the star flare; no fire.
+ * Colours, one rule: cyan is breath or where a hit lands (step out of it), pale gold is only ever a chain, and pale marks
+ * (its flares, a barrage's count, the safe circle) hurt no one; no fire.
  */
 public final class DragonAttacks {
     public static final Vector3f CYAN = new Vector3f(0x3F / 255F, 0xE6 / 255F, 0xD2 / 255F);
@@ -458,7 +459,7 @@ public final class DragonAttacks {
                 ring(level, s.add(0, 0.2, 0), r, mark(CYAN, 1.3F), 16);
                 send(level, ParticleTypes.END_ROD, s.x, s.y + 0.5, s.z, 2, r * 0.4, 0.2, r * 0.4, 0.04);
             }
-            if (t == tele / 2) for (Vec3 s : orbs) send(level, mark(GOLD, 2.0F), s.x, s.y + 24, s.z, 12, 1.5, 0.2, 1.5, 0.0);
+            if (t == tele / 2) for (Vec3 s : orbs) send(level, mark(PALE, 2.0F), s.x, s.y + 24, s.z, 12, 1.5, 0.2, 1.5, 0.0);
         } else if (t == tele) {
             for (Vec3 s : orbs) {
                 LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
@@ -620,7 +621,7 @@ public final class DragonAttacks {
         if (stage == 0) {
             double r = DragonFightPlan.ring(rad(DIVE_RING_FROM.get()), rad(DIVE_RING_TO.get()), t / (double) Math.max(1, tele));
             if (t % 2 == 0) ring(level, spot.add(0, 0.2, 0), r, mark(CYAN, 1.5F), 28);
-            send(level, mark(GOLD, 2.2F), mouth().x, mouth().y + 0.1, mouth().z, 3, 0.3, 0.3, 0.3, 0.0);
+            send(level, mark(PALE, 2.2F), mouth().x, mouth().y + 0.1, mouth().z, 3, 0.3, 0.3, 0.3, 0.0);
             if (t % 8 == 0) send(level, ParticleTypes.END_ROD, mouth().x, mouth().y + 0.1, mouth().z, 4, 0.2, 0.2, 0.2, 0.05);
             if (t >= tele && (d.position().distanceTo(drive) < 6 || t >= tele + 60)) {
                 next();
@@ -651,7 +652,7 @@ public final class DragonAttacks {
         sound(level, SoundEvents.DRAGON_FIREBALL_EXPLODE, 10.0F, 0.6F);
         sound(level, SoundEvents.ANVIL_LAND, 6.0F, 0.5F);
         ring(level, c.add(0, 0.3, 0), in, mark(CYAN, 2.0F), 32);
-        ring(level, c.add(0, 0.3, 0), out, mark(GOLD, 1.6F), 40);
+        ring(level, c.add(0, 0.3, 0), out, mark(CYAN, 1.6F), 40);
         send(level, ParticleTypes.CRIT, c.x, c.y + 1, c.z, 60, in * 0.5, 0.5, in * 0.5, 0.4);
         for (ServerPlayer p : near(level, c, out + 2)) {
             double dist = flatDist(p.position(), c);
@@ -676,9 +677,9 @@ public final class DragonAttacks {
             if (t >= show && t < land) {
                 if ((t - show) % 3 == 0) {
                     ring(level, s.add(0, 0.2, 0), r, mark(CYAN, 1.3F), 16);
-                    // its number: as many gold pips in the ring as its place in the order
+                    // its number: as many pale pips in the ring as its place in the order
                     for (int k = 0; k <= Math.min(i, 8); k++)
-                        send(level, mark(GOLD, 1.0F), s.x - 0.8 + k * 0.2, s.y + 0.3, s.z, 1, 0, 0, 0, 0);
+                        send(level, mark(PALE, 1.0F), s.x - 0.8 + k * 0.2, s.y + 0.3, s.z, 1, 0, 0, 0, 0);
                 }
                 if (land - t <= 6) send(level, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), s.x, s.y + (land - t) * 3.0, s.z, 6, 0.3, 0.5, 0.3, 0.0);
             } else if (t == land) {
@@ -696,17 +697,11 @@ public final class DragonAttacks {
         int arms = SP_ARMS.i();
         double r = rad(SP_RADIUS.get()), w = rad(SP_WIDTH.get()), clear = SP_CLEAR.get();
         if (t < tele) {
-            // Each arm's lane painted on the ground in abyss cyan (its two edges, dense), a star-gold arrow at its tip
-            // and down its length showing which way it will turn, the safe circle under the dragon pale, its reach faint.
-            if (t % 2 == 0) {
-                for (int i = 0; i < arms; i++) {
-                    double ang = angle0 + 360.0 * i / arms;
-                    armEdges(level, spot, ang, clear, r, w / 2.0, mark(CYAN, 1.4F), LookConfig.SPIRAL_STEP.get());
-                    turnArrow(level, spot, ang, r, mark(GOLD, 1.5F));
-                    turnArrow(level, spot, ang, Math.max(clear + 2, r * 0.55), mark(GOLD, 1.2F));
-                }
-                ring(level, spot.add(0, 0.2, 0), clear, mark(PALE, 1.2F), 14);
-            }
+            // The lanes, the arrows and later the sweep itself are one particle the client draws whole (client/BreathBand);
+            // here only the safe circle under the dragon (pale) and the spiral's reach.
+            if (t == 0) send(level, new BreathBandParticle(d.getId(), arms, (float) angle0, (float) (turn * SP_SPEED.get() / 20.0), (float) clear, (float) r,
+                    (float) w, tele, SP_TICKS.i()), spot.x, spot.y, spot.z, 1, 0, 0, 0, 0);
+            if (t % 2 == 0) ring(level, spot.add(0, 0.2, 0), clear, mark(PALE, 1.2F), 14);
             if (t % 6 == 0) ring(level, spot.add(0, 0.2, 0), r, mark(CYAN, 0.9F), 40);
             if (t % 4 == 0) for (int i = 0; i < arms; i++) stream(level, spot, angle0 + 360.0 * i / arms, clear, r, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), 1);
             return;
@@ -718,10 +713,8 @@ public final class DragonAttacks {
         }
         double ang = angle0 + turn * SP_SPEED.get() * s / 20.0;
         look = spot.add(dir(ang).scale(10));
-        if (s % 2 == 0) for (int i = 0; i < arms; i++) {
+        if (s % 2 == 0) for (int i = 0; i < arms; i++)
             stream(level, spot, ang + 360.0 * i / arms, clear, r, io.github.rowena151.endoverhaul.registry.ModWeather.ABYSS_BREATH.get(), 2);
-            armEdges(level, spot, ang + 360.0 * i / arms, clear, r, w / 2.0, mark(CYAN, 1.1F), LookConfig.SPIRAL_STEP.get() * 2); // where it burns now
-        }
         if (s % 20 == 0) sound(level, SoundEvents.ENDER_DRAGON_SHOOT, 4.0F, 0.5F);
         for (ServerPlayer p : near(level, spot, r + 2))
             if (Math.abs(p.getY() - groundY) < 5 && DragonFightPlan.onArm(p.getX(), p.getZ(), spot.x, spot.z, ang, arms, w, clear, r) && every(p, SP_REHIT.i()))
@@ -738,7 +731,7 @@ public final class DragonAttacks {
             return;
         }
         if (stage == 1) {
-            send(level, mark(GOLD, 2.0F), mouth().x, mouth().y - 0.1, mouth().z, 4, 0.3, 0.3, 0.3, 0.0);
+            send(level, mark(PALE, 2.0F), mouth().x, mouth().y - 0.1, mouth().z, 4, 0.3, 0.3, 0.3, 0.0);
             int chime = Math.max(1, tele / 5);
             if (stageT % chime == 0 && stageT / chime < 5)
                 sound(level, SoundEvents.AMETHYST_BLOCK_CHIME, 10.0F, 0.6F + 0.25F * (stageT / chime));
@@ -790,7 +783,7 @@ public final class DragonAttacks {
             return;
         }
         int k = (held - coil) % every;
-        if (k >= every - 1 - flash && k < every - 1) ring(level, c.add(0, 1, 0), r, ParticleTypes.WITCH, 20); // the purple flash
+        if (k >= every - 1 - flash && k < every - 1) ring(level, c.add(0, 1, 0), r, mark(CYAN, 1.5F), 20); // the flash
         if (k != every - 1) return;
         d.playAction("hurt");
         sound(level, SoundEvents.ENDER_DRAGON_FLAP, 10.0F, 0.5F);
@@ -942,32 +935,6 @@ public final class DragonAttacks {
     /** Marks get {@code look.marks.density} times the points; other particles keep theirs. */
     private static int dense(ParticleOptions o, int points) {
         return o instanceof MarkParticle ? Math.max(points, (int) Math.ceil(points * LookConfig.MARK_DENSITY.get())) : points;
-    }
-
-    /** An arm's lane: its two edges, {@code half} either side of the line along {@code angle}, from {@code from} to {@code to} out. */
-    private void armEdges(ServerLevel level, Vec3 c, double angle, double from, double to, double half, ParticleOptions o, double step) {
-        Vec3 f = dir(angle), side = new Vec3(-f.z, 0, f.x).scale(half);
-        for (double s = from; s <= to; s += step) {
-            Vec3 at = c.add(f.scale(s));
-            send(level, o, at.x + side.x, at.y + 0.2, at.z + side.z, 1, 0, 0, 0, 0);
-            send(level, o, at.x - side.x, at.y + 0.2, at.z - side.z, 1, 0, 0, 0, 0);
-        }
-    }
-
-    /** A gold arrow along the turn at radius {@code r} from an arm: an arc ahead of it, then a chevron at its head. */
-    private void turnArrow(ServerLevel level, Vec3 c, double angle, double r, ParticleOptions o) {
-        double span = LookConfig.SPIRAL_ARROW.get();
-        if (span <= 0) return;
-        double stepDeg = Math.toDegrees(0.8 / Math.max(1, r));
-        for (double a = 0; a <= span; a += stepDeg) {
-            Vec3 at = c.add(dir(angle + turn * a).scale(r));
-            send(level, o, at.x, at.y + 0.25, at.z, 1, 0, 0, 0, 0);
-        }
-        Vec3 tip = c.add(dir(angle + turn * span).scale(r)).add(0, 0.25, 0);
-        Vec3 back = c.add(dir(angle + turn * (span - Math.toDegrees(2.2 / Math.max(1, r)))).scale(r)).add(0, 0.25, 0);
-        Vec3 out = flat(back.subtract(c)).scale(1.3);
-        line(level, tip, back.add(out), o, 0.5);
-        line(level, tip, back.subtract(out), o, 0.5);
     }
 
     private void ring(ServerLevel level, Vec3 c, double r, ParticleOptions o, int points) {

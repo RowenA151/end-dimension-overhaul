@@ -28,9 +28,10 @@ public final class SkyLayout {
     public record Params(int biomeBottom, double roostShare, int roostMax, int roostClear, int cragsMin, int cragsMax, int cragTopMin, int cragTopMax,
             int glassMin, int glassMax, int haloCell, double haloChance, double haloClear, int haloY, int haloRadius,
             int cradleBottom, int cradleCell, double cradleChance, int shoalCell, double shoalChance, double shoalCrystal, int shoalTopMin, int shoalTopMax,
-            int thermalsMin, int thermalsMax) {
+            int thermalsMin, int thermalsMax, int cragGapMin, int cragGapMax, double cragStep, double cragLinks, int nestScalePiles,
+            int shoalChainMin, int shoalChainMax, int shoalGapMin, int shoalGapMax) {
         public static final Params DEFAULT = new Params(304, 0.45, 320, 64, 6, 14, 352, 392, 4, 12, 1536, 0.35, 1.15, 364, 64,
-                392, 112, 0.45, 128, 0.3, 0.25, 324, 380, 3, 6);
+                392, 112, 0.45, 144, 0.6, 0.35, 324, 380, 3, 6, 10, 20, 0.6, 0.8, 4, 5, 9, 4, 9);
     }
 
     /** What a sky column is, from above {@code biomeBottom}. */
@@ -71,8 +72,11 @@ public final class SkyLayout {
     /** One crag: its middle, top y, radius and keel depth; {@code main} for the one carrying the Elder Perch. */
     public record Crag(int x, int z, int top, int radius, int depth, boolean main, long seed) {}
 
+    /** A broken causeway of End Stone from the rim of crag {@code a} to the rim of crag {@code b}: a run and a few jumps cross it. */
+    public record Link(Crag a, Crag b, long seed) {}
+
     /** A Roost: its Eyrie, footprint radius, crags, windward angle (radians) and Elder Perch nest (x, y, z). */
-    public record Roost(int x, int z, int radius, List<Crag> crags, double wind, int[] nest, List<int[]> thermals) {}
+    public record Roost(int x, int z, int radius, List<Crag> crags, List<Link> links, double wind, int[] nest, List<int[]> thermals, int scalePiles, int glassMin, int glassMax) {}
 
     private static final ConcurrentHashMap<Long, Roost> ROOSTS = new ConcurrentHashMap<>();
 
@@ -100,11 +104,14 @@ public final class SkyLayout {
         int n = p.cragsMin() + (int) (unit(mix(seed + 1)) * (p.cragsMax() - p.cragsMin() + 1));
         double wind = unit(mix(seed + 2)) * Math.PI * 2;
         List<Crag> crags = new ArrayList<>();
+        List<Link> links = new ArrayList<>();
         int inner = Math.min(fr - 8, p.roostClear());
-        for (int tries = 0; crags.size() < n && tries < n * 30; tries++) {
+        // The crags are one broken mass: the main one first, then each new one stands a short gap off a crag already there
+        // (the first few off the main one), its top a little over or under that crag's, so the Roost reads as a group.
+        for (int tries = 0; crags.size() < n && tries < n * 60; tries++) {
             long h = mix(seed + 100 + tries);
             boolean main = crags.isEmpty();
-            int radius = main ? 20 + (int) (unit(h) * 9) : 7 + (int) (unit(mix(h + 1)) * 6);
+            int radius = main ? 21 + (int) (unit(h) * 8) : 7 + (int) (unit(mix(h + 1)) * unit(mix(h + 8)) * 11);
             double lo = inner + radius + 2, hi = fr - radius - 2;
             if (hi <= lo) {
                 radius = Math.max(4, radius / 2);
@@ -112,21 +119,28 @@ public final class SkyLayout {
                 hi = Math.max(lo + 1, fr - radius - 1);
             }
             double a = unit(mix(h + 2)) * Math.PI * 2;
-            double d = main ? lo + (hi - lo) * 0.35 : lo + (hi - lo) * Math.sqrt(unit(mix(h + 3)));
-            int x = cx + (int) Math.round(Math.cos(a) * d), z = cz + (int) Math.round(Math.sin(a) * d);
+            Crag by = main ? null : crags.get(crags.size() < 4 ? 0 : (int) (unit(mix(h + 9)) * crags.size()));
+            double gap = p.cragGapMin() + unit(mix(h + 3)) * (p.cragGapMax() - p.cragGapMin());
+            double d = main ? lo + (hi - lo) * 0.35 : by.radius() + radius + gap;
+            int x = (main ? cx : by.x()) + (int) Math.round(Math.cos(a) * d), z = (main ? cz : by.z()) + (int) Math.round(Math.sin(a) * d);
+            double off = Math.hypot(x - cx, z - cz);
+            if (!main && (off < lo || off > hi)) continue;
             boolean clear = true;
             for (Crag o : crags) {
-                double dx = o.x() - x, dz = o.z() - z;
-                if (dx * dx + dz * dz < (double) (o.radius() + radius + 10) * (o.radius() + radius + 10)) {
+                double dx = o.x() - x, dz = o.z() - z, need = o.radius() + radius + p.cragGapMin() - 1;
+                if (dx * dx + dz * dz < need * need) {
                     clear = false;
                     break;
                 }
             }
             if (!clear) continue;
             int top = main ? p.cragTopMin() + (p.cragTopMax() - p.cragTopMin()) / 3
-                    : p.cragTopMin() + (int) (unit(mix(h + 4)) * (p.cragTopMax() - p.cragTopMin() + 1));
-            int depth = (int) Math.round(radius * (main ? 1.9 : 1.5 + unit(mix(h + 5)) * 0.8));
-            crags.add(new Crag(x, z, top, radius, depth, main, mix(h + 6)));
+                    : by.top() + (int) Math.round((unit(mix(h + 4)) * 2 - 1) * gap * p.cragStep());
+            top = Math.max(p.cragTopMin(), Math.min(p.cragTopMax(), top));
+            int depth = (int) Math.round(radius * (main ? 1.7 : 1.4 + unit(mix(h + 5)) * 0.9));
+            Crag made = new Crag(x, z, top, radius, depth, main, mix(h + 6));
+            crags.add(made);
+            if (!main && unit(mix(h + 7)) < p.cragLinks()) links.add(new Link(by, made, mix(h + 10)));
         }
         Crag m = crags.isEmpty() ? null : crags.get(0);
         int[] nest = m == null ? new int[] {cx, p.cragTopMax(), cz} : SkyShapes.perchNest(m);
@@ -135,11 +149,37 @@ public final class SkyLayout {
         int want = p.thermalsMin() + (int) (unit(mix(seed + 3)) * (p.thermalsMax() - p.thermalsMin() + 1));
         for (int i = 1; i < crags.size() && thermals.size() < want; i++) {
             Crag g = crags.get(i);
-            double a = Math.atan2(cz - g.z(), cx - g.x());
-            int tx = g.x() + (int) Math.round(Math.cos(a) * (g.radius() + 3)), tz = g.z() + (int) Math.round(Math.sin(a) * (g.radius() + 3));
-            thermals.add(new int[] {tx, tz, g.top() + 4});
+            int[] at = thermalSpot(g, Math.atan2(cz - g.z(), cx - g.x()), crags, links);
+            if (at != null) thermals.add(new int[] {at[0], at[1], g.top() + 4});
         }
-        return new Roost(cx, cz, fr, List.copyOf(crags), wind, nest, List.copyOf(thermals));
+        return new Roost(cx, cz, fr, List.copyOf(crags), List.copyOf(links), wind, nest, List.copyOf(thermals), p.nestScalePiles(), p.glassMin(), p.glassMax());
+    }
+
+    /** Where a thermal rises off crag {@code g}'s rim: at bearing {@code to} or the nearest one to it with open sky all the way up; null if none has. */
+    private static int[] thermalSpot(Crag g, double to, List<Crag> crags, List<Link> links) {
+        for (int k = 0; k < 24; k++) {
+            double a = to + (k % 2 == 0 ? 1 : -1) * ((k + 1) / 2) * Math.PI / 12;
+            double rim = SkyShapes.rim(g, a);
+            for (int out = 2; out <= 5; out++) {
+                int x = g.x() + (int) Math.round(Math.cos(a) * (rim + out)), z = g.z() + (int) Math.round(Math.sin(a) * (rim + out));
+                if (open(x, z, crags, links)) return new int[] {x, z};
+            }
+        }
+        return null;
+    }
+
+    /** Whether no crag or causeway stands over or under the 5 x 5 columns round (x, z): the thermal's three and one to spare. */
+    private static boolean open(int x, int z, List<Crag> crags, List<Link> links) {
+        for (Crag c : crags)
+            for (int i = -2; i <= 2; i++)
+                for (int j = -2; j <= 2; j++) if (Math.hypot(x + i - c.x(), z + j - c.z()) <= SkyShapes.rim(c, Math.atan2(z + j - c.z(), x + i - c.x()))) return false;
+        for (Link l : links) {
+            double dx = l.b().x() - l.a().x(), dz = l.b().z() - l.a().z();
+            double t = Math.max(0, Math.min(1, ((x - l.a().x()) * dx + (z - l.a().z()) * dz) / (dx * dx + dz * dz)));
+            // a causeway keeps within 3 of its line, and the square's corner lies 2.9 from its middle
+            if (Math.hypot(x - l.a().x() - dx * t, z - l.a().z() - dz * t) < 6) return false;
+        }
+        return true;
     }
 
     /** The Roost whose footprint holds End (x, z), or null. */
@@ -282,24 +322,63 @@ public final class SkyLayout {
         int x = i * cell + m + (int) (unit(mix(h + 1)) * Math.max(1, cell - 2 * m));
         int z = j * cell + m + (int) (unit(mix(h + 2)) * Math.max(1, cell - 2 * m));
         if (!inDomain(lattice, x, z) || nearRoost(lattice, p, x, z, 16)) return null;
-        int r = 6 + (int) (unit(mix(h + 3)) * 6);
+        int r = 7 + (int) (unit(mix(h + 3)) * 4);
         int top = Math.min(436, p.cradleBottom() + 10 + (int) (unit(mix(h + 4)) * 26));
-        int eggs = 1 + (int) (unit(mix(h + 5)) * 3);
+        int eggs = 3 + (int) (unit(mix(h + 5)) * 3);
         return new Rock(x, z, top, r, (int) Math.round(r * 1.5), true, eggs, mix(h + 6));
     }
 
-    /** The islet of Starward Shoals cell (i, j), or null. */
-    public static Rock shoal(ClusterLattice lattice, Params p, int i, int j) {
+    /** Farthest an islet's middle lies from its chain's own spot, and with its rim the farthest the chain reaches. */
+    static final int CHAIN_SPAN = 72, CHAIN_REACH = CHAIN_SPAN + 14;
+    private static final ConcurrentHashMap<Long, List<Rock>> CHAINS = new ConcurrentHashMap<>();
+
+    /**
+     * The islets of Starward Shoals cell (i, j): a chain of them, each a short hop from the last, bending as it goes and
+     * climbing or sinking a little; empty when the cell has none. One or two large islets among small stepping stones.
+     * The first islet and, outside the domains (a Drift Crystal is still inside one), others along it carry crystals.
+     */
+    public static List<Rock> shoals(ClusterLattice lattice, Params p, int i, int j) {
+        long key = hash(lattice.seed(), i, j, SHOAL_SALT ^ p.hashCode());
+        List<Rock> c = CHAINS.get(key);
+        if (c != null) return c;
+        if (CHAINS.size() > 16384) CHAINS.clear();
+        c = buildChain(lattice, p, i, j);
+        CHAINS.putIfAbsent(key, c);
+        return c;
+    }
+
+    private static List<Rock> buildChain(ClusterLattice lattice, Params p, int i, int j) {
         long h = hash(lattice.seed(), i, j, SHOAL_SALT);
-        if (unit(h) >= p.shoalChance()) return null;
-        int cell = p.shoalCell(), m = Math.min(cell / 2 - 1, 10);
-        int x = i * cell + m + (int) (unit(mix(h + 1)) * Math.max(1, cell - 2 * m));
-        int z = j * cell + m + (int) (unit(mix(h + 2)) * Math.max(1, cell - 2 * m));
-        if (nearRoost(lattice, p, x, z, 16) || haloAt(lattice, p, x, z, 16) != null) return null;
-        int r = 3 + (int) (unit(mix(h + 3)) * 5);
-        int top = p.shoalTopMin() + (int) (unit(mix(h + 4)) * (p.shoalTopMax() - p.shoalTopMin() + 1));
-        int crystal = unit(mix(h + 5)) < p.shoalCrystal() ? 1 : 0;
-        return new Rock(x, z, top, r, (int) Math.round(r * (1.1 + unit(mix(h + 6)) * 0.6)), false, crystal, mix(h + 7));
+        if (unit(h) >= p.shoalChance()) return List.of();
+        int cell = p.shoalCell();
+        double mx = i * cell + unit(mix(h + 1)) * cell, mz = j * cell + unit(mix(h + 2)) * cell;
+        int n = p.shoalChainMin() + (int) (unit(mix(h + 3)) * (p.shoalChainMax() - p.shoalChainMin() + 1));
+        int big = (int) (unit(mix(h + 4)) * n), big2 = unit(mix(h + 5)) < 0.4 ? (big + 2 + (int) (unit(mix(h + 6)) * 3)) % n : -1;
+        double a = unit(mix(h + 7)) * Math.PI * 2, bend = (unit(mix(h + 8)) - 0.5) * 1.2;
+        double top = p.shoalTopMin() + unit(mix(h + 9)) * (p.shoalTopMax() - p.shoalTopMin());
+        // walk back half the chain first, so it lies round its own spot
+        double x = mx - Math.cos(a) * n * 5, z = mz - Math.sin(a) * n * 5;
+        List<Rock> out = new ArrayList<>(n);
+        int last = 0;
+        for (int k = 0; k < n; k++) {
+            long q = mix(h + 100 + k);
+            int r = k == big ? 7 + (int) (unit(q) * 4) : k == big2 ? 5 + (int) (unit(q) * 3) : 3 + (int) (unit(q) * unit(mix(q + 7)) * 4);
+            double gap = p.shoalGapMin() + unit(mix(q + 1)) * (p.shoalGapMax() - p.shoalGapMin());
+            if (k > 0) {
+                a += bend * 0.5 + (unit(mix(q + 2)) - 0.5) * 2.2;
+                x += Math.cos(a) * (last + r + gap);
+                z += Math.sin(a) * (last + r + gap);
+                top += (unit(mix(q + 3)) - 0.45) * gap * 0.9;
+            }
+            last = r;
+            if (Math.hypot(x - mx, z - mz) > CHAIN_SPAN) break;
+            int ix = (int) Math.round(x), iz = (int) Math.round(z);
+            if (nearRoost(lattice, p, ix, iz, 16) || haloAt(lattice, p, ix, iz, 16) != null) continue;
+            int t = (int) Math.round(Math.max(p.shoalTopMin(), Math.min(p.shoalTopMax(), top)));
+            boolean crystal = (out.isEmpty() || k == big || unit(mix(q + 4)) < p.shoalCrystal()) && !inDomain(lattice, ix, iz);
+            out.add(new Rock(ix, iz, t, r, (int) Math.round(r * (1.2 + unit(mix(q + 5)) * 0.8)) + 1, false, crystal ? 1 : 0, mix(q + 6)));
+        }
+        return List.copyOf(out);
     }
 
     /** Every sky island that may reach the chunk at block (x0, z0) (16 x 16): the feature fills them. */
@@ -315,6 +394,11 @@ public final class SkyLayout {
                 if (c.x() + reach < x0 || c.x() - reach > x1 || c.z() + reach < z0 || c.z() - reach > z1) continue;
                 out.add(new SkyShapes.CragShape(c, r));
             }
+            for (Link k : r.links()) {
+                if (Math.max(k.a().x(), k.b().x()) + 4 < x0 || Math.min(k.a().x(), k.b().x()) - 4 > x1
+                        || Math.max(k.a().z(), k.b().z()) + 4 < z0 || Math.min(k.a().z(), k.b().z()) - 4 > z1) continue;
+                out.add(new SkyShapes.LinkShape(k));
+            }
         }
         // the Halo
         int hc = p.haloCell();
@@ -327,20 +411,21 @@ public final class SkyLayout {
                 out.add(new SkyShapes.HaloShape(h));
             }
         // cradle rocks and shoal islets
-        rocks(out, lattice, p, x0, z0, p.cradleCell(), 24, true);
-        rocks(out, lattice, p, x0, z0, p.shoalCell(), 10, false);
+        int cc = p.cradleCell();
+        for (int i = Math.floorDiv(x0 - 24, cc); i <= Math.floorDiv(x1 + 24, cc); i++)
+            for (int j = Math.floorDiv(z0 - 24, cc); j <= Math.floorDiv(z1 + 24, cc); j++) addRock(out, cradleRock(lattice, p, i, j), x0, z0);
+        int sc = p.shoalCell();
+        for (int i = Math.floorDiv(x0 - CHAIN_REACH, sc); i <= Math.floorDiv(x1 + CHAIN_REACH, sc); i++)
+            for (int j = Math.floorDiv(z0 - CHAIN_REACH, sc); j <= Math.floorDiv(z1 + CHAIN_REACH, sc); j++)
+                for (Rock r : shoals(lattice, p, i, j)) addRock(out, r, x0, z0);
         return out;
     }
 
-    private static void rocks(List<SkyShapes.Shape> out, ClusterLattice lattice, Params p, int x0, int z0, int cell, int reach, boolean cradle) {
-        for (int i = Math.floorDiv(x0 - reach, cell); i <= Math.floorDiv(x0 + 15 + reach, cell); i++)
-            for (int j = Math.floorDiv(z0 - reach, cell); j <= Math.floorDiv(z0 + 15 + reach, cell); j++) {
-                Rock r = cradle ? cradleRock(lattice, p, i, j) : shoal(lattice, p, i, j);
-                if (r == null) continue;
-                int rr = r.radius() + (r.cradle() ? 11 : 3);
-                if (r.x() + rr < x0 || r.x() - rr > x0 + 15 || r.z() + rr < z0 || r.z() - rr > z0 + 15) continue;
-                out.add(new SkyShapes.RockShape(r));
-            }
+    private static void addRock(List<SkyShapes.Shape> out, Rock r, int x0, int z0) {
+        if (r == null) return;
+        int rr = r.radius() + (r.cradle() ? 11 : 3);
+        if (r.x() + rr < x0 || r.x() - rr > x0 + 15 || r.z() + rr < z0 || r.z() - rr > z0 + 15) return;
+        out.add(new SkyShapes.RockShape(r));
     }
 
     /** A Breath Thermal: 3 x 3 column centred on (x, z), from {@code bottom} to {@code top}. */
