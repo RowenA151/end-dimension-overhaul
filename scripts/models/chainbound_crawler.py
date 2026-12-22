@@ -1,162 +1,85 @@
-"""The Chainbound Crawler (2026-12-17; its own clips 2026-12-18): a Seam Crawler the Keeper's builders yoked into its
-service. The Seam Crawler's body and legs with the same bones and hinges (LifeLayerTest SHARED_RIGS checks it), plus
-End Stone plates riveted over its thorax and abdomen (their own bones, plate_front and plate_back, so they can rattle),
-a collar of chain links behind its head, a long chain trailing from its abdomen (chain_1 .. chain_5, swung by the life
-layer and by the lash clips) and one green Eye glint in the middle of its slits (glowmask).
+"""The Chainbound Crawler, the Carapace (2026-12-17; redesigned 2026-12-22): a crawler the Keeper's builders yoked into its
+service. Low and broad, a shell of overlapping stone tergites under End Stone plates strapped on with iron (their own
+bones, plate_front and plate_back, so they can rattle), a brow plate over one green Eye among its violet slits, a collar
+of chain links behind its head and a long chain trailing from its abdomen (chain_1 .. chain_5, swung by the life layer
+and by the lash clips).
 
-Its animation file is the Seam Crawler's clips (copied from seam_crawler.animation.json: run seam_crawler_anims.py
-first) with these of its own: walk (heavier and lower under its plates, the plates knocking at every step, the chain
-dragging), lash_windup (it rears and swings the chain up over its back), lash (the chain whips forward over its head,
-link after link) and yank (it hauls back on the chain, then lets it fall back to trail).
-Writes geo/chainbound_crawler.geo.json, animations/chainbound_crawler.animation.json and
-textures/entity/chainbound_crawler(.png, _glowmask.png). Run from the repo root: python3 scripts/models/chainbound_crawler.py
-
-Order: crawlers.py, then seam_crawler_anims.py, then this. Rerun this script every time seam_crawler_anims.py (or
-crawlers.py) changes, or chainbound_crawler.animation.json keeps a stale copy of the Seam Crawler's clips.
+Its own clips, over the shared ones (crawler_clips.py): walk (heavier and lower under its plates, the plates knocking at
+every step, the chain dragging), lash_windup (it rears and swings the chain up over its back), lash (the chain whips
+forward over its head, link after link), yank (it hauls back on the chain, then lets it fall back to trail) and deflect
+(it ducks behind its plates as an arrow glances off them).
+Run from the repo root: python3 scripts/models/chainbound_crawler.py
 """
-import sys, os, math
-sys.path.insert(0, os.path.dirname(__file__))
-from mobgen import Model, Material, hexc, ASSETS
+import math
 
-
-def leg(m, parent, name, s, hip, yaw, segs, mats):
-    """As crawlers.py's leg (yaw_sign -1): a jointed leg whose segments are bones hinged at the end of the last."""
-    x, y, z = hip
-    par, prev = parent, 0
-    for i, (ln, th, ang) in enumerate(segs):
-        b = m.bone(f'{name}_{i + 1}', par, pivot=(x, y, z), rotation=(0, -yaw * s if i == 0 else 0, -(ang - prev) * s))
-        x0 = x if s > 0 else x - ln
-        b.cube((x0, y - th / 2, z - th / 2), (ln, th, th), mats[min(i, len(mats) - 1)])
-        par, x, prev = b, x + ln * s, ang
-
-
-m = Model('chainbound_crawler', bounds=(2.4, 1, 0.3))
-
-
-def shell_fn(face, x, y, w, h, rng):
-    # the Seam Crawler's shadowed end stone, a shade warmer where the plate's rust has run
-    if rng.random() < 0.08:
-        return hexc('3f3c31')
-    # a thin amethyst vein through the stone (2026-12-18, Rowen: not fully End Stone coloured)
-    if face != 'down' and (x + 2 * y + w) % 9 == 0 and rng.random() < 0.7:
-        a = rng.uniform(-10, 10)
-        return (150 + a, 104 + a, 196 + a, 255) if face == 'up' else (118 + a, 82 + a, 158 + a, 255)
-    n = rng.uniform(-7, 7) + math.sin(x * 0.6 + y * 0.9) * 4
-    c = (116, 108, 84) if face == 'up' else (90, 84, 66) if face != 'down' else (64, 61, 52)
-    if x == 0 or y == 0 or x == w - 1 or y == h - 1:
-        n -= 14
-    return (c[0] + n, c[1] + n, c[2] + n, 255)
-
-
-def plate_fn(face, x, y, w, h, rng):
-    # the Keeper's banded end stone: pale and dressed, a dark band every fourth row, worn edges
-    if face == 'up' and (x + 1) % 4 == 0 and (y + 1) % 4 == 0:
-        return hexc('5a5a60')  # rivet
-    n = rng.uniform(-6, 6)
-    c = (214, 210, 160) if face == 'up' else (176, 170, 124)
-    if y % 4 == 3:
-        c = (150, 140, 100)
-    if x == 0 or y == 0 or x == w - 1 or y == h - 1:
-        n -= 22
-    return (c[0] + n, c[1] + n, c[2] + n, 255)
-
-
-shell = Material((112, 107, 86), fn=shell_fn)
-plate = Material((214, 210, 160), fn=plate_fn)
-seg = Material(hexc('4a4152'), var=6, edge=0.2, specks=((hexc('7a5a9c'), 0.12),))  # amethyst-tinged joints
-legm = Material(hexc('6d6852'), var=8, edge=0.1, specks=((hexc('48443a'), 0.15),))
-legtip = Material(hexc('2d2a22'), var=4, edge=0)
-slit = Material(hexc('1a0d2a'), var=2, edge=0, glow=(170, 90, 255, 255))
-eye = Material(hexc('2f8f6e'), var=3, edge=0, glow=(120, 255, 190, 255))
-mouth = Material(hexc('231b20'), var=4, edge=0.1)
-iron = Material(hexc('3c3f4a'), var=10, edge=0.3, specks=((hexc('5d6170'), 0.25),))
-
-root = m.bone('root')
-body = m.bone('body', root, pivot=(0, 5, 0))
-head = m.bone('head', body, pivot=(0, 5, -4))
-head.box((0, 5, -7), (8, 2.2, 6), shell)
-head.box((0, 5.6, -7.2), (6.5, 0.4, 5), seg)
-for i, x in enumerate((-3, -1.8, 1.8, 3)):
-    head.box((x, 5.2, -10.05), (0.7, 0.35, 0.2), slit)
-head.box((0, 5.45, -10.1), (1.6, 1.0, 0.3), eye)  # the Eye's glint, where the middle slits were
-# a brow plate over the eye
-head.box((0, 6.35, -8.6), (5.0, 0.6, 3.2), plate)
-for s in (1, -1):
-    f = m.bone(f'fang_{"left" if s > 0 else "right"}', head, pivot=(1.6 * s, 4.2, -9.6))
-    f.box((1.6 * s, 3.6, -10.4), (0.8, 1.4, 1.6), mouth)
-th = m.bone('thorax', body, pivot=(0, 5, -1))
-th.box((0, 5.2, -1.2), (10, 2.8, 6.4), shell)
-pf = m.bone('plate_front', th, pivot=(0, 6.5, 1.6))
-pf.box((0, 7.0, -1.2), (9, 1.0, 5.6), plate)
-# the collar: chain links laid round behind the head
-for k, x in enumerate((-4.2, -2.6, -1.0, 0.6, 2.2, 3.8)):
-    th.box((x, 6.0, -4.3), (1.2 if k % 2 == 0 else 0.5, 1.4 if k % 2 == 0 else 0.6, 0.5), iron)
-ab = m.bone('abdomen', body, pivot=(0, 5.2, 2))
-ab.box((0, 5.4, 6.2), (9, 2.4, 9), shell)
-pb = m.bone('plate_back', ab, pivot=(0, 6.5, 2.0))
-pb.box((0, 7.0, 5.6), (8.4, 1.0, 7.4), plate)
-pb.box((0, 7.6, 5.6), (1.2, 0.4, 7.0), iron)  # the strap holding the plate on
-for z in (2.6, 8.6):
-    ab.box((0, 6.2, z), (9.4, 2.6, 0.6), iron)
-sp = m.bone('spinnerets', ab, pivot=(0, 5, 10.6))
-sp.box((0, 5, 11.2), (2, 1.2, 1.4), seg)
-# the trailing chain: five bones of two links each, drooping back off the spinnerets to the ground
-CHAIN = 5
-LINK = 3.0
-par, z0 = ab, 11.4
-for i, droop in enumerate((-12, -5, -4, -3, -2)):
-    c = m.bone(f"chain_{i + 1}", par, pivot=(0, 5.6, z0), rotation=(droop, 0, 0))
-    c.box((0, 5.6, z0 + 0.75), (0.5, 1.2, 1.6), iron)
-    c.box((0, 5.6, z0 + 2.25), (1.2, 0.5, 1.6), iron)
-    if i == CHAIN - 1:
-        c.box((0, 5.6, z0 + 3.3), (1.4, 1.4, 0.6), iron)  # the broken end: a heavy open link
-    par, z0 = c, z0 + LINK
-
-for i, (z, yaw) in enumerate(((-3.6, -40), (-1.2, -5), (1.2, 32))):
-    for s in (1, -1):
-        nm = f'leg_{"left" if s > 0 else "right"}_{i + 1}'
-        leg(m, th, nm, s, (4.6 * s, 5.4, z), yaw, [(9, 1.1, 42), (11, 0.9, -58), (2.6, 0.6, -88)], [legm, legm, legtip])
-
-apath = os.path.join(ASSETS, 'animations', 'chainbound_crawler.animation.json')
-if os.path.exists(apath):
-    os.remove(apath)  # every clip is (re)written below
-m.write()
-
-# ------------------------------------------------------------------ clips
-from animlib import add, bump, env, fresh, load, sn, write
 from animcheck import Rig
-from gaitlib import legs_gait, speed_bps
-from posekit import TAU, settle, sst, window
+from animlib import TAU, add, bump, fresh, sn, write
+from crawler_clips import GROUND, LEGS, WALK, check, crawler_clips, merge, pose_mods, tripod
+from crawler_kit import CLAW, EYE, EYE_GLOW, IRON, PLATE, PLUM, STONE, VEIN, VIOLET_GLOW, Frame, Skin, seams, slit_face, write_model
+from gaitlib import legs_gait
+from mobgen import Model
+from posekit import settle, sst
 
 M = 'chainbound_crawler'
+CHAIN, LINK = 5, 3.0
+m = Model(M, bounds=(3, 1.2, 0.4))
+RIVET = IRON[2]
+rivets = lambda f, x, y, w, h: RIVET if f == 'up' and w > 4 and h > 2 and x in (1, w - 2) and y in (1, h - 2) else None
+shell = Skin(STONE, 'shell', lift=-0.05, vein=VEIN, vein_at=seams)
+under, joint = Skin(PLUM, 'under'), Skin(PLUM, 'joint', lift=0.1)
+femur, shin, claw = Skin(STONE, 'femur', lift=-0.08), Skin(STONE, 'shin', lift=-0.2), Skin(CLAW, 'claw')
+plate, iron, eye = Skin(PLATE, 'plate', face_fn=rivets), Skin(IRON, 'iron'), Skin(EYE, 'eye', glow=EYE_GLOW)
+face = slit_face(PLUM, 'face', VIOLET_GLOW, {(0, 1), (1, 0), (4, 0), (5, 1)})
+
+f = Frame(m)
+f.head.box((0, 4.5, -8), (6, 3, 4), face)
+f.head.box((0, 4.9, -9.9), (2, 2, 1), eye)
+f.head.cube((-4, 6, -9.6), (8, 1, 5), shell, rotation=(-6, 0, 0), pivot=(0, 6, -5))
+f.head.cube((-3, 6.9, -9.4), (6, 1, 4), plate, rotation=(-6, 0, 0), pivot=(0, 6, -5))
+for s in (1, -1):
+    f.head.box((3.5 * s, 5, -7), (1, 2, 3), shell)
+f.fangs(-9.6, 3.0, joint, claw)
+f.thorax.box((0, 5, -1.4), (8, 4, 6), under)
+f.thorax.box((0, 6.6, -1.6), (9, 2, 6), shell)
+for k, x in enumerate((-4.2, -2.1, 0, 2.1, 4.2)):  # the collar: links laid round behind the head
+    wide = 2 if k % 2 == 0 else 1
+    f.thorax.box((x, 7.4 if 0 < k < 4 else 6.2, -4.8), (wide, wide, 1), iron)
+a = f.abdomen
+a.box((0, 5, 1.8), (4, 2, 2), joint)
+a.box((0, 5, 6.6), (8, 4, 9), under)
+for z, w, y, r in ((2.2, 9, 6.4, 9), (5.0, 10, 6.9, 5), (7.8, 8, 6.5, -7)):  # overlapping tergites
+    a.cube((-w / 2, y, z), (w, 2, 4), shell, rotation=(-r, 0, 0), pivot=(0, y, z))
+a.box((0, 5, 11.6), (5, 3, 2), shell)
+for name, bone, pivot, (cy, cz), (w, d) in (('plate_front', f.thorax, (0, 6.5, 1.6), (8.3, -1.4), (8, 6)), ('plate_back', a, (0, 6.5, 2.0), (9.3, 6), (9, 8))):
+    p = m.bone(name, bone, pivot=pivot)
+    p.box((0, cy, cz), (w, 1, d), plate)
+    for s in (1, -1):
+        p.box((s * (w / 2 + 0.5), cy - 1, cz), (1, 3, d - 2), plate)
+    p.box((0, cy + 0.6, cz), (2, 1, d + 0.4), iron)  # the strap holding it on
+sp = m.bone('spinnerets', a, pivot=(0, 5, 10.6))
+for s in (1, -1):
+    sp.box((1.2 * s, 5, 13), (1, 1, 2), joint)
+parent, z0 = a, 12.6
+for i, droop in enumerate((-12, -5, -4, -3, -2)):
+    c = m.bone(f'chain_{i + 1}', parent, pivot=(0, 5.4, z0), rotation=(droop, 0, 0))
+    c.box((0, 5.4, z0 + 0.75), (1, 2, 2), iron)
+    c.box((0, 5.4, z0 + 2.25), (2, 1, 2), iron)
+    if i == CHAIN - 1:
+        c.box((0, 5.4, z0 + 3.6), (3, 2, 1), iron)  # the broken end: a heavy open link
+    parent, z0 = c, z0 + LINK
+f.legs(4.2, [(9, 2, 45), (11, 1.4, -55), (2.6, 1, -88)], [femur, shin, claw],
+       [[(0, 2, 3, joint), (6.6, 3, 2.6, femur)], [(0, 4, 2, shin)], []])
+write_model(m)
+
+# ------------------------------------------------------------------ clips
 rig = Rig(M)
-SIDES = (("left", 1), ("right", -1))
-LEGS = [[(f"leg_{side}_{i}_1", [0, 2]), (f"leg_{side}_{i}_2", [2]), (f"leg_{side}_{i}_3", [])] for side, _ in SIDES for i in (1, 2, 3)]
-GROUND = 0.2
 CHAINS = [f"chain_{i + 1}" for i in range(CHAIN)]
+clips = crawler_clips(M, belly_up=8.0)
 
-# The Seam Crawler's clips, every one, under this model's name (the bones are the same).
-seam = load('seam_crawler')['animations']
-clips = {k.split('.')[-1]: v for k, v in seam.items()}
-
-
-def pose_mods(pose):
-    return {b: {ch: (lambda fn: lambda t, base: list(fn(t)))(fn) for ch, fn in chans.items()} for b, chans in pose.items()}
-
-
-def merge(*ms):
-    out = {}
-    for mm in ms:
-        for b, chans in (mm or {}).items():
-            out.setdefault(b, {}).update(chans)
-    return out
-
-
-# Walk: the Seam Crawler's tripod at the same stride and speed (so its planted feet keep the same pace), but carried
+# Walk: the shared tripod at the same stride and speed (so its planted feet keep the same pace), but carried
 # lower and steadier under the plates: less sway, a heavier dip as each tripod lands, the plates knocking on their
 # rivets a beat late, the chain swinging and dragging behind.
-WALK_L, WALK_DUTY, WALK_STRIDE = 0.26, 0.5, 7.0
-tripod = [0.5 * ((i + (0 if side == "left" else 1)) % 2) for side, _ in SIDES for i in (1, 2, 3)]
+WALK_L, WALK_DUTY, WALK_STRIDE = WALK
 L = WALK_L
 land = lambda t: math.exp(-((((t / L) % 0.5) - 0.06) / 0.07) ** 2)
 late = lambda t: math.exp(-((((t / L) % 0.5) - 0.16) / 0.08) ** 2)
@@ -236,6 +159,16 @@ for k, b in enumerate(CHAINS):
                                                          - (4 * k * math.sin(math.pi * fall(t))), 0, 0])(k, taut)}
 clips["yank"] = fresh(L, mods, loop=False, steps=36)
 
+# Deflect: it ducks its head behind the brow and the plates jump on their rivets.
+L = 0.35
+duck = lambda t: bump(0.07, 0.07)(t)
+mods = {
+    "body": {"position": add(lambda t: [0, -1.0 * duck(t), 1.0 * duck(t)]), "rotation": add(lambda t: [6 * duck(t), 0, 0])},
+    "head": {"rotation": add(lambda t: [14 * duck(t), 0, 0])},
+    "plate_front": {"rotation": add(lambda t: [-5 * settle(t, 0.03, 1.0, 9.0, 9.0), 0, 0])},
+    "plate_back": {"rotation": add(lambda t: [4 * settle(t, 0.05, 1.0, 9.0, 9.0), 0, 0])},
+}
+clips["deflect"] = fresh(L, mods, loop=False, steps=28)
+
 write(M, clips)
-print("walk: %.2f blocks/s at speed 1 (the Seam Crawler's)" % speed_bps(WALK_L, WALK_DUTY, WALK_STRIDE))
-print("  worst slip %.2f px" % Rig(M).foot_report("walk", [leg[-1][0] for leg in LEGS], WALK_STRIDE / (WALK_DUTY * WALK_L)))
+check(M)

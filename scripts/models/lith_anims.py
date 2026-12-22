@@ -40,7 +40,7 @@ def tendrils(L, amp=1.0, lag=lambda t: 0.0, hang=5.0, period=None, wave_phase=0.
     return mods
 
 
-def chunks(L, lag, rattle=lambda t: 0.0, wander=0.3, slide=lambda t, x: (0.0, 0.0)):
+def chunks(L, lag, rattle=lambda t: 0.0, wander=1.1, slide=lambda t, x: (0.0, 0.0)):
     """The loose rim chunks: each a beat behind the slab (lag(t), px), drifting a little on its own, rattling;
     slide(t, x) -> (dx, dy) shifts the chunk at rim position x (a list carries the chunks downhill)."""
     mods = {}
@@ -48,11 +48,11 @@ def chunks(L, lag, rattle=lambda t: 0.0, wander=0.3, slide=lambda t, x: (0.0, 0.
         mods[f"chunk_{k}"] = {
             "position": add(lambda t, k=k, x=x: [wander * sn(L, t, k) + slide(t, x)[0],
                                                  -lag(t) * (0.8 + 0.08 * k) + wander * sn(L / 2, t, 1.7 * k) + 0.4 * rattle(t) * math.sin(9 * t + k) + slide(t, x)[1], 0]),
-            "rotation": add(lambda t, k=k: [1.2 * sn(L, t, 2 * k) + 3 * rattle(t) * math.sin(11 * t + k), 0, 1.2 * sn(L, t, 2 * k + 1) - 2 * rattle(t) * math.sin(13 * t + 2 * k)])}
+            "rotation": add(lambda t, k=k: [3.0 * sn(L, t, 2 * k) + 3 * rattle(t) * math.sin(11 * t + k), 0, 3.0 * sn(L, t, 2 * k + 1) - 2 * rattle(t) * math.sin(13 * t + 2 * k)])}
     return mods
 
 
-def chorus(L, roll, amp=2.5):
+def chorus(L, roll, amp=6.0):
     """Chorus on a grove: swaying back against the slab's list (roll(t), deg), a beat late, and nodding on its own."""
     lag = jiggle(roll, L, 0.5, 0.4)
     return {f"chorus_{i}": {"rotation": add(lambda t, i=i: [amp * sn(L / 2, t, 1.1 * i), 0, -1.2 * roll(t) - 1.5 * lag(t) + 0.8 * amp * sn(L / 2, t, 1.1 * i + 1.4)])}
@@ -65,9 +65,9 @@ def blend(var, base, e):
     L = var["animation_length"]
     out = {k: v for k, v in var.items() if k != "bones"}
     bones = {}
-    names = set(var["bones"]) | set(base["bones"])
+    names = sorted(set(var["bones"]) | set(base["bones"]))
     for b in names:
-        for ch in set(var["bones"].get(b, {})) | set(base["bones"].get(b, {})):
+        for ch in sorted(set(var["bones"].get(b, {})) | set(base["bones"].get(b, {}))):
             rest = [1, 1, 1] if ch == "scale" else [0, 0, 0]
             fv = var["bones"].get(b, {}).get(ch, {"0.0": {"post": {"vector": rest}}})
             fb = base["bones"].get(b, {}).get(ch, {"0.0": {"post": {"vector": rest}}})
@@ -106,8 +106,8 @@ roll = lambda t: 3.0 * sn(L, t)
 lag = jiggle(roll, L, 0.35, 0.3)
 clips["drift_roll"] = fresh(L, merge(
     {"root": {"rotation": add(lambda t: [1.4 * sn(L, t, 1.4), 0, roll(t)]), "position": add(lambda t: [0, 0.4 * sn(L / 2, t), 0])}},
-    chunks(L, lambda t: 0.0, slide=lambda t, x: (-0.25 * (roll(t) + lag(t)), -0.012 * x * (roll(t) + 0.5 * lag(t)))),
-    chorus(L, roll, amp=3), tendrils(L, lag=lambda t: 2 * lag(t))), steps=200)
+    chunks(L, lambda t: 0.0, wander=0.8, slide=lambda t, x: (-0.25 * (roll(t) + lag(t)), -0.012 * x * (roll(t) + 0.5 * lag(t)))),
+    chorus(L, roll, amp=6), tendrils(L, lag=lambda t: 2 * lag(t))), steps=200)
 
 # Stir: its loose chunks lift and grind round one at a time and drop back with a clack the slab feels.
 L = 10.0
@@ -221,12 +221,12 @@ clips["crumble"] = fresh(L, mods, loop="hold", steps=150)
 L = 0.6
 hit = bump(0.05, 0.07)
 ring = jiggle_once(hit, L, 3.0, 0.3)
-mods = {"body": {"position": add(lambda t: [0, -1.0 * hit(t) + 0.8 * ring(t), 0]),
-                 "rotation": add(lambda t: [1.4 * hit(t) - 1.2 * ring(t), 0, -1.0 * hit(t) + 0.9 * ring(t)])},
+mods = {"body": {"position": add(lambda t: [0, -2.6 * hit(t) + 2.0 * ring(t), 0]),
+                 "rotation": add(lambda t: [3.2 * hit(t) - 2.6 * ring(t), 0, -2.6 * hit(t) + 2.2 * ring(t)])},
         "seams": {"scale": mul(lambda t: [1 + 0.1 * hit(t), 1 + 2.2 * hit(t) + 0.5 * abs(ring(t)), 1 + 0.1 * hit(t)])}}
 for k in CHUNKS:
-    mods[f"chunk_{k}"] = {"position": add(lambda t, k=k: [0, 0.8 * hit(t) * (1 + 0.2 * k % 3) - 0.6 * ring(t), 0]),
-                          "rotation": add(lambda t, k=k: [5 * ring(t) * (1 if k % 2 else -1), 0, 4 * hit(t) * (1 if k % 3 else -1)])}
+    mods[f"chunk_{k}"] = {"position": add(lambda t, k=k: [0, 2.4 * hit(t) * (1 + 0.2 * k % 3) - 1.8 * ring(t), 0]),
+                          "rotation": add(lambda t, k=k: [12 * ring(t) * (1 if k % 2 else -1), 0, 10 * hit(t) * (1 if k % 3 else -1)])}
 clips["hurt"] = fresh(L, mods, loop=False, steps=36)
 
 write(M, clips)

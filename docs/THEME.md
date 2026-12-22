@@ -33,7 +33,9 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 
 ## Ground and biomes
 - **Plain End Stone stays the dominant ground everywhere** (2026-12-17). New soils, moss and crust come only
-  as small patches and accents, never whole-biome cover.
+  as small patches and accents, never whole-biome cover. The one exception is sculk in the deep layer's Hushed
+  Shoals (Rowen 2026-12-22: "parts of the underground dark biomes where there's more skulk used"): it covers
+  about 60% of the dark rock there, below the islands and out of sight of the End Stone.
 - **Biomes never give effects.** Effects come from items, blocks or a domain's live state (Destabilised,
   Chain Post grounding), never from which biome a spot is. Gravity changes are bounded fields round a block
   (Drift or Upfall crystals), never biome-wide.

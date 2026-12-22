@@ -1587,6 +1587,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     /** Server: the way down of the landing it is on (null when not landing), and the heading it lies down at. */
     @org.jetbrains.annotations.Nullable private DragonGlide.Path landingPath;
     private float landingYaw;
+    /** Server: where it slides to first, out from under an overhang it cannot climb through (null: nothing over it). */
+    @org.jetbrains.annotations.Nullable private Vec3 fromUnder;
     /** Server: that landing began with no one provoking it; hit while still this high over its perch, it breaks it off. */
     private boolean calmLanding;
     private static final int BREAK_OFF = 16;
@@ -1765,6 +1767,15 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         }
         boolean dying = takenLastBlow();
         if (!dying && getPhaseManager().getCurrentPhase().getPhase() != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING) return null;
+        if (fromUnder != null) {
+            Vec3 left = new Vec3(fromUnder.x - getX(), 0, fromUnder.z - getZ());
+            double step = EndOverhaulConfig.dragonArrivalSpeed() / 2;
+            holdHeading();
+            if (left.length() > step) return left.normalize().scale(step);
+            landingPath = null; // out in the open: its way down is laid again from here
+            fromUnder = null;
+            return left;
+        }
         double dx = cx - getX(), dz = cz - getZ(), dist = Math.sqrt(dx * dx + dz * dz);
         if (dying && dist < 1) { // over its nest: it dies there, in the open, rather than sink into a high rim
             setHealth(0.0F);
@@ -1786,8 +1797,12 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         if (dist > 12) v = new Vec3(Mth.lerp(turnIn, was.x, v.x), v.y, Mth.lerp(turnIn, was.z, v.z));
         // climbing straight up beside a tower or a cliff it keeps its heading: a turn could swing its body into it
         if (climbing) {
-            setYRot(hullYaw()); // (vanilla's phase has already turned it this tick)
-            yRotA = 0.0F;
+            holdHeading();
+            // an islet or a ledge over it: out from under it first
+            if (DragonCollision.embeddedAfter(this, v) && !DragonCollision.embeddedAfter(this, Vec3.ZERO)) {
+                fromUnder = DragonCollision.openSkyNear(this, ground(), EndOverhaulConfig.dragonOverhangReach());
+                if (fromUnder != null) return Vec3.ZERO;
+            }
         } else if (dist > 6) faceToward(new Vec3(getX() + v.x * 20, getY(), getZ() + v.z * 20));
         else turnTo(landingYaw, 5.0F);
         // the landing clip starts so that it ends as it touches down
@@ -1795,8 +1810,15 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         return v;
     }
 
+    /** Keeps the heading its hull stands at (vanilla's phase has already turned it this tick). */
+    private void holdHeading() {
+        setYRot(hullYaw());
+        yRotA = 0.0F;
+    }
+
     private void endLanding() {
         landingPath = null;
+        fromUnder = null;
         if (entityData.get(ATTACK_POSE) == DragonAttacks.POSE_SETTLE) setAttackPose(DragonAttacks.POSE_NONE);
     }
 

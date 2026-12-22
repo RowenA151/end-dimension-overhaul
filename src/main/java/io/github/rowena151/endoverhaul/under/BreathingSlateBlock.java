@@ -67,7 +67,7 @@ public class BreathingSlateBlock extends Block {
     public static boolean works(Level level, BlockPos pos, BlockState state) {
         if (state.getValue(NATURAL)) return true;
         var biome = level.getBiome(pos);
-        return biome.is(UnderBiomes.DEEP_BREACH_KEY) || biome.is(UnderBiomes.DEEP_SHELF_KEY);
+        return biome.is(UnderBiomes.DEEP_BREACH_KEY) || UnderBiomes.deep(biome);
     }
 
     /** How far up a vent's draft reaches. */

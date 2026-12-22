@@ -25,7 +25,7 @@ public final class SkyRoutes {
 
     /** Blocks between a loop's points; the Lith's half-width with room to turn; its height. */
     static final double STEP = 3, HALF = 4.2, BODY = 2;
-    private static final int SECTORS = 14, TRIES = 16;
+    private static final int SECTORS = 14, TRIES = 32;
 
     /** The loop of square (i, j), or null if it has none (its chance failed, or no two islands to call at). */
     @Nullable
@@ -134,7 +134,7 @@ public final class SkyRoutes {
                 if (!solid.open(x, z, 2.9, y - 0.5, y + BODY + 2.5)) continue;
                 double step = edge - 1;
                 int foot = solid.top(l.x + dx * step, l.z + dz * step);
-                if (foot == Integer.MIN_VALUE || Math.abs(foot - ground) > 1) break;
+                if (foot == Integer.MIN_VALUE || Math.abs(foot - ground) > 1 || !solid.open(l.x + dx * step, l.z + dz * step, 0, foot + 1, foot + 2)) break;
                 return new Berth(x, y, z, dx, dz, Math.floor(l.x + dx * step) + 0.5, foot + 1, Math.floor(l.z + dz * step) + 0.5);
             }
         }
@@ -313,6 +313,11 @@ public final class SkyRoutes {
         private final SkyLayout.Params sky;
         /** Per chunk, each column's filled heights as a bit set; null for a chunk with nothing in it. */
         private final Map<Long, java.util.BitSet[]> chunks = new HashMap<>();
+        /** Per chunk, each column's highest block a rider can stand on: not what grows, lies or is poured there. */
+        private final Map<Long, int[]> grounds = new HashMap<>();
+        private static final java.util.Set<SkyShapes.Mat> NO_GROUND = java.util.EnumSet.of(SkyShapes.Mat.VINE, SkyShapes.Mat.VINE_RIPE, SkyShapes.Mat.VINE_TIP,
+                SkyShapes.Mat.CRYSTAL_CLUSTER_DOWN, SkyShapes.Mat.BREATHBLOOM, SkyShapes.Mat.CHORUS, SkyShapes.Mat.CHORUS_FLOWER, SkyShapes.Mat.TEARS,
+                SkyShapes.Mat.SPORE_PUFF, SkyShapes.Mat.DRIFT_CRYSTAL, SkyShapes.Mat.WYRM_EGG, SkyShapes.Mat.END_ROD);
 
         Solid(ClusterLattice lattice, SkyLayout.Params sky) {
             this.lattice = lattice;
@@ -328,13 +333,17 @@ public final class SkyRoutes {
                 List<SkyShapes.Shape> shapes = SkyLayout.shapesNear(lattice, sky, x0, z0);
                 if (!shapes.isEmpty()) {
                     java.util.BitSet[] made = new java.util.BitSet[256];
+                    int[] ground = new int[256];
+                    Arrays.fill(ground, Integer.MIN_VALUE);
                     for (SkyShapes.Shape s : shapes)
                         s.fill(x0, z0, (bx, by, bz, mat) -> {
                             int i = (bx & 15) << 4 | bz & 15;
                             if (by < 0) return;
                             if (made[i] == null) made[i] = new java.util.BitSet(512);
                             made[i].set(by);
+                            if (!NO_GROUND.contains(mat)) ground[i] = Math.max(ground[i], by);
                         });
+                    grounds.put(key, ground);
                     c = made;
                 }
                 chunks.put(key, c);
@@ -342,10 +351,12 @@ public final class SkyRoutes {
             return c == null ? null : c[(x & 15) << 4 | z & 15];
         }
 
-        /** The highest filled block over (x, z); {@link Integer#MIN_VALUE} for an open column. */
+        /** The highest ground at (x, z); {@link Integer#MIN_VALUE} for a column with none. */
         int top(double x, double z) {
-            java.util.BitSet b = column((int) Math.floor(x), (int) Math.floor(z));
-            return b == null || b.isEmpty() ? Integer.MIN_VALUE : b.length() - 1;
+            int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+            column(bx, bz);
+            int[] g = grounds.get((long) (bx >> 4 << 4) << 32 ^ (bz >> 4 << 4) & 0xFFFFFFFFL);
+            return g == null ? Integer.MIN_VALUE : g[(bx & 15) << 4 | bz & 15];
         }
 
         boolean open(double x, double z, double half, double lo, double hi) {

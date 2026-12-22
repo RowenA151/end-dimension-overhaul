@@ -61,18 +61,27 @@ def tremor(t, amp=1.0, seed=0, L=1.0):
     return p
 
 
+SHIFT = 4.1  # degrees a leg leans for the weight shift below (1.5 px over a 21 px leg)
+
+
 def idle(t, L=6.0):
     """Unwatched: it stands, but not still. Twice a cycle the weight moves to the other foot in one crack; between,
     the slab arm sinks a little and catches, and the plates tick."""
     p = merge(STANCE)
     side = crack(t, 1.2) - crack(t, 4.2)
-    pos(p, "pelvis", 0.5 * side, 0, 0)
-    rot(p, "pelvis", 0, 0, -1.5 * side)
-    rot(p, "chest", 0, 1.5 * side, 1.2 * side)
+    pos(p, "pelvis", 1.5 * side, -0.2 * abs(side), 0)
+    rot(p, "torso", 0, 5 * side, -3.5 * side)
+    rot(p, "chest", 0, 5 * side, 4.5 * side)
+    for s in ("right", "left"):  # the legs lean back under the shifted weight: the feet stay where they stand
+        rot(p, "thigh_" + s, 0, 0, SHIFT * side)
+        rot(p, "foot_" + s, 0, 0, -SHIFT * side)
+    rot(p, "upper_arm_left", 7 * (crack(t, 0.5) - crack(t, 3.4)), 0, -5 * side)
+    rot(p, "forearm_left", -12 * (crack(t, 0.62) - crack(t, 3.5)), 0, 0)
     sink = ss(0, 2.6, t % 3.0) * (1 - crack(t % 3.0, 2.6))
-    rot(p, "upper_arm_right", 2.5 * sink, 0, 0)
-    rot(p, "head", 0, 0, 0.8 * (crack(t, 2.2) - crack(t, 5.3)))
-    return merge(p, tremor(t, 0.8, 1))
+    rot(p, "upper_arm_right", 9 * sink, 0, 0)
+    rot(p, "forearm_right", 5 * sink, 0, 0)
+    rot(p, "head", 0, 9 * (crack(t, 2.2) - crack(t, 5.3)), 4 * (crack(t, 2.2) - crack(t, 5.3)))
+    return merge(p, tremor(t, 2.0, 1))
 
 
 def idle_watched(t):
@@ -82,9 +91,10 @@ def idle_watched(t):
     rot(p, "chest", 1.5, 0, 0)
     rot(p, "upper_arm_left", 0, 0, 2)
     jolt = settle(t, 2.1, 1.0, 9.0, 14.0)
-    rot(p, "torso", 0.8 * jolt, 0, 0.5 * jolt)
-    rot(p, "hand_left", 1.5 * loop_noise(t, 4.0, 3, (4, 7, 9)), 0, 0)
-    return merge(p, tremor(t, 1.3, 11))
+    rot(p, "torso", 3.5 * jolt, 2 * jolt, 2.5 * jolt)
+    rot(p, "upper_arm_left", 7 * jolt, 0, -5 * jolt)
+    rot(p, "hand_left", 5 * loop_noise(t, 4.0, 3, (4, 7, 9)), 0, 0)
+    return merge(p, tremor(t, 2.6, 11))
 
 
 def idle_tend(t):
@@ -144,14 +154,17 @@ def walk(t, L=2.4):
         k += crack(u, c0) - (1 if u >= c0 else 0)
     jolt = settle(u % 0.5, 0.15, 1.0, 6.0, 18.0)
     pos(p, "pelvis", 0, -2.0, 0)
-    rot(p, "torso", 2.0 * jolt, 0, 0)
-    rot(p, "chest", 1.2 * jolt, 0, 0)
+    step = math.sin(TAU * (u - 0.02))  # which leg is ahead: the shoulders square off against it, set hard at each arrival
+    pos(p, "torso", 0, -0.9 * jolt, 0)
+    rot(p, "torso", 3.0 + 6.0 * jolt, 5 * step, 2.5 * step)
+    rot(p, "chest", 3.0 * jolt, 4 * step, -2.0 * step)
+    rot(p, "head", -5.0 * jolt, -6 * step, 0)
     sw = math.sin(TAU * (u + 0.05))
-    rot(p, "upper_arm_left", 14 * sw, 0, 0)
+    rot(p, "upper_arm_left", 26 * sw, 0, 0)
     rot(p, "forearm_left", -6 - 6 * max(0, sw), 0, 0)
-    rot(p, "upper_arm_right", -5 * sw, 0, 0)  # the slab hardly swings
+    rot(p, "upper_arm_right", -11 * sw + 5 * jolt, 0, 0)  # the slab hardly swings
     for i, b in enumerate(PLATES):
-        rot(p, b, 1.2 * jolt * (1 if i % 2 else -1), 0, 0)
+        rot(p, b, 4.0 * jolt * (1 if i % 2 else -1), 0, 0)
     return p
 
 
@@ -187,8 +200,8 @@ def plates_open(k):
 
 def windup(t):
     """Before it blinks: the seams part a crack and the violet leaks out; the frame shudders."""
-    p = merge(STANCE, plates_open(0.18 + 0.06 * math.sin(TAU * t / 0.4)))
-    rot(p, "torso", 0, 0, 1.4 * math.sin(TAU * t / 0.1))
+    p = merge(STANCE, plates_open(0.3 + 0.12 * math.sin(TAU * t / 0.4)))
+    rot(p, "torso", 0, 0, 3.0 * math.sin(TAU * t / 0.1))
     rot(p, "upper_arm_left", -6, 0, -6)
     return merge(p, tremor(t, 2.5, 21, 0.4))
 
@@ -230,8 +243,11 @@ def open_pose(t, L=1.5):
     rot(p, "upper_arm_left", -8, 0, -14)
     rot(p, "upper_arm_right", -8, 0, 12)
     rot(p, "chest", -4, 0, 0)
-    rot(p, "torso", 0.8 * math.sin(TAU * t / 0.25), 0, 0.6 * math.sin(TAU * t / 0.3))
-    return merge(p, tremor(t, 2.0, 31, 1.5))
+    heave = math.sin(TAU * t / L)
+    rot(p, "torso", 1.2 * math.sin(TAU * t / 0.25) + 4 * heave, 0, 1.0 * math.sin(TAU * t / 0.3))
+    rot(p, "upper_arm_left", 0, 0, -9 * heave)
+    rot(p, "upper_arm_right", 0, 0, 9 * heave)
+    return merge(p, tremor(t, 4.0, 31, 1.5))
 
 
 def attack(t):
@@ -255,9 +271,11 @@ def hurt(t):
     """A hit: the frame takes it stiffly, rocking back as one piece; the plates rattle."""
     p = merge(STANCE)
     h = settle(t, 0.0, 1.0, 5.0, 9.0)
-    rot(p, "torso", -5 * h, 0, 2 * h)
-    rot(p, "upper_arm_left", 6 * h, 0, -6 * h)
-    return merge(p, tremor(t, 3.0 * math.exp(-6 * t), 51))
+    rot(p, "torso", -15 * h, 7 * h, 7 * h)
+    rot(p, "head", 9 * settle(t, 0.05, 1.0, 5.0, 9.0), 0, 0)
+    rot(p, "upper_arm_left", 24 * h, 0, -22 * h)
+    rot(p, "upper_arm_right", 14 * h, 0, 14 * h)
+    return merge(p, tremor(t, 7.0 * math.exp(-6 * t), 51))
 
 
 def death(t):

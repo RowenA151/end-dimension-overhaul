@@ -144,6 +144,42 @@ public final class DragonCollision {
         return overlaps(boxes, shapes(d, area));
     }
 
+    /** Whether its hull, at the heading it stands at, would overlap a solid block {@code by} from where it is. */
+    static boolean embeddedAfter(ClusterDragon d, Vec3 by) {
+        List<AABB> boxes = hull(d, d.getX() + by.x, d.getY() + by.y, d.getZ() + by.z, d.hullYaw());
+        AABB area = boxes.get(0);
+        for (AABB b : boxes) area = area.minmax(b);
+        return overlaps(boxes, shapes(d, area));
+    }
+
+    /**
+     * The nearest place, up to {@code reach} blocks off, that it can slide to at its height and heading without touching
+     * anything and where its whole body has nothing but sky over it (the first free y of a column by {@code top}); null
+     * if there is none.
+     */
+    @org.jetbrains.annotations.Nullable
+    static Vec3 openSkyNear(ClusterDragon d, DragonGlide.Ground top, int reach) {
+        int bearings = 16;
+        boolean[] blocked = new boolean[bearings];
+        for (int s = 1; s <= reach; s++)
+            for (int i = 0; i < bearings; i++) {
+                if (blocked[i]) continue;
+                double a = i * Math.PI * 2 / bearings;
+                Vec3 by = new Vec3(Math.cos(a) * s, 0, Math.sin(a) * s);
+                if (embeddedAfter(d, by)) blocked[i] = true;
+                else if (underSky(hull(d, d.getX() + by.x, d.getY(), d.getZ() + by.z, d.hullYaw()), top)) return d.position().add(by);
+            }
+        return null;
+    }
+
+    private static boolean underSky(List<AABB> boxes, DragonGlide.Ground top) {
+        for (AABB b : boxes)
+            for (int x = net.minecraft.util.Mth.floor(b.minX); x <= net.minecraft.util.Mth.floor(b.maxX); x++)
+                for (int z = net.minecraft.util.Mth.floor(b.minZ); z <= net.minecraft.util.Mth.floor(b.maxZ); z++)
+                    if (top.top(x, z) > b.minY) return false;
+        return true;
+    }
+
     /**
      * Clips one move of the dragon ({@code want}, this tick's flight) against the blocks round its hull, and steers it
      * off walls ahead first. Returns the move it can make; its velocity loses what a wall stopped.

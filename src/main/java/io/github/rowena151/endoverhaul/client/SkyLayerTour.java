@@ -7,6 +7,7 @@ import io.github.rowena151.endoverhaul.domain.SkyBanks;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.skylayer.SkyDressing;
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
 import io.github.rowena151.endoverhaul.skylayer.SkyShapes;
 import io.github.rowena151.endoverhaul.skylayer.ThermalSync;
@@ -57,7 +58,7 @@ final class SkyLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("skyx"));
-        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal", "life", "fly", "storms")) {
+        for (String part : List.of("roost", "perch", "glass", "halo", "cradle", "shoal", "veil", "thermal", "life", "fly", "storms", "dress")) {
             String n = "skyx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(n) || n.startsWith(o))) continue;
             switch (part) {
@@ -72,6 +73,7 @@ final class SkyLayerTour {
                 case "life" -> life(sink);
                 case "fly" -> fly(sink);
                 case "storms" -> storms(sink);
+                case "dress" -> dress(sink);
                 default -> {}
             }
         }
@@ -462,6 +464,60 @@ final class SkyLayerTour {
             int[] land = SkyLayout.haloLanding(h);
             eye(land[0] + (h.x() - land[0]) * 0.55, land[1] + 3.5, land[2] + (h.z() - land[2]) * 0.55, s[0], s[1], s[2]);
         });
+    }
+
+    /** What lies and grows on the islands (docs/22, "On the islands"): over and under a Roost crag, a Halo's gap, a Cradle's cots, each kind of islet. */
+    private static void dress(VisualPassTour.Sink sink) {
+        // the largest crag past the main one
+        java.util.function.Supplier<SkyLayout.Crag> crag = () -> roost().crags().stream().filter(c -> !c.main()).max(java.util.Comparator.comparingInt(SkyLayout.Crag::radius)).orElseThrow();
+        sink.add("skyx-dress-crag", List.of(), 400, () -> {
+            SkyLayout.Crag c = crag.get();
+            load(c.x(), c.z(), 64);
+            eye(c.x() + c.radius() + 6, c.top() + 14, c.z() + c.radius() * 0.6, c.x(), c.top(), c.z());
+        });
+        sink.add("skyx-dress-keel", List.of("effect give @s minecraft:night_vision infinite 0 true"), 160, () -> {
+            SkyLayout.Crag c = crag.get();
+            eye(c.x() + c.radius() + 8, c.top() - c.depth() * 0.9, c.z() + c.radius(), c.x(), c.top() - c.depth() * 0.35, c.z());
+        });
+        for (int k = 0; k < 2; k++) {
+            boolean near = k == 0;
+            sink.add(near ? "skyx-dress-halo" : "skyx-dress-halo-under", List.of("effect clear @s minecraft:night_vision"), near ? 360 : 140, () -> {
+                SkyLayout.Halo h = nearHalo();
+                if (h == null) return;
+                load(h.x(), h.z(), 64);
+                List<int[]> at = SkyDressing.brinks(p.dressing(), h, 0, SkyShapes.innerRing(h));
+                if (at.isEmpty()) return;
+                int[] b = at.get(0);
+                double dx = (b[0] - h.x()) / SkyShapes.innerRing(h), dz = (b[2] - h.z()) / SkyShapes.innerRing(h);
+                eye(b[0] - dx * 12 + dz * 6, b[1] + (near ? 5 : -9), b[2] - dz * 12 - dx * 6, b[0], b[1] - 1, b[2]);
+            });
+        }
+        sink.add("skyx-dress-cots", List.of(), 300, () -> {
+            SkyLayout.Rock k = find(true);
+            if (k == null) return;
+            load(k.x(), k.z(), 48);
+            int[] c = SkyDressing.cots(p.dressing(), k).get(0);
+            double dx = (c[0] - k.x()) / 12.0, dz = (c[2] - k.z()) / 12.0;
+            eye(c[0] + dx * 9 + dz * 5, c[1] + 7, c[2] + dz * 9 - dx * 5, c[0] - dx * 4, c[1], c[2] - dz * 4);
+        });
+        for (SkyDressing.Growth g : List.of(SkyDressing.Growth.CHORUS, SkyDressing.Growth.POOL, SkyDressing.Growth.SPORE_PUFF))
+            sink.add("skyx-dress-" + g.name().toLowerCase(java.util.Locale.ROOT), List.of(), 340, () -> {
+                SkyLayout.Rock k = grown(g);
+                if (k == null) return;
+                load(k.x(), k.z(), 80);
+                eye(k.x() + k.radius() + 8, k.top() + 7, k.z() + k.radius() * 0.6, k.x(), k.top(), k.z());
+            });
+    }
+
+    /** An islet near the first domain that carries {@code g}. */
+    private static SkyLayout.Rock grown(SkyDressing.Growth g) {
+        SkyLayout.Rock from = find(false);
+        int ci = Math.floorDiv(from.x(), p.shoalCell()), cj = Math.floorDiv(from.z(), p.shoalCell());
+        for (int r = 0; r < 12; r++)
+            for (int i = ci - r; i <= ci + r; i++)
+                for (int j = cj - r; j <= cj + r; j++)
+                    for (SkyLayout.Rock k : SkyLayout.shoals(lat, p, i, j)) if (SkyDressing.growth(p.dressing(), k) == g) return k;
+        return null;
     }
 
     private static SkyLayout.Rock find(boolean cradle) {

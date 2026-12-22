@@ -50,6 +50,24 @@ public class ChimeNestBlock extends Block {
         b.add(FED, EGG);
     }
 
+    /** A hair short of a full block, so faces of eggs that stick out are lit from here and not black from the wall beside it. */
+    @Override
+    protected net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos,
+                                                                           net.minecraft.world.phys.shapes.CollisionContext ctx) {
+        return io.github.rowena151.endoverhaul.crawler.CrawlerSacBlock.NEST_SHAPE;
+    }
+
+    /** But things still stand on it and hang from it as on a full block, and nothing paths into it (as Soul Sand). */
+    @Override
+    protected net.minecraft.world.phys.shapes.VoxelShape getBlockSupportShape(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        return net.minecraft.world.phys.shapes.Shapes.block();
+    }
+
+    @Override
+    protected boolean isPathfindable(BlockState state, net.minecraft.world.level.pathfinder.PathComputationType type) {
+        return false;
+    }
+
     /** String and shards from the broken webbing, unless Silk Touch moved the nest (its loot table drops the nest then). */
     @Override
     protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropXp) {

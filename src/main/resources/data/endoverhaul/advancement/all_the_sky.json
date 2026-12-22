@@ -1,0 +1,87 @@
+{
+  "parent": "endoverhaul:where_dragons_go",
+  "display": {
+    "icon": {
+      "id": "minecraft:elytra"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.all_the_sky.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.all_the_sky.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "high_roost": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:high_roost"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "halo": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:halo"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "wyrm_cradle": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:wyrm_cradle"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "starward_shoals": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "biomes": "endoverhaul:starward_shoals"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "experience": 30
+  }
+}

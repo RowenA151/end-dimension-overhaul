@@ -81,6 +81,80 @@ def _ik(rig, parent, chain, target, guess, iters, limit, point=None):
     return list(p), float(np.linalg.norm(target - foot(p)))
 
 
+def limb_foot(rig, chain, parents, point=None):
+    """foot(i, p) for solve_path: the end of `chain` ([(bone, axes), ...]) under its parent's matrix at sample i."""
+    end = rig.tip(chain[-1][0]) if point is None else np.array([*point, 1.0])
+
+    def foot(i, p):
+        mat, j = parents[i], 0
+        for bone, axes in chain:
+            rot = [0.0, 0.0, 0.0]
+            for a in axes:
+                rot[a] = p[j]
+                j += 1
+            mat = mat @ rig.local(bone, rot, (0, 0, 0), (1, 1, 1))
+        return (mat @ end)[:3]
+    return foot
+
+
+def solve_path(foot, targets, start, stiff=0.004, lo=-100.0, hi=100.0, cyclic=True, iters=40):
+    """Joint values for a limb over a whole clip at once, so it can neither whip nor flip a knee between samples.
+
+    foot(i, p) -> the foot's point at sample i for joint values p (degrees); targets[i] -> where it should be; start:
+    the joint values to begin from at every sample (they pick the way the knee bends). Minimises the miss (px) plus
+    `stiff` (px a degree) times how sharply each joint changes speed from sample to sample, with a soft wall at lo and hi (a
+    number or one per joint). Where a foot can't quite be reached it slips a hair instead of the joint jumping.
+    cyclic: the last sample is followed by the first (leave the closing sample, t = length, out of targets).
+    Returns ([values per sample], [miss in px per sample]). Set OPENBLAS_NUM_THREADS=1 before running a script that uses
+    this: many small solves on several threads take minutes instead of seconds."""
+    n, m = len(targets), len(start)
+    lo, hi = np.broadcast_to(np.array(lo, float), (m,)), np.broadcast_to(np.array(hi, float), (m,))
+    P = np.tile(np.array(start, float), (n, 1))
+    T = np.array(targets, float)
+    # second differences of each joint along the clip
+    D = np.zeros((n, n))
+    for i in range(n):
+        if cyclic or 0 < i < n - 1:
+            D[i, i] -= 2
+            D[i, (i - 1) % n] += 1
+            D[i, (i + 1) % n] += 1
+    smoothing = np.kron(D.T @ D, np.eye(m)) * stiff ** 2
+    wall = 0.05  # px a degree past a limit
+
+    def cost(P):
+        miss = np.array([foot(i, P[i]) for i in range(n)]) - T
+        over = np.maximum(0, P - hi) + np.minimum(0, P - lo)
+        return miss, over, (miss ** 2).sum() + stiff ** 2 * ((D @ P) ** 2).sum() + wall ** 2 * (over ** 2).sum()
+
+    lam = 1e-4
+    miss, over, c = cost(P)
+    for _ in range(iters):
+        A, g = smoothing.copy(), (smoothing @ P.reshape(-1))
+        for i in range(n):
+            J = np.zeros((3, m))
+            for j in range(m):
+                d = np.zeros(m)
+                d[j] = 0.25
+                J[:, j] = (foot(i, P[i] + d) - (miss[i] + T[i])) / 0.25
+            s = slice(i * m, i * m + m)
+            A[s, s] += J.T @ J + np.diag((over[i] != 0) * wall ** 2)
+            g[s] += J.T @ miss[i] + wall ** 2 * over[i]
+        while True:
+            step = np.linalg.solve(A + lam * np.eye(n * m), -g).reshape(n, m)
+            step *= min(1.0, 25.0 / max(1e-9, np.abs(step).max()))
+            m2, o2, c2 = cost(P + step)
+            if c2 < c or lam > 1e3:
+                break
+            lam *= 5
+        if c2 >= c:
+            break
+        done = c - c2 < 1e-7
+        P, miss, over, c, lam = P + step, m2, o2, c2, lam / 3
+        if done:
+            break
+    return [list(map(float, p)) for p in P], [float(np.linalg.norm(e)) for e in miss]
+
+
 class Table:
     """Values sampled at steps+1 even times over a clip; called with t (in the clip) it returns the nearest sample
     (the clip writer samples at exactly those times)."""
@@ -106,7 +180,7 @@ def rest_feet(rig, legs, ground):
 
 
 def legs_gait(rig, length, legs, phases, duty, steps, pose=None, stride=0.0, turn=0.0, lift=1.0, ground=0.15,
-              spread=0.0, still=False):
+              spread=0.0, still=False, stiff=None, bend=None, limit=85.0):
     """Animlib mods for every leg bone over a cycle of `length` seconds sampled at `steps` (+1) times.
 
     legs: [[(bone, axes), ...], ...] per leg, root first (axes: 0 X, 1 Y, 2 Z keyframe channels it may use).
@@ -116,12 +190,15 @@ def legs_gait(rig, length, legs, phases, duty, steps, pose=None, stride=0.0, tur
     turn: degrees the body turns left (+) per stance (in place when stride is 0).
     lift: px a foot rises in swing. spread: px a swinging foot moves outward at the top of its arc.
     still: legs stand (feet planted at rest, on the ground) whatever phases say: a stance pose under `pose`.
+    stiff: solve each leg over the whole cycle at once (solve_path) with this stiffness, from bend(k) (the joint values
+    leg k starts from): use it when the body moves enough that legs near full stretch would whip.
     Returns {bone: {"rotation": fn(t, base) -> vec}} (added to the rest pose).
     """
     pose = pose or {}
     rest = rest_feet(rig, legs, ground)
     sols = [[] for _ in legs]
     guesses = [[0.0] * sum(len(a) for _, a in leg) for leg in legs]
+    parents, targets = [[] for _ in legs], [[] for _ in legs]
     for i in range(steps + 1):
         t = length * i / steps
         override = {}
@@ -143,9 +220,18 @@ def legs_gait(rig, length, legs, phases, duty, steps, pose=None, stride=0.0, tur
             out = 1 if x > 0 else -1
             target = np.array([xr + out * spread * (h / lift if lift else 0), ground + h, zr - stride * f])
             parent = mats[rig.bones[leg[0][0]]["parent"]]
+            if stiff:
+                parents[k].append(parent)
+                targets[k].append(target)
+                continue
             sol = ik(rig, parent, leg, target, guesses[k])
             guesses[k] = sol
             sols[k].append(sol)
+    if stiff:
+        for k, leg in enumerate(legs):
+            foot = limb_foot(rig, leg, parents[k])
+            sols[k], _ = solve_path(foot, targets[k][:-1], bend(k) if bend else guesses[k], stiff, -limit, limit)
+            sols[k].append(sols[k][0])
     mods = {}
     for k, leg in enumerate(legs):
         j = 0

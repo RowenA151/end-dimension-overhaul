@@ -16,7 +16,7 @@ import math
 
 import numpy as np
 
-from animlib import TAU, add, bump, env, fresh, sn, write
+from animlib import TAU, add, bump, env, fresh, hand_over, sn, write
 from animcheck import Rig
 from gaitlib import ik, jiggle, jiggle_once, smooth
 
@@ -142,8 +142,8 @@ def hop(length, stride, height, crouch=0.6, steps=54):
                        - 3 * bump(0.86, 0.06)(U(t)))
     zoff = lambda t: stride * (U(t) - prog(U(t)))
     surge = lambda t: zoff(t)
-    sq = lambda t: (0.07 * bump(0.24, 0.1)(U(t)) - 0.09 * bump(0.42, 0.08)(U(t)) + 0.12 * bump(0.79, 0.06)(U(t))
-                    - 0.04 * bump(0.88, 0.05)(U(t)))
+    sq = lambda t: (0.13 * bump(0.24, 0.1)(U(t)) - 0.17 * bump(0.42, 0.08)(U(t)) + 0.24 * bump(0.79, 0.06)(U(t))
+                    - 0.10 * bump(0.89, 0.05)(U(t)))
     pose = {
         "root": {"position": lambda t: [0, y(t), zoff(t)]},
         "body": {"rotation": lambda t: [pitch(t), 0, 1.5 * sn(L, t)],
@@ -169,28 +169,39 @@ def hop(length, stride, height, crouch=0.6, steps=54):
 
 WALK_L, WALK_STRIDE = 0.9, 6.3
 RUN_L, RUN_STRIDE = 0.62, 10.5
-clips["walk"] = hop(WALK_L, WALK_STRIDE, 2.4)
-clips["hop_fast"] = hop(RUN_L, RUN_STRIDE, 3.6, crouch=0.8, steps=40)
+clips["walk"] = hop(WALK_L, WALK_STRIDE, 3.6, crouch=0.9)
+clips["hop_fast"] = hop(RUN_L, RUN_STRIDE, 4.8, crouch=1.1, steps=40)
 
 # ------------------------------------------------------------------ idles
 def idle_body(L, extra=None, foot=None, steps=48):
     """The base of every idle: throat pumping quickly (a frog's breath), sacs glowing in slow pulses out of step,
-    the body settling on its haunches; feet planted."""
+    the whole jelly body swelling and sinking on its haunches and rolling its weight over, eyes bobbing up and down in
+    turn; feet planted. Sized to be seen from six blocks off."""
+    n = max(1, round(L / 4.0))  # slow sways of about 4 s, whole ones whatever the clip's length
     pose = {
         "throat": {"scale": lambda t: [1.04 + 0.06 * sn(L / 6, t), 1.1 + 0.18 * sn(L / 6, t), 1.04 + 0.05 * sn(L / 6, t)]},
         "sac_left": {"scale": lambda t: [1 + 0.07 * sn(L / 2, t), 1 + 0.11 * sn(L / 2, t), 1 + 0.07 * sn(L / 2, t)]},
         "sac_right": {"scale": lambda t: [1 + 0.07 * sn(L / 2, t, 1.7), 1 + 0.11 * sn(L / 2, t, 1.7), 1 + 0.07 * sn(L / 2, t, 1.7)]},
         "sac_mid": {"scale": lambda t: [1 + 0.1 * sn(L, t, 3.4), 1 + 0.15 * sn(L, t, 3.4), 1 + 0.1 * sn(L, t, 3.4)]},
-        "body": {"rotation": lambda t: [1.2 * sn(L / 2, t, 0.6), 0, 0.8 * sn(L, t)],
-                 "position": lambda t: [0, -0.1 + 0.1 * sn(L / 2, t, 0.6), 0]},
+        "body": {"rotation": lambda t: [2.4 * sn(L / (2 * n), t, 0.6), 0, 3.0 * sn(L / n, t)],
+                 "position": lambda t: [0.25 * sn(L / n, t), -0.3 + 0.3 * sn(L / (2 * n), t, 0.6), 0],
+                 "scale": lambda t: [1 - 0.03 * sn(L / (2 * n), t, 0.6), 1 + 0.06 * sn(L / (2 * n), t, 0.6), 1 - 0.02 * sn(L / (2 * n), t, 0.6)]},
+        "eye_left": {"position": lambda t: [0, -0.45 * max(0.0, sn(L / n, t, 0.4)) ** 6, 0]},
+        "eye_right": {"position": lambda t: [0, -0.45 * max(0.0, sn(L / n, t, 0.1)) ** 6, 0]},
     }
     for b, ch in (extra or {}).items():
         pose.setdefault(b, {}).update(ch)
     return fresh(L, merge(pose_mods(pose), planted_limbs(L, steps, pose, foot_off=foot)), steps=steps)
 
 
+def glance(u):
+    """To one side, hold, across to the other, hold, back (-1..1, loops)."""
+    u %= 1.0
+    return seg(u, 0.06, 0.14) - 2 * seg(u, 0.44, 0.54) + seg(u, 0.88, 0.96)
+
+
 L = 4.0
-clips["idle"] = idle_body(L, {"head": {"rotation": lambda t: [1.5 * sn(L / 2, t, 1.4), 0, 0]}})
+clips["idle"] = idle_body(L, {"head": {"rotation": lambda t: [-3 + 5 * sn(L / 2, t, 1.4), 12 * glance(t / L), -3 * glance(t / L)]}})
 
 # Look: its eyes lead (they roll toward something first), the head follows and holds, then the other way.
 L = 6.0
@@ -198,9 +209,10 @@ e = env(L, 0.1, 0.15)
 side = lambda t: math.sin(TAU * t / L)
 lead = lambda t: math.sin(TAU * (t + 0.25) / L)
 clips["idle_look"] = idle_body(L, {
-    "head": {"rotation": lambda t: [-5 * e(t), -24 * side(t) * e(t), 3 * side(t) * e(t)]},
-    "body": {"rotation": lambda t: [1.2 * sn(L / 3, t, 0.6), -6 * side(t) * e(t), 0.8 * sn(L, t)],
-             "position": lambda t: [0, -0.1 + 0.1 * sn(L / 3, t, 0.6), 0]},
+    "head": {"rotation": lambda t: [-5 * e(t), -34 * side(t) * e(t), 6 * side(t) * e(t)]},
+    "body": {"rotation": lambda t: [2.4 * sn(L / 3, t, 0.6), -10 * side(t) * e(t), 3.0 * sn(L, t)],
+             "position": lambda t: [0, -0.3 + 0.3 * sn(L / 3, t, 0.6), 0],
+             "scale": lambda t: [1 - 0.03 * sn(L / 3, t, 0.6), 1 + 0.06 * sn(L / 3, t, 0.6), 1 - 0.02 * sn(L / 3, t, 0.6)]},
     "eye_left": {"rotation": lambda t: [0, -14 * lead(t) * e(t), 0]},
     "eye_right": {"rotation": lambda t: [0, -14 * lead(t) * e(t), 0]},
 }, steps=60)
@@ -212,7 +224,7 @@ lift = bump(2.0, 0.35)
 h = lambda t: 0.5 * rock(t) + 0.6 * lift(t)
 j = {n: jiggle(h, L, f, 0.22) for n, f in (("sac_left", 3.4), ("sac_right", 3.8), ("sac_mid", 4.4))}
 clips["idle_shift"] = idle_body(L, {
-    "body": {"rotation": lambda t: [-2 * lift(t), 0, 5 * rock(t)], "position": lambda t: [0.5 * rock(t), 0.3 * lift(t), 0]},
+    "body": {"rotation": lambda t: [-2 * lift(t), 0, 9 * rock(t)], "position": lambda t: [0.7 * rock(t), 0.6 * lift(t), 0]},
     "head": {"rotation": lambda t: [2 * lift(t), 0, -3 * rock(t)]},
     **{n: {"scale": (lambda f: lambda t: [1 - 0.08 * f(t), 1 + 0.16 * f(t), 1 - 0.08 * f(t)])(f)} for n, f in j.items()},
 }, foot=lambda t, s: (0, 1.0 * lift(t), -0.8 * lift(t)) if s == "right" else (0, 0, 0), steps=60)
@@ -305,8 +317,8 @@ pose = {
     "throat": {"scale": lambda t: [1 + 0.9 * fill(t) - 0.6 * bal(t), 1 + 1.6 * fill(t) - 1.0 * bal(t), 1 + 0.8 * fill(t) - 0.5 * bal(t)]},
     "head": {"rotation": lambda t: [-6 * inhale(t) - 12 * fill(t), 0, 0]},
     "jaw": {"rotation": lambda t: [-2 * fill(t), 0, 0]},
-    "body": {"scale": lambda t: [1 + 0.05 * inhale(t) - 0.05 * fill(t), 1 + 0.06 * inhale(t) - 0.08 * fill(t), 1 + 0.03 * inhale(t) - 0.04 * fill(t)],
-             "rotation": lambda t: [-3 * inhale(t), 0, 0]},
+    "body": {"scale": lambda t: [1 + 0.12 * inhale(t) - 0.10 * fill(t), 1 + 0.14 * inhale(t) - 0.18 * fill(t), 1 + 0.07 * inhale(t) - 0.08 * fill(t)],
+             "rotation": lambda t: [-8 * inhale(t) + 4 * fill(t), 0, 0]},
     "eye_left": {"scale": lambda t: [1, 1 - 0.35 * fill(t), 1]},
     "eye_right": {"scale": lambda t: [1, 1 - 0.35 * fill(t), 1]},
 }
@@ -362,7 +374,7 @@ clips["look"] = fresh(L, mods, loop=False, steps=40)
 # Sac puff: the back sacs fill one after another, overshoot and wobble empty (each its own spring).
 L = 1.8
 fills = {n: (lambda d: (lambda t: seg(t, 0.1 + d, 0.4 + d) * (1 - seg(t, 0.55 + d, 0.95 + d))))(d) for n, d in (("sac_left", 0.0), ("sac_right", 0.18), ("sac_mid", 0.34))}
-mods = {"body": {"scale": lambda t, b: [1 - 0.03 * env(L, 0.2, 0.3)(t), 1 - 0.05 * env(L, 0.2, 0.3)(t), 1 - 0.02 * env(L, 0.2, 0.3)(t)]}}
+mods = {"body": {"scale": lambda t, b: [1 - 0.08 * env(L, 0.2, 0.3)(t), 1 - 0.15 * env(L, 0.2, 0.3)(t), 1 - 0.05 * env(L, 0.2, 0.3)(t)]}}
 for n, fl in fills.items():
     jj = jiggle_once(fl, L, 3.0, 0.22)
     g = 1.3 if n == "sac_mid" else 1.0
@@ -374,8 +386,9 @@ L = 0.55
 hit = lambda t: math.exp(-((t - 0.05) / 0.06) ** 2)
 hj = jiggle_once(lambda t: -hit(t), L, 4.0, 0.2)
 mods = {
-    "body": {"rotation": add(lambda t: [-10 * hit(t), 0, 12 * hit(t) - 6 * hj(t)]),
-             "scale": lambda t, b: [1 + 0.12 * hit(t) - 0.05 * hj(t), 1 - 0.16 * hit(t) + 0.08 * hj(t), 1 + 0.08 * hit(t)]},
+    "body": {"rotation": add(lambda t: [-16 * hit(t), 0, 20 * hit(t) - 11 * hj(t)]),
+             "position": add(lambda t: [0, 1.6 * bump(0.16, 0.12)(t), 0.6 * hit(t)]),
+             "scale": lambda t, b: [1 + 0.24 * hit(t) - 0.12 * hj(t), 1 - 0.34 * hit(t) + 0.2 * hj(t), 1 + 0.16 * hit(t) - 0.06 * hj(t)]},
     "head": {"rotation": add(lambda t: [8 * hit(t), 0, -5 * hj(t)])},
     "eye_left": {"scale": lambda t, b: [1, 1 - 0.7 * hit(t), 1]},
     "eye_right": {"scale": lambda t, b: [1, 1 - 0.7 * hit(t), 1]},
@@ -407,7 +420,7 @@ for s, k in SIDES:
     mods[f"arm_{s}"] = {"rotation": add(lambda t, k=k: [-40 * flip(t), 0, -15 * k * flip(t)])}
 clips["death"] = fresh(L, mods, loop="hold", steps=52)
 
-write(M, clips)
+write(M, hand_over(clips))
 
 # ------------------------------------------------------------------ checks: planted hind feet during the hop
 rig = Rig(M)

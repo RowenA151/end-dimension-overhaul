@@ -438,7 +438,7 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
      * The clips' own ground speeds at controller speed 1 (scripts/models/shellward.py prints them): a four-beat walk
      * (home at 0.9 of its speed, about 1.4 blocks a second) and a trot (closing in at 1.1, about 2.1).
      */
-    private static final double WALK_BPS = 1.25, RUN_BPS = 2.23;
+    private static final double WALK_BPS = 1.25, RUN_BPS = 2.10;
     /** Clip lengths in ticks (settle, wake, close). */
     private static final int SETTLE_TICKS = 36, WAKE_TICKS = 46, CLOSE_TICKS = 14;
     private static final software.bernie.geckolib.animation.RawAnimation DEATH = Anims.hold(MODEL, "death"),

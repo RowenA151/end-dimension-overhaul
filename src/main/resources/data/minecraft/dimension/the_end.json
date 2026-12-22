@@ -56,6 +56,10 @@
           "biome": "endoverhaul:inverted_shelf"
         },
         {
+          "rule": "endoverhaul:hushed_shoals",
+          "biome": "endoverhaul:hushed_shoals"
+        },
+        {
           "rule": "endoverhaul:deep_shelf",
           "biome": "endoverhaul:deep_shelf"
         }

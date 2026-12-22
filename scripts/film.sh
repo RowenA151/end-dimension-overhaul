@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Films living mobs as a player sees them (client/FilmTour): real AI, walking, climbing, hunting, hurt and death.
+# Usage: scripts/film.sh <mob> ...   e.g. scripts/film.sh seam chorus   (names: the FILMS list in FilmTour)
+# Videos land in run-tour/film/<mob>.mp4 (30 fps, game speed), with a contact sheet <mob>.png (5 frames a second).
+# Needs a tour world: scripts/tour.sh makes one (or copy one to run-tour/saves/tour).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+only=film-go,$(printf 'film-%s-,' "$@")film-done
+# A half-size window looking at the middle of the view (FilmTour narrows the field of view to match) draws fast enough for motion.
+TOUR_KEEP_WORLD=1 TOUR_GRADLE_ARGS="-PtourSize=640x360 ${TOUR_GRADLE_ARGS:-}" scripts/tour.sh "$only"
+for m in "$@"; do
+  d=run-tour/film/$m
+  ffmpeg -loglevel error -y -framerate 30 -i "$d/%05d.jpg" -c:v libx264 -crf 20 -pix_fmt yuv420p -movflags +faststart "$d.mp4"
+  ffmpeg -loglevel error -y -framerate 30 -i "$d/%05d.jpg" -vf "fps=5,scale=320:-1,tile=10x22" -frames:v 1 "$d.png"
+done

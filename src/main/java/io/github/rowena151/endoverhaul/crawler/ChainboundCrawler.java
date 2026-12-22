@@ -1,11 +1,14 @@
 package io.github.rowena151.endoverhaul.crawler;
 
+import io.github.rowena151.endoverhaul.config.CrawlerCombatConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.EnumSet;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -20,11 +23,12 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The Chainbound Crawler (2026-12-17): a Seam Crawler the Keeper's builders yoked into its service, an End Stone plate
- * riveted to its back, a collar and a trailing chain, one green Eye among its slits. The Keeper dungeon's spawner makes
- * them. Unlike a Seam Crawler it is past fearing light (so it follows a player into the Keeper's lit hall) and it moves
+ * riveted to its back, a collar and a trailing chain, one green Eye among its slits. They hatch from the Bound Cocoon
+ * in the Keeper's dungeon. Unlike a Seam Crawler it is past fearing light (so it follows a player into the Keeper's lit hall) and it moves
  * steadily, with no bursts and freezes; plated, it has armour. At {@code lashMinRange}–{@code lashMaxRange} blocks it
  * lashes its chain at a target in sight: a yank toward it and a moment of Slowness, a small copy of the Keeper's chain
- * pull. Those near a Threshold Keeper turn on whoever hurts it ({@link io.github.rowena151.endoverhaul.entity.KeeperCompanions}).
+ * pull. Its plates turn projectiles from the front, except while it rears to lash ({@code crawlerCombat.chainbound}).
+ * Those near a Threshold Keeper turn on whoever hurts it ({@link io.github.rowena151.endoverhaul.entity.KeeperCompanions}).
  */
 public class ChainboundCrawler extends SeamCrawler implements io.github.rowena151.endoverhaul.entity.KeeperAlly {
     private int lashCooldown = 40;
@@ -46,9 +50,47 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
     }
 
     @Override
-    protected void registerGoals() {
-        super.registerGoals();
+    protected void addAttackGoals() {
         goalSelector.addGoal(3, new LashGoal(this));
+    }
+
+    /** Light neither draws nor bars it, so it may also spawn where it is lit (its cocoon and the dungeon's waves). */
+    @Override
+    public float getWalkTargetValue(net.minecraft.core.BlockPos pos, net.minecraft.world.level.LevelReader level) {
+        return 0.0F;
+    }
+
+    /** Ticks its front is still open: from the start of its wind-up until {@code exposedTicks} after it. */
+    private int exposed;
+
+    public boolean isExposed() {
+        return exposed > 0;
+    }
+
+    /** Would a projectile coming from {@code from} glance off its plates? From the front, unless it is rearing to lash. */
+    public boolean deflects(Vec3 from) {
+        double arc = CrawlerCombatConfig.deflectArc();
+        if (arc <= 0 || exposed > 0 || isDeadOrDying()) return false;
+        Vec3 to = new Vec3(from.x - getX(), 0, from.z - getZ());
+        if (to.lengthSqr() < 1.0E-4) return false;
+        return Vec3.directionFromRotation(0, yBodyRot).dot(to.normalize()) >= Math.cos(Math.toRadians(Math.min(360, arc) / 2));
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!level().isClientSide && source.is(DamageTypeTags.IS_PROJECTILE) && !source.is(DamageTypeTags.BYPASSES_SHIELD)
+                && source.getSourcePosition() != null && deflects(source.getSourcePosition())) {
+            playAction("deflect");
+            playSound(ModSounds.CHAINBOUND_CLANK.get(), 1.0F, 1.0F);
+            if (level() instanceof ServerLevel sl) {
+                Vec3 at = position().add(Vec3.directionFromRotation(0, yBodyRot).scale(0.6)).add(0, 0.5, 0);
+                sl.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 6, 0.2, 0.15, 0.2, 0.1);
+            }
+            // unhurt, but it knows who shot
+            if (source.getEntity() instanceof LivingEntity shooter && getTarget() == null && canAttack(shooter) && !isAlliedTo(shooter)) setTarget(shooter);
+            return false;
+        }
+        return super.hurt(source, amount);
     }
 
     @Override
@@ -79,7 +121,9 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!level().isClientSide && lashCooldown > 0) lashCooldown--;
+        if (level().isClientSide) return;
+        if (lashCooldown > 0) lashCooldown--;
+        if (exposed > 0) exposed--;
     }
 
     /** May it lash {@code t} now? In range, in sight, and its chain is ready. */
@@ -106,7 +150,7 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
         t.hurtMarked = true;
         int slow = EndOverhaulConfig.chainboundLashSlow();
         if (slow > 0) t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slow, 0), this);
-        level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.CHAINBOUND_LASH.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+        level().playSound(null, blockPosition(), ModSounds.CHAINBOUND_LASH.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         if (level() instanceof ServerLevel sl) {
             for (int i = 0; i <= 8; i++) {
                 Vec3 p = position().add(0, 0.4, 0).lerp(t.position().add(0, t.getBbHeight() * 0.5, 0), i / 8.0);
@@ -144,9 +188,10 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
         public void start() {
             aim = crawler.getTarget();
             windup = EndOverhaulConfig.chainboundLashWindup();
+            crawler.exposed = windup + CrawlerCombatConfig.exposedTicks();
             if (windup > 0) {
                 crawler.playAction("lash_windup");
-                crawler.playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CHAINBOUND_WINDUP.get(), 1.0F, 1.0F);
+                crawler.playSound(ModSounds.CHAINBOUND_WINDUP.get(), 1.0F, 1.0F);
             }
         }
 
@@ -171,7 +216,7 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
         }
     }
 
-    // ---- model: its own clips over the Seam Crawler's (scripts/models/chainbound_crawler.py)
+    // ---- model: its own clips beside the shared ones (scripts/models/chainbound_crawler.py)
 
     @Override
     protected String model() {
@@ -181,8 +226,7 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
     /** The Seam Crawler's actions, its wind-up, and the lash: the whip over its head, then the haul back on the chain. */
     @Override
     protected software.bernie.geckolib.animation.AnimationController<SeamCrawler> actions() {
-        var c = super.actions();
-        c.triggerableAnim("lash_windup", io.github.rowena151.endoverhaul.anim.Anims.once(MODEL, "lash_windup"));
+        var c = actions("lash_windup", "deflect");
         c.triggerableAnim("lash", software.bernie.geckolib.animation.RawAnimation.begin()
                 .thenPlay(io.github.rowena151.endoverhaul.anim.Anims.name(MODEL, "lash"))
                 .thenPlay(io.github.rowena151.endoverhaul.anim.Anims.name(MODEL, "yank")));
@@ -191,22 +235,22 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.CHAINBOUND_AMBIENT.get();
+        return ModSounds.CHAINBOUND_AMBIENT.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.CHAINBOUND_HURT.get();
+        return ModSounds.CHAINBOUND_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.CHAINBOUND_DEATH.get();
+        return ModSounds.CHAINBOUND_DEATH.get();
     }
 
     @Override
     protected void playStepSound(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
-        playSound(io.github.rowena151.endoverhaul.registry.ModSounds.CHAINBOUND_STEP.get(), 0.2F, 1.0F);
+        playSound(ModSounds.CHAINBOUND_STEP.get(), 0.2F, 1.0F);
     }
 
     @Override
@@ -219,15 +263,5 @@ public class ChainboundCrawler extends SeamCrawler implements io.github.rowena15
     public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         lashCooldown = tag.getInt("LashCooldown");
-    }
-
-    @Override
-    protected net.minecraft.sounds.SoundEvent dropSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.CHAINBOUND_CRAWLER_DROP.get();
-    }
-
-    @Override
-    protected net.minecraft.sounds.SoundEvent pounceSound() {
-        return io.github.rowena151.endoverhaul.registry.ModSounds.CHAINBOUND_CRAWLER_DROP.get();
     }
 }

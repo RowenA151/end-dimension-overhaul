@@ -64,22 +64,27 @@ def contra(c):
 def breath(t, period=4.0, depth=1.0):
     b = wave(t, period)
     p = {}
-    rot(p, "chest", -0.9 * b * depth, 0, 0)
-    rot(p, "head", 0.6 * b * depth, 0, 0)
-    pos(p, "upper_arm_right", 0, 0.12 * b * depth, 0)
-    pos(p, "upper_arm_left", 0, 0.12 * b * depth, 0)
-    pos(p, "pelvis", 0, -0.05 * b * depth, 0)
-    rot(p, "hand_right", 1.2 * wave(t, period, -0.8) * depth, 0, 0)
-    rot(p, "hand_left", 1.2 * wave(t, period, -1.1) * depth, 0, 0)
+    # sized to be seen across a clearing: the shoulders lift a good half pixel and the long arms float out with them
+    rot(p, "chest", -2.8 * b * depth, 0, 0)
+    rot(p, "head", 2.0 * b * depth, 0, 0)
+    pos(p, "upper_arm_right", 0, 0.45 * b * depth, 0)
+    pos(p, "upper_arm_left", 0, 0.45 * b * depth, 0)
+    rot(p, "upper_arm_right", 0, 0, 2.2 * wave(t, period, -0.4) * depth)
+    rot(p, "upper_arm_left", 0, 0, -2.2 * wave(t, period, -0.7) * depth)
+    rot(p, "forearm_right", -3.0 * wave(t, period, -0.8) * depth, 0, 0)
+    rot(p, "forearm_left", -3.0 * wave(t, period, -1.1) * depth, 0, 0)
+    pos(p, "pelvis", 0, -0.08 * b * depth, 0)
+    rot(p, "hand_right", 4 * wave(t, period, -1.2) * depth, 0, 0)
+    rot(p, "hand_left", 4 * wave(t, period, -1.5) * depth, 0, 0)
     return p
 
 
 def halo_drift(t, L, amt=1.0):
     p = {}
-    rot(p, "halo", 2 * wave(t, L / 2) * amt, 5 * loop_noise(t, L, 3) * amt, 0)
+    rot(p, "halo", 4 * wave(t, L / 2) * amt, 10 * loop_noise(t, L, 3) * amt, 0)
     for k, h in enumerate(HALOS):
-        pos(p, h, 0, 0.45 * wave(t, L / 2, k * 1.3) * amt, 0)
-        rot(p, h, 0, 0, 6 * wave(t, L / 2, k * 1.3 + 0.7) * amt)
+        pos(p, h, 0, 1.1 * wave(t, L / 2, k * 1.3) * amt, 0)
+        rot(p, h, 0, 0, 12 * wave(t, L / 2, k * 1.3 + 0.7) * amt)
     return p
 
 
@@ -88,12 +93,15 @@ IL = 8.0  # the idle family's loop
 
 def idle(t, c=1.0):
     """The main idle: deep contrapposto on the right leg, slow breath, a head that drifts, hands that never quite still."""
-    p = merge(contra(c + 0.1 * loop_noise(t, IL, 1)), breath(t), halo_drift(t, IL))
-    rot(p, "head", 1.2 * loop_noise(t, IL, 5), 2.5 * loop_noise(t, IL, 6), 0)
-    rot(p, "neck", 0.6 * loop_noise(t, IL, 7), 1.0 * loop_noise(t, IL, 8), 0)
-    rot(p, "forearm_left", 2 * loop_noise(t, IL, 9), 0, 0)
-    rot(p, "hand_right", 0, 6 * loop_noise(t, IL, 10), 0)
-    rot(p, "hand_left", 0, -5 * loop_noise(t, IL, 11), 0)
+    p = merge(contra(c * (1 - 0.35 * (0.5 - 0.5 * math.cos(TAU * t / IL))) + 0.1 * loop_noise(t, IL, 1)), breath(t), halo_drift(t, IL))
+    gaze = sst(0.8, 2.2, t) - 2 * sst(3.6, 5.2, t) + sst(6.2, 7.6, t)  # a slow look one way, a pause, the other way
+    rot(p, "head", 3 * loop_noise(t, IL, 5), 15 * gaze + 3 * loop_noise(t, IL, 6), -2.5 * gaze)
+    rot(p, "neck", 1.5 * loop_noise(t, IL, 7), 4 * gaze, 0)
+    rot(p, "chest", 0, 3 * gaze, 0)
+    rot(p, "forearm_left", 6 * loop_noise(t, IL, 9), 0, 0)
+    rot(p, "forearm_right", 4 * loop_noise(t, IL, 12), 0, 0)
+    rot(p, "hand_right", 0, 12 * loop_noise(t, IL, 10), 0)
+    rot(p, "hand_left", 0, -12 * loop_noise(t, IL, 11), 0)
     return p
 
 
@@ -600,10 +608,10 @@ def mourn(t):
     L = 6.0
     p = contra(0.2)
     rock = wave(t, 3.0)
-    rot(p, "torso", 16 + 2 * rock, 0, 0)
-    rot(p, "chest", 10 + 1.5 * wave(t, 3.0, -0.6), 0, 0)
+    rot(p, "torso", 16 + 5 * rock, 0, 0)
+    rot(p, "chest", 10 + 3.5 * wave(t, 3.0, -0.6), 0, 0)
     rot(p, "neck", 8, 0, 0)
-    rot(p, "head", 26 + 2 * wave(t, 3.0, -1.2), 0, -4)
+    rot(p, "head", 26 + 6 * wave(t, 3.0, -1.2), 0, -4)
     pos(p, "pelvis", 0, -1.4 + 0.2 * rock, 1.0)
     for side, s in (("right", 1), ("left", -1)):
         rot(p, "thigh_" + side, -12, 0, 0)
@@ -651,12 +659,12 @@ def flicker(t):
     """It slips out of phase for a moment: three jolts sideways (each a little smaller), squashed thin, the halo shards
     scattering, then it snaps back whole."""
     p = {}
-    jolts = [(0.04, 1.1, 0.12), (0.2, -0.8, 0.1), (0.34, 0.5, 0.08)]
+    jolts = [(0.04, 2.6, 0.12), (0.2, -2.0, 0.1), (0.34, 1.2, 0.08)]
     x = sx = 0.0
     for t0, a, w in jolts:
         b = window(t, t0, t0 + 0.02, t0 + w - 0.02, t0 + w)
         x += a * b
-        sx += abs(a) * 0.25 * b
+        sx += abs(a) * 0.12 * b
     pos(p, "root", x, 0, 0)
     scl(p, "root", 1 - sx, 1 + 0.04 * sx, 1)
     for i, h in enumerate(HALOS):

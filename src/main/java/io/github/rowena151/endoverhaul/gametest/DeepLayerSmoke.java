@@ -33,7 +33,7 @@ public final class DeepLayerSmoke {
                 for (int dz = -r; dz <= r; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
                     DeepLayer.Slab sl = layer.slab(ox + dx, oz + dz);
-                    if (sl == null) continue;
+                    if (sl == null || io.github.rowena151.endoverhaul.under.HushedShoals.in(l, (int) sl.x(), (int) sl.z())) continue; // sculk there: HushedShoalsSmoke
                     layer.column((int) sl.x(), (int) sl.z(), col);
                     if (slab == null && !sl.spout() && col[1] - col[0] >= 2) slab = sl;
                     if (spout == null && sl.spout()) spout = sl;
@@ -70,7 +70,7 @@ public final class DeepLayerSmoke {
                     for (int dz = -r; dz <= r && stacks < 4; dz++) {
                         if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
                         DeepLayer.Stack st = layer.stack(bx + dx, bz + dz);
-                        if (st == null) continue;
+                        if (st == null || io.github.rowena151.endoverhaul.under.HushedShoals.in(l, (int) st.x(), (int) st.z())) continue;
                         stacks++;
                         int sx = (int) Math.floor(st.x()), sz = (int) Math.floor(st.z()), reach = (int) Math.ceil(st.r() * 1.6) + 1;
                         for (int cx = (sx - reach) >> 4; cx <= (sx + reach) >> 4; cx++)

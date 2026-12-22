@@ -154,6 +154,7 @@ public final class UnderConfig {
         SEA_RIPPLE = b.comment("Client: brightness of the slow ripples of light on the sea, seen from the deep layer (0: none).").defineInRange("deepSeaRipple", 0.18, 0.0, 1.0);
         SEA_RIPPLE_SPEED = b.comment("Client: how fast those ripples drift, blocks a tick.").defineInRange("deepSeaRippleSpeed", 0.02, 0.0, 1.0);
         SEA_RIPPLE_SIZE = b.comment("Client: size of one repeat of the ripple pattern, blocks.").defineInRange("deepSeaRippleSize", 40.0, 4.0, 512.0);
+        HushedConfig.define(b);
         b.pop();
         b.comment("The small cave biomes (plan Dec 21): chambers carved in big host islands, chosen by height as their own biome (docs/21),",
                 "each with a way in from the surface. caves.minIslandHeight decides which islands are big enough. To make them commoner or rarer, change the",

@@ -9,25 +9,31 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /**
- * A Chorus Crawler's final model (GeckoLib): segmented and many-legged in a popped-chorus husk, its joints glowing
- * faintly violet, no eyes to speak of. Its abdomen swells when it carries a load. A nymph is half size and pale.
+ * A Chorus Crawler (GeckoLib; the Stalk-twiner, 2026-12-22, scripts/models/chorus_crawler.py): a chorus-husk centipede
+ * with a row of spots down each side. Full, its hind segments swell and the spots shine. A nymph is half size and pale.
  */
 public class ChorusCrawlerRenderer extends GeoEntityRenderer<ChorusCrawler> {
     private static final ResourceLocation NYMPH = EndOverhaul.id("textures/entity/chorus_crawler_nymph.png");
+    private static final ResourceLocation FULL = EndOverhaul.id("textures/entity/chorus_crawler_full.png");
+    /** The hind segments' own scale bones, front to back, and how much each swells when full. */
+    private static final String[] SWELL = {"swell_tail_1", "swell_tail_2", "swell_tail_3", "swell_tail_4"};
+    private static final float[] SWELL_BY = {0.12F, 0.28F, 0.34F, 0.22F};
 
     public ChorusCrawlerRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("chorus_crawler") {
             @Override
             public ResourceLocation getTextureResource(ChorusCrawler c) {
-                return c.isBaby() ? NYMPH : super.getTextureResource(c);
+                return c.isBaby() ? NYMPH : c.isFull() ? FULL : super.getTextureResource(c);
             }
 
             @Override
             public void setCustomAnimations(ChorusCrawler c, long instanceId, AnimationState<ChorusCrawler> state) {
                 super.setCustomAnimations(c, instanceId, state);
-                // Set every frame: the bone is shared by every Crawler, and no animation moves it.
-                float k = c.isFull() ? 1.35F : 1.0F;
-                getBone("abdomen_swell").ifPresent(b -> b.updateScale(k, k * 0.95F, k));
+                // Set every frame: the bones are shared by every Crawler, and no animation moves them.
+                for (int i = 0; i < SWELL.length; i++) {
+                    float k = c.isFull() ? 1 + SWELL_BY[i] : 1;
+                    getBone(SWELL[i]).ifPresent(b -> b.updateScale(k, k, 1));
+                }
             }
         });
         addRenderLayer(new AutoGlowingGeoLayer<>(this));

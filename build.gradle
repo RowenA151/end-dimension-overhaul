@@ -110,7 +110,7 @@ neoForge {
         tourClient {
             client()
             systemProperty 'endoverhaul.clientTour', 'true'
-            programArguments.addAll '--quickPlaySingleplayer', 'tour', '--width', '1280', '--height', '720'
+            programArguments.addAll '--quickPlaySingleplayer', 'tour', '--width', (project.findProperty('tourSize') ?: '1280x720').toString().split('x')[0], '--height', (project.findProperty('tourSize') ?: '1280x720').toString().split('x')[1]
             // The tour box is shared: a capped heap (-PtourHeap=3g for a heavy shader pack under -PwithIris).
             jvmArgument "-Xmx${project.findProperty('tourHeap') ?: '2200m'}"
             // -PtourJvmArgs='-XX:StartFlightRecording=filename=tour.jfr' profiles a tour (the perf stops: ENDOVERHAUL_TOUR_ONLY=perf).
