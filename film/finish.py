@@ -20,7 +20,7 @@ VL = json.load(open(f'{HERE}/audio/vo/lines.json'))
 FL = f'{HERE}/audio/friends/lines.json'; FL = json.load(open(FL)) if os.path.exists(FL) else {}
 said = sorted([c['at'] + t - c.get('from', 0), FL[n[3:]]] for c in M['clips'] for t, n, *_ in json.load(open(f"{OUT}/{c['id']}.json")) if n.startswith('vo/') and c.get('from', 0) <= t < c.get('from', 0) + c['len'])
 for i, (a, l) in enumerate(said): b = a + l['dur'] + .25; b = min(b, said[i+1][0] - .02) if i+1 < len(said) else b; ass += f"Dialogue: 0,{T(a)},{T(b)},C,,0,0,0,,{{\\fad(80,120)}}{l['text']}\n"
-for a, b, t in M.get('caps') or [[at+a, at+b, t] for n, at, *_ in M.get('vo', []) for a, b, t in VL[n]]: ass += f'Dialogue: 0,{T(a)},{T(b+.3)},C,,0,0,0,,{{\\fad(180,260)}}{t}\n'
+for a, b, t in M.get('caps') or [[at+a, at+b, t] for n, at, *_ in M.get('vo', []) for a, b, t in VL[n]]: ass += f'Dialogue: 0,{T(a)},{T(b+.3)},C,,0,0,0,,{{\\fad(180,260)\\i1}}{t}\n'
 for a, b, t, *u in M.get('titles', []):
     ass += f'Dialogue: 1,{T(a)},{T(b)},T,,0,0,0,,{{\\pos(640,250)\\fad(1100,900)}}{t}\n'
     if u: ass += f'Dialogue: 1,{T(a+.9)},{T(b)},S,,0,0,0,,{{\\pos(640,312)\\fad(1000,900)}}{u[0]}\n'
