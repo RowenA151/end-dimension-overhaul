@@ -54,13 +54,13 @@ public final class GravityConfig {
         ROLL = b.comment("Ticks the camera takes to roll over when your gravity flips (client).").defineInRange("cameraRollTicks", 6, 1, 200);
         CHECK = b.comment("Most ticks between two looks for the crystals round you (whether you are in a field is checked every tick).").defineInRange("searchTicks", 20, 1, 200);
         BREAK_SLOW = b.comment("Ticks of Slow Falling given to everything in a field when the cluster holding it breaks (0: only the guarded fall).").defineInRange("breakSlowFall", 300, 0, 6000);
-        LEAVE_SLOW = b.comment("Ticks of Slow Falling given when you leave a field (off a spire tip, or jumping out past its edge); it ends when you land (0: only the guarded fall).").defineInRange("leaveSlowFall", 240, 0, 6000);
+        LEAVE_SLOW = b.comment("Ticks of Slow Falling given when you leave a field (off a spire tip, or jumping out past its edge); it ends once you have landed, see landTicks (0: only the guarded fall).").defineInRange("leaveSlowFall", 240, 0, 6000);
         SLOW_RENEW = b.comment("Share of a field's Slow Falling left at which it starts over while you are still near the crystals, so it never runs low there (0: it runs out).")
                 .defineInRange("slowFallRenewAt", 0.5, 0.0, 1.0);
         RENEW_REACH = b.comment("Blocks round a field that still count as near it for that.").defineInRange("renewReach", 12.0, 0.0, 64.0);
         FLIP_FALL_CAP = b.comment("Most fall distance counted while gravity is flipped, blocks (a slip upward never kills).").defineInRange("ceilingFallCap", 3.0, 0.0, 256.0);
-        GUARD = b.comment("Longest a guarded fall lasts after leaving a field, ticks (it ends when you land).").defineInRange("guardTicks", 1200, 1, 72000);
-        LAND = b.comment("Ticks in a row you must stand on something before the guarded fall and its Slow Falling end, so a ledge brushed on the way down does not drop you (1: at the first touch).").defineInRange("landTicks", 10, 1, 200);
+        GUARD = b.comment("Longest a guarded fall lasts after leaving a field, ticks (it ends once you have landed, see landTicks).").defineInRange("guardTicks", 1200, 1, 72000);
+        LAND = b.comment("Ticks you must have stood on something, all told, before the guarded fall and its Slow Falling end, so a ledge brushed on the way down does not drop you (1: at the first touch).").defineInRange("landTicks", 10, 1, 200);
         GUARD_CAP = b.comment("Most blocks a guarded fall counts for when you land, however far you fell (3 or less: no damage).").defineInRange("guardFallCap", 4.0, 0.0, 256.0);
         SHARD_MIN = b.comment("Fewest Upfall Shards a mined cluster drops (Fortune adds one a level; Silk Touch keeps the cluster).").defineInRange("shardDropMin", 2, 0, 64);
         SHARD_MAX = b.comment("Most Upfall Shards a mined cluster drops before Fortune.").defineInRange("shardDropMax", 4, 0, 64);

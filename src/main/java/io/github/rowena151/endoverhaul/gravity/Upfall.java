@@ -42,8 +42,8 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
  * climbing gathers speed and diving spends it, while the view stays the right way up. Touching the ceiling is their landing:
  * the wings fold and they stand on it head-down. They leave a field flying as they were, with no Slow Falling.
  *
- * <p>Leaving a field gives Slow Falling and a guarded fall: until you next land and stay down
- * for {@code gravity.landTicks}, no fall counts for more than {@code gravity.guardFallCap} blocks. Runtime only: fields are found from cluster POIs at play time, nothing is baked into
+ * <p>Leaving a field gives Slow Falling and a guarded fall: until you have stood
+ * on something for {@code gravity.landTicks}, no fall counts for more than {@code gravity.guardFallCap} blocks. Runtime only: fields are found from cluster POIs at play time, nothing is baked into
  * world gen.
  */
 public final class Upfall {
@@ -84,7 +84,7 @@ public final class Upfall {
         double rise;
         /** The game time its guarded fall began and ends (0: none), and when the Slow Falling we gave it runs out (0: none of ours). */
         long guardFrom, guardUntil, slowUntil;
-        /** Ticks in a row it has stood on something since. */
+        /** Ticks it has stood on something since, all told: hopping about does not keep the guard. */
         int landed;
         /** How many ticks of Slow Falling we last gave. */
         int slowFor;
@@ -380,7 +380,11 @@ public final class Upfall {
     private static void renew(ServerLevel level, Entity e, long now) {
         State st = STATES.get(e);
         if (st == null || st.slowUntil <= 0 || st.slowUntil - now > st.slowFor * GravityConfig.slowFallRenewAt()) return;
-        if (e instanceof LivingEntity le && ours(le, st, now)) soften(level, e, st.slowFor);
+        if (e instanceof LivingEntity le && ours(le, st, now)) {
+            int landed = st.landed;
+            soften(level, e, st.slowFor);
+            st.landed = landed;
+        }
     }
 
     /** Whether the Slow Falling {@code le} has is what we gave it, not a potion that lasts longer. */
@@ -398,7 +402,7 @@ public final class Upfall {
         if (st.guardUntil <= 0) return;
         // the first ticks still see the ceiling it stood on as ground
         boolean down = now - st.guardFrom > 10 && !flipped(e) && (stands.onGround() || stands.isInWater());
-        st.landed = down ? st.landed + 1 : 0;
+        if (down) st.landed++;
         if (st.landed < GravityConfig.landTicks() && now < st.guardUntil) return;
         st.guardUntil = 0;
         if (down && e instanceof LivingEntity le && ours(le, st, now)) le.removeEffect(MobEffects.SLOW_FALLING);

@@ -173,6 +173,7 @@ final class PlayWhole {
                 stood = p.onGround() && !down && past(p.position()) ? stood + 1 : 0;
                 if (stood > 20 && tower != null && ledges < 3) { // a ledge caught it on the way: on from there on foot, not over the edge
                     ledges++;
+                    hops = stood = 0;
                     say("caught by a ledge at " + p.blockPosition().toShortString());
                     to(Step.DOWN, Bot.TREK);
                     return;
@@ -227,8 +228,13 @@ final class PlayWhole {
                         go(way);
                         return;
                     }
-                    say("no way down on foot from tower " + tower.index + (way == null && from != null ? ", nearest " + TourRoute.nearest.toShortString() : "") + ": off through the beam");
-                    if (ledges == 0) ride = tower.lifts.get(tower.lifts.size() - 1);
+                    say("no way down on foot from tower " + tower.index + (way == null && from != null ? ", nearest " + TourRoute.nearest.toShortString() : "") + (ledges > 0 ? ": carried down" : ": off through the beam"));
+                    if (ledges > 0) { // no way on from the ledge that caught it: set down beside the tower
+                        PlayTour.stand(foot.getX() + 0.5, foot.getZ() + 6.5);
+                        to(Step.PICK, Bot.TREK);
+                        return;
+                    }
+                    ride = tower.lifts.get(tower.lifts.size() - 1);
                     to(Step.DROP, Bot.DROP);
                 }
             }

@@ -145,13 +145,13 @@ public final class GravityGameTests {
             p.setOnGround(true);
             run(h, p, stay - 1);
             p.setOnGround(false); // off a ledge it only brushed
-            run(h, p, 1);
+            run(h, p, 5);
             h.assertTrue(p.hasEffect(MobEffects.SLOW_FALLING), "brushing a ledge ended the Slow Falling");
             var brushed = new net.neoforged.neoforge.event.entity.living.LivingFallEvent(p, 80F, 1F);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(brushed);
             h.assertTrue(brushed.getDistance() <= io.github.rowena151.endoverhaul.config.GravityConfig.guardFallCap(), "brushing a ledge ended the guarded fall: " + brushed.getDistance());
             p.setOnGround(true);
-            run(h, p, stay);
+            run(h, p, 1);
             h.assertFalse(p.hasEffect(MobEffects.SLOW_FALLING), "still floating after landing");
             var next = new net.neoforged.neoforge.event.entity.living.LivingFallEvent(p, 80F, 1F);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(next);
