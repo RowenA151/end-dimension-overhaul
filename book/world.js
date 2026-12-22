@@ -1468,7 +1468,7 @@ SC.beh = () => {
       this.puffs = Array.from({length:24}, () => spark(g,'dragon_breath','#ffb8f0',.5));
       this.pl = person(); g.add(this.pl); this.bot = itemModel('breath',.06); g.add(this.bot);
       this.lead = new TH.Line(new TH.BufferGeometry().setFromPoints([V3(),V3()]), new TH.LineBasicMaterial({color:'#8a5a34'})); g.add(this.lead);
-    }, film:{dur:18, steps:[[0,'Breath Grazers drift through the breath clouds, mouths open, filtering the air.'],[5,'A herd exhales more than it takes in: denser breath trails behind them.'],[9,'Hit one of its orbs and it pops into Breath Gel; the orb grows back while the Grazer feeds.'],[13,'Put one on a lead to keep a farm. Outside an active domain or a Heart’s zone it sickens and dies.']],
+    }, film:{dur:18, steps:[[0,'Breath Grazers drift through the breath clouds, mouths open, filtering the air.'],[5,'A herd carries breath with it: Domain Coral grows faster near them.'],[9,'Hit one of its orbs and it pops into Breath Gel; the orb grows back while the Grazer feeds.'],[13,'Put one on a lead to keep a farm. Outside an active domain or a Heart’s zone it sickens and dies.']],
       cam:t => ({p:kf([[0,0,14,22],[9,8,9,12],[18,4,12,18]],t), t:kf([[0,0,7,0],[9,4,6,2],[18,2,5,2]],t)})},
     upd(t,T,L){ const d = defs.grazer;
       d.gz.forEach((g,i) => { const a = T*.25 + i*2.1, r = 6 + i; g.position.set(Math.cos(a)*r, 6.5 + Math.sin(T+i)*.4, Math.sin(a)*r); g.rotation.y = -a; g.userData.anim(T); if (t > 12.5 && i === 0) g.position.set(5 + Math.sin(T*.5)*.5, 5, 3); });

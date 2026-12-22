@@ -138,6 +138,41 @@ public class BloomGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty5", batch = "bloom_bottle", timeoutTicks = 400)
+    public static void aGlassBottleDrawsAnOpenBloomsBreathOnceADay(GameTestHelper h) {
+        BlockPos b = bed(h);
+        BlockPos abs = h.absolutePos(b);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(abs), Direction.UP, abs, false);
+        String dim = h.getLevel().dimension().location().toString();
+        HeartRegistry.get(h.getLevel().getServer()).add(dim, abs.below());
+        Runnable done = () -> {
+            HeartRegistry.get(h.getLevel().getServer()).remove(dim, abs.below());
+            h.getLevel().getServer().getPlayerList().remove(p);
+        };
+        try {
+            BreathbloomBlock.open(h.getLevel(), abs, h.getBlockState(b), 0);
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GLASS_BOTTLE));
+            p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+            h.assertTrue(p.getMainHandItem().is(Items.DRAGON_BREATH), "the bottle holds " + p.getMainHandItem());
+            h.assertTrue(h.getBlockState(b).getValue(BreathbloomBlock.SPENT), "the bottled bloom did not shut");
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GLASS_BOTTLE));
+            p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+            h.assertTrue(p.getMainHandItem().is(Items.GLASS_BOTTLE), "a shut bloom filled a bottle");
+        } catch (RuntimeException e) {
+            done.run();
+            throw e;
+        }
+        // The re-check that was pending when it was bottled must not end its day early.
+        h.runAfterDelay(io.github.rowena151.endoverhaul.config.EndOverhaulConfig.bloomRecheckTicks() + 20, () -> {
+            boolean spent = h.getBlockState(b).getValue(BreathbloomBlock.SPENT);
+            done.run();
+            h.assertTrue(spent, "the bottled bloom's day ended at its old re-check");
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty5", batch = "bloom_grazer")
     public static void aGrazerEatsAnOpenBloomAndBreeds(GameTestHelper h) {
         BlockPos b = bed(h);

@@ -7,7 +7,7 @@ _Creature · Passive · **Core**_ — Filter feeders that turn a live dragon int
 
 **Habitat.** Active domains only, densest in old undisturbed domains and along the dragon's usual routes. Sparse after a fresh resummon.
 
-**Field notes.** Slow-floating, mouth permanently open, filtering the atmosphere. A group produces net-positive breath: they exhale more concentrated breath than they take in as diffuse cloud. They are the clearest argument in the mod for leaving a dragon alive. Outside an active domain they distress visibly and then decay.
+**Field notes.** Slow-floating, mouth permanently open, filtering the atmosphere. A herd carries breath with it: Domain Coral and Chorus Hives near one grow and work faster. It breathes out a puff that thins away in the air and leaves nothing on the ground (2026-12-22). They are the clearest argument in the mod for leaving a dragon alive. Outside an active domain they distress visibly and then decay.
 
 **Behaviours**
 - Float slowly through breath clouds; cluster where clouds are thickest.

@@ -46,7 +46,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * lives, or over a placed Heart's zone. Its power comes from where it stands: 15 at the centre of the domain falling to
  * 1 at its edge, a little more at a high Breath Tide, none outside a domain or in a dead one. A comparator beside it
  * reads that power (a way to find the Eyrie), and a Breath Grazer that drifts onto it eats it and comes into breeding mode; then it stays
- * shut for about a day. A bottle of dragon's breath plants a new bud nearby. Bone meal does nothing. While open it
+ * shut for about a day. A bottle of dragon's breath plants a new bud nearby. A glass bottle drawn from an
+ * open bloom fills with dragon's breath and shuts it for the same day ({@link #bottle}). Bone meal does nothing. While open it
  * condenses the dragon's presence into XP every few minutes and holds it (crowded blooms share; {@link BloomXp#shares}) ({@link #STORED}); it lets the held XP go
  * only when a player comes close or a redstone signal reaches it, as one orb dropped below it ({@link #release}).
  * <p>
@@ -55,7 +56,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class BreathbloomBlock extends TooltipBlock {
     public static final BooleanProperty OPEN = BooleanProperty.create("open");
-    /** Spent: eaten by a Grazer, shut until its long scheduled tick comes round. */
+    /** Spent: eaten by a Grazer or bottled, shut until its long scheduled tick comes round. */
     public static final BooleanProperty SPENT = BooleanProperty.create("spent");
     public static final IntegerProperty POWER = BlockStateProperties.POWER;
     /** Condensed XP held in the bloom, in orbs of {@code bloom.xpAmount}; capped by {@code bloom.xpStoreMax}. */
@@ -285,9 +286,33 @@ public class BreathbloomBlock extends TooltipBlock {
         return false;
     }
 
-    /** A bottle of dragon's breath on a bloom plants a new bud nearby; bone meal does nothing. */
+    /**
+     * A glass bottle on an open bloom draws its breath: the bottle fills with dragon's breath and the bloom shuts for
+     * {@code bloom.spentTicks}, keeping any XP it holds. The way to farm breath without a kill. True if it filled.
+     */
+    public static boolean bottle(ServerLevel level, BlockPos pos, Player player, InteractionHand hand) {
+        BlockState state = level.getBlockState(pos);
+        ItemStack held = player.getItemInHand(hand);
+        if (!held.is(Items.GLASS_BOTTLE) || !state.hasProperty(OPEN) || !state.getValue(OPEN)) return false;
+        // its pending re-check goes first: a second tick for the same block would be dropped, and that one would end the day early
+        level.getBlockTicks().clearArea(new net.minecraft.world.level.levelgen.structure.BoundingBox(pos));
+        level.setBlock(pos, state.setValue(OPEN, false).setValue(POWER, 0).setValue(SPENT, true), Block.UPDATE_ALL);
+        level.scheduleTick(pos, state.getBlock(), EndOverhaulConfig.bloomSpentTicks());
+        level.sendParticles(ParticleTypes.DRAGON_BREATH, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 4, 0.15, 0.1, 0.15, 0.0);
+        level.playSound(null, pos, SoundEvents.BOTTLE_FILL_DRAGONBREATH, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.gameEvent(player, net.minecraft.world.level.gameevent.GameEvent.FLUID_PICKUP, pos);
+        player.setItemInHand(hand, ItemUtils.createFilledResult(held, player, new ItemStack(Items.DRAGON_BREATH)));
+        io.github.rowena151.endoverhaul.ModAdvancements.moment(player, io.github.rowena151.endoverhaul.advancement.Moment.BREATH_BOTTLED);
+        return true;
+    }
+
+    /** A bottle of dragon's breath on a bloom plants a new bud nearby, a glass bottle draws an open one's breath; bone meal does nothing. */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (held.is(Items.GLASS_BOTTLE) && state.getValue(OPEN)) {
+            if (level instanceof ServerLevel sl) bottle(sl, pos, player, hand);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!held.is(Items.DRAGON_BREATH)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (!(level instanceof ServerLevel sl)) return ItemInteractionResult.SUCCESS;
         BlockPos at = plantSpot(sl, pos, sl.random);
