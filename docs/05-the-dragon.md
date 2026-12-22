@@ -15,7 +15,7 @@ Ids and config keys keep the old words.
 |---|---|---|---|
 | Eyrie Sovereign | `cluster_dragon` | Crown of tines, spiked shoulders, a mace on its tail; black and purpur | Vast and unhurried |
 | Ragwing | `cluster_dragon`, `isWild()`; model `wild_dragon` | Ram's horns, frills, a mane of quills, torn wings; sand grey and violet | Quick, wary, always looking |
-| Veilwing | `sky_dragon` | Very long narrow wings, a second small pair at the hips, one tall crest, two tail streamers; storm blue | Calm, seldom beats its wings, aloof on a perch |
+| Veilwing | `sky_dragon` | Very long narrow wings, a second small pair at the hips, one tall sail of a crest, two long tail ribbons; storm blue | Calm, seldom beats its wings, aloof on a perch |
 | Eyas (a Ragwing's young) | `young_dragon` | Big head and eyes, white down, stub wings, tail tuft; cream | Clumsy: practises its wings, begs, nods off |
 
 ## What a living dragon gives

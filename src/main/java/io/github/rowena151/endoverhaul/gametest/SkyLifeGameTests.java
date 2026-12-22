@@ -289,7 +289,12 @@ public final class SkyLifeGameTests {
             fly(d, 25, () -> false);
             h.assertTrue(d.isPerched() && d.watching() == p, "it watches " + d.watching() + " (mode " + d.mode() + ")");
             p.moveTo(d.getX() + d.getBbWidth() / 2 + SkyLifeConfig.waryDistance() * 0.5, d.getY(), d.getZ());
-            h.assertTrue(fly(d, 25, () -> !d.isPerched()), "it lets a player walk up to it");
+            h.assertFalse(fly(d, 25, () -> !d.isPerched()), "it goes without a warning");
+            h.assertTrue(d.isWarning(), "it does not warn a player who walks up to it");
+            p.moveTo(d.getX() + d.getBbWidth() / 2 + SkyLifeConfig.noticeDistance() * 0.8, d.getY(), d.getZ());
+            h.assertFalse(fly(d, 25, () -> !d.isPerched()) || d.isWarning(), "it does not let one be who backs off");
+            p.moveTo(d.getX() + d.getBbWidth() / 2 + SkyLifeConfig.waryDistance() * 0.5, d.getY(), d.getZ());
+            h.assertTrue(fly(d, 25 + SkyLifeConfig.warnTicks(), () -> !d.isPerched()), "it lets a player walk up to it");
         } finally {
             p.discard();
             d.discard();

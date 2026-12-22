@@ -131,7 +131,7 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
   `dragonInterval` 200 ticks has a `dragonChance` 0.08 of bringing one, so about two minutes apart; `dragonCoupleChance` 0.15 of those are
   a pair, the only way to see two. Dragons in chunks that no longer tick count too: they used not to, which is how four gathered.
 - **Veilwing** (`sky_dragon`, `SkyDragon`): a grown dragon at `dragonScale` 0.8 of the Eyrie dragon (a wild one is 0.6),
-  with its own model (`scripts/models/sky_dragon.py`), a storm-blue hide and stars in its wings (`glow-textures.py`). It appears 48-144 blocks off, the farthest ticking spot first, so it flies in rather than pops up.
+  with its own model (`scripts/models/veilwing.py`: a storm-blue hide, stars in its wings) and moves (`veilwing_anims.py`: heron-still on a perch, wide quiet glides). It appears 48-144 blocks off, the farthest ticking spot first, so it flies in rather than pops up.
   - It circles an island (`SkyLayout.landmarks`: crags, the Elder Perch, Halos, brood rocks, the larger islets), rolling
     into its turns, then moves to the next one near the player.
   - `dragonPerchChance`: it comes down and perches, the Elder Perch's nest most of all (`dragonNestChance`),
@@ -140,11 +140,11 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
   - `dragonFeedChance`: it stoops on a school of skyfish (`#endoverhaul:sky_prey`), one pass. What it catches it carries off in its
     jaws (`dragonCarryTicks`) and eats on the wing; what gets away gets away, its jaws snapping shut on nothing.
   - `dragonPairChance`: it falls in off another's shoulder, and they fly together for `dragonPairTicks`, the one crossing over the other;
-    half way through they change places.
+    half way through they change places, the leader rolling away over the other.
   - `dragonSleepChance`: on its perch it curls up and sleeps (`dragonSleepTicks`), until a player comes near.
-    Awake, it raises its head at a player within `dragonNoticeDistance` (28) of its side, growls once and watches them; one who sneaks gets nearer unseen.
+    Awake, it raises its head at a player within `dragonNoticeDistance` (28) of its side, growls once and watches them; one who sneaks gets nearer unseen. Asleep, it lifts its head at them and opens an eye.
   - `dragonEscortChance`: it goes to look a player over, circling them. So does a perched one a player walks up to
-    (`dragonWaryDistance`). Stand still while it circles you (`dragonVisitStillTicks` 100, on level ground) and it comes down beside you,
+    (`dragonWaryDistance`), once it has stood over them with its wings up and its beak clapping (`dragonWarnTicks` 50): back off and it lets you be. Stand still while it circles you (`dragonVisitStillTicks` 100, on level ground) and it comes down beside you,
     lowers its head and sniffs, for `dragonVisitTicks`; run and it is off. It leaves no scale after a visit.
   - It harms nobody who leaves it alone. Hurt, it hunts its attacker for `dragonAngerTicks`: it circles, and every
     `dragonAttackInterval` it draws breath (air streams into its jaws and its glow swells) and spits a dragon's fireball. After `dragonBreathsPerStoop` 2 of them it

@@ -16,8 +16,8 @@ What glows is chosen from the model (geo JSON), face by face, so it lines up wit
 Palette only (docs/THEME.md): abyss cyan #3FE6D2, pale #C8FFF6, star-gold #E8DFAE. The strength in game is config
 (look.glow.*); these files hold the shape and the relative brightness.
 
-  textures/entity/glow/<name>.png for sky_dragon, young_dragon,
-  wyrm, elder_wyrm, wyrm_shadow, void_drifter (cluster_dragon's and wild_dragon's are painted by scripts/models/eyrie_sovereign.py and ragwing.py); threshold_keeper_chain and threshold_keeper_eye, which only show as the
+  textures/entity/glow/<name>.png for young_dragon,
+  wyrm, elder_wyrm, wyrm_shadow, void_drifter (the grown dragons' are painted by scripts/models/eyrie_sovereign.py, ragwing.py and veilwing.py); threshold_keeper_chain and threshold_keeper_eye, which only show as the
   Keeper winds up (its chain in star-gold with its runes, its Eye in cyan); custodian (only the seams of its
   slab, lit as it raises it)
 
@@ -249,23 +249,6 @@ def eyes_only(geo):
     return m
 
 
-def starred(mask, geo):
-    """A Veilwing's glow: a dragon's, a little stronger, with faint stars strewn over its wing membranes (docs/22)."""
-    m = copy.deepcopy(mask)
-    m.px = [[(min(1.0, a * 1.4), c) for a, c in row] for row in m.px]  # it flies far off, against a dark sky
-    rnd = random.Random(447)
-    for b in bones(geo)[2]:
-        for c in b.get('cubes', [])[1:]:
-            lo, mid, hi = size(c)
-            if not (b['name'].startswith(('wing_', 'vane_')) and lo <= 1.0 and hi >= 14):
-                continue
-            for n, x0, y0, x1, y1 in faces(c):
-                if n in ('up', 'down') and x1 - x0 > 4 and y1 - y0 > 4:
-                    for _ in range((x1 - x0) * (y1 - y0) // 28):
-                        m.put(rnd.randrange(x0 + 1, x1 - 1), rnd.randrange(y0 + 1, y1 - 1), PALE, rnd.choice((0.35, 0.5, 0.9)))
-    return m
-
-
 def membrane(bone, i, cube):
     """Whether a Void Drifter cube is a membrane: its shell segments, fins and tail fan (scripts/look-textures.py fills them)."""
     lo, mid, hi = size(cube)
@@ -366,7 +349,6 @@ def keeper(base):
 def main():
     import os
     os.makedirs(OUT, exist_ok=True)
-    starred(dragon('sky_dragon.geo.json'), 'sky_dragon.geo.json').save(OUT + 'sky_dragon.png', Image.open(TEX + 'sky_dragon.png').convert('RGBA'))
     eyes_only('young_dragon.geo.json').save(OUT + 'young_dragon.png', Image.open(TEX + 'young_dragon.png').convert('RGBA'))
     for name in ('wyrm', 'elder_wyrm', 'wyrm_shadow'):
         wyrm(name + '.geo.json').save(OUT + name + '.png', Image.open(TEX + name + '.png').convert('RGBA'))
