@@ -47,6 +47,57 @@ final class SkyVolume {
         if (in(x, h, z)) vol[at(x, h, z)] = (byte) (m == null ? 0 : m.ordinal() + 1);
     }
 
+    /** How far a fight's floor should rise or sink at (x, z) from the middle. */
+    @FunctionalInterface
+    interface Lie {
+        double at(int x, int z);
+    }
+
+    /**
+     * Raises and sinks the open floor at height {@code floor} within {@code reach} of the middle by {@code lie}, at most
+     * {@code most} blocks, once everything stands on it (Rowen's cyclic order, 2026-12-22: ground of its own). Only bare floor
+     * with room to fight over it moves; it comes back level at whatever stands on it and at its edges, a block a step. What the
+     * floor is laid in moves with it, over {@code under}.
+     */
+    void relief(int floor, double reach, int most, Mat under, Lie lie) {
+        int q = Math.min(r, (int) Math.ceil(reach)), n = 2 * q + 3;
+        boolean[] free = new boolean[n * n];
+        int[] rise = new int[n * n];
+        for (int x = -q; x <= q; x++)
+            for (int z = -q; z <= q; z++) {
+                double d = Math.hypot(x, z);
+                boolean bare = d <= reach && d > 2.3 && get(x, floor, z) != null;
+                for (int y = 1; y <= most + 3 && bare; y++) bare = get(x, floor + y, z) == null;
+                int i = (x + q + 1) * n + z + q + 1;
+                free[i] = bare;
+                if (bare) rise[i] = (int) Math.max(-most, Math.min(most, Math.round(lie.at(x, z))));
+            }
+        for (boolean eased = true; eased; ) {
+            eased = false;
+            for (int i = n; i < n * (n - 1); i++) {
+                if (rise[i] == 0) continue;
+                int up = Integer.signum(rise[i]), far = Math.abs(rise[i]);
+                // a hollow keeps a lip of level floor along a wall or an edge
+                for (int j : new int[] {i - 1, i + 1, i - n, i + n}) far = Math.min(far, free[j] && rise[j] * up >= 0 ? Math.abs(rise[j]) + 1 : up > 0 && !free[j] ? 1 : 0);
+                if (far == Math.abs(rise[i])) continue;
+                rise[i] = far * up;
+                eased = true;
+            }
+        }
+        for (int x = -q; x <= q; x++)
+            for (int z = -q; z <= q; z++) {
+                int h = rise[(x + q + 1) * n + z + q + 1];
+                if (h == 0) continue;
+                Mat top = get(x, floor, z);
+                for (int y = Math.min(h, 0) - 2; y <= 0; y++) if (y > h) set(x, floor + y, z, null);
+                for (int y = Math.min(h, 0) - 2; y < h; y++) {
+                    Mat m = get(x, floor + y, z);
+                    if (h > 0 && y >= 0 || m == null || m == Mat.VINE || m == Mat.VINE_RIPE || m == Mat.VINE_TIP) set(x, floor + y, z, under);
+                }
+                set(x, floor + h, z, top);
+            }
+    }
+
     /** Its blocks by chunk, standing with its middle at block (mx, mz) and its height 0 at y {@code base}. */
     Packed pack(int mx, int mz, int base) {
         Map<Long, int[]> out = new HashMap<>();

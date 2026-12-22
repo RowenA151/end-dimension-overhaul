@@ -68,14 +68,20 @@ class SkyObservatoryTest {
             int[] c = w.o.core(), v = w.o.vault();
             assertEquals(Mat.OBSERVATORY_CORE, w.land.blocks().get(new SkyWalk.At(c[0], c[1], c[2])), "no core in " + w.o);
             assertTrue(String.valueOf(w.land.blocks().get(new SkyWalk.At(v[0], v[1], v[2]))).startsWith("TRIAL_VAULT"), "no vault in " + w.o);
-            int ring = 0, open = 0;
+            int ring = 0, open = 0, moved = 0;
             for (int x = -9; x <= 9; x++)
                 for (int z = -9; z <= 9; z++) {
                     double d = Math.hypot(x, z);
                     if (d < 4 || d > 9) continue;
                     ring++;
-                    if (w.land.hold(c[0] + x, c[1], c[2] + z) && !w.land.solid(c[0] + x, c[1] + 2, c[2] + z)) open++;
+                    for (int h = 3; h >= -3; h--)
+                        if (w.land.hold(c[0] + x, c[1] + h, c[2] + z) && !w.land.solid(c[0] + x, c[1] + h + 2, c[2] + z)) {
+                            open++;
+                            if (h != 0) moved++;
+                            break;
+                        }
                 }
+            assertTrue(moved > ring * 0.3, "a floor all but flat, " + moved + " of " + ring + " spots rise or sink in " + w.o);
             assertTrue(open > ring * 0.95, "a fight has " + open + " of " + ring + " spots to stand on in " + w.o);
             for (int h = 1; h <= 6; h++) assertFalse(w.land.solid(c[0], c[1] + h, c[2]), "something hangs low over the core of " + w.o);
         }

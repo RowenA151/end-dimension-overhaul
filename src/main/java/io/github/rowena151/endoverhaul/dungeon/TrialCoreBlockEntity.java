@@ -674,12 +674,12 @@ public class TrialCoreBlockEntity extends BlockEntity {
         return worldPosition.above();
     }
 
-    /** The standing spot nearest to (x, z) where a creature this big is clear of the steps round it, or any standing spot when there is none within two blocks. */
+    /** The standing spot nearest to (x, z) where a creature this big is clear of the steps round it, or any standing spot when there is none within four blocks. */
     private BlockPos roomy(ServerLevel sl, int x, int z, double wide, double tall) {
         BlockPos best = null;
         int near = Integer.MAX_VALUE;
-        for (int dx = -2; dx <= 2; dx++)
-            for (int dz = -2; dz <= 2; dz++) {
+        for (int dx = -4; dx <= 4; dx++)
+            for (int dz = -4; dz <= 4; dz++) {
                 int d = dx * dx + dz * dz;
                 if (d >= near) continue;
                 BlockPos p = standing(sl, x + dx, z + dz);
