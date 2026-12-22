@@ -112,7 +112,12 @@ final class StormBoxes {
         double start = limit * 0.55;
         StormBreak.Sky sky = in.sky();
         StormBreak.Params bp = DomainSkyConfig.params();
-        for (StormWall.Mass m : StormWall.masses(seed, camX, camZ, radius, start, strength, p.rimFade(), wp)) {
+        var masses = StormWall.masses(seed, camX, camZ, radius, start, strength, p.rimFade(), wp);
+        // So many of its nearest masses get heaps as leave the farthest standing within the wall's share of all boxes.
+        double[] far2 = masses.stream().mapToDouble(m -> Mth.lengthSquared(m.x() - camX, m.z() - camZ)).sorted().toArray();
+        int heaped = (int) ((wallShare(n) / WALL_LEVELS - far2.length) / WALL_HEAPS);
+        double heapsTo = heaped >= far2.length ? Double.MAX_VALUE : heaped <= 0 ? -1 : far2[heaped];
+        for (StormWall.Mass m : masses) {
             if (n >= INDEX - 32) break;
             double vx = m.x() - camX, vy = base + m.y() - cam.y, vz = m.z() - camZ;
             double d = Math.sqrt(vx * vx + vy * vy + vz * vz);
@@ -121,6 +126,7 @@ final class StormBoxes {
             float a = show * (float) (m.weight() * StormBreak.weight(whole) * whole) * Mth.clamp((float) ((d - start) / (limit * 0.3)), 0.0F, 1.0F);
             if (a < 0.012F) continue;
             float k = d > shell ? (float) (shell / d) : 1.0F, scale = (float) Math.pow(k, 1.0F - loom);
+            wallHeaps = Mth.lengthSquared(vx, vz) < heapsTo ? WALL_HEAPS : 0;
             float far = (float) Mth.clamp(d / wp.reach(), 0.0, 1.0);
             float h = (float) m.rise(), mist = haze * far * far * (3 - 2 * far);
             double torn = StormBreak.rim(sky, dist, radius, bp);
@@ -149,6 +155,12 @@ final class StormBoxes {
             n = chips(n, m.seed(), d, limit, false, key | ((m.heap() ? 2L : 0L) << 30), 0, false);
         }
         return n;
+    }
+
+    /** The most boxes the far wall may keep beside {@code deck} boxes of the deck's own: half of all, and what the deck leaves of the rest. */
+    private static int wallShare(int deck) {
+        int cap = EndOverhaulConfig.deckMaxPuffs();
+        return cap - Math.min(deck, cap / 2);
     }
 
     /** The chip settings, read once per build. */
@@ -208,8 +220,9 @@ final class StormBoxes {
             double up = rv > 0 ? dy / rv : 0;
             float lit = (float) ((1 + 0.14 * up) * (0.9 + 0.2 * BreathDeck.unit(cs, 5)));
             // Violet and green don't blend (half and half is grey): a share of the chips, more of them near the top, go
-            // clearly green and the rest stay violet, so both hues read side by side as they do in End Stone and chorus.
-            double gu = BreathDeck.unit(cs, 9);
+            // clearly green and the rest stay violet, so both hues read side by side as they do in End Stone and chorus. Whole
+            // crowns of heaps catch it together, a few strays round them: strewn evenly it looked like patchwork.
+            double gu = BreathDeck.unit(cs, 9) * 0.35 + BreathDeck.unit(seed, 9) * 0.65;
             // (Only in a body's upper half: a green box low down reads as a dark smudge from below.)
             tint(o, proto, lit, (float) (withNear && up > 0 && gu < 0.2 + 0.3 * up ? greenTint : 0.0)); // not on the far wall's big masses
             scratch[o + 7] = a;
@@ -255,7 +268,7 @@ final class StormBoxes {
                 scratch[o + 3] = (float) (size * (0.85 + 0.3 * BreathDeck.unit(cs, 5)));
                 float lit = (float) (0.92 + 0.16 * BreathDeck.unit(cs, 6));
                 double gu = BreathDeck.unit(cs, 8);
-                tint(o, col, lit, (float) (col == topSheet && gu < 0.2 ? greenTint * 0.9 : 0.0));
+                tint(o, col, lit, (float) (col == topSheet && gu < 0.08 ? greenTint * 0.9 : 0.0));
                 scratch[o + 7] = chipA * (float) edge;
                 scratch[o + 8] = 0;
                 scratch[o + 9] = (int) (BreathDeck.unit(cs, 7) * 4) & 3;
@@ -277,30 +290,48 @@ final class StormBoxes {
     private float[] scratch = new float[F * 1024];
     private static final long INDEX = (1L << 20) - 1;
 
-    /** A far wall mass as chips with its own proportions (see {@link #chips}). */
+    /** A far wall mass as chips with its own proportions (see {@link #chips}): each level a body with smaller heaps on its shoulders, so no level is a bare block. */
     private int wallChips(int n, long seed, double r, double st, float a, long keyHi) {
         double halfW = r * Math.sqrt(st) * 0.62, height = r / Math.sqrt(st) * 1.24;
         int stack = st >= 0.85 ? 1 : Mth.clamp((int) Math.round(1.1 / st), 2, 3);
         double bottom = proto[1] - height * 0.5, step = height / stack;
-        for (int i = 0; i < stack && n < INDEX - 2; i++) {
+        for (int i = 0; i < stack && n < INDEX - 2 - WALL_HEAPS; i++) {
             long cs = BreathDeck.mix(seed, i + 40);
-            int o = room(n);
-            System.arraycopy(proto, 0, scratch, o, F);
             double t = stack == 1 ? 0 : i / (double) (stack - 1);
-            double w = halfW * (1.1 - 0.4 * t) * (0.85 + 0.3 * BreathDeck.unit(cs, 1));
-            scratch[o] += (float) ((BreathDeck.unit(cs, 2) - 0.5) * halfW * 0.5 * t);
-            scratch[o + 2] += (float) ((BreathDeck.unit(cs, 3) - 0.5) * halfW * 0.5 * t);
-            scratch[o + 1] = (float) (bottom + (i + 0.5) * step);
-            scratch[o + 3] = (float) w;
-            scratch[o + 10] = (float) Math.min(w * 1.2, step * 0.5 * (stack == 1 ? 1.0 : 1.3));
-            tint(o, proto, (float) ((1 + 0.12 * t) * (0.92 + 0.16 * BreathDeck.unit(cs, 5))), 0.0F);
-            scratch[o + 7] = a;
-            scratch[o + 9] = (int) (BreathDeck.unit(cs, 6) * 4) & 3;
-            scratch[o + 13] = proto[13] + i * 1.3F;
-            order[n] = keyHi | n;
-            n++;
+            double w = halfW * (1.1 - 0.4 * t) * (0.85 + 0.3 * BreathDeck.unit(cs, 1)), turn = BreathDeck.unit(cs, 6) * Math.PI * 2;
+            double x = (BreathDeck.unit(cs, 2) - 0.5) * halfW * 0.5 * t, z = (BreathDeck.unit(cs, 3) - 0.5) * halfW * 0.5 * t, y = bottom + (i + 0.5) * step;
+            double tall = Math.min(w * 1.2, step * 0.5 * (stack == 1 ? 1.0 : 1.3));
+            float lit = (float) ((1 + 0.12 * t) * (0.92 + 0.16 * BreathDeck.unit(cs, 5)));
+            n = wallChip(n, cs, x, y, z, wallHeaps > 0 ? w * 0.85 : w, tall, lit, a, keyHi, i * 1.3F);
+            for (int k = 0; k < wallHeaps; k++) {
+                long hs = BreathDeck.mix(cs, 70 + k);
+                double at = turn + (k + 0.6 * BreathDeck.unit(hs, 1)) * Math.PI * 2 / wallHeaps, size = 0.35 + 0.25 * BreathDeck.unit(hs, 2);
+                n = wallChip(n, hs, x + Math.cos(at) * w * 0.7, y + tall * (BreathDeck.unit(hs, 3) * 1.3 - 0.35), z + Math.sin(at) * w * 0.7, w * size,
+                        Math.min(w * size, tall * (0.5 + 0.3 * BreathDeck.unit(hs, 4))), lit * (float) (0.94 + 0.14 * BreathDeck.unit(hs, 5)), a, keyHi, i * 1.3F + k + 1);
+            }
         }
         return n;
+    }
+
+    /** Heaps on each level of a far wall mass at most, and on the one being made; about how many levels a mass has. */
+    private static final int WALL_HEAPS = 3;
+    private static final double WALL_LEVELS = 2.2;
+    private int wallHeaps;
+
+    private int wallChip(int n, long seed, double x, double y, double z, double halfWidth, double halfHeight, float lit, float a, long keyHi, float phase) {
+        int o = room(n);
+        System.arraycopy(proto, 0, scratch, o, F);
+        scratch[o] += (float) x;
+        scratch[o + 1] = (float) y;
+        scratch[o + 2] += (float) z;
+        scratch[o + 3] = (float) halfWidth;
+        scratch[o + 10] = (float) halfHeight;
+        tint(o, proto, lit, 0.0F);
+        scratch[o + 7] = a;
+        scratch[o + 9] = (int) (BreathDeck.unit(seed, 6) * 4) & 3;
+        scratch[o + 13] = proto[13] + phase;
+        order[n] = keyHi | n;
+        return n + 1;
     }
 
     /**
@@ -644,11 +675,11 @@ final class StormBoxes {
         if (deck) n = wall(in, cam, time, cx, cz, radius, limit, base, look.top(), look.bottom(), look.opacity(), strength, seed, fogEnd, p, n);
         Arrays.sort(order, 0, n);
         // Past the cap only the nearest are kept, and the farthest fifth of those fades out by rank, so the cut is a soft
-        // falloff, never a hard ring in the sky. The far wall has its own share of the cap (at most half), so a crowded
+        // falloff, never a hard ring in the sky. The far wall has its own share of the cap (wallShare), so a crowded
         // deck never cuts it away: it is all far, and would go first.
         int cap = EndOverhaulConfig.deckMaxPuffs(), wallN = 0;
         for (int k = 0; k < n; k++) if (scratch[(int) (order[k] & INDEX) * F + 14] > 0) wallN++;
-        int wallKeep = Math.min(wallN, cap / 2), deckN = n - wallN, deckKeep = Math.min(deckN, cap - wallKeep);
+        int wallKeep = Math.min(wallN, wallShare(n - wallN)), deckN = n - wallN, deckKeep = Math.min(deckN, cap - wallKeep);
         int wallSkip = wallN - wallKeep, deckSkip = deckN - deckKeep, max = wallKeep + deckKeep;
         if (puffs.length < max * F) puffs = new float[Math.max(max * F, puffs.length * 2)];
         int ramp = deckSkip > 0 ? Math.max(1, deckKeep / 5) : 0, wallRamp = wallSkip > 0 ? Math.max(1, wallKeep / 5) : 0;

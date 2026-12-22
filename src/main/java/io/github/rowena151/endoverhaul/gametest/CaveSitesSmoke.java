@@ -7,6 +7,11 @@ import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
 import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
 import io.github.rowena151.endoverhaul.worldgen.IslandRock;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.registry.ModChorusWood;
+import io.github.rowena151.endoverhaul.registry.ModGround;
+import io.github.rowena151.endoverhaul.registry.ModUnder;
+import net.minecraft.world.level.block.Blocks;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -81,6 +86,15 @@ final class CaveSitesSmoke {
                 return f;
             }
         });
+        // /locate biome and everything else that asks for the nearest biome finds the nearest room, whatever height it asks from
+        CaveSites.Site next = sites.nearest(k, (int) ox, (int) oz, 6400);
+        if (next == null) bad.add("no " + kind.id() + " to locate within 6400 blocks of the spawn Eyrie");
+        else {
+            var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, net.minecraft.resources.ResourceLocation.parse(kind.id()));
+            var found = end.findClosestBiome3d(b -> b.is(key), new BlockPos((int) ox, 70, (int) oz), 6400, 32, 64);
+            if (found == null || found.getFirst().getX() != next.x() || found.getFirst().getZ() != next.z()) bad.add("locating " + kind.id() + " gives " + found + ", not the room at " + next.x() + " " + next.z());
+            else if (!end.getBiome(found.getFirst()).is(key)) bad.add("the " + kind.id() + " located at " + found.getFirst() + " has another biome");
+        }
         IslandRock plan = new IslandRock(l);
         for (int i = 0; i < 64; i++) { // the plans read the same rock the world is made of
             int x = (int) ox + i * 88, y = 8 + i % 12 * 4, z = (int) oz - i * 56;
@@ -124,6 +138,57 @@ final class CaveSitesSmoke {
         return island.compute(new DensityFunction.SinglePointContext(x, y, z)) > 0;
     }
 
+    /**
+     * What is wrong with the landmark over a site's way in, or null: its tallest piece must rise most of the least height
+     * over the planned ground and hang together, block to block, down to the ground (Dec 22, review of PR 546: the root arch's
+     * two halves mostly didn't meet). An arch must come down on both sides.
+     */
+    private static String landmark(ServerLevel end, CaveSites.Site s) {
+        if (UnderConfig.landmarkHeightMax() <= 0) return null;
+        List<net.minecraft.world.level.block.Block> made = switch (s.kind().form()) {
+            case SHARDS -> List.of(Blocks.AMETHYST_BLOCK, Blocks.CALCITE);
+            case LOBES -> List.of(ModChorusWood.CHORUS_WOOD.get());
+            case BOWL -> List.of(ModUnder.HEARTVEIN.get());
+            case PLAIN -> List.of(ModGround.VOID_SLATE.get(), ModUnder.WEEPING_STONE.get());
+        };
+        double[] a = CaveSites.axis(s, s.kind().breach() != null ? s.kind().breach().mouthFromY() + 10 : s.top() + 20);
+        ClusterLattice l = EndLattice.activeOrNull();
+        int reach = (int) Math.ceil(s.kind().mouthR() * 1.3 + 9), ax = (int) Math.floor(a[0]), az = (int) Math.floor(a[1]);
+        BlockPos top = null;
+        double rise = 0;
+        for (int x = ax - reach; x <= ax + reach; x++)
+            for (int z = az - reach; z <= az + reach; z++) {
+                double ground = CaveBiomeDensity.ground(l, x, z);
+                if (Double.isNaN(ground)) continue;
+                for (int y = (int) ground + 40; y > ground + rise; y--)
+                    if (made.contains(end.getBlockState(new BlockPos(x, y, z)).getBlock())) {
+                        top = new BlockPos(x, y, z);
+                        rise = y - ground;
+                    }
+            }
+        if (rise < UnderConfig.landmarkHeightMin() * 0.6) return "its landmark rises only " + (int) rise + " blocks";
+        java.util.Set<BlockPos> whole = new java.util.HashSet<>(List.of(top));
+        java.util.ArrayDeque<BlockPos> next = new java.util.ArrayDeque<>(whole);
+        List<BlockPos> feet = new ArrayList<>();
+        while (!next.isEmpty() && whole.size() < 20000) {
+            BlockPos p = next.poll();
+            net.minecraft.world.level.block.state.BlockState under = end.getBlockState(p.below());
+            if (!made.contains(under.getBlock()) && under.isSolidRender(end, p.below())) feet.add(p);
+            for (BlockPos q : BlockPos.betweenClosed(p.offset(-1, -1, -1), p.offset(1, 1, 1)))
+                if (Math.abs(q.getX() - ax) <= reach + 8 && Math.abs(q.getZ() - az) <= reach + 8 && !whole.contains(q) && made.contains(end.getBlockState(q).getBlock())) {
+                    whole.add(q.immutable());
+                    next.add(q.immutable());
+                }
+        }
+        if (feet.isEmpty()) return "its landmark's top at " + top + " doesn't stand on anything";
+        if (s.kind().form() == CaveSites.Form.LOBES) {
+            double wide = 0;
+            for (BlockPos p : feet) for (BlockPos q : feet) wide = Math.max(wide, Math.hypot(p.getX() - q.getX(), p.getZ() - q.getZ()));
+            if (wide < s.kind().mouthR() * 2) return "its root arch comes down on one side only (feet " + (int) wide + " apart)";
+        }
+        return null;
+    }
+
     private static String look(ServerLevel end, CaveSites.Site s, List<String> bad) {
         int reach = 32;
         for (int cx = (s.x() - reach) >> 4; cx <= (s.x() + reach) >> 4; cx++)
@@ -144,6 +209,8 @@ final class CaveSitesSmoke {
                     middle++;
                     if (!end.getBlockState(m.set(x, s.floor() - 1, z)).isAir()) footed++;
                 }
+        String mark = landmark(end, s);
+        if (mark != null) bad.add(s.kind().id() + " at " + s.x() + " " + s.floor() + " " + s.z() + ": " + mark);
         double share = planned == 0 ? 1 : open / (double) planned;
         int run = 0, stop = 0;
         StringBuilder in = new StringBuilder();

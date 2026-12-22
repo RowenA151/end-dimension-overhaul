@@ -70,6 +70,16 @@ public final class LookConfig {
             "The biome fog colour times this is the End's fog under the open sky (vanilla 0.15). Higher: a lighter haze at the horizon.");
     public static final Num FOG_SCALE_CAVE = d("endSky", "caveFogScale", 0.26, 0.0, 1.0, "The same inside a cave.");
     public static final Num SKY_BRIGHT = d("endSky", "skyBrightness", 1.0, 0.0, 4.0, "The sky dome's colour (the biome's sky colour) times this.");
+    public static final Num CLOUD_LIGHT = t("clouds", "light", 1, 0, 1, "1: the storm clouds are lit by their own shape, fade with distance and are soft where they meet the land (the numbers below). 0: flat faces, as fast as can be (footShade and the heaps of far storms stay).");
+    public static final Num CLOUD_FOLDS = d("clouds", "folds", 0.75, 0.0, 1.0, "How dark the folds between a cloud's heaps are.");
+    public static final Num CLOUD_CRESTS = d("clouds", "crests", 0.8, 0.0, 4.0, "How much light the crests of its heaps catch.");
+    public static final Num CLOUD_CREST_COLOUR = t("clouds", "crestColour", 0xE6DCFF, 0, 0xFFFFFF, "That light's colour (0xRRGGBB).");
+    public static final Num CLOUD_RELIEF_SIZE = d("clouds", "reliefSize", 14.0, 1.0, 64.0, "How broad the folds and crests are, blocks.");
+    public static final Num CLOUD_BILLOWS = d("clouds", "billows", 0.13, 0.0, 1.0, "How much lighter and darker patches of a cloud are than the rest.");
+    public static final Num CLOUD_BODY = d("clouds", "body", 0.7, 0.05, 1.0, "Where this much of a cloud's boxes covers what is behind, it is solid cloud; thinner, it is a soft edge (1: as thin as the boxes make it).");
+    public static final Num CLOUD_FOOT = d("clouds", "footShade", 0.3, 0.0, 1.0, "How much darker each box's sides are at the foot than at the top.");
+    public static final Num CLOUD_AIR = d("clouds", "airDistance", 1100.0, 0.0, 16384.0, "How far off a cloud has mostly melted into the sky behind it, blocks (0: never).");
+    public static final Num CLOUD_CONTACT = d("clouds", "contact", 7.0, 0.0, 64.0, "A cloud thins over this many blocks before the land it touches (0: cut off in a line).");
     public static final Num FAR_AIR = d("endSky", "farAir", 1.0, 0.0, 1.0,
             "With Distant Horizons: the End's own air over its far land, which fades with distance into the sky behind it in place of that mod's fog (0: that mod's own fog; between, thinner air).");
     public static final Num FAR_AIR_START = d("endSky", "farAirStart", 96, 0, 4096, "How far off that air starts, blocks.");

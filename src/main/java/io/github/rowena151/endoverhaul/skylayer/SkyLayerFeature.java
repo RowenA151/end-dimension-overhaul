@@ -29,7 +29,7 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private static final ResourceKey<LootTable> AERIE_URN = loot("pots/elder_aerie"), MOORING_URN = loot("pots/slipped_mooring"), STAR_URN = loot("pots/starward_observatory"),
-            TOWER_CHEST = loot("chests/torn_tower");
+            TOWER_CHEST = loot("chests/torn_tower"), MOULT_URN = loot("pots/moult");
 
     private static ResourceKey<LootTable> loot(String path) {
         return ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id(path));
@@ -40,6 +40,7 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
         return switch (m) {
             case URN -> AERIE_URN;
             case RUIN_URN -> MOORING_URN;
+            case MOULT_URN -> MOULT_URN;
             case STAR_URN -> STAR_URN;
             case CITY_CHEST_NORTH, CITY_CHEST_EAST, CITY_CHEST_SOUTH, CITY_CHEST_WEST -> TOWER_CHEST;
             default -> null;
@@ -172,8 +173,11 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
             case TRIAL_VAULT_EAST -> vault(Direction.EAST);
             case TRIAL_VAULT_SOUTH -> vault(Direction.SOUTH);
             case TRIAL_VAULT_WEST -> vault(Direction.WEST);
-            case URN, RUIN_URN, STAR_URN -> io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState();
+            case URN, RUIN_URN, STAR_URN, MOULT_URN -> io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get().defaultBlockState();
             case CHAIN -> Blocks.CHAIN.defaultBlockState();
+            case SLOUGH -> io.github.rowena151.endoverhaul.registry.ModMoult.DRAGON_SLOUGH.get().defaultBlockState();
+            case TATTERS -> io.github.rowena151.endoverhaul.registry.ModMoult.SLOUGH_TATTERS.get().defaultBlockState().setValue(SloughTattersBlock.TIP, false);
+            case TATTERS_TIP -> io.github.rowena151.endoverhaul.registry.ModMoult.SLOUGH_TATTERS.get().defaultBlockState();
             case PURPUR -> Blocks.PURPUR_BLOCK.defaultBlockState();
             case CRUMBLED_PURPUR -> io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR.get().defaultBlockState();
             case PURPUR_PILLAR -> Blocks.PURPUR_PILLAR.defaultBlockState();

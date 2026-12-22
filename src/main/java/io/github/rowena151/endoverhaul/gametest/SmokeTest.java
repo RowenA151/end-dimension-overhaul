@@ -1629,7 +1629,7 @@ public final class SmokeTest {
                 io.github.rowena151.endoverhaul.block.PendingBlockEntities.settle(end, broken); // as a ticking chunk a player breaks it in would be
                 end.setBlock(broken, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
                 server.managedBlock(() -> server.getPendingTasksCount() == 0);
-                require(io.github.rowena151.endoverhaul.domain.PostReplant.lostPost(end, spawn, broken.getX() >> 4, broken.getZ() >> 4), "the broken post's chunk does not count as lost");
+                require(io.github.rowena151.endoverhaul.domain.PostReplant.lostPost(end, spawn, broken.getX() >> 4, broken.getZ() >> 4), "the broken post's chunk does not count as lost: " + broken + ", loaded " + end.hasChunk(broken.getX() >> 4, broken.getZ() >> 4) + ", posts left there " + end.getPoiManager().getInChunk(h -> h.is(io.github.rowena151.endoverhaul.registry.ModDomain.CHAIN_POST_POI), new net.minecraft.world.level.ChunkPos(broken), net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).map(q -> q.getPos() + " " + end.getBlockState(q.getPos())).toList());
                 require(io.github.rowena151.endoverhaul.domain.PostReplant.tick(end, broken) == null, "a post was replanted in a slain domain");
             } else EndOverhaul.LOGGER.warn("SMOKE no Chain Post within 72 blocks of the perch; the replant-on-resummon case is skipped on this seed");
             require(io.github.rowena151.endoverhaul.dragon.ClusterFights.tryResummon(end, spawn), "no resummon with the Heart and " + need + " crystals");
@@ -2506,6 +2506,7 @@ public final class SmokeTest {
             }
         }));
         add.accept(new Check("the sky layer's Elder Aerie (docs/22): core, vault, urns and eggs in place, the Roost's own themes", () -> SkyAerieSmoke.check(end, l, spawn)));
+        add.accept(new Check("the sky layer's Moult (docs/22): its needles and skins as planned, urns, biome, a Veilwing growing cut skins back", () -> SkyMoultSmoke.check(end, l, spawn)));
         add.accept(new Check("the sky layer's ruins (docs/22): a Torn Tower and a Slipped Mooring with their loot and shulkers", () -> SkyRuinsSmoke.check(end, l)));
         add.accept(new Check("the sky layer's Starward Observatory (docs/22): core, vault and urns in place, the Halo's own theme", () -> SkyObservatorySmoke.check(end, l)));
         add.accept(new Check("the sky layer (docs/22): top y 447, the High Roost's crags and Elder Perch over the Eyrie, a Halo's Fixed Star, sky biomes by height", () -> {
@@ -3307,6 +3308,7 @@ public final class SmokeTest {
             var sampler = end.getChunkSource().randomState().sampler();
             var rnd0 = new java.util.Random(3);
             int agree = 0, asked = 0;
+            StringBuilder off = new StringBuilder();
             int[] zones = new int[io.github.rowena151.endoverhaul.lattice.EndZones.Zone.values().length];
             for (int i = 0; i < 4000; i++) {
                 int x = rnd0.nextInt(400000) - 200000, z = rnd0.nextInt(400000) - 200000;
@@ -3327,10 +3329,13 @@ public final class SmokeTest {
                     case INVERTED -> "inverted_shelf";
                     case FEN -> "breath_fen";
                 };
-                if (b.equals(want)) agree++;
+                // over a cave biome's way in the cave is the biome, up to the open sky
+                if (b.equals(want) || io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity.roofsMouth(l, x, z, 0)
+                        && io.github.rowena151.endoverhaul.config.UnderConfig.caveKinds().stream().anyMatch(k -> k.id().endsWith(":" + b))) agree++;
+                else off.append(' ').append(b).append(" for ").append(want).append(" at ").append(x).append(' ').append(z);
             }
             EndOverhaul.LOGGER.info("SMOKE biome shares over 4000 random columns (Grove, Margin, Wastes, Shelf, Kelp, Ribbon, Obsidian, Mushroom, Inverted, Fen): {}", java.util.Arrays.toString(zones));
-            require(agree == asked, "the biome source disagrees with the rules at " + (asked - agree) + " of " + asked + " columns");
+            require(agree == asked, "the biome source disagrees with the rules at " + (asked - agree) + " of " + asked + " columns:" + off);
             require(zones[2] > zones[0] && zones[2] > zones[3] && zones[2] > zones[4] && zones[2] > zones[1], "End Wastes is not the commonest biome: " + java.util.Arrays.toString(zones));
             require(zones[0] > 0 && zones[3] > 0 && zones[4] > 0, "a biome never turns up: " + java.util.Arrays.toString(zones));
             // Every Eyrie and its arrival stay End Wastes, the vanilla look.
@@ -4155,7 +4160,7 @@ public final class SmokeTest {
         var way = new java.util.ArrayList<net.minecraft.world.level.levelgen.structure.BoundingBox>();
         int bridges = 0;
         for (var p : pieces) {
-            if (!(p instanceof io.github.rowena151.endoverhaul.city.CityPiece cp) || !cp.endoverhaul$sound()) continue;
+            if (!(p instanceof io.github.rowena151.endoverhaul.city.CityPiece cp) || !cp.endoverhaul$sound() || p instanceof io.github.rowena151.endoverhaul.city.CityLiftPiece) continue;
             var b = p.getBoundingBox();
             way.add(b);
             if (!p.createTag(net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext.fromLevel(end)).getString("Template").equals("bridge_piece")) continue;

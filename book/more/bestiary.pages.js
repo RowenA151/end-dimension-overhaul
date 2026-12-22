@@ -180,18 +180,18 @@ beast('gloamfish', 'Gloamfish', 'The deep void, low over the tear sea', ['Small 
 beast('tideray', 'Tideray', 'The Hanging Waters, low over the reefs', ['Cousin to the Skyray: one kind took to the air, the other to the water. It is a flat, dark disc, and a ripple running round its edge drives it on.', 'A few trail one another over the reefs, then lie down on the rock. Come close and one shakes off its silt and swims away. Crouch and it stays.'], [
  ['Health','4 hearts'],
  ['A tow','Swim in its wake and you get Dolphin’s Grace, and it swims faster for you.'],
- ['Drops','A Prismarine Shard, about one time in three']], null, 1),
+ ['Drops','A Prismarine Shard, about one time in three']]),
 beast('bellfish', 'Bellfish', 'The Hanging Waters', ['Cousin to the Moonfish. Its skin has gone dark but for a clear brow, and the brow is full of air round a gold heart.', 'Run short of breath near one and it comes to you and gives you all it has. Then its brow hangs slack, until it has been up to the surface to gulp it full again.'], [
  ['Health','3 hearts'],
  ['Has it air to give?','If you can see its gold heart high in a round brow, it has.'],
  ['In danger','It hides among a Deepwisp’s threads, which don’t sting it.'],
- ['Drops','A Pufferfish, about one time in three']], null, 1),
+ ['Drops','A Pufferfish, about one time in three']]),
 beast('deepwisp', 'Deepwisp', 'The Hanging Waters', ['Cousin to the Puffwisp, with no gas to float on. It clenches its bell to rise, and sinks between strokes.', 'Swim over the bell and it throws you up, out of the water if the surface is near. Crouch and it lets you be. Don’t swim under it: its long threads sting and slow you.'], [
  ['Health','5 hearts'],
- ['Drops','1 or 2 Breath Gel']], null, 1),
+ ['Drops','1 or 2 Breath Gel']]),
 beast('reedlance', 'Reedlance', 'The Hanging Waters, in stands of Void Tendrils', ['Cousin to the Skylance. There is no room to race down here, so it waits instead, upright and nose down, with leafy fins that pass for more tendrils.', 'When a small fish comes by it draws back into an S and strikes. It never goes for you, and slips away if you come close without crouching.'], [
  ['Health','6 hearts'],
- ['Drops','1 or 2 Raw Cod']], null, 1),
+ ['Drops','1 or 2 Raw Cod']]),
 
 // ---- Of the caves, the dungeon and the cities ----
 beast('seam-crawler', 'Seam Crawler', 'End caves, dim Duskcaps and the deep layer', ['The stalker, gaunt on high needle legs, with violet slits for eyes. It creeps up on you and holds still while you look at it, but only for about three seconds, and never within three blocks.', 'Its crouch lasts under a second, then it pounces at the spot where you stood. Step aside and it lies sprawled for just over a second, open to a hit. If it lands, you are slowed and it runs back into the dark.'], [
@@ -239,7 +239,7 @@ beast('yoked', 'The Yoked', 'Level ground at the foot of an End City', ['Kin of 
  ['Struck','It never fights. It draws itself in under its load, and little gets through.'],
  ['Left behind','It blinks to your side.'],
  ['When the domain dies','Its irons fall by themselves, and it follows the first to use it.'],
- ['Drops','2 to 5 Bones, and everything it carries']], null, 1),
+ ['Drops','2 to 5 Bones, and everything it carries']]),
 {ch:'bestiary', title:'Who eats, follows and hunts whom', html:`
 <h2>Who eats, follows and hunts whom</h2>
 <p>None of these creatures stands alone.</p>
