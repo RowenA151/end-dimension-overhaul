@@ -1,13 +1,14 @@
 package io.github.rowena151.endoverhaul.chain;
 
 import io.github.rowena151.endoverhaul.config.ChainConfig;
+import io.github.rowena151.endoverhaul.dragon.MarkParticle;
 import io.github.rowena151.endoverhaul.registry.ModChains;
+import io.github.rowena151.endoverhaul.telegraph.Telegraph;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -62,6 +63,7 @@ public final class ChainWard {
             ServerPlayer t = w.target == null ? null : level.getServer().getPlayerList().getPlayer(w.target);
             if (t == null || !wanted(level, c, t)) {
                 w.windup = 0; // they landed, dropped below it or hid: the chain is not thrown
+                Telegraph.cancel(level, c);
                 w.target = null;
                 return;
             }
@@ -88,6 +90,8 @@ public final class ChainWard {
         if (best == null) return;
         w.target = best.getUUID();
         w.windup = Math.max(1, ChainConfig.crystalWardTelegraphTicks());
+        // a line of gold light reaching for them: whom it wants, and how long they have to land or hide
+        Telegraph.beam(level, c, c.position().add(0, 1.0, 0), best, ChainConfig.crystalWardAimWidth(), Telegraph.GOLD, w.windup);
         level.playSound(null, c.blockPosition(), SoundEvents.CHAIN_STEP, SoundSource.HOSTILE, 2.0F, 0.6F);
     }
 
@@ -109,7 +113,7 @@ public final class ChainWard {
         double a = left * 0.6;
         for (int i = 0; i < 3; i++) {
             double t = a + i * Math.PI * 2 / 3;
-            level.sendParticles(new DustParticleOptions(GOLD, 1.2F), c.getX() + Math.cos(t) * 1.4, c.getY() + 1.0, c.getZ() + Math.sin(t) * 1.4,
+            level.sendParticles(new MarkParticle(GOLD, 1.2F), c.getX() + Math.cos(t) * 1.4, c.getY() + 1.0, c.getZ() + Math.sin(t) * 1.4,
                     1, 0, 0, 0, 0);
         }
         if (left % 5 == 0) level.playSound(null, c.blockPosition(), SoundEvents.CHAIN_STEP, SoundSource.HOSTILE, 1.5F, 0.6F + 0.06F * (20 - Math.min(20, left)));
@@ -122,7 +126,7 @@ public final class ChainWard {
      */
     @Nullable
     public static BlockPos anchorTower(ServerLevel level, EndCrystal c) {
-        WARDS.remove(c.getUUID());
+        if (WARDS.remove(c.getUUID()) != null) Telegraph.cancel(level, c);
         if (!c.showsBottom()) return null;
         BlockPos seat = c.blockPosition().below();
         if (!level.getBlockState(seat).is(net.minecraft.world.level.block.Blocks.BEDROCK)) return null;
@@ -134,7 +138,7 @@ public final class ChainWard {
             BlockPos at = seat.relative(d);
             if (level.getBlockState(at).isAir() && level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP)) {
                 level.setBlock(at, ModChains.CHAIN_ANCHOR.get().defaultBlockState(), Block.UPDATE_ALL);
-                level.sendParticles(new DustParticleOptions(GOLD, 1.5F), at.getX() + 0.5, at.getY() + 0.8, at.getZ() + 0.5, 20, 0.4, 0.4, 0.4, 0);
+                level.sendParticles(new MarkParticle(GOLD, 1.5F), at.getX() + 0.5, at.getY() + 0.8, at.getZ() + 0.5, 20, 0.4, 0.4, 0.4, 0);
                 level.playSound(null, at, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.8F, 0.7F);
                 return at;
             }
