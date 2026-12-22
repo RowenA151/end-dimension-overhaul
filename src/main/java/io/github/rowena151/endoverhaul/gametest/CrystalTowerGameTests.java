@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.dragon.DragonArena;
 import io.github.rowena151.endoverhaul.gravity.Upfall;
 import io.github.rowena151.endoverhaul.gravity.UpfallClusterBlock;
 import io.github.rowena151.endoverhaul.registry.ModChorusWood;
+import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModGravity;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
@@ -154,11 +155,13 @@ public final class CrystalTowerGameTests {
             ladder(h, o, 1, mid + 1, HEIGHT - 1);
             lift(h, o, -1, 1, mid + 1);
             lift(h, o, 1, mid + 1, HEIGHT);
-            int pale = 0;
-            for (int y = 5; y < HEIGHT - 5; y++) {
-                boolean brick = !level.getBlockState(o.offset(0, y, RADIUS)).is(Blocks.OBSIDIAN) && !level.getBlockState(o.offset(0, y, RADIUS)).is(Blocks.CRYING_OBSIDIAN);
-                h.assertFalse(brick && y > 14 && Math.abs(y - mid) < 5, "a pale course right by the balcony, at " + y);
-                if (brick) pale++;
+            int pale = 0; // round the whole rim: the casing is worn away on some sides
+            for (BlockPos p : BlockPos.betweenClosed(o.offset(-RADIUS, 4, -RADIUS), o.offset(RADIUS, HEIGHT - 6, RADIUS))) {
+                var s = level.getBlockState(p);
+                if (!s.is(Blocks.END_STONE_BRICKS) && !s.is(ModEndStone.CRACKED_END_STONE_BRICKS.get()) && !s.is(ModEndStone.CHISELED_END_STONE_BRICKS.get())) continue;
+                int y = p.getY() - o.getY();
+                h.assertFalse(y > 14 && Math.abs(y - mid) < 5, "a pale course right by the balcony, at " + y);
+                pale++;
             }
             h.assertTrue(pale > 0, "the shaft is bare obsidian from foot to collar");
             h.assertTrue(level.getBlockState(o.offset(0, mid, RADIUS + 1)).is(ModGround.POLISHED_VOID_SLATE.get()),
