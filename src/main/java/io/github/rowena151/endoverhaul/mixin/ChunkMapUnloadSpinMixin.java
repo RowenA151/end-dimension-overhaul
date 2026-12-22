@@ -22,7 +22,8 @@ abstract class ChunkMapUnloadSpinMixin {
 
     @WrapOperation(method = "processUnloads", at = @At(value = "INVOKE", target = "Ljava/util/Queue;size()I"), require = 0)
     private int endoverhaul$countUnloads(Queue<Runnable> queue, Operation<Integer> size) {
-        return endoverhaul$unloadsLeft = size.call(queue);
+        endoverhaul$unloadsLeft = queue.size(); // not the call's answer: C2ME makes that one Integer.MAX_VALUE
+        return size.call(queue);
     }
 
     @WrapOperation(method = "processUnloads", at = @At(value = "INVOKE", target = "Ljava/util/Queue;poll()Ljava/lang/Object;"), require = 0)

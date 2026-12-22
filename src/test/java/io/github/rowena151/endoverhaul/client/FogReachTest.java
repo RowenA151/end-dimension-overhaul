@@ -19,7 +19,7 @@ class FogReachTest {
         for (int chunks = 2; chunks <= 32; chunks++) {
             float land = chunks * 16;
             for (FogReach r : new FogReach[] {FogReach.of(4.206942E14F, 4.206942E19F, land), FogReach.of(Float.MAX_VALUE, Float.MAX_VALUE, land),
-                    FogReach.of(0, Float.POSITIVE_INFINITY, land), FogReach.of(Float.NaN, Float.NaN, land)}) {
+                    FogReach.of(0, Float.POSITIVE_INFINITY, land), FogReach.of(Float.MAX_VALUE, land, land), FogReach.of(Float.NaN, Float.NaN, land)}) {
                 assertEquals(land, r.end());
                 assertTrue(r.start() < r.end() && r.start() > 0, r.toString());
             }

@@ -19,9 +19,8 @@ record FogReach(float start, float end) {
 
     /** The planes to build to for fog set to {@code start} and {@code end}, with land drawn out to {@code land} blocks. */
     static FogReach of(float start, float end, float land) {
-        // the far plane is 4 render distances out (GameRenderer.getDepthFar); the negation takes NaN too
-        if (!(end <= land * 4)) return new FogReach(land - Math.clamp(land / 10, 4.0F, 64.0F), land);
-        float from = Float.isFinite(start) ? start : 0;
-        return new FogReach(from, Math.max(from + 1, end));
+        // the far plane is 4 render distances out (GameRenderer.getDepthFar); the negation takes NaN too; vanilla's own "no fog" moves only the start
+        if (!(end <= land * 4 && start <= land * 4)) return new FogReach(land - Math.clamp(land / 10, 4.0F, 64.0F), land);
+        return new FogReach(start, Math.max(start + 1, end));
     }
 }

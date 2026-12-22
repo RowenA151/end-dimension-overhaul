@@ -36,10 +36,12 @@ TOML
   why=""
   grep -q "TOUR DONE" "$log" || why="the flight never finished"
   [ -z "$(ls run-tour/crash-reports 2>/dev/null)" ] || why="crash report: $(ls run-tour/crash-reports)"
-  # any stack trace through our own code, but for the tour's
-  if grep -E "^\s+at .*endoverhaul" "$log" | grep -qv "ClientTour"; then why="${why:-errors in our code, see $log}"; fi
+  # Any stack trace through our own code but for the tour's, and any error logged but for the missing sound card's.
+  # (No grep -q after a pipe: it quits at its first match, and pipefail then takes a flood of errors for none.)
+  if grep -E "^\s+at .*endoverhaul" "$log" | grep -v "ClientTour" > /dev/null; then why="${why:-errors in our code, see $log}"; fi
+  if grep -E "/(ERROR|FATAL)\]" "$log" | grep -v "SoundEngine" > /dev/null; then why="${why:-errors logged, see $log}"; fi
   grep -q "BUILD SUCCESSFUL" "$log" || why="${why:-the game did not close by itself, see $log}"
-  if [ -z "${DH_STOPS:-}" ] && [[ $args == *withDh* ]] && ! find run-tour/saves/tour/DIM1/data -name DistantHorizons.sqlite -size +1000k | grep -q .; then why="${why:-Distant Horizons made next to no End}"; fi
+  if [ -z "${DH_STOPS:-}" ] && [[ $args == *withDh* ]] && ! find run-tour/saves/tour/DIM1/data -name DistantHorizons.sqlite -size +1000k | grep . > /dev/null; then why="${why:-Distant Horizons made next to no End}"; fi
   if [ -n "$why" ]; then echo "$pair: FAILED, $why"; fail=1; else echo "$pair: OK"; fi
 done
 exit $fail
