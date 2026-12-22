@@ -127,6 +127,8 @@ public class SkyFlyersGameTests {
                 Vec3 c = middle(school);
                 // By their places, not by how far apart: a wedge of twelve is 20 blocks wide when every ray is where it belongs.
                 h.assertTrue(strayed(school) < TOGETHER, "the school strung out: " + strayed(school) + " blocks from their places");
+                // And none lost: a wedge in place reaches 13.7 at most.
+                h.assertTrue(farthest(school, c) < 18, "a fish is " + farthest(school, c) + " blocks from the school's middle");
                 h.assertTrue(gone[0] > species.speed() * 200 * 0.35, "the school swam only " + gone[0] + " blocks in ten seconds");
                 h.assertTrue(school.get(0).home().out(c) < 1.4, "it left its patch");
                 school.forEach(Entity::discard);
@@ -159,7 +161,7 @@ public class SkyFlyersGameTests {
     }
 
     /** Blocks the fish of a school may be from their places on average: in 240 schools a tight turn took them to 1.7 at most. */
-    private static final double TOGETHER = 3;
+    private static final double TOGETHER = 2.5;
 
     private static double strayed(List<Skyfish> school) {
         return school.stream().mapToDouble(Skyfish::astray).average().orElse(99);
