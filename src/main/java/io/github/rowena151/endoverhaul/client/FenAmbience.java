@@ -36,6 +36,7 @@ public final class FenAmbience {
     private static float eased, easedLife;
     private static long lastNanos;
     private static Loop loop;
+    private static int retry;
 
     static void register() {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
@@ -169,11 +170,14 @@ public final class FenAmbience {
 
     /** The fen's own thick bed, as loud as the fen round you is alive; none when dead. */
     private static void sound(Minecraft mc, float volume) {
-        if (loop != null && !loop.isStopped()) {
+        // The engine can drop the loop without stopping it (another level, F3+T): a second's grace, then a new one.
+        retry = loop == null || mc.getSoundManager().isActive(loop) ? 0 : retry + 1;
+        if (loop != null && !loop.isStopped() && retry <= 20) {
             loop.target = volume;
             return;
         }
         if (volume > 0.02F) {
+            retry = 0;
             loop = new Loop();
             loop.target = volume;
             mc.getSoundManager().play(loop);

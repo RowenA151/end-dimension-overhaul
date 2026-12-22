@@ -39,8 +39,10 @@ public final class AmbientBeds {
 
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
+        // With the music slider at 0 the engine drops a piece's channel but goes on calling it active, for good.
+        if (mc.options.getSoundSourceVolume(SoundSource.MUSIC) <= 0) MUSIC.clear();
         MUSIC.removeIf(s -> !mc.getSoundManager().isActive(s));
-        boolean heard = !MUSIC.isEmpty() && mc.options.getSoundSourceVolume(SoundSource.MUSIC) > 0;
+        boolean heard = !MUSIC.isEmpty();
         share = ease(share, heard ? AmbienceConfig.bedUnderMusic() : 1.0F, AmbienceConfig.bedEaseSeconds());
     }
 
