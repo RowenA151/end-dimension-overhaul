@@ -139,6 +139,11 @@ public final class SerpentMotion implements BodyMotion<SerpentMotion.Now> {
     }
 
     @Override
+    public List<String> begun() {
+        return overlays.begun();
+    }
+
+    @Override
     public void update(Now now) {
         float dt = Float.isNaN(last) ? 0 : now.time - last;
         if (dt == 0 && !Float.isNaN(last)) return;
@@ -152,6 +157,7 @@ public final class SerpentMotion implements BodyMotion<SerpentMotion.Now> {
             stance = now.stance;
             in = fresh ? SETTLED : 0; // come upon already doing it
             habitAt = -1;
+            if (stance == Stance.WAKE && !fresh) overlays.began("wake");
             if (!first) overlays.dropHabits();
             if (stance != Stance.CURL) for (String s : LYING) overlays.drop(s);
         }

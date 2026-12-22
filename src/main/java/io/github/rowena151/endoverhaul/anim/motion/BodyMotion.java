@@ -7,6 +7,9 @@ public interface BodyMotion<N> {
     /** Lays a one-shot over whatever it is doing. */
     void call(String name);
 
+    /** The one-shots begun since last asked, its own small habits among them. */
+    java.util.List<String> begun();
+
     /** Works out this frame. The same moment asked for twice gives the same pose. */
     void update(N now);
 

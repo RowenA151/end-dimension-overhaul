@@ -42,7 +42,7 @@ class ClipTableTest {
         assertEquals(SmallTable.Kind.BREATH, ClipTable.of("glide_yawn").kind());
         assertEquals(SmallTable.Kind.FIDGET, ClipTable.of("look_up").kind());
         assertEquals(SmallTable.Kind.SHIFT, ClipTable.of("idle_hitch").kind());
-        for (String quiet : List.of("swell_up", "bite", "slam_windup", "roar", "hurt", "free_hurt", "death", "charge", "swim", "walk", "free_walk", "idle", "leap", "eat"))
+        for (String quiet : List.of("swell_up", "bite", "slam_windup", "roar", "perch_roar", "hurt", "free_hurt", "death", "charge", "swim", "walk", "free_walk", "idle", "leap", "eat"))
             assertNull(ClipTable.of(quiet), quiet);
     }
 

@@ -332,6 +332,7 @@ final class PlayTour {
             if (wet) tank(player().blockPosition(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
             wet = false;
             moments = null;
+            io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = -1;
             end.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(true, server);
             onClient(() -> Minecraft.getInstance().options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MUSIC).set(1.0));
         });
@@ -346,7 +347,7 @@ final class PlayTour {
         for (BlockPos b : BlockPos.betweenClosed(at.offset(-7, -1, 1), at.offset(7, 6, 14))) {
             int x = b.getX() - at.getX(), y = b.getY() - at.getY(), z = b.getZ() - at.getZ();
             boolean wall = Math.abs(x) == 7 || y == -1 || z == 1 || z == 14;
-            if (y == -1 && !end.getBlockState(b).isAir()) continue;
+            if (y == -1 && !end.getBlockState(b).isAir() && !end.getBlockState(b).is(net.minecraft.world.level.block.Blocks.BARRIER)) continue;
             end.setBlock(b, wall && !fill.isAir() ? net.minecraft.world.level.block.Blocks.BARRIER.defaultBlockState() : fill, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
         }
     }
@@ -360,7 +361,9 @@ final class PlayTour {
         String clip = clips.get(n % clips.size());
         boolean played = false;
         for (var c : shown.getAnimatableInstanceCache().getManagerForId(m.getId()).getAnimationControllers().values()) played |= c.tryTriggerAnimation(clip);
-        note("CLIP", clip + (played ? "" : " (not one that can be asked for)"));
+        // an idle variant can't be asked for by name: the next of them, whichever that is
+        io.github.rowena151.endoverhaul.anim.Anims.forcedIdle = played ? -1 : 1 + n % 5;
+        note("CLIP", played ? clip : "idle variant " + (1 + n % 5));
     }
 
     /** No other creature near, so what is heard is the company's. */

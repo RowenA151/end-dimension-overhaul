@@ -61,6 +61,11 @@ public final class SmallTable {
     private static final java.util.Set<String> GREETS = java.util.Set.of("stilled", "wick", "yoked", "knucklebone", "rasp", "tideray", "bellfish", "deepwisp", "reedlance");
     private static final Map<String, Row> ROWS = new LinkedHashMap<>();
 
+    /** Whether {@code creature} has a greeting of its own, heard with its clip. */
+    public static boolean greets(String creature) {
+        return GREETS.contains(creature);
+    }
+
     private static void row(String creature, int reach, String mouth, double breath, boolean sleep, double fidget, double shift, double murmur) {
         ROWS.put(creature, new Row(reach, mouth, (float) breath, sleep, (float) fidget, (float) shift, (float) murmur, GREETS.contains(creature)));
     }

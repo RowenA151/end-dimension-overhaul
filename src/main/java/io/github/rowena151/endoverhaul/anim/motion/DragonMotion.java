@@ -95,6 +95,11 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
     }
 
     @Override
+    public List<String> begun() {
+        return overlays.begun();
+    }
+
+    @Override
     public void update(Now now) {
         float dt = Float.isNaN(last) ? 0 : now.time - last;
         if (dt == 0 && !Float.isNaN(last)) return;
@@ -135,6 +140,7 @@ public final class DragonMotion implements BodyMotion<DragonMotion.Now> {
             case HANG -> { if (was == Stance.FLY || was == Stance.CHARGE) call("brake"); }
             case ROAR -> call("roar");
             case ALERT -> call("notice");
+            case WAKE -> overlays.began("wake_up");
             default -> {}
         }
     }

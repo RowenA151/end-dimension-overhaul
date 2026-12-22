@@ -22,7 +22,8 @@ public final class ClipTable {
 
     private static final Cue GREET = new Cue(Kind.GREET, 1, true, 1, 1);
     private static final Cue PLAY = new Cue(Kind.MURMUR, 2, false, 1.3F, 1.12F);
-    private static final Cue YAWN = new Cue(Kind.BREATH, 1, false, 1.6F, 0.75F);
+    /** Timed by the jaw where there is one. */
+    public static final Cue YAWN = new Cue(Kind.BREATH, 1, true, 1.6F, 0.75F);
     private static final Cue SNIFF = new Cue(Kind.BREATH, 2, false, 1.1F, 1.25F);
     private static final Cue START = new Cue(Kind.FIDGET, 1, true, 1.1F, 1);
     private static final Cue PICK = new Cue(Kind.FIDGET, 3, false, 1, 1);
@@ -43,10 +44,10 @@ public final class ClipTable {
     /** First words of the variants a creature plays now and then over its base pose: one with no word of its own is heard as a move. */
     private static final List<String> BASES = List.of("idle", "free", "glide", "rest", "cling", "lurk", "sink", "drift", "dormant", "perch", "hover", "watched");
 
-    /** What {@code clip} ("idle_yawn") sounds like, or null for nothing. Clips that loop never come here. */
+    /** What {@code clip} ("idle_yawn") sounds like, or null for nothing. Poses that go round never come here. */
     public static Cue of(String clip) {
         String[] words = clip.toLowerCase(Locale.ROOT).split("_");
-        if (words[words.length - 1].equals("hurt")) return null;
+        if (words[words.length - 1].equals("hurt") || words[words.length - 1].equals("roar")) return null; // they have their own
         for (int i = words.length - 1; i >= 0; i--) {
             Cue c = WORDS.get(words[i]);
             if (c != null && (!words[i].equals("up") || i > 0 && (words[i - 1].equals("look") || words[i - 1].equals("idle")))) return c;

@@ -38,6 +38,7 @@ final class Overlays {
     private final Function<String, MotionClip> clips;
     private final List<String> habits;
     private final List<Overlay> all = new ArrayList<>();
+    private List<String> begun = new ArrayList<>();
 
     Overlays(Function<String, MotionClip> clips, List<String> habits) {
         this.clips = clips;
@@ -56,6 +57,20 @@ final class Overlays {
         }
         if (!habits.contains(name)) dropHabits(); // it leaves off what it was at, or the two poses add up
         all.add(new Overlay(clip, strength, false));
+        began(name);
+    }
+
+    /** A one-shot starts, here or as the body's own pose. */
+    void began(String name) {
+        begun.add(name);
+    }
+
+    /** Those begun since last asked. */
+    List<String> begun() {
+        if (begun.isEmpty()) return List.of();
+        List<String> now = begun;
+        begun = new ArrayList<>();
+        return now;
     }
 
     /** What it was about to do of its own accord, it leaves. */

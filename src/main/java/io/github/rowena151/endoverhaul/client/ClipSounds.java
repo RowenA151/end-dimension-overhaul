@@ -29,6 +29,8 @@ final class ClipSounds {
     private static final float SHIFTED = 0.06F, GROWN = 2;
     /** Seconds after its moment that a sound may still start: longer than a slow frame, shorter than what looks late. */
     private static final float LATE = 0.25F;
+    /** Seconds a yawn's breath begins before the jaw is at its widest. */
+    private static final float YAWNS = 0.6F;
 
     /** By controller, or by the clip itself for one laid over a dragon's motion ({@link #called}). */
     private static final DataTicket<Map<Object, Playing>> PLAYING = ticket();
@@ -60,7 +62,6 @@ final class ClipSounds {
 
     /** The clips have posed {@code e}'s model for this frame. */
     static void pose(Entity e, AnimatableManager<?> manager, float partialTick) {
-        if (!SmallSounds.heard(e)) return;
         Map<Object, Playing> all = manager.getData(PLAYING);
         if (all == null) manager.setData(PLAYING, all = new IdentityHashMap<>());
         float now = ((e.tickCount % 24000) + partialTick) / 20F;
@@ -68,14 +69,15 @@ final class ClipSounds {
         for (AnimationController<?> c : manager.getAnimationControllers().values()) {
             Playing p = all.computeIfAbsent(c, k -> new Playing());
             var current = c.getAnimationState() == AnimationController.State.RUNNING ? c.getCurrentAnimation() : null;
-            p.play(current == null ? null : current.animation());
+            // what is queued to go round is a pose; a variant played once is one whatever its file says
+            p.play(current == null || current.loopType() == Animation.LoopType.LOOP ? null : current.animation());
             sound(e, p, now, (float) c.getAnimationSpeed());
         }
     }
 
-    /** {@code clip} (null: none) is about to be laid over {@code e}'s own motion, which no controller plays. */
-    static void called(Entity e, AnimatableManager<?> manager, @Nullable Animation clip) {
-        if (clip == null || !SmallSounds.heard(e)) return;
+    /** {@code clip} (null: none) starts over a dragon's own motion, which no controller plays. */
+    static void begun(AnimatableManager<?> manager, @Nullable Animation clip) {
+        if (clip == null) return;
         Map<Object, Playing> all = manager.getData(PLAYING);
         if (all == null) manager.setData(PLAYING, all = new IdentityHashMap<>());
         Playing p = new Playing();
@@ -95,8 +97,10 @@ final class ClipSounds {
     }
 
     private static Heard listen(Animation clip) {
-        ClipTable.Cue cue = clip.loopType() == Animation.LoopType.LOOP ? null : ClipTable.of(clip.name().substring(clip.name().lastIndexOf('.') + 1));
+        ClipTable.Cue cue = ClipTable.of(clip.name().substring(clip.name().lastIndexOf('.') + 1));
         if (cue == null) return NOTHING;
+        float gape = cue == ClipTable.YAWN ? widest(clip) : -1;
+        if (gape >= 0) return new Heard(cue, new float[] {Math.max(0, gape - YAWNS)});
         float[] motion = new float[Math.max(1, (int) Math.ceil(clip.length() / 20 / ClipPeaks.STEP))];
         for (BoneAnimation b : clip.boneAnimations()) {
             add(motion, b.rotationKeyFrames(), 1);
@@ -109,6 +113,23 @@ final class ClipSounds {
         float swell = cue.kind() == Kind.SHIFT || cue.kind() == Kind.BREATH ? 0.2F : 0.05F; // these come in slowly: begun a little before
         for (int i = 0; i < at.length; i++) at[i] = Math.max(0, peaks.get(i) - swell);
         return new Heard(cue, at);
+    }
+
+    /** When {@code clip} opens the jaw widest, in seconds; -1 if it has none that moves. */
+    private static float widest(Animation clip) {
+        float at = -1;
+        double most = 0;
+        for (BoneAnimation b : clip.boneAnimations()) {
+            if (!b.boneName().equals("jaw")) continue;
+            float t = 0;
+            for (Keyframe<MathValue> k : b.rotationKeyFrames().xKeyframes()) {
+                t += (float) k.length() / 20;
+                if (k.endValue().isMutable() || Math.abs(k.endValue().get()) <= most) continue;
+                most = Math.abs(k.endValue().get());
+                at = t;
+            }
+        }
+        return at;
     }
 
     private static void add(float[] motion, KeyframeStack<Keyframe<MathValue>> stack, float weight) {
