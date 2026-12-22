@@ -15,6 +15,11 @@
           "picture": "getting_there"
         },
         {
+          "chapter": "the_road",
+          "icon": "endoverhaul:trial_key",
+          "picture": "gates"
+        },
+        {
           "page": "end_guide"
         },
         {
@@ -509,6 +514,16 @@
           "picture": "biomes"
         },
         {
+          "chapter": "below",
+          "icon": "endoverhaul:abyss_moss",
+          "picture": "deep_breach"
+        },
+        {
+          "chapter": "the_sky",
+          "icon": "endoverhaul:stormglass",
+          "picture": "sky_layer"
+        },
+        {
           "page": "elder_pith",
           "icon": "endoverhaul:chorus_pith",
           "title": "guide.endoverhaul.title.elder_pith"
@@ -683,6 +698,12 @@
           "icon": "endoverhaul:abyss_moss",
           "title": "guide.endoverhaul.title.deep_layer",
           "picture": "deep_layer"
+        },
+        {
+          "page": "hanging_waters",
+          "icon": "minecraft:glow_ink_sac",
+          "title": "guide.endoverhaul.title.hanging_waters",
+          "picture": "hanging_waters"
         },
         {
           "page": "hushed_shoals",

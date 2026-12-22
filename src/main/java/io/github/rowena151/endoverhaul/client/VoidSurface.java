@@ -75,10 +75,6 @@ public final class VoidSurface {
         if (mc.level == null || mc.level.dimension() != Level.END) return;
         var cam = e.getCamera().getPosition();
         if (cam.y <= Y + 0.05) return; // in the tears (or level with them): their own view
-        // Going down into the deep layer the shade and its stars fade out for the sea's own look there (DeepSea), late, so
-        // that look already covers the tears.
-        float deep = DeepVeil.depth(e.getCamera()), shown = 1 - deep * deep * deep * deep;
-        if (shown <= 0) return;
         FogReach planes = FogReach.now();
         float fogStart = planes.start(), fogEnd = planes.end();
         // Tiles out to the fog's end (past it every tile is the same colour); the rest of the way is the outer ring.
@@ -99,7 +95,7 @@ public final class VoidSurface {
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
         RenderSystem.depthMask(false);
-        RenderSystem.setShaderColor(1, 1, 1, shown);
+        RenderSystem.setShaderColor(1, 1, 1, 1);
 
         // The shade: near-black over the tears near by, into the fog's colour with distance.
         float tint = (float) EndOverhaulConfig.voidSurfaceTint();

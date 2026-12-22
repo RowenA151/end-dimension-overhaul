@@ -182,6 +182,8 @@ public final class EndOverhaulClient {
         e.registerSpriteSet(net.minecraft.core.particles.ParticleTypes.DRAGON_BREATH, EndOverhaulClient::breath);
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.BREATH_BAND.get(),
                 sprites -> (o, level, x, y, z, vx, vy, vz) -> new BreathBand(level, x, y, z, o, sprites));
+        e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.TELEGRAPH.get(),
+                sprites -> (o, level, x, y, z, vx, vy, vz) -> TelegraphMark.of(level, x, y, z, o, sprites));
         // A dragon telegraph's mark: dust in its palette colour, full-bright so it reads on the End's dark ground.
         e.registerSpriteSet(io.github.rowena151.endoverhaul.registry.ModWeather.MARK.get(), sprites -> (o, level, x, y, z, vx, vy, vz) ->
                 new net.minecraft.client.particle.DustParticle(level, x, y, z, vx, vy, vz, new net.minecraft.core.particles.DustParticleOptions(o.color(), o.scale()), sprites) {
@@ -207,6 +209,11 @@ public final class EndOverhaulClient {
     }
 
     @SubscribeEvent
+    static void musicBook(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent e) {
+        e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) EndMusic::load);
+    }
+
+    @SubscribeEvent
     static void setup(FMLClientSetupEvent e) {
         ClientTour.registerIfEnabled();
         LatticeClient.register();
@@ -227,7 +234,7 @@ public final class EndOverhaulClient {
         // and the dome wall must draw over them.
         PackPass.register();
         VoidSurface.register();
-        DeepSea.register(); // after VoidSurface: it fades in over it
+        WaterSheen.register(); // after VoidSurface: the water hangs over it
         DeepVeil.register(); // plan Dec 21: the veil over the deep layer
         Starveil.register(); // docs/22: the Starveil over the sky layer
         AbyssSky.register(); // polish Dec 21: the End's abyss-cyan sky and fog
