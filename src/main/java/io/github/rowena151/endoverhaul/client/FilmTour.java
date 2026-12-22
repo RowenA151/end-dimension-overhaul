@@ -54,7 +54,7 @@ final class FilmTour {
             new Film("scutter", "endoverhaul:scutter", Set.FLOOR, null, 4, 1.6, ""),
             new Film("shardmole", "endoverhaul:shardmole", Set.FLOOR, null, 4, 1.6, ""),
             new Film("moth", "endoverhaul:chorus_moth", Set.CHORUS, null, 4, 1.6, ""),
-            new Film("shellward", "endoverhaul:shellward", Set.FLOOR, "minecraft:pig", 6, 1.6, ""),
+            new Film("shellward", "endoverhaul:shellward", Set.FLOOR, "minecraft:pig", 6, 1.6, ",Awake:1b"),
             new Film("shellless", "endoverhaul:shellless_shulker", Set.FLOOR, null, 4, 1.6, ""),
             new Film("keeper", "endoverhaul:threshold_keeper", Set.FLOOR, "minecraft:iron_golem", 9, 1.6, ",Phase:1"),
             new Film("grazer", "endoverhaul:breath_grazer", Set.FLOOR, null, 8, 1.6, ""),
