@@ -1,16 +1,17 @@
 name: Build
 
-# Per-commit check: compile + unit tests (job "build", which also uploads the jar) and the game tests, split by test
-# name into three shards that run side by side (jobs "game tests (1/3)" .. "(3/3)"; gametest/GameTestFilter). Every
-# job compiles for itself: that is quicker than waiting for one job to hand its classes to the others. The slow smoke
+# A push to a branch is checked in one job ("build"): compile, unit tests, then all the game tests. That is slower than
+# splitting them but takes one runner, and with many branches at work the runners are what everyone waits for.
+# The merge train and main split the game tests by test name into three shards that run beside the build (jobs
+# "game tests (1/3)" .. "(3/3)"; gametest/GameTestFilter), each compiling for itself, to be done sooner. The slow smoke
 # test (real world generation on eight seeds) runs on demand instead: see smoke.yml.
 # One run per pushed commit: PRs show the checks of their head commit, so there is no separate pull_request run.
 # A newer push to a branch cancels the older, superseded run. The merge train tests the exact tree it puts on main,
 # so its merges start no run there; a merge by hand does, and runs to the end. Branches are tested as pushed, not
 # merged with main: the merge train does that (land.yml). A hung step times out as a failure, not a cancelled job.
 # Every job first asks .github/scripts/ci_scope.py what the change can affect: the book, docs and tools skip all of it
-# and edited models, animations and textures skip the game tests. The jobs still run and pass, so the four checks are
-# always there. Anything else, any doubt, and every push to main run everything.
+# and edited models, animations and textures skip the game tests. The jobs still run and pass, so the checks
+# are always there. Anything else, any doubt, and every push to main run everything.
 on:
   push:
   workflow_dispatch:
@@ -70,6 +71,14 @@ jobs:
       - name: Build and unit tests
         if: steps.scope.outputs.build == 'true'
         run: timeout 12m ./gradlew build -PtestThreads=4 $RETRY
+      # A mod-loading error ends the game-test server with exit code 0 (NeoForge 21.1) without running a test, so
+      # this also needs the server's own all-passed line.
+      - name: Game tests (branches)
+        if: steps.scope.outputs.gametest == 'true' && !inputs.ref && github.ref != 'refs/heads/main'
+        run: |
+          set -o pipefail
+          timeout 12m ./gradlew runGameTestServer $RETRY 2>&1 | tee gametest.log
+          grep -E "All [0-9]+ required tests passed" gametest.log || { echo "::error::the game-test server ran no tests"; exit 1; }
       - uses: actions/upload-artifact@v4
         if: steps.scope.outputs.build == 'true'
         with:
@@ -78,6 +87,7 @@ jobs:
 
   gametest:
     name: game tests (${{ matrix.shard }}/3)
+    if: inputs.ref || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # Takes 2 to 4 minutes, longer with a cold cache; past this the server is stuck.
     timeout-minutes: 20
@@ -109,8 +119,7 @@ jobs:
         if: steps.scope.outputs.gametest == 'true'
         with:
           cache-read-only: true
-      # A mod-loading error ends the game-test server with exit code 0 (NeoForge 21.1) without running a test, so
-      # the job also needs the server's own all-passed line.
+      # The last line: see the branches' step above.
       - name: Game tests (headless server)
         if: steps.scope.outputs.gametest == 'true'
         run: |

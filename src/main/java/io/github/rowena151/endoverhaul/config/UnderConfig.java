@@ -18,9 +18,9 @@ public final class UnderConfig {
     private UnderConfig() {}
 
     private static ModConfigSpec.BooleanValue ON, VEIL;
-    private static ModConfigSpec.IntValue F_LOBES_MIN, F_LOBES_MAX, F_STACK_CELL, F_NEEDLES_MAX, F_NEEDLE_MIN, F_NEEDLE_MAX, F_VINE_MIN, F_VINE_MAX, D_TIDE_HEIGHT, D_MOSS_LIGHT, FOG_HIGH, FOG_SEA, LIGHT_COLOR,
+    private static ModConfigSpec.IntValue F_LOBES_MIN, F_LOBES_MAX, F_STACK_CELL, F_NEEDLES_MAX, F_NEEDLE_MIN, F_NEEDLE_MAX, F_VINE_MIN, F_VINE_MAX, D_TIDE_HEIGHT, D_KEEL_CLIMB, D_CROWN_LIGHT, D_CROWN_DOME, D_MOSS_LIGHT, FOG_HIGH, FOG_SEA, LIGHT_COLOR,
             D_MOSS_LIGHT_QUIET;
-    private static ModConfigSpec.DoubleValue F_SPREAD, F_STEP, F_TOP_NOISE, F_TOP_SCALE, F_TILT, F_KEEL_MIN, F_KEEL_MAX, F_DRIP_LEN, F_DRIP_SHARE, F_GREAT_CHANCE,
+    private static ModConfigSpec.DoubleValue D_KEEL_COVER, CATCH_FALL, F_SPREAD, F_STEP, F_TOP_NOISE, F_TOP_SCALE, F_TILT, F_KEEL_MIN, F_KEEL_MAX, F_DRIP_LEN, F_DRIP_SHARE, F_GREAT_CHANCE,
             F_GREAT_SCALE, F_STACK_CHANCE, F_STACK_RMIN, F_STACK_RMAX, F_STACK_TOP_MIN, F_STACK_TOP_MAX, F_TETHER, F_SHARD_CHANCE, F_SHARD_RMIN,
             F_SHARD_RMAX, F_SHARD_TOP_MIN, F_SHARD_TOP_MAX, D_MOSS_COVER, D_MOSS_SCALE, D_SPRAY_REACH, D_NEEDLE_CHANCE, D_CLUSTER_CHANCE, D_VINE_CHANCE,
             D_ROD_CHANCE, D_BLEND, D_LIGHT, D_FOG_NEAR, D_SPRAY_COVER, D_VINE_LIFE, F_STACK_GAP, F_TETHER_BODY, F_TETHER_ROOT, F_TETHER_FLARE, F_STACK_UNDER,
@@ -62,6 +62,7 @@ public final class UnderConfig {
         GREAT_REACH = b.comment("Blocks round a Great Spout read for the island top it rises to.").defineInRange("greatSpoutReach", 12, 2, 16);
         RISE = b.comment("Speed a Tearspout lifts you where life is at least aliveLife, blocks a tick.").defineInRange("spoutRise", 0.6, 0.05, 2.0);
         RISE_QUIET = b.comment("Speed a Tearspout lifts you where the dragons above are gone (it never stops).").defineInRange("spoutRiseQuiet", 0.3, 0.05, 2.0);
+        CATCH_FALL = b.comment("Blocks fallen before a Tearspout's catch is heard.").defineInRange("spoutCatchSoundFall", 3.0, 0.0, 64.0);
         SINK = b.comment("Speed you sink in a Tearspout while crouching, blocks a tick.").defineInRange("spoutSink", 0.15, 0.01, 1.0);
         ACCEL = b.comment("How fast a Tearspout brings you up to speed, blocks a tick per tick (a fall in is caught at once).").defineInRange("spoutAcceleration", 0.1, 0.01, 1.0);
         ALIVE_LIFE = b.comment("Life (from the dragons above, same x, z) at or above which the layer is alive: moss glows at 4, spouts run at spoutRise.")
@@ -78,6 +79,10 @@ public final class UnderConfig {
         D_SPRAY_COVER = b.comment("Share of slate the moss covers where a spout's spray falls thickest.").defineInRange("sprayMossCover", 0.75, 0.0, 1.0);
         D_TIDE_HEIGHT = b.comment("How high above the sea a sea stack's mossy tide line reaches, blocks (0: none).").defineInRange("tideMossHeight", 3, 0, 12);
         D_TIDE_SPRAY = b.comment("How far the tide line's moss leans from abyssMossCover toward sprayMossCover at the waterline (0: plain patches, 1: spray-thick); it thins upward.").defineInRange("tideMossSpray", 0.8, 0.0, 1.0);
+        D_KEEL_COVER = b.comment("Share of a shoal's underside Abyss Moss creeps over, in patches: the glow that shows a keel's shape from below.").defineInRange("keelMossCover", 0.2, 0.0, 1.0);
+        D_KEEL_CLIMB = b.comment("Most blocks up a drip spike the moss of a mossed keel climbs from its tip.").defineInRange("keelMossClimb", 4, 1, 16);
+        D_CROWN_LIGHT = b.comment("Light a Tearspout's spray crown gives while the dragons above live (its column gives 7).").defineInRange("spoutCrownLight", 12, 1, 15);
+        D_CROWN_DOME = b.comment("Blocks the middle of a spout's crown stands over its edge.").defineInRange("spoutCrownDome", 2, 0, 8);
         D_MOSS_LIGHT = b.comment("Light Abyss Moss gives while the dragons above live.").defineInRange("abyssMossLight", 6, 1, 15);
         D_MOSS_LIGHT_QUIET = b.comment("Light Abyss Moss gives once they are gone.").defineInRange("abyssMossLightQuiet", 2, 1, 15);
         D_NEEDLE_CHANCE = b.comment("Chance per chunk with shoal tops of each slate needle try (up to needlesPerChunk).").defineInRange("needleChance", 0.35, 0.0, 1.0);
@@ -162,7 +167,7 @@ public final class UnderConfig {
         WILD_CLEAR = b.comment("End blocks a chamber's wall keeps from a wild dragon's nest.").defineInRange("wildNestClearance", 64, 0, 2048);
         SITE_CLEAR = b.comment("Blocks a chamber's wall keeps from End cities, relays, Keeper dungeons, rift outposts, First wells and Big Spires (a Deep Breach has its own structureClearance).").defineInRange("structureClearance", 12, 0, 256);
         TREE_CLEAR = b.comment("Blocks between a cave biome's mouth and the farthest a chorus tree's or giant Duskcap's crown may reach, so none roofs the way in.").defineInRange("mouthTreeClearance", 0, 0, 64);
-        GEODE_CLEAR = b.comment("Blocks between a cave biome\'s room or way in and the middle of the nearest End geode (one is about 9 blocks to its rim).").defineInRange("geodeClearance", 10, 0, 64);
+        GEODE_CLEAR = b.comment("Blocks between a cave biome\'s room or way in, or a Keeper\'s dungeon, and the middle of the nearest End geode (one is about 9 blocks to its rim).").defineInRange("geodeClearance", 10, 0, 64);
         CRAGS_MIN = b.comment("Fewest crags standing round the mouth of a Weeping Grotto (Weeping Stone) or a Crystal Hollow (amethyst), so the way in shows from afar.").defineInRange("mouthCragsMin", 4, 0, 16);
         CRAGS_MAX = b.comment("Most crags round such a mouth.").defineInRange("mouthCragsMax", 6, 0, 16);
         CRAG_H_MIN = b.comment("Lowest crag, blocks.").defineInRange("mouthCragHeightMin", 2, 1, 16);
@@ -934,6 +939,7 @@ public final class UnderConfig {
     public static int greatSpoutReach() { return get(GREAT_REACH, 12); }
     public static double spoutRise() { return get(RISE, 0.6); }
     public static double spoutRiseQuiet() { return get(RISE_QUIET, 0.3); }
+    public static double spoutCatchSoundFall() { return get(CATCH_FALL, 3.0); }
     public static double spoutSink() { return get(SINK, 0.15); }
     public static double spoutAcceleration() { return get(ACCEL, 0.1); }
     public static double aliveLife() { return get(ALIVE_LIFE, 0.25); }
@@ -966,6 +972,10 @@ public final class UnderConfig {
     /** Whether the deep layer is on at all: off, the band under the keels keeps the End's own look too. */
     public static boolean deepOn() { return get(ON, true); }
     public static int deepFogColorSea() { return get(FOG_SEA, 0x1B4A57); }
+    public static double keelMossCover() { return get(D_KEEL_COVER, 0.2); }
+    public static int keelMossClimb() { return get(D_KEEL_CLIMB, 4); }
+    public static int spoutCrownLight() { return get(D_CROWN_LIGHT, 12); }
+    public static int spoutCrownDome() { return get(D_CROWN_DOME, 2); }
     public static int abyssMossLight() { return get(D_MOSS_LIGHT, 6); }
     public static int abyssMossLightQuiet() { return Math.min(abyssMossLight(), get(D_MOSS_LIGHT_QUIET, 2)); }
     public static double needleChance() { return get(D_NEEDLE_CHANCE, 0.35); }

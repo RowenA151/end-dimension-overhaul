@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * The Starveil (docs/22): from under the veil, the End's sky sections (at or above {@code skyLayer.biomeBottom}) are not
  * drawn, so the sky layer can't be seen through the cylindrical fog. Optional: under a renderer that replaces this one
- * (Sodium) it does nothing and the drawn sheet alone hides the sky.
+ * (Sodium) it does nothing: {@link SodiumSkyCullMixin} does the same there.
  */
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererSkyCullMixin {

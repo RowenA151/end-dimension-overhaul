@@ -113,8 +113,9 @@ final class StructTourKeeper {
             sink.add(name + "-shaft", List.of(END + "tp @s " + (m.getX() + 0.5) + " " + (m.getY() - 3) + " " + (m.getZ() + 0.5) + " 0 85"), 60, null);
             sink.add(name + "-corridor", List.of(END + "tp @s " + (ox + 11.5) + " " + (oy + 2.2) + " " + (oz + 5.5) + " 0 5"), 60, null);
             sink.add(name + "-alcove", List.of(END + "tp @s " + (ox + 11.5) + " " + (oy + 2.5) + " " + (oz + 9.5) + " facing " + (ox + 15.5) + " " + (oy + 1.5) + " " + (oz + 9.5)), 60, null);
+            sink.add(name + "-cell", List.of(END + "tp @s " + (ox + 9.5) + " " + (oy + 2) + " " + (oz + 8.5) + " facing " + (ox + 3) + " " + (oy + 1.8) + " " + (oz + 8.5)), 60, null);
             sink.add(name + "-hall", List.of(END + "tp @s " + (ox + 11.5) + " " + (oy + 4) + " " + (oz + 16.5) + " 0 12"), 80, null);
-            sink.add(name + "-hall2", List.of(END + "tp @s " + (ox + 19.5) + " " + (oy + 7) + " " + (oz + 29.5) + " facing " + (ox + 6) + " " + (oy + 1) + " " + (oz + 17)), 60, null);
+            sink.add(name + "-hall2", List.of(END + "tp @s " + (ox + 11.5) + " " + (oy + 6) + " " + (oz + 30.2) + " facing " + (ox + 11.5) + " " + (oy + 3) + " " + (oz + 16)), 60, null);
             // Dormant, the Keeper lies sunk in its floor (the first frame of its rising): wake it for the close shot.
             sink.add(name + "-awake", List.of("execute in minecraft:the_end positioned " + (post.getX() + 0.5) + " " + post.getY() + " " + (post.getZ() + 0.5)
                     + " run data merge entity @e[type=endoverhaul:threshold_keeper,limit=1,sort=nearest,distance=..32] {Phase:1}"), 100, null);

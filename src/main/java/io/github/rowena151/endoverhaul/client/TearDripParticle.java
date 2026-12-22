@@ -8,7 +8,8 @@ import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.core.particles.SimpleParticleType;
 
-/** A Void Tear dripping: it swells under the stone, falls, and spreads a moment where it lands. Abyss cyan, lit from within. */
+/** A Void Tear dripping: it swells under the stone, falls, and spreads a moment where it lands. Abyss cyan, lit from within.
+ * Given a speed it is spray instead: thrown at once, falling in an arc. */
 public class TearDripParticle extends TextureSheetParticle {
     private final SpriteSet sprites;
     private int hang;
@@ -25,6 +26,15 @@ public class TearDripParticle extends TextureSheetParticle {
         quadSize *= 1.15F;
         setColor(0.25F, 0.90F, 0.82F);
         setSprite(sprites.get(0, 2));
+    }
+
+    private void spray(double dx, double dy, double dz) {
+        xd = dx;
+        yd = dy;
+        zd = dz;
+        hang = 0;
+        lifetime = 60;
+        setSprite(sprites.get(1, 2));
     }
 
     @Override
@@ -44,7 +54,7 @@ public class TearDripParticle extends TextureSheetParticle {
         }
         if (landed) return;
         yd = (yd - 0.04) * 0.98;
-        move(0, yd, 0);
+        move(xd, yd, zd);
         if (onGround || !level.getFluidState(net.minecraft.core.BlockPos.containing(x, y, z)).isEmpty()) {
             landed = true;
             // heard where it is seen to land, close by; only some (tearDripSoundShare), so a dripping roof patters and does not rattle
@@ -70,7 +80,9 @@ public class TearDripParticle extends TextureSheetParticle {
     public record Provider(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
         @Override
         public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double vx, double vy, double vz) {
-            return new TearDripParticle(level, x, y, z, sprites);
+            TearDripParticle p = new TearDripParticle(level, x, y, z, sprites);
+            if (vx != 0 || vy != 0 || vz != 0) p.spray(vx, vy, vz);
+            return p;
         }
     }
 }

@@ -104,4 +104,17 @@ public class VoidTendrilBlock extends TooltipBlock implements SimpleWaterloggedB
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
+
+    @Override
+    protected void entityInside(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.Entity entity) {
+        io.github.rowena151.endoverhaul.registry.ModGrowth.stir(level, pos, entity, io.github.rowena151.endoverhaul.registry.ModGrowth.CYAN);
+    }
+
+    /** Ripe pods let go of a little light now and then. */
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource r) {
+        if (state.getValue(PODS) && r.nextDouble() < io.github.rowena151.endoverhaul.config.GrowthConfig.podMote())
+            level.addParticle(io.github.rowena151.endoverhaul.registry.ModGrowth.mote(io.github.rowena151.endoverhaul.registry.ModGrowth.CYAN),
+                    pos.getX() + r.nextDouble(), pos.getY() + r.nextDouble(), pos.getZ() + r.nextDouble(), 0, -0.008, 0);
+    }
 }

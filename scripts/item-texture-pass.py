@@ -1,0 +1,132 @@
+"""Item icons redrawn in the 2026-12-22 texture pass: outlined, lit from the top left, filling their slot like
+vanilla's. Run from the repo root: python3 scripts/item-texture-pass.py, then rebuild packs/endoverhaul3d.
+"""
+import colorsys
+import os
+
+from PIL import Image
+
+from texture_kit import ASSETS, CYAN, art, canvas, mix, put, rgb, save
+
+ICONS = {
+    # a single pearl shard with a splinter off its foot
+    'upfall_shard': (1, [
+        '........w.......', '.......wwl......', '.......wlm......', '......wwlmO.....', '......wllmO.....',
+        '......wllmdO....', '.....wwllmdO....', '.....wlllmdO....', '..w..wllmmdO....', '.wlO.wllmmdO....',
+        '.wlmOwllmddO....', '.OlmOlmmmdO.....', '..OmdOmmddO.....', '...OOOdddO......', '......OOO.......'],
+        {'w': 'ffffff', 'l': 'f4f0ff', 'm': 'cfc0ff', 'd': '9c7bff', 'O': '6a4bc4'}),
+    # a corner of the First's carved geometry, broken off, its inlay still lit
+    'architectural_fragment': (1, [
+        '......tttt......', '....ttTTTttt....', '..ttTTccTTtttt..', '.tTTTcTTcTTtt...', '.OtTTTccTTtt....',
+        '.lOOtTTTttOO....', '.LllOOttOOrr....', '.LcLllOOrrrrr...', '.LccLllOrrcrrr..', '.LlccllOrrCcrr..',
+        '.LllCclOrcCrrO..', '..lllclOrcrrO...', '...OlllOrrOO....', '.....OlOO.......'],
+        {'T': 'b3c2c0', 't': '94a5a4', 'L': '7d8f90', 'l': '677879', 'r': '49585c', 'O': '263236', 'c': '2bb0a8', 'C': '9ff5ea'}),
+    # three overlapping plates of a shed Vaulter husk, arched over the hollow
+    'husk_segment': (2, [
+        '.....hhhhhh.....', '...hhlllllmhh...', '..hllmdllmdlmd..', '.hllmdllmdllmdd.', '.hlmdOlmdOlmddO.',
+        'hllmdOlmdOllmddO', 'hlmdOOOOOOOOmddO', 'hlmdOkkkkkkkOmdO', 'llmOkk....kkOmdO', 'lmdOk......kOmdO',
+        'mdO..........OdO', '.O............O.'],
+        {'h': 'd9bfe4', 'l': 'b795c6', 'm': '9674a6', 'd': '755785', 'O': '3f2a4c', 'k': '574064'}),
+    'chorus_door': (0, [
+        '...hhhhhhhhhf...', '...hppppppppd...', '...hp..pp..pd...', '...hp..pp..pd...', '...hp..pp..pd...',
+        '...hpllppllpd...', '...hffffffffd...', '...hplpqplpkd...', '...hplpqplpkd...', '...hplpqplppd...',
+        '...hffffffffd...', '...hplpqplppd...', '...hplpqplppd...', '...hplpqplppd...', '...hffffffffd...',
+        '...dddddddddd...'],
+        {'h': '8f7b93', 'p': 'a08ca4', 'l': 'b8a6bc', 'q': '88748c', 'f': '6a506c', 'd': '4f3a52', 'k': 'e8dfae'}),
+    # ground coral: the reef's magenta, grains of its cyan tips
+    'coral_dust': (4, [
+        '.......C........', '......LmL..c....', '..c..LLmmd......', '....LLmCmmd.....', '...LmLmmLmmd....',
+        '..LmCmLmmCmmd...', '.LLmmmmmLmmdmd..', '.dmLCmmLmmmCdO..', '..OddmdmdmddO...', '....OOOOOOO.....'],
+        {'L': 'd866ba', 'm': 'b8429c', 'd': '922a7c', 'O': '4a1240', 'c': '2bb8d4', 'C': '8ff3ff'}),
+    # a well-stone in a star-gold setting on a cord
+    'first_trinket': (0, [
+        '.....kkKKkk.....', '...kK......kk...', '..K..........k..', '..K..........k..', '..k..........k..',
+        '...k........k...', '....k......k....', '.....kGGGGk.....', '.....GgggGd.....', '....GgPCcggd....',
+        '....GgCccbgd....', '....ggccbbgd....', '.....ggbbgd.....', '......gggd......', '.......dd.......'],
+        {'k': '3c4660', 'K': '5d6b8a', 'G': 'fbf6d8', 'g': 'd8c68a', 'd': '8a7440', 'P': 'dffffa', 'C': '9ff5ea', 'c': '3fe6d2', 'b': '1c7a80'}),
+    # a wet clot scraped from a Brewer
+    'brewer_residue': (6, [
+        '......OOO.......', '....OOllmOO.....', '...OlwlmmlmO....', '..OlwlmmdmlmO...', '..OllmdmmmmmO.O.',
+        '.OmmmmmmlwmmdOmO', '.OmdmlmmllmddmdO', '.OdmmmmdmmddddO.', '..OOddddddOOOO..'],
+        {'w': 'eaf6fb', 'l': 'b9d3e2', 'm': '96b4c8', 'd': '7090a6', 'O': '3f5365'}),
+    'chorus_saddle': (1, [
+        '...........OOO..', '..........OhhpO.', '..OO.....OhppqO.', '.OhpOOOOOhpppqO.', '.OhphhhhhppppqO.',
+        '.OWWpppppppqqO..', '..OpWWWWWWWqqO..', '.OppppppppqqqO..', '.OphppppppqqqO..', 'OphpppppOqqqO...',
+        'OpppppqqO.OkO...', 'OqqqqqOO...k....', '.OOOOO....wWw...', '..........w.w...'],
+        {'h': 'c3a6d4', 'p': '9a78ac', 'q': '6b4c7d', 'O': '36244a', 'W': 'f4f0ff', 'w': 'b7a8c9', 'k': '4b3659'}),
+}
+
+WINGS = ['....OOO..OOO....', '..OOssOOOOssOO..', '.OsstmOOOOmtssO.', '.OstmmsOOsmmtsO.', 'OstmmstOOtsmmtsO',
+         'OstmmstOOtsmmtsO', 'OsmmsmtOOtmsmmsO', 'OsmmsmdOOdmsmmsO', 'OsmsmmdOOdmmsmsO', 'OsmsmdO..OdmsmsO',
+         'OssmmdO..OdmmssO', '.OsmdO....OdmsO.', '.OsOdO....OdOsO.', '..O.O......O.O..']
+TORN = ['....OOO..OOO....', '..OOssOO.OssOO..', '.OsstmO...OtssO.', '.OstmmsO.OmmtsO.', 'OstOOstO..OmmtsO',
+        'OsO..OtO.OtsO.sO', 'OsmO.OO.OtmsO.sO', 'OsmmsmO.OdmO.OsO', 'OsmsmO...OO.OmsO', 'OsmO......OmsmsO',
+        'OsO........OmssO', '.OsO......O.OsO.', '.OsO.......O.OO.', '..O.............']
+WING = {'s': 'a678c4', 't': '7a3a9e', 'm': '5a2378', 'd': '411759', 'O': '240a33'}
+
+
+def retint(name, hue_from, hue_to, colours):
+    """Repaints the pixels in a hue range (0..1) by their brightness; pixels already repainted fall outside it."""
+    im = Image.open(os.path.join(ASSETS, name + '.png')).convert('RGBA')
+    hits = []
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = im.getpixel((x, y))
+            h, s, _ = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if a and s > 0.25 and hue_from <= h <= hue_to:
+                hits.append((x, y, 0.3 * r + 0.59 * g + 0.11 * b))
+    if not hits:
+        return
+    lo, hi = min(v for *_, v in hits), max(v for *_, v in hits)
+    for x, y, v in hits:
+        t = (v - lo) / max(hi - lo, 1) * (len(colours) - 1)
+        i = min(int(t), len(colours) - 2)
+        put(im, x, y, mix(colours[i], colours[i + 1], t - i))
+    save(im, name)
+
+
+def severed_tether():
+    """The Rift Tether gone dull, cut through, its ends frayed."""
+    im = Image.open(os.path.join(ASSETS, 'item/rift_tether.png')).convert('RGBA')
+    for y in range(16):
+        for x in range(16):
+            p = im.getpixel((x, y))
+            if p[3]:
+                v = 0.3 * p[0] + 0.59 * p[1] + 0.11 * p[2]
+                put(im, x, y, mix('2a2730', '8f8a96', min(1, max(0, (v - 40) / 85))))
+    for x, y in ((8, 7), (9, 7), (10, 7), (8, 8), (9, 8), (10, 8), (9, 6), (8, 6), (7, 8), (11, 8), (11, 7),
+                 (7, 7), (6, 8), (12, 8), (10, 9), (11, 9)):
+        im.putpixel((x, y), (0, 0, 0, 0))
+    for x, y in ((6, 7), (12, 7), (12, 9), (13, 10)):
+        put(im, x, y, 'c9c3cf')
+    save(im, 'item/severed_tether')
+
+
+def broken_rift_gate():
+    """A dead core: the gate's own face with its light gone, a split across it and the frame knocked open."""
+    im = Image.open(os.path.join(ASSETS, 'block/rift_gate_core_side_3.png')).convert('RGBA')
+    for y in range(16):
+        for x in range(16):
+            p = im.getpixel((x, y))[:3]
+            grey = sum(p) / 3
+            put(im, x, y, '7d6a92' if p == rgb('b078e6') else mix(p, (grey, grey, grey), 0.45))
+    for x, y in ((0, 3), (1, 3), (2, 4), (3, 4), (4, 5), (4, 6), (5, 7), (6, 7), (7, 8), (8, 9), (9, 9), (10, 10), (11, 11),
+                 (12, 11), (13, 12), (14, 12), (15, 13), (6, 6), (7, 5), (8, 4), (9, 3), (9, 2), (10, 1), (10, 0)):
+        put(im, x, y, '0a0610')
+    save(im, 'item/broken_rift_gate')
+
+
+if __name__ == '__main__':
+    for name, (top, rows, key) in ICONS.items():
+        assert all(len(r) == 16 for r in rows), name
+        save(art(canvas(), rows, key, 0, top), 'item/' + name)
+    save(art(canvas(), WINGS, WING, 0, 1), 'item/dragonwing_elytra')
+    save(art(canvas(), TORN, WING, 0, 1), 'item/broken_dragonwing_elytra')
+    severed_tether()
+    broken_rift_gate()
+    # Void Tears are abyss cyan in a cauldron, a spout and a pool: so are the bottle and the bucket
+    retint('item/void_tears_bottle', 0.7, 0.85, CYAN[:6])
+    retint('item/void_tears_bucket', 0.7, 0.85, CYAN[1:5])
+    # the icons of the corals match the corals that stand in the world
+    for name in ('domain_coral', 'domain_coral_fan'):
+        retint('block/' + name, 0.74, 0.8, ['922a7c', 'b8429c', 'd866ba'])
