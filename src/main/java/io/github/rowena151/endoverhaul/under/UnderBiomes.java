@@ -67,7 +67,7 @@ public final class UnderBiomes {
             @Override public int minY() { return minY; }
             @Override public int maxY() { return 200; }
             @Override public boolean test(ClusterLattice lattice, int x, int y, int z) {
-                CaveSites.Site s = CaveBiomeDensity.sites(lattice).at(x, y, z, 2);
+                CaveSites.Site s = CaveBiomeDensity.siteAt(lattice, x, y, z, 2);
                 return s != null && s.kind().id().equals(id);
             }
             @Override public String toString() { return "VerticalBiomeRule[" + id + "]"; }
