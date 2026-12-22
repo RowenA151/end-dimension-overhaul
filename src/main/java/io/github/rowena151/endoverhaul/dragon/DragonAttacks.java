@@ -846,7 +846,7 @@ public final class DragonAttacks {
         } else if (t == tele) {
             d.playAction("spit");
             ChainShot.fire(level, ChainShot.Kind.DRAGON, mouth(), victim, GC_SPEED.get(),
-                    dmg(GC_DAMAGE.get()), GC_FOLD.i(), null);
+                    dmg(GC_DAMAGE.get()), GC_FOLD.i(), null).thrownBy(d);
             sound(level, SoundEvents.CHAIN_PLACE, 4.0F, 0.5F);
         } else if (t >= tele + 5) end(true);
     }
@@ -1183,7 +1183,7 @@ public final class DragonAttacks {
     }
 
     private void sound(ServerLevel level, SoundEvent s, float volume, float pitch) {
-        if (!d.isSilent()) level.playSound(null, d.getX(), d.getY(), d.getZ(), s, SoundSource.HOSTILE, volume, pitch);
+        if (!d.isSilent()) level.playSound(null, d.getX(), d.getY(), d.getZ(), io.github.rowena151.endoverhaul.sound.DragonVoice.of(d, s), SoundSource.HOSTILE, volume, pitch);
     }
 
     /** Sends particles only to players within {@code dragonAttacks.markerRange}, from far off. */

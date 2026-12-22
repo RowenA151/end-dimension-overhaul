@@ -241,13 +241,55 @@ public final class CaveSites {
         return false;
     }
 
+    /** The most a wall's {@link #wobble} or a shaft's raggedness widens it (1.18, 1.16 and 1.26 at most). */
+    private static final double WIDEST_WALL = 1.2, WIDEST_SHAFT = 1.28;
+
+    /** Whether (x, z) is too far from a site's shaft for any part of it at any height, grown by {@code grow}. */
+    private static boolean pastShaft(Site s, int x, int z, double grow) {
+        Kind k = s.kind();
+        double w = k.breach() != null ? Math.abs(k.breach().wander()) : 1.5; // how far its axis wanders each way
+        double r = Math.max(k.shaftR(), k.mouthR()) * WIDEST_SHAFT + Math.max(0, grow) + w * 1.5 + 1;
+        double dx = x + 0.5 - s.sx() - 0.5, dz = z + 0.5 - s.sz() - 0.5;
+        return dx * dx + dz * dz > r * r;
+    }
+
+    /** Whether (x, z) is too far from a domed site's middle for its room, grown by {@code grow}. */
+    private static boolean pastRoom(Site s, int x, int z, double grow) {
+        double ax = (x + 0.5 - s.x()) / (s.rx() * WIDEST_WALL + Math.max(0, grow)), az = (z + 0.5 - s.z()) / (s.rz() * WIDEST_WALL + Math.max(0, grow));
+        return ax * ax + az * az > 1;
+    }
+
+    /** Whether (x, z) is too far from a breach's axis for its Throat or the drop under it, grown by {@code grow}. */
+    private static boolean pastThroat(Site s, int x, int z, double grow) {
+        double r = Math.max(s.rx(), s.kind().shaftR()) * WIDEST_WALL + Math.max(0, grow) + Math.abs(s.kind().breach().wander()) * 1.5 + 1;
+        double dx = x - s.sx(), dz = z - s.sz();
+        return dx * dx + dz * dz > r * r;
+    }
+
+    /** Whether any of the sites (null: none of that kind) may be cut in column (x, z): a quick no for most of a site's cell. */
+    public static boolean mayCut(Site[] near, int x, int z) {
+        for (Site s : near)
+            if (s != null && !(pastShaft(s, x, z, 0) && (s.kind().breach() != null ? pastThroat(s, x, z, 0) : pastRoom(s, x, z, 0)))) return true;
+        return false;
+    }
+
     /** Any site (of any kind) whose chamber or shaft (or a breach's landing slab) holds End block (x, y, z), grown by {@code grow} blocks, or null. */
     public Site at(int x, int y, int z, double grow) {
         for (int k = 0; k < kinds.size(); k++) {
             Site s = near(k, x, z);
-            if (s != null && (inChamber(s, x, y, z, grow) || inShaft(s, x, y, z, grow) || s.kind().breach() != null && inSlab(s, x, y, z))) return s;
+            if (s != null && holds(s, x, y, z, grow)) return s;
         }
         return null;
+    }
+
+    /** As {@link #at(int, int, int, double)}, among the sites whose cells hold column (x, z), by kind (null: none). */
+    public static Site at(Site[] near, int x, int y, int z, double grow) {
+        for (Site s : near) if (s != null && holds(s, x, y, z, grow)) return s;
+        return null;
+    }
+
+    private static boolean holds(Site s, int x, int y, int z, double grow) {
+        return inChamber(s, x, y, z, grow) || inShaft(s, x, y, z, grow) || s.kind().breach() != null && inSlab(s, x, y, z);
     }
 
     /** The wall's wobble at angle {@code t}: the chamber is not a perfect dome. */
@@ -381,7 +423,7 @@ public final class CaveSites {
     /** Whether End block (x, y, z) is inside the site's chamber (its floor at {@code floor}, raised by its form's {@link #rise}), grown by {@code grow}. */
     public static boolean inChamber(Site s, int x, int y, int z, double grow) {
         if (s.kind().breach() != null) return inThroat(s, x, y, z, grow) || inFall(s, x, y, z, grow);
-        if (y < s.floor() - grow || y > s.top() + grow) return false;
+        if (y < s.floor() - grow || y > s.top() + grow || pastRoom(s, x, z, grow)) return false;
         double dx = x + 0.5 - s.x(), dz = z + 0.5 - s.z();
         double w = wobble(s, Math.atan2(dz, dx));
         double ax = dx / (s.rx() * w + grow), az = dz / (s.rz() * w + grow);
@@ -420,7 +462,7 @@ public final class CaveSites {
 
     /** Whether End block (x, y, z) is open in the site's shaft (ledges stay rock), grown by {@code grow}. */
     public static boolean inShaft(Site s, int x, int y, int z, double grow) {
-        if (y < s.top() - 4) return false;
+        if (y < s.top() - 4 || pastShaft(s, x, z, grow)) return false;
         double[] a = axis(s, y);
         double dx = x + 0.5 - a[0], dz = z + 0.5 - a[1];
         double t = Math.atan2(dz, dx), d = Math.sqrt(dx * dx + dz * dz), r = shaftRadius(s, y, t);
@@ -459,7 +501,7 @@ public final class CaveSites {
 
     /** Whether End block (x, y, z) is open in a breach's Throat (lip to top), grown by {@code grow}. */
     public static boolean inThroat(Site s, int x, int y, int z, double grow) {
-        if (y < s.floor() - grow || y > s.top() + grow) return false;
+        if (y < s.floor() - grow || y > s.top() + grow || pastThroat(s, x, z, grow)) return false;
         double[] a = axis(s, y);
         double dx = x + 0.5 - a[0], dz = z + 0.5 - a[1];
         double r = throatRadius(s, y) * wobble(s, Math.atan2(dz, dx)) + grow;

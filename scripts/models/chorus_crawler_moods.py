@@ -8,7 +8,10 @@ Run after chorus_crawler.py, which starts the animation file afresh:
 Directions in the JSON: +X pitches nose-down (so it lifts a tail segment, which hangs from its front joint), -Y turns a
 bone to the creature's left; left legs are geo +x.
 """
+import itertools
 import math
+
+import numpy as np
 
 from animlib import TAU, bump, sn, write
 from crawler_moods import Mood, arc, part, plus, rot, snap
@@ -57,9 +60,57 @@ def feelers(x, y):
 
 
 # ---------------------------------------------------------------------- resting
-# Asleep: wound into a ring on its belly with its nose on its tail, legs folded at its sides, eyes shut, antennae laid
-# back along itself. A slow breath runs from its tail to its head; now and then a leg kicks in a dream.
-CURL = plus(bend(lambda k: 40), {"body": {"position": [2.6, -1.45, 0]}, "head": rot(4, 34)}, antennae(121, 4, -7, 6), eyes(0), jaws(-4), feelers(4, 8))
+# Asleep: wound into an open ring on its belly with its nose to its tail, legs folded away under its flanks, eyes shut,
+# antennae laid back along itself. A slow breath runs from its tail to its head; now and then a leg kicks in a dream.
+WIND = (27, 31, 0, 31, 33, 34, 34)
+CURL = plus(bend(lambda k: WIND[k]), {"body": {"position": [3.0, -1.3, 0]}, "head": rot(4, 34)}, eyes(0), jaws(-4), feelers(4, -44))
+
+
+def folded(k):
+    """The added degrees that fold leg k flat along its flank: knee back and shin doubled under it, nothing out past the
+    husk, nothing in the floor."""
+    leg = LEGS[k]
+    hip = m.rig.bones[leg[0][0]]["parent"]
+    parent = m.rig.matrices({}, 0, m.override(CURL))[hip]
+    husk = max(c["origin"][0] + c["size"][0] for b in (f"husk_{hip}", f"swell_{hip}") if b in m.rig.bones for c in m.rig.bones[b].get("cubes", []))
+    pts = {b: np.array([[-(c["origin"][0] + c["size"][0] * i), c["origin"][1] + c["size"][1] * j, c["origin"][2] + c["size"][2] * l, 1]
+                        for c in m.rig.bones[b]["cubes"] for i in (0, 1) for j in (0, 1) for l in (0, 1)]).T for b, _ in leg}
+
+    def cost(j):
+        a = m.rig.local(leg[0][0], (0, j[0], j[1]))
+        p = np.concatenate([a @ pts[leg[0][0]], a @ m.rig.local(leg[1][0], (0, 0, j[2])) @ pts[leg[1][0]]], 1)
+        out, y = np.abs(p[0]), (parent @ p)[1]
+        return np.maximum(0, out - husk - .35).max() * 3 + np.maximum(0, .06 - y).max() * 8 + .25 * y.mean() + .012 * abs(p[2].max() - p[2].min()) + .002 * sum(abs(a - b) for a, b in zip(j, home)) + (p[2].mean() < m.rig.bones[leg[0][0]]["pivot"][2])
+    s = m.sides[k]
+    home = (-80 * s, 0, 75 * s)  # swept back, the shin doubled: the least it has to move from how it stands
+    j, step = home, 7.0
+    while step > .4:
+        near = [(cost(q), q) for q in (tuple(a + b * step for a, b in zip(j, d)) for d in itertools.product((-1, 0, 1), repeat=3))]
+        c, q = min(near)
+        j, step = (q, step) if q != j else (j, step / 2)
+    return [a - b for a, b in zip(j, m.joints[k])]
+
+
+def away(k, w):
+    """Leg k folded away by w: its knee comes up as the shin doubles under, so that no foot goes through the floor."""
+    return w, [a - m.sides[k] * b * math.sin(math.pi * w) for a, b in zip(FOLD[k], (0, 55, 0))]
+
+
+def laid(name, sx):
+    """An antenna laid back over the shoulder: the added degrees that rest its tip in the groove beside the ridge of the second husk."""
+    mats = m.rig.matrices({}, 0, m.override(CURL))
+    want, tip = (mats["fore_2"] @ [-sx * 1.35, 4.55, -2.2, 1])[:3], np.array([-sx * .9, 3.7, -12.2, 1])
+    x0, y0, _ = m.start.get((name, "rotation"), [0, 0, 0])
+    miss = lambda a: np.linalg.norm((mats["head"] @ m.rig.local(name, (a[0] + x0, a[1] + y0, 0)) @ tip)[:3] - want) + .002 * abs(a[1])
+    a, step = min(((x, y) for x in range(-170, -90, 8) for y in range(-60, 61, 8)), key=miss), 4.0
+    while step > .1:
+        q = min(((a[0] + i * step, a[1] + j * step) for i in (-1, 0, 1) for j in (-1, 0, 1)), key=miss)
+        a, step = (q, step) if q != a else (a, step / 2)
+    return rot(*a)
+
+
+FOLD = [folded(k) for k in range(2 * N)]
+CURL = plus(CURL, {f"antenna_{side}": laid(f"antenna_{side}", s) for side, s in SIDES})
 L = 5.0
 breath = lambda t, k: 1 + .045 * sn(L, t, -.35 * (N - 1 - k))
 
@@ -74,13 +125,13 @@ def pose(t):
                 bend(lambda k: 1.1 * sn(L, t, -.4 * k)), antennae(2.5 * sn(L, t, -1), 0, 9 * twitch, 0), feelers(2 * sn(L, t, -.5), 7 * twitch))
 
 
-def foot(t, k):
-    kick = arc(t, 3.12, 3.24) + .7 * arc(t, 3.26, 3.38) if k in (3, 4) else 0
-    return -.2, .12 + .8 * kick, .5 * kick, 1
+def curled(t, k):
+    kick = arc(t, 3.12, 3.24) + .7 * arc(t, 3.26, 3.38) if k in (N + 3, N + 4) else 0
+    return 1, [a - m.sides[k] * b * kick for a, b in zip(FOLD[k], (14, 9, -9))]
 
 
 asleep = pose(0)
-clips["doze"] = m.clip(L, pose, foot, loop=True)
+clips["doze"] = m.clip(L, pose, None, curled, loop=True)
 
 # Settling: it draws up its front and gapes, antennae thrown back; then it winds itself down nose first, legs going under
 # in a ripple, treads round once, lays the antennae back and shuts its eyes, opens one, and gives in.
@@ -119,7 +170,12 @@ def foot(t, k):
     return -.2 * w, .12 * w + scuttle(t, k, t0, 1.75) + yawn * 1.2 * arc(t, .1, .5), yawn * .8 * window(t, .1, .3, .4, .55), w
 
 
-clips["doze_in"] = m.clip(L, pose, foot, loop="hold")
+def hang(t, k):
+    """Once its foot is in, the leg folds away."""
+    return away(k, sst(legs_in(k) + .28, legs_in(k) + .72, t))
+
+
+clips["doze_in"] = m.clip(L, pose, foot, hang, loop="hold")
 
 # Waking: eyes and antennae first, a jolt along the ring; it springs open past straight and back, stands, stretches long
 # with its front low and its tail up, and a shake runs back through it from the head.
@@ -153,7 +209,7 @@ def foot(t, k):
     return -.2 * w, .12 * w + scuttle(t, k, .1, .62) + front * (arc(t, .62, .76) + arc(t, .98, 1.14)), front * 1.7 * window(t, .62, .76, .98, 1.14), w
 
 
-clips["wake"] = m.clip(L, pose, foot, ends=.12)
+clips["wake"] = m.clip(L, pose, foot, lambda t, k: away(k, 1 - ss(.04 + .015 * SEG[k], .24 + .015 * SEG[k], t)), ends=.12)
 
 # ---------------------------------------------------------------------- alert and afraid
 # Perk: the antennae spring straight up, the head and the front two segments after them, one front foot held off the

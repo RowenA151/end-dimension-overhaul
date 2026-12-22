@@ -1,0 +1,44 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1.0,
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "endoverhaul:end_cobblestone",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "endoverhaul:first_urn",
+                  "properties": {
+                    "cracked": "true"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
+                  "count": {
+                    "type": "minecraft:uniform",
+                    "min": 1,
+                    "max": 2
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "endoverhaul:first_urn"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "random_sequence": "endoverhaul:blocks/first_urn"
+}
