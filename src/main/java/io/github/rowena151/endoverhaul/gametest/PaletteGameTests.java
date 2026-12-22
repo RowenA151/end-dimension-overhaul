@@ -14,7 +14,7 @@ public final class PaletteGameTests {
     private PaletteGameTests() {}
 
     private static final String[] BIOMES = {"breath_fen", "chorus_grove", "crystal_shelf", "duskcap_forest", "end_wastes", "first_margin",
-            "inverted_shelf", "obsidian_wastes", "ribbons", "void_kelp_forest", "deep_shelf", "hushed_shoals", "weeping_grotto", "lantern_hollow", "crystal_hollow", "deep_breach", "heart_hollow"};
+            "inverted_shelf", "obsidian_wastes", "ribbons", "void_kelp_forest", "deep_shelf", "hushed_shoals", "hanging_waters", "weeping_grotto", "lantern_hollow", "crystal_hollow", "deep_breach", "heart_hollow"};
 
     @GameTest(template = "empty5")
     public static void everyEndBiomeHasItsOwnFogAndNoEmber(GameTestHelper h) {

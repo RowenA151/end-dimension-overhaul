@@ -40,6 +40,17 @@ class CaveSitesTest {
     }
 
     @Test
+    void everySpotWithinTheClearanceOfARoomIsNearIt() {
+        CaveSites cs = new CaveSites(7L, List.of(GROTTO), (k, x, z, r) -> 1);
+        CaveSites.Site s = cs.site(0, 0, 0);
+        int cell = GROTTO.cell();
+        for (int x = 0; x < cell; x += 3)
+            for (int z = 0; z < cell; z += 3)
+                if (Math.hypot(x - s.x(), z - s.z()) < s.rx() + 10) assertTrue(cs.nearRoom(x, z, 10), "a room is missed at " + x + " " + z);
+        assertFalse(new CaveSites(1L, List.of(GROTTO), (k, x, z, r) -> 0).nearRoom(0, 0, 10));
+    }
+
+    @Test
     void aFlaredShaftWidensToItsMouth() {
         CaveSites cs = new CaveSites(3L, List.of(HOLLOW), (k, x, z, r) -> 1);
         CaveSites.Site s = cs.site(0, 1, 1);

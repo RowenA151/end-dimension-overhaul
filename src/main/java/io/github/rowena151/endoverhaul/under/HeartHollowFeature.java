@@ -85,8 +85,8 @@ public class HeartHollowFeature extends Feature<NoneFeatureConfiguration> {
         double reach = Math.max(s.rx(), s.rz()) * 1.2 + 4;
         if (x0 + 16 < s.x() - reach || x0 > s.x() + reach || z0 + 16 < s.z() - reach || z0 > s.z() + reach) return any;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        if (in(s.x(), s.z(), x0, z0) && CaveBiomeDensity.openFloor(level, s, s.x(), s.z(), m) == Integer.MIN_VALUE) return any; // not cut here
         CaveWalls.paint(level, s, x0, z0);
+        if (in(s.x(), s.z(), x0, z0) && CaveBiomeDensity.openFloor(level, s, s.x(), s.z(), m) == Integer.MIN_VALUE) return any; // not cut here
         tree(level, s, x0, z0, m);
         pods(level, s, x0, z0, m);
         pool(level, s, x0, z0, r, m);

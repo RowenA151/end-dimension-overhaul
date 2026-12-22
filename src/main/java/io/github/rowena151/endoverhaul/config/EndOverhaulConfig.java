@@ -1557,13 +1557,13 @@ public final class EndOverhaulConfig {
         POND_FROG_GROUP_MAX = b.comment("Most frogs in a spawned group.").defineInRange("frogGroupMax", 3, 1, 8);
         POND_FROG_BIOMES = b.comment("Biomes whose pools Tear Frogs spawn at. A frog's colour follows its biome: violet in the Chorus Grove, teal in the Void Kelp Forest, pale elsewhere.")
                 .defineListAllowEmpty("frogBiomes", DEFAULT_FROG_BIOMES, () -> "endoverhaul:end_wastes", o -> o instanceof String s && s.contains(":"));
-        POND_CUBE_CHANCE = b.comment("Chance per attempt that a found pool gets a Tear Cube (they're rare and alone).").defineInRange("cubeChance", 0.25, 0.0, 1.0);
-        POND_CUBE_CAP = b.comment("Most Tear Cubes within spawnRange of a player before no more spawn (0 turns them off).").defineInRange("cubeCap", 3, 0, 64);
+        POND_CUBE_CHANCE = b.comment("Chance per attempt that a found pool gets Tear Cubes (tearCube.groupMin to groupMax of them).").defineInRange("cubeChance", 0.25, 0.0, 1.0);
+        POND_CUBE_CAP = b.comment("Most Tear Cubes within spawnRange of a player before no more spawn (0 turns them off).").defineInRange("cubeCap", 5, 0, 64);
         POND_CUBE_BIOMES = b.comment("Biomes whose pools Tear Cubes spawn on.")
                 .defineListAllowEmpty("cubeBiomes", DEFAULT_CUBE_BIOMES, () -> "endoverhaul:end_wastes", o -> o instanceof String s && s.contains(":"));
-        POND_MERGE_CAP = b.comment("Largest size two touching Tear Cubes merge into (sizes are 1, 2, 4; 1 turns merging off).").defineInRange("mergeCap", 4, 1, 4);
-        POND_MERGE_COOLDOWN = b.comment("Ticks a Tear Cube waits after spawning or merging before it can merge.").defineInRange("mergeCooldown", 100, 0, 72000);
-        POND_SPLIT_COOLDOWN = b.comment("Ticks the pieces of a split Tear Cube wait before they can merge again.").defineInRange("splitCooldown", 600, 0, 72000);
+        POND_MERGE_CAP = b.comment("Largest size touching Tear Cubes merge into: cubes of any two sizes join and their sizes add up (1 turns merging off).").defineInRange("mergeCap", 6, 1, 8);
+        POND_MERGE_COOLDOWN = b.comment("Ticks a Tear Cube waits after spawning or merging before it can merge.").defineInRange("mergeCooldown", 60, 0, 72000);
+        POND_SPLIT_COOLDOWN = b.comment("Ticks the pieces of a split Tear Cube wait before they can merge again.").defineInRange("splitCooldown", 200, 0, 72000);
         POND_BOTTLE_CHANCE = b.comment("Chance a small Tear Cube drops a Bottle of Void Tears when killed (not when eaten).").defineInRange("bottleChance", 0.1, 0.0, 1.0);
         POND_FIELD_BOUNCE = b.comment("Jump multiplier for a Tear Cube inside a Drift field (on top of the field's own lower gravity).").defineInRange("fieldBounce", 1.3, 1.0, 4.0);
         POND_BREED_RANGE = b.comment("Blocks within which a Tear Frog fed Chorus Fruit looks for a mate.").defineInRange("breedRange", 8, 2, 32);
@@ -2245,6 +2245,7 @@ public final class EndOverhaulConfig {
         ShelfHomeConfig.define(b); // gameplay audit C: shelfHome
         WyrmConfig.define(b); // bestiary sphere 3: tendedWyrms
         FirstConfig.define(b); // docs/07 (ticket A): firstTable, peeledDrops
+        TearCubeConfig.define(b);
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
         BiomeLifeConfig.define(b); // docs/11 (w3-biomes): biomeLife
         KeeperCombatConfig.define(b); // audit 2026-12-19: keeperCombat, keeperHunt
@@ -3396,10 +3397,10 @@ public final class EndOverhaulConfig {
     public static int pondFrogGroupMin() { return safe(POND_FROG_GROUP_MIN, 2); }
     public static int pondFrogGroupMax() { return Math.max(pondFrogGroupMin(), safe(POND_FROG_GROUP_MAX, 3)); }
     public static double pondCubeChance() { return safeD(POND_CUBE_CHANCE, 0.25); }
-    public static int pondCubeCap() { return safe(POND_CUBE_CAP, 3); }
-    public static int pondMergeCap() { return safe(POND_MERGE_CAP, 4); }
-    public static int pondMergeCooldown() { return safe(POND_MERGE_COOLDOWN, 100); }
-    public static int pondSplitCooldown() { return safe(POND_SPLIT_COOLDOWN, 600); }
+    public static int pondCubeCap() { return safe(POND_CUBE_CAP, 5); }
+    public static int pondMergeCap() { return safe(POND_MERGE_CAP, 6); }
+    public static int pondMergeCooldown() { return safe(POND_MERGE_COOLDOWN, 60); }
+    public static int pondSplitCooldown() { return safe(POND_SPLIT_COOLDOWN, 200); }
     public static double pondBottleChance() { return safeD(POND_BOTTLE_CHANCE, 0.1); }
     public static double pondFieldBounce() { return safeD(POND_FIELD_BOUNCE, 1.3); }
     public static int pondBreedRange() { return safe(POND_BREED_RANGE, 8); }

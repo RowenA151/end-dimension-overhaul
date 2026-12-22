@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.pond;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.TearCubeConfig;
 import io.github.rowena151.endoverhaul.entity.VoidDrifter;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
 import java.util.ArrayList;
@@ -24,7 +25,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
  * Tear Frogs and Tear Cubes appear at void-tear pools near players in the End, in loaded chunks only, up to a cap per
- * player for each. A found pool gets a lone cube on its surface or a small group of frogs on its rim, by biome
+ * player for each. A found pool gets a few small cubes on its surface or a small group of frogs on its rim, by biome
  * ({@code tearPond.frogBiomes}, {@code cubeBiomes}). Wild frogs are ethereal and cubes despawn as monsters do, so
  * neither piles up.
  */
@@ -58,8 +59,16 @@ public final class TearPondSpawner {
             if (pool == null) continue;
             String biome = level.getBiome(pool).unwrapKey().map(k -> k.location().toString()).orElse("");
             if (cubes < cubeCap && level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL && EndOverhaulConfig.pondCubeBiomes().contains(biome) && r.nextDouble() < EndOverhaulConfig.pondCubeChance()) {
-                Mob cube = spawn(level, ModTearPond.TEAR_CUBE.get().create(level), pool.above());
-                if (cube != null) out.add(cube);
+                int min = TearCubeConfig.groupMin(), n = Math.min(min + r.nextInt(TearCubeConfig.groupMax() - min + 1), cubeCap - cubes);
+                for (int i = 0; i < n; i++) {
+                    // the first on the pool that was found, the others on its surface near it (or in its place)
+                    BlockPos at = i == 0 ? null : poolSurface(level, x + r.nextInt(7) - 3, z + r.nextInt(7) - 3);
+                    if (spawn(level, ModTearPond.TEAR_CUBE.get().create(level), (at == null || Math.abs(at.getY() - pool.getY()) > 2 ? pool : at).above()) instanceof TearCube cube) {
+                        if (n > 1) cube.setSize(1 + r.nextInt(TearCubeConfig.groupSize()), true);
+                        cube.setDrinkCooldown(TearCubeConfig.drinkTicks() + r.nextInt(TearCubeConfig.drinkTicks()));
+                        out.add(cube);
+                    }
+                }
                 return out;
             }
             if (frogs < frogCap && EndOverhaulConfig.pondFrogBiomes().contains(biome) && r.nextDouble() < EndOverhaulConfig.pondFrogChance()) {

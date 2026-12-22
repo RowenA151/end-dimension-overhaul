@@ -1,0 +1,94 @@
+package io.github.rowena151.endoverhaul.client;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.gametest.HangingWatersSmoke;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.terrain.HangingWaters;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+
+/** Screenshot stops for the Hanging Waters (2026-12-22): the cairn lake from the air, below and inside, and two levels with a fall. Run with {@code scripts/tour.sh waters}. */
+final class HangingWatersTour {
+    private HangingWatersTour() {}
+
+    private static HangingWaters.Cairn cairn;
+    private static BlockPos fall;
+    private static int fallTop, fallBottom;
+
+    static void stops(MinecraftServer server, VisualPassTour.Sink sink) {
+        ServerLevel end = server.getLevel(Level.END);
+        sink.add("waters-go", List.of("gamerule doDaylightCycle false", "gamemode spectator @s", "effect clear @s"), 40,
+                () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.hideGui = true));
+        sink.add("waters-load", List.of(), 1200, () -> {
+            ClusterLattice l = EndLattice.get(server);
+            cairn = HangingWatersSmoke.nearestCairn(l);
+            fall = HangingWatersSmoke.nearest(l, 2, c -> c.falls() && c.upperDepth > 5 && c.depth > 4);
+            HangingWaters.Column c = new HangingWaters.Column();
+            io.github.rowena151.endoverhaul.worldgen.HangingWatersSource.waters(l).column(fall.getX(), fall.getZ(), c);
+            fallTop = c.fallTop;
+            fallBottom = c.fallBottom;
+            look(server, end, cairn.x(), cairn.floor() + 8, cairn.z(), 40, -12);
+        });
+        sink.add("waters-fish", List.of(), 40, () -> {
+            for (int i = 0; i < 60; i++) io.github.rowena151.endoverhaul.under.HangingWatersLife.trySpawnNear(end, new BlockPos(cairn.x(), cairn.floor() + 5, cairn.z()), i % 3 == 0, true);
+            count(end, "spawned");
+        });
+        sink.add("waters-lake", List.of(), 200, () -> look(server, end, cairn.x(), cairn.floor() + 8, cairn.z(), 46, -11));
+        sink.add("waters-near", List.of(), 200, () -> look(server, end, cairn.x(), cairn.floor() + 9, cairn.z(), 22, -15));
+        sink.add("waters-below", List.of(), 200, () -> look(server, end, cairn.x(), cairn.floor() - 2, cairn.z(), 34, -53));
+        sink.add("waters-cairn", List.of(), 200, () -> look(server, end, cairn.x(), cairn.floor() + 2, cairn.z(), 11, cairn.floor() + 6));
+        sink.add("waters-swim", List.of(), 200, () -> look(server, end, cairn.x() + 8, cairn.floor() + 3, cairn.z() + 8, 24, cairn.floor() + 4));
+        sink.add("waters-life", List.of(), 40, () -> {
+            count(end, "after the lake's stops");
+            var near = end.getEntitiesOfClass(net.minecraft.world.entity.animal.WaterAnimal.class, new net.minecraft.world.phys.AABB(new BlockPos(cairn.x(), cairn.floor(), cairn.z())).inflate(90, 40, 90));
+            if (!near.isEmpty()) {
+                var f = near.get(0);
+                int most = -1;
+                for (var a : near) {
+                    int n = (int) near.stream().filter(b -> b.distanceTo(a) < 7).count();
+                    if (n > most) {
+                        most = n;
+                        f = a;
+                    }
+                }
+                look(server, end, f.getX(), f.getY(), f.getZ(), 5, f.getY() + 0.7);
+            }
+        });
+        sink.add("waters-fall-load", List.of(), 900, () -> look(server, end, fall.getX(), (fallTop + fallBottom) / 2.0, fall.getZ(), 22, (fallTop + fallBottom) / 2.0));
+        sink.add("waters-fall", List.of(), 200, () -> look(server, end, fall.getX(), (fallTop + fallBottom) / 2.0, fall.getZ(), 16, (fallTop + fallBottom) / 2.0 + 1));
+        sink.add("waters-two", List.of(), 200, () -> look(server, end, fall.getX(), -32, fall.getZ(), 60, -11));
+    }
+
+    /** How many of the lake's fish and squid there are, and how many swim in water: they should stay in it. */
+    private static void count(ServerLevel end, String when) {
+        var all = end.getEntitiesOfClass(net.minecraft.world.entity.animal.WaterAnimal.class, new net.minecraft.world.phys.AABB(new BlockPos(cairn.x(), cairn.floor(), cairn.z())).inflate(120, 60, 120));
+        EndOverhaul.LOGGER.info("TOUR waters {}: {} fish and squid, {} in water", when, all.size(), all.stream().filter(net.minecraft.world.entity.Entity::isInWater).count());
+    }
+
+    /** Looks at (x, y, z) from {@code r} blocks off at height {@code eyeY}, from the bearing with the longest clear view. */
+    private static void look(MinecraftServer server, ServerLevel end, double x, double y, double z, double r, double eyeY) {
+        double best = -1, bx = x + r, bz = z;
+        for (int k = 0; k < 48; k++) {
+            double a = k * Math.PI / 24, ex = x + Math.cos(a) * r, ez = z + Math.sin(a) * r, seen = 0;
+            for (int s = -3; s <= 3; s++)
+                for (double t = 0; t < 1.6; t += 0.04) {
+                    double b = a + Math.PI + s * 0.12, px = ex + Math.cos(b) * r * t, pz = ez + Math.sin(b) * r * t;
+                    if (end.getBlockState(BlockPos.containing(px, eyeY + (y - eyeY) * t, pz)).isSolidRender(end, BlockPos.ZERO)) break;
+                    seen += t < 1 ? 1 : 0.3;
+                }
+            if (seen > best) {
+                best = seen;
+                bx = ex;
+                bz = ez;
+            }
+        }
+        double dx = x - bx, dy = y - eyeY, dz = z - bz;
+        EndOverhaul.LOGGER.info("TOUR waters eye {} {} {}", (int) bx, (int) eyeY, (int) bz);
+        server.getPlayerList().getPlayers().get(0).teleportTo(end, bx, eyeY - 1.62, bz, (float) Math.toDegrees(Math.atan2(-dx, dz)), (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))));
+    }
+}

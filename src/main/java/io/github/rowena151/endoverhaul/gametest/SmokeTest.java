@@ -3751,8 +3751,10 @@ public final class SmokeTest {
         add.accept(new Check("Ribbons (V1-J): a strip of End Stone stands where the maths puts it, in the Ribbon biome", () -> VerticalTerrainSmoke.ribbonsStand(end, l)));
         add.accept(new Check("vertical terrain (V1-J): a lifted island stands as tall as the maths says", () -> VerticalTerrainSmoke.liftedIslandsStand(end, l)));
         add.accept(new Check("Inverted Shelf (1.0.0): a big island there hangs its range of spires and shelves, dressed with vines and lanterns", () -> InvertedShelfSmoke.hangs(end, l)));
+        add.accept(new Check("Deep: Hanging Waters (2026-12-22): a cairn lake hangs where the maths puts it and holds, with its fall and fish", () -> HangingWatersSmoke.check(end, l)));
         add.accept(new Check("Deep: Hushed Shoals (2026-12-22): sculk covers a shoal in their biome", () -> HushedShoalsSmoke.check(end, l)));
-        add.accept(new Check("Deep layer (plan Dec 21): a Void Slate slab stands where the maths puts it, in deep_shelf, and a spout rises through its hole", () -> DeepLayerSmoke.check(end, l)));
+        add.accept(new Check("Deep layer (plan Dec 21): a Void Slate slab stands where the maths puts it, in a biome of the deep, and a spout rises through its hole", () -> DeepLayerSmoke.check(end, l)));
+        add.accept(new Check("Cave biomes (Rowen, Dec 22: no longer rare): the ones nearest the spawn Eyrie are cut whole, each with a way in open to the sky", () -> CaveSitesSmoke.check(end, l)));
         add.accept(new Check("Weeping Grotto (plan Dec 21): the nearest grotto is hollow, in its biome, with sealed tear pools on Void Slate", () -> WeepingGrottoSmoke.check(end, l)));
         add.accept(new Check("Lantern Hollow (plan Dec 21): the nearest hollow is a dome in its biome, with Moth Roosts, a chorus garden and an open flue", () -> LanternHollowSmoke.check(end, l)));
         add.accept(new Check("Crystal Hollow (plan Dec 21): the nearest hollow is a chamber in its biome, with the Choir Tree, Chime Nests and an open vent", () -> CrystalHollowSmoke.check(end, l)));
@@ -3773,7 +3775,7 @@ public final class SmokeTest {
         String only = System.getProperty("endoverhaul.smokeOnly", "");
         // the world-gen benchmark (perf pass) runs only when asked for: -PsmokeOnly=benchmark
         if (only.contains("benchmark")) add.accept(new Check("world-gen benchmark (logged only)", () -> WorldgenBenchmark.run(end, l)));
-        if (!only.isEmpty()) checks.removeIf(c -> !c.name().contains(only));
+        if (!only.isEmpty()) checks.removeIf(c -> java.util.Arrays.stream(only.split("\\|")).noneMatch(c.name()::contains));
         if (checks.isEmpty()) {
             failed = true;
             EndOverhaul.LOGGER.error("SMOKE FAIL: no check's name holds \"{}\"", only);

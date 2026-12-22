@@ -80,6 +80,28 @@ public class KelpForestGameTests {
         h.succeed();
     }
 
+    /** In water a tendril also rises from the ground; cut at its foot the whole strand goes and leaves the water, and dry it can't stand. */
+    @GameTest(template = "empty5")
+    public static void tendrilsRiseUnderWater(GameTestHelper h) {
+        for (int y = 1; y <= 4; y++) for (int x = 1; x <= 3; x++) for (int z = 1; z <= 3; z++) h.setBlock(new BlockPos(x, y, z), x == 2 && z == 2 && y > 1 ? Blocks.WATER : Blocks.END_STONE);
+        ServerPlayer p = survivor(h);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModWorldgen.VOID_TENDRIL_ITEM.get(), 8));
+        for (int y = 2; y <= 3; y++) {
+            BlockPos on = h.absolutePos(new BlockPos(2, y - 1, 2));
+            p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(on).add(0, 0.5, 0), Direction.UP, on, false));
+            h.assertBlockState(new BlockPos(2, y, 2), s -> s.is(ModWorldgen.VOID_TENDRIL.get()) && s.getValue(VoidTendrilBlock.RISING) && s.getFluidState().isSource(), () -> "no rising tendril in the water");
+        }
+        h.assertFalse(ModWorldgen.VOID_TENDRIL.get().defaultBlockState().setValue(VoidTendrilBlock.RISING, true).canSurvive(h.getLevel(), h.absolutePos(new BlockPos(1, 5, 1))), "a dry tendril stands up");
+        BlockPos tip = h.absolutePos(new BlockPos(2, 3, 2));
+        ModWorldgen.VOID_TENDRIL.get().pickupBlock(p, h.getLevel(), tip, h.getLevel().getBlockState(tip));
+        h.assertBlockNotPresent(ModWorldgen.VOID_TENDRIL.get(), new BlockPos(2, 3, 2));
+        h.setBlock(new BlockPos(2, 3, 2), ModWorldgen.VOID_TENDRIL.get().defaultBlockState().setValue(VoidTendrilBlock.RISING, true).setValue(VoidTendrilBlock.WATERLOGGED, true));
+        h.getLevel().destroyBlock(h.absolutePos(new BlockPos(2, 2, 2)), false);
+        h.assertBlockPresent(Blocks.WATER, new BlockPos(2, 2, 2));
+        h.assertBlockPresent(Blocks.WATER, new BlockPos(2, 3, 2));
+        h.succeed();
+    }
+
     @GameTest(template = "empty5")
     public static void podsArePickedByHandAndTheTendrilStays(GameTestHelper h) {
         BlockPos top = new BlockPos(2, 4, 2), at = top.below();
