@@ -42,7 +42,7 @@ public final class KelpBellConfig {
         FRINGE_MIN = b.comment("Shortest strand over the edge.").defineInRange("fringeMin", 4, 1, 64);
         FRINGE_MAX = b.comment("Longest strand over the edge.").defineInRange("fringeMax", 15, 1, 64);
         FRINGE_DROP = b.comment("Least drop at a rim, blocks, for kelp to hang over it.").defineInRange("fringeDrop", 7, 3, 64);
-        FRINGE_SKIRT = b.comment("Blocks of Tendril Mat that hang down over the edge in the middle of a clump, above the strands (0: strands only).").defineInRange("fringeSkirt", 3, 0, 16);
+        FRINGE_SKIRT = b.comment("Blocks of Tendril Mat that hang down over the edge in the middle of a clump, above the strands (0: strands only).").defineInRange("fringeSkirt", 5, 0, 16);
         b.pop();
     }
 
@@ -76,7 +76,7 @@ public final class KelpBellConfig {
     public static double fringeShare() { return get(FRINGE, 0.5); }
     public static int fringeMin() { return Math.min(get(FRINGE_MIN, 4), get(FRINGE_MAX, 15)); }
     public static int fringeMax() { return get(FRINGE_MAX, 15); }
-    public static int fringeSkirt() { return get(FRINGE_SKIRT, 3); }
+    public static int fringeSkirt() { return get(FRINGE_SKIRT, 5); }
     public static int fringeDrop() { return get(FRINGE_DROP, 7); }
     public static int deepMax() { return get(DEEP_MAX, 40); }
 }

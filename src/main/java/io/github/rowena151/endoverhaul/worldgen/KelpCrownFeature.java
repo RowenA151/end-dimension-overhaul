@@ -128,7 +128,7 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
         double share = KelpBellConfig.fringeShare();
         if (share <= 0) return 0;
         double run = (GroundMath.noise(seed ^ FRINGE, x, z, 7) * 0.5 + 0.5) * 0.93 + unit(seed ^ FRINGE, x, 0, z) * 0.07;
-        return Math.max(0, Math.min(1, (share - run) / Math.min(share, 0.3)));
+        return Math.max(0, Math.min(1, (share - run) / Math.min(share, 0.14))); // the noise keeps near its middle
     }
 
     /**
@@ -150,6 +150,14 @@ public class KelpCrownFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
         int floor = level.getMinBuildHeight() + 2, drop = KelpBellConfig.fringeDrop();
+        // In the thick of a clump the corners between two faces fill too, so it hangs as one mass and not a row of strands.
+        if (rim - here < drop && in > 0.3) for (int c = 0; c < 4; c++) {
+            int cx = x + (c & 1) * 2 - 1, cz = z + (c & 2) - 1, y = top(level, cx, cz);
+            if (y - here >= drop && y > rim) {
+                rim = y;
+                from = new BlockPos(cx, y, cz);
+            }
+        }
         if (from != null && rim > floor && rim - here >= drop) return level.getBiome(from).is(FOREST) && over(level, seed, new BlockPos(x, rim, z), in) > 0;
         if (here <= floor) return false;
         // On top: the rim's own block, and in the thick of a clump the one behind it.
