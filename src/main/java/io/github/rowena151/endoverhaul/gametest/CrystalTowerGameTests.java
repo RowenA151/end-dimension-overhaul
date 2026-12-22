@@ -178,7 +178,8 @@ public final class CrystalTowerGameTests {
     }
 
     /** A tower's crystal, broken up close, blows softer than vanilla's and leaves the tower whole. */
-    @GameTest(template = "empty27", timeoutTicks = 60)
+    // alone: a crystal broken by a player provokes every dragon for 192 blocks round, those of other tests too
+    @GameTest(template = "empty27", batch = "tower_crystal", timeoutTicks = 60)
     public static void aTowerCrystalBlowsSofterAndSparesTheTower(GameTestHelper h) {
         BlockPos o = build(h, CrystalTowers.Kind.CAGED_LADDER);
         var level = h.getLevel();
