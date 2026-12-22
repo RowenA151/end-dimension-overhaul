@@ -115,7 +115,7 @@ final class JadeLines {
         }
     }
 
-    /** A Decaying City's shulker: it is still a Shulker, but its shell is cracked and drops as a Cracked Shulker Shell. */
+    /** A Decaying City's shulker: it is still a Shulker, but its shell is cracked and seldom drops whole. */
     enum CrackedInfo implements IEntityComponentProvider {
         INSTANCE;
 
@@ -791,7 +791,7 @@ final class JadeLines {
 
         @Override
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
-            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.rasp.Rasp r) grey(t, r.mode() == io.github.rowena151.endoverhaul.rasp.Rasp.GROOMING ? "rasp.grooming" : r.meal() > 0 ? "rasp.fed" : "rasp.hungry");
+            if (a.getEntity() instanceof io.github.rowena151.endoverhaul.rasp.Rasp r) grey(t, r.mode() == io.github.rowena151.endoverhaul.rasp.Rasp.GROOMING ? r.host() instanceof io.github.rowena151.endoverhaul.skylife.Skyfish ? "rasp.riding" : "rasp.grooming" : r.meal() > 0 ? "rasp.fed" : "rasp.hungry");
         }
 
         @Override

@@ -22,13 +22,13 @@
     [
       {
         "entity": "endoverhaul:peeled",
-        "count": 2,
-        "from": "flanks"
+        "count": 1,
+        "from": "back"
       },
       {
         "entity": "endoverhaul:seam_crawler",
-        "count": 3,
-        "from": "ring",
+        "count": 2,
+        "from": "flanks",
         "after": 120
       }
     ],
@@ -40,16 +40,16 @@
         "lead": true
       },
       {
-        "entity": "endoverhaul:peeled",
-        "count": 2,
-        "from": "flanks",
-        "after": 80
-      },
-      {
         "entity": "endoverhaul:seam_crawler",
         "count": 2,
         "from": "gate",
-        "after": 200
+        "after": 100
+      },
+      {
+        "entity": "endoverhaul:peeled",
+        "count": 1,
+        "from": "flanks",
+        "after": 260
       }
     ]
   ],

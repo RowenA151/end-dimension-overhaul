@@ -1,5 +1,7 @@
 {
   "values": [
-    "endoverhaul:void_tendril"
+    "endoverhaul:void_tendril",
+    "minecraft:kelp_plant",
+    "minecraft:tall_seagrass"
   ]
 }

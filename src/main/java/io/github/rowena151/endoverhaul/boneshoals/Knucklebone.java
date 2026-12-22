@@ -11,7 +11,9 @@ import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.KnuckleboneConfig;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.prey.HoldStillGoal;
+import io.github.rowena151.endoverhaul.registry.ModCaves;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -64,7 +66,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * shut and solid; sneak, or go away, and it puts its eyes out again.
  * <p>
  * It is always after a better house. Offer it a Bone Block or a Skeleton Skull and it moves in, and leaves behind the old one with all it had
- * hoarded in there. Hurt one, and the other bones lying about get up.
+ * hoarded in there. Hurt one, and the other bones lying about get up. What it does among its own: {@link CrabCompany}.
  */
 public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
     public static final String MODEL = "knucklebone";
@@ -94,6 +96,18 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
 
     private static final EntityDataAccessor<Byte> HOUSE = SynchedEntityData.defineId(Knucklebone.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> SHUT = SynchedEntityData.defineId(Knucklebone.class, EntityDataSerializers.BOOLEAN);
+    /** Away from the bones it hoards what the place has: the first of these biomes it is in, or the End's own. */
+    public static ResourceKey<LootTable> hoardOf(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
+        for (String place : new String[] {"sea", "nether", "overworld"})
+            if (biome.is(net.minecraft.tags.TagKey.create(Registries.BIOME, EndOverhaul.id("knucklebone_hoards_" + place))))
+                return ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("gameplay/knucklebone_hoard_" + place));
+        return HOARD;
+    }
+
+    /** The hoard in its house now, settled when it was full; null until then, or for one that came with its house. */
+    @Nullable
+    private ResourceKey<LootTable> hoard;
+
     /** Whether it has a hoard worth moving house over. */
     private static final EntityDataAccessor<Boolean> READY = SynchedEntityData.defineId(Knucklebone.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> MOVING = SynchedEntityData.defineId(Knucklebone.class, EntityDataSerializers.BOOLEAN);
@@ -108,6 +122,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
     private House next = House.BLOCK;
     @Nullable
     private UUID giver;
+    private final CrabCompany company = new CrabCompany(this);
 
     public Knucklebone(EntityType<? extends Knucklebone> type, Level level) {
         super(type, level);
@@ -145,8 +160,9 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
             }
         });
         goalSelector.addGoal(2, new TemptGoal(this, 0.8, s -> ready() && House.from(s) != null, false));
-        goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 0.7));
-        goalSelector.addGoal(4, new RandomLookAroundGoal(this));
+        goalSelector.addGoal(3, new CrabCompany.Keep(this));
+        goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.7));
+        goalSelector.addGoal(5, new RandomLookAroundGoal(this));
     }
 
     // ---------------------------------------------------------------- state
@@ -169,6 +185,40 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
 
     public boolean moving() {
         return entityData.get(MOVING);
+    }
+
+    public CrabCompany company() {
+        return company;
+    }
+
+    /** Whether somebody near holds out a house it would take. */
+    boolean tempted() {
+        return ready() && level().getNearestPlayer(getX(), getY(), getZ(), 10, e -> e instanceof Player p && !p.isSpectator()
+                && (House.from(p.getMainHandItem()) != null || House.from(p.getOffhandItem()) != null)) != null;
+    }
+
+    /** Out of its house and off to another's: as when it moves, nothing else gets a hold of it. */
+    void tradeBegins() {
+        entityData.set(MOVING, true);
+        getNavigation().stop();
+        triggerAnim(Anims.ACTION, "trade");
+        playSound(ModSounds.KNUCKLEBONE_MOVE.get(), 0.7F, 1.15F);
+    }
+
+    /** Backed into the other's house. From here each is shut in its own again: they look alike, and nothing of either shows. */
+    void drawnIn() {
+        entityData.set(SHUT, true);
+        shutLeft = Math.max(shutLeft, CrabCompany.TRADE_TICKS - CrabCompany.DRAWN_IN_AT + 14);
+        playSound(ModSounds.KNUCKLEBONE_HIDE.get(), 0.7F, getVoicePitch());
+    }
+
+    /** Over, or cut short by the other's end: shut in either way. */
+    void tradeOver() {
+        if (moveLeft == 0) entityData.set(MOVING, false);
+        if (!isAlive()) return;
+        stopTriggeredAnim(Anims.ACTION, "trade");
+        entityData.set(SHUT, true);
+        shutLeft = Math.max(shutLeft, 14);
     }
 
     /** Out on its legs with nothing in hand. */
@@ -209,11 +259,16 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
     public void aiStep() {
         super.aiStep();
         if (level().isClientSide || !isAlive()) return;
-        if (hoardWait > 0 && --hoardWait == 0) entityData.set(READY, true);
+        if (hoardWait > 0 && --hoardWait == 0) {
+            entityData.set(READY, true);
+            hoard = hoardOf(level().getBiome(blockPosition())); // where it filled up counts, not where it is asked for it
+        }
         if (moveLeft > 0) {
             moveHouse();
             return;
         }
+        company.tick((ServerLevel) level());
+        if (company.trading()) return;
         if (getTarget() != null && (--angerLeft <= 0 || !canAttack(getTarget()))) setTarget(null);
         if (getTarget() != null) {
             comeOut();
@@ -223,8 +278,10 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
         else if (shutLeft > 0 && --shutLeft == 0) comeOut();
     }
 
-    /** A player near who neither sneaks nor holds out a house. */
+    /** A player near who neither sneaks nor holds out a house, or a Seam Crawler, that would have it out of there. */
     private boolean frightened() {
+        int seam = KnuckleboneConfig.seamRange();
+        if (seam > 0 && !level().getEntitiesOfClass(SeamCrawler.class, getBoundingBox().inflate(seam), c -> c.isAlive() && c.getType() == ModCaves.SEAM_CRAWLER.get()).isEmpty()) return true;
         int r = KnuckleboneConfig.shyRange();
         if (r <= 0) return false;
         for (Player p : level().players())
@@ -276,7 +333,8 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
         double yaw = Math.toRadians(yBodyRot), x = getX() + Math.sin(yaw) * 0.2, z = getZ() - Math.cos(yaw) * 0.2;
         sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, dust), x, getY() + 0.4, z, 45, 0.3, 0.3, 0.3, 0.08);
         if (!old.isEmpty()) spawnAtLocation(old, 0.4F);
-        LootTable table = sl.getServer().reloadableRegistries().getLootTable(HOARD);
+        LootTable table = sl.getServer().reloadableRegistries().getLootTable(hoard != null ? hoard : HOARD);
+        hoard = null;
         table.getRandomItems(new LootParams.Builder(sl).withParameter(LootContextParams.ORIGIN, position()).withParameter(LootContextParams.THIS_ENTITY, this).create(LootContextParamSets.GIFT))
                 .forEach(s -> spawnAtLocation(s, 0.4F));
         if (giver != null) ModAdvancements.moment(sl.getPlayerByUUID(giver), Moment.KNUCKLEBONE_MOVED);
@@ -361,6 +419,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
         tag.putBoolean("Shut", shut());
         tag.putInt("ShutLeft", shutLeft);
         tag.putInt("HoardWait", hoardWait);
+        if (hoard != null) tag.putString("Hoard", hoard.location().toString());
         tag.putInt("MoveLeft", moveLeft);
         tag.putByte("Next", (byte) next.ordinal());
         if (giver != null) tag.putUUID("Giver", giver);
@@ -374,6 +433,8 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
         entityData.set(SHUT, tag.getBoolean("Shut"));
         hoardWait = Math.max(0, tag.getInt("HoardWait"));
         entityData.set(READY, hoardWait == 0);
+        var held = net.minecraft.resources.ResourceLocation.tryParse(tag.getString("Hoard"));
+        hoard = tag.contains("Hoard") && held != null ? ResourceKey.create(Registries.LOOT_TABLE, held) : null;
         moveLeft = Math.max(0, tag.getInt("MoveLeft"));
         entityData.set(MOVING, moveLeft > 0);
         next = House.of(tag.getByte("Next"));
@@ -433,7 +494,7 @@ public class Knucklebone extends PathfinderMob implements SafeGeoEntity {
             state.setControllerSpeed(a == WALK ? Anims.gaitFor(speed, WALK_BPS, 0.5F, 2.4F) : a == RUN ? Anims.gaitFor(speed, RUN_BPS, 0.6F, 2.2F) : 1F);
             return state.setAndContinue(a);
         }));
-        controllers.add(Anims.fightActions(this, MODEL, "pinch_windup", "pinch", "pinch_miss", "clack", "move", "hurt"));
+        controllers.add(Anims.fightActions(this, MODEL, "pinch_windup", "pinch", "pinch_miss", "clack", "move", "hurt", "greet", "drum", "look_up", "trade"));
     }
 
     private RawAnimation basePose(double speed) {

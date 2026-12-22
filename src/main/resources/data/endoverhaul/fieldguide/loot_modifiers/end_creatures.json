@@ -11,7 +11,7 @@
     },
     {
       "entry": "endoverhaul:shellward",
-      "value": "endoverhaul:cracked_shulker_shell"
+      "value": "minecraft:shulker_shell"
     },
     {
       "entry": "endoverhaul:hollow",

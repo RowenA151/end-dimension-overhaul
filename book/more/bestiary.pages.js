@@ -229,8 +229,8 @@ beast('reedlance', 'Reedlance', 'The Hanging Waters, in stands of Void Tendrils'
 // ---- Of the caves, the dungeon and the cities ----
 beast('seam-crawler', 'Seam Crawler', 'End caves, dim Duskcaps and the deep layer', ['The stalker, gaunt on high needle legs, with violet slits for eyes. It creeps up on you and holds still while you look at it, but only for about three seconds, and never within three blocks.', 'Its crouch lasts under a second, then it pounces at the spot where you stood. Step aside and it lies sprawled for just over a second, open to a hit. If it lands, you are slowed and it runs back into the dark.'], [
  ['Health','8 hearts'],['Bite','1.5 hearts'],['Light','Unless a Trial Core called it, it never steps into light of 10 or more. One torch or Void Froglight makes a cave safe.'],['Nest','Crawler Sacs on dark cave walls hatch a small one now and then while a player is near. Shear a full one for 2 to 4 String, over a campfire if you want its eggs to stay quiet.'],['Drops','0 to 2 String. Tear Frogs eat the hatchlings.']]),
-beast('chime-crawler', 'Chime Crawler', 'Crystal Hollows, round a Chime Nest', ['The brood, heavy and slow, with amethyst grown through its back. Hurt one and every one within 12 blocks turns on you: two bite while the rest circle.', 'Now and then one rings its crystals for a second and a half. When the note breaks it hurts everything within 4 blocks, and more with others close by. Get clear, or hit it hard enough to kill the note.'], [
- ['Health','10 hearts, with a little armour'],['Bite','1.5 hearts'],['Burst','2 hearts, plus half a heart for each other Chime Crawler near, up to three'],['Quiet them','Right-click an Amethyst Block and every one within 8 blocks freezes for 3 seconds. That block then rests for 10.'],['Use','Climbing an Amethyst Block, it grows buds there, so a dark pen of amethyst is an amethyst farm. Two Amethyst Shards make a nest lay.'],['Drops','0 to 2 String, and an Amethyst Shard half the time']]),
+beast('chime-crawler', 'Chime Crawler', 'Crystal Hollows, round a Chime Nest', ['The brood, heavy and slow, with amethyst grown through its back. Hurt one and every one within 12 blocks turns on you: two bite while the rest circle.', 'Now and then one rings its crystals for a second and a half: it glints, and the ground round it shivers harder and harder. When the note breaks it hurts everything within 4 blocks, and more with others close by. Get clear, or hit it hard enough to kill the note.'], [
+ ['Health','10 hearts, with a little armour'],['Bite','1.5 hearts'],['Burst','2 hearts, plus half a heart for each other Chime Crawler near, up to three'],['Quiet them','Right-click an Amethyst Block and every one within 8 blocks freezes for 3 seconds. That block then rests for 10. The Choir Tree’s song puts them to sleep for a minute. A hit wakes only the one you strike.'],['Use','Climbing an Amethyst Block, it grows buds there, so a dark pen of amethyst is an amethyst farm. Two Amethyst Shards make a nest lay.'],['Drops','0 to 2 String, and an Amethyst Shard half the time']]),
 beast('chainbound-crawler', 'Chainbound Crawler', 'The Keeper’s dungeon, from a Bound Cocoon', ['A Seam Crawler yoked by the Keeper’s builders: low and plated, with one green Eye and a trailing chain. It does not fear light.', 'Arrows from the front glance off, except while it rears to lash. The lash hauls you in and slows you.'], [
  ['Health','10 hearts'],
  ['Bound Cocoon','Hangs from the dungeon’s ceiling, stirs for two seconds with a player within 16 blocks, then drops one. It keeps at most 4, and rests between them. Break it to stop them.'],
@@ -238,7 +238,7 @@ beast('chainbound-crawler', 'Chainbound Crawler', 'The Keeper’s dungeon, from 
 beast('shellward', 'Shellward', 'The Keeper’s hall', ['A Shellless Shulker housed in a chained stone box. Shut, it is hard to hurt, and up close it shoves.', 'It opens to charge a small Glare. Step behind a pillar, then strike while the lid is still up.'], [
  ['Health','12 hearts'],
  ['Left alone','Asleep it knocks about in its box, peeks out and turns over, and it stirs at a noise. Awake, it greets its Keeper.'],
- ['Drops','1 to 3 End Stone Bricks, up to 2 Chains, and now and then a Cracked Shulker Shell']]),
+ ['Drops','1 to 3 End Stone Bricks, up to 2 Chains, and rarely a Shulker Shell']]),
 beast('threshold-keeper', 'Threshold Keeper', 'A dungeon far out in the Wastes', ['End stone and chains, with one Eye for a head. It hauls you in, slams the floor, sweeps, and lights a Glare you have to break the line of.', 'After its sweep the Eye lies bare for a moment. That is when it can really be hurt.'], [
  ['Slam','It lifts its fists for a second and drags the dust in toward its feet. Be five blocks away when they come down.'],
  ['Glare','Put a pillar between you before it fires.'],
@@ -247,8 +247,8 @@ beast('threshold-keeper', 'Threshold Keeper', 'A dungeon far out in the Wastes',
  ['Drops','2 to 6 Chains and 4 to 10 End Stone']]),
 beast('shellless-shulker', 'Shellless Shulker', 'Decaying Cities and the Crystal Shelf', ['When a domain dies its shulkers shed their shells. What gets out walks, runs, leaps and bites.', 'It has no bullet and no armour.'], [
  ['Health','6 hearts'],
- ['The shell','A Cracked Shulker Shell stays behind. Two make a whole one.'],
- ['Drops','Up to 1 Cracked Shulker Shell']]),
+ ['The shell','It mostly breaks up. One in four is left whole.'],
+ ['Drops','Rarely a Shulker Shell']]),
 beast('custodian', 'The Custodian', 'The tallest tower of a living Domain City', ['One of the First, set rigid by the space it stands in, still guarding the top vault.', 'While the player it hunts is watching, it is slow and its plates stay shut. Look away and it blinks to you and stands open. That is the moment to hit it.'], [
  ['Health','40 hearts'],
  ['Pinning or Pinstone','Stops the blink, and its plates never open.'],

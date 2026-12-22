@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.alive;
 
+import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
 import io.github.rowena151.endoverhaul.brewer.EndBrewer;
 import io.github.rowena151.endoverhaul.config.MobLifeConfig;
@@ -8,6 +9,7 @@ import io.github.rowena151.endoverhaul.pond.TearCube;
 import io.github.rowena151.endoverhaul.prey.ChorusMoth;
 import io.github.rowena151.endoverhaul.registry.ModBoneShoals;
 import io.github.rowena151.endoverhaul.registry.ModBrewer;
+import io.github.rowena151.endoverhaul.registry.ModCaves;
 import io.github.rowena151.endoverhaul.registry.ModCrawlers;
 import io.github.rowena151.endoverhaul.registry.ModCustodian;
 import io.github.rowena151.endoverhaul.registry.ModGrazers;
@@ -15,7 +17,9 @@ import io.github.rowena151.endoverhaul.registry.ModPeeled;
 import io.github.rowena151.endoverhaul.registry.ModPrey;
 import io.github.rowena151.endoverhaul.registry.ModShellless;
 import io.github.rowena151.endoverhaul.registry.ModTearPond;
+import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModVaulters;
+import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.function.BiPredicate;
@@ -57,6 +61,9 @@ public final class Encounters {
                 new Row("orbs", ModPrey.CHORUS_MOTH.get(), ModGrazers.BREATH_GRAZER.get(), 14, 500, (a, b) -> !((ChorusMoth) a).resting(), Encounters::circle),
                 new Row("brew", ModPrey.CHORUS_MOTH.get(), ModBrewer.END_BREWER.get(), 12, 200, (a, b) -> !((ChorusMoth) a).resting() && ((EndBrewer) b).state() == EndBrewer.BREWING, Encounters::circle),
                 new Row("creep", ModCrawlers.CHORUS_CRAWLER.get(), ModPrey.CHORUS_MOTH.get(), 9, 300, (a, b) -> ((ChorusMoth) b).resting() && Math.abs(b.getY() - a.getY()) < 3, Encounters::creep),
+                // in the Overworld, where somebody has brought one
+                new Row("nose", EntityType.FOX, ModPrey.SCUTTER.get(), 12, 200, (a, b) -> !b.isBaby() && !a.isSleeping(), Encounters::nose),
+                new Row("stalk", EntityType.CAT, ModPrey.CHORUS_MOTH.get(), 10, 120, (a, b) -> !((net.minecraft.world.entity.animal.Cat) a).isInSittingPose() && ((ChorusMoth) b).resting() && Math.abs(b.getY() - a.getY()) < 3, Encounters::creep),
                 // seldom met
                 new Row("vault", ModVaulters.VAULTER.get(), ModGrazers.BREATH_GRAZER.get(), 14, 160, (a, b) -> !a.isBaby() && !((Vaulter) a).isTame() && b.getY() - a.getY() < 3, Encounters::vault),
                 new Row("pounce", ModVaulters.VAULTER.get(), ModTearPond.TEAR_CUBE.get(), 10, 80, (a, b) -> a.isBaby() && ((TearCube) b).getSize() == 1, Encounters::pounce),
@@ -64,7 +71,8 @@ public final class Encounters {
                 new Row("regard", ModPeeled.PEELED.get(), EntityType.ENDERMAN, 16, 60, (a, b) -> ((EnderMan) b).getTarget() == null, Encounters::regard),
                 new Row("remember", ModCustodian.CUSTODIAN.get(), ModPeeled.PEELED.get(), 16, 40, (a, b) -> ((EnderMan) b).getTarget() == null, Encounters::regard),
                 new Row("shell", ModShellless.SHELLLESS.get(), EntityType.SHULKER, 14, 60, (a, b) -> !a.isPassenger(), Encounters::shell),
-                new Row("house", ModShellless.SHELLLESS.get(), ModBoneShoals.KNUCKLEBONE.get(), 14, 60, (a, b) -> !a.isPassenger() && !((Knucklebone) b).moving(), Encounters::shell));
+                new Row("house", ModShellless.SHELLLESS.get(), ModBoneShoals.KNUCKLEBONE.get(), 14, 60, (a, b) -> !a.isPassenger() && !((Knucklebone) b).moving(), Encounters::shell),
+                new Row("prod", ModCaves.SEAM_CRAWLER.get(), ModBoneShoals.KNUCKLEBONE.get(), 12, 120, (a, b) -> Math.abs(b.getY() - a.getY()) < 3 && !((Knucklebone) b).moving() && ((Knucklebone) b).getTarget() == null, Encounters::prod));
         return rows;
     }
 
@@ -155,6 +163,10 @@ public final class Encounters {
         public void stop() {
             other = null;
             mob.getNavigation().stop();
+            if (mob instanceof net.minecraft.world.entity.animal.Fox f) {
+                f.setIsCrouching(false);
+                f.setIsInterested(false);
+            }
             ready = mob.tickCount + MobLifeConfig.encounterCooldown() / 2 + mob.getRandom().nextInt(MobLifeConfig.encounterCooldown() + 1);
         }
     }
@@ -275,5 +287,50 @@ public final class Encounters {
         if (g.there++ == 40) me.playAmbientSound();
         me.getLookControl().setLookAt(o, 10, 40);
         return g.there < 320;
+    }
+
+    /** A Fox steals up on a Scutter, which rolls up; it noses the ball, listens to it with its head on one side, and trots off. */
+    private static boolean nose(Meet g, PathfinderMob me, LivingEntity o, int t) {
+        var fox = (net.minecraft.world.entity.animal.Fox) me;
+        var ball = (io.github.rowena151.endoverhaul.prey.Scutter) o;
+        if (g.there == 0) {
+            boolean near = o.distanceToSqr(me) < 16;
+            fox.setIsCrouching(near);
+            if (near && !ball.curled()) ball.curl(120);
+            if (!reach(me, o, 0.6, near ? 0.6 : 1.0, t)) {
+                if (near && me.getNavigation().isDone()) me.getMoveControl().setWantedPosition(o.getX(), o.getY(), o.getZ(), 0.6); // a path ends a block short
+                return t < 300;
+            }
+        }
+        int n = g.there++;
+        me.getLookControl().setLookAt(o, 30, 40);
+        if (n == 0) fox.setIsCrouching(false);
+        if (n == 10) fox.setIsInterested(true);
+        if (n == 70) fox.setIsInterested(false);
+        if (n < 90) return true;
+        if (n == 90) {
+            Vec3 off = me.position().subtract(o.position()).multiply(1, 0, 1).normalize().scale(9).add(me.position());
+            me.getNavigation().moveTo(off.x, off.y, off.z, 1.0);
+        }
+        return n < 170 && !me.getNavigation().isDone();
+    }
+
+    /** It has seen that bone walk. It taps it, listens, taps it again; nothing stirs in there, and it gives up. */
+    private static boolean prod(Meet g, PathfinderMob me, LivingEntity o, int t) {
+        if (((Knucklebone) o).getTarget() != null) return false; // it is out, and angry
+        if (g.there == 0 && !reach(me, o, 0.2, 0.8, t)) return t < 300;
+        me.getLookControl().setLookAt(o, 30, 40);
+        int n = g.there++;
+        if (n < 105) me.getNavigation().stop();
+        if (n == 12 || n == 58) ((SeamCrawler) me).triggerAnim(Anims.MOOD, "greet"); // up on its hind legs, and its forelegs drum on the bone
+        if (n == 23 || n == 28 || n == 69 || n == 74) {
+            o.playSound(ModSounds.KNUCKLEBONE_CLACK.get(), 0.35F, 0.8F);
+            ((Knucklebone) o).hide(60);
+        }
+        if (n == 105) {
+            Vec3 off = me.position().subtract(o.position()).multiply(1, 0, 1).normalize().scale(8).add(me.position());
+            me.getNavigation().moveTo(off.x, off.y, off.z, 0.9);
+        }
+        return n < 105 || n < 180 && !me.getNavigation().isDone();
     }
 }

@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.boneshoals;
 
 import io.github.rowena151.endoverhaul.config.BoneShoalsConfig;
+import io.github.rowena151.endoverhaul.config.KnuckleboneConfig;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.fx.Stir;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
@@ -138,6 +139,14 @@ public final class BoneBreath {
         step(level, r, phase(r.bones.site(), now));
     }
 
+    /** The Knucklebones by {@code m} knock on their houses as the light goes by, the nearest first. */
+    static void drum(ServerLevel level, Marrow m) {
+        int r = KnuckleboneConfig.drumRange();
+        if (r <= 0) return;
+        Vec3 at = new Vec3(m.x() + 0.5, m.y() + 0.5, m.z() + 0.5);
+        for (Knucklebone k : level.getEntitiesOfClass(Knucklebone.class, AABB.ofSize(at, 2 * r, 2 * r, 2 * r))) k.company().breathPasses((int) (k.position().distanceTo(at) * 3));
+    }
+
     private static void step(ServerLevel level, Run r, int t) {
         int travel = BoneShoalsConfig.travelTicks(), glow = BoneShoalsConfig.glowTicks();
         List<Marrow> all = r.bones.allMarrow();
@@ -146,6 +155,7 @@ public final class BoneBreath {
         if (t <= travel) {
             int[] lit = passed(all, t);
             for (int i = lit[0]; i < lit[1]; i++) light(level, r, i);
+            if (t % 4 == 0 && lit[0] < all.size()) drum(level, all.get(lit[0]));
             int creak = BoneShoalsConfig.creakTicks();
             if (creak > 0 && t % creak == creak / 2 && lit[0] < all.size()) {
                 Marrow m = all.get(lit[0]);

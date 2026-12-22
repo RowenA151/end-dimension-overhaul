@@ -246,6 +246,7 @@ public final class EndOverhaulConfig {
             VISITS_FADE, VISITS_GAZE_EVERY, VISITS_GAZE_TICKS, VISITS_PATCH_RADIUS, VISITS_MIN_DIST, VISITS_MAX_DIST, VISITS_SCULK_RANGE, VISITS_ARRIVE, VISITS_DESPAWN;
     private static final ModConfigSpec.IntValue PEELED_INTERVAL, PEELED_AWAY, PEELED_ALONE, PEELED_WELL_RANGE, PEELED_SUPERCHARGE, PEELED_OVERFLOW, PEELED_STARE, PEELED_LOOK_BACK;
     private static final ModConfigSpec.BooleanValue SHELLLESS_FROM_SHED;
+    private static final ModConfigSpec.DoubleValue SHELLLESS_SHELL_CHANCE;
     private static final ModConfigSpec.IntValue PEELED_VILLAGE_CAP, PEELED_STEP_OUT;
     private static final ModConfigSpec.IntValue PIN_RADIUS, PIN_TRIES, PIN_VEIN_MIN, PIN_VEIN_MAX, PIN_FIRST_CHECK, PIN_HIVE_SLOWDOWN;
     /** The Custodian (docs/19): a First its End City set rigid, keeping the top vault. */
@@ -1483,7 +1484,9 @@ public final class EndOverhaulConfig {
         ANCHORED_DRAG = b.comment("Horizontal speed kept each tick while it rises through the tears.").defineInRange("drag", 0.9, 0.0, 1.0);
         b.pop();
         b.comment("Shellless Shulkers (bestiary sphere 3): what a shulker becomes when it sheds its shell").push("shellless");
-        SHELLLESS_FROM_SHED = b.comment("A shulker that sheds leaves a Shellless Shulker behind (off: only the Cracked Shulker Shell).").define("fromShed", true);
+        SHELLLESS_FROM_SHED = b.comment("A shulker that sheds leaves a Shellless Shulker behind (off: only its shell, if that comes off whole).").define("fromShed", true);
+        SHELLLESS_SHELL_CHANCE = b.comment("Chance a shell comes off whole: when a shulker sheds, and for each Shulker Shell a Decaying City's cracked shulker would drop (0 none, 1 every one).")
+                .defineInRange("shellChance", 0.25, 0.0, 1.0);
         SHELLLESS_SPEED = b.comment("Shellless Shulker: movement speed. Blocks a second grow with its square: 0.21 wanders at about 1.5 and chases at about 3 (a player walks at 4.3).")
                 .defineInRange("movementSpeed", 0.21, 0.0, 2.0);
         SHELLLESS_WASTES_CHANCE = b.comment("Chance per Destabilisation check that an unnamed shulker out in the Wastes, outside every domain and every Heart's zone, sheds (0 turns it off; farms in the Wastes shed too).")
@@ -2269,6 +2272,7 @@ public final class EndOverhaulConfig {
         FirstDaysConfig.define(b); // docs/07 (2026-12-22): firstDays, firstRegard
         TearCubeConfig.define(b);
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
+        MobUsesConfig.define(b); // 2026-12-22: mobUses
         CocoonConfig.define(b); // docs/12 (2026-12-22): cocoon
         MobLifeConfig.define(b); // docs/12 (2026-12-22): mobLife
         BiomeLifeConfig.define(b); // docs/11 (w3-biomes): biomeLife
@@ -3060,6 +3064,7 @@ public final class EndOverhaulConfig {
     public static int colonyDomainCap() { return safe(COLONY_DOMAIN_CAP, 16); }
     public static int colonyMinDistance() { return safe(COLONY_MIN_DISTANCE, 24); }
     public static boolean shelllessFromShed() { return safeB(SHELLLESS_FROM_SHED, true); }
+    public static double shelllessShellChance() { return safeD(SHELLLESS_SHELL_CHANCE, 0.25); }
     public static double shelllessSpeed() { return safeD(SHELLLESS_SPEED, 0.21); }
     public static double shelllessWastesChance() { return safeD(SHELLLESS_WASTES_CHANCE, 0.0005); }
     public static double decayingCityShellless() { return safeD(DECAYING_SHELLLESS, 0.5); }

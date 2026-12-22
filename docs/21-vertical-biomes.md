@@ -122,6 +122,13 @@ the First with a lamp in its lintel, built of that cave's stone, whose air strea
   the edge. Each cave has its own three waves (`dungeon_themes/strayed_*.json`, ground `endoverhaul:strayed/<cave>`) and all share
   one loot table (`dungeon/strayed_hall`). Like a free-standing arena, a core here pays no Threshold Keys
   (`wildPaysKeys`).
+- **Each cave's hall looks and lies its own way** (2026-12-22): `stray/StrayGround` shapes the arena's floor by up to
+  `strayedHalls.relief` 3 blocks, a step at a time, and level round the core, the vault, the doors and the pillars; `stray/StrayDressing` adds
+  what clung to the rock. Grotto: sunk basins with tears standing round the lamps. Crystal: tilted plates, amethyst growing at the rim.
+  Lantern: one great root winding under the floor, moth roosts under the lit pillars. Heart: four sunk chambers, its grey vessels along the walls between
+  them. Breach: torn across, one side heaved up, Breathing Slate in the tear and moss on the rim.
+- **No gravity crystal over a doorway**: a deep shoal's Upfall Cluster (field 14 wide, 40 long) used to pull whoever walked to one in
+  six or so of the Breach's doorways up past it. World gen asks `StrayDoors.pulls` and hangs none there.
 - **One hall for each doorway**, shared by everyone who uses it, built on the server thread the first time and kept
   (`StrayHalls.Halls`). Halls lie `hallSpacing` apart at negative z, on the far side of the players' pockets.
 - **Placing** (`stray/StrayDoors`): a pure function of the cave's site. The whole doorway fits one chunk, which alone reads its ground and
@@ -129,7 +136,7 @@ the First with a lamp in its lintel, built of that cave's stone, whose air strea
   before a hollow grows anything. Where the island's own rock fills that part of the room to over head height, a passage (`strayedHalls.passage` 10
   blocks) is cut from it toward the middle.
 - `/endoverhaul locate doorway` finds the nearest. Tests: `StrayLayoutTest`, `StrayHallGameTests`, the smoke check "Stray doorways"
-  (looks at the nearest three of each cave and walks a whole hall). Tour `stray` or `stray-<cave>` (`grotto`, `crystal`, `lantern`,
+  (looks at the nearest three of each cave and walks a whole hall). `scripts/play.sh stray_<cave>[_iron]` fights one. Tour `stray` or `stray-<cave>` (`grotto`, `crystal`, `lantern`,
   `heart`, `breach`). The doorway's texture: `scripts/stray-door.py`.
 
 ## The deep layer's forms (2026-12-21, Rowen: "too flat and basic")
@@ -202,6 +209,13 @@ down, and the deep has been living off it since. The design is Claude's (Rowen l
   it looks out. A Bone Block or a Skeleton Skull makes it move house: it leaves the old one with its hoard (`gameplay/knucklebone_hoard`, marrow six times in ten) and hoards
   again for `hoardTicks`, a day. Hurt one and the rest within `rouseRange` 14 get up, knock on their houses and come for you; one alone fights for itself.
   `KnuckleboneSpawner` brings them out near a player, `spawnCap` 7 to a skeleton. Model: `scripts/models/knucklebone.py`, `knucklebone_anims.py`. Film: `scripts/film.sh knucklebone`.
+  - **Among themselves** (`boneshoals/CrabCompany`): two at peace walk up to each other (`meetRange` 9) and greet, claws high. If their houses are of different kinds they mostly
+    (`tradeChance` 0.7) trade: both walk out, bare tails and all, pass each other on the right, try the other's house and back in. Only for show: house and hoard stay where
+    they are, since two crabs look alike. The clip fits one distance (`CrabCompany.GAP` 2.4 blocks), so they shuffle to it first; no trade on uneven ground, nor by one with a name.
+  - **As the breath goes by** in the marrow within `drumRange` 10, each knocks on its house, one after another along the skeleton; one that is shut in knocks from inside.
+  - Sneak and keep still for `curiousTicks` 60 and one within `curiousRange` 9 comes to look at you, and waves. A dragon overhead: it follows it with its eyes, then hides.
+  - A **Seam Crawler** within `seamRange` 5 makes it hide. The Crawler has seen that bone walk: it drums on it with its forelegs, listens, drums again, and gives up (`Encounters`, "prod").
+    Films: `scripts/film.sh crabs meet-prod`.
 - **Its look**: a pale grey haze of bone dust in place of the deep's teal (`fogColor`), white flecks sinking. Sounds and music: docs/16.
 - Tests: `DragonfallTest`, `BoneShoalsGameTests`, smoke `Deep: Bone Shoals`, tour `bones`. Textures: `scripts/bone-shoals-textures.py`.
 

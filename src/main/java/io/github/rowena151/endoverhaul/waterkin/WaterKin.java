@@ -20,6 +20,7 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Bucketable;
 import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -33,7 +34,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * steer themselves a tick at a time, look ahead and never swim out of the water into the void, bolt when one of them is
  * hurt, and flop like any fish on dry land. What each does with its day is {@link #drive}.
  */
-public abstract class WaterKin extends WaterAnimal implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, FishCompany.Shoaler {
+public abstract class WaterKin extends WaterAnimal implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, FishCompany.Shoaler, Bucketable {
     /** Ways tried in turn when what lies ahead is no water: straight on, then turned and tilted, last of all back. */
     private static final double[][] TURNS = {{0, 0}, {0.7, 0}, {-0.7, 0}, {0, 0.8}, {0, -0.8}, {1.5, 0.2}, {-1.5, 0.2}, {1.5, -0.6}, {-1.5, -0.6}, {Math.PI, 0}, {0, 1.5}, {0, -1.5}};
 
@@ -290,12 +291,83 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
         }
     }
 
+    // ---- the bucket ----
+
+    /** Out of a bucket: somebody's, and kept. */
+    private boolean fromBucket;
+
+    /** The bucket it fits in; null for one too big. */
+    @Nullable
+    protected net.minecraft.world.item.Item bucket() {
+        return io.github.rowena151.endoverhaul.registry.ModWaterKin.bucketOf(getType());
+    }
+
+    /** Whether somebody keeps it: named, or out of a bucket or an egg. */
+    public boolean kept() {
+        return isPersistenceRequired() || requiresCustomPersistence() || hasCustomName();
+    }
+
+    @Override
+    public boolean fromBucket() {
+        return fromBucket;
+    }
+
+    @Override
+    public void setFromBucket(boolean from) {
+        fromBucket = from;
+    }
+
+    @Override
+    public boolean requiresCustomPersistence() {
+        return super.requiresCustomPersistence() || fromBucket;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void saveToBucketTag(net.minecraft.world.item.ItemStack stack) {
+        Bucketable.saveDefaultDataToBucketTag(this, stack);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void loadFromBucketTag(net.minecraft.nbt.CompoundTag tag) {
+        Bucketable.loadDefaultDataFromBucketTag(this, tag);
+    }
+
+    @Override
+    public net.minecraft.world.item.ItemStack getBucketItemStack() {
+        var b = bucket();
+        return b == null ? net.minecraft.world.item.ItemStack.EMPTY : new net.minecraft.world.item.ItemStack(b);
+    }
+
+    @Override
+    public SoundEvent getPickupSound() {
+        return net.minecraft.sounds.SoundEvents.BUCKET_FILL_FISH;
+    }
+
+    @Override
+    protected net.minecraft.world.InteractionResult mobInteract(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
+        return bucket() == null ? super.mobInteract(player, hand) : Bucketable.bucketMobPickup(player, hand, this).orElseGet(() -> super.mobInteract(player, hand));
+    }
+
+    @Override
+    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("FromBucket", fromBucket);
+    }
+
+    @Override
+    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        fromBucket = tag.getBoolean("FromBucket");
+    }
+
     // ---- coming and going ----
 
     /** Wild ones are never saved (docs/THEME.md): they come when someone is near. */
     @Override
     public boolean shouldBeSaved() {
-        return super.shouldBeSaved() && (isPersistenceRequired() || requiresCustomPersistence() || hasCustomName());
+        return super.shouldBeSaved() && kept();
     }
 
     @Override
