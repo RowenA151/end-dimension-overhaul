@@ -40,7 +40,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "endoverhaul:shelf_crystal",
+          "name": "endoverhaul:upfall_shard",
           "weight": 2,
           "functions": [
             {

@@ -30,6 +30,8 @@ public final class ModWeather {
             () -> EntityType.Builder.<DragonLightning>of(DragonLightning::new, MobCategory.MISC).noSave().sized(0.0F, 0.0F).clientTrackingRange(16)
                     .updateInterval(Integer.MAX_VALUE).build("dragon_lightning"));
 
+    /** A puff of a Breath Thermal's smoke. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> THERMAL_SMOKE = PARTICLES.register("thermal_smoke", () -> new SimpleParticleType(true));
     /** An Ember Fall's warm drifting mote. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> EMBER_MOTE = PARTICLES.register("ember_mote", () -> new SimpleParticleType(false));
     /** A Mote Swarm's glowing river light (also the glint of a mote set down as a light). */

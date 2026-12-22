@@ -73,7 +73,7 @@ class MusicTest {
                 assertFalse(b.mood(b.biomes().get(id)).isEmpty(), "no pieces for " + id);
             }
         }
-        for (String mood : List.of("domain", "sky", "fight", "withered")) assertFalse(b.mood(mood).isEmpty(), "no pieces for " + mood);
+        for (String mood : List.of("domain", "sky", "fight", "keeper", "after", "withered")) assertFalse(b.mood(mood).isEmpty(), "no pieces for " + mood);
         Set<String> events = new HashSet<>();
         b.moods().values().forEach(m -> events.addAll(m.keySet()));
         assertTrue(events.containsAll(b.keys().keySet()), "a piece that never plays");

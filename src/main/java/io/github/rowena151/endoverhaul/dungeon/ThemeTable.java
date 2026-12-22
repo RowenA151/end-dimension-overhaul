@@ -35,24 +35,95 @@ public final class ThemeTable {
         }
     }
 
-    /** One creature in a wave: an entity id and how many. */
-    public record Spawn(String entity, int count) {}
+    /** Where in the arena a squad comes in: each wave is laid out, not scattered. */
+    public enum From {
+        /** Anywhere on the ring. */
+        ANY,
+        /** Evenly all round the core. */
+        RING,
+        /** By the way in, behind a fighter who has just walked up to the core. */
+        GATE,
+        /** From the arena's far side, where its great piece stands behind the vault. */
+        BACK,
+        /** In two halves, from the left and the right of the way in. */
+        FLANKS,
+        /** Close round the core. */
+        CORE;
+
+        public static From parse(String s) {
+            try {
+                return valueOf(s.toUpperCase(java.util.Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("no such squad place: " + s);
+            }
+        }
+
+        /**
+         * Where creature {@code i} of {@code n} comes in: {bearing, distance} from the core. {@code gate} is the bearing of
+         * the way in, {@code u} and {@code v} in [0, 1) the roll for each, {@code min} and {@code max} the ring's distances.
+         */
+        public double[] spot(int i, int n, double gate, double u, double v, double min, double max) {
+            double far = min + (0.55 + 0.45 * v) * (max - min), spread = n <= 1 ? 0 : (i / (double) (n - 1) - 0.5) * Math.min(1.8, 0.45 * n), jitter = (u - 0.5) * 0.25;
+            return switch (this) {
+                case ANY -> new double[] {u * Math.PI * 2, min + v * (max - min)};
+                case RING -> new double[] {gate + Math.PI / Math.max(1, n) + i * Math.PI * 2 / Math.max(1, n) + jitter, far};
+                case GATE -> new double[] {gate + spread + jitter, far};
+                case BACK -> new double[] {gate + Math.PI + spread + jitter, far};
+                case FLANKS -> new double[] {gate + (i % 2 == 0 ? 1 : -1) * (Math.PI / 2 + (i / 2) * 0.4 - 0.2) + jitter, far};
+                case CORE -> new double[] {gate + i * Math.PI * 2 / Math.max(1, n) + jitter, min};
+            };
+        }
+    }
+
+    /**
+     * One squad in a wave.
+     *
+     * @param entity the creature's id
+     * @param count  how many
+     * @param from   where in the arena they come in
+     * @param after  ticks after the wave begins that their marks show (sooner, if the squads before them are already down)
+     * @param lead   whether the squad's first is the wave's leader: bigger and tougher, and the rest lose heart when it falls
+     */
+    public record Spawn(String entity, int count, From from, int after, boolean lead) {
+        public Spawn(String entity, int count) {
+            this(entity, count, From.ANY, 0, false);
+        }
+    }
 
     /**
      * The arena's traps while a run is fought (plan, Chorus Grove 23:51Z: the quiet Hollow Pith keeps a few blink traps,
-     * plus pushing beams that shove players toward the drop): how many blink traps lie on the floor, and how many
-     * pushing beams sweep it at once.
+     * plus pushing beams that shove players toward the drop). Blink traps lie on the floor all run; the rest take turns, one
+     * volley at a time, so two kinds never land together.
+     *
+     * @param blinkTraps blink traps on the floor
+     * @param beams      pushing beams in a volley
+     * @param pulses     rings that run out over the floor from the core in a volley, to be jumped
+     * @param falls      loose blocks that come down on marked spots in a volley
+     * @param lifts      marked spots that throw whoever stands on them into the air in a volley
+     * @param fall       the block id {@code falls} drops
      */
-    public record Hazards(int blinkTraps, int beams) {
+    public record Hazards(int blinkTraps, int beams, int pulses, int falls, int lifts, String fall) {
         public static final Hazards NONE = new Hazards(0, 0);
+
+        public Hazards(int blinkTraps, int beams) {
+            this(blinkTraps, beams, 0, 0, 0, "");
+        }
 
         public Hazards {
             blinkTraps = Math.max(0, blinkTraps);
             beams = Math.max(0, beams);
+            pulses = Math.max(0, pulses);
+            falls = Math.max(0, falls);
+            lifts = Math.max(0, lifts);
         }
 
         public boolean any() {
-            return blinkTraps > 0 || beams > 0;
+            return blinkTraps > 0 || volleys();
+        }
+
+        /** Whether it has any of the kinds that come in volleys. */
+        public boolean volleys() {
+            return beams > 0 || pulses > 0 || falls > 0 || lifts > 0;
         }
     }
 
