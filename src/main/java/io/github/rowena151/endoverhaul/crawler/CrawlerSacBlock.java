@@ -112,7 +112,7 @@ public class CrawlerSacBlock extends Block implements Nests.Shearable {
         BlockState s = level.getBlockState(pos);
         if (!s.is(this) || s.getValue(EGGS) < FULL) return false;
         for (int i = 0; i < FULL; i++) {
-            SeamCrawler c = hatch(level, pos);
+            SeamCrawler c = hatchOne(level, pos);
             if (c == null) break;
             if (who instanceof LivingEntity e && SeamCrawler.fair(e)) c.setTarget(e);
         }
@@ -128,6 +128,17 @@ public class CrawlerSacBlock extends Block implements Nests.Shearable {
         level.playSound(null, pos, ModSounds.NEST_HARVEST.get(), SoundSource.BLOCKS, 1.0F, 0.9F);
         level.gameEvent(who, GameEvent.SHEAR, pos);
         return true;
+    }
+
+    /** Set where a fire already burns: a tick later, when its item has given it its eggs. */
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
+        if (!old.is(this) && !level.isClientSide && Nests.burning(level, pos)) level.scheduleTick(pos, this, 1);
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (Nests.burning(level, pos)) driveOut(level, pos);
     }
 
     /** Fire beside it: what is in the eggs scrambles out alight, light or no light, before the webbing burns. */
@@ -188,6 +199,13 @@ public class CrawlerSacBlock extends Block implements Nests.Shearable {
      */
     @Nullable
     public static SeamCrawler hatch(ServerLevel level, BlockPos pos) {
+        SeamCrawler c = hatchOne(level, pos);
+        if (c != null) Nests.tear(level, pos);
+        return c;
+    }
+
+    @Nullable
+    private static SeamCrawler hatchOne(ServerLevel level, BlockPos pos) {
         BlockState s = level.getBlockState(pos);
         if (!(s.getBlock() instanceof CrawlerSacBlock) || s.getValue(EGGS) == 0 || !maySpawn(level) || Nests.smoked(level, pos)) return null;
         int range = EndOverhaulConfig.crawlerHatchRange();
@@ -198,7 +216,6 @@ public class CrawlerSacBlock extends Block implements Nests.Shearable {
         if (exit == null) return null;
         SeamCrawler c = emerge(level, exit, true);
         if (c == null) return null;
-        Nests.tear(level, pos);
         level.setBlockAndUpdate(pos, s.setValue(EGGS, s.getValue(EGGS) - 1));
         return c;
     }

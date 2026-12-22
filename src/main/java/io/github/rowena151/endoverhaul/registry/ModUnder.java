@@ -48,7 +48,7 @@ public final class ModUnder {
 
     public static final DeferredBlock<io.github.rowena151.endoverhaul.under.MothRoostBlock> MOTH_ROOST = BLOCKS.register("moth_roost",
             () -> new io.github.rowena151.endoverhaul.under.MothRoostBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(0.3F)
-                    .sound(net.minecraft.world.level.block.SoundType.WOOL).noOcclusion().lightLevel(io.github.rowena151.endoverhaul.under.MothRoostBlock::light)));
+                    .sound(net.minecraft.world.level.block.SoundType.WOOL).noOcclusion().ignitedByLava().lightLevel(io.github.rowena151.endoverhaul.under.MothRoostBlock::light)));
     public static final DeferredItem<BlockItem> MOTH_ROOST_ITEM = ITEMS.register("moth_roost", () -> new TooltipBlockItem(MOTH_ROOST.get(), new Item.Properties()) {
         @Override
         public void appendHoverText(net.minecraft.world.item.ItemStack stack, TooltipContext ctx, java.util.List<net.minecraft.network.chat.Component> lines, net.minecraft.world.item.TooltipFlag flag) {

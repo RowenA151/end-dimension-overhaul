@@ -47,9 +47,9 @@ public final class Nests {
         boolean harvest(ServerLevel level, BlockPos pos, @Nullable Entity who);
     }
 
-    /** Whether fire touches the block. */
+    /** Whether fire that can burn it touches the block (soul fire does not spread, so it is no danger). */
     public static boolean burning(BlockGetter level, BlockPos pos) {
-        for (Direction d : Direction.values()) if (level.getBlockState(pos.relative(d)).getBlock() instanceof BaseFireBlock) return true;
+        for (Direction d : Direction.values()) if (level.getBlockState(pos.relative(d)).getBlock() instanceof FireBlock) return true;
         return false;
     }
 

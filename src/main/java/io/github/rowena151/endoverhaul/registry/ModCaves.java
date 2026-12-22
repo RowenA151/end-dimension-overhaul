@@ -43,7 +43,7 @@ public final class ModCaves {
             () -> EntityType.Builder.of(SeamCrawler::new, MobCategory.MONSTER).sized(1.3F, 0.6F).eyeHeight(0.4F).clientTrackingRange(8).build("seam_crawler"));
 
     public static final DeferredBlock<CrawlerSacBlock> CRAWLER_SAC = BLOCKS.register("crawler_sac",
-            () -> new CrawlerSacBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.6F).noOcclusion().randomTicks()
+            () -> new CrawlerSacBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.6F).noOcclusion().randomTicks().ignitedByLava()
                     .sound(SoundType.FROGSPAWN).pushReaction(PushReaction.DESTROY)));
     public static final DeferredItem<BlockItem> CRAWLER_SAC_ITEM = ITEMS.register("crawler_sac", () -> new BlockItem(CRAWLER_SAC.get(), new Item.Properties()) {
         @Override

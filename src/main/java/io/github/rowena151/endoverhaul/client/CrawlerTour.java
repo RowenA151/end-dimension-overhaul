@@ -47,7 +47,7 @@ final class CrawlerTour {
         sink.add("crawl-nests-night", List.of("time set midnight"), 30, null);
         sink.add("crawl-nests-near", List.of("time set noon", tp(x - 0.5, y + 1.8, z + 3.2, 0, 4)), 30, null);
         List<String> fill = new ArrayList<>(List.of("gamerule sendCommandFeedback false", "kill @e[type=!player]", "time set noon"));
-        fill.add(OW + String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", x - 5, y + 1, z + 6, x + 7, y + 4, z + 6));
+        fill.add(OW + String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", x - 5, y + 1, z + 6, x + 7, y + 6, z + 9));
         fill.add(OW + String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:end_stone", x - 5, y + 2, z + 7, x + 7, y + 4, z + 7));
         String[] roosts = {"moths=0,dust=0", "moths=1,dust=1", "moths=2,dust=3", "moths=3,dust=5"};
         for (int i = 0; i < 4; i++) {
@@ -71,7 +71,8 @@ final class CrawlerTour {
                 OW + String.format(Locale.ROOT, "setblock %d %d %d endoverhaul:moth_roost[moths=3,dust=5]", x + 2, y + 4, z + 6)), 20, null);
         // fire under the full pair: the moths burst out, the hatchlings scramble out burning
         sink.add("crawl-fill-fire", List.of("gamerule doMobSpawning true", tp(x - 0.5, y + 1.7, z + 2.4, -25, -2),
-                OW + String.format(Locale.ROOT, "setblock %d %d %d minecraft:fire", x + 2, y + 3, z + 6)), 8, null);
+                OW + String.format(Locale.ROOT, "setblock %d %d %d minecraft:fire", x + 2, y + 3, z + 6),
+                OW + String.format(Locale.ROOT, "setblock %d %d %d minecraft:fire", x + 2, y + 2, z + 6)), 8, null);
         sink.add("crawl-fill-fire-2", List.of(), 40, null);
         sink.add("crawl-cocoon-near", List.of(tp(x + 5.5, y + 1.2, z + 3.4, 0, 2)), 30, null);
     }

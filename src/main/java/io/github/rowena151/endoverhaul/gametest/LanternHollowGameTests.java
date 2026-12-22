@@ -317,6 +317,20 @@ public final class LanternHollowGameTests {
         h.succeed();
     }
 
+    /** Hung beside a fire that already burns: the moths come out a tick later, not lost with the paper. */
+    @GameTest(template = "empty5")
+    public static void aRoostHungByAFireLetsItsMothsOut(GameTestHelper h) {
+        h.setBlock(ROOST.east().below(), Blocks.NETHERRACK);
+        h.setBlock(ROOST.east(), Blocks.FIRE);
+        h.setBlock(ROOST, roost(2, 0));
+        h.succeedWhen(() -> {
+            var out = h.getLevel().getEntitiesOfClass(ChorusMoth.class, new AABB(h.absolutePos(ROOST)).inflate(6));
+            h.assertTrue(out.size() == 2, out.size() + " moths came out");
+            out.forEach(net.minecraft.world.entity.Entity::discard);
+            h.setBlock(ROOST.east(), Blocks.AIR);
+        });
+    }
+
     /** A dispenser's shears take a calm roost's dust, and a comparator reads how full it is. */
     @GameTest(template = "empty5")
     public static void aDispenserShearsARoost(GameTestHelper h) {

@@ -86,14 +86,17 @@ public class MothRoostBlock extends Block implements Nests.Shearable {
 
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
-        if (!old.is(this) && !level.isClientSide) level.scheduleTick(pos, this, UnderConfig.roostTickInterval());
+        if (!old.is(this) && !level.isClientSide) level.scheduleTick(pos, this, Nests.burning(level, pos) ? 1 : UnderConfig.roostTickInterval());
     }
 
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource r) {
         level.scheduleTick(pos, this, UnderConfig.roostTickInterval());
         boolean night = WeatherMath.night(level.getDayTime());
-        if (Nests.burning(level, pos)) return;
+        if (Nests.burning(level, pos)) {
+            scatter(level, pos); // hung where a fire already burned
+            return;
+        }
         boolean smoked = Nests.smoked(level, pos);
         var hollow = smoked ? null : MothFlights.hollowAt(level, pos);
         if (hollow != null) {
