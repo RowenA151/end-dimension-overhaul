@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.sound.SmallTable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -46,6 +47,19 @@ public final class CreatureVoiceGameTests {
 
     private static List<String> borrowed(List<ResourceLocation> heard) {
         return heard.stream().filter(s -> s.getNamespace().equals("minecraft") && s.getPath().startsWith("entity.")).map(ResourceLocation::toString).toList();
+    }
+
+    /** The client looks a creature's small sounds up by its entity type; one it can't find there would be silent between its calls. */
+    @GameTest(template = "empty5")
+    public static void everyCreatureHasItsSmallSounds(GameTestHelper h) {
+        List<String> bad = new ArrayList<>();
+        for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
+            ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(type);
+            if (!id.getNamespace().equals(EndOverhaul.MODID) || !(type.create(h.getLevel()) instanceof Mob)) continue;
+            if (SmallTable.of(SmallTable.creature(id.getPath(), false)) == null) bad.add(id.toString());
+        }
+        h.assertTrue(bad.isEmpty(), "No small sounds for " + bad);
+        h.succeed();
     }
 
     @GameTest(template = "empty5")

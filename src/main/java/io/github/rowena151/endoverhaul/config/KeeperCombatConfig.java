@@ -29,7 +29,7 @@ public final class KeeperCombatConfig {
         PULL_WINDUP = b.comment("Ticks from its arm going back to the chain's haul. Its clip throws at 11 and hauls at 20.").defineInRange("pullWindup", 20, 2, 200);
         PULL_LOCK = b.comment("The chain is thrown this many ticks before it hauls, and stays where it was thrown: step aside.").defineInRange("pullLock", 9, 0, 200);
         PULL_WIDTH = b.comment("How near the thrown chain still catches: blocks across, over its whole length.").defineInRange("pullWidth", 2.0, 0.5, 16.0);
-        PUNCH_WINDUP = b.comment("Ticks its fist is drawn back before a melee blow lands, on whoever is still in reach.").defineInRange("punchWindup", 8, 0, 100);
+        PUNCH_WINDUP = b.comment("Ticks its fist is drawn back before a melee blow lands, on whoever is still in reach (at 8 no one steps clear in time).").defineInRange("punchWindup", 12, 0, 100);
         PUNCH_REST = b.comment("Ticks after a blow, landed or not, before any chain move may start.").defineInRange("punchRest", 6, 0, 200);
         REST_GUARD = b.comment("Ticks between two of its chain moves (pull, sweep, slam, glare) while it guards.").defineInRange("restGuard", 30, 0, 1200);
         REST_UNBOUND = b.comment("The same, unbound.").defineInRange("restUnbound", 24, 0, 1200);
@@ -103,7 +103,7 @@ public final class KeeperCombatConfig {
     public static int pullWindup() { return safe(PULL_WINDUP, 20); }
     public static int pullLock() { return Math.min(pullWindup(), safe(PULL_LOCK, 9)); }
     public static double pullWidth() { return safeD(PULL_WIDTH, 2.0); }
-    public static int punchWindup() { return safe(PUNCH_WINDUP, 8); }
+    public static int punchWindup() { return safe(PUNCH_WINDUP, 12); }
     public static int punchRest() { return safe(PUNCH_REST, 6); }
     public static int restGuard() { return safe(REST_GUARD, 30); }
     public static int restUnbound() { return safe(REST_UNBOUND, 24); }
