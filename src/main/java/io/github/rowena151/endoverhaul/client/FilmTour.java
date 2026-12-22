@@ -217,7 +217,7 @@ final class FilmTour {
 
     /**
      * Provoked Grazers (scripts/film.sh grazerpack): three on a villager that lets itself be dragged in and gulped, then on one
-     * that steps out of the lane, then one of them struck in mid-breath.
+     * that steps out of the rush of air, then one of them struck in mid-breath.
      */
     private static void grazerPack(ServerLevel end, VisualPassTour.Sink sink) {
         Mob[] prey = new Mob[1];
@@ -278,7 +278,7 @@ final class FilmTour {
         if (pose == io.github.rowena151.endoverhaul.entity.GrazerPack.GATHER && seen[1] == io.github.rowena151.endoverhaul.entity.GrazerPack.WINDED) prey.moveTo(X + 4.5, Y, Z + 2.5, 90, 0);
         seen[2] = pose == io.github.rowena151.endoverhaul.entity.GrazerPack.SWELL ? seen[2] + 1 : 0;
         boolean marked = seen[0] == 1 && seen[2] > io.github.rowena151.endoverhaul.config.GrazerPackConfig.swellTicks() + 6 || seen[0] == 2 && pose == inhale;
-        if (marked && prey.getZ() < Z + 6.5) prey.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(0, 0, 0.2)); // out of the lane at a walk
+        if (marked && prey.getZ() < Z + 6.5) prey.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(0, 0, 0.2)); // out of the rush at a walk
         if (pose == inhale && seen[0] == 3 && prey.distanceTo(herd.get(0)) < 5) for (var g : herd.subList(1, 3)) g.provoke(prey);
         seen[1] = pose;
     }

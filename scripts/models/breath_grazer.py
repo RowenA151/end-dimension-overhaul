@@ -583,7 +583,7 @@ def gaping(idle, t, k, L=0.5):
     p = rest_pose(idle)
     pos(p, "body", 0.25 * k * sh(), 0.6 * k + 0.3 * k * slow(), 1.6 * k)
     rot(p, "body", -5 * k, 0, 0.9 * k * sh(0.8))
-    b = 1 + 0.17 * k + 0.03 * k * slow(0.4)
+    b = 1 + 0.27 * k + 0.03 * k * slow(0.4)
     scl(p, "body", b, b, 1 + 0.08 * k)
     rot(p, "head", 3 * k + 1.2 * k * sh(1.5), 0, 0)
     pos(p, "head", 0, 0, -1.8 * k)
@@ -618,7 +618,7 @@ def swell(idle):
         k = arrive(t, 0.55, 1.25, 0.10, 1.4, 6.0) if t < 1.38 else 1.0
         g = gaping(idle, t + 0.1, max(0.0, k))  # t + 0.1: at 1.4 s it is where the loop starts
         p = blend_in(r, g, min(1.0, ss(0.5, 0.6, t)))
-        scl(p, "body", 1 - 0.13 * out, 1 - 0.15 * out, 1 - 0.05 * out)
+        scl(p, "body", 1 - 0.17 * out, 1 - 0.2 * out, 1 - 0.05 * out)
         pos(p, "body", 0, -2.6 * out, 0.8 * out)
         rot(p, "head", 15 * out, 0, 0)
         scl(p, "mouth", 1 - 0.2 * out, 1 - 0.4 * out, 1)

@@ -976,25 +976,60 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
         return position().add(-net.minecraft.util.Mth.sin(rad) * 1.05 * getScale(), 0.55 * getScale(), net.minecraft.util.Mth.cos(rad) * 1.05 * getScale());
     }
 
-    /** Client: the air streaming into its mouth, and, from the one that leads, the drag on this player. */
+    /**
+     * Client, for the one that leads: the air it and its pack draw in, where it pulls and as hard as it pulls, and the drag
+     * on this player. Bits of the ground lift and tumble to the mouths with threads of breath between, and more comes off
+     * whoever is caught. While they still swell only a little dust stirs.
+     */
     private void drawIn() {
-        if (packPose() == GrazerPack.INHALE) {
-            Vec3 m = mouth();
-            float yaw = yBodyRot * net.minecraft.util.Mth.DEG_TO_RAD;
-            double reach = io.github.rowena151.endoverhaul.config.GrazerPackConfig.reach();
-            for (int i = 0; i < 3; i++) {
-                double far = 1.5 + random.nextDouble() * (reach - 2), a = yaw + (random.nextDouble() - 0.5) * 0.6;
-                double x = m.x - Math.sin(a) * far, y = m.y + (random.nextDouble() - 0.5) * 0.35 * far, z = m.z + Math.cos(a) * far;
-                level().addAlwaysVisibleParticle(io.github.rowena151.endoverhaul.registry.ModWeather.DRAWN_AIR.get(), x, y, z, m.x - x, m.y - y, m.z - z);
-            }
+        org.joml.Vector3f p = entityData.get(DATA_DRAW);
+        double pull = p.length();
+        if (pull < 1.0E-4) return;
+        Vec3 to = new Vec3(entityData.get(DATA_DRAW_TO)), way = new Vec3(p).scale(1 / pull);
+        List<BreathGrazer> mouths = level().getEntitiesOfClass(BreathGrazer.class, getBoundingBox().inflate(8), g -> g.packPose() == GrazerPack.SWELL || g.packPose() == GrazerPack.INHALE);
+        if (mouths.isEmpty()) return;
+        boolean stirring = pull < 1.0E-3;
+        double reach = io.github.rowena151.endoverhaul.config.GrazerPackConfig.reach(), wide = io.github.rowena151.endoverhaul.config.GrazerPackConfig.width();
+        int grit = stirring ? 2 : 4 + 2 * mouths.size(), breath = stirring ? 1 : 1 + mouths.size();
+        for (int i = 0; i < grit + breath; i++) {
+            double far = (stirring ? 1 + random.nextDouble() * reach * 0.6 : 1 + random.nextDouble() * (reach - 1)), aside = (random.nextDouble() - 0.5) * wide;
+            double x = to.x + way.x * far - way.z * aside, z = to.z + way.z * far + way.x * aside;
+            if (i < grit) grit(x, to.y, z, mouths);
+            else breath(new Vec3(x, to.y + (random.nextDouble() - 0.4) * 1.6, z), mouths);
         }
-        org.joml.Vector3f pull = entityData.get(DATA_DRAW);
-        if (pull.lengthSquared() < 1.0E-8F) return;
-        for (Player p : level().players())
-            if (p.isLocalPlayer() && !p.isCreative() && !p.isSpectator()) GrazerPack.drag(p, new Vec3(entityData.get(DATA_DRAW_TO)), new Vec3(pull));
+        for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(to, to.add(way.scale(reach))).inflate(wide, 4, wide),
+                e -> !(e instanceof BreathGrazer) && !e.isSpectator() && GrazerPack.drags(e, to, way))) {
+            if (!stirring || random.nextInt(3) == 0) {
+                // off the one they drag: the dust under its feet, and its own breath
+                grit(e.getRandomX(0.6), e.getY() + 0.5, e.getRandomZ(0.6), mouths);
+                breath(new Vec3(e.getRandomX(0.6), e.getRandomY(), e.getRandomZ(0.6)), mouths);
+            }
+            if (e instanceof Player q && q.isLocalPlayer() && !q.isCreative()) GrazerPack.drag(q, to, new Vec3(p));
+        }
     }
 
-    /** With its pack: to its place in the wall, then mouth first at whoever provoked them. */
+    private Vec3 anyMouth(List<BreathGrazer> mouths) {
+        return mouths.get(random.nextInt(mouths.size())).mouth().add((random.nextDouble() - 0.5) * 0.5, 0.2 + random.nextDouble() * 0.5, (random.nextDouble() - 0.5) * 0.5); // the open gape stands taller than the closed mouth
+    }
+
+    private void breath(Vec3 from, List<BreathGrazer> mouths) {
+        Vec3 d = anyMouth(mouths).subtract(from);
+        level().addAlwaysVisibleParticle(io.github.rowena151.endoverhaul.registry.ModWeather.DRAWN_AIR.get(), from.x, from.y, from.z, d.x, d.y, d.z);
+    }
+
+    /** A bit of the ground under a spot, if there is any within a few blocks below it. */
+    private void grit(double x, double y, double z, List<BreathGrazer> mouths) {
+        BlockPos.MutableBlockPos at = BlockPos.containing(x, y, z).mutable();
+        for (int i = 0; i < 5; i++, at.move(0, -1, 0)) {
+            var shape = level().getBlockState(at).getCollisionShape(level(), at);
+            if (shape.isEmpty()) continue;
+            Vec3 from = new Vec3(x, at.getY() + shape.max(net.minecraft.core.Direction.Axis.Y) + 0.03, z), d = anyMouth(mouths).subtract(from);
+            level().addAlwaysVisibleParticle(io.github.rowena151.endoverhaul.registry.ModWeather.DRAWN_GRIT.get(), from.x, from.y, from.z, d.x, d.y, d.z);
+            return;
+        }
+    }
+
+    /** With its pack: to its place in the bunch, then mouth first at whoever provoked them. */
     private class PackGoal extends Goal implements io.github.rowena151.endoverhaul.combat.WindUp {
         PackGoal() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -1250,7 +1285,8 @@ public class BreathGrazer extends Animal implements FlyingAnimal, io.github.rowe
     private float poseSpeed(RawAnimation pose) {
         if (pose == CRUISE) return Anims.gait(this, 3.5, 0.8F, 1.5F);
         if (pose == DRIFT) return Anims.gait(this, 1.2, 0.7F, 1.4F);
-        if (pose == SWELL) return 28F / Math.max(1, io.github.rowena151.endoverhaul.config.GrazerPackConfig.swellTicks() + io.github.rowena151.endoverhaul.config.GrazerPackConfig.warnTicks()); // made for 1.4 s
+        if (pose == SWELL) return (1 + 0.06F * (getId() % 4)) * 28F / Math.max(1, io.github.rowena151.endoverhaul.config.GrazerPackConfig.swellTicks() + io.github.rowena151.endoverhaul.config.GrazerPackConfig.warnTicks()); // made for 1.4 s; no two quite together
+        if (pose == PACK || pose == INHALE || pose == WINDED) return 0.92F + 0.05F * (getId() % 4);
         if (pose == FLEE) return Anims.gait(this, 5.0, 0.85F, 1.5F);
         // a calf: its plain hover idles only (the variations are timed to the idle slot)
         return isBaby() && (pose == IDLES.clips().get(0) || pose == IDLES.clips().get(1)) ? 1.25F : 1.0F;

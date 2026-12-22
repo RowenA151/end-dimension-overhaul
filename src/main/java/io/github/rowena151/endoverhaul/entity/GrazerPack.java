@@ -3,7 +3,6 @@ package io.github.rowena151.endoverhaul.entity;
 import io.github.rowena151.endoverhaul.combat.AttackTurns;
 import io.github.rowena151.endoverhaul.config.GrazerPackConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
-import io.github.rowena151.endoverhaul.telegraph.Telegraph;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -22,18 +21,21 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Breath Grazers someone provoked, acting as one (Rowen 2026-12-22): they close up into a wall of open mouths, swell, mark
- * a lane on the ground and breathe in together, dragging whoever stands in it to them. More mouths pull harder. Whoever
- * reaches one is gulped and spat out. Stepping out of the lane, a block between, or a blow on one of them (it chokes)
+ * Breath Grazers someone provoked, acting as one (Rowen 2026-12-22): they bunch up facing them, empty themselves and swell,
+ * mouths opening while the first dust stirs toward them, and breathe in together, dragging whoever is in the rush of air to
+ * them. Nothing is drawn on the ground: the air shows where it pulls. More mouths pull harder. Whoever reaches one is
+ * gulped and spat out. Stepping out of the rush, a block between, or a blow on one of them (it chokes)
  * breaks it, and a breath that caught no one leaves them winded. Server side; a player's own drag runs on their client
  * ({@link #drag}), which is the one that moves them.
  */
 public final class GrazerPack {
     /** What a Grazer in a pack is doing (synced, for its pose): nothing, closing up, swelling, breathing in, winded, choking. */
     public static final int NONE = 0, GATHER = 1, SWELL = 2, INHALE = 3, WINDED = 4, CHOKE = 5;
-    /** Its places: sideways and up from the middle of the wall, blocks. */
-    private static final double[][] SLOTS = {{0, 0}, {2.3, 0.1}, {-2.3, 0.2}, {1.2, 1.9}, {-1.2, 2.0}, {0, 3.6}};
-    /** How high over the target's feet the lowest mouths hang, and how far above or below them the lane still pulls. */
+    /** Their rough places in the bunch: sideways, up and forward from its middle, blocks. Each hangs a little off its own. */
+    private static final double[][] SLOTS = {{0.3, 0, 0}, {2.5, 0.5, 0.9}, {-2.2, 0.2, -0.5}, {1.1, 2.1, -0.9}, {-1.6, 2.2, 0.6}, {0.2, 3.9, -0.3}};
+    /** The pull, as strong as this, that only stirs the dust: too weak to feel. */
+    private static final double STIR = 5.0E-4;
+    /** How high over the target's feet the lowest mouths hang, and how far above or below them the breath still pulls. */
     private static final double HANG = 0.5, TALL = 4;
     /** Blocks farther than this from the one they are after, they let it go. */
     private static final double LOSE = 32;
@@ -44,9 +46,9 @@ public final class GrazerPack {
     private final List<BreathGrazer> members = new ArrayList<>();
     private int phase = GATHER, ticks;
     private long ticked = Long.MIN_VALUE, angryUntil;
-    /** The wall's middle at mouth height and the way it faces (level, unit). Fixed once the lane is marked. */
+    /** The bunch's middle at mouth height and the way it faces (level, unit). Fixed once the air stirs. */
     @Nullable private Vec3 middle, facing;
-    /** Who holds the pack's turn and shows its lane. */
+    /** Who holds the pack's turn and draws the air. */
     @Nullable private BreathGrazer lead;
 
     private GrazerPack(LivingEntity target) {
@@ -131,7 +133,7 @@ public final class GrazerPack {
         if (middle == null || ticks % 10 == 0) place(level);
         for (BreathGrazer g : members) if (g.packPose() != GATHER && g.packPose() != CHOKE) g.packPose(GATHER);
         if (middle == null || ticks < GrazerPackConfig.gatherTicks()) return;
-        List<BreathGrazer> there = members.stream().filter(g -> g.packPose() == GATHER && g.position().distanceToSqr(slot(g)) < 1.2 * 1.2).toList();
+        List<BreathGrazer> there = members.stream().filter(g -> g.packPose() == GATHER && g.position().distanceToSqr(slot(g)) < 1.6 * 1.6).toList();
         if (there.size() < GrazerPackConfig.min() || there.size() < members.size() && ticks < GrazerPackConfig.gatherTicks() + PATIENCE) return;
         BreathGrazer first = there.get(0);
         if (!AttackTurns.claim(first, target, GrazerPackConfig.swellTicks() + GrazerPackConfig.warnTicks() + GrazerPackConfig.inhaleTicks())) return;
@@ -147,13 +149,11 @@ public final class GrazerPack {
         int mark = GrazerPackConfig.swellTicks();
         if (ticks < mark) aim();
         else if (ticks == mark) {
-            if (!open(level, facing)) { // the target went where the lane would cross a drop or a wall
+            if (!open(level, facing)) { // the target went where the breath would cross a drop or a wall
                 rest(level);
                 return;
             }
-            Vec3 on = new Vec3(middle.x, target.getY(), middle.z);
-            // the chevrons run the way you will be dragged: to the mouths
-            Telegraph.strip(level, lead, on.add(facing.scale(GrazerPackConfig.reach())), on, GrazerPackConfig.width(), Telegraph.CYAN, GrazerPackConfig.warnTicks());
+            lead.showDraw(middle, facing.scale(STIR)); // the first dust lifts and creeps toward them
         } else if (ticks >= mark + GrazerPackConfig.warnTicks()) {
             phase = INHALE;
             ticks = 0;
@@ -221,7 +221,6 @@ public final class GrazerPack {
     /** The breath is over, one way or another. */
     private void end() {
         if (lead == null) return;
-        if (lead.level() instanceof ServerLevel level) Telegraph.cancel(level, lead);
         lead.hideDraw();
         AttackTurns.release(lead, target);
         lead = null;
@@ -292,10 +291,12 @@ public final class GrazerPack {
         return level.clip(new ClipContext(from, e.position().add(0, e.getBbHeight() * 0.6, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e)).getType() == HitResult.Type.MISS;
     }
 
-    /** {@code g}'s place in the wall, where its feet go. */
+    /** {@code g}'s place in the bunch, where its feet go: never quite the same twice, and it sways about it. */
     private Vec3 slot(BreathGrazer g) {
         double[] s = SLOTS[Math.max(0, members.indexOf(g)) % SLOTS.length];
-        return middle.add(-facing.z * s[0], s[1] - 0.55, facing.x * s[0]);
+        double t = phase == GATHER ? ticked * 0.09 + g.getId() * 1.7 : g.getId() * 1.7;
+        double aside = s[0] + 0.35 * Math.sin(t), up = s[1] + 0.25 * Math.sin(t * 1.3 + 1), on = s[2] + 0.5 * Math.sin(t * 0.7 + 2);
+        return middle.add(-facing.z * aside + facing.x * on, up - 0.55, facing.x * aside + facing.z * on);
     }
 
     /** Where {@code g} should fly now; null: hang where it is. */
@@ -304,14 +305,14 @@ public final class GrazerPack {
         return middle == null || phase == WINDED || g.packPose() == CHOKE ? null : slot(g);
     }
 
-    /** What {@code g} faces: once the lane is marked, straight down it, toed in a little; before that, the target. */
+    /** What {@code g} faces: the target, or once the air stirs the spot it was at. */
     Vec3 faces(BreathGrazer g) {
         return phase == INHALE || phase == SWELL && ticks >= GrazerPackConfig.swellTicks() ? middle.add(facing.scale(GrazerPackConfig.distance())) : target.position();
     }
 
     // ---- the drag, on both sides ----
 
-    /** Whether the breath drawn to {@code to}, facing {@code way}, has hold of {@code e}: in the lane, with no block between. */
+    /** Whether the breath drawn to {@code to}, facing {@code way}, has hold of {@code e}: in its reach and width, with no block between. */
     static boolean drags(LivingEntity e, Vec3 to, Vec3 way) {
         Vec3 d = e.position().subtract(to);
         double along = d.x * way.x + d.z * way.z, aside = Math.abs(d.x * -way.z + d.z * way.x);
@@ -322,7 +323,7 @@ public final class GrazerPack {
     static void drag(LivingEntity e, Vec3 to, Vec3 pull) {
         double s = pull.length();
         if (s < 1.0E-5 || e.isPassenger() || !drags(e, to, pull.scale(1 / s))) return;
-        // Down the lane, and only a little toward its middle: at a walk you can still step out sideways.
+        // Straight in, and only a little toward its middle: at a walk you can still step out sideways.
         Vec3 way = pull.scale(1 / s), d = e.position().subtract(to);
         double aside = d.x * -way.z + d.z * way.x, inward = -0.3 * Mth.clamp(aside / (GrazerPackConfig.width() / 2), -1, 1);
         Vec3 in = new Vec3(-way.x - way.z * inward, 0, -way.z + way.x * inward);

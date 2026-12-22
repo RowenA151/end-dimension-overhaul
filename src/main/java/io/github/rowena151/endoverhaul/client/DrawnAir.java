@@ -25,7 +25,8 @@ final class DrawnAir extends TextureSheetParticle {
         zd = dz;
         hasPhysics = false;
         lifetime = 8 + (int) (Math.sqrt(dx * dx + dy * dy + dz * dz) * 1.2) + random.nextInt(3);
-        size = 0.07F + random.nextFloat() * 0.07F;
+        size = 0.05F + random.nextFloat() * 0.06F;
+        alpha = 0.75F;
         int c = FastColor.ARGB32.lerp(random.nextFloat(), LookConfig.BREATH_FROM.i(), LookConfig.BREATH_TO.i());
         setColor((c >> 16 & 255) / 255F, (c >> 8 & 255) / 255F, (c & 255) / 255F);
         pickSprite(sprites);
@@ -58,6 +59,6 @@ final class DrawnAir extends TextureSheetParticle {
 
     @Override
     public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
+        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
     }
 }

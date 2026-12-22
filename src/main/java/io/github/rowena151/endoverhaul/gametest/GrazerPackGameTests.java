@@ -128,7 +128,7 @@ public final class GrazerPackGameTests {
                 x.prey.moveTo(at[0]);
                 x.prey.setDeltaMovement(Vec3.ZERO);
             }
-            if (x.prey.getHealth() < 1000) x.lost("gulped outside the lane");
+            if (x.prey.getHealth() < 1000) x.lost("gulped outside the breath");
             else if (at[0] != null && x.prey.position().distanceTo(at[0]) > 0.6) x.lost("dragged " + x.prey.position().distanceTo(at[0]) + " outside the lane");
             else if (at[0] != null && x.pose == GrazerPack.WINDED && x.poseTicks > 5) x.won();
         });
