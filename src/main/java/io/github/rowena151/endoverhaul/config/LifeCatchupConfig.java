@@ -13,7 +13,7 @@ public final class LifeCatchupConfig {
 
     private static ModConfigSpec.BooleanValue ENABLED, MOSS_EVERYWHERE, GROVE_REVIVE, PARTICLES;
     private static ModConfigSpec.IntValue BUDGET_MICROS, BLOCKS_PER_TICK, READS_PER_TICK, CHECKS_PER_TICK, SWEEP_PER_TICK, SPOT_RECHECK, PARTICLE_COUNT;
-    private static ModConfigSpec.DoubleValue DIE_MINUTES, REVIVE_MINUTES, NEW_MINUTES, REVIVE_LIFE, PARTICLE_CHANCE, STRENGTH_STEP;
+    private static ModConfigSpec.DoubleValue DIE_MINUTES, REVIVE_MINUTES, NEW_MINUTES, REVIVE_LIFE, PARTICLE_CHANCE, PARTICLE_RANGE, STRENGTH_STEP, FRONT_SPEED, FRONT_SPAN;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -39,9 +39,13 @@ public final class LifeCatchupConfig {
                 "fade with time).").defineInRange("spotRecheckTicks", 2400, 20, 1728000);
         STRENGTH_STEP = b.comment("A fading domain's strength is followed in steps of this size (smaller: more checks while it fades).")
                 .defineInRange("strengthStep", 0.0625, 0.001, 1.0);
-        DIE_MINUTES = b.comment("Minutes for a whole loaded chunk to die (alive to quiet), columns spread at random over it.")
-                .defineInRange("dieMinutes", 4.0, 0.0, 600.0);
-        REVIVE_MINUTES = b.comment("Minutes for a whole loaded chunk to come back to life.").defineInRange("reviveMinutes", 6.0, 0.0, 600.0);
+        DIE_MINUTES = b.comment("Minutes for a whole loaded chunk to die (alive to quiet) once the front reaches it.")
+                .defineInRange("dieMinutes", 1.5, 0.0, 600.0);
+        REVIVE_MINUTES = b.comment("Minutes for a whole loaded chunk to come back to life once the front reaches it.").defineInRange("reviveMinutes", 2.0, 0.0, 600.0);
+        FRONT_SPEED = b.comment("Blocks a second a change of life crosses the land at: out from the Eyrie (or a placed Heart) when life comes back, in",
+                "toward it when life goes. 0: no front, every loaded chunk changes at once, scattered.").defineInRange("frontSpeed", 0.6, 0.0, 64.0);
+        FRONT_SPAN = b.comment("Blocks between one front and the next in a wide domain (at frontSpeed this is the longest a loaded chunk waits).")
+                .defineInRange("frontSpan", 160.0, 16.0, 4096.0);
         NEW_MINUTES = b.comment("Minutes for a newly generated chunk to take the life of the moment (0: as fast as the budget allows, so it is",
                 "done before it is seen).").defineInRange("newChunkMinutes", 0.0, 0.0, 600.0);
         MOSS_EVERYWHERE = b.comment("Whether Breath Moss outside a Breath Fen (Groves, clutches, domain floors) greys to Ashen Moss with no life and",
@@ -50,9 +54,10 @@ public final class LifeCatchupConfig {
                 .define("groveRevives", true);
         REVIVE_LIFE = b.comment("Live life at or above which a Grove's withered chorus turns plain again (keep it above chorusGrove.witherLife).")
                 .defineInRange("groveReviveLife", 0.3, 0.0, 1.0);
-        PARTICLES = b.comment("Whether a converted block now and then gives off a wisp (grey ash dying, a cyan glow reviving).").define("particles", true);
-        PARTICLE_CHANCE = b.comment("Chance a converted block gives off its wisp.").defineInRange("particleChance", 0.25, 0.0, 1.0);
-        PARTICLE_COUNT = b.comment("Particles in one wisp.").defineInRange("particleCount", 2, 0, 32);
+        PARTICLES = b.comment("Whether a block that changes under open air gives off a wisp (flakes of ash dying, violet motes reviving).").define("particles", true);
+        PARTICLE_CHANCE = b.comment("Chance a converted block gives off its wisp.").defineInRange("particleChance", 0.6, 0.0, 1.0);
+        PARTICLE_COUNT = b.comment("Particles in one wisp.").defineInRange("particleCount", 3, 0, 32);
+        PARTICLE_RANGE = b.comment("Blocks from which a player sees the wisps.").defineInRange("particleRange", 80.0, 0.0, 256.0);
         b.pop();
     }
 
@@ -88,13 +93,16 @@ public final class LifeCatchupConfig {
     public static int sweepPerTick() { return safe(SWEEP_PER_TICK, 32); }
     public static int spotRecheckTicks() { return safe(SPOT_RECHECK, 2400); }
     public static double strengthStep() { return safeD(STRENGTH_STEP, 0.0625); }
-    public static double dieMinutes() { return safeD(DIE_MINUTES, 4.0); }
-    public static double reviveMinutes() { return safeD(REVIVE_MINUTES, 6.0); }
+    public static double dieMinutes() { return safeD(DIE_MINUTES, 1.5); }
+    public static double reviveMinutes() { return safeD(REVIVE_MINUTES, 2.0); }
     public static double newChunkMinutes() { return safeD(NEW_MINUTES, 0.0); }
     public static boolean mossGreysEverywhere() { return safeB(MOSS_EVERYWHERE, true); }
     public static boolean groveRevives() { return safeB(GROVE_REVIVE, true); }
     public static double groveReviveLife() { return safeD(REVIVE_LIFE, 0.3); }
     public static boolean particles() { return safeB(PARTICLES, true); }
-    public static double particleChance() { return safeD(PARTICLE_CHANCE, 0.25); }
-    public static int particleCount() { return safe(PARTICLE_COUNT, 2); }
+    public static double particleChance() { return safeD(PARTICLE_CHANCE, 0.6); }
+    public static double particleRange() { return safeD(PARTICLE_RANGE, 80); }
+    public static double frontSpeed() { return safeD(FRONT_SPEED, 0.6); }
+    public static double frontSpan() { return safeD(FRONT_SPAN, 160); }
+    public static int particleCount() { return safe(PARTICLE_COUNT, 3); }
 }

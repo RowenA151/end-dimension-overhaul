@@ -91,6 +91,11 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         return all;
     }
 
+    /** Is it striking: past turning, its blow about to land where it points? */
+    public boolean committed() {
+        return phase == Phase.STRIKE;
+    }
+
     /** Is it stumbling or getting its breath after a blow? */
     public boolean recovering() {
         return phase == Phase.RECOVER;
@@ -285,7 +290,7 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         Swing s = swings.get(now);
         Blow b = s.blow().get();
         LivingEntity t = aim;
-        boolean hit = maySwing() && fair(t) && gap(mob, t) <= b.reach() && rise(mob, t) <= MobCombatConfig.rise() && inArc(t) && mob.getSensing().hasLineOfSight(t);
+        boolean hit = maySwing() && fair(t) && gap(mob, t) <= b.reach() && rise(mob, t) <= MobCombatConfig.rise() && (s.line() ? inStrip(t) : inArc(t)) && mob.getSensing().hasLineOfSight(t);
         if (hit) {
             boolean shield = t.isDamageSourceBlocked(mob.damageSources().mobAttack(mob));
             blow(mob, t, b.damage());
@@ -354,10 +359,20 @@ public class SwingGoal extends MeleeAttackGoal implements WindUp {
         return to.lengthSqr() < 0.04 || to.normalize().dot(ahead()) >= Math.cos(Math.toRadians(MobCombatConfig.arc() / 2));
     }
 
+    /** On the marked ground, or partly on it: a marked blow lands there and nowhere else. */
+    private boolean inStrip(LivingEntity t) {
+        Vec3 to = new Vec3(t.getX() - mob.getX(), 0, t.getZ() - mob.getZ()), dir = ahead();
+        return to.dot(dir) > -0.2 && Math.abs(to.x * dir.z - to.z * dir.x) <= (stripWidth() + t.getBbWidth()) / 2;
+    }
+
+    private double stripWidth() {
+        return Math.max(0.9, mob.getBbWidth());
+    }
+
     private void mark(Swing s, int left) {
         if (!s.line() || !(mob.level() instanceof ServerLevel sl)) return;
         Blow b = s.blow().get();
-        Tell.strip(sl, mob.position(), ahead(), b.reach() + mob.getBbWidth() / 2 + 0.6, 0.9, b.windup() + s.lead(), left);
+        Tell.strip(sl, mob.position(), ahead(), b.reach() + mob.getBbWidth() / 2 + 0.6, stripWidth(), b.windup() + s.lead(), left);
     }
 
     private void sound(@Nullable Supplier<SoundEvent> s) {

@@ -64,29 +64,4 @@ def spout():
             fh.write('{"animation":{"frametime":2,"interpolate":true}}\n')
 
 spout()
-def roost():
-    paper, shade, gold = (226, 214, 236), (190, 172, 206), (232, 223, 174)
-    for name, glow in (("moth_roost_side", False), ("moth_roost_side_lit", True)):
-        rnd = random.Random(name)
-        img = Image.new("RGBA", (16, 16))
-        for y in range(16):
-            for x in range(16):
-                c = lerp(paper, shade, rnd.random() * 0.5 + (0.3 if x in (0, 15) else 0))
-                if x in (4, 11) or y in (2, 13):
-                    c = gold if glow else lerp(shade, (150, 140, 160), 0.5)
-                elif glow and 3 < y < 13 and 4 < x < 11:
-                    c = lerp(c, (255, 248, 220), 0.5)
-                img.putpixel((x, y), c + (255,))
-        img.save(OUT + name + ".png")
-    img = Image.new("RGBA", (16, 16))
-    rnd = random.Random("moth_roost_end")
-    for y in range(16):
-        for x in range(16):
-            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
-            c = (120, 100, 140) if d < 3 else lerp((226, 214, 236), (190, 172, 206), rnd.random() * 0.5)
-            if abs(d - 6) < 0.6:
-                c = gold
-            img.putpixel((x, y), c + (255,))
-    img.save(OUT + "moth_roost_end.png")
-
-roost()
+# the Moth Roost is drawn by block-texture-pass.py

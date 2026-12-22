@@ -22,10 +22,8 @@ Republish it with every file in this folder, `creatures/` included.
 - A scene id `mob:<id>@<v>` draws `<id>`'s model with `creatures/<id>-<v>.png` and only that variant's optional bones
   (`role_<v>_*` on the First, `var_<v>` on the Lith; a plain `mob:the-first` hides every role piece and `mob:lith` shows
   `var_grove`). The First's six role textures are copied in as `creatures/the-first-<role>.png` from
-  `textures/entity/the_first_<role>.png`; copy them again when they change. The dragons' variants are copied the same way:
-  `wild-dragon-young.png` (the Young Dragon, from `young_dragon.png`: it has no model of its own and is drawn on the wild
-  dragon's, with the juvenile bone scales of `MOB_BONE_SCALE` in `world.js`), and the old hides `cluster-dragon-old.png`
-  and `wild-dragon-old.png` from `textures/entity/dragon_age/`.
+  `textures/entity/the_first_<role>.png`; copy them again when they change. The old dragons' hides, `cluster-dragon-old.png`
+  and `wild-dragon-old.png`, are copied the same way from `textures/entity/dragon_age/`.
 - `stories.js`: the three video stories and their scenes; its header says how to add one. `more/stories.pages.js` draws them and
   `player.js` plays them. The mp4s go in `films/`, are not in git, and are kept in the project files (`book-films/`).
 - `tunes.js` and `music/`: the music page's players and its 40-second cuts of `sounds/music/*.ogg`. Cut one again with

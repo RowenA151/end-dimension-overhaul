@@ -40,3 +40,12 @@ def streak(rows, size=8):
 WHITE, CORE, RIM = (255, 255, 255), (246, 238, 255), (178, 120, 255)
 streak([(WHITE, 0.35), (WHITE, 0.8), (WHITE, 0.8), (WHITE, 0.35)]).save(os.path.join(OUT, "storm_dust.png"))
 streak([(RIM, 0.4), (RIM, 0.9), (CORE, 1.0), (CORE, 1.0), (RIM, 0.9), (RIM, 0.4)]).save(os.path.join(OUT, "storm_spark.png"))
+
+# The land's life changing (life/LifeCatchup): a torn flake of ash where a block dies, a violet mote (Breath Moss's colour) where it wakes.
+flake = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
+for y, row in enumerate(["........", "..ab....", ".abbc...", ".bbbca..", "..cbbb..", "...abca.", "....c...", "........"]):
+    for x, k in enumerate(row):
+        if k != ".":
+            flake.putpixel((x, y), {"a": (232, 228, 238), "b": (200, 194, 210), "c": (150, 143, 164)}[k] + (255,))
+flake.save(os.path.join(OUT, "life_ash.png"))
+dot((255, 250, 255), (176, 112, 255)).save(os.path.join(OUT, "life_mote.png"))

@@ -625,6 +625,7 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
             }
             return state.setAndContinue(io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(model, a));
         }));
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.moods(this, model, true));
         controllers.add(actions());
     }
 

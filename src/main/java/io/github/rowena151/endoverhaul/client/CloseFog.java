@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FogRenderer;
@@ -74,7 +75,9 @@ public final class CloseFog {
             var level = Minecraft.getInstance().level;
             boolean air = level != null && level.dimension() == Level.END && e.getCamera().getFluidInCamera() == FogType.NONE;
             share = air && plain > 0 ? Math.min(1, e.getFarPlaneDistance() / plain) : 1;
-            around = air ? Math.max(DeepVeil.depth(e.getCamera()), Math.max(StormFog.drawn(), Starveil.band(e.getCamera()))) : 0;
+            // the Hanging Waters' own fog closes in just so: a pack's water is its sky's colour, not the End's teal
+            around = air ? Math.max(DeepVeil.depth(e.getCamera()), Math.max(StormFog.drawn(), Starveil.band(e.getCamera())))
+                    : DeepVeil.underwater(e.getCamera()) && !DeepVeil.blind(e.getCamera()) ? 1 : 0;
             EndLight.keepHaze(e);
             FarLand.fog(e);
         });
@@ -134,6 +137,7 @@ public final class CloseFog {
         s.safeGetUniform("AirColor").set(fog[0], fog[1], fog[2]);
         s.safeGetUniform("AirFog").set(planes.start(), planes.end());
         s.safeGetUniform("Amount").set(amount, sky);
+        s.safeGetUniform("Water").set(e.getCamera().getFluidInCamera() == FogType.WATER ? (float) EndOverhaulConfig.packWaterTint() : -1F);
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();

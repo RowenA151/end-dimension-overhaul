@@ -11,6 +11,7 @@
         { "name": "Samples", "type": "int", "count": 1, "values": [ 8 ] },
         { "name": "VeilColor", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
         { "name": "AirColor", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
-        { "name": "AirFog", "type": "float", "count": 3, "values": [ 0.0, 1.0, 1.0 ] }
+        { "name": "AirFog", "type": "float", "count": 3, "values": [ 0.0, 1.0, 1.0 ] },
+        { "name": "FarReach", "type": "float", "count": 1, "values": [ 0.0 ] }
     ]
 }

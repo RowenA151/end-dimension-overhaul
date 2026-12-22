@@ -62,6 +62,11 @@ public final class WeatherClient {
         return deckClock + partial * deckRate;
     }
 
+    /** How many ticks of {@link #deckTime} pass in a game tick now. */
+    static double deckRate() {
+        return Math.max(1, deckRate);
+    }
+
     /** The End's sky, with the weather's soft light added to the dark (a Mote Swarm's, an Ember Fall's). */
     public static final class EndEffects extends DimensionSpecialEffects.EndEffects {
         @Override
