@@ -69,7 +69,7 @@ final class PlayTour {
     private static final String END = "execute in minecraft:the_end run ";
     private static final int FRAME_EVERY = 4;
     private static final double EDGE = 4;
-    /** On the name of an arena or a Keeper's hall: the bot backs off from a creature winding up close to it, once it has had {@link #NOTICE} ticks to see them. */
+    /** On the name of an arena, a Keeper's hall or a fight on the ground: the bot runs aside from the dragon's attacks, and backs off from a creature winding up close to it, once it has had {@link #NOTICE} ticks to see them. */
     private static final String CAREFUL = "_careful";
     private static final int NOTICE = 5;
     /** On a scene's name: plain iron armour and sword. */
@@ -104,6 +104,9 @@ final class PlayTour {
     /** For a careful bot: where the nearest creature is that is about to strike it; null if none. */
     private static volatile Vec3 threat;
     private static int threatTicks;
+    /** For a careful bot in a dragon fight: where the dragon is while one of its attacks goes on; null if none does. */
+    private static volatile Vec3 dodge;
+    private static int dodgeTicks, side;
     /** The Keeper whose fist is drawn back at the bot, and what {@link #blow} knows of that punch. */
     private static ThresholdKeeper puncher;
     private static long punchAt, steppedAway, keeperHurt;
@@ -190,6 +193,7 @@ final class PlayTour {
             home = null;
             fell = died = null;
             puncher = null;
+            dodge = null;
             unreached = drawTicks = blocked = detour = 0;
             lastTrial = "";
             place.run();
@@ -576,6 +580,8 @@ final class PlayTour {
         String now = d.fightPhase() + " " + d.getPhaseManager().getCurrentPhase().getPhase() + " attack " + d.attacks().current() + " crystals " + d.crystalsAlive();
         if (!now.equals(lastDragon) || end.getGameTime() % 100 == 0) note("DRAGON", now + String.format(" at %.0f %.0f %.0f, %.0f from the player", d.getX(), d.getY(), d.getZ(), d.distanceTo(p)));
         lastDragon = now;
+        dodgeTicks = careful && d.isAlive() && d.attacks().current() != null ? dodgeTicks + 1 : 0;
+        dodge = dodgeTicks > NOTICE ? d.position() : null;
         if (d.getHealth() != lastDragonHealth) note("DRAGON_HP", String.format("%.1f / %.0f", d.getHealth(), d.getMaxHealth()));
         lastDragonHealth = d.getHealth();
     }
@@ -814,6 +820,19 @@ final class PlayTour {
             if (e instanceof ClusterDragon d && d.isAlive()) dragon = d;
             if (e instanceof EndCrystal c && c.distanceTo(me) < 90 && sees(mc, me, c.position().add(0, 1, 0)) && (crystal == null || c.distanceTo(me) < crystal.distanceTo(me))) crystal = c;
         }
+        // an attack is on: it runs across the dragon's line, to the side its home is on, and keeps to that side
+        Vec3 from = dodge;
+        if (from != null && dragon != null) {
+            mc.options.keyUse.setDown(false);
+            float line = yawTo(me, from);
+            if (side == 0) side = home != null && Mth.wrapDegrees(yawTo(me, home) - line) < 0 ? -1 : 1;
+            heading = Mth.wrapDegrees(line + 90 * side);
+            aim(me, heading, 0, 0.6F);
+            walk(mc, me, heading);
+            me.setSprinting(forward);
+            return;
+        }
+        side = 0;
         Mob foe = foe(mc, me, 5);
         if (foe != null) {
             swing(mc, me, foe);
