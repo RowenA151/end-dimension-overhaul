@@ -104,7 +104,7 @@ final class CaveLandmarks {
         double[] b = {foot[0] + Math.cos(t) * 5, foot[1] + h * 1.45, foot[2] + Math.sin(t) * 5}, c = {a[0] + Math.cos(t) * rim * 0.6, foot[1] + h * 0.7, a[1] + Math.sin(t) * rim * 0.6};
         double thick = UnderConfig.landmarkThickness();
         pen.clear = foot[1] + 6;
-        pen.root(foot, thick, slate);
+        pen.root(foot, 0.8 + thick * 0.95, slate);
         CaveShapes.limb(foot, b, c, u -> 0.8 + thick * 0.95 * Math.pow(1 - u, 1.2), pen.x0, pen.z0, (x, y, z, u, d) ->
                 pen.put(x, y, z, u > 0.62 + 0.15 * CaveWalls.n(pen.s, x, y / 6, z, 2.4, 8) ? weeping : slate));
     }
@@ -191,10 +191,10 @@ final class CaveLandmarks {
             return CaveLandmarks.foot(s, x, z);
         }
 
-        /** What reaches down from a foot to the ground, where a shear or a terrace left that lower than planned. */
+        /** What reaches down from a foot to the ground, where a shear or a terrace left that lower than planned; it widens on the way, as a rock's foot does. */
         void root(double[] foot, double radius, BlockState b) {
             double[] end = {foot[0], foot[1] - ROOT, foot[2]}, mid = {foot[0], foot[1] - ROOT / 2.0, foot[2]};
-            CaveShapes.limb(foot, mid, end, u -> radius, x0, z0, (x, y, z, u, d) -> put(x, y, z, b));
+            CaveShapes.limb(foot, mid, end, u -> radius * (1 + 0.35 * u), x0, z0, (x, y, z, u, d) -> put(x, y, z, b));
         }
 
         void put(int x, int y, int z, BlockState b) {
