@@ -47,16 +47,17 @@ for d in sorted(os.listdir(src)):
             if any(cr): e['r']=[r(-cr[0]),r(-cr[1]),r(cr[2])]
             if tr: e['tr']=1
             els.append(e)
-    A=json.load(open(ap))['animations']; anims=[]
+    A=json.load(open(ap))['animations']; anims=[]; have={b['n'] for b in bones}
     for name,a in A.items():
         bs=[]
         for bn,b in a.get('bones',{}).items():
+            if bn not in have: continue  # a part only another body of these clips has (the giant Puffwisp's ribs)
             ch={}
             for c,spec in b.items():
                 sg=(lambda v:[-v[0],-v[1],v[2]]) if c=='rotation' else (lambda v:[-v[0],v[1],v[2]]) if c=='position' else (lambda v:v)
                 def V(v):
                     if isinstance(v,(int,float)): v=[v,v,v]
-                    return [r(x) for x in sg([float(x) for x in v])]
+                    return [r(x,2) for x in sg([float(x) for x in v])]  # a hundredth of a degree or pixel: a version of the book holds only 256 MiB
                 if isinstance(spec,list) or isinstance(spec,(int,float)): ch[c]=[[0,V(spec),0]]
                 elif 'vector' in spec: ch[c]=[[0,V(spec['vector']),0]]
                 else:
