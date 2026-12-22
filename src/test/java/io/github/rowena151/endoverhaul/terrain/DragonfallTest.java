@@ -91,11 +91,32 @@ class DragonfallTest {
                     for (int y = DragonBones.BOTTOM; y <= DragonBones.TOP; y++) if (a.at(x, y, z) != DragonBones.NONE) past = Math.max(past, s.outside(x + 0.5, z + 0.5));
                 }
             assertTrue(past <= DragonBones.OVERHANG, "a bone " + past + " past the reach of the fall");
-            assertTrue(last > 0.95F && a.allMarrow().get(0).when() < 0.1F, "marrow from " + a.allMarrow().get(0).when() + " to " + last);
+            // the first of it lies out along the tail, the last of it in the skull, by the jaws
+            DragonBones.Marrow tail = a.allMarrow().get(0), head = a.allMarrow().get(a.allMarrow().size() - 1);
+            assertTrue(s.u(tail.x(), tail.z()) < -60 * s.scale(), "the light starts at u " + s.u(tail.x(), tail.z()));
+            assertTrue(Math.hypot(head.x() - a.mouth()[0], head.z() - a.mouth()[2]) < 26, "the light ends " + Math.hypot(head.x() - a.mouth()[0], head.z() - a.mouth()[2]) + " blocks from the jaws");
             int[] room = a.room();
             assertNotNull(room);
             assertEquals(DragonBones.NONE, a.at(room[0], room[1], room[2]));
             assertTrue(walk(a, room), "no way from the jaws to the room at " + room[0] + " " + room[1] + " " + room[2] + ", seed " + seed);
+        }
+    }
+
+    /** The greatest dragon the config allows still fits under the top of the band bones may stand in, and in its ground's reach. */
+    @Test
+    void theGreatestFits() {
+        Dragonfall.Settings big = new Dragonfall.Settings(true, S.cell(), 1, S.tries(), 1.15, 1.15, S.half(), S.reach(), S.top(), S.topVary(), S.plate(), S.crack(), S.tilt(), S.trough(), S.heave(),
+                S.thickMin(), S.thickMax(), S.keel(), S.gone(), S.bottomMin());
+        for (long seed = 1; seed <= 12; seed++) {
+            Dragonfall.Site s = any(new Dragonfall(seed, big, (x, z) -> true));
+            DragonBones b = DragonBones.of(s, big, 0.04);
+            int far = (int) (s.half() + s.reach()) + 12;
+            for (int x = (int) s.x() - far; x <= s.x() + far; x++)
+                for (int z = (int) s.z() - far; z <= s.z() + far; z++) {
+                    assertEquals(DragonBones.NONE, b.at(x, DragonBones.TOP, z), "sliced off at the top, seed " + seed);
+                    if (s.outside(x + 0.5, z + 0.5) > DragonBones.OVERHANG)
+                        for (int y = DragonBones.BOTTOM; y <= DragonBones.TOP; y++) assertEquals(DragonBones.NONE, b.at(x, y, z), "a bone past the reach, seed " + seed);
+                }
         }
     }
 

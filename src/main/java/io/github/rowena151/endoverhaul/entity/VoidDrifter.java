@@ -1282,11 +1282,15 @@ public class VoidDrifter extends Animal implements ItemSteerable, Bucketable, ne
     @Override
     public void saveToBucketTag(ItemStack stack) {
         Bucketable.saveDefaultDataToBucketTag(this, stack);
-        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.BUCKET_ENTITY_DATA, stack, t -> t.putInt("Age", getAge()));
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.BUCKET_ENTITY_DATA, stack, t -> {
+            t.putInt("Age", getAge());
+            t.putDouble("Marrow", io.github.rowena151.endoverhaul.boneshoals.DragonMarrow.added(this));
+        });
     }
 
     @Override
     public void loadFromBucketTag(CompoundTag tag) {
+        io.github.rowena151.endoverhaul.boneshoals.DragonMarrow.add(this, tag.getDouble("Marrow")); // before its health, which may need the room
         Bucketable.loadDefaultDataFromBucketTag(this, tag);
         if (tag.contains("Age")) setAge(tag.getInt("Age"));
     }

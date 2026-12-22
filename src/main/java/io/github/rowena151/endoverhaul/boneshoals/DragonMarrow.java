@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.BoneShoalsConfig;
 import io.github.rowena151.endoverhaul.registry.ModBoneShoals;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.young.YoungDragon;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -12,6 +13,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -29,7 +31,7 @@ public final class DragonMarrow {
     private static final ResourceLocation HARDIER = EndOverhaul.id("dragon_marrow");
 
     public static boolean takes(LivingEntity e) {
-        return e.isAlive() && (e.getType().is(TAKES) || e instanceof OwnableEntity o && o.getOwnerUUID() != null || e instanceof AbstractHorse h && h.isTamed());
+        return e.isAlive() && !(e instanceof YoungDragon young && young.isLeaving()) && (e.getType().is(TAKES) || e instanceof OwnableEntity o && o.getOwnerUUID() != null || e instanceof AbstractHorse h && h.isTamed());
     }
 
     /** Health its marrow has added so far. */
@@ -39,6 +41,12 @@ public final class DragonMarrow {
         return m == null ? 0 : m.amount();
     }
 
+    /** Makes the health its marrow has added {@code amount} in all (a creature let out of its bucket has what it went in with). */
+    public static void add(LivingEntity e, double amount) {
+        var health = e.getAttribute(Attributes.MAX_HEALTH);
+        if (health != null && amount > 0) health.addOrReplacePermanentModifier(new AttributeModifier(HARDIER, amount, AttributeModifier.Operation.ADD_VALUE));
+    }
+
     /** Whether another would do {@code e} any good. */
     public static boolean wants(LivingEntity e) {
         return e.getHealth() < e.getMaxHealth() || added(e) + 1e-6 < BoneShoalsConfig.marrowHealth() * BoneShoalsConfig.marrowMost();
@@ -46,10 +54,9 @@ public final class DragonMarrow {
 
     /** Feeds one to {@code e}. */
     public static void feed(ServerLevel level, LivingEntity e) {
-        var health = e.getAttribute(Attributes.MAX_HEALTH);
         double had = added(e), most = BoneShoalsConfig.marrowHealth() * BoneShoalsConfig.marrowMost();
-        if (health != null && had + 1e-6 < most)
-            health.addOrReplacePermanentModifier(new AttributeModifier(HARDIER, Math.min(most, had + BoneShoalsConfig.marrowHealth()), AttributeModifier.Operation.ADD_VALUE));
+        if (had + 1e-6 < most) add(e, Math.min(most, had + BoneShoalsConfig.marrowHealth()));
+        if (e instanceof Mob mob) mob.setPersistenceRequired(); // somebody's now
         e.heal((float) BoneShoalsConfig.marrowHeal());
         level.playSound(null, e, ModSounds.MARROW_FED.get(), e.getSoundSource(), 1.0F, 0.9F + level.random.nextFloat() * 0.2F);
         level.sendParticles(new DustParticleOptions(MarrowBoneBlock.GLOW, 1.1F), e.getX(), e.getY(0.6), e.getZ(), 14, e.getBbWidth() * 0.4, e.getBbHeight() * 0.25, e.getBbWidth() * 0.4, 0);

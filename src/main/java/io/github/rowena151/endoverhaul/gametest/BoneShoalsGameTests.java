@@ -5,9 +5,12 @@ import io.github.rowena151.endoverhaul.boneshoals.BonePlumeBlock;
 import io.github.rowena151.endoverhaul.boneshoals.DragonMarrow;
 import io.github.rowena151.endoverhaul.boneshoals.MarrowBoneBlock;
 import io.github.rowena151.endoverhaul.config.BoneShoalsConfig;
+import io.github.rowena151.endoverhaul.entity.VoidDrifter;
 import io.github.rowena151.endoverhaul.registry.ModBoneShoals;
+import io.github.rowena151.endoverhaul.registry.ModDrifters;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -113,6 +116,24 @@ public class BoneShoalsGameTests {
         h.assertTrue(marrow.getCount() == 16 - most, "it took " + (16 - marrow.getCount()) + " marrow");
         h.assertTrue(wolf.getHealth() == wolf.getMaxHealth(), "it is not healed");
         p.discard();
+        h.succeed();
+    }
+
+    /** A wild Void Drifter that ate marrow stays, and a bucket keeps what the marrow gave it. */
+    @GameTest(template = "empty5")
+    public static void aDrifterKeepsItsMarrow(GameTestHelper h) {
+        VoidDrifter fed = h.spawnWithNoFreeWill(ModDrifters.VOID_DRIFTER.get(), AT);
+        h.assertTrue(DragonMarrow.takes(fed), "a Drifter won't take marrow");
+        DragonMarrow.feed(h.getLevel(), fed);
+        h.assertTrue(fed.isPersistenceRequired(), "it would still vanish");
+        ItemStack bucket = fed.getBucketItemStack();
+        fed.saveToBucketTag(bucket);
+        VoidDrifter out = h.spawnWithNoFreeWill(ModDrifters.VOID_DRIFTER.get(), AT);
+        out.loadFromBucketTag(bucket.get(DataComponents.BUCKET_ENTITY_DATA).copyTag());
+        h.assertTrue(Math.abs(DragonMarrow.added(out) - BoneShoalsConfig.marrowHealth()) < 1e-6, "the bucket kept " + DragonMarrow.added(out));
+        h.assertTrue(out.getHealth() == fed.getHealth(), "it came out with " + out.getHealth() + " health");
+        fed.discard();
+        out.discard();
         h.succeed();
     }
 }

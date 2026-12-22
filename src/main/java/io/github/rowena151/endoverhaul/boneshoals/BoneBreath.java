@@ -11,9 +11,11 @@ import io.github.rowena151.endoverhaul.terrain.DragonBones;
 import io.github.rowena151.endoverhaul.terrain.DragonBones.Marrow;
 import io.github.rowena151.endoverhaul.terrain.Dragonfall;
 import io.github.rowena151.endoverhaul.worldgen.DragonfallSource;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
@@ -24,6 +26,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -37,11 +40,11 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 public final class BoneBreath {
     private BoneBreath() {}
 
-    /** One skeleton with players at it. {@code full}: how much of its marrow is full now. */
+    /** One skeleton with players at it. {@code full}: which of its marrow was full when last seen, by its place in the list. */
     private static final class Run {
         final DragonBones bones;
         long seen;
-        int full;
+        final BitSet full = new BitSet();
 
         Run(DragonBones bones) {
             this.bones = bones;
@@ -49,15 +52,15 @@ public final class BoneBreath {
     }
 
     private static final Map<Dragonfall.Site, Run> RUNS = new HashMap<>();
-    /** Ticks between looks for players at a fall, and how long the breath goes on blowing. */
-    private static final int LOOK = 20, BLOW = 34;
+    /** Ticks between looks for players at a fall. */
+    private static final int LOOK = 20;
 
     public static void onStopped(ServerStoppedEvent e) {
         RUNS.clear();
     }
 
     public static void onLevelTick(LevelTickEvent.Post e) {
-        if (!(e.getLevel() instanceof ServerLevel level) || level.dimension() != Level.END) return;
+        if (!(e.getLevel() instanceof ServerLevel level) || level.dimension() != Level.END || !level.tickRateManager().runsNormally()) return;
         long now = level.getGameTime();
         if (now % LOOK == 0) look(level, now);
         if (RUNS.isEmpty()) return;
@@ -105,21 +108,30 @@ public final class BoneBreath {
     /** Marrow left lit when the last player went, or lit since in a chunk that was away, goes dim; what is full is counted. */
     private static void settle(ServerLevel level, Run r, long now) {
         int phase = phase(r.bones.site(), now);
-        r.full = 0;
         double travel = BoneShoalsConfig.travelTicks();
-        for (Marrow m : r.bones.allMarrow()) {
+        List<Marrow> all = r.bones.allMarrow();
+        for (int i = 0; i < all.size(); i++) {
+            Marrow m = all.get(i);
             BlockPos at = new BlockPos(m.x(), m.y(), m.z());
-            if (!level.isLoaded(at)) continue;
-            BlockState s = level.getBlockState(at);
-            if (!(s.getBlock() instanceof MarrowBoneBlock)) continue;
+            BlockState s = state(level, at);
+            if (s == null) continue;
+            boolean bone = s.getBlock() instanceof MarrowBoneBlock;
+            r.full.set(i, bone && s.getValue(MarrowBoneBlock.MARROW) == MarrowBoneBlock.FULL);
             double since = phase - m.when() * travel;
-            if (s.getValue(MarrowBoneBlock.MARROW) == MarrowBoneBlock.FULL) r.full++;
-            else if (s.getValue(MarrowBoneBlock.MARROW) == MarrowBoneBlock.LIT && (since < 0 || since > BoneShoalsConfig.glowTicks())) set(level, at, s, MarrowBoneBlock.DIM);
+            if (bone && s.getValue(MarrowBoneBlock.MARROW) == MarrowBoneBlock.LIT && (since < 0 || since > BoneShoalsConfig.glowTicks())) set(level, at, s, MarrowBoneBlock.DIM);
         }
     }
 
+    /** The block at {@code at}, or null where its chunk isn't there yet: {@code isLoaded} says yes to one still being made, and asking that one would hold the tick up. */
+    @Nullable
+    private static BlockState state(ServerLevel level, BlockPos at) {
+        LevelChunk chunk = level.getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4);
+        return chunk == null ? null : chunk.getBlockState(at);
+    }
+
+    /** Known shape: the neighbours are not asked, one of them may lie in a chunk that isn't there. */
     private static void set(ServerLevel level, BlockPos at, BlockState s, int marrow) {
-        level.setBlock(at, s.setValue(MarrowBoneBlock.MARROW, marrow), Block.UPDATE_CLIENTS);
+        level.setBlock(at, s.setValue(MarrowBoneBlock.MARROW, marrow), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
 
     private static void tick(ServerLevel level, Run r, long now) {
@@ -133,7 +145,7 @@ public final class BoneBreath {
         // the last of it, exactly 1, goes with the last tick
         if (t <= travel) {
             int[] lit = passed(all, t);
-            for (int i = lit[0]; i < lit[1]; i++) light(level, r, all.get(i));
+            for (int i = lit[0]; i < lit[1]; i++) light(level, r, i);
             int creak = BoneShoalsConfig.creakTicks();
             if (creak > 0 && t % creak == creak / 2 && lit[0] < all.size()) {
                 Marrow m = all.get(lit[0]);
@@ -144,28 +156,28 @@ public final class BoneBreath {
             int[] out = passed(all, t - glow);
             for (int i = out[0]; i < out[1]; i++) {
                 BlockPos at = new BlockPos(all.get(i).x(), all.get(i).y(), all.get(i).z());
-                if (!level.isLoaded(at)) continue;
-                BlockState s = level.getBlockState(at);
-                if (s.getBlock() instanceof MarrowBoneBlock && s.getValue(MarrowBoneBlock.MARROW) == MarrowBoneBlock.LIT) set(level, at, s, MarrowBoneBlock.DIM);
+                BlockState s = state(level, at);
+                if (s != null && s.getBlock() instanceof MarrowBoneBlock && s.getValue(MarrowBoneBlock.MARROW) == MarrowBoneBlock.LIT) set(level, at, s, MarrowBoneBlock.DIM);
             }
         }
         double[] j = r.bones.mouth(), f = r.bones.facing();
         Vec3 jaws = new Vec3(j[0], j[1], j[2]), way = new Vec3(f[0], 0.12, f[1]).normalize();
-        if (!level.isLoaded(BlockPos.containing(jaws))) return;
+        if (state(level, BlockPos.containing(jaws)) == null) return;
+        int inhale = BoneShoalsConfig.inhaleTicks(), blow = BoneShoalsConfig.blowTicks();
         // drawn in as the light comes up the neck, and let go
-        if (t >= travel - 60 && t < travel && t % 3 == 0) Stir.inhale(level, jaws.add(way.scale(5)), 7, (t - travel + 60) / 60.0, jaws);
-        if (t == travel - 46) level.playSound(null, jaws.x, jaws.y, jaws.z, ModSounds.BONE_INHALE.get(), SoundSource.AMBIENT, 3.0F, 1.0F);
+        if (t >= travel - inhale && t < travel && t % 3 == 0) Stir.inhale(level, jaws.add(way.scale(5)), 7, (t - travel + inhale) / (double) inhale, jaws);
+        if (t == Math.max(0, travel - 46)) level.playSound(null, jaws.x, jaws.y, jaws.z, ModSounds.BONE_INHALE.get(), SoundSource.AMBIENT, 3.0F, 1.0F);
         if (t == travel) level.playSound(null, jaws.x, jaws.y, jaws.z, ModSounds.BONE_BREATH.get(), SoundSource.AMBIENT, 4.0F, 0.95F + level.random.nextFloat() * 0.1F);
-        if (t >= travel && t < travel + BLOW) blow(level, jaws, way, 1 - (t - travel) / (double) BLOW);
+        if (t >= travel && t < travel + blow) blow(level, jaws, way, 1 - (t - travel) / (double) blow);
     }
 
-    private static void light(ServerLevel level, Run r, Marrow m) {
+    private static void light(ServerLevel level, Run r, int i) {
+        Marrow m = r.bones.allMarrow().get(i);
         BlockPos at = new BlockPos(m.x(), m.y(), m.z());
-        if (!level.isLoaded(at)) return;
-        BlockState s = level.getBlockState(at);
-        if (!(s.getBlock() instanceof MarrowBoneBlock) || s.getValue(MarrowBoneBlock.MARROW) == MarrowBoneBlock.FULL) return;
-        boolean full = r.full < BoneShoalsConfig.fullMost() && level.random.nextDouble() < BoneShoalsConfig.fullChance();
-        if (full) r.full++;
+        BlockState s = state(level, at);
+        if (s == null || !(s.getBlock() instanceof MarrowBoneBlock) || s.getValue(MarrowBoneBlock.MARROW) == MarrowBoneBlock.FULL) return;
+        boolean full = r.full.cardinality() < BoneShoalsConfig.fullMost() && level.random.nextDouble() < BoneShoalsConfig.fullChance();
+        if (full) r.full.set(i);
         set(level, at, s, full ? MarrowBoneBlock.FULL : MarrowBoneBlock.LIT);
     }
 
@@ -186,7 +198,7 @@ public final class BoneBreath {
             Vec3 d = e.getBoundingBox().getCenter().subtract(jaws);
             double far = d.dot(way), off = d.subtract(way.scale(far)).length();
             if (far < -1 || far > reach || off > 2.5 + far * 0.25 || e.isSpectator() || e instanceof Player p && p.getAbilities().flying) continue;
-            double push = BoneShoalsConfig.blowPush() * 0.14 * power * (1 - 0.7 * Math.max(0, far) / reach);
+            double push = BoneShoalsConfig.blowPush() * power * (1 - 0.7 * Math.max(0, far) / reach);
             e.push(way.x * push, push * 0.25, way.z * push);
             e.hurtMarked = true;
         }

@@ -174,9 +174,9 @@ down, and the deep has been living off it since. The design is Claude's (Rowen l
   snapped. In the brain case stands a chest (`chests/dragonfall`: Dragon Marrow, wing membrane, now and then a Dragon Scale).
 - **The breath still in it** (`boneshoals/BoneBreath`). While someone is there, every `breathTicks` 3600 a pale star-gold light runs through the Marrow
   Bones from the tail to the skull in `travelTicks` 260, creaking as it goes. The eyes light; the jaws draw air in and breathe out, `blowReach` 18
-  blocks, and push whoever stands before them. A little of the marrow swells full (`fullMost` 10). The time comes from the game's clock and the seed, so nothing is saved.
+  blocks, and push whoever stands before them. A little of the marrow swells full (`fullMost` 10), and pistons do not move it. The time comes from the game's clock and the seed, so nothing is saved.
 - **Dragon Marrow** (`boneshoals/DragonMarrow`), scooped by hand out of full Marrow Bone: fed to a beast of your own it heals 20 and adds 4 health for good, five
-  times. Pets with an owner, tamed horses and `#endoverhaul:takes_dragon_marrow` (Void Drifter, Yoked, Wick, young dragon) take it. A Marrow Bone taken
+  times. Pets with an owner, tamed horses and `#endoverhaul:takes_dragon_marrow` (Void Drifter, Yoked, Wick, young dragon) take it; whatever has eaten it no longer despawns, and a Drifter keeps it in its bucket. A Marrow Bone taken
   home with Silk Touch is filled again by a bottle of Dragon's Breath.
 - **Bone Plumes** (`boneshoals/BonePlumeBlock`): tube worms with cyan crowns in colonies on the bones. They draw in when a player comes within 4.5 blocks (1.4
   sneaking) or something brushes them; a comparator reads 15 out, 0 in, so one is a hidden proximity sensor. Picked while out; drawn in, only by shears.

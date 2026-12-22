@@ -107,7 +107,7 @@ public final class BoneShoals {
                 else if (dust.mossed(x, z, 0)) level.setBlock(m.setY(top), stone, Block.UPDATE_CLIENTS);
             }
         if (r.nextDouble() >= BoneShoalsConfig.boulderChance()) return;
-        double rad = 1.3 + r.nextDouble() * 1.5, flat = 0.65 + r.nextDouble() * 0.3;
+        double rad = BoneShoalsConfig.boulderMin() + r.nextDouble() * (BoneShoalsConfig.boulderMax() - BoneShoalsConfig.boulderMin()), flat = 0.65 + r.nextDouble() * 0.3;
         int cx = x0 + 3 + r.nextInt(10), cz = z0 + 3 + r.nextInt(10), cy = top(falls, site, cx, cz);
         if (cy == Integer.MIN_VALUE) return;
         for (int dx = -3; dx <= 3; dx++)

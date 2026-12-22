@@ -31,7 +31,7 @@ public final class ModBoneShoals {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(EndOverhaul.MODID);
 
     public static final DeferredBlock<MarrowBoneBlock> MARROW_BONE = BLOCKS.register("marrow_bone",
-            () -> new MarrowBoneBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BONE_BLOCK).lightLevel(MarrowBoneBlock::light)));
+            () -> new MarrowBoneBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BONE_BLOCK).lightLevel(MarrowBoneBlock::light).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK))); // moved while lit, it would stay lit
     public static final DeferredItem<BlockItem> MARROW_BONE_ITEM = ITEMS.register("marrow_bone", () -> new TooltipBlockItem(MARROW_BONE.get(), new Item.Properties()));
     public static final DeferredBlock<BonePlumeBlock> BONE_PLUME = BLOCKS.register("bone_plume",
             () -> new BonePlumeBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).noCollission().instabreak().noOcclusion()
