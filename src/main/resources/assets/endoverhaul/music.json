@@ -29,6 +29,9 @@
     "hushed"
   ],
   "moods": {
+    "after": {
+      "after_the_fall": 1
+    },
     "crystal_cave": {
       "shelf_held_in_air": 2,
       "shelf_refraction": 2,
@@ -36,6 +39,7 @@
       "cave_inside_the_stone": 4
     },
     "deep": {
+      "waters_hanging": 1,
       "deep_hushed": 3,
       "alone_the_long_dark": 2,
       "obsidian_black_glass": 1,
@@ -95,8 +99,12 @@
       "inverted_upfall": 5,
       "deep_no_floor": 1
     },
+    "keeper": {
+      "fight_the_keeper": 1
+    },
     "kelp": {
       "kelp_slow_water": 4,
+      "waters_hanging": 1,
       "kelp_between_the_leaves": 3,
       "cave_weeping": 1
     },
@@ -183,9 +191,10 @@
       "sky_loose_stars": 1
     },
     "waters": {
-      "kelp_slow_water": 2,
-      "kelp_between_the_leaves": 2,
-      "cave_weeping": 3,
+      "kelp_slow_water": 1,
+      "waters_hanging": 6,
+      "kelp_between_the_leaves": 1,
+      "cave_weeping": 1,
       "deep_no_floor": 1,
       "hushed_two_notes": 1
     },
@@ -203,6 +212,7 @@
     "domain_what_sleeps": -2,
     "shelf_held_in_air": 2,
     "kelp_slow_water": -4,
+    "waters_hanging": -3,
     "deep_hushed": 0,
     "sky_unchained": 2,
     "alone_no_one_here": 0,
@@ -232,7 +242,9 @@
     "sky_cradle": 5,
     "sky_loose_stars": -3,
     "fight_the_chain_breaks": 0,
-    "fight_stormfall": -2
+    "fight_stormfall": -2,
+    "fight_the_keeper": -1,
+    "after_the_fall": 0
   },
   "phrases": {
     "dragon": {

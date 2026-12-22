@@ -133,7 +133,7 @@ def held_in_air():
 
 # ------------------------------------------------------------------------------------------------ the Void Kelp Forest
 
-@track('kelp_slow_water', -4, 'Slow Water', kelp=4, fen=2, grotto=2, duskcap=1, shoals=1, waters=2)
+@track('kelp_slow_water', -4, 'Slow Water', kelp=4, fen=2, grotto=2, duskcap=1, shoals=1, waters=1)
 def slow_water():
     # Everything sways: harp rising and sinking under a solo violin that takes long bows. F minor (Ab major).
     s = Song(170, 41); beat = 1.02
@@ -153,6 +153,20 @@ def slow_water():
         if i < len(starts): strings(s, 'str', c, B(i), 13, .3, 4.5, 6)
     lay(s, 'deep', cloud(cellos, ['f2', 'c3', 'g3', 'ab3'], 165, 6, 12), 2, .4, 14, 25)
     return s.mix({'harp': dict(dry=.45, wet=.42, rt=5, dark=3500, lp=6000), 'vn': dict(dry=.22, wet=.55, rt=6.5, lp=4800), 'str': dict(dry=.3, wet=.5, rt=7, lp=3200), 'deep': dict(dry=.35, wet=.3, lp=900)}, -23.5, 2, 13)
+
+@track('waters_hanging', -3, 'Hanging Water', waters=6, deep=1, kelp=1)
+def hanging_water():
+    # Lakes with no bed and no shore: harp drops that fall upward, glass under them, and a horn from below. F# minor.
+    s = Song(176, 121); drops = [['f#3', 'c#4', 'g#4', 'a4'], ['d3', 'a3', 'e4', 'f#4', 'c#5'], ['e3', 'b3', 'g#4'], ['b2', 'f#3', 'c#4', 'd4', 'a4'], ['f#3', 'c#4', 'e4', 'b4']]
+    t = 5.0; i = 0
+    while t < 158:
+        d = drops[i % 5]; gap = .55 + .25 * np.sin(i * 1.7)
+        for j, q in enumerate(d): s.play('h', harp(), q, t + j * gap * (1 - .09 * j), None, 40, .5 + .06 * j, -.4 + .2 * j, loose=.04)
+        if i % 3 == 1: s.play('g', glass(), n(d[-1]) + 12, t + len(d) * gap + .4, 5, 60, .28, .3, a=1.2, r=3)
+        t += 8.6 + 2.4 * np.sin(i * 2.3); i += 1
+    lay(s, 'w', cloud(violas, ['f#3', 'a3', 'c#4', 'b3', 'f#3'], 168, 122, 14), 3, .22, 18, 25); lay(s, 'w', cloud(cellos, ['f#2', 'd2', 'e2', 'f#2'], 168, 123, 14), 3, .4, 14, 25)
+    for at, m in ((38, [('f#3', 4), ('c#4', 5), ('b3', 2.4), ('g#3', 5), ('f#3', 8)]), (92, [('c#4', 4), ('e4', 5), ('d4', 2.4), ('a3', 9)]), (128, [('f#3', 4), ('c#4', 5), ('b3', 2.4), ('g#3', 5), ('f#3', 9)])): line(s, 'hn', horn, m, at, .34, .1, .8, 2, .4, 30)
+    return s.mix({'h': dict(dry=.34, wet=.55, rt=8, dark=3600, lp=5000), 'g': dict(dry=.15, wet=.55, rt=9, lp=4200), 'w': dict(dry=.25, wet=.4, rt=8, lp=1600), 'hn': dict(dry=.05, wet=.65, rt=9, dark=2200, lp=2000)}, -25, 2, 14)
 
 # ------------------------------------------------------------------------------------------------ the Hushed Shoals
 
@@ -308,7 +322,7 @@ def refraction():
     for t, q in ((28, 'f#3'), (88, 'd#3'), (132, 'b2')): s.play('lo', cellos(), q, t, 16, 40, .25, .2, a=6, r=8)
     return s.mix({'g': dict(dry=.2, wet=.65, rt=10, dark=5500, hp=200, shimmer=.15), 'r': dict(dry=.1, wet=.55, rt=9, lp=5000), 'k': dict(dry=.15, wet=.5, rt=8, lp=3000), 'halo': dict(dry=.15, wet=.4, rt=9, lp=3600), 'lo': dict(dry=.2, wet=.5, rt=8, lp=900)}, -26, 2, 14)
 
-@track('kelp_between_the_leaves', 3, 'Between the Leaves', kelp=3, fen=1, grotto=1, shoals=1, waters=2)
+@track('kelp_between_the_leaves', 3, 'Between the Leaves', kelp=3, fen=1, grotto=1, shoals=1, waters=1)
 def between_the_leaves():
     # Violas leaning in and out like something breathing under water, a flute that only ever says two notes. Eb major, on C.
     s = Song(176, 80); ch = [['c3', 'g3', 'eb4'], ['ab2', 'eb3', 'c4'], ['bb2', 'f3', 'd4'], ['g2', 'd3', 'bb3']]
@@ -432,7 +446,7 @@ def slow_heart():
     line(s, 'b', bassoon, [('bb2', 3), ('f3', 4.4), ('eb3', 1.8), ('c3', 3.4), ('bb2', 7)], 48, .45, -.3, .4, 1.4, .3); line(s, 'b', horn, [('f3', 3), ('bb3', 4.4), ('ab3', 1.8), ('f3', 3.4), ('gb3', 7)], 96, .5, .3, .4, 1.4, .3, 30); line(s, 'b', bassoon, [('db3', 3), ('c3', 3), ('bb2', 10)], 140, .4, -.3, .4, 1.4, .3)
     return s.mix({'d': dict(dry=.25, wet=.5, rt=6, dark=900, lp=500), 'st': dict(dry=.35, wet=.5, rt=7, lp=2000), 'b': dict(dry=.1, wet=.6, rt=8, lp=2000)}, -25, 1, 14)
 
-@track('cave_weeping', 3, 'What the Stone Weeps', grotto=4, kelp=1, fen=1, heart_cave=1, waters=3)
+@track('cave_weeping', 3, 'What the Stone Weeps', grotto=4, kelp=1, fen=1, heart_cave=1, waters=1)
 def weeping():
     # Drops: single piano notes falling at no particular time, and a viola that nearly finds a tune in them. G phrygian.
     s = Song(176, 90); rng = np.random.default_rng(90); t = 4
@@ -568,6 +582,41 @@ def stormfall():
     for b in range(4, 60, 4): strings(s, 'pad', [['c3', 'g3', 'eb4'], ['f3', 'c4', 'g4']][b // 4 % 2], T(b), bar * 4, .35, 1.2, 1.6, .6)
     drum(s, T(64), 1, 'c3'); brass([('c3', 5)], 64, .9); s.play('lo', bass(), 'c2', T(64), 3, 90, .7, 0, a=.03, r=2.5)
     return s.mix({'sp': dict(dry=.75, wet=.2, rt=2.6), 'dr': dict(dry=.55, wet=.32, rt=3.4, lp=3500), 'ro': dict(dry=.4, wet=.3, rt=3, lp=2500), 'br': dict(dry=.4, wet=.42, rt=3.8), 'hi': dict(dry=.35, wet=.42, rt=4), 'pad': dict(dry=.4, wet=.35, rt=4, lp=4000), 'lo': dict(dry=.6, wet=.2, rt=2.5, lp=1200)}, -18, .3, 4)
+
+@track('fight_the_keeper', -1, 'What It Keeps', keeper=1)
+def what_it_keeps():
+    # The Threshold Keeper: a stone thing walking. Three, three and two; a bell; and the call ground down to its low notes. C# dorian.
+    s = Song(152, 124); e = .3; bar = 8 * e; T = lambda b: 1 + b * bar; roots = ['c#2', 'c#2', 'b1', 'c#2', 'e2', 'c#2', 'g#1', 'b1']
+    for b in range(60):
+        r = n(roots[b % 8]); lull = 26 <= b < 32; g = .55 if b < 6 or lull else .9
+        for i in (0, 3, 6):
+            if lull and i: continue
+            s.play('st', spic_b(), r if r >= 28 else r + 12, T(b) + i * e, None, 100, g * (1 if i == 0 else .7), 0, loose=.008); s.play('st', spic_c(), r + 12, T(b) + i * e, None, 100, g * (1 if i == 0 else .7), .25, loose=.008)
+            s.play('bo', marimba(), r + 24, T(b) + i * e, None, 100, g * .6, -.3, loose=.006)
+        if b >= 10 and not lull:
+            for i in (1, 2, 4, 5, 7): s.play('st', spic_c(), r + 12, T(b) + i * e, None, 40, .3, .3, loose=.01)
+        if b >= 4 and not lull: drum(s, T(b), .95, 'c#3'); drum(s, T(b) + 3 * e, .5, 'g#2'); drum(s, T(b) + 6 * e, .65, 'c#3')
+        if b % 8 == 0: s.play('be', tubular(), 'c#4', T(b), None, 90, .5, .35)
+        if b % 8 == 7 and not lull and b > 6: s.play('ro', timp_roll(), 'c#3', T(b), bar, 60, .5, 0, a=1.8, r=.2, free=True)
+    B = lambda *q: [(a, d * e) for a, d in q]
+    def low(m, b, g=.8): line(s, 'br', trombone, m, T(b), g, .2, .05, .5, .1, 110); line(s, 'br', tuba, [(n(q) - 12, d) for q, d in m], T(b), g * .5, -.1, .05, .5, .1, 100)
+    call = B(('c#3', 6), ('g#3', 10), ('f#3', 3), ('d#3', 5), ('c#3', 8)); two = B(('e3', 6), ('g#3', 6), ('b3', 4), ('a#3', 6), ('f#3', 10))
+    low(call, 10); low(two, 18); low(call, 32, .9); low(two, 40, .95); low(call, 48, 1)
+    for b, m in ((40, two), (48, call)): line(s, 'br', horn, m, T(b), .8, -.35, .05, .5, .1, 110)
+    line(s, 'hi', trem_a, B(('g#4', 16), ('f#4', 8), ('e4', 12), ('d#4', 12)), T(26), .45, -.3, .5, 1.5, .2)
+    for b in range(32, 56, 8): line(s, 'hi', trem_v, B(('c#5', 32), ('d#5', 32)), T(b), .28, -.35, .8, 1.5, .2)
+    drum(s, T(60), 1, 'c#3'); low([('c#3', 3.5)], 60, .9); s.play('be', tubular(), 'c#4', T(60), None, 100, .6, .3); s.play('st', cellos(), 'c#2', T(60), 3.5, 90, .7, 0, a=.03, r=2.5)
+    return s.mix({'st': dict(dry=.7, wet=.28, rt=3.4), 'bo': dict(dry=.5, wet=.35, rt=3.5, lp=3000), 'dr': dict(dry=.55, wet=.35, rt=3.8, lp=3200), 'ro': dict(dry=.4, wet=.3, rt=3, lp=2500), 'be': dict(dry=.2, wet=.5, rt=6, lp=3500), 'br': dict(dry=.38, wet=.42, rt=4), 'hi': dict(dry=.3, wet=.45, rt=4.5, lp=5000)}, -18.5, .3, 4)
+
+@track('after_the_fall', 0, 'After the Fall', after=1)
+def after_the_fall():
+    # The dragon is dead and the sky is very large. One cello finishes the call; the horns take it up; nobody cheers. D dorian.
+    s = Song(148, 125)
+    line(s, 'vc', cellos, [('d3', 4.4), ('a3', 6), ('g3', 2.6), ('e3', 4.6), ('d3', 9)], 7, .55, .1, .6, 1.6, .3)
+    for i, (c, d) in enumerate(((['d3', 'a3', 'f4'], 12), (['c3', 'g3', 'e4'], 12), (['f3', 'c4', 'a4'], 12), (['g3', 'd4', 'b4'], 13), (['a3', 'e4', 'c5'], 12), (['f3', 'c4', 'a4', 'e5'], 14), (['g2', 'd3', 'b3', 'g4'], 13), (['d3', 'a3', 'e4', 'a4'], 20))): strings(s, 'st', c, 32 + i * 12.2, d, .3 + .05 * min(i, 5), 4.5, 6)
+    line(s, 'hn', horn, [('d3', 4.4), ('a3', 6), ('g3', 2.6), ('e3', 4.6), ('d3', 7)], 57, .4, -.3, .5, 1.6, .3, 40); line(s, 'hn', horn, [('a3', 4), ('d4', 6), ('c4', 2.6), ('a3', 4.6), ('b3', 9)], 92, .5, -.3, .5, 1.6, .3, 50)
+    pluck(s, 'p', soft, [('d5', 3.4), ('a5', 5), ('g5', 2.4), ('e5', 4), ('d5', 9)], 119, .6, .2, 100); s.play('b', tubular(), 'd4', 1.2, None, 40, .3); s.add('air', wind(146, seed=125), 0, .7)
+    return s.mix({'vc': dict(dry=.3, wet=.55, rt=8, lp=2800), 'st': dict(dry=.28, wet=.5, rt=7.5, lp=3400), 'hn': dict(dry=.1, wet=.62, rt=8, dark=2600, lp=2800), 'p': dict(dry=.25, wet=.6, rt=9, lp=2600), 'b': dict(dry=.1, wet=.5, rt=9, lp=2000), 'air': dict(dry=.4, wet=.3, lp=700)}, -24, 1, 14)
 
 # ------------------------------------------------------------------------------------------------ creatures and items
 # Short phrases on the white notes; the game shifts them to the key of the piece that is playing (or plays them alone).
