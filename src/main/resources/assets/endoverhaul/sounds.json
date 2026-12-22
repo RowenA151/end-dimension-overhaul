@@ -7223,7 +7223,11 @@
       "endoverhaul:entity/yoked/ambient1",
       "endoverhaul:entity/yoked/ambient2",
       "endoverhaul:entity/yoked/ambient3",
-      "endoverhaul:entity/yoked/ambient4"
+      "endoverhaul:entity/yoked/ambient4",
+      "endoverhaul:entity/yoked/ambient5",
+      "endoverhaul:entity/yoked/ambient6",
+      "endoverhaul:entity/yoked/ambient7",
+      "endoverhaul:entity/yoked/ambient8"
     ]
   },
   "entity.yoked.free": {
@@ -7332,7 +7336,11 @@
       "endoverhaul:entity/tideray/ambient1",
       "endoverhaul:entity/tideray/ambient2",
       "endoverhaul:entity/tideray/ambient3",
-      "endoverhaul:entity/tideray/ambient4"
+      "endoverhaul:entity/tideray/ambient4",
+      "endoverhaul:entity/tideray/ambient5",
+      "endoverhaul:entity/tideray/ambient6",
+      "endoverhaul:entity/tideray/ambient7",
+      "endoverhaul:entity/tideray/ambient8"
     ]
   },
   "entity.tideray.hurt": {
@@ -7365,7 +7373,11 @@
       "endoverhaul:entity/deepwisp/ambient1",
       "endoverhaul:entity/deepwisp/ambient2",
       "endoverhaul:entity/deepwisp/ambient3",
-      "endoverhaul:entity/deepwisp/ambient4"
+      "endoverhaul:entity/deepwisp/ambient4",
+      "endoverhaul:entity/deepwisp/ambient5",
+      "endoverhaul:entity/deepwisp/ambient6",
+      "endoverhaul:entity/deepwisp/ambient7",
+      "endoverhaul:entity/deepwisp/ambient8"
     ]
   },
   "entity.deepwisp.hurt": {
@@ -7406,7 +7418,11 @@
       "endoverhaul:entity/reedlance/ambient1",
       "endoverhaul:entity/reedlance/ambient2",
       "endoverhaul:entity/reedlance/ambient3",
-      "endoverhaul:entity/reedlance/ambient4"
+      "endoverhaul:entity/reedlance/ambient4",
+      "endoverhaul:entity/reedlance/ambient5",
+      "endoverhaul:entity/reedlance/ambient6",
+      "endoverhaul:entity/reedlance/ambient7",
+      "endoverhaul:entity/reedlance/ambient8"
     ]
   },
   "entity.reedlance.hurt": {
@@ -7447,7 +7463,11 @@
       "endoverhaul:entity/bellfish/ambient1",
       "endoverhaul:entity/bellfish/ambient2",
       "endoverhaul:entity/bellfish/ambient3",
-      "endoverhaul:entity/bellfish/ambient4"
+      "endoverhaul:entity/bellfish/ambient4",
+      "endoverhaul:entity/bellfish/ambient5",
+      "endoverhaul:entity/bellfish/ambient6",
+      "endoverhaul:entity/bellfish/ambient7",
+      "endoverhaul:entity/bellfish/ambient8"
     ]
   },
   "entity.bellfish.hurt": {
@@ -11711,7 +11731,11 @@
       "endoverhaul:entity/rasp/ambient2",
       "endoverhaul:entity/rasp/ambient3",
       "endoverhaul:entity/rasp/ambient4",
-      "endoverhaul:entity/rasp/ambient5"
+      "endoverhaul:entity/rasp/ambient5",
+      "endoverhaul:entity/rasp/ambient6",
+      "endoverhaul:entity/rasp/ambient7",
+      "endoverhaul:entity/rasp/ambient8",
+      "endoverhaul:entity/rasp/ambient9"
     ]
   },
   "entity.rasp.hurt": {
@@ -12067,7 +12091,11 @@
       "endoverhaul:entity/knucklebone/ambient2",
       "endoverhaul:entity/knucklebone/ambient3",
       "endoverhaul:entity/knucklebone/ambient4",
-      "endoverhaul:entity/knucklebone/ambient5"
+      "endoverhaul:entity/knucklebone/ambient5",
+      "endoverhaul:entity/knucklebone/ambient6",
+      "endoverhaul:entity/knucklebone/ambient7",
+      "endoverhaul:entity/knucklebone/ambient8",
+      "endoverhaul:entity/knucklebone/ambient9"
     ]
   },
   "entity.knucklebone.hurt": {
@@ -12251,6 +12279,222 @@
     "subtitle": "subtitles.endoverhaul.block.crystal.note",
     "sounds": [
       "endoverhaul:block/crystal/note1"
+    ]
+  },
+  "entity.stilled.greet": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/stilled/greet1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "endoverhaul:entity/stilled/greet2",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "endoverhaul:entity/stilled/greet3",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "endoverhaul:entity/stilled/greet4",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "endoverhaul:entity/stilled/greet5",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "entity.wick.greet": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/wick/greet1",
+        "attenuation_distance": 10
+      },
+      {
+        "name": "endoverhaul:entity/wick/greet2",
+        "attenuation_distance": 10
+      },
+      {
+        "name": "endoverhaul:entity/wick/greet3",
+        "attenuation_distance": 10
+      },
+      {
+        "name": "endoverhaul:entity/wick/greet4",
+        "attenuation_distance": 10
+      },
+      {
+        "name": "endoverhaul:entity/wick/greet5",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "entity.yoked.greet": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/yoked/greet1",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "endoverhaul:entity/yoked/greet2",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "endoverhaul:entity/yoked/greet3",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "endoverhaul:entity/yoked/greet4",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "endoverhaul:entity/yoked/greet5",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "entity.knucklebone.greet": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/knucklebone/greet1",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/knucklebone/greet2",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/knucklebone/greet3",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/knucklebone/greet4",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/knucklebone/greet5",
+        "attenuation_distance": 9
+      }
+    ]
+  },
+  "entity.rasp.greet": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/rasp/greet1",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/greet2",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/greet3",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/greet4",
+        "attenuation_distance": 9
+      },
+      {
+        "name": "endoverhaul:entity/rasp/greet5",
+        "attenuation_distance": 9
+      }
+    ]
+  },
+  "entity.tideray.greet": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/tideray/greet1",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "endoverhaul:entity/tideray/greet2",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "endoverhaul:entity/tideray/greet3",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "endoverhaul:entity/tideray/greet4",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "endoverhaul:entity/tideray/greet5",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "entity.bellfish.greet": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/bellfish/greet1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "endoverhaul:entity/bellfish/greet2",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "endoverhaul:entity/bellfish/greet3",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "endoverhaul:entity/bellfish/greet4",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "endoverhaul:entity/bellfish/greet5",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "entity.deepwisp.greet": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/deepwisp/greet1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "endoverhaul:entity/deepwisp/greet2",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "endoverhaul:entity/deepwisp/greet3",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "endoverhaul:entity/deepwisp/greet4",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "endoverhaul:entity/deepwisp/greet5",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "entity.reedlance.greet": {
+    "sounds": [
+      {
+        "name": "endoverhaul:entity/reedlance/greet1",
+        "attenuation_distance": 11
+      },
+      {
+        "name": "endoverhaul:entity/reedlance/greet2",
+        "attenuation_distance": 11
+      },
+      {
+        "name": "endoverhaul:entity/reedlance/greet3",
+        "attenuation_distance": 11
+      },
+      {
+        "name": "endoverhaul:entity/reedlance/greet4",
+        "attenuation_distance": 11
+      },
+      {
+        "name": "endoverhaul:entity/reedlance/greet5",
+        "attenuation_distance": 11
+      }
     ]
   }
 }

@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.alive;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.anim.SafeGeoEntity;
 import io.github.rowena151.endoverhaul.config.MobLifeConfig;
+import io.github.rowena151.endoverhaul.sound.SmallTable;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
@@ -126,7 +127,8 @@ public final class FishCompany {
         if (mates.isEmpty() || !free()) return false;
         Mob mate = mates.get(0);
         for (Mob m : mates) if (m.distanceToSqr(fish) < mate.distanceToSqr(fish)) mate = m;
-        fish.playAmbientSound();
+        // the newest have a greeting that sounds with the clip (client/ClipSounds)
+        if (!SmallTable.greets(net.minecraft.world.entity.EntityType.getKey(fish.getType()).getPath())) fish.playAmbientSound();
         for (FishCompany c : List.of(this, ((Shoaler) mate).company())) {
             c.show("greet");
             c.greetAt = c.fish.tickCount + MobLifeConfig.greetCooldown();
