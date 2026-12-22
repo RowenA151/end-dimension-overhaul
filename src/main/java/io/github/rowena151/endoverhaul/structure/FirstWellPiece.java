@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.MarginConfig;
 import io.github.rowena151.endoverhaul.config.WellAgeConfig;
 import io.github.rowena151.endoverhaul.first.Cairns;
+import io.github.rowena151.endoverhaul.ground.GroundMath;
 import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
@@ -34,7 +35,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 /**
  * A First well site: a 3x3 Void Well round its Heart (the First's portal: they rise out of it and sink back into it)
  * in a worn rim of end stone bricks with stones missing and a few left standing, a little cracked paving fraying into
- * the island, sculk where the First have stood, a handful of weathered fragments of something older (a broken wall,
+ * the island, sculk where the First have stood, a handful of weathered fragments of something older (half an arch,
  * a fallen purpur pillar, a leaning obsidian slab, a patch of old paving), and the well's starter cairns, the first
  * of them its totem ({@link Cairns#blockFor}, seeded by {@link FirstWellSites#starters}), a
  * few markers and worn footpaths out to everything. Where the site has no ground,
@@ -362,13 +363,30 @@ public class FirstWellPiece extends BuildPiece {
                 set(x, 0, z, r < 0.18 ? Blocks.END_STONE.defaultBlockState() : r < 0.45 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState()
                         : r < 0.6 ? ModEndStone.MOSSY_END_STONE_BRICKS.get().defaultBlockState() : bricks);
             }
-        // A few stubs of the old curb still stand on the rim's corners.
+        // What is left of the old curb: its corners, one still a broken column, with low arms running from them along the
+        // rim. The middle of every side stays open, the way the First walk in.
+        int tall = tallCorner();
         for (int[] c : new int[][] {{2, 2}, {-2, 2}, {-2, -2}, {2, -2}}) {
             double r = rand(200 + c[0] * 3 + c[1]);
-            if (age != FirstWellSites.Age.COMMON) continue; // an old well's corners carry its plinth; a border well's have fallen
-            if (r < 0.4) continue;
-            set(c[0], 1, c[1], r < 0.7 ? Blocks.END_STONE_BRICK_WALL.defaultBlockState() : Blocks.PURPUR_PILLAR.defaultBlockState());
-            if (r > 0.9) set(c[0], 2, c[1], Blocks.END_STONE_BRICK_WALL.defaultBlockState());
+            if (age == FirstWellSites.Age.OLD) continue; // an old well's corners carry its plinth
+            if (age == FirstWellSites.Age.BORDER) { // only a stump on what is left of the rim
+                if (r > 0.4 && !brokenRim(c[0], c[1])) {
+                    set(c[0], 1, c[1], ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState());
+                    if (r > 0.7) set(c[0], 2, c[1], Blocks.END_STONE_BRICK_SLAB.defaultBlockState());
+                }
+                continue;
+            }
+            boolean column = CORNERS[tall][0] == c[0] && CORNERS[tall][1] == c[1];
+            if (r < 0.3 && !column) continue;
+            set(c[0], 1, c[1], column ? ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState() : bricks);
+            if (column) {
+                set(c[0], 2, c[1], Blocks.PURPUR_PILLAR.defaultBlockState());
+                set(c[0], 3, c[1], io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR_PILLAR.get().defaultBlockState());
+            } else if (r > 0.75) set(c[0], 2, c[1], Blocks.END_STONE_BRICK_WALL.defaultBlockState());
+            // The arms: a stair stepping down from the corner, or a worn slab.
+            int sx = Integer.signum(c[0]), sz = Integer.signum(c[1]);
+            arm(c[0] - sx, c[1], sx > 0 ? Direction.EAST : Direction.WEST);
+            arm(c[0], c[1] - sz, sz > 0 ? Direction.SOUTH : Direction.NORTH);
         }
         BlockPos heart = at(0, 0, 0);
         if (inClip(0, 0, 0)) {
@@ -377,7 +395,28 @@ public class FirstWellPiece extends BuildPiece {
         }
     }
 
-    /** A worn apron round the rim: cracked paving and worn stone, fraying out into the ground within five blocks. */
+    private static final int[][] CORNERS = {{2, 2}, {-2, 2}, {-2, -2}, {2, -2}};
+
+    /** The rim corner whose column still stands (index into {@link #CORNERS}): the one with the highest roll. */
+    private int tallCorner() {
+        int best = 0;
+        for (int i = 1; i < CORNERS.length; i++)
+            if (rand(200 + CORNERS[i][0] * 3 + CORNERS[i][1]) > rand(200 + CORNERS[best][0] * 3 + CORNERS[best][1])) best = i;
+        return best;
+    }
+
+    /** One stone of the curb beside a corner, on the rim at (x, z): a stair rising to the corner, a slab, or gone. */
+    private void arm(int x, int z, Direction corner) {
+        double r = rand(230 + x * 7 + z);
+        if (r < 0.2) return;
+        set(x, 1, z, r < 0.6 ? Blocks.END_STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, corner)
+                : Blocks.END_STONE_BRICK_SLAB.defaultBlockState());
+    }
+
+    /**
+     * A worn apron round the rim, fraying out into the ground within five blocks: paving by the well and trodden stone
+     * further out, each in patches rather than block by block, so it reads as one old floor.
+     */
     private void apron() {
         for (int x = -5; x <= 5; x++)
             for (int z = -5; z <= 5; z++) {
@@ -388,9 +427,9 @@ public class FirstWellPiece extends BuildPiece {
                 if (age == FirstWellSites.Age.OLD && WellAgeConfig.oldPlinth() && Math.abs(x) <= 3 && Math.abs(z) <= 3) continue; // the plinth's own ring
                 int top = surface(x, z);
                 if (top < -100) continue;
-                double r = rand(400 + x * 17 + z);
-                set(x, top, z, r < 0.45 ? ModLith.WORN_END_STONE.get().defaultBlockState() : r < 0.7 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState()
-                        : r < 0.85 ? ModGround.COBBLED_VOID_SLATE.get().defaultBlockState() : Blocks.END_STONE.defaultBlockState());
+                double n = GroundMath.patchNoise(seed ^ 0xA9205L, origin.getX() + x, origin.getZ() + z, 4) - (d - 3) * 0.2;
+                set(x, top, z, n < -0.2 ? ModLith.WORN_END_STONE.get().defaultBlockState() : n < 0.1 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState()
+                        : n < 0.3 ? ModEndStone.MOSSY_END_STONE_BRICKS.get().defaultBlockState() : Blocks.END_STONE_BRICKS.defaultBlockState());
                 clearAbove(x, top, z, 3);
             }
     }
@@ -463,28 +502,46 @@ public class FirstWellPiece extends BuildPiece {
         return out;
     }
 
-    /** A fragment of kind 0 (a broken wall), 1 (a fallen pillar), 2 (a leaning obsidian slab) or 3 (old paving) at (x, z). */
+    /** Half-width of a ruined arch (its piers stand this far from its middle). */
+    private static final int ARCH = 2;
+
+    /**
+     * Half an arch of the old court, five blocks across: one pier whole with the arch springing from it, the other a
+     * stump, and stones fallen between them. A ruin's piece on its own, never part of a wall.
+     */
+    private void arch(int x, int z, int dx, int dz, int i) {
+        int side = rand(600 + i) < 0.5 ? 1 : -1;
+        BlockState bricks = Blocks.END_STONE_BRICKS.defaultBlockState(), cracked = ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState();
+        Direction in = Direction.fromDelta(-dx * side, 0, -dz * side);
+        int px = x + dx * ARCH * side, pz = z + dz * ARCH * side, top = surface(px, pz);
+        if (top > -100) {
+            set(px, top + 1, pz, ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
+            set(px, top + 2, pz, rand(610 + i) < 0.5 ? cracked : bricks);
+            set(px, top + 3, pz, bricks);
+            set(px, top + 4, pz, Blocks.PURPUR_SLAB.defaultBlockState());
+            // The arch springs from the pier's top: an upturned stair over the gap, hung off the pier.
+            set(px - dx * side, top + 3, pz - dz * side, Blocks.END_STONE_BRICK_STAIRS.defaultBlockState()
+                    .setValue(StairBlock.FACING, in.getOpposite()).setValue(StairBlock.HALF, net.minecraft.world.level.block.state.properties.Half.TOP));
+        }
+        int sx = x - dx * ARCH * side, sz = z - dz * ARCH * side, st = surface(sx, sz);
+        if (st > -100) {
+            set(sx, st + 1, sz, ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState());
+            if (rand(620 + i) < 0.5) set(sx, st + 2, sz, Blocks.END_STONE_BRICK_SLAB.defaultBlockState());
+        }
+        int mt = surface(x, z);
+        if (mt > -100) set(x, mt + 1, z, rand(630 + i) < 0.5 ? Blocks.PURPUR_SLAB.defaultBlockState() : Blocks.END_STONE_BRICK_SLAB.defaultBlockState());
+    }
+
+    /** A fragment of kind 0 (half an arch), 1 (a fallen pillar), 2 (a leaning obsidian slab) or 3 (old paving) at (x, z). */
     private void fragment(int kind, int x, int z, boolean alongZ, int i, List<int[]> cairns) {
         int dx = alongZ ? 0 : 1, dz = alongZ ? 1 : 0;
         switch (kind) {
-            case 0 -> { // a short broken wall: bricks and purpur, highest in the middle, a slab or a stair where it broke off
-                for (int k = -1; k <= 1; k++) {
-                    int top = surface(x + dx * k, z + dz * k);
-                    if (top < -100) continue;
-                    int h = k == 0 ? 2 : (rand(600 + i * 5 + k) < 0.5 ? 1 : 0);
-                    for (int y = 1; y <= h; y++)
-                        set(x + dx * k, top + y, z + dz * k, rand(610 + i * 5 + k + y) < 0.3 ? Blocks.PURPUR_BLOCK.defaultBlockState()
-                                : rand(620 + i * 5 + k + y) < 0.5 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState() : Blocks.END_STONE_BRICKS.defaultBlockState());
-                    if (h < 2 && rand(630 + i * 5 + k) < 0.6)
-                        set(x + dx * k, top + h + 1, z + dz * k, h == 0 ? Blocks.END_STONE_BRICK_SLAB.defaultBlockState()
-                                : Blocks.END_STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.fromDelta(dx * -k, 0, dz * -k) == null ? Direction.NORTH
-                                        : Direction.fromDelta(dx * -k, 0, dz * -k)));
-                }
-            }
+            case 0 -> arch(x, z, dx, dz, i);
             case 1 -> { // a purpur pillar lying where it fell, its base still upright
                 int top = surface(x, z);
                 if (top < -100) return;
                 set(x, top + 1, z, Blocks.PURPUR_PILLAR.defaultBlockState());
+                set(x, top + 2, z, io.github.rowena151.endoverhaul.registry.ModCities.CRUMBLED_PURPUR_PILLAR.get().defaultBlockState());
                 int len = pillarLength(i, x, z, dx, dz, cairns);
                 for (int k = 1; k <= len; k++) {
                     int t = surface(x + dx * k, z + dz * k);
@@ -492,13 +549,13 @@ public class FirstWellPiece extends BuildPiece {
                     set(x + dx * k, t + 1, z + dz * k, Blocks.PURPUR_PILLAR.defaultBlockState().setValue(RotatedPillarBlock.AXIS, alongZ ? Direction.Axis.Z : Direction.Axis.X));
                 }
             }
-            case 2 -> { // an obsidian slab leaning on a stump of crying obsidian
+            case 2 -> { // an obsidian shard leaning out of the ground, a seam of crying obsidian in it
                 int top = surface(x, z);
                 if (top < -100) return;
                 set(x, top + 1, z, Blocks.OBSIDIAN.defaultBlockState());
                 set(x, top + 2, z, Blocks.CRYING_OBSIDIAN.defaultBlockState());
-                int t = surface(x + dx, z + dz);
-                if (t > -100) set(x + dx, t + 1, z + dz, Blocks.OBSIDIAN.defaultBlockState());
+                set(x + dx, top + 2, z + dz, Blocks.OBSIDIAN.defaultBlockState());
+                set(x + dx, top + 3, z + dz, Blocks.OBSIDIAN.defaultBlockState());
             }
             default -> { // a patch of old paving, half buried, with a slab or two
                 for (int px = -1; px <= 1; px++)
@@ -636,7 +693,7 @@ public class FirstWellPiece extends BuildPiece {
         List<int[]> out = new ArrayList<>();
         int x = f[0], z = f[1], dx = f[3] == 1 ? 0 : 1, dz = f[3] == 1 ? 1 : 0;
         switch (f[2]) {
-            case 0 -> { for (int k = -1; k <= 1; k++) out.add(new int[] {x + dx * k, z + dz * k}); }
+            case 0 -> { for (int k = -ARCH; k <= ARCH; k++) out.add(new int[] {x + dx * k, z + dz * k}); }
             case 1 -> { for (int k = 0; k <= pillarLength(f[4], x, z, dx, dz, cairns); k++) out.add(new int[] {x + dx * k, z + dz * k}); }
             case 2 -> { out.add(new int[] {x, z}); out.add(new int[] {x + dx, z + dz}); }
             default -> { for (int px = -1; px <= 1; px++) for (int pz = -1; pz <= 1; pz++) out.add(new int[] {x + px, z + pz}); }
@@ -866,29 +923,42 @@ public class FirstWellPiece extends BuildPiece {
         if (top < -100 || !level().getBlockState(at(x, top, z)).is(ModGround.END_GROUND) || !level().getBlockState(at(x, top + 1, z)).isAir()) return;
         // trodden End Stone and the old paving stones the First set in it, some of void slate
         double r = rand(1100 + salt * 89 + x * 7 + z * 13);
-        set(x, top, z, r < 0.3 ? ModLith.WORN_END_STONE.get().defaultBlockState() : r < 0.6 ? Blocks.END_STONE_BRICKS.defaultBlockState()
-                : r < 0.8 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState() : ModGround.COBBLED_VOID_SLATE.get().defaultBlockState());
+        set(x, top, z, r < 0.55 ? ModLith.WORN_END_STONE.get().defaultBlockState() : r < 0.75 ? Blocks.END_STONE_BRICKS.defaultBlockState()
+                : r < 0.96 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState() : ModGround.COBBLED_VOID_SLATE.get().defaultBlockState());
     }
 
     /**
-     * Sculk where the First have stood: veins and a few patches round the well, never on a starter cairn (its top stays
-     * free to grow).
+     * Sculk where the First have stood: tongues of it creeping out of the well over the court, sculk along each one's
+     * middle and veins at its edges and tip. Never on a starter cairn (its top stays free to grow).
      */
     private void sculk(List<int[]> cairns) {
         BlockState vein = Blocks.SCULK_VEIN.defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true);
-        int count = age == FirstWellSites.Age.BORDER ? (int) Math.round(18 * WellAgeConfig.borderSculkShare()) : 18;
-        for (int i = 0; i < count; i++) {
-            double a = rand(700 + i) * Math.PI * 2, d = 3 + rand(710 + i) * 6;
-            int x = (int) Math.round(Math.cos(a) * d), z = (int) Math.round(Math.sin(a) * d);
-            if (Math.abs(x) <= 2 && Math.abs(z) <= 2) continue;
-            boolean onCairn = false;
-            for (int[] c : cairns) if (c[0] == x && c[1] == z) onCairn = true;
-            if (onCairn) continue;
-            int top = surface(x, z);
-            if (top < -100 || !inClip(x, top + 1, z)) continue;
-            if (rand(720 + i) < 0.3 && level().getBlockState(at(x, top, z)).is(Blocks.END_STONE)) set(x, top, z, Blocks.SCULK.defaultBlockState());
-            else if (level().getBlockState(at(x, top + 1, z)).isAir()) set(x, top + 1, z, vein);
+        int tongues = age == FirstWellSites.Age.BORDER ? (int) Math.round(SCULK_TONGUES * WellAgeConfig.borderSculkShare()) : SCULK_TONGUES;
+        double a0 = rand(700) * Math.PI * 2;
+        for (int i = 0; i < tongues; i++) {
+            double a = a0 + (i + rand(710 + i) * 0.6) * Math.PI * 2 / SCULK_TONGUES, reach = 5 + rand(720 + i) * 4;
+            for (double d = 2.8; d <= reach; d += 0.7) {
+                double bend = a + Math.sin(d * 0.8 + i * 2) * 0.18, ux = Math.cos(bend), uz = Math.sin(bend);
+                int mx = (int) Math.round(ux * d), mz = (int) Math.round(uz * d);
+                creep(mx, mz, cairns, d < reach - 1.5 ? Blocks.SCULK.defaultBlockState() : null, vein);
+                for (int side = -1; side <= 1; side += 2)
+                    if (rand(740 + i * 61 + mx * 13 + mz * 7 + side) < 0.55) creep((int) Math.round(ux * d - uz * side), (int) Math.round(uz * d + ux * side), cairns, null, vein);
+            }
         }
+    }
+
+    /** Tongues of sculk round a well. */
+    private static final int SCULK_TONGUES = 4;
+
+    /** Sculk on the ground at (x, z): {@code block} in place of End Stone if given, or a vein lying on what is there. */
+    private void creep(int x, int z, List<int[]> cairns, @javax.annotation.Nullable BlockState block, BlockState vein) {
+        if (Math.abs(x) <= 2 && Math.abs(z) <= 2 || cairnAt(cairns, x, z)) return;
+        int top = surface(x, z);
+        if (top < -100 || !inClip(x, top + 1, z) || !level().getBlockState(at(x, top + 1, z)).isAir()) return;
+        BlockState ground = level().getBlockState(at(x, top, z));
+        if (ground.is(Blocks.SCULK)) return;
+        if (block != null && (ground.is(Blocks.END_STONE) || ground.is(ModLith.WORN_END_STONE.get()))) set(x, top, z, block);
+        else set(x, top + 1, z, vein);
     }
 
     /** Clears plants (and anything that isn't ground) for {@code h} blocks over relative (x, top, z). */
