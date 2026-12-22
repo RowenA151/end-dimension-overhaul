@@ -79,6 +79,8 @@ public final class ModDungeons {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post e) ->
                 TrialCoreBlockEntity.creatureHurt(e.getEntity(), e.getSource().getEntity()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(TrialCoreBlockEntity::creatureStrikes);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.MobSplitEvent e) ->
+                e.getChildren().forEach(c -> TrialCoreBlockEntity.passStrength(e.getParent(), c)));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
             if (!e.loadedFromDisk() || e.getLevel().isClientSide()) return;
             if (TrialCoreBlockEntity.strayCreature(e.getEntity())) e.setCanceled(true);

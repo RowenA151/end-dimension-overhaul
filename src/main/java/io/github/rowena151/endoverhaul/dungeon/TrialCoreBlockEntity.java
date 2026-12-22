@@ -638,13 +638,18 @@ public class TrialCoreBlockEntity extends BlockEntity {
         }
     }
 
+    /** What comes out of a fallen wave creature (a burst cube's pieces, a Shellward's Shellless) strikes as hard as it did, without being part of the wave. */
+    public static void passStrength(Entity from, Entity to) {
+        if (from.getPersistentData().contains(WAVE_KEY)) to.getPersistentData().putInt(WAVE_KEY, from.getPersistentData().getInt(WAVE_KEY));
+    }
+
     /**
      * A wave creature's blow (or bolt) on a player: harder with every wave, and part of it goes through armour, so good
      * gear helps without making the arena safe.
      */
     public static void creatureStrikes(LivingIncomingDamageEvent e) {
         Entity by = e.getSource().getEntity();
-        if (by == null || !(e.getEntity() instanceof ServerPlayer) || !by.getTags().contains(MOB_TAG)) return;
+        if (by == null || !(e.getEntity() instanceof ServerPlayer) || !by.getPersistentData().contains(WAVE_KEY)) return;
         e.setAmount((float) (e.getAmount() * (1 + DungeonConfig.waveDamageStep() * by.getPersistentData().getInt(WAVE_KEY))));
         float kept = (float) (1 - DungeonConfig.armorPierce());
         e.addReductionModifier(DamageContainer.Reduction.ARMOR, (c, less) -> less * kept);

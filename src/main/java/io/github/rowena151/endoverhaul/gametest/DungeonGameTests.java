@@ -362,10 +362,17 @@ public class DungeonGameTests {
         var wild = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(3, 1, 3));
         var first = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(5, 1, 3));
         var third = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(7, 1, 3));
-        first.addTag(TrialCoreBlockEntity.MOB_TAG);
-        third.addTag(TrialCoreBlockEntity.MOB_TAG);
+        first.getPersistentData().putInt(TrialCoreBlockEntity.WAVE_KEY, 0);
         third.getPersistentData().putInt(TrialCoreBlockEntity.WAVE_KEY, 2);
+        // a burst cube's pieces strike as it did
+        var cube = h.spawn(io.github.rowena151.endoverhaul.registry.ModTearPond.TEAR_CUBE.get(), new BlockPos(20, 1, 20));
+        cube.setSize(4, true);
+        cube.getPersistentData().putInt(TrialCoreBlockEntity.WAVE_KEY, 1);
+        cube.kill();
         h.runAfterDelay(80, () -> {
+            var pieces = h.getLevel().getEntitiesOfClass(cube.getClass(), new AABB(h.absolutePos(new BlockPos(20, 1, 20))).inflate(8));
+            h.assertTrue(!pieces.isEmpty() && pieces.stream().allMatch(e -> e.getPersistentData().getInt(TrialCoreBlockEntity.WAVE_KEY) == 1), "a burst cube's pieces lost its strength: " + pieces);
+            pieces.forEach(Entity::discard);
             float a = blow(p, wild), b = blow(p, first), c = blow(p, third);
             h.assertTrue(a > 0 && b > a * 1.5F && c > b * 1.2F, "a wild blow did " + a + ", a first-wave one " + b + ", a third-wave one " + c);
             h.getLevel().getServer().getPlayerList().remove(p);
