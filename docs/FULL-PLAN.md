@@ -8,7 +8,6 @@ This is the final design for the End Dimension Overhaul as of Dec 14, 2026: the 
 
 ## Design philosophy
 
-
 The End is not a dungeon and not a quest. It is a dimension to inhabit, navigate and reshape, and it is the game's long-range travel layer: a way to cross the world that is neither an elytra nor a modded waystone. Dragons are environmental features with consequences, portals are player-owned infrastructure, and the dimension's scale is deliberate. It should feel vast, lonely and geometrically coherent, and it should accumulate a story rather than tell one.
 
 The principles every system answers to:
@@ -27,7 +26,6 @@ Scope: the mod is for new worlds. Worlds whose strongholds or End were generated
 
 ## Overview and a first session
 
-
 The mod replaces the End with a dimension eight times the Overworld's scale, organised into regional clusters: a dragon's island (the Eyrie) ringed by satellite islands, all inside the dragon's domain, with vast Wastes between clusters. Each cluster corresponds to a star-shaped group of strongholds in the Overworld at one eighth the spacing. Two travel networks sit on top. The portal network is player-built: paired physical portals that link satellites to the Eyrie, Eyries to bases, and anything to anything once players start carrying them. The Lattice is ancient: a transit dimension a Sealed First Liquid opens, where a player crosses hundreds of thousands of blocks in seconds to a First well or a star they locked. (The Lattice Gates that once led into it were cut on 2026-12-19; their stones stand as the arrival court beside each satellite's arrival room.)
 
 The dragon is not the point. Leaving it alive keeps a thriving domain that pays out services: falling XP, scales, breath, intact cities. Killing it pays out objects: its heart, head, wings, hoard and scales, and lights every link on its island at once, at the cost of watching the domain die around you. The deeper game is building and maintaining a portal network across many clusters while slowly learning what the First were.
@@ -41,7 +39,6 @@ You arrive in a quiet room on a satellite island. Outside, breath clouds drift a
 You leave through the link, come back with friends, and one night you kill it. The storm collapses into a fog you can bottle. Every frame on the island snaps its chains and lights in sequence. The vault under the perch opens for each of you once. The heart is in your hand, and everything around you has started to shiver. Back in the Overworld, people look up and see a radial pattern of stars where there was nothing. Your network is visible from home.
 
 ## Dimensional scale and geometry
-
 
 One Nether block is eight Overworld blocks is sixty-four End blocks. The End is 8× the Overworld; this is fixed and everything below derives from it. Moving up the hierarchy (Nether to Overworld to End) multiplies coordinates by 8 at each step; moving down divides. Additional modded dimensions can be inserted anywhere in the hierarchy by config.
 
@@ -84,13 +81,12 @@ Measured 2026-12-20 (weak spots w3-perf, `/mnt/project-files/weak-spots-2026-12-
 
 ## Overworld stronghold clusters and End entry
 
-
 Vanilla ring-based stronghold generation is replaced by a custom structure placement that reads the cluster lattice. Each cluster in the Overworld is one main stronghold at the center and 3–11 satellite structures 250–750 blocks out in a star or hex pattern with noise displacement. The placement implements nearest-structure lookup, so Eyes of Ender and /locate keep working; Eyes fly to the nearest satellite, which makes the safer path the one players find first and the Cluster Chart the way they find the main stronghold.
 
 | Structure | Count per cluster | What it is | Where its portal goes |
 | --- | --- | --- | --- |
 | Main stronghold | 1 | Full vanilla-style stronghold, with a loose player-owned portal pair in the portal room | Directly onto the Eyrie, inside the dragon's domain. High risk, for players who know what they are doing |
-| Satellite structure | 3–11 (most often 5–7) | A small classic stone-brick stronghold (the Threshold Stronghold): stair, corridor, survey library, storeroom with the Cluster Chart, portal room with a 2×2 frame; a pillager survey camp at its door | A quiet arrival room on the matching satellite island |
+| Satellite structure | 3–11 (most often 5–7) | A small classic stone-brick stronghold (the Threshold Stronghold): stair, corridor, survey library, storeroom with the Cluster Chart, portal room with a 2×2 frame, and four offshoots (guardroom, cistern, map room, cells); a pillager survey camp at its door and pillagers holding the rooms. One in four (`stronghold.deepChance`) is the deep kind they never found: `stronghold.deepDepth` below the surface, stair caved in, unlit, decayed and infested, no camp, no pillagers | A quiet arrival room on the matching satellite island |
 
 ### Inside a satellite
 
@@ -124,6 +120,8 @@ End portal frames are positional and two-way, like Nether portals. The Overworld
 
 The arrival room on a satellite island holds the return frame, the island's own portal half, a broken frame as a visual hint that portals can be moved, and no hostile mobs. The satellite's portal half is pre-paired with a half on the Eyrie. **Chained only on the dragon's side** (w3-portals, 2026-12-20, Rowen: "they should only be locked from the End on the dragon's side ... since the player doesn't have a key"): the satellite's half was lit and open, so a fresh player with no Threshold Key threw a pearl into it and crossed straight to the Eyrie (since the arrival room's seal below, on by default, that half stays shut until a Threshold Key or the dragon's death); the Eyrie half hangs the chains and will not send anyone back until the link is freed. A Threshold Key used on either half frees that one link early (both ways, and a resummon leaves it lit), so every satellite keyed is one more two-way spoke of the hub; the dragon's death frees every remaining link at once. Nobody is stranded on the Eyrie: its own 3x3 portal is always lit and two-way to the main stronghold's portal room (`EyriePortal`), a short walk from the ring of halves, and a void death respawns in the Overworld as ever. While its link is chained neither half can be mined (both are bound) and no mob walks through it, so the free trip out is not a portable Eyrie teleporter or a funnel for strays. Game tests `aKeylessPlayerCrossesOutToTheEyrieButNotBackUntilTheDragonDies`, `aTrialKeyFreesTheWayBackFromTheEyrie`; smoke "a keyless player crosses a satellite's gate to the Eyrie ...".
 
+**The arrival room's seal** (change plan 2026-12-20, Rowen: the way to the dragon "is locked until the player gets a key from one of the offshoot dungeons, so players learn the mechanics first"; `dragonPortal.lock`, on). With the lock on, the satellite's half to the Eyrie is generated sealed: it shows chains, refuses a pearl ("Sealed: this gate leads to the dragon's Eyrie"), and opens for good when a player uses an item tagged `#endoverhaul:dragon_portal_keys` on it (one is spent; the tag ships empty and the dungeons add the key). A Threshold Key or the dragon's death opens it too, and once a link has been lit a resummon never seals it again. Jade and a right-click name it the way to the dragon's Eyrie, so it never reads like the extra gates on the waystones outside. The main stronghold's End portal still drops players straight onto the Eyrie (`EyriePortal`). Game test `theGateToTheDragonIsSealedUntilAPortalKey`; JUnit `RiftNetworkTest.theArrivalRoomSealHoldsOnlyAChainedLinksSatelliteHalfUntilAPortalKey`.
+
 Routes a fresh player takes (the same table is in the w3-portals PR):
 
 | From | To | How | Key needed |
@@ -155,7 +153,6 @@ Gameplay audit ticket E: the mechanics a player would never find without the sou
 - Tests: `AdvancementGameTests` (every advancement loads, its parent exists, it is in the End tab, its text is in the lang file, no criterion is impossible, every moment has an advancement; each custom trigger through a real hook: bottling breath, a well's offerings, a Hollow witnessed and saved, a young dragon fed, a Hoard battery set, a bud grown in a home field, a fed Scutter's dig; every info page has its text).
 
 ## Dragon domains
-
 
 A domain is the dragon's territory: a circle of \~8,000 End blocks around the Eyrie covering every satellite. It is an ecosystem, not an obstacle, and it is where the End feels most like the vanilla End. Players arriving by any stronghold portal arrive inside one.
 
@@ -191,7 +188,6 @@ A grounded player's way across the void is the large Void Drifter: a ridden Drif
 
 No breath settles on the ground of a living domain (Rowen, 2026-12-22: the random patches looked bad; the ambient clouds, the dragon's flight trail and the Grazers' clouds are gone). A glass bottle on an open Breathbloom fills with dragon's breath and shuts the bloom for `breathbloom.spentTicks` (a day; broken and replanted it stays shut, a newly planted bud opens after the same day, and a Dragon Storm opens them all early), so a player can still farm breath without killing anything, accepting the Chain Posts as the price. Breath on the ground now means the dragon's own attacks, or the breath storm after its death.
 
-
 **The storm deck is drawn from a cached mesh (2026-12-18).** The deck's boxes (up to `deckMaxBoxes`) are worked out a few times a second; each rebuild uploads them to the graphics card once, with every face a box may show before the next rebuild, and a small shader (`storm_deck`) glides them with the drift, heaves and swells them, thins them near the eye and keeps only the faces turned to the camera, exactly as the old per-frame boxes did, before the same see-through layer is laid over the world at `deckLayerOpacity`. `deckCachedMesh` false builds them every frame as before (the same look), and so does a shader that fails to load. With an Iris shader pack in use the deck is drawn after the pack has finished the frame, against the world's depth, built every frame through the same see-through layer as without a pack (`client/PackPass`, `shaderPackPostEffects`; see the Iris row in docs/14); only with that off are the boxes drawn inside the pack's pipeline, straight over the world, each at `deckLayerOpacity`. The deck follows the player's own Clouds setting, not the one a pack reports (Iris turns Clouds to Off for any pack that draws its own clouds, which hid the deck under Complementary, BSL and MakeUp; 2026-12-19). `deckTimingLog` logs what drawing the deck costs per frame.
 
 **The far storm towers (weak spots 2026-12-18).** From 600 blocks and more outside a domain its storm read as a low bank: every far mass was drawn as one flat box as wide as it, and the bank stood a quarter of its height at the rim. Now a lone box standing for a far mass keeps the mass's own proportions (a tower stays a tower), the bank stands half its full height at the rim (`deckWallHeight` 260 at the heart), more of its heaps rise as towers on stems as broad as their heads, and a mass pulled in from past the drawing distance also stands taller than its true height by `deckWallRise` (0.4; 0 is true height), as `deckWallLoom` already made it wider. A tall far mass now takes two or three boxes instead of one, all inside the far wall's share of `deckMaxBoxes` (at most half), drawn by the same cached mesh and per-frame fallback.
@@ -208,7 +204,6 @@ Two cheap, lore-bearing changes apply everywhere Endermen exist: eye contact bec
 
 ## The dragon
 
-
 Every cluster has its own dragon and its own fight. Vanilla's dragon fight is a singleton hard-wired to the End's origin, so the fight controller is rewritten per cluster from the start: pillars, crystals, a boss bar scoped to players inside the domain, the perch, the kill, the resummon. The vanilla dragon is cut. Its pathing and phases are hard-wired around (0, 0), so every cluster's dragon is a new entity: the vanilla model, textures and attack set (strafe, charge, breath, perch), with its own voice, on an AI written for a moving centre, a patrol route and a perch cycle. The vanilla dragon never spawns in this End. The fight is vanilla-style with the domain and crystal mechanics layered on, and it is never required to use the Eyrie as a hub; keys do that one link at a time. The dragon is not static: it patrols and perches on a cycle, its flyovers thicken the breath along its routes, and it replants broken Chain Posts, one every few minutes along its route.
 
 The design goal is that a server argues about whether to kill it. The living dragon gives services; the kill gives objects. Neither is the wrong answer.
@@ -223,7 +218,7 @@ The design goal is that a server argues about whether to kill it. The living dra
 | Heal-spill XP | Each crystal heal spills XP around the pillar | Built (2026-12-18): each time a crystal mends the dragon, `dragon.healSpillXp` (3) XP spills as up to three orbs on the ground `dragon.healSpillRadius` (8, three quarters to all of it) from the crystal round its pillar's foot (the crystal itself where that side is void), at most every `dragon.healSpillInterval` (40) ticks per dragon (`ClusterDragon.spillHealXp`, from vanilla's heal via `DragonCrystalRingsMixin`). Game test `aHealingCrystalSpillsXpRoundItsPillar` |
 | Farms | Breath Grazers, Wyrm scales, Domain Coral, intact Domain End Cities | Accepted |
 
-Crystal tempering (an item in a pillar-top cradle, raised one enchantment level by the healing beam) was cut on 2026-12-15: interesting on paper, bad to play. Void Enchantments and Overcharge already cover power past max. See [The maybes, reworked](19-maybes-reworked.md).
+Crystal tempering (an item in a pillar-top cradle, raised one enchantment level by the healing beam) was cut on 2026-12-15: interesting on paper, bad to play. Void Enchantments and Overcharge already cover power past max. See [The maybes, reworked](#the-maybes-reworked).
 
 ### What the kill gives
 
@@ -268,7 +263,7 @@ Like a strider walking back into lava, anything still alive recovers if the doma
 
 Place the Dragon Heart on the perch pedestal and End Crystals on the obsidian pillars. The heart stays on the pedestal. The dragon is reborn, the domain re-enables, the storm returns, un-travelled links re-chain (links travelled in both directions never shut off), Destabilised creatures recover, and any First who colonised the former domain convert to Aberrant Endermen. A cluster whose heart lies on the pedestal is a cluster anyone can revive; a cluster whose heart someone pocketed is one person's decision. Hearts are farmable through the kill-and-resummon loop at the price of four crystals, the fight, and another round of decay per heart.
 
-The dragon egg is a trophy and a tool rather than a key: crafted with an Eye of Ender it becomes the Draconic Compass pointing at the nearest living dragon, and held in the offhand it pulses faster as you approach one. Set on a placed Dragon Heart in a slain domain it re-seeds the domain's life over `life.seedDays` days, the no-fight alternative to a resummon (see [Dragon domains](04-dragon-domains.md)). A dragon pet is out of scope.
+The dragon egg is a trophy and a tool rather than a key: crafted with an Eye of Ender it becomes the Draconic Compass pointing at the nearest living dragon, and held in the offhand it pulses faster as you approach one. Set on a placed Dragon Heart in a slain domain it re-seeds the domain's life over `life.seedDays` days, the no-fight alternative to a resummon (see [Dragon domains](#dragon-domains)). A dragon pet is out of scope.
 
 Vanilla instruments in the End (2026-12-18): a plain Compass (not lodestone-bound) points to the nearest Eyrie whose dragon lives (its perch; `DragonSense.nearestLivingEyrie`), which the server sends each player in the End every `egg.eyrieSyncTicks` (40) when it changes (`dragon.EyrieSense`); with none in `senseCells` it spins as before, and a lodestone compass is untouched. A Clock in the End shows the Overworld's time of day (the End's day time follows the Overworld's; `item.EndInstruments`, `client.EndInstrumentsClient`). Both have a tooltip line and switch off with `egg.compassFindsEyrie` / `egg.clockInEnd`.
 
@@ -277,13 +272,14 @@ Vanilla instruments in the End (2026-12-18): a plain Compass (not lodestone-boun
 - No exit portal (T2): the nest is not a portal. Nothing lights on the kill and the resummon has nothing to close; one block of bedrock, flush in the floor of the nest's hollow, is the perch and the Heart's pedestal (round 3, 2026-12-17: the post is gone). The crystal pillars scatter loosely between `pillarRingRadius` and `pillarRingMax` (38 to 190 blocks) from the perch, each walked inward off void and other structures, and the dragon heals from any of them.
 - The nest (T13): trees cleared round the perch, a rugged massif rather than a dome or a cone (weak spots 2026-12-18; ticket "nest", `dragon.NestMassif`, config `eyrie.massif*`): its footprint stretched along a long axis and lobed by a slow angular noise, one side breaking off as a cliff (End Stone with its Void Slate strata showing) while a long gentle skirt runs out to one side across from it, a sub-peak standing off the hollow higher than its rim with two lower shoulders out to the sides, the whole mass leaning toward the sub-peak, buttress spurs running down the flanks with gullies cut between them from the crown, and broken shelves of ledges (`terraceStep` apart, bare Void Slate risers) in a few sectors only, so its outline changes as you walk round it; and never a lopsided pyramid from any bearing (ticket "nest2", `NestMassif.Relief`, config `eyrie.massifWarp`, `massifCurve`, `massifUndulation`, `massifKnolls`, `massifLedgeWander`, `massifLedgeBreak`, `massifBench`, `massifHorn`, `massifKnobReach` and their scales): the whole massif pushed about by a slow noise so its ridges and spurs wander, each bearing's slope swelling into a rounded brow or sinking into a hollow part way down, mid-frequency swells and hollows over every flank, the sub-peak a crag with a second lower horn beside it, a bench part way down and a sloping shoulder below (never one straight edge from crown to foot), a lower rounded knoll across the hill from it, and the shelves' ledges wandering up and down along their length and broken off each in its own places, unevenly steep (never level stripes); unit tests bound the share of planar flank, straight slopes and straight outline over 200 nests; the north breach and scree spur stay clear of all of it; three to five tors of Obsidian, Void Slate or banded End Stone standing out of the flanks, an uneven lip of single-rock fangs round a clear scorched hollow, the burn fans running down from the rim, and plain End Stone in large patches between (no per-block mix of soils); a scree spur as the stair up to the perch, pillar shards, Scale Piles on Worn End Stone (broken, one gives a single Dragon Scale; Silk Touch takes the pile, 2026-12-18), crystal cradles (an amethyst cluster between End Rods, never a crystal that would heal the dragon). The pillars stand further out with a gap facing the Eyrie Spire. Dragon fireballs scorch End Stone. The Eyrie Spire's back, toward the perch, is worked as its front is (weak spots 2026-12-18): stepped buttresses under the gallery either side of the bridge, slits through the lower wall, the upper tower banded in Void Slate across its back with a corbelled cornice and a row of slits over the mural, a broken balcony hanging on corbels (its fallen end lying on the gallery below), and a corbelled bartizan with a slate cone and an End Rod breaking the upper tower's outline.
 - The breath zone (T13, Rowen 2026-12-17): round every perch and every wild dragon's nest (V1-A), in every biome, the dragon's breath hangs too thick for anything to live. Within a radius that wanders round the perch with low noise (48 to 96 blocks, about 64 most often, differing per Eyrie by luck) and fades out across a loose ragged fringe, no trees, chorus, flora, coral, moss, sprouts, Driftvine or void-tendrils grow and no creature spawns naturally (the dragon and its fight's mobs still come). The ground is burnt, and reads as burnt from the air (weak spots 2026-12-18, `dragon.BurnPattern`): a dark core of Scorched End Stone round the perch, burn fans thrown out from it (`burnFans`, up to `burnReach` of the radius) and streaked into rays pointing away from the perch, fading through Crusted End Stone, and a bleached rim of Worn End Stone (`burnRim`) in from the zone's ragged edge, all in large contiguous patches with no lone stray blocks (a column whose four neighbours all differ takes their mark). The Roost's own ground round the hill takes the same pattern, so the fans run on unbroken from the hill out into the zone, and a faint haze of breath motes drifts there, so the ground about a fight is bare. Config `eyrie.breathZone*`.
+- Arrival (Rowen, 2026-12-22): a new dragon (portal or wild) appears in open sky `dragon.arrivalHeight` over its nest, under the breath cloud, circling clear of every tower and hill. It waits there until a player has it in sight, then turns in from the side where the nest's rim leaves it most room and settles on its perch. It comes only once the land round the nest has loaded, since its height is read from it. Hit on its circle, or on the way down while still well above its perch, it breaks off and fights from where it is.
+- Landing and dying: every landing goes over the nest's hill, not through it, then sinks straight down (`dragon.glideClearance`, `dragon.settleSpeed`); one begun under an overhang slides out from under it first (`dragon.overhangReach`). A dragon killed in the air flies home the same way to die over its nest; nothing (an anchor's chain, a stagger, the end of a hunt) puts it back in the fight at 1 health, and after `dragon.deathFlightTicks` it dies where it is.
 - The dragon at rest (T13, T13a): unprovoked it sits curled on its perch, stirs, stretches and roars at the sky now and then, gets up quietly to fly its circle or patrol and lands again. A player's hit, a crystal a player breaks, or a step onto the dais wakes it into the fight; it calms after a minute without provocation.
 - Weather (T14): a Dragon Storm wakes it to circle, and its lightning strikes the pillars; in a Hush it sleeps deep and shrugs off the first few hits.
 - The Eyrie Vault opens with a Dragon Scale once the dragon is dead, as before; opening it earns The Spire's Hoard.
 - Age (docs/20, 2026-12-19): a dragon's look and strength follow its domain's age in `dragonAge.steps` steps of `dragonAge.stepDays`: young adults paler, a little smaller and quicker with shorter, lighter breath; old dragons darker and scarred, larger and slower with longer, heavier breath. A resummoned dragon (or a wild one returning) starts young. A wild dragon whose young are hurt comes after the attacker. See [Open questions settled, Dec 18](#open-questions-settled-dec-18).
 
 ## The portal network
-
 
 Rift Gates are the player's portals: paired physical objects. A Rift Gate pair has two halves, the Anchor and the Tether. A portal is a single block with a block entity and a dyeable frame model; it is mined with a diamond pickaxe and carried as an item, so players relocate them, build personal networks, trade them, and connect a base directly to any place they have reached. Portals are blast-proof and piston-immovable; only mining moves them. JADE shows the pickaxe requirement, and satellite arrival rooms contain a broken frame as the narrative hint.
 
@@ -361,7 +357,6 @@ Game tests `aFirstEnchantsASpyglassForATrinket`, `gatesDrawLinesTowardTheirPairs
 
 ## The First and the Lattice
 
-
 The First are the End's original inhabitants: a diminishing race of tall, elongated beings whose limbs arrive before their bodies, who flicker out of phase between movements, and who are old enough that the player does not register as a threat. They predate the dragons and the corruption. Their biology is dimensional, they are the only thing in the End that grows sculk, and their residue underlies what vanilla leaves unexplained: sculk, Echo Shards, the Ancient Cities. Their full behaviour is in the Bestiary; their role in travel is here.
 
 ### Wells (no villages)
@@ -438,7 +433,6 @@ Tear pockets: cut (2026-12-19). A Dimensional Tear framed in Crying Obsidian use
 
 ## The void, death and respawn
 
-
 ### Void tears
 
 The void below the End's islands is not instant death. It is a liquid, void tears, an ocean everywhere whose surface lies low (Y −40, over a floor just below it) and is shaded near-black from above, so from the islands it reads as the vanilla void (Rowen, 2026-12-17), with pools on island undersides, in crevices and as surface features. Falling into it transports the player to the Overworld at scaled coordinates (End ÷ 8), arriving at the surface or the nearest open spot. Riding a large Void Drifter across it does not trigger transport. The scaled landing, often tens of thousands of blocks from home, is the cost of the fall.
@@ -458,7 +452,6 @@ First-origin infrastructure, found by some First wells, mineable from First stru
 When a player dies with a charged anchor as their active respawn point, all carried items are returned to the anchor's location and all remaining charges are consumed. An uncharged anchor protects nothing. Keeping it charged is an active resource decision. A Sealed First Liquid used on an anchor charges it fully at once and is spent (audit 2026-12-17). The anchor does not reset sleep timers.
 
 ## Potions
-
 
 Dimensional potions activate on drinking; no portal is involved. Splash and lingering versions are allowed, and the shift effect should play on both sides of the teleport. Arrival is always a surface: in the Nether the nearest air pocket below Y 120 scanning down from the scaled position, in the End the nearest island surface within 64 blocks or a small end-stone platform.
 
@@ -501,7 +494,6 @@ Water Bottle + Nether Wart, then Phantom Membrane (vanilla's Slow Falling), then
 
 ## End Cities, loot and storage
 
-
 ### The No-GUI rule
 
 Nothing that generates in the End opens a screen, and nothing the mod adds opens one anywhere. No chests, including End City chests, no brewing stands, no ender chests, no crafting tables in any generated structure. Chests become vaults (key-locked or opened by structure completion), the brewing stand becomes the End Brewer, the ender chest becomes the Ender Relay. Players may place whatever they like; the rule is about worldgen. The End is a travel and exploration space, not a crafting space. Each vault has its own look (`scripts/vault-visuals.py`); 2026-12-18 the Guarded Vault went to a dark shulker-shell body with dark posts and a magenta seam, and the Top Vault gained a tall gold spire, so the two never read alike at 25 blocks in a purpur city; the Cracked Vault's front keeps one crack and two lost louvres instead of a web of cracks.
@@ -542,28 +534,46 @@ Another Fragment sink (2026-12-20, structure audit ticket D): four Architectural
 
 ## Biomes
 
-
 Biomes are fixed at world gen by seeded noise and a few rules (V1-D, 2026-12-17; they replaced the old concentric rings round each domain): End Wastes is the default and most of the End, Chorus Grove pockets gather round the nests, the First Margin rings the First's sites, the Crystal Shelf and the Void Kelp Forest lie far out in the deep Wastes, and Obsidian Wastes and the rare Duskcap Forest lie in patches over the Wastes (V1-I); Inverted Shelf patches from half a domain's radius out, commonest in a living domain's rim and the deep Wastes, hang a range of spires under their big islands (1.0.0; more inside living domains 2026-12-18). Each biome has an alive and a quiet look, decided by the live life value of the dragons round it, not by the biome. Any biome can carry the domain effect; the registry decides whether it does right now. The tonal gradient is a rule: domains are the warm zone (lively, bounded, an ecosystem under a dragon), the Wastes are cold and sparse, the deep Wastes are strange and nearly empty. Every creature and biome is audited against the zone it lives in.
 
 | Biome | Location | Character | Status |
 | --- | --- | --- | --- |
 | End Wastes | Everywhere between clusters | Sparse floating islands over the void-tear ocean; default biome; First habitat; Decaying Cities | Core |
-| Chorus Grove | Noise pockets near nests (main and wild), commoner the more life a dragon gives the spot; never a whole domain | Dense chorus growth, reduced visibility where alive; stabilised near the Roost | Core |
+| Chorus Grove | Noise pockets anywhere past the Eyrie's clearing (`groveCover` 0.1, Dec 21: "most biomes can be anywhere"); alive in a living domain, withered (Unstable chorus) and quiet where life is low | Dense chorus growth, reduced visibility where alive; stabilised near the Roost | Core |
 | First Margin | Round the First's sites (a ragged ring, firstMarginRadius) | Transitional; degrading wells, the First venturing in after a clearance | Committed |
-| Crystal Shelf | Noise patches far out: from crystalShelf past the nearest domain's edge, thickening toward the deep Wastes and scattered through them | Large crystal formations, low-gravity pockets | Built (step 37) |
-| Void Kelp Forest | Deep Wastes: past deepWastes from any domain's edge, with a wandering edge | Void Drifter habitat; tall void-tendrils hanging from islands; on top (2026-12-22) Kelp Crowns, leaning stalks of Tendril Mat with a ragged weeping crown, and kelp hanging over the rims (`worldgen/KelpCrownFeature`; `kelpBell.crownsPerChunk`, `crownMin`/`crownMax`, `crownMat`, `fringe*`) | Committed |
+| Crystal Shelf | Noise patches anywhere past the Eyrie's clearing (`shelfCover`, Dec 21: "most biomes can be anywhere"); ignores life | Large crystal formations, low-gravity pockets | Built (step 37) |
+| Void Kelp Forest | Noise patches anywhere past the Eyrie's clearing (`kelpCover`, Dec 21); always alive | Void Drifter habitat; tall void-tendrils hanging from islands; on top (2026-12-22) Kelp Crowns, leaning stalks of Tendril Mat with a ragged weeping crown, and kelp hanging over the rims (`worldgen/KelpCrownFeature`; `kelpBell.crownsPerChunk`, `crownMin`/`crownMax`, `crownMat`, `fringe*`) | Committed |
 | The Ribbons | Along long, snaking strips of End Stone in noise regions of the outer Wastes (V1-J) | Strips a few to ~30 blocks wide with crumbled edges, hundreds long, rising and falling, sometimes stacked or crossing; plain End Stone, sparse chorus, quiet | Built (V1-J) |
-| Obsidian Wastes | Uncommon noise patches over the End Wastes from a domain's outer rim (`obsidian.innerLimit` 0.65 of its radius) out (V1-I) | End Stone still most of the ground; obsidian patches, outcrops, ridges, leaning shards, rarely a spike's stump; crying obsidian weeps where dragons live | Built (V1-I) |
+| Obsidian Wastes | Uncommon noise patches over the End Wastes anywhere past the Eyrie's clearing (`obsidian.innerLimit` 0 since Dec 21; was 0.65 of a domain's radius) (V1-I) | End Stone still most of the ground; obsidian patches, outcrops, ridges, leaning shards, rarely a spike's stump; crying obsidian weeps where dragons live | Built (V1-I) |
 | Duskcap Forest | Rare noise patches anywhere in the End Wastes, domains included (V1-I) | Giant Duskcaps on pale stems, small stalks, mycelium patches, ground mist; caps glow and spores drift where dragons live, dim and still where none do | Built (V1-I) |
-| Inverted Shelf | Noise patches from `invertedShelf.innerLimit` (0.5) of a domain's radius out: common in a living domain's rim (`coverDomain`, 2026-12-18) so the alive look is seen, rare at the edge, commoner toward the deep Wastes (1.0.0) | Big islands keep a plain End Stone top but hang a range under them: flat downward terraces, stepped spires narrowing to needles, shelves jutting out as ledges; Driftvine and End Rod lanterns hang thick and motes fall upward where dragons live, bare stone and rising dust where none do. Visual inversion only (no gravity flip) | Built (1.0.0) |
+| Inverted Shelf | Rare noise patches anywhere past the Eyrie's clearing (Dec 21: `innerLimit` 0 and one cover, 0.12 since Dec 22, in and out of domains; before, from half a domain's radius out, commoner far out) (1.0.0) | Big islands keep a plain End Stone top but hang a range under them: flat downward terraces, stepped spires narrowing to needles, shelves jutting out as ledges; Driftvine and End Rod lanterns hang thick and motes fall upward where dragons live, bare stone and rising dust where none do. Reworked 2026-12-22: the Shelf is the underside of ordinary islands, walked head-down in its crystals' fields (below) | Built (1.0.0) |
 | Breath Fen | Noise patches anywhere in the End past the Grove, the Margin, the Ribbons and the Inverted Shelf (`breathFen.cover` 0.05 out in the Wastes, `coverDomain` 0.07 inside a domain), never the Eyrie's clearing (2026-12-19) | Low hollows in big islands with Breath Moss floors and tear pools; End Stone stays most of the ground. Alive: the lushest place in the End, Breathblooms, Grazers nesting, a thick pale haze. Dead: the moss greys (Ashen Moss) and crumbles to bare stone, pools dry and crack (Fen Silt), grey ash falls in place of haze, nothing spawns, no sound | Built (2026-12-19) |
 
 Still Reaches (the old Balloon Fields) is cut: the Sift will own the whimsical, alive dimension, and the End's outer Wastes should be emptier, not cuter. Gravity is done with bounded field volumes saved with the generated island group, never a biome-wide rule: an entity inside the volume gets reduced or reversed gravity, outside it nothing changes. Gravity biomes stay out of domains. Within a domain the world behaves predictably; the esoteric biomes are rewards for the open void, they are the most engine-hostile item in the design, and none of them block a playable build. Some deep-Wastes biomes hold Lattice Gate portals embedded in terrain.
 
+### Biomes anywhere (Rowen, Dec 21)
+
+"Most biomes can be anywhere; life decides alive vs quiet; mobs spawn in domains." No biome placement rule reads the distance from a dragon's domain any more: Chorus Grove (`biomes.groveCover` 0.1), Crystal Shelf (`shelfCover` 0.16), Void Kelp Forest (`kelpCover` 0.12), Obsidian, Duskcap, Inverted Shelf and Breath Fen are all noise patches with one cover in a domain and out past it, past the Eyrie's clearing. How alive one looks is the live life value's business (Grove withering and quiet spawn share, moss, blooms, caps, fen); the Kelp Forest is always alive and the Shelf ignores dragons. The Kelp Bell's deep tendrils lie anywhere in the Kelp Forest too (`kelpBells.deepPast` removed). Unit test `WastesShareTest` samples the map as the smoke test does (±200,000 End blocks, five seeds): the Wastes trio stays 40-50% (about 47%; the smoke log line `biome shares` measures the same way).
+
+Kept on purpose, since they are not biome placement: the First Margin rings the First's wells, which stand out in the Wastes (`FirstWellSites`, the First live away from the dragons; wells age toward the domains); the Ribbons follow the strip terrain, which starts past the domains' edges (moving them is terrain work); Drift Crystal fields work only outside main domains (a mechanic); Onlookers stay out of a living domain (a live-state spawn rule: they come in once its dragon is slain); world-gen decoration density (trees, moss, coral) still grows with the seeded life toward a nest, and Wyrm Clutches sit in a domain's rim (they hold its life).
+
+### Life catch-up: generated land follows the live life (Rowen, Dec 21)
+
+"Make sure that it's not lazy and that the life works... existing chunks are much harder. I don't care. Find a way." World gen decorates for the dragons alive (the seeded life) and never reads live state; before this, already-generated land changed only by random ticks near players (slow, and never in a chunk nobody stood in for long). Now every loaded End chunk is brought to the life of the moment and kept there (`life/LifeCatchup`, config section `lifeCatchup`, STARTUP).
+
+- **One rule set** (`life/LifeRules`), shared by catch-up, the blocks' random ticks and world gen: Breath Moss greys to Ashen Moss where dead (in a fen: the dead floor, `LifeRules.layDeadFenFloor`, the same call `FenFeature` uses at gen: bare End Stone on the `crumbleShare` spots, each remembered on its chunk (`life/Crumbled`, 2026-12-22) and grown back with its carpet or bud when life returns, unless something was built there, so revived land ends as full as land born alive; Ashen Moss with Fen Ash on the `ashShare` spots; outside a fen in the End only greying, `mossGreysEverywhere`), Ashen Moss greens and its ash blows off where alive; fen pools dry or fill whole; Grove chorus withers to Unstable below `chorusGrove.witherLife` (whole plant, litter, sprouts) and turns plain again at or above `groveReviveLife` 0.3 (`groveRevives`); Domain Coral (plants, fans, wall fans) bleaches unfed on its domain's clock (`DomainCoralBlock.bleachAt`, the chunk is looked at again when that clock runs out) and wakes fed; Abyss Moss, Tearspouts and Breathing Slate vents go quiet or wake (world gen now lays them with the quiet look the seeded life asks for, `LifeRules.deepLook`); a Breathbloom showing the wrong state gets its own scheduled tick; Duskcap caps light or dim a whole cap at once by the live look at the cap's middle (`LifeRules.settleCap`; world gen grows them by the seeded life, so a new forest needs no catch-up). Each rule is idempotent. Left to their own systems: crying obsidian's share (kept as placed by design; its weeping follows life), bloom power.
+- **Looks** (`life/LifeLook`, pure): a spot's look is a few fields (moss dead/between/alive by `breathFen.deadLife`/`aliveLife`; grove withered/between/plain; fed: an active domain or a Heart's zone; deep awake by `deepLayer.aliveLife`). "Between" never asks for a change. The live life is the dragons' (`Domains.life`, with Wyrm Clutches and Heart Hollows through `LifeSpots`) or a placed Heart's zone (`breathFen.heartLife`).
+- **Backend state**: each chunk stores the look its blocks show (`ChunkLife`, attachment `endoverhaul:chunk_life`, saved with the chunk: a 9-point signature, its life key, a catch-up's target and progress so an unloaded chunk resumes where it stopped, a redo time). A chunk with no record shows what gen laid (the signature of the seeded life).
+- **Staleness**: a chunk is checked when it loads, and loaded chunks are swept round-robin (`sweepPerTick` 32) for a changed *life key*: each nearby domain's state, kill time and fading strength (steps of `strengthStep` 0.0625; the per-domain epoch, read straight off the registry, so a kill, a resummon, an abandonment, a wild dragon's return or a young dragon's domain all show), the life-spot epoch (`LifeEpoch`, bumped when a Heart is set down or taken, a brood egg taken, a Heart Hollow's Heart moved or a vein woken) and a slow clock (`spotRecheckTicks` 2400) for spots that fade by time. A check (`checksPerTick` 8) samples the live look at 9 points; if the chunk shows another, a catch-up starts.
+- **Gradual, budgeted catch-up** (like a seasons mod's snow, but bounded): a chunk's 256 columns are visited in a fixed shuffle (`CatchupPace.order`), paced over `dieMinutes` 4 (dying) or `reviveMinutes` 6, so the land greys or greens a few scattered columns at a time. A column is read from its surface (heightmap) down, only in sections whose palette may hold a block that follows life (a chunk with none is done at once, unread); each such block gets the look of the nearest of the chunk's 9 samples (no life sum per column; the chunk ends showing exactly the signature it records). Every tick stops at `budgetMicros` 500, `blocksPerTick` 64 or `readsPerTick` 8192; jobs share the tick round-robin. A converted block now and then gives off a wisp (`particles`, `particleChance` 0.25: grey ash dying, cyan glow reviving). Server thread only; unloaded chunks are never loaded or touched.
+- **New chunks** are born at the life of the moment: on first load, a chunk whose gen look differs from the live one (a slain domain, a Heart's zone, a Grove out in the Wastes, which gen grows plain) is converted at `newChunkMinutes` 0 (as fast as the budget allows); one that matches is only recorded.
+- Admin: `/endoverhaul life` (this chunk's applied life and catch-up, the tick stats), `/endoverhaul life recheck`.
+- Tests: unit `LifeCatchupMathTest` (looks, merge, gen look, the shuffle spreads, the pace, the budget); game tests `LifeCatchupGameTests` (a slain dragon's patch greys gradually, part grey half way; a Heart revives a quiet patch through the epoch; a 27x27x6 patch keeps `blocksPerTick` every tick and the time near the budget; the record survives a save and load; a new chunk is born at the live life, and one already matching starts no catch-up; a Grove withers and recovers); smoke check `Life catch-up (Dec 21)` (`gametest/LifeSmoke`: the nearest alive fen on real terrain greys in place when its domain is set slain and greens when it returns, and the run's worst catch-up tick is logged). Tour: `scripts/tour.sh life` (`client/LifeTour`).
+
 ### Built (2026-12-16, overnight build)
 
 - Ground (T6): the Chorus Grove stays End Stone with small soil patches (a Crusted End Stone rim, a Pebbled Loam ring, a Chorus Loam core) that grow commoner further in (2026-12-17: Rowen wanted End Stone dominant), with Breath Moss (the only soil for Breathblooms and Grove Sprouts) and its carpet; Void Slate lies under the islands; the breath burns the ground round the Roost in Scorched End Stone fans.
-- Chorus (T7): three chorus types. Unstable chorus (hot pink to near-black) grows at domain edges and through dead domains; pith trees come in two shapes per type, with Pith Joints and hanging Driftvine. Tear pools (T11) sit on flat island tops in the Grove, the Wastes, the Margin and the Shelf.
+- Chorus (T7): three chorus types. Unstable chorus (hot pink to near-black) grows at domain edges and through dead domains; pith trees come in two Parasol shapes per type, with hanging Driftvine. Tear pools (T11) sit on flat island tops in the Grove, the Wastes, the Margin and the Shelf.
 - The Eyrie (T13): the nest is cleared and raised as a rugged massif in a burnt clearing (a cliff side, a long skirt, an off-centre sub-peak, buttresses and gullies), the pillars stand further out, and the Enhanced Grove lies round the main island (`enhancedGroveRadius` 180 End blocks past the Eyrie's vanilla Wastes clearing): the Grove pockets nearest the Eyrie grow about twice the trees, blooms and coral, while the clearing itself stays plain End Stone; the whole area draws more Grazers and Wyrm nests, the Eyrie's sound and Ember Fall. The Eyrie Spire stands between the arrival portal and the perch.
 - Domain weather (T14), rolled per living domain and weighted by its age: Dragon Storm (the clouds spiral to the Roost, purple lightning scorches pillars and ground, the dragon wakes and circles), Ember Fall (warm motes, faster growth, Crawlers work twice as fast; likelier on the Eyrie's island), Hush (the fog lifts, sound drops away, the dragon sleeps deep; Endermen are left as vanilla has them) and Mote Swarm (night only, rivers of motes through the trees). `/endoverhaul weather` reads and forces it.
 - Drift Crystals (step 37; placed fields 2026-12-17): a grown crystal holds a field of `shelf.fieldRadius` (12) in the End outside every domain. A placed one holds a smaller field (`heartFieldScale` 0.5 of it) for free inside a placed Dragon Heart's zone (the Heart's `heartCrystals` nearest) or with a player-placed End Crystal (one set down from the item, without the bedrock base) within `shelf.endCrystalRange` (4) of it, for as long as that End Crystal stands (2026-12-19; it still explodes if hit, and its XP is not touched; game test `anEndCrystalPowersAPlacedDriftCrystal`), and anywhere else, in any dimension, while it has XP: crouch-use it with an empty hand to feed it `shelf.placedFeedLevels` (1) of your levels, up to `placedMaxStoredXp` (1000) points; while its field is on outside a Heart it uses a point every `placedDrainTicks` (100) and goes out when empty. Breaking it spills what it holds. A redstone signal stills any crystal and stops the drain. The store is a block entity (`shelf/DriftCrystalBlockEntity`, ticking only on placed crystals); whether it has XP is the block state `fueled`, so `DriftFields` still answers from block states alone, gated by an index of fed crystals in loaded chunks. Jade shows the field and what it runs on (Heart, End Crystal, stored XP, or unfed). The crystal checks for an End Crystal once a second with its Heart check and then counts as fed, so field checks stay block states. Game test `aFedPlacedCrystalHoldsItsFieldUntilItsXpRunsOut`.
@@ -582,7 +592,7 @@ Still Reaches (the old Balloon Fields) is cut: the Sift will own the whimsical, 
 ### The Ribbons and more vertical terrain (V1-J, 2026-12-17)
 
 - The Ribbons (`terrain/Ribbons`, pure; part of the noise through `worldgen/TallTerrainDensity`, the router's last `max`): long, snaking strips of End Stone 4.5 to 30 blocks wide (3 to 20 before 2026-12-19; `terrain.ribbons.widthMin`/`widthMax`, changing along a strip every `widthScale` 260 blocks and now and then breaking), hundreds of blocks long, rising and falling `rise` 14 blocks either side of `baseY` 66 over `riseScale` 520, with a `crown` of 4 blocks (3 before 2026-12-19) and a thin keel up to `keel` 10 blocks deep. Its cross-section is a lens (2026-12-18, the stepped edges): the crown's height is `crown` x (1 - (d/w)^2)^`crownShape` (0.1 since 2026-12-19, 0.2 before: a flat walk with a short shoulder) and the keel's depth `keel` x (1 - (d/w)^2)^`keelShape` (2: under the middle), so the strip thins continuously to nothing at its edge instead of ending in a 1-2 block lip over a ragged wall (`Ribbons.profile`, unit tests `theProfileFallsSmoothlyToNothingAtTheEdge`, `aStripRoundsOverAtItsEdges`; on seeds 1-3 the exposed edge face averages 3.1 blocks against 3.9 before and 10% fewer one-block steps across the top). The density is not interpolated, so a narrow strip running diagonally across the block grid still read blocky; the lens only removed the lip and evened the rim (the crumbled edges below answer that). A strip runs along a zero line of a domain-warped simplex field (`ridgeScale` 420: strips lie roughly 200 apart), its width set in blocks by |n| / |grad n|. They gather in noise regions (`regionScale` 1400, `regionCover` 0.35) from `start` 120 Overworld blocks past every domain's edge, growing in over `fade` 120 and dying away again by `end` 820 (short of the deep Wastes at 1000 less their 150 wobble, so the Void Kelp Forest and the open sea between clusters keep their own look and their tear spires); in `stackShare` 0.5 of a region a second, independent layer runs `stackLift` 28 blocks higher, so strips stack and cross. They stay vanilla End Stone through (no Void Slate on them) with a little vanilla chorus (`endoverhaul:ribbon_chorus`, rarer than vanilla's); the sea under them keeps the Wastes' tear spires, cave decor and dimensional tears.
-- Wider strips with crumbled edges (2026-12-19, Rowen's pick in [docs/20](20-open-questions-dec18.md#the-ribbons), built): the strips are about half again as wide (`widthMin` 4.5, `widthMax` 30; the spacing and regions are unchanged) with a flatter, slightly thicker crown (`crown` 4, `crownShape` 0.1). A strip's distance and width are now measured through the domain warp (the warp had stretched or squeezed them by up to half, so some strips came out half as wide as their numbers); where the field lies nearly flat (a saddle, where a strip spreads into a slab) the slab keeps a smooth edge. The edge is worn by noise so the grid's steps read as erosion: it wanders in and out by `crumble` 2.2 blocks over `crumbleScale` 10 (plus a finer octave at a third of that), notches bite `notchDepth` 2.4 blocks in where their noise (`notchScale` 8) tops `notchAbove` 0.25, short overhangs run where their noise (`overhangScale` 14) tops `overhangAbove` 0.25 (the rock under the last `overhangReach` 2.5 blocks is cut back, leaving a level shelf `overhangThickness` 2 thick), and loose chunks float just off the edge (only where the strip runs at `chunkStrength` 0.9 or more; reshaped as rubble the same day, see the next point). Narrow stretches crumble less (fully from half width `crumbleFull` 5), a stretch under `minHalfWidth` 1.5 ends bluntly where a strip breaks, and the keel deepens at most `keelEdgeSlope` 1.2 blocks per block in from the edge. No floating dust: each column of rock is chained, face neighbour by face neighbour toward the centre line, to the strip's sound middle (a notch can't cut a speck off), every column holds a 2-block core round the centre line's height (or its shelf's level), and a loose chunk of radius 1.6 or more holds at least 10 blocks (`Ribbons.MIN_CHUNK_BLOCKS`). Unit tests: `theRibbonsAreDeterministicAcrossThreads`, `stripsAreAboutHalfAgainAsWide`, `theCrumbleStaysNearTheEdge` (no rock more than `crumbleReach` past the smooth edge; notches, chunks and shelves all turn up), `noFloatingDustSpecks` (seeds 1-8, block by block: every detached piece is 10+ blocks), `noFloatingDustWhereTheClearanceRamps` (the same round a structure: the chain reads every column it passes through at that column's own past and clearance, `Ribbons.Field`, so it judges it exactly as the column judges itself). A strip skimming an island reaches down into it by its centre line's crown and keel and by `Column.body`, blocks in from the broad line of its edge (2 at least, a narrow strip's middle three columns), so whole cross-sections reach down, never a lone stilt or a one-block fin along the keel. Cost unchanged at about 2 ms a chunk (smoke `world-gen timing`; the Ribbons' own maths about 0.37 ms a chunk in their regions, 0.21 before). Rock covers about 9% of a Ribbon region (5.7% before), the Ribbon biome about 18% (12%); the regions' cover is unchanged.
+- Wider strips with crumbled edges (2026-12-19, Rowen's pick in [docs/20](#the-ribbons), built): the strips are about half again as wide (`widthMin` 4.5, `widthMax` 30; the spacing and regions are unchanged) with a flatter, slightly thicker crown (`crown` 4, `crownShape` 0.1). A strip's distance and width are now measured through the domain warp (the warp had stretched or squeezed them by up to half, so some strips came out half as wide as their numbers); where the field lies nearly flat (a saddle, where a strip spreads into a slab) the slab keeps a smooth edge. The edge is worn by noise so the grid's steps read as erosion: it wanders in and out by `crumble` 2.2 blocks over `crumbleScale` 10 (plus a finer octave at a third of that), notches bite `notchDepth` 2.4 blocks in where their noise (`notchScale` 8) tops `notchAbove` 0.25, short overhangs run where their noise (`overhangScale` 14) tops `overhangAbove` 0.25 (the rock under the last `overhangReach` 2.5 blocks is cut back, leaving a level shelf `overhangThickness` 2 thick), and loose chunks float just off the edge (only where the strip runs at `chunkStrength` 0.9 or more; reshaped as rubble the same day, see the next point). Narrow stretches crumble less (fully from half width `crumbleFull` 5), a stretch under `minHalfWidth` 1.5 ends bluntly where a strip breaks, and the keel deepens at most `keelEdgeSlope` 1.2 blocks per block in from the edge. No floating dust: each column of rock is chained, face neighbour by face neighbour toward the centre line, to the strip's sound middle (a notch can't cut a speck off), every column holds a 2-block core round the centre line's height (or its shelf's level), and a loose chunk of radius 1.6 or more holds at least 10 blocks (`Ribbons.MIN_CHUNK_BLOCKS`). Unit tests: `theRibbonsAreDeterministicAcrossThreads`, `stripsAreAboutHalfAgainAsWide`, `theCrumbleStaysNearTheEdge` (no rock more than `crumbleReach` past the smooth edge; notches, chunks and shelves all turn up), `noFloatingDustSpecks` (seeds 1-8, block by block: every detached piece is 10+ blocks), `noFloatingDustWhereTheClearanceRamps` (the same round a structure: the chain reads every column it passes through at that column's own past and clearance, `Ribbons.Field`, so it judges it exactly as the column judges itself). A strip skimming an island reaches down into it by its centre line's crown and keel and by `Column.body`, blocks in from the broad line of its edge (2 at least, a narrow strip's middle three columns), so whole cross-sections reach down, never a lone stilt or a one-block fin along the keel. Cost unchanged at about 2 ms a chunk (smoke `world-gen timing`; the Ribbons' own maths about 0.37 ms a chunk in their regions, 0.21 before). Rock covers about 9% of a Ribbon region (5.7% before), the Ribbon biome about 18% (12%); the regions' cover is unchanged.
 - Loose chunks as rubble, not boxes (2026-12-19, Rowen: the broken-off chunks read as cubes): each loose chunk is now a lump of rubble (`terrain/Rubble`, pure maths): one to `chunkLobes` 3 overlapping lobes, each a blob with a rounded top and a tapered underside like a tiny floating island (top height `chunkFlatness` 0.5 of the radius falling as (1 - t)^`chunkTopShape` 0.7, underside `chunkDepth` 1.1 of the radius narrowing as (1 - t)^`chunkTaper` 1.5), its outline bulging out past the radius by up to `chunkJag` 0.35 of it (three random harmonics round its middle, plus a random stretch), its high point shifted off the middle by the same share so one side is a long slope and the other a short broken face, its top and underside rolled by two short waves (`chunkRough` 1.6 blocks), and the whole lump tilted by up to `chunkTilt` 0.5 blocks per block. Lumps are bigger and fewer (first lobe radius `chunkMinRadius` 2.5 to `chunkMaxRadius` 4.5, one per `chunkCell` 11 cell at `chunkChance` 0.5), sit `chunkGapMin` 1.5 to `chunkGapMax` 5 blocks of air from the edge measured from their farthest reach, and up to `chunkDrop` 5 below the mid-crown. A lump is always one piece: every lobe column holds a core 1.2 blocks thick round the lobe's tilted middle, and a second lobe's middle sits low inside the first lobe's rock at its own middle column. Plain End Stone only. Unit tests (`RubbleTest`): one piece of 10+ blocks within its reach (also at the smallest radius), footprints fill under 80% of their bounding box, undersides taper, tops stand at several heights, sizes vary five-fold; the Ribbons' crumble and no-dust tests still pass. Tour stops `v1j-ribbons-rubble0..3` frame the lumps close up. Ribbon world-gen cost about the same (smoke: Ribbons + vertical terrain 1.8 ms a chunk in a Ribbon region, 1.7 before).
 - The Ribbon biome (`endoverhaul:ribbons`, "The Ribbons"; `EndZones.Zone.RIBBON`) follows them: a column within `biomeMargin` 6 blocks of a strip, past the Grove and the Margin, is Ribbon whatever Shelf or deep Wastes lie round it, and wins over an Obsidian or Duskcap patch (V1-I; the strips are narrow and start 120 past a domain's edge, so both patch biomes stay common: `RibbonsTest.ribbonsLeaveThePatchBiomesReachable`). It is quiet by nature (out past every domain, life about 0): vanilla Wastes sound, Puffwisps drift over it, no Enderman Overhaul hunters; the haze and sound follow the live life value as everywhere.
 - Taller islands (`terrain/TallTerrain`, pure; `terrain.vertical`): in noise patches (`liftScale` 380, `liftCover` 0.55) an island's thick middle (island height over `cliffHeight` 46, vanilla units) rises up to `liftMax` 38 blocks over its vanilla top behind near-vertical cliffs, each island its own height; on some a second tier stands on the thickest part (`tierHeight` 70, `tierShare` 0.45 of the first rise), leaving a ledge. The cliff faces wander a little (`overhang` 2.5, `overhangScale` 18) and flare slightly outward toward the top (`flare` 0.04): grooves, ledges and overhangs, not shreds. Only islands of radius `liftMinRadius` 24+ lift (fully from `liftFullRadius` 56), so there are no needles; `ClusterIslandsDensity.height(..., radius)` reports each column's island radius.
@@ -595,6 +605,17 @@ Still Reaches (the old Balloon Fields) is cut: the Sift will own the whimsical, 
 
 ### The Inverted Shelf (1.0.0, 2026-12-17)
 
+**Reworked 2026-12-22 (Rowen: "on the bottom of standard End islands, almost like a cave biome"). Where this part and the 1.0.0 notes under it differ, this part holds.**
+
+- Shape (`terrain/InvertedShelf`): the underside of an ordinary island is the land, a rolling End Stone ground turned upside down with spires hanging from it. Its depth and spires grow from nothing at the rim to full by `fullHeight` 34, so toward the island's edge only a bare lip is left: that is where you step off and flip over. Cover is 0.12 (`lattice/EndZones.Inverted`).
+- Crystals (`patchbiome/InvertedShelfFeature.crystalSpot`, pure): one Upfall Cluster per `crystalCell` 12 with short prisms round it (`crystalStubs`, `crystalStubLength`) and a Driftvine by it (up to `guardVineLength`), so the fields join up over the whole ceiling and out past the edge.
+- Fields (`gravity/Upfall`, `gravity/FlipMath`, config `gravity`): a round column running the way the crystal points, whatever block face it sits on, with nothing beside or behind it. Radius and length: grown 14 by 40, a chandelier's tip 20 by 48, placed 8 by 24; `quietFieldShare` 0.85 where no dragon gives life. Someone already walking a ceiling is still held up to `ceilingReach` 8 behind a grown crystal, as the ground rolls. The biome itself never flips anything.
+- No death by flinging: nobody rises faster than `riseSpeed` 0.9 blocks a tick, and a fast faller loses `fallBrake` 0.4 of their speed a tick, so a field catches a long drop and, with no ceiling over it, bobs you at its top. Both are applied by the side that moves the entity (`Upfall.steady`, a player's own client): the server only sees a player's position in bursts. Leaving gives `leaveSlowFall` 240 ticks of Slow Falling and a guarded fall: until you land, no fall counts for more than `guardFallCap` 4 blocks. Both end on landing.
+- Beams: world gen can set a cluster's `span` state (1-15, 4 blocks each) for a thin field (`beamFieldWidth` 2.5) up something to climb. The Upturned's arena uses them, so most of its floor stays the right way up.
+- Tests: `FlipMathTest`, `InvertedShelfTest`, `GravityGameTests`, and smoke `Inverted Shelf` (at least 95% of the ceiling and 85% of the step off the edge lie in a field). Tour: `inv-walk` and `inv-rim` play it as a survival player and log position, gravity and health.
+
+#### As built in 1.0.0
+
 Mock-ups first (Rowen asked for the specifics to be mocked up): three options were drawn as voxel mock-ups, (A) a hanging range under big islands, (B) a ceiling layer of downward-growing islands with gravity-flip columns, (C) an upside-down twin under each island. A was picked: it is what the plan says ("hanging under big islands"), keeps End Stone tops and the vanilla look, is cube-shaped, and fits the terrain system as a few more rock intervals per column; B fights the 128-block noise ceiling and the lifted islands and covers the sky, and a real gravity flip is neither cheap nor robust in Minecraft (no ground contact upward, camera, mobs); C doubles every island's rock. The inversion is visual: the world hangs down and particles under it fall upward. Gravity is unchanged (the Crystal Shelf keeps the low-gravity pockets).
 
 - Placement (`lattice/EndZones.Inverted`, pure; zone `INVERTED`, appended after `MUSHROOM`; config `invertedShelf`): noise patches (`patchScale` 288 End blocks) from `innerLimit` 0.5 of a domain's radius outward, `coverInner` 0.03 of the land at a domain's edge growing to `coverOuter` 0.08 `coverRamp` 900 Overworld blocks past it (the deep Wastes are its home). Past the Grove and a Ribbon strip it wins over End Wastes, the V1-I patches, the Crystal Shelf and the Void Kelp Forest; never the Eyrie's clearing or a Margin. Inside a domain the cover grows from `coverInner` at its edge to `coverDomain` 0.14 `domainBand` 0.35 of its radius in (2026-12-18: the domain-inner allowance; before, the range was so rare inside domains that its alive look was hardly ever seen, none within 80,000 End blocks of spawn on seed 20261214; now the nearest hanging island in a living domain lies ~3,600 End blocks from the spawn Eyrie on 20261214, ~5,000 on seed 1 (its nearest deep-hanging island of any kind is ~57,000 out) and ~5,800 on seed 77, smoke log `nearest hanging Inverted Shelf island inside a living domain`, unit test `invertedShelfIsSeenInsideLivingDomains`). The V1-J clearance mask still keeps it off the Eyrie, satellites, paths, wild nests and structure sites, and a Grove pocket or Margin still wins. The cover fades in from nothing over `innerRamp` 0.05 of a domain's radius past `innerLimit`, and over `clearRamp` 96 End blocks past the Eyrie's clearing and a Margin's farthest edge, so patches thin out toward them rather than ending in a straight cut. Seed 20261214: about 4% of the End; the nearest deep-hanging island lies ~18,800 End blocks from the spawn Eyrie (19,000 to 57,000 on the CI seeds). `/locate biome endoverhaul:inverted_shelf`. The biome source has an optional `inverted` field (`ClusterBiomeSource`); a data pack without it gets no Inverted Shelf, terrain included (`EndBiomes.setInvertedShelf`), and the source still encodes into level.dat without it (game test `aBiomeSourceWithoutTheInvertedShelfStillEncodes`). The chunk-corner cache the range reads is keyed on the placement in use and cleared on server stop.
@@ -604,6 +625,18 @@ Mock-ups first (Rowen asked for the specifics to be mocked up): three options we
 - Spawns and sound: Wastes land for the Scutter, the Hollow and the Peeled; a few Endermen; Puffwisps drift there; tear pools as in the Wastes; the Wastes' music and ambience. In `is_end`, `is_outer_end_island` and `has_structure/end_city`.
 - Tests: `InvertedShelfTest` (hangs below the vanilla bottom and never under the floor, nothing outside a patch or under small islands, flat terraces, spires narrow to a needle, shelves are ledges, density matches), `EndZonesTest` (rare patches past the rim, commoner far out, only over the zones it may take, `NONE` makes none), smoke check `Inverted Shelf (1.0.0)` (`gametest/InvertedShelfSmoke`: biome id, the columns hang as predicted within 2 blocks, deeper only by a vine, lantern or bud no longer than `vineMaxLength` + 2, vines or lanterns hang, End Stone tops). Tour: `scripts/tour.sh inv` (`client/InvertedShelfTour`: side, edge, below, low and ledge views; alive then quiet where a patch lies in a living domain's rim).
 
+### The Breath Fen (2026-12-19)
+
+docs/20: one biome that exists everywhere, the dragon's life decides how alive it looks. Most fens are out in the Wastes and dead; the few near living dragons are the lushest place in the End.
+
+- Placement (`lattice/EndZones.Fen`, pure; zone `FEN`, appended after `INVERTED`; config `breathFen`): noise patches (`patchScale` 240 End blocks; 144 before the w4 audit, when a patch ran ~58 blocks across, too small for its hollows; now ~90) over land the rules would otherwise make Wastes, Shelf, Kelp Forest, Obsidian or Duskcap; `cover` 0.05 of it outside domains, `coverDomain` 0.07 over the inner `domainBand` 0.5 of a domain's radius; never the Eyrie's clearing (fades in over `clearRamp` 96 End blocks), a Margin, a Grove pocket, a Ribbon strip or the Inverted Shelf. `EndZones.fenDepth` gives the depth into a patch (negative outside) for the terrain. Seed 20261214: nearest fen ~1,400 End blocks from the spawn Eyrie (~4,900 before the w4 audit's bigger patches), and alive (smoke `SMOKE nearest Breath Fen` / `nearest alive Breath Fen`). `/locate biome endoverhaul:breath_fen`. The biome source has an optional `fen` field (`ClusterBiomeSource`); without it no fen (`EndBiomes.setFen`).
+- Hollows (`fen/FenFeature`, lakes step, chunk-local, pure shape maths in `terrain/BreathFen`): only in big islands (`minIslandRadius` 28 to `fullIslandRadius` 56, island height `rimHeight` 24 to `fullHeight` 60), up to `hollowDepth` 5 blocks below the island's top, deepening over `edgeRamp` 0.045 from a patch's edge, shaped by basin noise (`basinScale` 44, `basinShare` 0.6), kept off thin rock (`solidBelow` 6), off non-End-Stone tops and by the V1-J clearance mask off the Eyrie, satellites, paths, wild nests and structure sites. The floors get moss in ragged patches (`mossShare` 0.4, about 30% of a deep floor and less toward the edge so plain End Stone stays dominant, `mossNoiseScale` 9): Breath Moss with carpets (`carpetShare` 0.1) and Breathbloom buds (`bloomChance` 0.025) where the seeded life is at least `aliveGenLife` 0.2; elsewhere Ashen Moss, bare crumbled stone (`crumbleShare` 0.35) and Fen Ash (`ashShare` 0.3). A tear pool in about half the chunks (`poolChance` 0.5, `poolMinHollow` 2, `poolDepth` 2, `poolTries` 6) on a floor levelled first (`poolLevel` 3), lined with Fen Silt: wet where generated alive, dry and cracked where dead.
+- Runtime follows the live life (`fen/FenLife`: the domain life, or `heartLife` 1.0 inside a Heart's zone), dead below `deadLife` 0.1, alive above `aliveLife` 0.3: Breath Moss in a dead fen greys to Ashen Moss (`greyChance` 0.25 a random tick); Ashen Moss recovers where alive (`recoverChance` 0.25 x life) and in a dead fen crumbles on its share of spots (`crumbleChance` 0.08) or gathers Fen Ash (`ashSettleChance` 0.05), which clears again where alive (`ashClearChance` 0.3). A pool's Fen Silt dries or refills its whole joined pool at once (`poolChangeChance` 0.2, at most `poolMaxBlocks` 256), the tears gone or back to the depth each silt block remembers. Breathblooms bud on living moss (`bloomGrowChance` 0.01 x life, `bloomSpacing` 3).
+- Spawns: nothing spawns naturally in a fen with live life under `spawnLife` 0.1 (spawn eggs and spawners still work); Grazers nest in an alive fen (herd cap x `grazerFactor` 1.6).
+- Client (`client/FenAmbience`): thick pale haze where alive (`hazeDistance` 36, gone `hazeClear` 14 blocks above the floor, `hazeMotes`), grey ash fog and falling ash where dead (`ashDistance` 64, `ashFall`), blended by life; tear bubbles and the domain's sound bed by life, silence where dead (music too).
+- Blocks: Ashen Moss, Fen Ash, Fen Silt (textures from `scripts/fen-textures.py`), one-line tooltips, loot, tags, the creative tab and info pages.
+- Tests: `BreathFenZonesTest`, `BreathFenTest` (placement and shape maths), `FenGameTests` (moss greys and greens, crumbling share, a Heart's zone gives life, a pool dries and refills whole, nothing spawns when dead), smoke check `Breath Fen (docs/20)`. Tour: `fen` (alive, dying, dead, generated dead). Old worlds are out of scope.
+
 ### Obsidian Wastes and Duskcap Forest (V1-I, 2026-12-17)
 
 - Placement (`lattice/EndZones.Patches`, pure; config sections `obsidian` and `mushroom`): laid over land the rules would otherwise make End Wastes, never the Eyrie's clearing, a Margin, a Grove pocket, the Shelf or the Kelp Forest. Obsidian: patches (`obsidian.patchScale` 192 End blocks, `cover` 0.14 of the eligible Wastes) from `innerLimit` (0.65 of a domain's radius) outward, so some lie in a living domain's outer ring and most out in the quiet Wastes. Duskcap Forest (the Mushroom biome): rare patches (`mushroom.patchScale` 448, `cover` 0.045; 256 and 0.035 before the w4 audit, when a patch was ~75 blocks across and too small to read as a place: now the mean straight run across one is ~115-127 blocks and the share ~2.4-3.3% of the map over eight seeds, unit test `duskcapAndFenAreBigEnoughToReadAsPlaces`) anywhere in the Wastes; it wins where both would be. Seed 20261214: about 7% and 2.8% of the End; the nearest of each lies ~4,600 and ~900 End blocks from the spawn Eyrie (smoke check; Duskcap was ~2,400 before the w4 audit). `/locate biome endoverhaul:obsidian_wastes` / `endoverhaul:duskcap_forest` find them.
@@ -612,6 +645,16 @@ Mock-ups first (Rowen asked for the specifics to be mocked up): three options we
 - Soft edges (w4 audit B1, 2026-12-20): the cover no longer stops dead on the biome's quart line. `EndZones.patchDepth` (pure; `EndBiomes.patchDepth` with the config) gives how far into an Obsidian or Duskcap patch a column lies in patch-rank units, positive inside and smooth across the edge; it fades out before whatever cuts the patch (a Duskcap patch for Obsidian, a domain's inner limit, a Grove pocket, an Inverted Shelf or Fen patch). Each feature samples it on a 4-block grid per chunk (25 asks, shared at the seams) and: ramps the ground share from `spillShare` (0.25) of full at the edge to full at `edgeRamp` in (`obsidian.edgeRamp` 0.08, about 24 blocks; `mushroom.edgeRamp` 0.025, about 30 blocks at patchScale 448); spills scattered specks of the same cover onto the End Wastes next door, thinning from `spillShare` at the edge to none at `edgeSpill` out (`obsidian.edgeSpill` 0.05, `mushroom.edgeSpill` 0.015, both ~15-20 blocks; `PatchLand.withSpill` reads the Wastes columns, one biome read per quart as before); and thins every outcrop, ridge, shard, spike, stalk and giant roll by the same fade at its foot, so the dense middle stays and the edge thins out. All of it is seed and position maths per column (C2ME safe); structure chunks are still left alone (`PatchLand.free`). Unit tests `patchDepthIsPositiveExactlyInThePatch`, `patchCoverFadesInFromTheEdge`. Old worlds are out of scope.
 - Terrain: Obsidian ground is roughened like the Wastes and Duskcap ground like the Margin (gentler), and big spires use the same roughness; this only applies where the world's End biome source actually places the patch biomes (checked at server start from the End's level stem, `EndBiomes.patches()`); a data pack whose `cluster_biomes` source leaves them out gets End Wastes terrain there too. Old worlds are out of scope: placement seams existing ones.
 - Tests: `EndZonesTest` (patches only over Wastes, Obsidian never in a domain's heart, Mushroom rarer, patches coherent), `PatchBiomeGameTests` (a cap dims with no life, small and giant Duskcap shapes), smoke check (both within reach of spawn on seed 20261214, biome ids right, obsidian and Duskcaps grown, End Stone still the commoner top). Tour: `scripts/tour.sh v1i` (alive, then the domain abandoned and quiet).
+
+### Duskcap Forest rework (change plan Dec 20)
+
+- Config section `duskcapForest` (`config/DuskcapConfig`, STARTUP). New chunks only; old worlds are out of scope.
+- Bouncy caps (`DuskcapBlock.fallOn` / `updateEntityAfterFallOn`): a lit cap takes the whole fall and turns it back up (`capBounceFactor` 0.85 of the speed, landings slower than `capBounceMinSpeed` 0.2 just land; crouch to land). A dim cap, so a dead forest, is a plain block (`capBounce`). The biome itself gives nothing.
+- Elder Duskcap (`patchbiome/ElderDuskcap`): one per patch, in the chunk whose patch depth (at chunk middles, cached) is the deepest within `elderSpacingChunks` 4 and at least `elderMinDepth` 0.015 (patch-rank units, about 18 blocks in; a patch peaks at `mushroom.cover` 0.045). A 3x3 stem 26-30 tall (`elderHeightMin/Max`) on a flared 5x5 foot, `elderBrackets` 2 bracket caps (radius `bracketRadiusMin/Max` 3-4) at a third and two thirds of the height on opposite sides (lit, they are the bounce steps up), a radius-10 cap (`elderCapRadius`), and on its crown a Wayfarer's urn (`pots/wayfarer_duskcap_forest`) with an End Rod beside it. The Elder's chunk grows no other giants.
+- Groves (`DuskcapFeature.grove`): deeper than `groveMinDepth` 0.005 into a patch (about 6 blocks), `groveGiants` 2 more giant rolls a chunk at `groveGiantChance` 0.6, each foot `groveSpacing` 7 from any other, heights staggered `groveHeightMin..Max` 10-22 so caps step up and down. No new mycelium block.
+- Spore Puff (`patchbiome/SporePuffBlock`, the one new block): `puffsMin..Max` 2-4 tries a chunk on open mycelium. Walk into it or hit it: everything within `puffReach` 1 gets Levitation `puffLiftAmplifier` 7 for `puffLiftTicks` 17 (about 9 blocks) then Slow Falling for `puffSlowFallTicks` 60 more. A burst puff regrows after `puffRegrowTicks` 600 where the spot is alive (life over `mushroom.glowLife`, or a placed Heart's zone); anywhere else Breath Gel gives it `puffGelCharges` 8 regrowths (the home puff). Silk Touch only.
+- Duskcaps join the Wellkeeper's asks (`first.asks.table`: `endoverhaul:duskcap*12=2`).
+- Tests: `DuskcapGameTests` (Elder shape and urn, lit caps bounce and dim do not, puff lift, gel regrowth, no drop without Silk Touch); smoke check "Duskcap Forest rework" (an Elder with its urn near the nearest patch; Spore Puffs grown).
 
 ### Something to find and something to fear (w3-biomes, 2026-12-20)
 
@@ -635,7 +678,6 @@ The Obsidian Wastes are the third-largest biome on land but held nothing to draw
 - **Threat**: the Peeled hold quarries. One persistent Peeled stands on the floor when it generates (`guard`), and natural Peeled spawns within `peeledRange` (32) of a quarry roll at `peeledFactor` (3x) (`structure/QuarryGuard`, one line in `peeled/PeeledSpawner`; loaded chunks only).
 - No GUI: the guide's Cities and Vaults chapter and the Cracked Vault, Fragment Rubble and Architectural Fragment pages name it. Old worlds are out of scope.
 - Tests: JUnit `QuarryLayoutTest` (terraces, the stair a block a step to the floor, the vault in the bottom face with a floor before it, the plan pure). Game tests `QuarryGameTests` (the piece cut into End Stone: open terraces, obsidian faces and End Stone lip, stair, vault on its table, one persistent Peeled; the table's payout; the registration). Smoke: `a First quarry` (one within 12000 blocks of the spawn Eyrie on seed 20261214, in the Obsidian Wastes, cut, obsidian floors, vault, guard, no Overworld furniture, seen by the Peeled spawner). Tour: `quarry`.
-
 ### Wayposts on the Ribbons (2026-12-21)
 
 The Ribbons' landmark (change plan Dec 21, "Biome decisions": the Ribbons stay mostly empty, with Wayposts, mobs under the strips and Liths; no paved road, no Speed). A Waypost is a stair tower where a lower and an upper strip cross.
@@ -655,8 +697,30 @@ The Wastes were void with rocks in it, and every well floated alone about 230 bl
 - **Look** (tour `scripts/tour.sh causeway`): from elytra height behind a well the chain reads as a bowed line of small islands of mixed size and height running on to the next well, among the Margin's floating islets. Old chunks keep their void (old worlds are out of scope).
 - Smoke: the standing well nearest the origin has a causeway with End Stone at a stone's centre within `firstWells.isletY` ± 12.
 
-## Ecology
+### Chorus Grove rework (change plan, Dec 20-21)
 
+Rowen's Grove decisions, built (config `chorusGrove.*`, STARTUP):
+
+- **Parasol trees** (Rowen's pick from four mock-ups, 2026-12-22; `chorus/ParasolTree`): Chorus Pith trunks whose thin Pith Limbs carry flat tiers of Chorus Fronds, a few in bloom, with a little Driftvine at the rims. Slim ones (`slimShare` 65%) have a one-wide leaning trunk; great ones (17-21 tall) stand straight round the amethyst geode. Fronds carry the tree's chorus type, never decay, and turn with the grove.
+- **Spacing**: deeper than `canopyMinDepth` (10 blocks) into a pocket, one tree per `treeSpacing` (14) cell, `treeGapShare` (12%) of cells left open, so the ground stays walkable and lit. Nearer a pocket's edge sparse single trees stand. Plain chorus is thin between them (at most one plant a chunk).
+- **Elder Pith**: one per pocket, in the chunk whose pocket depth is the deepest within `elderSpacingChunks` (4) chunks and at least `elderMinDepth` (20). 30-33 tall: a flared foot round the geode hollow (always there), a two-wide trunk, five long limbs with crowns and the widest crown over them. Its trunk's top shows through that crown, where a Wyrm lays; a nesting Wyrm counts an Elder's crown as `elderEggPreference` (4x) nearer than a plain tree's.
+- **Wyrm Clutches**: at most one per `clutchSpacing` (320) cell, kept where its seeded spot falls in a domain's rim band (0.45-1.2 of the radius) and its chunk has land: a ring of Pith logs on Breath Moss round 3-5 brood Wyrm Eggs (block state `brood=true`, never hatch). While one brood egg lies there the clutch holds life `clutchLife` (0.5) out to `clutchRadius` (40) blocks through `domain/LifeSpots` (a provider list `Domains.life` takes the max of; the Heart Hollow's cradled Heart can register its own). So a slain domain keeps green patches round its clutches. Taking the eggs ends it. Client-side life (particles) does not see clutches.
+- **Slain groves wither**: every `witherInterval` ticks, `witherTries` columns round each player in the End; a Chorus Grove column under `witherLife` (0.1) live life turns its first plain or stabilised chorus (a plant or a crown) Unstable, the whole joined plant at once, and its litter and sprouts. One way only.
+- **Wyrm Eggs are food**: 10 hunger, 1.0 saturation; eaten by using it in the air (on a block it is set down).
+- Not built yet: the Hollow Pith dungeon's fewer blink traps and pushing beams (they belong to the repeatable dungeon system, which had not landed).
+
+### Breath Fen rework (change plan, Dec 20-21)
+
+Rowen's Fen decisions, built (config `breathFen.*`):
+
+- **Terraces**: a hollow is cut to `terraceSteps` (4) whole steps of `terraceHeight` (2) blocks (`hollowDepth` now 8), so it reads as rings stepping down; a terrace's lip (a column beside a deeper one) is always moss. Up to `terracePools` (2) tear pools per chunk, each on its own terrace.
+- **Rookery Stack, one per fen**: in the chunk where the hollow the fen would sink is the deepest within `rookerySpacingChunks` (4). An End Stone pillar 18-24 tall from the deepest hollow column, radius 3 to 2, 3-5 mossy ledges (Ashen Moss in a dead fen) where Grazers nest, a 3x3 pool on Fen Silt on top. Built by FenFeature inside its own chunk.
+- **Tear-fall**: where the fen generates alive, a one-wide column of still Void Tears runs from the top pool down one side into a sealed pool at the foot. Tears are *sealed* when their column ends on solid ground above the tear sea (`fen/VoidTearsLift`): sealed tears never carry you home, and a sealed column at least `tearLiftColumn` (3) tall lifts what is in it at `tearLiftSpeed` (0.3; crouch to sink). The lift comes from the block, not the biome.
+- **Home tear pond**: `homePondMin` (4) or more joined Fen Silt set down by hand, with tears poured over some of it, fills the rest now and then (`homePondRefillChance`) only where the fen's life is alive (a living domain or a Heart's zone).
+- **Dead fens spawn a few Peeled** (`deadPeeledChance`, `deadPeeledCap`, `deadPeeledGroup`, through BiomeSpawns); every other natural spawn stays refused in a dead fen.
+- Not built: a Grazer spawn bias toward the Stack's ledges (they spawn on moss as before).
+
+## Ecology
 
 The End has three biospheres, oldest to newest, that push against each other, and the boundaries are readable. Sphere 1, the Origin: the First, who predate everything, whose biology is dimensional and whose residue is sculk. Sphere 2, the Corruption: things that arrived and were warped, or grew from the void directly; Endermen are corrupted First, Endermites are scavengers, shulkers evolved once space had a reliable inside. Sphere 3, the Dragon Domain: dragons stabilised reality in their territories and an ecology grew for that stability, which degrades without it. Sphere 1 retreats from Sphere 3, Sphere 2 lives in both, and when a domain clears Sphere 3 collapses, Sphere 2 fills in, and over days Sphere 1 approaches the former boundary.
 
@@ -694,13 +758,15 @@ Full entries with plates, behaviours, interaction tables and drops are in the [B
 | Pinstone | Block | Veins of 3-9 in the End caves, thickest under domain islands; iron pickaxe, drops itself; nothing teleports within 6 blocks of it (`pinstone.radius`), in or out; redstone turns it off; no ore, no ingot | Built (2026-12-18) |
 | Hoard Crystal | Block | Small veins in island cores (Void Slate); mined it drops only XP (20-40, +8 per Fortune level, never more than steeping one costs), Silk Touch keeps it; made by pouring about ten levels into End Stone (crouch-use, empty hand). Its shards are drawn at full light (an emissive overlay in the block model; the block itself gives light 3, `hoardCrystalLight`) so they read as XP, not moss, in the End's dim light; Steeped End Stone's glints are drawn brighter at each of its three stages. A slow XP battery (gameplay audit C, 2026-12-19, `shelfHome`): set touching a placed Drift Crystal or a Lift Pad, it feeds the store `batteryXp` (30) whenever the store is under `batteryLowXp` (10), checked every `batteryTicks` (200), `batteryCharges` (4) times, then turns back to End Stone (block state `drawn`; Silk Touch keeps it via `copy_state`; mined part spent it gives its share of the XP). Hoard-fed XP is used first and never spills when the pad or crystal is broken, so a natural vein can't be turned into orbs; Jade shows the charges left. Game tests `aHoardCrystalFeedsAPlacedDriftCrystalWhenItRunsLowAndItsXpNeverSpills`, `aHoardCrystalUnderALiftPadFeedsItAndThePadSpillsOnlyPlayerXp`, `aPartSpentHoardCrystalKeepsItsChargeUnderSilkTouchAndMinesForItsShare` | Built (2026-12-18; glow from the client pass the same day; battery 2026-12-19) |
 
-Rowen's reworked maybes of 2026-12-15 are all built now: the Vaulter on 2026-12-16; Pinstone, the Peeled's First and the Elder Wyrm on 2026-12-18; the Custodian and the Onlooker on 2026-12-19. Their full designs are in [The maybes, reworked](19-maybes-reworked.md).
+Rowen's reworked maybes of 2026-12-15 are all built now: the Vaulter on 2026-12-16; Pinstone, the Peeled's First and the Elder Wyrm on 2026-12-18; the Custodian and the Onlooker on 2026-12-19. Their full designs are in [The maybes, reworked](#the-maybes-reworked).
 
 Vanilla synergies worth keeping: frogs eat small Void Drifters for a Void Froglight (built 2026-12-19, see Small life below); a large Drifter is ridden like a horse and seats two (two players, or a player and a creature); it sprints, its charged breach rises about 125 blocks, from the low sea up over the islands, tearing the hanging vines in its way, every fall is a small elytra-like glide steered by the rider's look, and on blocks it creeps very slowly, like a boat on land (Rowen, 2026-12-22), and Chorus Fruit on a Stick urges it on like a strider; Brewers lead-link like llamas; tamed cats suppress Wyrm-shadows. (An Echo Shard making a Warden hesitate was cut on 2026-12-19: never built.) The Void Shard is cut along with its prismarine conversion: Drifters drop only fillets, and nothing in the End needs another loose material. Large amethyst-cored chorus trees are seeded by worldgen in Chorus Groves and harvest like a geode.
 
 ### Built (2026-12-17, feature audit B: drops and the End Furnace)
 
 - Void Drifter: drops a Drifter Fillet (raw cod's food), one from a small Drifter and one or two from a large one, plus Looting, cooked if it died burning. Fillets cook in a furnace, smoker or campfire into a Cooked Drifter Fillet (cooked salmon's food); both are `c:foods` (raw and cooked fish). They are left out of vanilla's cat and ocelot food tags for now.
+- Moths in a Lantern Hollow (2026-12-22, `under/RoostLife`, config `under.lanternHollow`): while a player is within `mothCompanyRange` 64 the roosts keep `mothsOutAlive` 18 moths fluttering in the dome day and night (`mothsOutQuiet` 5 in a quiet one), each out for `mothStayTicks` 2400 to twice that. By day a roost makes up for a lost moth about every `roostRestockTicks` 600: up to 3 where `Domains.life` is at least `alivePotential` or a chorus flower stands below it, one moth in `quietRoostShare` of the roosts elsewhere. Under a roof a moth flutters up to `mothCaveHeight` 12 over the floor. Crawler Sacs sit in the walls: `quietSacs` 5, `aliveSacs` 2.
+- Amethyst in the End (vanilla's block, buds and cluster) has a slow full-bright lilac glow on its facets (`client/AmethystGlow`): looks only, no light.
 - Chorus Moth: drops Moth Dust now and then (0-1, plus Looting). Moth Dust is a bone meal for chorus only: a chorus flower of any type grows one step (vanilla and Unstable flowers as a random tick grows them, the moth's own step; a Stabilised flower one step of its shape, or a picked bud ripens), and Breath Moss and Grove Sprouts take it as they take bone meal. On anything else it does nothing and is kept.
 - Endermite: a player kill drops an Ender Pearl at `endermites.pearlChance` (0.2; global loot modifier `endoverhaul:endermite_pearl`), on top of the rare Eye of Ender.
 - End Furnace: no longer only a furnace in an End Stone look. Chorus fuels (item tag `endoverhaul:chorus_fuel`: the litters, Chorus Bales, chorus wood, planks and their family, Popped Chorus Fruit) burn `materials.endFurnaceChorusBurn` (2.0) times as long, and End foods and End stone (tag `endoverhaul:end_furnace_fast`: Grazer Flank, Drifter Fillet, chorus fruit, End Cobblestone, Cobbled Void Slate, End Stone Bricks) cook in `materials.endFurnaceFastCook` (0.5) of the time.
@@ -766,7 +832,6 @@ made from XP (Hoard Crystals, crystal buds) can be spent, but not turned back in
 
 ## Lore
 
-
 The End's story is never told; it is accumulated. Three eras, three architectures, and every unexplained thing in vanilla becomes a consequence of one of them. Players read architecture before anything else, so the eras must never blur: First geometry is phased and impossible, purpur is heavy and stable, dragon-era things are organic.
 
 ### Three eras
@@ -802,7 +867,6 @@ The Eye above the Lattice has no lore, here or anywhere, and gets a codename in 
 The lore is written so that Mojang's Sift (2027) confirms it rather than breaks it. The Sift's flora grows from red sculk and its story is about souls and a portal found deep underground; in this mod's reading the red sculk is First residue changed by souls, and the Sift is where the First were going. Nothing in the mod's text names the Sift. If Mojang opens the Ancient City frame to somewhere else, the reading still holds: the frame was their door onward, and the End was home.
 
 ## Naming and compatibility
-
 
 ### Names
 
@@ -851,7 +915,7 @@ The vanilla stronghold portal keeps its vanilla name. Void Tears, Draconic Compa
 | Dungeons and Taverns | Its End Castle, End Lighthouse and End Ship never place in our End (overridden to no biomes; their advancements removed). Overworld and Nether structures untouched; it leaves strongholds alone, so Eyes of Ender still find the Threshold Strongholds. Checked 2026-12-18 against 4.4.4, still its latest for NeoForge 1.21.1: the three End ids match. Its shrines keep clear of `minecraft:strongholds` (our cluster-centre strongholds) but not of the Threshold Strongholds; where one of its Overworld structures overlaps one, ours is placed last (`top_layer_modification`) and carves its rooms and portal room through, so the stronghold always works. Our other 1.0.0 structures are End-only |
 | C2ME (Concurrent Chunk Management Engine) | Optional (both sides: singleplayer generates on the client); a hard requirement of the pack. Our world gen runs on its parallel workers with every C2ME module at its default (parallel chunk system, density function compiler, threaded world gen, enforced safe world random access): it reads only the seed's lattice, STARTUP config and immutable snapshots (the domain registry's world-gen view), never a level, and its caches are concurrent or per thread. Nothing to configure for us. Dev check: `./gradlew runSmokeTest -PwithC2me` (build order, C2ME) |
 | Distant Horizons | Optional, client. It takes the vanilla fog away by pushing its planes 4.2e14 blocks out, so nothing of ours may size a mesh or a loop by the shader fog: `client/FogReach` gives the planes to build to (2026-12-22: the Starveil crashed the game on entering the End). Checked with 3.4.1 in both generator modes, alone and with C2ME, by `scripts/dh-check.sh` (`-PwithDh`, `-PwithC2me`): a flight over fresh End, then leaving with the land half made. |
-| Iris (and Sodium) | Optional, client. Looked up by reflection (`client/DeckMesh.shaderPackInUse`, Iris's `IrisApi.isShaderPackInUse`), so nothing needs it installed. With Iris but no shader pack nothing changes. With a pack, everything drawn with vanilla's programs inside the pack's pipeline goes through the pack's own gbuffers programs, lit by a lightmap and fogged by the pack's fog: the storm and breath deck, the void sea's shade and the dome's edge (see-through, unlit, drawn at the translucent stage) came out fogged into the pack's sky or washed pale. So under a pack they skip that stage and are drawn again at NeoForge's `AFTER_LEVEL`, which comes after Iris's final pass, onto the finished frame, against the world's depth (Iris draws into the main target's own depth texture), with the translucent stage's matrices and fog (`client/PackPass`, `shaderPackPostEffects` true): the deck and the void sea look as without a pack (the dome's edge goes the same way but was not judged on its own in the shots). The void sea's shade then fades out with distance instead of into vanilla's dark fog, so its edge meets the pack's sky without a black rim. First-sight's violet grade and its gate lines draw at `AFTER_LEVEL` too, so they run as without a pack; with `shaderPackPostEffects` false the old fallback stands (fog tinted violet, `firstSight.fallbackFogTint` 0.6, a violet wash under the HUD, `firstSight.fallbackWash` 0.35; the deck drawn straight over the world inside the pipeline). Iris turns the Clouds option to Off for any pack with clouds of its own (`Options.getCloudsType`): the deck follows the player's own Clouds setting instead (it had vanished under every real pack for that alone). Checked 2026-12-19 under Xvfb (llvmpipe, OpenGL 4.5, 12 chunks, each pack at its default settings) with Iris 1.8.14-beta.1 and Sodium 0.8.13 and three real packs, Complementary Reimagined r5.10.1, BSL v10.1.9 and MakeUp Ultra Fast 9.6b (the `pk` tour stops plus breath, storm, sight, weather, rough and dome): End terrain, the deck from below, above, inside, outside and at its wall, First-sight's grade and lines, the GeckoLib glowmasks and eyes layers (Puffwisp, Seam Crawler, Tear Frog, Vaulter, Shellward, Chorus Crawler, Tear Cube, End Brewer, prey), the Void Mote's emissive body, the Hoard Crystal's glowing flecks, End Rods, Ember Fall and Mote Swarm motes, dragon breath, the End sky and the void sea all draw. Left to the pack by design: its own End sky, fog colour and fog distance (Complementary's End fog washes far terrain pale lavender; BSL's End is grey with shadows), bloom on bright particles (Swarm motes glow large under Complementary), MakeUp's teal night-vision tint. Not checked: Entity Texture Features' glow layer under a pack (it draws with the same eyes render type as the Vaulter's layer, which works), the Overworld sky's lattice lights under a pack, Oculus, real GPUs. `-PwithIris` puts Iris and Sodium in `runClient`/`runTourClient` only (refused with any other task); `TOUR_GRADLE_ARGS='-PwithIris -PtourHeap=3g' scripts/tour.sh pk,storm,sight`; a pack goes in `run-tour/shaderpacks/` (packs are never committed; `scripts/iris-test-pack` is a minimal one) and `run-tour/config/iris.properties` (`shaderPack=`, `enableShaders=true`) |
+| Iris (and Sodium) | Optional, client. Looked up by reflection (`client/DeckMesh.shaderPackInUse`, Iris's `IrisApi.isShaderPackInUse`), so nothing needs it installed. With Iris but no shader pack nothing changes. With a pack, everything drawn with vanilla's programs inside the pack's pipeline goes through the pack's own gbuffers programs, lit by a lightmap and fogged by the pack's fog: the storm and breath deck, the void sea's shade and the dome's edge (see-through, unlit, drawn at the translucent stage) came out fogged into the pack's sky or washed pale. So under a pack they skip that stage and are drawn again at NeoForge's `AFTER_LEVEL`, which comes after Iris's final pass, onto the finished frame, against the world's depth (Iris draws into the main target's own depth texture), with the translucent stage's matrices and fog (`client/PackPass`, `shaderPackPostEffects` true): the deck and the void sea (and, not checked yet, the sheen on the deep layer's Hanging Waters, `client/WaterSheen`) look as without a pack (the dome's edge goes the same way but was not judged on its own in the shots). The void sea's shade then fades out with distance instead of into vanilla's dark fog, so its edge meets the pack's sky without a black rim. First-sight's violet grade and its gate lines draw at `AFTER_LEVEL` too, so they run as without a pack; with `shaderPackPostEffects` false the old fallback stands (fog tinted violet, `firstSight.fallbackFogTint` 0.6, a violet wash under the HUD, `firstSight.fallbackWash` 0.35; the deck drawn straight over the world inside the pipeline). Iris turns the Clouds option to Off for any pack with clouds of its own (`Options.getCloudsType`): the deck follows the player's own Clouds setting instead (it had vanished under every real pack for that alone). Checked 2026-12-19 under Xvfb (llvmpipe, OpenGL 4.5, 12 chunks, each pack at its default settings) with Iris 1.8.14-beta.1 and Sodium 0.8.13 and three real packs, Complementary Reimagined r5.10.1, BSL v10.1.9 and MakeUp Ultra Fast 9.6b (the `pk` tour stops plus breath, storm, sight, weather, rough and dome): End terrain, the deck from below, above, inside, outside and at its wall, First-sight's grade and lines, the GeckoLib glowmasks and eyes layers (Puffwisp, Seam Crawler, Tear Frog, Vaulter, Shellward, Chorus Crawler, Tear Cube, End Brewer, prey), the Void Mote's emissive body, the Hoard Crystal's glowing flecks, End Rods, Ember Fall and Mote Swarm motes, dragon breath, the End sky and the void sea all draw. Left to the pack by design: its own End sky, fog colour and fog distance (Complementary's End fog washes far terrain pale lavender; BSL's End is grey with shadows), bloom on bright particles (Swarm motes glow large under Complementary), MakeUp's teal night-vision tint. Not checked: Entity Texture Features' glow layer under a pack (it draws with the same eyes render type as the Vaulter's layer, which works), the Overworld sky's lattice lights under a pack, Oculus, real GPUs. `-PwithIris` puts Iris and Sodium in `runClient`/`runTourClient` only (refused with any other task); `TOUR_GRADLE_ARGS='-PwithIris -PtourHeap=3g' scripts/tour.sh pk,storm,sight`; a pack goes in `run-tour/shaderpacks/` (packs are never committed; `scripts/iris-test-pack` is a minimal one) and `run-tour/config/iris.properties` (`shaderPack=`, `enableShaders=true`) |
 
 ### Server presets
 
@@ -864,7 +928,6 @@ One config switch picks a preset; every value in it can still be set by hand.
 | Ender Relay communal pool inside domains | On | Off |
 
 ## Build order
-
 
 Seven milestones, each testable on its own, ordered so nothing waits on an unbuilt system and the riskiest engineering (the per-cluster dragon fight) lands as early as its dependencies allow. M0 through M2 are playable with no dragon: enter the End through a cluster, travel by portal, come home by the void. Target platform is NeoForge 1.21.1. An admin command set (dump the lattice, teleport to cluster N, force a domain state, light every link, spawn a portal at a crack stage) and a config surface for every number in this document are part of M0, because a 32,000-block dimension cannot be tested by walking.
 
@@ -934,17 +997,17 @@ C2ME (Concurrent Chunk Management Engine, the NeoForge port, mod id `c2me`) is a
 
 ## Sound and music
 
-
-Sound is where the End's tone lives, because the design allows almost no words. The rules: every zone has a sound you can recognise with your eyes closed, silence is a resource, and every creature has a voice of its own, never a vanilla creature's. Every sound has a subtitle, as vanilla does.
+Sound is where the End's tone lives, because the design allows almost no words. The rules: every zone has a sound you can recognise with your eyes closed, silence is a resource, and every creature has a voice of its own: nothing the mod adds may borrow a vanilla creature's sound (Rowen, 2026-12-22). Blocks and signature moments may still start from a vanilla sound. Every sound has a subtitle, as vanilla does.
 
 ### Zones
 
 | Zone | Ambient bed | Music |
 | --- | --- | --- |
 | Active domain | Low breath wind, distant wingbeats, chain creak near posts; denser toward the Eyrie | The domain's own pieces (low strings, horns), mixed two to one into the biome's |
-| The Roost | Storm rumble, lightning cracks on the pillars, crystal hum | As any living domain until you strike the dragon; then the fight's own two pieces |
+| The Roost | Storm rumble, lightning cracks on the pillars, crystal hum | As any living domain until you strike the dragon; then the fight's own two pieces, and one more when it dies |
 | Cleared domain | The bed thins over days as the ecology dies; wind without breath | The biome's pieces alone. A withered Grove has its own, rare; a dead Breath Fen none |
 | The Wastes | Near silence; an occasional far First call; void-tear lapping near the ocean | Sparse piano, bowed glass, long gaps |
+| The sky biomes | Thin high wind; wings at the Roost, ringing at a Halo, Wyrms at the Cradle, sighing air over the Shoals | Each sky biome its own, over a shared one of high strings and far cries |
 | First well | Low resonance from the Well Heart, First voices nearby | The Margin's own, very rare |
 | The Lattice | Nothing at all. No ambient, no music, no footsteps | None |
 | The Dead Lattice | A single cold tone, barely there | None |
@@ -973,16 +1036,16 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 - Nothing loud outside the Roost and the fight. The End should make players turn their volume up, not down.
 - Ambient creatures fade in with their sounds and fade out the same way, in keeping with the ethereal rule.
 - The Eye above the Lattice has no sound.
-- Until M3 every sound is a layered, re-pitched vanilla sound; original recordings and the music tracks come with each later milestone.
+- A new sound sits beside vanilla's: its loudest tenth of a second matches the same kind of vanilla sound (`db` in `scripts/mob-sounds.py`).
 
 ### Built (2026-12-15 polish pass)
 
-- Every creature has its own sound events and subtitles (`endoverhaul:entity.<mob>.*`), made by `scripts/mob-sounds.py` from public-domain recordings and code: Tear Frog, Tear Cube (and its merge), the Lith (drift, dock, cast off, crack, crumble), Breath Grazer, Wyrm (shed, spit), Wyrm-shadow, The First (voice, arrival), Hollow, Peeled, Aberrant, Threshold Keeper, Void Mote (a faint chime), Shellless Shulker, End Brewer, Void Drifter (call, leap, splash), Chorus Crawler (chitter, phase hop), Seam Crawler (click, step, the drop onto prey).
+- Every creature has its own sound events and subtitles (`endoverhaul:entity.<mob>.*`; the sounds themselves were replaced on 2026-12-22, below): Tear Frog, Tear Cube (and its merge), the Lith (drift, dock, cast off, crack, crumble), Breath Grazer, Wyrm (shed, spit), Wyrm-shadow, The First (voice, arrival), Hollow, Peeled, Aberrant, Threshold Keeper, Void Mote (a faint chime), Shellless Shulker, End Brewer, Void Drifter (call, leap, splash), Chorus Crawler (chitter, phase hop), Seam Crawler (click, step, the drop onto prey).
 - Rift Gate place, Tether recall (reel-in snap) and a Tether going dull have their own events.
 - Goat horns in End air echo twice through the void, lower and quieter (`sound.hornEcho`).
 - Chorus wood uses bamboo's hollow knock.
-- Music, replaced on 2026-12-22: Rowen: "make a ton of ambient and biome dependent end music or maybe item/mob dependent with some looseness to it", and then: "in some cases a bit more end a bit more alone". 34 pieces of about three minutes and 21 short phrases. **One idea in all of it**: five notes, the First's call (1 5 4 2 1). Slow piano in the Wastes, upside down on the Inverted Shelf, on glass over the Crystal Shelf, horns where a dragon lives. **Some are nearly empty.** The `alone_*` and `hushed_*` pieces are a few notes, a great deal of hall and long waits. The barren biomes (Wastes, Ribbons, Obsidian Wastes, Margin, the deep) draw on them; living ones rarely do. **Loose, not fixed.** Every biome has a mood, every mood a weighted list of pieces, several shared with its neighbours. Chance picks, never one of the last three while another is left (`noRepeat`), and never the same piece twice running. A living domain blends its own pieces in (`domainShare`). Leave a biome and its piece plays on for 45 s, then fades. The Margin, the withered Grove and the Hushed Shoals wait longer between pieces. **Phrases.** Now and then a creature within 32 blocks, or what you hold or glide on, brings in a phrase of about 15 s. Phrases are written on the white notes, and the game shifts each one into the key of the piece that is playing, which steps back under it. Silent on purpose: the Lattice, the Dead Lattice, the Hush, a dead Breath Fen. `sound.endMusic` off gives vanilla's End music. Numbers: `sound.music` in the config. **Code**: `client/EndMusic` (when), `sound/MusicPicker` (which, pure), `client/EndTrack` (fades), `assets/endoverhaul/music.json` (moods, keys, phrases). A resource pack can replace any `sounds/music/*.ogg`, or music.json itself. **To change or add a piece**: edit `scripts/music/tracks.py`, run it with the piece's name, then with `--catalogue`, which rewrites music.json and the `music.end.*` entries of sounds.json. Never edit those by hand. `MusicTest` and the game test `theMusicBookNamesRealThings` check them. `scripts/tour.sh music` walks through it in game. **Instruments** are recordings, all CC0 (public domain): VSCO 2 Community Edition by Versilian Studios, and Glass and Kalimba from the FreePats project. `scripts/music/fetch.py` downloads them.
-- Music disc "Lattice" (audit F, 2026-12-18): `endoverhaul:music_disc_lattice`, a rare disc playing the jukebox song `endoverhaul:lattice` ("End Overhaul - Lattice", 157 s, comparator 12). Synthesized like the zone tracks (`scripts/music-synth.py <dir> lattice`: cold E-minor string pad, glass chimes, a low breath pulse), written mono so the jukebox places it in the world (`assets/endoverhaul/sounds/records/lattice.ogg`). Found in the Keeper dungeon vault (8%) and the Eyrie Vault (12%); in `#c:music_discs`. Texture: vanilla disc 13 recoloured (`scripts/audit-f-music-disc-texture.py`).
+- Music: replaced on 2026-12-22, see "The End's music" below.
+- Music disc "Lattice" (audit F, 2026-12-18): `endoverhaul:music_disc_lattice`, a rare disc playing the jukebox song `endoverhaul:lattice` ("End Overhaul - Lattice", 157 s, comparator 12). Synthesized (`scripts/music-synth.py <dir> lattice`: cold E-minor string pad, glass chimes, a low breath pulse), written mono so the jukebox places it in the world (`assets/endoverhaul/sounds/records/lattice.ogg`). Found in the Keeper dungeon vault (8%) and the Eyrie Vault (12%); in `#c:music_discs`. Texture: vanilla disc 13 recoloured (`scripts/audit-f-music-disc-texture.py`).
 
 ### Built (2026-12-16, T19)
 
@@ -990,19 +1053,57 @@ Sound is where the End's tone lives, because the design allows almost no words. 
 - Each zone has its own mood sound, the Margin, Shelf and Kelp Forest a low bed, richer additions and a few ambient particles; the Wastes stay near silent. The Enhanced Grove adds far dragon sounds and a crystal hum, played by the server (`sound/EyrieAmbience`).
 - Weather: a storm bed with far rumbles, the Hush's muffled onset, Ember Fall's crackle, a Mote Swarm's chimes (`client/WeatherSounds`, `sound.weatherSounds`).
 - `scripts/t19-sounds.py` writes these into sounds.json and lang, checking every vanilla event it names.
-- The creatures of the overnight build have their own events and subtitles too: the Vaulter (ambient, step, leap, land, eat, refuse, and a rising chime as each spine nub lights), the Puffwisp (breeze air, a pulse, a puffer-fish pop), the Ingestor and the Chorus Crawler's step; the T22a sweep checks every registered sound has a subtitle and every subtitle a lang line.
+- The creatures of the overnight build have their own events and subtitles too: the Vaulter (ambient, step, leap, land, eat, refuse, and a rising chime as each spine nub lights), the Puffwisp (a sigh, a pulse, a pop), the Ingestor and the Chorus Crawler's step; the T22a sweep checks every registered sound has a subtitle and every subtitle a lang line.
+
+### Built (2026-12-22): every creature has its own sounds
+
+Rowen: "Everything needs custom effects." Until now every creature event was a re-pitched vanilla sound. All of them are now the mod's own, with no vanilla audio in them.
+
+Rowen marked 28 of the first, fully synthesized set to redo ("do better"): the voices, the wet sounds and the glass sounded electronic. Those are now built the way vanilla's are, from real recordings that are layered, re-pitched, bent and reversed. The recordings are public domain (CC0) and listed in `scripts/sound-sources/CREDITS.md`.
+
+- `scripts/mob-sounds.py` holds one short recipe per event (length, takes, loudness, subtitle); `scripts/sound_samples.py` cuts and re-pitches the recordings and `scripts/sound_synth.py` makes ticks, rumbles and wind from maths. `python3 scripts/mob-sounds.py [creature ...]` renders `assets/endoverhaul/sounds/entity/<creature>/<event><take>.ogg` and writes sounds.json and the subtitles. To change a sound, edit its recipe and rerun; never edit the ogg.
+- Two to six takes per event, mono so they place in the world.
+- What each family is made of:
+
+| Family | Heard as |
+| --- | --- |
+| Crawlers | Dry chitin ticks and rasps. Chorus: woody and hollow, spores puffing. Seam: stone clicks, near silent before the pounce. Chime: thin glass. Chainbound: a rattling iron chain |
+| The First, Hollow, Peeled, Aberrant | One throat, at four stages: soft backward vowels; breath with no voice; a raw mutter and scream; two voices out of step |
+| Dragons and Wyrms | Deep chest growls. The dragon is the largest, the Sky Dragon higher with storm wind in it, the Young Dragon a chirring small one, the Wyrm mostly hiss, the Elder Wyrm a slow rumble, the Wyrm-shadow only air |
+| Threshold Keeper, Shellward, Custodian, Lith | Stone on stone. Chain for the Keeper, shell plates for the Shellward, a cracked bell for the Custodian |
+| Tear Frog, Tear Cube, Void Drifter, Shellless Shulker | Wet: croaks, squish, long low calls, whimpers |
+| End Brewer, Ingestor | Glass, bubbles and a cauldron's gulp |
+| Skyray, Moonfish | Quick soft wingbeats; bubbles in glass |
+| Breath Grazer, Puffwisp, Void Mote, Onlooker, Vaulter, prey | Hums, sighs, faint chimes, and small clicks, flutters and snuffles |
+
+- Sounds that vanilla's own code plays through a creature built on a vanilla mob (Enderman teleport and stare, dragon flap, growl and fireball, phantom flap and bite, frog jump and tongue, golem damage) are swapped by small mixins (`mixin/*VoiceMixin`) and `sound/TearFrogVoice`. A vanilla Enderman, dragon, phantom or frog keeps its own.
+- Still vanilla on purpose: blocks a creature handles (chains, cages, anvils), buckets and bottles, saddles and shears, the dragon's fireball blast, a tethered mob's recall (the ender pearl's sound), and the splashes and falls every vanilla mob shares.
+- `SoundAssetsTest` fails if a creature event names a vanilla sound; `CreatureVoiceGameTests` listens as every creature calls, takes a blow and is killed, and checks the swapped sounds.
+
+### Built (2026-12-22): the End's music
+
+Rowen: "make a ton of ambient and biome dependent end music or maybe item/mob dependent with some looseness to it", and then: "in some cases a bit more end a bit more alone". 37 pieces of about three minutes and 21 short phrases.
+
+- **One idea in all of it**: five notes, the First's call (1 5 4 2 1). Slow piano in the Wastes, upside down on the Inverted Shelf, on glass over the Crystal Shelf, horns where a dragon lives.
+- **Some are nearly empty.** The `alone_*` and `hushed_*` pieces are a few notes, a great deal of hall and long waits. The barren biomes (Wastes, Ribbons, Obsidian Wastes, Margin, the deep) draw on them; living ones rarely do.
+- **Loose, not fixed.** Every biome has a mood, every mood a weighted list of pieces, several shared with its neighbours. Chance picks, never one of the last three while another is left (`noRepeat`), and never the same piece twice running. A living domain blends its own pieces in (`domainShare`). Leave a biome and its piece plays on for 45 s, then fades. The Margin, the withered Grove and the Hushed Shoals wait longer between pieces.
+- **Fights.** Two pieces for the dragon and one for the Threshold Keeper, wherever its hall is; as the boss bar, only for players who struck it. When the dragon dies its fight fades and After the Fall begins (`afterDelay`): one cello finishing the call.
+- **Phrases.** Now and then a creature within 32 blocks, or what you hold or glide on, brings in a phrase of about 15 s. Phrases are written on the white notes, and the game shifts each one into the key of the piece that is playing, which steps back under it.
+- Silent on purpose: the Lattice, the Dead Lattice, the Hush, a dead Breath Fen. `sound.endMusic` off gives vanilla's End music. Numbers: `sound.music` in the config.
+- **Code**: `client/EndMusic` (when), `sound/MusicPicker` (which, pure), `client/EndTrack` (fades), `assets/endoverhaul/music.json` (moods, keys, phrases). A resource pack can replace any `sounds/music/*.ogg`, or music.json itself.
+- **To change or add a piece**: edit `scripts/music/tracks.py`, run it with the piece's name, then with `--catalogue`, which rewrites music.json and the `music.end.*` entries of sounds.json. Never edit those by hand. `MusicTest` and the game test `theMusicBookNamesRealThings` check them. `scripts/tour.sh music` walks through it in game.
+- **Instruments** are recordings, all CC0 (public domain): VSCO 2 Community Edition by Versilian Studios, and Glass and Kalimba from the FreePats project. `scripts/music/fetch.py` downloads them.
 
 ## The Sift
-
 
 The Sift is Mojang's fourth dimension, shown at Minecraft Live on 2026-09-26, playable in Minecraft Dungeons II and due in Java and Bedrock in 2027. What is known: a pastel, pink look; "shifting tides" that affect players; hazardous blocks; friendly and hostile mobs; biomes including Singer's Meadow, where flora grows from red sculk, and Carapace. Dungeons II tells of souls, rifts between dimensions and a portal found deep underground. Mojang has not said how it is entered in Minecraft.
 
 The mod uses the Sift five ways.
 
-1. The lore points at it without naming it. The End was the First's home; the Ancient City frames were their door onward. The Sift's red sculk reads as First residue changed by souls. See [Lore](13-lore.md).
+1. The lore points at it without naming it. The End was the First's home; the Ancient City frames were their door onward. The Sift's red sculk reads as First residue changed by souls. See [Lore](#lore).
 2. The mod never touches the Ancient City's central frame. Its Dead Lattice portals sit in a side frame beside it, and they are built last, after Mojang shows its hand.
 3. The hierarchy reserves a slot. The Sift sits at Overworld tier, 1:1, with its own tuning material and a pink sky colour, all filled in once it exists on the target version.
-4. The breath tide borrows the idea of tides as a dimension rule: the domain cloud rises and falls with the moon. See [Dragon domains](04-dragon-domains.md).
+4. The breath tide borrows the idea of tides as a dimension rule: the domain cloud rises and falls with the moon. See [Dragon domains](#dragon-domains).
 5. Tone by contrast. The Sift will be the whimsical, crowded, living dimension, so the End is the austere one, and whimsy is cut rather than dressed up.
 
 Version plan: build on NeoForge 1.21.1 through M3, then decide on a port once the Sift's entry is known.
@@ -1010,7 +1111,6 @@ Version plan: build on NeoForge 1.21.1 through M3, then decide on a port once th
 Sources: [Xbox Wire](https://news.xbox.com/en-us/2026/09/26/minecraft-new-dimension-sift-dungeons-2/amp/), [PC Gamer](https://www.pcgamer.com/games/survival-crafting/minecraft-is-getting-its-first-new-dimension-in-15-years-and-it-is-riotously-pink/), [Beebom](https://beebom.com/minecraft-dungeons-2-lore-confirmed-by-mojang-in-latest-stream/).
 
 ## Resolved questions
-
 
 Nothing in the design is open. The last open items (young dragons, First-sight and the violet grade, the rare enchants, the End Crystal, Ribbon edges, domain biomes, dragon variants) were settled on 2026-12-18/19 in [Open questions settled, Dec 18](#open-questions-settled-dec-18). Each former question and its answer:
 
@@ -1033,24 +1133,23 @@ Nothing in the design is open. The last open items (young dragons, First-sight a
 | End Respawn Anchor recipe | Recovery Compass, four Echo Shards, four Crying Obsidian (the Creaking Heart is not in 1.21.1) |
 | Large chorus trees | Worldgen-seeded in Chorus Groves; the reinstated Chorus Crawler does not plant them |
 | Gravity biomes | Bounded field volumes saved with the island group; still deferred past 1.0 |
-| Sound design | See [Sound and music](16-sound.md) |
+| Sound design | See [Sound and music](#sound-and-music) |
 | Naming | Rift Gate (Anchor and Tether halves), Lattice Gate (cut 2026-12-19), the Dead Lattice; Still Reaches cut |
 | Proposed mechanics (heal-spill XP, breath storm, post replanting, Threshold Keeper) | All accepted |
 | Crystal tempering | Cut on 2026-12-15: bad to play; Void Enchantments and Overcharge cover it |
-| The maybes (First-sight, a young First, the Vaulter, an End ore, the Custodian, the Onlooker) | Settled on 2026-12-15; see [The maybes, reworked](19-maybes-reworked.md) |
+| The maybes (First-sight, a young First, the Vaulter, an End ore, the Custodian, the Onlooker) | Settled on 2026-12-15; see [The maybes, reworked](#the-maybes-reworked) |
 | Dragon entity | The vanilla dragon is cut; each cluster has a new dragon entity on the vanilla model |
 | Items and text | Mod items may carry a one-line tooltip saying what they do; nothing the mod adds ever opens a screen |
 | Existing worlds | Out of scope; new worlds only |
 | Teaching without text | Ruin murals, item tooltips and advancements |
-| Public servers | Private and public presets (see [Naming and compatibility](14-naming-and-compatibility.md)) |
-| Performance | A budget per system (see [Scale and geometry](02-scale-and-geometry.md)) |
+| Public servers | Private and public presets (see [Naming and compatibility](#naming-and-compatibility)) |
+| Performance | A budget per system (see [Scale and geometry](#dimensional-scale-and-geometry)) |
 | Art | Vanilla-derived until M3, original art per milestone after |
-| The Sift | See [The Sift](17-the-sift.md) |
+| The Sift | See [The Sift](#the-sift) |
 
 Settled before this and not reopened: 8× scale; key lights one link and the kill lights all; the Homing Tether; grounding from Chain Posts; the domain registry over biome tags; the Heart as the resummon key, not consumed; the egg as trophy and compass; Lattice travel without moving the player; offerings into the well instead of inventory pull; No-GUI; splash and lingering dimensional potions; the void-tear ocean everywhere; the ethereal ecology rule.
 
 ## The maybes, reworked
-
 
 Everything on this page started as design only. Rowen (2026-12-15): "Don't start on ideas only." Since then the Vaulter (2026-12-16), the Inverted Shelf (1.0.0), and on 2026-12-18 at Rowen's word Pinstone, the Peeled's First and the Elder Wyrm, and on 2026-12-19 the Onlooker, the Custodian and First-sight with the violet grade, have been built; each is marked Built below. The rest is still design only. Where a section replaces an earlier proposal in [the ecosystem writeup](../research/end-ecosystem-blocks-v2-2026-12-15.md), this page wins.
 
@@ -1064,8 +1163,7 @@ Everything on this page started as design only. Rowen (2026-12-15): "Don't start
 | The Custodian | Reworked, built (2026-12-19) | A creature: a First the city finished corrupting |
 | The Onlooker | Fleshed out, built (2026-12-19) | Common in the Wastes, and an XP bank that covers your death |
 | The Elder Wyrm | Unchanged, built (2026-12-18) | As the ecosystem writeup proposed: a rare ridable Wyrm for slow vertical flight in living domains. See below |
-| The Inverted Shelf | Built (1.0.0) | Mocked up three ways, the hanging range picked and built ([Biomes](11-biomes.md)) |
-| The Breath Fen | Built (2026-12-19) | docs/20: one biome anywhere, alive or extremely dead by the live life ([Biomes](11-biomes.md)) |
+| The Inverted Shelf | Built (1.0.0) | Mocked up three ways, the hanging range picked and built ([Biomes](#biomes)) |
 
 ### Cut: crystal tempering
 
@@ -1073,9 +1171,9 @@ The idea was a cradle on each pillar top: put an item in it, hurt the dragon, an
 
 Nothing takes its place, because nothing needs to:
 
-- One level above max comes from Void Enchantments and the city altars ([End Cities, loot and storage](10-end-cities-loot-storage.md)).
+- One level above max comes from Void Enchantments and the city altars ([End Cities, loot and storage](#end-cities-loot-and-storage)).
 - Repeatable power past max comes from Overcharge at spent Void Altars.
-- Crystals still heal the dragon, and each heal still spills XP around its pillar ([The dragon](05-the-dragon.md)). That is the living dragon's crystal service on its own.
+- Crystals still heal the dragon, and each heal still spills XP around its pillar ([The dragon](#the-dragon)). That is the living dragon's crystal service on its own.
 
 Tempering was never built, so there is no code to remove.
 
@@ -1300,7 +1398,7 @@ The first Onlooker was rare, kept its distance, and helped only a player who hap
 
 ### The Elder Wyrm (built 2026-12-18) and the Inverted Shelf (built)
 
-- **The Inverted Shelf** was mocked up three ways and built in 1.0.0 as a hanging range of spires and shelves under big islands ([Biomes](11-biomes.md)); the gravity flip was dropped for a visual inversion.
+- **The Inverted Shelf** was mocked up three ways and built in 1.0.0 as a hanging range of spires and shelves under big islands ([Biomes](#biomes)); the gravity flip was dropped for a visual inversion.
 
 #### The Elder Wyrm
 
@@ -1349,9 +1447,7 @@ What it needs before it is worth a build step:
 
 A mod clash on Rowen's test install turned the End's sky deep violet and its end stone dark olive, with chorus and crystal reading cold teal against it, and it looked good. It is the look First-sight would use, so it waits with First-sight. Two other uses were proposed and are parked with it, not cut: a rare deep-Wastes biome in that grade, and a sky that shifts violet for a few days after a domain dies. Either could be built without First-sight if Rowen wants the look sooner; both need the sky renderer to take a tint per biome or per domain state.
 
-
 ## Open questions settled, Dec 18
-
 
 Rowen said "build" on 2026-12-19. Sections marked **Built** below are in the game; the rest is still design only.
 
@@ -1370,7 +1466,7 @@ Some items on the open list were already settled before the Q&A:
 | The rare void enchants | Starsight folds into First-sight. The rare set is Voidstep, Voidbane and First-sight. **Built** |
 | End Crystal | A placed End Crystal powers a placed Drift Crystal for free. **Built** |
 | The Ribbons' stepped edges | Wider, flatter strips with crumbled edges. **Built** |
-| Domain biomes | One new biome, the Breath Fen. It generates anywhere and is extremely dead where there is no life |
+| Domain biomes | One new biome, the Breath Fen. It generates anywhere and is extremely dead where there is no life. **Built** (2026-12-19) |
 | Dragon variants | Shaped by the dragon's age, not by biomes. **Built** |
 
 ### Young dragons
@@ -1429,6 +1525,8 @@ The 2026-12-18 lens profile removed the lip, but narrow strips still read blocky
 
 ### Domain biomes: the Breath Fen
 
+**Status: Built (2026-12-19).** See [Biomes](#the-breath-fen-2026-12-19).
+
 Rowen (2026-12-19): add one more biome, but not one that only shows up in domains. "Just make the variant with no life be extra extra extra dead." Rowen's view is that biomes are a crutch and everything should be as dynamic as it can be. A biome exists everywhere, and a dragon nearby should bring any of them back to life to some extent.
 
 - **Breath Fen:** low, misty hollows in big islands, Breath Moss floors and tear pools. Where life is high it is the lushest place in the End: Breathblooms, Grazers nesting, thick haze.
@@ -1445,3 +1543,346 @@ Variants are shaped by the dragon's age (how long its domain has lived), not by 
 - The age shows in steps (config) and is saved with the domain. A resummoned dragon starts young again. Young dragons (above) are the youngest stage and never age into an adult.
 
 **Built (2026-12-19).** A dragon's age is its domain's: since the world began for one never killed, else since its dragon came back (a resummon or a wild return), so a dragon that comes back starts young (`dragon.DragonAge.ageTicks`, the rule the Elder Wyrm's and Grazers' domain age already used, read from the registry's saved times). One step per `dragonAge.stepDays` (8) in-game days up to `dragonAge.steps` (3); the server reads it every `dragonAge.checkTicks` (100) and syncs it with the dragon. Step 0 shows the young look, the last step the old look, the steps between the plain one (`textures/entity/dragon_age/`, made by `scripts/dragon-age-textures.py` from the Eyrie and wild dragon textures: paler and washed out; darker, drawn toward dusk, with pale healed slashes). Size, flying speed, breath length and breath weight ease from `dragonAge.young*` (0.92, 1.15, 0.7, 0.85) to `dragonAge.old*` (1.08, 0.85, 1.5, 1.3) across the steps: size scales the model and every hit box with the kind's own scale, speed scales vanilla's flight push, the perched breath's phase and cloud last vanilla's 200 ticks times the length (`DragonBreathAgeMixin`), and every breath cloud it makes (the perched breath, a fireball's pool) is that much wider, a fireball's pool lasting that much longer (`dragon.DragonBreathAge`). Applies to the Eyrie's dragon and to wild dragons; young dragons are a creature of their own and never age into adults. Outside the End (and as a prop with no AI) a dragon keeps the age it was given. Game test `ageStepsChangeADragonsSizeSpeedAndBreath`; unit tests `DragonAgeTest`.
+
+## 21. Biomes by height (vertical biomes)
+
+The End's biome source (`worldgen/ClusterBiomeSource`) is 3D: before it gives a quart (a 4x4x4 block cell) the 2D
+biome of its column, it asks the registered vertical rules whether one claims that quart, like vanilla's Lush Caves.
+This is how cave biomes (Weeping Grotto, Lantern Hollow, Crystal Hollow, Deep Breach, Heart Hollow), the Inverted
+Shelf's vertical band and the deep layer's `deep_shelf` get their biome. Registered rules: `under/UnderBiomes` (`deep_shelf`, every zone, y `deepLayer.biomeBottom` -60 to `biomeTop` -8; its floor quart is left to the 2D biome because features placed with no height ask the biome at y -64). `skylayer/SkyBiomes` (`high_roost`, `halo`, `wyrm_cradle`, `starward_shoals`, every zone, y `skyLayer.biomeBottom` 304 up (the cradle from `cradleBottom` 392); listed first in the dimension JSON so `deep_shelf` stays last; docs/22).
+
+### The two halves
+1. **Java: a rule** (`lattice/VerticalBiomeRule`, pure: no Minecraft types). Register it during mod construction:
+
+   ```java
+   VerticalBiomeRules.GLOBAL.register(VerticalBiomeRule.of(
+           "endoverhaul:weeping_grotto",              // id, as the dimension JSON names it
+           EnumSet.of(EndZones.Zone.WASTES, EndZones.Zone.FEN, EndZones.Zone.DEEP), // host zones (2D biomes)
+           10, 40,                                     // block y band, inclusive
+           (lattice, x, y, z) -> Grotto.inside(lattice.seed(), x, y, z)));       // pure per-position predicate
+   ```
+   Or implement `VerticalBiomeRule` directly when the band comes from config (`minY()`/`maxY()` are read on every call).
+2. **Data: the pairing.** In `data/minecraft/dimension/the_end.json`, under the biome source:
+
+   ```json
+   "vertical": [ { "rule": "endoverhaul:weeping_grotto", "biome": "endoverhaul:weeping_grotto" } ]
+   ```
+   The biome must exist in `worldgen/biome`. Listed biomes join the source's possible biomes, so their features place.
+
+### How a quart is decided
+- The column's 2D zone is worked out as before (`EndBiomes.quartZone`).
+- Rules are asked in the order the JSON's `"vertical"` list names them (not registration order); the first rule whose
+  hosts contain the zone, whose band holds the quart's centre y (`(qy << 2) + 2`) and whose predicate says yes, wins.
+  The End's list must run: the cave biomes (they win inside their own chambers), then `endoverhaul:inverted_shelf`
+  (it owns the band under a hanging range down to `invertedShelf.biomeFloor`, -14), then `endoverhaul:deep_shelf` last
+  (it lies under everything, up to `deepLayer.biomeTop`, -8; `hanging_waters` and `hushed_shoals` share its band and go just before it, in that order). `TheEndVerticalOrderTest` checks this.
+- None: the 2D biome stands. With no `"vertical"` entries the source skips all of this.
+
+### Rules for rule writers
+- C2ME runs biome lookups on many threads at once: the predicate may read only its arguments, immutable data and
+  config values; caches must be per thread; never touch a level.
+- Same seed and position, same answer, every time and on every thread.
+- Keep the predicate cheap (it runs for every quart in the band of every host column): reuse the pure terrain maths
+  (`TallTerrain`, `InvertedShelf`, ...) and test a band first.
+- Things that ask a zone in 2D (`EndBiomes.zone`, features keyed to the surface) are unchanged: a vertical biome
+  changes what `level.getBiome(pos)` says at that height, nothing else.
+- Unit tests: `VerticalBiomeRulesTest`; game test: `VerticalBiomeGameTests` (a test-only rule, removed afterwards).
+
+### How often the cave biomes turn up (2026-12-22, Rowen: "way too rare")
+Measured over six seeds, 9,000 blocks a side round the first Eyrie (`CaveCensusTest` guards a smaller count; median blocks from a random spot of land in the first dragon's domain to the
+nearest way in):
+
+| | Before | Now |
+|---|---|---|
+| Any cave biome | 1,310 | 210 |
+| Weeping Grotto | 2,560 | 430 |
+| Crystal Hollow | 1,890 | 490 |
+| Lantern Hollow | 5,220 | 530 |
+| Deep Breach | 2,920 | 720 |
+| Heart Hollow | 7,990 | 1,690 |
+
+Far out in the Wastes, where there is less than half as much land, the nearest of any kind is about 400 off (was 1,640).
+- **Why they were rare**: a site needs a big island, and those cover about 1% of the End. Each grid cell tried 8 spots
+  and gave up, so nearly every big island was missed. It now tries `caveBiomes.siteTries` 100, and the wall of a chamber
+  may stand on slightly lower ground than its middle (`hostRimHeightExtra` 6, `hostHeightExtra` 12).
+- **Anywhere in a domain**: the rule against a domain's inner half (some 3,300 blocks round the first nest) is gone.
+  They keep `eyrieClearance` 480 from an Eyrie, `satelliteClearance` 96 from an arrival room and `structureClearance` 12
+  from cities, relays, Keeper dungeons, rift outposts, wells and Big Spires, and `wildNestClearance` 64 from a wild nest. Heart Hollows still stay out of a domain's inner half and are thin in its rim.
+- **The way in is easier to see**: Weeping Grottos and Crystal Hollows opened by a hole three blocks wide in flat ground.
+  All mouths but the Deep Breach's are wider, those two stand among crags (`mouthCrags*`: Weeping Stone, or amethyst with
+  clusters), and chorus trees and giant Duskcaps stand back so their crowns don't roof a mouth
+  (`mouthTreeClearance`; a pocket's one Elder keeps its place).
+- **They fit their island**: a site's floor and height are drawn, then moved to where the island's underside and top leave
+  room (`CaveBiomeDensity.room`, which reads the island's own noise through `IslandRock`; no site where there is none).
+  Where a dip between the points it reads still bites, the roof sinks with the ground over it and Void Slate foots the floor (`CaveWalls.footing`), so no tree or pool hangs over the void.
+- **No geode in the way**: End geodes keep `geodeClearance` 10 from every room and way in (`CaveClearFilter`); a geode's
+  shell fills open air, and one had plugged a Crystal Hollow's vent.
+- To change how common one is, set the `chance...` keys of its own config section.
+- The smoke check "Cave biomes" generates the two nearest of each kind and looks that they are cut whole and open to the sky.
+
+### The deep layer's forms (2026-12-21, Rowen: "too flat and basic")
+The deep layer (`terrain/DeepLayer`, config `deepLayer` and `deepLayer.forms`) is no longer flat lens slabs:
+- **Shoals**: two to five overlapping lobes strung along an axis, each with its own top, so tops step in terraces,
+  roll with a low noise and lean (`tiltMax`) like an old shelf that broke and tipped. Coasts are ragged. Under every
+  shoal hangs an inverted mountain (`keelMin`-`keelMax` under its middle) with drip spikes (`dripShare`, `dripLength`);
+  a keel near `slabBottomMin` is squeezed, never cut flat. One in `greatShoalChance` is a great shoal, 1.6x the size.
+  Under an ordinary island a shoal keeps `keelClearance` under terrain `keelFloor`; only under the Inverted Shelf does
+  it sink to clear the Shelf's deeper range.
+- **Sea stacks** (`stackCell`, `stackChance`) rise out of the tear sea with bulging ledges and a broken top. Under a
+  shoal most (`tetherChance`) climb into it as **tethers**, flaring into its keel.
+- **Shards**: small spinning-top rocks floating higher (`shardTopMin`-`shardTopMax`), in open void only, never resting
+  on a shoal.
+- Nothing stands in a Tearspout's or a Great Spout's column.
+- Dressing (`under/DeepLayerFeature`): Abyss Moss only in patches (`abyssMossCover` 0.22, thicker within
+  `sprayMossReach` of a spout: the moss grows where the spray falls); slate needles on flat tops; End Rods on drip tips;
+  Driftvine (thicker with seeded life) and now and then an Upfall Cluster on undersides; Hoard veins and tear pools as before.
+- The deep fog reaches `deepFogEnd` 128 blocks (was 64), starting at `deepFogStart` 0.3 of it.
+- The veil is one bank of navy fog between `veilBottom` and `veilTop`, worked out per pixel from the frame's depth
+  (`shaders/core/deep_veil`, `veilSamples` 8), so it thickens smoothly down a pillar that stands in it; the flat sheets it
+  was drawn as before each cut a line across the Inverted Shelf.
+- Inside the deep layer the sky is the fog's own colour, so far rock fades out instead of standing as cut-outs. The tear sea
+  is the black void there too, as from the islands (Rowen 2026-12-22: the blue sea it had for a day "removes the normal
+  void everywhere"). A faint glow lifts unlit rock a little
+  (`deepLight` 0.4, `deepLightColor`). All of it eases in over `deepBlend` 6 blocks under the veil.
+  Under a shader pack, or with `look.endSky` off, the sky is not ours, so far rock can still stand out against it.
+
+### The Hushed Shoals (2026-12-22, Rowen: "parts of the underground dark biomes where there's more skulk used")
+A second deep biome, `hushed_shoals`, in `deep_shelf`'s band (`under/HushedShoals`, config `deepLayer.hushed`): `share` 0.25 of
+the deep, in stretches about `scale` 190 across.
+- Sculk covers `sculkCover` 0.62 of the rock there on every side (shoals, keels, shards and sea stacks), with veins at the patches'
+  edges and Sensors, Catalysts and Shriekers on the tops. The shriekers never call a Warden. It takes the place of the Abyss
+  Moss, End Rods and Driftvine, so there is no moss light.
+- Life: Seam Crawlers spawn on the whole deep layer's rock and sculk where there is no block light at all (moss keeps them off); up to `deepLayer.life.drifterCap` 12 Void Drifters near a
+  player down there.
+- Tests: `DeepLayerGameTests.theHushedShoalsTakeTheirOwnColumns`, smoke `Deep: Hushed Shoals`, tour `hush`.
+
+### The Hanging Waters (2026-12-22, Rowen: "levitating water that sticks to the bottom of a lot of these islands ... lanes of water are connected to each other. And beneath that is the void")
+Rowen picked "4 or 5" of five mock-ups (lakes and lanes, or two levels with falls): this is 4, with 5 in places. Biome
+`hanging_waters`, every column with water in it. Shape: `terrain/HangingWaters` (pure), config `deepLayer.hangingWaters`; the world
+is fed to it by `worldgen/HangingWatersSource`.
+- **Where**: `share` 0.55 of the deep, in stretches about `scale` 420 across; about a fifth of the deep has water in it, the
+  rest is open void. It thins out toward Tearspouts, Great Spouts, Deep Breaches and the Inverted Shelf, and never covers them.
+- **Lakes and lanes**: lakes up to `lakeDepth` 15 deep, joined by lanes about 12 wide and 7 deep. Their surface drifts between about
+  y -33 and -25, so it lies round the shoals' middles and hangs from their undersides.
+- **Two levels** (`upperShare` 0.35): there the main water sinks by `lowerDrop` 9 and a second net of rivers runs `upperRise` 8 over
+  the middle height, always with at least 3 blocks of air between. **Falls** (`fallCell`, `upperFallChance`, `voidFallChance`) run
+  from the upper rivers to the lower water, and now and then from a lake into the void.
+- **It stays up**: real vanilla water, put there by the aquifer hook (`mixin/TearSeaNoLavaMixin`). `mixin/HeldWaterMixin` lets
+  water inside the shape flow anywhere inside it and never out of it, so a hole dug in a lake fills up and the lake never
+  pours out. Water a player pours anywhere else is vanilla's. `holdWater` false turns that off.
+- **Reefs** of Void Slate hang in the deep parts, with Abyss Moss, Teal Void Froglights, Void Tendrils (waterlogged; they rise from
+  the tops and hang from the undersides, no vanilla kelp: Rowen 2026-12-22) and Hoard Crystal underneath (`under/HangingWatersDressing`). In a `cairnCell` 160 grid, a deep lake may hold a broad reef with a drowned
+  cairn of the First and a chest (`chests/drowned_cairn`).
+- **Life** (`under/HangingWatersLife`): Tropical Fish in cyan, blue, purple and black, and Glow Squid, spawned near players. They
+  turn back at the water's edge.
+- **Look**: `client/WaterSheen` shades the open faces and runs slow light over them; under water the fog is `waterFogColor`.
+- Tests: `HangingWatersTest`, `DeepLayerGameTests.hangingWaterNeverFlowsOutOfItsShape`, smoke `Deep: Hanging Waters`
+  (stirs every open face of a lake), tour `waters`.
+
+## 22. The sky layer
+
+Rowen, 2026-12-21: build the air / sky biomes; raising the End's build height is required ("It should be doable").
+The sky is the finale of the journey (docs/THEME.md) and where the dragons come from. Mock-up and first notes:
+`mockups/biomes/sky_layer/` in the change-plan folder.
+
+### Heights
+| What | y | Where |
+|---|---|---|
+| End build range | -64 to 447 (`height` 512, `logical_height` 512) | `data/endoverhaul/dimension_type/the_end.json` |
+| Terrain noise | -64 to 127, unchanged (raising it would triple noise work everywhere) | `worldgen/noise_settings/cluster_end.json` |
+| Ground ceiling | 255: the highest y "ground" is ever looked for at | `skyLayer.groundCeiling` |
+| Starveil band | 256-304, sheet at 288 | `skyLayer.veilBottom/veilY/veilTop` |
+| Sky biomes | 304 up (`biomeBottom`) | `skylayer/SkyBiomes` |
+| High Roost crags | tops 352-392, keels to about 312; the Elder Perch's nest about 30 over the main crag | `roost*`, `crag*` |
+| Halo rings | about 364 (`haloY`) ±5 steps, Fixed Star 5 over the platform | `halo*` |
+| Wyrm Cradle band | 392 up (`cradleBottom`), brood rocks 402-436 | `cradle*` |
+| Shoals islets | tops 324-380 | `shoal*` |
+
+### Biomes by height (docs/21)
+Four `VerticalBiomeRule`s over every surface zone, listed first in `the_end.json`'s `"vertical"` list (their band lies over
+every other rule's). `SkyLayout.biomeAt` decides a quart from y and its column, cached per thread by quart column:
+- **High Roost** (`high_roost`): the column lies within the Roost's footprint over an Eyrie (radius `roostRadiusShare` 0.45
+  of the domain radius, capped at `roostRadiusMax` 320). From `biomeBottom` to the top.
+- **The Halo** (`halo`): within `haloRadius` 64 of a Halo's star. One per `haloCell` 1536 square at `haloChance` 0.35,
+  only out past `haloDomainClear` 1.15 times every domain's radius (the wild Wastes).
+- **Wyrm Cradle** (`wyrm_cradle`): from `cradleBottom` 392 up, over any dragon domain (main or wild), the Roost aside.
+  The top of the sky over the dragons' lands: where Wyrms are born.
+- **Starward Shoals** (`starward_shoals`): every other sky quart.
+
+Below `biomeBottom` the column's own biome stands. The biomes give no effects; their fog is navy-cyan.
+
+### Islands (features, not noise)
+`skylayer/SkyLayerFeature` (placed feature `endoverhaul:sky_layer`, the top-layer step, the only feature of the four
+sky biomes) fills each chunk from pure shape maths (`skylayer/SkyShapes`), inside that chunk only: no neighbour, no
+level state, C2ME safe. It runs last, so no earlier feature's heightmap sees the sky. A chunk with nothing overhead
+costs a few hash lookups (`SkyLayout.shapesNear`); an empty sky section stays a single-value palette and is never meshed.
+- **Crags** (6-14 a Roost, never within `roostPerchClear` 64 of the Eyrie). They stand as one broken mass: the main crag
+  first, then each new one `cragGapMin`-`cragGapMax` (10-20) off one already there, its top at most `cragStep` 0.6 of that
+  gap over or under it. Four in five (`cragCauseways`) are joined to that neighbour by a broken causeway, a run of End
+  Stone with a missing step here and there, so the Roost can be crossed on foot. Each crag: End Stone with obsidian bands, a lumpy hanging
+  keel, wind grooves every fourth layer on the rims, storm-cut ridges up to 3 high across the wind on the tops (Void Slate
+  cores at their steps; the main crag's middle stays flat for the perch and bones), loose boulders, Stormglass clusters (1-3 tall) on the windward rim, small Breath Moss patches in the lee.
+- **Elder Perch** on the main crag: a 30-block twisted spire, broad at its foot, three obsidian buttresses winding up it; on
+  top a nest of End Stone Bricks (radius 5) lined with Breath Moss, seven tusks round its lip and `nestScalePiles` 4 Scale
+  Piles in it (a Dragon Scale each: a first offering, and a hint at what the nest takes). **Old Bones** across the crag
+  from it: a whole dragon lying down, its backbone rising from the tail over six pairs of curved ribs (some snapped) and
+  down the neck to a horned skull with dark eye sockets and teeth.
+- **Halo**: 2-3 broken rings of End Stone over ragged Void Slate undersides (radius 22 to about 48, 20-30% missing, broken
+  pieces still drifting in the gaps, a few End Rod lamps on top), stepped up and down by at most 5, a one-block spoke from the inner ring to a platform under the **Fixed Star**, which hangs in a crown of
+  End Rods.
+- **Brood rocks** (Wyrm Cradle): small rocks shaped as a nest: a bowl lined with Breath Moss, a woven lip of End Stone
+  Bricks and obsidian, curved tusks closing over 3-5 natural Wyrm Eggs. The feature lays them `fresh`: an egg's first tick starts its clock (world gen skips
+  `onPlace`). They hatch up there whatever the domain below does ("The dragons' sky").
+- **Shoals chains** (`shoals`): at most one per `shoalCell` 144 square at `shoalChance` 0.6, each 5-9 islets
+  (`shoalChainMin/Max`) a hop of `shoalGapMin`-`shoalGapMax` (4-9) blocks apart, winding, one or two large among stepping
+  stones. Outside the dragon domains (where a Drift Crystal lies still) a chain's first and largest islet carry a natural
+  Drift Crystal, the others at `shoalCrystalChance` 0.35: its field makes the hops easy. `DriftFields.nearShelf` counts the whole sky.
+
+### On the islands (`skylayer/SkyDressing`, config `skyLayer.dressing`)
+Rowen, 2026-12-22: the sky biomes "need to get fleshed out". Existing blocks, each with a use up there; pure maths from the
+island's seed, inside one chunk only, like the islands themselves.
+- **High Roost**: the marks of its dragons. Fans of Scorched End Stone on the crags (`scorchPerCrag` 2), veins of Hoard Crystal in
+  their undersides (`hoardVeinsPerCrag` 3: the reason to look under one), the bones of a dragon's meal on some
+  (`preyBonesChance` 0.45), Driftvines hanging from the keels to climb and pick (`driftvineChance` 0.03, up to `driftvineLength` 9).
+- **Halo**: a natural Drift Crystal on either brink of the gaps in its rings, wherever there is ring enough to stand on
+  (`haloCrystalsPerRing` 10 at most), so a player can leap
+  the gaps; Shelf Crystal spires with a cluster at the tip hang under the rings (`haloSpireChance` 0.05).
+- **Wyrm Cradle**: 2-4 **cots** round each brood rock (`cotsMin/Max`): small stones with a ringed, moss-lined hollow and a rib
+  curling over it, each a nook a Wyrm curls up in (`WyrmNook`); Breathblooms on the brood rock's moss (`breathbloomChance` 0.12).
+- **Starward Shoals**: large islets carry chorus (`chorusShare` 0.45) or a tear pool (`poolShare` 0.3); a small one with no Drift
+  Crystal may carry a Spore Puff (`sporePuffShare` 0.3), which throws you to the next.
+- **The brood is guarded** (`WyrmEggBlock.guard`): break a wild Wyrm Egg in the sky and the nearest wild Wyrms within
+  `skyLife.eggGuardRange` 32, `eggGuards` 4 at most, give their warning and turn on you. Wyrms near a brood rock keep coming back
+  to it (`broodDrawChance` 0.4). Eggs a player set down, and Wyrms tended, named or leashed, stay out of it; so does Peaceful.
+- **Sound**: thin high wind over all four (`ambient.sky.loop`) and each biome's own additions; a piece of music for each biome and
+  one they share, high strings and far cries ([Sound and music](#sound-and-music)).
+- **Advancements**: Where Dragons Go (enter the sky), All the Sky (all four biomes), The Nest Was Not Empty (break a guarded
+  egg), A Star That Stays (lock a Fixed Star).
+
+### The dragons' sky (`skylife/`, config `skyLife`)
+Rowen, 2026-12-22: the sky biomes should be dominated by dragons, with Wyrms flying up there; "all the sky biomes are the
+dragon's domain". Every sky biome has both, seen as soon as a player is up there. It is their home, not a dragon domain in
+the rules' sense: no breath, grounding or life value comes of it, and it does not depend on the domain below (the first
+kill opens the sky, so a sky that emptied with its domain would be empty when players first see it).
+
+| Most near a player | High Roost | Halo | Wyrm Cradle | Shoals |
+|---|---|---|---|---|
+| Sky Dragons | 3 | 2 | 2 | 2 |
+| Wyrms | 5 | 4 | 8 | 4 |
+| Elder Wyrms (rare) | 1 | 0 | 1 | 0 |
+
+- **Sky Dragon** (`sky_dragon`, `SkyDragon`): a grown dragon at `dragonScale` 0.8 of the Eyrie dragon (a wild one is 0.6),
+  on the wild dragon's rig, with a storm-blue hide and stars in its wings (`scripts/dragon-age-textures.py`,
+  `glow-textures.py`). It appears 48-144 blocks off, the farthest ticking spot first, so it flies in rather than pops up.
+  - It circles an island (`SkyLayout.landmarks`: crags, the Elder Perch, Halos, brood rocks, the larger islets), rolling
+    into its turns, then moves to the next one near the player.
+  - `dragonPerchChance`: it comes down and perches, the Elder Perch's nest most of all (`dragonNestChance`),
+    one dragon to a perch. When it rises it sometimes
+    (`dragonShedChance` 0.25) leaves a **Dragon Scale**: the peaceful way to earn from it, and what the nest's offering takes.
+  - `dragonEscortChance`: it goes to look a player over, circling them. So does a perched one a player walks up to
+    (`dragonWaryDistance`).
+  - It harms nobody who leaves it alone. Hurt, it hunts its attacker for `dragonAngerTicks`: it circles, spits a dragon's
+    fireball, and stoops for `dragonDamage` 8. It gives up on whoever drops out of the sky.
+  - Killed by a player: 1-2 Dragon Scales, 25% a Wing Membrane, at the killer's feet (it dies in
+    mid-air), and no other comes to the players who were near for `dragonKillCooldown` (10 minutes): no farm. No boss bar, no gates opened, no domain. Ethereal: gone
+    past `dragonDespawnDistance`, never saved unless named.
+- **Wyrms** come in skeins of up to `wyrmSkein` 3 and swim through the open air (`wyrmSkySpeed`), fed as in a living
+  domain: they shed, never starve or fall, and Wyrm Shadows gather by them. A Wyrm in the sky is never Destabilised.
+- **Elder Wyrms** fly there without breath, ridden or not, so a tamed one is a way round the sky over a dead domain too.
+- `SkyHold` is the one rule for all of it: the End, from `biomeBottom` up.
+
+### New blocks (both have a use)
+- **Stormglass** (`stormglass`): a lit, slanted crystal; under more glass or a Lift Pad a straight shaft (`tip` false); light 9 while the domain below lives, 2 when quiet (any light keeps hostiles off in the
+  End); natural clusters grow a block on a random tick at `stormglassGrowChance` while the domain lives, never past 3 tall.
+  A Lift Pad set on Stormglass reaches `skyLiftReach` 320 (the Sky Lift: a permanent player-built way up). Drops itself.
+- **Fixed Star** (`fixed_star`): unbreakable, light 15, no drop. Use it to lock it as your star (`StarLock`): a Sealed
+  First Liquid or Potion of Dimensional Phase then lands you on the Halo's inner ring (`SkyLayout.haloLanding`), the
+  only landing allowed on a sky island (`PositionalTravel.standable`).
+
+### Runtime (`skylayer/SkyRuntime`)
+- **Veil catch** (`veilCatch`): a fall through `veilY` faster than `veilCatchSpeed` 0.8 is held to `veilCatchFall` 1.0 b/t
+  and lands with no fall damage. No effect is given (THEME: effects come from items and blocks).
+- **The sky chain** (`skyChain`, `chainFloor` 256): the journey guideline, as a light touch on the existing chain. A
+  survival player without `minecraft:end/kill_dragon` (slay any cluster dragon) who glides above the floor is caught by
+  the dragon's chain (`Grounding.chainGround`: elytra folded, drawn down, no fall damage) and the veil catch; a thermal
+  only buoys them at the floor. Elder Wyrm riders and Lift Pads are not held: they are earned.
+- **Breath Thermals** (`thermals`): beside up to `thermalsMax` of the Roost's satellite crags, off the rim where no crag or causeway blocks the way up, 3 x 3 columns from
+  `thermalBottom` 176 (the storm deck's top) to 4 over the crag. They look like a signal campfire's smoke (Rowen,
+  2026-12-22: the first version, tall shafts of cyan light, looked bad and not vanilla): `ThermalSync` tells players within
+  `thermalViewDistance` 288 of a Roost where they stand and which way they blow, and `client/ThermalView` keeps
+  `thermalPuffs` pale puffs drifting up each. While the domain's dragon lives they lift anyone on foot by vanilla
+  Levitation at about `thermalRise` 0.5 b/t, then Slow Falling (`thermalSoftTicks` at a time, renewed until they land or glide). While it
+  fights (hurt within `thermalFightTicks`) the smoke sinks and they lift nobody: Slow Falling brings you down. Levitation
+  doesn't move gliders and mounts, so those are pushed up at `thermalRise`, or down at `thermalDowndraft` 0.6 in a fight.
+- **The Elder Perch's offering** (`nestOffering`): `nestScales` 3 Dragon Scales used on the nest (within `nestReach`)
+  call the nearest wild Elder Wyrm (or a new one) to the offerer, tamed for `nestRideTicks` (a day), then it goes its own
+  way. The Dragon Scale sink the audit asked for.
+
+### Ground below the veil (`skylayer/SkyGround`)
+Heightmaps now see the sky's islands. Every run-time heightmap user (spawners, wyrm and elder wyrm heights, dragon
+perches, patrols, lightning, chain drags, landings, First and Pilgrims, tours, the smoke test) goes through
+`SkyGround.height` / `heightmapPos` / `chunkHeight`: in the End, a heightmap over `groundCeiling` is scanned down from the
+ceiling; elsewhere it is the heightmap. World-gen scans that started at the build top (rough Wastes, Keeper dungeons,
+Rift outposts) start at the ceiling. Structure placement reads the noise (`getBaseHeight`), which never sees the sky. Features and structure pieces that read
+a live heightmap (`WORLD_SURFACE`, `OCEAN_FLOOR`) go through `SkyGround` too, since a neighbour chunk may already hold its
+sky islands. Natural spawning (`mixin/NaturalSpawnerSkyCapMixin`) picks its y under the ground ceiling in the End, so
+islands overhead neither thin the ground's spawns nor get any (the sky has its own spawner, `skylife/SkySpawner`); chunk-gen creatures read the ground's biome
+(`mixin/ChunkGenSpawnBiomeMixin`), not the sky biome at the build top.
+
+### Hiding it: the Starveil (`client/Starveil`, `mixin/LevelRendererSkyCullMixin`)
+- Under `veilBottom`: chunk sections from `biomeBottom` up are not drawn (vanilla renderer; optional mixin), and a faint
+  navy sheet (`veilOpacityBelow`) at `veilY` tints the sky. Where the cull can't run (Sodium/Embeddium, or `veilCull`
+  off) the terrain fog turns round under the veil and ends short of `biomeBottom` overhead (never nearer than
+  `veilFallbackFogMin` 96), so the islands fade out and Sodium's fog occlusion drops their sections (checked with the
+  tour under `-PwithIris`).
+- In the band: the fog closes to `bandFogEnd` 32 in navy #0E2A3A, thickest at the sheet.
+- Over it: a sea of pale cloud (`veilOpacityAbove` 0.7) in low swells (`veilSwell` 5), its patches fixed in the world. It
+  runs out to `veilReach` 720 (or the far plane), climbs to the horizon and thins upward into the sky, and the air takes its
+  haze colour (`veilAirHaze` 0.8), so it has no rim; the islands below show dimly. Under a shader pack it thins into the pack's own sky instead.
+- The storm deck from over the veil lies under it (`Starveil.registerOver` draws the sheet after the deck): clouds within
+  `veilCloudClear` 40 of the sheet, and far wall masses near the horizon, thin away, the rest show as one violet glow at
+  `veilStormShow` 0.55. From below the deck looks as it always did.
+
+### The drifting storm (`domain/SkyBanks`, `client/SkyStorms`)
+Rowen, 2026-12-22: the dragon domain's clouds in the sky biomes too, at random, moving through all of the layers.
+- Banks of the domain deck's own storm cloud, 4-14 storm cells heaped into a thunderhead `bankTallness` 1.7 times as tall as the deck's.
+  `winds` 3 cross the sky at about `windSpeed` 0.07 b/t, each with at most one bank per `bankCell` 350 square at `bankChance` 0.75.
+- Each bank also climbs and sinks through the whole layer (foot at y 308-412, `bankClimbTicks` 24000 up and back), so banks
+  hang at every height; it gathers and thins away over `bankLifeTicks` 36000 and is rolled again elsewhere.
+- A pure function of game time, the same for every player, nothing sent. The server can ask `SkyBanks.density(x, y, z, time, params)`.
+- They touch nothing (no effect, no damage); inside one the storm's violet fog closes to `bankFogDistance` 40. Seen only from
+  over the Starveil. Clouds: Off hides them, Fast thins them.
+- Cost: a bank's boxes go to the graphics card once and are only moved; two banks a frame at most are made, or made again as the
+  eye goes round them (`deckTimingLog` logs it). Under a shader pack they are built every frame, as the deck is. Config: `skyLayer.storms`. Tour: `scripts/tour.sh skyx-storms`.
+
+### Shadows (Rowen's question)
+The End has no skylight (`has_skylight` false), so nothing in the sky casts a shadow on the land below; light there is
+block light only. A fake shadow was weighed: darkening the ground under islands at world gen bakes a shadow that stays
+when the island is mined, and a client decal needs the seed (the client has none) or a server sync, plus a ground ray per
+island, for a shadow that would be very soft 150-250 blocks down and is hidden under the storm deck over every Roost
+anyway. Not built.
+
+### Life in the open air (`skylife`, Rowen 2026-12-22)
+Creatures that need no land, each group in its own patch of air (`SkyHome`). `SkySpawner` places them near players over the
+veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder Perch. Every number is in `SkyFlyersConfig`.
+- **Skyray** (`Skyfish`, `School`): a small manta, in wedges of a dozen or so. **Moonfish**: a see-through bubble with a small
+  fish in it, in round clouds. A school swims a loop of its patch, turns from islands, and scatters from anything in
+  `#endoverhaul:skyfish_flee` (dragons, Wyrms) or when one is hit. Both are in `#endoverhaul:sky_prey`. Phantom Membrane, sometimes.
+- **What a school is for** (`Slipstream`): glide with three or more within 9 blocks and Skyrays push you on, Moonfish lift you.
+  The school closes in round a glider inside its patch.
+- **Onlooker flocks**: one full-size eye and small ones (0.4 to 0.7) circling together. They keep experience like any Onlooker.
+- **Puffwisp drifts**: 30% have a giant, 5 to 9 times the size. It throws up what lands on it (sneak to sink through), spares
+  the fall, and pops into 8 more Breath Gel. No lead, no breeding.
+- **Wandering Liths** (`lith/LithRoute`, `SkyRoutes`): the sky is cut into 448-block squares, most with one Lith, on a
+  closed winding loop about 1100 to 1700 blocks round that calls at 2 to 5 islands and climbs over the rest. Planned from the
+  seed alone, off the server thread. Ride it; brought down with a rider aboard, it lasts to its next island.
+
+### Not built yet
+The Elder Aerie and Starward Observatory dungeons, a First-sight map from the Halo, Wing Membrane shedding at the Roost,
+Stormglass as a Wellkeeper ask / well offering, and seeing the Fixed Star through the veil with First-sight.
+
+### Tests
+Unit: `SkyLayoutTest` (biomes by height, crags in their footprint and clear of the Eyrie, shapes stay in their chunk and in
+the sky band, all that hangs, stands or is poured on an island is held there, Halos only in the wild Wastes, an empty chunk costs nothing). `SkyRoutesTest` (loops are open air end to end and call at real ground). Game tests: `SkyLayerGameTests`, `SkyFlyersGameTests`. Smoke: the
+sky layer check in `SmokeTest`. The dragons' sky: `SkyLifeGameTests`, and the slain-domain smoke check (a Wyrm in the sky is spared).
+Tour: `scripts/tour.sh skyx` (`skyx-life`: who a player finds in each sky biome; `skyx-fly`: skyfish, flocks, drifts and Liths up close; `skyx-dress`: what is on the islands).

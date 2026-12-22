@@ -1298,6 +1298,7 @@ public final class ClientTour {
         if (has(onlys, "parasol")) ParasolTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/11: the Parasol pith trees
         if (has(onlys, "home")) HomeFieldTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // gameplay audit C: Drift field at home
         if (has(onlys, "pack3d")) Pack3dTour.stops(ax, az, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "fx")) FxTour.stops(server, onlys, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // effects as a fighter sees them
         if (has(onlys, "polish")) PolishTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // polish Dec 21: End light, sky, glows
         if (has(onlys, "ride")) DrifterRideTour.stops(server, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // a real ridden Drifter: leap height, glide, creep
         if (has(onlys, "music")) MusicTour.stops((n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action))); // docs/16: which piece plays where

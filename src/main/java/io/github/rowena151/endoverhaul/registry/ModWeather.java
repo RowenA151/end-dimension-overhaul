@@ -30,6 +30,8 @@ public final class ModWeather {
             () -> EntityType.Builder.<DragonLightning>of(DragonLightning::new, MobCategory.MISC).noSave().sized(0.0F, 0.0F).clientTrackingRange(16)
                     .updateInterval(Integer.MAX_VALUE).build("dragon_lightning"));
 
+    /** A puff of a Breath Thermal's smoke. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> THERMAL_SMOKE = PARTICLES.register("thermal_smoke", () -> new SimpleParticleType(true));
     /** An Ember Fall's warm drifting mote. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> EMBER_MOTE = PARTICLES.register("ember_mote", () -> new SimpleParticleType(false));
     /** A Mote Swarm's glowing river light (also the glint of a mote set down as a light). */
@@ -44,6 +46,10 @@ public final class ModWeather {
     /** Spiral Breath's lanes, drawn whole on the client (gallery round, Dec 21). */
     public static final DeferredHolder<ParticleType<?>, ParticleType<io.github.rowena151.endoverhaul.dragon.BreathBandParticle>> BREATH_BAND = PARTICLES.register("breath_band",
             io.github.rowena151.endoverhaul.dragon.BreathBandParticle::type);
+
+    /** Any attack's warning: a filling disc, ring, lane or beam drawn whole on the client (telegraph/Telegraph). */
+    public static final DeferredHolder<ParticleType<?>, ParticleType<io.github.rowena151.endoverhaul.telegraph.TelegraphParticle>> TELEGRAPH = PARTICLES.register("telegraph",
+            io.github.rowena151.endoverhaul.telegraph.TelegraphParticle::type);
 
     public static final DeferredBlock<MoteLightBlock> MOTE_LIGHT = BLOCKS.register("mote_light",
             () -> new MoteLightBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).instabreak().noOcclusion().sound(ModSounds.MOTE_LIGHT)

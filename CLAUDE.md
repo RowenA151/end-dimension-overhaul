@@ -1,7 +1,7 @@
 # End Dimension Overhaul: notes for agents
 
 NeoForge 1.21.1 mod (mod id `endoverhaul`, package `io.github.rowena151.endoverhaul`), JDK 21, ModDevGradle.
-The design plan lives in `docs/` (start with `docs/15-build-order.md`); `docs/FULL-PLAN.md` is the whole design.
+The design plan lives in `docs/` (start with `docs/15-build-order.md`); `docs/FULL-PLAN.md` is the whole design (generated).
 
 **Read `docs/THEME.md` (the theme bible) before any work.** It holds the standing design rules (colour, ground,
 biomes, usefulness, scope, compat); reviewers check every PR against it.
@@ -25,6 +25,16 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
 - Keep pure logic (lattice, scale maths) free of Minecraft types so it unit tests and ports to 26.x cheaply.
 - World-gen code must be thread safe (C2ME runs it in parallel) and must not touch `ServerLevel` during noise/feature gen.
 - Every number in the design is a config value (`config/EndOverhaulConfig`); lattice/scale are STARTUP config.
+- An attack's warning is drawn with `telegraph/Telegraph` (disc, ring, strip, beam: solid, full-bright, called once as the wind-up starts), never with smoke or portal particles, which vanish in the End's dark. Cyan is breath or where a hit lands, pale hurts no one, gold is only a chain (a dungeon arena's own marks, `client/DungeonHazardRenderer`, also use violet and star-gold for its creatures). Check it with `scripts/tour.sh fx` (no night vision, eye height).
 - New items get one-line tooltips and never a GUI. The one exception is the guide book (`client/GuideScreen`, Rowen 2026-12-19); its contents are `assets/endoverhaul/guide/guide.json`, and a new info page must be added there too (GuideGameTests checks).
 - A guide page can name a picture (`"picture"` in guide.json, `textures/gui/guide/<name>.png`, made by `scripts/guide-pictures.py`); without one it shows its creature or item large.
 - No backward compatibility for now (early beta): no migrations, no old config keys or ids kept for old saves, no old-world tests or caveats. Saving and reloading a current world must still work. (Rowen, 2026-12-21)
+
+## Merging (many branches at once)
+- Run `scripts/merge/setup.sh` once per clone. It turns on merge drivers for the files every branch touches (en_us.json, guide.json, sounds.json,
+  the config and registration classes, docs): they keep both sides' additions and leave a conflict only where both changed the same thing.
+  On a branch from before it: `git fetch origin main && git show origin/main:scripts/merge/setup.sh | bash`.
+- `scripts/merge/land.sh <pr>` lands a reviewed PR from what is pushed: merges main in, waits for the checks, squash-merges.
+- Never commit `docs/FULL-PLAN.md`: edit the `docs/NN-*.md` files, and the "Full plan" workflow writes it on main.
+- The four checks always run (all of them in full on main). Changes only to book/, docs/, research/, bestiary/, history/, packs/, scripts/ or top-level *.md pass at once; edits to existing
+  animations, geo, models and textures skip the game tests (`.github/scripts/ci_scope.py`). Keep the book in its own PR to profit.

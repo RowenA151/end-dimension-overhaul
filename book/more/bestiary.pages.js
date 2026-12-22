@@ -171,7 +171,7 @@ beast('chainbound-crawler', 'Chainbound Crawler', 'The Keeper’s dungeon, from 
 beast('shellward', 'Shellward', 'The Keeper’s hall', ['A Shellless Shulker housed in a chained stone box. Shut, it is hard to hurt, and up close it shoves.', 'It opens to charge a small Glare. Step behind a pillar, then strike while the lid is still up.'], [
  ['Health','12 hearts'],
  ['Drops','1 to 3 End Stone Bricks, up to 2 Chains, and now and then a Cracked Shulker Shell']]),
-beast('threshold-keeper', 'Threshold Keeper', 'The Keeper’s dungeon, under a satellite island', ['End stone and chains, with one Eye for a head. It hauls you in, slams the floor, sweeps, and lights a Glare you have to break the line of.', 'Throw an Eye of Ender at it and it staggers. That is when it can really be hurt.'], [
+beast('threshold-keeper', 'Threshold Keeper', 'A dungeon far out in the Wastes', ['End stone and chains, with one Eye for a head. It hauls you in, slams the floor, sweeps, and lights a Glare you have to break the line of.', 'Throw an Eye of Ender at it and it staggers. That is when it can really be hurt.'], [
  ['Slam','A ring marks the reach. Be out of it when the fist lands.'],
  ['Glare','Put a pillar between you before it fires.'],
  ['Helpers','Hurt the Keeper and every Chainbound Crawler near it attacks. When it dies the Shellwards break.'],
