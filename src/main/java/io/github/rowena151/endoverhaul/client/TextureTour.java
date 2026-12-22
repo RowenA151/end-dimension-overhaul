@@ -25,7 +25,11 @@ final class TextureTour {
             List.of("endoverhaul:ashen_moss", "endoverhaul:heartvein", "endoverhaul:heartvein[spent=true]", "endoverhaul:well_heart",
                     "endoverhaul:stripped_chorus_pith", "minecraft:stripped_birch_log", "endoverhaul:chorus_pith"),
             List.of("minecraft:red_mushroom_block", "endoverhaul:duskcap", "endoverhaul:duskcap[lit=true]", "endoverhaul:dimensional_tear", "endoverhaul:moth_roost",
-                    "endoverhaul:moth_roost[moths=2]", "minecraft:bee_nest"));
+                    "endoverhaul:moth_roost[moths=2]", "minecraft:bee_nest"),
+            List.of("minecraft:deepslate", "endoverhaul:void_slate", "endoverhaul:cobbled_void_slate", "endoverhaul:polished_void_slate",
+                    "endoverhaul:void_slate_bricks", "endoverhaul:void_slate_tiles", "minecraft:deepslate_tiles"),
+            List.of("minecraft:bone_block", "endoverhaul:marrow_bone[marrow=0]", "endoverhaul:marrow_bone[marrow=1]", "endoverhaul:marrow_bone[marrow=2]",
+                    "endoverhaul:marrow_bone[axis=x,marrow=1]", "endoverhaul:dragon_slough", "endoverhaul:scale_pile[layers=3]"));
     /** The Shelf Crystal's stages beside the Drift Crystal, working and still, and the other crystals. */
     private static final List<String> CRYSTALS = List.of("small_shelf_crystal_bud", "medium_shelf_crystal_bud", "large_shelf_crystal_bud", "shelf_crystal_cluster",
             "drift_crystal[natural=true]", "drift_crystal", "upfall_cluster");
@@ -35,7 +39,9 @@ final class TextureTour {
     private static final List<String> ITEMS = List.of("drift_crystal", "shelf_crystal", "void_drifter_bucket", "upfall_shard", "architectural_fragment", "husk_segment", "first_trinket",
             "chorus_saddle", "dragonwing_elytra", "rift_tether", "severed_tether", "broken_rift_gate", "void_tears_bottle", "void_tears_bucket",
             "domain_coral", "domain_coral_fan", "shelf_crystal_cluster", "upfall_cluster", "tuning_fork",
-            "driftberries", "tendril_pods", "grove_sprout", "stable_grove_sprout", "unstable_grove_sprout");
+            "driftberries", "tendril_pods", "grove_sprout", "stable_grove_sprout", "unstable_grove_sprout", "trial_key", "cracked_shulker_shell",
+            // the item command counts inventory slots to 26, so no more fit
+            "dragon_marrow");
 
     static void stops(VisualPassTour.Sink sink) {
         sink.add("textures-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "effect clear @s", "clear @s",

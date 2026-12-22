@@ -33,7 +33,7 @@ final class MusicTour {
         sink.add("music-fen", List.of(HERE + "breath_fen"), 300, () -> {});
         sink.add("music-deep", List.of(HERE + "hushed_shoals"), 300, () -> {});
         for (String b : List.of("obsidian_wastes", "ribbons", "duskcap_forest", "void_kelp_forest", "inverted_shelf", "first_margin", "chorus_grove", "crystal_hollow",
-                "lantern_hollow", "heart_hollow", "weeping_grotto", "deep_breach", "deep_shelf", "hanging_waters")) sink.add("music-" + b, List.of(HERE + b), 110, () -> {});
+                "lantern_hollow", "heart_hollow", "weeping_grotto", "deep_breach", "deep_shelf", "bone_shoals", "hanging_waters")) sink.add("music-" + b, List.of(HERE + b), 110, () -> {});
         sink.add("musicfight-on", List.of("execute in minecraft:the_end run tp @s 3000 120 3000"), 100, () -> bar(true));
         sink.add("musicfight-dragon-dies", List.of("execute at @s run summon endoverhaul:cluster_dragon ~ ~20 ~", "data merge entity @e[type=endoverhaul:cluster_dragon,limit=1] {Health:0f}"), 60, () -> {});
         sink.add("musicfight-over", List.of(), 300, () -> bar(false));

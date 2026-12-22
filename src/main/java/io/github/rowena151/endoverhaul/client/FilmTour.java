@@ -72,6 +72,7 @@ final class FilmTour {
             new Film("first", "endoverhaul:the_first", Set.FLOOR, null, 8, 1.6, ""),
             new Film("hollow", "endoverhaul:hollow", Set.FLOOR, null, 8, 1.6, ""),
             new Film("peeled", "endoverhaul:peeled", Set.FLOOR, "minecraft:pig", 7, 1.6, ""),
+            new Film("knucklebone", "endoverhaul:knucklebone", Set.FLOOR, "minecraft:pig", 4, 1.4, ""),
             new Film("wick", "endoverhaul:wick", Set.FLOOR, null, 5, 1.6, ""),
             new Film("aberrant", "endoverhaul:aberrant_enderman", Set.FLOOR, "minecraft:pig", 7, 1.6, ""),
             new Film("vaulter", "endoverhaul:vaulter", Set.FLOOR, null, 7, 1.6, ""),
@@ -122,10 +123,12 @@ final class FilmTour {
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-edge-" + f.mob() + "-").startsWith(o))) edges(end, f, sink);
         FilmHerds.stops(end, onlys, sink);
+        FilmFish.stops(end, onlys, sink);
         FilmDragon.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-moonfish-".startsWith(o))) moonfish(end, sink);
         if (onlys.stream().anyMatch(o -> "film-well-".startsWith(o))) well(end, sink);
         if (onlys.stream().anyMatch(o -> "film-skydragon-".startsWith(o))) stoop(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-veilwing-".startsWith(o))) perch(end, sink);
         if (onlys.stream().anyMatch(o -> "film-keeperfar-".startsWith(o))) far(end, sink);
         if (onlys.stream().anyMatch(o -> "film-skyvisit-".startsWith(o))) visit(end, sink);
         if (onlys.stream().anyMatch(o -> "film-eyasmourns-".startsWith(o))) mourn(end, sink);
@@ -461,6 +464,31 @@ final class FilmTour {
         });
     }
 
+    /** A Sky Dragon comes down on its perch, folds its wings, sleeps, and is walked up to (scripts/film.sh veilwing). */
+    private static void perch(ServerLevel end, VisualPassTour.Sink sink) {
+        io.github.rowena151.endoverhaul.skylife.SkyDragon[] d = {null};
+        String at = FilmTour.END + "tp @s " + (X + 0.5) + " " + (Y + 3) + " ";
+        sink.add("film-veilwing-set", List.of("tick rate 20", "gamemode spectator @s", at + (Z - 23.5) + " 0 0"), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+        });
+        sink.add("film-veilwing-roll", List.of("tick rate 10"), 5, () -> {
+            d[0] = (io.github.rowena151.endoverhaul.skylife.SkyDragon) bring(end, "endoverhaul:sky_dragon", "", X - 20.5, Z + 46.5, 200);
+            d[0].moveTo(X - 20.5, Y + 20, Z + 46.5, 200, 0);
+            d[0].keepTo(new BlockPos(X, Y - 1, Z), io.github.rowena151.endoverhaul.skylayer.SkyLayout.NEST);
+            d[0].comeDown(end);
+            fixed = null;
+            star = d[0].getId();
+        });
+        sink.add("film-veilwing-land", List.of(), 460, () -> roll("veilwing"));
+        sink.add("film-veilwing-sleep", List.of(), 170, () -> d[0].curlUp());
+        sink.add("film-veilwing-near", List.of("gamemode creative @s", at + (Z - 19.5) + " 0 0"), 80, () -> {});
+        sink.add("film-veilwing-nearer", List.of(at + (Z - 13.5) + " 0 0"), 110, () -> {});
+        sink.add("film-veilwing-off", List.of(at + (Z - 23.5) + " 0 0"), 140, () -> {});
+        sink.add("film-veilwing-cut", List.of("tick rate 20", "gamemode spectator @s"), 5, () -> cut());
+    }
+
     /** A Sky Dragon circling the player, who stands still until it has come down and sniffed at them (scripts/film.sh skyvisit). */
     private static void visit(ServerLevel end, VisualPassTour.Sink sink) {
         sink.add("film-skyvisit-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + Y + " " + (Z + 0.5) + " 0 0"), 30, () -> {
@@ -559,30 +587,26 @@ final class FilmTour {
         });
     }
 
-    /** A young dragon at play (scripts/film.sh eyasplays): it pounces at a Scutter, then freezes at the camera and bolts. */
+    /** A young dragon at play (scripts/film.sh eyasplays): it fidgets, pounces at a Scutter, naps, then wakes to the camera, freezes and bolts. */
     private static void play(ServerLevel end, VisualPassTour.Sink sink) {
         var d = new io.github.rowena151.endoverhaul.young.YoungDragon[1];
-        sink.add("film-eyasplays-set", List.of("tick rate 20", "gamemode spectator @s", END + "tp @s " + (X + 0.5) + " " + (Y + 1.5) + " " + (Z - 11.5) + " 0 0"), 30, () -> {
+        sink.add("film-eyasplays-set", List.of("tick rate 20", "gamemode spectator @s", END + "tp @s " + (X + 0.5) + " " + (Y + 1.5) + " " + (Z - 6.5) + " 0 0"), 30, () -> {
             cut();
             strike(end);
             build(end, Set.FLOOR);
         });
         sink.add("film-eyasplays-roll", List.of("tick rate 10"), 10, () -> {
-            d[0] = (io.github.rowena151.endoverhaul.young.YoungDragon) bring(end, "endoverhaul:young_dragon", "", X - 3.5, Z + 0.5, 270);
+            d[0] = (io.github.rowena151.endoverhaul.young.YoungDragon) bring(end, "endoverhaul:young_dragon", "", X - 1.5, Z + 0.5, 235);
             d[0].settle(d[0].blockPosition(), 0);
             d[0].sit(4000);
-            var toy = (net.minecraft.world.entity.LivingEntity) bring(end, "endoverhaul:scutter", "", X + 5.5, Z + 1.5, 90);
-            ((net.minecraft.world.entity.Mob) toy).setNoAi(true);
             fixed = null;
             star = d[0].getId();
             roll("eyasplays");
-            end.getServer().tell(new net.minecraft.server.TickTask(end.getServer().getTickCount() + 30, () -> {
-                ((net.minecraft.world.entity.Mob) toy).setNoAi(false);
-                d[0].pounceAt(toy);
-            }));
         });
-        sink.add("film-eyasplays-play", List.of(), 200, () -> {});
-        sink.add("film-eyasplays-bolt", List.of("gamemode creative @s"), 140, () -> {}); // one it can see
+        sink.add("film-eyasplays-play", List.of(), 220, () -> {});
+        sink.add("film-eyasplays-pounce", List.of(), 170, () -> d[0].pounceAt((net.minecraft.world.entity.LivingEntity) bring(end, "endoverhaul:scutter", "", X + 3.5, Z + 1.5, 90)));
+        sink.add("film-eyasplays-nap", List.of(), 170, () -> d[0].napNow());
+        sink.add("film-eyasplays-bolt", List.of("gamemode creative @s"), 200, () -> {}); // one it can see
         sink.add("film-eyasplays-cut", List.of("tick rate 20", "gamemode spectator @s"), 5, () -> {
             fixed = null;
             cut();

@@ -29,8 +29,9 @@ import software.bernie.geckolib.animation.RawAnimation;
 public class Bellfish extends WaterKin {
     private static final EntityDataAccessor<Boolean> FULL = SynchedEntityData.defineId(Bellfish.class, EntityDataSerializers.BOOLEAN);
     private static final String MODEL = "bellfish";
-    private static final RawAnimation SWIM = Anims.loop(MODEL, "swim"), GLIDE = Anims.loop(MODEL, "glide"), DART = Anims.loop(MODEL, "dart"),
+    private static final RawAnimation SWIM = Anims.loop(MODEL, "swim"), DART = Anims.loop(MODEL, "dart"),
             SPENT = Anims.loop(MODEL, "spent"), DEATH = Anims.hold(MODEL, "death");
+    private static final Anims.Idles GLIDE = Anims.idles(MODEL, "glide", "glide_hiccup", "glide_polish", "glide_nod");
     /** Ticks into a gulp at which its brow swells (the clip's 0.95 s). */
     private static final int GULP_TICKS = 18;
 
@@ -66,6 +67,11 @@ public class Bellfish extends WaterKin {
     /** Nothing on its mind: not fleeing, short of air or on its way to someone who is. */
     boolean content() {
         return isAlive() && !scared() && full() && friend == null && gulpEnds == 0;
+    }
+
+    @Override
+    public boolean calm() {
+        return super.calm() && content() && !surfacing;
     }
 
     @Override
@@ -112,6 +118,7 @@ public class Bellfish extends WaterKin {
             for (int up = 1; up < 5; up++) {
                 var p = net.minecraft.core.BlockPos.containing(getX() + ((i & 1) == 0 ? r : -r), getY() + up, getZ() + ((i & 2) == 0 ? r : -r));
                 if (!level().getBlockState(p).getCollisionShape(level(), p).isEmpty()) return false;
+                if (!level().getFluidState(p).is(FluidTags.WATER)) break; // the surface: rock over the air above it is not in its way
             }
         return true;
     }
@@ -237,6 +244,7 @@ public class Bellfish extends WaterKin {
             state.setControllerSpeed(pose == SWIM ? Anims.gait(this, 1.6, 0.7F, 1.9F) : 1.0F);
             return state.setAndContinue(pose);
         }));
+        controllers.add(Anims.shoalMoods(this, MODEL, b -> !b.full()));
         // the brow's own state, over whatever it is doing
         controllers.add(new software.bernie.geckolib.animation.AnimationController<>(this, "dome", 6, state ->
                 full() || isDeadOrDying() ? PlayState.STOP : state.setAndContinue(SPENT)));
@@ -248,6 +256,7 @@ public class Bellfish extends WaterKin {
         String tour = Anims.tourPose(this);
         if (tour != null) return Anims.loopOrHold(MODEL, tour);
         double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo, v = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        return v > 0.2 ? DART : v > 0.025 ? SWIM : GLIDE;
+        // a few flaps, then it drifts on
+        return v > 0.2 ? DART : v > 0.1 || v > 0.025 && Anims.strokes(this, COAST, 0.48) ? SWIM : GLIDE.pick(this, COAST, 0.3);
     }
 }

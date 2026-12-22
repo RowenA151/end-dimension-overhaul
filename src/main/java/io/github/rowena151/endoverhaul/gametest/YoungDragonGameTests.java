@@ -296,6 +296,56 @@ public final class YoungDragonGameTests {
                 .thenSucceed();
     }
 
+    /** Curled up on its perch it sleeps, gets up in time to fly on, and wakes to a player who walks up. */
+    @GameTest(template = "empty27", batch = "young14", timeoutTicks = 200)
+    public static void aNappingYoungDragonWakes(GameTestHelper h) {
+        YoungDragon d = sitting(h);
+        d.sit(100);
+        d.napNow();
+        h.assertTrue(d.isAsleep(), "it does not nap");
+        var p = h.makeMockServerPlayerInLevel();
+        p.moveTo(d.getX() + YoungDragonConfig.fleeDistance() + 20, d.getY(), d.getZ());
+        h.startSequence()
+                .thenExecuteAfter(20, () -> h.assertTrue(d.isAsleep(), "it woke for nothing"))
+                .thenExecuteAfter(40, () -> {
+                    h.assertTrue(!d.isAsleep() && d.isPerched(), "it does not get up before it has to fly (mode " + d.mode() + ")");
+                    d.sit(4000);
+                    d.napNow();
+                    p.moveTo(d.getX() + YoungDragonConfig.fleeDistance() * 0.75, d.getY(), d.getZ());
+                })
+                .thenExecuteAfter(12, () -> h.assertTrue(!d.isAsleep() && d.isStartled(), "it slept through a player walking up"))
+                .thenExecute(() -> {
+                    d.discard();
+                    p.discard();
+                })
+                .thenSucceed();
+    }
+
+    /** Asleep it still flinches awake at any blow, and gets up when whoever fed it walks off. */
+    @GameTest(template = "empty27", batch = "young15", timeoutTicks = 200)
+    public static void aNappingYoungDragonIsWokenByWhatMatters(GameTestHelper h) {
+        YoungDragon d = sitting(h);
+        d.sit(4000);
+        d.napNow();
+        d.hurt(d.damageSources().generic(), 1);
+        h.assertTrue(!d.isAsleep(), "it slept through a blow");
+        var p = h.makeMockServerPlayerInLevel();
+        p.moveTo(d.getX() + 2, d.getY(), d.getZ());
+        d.feed(h.getLevel(), p, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CHORUS_FRUIT));
+        d.napNow();
+        h.startSequence()
+                .thenExecuteAfter(30, () -> {
+                    h.assertTrue(d.isAsleep(), "it does not sleep beside whoever fed it");
+                    p.moveTo(d.getX() + 24, d.getY(), d.getZ());
+                })
+                .thenExecuteAfter(15, () -> h.assertTrue(!d.isAsleep(), "it sleeps on while whoever fed it walks off"))
+                .thenExecute(() -> {
+                    d.discard();
+                    p.discard();
+                })
+                .thenSucceed();
+    }
+
     /** It pounces at a small creature in play, hurting nothing, and sits again where it came down. */
     @GameTest(template = "empty27", batch = "young9", timeoutTicks = 200)
     public static void aYoungDragonPouncesInPlay(GameTestHelper h) {
@@ -325,6 +375,62 @@ public final class YoungDragonGameTests {
         YoungDragon d = sitting(h);
         d.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 21, 2.5)));
         d.settle(d.blockPosition(), 0);
+        var p = h.makeMockServerPlayerInLevel();
+        p.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(22.5, 21, 22.5))); // 28 off
+        d.feed(h.getLevel(), p, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.GRAZER_FLANK.get(), 1));
+        d.sit(4000);
+        h.succeedWhen(() -> {
+            h.assertTrue(d.mode() == YoungDragon.PERCH_MODE && d.distanceTo(p) < 12, "mode " + d.mode() + ", " + d.distanceTo(p) + " off");
+            d.discard();
+            p.discard();
+        });
+    }
+
+    /** Neither a wall between them nor the feeder standing in its way keeps it from landing: it comes in from above. */
+    @GameTest(template = "empty27", batch = "young11", timeoutTicks = 600)
+    public static void aFedYoungDragonComesOverAWallToWhoFedIt(GameTestHelper h) {
+        YoungDragon d = sitting(h);
+        d.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 21, 2.5)));
+        d.settle(d.blockPosition(), 0);
+        for (int z = 0; z < 27; z++) for (int y = 21; y < 25; y++) h.setBlock(9, y, z, net.minecraft.world.level.block.Blocks.END_STONE);
+        var p = h.makeMockServerPlayerInLevel();
+        p.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(22.5, 21, 22.5))); // 28 off
+        d.feed(h.getLevel(), p, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.GRAZER_FLANK.get(), 1));
+        d.sit(4000);
+        h.succeedWhen(() -> {
+            h.assertTrue(d.mode() == YoungDragon.PERCH_MODE && d.distanceTo(p) < 12, "mode " + d.mode() + ", " + d.distanceTo(p) + " off");
+            d.discard();
+            p.discard();
+        });
+    }
+
+    /** A tree's crown high over the feeder: it lands beside the crown's shade, not on the leaves. */
+    @GameTest(template = "empty27", batch = "young12", timeoutTicks = 600)
+    public static void aFedYoungDragonDoesNotLandOnTheTreeOverWhoFedIt(GameTestHelper h) {
+        YoungDragon d = sitting(h);
+        d.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 21, 2.5)));
+        d.settle(d.blockPosition(), 0);
+        var leaves = net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+        for (int x = 18; x < 27; x++) for (int z = 18; z < 27; z++) h.setBlock(x, 33, z, leaves);
+        var p = h.makeMockServerPlayerInLevel();
+        p.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(22.5, 21, 22.5))); // 28 off
+        d.feed(h.getLevel(), p, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.GRAZER_FLANK.get(), 1));
+        d.sit(4000);
+        h.succeedWhen(() -> {
+            h.assertTrue(d.mode() == YoungDragon.PERCH_MODE && d.distanceTo(p) < 12, "mode " + d.mode() + ", " + d.distanceTo(p) + " off");
+            d.discard();
+            p.discard();
+        });
+    }
+
+    /** A trunk beside its line, where only its wing meets it, does not hold it up. */
+    @GameTest(template = "empty27", batch = "young13", timeoutTicks = 600)
+    public static void aFedYoungDragonComesPastATrunkAtItsWing(GameTestHelper h) {
+        YoungDragon d = sitting(h);
+        d.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 21, 2.5)));
+        d.settle(d.blockPosition(), 0);
+        for (int y = 21; y < 30; y++) h.setBlock(13, y, 11, net.minecraft.world.level.block.Blocks.END_STONE);
+        for (int y = 21; y < 30; y++) h.setBlock(11, y, 13, net.minecraft.world.level.block.Blocks.END_STONE);
         var p = h.makeMockServerPlayerInLevel();
         p.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(22.5, 21, 22.5))); // 28 off
         d.feed(h.getLevel(), p, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.GRAZER_FLANK.get(), 1));

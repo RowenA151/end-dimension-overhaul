@@ -15,6 +15,7 @@ uniform vec4 Billow;            // how much lighter and darker patches of a clou
 uniform vec3 Crest;             // the crests' light
 uniform float Air;              // blocks to where a third of a cloud is left; 0: no haze
 uniform float Contact;          // blocks before the land over which it thins; 0: cut off sharply
+uniform vec2 Near;             // what stands nearer than half of this shows through (0: nothing does); how much cloud is left before it
 
 in vec2 texCoord;
 
@@ -103,9 +104,11 @@ void main() {
 
     float a = smoothstep(0.0, Body, cloud.a);
     if (Air > 0.0) a *= exp(-pow(dist / Air, 1.6));
-    if (Contact > 0.0) {
-        float solid = texture(SolidDepth, texCoord).r;
-        if (solid < 0.9999999) a *= smoothstep(0.0, Contact, distanceAt(texCoord, solid) - dist);
+    float solid = Contact > 0.0 || Near.x > 0.0 ? texture(SolidDepth, texCoord).r : 1.0;
+    if (solid < 0.9999999) {
+        float land = distanceAt(texCoord, solid);
+        if (Contact > 0.0) a *= smoothstep(0.0, Contact, land - dist);
+        if (Near.x > 0.0) a *= mix(Near.y, 1.0, smoothstep(0.5, 1.0, land / Near.x));
     }
     fragColor = vec4(colour * a, a) * Opacity;
 }

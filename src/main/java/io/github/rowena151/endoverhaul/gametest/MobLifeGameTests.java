@@ -52,9 +52,11 @@ public class MobLifeGameTests {
     }
 
     private static void force(GameTestHelper h, boolean on) {
-        if (on) dismiss(h);
         var c = new net.minecraft.world.level.ChunkPos(h.absolutePos(new BlockPos(2, 0, 2)));
-        for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) h.getLevel().setChunkForced(c.x + cx, c.z + cz, on);
+        if (on) {
+            dismiss(h);
+            TestChunks.force(h, c.x - 1, c.z - 1, c.x + 1, c.z + 1);
+        } else for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) h.getLevel().setChunkForced(c.x + cx, c.z + cz, false);
     }
 
     private static <T extends PathfinderMob> T put(GameTestHelper h, EntityType<T> type, double x, double z) {
@@ -280,6 +282,25 @@ public class MobLifeGameTests {
             roof(h, 5, Blocks.AIR);
             clear(h);
             h.succeed();
+        });
+    }
+
+    /** The fruit it is fed draws a moth too. */
+    @GameTest(template = "empty5", batch = "moblife_moth_food", timeoutTicks = 200)
+    public static void aMothComesToTheFruitItIsFed(GameTestHelper h) {
+        pen(h, 5);
+        roof(h, 5, Blocks.GLASS);
+        var moth = put(h, ModPrey.CHORUS_MOTH.get(), -1.5, -1.5);
+        moth.setMeals(1);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        Vec3 at = h.absoluteVec(new Vec3(4.5, 1, 4.5));
+        p.moveTo(at.x, at.y, at.z);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(io.github.rowena151.endoverhaul.registry.ModItems.STABILISED_CHORUS_FRUIT.get()));
+        h.succeedWhen(() -> {
+            h.assertTrue(doing(moth, "MothLight") && moth.distanceTo(p) < 3.5, "it does not come: " + moth.distanceTo(p) + " away");
+            roof(h, 5, Blocks.AIR);
+            clear(h);
         });
     }
 

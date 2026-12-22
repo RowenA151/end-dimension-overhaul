@@ -11,7 +11,7 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  * A Tear Frog's final model (GeckoLib): narrow and long, hind legs too long for it, skin of dark glass with the void
  * inside, two small violet eyes that glow. One skin per colour.
  */
-public class TearFrogRenderer extends GeoEntityRenderer<TearFrog> {
+public class TearFrogRenderer extends GeoEntityRenderer<TearFrog> implements QuickCubes<TearFrog> {
     private static final ResourceLocation[] TEXTURES = new ResourceLocation[TearFrog.Colour.values().length];
 
     static {

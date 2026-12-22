@@ -35,14 +35,34 @@ abstract class DragonMotionTest {
         }
     }
 
+    @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+    static class VeilwingTest extends DragonMotionTest {
+        VeilwingTest() {
+            super("sky_dragon", new DragonMotion.Nature(2.7F, 1.8F, 12, 2.0F, List.of("nod", "set_sail", "comb", "ruffle", "preen", "wingover"), 9), 0.13F);
+        }
+    }
+
+    @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+    static class EyasTest extends DragonMotionTest {
+        EyasTest() {
+            super("young_dragon", new DragonMotion.Nature(0.66F, 0.5F, 8, 1.0F, List.of("practise", "wonder", "chase_tail", "nod_off", "sneeze", "stretch", "beg", "eat", "wiggle", "pounce", "call"), 3.5F), 0.07F, 1.7F);
+        }
+    }
+
     private final String model;
     private final DragonMotion.Nature nature;
-    private final float trunk;
+    /** {@code quick}: how much faster than a grown dragon it answers, and may. */
+    private final float trunk, quick;
 
     DragonMotionTest(String model, DragonMotion.Nature nature, float trunk) {
+        this(model, nature, trunk, 1);
+    }
+
+    DragonMotionTest(String model, DragonMotion.Nature nature, float trunk, float quick) {
         this.model = model;
         this.nature = nature;
         this.trunk = trunk;
+        this.quick = quick;
     }
 
     private final Map<String, MotionClip> clips = new HashMap<>();
@@ -77,7 +97,7 @@ abstract class DragonMotionTest {
             String name = e.getKey().substring(e.getKey().lastIndexOf('.') + 1);
             clips.put(name, new MotionClip(name, clip.get("animation_length").getAsFloat(), tracks));
         }
-        rig = new MotionRig(bones, trunk, DragonMotion.FEEL);
+        rig = new MotionRig(bones, trunk, DragonMotion.feel(quick));
     }
 
     private static Now now(float t, Stance s) {
@@ -107,7 +127,7 @@ abstract class DragonMotionTest {
                 for (int i = 0; i < c.length; i++) {
                     // how much its speed changes in one frame, in degrees (or pixels, or hundredths of its size) a frame
                     float jolt = Math.abs(i % 9 < 3 ? (float) Math.IEEEremainder(c[i] - 2 * b[i] + a[i], 2 * Math.PI) : c[i] - 2 * b[i] + a[i]) * (i % 9 < 3 ? 57.3F : i % 9 < 6 ? 1 : 100);
-                    assertTrue(jolt < (i % 9 < 6 ? 4 : 12), from + " to " + to + ": " + bones.get(i / 9) + " " + i % 9 + " jolts by " + jolt + " in frame " + f);
+                    assertTrue(jolt < (i % 9 < 6 ? 4 : 12) * quick, from + " to " + to + ": " + bones.get(i / 9) + " " + i % 9 + " jolts by " + jolt + " in frame " + f);
                 }
                 a = b;
                 b = c;
@@ -136,7 +156,7 @@ abstract class DragonMotionTest {
                 for (int i = 0; i < c.length; i++) {
                     if (i % 9 > 2) continue;
                     float jolt = 57.3F * (float) Math.abs(Math.IEEEremainder(c[i] - 2 * b[i] + a[i], 2 * Math.PI));
-                    assertTrue(jolt < 10, move + ": " + bones.get(i / 9) + " " + i % 9 + " jerks by " + jolt + " degrees a frame at " + (t - 0.5F));
+                    assertTrue(jolt < 10 * quick, move + ": " + bones.get(i / 9) + " " + i % 9 + " jerks by " + jolt + " degrees a frame at " + (t - 0.5F));
                 }
                 a = b;
                 b = c;

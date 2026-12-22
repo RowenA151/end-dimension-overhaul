@@ -92,4 +92,104 @@ class OpenLandTest {
         }
         assertTrue(lo < 0.05 && hi > 0.8, lo + ".." + hi);
     }
+
+    @Test
+    void aWindFinIsOnePieceAndSweepsDownwind() {
+        for (int i = 0; i < 300; i++) {
+            WindFin f = new WindFin(i * 104729L, 4 + i % 15, i * 0.2);
+            int reach = (int) Math.ceil(f.reach()) + 2;
+            for (int k = 0; k < f.height; k++) {
+                boolean joined = false;
+                for (int x = -reach; x <= reach; x++)
+                    for (int z = -reach; z <= reach; z++) {
+                        if (!f.rock(x, k, z)) continue;
+                        assertTrue(Math.hypot(x, z) <= f.reach() + 1e-6 && f.reach() <= WindFin.MAX_REACH, "past its reach");
+                        if (k == 0 || f.rock(x, k - 1, z)) joined = true;
+                    }
+                assertTrue(joined, "layer " + k + " hangs loose, fin " + i);
+            }
+        }
+        WindFin f = new WindFin(3, 8, 0); // the wind blows along +x
+        double foot = 0, tip = 0;
+        int a = 0, b = 0;
+        for (int x = -12; x <= 12; x++) {
+            if (f.rock(x, 0, 0)) { foot += x; a++; }
+            if (f.rock(x, 7, 0)) { tip += x; b++; }
+        }
+        assertTrue(tip / b > foot / a + 1, "not swept: " + foot / a + " to " + tip / b);
+    }
+
+    @Test
+    void aBurstIsletIsTwoHalvesWithGlassBetweenThem() {
+        for (int i = 0; i < 200; i++) {
+            SplitStone s = new SplitStone(i * 7919L, io.github.rowena151.endoverhaul.config.OpenLandConfig.isletSplit(), io.github.rowena151.endoverhaul.config.OpenLandConfig.isletSplitGap());
+            int reach = (int) Math.ceil(s.reach());
+            assertTrue(reach <= 15, "reach " + s.reach());
+            java.util.Map<java.util.List<Integer>, SplitStone.Part> rock = new java.util.HashMap<>();
+            int heart = 0;
+            for (int x = -reach - 2; x <= reach + 2; x++)
+                for (int z = -reach - 2; z <= reach + 2; z++)
+                    for (int y = s.bottom() - 2; y <= s.top() + 2; y++) {
+                        SplitStone.Part p = s.at(x, y, z);
+                        if (p == SplitStone.Part.AIR) continue;
+                        assertTrue(Math.max(Math.abs(x), Math.abs(z)) <= reach && y >= s.bottom() && y <= s.top(), "past its bounds at " + x + "," + y + "," + z);
+                        rock.put(java.util.List.of(x, y, z), p);
+                        if (p == SplitStone.Part.HEART) heart++;
+                    }
+            assertTrue(heart > 10, "heart " + heart + " of stone " + i);
+            // the two biggest pieces are its halves; crumbs broken off the faces are few
+            java.util.List<Integer> pieces = new java.util.ArrayList<>();
+            java.util.Set<java.util.List<Integer>> left = new java.util.HashSet<>(rock.keySet());
+            while (!left.isEmpty()) {
+                java.util.ArrayDeque<java.util.List<Integer>> q = new java.util.ArrayDeque<>();
+                var first = left.iterator().next();
+                left.remove(first);
+                q.add(first);
+                int n = 0;
+                while (!q.isEmpty()) {
+                    var b = q.poll();
+                    n++;
+                    for (int d = 0; d < 6; d++) {
+                        int w = d % 2 * 2 - 1;
+                        var to = java.util.List.of(b.get(0) + (d / 2 == 0 ? w : 0), b.get(1) + (d / 2 == 1 ? w : 0), b.get(2) + (d / 2 == 2 ? w : 0));
+                        if (left.remove(to)) q.add(to);
+                    }
+                }
+                pieces.add(n);
+            }
+            pieces.sort(java.util.Comparator.reverseOrder());
+            assertTrue(pieces.size() >= 2 && pieces.get(1) > rock.size() * 0.15, "stone " + i + " is not in two halves: " + pieces);
+            assertTrue(pieces.get(0) + pieces.get(1) > rock.size() * 0.97, "stone " + i + " crumbles: " + pieces);
+        }
+    }
+
+    @Test
+    void aSplinterTrailStaysInReachAndAJumpApart() {
+        for (int i = 0; i < 300; i++) {
+            var trail = SplitStone.trail(i, i * 0.37, -4, 14, 4);
+            assertTrue(trail.size() >= 3, "only " + trail.size() + " splinters in trail " + i);
+            SplitStone.Splinter last = null;
+            for (var s : trail) {
+                assertTrue(Math.hypot(s.x(), s.z()) + s.half() < 15);
+                if (last != null) {
+                    assertTrue(Math.hypot(s.x() - last.x(), s.z() - last.z()) - s.half() - last.half() < 3.6, "a gap too wide in trail " + i);
+                    assertTrue(s.y() - last.y() <= 2, "a step too high in trail " + i);
+                }
+                last = s;
+            }
+        }
+    }
+
+    @Test
+    void anIsletsEdgeLiesWhereItsRockEnds() {
+        for (int i = 0; i < 300; i++) {
+            Rubble.Lump l = new Rubble.Lump();
+            Rubble.make(i * 7919L, 0, 0, 0, 0, 0, io.github.rowena151.endoverhaul.config.OpenLandConfig.islet(), l);
+            double a = i * 0.37, ux = Math.cos(a), uz = Math.sin(a), edge = l.edge(ux, uz);
+            assertTrue(edge > 1 && edge <= Math.ceil(l.extent), "edge " + edge + " of " + l.extent);
+            boolean rock = false;
+            for (int k = 0; k < l.n; k++) rock |= Rubble.span(l, k, (int) Math.round(ux * edge), (int) Math.round(uz * edge), new double[3]);
+            assertTrue(rock, "no rock at the edge of islet " + i);
+        }
+    }
 }

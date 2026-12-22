@@ -674,4 +674,33 @@ public class SkyFlyersGameTests {
             done(h);
         });
     }
+
+    /** Starts a game and looks who plays two seconds later; again a little later if some were in the middle of something of their own. */
+    private static void playTogether(GameTestHelper h, List<Skyfish> all, int tries) {
+        int joins = all.get(0).company().game(h.getLevel());
+        h.runAfterDelay(40, () -> {
+            long play = all.stream().filter(f -> f.company().playing()).count();
+            if (joins > 0 && play > joins) {
+                all.forEach(Skyfish::discard);
+                done(h);
+                return;
+            }
+            h.assertTrue(tries > 1, joins == 0 ? "nobody joined in" : "only " + play + " played, " + joins + " were to join in");
+            h.runAfterDelay(35, () -> playTogether(h, all, tries - 1));
+        });
+    }
+
+    /** A game one Moonfish starts goes round those beside it; and a school's fish point their noses up and down as they swim. */
+    @GameTest(template = "empty5", timeoutTicks = 700, batch = "skygame")
+    public static void aGameGoesRoundASchool(GameTestHelper h) {
+        inOpenSky(h, () -> {
+            List<Skyfish> all = Skyfish.place(h.getLevel(), Skyfish.type(Skyfish.Species.MOONFISH), Skyfish.Species.MOONFISH, h.absoluteVec(new Vec3(2.5, 40, 2.5)), 5);
+            all.forEach(Skyfish::setPersistenceRequired);
+            boolean[] tilted = {false};
+            every(h, 1, 100, () -> tilted[0] |= all.stream().anyMatch(f -> Math.abs(f.getXRot()) > 4), () -> {
+                h.assertTrue(tilted[0], "none of them ever pitched up or down");
+                playTogether(h, all, 5);
+            });
+        });
+    }
 }

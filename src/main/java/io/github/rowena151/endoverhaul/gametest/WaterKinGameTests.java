@@ -202,10 +202,11 @@ public class WaterKinGameTests {
         });
     }
 
-    /** A spent Bellfish goes up and gulps its brow full, and stays in the water doing it. */
-    @GameTest(template = "empty27", timeoutTicks = 800)
+    /** A spent Bellfish goes straight up and gulps its brow full, and stays in the water doing it, also under a low cave roof. */
+    @GameTest(template = "empty27", timeoutTicks = 200)
     public static void aSpentBellfishRefillsAtTheSurface(GameTestHelper h) {
         tank(h);
+        for (BlockPos p : BlockPos.betweenClosed(1, TOP + 3, 1, SIDE, TOP + 3, SIDE)) h.setBlock(p, Blocks.END_STONE);
         Bellfish b = put(h, ModWaterKin.BELLFISH.get(), 7, 3, 7);
         b.setFull(false);
         h.succeedWhen(() -> {
@@ -236,5 +237,32 @@ public class WaterKinGameTests {
         Tideray a = put(h, ModWaterKin.TIDERAY.get(), 6, 6, 7), b = put(h, ModWaterKin.TIDERAY.get(), 9, 6, 7);
         h.runAfterDelay(5, () -> a.hurt(h.getLevel().damageSources().generic(), 1));
         h.succeedWhen(() -> h.assertTrue(b.getDeltaMovement().length() > WaterKinConfig.tideraySpeed() * 1.4, "the other one goes on as before"));
+    }
+
+    /** One that is calm starts when somebody comes up; two greet each other; a game spreads to those beside it, but not to a frightened one. */
+    @GameTest(template = "empty27", timeoutTicks = 200, batch = "waterkincompany")
+    public static void waterKinKeepCompany(GameTestHelper h) {
+        tank(h);
+        Bellfish[] b = new Bellfish[4];
+        for (int i = 0; i < b.length; i++) b[i] = put(h, ModWaterKin.BELLFISH.get(), 5 + i, 6, 7);
+        var p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.moveTo(h.absoluteVec(new Vec3(7, 6, 5)));
+        h.runAfterDelay(25, () -> {
+            for (Bellfish f : b) h.assertValueEqual(f.company().shown(), "perk", "what one does when somebody comes up");
+            p.discard();
+        });
+        h.runAfterDelay(110, () -> {
+            for (int i = 0; i < b.length; i++) b[i].moveTo(h.absoluteVec(new Vec3(5 + i, 6, 7)));
+            h.assertTrue(b[0].company().greet(h.getLevel()), "nobody to greet");
+            h.assertValueEqual(b[0].company().shown(), "greet", "it");
+            h.assertValueEqual(b[1].company().shown(), "greet", "the one beside it");
+            h.assertFalse("greet".equals(b[3].company().shown()), "one farther off greeted too");
+            b[2].scare(b[2].position().add(3, 0, 0));
+            h.assertValueEqual(b[3].company().game(h.getLevel()), 0, "those that joined in, with all the rest busy or frightened");
+            h.assertValueEqual(b[2].company().game(h.getLevel()), 0, "those a frightened one played with");
+            h.assertFalse("play".equals(b[2].company().shown()), "it played while it fled");
+            h.succeed();
+        });
     }
 }

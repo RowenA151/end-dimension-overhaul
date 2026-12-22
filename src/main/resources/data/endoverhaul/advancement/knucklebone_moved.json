@@ -1,0 +1,26 @@
+{
+  "parent": "endoverhaul:bone_shoals",
+  "display": {
+    "icon": {
+      "id": "minecraft:bone_block"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.knucklebone_moved.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.knucklebone_moved.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "moved": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "knucklebone_moved"
+      }
+    }
+  }
+}

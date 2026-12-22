@@ -768,6 +768,23 @@ final class JadeLines {
         }
     }
 
+    /** The Knucklebone: what brings it out, and whether it wants a new house. */
+    enum KnuckleboneInfo implements IEntityComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
+            if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.boneshoals.Knucklebone k)) return;
+            if (k.shut()) grey(t, "knucklebone.shut");
+            grey(t, k.moving() ? "knucklebone.moving" : k.ready() ? "knucklebone.ready" : "knucklebone.settled");
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return EndOverhaul.id("knucklebone");
+        }
+    }
+
     /** The Rasp: what it is good for, and how much it has eaten to work on. */
     enum RaspInfo implements IEntityComponentProvider {
         INSTANCE;

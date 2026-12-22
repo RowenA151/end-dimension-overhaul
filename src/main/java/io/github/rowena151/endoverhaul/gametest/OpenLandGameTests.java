@@ -1,6 +1,8 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
+import io.github.rowena151.endoverhaul.registry.ModHoard;
+import io.github.rowena151.endoverhaul.worldgen.IsletFeature;
 import io.github.rowena151.endoverhaul.worldgen.MarginCairnFeature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -33,6 +35,31 @@ public class OpenLandGameTests {
                 }
             }
         }
+        h.succeed();
+    }
+
+    /** A burst islet of the Obsidian Wastes glows inside, holds a Hoard Crystal more often than not, and stays in the area a feature may write. */
+    @GameTest(template = "empty5")
+    public static void aBurstIsletHoldsAHoard(GameTestHelper h) {
+        BlockPos o = h.absolutePos(new BlockPos(2, 0, 2)).atY(200);
+        int hoards = 0;
+        for (int seed = 0; seed < 8; seed++) {
+            IsletFeature.split(h.getLevel(), RandomSource.create(seed), o);
+            int stone = 0, crying = 0, hoard = 0;
+            for (BlockPos p : BlockPos.betweenClosed(o.offset(-20, -30, -20), o.offset(20, 30, 20))) {
+                BlockState s = h.getLevel().getBlockState(p);
+                if (s.isAir()) continue;
+                int far = Math.max(Math.abs(p.getX() - o.getX()), Math.abs(p.getZ() - o.getZ()));
+                if (far > 15) h.fail("a burst islet reaches " + far + " blocks out");
+                if (s.is(Blocks.END_STONE)) stone++;
+                else if (s.is(Blocks.CRYING_OBSIDIAN)) crying++;
+                else if (s.is(ModHoard.HOARD_CRYSTAL.get())) hoard++;
+                h.getLevel().setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            }
+            if (stone < 100 || crying < 5) h.fail("islet " + seed + " has " + stone + " End Stone and " + crying + " crying obsidian");
+            if (hoard > 0) hoards++;
+        }
+        if (hoards < 5) h.fail("only " + hoards + " of 8 burst islets hold a Hoard Crystal");
         h.succeed();
     }
 }

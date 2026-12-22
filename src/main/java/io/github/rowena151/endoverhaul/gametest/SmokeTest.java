@@ -44,6 +44,12 @@ public final class SmokeTest {
     private record Check(String name, Runnable body) {}
 
     private static void run(MinecraftServer server) {
+        // a flight on a ticking server, not a check inside this one tick: -PsmokeOnly=leakwalk
+        if (System.getProperty("endoverhaul.smokeOnly", "").equals("leakwalk")) {
+            failed = true; // until it says otherwise, so that a crash or a full heap on the way fails too
+            ChunkLeakWalk.start(server, () -> failed = false);
+            return;
+        }
         List<Check> checks = new ArrayList<>();
         Consumer<Check> add = checks::add;
         ServerLevel end = server.getLevel(Level.END);
@@ -3855,10 +3861,12 @@ public final class SmokeTest {
             require(cachesOk > 0, String.valueOf(bad));
         }));
         add.accept(new Check("Ribbons (V1-J): a strip of End Stone stands where the maths puts it, in the Ribbon biome", () -> VerticalTerrainSmoke.ribbonsStand(end, l)));
+        add.accept(new Check("wind fins (Dec 22): the Ribbons' nearest fins stand whole on their strips, none over air", () -> WindFinSmoke.check(end, l)));
         add.accept(new Check("vertical terrain (V1-J): a lifted island stands as tall as the maths says", () -> VerticalTerrainSmoke.liftedIslandsStand(end, l)));
         add.accept(new Check("Inverted Shelf (1.0.0): a big island there hangs its range of spires and shelves, dressed with vines and lanterns", () -> InvertedShelfSmoke.hangs(end, l)));
         add.accept(new Check("Deep: Hanging Waters (2026-12-22): a cairn lake hangs where the maths puts it and holds, with its fall and fish", () -> HangingWatersSmoke.check(end, l)));
         add.accept(new Check("stray tendrils (2026-12-22): a few Void Tendrils hang under ordinary End islands, and only a few", () -> StrayTendrilsSmoke.check(end, l)));
+        add.accept(new Check("Deep: Bone Shoals (2026-12-22): a dragon's skeleton lies whole on its broken ground, with its find, plumes and breath", () -> BoneShoalsSmoke.check(end, l)));
         add.accept(new Check("Deep: Hushed Shoals (2026-12-22): sculk covers a shoal in their biome", () -> HushedShoalsSmoke.check(end, l)));
         add.accept(new Check("Deep layer (plan Dec 21): a Void Slate slab stands where the maths puts it, in a biome of the deep, and a spout rises through its hole", () -> DeepLayerSmoke.check(end, l)));
         add.accept(new Check("Cave biomes (Rowen, Dec 22: no longer rare): the ones nearest the spawn Eyrie are cut whole, each with a way in open to the sky", () -> CaveSitesSmoke.check(end, l)));
@@ -4016,15 +4024,30 @@ public final class SmokeTest {
 
     /** The top {@code lines} classes by live heap (what fills the heap when the smoke server runs short). */
     private static void logHistogram(int lines) {
+        String[] rows = histogramRows();
+        for (int i = 0; i < Math.min(rows.length, lines + 3); i++) EndOverhaul.LOGGER.info("SMOKE heap histogram {}", rows[i]);
+    }
+
+    /** The JVM's class histogram (it runs a full collection first), a row a class. */
+    private static String[] histogramRows() {
         try {
             Object out = java.lang.management.ManagementFactory.getPlatformMBeanServer().invoke(
                     new javax.management.ObjectName("com.sun.management:type=DiagnosticCommand"), "gcClassHistogram",
                     new Object[] {new String[0]}, new String[] {String[].class.getName()});
-            String[] rows = String.valueOf(out).split("\n");
-            for (int i = 0; i < Math.min(rows.length, lines + 3); i++) EndOverhaul.LOGGER.info("SMOKE heap histogram {}", rows[i]);
+            return String.valueOf(out).split("\n");
         } catch (Exception e) {
-            EndOverhaul.LOGGER.info("SMOKE heap histogram unavailable: {}", e.toString());
+            return new String[] {"unavailable: " + e};
         }
+    }
+
+    /** Live objects by class name, after a full collection. */
+    static java.util.Map<String, Long> histogram() {
+        java.util.Map<String, Long> out = new java.util.HashMap<>();
+        for (String row : histogramRows()) {
+            String[] f = row.trim().split("\\s+"); // "12:   3456   78901  a.b.C (module)"
+            if (f.length >= 4 && f[0].endsWith(":")) out.merge(f[3], Long.parseLong(f[1]), Long::sum);
+        }
+        return out;
     }
 
     /** Y of the Threshold Frame just west of Overworld lattice point (x, z), or -1. */

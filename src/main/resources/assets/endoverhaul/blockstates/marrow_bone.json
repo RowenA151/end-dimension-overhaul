@@ -1,0 +1,130 @@
+{
+  "variants": {
+    "axis=y,marrow=0": [
+      {
+        "model": "endoverhaul:block/marrow_bone"
+      },
+      {
+        "model": "endoverhaul:block/marrow_bone_1"
+      },
+      {
+        "model": "endoverhaul:block/marrow_bone_2"
+      }
+    ],
+    "axis=z,marrow=0": [
+      {
+        "model": "endoverhaul:block/marrow_bone",
+        "x": 90
+      },
+      {
+        "model": "endoverhaul:block/marrow_bone_1",
+        "x": 90
+      },
+      {
+        "model": "endoverhaul:block/marrow_bone_2",
+        "x": 90
+      }
+    ],
+    "axis=x,marrow=0": [
+      {
+        "model": "endoverhaul:block/marrow_bone",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/marrow_bone_1",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/marrow_bone_2",
+        "x": 90,
+        "y": 90
+      }
+    ],
+    "axis=y,marrow=1": [
+      {
+        "model": "endoverhaul:block/marrow_bone_lit"
+      },
+      {
+        "model": "endoverhaul:block/marrow_bone_lit_1"
+      },
+      {
+        "model": "endoverhaul:block/marrow_bone_lit_2"
+      }
+    ],
+    "axis=z,marrow=1": [
+      {
+        "model": "endoverhaul:block/marrow_bone_lit",
+        "x": 90
+      },
+      {
+        "model": "endoverhaul:block/marrow_bone_lit_1",
+        "x": 90
+      },
+      {
+        "model": "endoverhaul:block/marrow_bone_lit_2",
+        "x": 90
+      }
+    ],
+    "axis=x,marrow=1": [
+      {
+        "model": "endoverhaul:block/marrow_bone_lit",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/marrow_bone_lit_1",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/marrow_bone_lit_2",
+        "x": 90,
+        "y": 90
+      }
+    ],
+    "axis=y,marrow=2": [
+      {
+        "model": "endoverhaul:block/marrow_bone_full"
+      },
+      {
+        "model": "endoverhaul:block/marrow_bone_full_1"
+      },
+      {
+        "model": "endoverhaul:block/marrow_bone_full_2"
+      }
+    ],
+    "axis=z,marrow=2": [
+      {
+        "model": "endoverhaul:block/marrow_bone_full",
+        "x": 90
+      },
+      {
+        "model": "endoverhaul:block/marrow_bone_full_1",
+        "x": 90
+      },
+      {
+        "model": "endoverhaul:block/marrow_bone_full_2",
+        "x": 90
+      }
+    ],
+    "axis=x,marrow=2": [
+      {
+        "model": "endoverhaul:block/marrow_bone_full",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/marrow_bone_full_1",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "endoverhaul:block/marrow_bone_full_2",
+        "x": 90,
+        "y": 90
+      }
+    ]
+  }
+}

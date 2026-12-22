@@ -1,6 +1,8 @@
 package io.github.rowena151.endoverhaul.chorus;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.OpenLandConfig;
+import io.github.rowena151.endoverhaul.ground.GroundMath;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
@@ -15,10 +17,12 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 /**
  * Unstable Chorus in the wild: at a domain's edge, main or wild (thickest at the edge itself, a little past it;
- * {@link ChorusMix#unstableShare}). World gen reads only the seeded domains, never whether one is dead (V1-D). Each plant starts four blocks inside its chunk with a small
+ * {@link ChorusMix#unstableShare}), gathered in thickets with open land between. World gen reads only the seeded domains, never whether one is dead (V1-D). Each plant starts four blocks inside its chunk with a small
  * spread. Uses only the seed's lattice and the region being decorated: thread safe.
  */
 public class UnstableChorusFeature extends Feature<NoneFeatureConfiguration> {
+    private static final long THICKET_SALT = 0x5BE0CD19137E2179L;
+
     public UnstableChorusFeature() {
         super(NoneFeatureConfiguration.CODEC);
     }
@@ -40,7 +44,9 @@ public class UnstableChorusFeature extends Feature<NoneFeatureConfiguration> {
         int x0 = (o.getX() >> 4) << 4, z0 = (o.getZ() >> 4) << 4;
         double share = share(EndLattice.forSeed(level.getSeed()), x0 + 8, z0 + 8);
         if (share <= 0) return false;
-        int n = (int) Math.floor(EndOverhaulConfig.unstablePlants() * share + r.nextDouble());
+        boolean thicket = GroundMath.patchRank(level.getSeed() ^ THICKET_SALT, x0 + 8, z0 + 8, OpenLandConfig.thicketScale()) > 1 - OpenLandConfig.thicketCover();
+        double density = thicket ? OpenLandConfig.thicketDensity() : OpenLandConfig.thicketLone();
+        int n = (int) Math.floor(EndOverhaulConfig.unstablePlants() * share * density + r.nextDouble());
         boolean any = false;
         for (int i = 0; i < n; i++) {
             int x = x0 + 4 + r.nextInt(8), z = z0 + 4 + r.nextInt(8);

@@ -126,6 +126,7 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCityFolk.CAST_OFF.get(), CastOffRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModMoult.RASP.get(), RaspRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCityFolk.WICK.get(), WickRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModBoneShoals.KNUCKLEBONE.get(), KnuckleboneRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModCityFolk.YOKED.get(), YokedRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModAberrant.ABERRANT.get(), AberrantRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModShellless.SHELLLESS.get(), ShelllessRenderer::new);
@@ -280,6 +281,7 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     static void musicBook(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent e) {
         e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) EndMusic::load);
+        e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) rm -> QuickCubes.forget());
     }
 
     @SubscribeEvent
@@ -315,6 +317,8 @@ public final class EndOverhaulClient {
         PackPass.register();
         TearsView.register(); // eyes under Void Tears; before CloseFog, which keeps its fog under packs
         CloseFog.register(); // docs/14: our own fogs, kept under Distant Horizons and shader packs
+        PackGlow.register();
+        MawLight.register(); // a Wyrm's lit jaws, under a shader pack: after the pack's fog is closed in, before the clouds that may hide them
         VoidSurface.register();
         WaterSheen.register(); // after VoidSurface: the water hangs over it
         DeepVeil.register(); // plan Dec 21: the veil over the deep layer

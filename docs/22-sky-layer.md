@@ -131,7 +131,7 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
   `dragonInterval` 200 ticks has a `dragonChance` 0.08 of bringing one, so about two minutes apart; `dragonCoupleChance` 0.15 of those are
   a pair, the only way to see two. Dragons in chunks that no longer tick count too: they used not to, which is how four gathered.
 - **Veilwing** (`sky_dragon`, `SkyDragon`): a grown dragon at `dragonScale` 0.8 of the Eyrie dragon (a wild one is 0.6),
-  with its own model (`scripts/models/sky_dragon.py`), a storm-blue hide and stars in its wings (`glow-textures.py`). It appears 48-144 blocks off, the farthest ticking spot first, so it flies in rather than pops up.
+  with its own model (`scripts/models/veilwing.py`: a storm-blue hide, stars in its wings) and moves (`veilwing_anims.py`: heron-still on a perch, wide quiet glides). It appears 48-144 blocks off, the farthest ticking spot first, so it flies in rather than pops up.
   - It circles an island (`SkyLayout.landmarks`: crags, the Elder Perch, Halos, brood rocks, the larger islets), rolling
     into its turns, then moves to the next one near the player.
   - `dragonPerchChance`: it comes down and perches, the Elder Perch's nest most of all (`dragonNestChance`),
@@ -140,11 +140,11 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
   - `dragonFeedChance`: it stoops on a school of skyfish (`#endoverhaul:sky_prey`), one pass. What it catches it carries off in its
     jaws (`dragonCarryTicks`) and eats on the wing; what gets away gets away, its jaws snapping shut on nothing.
   - `dragonPairChance`: it falls in off another's shoulder, and they fly together for `dragonPairTicks`, the one crossing over the other;
-    half way through they change places.
+    half way through they change places, the leader rolling away over the other.
   - `dragonSleepChance`: on its perch it curls up and sleeps (`dragonSleepTicks`), until a player comes near.
-    Awake, it raises its head at a player within `dragonNoticeDistance` (28) of its side, growls once and watches them; one who sneaks gets nearer unseen.
+    Awake, it raises its head at a player within `dragonNoticeDistance` (28) of its side, growls once and watches them; one who sneaks gets nearer unseen. Asleep, it lifts its head at them and opens an eye.
   - `dragonEscortChance`: it goes to look a player over, circling them. So does a perched one a player walks up to
-    (`dragonWaryDistance`). Stand still while it circles you (`dragonVisitStillTicks` 100, on level ground) and it comes down beside you,
+    (`dragonWaryDistance`), once it has stood over them with its wings up and its beak clapping (`dragonWarnTicks` 50): back off and it lets you be. Stand still while it circles you (`dragonVisitStillTicks` 100, on level ground) and it comes down beside you,
     lowers its head and sniffs, for `dragonVisitTicks`; run and it is off. It leaves no scale after a visit.
   - It harms nobody who leaves it alone. Hurt, it hunts its attacker for `dragonAngerTicks`: it circles, and every
     `dragonAttackInterval` it draws breath (air streams into its jaws and its glow swells) and spits a dragon's fireball. After `dragonBreathsPerStoop` 2 of them it
@@ -253,6 +253,10 @@ veil, with a cap per sky biome, clear air round them and 48 blocks from an Elder
 - **Skylance** (Rowen 2026-12-22: "maybe one more high and low fish type"): the high one. A silver blade with a long bill and a tall sail,
   in ranks, commonest at the High Roost and the Wyrm Cradle.
 - **Gloamfish**: the low one. Small, near-black, with a pale lamp on a stalk; only in the deep void, only along its undertows. Glow Ink Sac, sometimes.
+- **Company** (`alive/FishCompany`, Rowen 2026-12-22: "i want these mobs to feel ALIVE"): a skyfish starts when you come near without
+  sneaking, looks up at what passes over it, greets one beside it, and now and then starts a game that those round it join.
+  It only shows, and never steers. Numbers: `mobLife.fish*`. Clips: `scripts/models/skyfish_moods.py`, `fish_moods.py`; films:
+  `scripts/film.sh fish-skyray shoal-skyray` (any skyfish or water kin but the Moonfish).
 - **What a school is for** (`Slipstream`): glide with three or more within 9 blocks and Skyrays push you on, Moonfish lift you,
   Skylances push you on while you look up. Three Gloamfish slow a fall in the deep void, gliding or not.
   It shows (Rowen, 2026-12-22: "give an effect so its obvious"): Skyrays give **Slipstream** and Moonfish **Buoyancy**, status effects that last
@@ -311,7 +315,7 @@ off its largest one by `ruinChance` (0.3, where there is room: about one every 4
   floor (`chests/torn_tower`); two Shulkers (`tornTowerShulkers`) wait on the way.
 - **Slipped Mooring**: an islet a great chain once held. The chain hangs from a pin through a shaft in it, its last link still
   clenched round a piece of what it was tied to. A Driftvine is the way down and back up; two of the First's Urns
-  (`mooringUrns`, `pots/slipped_mooring`) and Hoard Crystals lie there. Only on islets high enough for three links.
+  (`mooringUrns`, `pots/slipped_mooring`) and Hoard Crystals lie there. A brick ledge square to the vine's top is the way back out. Only on islets high enough for three links.
 Like the Aerie, a ruin is worked out whole once (`SkyVolume`), cached, and each chunk writes its share. `SkyRuinsTest` walks from
 the islet to each chest and urn and back. Tour: `skyx-ruins`.
 

@@ -13,7 +13,7 @@ import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /** What fell off one of the Stilled: one bone of {@code stilled_irons.geo.json} (scripts/models/stilled_irons.py). */
-public class CastOffRenderer extends GeoEntityRenderer<CastOff> {
+public class CastOffRenderer extends GeoEntityRenderer<CastOff> implements QuickCubes<CastOff> {
     private static final ResourceLocation GEO = EndOverhaul.id("geo/stilled_irons.geo.json"), TEXTURE = EndOverhaul.id("textures/entity/stilled.png"),
             CLIPS = EndOverhaul.id("animations/stilled.animation.json");
 

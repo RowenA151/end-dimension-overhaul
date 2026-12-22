@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
 import io.github.rowena151.endoverhaul.lattice.EndZones;
+import io.github.rowena151.endoverhaul.terrain.DragonBones;
 import io.github.rowena151.endoverhaul.terrain.DeepLayer;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.util.KeyDispatchDataCodec;
@@ -62,20 +63,7 @@ public final class DeepLayerDensity implements DensityFunction.SimpleFunction, C
 
             @Override
             public boolean keepOut(int x, int z, double r) {
-                // a Deep Breach's Throat and landing slab (and what stands on it) keep the deep layer's rock away
-                io.github.rowena151.endoverhaul.terrain.CaveSites sites = CaveBiomeDensity.sites(l);
-                int k = CaveBiomeDensity.breachIndex(l);
-                if (k < 0) return false;
-                int cell = sites.kinds().get(k).cell();
-                int cx = Math.floorDiv(x, cell), cz = Math.floorDiv(z, cell);
-                for (int i = -1; i <= 1; i++)
-                    for (int j = -1; j <= 1; j++) {
-                        io.github.rowena151.endoverhaul.terrain.CaveSites.Site s = sites.site(k, cx + i, cz + j);
-                        if (s == null || s.kind().breach() == null) continue;
-                        double keep = r + s.kind().reach() + 4;
-                        if ((double) (s.x() - x) * (s.x() - x) + (double) (s.z() - z) * (s.z() - z) < keep * keep) return true;
-                    }
-                return false;
+                return breachNear(l, x, z, r) || DragonfallSource.at(l, x, z, r + DragonBones.OVERHANG) != null;
             }
 
             @Override
@@ -95,11 +83,30 @@ public final class DeepLayerDensity implements DensityFunction.SimpleFunction, C
         });
     }
 
+    /** Whether rock within {@code r} of (x, z) would crowd a Deep Breach. */
+    static boolean breachNear(ClusterLattice l, int x, int z, double r) {
+        // a Deep Breach's Throat and landing slab (and what stands on it) keep the deep layer's rock away
+        io.github.rowena151.endoverhaul.terrain.CaveSites sites = CaveBiomeDensity.sites(l);
+        int k = CaveBiomeDensity.breachIndex(l);
+        if (k < 0) return false;
+        int cell = sites.kinds().get(k).cell();
+        int cx = Math.floorDiv(x, cell), cz = Math.floorDiv(z, cell);
+        for (int i = -1; i <= 1; i++)
+            for (int j = -1; j <= 1; j++) {
+                io.github.rowena151.endoverhaul.terrain.CaveSites.Site s = sites.site(k, cx + i, cz + j);
+                if (s == null || s.kind().breach() == null) continue;
+                double keep = r + s.kind().reach() + 4;
+                if ((double) (s.x() - x) * (s.x() - x) + (double) (s.z() - z) * (s.z() - z) < keep * keep) return true;
+            }
+        return false;
+    }
+
     /** Clears the per-lattice layers (a new world's settings). */
     public static void clear() {
         last = null;
         LAYERS.clear();
         HangingWatersSource.clear();
+        DragonfallSource.clear();
     }
 
     private static final class ChunkCache {

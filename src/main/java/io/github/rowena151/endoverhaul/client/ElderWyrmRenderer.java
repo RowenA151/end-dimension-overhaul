@@ -5,7 +5,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /** The Elder Wyrm (GeckoLib, scripts/models/elder_wyrm.py): a long, pale, frilled Wyrm with a saddle plate behind its neck. */
-public class ElderWyrmRenderer extends GeoEntityRenderer<ElderWyrm> {
+public class ElderWyrmRenderer extends GeoEntityRenderer<ElderWyrm> implements QuickCubes<ElderWyrm> {
     public ElderWyrmRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>(ElderWyrm.MODEL));
         shadowRadius = 1.1F;

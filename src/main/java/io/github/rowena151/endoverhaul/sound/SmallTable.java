@@ -92,6 +92,7 @@ public final class SmallTable {
         row("chorus_crawler", 10, "head", 2.2, true, 3, 8, 6);
         row("chime_crawler", 10, "head", 2.4, true, 3, 8, 7);
         row("chainbound_crawler", 11, "head", 0, false, 3, 8, 8);
+        row("knucklebone", 9, "head", 3.4, false, 3, 7, 7);
         row("scutter", 9, "head", 2.6, true, 3, 7, 6);
         row("chorus_moth", 8, "head", 4, true, 3, 4, 0);
         // in the air
