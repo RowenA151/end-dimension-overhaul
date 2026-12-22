@@ -12,6 +12,7 @@ Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour,
 Style: C,Cormorant Garamond,29,&H00F4F2EA,&H0,&H90201408,&H80100A04,-1,0,0,0,100,100,.4,0,1,1.8,1.4,2,120,120,26,1
 Style: T,Cormorant Garamond,66,&H00FFFFFF,&H0,&HA0403018,&H60201408,-1,0,0,0,100,100,20,0,1,0,2,5,40,40,40,1
 Style: S,Cormorant Garamond,27,&H00F0F2E8,&H0,&HA0403018,&H60201408,0,-1,0,0,100,100,3,0,1,0,1.5,5,40,40,40,1
+Style: K,Cormorant Garamond,17,&H20F0F2E8,&H0,&H90201408,&H80100A04,-1,0,0,0,100,100,.3,0,1,1.2,.8,8,40,40,14,1
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 '''
@@ -23,6 +24,7 @@ for a, b, t in M.get('caps') or [[at+a, at+b, t] for n, at, *_ in M.get('vo', []
 for a, b, t, *u in M.get('titles', []):
     ass += f'Dialogue: 1,{T(a)},{T(b)},T,,0,0,0,,{{\\pos(640,250)\\fad(1100,900)}}{t}\n'
     if u: ass += f'Dialogue: 1,{T(a+.9)},{T(b)},S,,0,0,0,,{{\\pos(640,312)\\fad(1000,900)}}{u[0]}\n'
+if M.get('credit'): a, b, t = M['credit']; ass += f'Dialogue: 1,{T(a)},{T(b)},K,,0,0,0,,{{\\fad(400,500)}}{t}\n'
 open(f'{OUT}/{s}.ass', 'w').write(ass); open(f'{OUT}/{s}.list', 'w').write(''.join(f"file '{OUT}/{c['id']}.mp4'\ninpoint {c.get('from', 0)}\noutpoint {c.get('from', 0) + c['len']}\n" for c in M['clips']))
 subprocess.run([sys.executable, f'{HERE}/mix.py', f'{HERE}/mixes/{s}.json', f'{OUT}/{s}.wav'], check=True)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{OUT}/{s}.list', '-i', f'{OUT}/{s}.wav', '-vf', f"ass={OUT}/{s}.ass:fontsdir={HERE}/fonts,setpts=N/24/TB,fps=24", '-c:v', 'libx264', '-preset', 'medium', '-crf', os.environ.get('CRF', '19'), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', str(M['dur']), o], check=True)
