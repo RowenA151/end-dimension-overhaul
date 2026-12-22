@@ -7,7 +7,7 @@
     "S": { "item": "minecraft:string" },
     "F": { "item": "endoverhaul:architectural_fragment" },
     "E": { "item": "minecraft:echo_shard" },
-    "H": { "item": "minecraft:rabbit_hide" }
+    "H": [{ "item": "minecraft:rabbit_hide" }, { "tag": "c:leathers" }]
   },
   "result": { "id": "endoverhaul:ender_bundle", "count": 1 }
 }
