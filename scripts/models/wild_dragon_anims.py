@@ -7,7 +7,7 @@ from posekit import TAU, clamp, clip, pos, rot, scl, settle, sst, window
 
 PL = C.PL
 
-# The frills stand 38 degrees out from the skull and the fin blades 24 degrees out from the spike (wild_dragon.py).
+# The frills stand 38 degrees out from the skull and the fin blades 24 degrees out from the spike (in the old model).
 # flat: 1 lies them back along the skull (or shuts the fin), 0 leaves them at rest, -1 flares them wide.
 FRILL_REST, FIN_REST = 38.0, 24.0
 

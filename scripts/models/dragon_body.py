@@ -244,7 +244,7 @@ def finger(m, name, parent, wrist, yaw, sx, segs, webs, mats, lift=0.0):
     return b
 
 
-def write(m, glow_name=None):
+def write(m):
     """Writes a model, its skin, and its glow (textures/entity/glow, black where nothing glows; client/GlowLayer adds it),
     the same for each age."""
     m.write()

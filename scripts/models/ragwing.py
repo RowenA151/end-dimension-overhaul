@@ -8,7 +8,7 @@ short), a beard of barbs, a torn cheek frill, long bony legs with hooked talons,
 that splits into two barbed blades. It has no heart to show and no breastplates (it drops no Heart).
 
 Same joints as the Sovereign (eyrie_sovereign.py), so its clips can start from the same moves; bones of its own: mane_1..5,
-quills_n1..2, fin_left, fin_right, beard. Drawn at wildDragons.renderScale (0.6) in the game.
+quills_n1..2, fin_left, fin_right, chin. Drawn at wildDragons.renderScale (0.6) in the game.
 
 Usage (repo root): python3 scripts/models/ragwing.py && python3 scripts/models/ragwing_anims.py && python3 scripts/dragon-age-textures.py
 """

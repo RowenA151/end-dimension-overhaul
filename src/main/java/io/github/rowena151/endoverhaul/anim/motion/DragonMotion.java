@@ -59,7 +59,8 @@ public final class DragonMotion {
             new MotionRig.Feel("tail_1", 0.17F, 5.5F, 0.7F), new MotionRig.Feel("tail_2", 0.19F, 5, 0.65F), new MotionRig.Feel("tail_3", 0.21F, 4.4F, 0.6F),
             new MotionRig.Feel("tail_4", 0.23F, 3.9F, 0.58F), new MotionRig.Feel("tail_5", 0.26F, 3.4F, 0.55F), new MotionRig.Feel("tail_6", 0.29F, 3.0F, 0.52F),
             new MotionRig.Feel("tail_7", 0.32F, 2.7F, 0.5F), new MotionRig.Feel("tail", 0.35F, 2.4F, 0.48F), new MotionRig.Feel("mace", 0.35F, 2.4F, 0.45F),
-            new MotionRig.Feel("spine", 0.14F, 5, 0.36F), new MotionRig.Feel("toe", 0.08F, 7, 0.55F));
+            new MotionRig.Feel("spine", 0.14F, 5, 0.36F), new MotionRig.Feel("mane", 0.14F, 5, 0.36F), new MotionRig.Feel("quills", 0.14F, 5, 0.36F),
+            new MotionRig.Feel("fin_", 0.2F, 4, 0.45F), new MotionRig.Feel("chin", 0.12F, 5, 0.4F), new MotionRig.Feel("toe", 0.08F, 7, 0.55F));
 
     private final Function<String, MotionClip> clips;
     private final Nature nature;

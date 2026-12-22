@@ -276,7 +276,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
                 io.github.rowena151.endoverhaul.config.DragonAttackConfig.PHASE3.get()));
     }
 
-    /** Hanging in the air before a charge (synced; the client plays charge_windup, then the charge). */
+    /** Hanging in the air before a charge (synced; it gathers itself, then dives). */
     private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> WINDUP =
             net.minecraft.network.syncher.SynchedEntityData.defineId(ClusterDragon.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
     /** Server: ticks of wind-up left, and where the charge will fly (where its target stood when the wind-up began). */
@@ -856,7 +856,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     /**
      * Server, each tick: telegraphs its charges and keeps its perch cycle. Vanilla's dragon charges straight off its
      * perch the moment its scan picks a player out beyond 20 blocks; a cluster dragon first rears up off the perch for
-     * {@code dragon.chargeWindup} ticks, turns on its target and growls (charge_windup on the client), then charges
+     * {@code dragon.chargeWindup} ticks, turns on its target and growls, gathering itself, then charges
      * at where the target stood (as vanilla, the charge never re-aims, so the wind-up is the warning to move). Its perch cycle brings it down to its perch every {@code dragon.perchEveryMin..Max} ticks it
      * flies awake (vanilla lands only by chance, which with standing crystals can take a long time).
      */

@@ -24,24 +24,27 @@ abstract class DragonMotionTest {
     @TestInstance(TestInstance.Lifecycle.PER_CLASS)
     static class SovereignTest extends DragonMotionTest {
         SovereignTest() {
-            super("cluster_dragon");
+            super("cluster_dragon", new DragonMotion.Nature(2.0F, 1.45F, 16, 2.0F, List.of("yawn", "preen", "scratch"), 3), 0.13F);
         }
     }
 
     @TestInstance(TestInstance.Lifecycle.PER_CLASS)
     static class RagwingTest extends DragonMotionTest {
         RagwingTest() {
-            super("wild_dragon");
+            super("wild_dragon", new DragonMotion.Nature(1.4F, 1.05F, 15, 2.2F, List.of("listen", "gnaw", "bristle", "scratch", "shake"), 3), 0.10F);
         }
     }
 
     private final String model;
+    private final DragonMotion.Nature nature;
+    private final float trunk;
 
-    DragonMotionTest(String model) {
+    DragonMotionTest(String model, DragonMotion.Nature nature, float trunk) {
         this.model = model;
+        this.nature = nature;
+        this.trunk = trunk;
     }
 
-    private static final DragonMotion.Nature NATURE = new DragonMotion.Nature(2.0F, 1.45F, 16, 2.0F, List.of("yawn", "preen", "scratch"), 3);
     private final Map<String, MotionClip> clips = new HashMap<>();
     private final List<String> bones = new ArrayList<>();
     private MotionRig rig;
@@ -74,7 +77,7 @@ abstract class DragonMotionTest {
             String name = e.getKey().substring(e.getKey().lastIndexOf('.') + 1);
             clips.put(name, new MotionClip(name, clip.get("animation_length").getAsFloat(), tracks));
         }
-        rig = new MotionRig(bones, 0.13F, DragonMotion.FEEL);
+        rig = new MotionRig(bones, trunk, DragonMotion.FEEL);
     }
 
     private static Now now(float t, Stance s) {
@@ -83,7 +86,7 @@ abstract class DragonMotionTest {
     }
 
     private DragonMotion dragon() {
-        return new DragonMotion(rig, clips::get, NATURE);
+        return new DragonMotion(rig, clips::get, nature);
     }
 
     @Test
@@ -105,6 +108,35 @@ abstract class DragonMotionTest {
                     // how much its speed changes in one frame, in degrees (or pixels, or hundredths of its size) a frame
                     float jolt = Math.abs(i % 9 < 3 ? (float) Math.IEEEremainder(c[i] - 2 * b[i] + a[i], 2 * Math.PI) : c[i] - 2 * b[i] + a[i]) * (i % 9 < 3 ? 57.3F : i % 9 < 6 ? 1 : 100);
                     assertTrue(jolt < (i % 9 < 6 ? 4 : 12), from + " to " + to + ": " + bones.get(i / 9) + " " + i % 9 + " jolts by " + jolt + " in frame " + f);
+                }
+                a = b;
+                b = c;
+            }
+        }
+    }
+
+    @Test
+    void itsSmallMovesDoNotJerk() {
+        float dt = 1 / 60F;
+        List<String> moves = new ArrayList<>(nature.habits());
+        moves.addAll(List.of("hurt", "flinch_left", "flinch_right", "notice", "look_about", "sniff", "shift_feet"));
+        for (String move : moves) {
+            DragonMotion d = dragon();
+            float t = 0;
+            float[] a = null, b = null;
+            for (; t < 0.5F; t += dt) {
+                d.update(now(t, Stance.PERCH));
+                a = b;
+                b = d.pose().clone();
+            }
+            d.call(move);
+            for (float end = t + clips.get(move).length(); t < end; t += dt) {
+                d.update(now(t, Stance.PERCH));
+                float[] c = d.pose().clone();
+                for (int i = 0; i < c.length; i++) {
+                    if (i % 9 > 2) continue;
+                    float jolt = 57.3F * (float) Math.abs(Math.IEEEremainder(c[i] - 2 * b[i] + a[i], 2 * Math.PI));
+                    assertTrue(jolt < 10, move + ": " + bones.get(i / 9) + " " + i % 9 + " jerks by " + jolt + " degrees a frame at " + (t - 0.5F));
                 }
                 a = b;
                 b = c;
@@ -188,6 +220,6 @@ abstract class DragonMotionTest {
 
     @Test
     void everyClipItMayAskForIsThere() {
-        for (String n : DragonMotion.names(NATURE, List.of())) assertTrue(clips.containsKey(n), n);
+        for (String n : DragonMotion.names(nature, List.of())) assertTrue(clips.containsKey(n), n);
     }
 }

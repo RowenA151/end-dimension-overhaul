@@ -194,7 +194,7 @@ def gnaw(p, t, u):
     g = bump(0.95, 1.2, 2.9, 3.3, t)
     s, c = math.sin(2 * math.pi * 2.1 * t), math.sin(2 * math.pi * 4.2 * t)
     shift(p, 4 * k, -3 * k, 4 * k, 3 * k, 4 * k, 2 * k)
-    p.plant("fore_right", -3 * k, (25 + 1.5 * g * s) * k, (-19 + 1.5 * g * c) * k, 62 * k)
+    p.plant("fore_right", -2 * k, (21 + g * s) * k, (-22 + g * c) * k, 38 * k)
     grip(p, "fore_right", -0.9 * k + 0.4 * g * s)
     neck(p, *(v * k for v in (12, 24, 30, 27, 30)), y=[v * k for v in (4, 5, 5, 4, 4)], z=[0, 0, 0, 2 * k, 8 * k])
     neck(p, 0, 0, 1.5 * g * s, 2.5 * g * s, 4 * g * c, z=[0, 0, 0, 2 * g * s, 9 * g * s])
@@ -208,8 +208,8 @@ def bristle(p, t, u):
     """2.2 s: a shiver goes through its mane from the skull back, and out of the tail."""
     def go(at):
         x = t - at
-        return bump(0, 0.14, 0.4, 0.9, x), bump(0, 0.1, 0.35, 0.7, x) * math.sin(2 * math.pi * 12 * x)
-    spines(p, lambda i: 1.8 * go(0.1 + 0.05 * i)[0] + 0.25 * go(0.1 + 0.05 * i)[1])
+        return bump(0, 0.24, 0.45, 1.0, x), bump(0, 0.15, 0.35, 0.7, x) * math.sin(2 * math.pi * 9 * x)
+    spines(p, lambda i: 1.6 * go(0.1 + 0.05 * i)[0] + 0.2 * go(0.1 + 0.05 * i)[1])
     a, s = go(0.15)
     neck(p, *(v * a for v in (-3, -2, 3, 5, 6)), z=[1.2 * s, 1.5 * s, 1.8 * s, 2 * s, 3 * s])
     b, r = go(0.4)
