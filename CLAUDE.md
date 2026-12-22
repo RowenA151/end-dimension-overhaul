@@ -1,7 +1,7 @@
 # End Dimension Overhaul: notes for agents
 
 NeoForge 1.21.1 mod (mod id `endoverhaul`, package `io.github.rowena151.endoverhaul`), JDK 21, ModDevGradle.
-The design plan lives in `docs/` (start with `docs/15-build-order.md`); `docs/FULL-PLAN.md` is the whole design.
+The design plan lives in `docs/` (start with `docs/15-build-order.md`); `docs/FULL-PLAN.md` is the whole design (generated).
 
 **Read `docs/THEME.md` (the theme bible) before any work.** It holds the standing design rules (colour, ground,
 biomes, usefulness, scope, compat); reviewers check every PR against it.
@@ -29,3 +29,16 @@ biomes, usefulness, scope, compat); reviewers check every PR against it.
 - New items get one-line tooltips and never a GUI. The one exception is the guide book (`client/GuideScreen`, Rowen 2026-12-19); its contents are `assets/endoverhaul/guide/guide.json`, and a new info page must be added there too (GuideGameTests checks).
 - A guide page can name a picture (`"picture"` in guide.json, `textures/gui/guide/<name>.png`, made by `scripts/guide-pictures.py`); without one it shows its creature or item large.
 - No backward compatibility for now (early beta): no migrations, no old config keys or ids kept for old saves, no old-world tests or caveats. Saving and reloading a current world must still work. (Rowen, 2026-12-21)
+
+## Merging (many branches at once)
+- Run `scripts/merge/setup.sh` once per clone. It turns on merge drivers for the files every branch touches (en_us.json, guide.json, sounds.json,
+  the config and registration classes, docs): they keep both sides' additions and leave a conflict only where both changed the same thing.
+  On a branch from before it: `git fetch origin main && git show origin/main:scripts/merge/setup.sh | bash`.
+- `scripts/merge/land.sh <pr>` puts a reviewed PR on the merge train (`.github/workflows/land.yml`, label `land`) and you are done: the train merges
+  every waiting PR with main, tests them together once and squashes them. Never merge by hand or merge main in just to land. A PR that conflicts
+  or fails loses the label and gets a comment: fix it, push, run it again. Only a PR that changes `.github/` is merged by hand, once its checks pass.
+- Never commit `docs/FULL-PLAN.md`: edit the `docs/NN-*.md` files, and the "Full plan" workflow writes it on main.
+- A push to a branch runs one check, `build` (compile, unit and game tests, about 5 minutes). Changes only to book/, docs/, research/, bestiary/, history/, packs/, scripts/ or top-level *.md pass at once; edits to existing
+  animations, geo, models and textures skip the game tests (`.github/scripts/ci_scope.py`). Keep the book in its own PR to profit.
+- Runners are shared (about 20 jobs at once): push when a piece is done, not every commit. On a branch, run the smoke workflow only for
+  world-gen changes, with `seeds` or `only` set where that is enough.
