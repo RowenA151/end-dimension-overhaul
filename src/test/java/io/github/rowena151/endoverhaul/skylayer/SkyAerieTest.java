@@ -1,0 +1,184 @@
+package io.github.rowena151.endoverhaul.skylayer;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.lattice.LatticeSettings;
+import io.github.rowena151.endoverhaul.skylayer.SkyShapes.Mat;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+/** The Elder Aeries (docs/22): each stands clear in its Roost, can be walked from the main crag to its core, and has the floor its fight needs. */
+class SkyAerieTest {
+    private static final SkyLayout.Params P = SkyLayout.Params.DEFAULT;
+    /** What a body passes through or stands beside, not on. */
+    private static final Set<Mat> SOFT = EnumSet.of(Mat.VINE, Mat.VINE_RIPE, Mat.VINE_TIP, Mat.CRYSTAL_CLUSTER_DOWN, Mat.BREATHBLOOM);
+
+    private record World(ClusterLattice l, SkyLayout.Roost r, Map<Long, Mat> blocks) {
+        Mat at(int x, int y, int z) {
+            return blocks.get(key(x, y, z));
+        }
+
+        boolean solid(int x, int y, int z) {
+            Mat m = at(x, y, z);
+            return m != null && !SOFT.contains(m);
+        }
+
+        /** Whether a player can stand with their feet at (x, y, z). */
+        boolean stand(int x, int y, int z) {
+            return solid(x, y - 1, z) && !solid(x, y, z) && !solid(x, y + 1, z);
+        }
+    }
+
+    private static long key(int x, int y, int z) {
+        return ((long) x & 0x3FFFFFF) << 38 | ((long) z & 0x3FFFFFF) << 12 | y & 0xFFF;
+    }
+
+    /** The main crag, the Aerie and all between, as the feature lays them. */
+    private static World world(ClusterLattice l, SkyLayout.Roost r) {
+        Map<Long, Mat> out = new HashMap<>();
+        SkyAerie.Aerie a = r.aerie();
+        SkyLayout.Crag m = r.crags().get(0);
+        int far = 48;
+        for (int cx = (Math.min(a.x(), m.x()) - far) >> 4; cx <= (Math.max(a.x(), m.x()) + far) >> 4; cx++)
+            for (int cz = (Math.min(a.z(), m.z()) - far) >> 4; cz <= (Math.max(a.z(), m.z()) + far) >> 4; cz++)
+                for (SkyShapes.Shape s : SkyLayout.shapesNear(l, P, cx << 4, cz << 4)) s.fill(cx << 4, cz << 4, (x, y, z, mat) -> out.put(key(x, y, z), mat));
+        return new World(l, r, out);
+    }
+
+    /** {@code each} Aeries of every form, from several worlds. */
+    private static List<World> some(int each) {
+        Map<SkyAerie.Form, Integer> have = new EnumMap<>(SkyAerie.Form.class);
+        List<World> out = new ArrayList<>();
+        for (long seed : new long[] {20261214L, 5, -77, 4242, 90210})
+            for (int i = -2; i <= 2; i++)
+                for (int j = -2; j <= 2; j++) {
+                    ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
+                    SkyLayout.Roost r = SkyLayout.roost(l, P, l.cluster(i, j));
+                    if (r.aerie() != null && have.merge(r.aerie().form(), 1, Integer::sum) <= each) out.add(world(l, r));
+                }
+        assertEquals(each * 3, out.size(), "forms found " + have);
+        return out;
+    }
+
+    @Test
+    void everyRoostHasOneClearOfTheRest() {
+        for (long seed : new long[] {1, 2, 20261214L, -77}) {
+            ClusterLattice l = new ClusterLattice(seed, LatticeSettings.DEFAULT);
+            for (int i = -2; i <= 2; i++)
+                for (int j = -2; j <= 2; j++) {
+                    SkyLayout.Roost r = SkyLayout.roost(l, P, l.cluster(i, j));
+                    SkyAerie.Aerie a = r.aerie();
+                    assertNotNull(a, "no Aerie over cluster " + i + "," + j + " of world " + seed);
+                    double d = Math.hypot(a.x() - r.x(), a.z() - r.z());
+                    assertTrue(d - a.form().reach() >= P.roostClear() - 1 && d + a.form().reach() <= r.radius(), "an Aerie out of its Roost");
+                    for (SkyLayout.Crag c : r.crags())
+                        assertTrue(Math.hypot(a.x() - c.x(), a.z() - c.z()) >= a.form().reach() + c.radius() + 4, "a crag grown into the Aerie");
+                }
+        }
+    }
+
+    @Test
+    void theArenaHasItsFloorCoreAndVault() {
+        for (World w : some(4)) {
+            SkyAerie.Aerie a = w.r().aerie();
+            int[] c = a.core(), v = a.vault();
+            assertEquals(Mat.TRIAL_CORE, w.at(c[0], c[1], c[2]), a + " has no core");
+            assertTrue(String.valueOf(w.at(v[0], v[1], v[2])).startsWith("TRIAL_VAULT"), a + " has no vault");
+            assertTrue(Math.hypot(v[0] - c[0], v[2] - c[2]) <= 15 && Math.abs(v[1] - c[1]) <= 6, "the core can't find its vault");
+            int ring = 0, open = 0;
+            for (int x = -9; x <= 9; x++)
+                for (int z = -9; z <= 9; z++) {
+                    double d = Math.hypot(x, z);
+                    if (d < 4 || d > 9) continue;
+                    ring++;
+                    if (w.stand(c[0] + x, c[1], c[2] + z) && !w.solid(c[0] + x, c[1] + 2, c[2] + z)) open++;
+                }
+            assertTrue(open > ring * 0.85, a.form() + ": a fight has " + open + " of " + ring + " spots to stand on");
+        }
+    }
+
+    /** Every foothold a player on foot can reach from {@code from}: steps, single-block climbs, jumps over two blocks and drops of three. */
+    private static Set<Long> reach(World w, int[] from) {
+        Set<Long> seen = new java.util.HashSet<>();
+        ArrayDeque<int[]> next = new ArrayDeque<>();
+        next.add(from);
+        seen.add(key(from[0], from[1], from[2]));
+        while (!next.isEmpty()) {
+            int[] p = next.poll();
+            for (int dx = -3; dx <= 3; dx++)
+                for (int dz = -3; dz <= 3; dz++) {
+                    double d = Math.hypot(dx, dz);
+                    if (d == 0 || d > 3.2) continue;
+                    for (int dy = 1; dy >= -3; dy--) {
+                        int x = p[0] + dx, y = p[1] + dy, z = p[2] + dz;
+                        if (!w.stand(x, y, z) || dy > 0 && w.solid(p[0], p[1] + 2, p[2])) continue;
+                        int mx = p[0] + Math.round(dx / 2f), mz = p[2] + Math.round(dz / 2f), hi = Math.max(p[1], y);
+                        if (d > 1.5 && (w.solid(mx, hi, mz) || w.solid(mx, hi + 1, mz) || w.solid(p[0], p[1] + 2, p[2]))) continue;
+                        if (seen.add(key(x, y, z))) next.add(new int[] {x, y, z});
+                    }
+                }
+        }
+        return seen;
+    }
+
+    private static boolean beside(Set<Long> on, int x, int y, int z, int dy) {
+        for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) for (int k = -dy; k <= dy; k++) if (on.contains(key(x + i, y + k, z + j))) return true;
+        return false;
+    }
+
+    @Test
+    void itIsWalkedFromTheMainCragToTheCore() {
+        for (World w : some(4)) {
+            SkyAerie.Aerie a = w.r().aerie();
+            SkyLayout.Crag m = w.r().crags().get(0);
+            int y = 440;
+            while (!w.stand(m.x(), y, m.z())) y--;
+            Set<Long> on = reach(w, new int[] {m.x(), y, m.z()});
+            int[] d = a.door(), c = a.core(), v = a.vault();
+            assertTrue(beside(on, d[0], d[1] + 1, d[2], 2), a.form() + ": no way over the causeway to " + a);
+            assertTrue(beside(on, c[0], c[1], c[2], 1), a.form() + ": no way to the core of " + a);
+            assertTrue(beside(on, v[0], v[1], v[2], 1), a.form() + ": no way to the vault of " + a);
+            w.blocks().forEach((k, mat) -> {
+                int x = (int) (k >> 38), z = (int) (k << 26 >> 38), h = (int) (k & 0xFFF);
+                if (Math.hypot(x - a.x(), z - a.z()) > a.form().reach()) return;
+                if (mat == Mat.URN || mat == Mat.WYRM_EGG) assertTrue(beside(on, x, h, z, 1), a.form() + ": no way to the " + mat + " at " + x + " " + h + " " + z + " of " + a);
+            });
+        }
+    }
+
+    @Test
+    void whatHangsAndStandsIsHeld() {
+        for (World w : some(4)) {
+            SkyAerie.Aerie a = w.r().aerie();
+            Map<Mat, Integer> count = new EnumMap<>(Mat.class);
+            w.blocks().forEach((k, m) -> {
+                int x = (int) (k >> 38), z = (int) (k << 26 >> 38), y = (int) (k & 0xFFF);
+                if (Math.hypot(x - a.x(), z - a.z()) > a.form().reach() + 2) return;
+                count.merge(m, 1, Integer::sum);
+                assertTrue(y >= P.biomeBottom() && y <= 447, m + " out of the sky at y " + y);
+                if (m == Mat.URN || m == Mat.WYRM_EGG || m == Mat.STORMGLASS || m == Mat.STORMGLASS_TIP) assertNotNull(w.at(x, y - 1, z), m + " stands on nothing at " + x + " " + y + " " + z);
+                if (m == Mat.VINE || m == Mat.VINE_RIPE || m == Mat.VINE_TIP) assertTrue(w.at(x, y + 1, z) != null && w.at(x, y + 1, z) != Mat.VINE_TIP, "a vine hangs from nothing");
+                if (m == Mat.CRYSTAL_CLUSTER_DOWN) assertSame(Mat.SHELF_CRYSTAL, w.at(x, y + 1, z), "a cluster hangs from nothing");
+            });
+            assertEquals(a.eggs(), count.getOrDefault(Mat.WYRM_EGG, 0), a.form() + " " + count);
+            assertEquals(a.urns(), count.getOrDefault(Mat.URN, 0), a.form() + " " + count);
+            assertTrue(count.getOrDefault(Mat.STORMGLASS_TIP, 0) >= 4 && count.getOrDefault(Mat.BONE, 0) > 60, a.form() + " " + count);
+        }
+    }
+
+    /** Neither time nor order may change what a chunk gets (C2ME fills them at once from many threads). */
+    @Test
+    void chunksFilledAtOnceComeOutTheSame() {
+        World w = some(1).get(0);
+        List<Map<Long, Mat>> all = java.util.stream.IntStream.range(0, 16).parallel().mapToObj(i -> world(w.l(), w.r()).blocks()).toList();
+        for (Map<Long, Mat> m : all) assertEquals(w.blocks(), m);
+    }
+}

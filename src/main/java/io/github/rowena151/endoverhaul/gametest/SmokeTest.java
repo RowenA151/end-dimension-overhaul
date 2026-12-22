@@ -2040,6 +2040,8 @@ public final class SmokeTest {
             pool.clear();
             try {
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.deposit(end, a, p1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 5)) == 5, "the domain's Relay refused");
+                require(io.github.rowena151.endoverhaul.relay.EnderRelays.sharedFill(end, b) > 0 && io.github.rowena151.endoverhaul.relay.RelayView.fillOf(p1) == 0,
+                        "the domain's other Relays do not show what is in the shared store");
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.retrieve(end, b, p2) == 5 && p2.getMainHandItem().is(net.minecraft.world.item.Items.DIAMOND),
                         "a second player at another Relay in the domain did not get the diamonds");
                 p2.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
@@ -2050,11 +2052,13 @@ public final class SmokeTest {
                 require(pool.total() == cap, "the domain store holds " + pool.total() + ", not its cap " + cap);
                 var extra = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ELYTRA);
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.deposit(end, a, p1, extra) == 0 && extra.getCount() == 1, "a full domain store took more");
+                require(io.github.rowena151.endoverhaul.relay.EnderRelays.sharedFill(end, b) == io.github.rowena151.endoverhaul.relay.RelayFill.FULL, "a full domain store does not look full");
                 pool.clear();
                 // Out in the Wastes a Relay is personal.
                 Cluster beyond = l.cluster(spawn.cell().i() + 2, spawn.cell().j() + 1);
                 BlockPos w = new BlockPos((c.centerX() + beyond.centerX()) / 2 * e, 80, (c.centerZ() + beyond.centerZ()) / 2 * e);
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.scopeAt(end, w).scope() == io.github.rowena151.endoverhaul.relay.EnderRelays.Scope.PERSONAL, "a Wastes Relay is not personal");
+                require(io.github.rowena151.endoverhaul.relay.EnderRelays.sharedFill(end, w) == io.github.rowena151.endoverhaul.block.EnderRelayBlockEntity.OWN, "a Wastes Relay shows a shared store");
                 io.github.rowena151.endoverhaul.relay.EnderRelays.deposit(end, w, p1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 3));
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.retrieve(end, w, p2) == 0, "another player took from a personal Relay");
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.retrieve(end, w, p1) == 3, "the owner could not take back their emeralds");
@@ -2069,6 +2073,7 @@ public final class SmokeTest {
                         "a deposit in a fallen domain went to the common pool");
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.retrieve(end, b, p2) == 7 && p2.getMainHandItem().is(net.minecraft.world.item.Items.GOLD_INGOT),
                         "the fallen domain's Relay did not give back what was left in common");
+                require(io.github.rowena151.endoverhaul.relay.EnderRelays.sharedFill(end, b) == io.github.rowena151.endoverhaul.block.EnderRelayBlockEntity.OWN, "an emptied fallen store still shows as shared");
                 require(io.github.rowena151.endoverhaul.relay.EnderRelays.retrieve(end, b, p2) == 2, "after the common pool emptied, the player's own did not answer");
             } finally {
                 pool.clear();
@@ -2438,6 +2443,7 @@ public final class SmokeTest {
                 if (made != null) made.discard();
             }
         }));
+        add.accept(new Check("the sky layer's Elder Aerie (docs/22): core, vault, urns and eggs in place, the Roost's own themes", () -> SkyAerieSmoke.check(end, l, spawn)));
         add.accept(new Check("the sky layer (docs/22): top y 447, the High Roost's crags and Elder Perch over the Eyrie, a Halo's Fixed Star, sky biomes by height", () -> {
             require(end.getMaxBuildHeight() == 448 && end.getMinBuildHeight() == -64, "End build range " + end.getMinBuildHeight() + ".." + end.getMaxBuildHeight());
             var p = io.github.rowena151.endoverhaul.config.SkyConfig.layout();
@@ -3791,7 +3797,9 @@ public final class SmokeTest {
         add.accept(new Check("Deep Breach (plan Dec 21): the nearest breach is open mouth to Throat, in its biome, with ledge vents and a catch pool", () -> DeepBreachSmoke.check(end, l)));
         add.accept(new Check("Heart Hollow (plan Dec 21): the nearest hollow holds the Heart Tree with a cradled natural Heart, and gives life over it", () -> HeartHollowSmoke.check(end, l)));
         add.accept(new Check("Some End Cities have a trial undercroft: whole, closed off, its stair climbable, its core on the city's own themes", () -> CityUndercroftSmoke.check(end, l)));
+        add.accept(new Check("Stray doorways (Rowen, 2026-12-22): about one cave in eight holds one, whole and open, and its hall can be walked from end to end", () -> StrayHallSmoke.check(end, l)));
         add.accept(new Check("Free-standing arenas (gallery round 2): every dungeon theme within 15000 blocks of spawn, the nearest whole and on their own theme", () -> WildDungeonSmoke.check(end, l)));
+        add.accept(new Check("teleport landings (Rowen, Dec 22): a found biome or structure puts you well inside it, at its own height, on ground", () -> LandingSmoke.check(end, l)));
         add.accept(new Check("Breath Fen (docs/20): the nearest dead fen is hollowed and grey, the nearest alive one green", () -> FenSmoke.check(end, l)));
         add.accept(new Check("Life catch-up (Dec 21): the nearest alive fen greys in place when its dragon is slain and greens when it returns", () -> LifeSmoke.check(end, l)));
         add.accept(new Check("Thin biomes (w3-biomes): wayfarers' urns on their ground; Aberrants in the Margin, Shellless on the Shelf, Crawlers under dim Duskcaps, Peeled on the Ribbons, Tear Cubes in an alive Fen", () -> BiomeLifeSmoke.check(end, l)));
@@ -3806,6 +3814,7 @@ public final class SmokeTest {
         int pass = 0;
         String only = System.getProperty("endoverhaul.smokeOnly", "");
         // the world-gen benchmark (perf pass) runs only when asked for: -PsmokeOnly=benchmark
+        if (only.contains("Overworld landings")) add.accept(new Check("Overworld landings (only when asked for)", () -> LandingSmoke.overworld(ow)));
         if (only.contains("benchmark")) add.accept(new Check("world-gen benchmark (logged only)", () -> WorldgenBenchmark.run(end, l)));
         if (!only.isEmpty()) checks.removeIf(c -> java.util.Arrays.stream(only.split("\\|")).noneMatch(c.name()::contains));
         if (checks.isEmpty()) {
