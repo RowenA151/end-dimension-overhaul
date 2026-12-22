@@ -11,6 +11,7 @@ public final class RaspConfig {
 
     private static ModConfigSpec.IntValue ALARM;
     private static ModConfigSpec.IntValue TEMPT;
+    private static ModConfigSpec.DoubleValue TEMPT_CLOSE;
     private static ModConfigSpec.IntValue GROOMERS;
     private static ModConfigSpec.DoubleValue GROOMED_SHED;
     private static ModConfigSpec.IntValue HEALS;
@@ -41,7 +42,8 @@ public final class RaspConfig {
         MEAL_MAX = b.comment("Most it can have eaten ahead, in durability.").defineInRange("mealMax", 480, 1, 100000);
         MEND_TICKS = b.comment("Ticks per point it mends.").defineInRange("mendTicks", 30, 1, 24000);
         ALARM = b.comment("Blocks round a startled one within which the others take off too.").defineInRange("alarmRange", 6, 0, 32);
-        TEMPT = b.comment("Blocks within which one waits for a player holding what it eats.").defineInRange("temptRange", 8, 0, 32);
+        TEMPT = b.comment("Blocks within which one comes to a player holding what it eats.").defineInRange("temptRange", 12, 0, 32);
+        TEMPT_CLOSE = b.comment("How near to the player's eyes it comes for it (0: it stays where it is and waits).").defineInRange("temptClose", 3.0, 0.0, 8.0);
         GROOMERS = b.comment("Most that work on one Veilwing at once.").defineInRange("groomers", 2, 0, 8);
         GROOMED_SHED = b.comment("Chance that a Veilwing groomed for a whole moult's worth (moultTicks) leaves a Dragon Scale with its skin.").defineInRange("groomedShedChance", 1.0, 0.0, 1.0);
         HEALS = b.comment("Health one Dragon Slough gives it back.").defineInRange("mealHeals", 4, 0, 1000);
@@ -96,6 +98,10 @@ public final class RaspConfig {
 
     public static int tempt() {
         return TEMPT.get();
+    }
+
+    public static double temptClose() {
+        return TEMPT_CLOSE.get();
     }
 
     public static int groomers() {
