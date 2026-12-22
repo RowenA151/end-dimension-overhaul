@@ -10,7 +10,7 @@ public final class StilledConfig {
     private StilledConfig() {}
 
     private static ModConfigSpec.DoubleValue ROOM_CHANCE, DECAYED_CHANCE, HEALTH, SPEED, DAMAGE, KNOCKBACK, LEASH, REACH;
-    private static ModConfigSpec.IntValue XP, HOME, HOME_HEIGHT, ROUSE, REST_MIN, REST_MAX, MEND_RADIUS, MEND_DELAY, MEND_MOST, CHECK, FREE_MEND_RADIUS, FREE_RETRY;
+    private static ModConfigSpec.IntValue XP, HOME, HOME_HEIGHT, ROUSE, REST_MIN, REST_MAX, MEND_RADIUS, MEND_DELAY, MEND_MOST, CHECK, FREE_MEND_RADIUS, FREE_RETRY, MEND_DAILY;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -34,6 +34,7 @@ public final class StilledConfig {
                 .defineInRange("mendRadius", 12, 0, 64);
         MEND_DELAY = b.comment("Ticks after a block is broken before it comes to put it back.").defineInRange("mendDelayTicks", 600, 0, 240000);
         MEND_MOST = b.comment("Most broken blocks one of them remembers.").defineInRange("mendMost", 16, 0, 256);
+        MEND_DAILY = b.comment("Most blocks one of them puts back or makes whole in a day, so that it never becomes a purpur farm.").defineInRange("mendPerDay", 16, 0, 4096);
         FREE_MEND_RADIUS = b.comment("Blocks round where you let a freed one off its lead in which it mends crumbled purpur (0: never).").defineInRange("freeMendRadius", 6, 0, 16);
         FREE_RETRY = b.comment("Ticks before a freed one tries again to reach a crumbled block it could not get to.").defineInRange("freeRetryTicks", 2400, 0, 240000);
         CHECK = b.comment("Ticks between its looks at whether its dragon still lives.").defineInRange("checkTicks", 40, 1, 24000);
@@ -65,6 +66,7 @@ public final class StilledConfig {
     public static int mendRadius() { return get(MEND_RADIUS, 12); }
     public static int mendDelayTicks() { return get(MEND_DELAY, 600); }
     public static int mendMost() { return get(MEND_MOST, 16); }
+    public static int mendPerDay() { return get(MEND_DAILY, 16); }
     public static int freeMendRadius() { return get(FREE_MEND_RADIUS, 6); }
     public static int freeRetryTicks() { return get(FREE_RETRY, 2400); }
     public static int checkTicks() { return get(CHECK, 40); }

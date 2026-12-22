@@ -105,6 +105,9 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
 
     private final Deque<Mend> mends = new ArrayDeque<>();
     private long mendAfter;
+    /** Blocks it has set for good today, and which day that is. */
+    private int mendedToday;
+    private long mendDay;
     /** The place it keeps to; null until it has one. */
     @Nullable
     private BlockPos home;
@@ -396,7 +399,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
 
         @Override
         public boolean canUse() {
-            if (home == null || carriedOff() || getTarget() != null || isLeashed() || !onGround() || level().getGameTime() < restUntil) return false;
+            if (home == null || carriedOff() || getTarget() != null || isLeashed() || !onGround() || level().getGameTime() < restUntil || !nearby()) return false;
             if (choose()) return true;
             restUntil = level().getGameTime() + 40; // nothing to do here: look again in a while
             return false;
@@ -449,8 +452,19 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
             return null;
         }
 
+        /** Whether the land its work reaches is loaded: it never loads any itself. */
+        private boolean nearby() {
+            int r = Math.max(StilledConfig.mendRadius(), StilledConfig.homeRadius() + 12);
+            return level().hasChunksAt(home.getX() - r, home.getZ() - r, home.getX() + r, home.getZ() + r);
+        }
+
         private boolean mayBuild() {
-            return EventHooks.canEntityGrief(level(), Stilled.this);
+            long day = level().getGameTime() / 24000L;
+            if (day != mendDay) {
+                mendDay = day;
+                mendedToday = 0;
+            }
+            return mendedToday < StilledConfig.mendPerDay() && EventHooks.canEntityGrief(level(), Stilled.this);
         }
 
         @Override
@@ -549,6 +563,7 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
             // Never into someone standing there: it only looks as if it were done, and the block stays out.
             if (!still || !mayBuild() || !level().isUnobstructed(state, place, CollisionContext.empty())) return;
             if (EventHooks.onBlockPlace(Stilled.this, BlockSnapshot.create(level().dimension(), level(), place), Direction.UP)) return;
+            mendedToday++;
             level().setBlockAndUpdate(place, Block.updateFromNeighbourShapes(state, level(), place));
         }
     }
@@ -630,6 +645,8 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
         tag.putBoolean("Settled", settled);
         tag.putBoolean("Led", wasLed);
         tag.putLong("MendAfter", mendAfter);
+        tag.putInt("MendedToday", mendedToday);
+        tag.putLong("MendDay", mendDay);
         ListTag list = new ListTag();
         for (Mend m : mends) {
             CompoundTag c = new CompoundTag();
@@ -653,6 +670,8 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity {
         settled = tag.getBoolean("Settled");
         wasLed = tag.getBoolean("Led");
         mendAfter = tag.getLong("MendAfter");
+        mendedToday = tag.getInt("MendedToday");
+        mendDay = tag.getLong("MendDay");
         mends.clear();
         for (Tag t : tag.getList("Mends", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;

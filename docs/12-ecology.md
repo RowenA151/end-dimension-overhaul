@@ -130,7 +130,7 @@ made from XP (Hoard Crystals, crystal buds) can be spent, but not turned back in
 Rowen, 2026-12-22: End City mobs, "another enderman that has been further and further stabilized", "the people the dragons regressed and eventually enslaved". Endermen are what most of the First became when the dragons stilled the ground under them. The Stilled were held longest.
 
 - Where: at most one in each room of an End City (`stilled.roomChance`, 0.5), placed with the room; code `city/CityFolk`. In a Decaying City they are already free (`decayedRoomChance`).
-- What it does: it lifts a block of purpur, carries it to a wall, sets it, rests, and does it again. Break a city block near it (block tag `endoverhaul:stilled_mends`) and in half a minute it comes and puts that block back, the same shape and the same way round. That makes a slow source of purpur. It needs the mobGriefing rule.
+- What it does: it lifts a block of purpur, carries it to a wall, sets it, rests, and does it again. Break a city block near it (block tag `endoverhaul:stilled_mends`) and in half a minute it comes and puts that block back, the same shape and the same way round. That makes a slow source of purpur: at most `mendPerDay` (16) blocks a day each, and machines' breaks don't count. It needs the mobGriefing rule.
 - Struck, it puts its load down, and every other one within 16 blocks comes with it. They never follow far out of their rooms.
 - Freed: its domain's dragon dies, its irons fall, it stands up straight and looks at the sky. A free one can be led. Where you let it go it stays, and makes crumbled purpur round it whole.
 - It cannot blink any more, water does nothing to it, and staring at it does nothing. Vanilla Endermen are untouched.
@@ -145,7 +145,7 @@ Rowen, 2026-12-22: "attacks are reasonably choreographed", "i want these mobs to
 - Crawlers: rear with forelegs up, then lunge; a miss skids on its face. The pounce and drop, burst and lash of `crawlerCombat` are as they were, now in turns.
 - Shellless Shulker: leans back with its lid gaping, then snaps. From a few blocks it squashes flat, a ring closes on the spot, and it springs there (`shelllessLeap`): it bounces off you, or splats.
 - The Peeled: a right-arm swipe, and if that lands a left backhand. Keep your distance and its arm stretches, the ground marked in a line, and whips out over three blocks; a miss drags it to one knee.
-- The Stilled: a two-handed shove, and, less often, both chained fists hauled overhead and brought down on marked ground; a miss leaves it bent over them for a second and a half.
+- The Stilled: a two-handed shove, and, less often, both chained fists hauled overhead and brought down on marked ground (a marked blow hits only what stands on its mark); a miss leaves it bent over them for a second and a half.
 - Aberrant Enderman: rakes with one arm, then the other, between its blinks.
 - Shellward: rocks back on its hind feet, then shoves; a miss tips it over its front ones. Glares come one after another.
 - The First: the blow falls when its raised arm comes down, not before.

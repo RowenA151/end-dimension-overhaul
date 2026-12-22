@@ -155,6 +155,28 @@ public final class MobCombatGameTests {
         });
     }
 
+    /** Once it strikes along marked ground, one step to the side is enough. */
+    @GameTest(template = "empty27", batch = "mobfights", timeoutTicks = 300)
+    public static void aMarkedBlowLandsOnlyOnItsMark(GameTestHelper h) {
+        room(h);
+        Object[] s = new Object[2];
+        int[] n = {0, 0};
+        CaveGameTests.stepped(h, () -> true, () -> {
+            Pig pig = tank(h, 7.5, 7.5);
+            Mob c = spawn(h, ModPeeled.PEELED.get(), 4.4, 7.5);
+            c.setTarget(pig);
+            s[0] = pig;
+            s[1] = c;
+        }, t -> {
+            Pig pig = (Pig) s[0];
+            Mob c = (Mob) s[1];
+            if (swing(c).recovering()) n[1]++;
+            if (swing(c).committed() && n[0]++ == 0) pig.moveTo(h.absoluteVec(new Vec3(7.5, 1, 8.8)));
+            h.assertTrue(pig.getHealth() == 1000, "the whip hit a pig 1.3 blocks to the side of its line");
+            h.assertTrue(n[1] >= 5, "it never whipped; committed " + n[0]);
+        });
+    }
+
     @GameTest(template = "empty27", batch = "mobfights", timeoutTicks = 300)
     public static void aPeeledWhipsWhatKeepsItsDistance(GameTestHelper h) {
         room(h);
