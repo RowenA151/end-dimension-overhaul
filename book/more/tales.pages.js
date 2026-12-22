@@ -68,7 +68,7 @@ sound: [
     ['Crystal Shelf','The crystals ring'],
     ['Void Kelp Forest','Tears lapping under the islands'],
     ['The Lattice','A hum that climbs as you go faster']])}`),
-  page('The End’s music', `<p>It has its own music: thirty-four pieces, and one tune of five notes runs through all of it, the call of the First. Some pieces are nearly empty on purpose.</p><p>The land picks what plays. A living domain blends its own in, a fight takes over, and now and then a creature close by brings in a phrase of its own.</p>${tunes([
+  page('The End’s music', `<p>It has its own music: more than thirty pieces, and one tune of five notes runs through all of it, the call of the First. Some pieces are nearly empty on purpose.</p><p>The land picks what plays. A living domain blends its own in, a fight takes over, and now and then a creature close by brings in a phrase of its own.</p>${tunes([
     ['wastes_far_shore','Far Shore','The Wastes, on slow piano'], ['alone_no_one_here','No One Here','The Wastes, with almost nothing in it'], ['margin_they_remember','They Remember','The First Margin'],
     ['grove_grown_thick','Grown Thick','The Chorus Grove'], ['kelp_slow_water','Slow Water','The Void Kelp Forest'], ['shelf_held_in_air','Held in Air','The Crystal Shelf, on glass'],
     ['inverted_upfall','Upfall','The Inverted Shelf: the tune upside down'], ['cave_small_lights','Small Lights','A Lantern Hollow'], ['deep_no_floor','No Floor','The deep layer'],
