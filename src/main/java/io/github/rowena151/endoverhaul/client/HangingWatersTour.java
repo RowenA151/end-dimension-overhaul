@@ -75,11 +75,24 @@ final class HangingWatersTour {
         sink.add("waters-two", List.of(), 200, () -> look(server, end, fall.getX(), -32, fall.getZ(), 60, -11));
     }
 
-    /** Looks at one of {@code type} near the cairn from a few blocks off. */
+    /** Looks at one of {@code type} near the cairn from a few blocks off; the same one each time. */
     private static void close(MinecraftServer server, ServerLevel end, net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Entity> type) {
         var all = end.getEntities(type, new net.minecraft.world.phys.AABB(new BlockPos(cairn.x(), cairn.floor(), cairn.z())).inflate(100, 50, 100), net.minecraft.world.entity.Entity::isAlive);
         EndOverhaul.LOGGER.info("TOUR waters {}: {}, {} in water", type, all.size(), all.stream().filter(net.minecraft.world.entity.Entity::isInWater).count());
-        if (!all.isEmpty()) look(server, end, all.get(0).getX(), all.get(0).getY() + 0.5, all.get(0).getZ(), 3.5, all.get(0).getY() + 1.2);
+        // the one with the most open water round it holds still for its picture
+        net.minecraft.world.entity.Entity star = null;
+        long most = -1;
+        for (var e : all) {
+            long open = BlockPos.betweenClosedStream(e.blockPosition().offset(-4, -2, -4), e.blockPosition().offset(4, 3, 4)).filter(p -> end.getBlockState(p).is(net.minecraft.world.level.block.Blocks.WATER)).count();
+            if (((net.minecraft.world.entity.Mob) e).isNoAi()) open += 10000;
+            if (open > most) {
+                most = open;
+                star = e;
+            }
+        }
+        if (star == null) return;
+        ((net.minecraft.world.entity.Mob) star).setNoAi(true);
+        look(server, end, star.getX(), star.getY() + star.getBbHeight() / 2, star.getZ(), 2.6 + star.getBbHeight(), star.getY() + star.getBbHeight() / 2 + 0.7);
     }
 
     /** How many of the lake's fish and squid there are, and how many swim in water: they should stay in it. */
