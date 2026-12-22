@@ -14,13 +14,13 @@ public final class SkyLifeConfig {
     private static final int[] DRAGON_CAPS = {3, 2, 2, 2}, WYRM_CAPS = {5, 4, 8, 4}, ELDER_CAPS = {1, 0, 1, 0};
     private static final ModConfigSpec.IntValue[] DRAGON_CAP = new ModConfigSpec.IntValue[4], WYRM_CAP = new ModConfigSpec.IntValue[4], ELDER_CAP = new ModConfigSpec.IntValue[4];
     private static ModConfigSpec.IntValue DRAGON_EVERY, WYRM_EVERY, ELDER_EVERY, DRAGON_MIN, DRAGON_MAX, WYRM_MIN, WYRM_MAX, WYRM_SKEIN,
-            ELDER_MIN, ELDER_MAX, DESPAWN, XP, CIRCLE_MIN, CIRCLE_MAX, OVER_MIN, OVER_MAX, SOAR_MIN, SOAR_MAX, PERCH_MIN, PERCH_MAX, ESCORT_RANGE, ESCORT_TICKS,
+            ELDER_MIN, ELDER_MAX, DESPAWN, XP, CIRCLE_MIN, CIRCLE_MAX, OVER_MIN, OVER_MAX, SOAR_MIN, SOAR_MAX, PERCH_MIN, PERCH_MAX, ESCORT_RANGE, ESCORT_TICKS, VISIT_STILL, VISIT_TICKS,
             ESCORT_RADIUS, WARY, AGGRO, ATTACK_EVERY, BREATHS, INHALE, REAR, STOOP_LOCK, MISS_TICKS, FURY_GAP, LANDMARK_RANGE, WYRM_FAR, TOP, WYRM_DRIFT, ELDER_FAR, OVER_PLAYER, HUNT_R, HUNT_H, HUNT_FAR, STOOP_MAX, BREATH_MIN, COOLDOWN;
     private static ModConfigSpec.DoubleValue ELDER_CHANCE, SCALE, HEALTH, SPEED, HUNT_SPEED, STOOP_SPEED, STOOP_REACH, FURY, MISS_SPEED, DAMAGE, PERCH_CHANCE, NEST_CHANCE, ESCORT_CHANCE, SHED, WYRM_SPEED;
 
     private static ModConfigSpec.IntValue GUARD_RANGE, GUARDS;
     private static ModConfigSpec.IntValue FEED_RANGE, FEED_TICKS, CARRY, PAIR_RANGE, PAIR_TICKS, SLEEP_TICKS;
-    private static ModConfigSpec.DoubleValue BROOD_DRAW, FEED, PAIR, SLEEP, WYRM_CHASE;
+    private static ModConfigSpec.DoubleValue BROOD_DRAW, FEED, PAIR, SLEEP, WYRM_CHASE, VISIT_OFF, VISIT_STARTLE;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The dragons' sky (docs/22): sky dragons, Wyrms and Elder Wyrms that fly in the sky biomes round a player who is up there,",
@@ -69,6 +69,10 @@ public final class SkyLifeConfig {
         ESCORT_CHANCE = b.comment("Chance that a sky dragon done with a circle goes to look a player over, circling them.").defineInRange("dragonEscortChance", 0.35, 0.0, 1.0);
         ESCORT_RANGE = b.comment("Farthest a player may be for that, blocks.").defineInRange("dragonEscortRange", 128, 8, 512);
         ESCORT_TICKS = b.comment("Ticks it circles them.").defineInRange("dragonEscortTicks", 320, 20, 72000);
+        VISIT_STILL = b.comment("Ticks a player it circles must stand still before a sky dragon comes down beside them to sniff at them (0: never).").defineInRange("dragonVisitStillTicks", 100, 0, 72000);
+        VISIT_TICKS = b.comment("Ticks it stays beside them.").defineInRange("dragonVisitTicks", 240, 60, 72000);
+        VISIT_OFF = b.comment("How far from them its side comes down, blocks.").defineInRange("dragonVisitDistance", 3.0, 0.0, 32.0);
+        VISIT_STARTLE = b.comment("A player it sits beside who goes farther than this in half a second (walking is 2.2, sprinting 2.8) sends it up.").defineInRange("dragonVisitStartle", 2.5, 0.1, 64.0);
         ESCORT_RADIUS = b.comment("How wide it circles them, blocks.").defineInRange("dragonEscortRadius", 24, 8, 128);
         DAMAGE = b.comment("What a sky dragon's stoop does to its quarry.").defineInRange("dragonDamage", 8.0, 0.0, 1024.0);
         AGGRO = b.comment("Ticks a sky dragon hunts whoever hurt it, from the last hurt (0: it never fights back).").defineInRange("dragonAngerTicks", 700, 0, 72000);
@@ -159,6 +163,10 @@ public final class SkyLifeConfig {
     public static int waryDistance() { return i(WARY, 10); }
     public static double escortChance() { return d(ESCORT_CHANCE, 0.35); }
     public static int escortRange() { return i(ESCORT_RANGE, 128); }
+    public static int visitStill() { return i(VISIT_STILL, 100); }
+    public static int visitTicks() { return i(VISIT_TICKS, 240); }
+    public static double visitDistance() { return d(VISIT_OFF, 3.0); }
+    public static double visitStartle() { return d(VISIT_STARTLE, 2.5); }
     public static int escortTicks() { return i(ESCORT_TICKS, 320); }
     public static int escortRadius() { return i(ESCORT_RADIUS, 24); }
     public static double damage() { return d(DAMAGE, 8.0); }

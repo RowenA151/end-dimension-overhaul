@@ -104,7 +104,8 @@ kill opens the sky, so a sky that emptied with its domain would be empty when pl
   - `dragonPairChance`: it falls in off another's shoulder, and they fly together for `dragonPairTicks`, the one crossing over the other.
   - `dragonSleepChance`: on its perch it curls up and sleeps (`dragonSleepTicks`), until a player comes near.
   - `dragonEscortChance`: it goes to look a player over, circling them. So does a perched one a player walks up to
-    (`dragonWaryDistance`).
+    (`dragonWaryDistance`). Stand still while it circles you (`dragonVisitStillTicks` 100, on level ground) and it comes down beside you,
+    lowers its head and sniffs, for `dragonVisitTicks`; run and it is off. It may leave a scale where it sat.
   - It harms nobody who leaves it alone. Hurt, it hunts its attacker for `dragonAngerTicks`: it circles, and every
     `dragonAttackInterval` it draws breath (air streams into its jaws and its glow swells) and spits a dragon's fireball. After `dragonBreathsPerStoop` 2 of them it
     rears up, hangs there roaring for `dragonRearTicks`, and stoops for `dragonDamage` 8 at the spot its quarry stood on, the wind of its fall beating the ground up there (over open air, rushing past them): get clear and it

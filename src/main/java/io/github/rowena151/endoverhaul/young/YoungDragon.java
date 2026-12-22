@@ -36,8 +36,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * player who creeps up crouching with a Grazer Flank in hand ({@link #FOOD}) does not startle it: fed, it stays calm and
  * on its perch for {@code youngDragons.fedCalmTicks} and, at most once in {@code fedShedTicks}, sheds a Wing Membrane
  * (the Dragonwing's renewable source that is not a kill). Killed it gives {@code youngDragons.xp} and its loot table (a
- * scale, rarely a membrane). Hurting it sends its parent after you ({@link YoungDragons#onHurt}). When its parent dies it scatters: it
- * flies off and is gone. Its small domain is the registry's ({@link io.github.rowena151.endoverhaul.domain.DomainRegistry.Young});
+ * scale, rarely a membrane). Hurting it sends its parent after you ({@link YoungDragons#onHurt}). When its parent dies it
+ * hangs in the air facing where it fell and calls to it, then flies off and is gone. Its small domain is the registry's ({@link io.github.rowena151.endoverhaul.domain.DomainRegistry.Young});
  * one from a spawn egg belongs to no domain and just lives where it was let go. To players it is the Eyas.
  */
 public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
@@ -69,6 +69,9 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     private int mode = GLIDE_MODE, modeTicks, modeLength;
     private double circleAngle, glideHeight = -1;
     @Nullable private Vec3 perchSpot, leaveDir;
+    /** Where its parent fell, and for how much longer it calls to it before it leaves. */
+    @Nullable private Vec3 mourned;
+    private int mournLeft;
     @Nullable private Player fleeing;
 
     public YoungDragon(EntityType<? extends YoungDragon> type, Level level) {
@@ -138,7 +141,14 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
 
     /** Its parent died (or its domain is gone): it scatters, flying off away from where it was, and is gone. */
     public void leave() {
+        leave(null);
+    }
+
+    /** As {@link #leave()}; if its parent fell just now, {@code parentAt}, it first turns there and calls to it. */
+    public void leave(@Nullable Vec3 parentAt) {
         if (mode == LEAVE_MODE) return;
+        mourned = parentAt;
+        mournLeft = parentAt == null ? 0 : YoungDragonConfig.mournTicks();
         double a = random.nextDouble() * Math.PI * 2;
         leaveDir = new Vec3(Math.cos(a), 0, Math.sin(a));
         setMode(LEAVE_MODE, YoungDragonConfig.leaveTicks());
@@ -197,6 +207,10 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
         if (tickCount % 40 == 0 && mode != LEAVE_MODE && !YoungDragons.belongs(server, this)) leave();
         modeTicks++;
         if (mode == LEAVE_MODE) {
+            if (mournLeft > 0 && mourned != null) {
+                mourn();
+                return;
+            }
             steer(leaveDir.add(0, 0.25, 0).normalize().scale(YoungDragonConfig.fleeSpeed()), 0.1);
             if (modeTicks >= modeLength) discard();
             return;
@@ -207,6 +221,23 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
             case LAND_MODE -> land();
             case PERCH_MODE -> perch();
             default -> glide();
+        }
+    }
+
+    /** It rises a little, hangs there facing its slain parent, and calls to it: no one answers. */
+    private void mourn() {
+        modeTicks = 0; // it has not left yet
+        setDeltaMovement(getDeltaMovement().scale(0.85).add(0, onGround() ? 0.06 : 0.006, 0));
+        Vec3 to = mourned.subtract(position());
+        if (to.horizontalDistanceSqr() > 1.0e-4) {
+            setYRot(Mth.approachDegrees(getYRot(), (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90.0F, 10.0F));
+            yBodyRot = getYRot();
+            yHeadRot = getYRot();
+        }
+        int gone = YoungDragonConfig.mournTicks() - mournLeft--;
+        if (gone % 45 == 15) {
+            triggerAnim(Anims.ACTION, "call");
+            playSound(io.github.rowena151.endoverhaul.registry.ModSounds.YOUNG_DRAGON_AMBIENT.get(), 3.0F, gone < 45 ? 1.15F : 0.9F);
         }
     }
 
@@ -503,7 +534,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(Anims.gaitController(this, "base", 8, state -> state.setAndContinue(basePose())));
-        controllers.add(Anims.actions(this, MODEL, "hurt"));
+        controllers.add(Anims.actions(this, MODEL, "hurt", "call"));
     }
 
     @Override

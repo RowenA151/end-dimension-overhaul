@@ -93,6 +93,7 @@ public final class ClusterFights {
     private static final class WildFight {
         final io.github.rowena151.endoverhaul.lattice.Domain domain;
         final ChunkPos nestChunk;
+        final Roost.Timers scales = new Roost.Timers();
         boolean ticket;
         int missingTicks;
 
@@ -241,6 +242,7 @@ public final class ClusterFights {
             if (d != null) {
                 f.missingTicks = 0;
                 data.setLastSeen(key, d.chunkPosition().toLong());
+                if (d.isAlive()) Roost.shedOverTime(end, new int[] {f.domain.centerX() * e, f.domain.centerZ() * e}, d, f.scales, 20);
             } else if ((f.missingTicks += 20) >= EndOverhaulConfig.dragonSeekSeconds() * 20 && data.lastSeen(key) != null) {
                 ChunkPos seen = new ChunkPos(data.lastSeen(key));
                 end.getChunkSource().addRegionTicket(SEEK, seen, 2, seen);
@@ -435,7 +437,7 @@ public final class ClusterFights {
         DomainRegistry.get(server).setState(key, DomainState.SLAIN, end.getGameTime());
         var w = EndLattice.get(server).cluster(dragon.cell()).domain(dragon.wild());
         if (w != null) DomainRegistry.get(server).noteWild(w); // so a dragon can find its way back (wildDragons.returns)
-        io.github.rowena151.endoverhaul.young.YoungDragons.onParentDied(end, key); // docs/20: its young scatter, their domains fade
+        io.github.rowena151.endoverhaul.young.YoungDragons.onParentDied(end, key, dragon.position()); // docs/20: its young scatter, their domains fade
         BlockPos o = dragon.getFightOrigin();
         EyrieRewards.dropWild(end, io.github.rowena151.endoverhaul.skylayer.SkyGround.heightmapPos(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, o), dragon.rewardFighters());
         EndOverhaul.LOGGER.info("Wild dragon {}/wild{} slain", dragon.cell(), dragon.wild());

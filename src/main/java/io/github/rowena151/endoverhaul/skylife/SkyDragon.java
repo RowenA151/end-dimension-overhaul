@@ -69,6 +69,8 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     public static final int SOARING = 0, ESCORTING = 1, LANDING = 2, PERCHED = 3, HUNTING = 4, STOOPING = 5, FEEDING = 6, WINGING = 7, ASLEEP = 8, REARING = 9, LABOURING = 10;
     /** Ticks into its spit clip that the breath leaves its jaws. */
     private static final int SPIT_LEAD = 7;
+    /** Ticks between its looks at how a player moves. */
+    private static final int STEP = 10;
 
     private static final EntityDataAccessor<Integer> MODE = SynchedEntityData.defineId(SkyDragon.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> SCALE = SynchedEntityData.defineId(SkyDragon.class, EntityDataSerializers.FLOAT);
@@ -100,6 +102,10 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     private Vec3 lastAt = Vec3.ZERO;
     @Nullable private LivingEntity quarry;
     @Nullable private Player watched;
+    /** The player it has come down beside to sniff at; where a player it minds stood last, and for how long they have kept still. */
+    @Nullable private Player visiting;
+    @Nullable private Vec3 stoodAt;
+    private int stillFor;
     /** The skyfish it is after or has in its jaws, and the dragon it flies beside. */
     @Nullable private LivingEntity prey;
     @Nullable private SkyDragon partner;
@@ -348,6 +354,8 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     /** Goes to look {@code p} over: circles them a while. */
     public void lookOver(Player p) {
         watched = p;
+        stoodAt = null;
+        stillFor = 0;
         clockwise = random.nextBoolean();
         setMode(ESCORTING, SkyLifeConfig.escortTicks());
         playAction("roar");
@@ -363,7 +371,48 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
             soar();
             return;
         }
+        if (modeTicks % STEP == 0) {
+            stillFor = strode(p) < 1.0 && p.onGround() ? stillFor + STEP : 0;
+            if (SkyLifeConfig.visitStill() > 0 && stillFor >= SkyLifeConfig.visitStill() && visit(server, p)) return;
+        }
         circle(p.position(), SkyLifeConfig.escortRadius(), SkyLifeConfig.escortHeight(), SkyLifeConfig.speed());
+    }
+
+    /** How far {@code p} went since it last looked, {@link #STEP} ticks ago. */
+    private double strode(Player p) {
+        double went = stoodAt == null ? 0 : p.position().distanceTo(stoodAt);
+        stoodAt = p.position();
+        return went;
+    }
+
+    /** Comes down beside {@code p}, who has stood still for it, if there is level ground there. Public for tests. */
+    public boolean visit(ServerLevel server, Player p) {
+        double off = getBbWidth() / 2 + SkyLifeConfig.visitDistance(), a = Math.atan2(getZ() - p.getZ(), getX() - p.getX());
+        for (int i = 0; i < 8; i++) {
+            double b = a + (i + 1) / 2 * (i % 2 == 0 ? 1 : -1) * Math.PI / 4; // its own side of them first
+            Vec3 at = sitAt(server, Mth.floor(p.getX() + Math.cos(b) * off), Mth.floor(p.getZ() + Math.sin(b) * off), p.getBlockY(), 3);
+            if (at == null) continue;
+            perch = at;
+            watched = null;
+            visiting = p;
+            stoodAt = null;
+            setMode(LANDING, 600);
+            return true;
+        }
+        stillFor = 0;
+        return false;
+    }
+
+    /** Beside a player it has come down to: it turns its head to them and sniffs. Whoever moves off or at it in a hurry sends it up. Whether it stays. */
+    private boolean sniff() {
+        Player p = visiting;
+        if (p == null) return false;
+        if (!seen(p) || p.level() != level() || distanceTo(p) > getBbWidth() + 12 || modeTicks % STEP == 0 && strode(p) > SkyLifeConfig.visitStartle()
+                || modeTicks >= SkyLifeConfig.visitTicks()) return false;
+        face(p.position().subtract(position()), 2.5F);
+        if (modeTicks == 55) playAction("sniff"); // once it has folded its wings
+        if ((modeTicks == 70 || modeTicks == 120) && !isSilent()) playSound(io.github.rowena151.endoverhaul.registry.ModSounds.SKY_DRAGON_GROWL.get(), 1.5F, 1.5F);
+        return true;
     }
 
     /** Flies a circle of {@code r} round {@code c}, {@code up} over it: always for the point a little ahead of it on that circle. */
@@ -439,7 +488,10 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         noPhysics = true;
         freeTicks = 40;
         climbTicks = 40;
-        if (mode() == LANDING) soar();
+        if (mode() == LANDING) {
+            visiting = null;
+            soar();
+        }
     }
 
     // ---- the perch ----
@@ -463,18 +515,25 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         for (int i = 0; i < 16; i++) {
             double a = random.nextDouble() * Math.PI * 2, d = Math.sqrt(random.nextDouble()) * islandRadius * 0.8;
             int x = Mth.floor(island.getX() + Math.cos(a) * d), z = Mth.floor(island.getZ() + Math.sin(a) * d);
-            int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
-            for (int[] o : FEET) {
-                if (!server.hasChunk((x + o[0]) >> 4, (z + o[1]) >> 4)) return null;
-                int y = server.getHeight(Heightmap.Types.MOTION_BLOCKING, x + o[0], z + o[1]);
-                lo = Math.min(lo, y);
-                hi = Math.max(hi, y);
-            }
-            if (hi - lo > 1 || Math.abs(hi - island.getY()) > 12 || !server.getFluidState(new BlockPos(x, hi - 1, z)).isEmpty()) continue;
-            Vec3 at = new Vec3(x + 0.5, hi, z + 0.5);
-            if (server.noCollision(this, getDimensions(getPose()).makeBoundingBox(at).deflate(0.5, 0, 0.5).setMinY(at.y + 1)) && !taken(server, at)) return at;
+            Vec3 at = sitAt(server, x, z, island.getY(), 12);
+            if (at != null) return at;
         }
         return null;
+    }
+
+    /** The ground at x, z, if it is loaded, within {@code off} of {@code height}, and level, dry and clear enough to sit on; or null. */
+    @Nullable
+    private Vec3 sitAt(ServerLevel server, int x, int z, int height, int off) {
+        int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+        for (int[] o : FEET) {
+            if (!server.hasChunk((x + o[0]) >> 4, (z + o[1]) >> 4)) return null;
+            int y = server.getHeight(Heightmap.Types.MOTION_BLOCKING, x + o[0], z + o[1]);
+            lo = Math.min(lo, y);
+            hi = Math.max(hi, y);
+        }
+        if (hi - lo > 1 || Math.abs(hi - height) > off || !server.getFluidState(new BlockPos(x, hi - 1, z)).isEmpty()) return null;
+        Vec3 at = new Vec3(x + 0.5, hi, z + 0.5);
+        return server.noCollision(this, getDimensions(getPose()).makeBoundingBox(at).deflate(0.5, 0, 0.5).setMinY(at.y + 1)) && !taken(server, at) ? at : null;
     }
 
     /** Whether another sky dragon sits at {@code at}, or is coming down there. */
@@ -488,6 +547,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
 
     private void land(ServerLevel server) {
         if (perch == null || modeTicks >= modeLength) {
+            visiting = null;
             soar();
             return;
         }
@@ -511,7 +571,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         setDeltaMovement(Vec3.ZERO);
         noPhysics = false;
         setMode(PERCHED, between(SkyLifeConfig.perchMin(), SkyLifeConfig.perchMax()));
-        drowsy = random.nextDouble() < SkyLifeConfig.sleepChance();
+        drowsy = visiting == null && random.nextDouble() < SkyLifeConfig.sleepChance();
         playAction("land");
     }
 
@@ -519,6 +579,10 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         setDeltaMovement(Vec3.ZERO);
         if (perch == null) perch = position();
         if (distanceToSqr(perch) > 0.01) moveTo(perch.x, perch.y, perch.z, getYRot(), 0);
+        if (visiting != null) {
+            if (!sniff()) rise(server);
+            return;
+        }
         Player near = SkyLifeConfig.waryDistance() <= 0 || modeTicks % 10 != 0 ? null
                 : server.getNearestPlayer(getX(), getY(), getZ(), getBbWidth() / 2 + SkyLifeConfig.waryDistance(), SkyDragon::seen);
         if (near == null && modeTicks < modeLength) {
@@ -545,6 +609,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     public void rise(ServerLevel server) {
         if (isPerched() && random.nextDouble() < SkyLifeConfig.shedChance()) shed(server);
         perch = null;
+        visiting = null;
         playAction("takeoff");
         setDeltaMovement(0, 0.4, 0);
         noPhysics = true; // clear of the nest's lip
@@ -696,6 +761,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     public void hunt(LivingEntity by) {
         if (SkyLifeConfig.angerTicks() <= 0 || !fairGame(by)) return;
         if (isPerched() && level() instanceof ServerLevel server) rise(server);
+        visiting = null;
         if (by != quarry && (inhale > 0 || mode() == REARING || mode() == STOOPING) && quarry != null && fairGame(quarry)) {
             pending = by; // the warning is on another: it finishes with them first
             angerTicks = SkyLifeConfig.angerTicks();
@@ -1078,7 +1144,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(Anims.gaitController(this, "base", 12, state -> state.setAndContinue(basePose())));
-        controllers.add(Anims.actions(this, MODEL, "hurt", "roar", "spit", "land", "takeoff"));
+        controllers.add(Anims.actions(this, MODEL, "hurt", "roar", "spit", "land", "takeoff", "sniff"));
     }
 
     @Override

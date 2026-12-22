@@ -115,6 +115,8 @@ final class FilmTour {
         if (onlys.stream().anyMatch(o -> "film-well-".startsWith(o))) well(end, sink);
         if (onlys.stream().anyMatch(o -> "film-skydragon-".startsWith(o))) stoop(end, sink);
         if (onlys.stream().anyMatch(o -> "film-keeperfar-".startsWith(o))) far(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-skyvisit-".startsWith(o))) visit(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-eyasmourns-".startsWith(o))) mourn(end, sink);
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-fight-" + f.mob() + "-").startsWith(o))) fight(end, f, sink);
         sink.add("film-done", List.of("tick rate 20"), 20, FilmTour::cut);
@@ -331,6 +333,45 @@ final class FilmTour {
         });
         sink.add("film-skydragon-hunt", List.of(), 420, () -> roll("skydragon"));
         sink.add("film-skydragon-cut", List.of("tick rate 20"), 5, () -> {
+            fixed = null;
+            cut();
+        });
+    }
+
+    /** A Sky Dragon circling the player, who stands still until it has come down and sniffed at them (scripts/film.sh skyvisit). */
+    private static void visit(ServerLevel end, VisualPassTour.Sink sink) {
+        sink.add("film-skyvisit-set", List.of("tick rate 20", "gamemode creative @s", END + "tp @s " + (X + 0.5) + " " + Y + " " + (Z - 14.5) + " 0 0"), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+        });
+        sink.add("film-skyvisit-roll", List.of("tick rate 10"), 10, () -> {
+            var me = end.getServer().getPlayerList().getPlayers().get(0);
+            var d = (io.github.rowena151.endoverhaul.skylife.SkyDragon) bring(end, "endoverhaul:sky_dragon", "", X + 0.5, Z + 22.5, 180);
+            d.moveTo(X + 0.5, Y + 14, Z + 22.5, 180, 0);
+            d.keepTo(new BlockPos(X, Y, Z), 0);
+            d.lookOver(me);
+            fixed = null;
+        });
+        sink.add("film-skyvisit-play", List.of(), 760, () -> roll("skyvisit"));
+        sink.add("film-skyvisit-cut", List.of("tick rate 20", "gamemode spectator @s"), 5, () -> cut());
+    }
+
+    /** A young dragon whose parent has just fallen: it calls to it, then flies off (scripts/film.sh eyasmourns). */
+    private static void mourn(ServerLevel end, VisualPassTour.Sink sink) {
+        sink.add("film-eyasmourns-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + (Y + 1.5) + " " + (Z - 7.5) + " 0 0"), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+        });
+        sink.add("film-eyasmourns-roll", List.of("tick rate 10"), 10, () -> {
+            var d = (io.github.rowena151.endoverhaul.young.YoungDragon) bring(end, "endoverhaul:young_dragon", "", X + 0.5, Z + 0.5, 180);
+            d.moveTo(X + 0.5, Y + 3, Z + 0.5, 180, 0);
+            d.leave(new Vec3(X + 14.5, Y, Z - 4.5));
+            fixed = new Vec3(X + 0.5, Y + 3, Z + 0.5);
+        });
+        sink.add("film-eyasmourns-play", List.of(), 340, () -> roll("eyasmourns"));
+        sink.add("film-eyasmourns-cut", List.of("tick rate 20"), 5, () -> {
             fixed = null;
             cut();
         });
