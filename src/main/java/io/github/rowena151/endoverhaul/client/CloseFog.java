@@ -96,6 +96,12 @@ public final class CloseFog {
         return plain;
     }
 
+    /** Where this frame's terrain fog has hidden everything, ours or the plain one, in blocks; far past all we draw if there is none. */
+    static float end() {
+        float[] far = FarLand.closeFog();
+        return far != null ? far[1] : FarLand.airy() || plain <= 0 ? Float.MAX_VALUE : plain * share;
+    }
+
     /** Whether one of our fogs closes in at all. */
     static boolean closing() {
         return share < 0.999F || around > 0;
@@ -114,6 +120,10 @@ public final class CloseFog {
 
     /** How far the eye is into the deep layer, or 1 in its water. */
     private static float deep;
+
+    static float deep() {
+        return deep;
+    }
 
     /** How much night vision a shader pack is told of in the deep layer (not in a storm or the Starveil, which are to darken it), so that its unlit land is dim and not black. */
     public static float packLight() {

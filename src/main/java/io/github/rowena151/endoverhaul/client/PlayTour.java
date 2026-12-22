@@ -215,7 +215,12 @@ final class PlayTour {
                     ArenaStyle style = null;
                     for (ArenaStyle a : ArenaStyle.values()) if (name.equals("trial_" + a.name().toLowerCase(java.util.Locale.ROOT))) style = a;
                     ArenaStyle arena = style;
+                    ArenaStyle deep = null;
+                    for (ArenaStyle a : ArenaStyle.values()) if (name.equals("halls_" + a.name().toLowerCase(java.util.Locale.ROOT))) deep = a;
+                    ArenaStyle under = deep;
                     if (arena != null) scene(sink, scene, () -> trial(arena, c), 1900, Bot.HUNT);
+                    // the same dungeon from its court: on foot past its urns and lesser vaults to the core, then its trial: halls_chain_forge ...
+                    else if (under != null) scene(sink, scene, () -> halls(under, c), 4800, Bot.TREK);
                     else scene(sink, scene, () -> {
                         if (!structure(name)) biome(name);
                     }, 1200, Bot.WANDER);
@@ -248,6 +253,7 @@ final class PlayTour {
             goal = null;
             hall = null;
             doorway = middle = null;
+            trialAhead = null;
             sights.clear();
             route = null;
             PlayPlaces.reset();
@@ -463,6 +469,17 @@ final class PlayTour {
         double e = lat.settings().endScale();
         for (var s : WildDungeonSites.near(lat, c.centerX() * e, c.centerZ() * e, 16_000)) {
             if (s.style() != style) continue;
+            var rooms = io.github.rowena151.endoverhaul.structure.TrialHallsPiece.in(end, s.chunkX(), s.chunkZ());
+            for (var room : rooms)
+                if (room.core() != null) {
+                    BlockPos at = room.core();
+                    for (int cx = -2; cx <= 2; cx++) for (int cz = -2; cz <= 2; cz++) end.getChunk((at.getX() >> 4) + cx, (at.getZ() >> 4) + cz);
+                    if (!(end.getBlockEntity(at) instanceof TrialCoreBlockEntity t)) continue;
+                    core = t;
+                    EndOverhaul.LOGGER.info("PLAY in a {}", room.chamber());
+                    beside(at, 5);
+                    return;
+                }
             for (int cx = -3; cx <= 3; cx++) for (int cz = -3; cz <= 3; cz++) end.getChunk((s.x() >> 4) + cx, (s.z() >> 4) + cz);
             for (int cx = -1; cx <= 1; cx++)
                 for (int cz = -1; cz <= 1; cz++)
@@ -475,6 +492,36 @@ final class PlayTour {
         }
         EndOverhaul.LOGGER.warn("PLAY no {} arena", style);
     }
+
+    /** At the head of the stair of the nearest dungeon of this kind that has halls: its side rooms' vaults and its cores are what the bot goes to see. */
+    private static void halls(ArenaStyle style, Cluster c) {
+        var lat = EndLattice.get(server);
+        double e = lat.settings().endScale();
+        for (var s : WildDungeonSites.near(lat, c.centerX() * e, c.centerZ() * e, 40_000)) {
+            if (s.style() != style) continue;
+            var rooms = io.github.rowena151.endoverhaul.structure.TrialHallsPiece.in(end, s.chunkX(), s.chunkZ());
+            if (rooms.isEmpty()) continue;
+            for (var room : rooms) {
+                var b = room.getBoundingBox();
+                for (int x = b.minX() >> 4; x <= b.maxX() >> 4; x++) for (int z = b.minZ() >> 4; z <= b.maxZ() >> 4; z++) end.getChunk(x, z);
+                if (room.lesserVault() != null) sights.add(room.lesserVault());
+            }
+            for (var room : rooms)
+                if (room.core() != null && end.getBlockEntity(room.core()) instanceof TrialCoreBlockEntity t) {
+                    sights.add(room.core());
+                    trialAhead = t;
+                    break;
+                }
+            home = Vec3.atBottomCenterOf(rooms.get(0).court());
+            player().teleportTo(end, home.x, home.y, home.z, 0, 0);
+            EndOverhaul.LOGGER.info("PLAY halls {} from {}: {}", rooms.stream().map(r -> r.chamber() == null ? r.kind().name() : r.chamber().name()).toList(), home, sights);
+            return;
+        }
+        EndOverhaul.LOGGER.warn("PLAY no {} halls", style);
+    }
+
+    /** The Trial Core a TREK ends at, started when the bot gets there. */
+    private static TrialCoreBlockEntity trialAhead;
 
     /** Beside the Trial Core of the hall under the End City nearest the spawn cluster. */
     private static void undercroft(Cluster c) {
@@ -943,6 +990,14 @@ final class PlayTour {
             return;
         }
         if (!p.onGround() || end.getGameTime() % 10 != 0) return;
+        if (sight == null && trialAhead != null) {
+            core = trialAhead;
+            trialAhead = null;
+            home = Vec3.atBottomCenterOf(core.getBlockPos());
+            note("TREK", "at the core: " + core.tryStart(p, net.minecraft.world.item.ItemStack.EMPTY));
+            bot = Bot.HUNT;
+            return;
+        }
         if (sight == null && PlayPlaces.next()) return;
         lost = 0;
         BlockPos to = sight == null ? BlockPos.containing(home) : sight, from = TourRoute.footing(end, BlockPos.containing(p.position().add(0, 0.1, 0)), 1);
@@ -998,7 +1053,7 @@ final class PlayTour {
             var there = mc.level.getBlockState(at);
             if (!there.is(net.minecraft.world.level.block.Blocks.CHEST) && !there.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) {
                 note("REACHED", BuiltInRegistries.BLOCK.getKey(there.getBlock()) + " at " + at.toShortString());
-                if (there.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get()))
+                if (there.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.VOID_ALTAR.get()) || there.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get()))
                     mc.gameMode.useItemOn(me, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false));
                 sights.remove(0);
                 route = null;

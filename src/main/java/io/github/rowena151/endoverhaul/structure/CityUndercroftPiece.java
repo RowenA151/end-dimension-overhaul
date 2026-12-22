@@ -122,20 +122,24 @@ public class CityUndercroftPiece extends RuinBuild implements CityPiece {
      * chunk) must not reach into it. Reads the region's own structure starts, as vanilla's decoration does: thread safe.
      */
     public static boolean near(WorldGenLevel level, BlockPos pos, int clear) {
-        var city = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
-                .get(net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY);
-        if (city == null) return false;
+        return near(level, pos, clear, net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY, CityUndercroftPiece.class);
+    }
+
+    /** Whether a {@code kind} of piece of {@code structure} lies within {@code clear} blocks of {@code pos}. */
+    static boolean near(WorldGenLevel level, BlockPos pos, int clear, net.minecraft.resources.ResourceKey<Structure> structure, Class<? extends StructurePiece> kind) {
+        var of = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).get(structure);
+        if (of == null) return false;
         int cx = pos.getX() >> 4, cz = pos.getZ() >> 4;
         for (int i = -1; i <= 1; i++)
             for (int j = -1; j <= 1; j++) {
                 if (!level.hasChunk(cx + i, cz + j)) continue;
-                for (long ref : level.getChunk(cx + i, cz + j).getReferencesForStructure(city)) {
+                for (long ref : level.getChunk(cx + i, cz + j).getReferencesForStructure(of)) {
                     ChunkPos p = new ChunkPos(ref);
                     if (!level.hasChunk(p.x, p.z)) continue; // farther than this step may read
-                    var start = level.getChunk(p.x, p.z, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS).getStartForStructure(city);
+                    var start = level.getChunk(p.x, p.z, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS).getStartForStructure(of);
                     if (start == null || !start.isValid()) continue;
                     for (StructurePiece piece : start.getPieces())
-                        if (piece instanceof CityUndercroftPiece && piece.getBoundingBox().inflatedBy(clear).isInside(pos)) return true;
+                        if (kind.isInstance(piece) && piece.getBoundingBox().inflatedBy(clear).isInside(pos)) return true;
                 }
             }
         return false;

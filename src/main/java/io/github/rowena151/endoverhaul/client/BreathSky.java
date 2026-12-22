@@ -412,6 +412,7 @@ public final class BreathSky {
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, layer.frameBufferId);
         GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
         layer.bindWrite(true);
+        CloudLight.open();
         RenderSystem.enableBlend();
         // Colour blends over what is behind (so the layer holds colour times coverage); coverage adds up in alpha.
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
