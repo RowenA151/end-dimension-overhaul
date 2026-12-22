@@ -93,6 +93,7 @@
     "MusicManagerMixin",
     "GroveParticleLifeMixin",
     "CryingObsidianLifeMixin",
-    "LevelRendererSkyCullMixin"
+    "LevelRendererSkyCullMixin",
+    "SodiumSkyCullMixin"
   ]
 }
