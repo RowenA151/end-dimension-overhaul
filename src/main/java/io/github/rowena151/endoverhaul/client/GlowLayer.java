@@ -101,7 +101,7 @@ public final class GlowLayer<T extends GeoAnimatable> extends GeoRenderLayer<T> 
             double dist = Math.sqrt(mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(e.position()));
             s *= 1.0F + LookConfig.GLOW_FAR.f() * Mth.clamp((float) (dist - 32) / 64.0F, 0.0F, 1.0F);
         }
-        s += flares;
+        s = PackGlow.strength(s + flares);
         RenderType glow = RenderType.eyes(own != null ? own : glowOf(getTextureResource(animatable)));
         // it is added to what is there: strength past 1 is drawn as further passes
         for (; s > 0.01F; s -= 1.0F) {

@@ -197,6 +197,28 @@ final class SkyLayerTour {
         });
         sink.add(n + "-floor", List.of(), 160, () -> see(at.get(), 2.4, 13, -4, 0, 0, -19));
         sink.add(n + "-far", List.of(), 160, () -> see(at.get(), 0.9, 105, 24, 0, 0, 0));
+        // A storm drifting through its arena, the eye itself clear of it: the fight must still be seen (look.clouds.nearLand).
+        sink.add(n + "-storm", List.of("gamerule doDaylightCycle false"), 160, () -> {
+            int[] v = at.get().vault();
+            double x = at.get().x() + 0.5 - (v[0] - at.get().x()) * 1.1, y = at.get().y() - 13.5, z = at.get().z() + 0.5 - (v[2] - at.get().z()) * 1.1;
+            long now = end.getGameTime(), found = now;
+            double most = 0;
+            for (long t = now; t < now + 200_000; t += 200) {
+                double k = storm(at.get().x(), y, at.get().z(), t) * (1 - storm(x, y, z, t));
+                if (k > most) {
+                    most = k;
+                    found = t;
+                }
+            }
+            if (end.getServer().getWorldData().overworldData() instanceof net.minecraft.world.level.storage.PrimaryLevelData data) data.setGameTime(found);
+            io.github.rowena151.endoverhaul.EndOverhaul.LOGGER.info("TOUR observatory storm {} at {}", most, found);
+            eye(x, y, z, v[0] + 0.5, v[1] + 4, v[2] + 0.5);
+        });
+    }
+
+    /** How thick the storm is at a spot at world time {@code time}. */
+    private static double storm(double x, double y, double z, long time) {
+        return Math.max(SkyBanks.density(x, y, z, time, SkyStormConfig.params()), SkyBanks.density(x, y, z, time, SkyStormConfig.seaParams()));
     }
 
     /** Stands the eye {@code d} from an Observatory's middle at bearing {@code b} off its spoke and {@code h} over the platform, looking at the second such spot. */

@@ -328,6 +328,7 @@ public final class EndOverhaulClient {
         CarryView.register(); // docs/22: what it looks like to be carried by skyfish
         MigrationView.register(); // docs/22: the migration routes' currents
         DrifterTrail.register(); // a gliding Void Drifter's trails
+        MawLight.register(); // a Wyrm's lit jaws, under a shader pack
         DomeEdge.register();
         io.github.rowena151.endoverhaul.compat.SpyglassImprovementsCompat.register();
         e.enqueueWork(() -> {
