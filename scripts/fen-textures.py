@@ -48,25 +48,6 @@ def norm(img):
     return lambda x, y: (lum(px[x, y]) - lo) / max(1e-6, hi - lo)
 
 
-def ashen_moss():
-    moss = load(os.path.join(OWN, 'breath_moss.png')).crop((0, 0, 16, 16))
-    end = load(os.path.join(VAN, 'end_stone.png'))
-    l = norm(moss)
-    ep = end.load()
-    r = random.Random(71)
-    stops = [(0.0, (96, 96, 92)), (0.45, (118, 118, 112)), (0.8, (136, 135, 128)), (1.0, (150, 148, 140))]
-    img = Image.new('RGBA', (16, 16))
-    px = img.load()
-    for y in range(16):
-        for x in range(16):
-            c = ramp(l(x, y), stops)
-            if r.random() < 0.07:  # a fleck of the End Stone it crumbles to
-                e = ep[x, y]
-                c = tuple(clamp(c[i] * 0.55 + e[i] * 0.45) for i in range(3))
-            px[x, y] = c + (255,)
-    return img
-
-
 def fen_silt():
     mud = load(os.path.join(VAN, 'mud.png'))
     l = norm(mud)
@@ -119,6 +100,6 @@ def fen_silt_dry():
     return img
 
 
-for name, img in [('ashen_moss', ashen_moss()), ('fen_silt', fen_silt()), ('fen_silt_dry', fen_silt_dry())]:
+for name, img in [('fen_silt', fen_silt()), ('fen_silt_dry', fen_silt_dry())]:
     img.save(os.path.join(OUT, name + '.png'))
     print('wrote', name)

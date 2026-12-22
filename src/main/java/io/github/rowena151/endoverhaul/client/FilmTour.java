@@ -316,7 +316,7 @@ final class FilmTour {
         });
         sink.add("film-pour-roll", List.of("tick rate 10"), 10, () -> {
             fixed = new Vec3(X + 0.2, Y + 1.4, Z + 1.5);
-            actor = bring(end, "endoverhaul:ingestor", ",Stock:4,Seed:{id:\"minecraft:phantom_membrane\",count:1}", X - 1.8, Z + 1.5, 200);
+            actor = bring(end, "endoverhaul:ingestor", ",Stock:4,Seed:{id:\"minecraft:ghast_tear\",count:1}", X - 1.8, Z + 1.5, 200);
             bring(end, "endoverhaul:end_brewer", "", X + 0.6, Z + 1.5, 120);
             bring(end, "endoverhaul:end_brewer", "", X - 3.0, Z + 8.0, 60);
         });

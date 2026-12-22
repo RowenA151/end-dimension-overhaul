@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.combat.AttackTurns;
 import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.FlyerCombatConfig;
 import io.github.rowena151.endoverhaul.entity.Wyrm;
@@ -160,6 +161,25 @@ public final class FlyerCombatGameTests {
         });
     }
 
+    /** A swoop broken off by a blow gives its turn up at once. */
+    @GameTest(template = "empty27", batch = "flyerfights", timeoutTicks = 300)
+    public static void aStruckWyrmShadowGivesUpItsTurn(GameTestHelper h) {
+        int[] struck = {0};
+        fight(h, prey -> {
+            WyrmShadow s = put(h, ModWyrms.WYRM_SHADOW.get(), MID + 0.5, 9, MID - 9);
+            s.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 9999));
+            s.setTarget(prey);
+            return s;
+        }, (m, prey, t) -> {
+            if (struck[0] == 0 && AttackTurns.attacking(m, prey) > 0) {
+                struck[0] = t;
+                m.hurt(m.damageSources().generic(), 1);
+            }
+            h.assertTrue(struck[0] > 0 && t >= struck[0] + 4, "it never took a turn");
+            if (AttackTurns.attacking(m, prey) > 0) stop("it still holds its turn");
+        });
+    }
+
     @GameTest(template = "empty27", batch = "flyerfights", timeoutTicks = 200)
     public static void aWyrmShadowDoesNotBiteAsItHangsThere(GameTestHelper h) {
         boolean[] tried = {false};
@@ -214,6 +234,60 @@ public final class FlyerCombatGameTests {
             if (prey.getHealth() < 1000) stop("the slam hit five blocks from where it came down");
             if (c.onGround() && c.isSlamming()) flat[0]++;
             h.assertTrue(flat[0] >= FlyerCombatConfig.slamSplat() - 2, "it lay splatted only " + flat[0] + " ticks");
+        });
+    }
+
+    /** In a Drift field's weak gravity it hangs in the air far longer, and still comes down on you. */
+    @GameTest(template = "empty27", batch = "flyerfights", timeoutTicks = 400)
+    public static void aSlamInWeakGravityStillLands(GameTestHelper h) {
+        fight(h, prey -> {
+            Mob c = cube(h, 3, 2);
+            c.getAttribute(Attributes.GRAVITY).setBaseValue(0.02);
+            c.setTarget(prey);
+            return c;
+        }, (m, prey, t) -> {
+            TearCube c = (TearCube) m;
+            if (c.getTarget() == null) c.setTarget(prey);
+            if (prey.getHealth() == 1000 && !c.isSlamming() && t > 60) stop("its slam ended " + (c.getY() - prey.getY()) + " blocks up");
+            h.assertTrue(prey.getHealth() < 1000, "it never came down");
+        });
+    }
+
+    @GameTest(template = "empty27", batch = "flyerfights", timeoutTicks = 200)
+    public static void aSlammingCubeNeitherJoinsNorDrinks(GameTestHelper h) {
+        TearCube[] other = {null};
+        fight(h, prey -> {
+            TearCube c = (TearCube) cube(h, 3, 3);
+            c.setTarget(prey);
+            c.setMergeCooldown(0);
+            other[0] = put(h, ModTearPond.TEAR_CUBE.get(), MID - 6, 1, MID - 6);
+            other[0].setSize(1, true);
+            other[0].setNoAi(true);
+            other[0].setMergeCooldown(0);
+            return c;
+        }, (m, prey, t) -> {
+            TearCube c = (TearCube) m;
+            if (c.getTarget() == null) c.setTarget(prey);
+            h.assertTrue(c.isSlamming(), "it never slammed");
+            if (c.canJoin(other[0]) || other[0].canJoin(c) || c.wantsToDrink()) stop("it would join or drink in mid-slam");
+        });
+    }
+
+    /** It hunts at a slime's pace: vanilla hops three times as often when it means harm. */
+    @GameTest(template = "empty27", batch = "flyerfights", timeoutTicks = 600)
+    public static void aHuntingTearCubeHopsAsFastAsASlime(GameTestHelper h) {
+        int[] hops = {0};
+        boolean[] ground = {true};
+        fight(h, prey -> {
+            TearCube c = (TearCube) cube(h, 2, 4);
+            c.setTarget(prey);
+            return c;
+        }, (m, prey, t) -> {
+            if (m.getTarget() == null) m.setTarget(prey);
+            if (ground[0] && !m.onGround()) hops[0]++;
+            ground[0] = m.onGround();
+            h.assertTrue(t >= 420, "counting");
+            if (hops[0] < 14) stop("it hopped only " + hops[0] + " times in 400 ticks");
         });
     }
 
