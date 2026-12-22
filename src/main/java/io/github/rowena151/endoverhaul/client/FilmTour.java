@@ -134,6 +134,7 @@ final class FilmTour {
         if (onlys.stream().anyMatch(o -> "film-eyasmourns-".startsWith(o))) mourn(end, sink);
         if (onlys.stream().anyMatch(o -> "film-eyasplays-".startsWith(o))) play(end, sink);
         if (onlys.stream().anyMatch(o -> "film-wyrmswims-".startsWith(o))) swims(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-elderrides-".startsWith(o))) elder(end, sink);
         if (onlys.stream().anyMatch(o -> "film-dragonvisit-".startsWith(o))) company(end, sink);
         if (onlys.stream().anyMatch(o -> "film-dragonbeats-".startsWith(o))) beats(end, sink);
         for (Film f : FILMS)
@@ -615,6 +616,47 @@ final class FilmTour {
             });
         }
         sink.add("film-wyrmswims-cut", List.of("tick rate 20"), 5, () -> {
+            fixed = null;
+            cut();
+        });
+    }
+
+    /** An Elder Wyrm hanging about, swimming round, carrying somebody, then told to rest and to get up again (scripts/film.sh elderrides). */
+    private static void elder(ServerLevel end, VisualPassTour.Sink sink) {
+        var w = new io.github.rowena151.endoverhaul.elder.ElderWyrm[1];
+        sink.add("film-elderrides-set", List.of("tick rate 20", "gamemode spectator @s", END + "tp @s " + (X + 0.5) + " " + (Y + 1.8) + " " + (Z - 5.5) + " 0 0"), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+        });
+        sink.add("film-elderrides-roll", List.of("tick rate 10"), 10, () -> {
+            fixed = new Vec3(X + 0.5, Y + 2.6, Z + 2.5);
+            w[0] = (io.github.rowena151.endoverhaul.elder.ElderWyrm) bring(end, "endoverhaul:elder_wyrm", "", X - 1.5, Z + 2.5, 70);
+            w[0].goalSelector.removeAllGoals(g -> true);
+            w[0].moveTo(X - 1.5, Y + 2, Z + 2.5, 70, 0);
+        });
+        sink.add("film-elderrides-hang", List.of(), 340, () -> roll("elderrides"));
+        double[][] way = {{-7, 3, 6}, {-3, 4, 9}, {5, 2.5, 7}, {7, 3.5, 2}, {1, 2.5, 2}, {-6, 4, 3}, {-6, 2.5, 8}, {2, 6, 9}, {7, 3, 5}, {0, 1.5, 2.5}};
+        for (int lap = 0; lap < 2; lap++) for (int i = 0; i < way.length; i++) {
+            double[] at = way[i];
+            boolean mount = lap == 1 && i == 0;
+            sink.add("film-elderrides-" + lap + "-" + i, i + lap == 0 ? List.of(END + "tp @s " + (X + 0.5) + " " + (Y + 2.8) + " " + (Z - 7) + " 0 0") : List.of(), 40, () -> {
+                follow(w[0]);
+                if (mount) bring(end, "minecraft:husk", ",NoAI:1b,Silent:1b", X, Z, 0).startRiding(w[0], true);
+                w[0].getNavigation().moveTo(X + at[0], Y + at[1], Z + at[2], 2.5);
+            });
+        }
+        sink.add("film-elderrides-down", List.of(), 260, () -> {
+            w[0].getPassengers().forEach(Entity::discard);
+            w[0].getNavigation().stop();
+            w[0].setOrderedToSit(true);
+        });
+        sink.add("film-elderrides-up", List.of(), 140, () -> {
+            w[0].setOrderedToSit(false);
+            bring(end, "minecraft:husk", ",NoAI:1b,Silent:1b", X, Z, 0).startRiding(w[0], true);
+            w[0].getNavigation().moveTo(X - 6, Y + 5, Z + 7, 2.5);
+        });
+        sink.add("film-elderrides-cut", List.of("tick rate 20"), 5, () -> {
             fixed = null;
             cut();
         });

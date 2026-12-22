@@ -60,7 +60,7 @@ public final class SerpentMotion implements BodyMotion<SerpentMotion.Now> {
         for (Object[] f : new Object[][] {{"tail_tip", 0.4F, 2.4F, 0.5F}, {"tail_fan", 0.42F, 2.2F, 0.4F}, {"neck_1", 0.13F, 0F, 1F}, {"neck", 0.15F, 7F, 0.7F}, {"head", 0.17F, 7F, 0.65F},
                 {"jaw", 0.09F, 0F, 1F}, {"eye", 0.05F, 0F, 1F}, {"lip", 0.08F, 0F, 1F}, {"tongue", 0.12F, 0F, 1F}, {"throat", 0.16F, 4F, 0.4F}, {"frill_tip", 0.16F, 3.4F, 0.34F},
                 {"frill", 0.12F, 4.2F, 0.4F}, {"crest", 0.15F, 4.4F, 0.4F}, {"spine", 0.15F, 4.6F, 0.4F}, {"fin", 0.2F, 3.4F, 0.45F}, {"beard", 0.2F, 2.6F, 0.32F}, {"mane", 0.2F, 2.8F, 0.34F},
-                {"whisker", 0.22F, 2.3F, 0.32F}, {"foreleg_foot", 0.16F, 5F, 0.5F}, {"hindleg_foot", 0.18F, 5F, 0.5F}, {"foreleg_low", 0.14F, 6F, 0.6F}, {"hindleg_low", 0.16F, 6F, 0.6F}})
+                {"whisker", 0.22F, 2.3F, 0.32F}, {"barbel", 0.2F, 2.6F, 0.32F}, {"brow", 0.13F, 5F, 0.5F}, {"foreleg_foot", 0.16F, 5F, 0.5F}, {"hindleg_foot", 0.18F, 5F, 0.5F}, {"foreleg_low", 0.14F, 6F, 0.6F}, {"hindleg_low", 0.16F, 6F, 0.6F}})
             all.add(new MotionRig.Feel((String) f[0], (float) f[1] / q, (float) f[2] * q, (float) f[3]));
         return all;
     }
@@ -196,7 +196,8 @@ public final class SerpentMotion implements BodyMotion<SerpentMotion.Now> {
         sway = toward(sway, want * (now.carried && !ground ? 0.55F : 1), ease, 2 * much);
         aloft = toward(aloft, ground || now.stance == Stance.REAR ? 0 : now.carried ? 0.4F : 1, ease, 2.5F * much);
         float steep = ground ? 0.6F : 0.5F + nature.idle; // hardly moving, a little rise is not a steep climb
-        pitch = toward(pitch, clamp((float) Math.toDegrees(Math.atan2(climb, Math.max(steep, speed))), -62, 62), ease, 4 * much);
+        float most = now.carried ? 30 : 62; // whoever rides it sits level, so it stays near it
+        pitch = toward(pitch, clamp((float) Math.toDegrees(Math.atan2(climb, Math.max(steep, speed))), -most, most), ease, 4 * much);
         if (rolling > 0) {
             float was = rolling / ROLL;
             rolling = Math.max(0, rolling - dt * (loose ? 1 : 1.6F)); // it brings one it is in the middle of to its end

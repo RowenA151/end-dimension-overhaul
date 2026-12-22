@@ -205,8 +205,18 @@ public class MobLifeWaterGameTests {
 
     @GameTest(template = "empty5", batch = "moblife_vault", timeoutTicks = 300)
     public static void aVaulterGoesOverAGrazer(GameTestHelper h) {
+        goesOver(h, 7);
+    }
+
+    /** One that stands right beside it walks off for a run at it first. */
+    @GameTest(template = "empty5", batch = "moblife_vaultnear", timeoutTicks = 300)
+    public static void aVaulterTooCloseToAGrazerBacksOffFirst(GameTestHelper h) {
+        goesOver(h, 1.9);
+    }
+
+    private static void goesOver(GameTestHelper h, double from) {
         field(h, 16);
-        var v = put(h, ModVaulters.VAULTER.get(), 2.5, 1, -4.5, 0);
+        var v = put(h, ModVaulters.VAULTER.get(), 2.5, 1, 2.5 - from, 0);
         var g = put(h, ModGrazers.BREATH_GRAZER.get(), 2.5, 1.5, 2.5, 0);
         g.setNoAi(true);
         boolean[] over = {false};
@@ -306,7 +316,7 @@ public class MobLifeWaterGameTests {
         h.runAfterDelay(5, () -> h.assertTrue(Onlooker.hear(h.getLevel(), at, 24, 60) >= 1, "it is deaf"));
         h.succeedWhen(() -> {
             Vec3 to = at.subtract(o.getEyePosition()).normalize();
-            h.assertTrue(o.tickCount > 5 && o.getViewVector(1).dot(to) > 0.9, "it looks elsewhere");
+            h.assertTrue(o.tickCount > 5 && o.getViewVector(1).dot(to) > 0.9, "it looks elsewhere: " + o + " aged " + o.tickCount + ", " + o.getViewVector(1).dot(to));
             clear(h);
         });
     }

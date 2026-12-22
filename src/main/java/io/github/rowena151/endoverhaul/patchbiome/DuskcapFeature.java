@@ -25,8 +25,8 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * as it rises, under a broad shallow cap with a drooping rim), a few small Duskcap stalks, and mycelium in patches over
  * the End Stone ({@code mushroom.groundShare}). Every cap grows lit or dim by the seeded life; life catch-up ({@link DuskcapGlow}) switches a whole cap at once by
  * the live life once its chunk loads (world gen never reads the live state). A giant's stalk roots at least
- * 5 blocks inside the chunk and its cap reaches at most 8 past it, inside the area a feature may write. Leaves chunks
- * with a structure on or by them alone.
+ * 5 blocks inside the chunk and its cap reaches at most 8 past it, inside the area a feature may write. Keeps
+ * clear of a structure's pieces ({@link PatchLand}).
  */
 public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
     private static final long GROUND_SALT = 0x5BE0CD19137E2179L, SPILL_SALT = 0x7137449123EF65CDL;
@@ -55,7 +55,6 @@ public class DuskcapFeature extends Feature<NoneFeatureConfiguration> {
         RandomSource r = ctx.random();
         int cx = ctx.origin().getX() >> 4, cz = ctx.origin().getZ() >> 4;
         long seed = level.getSeed();
-        if (!PatchLand.free(level, cx, cz)) return false;
         PatchLand land = PatchLand.withSpill(level, cx, cz, ModPatchBiomes.DUSKCAP_FOREST, headroom());
         if (land.land == 0 && land.spilled == 0) return false;
         if (!EyrieGen.clear(seed, land.x0 + 8, land.z0 + 8)) return false; // nothing in a nest's breath-cleared ground

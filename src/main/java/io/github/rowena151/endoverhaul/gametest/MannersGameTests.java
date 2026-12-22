@@ -64,7 +64,11 @@ public final class MannersGameTests {
         floor(h);
         var c = one(h, ModCustodian.CUSTODIAN.get(), 5, 8);
         Shellward s = one(h, ModKeeperCompanions.SHELLWARD.get(), 12, 8);
-        h.runAfterDelay(25, () -> h.assertTrue(Minds.hear(h.getLevel(), h.absoluteVec(new Vec3(8.5, 2, 4.5)), 12) >= 2, "they are deaf"));
+        c.goalSelector.removeAllGoals(g -> !(g instanceof Manners.Hold)); // on a stroll it would let the noise pass
+        h.runAfterDelay(25, () -> {
+            int heard = Minds.hear(h.getLevel(), h.absoluteVec(new Vec3(8.5, 2, 4.5)), 12);
+            h.assertTrue(heard >= 2, "only " + heard + " of them heard: " + c + " aged " + c.tickCount + " shows " + c.manners().shown() + ", " + s + " aged " + s.tickCount + " shows " + s.manners().shown());
+        });
         h.runAfterDelay(34, () -> {
             shows(h, c, "perk");
             h.assertTrue(c.manners().holding(), "the Custodian walks on");
@@ -75,17 +79,21 @@ public final class MannersGameTests {
     }
 
     /** A Hollow still knows the First, and is known. */
-    @GameTest(template = "empty27", batch = BATCH, timeoutTicks = 100)
+    @GameTest(template = "empty27", batch = BATCH, timeoutTicks = 400)
     public static void aHollowAndAFirstGreet(GameTestHelper h) {
         floor(h);
         var f = one(h, ModFirst.THE_FIRST.get(), 6, 8);
         var o = one(h, ModHollow.HOLLOW.get(), 9, 8);
-        h.runAfterDelay(25, () -> h.assertTrue(o.manners().greet(h.getLevel()), "nobody to greet"));
-        h.runAfterDelay(45, () -> {
-            shows(h, o, "greet");
-            shows(h, f, "greet");
-            h.succeed();
-        });
+        // the First does not stroll off, and either may have something of its own to end first
+        f.goalSelector.removeAllGoals(g -> !(g instanceof Manners.Hold));
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(o.manners().greet(h.getLevel()), "nobody to greet"))
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    shows(h, o, "greet");
+                    shows(h, f, "greet");
+                })
+                .thenSucceed();
     }
 
     /** One that is walking goes on: a moment would be dropped on screen, and it would only stop for nothing. */

@@ -210,9 +210,11 @@ public final class Encounters {
         Vaulter v = (Vaulter) me;
         double gap = Math.sqrt(Mth.square(o.getX() - me.getX()) + Mth.square(o.getZ() - me.getZ())), want = 2.2 + o.getBbWidth() / 2;
         me.getLookControl().setLookAt(o, 30, 40);
+        if (gap < want - 0.5) g.there = 0; // the Grazer has drifted up to it
         if (g.there == 0) {
-            if (gap < want - 1) { // too close for a run at it
-                Vec3 off = me.position().subtract(o.position()).multiply(1, 0, 1).normalize().scale(want + 1);
+            if (gap < want - 0.5) { // too close: it would go up its flank and come down on its back
+                // well beyond where it needs to be: a walk of two blocks is over before so wide a creature takes a step
+                Vec3 off = me.position().subtract(o.position()).multiply(1, 0, 1).normalize().scale(want + 4);
                 if (t % 10 == 0) me.getNavigation().moveTo(o.getX() + off.x, me.getY(), o.getZ() + off.z, 1);
             } else if (gap > want + 2) {
                 if (t % 10 == 0) me.getNavigation().moveTo(o, 1);
