@@ -69,6 +69,12 @@ public final class Mind {
                 && nature.free().test(mob);
     }
 
+    /** What it is about, for the film log. */
+    public String about() {
+        return "free " + free() + ", friend " + (friend != null) + ", chase " + (chase != null) + ", asleep " + dozing() + ", hears " + (sound != null)
+                + ", dread " + (dread != null) + ", danger " + (danger != null) + ", target " + (mob.getTarget() != null) + ", grounded " + mob.onGround() + ", pose " + mob.getPose();
+    }
+
     /** How far its head reaches past its hit box. */
     double ahead() {
         return nature.ahead() * mob.getScale() * mob.getAgeScale();

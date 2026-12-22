@@ -57,8 +57,8 @@ final class FilmHerds {
             }
         });
         sink.add(n + "about", List.of(), 100, () -> FilmTour.roll("herd-" + h.name()));
-        sink.add(n + "greet", List.of(), 140, () -> say("greet " + cast.get(0).getPose() + cast.get(1).getPose(), Minds.of(cast.get(0)).meet(cast.get(1))));
-        sink.add(n + "play", List.of(), 160, () -> say("play", cast.size() > 2 && Minds.of(cast.getLast()).romp(cast.get(2))));
+        sink.add(n + "greet", List.of(), 140, () -> say("greet [" + Minds.of(cast.get(0)).about() + "] [" + Minds.of(cast.get(1)).about() + "]", Minds.of(cast.get(0)).meet(cast.get(1))));
+        sink.add(n + "play", List.of(), 160, () -> say("play [" + Minds.of(cast.getLast()).about() + "] [" + Minds.of(cast.get(Math.min(2, cast.size() - 1))).about() + "]", cast.size() > 2 && Minds.of(cast.getLast()).romp(cast.get(2))));
         sink.add(n + "noise", List.of(), 100, () -> {
             end.playSound(null, x, y + 1, z + 7, net.minecraft.sounds.SoundEvents.STONE_BREAK, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
             say("noise", Minds.hear(end, new Vec3(x - 7, y + 1, z + 3), 16) > 0);

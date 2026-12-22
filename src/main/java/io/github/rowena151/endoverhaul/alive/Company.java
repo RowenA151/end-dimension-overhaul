@@ -14,7 +14,7 @@ final class Company {
 
     /** Free to be asked: awake, not already with somebody, nothing else on its mind. */
     static boolean open(@Nullable Mind o) {
-        return o != null && o.friend == null && o.chase == null && o.free() && !o.dozing() && o.sound == null && o.mob.onGround() | o.mob.isNoGravity();
+        return o != null && o.friend == null && o.chase == null && o.free() && !o.dozing() && o.sound == null && (o.mob.onGround() || o.mob.isNoGravity());
     }
 
     /** Goes where the one its herd goes by goes, a little after it and a little to one side. */
