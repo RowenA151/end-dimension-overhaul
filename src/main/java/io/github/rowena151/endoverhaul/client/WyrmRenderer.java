@@ -5,7 +5,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 /** The Wyrm's final model (GeckoLib); a falling Wyrm tumbles by its own fall animation. */
-public class WyrmRenderer extends GeoEntityRenderer<Wyrm> {
+public class WyrmRenderer extends GeoEntityRenderer<Wyrm> implements QuickCubes<Wyrm> {
     public WyrmRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new NamedGeoModel<>("wyrm"));
         shadowRadius = 0.5F;
