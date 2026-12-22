@@ -9,6 +9,7 @@ import io.github.rowena151.endoverhaul.registry.ModChorusWood;
 import io.github.rowena151.endoverhaul.registry.ModCrawlers;
 import io.github.rowena151.endoverhaul.registry.ModItems;
 import io.github.rowena151.endoverhaul.shelf.DriftFields;
+import io.github.rowena151.endoverhaul.registry.ModWeather;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -535,7 +536,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         Vec3 c = Vec3.atCenterOf(pos);
         level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.62F, 0.86F, 1.0F), 0.7F),
                 c.x, c.y, c.z, 2, 0.35, 0.35, 0.35, 0.0);
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, c.x, c.y, c.z, 1, 0.3, 0.3, 0.3, 0.01);
+        level.sendParticles(ModWeather.VOID_SPARK.get(), c.x, c.y, c.z, 1, 0.3, 0.3, 0.3, 0.01);
     }
 
     // ---- feeding ----
@@ -1101,7 +1102,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         if (startleIn > 0 && --startleIn == 0) swell();
         if (swelling <= 0) return;
         getNavigation().stop();
-        if (swelling % 3 == 0) level.sendParticles(net.minecraft.core.particles.ParticleTypes.PORTAL, getX(), getY() + 0.3, getZ(), 4, 0.25, 0.15, 0.25, 0.3);
+        if (swelling % 3 == 0) level.sendParticles(ModWeather.VOID_SPARK.get(), getX(), getY() + 0.3, getZ(), 4, 0.25, 0.15, 0.25, 0.03);
         if (--swelling == 0) puff(level);
     }
 
@@ -1110,7 +1111,7 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         playAction("puff");
         playSound(ModSounds.CHORUS_CRAWLER_PUFF.get(), 1.0F, 1.0F);
         double r = CrawlerCombatConfig.puffRadius();
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, getX(), getY() + 0.3, getZ(), 40, r * 0.3, 0.3, r * 0.3, 0.08);
+        level.sendParticles(ModWeather.VOID_SPARK.get(), getX(), getY() + 0.3, getZ(), 40, r * 0.3, 0.3, r * 0.3, 0.08);
         int n = 0;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r),
                 e -> (e instanceof net.minecraft.world.entity.player.Player || e == getLastHurtByMob() && !e.getType().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES))

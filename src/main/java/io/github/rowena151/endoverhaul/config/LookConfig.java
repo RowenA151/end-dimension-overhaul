@@ -136,16 +136,7 @@ public final class LookConfig {
     public static final Num GLOW_PULSE = d("glow", "pulse", 0.18, 0.0, 1.0, "How much the glows breathe (0: steady).");
 
     // ---- the dragon's ground marks (server) ----
-    public static final Num MARK_SCALE = d("marks", "scale", 1.6, 0.2, 6.0, "A telegraph mark's particle size, times the attack's own.");
-
-    // ---- attack warnings drawn whole (telegraph/Telegraph) ----
-    public static final Num TELE_RANGE = d("telegraph", "range", 160.0, 16.0, 512.0, "Attack warnings are sent to players within this many blocks.");
-    public static final Num TELE_FLASH = t("telegraph", "flashTicks", 8, 0, 40, "Ticks a warning flashes as its hit lands (0: it just fades).");
-    public static final Num TELE_BODY = d("telegraph", "opacity", 0.5, 0.0, 1.0, "Client: how solid a warning's ground is.");
-    public static final Num TELE_EDGE = d("telegraph", "edgeHeight", 1.2, 0.0, 6.0, "Client: how high the light stands on a warning's edge, blocks (0: flat).");
-    public static final Num TELE_EDGE_FAR = d("telegraph", "farEdge", 0.025, 0.0, 0.2, "Client: the light on the edge grows by this many blocks for each block it is away, so it still shows from eye level across an arena.");
-    public static final Num TELE_LINE = d("telegraph", "lineWidth", 0.2, 0.02, 2.0, "Client: a warning's edge line close up, blocks.");
-    public static final Num TELE_FAR = d("telegraph", "farLine", 0.01, 0.0, 0.1, "Client: the edge line grows by this many blocks for each block it is away, so it never thins out of sight (0: no growth).");
+    public static final Num MARK_SCALE = d("marks", "scale", 1.6, 0.2, 6.0, "A glowing mote's size (a chain's gold), times the attack's own.");
 
     // ---- what a creature's power does to the ground and air (fx/Stir) ----
     public static final Num STIR_RANGE = d("stir", "range", 128.0, 16.0, 512.0, "Stirred ground and drawn-in breath are sent to players within this many blocks.");
