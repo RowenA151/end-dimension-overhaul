@@ -336,7 +336,7 @@ public final class SmokeTest {
         }));
         add.accept(new Check("/locate finds the main stronghold at the cluster center", () -> {
             var reg = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
-            var holder = reg.getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.STRONGHOLD);
+            var holder = reg.getHolderOrThrow(io.github.rowena151.endoverhaul.structure.MainStronghold.key());
             var found = ow.getChunkSource().getGenerator().findNearestMapStructure(ow, net.minecraft.core.HolderSet.direct(holder), BlockPos.ZERO, 100, false);
             require(found != null, "no stronghold");
             BlockPos p = found.getFirst();
@@ -502,12 +502,8 @@ public final class SmokeTest {
             require(Math.abs(t.pos().x - x) < 6 && Math.abs(t.pos().z - z) < 6, "stronghold portal landed at " + t.pos() + ", Eyrie room at " + x + "," + z);
         }));
         add.accept(new Check("the stronghold's real portal room and a Threshold frame land on the Eyrie and the satellite", () -> {
-            var reg = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
-            var stronghold = reg.getOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.STRONGHOLD);
-            var start = ow.getChunk(spawn.centerX() >> 4, spawn.centerZ() >> 4, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(stronghold);
-            require(start != null, "no stronghold start");
-            var room = start.getPieces().stream().filter(p -> p instanceof net.minecraft.world.level.levelgen.structure.structures.StrongholdPieces.PortalRoom)
-                    .findFirst().orElseThrow().getBoundingBox().getCenter();
+            require(io.github.rowena151.endoverhaul.structure.MainStronghold.start(ow, spawn) != null, "no stronghold start");
+            var room = io.github.rowena151.endoverhaul.structure.MainStronghold.portalRoom(ow, spawn).getCenter();
             var stand = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(ow);
             stand.moveTo(room.getX() + 0.5, room.getY(), room.getZ() + 0.5);
             var t = io.github.rowena151.endoverhaul.travel.PositionalTravel.frame(ow, stand, room);
@@ -540,7 +536,7 @@ public final class SmokeTest {
             require(pairFrame != null && pairFrame.lit(ow), "the ruin frame was not lit by the trip back");
         }));
         add.accept(new Check("the Eyrie portal and the stronghold's portal room are a pair both ways", () -> {
-            net.minecraft.world.level.levelgen.structure.BoundingBox room = io.github.rowena151.endoverhaul.travel.PositionalTravel.strongholdPortalRoom(ow, spawn);
+            net.minecraft.world.level.levelgen.structure.BoundingBox room = io.github.rowena151.endoverhaul.structure.MainStronghold.portalRoom(ow, spawn);
             require(room != null, "no stronghold portal room");
             int[] corner = io.github.rowena151.endoverhaul.structure.EyriePortal.corner(spawn, e);
             var eyrie = io.github.rowena151.endoverhaul.travel.PortalFrame.find(end, corner[0], corner[1], 4, null);
@@ -1016,20 +1012,35 @@ public final class SmokeTest {
                     (int) Math.hypot(b.getX() - w.nearX(), b.getZ() - w.nearZ()));
         }));
         add.accept(new Check("the main stronghold's portal room has a chest with a Rift Gate", () -> {
-            var reg = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
-            var stronghold = reg.getOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.STRONGHOLD);
-            var start = ow.getChunk(spawn.centerX() >> 4, spawn.centerZ() >> 4, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(stronghold);
-            require(start != null && start.isValid(), "no stronghold start at the cluster center");
-            var room = start.getPieces().stream().filter(p -> p instanceof net.minecraft.world.level.levelgen.structure.structures.StrongholdPieces.PortalRoom).findFirst();
-            require(room.isPresent(), "stronghold has no portal room");
-            var box = room.get().getBoundingBox();
+            require(io.github.rowena151.endoverhaul.structure.MainStronghold.start(ow, spawn) != null, "no stronghold start at the cluster center");
+            var box = io.github.rowena151.endoverhaul.structure.MainStronghold.portalRoom(ow, spawn);
+            require(box != null, "stronghold has no portal room");
             for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
                 for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) ow.getChunk(cx, cz, ChunkStatus.FULL, true);
-            boolean found = false;
+            BlockPos chest = null;
             for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()))
-                if (ow.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity c && c.getLootTable() != null
-                        && c.getLootTable().location().equals(io.github.rowena151.endoverhaul.EndOverhaul.id("chests/stronghold_portal_room"))) found = true;
-            require(found, "no Rift Gate chest in the portal room " + box);
+                if (ow.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity c
+                        && io.github.rowena151.endoverhaul.structure.MainStronghold.PORTAL_ROOM_LOOT.equals(c.getLootTable())) chest = p.immutable();
+            require(chest != null, "no Rift Gate chest in the portal room " + box);
+            require(ow.getBlockState(chest.above()).isAir() && ow.getBlockState(chest.below()).isSolid(), "the Rift Gate chest at " + chest + " is shut in or hangs in the air");
+        }));
+        add.accept(new Check("every main stronghold round the spawn cluster stands at its cluster's center and has a portal room", () -> {
+            int reach = Integer.getInteger("endoverhaul.strongholds", 1), without = 0, all = 0; // -PsmokeJvmArgs=-Dendoverhaul.strongholds=8 for 289
+            StringBuilder where = new StringBuilder();
+            for (int i = -reach; i <= reach; i++)
+                for (int j = -reach; j <= reach; j++) {
+                    Cluster c = l.cluster(i, j);
+                    all++;
+                    require(io.github.rowena151.endoverhaul.structure.MainStronghold.start(ow, c) != null, "no stronghold start at the center of cluster " + i + "," + j);
+                    if (io.github.rowena151.endoverhaul.structure.MainStronghold.portalRoom(ow, c) != null) continue;
+                    without++;
+                    where.append(' ').append(i).append(',').append(j);
+                }
+            require(without == 0, without + " of " + all + " main strongholds have no portal room: clusters" + where);
+            // Better Strongholds' own spread is shut off: its strongholds stand only here.
+            require(ow.getChunkSource().getGeneratorState().getPlacementsForStructure(server.registryAccess()
+                    .registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getHolderOrThrow(io.github.rowena151.endoverhaul.structure.MainStronghold.key())).size() == 1,
+                    "strongholds are placed by more than one structure set");
         }));
 
         add.accept(new Check("no XP Altar generates in the Overworld (crafted only, Rowen 2026-12-18)", () -> {
@@ -3348,6 +3359,24 @@ public final class SmokeTest {
             } finally {
                 server.getPlayerList().remove(fp);
             }
+        }));
+        add.accept(new Check("the terrain and biome rules know where this world's structure sets put End Cities and Ender Relays", () -> {
+            var sets = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET);
+            var state = end.getChunkSource().getGeneratorState();
+            var cities = sets.getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructureSets.END_CITIES);
+            var relays = sets.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE_SET, EndOverhaul.id("ender_relay")));
+            var at = new java.util.Random(11);
+            int nearCity = 0, nearRelay = 0;
+            for (int i = 0; i < 3000; i++) {
+                int cx = at.nextInt(20000) - 10000, cz = at.nextInt(20000) - 10000;
+                boolean city = state.hasStructureChunkInRange(cities, cx, cz, 3), relay = state.hasStructureChunkInRange(relays, cx, cz, 2);
+                require(city == io.github.rowena151.endoverhaul.worldgen.StructureSpots.nearEndCity(l.seed(), cx, cz, 3), "End City near chunk " + cx + "," + cz + ": " + city + ", the rules say otherwise");
+                // a relay's own exclusion zone can only take spots away
+                require(!relay || io.github.rowena151.endoverhaul.worldgen.StructureSpots.nearRelay(l.seed(), cx, cz, 2), "an Ender Relay near chunk " + cx + "," + cz + " the rules don't know");
+                if (city) nearCity++;
+                if (relay) nearRelay++;
+            }
+            require(nearCity > 0 && nearRelay > 0, "no End City or no Ender Relay near any of 3000 chunks: " + nearCity + ", " + nearRelay);
         }));
         add.accept(new Check("End biomes follow noise and rules: Wastes most, Grove, Shelf and Kelp Forest patches anywhere (never a whole domain), Margin round First sites", () -> {
             int es = l.settings().endScale();

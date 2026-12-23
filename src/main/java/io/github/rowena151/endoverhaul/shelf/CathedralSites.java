@@ -25,6 +25,11 @@ public final class CathedralSites {
 
     private record Key(long seed, int ci, int cj, int cell) {}
 
+    /** Forgets what is cached ({@link io.github.rowena151.endoverhaul.worldgen.WorldGenCaches}). */
+    public static void clearCaches() {
+        CACHE.clear();
+    }
+
     private static final ConcurrentHashMap<Key, Optional<int[]>> CACHE = new ConcurrentHashMap<>();
 
     private static long mix(long h) {

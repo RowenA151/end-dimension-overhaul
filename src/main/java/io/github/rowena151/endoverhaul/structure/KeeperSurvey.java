@@ -33,6 +33,12 @@ public final class KeeperSurvey {
     public record Found(BlockPos hall, ChunkPos start) {}
 
     private static final ConcurrentHashMap<Key, Optional<BlockPos>> STARTS = new ConcurrentHashMap<>();
+    /** Forgets what is cached ({@link io.github.rowena151.endoverhaul.worldgen.WorldGenCaches}). */
+    public static void clearCaches() {
+        STARTS.clear();
+        MAY_START.clear();
+    }
+
     /** {@link KeeperDungeonStructure#mayStart} per seed and chunk: each call walks a chunk's 81 sites, so repeat surveys reuse it. */
     private static final ConcurrentHashMap<Key, Boolean> MAY_START = new ConcurrentHashMap<>();
 

@@ -28,6 +28,12 @@ public final class DragonfallSource implements DensityFunction.SimpleFunction, C
 
     private record Entry(ClusterLattice lattice, Dragonfall falls, ConcurrentHashMap<Dragonfall.Site, DragonBones> bones) {}
 
+    /** Forgets what is cached ({@link io.github.rowena151.endoverhaul.worldgen.WorldGenCaches}). */
+    public static void clearCaches() {
+        ALL.clear();
+        last = null;
+    }
+
     private static final ConcurrentHashMap<ClusterLattice, Entry> ALL = new ConcurrentHashMap<>();
     private static volatile Entry last;
     /** Skeletons kept at a time (about a megabyte each). */
