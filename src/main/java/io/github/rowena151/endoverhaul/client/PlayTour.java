@@ -204,6 +204,7 @@ final class PlayTour {
                 case "moult", "boneshoals", "waters", "cliffglide", "cityaltar", "journey", "eyriebow", "eyriesword" -> PlayPlaces.scene(sink, scene, name, ax, az, perch, c);
                 // creatures put to use as a player would, mostly at home in the Overworld (PlayUses)
                 case "uses_lith", "uses_chime", "uses_shadow", "uses_mole", "uses_moth", "uses_stilled", "uses_hive", "uses_rasp" -> PlayUses.scene(sink, scene, name);
+                case "combat_bench", "combat_sling", "combat_gear", "combat_brew", "combat_fray" -> PlayCombat.scene(sink, scene, name);
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
                 // the sky's dungeons, their Trial Cores started as the bot comes in
                 case "aerie", "observatory" -> scene(sink, scene, () -> skyTrial(name.equals("aerie"), c), 4800, Bot.HUNT);
@@ -263,6 +264,7 @@ final class PlayTour {
             PlayPlaces.reset();
             PlayWhole.reset();
             PlayUses.reset();
+            PlayCombat.reset();
             atRest = false;
             TourRoute.avoid.clear();
             opened = false;
@@ -867,6 +869,7 @@ final class PlayTour {
         PlayPlaces.serverTick(player());
         PlayWhole.serverTick(player());
         PlayUses.serverTick();
+        PlayCombat.serverTick();
         if (bot == Bot.SEEK || bot == Bot.GLIDE && perched != null) flight(player());
         // its chunk may have been away while the bot was dead: the one that stands there now
         if (core != null && where.isLoaded(core.getBlockPos()) && where.getBlockEntity(core.getBlockPos()) instanceof TrialCoreBlockEntity t) core = t;
@@ -1231,6 +1234,7 @@ final class PlayTour {
             boolean inside = (bot == Bot.HUNT || bot == Bot.WALK) && home != null || where != end; // an arena or a hall, maybe under the ground
             server.execute(() -> {
                 if (PlayWhole.on()) PlayWhole.back();
+                else if (PlayCombat.on()) PlayCombat.stand();
                 else if (bot == Bot.USES) PlayUses.back();
                 else if (inside) beside(BlockPos.containing(home), 8);
                 else stand(at.x, at.z);
@@ -1272,7 +1276,10 @@ final class PlayTour {
             case LIFT -> PlayWhole.ride(mc, me);
             case DROP -> PlayWhole.drop(mc, me);
             case MARK -> PlayWhole.shoot(mc, me);
-            case USES -> PlayUses.tick(mc, me);
+            case USES -> {
+                if (PlayCombat.on()) PlayCombat.tick(mc, me);
+                else PlayUses.tick(mc, me);
+            }
             case LISTEN -> {
                 for (Entity e : mc.level.entitiesForRendering())
                     if (e instanceof Mob) {

@@ -330,6 +330,14 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         calm();
     }
 
+    /** Hit by a slung Chorus Fruit: it settles or calms as if fed one. False if it needed neither. */
+    public boolean fruited() {
+        if (overfull()) settle();
+        else if (feral()) calm();
+        else return false;
+        return true;
+    }
+
     /** One more gunpowder in the potion it brews or holds. */
     private InteractionResult addGunpowder(ServerLevel sl, Player player, ItemStack held) {
         boolean last = gunpowder() + 1 >= io.github.rowena151.endoverhaul.config.OverfullConfig.gunpowder();
