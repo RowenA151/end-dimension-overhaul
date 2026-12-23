@@ -81,7 +81,10 @@ public final class HurlGoal extends Goal implements WindUp {
             return false;
         }
         hole = carries ? null : ground(t);
-        if (!carries && hole == null) return false;
+        if (!carries && hole == null) { // nothing here it could tear out
+            cooldown = blinkBack(t) ? 6 : 40;
+            return false;
+        }
         return AttackTurns.claim(man, t, total(carries) + 10);
     }
 

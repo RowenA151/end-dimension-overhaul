@@ -6,7 +6,7 @@
 # Peaceful creatures that strike back (FilmFightBack): back-vaulter, back-dodge, back-calf, back-lances, back-stuck, back-reed, back-ray, back-elder, back-pod.
 # Videos land in run-tour/film/<mob>.mp4 (30 fps, game speed), with a contact sheet <mob>.png (5 frames a second).
 # Needs a tour world: scripts/tour.sh makes one (or copy one to run-tour/saves/tour).
-# Vanilla Endermen and Shulkers in the End (FilmEndFolk): folk-hurl, folk-bow, folk-swap, folk-cower, folk-snap, folk-shelter, folk-shell, folk-knock.
+# Vanilla Endermen and Shulkers in the End (FilmEndFolk): folk-hurl, folk-bow, folk-swap, folk-cower, folk-snap, folk-shelter, folk-shell, folk-knock; the Threshold Keeper's crew: folk-crew, folk-crewlast, folk-crewfall.
 # `scripts/film.sh change` films a Brewer growing into an Ingestor and shrinking back.
 set -euo pipefail
 cd "$(dirname "$0")/.."

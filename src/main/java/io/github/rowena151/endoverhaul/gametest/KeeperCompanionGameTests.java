@@ -105,6 +105,7 @@ public final class KeeperCompanionGameTests {
     public static void keeperRalliesItsCompanions(GameTestHelper h) {
         floor(h);
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(2, 1, 2));
+        k.setCrew(0); // or they run off into other tests
         k.setNoAi(true);
         ChainboundCrawler c = h.spawn(ModKeeperCompanions.CHAINBOUND_CRAWLER.get(), new BlockPos(0, 1, 0));
         c.setPersistenceRequired();
@@ -123,6 +124,7 @@ public final class KeeperCompanionGameTests {
     public static void keeperAndCompanionsAreAllies(GameTestHelper h) {
         floor(h);
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(2, 1, 2));
+        k.setCrew(0); // or they run off into other tests
         k.setNoAi(true);
         ChainboundCrawler c = h.spawn(ModKeeperCompanions.CHAINBOUND_CRAWLER.get(), new BlockPos(0, 1, 0));
         c.setPersistenceRequired();
@@ -157,6 +159,7 @@ public final class KeeperCompanionGameTests {
     public static void keeperDeathBreaksItsShellwards(GameTestHelper h) {
         floor(h);
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(2, 1, 2));
+        k.setCrew(0); // or they run off into other tests
         k.setNoAi(true);
         Shellward w = h.spawn(ModKeeperCompanions.SHELLWARD.get(), new BlockPos(4, 1, 4));
         w.setNoAi(true);

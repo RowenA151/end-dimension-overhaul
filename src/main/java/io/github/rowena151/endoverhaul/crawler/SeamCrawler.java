@@ -11,10 +11,13 @@ import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.MobCombatConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -259,9 +262,16 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
         }
     }
 
-    /** Caught in bright light, it runs for the nearest dark spot it can find. */
+    /**
+     * Caught in bright light, it runs for the nearest dark spot it can reach. Where none is near, any dark spot it can set
+     * out for will do, and it looks for a near one again {@link #LOOK_AGAIN} ticks later at the soonest.
+     */
     static final class FleeLightGoal extends Goal {
+        /** Dark floors nearest to it that one path search weighs against each other. */
+        private static final int SPOTS = 12;
+        private static final int LOOK_AGAIN = 10;
         private final SeamCrawler crawler;
+        private int nextLook;
 
         FleeLightGoal(SeamCrawler crawler) {
             this.crawler = crawler;
@@ -270,19 +280,39 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
 
         @Override
         public boolean canUse() {
-            return crawler.isBright(crawler.blockPosition());
+            return crawler.tickCount >= nextLook && crawler.isBright(crawler.blockPosition());
         }
 
         @Override
         public void start() {
             int range = EndOverhaulConfig.crawlerFleeRange();
+            crawler.getNavigation().stop(); // forget whatever it was heading for
+            Path way = crawler.getNavigation().createPath(darkFloors(range), 0);
+            if (way != null && way.canReach() && crawler.getNavigation().moveTo(way, 1.3)) return;
+            nextLook = crawler.tickCount + LOOK_AGAIN;
             for (int i = 0; i < 16; i++) {
                 Vec3 v = DefaultRandomPos.getPos(crawler, range, 4);
-                if (v != null && !crawler.isBright(BlockPos.containing(v))) {
-                    crawler.getNavigation().moveTo(v.x, v.y, v.z, 1.3);
-                    return;
-                }
+                if (v != null && !crawler.isBright(BlockPos.containing(v)) && crawler.getNavigation().moveTo(v.x, v.y, v.z, 1.3)) return;
             }
+        }
+
+        /** The floors nearest to it that are dark under its whole body, at most {@link #SPOTS} of them. */
+        private Set<BlockPos> darkFloors(int range) {
+            int wide = Mth.floor(crawler.getBbWidth() + 1) - 1; // as path nodes count it: from the node's block towards +x and +z
+            Set<BlockPos> spots = new HashSet<>();
+            for (BlockPos p : BlockPos.withinManhattan(crawler.blockPosition(), range, 4, range)) {
+                if (!crawler.level().getBlockState(p).getCollisionShape(crawler.level(), p).isEmpty() || !darkOver(p, wide)) continue;
+                BlockPos below = p.below();
+                if (!crawler.level().getBlockState(below).isFaceSturdy(crawler.level(), below, Direction.UP)) continue;
+                spots.add(p.immutable());
+                if (spots.size() >= SPOTS) break;
+            }
+            return spots;
+        }
+
+        private boolean darkOver(BlockPos p, int wide) {
+            for (BlockPos at : BlockPos.betweenClosed(p, p.offset(wide, 0, wide))) if (crawler.isBright(at)) return false;
+            return true;
         }
 
         @Override
