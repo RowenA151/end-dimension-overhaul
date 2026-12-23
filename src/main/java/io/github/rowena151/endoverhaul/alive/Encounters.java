@@ -183,8 +183,8 @@ public final class Encounters {
     /** {@code o} shows {@code mood} toward {@code to}, by whatever way it has of showing one, if it has one and is free to; whether it did. */
     static boolean answer(LivingEntity o, String mood, LivingEntity to) {
         if (o instanceof FolkCompany.Folk f) return f.company().show(mood, to);
-        if (o instanceof Manners.Mannered m) m.manners().show(mood, to.getEyePosition());
-        else if (o instanceof TearFrog f) f.triggerAnim(Anims.MOOD, mood);
+        if (o instanceof Manners.Mannered m) return m.manners().show(mood, to.getEyePosition());
+        if (o instanceof TearFrog f) f.triggerAnim(Anims.MOOD, mood);
         else if (Minds.of(o) instanceof Mind m && !m.dozing()) m.show(mood);
         else return false;
         return true;

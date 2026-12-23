@@ -213,10 +213,13 @@ public class MobLifeWaterGameTests {
 
     static void meet(GameTestHelper h, String name, net.minecraft.world.entity.PathfinderMob a, net.minecraft.world.entity.LivingEntity b, java.util.function.BooleanSupplier done) {
         boolean[] began = {false};
-        h.runAfterDelay(15, () -> h.assertTrue(Encounters.ask(a, name, b), "it has no such meeting"));
+        int[] idle = {0};
+        // it may have begun by itself: asked in the middle of one, it would have a second right after
+        h.runAfterDelay(15, () -> h.assertTrue(Encounters.at(a, name) || Encounters.ask(a, name, b), "it has no such meeting"));
         h.onEachTick(() -> {
             began[0] |= Encounters.at(a, name);
-            if (h.getTick() > 40 && h.getTick() % 20 == 0 && !Encounters.at(a, name)) Encounters.ask(a, name, b); // it had something else on
+            idle[0] = Encounters.at(a, name) ? 0 : idle[0] + 1;
+            if (h.getTick() > 40 && idle[0] >= 20 && idle[0] % 20 == 0) Encounters.ask(a, name, b); // it had something else on
         });
         float health = b.getHealth();
         h.succeedWhen(() -> {

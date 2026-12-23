@@ -237,6 +237,7 @@ final class Moods {
         @Override
         public boolean canUse() {
             int after = MobLifeConfig.dozeAfter();
+            if (mind.here && mind.peace < after) mind.sleepy = mind.here = false; // woken before it lay down: the place is forgotten
             if (after <= 0 || mind.peace < after || !mind.free() || !mob.onGround() && !mob.isNoGravity()) return false;
             if (mind.herd.size() >= 2 && mind.leader() == mob && !(mind.sleepy && mind.here)) return false;
             beside = null;

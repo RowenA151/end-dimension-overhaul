@@ -236,12 +236,18 @@ public class FarMeetingGameTests {
     @GameTest(template = "empty5", batch = "far_duet", timeoutTicks = 700)
     public static void twoFrogsOfTwoWorldsCroakInTurn(GameTestHelper h) {
         two(h, ModTearPond.TEAR_FROG.get(), EntityType.FROG, (tear, frog) -> {
-            int[] alone = new int[2];
+            int[] alone = new int[2], both = new int[1];
             h.onEachTick(() -> {
                 boolean here = tear.getPose() == Pose.CROAKING, there = frog.getPose() == Pose.CROAKING;
-                if (Encounters.at(tear, "duet") && here != there) alone[here ? 0 : 1]++;
+                if (!Encounters.at(tear, "duet")) return;
+                if (here != there) alone[here ? 0 : 1]++;
+                else if (here && alone[0] > 0) both[0]++;
             });
-            meet(h, "duet", tear, frog, () -> alone[0] > 60 && alone[1] > 60);
+            meet(h, "duet", tear, frog, () -> {
+                // a frog's brain may start a croak at the end of a tick: it is stopped on the next
+                if (both[0] > 8) h.fail("they croaked over each other for " + both[0] + " ticks");
+                return alone[0] > 60 && alone[1] > 60 && !Encounters.at(tear, "duet") && frog.getPose() != Pose.CROAKING;
+            });
         });
     }
 

@@ -328,17 +328,28 @@ final class FarMeetings {
         Frog other = (Frog) o;
         me.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         g.hold(o, 20);
-        if (g.there == 0 && !Encounters.reach(me, o, 1.6, 1.0, t)) return t < 300;
+        if (g.there == 0 && !Encounters.reach(me, o, 1.6, 1.6, t)) {
+            quiet(me); // on the way neither says a word
+            quiet(other);
+            return t < 300;
+        }
         int n = g.there++, beat = n % 90;
         me.getLookControl().setLookAt(o, 30, 40);
+        if (((TearFrog) me).chorus().hushed()) { // somebody walked up: both fall silent
+            quiet(other);
+            return false;
+        }
         // a frog's brain croaks as it likes, over the other, and stops when it likes: here each keeps to its turn
-        Frog quiet = beat < 45 ? other : (TearFrog) me;
-        if (quiet.getPose() == Pose.CROAKING) quiet.setPose(Pose.STANDING);
+        quiet(beat < 45 ? other : me);
         if (beat == 0) ((TearFrog) me).croak();
-        if (beat < 45) ((TearFrog) me).chorus().swell();
+        if (beat < FrogChorus.CROAK_TICKS - 1) ((TearFrog) me).chorus().swell();
         if (beat == 45) other.playSound(SoundEvents.FROG_AMBIENT, 1.0F, 1.0F);
         if (beat >= 45 && beat < 80 && other.getPose() == Pose.STANDING) other.setPose(Pose.CROAKING);
-        if (beat == 80 && other.getPose() == Pose.CROAKING) other.setPose(Pose.STANDING);
+        if (beat == 80) quiet(other);
         return n < 350;
+    }
+
+    private static void quiet(LivingEntity frog) {
+        if (frog.getPose() == Pose.CROAKING) frog.setPose(Pose.STANDING);
     }
 }
