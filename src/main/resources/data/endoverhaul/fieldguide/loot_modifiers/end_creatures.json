@@ -2,6 +2,22 @@
   "replace": false,
   "additions": [
     {
+      "entry": "endoverhaul:storm_shardmole",
+      "value": "endoverhaul:stormglass"
+    },
+    {
+      "entry": "endoverhaul:gale_scutter",
+      "value": "endoverhaul:shellmeat"
+    },
+    {
+      "entry": "endoverhaul:hushed_scutter",
+      "value": "endoverhaul:shellmeat"
+    },
+    {
+      "entry": "endoverhaul:eggshell_knucklebone",
+      "value": "endoverhaul:shellmeat"
+    },
+    {
       "entry": "endoverhaul:breath_grazer",
       "value": "endoverhaul:breath_gel"
     },

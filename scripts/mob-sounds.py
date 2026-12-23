@@ -31,7 +31,7 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sound_synth import *  # noqa: E402,F403
 from sound_samples import cry, hit, hits, prompt, rec, shape  # noqa: E402
-from small_sounds import KINDS, MORE, SMALL, reach  # noqa: E402
+from small_sounds import KINDS, MORE, SMALL, part, reach  # noqa: E402
 
 ASSETS = Path(__file__).resolve().parent.parent / "src/main/resources/assets/endoverhaul"
 STEP = "footsteps"
@@ -889,6 +889,19 @@ def _(R, v):
     return space(R, mix((a, 0, 1), (b, 0.15, 0.7), (rec("lion_breath", 2.6, 1.1, 0.6), 1.2, 0.35)), 1.2, 0.28, 2200)
 
 
+@sound("elder_wyrm.inhale", -17, 2, "Elder Wyrm draws breath")
+def _(R, v):  # 1.8 s: an old bellows filling, slower and higher as it is full
+    p = [1, 0.93][v]
+    air = shape(rec("long_breath", 0.3, 1.75, [(0, 0.5 * p), (1, 0.85 * p)], fade=(0.3, 0.06)), [(0, 0.3), (1, 1)])
+    return space(R, mix((air, 0, 1), (shape(rec("whoosh_long", 0.4, 1.7, [(0, 0.5 * p), (1, 0.95 * p)], fade=(0.4, 0.06)), [(0, 0.2), (1, 1)]), 0, 0.7), (rec("low_growl", 0.4 + v, 1.6, 0.6 * p, fade=(0.4, 0.3)), 0, 0.35)), 0.7, 0.2, 2600)
+
+
+@sound("elder_wyrm.blow", -13, 3, "Elder Wyrm blows")
+def _(R, v):  # all of it let go, at 0 s
+    p = [1, 0.93, 1.06][v]
+    return space(R, mix((rec("lion_breath", 2.6, 1.4, 0.5 * p, fade=(0.005, 0.8)), 0, 1), (rec("low_woosh", 0.0, 0.58, 0.8 * p, fade=(0.005, 0.4)), 0, 1), (rec("gale", 1.0 + v, 1.5, 0.9 * p, fade=(0.02, 1.0)), 0, 0.7), (rec("horse_blow", 0.05, 0.6, 0.5 * p), 0, 0.5)), 1.2, 0.25, 2600)
+
+
 @sound("elder_wyrm.boost", -17, 3, "Elder Wyrm surges")
 def _(R, v):
     p = [1, 0.93, 1.07][v]
@@ -1472,6 +1485,19 @@ def _(R, v):
 def _(R, v):
     p = [1, 0.93, 1.07][v]
     return mix((rec("splash_b", 0.15, 1.2, 0.75 * p), 0, 1), (rec("wave_slap", 0.1, 0.6, 0.6 * p), 0, 0.8), (rec("bubble_a", 0.2, 0.8, 0.7), 0.35, 0.4), (unit(thump(R, 65, 0.25)), 0, 0.3))
+
+
+@sound("void_drifter.rear", -17, 3, "Void Drifter rears up")
+def _(R, v):  # 1.1 s: a rising moan, with tears running off it
+    p = [1, 0.93, 1.07][v]
+    call = shape(rec(["cow_a", "howler", "cow_b"][v], [0.4, 0.8, 0.3][v], 1.05, [(0, 0.5 * p), (1, 1.05 * p)], fade=(0.08, 0.08)), [(0, 0.5), (1, 1)])
+    return space(R, mix((call, 0, 1), (rec("water_basin", 9.8 + 0.8 * v, 1.0, 0.8 * p, fade=(0.05, 0.1)), 0, 0.7)), 0.9, 0.3, 2600)
+
+
+@sound("void_drifter.slam", -13, 3, "Void Drifter slams down")
+def _(R, v):  # its whole length, flat, at 0 s, and the wave of it going out
+    p = [1, 0.93, 1.07][v]
+    return space(R, mix((rec("wave_slap", 0.0, 0.6, 0.5 * p, fade=(0.002, 0.3)), 0, 1), (rec("splash_b", 0.15, 1.2, 0.6 * p), 0, 1), (unit(thump(R, 50, 0.35)), 0, 0.6), (rec("water_shore", 0.5 + v, 1.3, 0.8 * p, fade=(0.2, 0.7)), 0.1, 0.6)), 0.9, 0.25, 3000)
 
 
 @sound("void_drifter.eat", -22, 3, "Void Drifter eats")
@@ -2726,6 +2752,88 @@ def longer(fn, had, recipes):
 for _name, _recipes in MORE.items():
     _db, _had, _sub, _fn = SOUNDS[_name]
     SOUNDS[_name] = (_db, _had + len(_recipes), _sub, longer(_fn, _had, _recipes))
+
+
+# ---------------------------------------------------------------- the variants of the sky and the deep: their parents' voices, changed
+
+
+def tuned(x, k):
+    """The same sound k times as high, and that much shorter."""
+    return np.interp(np.arange(0, len(x) - 1, k), np.arange(len(x)), x)
+
+
+def kin(child, parent, name, was, tint, *leave):
+    """Every sound of {parent} for {child}: each recipe as it is, then {tint}(R, v, sound, small). Subtitles by its own name."""
+    for key in [k for k in SOUNDS if k.split(".")[0] == parent and k.split(".")[1] not in leave]:
+        db, takes, sub, fn = SOUNDS[key]
+        small = key.split(".")[1] in KINDS
+
+        def made(R, v, fn=fn, small=small):
+            return tint(R, v, unit(fn(R, v)), small)
+
+        SOUNDS[f"{child}.{key.split('.')[1]}"] = (db, takes, sub and sub.replace(was, name), made)
+
+
+def secs(x):
+    return len(x) / SR
+
+
+def in_sails(R, v, x, small):  # thinner, and the air in its side plates
+    x = tuned(x, 1.14)
+    return mix((x, 0, 1), (unit(part(R, v, "bedsheet", min(0.5, max(0.15, secs(x))), 1.5)), 0.01, 0.16 if small else 0.28))
+
+
+def under_sculk(R, v, x, small):  # lower, heard through a wet skin, with the dark round it
+    x = lowpass(tuned(x, 0.84), 2100, 1)
+    return space(R, mix((x, 0, 1), (unit(part(R, v, "wet_catch", min(0.4, max(0.12, secs(x))), 0.7)), 0.02, 0.12 if small else 0.22)), 1.1, 0.32, 1500)
+
+
+def with_static(R, v, x, small):  # glass on its back ticks against itself, and now and then it spits
+    x = tuned(x, 0.95)
+    return mix((x, 0, 1), (hits(R, "glass_strings", 1 if small else 3, 0.07, 0.09, 1.7 * R.uniform(0.92, 1.08)), 0.03, 0.18 if small else 0.32), (unit(highpass(part(R, v, "crackle", min(0.4, max(0.12, secs(x))), 1.4), 1800)), 0, 0.14 if small else 0.24))
+
+
+def in_eggshell(R, v, x, small):  # a thin house: higher, and it crackles where the bone would knock
+    x = highpass(tuned(x, 1.12), 180, 1)
+    return mix((x, 0, 1), (hits(R, "eggshell_dry", 1 if small else 2, 0.08, 0.1, 1.05 * R.uniform(0.92, 1.08)), 0.01, 0.2 if small else 0.45))
+
+
+kin("gale_scutter", "scutter", "Gale Scutter", "Scutter", in_sails)
+kin("hushed_scutter", "scutter", "Hushed Scutter", "Scutter", under_sculk)
+kin("storm_shardmole", "shardmole", "Storm Shardmole", "Shardmole", with_static)
+kin("eggshell_knucklebone", "knucklebone", "Eggshell Knucklebone", "Knucklebone", in_eggshell)
+kin("hushed_peeled", "peeled", "Hushed Peeled", "Peeled", under_sculk, "stare", "teleport")
+
+
+@sound("gale_scutter.gust", -19, 3, "Wind takes a Gale Scutter")
+def _(R, v):  # its plates clap shut and the air has it: a swell that carries on past you
+    p = [1, 0.93, 1.07][v]
+    return mix((hits(R, "mints", 5, 0.03, 0.05, 1.4 * p), 0, 0.5), (unit(rec("swoosh", 0, 0.7, 0.9 * p, fade=(0.05, 0.35))), 0.05, 1), (unit(part(R, v, "cloth_flap", 0.7, 1.35 * p, 3, (0.02, 0.4))), 0.12, 0.55))
+
+
+@sound("storm_shardmole.charge", -17, 3, "Storm Shardmole takes the lightning")
+def _(R, v):  # struck at 0 s: every rod rings, and it goes on spitting
+    p = [1, 0.94, 1.06][v]
+    return space(R, mix((unit(hit("thunder_a", v, 0.4, 1.3 * p)), 0, 0.5), (unit(part(R, v, "glass_strings", 1.2, 0.9 * p, 3, (0.003, 0.9))), 0.01, 0.9), (unit(highpass(part(R, v, "crackle", 1.4, 1.2 * p, 3, (0.01, 0.8)), 1500)), 0.05, 0.6)), 0.9, 0.25, 3500)
+
+
+@sound("storm_shardmole.shock", -15, 3, "Storm Shardmole's charge jumps over")
+def _(R, v):  # a snap at 0 s
+    p = [1, 0.92, 1.08][v]
+    return mix((unit(hit("match", v, 0.25, 1.5 * p)), 0, 0.8), (unit(hit("thunder_b", v, 0.35, 1.7 * p)), 0, 0.8), (unit(highpass(part(R, v, "crackle", 0.6, 1.5 * p, 3, (0.002, 0.4)), 1500)), 0.01, 0.8), (hits(R, "glass_strings", 3, 0.05, 0.15, 1.3 * p), 0.03, 0.35))
+
+
+@sound("storm_shardmole.shed", -19, 3, "Storm Shardmole sheds its rods")
+def _(R, v):  # it shakes, and glass comes off it piece by piece
+    p = [1, 0.95, 1.06][v]
+    return mix((hits(R, "glass_a", 4, 0.09, 0.3, 1.15 * p), 0.1, 0.8), (unit(part(R, v, "glass_strings", 0.7, 1.1 * p, 3, (0.02, 0.5))), 0, 0.6), (hits(R, "bottle_clink", 3, 0.13, 0.2, 1.3 * p), 0.3, 0.5))
+
+
+@sound("hushed_scutter.alarm", -17, 4, "Hushed Scutter raises the alarm")
+def _(R, v):  # its plates snap shut, and out of the ball a shrill dry rattle, twice
+    p = [1, 0.95, 1.05, 1.1][v]
+    call = unit(highpass(part(R, v, "cicada", 0.4, 0.8 * p, 4, (0.03, 0.12)), 500))
+    return space(R, mix((hits(R, "nutshell", 5, 0.025, 0.06, 1.3 * p), 0, 0.6), (call, 0.12, 0.8), (unit(part(R, v, "sing_glass", 0.4, 0.8 * p, 4, (0.05, 0.2))), 0.12, 0.35), (call, 0.62, 0.65), (unit(part(R, v + 1, "sing_glass", 0.4, 0.8 * p, 4, (0.05, 0.2))), 0.62, 0.3)), 1.2, 0.35, 2200)
 
 
 # ----------------------------------------------------------------

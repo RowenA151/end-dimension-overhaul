@@ -141,6 +141,11 @@ final class TrialHallsSmoke {
                 goals.add(p.core().offset(1, 0, 0));
             }
             if (p.lesserVault() != null && !end.getBlockState(p.lesserVault()).is(ModEnchanting.CRACKED_VAULT.get())) return at + ": no Cracked Vault in the " + p.kind();
+            // a Shellward minding its vault stands shut beside it, in open air
+            if (p.lesserVault() != null) for (var w : end.getEntitiesOfClass(io.github.rowena151.endoverhaul.entity.Shellward.class, new net.minecraft.world.phys.AABB(p.lesserVault()).inflate(1.5))) {
+                EndOverhaul.LOGGER.info("SMOKE Shellward at {} minds the vault in the {} of {}", w.blockPosition().toShortString(), p.kind(), at);
+                if (w.isAwake() || w.blockPosition().distManhattan(p.lesserVault()) != 1 || !end.noCollision(w)) return at + ": the Shellward at " + w.blockPosition() + " in the " + p.kind() + " is awake or stands badly";
+            }
             for (BlockPos g : goals) {
                 var way = feet.find(from, g, q -> q.block().distManhattan(g) <= 1, 60_000);
                 if (way.path() == null) return at + ": no way on foot to " + g.toShortString() + " in the " + (p.chamber() == null ? p.kind() : p.chamber()) + ", nearest " + way.best()

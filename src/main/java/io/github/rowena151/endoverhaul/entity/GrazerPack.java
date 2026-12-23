@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.entity;
 
 import io.github.rowena151.endoverhaul.combat.AttackTurns;
 import io.github.rowena151.endoverhaul.config.GrazerPackConfig;
+import io.github.rowena151.endoverhaul.fluid.VoidTearsBlock;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +17,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -208,16 +210,33 @@ public final class GrazerPack {
         return best.scale(speed * Math.max(0, most - 1.5) / (far - 1.5));
     }
 
+    /** Blocks a shove of strength 1 throws somebody, about (vanilla's drag and gravity): who stands there, who is off the ground already, and who is thrown up as well. */
+    private static final double THROWN = 6, ALOFT = 7.8, LIFTED = 9;
+
+    /** Throws {@code e} along {@code way} (flat, unit) with {@code strength} (as knockback) and up at {@code lift} blocks a tick, but never over an edge: no harder than there is ground behind them to land on, with a block to spare. */
+    public static void shove(net.minecraft.world.entity.LivingEntity e, Vec3 way, double strength, double lift) {
+        double each = lift > 0 ? LIFTED : e.onGround() ? THROWN : ALOFT, room = footing(e.level(), e.position(), way, strength * each + 1) - 1;
+        e.knockback(Math.min(strength, room / each), -way.x, -way.z);
+        double up = lift * (1 - Mth.clamp(e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1));
+        if (up > 0) e.setDeltaMovement(e.getDeltaMovement().x, Math.max(e.getDeltaMovement().y, up), e.getDeltaMovement().z);
+        e.hurtMarked = true;
+    }
+
     /** How far from {@code from} along {@code way} (flat, unit) there is ground under every step, up to {@code far} blocks. */
     public static double footing(net.minecraft.world.level.Level level, Vec3 from, Vec3 way, double far) {
         for (double d = 0; d < far; d += 0.5) if (!ground(level, from.x + way.x * d, from.y, from.z + way.z * d)) return Math.max(0, d - 0.5);
         return far;
     }
 
-    /** Whether something to stand on is at {@code y} or within three blocks under it. */
+    /** Whether something to stand on is at {@code y} or within three blocks under it, with no tears over it that would carry somebody off. */
     private static boolean ground(net.minecraft.world.level.Level level, double x, double y, double z) {
         BlockPos p = BlockPos.containing(x, y + 0.5, z);
-        for (int i = 0; i <= 3; i++) if (!level.getBlockState(p.below(i)).getCollisionShape(level, p.below(i)).isEmpty()) return true;
+        for (int i = 0; i <= 3; i++) {
+            BlockPos at = p.below(i);
+            BlockState s = level.getBlockState(at);
+            if (s.getBlock() instanceof VoidTearsBlock) return VoidTearsBlock.shallow(level, at) || VoidTearsBlock.sealed(level, at);
+            if (!s.getCollisionShape(level, at).isEmpty()) return true;
+        }
         return false;
     }
 

@@ -51,6 +51,7 @@ public final class MotionSounds {
             Map.entry("threshold_keeper", new Beat(ModSounds.THRESHOLD_KEEPER_STEP::get, 1.0F, true, 20, 0.9F, "thigh_left", "thigh_right")),
             Map.entry("custodian", new Beat(ModSounds.CUSTODIAN_STEP::get, 0.8F, true, 25, 1.1F, "thigh_left", "thigh_right")),
             Map.entry("peeled", new Beat(ModSounds.PEELED_STEP::get, 0.5F, true, 25, 1.4F, "thigh_left", "thigh_right")),
+            Map.entry("hushed_peeled", new Beat(ModSounds.HUSHED_PEELED_STEP::get, 0.5F, true, 25, 1.4F, "thigh_left", "thigh_right")),
             Map.entry("the_first", new Beat(ModSounds.THE_FIRST_STEP::get, 0.5F, true, 20, 1.6F, "thigh_left", "thigh_right")),
             Map.entry("shellward", new Beat(ModSounds.SHELLWARD_STEP::get, 0.4F, true, 30, 0.7F, "leg_fl", "leg_fr")),
             Map.entry("ingestor", new Beat(ModSounds.INGESTOR_STEP::get, 0.4F, true, 8, 0.2F, "leg_front_left", "leg_front_right")),
