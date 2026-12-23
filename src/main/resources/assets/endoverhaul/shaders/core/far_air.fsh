@@ -16,6 +16,8 @@ uniform vec2 Glow;
 uniform float Strength;
 uniform vec3 Air;              // where it starts, where all is sky, and how fast it thickens between
 
+uniform vec4 Shut;             // a fog of ours that closes in as well (a storm's, a grove's): its start, its end, 1 for a cylinder of it, how much of it counts (0: none)
+
 in vec2 texCoord;
 
 out vec4 fragColor;
@@ -41,6 +43,10 @@ void main() {
     vec3 seen = p.xyz / p.w;
     float d = length(seen), x = clamp((d - Air.x) / (Air.y - Air.x), 0.0, 1.0);
     float a = Strength * (1.0 - exp(-Air.z * pow(x, 1.5))) / (1.0 - exp(-Air.z));
+    if (Shut.w > 0.0) { // its fog has made the land one flat colour, but the sky over it still shows: into that sky with it
+        float way = Shut.z > 0.5 ? max(length(seen.xz), abs(seen.y)) : d, hid = smoothstep(Shut.x, Shut.y, way);
+        a = max(a, Shut.w * hid * hid);
+    }
     if (a <= 0.0) discard;
     float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
     fragColor = vec4(skyAt(seen / d) + dither / 255.0, a);

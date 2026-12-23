@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.client;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -205,6 +206,9 @@ public final class FarLand {
         s.safeGetUniform("NearToWorld").set(new Matrix4f(projection).mul(modelView).invert());
         s.safeGetUniform("Air").set(airStart(), airEnd(), LookConfig.FAR_AIR_CURVE.f());
         s.safeGetUniform("Strength").set(LookConfig.FAR_AIR.f());
+        // in the deep layer the sky has the fog's colour itself, and under Void Tears the fog is the water's: there the land keeps it
+        float shut = close && closePlanes[1] > closePlanes[0] && !TearsView.under(Minecraft.getInstance().gameRenderer.getMainCamera()) ? 1 - CloseFog.deep() : 0;
+        s.safeGetUniform("Shut").set(closePlanes[0], closePlanes[1], RenderSystem.getShaderFogShape() == FogShape.CYLINDER ? 1F : 0F, shut);
         AbyssSky.colours(s);
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);

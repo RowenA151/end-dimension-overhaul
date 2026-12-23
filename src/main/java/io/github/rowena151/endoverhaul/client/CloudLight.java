@@ -88,7 +88,6 @@ final class CloudLight {
             lost[0] = FarLand.airStart();
             lost[1] = FarLand.airEnd();
             lost[2] = 0;
-            lost[3] *= LookConfig.FAR_AIR.f();
         } else if (!(lost[1] < Minecraft.getInstance().gameRenderer.getDepthFar()) || lost[1] <= lost[0]) lost[3] = 0; // no fog
         else if (PackPass.afterPack()) lost[0] = Math.max(lost[0], lost[1] * 0.6F * (1 - CloseFog.allRound())); // some packs' own air closes in later than ours
         if (openShader == null) lost[3] = 0;
@@ -119,6 +118,9 @@ final class CloudLight {
         s.safeGetUniform("Lost").set(lost[0], lost[1], lost[2], counts ? lost[3] : 0);
         boolean air = FarLand.airy() && FarLand.place(s);
         s.safeGetUniform("AirCurve").set(air ? LookConfig.FAR_AIR_CURVE.f() : 0);
+        float[] shut = air ? FarLand.closeFog() : null; // a storm's or a grove's fog hides that land long before the air does
+        s.safeGetUniform("Shut").set(shut != null ? shut[0] : 0, shut != null ? shut[1] : 0, RenderSystem.getShaderFogShape() == FogShape.CYLINDER ? 1F : 0F);
+        s.safeGetUniform("AirMost").set(LookConfig.FAR_AIR.f());
         if (!air && solid != null) s.setSampler("FarSampler", solid.getDepthTextureId());
     }
 
