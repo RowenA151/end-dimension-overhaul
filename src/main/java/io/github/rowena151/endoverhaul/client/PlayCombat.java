@@ -219,7 +219,7 @@ final class PlayCombat {
 
     /** The swimmers that strike back, in a basin of their own water. */
     private static void swim() {
-        Object[][] swims = {{"endoverhaul:reedlance", 5, 0}, {"endoverhaul:tideray", 5, 0}, {"endoverhaul:void_drifter", 8, 0, "endoverhaul:void_drifter", 10, 5, "endoverhaul:void_drifter", 10, -5}};
+        Object[][] swims = {{"endoverhaul:reedlance", 3, 0}, {"endoverhaul:tideray", 3, 0}, {"endoverhaul:void_drifter", 8, 0, "endoverhaul:void_drifter", 10, 5, "endoverhaul:void_drifter", 10, -5}};
         for (Object[] who : swims)
             for (boolean once : new boolean[] {true, false})
                 add(who.length / 3 + " " + ((String) who[0]).substring(12) + (once ? ", struck once" : ", fought"), "minecraft:diamond_sword", "", 600, () -> {
@@ -333,7 +333,8 @@ final class PlayCombat {
                 EndOverhaul.LOGGER.warn("PLAY no {}", list[i]);
                 continue;
             }
-            m.setPersistenceRequired();
+            if (m instanceof io.github.rowena151.endoverhaul.entity.VoidDrifter d) d.setLarge(true); // a wild grown one: any that is kept stands up to nobody
+            else m.setPersistenceRequired();
             m.setYRot(90);
             tallies.put(m, new Tally(m));
             if (first == null) first = m;
@@ -571,7 +572,10 @@ final class PlayCombat {
         return (me, m, t) -> {
             if (m instanceof LivingEntity l && l.hurtTime > 0) fired = true;
             if (!fired) strike(me, m, t);
-            else PlayTour.sneak = false;
+            else {
+                PlayTour.sneak = false;
+                PlayTour.jump = me.isInFluidType(); // stays up at the top of the water
+            }
             if (fired && m != null) PlayTour.look(me, m.getBoundingBox().getCenter(), 0.3F);
         };
     }
