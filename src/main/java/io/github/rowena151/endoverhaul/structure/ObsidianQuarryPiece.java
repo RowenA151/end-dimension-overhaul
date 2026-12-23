@@ -353,11 +353,12 @@ public class ObsidianQuarryPiece extends BuildPiece {
         int r = QuarryConfig.sculkRadius();
         if (r <= 0) return;
         QuarryLayout.Spot c = l.sculk();
+        QuarryLayout.Spot pad = hasLiftPad() ? liftPad(l) : null;
         BlockState vein = Blocks.SCULK_VEIN.defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true);
         for (int x = c.x() - r; x <= c.x() + r; x++)
             for (int z = c.z() - r; z <= c.z() + r; z++) {
                 int d = l.depth(x, z);
-                if (d != l.maxDepth || l.stair(x, z)) continue;
+                if (d != l.maxDepth || l.stair(x, z) || pad != null && pad.x() == x && pad.z() == z) continue; // never over the Lift Pad
                 double dist = Math.hypot(x - c.x(), z - c.z()) + (rand(5000 + x * 19 + z) - 0.5) * 1.2;
                 if (dist < r * 0.6) set(x, -d, z, b(Blocks.SCULK));
                 else if (dist < r && rand(5100 + x * 23 + z) < 0.6 && inClip(x, -d + 1, z) && level().getBlockState(at(x, -d + 1, z)).isAir())

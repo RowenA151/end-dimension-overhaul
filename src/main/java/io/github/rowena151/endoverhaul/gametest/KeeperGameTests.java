@@ -21,6 +21,7 @@ public final class KeeperGameTests {
     @GameTest(template = "empty5")
     public static void dropsTrialKey(GameTestHelper h) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(2, 1, 2));
+        k.setCrew(0); // or they run off into other tests
         h.assertTrue(k.getMaxHealth() == io.github.rowena151.endoverhaul.config.EndOverhaulConfig.keeperHealth(), "health " + k.getMaxHealth());
         k.kill();
         h.succeedWhen(() -> h.assertItemEntityPresent(ModItems.TRIAL_KEY.get(), new BlockPos(2, 1, 2), 4.0));
@@ -42,6 +43,7 @@ public final class KeeperGameTests {
 
     private static void pull(GameTestHelper h, boolean aside) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(13, 1, 4));
+        k.setCrew(0); // or they run off into other tests
         Pig pig = hall(h, k, 10);
         int[] wound = {0};
         boolean[] hauled = {false};
@@ -76,6 +78,7 @@ public final class KeeperGameTests {
     @GameTest(template = "empty27", batch = "keeper_fight", timeoutTicks = 300)
     public static void aPullCutShortNeverLands(GameTestHelper h) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(13, 1, 4));
+        k.setCrew(0); // or they run off into other tests
         Pig pig = hall(h, k, 10);
         k.setCooldowns(10000, 10000, 10000);
         int[] wound = {0}, cut = {0};
@@ -99,6 +102,7 @@ public final class KeeperGameTests {
     /** The chain that is thrown is a real one: it is out before the haul, and gone soon after, whether it hauled or the Keeper is no more. */
     private static void thrown(GameTestHelper h, java.util.function.Consumer<ThresholdKeeper> midThrow) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(13, 1, 4));
+        k.setCrew(0); // or they run off into other tests
         hall(h, k, 10);
         int[] out = {0}, since = {0};
         h.onEachTick(() -> {
@@ -134,6 +138,7 @@ public final class KeeperGameTests {
     @GameTest(template = "empty27", batch = "keeper_chain_over", timeoutTicks = 300)
     public static void theChainMissesOneFarOverIt(GameTestHelper h) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(13, 1, 4));
+        k.setCrew(0); // or they run off into other tests
         Pig pig = hall(h, k, 10);
         int[] after = {0};
         h.onEachTick(() -> {
@@ -147,6 +152,7 @@ public final class KeeperGameTests {
     @GameTest(template = "empty27", batch = "keeper_fight", timeoutTicks = 300)
     public static void itsFistIsDrawnBackBeforeItLands(GameTestHelper h) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(13, 1, 4));
+        k.setCrew(0); // or they run off into other tests
         Pig pig = hall(h, k, 2);
         int[] drawn = {0};
         h.onEachTick(() -> {
@@ -162,6 +168,7 @@ public final class KeeperGameTests {
     @GameTest(template = "empty27", batch = "keeper_fight", timeoutTicks = 300)
     public static void openItStandsAndTakesIt(GameTestHelper h) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(13, 1, 4));
+        k.setCrew(0); // or they run off into other tests
         Pig pig = hall(h, k, 2);
         k.setCooldowns(0, 10000, 10000);
         int[] open = {0};
@@ -185,6 +192,7 @@ public final class KeeperGameTests {
     @GameTest(template = "empty5", timeoutTicks = 200)
     public static void sweepHitsAndExposes(GameTestHelper h) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(2, 1, 2));
+        k.setCrew(0); // or they run off into other tests
         k.awaken();
         Pig pig = h.spawn(EntityType.PIG, new BlockPos(3, 1, 2));
         pig.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
@@ -201,6 +209,7 @@ public final class KeeperGameTests {
     @SuppressWarnings("deprecation")
     public static void bossBarOnlyForPlayersInTheFight(GameTestHelper h) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(2, 1, 2));
+        k.setCrew(0); // or they run off into other tests
         k.setNoAi(true);
         k.awaken();
         var near = h.makeMockServerPlayerInLevel();
@@ -225,6 +234,7 @@ public final class KeeperGameTests {
 
     private static ThresholdKeeper awake(GameTestHelper h, BlockPos at) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), at);
+        k.setCrew(0); // or they run off into other tests
         k.awaken();
         return k;
     }
@@ -240,7 +250,9 @@ public final class KeeperGameTests {
     @SuppressWarnings("deprecation")
     public static void dormantUntilAPlayerComesCloseOrStrikes(GameTestHelper h) {
         ThresholdKeeper k = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(2, 1, 2));
+        k.setCrew(0); // or they run off into other tests
         ThresholdKeeper k2 = h.spawn(ModEntities.THRESHOLD_KEEPER.get(), new BlockPos(0, 1, 4));
+        k2.setCrew(0); // or they run off into other tests
         Pig pig = h.spawn(EntityType.PIG, new BlockPos(3, 1, 2));
         var near = h.makeMockServerPlayerInLevel();
         near.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(4.5, 1, 2.5)));
@@ -332,9 +344,11 @@ public final class KeeperGameTests {
         }));
     }
 
-    @GameTest(template = "empty5", timeoutTicks = 240)
+    /** Also with its crew getting out: the openings that gives don't count towards its giving up. */
+    @GameTest(template = "empty5", batch = "keeper_glare", timeoutTicks = 240)
     public static void baredEyeGlaresAtRange(GameTestHelper h) {
         ThresholdKeeper k = awake(h, new BlockPos(0, 1, 0));
+        k.setCrew(io.github.rowena151.endoverhaul.entity.KeeperCrew.ABOARD);
         Pig pig = h.spawn(EntityType.PIG, new BlockPos(4, 1, 4));
         pig.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
         pig.setHealth(1000);

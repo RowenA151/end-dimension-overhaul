@@ -83,10 +83,15 @@ public final class ThemeTable {
      * @param from   where in the arena they come in
      * @param after  ticks after the wave begins that their marks show (sooner, if the squads before them are already down)
      * @param lead   whether the squad's first is the wave's leader: bigger and tougher, and the rest lose heart when it falls
+     * @param fixed  whether the squad keeps its count, whatever {@code dungeons.mobFactor} says (a key still adds to it)
      */
-    public record Spawn(String entity, int count, From from, int after, boolean lead) {
+    public record Spawn(String entity, int count, From from, int after, boolean lead, boolean fixed) {
         public Spawn(String entity, int count) {
-            this(entity, count, From.ANY, 0, false);
+            this(entity, count, From.ANY, 0, false, false);
+        }
+
+        public Spawn(String entity, int count, From from, int after, boolean lead) {
+            this(entity, count, from, after, lead, false);
         }
     }
 
@@ -230,8 +235,12 @@ public final class ThemeTable {
         return c.get(c.size() - 1);
     }
 
-    /** How many creatures a squad brings: its count times {@code factor}, rounded up; a leader always comes alone, only the others with it grow. */
-    public static int squadSize(Spawn s, double factor) {
+    /**
+     * How many creatures a squad brings: its count times {@code mobs} (and {@code keyed}, 1 in a plain run), rounded up. A leader always comes
+     * alone, only the others with it grow; a {@code fixed} squad keeps its count in a plain run (rounding up makes two of every one).
+     */
+    public static int squadSize(Spawn s, double mobs, double keyed) {
+        double factor = s.fixed() ? keyed : mobs * keyed;
         return s.lead() ? 1 + grown(s.count() - 1, factor) : grown(s.count(), factor);
     }
 

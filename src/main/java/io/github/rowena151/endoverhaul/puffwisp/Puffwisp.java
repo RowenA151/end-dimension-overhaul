@@ -104,6 +104,12 @@ public class Puffwisp extends Animal implements FlyingAnimal, io.github.rowena15
         goalSelector.addGoal(5, new DriftGoal());
     }
 
+    /** A blow is carrying it off: it does not steer. */
+    @Override
+    protected boolean isImmobile() {
+        return super.isImmobile() || io.github.rowena151.endoverhaul.anim.Floored.carried(this);
+    }
+
     /** It moves as an Allay does: its move control's speed straight into the air, with air drag (vanilla's flying speed for mobs is a fixed crawl). */
     @Override
     public void travel(Vec3 input) {

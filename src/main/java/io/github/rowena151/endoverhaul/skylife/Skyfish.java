@@ -458,6 +458,12 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
 
     // ---- body: it swims in air ----
 
+    /** A blow is carrying it off: it does not steer. */
+    @Override
+    protected boolean isImmobile() {
+        return super.isImmobile() || io.github.rowena151.endoverhaul.anim.Floored.carried(this);
+    }
+
     @Override
     public void travel(Vec3 input) {
         if (isControlledByLocalInstance()) {

@@ -52,6 +52,7 @@ import net.minecraft.world.phys.Vec3;
  * <li>Bared Eye (below phase3Health): faster, the opening lasts longer, and it gains the Eye's Glare, a charged beam that
  *     only lands if the target is still in sight when it fires: break line of sight behind the hall's pillars.
  * </ul>
+ * A crew of Shellless Shulkers works it ({@link KeeperCrew}); one gets out at each new phase, the last two when it falls.
  * Projectiles do reduced damage except while it is exposed, so the fight is fought in the hall. With no target for a
  * while it walks home and heals to the top of its current phase (phases never reset). Drops a Trial Key for each player who fought it.
  */
@@ -94,6 +95,13 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     /** What it is winding up (telegraph/Gathering): its chain or its Eye burns brighter with it, and the ground answers. */
     private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> DATA_GATHER =
             net.minecraft.network.syncher.SynchedEntityData.defineId(ThresholdKeeper.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    /** Who is still in it (KeeperCrew), and which arm hangs slack for how many ticks (arm | ticks << 2). */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> DATA_CREW =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ThresholdKeeper.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> DATA_SLACK =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(ThresholdKeeper.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    /** Client: the tick its arm went slack. */
+    private int slackSince;
     private static final int PULLS = 1, SWEEPS = 2, SLAMS = 3, GLARES = 4, THROWN = 5;
     /** Client: the tick it began to gather. */
     private int gatherSince;
@@ -230,18 +238,62 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         b.define(DATA_PHASE, DORMANT);
         b.define(DATA_FIGHTERS, 0);
         b.define(DATA_GATHER, Gathering.NONE);
+        b.define(DATA_CREW, KeeperCrew.ABOARD);
+        b.define(DATA_SLACK, 0);
     }
 
     @Override
     public void onSyncedDataUpdated(net.minecraft.network.syncher.EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (DATA_GATHER.equals(key)) gatherSince = tickCount;
+        if (DATA_SLACK.equals(key)) slackSince = tickCount;
+    }
+
+    /** Shellless still in it, {@link KeeperCrew#ABOARD} at first. */
+    public int crew() {
+        return entityData.get(DATA_CREW);
+    }
+
+    /** For tests that want none running about. */
+    public void setCrew(int aboard) {
+        entityData.set(DATA_CREW, aboard);
+    }
+
+    /** Which arm hangs slack now, or {@link KeeperCrew#NONE}. */
+    public int slackArm() {
+        return entityData.get(DATA_SLACK) & 3;
+    }
+
+    /** Ticks that arm hangs slack in all, and (client) how many of them are over. */
+    public int slackTicks() {
+        return entityData.get(DATA_SLACK) >> 2;
+    }
+
+    public float slackFor(float partialTick) {
+        return tickCount - slackSince + partialTick;
+    }
+
+    /** One of its crew gets out as it enters {@code phase}: an arm drops, and it stands open once it has shed its chains. */
+    private void loseOne(int phase) {
+        int arm = phase == UNBOUND ? KeeperCrew.FREE_ARM : KeeperCrew.CHAIN_ARM;
+        if (!KeeperCombatConfig.crewGetsOut() || crew() <= 0 || !(level() instanceof ServerLevel sl)) return;
+        entityData.set(DATA_CREW, crew() - 1);
+        KeeperCrew.breakOut(this, sl, arm);
+        int open = KeeperCombatConfig.crewOpening();
+        if (open <= 0) return;
+        entityData.set(DATA_SLACK, arm | open << 2, true);
+        vulnerable = open;
     }
 
     /** Client: how brightly its chain burns, 0 to 1: a chain move is coming. */
     public float chainGlow(float partialTick) {
         int g = entityData.get(DATA_GATHER);
         return Gathering.kind(g) == THROWN ? 1.0F : Gathering.kind(g) == GLARES ? 0.0F : Gathering.far(g, tickCount - gatherSince + partialTick);
+    }
+
+    /** Client: it is winding something up. */
+    public boolean gathering() {
+        return entityData.get(DATA_GATHER) != Gathering.NONE;
     }
 
     /** Client: its chain is out of its hand. */
@@ -349,6 +401,10 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     /** The death animation plays out before the body goes (vanilla removes it after one second). */
     @Override
     protected void tickDeath() {
+        if (deathTime == KeeperCrew.RUBBLE && level() instanceof ServerLevel sl && KeeperCombatConfig.crewGetsOut()) {
+            KeeperCrew.climbOut(this, sl, crew());
+            entityData.set(DATA_CREW, 0);
+        }
         if (++deathTime >= DEATH_TICKS && !level().isClientSide && !isRemoved()) {
             level().broadcastEntityEvent(this, (byte) 60);
             remove(RemovalReason.KILLED);
@@ -389,7 +445,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         }
         if (shifting > 0 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         float dealt = amount;
-        if (isVulnerable()) dealt *= (float) EndOverhaulConfig.keeperVulnerableMultiplier();
+        if (source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) dealt = amount; // /kill's blow is the largest there is: times anything it is infinite, and kills nothing
+        else if (isVulnerable()) dealt *= (float) EndOverhaulConfig.keeperVulnerableMultiplier();
         else if (source.getDirectEntity() instanceof Projectile) dealt *= (float) EndOverhaulConfig.keeperProjectileMultiplier();
         boolean hit = super.hurt(source, dealt);
         if (hit && !level().isClientSide && source.getEntity() instanceof ServerPlayer p && !p.isSpectator()) {
@@ -541,6 +598,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         if (next == BARED && speed != null && !speed.hasModifier(BARED_SPEED))
             speed.addPermanentModifier(new AttributeModifier(BARED_SPEED, EndOverhaulConfig.keeperPhase3Speed() - 1.0,
                     AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        if (shifting == 0) loseOne(phase);
     }
 
     /** Top of the current phase's health: where a reset heals it back to. */
@@ -558,6 +616,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         setAggressive(phase != DORMANT && t != null); // synced: the client shows its fighting stance
         if (phase == DORMANT) {
             getNavigation().stop();
+            if (level() instanceof ServerLevel sl) KeeperCrew.stirBelow(this, sl);
             if (t instanceof Player && distanceTo(t) <= EndOverhaulConfig.keeperAwakenRange()) awaken();
         }
         if (shifting > 0) {
@@ -579,7 +638,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         }
         // Reset: nobody to fight (or the target left the hall) for a while; walk home and heal to the phase's top.
         boolean away = t == null || (hasRestriction() && !isWithinRestriction(t.blockPosition()));
-        idle = phase != DORMANT && away ? idle + 1 : 0;
+        if (phase == DORMANT || !away) idle = 0;
+        else if (shifting <= 0 && vulnerable <= 0) idle++; // not while it can do nothing about it
         if (idle >= EndOverhaulConfig.keeperResetTicks()) {
             if (t != null) setTarget(null);
             if (getHealth() < phaseCap() && tickCount % 20 == 0) setHealth(Math.min(phaseCap(), getHealth() + getMaxHealth() * 0.05F));
@@ -595,7 +655,12 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         }
         if (entityData.get(DATA_PHASE) != phase) entityData.set(DATA_PHASE, phase);
         if (actionLock > 0) actionLock--;
-        if (shifting > 0 && --shifting == 0) awakening = false; // counted here so pauses end even with no AI
+        if (shifting > 0 && --shifting == 0) { // counted here so pauses end even with no AI
+            boolean rose = awakening;
+            awakening = false;
+            if (!rose && phase >= UNBOUND && isAlive()) loseOne(phase);
+        }
+        if (slackArm() != KeeperCrew.NONE && vulnerable <= 0) entityData.set(DATA_SLACK, 0);
         bossBar.setProgress(getHealth() / getMaxHealth());
         if (tickCount % 10 == 0) updateBossBarPlayers();
     }
@@ -631,6 +696,12 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         e.push(this);
     }
 
+    /** One of its crew springing out of its side doesn't shove it along. */
+    @Override
+    public void push(net.minecraft.world.entity.Entity e) {
+        if (!(e instanceof io.github.rowena151.endoverhaul.shellless.ShelllessShulker s && s.ofCrew())) super.push(e);
+    }
+
     private boolean peaceful() {
         return level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL;
     }
@@ -660,6 +731,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         tag.put("Counted", uuids(counted));
         tag.putInt("Shifting", shifting);
         tag.putBoolean("Awakening", awakening);
+        tag.putInt("Crew", crew());
         tag.putInt("Idle", idle);
         tag.putInt("PullCooldown", pullCooldown);
         tag.putInt("SweepCooldown", sweepCooldown);
@@ -679,6 +751,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         entityData.set(DATA_PHASE, phase);
         shifting = tag.getInt("Shifting");
         awakening = tag.getBoolean("Awakening");
+        if (tag.contains("Crew")) entityData.set(DATA_CREW, tag.getInt("Crew"));
         idle = tag.getInt("Idle");
         pullCooldown = tag.getInt("PullCooldown");
         sweepCooldown = tag.getInt("SweepCooldown");
@@ -915,7 +988,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             level().broadcastEntityEvent(ThresholdKeeper.this, (byte) 4); // the golem's swing
             double r = EndOverhaulConfig.keeperSweepRadius();
             for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r, 1, r),
-                    e -> e != ThresholdKeeper.this && !(e instanceof KeeperAlly) && Math.hypot(e.getX() - getX(), e.getZ() - getZ()) <= r)) {
+                    e -> e != ThresholdKeeper.this && !(e instanceof KeeperAlly) && !(e instanceof io.github.rowena151.endoverhaul.shellless.ShelllessShulker s && s.ofCrew()) && Math.hypot(e.getX() - getX(), e.getZ() - getZ()) <= r)) {
                 e.hurt(damageSources().mobAttack(ThresholdKeeper.this), (float) EndOverhaulConfig.keeperSweepDamage());
                 Vec3 away = e.position().subtract(position()).normalize();
                 e.push(away.x * KeeperCombatConfig.sweepKnockback(), KeeperCombatConfig.sweepLift(), away.z * KeeperCombatConfig.sweepKnockback());
@@ -985,7 +1058,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             if (--slamWindup >= 0) return;
             level().broadcastEntityEvent(ThresholdKeeper.this, (byte) 4);
             for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r, 2, r),
-                    e -> e != ThresholdKeeper.this && !(e instanceof KeeperAlly) && e.onGround() && e.distanceToSqr(ThresholdKeeper.this) <= r * r)) {
+                    e -> e != ThresholdKeeper.this && !(e instanceof KeeperAlly) && !(e instanceof io.github.rowena151.endoverhaul.shellless.ShelllessShulker s && s.ofCrew()) && e.onGround() && e.distanceToSqr(ThresholdKeeper.this) <= r * r)) {
                 e.hurt(damageSources().mobAttack(ThresholdKeeper.this), (float) EndOverhaulConfig.keeperSlamDamage());
                 Vec3 away = e.position().subtract(position()).normalize();
                 e.push(away.x * KeeperCombatConfig.slamKnockback(), KeeperCombatConfig.slamLift(), away.z * KeeperCombatConfig.slamKnockback());

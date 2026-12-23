@@ -202,6 +202,7 @@ public final class ShulkerKin {
                 Gestures.play(s, Gesture.THUMP, 10);
                 s.playSound(SoundEvents.SHULKER_HURT_CLOSED, 0.4F, 1.5F);
             }
+            if (ShelllessShulker.ofCrew(tag)) return; // out of a Keeper (entity/KeeperCrew), it came to stay
             if (t < EndFolkConfig.shelterTicks() && health < ShelllessShulker.HEALTH) return;
             if (s.getTarget() == null) lid(s).endoverhaul$lid(CRACK);
             letOut(s);
@@ -275,7 +276,8 @@ public final class ShulkerKin {
         }
     }
 
-    private static boolean takes(Shulker s) {
+    /** Whether {@code s} would let one of its kind in with it now. */
+    public static boolean takes(Shulker s) {
         return s.isAlive() && ours(s) && !hosts(s);
     }
 

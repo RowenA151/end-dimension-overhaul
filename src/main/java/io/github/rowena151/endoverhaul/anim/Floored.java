@@ -29,7 +29,6 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /**
@@ -51,16 +50,38 @@ public final class Floored {
     }
 
     private static boolean heavy(LivingEntity e) {
-        return GaitController.HEAVY.contains(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath());
+        return GaitController.HEAVY.contains(model(e));
+    }
+
+    static boolean ours(LivingEntity e) {
+        return BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getNamespace().equals(EndOverhaul.MODID);
+    }
+
+    /** Whose clips it plays: a variant ({@code gale_scutter}) those of the creature its name ends in. */
+    static String model(LivingEntity e) {
+        String id = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath();
+        if (GaitController.EDGES.contains(id) || GaitController.FLYERS.contains(id)) return id;
+        for (String of : GaitController.EDGES) if (id.endsWith("_" + of)) return of;
+        for (String of : GaitController.FLYERS) if (id.endsWith("_" + of)) return of;
+        return id;
     }
 
     private static boolean walker(LivingEntity e) {
-        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType());
-        return id.getNamespace().equals(EndOverhaul.MODID) && GaitController.EDGES.contains(id.getPath());
+        return ours(e) && GaitController.EDGES.contains(model(e));
+    }
+
+    private static void struck(Mob m) {
+        if (m.level().isClientSide || !m.isAlive()) return;
+        if (walker(m)) FALLS.computeIfAbsent(m, k -> new Fall()).struck = true;
+        else if (Tossed.flyer(m)) Tossed.struck(m);
+    }
+
+    static void tell(Mob m, Throws how, int ticks) {
+        SafeGeoEntity.sendToWatchers(m, new Thrown(m.getId(), (byte) how.ordinal(), ticks));
     }
 
     /** How the blow that has just reached it throws it. */
-    private static Throws thrown(LivingEntity e, Vec3 motion, long sinceDown) {
+    static Throws thrown(LivingEntity e, Vec3 motion, long sinceDown) {
         double yaw = Math.toRadians(e.yBodyRot);
         return Throws.of(motion.horizontalDistance(), -Math.sin(yaw) * motion.x + Math.cos(yaw) * motion.z, sinceDown,
                 ThrownConfig.downFromSpeed(), ThrownConfig.restTicks());
@@ -72,10 +93,15 @@ public final class Floored {
         return f != null && f.upAt >= 0;
     }
 
-    /** Thrown hard and not up again yet, in the air or on its back: no moment to begin an attack. Server side. */
+    /** A flyer or swimmer going where a blow sent it: its own mind is out of it until then, so each of them asks this in {@code isImmobile}. */
+    public static boolean carried(Mob m) {
+        return !m.level().isClientSide && Tossed.carried(m);
+    }
+
+    /** Thrown hard and not up again yet, tumbling through the air or on its back: no moment to begin an attack. Server side. */
     public static boolean helpless(LivingEntity e) {
         Fall f = fall(e);
-        return f != null && (f.upAt >= 0 || f.thrownAt >= 0);
+        return f != null && (f.upAt >= 0 || f.thrownAt >= 0) || e instanceof Mob m && !m.level().isClientSide && Tossed.helpless(m);
     }
 
     private static Fall fall(LivingEntity e) {
@@ -84,14 +110,13 @@ public final class Floored {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void knocked(LivingKnockBackEvent event) {
-        if (event.getEntity() instanceof Mob m && !m.level().isClientSide && m.isAlive() && walker(m)) FALLS.computeIfAbsent(m, k -> new Fall()).struck = true;
+        if (event.getEntity() instanceof Mob m) struck(m);
     }
 
     /** An explosion sends it off without a knock. */
     @SubscribeEvent
     static void blownUp(LivingDamageEvent.Post event) {
-        if (event.getSource().is(DamageTypeTags.IS_EXPLOSION) && event.getEntity() instanceof Mob m && !m.level().isClientSide && m.isAlive() && walker(m))
-            FALLS.computeIfAbsent(m, k -> new Fall()).struck = true;
+        if (event.getSource().is(DamageTypeTags.IS_EXPLOSION) && event.getEntity() instanceof Mob m) struck(m);
     }
 
     // ---- what the clients are told ----
@@ -130,7 +155,8 @@ public final class Floored {
 
     @SubscribeEvent
     static void tick(EntityTickEvent.Pre event) {
-        if (!(event.getEntity() instanceof Mob m) || m.level().isClientSide || FALLS.isEmpty()) return; // the side first: the client's thread must not touch the map
+        if (!(event.getEntity() instanceof Mob m) || m.level().isClientSide) return; // the side first: the client's thread must not touch the maps
+        Tossed.before(m);
         Fall f = FALLS.get(m);
         if (f == null) return;
         long now = m.level().getGameTime();
@@ -139,7 +165,7 @@ public final class Floored {
             Throws how = thrown(m, m.getDeltaMovement(), f.thrownAt >= 0 || f.upAt >= 0 || WindUp.of(m) ? -1 : now - f.wentDown);
             boolean heavy = heavy(m); // what little a plain blow moves it, it takes standing
             if (how == Throws.HARD && m.isVehicle()) how = Throws.LIGHT; // not with somebody on its back
-            if (how == Throws.HARD || how != Throws.NONE && !heavy && f.thrownAt < 0) PacketDistributor.sendToPlayersTrackingEntity(m, new Thrown(m.getId(), (byte) how.ordinal(), ThrownConfig.downTicks()));
+            if (how == Throws.HARD || how != Throws.NONE && !heavy && f.thrownAt < 0) tell(m, how, ThrownConfig.downTicks());
             if (how == Throws.HARD && !heavy && !m.isPassenger()) {
                 f.thrownAt = m.tickCount;
                 f.wentDown = now;
@@ -160,6 +186,11 @@ public final class Floored {
         } else if (now - f.wentDown > ThrownConfig.restTicks()) FALLS.remove(m);
     }
 
+    @SubscribeEvent
+    static void ticked(EntityTickEvent.Post event) {
+        if (event.getEntity() instanceof Mob m && !m.level().isClientSide) Tossed.after(m);
+    }
+
     private static void hold(Mob m, boolean down) {
         AttributeInstance speed = m.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed == null) return;
@@ -169,6 +200,6 @@ public final class Floored {
 
     @SubscribeEvent
     static void strikes(LivingIncomingDamageEvent event) {
-        if (event.getSource().is(DamageTypes.MOB_ATTACK) && event.getSource().getDirectEntity() instanceof Mob m && is(m) && !Frays.crashing()) event.setCanceled(true);
+        if (event.getSource().is(DamageTypes.MOB_ATTACK) && event.getSource().getDirectEntity() instanceof Mob m && (is(m) || Tossed.helpless(m)) && !Frays.crashing()) event.setCanceled(true);
     }
 }

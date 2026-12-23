@@ -1,5 +1,8 @@
 package io.github.rowena151.endoverhaul.gametest;
 
+import net.minecraft.world.phys.Vec3;
+import io.github.rowena151.endoverhaul.pond.TearFrog;
+import net.minecraft.world.entity.animal.frog.Frog;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.alive.Encounters;
 import io.github.rowena151.endoverhaul.alive.Mind;
@@ -248,6 +251,33 @@ public class FarMeetingGameTests {
                 if (both[0] > 8) h.fail("they croaked over each other for " + both[0] + " ticks");
                 return alone[0] > 60 && alone[1] > 60 && !Encounters.at(tear, "duet") && frog.getPose() != Pose.CROAKING;
             });
+        });
+    }
+
+    /** Somebody walks up in the middle of it: no sound, and a wild one is off to its pool. */
+    @GameTest(template = "empty5", batch = "far_duethush", timeoutTicks = 500)
+    public static void aFrogStartledOutOfADuetMakesForItsPool(GameTestHelper h) {
+        MobLifeWaterGameTests.field(h, 14);
+        BlockPos pool = new BlockPos(-3, 0, 0);
+        h.setBlock(pool.below(), Blocks.END_STONE);
+        h.setBlock(pool, io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get());
+        TearFrog tear = ModTearPond.TEAR_FROG.get().create(h.getLevel()); // spawned by the helper it would count as kept
+        tear.moveTo(h.absoluteVec(new Vec3(2.5, 1, 0.5)));
+        h.getLevel().addFreshEntity(tear);
+        Frog frog = put(h, EntityType.FROG, 2.5, 1, 2.3);
+        Vec3 water = Vec3.atBottomCenterOf(h.absolutePos(pool));
+        boolean[] hushed = {false};
+        h.onEachTick(() -> {
+            if (h.getTick() > 20 && !hushed[0] && !Encounters.at(tear, "duet")) Encounters.ask(tear, "duet", frog);
+            if (h.getTick() < 100 || hushed[0] || tear.getPose() != Pose.CROAKING || !Encounters.at(tear, "duet")) return;
+            hushed[0] = true;
+            tear.chorus().hush();
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(hushed[0], "they never croaked together");
+            h.assertTrue(!Encounters.at(tear, "duet") && tear.getPose() != Pose.CROAKING, "it croaks on");
+            h.assertTrue(tear.position().distanceTo(water) < 2.2, "it stays where it is, " + tear.position().distanceTo(water) + " from the pool");
+            MobLifeWaterGameTests.clear(h);
         });
     }
 

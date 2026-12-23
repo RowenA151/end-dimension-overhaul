@@ -176,6 +176,12 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         return 180;
     }
 
+    /** A blow is carrying it off: it does not steer. */
+    @Override
+    protected boolean isImmobile() {
+        return super.isImmobile() || io.github.rowena151.endoverhaul.anim.Floored.carried(this);
+    }
+
     /** It drifts by its own steering ({@link #steer}): velocity straight into the air, with drag. */
     @Override
     public void travel(Vec3 input) {
@@ -394,6 +400,15 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
         }
         foeUntil = level().getGameTime() + OnlookerConfig.angerTicks();
         return true;
+    }
+
+    /** Struck while it aims or fires: a hard blow breaks the shot off and it has to rest first. True: a plain one, which it holds through. */
+    public boolean steady(boolean hard) {
+        if (state() != AIM && state() != BEAM) return false;
+        if (!hard) return true;
+        beat = OnlookerConfig.beamAimTicks() + OnlookerConfig.beamTicks();
+        busy(WATCH, 2, null);
+        return false;
     }
 
     private boolean mayStrike(Player p) {
@@ -883,7 +898,8 @@ public class Onlooker extends PathfinderMob implements io.github.rowena151.endov
                 setStray(stray - spill);
                 ExperienceOrb.award(sl, getEyePosition(), spill);
             }
-            blink(sl);
+            Vec3 knock = getDeltaMovement();
+            if (blink(sl)) setDeltaMovement(knock); // it comes out of the blink still reeling
             if (source.getEntity() instanceof ServerPlayer p) roused(sl, p);
         }
         return hit;
