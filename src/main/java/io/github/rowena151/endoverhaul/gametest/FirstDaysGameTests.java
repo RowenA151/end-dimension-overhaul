@@ -219,6 +219,7 @@ public class FirstDaysGameTests {
         // It starts face to face. Head and body are what shows: a standing mob's own yaw stays where its last step left it.
         f.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, p.getEyePosition());
         f.setYBodyRot(f.getYRot());
+        f.hurry(FirstDays.GreetGoal.class); // or it may stroll off first, out of the range in which it minds who is there
         h.succeedWhen(() -> {
             Vec3 to = p.position().subtract(f.position()).multiply(1, 0, 1).normalize();
             double head = Vec3.directionFromRotation(0, f.getYHeadRot()).dot(to), body = Vec3.directionFromRotation(0, f.yBodyRot).dot(to);

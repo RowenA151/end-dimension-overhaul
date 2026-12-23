@@ -396,6 +396,8 @@ final class Moods {
                 mob.getLookControl().setLookAt(mob.getX() + ahead.x * 2, mob.getEyeY() + 6, mob.getZ() + ahead.z * 2, 12, 70);
                 return;
             }
+            // One behind a wall is none: it would stand at the wall in the wet. Asked now, as one in mid-hop when the rain came knows no way.
+            if (roof != null && ticks == MobLifeConfig.rainLookTicks() && mob.getNavigation().createPath(roof, 1) instanceof net.minecraft.world.level.pathfinder.Path way && !way.canReach()) roof = null;
             if (roof == null) return;
             Vec3 to = Vec3.atBottomCenterOf(roof);
             if ((ticks - MobLifeConfig.rainLookTicks()) % 20 == 0) mob.getNavigation().moveTo(to.x, to.y, to.z, 1.15);

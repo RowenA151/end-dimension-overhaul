@@ -297,25 +297,57 @@ public class FarMeetingGameTests {
         });
     }
 
+    /** The rain falls where the sky's light reaches, and that comes from another thread: a creature put down before it could find the roof without having seen any rain. */
+    private static void inTheRain(GameTestHelper h, java.util.function.BiConsumer<net.minecraft.world.entity.PathfinderMob, Integer> check) {
+        for (int x = -2; x <= 6; x++) for (int z = -2; z <= 9; z++) if (x == -2 || x == 6 || z == -2 || z == 9) // or it strolls off the edge
+            for (int y = 1; y < 3; y++) h.setBlock(new BlockPos(x, y, z), Blocks.BARRIER);
+        h.getLevel().setWeatherParameters(0, 6000, true, false);
+        h.getLevel().setRainLevel(1);
+        net.minecraft.world.entity.PathfinderMob[] s = new net.minecraft.world.entity.PathfinderMob[1];
+        CaveGameTests.stepped(h, () -> h.getLevel().isRainingAt(h.absolutePos(new BlockPos(2, 2, 1))), () -> s[0] = put(h, ModPrey.SCUTTER.get(), 2.5, 1, 1.5), t -> check.accept(s[0], t));
+    }
+
     @GameTest(template = "empty5", batch = "far_rain", timeoutTicks = 600)
     public static void itLooksUpAtTheRainAndFindsARoof(GameTestHelper h) {
         MobLifeWaterGameTests.field(h, 8);
         for (int x = -3; x <= 7; x++) for (int z = 5; z <= 9; z++) h.setBlock(new BlockPos(x, 4, z), Blocks.OAK_PLANKS);
-        h.getLevel().setWeatherParameters(0, 6000, true, false);
-        h.getLevel().setRainLevel(1);
-        net.minecraft.world.entity.PathfinderMob[] s = new net.minecraft.world.entity.PathfinderMob[1];
         boolean[] looked = {false};
-        // rain falls where the sky's light reaches, and that light comes from another thread: late, it finds the Scutter under the roof already
-        CaveGameTests.stepped(h, () -> h.getLevel().isRainingAt(h.absolutePos(new BlockPos(2, 2, 1))), () -> s[0] = put(h, ModPrey.SCUTTER.get(), 2.5, 1, 1.5), t -> {
-            looked[0] |= s[0].getPose() == Mind.ALERT && s[0].getXRot() < -30;
-            boolean wet = h.getLevel().isRainingAt(s[0].blockPosition().above());
-            h.assertTrue(looked[0], "it never looked up: " + s[0].getXRot() + ", raining on it " + wet + " at " + s[0].position().subtract(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 1.5))));
+        inTheRain(h, (s, t) -> {
+            looked[0] |= s.getPose() == Mind.ALERT && s.getXRot() < -30;
+            boolean wet = h.getLevel().isRainingAt(s.blockPosition().above());
+            if (!looked[0] && !wet) { // it strolled in before it noticed: out again
+                var out = h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 1.5));
+                s.getNavigation().stop();
+                s.moveTo(out.x, out.y, out.z);
+            }
+            h.assertTrue(looked[0], "it never looked up: " + s.getXRot() + ", raining on it " + wet);
             h.assertTrue(!wet, "it stands in the rain");
             MobLifeWaterGameTests.clear(h);
         });
     }
 
+    /** A roof behind a wall is none: it looks up, and goes on with what it did instead of standing at the wall. */
+    @GameTest(template = "empty5", batch = "far_rain_wall", timeoutTicks = 600)
+    public static void aRoofBehindAWallKeepsNobodyInTheRain(GameTestHelper h) {
+        MobLifeWaterGameTests.field(h, 8);
+        for (int x = -3; x <= 7; x++) for (int z = 5; z <= 9; z++) h.setBlock(new BlockPos(x, 4, z), Blocks.OAK_PLANKS);
+        for (int x = -2; x <= 6; x++) for (int y = 1; y < 5; y++) h.setBlock(new BlockPos(x, y, 4), Blocks.BARRIER);
+        int[] since = {0};
+        inTheRain(h, (s, t) -> {
+            if (since[0] == 0 && s.getPose() == Mind.ALERT && s.getXRot() < -30) since[0] = t;
+            h.assertTrue(since[0] > 0 && t > since[0] + io.github.rowena151.endoverhaul.config.MobLifeConfig.rainLookTicks() + 20, "it has not looked up yet, or not long ago: " + since[0] + ", " + t);
+            h.assertTrue(!MobLifeGameTests.doing(s, "Rain"), "it still makes for the roof it can't reach");
+            h.assertTrue(t < since[0] + 200, "it stood in the rain for a roof it can't reach until tick " + t + ", from " + since[0]);
+            MobLifeWaterGameTests.clear(h);
+        });
+    }
+
     /** Also when the test failed. */
+    @AfterBatch(batch = "far_rain_wall")
+    public static void dryToo(ServerLevel level) {
+        dry(level);
+    }
+
     @AfterBatch(batch = "far_rain")
     public static void dry(ServerLevel level) {
         level.setWeatherParameters(6000, 0, false, false);

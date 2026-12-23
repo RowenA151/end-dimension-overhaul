@@ -74,7 +74,7 @@ public class MobLifeGameTests {
         return m;
     }
 
-    private static boolean doing(PathfinderMob m, String goal) {
+    static boolean doing(PathfinderMob m, String goal) {
         return m.goalSelector.getAvailableGoals().stream().anyMatch(g -> g.isRunning() && name(g.getGoal()).endsWith(goal));
     }
 
