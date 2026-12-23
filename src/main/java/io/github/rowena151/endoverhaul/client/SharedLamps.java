@@ -65,8 +65,11 @@ public final class SharedLamps {
             boolean trace = LookConfig.LAMPS_SHARED.get() >= 1 && Minecraft.getInstance().level != null
                 && Minecraft.getInstance().level.dimension() == Level.END && DeckMesh.shaderPackInUse()
                 && PackScale.packName().toLowerCase(java.util.Locale.ROOT).contains(TRACING);
-            bright = trace && "1".equals(PackScale.materials());
+            boolean own = trace && "1".equals(PackScale.materials());
+            boolean anew = on && trace && own != bright;
+            bright = own;
             on = trace;
+            if (anew) Minecraft.getInstance().levelRenderer.allChanged(); // Iris keeps the sections when only this option changes
         });
     }
 

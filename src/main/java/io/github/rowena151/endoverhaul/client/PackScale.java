@@ -112,6 +112,7 @@ final class PackScale {
     private static java.lang.ref.WeakReference<Object> modeOf = new java.lang.ref.WeakReference<>(null);
     @Nullable
     private static String mode;
+    private static boolean untold;
 
     /** Where the pack in use takes materials from ({@code RP_MODE} in Complementary and its kin, "1": its own); null if it has no such option or Iris does not tell. */
     @Nullable
@@ -126,6 +127,8 @@ final class PackScale {
             return mode = ((Map<?, ?>) call(call(options, "getOptionSet"), "getStringOptions")).containsKey("RP_MODE")
                     ? (String) named(call(options, "getOptionValues"), "getStringValueOrDefault", "RP_MODE") : null;
         } catch (ReflectiveOperationException | LinkageError | RuntimeException ex) {
+            if (!untold) EndOverhaul.LOGGER.info("Can't read the shader pack's RP_MODE from Iris: a Duskcap's lamps only share there ({})", ex.toString());
+            untold = true;
             return null;
         }
     }
