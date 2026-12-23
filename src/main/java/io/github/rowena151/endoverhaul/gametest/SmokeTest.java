@@ -53,7 +53,12 @@ public final class SmokeTest {
         // a flight on a ticking server, not a check inside this one tick: -PsmokeOnly=leakwalk
         if (System.getProperty("endoverhaul.smokeOnly", "").equals("leakwalk")) {
             failed = true; // until it says otherwise, so that a crash or a full heap on the way fails too
-            ChunkLeakWalk.start(server, () -> failed = false);
+            ChunkLeakWalk.start(server, () -> failed = !(finished = true));
+            return;
+        }
+        if (System.getProperty("endoverhaul.smokeOnly", "").equals("lifewatch")) { // so is this one
+            failed = true;
+            LifeWatch.start(server, () -> failed = !(finished = true));
             return;
         }
         List<Check> checks = new ArrayList<>();
