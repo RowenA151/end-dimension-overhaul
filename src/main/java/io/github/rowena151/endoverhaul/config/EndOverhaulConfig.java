@@ -227,7 +227,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue RELAY_EYRIE_CLEARANCE;
     private static final ModConfigSpec.IntValue RELAY_SATELLITE_CLEARANCE;
     private static final ModConfigSpec.IntValue KEEPER_DUNGEON_SPACING, KEEPER_DUNGEON_DOMAIN_DISTANCE, KEEPER_DUNGEON_WELL_CLEARANCE, KEEPER_DUNGEON_COVER, STRONGHOLD_PILLAGERS, STRONGHOLD_CAMP_RADIUS,
-            STRONGHOLD_CAMP_SEARCH, STRONGHOLD_CAMP_STEP, STRONGHOLD_INSIDE_PILLAGERS, STRONGHOLD_INSIDE_RADIUS, STRONGHOLD_DEEP_DEPTH;
+            STRONGHOLD_CAMP_SEARCH, STRONGHOLD_CAMP_STEP, STRONGHOLD_INSIDE_PILLAGERS, STRONGHOLD_INSIDE_RADIUS, STRONGHOLD_DEEP_DEPTH, STRONGHOLD_ENDREM_EMPTY;
     private static final ModConfigSpec.DoubleValue STRONGHOLD_DEEP_CHANCE;
     private static final ModConfigSpec.BooleanValue KEEPER_DUNGEON_SPAWNER, STRONGHOLD_CAPTAIN, STRONGHOLD_SILVERFISH;
     private static final ModConfigSpec.ConfigValue<String> KEEPER_DUNGEON_SPAWNER_MOB;
@@ -620,6 +620,8 @@ public final class EndOverhaulConfig {
                 "with no camp and no pillagers.").defineInRange("deepChance", 0.25, 0.0, 1.0);
         STRONGHOLD_DEEP_DEPTH = b.comment("How far below the surface a deep stronghold's floor lies (blocks; never below the world's floor + 8).")
                 .defineInRange("deepDepth", 56, 24, 256);
+        STRONGHOLD_ENDREM_EMPTY = b.comment("With End Remastered installed: how many of the 2x2 frame's sockets are left empty for the player. The rest",
+                "hold random eyes of that mod, each a different one (world gen).").defineInRange("endRemasteredEmpty", 1, 1, 4);
         b.pop();
 
         b.comment("Rift Gates (player portal pairs) and the XP Altar.").push("rift");
@@ -2679,6 +2681,7 @@ public final class EndOverhaulConfig {
     public static int strongholdInsidePillagers() { return safe(STRONGHOLD_INSIDE_PILLAGERS, 4); }
     public static int strongholdInsideRadius() { return safe(STRONGHOLD_INSIDE_RADIUS, 32); }
     public static double strongholdDeepChance() { return safeD(STRONGHOLD_DEEP_CHANCE, 0.25); }
+    public static int strongholdEndRemasteredEmpty() { return safe(STRONGHOLD_ENDREM_EMPTY, 1); }
     public static int strongholdDeepDepth() { return safe(STRONGHOLD_DEEP_DEPTH, 56); }
     public static double keeperPullMin() { return safeD(KEEPER_PULL_MIN, 6.0); }
     public static double keeperPullMax() { return Math.max(keeperPullMin(), safeD(KEEPER_PULL_MAX, 16.0)); }

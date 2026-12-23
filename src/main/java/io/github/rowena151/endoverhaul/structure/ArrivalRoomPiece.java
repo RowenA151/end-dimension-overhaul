@@ -130,10 +130,12 @@ public class ArrivalRoomPiece extends BuildPiece {
             // Return frame, lit: opening corner two blocks east of the arrival point.
             BlockPos corner = new BlockPos(2, 1, -1);
             List<BlockPos> ring = ThresholdFrameBlock.ring(corner);
+            List<net.minecraft.world.item.Item> eyes = io.github.rowena151.endoverhaul.compat.EndRemastered.pick(ring.size() / 2, seed ^ origin.asLong());
             for (int i = 0; i < ring.size(); i++) {
                 BlockPos r = ring.get(i);
                 boolean socket = i % 2 == 0;
-                set(r.getX(), r.getY(), r.getZ(), frame.setValue(ThresholdFrameBlock.SOCKET, socket).setValue(ThresholdFrameBlock.EYE, socket));
+                if (socket) frameEye(r.getX(), r.getY(), r.getZ(), frame.setValue(ThresholdFrameBlock.SOCKET, true), i / 2 < eyes.size() ? eyes.get(i / 2) : null);
+                else set(r.getX(), r.getY(), r.getZ(), frame);
             }
             for (BlockPos o : ThresholdFrameBlock.opening(corner)) set(o.getX(), o.getY(), o.getZ(), ModBlocks.THRESHOLD_PORTAL.get().defaultBlockState());
         }

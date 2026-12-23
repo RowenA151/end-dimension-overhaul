@@ -370,6 +370,22 @@ public final class SmokeTest {
             for (BlockPos r : io.github.rowena151.endoverhaul.block.ThresholdFrameBlock.ring(new BlockPos(s.x(), y, s.z())))
                 if (ow.getBlockState(r).is(io.github.rowena151.endoverhaul.registry.ModBlocks.THRESHOLD_FRAME.get())) frames++;
             require(frames == 8, frames + " of 8 frame blocks");
+            // With End Remastered (compat/EndRemastered): its eyes stand in every socket but the one left for the player, no two alike.
+            if (io.github.rowena151.endoverhaul.compat.EndRemastered.active()) {
+                int empty = 0, eyes = 0;
+                java.util.Set<net.minecraft.resources.ResourceLocation> kinds = new java.util.HashSet<>();
+                for (BlockPos r : io.github.rowena151.endoverhaul.block.ThresholdFrameBlock.ring(new BlockPos(s.x(), y, s.z()))) {
+                    var f = ow.getBlockState(r);
+                    if (!f.getValue(io.github.rowena151.endoverhaul.block.ThresholdFrameBlock.SOCKET)) continue;
+                    if (!f.getValue(io.github.rowena151.endoverhaul.block.ThresholdFrameBlock.EYE)) empty++;
+                    else {
+                        eyes++;
+                        if (ow.getBlockEntity(r) instanceof io.github.rowena151.endoverhaul.block.ThresholdFrameBlockEntity be && be.eye() != null) kinds.add(be.eye());
+                    }
+                }
+                require(empty == io.github.rowena151.endoverhaul.config.EndOverhaulConfig.strongholdEndRemasteredEmpty() && eyes >= 1 && kinds.size() == eyes,
+                        "End Remastered: " + empty + " empty sockets, " + eyes + " eyes of kinds " + kinds);
+            }
             int ox = s.x() - io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.FRAME_X, oy = y - 1,
                     oz = s.z() - io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.FRAME_Z;
             BlockPos chest = new BlockPos(ox, oy, oz).offset(io.github.rowena151.endoverhaul.structure.ThresholdStrongholdPiece.CHEST);

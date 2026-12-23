@@ -31,7 +31,8 @@ public final class ThresholdLore {
     public static ItemStack book(int n) {
         int v = Math.floorMod(n, TITLES.length);
         List<Filterable<Component>> pages = new ArrayList<>();
-        for (int p = 1; p <= PAGES[v]; p++) pages.add(Filterable.passThrough(Component.translatable("book.endoverhaul.threshold." + (v + 1) + "." + p)));
+        for (int p = 1; p <= PAGES[v]; p++) pages.add(Filterable.passThrough(Component.translatable("book.endoverhaul.threshold." + (v + 1) + "." + p
+                + (v == 0 && p == 1 && io.github.rowena151.endoverhaul.compat.EndRemastered.active() ? ".endrem" : ""))));
         ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
         book.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(Filterable.passThrough(TITLES[v]), AUTHOR, 0, pages, true));
         return book;
