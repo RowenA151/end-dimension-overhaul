@@ -24,11 +24,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -128,7 +130,7 @@ public final class BoneBreath {
 
     /** The block at {@code at}, or null where its chunk isn't there yet: {@code isLoaded} says yes to one still being made, and asking that one would hold the tick up. */
     @Nullable
-    private static BlockState state(ServerLevel level, BlockPos at) {
+    static BlockState state(ServerLevel level, BlockPos at) {
         LevelChunk chunk = level.getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4);
         return chunk == null ? null : chunk.getBlockState(at);
     }
@@ -185,7 +187,7 @@ public final class BoneBreath {
         if (t >= travel - inhale && t < travel && t % 3 == 0) Stir.inhale(level, jaws.add(way.scale(5)), 7, breath * (t - travel + inhale) / inhale, jaws);
         if (t == Math.max(0, travel - 46)) level.playSound(null, jaws.x, jaws.y, jaws.z, ModSounds.BONE_INHALE.get(), SoundSource.AMBIENT, (float) (1 + 2 * breath), 1.0F);
         if (t == travel) level.playSound(null, jaws.x, jaws.y, jaws.z, ModSounds.BONE_BREATH.get(), SoundSource.AMBIENT, (float) (1 + 3 * breath), 0.95F + level.random.nextFloat() * 0.1F);
-        if (t >= travel && t < travel + blow) blow(level, jaws, way, 1 - (t - travel) / (double) blow, BoneShoalsConfig.blowReach() * (0.4 + 0.6 * breath), BoneShoalsConfig.blowPush() * breath, 7);
+        if (t >= travel && t < travel + blow) blow(level, jaws, way, 1 - (t - travel) / (double) blow, BoneShoalsConfig.blowReach() * (0.4 + 0.6 * breath), BoneShoalsConfig.blowPush() * breath, 7, 3);
     }
 
     /** How much of its breath the dragon still has: the share of its Breath Bones that are there. One in a chunk that is away counts as there. */
@@ -225,22 +227,26 @@ public final class BoneBreath {
         set(level, at, s, full ? MarrowBoneBlock.FULL : MarrowBoneBlock.LIT);
     }
 
-    /** One tick of a breath out of {@code jaws}: {@code puffs} of it are seen, and whoever stands before them is pushed. */
-    static void blow(ServerLevel level, Vec3 jaws, Vec3 way, double power, double reach, double hard, int puffs) {
+    /** One tick of a breath out of {@code jaws}: {@code puffs} of it are seen, and whoever stands before them,
+     * within {@code wide} blocks of its middle at the mouth, is pushed. Loose items fly only before a mouth as small as a bone's: the dragon's
+     * would blow a kill's drops off the island. */
+    static void blow(ServerLevel level, Vec3 jaws, Vec3 way, double power, double reach, double hard, int puffs, double wide) {
         if (reach <= 0) return;
         var r = level.random;
         // it rolls out from the jaws as far as it has got, wider as it goes, thin at its far end
         double front = reach * Math.min(1, (1 - power) * 2.6 + 0.15);
         for (int i = 0; i < puffs; i++) {
-            double far = front * Math.sqrt(r.nextDouble()), wide = 0.45 + far * 0.13;
-            Vec3 off = new Vec3(r.nextGaussian() * wide, r.nextGaussian() * wide * 0.7, r.nextGaussian() * wide);
+            double far = front * Math.sqrt(r.nextDouble()), out = 0.45 + far * 0.13;
+            Vec3 off = new Vec3(r.nextGaussian() * out, r.nextGaussian() * out * 0.7, r.nextGaussian() * out);
             puff(level, i < puffs * 4 / 7 ? ModWeather.BILLOW.get() : ModWeather.ABYSS_BREATH.get(), jaws.add(way.scale(far)).add(off), way.add(off.scale(0.12)), 0.12 + 0.5 * power * (1 - 0.6 * far / reach));
         }
+        boolean small = wide < 1;
         Vec3 end = jaws.add(way.scale(reach));
-        for (Entity e : level.getEntities((Entity) null, new AABB(jaws, end).inflate(5), x -> x.isPushable() || x instanceof Player || x instanceof net.minecraft.world.entity.item.ItemEntity)) {
+        for (Entity e : level.getEntities((Entity) null, new AABB(jaws, end).inflate(5), x -> x.isPushable() || x instanceof Player || small && x instanceof net.minecraft.world.entity.item.ItemEntity)) {
             Vec3 d = e.getBoundingBox().getCenter().subtract(jaws);
             double far = d.dot(way), off = d.subtract(way.scale(far)).length();
-            if (far < -1 || far > reach || off > 3 + far * 0.25 || e.isSpectator() || e instanceof Player p && p.getAbilities().flying) continue;
+            if (far < (small ? -0.3 : -1) || far > reach || off > wide + far * 0.25 || e.isSpectator() || e instanceof Player p && p.getAbilities().flying) continue;
+            if (small && level.clip(new ClipContext(jaws, e.getBoundingBox().getCenter(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e)).getType() != HitResult.Type.MISS) continue; // behind a wall
             double push = hard * power * (1 - 0.7 * Math.max(0, far) / reach);
             e.push(way.x * push, Math.abs(way.y) > 0.5 ? way.y * push : push * 0.25, way.z * push);
             e.hurtMarked = true;

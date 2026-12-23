@@ -47,7 +47,7 @@ public final class BreathBones {
         BlockState s = level.getBlockState(pos);
         if (!(s.getBlock() instanceof BreathBoneBlock)) return;
         BREATHS.computeIfAbsent(level, k -> new HashMap<>()).put(pos.immutable(), level.getGameTime());
-        level.setBlock(pos, s.setValue(BreathBoneBlock.BREATHING, true), Block.UPDATE_CLIENTS);
+        level.setBlock(pos, s.setValue(BreathBoneBlock.BREATHING, true), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         level.playSound(null, pos, ModSounds.BONE_INHALE.get(), SoundSource.BLOCKS, 0.6F, 1.5F);
         marrow(level, pos, own);
     }
@@ -73,9 +73,9 @@ public final class BreathBones {
         } else if (t < inhale + blow) {
             if (t == inhale) level.playSound(null, pos, ModSounds.BONE_BREATH.get(), SoundSource.BLOCKS, 0.8F, 1.3F + level.random.nextFloat() * 0.1F);
             double reach = open(level, pos, d, BoneShoalsConfig.boneReach());
-            BoneBreath.blow(level, end, way, 1 - (t - inhale) / (double) blow, reach, BoneShoalsConfig.bonePush(), 3);
+            BoneBreath.blow(level, end, way, 1 - (t - inhale) / (double) blow, reach, BoneShoalsConfig.bonePush(), 3, 0.7);
         } else {
-            if (s.getValue(BreathBoneBlock.BREATHING)) level.setBlock(pos, s.setValue(BreathBoneBlock.BREATHING, false), Block.UPDATE_CLIENTS);
+            if (s.getValue(BreathBoneBlock.BREATHING)) level.setBlock(pos, s.setValue(BreathBoneBlock.BREATHING, false), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             return t < inhale + blow + BoneShoalsConfig.boneRest();
         }
         return true;
@@ -84,7 +84,10 @@ public final class BreathBones {
     /** Blocks of open air before the bone's end, up to {@code most}. */
     private static int open(ServerLevel level, BlockPos pos, Direction d, int most) {
         BlockPos.MutableBlockPos m = pos.mutable();
-        for (int i = 0; i < most; i++) if (!level.isLoaded(m.move(d)) || level.getBlockState(m).isCollisionShapeFullBlock(level, m)) return i;
+        for (int i = 0; i < most; i++) {
+            BlockState s = BoneBreath.state(level, m.move(d));
+            if (s == null || s.isCollisionShapeFullBlock(level, m)) return i;
+        }
         return most;
     }
 
@@ -94,15 +97,19 @@ public final class BreathBones {
         Set<BlockPos> seen = new HashSet<>();
         ArrayDeque<BlockPos> next = new ArrayDeque<>();
         List<BlockPos> lit = new ArrayList<>();
+        int reached = 0;
         seen.add(from);
         next.add(from);
-        for (int n = 0; n < most && !next.isEmpty(); n++) {
+        while (!next.isEmpty()) {
             BlockPos at = next.poll();
             for (Direction d : Direction.values()) {
                 BlockPos p = at.relative(d);
-                if (!level.isLoaded(p) || !seen.add(p)) continue;
-                BlockState s = level.getBlockState(p);
-                if (!s.is(Blocks.BONE_BLOCK) && !(s.getBlock() instanceof MarrowBoneBlock) && !(s.getBlock() instanceof BreathBoneBlock)) continue;
+                BlockState s = seen.add(p) ? BoneBreath.state(level, p) : null; // never holds the tick up for a chunk still being made
+                if (s == null || !s.is(Blocks.BONE_BLOCK) && !(s.getBlock() instanceof MarrowBoneBlock) && !(s.getBlock() instanceof BreathBoneBlock)) continue;
+                if (reached++ >= most) {
+                    next.clear();
+                    break;
+                }
                 next.add(p);
                 if (s.getBlock() instanceof MarrowBoneBlock && s.getValue(MarrowBoneBlock.MARROW) != MarrowBoneBlock.FULL) lit.add(p);
             }
@@ -110,7 +117,7 @@ public final class BreathBones {
         BlockPos full = own && !lit.isEmpty() && level.random.nextDouble() < BoneShoalsConfig.boneFullChance() ? lit.get(level.random.nextInt(lit.size())) : null;
         for (BlockPos p : lit) {
             BlockState s = level.getBlockState(p);
-            level.setBlock(p, s.setValue(MarrowBoneBlock.MARROW, p.equals(full) ? MarrowBoneBlock.FULL : MarrowBoneBlock.LIT), Block.UPDATE_CLIENTS);
+            level.setBlock(p, s.setValue(MarrowBoneBlock.MARROW, p.equals(full) ? MarrowBoneBlock.FULL : MarrowBoneBlock.LIT), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             if (!p.equals(full)) level.scheduleTick(p, s.getBlock(), BoneShoalsConfig.boneGlow());
         }
     }

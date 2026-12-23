@@ -97,6 +97,22 @@ public class BoneShoalsGameTests {
                 .thenSucceed();
     }
 
+    /** A Breath Bone set down breathes by itself, again and again, with no signal. */
+    @GameTest(template = "empty5", batch = "breath_bone")
+    public static void aBreathBoneBreathesByItself(GameTestHelper h) {
+        BlockPos at = h.absolutePos(AT);
+        h.setBlock(AT, ModBoneShoals.BREATH_BONE.get().defaultBlockState().setValue(BreathBoneBlock.FACING, Direction.UP));
+        h.assertTrue(h.getLevel().getBlockTicks().hasScheduledTick(at, ModBoneShoals.BREATH_BONE.get()), "no first breath is due");
+        h.getLevel().getBlockTicks().clearArea(new net.minecraft.world.level.levelgen.structure.BoundingBox(at));
+        h.getBlockState(AT).tick(h.getLevel(), at, h.getLevel().random);
+        h.assertBlockProperty(AT, BreathBoneBlock.BREATHING, true);
+        h.assertTrue(h.getLevel().getBlockTicks().hasScheduledTick(at, ModBoneShoals.BREATH_BONE.get()), "no next breath is due");
+        h.runAfterDelay(BoneShoalsConfig.boneInhale() + BoneShoalsConfig.boneBlow() + 4, () -> {
+            h.assertBlockProperty(AT, BreathBoneBlock.BREATHING, false);
+            h.succeed();
+        });
+    }
+
     /** A plume is out by itself, draws in when a player comes near, and looks out again once they have gone. */
     @GameTest(template = "empty5", timeoutTicks = 300, batch = "bone_plumes")
     public static void aBonePlumeDrawsInWhenAPlayerComesNear(GameTestHelper h) {
