@@ -288,6 +288,17 @@ dependencies {
         localRuntime "maven.modrinth:yungs-better-strongholds:8U0dIfSM"
         localRuntime "maven.modrinth:yungs-api:2prKITKh"
     }
+    // End Remastered 6.3.0 (optional): our 2x2 frame takes its eyes (compat/EndRemastered). -PwithEndRemastered puts it in the
+    // dev runs; =pack adds End Remastered Expanded and ProMax (which needs Curios), as in Rowen's own modpack.
+    compileOnly "maven.modrinth:endrem:Xzg42PX9"
+    if (project.hasProperty('withEndRemastered')) {
+        localRuntime "maven.modrinth:endrem:Xzg42PX9"
+        if (project.property('withEndRemastered') == 'pack') {
+            localRuntime "maven.modrinth:end-remastered-additions:kpk4g0ld"
+            localRuntime "maven.modrinth:end-remastered-promax:5QNPo4y9"
+            localRuntime "maven.modrinth:curios:yohfFbgD" // 9.5.1, the pack's
+        }
+    }
     // -PwithWorkstations: the better and extra crafting tables, furnaces, anvils and chests in the dev runs, a set at a time
     // (compat/workstations). variants: LieOnLion's tables, furnaces and chests. compat: those with Every Compat and Sawmill.
     // tables: More Crafting Tables!, FastWorkbench, Visual Workbench. tables2: the first with Every Compat.

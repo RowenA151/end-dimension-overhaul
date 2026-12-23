@@ -1,8 +1,12 @@
 {
   "variants": {
-    "socket=false,eye=false": { "model": "endoverhaul:block/threshold_frame_plain" },
-    "socket=false,eye=true": { "model": "endoverhaul:block/threshold_frame_plain" },
-    "socket=true,eye=false": { "model": "minecraft:block/end_portal_frame" },
-    "socket=true,eye=true": { "model": "minecraft:block/end_portal_frame_filled" }
+    "socket=false,eye=false,other_eye=false": { "model": "endoverhaul:block/threshold_frame_plain" },
+    "socket=false,eye=false,other_eye=true": { "model": "endoverhaul:block/threshold_frame_plain" },
+    "socket=false,eye=true,other_eye=false": { "model": "endoverhaul:block/threshold_frame_plain" },
+    "socket=false,eye=true,other_eye=true": { "model": "endoverhaul:block/threshold_frame_plain" },
+    "socket=true,eye=false,other_eye=false": { "model": "minecraft:block/end_portal_frame" },
+    "socket=true,eye=false,other_eye=true": { "model": "minecraft:block/end_portal_frame" },
+    "socket=true,eye=true,other_eye=false": { "model": "minecraft:block/end_portal_frame_filled" },
+    "socket=true,eye=true,other_eye=true": { "model": "minecraft:block/end_portal_frame" }
   }
 }

@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.registry;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.block.ThresholdFrameBlock;
+import io.github.rowena151.endoverhaul.block.ThresholdFrameBlockEntity;
 import io.github.rowena151.endoverhaul.block.ThresholdPortalBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -28,8 +29,13 @@ public final class ModBlocks {
             () -> new ThresholdPortalBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).noCollission()
                     .lightLevel(s -> 15).strength(-1.0F, 3600000.0F).noLootTable().pushReaction(PushReaction.BLOCK)));
 
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(net.minecraft.core.registries.Registries.BLOCK_ENTITY_TYPE, EndOverhaul.MODID);
+    public static final net.neoforged.neoforge.registries.DeferredHolder<BlockEntityType<?>, BlockEntityType<ThresholdFrameBlockEntity>> THRESHOLD_FRAME_BE =
+            BLOCK_ENTITIES.register("threshold_frame", () -> BlockEntityType.Builder.of(ThresholdFrameBlockEntity::new, THRESHOLD_FRAME.get()).build(null));
+
     public static void register(IEventBus bus) {
         BLOCKS.register(bus);
+        BLOCK_ENTITIES.register(bus);
         bus.addListener((BlockEntityTypeAddBlocksEvent e) -> e.modify(BlockEntityType.END_PORTAL, THRESHOLD_PORTAL.get()));
     }
 }

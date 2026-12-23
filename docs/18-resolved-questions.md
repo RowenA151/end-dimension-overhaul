@@ -10,7 +10,7 @@ Nothing in the design is open. The last open items (young dragons, First-sight a
 | Enderman changes | Stare threshold and dragon-head pacification everywhere; phased movement cut; language handled in the sound plan |
 | Rift Gate recipe | Ships enabled: Nether Star, two Lodestones, two Shulker Shells, four Crying Obsidian; one pair per craft |
 | Recall while another online player holds the Tether | Allowed; the public preset refuses it |
-| End Remastered | Not supported; frames take vanilla Eyes only |
+| End Remastered | Supported since 2026-12-23 (was: not supported): with it the 2x2 frames take its eyes, not Eyes of Ender (docs/14) |
 | Well Heart retaliation | A warden-like shriek: Darkness, the attacker phased about 32 blocks away, the village's First gone for a day; no damage |
 | Offering responses | A fixed table of usual and occasional responses, shifted by horn, time and draining; non-energy items float back |
 | Dragonwing Elytra numbers | 864 durability, 4× drain in an active domain, membrane repairs 50%, a scale 25% |
