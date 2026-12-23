@@ -33,17 +33,21 @@ public final class GameTestFilter {
     private GameTestFilter() {}
 
     public static void registerIfEnabled() {
-        String shard = System.getProperty("endoverhaul.gameTestShard", ""), only = System.getProperty("endoverhaul.gameTestOnly", "");
-        if (shard.isBlank() && only.isBlank()) return;
+        String shard = System.getProperty("endoverhaul.gameTestShard", ""), only = System.getProperty("endoverhaul.gameTestOnly", ""), repeat = System.getProperty("endoverhaul.gameTestRepeat", "1");
+        if (shard.isBlank() && only.isBlank() && repeat.equals("1")) return;
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> {
             if (!(e.getServer() instanceof GameTestServer server)) return;
             // Parsed here, not at mod construction: a mod-loading error ends the game-test server with exit code 0
             // (NeoForge 21.1), so a typo in -PgameTestShard would pass the check; a throw here crashes it with 1.
             Predicate<TestFunction> keep;
+            int times;
             try {
                 keep = predicate(shard, only);
+                if (keep == null) throw new IllegalArgumentException("-PgameTestRepeat needs one of the other two");
+                times = Integer.parseInt(repeat.trim());
+                if (times < 1) throw new IllegalArgumentException("gameTestRepeat must be 1 or more: " + repeat);
             } catch (RuntimeException ex) {
-                throw new IllegalStateException("Bad game-test filter: -PgameTestShard=" + shard + " -PgameTestOnly=" + only, ex);
+                throw new IllegalStateException("Bad game-test filter: -PgameTestShard=" + shard + " -PgameTestOnly=" + only + " -PgameTestRepeat=" + repeat, ex);
             }
             GlobalTestReporter.replaceWith(new TimingReporter());
             try {
@@ -53,10 +57,9 @@ public final class GameTestFilter {
                 List<TestFunction> tests = (List<TestFunction>) f.get(server);
                 int before = tests.size();
                 tests.removeIf(keep.negate());
-                EndOverhaul.LOGGER.info("Game-test filter kept {} of {} tests", tests.size(), before);
+                EndOverhaul.LOGGER.info("Game-test filter kept {} of {} tests, each to run {} times", tests.size(), before, times);
                 // An empty run would pass without testing anything: a typo in -PgameTestOnly must fail.
                 if (tests.isEmpty()) throw new IllegalStateException("The game-test filter matched no tests");
-                int times = Integer.getInteger("endoverhaul.gameTestRepeat", 1);
                 if (times > 1) repeat(tests, times);
             } catch (ReflectiveOperationException ex) {
                 throw new IllegalStateException("Could not filter the game tests", ex);

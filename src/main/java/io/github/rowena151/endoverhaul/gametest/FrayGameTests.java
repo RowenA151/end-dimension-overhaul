@@ -281,14 +281,18 @@ public final class FrayGameTests {
     private static void toTheDeath(GameTestHelper h, EntityType<? extends Mob> one, EntityType<? extends Mob> other) {
         Mob[] m = new Mob[2];
         float[] low = {1, 1};
+        int[] again = {0};
         dark(h, () -> {
             m[0] = put(h, one, 6.5, 1, 8.5);
             m[1] = put(h, other, 9.5, 1, 8.5);
             strike(m[0], m[1], 1);
         }, t -> {
             for (int i = 0; i < 2; i++) low[i] = Math.min(low[i], m[i].getHealth() / m[i].getMaxHealth());
-            // one that is only swung at, and missed, never notices, and the other tires of it: once more, then
-            if (t % 50 == 0 && m[0].isAlive() && m[1].isAlive() && Frays.foe(m[0]) == null && Frays.foe(m[1]) == null) strike(m[0], m[1], 0.1F);
+            // one that is only swung at, and missed, never notices, and the other tires of it: twice more at most. A fight that both are in must not stop
+            if ((low[0] == 1 || low[1] == 1) && again[0] < 2 && t % 50 == 0 && m[0].isAlive() && m[1].isAlive() && Frays.foe(m[0]) == null && Frays.foe(m[1]) == null) {
+                again[0]++;
+                strike(m[0], m[1], 0.1F);
+            }
             h.assertTrue(!m[0].isAlive() || !m[1].isAlive(), "they still stand: " + m[0].getHealth() + " after " + m[0].getTarget() + ", " + m[1].getHealth() + " after " + m[1].getTarget());
             h.assertTrue(low[0] < 1 && low[1] < 1, "one of them never landed a blow");
             Mob winner = m[0].isAlive() ? m[0] : m[1];
