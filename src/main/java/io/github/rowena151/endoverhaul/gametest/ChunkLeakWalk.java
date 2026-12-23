@@ -2,7 +2,6 @@ package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.mixin.ChunkMapHoldersInvoker;
-import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.Map;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -27,7 +26,7 @@ final class ChunkLeakWalk {
 
     private final MinecraftServer server;
     private final ServerLevel end;
-    private final EmbeddedChannel wire;
+    private final FakeGuest guest;
     private final ServerPlayer walker;
     private final Runnable passed;
     private int leg, step, stalled, wait = SETTLE;
@@ -40,15 +39,8 @@ final class ChunkLeakWalk {
         this.server = server;
         this.passed = passed;
         end = server.getLevel(Level.END);
-        // a client that sees as far as the server lets it (the default one asks for 2 chunks)
-        var sees = new net.minecraft.server.level.ClientInformation("en_us", 12, net.minecraft.world.entity.player.ChatVisiblity.FULL, true, 0,
-                net.minecraft.world.entity.player.Player.DEFAULT_MAIN_HAND, false, false);
-        var cookie = new net.minecraft.server.network.CommonListenerCookie(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "leak_walker"), 0, sees, false);
-        walker = new ServerPlayer(server, end, cookie.gameProfile(), cookie.clientInformation());
-        var conn = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
-        wire = new EmbeddedChannel(conn);
-        server.getPlayerList().placeNewPlayer(conn, walker, cookie);
-        walker.setGameMode(GameType.CREATIVE);
+        guest = new FakeGuest(server, end, "leak_walker", GameType.CREATIVE);
+        walker = guest.player;
         walker.getAbilities().flying = true;
         walker.teleportTo(end, (FROM << 4) + 8, 200, (FROM << 4) + 8, 0, 0);
         walker.hasChangedDimension();
@@ -61,11 +53,8 @@ final class ChunkLeakWalk {
 
     private void tick() {
         if (over) return;
-        wire.releaseOutbound(); // no client reads them
-        if (leg <= LEGS) {
-            walker.doTick();
-            walker.connection.chunkSender.onChunkBatchReceivedByClient(64);
-        }
+        if (leg <= LEGS) guest.tick();
+        else guest.drain();
         if (wait > 0) {
             if (--wait == 0) measure();
             return;

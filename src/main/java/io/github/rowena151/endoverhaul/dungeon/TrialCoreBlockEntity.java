@@ -503,13 +503,21 @@ public class TrialCoreBlockEntity extends BlockEntity {
         int cap = DungeonConfig.waveCap(), warn = DungeonConfig.arriveWarnTicks();
         double gate = gateBearing(sl);
         look(sl);
-        int shulkers = 0;
-        for (ThemeTable.Spawn s : wave) {
+        int shulkers = 0, group = (int) arenaPlayers(sl).stream().filter(p -> !p.getAbilities().instabuild).count();
+        int[] sizes = new int[wave.size()];
+        for (int k = 0; k < sizes.length; k++) {
+            ThemeTable.Spawn s = wave.get(k);
             if (EntityType.byString(s.entity()).isEmpty()) {
                 EndOverhaul.LOGGER.warn("Dungeon theme {} names no such creature: {}", t.id(), s.entity());
                 continue;
             }
-            int n = ThemeTable.squadSize(s, DungeonConfig.mobFactor(), run.keyed() ? DungeonConfig.keyedMobFactor() : 1.0);
+            sizes[k] = ThemeTable.partySize(s, ThemeTable.squadSize(s, DungeonConfig.mobFactor(), run.keyed() ? DungeonConfig.keyedMobFactor() : 1.0),
+                    group, DungeonConfig.partyMobFactor(), DungeonConfig.partyMost());
+        }
+        ThemeTable.fit(sizes, cap);
+        for (int k = 0; k < sizes.length; k++) {
+            ThemeTable.Spawn s = wave.get(k);
+            int n = sizes[k];
             for (int i = 0; i < n && arrivals.size() < cap; i++) {
                 double[] spot = s.from().spot(i, n, gate, sl.random.nextDouble(), sl.random.nextDouble(), spawnMin(), spawnMax());
                 double grown = s.lead() && i == 0 ? 1 + DungeonConfig.leadScaleBonus() : 1;

@@ -61,6 +61,11 @@ public final class SmokeTest {
             LifeWatch.start(server, () -> failed = !(finished = true));
             return;
         }
+        if (System.getProperty("endoverhaul.smokeOnly", "").equals("angrycrowd")) { // and this
+            failed = true;
+            AngryCrowd.start(server, () -> failed = !(finished = true));
+            return;
+        }
         List<Check> checks = new ArrayList<>();
         Consumer<Check> add = checks::add;
         ServerLevel end = server.getLevel(Level.END);
@@ -71,6 +76,7 @@ public final class SmokeTest {
         BlockPos[] post = new BlockPos[1];
 
         add.accept(new Check("no vanilla dragon fight", () -> require(end.getDragonFight() == null, "EndDragonFight exists")));
+        add.accept(new Check("dead ends: a creature that remembers there is no way is never wrong", () -> DeadEndsSmoke.run(end)));
         add.accept(new Check("no exit portal or pillars at the End origin", () -> {
             // Debris may sit at the origin (it can lie in the spawn cluster's domain); vanilla's fight setup may not.
             for (int[] p : new int[][] {{0, 0}, {42, 0}, {0, 42}, {-42, 0}, {0, -42}, {30, 30}}) {
@@ -2685,6 +2691,7 @@ public final class SmokeTest {
             }
         }));
         add.accept(new Check("the sky layer's Elder Aerie (docs/22): core, vault, urns and eggs in place, the Roost's own themes", () -> SkyAerieSmoke.check(end, l, spawn)));
+        add.accept(new Check("the sky layer's causeways (docs/22): every one of the spawn Roost's crossed on foot both ways", () -> SkyCausewaySmoke.check(end, l, spawn)));
         add.accept(new Check("the sky layer's Moult (docs/22): its needles and skins as planned, urns, biome, a Veilwing growing cut skins back", () -> SkyMoultSmoke.check(end, l, spawn)));
         add.accept(new Check("the sky layer's Knucklebones (docs/22): ground for them on a High Roost and a brood rock, and by the bones", () -> SkyCrabsSmoke.check(end, l, spawn)));
         add.accept(new Check("variants of the sky and the deep (docs/12): ground for them on the Starward Shoals' islets and the Hushed Shoals' sculk", () -> VariantSmoke.check(end, l, spawn)));

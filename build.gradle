@@ -110,7 +110,7 @@ neoForge {
             systemProperty 'java.awt.headless', 'true'
             // A fixed heap (-PsmokeHeap=N), not the JVM's quarter of the machine: the checks keep a few thousand End
             // chunks of a 512-high world loaded, and the stop saves them all at once.
-            jvmArgument "-Xmx${project.findProperty('smokeHeap') ?: '5g'}"
+            jvmArgument "-Xmx${project.findProperty('smokeHeap') ?: '6g'}"
             // -PsmokeJvmArgs='-XX:StartFlightRecording=filename=bench.jfr' profiles a run (the perf benchmark: -PsmokeOnly=benchmark).
             if (project.findProperty('smokeJvmArgs')) jvmArguments.addAll(project.findProperty('smokeJvmArgs').toString().split(' '))
             gameDirectory = project.file('run-smoke')
@@ -127,6 +127,21 @@ neoForge {
             if (project.findProperty('tourJvmArgs')) jvmArguments.addAll(project.findProperty('tourJvmArgs').toString().split(' '))
             // -PtourDir=run-tour-bsl runs in a folder of its own, so tours can go side by side (scripts/shader-check.sh).
             gameDirectory = project.file(project.findProperty('tourDir') ?: 'run-tour')
+        }
+
+        // Several real players on a real dedicated server (scripts/party.sh, gametest/PartyTest, client/PartyBot).
+        partyServer {
+            server()
+            programArgument '--nogui'
+            systemProperty 'java.awt.headless', 'true'
+            jvmArgument '-Xmx4g'
+            gameDirectory = project.file('run-party/server')
+        }
+        partyClient {
+            client()
+            programArguments.addAll '--width', '320', '--height', '180'
+            jvmArgument '-Xmx1800m'
+            gameDirectory = project.file('run-party/client')
         }
 
         // The film director's client (-PwithDirector, scripts/director.sh): plays run-film/film/scene.json in the world "film".
@@ -549,6 +564,24 @@ tasks.matching { it.name == 'runTourClient' }.configureEach {
                     else if (p.fileName.toString() != 'session.lock') java.nio.file.Files.copy(p, to)
                 }
             }
+        }
+    }
+}
+
+// scripts/party.sh starts one server and several clients side by side: a Gradle for each would not fit in memory, so this
+// writes the line that starts each run's Java to build/party/<run>.sh.
+tasks.register('partyArgs') {
+    dependsOn 'classes', 'preparePartyServerRun', 'preparePartyClientRun'
+    notCompatibleWithConfigurationCache('it reads other tasks as it runs')
+    def out = layout.buildDirectory.dir('party').get().asFile
+    doLast {
+        out.mkdirs()
+        ['Server', 'Client'].each { n ->
+            JavaExec run = tasks.named("runParty${n}", JavaExec).get()
+            def cp = run.classpath + run.classpathProvider
+            new File(out, "${n.toLowerCase()}.cp").text = '-cp\n"' + cp.asPath + '"\n'
+            def all = [*run.allJvmArgs, "@${out}/${n.toLowerCase()}.cp", run.mainClass.get(), *run.args, *run.argumentProviders.collectMany { it.asArguments().toList() }]
+            new File(out, "${n.toLowerCase()}.sh").text = 'exec java $PARTY_JVM ' + all.collect { "'" + it + "'" }.join(' ') + ' "$@"\n'
         }
     }
 }

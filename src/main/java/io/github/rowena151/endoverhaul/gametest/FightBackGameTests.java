@@ -336,6 +336,7 @@ public final class FightBackGameTests {
         VoidDrifter d = ModDrifters.VOID_DRIFTER.get().create(h.getLevel()); // not persistent, which would make it somebody's
         Vec3 at = h.absoluteVec(new Vec3(x, 1.6, z));
         d.moveTo(at.x, at.y, at.z, 0, 0);
+        d.getRandom().setSeed(20261223L); // left to chance, it now and then leaps just before the blow, and one in the air stands up to nobody
         h.getLevel().addFreshEntity(d);
         d.setLarge(large);
         return d;

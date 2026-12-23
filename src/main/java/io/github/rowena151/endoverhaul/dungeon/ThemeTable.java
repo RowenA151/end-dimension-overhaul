@@ -244,6 +244,29 @@ public final class ThemeTable {
         return s.lead() ? 1 + grown(s.count() - 1, factor) : grown(s.count(), factor);
     }
 
+    /**
+     * How many of a squad of {@code size} come for a group: {@code each} (0.5: half as many again) more for every player past the first,
+     * rounded to the nearest (a {@code fixed} squad's down: its few are meant to be few), up to {@code most} players. A leader still comes alone.
+     */
+    public static int partySize(Spawn s, int size, int players, double each, int most) {
+        double more = 1 + Math.max(0, each) * (Math.max(1, Math.min(players, most)) - 1);
+        int lead = s.lead() ? 1 : 0;
+        double all = (size - lead) * more;
+        return lead + (int) (s.fixed() ? Math.floor(all + 1.0e-9) : Math.round(all));
+    }
+
+    /** Takes creatures off the biggest squads, one at a time, until {@code sizes} add up to {@code cap}: no squad falls out of a wave because a bigger one came first. */
+    public static void fit(int[] sizes, int cap) {
+        int total = 0;
+        for (int n : sizes) total += n;
+        for (; total > cap; total--) {
+            int most = 0;
+            for (int i = 1; i < sizes.length; i++) if (sizes[i] > sizes[most]) most = i;
+            if (sizes[most] <= 1) return;
+            sizes[most]--;
+        }
+    }
+
     /** {@code count} times {@code factor}, rounded up, at least the count. */
     public static int grown(int count, double factor) {
         return Math.max(count, (int) Math.ceil(count * Math.max(1.0, factor) - 1.0e-9));
