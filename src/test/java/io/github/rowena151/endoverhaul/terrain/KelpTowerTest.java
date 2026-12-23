@@ -35,6 +35,14 @@ class KelpTowerTest {
             assertNotNull(t.ladder, "no way up stalk " + k);
             assertEquals(2, t.ladder.y() - t.strands.get(t.ladder) + 1, "the climbing strand's tip");
             for (int y = 1; y <= t.ladder.y(); y++) assertTrue(!t.mat.contains(new KelpTower.At(t.ladder.x(), y, t.ladder.z())), "a blade is in the way of the climb");
+            // and at its top one steps off onto the crown: a head's room over the climber, and a block beside with room over it
+            KelpTower.At l = t.ladder;
+            assertTrue(t.mat.contains(new KelpTower.At(l.x(), l.y() + 1, l.z())), "the strand hangs from nothing");
+            boolean off = false;
+            for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}})
+                off |= t.mat.contains(new KelpTower.At(l.x() + d[0], l.y() - 2, l.z() + d[1])) && !t.mat.contains(new KelpTower.At(l.x() + d[0], l.y() - 1, l.z() + d[1]))
+                        && !t.mat.contains(new KelpTower.At(l.x() + d[0], l.y(), l.z() + d[1]));
+            assertTrue(off, "no way off the strand onto the crown of stalk " + k);
         }
     }
 

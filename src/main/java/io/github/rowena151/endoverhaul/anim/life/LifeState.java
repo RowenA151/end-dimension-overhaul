@@ -11,11 +11,13 @@ import java.util.Map;
 public final class LifeState {
     /** Degrees an alert one's head lifts, before its look shares (a sleeper's is laid down by its doze clip). */
     static final float ALERT_LIFT = 10;
+    /** Turns a second of a dazed one's head. */
+    private static final double REEL_HZ = 0.9;
     /** Per bone: rotation x, y, z (degrees), position x, y, z (pixels), scale x, y, z (multipliers). */
     private final Map<String, float[]> offsets = new LinkedHashMap<>();
     private final LifeProfile profile;
     private final Spring lookYaw = new Spring(), lookPitch = new Spring(), yawRate = new Spring(), exertion = new Spring(),
-            life = new Spring(), forward = new Spring(), bank = new Spring(), surge = new Spring(), climb = new Spring(), doze = new Spring(), alert = new Spring(), cower = new Spring();
+            life = new Spring(), forward = new Spring(), bank = new Spring(), surge = new Spring(), climb = new Spring(), doze = new Spring(), alert = new Spring(), cower = new Spring(), dazed = new Spring();
     private final Spring[][] chainTurn, chainPitch;
     private float lastTime = Float.NaN, lastYaw, breathPhase, lastForward;
     private float[] spinPhase;
@@ -100,15 +102,28 @@ public final class LifeState {
 
         float free = (1 - dz) * (1 - Math.max(0, Math.min(1, cower.step(in.mood() == LifeInput.COWERING ? 1 : 0, dt, 2.2F, 1))));
 
+        // dazed: it comes on at once and wears off slowly
+        float dazzle = Math.max(0, Math.min(1, dazed.step(in.mood() == LifeInput.DAZED ? 1 : 0, dt, in.mood() == LifeInput.DAZED ? 2.5F : 0.6F, 1)));
+        if (dazzle < 0.01F) dazzle = 0;
+        double reel = 2 * Math.PI * in.time() * REEL_HZ + (in.seed() & 7) * 0.8;
+
         // look
         if (!profile.looks.isEmpty()) {
             float nod = al * ALERT_LIFT;
-            float y = lookYaw.step(clamp(in.headYaw(), profile.lookMaxYaw) * free, dt, profile.lookFreq, 0.75F);
+            float y = lookYaw.step(clamp(in.headYaw(), profile.lookMaxYaw) * free * (1 - dazzle), dt, profile.lookFreq, 0.75F);
             float p = lookPitch.step(clamp(in.headPitch(), profile.lookMaxPitch) * free, dt, profile.lookFreq, 0.75F);
             for (LifeProfile.Look l : profile.looks) {
                 float[] o = of(l.bone());
                 o[0] += (p + nod) * l.pitchShare() * k;
                 o[1] += y * l.yawShare() * k;
+            }
+            if (dazzle > 0) {
+                // The head rolls round loosely; for the last part of every turn it is shaken hard, to clear it.
+                double shake = Math.pow(0.5 + 0.5 * Math.sin(reel * 0.5), 4) * Math.sin(2 * Math.PI * in.time() * 4.5);
+                float[] o = of(profile.looks.get(profile.looks.size() - 1).bone());
+                o[0] += (float) (12 * Math.cos(reel)) * dazzle * k;
+                o[1] += (float) (18 * Math.sin(reel) + 22 * shake) * dazzle * k;
+                o[2] += (float) (16 * Math.sin(reel - 0.6)) * dazzle * k;
             }
         }
 
@@ -135,6 +150,7 @@ public final class LifeState {
         if (profile.blink != null && alive > 0.5F) {
             float shut = Blinks.closed(in.time(), in.seed(), profile.blink.interval(), profile.blink.duration(), profile.blink.doubleChance()) * (1 - al);
             shut = Math.max(shut, dz); // asleep, shut; alert, wide open
+            shut = Math.max(shut, dazzle * (0.75F + 0.25F * (float) Math.sin(reel * 3))); // dazed, squinting
             if (shut > 0) {
                 float sy = 1 - (1 - profile.blink.closedScale()) * shut;
                 for (String bone : profile.blink.bones()) of(bone)[7] *= sy;
@@ -176,6 +192,9 @@ public final class LifeState {
             float[] o = of(le.bone());
             o[2] += b * k;
             o[0] += (s + cl) * k;
+            // dazed: it sways on its feet, a little behind its head
+            o[2] += (float) (9 * Math.sin(reel - 1.4)) * dazzle * k;
+            o[0] += (float) (4 * Math.cos(reel - 1.4)) * dazzle * k;
         }
 
         // twitches: stateless damped flicks

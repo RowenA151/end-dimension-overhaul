@@ -16,7 +16,8 @@ public final class SkyShapes {
         TRIAL_CORE, TRIAL_VAULT_NORTH, TRIAL_VAULT_EAST, TRIAL_VAULT_SOUTH, TRIAL_VAULT_WEST, URN, CHAIN,
         SLOUGH, TATTERS, TATTERS_TIP, MOULT_URN,
         PURPUR, CRUMBLED_PURPUR, PURPUR_PILLAR, PURPUR_SLAB, MAGENTA_GLASS, CRACKED_BRICKS, RUIN_URN, SHULKER, OBSERVATORY_CORE, STAR_URN,
-        CITY_CHEST_NORTH, CITY_CHEST_EAST, CITY_CHEST_SOUTH, CITY_CHEST_WEST
+        CITY_CHEST_NORTH, CITY_CHEST_EAST, CITY_CHEST_SOUTH, CITY_CHEST_WEST,
+        CRACKED_VAULT_NORTH, CRACKED_VAULT_EAST, CRACKED_VAULT_SOUTH, CRACKED_VAULT_WEST
     }
 
     /** Where a shape writes. */
@@ -366,13 +367,29 @@ public final class SkyShapes {
                     double half = 0.9 + 0.9 * noise(k.seed() + 1, s / 3.0, 0.5) + 1.2 * Math.pow(Math.abs(2 * t - 1), 4);
                     if (Math.abs(off - drift) > half) continue;
                     int step = (int) Math.floor(s / 2);
-                    if (t > 0.1 && t < 0.9 && Math.floorMod(step, 2) == 0 && SkyLayout.unit(SkyLayout.hash(k.seed(), step, 0, 0x57E9)) < 0.45) continue;
-                    double sag = (s1 - s0) * 0.12 * (1 - (2 * t - 1) * (2 * t - 1));
-                    int y = (int) Math.round(a.top() - 1 + (b.top() - a.top()) * t - sag);
+                    if (t > 0.1 && t < 0.9 && Math.floorMod(step, 2) == 0 && SkyLayout.unit(SkyLayout.hash(k.seed(), step, 0, 0x57E9)) < 0.45
+                            && Math.abs(height(step * 2 - 1.2, s0, s1) - height(step * 2 + 3.2, s0, s1)) <= 1) continue; // never where the leap would be up a wall
+                    int y = height(s, s0, s1);
                     sink.set(x, y, z, Mat.END_STONE);
                     int under = (int) (2.6 * noise(k.seed() + 2, x / 2.0, z / 2.0) * (1 - Math.abs(off - drift) / (half + 0.5)) + 0.6);
                     for (int q = 1; q <= under; q++) sink.set(x, y - q, z, Mat.VOID_SLATE);
                 }
+        }
+
+        /** The steepest a causeway may climb, blocks to a block: two stones corner to corner are a step apart. */
+        private static final double STEEP = 0.68;
+
+        /** Its height {@code s} along: it sags between the two crags' rims, and lies level over the crags themselves. */
+        private int height(double s, double s0, double s1) {
+            double r0 = Math.min(k.a().radius() * 1.22, s1), r1 = Math.max(r0 + 1, s1 - k.b().radius() * 0.42), rise = Math.abs(k.b().top() - k.a().top());
+            // where the rims are too near each other for the climb, it starts further in; it never climbs two blocks in one
+            while (rise > (r1 - r0) * STEEP * 0.6 && (r0 > s0 || r1 < s1)) {
+                r0 = Math.max(s0, r0 - 1);
+                r1 = Math.min(s1, r1 + 1);
+            }
+            double sag = Math.min(0.12, Math.max(0, STEEP - rise / (r1 - r0)) / 4);
+            double t = Math.max(0, Math.min(1, (s - r0) / (r1 - r0)));
+            return (int) Math.round(k.a().top() - 1 + (k.b().top() - k.a().top()) * t - (r1 - r0) * sag * (1 - (2 * t - 1) * (2 * t - 1)));
         }
     }
 

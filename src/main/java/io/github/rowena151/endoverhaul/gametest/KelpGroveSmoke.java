@@ -12,6 +12,7 @@ import io.github.rowena151.endoverhaul.worldgen.KelpCrownFeature;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
@@ -43,7 +44,7 @@ final class KelpGroveSmoke {
         SmokeTest.require(at != null, "no grove of the Void Kelp Forest lies on land " + where + " within 80,000 blocks");
         int cx = at[0] >> 4, cz = at[1] >> 4;
         for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) end.getChunk(cx + i, cz + j);
-        int high = 0, loose = 0, ways = 0;
+        int high = 0, loose = 0, ways = 0, onto = 0;
         Set<Long> chunks = new HashSet<>();
         for (int x = (cx - 1) * 16; x < (cx + 2) * 16; x++)
             for (int z = (cz - 1) * 16; z < (cz + 2) * 16; z++) {
@@ -56,14 +57,22 @@ final class KelpGroveSmoke {
                     if (s.is(ModWorldgen.VOID_TENDRIL.get())) {
                         if (++strand == KelpBellConfig.towerMin() - 4) ways++;
                         if (!s.canSurvive(end, p)) loose++;
-                    } else strand = 0;
+                    } else {
+                        if (strand >= KelpBellConfig.towerMin() - 4) for (Direction d : Direction.Plane.HORIZONTAL) { // off its upper end onto the crown
+                            BlockPos b = p.below(3).relative(d);
+                            if (!end.getBlockState(b).is(ModWorldgen.TENDRIL_MAT.get()) || end.getBlockState(b.above()).isSolid() || end.getBlockState(b.above(2)).isSolid()) continue;
+                            onto++;
+                            break;
+                        }
+                        strand = 0;
+                    }
                     if (!s.is(ModWorldgen.TENDRIL_MAT.get()) || y < ground + KelpBellConfig.towerMin() - 2) continue;
                     high++;
                     chunks.add(ChunkPos.asLong(x >> 4, z >> 4));
                 }
             }
-        EndOverhaul.LOGGER.info("SMOKE kelp grove {} at {}, {}: {} blocks of tall kelp's crowns over {} of 9 chunks, {} ways up", where, at[0], at[1], high, chunks.size(), ways);
-        SmokeTest.require(high > 60 && chunks.size() >= 2 && ways > 0, "the kelp grove " + where + " at " + at[0] + ", " + at[1] + " is thin: " + high + " crown blocks over " + chunks.size() + " chunks, " + ways + " ways up");
+        EndOverhaul.LOGGER.info("SMOKE kelp grove {} at {}, {}: {} blocks of tall kelp's crowns over {} of 9 chunks, {} ways up, {} of them onto a crown", where, at[0], at[1], high, chunks.size(), ways, onto);
+        SmokeTest.require(high > 60 && chunks.size() >= 2 && onto > 0, "the kelp grove " + where + " at " + at[0] + ", " + at[1] + " is thin: " + high + " crown blocks over " + chunks.size() + " chunks, " + onto + " ways up onto a crown");
         SmokeTest.require(loose == 0, loose + " tendrils in the kelp grove " + where + " at " + at[0] + ", " + at[1] + " hang from nothing");
     }
 }
