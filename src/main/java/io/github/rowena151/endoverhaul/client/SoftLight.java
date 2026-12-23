@@ -40,6 +40,12 @@ final class SoftLight {
         } catch (Exception | LinkageError ex) {
             EndOverhaul.LOGGER.warn("The soft light's shader did not load: light round End Crystals ends at the ground in a line", ex);
         }
+        WaitingLight.shader(null);
+        try {
+            e.registerShader(new ShaderInstance(e.getResourceProvider(), EndOverhaul.id("nearer_depth"), DefaultVertexFormat.POSITION), WaitingLight::shader);
+        } catch (Exception | LinkageError ex) {
+            EndOverhaul.LOGGER.warn("The clouds' depth shader did not load: under a shader pack a Wyrm's lit jaws show through clouds", ex);
+        }
     }
 
     static void register() {
@@ -52,7 +58,8 @@ final class SoftLight {
 
     /** Sets up {@link StarfallView#light}, but fading over {@code blocks} before the world as the bound target has it. */
     static void light(float blocks) {
-        ShaderInstance s = shader;
+        // inside its own picture a pack draws nothing with a shader it doesn't know
+        ShaderInstance s = DeckMesh.shaderPackInUse() && !PackPass.afterPack() ? null : shader;
         if (s != null && blocks > 0) {
             int target = GlStateManager.getBoundFramebuffer();
             RenderTarget main = Minecraft.getInstance().getMainRenderTarget();

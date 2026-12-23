@@ -1,5 +1,7 @@
 package io.github.rowena151.endoverhaul.client;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -12,13 +14,18 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.util.Mth;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Vector3f;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
 
 /**
  * Light in the open air that waits for the shader pack to finish the frame. Inside it a pack paints its sky over such light, or
@@ -36,9 +43,10 @@ final class WaitingLight {
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent e) -> {
             if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
                 WAITING.clear();
-                BreathSky.noClouds();
+                clouded = false;
             }
         });
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> release());
         PackPass.replay(WaitingLight::draw);
     }
 
@@ -109,7 +117,78 @@ final class WaitingLight {
         WAITING.clear();
         MeshData mesh = out.build();
         if (mesh == null) return;
-        BreathSky.lightAmongClouds(() -> draw(mesh));
+        if (!clouded || near == null) {
+            draw(mesh);
+            return;
+        }
+        int target = GlStateManager.getBoundFramebuffer();
+        near.bindWrite(true);
+        draw(mesh);
+        bind(target);
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
+        RenderSystem.depthMask(false);
+        RenderSystem.disableDepthTest();
+        BreathSky.layPlain(near, 1);
+        BreathSky.afterLayer();
+    }
+
+    private static void bind(int target) {
+        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
+        GlStateManager._viewport(0, 0, near.width, near.height);
+    }
+
+    /** The nearest depth of the world and this frame's clouds, which lie over the frame without leaving any in it; the light is drawn here first. */
+    @Nullable
+    private static RenderTarget near;
+    /** Whether {@link #near} holds this frame's. */
+    private static boolean clouded;
+    @Nullable
+    private static ShaderInstance nearer;
+
+    static void shader(@Nullable ShaderInstance s) {
+        nearer = s;
+    }
+
+    /** Clouds with their depth in {@code layer} were just laid over {@code target}, which is bound: light that waits is hidden behind them. */
+    static void behind(int target, RenderTarget layer) {
+        ShaderInstance s = nearer;
+        if (WAITING.isEmpty() || !PackPass.afterPack() || s == null) return;
+        int w = layer.width, h = layer.height;
+        if (near == null || near.isStencilEnabled() != layer.isStencilEnabled()) {
+            if (near != null) near.destroyBuffers();
+            near = new TextureTarget(w, h, true, Minecraft.ON_OSX);
+            if (layer.isStencilEnabled()) near.enableStencil(); // a blit of depth needs matching formats
+            near.setClearColor(0, 0, 0, 0);
+        } else if (near.width != w || near.height != h) near.resize(w, h, Minecraft.ON_OSX);
+        if (!clouded) {
+            near.clear(Minecraft.ON_OSX);
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, target);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, near.frameBufferId);
+            GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
+            clouded = true;
+        }
+        near.bindWrite(true);
+        s.setSampler("DepthSampler", layer.getDepthTextureId());
+        RenderSystem.colorMask(false, false, false, false);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(GL11.GL_LESS);
+        RenderSystem.depthMask(true);
+        RenderSystem.disableBlend();
+        RenderSystem.disableCull();
+        RenderSystem.setShader(() -> s);
+        CloudLight.frame();
+        RenderSystem.enableCull();
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        RenderSystem.colorMask(true, true, true, true);
+        bind(target);
+    }
+
+    private static void release() {
+        RenderTarget n = near;
+        near = null;
+        clouded = false;
+        if (n != null) RenderSystem.recordRenderCall(n::destroyBuffers);
     }
 
     private static void draw(MeshData mesh) {

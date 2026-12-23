@@ -11,7 +11,9 @@ in vec4 vertexColor;
 out vec4 fragColor;
 
 float away(float depth) {
-    return ProjMat[3][2] / (depth * 2.0 - 1.0 + ProjMat[2][2]);
+    // the game puts its view bobbing and the tilt of a hurt player into the projection: undone here, or a tilt puts far things elsewhere
+    vec3 z = vec3(ProjMat[0][2], ProjMat[1][2], ProjMat[2][2]), w = vec3(ProjMat[0][3], ProjMat[1][3], ProjMat[2][3]);
+    return ProjMat[3][2] / (depth * 2.0 - 1.0 - dot(z, w) / dot(w, w));
 }
 
 void main() {

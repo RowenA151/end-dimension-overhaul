@@ -443,44 +443,13 @@ public final class BreathSky {
         RenderSystem.disableDepthTest();
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
                 GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        clouded |= op > 0.5F;
-        if (op <= 0 || !CloudLight.lay(layer, op, shows, left)) layPlain(op);
+        if (op <= 0 || !CloudLight.lay(layer, op, shows, left)) layPlain(layer, op);
         afterLayer();
+        if (op > 0.5F) WaitingLight.behind(target, layer);
     }
 
-    /** Whether {@link #layer} holds this frame's clouds and the world's depth with theirs in it. */
-    private static boolean clouded;
-
-    static void noClouds() {
-        clouded = false;
-    }
-
-    /**
-     * Draws light that adds itself to what is there, hidden by this frame's clouds as by the world, which laid over the frame leave no depth in it.
-     * (With both a deck and banks in sight, by the later of them.)
-     */
-    static void lightAmongClouds(Runnable light) {
-        if (!clouded || layer == null) {
-            light.run();
-            return;
-        }
-        int target = GlStateManager.getBoundFramebuffer();
-        layer.bindWrite(true);
-        RenderSystem.clearColor(0, 0, 0, 0);
-        RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
-        light.run();
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
-        GlStateManager._viewport(0, 0, layer.width, layer.height);
-        RenderSystem.enableBlend();
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
-        RenderSystem.depthMask(false);
-        RenderSystem.disableDepthTest();
-        layPlain(1);
-        afterLayer();
-    }
-
-    /** The layer's colours over the bound target as they are, with the blending that is set. */
-    private static void layPlain(float op) {
+    /** The colours of {@code layer} over the bound target as they are, with the blending that is set. */
+    static void layPlain(RenderTarget layer, float op) {
         Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
         VertexSorting sorting = RenderSystem.getVertexSorting();
         RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, 1, 0, 1, -1, 1), VertexSorting.ORTHOGRAPHIC_Z);
@@ -501,7 +470,7 @@ public final class BreathSky {
         RenderSystem.setProjectionMatrix(projection, sorting);
     }
 
-    private static void afterLayer() {
+    static void afterLayer() {
         RenderSystem.enableDepthTest();
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
