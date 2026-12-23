@@ -39,8 +39,8 @@ window.TR.hero = (X, o={}) => {
   // swing(u): a sword cut, wind-up, blow and follow-through over u 0..1
   H.swing = (u, side=1) => { if (u <= 0 || u >= 1) return; const w = seg(u,0,.35), b = ss(seg(u,.35,.55)), r = seg(u,.7,1), x = lerp(lerp(-.4, -2.7, ss(w)), -.35, b); pt.right_arm.rotation.set(lerp(x, -.3, r), lerp(0, -.5*side, b)*(1-r), lerp(-.35*w*side, .3*side, b)*(1-r)); pt.body.rotation.y += lerp(.35*w, -.4, b)*(1-r)*side; g.rotation.x += .16*b*(1-r); };
   H.eyeP = () => g.position.clone().add(V3(0,1.55,0)); H.chest = () => g.position.clone().add(V3(0,1.1,0));
-  // light carried in the left hand
-  H.lantern = (b='lantern', col='#ffd9a0', i=.8, d=11) => { const L = new TH.Group(); W.blk(L, b, 0, -.28, 0, {s:.62}); L.position.set(0,-.66,.06); pt.left_arm.add(L); const l = X.lamp(V3(), col, i, d); (X.ticks = X.ticks || []).push(t => { L.rotation.x = -pt.left_arm.rotation.x + Math.sin(t*3)*.05; l.position.copy(L.getWorldPosition(V3())); l.visible = L.visible && g.visible; l.intensity = i*9*(1 + .07*Math.sin(t*11) + .05*Math.sin(t*17.3)); }); H.lan = L; return l; };
+  // light carried in the left hand. H.hang: the way it hangs in the world, when the body is not upright
+  H.lantern = (b='lantern', col='#ffd9a0', i=.8, d=11) => { const L = new TH.Group(); W.blk(L, b, 0, -.28, 0, {s:.62}); L.position.set(0,-.66,.06); pt.left_arm.add(L); const l = X.lamp(V3(), col, i, d); (X.ticks = X.ticks || []).push(t => { if (H.hang){ g.updateMatrixWorld(true); L.quaternion.setFromUnitVectors(V3(0,-1,0), H.hang.clone().add(V3(Math.sin(t*3)*.12, 0, Math.cos(t*2.3)*.12)).normalize()).premultiply(pt.left_arm.getWorldQuaternion(new TH.Quaternion()).invert()); } else L.rotation.x = -pt.left_arm.rotation.x + Math.sin(t*3)*.05; l.position.copy(L.getWorldPosition(V3())); l.visible = L.visible && g.visible; l.intensity = i*9*(1 + .07*Math.sin(t*11) + .05*Math.sin(t*17.3)); }); H.lan = L; return l; };
   (X.ticks = X.ticks || []).unshift((t, dt) => { fresh(); scarf(t, dt); }); { const hu = H.hurt; H.hurtK = 0; H.hurt = k => { H.hurtK = k; hu(k); }; } H.tails = tails; H.neck = [neck, knot]; return H; };
 }
 {
