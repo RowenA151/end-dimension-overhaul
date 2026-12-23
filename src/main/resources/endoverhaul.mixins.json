@@ -63,6 +63,7 @@
     "EndCityPlacementMixin",
     "EndCityPieceMixin",
     "EndCityPiecesMixin",
+    "EndCityBridgeMixin",
     "EndCityStructureMixin",
     "DragonDeathRoarMixin",
     "DragonVoiceMixin",
