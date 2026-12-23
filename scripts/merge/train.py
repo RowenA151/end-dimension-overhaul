@@ -194,6 +194,4 @@ if __name__ == '__main__':
         git('fetch', '-q', 'origin', TRAIN, *(f"land/alone-{p['n']}" for p in d['prs']))
         squash(d['prs'], d['main']) if sys.argv[1] == 'land' else verdict(d['prs'], d['main'])
         clean(d['prs'])
-        # Merges made with the job's token start no workflows; the four checks ran on this very tree, this one did not.
-        api('actions/workflows/pack3d.yml/dispatches', 'POST', ref='main')
         again()

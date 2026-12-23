@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.food.DishItem;
 import io.github.rowena151.endoverhaul.food.FarmersDelight;
 import io.github.rowena151.endoverhaul.food.FeastBlock;
 import io.github.rowena151.endoverhaul.item.TooltipBlockItem;
+import io.github.rowena151.endoverhaul.item.TooltipItem;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
@@ -56,6 +57,20 @@ public final class ModFoods {
     /** A plated meal: a seared flank on popped chorus and Driftberries, Nourishment with Farmer's Delight. */
     public static final DeferredItem<DishItem> SEARED_GRAZER_FLANK = ITEMS.register("seared_grazer_flank", () -> new DishItem(bowl(FarmersDelight.effect(
             new FoodProperties.Builder().nutrition(12).saturationModifier(0.8F), FarmersDelight.NOURISHMENT, EndOverhaulConfig::searedNourishmentTicks)), true));
+
+    // ---- the creatures' own meats (Rowen 2026-12-23: "some sort of meat drop for itself"), for what has flesh and is not hollow
+
+    /** The fishes' and rays' meat, of the sky, the deep void and the Hanging Waters alike: cod's food; cats and Eyases take it. */
+    public static final DeferredItem<TooltipItem> VOIDFISH = ITEMS.register("voidfish", () -> new TooltipItem(new Item.Properties()
+            .food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.1F).build())));
+    public static final DeferredItem<TooltipItem> COOKED_VOIDFISH = ITEMS.register("cooked_voidfish", () -> new TooltipItem(new Item.Properties()
+            .food(new FoodProperties.Builder().nutrition(5).saturationModifier(0.6F).build())));
+
+    /** What the plated ones, the Scutter and the Knucklebone, have under their plates: rabbit's food, eaten in half the time. */
+    public static final DeferredItem<TooltipItem> SHELLMEAT = ITEMS.register("shellmeat", () -> new TooltipItem(new Item.Properties()
+            .food(new FoodProperties.Builder().nutrition(3).saturationModifier(0.3F).fast().build())));
+    public static final DeferredItem<TooltipItem> COOKED_SHELLMEAT = ITEMS.register("cooked_shellmeat", () -> new TooltipItem(new Item.Properties()
+            .food(new FoodProperties.Builder().nutrition(5).saturationModifier(0.6F).fast().build())));
 
     /** One serving of the feast. */
     public static final DeferredItem<DishItem> BREATH_GLAZED_GRAZER = ITEMS.register("breath_glazed_grazer", () -> new DishItem(bowl(FarmersDelight.effect(

@@ -20,7 +20,7 @@ _Creature · Passive · **Core**_ — Filter feeders that turn a live dragon int
 | Lead | Leashable; keep at a farm location |
 | Placed dragon egg nearby (proposed, superseded by the Dragon Heart zone) | Kept alive in a small radius outside a domain; no breeding, no net gain |
 
-**Drops.** Grazer Flank; its bulbs pop into Breath Gel. Dragon's Breath comes only from the dragon and the Breathblooms its presence opens (2026-12-18, 2026-12-22), so it is neither bottled from a Grazer nor dropped by one.
+**Drops.** Grazer Flank, sometimes Bone Meal; its bulbs pop into Breath Gel. Dragon's Breath comes only from the dragon and the Breathblooms its presence opens (2026-12-18, 2026-12-22), so it is neither bottled from a Grazer nor dropped by one.
 
 **Design notes**
 - Ethereal spawning: computed from the domain registry, never persisted, unless leashed.
