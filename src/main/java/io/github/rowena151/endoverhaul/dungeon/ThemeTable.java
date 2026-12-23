@@ -244,6 +244,16 @@ public final class ThemeTable {
         return s.lead() ? 1 + grown(s.count() - 1, factor) : grown(s.count(), factor);
     }
 
+    /**
+     * How many of a squad of {@code size} come for a group: {@code each} (0.5: half as many again) more for every player past the first,
+     * rounded to the nearest, up to {@code most} players. A leader still comes alone.
+     */
+    public static int partySize(Spawn s, int size, int players, double each, int most) {
+        double more = 1 + Math.max(0, each) * (Math.max(1, Math.min(players, most)) - 1);
+        int lead = s.lead() ? 1 : 0;
+        return lead + (int) Math.round((size - lead) * more);
+    }
+
     /** {@code count} times {@code factor}, rounded up, at least the count. */
     public static int grown(int count, double factor) {
         return Math.max(count, (int) Math.ceil(count * Math.max(1.0, factor) - 1.0e-9));

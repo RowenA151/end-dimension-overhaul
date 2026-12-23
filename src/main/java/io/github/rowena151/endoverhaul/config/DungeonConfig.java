@@ -15,10 +15,10 @@ public final class DungeonConfig {
 
     private static ModConfigSpec.BooleanValue ON, FIRST_KEY, WILD, WILD_KEYS, DRESS;
     private static ModConfigSpec.IntValue RUN_SECONDS, WAVE_DELAY, COOLDOWN_MINUTES, CLEAR_REST, FAIL_REST, ARENA, SPAWN_MIN, SPAWN_MAX, LEASH, STUCK, ABANDON,
-            WAVE_CAP, VAULT_SEARCH, ISLAND_RADIUS, CAVE_REACH, CAVE_DEPTH, CAVE_STEP, HAZARD_TICKS, FALL_TICKS, HANG_SECONDS, HANG_REST, BLINK_RANGE, BLINK_REARM, VOLLEY_INTERVAL, VOLLEY_WAVE, BEAM_WARN,
+            WAVE_CAP, PARTY_MOST, VAULT_SEARCH, ISLAND_RADIUS, CAVE_REACH, CAVE_DEPTH, CAVE_STEP, HAZARD_TICKS, FALL_TICKS, HANG_SECONDS, HANG_REST, BLINK_RANGE, BLINK_REARM, VOLLEY_INTERVAL, VOLLEY_WAVE, BEAM_WARN,
             RELIEF, SHULKERS, LIFT_TOP, SKIRT, TERRACE_STEP, GROUND_STEP, WILD_SPACING, WILD_TRIES, WILD_CAVE_CELLS, WILD_CLEAR, WILD_EYRIE, WILD_CENTRE, BLINK_WINDUP, BEAM_SHOW,
             DRESS_HEIGHT, RENDER_DISTANCE, ARRIVE, LOSE_HEART, LAST_SECONDS, PULSE_WARN, PULSE_GAP, FALL_WARN, LIFT_WARN, ARRIVE_STAGGER, STRIKE_STAGGER;
-    private static ModConfigSpec.DoubleValue KEYED_FACTOR, KEYED_HEALTH, ALIVE_LIFE, CAVE_SHARE, BLINK_RADIUS, BEAM_WIDTH, BEAM_PUSH, BEAM_LIFT, BEAM_OFFSET, BEAM_HEIGHT,
+    private static ModConfigSpec.DoubleValue KEYED_FACTOR, PARTY_FACTOR, KEYED_HEALTH, ALIVE_LIFE, CAVE_SHARE, BLINK_RADIUS, BEAM_WIDTH, BEAM_PUSH, BEAM_LIFT, BEAM_OFFSET, BEAM_HEIGHT,
             EDGE_WOBBLE, WEAR, RUBBLE, BROKEN_PILLARS, DRESS_LIGHTS, DRESS_LIGHTS_QUIET, LEAD_HEALTH, LEAD_SCALE, LEAD_DAMAGE, MOB_FACTOR, WAVE_HEALTH, WAVE_DAMAGE, ARMOR_PIERCE, SWIFT, PULSE_SPEED, PULSE_HEIGHT, PULSE_DAMAGE, PULSE_PUSH, PULSE_TOSS, FALL_RADIUS, FALL_DAMAGE, LIFT_RADIUS, LIFT_SPEED;
     private static ModConfigSpec.DoubleValue STORE_WARD;
     private static ModConfigSpec.IntValue HALL_TRIES, COURT_SPOTS, SIDES_MIN, DEN_DWELLERS, SIDES_MAX, COURT_SLOPE;
@@ -46,7 +46,7 @@ public final class DungeonConfig {
         LEASH = b.comment("A wave's creature that strays this far from the core is brought back into the arena.").defineInRange("leashRadius", 28, 8, 128);
         STUCK = b.comment("Seconds a wave's creature may go without a blow given or taken and without coming closer to a fighter, out of their sight, before it is brought back beside the core (0: never), so none holds a wave up from behind a wall. In sight it gets four times as long.")
                 .defineInRange("stuckSeconds", 15, 0, 600);
-        ABANDON = b.comment("Seconds a run lasts with no living fighter in the arena before it fails.").defineInRange("abandonSeconds", 20, 1, 600);
+        ABANDON = b.comment("Seconds a run lasts with no living player in the arena before it fails. With nobody near enough to load the arena it waits, up to the run's own time limit.").defineInRange("abandonSeconds", 20, 1, 600);
         WAVE_CAP = b.comment("Most creatures one wave sends, whatever the theme and a keyed run ask.").defineInRange("waveCap", 16, 1, 64);
         MOB_FACTOR = b.comment("Every run sends this many times each squad the theme asks for (rounded up; a leader still comes alone, a squad marked fixed keeps its count).").defineInRange("mobFactor", 1.4, 1.0, 5.0);
         WAVE_HEALTH = b.comment("Extra max health of every wave creature (0.5: +50%), so a squad lives long enough to strike.").defineInRange("waveHealthBonus", 0.5, 0.0, 10.0);
@@ -54,6 +54,9 @@ public final class DungeonConfig {
                 .defineInRange("waveDamageStep", 0.2, 0.0, 5.0);
         ARMOR_PIERCE = b.comment("Share of a player's armour a wave creature's blow goes through (0: none, 1: all of it). Without it a full set of enchanted",
                 "diamond turns every blow into a scratch; enchantments and shields still count in full.").defineInRange("armorPierce", 0.5, 0.0, 1.0);
+        PARTY_FACTOR = b.comment("Each player in the arena past the first, as a wave is called, brings this many times each squad more (0.5: half as many again; a leader still comes alone).")
+                .defineInRange("partyMobFactor", 0.5, 0.0, 5.0);
+        PARTY_MOST = b.comment("Most players a wave grows for.").defineInRange("partyMost", 4, 1, 64);
         KEYED_FACTOR = b.comment("A keyed run sends this many times each wave's creatures again (rounded up).").defineInRange("keyedMobFactor", 1.5, 1.0, 5.0);
         KEYED_HEALTH = b.comment("A keyed run's creatures get this much more max health (0.5: +50%).").defineInRange("keyedHealthBonus", 0.5, 0.0, 10.0);
         ALIVE_LIFE = b.comment("Dragon life (0..1) at the core from which a run takes its biome's alive themes; below it, the quiet ones.")
@@ -210,6 +213,8 @@ public final class DungeonConfig {
     public static double waveHealthBonus() { return get(WAVE_HEALTH, 0.5); }
     public static double waveDamageStep() { return get(WAVE_DAMAGE, 0.2); }
     public static double armorPierce() { return get(ARMOR_PIERCE, 0.5); }
+    public static double partyMobFactor() { return get(PARTY_FACTOR, 0.5); }
+    public static int partyMost() { return get(PARTY_MOST, 4); }
     public static double keyedMobFactor() { return get(KEYED_FACTOR, 1.5); }
     public static double keyedHealthBonus() { return get(KEYED_HEALTH, 0.5); }
     public static double aliveLife() { return get(ALIVE_LIFE, 0.25); }

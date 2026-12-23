@@ -173,6 +173,7 @@ public final class EndOverhaul {
         });
         io.github.rowena151.endoverhaul.gametest.SmokeTest.registerIfEnabled();
         io.github.rowena151.endoverhaul.gametest.GameTestFilter.registerIfEnabled();
+        io.github.rowena151.endoverhaul.gametest.PartyTest.registerIfEnabled();
     }
 
     public static net.minecraft.resources.ResourceLocation id(String path) {

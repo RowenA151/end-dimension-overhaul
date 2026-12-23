@@ -503,13 +503,14 @@ public class TrialCoreBlockEntity extends BlockEntity {
         int cap = DungeonConfig.waveCap(), warn = DungeonConfig.arriveWarnTicks();
         double gate = gateBearing(sl);
         look(sl);
-        int shulkers = 0;
+        int shulkers = 0, group = (int) arenaPlayers(sl).stream().filter(p -> !p.getAbilities().instabuild).count();
         for (ThemeTable.Spawn s : wave) {
             if (EntityType.byString(s.entity()).isEmpty()) {
                 EndOverhaul.LOGGER.warn("Dungeon theme {} names no such creature: {}", t.id(), s.entity());
                 continue;
             }
-            int n = ThemeTable.squadSize(s, DungeonConfig.mobFactor(), run.keyed() ? DungeonConfig.keyedMobFactor() : 1.0);
+            int n = ThemeTable.partySize(s, ThemeTable.squadSize(s, DungeonConfig.mobFactor(), run.keyed() ? DungeonConfig.keyedMobFactor() : 1.0),
+                    group, DungeonConfig.partyMobFactor(), DungeonConfig.partyMost());
             for (int i = 0; i < n && arrivals.size() < cap; i++) {
                 double[] spot = s.from().spot(i, n, gate, sl.random.nextDouble(), sl.random.nextDouble(), spawnMin(), spawnMax());
                 double grown = s.lead() && i == 0 ? 1 + DungeonConfig.leadScaleBonus() : 1;

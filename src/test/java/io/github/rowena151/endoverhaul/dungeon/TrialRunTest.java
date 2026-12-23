@@ -85,6 +85,10 @@ class TrialRunTest {
         var one = new ThemeTable.Spawn("a:b", 1, ThemeTable.From.BACK, 0, false, true);
         assertEquals(1, ThemeTable.squadSize(one, 1.4, 1.0), "a fixed squad keeps its count");
         assertEquals(2, ThemeTable.squadSize(one, 1.4, 1.5), "a key still adds to a fixed squad");
+        assertEquals(3, ThemeTable.partySize(one, 3, 1, 0.5, 4), "one player gets the squad as it is");
+        assertEquals(6, ThemeTable.partySize(one, 3, 3, 0.5, 4));
+        assertEquals(ThemeTable.partySize(one, 3, 4, 0.5, 4), ThemeTable.partySize(one, 3, 9, 0.5, 4), "a wave grows for four at most");
+        assertEquals(1, ThemeTable.partySize(new ThemeTable.Spawn("a:b", 1, ThemeTable.From.BACK, 0, true), 1, 3, 0.5, 4), "a leader comes alone to a group too");
     }
 
     @Test
