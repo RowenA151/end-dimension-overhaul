@@ -110,7 +110,7 @@ final class PlayTreks {
         PlayPlaces.put(mid, 8);
     }
 
-    /** Up the climbing tendril of three tall kelps in a grove, to their crowns, and down again. */
+    /** Up the climbing tendril of up to four tall kelps in a grove, to their crowns, and down again. */
     private static void kelp() {
         var end = PlayTour.end;
         PlayTour.biome("void_kelp_forest");
@@ -283,7 +283,7 @@ final class PlayTreks {
             BlockPos from = TourRoute.footing(PlayTour.end, p.blockPosition(), 2);
             int y = SkyGround.height(PlayTour.end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, hollow.sx() + 9, hollow.sz());
             var way = from == null ? null : TourRoute.find(PlayTour.end, from, new BlockPos(hollow.sx() + 9, y, hollow.sz()), 6, 6);
-            PlayTour.note("FLUE", way != null ? "a way out on foot, " + way.size() + " steps" : "no way out on foot; highest " + TourRoute.highest.toShortString() + ", mouth at y " + y);
+            PlayTour.note("FLUE", way != null ? "a way out on foot, " + way.size() + " steps" : "no way out on foot; highest " + (from == null ? "?" : TourRoute.highest.toShortString()) + ", mouth at y " + y);
             if (way != null) {
                 PlayTour.sights.add(new BlockPos(hollow.sx() + 9, y, hollow.sz()));
                 PlayPlaces.level = 6;

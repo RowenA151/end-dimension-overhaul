@@ -31,7 +31,7 @@ public final class KelpTower {
     public final Set<At> mat = new LinkedHashSet<>();
     /** Where a tendril hangs, by its top block, and how long it is. */
     public final Map<At, Integer> strands = new HashMap<>();
-    /** The strand to climb by: its top block, over the crown. */
+    /** The strand to climb by: its top block, over the crown; null on the rare stalk with no room for one. */
     public final At ladder;
     /** The farthest any of it reaches from the foot's column. */
     public final int minX, maxX, minZ, maxZ;
@@ -113,10 +113,12 @@ public final class KelpTower {
             }
             if (from == null || off == null) continue;
             Set<At> before = new LinkedHashSet<>(mat);
+            Map<At, Integer> hung = new HashMap<>(strands);
             mat.remove(c);
             prune();
             if (mat.size() < before.size() - 1) { // the hole would cut a piece of the crown off
                 mat.addAll(before);
+                strands.putAll(hung);
                 continue;
             }
             for (int up = 1; up <= HOOD; up++) mat.add(new At(from.x, c.y + up, from.z));
