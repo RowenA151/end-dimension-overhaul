@@ -42,6 +42,10 @@ final class TrialHallsPlan {
 
     /** How far from another trial dungeon's start its halls are looked out for. */
     private static final int NEIGHBOURS = 320;
+    /** Blocks between the spots of a room's place looked at for a cave close by. */
+    private static final int CAVE_STEP = 4;
+    /** Blocks between a court and the rim of a cave's way in: what stands over that has its foot in them. */
+    private static final int COURT_CLEAR = 10;
     /** Blocks an arrival room and its ring of waystones take up round their satellite, and an outpost's shrine or crypt round its gate. */
     private static final int ROOM = 40, OUTPOST = 12;
 
@@ -194,6 +198,9 @@ final class TrialHallsPlan {
     private static double solid(Rock rock, ClusterLattice l, Around around, BlockPos start, TrialHalls.Room room) {
         TrialHalls.Box b = room.inside();
         int cx = start.getX() + (b.x0() + b.x1()) / 2, cz = start.getZ() + (b.z0() + b.z1()) / 2, reach = Math.max(b.x1() - b.x0(), b.z1() - b.z0()) / 2 + 4;
+        // all of it, corners, rock round it and the entrance's court (which lies before the stair, not in it) too: no cave's room or way in under that
+        BoundingBox all = TrialHallsPiece.bounds(start, room);
+        if (nearCave(l, all, room.parent() < 0 ? COURT_CLEAR : 1)) return -1;
         if (!around.clear(cx, cz, reach) || !clear(l, cx, cz, reach)) return -1;
         if (room.parent() < 0) return 1;
         int in = 0, n = 0;
@@ -210,9 +217,23 @@ final class TrialHallsPlan {
         return in / (double) n;
     }
 
-    /** Whether a room this far across may lie here: clear of the caves' rooms, Keepers' dungeons, wells, quarries, Big Spires, cities and Relays. */
+    /** Whether a cave biome's room or way in comes within {@code clear} blocks of a box, seen from above. */
+    private static boolean nearCave(ClusterLattice l, BoundingBox b, int clear) {
+        var caves = CaveBiomeDensity.sites(l);
+        BlockPos middle = b.getCenter();
+        if (!caves.nearRoom(middle.getX(), middle.getZ(), Math.hypot(b.getXSpan(), b.getZSpan()) / 2 + clear)) return false; // none round the whole of it
+        double between = Math.hypot(CAVE_STEP, CAVE_STEP) / 2;
+        for (int x = b.minX(); ; x = Math.min(b.maxX(), x + CAVE_STEP)) {
+            for (int z = b.minZ(); ; z = Math.min(b.maxZ(), z + CAVE_STEP)) {
+                if (caves.nearRoom(x, z, clear + between)) return true;
+                if (z == b.maxZ()) break;
+            }
+            if (x == b.maxX()) return false;
+        }
+    }
+
+    /** Whether a room this far across may lie here: clear of Keepers' dungeons, wells, quarries, Big Spires, cities and Relays. */
     private static boolean clear(ClusterLattice l, int x, int z, int reach) {
-        if (CaveBiomeDensity.sites(l).nearRoom(x, z, reach + 2)) return false;
         int far = reach + 6;
         if (TallTerrainDensity.wellDistance(l, x, z, far) < far || TallTerrainDensity.spireDistance(l, x, z) < reach) return false;
         return TallTerrainDensity.builtDistance(l, x, z, far) >= far && !ObsidianQuarryStructure.mayStandNear(l, x, z, far);
