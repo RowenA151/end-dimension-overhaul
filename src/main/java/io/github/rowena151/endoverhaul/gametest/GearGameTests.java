@@ -317,6 +317,39 @@ public class GearGameTests {
         shieldTest(h, rebounding(h, new ItemStack(ModGear.SHELL_SHIELD.get())), GearConfig.reboundWindow() + 3, f -> arrow(h), true);
     }
 
+    @GameTest(template = "empty27", timeoutTicks = 60)
+    public static void aShieldTappedBlindlyOnlyBlocks(GameTestHelper h) {
+        floor(h, 27);
+        ServerPlayer p = player(h, 6.5, 1, 13.5);
+        var foe = mob(h, EntityType.IRON_GOLEM, 14.5, 1, 13.5, false);
+        p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModGear.SHELL_SHIELD.get()));
+        int[] t = {0};
+        h.onEachTick(() -> { // 8 ticks up, 2 down
+            if (t[0] % 10 == 0) p.startUsingItem(InteractionHand.OFF_HAND);
+            if (t[0] % 10 == 8) p.stopUsingItem();
+            p.doTick();
+            if (t[0]++ == 26) shoot(arrow(h), foe, p.getEyePosition().add(1.6, -0.3, 0), p.getEyePosition().add(0, -0.3, 0), 1.5F);
+        });
+        h.runAfterDelay(45, () -> {
+            h.assertTrue(p.getHealth() == p.getMaxHealth(), "the shield did not even block");
+            h.assertTrue(foe.getHealth() == foe.getMaxHealth(), "a blind tap sent the arrow back");
+            p.stopUsingItem();
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty27", timeoutTicks = 60)
+    public static void aBlazeFeelsItsOwnFireballComeBack(GameTestHelper h) {
+        floor(h, 27);
+        ServerPlayer p = player(h, 6.5, 1, 13.5);
+        var blaze = mob(h, EntityType.BLAZE, 12.5, 1, 13.5, false);
+        p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModGear.SHELL_SHIELD.get()));
+        p.startUsingItem(InteractionHand.OFF_HAND);
+        for (int i = 0; i < 5; i++) p.doTick();
+        shoot(new SmallFireball(EntityType.SMALL_FIREBALL, h.getLevel()), blaze, p.getEyePosition().add(1.6, -0.3, 0), p.getEyePosition().add(0, -0.3, 0), 1.5F);
+        h.succeedWhen(() -> h.assertTrue(blaze.getHealth() == blaze.getMaxHealth() - (float) GearConfig.reboundFireball(), "the Blaze has " + blaze.getHealth() + " health"));
+    }
+
     // ---- making them
 
     @GameTest(template = "empty")

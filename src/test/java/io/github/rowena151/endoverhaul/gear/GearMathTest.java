@@ -26,6 +26,14 @@ class GearMathTest {
     }
 
     @Test
+    void aShieldRestsOnlyWhileItIsDown() {
+        assertTrue(GearMath.rested(Long.MIN_VALUE / 2, 0, 20));
+        assertTrue(GearMath.rested(100, 121, 20));
+        assertFalse(GearMath.rested(100, 120, 20));
+        assertTrue(GearMath.rested(100, 101, 0));
+    }
+
+    @Test
     void aShotIsMetInTimeOnlyAsTheShieldGoesUp() {
         assertTrue(GearMath.inTime(5, 10));
         assertTrue(GearMath.inTime(10, 10));
