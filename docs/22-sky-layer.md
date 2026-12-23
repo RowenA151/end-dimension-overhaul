@@ -338,7 +338,8 @@ and updrafts) and `elder_aerie_quiet` (Crawlers and Endermites, falling bone); t
 Wyrm in a wave is provoked by the core (a calm one has a target and does nothing). It pays no Threshold Keys.
 The whole Aerie is worked out once as a small block volume and cached; each chunk writes its share. Everything in it stays
 above y 325, out of the storm's foot. `SkyAerieTest` walks each form from the main crag to its core, vault, hoard, eggs and urns.
-A causeway of the Roosts never misses a slab where the leap over it would be up or down more than a block.
+A causeway of the Roosts never misses a slab where the leap over it would be up or down more than a block. Where it ends, feet have worn a way down through
+the crag's rim, a step a block with sloping sides and nothing lying in it, so every one can be walked both ways.
 
 ## Ruins in the Shoals
 `skylayer/SkyRuins`, config `skyLayer.ruins`; `/endoverhaul locate skyruin`. A chain of islets has a ruin a few stepping stones
