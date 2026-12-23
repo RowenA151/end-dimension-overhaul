@@ -54,6 +54,10 @@ public class CrystalCathedralFeature extends Feature<NoneFeatureConfiguration> {
         if (top <= level.getMinBuildHeight() + 8 || top + 48 >= level.getMaxBuildHeight()) return false;
         BlockState ground = level.getBlockState(new BlockPos(x, top, z));
         if (!ground.is(Blocks.END_STONE) && !ground.is(ModShelf.SHELF_CRYSTAL.get())) return false;
+        // nor into anything that already has its place there
+        var built = io.github.rowena151.endoverhaul.patchbiome.PatchLand.built(level, cx, cz);
+        var room = new net.minecraft.world.level.levelgen.structure.BoundingBox(x - REACH, top - 6, z - REACH, x + REACH, top + 48, z + REACH);
+        if (built == null || built.stream().anyMatch(room::intersects)) return false;
         build(level, RandomSource.create(seed ^ BlockPos.asLong(x, top, z)), new BlockPos(x, top, z));
         return true;
     }

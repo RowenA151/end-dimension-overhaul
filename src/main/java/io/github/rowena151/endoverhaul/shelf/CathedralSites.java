@@ -23,6 +23,9 @@ public final class CathedralSites {
     /** Room a city's lift, laid out beside its pieces, takes. */
     private static final int BESIDE = 12;
 
+    /** How far from a satellite its arrival room, court and waystones reach. */
+    private static final int ARRIVAL = 56;
+
     private record Key(long seed, int ci, int cj, int cell) {}
 
     /** Forgets what is cached ({@link io.github.rowena151.endoverhaul.worldgen.WorldGenCaches}). */
@@ -69,6 +72,13 @@ public final class CathedralSites {
         return false;
     }
 
+    /** Whether a Cathedral at (x, z) would be built into a satellite's arrival room or the court before it. */
+    private static boolean atArrival(ClusterLattice l, int x, int z) {
+        double scale = l.settings().endScale();
+        var s = l.nearestSatellite(x / scale, z / scale);
+        return s != null && Math.max(Math.abs(s.x() * scale - x), Math.abs(s.z() * scale - z)) < ARRIVAL + CrystalCathedralFeature.REACH;
+    }
+
     private static Optional<int[]> find(ClusterLattice l, int ci, int cj, int cell) {
         long h = mix(l.seed() ^ SALT ^ ci * 0x9E3779B97F4A7C15L ^ cj * 0xC2B2AE3D27D4EB4FL);
         if ((h >>> 11) * 0x1.0p-53 >= CathedralConfig.chance()) return Optional.empty();
@@ -82,6 +92,7 @@ public final class CathedralSites {
                 if (hgt < best) continue;
                 if (EndBiomes.zone(l, x, z) != EndZones.Zone.SHELF) continue;
                 if (io.github.rowena151.endoverhaul.worldgen.EyrieGen.onWildNest(l.seed(), x, z, CrystalCathedralFeature.REACH + 4)) continue; // a Ragwing's nest is laid there
+                if (atArrival(l, x, z)) continue;
                 best = hgt;
                 // the middle sits 6-9 blocks into its chunk, so everything it builds stays in the chunks next door
                 bx = (x & ~15) + 7;
