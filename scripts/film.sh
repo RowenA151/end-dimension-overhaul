@@ -3,6 +3,7 @@
 # Usage: scripts/film.sh <mob> ...   e.g. scripts/film.sh seam chorus   (names: the FILMS list in FilmTour, plus cubes, pour, overfull, skydragon, veilwing, dragonblows, ragwingblows, shadowbite, wyrmbite, custodianblow, keeperblow, stilledblow, peeledblow, knuckleblow, shellwardblow, shelllessblow, seamblow, chainblow, firstblow, cubeblow, skyvisit, dragonvisit, dragonbeats, eyasplays, wyrmswims, elderrides, eyasmourns, keeperfar, footing-small, footing-folk, footing-first, footing-beasts, footing-crawlers, footing-odd, footing-steps, throws, tosses and the herds, meetings and moods in FilmHerds)
 # Creatures fighting each other (FilmFrays): fray-bullet, fray-dodge, fray-bowl, fray-herd, fray-custodian, fray-side, fray-quarrel, fray-cube, fray-house.
 # What only the variants do (FilmVariants): variant-gale, variant-under, variant-storm, variant-egg, variant-alarm.
+# What the common goods do (FilmGoods): goods-lift, goods-scutter, goods-hive, goods-cake; their lineup: scripts/tour.sh film-go,goods-lineup,film-done.
 # Peaceful creatures that strike back (FilmFightBack): back-vaulter, back-dodge, back-calf, back-lances, back-stuck, back-reed, back-ray, back-elder, back-pod.
 # Videos land in run-tour/film/<mob>.mp4 (30 fps, game speed), with a contact sheet <mob>.png (5 frames a second).
 # Needs a tour world: scripts/tour.sh makes one (or copy one to run-tour/saves/tour).

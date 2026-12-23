@@ -37,11 +37,16 @@ public final class ModVaulters {
                 }
             });
 
-    /** A Vaulter's shed husk: four make a Chorus Bale. */
-    public static final DeferredItem<Item> HUSK_SEGMENT = ITEMS.register("husk_segment", () -> new Item(new Item.Properties()) {
+    /** A Vaulter's shed husk: four make a Chorus Bale. Scutters and the Crawlers of a crafted hive eat it ({@code commonGoods}), and it burns. */
+    public static final DeferredItem<Item> VAULTER_HUSK = ITEMS.register("vaulter_husk", () -> new Item(new Item.Properties()) {
+        @Override
+        public int getBurnTime(ItemStack stack, @javax.annotation.Nullable net.minecraft.world.item.crafting.RecipeType<?> type) {
+            return io.github.rowena151.endoverhaul.config.CommonGoodsConfig.huskBurnTicks();
+        }
+
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
-            lines.add(Component.translatable("tooltip.endoverhaul.husk_segment").withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("tooltip.endoverhaul.vaulter_husk").withStyle(ChatFormatting.GRAY));
         }
     });
 

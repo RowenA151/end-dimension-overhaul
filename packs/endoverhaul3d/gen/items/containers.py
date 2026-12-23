@@ -501,6 +501,53 @@ def grazer_stew(ctx):
                                             3: broth})
 
 
+def claw_boil(ctx):
+    """Two claws up out of the pot with a Duskcap between them."""
+    c = sprite_px(ctx)
+    claw, light, cap, stem = [c(5, 5), c(5, 6), c(11, 5)], [c(5, 4), c(4, 4)], [c(8, 5), c(8, 6), c(7, 6)], [c(9, 6), c(7, 7)]
+    els = []
+    for x, z, a in ((4.6, 7.0, 22.5), (11.2, 8.4, -22.5)):
+        o = ((x, 6, z), 'z', a)
+        els.append(lump(0, (x - 1.3, 5.6, z - 1.0), (x + 1.3, 8.6, z + 1.0), o))
+        els.append(lump(0, (x - 1.5, 8.6, z - 0.8), (x - 0.4, 11.4, z + 0.8), o, top=sw(1, 1, 1, 2, 2)))
+        els.append(lump(1, (x + 0.5, 8.6, z - 0.6), (x + 1.3, 10.6, z + 0.6), o))
+    els.append(lump(3, (7.4, 5.8, 9.6), (8.4, 7.8, 10.6)))
+    els.append(lump(2, (6.0, 7.8, 8.2), (9.8, 8.9, 12.0), top=sw(2, 1, 1, 4, 4)))
+    els.append(lump(2, (6.6, 8.9, 8.8), (9.2, 9.5, 11.4), top=sw(2, 2, 2, 3, 3)))
+    els.append(lump(0, (7.0, 5.8, 4.2), (9.0, 6.8, 5.8), ((8, 6.3, 5), 'y', 45)))
+    broth = [c(3, 8), c(4, 8), c(6, 8), c(7, 8)]
+    return bowl_model(ctx, broth, 38, els, {0: claw, 1: light, 2: cap, 3: stem})
+
+
+def voidfish_soup(ctx):
+    """A side of fish lying in blue broth, Tendril Pods round it."""
+    c = sprite_px(ctx)
+    fish, pod, stalk = [c(5, 5), c(6, 5), c(7, 6), c(5, 6)], [c(13, 5), c(13, 5), c(12, 5)], [c(12, 6), c(12, 5)]
+    els = [lump(0, (4.0, 5.8, 6.2), (9.6, 7.8, 9.8), ((7, 6.8, 8), 'y', 22.5)),
+           lump(0, (4.8, 7.8, 6.8), (8.8, 8.7, 9.2), ((7, 6.8, 8), 'y', 22.5)),
+           lump(2, (11.0, 6.0, 6.0), (11.7, 9.6, 6.7), ((11.3, 6, 6.3), 'z', -22.5))]
+    for x, y, z in ((11.4, 8.8, 5.6), (10.6, 5.8, 10.0), (6.0, 5.8, 11.2), (9.6, 5.8, 4.2)):
+        els.append(lump(1, (x, y, z), (x + 1.4, y + 1.4, z + 1.4), ((x + 0.7, y, z + 0.7), 'y', 22.5)))
+    broth = [c(3, 8), c(4, 8), c(10, 8), c(12, 8)]
+    return bowl_model(ctx, broth, 39, els, {0: fish, 1: pod, 2: stalk})
+
+
+def skyfin_roll(ctx):
+    """A thick roll standing on its cut end: popped chorus outside, the fish and its blue heart on top."""
+    c = sprite_px(ctx)
+    im = blank()
+    gradient(im, (0, 0, 16, 16), [[c(4, 5), c(4, 4)], [c(2, 7), c(3, 8)], [c(2, 7), c(12, 8)], [c(12, 9), c(5, 12)]], 40)
+    for x, y in ((2, 3), (6, 9), (9, 4), (13, 11), (11, 7), (4, 13)):  # where it popped
+        im.putpixel((x, y), tuple(c(4, 4)))
+    tex = ctx.save_texture(ctx.name, im)
+    top = blank()
+    disc_tex(top, [(1.6, [c(7, 6), c(8, 6)]), (5.2, [c(6, 5), c(5, 6), c(6, 8)]), (12, [c(4, 4), c(2, 7), c(12, 8)])])
+    toptex = ctx.save_texture(ctx.name + '_top', top)
+    els = turn('t', 8, 8, [(3.0, 3.8, 5.0), (3.8, 10.2, 5.6), (10.2, 11.0, 5.2)], side=band(0, 16, 11.0, 3.0, 0, 16), bottom=(0, 8, 16, 16))
+    els += lathe('o', 8, 8, 4.9, 11.0, 11.05, side=None, top=(0.5, 0.5, 15.5, 15.5))
+    return model({'t': tex, 'o': toptex, 'particle': tex}, els, D_BOWL)
+
+
 def driftberry_jelly(ctx):
     c = sprite_px(ctx)
     jelly = [c(4, 7), c(5, 7), c(6, 8), c(4, 6)]
@@ -862,6 +909,13 @@ MODELS = {
     'cooked_drifter_fillet': cut,
     'grazer_stew': grazer_stew,
     'driftberry_jelly': driftberry_jelly,
+    'claw_boil': claw_boil,
+    'voidfish_soup': voidfish_soup,
+    'skyfin_roll': skyfin_roll,
+    'smoked_fillet': cut,
+    'shellmeat_skewer': cut,
+    'knucklebone_claw': cut,
+    'cooked_knucklebone_claw': cut,
     'seared_grazer_flank': seared_grazer_flank,
     'breath_glazed_grazer': breath_glazed_grazer,
     'breath_glazed_grazer_block': breath_glazed_grazer_block,

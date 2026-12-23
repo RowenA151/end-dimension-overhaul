@@ -96,8 +96,9 @@ These aren't just boxes to kill creatures. Something at some point in time must 
   everthing taken"). Every block mines in survival. Special ones (vaults, Trial Cores, altars, frames, found Relays)
   take as long as vanilla's vault (`registry/Sturdy`) and drop nothing. Only portal films and tears, which are no blocks,
   stay out of reach.
-- **What a creature drops is its own** (Rowen 2026-12-23). One with real flesh drops an End meat, shared by its kin (Voidfish, Shellmeat, Grazer
-  Flank, Drifter Fillet), never a vanilla animal's; fish and many fliers sometimes drop Bone Meal; hollow or esoteric ones drop no meat.
+- **What a creature drops is its own** (Rowen 2026-12-23). One with real flesh drops an End meat, shared by its kin (Voidfish, Skyfin, Shellmeat,
+  Knucklebone Claw, Grazer Flank, Drifter Fillet), never a vanilla animal's; fish and many fliers sometimes drop Bone Meal; hollow or esoteric ones drop no meat.
+  Plain meat only feeds; each family's dish also has an effect.
 - **Every number is a config value.**
 - **Every creature has its own sounds** (Rowen 2026-12-22): idle, step, hurt, death and each special move, with
   subtitles, never a vanilla creature's sound however re-pitched. Recipes live in `scripts/mob-sounds.py`.

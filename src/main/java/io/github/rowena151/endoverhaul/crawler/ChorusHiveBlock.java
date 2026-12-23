@@ -211,6 +211,10 @@ public class ChorusHiveBlock extends BaseEntityBlock {
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!natural && stack.is(io.github.rowena151.endoverhaul.registry.ModVaulters.VAULTER_HUSK.get()) && io.github.rowena151.endoverhaul.config.CommonGoodsConfig.huskWeaveSpeed() > 0) {
+            if (level instanceof ServerLevel sl && sl.getBlockEntity(pos) instanceof ChorusHiveBlockEntity hive && hive.feedHusk(sl, stack.copyWithCount(1))) stack.consume(1, player);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!stack.is(Items.SHEARS) || !full(state)) return super.useItemOn(stack, state, level, pos, player, hand, hit);
         if (level instanceof ServerLevel sl && sl.getBlockEntity(pos) instanceof ChorusHiveBlockEntity hive) {
             shear(sl, pos, hive, player);

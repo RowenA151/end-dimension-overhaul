@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "food",
+  "ingredients": [
+    {
+      "item": "minecraft:bowl"
+    },
+    {
+      "item": "endoverhaul:cooked_voidfish"
+    },
+    {
+      "item": "endoverhaul:tendril_pods"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "endoverhaul:voidfish_soup"
+  }
+}

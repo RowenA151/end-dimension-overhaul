@@ -131,7 +131,7 @@ public class PreyGameTests {
 
     /** Moth Dust grows a chorus flower of each type a step and is used up; on stone or a dead flower it does nothing and is kept. */
     @GameTest(template = "empty5", batch = "prey")
-    public static void mothDustGrowsChorusFlowersAndNothingElse(GameTestHelper h) {
+    public static void mothDustGrowsChorusFlowersAndIsKeptOnStone(GameTestHelper h) {
         net.minecraft.server.level.ServerPlayer p = h.makeMockServerPlayerInLevel();
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModPrey.MOTH_DUST.get(), 8));

@@ -35,4 +35,4 @@ def shellmeat(ctx):
         'rotation': [22, -36, 0], 'translation': [0, 0, 0], 'scale': [0.9, 0.9, 0.9]}))
 
 
-MODELS = {'voidfish': voidfish, 'cooked_voidfish': voidfish, 'shellmeat': shellmeat, 'cooked_shellmeat': shellmeat}
+MODELS = {'voidfish': voidfish, 'cooked_voidfish': voidfish, 'skyfin': voidfish, 'cooked_skyfin': voidfish, 'shellmeat': shellmeat, 'cooked_shellmeat': shellmeat}

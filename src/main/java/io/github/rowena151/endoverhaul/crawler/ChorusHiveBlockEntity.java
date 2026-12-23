@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.crawler;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.chorus.ChargedChorus;
 import io.github.rowena151.endoverhaul.chorus.ChorusType;
+import io.github.rowena151.endoverhaul.config.CommonGoodsConfig;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.domain.Breath;
@@ -334,9 +335,51 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         setChanged();
     }
 
-    /** Whether its Crawlers have fed enough since the last weave to weave again. */
+    /** Whether its Crawlers have fed enough since the last weave (or eaten a husk) to weave again. */
     public boolean weaveDue() {
-        return !natural() && feedsSinceWeave >= EndOverhaulConfig.crawlerFeedsToWeave();
+        return !natural() && (husked || feedsSinceWeave >= EndOverhaulConfig.crawlerFeedsToWeave());
+    }
+
+    /** A Crawler ate a Vaulter Husk: the next weave is due and goes {@code commonGoods.huskWeaveSpeed} times as fast. */
+    private boolean husked;
+
+    /** How many times faster the weave now due goes. */
+    public int weaveSpeed() {
+        return husked ? Math.max(1, CommonGoodsConfig.huskWeaveSpeed()) : 1;
+    }
+
+    /** Public for the Crawler that ate it, and tests. */
+    public void huskEaten() {
+        husked = true;
+        setChanged();
+    }
+
+    /** How far from the hive one of its Crawlers comes for a husk, blocks. */
+    private static final int HUSK_CALL = 12;
+
+    /**
+     * A husk held out to this crafted hive: one of its Crawlers comes out (or back, if none is in) and takes it. Refused
+     * with no chorus in reach to weave, while another husk is still being eaten or worked off, or with nobody home or near.
+     */
+    public boolean feedHusk(ServerLevel level, ItemStack husk) {
+        if (natural() || husked || weaveTarget(level) == null) return false;
+        List<ChorusCrawler> out = level.getEntitiesOfClass(ChorusCrawler.class, new AABB(worldPosition).inflate(48), c -> worldPosition.equals(c.hive()));
+        if (out.stream().anyMatch(ChorusCrawler::hasHusk)) return false;
+        ChorusCrawler eater = null;
+        for (Stay s : stored) {
+            if (s.data.getInt("Age") < 0) continue; // a nymph
+            eater = release(s, false);
+            if (eater == null) break; // walled in
+            stored.remove(s);
+            syncLook();
+            setChanged();
+            break;
+        }
+        if (eater == null) eater = out.stream().filter(c -> c.takesHusk() && c.distanceToSqr(worldPosition.getCenter()) < HUSK_CALL * HUSK_CALL)
+                .min(java.util.Comparator.comparingDouble(c -> c.distanceToSqr(worldPosition.getCenter()))).orElse(null);
+        if (eater == null) return false;
+        eater.carry(husk);
+        return true;
     }
 
     /**
@@ -385,6 +428,7 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         }
         weaves.remove(pos);
         feedsSinceWeave = 0;
+        husked = false;
         Tending.tend(level, pos);
         if (Tending.isPlain(level.getBlockState(pos))) return Tending.turn(level, pos, seed(level, Tending.plant(level, pos, 512)));
         return Tending.charge(level, pos);
@@ -527,6 +571,7 @@ public class ChorusHiveBlockEntity extends BlockEntity {
             default -> ChorusType.PLAIN;
         };
         feedsSinceWeave = tag.getInt("FeedsSinceWeave");
+        husked = tag.getBoolean("Husked");
         weaves.clear();
         long[] w = tag.getLongArray("Weaves");
         for (int i = 0; i + 1 < w.length; i += 2) weaves.put(BlockPos.of(w[i]), (int) w[i + 1]);
@@ -543,6 +588,7 @@ public class ChorusHiveBlockEntity extends BlockEntity {
         if (tendedRoot != null) tag.putLong("TendedRoot", tendedRoot.asLong());
         tag.putString("Seed", seed.id());
         tag.putInt("FeedsSinceWeave", feedsSinceWeave);
+        if (husked) tag.putBoolean("Husked", true);
         if (!weaves.isEmpty()) {
             long[] w = new long[weaves.size() * 2];
             int i = 0;

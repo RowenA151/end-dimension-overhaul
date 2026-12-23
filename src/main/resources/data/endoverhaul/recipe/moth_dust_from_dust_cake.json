@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "endoverhaul:dust_cake"
+    }
+  ],
+  "result": {
+    "count": 9,
+    "id": "endoverhaul:moth_dust"
+  }
+}

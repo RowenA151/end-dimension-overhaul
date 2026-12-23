@@ -35,7 +35,7 @@ public final class BlockSounds {
         set(ModSounds.PINSTONE, "pinstone");
         set(ModSounds.CRUMBLED_PURPUR, "crumbled_purpur*", "fragment_rubble");
         set(ModSounds.FEN_SILT, "fen_silt");
-        set(ModSounds.FEN_ASH, "fen_ash");
+        set(ModSounds.FEN_ASH, "fen_ash", "dust_cake");
         set(ModSounds.VOID_MOSS, "breath_moss", "breath_moss_carpet", "abyss_moss", "ashen_moss", "tendril_mat");
         set(ModSounds.SMALL_SHELF_CRYSTAL_BUD, "small_shelf_crystal_bud");
         set(ModSounds.MEDIUM_SHELF_CRYSTAL_BUD, "medium_shelf_crystal_bud");

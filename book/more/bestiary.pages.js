@@ -100,7 +100,7 @@ beast('end-brewer', 'End Brewer', 'Caged on Domain City ships, feral in Decaying
  ['Drops','The Potion Clump it was brewing. Most wild ones hold one already. An empty one leaves an Awkward Clump, which a glass bottle turns into an Awkward Potion. An Overfull one bursts when it is killed and leaves nothing.']]),
 beast('ingestor', 'The Ingestor', 'Wherever you grow one, in a living domain', ['A Brewer grown huge. It no longer brews. Give it one thing to grow, and it makes one more each day, up to eight.', 'Take them with an empty hand. Crouch to empty it.'], [
  ['Health','30 hearts'],
- ['It will grow','Phantom Membrane, Coral Dust, Chorus Fruit, Stabilised Chorus Fruit, Void Tears, Shelf Crystal, Moth Dust, Wyrm Scale, Breath Gel, Tendril Pods, Driftberries or Husk Segments'],
+ ['It will grow','Phantom Membrane, Coral Dust, Chorus Fruit, Stabilised Chorus Fruit, Void Tears, Shelf Crystal, Moth Dust, Wyrm Scale, Breath Gel, Tendril Pods, Driftberries or Vaulter Husks'],
  ['Drops','What it was growing, and 2 to 4 Breath Gel']]),
 beast('shardmole', 'Shardmole', 'The Crystal Shelf', ['A low digger with the Shelf growing out of its back. Walk up without crouching and it buries itself until only the crystals show.', 'Buried, it takes a quarter of the damage. Leave it six quiet seconds and up it comes.'], [
  ['Health','5 hearts'],
@@ -130,14 +130,14 @@ beast('chorus-moth', 'Chorus Moth', 'The Chorus Grove and Lantern Hollows', ['Pa
  ['It leads','Moths come to a light in your hand. When three circle you they lead: to a Lantern Hollow’s hidden niche, then to the nearest kind of cave you have not stood in.'],
  ['In a field','By night it settles on growing crops, berry bushes and Nether Wart, and most it rests on grow a step.'],
  ['Hunted by','The First, who can only catch it while it rests'],
- ['Drops','Up to 1 Moth Dust, which works like bone meal on the grove’s plants']]),
+ ['Drops','Up to 1 Moth Dust, which works like bone meal and grows chorus flowers too']]),
 beast('vaulter', 'The Vaulter', 'The outer Chorus Groves, in herds of two to four', ['A fat, shy inchworm. It backs away from a stare, so come from the side, or wear a Carved Pumpkin, and feed it Driftberries.', 'Ride it with an empty hand. Hold jump and its spine lights from tail to head. Let go and it leaps, then glides you down unhurt.'], [
  ['Health','15 hearts'],
  ['Full leap','Five jumps high and about 20 blocks across'],
  ['Chain it','Land with jump held and the next charge starts half full.'],
  ['Strike a wild one','It draws into its arch, lights up from tail to head, and butts you away once, then runs. With a calf near, it stays and butts again. Step aside when every nub is lit and it lies flat for a moment.'],
  ['Stay','Crouch and use it. Two breed on Driftberries.'],
- ['Drops','1 to 3 Husk Segments']]),
+ ['Drops','1 to 3 Vaulter Husks']]),
 beast('tear-frog', 'Tear Frog', 'The rims of tear pools, in twos and threes', ['Dark glass with the void inside, and a sac that glows. It eats small Tear Cubes and small Void Drifters, and leaves a Void Froglight in its own colour.', 'It eats Endermites and Crawler hatchlings too, so one by a Rift Gate keeps the mites down.'], [
  ['Colours','Violet in the Chorus Grove, teal in the Kelp Forest, pale everywhere else'],
  ['Away from the End','It eats Silverfish, which leave a little experience, and the smallest Magma Cubes, which leave a Void Froglight.'],
@@ -171,7 +171,7 @@ beast('young-dragon', 'Eyas', 'Islets at the rim of an old Ragwing’s domain', 
  ['Health','12 hearts'],
  ['Left alone','It pounces at small creatures in play and hurts none. Come near and it freezes and stares before it bolts. Once fed, it comes down beside you.'],
  ['If its parent dies','It turns to where the old one fell and calls, then leaves for good.'],
- ['Feed it','Crouch with a Grazer Flank or Raw Voidfish and feed it on its perch. At most once a day it sheds a Wing Membrane.'],
+ ['Feed it','Crouch with a Grazer Flank, Raw Voidfish or Raw Skyfin and feed it on its perch. At most once a day it sheds a Wing Membrane.'],
  ['Drops','A Dragon Scale, up to 2 Bones, and sometimes a Wing Membrane']]),
 beast('sky-dragon', 'Veilwing', 'Every sky biome', ['A grown dragon of the open sky, storm-blue and slender, with long wings, a second small pair behind them and a tail that ends in streamers. It circles crags, Halos and islets, comes down to perch, and flies over to look you over.', 'Leave it alone and it does the same. Hurt it and it hunts you, spitting breath and diving, until it calms or you drop out of the sky.'], [
  ['Health','40 hearts'],
@@ -212,7 +212,7 @@ beast('rasp', 'The Rasp', 'The Moult, up in the sky', ['A flat gliding lizard th
 beast('skyray', 'Skyray', 'The open sky, in packs of a dozen or more', ['Small rays with starlit backs. A pack flies one behind the other in a wide V and turns as one.', 'Glide with three or more close by and they give you Slipstream: it drives you on the way you look, no rockets needed. They have their own way to go and won’t follow you. Dragons and Wyrms scatter them.'], [
  ['Slipstream','Lasts about eight seconds after you leave them'],
  ['On a lead','It swims beside you. Let three go in one place, in any dimension, and they school there: a push for whoever glides by. While led they carry nobody.'],
- ['Drops','1 Raw Voidfish. A Phantom Membrane about one time in three, which mends an Elytra. Bone Meal one in four.']]),
+ ['Drops','1 Raw Skyfin. A Phantom Membrane about one time in three, which mends an Elytra. Bone Meal one in four.']]),
 beast('moonfish', 'Moonfish', 'The sky biomes, thickest at the Halos', ['Living bubbles that hang in schools. Glide in among three or more and they give you Buoyancy, which lifts you.', 'They pop when they die.'], [
  ['Buoyancy','Lasts about eight seconds after you leave them'],
  ['On a lead','It swims beside you. Let three go in one place, in any dimension, and they school there: a lift for whoever glides by. While led they carry nobody.'],
@@ -222,7 +222,7 @@ beast('skylance', 'Skylance', 'High in the sky biomes, round the High Roosts and
  ['Strike a school','Three or more wheel round you, and one after another each stops, sets its bill on you and comes in a straight line. Step aside with a wall behind you and it sticks there by the bill. A shield bounces it. Then they scatter.'],
  ['Climbs','They swim loops that rise from an islet to a Skyray flyway. Join one there and you reach the flyway with no rockets.'],
  ['On a lead','It swims beside you. Let three go in one place, in any dimension, and they school there: a drive upward for whoever glides by. While led they carry nobody.'],
- ['Drops','1 Raw Voidfish. A Phantom Membrane about one time in three, which mends an Elytra. Bone Meal one in four.']]),
+ ['Drops','1 Raw Skyfin. A Phantom Membrane about one time in three, which mends an Elytra. Bone Meal one in four.']]),
 beast('gloamfish', 'Gloamfish', 'The deep void, low over the tear sea', ['Small dark fish that carry their own light. With three or more close by, you fall slowly.', 'Their schools drift along the undertows. An undertow catches anyone who falls into it, Elytra or not, and carries them round over a shoal. Sneak there and it lets you down.'], [
  ['Health','3 hearts'],
  ['Jumping','A jump on the shoal is left alone.'],
@@ -236,7 +236,7 @@ beast('knucklebone', 'Knucklebone', 'The Bone Shoals', ['A small dark crab with 
  ['Hurt one','And every other within 14 blocks gets up, knocks on its house and comes for you.'],
  ['Company','Two that meet raise their claws, and may walk out of their houses and into each other’s. When the breath runs through the marrow they knock on theirs, one after another. Crouch and keep still, and one comes to look at you and waves.'],
  ['Afraid of','A dragon overhead or a Seam Crawler close by. It shuts itself in, and the Crawler drums on the bone, listens, and gives up.'],
- ['Drops','1 Raw Shellmeat, up to 2 Bones, and its house if that was a Bone Block or a Skeleton Skull']]),
+ ['Drops','1 Raw Knucklebone Claw, up to 2 Bones, and its house if that was a Bone Block or a Skeleton Skull']]),
 // ---- Of the Hanging Waters: the water sisters of the sky's four ----
 beast('tideray', 'Tideray', 'The Hanging Waters, low over the reefs', ['Cousin to the Skyray: one kind took to the air, the other to the water. It is a flat, dark disc, and a ripple running round its edge drives it on.', 'A few trail one another over the reefs, then lie down on the rock. Come close and one shakes off its silt and swims away. Crouch and it stays.'], [
  ['Health','4 hearts'],
