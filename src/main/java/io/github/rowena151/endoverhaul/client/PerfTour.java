@@ -137,8 +137,9 @@ final class PerfTour {
     }
 
     private static final List<String> CROWD = List.of("aberrant_enderman", "breath_grazer", "chainbound_crawler", "chime_crawler", "chorus_crawler", "chorus_moth",
-            "gloamfish", "knucklebone", "lith", "moonfish", "onlooker", "peeled", "puffwisp", "rasp", "scutter", "seam_crawler", "shardmole", "shellless_shulker",
-            "shellward", "skylance", "skyray", "stilled", "tear_cube", "tear_frog", "the_first", "vaulter", "void_drifter", "young_dragon", "custodian", "wick", "yoked", "minecraft:enderman", "minecraft:shulker", "minecraft:endermite");
+            "eggshell_knucklebone", "gale_scutter", "gloamfish", "hushed_peeled", "hushed_scutter", "knucklebone", "lith", "moonfish", "onlooker", "peeled", "puffwisp", "rasp", "scutter", "seam_crawler", "shardmole", "shellless_shulker",
+            "shellward", "skylance", "skyray", "stilled", "storm_shardmole", "tear_cube", "tear_frog", "the_first", "vaulter", "void_drifter", "young_dragon",
+            "custodian", "wick", "yoked", "minecraft:enderman", "minecraft:shulker", "minecraft:endermite");
 
     /** Four of each on the ground within 32 blocks of (x, z), always at the same spots. */
     private static void crowd(int x, int z) {

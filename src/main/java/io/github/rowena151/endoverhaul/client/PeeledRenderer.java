@@ -7,7 +7,18 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 /** The Peeled's final model (GeckoLib): an Enderman unwinding toward the First; where it would teleport, a stretched glimpse. */
 public class PeeledRenderer extends GeoEntityRenderer<Peeled> implements QuickCubes<Peeled> {
     public PeeledRenderer(EntityRendererProvider.Context ctx) {
-        super(ctx, new NamedGeoModel<>("peeled"));
+        this(ctx, "peeled");
+    }
+
+    /** The Hushed Peeled: the same body under sculk that glows. */
+    public static PeeledRenderer hushed(EntityRendererProvider.Context ctx) {
+        PeeledRenderer r = new PeeledRenderer(ctx, "hushed_peeled");
+        r.addRenderLayer(new software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer<>(r));
+        return r;
+    }
+
+    private PeeledRenderer(EntityRendererProvider.Context ctx, String model) {
+        super(ctx, new NamedGeoModel<>("peeled", model, model, false));
         shadowRadius = 0.5F;
     }
 

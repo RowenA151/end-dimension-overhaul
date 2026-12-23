@@ -76,6 +76,7 @@
     "AncientCityFrameMixin",
     "LeapAtTargetGoalMixin",
     "LastHurtByPlayerAccessor",
+    "LightningBoltAccessor",
     "ClingPlaceMixin",
     "EnderManDodgeMixin",
     "EnderManKeepsBlockMixin",

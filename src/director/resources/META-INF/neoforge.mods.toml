@@ -1,0 +1,10 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+[[mods]]
+modId="endfilm"
+version="1.0"
+displayName="End Film Director"
+description='''Dev tool: plays a scene file (film/scene.json) in a real world and writes it out frame by frame.'''
+[[mixins]]
+config="endfilm.mixins.json"
