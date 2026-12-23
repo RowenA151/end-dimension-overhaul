@@ -473,6 +473,10 @@
           "zoom": 0.85
         },
         {
+          "page": "hushed_peeled_spawn_egg",
+          "zoom": 0.85
+        },
+        {
           "page": "shellless_shulker_spawn_egg",
           "zoom": 0.82
         },
@@ -530,6 +534,14 @@
           "zoom": 0.85
         },
         {
+          "page": "hushed_scutter_spawn_egg",
+          "zoom": 0.85
+        },
+        {
+          "page": "gale_scutter_spawn_egg",
+          "zoom": 0.85
+        },
+        {
           "page": "chorus_moth_spawn_egg",
           "zoom": 0.65
         },
@@ -538,6 +550,10 @@
         },
         {
           "page": "shardmole_spawn_egg",
+          "zoom": 0.62
+        },
+        {
+          "page": "storm_shardmole_spawn_egg",
           "zoom": 0.62
         },
         {
@@ -605,6 +621,10 @@
         },
         {
           "page": "knucklebone_spawn_egg",
+          "zoom": 1.4
+        },
+        {
+          "page": "eggshell_knucklebone_spawn_egg",
           "zoom": 1.4
         },
         {

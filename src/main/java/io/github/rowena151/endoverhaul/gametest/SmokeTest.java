@@ -2626,6 +2626,7 @@ public final class SmokeTest {
         add.accept(new Check("the sky layer's Elder Aerie (docs/22): core, vault, urns and eggs in place, the Roost's own themes", () -> SkyAerieSmoke.check(end, l, spawn)));
         add.accept(new Check("the sky layer's Moult (docs/22): its needles and skins as planned, urns, biome, a Veilwing growing cut skins back", () -> SkyMoultSmoke.check(end, l, spawn)));
         add.accept(new Check("the sky layer's Knucklebones (docs/22): ground for them on a High Roost and a brood rock, and by the bones", () -> SkyCrabsSmoke.check(end, l, spawn)));
+        add.accept(new Check("variants of the sky and the deep (docs/12): ground for them on the Starward Shoals' islets and the Hushed Shoals' sculk", () -> VariantSmoke.check(end, l, spawn)));
         add.accept(new Check("the sky layer's ruins (docs/22): a Torn Tower and a Slipped Mooring with their loot and shulkers", () -> SkyRuinsSmoke.check(end, l)));
         add.accept(new Check("the sky layer's Starward Observatory (docs/22): core, vault and urns in place, the Halo's own theme", () -> SkyObservatorySmoke.check(end, l)));
         add.accept(new Check("the sky layer (docs/22): top y 447, the High Roost's crags and Elder Perch over the Eyrie, a Halo's Fixed Star, sky biomes by height", () -> {
@@ -4028,6 +4029,7 @@ public final class SmokeTest {
         add.accept(new Check("Thin biomes (w3-biomes): wayfarers' urns on their ground; Aberrants in the Margin, Shellless on the Shelf, Crawlers under dim Duskcaps, Peeled on the Ribbons, Tear Cubes in an alive Fen", () -> BiomeLifeSmoke.check(end, l)));
         add.accept(new Check("dragon domains (Rowen, Dec 21): Endermen, Grazers and Wyrms spawn in a living domain, Endermen in a quiet one, none in the breath zone", () -> DomainSpawnSmoke.check(end, l)));
         add.accept(new Check("terrain stack (perf, Dec 22): the End's shapes laid over whole noise cells give what they give block by block", () -> TerrainStackSmoke.check(end, l)));
+        add.accept(new Check("idle spawns (perf, Dec 23): only what no biome or structure of the End spawns is left out, and a mod that adds some brings it back", () -> IdleSpawnsSmoke.check(end)));
         add.accept(new Check("world-gen timing (logged only)", () -> {
             int[] rib = VerticalTerrainSmoke.ribbonSpot(l), lift = VerticalTerrainSmoke.liftedSpot(l);
             // fresh chunks beside (not on) the spots the checks above generated

@@ -4,6 +4,7 @@
     "minecraft:zombified_piglin",
     "minecraft:endermite",
     "endoverhaul:chime_crawler",
-    "endoverhaul:peeled"
+    "endoverhaul:peeled",
+    "endoverhaul:hushed_peeled"
   ]
 }

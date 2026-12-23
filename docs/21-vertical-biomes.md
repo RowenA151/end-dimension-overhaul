@@ -229,6 +229,7 @@ the deep, in stretches about `scale` 190 across.
   Echo Shards about one time in seven each) and one outside the gap (`pots/sunk_ring_went`: a fragment, a disc shard, rarely a Recovery Compass). The stones show against the haze from the next shoal.
 - **The sculk carries noise to it** (`under/HushCharge`): within `chargeReach` 72 blocks of a ring, a sound a player makes on sculk (what a Sculk Sensor would hear, so no sneaking step)
   sends a charge running over the ground to the ring, and souls rise there. Follow it and you find the ring. It comes from the catalyst in the ring's well, not from the biome: break that and it stops.
+- Creatures: the Hushed Scutter and the Hushed Peeled (2026-12-23, docs/12 "Variants").
 - Tests: `DeepLayerGameTests.theHushedShoalsTakeTheirOwnColumns`, `sculkCarriesNoiseToTheRing`, smoke `Deep: Hushed Shoals`, tour `hush`.
 
 ## The Bone Shoals (2026-12-22, Rowen: "maybe 1 more deep biome ... good distinct and feature filled")
@@ -296,6 +297,8 @@ is fed to it by `worldgen/HangingWatersSource`.
 - **Light shafts** (Rowen, 2026-12-23: "god rays that are going into the deep end water", from a block where possible): a Void Froglight of any colour with at least 3 blocks of water under it, up to
   6 blocks of air between, casts shafts down through it, in any world (`client/WaterShafts` finds them, `client/LightShafts` draws shafts for anyone; `lightShaftGlow`, `lightShaftLength`). Mine it
   and they are gone. In a `driftLampChance` 0.3 of the chunks with deep water a few Teal Void Froglights lie adrift on the surface.
+  Through air alone, 4 blocks or more down to the floor, it casts one broad shaft and two thin ones, nearly upright (`look.airShafts`), past End
+  Rods, chains, webs and glass; over a deep drop they fade out: the hanging lamps of the trial halls do.
 - **Life** (`under/HangingWatersLife`): Tropical Fish in cyan, blue, purple and black, and Glow Squid, spawned near players. They
   turn back at the water's edge.
 - **Water kin** (`waterkin/`, Rowen 2026-12-22: "variants of the flying air mobs for the water ... like a species that evolved for two

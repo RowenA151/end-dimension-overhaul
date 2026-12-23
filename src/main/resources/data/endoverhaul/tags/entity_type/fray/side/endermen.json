@@ -3,6 +3,7 @@
     "minecraft:enderman",
     "endoverhaul:aberrant_enderman",
     "endoverhaul:peeled",
+    "endoverhaul:hushed_peeled",
     {"id": "#endoverhaul:enderman_overhaul/end_variants", "required": false}
   ]
 }

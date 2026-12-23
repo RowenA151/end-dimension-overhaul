@@ -1,0 +1,99 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.boneshoals.SkyCrabs;
+import io.github.rowena151.endoverhaul.config.HushedConfig;
+import io.github.rowena151.endoverhaul.config.SkyConfig;
+import io.github.rowena151.endoverhaul.lattice.Cluster;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.registry.ModVariants;
+import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
+import io.github.rowena151.endoverhaul.skylife.SkySpawner;
+import io.github.rowena151.endoverhaul.terrain.DeepLayer;
+import io.github.rowena151.endoverhaul.under.UnderBiomes;
+import io.github.rowena151.endoverhaul.variant.GaleScutter;
+import io.github.rowena151.endoverhaul.variant.StormShardmole;
+import io.github.rowena151.endoverhaul.variant.VariantSpawner;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.phys.Vec3;
+
+/** The variants on real land: the wind finds the next islet, a mole its underside, and the deep ones their sculk. */
+final class VariantSmoke {
+    private VariantSmoke() {}
+
+    private static void require(boolean ok, String message) {
+        if (!ok) throw new IllegalStateException(message);
+    }
+
+    private static void load(ServerLevel end, int x, int z, int r) {
+        for (int cx = (x - r) >> 4; cx <= (x + r) >> 4; cx++) for (int cz = (z - r) >> 4; cz <= (z + r) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+    }
+
+    static void check(ServerLevel end, ClusterLattice l, Cluster spawn) {
+        shoals(end, l, spawn);
+        deep(end, l);
+    }
+
+    private static void shoals(ServerLevel end, ClusterLattice l, Cluster spawn) {
+        SkyLayout.Params p = SkyConfig.layout();
+        int e = l.settings().endScale(), ox = Math.floorDiv(spawn.centerX() * e, p.shoalCell()), oz = Math.floorDiv(spawn.centerZ() * e, p.shoalCell());
+        List<SkyLayout.Rock> chain = List.of();
+        for (int r = 0; r < 20 && chain.size() < 4; r++)
+            for (int i = -r; i <= r && chain.size() < 4; i++)
+                for (int j = -r; j <= r && chain.size() < 4; j++) if (Math.max(Math.abs(i), Math.abs(j)) == r) chain = SkyLayout.shoals(l, p, ox + i, oz + j);
+        require(chain.size() >= 4, "no chain of islets near the spawn Eyrie");
+        int found = 0, flights = 0, through = 0;
+        List<Mob> all = new ArrayList<>();
+        for (SkyLayout.Rock rock : chain) {
+            load(end, rock.x(), rock.z(), 48);
+            BlockPos at = SkyCrabs.spot(end, new Vec3(rock.x(), 0, rock.z()), SkyConfig.biomeBottom(), q -> SkySpawner.skyBiome(end, q) != null);
+            if (at == null) continue;
+            found++;
+            StormShardmole m = SkySpawner.add(end, ModVariants.STORM_SHARDMOLE.get(), Vec3.atBottomCenterOf(at));
+            require(m != null, "no Storm Shardmole came to " + at.toShortString());
+            if (m.down(end)) {
+                through++;
+                require(m.up(end) && m.getY() >= at.getY() - 1, "a Storm Shardmole could not come back up at " + at.toShortString());
+            }
+            m.discard();
+            GaleScutter s = SkySpawner.add(end, ModVariants.GALE_SCUTTER.get(), Vec3.atBottomCenterOf(at));
+            require(s != null, "no Gale Scutter came to " + at.toShortString());
+            all.add(s);
+            if (s.blowAway(end, null)) flights++;
+            else EndOverhaul.LOGGER.info("SMOKE variants: no wind from {} on {}", at.toShortString(), rock);
+        }
+        all.forEach(Mob::discard);
+        EndOverhaul.LOGGER.info("SMOKE variants, Starward Shoals at {} {}: {} islets, ground on {}, the wind took {} on, {} moles dug through", chain.getFirst().x(), chain.getFirst().z(), chain.size(), found, flights, through);
+        require(found * 2 >= chain.size(), "ground on only " + found + " of " + chain.size() + " islets");
+        require(flights * 2 >= found, "the wind found another islet from only " + flights + " of " + found);
+        require(through > 0, "no islet was thin enough to dig through");
+    }
+
+    private static void deep(ServerLevel end, ClusterLattice l) {
+        if (HushedConfig.share() <= 0) return;
+        DeepLayer.Slab s = HushedShoalsSmoke.nearest(l, 12);
+        require(s != null, "no shoal in the Hushed Shoals within 60 cells");
+        int x = (int) s.x(), z = (int) s.z();
+        load(end, x, z, 64);
+        for (EntityType<? extends Mob> type : List.of(ModVariants.HUSHED_SCUTTER.get(), ModVariants.HUSHED_PEELED.get())) {
+            List<Mob> all = new ArrayList<>();
+            int came = 0;
+            for (int i = 0; i < 20; i++) {
+                Mob m = VariantSpawner.near(end, type, new BlockPos(x, (int) s.top() + 2, z), Integer.MAX_VALUE, false);
+                if (m == null) continue;
+                came++;
+                all.add(m);
+                require(end.getBiome(m.blockPosition()).is(UnderBiomes.HUSHED_KEY) && end.noCollision(m), type.getDescriptionId() + " came to the wrong place: " + m.blockPosition().toShortString());
+            }
+            all.forEach(Mob::discard);
+            EndOverhaul.LOGGER.info("SMOKE variants, Hushed Shoals at {} {}: {} of 20 tries brought a {}", x, z, came, type.getDescriptionId());
+            require(came >= 5, "only " + came + " of 20 tries brought a " + type.getDescriptionId());
+        }
+    }
+}

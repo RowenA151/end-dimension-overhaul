@@ -13,6 +13,7 @@ import io.github.rowena151.endoverhaul.dungeon.TrialHalls.Kind;
 import io.github.rowena151.endoverhaul.dungeon.TrialVaultBlock;
 import io.github.rowena151.endoverhaul.registry.ModCities;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
+import io.github.rowena151.endoverhaul.entity.Shellward;
 import io.github.rowena151.endoverhaul.registry.ModEnchanting;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModFluids;
@@ -795,6 +796,14 @@ public class TrialHallsPiece extends RuinBuild {
         if (inClip(p[0], p[1], p[2]) && level().getBlockEntity(at(p[0], p[1], p[2])) instanceof CrackedVaultBlockEntity v) v.setLoot(VAULT_LOOT);
     }
 
+    /** Now and then a Shellward beside the vault, where the makers used them, shut until somebody comes close; it faces (du, dv) of the room. */
+    private void ward(int u, int v, int du, int dv) {
+        if (!purpose.minded() || !inClip(u, 1, v) || roll(u, 1, v, 142) >= DungeonConfig.storeWard()) return;
+        BlockPos p = at(u, 1, v), to = at(u + du, 1, v + dv);
+        set(u, 1, v, AIR);
+        Shellward.place(level(), p, Direction.getNearest(to.getX() - p.getX(), 0, to.getZ() - p.getZ()));
+    }
+
     private void shrine() {
         for (int u = -2; u <= 2; u++) set(u, 1, 7, look.accent());
         for (int u = -1; u <= 1; u++) set(u, 1, 6, stair(look.stairs(), Direction.SOUTH, false));
@@ -821,6 +830,7 @@ public class TrialHallsPiece extends RuinBuild {
         set(4, 3, 3, lamp()); // a prize is never in the dark
         hangLamp(0, 3, 1);
         lesserVault(Direction.NORTH);
+        ward(1, 5, 0, -1);
         cobwebs(-3, 0, 3, 5, room.high(), 0.08);
     }
 
@@ -860,6 +870,7 @@ public class TrialHallsPiece extends RuinBuild {
         hangLamp(0, 8, 1);
         set(4, 3, 7, lamp()); // a prize is never in the dark
         lesserVault(Direction.WEST);
+        ward(3, 8, -1, 0);
     }
 
     /** A hall that came down: a heap to its roof, and an urn someone set by it. */

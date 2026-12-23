@@ -370,6 +370,7 @@
       "entities": [
         "endoverhaul:hollow",
         "endoverhaul:peeled",
+        "endoverhaul:hushed_peeled",
         "endoverhaul:aberrant_enderman"
       ],
       "items": [
@@ -409,7 +410,10 @@
     "prey": {
       "entities": [
         "endoverhaul:scutter",
+        "endoverhaul:hushed_scutter",
+        "endoverhaul:gale_scutter",
         "endoverhaul:shardmole",
+        "endoverhaul:storm_shardmole",
         "endoverhaul:vaulter"
       ],
       "items": []
