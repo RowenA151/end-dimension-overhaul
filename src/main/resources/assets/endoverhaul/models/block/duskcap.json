@@ -1,5 +1,6 @@
 {
   "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
   "textures": {
     "particle": "endoverhaul:block/duskcap",
     "cap": "endoverhaul:block/duskcap",
