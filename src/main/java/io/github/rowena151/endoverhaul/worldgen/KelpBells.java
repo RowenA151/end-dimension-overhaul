@@ -34,6 +34,11 @@ public final class KelpBells {
 
     private static final ConcurrentHashMap<Key, Optional<Bell>> CACHE = new ConcurrentHashMap<>();
 
+    /** Forgets what is cached ({@link WorldGenCaches}). */
+    static void clearCaches() {
+        CACHE.clear();
+    }
+
     static long mix(long h) {
         h ^= h >>> 33;
         h *= 0xFF51AFD7ED558CCDL;

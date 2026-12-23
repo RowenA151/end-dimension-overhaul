@@ -16,6 +16,7 @@ STONE, STONE_D, SLATE, VIOLET, OBSIDIAN = (222, 226, 164), (176, 180, 122), (52,
 
 # name: (file, centre x, centre y, width; all as fractions of the shot, light)
 PHOTOS = {
+    'starfall': ('starfall-2026-12-22/fall-2.png', 0.60, 0.33, 0.72, 1.3),
     'getting_there': ('fight/02-arrival-which-gate.png', 0.50, 0.62, 0.95, 1.15),
     'cities': ('extra/07-end-city-wide.png', 0.62, 0.48, 0.80, 1.35),
     'guarded_vault': ('extra/09-end-city-guarded-vault.png', 0.52, 0.50, 0.70, 1.2),
