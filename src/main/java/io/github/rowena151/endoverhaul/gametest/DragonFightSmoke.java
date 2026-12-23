@@ -12,6 +12,8 @@ import io.github.rowena151.endoverhaul.skylayer.SkyGround;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -26,12 +28,13 @@ import net.minecraft.world.phys.AABB;
 /**
  * A whole fight on a real nest, flown tick by tick at someone standing in it (Rowen, 2026-12-22: attacks "reasonably
  * coreographed"): each phase begins with a roar and its own attack, attacks come in strings no longer than set, and it
- * rests between them. The log holds the fight's whole score.
+ * rests between them. The log holds the fight's whole score. Fought twice: at the nest, and with the player on the First's
+ * stair, where its blows must reach down between the hill's sides.
  */
 final class DragonFightSmoke {
     private DragonFightSmoke() {}
 
-    static void run(MinecraftServer server, ServerLevel end, ClusterLattice l) {
+    static void run(MinecraftServer server, ServerLevel end, ClusterLattice l, boolean onStair) {
         ClusterDragon d = ClusterFights.ensureDragon(end, l.cluster(0, 0), true);
         SmokeTest.require(d != null, "no dragon came");
         var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "dragon_fighter"), false);
@@ -44,15 +47,19 @@ final class DragonFightSmoke {
         List<CompoundTag> crystals = new ArrayList<>(); // put back after: other checks count them
         try {
             var o = d.getFightOrigin();
-            int x = o.getX() + 12, z = o.getZ();
-            p.teleportTo(end, x + 0.5, SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING, x, z), z + 0.5, 0, 0);
+            int x = onStair ? o.getX() : o.getX() + 12, z = onStair ? o.getZ() - 16 : o.getZ();
+            p.teleportTo(end, x + 0.5, SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5, 0, 0);
             p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             var life = p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
             life.setBaseValue(1000); // it can be hit and aimed at, but outlives the fight
+            // nothing hurts a player on their way between worlds, or in their first three seconds
+            p.hasChangedDimension();
+            for (int i = 0; i < 61; i++) p.tick();
             d.getRandom().setSeed(20261222L);
             d.seenForTests();
             List<String> score = new ArrayList<>();
             EnumSet<Attack> seen = EnumSet.noneOf(Attack.class);
+            Map<String, Integer> hits = new TreeMap<>(); // what hurt the player itself, not counting clouds and bolts left behind
             int roars = 0, attacks = 0, string = 0, longest = 0, quiet = 0, slowest = 0;
             String now = "";
             int since = 0, caught = 0, rising = 0, landings = 0;
@@ -75,7 +82,9 @@ final class DragonFightSmoke {
                 if (t == 4600) d.setHealth(d.getMaxHealth() * 0.3F);
                 else if (t % 200 == 0) d.setHealth(t < 4600 ? d.getMaxHealth() : d.getMaxHealth() * 0.3F);
                 d.tickCount++;
+                Attack by = d.attacks().playing();
                 d.tick();
+                if (p.getHealth() < 1000) hits.merge(by != null ? by.name() : d.getPhaseManager().getCurrentPhase().getPhase().toString(), 1, Integer::sum);
                 if (d.slippingThrough() && !slipping) slips.add(d.getPhaseManager().getCurrentPhase().getPhase() + " " + d.attacks().playing() + " at " + d.blockPosition().toShortString());
                 slipping = d.slippingThrough();
                 var phase = d.getPhaseManager().getCurrentPhase();
@@ -108,7 +117,8 @@ final class DragonFightSmoke {
                 since = t;
             }
             score.add(now + " " + (7200 - since));
-            EndOverhaul.LOGGER.info("SMOKE fight: {} attacks, {} kinds, {} roars, {} quiet ticks of 7200, longest string {}, struck {}, slipped through blocks {}: {}", attacks, seen.size(), roars, quiet,
+            EndOverhaul.LOGGER.info("SMOKE fight {} at {}: hurt by {}, {} attacks, {} kinds, {} roars, {} quiet ticks of 7200, longest string {}, struck {}, slipped through blocks {}: {}",
+                    onStair ? "on the stair" : "at the nest", p.blockPosition().toShortString(), hits, attacks, seen.size(), roars, quiet,
                     longest, !d.attacks().struckForTests().isEmpty(), slips, score);
             // slipping free is its way out of a corner it cannot climb from: now and then, never a habit
             SmokeTest.require(slips.size() <= 1, "it was wedged and slipped through the land: " + slips);
@@ -117,6 +127,7 @@ final class DragonFightSmoke {
             SmokeTest.require(landings > 0, "it never came down in " + (7200 - 4600) + " ticks of phase 3");
             SmokeTest.require(opened == Attack.STARFALL_DIVE, "phase 3 opened with " + opened);
             SmokeTest.require(attacks >= 20 && seen.size() >= 7, attacks + " attacks of " + seen + " in six minutes");
+            SmokeTest.require(hits.size() >= 3, "a player " + (onStair ? "on the stair" : "at the nest") + " is hurt only by " + hits);
             SmokeTest.require(slowest <= DragonAttackConfig.FLIGHT.i() + 100, "something went on for " + slowest + " ticks: " + score);
             SmokeTest.require(longest <= DragonAttackConfig.STRING[2].i(), "a string of " + longest);
         } finally {
