@@ -61,7 +61,7 @@ public final class EndOverhaulConfig {
             CAUSEWAY_RADIUS_MIN, CAUSEWAY_RADIUS_MAX, CAUSEWAY_GAP_CHANCE, CAUSEWAY_STRETCH, CAUSEWAY_PEBBLE_CHANCE, CAUSEWAY_PEAK_MIN;
     public static final ModConfigSpec.DoubleValue SMALL_DEBRIS_SHARE;
     public static final ModConfigSpec.IntValue FRAME_RETURN_SEARCH;
-    private static final ModConfigSpec.BooleanValue LIGHT_PAIRS;
+    private static final ModConfigSpec.BooleanValue LIGHT_PAIRS, KEEP_ARRIVALS;
     private static final ModConfigSpec.IntValue PAIR_SEARCH;
     private static final ModConfigSpec.IntValue PAIR_REACH;
     public static final ModConfigSpec.DoubleValue DOMAIN_DEBRIS_THRESHOLD;
@@ -504,6 +504,8 @@ public final class EndOverhaulConfig {
                 .defineInRange("frameReturnSearch", 24, 0, 32);
         LIGHT_PAIRS = b.comment("Going through a frame lights its pair on the other side (Eyes set, opening filled) and you arrive standing on one of that frame's blocks.")
                 .define("lightPairs", true);
+        KEEP_ARRIVALS = b.comment("With End's Phantasm installed, whoever enters the End stays where the portal or trip led. Off: it moves everybody to 1280 65 0.")
+                .define("keepArrivals", true);
         PAIR_SEARCH = b.comment("Arriving in the End by a frame, look this far (End blocks) around the Eyrie portal or satellite point for the frame to arrive on.")
                 .defineInRange("pairSearch", 12, 0, 32);
         PAIR_REACH = b.comment("An End frame within this many End blocks of an Eyrie portal or satellite point is that point's frame, paired with its stronghold or Threshold Ruin.")
@@ -2599,6 +2601,7 @@ public final class EndOverhaulConfig {
 
     public static int frameReturnSearch() { return safe(FRAME_RETURN_SEARCH, 24); }
     public static boolean lightPairs() { return safeB(LIGHT_PAIRS, true); }
+    public static boolean keepArrivals() { return safeB(KEEP_ARRIVALS, true); }
     public static int pairSearch() { return safe(PAIR_SEARCH, 12); }
     public static int pairReach() { return safe(PAIR_REACH, 48); }
 

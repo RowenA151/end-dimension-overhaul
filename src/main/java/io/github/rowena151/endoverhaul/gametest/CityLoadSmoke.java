@@ -163,6 +163,7 @@ public final class CityLoadSmoke {
         }
         for (CityLiftPiece lift : lifts(s)) {
             crystal(end, lift.foot(), Direction.UP, bad);
+            open(end, s, lift, bad);
             if (lift.toShip()) {
                 // the mast's, at the start of the beam that ends over the stern
                 BlockPos q = lift.end();
@@ -179,6 +180,27 @@ public final class CityLoadSmoke {
             climb = climb(end, pieces, spot.altar(), bad);
         }
         EndOverhaul.LOGGER.info("SMOKE city load {} at {}: {} pieces, {} lifts, {} blocks, sum {}; {}", state, at.toShortString(), pieces.size(), lifts(s).size(), blocks, Long.toHexString(sum), climb);
+    }
+
+    /** Nothing solid stands within a block of the middle of a lift's long beam, where the rider goes: no tree's crown, no crystal, no post. */
+    private static void open(ServerLevel end, StructureStart city, CityLiftPiece lift, List<String> bad) {
+        BoundingBox beam = lift.beam();
+        BlockPos mid = beam.getCenter();
+        Direction.Axis along = lift.toShip() ? lift.way().getAxis() : Direction.Axis.Y;
+        for (BlockPos q : BlockPos.betweenClosed(beam.minX(), beam.minY(), beam.minZ(), beam.maxX(), beam.maxY(), beam.maxZ())) {
+            boolean middle = lift.toShip() ? !lift.getBoundingBox().isInside(q) && ahead(lift, q) : q.getY() > lift.foot().getY(); // past its own mast, over the ground under its crystal
+            for (Direction.Axis a : Direction.Axis.VALUES) middle &= a == along || Math.abs(q.get(a) - mid.get(a)) <= 1;
+            BlockState b = end.getBlockState(q);
+            if (!middle || b.getCollisionShape(end, q).isEmpty() || b.is(ModGravity.UPFALL_CLUSTER.get()) || b.is(ModGravity.UPFALL_CRYSTAL.get()) || b.is(Blocks.END_ROD)) continue; // a ship's own light stands beside where it sets riders down
+            bad.add("in the beam of the lift at " + lift.foot().toShortString() + ": " + b + " at " + q.toShortString() + ", in "
+                    + city.getPieces().stream().filter(p -> p.getBoundingBox().isInside(q)).map(p -> p instanceof net.minecraft.world.level.levelgen.structure.TemplateStructurePiece t ? ((io.github.rowena151.endoverhaul.mixin.TemplateStructurePieceAccessor) t).endoverhaul$templateName() + t.getBoundingBox() : p.getClass().getSimpleName()).toList() + ", beam " + beam);
+        }
+    }
+
+    /** Whether {@code q} lies out from the jetty's crystal, toward the ship. */
+    private static boolean ahead(CityLiftPiece lift, BlockPos q) {
+        BlockPos d = q.subtract(lift.foot());
+        return d.getX() * lift.way().getStepX() + d.getZ() * lift.way().getStepZ() > 0;
     }
 
     private static void crystal(ServerLevel end, BlockPos q, Direction way, List<String> bad) {

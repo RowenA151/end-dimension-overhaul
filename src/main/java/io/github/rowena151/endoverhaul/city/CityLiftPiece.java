@@ -38,8 +38,8 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  * height of the ship's deck, and a mast over the bridge's arch whose crystal lies on its side and carries you across
  * ({@link io.github.rowena151.endoverhaul.gravity.Push}), to set you down on the ship's stern.
  *
- * <p>Laid out with the city from its pieces, the seed and the generator's land height, and only where nothing of the city
- * is in the beam's way.
+ * <p>Laid out with the city from its pieces, the seed and the generator's land height, and only where nothing of the city is
+ * in the beam's way; trees, crystals and floating islets keep clear of it ({@link LiftBeams}).
  */
 public class CityLiftPiece extends StructurePiece implements CityPiece {
     /** Feet height on a bridge over its template's foot, on an End Ship's stern deck over the ship's, and a beam's to clear the stern's rail. */
@@ -171,7 +171,7 @@ public class CityLiftPiece extends StructurePiece implements CityPiece {
     }
 
     /** What its long beam fills. */
-    private BoundingBox beam() {
+    public BoundingBox beam() {
         int r = (int) Math.ceil(GravityConfig.beamFieldWidth()), reach = span * UpfallClusterBlock.SPAN_STEP;
         BlockPos from = toShip ? at.above(MAST).relative(way, 2) : at.above(), to = toShip ? from.relative(way, reach) : from.above(reach);
         return BoundingBox.fromCorners(from, to).inflatedBy(r);

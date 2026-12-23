@@ -34,6 +34,7 @@ final class PerfTour {
 
     /** Ticks to let a place load and settle, then to measure it. */
     private static final int SETTLE = 400, MEASURE = 400, ROUNDS = 6;
+    private static final int TRIPS = 9;
 
     private static MinecraftServer server;
     private static long frames, frames0, nanos0;
@@ -95,6 +96,63 @@ final class PerfTour {
         });
         if (!skipped("fly")) sink.add("perf-fly-done", List.of(), 5, PerfTour::report);
         if (only.contains("perf-long")) rounds(sink, c, end, cell, new int[] {cx, cz}, perch);
+        if (only.contains("perf-trips")) trips(sink, l, end, cell, new int[] {cx, cz}, perch);
+    }
+
+    /** The worlds the client has been in on {@link #trips}. */
+    private static final List<java.lang.ref.WeakReference<net.minecraft.client.multiplayer.ClientLevel>> WORLDS = new java.util.ArrayList<>();
+
+    /**
+     * {@code perf-trips} (only when asked for by name): {@link #TRIPS} times to the End and back to the Overworld, each time to another busy place, then how many of the
+     * worlds the client left are still in memory ({@code TOUR TRIPS} lines), and a heap dump that tells who holds them if there is one left.
+     */
+    private static void trips(VisualPassTour.Sink sink, ClusterLattice l, String end, String cell, int[] mid, int[] perch) {
+        for (int r = 0; r < TRIPS; r++) {
+            int trip = r;
+            sink.add("perf-trips-end-" + r, List.of("effect give @s minecraft:resistance infinite 4 true", "gamemode creative @s", "endoverhaul domain set " + cell + "active",
+                    end + "tp @s " + (perch[0] - 60) + " 130 " + (perch[1] - 60) + " facing " + perch[0] + " 120 " + perch[1]), 160, PerfTour::hover);
+            sink.add("perf-trips-place-" + r, trip % 3 == 0 ? List.of("endoverhaul weather " + cell + "dragon_storm 60", "endoverhaul dragon " + cell + "spawn", "endoverhaul starfall start 40") : List.of(), 300, () -> {
+                WORLDS.add(new java.lang.ref.WeakReference<>(Minecraft.getInstance().level));
+                var p = server.getPlayerList().getPlayers().get(0);
+                if (trip % 3 == 1) {
+                    double[] a = SkyLayerTour.spot(server, "roost");
+                    p.teleportTo(server.getLevel(Level.END), a[0], a[1], a[2], 0, 0);
+                } else if (trip % 3 == 2) {
+                    var k = HangingWatersSmoke.nearestCairn(l);
+                    p.teleportTo(server.getLevel(Level.END), k.x() + 30, k.floor() + 9, k.z() + 30, 135, 20);
+                }
+                hover();
+                crowd(p.blockPosition().getX() + 12, p.blockPosition().getZ() + 12);
+            });
+            if (trip % 3 == 1) sink.add("perf-trips-ride-" + r, List.of(), 60, () -> { // up in the air on a Drifter: the wind past a rider
+                ServerLevel there = server.getLevel(Level.END);
+                var p = server.getPlayerList().getPlayers().get(0);
+                Mob drifter = io.github.rowena151.endoverhaul.registry.ModDrifters.VOID_DRIFTER.get().create(there);
+                drifter.moveTo(p.getX(), p.getY() + 20, p.getZ(), 0, 0);
+                there.addFreshEntity(drifter);
+                p.startRiding(drifter, true);
+            });
+            sink.add("perf-trips-back-" + r, List.of("execute in minecraft:overworld run tp @s " + (500 + 40 * r) + " 150 500"), 120, PerfTour::hover);
+            sink.add("perf-trips-count-" + r, List.of(), 5, () -> {
+                WORLDS.add(new java.lang.ref.WeakReference<>(Minecraft.getInstance().level));
+                System.gc();
+                Runtime run = Runtime.getRuntime();
+                long held = WORLDS.stream().filter(w -> w.get() != null).count();
+                EndOverhaul.LOGGER.info("TOUR TRIPS {}: heap {} MB, {} of {} worlds in memory (one is the present one)", trip + 1, run.totalMemory() - run.freeMemory() >> 20, held, WORLDS.size());
+                if (trip == TRIPS - 1 && held > 1) dump();
+            });
+        }
+    }
+
+    private static void dump() {
+        try {
+            var file = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve("trips.hprof");
+            java.nio.file.Files.deleteIfExists(file);
+            java.lang.management.ManagementFactory.getPlatformMXBean(com.sun.management.HotSpotDiagnosticMXBean.class).dumpHeap(file.toString(), true);
+            EndOverhaul.LOGGER.info("TOUR TRIPS heap dump: {}", file);
+        } catch (java.io.IOException e) {
+            EndOverhaul.LOGGER.warn("TOUR TRIPS no heap dump", e);
+        }
     }
 
     /**

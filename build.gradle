@@ -349,6 +349,9 @@ dependencies {
         if (age != 'ancient') localRuntime "maven.modrinth:map-atlases-forge:${age == 'old' ? 'LMLZBhEN' : 'ecuMnNO4'}"
         localRuntime "maven.modrinth:moonlight:${[old: 'HTfE7eCk', ancient: 'M9UrzQ0b'].getOrDefault(age, 'RPo9xKin')}"
     }
+    // -PwithPhantasm: End's Phantasm in the dev runs, to check that entering the End still leads where the portal does
+    // (mixin/PhantasmArrivalMixin; runSmokeTest -PsmokeOnly='an arrival in the End'). No compile use. 1.0.3 for NeoForge.
+    if (project.hasProperty('withPhantasm')) localRuntime "maven.modrinth:ends-phantasm:E6Su33vz"
     // -PwithAlexsMobs: Alex's Mobs in the dev runs, to check its End creatures against our End (compat/alexsmobs). It has no
     // official 1.21.1 build, so three ports share its mod id, class names and entity ids: =continued (Lynk's, the default,
     // with its CodxLib), =unofficial (Raguto's) or =neo (TysonTheEmber's), each with the Citadel it asks for. No compile
