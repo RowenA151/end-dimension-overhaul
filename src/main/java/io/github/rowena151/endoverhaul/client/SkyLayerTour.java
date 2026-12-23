@@ -164,6 +164,19 @@ final class SkyLayerTour {
                 double dx = c[0] - v[0], dz = c[2] - v[2], d = Math.hypot(dx, dz);
                 eye(c[0] + 0.5 - dz / d * 4, c[1] + 3, c[2] + 0.5 + dx / d * 4, v[0] + 0.5 - dx / d * 2, v[1] + 3, v[2] + 0.5 - dz / d * 2);
             });
+            // each smaller nest or den, from over its middle: found by what lies in it
+            for (String what : List.of("vault", "eggs", "urns")) sink.add(n + "-nest-" + what, List.of(), 160, () -> {
+                net.minecraft.world.level.block.Block b = what.equals("vault") ? io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get()
+                        : what.equals("eggs") ? io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM_EGG.get() : io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get();
+                var a = at.get();
+                int r = 40;
+                for (var q : net.minecraft.core.BlockPos.betweenClosed(a.x() - r, a.base() - 60, a.z() - r, a.x() + r, a.base() + 14, a.z() + r))
+                    if (end.getBlockState(q).is(b)) {
+                        double dx = a.x() - q.getX(), dz = a.z() - q.getZ(), d = Math.max(1, Math.hypot(dx, dz));
+                        eye(q.getX() + 0.5 + dx / d * 5, q.getY() + 2.4, q.getZ() + 0.5 + dz / d * 5, q.getX() + 0.5, q.getY() + 0.5, q.getZ() + 0.5);
+                        return;
+                    }
+            });
             sink.add(n + "-out", List.of(), 160, () -> {
                 int[] c = at.get().core(), v = at.get().vault();
                 eye(v[0] + 0.5 + (c[0] - v[0]) * 0.25, v[1] + 4.1, v[2] + 0.5 + (c[2] - v[2]) * 0.25, c[0] + 0.5, c[1] + 2, c[2] + 0.5);
@@ -199,6 +212,12 @@ final class SkyLayerTour {
             eye(at.get().x() + 0.5 + (v[0] - at.get().x()) * 0.7, v[1] + 1.6, at.get().z() + 0.5 + (v[2] - at.get().z()) * 0.7, at.get().x() + 0.5, at.get().y() - 14, at.get().z() + 0.5);
         });
         sink.add(n + "-floor", List.of(), 160, () -> see(at.get(), 2.4, 13, -4, 0, 0, -19));
+        for (int k = 0; k < 2; k++) {
+            int room = k;
+            // its side rooms, from the floor before the arch and from inside (with one room, the second is its bare flank)
+            sink.add(n + "-room" + (k + 1), List.of(), 160, () -> see(at.get(), at.get().cell(room) - at.get().spoke() + 0.35, 6, -14.5, at.get().cell(room) - at.get().spoke(), 17, -16.5));
+            sink.add(n + "-room" + (k + 1) + "-in", List.of(), 160, () -> see(at.get(), at.get().cell(room) - at.get().spoke() + 0.08, 13.2, -16.2, at.get().cell(room) - at.get().spoke() - 0.04, 19, -17));
+        }
         sink.add(n + "-far", List.of(), 160, () -> see(at.get(), 0.9, 105, 24, 0, 0, 0));
         // A storm drifting through its arena, the eye itself clear of it: the fight must still be seen (look.clouds.nearLand).
         sink.add(n + "-storm", List.of("gamerule doDaylightCycle false"), 160, () -> {
