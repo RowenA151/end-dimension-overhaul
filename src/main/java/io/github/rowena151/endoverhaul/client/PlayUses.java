@@ -3,13 +3,19 @@ package io.github.rowena151.endoverhaul.client;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.client.PlayTour.Bot;
 import io.github.rowena151.endoverhaul.entity.WyrmShadow;
+import io.github.rowena151.endoverhaul.crawler.ChorusCrawler;
 import io.github.rowena151.endoverhaul.lith.Lith;
 import io.github.rowena151.endoverhaul.lith.LithLanes;
 import io.github.rowena151.endoverhaul.prey.ChorusMoth;
 import io.github.rowena151.endoverhaul.prey.Shardmole;
+import io.github.rowena151.endoverhaul.rasp.Rasp;
 import io.github.rowena151.endoverhaul.registry.ModLith;
+import io.github.rowena151.endoverhaul.stilled.Stilled;
 import io.github.rowena151.endoverhaul.under.ChimeCrawler;
 import java.util.ArrayDeque;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -24,12 +30,18 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.armadillo.Armadillo;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -54,12 +66,16 @@ final class PlayUses {
     private static BlockPos near, far;
     /** The fields are left alone by monsters; the next scene's are back. */
     private static boolean peaceful;
+    /** A Creeper is wanted: it is not struck down. */
+    private static volatile boolean lure;
 
     static void reset() {
         steps.clear();
         if (peaceful) level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
         peaceful = false;
         since = 0;
+        lure = false;
+        guest = null;
         watch = null;
         near = far = null;
         PlayTour.sneak = false;
@@ -74,6 +90,10 @@ final class PlayUses {
                     "item replace entity @s hotbar.3 with amethyst_shard 8", "item replace entity @s hotbar.4 with lead 2", "item replace entity @s hotbar.6 with air");
             case "uses_shadow" -> PlayTour.scene(sink, scene, PlayUses::shadow, 2400, Bot.USES, "time set 15000", "item replace entity @s hotbar.2 with glass_bottle 3", "item replace entity @s hotbar.6 with air");
             case "uses_mole" -> PlayTour.scene(sink, scene, PlayUses::mole, 5600, Bot.USES, "time set 1000", "item replace entity @s hotbar.2 with amethyst_shard 16", "item replace entity @s hotbar.6 with air");
+            case "uses_stilled" -> PlayTour.scene(sink, scene, PlayUses::stilled, 7000, Bot.USES, "time set 1000", "item replace entity @s hotbar.2 with lead 2", "item replace entity @s hotbar.6 with air");
+            case "uses_hive" -> PlayTour.scene(sink, scene, PlayUses::hive, 6000, Bot.USES, "time set 1000", "item replace entity @s hotbar.2 with barrel", "item replace entity @s hotbar.3 with endoverhaul:chorus_hive",
+                    "item replace entity @s hotbar.6 with air");
+            case "uses_rasp" -> PlayTour.scene(sink, scene, PlayUses::rasp, 6500, Bot.USES, "time set 1000", "item replace entity @s hotbar.2 with endoverhaul:dragon_slough 4", "item replace entity @s hotbar.6 with air");
             default -> PlayTour.scene(sink, scene, PlayUses::moths, 2600, Bot.USES, "time set 14000", "item replace entity @s hotbar.6 with air");
         }
     }
@@ -95,7 +115,7 @@ final class PlayUses {
     static void tick(Minecraft mc, LocalPlayer me) {
         if (steps.isEmpty()) return;
         Mob foe = PlayTour.foe(mc, me, 4);
-        if (foe != null && !(foe instanceof WyrmShadow) && !(foe instanceof ChimeCrawler)) {
+        if (foe != null && !(foe instanceof WyrmShadow) && !(foe instanceof Creeper && lure) && !(foe instanceof ChimeCrawler)) {
             PlayTour.swing(mc, me, foe);
             return;
         }
@@ -596,6 +616,203 @@ final class PlayUses {
                 return false;
             });
         }
+    }
+
+    /** Ground made level and bare, {@code r} blocks each way of {@code mid}, whose floor lies under it. */
+    private static void clear(BlockPos mid, int r) {
+        for (BlockPos p : BlockPos.betweenClosed(mid.offset(-r, 0, -r), mid.offset(r, 7, r))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+        for (BlockPos p : BlockPos.betweenClosed(mid.offset(-r, -3, -r), mid.offset(r, -1, r))) level.setBlock(p, (p.getY() == mid.getY() - 1 ? Blocks.GRASS_BLOCK : Blocks.DIRT).defaultBlockState(), 2);
+    }
+
+    private static void set(BlockPos at, Block what) {
+        level.setBlockAndUpdate(at, what.defaultBlockState());
+    }
+
+    /** What lies about within {@code r} blocks of {@code at}. */
+    private static String lying(BlockPos at, int r) {
+        Map<String, Integer> n = new TreeMap<>();
+        for (ItemEntity i : level.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(r))) n.merge(BuiltInRegistries.ITEM.getKey(i.getItem().getItem()).getPath(), i.getItem().getCount(), Integer::sum);
+        return n.toString();
+    }
+
+    private static volatile boolean whole;
+    private static volatile Mob guest;
+    private static final Map<BlockPos, BlockState> built = new LinkedHashMap<>();
+
+    /** A freed Stilled led home to a hut; a Creeper comes after the player and goes off at its wall, twice. */
+    private static void stilled() {
+        level = overworld();
+        Vec3 f = field(4);
+        BlockPos mid = BlockPos.containing(f);
+        clear(mid, 14);
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
+            boolean rim = Math.abs(x) == 3 || Math.abs(z) == 3, corner = Math.abs(x) == 3 && Math.abs(z) == 3;
+            set(mid.offset(x, -1, z), Blocks.OAK_PLANKS);
+            if (rim) for (int y = 0; y < 3; y++) set(mid.offset(x, y, z), corner ? Blocks.OAK_LOG : y == 0 ? Blocks.COBBLESTONE : y == 1 && (x == 0 || z == 0) ? Blocks.GLASS_PANE : Blocks.OAK_PLANKS);
+            set(mid.offset(x, 3, z), Blocks.OAK_SLAB);
+        }
+        BlockPos door = mid.offset(0, 0, -3);
+        level.setBlock(door, Blocks.OAK_DOOR.defaultBlockState(), 2);
+        level.setBlock(door.above(), Blocks.OAK_DOOR.defaultBlockState().setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER), 2);
+        set(mid.offset(2, 0, 2), Blocks.CHEST);
+        set(mid.offset(-2, 0, 2), Blocks.CRAFTING_TABLE);
+        level.setBlockAndUpdate(mid.offset(2, 1, 0), Blocks.WALL_TORCH.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
+        built.clear();
+        for (BlockPos p : BlockPos.betweenClosed(mid.offset(-13, -3, -13), mid.offset(13, 5, 13))) built.put(p.immutable(), level.getBlockState(p));
+        put(Vec3.atBottomCenterOf(mid.offset(0, 0, -11)));
+        server("a freed Stilled stands by", () -> bring(PlayUses.<Stilled>type("stilled"), Vec3.atBottomCenterOf(mid.offset(3, 0, -11))).setFree());
+        step("put a lead on it", 200, () -> {
+            Stilled m = nearest(Stilled.class);
+            if (m != null && m.isLeashed()) return true;
+            use(m, 2, 15);
+            return false;
+        });
+        step("lead it home", 300, () -> go(Vec3.atBottomCenterOf(mid.offset(5, 0, -6)), 0.8));
+        step("take the lead off", 200, () -> {
+            Stilled m = nearest(Stilled.class);
+            if (m == null || since < 60) return false;
+            if (!m.isLeashed()) return true;
+            use(m, 6, 15);
+            return false;
+        });
+        for (int side = -1; side <= 1; side += 2) {
+            BlockPos wall = mid.offset(side * 5, 0, side);
+            step("wait by the wall", 300, () -> go(Vec3.atBottomCenterOf(wall), 0.6));
+            int s = side;
+            server("a Creeper comes", () -> {
+                lure = true;
+                guest = bring(EntityType.CREEPER, Vec3.atBottomCenterOf(wall.offset(s * 6, 0, 2)));
+                guest.setTarget(PlayTour.player());
+            });
+            step("it goes off", 400, () -> {
+                Creeper c = nearest(Creeper.class);
+                if (since > 40 && guest != null && guest.isRemoved()) return true;
+                if (c != null) PlayTour.look(me(), c.getEyePosition(), 0.3F);
+                return false;
+            });
+            step("see it built up again", 2300, () -> {
+                Stilled m = nearest(Stilled.class);
+                if (since < 40) go(Vec3.atBottomCenterOf(wall.offset(s * 5, 0, -4)), 0.5);
+                else if (m != null) PlayTour.look(me(), m.getEyePosition(), 0.1F);
+                return since > 200 && m != null && m.load() == null && whole;
+            });
+        }
+        watch = () -> {
+            for (Stilled m : level.getEntitiesOfClass(Stilled.class, new AABB(mid).inflate(40)))
+                PlayTour.note("STILLED", String.format("at %.1f %.1f %.1f, health %.0f, led %s, still to do %d, in hand %s", m.getX() - mid.getX(), m.getY() - mid.getY(), m.getZ() - mid.getZ(), m.getHealth(), m.isLeashed(), m.remembered(),
+                        m.load() == null ? "nothing" : BuiltInRegistries.BLOCK.getKey(m.load().getBlock()).getPath()));
+            Map<String, Integer> gone = missing(); // here, on the server: asked from the client each block waits for it
+            whole = gone.isEmpty();
+            PlayTour.note("HUT", "missing " + gone + " lying " + lying(mid, 20));
+        };
+    }
+
+    /** What stood round the hut and doesn't now, by kind; grass gone to dirt is no loss, nor what a Stilled leaves alone: torch, door, chest. */
+    private static Map<String, Integer> missing() {
+        Map<String, Integer> n = new TreeMap<>();
+        built.forEach((p, was) -> {
+            BlockState is = level.getBlockState(p);
+            if (!was.isAir() && (!was.blocksMotion() || was.hasBlockEntity() || was.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF))) return;
+            if (is.getBlock() == was.getBlock() || was.isAir() && !is.isSolid() || was.is(Blocks.GRASS_BLOCK) && is.is(Blocks.DIRT) || was.is(Blocks.DIRT) && is.is(Blocks.GRASS_BLOCK)) return;
+            n.merge(BuiltInRegistries.BLOCK.getKey(was.getBlock()).getPath() + (is.isAir() ? "" : ">" + BuiltInRegistries.BLOCK.getKey(is.getBlock()).getPath()), 1, Integer::sum);
+        });
+        return n;
+    }
+
+    /** A cane bank and some bamboo at home; a barrel put down with a hive on it, and two Crawlers from the End let go by it. */
+    private static void hive() {
+        level = overworld();
+        BlockPos mid = BlockPos.containing(field(5));
+        clear(mid, 10);
+        for (int x = -4; x <= 4; x++) {
+            set(mid.offset(x, -1, 5), Blocks.WATER);
+            for (int y = 0; y < 3; y++) if (x != 0) set(mid.offset(x, y, 4), Blocks.SUGAR_CANE);
+            for (int y = 0; y < 6; y++) if (x % 2 == 0) set(mid.offset(x, y, -5), Blocks.BAMBOO);
+        }
+        put(Vec3.atBottomCenterOf(mid.offset(0, 0, -2)));
+        BlockPos barrel = mid;
+        place(2, () -> barrel, Blocks.BARREL);
+        step("put the hive on it", 100, () -> {
+            PlayTour.sneak = true; // or the barrel opens
+            hold(3);
+            if (!Minecraft.getInstance().level.getBlockState(barrel.above()).isAir()) return true;
+            if (since > 10) click(barrel);
+            return false;
+        });
+        server("two Chorus Crawlers are let go", () -> {
+            for (int i = 0; i < 2; i++) bring(PlayUses.<ChorusCrawler>type("chorus_crawler"), Vec3.atBottomCenterOf(mid.offset(4 + i, 0, -1)));
+        });
+        step("go and stand aside", 100, () -> {
+            PlayTour.sneak = false;
+            return go(Vec3.atBottomCenterOf(mid.offset(-7, 0, 0)), 0.8);
+        });
+        step("watch them work", 5000, () -> {
+            ChorusCrawler c = nearest(ChorusCrawler.class);
+            PlayTour.look(me(), c == null ? Vec3.atCenterOf(barrel) : c.position(), 0.1F);
+            return false;
+        });
+        watch = () -> {
+            StringBuilder b = new StringBuilder();
+            for (ChorusCrawler c : level.getEntitiesOfClass(ChorusCrawler.class, new AABB(mid).inflate(32)))
+                b.append(String.format(" at %.1f %.1f %.1f home %s holds %s;", c.getX() - mid.getX(), c.getY() - mid.getY(), c.getZ() - mid.getZ(), c.hiveDweller(), c.cut()));
+            Map<String, Integer> in = new TreeMap<>();
+            if (level.getBlockEntity(barrel) instanceof net.minecraft.world.Container k)
+                for (int i = 0; i < k.getContainerSize(); i++) if (!k.getItem(i).isEmpty()) in.merge(BuiltInRegistries.ITEM.getKey(k.getItem(i).getItem()).getPath(), k.getItem(i).getCount(), Integer::sum);
+            int cane = 0, bamboo = 0;
+            for (BlockPos p : BlockPos.betweenClosed(mid.offset(-5, 0, -6), mid.offset(5, 16, 6))) {
+                if (level.getBlockState(p).is(Blocks.SUGAR_CANE)) cane++;
+                if (level.getBlockState(p).is(Blocks.BAMBOO)) bamboo++;
+            }
+            PlayTour.note("HIVE", String.format("barrel %s, standing cane %d bamboo %d, lying %s;%s", in, cane, bamboo, lying(mid, 16), b.isEmpty() ? " in the hive" : b));
+        };
+    }
+
+    /** A Rasp fed on Dragon Slough and carried on the back to a green copper roof with an Armadillo's pen beside it, and let off there. */
+    private static void rasp() {
+        level = overworld();
+        BlockPos mid = BlockPos.containing(field(6));
+        clear(mid, 12);
+        Block[] stages = {Blocks.OXIDIZED_CUT_COPPER, Blocks.WEATHERED_CUT_COPPER, Blocks.EXPOSED_CUT_COPPER, Blocks.OXIDIZED_COPPER};
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+            boolean rim = Math.abs(x) == 2 || Math.abs(z) == 2;
+            if (rim && !(z == -2 && x == 0)) for (int y = 0; y < 3; y++) set(mid.offset(x, y, z), Blocks.STONE_BRICKS);
+            set(mid.offset(x, 3, z), x == 2 && z == 2 ? Blocks.WAXED_OXIDIZED_CUT_COPPER : stages[Math.floorMod(x + z, 4)]);
+        }
+        for (int i = -3; i <= 3; i++) for (BlockPos p : new BlockPos[] {mid.offset(7 + i, 0, -3), mid.offset(7 + i, 0, 3), mid.offset(4, 0, i), mid.offset(10, 0, i)}) set(p, Blocks.OAK_FENCE);
+        put(Vec3.atBottomCenterOf(mid.offset(0, 0, -9)));
+        server("a Rasp and an Armadillo", () -> {
+            bring(EntityType.ARMADILLO, Vec3.atBottomCenterOf(mid.offset(7, 0, 0)));
+            bring(PlayUses.<Rasp>type("rasp"), Vec3.atBottomCenterOf(mid.offset(3, 0, -9)));
+        });
+        step("feed it", 400, () -> {
+            Rasp r = nearest(Rasp.class);
+            if (r != null && r.friend() != null) return true;
+            use(r, 2, 15);
+            return false;
+        });
+        step("carry it over", 300, () -> since > 60 && go(Vec3.atBottomCenterOf(mid.offset(0, 0, -5)), 0.6));
+        step("let it off", 120, () -> {
+            PlayTour.sneak = true;
+            PlayTour.look(me(), me().getEyePosition().add(0, 5, 0.1), 0.5F);
+            Rasp r = nearest(Rasp.class);
+            return r != null && r.mode() != Rasp.CARRIED;
+        });
+        step("watch it work", 5000, () -> {
+            PlayTour.sneak = false;
+            if (since < 40) go(Vec3.atBottomCenterOf(mid.offset(-3, 0, -7)), 0.6);
+            Rasp r = nearest(Rasp.class);
+            if (r != null) PlayTour.look(me(), r.position(), 0.1F);
+            return false;
+        });
+        watch = () -> {
+            Map<String, Integer> roof = new TreeMap<>();
+            for (BlockPos p : BlockPos.betweenClosed(mid.offset(-2, 3, -2), mid.offset(2, 3, 2))) roof.merge(BuiltInRegistries.BLOCK.getKey(level.getBlockState(p).getBlock()).getPath(), 1, Integer::sum);
+            StringBuilder b = new StringBuilder();
+            for (Rasp r : level.getEntitiesOfClass(Rasp.class, new AABB(mid).inflate(64)))
+                b.append(String.format(" Rasp at %.1f %.1f %.1f mode %d;", r.getX() - mid.getX(), r.getY() - mid.getY(), r.getZ() - mid.getZ(), r.mode()));
+            for (Armadillo a : level.getEntitiesOfClass(Armadillo.class, new AABB(mid).inflate(32))) b.append(String.format(" Armadillo at %.1f %.1f, rolled up %s;", a.getX() - mid.getX(), a.getZ() - mid.getZ(), a.isScared()));
+            PlayTour.note("RASP", roof + b.toString() + " lying " + lying(mid, 16));
+        };
     }
 
     /** Three moths over a small field at night, and the same field without any a way off. */

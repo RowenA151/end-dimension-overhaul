@@ -50,7 +50,7 @@ public final class MobUsesConfig {
         LITH_CLEAR = b.comment("Blocks a Lith's back is over a shore that is right at the water, so the water doesn't wash over it.").defineInRange("lithFreeboard", 0.4, 0.0, 1.0);
         LITH_ICE = b.comment("Whether a Lith breaks the ice that forms on water in its way (only while the mobGriefing game rule is on).").define("lithBreaksIce", true);
         LITH_BRUSH = b.comment("Ticks before a Lith has something to brush off again (0: never anything).").defineInRange("lithBrushTicks", 24000, 0, 1728000);
-        BLAST_MENDS = b.comment("Blocks round the place you led a freed Stilled to within which it builds up again what a monster (a Creeper, a Ghast) blew up; those blocks don't drop (0: never).").defineInRange("stilledBlastMends", 12, 0, 32);
+        BLAST_MENDS = b.comment("Blocks round the place you led a freed Stilled to within which it builds up again what a monster (a Creeper, a Ghast) blew up; those blocks don't drop (0: never).").defineInRange("stilledBlastMends", 16, 0, 32);
         BLAST_MOST = b.comment("Most such blocks one of them has to put back at a time; the rest of the blast is as ever.").defineInRange("stilledBlastMost", 96, 1, 1024);
         BLAST_DELAY = b.comment("Ticks after the blast before it sets to work.").defineInRange("stilledBlastDelay", 100, 0, 240000);
         BLAST_REST = b.comment("Ticks it stands between two of those blocks.").defineInRange("stilledBlastRest", 10, 0, 24000);
@@ -76,7 +76,7 @@ public final class MobUsesConfig {
     public static int blastTries() { return get(BLAST_TRIES, 6); }
     public static int hiveCutHeight() { return get(STALK_HEIGHT, 4); }
     public static int raspArmadillo() { return get(RASP_ARMADILLO, 16); }
-    public static int blastMends() { return get(BLAST_MENDS, 12); }
+    public static int blastMends() { return get(BLAST_MENDS, 16); }
     public static int blastMost() { return get(BLAST_MOST, 96); }
     public static int blastDelay() { return get(BLAST_DELAY, 100); }
     public static int blastRest() { return get(BLAST_REST, 10); }
