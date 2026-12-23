@@ -447,6 +447,24 @@ public final class FrayGameTests {
         });
     }
 
+    /** The same when it stands right against the attacker, whose step carries it into the one in its way. */
+    @GameTest(template = "empty27", batch = "frays8", timeoutTicks = 400)
+    public static void aBlowLandsOnWhoeverItTouches(GameTestHelper h) {
+        cover(h, ModCityFolk.STILLED.get(), 6.6, 8.0, (cover, pig) -> {
+            if (pig.getHealth() < 1000) h.fail("the blow went through the one it touches");
+            h.assertTrue(cover.getHealth() < 1000, "the one it touches was never hit");
+        });
+    }
+
+    /** A low creature is no cover from a tall one's swipe. */
+    @GameTest(template = "empty27", batch = "frays8", timeoutTicks = 400)
+    public static void aSwipePassesOverALowCreature(GameTestHelper h) {
+        cover(h, ModPrey.SCUTTER.get(), 6.92, 8.0, (low, pig) -> {
+            if (low.getHealth() < 1000) h.fail("a Scutter took a swipe that goes over it");
+            h.assertTrue(pig.getHealth() < 1000, "the pig was never hit");
+        });
+    }
+
     /** A whip comes down along a line: on a low creature a swipe would pass over, and on whoever is behind it. */
     @GameTest(template = "empty27", batch = "frays8", timeoutTicks = 400)
     public static void aWhipLandsOnAllInItsLine(GameTestHelper h) {
