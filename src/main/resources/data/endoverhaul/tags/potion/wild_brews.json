@@ -1,0 +1,15 @@
+{
+  "values": [
+    "minecraft:healing",
+    "minecraft:swiftness",
+    "minecraft:leaping",
+    "minecraft:regeneration",
+    "minecraft:strength",
+    "minecraft:night_vision",
+    "minecraft:slow_falling",
+    "minecraft:poison",
+    "minecraft:harming",
+    "endoverhaul:drifting",
+    "endoverhaul:floating"
+  ]
+}

@@ -257,6 +257,32 @@ public final class FlyerCombatGameTests {
         });
     }
 
+    /** Slung flint takes it out of the air before it comes down on you: no slam. */
+    @GameTest(template = "empty27", batch = "flyerfights", timeoutTicks = 300)
+    public static void flintStopsASlam(GameTestHelper h) {
+        int[] hit = {0};
+        fight(h, prey -> {
+            Mob c = cube(h, 3, 2);
+            c.getAttribute(Attributes.GRAVITY).setBaseValue(0.02); // long enough in the air to be shot there
+            c.setTarget(prey);
+            return c;
+        }, (m, prey, t) -> {
+            TearCube c = (TearCube) m;
+            if (hit[0] == 0) {
+                if (c.getTarget() == null) c.setTarget(prey);
+                h.assertTrue(c.isSlamming() && c.getY() > prey.getY() + 1.5, "it never leapt");
+                hit[0] = t;
+                var flint = new io.github.rowena151.endoverhaul.sling.SlingPellet(h.getLevel(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FLINT), 1);
+                flint.setPos(c.getX(), c.getY() + c.getBbHeight() + 1, c.getZ());
+                flint.setDeltaMovement(0, -1.5, 0);
+                h.getLevel().addFreshEntity(flint);
+                c.setTarget(null);
+            }
+            if (prey.getHealth() < 1000) stop("it slammed all the same");
+            h.assertTrue(t > hit[0] + 30 && c.getHealth() < c.getMaxHealth() && !c.isSlamming(), "not out of its leap yet");
+        });
+    }
+
     @GameTest(template = "empty27", batch = "flyerfights", timeoutTicks = 200)
     public static void aSlammingCubeNeitherJoinsNorDrinks(GameTestHelper h) {
         TearCube[] other = {null};

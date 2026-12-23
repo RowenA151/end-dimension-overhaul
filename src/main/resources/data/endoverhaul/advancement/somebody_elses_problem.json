@@ -1,0 +1,26 @@
+{
+  "parent": "endoverhaul:root",
+  "display": {
+    "icon": {
+      "id": "endoverhaul:pith_slingshot"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.somebody_elses_problem.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.somebody_elses_problem.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "slung": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "mite_slung"
+      }
+    }
+  }
+}

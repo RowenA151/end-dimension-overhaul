@@ -65,6 +65,9 @@
     "SinglePoolElementAccessor",
     "AncientCityFrameMixin",
     "PeeledProjectileMixin",
+    "LeapAtTargetGoalMixin",
+    "LastHurtByPlayerAccessor",
+    "ClingPlaceMixin",
     "MobEffectInstanceAccessor",
     "SculkVeinRecedeMixin",
     "ChorusPlantSupportMixin",
@@ -84,6 +87,12 @@
     "SculkCatalystWellMixin",
     "EndFurnaceCookTimeMixin",
     "ElytraRepairMixin",
+    "AlexsMobsVoidWormMixin",
+    "AlexsMobsSpectreMixin",
+    "AlexsMobsCarverMixin",
+    "AlexsMobsCosmawMixin",
+    "AlexsMobsTripMixin",
+    "AlexsMobsNeoTripMixin",
     "GameTestBatchCleanupMixin"
   ],
   "injectors": {

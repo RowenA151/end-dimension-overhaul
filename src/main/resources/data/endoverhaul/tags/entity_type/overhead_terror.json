@@ -2,6 +2,10 @@
   "values": [
     "minecraft:ender_dragon",
     "endoverhaul:cluster_dragon",
-    "endoverhaul:sky_dragon"
+    "endoverhaul:sky_dragon",
+    {
+      "id": "alexsmobs:void_worm",
+      "required": false
+    }
   ]
 }

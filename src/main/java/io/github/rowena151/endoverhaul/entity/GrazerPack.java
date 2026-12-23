@@ -209,7 +209,7 @@ public final class GrazerPack {
     }
 
     /** How far from {@code from} along {@code way} (flat, unit) there is ground under every step, up to {@code far} blocks. */
-    private static double footing(net.minecraft.world.level.Level level, Vec3 from, Vec3 way, double far) {
+    public static double footing(net.minecraft.world.level.Level level, Vec3 from, Vec3 way, double far) {
         for (double d = 0; d < far; d += 0.5) if (!ground(level, from.x + way.x * d, from.y, from.z + way.z * d)) return Math.max(0, d - 0.5);
         return far;
     }

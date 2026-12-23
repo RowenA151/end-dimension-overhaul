@@ -31,6 +31,10 @@ public final class EndEmiPlugin implements EmiPlugin {
         }
         // The Anchored Upgrade is a custom smithing recipe EMI can't draw: show it on a few examples in the Smithing tab.
         for (var h : io.github.rowena151.endoverhaul.anchored.AnchoredRecipe.viewerRecipes()) r.addRecipe(new SmithingExample(h));
+        // Bottling a clump is a custom recipe too.
+        for (var h : io.github.rowena151.endoverhaul.brewer.ClumpBottlingRecipe.viewerRecipes())
+            r.addRecipe(new dev.emi.emi.api.recipe.EmiCraftingRecipe(h.value().getIngredients().stream().map(i -> (dev.emi.emi.api.stack.EmiIngredient) EmiStack.of(i.getItems()[0])).toList(),
+                    EmiStack.of(h.value().getResultItem(null)), h.id().withPrefix("/"), true));
         // The End Furnace smelts and burns fuel as vanilla's furnace does.
         EmiStack furnace = EmiStack.of(io.github.rowena151.endoverhaul.registry.ModEndStone.END_FURNACE.get());
         r.addWorkstation(dev.emi.emi.api.recipe.VanillaEmiRecipeCategories.SMELTING, furnace);

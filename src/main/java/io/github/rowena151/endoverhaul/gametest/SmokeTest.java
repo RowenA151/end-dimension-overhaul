@@ -3903,6 +3903,10 @@ public final class SmokeTest {
         }));
         add.accept(new Check("Ribbons (V1-J): a strip of End Stone stands where the maths puts it, in the Ribbon biome", () -> VerticalTerrainSmoke.ribbonsStand(end, l)));
         add.accept(new Check("wind fins (Dec 22): the Ribbons' nearest fins stand whole on their strips, none over air", () -> WindFinSmoke.check(end, l)));
+        add.accept(new Check("Alex's Mobs (only with it): a Mysterious Worm in the tear sea calls its Void Worm, and its End creatures live here", () -> {
+            Cluster next = l.cluster(1, 0);
+            AlexsMobsSmoke.check(end, (spawn.centerX() + next.centerX()) / 2 * e, (spawn.centerZ() + next.centerZ()) / 2 * e);
+        }));
         add.accept(new Check("wind ridges (Dec 22): the End Wastes' ridges nearest spawn are carved whole over every chunk they cross", () -> WindRidgeSmoke.check(end, l)));
         add.accept(new Check("vertical terrain (V1-J): a lifted island stands as tall as the maths says", () -> VerticalTerrainSmoke.liftedIslandsStand(end, l)));
         add.accept(new Check("Inverted Shelf (1.0.0): a big island there hangs its range of spires and shelves, dressed with vines and lanterns", () -> InvertedShelfSmoke.hangs(end, l)));

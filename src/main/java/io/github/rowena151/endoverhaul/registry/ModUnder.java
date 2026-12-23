@@ -118,6 +118,9 @@ public final class ModUnder {
     }
 
     public static void register(IEventBus bus) {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.HushCharge::onGameEvent);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.HushCharge::onLevelTick);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.HushCharge::onStopped);
         BLOCKS.register(bus);
         ITEMS.register(bus);
         FEATURES.register(bus);

@@ -4,7 +4,6 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.brewer.ClumpBottlingRecipe;
 import io.github.rowena151.endoverhaul.brewer.EndBrewer;
 import io.github.rowena151.endoverhaul.brewer.PotionClumpItem;
-import io.github.rowena151.endoverhaul.item.TooltipItem;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
@@ -23,7 +22,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** The End Brewer (bestiary sphere 2): the creature, its cage, its potion clump, Brewer Residue and the clump-bottling recipe. */
+/** The End Brewer (bestiary sphere 2): the creature, its cage, its potion clump and the clump-bottling recipe. */
 public final class ModBrewer {
     private ModBrewer() {}
 
@@ -76,12 +75,19 @@ public final class ModBrewer {
     public static final DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<net.minecraft.core.Holder<Item>>> CULTURE =
             COMPONENTS.registerComponentType("culture", b -> b.persistent(net.minecraft.core.registries.BuiltInRegistries.ITEM.holderByNameCodec())
                     .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.holderRegistry(Registries.ITEM)));
+    /** On a Potion Clump brewed with gunpowder: it is thrown, and works as a splash potion does. */
+    public static final DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<net.minecraft.util.Unit>> SPLASH =
+            COMPONENTS.registerComponentType("splash", b -> b.persistent(com.mojang.serialization.Codec.unit(net.minecraft.util.Unit.INSTANCE))
+                    .networkSynchronized(net.minecraft.network.codec.StreamCodec.unit(net.minecraft.util.Unit.INSTANCE)));
     /** A brewing ingredient in liquid form: it brews as the real one. */
     public static final DeferredItem<io.github.rowena151.endoverhaul.brewer.BottledCultureItem> BOTTLED_CULTURE = ITEMS.register("bottled_culture",
             () -> new io.github.rowena151.endoverhaul.brewer.BottledCultureItem(new Item.Properties().stacksTo(16).craftRemainder(net.minecraft.world.item.Items.GLASS_BOTTLE)));
 
     public static final DeferredItem<PotionClumpItem> POTION_CLUMP = ITEMS.register("potion_clump", () -> new PotionClumpItem(new Item.Properties()));
-    public static final DeferredItem<Item> BREWER_RESIDUE = ITEMS.register("brewer_residue", () -> new TooltipItem(new Item.Properties()));
+    /** What a wild Brewer may be carrying: the potions it grew from. */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.item.alchemy.Potion> WILD_BREWS = net.minecraft.tags.TagKey.create(Registries.POTION, EndOverhaul.id("wild_brews"));
+    /** What makes a Brewer bud: small mushrooms, which ferment in it. */
+    public static final net.minecraft.tags.TagKey<Item> BUD_FOOD = net.minecraft.tags.TagKey.create(Registries.ITEM, EndOverhaul.id("brewer_bud_food"));
     public static final DeferredItem<DeferredSpawnEggItem> END_BREWER_SPAWN_EGG = ITEMS.register("end_brewer_spawn_egg",
             () -> new DeferredSpawnEggItem(END_BREWER, 0x9FD8FF, 0x4B2A5E, new Item.Properties()) {
                 @Override

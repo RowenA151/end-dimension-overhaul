@@ -105,6 +105,11 @@ public class Ingestor extends EndBrewer {
     }
 
     @Override
+    protected boolean canOverfill() {
+        return false;
+    }
+
+    @Override
     protected String[] actionAnims() {
         return new String[] {"feed", "give", "pour", "pour_into", "hurt"};
     }
