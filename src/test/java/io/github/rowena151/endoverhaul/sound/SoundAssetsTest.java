@@ -131,6 +131,37 @@ class SoundAssetsTest {
         assertTrue(bad.isEmpty(), String.join("\n", bad));
     }
 
+    /** The long sounds under them: every creature the table names has one, no other does, and it carries as far as its row says. */
+    @Test
+    void everyLongSoundIsThere() throws IOException {
+        JsonObject sounds = json("sounds.json");
+        List<String> bad = new ArrayList<>();
+        for (Map.Entry<String, LongTable.Bed> e : LongTable.all().entrySet()) {
+            if (SmallTable.of(e.getKey()) == null) bad.add("no such creature: " + e.getKey());
+            JsonObject def = sounds.getAsJsonObject("entity." + e.getKey() + ".bed");
+            if (def == null) {
+                bad.add(e.getKey() + " has no long sound");
+                continue;
+            }
+            if (def.has("subtitle")) bad.add(e.getKey() + ".bed has a subtitle: it would never leave the list");
+            for (JsonElement s : def.getAsJsonArray("sounds")) {
+                JsonObject o = s.getAsJsonObject();
+                if (o.get("attenuation_distance").getAsInt() != e.getValue().reach()) bad.add(e.getKey() + ".bed does not carry " + e.getValue().reach() + " blocks");
+                if (o.has("stream")) bad.add(e.getKey() + ".bed is streamed: the few channels for that are the music's and the biomes'");
+            }
+        }
+        for (String k : sounds.keySet()) if (k.matches("entity\\..+\\.bed") && LongTable.of(k.split("\\.")[1]) == null) bad.add(k + " is never played");
+        assertTrue(LongTable.all().size() > 20 && bad.isEmpty(), String.join("\n", bad));
+    }
+
+    /** A wing that is still is quiet, one at full speed is not, and one that sleeps is quieter yet. */
+    @Test
+    void longSoundsFollowTheMoving() {
+        LongTable.Bed wing = LongTable.of("skyray");
+        assertTrue(wing.loud(0, false) < 0.5F && wing.loud(3, false) > wing.loud(0, false) && wing.loud(100, false) == 1 && wing.loud(0, true) < wing.loud(0, false));
+        for (LongTable.Bed b : LongTable.all().values()) assertTrue(b.loud(0, false) <= 1 && b.loud(99, false) <= 1 && b.pitch(99) < 1.1F && b.reach() > 0);
+    }
+
     /** Rowen, 2026-12-22: biomes and weather sound like themselves. Nothing ambient may point at a vanilla sound again. */
     @Test
     void ambienceAndWeatherAreOurOwn() throws IOException {

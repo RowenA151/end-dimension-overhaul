@@ -32,6 +32,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sound_synth import *  # noqa: E402,F403
 from sound_samples import cry, hit, hits, prompt, rec, shape  # noqa: E402
 from small_sounds import KINDS, MORE, SMALL, part, reach  # noqa: E402
+from long_sounds import HEADROOM, LONG, heard, loop  # noqa: E402
+from long_sounds import reach as far_beds  # noqa: E402
 
 ASSETS = Path(__file__).resolve().parent.parent / "src/main/resources/assets/endoverhaul"
 STEP = "footsteps"
@@ -2872,6 +2874,11 @@ def _(R, v):  # its plates snap shut, and out of the ball a shrill dry rattle, t
     return space(R, mix((hits(R, "nutshell", 5, 0.025, 0.06, 1.3 * p), 0, 0.6), (call, 0.12, 0.8), (unit(part(R, v, "sing_glass", 0.4, 0.8 * p, 4, (0.05, 0.2))), 0.12, 0.35), (call, 0.62, 0.65), (unit(part(R, v + 1, "sing_glass", 0.4, 0.8 * p, 4, (0.05, 0.2))), 0.62, 0.3)), 1.2, 0.35, 2200)
 
 
+# ---------------------------------------------------------------- the long sounds under them (after kin: a variant has its own or none)
+
+SOUNDS.update({k: (db, takes, None, fn) for k, (db, takes, fn) in LONG.items()})
+
+
 # ----------------------------------------------------------------
 
 def render(job):
@@ -2881,9 +2888,10 @@ def render(job):
     x = fn(R, take)
     if name.endswith((".hurt", ".hurt_shut", ".attack", ".bash", ".glare_hit")):
         x = prompt(x)
-    x = finish(x, db)
+    up = HEADROOM if name in LONG else 0
+    x = loop(x, db + up) if name in LONG else finish(x, db)
     write(path(name, take), x)
-    return name, take, len(x) / SR, loudness(x), float(np.abs(x).max())
+    return name, take, len(x) / SR, float(np.median(heard(x))) - up if up else loudness(x), float(np.abs(x).max())
 
 
 def path(name, take):
@@ -2902,11 +2910,14 @@ def main():
         print(f"{name:34s} {len(d)} takes  {min(r[2] for r in d):.2f}-{max(r[2] for r in d):.2f} s  {np.mean([r[3] for r in d]):.1f} dB (asked {SOUNDS[name][0]})  peak {max(r[4] for r in d):.2f}")
 
     book, words = ASSETS / "sounds.json", ASSETS / "lang/en_us.json"
-    sounds, lang, far = json.loads(book.read_text()), json.loads(words.read_text()), reach()
-    for key in [k for k in sounds if k.startswith("entity.") and k.split(".")[2] in KINDS and k[7:] not in SOUNDS]:
-        del sounds[key]  # a small sound no recipe makes any more
+    sounds, lang, far, beds = json.loads(book.read_text()), json.loads(words.read_text()), reach(), far_beds()
+    for key in [k for k in sounds if k.startswith("entity.") and k.split(".")[2] in (*KINDS, "bed") and k[7:] not in SOUNDS]:
+        del sounds[key]  # a small or long sound no recipe makes any more
     for name, (_, takes, sub, _) in SOUNDS.items():
         key = f"entity.{name}"
+        if name in LONG:  # turned back down here; not streamed, as the game has few channels for that and music and biomes need them
+            sounds[key] = {"sounds": [{"name": f"endoverhaul:entity/{name.replace('.', '/')}{t + 1}", "volume": round(10 ** (-HEADROOM / 20), 3), "attenuation_distance": beds[name.split(".")[0]]} for t in range(takes)]}
+            continue
         if sub is None:  # a small sound carries only as far as its creature's row says, and shows no subtitle
             sounds[key] = {"sounds": [{"name": f"endoverhaul:entity/{name.replace('.', '/')}{t + 1}", "attenuation_distance": far[name.split(".")[0]]} for t in range(takes)]}
             continue
