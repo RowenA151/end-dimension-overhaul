@@ -247,6 +247,27 @@ def refuse(p, t, u):
     st.mane(p, t * 1.7, 7 * k)
 
 
+def rebuke(p, t, u):
+    """Struck: it draws its neck back into itself and fills, throat like a sack, frills flat, brows down on whoever it was (1.8 s);
+    then the head goes out and it blows, every whisker and frill streaming ahead of it, till it is empty (0.7 s)."""
+    k, out = bump(0, 1.5, 1.72, 1.84, t), bump(1.74, 1.86, 2.4, 3.0, t)
+    q = math.sin(math.tau * 11 * t) * bump(0.9, 1.6, 1.7, 1.82, t)
+    neck(p, (-24 * k + 15 * out, -19 * k + 11 * out, -10 * k + 5 * out)).rot("head", 36 * k - 20 * out + 0.8 * q, 0, 0)
+    p.rot("jaw", 15 * k + 34 * out).scale("throat", 1 + 0.45 * k, 1 + 1.1 * k + 0.06 * q, 1)
+    p.pos("tongue", 0, 0, -2.5 * out)
+    st.frills(p, -28 * k + 34 * out + 4 * math.sin(math.tau * 8 * t) * out)
+    st.crests(p, 24 * k - 10 * out)
+    brows(p, -16 * k - 9 * out)
+    st.whiskers(p, t * 2, 6 * out, back=22 * k - 40 * out, lift=6 * k)
+    st.mane(p, t * 2, 5 * out, out=16 * k)
+    for i in range(1, N + 1):
+        a = 0.2 + 0.05 * i
+        p.rot("spine_%d" % i, 30 * bump(a, a + 0.5, 1.75 + 0.02 * i, 2.3 + 0.03 * i, t))
+    for kind, sx, _ in LEGS:
+        p.side(kind, sx, x=-20 * k + 14 * out, z=-14 * k).side(kind + "_foot", sx, x=-14 * k)
+    p.both("tail_fan", 0, 22 * bump(1.2, 1.7, 2.0, 2.8, t))
+
+
 def tame(p, t, u):
     """Taken: its head goes up and back, every frill, fin and scale of the sail opens in turn from there to the fan, and it settles with
     a long breath out."""
@@ -274,7 +295,7 @@ def tame(p, t, u):
 
 
 HABITS = dict(look_around=(5.0, look_around), stretch=(4.6, stretch), preen=(5.0, preen), rub=(4.8, rub), nod=(6.0, nod), hum=(4.2, hum), shake=(2.8, shake),
-              tail_flick=(2.7, tail_flick), yawn=(3.0, yawn), eat=(2.9, eat), refuse=(2.0, refuse), tame=(4.4, tame))
+              tail_flick=(2.7, tail_flick), yawn=(3.0, yawn), eat=(2.9, eat), refuse=(2.0, refuse), tame=(4.4, tame), rebuke=(3.0, rebuke))
 
 
 def main():
