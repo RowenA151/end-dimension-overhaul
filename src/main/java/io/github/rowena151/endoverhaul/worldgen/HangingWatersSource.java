@@ -1,7 +1,6 @@
 package io.github.rowena151.endoverhaul.worldgen;
 
 import io.github.rowena151.endoverhaul.config.HangingWatersConfig;
-import io.github.rowena151.endoverhaul.config.UnderConfig;
 import io.github.rowena151.endoverhaul.fluid.VoidTearsBlock;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
@@ -95,12 +94,14 @@ public final class HangingWatersSource {
             int k = CaveBiomeDensity.breachIndex(l);
             if (k >= 0) {
                 CaveSites.Kind kind = sites.kinds().get(k);
-                double keep = kind.reach() + UnderConfig.reliquaryRadius() * 2 + 4;
-                int c = kind.cell(), far = (int) keep + REACH;
+                double keep = kind.reach() + 4;
+                int c = kind.cell(), far = (int) keep + REACH + io.github.rowena151.endoverhaul.under.DrownedReliquary.reach();
                 for (int i = Math.floorDiv(x0 - far, c); i <= Math.floorDiv(x0 + 16 + far, c); i++)
                     for (int j = Math.floorDiv(z0 - far, c); j <= Math.floorDiv(z0 + 16 + far, c); j++) {
                         CaveSites.Site site = sites.site(k, i, j);
-                        if (site != null && site.kind().breach() != null) add(x0, z0, site.x() + 0.5, site.z() + 0.5, keep);
+                        if (site == null || site.kind().breach() == null) continue;
+                        add(x0, z0, site.x() + 0.5, site.z() + 0.5, keep);
+                        for (double[] q : io.github.rowena151.endoverhaul.under.DrownedReliquary.circles(site)) add(x0, z0, q[0], q[1], q[2]);
                     }
             }
             fall = DragonfallSource.at(l, x0 + 8, z0 + 8, REACH + 16);

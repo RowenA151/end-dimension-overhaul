@@ -127,6 +127,7 @@ final class FilmTour {
         FilmHerds.stops(end, onlys, sink);
         FilmFish.stops(end, onlys, sink);
         FilmFrays.stops(end, onlys, sink);
+        FilmEndFolk.stops(end, onlys, sink);
         FilmFightBack.stops(end, onlys, sink);
         FilmFooting.stops(end, onlys, sink);
         FilmDragon.stops(end, onlys, sink);

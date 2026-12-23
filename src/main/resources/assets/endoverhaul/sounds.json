@@ -12746,6 +12746,22 @@
       "endoverhaul:entity/vaulter/butt3"
     ]
   },
+  "entity.shellless_shulker.shell_snap": {
+    "subtitle": "subtitles.endoverhaul.entity.shellless_shulker.shell_snap",
+    "sounds": [
+      "endoverhaul:entity/shellless_shulker/shell_snap1",
+      "endoverhaul:entity/shellless_shulker/shell_snap2",
+      "endoverhaul:entity/shellless_shulker/shell_snap3"
+    ]
+  },
+  "entity.stilled.hurl": {
+    "subtitle": "subtitles.endoverhaul.entity.stilled.hurl",
+    "sounds": [
+      "endoverhaul:entity/stilled/hurl1",
+      "endoverhaul:entity/stilled/hurl2",
+      "endoverhaul:entity/stilled/hurl3"
+    ]
+  },
   "entity.onlooker.aim": {
     "subtitle": "subtitles.endoverhaul.entity.onlooker.aim",
     "sounds": [
