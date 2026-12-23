@@ -575,6 +575,9 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SWINGLINE_CATCH = reg("item.swingline.catch");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWINGLINE_REEL = reg("item.swingline.reel");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWINGLINE_THROW = reg("item.swingline.throw");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAIN_CROSSBOW_REEL = reg("item.chain_crossbow.reel");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHAINED_ARROW_HOLD = reg("item.chained_arrow.hold");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHIELD_REBOUND = reg("item.shield.rebound");
     public static final DeferredHolder<SoundEvent, SoundEvent> SLINGSHOT_DRAW = reg("item.slingshot.draw");
     public static final DeferredHolder<SoundEvent, SoundEvent> SLINGSHOT_SHOOT = reg("item.slingshot.shoot");
     public static final DeferredHolder<SoundEvent, SoundEvent> SLINGSHOT_HIT = reg("item.slingshot.hit");

@@ -66,7 +66,7 @@ public class VoidEnchantGameTests {
                     EnchantmentTags.ON_TRADED_EQUIPMENT, EnchantmentTags.ON_MOB_SPAWN_EQUIPMENT))
                 h.assertTrue(!e.is(tag), e.getRegisteredName() + " is in " + tag.location());
         }
-        h.assertTrue(n == 5, "#endoverhaul:void holds " + n + " enchantments, not 5");
+        h.assertTrue(n == 6, "#endoverhaul:void holds " + n + " enchantments, not 6");
         h.assertTrue(reg.getTagOrEmpty(VoidBinding.RARE).iterator().hasNext(), "no rare Void enchantments");
         h.succeed();
     }
