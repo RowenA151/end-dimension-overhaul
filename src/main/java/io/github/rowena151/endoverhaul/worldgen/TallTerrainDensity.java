@@ -585,14 +585,6 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction,
         return t;
     }
 
-    /** The structure sets whose ground stays as it was: spacing, separation, salt, spread (their JSON). */
-    private record Sites(int spacing, int separation, int salt, RandomSpreadType spread) {}
-
-    private static final Sites[] SITES = {
-            new Sites(20, 11, 10387313, RandomSpreadType.TRIANGULAR), // minecraft:end_cities
-            new Sites(20, 8, 52817361, RandomSpreadType.LINEAR), // endoverhaul:ender_relay
-    };
-    private static final int KEEPER_SALT = 61803399; // endoverhaul:keeper_dungeon
     /** Blocks a structure's start chunk centre is taken to reach (a city's or relay's footprint, about). */
     private static final int START_REACH = 16;
     /** Blocks a rift outpost's far half (a waystone, shrine or crypt) is taken to reach. */
@@ -617,11 +609,11 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction,
         double best = Double.POSITIVE_INFINITY;
         int c0x = (x - reach) >> 4, c1x = (x + reach) >> 4, c0z = (z - reach) >> 4, c1z = (z + reach) >> 4;
         WorldgenRandom r = new WorldgenRandom(new LegacyRandomSource(0L));
-        for (Sites s : SITES)
+        for (StructureSpots.Spread s : StructureSpots.citiesAndRelays())
             for (int i = Math.floorDiv(c0x, s.spacing()); i <= Math.floorDiv(c1x, s.spacing()); i++)
                 for (int j = Math.floorDiv(c0z, s.spacing()); j <= Math.floorDiv(c1z, s.spacing()); j++) {
-                    int[] at = start(r, seed, s, i, j);
-                    if (at[0] < c0x - 1 || at[0] > c1x + 1 || at[1] < c0z - 1 || at[1] > c1z + 1) continue;
+                    int[] at = s.start(r, seed, i, j);
+                    if (at == null || at[0] < c0x - 1 || at[0] > c1x + 1 || at[1] < c0z - 1 || at[1] > c1z + 1) continue;
                     int bx = (at[0] << 4) + 8, bz = (at[1] << 4) + 8;
                     if (ClusterIslandsDensity.height(l, bx, bz) <= 0) continue;
                     best = Math.min(best, Math.hypot(x - bx, z - bz) - START_REACH);
@@ -653,22 +645,15 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction,
         int c0x = (x - reach) >> 4, c1x = (x + reach) >> 4, c0z = (z - reach) >> 4, c1z = (z + reach) >> 4;
         WorldgenRandom r = new WorldgenRandom(new LegacyRandomSource(0L));
         int keeper = Math.max(8, EndOverhaulConfig.keeperDungeonSpacing() / 16);
-        Sites ks = new Sites(keeper, keeper / 2, KEEPER_SALT, RandomSpreadType.TRIANGULAR);
+        var ks = new StructureSpots.Spread(keeper, keeper / 2, StructureSpots.keeperSalt(), RandomSpreadType.TRIANGULAR);
         int kr = KeeperDungeonSites.SEARCH + 3; // chunks: the search, and the footprint's 40 blocks
         for (int i = Math.floorDiv(c0x - kr, keeper); i <= Math.floorDiv(c1x + kr, keeper); i++)
             for (int j = Math.floorDiv(c0z - kr, keeper); j <= Math.floorDiv(c1z + kr, keeper); j++) {
-                int[] at = start(r, l.seed(), ks, i, j);
+                int[] at = ks.start(r, l.seed(), i, j);
                 if (at[0] < c0x - kr || at[0] > c1x + kr || at[1] < c0z - kr || at[1] > c1z + kr) continue;
                 for (KeeperDungeonSites.Site site : KeeperDungeonSites.planned(l, at[0], at[1])) best = Math.min(best, site.distance(x, z));
             }
         return best;
-    }
-
-    /** The potential start chunk of grid cell (i, j) of a random spread (as RandomSpreadStructurePlacement). */
-    private static int[] start(WorldgenRandom r, long seed, Sites s, int i, int j) {
-        r.setLargeFeatureWithSalt(seed, i, j, s.salt());
-        int span = s.spacing() - s.separation();
-        return new int[] {i * s.spacing() + s.spread().evaluate(r, span), j * s.spacing() + s.spread().evaluate(r, span)};
     }
 
     /** Distance from End (x, z) to the nearest First well's grounds (its Heart less the cairns' ring) within {@code reach}. */

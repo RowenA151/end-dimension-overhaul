@@ -328,10 +328,10 @@ public final class FrayGameTests {
     @GameTest(template = "empty27", batch = "frays7", timeoutTicks = 1200)
     public static void aStrayBulletSetsASeamCrawlerOnTheShulker(GameTestHelper h) {
         Mob[] m = new Mob[2];
-        boolean[] lifted = {false};
+        boolean[] lifted = {false}, bitten = {false};
         dark(h, () -> {
             m[0] = sturdy(put(h, ModCaves.SEAM_CRAWLER.get(), 5.5, 1, 8.5));
-            m[1] = sturdy(put(h, EntityType.SHULKER, 12.5, 1, 8.5));
+            m[1] = post(h, EntityType.SHULKER, 12.5, 8.5); // held there: a bullet that comes back to it would send it off through the roof
         }, t -> {
             if (!lifted[0] && t % 100 == 20) { // a bullet's first turn is anyone's guess, and some lose their way
                 ShulkerBullet b = new ShulkerBullet(h.getLevel(), m[1], m[0], Direction.Axis.X);
@@ -340,7 +340,7 @@ public final class FrayGameTests {
             }
             lifted[0] |= m[0].hasEffect(net.minecraft.world.effect.MobEffects.LEVITATION);
             h.assertTrue(lifted[0], "the bullet never found it");
-            h.assertTrue(m[1].getHealth() < 1000, "the Crawler never bit the Shulker: after " + m[0].getTarget() + ", " + m[0].distanceTo(m[1]) + " off");
+            h.assertTrue(bitten[0] |= m[1].getLastHurtByMob() == m[0], "the Crawler never bit the Shulker: after " + m[0].getTarget() + ", " + m[0].distanceTo(m[1]) + " off");
         });
     }
 

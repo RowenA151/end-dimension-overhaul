@@ -70,6 +70,11 @@ public final class SunkRing {
     private static final Site NONE = new Site(0, 0, 0, 0);
     private static final ConcurrentHashMap<ClusterLattice, ConcurrentHashMap<Long, Site>> SITES = new ConcurrentHashMap<>();
 
+    /** Forgets what is cached ({@link io.github.rowena151.endoverhaul.worldgen.WorldGenCaches}). */
+    public static void clearCaches() {
+        SITES.clear();
+    }
+
     private static long mix(long z) {
         z = (z ^ (z >>> 33)) * 0xFF51AFD7ED558CCDL;
         z = (z ^ (z >>> 33)) * 0xC4CEB9FE1A85EC53L;

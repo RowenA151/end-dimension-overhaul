@@ -30,6 +30,11 @@ public final class GearMath {
         return new double[] {v[0] - out[0] * away, v[1] - out[1] * away, v[2] - out[2] * away};
     }
 
+    /** Whether a shield last up at tick {@code up} has been down for {@code rest} ticks by {@code now}, not counting either. */
+    public static boolean rested(long up, long now, int rest) {
+        return now - up > rest;
+    }
+
     /** Whether a shot is met in time: the shield has been going up for {@code raised} ticks, of {@code window}. */
     public static boolean inTime(int raised, int window) {
         return raised >= 0 && raised <= window;

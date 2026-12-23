@@ -7,8 +7,6 @@ import io.github.rowena151.endoverhaul.lattice.EndZones;
 import io.github.rowena151.endoverhaul.lattice.FirstWellSites;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.world.level.levelgen.LegacyRandomSource;
-import net.minecraft.world.level.levelgen.WorldgenRandom;
 
 /**
  * Where the First live, for the biome layer (the First Margin round them): every well site of
@@ -21,8 +19,8 @@ import net.minecraft.world.level.levelgen.WorldgenRandom;
 public final class FirstSites {
     private FirstSites() {}
 
-    /** The well set's exclusion zone: minecraft:end_cities' placement (vanilla's end_cities.json, triangular spread) within this many chunks. */
-    static final int CITY_SPACING = 20, CITY_SEPARATION = 11, CITY_SALT = 10387313, CITY_EXCLUSION = 3;
+    /** The well set's exclusion zone (its JSON): no End City placement chunk ({@link StructureSpots}) within this many chunks. */
+    static final int CITY_EXCLUSION = 3;
 
     private record Key(long seed, int i, int j) {}
 
@@ -110,18 +108,12 @@ public final class FirstSites {
 
     /** Whether the well set's exclusion zone forbids chunk (cx, cz): an End City placement chunk within 3 chunks. */
     static boolean nearEndCity(long seed, int cx, int cz) {
-        int i0 = Math.floorDiv(cx - CITY_EXCLUSION, CITY_SPACING), i1 = Math.floorDiv(cx + CITY_EXCLUSION, CITY_SPACING);
-        int j0 = Math.floorDiv(cz - CITY_EXCLUSION, CITY_SPACING), j1 = Math.floorDiv(cz + CITY_EXCLUSION, CITY_SPACING);
-        WorldgenRandom r = new WorldgenRandom(new LegacyRandomSource(0L));
-        int n = CITY_SPACING - CITY_SEPARATION;
-        for (int i = i0; i <= i1; i++)
-            for (int j = j0; j <= j1; j++) {
-                // As RandomSpreadStructurePlacement.getPotentialStructureChunk (triangular spread).
-                r.setLargeFeatureWithSalt(seed, i, j, CITY_SALT);
-                int px = i * CITY_SPACING + (r.nextInt(n) + r.nextInt(n)) / 2;
-                int pz = j * CITY_SPACING + (r.nextInt(n) + r.nextInt(n)) / 2;
-                if (Math.abs(px - cx) <= CITY_EXCLUSION && Math.abs(pz - cz) <= CITY_EXCLUSION) return true;
-            }
-        return false;
+        return StructureSpots.nearEndCity(seed, cx, cz, CITY_EXCLUSION);
+    }
+
+    /** Forgets which wells stand. The biome layer gets a new {@link EndZones.Sites} too, so no thread keeps a zone worked out with the old one. */
+    static void clearCaches() {
+        STANDS.clear();
+        lastSites = new Object[] {null, null};
     }
 }
