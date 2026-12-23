@@ -152,6 +152,9 @@ class SkyAerieTest {
             assertTrue(beside(on, d[0], d[1] + 1, d[2], 2), a.form() + ": no way over the causeway to " + a);
             assertTrue(beside(on, c[0], c[1], c[2], 1), a.form() + ": no way to the core of " + a);
             assertTrue(beside(on, v[0], v[1], v[2], 1), a.form() + ": no way to the vault of " + a);
+            long by = on.stream().filter(q -> beside(Set.of(q), c[0], c[1], c[2], 1)).findAny().orElseThrow();
+            Set<Long> back = reach(w, new int[] {(int) (by >> 38), (int) (by & 0xFFF), (int) (by << 26 >> 38)});
+            assertTrue(back.contains(key(m.x(), y, m.z())), a.form() + ": no way back over the causeway from " + a);
             w.blocks().forEach((k, mat) -> {
                 int x = (int) (k >> 38), z = (int) (k << 26 >> 38), h = (int) (k & 0xFFF);
                 if (Math.hypot(x - a.x(), z - a.z()) > a.form().reach()) return;

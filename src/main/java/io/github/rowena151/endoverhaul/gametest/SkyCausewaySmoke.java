@@ -19,6 +19,7 @@ final class SkyCausewaySmoke {
 
     static void check(ServerLevel end, ClusterLattice l, Cluster spawn) {
         SkyLayout.Roost r = SkyLayout.roost(l, SkyConfig.layout(), spawn);
+        if (r.links().isEmpty()) throw new IllegalStateException("the spawn Roost has no causeways");
         List<String> shut = new ArrayList<>();
         for (SkyLayout.Link k : r.links()) {
             int x0 = Math.min(k.a().x() - k.a().radius(), k.b().x() - k.b().radius()) - 8, x1 = Math.max(k.a().x() + k.a().radius(), k.b().x() + k.b().radius()) + 8;

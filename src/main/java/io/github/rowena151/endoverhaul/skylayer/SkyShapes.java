@@ -114,7 +114,10 @@ public final class SkyShapes {
             SkyDressing.preyBones(dress, this, x0, z0, sink);
             if (c.main()) {
                 perch(x0, z0, sink);
-                bones(x0, z0, sink);
+                // where a causeway has worn through under the old bones, those lying in the way are long kicked aside
+                bones(x0, z0, (x, y, z, m) -> {
+                    if (worn(x, z, ways) > raw(x, z) || y > c.top() + 3) sink.set(x, y, z, m);
+                });
             }
         }
 
@@ -186,7 +189,7 @@ public final class SkyShapes {
             // Breath Moss in the lee, small patches out of the wind
             if (t < 0.85 && t > (c.main() ? 0.55 : 0.0) && Math.cos(a - roost.wind()) < -0.1
                     && noise(c.seed() + 11, x / 5.0, z / 5.0) > 0.74) sink.set(x, top, z, Mat.BREATH_MOSS);
-            if (worn <= raw + 1) return; // nothing lies or grows in the worn way
+            for (LinkShape w : ways) if (w.walked(c, x, z)) return; // nothing lies or grows where feet go
             // loose boulders on the flats: a block or two of obsidian or slate, here and there
             long bh = SkyLayout.hash(c.seed(), x, z, 0xB01D);
             if (t > (c.main() ? 0.72 : 0.2) && t < 0.85 && SkyLayout.unit(bh) < 0.012) {
@@ -418,13 +421,21 @@ public final class SkyShapes {
          * comes over the rim, then up a step a block toward the middle, its sides sloping; Integer.MAX_VALUE away from it.
          */
         int worn(SkyLayout.Crag c, int x, int z) {
+            return worn(c, x, z, 3);
+        }
+
+        /** Whether feet go over (x, z) on crag {@code c}: the middle of the worn way, up to where it meets the crag's flat. */
+        boolean walked(SkyLayout.Crag c, int x, int z) {
+            return worn(c, x, z, 0.5) <= c.top() + 5; // the storms' relief never stands higher
+        }
+
+        private int worn(SkyLayout.Crag c, int x, int z, double most) {
             SkyLayout.Crag a = k.a(), b = k.b();
             double dx = b.x() - a.x(), dz = b.z() - a.z(), len = Math.sqrt(dx * dx + dz * dz), ux = dx / len, uz = dz / len;
             double s0 = a.radius() * 0.8, s1 = len - b.radius() * 0.8, rx = x - a.x(), rz = z - a.z(), s = rx * ux + rz * uz, off = -rx * uz + rz * ux;
-            boolean first = c.equals(a);
-            if (first ? s > s1 || s < 0 : s < s0 || s > len) return Integer.MAX_VALUE;
+            if (c.equals(a) ? s > s1 || s < 0 : s < s0 || s > len) return Integer.MAX_VALUE;
             double at = Math.max(s0, Math.min(s1, s)), t = (at - s0) / (s1 - s0), aside = Math.abs(off - drift(at, t)) - half(at, t);
-            if (aside > 3) return Integer.MAX_VALUE;
+            if (aside > most) return Integer.MAX_VALUE;
             return height(at, s0, s1) + (int) Math.floor(Math.abs(s - at)) + (aside <= 0 ? 0 : (int) Math.ceil(aside * 1.5));
         }
 
