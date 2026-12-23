@@ -781,6 +781,20 @@ def _(R, v):
     return mix((rec("bowl_mid", 0, 1.8, [(0, 0.8), (1, 0.4)], fade=(0.005, 0.9)), 0, 0.8), (hit("stump_hit", 0, 0.4, 0.45), 0, 0.6), (rec("long_breath", 0.2, 1.2, 0.5, fade=(0.1, 0.6)), 0.1, 0.3))
 
 
+# ---- the Void Anchor
+
+@sound("block.void_anchor.charge", -17, 3, "Void Anchor takes a pearl")
+def _(R, v):  # a pearl set down in a slate cage, and the hum it wakes
+    return mix((hit("stones_c", v % 2, 0.25, 0.8), 0, 0.5), (rec("sing_glass", 0.4 + 0.3 * v, 0.9, [(0, 0.6), (1, 0.8)], fade=(0.05, 0.4)), 0.05, 0.5),
+               (rec("bowl_high", 0, 1.0, pick(v, 0.8, 0.88, 0.96), fade=(0.005, 0.6)), 0.08, 0.5))
+
+
+@sound("block.void_anchor.catch", -13, 2, "Void Anchor catches a fall")
+def _(R, v):  # air dragged backwards, then stone under the feet
+    return mix((rec("whoosh_long", 0.2, 0.7, 1.1 + 0.1 * v, back=True, fade=(0.02, 0.05)), 0, 0.7), (rec("bowl_hit", 0, 1.6, 0.7, fade=(0.003, 0.9)), 0.3, 0.6),
+               (hit("stump_hit", 0, 0.4, 0.5), 0.32, 0.6))
+
+
 # ---- gates, relays, the Lattice
 
 @sound("rift.travel", -13, 2, "Something passes through a Rift Gate")

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "LEL",
+    "EME",
+    "LEL"
+  ],
+  "key": {
+    "L": {
+      "item": "endoverhaul:chorus_litter"
+    },
+    "E": {
+      "item": "minecraft:end_stone"
+    },
+    "M": {
+      "item": "endoverhaul:breath_moss"
+    }
+  },
+  "result": {
+    "count": 4,
+    "id": "endoverhaul:living_loam"
+  }
+}

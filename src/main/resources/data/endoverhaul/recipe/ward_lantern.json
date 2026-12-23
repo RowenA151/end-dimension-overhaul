@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "SMS",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "item": "endoverhaul:polished_void_slate"
+    },
+    "S": {
+      "item": "endoverhaul:shelf_crystal"
+    },
+    "M": {
+      "item": "endoverhaul:abyss_moss"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "endoverhaul:ward_lantern"
+  }
+}
