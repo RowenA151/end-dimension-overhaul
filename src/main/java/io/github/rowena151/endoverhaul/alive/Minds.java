@@ -131,6 +131,16 @@ public final class Minds {
         if (motes > 0) level.getEntitiesOfClass(io.github.rowena151.endoverhaul.mote.VoidMote.class, AABB.ofSize(at, motes * 2, motes * 2, motes * 2)).forEach(m -> m.scatter(at));
     }
 
+    /** A fight breaks out at {@code at}: herds near it bolt, whoever else has a mind to looks round. */
+    public static void commotion(ServerLevel level, Vec3 at, int r) {
+        if (r <= 0 || !MobLifeConfig.enabled()) return;
+        for (PathfinderMob m : level.getEntitiesOfClass(PathfinderMob.class, AABB.ofSize(at, r * 2, r, r * 2), m -> m.hasData(MIND) && m.distanceToSqr(at) <= r * r)) {
+            Mind o = of(m);
+            if (o.nature.has(Nature.Trait.HERD)) o.alarm(at, 5 + (int) Math.sqrt(m.distanceToSqr(at)));
+            else o.hear(at);
+        }
+    }
+
     /** Every creature within {@code r} of {@code at} hears it. Returns how many turn. Public for tests. */
     public static int hear(ServerLevel level, Vec3 at, double r) {
         int n = 0;

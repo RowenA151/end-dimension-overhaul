@@ -357,6 +357,12 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
         if (!slamming && (!onGround() || tickCount - landedAt <= FlyerCombatConfig.contactTicks())) super.dealDamage(target);
     }
 
+    /** Hops after another creature follow each other sooner. */
+    @Override
+    protected int getJumpDelay() {
+        return io.github.rowena151.endoverhaul.fray.Frays.pace(this, getTarget(), super.getJumpDelay());
+    }
+
     /** Vanilla's slimes hurt only players and Iron Golems by touch; this one also the creature it fights. */
     @Override
     public void push(net.minecraft.world.entity.Entity other) {
