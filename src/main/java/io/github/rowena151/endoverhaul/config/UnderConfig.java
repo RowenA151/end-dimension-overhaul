@@ -155,6 +155,7 @@ public final class UnderConfig {
         HangingWatersConfig.define(b);
         WaterKinConfig.define(b);
         HushedConfig.define(b);
+        CragConfig.define(b);
         BoneShoalsConfig.define(b);
         b.pop();
         b.comment("The small cave biomes (plan Dec 21): chambers carved in big host islands, chosen by height as their own biome (docs/21),",
@@ -677,7 +678,8 @@ public final class UnderConfig {
     private static ModConfigSpec.BooleanValue R_ON;
     private static ModConfigSpec.DoubleValue R_MOSS, R_PUDDLES;
     private static ModConfigSpec.DoubleValue B_FALLEN_W, B_WANDER, B_LEDGE_ARC, B_LEDGE_WIDTH, B_KEEL_WALL, B_KEEL_SLOPE, B_SLAB_THICK, B_HOARD_MULT, B_THROAT_MOSS,
-            B_ALIVE, B_LIFT, B_LIFT_QUIET, B_SINK, B_DRIFT, B_ACCEL;
+            B_ALIVE, B_LIFT, B_LIFT_QUIET, B_SINK, B_DRIFT, B_ACCEL, B_RIB, B_RIB_MOSS, B_VENT_MOSS, BR_HEARD, BR_LIFT, BR_HARDER, BR_SPENT, BL_SPEED, BL_OVER;
+    private static ModConfigSpec.IntValue BR_EVERY, BR_IN, BR_OUT, BR_FLECKS, BL_LEAST, BL_STRAIN, BL_TICKS, BL_SLOW, BL_REST;
 
     private static ModConfigSpec.IntValue B_FALLEN_MIN, B_FALLEN_MAX, B_FALLEN_H;
     private static ModConfigSpec.DoubleValue B_SLAB_MOSS;
@@ -734,6 +736,24 @@ public final class UnderConfig {
         B_LIFT_QUIET = b.comment("The lift where the dragons above are gone (the drafts never stop).").defineInRange("ventLiftQuiet", 0.25, 0.05, 2.0);
         B_SINK = b.comment("Speed you sink in a draft while crouching.").defineInRange("ventSink", 0.15, 0.01, 1.0);
         B_DRIFT = b.comment("Speed you drift down in a draft holding neither jump nor crouch (no fall damage inside).").defineInRange("ventDrift", 0.06, 0.0, 1.0);
+        B_RIB = b.comment("Width of the Void Slate rib that winds up the shaft's wall from ledge to ledge, blocks (0: none).").defineInRange("ribWidth", 2.5, 0.0, 12.0);
+        B_RIB_MOSS = b.comment("Share of that rib grown with tufts of Abyss Moss.").defineInRange("ribMoss", 0.22, 0.0, 1.0);
+        B_VENT_MOSS = b.comment("How far round each ledge's vent Abyss Moss grows on the walls, blocks: lights to find the next ledge by (0: none).").defineInRange("ventMossRadius", 3.6, 0.0, 12.0);
+        BR_EVERY = b.comment("A breach breathes: ticks of stillness between two breaths (0: it never breathes, and never blows).").defineInRange("breathEvery", 700, 0, 72000);
+        BR_IN = b.comment("Ticks it draws breath, dust running down the shaft.").defineInRange("breathInTicks", 50, 1, 1200);
+        BR_OUT = b.comment("Ticks it lets the breath go, carrying up whoever is in the air in the shaft and doesn't crouch.").defineInRange("breathOutTicks", 80, 1, 1200);
+        BR_HEARD = b.comment("Blocks round the shaft its breath is heard and seen.").defineInRange("breathHeard", 64.0, 8.0, 160.0);
+        BR_LIFT = b.comment("Speed a breath carries you up, blocks a tick.").defineInRange("breathLift", 0.5, 0.0, 3.0);
+        BR_HARDER = b.comment("How much harder it breathes with all but its last vent stopped by a block (1: twice as hard).").defineInRange("breathHarder", 0.8, 0.0, 4.0);
+        BR_SPENT = b.comment("How hard it breathes while it is spent after a blow, as a share of an ordinary breath.").defineInRange("breathSpent", 0.5, 0.0, 1.0);
+        BR_FLECKS = b.comment("Flecks a breath carries past you a tick (looks only).").defineInRange("breathFlecks", 7, 0, 64);
+        BL_LEAST = b.comment("With a block on every natural vent of a breach, and at least this many of them, it holds its breath and then blows.").defineInRange("blowLeastVents", 3, 1, 32);
+        BL_STRAIN = b.comment("Ticks it holds its breath, shuddering, before it blows.").defineInRange("blowStrainTicks", 110, 1, 1200);
+        BL_TICKS = b.comment("Ticks a blow lasts.").defineInRange("blowTicks", 60, 1, 1200);
+        BL_SPEED = b.comment("Speed a blow throws you up at, blocks a tick.").defineInRange("blowSpeed", 1.7, 0.0, 3.9);
+        BL_OVER = b.comment("Blocks over the mouth a blow still carries you.").defineInRange("blowOver", 36.0, 0.0, 160.0);
+        BL_SLOW = b.comment("Ticks of Slow Falling a blow leaves you with (none if you glide).").defineInRange("blowSlowFall", 300, 0, 6000);
+        BL_REST = b.comment("Ticks a breach is spent after a blow, before it can blow again.").defineInRange("blowRest", 24000, 0, 1000000);
         B_ACCEL = b.comment("How fast a draft brings you up to speed, blocks a tick per tick.").defineInRange("ventAcceleration", 0.08, 0.01, 1.0);
         b.comment("The Drowned Reliquary at every breach's landing (plan Dec 21: the breach is its front door): a round hall sunk into the",
                 "landing slab's rim, its door facing the catch pool, a Trial Core on a dais in its middle (the drowned_reliquary dungeon theme)",
@@ -803,6 +823,24 @@ public final class UnderConfig {
     public static double ventLiftQuiet() { return get(B_LIFT_QUIET, 0.25); }
     public static double ventSink() { return get(B_SINK, 0.15); }
     public static double ventDrift() { return get(B_DRIFT, 0.06); }
+    public static double breachRibWidth() { return get(B_RIB, 2.5); }
+    public static double breachRibMoss() { return get(B_RIB_MOSS, 0.22); }
+    public static double breachVentMoss() { return get(B_VENT_MOSS, 3.6); }
+    public static int breathEvery() { return get(BR_EVERY, 700); }
+    public static int breathInTicks() { return get(BR_IN, 50); }
+    public static int breathOutTicks() { return get(BR_OUT, 80); }
+    public static double breathHeard() { return get(BR_HEARD, 64.0); }
+    public static double breathLift() { return get(BR_LIFT, 0.5); }
+    public static double breathHarder() { return get(BR_HARDER, 0.8); }
+    public static double breathSpent() { return get(BR_SPENT, 0.5); }
+    public static int breathFlecks() { return get(BR_FLECKS, 7); }
+    public static int blowLeastVents() { return get(BL_LEAST, 3); }
+    public static int blowStrainTicks() { return get(BL_STRAIN, 110); }
+    public static int blowTicks() { return get(BL_TICKS, 60); }
+    public static double blowSpeed() { return get(BL_SPEED, 1.7); }
+    public static double blowOver() { return get(BL_OVER, 36.0); }
+    public static int blowSlowFall() { return get(BL_SLOW, 300); }
+    public static int blowRest() { return get(BL_REST, 24000); }
     public static double ventAcceleration() { return get(B_ACCEL, 0.08); }
 
     // ---- Heart Hollow ----

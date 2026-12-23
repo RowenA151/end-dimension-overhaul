@@ -55,6 +55,17 @@ final class DistantTour {
             sink.add("distant-look-under", List.of("execute in minecraft:the_end run tp @s 3494 150 3350 180 -50"), 900, null);
             return;
         }
+        if (only.startsWith("distant-spot")) { // the places a real card was slowest at, or saw our fog wrong under a pack (Rowen's laptop, 2026-12-23)
+            String at = "execute in minecraft:the_end run tp @s ";
+            sink.add("distant-spot-wastes", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "effect clear @s", at + "3850 80 3450 -45 30"), 500,
+                    () -> net.minecraft.client.Minecraft.getInstance().execute(() -> net.minecraft.client.Minecraft.getInstance().options.hideGui = true));
+            sink.add("distant-spot-wastes-back", List.of(at + "3850 80 3450 135 30"), 60, null);
+            sink.add("distant-spot-under", List.of(at + "3873 47 3499 0 15"), 120, null);
+            sink.add("distant-spot-under-high", List.of(at + "3873 60 3499 0 15"), 60, null);
+            sink.add("distant-spot-under-low", List.of(at + "3873 34 3499 0 15"), 60, null);
+            sink.add("distant-spot-deep", List.of(at + "3850 20 3450 0 0"), 120, null);
+            return;
+        }
         if (only.startsWith("distant-quit")) {
             quit(sink);
             return;

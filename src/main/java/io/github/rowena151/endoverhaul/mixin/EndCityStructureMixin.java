@@ -55,11 +55,13 @@ public abstract class EndCityStructureMixin {
         // A Decaying City's broken towers: some tops still lean on their stumps, some lie fallen beside them (placed last).
         if (EndCities.LAYING_OUT.get() == io.github.rowena151.endoverhaul.city.CityState.DECAYING)
             io.github.rowena151.endoverhaul.city.CityLeanPiece.plan(new java.util.ArrayList<>(((StructurePiecesBuilderAccessor) builder).endoverhaul$pieces()), context, builder::addPiece);
-        // Some cities have a trial hall under them: after the city, so its stair is cut through the finished base floor.
-        io.github.rowena151.endoverhaul.structure.CityUndercroftPiece.plan(start, rotation, EndCities.LAYING_OUT.get(), context, builder::addPiece);
+        // Some cities have a small dungeon under them: after the city, so its stair is cut through the finished base floor.
+        io.github.rowena151.endoverhaul.structure.CityUndercroft.plan(start, rotation, EndCities.LAYING_OUT.get(), context, builder::addPiece);
         // Last, clear of everything that stands, leans or lies there.
         var state = EndCities.LAYING_OUT.get();
         if (state != null) io.github.rowena151.endoverhaul.city.CityLiftPiece.plan(new java.util.ArrayList<>(((StructurePiecesBuilderAccessor) builder).endoverhaul$pieces()), state, context, builder::addPiece);
+        // Nor does one stand where any of it, its fallen tops and undercroft too, would reach onto a rift outpost.
+        if (io.github.rowena151.endoverhaul.rift.RiftExtraGates.meets(context.seed(), pieces.stream().map(p -> p.getBoundingBox()).toList())) builder.clear();
         EndCities.LAYING_OUT.remove();
     }
 }

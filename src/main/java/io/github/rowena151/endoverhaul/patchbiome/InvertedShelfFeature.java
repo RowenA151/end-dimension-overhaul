@@ -268,6 +268,12 @@ public class InvertedShelfFeature extends Feature<NoneFeatureConfiguration> {
         return got;
     }
 
+    /** Forgets what is cached ({@link io.github.rowena151.endoverhaul.worldgen.WorldGenCaches}). */
+    public static void clearCaches() {
+        SPOTS.clear();
+        PICKS.clear();
+    }
+
     /** Each chandelier cell's pick ({x0, z0} of the chunk it hangs in, or none), per seed: pure, so cached and shared. */
     private static final java.util.concurrent.ConcurrentHashMap<Long, int[]> PICKS = new java.util.concurrent.ConcurrentHashMap<>();
     private static final int[] NONE = {};

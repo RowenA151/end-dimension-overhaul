@@ -26,6 +26,12 @@ public final class HangingWatersSource {
 
     private record Entry(ClusterLattice lattice, HangingWaters waters) {}
 
+    /** Forgets what is cached ({@link io.github.rowena151.endoverhaul.worldgen.WorldGenCaches}). */
+    public static void clearCaches() {
+        ALL.clear();
+        last = null;
+    }
+
     private static final ConcurrentHashMap<ClusterLattice, Entry> ALL = new ConcurrentHashMap<>();
     private static volatile Entry last;
 

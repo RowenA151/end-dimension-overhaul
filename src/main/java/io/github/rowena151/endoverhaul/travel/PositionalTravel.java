@@ -120,7 +120,7 @@ public final class PositionalTravel {
             PortalFrame f = PortalFrame.find(ow, s.x(), s.z(), search, null);
             if (f != null) return f;
         } else if (dE <= reach) {
-            BoundingBox room = strongholdPortalRoom(ow, c);
+            BoundingBox room = io.github.rowena151.endoverhaul.structure.MainStronghold.portalRoom(ow, c);
             if (room != null) {
                 var mid = room.getCenter();
                 int r = Math.max(room.getXSpan(), room.getZSpan()) / 2 + 1;
@@ -129,18 +129,6 @@ public final class PositionalTravel {
             }
         }
         return search > 0 ? PortalFrame.find(ow, mapped.getX(), mapped.getZ(), search, null) : null;
-    }
-
-    /** The portal room of cluster {@code c}'s main stronghold (its start is in the cluster centre's chunk), or null. */
-    public static BoundingBox strongholdPortalRoom(ServerLevel ow, Cluster c) {
-        var stronghold = ow.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
-                .get(net.minecraft.world.level.levelgen.structure.BuiltinStructures.STRONGHOLD);
-        if (stronghold == null) return null;
-        var start = ow.getChunk(c.centerX() >> 4, c.centerZ() >> 4, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(stronghold);
-        if (start == null || !start.isValid()) return null;
-        for (var piece : start.getPieces())
-            if (piece instanceof net.minecraft.world.level.levelgen.structure.structures.StrongholdPieces.PortalRoom) return piece.getBoundingBox();
-        return null;
     }
 
     /**

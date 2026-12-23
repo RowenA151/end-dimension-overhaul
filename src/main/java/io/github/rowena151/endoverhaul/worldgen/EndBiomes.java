@@ -91,7 +91,7 @@ public final class EndBiomes {
      * block, keyed by (qx >> 2, qz >> 2): 16 zone lookups a chunk instead of ~1000.
      */
     private static final class Block {
-        Object lattice, patches, inverted, fen;
+        Object lattice, sites, patches, inverted, fen;
         int bx, bz;
         final EndZones.Zone[] zones = new EndZones.Zone[16];
     }
@@ -120,9 +120,10 @@ public final class EndBiomes {
             EndZones.Inverted inverted, EndZones.Fen fen) {
         Block b = BLOCK.get();
         int bx = qx >> 2, bz = qz >> 2;
-        if (b.lattice != lattice || b.patches != patches || b.inverted != inverted || b.fen != fen || b.bx != bx || b.bz != bz) {
+        if (b.lattice != lattice || b.sites != sites || b.patches != patches || b.inverted != inverted || b.fen != fen || b.bx != bx || b.bz != bz) {
             java.util.Arrays.fill(b.zones, null);
             b.lattice = lattice;
+            b.sites = sites;
             b.patches = patches;
             b.inverted = inverted;
             b.fen = fen;

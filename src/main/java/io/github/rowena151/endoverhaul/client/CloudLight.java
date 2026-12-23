@@ -90,7 +90,7 @@ final class CloudLight {
             lost[2] = 0;
             lost[3] *= LookConfig.FAR_AIR.f();
         } else if (!(lost[1] < Minecraft.getInstance().gameRenderer.getDepthFar()) || lost[1] <= lost[0]) lost[3] = 0; // no fog
-        else if (PackPass.afterPack() && !CloseFog.closing()) lost[0] = Math.max(lost[0], lost[1] * 0.6F); // some packs' own air closes in later than ours
+        else if (PackPass.afterPack()) lost[0] = Math.max(lost[0], lost[1] * 0.6F * (1 - CloseFog.allRound())); // some packs' own air closes in later than ours
         if (openShader == null) lost[3] = 0;
     }
 

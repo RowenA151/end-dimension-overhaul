@@ -115,7 +115,9 @@ public class MoteGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty5", batch = "motes")
+    // Alone in its batch: it clears every mote within the cap's 32 blocks, and tests start as their chunks load, so it took a
+    // neighbour's just freed one.
+    @GameTest(template = "empty5", batch = "motes_cap")
     public static void motesGatherByAWellUpToTheCap(GameTestHelper h) {
         h.setBlock(WELL, ModFirst.VOID_WELL.get());
         BlockPos near = h.absolutePos(WELL);

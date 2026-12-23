@@ -109,19 +109,25 @@ public class MobLifeWaterGameTests {
         });
     }
 
-    @GameTest(template = "empty5", batch = "moblife_podshore", timeoutTicks = 300)
+    @GameTest(template = "empty5", batch = "moblife_podshore", timeoutTicks = 600)
     public static void aDrifterFacingTheShoreTurnsToLeapAfterItsPod(GameTestHelper h) {
         pool(h);
         VoidDrifter a = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 18, 180), b = put(h, ModDrifters.VOID_DRIFTER.get(), 2, 1.8, 26, 0);
         a.setLarge(false);
         b.setLarge(false);
-        h.runAfterDelay(25, () -> {
+        // Each lies in chunks of its own, and one whose chunk isn't up yet can't be seen by the other: no fixed tick will do, so ask until it is.
+        boolean[] called = {false};
+        h.onEachTick(() -> {
+            if (called[0] || h.getTick() < 25 || b.pod().rising() || b.leaping()) return;
+            b.setYRot(0);
             b.swimTo(0, 10);
-            for (int i = 0; i < 8; i++) a.pod().follow();
-            h.assertTrue(b.pod().rising(), "it does not mean to follow");
+            a.pod().follow();
+            called[0] = b.pod().rising();
         });
         double rest = h.absoluteVec(new Vec3(0, 1.8, 0)).y;
         h.succeedWhen(() -> {
+            h.assertTrue(called[0], "it does not mean to follow: ages " + a.tickCount + " " + b.tickCount + ", at " + h.relativeVec(a.position()) + " " + h.relativeVec(b.position())
+                    + ", sees " + a.pod().near().size());
             h.assertTrue(b.getY() > rest + 1.5, "it never leapt: at " + h.relativeVec(b.position()) + " yaw " + b.getYRot());
             clear(h);
         });

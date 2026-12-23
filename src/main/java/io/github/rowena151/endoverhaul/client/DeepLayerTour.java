@@ -4,11 +4,15 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.lattice.EndLattice;
+import io.github.rowena151.endoverhaul.gametest.DeepLayerSmoke;
+import io.github.rowena151.endoverhaul.terrain.Crag;
 import io.github.rowena151.endoverhaul.terrain.DeepLayer;
+import io.github.rowena151.endoverhaul.under.FallenCrags;
 import io.github.rowena151.endoverhaul.under.HushedShoals;
 import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
 import io.github.rowena151.endoverhaul.worldgen.ClusterIslandsDensity;
 import io.github.rowena151.endoverhaul.worldgen.DeepLayerDensity;
+import io.github.rowena151.endoverhaul.worldgen.HangingWatersSource;
 import java.util.List;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -43,12 +47,13 @@ final class DeepLayerTour {
                     Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
                 }));
         boolean all = onlys.stream().anyMatch(o -> o.equals("deepx"));
-        for (String part : List.of("vista", "shoal", "spout", "keel", "stack", "shard", "rel", "nv")) {
+        for (String part : List.of("vista", "shoal", "crag", "spout", "keel", "stack", "shard", "rel", "nv")) {
             String p = "deepx-" + part;
             if (!all && onlys.stream().noneMatch(o -> o.startsWith(p) || p.startsWith(o))) continue;
             switch (part) {
                 case "vista" -> vista(sink);
                 case "shoal" -> shoal(sink);
+                case "crag" -> crags(sink);
                 case "spout" -> spout(sink);
                 case "keel" -> keel(sink);
                 case "stack" -> stack(sink);
@@ -149,6 +154,40 @@ final class DeepLayerTour {
             if (great == null) return;
             eye(great.x() + great.r() * 0.5, great.top() + 3.2, great.z() + great.r() * 0.3, great.x() - great.r(), great.top(), great.z() - great.r() * 0.6);
         });
+    }
+
+    /** One fallen crag of each kind: from its side, from up its furrow, and from standing height at its foot. */
+    private static void crags(VisualPassTour.Sink sink) {
+        for (Crag.Kind kind : Crag.Kind.values()) {
+            FallenCrags.Site[] at = new FallenCrags.Site[1];
+            String name = "deepx-crag-" + kind.name().toLowerCase(java.util.Locale.ROOT);
+            sink.add(name, List.of(), 420, () -> {
+                at[0] = DeepLayerSmoke.nearestCrag(lat, kind, 1500);
+                // rather a big one in the dry, where all of it shows
+                Cluster c0 = lat.cluster(0, 0);
+                int e = lat.settings().endScale();
+                for (FallenCrags.Site s : FallenCrags.in(lat, c0.centerX() * e - 1500, c0.centerZ() * e - 1500, c0.centerX() * e + 1500, c0.centerZ() * e + 1500)) {
+                    boolean dry = s.crag().kind() == kind && s.crag().r() > 5.4;
+                    for (int k = 0; k < 8 && dry; k++)
+                        dry = !HangingWatersSource.wet(lat, (int) (s.crag().x() + Math.cos(k * Math.PI / 4) * 24), (int) (s.crag().z() + Math.sin(k * Math.PI / 4) * 24));
+                    if (!dry) continue;
+                    at[0] = s;
+                    break;
+                }
+                if (at[0] == null) return;
+                load(at[0].crag().x(), at[0].crag().z(), 96);
+                crag(at[0], 1.6, 3.2, 8);
+            });
+            sink.add(name + "-furrow", List.of(), 160, () -> crag(at[0], -4.2, 1.6, 8));
+            sink.add(name + "-foot", List.of(), 160, () -> crag(at[0], 2.6, -0.9, 3.4));
+        }
+    }
+
+    /** Looks at a crag from {@code along} its way and {@code side} of it, in its radii, {@code up} blocks over the ground. */
+    private static void crag(FallenCrags.Site s, double along, double side, double up) {
+        if (s == null) return;
+        Crag c = s.crag();
+        eye(c.x() + (c.dirX() * along - c.dirZ() * side) * c.r(), s.y() + up, c.z() + (c.dirZ() * along + c.dirX() * side) * c.r(), c.x(), s.y() + 2.5, c.z());
     }
 
     private static void spout(VisualPassTour.Sink sink) {

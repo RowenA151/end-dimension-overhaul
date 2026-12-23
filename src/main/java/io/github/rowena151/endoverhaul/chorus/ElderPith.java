@@ -31,6 +31,11 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public final class ElderPith {
     private ElderPith() {}
 
+    /** Forgets what is cached ({@link io.github.rowena151.endoverhaul.worldgen.WorldGenCaches}). */
+    public static void clearCaches() {
+        DEPTH.clear();
+    }
+
     /** Pocket depth at chunk centres, by seed: the Elder test asks each chunk's neighbours, so many chunks ask the same ones. */
     private static final Map<Long, Double> DEPTH = new ConcurrentHashMap<>();
     private static volatile long depthSeed;

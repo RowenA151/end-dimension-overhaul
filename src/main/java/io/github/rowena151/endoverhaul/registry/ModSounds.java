@@ -336,6 +336,11 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> MARROW_FILL = reg("block.marrow_bone.fill");
     public static final DeferredHolder<SoundEvent, SoundEvent> MARROW_FED = reg("item.dragon_marrow.fed");
     public static final DeferredHolder<SoundEvent, SoundEvent> HANGING_WATERS_POUR = reg("block.hanging_waters.pour");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREACH_INHALE = reg("block.deep_breach.inhale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREACH_EXHALE = reg("block.deep_breach.exhale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREACH_HISS = reg("block.deep_breach.hiss");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREACH_STRAIN = reg("block.deep_breach.strain");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BREACH_BLOW = reg("block.deep_breach.blow");
     public static final DeferredHolder<SoundEvent, SoundEvent> VOID_TEARS_POUR = reg("block.void_tears.pour");
 
     // 2026-12-22: a bed and far-off sounds for every biome that had none of its own (scripts/world-sounds.py).
@@ -373,6 +378,11 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> WEATHER_HUSH_ONSET = reg("weather.hush.onset");
     public static final DeferredHolder<SoundEvent, SoundEvent> WEATHER_EMBER_CRACKLE = reg("weather.ember.crackle");
     public static final DeferredHolder<SoundEvent, SoundEvent> WEATHER_SWARM_CHIME = reg("weather.swarm.chime");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STARFALL_FALL = reg("weather.starfall.fall");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STARFALL_LAND = reg("weather.starfall.land");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STARFALL_BURN = reg("weather.starfall.burn");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STARFALL_DROWN = reg("weather.starfall.drown");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STARFALL_TAKE = reg("weather.starfall.take");
 
     // T19: the First's sculk.
     public static final DeferredHolder<SoundEvent, SoundEvent> THE_FIRST_ANSWER = reg("entity.the_first.answer");

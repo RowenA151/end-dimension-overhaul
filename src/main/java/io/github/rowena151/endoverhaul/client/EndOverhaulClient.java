@@ -156,6 +156,7 @@ public final class EndOverhaulClient {
     static void dragonRenderer(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) {
         // The Cluster Dragon's final model (GeckoLib).
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModMoult.EMPTY_SKIN.get(), EmptySkinRenderer::new);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModStarfall.FALLING_STAR.get(), FallingStarRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModDragon.CLUSTER_DRAGON.get(), ClusterDragonRenderer::new);
     }
 
@@ -312,6 +313,7 @@ public final class EndOverhaulClient {
         KelpAmbience.register();
         FenAmbience.register(); // docs/20: the Breath Fen's air
         CaveAir.register(); // docs/21: the cave biomes' air
+        BreachAir.register(); // docs/21: a Deep Breach breathing
         CrystalSong.register(); // docs/21: a Crystal Hollow's giant crystals ringing
         HeartPulse.register(); // docs/21: a cradled Heart's beat running through its Heartvein
         EndMusic.register();
@@ -347,6 +349,7 @@ public final class EndOverhaulClient {
         ThermalView.register(); // docs/22: the Breath Thermals
         CarryView.register(); // docs/22: what it looks like to be carried by skyfish
         MigrationView.register(); // docs/22: the migration routes' currents
+        StarfallView.register(); // docs/11: Starfall
         DrifterTrail.register(); // a gliding Void Drifter's trails
         DomeEdge.register();
         io.github.rowena151.endoverhaul.compat.SpyglassImprovementsCompat.register();
