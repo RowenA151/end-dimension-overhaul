@@ -124,6 +124,11 @@ public final class EndOverhaulClient {
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPrey.SCUTTER.get(), PreyRenderer::scutter);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPrey.CHORUS_MOTH.get(), PreyRenderer::moth);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModPrey.SHARDMOLE.get(), PreyRenderer::shardmole);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModVariants.GALE_SCUTTER.get(), PreyRenderer::galeScutter);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModVariants.HUSHED_SCUTTER.get(), PreyRenderer::hushedScutter);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModVariants.STORM_SHARDMOLE.get(), PreyRenderer::stormShardmole);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModVariants.EGGSHELL_KNUCKLEBONE.get(), KnuckleboneRenderer::eggshell);
+        e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModVariants.HUSHED_PEELED.get(), PeeledRenderer::hushed);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModWyrms.WYRM.get(), WyrmRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModVaulters.VAULTER.get(), VaulterRenderer::new);
         e.registerEntityRenderer(io.github.rowena151.endoverhaul.registry.ModElderWyrms.ELDER_WYRM.get(), ElderWyrmRenderer::new);

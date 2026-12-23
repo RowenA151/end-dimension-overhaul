@@ -21,6 +21,7 @@ import io.github.rowena151.endoverhaul.config.LookConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.sound.ChargeSounds;
 import io.github.rowena151.endoverhaul.sound.DragonVoice;
+import io.github.rowena151.endoverhaul.variant.StormShardmole;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -621,6 +622,7 @@ public final class DragonAttacks {
                 hold(d.position().add(0, 10, 0), 0.5);
                 int n = DragonFightPlan.count(STORM_RINGS.i(), STORM_PER.i(), targets.size());
                 scatter(level, targets, n, STORM_SPREAD.get());
+                drawn(level);
             }
             case TOWER_SWEEP -> {
                 EndCrystal c = tower(level, p);
@@ -696,6 +698,17 @@ public final class DragonAttacks {
         for (ServerPlayer q : targets) xz.add(new double[] {q.getX(), q.getZ()});
         for (double[] s : DragonFightPlan.barrage(xz, n, spread, d.getRandom().nextLong()))
             orbs.add(new Vec3(s[0], ground(level, new Vec3(s[0], victim.getY(), s[1])), s[1]));
+    }
+
+    /** A Storm Shardmole near a spot draws its bolt to itself, one each. */
+    private void drawn(ServerLevel level) {
+        List<StormShardmole> by = new ArrayList<>();
+        for (int i = 0; i < orbs.size(); i++) {
+            StormShardmole m = StormShardmole.draws(level, orbs.get(i), by);
+            if (m == null) continue;
+            by.add(m);
+            orbs.set(i, m.position());
+        }
     }
 
     /** Lays a rake's pass over {@code p} along {@code dir}. */
@@ -959,6 +972,7 @@ public final class DragonAttacks {
                     bolt.setVisualOnly(true); // a cyan-white flash that never sets fire
                     level.addFreshEntity(bolt);
                 }
+                for (StormShardmole m : level.getEntitiesOfClass(StormShardmole.class, net.minecraft.world.phys.AABB.ofSize(s, 3, 6, 3), StormShardmole::isAlive)) m.struck(level);
                 Stir.burst(level, s, 0, r, 1.5);
                 send(level, SPARK, s.x, s.y + 0.5, s.z, 30, 0.3, 0.3, 0.3, 0.5);
                 for (ServerPlayer p : near(level, s, r + 1))

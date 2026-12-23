@@ -399,11 +399,19 @@ final class JadeLines {
         @Override
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
             switch (a.getEntity()) {
+                case io.github.rowena151.endoverhaul.variant.GaleScutter s -> grey(t, s.curled() ? s.onGround() ? "scutter.curled" : "gale_scutter.flying" : "gale_scutter.wild");
+                case io.github.rowena151.endoverhaul.variant.HushedScutter s -> grey(t, s.curled() ? "scutter.curled" : "hushed_scutter.wild");
                 case io.github.rowena151.endoverhaul.prey.Scutter s -> grey(t, s.curled() ? "scutter.curled" : "scutter.wild");
                 case io.github.rowena151.endoverhaul.prey.ChorusMoth m -> {
                     if (m.full()) grey(t, "chorus_moth.full");
                     else if (m.fed()) grey(t, "chorus_moth.fed", m.meals(), io.github.rowena151.endoverhaul.config.CocoonConfig.meals());
                     else grey(t, m.resting() ? "chorus_moth.resting" : "chorus_moth.wild");
+                }
+                case io.github.rowena151.endoverhaul.variant.StormShardmole m -> {
+                    if (m.charged()) grey(t, "storm_shardmole.charged");
+                    if (m.hanging()) grey(t, "storm_shardmole.hanging");
+                    else if (m.burrowed()) grey(t, "shardmole.burrowed");
+                    else if (!m.charged()) grey(t, m.rods() ? "storm_shardmole.wild" : "storm_shardmole.bare");
                 }
                 case io.github.rowena151.endoverhaul.prey.Shardmole m -> grey(t, m.burrowed() ? "shardmole.burrowed" : "shardmole.wild");
                 default -> {
@@ -727,6 +735,7 @@ final class JadeLines {
         @Override
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
             if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.peeled.Peeled p)) return;
+            if (p instanceof io.github.rowena151.endoverhaul.variant.HushedPeeled && !p.isLeashed()) grey(t, "hushed_peeled.listens");
             grey(t, p.isLeashed() ? "peeled.led" : "peeled.lead");
         }
 
@@ -775,6 +784,7 @@ final class JadeLines {
         @Override
         public void appendTooltip(ITooltip t, EntityAccessor a, IPluginConfig config) {
             if (!(a.getEntity() instanceof io.github.rowena151.endoverhaul.boneshoals.Knucklebone k)) return;
+            if (k instanceof io.github.rowena151.endoverhaul.variant.EggshellKnucklebone e && e.inEgg()) grey(t, "eggshell_knucklebone.egg");
             if (k.shut()) grey(t, "knucklebone.shut");
             grey(t, k.moving() ? "knucklebone.moving" : k.ready() ? "knucklebone.ready" : "knucklebone.settled");
         }

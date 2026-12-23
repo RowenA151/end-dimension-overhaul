@@ -178,15 +178,8 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
      * the look back doesn't save you. A carved pumpkin or a dragon head hides the gaze;
      * one on a lead pays stares no mind.
      */
-    private void stareBack(ServerLevel sl) {
-        var target = getTarget();
-        // A target set here has no target goal to drop it: let go of a starer who died, left, or got away.
-        if (target != null && (!target.isAlive() || target.isRemoved() || target.level() != sl || !canAttack(target)
-                || distanceToSqr(target) > getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE)
-                        * getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE))) {
-            setTarget(null);
-            target = null;
-        }
+    protected void stareBack(ServerLevel sl) {
+        var target = letGo(sl);
         if (target != null || isLeashed()) {
             lookingBackAt = null;
             return;
@@ -217,6 +210,19 @@ public class Peeled extends EnderMan implements io.github.rowena151.endoverhaul.
             lookingBackAt = null;
             setTarget(p);
         }
+    }
+
+    /** Its target still, once it has let go of one who died, left, or got away: a target set here has no target goal to drop it. */
+    @Nullable
+    protected net.minecraft.world.entity.LivingEntity letGo(ServerLevel sl) {
+        var target = getTarget();
+        if (target != null && (!target.isAlive() || target.isRemoved() || target.level() != sl || !canAttack(target)
+                || distanceToSqr(target) > getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE)
+                        * getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE))) {
+            setTarget(null);
+            return null;
+        }
+        return target;
     }
 
     /** While it looks back at a starer: it stands still and its head stays on them. */
