@@ -180,19 +180,16 @@ public final class CityRooms {
         column(4, 5, 11, urnState());
     }
 
-    /** What a ship still wanted: bales of tendril, spare masts stacked, and cable strung between two posts. */
+    /**
+     * What a ship still wanted: bales of tendril, spare masts stacked, and cable strung under the ceiling to dry. The tower's two
+     * stairs come up in halves joined only by the row by the south wall and the cells at (13, 7..9): both stay clear.
+     */
     private void riggingLoft() {
-        column(13, 1, 5, mat(), mat());
-        column(13, 1, 6, mat(), mat(), mat());
-        column(13, 1, 7, mat());
-        for (int z = 9; z <= 12; z++) column(13, 1, z, pillar(Direction.Axis.Z), pillar(Direction.Axis.Z));
-        for (int z = 10; z <= 12; z++) column(12, 1, z, pillar(Direction.Axis.Z));
-        BlockState wall = Blocks.END_STONE_BRICK_WALL.defaultBlockState();
-        column(7, 1, 13, wall, wall, PURPUR.defaultBlockState());
-        column(11, 1, 13, wall, wall, PURPUR.defaultBlockState());
-        for (int x = 8; x <= 10; x++) put(x, 3, 13, chain(Direction.Axis.X), false);
-        put(9, 2, 13, chain(Direction.Axis.Y), false);
-        column(9, 1, 13, chain(Direction.Axis.Y));
+        column(13, 1, 4, mat());
+        column(13, 1, 5, mat(), mat(), mat());
+        column(13, 1, 6, mat(), mat());
+        for (int z = 11; z <= 13; z++) column(13, 1, z, pillar(Direction.Axis.Z), pillar(Direction.Axis.Z));
+        for (int x = 3; x <= 13; x++) put(x, 3, 13, chain(Direction.Axis.X), false);
         column(3, 1, 9, urnState());
     }
 

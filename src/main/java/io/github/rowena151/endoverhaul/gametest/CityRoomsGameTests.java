@@ -45,8 +45,14 @@ public final class CityRoomsGameTests {
         BlockPos at = h.absolutePos(new BlockPos(13, 2 + turn.ordinal(), 13)).offset(-lies.getCenter().getX(), 0, -lies.getCenter().getZ());
         BoundingBox all = t.getBoundingBox(new StructurePlaceSettings().setRotation(turn), at);
         Map<BlockPos, BlockState> bare = room(level, t, at, turn, all);
+        java.util.Set<BlockPos> walked = walk(level, at, turn, name);
         CityRooms.furnish(level, name, t, at, new StructurePlaceSettings().setRotation(turn).setBoundingBox(all), state, null);
         Map<BlockPos, BlockState> whole = read(level, all);
+        // nothing may cut the room in two: a corner behind a post may be lost, a way through may not
+        java.util.Set<BlockPos> lost = new java.util.HashSet<>(walked);
+        lost.removeAll(walk(level, at, turn, name));
+        lost.removeIf(p -> !bare.get(p).equals(whole.get(p)) || !whole.get(p.above()).isAir());
+        h.assertTrue(lost.size() <= 4, what + ": " + lost.size() + " places of " + walked.size() + " can no longer be walked to: " + lost);
         room(level, t, at, turn, all);
         int cut = all.getCenter().getX();
         CityRooms.furnish(level, name, t, at, new StructurePlaceSettings().setRotation(turn).setBoundingBox(new BoundingBox(cut, all.minY(), all.minZ(), all.maxX(), all.maxY(), all.maxZ())), state, null);
@@ -67,6 +73,21 @@ public final class CityRoomsGameTests {
             h.assertTrue(level.getBlockState(p).isAir(), what + ": " + level.getBlockState(p) + " stands where its keeper should");
         }
         clear(level, all);
+    }
+
+    /** Every cell of a room that can be walked to from its middle way. */
+    private static java.util.Set<BlockPos> walk(ServerLevel level, BlockPos at, Rotation turn, String name) {
+        BlockPos from = switch (name) {
+            case "base_floor" -> new BlockPos(4, 1, 6);
+            case "second_floor_1" -> new BlockPos(4, 5, 7);
+            case "third_floor_1" -> new BlockPos(5, 5, 9);
+            default -> new BlockPos(5, 1, 10);
+        };
+        BlockPos p = at.offset(StructureTemplate.calculateRelativePosition(new StructurePlaceSettings().setRotation(turn), from));
+        java.util.Set<BlockPos> out = new java.util.HashSet<>();
+        for (FootPath.Spot s : new FootPath(level).find(new FootPath.Spot(p.getX(), p.getY(), p.getZ(), false), p, s -> false, 20_000).seen())
+            if (s.block().getY() == p.getY()) out.add(s.block());
+        return out;
     }
 
     private static Map<BlockPos, BlockState> room(ServerLevel level, StructureTemplate t, BlockPos at, Rotation turn, BoundingBox all) {
