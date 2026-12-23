@@ -181,7 +181,7 @@ beast('wyrm', 'Wyrm', 'Living domains and the sky biomes', ['Wingless dragon-kin
  ['Drops','1 or 2 Wyrm Scales and up to 2 Bones']]),
 beast('elder-wyrm', 'Elder Wyrm', 'Old living domains, the High Roost and the Wyrm Cradle', ['Longer and paler than a Wyrm, with branching antlers, a mane, a beard and a sail along its back. The scales across its shoulders have grown into a saddle. It is the only one you can ride.', 'Climb on with an empty hand. Up in the breath, feed it Coral Dust from its back a few times to tame it. You steer it bare-handed: forward flies where you look, jump climbs. A Breathbloom on a Stick only gives it a short burst of speed.'], [
  ['Health','30 hearts'],
- ['Strike a wild one','It comes over, draws one long breath and blows you up to ten blocks away. It stops turning just before, so get out of its line, or behind something.'],
+ ['Strike a wild one in the air','It comes over, draws one long breath and throws you about ten blocks back. It stops turning just before, so get out of its line, or behind something.'],
  ['Where it flies','In breath, or anywhere up in the sky biomes. Elsewhere it settles and slithers.'],
  ['Rest','Crouch and use it. Neither of you takes fall damage.'],
  ['Drops','3 to 5 Wyrm Scales and 1 to 3 Bones']]),
