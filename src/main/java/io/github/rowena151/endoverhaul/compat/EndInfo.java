@@ -40,6 +40,8 @@ public final class EndInfo {
             "chained_arrow",
             "chain_crossbow",
             "shell_shield",
+            "slingshot",
+            "pith_slingshot",
             "void_enchantment",
             "void_altar",
             "golden_chorus_fruit",

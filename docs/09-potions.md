@@ -46,3 +46,15 @@ Water Bottle + Nether Wart, then Phantom Membrane (vanilla's Slow Falling), then
 Awkward Potion and Pinstone (Rowen, 2026-12-22): 1:30 of Pinned, 4:00 with Redstone. Whoever has it cannot teleport, by any means. Gunpowder and Dragon's Breath make the splash and lingering forms as usual, and the lingering one makes Arrows of Pinning.
 
 An Enderman slips every shot because it teleports. One that can't teleport can't dodge: Pinned, in a Pinstone field (docs/19), a Peeled, or hit by a shot that pins (an Arrow of Pinning, or a bow, crossbow or trident with Pinning), it takes the arrow like anything else (`pinstone/Dodge`).
+
+## Thrown in a fight (2026-12-22, Rowen: "do the potions or reuse existing")
+
+Three bottles turn a fight without a new brew (`effect.Grounding`, `effect.DazzledEffect`, `sling.ThrownMote`; config `slingshot`):
+
+| Bottle | What it does to mobs | Numbers |
+| --- | --- | --- |
+| Bottled Void Mote, thrown | Flares where it breaks. Every monster that sees it, and every angry neutral mob, is **Dazzled**: it drops the player it was after, gropes about, and can't pick a player again until it wears off. Endermen forgive. The mote drifts free and can be bottled again, except by a First well, where it pleases the First as before | `dazzleRange` 5 blocks, `dazzleTicks` 80 |
+| Splash or lingering Floating | A mob with it takes three times the knockback, from blows and blasts | `floatingKnockback` 3 |
+| Splash or lingering Weight | Whatever flies or hovers is dragged down and hurt by the landing, and can't rise again; leaping mobs can't leap | `weightSink` 0.55 blocks a tick, `weightCrashDamage` 1 a block past `weightCrashFree` 3 |
+
+Bosses, dragons, Wyrms and Liths (`#endoverhaul:slingshot_leaves_alone`) are left alone by all three, and a few harmless drifters by Weight (`#endoverhaul:weight_never_grounds`): bringing a dragon down is the Chain Anchors' job. `#endoverhaul:weight_also_grounds` adds mobs that hover without being flyers (Blazes); `#endoverhaul:never_dazzled` lists the blind (the Warden). A Bottled Void Mote used in the hand is now thrown, not let go; on a block it is still a light and crouched it is still a dowser.

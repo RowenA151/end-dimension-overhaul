@@ -1,5 +1,7 @@
 {
   "values": [
-    "endoverhaul:tear_cube"
+    "endoverhaul:tear_cube",
+    "minecraft:endermite",
+    "minecraft:silverfish"
   ]
 }

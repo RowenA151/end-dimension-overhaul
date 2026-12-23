@@ -64,6 +64,9 @@
     "EyeOfEnderLandingMixin",
     "SinglePoolElementAccessor",
     "AncientCityFrameMixin",
+    "LeapAtTargetGoalMixin",
+    "LastHurtByPlayerAccessor",
+    "ClingPlaceMixin",
     "EnderManDodgeMixin",
     "ArrowHitsPinnedMixin",
     "AxeShieldMixin",
@@ -87,6 +90,12 @@
     "SculkCatalystWellMixin",
     "EndFurnaceCookTimeMixin",
     "ElytraRepairMixin",
+    "AlexsMobsVoidWormMixin",
+    "AlexsMobsSpectreMixin",
+    "AlexsMobsCarverMixin",
+    "AlexsMobsCosmawMixin",
+    "AlexsMobsTripMixin",
+    "AlexsMobsNeoTripMixin",
     "GameTestBatchCleanupMixin"
   ],
   "injectors": {

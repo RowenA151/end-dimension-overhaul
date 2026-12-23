@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "#c:bosses",
+    "endoverhaul:sky_dragon",
+    "endoverhaul:young_dragon",
+    "endoverhaul:wyrm",
+    "endoverhaul:elder_wyrm",
+    "endoverhaul:lith"
+  ]
+}

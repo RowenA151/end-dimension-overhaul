@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:endermite",
+    "minecraft:silverfish",
+    "minecraft:slime",
+    "minecraft:magma_cube",
+    "endoverhaul:scutter",
+    "endoverhaul:tear_cube",
+    "endoverhaul:knucklebone"
+  ]
+}

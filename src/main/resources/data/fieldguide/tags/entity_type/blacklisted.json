@@ -7,6 +7,9 @@
     "endoverhaul:chained_arrow",
     "endoverhaul:gear_chain",
     "endoverhaul:stilled_cast_off",
-    "endoverhaul:empty_skin"
+    "endoverhaul:empty_skin",
+    "endoverhaul:sling_pellet",
+    "endoverhaul:slung_mob",
+    "endoverhaul:thrown_void_mote"
   ]
 }

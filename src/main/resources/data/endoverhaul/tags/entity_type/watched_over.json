@@ -7,6 +7,10 @@
     "endoverhaul:elder_wyrm",
     "endoverhaul:breath_grazer",
     "endoverhaul:void_drifter",
-    "endoverhaul:lith"
+    "endoverhaul:lith",
+    {
+      "id": "alexsmobs:void_worm",
+      "required": false
+    }
   ]
 }
