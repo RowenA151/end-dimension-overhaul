@@ -119,6 +119,9 @@ final class CloudLight {
         s.safeGetUniform("Lost").set(lost[0], lost[1], lost[2], counts ? lost[3] : 0);
         boolean air = FarLand.airy() && FarLand.place(s);
         s.safeGetUniform("AirCurve").set(air ? LookConfig.FAR_AIR_CURVE.f() : 0);
+        float[] shut = air ? FarLand.closeFog() : null; // a storm's fog hides that land long before the air does
+        if (shut != null) s.safeGetUniform("Shut").set(shut[0], shut[1], RenderSystem.getShaderFogShape() == FogShape.CYLINDER ? 1F : 0F);
+        else s.safeGetUniform("Shut").set(0F, 0F, 0F);
         if (!air && solid != null) s.setSampler("FarSampler", solid.getDepthTextureId());
     }
 
