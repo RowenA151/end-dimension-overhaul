@@ -14,11 +14,15 @@ class LampPickTest {
     @Test
     void lightOnGroundCountsAndLightIntoTheVoidDoesNot() {
         LampPick.Around flat = (x, y, z) -> y < 0 ? Way.GROUND : Way.OPEN, dark = (x, y, z) -> y < 0 ? Way.DARK : Way.OPEN, none = (x, y, z) -> Way.OPEN;
-        double low = LampPick.seen(new Spot(0, 2, 0), flat), high = LampPick.seen(new Spot(0, 8, 0), flat);
+        double low = LampPick.seen(new Spot(0, 2, 0), 0.1, flat), high = LampPick.seen(new Spot(0, 8, 0), 0.1, flat);
         assertTrue(low > high && high > 0, low + " near the ground, " + high + " high over it");
-        assertEquals(0, LampPick.seen(new Spot(0, 2, 0), dark));
-        assertEquals(0, LampPick.seen(new Spot(0, 2, 0), none));
-        assertEquals(0, LampPick.seen(new Spot(0, 2, 0), (x, y, z) -> Way.GROUND), "walled in");
+        assertEquals(0, LampPick.seen(new Spot(0, 2, 0), 0, dark));
+        double inDark = LampPick.seen(new Spot(0, 2, 0), 0.1, dark);
+        assertEquals(low / 10, inDark, 1e-9, "a room of obsidian keeps its lamps");
+        assertEquals(0, LampPick.seen(new Spot(0, 2, 0), 0.1, none));
+        assertEquals(0, LampPick.seen(new Spot(0, 2, 0), 0.1, (x, y, z) -> Way.GROUND), "walled in");
+        // open below only: the crying obsidian on top of it takes its light, whatever ground is over that
+        assertEquals(0, LampPick.seen(new Spot(0, 0, 0), 0, (x, y, z) -> y < 0 ? Way.OPEN : y > 3 ? Way.GROUND : y > 1 ? Way.OPEN : Way.DARK));
     }
 
     @Test

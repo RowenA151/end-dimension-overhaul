@@ -77,10 +77,17 @@ public final class SharedLamps {
         return id == CRYING ? UNLIT : -1;
     }
 
+    /** Only blocks as bright as each other share a lamp: the pack takes its strength from any one of them. */
+    private record Glow(Block block, int light) {
+        static Glow of(BlockState state) {
+            return new Glow(state.getBlock(), state.getLightEmission());
+        }
+    }
+
     /** The lamps of one section, worked out when its first glowing block is built. */
     public static final class Section {
         private Set<LampPick.Spot> kept;
-        private final Map<Block, Map<LampPick.Spot, LampPick.Spot>> shared = new HashMap<>();
+        private final Map<Glow, Map<LampPick.Spot, LampPick.Spot>> shared = new HashMap<>();
 
         /** The block whose lamp {@code state} at {@code pos} uses: {@code pos} itself for a lamp of its own, null for none at all. */
         public BlockPos lamp(BlockGetter level, BlockState state, BlockPos pos, boolean canBeUnlit) {
@@ -90,25 +97,26 @@ public final class SharedLamps {
                 if (kept == null) kept = brightest(level, pos);
                 return kept.contains(here) ? pos : null;
             }
-            LampPick.Spot lamp = shared.computeIfAbsent(state.getBlock(), kind -> LampPick.share(glowing(level, pos, kind))).getOrDefault(here, here);
+            LampPick.Spot lamp = shared.computeIfAbsent(Glow.of(state), kind -> LampPick.share(glowing(level, pos, kind))).getOrDefault(here, here);
             return lamp.equals(here) ? pos : new BlockPos(lamp.x(), lamp.y(), lamp.z());
         }
     }
 
-    /** The glowing blocks of a kind in the section of {@code in}, each with its open sides. */
-    private static Map<LampPick.Spot, Integer> glowing(BlockGetter level, BlockPos in, Block kind) {
+    /** The blocks of one glow in the section of {@code in}, each with its open sides. */
+    private static Map<LampPick.Spot, Integer> glowing(BlockGetter level, BlockPos in, Glow kind) {
         Map<LampPick.Spot, Integer> found = new HashMap<>();
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int i = 0; i < 4096; i++) {
             at.set((in.getX() & ~15) + (i & 15), (in.getY() & ~15) + (i >> 8), (in.getZ() & ~15) + (i >> 4 & 15));
             BlockState there = level.getBlockState(at);
-            if (there.is(kind) && there.getLightEmission() >= LAMP) found.put(new LampPick.Spot(at.getX(), at.getY(), at.getZ()), open(level, at));
+            if (there.is(kind.block) && there.getLightEmission() == kind.light) found.put(new LampPick.Spot(at.getX(), at.getY(), at.getZ()), open(level, at));
         }
         return found;
     }
 
     private static Set<LampPick.Spot> brightest(BlockGetter level, BlockPos in) {
         int x0 = in.getX() & ~15, y0 = in.getY() & ~15, z0 = in.getZ() & ~15;
+        double dark = LookConfig.LAMPS_DARK.get();
         Level all = world;
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         LampPick.Around around = (x, y, z) -> {
@@ -117,8 +125,8 @@ public final class SharedLamps {
             return way(near || all == null ? level.getBlockState(at.set(x, y, z)) : beyond(all, at.set(x, y, z)));
         };
         Map<LampPick.Spot, Double> seen = new HashMap<>();
-        glowing(level, in, Blocks.CRYING_OBSIDIAN).forEach((spot, open) -> {
-            if (open != 0) seen.put(spot, LampPick.seen(spot, around));
+        glowing(level, in, Glow.of(Blocks.CRYING_OBSIDIAN.defaultBlockState())).forEach((spot, open) -> {
+            if (open != 0) seen.put(spot, LampPick.seen(spot, dark, around));
         });
         return LampPick.best(seen, LookConfig.LAMPS_LEAST.get(), (int) LookConfig.LAMPS_MOST.get(), LookConfig.LAMPS_NEAR.get());
     }
@@ -135,9 +143,8 @@ public final class SharedLamps {
     }
 
     private static LampPick.Way way(BlockState state) {
-        if (state.is(Blocks.CRYING_OBSIDIAN)) return LampPick.Way.LAMP;
         if (!state.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) return LampPick.Way.OPEN;
-        return state.is(Blocks.OBSIDIAN) ? LampPick.Way.DARK : LampPick.Way.GROUND;
+        return state.is(Blocks.OBSIDIAN) || state.is(Blocks.CRYING_OBSIDIAN) ? LampPick.Way.DARK : LampPick.Way.GROUND;
     }
 
     private static boolean ours(BlockState state) {

@@ -30,8 +30,8 @@ public final class LampPick {
         }
     }
 
-    /** What light meets on its way: nothing, ground it shows on, rock too dark to show it, or a block that shines itself. */
-    public enum Way { OPEN, GROUND, DARK, LAMP }
+    /** What light meets on its way: nothing, ground it shows on, or rock so dark that it hardly shows. */
+    public enum Way { OPEN, GROUND, DARK }
 
     @FunctionalInterface
     public interface Around {
@@ -57,8 +57,8 @@ public final class LampPick {
         }
     }
 
-    /** How much of a lamp's light at {@code lamp} is seen on the ground round it, 0 to 1. */
-    public static double seen(Spot lamp, Around around) {
+    /** How much of a lamp's light at {@code lamp} is seen on the ground round it, 0 to 1; dark rock shows {@code dark} of what ground does. */
+    public static double seen(Spot lamp, double dark, Around around) {
         double sum = 0;
         for (double[] ray : RAY) {
             boolean open = false;
@@ -66,12 +66,11 @@ public final class LampPick {
                 int x = (int) Math.floor(lamp.x + 0.5 + ray[0] * k), y = (int) Math.floor(lamp.y + 0.5 + ray[1] * k), z = (int) Math.floor(lamp.z + 0.5 + ray[2] * k);
                 if (x == lamp.x && y == lamp.y && z == lamp.z) continue;
                 Way way = around.at(x, y, z);
-                if (way == Way.OPEN) open = true;
-                else if (way == Way.LAMP) open = false; // light passes the blocks that shine, but none leaves them backwards
-                else {
-                    if (way == Way.GROUND && open) sum += SEEN[k];
+                if (way != Way.OPEN) {
+                    if (open) sum += way == Way.DARK ? dark * SEEN[k] : SEEN[k];
                     break;
                 }
+                open = true;
             }
         }
         return sum / RAYS;
