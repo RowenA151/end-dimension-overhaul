@@ -112,13 +112,21 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
         return any;
     }
 
-    /** The shaft's and the Throat's walls: Void Slate strata, solid slate low down, moss on the Throat's faces. */
+    /**
+     * The shaft's and the Throat's walls: Void Slate strata, solid slate low down, moss on the Throat's faces. Up the shaft a
+     * rib of slate winds from ledge to ledge, and Abyss Moss grows on the wall round each vent and in tufts along the rib:
+     * a trail of light that shows the way from one ledge to the next.
+     */
     private static boolean walls(WorldGenLevel level, CaveSites.Site s, int x0, int z0, BlockPos.MutableBlockPos m) {
         BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState(), moss = io.github.rowena151.endoverhaul.life.LifeRules.deepLook(ModUnder.ABYSS_MOSS.get().defaultBlockState(), potential(s));
         int strata = UnderConfig.breachStrataBelowY(), solid = UnderConfig.breachSolidBelowY(), mossBelow = UnderConfig.breachMossBelowY();
         double throatMoss = UnderConfig.breachThroatMoss();
+        double rib = UnderConfig.breachRibWidth() / 2, tufts = UnderConfig.breachRibMoss(), ring = UnderConfig.breachVentMoss();
+        int step = s.kind().ledgeStep();
+        java.util.List<BlockPos> vents = new java.util.ArrayList<>();
+        if (step > 0) for (int i = 1; i <= ledgeCount(s); i++) vents.add(ventSpot(s, s.top() + i * step));
         boolean any = false;
-        int top = Math.min(level.getMaxBuildHeight() - 1, Math.max(strata, solid) + 1);
+        int top = Math.min(level.getMaxBuildHeight() - 1, Math.max(s.kind().breach().mouthFromY() + 8, Math.max(strata, solid) + 1));
         for (int x = x0; x < x0 + 16; x++)
             for (int z = z0; z < z0 + 16; z++)
                 for (int y = s.floor(); y < top; y++) {
@@ -130,6 +138,15 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
                     boolean ledge = nearShaft && CaveSites.inShaft(s, x, y, z, 1) && !CaveSites.inShaft(s, x, y, z, 0) && y >= s.top();
                     BlockState put = null;
                     if (y < solid || y < strata && Math.floorMod(y, 4) < 2) put = slate;
+                    if (nearShaft && y >= s.top() && CaveSites.inShaft(s, x, y, z, 1.5) && open(level, x, y, z)) {
+                        double[] a = CaveSites.axis(s, y);
+                        double t = Math.atan2(z + 0.5 - a[1], x + 0.5 - a[0]), mid = step <= 0 ? 0 : (y - s.top()) / (double) step * 2.1 + s.ph();
+                        if (step > 0 && Math.abs(Math.atan2(Math.sin(t - mid), Math.cos(t - mid))) * CaveSites.shaftWidth(s, y) <= rib) put = frac(h) < tufts ? moss : slate;
+                        for (BlockPos v : vents) {
+                            double d = Math.sqrt(v.distToCenterSqr(x + 0.5, y + 0.5, z + 0.5));
+                            if (d < ring && frac(mix(h)) > d / ring - 0.35) put = moss;
+                        }
+                    }
                     if (ledge && y < mossBelow) put = moss;
                     else if (nearThroat && CaveSites.inThroat(s, x, y, z, 1.5) && frac(h) < throatMoss && open(level, x, y, z)) put = moss;
                     if (put != null) {
@@ -164,20 +181,28 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
                 level.setBlock(m, slate, Block.UPDATE_CLIENTS);
                 any = true;
             }
-        SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x51A7EL));
-        int shards = UnderConfig.breachRimShards();
-        for (int i = 0; i < shards; i++) {
-            double t = (i + r.nextDouble() * 0.6) / Math.max(1, shards) * Math.PI * 2;
-            int y0 = s.kind().breach().mouthFromY() + 8;
-            double[] a = CaveSites.axis(s, y0);
-            double d = s.kind().mouthR() + 1;
-            int x = (int) Math.floor(a[0] + Math.cos(t) * d), z = (int) Math.floor(a[1] + Math.sin(t) * d);
+        for (int[] c : rimSpots(s)) {
+            int x = c[0], z = c[1];
             if (!in(x, z, x0, z0)) continue;
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
             if (y < s.kind().breach().mouthFromY() - 4 || CaveSites.inShaft(s, x, y, z, 0) || !level.getBlockState(m.set(x, y, z)).isSolidRender(level, m)) continue;
             level.setBlock(m, io.github.rowena151.endoverhaul.life.LifeRules.deepLook(natural(), potential(s)), Block.UPDATE_CLIENTS);
         }
         return any;
+    }
+
+    /** The columns {x, z} its rim's Breathing Slate shards are set in. */
+    static java.util.List<int[]> rimSpots(CaveSites.Site s) {
+        SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0x51A7EL));
+        int shards = UnderConfig.breachRimShards();
+        double[] a = CaveSites.axis(s, s.kind().breach().mouthFromY() + 8);
+        double d = s.kind().mouthR() + 1;
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        for (int i = 0; i < shards; i++) {
+            double t = (i + r.nextDouble() * 0.6) / shards * Math.PI * 2;
+            out.add(new int[] {(int) Math.floor(a[0] + Math.cos(t) * d), (int) Math.floor(a[1] + Math.sin(t) * d)});
+        }
+        return out;
     }
 
     /** The seeded life over a breach, for the quiet look its moss and vents are born with (life catch-up's rule). */

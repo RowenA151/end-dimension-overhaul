@@ -249,11 +249,14 @@ public final class CaveSites {
         if (nearMouth(x, z, clear)) return true;
         for (int k = 0; k < kinds.size(); k++) {
             Kind kind = kinds.get(k);
-            int reach = (int) Math.ceil(kind.rMax() * 1.2 + clear), cell = kind.cell();
+            // a breach's throat and shaft are its room, and they wander round its way in on their way up
+            double strays = kind.breach() == null ? 0 : Math.max(kind.rMax() * 1.2, Math.max(kind.shaftR(), kind.mouthR()) * WIDEST_SHAFT) + Math.abs(kind.breach().wander()) * 1.5 + 1 + clear;
+            int reach = (int) Math.ceil(Math.max(kind.rMax() * 1.2 + clear, strays)), cell = kind.cell();
             for (int cx = Math.floorDiv(x - reach, cell); cx <= Math.floorDiv(x + reach, cell); cx++)
                 for (int cz = Math.floorDiv(z - reach, cell); cz <= Math.floorDiv(z + reach, cell); cz++) {
                     Site s = site(k, cx, cz);
                     if (s != null && Math.hypot(s.x() - x, s.z() - z) < Math.max(s.rx(), s.rz()) * 1.2 + clear) return true;
+                    if (s != null && Math.hypot(s.sx() - x, s.sz() - z) < strays) return true;
                 }
         }
         return false;
@@ -471,11 +474,16 @@ public final class CaveSites {
 
     /** The shaft's radius at height y and angle t: its base, flaring above the dome's top + 4, ragged. */
     public static double shaftRadius(Site s, int y, double t) {
+        return shaftWidth(s, y) * (1 + 0.18 * Math.sin(5 * t + y * 0.3 + s.ph()) + 0.08 * Math.sin(11 * t + s.ph()));
+    }
+
+    /** The same without the raggedness: the middle of what it is at height y. */
+    public static double shaftWidth(Site s, int y) {
         Kind k = s.kind();
         double r = k.shaftR();
         int from = k.breach() != null ? k.breach().mouthFromY() : s.top() + 4;
         if (k.flare() > 0) r += Math.max(0, Math.min(k.mouthR() - k.shaftR(), (y - from) * k.flare()));
-        return r * (1 + 0.18 * Math.sin(5 * t + y * 0.3 + s.ph()) + 0.08 * Math.sin(11 * t + s.ph()));
+        return r;
     }
 
     /** Whether End block (x, y, z) is open in the site's shaft (ledges stay rock), grown by {@code grow}. */
