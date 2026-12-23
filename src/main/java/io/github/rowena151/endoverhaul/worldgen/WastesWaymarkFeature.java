@@ -23,7 +23,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 /**
  * The End Wastes' signs (Dec 21): the First's work on the Waymark Arches ({@link WaymarkArchWork}) and the worn crests, which turn
  * the End Stone tops of a ridge noise's crests to Worn End Stone, where fed Scutters dig their best finds. Both are pure seed
- * maths (TallTerrainDensity's arch cells, {@link WornCrests}); a chunk writes only its own columns.
+ * maths (TallTerrainDensity's arch cells, {@link WornCrests}); a chunk writes only its own columns. Every End biome runs it
+ * (biome modifier add_waymark_arches), since an arch near the Wastes' edge reaches into chunks that hold none of them.
  */
 public class WastesWaymarkFeature extends Feature<NoneFeatureConfiguration> {
     static final ResourceKey<Biome> WASTES = ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,

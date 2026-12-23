@@ -17,6 +17,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EndRodBlock;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -29,13 +30,14 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * the shelter of one leg. The paving is worn away toward its ends.
  *
  * <p>Every block is a matter of the arch, its own column and the rock there, and a chunk lays only its own columns, so chunks may
- * come in any order (an arch is up to 60 blocks wide).
+ * come in any order (an arch is up to 60 blocks wide). The bench alone is laid whole by one chunk.
  */
 public final class WaymarkArchWork {
     public static final ResourceKey<LootTable> URN = ResourceKey.create(Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id("pots/waymark_arch"));
 
     /** Blocks round an arch where nothing tall roots. */
     private static final int CLEAR = 6;
+    private static final int NONE = Integer.MIN_VALUE;
 
     private final WorldGenLevel level;
     private final TallTerrain.Arch a;
@@ -67,6 +69,7 @@ public final class WaymarkArchWork {
         double reach = Math.max(a.half() + a.thick() * 2, TerrainShapeConfig.waymarkPaving() + 2);
         for (int x = Math.max(w.x0, Mth.floor(a.x() - reach)); x <= Math.min(w.x0 + 15, Mth.ceil(a.x() + reach)); x++)
             for (int z = Math.max(w.z0, Mth.floor(a.z() - reach)); z <= Math.min(w.z0 + 15, Mth.ceil(a.z() + reach)); z++) w.column(x, z);
+        w.bench();
         return w.placed;
     }
 
@@ -186,33 +189,60 @@ public final class WaymarkArchWork {
     private void crownArrow(int x, int z, double u, double p) {
         if (!a.pointsToWell() || x == mx && z == mz || !arrow(u, p, -a.width(), a.width(), 0.6, 2)) return;
         BlockPos top = crown(x, z);
-        if (top != null) set(top, Blocks.PURPUR_BLOCK.defaultBlockState());
+        if (top == null) return;
+        BlockState was = level.getBlockState(top);
+        if (rock(was) || was.is(Blocks.PURPUR_BLOCK) || was.is(Blocks.END_STONE_BRICKS) || was.is(ModEndStone.CRACKED_END_STONE_BRICKS.get())) set(top, Blocks.PURPUR_BLOCK.defaultBlockState());
+        else if (was.getBlock() instanceof SlabBlock) set(top, Blocks.PURPUR_SLAB.withPropertiesOf(was));
     }
 
-    /** The paved strip through the opening, and the bench and urn by the leg on its {@code +u} side. */
+    /** The paved strip through the opening. */
     private void floor(int x, int z, double u, double p) {
-        double far = Math.abs(p) / TerrainShapeConfig.waymarkPaving(), leg = a.half() - a.thick() - 4;
-        boolean strip = Math.abs(u) < 4.5, seat = Math.abs(u - leg) < 2.5 && Math.abs(p) < 3;
-        if (!strip && !seat) return;
+        if (Math.abs(u) >= 4.5) return;
         BlockPos ground = ground(x, z);
         if (ground == null) return;
-        if (strip) {
-            boolean sign = a.pointsToWell() && arrow(u, p, -5, 8, 1.2, 4);
-            if (sign || share(x, 0, z) > far * far * 1.1 + (Math.abs(u) > 3.5 ? 0.35 : 0)) set(ground, sign ? Blocks.PURPUR_BLOCK.defaultBlockState() : brick(x, ground.getY(), z));
-            return;
-        }
-        if (!level.getBlockState(ground.above()).isAir()) return;
-        // the leg's own frame on the grid: one column along the seat for each step across, so the bench has no doubles
-        Direction back = Direction.getNearest(cos, 0, sin);
+        double far = Math.abs(p) / TerrainShapeConfig.waymarkPaving();
+        boolean sign = a.pointsToWell() && arrow(u, p, -5, 8, 1.2, 4);
+        if (sign || share(x, 0, z) > far * far * 1.1 + (Math.abs(u) > 3.5 ? 0.35 : 0)) set(ground, sign ? Blocks.PURPUR_BLOCK.defaultBlockState() : brick(x, ground.getY(), z));
+    }
+
+    /**
+     * The bench and its urn in the shelter of the leg on the {@code +u} side, on the first stretch of level ground there; none if
+     * there is none. The chunk that holds the middle of the leg's shelter lays the whole of it, up to 4 blocks into the chunks next
+     * door: two chunks that each looked for level ground could choose two places.
+     */
+    private void bench() {
+        double leg = a.half() - a.thick() - 4;
+        Direction back = Direction.getNearest(cos, 0, sin), side = back.getClockWise();
         BlockPos mid = BlockPos.containing(mx + cos * leg + 0.5, 0, mz + sin * leg + 0.5);
-        int side = (x - mid.getX()) * back.getClockWise().getStepX() + (z - mid.getZ()) * back.getClockWise().getStepZ(),
-                deep = (x - mid.getX()) * back.getStepX() + (z - mid.getZ()) * back.getStepZ();
-        if (deep != 0) return;
-        if (Math.abs(side) <= 1) set(ground.above(), Blocks.END_STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, back));
-        else if (side == 2) {
-            set(ground.above(), ModEndStone.FIRST_URN.get().defaultBlockState());
-            RandomizableContainer.setBlockEntityLootTable(level, net.minecraft.util.RandomSource.create(level.getSeed() ^ ground.asLong()), ground.above(), URN);
+        if (mid.getX() >> 4 != x0 >> 4 || mid.getZ() >> 4 != z0 >> 4) return;
+        for (int in = 0; in <= 2; in++)
+            for (int shift : new int[] {0, 1, -1, 2, -2}) {
+                BlockPos at = mid.relative(side, shift).relative(back, -in);
+                int y = floorAt(at.relative(side, -1));
+                if (y == NONE || floorAt(at) != y || floorAt(at.relative(side, 1)) != y || floorAt(at.relative(side, 2)) != y) continue;
+                for (int i = -1; i <= 2; i++) {
+                    BlockPos p = at.relative(side, i).atY(y + 1);
+                    if (i < 2) set(p, Blocks.END_STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, back));
+                    else {
+                        set(p, ModEndStone.FIRST_URN.get().defaultBlockState());
+                        RandomizableContainer.setBlockEntityLootTable(level, net.minecraft.util.RandomSource.create(level.getSeed() ^ p.asLong()), p, URN);
+                    }
+                }
+                return;
+            }
+    }
+
+    /** The height of the ground a bench could stand on at {@code p}'s column; {@link #NONE} without any. */
+    private int floorAt(BlockPos p) {
+        for (BoundingBox b : built) if (p.getX() >= b.minX() - 2 && p.getX() <= b.maxX() + 2 && p.getZ() >= b.minZ() - 2 && p.getZ() <= b.maxZ() + 2) return NONE;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(p.getX(), Mth.floor(a.base() + a.rise() * 0.45), p.getZ());
+        if (!level.getBlockState(m).isAir()) return NONE;
+        for (; m.getY() > a.base() - 12; m.move(Direction.DOWN)) {
+            BlockState s = level.getBlockState(m);
+            if (s.isAir()) continue;
+            return rock(s) || s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.END_STONE_BRICKS) || s.is(ModEndStone.CRACKED_END_STONE_BRICKS.get()) ? m.getY() : NONE;
         }
+        return NONE;
     }
 
     /** The open ground under the arch at column (x, z), or null. */
