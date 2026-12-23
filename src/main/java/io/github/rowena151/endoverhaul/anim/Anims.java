@@ -11,6 +11,8 @@ public final class Anims {
 
     /** The controller that one-shot actions are triggered on (server side, synced by GeckoLib). */
     public static final String ACTION = "action";
+    /** Ticks after a clip is triggered on {@link #ACTION} before it is seen: the time it takes to blend in (GeckoLib counts it from the first frame drawn). */
+    public static final int SEEN_AFTER = 3;
 
     /**
      * Every clip name the code has built a RawAnimation for (filled as classes load and controllers register), so a
@@ -235,15 +237,15 @@ public final class Anims {
     }
 
     /** A controller that plays nothing until one of {@code anims} is triggered, then plays it once over the base pose. */
-    public static <T extends GeoAnimatable> AnimationController<T> actions(T owner, String model, String... anims) {
-        AnimationController<T> c = new BlowController<>(owner, ACTION, 3, state -> PlayState.STOP);
+    public static <T extends GeoAnimatable> BlowController<T> actions(T owner, String model, String... anims) {
+        BlowController<T> c = new BlowController<>(owner, ACTION, SEEN_AFTER, state -> PlayState.STOP);
         for (String a : anims) c.triggerableAnim(a, once(model, a));
         return c;
     }
 
     /** As {@link #actions}, for a fighter: killed in the middle of a wind-up, it drops the pose so its death shows. */
-    public static <T extends net.minecraft.world.entity.LivingEntity & GeoAnimatable> AnimationController<T> fightActions(T owner, String model, String... anims) {
-        AnimationController<T> c = new BlowController<>(owner, ACTION, 3,
+    public static <T extends net.minecraft.world.entity.LivingEntity & GeoAnimatable> BlowController<T> fightActions(T owner, String model, String... anims) {
+        BlowController<T> c = new BlowController<>(owner, ACTION, SEEN_AFTER,
                 state -> !owner.isDeadOrDying() && state.getController().isPlayingTriggeredAnimation() ? PlayState.CONTINUE : PlayState.STOP);
         c.receiveTriggeredAnimations();
         for (String a : anims) c.triggerableAnim(a, once(model, a));

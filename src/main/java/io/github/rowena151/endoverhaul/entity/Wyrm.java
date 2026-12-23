@@ -389,6 +389,8 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
         private Phase phase = Phase.CIRCLE;
         private int time, side = 1, turned;
         private net.minecraft.world.entity.LivingEntity aim;
+        /** Ticks it has been ready to dive but had no turn. */
+        private int waited;
         /** Where the dive goes, and the way there (unit). */
         private Vec3 spot = Vec3.ZERO, way = Vec3.ZERO;
 
@@ -481,7 +483,11 @@ public class Wyrm extends PathfinderMob implements FlyingAnimal, io.github.rowen
             if (time > 0) time--;
             if (time > 0 || biteCooldown > 0 || !seen || flat > r * 1.6 || off.length() < 1.5) return;
             int lands = FlyerCombatConfig.rearTicks() + (int) (off.length() / FlyerCombatConfig.diveSpeed());
-            if (!AttackTurns.claim(Wyrm.this, t, lands)) return;
+            if (!AttackTurns.claim(Wyrm.this, t, lands, waited < FlyerCombatConfig.diveWait() ? FlyerCombatConfig.diveGap() : 0)) {
+                waited++;
+                return;
+            }
+            waited = 0;
             aim = t;
             spot = heart;
             enter(Phase.REAR, FlyerCombatConfig.rearTicks());

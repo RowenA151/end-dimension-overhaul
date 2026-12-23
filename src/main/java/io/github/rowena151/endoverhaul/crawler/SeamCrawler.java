@@ -369,12 +369,16 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
 
         @Override
         protected void uncrouch() {
-            crawler.stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "pounce_windup");
+            crawler.stopTriggeredAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, null);
+        }
+
+        @Override
+        protected void pushOff() {
+            crawler.playAction("leap");
         }
 
         @Override
         protected void sprung() {
-            crawler.playAction("leap");
             crawler.playSound(ModSounds.SEAM_CRAWLER_POUNCE.get(), 1.0F, 1.0F);
         }
 
@@ -712,12 +716,12 @@ public class SeamCrawler extends Spider implements io.github.rowena151.endoverha
     }
 
     /** Its one-shot actions (triggered by {@link #playAction}), over the base clip. */
-    protected software.bernie.geckolib.animation.AnimationController<SeamCrawler> actions() {
+    protected io.github.rowena151.endoverhaul.anim.BlowController<SeamCrawler> actions() {
         return actions("pounce_windup", "sprawl", "drop_windup");
     }
 
     /** The one-shots every Crawler has, and {@code own}. */
-    protected final software.bernie.geckolib.animation.AnimationController<SeamCrawler> actions(String... own) {
+    protected final io.github.rowena151.endoverhaul.anim.BlowController<SeamCrawler> actions(String... own) {
         var c = io.github.rowena151.endoverhaul.anim.Anims.fightActions((SeamCrawler) this, model(), "leap", "attack", "bite_windup", "bite", "bite_miss", "spin", "hurt");
         for (String a : own) c.triggerableAnim(a, io.github.rowena151.endoverhaul.anim.Anims.once(model(), a));
         return c;

@@ -110,6 +110,10 @@ final class PlayTour {
     private static volatile boolean careful;
     /** For a careful bot: where the nearest creature is that is about to strike it; null if none. */
     private static volatile Vec3 threat;
+    /** Whether that one comes flying, in a straight line. */
+    private static volatile boolean diving;
+    /** Which way it steps out of a dive's line (0: none comes), and how long a Glare has been charging. */
+    private static int aside, glared;
     private static int threatTicks;
     /** For a careful bot in a dragon fight: where the dragon is while one of its attacks goes on; null if none does. */
     private static volatile Vec3 dodge;
@@ -1232,6 +1236,7 @@ final class PlayTour {
                     : WindUp.of(m);
             if (up && (near == null || m.distanceToSqr(p) < near.distanceToSqr(p))) near = m;
         }
+        diving = near instanceof io.github.rowena151.endoverhaul.entity.Wyrm;
         threatTicks = near == null ? 0 : threatTicks + 1;
         return threatTicks > NOTICE ? near.position() : null;
     }
@@ -1404,11 +1409,18 @@ final class PlayTour {
         Vec3 from = threat;
         if (from != null) {
             mc.options.keyUse.setDown(false);
-            heading = yawTo(me, me.position().scale(2).subtract(from));
-            look(me, from.add(0, 1.5, 0), 0.5F); // it keeps its eyes on it and backs away
+            Vec3 off = me.position().subtract(from).multiply(1, 0, 1);
+            if (diving) { // out of the line of a dive, to the side the arena lies on: backing off along it only meets it later
+                Vec3 side = new Vec3(-off.z, 0, off.x);
+                if (aside == 0) aside = home != null && side.dot(home.subtract(me.position())) < 0 ? -1 : 1; // and it keeps to that side
+                heading = yawTo(me, me.position().add(side.scale(aside)));
+            } else heading = yawTo(me, me.position().add(off));
+            look(me, from.add(0, 1.5, 0), 0.5F); // it keeps its eyes on it as it goes
             walk(mc, me, heading);
             return;
         }
+        aside = 0;
+        if (careful && hide(mc, me)) return;
         BlockPos job = errand;
         if (job != null) {
             mc.options.keyUse.setDown(false);
@@ -1460,6 +1472,30 @@ final class PlayTour {
         else if (headingTicks-- <= 0) turn(me, me.getRandom().nextFloat() * 120 - 60, 60);
         walk(mc, me, heading);
         aim(me, heading, 6, 0.15F);
+    }
+
+    /** From a Shellward's Glare, once it has seen it charge, to the nearest place its Eye can't see; false if none charges or there is none. */
+    private static boolean hide(Minecraft mc, LocalPlayer me) {
+        io.github.rowena151.endoverhaul.entity.Shellward eye = null;
+        for (Entity e : mc.level.entitiesForRendering()) if (e instanceof io.github.rowena151.endoverhaul.entity.Shellward s && s.isAlive() && s.isCharging() && s.distanceTo(me) < 16) eye = s;
+        glared = eye == null ? 0 : glared + 1;
+        if (glared <= NOTICE) return false;
+        Vec3 from = eye.getEyePosition(), to = null;
+        for (int dx = -6; dx <= 6; dx++)
+            for (int dz = -6; dz <= 6; dz++)
+                for (int dy = 1; dy >= -1; dy--) {
+                    BlockPos p = me.blockPosition().offset(dx, dy, dz);
+                    Vec3 at = Vec3.atBottomCenterOf(p);
+                    if (to != null && at.distanceToSqr(me.position()) >= to.distanceToSqr(me.position()) || !mc.level.getBlockState(p).getCollisionShape(mc.level, p).isEmpty()
+                            || !mc.level.getBlockState(p.above()).getCollisionShape(mc.level, p.above()).isEmpty() || mc.level.getBlockState(p.below()).getCollisionShape(mc.level, p.below()).isEmpty()) continue;
+                    if (mc.level.clip(new net.minecraft.world.level.ClipContext(at.add(0, me.getEyeHeight(), 0), from, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                            net.minecraft.world.level.ClipContext.Fluid.NONE, me)).getType() != net.minecraft.world.phys.HitResult.Type.MISS) to = at;
+                }
+        if (to == null) return false;
+        mc.options.keyUse.setDown(false);
+        look(me, from, 0.5F);
+        if (to.distanceToSqr(me.position()) > 0.1) steer(me, yawTo(me, to)); // walk() keeps off walls, and this one it wants
+        return true;
     }
 
     /** An angered Wyrm is no monster and never says it is aggressive; it is shot at until it dives within reach. */
@@ -1728,18 +1764,23 @@ final class PlayTour {
     static void walk(Minecraft mc, LocalPlayer me, float yaw) {
         for (int i = 0; i < 12 && !safe(mc, me, yaw); i++) yaw = heading = Mth.wrapDegrees(heading + 30);
         if (!safe(mc, me, yaw)) return;
-        float off = Mth.wrapDegrees(yaw - me.getYRot());
-        forward = Math.abs(off) < 67;
-        back = Math.abs(off) > 113;
-        right = off > 22 && off < 158;
-        left = off < -22 && off > -158;
-        jump = me.horizontalCollision || me.isInFluidType();
+        steer(me, yaw);
         stuck = me.position().distanceToSqr(lastPos) < 0.001 ? stuck + 1 : 0;
         lastPos = me.position();
         if (stuck > 25) {
             stuck = 0;
             turn(me, 100, 60);
         }
+    }
+
+    /** Holds the keys that take it toward {@code yaw}, wherever it looks. */
+    private static void steer(LocalPlayer me, float yaw) {
+        float off = Mth.wrapDegrees(yaw - me.getYRot());
+        forward = Math.abs(off) < 67;
+        back = Math.abs(off) > 113;
+        right = off > 22 && off < 158;
+        left = off < -22 && off > -158;
+        jump = me.horizontalCollision || me.isInFluidType();
     }
 
     private static boolean safe(Minecraft mc, LocalPlayer me, float yaw) {

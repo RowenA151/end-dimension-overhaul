@@ -66,6 +66,11 @@ public final class SmokeTest {
             AngryCrowd.start(server, () -> failed = !(finished = true));
             return;
         }
+        if (System.getProperty("endoverhaul.smokeOnly", "").equals("longsession")) { // and this, for hours of game time
+            failed = true;
+            LongSession.start(server, () -> failed = !(finished = true));
+            return;
+        }
         List<Check> checks = new ArrayList<>();
         Consumer<Check> add = checks::add;
         ServerLevel end = server.getLevel(Level.END);
@@ -4276,7 +4281,7 @@ public final class SmokeTest {
     }
 
     /** The JVM's class histogram (it runs a full collection first), a row a class. */
-    private static String[] histogramRows() {
+    static String[] histogramRows() {
         try {
             Object out = java.lang.management.ManagementFactory.getPlatformMBeanServer().invoke(
                     new javax.management.ObjectName("com.sun.management:type=DiagnosticCommand"), "gcClassHistogram",

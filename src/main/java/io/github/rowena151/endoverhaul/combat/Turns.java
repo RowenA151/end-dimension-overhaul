@@ -15,7 +15,8 @@ import java.util.UUID;
 public final class Turns {
     private record Place(int attacker, long until) {}
 
-    private record Landing(int attacker, long at) {}
+    /** A blow that lands at {@code at}, and wants nobody else's in the {@code clear} ticks before it. */
+    private record Landing(int attacker, long at, int clear) {}
 
     private static final class Queue {
         final List<Place> places = new ArrayList<>(3);
@@ -26,13 +27,18 @@ public final class Turns {
             places.removeIf(p -> p.attacker == attacker || p.until <= now);
         }
 
-        /** Would a blow of {@code attacker} at {@code at} fall within {@code gap} ticks of someone else's? */
-        boolean clash(int attacker, long at, int gap) {
-            for (Landing l : landings) if (l.attacker != attacker && Math.abs(l.at - at) < gap) return true;
+        /** Would a blow of {@code attacker} at {@code at} fall within {@code gap} ticks of someone else's, or either in the clear time before the other? */
+        boolean clash(int attacker, long at, int gap, int clear) {
+            for (Landing l : landings) {
+                long after = at - l.at;
+                if (l.attacker != attacker && (after >= 0 ? after < Math.max(gap, clear) : -after < Math.max(gap, l.clear))) return true;
+            }
             return false;
         }
     }
 
+    /** The longest clear time anyone has asked for: how long a landing is remembered. */
+    private int longest;
     private final Map<UUID, Queue> queues = new HashMap<>();
 
     /**
@@ -41,16 +47,22 @@ public final class Turns {
      * within {@code gap} ticks of this one. An attacker that already holds a place needs only the last.
      */
     public boolean claim(UUID target, int attacker, long now, int lands, int hold, int most, int gap) {
+        return claim(target, attacker, now, lands, hold, most, gap, gap);
+    }
+
+    /** The same for a blow that no other may land in the {@code clear} ticks before; after it {@code gap} is enough. */
+    public boolean claim(UUID target, int attacker, long now, int lands, int hold, int most, int gap, int clear) {
+        longest = Math.max(longest, Math.max(gap, clear));
         if (queues.size() > 64) prune(now);
         Queue q = queues.computeIfAbsent(target, k -> new Queue());
         boolean holds = holds(q, attacker, now);
-        q.landings.removeIf(l -> l.at <= now - gap);
-        if (q.clash(attacker, now + lands, gap)) return false;
+        q.landings.removeIf(l -> l.at <= now - longest);
+        if (q.clash(attacker, now + lands, gap, clear)) return false;
         q.drop(attacker, now);
         if (!holds && (q.places.size() >= most || now < q.nextStart)) return false;
         q.places.add(new Place(attacker, now + hold));
         q.landings.removeIf(l -> l.attacker == attacker && l.at > now);
-        q.landings.add(new Landing(attacker, now + lands));
+        q.landings.add(new Landing(attacker, now + lands, clear));
         if (!holds) q.nextStart = now + gap;
         return true;
     }
@@ -74,7 +86,7 @@ public final class Turns {
         Queue q = queues.get(target);
         if (q == null) return;
         q.drop(attacker, now);
-        q.landings.replaceAll(l -> l.attacker == attacker && l.at > now ? new Landing(attacker, now) : l);
+        q.landings.replaceAll(l -> l.attacker == attacker && l.at > now ? new Landing(attacker, now, l.clear) : l);
     }
 
     private static boolean holds(Queue q, int attacker, long now) {

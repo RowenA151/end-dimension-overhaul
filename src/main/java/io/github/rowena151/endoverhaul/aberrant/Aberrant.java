@@ -154,6 +154,12 @@ public class Aberrant extends EnderMan {
             clawRest = c == CLAW_RIGHT || c == CLAW_LEFT ? 10 : c == CLAW_MISS ? MobCombatConfig.ABERRANT_CLAW.get().miss() : MobCombatConfig.MOST_WINDUP + 5;
         }
 
+        /** Its arms are posed straight from its state, with nothing to blend in. */
+        @Override
+        protected int seenAfter() {
+            return 0;
+        }
+
         @Override
         protected void stopClip(String name) {
             entityData.set(DATA_CLAW, CLAW_REST);
