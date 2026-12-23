@@ -101,11 +101,13 @@ public final class SharedLamps {
         }
     }
 
-    /** The place of the lamp a block uses, and the light the pack is told of it. */
-    public record Told(BlockPos lamp, int light) {
-        /** Neither a lamp nor a wall: each face is to name the place before it as its block. */
-        public boolean clear() {
-            return light == GLOW;
+    /**
+     * The place of the lamp a block uses, and the light the pack is told of it. {@code clear}: a cap that is neither a lamp nor
+     * a wall, each face of which is to name the place before it as its block.
+     */
+    public record Told(BlockPos lamp, int light, boolean clear) {
+        Told(BlockPos lamp, int light) {
+            this(lamp, light, false);
         }
     }
 
@@ -137,7 +139,7 @@ public final class SharedLamps {
             int light = glow.light;
             if (cap && gathered != null) {
                 Integer many = gathered.get(lamp);
-                if (many == null) return new Told(pos, GLOW);
+                if (many == null) return new Told(pos, GLOW, true);
                 light = LampPick.asOne(light, many);
             }
             return new Told(lamp.equals(here) ? pos : new BlockPos(lamp.x(), lamp.y(), lamp.z()), light);

@@ -42,15 +42,19 @@ public abstract class SodiumSharedLampsMixin {
     @Unique
     private static synchronized void endoverhaul$find(Class<?> renderer) {
         if (endoverhaul$sought) return;
+        MethodHandles.Lookup in = MethodHandles.lookup(); // the renderer's own, as this is merged into it
         try {
-            MethodHandles.Lookup in = MethodHandles.lookup(); // the renderer's own, as this is merged into it
             MethodHandle begin = in.findVirtual(renderer, "beginBlock", MethodType.methodType(void.class, int.class, byte.class, byte.class, int.class, int.class, int.class));
-            Class<?> quad = Class.forName("net.caffeinemc.mods.sodium.client.render.frapi.mesh.QuadViewImpl", false, renderer.getClassLoader());
-            endoverhaul$face = in.findVirtual(quad, "lightFace", MethodType.methodType(Direction.class)).asType(MethodType.methodType(Direction.class, Object.class));
             endoverhaul$level = in.findGetter(renderer, "level", BlockAndTintGetter.class).asType(MethodType.methodType(BlockAndTintGetter.class, Object.class));
             endoverhaul$begin = begin.asType(begin.type().changeParameterType(0, Object.class));
         } catch (ReflectiveOperationException | LinkageError e) {
             endoverhaul$begin = null;
+        }
+        try {
+            Class<?> quad = Class.forName("net.caffeinemc.mods.sodium.client.render.frapi.mesh.QuadViewImpl", false, renderer.getClassLoader());
+            endoverhaul$face = in.findVirtual(quad, "lightFace", MethodType.methodType(Direction.class)).asType(MethodType.methodType(Direction.class, Object.class));
+        } catch (ReflectiveOperationException | LinkageError e) {
+            endoverhaul$face = null; // caps that are no lamps stop light then
         }
         endoverhaul$sought = true;
     }
@@ -110,11 +114,7 @@ public abstract class SodiumSharedLampsMixin {
                 SharedLamps.shared();
                 return;
             }
-            if (told.clear()) {
-                endoverhaul$clear = told.light();
-                SharedLamps.shared();
-                return;
-            }
+            if (told.clear() && endoverhaul$face != null) endoverhaul$clear = told.light(); // told below, then again for each face
             BlockPos lamp = told.lamp();
             if (lamp.equals(pos) && told.light() == state.getLightEmission()) return;
             endoverhaul$begin.invokeExact((Object) this, endoverhaul$id, endoverhaul$type, (byte) told.light(), endoverhaul$x + lamp.getX() - pos.getX(),
