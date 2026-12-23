@@ -104,7 +104,7 @@ public final class StarfallView {
         return new Far(mid.subtract(step.scale(FAR_LIFE * 0.45)), step, now, 0.6F + r.nextFloat() * 0.8F, r.nextInt(5) == 0 ? CYAN : GOLD);
     }
 
-    private static void light() {
+    static void light() {
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
         RenderSystem.depthMask(false);
@@ -112,7 +112,7 @@ public final class StarfallView {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
     }
 
-    private static void done() {
+    static void done() {
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
         RenderSystem.defaultBlendFunc();
@@ -243,7 +243,8 @@ public final class StarfallView {
         }
     }
 
-    private static void glow(BufferBuilder b, Vec3 p, Vector3f u, Vector3f v, double size, float[] c, float a) {
+    /** A round of light turned to the eye: {@code a} strong in its middle, none at its rim. */
+    static void glow(BufferBuilder b, Vec3 p, Vector3f u, Vector3f v, double size, float[] c, float a) {
         for (int k = 0; k < 16; k++) {
             put(b, p.x, p.y, p.z, c, a);
             rim(b, p, u, v, size, k * Math.PI / 8, c);

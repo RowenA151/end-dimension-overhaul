@@ -35,7 +35,10 @@ import software.bernie.geckolib.util.RenderUtil;
 public interface QuickCubes<T extends GeoAnimatable> extends GeoRenderer<T> {
     @Override
     default void renderCubesOfBone(PoseStack pose, GeoBone bone, VertexConsumer buffer, int light, int overlay, int colour) {
-        if (!bone.isHidden() && !bone.getCubes().isEmpty()) Baked.of(bone).draw(pose.last(), buffer, light, overlay, colour, Baked.glow);
+        if (bone.isHidden() || bone.getCubes().isEmpty()) return;
+        Baked b = Baked.of(bone);
+        if (DragonShade.taking()) b.shade(pose.last().pose());
+        b.draw(pose.last(), buffer, light, overlay, colour, Baked.glow);
     }
 
     /** Drops what was worked out for the models and glow textures of before. */
@@ -98,6 +101,22 @@ public interface QuickCubes<T extends GeoAnimatable> extends GeoRenderer<T> {
             Baked b = BONES.get(bone);
             if (b == null) BONES.put(bone, b = new Baked(bone));
             return b;
+        }
+
+        /** Hands its sides to {@link DragonShade}. */
+        private void shade(Matrix4f place) {
+            float[] x = new float[4], z = new float[4];
+            for (int s = 0; s < sides.length; s += SIDE) {
+                for (int i = 0; i < 4; i++) {
+                    int c = s + CORNERS + i * CORNER;
+                    place.transformPosition(sides[c], sides[c + 1], sides[c + 2], at);
+                    x[i] = DragonShade.x(at.x, at.y);
+                    z[i] = DragonShade.z(at.z, at.y);
+                }
+                // a box turned to the light with one half of its sides is turned away with the other: they lie on the same place
+                if ((x[2] - x[0]) * (z[3] - z[1]) - (z[2] - z[0]) * (x[3] - x[1]) < 0) continue;
+                DragonShade.side(x[0], z[0], x[1], z[1], x[2], z[2], x[3], z[3]);
+            }
         }
 
         private float[] lit(Texels by) {

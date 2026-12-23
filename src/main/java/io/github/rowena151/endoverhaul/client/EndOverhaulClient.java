@@ -351,6 +351,9 @@ public final class EndOverhaulClient {
         CarryView.register(); // docs/22: what it looks like to be carried by skyfish
         MigrationView.register(); // docs/22: the migration routes' currents
         StarfallView.register(); // docs/11: Starfall
+        DragonShade.register(); // Dec 23: a dragon's shadow on the land
+        CrystalHalo.register(); // Dec 23: the light round End Crystals
+        PartingView.register(); // Dec 23: creatures seen to go
         DrifterTrail.register(); // a gliding Void Drifter's trails
         DomeEdge.register();
         io.github.rowena151.endoverhaul.compat.SpyglassImprovementsCompat.register();
