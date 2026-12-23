@@ -10,9 +10,9 @@ class WaypostLayoutTest {
     @Test
     void stairClimbsOneBlockPerCellWithHeadroom() {
         for (int door = 0; door < 4; door++)
-            for (int upper = 6; upper <= 44; upper++) {
-                WaypostLayout l = new WaypostLayout(door, upper, 5);
-                assertEquals(upper + 5, l.lantern);
+            for (int upper = 6; upper <= 44; upper++) for (int lift = 4; lift <= 12; lift++) {
+                WaypostLayout l = new WaypostLayout(door, upper, lift);
+                assertEquals(upper + lift, l.lantern);
                 for (int k = 0; k < l.steps(); k++) {
                     int[] a = l.cell(k), b = l.cell(k + 1);
                     assertEquals(1, Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]), "steps " + k + " and " + (k + 1) + " not side by side");
@@ -21,6 +21,10 @@ class WaypostLayoutTest {
                 }
                 // the last step's top is the lantern's floor
                 assertEquals(l.lantern, l.stepY(l.steps() - 1) + 1);
+                // which it leads out onto, with half the ring still floored round the anchor
+                int[] out = l.cell(l.steps());
+                assertTrue(l.lanternFloor(out[0], out[1], l.lantern - 1), "the last step leads onto nothing");
+                assertEquals(4, java.util.Arrays.stream(WaypostLayout.RING).filter(c -> l.lanternFloor(c[0], c[1], l.lantern - 1)).count());
                 // doors through mid-wall: edge cells only
                 int[] lo = l.lowerDoor(), up = l.upperDoor();
                 assertEquals(1, Math.abs(lo[0]) + Math.abs(lo[1]));

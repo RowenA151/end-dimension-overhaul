@@ -3759,6 +3759,7 @@ public final class SmokeTest {
             require(elders > 0, "no Elder Duskcap stood in any of " + holders + " Elder chunks near " + java.util.Arrays.toString(mush));
             require(puffs > 0, "no Spore Puffs within 2 chunks of the Duskcap Forest at " + java.util.Arrays.toString(mush));
         }));
+        add.accept(new Check("Duskcap Forest floor (Dec 23): fallen giants and fairy rings lie in the groves", () -> DuskcapFloorSmoke.check(end, l)));
         add.accept(new Check("The Crystal Shelf grows crystal spires, and a Drift Crystal there holds a low-gravity field", () -> {
             var rnd = new java.util.Random(17);
             int crystals = 0, tried = 0;

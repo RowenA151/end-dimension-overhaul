@@ -281,6 +281,11 @@ public final class ClientTour {
         perTick = r;
     }
 
+    /** The stop has shown all it has to: on to the next within {@code ticks}. */
+    static void soon(int ticks) {
+        Minecraft.getInstance().execute(() -> timer = Math.min(timer, ticks));
+    }
+
     private static void run(Minecraft mc, Stop s) {
         perTick = null;
         EndOverhaul.LOGGER.info("TOUR stop {}: {}", s.name(), s.commands());
