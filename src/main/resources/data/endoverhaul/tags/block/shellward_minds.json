@@ -1,0 +1,13 @@
+{
+  "values": [
+    "minecraft:chest",
+    "minecraft:trapped_chest",
+    "minecraft:barrel",
+    "minecraft:vault",
+    "endoverhaul:trial_vault",
+    "endoverhaul:cracked_vault",
+    "endoverhaul:guarded_vault",
+    "endoverhaul:top_vault",
+    "endoverhaul:ruin_vault"
+  ]
+}

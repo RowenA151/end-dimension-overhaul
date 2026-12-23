@@ -1,1045 +1,107 @@
 {
- "s1a": [
-  [
-   0.08,
-   2.02,
-   "One at the door."
-  ],
-  [
-   2.62,
-   4.28,
-   "It is small."
-  ],
-  [
-   4.88,
-   7.11,
-   "Two hundred and six."
-  ]
- ],
- "s1b": [
-  [
-   0.08,
-   2.88,
-   "It looks at the flat dragon."
-  ],
-  [
-   3.48,
-   5.92,
-   "That is not the dragon."
-  ],
-  [
-   6.52,
-   8.25,
-   "It has wings."
-  ],
-  [
-   8.85,
-   10.44,
-   "It is flat."
-  ]
- ],
- "s1c": [
-  [
-   0.08,
-   1.88,
-   "It is through."
-  ],
-  [
-   2.48,
-   4.45,
-   "It has fire."
-  ],
-  [
-   5.05,
-   7.42,
-   "A small one. In a box."
-  ],
-  [
-   8.02,
-   10.85,
-   "Keep it off the water."
-  ]
- ],
- "s2a": [
-  [
-   0.08,
-   1.67,
-   "It is loud."
-  ],
-  [
-   2.27,
-   4.28,
-   "It has hard feet."
-  ]
- ],
- "s2b": [
-  [
-   0.08,
-   2.38,
-   "It gives them a hand."
-  ],
-  [
-   2.98,
-   5.35,
-   "They do not eat hands."
-  ]
- ],
- "s2c": [
-  [
-   0.08,
-   1.58,
-   "Stop."
-  ],
-  [
-   2.06,
-   4.29,
-   "It does not hear us."
-  ],
-  [
-   4.89,
-   6.39,
-   "Dragon."
-  ]
- ],
- "s2d": [
-  [
-   0.08,
-   1.81,
-   "Under. Under."
-  ]
- ],
- "s3a": [
-  [
-   0.08,
-   1.67,
-   "It is here."
-  ],
-  [
-   2.27,
-   4.21,
-   "Do not touch it."
-  ],
-  [
-   4.81,
-   6.89,
-   "It has no fingers."
-  ],
-  [
-   7.49,
-   9.37,
-   "It has the box."
-  ],
-  [
-   9.97,
-   13.47,
-   "The box is close to the water."
-  ]
- ],
- "s3b": [
-  [
-   0.08,
-   1.58,
-   "Give."
-  ],
-  [
-   2.06,
-   4.72,
-   "The last one gives a boot."
-  ]
- ],
- "s3c": [
-  [
-   0.08,
-   1.88,
-   "Down is there."
-  ],
-  [
-   2.48,
-   5.3,
-   "It breaks if it falls."
-  ],
-  [
-   5.9,
-   8.06,
-   "Nine hundred steps."
-  ]
- ],
- "s4a": [
-  [
-   0.08,
-   1.74,
-   "Where is it?"
-  ],
-  [
-   2.34,
-   4.28,
-   "Under the floor."
-  ],
-  [
-   4.88,
-   6.82,
-   "What is with it?"
-  ],
-  [
-   7.42,
-   8.92,
-   "Legs."
-  ]
- ],
- "s4b": [
-  [
-   0.08,
-   1.58,
-   "Above."
-  ],
-  [
-   2.06,
-   3.56,
-   "Above it."
-  ]
- ],
- "s4c": [
-  [
-   0.08,
-   1.59,
-   "They sing."
-  ],
-  [
-   2.19,
-   4.21,
-   "They do not sing."
-  ],
-  [
-   4.81,
-   7.54,
-   "Get away from the loud one."
-  ]
- ],
- "s4d": [
-  [
-   0.08,
-   2.24,
-   "Stone. Stone. None."
-  ]
- ],
- "s5a": [
-  [
-   0.08,
-   1.81,
-   "Does it land?"
-  ],
-  [
-   2.41,
-   3.91,
-   "Not yet."
-  ],
-  [
-   4.39,
-   6.12,
-   "Does it land?"
-  ],
-  [
-   6.72,
-   8.22,
-   "Not yet."
-  ]
- ],
- "s5b": [
-  [
-   0.08,
-   2.17,
-   "It lands in water."
-  ],
-  [
-   2.77,
-   4.74,
-   "Whose water?"
-  ],
-  [
-   5.34,
-   7.64,
-   "Nobody puts it there."
-  ]
- ],
- "s5c": [
-  [
-   0.08,
-   2.24,
-   "The drifter has it."
-  ],
-  [
-   2.84,
-   5.24,
-   "Does it eat them?"
-  ],
-  [
-   5.84,
-   7.92,
-   "It spits them out."
-  ]
- ],
- "s6a": [
-  [
-   0.08,
-   2.09,
-   "Why does it stop?"
-  ],
-  [
-   2.69,
-   6.45,
-   "They fold. Then they do not move."
-  ]
- ],
- "s6b": [
-  [
-   0.08,
-   1.74,
-   "Is it empty?"
-  ],
-  [
-   2.34,
-   4.39,
-   "It makes air."
-  ]
- ],
- "s6c": [
-  [
-   0.08,
-   2.31,
-   "It does not look up."
-  ]
- ],
- "s7a": [
-  [
-   0.08,
-   2.74,
-   "That one is from our well."
-  ],
-  [
-   3.34,
-   5.57,
-   "It does not look up."
-  ],
-  [
-   6.17,
-   8.39,
-   "It does not know us."
-  ]
- ],
- "s7b": [
-  [
-   0.08,
-   2.52,
-   "It is behind the stone."
-  ],
-  [
-   3.12,
-   5.64,
-   "Do not put the head out."
-  ]
- ],
- "s7d": [
-  [
-   0.08,
-   2.45,
-   "It has it by the feet."
-  ],
-  [
-   3.05,
-   5.42,
-   "It lets go of the box."
-  ]
- ],
- "s7c": [
-  [
-   0.08,
-   2.52,
-   "The Keeper comes apart."
-  ],
-  [
-   3.12,
-   4.85,
-   "Bring a bowl."
-  ]
- ],
- "s8a": [
-  [
-   0.08,
-   2.24,
-   "It walks out there."
-  ],
-  [
-   2.84,
-   4.57,
-   "Stop looking."
-  ],
-  [
-   5.17,
-   7.18,
-   "It is very small."
-  ]
- ],
- "s8b": [
-  [
-   0.08,
-   2.88,
-   "The dragon drinks the light."
-  ],
-  [
-   3.48,
-   6.42,
-   "It throws sticks at the light."
-  ]
- ],
- "s8c": [
-  [
-   0.08,
-   2.38,
-   "Get behind the stone."
-  ],
-  [
-   2.98,
-   4.64,
-   "Which stone?"
-  ],
-  [
-   5.24,
-   6.89,
-   "The big one."
-  ]
- ],
- "s8d": [
-  [
-   0.08,
-   1.58,
-   "It runs."
-  ],
-  [
-   2.06,
-   4.43,
-   "It runs the wrong way."
-  ]
- ],
- "s9a": [
-  [
-   0.08,
-   2.24,
-   "It hits the dragon."
-  ],
-  [
-   2.84,
-   4.35,
-   "With what?"
-  ],
-  [
-   4.95,
-   6.89,
-   "The small knife."
-  ]
- ],
- "s9b": [
-  [
-   0.08,
-   2.02,
-   "The dragon goes."
-  ],
-  [
-   2.62,
-   4.94,
-   "It goes to fold."
-  ]
- ],
- "s9c": [
-  [
-   0.08,
-   2.02,
-   "It is too quiet."
-  ],
-  [
-   2.62,
-   4.71,
-   "That is the chain."
-  ]
- ],
- "s9d": [
-  [
-   0.08,
-   2.48,
-   "It takes the egg."
-  ],
-  [
-   3.08,
-   4.58,
-   "Let it."
-  ]
- ],
- "s10a": [
-  [
-   0.08,
-   1.67,
-   "It goes up."
-  ],
-  [
-   2.27,
-   4.49,
-   "Nothing is up there."
-  ]
- ],
- "s10c": [
-  [
-   0.08,
-   2.31,
-   "It has the egg."
-  ],
-  [
-   2.91,
-   5.28,
-   "It goes the wrong way."
-  ],
-  [
-   5.88,
-   8.25,
-   "The door is behind it."
-  ]
- ],
- "s10d": [
-  [
-   0.08,
-   1.95,
-   "It folds again."
-  ],
-  [
-   2.55,
-   4.61,
-   "It makes air."
-  ],
-  [
-   5.21,
-   7.44,
-   "Two hundred and six."
-  ],
-  [
-   8.04,
-   9.62,
-   "Still here."
-  ]
- ],
- "s10b": [
-  [
-   0.08,
-   2.45,
-   "Something is up there."
-  ]
- ],
- "l01_0": [
-  [
-   0.08,
-   4.6,
-   "This is our stone. It has one well."
-  ]
- ],
- "l01_1": [
-  [
-   0.08,
-   3.91,
-   "We come up out of the wells."
-  ]
- ],
- "l01_2": [
-  [
-   0.08,
-   4.3,
-   "We lay a path to the next stone."
-  ]
- ],
- "l01_3": [
-  [
-   0.08,
-   3.03,
-   "Now it ends in air."
-  ]
- ],
- "l01_4": [
-  [
-   0.08,
-   5.08,
-   "The one poured after us stands over there."
-  ]
- ],
- "l01_5": [
-  [
-   0.08,
-   3.23,
-   "It puts both arms up."
-  ]
- ],
- "l01_6": [
-  [
-   0.08,
-   4.21,
-   "The jar in our hands is for it."
-  ]
- ],
- "l01_7": [
-  [
-   0.08,
-   2.74,
-   "Something falls."
-  ]
- ],
- "l02_0": [
-  [
-   0.08,
-   2.28,
-   "It is warm."
-  ]
- ],
- "l02_1": [
-  [
-   0.08,
-   4.89,
-   "Near it our hands stop arriving early."
-  ]
- ],
- "l02_2": [
-  [
-   0.08,
-   3.91,
-   "Nine steps to the next well."
-  ]
- ],
- "l02_3": [
-  [
-   0.08,
-   1.58,
-   "Nine."
-  ]
- ],
- "l02_4": [
-  [
-   0.08,
-   3.42,
-   "The far stones come in."
-  ]
- ],
- "l02_5": [
-  [
-   0.08,
-   3.42,
-   "We put the egg up high."
-  ]
- ],
- "l02_6": [
-  [
-   0.08,
-   2.64,
-   "What laid this?"
-  ]
- ],
- "l03_0": [
-  [
-   0.08,
-   4.01,
-   "This is the one that laid it."
-  ]
- ],
- "l03_1": [
-  [
-   0.08,
-   3.62,
-   "The egg does not come up."
-  ]
- ],
- "l03_2": [
-  [
-   0.08,
-   3.33,
-   "It lies down round it."
-  ]
- ],
- "l03_3": [
-  [
-   0.08,
-   4.3,
-   "There are more of them up there."
-  ]
- ],
- "l03_4": [
-  [
-   0.08,
-   3.23,
-   "All of it comes down."
-  ]
- ],
- "l03_5": [
-  [
-   0.08,
-   2.74,
-   "Water. It burns."
-  ]
- ],
- "l03_6": [
-  [
-   0.08,
-   4.21,
-   "Things fall in it. They get up."
-  ]
- ],
- "l03_7": [
-  [
-   0.08,
-   3.82,
-   "Something counts our steps."
-  ]
- ],
- "l03_8": [
-  [
-   0.08,
-   3.33,
-   "It eats what it finds."
-  ]
- ],
- "l03_9": [
-  [
-   0.08,
-   4.5,
-   "We stand closer to the dragon now."
-  ]
- ],
- "l04_0": [
-  [
-   0.08,
-   4.6,
-   "Our stones cannot carry both lands."
-  ]
- ],
- "l04_1": [
-  [
-   0.08,
-   3.62,
-   "The oldest ones go first."
-  ]
- ],
- "l04_2": [
-  [
-   0.08,
-   2.35,
-   "Step across."
-  ]
- ],
- "l04_3": [
-  [
-   0.08,
-   2.28,
-   "Two do."
-  ]
- ],
- "l04_4": [
-  [
-   0.08,
-   5.18,
-   "The one we are poured from does not step."
-  ]
- ],
- "l04_5": [
-  [
-   0.08,
-   4.3,
-   "Four hundred and twelve go down."
-  ]
- ],
- "l04_6": [
-  [
-   0.08,
-   2.64,
-   "It stops there."
-  ]
- ],
- "l04_7": [
-  [
-   0.08,
-   3.23,
-   "Now the ground hears."
-  ]
- ],
- "l04_8": [
-  [
-   0.08,
-   2.94,
-   "It hears our feet."
-  ]
- ],
- "l04_9": [
-  [
-   0.08,
-   4.4,
-   "We come down here and count them."
-  ]
- ],
- "l06_0": [
-  [
-   0.08,
-   5.48,
-   "You come in through the door. You are small."
-  ]
- ],
- "l06_1": [
-  [
-   0.08,
-   3.52,
-   "You leave a guard on it."
-  ]
- ],
- "l06_2": [
-  [
-   0.08,
-   3.13,
-   "Moths sit on us now."
-  ]
- ],
- "l06_3": [
-  [
-   0.08,
-   2.45,
-   "You kill one."
-  ]
- ],
- "l06_4": [
-  [
-   0.08,
-   4.01,
-   "Our hands arrive early again."
-  ]
- ],
- "l06_5": [
-  [
-   0.08,
-   3.52,
-   "They put the stone down."
-  ]
- ],
- "l06_6": [
-  [
-   0.08,
-   4.5,
-   "The coral goes white. We count it."
-  ]
- ],
- "l06_7": [
-  [
-   0.08,
-   2.84,
-   "You take the egg."
-  ]
- ],
- "l06_8": [
-  [
-   0.08,
-   3.91,
-   "Nine steps to the next well."
-  ]
- ],
- "l06_9": [
-  [
-   0.08,
-   2.28,
-   "Ten."
-  ]
- ],
- "l05_0": [
-  [
-   0.08,
-   3.82,
-   "The stones do not move now."
-  ]
- ],
- "l05_1": [
-  [
-   0.08,
-   3.33,
-   "Our hands do not open."
-  ]
- ],
- "l05_2": [
-  [
-   0.08,
-   4.99,
-   "It is looser higher up. So we build up."
-  ]
- ],
- "l05_3": [
-  [
-   0.08,
-   5.18,
-   "The ones that stop carry for the dragons."
-  ]
- ],
- "l05_4": [
-  [
-   0.08,
-   3.42,
-   "This one is a gatherer."
-  ]
- ],
- "l05_5": [
-  [
-   0.08,
-   3.23,
-   "It has no basket now."
-  ]
- ],
- "l05_6": [
-  [
-   0.08,
-   2.94,
-   "Do not look at it."
-  ]
- ],
- "l05_7": [
-  [
-   0.08,
-   4.11,
-   "These do not leave the towers."
-  ]
- ],
- "l05_8": [
-  [
-   0.08,
-   3.82,
-   "This one has four feet now."
-  ]
- ],
- "l05_9": [
-  [
-   0.08,
-   4.11,
-   "They keep a light in this one."
-  ]
- ],
- "l05_10": [
-  [
-   0.08,
-   4.99,
-   "Three of us go down through your floor."
-  ]
- ],
- "s9e": [
-  [
-   0.08,
-   1.95,
-   "It is flat now."
-  ],
-  [
-   2.55,
-   4.05,
-   "Up. Up."
-  ]
- ],
- "s7f": [
-  [
-   0.08,
-   2.38,
-   "The Keeper sits down."
-  ],
-  [
-   2.98,
-   5.49,
-   "The Keeper does not sit."
-  ]
- ],
- "s10e": [
-  [
-   0.08,
-   2.24,
-   "The ground is soft."
-  ],
-  [
-   2.84,
-   5.58,
-   "It is the old ground."
-  ]
- ],
- "s9f": [
-  [
-   0.08,
-   2.09,
-   "The chain is hot."
-  ],
-  [
-   2.69,
-   4.42,
-   "Who pulls it?"
-  ]
- ],
- "s8e": [
-  [
-   0.08,
-   1.74,
-   "It falls up."
-  ],
-  [
-   2.34,
-   4.71,
-   "That is the right way."
-  ]
- ],
- "s8f": [
-  [
-   0.08,
-   2.52,
-   "The stick thing is two."
-  ],
-  [
-   3.12,
-   4.99,
-   "Now it has two."
-  ]
- ],
- "s7e": [
-  [
-   0.08,
-   2.09,
-   "It throws an eye."
-  ],
-  [
-   2.69,
-   4.92,
-   "That is not its eye."
-  ]
- ],
- "s5d": [
-  [
-   0.08,
-   2.74,
-   "Where does the drifter go?"
-  ],
-  [
-   3.34,
-   5.07,
-   "To the trees."
-  ]
- ],
- "l03_10": [
-  [
-   0.08,
-   3.72,
-   "Some of it stays up there."
-  ]
- ],
- "l05_11": [
-  [
-   0.08,
-   3.52,
-   "They stand a door there."
-  ]
- ],
- "l05_12": [
-  [
-   0.08,
-   4.7,
-   "We call through it. We hear nothing."
-  ]
- ],
+"s1a": [[0.08, 2.02, "One at the door."], [2.62, 4.28, "It is small."], [4.88, 7.11, "Two hundred and six."]],
+"s1b": [[0.08, 2.88, "It looks at the flat dragon."], [3.48, 5.92, "That is not the dragon."], [6.52, 8.25, "It has wings."], [8.85, 10.44, "It is flat."]],
+"s1c": [[0.08, 1.88, "It is through."], [2.48, 4.45, "It has fire."], [5.05, 7.42, "A small one. In a box."], [8.02, 10.85, "Keep it off the water."]],
+"s2a": [[0.08, 1.67, "It is loud."], [2.27, 4.28, "It has hard feet."]],
+"s2b": [[0.08, 2.38, "It gives them a hand."], [2.98, 5.35, "They do not eat hands."]],
+"s2c": [[0.08, 1.58, "Stop."], [2.06, 4.29, "It does not hear us."], [4.89, 6.39, "Dragon."]],
+"s2d": [[0.08, 1.81, "Under. Under."]],
+"s3a": [[0.08, 1.67, "It is here."], [2.27, 4.21, "Do not touch it."], [4.81, 6.89, "It has no fingers."], [7.49, 9.37, "It has the box."], [9.97, 13.47, "The box is close to the water."]],
+"s3b": [[0.08, 1.58, "Give."], [2.06, 4.72, "The last one gives a boot."]],
+"s3c": [[0.08, 1.88, "Down is there."], [2.48, 5.3, "It breaks if it falls."], [5.9, 8.06, "Nine hundred steps."]],
+"s4a": [[0.08, 1.74, "Where is it?"], [2.34, 4.28, "Under the floor."], [4.88, 6.82, "What is with it?"], [7.42, 8.92, "Legs."]],
+"s4b": [[0.08, 1.58, "Above."], [2.06, 3.56, "Above it."]],
+"s4c": [[0.08, 1.59, "They sing."], [2.19, 4.21, "They do not sing."], [4.81, 7.54, "Get away from the loud one."]],
+"s4d": [[0.08, 2.24, "Stone. Stone. None."]],
+"s5a": [[0.08, 1.81, "Does it land?"], [2.41, 3.91, "Not yet."], [4.39, 6.12, "Does it land?"], [6.72, 8.22, "Not yet."]],
+"s5b": [[0.08, 2.17, "It lands in water."], [2.77, 4.74, "Whose water?"], [5.34, 7.64, "Nobody puts it there."]],
+"s5c": [[0.08, 2.24, "The drifter has it."], [2.84, 5.24, "Does it eat them?"], [5.84, 7.92, "It spits them out."]],
+"s6a": [[0.08, 2.09, "Why does it stop?"], [2.69, 6.45, "They fold. Then they do not move."]],
+"s6b": [[0.08, 1.74, "Is it empty?"], [2.34, 4.39, "It makes air."]],
+"s6c": [[0.08, 2.31, "It does not look up."]],
+"s7a": [[0.08, 2.74, "That one is from our well."], [3.34, 5.57, "It does not look up."], [6.17, 8.39, "It does not know us."]],
+"s7b": [[0.08, 2.52, "It is behind the stone."], [3.12, 5.64, "Do not put the head out."]],
+"s7d": [[0.08, 2.45, "It has it by the feet."], [3.05, 5.42, "It lets go of the box."]],
+"s7c": [[0.08, 2.52, "The Keeper comes apart."], [3.12, 4.85, "Bring a bowl."]],
+"s8a": [[0.08, 2.24, "It walks out there."], [2.84, 4.57, "Stop looking."], [5.17, 7.18, "It is very small."]],
+"s8b": [[0.08, 2.88, "The dragon drinks the light."], [3.48, 6.42, "It throws sticks at the light."]],
+"s8c": [[0.08, 2.38, "Get behind the stone."], [2.98, 4.64, "Which stone?"], [5.24, 6.89, "The big one."]],
+"s8d": [[0.08, 1.58, "It runs."], [2.06, 4.43, "It runs the wrong way."]],
+"s9a": [[0.08, 2.24, "It hits the dragon."], [2.84, 4.35, "With what?"], [4.95, 6.89, "The small knife."]],
+"s9b": [[0.08, 2.02, "The dragon goes."], [2.62, 4.94, "It goes to fold."]],
+"s9c": [[0.08, 2.02, "It is too quiet."], [2.62, 4.71, "That is the chain."]],
+"s9d": [[0.08, 2.48, "It takes the egg."], [3.08, 4.58, "Let it."]],
+"s10a": [[0.08, 1.67, "It goes up."], [2.27, 4.49, "Nothing is up there."]],
+"s10c": [[0.08, 2.31, "It has the egg."], [2.91, 5.28, "It goes the wrong way."], [5.88, 8.25, "The door is behind it."]],
+"s10d": [[0.08, 1.95, "It folds again."], [2.55, 4.61, "It makes air."], [5.21, 7.44, "Two hundred and six."], [8.04, 9.62, "Still here."]],
+"s10b": [[0.08, 2.45, "Something is up there."]],
+"l01_0": [[0.08, 4.6, "This is our stone. It has one well."]],
+"l01_1": [[0.08, 3.91, "We come up out of the wells."]],
+"l01_2": [[0.08, 4.3, "We lay a path to the next stone."]],
+"l01_3": [[0.08, 3.03, "Now it ends in air."]],
+"l01_4": [[0.08, 5.08, "The one poured after us stands over there."]],
+"l01_5": [[0.08, 3.23, "It puts both arms up."]],
+"l01_6": [[0.08, 4.21, "The jar in our hands is for it."]],
+"l01_7": [[0.08, 2.74, "Something falls."]],
+"l02_0": [[0.08, 2.28, "It is warm."]],
+"l02_1": [[0.08, 4.89, "Near it our hands stop arriving early."]],
+"l02_2": [[0.08, 3.91, "Nine steps to the next well."]],
+"l02_3": [[0.08, 1.58, "Nine."]],
+"l02_4": [[0.08, 3.42, "The far stones come in."]],
+"l02_5": [[0.08, 3.42, "We put the egg up high."]],
+"l02_6": [[0.08, 2.64, "What laid this?"]],
+"l03_0": [[0.08, 4.01, "This is the one that laid it."]],
+"l03_1": [[0.08, 3.62, "The egg does not come up."]],
+"l03_2": [[0.08, 3.33, "It lies down round it."]],
+"l03_3": [[0.08, 4.3, "There are more of them up there."]],
+"l03_4": [[0.08, 3.23, "All of it comes down."]],
+"l03_5": [[0.08, 2.74, "Water. It burns."]],
+"l03_6": [[0.08, 4.21, "Things fall in it. They get up."]],
+"l03_7": [[0.08, 3.82, "Something counts our steps."]],
+"l03_8": [[0.08, 3.33, "It eats what it finds."]],
+"l03_9": [[0.08, 4.5, "We stand closer to the dragon now."]],
+"l04_0": [[0.08, 4.6, "Our stones cannot carry both lands."]],
+"l04_1": [[0.08, 3.62, "The oldest ones go first."]],
+"l04_2": [[0.08, 2.35, "Step across."]],
+"l04_3": [[0.08, 2.28, "Two do."]],
+"l04_4": [[0.08, 5.18, "The one we are poured from does not step."]],
+"l04_5": [[0.08, 4.3, "Four hundred and twelve go down."]],
+"l04_6": [[0.08, 2.64, "It stops there."]],
+"l04_7": [[0.08, 3.23, "Now the ground hears."]],
+"l04_8": [[0.08, 2.94, "It hears our feet."]],
+"l04_9": [[0.08, 4.4, "We come down here and count them."]],
+"l06_0": [[0.08, 5.48, "You come in through the door. You are small."]],
+"l06_1": [[0.08, 3.52, "You leave a guard on it."]],
+"l06_2": [[0.08, 3.13, "Moths sit on us now."]],
+"l06_3": [[0.08, 2.45, "You kill one."]],
+"l06_4": [[0.08, 4.01, "Our hands arrive early again."]],
+"l06_5": [[0.08, 3.52, "They put the stone down."]],
+"l06_6": [[0.08, 4.5, "The coral goes white. We count it."]],
+"l06_7": [[0.08, 2.84, "You take the egg."]],
+"l06_8": [[0.08, 3.91, "Nine steps to the next well."]],
+"l06_9": [[0.08, 2.28, "Ten."]],
+"l05_0": [[0.08, 3.82, "The stones do not move now."]],
+"l05_1": [[0.08, 3.33, "Our hands do not open."]],
+"l05_2": [[0.08, 4.99, "It is looser higher up. So we build up."]],
+"l05_3": [[0.08, 5.18, "The ones that stop carry for the dragons."]],
+"l05_4": [[0.08, 3.42, "This one is a gatherer."]],
+"l05_5": [[0.08, 3.23, "It has no basket now."]],
+"l05_6": [[0.08, 2.94, "Do not look at it."]],
+"l05_7": [[0.08, 4.11, "These do not leave the towers."]],
+"l05_8": [[0.08, 3.82, "This one has four feet now."]],
+"l05_9": [[0.08, 4.11, "They keep a light in this one."]],
+"l05_10": [[0.08, 4.99, "Three of us go down through your floor."]],
+"s9e": [[0.08, 1.95, "It is flat now."], [2.55, 4.05, "Up. Up."]],
+"s7f": [[0.08, 2.38, "The Keeper sits down."], [2.98, 5.49, "The Keeper does not sit."]],
+"s10e": [[0.08, 2.24, "The ground is soft."], [2.84, 5.58, "It is the old ground."]],
+"s9f": [[0.08, 2.09, "The chain is hot."], [2.69, 4.42, "Who pulls it?"]],
+"s8e": [[0.08, 1.74, "It falls up."], [2.34, 4.71, "That is the right way."]],
+"s8f": [[0.08, 2.52, "The stick thing is two."], [3.12, 4.99, "Now it has two."]],
+"s7e": [[0.08, 2.09, "It throws an eye."], [2.69, 4.92, "That is not its eye."]],
+"s5d": [[0.08, 2.74, "Where does the drifter go?"], [3.34, 5.07, "To the trees."]],
+"l03_10": [[0.08, 3.72, "Some of it stays up there."]],
+"l05_11": [[0.08, 3.52, "They stand a door there."]],
+"l05_12": [[0.08, 4.7, "We call through it. We hear nothing."]],
 "n4a": [[0.08, 2.09, "This one is loud."]],
 "n4b": [[0.08, 2.45, "Walk behind the light."]],
 "n4c": [[0.08, 3.52, "We count what comes through the door."], [4.12, 7.35, "This one is two hundred and seven."]],
@@ -1047,15 +109,12 @@
 "n4e": [[0.08, 4.31, "The door here is whole. The door there is empty."], [4.91, 7.14, "It opens from there."]],
 "n4f": [[0.08, 4.52, "It leaks. Two hundred and six leaks also."]],
 "n4g": [[0.08, 3.81, "It is your size. It has the yellow cloth."], [4.41, 6.57, "It is in the trees."]],
-"r5_hold": {"human": [[0, 2.65, "I had hold of it. I had hold of it!"]]},
-"r5_hit": {"human": [[0, 1.85, "Should've hit something by..."]]},
-"r5_no": {"human": [[0, 2.17, "What's... no. No, no..."]]},
-"r5_joking": {"human": [[0, 2.7, "Oh, you're joking."]]},
-"r5_hello": {"human": [[0, 0.5, "Hello."]]},
-"r5_easy": {"human": [[0, 1.73, "Easy. Easy."]]},
-"r5_up": {"human": [[0, 2.8, "All right. I'm up. I'm up."]]},
-"r5_trees": {"human": [[0, 1.32, "Trees'd be nice."]]},
-"r5_heavy": [[0, 0.9, "Heavy."]],
-"r5_drips": [[0, 0.9, "It drips."]],
-"r5_what": [[0, 0.9, "Trees?"]]
+"r5_well": {"human": [[0, 3.22, "You know when you drop a stone down a well, and you count?"]]},
+"r5_did": {"human": [[0, 0.92, "I did that."]]},
+"r5_nine": {"human": [[0, 1.0, "Got to nine."]]},
+"r5_again": {"human": [[0, 1.1, "Had to start again."]]},
+"r5_warm": {"human": [[0, 0.97, "It was warm."]]},
+"r5_cow": {"human": [[0, 1.63, "Like when you lean on a cow."]]},
+"r5_talk": {"human": [[0, 0.96, "I talked to it."]]},
+"r5_tea": {"human": [[0, 1.87, "Told it what we have for our tea at home."]]}
 }

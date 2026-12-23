@@ -755,7 +755,7 @@ final class FilmHerds {
         });
     }
 
-    private static void say(String what, boolean worked) {
+    static void say(String what, boolean worked) {
         EndOverhaul.LOGGER.info("FILM {}: {}", what, worked ? "began" : "DID NOT BEGIN");
     }
 

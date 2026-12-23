@@ -173,6 +173,9 @@ public final class WaypostSites {
         return null;
     }
 
+    /** Blocks out from the tower's middle a door's strip should run on for, so the way from it does not end at once in the void. */
+    private static final int RUN_ON = 9;
+
     /** The footprint check at (x, z): both strips under every sampled column, level enough, room between. */
     static Site check(Columns cols, Params p, int i, int j, int x, int z, int door, Ribbons.Column c) {
         cols.column(x, z, c);
@@ -190,13 +193,13 @@ public final class WaypostSites {
                 if (s[1] - s[0] < p.minGap()) return null;
             }
         if (mid[1] - floor < p.minGap()) return null;
-        // the doors: the seeded wall first, then round, until both open onto their strip's walk
-        for (int t = 0; t < 4; t++) {
-            int d = (door + t) & 3;
+        // the doors: the seeded wall first, then round, until both open onto their strip's walk; first where it also runs on from there
+        for (int t = 0; t < 8; t++) {
+            int d = (door + t) & 3, far = t < 4 ? RUN_ON : 4;
             WaypostLayout plan = new WaypostLayout(d, upper - floor, p.lift());
             int[] lo = plan.lowerDoor(), up = plan.upperDoor();
             boolean ok = true;
-            for (int r = 3; r <= 4 && ok; r++) {
+            for (int r = 3; r <= far && ok; r++) {
                 cols.column(x + lo[0] * r, z + lo[1] * r, c);
                 ok = hasWalk(c, floor, p.maxStep());
                 cols.column(x + up[0] * r, z + up[1] * r, c);
@@ -212,6 +215,18 @@ public final class WaypostSites {
         for (int k = 0; k < c.layers; k++)
             if (!c.loose[k] && Math.abs((int) Math.ceil(c.top[k]) - y) <= tol) return true;
         return false;
+    }
+
+    /** The walk (a walker's feet) of the strip over End column (x, z) that lies nearest {@code y}, at most {@code tol} off; empty without one. Seed maths, thread safe. */
+    public static java.util.OptionalInt walk(ClusterLattice l, int x, int z, int y, int tol) {
+        Ribbons.Column c = new Ribbons.Column();
+        TallTerrainDensity.ribbonColumn(l, x, z, c);
+        int best = Integer.MAX_VALUE;
+        for (int k = 0; k < c.layers; k++) {
+            int h = (int) Math.ceil(c.top[k]);
+            if (!c.loose[k] && Math.abs(h - y) <= tol && Math.abs(h - y) < Math.abs((long) best - y)) best = h;
+        }
+        return best == Integer.MAX_VALUE ? java.util.OptionalInt.empty() : java.util.OptionalInt.of(best);
     }
 
     static double unit(long seed, int i, int j, int salt) {

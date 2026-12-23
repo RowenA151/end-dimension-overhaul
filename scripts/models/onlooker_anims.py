@@ -11,7 +11,8 @@ meet. At rest it bobs slowly, its pupil breathing, the nerve threads behind it s
 sky in short darting looks (saccades), lets its pupil yawn wide, rolls a little about its line of sight, or sinks and
 lifts. Watching a player it is steady and intent, lids a touch narrowed, pupil small. The warning: lids flare wide,
 pupil shrinks to a pinpoint, and the whole eye trembles. Drawing XP in: pupil wide and pulsing, the iris swirling
-inward, lids half closed with pleasure. Paying out: the iris turns the other way, the pupil beats outward, lids wide.
+inward, lids half closed with pleasure. Aiming: the pupil closes to a pinpoint and the iris winds up; firing: thrown
+back, lids flung wide. Pouring out: the iris turns the other way, the pupil beats outward, lids wide.
 """
 import math
 
@@ -163,10 +164,43 @@ def warn():
     return clip(L, b)
 
 
+def aim():
+    """About to fire: a second and a half in which the pupil closes to a pinpoint, the lids narrow on it and the iris
+    winds up, faster and faster; the eye leans back and the threads are sucked straight behind it. Held at the end."""
+    L = 1.5
+    u = lambda t: sst(0.0, 1.35, t)
+    tr = lambda t, ph: u(t) * math.sin(TAU * 11 * t + ph)
+    b = {"eye": {"position": lambda t: [0, 0, 2.2 * u(t)], "rotation": lambda t: [0.9 * tr(t, 0), 0.9 * tr(t, 1.3), 0]},
+         "pupil": {"scale": lambda t: [1 - 0.74 * u(t), 1 - 0.74 * u(t), 1]},
+         "iris": {"rotation": lambda t: [0, 0, -300 * (t / L) ** 2.2], "scale": lambda t: [1 + 0.1 * u(t), 1 + 0.1 * u(t), 1 + 0.2 * u(t)]},
+         "lid_top": {"rotation": lambda t: [16 * u(t), 0, 0]}, "lid_bottom": {"rotation": lambda t: [-13 * u(t), 0, 0]},
+         "body": {"rotation": lambda t: [-5 * u(t), 0, 0]}}
+    for i in range(TRAILS):
+        for j in range(4):
+            b[tb(i, j)] = {"rotation": (lambda i, j: lambda t: [((-14, 9, 9)[i] if j == 0 else 0) * u(t) + 0.7 * (j + 1) * tr(t, i + j), ((0, 14, -14)[i] if j == 0 else 0) * u(t), 0])(i, j)}
+    return clip(L, b, loop=False)
+
+
+def beam():
+    """Firing: thrown back by its own beam and leaning into it, lids flung wide, pupil gaping and beating with the light,
+    the iris racing round, the threads whipping straight out behind."""
+    L = 1.0
+    g = lambda t: 0.5 + 0.5 * s(5, t, L)
+    b = {"eye": {"position": lambda t: [0, 0, 1.6 + 0.5 * g(t)], "rotation": lambda t: [0.7 * s(9, t, L), 0.7 * s(7, t, L, 1), 0]},
+         "pupil": {"scale": lambda t: [1.35 + 0.2 * g(t), 1.35 + 0.2 * g(t), 1]},
+         "iris": {"rotation": lambda t: [0, 0, -360 * t / L], "scale": lambda t: [1.08 + 0.04 * g(t), 1.08 + 0.04 * g(t), 1.2]},
+         "lid_top": {"rotation": lambda t: [-15 + 1.5 * s(8, t, L), 0, 0]}, "lid_bottom": {"rotation": lambda t: [12 - 1.5 * s(8, t, L), 0, 0]},
+         "body": {"rotation": lambda t: [5, 0, 0]}}
+    for i in range(TRAILS):
+        for j in range(4):
+            b[tb(i, j)] = {"rotation": (lambda i, j: lambda t: [3 * (j + 1) * s(5, t, L, -1.1 * j - i), 3.5 * (j + 1) * s(4, t, L, 1 - 1.1 * j - i), 0])(i, j)}
+    return clip(L, b)
+
+
 def draw():
-    """Drawing XP in (a deposit, or a death it saw): the pupil wide and gulping on each level, the iris swirling
-    inward, lids half closed, the eye leaning toward its payer, threads rippling back."""
-    L = 4.0  # a whole turn of the iris; a gulp each half second (a level each transferTicks 10)
+    """Drawing XP up out of sculk: the pupil wide and gulping on each level, the iris swirling
+    inward, lids half closed, the eye leaning toward it, threads rippling back."""
+    L = 4.0  # a whole turn of the iris; a gulp each half second (the sound of one is half a second)
     g = lambda t: bump(0.12, 0.12)((t % 0.5))
     b = {"pupil": {"scale": lambda t: [1.55 + 0.35 * g(t), 1.55 + 0.35 * g(t), 1]},
          "iris": {"rotation": lambda t: [0, 0, -360 * t / L], "scale": lambda t: [1 - 0.03 * g(t), 1 - 0.03 * g(t), 1]},
@@ -180,7 +214,7 @@ def draw():
 
 
 def pay():
-    """Paying XP back: the iris turns the other way, the pupil beats outward with each level, lids wide."""
+    """Pouring XP into a stone: the iris turns the other way, the pupil beats outward with each level, lids wide."""
     L = 4.0
     g = lambda t: bump(0.15, 0.12)((t % 0.5))
     b = {"pupil": {"scale": lambda t: [0.7 + 0.5 * g(t), 0.7 + 0.5 * g(t), 1]},
@@ -294,7 +328,7 @@ def main():
     m = Moments(M, base=idle())
     write(M, {"perk": m.once(0.6, perk, fps=50), "look_up": m.once(2.5, look_up, fps=30), "greet": m.once(1.2, greet, fps=30)})
     write(M, {"idle": idle(), "idle_scan": idle_scan(), "idle_dilate": idle_dilate(), "idle_roll": idle_roll(), "idle_sink": idle_sink(),
-              "watch": watch(), "warn": warn(), "draw": draw(), "pay": pay(), "drift": drift(), "hurt": hurt(), "blink": blink()})
+              "watch": watch(), "warn": warn(), "aim": aim(), "beam": beam(), "draw": draw(), "pay": pay(), "drift": drift(), "hurt": hurt(), "blink": blink()})
 
 
 if __name__ == "__main__":

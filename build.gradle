@@ -331,7 +331,12 @@ dependencies {
     // vanilla models. -PwithEtf puts it in the dev runs (runClient/runTourClient to see the variants). Pinned by
     // Modrinth version id (7.2.10 for NeoForge 1.21-1.21.1).
     compileOnly "maven.modrinth:entitytexturefeatures:KzRgQ9YJ"
-    if (project.hasProperty('withEtf')) localRuntime "maven.modrinth:entitytexturefeatures:KzRgQ9YJ"
+    if (project.hasProperty('withEtf') || project.hasProperty('withEmf')) localRuntime "maven.modrinth:entitytexturefeatures:KzRgQ9YJ"
+    // Entity Model Features (optional, client; needs ETF): plays the animations of packs such as Fresh Animations. One bridge
+    // (compat/EmfPoses) lays our Endermen's poses over them. -PwithEmf puts both in the client dev runs; the pack goes in
+    // run*/resourcepacks by hand (Fresh Animations may not be redistributed: never commit it). 3.3.17 for NeoForge 1.21.1.
+    compileOnly "maven.modrinth:entity-model-features:u8G9bycc"
+    if (project.hasProperty('withEmf')) localRuntime "maven.modrinth:entity-model-features:u8G9bycc"
     // -PwithIris: Iris (shader packs) and the Sodium it needs in the CLIENT runs only (runClient, runTourClient, enforced
     // above), to check First-sight's grade and the storm deck's cached mesh fall back when a shader pack draws the world.
     // Never in the game-test or smoke runs (both are client-only mods). No API use: DeckMesh.shaderPackInUse looks Iris up by

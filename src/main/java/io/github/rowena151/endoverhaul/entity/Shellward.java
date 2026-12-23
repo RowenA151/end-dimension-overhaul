@@ -107,6 +107,24 @@ public class Shellward extends Monster implements io.github.rowena151.endoverhau
         restrictTo(post, EndOverhaulConfig.shellwardLeash());
     }
 
+    /**
+     * Stands one shut at {@code pos}, its face to {@code facing}, for as long as it lives: for a structure's guard. It wakes at
+     * a player close by, at a blow, and at a chest or vault near it being used. World gen: thread safe; false if it couldn't.
+     */
+    public static boolean place(net.minecraft.world.level.ServerLevelAccessor level, BlockPos pos, net.minecraft.core.Direction facing) {
+        Shellward ward = io.github.rowena151.endoverhaul.registry.ModKeeperCompanions.SHELLWARD.get().create(level.getLevel());
+        if (ward == null) return false;
+        float turn = facing.toYRot();
+        ward.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, turn, 0);
+        ward.setYHeadRot(turn);
+        ward.setYBodyRot(turn);
+        ward.setPost(pos);
+        ward.setPersistenceRequired();
+        ward.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null);
+        level.addFreshEntityWithPassengers(ward);
+        return true;
+    }
+
     /** Wake it (the Keeper waking, a player close by or a blow); {@code target} is who to turn on, if anyone. */
     public void wake(@Nullable LivingEntity target) {
         if (target != null && KeeperAlly.allied(this, target)) target = null;
