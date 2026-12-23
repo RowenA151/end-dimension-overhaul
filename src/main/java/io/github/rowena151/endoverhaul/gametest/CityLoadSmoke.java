@@ -96,10 +96,18 @@ public final class CityLoadSmoke {
 
     /** Cities laid out on many threads at once are the ones laid out one after another: the same pieces, the same ships. */
     static void sideBySide(ServerLevel end, ClusterLattice l) {
-        Cluster c = l.cluster(2, 1);
-        List<String> alone = laidOut(end, l, c, 100).stream().map(CityLoadSmoke::plan).toList();
-        long ships = alone.stream().filter(p -> p.contains("ship")).count();
-        require(ships > 0 && ships < alone.size(), ships + " of " + alone.size() + " cities have a ship: too few or too many to tell");
+        // a cluster with cities of both sorts: in some every city has its ship (seed 123456789, 9 of 9)
+        Cluster mixed = null;
+        List<String> alone = List.of();
+        long ships = 0;
+        for (int i = 0; i < 6 && mixed == null; i++) {
+            Cluster some = l.cluster(2 + i % 3, 1 + i / 3);
+            alone = laidOut(end, l, some, 100).stream().map(CityLoadSmoke::plan).toList();
+            ships = alone.stream().filter(p -> p.contains("ship")).count();
+            if (ships > 0 && ships < alone.size()) mixed = some;
+        }
+        require(mixed != null, "no cluster of six has cities both with and without a ship; the last had " + ships + " ships in " + alone.size() + " cities");
+        Cluster c = mixed;
         var together = java.util.stream.IntStream.range(0, 24).parallel().mapToObj(i -> laidOut(end, l, c, 100).stream().map(CityLoadSmoke::plan).toList()).toList();
         int wrong = 0;
         for (List<String> some : together) {
