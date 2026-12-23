@@ -20,6 +20,7 @@ public final class DungeonConfig {
             DRESS_HEIGHT, RENDER_DISTANCE, ARRIVE, LOSE_HEART, LAST_SECONDS, PULSE_WARN, PULSE_GAP, FALL_WARN, LIFT_WARN, ARRIVE_STAGGER, STRIKE_STAGGER;
     private static ModConfigSpec.DoubleValue KEYED_FACTOR, KEYED_HEALTH, ALIVE_LIFE, CAVE_SHARE, BLINK_RADIUS, BEAM_WIDTH, BEAM_PUSH, BEAM_LIFT, BEAM_OFFSET, BEAM_HEIGHT,
             EDGE_WOBBLE, WEAR, RUBBLE, BROKEN_PILLARS, DRESS_LIGHTS, DRESS_LIGHTS_QUIET, LEAD_HEALTH, LEAD_SCALE, LEAD_DAMAGE, MOB_FACTOR, WAVE_HEALTH, WAVE_DAMAGE, ARMOR_PIERCE, SWIFT, PULSE_SPEED, PULSE_HEIGHT, PULSE_DAMAGE, PULSE_PUSH, PULSE_TOSS, FALL_RADIUS, FALL_DAMAGE, LIFT_RADIUS, LIFT_SPEED;
+    private static ModConfigSpec.DoubleValue STORE_WARD;
     private static ModConfigSpec.IntValue HALL_TRIES, COURT_SPOTS, SIDES_MIN, DEN_DWELLERS, SIDES_MAX, COURT_SLOPE;
     private static ModConfigSpec.DoubleValue WILD_DEEP, OPEN_ARENAS, SECOND_CHAMBER, HALL_ROCK, HALL_TENDRILS;
     private static ModConfigSpec.ConfigValue<String> COMMON_LOOT, KEYED_LOOT;
@@ -172,6 +173,8 @@ public final class DungeonConfig {
         SECOND_CHAMBER = b.comment("Chance that a dungeon's halls lead on to a second Trial chamber (where there is room for it).").defineInRange("secondChamberChance", 0.3, 0.0, 1.0);
         SIDES_MIN = b.comment("Fewest side rooms off a dungeon's halls (the first always holds a Cracked Vault, the second is the den of whoever lives there now).").defineInRange("minSideRooms", 3, 1, 8);
         DEN_DWELLERS = b.comment("Creatures at home in the den of a dungeon's halls when it is found, of the kind that lives there now.").defineInRange("denDwellers", 1, 0, 4);
+        STORE_WARD = b.comment("Chance that a Shellward still minds the Cracked Vault in a store or a cell row of a place whose makers used them: the Keeper Chain-Forge,",
+                "the Wayfarers' Ruin and an End City's undercroft.").defineInRange("storeWardChance", 0.5, 0.0, 1.0);
         SIDES_MAX = b.comment("Most side rooms. No two are alike, so a dungeon whose use needed only three kinds of room has three at most.").defineInRange("maxSideRooms", 5, 1, 8);
         HALL_TRIES = b.comment("Plans tried for each of the four ways a dungeon's stair could lead; the one lying deepest in rock is built.").defineInRange("tries", 10, 1, 32);
         COURT_SPOTS = b.comment("Spots round its site (up to some seventy blocks off) a free-standing dungeon's court is tried at.").defineInRange("courtSpots", 28, 1, 64);
@@ -274,6 +277,7 @@ public final class DungeonConfig {
     public static int minSideRooms() { return get(SIDES_MIN, 3); }
     public static int maxSideRooms() { return Math.max(minSideRooms(), get(SIDES_MAX, 5)); }
     public static int courtSpots() { return get(COURT_SPOTS, 28); }
+    public static double storeWard() { return get(STORE_WARD, 0.5); }
     public static int denDwellers() { return get(DEN_DWELLERS, 1); }
     public static int hallTries() { return get(HALL_TRIES, 10); }
     public static double hallSolidGround() { return get(HALL_ROCK, 0.4); }
