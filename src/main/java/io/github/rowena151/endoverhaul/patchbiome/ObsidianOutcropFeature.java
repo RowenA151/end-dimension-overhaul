@@ -128,7 +128,7 @@ public class ObsidianOutcropFeature extends Feature<NoneFeatureConfiguration> {
                 GlassWave.Part[][] row = shape[dx + GlassWave.REACH];
                 if (row[1][dz + GlassWave.REACH] == GlassWave.Part.NONE && row[0][dz + GlassWave.REACH] == GlassWave.Part.NONE) continue;
                 int top = land.top(8 + dx, 8 + dz);
-                if (top == Integer.MIN_VALUE || Math.abs(top - y) > 2) return false;
+                if (top == Integer.MIN_VALUE || Math.abs(top - y) > 2 || land.crowded(8 + dx, 8 + dz)) return false;
             }
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int dx = -GlassWave.REACH; dx <= GlassWave.REACH; dx++)

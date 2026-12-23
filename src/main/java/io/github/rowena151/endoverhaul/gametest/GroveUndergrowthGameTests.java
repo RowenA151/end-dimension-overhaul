@@ -42,9 +42,9 @@ public final class GroveUndergrowthGameTests {
     @GameTest(template = "empty27")
     public static void aYoungParasolHoldsTogether(GameTestHelper h) {
         var level = h.getLevel();
-        for (int seed = 0; seed < 24; seed++) {
+        for (int seed = 0; seed < 400; seed++) {
             BlockPos base = floor(h);
-            h.assertTrue(GroveUndergrowth.young(level, base, RandomSource.create(seed), ChorusType.PLAIN), "no young tree on open ground, seed " + seed);
+            h.assertTrue(GroveUndergrowth.young(level, base, RandomSource.create(seed * 0x9E3779B97F4A7C15L), ChorusType.PLAIN), "no young tree on open ground, seed " + seed);
             Set<BlockPos> all = new HashSet<>(), joined = new HashSet<>(Set.of(base));
             for (BlockPos q : BlockPos.betweenClosed(base.offset(-R, 0, -R), base.offset(R, 14, R))) if (part(level.getBlockState(q))) all.add(q.immutable());
             Deque<BlockPos> todo = new ArrayDeque<>(joined);
@@ -52,7 +52,7 @@ public final class GroveUndergrowthGameTests {
                 BlockPos at = todo.poll();
                 for (Direction d : Direction.values()) if (all.contains(at.relative(d)) && joined.add(at.relative(d))) todo.add(at.relative(d));
             }
-            h.assertTrue(joined.size() == all.size() && all.size() >= 9, "seed " + seed + ": " + joined.size() + " of a young tree's " + all.size() + " blocks hold together");
+            h.assertTrue(joined.size() == all.size() && all.size() >= 7, "seed " + seed + ": " + joined.size() + " of a young tree's " + all.size() + " blocks hold together");
             for (BlockPos q : all) h.assertTrue(Math.max(Math.abs(q.getX() - base.getX()), Math.abs(q.getZ() - base.getZ())) <= 4, "a young tree reaches past 4 blocks at " + q);
         }
         BlockPos base = floor(h);

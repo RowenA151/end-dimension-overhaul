@@ -23,7 +23,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 /**
  * The Chorus Grove between its full-grown trees (Dec 23): young Parasols, a thin stem under one small crown, and here and
  * there an old one that has come down, its geode split open in the stump, with more young ones up in the light it left.
- * Each lies whole inside its own chunk and is rolled from the seed, apart from the trees' own rolls.
+ * Each stands or lies inside its own chunk, but for a little litter round a fallen one, and is rolled from the seed, apart from
+ * the trees' own rolls. Whether there is room for it hangs on what already stands there.
  */
 public final class GroveUndergrowth {
     private GroveUndergrowth() {}
@@ -83,6 +84,7 @@ public final class GroveUndergrowth {
         }
         for (BlockPos p : stem) level.setBlock(p, limb, 2);
         ParasolTree.crown(level, at.above(), r, type, radius);
+        ParasolTree.trim(level, at.above(), radius);
         for (BlockPos p : stem) level.setBlock(p, PithLimbBlock.joined(level, p, limb), 2);
         return true;
     }
