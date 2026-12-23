@@ -99,7 +99,7 @@ public final class SmallSounds {
 
     /** The creature's name in {@link SmallTable}, or null for one that isn't the mod's. */
     @Nullable
-    private static String name(Entity e) {
+    static String name(Entity e) {
         ResourceLocation id = EntityType.getKey(e.getType());
         return id.getNamespace().equals(EndOverhaul.MODID) ? SmallTable.creature(id.getPath(), e instanceof ClusterDragon d && d.isWild()) : null;
     }
@@ -133,13 +133,24 @@ public final class SmallSounds {
         s.started = false;
     }
 
+    /** Whether {@code e} makes no sound of its own accord now. */
+    static boolean silent(Entity e) {
+        return PartingView.is(e) || e.isSilent() || e.isInvisible() || e instanceof Knucklebone k && k.shut() /* a bone like any other */ || e instanceof LivingEntity l && l.isDeadOrDying();
+    }
+
+    /** Whether {@code e} has just called. */
+    static boolean calling(Entity e) {
+        State s = STATES.get(e);
+        return s != null && e.tickCount < s.quietTill;
+    }
+
     /** Who is near enough to hear, nearest first. */
     private static void choose(ClientLevel level, Vec3 ear) {
         List<SmallTable.Near<Entity>> near = new ArrayList<>();
         for (Entity e : level.entitiesForRendering()) {
             String name = name(e);
             SmallTable.Row row = name == null ? null : SmallTable.of(name);
-            if (row == null || PartingView.is(e) || e.isSilent() || e.isInvisible() || e instanceof Knucklebone k && k.shut() /* a bone like any other */ || e instanceof LivingEntity l && l.isDeadOrDying()) continue;
+            if (row == null || silent(e)) continue;
             double d = Math.sqrt(e.getBoundingBox().distanceToSqr(ear));
             if (d < row.reach()) near.add(new SmallTable.Near<>(e, name, d));
         }

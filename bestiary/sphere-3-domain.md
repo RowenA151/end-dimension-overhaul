@@ -154,7 +154,7 @@ _New entity on the vanilla model · Boss · **Core**_ — One per cluster. An en
 ## Ingestor
 _Creature · Passive · **Built** 2026-12-15 (Rowen's request)_ — A Brewer grown huge on dragon's breath. It no longer brews potions; it cultivates one ingredient, endlessly.
 
-**Habitat.** A few wild ones just outside the Roost of an old domain, where breath is thickest. Or grown: a Brewer fed 16 bottles of Dragon's Breath in a living domain or a Heart's zone swells with each bottle and becomes one.
+**Habitat.** A few wild ones just outside the Roost of an old domain, where breath is thickest, in living Breath Fens, and now and then in the Chorus Grove. Or grown: a Brewer fed eight Breath Gel in a living domain or a Heart's zone swells with each one and becomes one.
 
 **Field notes.** The Brewer's body about three times over, slow and heavy; its liquid takes the colour of what it cultivates. Too big for a lead: it stays where it grew.
 

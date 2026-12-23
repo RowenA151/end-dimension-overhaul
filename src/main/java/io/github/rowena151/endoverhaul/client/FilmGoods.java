@@ -32,7 +32,7 @@ final class FilmGoods {
     private FilmGoods() {}
 
     private static final List<List<String>> LINEUP = List.of(
-            List.of("vaulter_husk", "void_tendrils", "moth_dust", "dust_cake"),
+            List.of("vaulter_husk", "void_tendril", "moth_dust", "dust_cake"),
             List.of("shellmeat", "skyfin", "knucklebone_claw", "cooked_shellmeat", "cooked_skyfin", "cooked_knucklebone_claw"),
             List.of("shellmeat_skewer", "claw_boil", "skyfin_roll", "voidfish_soup", "smoked_fillet"));
 
@@ -50,7 +50,7 @@ final class FilmGoods {
 
     /** Clears the stage, lays its floor and stands the camera; {@code dress} builds on it. */
     private static void set(ServerLevel end, VisualPassTour.Sink sink, String n, double dist, double eye, Runnable dress) {
-        sink.add(n + "set", List.of("tick rate 20", "difficulty normal", FilmTour.END + "tp @s " + (X + 0.5) + " " + (Y + eye - 1.62) + " " + (Z + 2.5 - dist) + " 0 8"), 40, () -> {
+        sink.add(n + "set", List.of("tick rate 20", FilmTour.END + "kill @e[type=minecraft:item]", FilmTour.END + "tp @s " + (X + 0.5) + " " + (Y + eye - 1.62) + " " + (Z + 2.5 - dist) + " 0 8"), 40, () -> {
             FilmTour.cut();
             FilmTour.strike(end);
             for (BlockPos p : BlockPos.betweenClosed(X - 16, Y - 8, Z - 20, X + 16, Y + 14, Z + 14)) {
@@ -196,17 +196,17 @@ final class FilmGoods {
         for (int r = 0; r < LINEUP.size(); r++) {
             List<String> row = LINEUP.get(r);
             for (int i = 0; i < row.size(); i++) {
-                String id = "endoverhaul:" + row.get(i), at = (X + 0.5 + ((row.size() - 1) / 2.0 - i) * 1.9) + " ";
+                String id = "endoverhaul:" + row.get(i), at = (X + 0.5 + ((row.size() - 1) / 2.0 - i) * 2.15) + " ";
                 double y = Y + 5.6 - r * 2.2;
                 build.add(FilmTour.END + "summon minecraft:item_display " + at + y + " " + (Z + 2.4) + " {item:{id:\"" + id + "\",count:1},item_display:\"gui\"," + lit
                         + ",transformation:{left_rotation:[0f,1f,0f,0f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[1.2f,1.2f,1.2f]}}");
                 String key = BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)).getDescriptionId();
                 build.add(FilmTour.END + "summon minecraft:text_display " + at + (y - 1.02) + " " + (Z + 2.4) + " {text:'{\"translate\":\"" + key + "\"}',background:0," + lit
-                        + ",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.85f,0.85f,0.85f]}}");
+                        + ",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.62f,0.62f,0.62f]}}");
             }
         }
         sink.add("goods-lineup-build", build, 60, () -> FilmTour.fixed = new Vec3(X + 0.5, Y + 3.2, Z + 2.5));
-        sink.add("goods-lineup", List.of(FilmTour.END + "tp @s " + (X + 0.5) + " " + (Y + 1.6) + " " + (Z - 7.5) + " 0 0"), 40, null);
+        sink.add("goods-lineup", List.of(FilmTour.END + "tp @s " + (X + 0.5) + " " + (Y + 1.6) + " " + (Z - 8.6) + " 0 0"), 40, null);
         sink.add("goods-lineup-end", List.of(), 5, () -> FilmTour.fixed = null);
     }
 }

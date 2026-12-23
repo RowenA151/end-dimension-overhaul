@@ -20,6 +20,19 @@
           "picture": "gates"
         },
         {
+          "chapter": "living_here",
+          "icon": "endoverhaul:ward_lantern"
+        },
+        {
+          "page": "void_anchor"
+        },
+        {
+          "page": "ward_lantern"
+        },
+        {
+          "page": "living_loam"
+        },
+        {
           "page": "end_guide"
         },
         {

@@ -1,9 +1,11 @@
 package io.github.rowena151.endoverhaul.city;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.brewer.BrewerCageBlock;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.moth.MothHuskBlock;
 import io.github.rowena151.endoverhaul.registry.ModBloom;
+import io.github.rowena151.endoverhaul.registry.ModBrewer;
 import io.github.rowena151.endoverhaul.registry.ModChorus;
 import io.github.rowena151.endoverhaul.registry.ModCities;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
@@ -35,7 +37,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
 /**
  * What the First left standing in an End City's rooms as they came to rest (docs/23): on the ground floor stock for walls
  * nobody built, a ship's stores or a shelf of urns; over it the places where those who could no longer move were stood,
- * some walled up; higher, a chorus bed under the windows and a model of the next tower; under a wide tower's roof, a
+ * some walled up; higher, a chorus bed under the windows and the Brewer that worked its chorus, or a model of the next tower; under a wide tower's roof, a
  * ship's rigging. A Decaying City's has crumbled and partly gone.
  *
  * <p>Everything stands along the walls, in air over a floor, off the stairs, ladders, chests and doors and off the spot
@@ -47,7 +49,7 @@ public final class CityRooms {
     public static final Set<String> ROOMS = Set.of("base_floor", "second_floor_1", "third_floor_1", "fat_tower_top", "ship");
     private static final ResourceKey<LootTable> URN = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("pots/city_room"));
     /** Salts of the seed's rolls for this (CityState.roll); {@link #CELL} is rolled at each cell. */
-    private static final int HAS = 120, KIND = 121, NICHE = 122, CELL = 127, FULL = 128;
+    private static final int HAS = 120, KIND = 121, NICHE = 122, CELL = 127, FULL = 128, STILL = 129;
 
     private static final Block BRICK = Blocks.END_STONE_BRICKS, PURPUR = Blocks.PURPUR_BLOCK, PILLAR = Blocks.PURPUR_PILLAR;
 
@@ -166,7 +168,7 @@ public final class CityRooms {
         if (what <= 0.8) put(x, 6, z, chain(Direction.Axis.Y), false);
     }
 
-    /** A chorus bed under the west windows, urns by the south wall, and opposite a model of the tower to come. */
+    /** A chorus bed under the west windows, urns by the south wall, and opposite a Brewer at its work or a model of the tower to come. */
     private void loft() {
         for (int z = 2; z <= 8; z++) {
             boolean end = z == 2 || z == 8;
@@ -175,6 +177,14 @@ public final class CityRooms {
             else column(2, 5, z, moss(), ModChorus.STABLE_GROVE_SPROUT.get().defaultBlockState());
             column(3, 5, z, slab(false));
         }
+        if (room(STILL) < EndOverhaulConfig.cityStillRooms()) stillTable();
+        else modelTable();
+        column(2, 5, 11, urnState());
+        column(4, 5, 11, urnState());
+    }
+
+    /** A model of the tower to come. */
+    private void modelTable() {
         for (int z = 3; z <= 7; z++) {
             BlockState table = slab(true);
             switch (z) {
@@ -185,8 +195,18 @@ public final class CityRooms {
                 default -> column(11, 5, z, table, slab(false));
             }
         }
-        column(2, 5, 11, urnState());
-        column(4, 5, 11, urnState());
+    }
+
+    /** Where the chorus from the bed was brewed: a Brewer in its cage between the urns it filled. A ruin's has broken out. */
+    private void stillTable() {
+        BlockState table = slab(true);
+        column(11, 5, 3, table, urnState());
+        column(11, 5, 4, table);
+        column(11, 5, 5, table);
+        column(11, 5, 6, table, rod());
+        column(11, 5, 7, table, urnState());
+        BlockPos cage = CityTops.at(corner, settings, new BlockPos(11, 6, 5));
+        if (put(11, 6, 5, ModBrewer.BREWER_CAGE.get().defaultBlockState().setValue(BrewerCageBlock.BROKEN, worn), true)) EndCities.brewer(level, cage, worn);
     }
 
     /**

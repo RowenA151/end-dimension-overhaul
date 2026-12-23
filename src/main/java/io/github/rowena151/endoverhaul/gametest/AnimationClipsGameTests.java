@@ -101,14 +101,14 @@ public class AnimationClipsGameTests {
         });
     }
 
-    /** Wild Brewers only come in the Chorus Grove (the test world is not), and never past the cap. */
+    /** Wild Brewers only come in the biomes they live in (the test world is none of them). */
     @GameTest(template = "empty5")
-    public static void wildBrewersKeepToTheGrove(GameTestHelper h) {
+    public static void wildBrewersKeepToTheirBiomes(GameTestHelper h) {
         @SuppressWarnings("removal")
         var p = h.makeMockServerPlayerInLevel();
         var r = net.minecraft.util.RandomSource.create(7);
         for (int i = 0; i < 40; i++)
-            h.assertTrue(io.github.rowena151.endoverhaul.brewer.GroveBrewerSpawner.trySpawnNear(h.getLevel(), p, r) == null, "a wild Brewer outside the Chorus Grove");
+            h.assertTrue(io.github.rowena151.endoverhaul.brewer.WildBrewerSpawner.trySpawnNear(h.getLevel(), p, r, false).isEmpty(), "a wild Brewer outside its biomes");
         p.discard();
         h.succeed();
     }
