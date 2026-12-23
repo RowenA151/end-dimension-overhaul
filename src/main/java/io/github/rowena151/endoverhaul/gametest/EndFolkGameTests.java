@@ -92,6 +92,10 @@ public final class EndFolkGameTests {
         h.onEachTick(() -> {
             if (man.getTarget() == null && foe.getHealth() == health) man.setTarget(foe);
             lifted[0] |= man.getCarriedBlock() != null;
+            // vanilla's goal that puts a carried block down would take the throw out of its hands, now and then
+            if (man.getCarriedBlock() != null) man.goalSelector.getAvailableGoals().stream().filter(g -> g.getGoal().getClass().getSimpleName().equals("EndermanLeaveBlockGoal")).forEach(g -> {
+                for (int i = 0; i < 2000; i++) h.assertFalse(g.getGoal().canUse(), "it puts down what it is about to throw");
+            });
             flew[0] |= !h.getLevel().getEntitiesOfClass(HurledBlock.class, h.getBounds().inflate(4)).isEmpty();
         });
         h.succeedWhen(() -> {

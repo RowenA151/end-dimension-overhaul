@@ -73,6 +73,7 @@
     "LastHurtByPlayerAccessor",
     "ClingPlaceMixin",
     "EnderManDodgeMixin",
+    "EnderManKeepsBlockMixin",
     "EnderManTeleportInvoker",
     "ShulkerLidAccess",
     "ArrowHitsPinnedMixin",

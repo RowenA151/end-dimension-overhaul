@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.combat.AttackTurns;
 import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.EndFolkConfig;
 import io.github.rowena151.endoverhaul.endfolk.Gestures.Gesture;
+import io.github.rowena151.endoverhaul.registry.ModEndFolk;
 import io.github.rowena151.endoverhaul.fx.Stir;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
@@ -21,6 +22,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
@@ -72,11 +74,14 @@ public final class HurlGoal extends Goal implements WindUp {
         // it costs a search, so only while a throw could come of it
         if (cooldown <= 40 && (man.tickCount + man.getId()) % LOOK_EVERY < 2 && man.distanceTo(t) < EndFolkConfig.hurlMax() + 6) stuck = reachable(t) ? 0 : Math.min(2, stuck + 1);
         if (cooldown > 0 || !man.onGround() || man.isInWater() || man.isPassenger() || !hits(t)) return false;
-        double d = man.distanceTo(t);
-        if (d < EndFolkConfig.hurlMin() || d > EndFolkConfig.hurlMax() || !man.hasLineOfSight(t)) return false;
         if (stuck < 2 && !(carries && spent != t)) return false;
+        if (!canThrowFrom(man.position(), t)) {
+            // at the foot of what its foe stands on, say: it blinks to where it has a throw
+            cooldown = stuck >= 2 && blinkBack(t) ? 6 : 40;
+            return false;
+        }
         hole = carries ? null : ground(t);
-        if (!carries && hole == null || !clear(t)) return false;
+        if (!carries && hole == null) return false;
         return AttackTurns.claim(man, t, total(carries) + 10);
     }
 
@@ -111,18 +116,57 @@ public final class HurlGoal extends Goal implements WindUp {
         return best;
     }
 
-    /** Where the block leaves its hands: over its head, or before its face under a low roof. */
-    private Vec3 hands() {
-        Vec3 eye = man.getEyePosition(), up = man.position().add(0, 3.5 * man.getScale(), 0);
-        return sees(eye, up) ? up : eye;
+    /** Where the block is as it leaves its hands: over its head, or before its face under a low roof. */
+    private Vec3 start(Vec3 at) {
+        Vec3 eye = at.add(0, man.getEyeHeight(), 0), up = at.add(0, 3.5 * man.getScale(), 0);
+        return (sees(eye, up) ? up : eye).subtract(0, ModEndFolk.HURLED_BLOCK.get().getHeight() / 2, 0);
+    }
+
+    private static Vec3 flight(Vec3 from, LivingEntity t) {
+        return aim(from, t.getBoundingBox().getCenter().subtract(0, ModEndFolk.HURLED_BLOCK.get().getHeight() / 2, 0), EndFolkConfig.hurlSpeed(), HurledBlock.GRAVITY);
     }
 
     private boolean sees(Vec3 from, Vec3 to) {
         return man.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, man)).getType() == HitResult.Type.MISS;
     }
 
-    private boolean clear(LivingEntity t) {
-        return sees(hands(), t.getBoundingBox().getCenter());
+    /** Whether a block thrown by it, standing at {@code at}, gets to {@code t} as it stands now: the flight is flown ahead. */
+    private boolean canThrowFrom(Vec3 at, LivingEntity t) {
+        double d = at.distanceTo(t.position());
+        if (d < EndFolkConfig.hurlMin() || d > EndFolkConfig.hurlMax()) return false;
+        Vec3 p = start(at), v = flight(p, t);
+        AABB goal = t.getBoundingBox().inflate(0.3);
+        for (int i = 0; i < 60; i++) {
+            Vec3 to = p.add(v);
+            Vec3 there = goal.contains(p) ? p : goal.clip(p, to).orElse(null);
+            if (!sees(p, there == null ? to : there)) return false;
+            if (there != null) return true;
+            p = to;
+            v = v.scale(0.99).add(0, -HurledBlock.GRAVITY, 0);
+        }
+        return false;
+    }
+
+    /** A blink to somewhere near it from which it can throw. */
+    private boolean blinkBack(LivingEntity t) {
+        double most = Math.min(12, EndFolkConfig.hurlMax() - 1), least = Math.min(6, most);
+        for (int i = 0; i < 16; i++) {
+            double way = man.getRandom().nextDouble() * Math.PI * 2, far = least + man.getRandom().nextDouble() * (most - least);
+            BlockPos p = BlockPos.containing(t.getX() + Math.cos(way) * far, man.getY() + 3, t.getZ() + Math.sin(way) * far);
+            if (!man.level().isLoaded(p)) continue;
+            for (int down = 0; down < 6 && man.level().getBlockState(p.below()).isAir(); down++) p = p.below();
+            Vec3 at = Vec3.atBottomCenterOf(p);
+            if (!man.level().getBlockState(p.below()).is(EndermanArts.TEARS) || !man.level().noCollision(man, man.getDimensions(man.getPose()).makeBoundingBox(at)) || !canThrowFrom(at, t)) continue;
+            var e = EventHooks.onEnderTeleport(man, at.x, at.y, at.z);
+            if (e.isCanceled()) return false; // held where it is
+            Vec3 from = man.position();
+            if (!man.randomTeleport(e.getTargetX(), e.getTargetY(), e.getTargetZ(), true)) continue;
+            man.getNavigation().stop();
+            man.level().playSound(null, from.x, from.y, from.z, SoundEvents.ENDERMAN_TELEPORT, man.getSoundSource(), 1.0F, 1.0F);
+            man.playSound(SoundEvents.ENDERMAN_TELEPORT, 1.0F, 1.0F);
+            return true;
+        }
+        return false;
     }
 
     @Override
@@ -149,6 +193,7 @@ public final class HurlGoal extends Goal implements WindUp {
         windup = total(lifting);
         stood = man.position();
         man.getNavigation().stop();
+        man.setDeltaMovement(0, man.getDeltaMovement().y, 0); // it came running, and would slide into the hole it tears
         Gestures.play(man, lifting ? Gesture.LIFT : Gesture.TEAR, windup);
         man.playSound(SoundEvents.ENDERMAN_STARE, 0.6F, 1.5F);
     }
@@ -203,13 +248,12 @@ public final class HurlGoal extends Goal implements WindUp {
     }
 
     private void hurl(ServerLevel level) {
-        thrown = true;
         BlockState s = man.getCarriedBlock();
         if (s == null) return;
-        Vec3 from = hands();
+        thrown = true;
         HurledBlock b = new HurledBlock(level, man, s, rubble);
-        b.setPos(from.x, from.y - b.getBbHeight() / 2, from.z);
-        b.setDeltaMovement(aim(b.position(), prey.getBoundingBox().getCenter().subtract(0, b.getBbHeight() / 2, 0), EndFolkConfig.hurlSpeed(), HurledBlock.GRAVITY));
+        b.setPos(start(man.position()));
+        b.setDeltaMovement(flight(b.position(), prey));
         drop(man);
         spent = prey;
         level.addFreshEntity(b);
