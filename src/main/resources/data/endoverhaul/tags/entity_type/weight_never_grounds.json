@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:ender_dragon",
+    "minecraft:wither",
+    "endoverhaul:cluster_dragon",
+    "endoverhaul:sky_dragon",
+    "endoverhaul:young_dragon",
+    "endoverhaul:wyrm",
+    "endoverhaul:elder_wyrm",
+    "endoverhaul:wyrm_shadow",
+    "endoverhaul:lith",
+    "endoverhaul:void_mote",
+    "endoverhaul:onlooker"
+  ]
+}

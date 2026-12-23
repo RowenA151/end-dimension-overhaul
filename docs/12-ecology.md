@@ -261,3 +261,29 @@ Rowen, 2026-12-22: "attacks are reasonably choreographed", "i want these mobs to
 - A change of gait waits until it's meant (`anim/ClipHold`): speeds reach the client in steps, and a creature near the line between walk and run used to flick between the two.
 - The dying lie on the floor, not in it (`scripts/models/lie_down.py`, run by `animlib.write`).
 - Films: `scripts/film.sh footing-small footing-folk footing-first footing-beasts footing-crawlers`.
+
+## The Slingshots (2026-12-22, Rowen: "make sure slingshot can shoot potions or the brewers like balls")
+
+Code in `sling/`, config `slingshot`, game tests `SlingGameTests`, art `scripts/slingshot.py`, screenshots `scripts/tour.sh sling`.
+
+**Slingshot** (three Sticks, two String, a Leather; mended with String): a day-one weapon, drawn faster than a bow (`drawTicks` 12) and weaker. Flint, Snowballs and Eggs come out of the inventory (`#endoverhaul:slingshot_plain_ammo`); anything else is shot from the other hand, as a crossbow does a rocket. What can be thrown flies as itself, about twice as far as by hand, other mods' throwables too.
+
+| Shot | What it is for |
+| --- | --- |
+| Flint | 3 damage; knocks a flyer or a leaping mob out of the air for half as much again; breaks chorus flowers and pots; most of it can be picked up |
+| Snowball, Egg, Wind Charge, Fire Charge, Bottle o' Enchanting | As thrown or dispensed, further |
+| Ender Pearl | About twice the reach, with the pearl's own wait |
+| Splash and lingering potions | About twice the reach; a Bottled Void Mote too |
+| Potion Clump | The whole potion on the one creature it hits; a miss can be picked up. A splash clump bursts as a splash potion |
+| Chorus Fruit, Unstable Chorus Fruit | Teleports what it hits, as if it had eaten it |
+| Moth Dust | Grows the chorus flower it hits, however high up |
+
+**Pith Slingshot** (a smithing table: Breath Gel, Slingshot, Pith Limb): the same, a little further, and its pouch holds one small creature (`#endoverhaul:slingshot_mobs`, of the cubes only the smallest; never another player's pet or a trial's mob). Crouch-use loads it, crouch-use on a block sets it down unharmed.
+
+| Creature | Landing |
+| --- | --- |
+| Endermite, Silverfish | Hold on to the mob for `clingTicks` (600) and bite. Endermen go for the Endermite, and their blows land on its host |
+| Scutter | A ball: bounces off walls and floors, `scutterKnockback` 2, unhurt |
+| Tiny Tear Cube | Bursts and soaks everything within 4 blocks: hurts Endermen and Blazes, puts out fires |
+| Tiny Slime, tiny Magma Cube | Slows; burns |
+| Knucklebone | Bites on from where it lands |
