@@ -2494,7 +2494,7 @@
   "item.endoverhaul.pith_slingshot": "Pith Slingshot",
   "tooltip.endoverhaul.pith_slingshot": "Crouch-use a small creature to load it, then shoot it",
   "tooltip.endoverhaul.pith_slingshot.loaded": "Loaded: %s",
-  "info.endoverhaul.pith_slingshot": "Smith a Slingshot with Breath Gel and a Pith Limb. It shoots all a Slingshot does, a little further, and its sticky pouch holds a small creature: crouch and use it on one to load it, on a block to set it down unharmed.\n\nEndermite, Silverfish: hold on to what they hit. Endermen go for the Endermite and beat its host instead.\nScutter: a hard ball that bounces off walls and sends its target flying.\nTiny Tear Cube: bursts and soaks. Water hurts Endermen and puts out fires.\nTiny Slime: slows. Tiny Magma Cube: burns.\nKnucklebone: bites on from where it lands.",
+  "info.endoverhaul.pith_slingshot": "Smith a Slingshot with Breath Gel and a Pith Limb. It shoots all a Slingshot does, a little further, and its sticky pouch holds a small creature: crouch and use it on one to load it, on a block to set it down unharmed.\n\nEndermite, Silverfish: hold on to what they hit, out of its reach, until it shakes them off. Endermen go for the Endermite and beat its host instead.\nScutter: a hard ball that bounces off walls and sends its target flying.\nTiny Tear Cube: bursts and soaks. Water hurts Endermen and puts out fires.\nTiny Slime: slows. Tiny Magma Cube: burns.\nKnucklebone: bites on from where it lands.",
   "entity.endoverhaul.sling_pellet": "Slingshot Pellet",
   "entity.endoverhaul.slung_mob": "Slung Creature",
   "entity.endoverhaul.thrown_void_mote": "Thrown Void Mote",
