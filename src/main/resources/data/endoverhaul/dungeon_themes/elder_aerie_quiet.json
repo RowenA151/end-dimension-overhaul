@@ -16,7 +16,7 @@
     [
       { "entity": "endoverhaul:chainbound_crawler", "count": 1, "from": "back", "lead": true },
       { "entity": "endoverhaul:seam_crawler", "count": 2, "from": "flanks", "after": 100 },
-      { "entity": "minecraft:endermite", "count": 3, "from": "gate", "after": 220 }
+      { "entity": "endoverhaul:chainbound_crawler", "count": 2, "from": "gate", "after": 220 }
     ]
   ],
   "hazards": {

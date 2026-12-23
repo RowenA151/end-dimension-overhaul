@@ -7,8 +7,7 @@
   "loot": "endoverhaul:dungeon/sunken_reliquary",
   "waves": [
     [
-      { "entity": "endoverhaul:peeled", "count": 1, "from": "flanks" },
-      { "entity": "minecraft:enderman", "count": 1, "from": "back", "after": 100 }
+      { "entity": "endoverhaul:peeled", "count": 1, "from": "flanks" }
     ],
     [
       { "entity": "minecraft:enderman", "count": 1, "from": "flanks" },

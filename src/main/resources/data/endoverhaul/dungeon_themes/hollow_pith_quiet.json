@@ -7,8 +7,7 @@
   "loot": "endoverhaul:dungeon/hollow_pith_quiet",
   "waves": [
     [
-      { "entity": "minecraft:enderman", "count": 1, "from": "back" },
-      { "entity": "endoverhaul:aberrant_enderman", "count": 1, "from": "flanks", "after": 80 }
+      { "entity": "minecraft:enderman", "count": 2, "from": "back" }
     ],
     [
       { "entity": "endoverhaul:aberrant_enderman", "count": 1, "from": "back" },
