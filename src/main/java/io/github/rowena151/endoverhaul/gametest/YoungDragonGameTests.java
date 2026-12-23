@@ -392,7 +392,7 @@ public final class YoungDragonGameTests {
         YoungDragon d = sitting(h);
         d.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 21, 2.5)));
         d.settle(d.blockPosition(), 0);
-        for (int z = 0; z < 27; z++) for (int y = 21; y < 25; y++) h.setBlock(9, y, z, net.minecraft.world.level.block.Blocks.END_STONE);
+        for (int z = 0; z < 27; z++) for (int y = 21; y < 25; y++) h.setBlock(6, y, z, net.minecraft.world.level.block.Blocks.END_STONE); // too far from who fed it to land on
         var p = h.makeMockServerPlayerInLevel();
         p.moveTo(h.absoluteVec(new net.minecraft.world.phys.Vec3(16.5, 21, 16.5))); // 20 off; it lands within 8 blocks and swings 2 wide: past the test's edge the world may not tick, and it would hang there
         d.feed(h.getLevel(), p, new net.minecraft.world.item.ItemStack(io.github.rowena151.endoverhaul.registry.ModMaterials.GRAZER_FLANK.get(), 1));
