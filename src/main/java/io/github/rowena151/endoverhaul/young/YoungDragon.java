@@ -36,7 +36,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * A young dragon (docs/20): wildlife at an old wild nest. It glides in circles over the island it settled on at the
  * rim of its parent's domain and now and then perches on it, pounces in play at small creatures there, naps curled up;
  * it freezes, then flees any player who comes near, and never fights. A
- * player who creeps up crouching with a Grazer Flank in hand ({@link #FOOD}) does not startle it, it begs: fed, it stays calm and
+ * player who creeps up crouching with a Grazer Flank or Raw Voidfish in hand ({@link #FOOD}) does not startle it, it begs: fed, it stays calm and
  * on its perch for {@code youngDragons.fedCalmTicks}, keeps near whoever fed it and, at most once in {@code fedShedTicks}, sheds a Wing Membrane
  * (the Dragonwing's renewable source that is not a kill). Killed it gives {@code youngDragons.xp} and its loot table (a
  * scale, rarely a membrane). Hurting it sends its parent after you ({@link YoungDragons#onHurt}). When its parent dies it
@@ -71,7 +71,7 @@ public class YoungDragon extends PathfinderMob implements FlyingAnimal, io.githu
     /** What it is doing (synced). */
     public static final int GLIDE_MODE = 0, LAND_MODE = 1, PERCH_MODE = 2, FLEE_MODE = 3, LEAVE_MODE = 4, POUNCE_MODE = 5;
 
-    /** What a young dragon eats from a player's hand (Grazer Flank). */
+    /** What a young dragon eats from a player's hand (Grazer Flank, Raw Voidfish). */
     public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> FOOD =
             net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, io.github.rowena151.endoverhaul.EndOverhaul.id("young_dragon_food"));
 

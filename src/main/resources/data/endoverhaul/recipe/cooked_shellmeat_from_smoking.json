@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "cookingtime": 100,
+  "experience": 0.35,
+  "ingredient": {
+    "item": "endoverhaul:shellmeat"
+  },
+  "result": {
+    "id": "endoverhaul:cooked_shellmeat"
+  }
+}

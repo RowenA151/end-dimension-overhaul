@@ -24,8 +24,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 /**
  * Breathing Slate (plan "Deep Breach", Dec 21): Void Slate with cyan cracks that exhales a draft straight up through open
  * air. Natural vents (one per breach ledge, {@link #NATURAL}) reach {@code deepBreach.ventReach}; a placed one (Silk
- * Touch) reaches {@code placedReach} and works only where its own position is in the Deep Breach or the deep layer, a
- * check of the block's place, so the block gives the lift, not the biome. Slate stacked on slate adds nothing: the
+ * Touch) reaches {@code placedReach}, anywhere in the End: the block gives the lift, not the biome. Slate stacked on slate adds nothing: the
  * draft rises from the stack's foot.
  *
  * <p>In a draft you hold jump to rise at {@code ventLift} ({@code ventLiftQuiet} where the dragons above are gone),
@@ -63,11 +62,9 @@ public class BreathingSlateBlock extends Block {
         return true;
     }
 
-    /** Whether a vent at {@code pos} breathes: natural ones always, placed ones only in the Deep Breach or the deep layer. */
-    public static boolean works(Level level, BlockPos pos, BlockState state) {
-        if (state.getValue(NATURAL)) return true;
-        var biome = level.getBiome(pos);
-        return biome.is(UnderBiomes.DEEP_BREACH_KEY) || UnderBiomes.deep(biome);
+    /** Whether a vent breathes: anywhere in the End, whatever the biome (the breath is the block's own, and a player may move it). */
+    public static boolean works(Level level) {
+        return level.dimension() == Level.END;
     }
 
     /** How far up a vent's draft reaches. */
@@ -93,7 +90,6 @@ public class BreathingSlateBlock extends Block {
             while (level.getBlockState(m.setY(foot - 1)).is(ModUnder.BREATHING_SLATE.get())) foot--;
             BlockState footState = level.getBlockState(m.setY(foot));
             if (e.getY() - (foot + 1) > reach(footState)) return null;
-            if (!works(level, m.immutable(), footState)) return null;
             return footState;
         }
         return null;
@@ -102,7 +98,7 @@ public class BreathingSlateBlock extends Block {
     /** Entity tick: carries players, their mounts, items and Void Drifters standing in a draft. */
     public static void onTick(EntityTickEvent.Post event) {
         Entity e = event.getEntity();
-        if (e.level().dimension() != Level.END || e.isSpectator()) return;
+        if (!works(e.level()) || e.isSpectator()) return;
         boolean rider = e.getControllingPassenger() instanceof Player;
         if (!(e instanceof Player || e instanceof ItemEntity || e instanceof io.github.rowena151.endoverhaul.entity.VoidDrifter || rider)) return;
         if (e.isPassenger() || e instanceof Player p && p.getAbilities().flying) return;
@@ -138,7 +134,7 @@ public class BreathingSlateBlock extends Block {
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource r) {
-        if (!level.getBlockState(pos.above()).isAir() || !works(level, pos, state)) return;
+        if (!level.getBlockState(pos.above()).isAir() || !works(level)) return;
         boolean quiet = state.getValue(QUIET);
         int n = quiet ? 1 : 2;
         for (int i = 0; i < n; i++) {

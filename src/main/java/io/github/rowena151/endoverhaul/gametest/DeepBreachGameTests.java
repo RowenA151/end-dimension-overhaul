@@ -44,11 +44,12 @@ public final class DeepBreachGameTests {
     }
 
     @GameTest(template = "empty5")
-    public static void aPlacedVentBreathesOnlyInTheBreachOrTheDeepLayer(GameTestHelper h) {
+    public static void aPlacedVentBreathesWhateverTheBiome(GameTestHelper h) {
         h.setBlock(new BlockPos(2, 1, 2), ModUnder.BREATHING_SLATE.get().defaultBlockState());
         ItemEntity e = item(h, 2.5, 3.0, 2.5);
         h.assertFalse(h.getLevel().getBiome(h.absolutePos(new BlockPos(2, 1, 2))).is(io.github.rowena151.endoverhaul.under.UnderBiomes.DEEP_SHELF_KEY), "the test floor is deep_shelf");
-        h.assertTrue(BreathingSlateBlock.draftUnder(e) == null, "a placed vent breathes outside the Deep Breach");
+        h.assertTrue(BreathingSlateBlock.draftUnder(e) != null, "a placed vent gives no draft outside the Deep Breach");
+        h.assertTrue(BreathingSlateBlock.works(h.getLevel().getServer().getLevel(net.minecraft.world.level.Level.END)) && !BreathingSlateBlock.works(h.getLevel()), "it breathes in the End and nowhere else");
         e.discard();
         h.succeed();
     }

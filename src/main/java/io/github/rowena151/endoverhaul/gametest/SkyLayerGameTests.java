@@ -211,7 +211,7 @@ public final class SkyLayerGameTests {
     @GameTest(template = "empty5")
     public static void skyMaterialsAndGround(GameTestHelper h) {
         for (SkyShapes.Mat m : SkyShapes.Mat.values())
-            if (m != SkyShapes.Mat.SHULKER) h.assertFalse(SkyLayerFeature.state(m).isAir(), m + " is air"); // a Shulker is a creature, not a block
+            if (!m.living()) h.assertFalse(SkyLayerFeature.state(m).isAir(), m + " is air"); // a creature is not a block
         BlockPos at = h.absolutePos(new BlockPos(2, 1, 2));
         h.assertTrue(SkyGround.height(h.getLevel(), Heightmap.Types.WORLD_SURFACE, at.getX(), at.getZ())
                 == h.getLevel().getHeight(Heightmap.Types.WORLD_SURFACE, at.getX(), at.getZ()), "the overworld's heightmap was changed");

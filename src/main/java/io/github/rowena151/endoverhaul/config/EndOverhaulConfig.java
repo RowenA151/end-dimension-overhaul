@@ -1405,7 +1405,7 @@ public final class EndOverhaulConfig {
         PEELED_SUPERCHARGE = b.comment("Ticks a well stays supercharged after a Peeled steps in.").defineInRange("superchargeTicks", 6000, 20, 240000);
         PEELED_OVERFLOW = b.comment("Bottles of First Liquid a supercharged well gives without emptying.").defineInRange("overflowBottles", 6, 1, 64);
         PEELED_VILLAGE_CAP = b.comment("A well's ceiling for First that step out of it after a Peeled steps in (docs/19). At this many First the well still supercharges but no First comes out. A restored Hollow is always taken in.").defineInRange("villageCap", 8, 0, 64);
-        PEELED_STEP_OUT = b.comment("Ticks between a Peeled stepping into the well and the full First stepping out of it.").defineInRange("stepOutTicks", 40, 0, 1200);
+        PEELED_STEP_OUT = b.comment("Ticks between a Peeled stepping into the well and the full First stepping out of it.").defineInRange("stepOutTicks", 60, 0, 1200);
         b.pop();
         b.comment("Pinstone (docs/19): rock mined under domain islands; nothing teleports near a block of it").push("pinstone");
         PIN_RADIUS = b.comment("Blocks round a Pinstone block within which nothing teleports, in or out (a redstone signal turns a block's field off).").defineInRange("radius", 6, 0, 32);
@@ -2269,8 +2269,8 @@ public final class EndOverhaulConfig {
         MUSH_MIN_H = b.comment("Shortest giant Duskcap stalk, blocks.").defineInRange("giantMinHeight", 15, 4, 48);
         MUSH_MAX_H = b.comment("Tallest giant Duskcap stalk, blocks.").defineInRange("giantMaxHeight", 28, 4, 48);
         MUSH_GLOW = b.comment("Live life at or above which a Duskcap's cap glows. Caps grow dim; a whole cap switches at once when its chunk loads and at each check.").defineInRange("glowLife", 0.2, 0.0, 1.0);
-        MUSH_SPORES = b.comment("Drifting spores and light motes made round you per tick at full live life in the biome (client); none where life is 0.").defineInRange("spores", 3.0, 0.0, 50.0);
-        MUSH_MIST = b.comment("How far you can see through the Mushroom biome's ground mist, blocks (client); it thins to nothing mistClear blocks up.").defineInRange("mistDistance", 72, 8, 1024);
+        MUSH_SPORES = b.comment("Drifting spores and light motes the Duskcaps round you let go per tick at full live life (client); none where life is 0.").defineInRange("spores", 3.0, 0.0, 50.0);
+        MUSH_MIST = b.comment("How far you can see through the ground mist under Duskcaps, blocks (client); it thins to nothing mistClear blocks up.").defineInRange("mistDistance", 72, 8, 1024);
         MUSH_MIST_QUIET = b.comment("The mist's distance where life is 0, blocks: a quiet patch is dimmer and a little closer.").defineInRange("mistDistanceQuiet", 56, 8, 1024);
         MUSH_MIST_CLEAR = b.comment("Blocks above the ground beneath you at which the Mushroom mist is gone.").defineInRange("mistClear", 20, 1, 256);
         b.pop();
@@ -2337,6 +2337,7 @@ public final class EndOverhaulConfig {
         GravityConfig.define(b); // change plan 2026-12-20 (E2): gravity
         GroveConfig.define(b); // change plan Dec 20: chorusGrove
         GrowthConfig.define(b); // 2026-12-22: growth (petals, motes, plants that stir)
+        BlockAirConfig.define(b); // 2026-12-23: blockAir (which blocks make a place's air)
         DuskcapConfig.define(b); // change plan Dec 20: duskcapForest
         SpawnConfig.define(b); // admin command: spawnCommand
         LocateConfig.define(b); // admin command: locateCommand
@@ -3036,7 +3037,7 @@ public final class EndOverhaulConfig {
     public static double visitPatchShare() { return safeD(VISITS_PATCH_SHARE, 0.5); }
     public static int visitDespawnDistance() { return safe(VISITS_DESPAWN, 96); }
     public static int peeledVillageCap() { return safe(PEELED_VILLAGE_CAP, 8); }
-    public static int peeledStepOutTicks() { return safe(PEELED_STEP_OUT, 40); }
+    public static int peeledStepOutTicks() { return safe(PEELED_STEP_OUT, 60); }
     public static int pinstoneRadius() { return safe(PIN_RADIUS, 6); }
     public static int pinstoneVeinTries() { return safe(PIN_TRIES, 4); }
     public static double pinstoneChanceCentre() { return safeD(PIN_CENTRE, 0.5); }

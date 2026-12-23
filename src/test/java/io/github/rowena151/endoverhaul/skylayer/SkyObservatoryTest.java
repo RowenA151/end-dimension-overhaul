@@ -70,7 +70,10 @@ class SkyObservatoryTest {
                 assertTrue(beside(on, new int[] {p.x(), p.y(), p.z()}), "no way to the cracked vault at " + p + " of " + w.o);
             }
             assertEquals(Math.min(1, w.o.cells()), vaults, "cracked vaults of " + w.o);
-            assertTrue(w.o.cells() < 2 || hoard > 0, "no Hoard Crystal to reach in the fallen star of " + w.o);
+            List<SkyWalk.At> still = w.land.blocks().entrySet().stream().filter(b -> b.getValue() == Mat.STILLED).map(java.util.Map.Entry::getKey).toList();
+            assertEquals(w.o.cells() >= 2 && w.o.watcher() ? 1 : 0, still.size(), "watchers of " + w.o);
+            for (SkyWalk.At p : still) assertTrue(on.contains(p) && !w.land.solid(p.x(), p.y() + 2, p.z()), "the watcher at " + p + " can't be reached or can't stand up in " + w.o);
+            assertTrue(w.o.cells() < 3 || hoard > 0, "no Hoard Crystal to reach in the fallen star of " + w.o);
         }
     }
 
