@@ -19,15 +19,23 @@ const WALL = [['Of the Origin',[['The First',0],['The Hollow',1],['Void Mote',2]
  ['Of the caves, the dungeon and the cities',[['Seam Crawler',28],['Chime Crawler',29],['Chainbound Crawler',30],['Shellward',31],['Threshold Keeper',32],['Shellless Shulker',33],['The Custodian',34],['The Stilled',37],['The Wick',38],['The Yoked',39]]]];
 const N = WALL.reduce((n, g) => n + g[1].length, 0), COLS = 8, ROWS = Math.ceil(N/COLS);
 const tileOf = (n, i, at=n) => `<button type="button" data-ch="bestiary" data-page="${at}"><i style="background-size:${COLS*100}% ${ROWS*100}%;background-position:${i%COLS/(COLS-1)*100}% ${(i/COLS|0)/(ROWS-1)*100}%"></i><span>${n}</span></button>`;
-const AT = Object.fromEntries(WALL.flatMap(g => g[1]).map(([n, ...r]) => [n, r])); window.BEASTTILE = n => { if (!(n in AT)) console.error('no creature called', n); return tileOf(n, ...(AT[n] || [])); }; // a portrait that opens its page, for any other page
+const AT = Object.fromEntries(WALL.flatMap(g => g[1]).map(([n, ...r]) => [n, r])); window.BEASTTILE = n => { if (!(n in AT)) console.error('no creature called', n); return tileOf(n, ...(AT[n] || [])); }; window.BEASTTILE.has = t => t in AT || Object.values(AT).some(r => r[1] === t); // a portrait that opens its page, for any other page
+window.BEASTWALL = WALL.map(([g, L]) => `<h4 class="wh">${g}</h4><div class="wall">${L.map(q => tileOf(...q)).join('')}</div>`).join('');
 window.BOOK.add('bestiary', [
-{ch:'bestiary', title:'Bestiary', html:`
-<h2>Bestiary</h2>
-<p>Everything that lives in the End. Tap one to see it.</p>
-${WALL.map(([g, L]) => `<h4 class="wh">${g}</h4><div class="wall">${L.map(q => tileOf(...q)).join('')}</div>`).join('')}
+{ch:'bestiary', title:'How to watch them', html:`
+<h2>How to watch them</h2>
+<p>Come slowly. Nearly every creature out here starts at a noise or a stranger, and most of them go back to what they were doing if you crouch and wait.</p>
+<p>Then you see the rest. They greet their own kind when they pass. Fish start games that the whole school joins. A dragon’s shadow makes the small ones look up, or duck.</p>
+<p>And they turn on each other. Step aside so that one creature’s blow lands on another, and they forget about you.</p>
 <p class="small">The players in these trailers wear <a href="https://modrinth.com/resourcepack/tras-fresh-player" target="_blank" rel="noopener">Fresh Moves</a> by IthanMendoza (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>; its player model and skins, repacked for this page). In the nine filmed ones, Endermen, shulkers and the cat wear <a href="https://modrinth.com/resourcepack/fresh-animations" target="_blank" rel="noopener">Fresh Animations</a> by FreshLX.</p>`},
 
-{ch:'bestiary', ...window.FILMPAGE(window.CHAINS, '', window.CHAINS.scenes.filter(s => s.who).map(s => `<h4 class="wh">${s.n}</h4><div class="wall">${s.who.map(window.BEASTTILE).join('')}</div>`).join(''))},
+{ch:'bestiary', title:'Worth taking along', html:`
+<h2>Worth taking along</h2>
+<p>Many of these creatures are of use far from home. Once you have led a peaceful one on a Lead, or carried it in a Boat or a Minecart, it stays where you let it go.</p>
+<figure class="shot"><img src="shots/g-use-lead.jpg" alt="Three Moonfish on leads" loading="lazy"><figcaption>Three Moonfish on leads</figcaption></figure>
+<h4 class="wh">For a farm</h4><table class="facts"><tr><td>Chorus Moth</td><td>Makes crops grow by night, as bees do by day.</td></tr><tr><td>Chorus Crawler</td><td>A hive beside a Chest harvests Sugar Cane and Bamboo.</td></tr><tr><td>Shardmole</td><td>Fed an Amethyst Shard, it finds buried ore.</td></tr><tr><td>Scutter</td><td>Fed a Chorus Fruit, it digs in soil, sand, gravel and Nether ground too.</td></tr><tr><td>Knucklebone</td><td>Hoards what the place it lives in has.</td></tr><tr><td>Reedlance</td><td>Fits in a Water Bucket too, and catches wild fish for you.</td></tr><tr><td>Chime Crawler</td><td>Tuned with an Amethyst Shard, it rings when a monster comes near. Kept on Amethyst Blocks, it grows buds, and a tuned one does not need the dark.</td></tr><tr><td>The Rasp</td><td>Scrapes tarnished copper clean, and takes scutes off Armadillos.</td></tr></table><h4 class="wh">To get about</h4><table class="facts"><tr><td>Skyray, Moonfish, Skylance</td><td>Three let go in one place help whoever glides by.</td></tr><tr><td>The Lith</td><td>Two Moorings and Dragon’s Breath grow a ferry over any water or chasm.</td></tr><tr><td>Bellfish, Tideray</td><td>Fit in a Water Bucket, and bring air or a tow to any water.</td></tr><tr><td>Gloamfish</td><td>Three slow a fall in the deep void.</td></tr><tr><td>Deepwisp</td><td>A small one in a bucket makes a way out of a pool, or a moat that stings.</td></tr></table><h4 class="wh">To keep you safe</h4><table class="facts"><tr><td>Tear Frog</td><td>Eats Silverfish, Endermites and small Magma Cubes.</td></tr><tr><td>End Brewer</td><td>Four Gunpowder make it a walking splash potion: a harmful one runs at monsters, a helpful one to you when you are hurt.</td></tr><tr><td>The Stilled</td><td>Freed, led home and let go, it rebuilds what a Creeper blows up.</td></tr><tr><td>Wyrm Shadow</td><td>Caught in a Glass Bottle, it is a Potion of Invisibility.</td></tr><tr><td>Shellless Shulker</td><td>Given a Shulker Shell, it is a Shulker again.</td></tr></table>
+<div class="shots">${[['use-mole','A Shardmole dug in over ore, throwing up bits of it'],['use-moths','Chorus Moths at work in a field']].map(([f, c]) => `<figure><img src="shots/g-${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div>`},
+{ch:'bestiary', ...window.FILMPAGE(window.CHAINS, '', window.CHAINS.scenes.filter(s => s.who).map(s => `<h4 class="wh">${s.n}</h4><div class="wall">${s.who.map(window.BEASTTILE).join('')}</div>`).join('') + `<h4 class="wh">And besides</h4>${tb(['',''],[['Tear Frog','Eats a small Tear Cube'],['Tear Frog','Eats a Seam Crawler hatchling'],['Void Drifter','Follows a Lith’s shadow'],['Shellless Shulker','Lodges in a Lith’s pit'],['Mourner and the First','Hunt an Aberrant'],['Chorus Crawler','Tends chorus into Stabilised Chorus'],['The First nearby','Empty a Chorus Hive'],['Tear Frog','Eats an Endermite, sometimes for a pearl'],['The First','Hunt Scutters and Shardmoles'],['Reedlance','Eats small fish'],['The Rasp','Rides a Skyray’s back'],['Seam Crawler','Drums on a Knucklebone’s house'],['Bellfish','Hides in a Deepwisp’s threads']], 'facts')}`)},
 
 // ---- Of the Origin ----
 beast('the-first', 'The First', 'A Void Well in the Wastes, far from any living domain', ['Tall, quiet, and here before the dragons. Two to five of them keep a well. They leave you alone unless you hurt one, and they answer offerings dropped at the well.', 'Each has a role. It shows in what they carry, and it changes what they will do for you.'], [
@@ -48,7 +56,7 @@ ${tb(['Role','You know it by','What it does for you'],[
 <p>If the Wellkeeper dies or turns, the well is quiet for a day. Another of them takes up the role a well needs most.</p>`},
 beast('hollow', 'The Hollow', 'Drifting across the Wastes', ['One of the First that lost its well, coming apart as it goes. Left alone it fades, and if you are there to see it, it leaves an Echo Shard.', 'Give it a Bottled Void Mote and it steadies. Lead it to a well and it is one of the First again.'], [
  ['Health','10 hearts'],
- ['Left alone','It starts at a noise, looks up when a dragon goes over, and still greets the First.'],
+ ['Left alone','It still greets the First.'],
  ['Drops','Nothing, if you kill it']]),
 beast('void-mote', 'Void Mote', 'Near wells, tears and Void Froglights', ['A small bright core in a turning lattice. It drifts, and it goes into a glass bottle.', 'A Bottled Void Mote is a gift the First understand. It pays a Wayfinder, steadies a Hollow, points at First Liquid when you shake it, and burns in a Respawn Anchor.'], [
  ['Light','They gather round a Void Froglight and stay a while.']]),
@@ -60,7 +68,6 @@ beast('onlooker', 'The Onlooker', 'Over a crystal bed by every First\'s well, hi
  ['Hit one','It blinks 16 blocks off, spills a quarter of its XP, and it and its kin fire on you.']]),
 beast('peeled', 'The Peeled', 'Deep in the Wastes, rarely in a domain, and now and then among Overworld Endermen', ['An Enderman unwinding toward what the First are. It minds its own business until you hold its eyes. Then it freezes, looks back, and comes for you.', 'Put it on a lead instead and take it to a Void Well. It steps in, the well runs over for five minutes, and one of the First steps out.'], [
  ['Health','15 hearts'],
- ['Left alone','It starts at a noise or a stranger, and looks up when a dragon goes over.'],
  ['Hide your gaze','Wear a Carved Pumpkin or a Dragon Head.'],
  ['A supercharged well','Fills up to six bottles without emptying.'],
  ['Drops','A Sculk Sensor half the time, rarely an Echo Shard']]),
@@ -204,25 +211,21 @@ beast('rasp', 'The Rasp', 'The Moult, up in the sky', ['A flat gliding lizard th
  ['Drops','A Dragon Slough half the time. Bone Meal one time in four.']]),
 beast('skyray', 'Skyray', 'The open sky, in packs of a dozen or more', ['Small rays with starlit backs. A pack flies one behind the other in a wide V and turns as one.', 'Glide with three or more close by and they give you Slipstream: it drives you on the way you look, no rockets needed. They have their own way to go and won’t follow you. Dragons and Wyrms scatter them.'], [
  ['Slipstream','Lasts about eight seconds after you leave them'],
- ['Company','It starts if you fly up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['On a lead','It swims beside you. Let three go in one place, in any dimension, and they school there: a push for whoever glides by. While led they carry nobody.'],
  ['Drops','1 Raw Voidfish. A Phantom Membrane about one time in three, which mends an Elytra. Bone Meal one in four.']]),
 beast('moonfish', 'Moonfish', 'The sky biomes, thickest at the Halos', ['Living bubbles that hang in schools. Glide in among three or more and they give you Buoyancy, which lifts you.', 'They pop when they die.'], [
  ['Buoyancy','Lasts about eight seconds after you leave them'],
- ['Company','It starts if you fly up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['On a lead','It swims beside you. Let three go in one place, in any dimension, and they school there: a lift for whoever glides by. While led they carry nobody.'],
  ['Drops','A Phantom Membrane about one time in three, which mends an Elytra. Bone Meal one in four.']]),
 beast('skylance', 'Skylance', 'High in the sky biomes, round the High Roosts and Wyrm Cradles', ['Long silver fish with a tall sail and a long bill. A school flies in ranks, every bill pointing the same way.', 'Glide up among three or more and the climb costs you no speed. They scatter from dragons and Wyrms.'], [
  ['Health','3 hearts'],
  ['Strike a school','Three or more wheel round you, and one after another each stops, sets its bill on you and comes in a straight line. Step aside with a wall behind you and it sticks there by the bill. A shield bounces it. Then they scatter.'],
  ['Climbs','They swim loops that rise from an islet to a Skyray flyway. Join one there and you reach the flyway with no rockets.'],
- ['Company','It starts if you fly up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['On a lead','It swims beside you. Let three go in one place, in any dimension, and they school there: a drive upward for whoever glides by. While led they carry nobody.'],
  ['Drops','1 Raw Voidfish. A Phantom Membrane about one time in three, which mends an Elytra. Bone Meal one in four.']]),
 beast('gloamfish', 'Gloamfish', 'The deep void, low over the tear sea', ['Small dark fish that carry their own light. With three or more close by, you fall slowly.', 'Their schools drift along the undertows. An undertow catches anyone who falls into it, Elytra or not, and carries them round over a shoal. Sneak there and it lets you down.'], [
  ['Health','3 hearts'],
  ['Jumping','A jump on the shoal is left alone.'],
- ['Company','It starts if you come up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['On a lead','It swims beside you and stays where you let it go. Three under a bridge in the deep void slow whoever falls off.'],
  ['Drops','1 Raw Voidfish. A Glow Ink Sac about one time in three, Bone Meal one in four.']]),
 beast('knucklebone', 'Knucklebone', 'The Bone Shoals', ['A small dark crab with gold eyes that wears a loose bone of the fallen dragon. Walk up to it and it shuts itself in, and you see a bone like any other. Sneak, and it looks out again.', 'Hold out a Bone Block or a Skeleton Skull and it comes to you. Give it one and it moves house, and leaves behind what it had hoarded in the old one.'], [
@@ -239,25 +242,21 @@ beast('tideray', 'Tideray', 'The Hanging Waters, low over the reefs', ['Cousin t
  ['Health','4 hearts'],
  ['Strike one','Its tail comes up over its back and lashes forward, once, with a little Poison. Back off, or get behind it.'],
  ['A tow','Swim in its wake and you get Dolphin’s Grace, and it swims faster for you.'],
- ['Company','It starts if you swim up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['In a bucket','A Water Bucket catches it, and it tows you in any water you let it go in. Dolphins race it.'],
  ['Drops','1 Raw Voidfish. A Prismarine Shard about one time in three, Bone Meal one in four.']]),
 beast('bellfish', 'Bellfish', 'The Hanging Waters', ['Cousin to the Moonfish. Its skin has gone dark but for a clear brow, and the brow is full of air round a gold heart.', 'Run short of breath near one and it comes to you and gives you all it has. Then its brow hangs slack, until it has been up to the surface to gulp it full again.'], [
  ['Health','3 hearts'],
  ['Has it air to give?','If you can see its gold heart high in a round brow, it has.'],
  ['In danger','It hides among a Deepwisp’s threads, which don’t sting it.'],
- ['Company','It starts if you swim up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['In a bucket','A Water Bucket catches it. Let it go by an Ocean Monument and it brings you air there.'],
  ['Drops','1 Raw Voidfish. Bone Meal one time in four.']]),
 beast('deepwisp', 'Deepwisp', 'The Hanging Waters', ['Cousin to the Puffwisp, with no gas to float on. It clenches its bell to rise, and sinks between strokes.', 'Swim over the bell and it throws you up, out of the water if the surface is near. Crouch and it lets you be. Don’t swim under it: its long threads sting and slow you.'], [
  ['Health','5 hearts'],
- ['Company','It starts if you swim up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['In a bucket','A Water Bucket catches a small one, but the big ones don’t fit. In a pool it throws you up and out. In a moat its threads sting whatever wades in.'],
  ['Drops','1 or 2 Breath Gel']]),
 beast('reedlance', 'Reedlance', 'The Hanging Waters, in stands of Void Tendrils', ['Cousin to the Skylance. There is no room to race down here, so it waits instead, upright and nose down, with leafy fins that pass for more tendrils.', 'When a small fish comes by it draws back into an S and strikes. It leaves you alone unless you strike it, and slips away if you come close without crouching.'], [
  ['Health','6 hearts'],
  ['Strike one','It draws into the same S and bites you, once. Leave its line, or the water.'],
- ['Company','It starts if you swim up without crouching. It lives alone, but it greets another if they meet.'],
  ['In a bucket','A Water Bucket catches it. One you keep leaves the wild fish it strikes for you, so it feeds you where fish come by themselves, such as a river mouth. It leaves your own bucketed fish alone.'],
  ['Drops','1 or 2 Raw Voidfish. Bone Meal one time in four.']]),
 
@@ -279,7 +278,6 @@ beast('shellward', 'Shellward', 'The Keeper’s hall', ['A Shellless Shulker hou
 beast('threshold-keeper', 'Threshold Keeper', 'A dungeon far out in the Wastes', ['End stone and chains, with one Eye for a head. It hauls you in, slams the floor, sweeps, and lights a Glare you have to break the line of.', 'After its sweep the Eye lies bare for a moment. That is when it can really be hurt.'], [
  ['Slam','It lifts its fists for a second and drags the dust in toward its feet. Be five blocks away when they come down.'],
  ['Glare','Put a pillar between you before it fires.'],
- ['Left alone','Awake with nobody to fight, it starts at a noise or a stranger, and looks up when a dragon goes over.'],
  ['Who moves it','Four Shellless Shulkers. One gets out at each new phase, and that arm hangs slack for a moment.'],
  ['Helpers','Hurt the Keeper and every Chainbound Crawler near it attacks. When it dies the Shellwards break.'],
  ['Drops','2 to 6 Chains and 4 to 10 End Stone']]),
@@ -291,21 +289,21 @@ beast('shellless-shulker', 'Shellless Shulker', 'Decaying Cities and the Crystal
 beast('custodian', 'The Custodian', 'The tallest tower of a living Domain City', ['One of the First, set rigid by the space it stands in, still guarding the top vault.', 'While the player it hunts is watching, it is slow and its plates stay shut. Look away and it blinks to you and stands open. That is the moment to hit it.'], [
  ['Health','40 hearts'],
  ['Pinning or Pinstone','Stops the blink, and its plates never open.'],
- ['Left alone','It starts at a noise and looks up when a dragon goes over. In the rare case that it meets a Peeled, it salutes.'],
+ ['Left alone','In the rare case that it meets a Peeled, it salutes.'],
  ['Its death','Opens the top vault.'],
  ['When the domain dies','It comes loose, and walks out as a Peeled.']]),
 beast('stilled', 'The Stilled', 'The rooms of the End Cities', ['An Enderman the dragons held still for so long that it can’t blink. It is chained in their cities to keep the walls: it lifts a block of purpur, carries it over, sets it and rests.', 'It leaves you alone until you strike it. Then it fights, and so does every other within 16 blocks. When its fists go up, grit sifts off them; be elsewhere when they come down.'], [
  ['Health','15 hearts'],
  ['Its work','About half a minute after you break city blocks near one, it starts putting them back, one at a time.'],
  ['Set free','Its dragon’s death drops its irons, one piece after another. Then you can lead it, and where you let it go it makes crumbled purpur whole and rebuilds what a Creeper or a Ghast blows up nearby.'],
- ['Company','In irons it starts at a stranger, and ducks when a dragon goes over. Free, it looks up instead. It greets a Wick or a Yoked it passes.'],
+ ['Company','In irons it ducks when a dragon goes over. It greets a Wick or a Yoked it passes.'],
  ['Drops','Up to 3 Purpur Blocks, and a Chain half the time if it was still chained']]),
 beast('wick', 'The Wick', 'The rooms of the End Cities', ['A small, gentle kin of the Endermen, hollowed out to hold a light and caged as a lamp.', 'Use it to open the cage. It walks about three blocks ahead of you and lights the way, and at a long drop it stops and holds an arm across your path. Crouch and it lets you by.'], [
  ['Health','10 hearts'],
  ['As a lamp','Use it again and it sits down where it is.'],
  ['Left behind','It blinks to your side.'],
  ['In danger','It folds up over its lamp near a hunting monster, and the light dims. It never fights.'],
- ['Company','Caged, it starts at a stranger and ducks when a dragon goes over. Free, it looks up instead, and it is glad when you come home after a couple of minutes away.'],
+ ['Company','Caged, it ducks when a dragon goes over. Free, it is glad when you come home after a couple of minutes away.'],
  ['Light','Dim in its cage (7), as bright as a torch once it is free (14)'],
  ['Drops','An End Rod']]),
 beast('yoked', 'The Yoked', 'Level ground at the foot of an End City', ['Kin of the Endermen, as big as a wagon, that hauled purpur up from below until it went down on all fours and stayed there. A yoke of its own bone has grown over its neck, with a basket on either end.', 'Use a pickaxe on it three times and its irons break. The purpur slides off its back, it lows, and from then on it follows you at a trot and carries your things.'], [
@@ -313,7 +311,7 @@ beast('yoked', 'The Yoked', 'Level ground at the foot of an End City', ['Kin of 
  ['Load it','Use it with something in your hand. It holds 27 stacks, and picks up more of what it already carries.'],
  ['Take it back','Crouch and use it with an empty hand: a stack at a time.'],
  ['Unload it','Use it with an empty hand and it kneels. Beside chests, barrels or shulker boxes it puts everything away. Use it again and it gets up.'],
- ['Company','In irons it starts at a stranger and ducks when a dragon goes over. Free, it looks up instead, and it is glad when you come home after a couple of minutes away.'],
+ ['Company','In irons it ducks when a dragon goes over. Free, it is glad when you come home after a couple of minutes away.'],
  ['Struck','It never fights. It draws itself in under its load, and little gets through.'],
  ['Left behind','It blinks to your side.'],
  ['When the domain dies','Its irons fall by themselves, and it follows the first to use it.'],
@@ -334,40 +332,5 @@ ${tb(['',''],[
 {ch:'bestiary', title:'Out of their depth', html:`
 <h2>Out of their depth</h2>${show('swimming')}
 <p>Eighteen creatures that were made for dry ground, in water. None of them sinks. The Crawlers pull two legs and two legs in turn, the First keep their chins up, and a Brewer bobs like the bottle it is. So a lake between you and home is no reason to leave a creature behind.</p>`},
-{ch:'bestiary', title:'Worth taking along', html:`
-<h2>Worth taking along</h2>
-<p>Many of these creatures are of use far from home. Once you have led a peaceful one on a Lead, or carried it in a Boat or a Minecart, it stays where you let it go.</p>
-<figure class="shot"><img src="shots/g-use-lead.jpg" alt="Three Moonfish on leads" loading="lazy"><figcaption>Three Moonfish on leads</figcaption></figure>
-<table class="facts">${[
-['Shardmole','Fed an Amethyst Shard, it finds buried ore.'],
-['Scutter','Fed a Chorus Fruit, it digs in soil, sand, gravel and Nether ground too.'],
-['Chorus Moth','Makes crops grow by night, as bees do by day.'],
-['Skyray, Moonfish, Skylance','Three let go in one place help whoever glides by.'],
-['Gloamfish','Three slow a fall in the deep void.'],
-['Bellfish, Tideray','Fit in a Water Bucket, and bring air or a tow to any water.'],
-['Reedlance','Fits in a Water Bucket too, and catches wild fish for you.'],
-['Deepwisp','A small one in a bucket makes a way out of a pool, or a moat that stings.'],
-['Tear Frog','Eats Silverfish, Endermites and small Magma Cubes.'],
-['Knucklebone','Hoards what the place it lives in has.'],
-['Shellless Shulker','Given a Shulker Shell, it is a Shulker again.'],
-['Chime Crawler','Tuned with an Amethyst Shard, it rings when a monster comes near. Kept on Amethyst Blocks, it grows buds, and a tuned one does not need the dark.'],
-['The Lith','Two Moorings and Dragon’s Breath grow a ferry over any water or chasm.'],
-['Chorus Crawler','A hive beside a Chest harvests Sugar Cane and Bamboo.'],
-['The Rasp','Scrapes tarnished copper clean, and takes scutes off Armadillos.'],
-['The Stilled','Freed, led home and let go, it rebuilds what a Creeper blows up.'],
-['End Brewer','Four Gunpowder make it a walking splash potion: a harmful one runs at monsters, a helpful one to you when you are hurt.'],
-['Wyrm Shadow','Caught in a Glass Bottle, it is a Potion of Invisibility.']].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
-<div class="shots">${[['use-mole','A Shardmole dug in over ore, throwing up bits of it'],['use-moths','Chorus Moths at work in a field']].map(([f, c]) => `<figure><img src="shots/g-${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div>`},
-{ch:'bestiary', title:'Who eats, follows and hunts whom', html:`
-<h2>Who eats, follows and hunts whom</h2>
-<p>None of these creatures stands alone.</p>
-${web([
-['Tear Frog','eats','small Tear Cube',1],['Tear Frog','eats','Seam Crawler hatchling',1],['Tear Cube eaten','leaves','Void Froglight'],
-['Void Froglight','lights','a cave, so Crawlers keep away',1],['Void Drifter','follows','a Lith’s shadow',1],['Shellless Shulker','lodges in','a Lith’s pit',1],
-['Gatherer','carries','stray XP to the well',1],['Mourner and the First','hunt','an Aberrant',1],['Bottled Void Mote','steadies','a Hollow'],
-['Chorus Crawler','tends','chorus into Stabilised Chorus',1],['The First nearby','empty','a Chorus Hive'],['Peeled at a well','supercharges','it'],
-['Tear Frog','eats','an Endermite, sometimes for a pearl',1],['The First','hunt','Scutters and Shardmoles',1],['Fed Scutter','digs up','finds, now and then a fragment',1],
-['Reedlance','eats','small fish',1],['The Rasp','rides','a Skyray’s back',1],['Seam Crawler','drums on','a Knucklebone’s house',1],['Bellfish','hides in','a Deepwisp’s threads',1],['The Yoked','carries','whatever you give it']])}
-<p class="small">Bold: a creature from this chapter acting on another. The rest are items or blocks in between.</p>`}
 ]);
 }
