@@ -238,9 +238,9 @@ final class Moods {
         public boolean canUse() {
             int after = MobLifeConfig.dozeAfter();
             if (after <= 0 || mind.peace < after || !mind.free() || !mob.onGround() && !mob.isNoGravity()) return false;
-            if (mind.herd.size() >= 2 && mind.leader() == mob) return false;
+            if (mind.herd.size() >= 2 && mind.leader() == mob && !(mind.sleepy && mind.here)) return false;
             beside = null;
-            for (PathfinderMob m : mind.herd) if (m.getPose() == Mind.DOZING && m.distanceToSqr(mob) < 100) beside = m;
+            if (!mind.here) for (PathfinderMob m : mind.herd) if (m.getPose() == Mind.DOZING && m.distanceToSqr(mob) < 100) beside = m;
             // One that lies down draws the rest.
             if (!mind.sleepy && !chance(beside != null ? MobLifeConfig.dozeInterval() / 4 + 1 : MobLifeConfig.dozeInterval())) return false;
             if (mind.nature.has(Nature.Trait.GUARDS)) {
@@ -267,7 +267,8 @@ final class Moods {
 
         @Override
         public void start() {
-            mind.sleepy = false;
+            boolean here = mind.here;
+            mind.sleepy = mind.here = false;
             mind.bedward = true; // so that no two of them leave the watch to each other
             int most = MobLifeConfig.dozeTicks();
             ticks = most / 3 + mob.getRandom().nextInt(most * 2 / 3 + 1);
@@ -277,7 +278,7 @@ final class Moods {
                 if (home()) lie();
                 else mob.getNavigation().moveTo(nest.getX() + 0.5, nest.getY(), nest.getZ() + 0.5, 0.8);
             } else if (beside != null) mob.getNavigation().moveTo(beside, 0.7);
-            else if ((fire = campfire()) != null && !warm()) {
+            else if (!here && (fire = campfire()) != null && !warm()) {
                 walk = 120;
                 mob.getNavigation().moveTo(mob.getNavigation().createPath(fire, 2), 0.7);
             } else lie();

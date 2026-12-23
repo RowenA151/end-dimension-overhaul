@@ -180,12 +180,14 @@ public final class Encounters {
         return e.getPose() != Mind.DOZING;
     }
 
-    /** {@code o} shows {@code mood} toward {@code to}, by whatever way it has of showing one, if it has one and is free to. */
-    static void answer(LivingEntity o, String mood, LivingEntity to) {
-        if (o instanceof FolkCompany.Folk f) f.company().show(mood, to);
-        else if (o instanceof Manners.Mannered m) m.manners().show(mood, to.getEyePosition());
+    /** {@code o} shows {@code mood} toward {@code to}, by whatever way it has of showing one, if it has one and is free to; whether it did. */
+    static boolean answer(LivingEntity o, String mood, LivingEntity to) {
+        if (o instanceof FolkCompany.Folk f) return f.company().show(mood, to);
+        if (o instanceof Manners.Mannered m) m.manners().show(mood, to.getEyePosition());
         else if (o instanceof TearFrog f) f.triggerAnim(Anims.MOOD, mood);
         else if (Minds.of(o) instanceof Mind m && !m.dozing()) m.show(mood);
+        else return false;
+        return true;
     }
 
     /** The other of the two: it stops for the one that has come to it, and looks at it, as long as it has nothing better to do. */
