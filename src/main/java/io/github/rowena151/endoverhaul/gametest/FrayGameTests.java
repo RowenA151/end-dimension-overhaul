@@ -45,6 +45,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.ShulkerBullet;
+import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.projectile.Arrow;
@@ -308,8 +309,11 @@ public final class FrayGameTests {
         }, t -> h.assertTrue(m[1].getHealth() < 1000, "its touch never hurt; it is after " + m[0].getTarget() + ", " + m[0].distanceTo(m[1]) + " off"));
     }
 
+    // The next two have a batch each: shot at, an Enderman lands up to 32 blocks off, and a test that ends clears its own room of
+    // every creature, a guest from next door too.
+
     /** An open Shulker shoots back, and one that never opened is beaten open. */
-    @GameTest(template = "empty27", batch = "frays7", timeoutTicks = 1600)
+    @GameTest(template = "empty27", batch = "frays16", timeoutTicks = 1600)
     public static void anEndermanBeatsAShulkerOpen(GameTestHelper h) {
         Mob[] m = new Mob[2];
         boolean[] opened = {false};
@@ -321,6 +325,48 @@ public final class FrayGameTests {
             opened[0] |= m[1].getAttributeValue(Attributes.ARMOR) == 0;
             h.assertTrue(m[1].getHealth() <= m[1].getMaxHealth() * 0.6, "the Shulker still has " + m[1].getHealth() + " (opened: " + opened[0] + ")"); // near half it blinks off, maybe out of the room
             h.assertTrue(opened[0], "it was beaten shut");
+        });
+    }
+
+    /** A shot sends it off, often to where it can't walk back from; it blinks back, and beats the Shulker all the same. */
+    @GameTest(template = "empty27", batch = "frays17", timeoutTicks = 1600)
+    public static void anEndermanShotAwayComesBack(GameTestHelper h) {
+        Mob[] m = new Mob[2];
+        boolean[] shot = {false};
+        dark(h, () -> {
+            m[0] = sturdy(put(h, EntityType.ENDERMAN, 6.5, 1, 8.5));
+            m[1] = put(h, EntityType.SHULKER, 9.5, 1, 8.5);
+            h.assertTrue(Frays.setOn(m[0], m[1], null), "it wouldn't go for the Shulker");
+        }, t -> {
+            if (!shot[0] && m[1].getHealth() < m[1].getMaxHealth()) {
+                shot[0] = true;
+                m[0].hurt(h.getLevel().damageSources().thrown(new Snowball(h.getLevel(), m[1]), m[1]), 1);
+            }
+            h.assertTrue(shot[0], "it never got a blow in");
+            h.assertTrue(m[1].getHealth() <= m[1].getMaxHealth() * 0.6, "the Shulker still has " + m[1].getHealth() + ", the Enderman is " + m[0].distanceTo(m[1]) + " off, after " + m[0].getTarget());
+        });
+    }
+
+    /** A wall between them is as good as far; and an Aberrant in reach of its own blink is never fetched there by this. */
+    @GameTest(template = "empty27", batch = "frays18", timeoutTicks = 200)
+    public static void anEndermanBlinksRoundAWall(GameTestHelper h) {
+        Mob[] m = new Mob[3];
+        boolean[] marked = {false};
+        dark(h, () -> {
+            for (int x = 1; x < 16; x++) for (int y = 1; y < 8; y++) h.setBlock(new BlockPos(x, y, 6), Blocks.STONE);
+            m[0] = sturdy(put(h, EntityType.ENDERMAN, 8.5, 1, 4.5));
+            m[1] = post(h, EntityType.PIG, 8.5, 9.0);
+            m[2] = sturdy(put(h, ModAberrant.ABERRANT.get(), 2.5, 1, 14.5)); // 8 blocks off
+            for (Mob o : new Mob[] {m[0], m[2]}) {
+                o.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+                h.assertTrue(Frays.setOn(o, m[1], null), "it wouldn't go for the pig");
+            }
+        }, t -> {
+            Aberrant a = (Aberrant) m[2];
+            marked[0] |= a.mood() == Aberrant.MARKING;
+            if (!marked[0] && a.distanceTo(m[1]) < 6) h.fail("the Aberrant is there without its warning");
+            h.assertTrue(marked[0], "the Aberrant never wound up its blink");
+            h.assertTrue(m[0].hasLineOfSight(m[1]) && m[0].distanceTo(m[1]) < 6, "the Enderman is still behind the wall, " + m[0].distanceTo(m[1]) + " off");
         });
     }
 

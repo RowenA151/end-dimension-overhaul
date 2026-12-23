@@ -596,15 +596,36 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction,
      * From the seed alone.
      */
     public static double structureDistance(ClusterLattice l, int x, int z, int reach) {
-        return structureDistance(l, x, z, reach, true);
+        return structureDistance(l, x, z, reach, true, Integer.MIN_VALUE, Integer.MIN_VALUE);
     }
 
     /** As {@link #structureDistance}, but for the rift outposts' far halves: what a trial dungeon under one of those must keep clear of. */
     public static double builtDistance(ClusterLattice l, int x, int z, int reach) {
-        return structureDistance(l, x, z, reach, false);
+        return structureDistance(l, x, z, reach, false, Integer.MIN_VALUE, Integer.MIN_VALUE);
     }
 
-    private static double structureDistance(ClusterLattice l, int x, int z, int reach, boolean outposts) {
+    /** The same, less the city that starts in chunk (cityX, cityZ): for what lies under that city itself. */
+    public static double builtDistance(ClusterLattice l, int x, int z, int reach, int cityX, int cityZ) {
+        return structureDistance(l, x, z, reach, false, cityX, cityZ);
+    }
+
+    /** The middles of the chunks an End City may start in, within {@code reach} of (x, z) on land ({x, z} each). From the seed alone. */
+    public static java.util.List<int[]> cityStarts(ClusterLattice l, int x, int z, int reach) {
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        WorldgenRandom r = new WorldgenRandom(new LegacyRandomSource(0L));
+        StructureSpots.Spread s = StructureSpots.cities();
+        if (s == null) return out;
+        for (int i = Math.floorDiv((x - reach) >> 4, s.spacing()); i <= Math.floorDiv((x + reach) >> 4, s.spacing()); i++)
+            for (int j = Math.floorDiv((z - reach) >> 4, s.spacing()); j <= Math.floorDiv((z + reach) >> 4, s.spacing()); j++) {
+                int[] at = s.start(r, l.seed(), i, j);
+                if (at == null) continue;
+                int bx = (at[0] << 4) + 8, bz = (at[1] << 4) + 8;
+                if (Math.hypot(x - bx, z - bz) <= reach && ClusterIslandsDensity.height(l, bx, bz) > 0) out.add(new int[] {bx, bz});
+            }
+        return out;
+    }
+
+    private static double structureDistance(ClusterLattice l, int x, int z, int reach, boolean outposts, int skipX, int skipZ) {
         long seed = l.seed();
         double best = Double.POSITIVE_INFINITY;
         int c0x = (x - reach) >> 4, c1x = (x + reach) >> 4, c0z = (z - reach) >> 4, c1z = (z + reach) >> 4;
@@ -614,6 +635,7 @@ public final class TallTerrainDensity implements DensityFunction.SimpleFunction,
                 for (int j = Math.floorDiv(c0z, s.spacing()); j <= Math.floorDiv(c1z, s.spacing()); j++) {
                     int[] at = s.start(r, seed, i, j);
                     if (at == null || at[0] < c0x - 1 || at[0] > c1x + 1 || at[1] < c0z - 1 || at[1] > c1z + 1) continue;
+                    if (s == StructureSpots.cities() && at[0] == skipX && at[1] == skipZ) continue;
                     int bx = (at[0] << 4) + 8, bz = (at[1] << 4) + 8;
                     if (ClusterIslandsDensity.height(l, bx, bz) <= 0) continue;
                     best = Math.min(best, Math.hypot(x - bx, z - bz) - START_REACH);

@@ -172,8 +172,8 @@ public final class DungeonConfig {
         SECOND_CHAMBER = b.comment("Chance that a dungeon's halls lead on to a second Trial chamber (where there is room for it).").defineInRange("secondChamberChance", 0.3, 0.0, 1.0);
         SIDES_MIN = b.comment("Fewest side rooms off a dungeon's halls (the first always holds a Cracked Vault).").defineInRange("minSideRooms", 2, 1, 8);
         SIDES_MAX = b.comment("Most side rooms.").defineInRange("maxSideRooms", 4, 1, 8);
-        HALL_TRIES = b.comment("Plans tried for each of the four ways a dungeon's stair could lead; the one lying deepest in rock is built.").defineInRange("tries", 4, 1, 32);
-        COURT_SPOTS = b.comment("Spots round its site (up to some sixty blocks off) a free-standing dungeon's court is tried at.").defineInRange("courtSpots", 16, 1, 64);
+        HALL_TRIES = b.comment("Plans tried for each of the four ways a dungeon's stair could lead; the one lying deepest in rock is built.").defineInRange("tries", 10, 1, 32);
+        COURT_SPOTS = b.comment("Spots round its site (up to some seventy blocks off) a free-standing dungeon's court is tried at.").defineInRange("courtSpots", 28, 1, 64);
         HALL_ROCK = b.comment("Least share of each room's place that must be rock already; what is open round it is walled off with End Stone.").defineInRange("solidGround", 0.4, 0.0, 1.0);
         HALL_TENDRILS = b.comment("Share of the Void Tendrils over a dungeon's room that hang inside it; the rest hang under the island.").defineInRange("tendrils", 0.1, 0.0, 1.0);
         COURT_SLOPE = b.comment("Most the ground may rise or fall (blocks) over the court at the halls' entrance.").defineInRange("courtSlope", 9, 1, 40);
@@ -272,8 +272,8 @@ public final class DungeonConfig {
     public static double secondChamberChance() { return get(SECOND_CHAMBER, 0.3); }
     public static int minSideRooms() { return get(SIDES_MIN, 2); }
     public static int maxSideRooms() { return Math.max(minSideRooms(), get(SIDES_MAX, 4)); }
-    public static int courtSpots() { return get(COURT_SPOTS, 16); }
-    public static int hallTries() { return get(HALL_TRIES, 4); }
+    public static int courtSpots() { return get(COURT_SPOTS, 28); }
+    public static int hallTries() { return get(HALL_TRIES, 10); }
     public static double hallSolidGround() { return get(HALL_ROCK, 0.4); }
     public static int courtSlope() { return get(COURT_SLOPE, 9); }
 

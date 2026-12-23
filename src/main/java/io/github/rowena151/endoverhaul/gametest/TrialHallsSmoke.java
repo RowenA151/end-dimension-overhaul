@@ -108,14 +108,19 @@ final class TrialHallsSmoke {
 
     /** What is wrong with one dungeon of {@code ground}'s themes ({@code keys}: whether its first core pays Threshold Keys), or null. */
     static String wrong(ServerLevel end, String name, String ground, boolean keys, List<TrialHallsPiece> halls) {
+        return wrong(end, name, ground, keys, halls, halls.get(0).court());
+    }
+
+    /** The same for halls whose way in is walked from {@code court}. */
+    static String wrong(ServerLevel end, String name, String ground, boolean keys, List<? extends TrialHallsPiece> halls, BlockPos court) {
         for (TrialHallsPiece p : halls) {
             var b = p.getBoundingBox();
             for (int x = b.minX() >> 4; x <= b.maxX() >> 4; x++) for (int z = b.minZ() >> 4; z <= b.maxZ() >> 4; z++) end.getChunk(x, z, ChunkStatus.FULL, true);
         }
-        String at = name + " at " + halls.get(0).court().toShortString();
-        BlockPos court = halls.get(0).court();
+        String at = name + " at " + court.toShortString();
         FootPath feet = new FootPath(end);
-        var from = new FootPath.Spot(court.getX(), court.getY(), court.getZ(), false);
+        var from = feet.standing(court, 1); // on the carpet, where one has grown
+        if (from == null) return at + ": nowhere to stand at its way in";
         for (TrialHallsPiece p : halls) {
             List<BlockPos> goals = new ArrayList<>();
             if (p != halls.get(0)) goals.add(p.doorway());

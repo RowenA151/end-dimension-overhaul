@@ -28,7 +28,6 @@ public class CaveClearFilter extends PlacementFilter {
         if (l == null) return true;
         int x = pos.getX() + MIDDLE, z = pos.getZ() + MIDDLE, clear = UnderConfig.caveGeodeClearance();
         return !CaveBiomeDensity.sites(l).nearRoom(x, z, clear) && TallTerrainDensity.keeperDistance(l, x, z, clear) >= clear
-                && !io.github.rowena151.endoverhaul.structure.CityUndercroftPiece.near(ctx.getLevel(), new BlockPos(x, pos.getY() + MIDDLE, z), clear)
                 && !io.github.rowena151.endoverhaul.structure.TrialHallsPiece.near(ctx.getLevel(), new BlockPos(x, pos.getY() + MIDDLE, z), clear);
     }
 

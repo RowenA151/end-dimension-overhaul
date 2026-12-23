@@ -184,7 +184,7 @@ final class PlayTour {
                 case "keeper", "keeper2", "keeper3" ->
                         scene(sink, scene, () -> keeper(ax, az, name.equals("keeper2") ? 1 : name.equals("keeper3") ? 2 : 0), 1700, Bot.HUNT);
                 // the trial hall under an End City, and the arenas' Core or Vault broken: mid-fight, or with loot still owed
-                case "undercroft" -> scene(sink, scene, () -> undercroft(c), 2400, Bot.HUNT);
+                case "undercroft" -> scene(sink, scene, () -> undercroft(c), 7200, Bot.TREK);
                 case BREAK_CORE, BREAK_VAULT -> scene(sink, scene, () -> trial(name.equals(BREAK_CORE) ? ArenaStyle.CHAIN_FORGE : ArenaStyle.WAYFARER, c), name.equals(BREAK_CORE) ? 1200 : 3600, Bot.HUNT);
                 // from a cave through a stray doorway, by the drawing doors to the last platform, and its fight
                 case "stray", "stray_grotto", "stray_crystal", "stray_lantern", "stray_heart", "stray_breach" ->
@@ -508,18 +508,7 @@ final class PlayTour {
             if (s.style() != style) continue;
             var rooms = io.github.rowena151.endoverhaul.structure.TrialHallsPiece.in(end, s.chunkX(), s.chunkZ());
             if (rooms.isEmpty()) continue;
-            for (var room : rooms) {
-                var b = room.getBoundingBox();
-                for (int x = b.minX() >> 4; x <= b.maxX() >> 4; x++) for (int z = b.minZ() >> 4; z <= b.maxZ() >> 4; z++) end.getChunk(x, z);
-                if (room.lesserVault() != null) sights.add(room.lesserVault());
-            }
-            for (var room : rooms)
-                if (room.core() != null && end.getBlockEntity(room.core()) instanceof TrialCoreBlockEntity t) {
-                    if (trialAhead == null) {
-                        sights.add(room.core());
-                        trialAhead = room.core();
-                    } else trialsLeft.add(room.core());
-                }
+            plan(rooms);
             home = Vec3.atBottomCenterOf(outside(rooms.get(0).court()));
             outside = home;
             player().teleportTo(end, home.x, home.y, home.z, 0, 0);
@@ -527,6 +516,22 @@ final class PlayTour {
             return;
         }
         EndOverhaul.LOGGER.warn("PLAY no {} halls", style);
+    }
+
+    /** What a bot has to see to in a dungeon of these rooms: its lesser vaults, then its trials. */
+    private static void plan(List<? extends io.github.rowena151.endoverhaul.structure.TrialHallsPiece> rooms) {
+        for (var room : rooms) {
+            var b = room.getBoundingBox();
+            for (int x = b.minX() >> 4; x <= b.maxX() >> 4; x++) for (int z = b.minZ() >> 4; z <= b.maxZ() >> 4; z++) end.getChunk(x, z);
+            if (room.lesserVault() != null) sights.add(room.lesserVault());
+        }
+        for (var room : rooms)
+            if (room.core() != null && end.getBlockEntity(room.core()) instanceof TrialCoreBlockEntity t) {
+                if (trialAhead == null) {
+                    sights.add(room.core());
+                    trialAhead = room.core();
+                } else trialsLeft.add(room.core());
+            }
     }
 
     /** On open ground some way off from the court, where it can be walked to: as a player comes upon it. The court itself if there is none. */
@@ -557,14 +562,11 @@ final class PlayTour {
     private static void undercroft(Cluster c) {
         double e = EndLattice.get(server).settings().endScale();
         for (var u : io.github.rowena151.endoverhaul.command.LocateUndercrofts.near(end, BlockPos.containing(c.centerX() * e, 64, c.centerZ() * e), 12)) {
-            BlockPos at = u.core();
-            for (int cx = -3; cx <= 3; cx++) for (int cz = -3; cz <= 3; cz++) end.getChunk((at.getX() >> 4) + cx, (at.getZ() >> 4) + cz);
-            if (!(end.getBlockEntity(at) instanceof TrialCoreBlockEntity t)) {
-                EndOverhaul.LOGGER.warn("PLAY undercroft without a core at {}", at);
-                continue;
-            }
-            core = t;
-            beside(at, 5);
+            plan(u.rooms());
+            home = Vec3.atBottomCenterOf(u.head());
+            outside = home;
+            player().teleportTo(end, home.x, home.y, home.z, 0, 0);
+            EndOverhaul.LOGGER.info("PLAY undercroft {} from {}: {}", u.rooms().stream().map(r -> r.chamber() == null ? r.kind().name() : r.chamber().name()).toList(), home, sights);
             return;
         }
         EndOverhaul.LOGGER.warn("PLAY no undercroft");
