@@ -26,7 +26,7 @@ const marks = () => document.querySelectorAll('[data-act=sound]').forEach(b => {
 // (scripts/book-film-trailer.js). The packs may be shown in a film but not handed on, so the page gets the film and never their files:
 // uploaded beside the book (/_blob/<id>, a version of the book holds only 256 MiB), or films/<id>.mp4 where no address is given.
 // The film lies over the live scene and takes its clock, so the timeline, keys, sound and full screen work alike; if it can't load, the live scene plays.
-const FILMS = {peeled:'/_blob/52e7bdbf0c43314b3c7de9f0423e40d0', onlooker:'/_blob/4a91e2e3ddca35a1465561c7f63ec61d', custodian:'/_blob/d1afd7fa08f06d91a1438b9a6e23b525', lith:'/_blob/5d322fe1579c321cbc2b2aaf8fe69b7f', 'shellless-shulker':'/_blob/0a6148360c789000569b907a5035e658', 'wyrm-shadow':'/_blob/671ace242c21b193dcf9e67a5881f9f7'}; // the ones with an Enderman, a shulker or a cat in them
+const FILMS = {peeled:'/_blob/52e7bdbf0c43314b3c7de9f0423e40d0', onlooker:'/_blob/eea14ded16d39cb700b42f8c3caf5348', custodian:'/_blob/d1afd7fa08f06d91a1438b9a6e23b525', lith:'/_blob/5d322fe1579c321cbc2b2aaf8fe69b7f', 'shellless-shulker':'/_blob/0a6148360c789000569b907a5035e658', 'wyrm-shadow':'/_blob/671ace242c21b193dcf9e67a5881f9f7', enderman:'/_blob/10743d60440fe2f69e4048cbfd719560', shulker:'/_blob/09a67fb7cbc9a11235c3eb25086da402', meetings:'/_blob/65ca8ad45d116654142824aa1a7f0c4a'}; // the ones with an Enderman, a shulker or a cat in them
 const REELS = new Map(); // whole films in memory, the last two: many hosts can't start a film from its middle, so the slider needs all of it
 async function reel(id, e){
   if (REELS.has(id)) return REELS.get(id); const ctl = new AbortController(), gone = setInterval(() => { if (!e.isConnected) ctl.abort(); }, 700);
@@ -177,13 +177,13 @@ W.dome = dome;
 // Blocks that glow light what stands round them, block by block and in their own colour, as the game's block light does: a
 // flood from each of them through the open cells of the set, kept in one small 3D picture that every solid material looks up.
 // [light level, colour]; a glowing block that isn't named here gets level 7 and the colour of its own bright pixels.
-const GLOW = {torch:[14,'#ffb870'], lantern:[15,'#ffc27c'], campfire:[15,'#ffb060'], soul_torch:[10,'#a9c8ff'], soul_lantern:[10,'#a9c8ff'], soul_campfire:[10,'#a9c8ff'], end_rod:[14,'#f4e9ff'], glowstone:[15,'#ffd89a'], sea_lantern:[15,'#d8f0ec'], shroomlight:[15,'#ffb274'], ochre_froglight:[15,'#ffe2a8'],
+const GLOW = {torch:[14,'#ffb870'], wall_torch:[14,'#ffb870'], soul_wall_torch:[10,'#a9c8ff'], lantern:[15,'#ffc27c'], campfire:[15,'#ffb060'], soul_torch:[10,'#a9c8ff'], soul_lantern:[10,'#a9c8ff'], soul_campfire:[10,'#a9c8ff'], end_rod:[14,'#f4e9ff'], glowstone:[15,'#ffd89a'], sea_lantern:[15,'#d8f0ec'], shroomlight:[15,'#ffb274'], ochre_froglight:[15,'#ffe2a8'],
   verdant_froglight:[15,'#d6f5cf'], pearlescent_froglight:[15,'#f3d9ee'], lava:[15,'#ff9a4a'], beacon:[15,'#d5f6f2'], redstone_lamp:[15,'#ffcb8c'], crying_obsidian:[8,'#9a5cff'], respawn_anchor:[10,'#b06cff'], amethyst_cluster:[5], large_amethyst_bud:[4], glow_lichen:[7], cave_vines_plant:[10,'#ffc070'], spore_blossom:[0], sculk_catalyst:[6],
   end_portal_frame:[1], drift_crystal:[8], shelf_crystal:[7], hoard_crystal:[7], fixed_star:[15,'#e6f3ff'], mote_light:[12], breath_moss:[2], breath_moss_carpet:[2], veined_end_stone:[2], steeped_end_stone:[3], breathing_slate:[3], domain_coral_block:[4], void_tendril:[4], duskcap:[11], breathbloom:[8], stormglass:[8], upfall_crystal:[10], upfall_cluster:[11], wyrm_egg:[3], suspended_end_stone:[2]};
-const toneOf = b => { const [, c] = GLOW[b] || []; if (c) return new TH.Color(c).lerp(new TH.Color('#ffffff'), .25); const cv = bgeo(b).mat.map.image, d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, L = []; for (let i=0;i<d.length;i+=4) if (d[i+3] > 100) L.push([d[i]*.3 + d[i+1]*.59 + d[i+2]*.11, d[i], d[i+1], d[i+2]]);
+const toneOf = b => { const [, c] = GLOW[b.split('#')[0]] || []; if (c) return new TH.Color(c).lerp(new TH.Color('#ffffff'), .25); const cv = bgeo(b).mat.map.image, d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, L = []; for (let i=0;i<d.length;i+=4) if (d[i+3] > 100) L.push([d[i]*.3 + d[i+1]*.59 + d[i+2]*.11, d[i], d[i+1], d[i+2]]);
   L.sort((p, q) => q[0] - p[0]); const n = Math.max(1, L.length*.25|0), q = [1,2,3].map(k => L.slice(0, n).reduce((a, p) => a + p[k], 0)/n), m = Math.max(...q, 1); return new TH.Color(...q.map(v => .25 + .75*Math.pow(v/m, 1.5))); }; // a quarter white: the game's own block light has hardly any colour
 function flood(cells, solid){
-  const src = []; for (const [x, y, z, b] of cells.values()) if (isBlk(b) && bgeo(b).mat.emissiveMap){ const l = (GLOW[b] || [7])[0]; if (l > 1) src.push([x, y, z, l, b]); } if (!src.length) return null;
+  const src = []; for (const [x, y, z, b] of cells.values()) if (isBlk(b) && bgeo(b).mat.emissiveMap){ const l = (GLOW[b.split('#')[0]] || [7])[0]; if (l > 1) src.push([x, y, z, l, b]); } if (!src.length) return null;
   // parts of a set stand far apart: only the stretches of x with light in them are kept, side by side
   const xs = src.map(q => [q[0] - q[3], q[0] + q[3]]).sort((a, b) => a[0] - b[0]), runs = []; for (const [a, b] of xs){ const r = runs[runs.length-1]; if (r && a <= r[1] + 2) r[1] = Math.max(r[1], b); else runs.push([a, b]); }
   while (runs.length > 8){ let k = 1; for (let i=2;i<runs.length;i++) if (runs[i][0] - runs[i-1][1] < runs[k][0] - runs[k-1][1]) k = i; runs[k-1][1] = runs[k][1]; runs.splice(k, 1); }
@@ -197,11 +197,11 @@ function flood(cells, solid){
   const t = new TH.DataTexture3D(out, w, h, d); t.format = TH.RGBAFormat; t.type = TH.UnsignedByteType; t.minFilter = t.magFilter = TH.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true;
   return {map:{value:t}, runs:{value:Array.from({length:8}, (_, i) => new TH.Vector3(...(runs[i] || [1e6, 1e6-1, 0])))}, lo:{value:new TH.Vector3(0, lo[0], lo[1])}, size:{value:new TH.Vector3(w, h, d)}, k:{value:1}};
 }
-// lets a solid material see that light. Materials the whole page shares get a copy of their own for this set.
+// lets a solid material see that light. Materials the whole page shares, or another set has lit, get a copy of their own for this set.
 function glowlit(root, G, mine){
   root.traverse(m => { let q = m.material; if (!m.isMesh || !q || !q.isMeshLambertMaterial || q.userData.lit === G) return;
-    if (q.userData.pool){ if (!mine.has(q)){ const c = q.clone(); c.onBeforeCompile = q.onBeforeCompile; c.userData = {...q.userData, pool:false}; mine.set(q, c); } q = m.material = mine.get(q); if (q.userData.lit === G) return; }
-    q.userData.lit = G; const was = q.onBeforeCompile; q.customProgramCacheKey = () => 'glowlit' + was; q.needsUpdate = true;
+    if (q.userData.pool || q.userData.lit){ if (!mine.has(q)){ const c = q.clone(); c.onBeforeCompile = q.userData.raw || q.onBeforeCompile; c.userData = {...q.userData, pool:false, lit:null, raw:null, lis:false}; mine.set(q, c); } q = m.material = mine.get(q); if (q.userData.lit === G) return; }
+    q.userData.lit = G; const was = q.userData.raw = q.onBeforeCompile; q.customProgramCacheKey = () => 'glowlit' + was; q.needsUpdate = true;
     q.onBeforeCompile = (s, r) => { was.call(q, s, r); Object.assign(s.uniforms, {gMap:G.map, gRuns:G.runs, gLo:G.lo, gSize:G.size, gK:G.k});
       s.vertexShader = 'uniform vec3 gRuns[8], gLo, gSize; varying vec4 vGlow;\n' + s.vertexShader.replace('#include <fog_vertex>', `#include <fog_vertex>
         { mat4 gm = modelMatrix;
@@ -346,7 +346,7 @@ function stage(id, o){
   Object.assign(key.shadow.camera, {left:-S0, right:S0, top:S0, bottom:-S0, near:1, far:o.far || 50}); key.shadow.mapSize.set(2048,2048); key.shadow.bias = -.0015; key.shadow.normalBias = .04; key.shadow.radius = (o.soft ?? .1)*1024/S0; s.add(key, key.target);
   const rim = new TH.DirectionalLight(o.rimCol || '#9d86ff', (o.rim ?? .5)*1.9); rim.position.set(-7,5,-9); s.add(rim); const fill = new TH.DirectionalLight(o.fillCol || '#c4b8ff', o.fill ?? .3); s.add(fill, fill.target); X.fill = fill; X.key = key; X.rim = rim; // it follows the camera: always from behind and to one side, so a dark creature keeps its outline
   // blocks: put(x,y,z,id) by cell; y 0 is the layer whose top is the floor. Buried ones are never drawn.
-  const cells = new Map(), K = (x,y,z) => x + ',' + y + ',' + z;
+  const cells = new Map(), K = (x,y,z) => ((x + 2048)*1024 + z + 512)*512 + y + 256;
   X.put = (x, y, z, b) => { x = Math.round(x); y = Math.round(y); z = Math.round(z); if (b) cells.set(K(x,y,z), [x,y,z,b]); else cells.delete(K(x,y,z)); };
   X.cell = (x, y, z) => (cells.get(K(x,y,z)) || [])[3];
   X.has = (x, y, z) => cells.has(K(x,y,z));
@@ -359,7 +359,7 @@ function stage(id, o){
   // and small plants that sway
   X.build = () => {
     const full = (x,y,z) => { const c = cells.get(K(x,y,z)); return !!c && solid(c[3]); }, by = new Map(), rest = new VB();
-    for (const c of cells.values()){ const b = c[3]; if (!W.isBlk(b)){ rest.add(c[0], c[1]-.5, c[2], b); continue; } if (!by.has(b)) by.set(b, []); by.get(b).push(c); }
+    for (const c of cells.values()){ const b = c[3]; if (b === '~') continue; /* solid, but nobody ever sees it (places.js) */ if (!W.isBlk(b)){ rest.add(c[0], c[1]-.5, c[2], b); continue; } if (!by.has(b)) by.set(b, []); by.get(b).push(c); }
     rest.build(s).forEach(m => { m.castShadow = m.receiveShadow = true; });
     for (const [b, list] of by){
       const {geo, mat} = bgeo(b), P = geo.attributes.position.array, N = geo.attributes.normal.array, U = geo.attributes.uv.array, q = P.length/12, pos = [], nor = [], uv = [], col = [], idx = [], lit = !!mat.emissiveMap, sway = SWAY.test(b);
@@ -386,7 +386,7 @@ function stage(id, o){
   // a creature, and a player; both cast shadows
   X.mob = (mid, q={}) => { const A = W.actor(q.on || s, mid, q); A.kind = mid; X.mobs.push(A); A.seq2 = seqOf(A); A.fly = flyOf(A);
     A.jolt = (k=1) => { const w = A.wt; if (!w) return; w.j = k; w.jt = X.t; w.vx += 5*k; w.vz += (hn(X.t*9|0, 3, 3) - .5)*8*k; };
-    A.hurt = k => { if (k > .5 && !A.sore) A.jolt(1); A.sore = k > .5; if (A.mats) A.mats.forEach(m => { m.color.setRGB(1, 1-.62*k, 1-.62*k); }); }; if (FILM()) window.FRESHRIG.mob(A, mid, q, X); return A; };
+    A.hurt = k => { if (k > .5 && !A.sore) A.jolt(1); A.sore = k > .5; if (A.mats) A.mats.forEach(m => { m.color.setRGB(1, 1-.62*k, 1-.62*k); }); }; A.tone = c => { if (A.mats) A.mats.forEach(m => m.color.copy(c)); }; if (FILM()) window.FRESHRIG.mob(A, mid, q, X); return A; };
   // a player's own sounds, quieter with distance: a step for every block and a half on solid ground, the swing, the knock of a blow
   const foley = (n, P, v) => { if (!X.mute) X.play(n, v/(1 + EYE.distanceTo(P.g.position)/14), .94 + hn(X.t*20|0, 5, 2)*.12); };
   const steps = (P, step) => { const p = P.g.position, was = P.was, sore = P.pain > .5; if (sore && !P.sore && step) foley('player/knock', P, .7); P.sore = sore; // once a frame, by the last word on it: some parts say 0 first and then 1
@@ -468,6 +468,7 @@ function stage(id, o){
     const p = q.at ? q.at(X, t, u).clone() : V3(FO.x + d*c*Math.sin(az), FO.y + d*Math.sin(el), FO.z + d*c*Math.cos(az)), w = (q.at ? FO.distanceTo(p) : d)*.004*(q.hand ?? 1) + shk*.12;
     p.x += n(1)*w; p.y += n(1.31)*w; if (shk > .01){ p.x += (Math.random()-.5)*shk*.3; p.y += (Math.random()-.5)*shk*.3; }
     if (o.cave !== true){ const fy = X.floor(p.x, p.z); if (p.y > fy - 6 && p.y < fy + .35) p.y = fy + .35; } // never under the ground
+    if (o.dig) for (let k=0, b; k<8 && (b = X.cell(Math.round(p.x), Math.ceil(p.y - .2), Math.round(p.z))) && solid(b); k++) p.y = Math.ceil(p.y - .2) + .4; // on real, uneven ground: never inside a block
     const back = Math.atan2(p.x - FO.x, p.z - FO.z) + 2.25; X.rim.position.set(Math.sin(back)*10, 1.6, Math.cos(back)*10); fill.target.position.copy(FO); fill.position.copy(p); fill.position.y = FO.y + (p.y - FO.y)*.3; // a little light from the camera, flat along the ground: it finds faces, not floors
     S.shot = {dof:q.dof, focus:q.focus && q.focus(X, t, u)}; S.look = FO; EYE.copy(p);
     if (o.key !== 0 && !o.fixKey){ const k = o.keyAt || [7,15,9]; key.target.position.set(Math.round(FO.x), Math.round(FO.y), Math.round(FO.z)); key.position.set(k[0], k[1], k[2]).add(key.target.position); }
@@ -601,7 +602,39 @@ const meadow = (X, cx, o={}) => {
   X.day = () => { X.air = 'meadow'; if (on) return; on = 1; was.c = fog.color.clone(); was.n = fog.near; was.f = fog.far; fog.color.copy(hz); fog.near = 14; fog.far = R - 2; if (sky) sky.visible = true; if (X.stars) X.stars.visible = false; for (const k in L){ was[k] = [L[k].color.clone(), L[k].intensity]; L[k].color.set(lit[k][0]); L[k].intensity = lit[k][1]; } };
   X.fresh.push({back(){ if (!on) return; on = 0; fog.color.copy(was.c); fog.near = was.n; fog.far = was.f; if (sky) sky.visible = false; if (X.stars) X.stars.visible = true; for (const k in L){ L[k].color.copy(was[k][0]); L[k].intensity = was[k][1]; } }, draw(){}});
 };
-const trailer = (id, o) => { SC['trailer_' + id] = () => stage(id, chapters(o)); };
+// ---------- how each takes a blow (anim/Throws, anim/Tossed): the same three hits for each that can be thrown, as the last chapter; the heavy ones only shake. The Onlooker, Peeled, Shellless and Custodian are films (FILMS) and have none yet ----------
+// id: its idle clip; the clips stagger/regain, reel/recover and pitch/land are each creature's own (scripts/models/thrown.py, tossed.py). o: s its size, y how high it hovers, far how
+// many blocks a hard blow sends it, wet: in the lake of WK.carried (x 1000), firm: it resists enough that a sprinting blow only staggers it (ThrownConfig.downFromSpeed .45)
+const KNOCK = {
+  vaulter:['idle','vaulter/hurt',{far:1.6, firm:1}], scutter:['idle','scutter/hurt',{s:1.1}], shardmole:['idle','shardmole/hurt',{s:1.1}], knucklebone:['idle','knucklebone/hurt',{}], 'tear-frog':['idle','tear_frog/hurt',{s:1.1}], 'chorus-crawler':['idle','chorus_crawler/hurt',{s:1.1}],
+  'chime-crawler':['idle','chime_crawler/hurt',{}], 'seam-crawler':['idle','seam_crawler/hurt',{}], 'chainbound-crawler':['idle','chainbound_crawler/hurt',{}], 'end-brewer':['idle','end_brewer/hurt',{far:2.6}], 'the-first':['idle','the_first/hurt',{far:2.4}], stilled:['idle','stilled/hurt',{far:1.4, firm:1}], wick:['idle','wick/hurt',{lamp:1.3}],
+  yoked:['idle','yoked/hurt',{heavy:1}], ingestor:['idle','ingestor/hurt',{heavy:1}], shellward:['idle','shellward/hurt',{heavy:1}],
+  'breath-grazer':['idle','breath_grazer/hurt',{air:1, y:.1}], 'chorus-moth':['fly','chorus_moth/hurt',{air:1, y:1.1, s:1.3}], puffwisp:['idle','puffwisp/hurt',{air:1, y:.6}], rasp:['glide','rasp/hurt',{air:1, y:1.2, s:1.2}], 'void-drifter':['drift','void_drifter/hurt',{air:1, y:.7, s:1.2}],
+  skyray:['swim','skyray/hurt',{air:1, y:1.2, s:1.2}], moonfish:['swim','moonfish/hurt',{air:1, y:1, s:1.1}], skylance:['swim','skylance/hurt',{air:1, y:1.1}], gloamfish:['swim','gloamfish/hurt',{lamp:.9, air:1, y:1, s:1.1}],
+  bellfish:['swim','bellfish/hurt',{air:1, wet:1}], reedlance:['swim','reedlance/hurt',{air:1, wet:1}], tideray:['swim','tideray/hurt',{air:1, wet:1}], deepwisp:['swim','deepwisp/hurt',{air:1, wet:1, s:.8}],
+};
+const knock = id => { const [idle, voice, o] = KNOCK[id], cx = o.wet ? 1000 : 1700, y = o.wet ? 6 : o.y || 0, hv = o.heavy, air = o.air, firm = o.firm, s = o.s || 1, far = o.far || (air ? 3.8 : 3.2), T1 = 1.1, T2 = hv ? 4.3 : 4.5, T3 = 9.3, cut = 8.1, dur = hv ? 7.4 : 12.2, out = u => 1 - Math.pow(1 - cl(u), 3);
+  return {dur, slow:hv ? [] : [[T2+.02, T2+.42, .45]], uses:() => [],
+    set(X){ X.knock = {}; X.knock.A = X.mob(id, {s}); if (o.wet){ X.knock.W = window.TRSETS.WK.swimmer(X); X.knock.P = X.knock.W.P; } else { X.knock.P = X.player(); X.land(13, (x, z, d, n) => { const v = SET.vein(x, z, 17, 4); return {h:d < 7.5 ? 0 : d > 11.6 ? -1 : SET.vein(x, z, 9, 4) > .56 ? 1 : 0, b:v > .87 ? 'breath_moss' : v < .13 ? 'worn_end_stone' : 'end_stone'}; }, {x:cx, deep:8, seed:9});
+        for (const [x,z,b] of [[-6,-5,'domain_coral'],[-7,2,'grove_sprout'],[-5,-7,'domain_coral_fan'],[-8,-2,'breathbloom'],[-6,6,'grove_sprout']]) X.put(cx+x, Math.max(0, X.floor(cx+x, z))+1, z, b); SET.far(X, [[cx-34,-3,-22,7],[cx-40,5,16,8],[cx-30,-8,44,7]]); } X.knock.P.hold('sword', .05); X.knock.light = [X.key, X.fill].map(l => l && [l, Math.min(l.intensity, 1)]); X.knock.lamp = X.lamp(V3(), '#dfe6ff', o.lamp || .25, o.lamp ? 14 : 9); },
+    upd(t, X){ for (const l of X.knock.light) if (l) l[0].intensity = l[1]; const A = X.knock.A, P = X.knock.P, b = A.ready && A.box, front = b ? b.max.z*s : .8, back = b ? -b.min.z*s : .8, tall = b ? b.max.y*s : 1, len = c => A.an[c] ? A.an[c].len : .5, late = !hv && t >= cut, bob = air ? .06*Math.sin(t*1.7) : 0, reach = .95; if (o.wet){ X.wat.sun = 1; for (const w of [X.W, X.V, X.fw]) if (w && w.see) w.see(false); X.knock.W.see(true); }
+      // where it is: it faces him, at +z, and goes back along -z; the last time it has turned its back, and goes the way it was looking
+      const z1 = hv ? 0 : -.8, z2 = hv ? 0 : z1 - far, r2 = len(firm ? 'stagger' : 'reel'), fl = air ? .95 : firm ? .45 : r2, up = air || firm ? 0 : .75; let z = t < T2 ? z1*out((t-T1)/.4) : lerp(z1, z2, air ? out((t-T2)/fl) : cl((t-T2)/fl)), h = !air && t > T2 && t < T2+fl ? 4*up*((t-T2)/fl)*(1-(t-T2)/fl) : 0, yw = 0;
+      if (late){ z = 1.2 - 1.9*(air ? out((t-T3)/.7) : cl((t-T3)/len('pitch'))); yw = Math.PI; h = !air && t > T3 && t < T3+len('pitch') ? .9*((t-T3)/len('pitch'))*(1-(t-T3)/len('pitch')) : 0; }
+      A.stiff = false; A.g.visible = true; A.g.rotation.order = 'YXZ'; A.inner.position.y = 0; A.at(V3(cx, y + h + bob, z), yw); A.g.rotation.x = A.g.rotation.z = 0; A.hurt([T1, T2, ...(hv ? [] : [T3])].some(q => t > q && t < q+.4) ? 1 : 0);
+      const I = [[-3,idle]], S = hv ? [...I,[T1,'rock'],[T1+len('rock'),idle],[T2,'rock'],[T2+len('rock'),idle]] : late ? [[cut-3,idle],[T3,'pitch'],...(air ? [[T3+len('pitch'),idle]] : [[T3+len('pitch'),'land'],[T3+len('pitch')+len('land')+.05,idle]])] : [...I,[T1,'stagger'],...(air ? [[T1+len('stagger'),idle]] : [[T1+len('stagger'),'regain'],[T1+len('stagger')+len('regain'),idle]]),[T2,firm ? 'stagger' : 'reel'],...(air ? [[T2+r2,idle]] : [[T2+r2,firm ? 'regain' : 'recover'],[T2+r2+len(firm ? 'regain' : 'recover'),idle]])]; A.seq2(S, t, .08);
+      // him: a blow where he stands, a few steps back, and one at a run; then from behind
+      const p1 = front + reach, p2 = z1 + front + reach, pb = 1.2 + back + reach, K = late ? [[cut-1,0,0,pb],[dur+1,0,0,pb]] : [[-1,0,0,p1],[1.9,0,0,p1],[2.9,0,0,p1+2.6],[3.55,0,0,p1+2.6],[T2,0,0,p2+.1],[T2+.35,0,0,p2-.3],[dur+9,0,0,p2-.3]], at = q => { const p = kf(K, q); return V3(cx, 0, p.z); }, p = at(t), look = V3(cx, y + Math.min(tall*.7, 3) + h, z);
+      if (o.wet){ X.knock.W.line(K.map(k => [k[0], cx, y + .35, k[3]]), t, {lie:0, yaw:Math.PI, look}); for (const q of [T1, T2, T3]) X.knock.W.hit(t, q-.12); } else { P.path(K.map(k => [k[0], cx, 0, k[3]]), t); P.g.rotation.y = Math.PI; P.g.rotation.x = P.g.rotation.z = 0; for (const q of [T1, T2, T3]) P.swing(t, q-.12); P.look(look, 1); }
+      X.knock.it = V3(cx, y + Math.max(.35, tall*.5) + h, z); X.knock.him = V3(cx, (o.wet ? y : 0) + 1.15, p.z); X.knock.tall = Math.max(tall, 1.6); X.knock.long = Math.max(front + back, 1); X.knock.y = y; X.knock.lamp.position.set(cx+1.5, y+2.6, z+1); },
+    shots:[
+      [0, {on:X => X.knock.it.clone().lerp(X.knock.him,.45), at:(X,t,u) => V3(cx + 3.3 + X.knock.tall*.75 + X.knock.long*.35 - u*.4, X.knock.y*.6 + .8 + X.knock.tall*.18, .9 + u*.3), a:[0,0,4], fov:50, fov2:47, follow:6, dof:.35}],
+      ...(hv ? [[3.2, {on:X => X.knock.it.clone().lerp(X.knock.him,.4), at:(X,t,u) => V3(cx - 3.2 - X.knock.tall*.7 - X.knock.long*.3, X.knock.y*.6 + 1.1 + X.knock.tall*.2, 2.4 - u*.4), a:[0,0,4], fov:52, fov2:46, follow:7, dof:.35, hand:1.8}]] : [
+        [3.4, {on:X => X.knock.it.clone().lerp(X.knock.him,.3), at:(X,t,u) => V3(cx + 4.4 + X.knock.tall*.7 + X.knock.long*.35, X.knock.y*.6 + 1 + X.knock.tall*.16, -2.2 - u*.7), a:[0,0,4], fov:54, fov2:48, follow:8, dof:.3, hand:2}],
+        [cut, {on:X => X.knock.it.clone().lerp(X.knock.him,.35), at:(X,t,u) => V3(cx + 3.3 + X.knock.tall*.7 + X.knock.long*.35, X.knock.y*.6 + .8 + X.knock.tall*.16, -1.6 + u*.3), a:[0,0,4], fov:50, fov2:44, follow:7, dof:.35}]])],
+    caps:hv ? [[.4,'Too heavy to throw.'],[2.2,'A hard blow goes through it where it stands.'],[6.9,'']] : [[.3,air ? 'A plain blow knocks it out of its stroke.' : 'A plain blow sends it back a step.'],[2.7,air ? 'Come at a run, and it tumbles,' : firm ? 'Come at a run, and it still keeps its feet.' : 'Come at a run, and it goes off its feet.'],...(air ? [[T2+.7,'and can’t strike until it has righted itself.']] : []),[cut,''],[cut+.2,'From behind, it goes the way it was looking.'],[dur-.4,'']],
+    cues:[T1, T2, ...(hv ? [] : [T3])].map((q, i) => [q, X => { X.snd(voice, 1, i === 1 ? .95 : 1.05); X.shake(i === 1 ? .7 : .35); X.emit('crit', X.knock.it.clone().lerp(X.knock.him,.25), {n:i === 1 ? 16 : 9, r:.2, sp:2.6, v:[0,.5,0], size:.16, life:.45, g:o.wet ? 0 : 4, drag:o.wet ? 3 : 1}); }]).concat(hv || air || firm ? [] : [[T2+.5, X => { X.shake(.3); X.emit('poof', V3(cx,.15,X.knock.it.z), {n:12, flat:true, v:[0,.3,0], sp:1.6, r:.4, size:.4, life:.7, col:'#d8d6ae', add:false, op:.5}); X.bits('end_stone', V3(cx,.1,X.knock.it.z), 5, {sp:1.6}); }]])}; };
+const trailer = (id, o) => { SC['trailer_' + id] = () => stage(id, chapters(KNOCK[id] ? {...o, more:[...(o.more || []), knock(id)]} : o)); };
 const cellAt = (X, x, y, z) => X.cell(x, y, z) || '';
 window.TR = Object.assign({trailer, SET, solid, meadow, line, cl, lerp, rad, yaw:(a, b) => Math.atan2(b.x-a.x, b.z-a.z), arc:(a, b, u, h) => a.clone().lerp(b, u).add(V3(0, Math.sin(Math.PI*cl(u))*h, 0))}, W);
 }

@@ -180,7 +180,7 @@ const SV = {
   heads(X, D){ const W = D.way || SV.WAY; if (D.ready && W.mouth){ X.hd = D.bone('head').localToWorld(V3(...W.eye)); X.jw = D.bone('jaw').localToWorld(V3(...W.mouth[0])).lerp(D.bone('head').localToWorld(V3(...W.mouth[1])), .5); X.ct = D.wpos('chest').addScaledVector(fwd(D), .2); }
     else if (D.ready){ X.hd = D.bone('head').localToWorld(V3(0,-1,-14)); X.jw = D.bone('jaw').localToWorld(V3(0,1,-15)).lerp(D.bone('head').localToWorld(V3(0,-3,-29)), .5); X.ct = D.wpos(D.bone('heart') ? 'heart' : 'chest').addScaledVector(fwd(D), .2); } else X.hd = X.jw = X.ct = D.c.clone(); X.pc = X.P.on.clone().add(V3(0,1.25,0)); },
 };
-window.TR.SV = SV; // the Veilwing flies in other creatures' trailers too
+window.TR.SV = SV; window.TR.DR = DR; window.TR.DF = DF; // dragons fly in other creatures' trailers and in the book's films too
 // ---------- the Wyrms move here as they do in the game (anim/motion/SerpentMotion, Mover, Overlays): their spine is in no clip, it goes where the head went ----------
 // SM.go(A, t, part) places and poses one. A part is {id, K:the keys its shoulders swim along, s:its size, st:[[t, SWIM HUNT REAR SLITHER CURL WAKE FALL DEATH], ...],
 // calls:[[t, one-shot clip, strength, until], ...], face:[[t, yaw or null], ...], spins:[t, ...] (rolls about its own length), feet: 1 or t => 0..1 (its keys are where it
@@ -1325,7 +1325,33 @@ const ELDER_MORE = [
     [9.95, {on:X => X.pc.clone().lerp(X.hd,.62), at:(X,t,u) => V3(3 + u*.2, 9.4 - u*.2, 3 + u*.2), fov:64, fov2:58, follow:6, dof:.3}]],
   caps:[[.7,'Where the breath thins it turns back by itself.'],[5,''],[7.5,'Step off up there and you drift down.'],[10.8,'']],
   cues:[[.3,X => X.snd('elder_wyrm/ambient',.6,1.05)],[2.7,X => X.snd('elder_wyrm/murmur',.9,.9)],[7.6,X => X.shake(.3)],[10.05,X => { X.shake(.2); X.emit('poof', V3(5.6,X.floor(5.6,8.4)+.12,8.4), {n:10, flat:true, v:[0,.2,0], sp:1.4, r:.3, size:.3, life:.6, col:'#d8e8dc', add:false, op:.5}); }],[9.6,X => X.snd('elder_wyrm/ambient',.8,.95)]]},
-// ---- a wild one, and someone who only wants its scales ----
+// ---- a wild one struck in the air: it is too old to bite. It wheels round, hangs before him, draws one long breath and blows him away; and once more, when he gets out of its line ----
+{dur:14, uses:X => [X.W], slow:[[5.62,6.0,.4]],
+  set(X){ X.H6 = X.player(); X.H6.hold('sword', .05); X.S6 = V3(.6,0,.6); X.W6 = V3(4.8,2.35,3.2); X.B6 = V3(-6,0,-3.4);
+    X.K6 = [[-4,-9,3.6,-2.6],[-1.5,-4.4,2.4,.6],[.9,.7,1.75,2.3],[1.8,4.2,2.7,.2],[2.7,8,3.4,1.6],[3.4,7.6,3,4.6],[4.1,5.6,2.5,3.9],[4.7,4.9,2.35,3.3],[20,4.8,2.35,3.2]]; X.K7 = [[7,4.8,2.35,3.2],[11.2,4.8,2.35,3.2],[12.3,7,2.9,6],[13.4,5.4,4,10],[15,0,5.4,13.6]]; },
+  upd(t, X){
+    const D = X.W, H = X.H6, two = t >= 8.3, T0 = two ? 8.0 : 3.75, B = T0+1.8, a = X.S6, sd = V3(2.5,0,-2.5), y6 = yaw(X.W6, a), lock = B-.4; SP.start(H, t, X); X.st.visible = X.rod.visible = false; D.g.visible = true; D.hurt(t > .95 && t < 1.35 ? 1 : 0); H.hurt(t > B+.12 && t < B+.6 && !two ? 1 : 0);
+    if (!two) EP(D, t, {id:'rb6', K:X.K6, st:[[-4,'SWIM']], face:[[-4,null],[3.2,null],[4.1,y6]], calls:[...SV.hit([.95]),[T0,'rebuke']]});
+    else EP(D, t, {id:'rb7', K:X.K7, st:[[7,'SWIM']], face:[[7,y6],[11.2,y6],[12.2,null]], calls:[[T0,'rebuke']]});
+    if (!two){ if (!DR.thrown(H, t, B+.12, a, X.B6, yaw(a, X.W6), {h:2.1, air:.95, lie:.7, up:.8})) DR.go(H, X, t < B+.2 ? [[-1,a.x,0,a.z],[9,a.x,0,a.z]] : [[0,X.B6.x,0,X.B6.z],[9,X.B6.x,0,X.B6.z]], t, {face:t < 1.6 ? V3(.7,0,2.3) : D.p0}); if (t < B) DR.brace(H, seg(t,T0+.9,T0+1.5)); H.swing(t, .83); }
+    else { DR.go(H, X, [[7,a.x,0,a.z],[lock+.05,a.x,0,a.z],[lock+.62,sd.x,0,sd.z],[20,sd.x,0,sd.z]], t, {face:D.p0}); }
+    ELDER_AT(X, D, H); const mz = two && t > lock ? a.clone().add(V3(0,1.1,0)) : H.on.clone().add(V3(0,1.3,0)); if (t < B+.7 || two && t < 11.2) SM.look(D, mz, seg(t,2.6,3.6)*.9); X.hd = SM.hd(D); X.jw = SM.jw(D); X.pc = H.on.clone().add(V3(0,1.25,0)); H.look(X.hd);
+    // the air it draws in, from all about, and what comes out of it: billows of breath, one after another
+    const way = a.clone().add(V3(0,1.0,0)).sub(X.jw).normalize(), k = cl((t-T0)/1.8);
+    if (k > .06 && k < 1) X.pour('in6', 16+44*k, n => { for (let i=0;i<n;i++){ const p = X.jw.clone().addScaledVector(way, 1.2+Math.random()*(2+2.6*k)).add(V3((Math.random()-.5)*(1+2.4*k),(Math.random()-.5)*(.8+1.6*k),(Math.random()-.5)*(1+2.4*k))), v = X.jw.clone().sub(p).multiplyScalar(2.4); X.emit('dragon_breath', p, {n:1, r:0, v:v.toArray(), drag:0, sp:.1, life:.4, size:.2+.12*k, col:'#6fdce6', op:.55}); } });
+    if (t > B && t < B+.7) X.pour('out6', 150, n => { for (let i=0;i<n;i++){ const o = V3(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(.42), v = way.clone().add(o).multiplyScalar(11+Math.random()*7), c = i%3; X.emit(c ? 'poof' : 'dragon_breath', X.jw.clone().addScaledVector(way, Math.random()*.7), {n:1, r:.1, v:v.toArray(), drag:1.5, sp:.3, life:.9, size:c ? .55 : .5, grow:1.4, col:c === 1 ? '#d5f4f6' : c ? '#a4e6ee' : '#4ab8c4', add:false, op:c ? .5 : .75}); } });
+    if (t > B+.1 && t < B+.8) X.pour('gr6', 30, n => { for (let i=0;i<n;i++){ const p = a.clone().addScaledVector(way.clone().setY(0).normalize(), Math.random()*5-1).add(V3((Math.random()-.5)*2,.15,(Math.random()-.5)*2)); p.y = Math.max(0, X.floor(p.x,p.z)) + .15; X.emit('poof', p, {n:1, r:0, v:[way.x*6,1.4,way.z*6], sp:.8, drag:1.2, life:.8, size:.6, col:'#e4e0bc', add:false, op:.5, grow:.6}); } });
+  },
+  shots:[
+    [0, {on:X => X.pc.clone().lerp(X.hd,.45), at:(X,t,u) => V3(-2.4 + u*.4, 1.5, -3.6), fov:58, fov2:62, follow:9, hand:1.8, dof:.4}],
+    [1.75, {on:X => X.pc.clone().lerp(X.hd,.5), at:(X,t,u) => V3(.6 - u*.5, 1.6 - u*.2, -4.4), fov:64, fov2:56, follow:7, hand:1.6, dof:.35}],
+    [4.3, {on:X => X.hd.clone().add(V3(0,-.1,0)), at:(X,t,u) => V3(1.9 + u*.25, 1.75, 3.7 - u*.2), fov:56, fov2:46, follow:8, dof:.5}],
+    [5.35, {on:X => X.pc.clone().lerp(X.jw,.4), at:(X,t,u) => V3(-3.4 - u*1.4, 1.5, 6.4 - u*.6), fov:62, fov2:66, follow:7, hand:2.4, dof:.25}],
+    [8.3, {on:X => X.pc.clone().lerp(X.hd,.5), at:(X,t,u) => V3(6.4 - u*.3, 1.6, -3.4), fov:62, fov2:58, follow:6, hand:1.5, dof:.35}],
+    [11.1, {on:X => X.hd.clone().lerp(X.pc,.45), at:(X,t,u) => V3(3.4 + u*.2, 1.5 + u*.2, -5.4 - u*.3), fov:56, fov2:50, follow:5, dof:.35}]],
+  caps:[[.9,'It is too old to bite.'],[2.2,'It comes round in its own time,'],[4,'draws one long breath,'],[5.5,'and blows you ten blocks away.'],[7.9,''],[8.5,'Next time, watch: it stops turning just before it blows.'],[9.75,'Get out of its line,'],[11.3,'and it goes its way, out of breath.'],[13.7,'']],
+  cues:[[.95,X => { X.snd('elder_wyrm/hurt'); X.shake(.5); X.emit('crit', X.at(.8).lerp(X.pc,.4), {n:14, sp:3, v:[0,1,0], size:.2, life:.5, g:5}); }],[2.4,X => X.snd('elder_wyrm/murmur',.9,.9)],...[3.8,8.32].map(q => [q, X => X.snd('elder_wyrm/inhale',1.1)]),...[5.55,9.8].map(q => [q, X => { X.snd('elder_wyrm/blow',1.2); X.shake(1); }]),[6.65,X => { X.shake(.5); X.bits('end_stone', X.B6.clone().add(V3(.8,.1,.5)), 8, {sp:2}); X.emit('poof', X.B6.clone().add(V3(.6,.15,.4)), {n:14, flat:true, v:[0,.3,0], sp:2, r:.6, size:.45, life:.8, col:'#d8d6ae', add:false, op:.5}); }],[12,X => X.snd('elder_wyrm/breath',.8,.9)],[13,X => X.snd('elder_wyrm/ambient',.6,.92)]]},
+// ---- a wild one with its breath spent, and someone who only wants its scales ----
 {dur:11.5, uses:X => [X.W], slow:[[6.0,6.2,.4]],
   set(X){ X.H = X.player('#5a3f6a'); X.hs = X.H.hold('sword', .05); X.mid = V3(); X.D4 = [0,1,2,3].map(() => SP.item(X,'wyrm-scale')); X.D2 = [0,1].map(() => SP.bone(X)); X.VH = [[-4,-5,2.2,1.2],[-1,-2.3,1.75,1.6],[3.1,-2.2,1.65,1.7],[3.35,-1.95,1.8,1.45],[4,-1.2,1.85,1.05],[4.9,-.4,1.8,.7],[5,-.38,1.8,.68],[5.25,-.1,1.92,.5],[5.7,.3,1.75,.35],[6.05,.4,1.7,.3],[6.12,.42,1.68,.28],[6.4,.5,EF,.2],[12,.5,EF,.2]]; },
   upd(t, X){
@@ -1341,7 +1367,7 @@ const ELDER_MORE = [
     [3.75, {on:X => X.hd.clone().lerp(X.pc,.4), at:(X,t,u) => V3(4.7 - u*.2, 1.5, 2.6 - u*.6), fov:54, fov2:48, follow:8, hand:2.2, dof:.5}],
     [5.85, {on:X => X.at(1.4).lerp(X.hd,.4).lerp(X.pc,.2), at:(X,t,u) => V3(3.3 - u*.9, 1.5, -3.2 - u*.2), fov:58, fov2:54, follow:6, hand:1.4, dof:.7}],
     [9.3, {on:X => V3(.7,.6,1), at:(X,t,u) => V3(-1.6 - u*.3, .9, -2.4 - u*.2), fov:52, fov2:50, follow:4, dof:.6}]],
-  caps:[[3.3,'Struck, it never strikes back.'],[6.2,''],[7.2,'It leaves 3 to 5 Wyrm Scales and 1 to 3 Bones.'],[10.8,'']],
+  caps:[[3.3,'Its breath spent, it has nothing left to fight with.'],[6.2,''],[7.2,'It leaves 3 to 5 Wyrm Scales and 1 to 3 Bones.'],[10.8,'']],
   cues:[[.3,X => X.snd('elder_wyrm/fidget',.7)],...[3.1,5].map(a => [a, X => { X.snd('elder_wyrm/hurt'); X.shake(.6); X.emit('crit', X.mid.clone().lerp(X.pc,.35), {n:14, sp:3, v:[0,1,0], size:.2, life:.5, g:5}); }]),[6.05,X => { X.snd('elder_wyrm/death'); X.shake(1.2); X.emit('crit', X.mid.clone().lerp(X.pc,.3), {n:20, sp:3.4, v:[0,1.2,0], size:.22, life:.6, g:5}); }],[6.4,X => { X.shake(.5); X.bits('end_stone', V3(.5,.1,.2), 12, {sp:2.4, up:2}); X.emit('poof', V3(.5,.15,.2), {n:20, flat:true, v:[0,.3,0], sp:2.6, r:1, size:.45, life:.9, col:'#d8e8dc', add:false, op:.5}); }],[9.95,X => { for (let i=0;i<8;i++) X.emit('poof', SM.at(X.W, i*.85), {n:4, r:.35, sp:.5, v:[0,.5,0], size:.45, life:.9, col:'#efeaf6', add:false, op:.8}); }]]},
 // ---- out in the wastes, with no breath to hold it: it slithers, a stray blow finds it, and Coral Dust mends it ----
 {dur:13.6, uses:X => [X.W, X.P],

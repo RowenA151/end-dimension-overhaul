@@ -49,7 +49,6 @@ final class VariantSmoke {
                 for (int j = -r; j <= r && chain.size() < 4; j++) if (Math.max(Math.abs(i), Math.abs(j)) == r) chain = SkyLayout.shoals(l, p, ox + i, oz + j);
         require(chain.size() >= 4, "no chain of islets near the spawn Eyrie");
         int found = 0, flights = 0, through = 0;
-        List<Mob> all = new ArrayList<>();
         for (SkyLayout.Rock rock : chain) {
             load(end, rock.x(), rock.z(), 48);
             BlockPos at = SkyCrabs.spot(end, new Vec3(rock.x(), 0, rock.z()), SkyConfig.biomeBottom(), q -> SkySpawner.skyBiome(end, q) != null);
@@ -57,18 +56,23 @@ final class VariantSmoke {
             found++;
             StormShardmole m = SkySpawner.add(end, ModVariants.STORM_SHARDMOLE.get(), Vec3.atBottomCenterOf(at));
             require(m != null, "no Storm Shardmole came to " + at.toShortString());
-            if (m.down(end)) {
-                through++;
-                require(m.up(end) && m.getY() >= at.getY() - 1, "a Storm Shardmole could not come back up at " + at.toShortString());
+            boolean dug = false;
+            for (int i = 0; i < 40; i++) { // from many spots: plants stand on some
+                BlockPos from = i == 0 ? at : SkyCrabs.spot(end, new Vec3(rock.x(), 0, rock.z()), SkyConfig.biomeBottom(), q -> SkySpawner.skyBiome(end, q) != null);
+                if (from == null) continue;
+                m.moveTo(Vec3.atBottomCenterOf(from));
+                if (!m.down(end)) continue;
+                dug = true;
+                require(m.up(end) && m.getY() >= from.getY() - 1, "a Storm Shardmole could not come back up at " + from.toShortString());
             }
+            if (dug) through++;
             m.discard();
             GaleScutter s = SkySpawner.add(end, ModVariants.GALE_SCUTTER.get(), Vec3.atBottomCenterOf(at));
             require(s != null, "no Gale Scutter came to " + at.toShortString());
-            all.add(s);
             if (s.blowAway(end, null)) flights++;
             else EndOverhaul.LOGGER.info("SMOKE variants: no wind from {} on {}", at.toShortString(), rock);
+            s.discard(); // or it stands where the next rock's mole is placed
         }
-        all.forEach(Mob::discard);
         EndOverhaul.LOGGER.info("SMOKE variants, Starward Shoals at {} {}: {} islets, ground on {}, the wind took {} on, {} moles dug through", chain.getFirst().x(), chain.getFirst().z(), chain.size(), found, flights, through);
         require(found * 2 >= chain.size(), "ground on only " + found + " of " + chain.size() + " islets");
         require(flights * 2 >= found, "the wind found another islet from only " + flights + " of " + found);
@@ -93,7 +97,7 @@ final class VariantSmoke {
             }
             all.forEach(Mob::discard);
             EndOverhaul.LOGGER.info("SMOKE variants, Hushed Shoals at {} {}: {} of 20 tries brought a {}", x, z, came, type.getDescriptionId());
-            require(came >= 5, "only " + came + " of 20 tries brought a " + type.getDescriptionId());
+            require(came >= 12, "only " + came + " of 20 tries brought a " + type.getDescriptionId());
         }
     }
 }

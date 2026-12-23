@@ -1128,6 +1128,8 @@ window.WORLD = {thumb,
     views = views.filter(v => document.contains(v.el));
     for (const el of root.querySelectorAll('.v3d')){
       if (el._v) { if (!views.includes(el._v)) views.push(el._v); continue; }
+      const need = !scenes[el.dataset.scene] && window.WK.NEED[el.dataset.scene], wait = need && need(); // a film in a real place waits for that place
+      if (wait){ el.classList.add('wait'); wait.then(() => { el.classList.remove('wait'); if (document.contains(el)) window.WORLD.mount(el.parentNode); }, e => { console.error(e); el.classList.add('fail'); }); continue; }
       try { el._v = new View(el); views.push(el._v); } catch(e){ console.error(e); el.classList.add('fail'); }
     }
     for (const c of root.querySelectorAll('canvas[data-thumb]')){
@@ -1150,7 +1152,7 @@ window.WORLD = {thumb,
   }
 };
 // The scene kit for extension files in more/: they add scenes to WK.SC (and creatures to WK.BEASTS); boot.js mounts.
-window.WK = {relight, gl2:R.capabilities.isWebGL2, side3:R.capabilities.isWebGL2 ? R.getContext().getParameter(R.getContext().MAX_3D_TEXTURE_SIZE) : 0, burstKind, isBlk, bcol, btex, bcanvas, bgeo, blk, tiledBox, pfx, TH, RM, C, rng, hn, ntex, M, BG, bx, VB, island, lights, V3, cloudBoxes, dragonModel, humanoid, firstModel, hollowModel, endermanModel, drifterModel, grazerModel, wyrmModel, keeperModel, postModel, crawlerModel, brewerModel, moteModel, shelllessModel, mitesModel, shadowModel, tearModel, wellHeartModel, coralModel, chorusPlant, vaulterModel, tearFrogModel, tearCubeModel, seamCrawlerModel, shulkerModel, custodianModel, cagedBrewer, onlookerModel, lithModel, BEASTS, itemModel, glider, SC, ss, seg, kf, person, flag, burst, showBurst, clock, skyBg, atmos, beamBetween, beamMesh, catModel, chorusTree, pickScene, lab, bigChorus, bloomObj, mobLoad, mobBuild, mobG, mobsReady, scutterModel, mothModel, shardmoleModel, ingestorModel, chainboundModel, shellwardModel, puffwispModel};
+window.WK = {NEED:{}, relight, gl2:R.capabilities.isWebGL2, side3:R.capabilities.isWebGL2 ? R.getContext().getParameter(R.getContext().MAX_3D_TEXTURE_SIZE) : 0, burstKind, isBlk, bcol, btex, bcanvas, bgeo, blk, tiledBox, pfx, TH, RM, C, rng, hn, ntex, M, BG, bx, VB, island, lights, V3, cloudBoxes, dragonModel, humanoid, firstModel, hollowModel, endermanModel, drifterModel, grazerModel, wyrmModel, keeperModel, postModel, crawlerModel, brewerModel, moteModel, shelllessModel, mitesModel, shadowModel, tearModel, wellHeartModel, coralModel, chorusPlant, vaulterModel, tearFrogModel, tearCubeModel, seamCrawlerModel, shulkerModel, custodianModel, cagedBrewer, onlookerModel, lithModel, BEASTS, itemModel, glider, SC, ss, seg, kf, person, flag, burst, showBurst, clock, skyBg, atmos, beamBetween, beamMesh, catModel, chorusTree, pickScene, lab, bigChorus, bloomObj, mobLoad, mobBuild, mobG, mobsReady, scutterModel, mothModel, shardmoleModel, ingestorModel, chainboundModel, shellwardModel, puffwispModel};
 Object.assign(window.WK, {CVB, chorusGrow, pithTree, wellTop, voidWell, tearSea});
 document.documentElement.classList.add('w3d');
 }

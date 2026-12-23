@@ -102,6 +102,7 @@ final class CityUndercroftSmoke {
         walker.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(128); // the stair winds farther than a zombie looks
         var path = walker.getNavigation().createPath(head, 0);
         walker.discard();
-        return path != null && path.canReach() ? null : "no way up the stair of the " + at + " from " + foot + " to " + head + ": " + (path == null ? null : path.getEndNode());
+        // The search may run out of steps just as it finds the head: a path that ends there has reached it all the same.
+        return path != null && (path.canReach() || path.getEndNode() != null && path.getEndNode().asBlockPos().equals(head)) ? null : "no way up the stair of the " + at + " from " + foot + " to " + head + ": " + (path == null ? null : path.getEndNode());
     }
 }

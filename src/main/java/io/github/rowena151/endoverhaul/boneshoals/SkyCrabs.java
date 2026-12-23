@@ -83,7 +83,8 @@ public final class SkyCrabs {
         int y = top(level, x, z);
         if (y <= lowest) return null;
         BlockPos p = new BlockPos(x, y, z);
-        if (!level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP) || !level.getFluidState(p).isEmpty()) return null;
+        if (!level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP) || !level.getFluidState(p).isEmpty()
+                || !level.getBlockState(p).getCollisionShape(level, p).isEmpty()) return null; // a chorus stem stands there
         int open = 0;
         for (Direction d : Direction.Plane.HORIZONTAL) if (Math.abs(top(level, x + d.getStepX(), z + d.getStepZ()) - y) <= 1) open++;
         return open >= 3 ? p : null;

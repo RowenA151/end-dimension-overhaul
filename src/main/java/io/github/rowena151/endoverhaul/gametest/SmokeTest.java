@@ -328,9 +328,10 @@ public final class SmokeTest {
             Cluster other = l.cluster(1, 0);
             int x = (spawn.centerX() + other.centerX()) / 2 * e, z = (spawn.centerZ() + other.centerZ()) / 2 * e;
             int land = 0;
-            for (int dx = -2; dx <= 2; dx++)
-                for (int dz = -2; dz <= 2; dz++) if (top(end, x + dx * 16, z + dz * 16) >= 0) land++;
-            require(land < 13, land + " of 25 sampled columns are land");
+            // 384 blocks across: one island in the middle (a First well stands on one 92 wide) must not count for the Wastes
+            for (int dx = -4; dx <= 4; dx++)
+                for (int dz = -4; dz <= 4; dz++) if (top(end, x + dx * 48, z + dz * 48) >= 0) land++;
+            require(land <= 40, land + " of 81 sampled columns are land");
         }));
         add.accept(new Check("Eyes of Ender lead to the nearest satellite stronghold", () -> {
             BlockPos found = ow.findNearestMapStructure(StructureTags.EYE_OF_ENDER_LOCATED, BlockPos.ZERO, 100, false);
@@ -4121,6 +4122,13 @@ public final class SmokeTest {
         EndOverhaul.LOGGER.info("SMOKE heap at the end: {} ({} End chunks held)", heapUsed(true), end.getChunkSource().chunkMap.size());
         logHistogram(25);
         finished = true;
+        if (!Boolean.parseBoolean(System.getProperty("endoverhaul.smokeSave", "true"))) {
+            // Nobody wants the world: end here. Saving 45,000 held chunks in what is left of the heap ran out of it, and the
+            // server then hung until the CI job was cut off (2026-12-23: all four shards, their results long printed).
+            if (failed) EndOverhaul.LOGGER.error("SMOKE TEST FAILED");
+            org.apache.logging.log4j.LogManager.shutdown();
+            Runtime.getRuntime().halt(failed ? 1 : 0);
+        }
         server.halt(false);
     }
 

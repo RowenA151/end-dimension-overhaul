@@ -999,7 +999,7 @@ trailer('scutter', {...WASTE, title:'Scutter', dur:28, still:15.4, haze:'#2f6f78
     [11.6,X => X.snd('sky_dragon/flap',.8,.8)],[12.35,X => { X.snd('sky_dragon/flap',1,.75); X.shake(.35); }],[12.1,X => X.snd('scutter/curl',.8)],[12.52,X => X.snd('scutter/curl',.8,1.12)],[12.9,X => X.snd('scutter/curl',.6,1.4)],[13.2,X => X.snd('sky_dragon/growl',.5,.8)],[13.6,X => X.snd('sky_dragon/flap',.4,.75)],[15.8,X => X.snd('scutter/step',.5,.8)],[16.8,X => X.snd('scutter/ambient',.5,1.3)]]},
   // ---- hunted ----
   {dur:15.6,
-  set(X){ X.F = X.mob('the-first@gatherer'); X.F.still = true; X.J = [1.15,1.2,1.05,.6].map(s => X.mob('scutter', {s})); X.js = [1.15,1.2,1.05,.6]; X.dr = item(X, 'chorus', .03); },
+  set(X){ X.F = X.mob('the-first@gatherer'); X.F.still = true; X.J = [1.15,1.2,1.05,.6].map(s => X.mob('scutter', {s})); X.js = [1.15,1.2,1.05,.6]; X.dr = item(X, 'shellmeat', .026); },
   upd(t, X){
     const F = X.F, [V,b,c,d] = X.J, G = X.G0, P = X.loc, st = (t0, cl0, K, s, o=0) => FIRST.step(t0, cl0, K, t, (cl0 === 'run' ? 2.56 : 1.15)*s, o);
     // it comes on behind them, all legs
@@ -1022,7 +1022,7 @@ trailer('scutter', {...WASTE, title:'Scutter', dur:28, still:15.4, haze:'#2f6f78
     [10.55, {on:(X,t) => V3(X.G0+4.85,.3,2.35), a:[28,10,3.4], b:[16,8,2.7], fov:42, dof:1}],
     [12.75, {on:(X,t) => V3(X.G0+4.2,.75,1), a:[0,0,3], at:(X,t,u) => V3(X.G0+6.4+.5*u, .4, 4.9+.4*u), fov:46, dof:.7, focus:(X,t) => V3(X.G0+4.85,.3,2.35).lerp(X.fm, seg(t,13.2,13.8))}]],
   slow:[[7.46,7.76,.35]],
-  caps:[[1.6,'The First hunt them.'],[3.7,'One bolts, and they all go.'],[7.6,'Rolled up, it takes less than half the blow.'],[9.7,''],[11.4,'Some leave a Chorus Fruit.'],[14.6,'']],
+  caps:[[1.6,'The First hunt them.'],[3.7,'One bolts, and they all go.'],[7.6,'Rolled up, it takes less than half the blow.'],[9.7,''],[11.4,'It leaves a bit of Shellmeat.'],[14.6,'']],
   cues:[[.5,X => X.snd('scutter/dig',.5,1.1)],[1.2,X => X.snd('the_first/step',.4,.9)],[2.3,X => X.snd('the_first/step',.5,.95)],[3.15,X => X.snd('scutter/ambient',1,1.5)],[3.7,X => X.snd('scutter/step',1,1.4)],[4.1,X => X.snd('scutter/step',1,1.55)],[4.5,X => X.snd('the_first/step',.9)],[4.8,X => X.snd('scutter/step',.9,1.45)],[5.3,X => X.snd('the_first/step',.9,.94)],[5.6,X => X.snd('scutter/step',.8,1.5)],[6.1,X => X.snd('the_first/step',.9,1.05)],[7.38,X => X.snd('the_first/strike')],
     [7.5,X => { X.snd('scutter/hurt'); X.snd('scutter/curl',1,1.1); X.shake(.6); X.emit('crit', X.v, {n:9, sp:2.2, v:[1,1,.4], size:.18, life:.45, g:5}); X.bits('end_stone', X.v.clone().setY(.1), 8, {sp:2.4}); }],[7.96,X => { X.shake(.3); X.snd('scutter/step',.8,.7); X.emit('poof', X.v.clone().setY(.05), {n:6, r:.2, flat:true, sp:.9, v:[0,.2,0], size:.18, life:.5, add:false, op:.6}); }],[9.7,X => X.snd('the_first/strike',1,.92)],[9.82,X => { X.snd('scutter/death'); X.shake(.6); X.emit('crit', X.v, {n:10, sp:2, v:[.4,1,.2], size:.18, life:.45, g:5}); }],
     [11.35,X => X.emit('poof', V3(X.G0+4.85,.2,2.35), {n:14, r:.35, sp:.5, v:[0,.4,0], size:.24, life:.8, add:false, op:.8})],[12.2,X => X.snd('the_first/ambient',.6)],[13.4,X => X.snd('the_first/step',.6)],[14.2,X => X.snd('the_first/step',.5,.94)]]},
@@ -1501,5 +1501,5 @@ trailer('shardmole', {...WASTE, biome:'crystal_shelf', title:'Shardmole', dur:28
   caps:[[.5,'Offer it an Amethyst Shard.'],[3.2,''],[4.6,'It knows what lies under it,'],[8.6,'and digs in over the nearest.'],[10.7,'What it throws up is the ore below.'],[13.2,'Any ore, down to twelve blocks.'],[15,'']],
   cues:[[.7,X => X.snd('shardmole/ambient',.8,1.1)],[2.2,X => X.snd('shardmole/ambient',.9,1.3)],...[2.9,3.3,3.7].map((k, i) => [k, X => { X.snd('chime_crawler/chime',.35,1.5+i*.15); X.emit('end_rod', X.bt5.position, {n:5, r:.06, sp:.7, v:[0,.5,0], size:.08, life:.5, col:'#d8a8ff', g:3}); }]),[4.3,X => X.snd('shardmole/ambient',.7,1.2)],...[5,5.6,6.2,6.8,8.2,8.8,9.3].map(k => [k, X => X.snd('shardmole/step',.6)]),[7.5,X => X.snd('shardmole/ambient',.8,.95)],[9.6,X => { X.snd('shardmole/burrow'); X.shake(.35); }],[10.6,X => { X.snd('shardmole/burrow',.9,1.15); X.snd('chime_crawler/chime',.6,1.2); }],[11.2,X => X.snd('chime_crawler/chime',.5,1.4)],[11.95,X => X.snd('shardmole/emerge',.9)],
     ...[12.26,12.76,13.26].map((k, i) => [k, X => { X.snd('chime_crawler/break',.5,i === 2 ? 1.2 : .8); X.shake(.2); X.bits('end_stone', V3(X.G5+2,.1,0), i === 2 ? 14 : 5, {sp:2}); }]),[13.35,X => X.emit('end_rod', V3(X.G5+2,-.1,0), {n:9, r:.3, v:[0,1,0], sp:.6, size:.09, life:1, col:'#c8ffb8', g:.6})],[14.2,X => X.snd('shardmole/ambient',.9,1.15)]]}]});
-Object.assign(window.TRSETS, {well, item, at, face});
+Object.assign(window.TRSETS, {well, item, at, face, FIRST});
 }
