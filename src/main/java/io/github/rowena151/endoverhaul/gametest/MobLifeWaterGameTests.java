@@ -66,7 +66,13 @@ public class MobLifeWaterGameTests {
         return m;
     }
 
-    /** Both where they began: one may have leapt off on its own, right over the wall of a pool this small. */
+    /** Over the wall of the pool: it leapt off on its own, and a pool this small is soon behind it. */
+    private static boolean outside(GameTestHelper h, VoidDrifter d) {
+        Vec3 at = h.relativeVec(d.position());
+        return at.x < -9.5 || at.x > 14.5 || at.z < -1.5 || at.z > 34.5;
+    }
+
+    /** Both where they began. */
     private static void back(GameTestHelper h, VoidDrifter a, double za, VoidDrifter b, double zb) {
         Vec3 to = h.absoluteVec(new Vec3(2, 1.8, za));
         a.moveTo(to.x, to.y, to.z, 0, 0);
@@ -362,7 +368,7 @@ public class MobLifeWaterGameTests {
         double[] moved = {0};
         Vec3[] at = {null};
         h.onEachTick(() -> {
-            if (!met[0] && !a.pod().meeting() && h.getTick() % 400 == 0) back(h, a, 12, b, 20);
+            if (!met[0] && (outside(h, a) || outside(h, b))) back(h, a, 12, b, 20);
             if (h.getTick() >= 25 && !met[0]) a.pod().meet(b); // asked again if something came between them; no more once they have met
             if (a.pod().meeting() && b.pod().meeting()) {
                 met[0] = true;
@@ -392,7 +398,7 @@ public class MobLifeWaterGameTests {
         boolean[] leapt = {false}, met = {false};
         h.onEachTick(() -> {
             if (h.getTick() < 25) return;
-            if (!met[0] && !a.pod().meeting() && h.getTick() % 400 == 0) {
+            if (!met[0] && (outside(h, a) || outside(h, b))) {
                 back(h, a, 4, b, 14);
                 leapt[0] = false;
             }
@@ -446,6 +452,7 @@ public class MobLifeWaterGameTests {
         int[] since = {0};
         h.onEachTick(() -> {
             if (Float.isNaN(from[0])) {
+                if (h.getTick() % 40 == 2) a.swimTo(0, 200); // straight for it
                 if (!a.turningBack()) return;
                 from[0] = a.getYRot();
                 since[0] = (int) h.getTick();
