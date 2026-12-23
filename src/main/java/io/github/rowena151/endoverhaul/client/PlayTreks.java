@@ -11,6 +11,9 @@ import io.github.rowena151.endoverhaul.onlooker.CrystalBeds;
 import io.github.rowena151.endoverhaul.prey.ChorusMoth;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModFirst;
+import io.github.rowena151.endoverhaul.registry.ModRift;
+import io.github.rowena151.endoverhaul.rift.RiftExtraGates;
+import io.github.rowena151.endoverhaul.rift.RiftExtras;
 import io.github.rowena151.endoverhaul.skylayer.SkyGround;
 import io.github.rowena151.endoverhaul.skylayer.SkyWays;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
@@ -25,10 +28,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -64,6 +70,7 @@ final class PlayTreks {
         stage = pairs = 0;
         bed = null;
         levels = -1;
+        gate = null;
         hollow = null;
         led = null;
         feuds.clear();
@@ -77,6 +84,7 @@ final class PlayTreks {
             case "kelpclimb" -> PlayTour.scene(sink, scene, PlayTreks::kelp, 3600, Bot.TREK);
             case "cradleway" -> PlayTour.scene(sink, scene, () -> ways(perch), 4800, Bot.TREK);
             case "wayposts" -> PlayTour.scene(sink, scene, PlayTreks::wayposts, 4800, Bot.TREK);
+            case "waystones" -> PlayTour.scene(sink, scene, PlayTreks::waystones, 4800, Bot.TREK, "item replace entity @s hotbar.3 with ender_pearl 16");
             case "wellbed" -> PlayTour.scene(sink, scene, PlayTreks::bed, 2400, Bot.TREK, "item replace entity @s hotbar.0 with diamond_pickaxe", "xp set @s 30 levels");
             case "mothlead" -> PlayTour.scene(sink, scene, PlayTreks::moths, 5200, Bot.STAND, torch);
             default -> PlayTour.scene(sink, scene, PlayTreks::quarrels, 5200, Bot.STAND);
@@ -163,6 +171,71 @@ final class PlayTreks {
             }
         PlayTour.note("WAYPOST", "NO WAY up to the anchor on foot from outside");
         PlayPlaces.put(at, 6);
+    }
+
+    /** Up to each waystone of the first two satellites from open ground, and through its gate by a pearl thrown by hand. */
+    private static void waystones() {
+        var end = PlayTour.end;
+        var l = EndLattice.get(end.getServer());
+        boolean first = true;
+        for (var s : l.cluster(0, 0).satellites().stream().limit(2).toList())
+            for (var x : RiftExtraGates.plan(l, s)) {
+                Runnable go = () -> waystone(x);
+                if (first) go.run();
+                else PlayPlaces.then.add(go);
+                first = false;
+            }
+    }
+
+    private static void waystone(RiftExtras.Extra x) {
+        var end = PlayTour.end;
+        PlayPlaces.load(x.nearX(), x.nearZ(), 4);
+        BlockPos at = null;
+        for (int y = end.getMaxBuildHeight() - 1; y > end.getMinBuildHeight() && at == null; y--) {
+            BlockPos q = new BlockPos(x.nearX(), y, x.nearZ());
+            if (end.getBlockState(q).is(ModRift.RIFT_GATE.get())) at = q;
+        }
+        PlayTour.note("WAYSTONE", x.ref() + " " + x.kind() + " at " + at + ", far half planned " + (int) Math.hypot(x.farX() - x.nearX(), x.farZ() - x.nearZ()) + " blocks off");
+        if (at == null) return;
+        PlayTour.sights.add(at);
+        for (int off = 18; off >= 6; off -= 4)
+            for (int k = 0; k < 16; k++) {
+                double a = k * Math.PI / 8;
+                int px = at.getX() + (int) (Math.cos(a) * off), pz = at.getZ() + (int) (Math.sin(a) * off);
+                BlockPos from = TourRoute.footing(end, new BlockPos(px, SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, px, pz), pz), 2);
+                if (from == null || Math.abs(from.getY() - at.getY()) > 12 || TourRoute.find(end, from, at, 4) == null) continue;
+                PlayPlaces.put(from, 1);
+                return;
+            }
+        PlayTour.note("WAYSTONE", "NO WAY to it on foot");
+        PlayPlaces.put(at, 6);
+    }
+
+    /** The gate a pearl is being thrown into, for how many ticks, and where from. */
+    private static BlockPos gate;
+    private static int thrown;
+    private static Vec3 threwFrom;
+
+    static void pitch(BlockPos at) {
+        gate = at;
+        thrown = 0;
+    }
+
+    /** One client tick of it: takes aim, throws, waits, and says where it stands then. False when there is none to throw. */
+    static boolean pitching(Minecraft mc, LocalPlayer me) {
+        BlockPos at = gate;
+        if (at == null) return false;
+        if (++thrown < 25) {
+            me.getInventory().selected = 3;
+            threwFrom = me.position();
+            PlayTour.look(me, Vec3.atCenterOf(at), 0.5F);
+        } else if (thrown == 25) PlayTour.note("PEARL", mc.gameMode.useItem(me, InteractionHand.MAIN_HAND).toString());
+        else if (thrown == 140) {
+            PlayTour.note("PEARL", String.format("%.0f blocks from there, at %s in %s, health %.0f", me.position().distanceTo(threwFrom), me.blockPosition().toShortString(),
+                    me.level().getBiome(me.blockPosition()).getRegisteredName(), me.getHealth()));
+            gate = null;
+        }
+        return true;
     }
 
     /** By the nearest well with a crystal bed, thirty levels in the bar: three of its stones mined under the eyes that made them. */

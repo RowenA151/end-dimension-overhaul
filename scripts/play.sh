@@ -20,7 +20,8 @@
 # combat_bench, combat_sling, combat_gear, combat_brew, combat_fray, combat_struck (peaceful creatures that strike back) and combat_duels (everything
 # that attacks, one on one): the slingshots, bows, shields, Overfull Brewers and fights, case
 # after case on a platform over the void; a CASE line in log.tsv says what each did.
-# wayposts (a Waypost of each ending from the walk outside to its anchor) and wellbed (a well's crystal bed robbed under its Onlookers).
+# wayposts (a Waypost of each ending from the walk outside to its anchor) and wellbed (a well's crystal bed robbed under its Onlookers); waystones (each gate by an
+# arrival room, walked up to and gone through by a thrown pearl).
 # Each scene lands in run-tour/play/<scene>/: log.tsv (game time, kind, what), five frames a second, and sheet.jpg (one frame
 # every 5 seconds). Needs a tour world: scripts/tour.sh makes one (or copy one to run-tour/saves/tour).
 # PLAY_AUDIO=1 also keeps what the game sounded like, as play/audio.wav for the whole run.

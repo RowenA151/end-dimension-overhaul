@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.client;
 
+import io.github.rowena151.endoverhaul.registry.ModRift;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.rowena151.endoverhaul.command.LocateStructures;
 import io.github.rowena151.endoverhaul.gametest.TourRoute;
@@ -206,7 +207,7 @@ final class PlayTour {
                 // creatures put to use as a player would, mostly at home in the Overworld (PlayUses)
                 case "uses_lith", "uses_chime", "uses_shadow", "uses_mole", "uses_moth", "uses_stilled", "uses_hive", "uses_rasp" -> PlayUses.scene(sink, scene, name);
                 case "combat_bench", "combat_sling", "combat_gear", "combat_brew", "combat_fray", "combat_struck", "combat_duels" -> PlayCombat.scene(sink, scene, name);
-                case "relays", "kelpclimb", "cradleway", "mothlead", "quarrels", "wayposts", "wellbed" -> PlayTreks.scene(sink, scene, name, perch);
+                case "relays", "kelpclimb", "cradleway", "mothlead", "quarrels", "wayposts", "wellbed", "waystones" -> PlayTreks.scene(sink, scene, name, perch);
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
                 // the sky's dungeons, their Trial Cores started as the bot comes in
                 case "aerie", "observatory" -> scene(sink, scene, () -> skyTrial(name.equals("aerie"), c), 4800, Bot.HUNT);
@@ -1093,6 +1094,7 @@ final class PlayTour {
 
     /** TREK on the client: along the way found, shooting the Shulkers it can see, and at its end the chest is opened and emptied or the urn broken. */
     private static void follow(Minecraft mc, LocalPlayer me) {
+        if (PlayTreks.pitching(mc, me)) return;
         Mob foe = null;
         for (Entity e : mc.level.entitiesForRendering())
             if (e instanceof net.minecraft.world.entity.monster.Shulker s && s.isAlive() && s.distanceTo(me) < 16 && (s.getClientPeekAmount(1) > 0.2F || s.distanceTo(me) < 3.4) /* shut, it turns arrows */ && me.hasLineOfSight(s) && (foe == null || s.distanceTo(me) < foe.distanceTo(me))) foe = s;
@@ -1139,6 +1141,7 @@ final class PlayTour {
                     me.getInventory().selected = 3;
                     note("USE", mc.gameMode.useItemOn(me, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false)).toString());
                 }
+                if (there.is(ModRift.RIFT_GATE.get())) PlayTreks.pitch(at);
                 sights.remove(0);
                 route = null;
                 return;
