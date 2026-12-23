@@ -159,6 +159,9 @@ public final class LookConfig {
     public static final Num GLOW_BLISS = d("glow", "underBliss", 0.6, 0.0, 1.0, "The same under Bliss.");
     public static final Num GLOW_PULSE = d("glow", "pulse", 0.18, 0.0, 1.0, "How much the glows breathe (0: steady).");
 
+    // ---- shader packs that trace every glowing block (client/SharedLamps) ----
+    public static final Num LAMPS_SHARED = t("lamps", "shared", 1, 0, 1, "Under a shader pack that traces the light of every glowing block (Better Voxels, Rethinking Voxels): 1 lets the End's crying obsidian and this mod's glowing blocks share a lamp with their close neighbours, 0 gives each its own: a slightly stronger glow, and about a quarter slower where there are many. Reload the chunks (F3+A) after a change.");
+
     // ---- the small sounds between a creature's calls (client/SmallSounds) ----
     public static final Num SMALL_VOLUME = d("smallSounds", "volume", 1.0, 0.0, 1.0, "How loud creatures breathe, stir and murmur between their calls (0: not at all).");
     public static final Num SMALL_VOICES = t("smallSounds", "creatures", 7, 0, 64, "Only this many creatures make them at once, the nearest.");

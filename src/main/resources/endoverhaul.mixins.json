@@ -128,6 +128,7 @@
     "FrustumAccessor",
     "IrisNightVisionMixin",
     "SodiumSkyCullMixin",
+    "SodiumSharedLampsMixin",
     "LevelRendererRiderMixin"
   ]
 }
