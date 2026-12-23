@@ -1,20 +1,11 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:or",
-      "values": [
-        {
-          "type": "neoforge:not",
-          "value": {
-            "type": "neoforge:mod_loaded",
-            "modid": "everycomp"
-          }
-        },
-        {
-          "type": "neoforge:mod_loaded",
-          "modid": "mctb"
-        }
-      ]
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "everycomp"
+      }
     }
   ],
   "type": "minecraft:crafting_shaped",

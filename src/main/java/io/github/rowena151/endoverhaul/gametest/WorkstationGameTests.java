@@ -66,7 +66,7 @@ public class WorkstationGameTests {
         String table = id(craft(h, 2, 2, p, p, p, p)), chest = id(craft(h, 3, 3, p, p, p, p, no, p, p, p, p));
         h.assertTrue(table.endsWith("crafting_table"), "Chorus Planks make " + table + ", no crafting table");
         h.assertTrue(chest.endsWith("chest"), "Chorus Planks make " + chest + ", no chest");
-        if (ModList.get().isLoaded("everycomp") && ModList.get().isLoaded("lolmct"))
+        if (ModList.get().isLoaded("everycomp") && ModList.get().isLoaded("lolmct") || ModList.get().isLoaded("everycomp") && ModList.get().isLoaded("mctb"))
             h.assertTrue(table.contains("chorus"), "Every Compat made no chorus crafting table: " + table);
         // Better furnaces, a smoker, a blast furnace: all start from a plain furnace.
         ItemStack furnace = craft(h, 1, 1, new ItemStack(ModEndStone.END_FURNACE.get()));

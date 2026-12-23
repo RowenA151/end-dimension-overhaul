@@ -55,7 +55,7 @@ public interface AnvilRules {
         pick.set(DataComponents.REPAIR_COST, 1000);
         AnvilMenu anvil = new AnvilMenu(0, player.getInventory());
         anvil.getSlot(AnvilMenu.INPUT_SLOT).set(pick);
-        anvil.getSlot(AnvilMenu.ADDITIONAL_SLOT).set(new ItemStack(Items.IRON_INGOT));
+        anvil.getSlot(AnvilMenu.ADDITIONAL_SLOT).set(new ItemStack(Items.IRON_INGOT, 64)); // a mod may ask several a repair
         anvil.createResult();
         return anvil.getSlot(AnvilMenu.RESULT_SLOT).hasItem();
     }

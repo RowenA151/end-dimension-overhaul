@@ -51,12 +51,14 @@ final class TextureTour {
         for (var id : net.minecraft.core.registries.BuiltInRegistries.BLOCK.keySet())
             if (id.getNamespace().equals("everycomp") && id.getPath().contains("endoverhaul/")) made.add(id.toString());
         if (made.size() == 3) return;
-        List<String> build = new ArrayList<>(List.of("gamerule sendCommandFeedback false", "gamemode spectator @s",
-                END + "tp @s " + (X + 4) + " " + (Y + 4) + " " + (Z - 9) + " 0 10",
+        // There first: nothing can be built before the land has loaded.
+        sink.add("textures-workstations-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s",
+                END + "tp @s " + (X + 4) + " " + (Y + 4) + " " + (Z - 9) + " 0 10"), 200, () -> Minecraft.getInstance().options.hideGui = true);
+        List<String> build = new ArrayList<>(List.of(
                 END + "fill " + (X - 4) + " " + Y + " " + (Z - 8) + " " + (X + 32) + " " + Y + " " + (Z + 6) + " minecraft:end_stone",
                 END + "fill " + (X - 4) + " " + (Y + 1) + " " + (Z - 8) + " " + (X + 32) + " " + (Y + 8) + " " + (Z + 6) + " minecraft:air"));
         for (int i = 0; i < made.size(); i++) build.add(END + "setblock " + (X + i * 2) + " " + (Y + 1) + " " + Z + " " + made.get(i));
-        sink.add("textures-workstations-build", build, 200, () -> Minecraft.getInstance().options.hideGui = true);
+        sink.add("textures-workstations-build", build, 30, null);
         sink.add("textures-workstations-row", List.of(at(X + made.size() - 0.5, Y + 1.2, Z - 5.5, 0, 20)), 25, null);
     }
 
