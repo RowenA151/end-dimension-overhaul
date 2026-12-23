@@ -40,8 +40,16 @@ public final class WellRipples {
 
     /** How far out column (dx, dz) from the Heart lies, in rings: 0 at the first one's inner foot, 0.5 on its crest, 1 where the next begins. Negative inside them all. */
     public double ring(double dx, double dz) {
-        double t = Math.atan2(dz, dx);
-        return (Math.hypot(dx, dz) + 1.3 * Math.sin(3 * t + a) + 0.7 * Math.sin(7 * t + b) - s.from) / s.wave;
+        return (Math.hypot(dx, dz) + stray(Math.atan2(dz, dx)) - s.from) / s.wave;
+    }
+
+    /** The distance from the Heart at which {@link #ring} is {@code at} in direction {@code t} (radians). */
+    public double distance(double at, double t) {
+        return s.from + at * s.wave - stray(t);
+    }
+
+    private double stray(double t) {
+        return 1.3 * Math.sin(3 * t + a) + 0.7 * Math.sin(7 * t + b);
     }
 
     /** How open column (dx, dz) is kept: 1 on a way through the rings, 0 well off them all. */

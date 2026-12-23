@@ -35,6 +35,12 @@ class WellRipplesTest {
     }
 
     @Test
+    void aCrestIsFoundAlongItsAngle() {
+        WellRipples r = new WellRipples(SET, 5);
+        for (double t = -3; t < 3; t += 0.1) assertEquals(1.5, r.ring(Math.cos(t) * r.distance(1.5, t), Math.sin(t) * r.distance(1.5, t)), 1e-9);
+    }
+
+    @Test
     void ringsCanBeClimbed() { // a step up is a block at most, so nobody is walled out
         for (long seed = 0; seed < 30; seed++) {
             WellRipples r = new WellRipples(SET, seed);
