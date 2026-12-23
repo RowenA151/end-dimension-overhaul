@@ -9,8 +9,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class GearConfig {
     private GearConfig() {}
 
-    private static ModConfigSpec.IntValue HOLD, REEL_TICKS, XBOW_DURABILITY, WINDOW, SHELL_WINDOW, REBOUND_WEAR, SHELL_DURABILITY;
-    private static ModConfigSpec.DoubleValue SLACK, WIND_IN, STAKE_DEPTH, SNAP, DRAG, GRAVITY, TELEPORT, STRENGTH, REACH, REEL_SPEED, REEL_STOP, REBOUND_SPEED;
+    private static ModConfigSpec.IntValue HOLD, REEL_TICKS, XBOW_DURABILITY, WINDOW, SHELL_WINDOW, REST, REBOUND_WEAR, SHELL_DURABILITY;
+    private static ModConfigSpec.DoubleValue SLACK, WIND_IN, STAKE_DEPTH, SNAP, DRAG, GRAVITY, TELEPORT, STRENGTH, REACH, REEL_SPEED, REEL_STOP, REBOUND_SPEED, REBOUND_FIREBALL;
 
     /** Defines the section; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -37,6 +37,9 @@ public final class GearConfig {
         b.comment("Rebound, on any shield, and the Shell Shield, which does it unenchanted: a shot met just in time goes back.").push("rebound");
         WINDOW = b.comment("Ticks from starting to raise the shield in which a shot goes back (a shield blocks from the fifth on).").defineInRange("windowTicks", 10, 1, 200);
         SHELL_WINDOW = b.comment("The same for a Shell Shield with Rebound on it.").defineInRange("shellWithReboundTicks", 16, 1, 200);
+        REST = b.comment("Ticks the shield must have been down before a raise can send anything back, so tapping it blindly only blocks (0: no rest).")
+                .defineInRange("restTicks", 20, 0, 1200);
+        REBOUND_FIREBALL = b.comment("Damage a small fireball sent back does to what fire can't hurt (a Blaze), as a plain blow.").defineInRange("fireballBlow", 4.0, 0.0, 100.0);
         REBOUND_SPEED = b.comment("Slowest a returned shot flies, blocks a tick.").defineInRange("minSpeed", 1.5, 0.1, 8.0);
         REBOUND_WEAR = b.comment("Durability a returned shot costs the shield.").defineInRange("wear", 1, 0, 64);
         SHELL_DURABILITY = b.comment("The Shell Shield's durability (a shield: 336).").defineInRange("shellShieldDurability", 504, 1, 100000);
@@ -76,6 +79,8 @@ public final class GearConfig {
     public static int crossbowDurability() { return i(XBOW_DURABILITY, 620); }
     public static int reboundWindow() { return i(WINDOW, 10); }
     public static int shellReboundWindow() { return i(SHELL_WINDOW, 16); }
+    public static int reboundRest() { return i(REST, 20); }
+    public static double reboundFireball() { return d(REBOUND_FIREBALL, 4.0); }
     public static double reboundSpeed() { return d(REBOUND_SPEED, 1.5); }
     public static int reboundWear() { return i(REBOUND_WEAR, 1); }
     public static int shellShieldDurability() { return i(SHELL_DURABILITY, 504); }

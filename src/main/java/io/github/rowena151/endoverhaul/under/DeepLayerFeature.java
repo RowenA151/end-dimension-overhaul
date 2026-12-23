@@ -79,7 +79,9 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
         }
         int x0 = chunkX << 4, z0 = chunkZ << 4;
         List<SunkRing.Site> rings = SunkRing.in(l, x0, z0, x0 + 15, z0 + 15);
-        any |= dress(level, l, layer, x0, z0, rings, r);
+        List<FallenCrags.Site> crags = FallenCrags.in(l, x0, z0, x0 + 15, z0 + 15);
+        any |= dress(level, l, layer, x0, z0, rings, crags, r);
+        any |= FallenCrags.build(level, l, crags, x0, z0);
         any |= SunkRing.build(level, rings, x0, z0);
         any |= HangingWatersDressing.dress(level, l, x0, z0, r);
         any |= io.github.rowena151.endoverhaul.boneshoals.BoneShoals.dress(level, l, x0, z0, r);
@@ -128,7 +130,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
      * End Rods on drip tips, Driftvine and now and then an Upfall Cluster on open undersides, a mossy tide line on the sea
      * stacks, and a slate needle or two on the tops. Writes only this chunk's columns (a needle keeps a block inside it).
      */
-    private static boolean dress(WorldGenLevel level, ClusterLattice l, DeepLayer layer, int x0, int z0, List<SunkRing.Site> rings, RandomSource r) {
+    private static boolean dress(WorldGenLevel level, ClusterLattice l, DeepLayer layer, int x0, int z0, List<SunkRing.Site> rings, List<FallenCrags.Site> crags, RandomSource r) {
         MossPatches patches = moss(l.seed()), keel = keelMoss(l.seed());
         BlockState mossState = ModUnder.ABYSS_MOSS.get().defaultBlockState();
         double reach = UnderConfig.sprayMossReach();
@@ -229,12 +231,12 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
                     }
                 }
         }
-        any |= needles(level, l, x0, z0, tops, rings, r);
+        any |= needles(level, l, x0, z0, tops, rings, crags, r);
         return any;
     }
 
-    /** One or two leaning Void Slate fangs on the chunk's shoal tops, away from rims, kept inside the chunk; sculk climbs those of the Hushed Shoals. */
-    private static boolean needles(WorldGenLevel level, ClusterLattice l, int x0, int z0, int[] tops, List<SunkRing.Site> rings, RandomSource r) {
+    /** One or two leaning Void Slate fangs on the chunk's shoal tops, away from rims and from what lies there, kept inside the chunk; sculk climbs those of the Hushed Shoals. */
+    private static boolean needles(WorldGenLevel level, ClusterLattice l, int x0, int z0, int[] tops, List<SunkRing.Site> rings, List<FallenCrags.Site> crags, RandomSource r) {
         boolean any = false;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState();
@@ -256,6 +258,7 @@ public class DeepLayerFeature extends Feature<NoneFeatureConfiguration> {
             Fang fang = new Fang(x + r.nextDouble(), z + r.nextDouble(), h, Math.min(2, 0.8 + h * 0.12), 0.72, Math.cos(turn) * lean, Math.sin(turn) * lean);
             boolean crowded = false;
             for (SunkRing.Site ring : rings) crowded |= Math.hypot(ring.x() - x, ring.z() - z) < SunkRing.REACH + 3;
+            for (FallenCrags.Site c : crags) crowded |= c.crag().near(x, z, 3);
             if (crowded) continue;
             boolean hushed = HushedShoals.in(l, x, z);
             for (int dx = -5; dx <= 5; dx++)

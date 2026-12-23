@@ -357,7 +357,9 @@ public final class Overfull {
             if (to == null) return;
             b.getLookControl().setLookAt(to, 30, 30);
             double far = Math.sqrt(b.getBoundingBox().distanceToSqr(to.getBoundingBox().getCenter()));
-            boolean near = far <= (b.fuse() > 0 ? OverfullConfig.callOffDistance() : OverfullConfig.swellDistance());
+            // a wild one can be left to burst by itself; one that a player filled isn't wasted on somebody its burst wouldn't reach any more
+            double reach = b.overfullness().maker == null ? Double.MAX_VALUE : OverfullConfig.radius();
+            boolean near = far <= Math.min(reach, b.fuse() > 0 ? OverfullConfig.callOffDistance() : OverfullConfig.swellDistance());
             b.overfullness().setSwelling(near && b.getSensing().hasLineOfSight(to));
             if (b.fuse() > 0) b.getNavigation().stop();
             else if (--repath <= 0) {

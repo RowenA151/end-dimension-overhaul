@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.wick;
 
+import io.github.rowena151.endoverhaul.starfall.FallingStar;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -17,8 +18,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The light of a {@link Wick}, where it stands: nothing to see, touch or keep, and anything can be built into it. It puts
- * itself out within a few seconds of there being no Wick by it, so none is ever left behind.
+ * The light of a {@link Wick}, where it stands, or of a fallen star ({@link FallingStar}): nothing to see, touch or keep, and
+ * anything can be built into it. It puts itself out within a few seconds of there being neither by it, so none is ever left behind.
  */
 public class WickGlowBlock extends Block {
     public static final IntegerProperty LEVEL = BlockStateProperties.LEVEL;
@@ -41,7 +42,9 @@ public class WickGlowBlock extends Block {
 
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (level.getEntitiesOfClass(Wick.class, new AABB(pos).inflate(2), w -> pos.equals(w.glowAt())).isEmpty()) level.removeBlock(pos, false);
+        AABB near = new AABB(pos).inflate(2);
+        if (level.getEntitiesOfClass(Wick.class, near, w -> pos.equals(w.glowAt())).isEmpty()
+                && level.getEntitiesOfClass(FallingStar.class, near, s -> pos.equals(s.glowAt())).isEmpty()) level.removeBlock(pos, false);
         else level.scheduleTick(pos, this, CHECK);
     }
 

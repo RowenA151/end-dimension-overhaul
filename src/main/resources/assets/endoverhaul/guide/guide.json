@@ -625,6 +625,12 @@
           "picture": "sky_layer"
         },
         {
+          "page": "starfall",
+          "icon": "minecraft:end_rod",
+          "title": "guide.endoverhaul.title.starfall",
+          "picture": "starfall"
+        },
+        {
           "page": "elder_pith",
           "icon": "endoverhaul:chorus_pith",
           "title": "guide.endoverhaul.title.elder_pith"

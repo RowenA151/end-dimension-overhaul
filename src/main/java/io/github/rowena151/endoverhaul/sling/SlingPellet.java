@@ -5,6 +5,7 @@ import io.github.rowena151.endoverhaul.config.SlingConfig;
 import io.github.rowena151.endoverhaul.effect.Grounding;
 import io.github.rowena151.endoverhaul.peeled.Peeled;
 import io.github.rowena151.endoverhaul.prey.MothDustItem;
+import io.github.rowena151.endoverhaul.brewer.EndBrewer;
 import io.github.rowena151.endoverhaul.registry.ModBrewer;
 import io.github.rowena151.endoverhaul.registry.ModPrey;
 import io.github.rowena151.endoverhaul.registry.ModSling;
@@ -68,6 +69,7 @@ public class SlingPellet extends ThrowableItemProjectile {
         } else if (target != null && !ball.is(Items.FLINT) && ball.has(DataComponents.FOOD)) {
             // it eats what hit it; a boss spits it out
             if (Grounding.boss(target) || dodged(target)) drop(ball);
+            else if (ball.is(Items.CHORUS_FRUIT) && target instanceof EndBrewer b && b.fruited()) playSound(ModSounds.SPORE_CLUMP_SQUASH.get(), 0.8F, 1.2F);
             else {
                 blame(target);
                 ball.copy().finishUsingItem(level, target); // which eats the stack it is given
