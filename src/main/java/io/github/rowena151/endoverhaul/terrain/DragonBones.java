@@ -38,7 +38,7 @@ public final class DragonBones {
     private int blocks;
     private List<Marrow> all = List.of();
     private List<Lung> lungs = List.of();
-    /** The middle of the brain case's floor, where a find lies; the skull's mouth, and the way it points. */
+    /** The middle of the brain case's floor, where the urns stand; the skull's mouth, and the way it points. */
     private int[] room;
     private double mouthX, mouthY, mouthZ, headX, headZ;
 
@@ -98,6 +98,31 @@ public final class DragonBones {
     /** The middle of the brain case's floor (the air over it): {x, y, z}. */
     public int[] room() {
         return room.clone();
+    }
+
+    /**
+     * Up to {@code n} places on the brain case's floor for the urns, the middle first and then the ones farthest from the way
+     * in, so whoever walks up the tongue bone still finds room to stand: {x, y, z} each, in air on bone.
+     */
+    public List<int[]> urns(int n) {
+        List<int[]> out = new ArrayList<>();
+        for (int dx = -3; dx <= 3; dx++)
+            for (int dz = -3; dz <= 3; dz++) {
+                double ahead = dx * headX + dz * headZ;
+                if (dx * dx + dz * dz > 10 || ahead > 0.6 || dx == 0 && dz == 0) continue;
+                for (int y = room[1] + 1; y >= room[1] - 1; y--)
+                    if (at(room[0] + dx, y, room[2] + dz) == NONE && at(room[0] + dx, y + 1, room[2] + dz) == NONE && at(room[0] + dx, y - 1, room[2] + dz) != NONE) {
+                        out.add(new int[] {room[0] + dx, y, room[2] + dz});
+                        break;
+                    }
+            }
+        // close round the middle one, and as far back as that allows
+        out.sort(java.util.Comparator.comparingDouble(q -> {
+            double dx = q[0] - room[0], dz = q[2] - room[2];
+            return Math.hypot(dx, dz) + 0.6 * (dx * headX + dz * headZ) + 0.01 * dx + 0.001 * dz;
+        }));
+        out.addFirst(room.clone());
+        return List.copyOf(out.subList(0, Math.min(n, out.size())));
     }
 
     /** Between its jaws: {x, y, z}. */

@@ -21,6 +21,9 @@ public class EyrieSpireStructure extends Structure {
     /** Where the Spire stands when there is no ground at its spot or at the Eyrie centre. */
     private static final int FALLBACK_Y = 60;
 
+    /** Most blocks the yard lies above or below the Spire's own ground. */
+    private static final int YARD_STEP = 4;
+
     public EyrieSpireStructure(StructureSettings settings) {
         super(settings);
     }
@@ -52,8 +55,21 @@ public class EyrieSpireStructure extends Structure {
         int land = ctx.chunkGenerator().getFirstOccupiedHeight(c.centerX() * e, c.centerZ() * e, Heightmap.Types.WORLD_SURFACE_WG,
                 ctx.heightAccessor(), ctx.randomState()) - 1;
         int landDy = land - origin.getY();
+        // Its yard lies on its own ground, which may be a step up or down from the Spire's: its paving is level with it.
+        SpireStory.Spot yard = SpireStory.spot(halves);
+        int yardDy = 0;
+        if (yard != null) {
+            int[] ys = new int[5];
+            for (int k = 0; k < 5; k++) {
+                int u = k == 4 ? 2 : (k & 1) * (SpireStory.DEEP - 1), v = k == 4 ? 3 : (k >> 1) * (SpireStory.LONG - 1);
+                ys[k] = ctx.chunkGenerator().getFirstOccupiedHeight(s[0] + yard.side() * (yard.near() + u), s[1] + yard.north() + v, Heightmap.Types.WORLD_SURFACE_WG, ctx.heightAccessor(), ctx.randomState());
+            }
+            java.util.Arrays.sort(ys);
+            yardDy = net.minecraft.util.Mth.clamp(ys[2] + 1 - ground, -YARD_STEP, YARD_STEP);
+        }
+        int dy = yardDy;
         long seed = ctx.seed();
-        return Optional.of(new GenerationStub(origin, b -> b.addPiece(new EyrieSpirePiece(origin, seed, halves, landDy))));
+        return Optional.of(new GenerationStub(origin, b -> b.addPiece(new EyrieSpirePiece(origin, seed, halves, landDy, dy))));
     }
 
     @Override

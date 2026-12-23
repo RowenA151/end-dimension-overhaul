@@ -61,7 +61,12 @@ final class PackGlow {
      * strength with a colour half as bright, so a soft halo round a lit thing blackens it.
      */
     static boolean covers() {
-        return world && DeckMesh.shaderPackInUse() && share() == LookConfig.GLOW_BLISS;
+        return world && bliss();
+    }
+
+    /** Whether the pack in use is Bliss, whose End sky flashes magenta. */
+    static boolean bliss() {
+        return DeckMesh.shaderPackInUse() && share() == LookConfig.GLOW_BLISS;
     }
 
     /** One colour (0..1) of light that fades: raised under a pack, so that it comes out of the pack's power about as it went in. */

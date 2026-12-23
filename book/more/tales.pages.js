@@ -1,9 +1,8 @@
 // Pages the in-game guide has no text for: a first session as a story, the End's past, its sound, other mods, the design.
 // guide.pages.js puts them in their chapters.
 {
-const {tb, film, pfilm, show} = window.CK;
+const {tb, show} = window.CK;
 const page = (title, html) => ({title, html:`<h2>${title}</h2>${html}`});
-const reel = (scene, title, cap, pick) => ({title, html:(pick ? pfilm : film)(scene, cap)});
 const pic = (f, cap) => `<figure class="shot low"><img src="shots/${f}.jpg" alt="${cap}" loading="lazy"><figcaption>${cap}</figcaption></figure>`;
 const tunes = L => `<ul class="tunes">${L.map(([f, n, w]) => `<li><button type="button" data-tune="${f}" aria-pressed="false"><span><b>${n}</b> <i>${w}</i></span></button></li>`).join('')}</ul>`; // tunes.js plays them
 
@@ -36,13 +35,11 @@ lore: [
 <p><b>The last work.</b> Ground that held still was an illness to the First. Their wells soured into Void Tears and they began to set. Before they finished they built the purpur cities, heavy and square. Then they forgot themselves, and the dragons kept what was left. Those are the Endermen.</p>
 <p><b>The way out.</b> Some of them got as far as the Deep Dark and built the Ancient Cities, each round a great door that points somewhere further on. Nobody knows if anyone got through.</p>
 <p><b>The builders.</b> Much later people came down from the Overworld, followed the Eyes, drew maps, set a guard, and left.</p>`),
-  reel('lore_history', 'The same, as a film', 'Five ages in a minute and a half.'),
-  page('Reading a ruin', `<p>Look at the shapes and you know who built it.</p>${tb(['Built by','Shapes','Stone and light'],[
+  filmed('lr-arch', 'Reading a ruin', `<p>Look at the shapes and you know who built it.</p>${tb(['Built by','Shapes','Stone and light'],[
     ['The First','Arches that do not quite meet, standing stones','Void Slate, Fragment Rubble, teal light from below'],
     ['The First, near the end','Square and heavy towers','Purpur, End Rods, magenta glass'],
     ['The dragons','Ribs, pillars, growth','Obsidian, crystal, coral'],
     ['The builders','Corridors and chained frames','Stone brick, chains, soul lanterns']])}<p>Mixed shapes always mean something. A city that has started to grow First stone back over its purpur is a city whose dragon is dead.</p>`),
-  reel('lore_arch', 'Three architectures', 'The same blocks, built three ways.'),
   page('Things that tell it', tb(['Find','What it says'],[
     ['The arrival court','The First came this way long before you, through a door now laid flat in the paving.'],
     ['An Echo Shard','One of the First faded here.'],
@@ -73,7 +70,7 @@ sound: [
     ['grove_grown_thick','Grown Thick','The Chorus Grove'], ['kelp_slow_water','Slow Water','The Void Kelp Forest'], ['shelf_held_in_air','Held in Air','The Crystal Shelf, on glass'],
     ['inverted_upfall','Upfall','The Inverted Shelf: the tune upside down'], ['cave_small_lights','Small Lights','A Lantern Hollow'], ['deep_no_floor','No Floor','The deep layer'],
     ['domain_wingbeat','Wingbeat','A living dragon’s land, on horns'], ['fight_the_chain_breaks','The Chain Breaks','A dragon fight'], ['sky_unchained','Unchained','The sky']])}`),
-  reel('sound_horn', 'The horn', 'Blow a goat horn in the End and it comes back twice, lower each time.')],
+  filmed('sn-horn', 'The horn', `<p>Blow a goat horn in the End and it comes back twice, lower each time. Blow one within 24 blocks of a well and its First stop and turn to face you. They like Dream best, then Yearn and Sing.</p>`)],
 mods: [
   page('With other mods', `<p>None of these is needed. Each works better with the End if you have it.</p>${tb(['Mod','What it gets'],[
     ['Jade','A line on every block and creature that has a state worth knowing'],
@@ -88,8 +85,7 @@ mods: [
     ['Map Atlases, Antique Atlas','An icon for each kind of gate, and art for each biome'],
     ['ETF and EMF','Three looks for every creature'],
     ['Field Guide','An entry for every creature'],
-    ['C2ME, Distant Horizons, Iris','Tested together: the whole End generates and draws with them on']])}<p class="small">End Remastered is not supported. It replaces the same strongholds and Eyes.</p>`),
-  reel('compat_mods', 'Together', 'A few of them at work in the End.')],
+    ['C2ME, Distant Horizons, Iris','Tested together: the whole End generates and draws with them on']])}<p class="small">End Remastered is not supported. It replaces the same strongholds and Eyes.</p>`)],
 design: [
   page('How it is designed', `<p class="lede">The End is a place to live in, cross and change. It is not a dungeon.</p>
 <p><b>Nothing is locked behind a kill.</b> Killing a dragon pays, and so does leaving it alone.</p>

@@ -338,20 +338,21 @@ and updrafts) and `elder_aerie_quiet` (Crawlers and Endermites, falling bone); t
 Wyrm in a wave is provoked by the core (a calm one has a target and does nothing). It pays no Threshold Keys.
 The whole Aerie is worked out once as a small block volume and cached; each chunk writes its share. Everything in it stays
 above y 325, out of the storm's foot. `SkyAerieTest` walks each form from the main crag to its core, vault, hoard, eggs and urns.
-A causeway of the Roosts never misses a slab where the leap over it would be up or down more than a block.
+A causeway of the Roosts never misses a slab where the leap over it would be up or down more than a block. Where it ends, feet have worn a way down through
+the crag's rim, a step a block with sloping sides and nothing lying in it, so every one can be walked both ways.
 
 ## Ruins in the Shoals
 `skylayer/SkyRuins`, config `skyLayer.ruins`; `/endoverhaul locate skyruin`. A chain of islets has a ruin a few stepping stones
 off its largest one by `ruinChance` (0.33, where there is room: about one every 420 blocks), never in a Roost or a Halo.
 - **Torn Tower**: three storeys of an End City tower on the ground it tore loose with, each slid a block off the one under it,
-  its far corner ripped open and drifting beside it in lumps. Stairs wind up inside to a chest with a city's treasure on the open top
+  its far corner ripped open and drifting beside it in lumps. Stairs wind up inside to the tower's own vault, cracked by the fall, with a city's treasure on the open top
   floor (`chests/torn_tower`); two Shulkers (`tornTowerShulkers`) wait on the way, and by `tornTowerWickChance` (0.5) a Wick is still chained at the top, which
   only a hand opens. Claw marks run down the wall by the tear, a bridge's stub sticks out of the middle floor, and what stands on that floor shows its use.
 - **Slipped Mooring**: an islet a great chain once held. The chain hangs from a pin through a shaft in it, its last link still
   clenched round a piece of what it was tied to. A Driftvine is the way down and back up; two of the First's Urns
   (`mooringUrns`, `pots/slipped_mooring`) and Hoard Crystals lie there, in what is left of a well. A landing stage points at the nearest fixed star. A brick ledge square to the vine's top is the way back out. Only on islets high enough for three links.
 Like the Aerie, a ruin is worked out whole once (`SkyVolume`), cached, and each chunk writes its share. `SkyRuinsTest` walks from
-the islet to each chest and urn and back. Tour: `skyx-ruins`.
+the islet to each vault and urn and back. Tour: `skyx-ruins`.
 
 ## The Starward Observatory
 `skylayer/SkyObservatory`, config `skyLayer.observatory`; the Halo's dungeon, one under every Fixed Star by default
