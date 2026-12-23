@@ -173,7 +173,7 @@ public final class DungeonConfig {
         SECOND_CHAMBER = b.comment("Chance that a dungeon's halls lead on to a second Trial chamber (where there is room for it).").defineInRange("secondChamberChance", 0.3, 0.0, 1.0);
         SIDES_MIN = b.comment("Fewest side rooms off a dungeon's halls (the first always holds a Cracked Vault, the second is the den of whoever lives there now).").defineInRange("minSideRooms", 3, 1, 8);
         DEN_DWELLERS = b.comment("Creatures at home in the den of a dungeon's halls when it is found, of the kind that lives there now.").defineInRange("denDwellers", 1, 0, 4);
-        STORE_WARD = b.comment("Chance that a Shellward still minds the Cracked Vault in a store or a cell row of a place whose makers used them: the Keeper Chain-Forge,",
+        STORE_WARD = b.comment("Chance that a Shellward still minds the Cracked Vault in a store or a cell row where one was left: the Keeper Chain-Forge,",
                 "the Wayfarers' Ruin and an End City's undercroft.").defineInRange("storeWardChance", 0.5, 0.0, 1.0);
         SIDES_MAX = b.comment("Most side rooms. No two are alike, so a dungeon whose use needed only three kinds of room has three at most.").defineInRange("maxSideRooms", 5, 1, 8);
         HALL_TRIES = b.comment("Plans tried for each of the four ways a dungeon's stair could lead; the one lying deepest in rock is built.").defineInRange("tries", 10, 1, 32);

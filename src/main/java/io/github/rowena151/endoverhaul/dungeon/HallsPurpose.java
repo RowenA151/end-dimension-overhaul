@@ -56,7 +56,7 @@ public enum HallsPurpose {
     final List<Kind> vaults, sides;
     final List<Chamber> chambers;
 
-    /** Whether its makers set a Shellward to mind the store: the Overworld's builders, who made them, and the cities. */
+    /** Whether a Shellward was left to mind the store: the Overworld's builders made them, and left some in the cities. */
     public boolean minded() {
         return this == FORGE || this == SURVEY || this == YARDS;
     }
