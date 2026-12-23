@@ -13847,5 +13847,20 @@
       "endoverhaul:entity/sky_dragon/slam2",
       "endoverhaul:entity/sky_dragon/slam3"
     ]
+  },
+  "block.void_anchor.charge": {
+    "subtitle": "subtitles.endoverhaul.block.void_anchor.charge",
+    "sounds": [
+      "endoverhaul:block/void_anchor/charge1",
+      "endoverhaul:block/void_anchor/charge2",
+      "endoverhaul:block/void_anchor/charge3"
+    ]
+  },
+  "block.void_anchor.catch": {
+    "subtitle": "subtitles.endoverhaul.block.void_anchor.catch",
+    "sounds": [
+      "endoverhaul:block/void_anchor/catch1",
+      "endoverhaul:block/void_anchor/catch2"
+    ]
   }
 }
