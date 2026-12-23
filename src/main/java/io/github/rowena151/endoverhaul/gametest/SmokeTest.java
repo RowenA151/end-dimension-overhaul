@@ -1047,6 +1047,35 @@ public final class SmokeTest {
                     "strongholds are placed by more than one structure set");
         }));
 
+        add.accept(new Check("a Dungeons and Taverns stronghold hides one Threshold Key, high in its library", () -> {
+            int libraries = 0, reach = Integer.getInteger("endoverhaul.strongholds", 1);
+            for (int i = -reach; i <= reach; i++)
+                for (int j = -reach; j <= reach; j++) {
+                    var start = io.github.rowena151.endoverhaul.structure.MainStronghold.start(ow, l.cluster(i, j));
+                    require(start != null, "no stronghold start at the center of cluster " + i + "," + j);
+                    if (start.getPieces().stream().noneMatch(io.github.rowena151.endoverhaul.compat.TavernStrongholds::isPortalRoom)) continue;
+                    var rooms = start.getPieces().stream().filter(io.github.rowena151.endoverhaul.compat.TavernStrongholds::isLibrary).toList();
+                    require(rooms.size() == 1, rooms.size() + " great libraries in the stronghold of cluster " + i + "," + j);
+                    libraries++;
+                    if (Math.abs(i) + Math.abs(j) > 1) continue; // Built and looked into: the spawn cluster's and its four neighbours'.
+                    BlockPos p = io.github.rowena151.endoverhaul.compat.TavernStrongholds.keyChest((net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece) rooms.getFirst());
+                    ow.getChunk(p.getX() >> 4, p.getZ() >> 4, ChunkStatus.FULL, true);
+                    require(ow.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity c
+                            && io.github.rowena151.endoverhaul.compat.TavernStrongholds.KEY_LOOT.equals(c.getLootTable()), "no key chest at " + p + " but " + ow.getBlockState(p));
+                    var front = p.relative(ow.getBlockState(p).getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING));
+                    require(ow.getBlockState(p.above()).getCollisionShape(ow, p.above()).isEmpty() && ow.getBlockState(front).getCollisionShape(ow, front).isEmpty(),
+                            "the key chest at " + p + " is shut in: " + ow.getBlockState(p.above()) + ", " + ow.getBlockState(front));
+                    var loot = server.reloadableRegistries().getLootTable(io.github.rowena151.endoverhaul.compat.TavernStrongholds.KEY_LOOT)
+                            .getRandomItems(new net.minecraft.world.level.storage.loot.LootParams.Builder(ow)
+                                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, p.getCenter())
+                                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST));
+                    int keys = loot.stream().filter(s -> s.is(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get())).mapToInt(net.minecraft.world.item.ItemStack::getCount).sum();
+                    require(keys == 1, keys + " Threshold Keys in the key chest's loot");
+                }
+            boolean overhaul = net.neoforged.fml.ModList.get().isLoaded("mr_dungeons_andtavernsstrongholdoverhaul") && !io.github.rowena151.endoverhaul.compat.BetterStrongholds.loaded();
+            require(overhaul == (libraries > 0), libraries + " Dungeons and Taverns strongholds stand" + (overhaul ? "" : " without the mod"));
+        }));
+
         add.accept(new Check("no XP Altar generates in the Overworld (crafted only, Rowen 2026-12-18)", () -> {
             require(io.github.rowena151.endoverhaul.command.LocateStructures.structuresIn(ow).stream()
                     .noneMatch(h -> h.key().location().getPath().equals("xp_altar")), "the Overworld offers an XP Altar");

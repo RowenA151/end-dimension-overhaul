@@ -109,6 +109,20 @@ final class StructTourKeeper {
         sink.add("st-main-chest", List.of(OW + "tp @s " + (eye.getX() + 0.5) + " " + (chest.getY() + 1) + " " + (eye.getZ() + 0.5)
                 + " facing " + chest.getX() + " " + chest.getY() + " " + chest.getZ()), 60, null);
         sink.add("st-main-chest-dark", List.of("effect clear @s minecraft:night_vision"), 60, null);
+        var start = io.github.rowena151.endoverhaul.structure.MainStronghold.start(ow, c);
+        for (var piece : start.getPieces()) { // Dungeons and Taverns' library, and the chest with the Threshold Key.
+            if (!io.github.rowena151.endoverhaul.compat.TavernStrongholds.isLibrary(piece)) continue;
+            var lib = piece.getBoundingBox();
+            for (int cx = lib.minX() >> 4; cx <= lib.maxX() >> 4; cx++)
+                for (int cz = lib.minZ() >> 4; cz <= lib.maxZ() >> 4; cz++) ow.getChunk(cx, cz, ChunkStatus.FULL, true);
+            BlockPos key = io.github.rowena151.endoverhaul.compat.TavernStrongholds.keyChest((net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece) piece);
+            Direction out = ow.getBlockState(key).getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+            BlockPos by = key.relative(out, 3);
+            sink.add("st-main-key", List.of("effect give @s minecraft:night_vision infinite 0 true", OW + "tp @s " + (by.getX() + 0.5) + " " + key.getY() + " " + (by.getZ() + 0.5)
+                    + " facing " + key.getX() + " " + key.getY() + " " + key.getZ()), 400, null);
+            sink.add("st-main-library", List.of(OW + "tp @s " + lib.getCenter().getX() + " " + (key.getY() + 1) + " " + lib.getCenter().getZ()
+                    + " facing " + key.getX() + " " + key.getY() + " " + key.getZ()), 60, null);
+        }
     }
 
     /** The nearest dungeons past the spawn domain, {@code prefix}-N-... for each. */
