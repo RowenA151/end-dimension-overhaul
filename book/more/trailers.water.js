@@ -662,10 +662,10 @@ const {trailer, SET, TH, V3, seg, cl, lerp, hn} = window.TR, WK = window.TRSETS.
 const ROWS = [
   {T:0, on:[['scutter',1.1,.16,-2.2,.9,.8],['shardmole',1.1,.2,-.4,-.3,.72],['knucklebone',1.1,.3,1.3,1.2,.66],['scutter',.9,.14,-3.4,-.9,.84]]},
   {T:6.2, on:[['chorus-crawler',1.1,.45,-1.6,1.2,.8],['seam-crawler',1,.5,.6,-.5,.95],['chime-crawler',1,.5,2.7,1.1,.75],['chainbound-crawler',1,.28,-1.9,-2.2,.7]]},
-  {T:12.4, on:[['the-first',1,1.25,-1.7,.9,.62],['peeled',1,1.25,.2,-1,.7],['stilled',1,.95,2.2,.7,.55],['wick',1,.8,-3.2,-1.7,.6]]},
-  {T:18.6, on:[['end-brewer',1.2,.5,-1.8,1.1,.55],['shellward',1,.6,.9,-.5,.5],['shellless-shulker',1.1,.4,2.7,1.5,.7],['overfull',.8,.6,-3.3,-1.2,.5]]},
-  {T:24.8, on:[['vaulter',1,.42,-1.6,.6,.8],['yoked',1,.9,2.4,-1.6,.6],['custodian',1,1,-3.9,-2.6,.6]]}];
-const END = 31, LAST = 37.4;
+  {T:12.4, on:[['the-first',1,1.7,-1.7,.9,.62],['stilled',1,1.15,2.2,.7,.55],['wick',1,1,-3.2,-1.7,.6]]},
+  {T:18.6, on:[['end-brewer',1.2,.66,-1.8,1.1,.55],['shellward',1,.6,.9,-.5,.5],['shellless-shulker',1.1,.4,2.7,1.5,.7],['overfull',.8,.6,-3.3,-1.2,.5]]},
+  {T:24.8, on:[['vaulter',1,.42,-1.6,.6,.8],['yoked',1,1.05,2.4,-1.6,.6],['custodian',1,1.7,-3.9,-2.6,.6]]}];
+const END = 31, LAST = 37.4, DYE = {'end-brewer':'#5fdcec', overfull:'#e070c0'}; // what the Brewers hold
 trailer('swimming', {...WK.LOOK, title:'Out of Their Depth', dur:LAST, still:14.6, fog:[8,90], key:.85, amb:.9,
   set(X){
     X.L = WK.waters(X, {R:27, top:14, depth:12, seed:5, shafts:7}); for (const [x,z,r,k] of [[-13,-14,6,1],[12,-16,5,2],[17,-4,4,3],[-19,-3,4,4]]) for (let a=-r;a<=r;a++) for (let b=-r;b<=r;b++){ const d = Math.hypot(a,b) + (hn(a+k,b,3)-.5)*1.6; if (d > r) continue; const h = Math.round(15 + (1-d/r)*2.6); for (let y=8;y<=h;y++) X.put(x+a, y, z+b, y === h && hn(a,b,k) > .45 ? 'abyss_moss' : hn(a,y,b+k) > .7 ? 'cobbled_void_slate' : 'void_slate'); }
@@ -676,7 +676,7 @@ trailer('swimming', {...WK.LOOK, title:'Out of Their Depth', dur:LAST, still:14.
     const last = t >= END; X.wat.sun = .8;
     for (const o of X.all){ const {A, d, x, z, v, ph, k, T} = o, u = t - T, now = last ? k !== 4 : u > -.05 && u < (ROWS[k+1] ? ROWS[k+1].T : END) - T; A.g.visible = now; if (!now) continue;
       const bob = .07*Math.sin(t*2.1+ph), w = last ? t - END : u; let px, pz, yw; if (last){ const a = ph + k*1.7 + w*.09, r = 2.4 + 1.5*((k*3 + ph) % 3); px = Math.cos(a)*r + 1; pz = Math.sin(a)*r*.8; yw = Math.atan2(-Math.sin(a), Math.cos(a)*.8); } else { px = x + .25*Math.sin(u*.5+ph); pz = z - 2.6 + u*v; yw = .12*Math.sin(u*.6+ph); }
-      o.p = V3(px, H - d + bob, pz); A.still = true; A.at(o.p, yw); A.seq2([[-9,'paddle',v/.7]], w + ph, .1); if (A.cur && A.kind === 'end-brewer' && A.ready && !A.dy){ A.dy = 1; for (let n=1;n<4;n++) if (A.bone('clump_'+n)) A.bone('clump_'+n).visible = false; }
+      o.p = V3(px, H - d + bob, pz); A.still = true; A.at(o.p, yw); A.seq2([[-9,'paddle',v/.7]], w + ph, .1); if (A.ready && !A.dy && DYE[A.kind]){ A.dy = 1; const L = A.bone('liquid'); let m; if (L) L.traverse(q => { if (q.isMesh){ if (!m){ m = q.material.clone(); m.color.set(DYE[A.kind]); m.emissive = new TH.Color(DYE[A.kind]); m.emissiveMap = m.map; m.emissiveIntensity = .4; } q.material = m; } }); for (let n=1;n<4;n++) if (A.bone('clump_'+n)) A.bone('clump_'+n).visible = false; }
       const s = Math.sin(yw), c = Math.cos(yw), L = A.box ? A.box.max.z*.8 : .5; if (!last) X.pour('pd'+k+ph, 7, n => WK.pops(X, V3(px + s*L + (hn(t*9|0,1,2)-.5)*.6, H+.04, pz + c*L), n)); else X.pour('pb'+k+ph, 3, n => WK.wake(X, 'pw'+k+ph, V3(px, H-d-.1, pz), 5, {r:.25, v:[0,.5,0], size:.09})); }
     X.mid = V3(0, H+.35, X.rows[0][0].p ? 0 : 0); const R = ROWS.findLastIndex(q => t >= q.T); X.c = X.rows[Math.max(0, R)].reduce((a, o) => a.add(o.p || V3()), V3()).multiplyScalar(1/X.rows[Math.max(0, R)].length); X.c.y = H;
   },
@@ -691,7 +691,7 @@ trailer('swimming', {...WK.LOOK, title:'Out of Their Depth', dur:LAST, still:14.
     [22, {at:(X,t,u) => V3(-3.6+.4*u, 14.6, 4.9), on:X => X.rows[3][0].p.clone().setY(H+.5), fov:42, follow:5, hand:1.6, dof:.5}],
     [24.8, {at:(X,t,u) => V3(3.4-.5*u, 15.5, 7.8-.4*u), on:X => X.c.clone().add(V3(0,.9,0)), fov:54, follow:5, hand:1.4, dof:.35}],
     [END, {at:(X,t,u) => V3(2.6-1.2*u, 8.6+.5*u, 3.4-.5*u), on:X => V3(.8, H-.5, -.2), fov:74, fov2:70, hand:1.2}]]),
-  caps:[[.5,'Nothing that walks here was made for water.'],[3.5,'None of it sinks, either.'],[6.5,'Eight legs help.'],[9.8,'They pull in turn, two and two.'],[12.7,'The First keep their chins up,'],[15.9,'and are in no hurry.'],[18.9,'A Brewer floats like the bottle it is.'],[22.1,'So does one that is far too full.'],[25.1,'The heavy ones lie lowest,'],[28,'and get across all the same.'],[31.4,'From below they are all legs.'],[36.8,'']],
-  cues:[...ROWS.flatMap((R, k) => [.2,1.5,2.8,4.1,5.3].map((q, i) => [R.T+q, X => X.snd('void_drifter/splash', .22+.05*k, 1.35-.09*k+.06*(i%3))])),[1,X => X.snd('scutter/ambient',.7)],[4.4,X => X.snd('knucklebone/ambient',.7)],[7.2,X => X.snd('chorus_crawler/ambient',.7)],[13.6,X => X.snd('the_first/ambient',.7)],[16.6,X => X.snd('peeled/ambient',.6)],[19.4,X => X.snd('end_brewer/ambient',.8,1.2)],[22.6,X => X.snd('end_brewer/ambient',.8,.75)],[25.8,X => X.snd('vaulter/ambient',.7)],[28.6,X => X.snd('yoked/ambient',.7)],[33,X => X.snd('shellless_shulker/ambient',.4)]]
+  caps:[[.5,'Hardly anything that walks here was made for water.'],[3.5,'None of it sinks, either.'],[6.5,'The Crawlers have legs to spare.'],[9.8,'They pull in turn, two and two.'],[12.7,'The First keep their chins up,'],[15.9,'and are in no hurry.'],[18.9,'A Brewer floats like the bottle it is.'],[22.1,'So does one that is far too full.'],[25.1,'The heavy ones float too,'],[28,'and get across all the same.'],[31.4,'From below they are all legs.'],[36.8,'']],
+  cues:[...ROWS.flatMap((R, k) => [.2,1.5,2.8,4.1,5.3].map((q, i) => [R.T+q, X => X.snd('void_drifter/splash', .22+.05*k, 1.35-.09*k+.06*(i%3))])),[1,X => X.snd('scutter/ambient',.7)],[4.4,X => X.snd('knucklebone/ambient',.7)],[7.2,X => X.snd('chorus_crawler/ambient',.7)],[13.6,X => X.snd('the_first/ambient',.7)],[16.6,X => X.snd('stilled/ambient',.6)],[19.4,X => X.snd('end_brewer/ambient',.8,1.2)],[22.6,X => X.snd('end_brewer/ambient',.8,.75)],[25.8,X => X.snd('vaulter/ambient',.7)],[28.6,X => X.snd('yoked/ambient',.7)],[33,X => X.snd('shellless_shulker/ambient',.4)]]
 });
 }

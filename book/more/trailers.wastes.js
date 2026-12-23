@@ -652,14 +652,14 @@ trailer('end-brewer', {...WASTE, title:'End Brewer', dur:62.5, still:60.2, fog:[
     // too much gunpowder (brewer/Overfull): stretched to its limit, it runs at whatever is after whoever filled it, and bursts
     {dur:13.4, slow:[[9.16,9.72,.35]],
       set(X){
-        const G = X.oG = 420; SET.isle(X, 17, {x:G, sx:60, seed:21, hill:2.4, flat:10, deep:8, top:n => n > .92 ? 'chorus_loam' : n < .1 ? 'worn_end_stone' : 'end_stone'}); SET.chorus(X, G+7, -8, 1); SET.chorus(X, G-10, 4, .9); SET.far(X, [[G-30,-4,-32,8],[G+26,3,-40,9]]);
+        const G = X.oG = 420; SET.isle(X, 17, {x:G, sx:60, seed:21, hill:2.4, flat:10, deep:8, top:n => n > .92 ? 'chorus_loam' : n < .1 ? 'worn_end_stone' : 'end_stone'}); X.oT = [SET.chorus(X, G+7, -8, 1), SET.chorus(X, G-10, 4, .9)].filter(Boolean); SET.far(X, [[G-30,-4,-32,8],[G+26,3,-40,9]]);
         for (const [x,z,h] of [[-8,-7,3],[-9,-6,1],[9,-3,2],[10,-4,4]]) SET.spike(X, G+x, X.floor(G+x,z)+1, z, h, 'worn_end_stone', true); for (const [x,z,b] of [[-5,-7,'grove_sprout'],[5,-6,'chorus_litter'],[7,3,'grove_sprout'],[-7,1,'chorus_litter'],[-6,7,'grove_sprout'],[3,-8,'grove_sprout'],[6,6,'chorus_litter']]) X.put(G+x, X.floor(G+x,z)+1, z, b);
         X.oB = X.mob('end-brewer'); X.oV = X.mob('overfull'); X.oC = X.mob('seam-crawler'); X.oP = X.player(); X.gp = item(X, 'nw-gunpowder', .03); X.of = item(X, 'chorus', .026); X.ol = X.lamp(V3(), '#ffffff', 0, 9);
         X.fresh.push({back(){ X.gp.visible = X.of.visible = false; X.ol.intensity = 0; }, draw(){}}); },
       upd(t, X){
-        X.none(); const {oB:B, oV:A, oC:C, oP:P} = X, G = X.oG, SW = 3.12, RUN = 6.7, FU = 7.95, BU = 9.45, col = OF.harm, O = V3(G,0,0); X.key.intensity = .27*1.42; X.of.visible = false;
+        X.none(); const {oB:B, oV:A, oC:C, oP:P} = X, G = X.oG, SW = 3.12, RUN = 7.4, FU = 7.95, BU = 9.45, col = OF.harm, O = V3(G,0,0); X.key.intensity = .27*1.42; X.of.visible = false;
         const pk = [[0,G+1.55,1.35],[3.2,G+1.55,1.35],[4.1,G+2.3,2],[6.3,G+2.3,2],[7.4,G+3.6,3],[20,G+3.6,3]], CK = [[5.2,G-10.5,-5.2],[7.9,G-3.2,-1.7],[20,G-3.2,-1.7]], cp = OF.path(CK, t), big = t >= SW;
-        BK.go(P, pk, t, t < 5.6 ? O : t < 10.4 ? cp : A.g.position); P.look(t < 5.6 ? V3(G,1.1,0) : V3(cp.x,.6,cp.z), 1); BK.offer(P, X.gp, BK.top(B, 1.35), t, t < 2 ? 1.3 : 3, {hold:.55, d:.4, arm:1.5, h:.3});
+        BK.go(P, pk, t, t < 5.6 ? O : t < 10.4 ? cp : A.g.position); P.hurt(0); BK.crouch(P, 0); P.look(t < 5.6 ? V3(G,1.1,0) : V3(cp.x,.6,cp.z), 1); BK.offer(P, X.gp, BK.top(B, 1.35), t, t < 2 ? 1.3 : 3, {hold:.55, d:.4, arm:1.5, h:.3});
         B.g.visible = !big; if (!big){ B.at(O.clone(), yaw(O, V3(G+1.55,0,1.35))); B.g.scale.setScalar(1 + .06*(t < 1.3 ? 2 : t < 3 ? 3 : 3.6)); B.seq2([[0,'idle_look',1.2,1],[1.1,'feed',1.2],[2.3,'idle_shake',1.5,2.2],[2.85,'feed',1.2]], t, .16); BK.dye(B, col, .75); BK.clumps(B, 2); BK.shift(B); BK.life(B, t, 2); }
         A.g.visible = big && t < BU; if (A.g.visible){ OF.go(A, [[SW,G,0],[RUN,G,0],[FU,G-1.35,-.72],[20,G-1.35,-.72]], t, [[SW,'overfill'],[SW+1.3,'idle'],[FU,'swell']], t < RUN ? yaw(O, V3(G+2,0,1.7)) : yaw(O, V3(G-3.2,0,-1.7))); OF.look(X, A, t, cl((t-FU)/1.5), col, 1-seg(t,SW,SW+.35)); }
         // the Crawler: comes at a run, is caught in it and thrown, and wants no more
@@ -672,10 +672,10 @@ trailer('end-brewer', {...WASTE, title:'End Brewer', dur:62.5, still:60.2, fog:[
         [7.75, {on:X => X.o0.clone().lerp(X.oc, .45).add(V3(0,-.1,0)), a:[0,0,3], at:(X,t,u) => V3(X.oG-2.5+.1*u,.9,3.5-.5*u), fov:52, follow:8, hand:1.6}],
         [10.4, {on:X => X.oc.clone(), a:[0,0,3], at:(X,t,u) => V3(X.oG-3.3+.2*u,1.15,-.5+.2*u), fov:52, follow:5}]],
       caps:[[.3,'One Gunpowder makes its brew a splash one.'],[2.3,'The fourth is too much.'],[4.4,'It holds in all it can.'],[6.1,'Then it runs at whatever comes for you,'],[8.05,'swells,'],[9.45,'and is gone.'],[11.3,'No block breaks.'],[13,'']],
-      cues:[[1.3,X => { X.snd('end_brewer/fill',1,1); X.oB.jolt(.5); }],[3,X => X.snd('end_brewer/fill',1,1.15)],[3.12,X => { X.snd('end_brewer/overfill'); X.shake(.4); X.emit('effect', V3(X.oG,1.2,0), {n:20, r:.5, shell:true, v:[0,.8,0], sp:1.4, size:.24, life:.8, col:OF.harm, add:false}); BK.steam(X, V3(X.oG,1.4,0), 10, .8); }],[4.9,X => X.snd('end_brewer/ambient',.8,.75)],[5.5,X => X.snd('seam_crawler/ambient',.9)],...[5.5,5.8,6.1,6.4,6.7,7,7.3,7.6].map(q => [q, X => X.snd('seam_crawler/step',.7)]),...[6.85,7.05,7.25,7.45,7.65,7.85].map((q, i) => [q, X => X.snd('end_brewer/step',.9,.85+(i%2)*.08)]),
+      cues:[[1.3,X => { X.snd('end_brewer/fill',1,1); X.oB.jolt(.5); }],[3,X => X.snd('end_brewer/fill',1,1.15)],[3.12,X => { X.snd('end_brewer/overfill'); X.shake(.4); X.emit('effect', V3(X.oG,1.2,0), {n:20, r:.5, shell:true, v:[0,.8,0], sp:1.4, size:.24, life:.8, col:OF.harm, add:false}); BK.steam(X, V3(X.oG,1.4,0), 10, .8); }],[4.9,X => X.snd('end_brewer/ambient',.8,.75)],[5.5,X => X.snd('seam_crawler/ambient',.9)],...[5.5,5.8,6.1,6.4,6.7,7,7.3,7.6].map(q => [q, X => X.snd('seam_crawler/step',.7)]),...[7.45,7.58,7.71,7.84].map((q, i) => [q, X => X.snd('end_brewer/step',.9,.85+(i%2)*.08)]),
         [7.95,X => X.snd('end_brewer/fuse',1,1)],[9.45,X => OF.burst(X, V3(X.oG-1.35,.85,-.72), OF.harm)],[9.5,X => X.snd('seam_crawler/hurt')],[9.92,X => { X.shake(.25); X.emit('poof', V3(X.oG-6.1,.12,-3.2), {n:12, r:.4, flat:true, v:[0,.3,0], sp:1.6, size:.35, life:.6, add:false, op:.55}); }],...[11.95,12.25,12.55,12.85].map(q => [q, X => X.snd('seam_crawler/step',.6)])]},
     // one with a good potion in it, and a wild one
-    {dur:15, uses:X => [X.oB, X.oV, X.oC, X.oP],
+    {dur:15, uses:X => [X.oB, X.oV, X.oC, X.oP, X.of, X.ol, ...X.oT],
       upd(t, X){
         X.none(); const {oB:B, oV:A, oC:C, oP:P} = X, G = X.oG, W = 7, wild = t >= W; X.key.intensity = .27*1.42; X.gp.visible = false;
         if (!wild){
