@@ -19,6 +19,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -208,6 +209,36 @@ public final class FirstWellGameTests {
             h.assertTrue(level.getBlockState(base.above()).equals(Cairns.blockFor(0, 1, s.target, base.getX(), base.getZ())), "the wrong block was set");
             c.forget(heart);
         });
+    }
+
+    /** A First that stands on its own cairn, or on a plot, leaves no sculk there: they could not build on. Beside it, it does. */
+    @GameTest(template = "empty27", batch = "first_trail", timeoutTicks = 100)
+    public static void aFirstLeavesNoSculkOnItsOwnCairn(GameTestHelper h) {
+        ground(h);
+        WellHeartBlockEntity be = well(h);
+        var level = h.getLevel();
+        BlockPos heart = h.absolutePos(CENTRE);
+        Cairns c = Cairns.get(level);
+        c.forget(heart);
+        BlockPos base = h.absolutePos(new BlockPos(19, 1, 13)), plot = h.absolutePos(new BlockPos(19, 1, 17)), open = h.absolutePos(new BlockPos(19, 1, 9));
+        BlockState stone = Cairns.blockFor(0, 0, Cairns.targetHeight(0), base.getX(), base.getZ());
+        level.setBlock(base, stone, 3);
+        c.adopt(heart, base, FirstWellSites.CAIRN, Cairns.targetHeight(0), 1);
+        c.addPlot(heart, plot);
+        TheFirst f = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(16, 1, 13));
+        be.adopt(f);
+        f.setNoAi(true);
+        for (int i = 0; i < 40; i++)
+            for (BlockPos at : new BlockPos[] {base.above(), plot, open}) {
+                f.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+                f.trail();
+            }
+        h.assertTrue(level.getBlockState(base).equals(stone) && level.getBlockState(base.above()).isAir(), "sculk on its cairn: " + level.getBlockState(base) + " under " + level.getBlockState(base.above()));
+        h.assertTrue(level.getBlockState(plot.below()).is(Blocks.END_STONE) && level.getBlockState(plot).isAir(), "sculk on a plot");
+        h.assertTrue(level.getBlockState(open.below()).is(Blocks.SCULK) || level.getBlockState(open).is(Blocks.SCULK_VEIN), "no sculk where it may be");
+        c.forget(heart);
+        f.discard();
+        h.succeed();
     }
 
     @GameTest(template = "empty27", timeoutTicks = 100)
