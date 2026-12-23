@@ -1,7 +1,11 @@
 package io.github.rowena151.endoverhaul.waterkin;
 
 import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.combat.AttackTurns;
+import io.github.rowena151.endoverhaul.combat.FightBack;
+import io.github.rowena151.endoverhaul.config.FightBackConfig;
 import io.github.rowena151.endoverhaul.config.WaterKinConfig;
+import io.github.rowena151.endoverhaul.fray.Strays;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -16,6 +20,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -26,6 +31,7 @@ import software.bernie.geckolib.animation.RawAnimation;
  * The Tideray, the Skyray's sister in the water. Where Skyrays cross the sky in a wedge, a few Tiderays trail one another
  * low over the reefs and lie down flat on them for a while. Come close to one lying there and it shakes off in a cloud of
  * silt. Swim along with one and its wake tows you (Dolphin's Grace), as the Skyrays' slipstream carries a glider.
+ * Struck from close by, it curls its tail over its back and stings, once, before it flees.
  */
 public class Tideray extends WaterKin {
     private static final EntityDataAccessor<Boolean> RESTING = SynchedEntityData.defineId(Tideray.class, EntityDataSerializers.BOOLEAN);
@@ -74,6 +80,7 @@ public class Tideray extends WaterKin {
 
     @Override
     protected Vec3 drive(ServerLevel level) {
+        if (foe != null) return sting(level);
         if (resting()) {
             if (scared() || tickCount > turnAt || disturbed(level) || Double.isNaN(floor(position().add(0, 0.05, 0), 1))) stir(level);
             else return new Vec3(0, -0.02, 0);
@@ -117,6 +124,80 @@ public class Tideray extends WaterKin {
     @Override
     public boolean calm() {
         return super.calm() && !touching();
+    }
+
+    // ---- struck (2026-12-23) ----
+
+    /** Ticks into its `lash` clip at which the sting lands, and those it goes on reaching after. */
+    private static final int LEAD = 2, LASHES = 4;
+    /** Whoever struck it, while its tail is up at them; ticks since it went up, and the tick it does that again. */
+    @Nullable
+    private LivingEntity foe;
+    private int raised, dareAt;
+    /** The sting went home: it only follows through. */
+    private boolean stung;
+    private Vec3 aim = Vec3.ZERO;
+
+    @Override
+    protected void provoked(LivingEntity by) {
+        if (tickCount < dareAt || distanceTo(by) > FightBackConfig.tiderayRange() || !by.isInWater() || !AttackTurns.claim(this, by, FightBackConfig.tiderayWindup())) return;
+        foe = by;
+        raised = 0;
+        stung = false;
+        settling = false;
+        if (resting()) entityData.set(RESTING, false);
+        triggerAnim(Anims.ACTION, "tail_up");
+        playSound(ModSounds.TIDERAY_RAISE.get(), 1.0F, 0.95F + random.nextFloat() * 0.1F);
+    }
+
+    @Override
+    public boolean windingUp() {
+        return foe != null;
+    }
+
+    /** Its tail stands over its back, shivering, while it turns with them; then it throws itself forward under it and stings. */
+    private Vec3 sting(ServerLevel level) {
+        int up = FightBackConfig.tiderayWindup();
+        raised++;
+        if (raised < up - LEAD && !FightBack.may(this, foe)) {
+            stopTriggeredAnim(Anims.ACTION, "tail_up");
+            return off();
+        }
+        if (raised <= up - FightBackConfig.tiderayLock()) aim = foe.getBoundingBox().getCenter();
+        if (raised < up) {
+            turnTo(aim);
+            Vec3 tip = position().add(getLookAngle().scale(0.4)).add(0, 1.1, 0);
+            if (raised % 2 == 0) level.sendParticles(ParticleTypes.BUBBLE, tip.x, tip.y, tip.z, 2, 0.1, 0.1, 0.1, 0.02);
+        }
+        if (raised == up - LEAD) triggerAnim(Anims.ACTION, "lash");
+        if (raised < up) return Vec3.ZERO;
+        if (raised == up) playSound(ModSounds.TIDERAY_LASH.get(), 1.0F, 0.95F + random.nextFloat() * 0.1F);
+        Vec3 way = Vec3.directionFromRotation(getXRot(), getYRot());
+        if (stung) return raised > up + LASHES ? off() : way.scale(0.08);
+        var box = getBoundingBox().inflate(FightBackConfig.tiderayReach());
+        // in front of it only: whoever swam round behind it is out of its way
+        LivingEntity met = foe.isAlive() && box.intersects(foe.getBoundingBox()) && foe.getBoundingBox().getCenter().subtract(position()).dot(way) > 0 ? foe : Strays.touched(this, foe, box, way, false);
+        if (met != null) {
+            if (met.hurt(damageSources().mobAttack(this), (float) FightBackConfig.tiderayDamage()) && FightBackConfig.tiderayPoisonTicks() > 0)
+                met.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, FightBackConfig.tiderayPoisonTicks(), 0), this);
+            stung = true;
+            return way.scale(0.08);
+        }
+        return raised > up + LASHES ? off() : way.scale(FightBackConfig.tideraySurge());
+    }
+
+    /** It has stung or it hasn't: away from them. */
+    private Vec3 off() {
+        AttackTurns.release(this, foe);
+        scare(foe.position());
+        dareAt = tickCount + FightBackConfig.tiderayCooldown();
+        foe = null;
+        return bolt(WaterKinConfig.dartSpeed());
+    }
+
+    @Override
+    protected double grip() {
+        return foe != null ? 0.6 : super.grip();
     }
 
     private double speed() {
@@ -194,6 +275,7 @@ public class Tideray extends WaterKin {
 
     @Override
     protected void face(Vec3 v) {
+        if (foe != null) return; // turnTo has it
         if (resting()) {
             yBodyRot = yHeadRot = getYRot();
             setXRot(0);
@@ -223,7 +305,7 @@ public class Tideray extends WaterKin {
             return state.setAndContinue(pose);
         }));
         controllers.add(Anims.shoalMoods(this, MODEL, Tideray::resting));
-        controllers.add(Anims.actions(this, MODEL, "hurt", "stir"));
+        controllers.add(Anims.actions(this, MODEL, "hurt", "stir", "tail_up", "lash"));
     }
 
     private RawAnimation basePose() {

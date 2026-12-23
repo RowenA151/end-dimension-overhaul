@@ -6,6 +6,10 @@ import io.github.rowena151.endoverhaul.config.RidingConfig;
 import io.github.rowena151.endoverhaul.mixin.LivingEntityJumpingAccessor;
 import io.github.rowena151.endoverhaul.mount.RidingLessons;
 import io.github.rowena151.endoverhaul.registry.ModChorus;
+import io.github.rowena151.endoverhaul.combat.FightBack;
+import io.github.rowena151.endoverhaul.combat.LeapGoal;
+import io.github.rowena151.endoverhaul.combat.WindUp;
+import io.github.rowena151.endoverhaul.config.FightBackConfig;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModVaulters;
 import javax.annotation.Nullable;
@@ -58,7 +62,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * under a stare. Fed Driftberries where it cannot see you looking, it may take you as its owner. Ridden, a held jump
  * charges it (the end-rod nubs along its spine light one by one, tail to head, and it draws itself into an arch);
  * released, it snaps straight and leaps, about five normal jumps high at a full charge, then glides down. Neither it nor
- * its rider takes fall damage. Wild ones hop about on their own, only toward ground they can reach. Drops husk segments.
+ * its rider takes fall damage. Struck, a wild one butts back once with that same leap ({@link ButtGoal}). Wild ones hop about on their own, only toward ground they can reach. Drops husk segments.
  */
 public class Vaulter extends TamableAnimal implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, io.github.rowena151.endoverhaul.mount.ChorusSaddleable,
         net.minecraft.world.entity.PlayerRideableJumping {
@@ -200,7 +204,8 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new SitWhenOrderedToGoal(this));
-        goalSelector.addGoal(2, new PanicGoal(this, 1.4));
+        goalSelector.addGoal(2, new ButtGoal());
+        goalSelector.addGoal(2, new BoltGoal());
         // Shy: a wild one backs away from a player staring at its face.
         goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Player.class, 10.0F, 1.0, 1.3, e -> !isTame() && e instanceof Player p && isStaredAtBy(p)));
         goalSelector.addGoal(4, new BreedGoal(this, 1.0));
@@ -719,7 +724,8 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
             if (leaping && phase() == RISING && getY() < lastY - 1.0E-3) entityData.set(DATA_PHASE, GLIDING);
             if (getY() != lastY) wentUp = getY() > lastY;
             lastY = getY();
-            if (!leaping && phase() != GROUND) entityData.set(DATA_PHASE, GROUND);
+            if (butting == 0 && getTarget() != null && (tickCount > angryUntil || !FightBack.may(this, getTarget()))) setTarget(null);
+            if (!leaping && butting != BUTTS && phase() != GROUND) entityData.set(DATA_PHASE, GROUND);
             if (phase() == GLIDING && tickCount % 3 == 0)
                 sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.2, getZ(), 1, getBbWidth() * 0.4, 0.1, getBbWidth() * 0.4, 0.0);
             // A rider gone or the mount turned wild again: no charge left over.
@@ -855,10 +861,197 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
         if (source.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD) && level() instanceof ServerLevel sl && startReturn(sl)) return false;
         boolean hit = super.hurt(source, amount);
         if (hit && isAlive() && !level().isClientSide) {
-            triggerAnim(Anims.ACTION, "hurt");
+            if (!WindUp.of(this)) triggerAnim(Anims.ACTION, "hurt");
             setOrderedToSit(false);
         }
+        if (hit && level() instanceof ServerLevel sl && FightBack.culprit(this, source) instanceof LivingEntity by) {
+            if (!isBaby()) provoke(by);
+            else for (Vaulter v : sl.getEntitiesOfClass(Vaulter.class, getBoundingBox().inflate(FightBackConfig.vaulterGuardRange()), v -> v != this && !v.isBaby())) v.provoke(by);
+        }
         return hit;
+    }
+
+    // ---- standing its ground (2026-12-23) ----
+
+    /** What {@link #butting} says: nothing, drawn into its arch, in the air at whoever struck it. */
+    private static final int ARCHES = 1, BUTTS = 2;
+    /** Server: how far it is with a butt; the tick it dares one again, the one its anger ends, the ones it runs and lies flat until. */
+    private int butting, buttAt, angryUntil, boltUntil, flatUntil;
+    /** Where it runs from. */
+    private Vec3 boltFrom = Vec3.ZERO;
+
+    /** {@code by} struck it, or a calf near it: it will stand its ground if they are close enough. */
+    private void provoke(LivingEntity by) {
+        if (!isAlive() || !FightBack.may(this, by) || butting != 0) return;
+        setTarget(by);
+        angryUntil = tickCount + (guards() ? FightBackConfig.vaulterAngerTicks() : 40);
+    }
+
+    /** Has it young near, which it won't leave? */
+    private boolean guards() {
+        return !level().getEntitiesOfClass(Vaulter.class, getBoundingBox().inflate(FightBackConfig.vaulterGuardRange()), v -> v.isBaby() && v.isAlive()).isEmpty();
+    }
+
+    /** Flat on the ground after a butt that met nobody. */
+    public boolean isWinded() {
+        return !level().isClientSide && tickCount < flatUntil;
+    }
+
+    @Override
+    protected boolean isImmobile() {
+        return super.isImmobile() || isWinded();
+    }
+
+    /**
+     * The leap it carries riders with, turned on whoever struck it: it draws into its arch, its nubs lighting from tail to
+     * head, and snaps straight at where they were. It bounces off whom it meets; meeting nobody it lies there flat. Then it runs.
+     */
+    private class ButtGoal extends LeapGoal {
+        ButtGoal() {
+            super(Vaulter.this);
+        }
+
+        @Override
+        protected boolean canLeap(@Nullable LivingEntity t) {
+            return t != null && tickCount >= buttAt && tickCount <= angryUntil && !isBaby() && !isVehicle() && !leaping && onGround() && !isInWater() && !lost(t) && reaches(t);
+        }
+
+        /** Is there ground under the whole way to {@code t}, and are they on it? */
+        private boolean reaches(LivingEntity t) {
+            Vec3 way = t.position().subtract(position()).multiply(1, 0, 1);
+            double far = way.length();
+            return Math.abs(t.getY() - getY()) < 2.5 && (far < 0.5 || GrazerPack.footing(level(), position(), way.scale(1 / far), far) >= far);
+        }
+
+        @Override
+        protected boolean lost(LivingEntity t) {
+            return !FightBack.may(Vaulter.this, t) || distanceTo(t) > FightBackConfig.vaulterRange() + 2 || !hasLineOfSight(t);
+        }
+
+        @Override
+        protected int windup() {
+            return FightBackConfig.vaulterWindup();
+        }
+
+        @Override
+        protected int lock() {
+            return FightBackConfig.vaulterLock();
+        }
+
+        @Override
+        protected void crouch() {
+            butting = ARCHES;
+            wildCharging = true;
+            setCharge(0);
+        }
+
+        @Override
+        protected void brace(ServerLevel level, Vec3 dir, int left) {
+            super.brace(level, dir, left);
+            int before = chargeTicks;
+            // Full by the time it stops turning: every nub lit is the last moment to step aside.
+            setCharge(Math.min(fullCharge(), (int) Math.ceil(fullCharge() * (windup() - left) / (double) Math.max(1, windup() - lock()))));
+            chargeSound(before);
+            if (dir.lengthSqr() < 0.01) return;
+            setYRot(Mth.approachDegrees(getYRot(), (float) (Mth.atan2(dir.z, dir.x) * Mth.RAD_TO_DEG) - 90.0F, 14));
+            yBodyRot = yHeadRot = getYRot();
+        }
+
+        @Override
+        protected void uncrouch() {
+            done();
+        }
+
+        @Override
+        protected double lift() {
+            return 0.36;
+        }
+
+        @Override
+        protected void sprung() {
+            done();
+            butting = BUTTS;
+            entityData.set(DATA_PHASE, RISING);
+            playSound(ModSounds.VAULTER_LEAP.get(), 1.0F, 1.15F);
+            if (level() instanceof ServerLevel sl)
+                sl.sendParticles(io.github.rowena151.endoverhaul.registry.ModWeather.VOID_SPARK.get(), getX(), getY() + 0.6, getZ(), 16, getBbWidth() * 0.4, 0.3, getBbWidth() * 0.4, 0.1);
+        }
+
+        @Override
+        protected void landed(LivingEntity t) {
+            Vec3 way = t.position().subtract(position()).multiply(1, 0, 1);
+            way = way.lengthSqr() < 1.0E-4 ? Vec3.directionFromRotation(0, getYRot()) : way.normalize();
+            done();
+            if (t.hurt(damageSources().mobAttack(Vaulter.this), (float) FightBackConfig.vaulterDamage())) {
+                // Never over an edge: as hard as there is ground behind them to land on.
+                double room = GrazerPack.footing(level(), t.position(), way, 6) / 6;
+                t.knockback(FightBackConfig.vaulterKnockback() * room, -way.x, -way.z);
+                t.hurtMarked = true;
+            }
+            playSound(ModSounds.VAULTER_BUTT.get(), 1.0F, 0.95F + random.nextFloat() * 0.1F);
+            setDeltaMovement(way.x * -0.3, 0.34, way.z * -0.3);
+            hasImpulse = true;
+            run(t.position());
+        }
+
+        @Override
+        protected void missed() {
+            done();
+            triggerAnim(Anims.ACTION, "land");
+            playSound(ModSounds.VAULTER_LAND.get(), 1.0F, 0.85F);
+            flatUntil = tickCount + FightBackConfig.vaulterWinded();
+            run(getTarget() != null ? getTarget().position() : position());
+        }
+
+        @Override
+        protected void gaveUp() {
+            done();
+            setTarget(null);
+        }
+
+        private void done() {
+            butting = 0;
+            wildCharging = false;
+            setCharge(0);
+        }
+
+        /** It has said its piece: off, unless it has young here. */
+        private void run(Vec3 from) {
+            boolean stays = guards();
+            buttAt = tickCount + (stays ? FightBackConfig.vaulterGuardCooldown() : FightBackConfig.vaulterCooldown());
+            if (stays) return;
+            boltFrom = from;
+            boltUntil = Math.max(tickCount, flatUntil) + 80;
+            setTarget(null);
+        }
+
+        @Override
+        public void stop() {
+            super.stop();
+            if (butting != 0) done(); // broken off by something else
+        }
+    }
+
+    /** It runs from what hurt it, unless it means to stand its ground, and from whom it has just butted. */
+    private class BoltGoal extends PanicGoal {
+        BoltGoal() {
+            super(Vaulter.this, 1.4);
+        }
+
+        @Override
+        protected boolean shouldPanic() {
+            return tickCount < boltUntil || super.shouldPanic() && !(getTarget() != null && guards());
+        }
+
+        @Override
+        protected boolean findRandomPosition() {
+            Vec3 to = tickCount < boltUntil ? net.minecraft.world.entity.ai.util.DefaultRandomPos.getPosAway(Vaulter.this, 10, 4, boltFrom) : null;
+            if (to == null) return super.findRandomPosition();
+            posX = to.x;
+            posY = to.y;
+            posZ = to.z;
+            return true;
+        }
     }
 
     // ---- wild hops ----

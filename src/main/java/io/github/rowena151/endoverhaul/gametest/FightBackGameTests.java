@@ -1,0 +1,237 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.combat.WindUp;
+import io.github.rowena151.endoverhaul.config.FightBackConfig;
+import io.github.rowena151.endoverhaul.entity.Vaulter;
+import io.github.rowena151.endoverhaul.registry.ModSkyfish;
+import io.github.rowena151.endoverhaul.registry.ModVaulters;
+import io.github.rowena151.endoverhaul.registry.ModWaterKin;
+import io.github.rowena151.endoverhaul.skylife.Skyfish;
+import io.github.rowena151.endoverhaul.waterkin.WaterKin;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** Peaceful creatures that strike back (2026-12-23): each warns, answers once, can be dodged, and leaves off. */
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public final class FightBackGameTests {
+    private FightBackGameTests() {}
+
+    private static void floor(GameTestHelper h) {
+        for (int x = 1; x <= 25; x++) for (int z = 1; z <= 25; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+    }
+
+    private static void tank(GameTestHelper h) {
+        for (BlockPos p : BlockPos.betweenClosed(0, 1, 0, 18, 10, 18)) {
+            boolean wall = p.getX() == 0 || p.getZ() == 0 || p.getX() == 18 || p.getZ() == 18;
+            h.setBlock(p, p.getY() == 1 ? Blocks.END_STONE : wall ? Blocks.GLASS : p.getY() < 10 ? Blocks.WATER : Blocks.AIR);
+        }
+    }
+
+    /** Somebody who struck it: stays where it is unless thrown. */
+    private static Mob you(GameTestHelper h, EntityType<? extends Mob> type, double x, double y, double z) {
+        Mob m = put(h, type, x, y, z);
+        m.goalSelector.removeAllGoals(g -> true);
+        m.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+        m.setHealth(1000);
+        return m;
+    }
+
+    private static <T extends Mob> T put(GameTestHelper h, EntityType<T> type, double x, double y, double z) {
+        T m = type.create(h.getLevel());
+        m.setPersistenceRequired();
+        Vec3 at = h.absoluteVec(new Vec3(x, y, z));
+        m.moveTo(at.x, at.y, at.z, 0, 0);
+        h.getLevel().addFreshEntity(m);
+        return m;
+    }
+
+    private static void strike(LivingEntity who, LivingEntity by) {
+        who.hurt(by.damageSources().mobAttack(by), 1);
+    }
+
+    private static double lost(Mob m) {
+        return 1000 - m.getHealth();
+    }
+
+    @GameTest(template = "empty27", batch = "fightback_butt", timeoutTicks = 300)
+    public static void aStruckVaulterArchesThenButtsOnceAndRuns(GameTestHelper h) {
+        floor(h);
+        Vaulter v = put(h, ModVaulters.VAULTER.get(), 13.5, 1, 9.5);
+        Mob pig = you(h, EntityType.PIG, 13.5, 1, 13.5);
+        Vec3 stood = pig.position();
+        int[] warned = {0}, nubs = {0}, hit = {0};
+        h.startSequence().thenExecuteAfter(5, () -> strike(v, pig)).thenExecuteFor(150, () -> {
+            if (hit[0] == 0) {
+                nubs[0] = Math.max(nubs[0], v.litNubs());
+                if (WindUp.of(v)) warned[0]++;
+                if (lost(pig) > 0) hit[0] = 1;
+            }
+            h.assertTrue(lost(pig) <= FightBackConfig.vaulterDamage() + 0.1, "it butted more than once: " + lost(pig));
+        }).thenExecute(() -> {
+            h.assertTrue(hit[0] == 1, "no butt");
+            h.assertTrue(warned[0] >= FightBackConfig.vaulterWindup(), "a warning of only " + warned[0] + " ticks");
+            h.assertTrue(nubs[0] == Vaulter.NUBS, "only " + nubs[0] + " nubs lit");
+            h.assertTrue(pig.position().distanceTo(stood) > 2, "thrown only " + pig.position().distanceTo(stood));
+            h.assertTrue(v.getTarget() == null && !WindUp.of(v), "it holds a grudge");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = "empty27", batch = "fightback_dodge", timeoutTicks = 200)
+    public static void whoStepsAsideLeavesTheVaulterFlat(GameTestHelper h) {
+        floor(h);
+        Vaulter v = put(h, ModVaulters.VAULTER.get(), 13.5, 1, 9.5);
+        Mob pig = you(h, EntityType.PIG, 13.5, 1, 13.5);
+        boolean[] stepped = {false};
+        int[] wound = {0};
+        h.runAfterDelay(5, () -> strike(v, pig));
+        h.onEachTick(() -> {
+            if (WindUp.of(v)) wound[0]++;
+            if (!stepped[0] && wound[0] > FightBackConfig.vaulterWindup() - FightBackConfig.vaulterLock() + 1) {
+                stepped[0] = true;
+                pig.moveTo(h.absoluteVec(new Vec3(18.5, 1, 13.5)));
+            }
+            h.assertTrue(lost(pig) == 0, "butted all the same");
+            if (v.isWinded()) h.succeed();
+        });
+    }
+
+    /** One somebody keeps never does; a calf's cry brings the grown one, but not a tame one. */
+    @GameTest(template = "empty27", batch = "fightback_mercy", timeoutTicks = 200)
+    public static void keptVaultersNeverStrikeBackButTheirElderComesToACalf(GameTestHelper h) {
+        floor(h);
+        Vaulter named = put(h, ModVaulters.VAULTER.get(), 4.5, 1, 9.5), calf = put(h, ModVaulters.VAULTER.get(), 19.5, 1, 9.5), old = put(h, ModVaulters.VAULTER.get(), 21.5, 1, 9.5);
+        named.setCustomName(Component.literal("Loop"));
+        calf.setBaby(true);
+        Mob one = you(h, EntityType.PIG, 4.5, 1, 13.5), two = you(h, EntityType.PIG, 20.5, 1, 14.5);
+        h.runAfterDelay(5, () -> {
+            strike(named, one);
+            strike(calf, two);
+        });
+        h.runAfterDelay(120, () -> {
+            h.assertTrue(lost(one) == 0, "a named one struck back");
+            h.assertTrue(lost(two) > 0, "nobody came to the calf");
+            h.assertFalse(old.isDeadOrDying(), "gone");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty27", batch = "fightback_lances", timeoutTicks = 900)
+    public static void aSchoolOfSkylancesChargesOneByOneThenScatters(GameTestHelper h) {
+        floor(h);
+        Mob cow = you(h, EntityType.COW, 13.5, 1, 13.5);
+        List<Skyfish> all = Skyfish.place(h.getLevel(), ModSkyfish.SKYLANCE.get(), Skyfish.Species.SKYLANCE, h.absoluteVec(new Vec3(13.5, 8, 13.5)), 5);
+        int[] warned = {1000}, blows = {0}, quiet = {0};
+        int[] wound = new int[all.size()]; // two can be at it at once, their blows a little apart
+        float[] was = {1000};
+        boolean[] fled = {false};
+        h.runAfterDelay(5, () -> strike(all.get(0), cow));
+        h.onEachTick(() -> {
+            boolean up = all.stream().anyMatch(Skyfish::windingUp);
+            if (cow.getHealth() < was[0]) {
+                blows[0]++;
+                h.assertTrue(was[0] - cow.getHealth() <= FightBackConfig.skylanceDamage() + 0.1, "one lance did " + (was[0] - cow.getHealth()));
+                was[0] = cow.getHealth();
+            }
+            for (int i = 0; i < wound.length; i++) {
+                if (all.get(i).windingUp()) wound[i]++;
+                else if (wound[i] > 0) {
+                    warned[0] = Math.min(warned[0], wound[i]);
+                    wound[i] = 0;
+                }
+            }
+            fled[0] |= blows[0] > 0 && all.stream().allMatch(Skyfish::darting);
+            quiet[0] = up || all.stream().anyMatch(Skyfish::stuck) ? 0 : quiet[0] + 1;
+            if (blows[0] == 0 || quiet[0] < 200) return;
+            h.assertTrue(blows[0] > 1 && blows[0] <= all.size(), blows[0] + " blows from " + all.size());
+            h.assertTrue(warned[0] >= FightBackConfig.skylancePoise() - 1, "a lance after only " + warned[0] + " ticks");
+            h.assertTrue(fled[0], "they never scattered");
+            all.forEach(Skyfish::discard);
+            h.succeed();
+        });
+    }
+
+    /** Two are too few: they only scatter. */
+    @GameTest(template = "empty27", batch = "fightback_few", timeoutTicks = 200)
+    public static void twoSkylancesOnlyFlee(GameTestHelper h) {
+        floor(h);
+        Mob cow = you(h, EntityType.COW, 13.5, 1, 13.5);
+        List<Skyfish> all = Skyfish.place(h.getLevel(), ModSkyfish.SKYLANCE.get(), Skyfish.Species.SKYLANCE, h.absoluteVec(new Vec3(13.5, 8, 13.5)), 2);
+        h.runAfterDelay(5, () -> strike(all.get(0), cow));
+        h.onEachTick(() -> h.assertTrue(all.stream().noneMatch(Skyfish::windingUp), "it took aim"));
+        h.runAfterDelay(120, () -> {
+            all.forEach(Skyfish::discard);
+            h.succeed();
+        });
+    }
+
+    /** A lance that misses goes into the wall behind, and is stuck there a while. */
+    @GameTest(template = "empty27", batch = "fightback_stuck", timeoutTicks = 900)
+    public static void aLanceThatMissesSticksInTheWall(GameTestHelper h) {
+        floor(h);
+        Mob cow = you(h, EntityType.COW, 13.5, 1, 13.5);
+        for (int x = 9; x <= 18; x++) for (int z = 9; z <= 18; z++) if (x == 9 || x == 18 || z == 9 || z == 18) for (int y = 1; y <= 2; y++) h.setBlock(new BlockPos(x, y, z), Blocks.END_STONE);
+        List<Skyfish> all = Skyfish.place(h.getLevel(), ModSkyfish.SKYLANCE.get(), Skyfish.Species.SKYLANCE, h.absoluteVec(new Vec3(13.5, 8, 13.5)), 8);
+        boolean[] side = {false};
+        int[] up = {0};
+        h.runAfterDelay(5, () -> strike(all.get(0), cow));
+        h.onEachTick(() -> {
+            up[0] = all.stream().anyMatch(Skyfish::windingUp) ? up[0] + 1 : 0;
+            if (up[0] == FightBackConfig.skylancePoise()) { // it has stopped turning
+                side[0] = !side[0];
+                cow.moveTo(h.absoluteVec(new Vec3(side[0] ? 11 : 16, 1, side[0] ? 16 : 11)));
+            }
+            if (all.stream().noneMatch(Skyfish::stuck)) return;
+            all.forEach(Skyfish::discard);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty27", batch = "fightback_reed", timeoutTicks = 300)
+    public static void aStruckReedlanceCoilsAndBitesOnce(GameTestHelper h) {
+        tank(h);
+        answers(h, put(h, ModWaterKin.REEDLANCE.get(), 9, 5, 9), FightBackConfig.reedlanceCoil(), FightBackConfig.reedlanceDamage(), false);
+    }
+
+    @GameTest(template = "empty27", batch = "fightback_ray", timeoutTicks = 300)
+    public static void aStruckTiderayRaisesItsTailAndStingsOnce(GameTestHelper h) {
+        tank(h);
+        answers(h, put(h, ModWaterKin.TIDERAY.get(), 9, 5, 9), FightBackConfig.tiderayWindup() - 1, FightBackConfig.tiderayDamage(), true);
+    }
+
+    private static void answers(GameTestHelper h, WaterKin k, int warning, double damage, boolean poisons) {
+        Mob you = you(h, EntityType.SQUID, 9, 5, 11.2);
+        you.setNoGravity(true);
+        int[] warned = {0}, before = {0};
+        boolean[] poisoned = {false};
+        h.startSequence().thenExecuteAfter(5, () -> {
+            you.moveTo(k.position().add(0, 0, 2));
+            strike(k, you);
+        }).thenExecuteFor(150, () -> {
+            you.setDeltaMovement(Vec3.ZERO);
+            if (lost(you) == 0 && k.windingUp()) warned[0]++;
+            if (lost(you) > 0 && before[0]++ == 0) h.assertTrue(Math.abs(lost(you) - damage) < 0.1, "it did " + lost(you));
+            poisoned[0] |= you.hasEffect(MobEffects.POISON);
+            h.assertTrue(k.isInWater(), "it left the water");
+        }).thenExecute(() -> {
+            h.assertTrue(lost(you) > 0, "it never struck back (warned " + warned[0] + ")");
+            h.assertTrue(warned[0] >= warning, "a warning of only " + warned[0] + " ticks");
+            h.assertTrue(poisoned[0] == poisons, "poison: " + poisoned[0]);
+            h.assertTrue(lost(you) <= damage + (poisons ? 5 : 0.1), "it struck more than once: " + lost(you));
+            h.assertFalse(k.windingUp(), "it is still at it");
+        }).thenSucceed();
+    }
+}

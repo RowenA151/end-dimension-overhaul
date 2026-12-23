@@ -33,7 +33,7 @@ public final class Strays {
     }
 
     /** Does a player look after it? */
-    static boolean kept(Mob m) {
+    public static boolean kept(Mob m) {
         return m.hasCustomName() || m.isLeashed() || m instanceof OwnableEntity o && o.getOwnerUUID() != null || m.hasPassenger(p -> p instanceof Player)
                 || m instanceof Wyrm w && w.isTended() || m instanceof WyrmShadow s && s.isGuard();
     }

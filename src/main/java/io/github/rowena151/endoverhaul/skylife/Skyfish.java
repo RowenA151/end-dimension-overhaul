@@ -3,6 +3,8 @@ package io.github.rowena151.endoverhaul.skylife;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.alive.FishCompany;
 import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.combat.FightBack;
+import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.config.SkyFlyersConfig;
@@ -45,7 +47,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * ({@link #FLEE}) and closes up again. A player gliding among them is carried ({@link Slipstream}). Wild ones are not
  * saved; a named or egg-spawned one is, with its patch.
  */
-public class Skyfish extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, FishCompany.Shoaler {
+public class Skyfish extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, FishCompany.Shoaler, WindUp {
     /** What skyfish scatter from: dragons and Wyrms. */
     public static final TagKey<EntityType<?>> FLEE = TagKey.create(Registries.ENTITY_TYPE, EndOverhaul.id("skyfish_flee"));
     private static final EntityDataAccessor<Boolean> DARTING = SynchedEntityData.defineId(Skyfish.class, EntityDataSerializers.BOOLEAN);
@@ -92,8 +94,12 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         }
     }
 
+    /** What it is at while its school charges somebody ({@link Lances}). */
+    private static final EntityDataAccessor<Byte> LANCE = SynchedEntityData.defineId(Skyfish.class, EntityDataSerializers.BYTE);
+
     private final Species species;
     private final RawAnimation swim, dart, death;
+    private static final RawAnimation POISE = Anims.loop("skylance", "poise"), STUCK = Anims.loop("skylance", "stuck");
     private final Anims.Idles glide;
     @Nullable
     private School school;
@@ -149,6 +155,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(DARTING, false);
+        b.define(LANCE, Lances.NONE);
     }
 
     @Override
@@ -158,12 +165,53 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
 
     @Override
     public boolean calm() {
-        return !darting() && !isPassenger();
+        return !darting() && lance() == Lances.NONE && !isPassenger();
     }
 
     /** Whether it is fleeing something. */
     public boolean darting() {
         return entityData.get(DARTING);
+    }
+
+    // ---- its part when Skylances charge (Lances) ----
+
+    /** Server: ticks it has been at that, and where it aims (on its way: which way it goes, one long). */
+    private int lanceTicks;
+    Vec3 aim = Vec3.ZERO;
+
+    byte lance() {
+        return entityData.get(LANCE);
+    }
+
+    void setLance(byte to) {
+        entityData.set(LANCE, to);
+        lanceTicks = 0;
+    }
+
+    int lanceTicks() {
+        return lanceTicks;
+    }
+
+    void lanceAt(int ticks) {
+        lanceTicks = ticks;
+    }
+
+    /** Is it poised at somebody, or on its way to them? */
+    @Override
+    public boolean windingUp() {
+        return lance() == Lances.POISED || lance() == Lances.THRUSTS;
+    }
+
+    /** Stuck in a wall by its bill. */
+    public boolean stuck() {
+        return lance() == Lances.STUCK;
+    }
+
+    /** Nose along {@code way}, turning at most {@code turn} degrees. */
+    void point(Vec3 way, float turn) {
+        setYRot(Mth.approachDegrees(getYRot(), (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90F, turn));
+        yBodyRot = yHeadRot = getYRot();
+        setXRot(Mth.approach(getXRot(), (float) -(Mth.atan2(way.y, way.horizontalDistance()) * Mth.RAD_TO_DEG), turn));
     }
 
     // ---- its school ----
@@ -309,6 +357,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel sl)) return;
+        if (lance() != Lances.NONE && (isPassenger() || isLeashed() || school == null || school.lances() == null)) setLance(Lances.NONE);
         if (isPassenger()) { // caught: no school of its own any more
             if (school != null) school.leave(this);
             school = null;
@@ -322,6 +371,13 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         if (school == null) join(findSchool(sl));
         school.tick(sl);
         if (school == null) return; // let go
+        if (school.lances() != null) {
+            lanceTicks++;
+            boolean fast = lance() == Lances.NONE || lance() == Lances.THRUSTS;
+            if (darting() != fast) entityData.set(DARTING, fast);
+            school.lances().drive(sl, this);
+            return;
+        }
         long now = sl.getGameTime();
         boolean scared = school.scared(now);
         if (darting() != scared) entityData.set(DARTING, scared);
@@ -386,7 +442,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     }
 
     /** Nose along its flight, turning no faster than a fish can. */
-    private void face(Vec3 v) {
+    void face(Vec3 v) {
         double flat = Math.sqrt(v.x * v.x + v.z * v.z);
         if (flat < 0.01) return;
         float yaw = (float) (Mth.atan2(v.z, v.x) * Mth.RAD_TO_DEG) - 90F, pitch = (float) -(Mth.atan2(v.y, flat) * Mth.RAD_TO_DEG);
@@ -442,13 +498,14 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         return !level.containsAnyLiquid(getBoundingBox());
     }
 
-    /** Hit, the whole school scatters. */
+    /** Hit, the whole school scatters, unless they are Skylances enough to turn on whoever did it. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
         if (hit && level() instanceof ServerLevel sl) {
-            if (isAlive()) triggerAnim(Anims.ACTION, "hurt");
+            if (isAlive()) triggerAnim(Anims.ACTION, "hurt"); // one poised is put off by it: nothing to hide
             Entity by = source.getEntity();
+            if (school != null && FightBack.culprit(this, source) instanceof net.minecraft.world.entity.LivingEntity who && school.turnOn(this, who, sl.getGameTime())) return true;
             if (school != null) school.scare(by != null ? by.position() : position(), sl.getGameTime());
         }
         return hit;
@@ -616,7 +673,7 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(Anims.gaitController(this, "base", 8, state -> {
             RawAnimation pose = basePose();
-            state.getController().transitionLength(state.getController().getCurrentRawAnimation() == null ? 0 : pose == death && species == Species.MOONFISH ? DEATH_BLEND : 8);
+            state.getController().transitionLength(state.getController().getCurrentRawAnimation() == null ? 0 : pose == death && species == Species.MOONFISH ? DEATH_BLEND : lance() != Lances.NONE ? 3 : 8);
             state.setControllerSpeed(pose == swim || pose == dart ? Anims.gait(this, pose == dart ? 13 : species.speed() * 22, 0.7F, 1.7F) : 1.0F);
             return state.setAndContinue(pose);
         }));
@@ -628,6 +685,11 @@ public class Skyfish extends PathfinderMob implements io.github.rowena151.endove
         if (isDeadOrDying()) return death;
         String tour = Anims.tourPose(this);
         if (tour != null) return Anims.loopOrHold(species.id(), tour);
+        switch (lance()) {
+            case Lances.POISED -> { return POISE; }
+            case Lances.STUCK -> { return STUCK; }
+            default -> {}
+        }
         if (darting()) return dart;
         // Swim a few strokes, then glide a while: each fish at its own time.
         // A Moonfish then mostly gets up to something.
