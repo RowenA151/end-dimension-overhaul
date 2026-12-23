@@ -15,13 +15,16 @@ import io.github.rowena151.endoverhaul.stilled.Stilled;
 import io.github.rowena151.endoverhaul.wick.Wick;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -74,6 +77,8 @@ public class FarMeetingGameTests {
     public static void aFreedStilledKeepsStillForAMoth(GameTestHelper h) {
         two(h, ModPrey.CHORUS_MOTH.get(), ModCityFolk.STILLED.get(), (moth, stilled) -> {
             freed(stilled);
+            h.setBlock(new BlockPos(6, 1, 2), Blocks.END_STONE); // and doesn't leave it for a flower
+            h.setBlock(new BlockPos(6, 2, 2), Blocks.CHORUS_FLOWER);
             BooleanSupplier sat = ever(h, moth, "settle", () -> moth.resting() && Math.abs(moth.getY() - stilled.getBoundingBox().maxY) < 0.5);
             meet(h, "settle", moth, stilled, () -> sat.getAsBoolean() && !moth.resting() && "free_greet".equals(stilled.company().shown()));
         });
@@ -247,19 +252,33 @@ public class FarMeetingGameTests {
         h.succeedWhen(() -> {
             h.assertTrue(looked[0], "it never looked up: " + s.getXRot() + ", raining " + h.getLevel().isRainingAt(s.blockPosition().above()));
             h.assertTrue(!h.getLevel().isRainingAt(s.blockPosition().above()), "it stands in the rain");
-            h.getLevel().setWeatherParameters(6000, 0, false, false);
-            h.getLevel().setRainLevel(0);
             MobLifeWaterGameTests.clear(h);
         });
+    }
+
+    /** Also when the test failed. */
+    @AfterBatch(batch = "far_rain")
+    public static void dry(ServerLevel level) {
+        level.setWeatherParameters(6000, 0, false, false);
+        level.setRainLevel(0);
+    }
+
+    private static long day;
+    private static boolean runs;
+
+    @AfterBatch(batch = "far_sun")
+    public static void asItWas(ServerLevel level) {
+        level.setDayTime(day);
+        level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(runs, level.getServer());
     }
 
     @GameTest(template = "empty5", batch = "far_sun", timeoutTicks = 500)
     public static void itWatchesTheSunComeUp(GameTestHelper h) {
         MobLifeWaterGameTests.field(h, 8);
         var s = put(h, ModPrey.SCUTTER.get(), 2.5, 1, 1.5);
-        long was = h.getLevel().getDayTime();
-        var rule = h.getLevel().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT);
-        boolean runs = rule.get();
+        day = h.getLevel().getDayTime();
+        var rule = h.getLevel().getGameRules().getRule(GameRules.RULE_DAYLIGHT);
+        runs = rule.get();
         rule.set(true, h.getLevel().getServer());
         h.getLevel().setDayTime(23200);
         int[] looked = {0};
@@ -268,8 +287,6 @@ public class FarMeetingGameTests {
         });
         h.succeedWhen(() -> {
             h.assertTrue(looked[0] > 60, "it looks " + s.getLookAngle());
-            h.getLevel().setDayTime(was);
-            rule.set(runs, h.getLevel().getServer());
             MobLifeWaterGameTests.clear(h);
         });
     }

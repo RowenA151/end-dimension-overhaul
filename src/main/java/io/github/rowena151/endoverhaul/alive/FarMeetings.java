@@ -22,7 +22,9 @@ import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.animal.armadillo.Armadillo;
 import net.minecraft.world.entity.animal.frog.Frog;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.ClipContext;
 
 /**
  * Meetings of those that don't live together (Rowen 2026-12-23: "creatures that aren't going to interact every day", on the
@@ -40,6 +42,8 @@ final class FarMeetings {
             moth.setResting(true);
         }
         moth.setPos(at);
+        moth.setYRot(o.yBodyRot); // it looks the way they look
+        moth.yBodyRot = moth.yHeadRot = o.yBodyRot;
         moth.setDeltaMovement(Vec3.ZERO);
         return true;
     }
@@ -305,13 +309,15 @@ final class FarMeetings {
 
     /** Dug in, it goes a few blocks through the ground to where it can come up. */
     private static void tunnel(Shardmole mole) {
-        if (!mole.burrowed()) return;
+        if (!mole.burrowed() || mole.isLeashed()) return;
         for (int i = 0; i < 12; i++) {
             double a = mole.getRandom().nextDouble() * Math.PI * 2, r = 2 + mole.getRandom().nextDouble() * 1.5;
             BlockPos p = BlockPos.containing(mole.getX() + Math.cos(a) * r, mole.getY(), mole.getZ() + Math.sin(a) * r);
             var below = mole.level().getBlockState(p.below());
             if (!below.isSolidRender(mole.level(), p.below()) || below.getDestroySpeed(mole.level(), p.below()) < 0 || !mole.level().getBlockState(p).isAir()) continue;
             if (!mole.level().isUnobstructed(mole, net.minecraft.world.phys.shapes.Shapes.create(mole.getBoundingBox().move(Vec3.atBottomCenterOf(p).subtract(mole.position()))))) continue;
+            // not under a fence or a wall: somebody may keep it in there
+            if (mole.level().clip(new ClipContext(mole.position().add(0, 0.3, 0), Vec3.atBottomCenterOf(p).add(0, 0.3, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mole)).getType() != HitResult.Type.MISS) continue;
             mole.setPos(Vec3.atBottomCenterOf(p));
             return;
         }

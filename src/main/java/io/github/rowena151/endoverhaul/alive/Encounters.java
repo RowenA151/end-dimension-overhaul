@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.alive;
 
+import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.anim.Anims;
 import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
 import io.github.rowena151.endoverhaul.brewer.EndBrewer;
@@ -33,10 +34,12 @@ import io.github.rowena151.endoverhaul.registry.ModVaulters;
 import io.github.rowena151.endoverhaul.stilled.Stilled;
 import io.github.rowena151.endoverhaul.wick.Wick;
 import io.github.rowena151.endoverhaul.yoked.Yoked;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.BiPredicate;
 import javax.annotation.Nullable;
@@ -62,6 +65,11 @@ import net.minecraft.world.entity.animal.frog.Frog;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.Tags;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -139,21 +147,33 @@ public final class Encounters {
     }
 
     /**
-     * How many of each kind that can be met are loaded in each level (server thread), so that every hen and bee of a world
-     * with none of the End's creatures in it has nothing to look for.
+     * Those of each kind that can be met, by level (server thread), so that every hen and bee of a world with none of the
+     * End's creatures in it has nothing to look for.
      */
-    private static final Map<Level, Map<EntityType<?>, Integer>> ABOUT = new WeakHashMap<>();
+    private static final Map<Level, Map<EntityType<?>, Set<Entity>>> ABOUT = new WeakHashMap<>();
 
-    /** One came into {@code level} ({@code by} 1) or left it (-1). */
-    static void count(Level level, Entity e, int by) {
+    /** One came into {@code level}. */
+    static void came(Level level, Entity e) {
         for (Row r : rows()) if (r.whom == e.getType()) {
-            ABOUT.computeIfAbsent(level, l -> new HashMap<>()).merge(e.getType(), by, (a, b) -> Math.max(0, a + b));
+            ABOUT.computeIfAbsent(level, l -> new HashMap<>()).computeIfAbsent(e.getType(), t -> Collections.newSetFromMap(new WeakHashMap<>())).add(e);
             return;
         }
     }
 
     private static boolean about(Level level, EntityType<?> type) {
-        return ABOUT.get(level) instanceof Map<EntityType<?>, Integer> m && m.getOrDefault(type, 0) > 0;
+        if (!(ABOUT.get(level) instanceof Map<EntityType<?>, Set<Entity>> m) || !(m.get(type) instanceof Set<Entity> all)) return false;
+        all.removeIf(e -> e.isRemoved() || e.level() != level);
+        return !all.isEmpty();
+    }
+
+    /** Whether {@code mob} is at a meeting, as either of the two. */
+    public static boolean busy(PathfinderMob mob) {
+        return mob.goalSelector.getAvailableGoals().stream().anyMatch(g -> g.isRunning() && (g.getGoal() instanceof Meet || g.getGoal() instanceof Held));
+    }
+
+    /** A dungeon's wave has its own business. */
+    private static boolean waved(Entity e) {
+        return e.getTags().contains(TrialCoreBlockEntity.MOB_TAG);
     }
 
     private static boolean awake(LivingEntity e) {
@@ -182,7 +202,7 @@ public final class Encounters {
         @Override
         public boolean canUse() {
             if (by == null) return false;
-            if (mob.tickCount < until && by.isAlive() && mob.getTarget() == null && mob.hurtTime == 0 && !mob.isPassenger()
+            if (mob.tickCount < until && by.isAlive() && mob.getTarget() == null && mob.hurtTime == 0 && !mob.isPassenger() && !mob.isLeashed() && !Mind.tempted(mob)
                     && !(mob instanceof FolkCompany.Folk f && !f.calm()) && !(Minds.of(mob) instanceof Mind m && (m.danger != null || m.dread != null))) return true;
             by = null;
             return false;
@@ -196,6 +216,11 @@ public final class Encounters {
         @Override
         public void start() {
             mob.getNavigation().stop();
+        }
+
+        @Override
+        public void stop() {
+            if (mob instanceof Frog f) unpose(f); // the other may be gone in the middle of it
         }
 
         @Override
@@ -226,6 +251,10 @@ public final class Encounters {
         return a.goalSelector.getAvailableGoals().stream().anyMatch(g -> g.isRunning() && g.getGoal() instanceof Meet m && m.row.name.equals(name));
     }
 
+    private static void unpose(Frog f) {
+        if (f.getPose() == Pose.USING_TONGUE || f.getPose() == Pose.CROAKING) f.setPose(Pose.STANDING);
+    }
+
     static final class Meet extends Goal {
         private final PathfinderMob mob;
         private final Row row;
@@ -254,13 +283,14 @@ public final class Encounters {
         private boolean idle() {
             // told to stay, or its owner is leaving: vanilla's follow goal comes after this one
             if (mob instanceof TamableAnimal t && t.isTame() && (t.isOrderedToSit() || t.getOwner() instanceof LivingEntity w && w.level() == mob.level() && w.distanceToSqr(mob) > 10 * 10)) return false;
+            if (waved(mob) || mob instanceof Animal a && a.isInLove()) return false;
             Mind m = Minds.of(mob);
             return m != null ? m.free() && !m.dozing() && m.friend == null && m.chase == null
                     : mob.isAlive() && mob.getTarget() == null && mob.hurtTime == 0 && !mob.isPassenger() && !mob.isVehicle() && !mob.isLeashed() && !Mind.tempted(mob);
         }
 
         private boolean fits(LivingEntity o) {
-            return o.isAlive() && o.level() == mob.level() && !o.isInvisible() && row.when.test(mob, o);
+            return o.isAlive() && o.level() == mob.level() && !o.isInvisible() && !waved(o) && row.when.test(mob, o);
         }
 
         @Override
@@ -307,7 +337,7 @@ public final class Encounters {
 
         @Override
         public void stop() {
-            if (other instanceof Frog f && (f.getPose() == Pose.USING_TONGUE || f.getPose() == Pose.CROAKING)) f.setPose(Pose.STANDING);
+            if (other instanceof Frog f) unpose(f);
             if (other instanceof Shulker s && times > 0 && s.getTarget() == null) ((ShulkerPeekInvoker) s).endoverhaul$peek(0);
             other = null;
             mob.getNavigation().stop();
@@ -464,6 +494,7 @@ public final class Encounters {
 
     /** One that has come apart stands before one that has not, and neither says anything. */
     private static boolean regard(Meet g, PathfinderMob me, LivingEntity o, int t) {
+        if (o instanceof Mob m && m.getTarget() != null) return false;
         if (g.there == 0 && !reach(me, o, 2.6, 0.7, t)) return t < 240;
         g.there++;
         g.hold(o, 20);
@@ -478,9 +509,12 @@ public final class Encounters {
         BlockPos at = BlockPos.containing(me.position().add(o.position()).scale(0.5));
         BlockState has = man.getCarriedBlock();
         if (has != null && EventHooks.canEntityGrief(me.level(), man) && me.level().isEmptyBlock(at) && me.level().getBlockState(at.below()).isFaceSturdy(me.level(), at.below(), Direction.UP)
+                && !me.level().getBlockState(at.below()).is(Blocks.BEDROCK) && !me.level().getBlockState(at.below()).is(Tags.Blocks.ENDERMAN_PLACE_ON_BLACKLIST)
                 && has.canSurvive(me.level(), at) && me.level().isUnobstructed(has, at, CollisionContext.empty())
                 && !EventHooks.onBlockPlace(man, BlockSnapshot.create(me.level().dimension(), me.level(), at.below()), Direction.UP)) {
-            me.level().setBlockAndUpdate(at, Block.updateFromNeighbourShapes(has, me.level(), at));
+            has = Block.updateFromNeighbourShapes(has, me.level(), at);
+            me.level().setBlockAndUpdate(at, has);
+            me.level().gameEvent(GameEvent.BLOCK_PLACE, at, GameEvent.Context.of(man, has));
             man.playSound(has.getSoundType(me.level(), at, man).getPlaceSound(), 0.8F, 0.9F);
             man.setCarriedBlock(null);
         }

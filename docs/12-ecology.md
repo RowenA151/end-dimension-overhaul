@@ -66,7 +66,7 @@ The other of the two stops for it as long as it has nothing better to do (`Meet.
 creatures look for nobody while none of the End's that they could meet are loaded in their level. A tame one told to sit, or whose owner has gone ten blocks off, does none
 of it. The acts of the rare pairs are in `alive/FarMeetings`, tests `FarMeetingGameTests`, films `scripts/film.sh meet-<name>`.
 
-**Weather and hours** (2026-12-23, `alive/Moods`). Taken where it rains, those that doze look up at the first drops (`rainLookTicks` 60), then go and stand under the nearest roof.
+**Weather and hours** (2026-12-23, `alive/Moods`). Taken where it rains, those that doze (but the Crawlers that keep watch) look up at the first drops (`rainLookTicks` 60), then go and stand under the nearest roof.
 At sunrise they stop and look at it for a while (`sunriseTicks` 160): where they come from there is none. One that wants to sleep lies down by a lit campfire within `campfireRange` 8.
 
 A creature's mood reaches clients as its pose (sitting: asleep, sniffing: alert), and the life layer shows it: eyes shut and slow breath, or head up and quick. The models' own mood clips (`doze`, `wake`, `perk`, `look_up`, `cower`, `greet`, `play`; `Anims.moods`) do the rest.

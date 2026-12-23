@@ -72,7 +72,7 @@ public final class Minds {
         if (!(e.getLevel() instanceof ServerLevel level)) return;
         if (e.getEntity().getType().is(OVERHEAD_TERROR))
             TERRORS.computeIfAbsent(level, l -> java.util.Collections.newSetFromMap(new WeakHashMap<>())).add(e.getEntity());
-        Encounters.count(level, e.getEntity(), 1);
+        Encounters.came(level, e.getEntity());
         if (!MobLifeConfig.enabled() || !(e.getEntity() instanceof PathfinderMob mob) || mob.hasData(MIND)) return;
         Encounters.give(mob);
         Nature n = Nature.of(mob.getType());
@@ -100,7 +100,6 @@ public final class Minds {
     }
 
     private static void onLeave(EntityLeaveLevelEvent e) {
-        if (!e.getLevel().isClientSide) Encounters.count(e.getLevel(), e.getEntity(), -1);
         if (e.getLevel() instanceof ServerLevel level && TERRORS.get(level) instanceof Set<Entity> s) s.remove(e.getEntity());
     }
 

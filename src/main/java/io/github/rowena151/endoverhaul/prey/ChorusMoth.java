@@ -308,7 +308,7 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
 
         @Override
         public boolean canUse() {
-            if (random.nextInt(60) != 0) return false;
+            if (random.nextInt(60) != 0 || io.github.rowena151.endoverhaul.alive.Encounters.busy(ChorusMoth.this)) return false;
             int less = EndOverhaulConfig.mothCaveSettle();
             if (less > 1 && random.nextInt(less) != 0 && io.github.rowena151.endoverhaul.under.MothFlights.hollowAt(level(), blockPosition()) != null) return false;
             perch = perchInReach();
