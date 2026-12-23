@@ -23,7 +23,7 @@ import net.minecraft.world.level.block.state.properties.SlabType;
  * arched south door (a portico, a walled narthex, or a portico half fallen). Pilastered walls of three heights with a
  * base course of void slate and broken tops, taller round the apse; a patterned floor with a medallion round the return
  * frame, a purpur border inside every wall, lamps on the pilasters, rubble and chorus along the walls, a reliquary in
- * the apse, a bench in the bay and a tomb, lamp niche or overgrowth in each chapel. The return frame, the broken frame
+ * the apse, a bench in the bay, and in the chapels and the south-east corner what the Overworld's builders left ({@link ArrivalStory}). The return frame, the broken frame
  * and the shrine of the island's Rift Gate half are the piece's own; this keeps clear of them: the frame's ring and a
  * block round it, the shrine's 5x5 at {@link io.github.rowena151.endoverhaul.rift.RiftLattice#SAT_DX}, and the broken
  * frame's corner.
@@ -55,7 +55,7 @@ final class ArrivalRoomRuin {
             if (!p.planned) return SQUARE_RUIN;
             int back = (int) (p.rand(901) * 3);
             boolean w = p.rand(902) < 0.55, e = p.rand(903) < 0.45;
-            if (back == FLAT && !w && !e) w = true; // never the bare square
+            if (!w && !e) w = true; // never the bare square, and always a place for its story (ArrivalStory)
             int ne = (int) (p.rand(904) * 3), se = (int) (p.rand(905) * 3);
             return new Plan(back, w, e, ne, se, p.rand(906) < 0.5, (int) (p.rand(907) * 3), false);
         }
@@ -314,7 +314,7 @@ final class ArrivalRoomRuin {
         p.set(DOOR_X, 6, z1, rod(Direction.UP));
     }
 
-    /** Rubble along the walls inside, a fallen pilaster drum, chorus at the walls' feet, and the apse's, bay's and chapels' furnishings. */
+    /** Rubble along the walls inside, a fallen pilaster drum, chorus at the walls' feet, the apse's or bay's furnishings and the room's story. */
     static void dress(ArrivalRoomPiece p) {
         Plan plan = Plan.of(p);
         BlockState flower = Blocks.CHORUS_FLOWER.defaultBlockState().setValue(ChorusFlowerBlock.AGE, ChorusFlowerBlock.DEAD_AGE);
@@ -355,32 +355,6 @@ final class ArrivalRoomRuin {
             p.set(2, 2, -R - 2, b(ModGround.VOID_SLATE_BRICK_WALL.get()));
             p.set(2, 3, -R - 2, b(ModGround.VOID_SLATE_BRICK_WALL.get()));
         }
-        if (plan.chapelW) chapel(p, -1, (int) (p.rand(920) * 3));
-        if (plan.chapelE) chapel(p, 1, (int) (p.rand(921) * 3));
-    }
-
-    /**
-     * A side chapel's furnishing ({@code side} -1 west, 1 east): a tomb along its back wall under a lid of slabs, a
-     * lamp set in its back wall over a sill, or rubble and dead chorus where its floor has broken.
-     */
-    private static void chapel(ArrivalRoomPiece p, int side, int kind) {
-        int back = side * (R + 2), wallX = side * (R + 3);
-        Direction toRoom = side < 0 ? Direction.EAST : Direction.WEST;
-        if (kind == 0) {
-            for (int z = -1; z <= 1; z++) p.set(back, 1, z, z == 0 ? b(ModGround.POLISHED_VOID_SLATE.get()) : stair(ModGround.POLISHED_VOID_SLATE_STAIRS.get(), z < 0 ? Direction.SOUTH : Direction.NORTH, false));
-            p.set(back, 2, 0, slab(Blocks.PURPUR_SLAB, false));
-        } else if (kind == 1) {
-            p.set(wallX, 2, 0, b(ModTearPond.VIOLET_FROGLIGHT.get()));
-            p.set(back, 1, 0, stair(ModGround.VOID_SLATE_BRICK_STAIRS.get(), toRoom.getOpposite(), false));
-            for (int z = -1; z <= 1; z += 2) p.set(back, 1, z, slab(ModGround.VOID_SLATE_BRICK_SLAB.get(), false));
-        } else {
-            BlockState flower = Blocks.CHORUS_FLOWER.defaultBlockState().setValue(ChorusFlowerBlock.AGE, ChorusFlowerBlock.DEAD_AGE);
-            p.set(back, 0, -1, b(Blocks.END_STONE));
-            p.set(back, 1, -1, Blocks.CHORUS_PLANT.defaultBlockState().setValue(net.minecraft.world.level.block.PipeBlock.DOWN, true).setValue(net.minecraft.world.level.block.PipeBlock.UP, true));
-            p.set(back, 2, -1, flower);
-            p.set(back, 1, 1, b(ModCities.CRUMBLED_PURPUR.get()));
-            p.set(back - side, 1, 1, slab(ModGround.COBBLED_VOID_SLATE_SLAB.get(), false));
-            p.set(back, 0, 0, b(ModGround.COBBLED_VOID_SLATE.get()));
-        }
+        if (p.planned) ArrivalStory.dress(p, plan);
     }
 }

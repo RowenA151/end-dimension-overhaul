@@ -248,9 +248,9 @@ public class CityLiftPiece extends StructurePiece implements CityPiece {
         return ModGravity.UPFALL_CLUSTER.get().defaultBlockState().setValue(UpfallClusterBlock.FACING, d).setValue(UpfallClusterBlock.NATURAL, true).setValue(UpfallClusterBlock.SPAN, span);
     }
 
-    /** What the city's pillars are made of: a Domain City's are amethyst. */
+    /** What the city's pillars are made of. */
     private BlockState pillar() {
-        return (state == CityState.DOMAIN ? Blocks.AMETHYST_BLOCK : Blocks.PURPUR_PILLAR).defaultBlockState();
+        return CityStone.of(state, Blocks.PURPUR_PILLAR.defaultBlockState());
     }
 
     private static BlockState lying(BlockState pillar, Direction along) {
@@ -302,7 +302,7 @@ public class CityLiftPiece extends StructurePiece implements CityPiece {
         put(level, chunk, foot.relative(way).above(MAST), cluster(way, span));
     }
 
-    private static void put(WorldGenLevel level, BoundingBox chunk, BlockPos q, BlockState s) {
-        if (chunk.isInside(q)) level.setBlock(q, s, 2);
+    private void put(WorldGenLevel level, BoundingBox chunk, BlockPos q, BlockState s) {
+        if (chunk.isInside(q)) level.setBlock(q, CityStone.of(state, s), 2);
     }
 }

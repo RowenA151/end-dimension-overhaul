@@ -32,7 +32,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     private static final String ACTION = "action";
 
     /** The one-shots the server can trigger. */
-    private static final String[] ACTIONS = {"hurt", "shed_scale", "spit", "perch_roar", "replant"};
+    private static final String[] ACTIONS = {"hurt", "shed_scale", "spit", "perch_roar", "replant", "talons", "tail_swipe", "downbeat", "thrash"};
 
     /** The Eyrie Sovereign's ways (client/DragonPoser plays it): beats, cruising speed, and what it does for no reason. */
     public static final DragonMotion.Nature SOVEREIGN = new DragonMotion.Nature(
@@ -42,7 +42,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             1.4F, 1.05F, 15, 2.2F, java.util.List.of("look_about", "listen", "listen", "sniff", "gnaw", "bristle", "scratch", "shake", "shift_feet", "yawn", "tail_sweep", "wing_stretch"), 4.5F);
     /** What either is told to do over whatever it is doing. */
     private static final java.util.List<String> CALLS = java.util.List.of("hurt", "flinch_left", "flinch_right", "shed_scale", "spit", "perch_roar", "replant",
-            "roar_air", "breath_air", "stagger", "stagger_air", "hesitate", "recoil");
+            "roar_air", "breath_air", "stagger", "stagger_air", "hesitate", "recoil", "talons");
 
     static {
         // so a test finds a clip missing from the files
@@ -87,6 +87,8 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             case DragonAttacks.POSE_HOVER, DragonAttacks.POSE_SETTLE, DragonAttacks.POSE_ROAR, DragonAttacks.POSE_BREATH -> { return DragonMotion.Stance.HANG; }
             case DragonAttacks.POSE_FLY -> { return DragonMotion.Stance.FLY; }
             case DragonAttacks.POSE_DIVE -> { return DragonMotion.Stance.CHARGE; }
+            case DragonAttacks.POSE_RAKE -> { return DragonMotion.Stance.RAKE; }
+            case DragonAttacks.POSE_CRASH -> { return DragonMotion.Stance.CRASH; }
             default -> {}
         }
         var phase = getPhaseManager().getCurrentPhase().getPhase();
@@ -178,6 +180,12 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     @Override
     protected net.minecraft.world.entity.ai.control.BodyRotationControl createBodyControl() {
         return io.github.rowena151.endoverhaul.dragon.Gaze.body(this);
+    }
+
+    /** Shows a mood at once, up on its feet, for a film's client; {@link #lookAround} sets the real one. */
+    public void showMood(DragonMood mood) {
+        entityData.set(RESTING, false);
+        entityData.set(MOOD, (byte) mood.ordinal());
     }
 
     /** How it takes whoever is near (both sides). */
@@ -407,6 +415,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
     /** True while the base animation flies (the body lifted above the root): hovering counts, landing does not. */
     private boolean flyingPose() {
         if (isDeadOrDying() || entityData.get(ATTACK_POSE) == DragonAttacks.POSE_SETTLE) return true;
+        if (entityData.get(ATTACK_POSE) == DragonAttacks.POSE_CRASH) return false;
         var phase = getPhaseManager().getCurrentPhase().getPhase();
         return phase != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.LANDING
                 && phase != net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.SITTING_SCANNING
@@ -796,8 +805,9 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             // up with the spring of takeoff (0.6 s in), down in time for land's feet to take the ground
             boolean crouched = stance() == DragonMotion.Stance.TAKEOFF && ++springing < 11;
             if (stance() != DragonMotion.Stance.TAKEOFF) springing = 0;
-            if (!crouched) drop += (target - drop) * (target == 0 ? 0.2F : 0.12F);
             int posed = entityData.get(ATTACK_POSE);
+            if (posed == DragonAttacks.POSE_CRASH) drop += ((float) DragonAttacks.CRASH_HEIGHT / Math.max(0.1F, renderScale()) - drop) * 0.6F; // its feet on the ground at once
+            else if (!crouched) drop += (target - drop) * (target == 0 ? 0.2F : 0.12F);
             if (posed != poseWas) {
                 if (posed == DragonAttacks.POSE_ROAR) call("roar_air");
                 else if (posed == DragonAttacks.POSE_BREATH) call("breath_air");

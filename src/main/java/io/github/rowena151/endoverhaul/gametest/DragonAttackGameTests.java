@@ -253,6 +253,33 @@ public final class DragonAttackGameTests {
         });
     }
 
+    /** It really flies at a thick tower here: it must stay level with the climber until its tail comes round, not climb over the tower. */
+    @GameTest(template = "empty27", batch = "dragon_thick_tower", timeoutTicks = 200)
+    public static void itStaysLevelWithAThickTowersClimber(GameTestHelper h) {
+        for (BlockPos p : BlockPos.betweenClosed(18, 1, 18, 26, 22, 26)) if (Math.hypot(p.getX() - 22, p.getZ() - 22) <= 4.1) h.setBlock(p.immutable(), Blocks.OBSIDIAN);
+        var crystal = new net.minecraft.world.entity.boss.enderdragon.EndCrystal(h.getLevel(), 0, 0, 0);
+        Vec3 top = h.absoluteVec(new Vec3(22.5, 23, 22.5)), up = h.absoluteVec(new Vec3(18.9, 11, 18.9));
+        crystal.moveTo(top.x, top.y, top.z);
+        h.getLevel().addFreshEntity(crystal);
+        ClusterDragon d = dragon(h, new Vec3(12.6, 12, 12.6)); // corner to corner, the only way its whole length fits in the room
+        d.setYRot(135);
+        ServerPlayer p = player(h, new Vec3(18.9, 11, 18.9));
+        p.setNoGravity(true);
+        h.assertTrue(d.attacks().startForTests(h.getLevel(), Attack.TOWER_SWEEP, p), "no sweep");
+        d.setNoAi(false);
+        double[] highest = {0};
+        h.onEachTick(() -> {
+            p.moveTo(up.x, up.y, up.z);
+            if (d.attacks().struckForTests().isEmpty()) highest[0] = Math.max(highest[0], d.getY() - up.y);
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(d.attacks().struckForTests().contains(p.getUUID()), "the climber is not struck (" + d.attacks().current() + ", " + (d.getY() - up.y) + " over them)");
+            h.assertTrue(highest[0] < 3, "it rose " + highest[0] + " blocks over the climber before its blow");
+            crystal.discard();
+            done(h, d, p);
+        });
+    }
+
     @GameTest(template = "empty27", timeoutTicks = 100)
     public static void stormCallStrikesInsideItsRingsOnly(GameTestHelper h) {
         ClusterDragon d = dragon(h, new Vec3(13.5, 10, 13.5));

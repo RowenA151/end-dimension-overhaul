@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.combat.AttackTurns;
 import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.EndFolkConfig;
 import io.github.rowena151.endoverhaul.endfolk.Gestures.Gesture;
+import io.github.rowena151.endoverhaul.pathing.DeadEnds;
 import io.github.rowena151.endoverhaul.registry.ModEndFolk;
 import io.github.rowena151.endoverhaul.fx.Stir;
 import java.util.EnumSet;
@@ -98,7 +99,9 @@ public final class HurlGoal extends Goal implements WindUp {
 
     private boolean reachable(LivingEntity t) {
         if (man.isWithinMeleeAttackRange(t)) return true;
-        Path path = man.getNavigation().createPath(t, 0);
+        // what it was told as it went for them a moment ago will do: a search costs a thousand blocks
+        Path path = DeadEnds.lately(man, t, LOOK_EVERY);
+        if (path == null) path = man.getNavigation().createPath(t, 0);
         return path != null && (path.canReach() || path.getEndNode() != null && path.getEndNode().asVec3().distanceToSqr(t.position()) < 6.25);
     }
 
