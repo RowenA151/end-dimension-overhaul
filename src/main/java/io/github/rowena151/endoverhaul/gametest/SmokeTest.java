@@ -4116,6 +4116,13 @@ public final class SmokeTest {
         EndOverhaul.LOGGER.info("SMOKE heap at the end: {} ({} End chunks held)", heapUsed(true), end.getChunkSource().chunkMap.size());
         logHistogram(25);
         finished = true;
+        if (!Boolean.parseBoolean(System.getProperty("endoverhaul.smokeSave", "true"))) {
+            // Nobody wants the world: end here. Saving 45,000 held chunks in what is left of the heap ran out of it, and the
+            // server then hung until the CI job was cut off (2026-12-23: all four shards, their results long printed).
+            if (failed) EndOverhaul.LOGGER.error("SMOKE TEST FAILED");
+            org.apache.logging.log4j.LogManager.shutdown();
+            Runtime.getRuntime().halt(failed ? 1 : 0);
+        }
         server.halt(false);
     }
 
