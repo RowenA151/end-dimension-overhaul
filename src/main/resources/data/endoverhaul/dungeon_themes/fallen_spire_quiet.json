@@ -7,44 +7,16 @@
   "loot": "endoverhaul:dungeon/fallen_spire_quiet",
   "waves": [
     [
-      {
-        "entity": "endoverhaul:shellless_shulker",
-        "count": 3,
-        "from": "flanks"
-      }
+      { "entity": "endoverhaul:shellless_shulker", "count": 3, "from": "flanks" }
     ],
     [
-      {
-        "entity": "endoverhaul:peeled",
-        "count": 2,
-        "from": "back"
-      },
-      {
-        "entity": "endoverhaul:shellless_shulker",
-        "count": 2,
-        "from": "gate",
-        "after": 120
-      }
+      { "entity": "endoverhaul:stilled", "count": 1, "from": "back" },
+      { "entity": "endoverhaul:shellless_shulker", "count": 2, "from": "gate", "after": 120 }
     ],
     [
-      {
-        "entity": "endoverhaul:shellward",
-        "count": 1,
-        "from": "back",
-        "lead": true
-      },
-      {
-        "entity": "endoverhaul:peeled",
-        "count": 2,
-        "from": "flanks",
-        "after": 80
-      },
-      {
-        "entity": "endoverhaul:shellless_shulker",
-        "count": 2,
-        "from": "gate",
-        "after": 220
-      }
+      { "entity": "endoverhaul:shellward", "count": 1, "from": "back", "lead": true },
+      { "entity": "endoverhaul:stilled", "count": 1, "from": "flanks", "after": 80 },
+      { "entity": "endoverhaul:shellless_shulker", "count": 2, "from": "gate", "after": 220 }
     ]
   ],
   "hazards": {

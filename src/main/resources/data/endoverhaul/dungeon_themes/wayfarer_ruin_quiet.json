@@ -5,44 +5,16 @@
   "loot": "endoverhaul:dungeon/wayfarer_ruin_quiet",
   "waves": [
     [
-      {
-        "entity": "minecraft:endermite",
-        "count": 5,
-        "from": "ring"
-      }
+      { "entity": "minecraft:endermite", "count": 5, "from": "ring" }
     ],
     [
-      {
-        "entity": "endoverhaul:peeled",
-        "count": 1,
-        "from": "back"
-      },
-      {
-        "entity": "minecraft:endermite",
-        "count": 3,
-        "from": "gate",
-        "after": 100
-      }
+      { "entity": "endoverhaul:seam_crawler", "count": 1, "from": "back" },
+      { "entity": "minecraft:endermite", "count": 3, "from": "gate", "after": 100 }
     ],
     [
-      {
-        "entity": "endoverhaul:aberrant_enderman",
-        "count": 1,
-        "from": "back",
-        "lead": true
-      },
-      {
-        "entity": "endoverhaul:aberrant_enderman",
-        "count": 1,
-        "from": "flanks",
-        "after": 120
-      },
-      {
-        "entity": "minecraft:endermite",
-        "count": 2,
-        "from": "ring",
-        "after": 160
-      }
+      { "entity": "endoverhaul:seam_crawler", "count": 1, "from": "back", "lead": true },
+      { "entity": "endoverhaul:seam_crawler", "count": 2, "from": "flanks", "after": 120 },
+      { "entity": "minecraft:endermite", "count": 2, "from": "ring", "after": 160 }
     ]
   ]
 }
