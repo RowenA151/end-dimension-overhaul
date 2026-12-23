@@ -218,6 +218,56 @@ public final class LampPick {
         return lamp;
     }
 
+    /**
+     * Gathers the lamps of a sheet of glowing blocks into fewer, stronger ones: each lamp kept, and how many it stands for,
+     * itself among them. The others need no lamp. {@code lamp} is what {@link #share} gave. A lamp takes over others within
+     * {@code reach} blocks, at most {@code most} in all, that shine out of a common side, so light under a cap stays under it.
+     */
+    public static Map<Spot, Integer> gather(Map<Spot, Spot> lamp, Map<Spot, Integer> open, int reach, int most) {
+        Map<Spot, Integer> sides = new HashMap<>();
+        lamp.forEach((p, l) -> sides.merge(l, open.get(p), (a, b) -> a | b));
+        Map<Spot, List<Spot>> takes = new HashMap<>();
+        PriorityQueue<Reach> next = new PriorityQueue<>();
+        for (Spot q : sides.keySet()) {
+            List<Spot> its = new ArrayList<>();
+            for (int dx = -reach; dx <= reach; dx++) for (int dy = -reach; dy <= reach; dy++) for (int dz = -reach; dz <= reach; dz++) {
+                Spot p = new Spot(q.x + dx, q.y + dy, q.z + dz);
+                if (!p.equals(q) && (sides.getOrDefault(p, 0) & sides.get(q)) != 0) its.add(p);
+            }
+            its.sort(java.util.Comparator.comparingInt(q::steps).thenComparing(java.util.Comparator.naturalOrder()));
+            takes.put(q, its);
+            next.add(new Reach(q, Math.min(most, its.size() + 1), true));
+        }
+        Map<Spot, Integer> kept = new HashMap<>();
+        Set<Spot> done = new HashSet<>();
+        while (!next.isEmpty()) {
+            Reach r = next.poll();
+            if (done.contains(r.at)) continue;
+            List<Spot> left = takes.get(r.at).stream().filter(p -> !done.contains(p)).limit(most - 1).toList();
+            if (left.size() + 1 < r.many) { // others took some of them meanwhile
+                next.add(new Reach(r.at, left.size() + 1, true));
+                continue;
+            }
+            done.add(r.at);
+            done.addAll(left);
+            kept.put(r.at, left.size() + 1);
+        }
+        return kept;
+    }
+
+    /**
+     * The block light under which one lamp shines as strongly as {@code many} of light {@code light}, at most 20, the packs'
+     * strongest: there a lamp's light on what is near it grows with the fourth power of it.
+     */
+    public static int asOne(int light, int many) {
+        return (int) Math.min(20, Math.round(light * Math.pow(many, 0.25)));
+    }
+
+    /** As many of light {@code light} as one lamp can stand for ({@link #asOne}). */
+    public static int most(int light) {
+        return Math.max(1, (int) Math.pow(20.0 / light, 4));
+    }
+
     private static int towards(int dx, int dy, int dz) {
         return (dy < 0 ? 1 : dy > 0 ? 2 : 0) | (dz < 0 ? 4 : dz > 0 ? 8 : 0) | (dx < 0 ? 16 : dx > 0 ? 32 : 0);
     }

@@ -80,15 +80,16 @@ public abstract class SodiumSharedLampsMixin {
         try {
             int unlit = SharedLamps.unlit(endoverhaul$id);
             if (endoverhaul$section == null) endoverhaul$section = new SharedLamps.Section();
-            BlockPos lamp = endoverhaul$section.lamp((BlockAndTintGetter) endoverhaul$level.invokeExact((Object) this), state, pos, unlit >= 0);
-            if (lamp == null) {
+            SharedLamps.Told told = endoverhaul$section.lamp((BlockAndTintGetter) endoverhaul$level.invokeExact((Object) this), state, pos, unlit >= 0);
+            if (told == null) {
                 endoverhaul$unlit = unlit;
                 endoverhaul$begin.invokeExact((Object) this, unlit, endoverhaul$type, (byte) 0, endoverhaul$x, endoverhaul$y, endoverhaul$z);
                 SharedLamps.shared();
                 return;
             }
-            if (lamp.equals(pos)) return;
-            endoverhaul$begin.invokeExact((Object) this, endoverhaul$id, endoverhaul$type, endoverhaul$light, endoverhaul$x + lamp.getX() - pos.getX(),
+            BlockPos lamp = told.lamp();
+            if (lamp.equals(pos) && told.light() == state.getLightEmission()) return;
+            endoverhaul$begin.invokeExact((Object) this, endoverhaul$id, endoverhaul$type, (byte) told.light(), endoverhaul$x + lamp.getX() - pos.getX(),
                     endoverhaul$y + lamp.getY() - pos.getY(), endoverhaul$z + lamp.getZ() - pos.getZ());
             SharedLamps.shared();
         } catch (Throwable e) {

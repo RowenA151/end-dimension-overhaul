@@ -61,8 +61,8 @@ final class LampCount {
             int[] n = found.computeIfAbsent(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath(), k -> new int[6]); // lamps before sharing, after, and the most in one section with its middle
             n[0]++;
             all[0]++;
-            BlockPos lamp = shared.lamp(c.getLevel(), state, at, true);
-            if (lamp == null || !lit.add(lamp.immutable())) continue;
+            SharedLamps.Told told = shared.lamp(c.getLevel(), state, at, true);
+            if (told == null || told.light() < SharedLamps.LAMP || !lit.add(told.lamp().immutable())) continue;
             n[1]++;
             all[1]++;
             here.merge(n, 1, Integer::sum);

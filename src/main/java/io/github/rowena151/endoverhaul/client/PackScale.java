@@ -109,6 +109,27 @@ final class PackScale {
 
     private static boolean nameless;
 
+    private static java.lang.ref.WeakReference<Object> modeOf = new java.lang.ref.WeakReference<>(null);
+    @Nullable
+    private static String mode;
+
+    /** Where the pack in use takes materials from ({@code RP_MODE} in Complementary and its kin, "1": its own); null if it has no such option or Iris does not tell. */
+    @Nullable
+    static String materials() {
+        try {
+            Object pack = ((java.util.Optional<?>) iris("getCurrentPack")).orElse(null);
+            if (pack == null) return null;
+            if (pack == modeOf.get()) return mode;
+            modeOf = new java.lang.ref.WeakReference<>(pack);
+            mode = null;
+            Object options = call(pack, "getShaderPackOptions");
+            return mode = ((Map<?, ?>) call(call(options, "getOptionSet"), "getStringOptions")).containsKey("RP_MODE")
+                    ? (String) named(call(options, "getOptionValues"), "getStringValueOrDefault", "RP_MODE") : null;
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException ex) {
+            return null;
+        }
+    }
+
     private static float of(Object pack) throws ReflectiveOperationException {
         Object options = call(pack, "getShaderPackOptions"), values = call(options, "getOptionValues"), all = call(options, "getOptionSet");
         Map<?, ?> numbers = (Map<?, ?>) call(all, "getStringOptions"), switches = (Map<?, ?>) call(all, "getBooleanOptions");

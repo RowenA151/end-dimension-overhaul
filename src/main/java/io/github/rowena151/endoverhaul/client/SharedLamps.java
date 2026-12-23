@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.client;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.LookConfig;
+import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
 import io.github.rowena151.endoverhaul.under.TearspoutBlock;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -30,9 +31,12 @@ import net.neoforged.neoforge.common.NeoForge;
  * <li>Crying obsidian: the pack knows it by its number and draws the three numbers after it, which it gives to no block,
  * just the same but takes only the number itself for a lamp. So a few keep theirs, chosen so that the ground
  * keeps most of its light, and the others go by such a number ({@link LampPick#light}).
- * <li>This mod's glowing blocks look as bright as the light the pack is told, so they stay lamps. But it enters a lamp at
+ * <li>This mod's glowing blocks may look as bright as the light the pack is told, so most stay lamps. But it enters a lamp at
  * the middle of the block, which Iris tells it with every vertex: neighbours name the same middle, of one of them or of the open place between them, and are one lamp
  * ({@link LampPick#share}).
+ * <li>A Duskcap Forest's caps would still be thousands of lamps (4,000 in one view, 2026-12-23). In their usual mode these packs draw a
+ * glowing block by its picture alone, as bright under any light but 0, so there one lamp, told as brighter, stands for
+ * several ({@link LampPick#gather}), and the other caps are told a light too low for a lamp.
  * </ul>
  * Read while sections are built, on their threads ({@code mixin/SodiumSharedLampsMixin}).
  */
@@ -43,20 +47,26 @@ public final class SharedLamps {
     private static final String TRACING = "voxel";
     /** Light from which on such a pack takes a block for a lamp. */
     static final int LAMP = 7;
+    /** A light that glows but is no lamp. */
+    private static final int GLOW = 5;
 
     /** Crying obsidian's number in these packs (one family, one table), and one drawn like it that is no lamp. */
     private static final int CRYING = 10476, UNLIT = CRYING + 2;
 
     private static volatile boolean on;
+    /** Whether the pack draws a glowing block as bright under any light: in its own materials ("Integrated PBR"), not a resource pack's. */
+    private static volatile boolean bright;
     private static volatile Level world;
 
     static void register() {
         // before any section of this frame is built; a change of pack builds them all anew
         NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre e) -> {
             world = Minecraft.getInstance().level;
-            on = LookConfig.LAMPS_SHARED.get() >= 1 && Minecraft.getInstance().level != null
+            boolean trace = LookConfig.LAMPS_SHARED.get() >= 1 && Minecraft.getInstance().level != null
                 && Minecraft.getInstance().level.dimension() == Level.END && DeckMesh.shaderPackInUse()
                 && PackScale.packName().toLowerCase(java.util.Locale.ROOT).contains(TRACING);
+            bright = trace && "1".equals(PackScale.materials());
+            on = trace;
         });
     }
 
@@ -85,21 +95,41 @@ public final class SharedLamps {
         }
     }
 
+    /** The place of the lamp a block uses, and the light the pack is told of it. */
+    public record Told(BlockPos lamp, int light) {}
+
     /** The lamps of one section, worked out when its first glowing block is built. */
     public static final class Section {
         private Set<LampPick.Spot> kept;
         private final Map<Glow, Map<LampPick.Spot, LampPick.Spot>> shared = new HashMap<>();
+        /** Of the Duskcaps' lamps, those that stay, and for how many each stands. */
+        private Map<LampPick.Spot, Integer> gathered;
 
-        /** The block whose lamp {@code state} at {@code pos} uses: {@code pos} itself for a lamp of its own, null for none at all. */
-        public BlockPos lamp(BlockGetter level, BlockState state, BlockPos pos, boolean canBeUnlit) {
-            if (state.getLightEmission() < LAMP || !ours(state)) return pos;
+        /** The block whose lamp {@code state} at {@code pos} uses: {@code pos} itself for a lamp of its own, null for crying obsidian without one. */
+        public Told lamp(BlockGetter level, BlockState state, BlockPos pos, boolean canBeUnlit) {
+            if (state.getLightEmission() < LAMP || !ours(state)) return new Told(pos, state.getLightEmission());
             LampPick.Spot here = new LampPick.Spot(pos.getX(), pos.getY(), pos.getZ());
             if (canBeUnlit && state.is(Blocks.CRYING_OBSIDIAN)) {
                 if (kept == null) kept = brightest(level, pos);
-                return kept.contains(here) ? pos : null;
+                return kept.contains(here) ? new Told(pos, state.getLightEmission()) : null;
             }
-            LampPick.Spot lamp = shared.computeIfAbsent(Glow.of(state), kind -> LampPick.share(glowing(level, pos, kind), p -> clear(level, new BlockPos(p.x(), p.y(), p.z()), kind))).getOrDefault(here, here);
-            return lamp.equals(here) ? pos : new BlockPos(lamp.x(), lamp.y(), lamp.z());
+            Glow glow = Glow.of(state);
+            Map<LampPick.Spot, LampPick.Spot> of = shared.get(glow);
+            boolean cap = bright && state.is(ModPatchBiomes.DUSKCAP) && LookConfig.LAMPS_GATHER.get() > 0;
+            if (of == null) {
+                Map<LampPick.Spot, Integer> open = glowing(level, pos, glow);
+                of = LampPick.share(open, p -> clear(level, new BlockPos(p.x(), p.y(), p.z()), glow));
+                shared.put(glow, of);
+                if (cap) gathered = LampPick.gather(of, open, (int) LookConfig.LAMPS_GATHER.get(), LampPick.most(glow.light));
+            }
+            LampPick.Spot lamp = of.getOrDefault(here, here);
+            int light = glow.light;
+            if (cap && gathered != null) {
+                Integer many = gathered.get(lamp);
+                if (many == null) return new Told(pos, GLOW);
+                light = LampPick.asOne(light, many);
+            }
+            return new Told(lamp.equals(here) ? pos : new BlockPos(lamp.x(), lamp.y(), lamp.z()), light);
         }
     }
 
