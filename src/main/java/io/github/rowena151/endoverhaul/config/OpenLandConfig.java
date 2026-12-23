@@ -17,7 +17,7 @@ public final class OpenLandConfig {
             CURL_H, CURL_COVER, TRACK_W, TRACK_COVER, CAIRN, CAIRN_FALLEN, CAIRN_LIT, GUST_DUST, GUST_SPEED, GUST_VOLUME, GUST_WASTES, GUST_OBSIDIAN, GUST_MARGIN, GUST_FRONT, GUST_BED, STACK_FIELD, STACK_LONE,
             LIFT_PUSH, LIFT_CLIMB, LIFT_REACH, LIFT_CARRY, LIFT_CARRY_PUSH, FIN, SPLIT, SPLIT_MIN, SPLIT_MAX, SPLIT_GAP, SPLIT_GLOW, SPLIT_HOARD, TRAIL, CAIRN_GREAT, PULSE_SPEED, THICKET_COVER, THICKET_LONE, THICKET_DENSITY;
     private static ModConfigSpec.IntValue RING, RING_GAP, TRAIL_MOST, FAN_MIN_H, FAN_MAX_H, FAN_MIN, FAN_MAX, FAN_FLOW, CRACK_SCALE, CLUSTER_MIN_H, CLUSTER_MAX_H, CLUSTER_MIN, CLUSTER_MAX, WIND, STACK_SCALE, RIDGE_SCALE,
-            CURL_LEN, CAIRN_RANGE, CAIRN_H, GUST_RANGE, GLINTS, GUST_PERIOD, FIN_MIN_H, FIN_MAX_H, PULSE_RANGE, CAIRN_GREAT_H, PULSE_PERIOD, PULSE_MOTES, THICKET_SCALE;
+            CURL_LEN, CAIRN_RANGE, CAIRN_H, GUST_RANGE, GLINTS, ASH_REACH, GUST_PERIOD, FIN_MIN_H, FIN_MAX_H, PULSE_RANGE, CAIRN_GREAT_H, PULSE_PERIOD, PULSE_MOTES, THICKET_SCALE;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The open biomes' land forms (Dec 22, docs/11).").push("openLand");
@@ -64,7 +64,8 @@ public final class OpenLandConfig {
         GUST_WASTES = b.comment("How hard it blows over the End Wastes, a share of the Ribbons'.").defineInRange("wastes", 0.6, 0.0, 1.0);
         GUST_OBSIDIAN = b.comment("The same over the Obsidian Wastes (its dust is dark ash).").defineInRange("obsidian", 0.4, 0.0, 1.0);
         GUST_MARGIN = b.comment("The same over the First Margin.").defineInRange("margin", 0.35, 0.0, 1.0);
-        GLINTS = b.comment("Tries a tick for a glint of light on a Shelf Crystal near the player on the Crystal Shelf (0: none).").defineInRange("shelfGlints", 24, 0, 256);
+        GLINTS = b.comment("Tries a tick for a glint of light on a Shelf Crystal near the player (0: none).").defineInRange("shelfGlints", 24, 0, 256);
+        ASH_REACH = b.comment("Blocks upwind within which obsidian or scorched stone (tag sheds_ash) makes the wind's dust dark ash.").defineInRange("gustAshReach", 24, 0, 64);
         RING = b.comment("Tries a tick to find a standing Shelf Crystal near the player for a gust to ring (0: none ring).").defineInRange("ringTries", 40, 0, 512);
         RING_GAP = b.comment("Fewest ticks from one crystal's note to the next.").defineInRange("ringGap", 7, 1, 200);
         RING_VOLUME = b.comment("Loudness of a ringing crystal (0: it only flares).").defineInRange("ringVolume", 0.35, 0.0, 1.0);
@@ -177,6 +178,7 @@ public final class OpenLandConfig {
     public static double gustObsidian() { return get(GUST_OBSIDIAN, 0.4); }
     public static double gustMargin() { return get(GUST_MARGIN, 0.35); }
     public static int shelfGlints() { return get(GLINTS, 24); }
+    public static int gustAshReach() { return get(ASH_REACH, 24); }
 
     public static int ringTries() { return get(RING, 40); }
     public static int ringGap() { return get(RING_GAP, 7); }

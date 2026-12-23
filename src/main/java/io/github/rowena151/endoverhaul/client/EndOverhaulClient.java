@@ -301,6 +301,7 @@ public final class EndOverhaulClient {
     static void setup(FMLClientSetupEvent e) {
         ClientTour.registerIfEnabled();
         LatticeClient.register();
+        BlockAir.register(); // before everything that asks it which blocks are near
         GroveFog.register();
         StormFog.register();
         WeatherClient.register();

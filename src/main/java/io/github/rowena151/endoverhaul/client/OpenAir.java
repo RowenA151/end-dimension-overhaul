@@ -4,7 +4,6 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.OpenLandConfig;
 import io.github.rowena151.endoverhaul.config.SkyConfig;
 import io.github.rowena151.endoverhaul.lift.WindLift;
-import io.github.rowena151.endoverhaul.registry.ModPatchBiomes;
 import io.github.rowena151.endoverhaul.registry.ModShelf;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import io.github.rowena151.endoverhaul.registry.ModWeather;
@@ -31,13 +30,19 @@ import net.neoforged.neoforge.common.NeoForge;
 /**
  * The open biomes' air (Dec 22), on the client: gusts of the End's one wind ({@link io.github.rowena151.endoverhaul.terrain.Gusts}) cross the Ribbons, the End
  * Wastes, the Obsidian Wastes and the First Margin, streaming dust over the ground and out off the edges, with the sound
- * of the wind rising and falling to match; and crystals glint on the Crystal Shelf. Where
+ * of the wind rising and falling to match. The dust over the ground is its own: loose ground sheds it, and off obsidian and scorched
+ * stone it is dark ash. Shelf Crystals glint wherever they stand. Where
  * the wind meets a wall it streams up the face, which is where a glider is lifted ({@link WindLift}). Looks and sound only.
  */
 public final class OpenAir {
     private OpenAir() {}
 
-    private static final ResourceKey<Biome> RIBBONS = key("ribbons"), SHELF = key("crystal_shelf");
+    private static final ResourceKey<Biome> RIBBONS = key("ribbons");
+    /** Loose ground the wind lifts dust off: stone, soil and sand, not a floor of planks or a bed of moss. */
+    private static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> SHEDS_DUST =
+            net.minecraft.tags.TagKey.create(Registries.BLOCK, EndOverhaul.id("sheds_dust")),
+            /** Burnt or glassy ground, whose dust is dark ash. */
+            SHEDS_ASH = net.minecraft.tags.TagKey.create(Registries.BLOCK, EndOverhaul.id("sheds_ash"));
     /** How hard it blows on the player, eased, 0..1. */
     private static float blowing;
     /** The same for {@link Howl}: 0 on the Ribbons, whose own bed is the wind there and swells with the gusts instead. */
@@ -86,7 +91,7 @@ public final class OpenAir {
         }
         if (here > 0) dust(level, px, py, pz, wx, wz);
         updraft(level, px, py, pz, wx, wz);
-        if (level.getBiome(at).is(SHELF)) glints(level, at);
+        if (BlockAir.Kind.SHELF_CRYSTAL.here() > 0) glints(level, at);
         ring(level, at);
     }
 
@@ -134,12 +139,21 @@ public final class OpenAir {
             int bx = Mth.floor(x), bz = Mth.floor(z), ground = SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, bx, bz);
             if (ground <= 0 || Math.abs(ground - py) > 24) continue; // the open sea, or another island far over or under
             double open = WindLift.exposure(level, m.set(bx, ground, bz));
-            if (r.nextDouble() >= open) continue;
+            if (r.nextDouble() >= open || !level.getBlockState(m.set(bx, ground - 1, bz)).is(SHEDS_DUST)) continue;
             double v = speed * (0.45 + 0.55 * s) * (0.75 + 0.5 * r.nextDouble()), u = r.nextDouble();
-            boolean dark = level.getBiome(m).is(ModPatchBiomes.OBSIDIAN_WASTES);
+            boolean dark = ashy(level, m, x, z, -wx, -wz, r.nextDouble());
             level.addParticle(dark ? ModWeather.WIND_ASH.get() : ModWeather.WIND_DUST.get(), x, ground + 0.1 + u * u * 2.2, z,
                     wx * v + (r.nextDouble() - 0.5) * 0.05, 0.005 + r.nextDouble() * 0.02, wz * v + (r.nextDouble() - 0.5) * 0.05);
         }
+    }
+
+    /** Whether a speck at (x, z) came off burnt ground: some lies within {@code gustAshReach} blocks along the way it blew from. */
+    private static boolean ashy(ClientLevel level, BlockPos.MutableBlockPos m, double x, double z, double dx, double dz, double shift) {
+        for (double far = 3 * shift; far <= OpenLandConfig.gustAshReach(); far += 3) {
+            int bx = Mth.floor(x + dx * far), bz = Mth.floor(z + dz * far);
+            if (level.getBlockState(m.set(bx, SkyGround.height(level, Heightmap.Types.MOTION_BLOCKING, bx, bz) - 1, bz)).is(SHEDS_ASH)) return true;
+        }
+        return false;
     }
 
     /** Dust streaming up the walls the wind meets, only where it would lift a glider. */
@@ -156,12 +170,12 @@ public final class OpenAir {
             if (!level.getBlockState(at).isAir()) continue;
             double s = tourGust >= 0 ? w.turn() : WindLift.strength(level, x, y, z);
             if (r.nextDouble() >= s) continue;
-            boolean dark = level.getBiome(at).is(ModPatchBiomes.OBSIDIAN_WASTES);
+            boolean dark = ashy(level, new BlockPos.MutableBlockPos(), x, z, wx, wz, r.nextDouble()); // off the top of the wall it is about to cross
             level.addParticle(dark ? ModWeather.WIND_ASH.get() : ModWeather.WIND_DUST.get(), x, y, z, wx * 0.12, 0.22 + 0.25 * s * r.nextDouble(), wz * 0.12);
         }
     }
 
-    /** A glint now and then on an open face of a Shelf Crystal near the player. */
+    /** A glint now and then on an open face of a Shelf Crystal near the player, on the Crystal Shelf or wherever one was put. */
     private static void glints(ClientLevel level, BlockPos at) {
         var r = level.random;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();

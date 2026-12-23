@@ -134,8 +134,8 @@ the site's seed; each chunk sets only its own columns.
   `gameplay/breach_swallowed`) rains round the rim. Clearing a vent in time ends it in a sigh. Then it is spent for `blowRest`
   (kept over a restart) and breathes faintly. Containers and more slate don't stop a vent. A vent broken off is gone: the rest are enough
   while `blowLeastVents` are left. Whoever rides a breath or a blow lands softly (`Upfall.soften`), riders and mounts too.
-- **Air** (`client/CaveAir`, `under.caveAir`): motes lift in the Lantern Hollow and glints run over the Crystal Hollow, both by the
-  live life value; the Breach's draft carries flecks up the shaft.
+- **Air** (`client/CaveAir`, `under.caveAir`): motes lift round Moth Roosts with moths in them and glints run over amethyst, both by the
+  live life value; the draft of Breathing Slate carries flecks up. All come from those blocks (`client/BlockAir`), not the biome, so they do the same at home in the End.
 - Tests: `CaveShapesTest`, `HeartHollowGameTests.theBeatRunsOutAlongLivingVeinsOnly`, the caves' smoke checks. Tour `cvf-<cave>`, `cvf-choir`, `cvf-breach`.
 
 ## Strayed Halls (2026-12-22, Rowen: "some teleport dungeons in these cave biomes rarely as well")

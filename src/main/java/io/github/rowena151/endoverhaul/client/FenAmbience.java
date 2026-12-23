@@ -23,11 +23,12 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * The Breath Fen's air on the client (docs/20), all from the live life value (DomainSync), never the biome alone. Down
- * in a fen's hollows (thinning to nothing {@code breathFen.hazeClear} blocks above the ground): where living dragons
- * give life, a thick violet-teal haze ({@code hazeDistance}), breath motes and spores drifting, a low wet bed and
- * now and then a pool bubbling or far wings; where there is none, a grey ash air ({@code ashDistance}), ash flakes
- * falling and no sound at all (the biome has no ambient sound of its own, and its music is silence when dead).
+ * The Breath Fen's air on the client (docs/20), from the fen's own blocks ({@link BlockAir}) and the live life value
+ * (DomainSync), never the biome. Down in a fen's hollows (thinning to nothing {@code breathFen.hazeClear} blocks above the
+ * ground): wet pools of Fen Silt breathe a thick violet-teal haze ({@code hazeDistance}), with breath motes and spores
+ * lifting off the moss round them, a low wet bed and now and then a pool bubbling or far wings; where the fen has died,
+ * its Fen Ash, Ashen Moss and dry silt give a grey ash air ({@code ashDistance}), ash flakes falling and no sound at all
+ * (the biome has no ambient sound of its own, and its music is silence when dead). Dig the pools out and the haze lifts.
  */
 public final class FenAmbience {
     private FenAmbience() {}
@@ -84,16 +85,12 @@ public final class FenAmbience {
         ClientLevel level = Minecraft.getInstance().level;
         float want = 0, life = easedLife;
         if (level != null) {
-            BlockPos at = BlockPos.containing(eye);
-            float in = 0;
-            int[][] ring = {{0, 0}, {10, 0}, {-10, 0}, {0, 10}, {0, -10}};
-            for (int[] o : ring) if (level.getBiome(at.offset(o[0], 0, o[1])).is(ModFen.BREATH_FEN)) in += 1;
-            in /= ring.length;
+            float haze = BlockAir.Kind.FEN_POOL.here(), ash = BlockAir.Kind.FEN_ASH.here(), in = Math.max(haze, ash);
             if (in > 0) {
                 float clear = FenConfig.hazeClear();
                 float up = Mth.clamp(groundBelow(level, eye, clear) / clear, 0.0F, 1.0F);
                 want = in * (1.0F - StormFogCurve.smooth(up));
-                life = lifeLook(level, eye.x, eye.z);
+                life = haze / (haze + ash);
             }
         }
         long now = System.nanoTime();
@@ -131,19 +128,20 @@ public final class FenAmbience {
         if (mc.isPaused()) return;
         var r = level.random;
         double px = mc.player.getX(), py = mc.player.getY(), pz = mc.player.getZ();
-        boolean here = level.getBiome(mc.player.blockPosition()).is(ModFen.BREATH_FEN);
-        float life = lifeLook(level, px, pz);
-        sound(mc, here ? life * Math.max(eased, 0.35F) : 0);
-        if (!here && eased <= 0.002F) return;
+        float haze = BlockAir.Kind.FEN_POOL.here(), dead = BlockAir.Kind.FEN_ASH.here(), life = lifeLook(level, px, pz);
+        sound(mc, haze * life * Math.max(eased, 0.35F));
+        if (haze <= 0 && dead <= 0) return;
         int range = FenConfig.particleRange();
-        double motes = FenConfig.hazeMotes() * life, ash = FenConfig.ashFall() * (1 - life);
+        double motes = FenConfig.hazeMotes() * life * haze, ash = FenConfig.ashFall() * dead;
         double n = motes + ash;
         int count = (int) n + (r.nextDouble() < n - (int) n ? 1 : 0);
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int i = 0; i < count; i++) {
-            double x = px + (r.nextDouble() - 0.5) * 2 * range, y = py + (r.nextDouble() - 0.35) * 12, z = pz + (r.nextDouble() - 0.5) * 2 * range;
-            BlockPos at = BlockPos.containing(x, y, z);
-            if (!level.getBlockState(at).isAir() || !level.getBiome(at).is(ModFen.BREATH_FEN)) continue;
-            if (r.nextDouble() * n < motes) {
+            boolean mote = r.nextDouble() * n < motes;
+            if (!(mote ? BlockAir.Kind.FEN_GREEN : BlockAir.Kind.FEN_ASH).pick(level, r, px, py, pz, range, m)) continue;
+            double x = m.getX() + r.nextDouble(), y = m.getY() + 1.1 + r.nextDouble() * (mote ? 5 : 8), z = m.getZ() + r.nextDouble();
+            if (!level.getBlockState(m.set(x, y, z)).isAir()) continue;
+            if (mote) {
                 if (r.nextInt(3) == 0) level.addParticle(ModWeather.SWARM_MOTE.get(), x, y, z, 0, 0, 0);
                 else level.addParticle(ModGrowth.mote(r.nextInt(3) == 0 ? ModGrowth.LILAC : ModGrowth.CYAN), x, y, z, 0, 0.006, 0);
             } else {
@@ -151,7 +149,7 @@ public final class FenAmbience {
             }
         }
         // An alive fen's pools bubble now and then, and far wings pass; a dead one is silent.
-        if (here && life > 0 && r.nextDouble() < FenConfig.soundChance() * life) {
+        if (haze > 0 && life > 0 && r.nextDouble() < FenConfig.soundChance() * life * haze) {
             BlockPos tear = nearTears(level, mc.player.blockPosition(), r);
             if (tear != null)
                 level.playLocalSound(tear, ModSounds.AMBIENT_FEN_ADDITIONS.get(), SoundSource.AMBIENT, 1.0F, 0.9F + r.nextFloat() * 0.2F, false);
