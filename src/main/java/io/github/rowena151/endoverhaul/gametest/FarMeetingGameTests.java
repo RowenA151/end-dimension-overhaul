@@ -298,13 +298,13 @@ public class FarMeetingGameTests {
     }
 
     /** The rain falls where the sky's light reaches, and that comes from another thread: a creature put down before it could find the roof without having seen any rain. */
-    private static void inTheRain(GameTestHelper h, java.util.function.BiConsumer<net.minecraft.world.entity.PathfinderMob, Integer> check) {
+    private static void inTheRain(GameTestHelper h, net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.PathfinderMob> kind, java.util.function.BiConsumer<net.minecraft.world.entity.PathfinderMob, Integer> check) {
         for (int x = -2; x <= 6; x++) for (int z = -2; z <= 9; z++) if (x == -2 || x == 6 || z == -2 || z == 9) // or it strolls off the edge
             for (int y = 1; y < 3; y++) h.setBlock(new BlockPos(x, y, z), Blocks.BARRIER);
         h.getLevel().setWeatherParameters(0, 6000, true, false);
         h.getLevel().setRainLevel(1);
         net.minecraft.world.entity.PathfinderMob[] s = new net.minecraft.world.entity.PathfinderMob[1];
-        CaveGameTests.stepped(h, () -> h.getLevel().isRainingAt(h.absolutePos(new BlockPos(2, 2, 1))), () -> s[0] = put(h, ModPrey.SCUTTER.get(), 2.5, 1, 1.5), t -> check.accept(s[0], t));
+        CaveGameTests.stepped(h, () -> h.getLevel().isRainingAt(h.absolutePos(new BlockPos(2, 2, 1))), () -> s[0] = put(h, kind, 2.5, 1, 1.5), t -> check.accept(s[0], t));
     }
 
     @GameTest(template = "empty5", batch = "far_rain", timeoutTicks = 600)
@@ -312,7 +312,7 @@ public class FarMeetingGameTests {
         MobLifeWaterGameTests.field(h, 8);
         for (int x = -3; x <= 7; x++) for (int z = 5; z <= 9; z++) h.setBlock(new BlockPos(x, 4, z), Blocks.OAK_PLANKS);
         boolean[] looked = {false};
-        inTheRain(h, (s, t) -> {
+        inTheRain(h, ModPrey.SCUTTER.get(), (s, t) -> {
             looked[0] |= s.getPose() == Mind.ALERT && s.getXRot() < -30;
             boolean wet = h.getLevel().isRainingAt(s.blockPosition().above());
             if (!looked[0] && !wet) { // it strolled in before it noticed: out again
@@ -333,7 +333,7 @@ public class FarMeetingGameTests {
         for (int x = -3; x <= 7; x++) for (int z = 5; z <= 9; z++) h.setBlock(new BlockPos(x, 4, z), Blocks.OAK_PLANKS);
         for (int x = -2; x <= 6; x++) for (int y = 1; y < 5; y++) h.setBlock(new BlockPos(x, y, 4), Blocks.BARRIER);
         int[] since = {0};
-        inTheRain(h, (s, t) -> {
+        inTheRain(h, ModPrey.SCUTTER.get(), (s, t) -> {
             if (since[0] == 0 && s.getPose() == Mind.ALERT && s.getXRot() < -30) since[0] = t;
             h.assertTrue(since[0] > 0 && t > since[0] + io.github.rowena151.endoverhaul.config.MobLifeConfig.rainLookTicks() + 20, "it has not looked up yet, or not long ago: " + since[0] + ", " + t);
             h.assertTrue(!MobLifeGameTests.doing(s, "Rain"), "it still makes for the roof it can't reach");
@@ -343,6 +343,26 @@ public class FarMeetingGameTests {
     }
 
     /** Also when the test failed. */
+    /** Not for one that climbs: it goes over the wall. */
+    @GameTest(template = "empty5", batch = "far_rain_climb", timeoutTicks = 900)
+    public static void aChorusCrawlerClimbsAWallToARoof(GameTestHelper h) {
+        MobLifeWaterGameTests.field(h, 8);
+        for (int x = -3; x <= 7; x++) for (int z = 5; z <= 9; z++) h.setBlock(new BlockPos(x, 6, z), Blocks.OAK_PLANKS);
+        for (int x = -2; x <= 6; x++) for (int y = 1; y < 3; y++) h.setBlock(new BlockPos(x, y, 4), Blocks.END_STONE_BRICKS);
+        boolean[] looked = {false};
+        inTheRain(h, io.github.rowena151.endoverhaul.registry.ModCrawlers.CHORUS_CRAWLER.get(), (s, t) -> {
+            looked[0] |= MobLifeGameTests.doing(s, "Rain");
+            h.assertTrue(looked[0], "it never minded the rain");
+            h.assertTrue(!h.getLevel().isRainingAt(s.blockPosition().above()), "it stands in the rain at " + s.position().subtract(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 1.5))));
+            MobLifeWaterGameTests.clear(h);
+        });
+    }
+
+    @AfterBatch(batch = "far_rain_climb")
+    public static void dryAsWell(ServerLevel level) {
+        dry(level);
+    }
+
     @AfterBatch(batch = "far_rain_wall")
     public static void dryToo(ServerLevel level) {
         dry(level);

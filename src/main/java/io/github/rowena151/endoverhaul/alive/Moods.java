@@ -396,11 +396,17 @@ final class Moods {
                 mob.getLookControl().setLookAt(mob.getX() + ahead.x * 2, mob.getEyeY() + 6, mob.getZ() + ahead.z * 2, 12, 70);
                 return;
             }
-            // One behind a wall is none: it would stand at the wall in the wet. Asked now, as one in mid-hop when the rain came knows no way.
-            if (roof != null && ticks == MobLifeConfig.rainLookTicks() && mob.getNavigation().createPath(roof, 1) instanceof net.minecraft.world.level.pathfinder.Path way && !way.canReach()) roof = null;
             if (roof == null) return;
             Vec3 to = Vec3.atBottomCenterOf(roof);
-            if ((ticks - MobLifeConfig.rainLookTicks()) % 20 == 0) mob.getNavigation().moveTo(to.x, to.y, to.z, 1.15);
+            var nav = mob.getNavigation();
+            if ((ticks - MobLifeConfig.rainLookTicks()) % 20 == 0) {
+                nav.moveTo(to.x, to.y, to.z, 1.15);
+                // One behind a wall is none, or it stands at the wall in the wet; not for a climber, whose way is planned as if it couldn't.
+                if (nav.getPath() != null && !nav.getPath().canReach() && !(nav instanceof net.minecraft.world.entity.ai.navigation.WallClimberNavigation)) {
+                    nav.stop();
+                    roof = null;
+                }
+            }
             else if (mob.getNavigation().isDone() && mob.position().distanceToSqr(to) < 4) mob.getMoveControl().setWantedPosition(to.x, to.y, to.z, 1.0); // a path ends a block short, still in the wet
         }
 
