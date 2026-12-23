@@ -113,7 +113,7 @@ const PIX = {
   prismarine_shard:['539882 91c2ac 43806e a4d1c2 559a8a 2e6053 7cb3a4 33695b 306456', '//...aa/...abaa/..cadddee/...fddbddaa/...fgbddgagee/....fbbbaddbdeh/....fgbgbdddgi/.....fgbbbddai/.....fabbgbgh/......fgbbgah/......fagaai/.......haai/........ii/'],
   pufferfish:['fba70c 915b15 d8951a 7ea8bd ffc908 bf841b 429bba fafafa 1d2c26 358aa8 b67826 eecf9b d2a44d fce5bc 83500e debd85', '/........a/......abcba..d/.....bceeabbfdd/...abaeeacccddg/...bccaachicgd/..cbihcffffafjkf/ddbcfcfllcfkkmb/gddkffliimkmnno/.gjkckcmmllnlmo/...olnnlnlnmnom/..komnnnlnlnmo/....olnmnlnmom/....pomllmoo/......oooom/']
 };
-const item = (X, n, s=.035) => { const [pal, rows] = PIX[n], c = pal.split(' '), vb = new W.VB(), g = new TH.Group(); rows.split('/').forEach((r, y) => [...r].forEach((k, x) => { if (k !== '.') vb.add(x-7.5, 7.5-y, 0, '#' + c[k.charCodeAt(0)-97]); })); vb.build(g, s); X.s.add(g); g.visible = false; return g; };
+const item = (X, n, s=.035) => { if (!PIX[n]){ const i = W.itemModel(n, s); X.s.add(i); i.visible = false; return i; } const [pal, rows] = PIX[n], c = pal.split(' '), vb = new W.VB(), g = new TH.Group(); rows.split('/').forEach((r, y) => [...r].forEach((k, x) => { if (k !== '.') vb.add(x-7.5, 7.5-y, 0, '#' + c[k.charCodeAt(0)-97]); })); vb.build(g, s); X.s.add(g); g.visible = false; return g; };
 const film = L => L.map(([t, q]) => [t, {a:[0,0,4], ...q}]);
 const WK = {LOOK, around, waters, reef, top:topOf, strand, stand, bubbles, wake, pops, dust, silt, rail, off, set, go, swimmer, item, film, wrap};
 window.TRSETS.WK = WK;
@@ -143,7 +143,7 @@ WK.carried = o => ({dur:o.dur, slow:o.slow || [], uses:o.uses,
 
 // ==== Tideray and Reedlance
 {
-const {trailer, SET, TH, V3, ss, seg, cl, lerp, line, hn} = window.TR, WK = window.TRSETS.WK, {rail, off, film, go, wake} = WK;
+const {trailer, SET, TH, V3, ss, seg, cl, lerp, line, hn} = window.TR, WK = window.TRSETS.WK, {rail, off, film, go, wake, wrap} = WK;
 // ---------- Tideray: a line of them low over a reef; sneak up to one lying there, then swim in its wake and be towed ----------
 trailer('tideray', {...WK.LOOK, title:'Tideray', dur:31.2, still:22.6, slow:[[17.05,17.45,.4]],
   set(X){ X.L = WK.waters(X, {R:33, top:16, depth:18, seed:3}); const clear = (x, z) => Math.hypot(x-1, z-1) < 4.6 || Math.abs(z+1) < 2.4 && x < 3 || x > 2 && Math.abs(z-.6) < 2.2;
@@ -215,7 +215,22 @@ trailer('tideray', {...WK.LOOK, title:'Tideray', dur:31.2, still:22.6, slow:[[17
       [8.75, {at:(X,t,u) => off(X.R3, 3.7-u*.7, 1.5-u*.5, 1.6-u*.8), on:X => X.a.clone().lerp(X.b, .5).lerp(X.R[2].p, .33), focus:X => X.a, follow:14, fov:62, fov2:58, dof:.35, hand:1.1, roll:-3, roll2:3}]]),
     caps:[[.4,'Past the side of the lake there is only air,'],[2.9,'so it turns before the water ends.'],[8.8,''],[9.5,'One starts a game, and those near it join in.'],[13,'']],
     cues:[[.9,X => X.snd('tideray/ambient',.5)],[3.6,X => X.snd('tideray/ambient',.9,1.1)],[5.2,X => X.snd('tideray/ambient',.7,.9)],[7.2,X => X.snd('tideray/ambient',.6,1.05)],[9.7,X => X.snd('tideray/ambient',.9,1.15)],[11.4,X => X.snd('tideray/ambient',.7,.95)]]},
-  // ---- struck: all of them bolt, each its own way; the one he follows leaves a shard
+  // ---- struck from close by: its tail curls up over its back and comes down on him, with a little Poison
+  {dur:10.2, slow:[[2.0,2.3,.4]], uses:X => [],
+    set(X){ X.fa = X.mob('tideray', {s:1}); X.fw = WK.swimmer(X); X.fw.P.hold('sword', .05); },
+    upd(t, X){ const x = 1000, A = X.fa, C = X.fw, me = V3(x+1.35, 6.2, .2); if (X.V && X.V.see) X.V.see(false); if (X.W && X.W.see) X.W.see(false); C.see(true); X.wat.sun = 1; A.stiff = false; A.lag = .4;
+      const H = .9, q = t-H, L = 1.2, y = Math.atan2(1, 0), K = [[-1,x-2.2,6.1,1.6],[H-.1,x+.2,6,.45],[H,x+.25,6,.4],[H+.3,x-.55,6.05,.2],[H+L-.05,x-.7,6.1,.2],[H+L+.2,x+.35,6.15,.2],[H+L+.5,x+.3,6.2,.1],[H+L+1.2,x-.8,7,-2.2],[H+L+2.4,x-4.6,7.4,-5],[H+L+4.2,x-10.5,7.6,-6],[12,x-15,7.8,-7]];
+      go(A, K, t, {mid:.15, bank:.6, yaw:q > .28 && q < L+.45 ? y : undefined}); if (q > .05 && q < .35) A.g.rotation.y = lerp(1.9, y, ss((q-.05)/.3)); A.hurt(q > 0 && q < .4 ? 1 : 0); A.seq2([[0,'glide'],[H,'hurt'],[H+.32,'tail_up',1.4],[H+L,'lash'],[H+L+.75,'dart',1.2],[H+L+2,'swim',1.4]], t, .08);
+      const st = q > L+.14, ill = st ? 1-cl((t-6.6)/.8) : 0; C.line([[-1,me.x,me.y,me.z],[20,me.x,me.y,me.z]].map(([a,b,c,e]) => [a, b+(st ? .5*(1-Math.exp(-(q-L-.14)*3)) : 0), c, e]), t, {lie:0, yaw:t < 3.2 ? -1.571 : -2.2, look:X.a || me}); C.P.hurt(st && (q < L+.54 || ill > 0 && (t*1.25)%1 < .22) ? 1 : 0); C.hit(t, H-.15); if (ill > 0) X.pour('ill', 9*ill, n => X.emit('effect', C.p.clone().add(V3(0,.2,0)), {n, r:.45, v:[0,.6,0], sp:.3, size:.2, life:1, col:'#7ea63a', add:false, op:.9}));
+      X.a = A.g.position.clone(); X.v = C.p.clone(); X.h = C.eye.clone(); X.hd = A.ready ? A.wpos('head') : X.a.clone(); },
+    shots:film([
+      [0, {at:(X,t,u) => V3(1000.2+u*.1,6.75,4.2-u*.4), on:X => X.a.clone().lerp(X.h,.5), focus:X => X.a, follow:7, fov:56, fov2:52, dof:.4}],
+      [1.35, {at:(X,t,u) => V3(1000-.2*u,6.7,3.2-u*.3), on:X => X.a.clone().lerp(X.v,.35).add(V3(0,.25,0)), focus:X => X.a, follow:9, fov:54, fov2:50, dof:.45, hand:1.8}],
+      [3.0, {at:(X,t,u) => X.h.clone().add(V3(-1.5,.1,2.0-u*.2)), on:X => X.h.clone().lerp(X.a,.12), focus:X => X.h, follow:7, fov:60, fov2:54, dof:.35}],
+      [6.2, {at:(X,t,u) => X.h.clone().add(V3(-1.9+u*.2,.25,.7)), on:X => X.h.clone().add(V3(0,-.15,0)), focus:X => X.h, follow:6, fov:54, fov2:48, dof:.35}]]),
+    caps:[[1.1,'Strike it, and the tail comes up over its back.'],[2.4,'It stings once, with a little Poison,'],[4.4,'and is gone.'],[7,'It will not do it again for a while.'],[9.8,'']],
+    cues:[[.4,X => X.snd('tideray/ambient',.6)],[.9,X => { X.snd('tideray/hurt'); X.shake(.35); X.emit('crit', X.a, {n:9, r:.2, sp:2.4, size:.13, life:.5, drag:3}); WK.bubbles(X, X.a, 16, {r:.4, sp:1.4}); }],[1.25,X => X.snd('tideray/raise')],[2.1,X => { X.snd('tideray/lash'); X.shake(.3); }],[2.24,X => { X.shake(.9); X.emit('crit', X.v, {n:12, r:.3, sp:2.8, size:.15, life:.5, drag:3}); WK.bubbles(X, X.v, 22, {r:.4, sp:1.8}); }],[5.4,X => X.snd('tideray/ambient',.6,1.1)],[8,X => X.snd('tideray/ambient',.5,.9)]]},
+  // ---- struck in company: the rest bolt, each its own way; the one he follows leaves a shard
   {dur:15.6, slow:[[2.9,3.2,.4],[10.42,10.75,.45]], uses:X => X.R,
     set(X){ const x = X.hx = 600; WK.waters(X, {x, z:0, R:26, top:15, depth:16, seed:5}); WK.reef(X, x, 1, 0, 7, {thick:3, seed:12, step:1, moss:.5}); WK.reef(X, x-13, 4, -10, 5, {seed:3, step:2}); WK.reef(X, x+14, 5, -8, 5, {seed:14, step:2}); WK.reef(X, x+3, 4, -17, 4, {seed:18, step:1}); WK.stand(X, x-3, -4, 2.6, 7, [3,7], 3); WK.stand(X, x+4, -4, 2, 4, [2,5], 6); WK.stand(X, x-13, -10, 3, 6, [3,6], 7); WK.stand(X, x+14, -8, 3, 6, [3,6], 9); WK.stand(X, x+3, -17, 3, 5, [3,6], 4);
       X.V = WK.swimmer(X, '#d0b03d'); X.sw = X.V.P.hold('sword'); X.sh = WK.item(X, 'prismarine_shard', .032);
@@ -318,11 +333,29 @@ trailer('reedlance', {...WK.LOOK, title:'Reedlance', dur:28, still:13.5, slow:[[
       [6.1, {at:(X,t,u) => X.V.eye.clone().add(V3(1.2-u*.15,.35,-.32-u*.06)), on:X => X.hd.clone().add(V3(0,.15,0)), focus:X => X.hd, follow:8, fov:46, fov2:40, dof:.8, hand:.7}],
       [8.0, {at:(X,t,u) => V3(X.px-1.5-u*.3,3.5+u*.2,5+u*.5), on:(X,t) => X.ph.clone().lerp(X.a, .5).add(V3(0,.25,0)), focus:X => X.a, follow:8, fov:54, fov2:62, dof:.4, hand:1.2}],
       [10.4, {at:(X,t,u) => V3(X.px+3.9+u*.4,4.5,8), on:(X,t) => X.a.clone().lerp(X.ph,.2), focus:X => X.a, follow:9, fov:58, fov2:50, dof:.45}]]),
-    caps:[[.6,'It never goes for you.'],[3.6,'Sneak, and it lets you come close.'],[8.1,'Stop sneaking within four blocks,'],[10.2,'and it slips away.'],[11.9,'']],
+    caps:[[.6,'Leave it alone, and it leaves you alone.'],[3.6,'Sneak, and it lets you come close.'],[8.1,'Stop sneaking within four blocks,'],[10.2,'and it slips away.'],[11.9,'']],
     cues:[[1.4,X => WK.bubbles(X, X.V.eye, 8, {r:.15})],[4.8,X => X.snd('reedlance/ambient',.7)],[5.6,X => WK.bubbles(X, X.V.eye, 6, {r:.1})],[8.65,X => { X.snd('reedlance/ambient',.9,1.15); WK.bubbles(X, X.a, 10, {r:.4}); }],[9.4,X => WK.bubbles(X, X.V.eye, 8, {r:.12})],[11.2,X => X.snd('reedlance/ambient',.6)]]},
-  // ---- struck in its stand: it bolts, he goes after it, and it leaves a Raw Cod or two
+  // ---- struck by a swimmer: it slips off a little, turns, draws back and bites, once
+  {dur:12.4, slow:[[2.72,2.98,.4],[8.52,8.8,.45]], uses:X => [],
+    set(X){ X.fa = X.mob('reedlance', {s:1}); X.fw = WK.swimmer(X); X.fw.P.hold('sword', .05); },
+    upd(t, X){ const x = 1000, A = X.fa, C = X.fw, me = V3(x+1.35, 6.2, .2); if (X.V && X.V.see) X.V.see(false); if (X.W && X.W.see) X.W.see(false); C.see(true); X.wat.sun = 1; A.stiff = false; A.lag = .4;
+      // twice over: he takes the first bite, and is out of the way of the second
+      const two = t > 6.2, H = two ? 6.75 : .9, q = t-H, L = 1.62, side = two ? ss(cl((q-1.42)/.22)) : 0, far = two ? V3(x-1.7,7.5,1.3) : V3(x-1.7,7.6,.1), to = V3(me.x-.55, me.y+.25, me.z), d = to.clone().sub(far).setY(0).normalize(), y = Math.atan2(d.x, d.z);
+      const K = [[H-2,x-1.6,6.6,1.5],[H-.1,x-.4,6.35,.7],[H,x-.4,6.35,.62],[H+.35,x-1.2,6.5,.5],[H+.72,far.x-.3,far.y,far.z],[H+1.1,far.x,far.y,far.z],[H+L-.06,far.x-d.x*.35,far.y,far.z-d.z*.35],[H+L+.13,to.x+(two ? .9 : 0),to.y,to.z],[H+L+.35,to.x+(two ? .8 : -.15),to.y,to.z],[H+L+1.1,x+.2,7.4,-2.6],[H+L+2.3,x-3.2,8.2,-6.8],[H+L+4,x-8,8.8,-10]];
+      go(A, K, t, {mid:.22, bank:.6, yaw:q > .62 && q < L+.4 ? y : undefined}); if (q > .4 && q < .75) A.g.rotation.y = Math.atan2(-1,.1) + wrap(y-Math.atan2(-1,.1))*ss((q-.4)/.3); A.hurt(q > 0 && q < .4 ? 1 : 0); A.seq2([[H-2,'swim'],[H,'hurt'],[H+.3,'dart'],[H+.75,'coil'],[H+L-.02,'gape',1.2],[H+L+.45,'dart',1.3],[H+L+1.6,'swim',1.5]], t, .08);
+      const bit = !two && q > L+.1; C.line([[-1,me.x,me.y,me.z],[20,me.x,me.y,me.z]].map(([a,b,c,e]) => [a, b+(bit ? .55*(1-Math.exp(-(q-L-.1)*3)) : 0)-.35*side, c+.35*side, e-1.35*side]), t, {lie:0, yaw:t < 3 || two && q < 1.8 ? -1.571 : -2.3, look:X.a || far}); C.P.hurt(bit && q < L+.5 ? 1 : 0); C.hit(t, H-.15); if (q > L && q < L+.3) wake(X, 'dash', A.g.position, 40, {r:.2});
+      X.a = A.g.position.clone(); X.v = C.p.clone(); X.h = C.eye.clone(); X.hd = A.ready ? A.wpos('head') : X.a.clone(); },
+    shots:film([
+      [0, {at:(X,t,u) => V3(1000.4+u*.2,6.9,4.6-u*.4), on:X => X.a.clone().lerp(X.h,.5), focus:X => X.a, follow:7, fov:58, fov2:54, dof:.4}],
+      [1.55, {at:(X,t,u) => V3(1000.5-u*.2,6.0,3.2-u*.3), on:X => X.a.clone().lerp(X.h,.45), focus:X => X.hd, follow:9, fov:60, fov2:54, dof:.45, hand:1.8}],
+      [2.85, {at:(X,t,u) => V3(1000.2,6.5,4.3), on:X => X.v.clone().lerp(X.a,.4), focus:X => X.v, follow:9, fov:58, fov2:62, dof:.3, hand:2}],
+      [6.1, {at:(X,t,u) => V3(999.7+u*.2,6.0,4.7-u*.3), on:X => X.a.clone().lerp(X.h,.5), focus:X => X.a, follow:7, fov:60, fov2:54, dof:.35}],
+      [9.3, {at:(X,t,u) => X.h.clone().add(V3(-1.5+u*.2,.15,1.7)), on:X => X.h.clone().lerp(X.a,.1), focus:X => X.h, follow:6, fov:58, fov2:52, dof:.4}]]),
+    caps:[[1,'Strike it, and it slips off,'],[1.7,'turns, and draws back.'],[2.7,'One bite.'],[4,'Then it wants no more of you.'],[6.3,''],[7.6,'It stops turning just before it strikes.'],[8.5,'Move then.'],[12,'']],
+    cues:[...[.9,6.75].map(q => [q, X => { X.snd('reedlance/hurt'); X.shake(.35); X.emit('crit', X.a, {n:9, r:.2, sp:2.4, size:.13, life:.5, drag:3}); WK.bubbles(X, X.a, 16, {r:.4, sp:1.4}); }]),...[1.65,7.5].map(q => [q, X => X.snd('reedlance/coil')]),...[2.52,8.37].map(q => [q, X => { X.snd('reedlance/strike'); X.shake(.4); }]),[2.64,X => { X.shake(1); X.emit('crit', X.v, {n:12, r:.3, sp:2.8, size:.15, life:.5, drag:3}); WK.bubbles(X, X.v, 24, {r:.4, sp:1.8}); }],[8.5,X => WK.bubbles(X, X.a, 16, {r:.3, sp:1.4})],[4.4,X => X.snd('reedlance/ambient',.6)],[10.6,X => X.snd('reedlance/ambient',.6,1.1)]]},
+  // ---- struck again while it still remembers: it only bolts, he goes after it, and it leaves a Voidfish or two
   {dur:14, slow:[[2.1,2.42,.4],[9.4,9.72,.45]], uses:X => [X.A, X.V.h],
-    set(X){ X.cod = [WK.item(X, 'cod', .034), WK.item(X, 'cod', .034)]; const x = X.px; X.H = 2.15; X.H2 = 9.45;
+    set(X){ X.cod = [WK.item(X, 'voidfish', .028), WK.item(X, 'voidfish', .028)]; const x = X.px; X.H = 2.15; X.H2 = 9.45;
       X.K4 = [[2,x,2.95,0],[2.4,x-.3,3.4,1.2],[3,x-1.6,4.3,5.2],[3.8,x+1.2,5.4,11],[4.8,x+6.4,6.2,11.6],[5.6,x+9.2,6.4,8.6],[6.6,x+11.8,6.2,5.2],[7.8,x+10.8,5.7,2.6],[9.45,x+7.4,5.4,2.4],[10,x+6.7,5.25,2.6],[16,x+6.5,5.15,2.7]];
       X.KW = [[-1,x+2.6,3.5,3.4],[0,x+2.2,3.4,2.8],[1.5,x+1.5,3.25,1.7],[2.6,x+1.4,3.25,1.6],[3.4,x+1.2,3.7,2.8],[4.6,x+2.8,4.8,5],[6.2,x+5.4,5.7,5.2],[7.8,x+5.8,5.8,3.7],[9.45,x+6,5.75,3.5],[10.8,x+5.4,5.7,4],[12,x+5.5,5.7,3.9],[13,x+6.05,5.9,3.2],[16,x+6.2,5.9,3.1]]; },
     upd(t, X){ const x = X.px, A = X.A, V = X.V, H = X.H, H2 = X.H2, D = t-H2, out = t > H; X.sw.visible = true; A.stiff = !out; A.lag = .5; A.g.visible = D < 1.5; const see = Math.atan2(1.5, 1.7);
@@ -338,7 +371,7 @@ trailer('reedlance', {...WK.LOOK, title:'Reedlance', dur:28, still:13.5, slow:[[
       [6.2, {at:(X,t,u) => V3(X.px+9-u*.4,6.9-u*.5,9.8-u*2.8), on:(X,t) => X.a.clone().lerp(X.v,.5), focus:(X,t) => t < 8.4 ? X.v : X.a, follow:8, fov:60, fov2:50, dof:.4}],
       [9.3, {at:(X,t,u) => V3(X.px+7.7,5.75-u*.1,.4+u*.1), on:X => X.a.clone().lerp(X.v,.2).add(V3(0,-.3,0)), focus:X => X.a, follow:10, fov:60, fov2:58, dof:.5, hand:1.5}],
       [10.8, {at:(X,t,u) => V3(X.px+7.9-u*.1,5.65+u*.1,1.0+u*.1), on:(X,t) => V3(X.px+6.5,5.4,2.7).lerp(X.v.clone().add(V3(0,.45,0)), .35 + .3*ss((t-12.8)/.4)), focus:(X,t) => t < 12.8 ? X.cod[0].position : X.v, follow:8, fov:54, fov2:48, dof:.65}]]),
-    caps:[[2.4,'Hurt, it bolts for four seconds.'],[6.3,'It has no way to fight back.'],[10.9,'It leaves a Raw Cod or two.'],[13.6,'']],
+    caps:[[2.4,'Struck again soon, it only bolts.'],[10.9,'It leaves a Voidfish or two, now and then bone meal.'],[13.6,'']],
     cues:[[.8,X => X.snd('reedlance/ambient',.6)],[2.15,X => { X.snd('reedlance/hurt'); X.shake(.5); X.emit('crit', X.hd, {n:9, r:.2, sp:2.4, size:.13, life:.5, drag:3}); WK.bubbles(X, X.hd, 20, {r:.4, sp:1.5}); }],[5.4,X => X.snd('reedlance/ambient',.7,1.2)],[8.6,X => X.snd('reedlance/ambient',.5)],[9.45,X => { X.snd('reedlance/death'); X.shake(.4); X.emit('crit', X.a, {n:10, r:.2, sp:2.4, size:.13, life:.5, drag:3}); WK.bubbles(X, X.a, 14, {r:.4, sp:1}); }],[10.9,X => { X.emit('poof', V3(X.px+6.5,5.25,2.7), {n:14, r:.7, sp:.6, size:.4, life:.8, add:false, op:.75, drag:1.5}); WK.bubbles(X, V3(X.px+6.5,5.3,2.7), 10, {r:.5}); }],[13.1,X => WK.bubbles(X, X.v, 6, {r:.3})]]},
   WK.carried({id:'reedlance', snd:'reedlance', mid:.25, near:.95, dur:14.6, uses:X => [],
     away(X, x){ X.L5 = WK.sea(X, x, {top:10, R:26, seed:11, shafts:4}); for (let a=3;a<=12;a++) for (let b=2;b<=4;b++) X.put(x+a, 10, b, 'oak_planks'); for (const [a, b] of [[3,2],[3,4],[7,2],[7,4],[11,2],[11,4]]) for (let y=9;y>X.bed(x+a,b);y--) X.put(x+a, y, b, 'oak_log'); X.ck = X.mob('cod'); X.ck2 = X.mob('cod'); X.cd = WK.item(X, 'cod', .034); X.own = X.player(); X.ownB = X.own.hold('bucket', .034); X.lp5 = X.lamp(V3(x,13,2), '#ffe6bd', .5, 14);
@@ -590,7 +623,7 @@ trailer('bellfish', {...WK.LOOK, title:'Bellfish', dur:29.4, still:14.6, slow:[[
     slow:[[3.93,4.3,.45]],
     cues:[[.7,X => X.snd('bellfish/ambient',.7)],[3.35,X => X.snd('reedlance/ambient',.8)],[3.55,X => { X.snd('bellfish/ambient',1,1.4); for (const f of [X.A, X.B]) WK.bubbles(X, f.g.position, 16, {r:.3, sp:1}); }],[3.95,X => { X.snd('reedlance/strike',1); X.shake(.25); WK.bubbles(X, X.rl, 24, {r:.4}); }],[6.1,X => X.snd('deepwisp/ambient',.7)],[7.4,X => X.snd('bellfish/ambient',.6,1.15)],[10,X => X.snd('bellfish/ambient',.8)]]},
     // ---- hurt, and what it leaves
-    {dur:12, uses:X => [X.A, X.B, X.C, X.W.h], set(X){ X.pf = WK.item(X, 'pufferfish', .04); },
+    {dur:12, uses:X => [X.A, X.B, X.C, X.W.h], set(X){ X.pf = WK.item(X, 'voidfish', .028); },
     upd(t, X){ const {A, B, C, W} = X, P = W.P, H = 1.75, K = 5.35, q = V3(-6, 9.4, 4), dt = t - K, end = K + 1.4; X.sw = X.sw || P.hold('sword', .05); X.sw.visible = true; X.q = q;
       const KA = [[-1,q.x-1,q.y+.1,q.z+.6],[1.2,q.x-.1,q.y,q.z],[H,q.x+.05,q.y,q.z-.05],[H+.5,q.x+1.5,q.y+.55,q.z-1.9],[H+1.3,q.x+3.2,q.y+1.1,q.z-3.2],[4.2,q.x+4.7,q.y+1,q.z-2.6],[K,q.x+5.3,q.y+.7,q.z-1.4],[K+.5,q.x+5.55,q.y+.55,q.z-1.55],[13,q.x+5.6,q.y+.3,q.z-1.6]]; WK.go(A, KA, t, {mid:.42, ...(dt > 0 ? {yaw:.35, pitch:0} : {})}); fish(A, dt >= 0 ? [[0,'glide'],[K,'death']] : [[0,'swim'],[1,'glide'],[H+.1,'dart',1.2],[4,'swim',1.3]], dt >= 0 ? [] : [[H,'hurt']], t, dt >= 0 ? .55*(1-ss(dt/.8)) : sore(t, H)); A.g.visible = t < end; X.dead = line(KA, K+.5).add(V3(0,.45,0));
       [[B,1],[C,-1]].forEach(([f, s], i) => { const S0 = q.clone().add(V3([-1.6,-.5][i],[.7,-.75][i],[-1.4,-2.2][i])), b = H + .05; WK.go(f, [[-1,S0.x-.6,S0.y,S0.z+.3],[b,S0.x,S0.y,S0.z],[b+.6,S0.x-2.4,S0.y+.6*s,S0.z-2.6],[b+2.2,S0.x-6,S0.y+1.4*s,S0.z-6.5],[6.4,S0.x-5,S0.y+1.4*s,S0.z-8],[10,q.x+4.1+i*1.6,q.y+1.3-i*.5,q.z-4.6-i*1.6],[13,q.x+4.6+i*1.7,q.y+1.25-i*.4,q.z-4.9-i*1.4]], t, {mid:.42}); fish(f, [[0,'glide',1,i],[b,'dart',1.2],[b+3.2,'swim'],[9,'glide']], [], t); });
@@ -603,7 +636,7 @@ trailer('bellfish', {...WK.LOOK, title:'Bellfish', dur:29.4, still:14.6, slow:[[
       [5, {at:(X,t,u) => X.dead.clone().add(V3(1.35-u*.1,.25,1.15)), on:X => X.dead.clone().add(V3(-.15,-.1,.1)), follow:9, fov:56, fov2:48, dof:.45, hand:1.8}],
       [7.3, {at:(X,t,u) => X.dead.clone().add(V3(.95,.3,1.05+u*.2)), on:X => X.pf.position.clone().lerp(X.W.eye, .32), focus:(X,t) => t < 8.6 ? X.pf.position : X.W.eye, follow:5, fov:54, fov2:50, dof:.45}],
       [10.1, {at:(X,t,u) => X.W.p.clone().add(V3(.95-u*.1,.75,1.5-u*.1)), on:X => X.W.eye.clone().lerp(X.B.g.position, .42), focus:(X,t) => X.W.p.clone().lerp(X.B.g.position, ss((t-10.5)/.7)), follow:4, fov:62, fov2:58, dof:.3}]]),
-    caps:[[1.9,'Strike one, and the others are gone.'],[4,''],[5.6,'The air goes out of it for good.'],[7.4,'Now and then it leaves a Pufferfish.'],[10.2,'You may need that breath one day.'],[11.8,'']],
+    caps:[[1.9,'Strike one, and the others are gone.'],[4,''],[5.6,'The air goes out of it for good.'],[7.4,'Now and then it leaves a Voidfish.'],[10.2,'You may need that breath one day.'],[11.8,'']],
     slow:[[5.33,5.6,.35]],
     cues:[[0,X => { X.pf.visible = false; }],[.6,X => X.snd('bellfish/ambient',.8)],[1.75,X => { X.snd('bellfish/hurt',1); X.shake(.3); X.emit('crit', X.A.g.position, {n:8, r:.2, sp:2, size:.13, life:.4}); WK.bubbles(X, X.A.g.position, 16, {r:.3}); }],[1.9,X => { for (const f of [X.B, X.C]) WK.bubbles(X, f.g.position, 14, {r:.3, sp:1}); }],[5.35,X => { X.snd('bellfish/hurt',.7); X.shake(.45); X.emit('crit', X.A.g.position, {n:10, r:.2, sp:2.4, size:.14, life:.4}); }],[5.45,X => { X.snd('bellfish/death',1); WK.bubbles(X, X.A.g.position.clone().add(V3(0,.3,0)), 60, {r:.35, sp:2, size:.19, life:1.4, drag:2}); }],[6.75,X => X.emit('poof', X.dead.clone().add(V3(0,-.35,0)), {n:12, r:.4, sp:.4, size:.38, life:.8, add:false, op:.5, col:'#cdeef0'})]]},
     WK.carried({id:'bellfish', snd:'bellfish', mid:.42, dur:14.4, uses:X => [],
