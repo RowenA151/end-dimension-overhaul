@@ -399,6 +399,11 @@
           "title": "guide.endoverhaul.title.frays"
         },
         {
+          "page": "meetings",
+          "icon": "minecraft:lead",
+          "title": "guide.endoverhaul.title.meetings"
+        },
+        {
           "page": "chorus_fruit_on_a_stick"
         },
         {

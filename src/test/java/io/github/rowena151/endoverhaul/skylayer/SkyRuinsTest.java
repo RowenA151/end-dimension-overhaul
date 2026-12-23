@@ -96,6 +96,7 @@ class SkyRuinsTest {
             Set<SkyWalk.At> on = w.land.reach(start);
             int prizes = 0;
             for (var b : w.land.blocks().entrySet()) {
+                if (b.getValue() == Mat.WICK) assertTrue(on.contains(b.getKey()), "no way to the Wick at " + b.getKey() + " of " + w.r);
                 if (b.getValue() != Mat.RUIN_URN && !b.getValue().name().startsWith("CITY_CHEST")) continue;
                 prizes++;
                 SkyWalk.At p = b.getKey();
@@ -110,17 +111,19 @@ class SkyRuinsTest {
     @Test
     void theyKeepToTheSkyAndNothingHangsFromNothing() {
         for (World w : some()) {
-            int shulkers = 0;
+            int shulkers = 0, wicks = 0;
             for (var b : w.land.blocks().entrySet()) {
                 SkyWalk.At p = b.getKey();
                 Mat m = b.getValue();
                 if (Math.hypot(p.x() - w.r.x(), p.z() - w.r.z()) > 13) continue;
                 assertTrue(p.y() >= P.biomeBottom() && p.y() <= 447, m + " out of the sky at " + p);
                 if (m == Mat.SHULKER) shulkers++;
-                if (m == Mat.SHULKER || m == Mat.RUIN_URN) assertTrue(w.land.solid(p.x(), p.y() - 1, p.z()), m + " on nothing at " + p);
+                if (m == Mat.WICK) wicks++;
+                if (m.living() || m == Mat.RUIN_URN) assertTrue(w.land.solid(p.x(), p.y() - 1, p.z()), m + " on nothing at " + p);
                 if (SkyWalk.VINES.contains(m)) assertTrue(w.land.blocks().get(new SkyWalk.At(p.x(), p.y() + 1, p.z())) != null, "a vine from nothing at " + p + " of " + w.r);
             }
             assertEquals(w.r.kind() == SkyRuins.Kind.TORN_TOWER ? w.r.shulkers() : 0, shulkers, "shulkers of " + w.r);
+            assertEquals(w.r.kind() == SkyRuins.Kind.TORN_TOWER && w.r.wick() ? 1 : 0, wicks, "Wicks of " + w.r);
         }
     }
 

@@ -14,6 +14,8 @@ import java.util.SplittableRandom;
  * <li><b>Two levels</b>: in some stretches that body sinks lower and a second net of rivers runs over it.</li>
  * <li><b>Falls</b>: thin columns of falling water from the upper rivers to the lower water, or from a lake into the void.</li>
  * <li><b>Reefs</b>: slate hung in the thick of a lake; now and then a broad one that carries a cairn of the First.</li>
+ * <li><b>Air bells</b>: hollow rocks hung in a lake, open below, their crowns out of the water. Air stands inside, so a swimmer
+ * can come up into one, breathe and climb out on its ledge.</li>
  * </ul>
  *
  * <p>Nothing holds the water but the shape: {@link #held} is where it may stand, and {@code mixin/HeldWaterMixin} keeps it from
@@ -43,13 +45,16 @@ public final class HangingWaters {
      * @param voidFalls   chance a cell under a lake or lane holds one, into the void
      * @param reefs       how readily reefs form (0: none, 1: everywhere it is deep enough)
      * @param cairnCell   grid that may hold one cairn reef per cell, blocks
+     * @param bellCell    grid that may hold one air bell per cell, blocks
+     * @param bellChance  chance a cell with room for one holds it
+     * @param bellRadius  an air bell's middle radius outside, blocks
      * @param bottomMin   lowest y the water reaches (the falls go on to the sea)
      * @param seaLevel    the tear sea's surface, y
      */
     public record Settings(boolean enabled, double share, double scale, int level, double levelSwing, double lakeShare, double lakeScale, double lakeDepth,
             double laneScale, double laneWidth, double laneDepth, double upperShare, double upperRise, double lowerDrop, double upperWidth, double upperDepth,
-            int fallCell, double upperFalls, double voidFalls, double reefs, int cairnCell, int bottomMin, int seaLevel) {
-        public static final Settings DEFAULT = new Settings(true, 0.55, 420, -29, 4, 0.26, 125, 15, 140, 6, 7.5, 0.35, 8, 9, 11, 8, 26, 0.5, 0.12, 0.3, 160, -52, -56);
+            int fallCell, double upperFalls, double voidFalls, double reefs, int cairnCell, int bellCell, double bellChance, double bellRadius, int bottomMin, int seaLevel) {
+        public static final Settings DEFAULT = new Settings(true, 0.55, 420, -29, 4, 0.26, 125, 15, 140, 6, 7.5, 0.35, 8, 9, 11, 8, 26, 0.5, 0.12, 0.3, 160, 60, 0.8, 8, -52, -56);
     }
 
     /** What the waters read of the world: pure functions of the seed and position. */
@@ -74,11 +79,17 @@ public final class HangingWaters {
         /** The cairn reef this column belongs to, or null. */
         public Cairn cairn;
         public double cairnD;
+        /** The air bell this column belongs to, or null, and the column's distance from its middle, its wall's bumps evened out. */
+        public Bell bell;
+        public double bellD;
+        /** The bell's air here: from {@code airBottom} up to, not at, {@code airTop} (none where they are equal). */
+        public int airBottom, airTop;
 
         public void clear() {
             depth = upperDepth = 0;
-            top = bottom = upperTop = upperBottom = fallTop = fallBottom = 0;
+            top = bottom = upperTop = upperBottom = fallTop = fallBottom = airBottom = airTop = 0;
             cairn = null;
+            bell = null;
         }
 
         public boolean wet() {
@@ -89,8 +100,14 @@ public final class HangingWaters {
             return fallTop > fallBottom;
         }
 
+        /** Whether block y is the air inside a bell. */
+        public boolean air(int y) {
+            return y >= airBottom && y < airTop;
+        }
+
         /** Whether block y lies in a standing body, reefs and all. */
         public boolean body(int y) {
+            if (air(y)) return false;
             return depth > 0 && y >= bottom && y < top || upperDepth > 0 && y >= upperBottom && y < upperTop;
         }
 
@@ -103,6 +120,31 @@ public final class HangingWaters {
     /** A cairn's reef: its middle and its floor block's y. */
     public record Cairn(int x, int z, int floor, long seed) {}
 
+    /**
+     * An air bell: its middle, its topmost rock's y, its rim's lowest y, the first y of the air in it, its radius outside, and the
+     * way its door faces (radians).
+     */
+    public record Bell(int x, int z, int crown, int mouth, int air, double r, double door, long seed) {
+        /** Radius of the rock at height y. */
+        double outer(int y) {
+            return y > crown || y < mouth ? 0 : dome((crown + 1.0 - y) / (crown + 1 - mouth)) * r;
+        }
+
+        /** Radius of the hollow at height y. */
+        double inner(int y) {
+            int top = crown - 2;
+            return y > top || y < mouth ? 0 : dome((top + 1.0 - y) / (top + 1 - mouth)) * (r - BELL_WALL);
+        }
+
+        private static double dome(double t) {
+            return Math.sqrt(1 - (1 - t) * (1 - t));
+        }
+    }
+
+    /** An air bell's wall, how far its ledge reaches in, half its door's width (radians), and the most of it above and under the surface, blocks. */
+    private static final double BELL_WALL = 2.1, BELL_LEDGE = 2, BELL_DOOR = 0.5;
+    private static final int BELL_OVER = 3, BELL_UNDER = 9;
+
     /** The cairn reef's radius, blocks, and how far under the surface its floor lies. */
     public static final double CAIRN_R = 7.5;
     public static final int CAIRN_UNDER = 10;
@@ -114,6 +156,7 @@ public final class HangingWaters {
     private final Simplex region, level, warp, lake, lane, upper, two, coast, wide, reef;
     private final double regionCut, lakeCut, twoCut;
     private final CellCache<Cairn> cairns = new CellCache<>(4096, this::makeCairn);
+    private final CellCache<Bell> bells = new CellCache<>(4096, this::makeBell);
 
     public HangingWaters(long seed, Settings s, Probe probe) {
         this.seed = seed;
@@ -187,7 +230,8 @@ public final class HangingWaters {
         bodies(x, z, c);
         if (!c.wet()) return;
         fall(x, z, c);
-        if (c.depth < CAIRN_UNDER) return;
+        if (c.depth > 0) inBell(x, z, c);
+        if (c.bell != null || c.depth < CAIRN_UNDER) return;
         int i = Math.floorDiv(x, s.cairnCell()), j = Math.floorDiv(z, s.cairnCell());
         Cairn k = cairns.get(i, j);
         if (k == null) return;
@@ -195,6 +239,19 @@ public final class HangingWaters {
         if (d > CAIRN_R + 1) return;
         c.cairn = k;
         c.cairnD = d;
+    }
+
+    private void inBell(int x, int z, Column c) {
+        Bell b = bell(Math.floorDiv(x, s.bellCell()), Math.floorDiv(z, s.bellCell()));
+        if (b == null) return;
+        double d = Math.hypot(x - b.x(), z - b.z());
+        if (d > b.r() + 3) return;
+        c.bell = b;
+        c.bellD = d / (1 + 0.1 * coast.noise(x / 8.0 + 90, z / 8.0));
+        int y = b.air();
+        while (c.bellD < b.inner(y)) y++;
+        c.airBottom = b.air();
+        c.airTop = y;
     }
 
     private void bodies(int x, int z, Column c) {
@@ -253,16 +310,32 @@ public final class HangingWaters {
 
     /** Whether block (x, y, z) of a column is a reef's rock. */
     public boolean rock(Column c, int x, int y, int z) {
+        if (c.bell != null) return bellRock(c, x, y, z);
         if (c.depth <= 5 || y < c.bottom || y >= c.top) return false;
         if (c.cairn != null) {
             int f = c.cairn.floor();
             if (y <= f) return c.cairnD <= CAIRN_R && y > f - 1 - 3 * (1 - c.cairnD * c.cairnD / (CAIRN_R * CAIRN_R)) && y > c.bottom;
             return false; // open water over the cairn
         }
-        if (s.reefs() <= 0 || y > c.top - 4 || y < c.bottom + 2) return false;
-        double a = x / 11.0, b = y * 1.9 / 11, d = z / 11.0;
+        if (s.reefs() <= 0 || y > c.top - 3 || y < c.bottom + 2) return false;
+        double a = x / 16.0, b = y * 1.6 / 16, d = z / 16.0;
         double n = (reef.noise(a, d) + coast.noise(a + 7, b) + wide.noise(d - 9, b)) / 1.9;
-        return n > 0.85 - s.reefs() * 1.1;
+        // round off toward the water's faces instead of cut flat there
+        double mid = Math.abs((y + 0.5 - c.bottom) / (c.top - c.bottom) * 2 - 1);
+        return n > 0.85 - s.reefs() * 1.1 + 0.35 * mid * mid * mid;
+    }
+
+    /** A bell's rock: a rough dome with a hollow in it, a door on one side of its rim and a ledge at the water inside. */
+    private static boolean bellRock(Column c, int x, int y, int z) {
+        Bell b = c.bell;
+        // a ragged rim
+        int rim = b.mouth() + (int) Math.floorMod(mix(b.seed() ^ (x * 31L + z)) >>> 7, 3L);
+        if (y < rim || y > b.crown() || c.bellD >= b.outer(y)) return false;
+        double turn = Math.abs(Math.IEEEremainder(Math.atan2(z - b.z(), x - b.x()) - b.door(), Math.PI * 2));
+        if (y < b.air() - 1 && turn < BELL_DOOR) return false;
+        double in = b.inner(y);
+        if (y < b.air() && y >= b.air() - 2 && turn > BELL_DOOR * 2) in -= BELL_LEDGE;
+        return c.bellD >= in;
     }
 
     /** Whether water may stand or fall at block (x, y, z). */
@@ -275,6 +348,43 @@ public final class HangingWaters {
     /** The cairn reef of grid cell (i, j), or null: in the middle of a deep lake, clear of the shoals. */
     public Cairn cairn(int i, int j) {
         return s.enabled() ? cairns.get(i, j) : null;
+    }
+
+    /** The air bell of grid cell (i, j), or null. */
+    public Bell bell(int i, int j) {
+        return s.enabled() && s.bellChance() > 0 ? bells.get(i, j) : null;
+    }
+
+    private Bell makeBell(int i, int j) {
+        long h = mix(seed ^ 0x2545F4914F6CDD1DL ^ mix(((long) i << 32) ^ (j & 0xFFFFFFFFL)));
+        SplittableRandom r = new SplittableRandom(h);
+        if (r.nextDouble() >= s.bellChance()) return null;
+        double rad = s.bellRadius() * (0.8 + 0.4 * r.nextDouble()), door = r.nextDouble() * Math.PI * 2;
+        int q = s.bellCell(), pad = (int) rad + 4;
+        if (q <= 2 * pad) return null;
+        Column c = new Column();
+        tries:
+        for (int t = 0; t < 24; t++) {
+            int x = i * q + pad + r.nextInt(q - 2 * pad), z = j * q + pad + r.nextInt(q - 2 * pad);
+            bodies(x, z, c);
+            int under = Math.min(BELL_UNDER, (int) c.depth - 3), top = c.top;
+            if (under < 7 || c.upperDepth > 0 || top + BELL_OVER >= ceiling() || !probe.open(x, z)) continue;
+            for (int k = 0; k < 16; k++) {
+                double a = k * Math.PI / 8;
+                int ax = x + (int) Math.round(Math.cos(a) * (rad + 1)), az = z + (int) Math.round(Math.sin(a) * (rad + 1));
+                bodies(ax, az, c);
+                // water all round it, down past its rim
+                if (c.depth < under || c.upperDepth > 0 || Math.abs(c.top - top) > 1 || !probe.open(ax, az)) continue tries;
+            }
+            if (s.cairnCell() > 0)
+                for (int e = -1; e <= 1; e++)
+                    for (int f = -1; f <= 1; f++) {
+                        Cairn k = cairns.get(Math.floorDiv(x, s.cairnCell()) + e, Math.floorDiv(z, s.cairnCell()) + f);
+                        if (k != null && Math.hypot(k.x() - x, k.z() - z) < CAIRN_R + rad + 6) continue tries;
+                    }
+            return new Bell(x, z, top + BELL_OVER - 1, top - under, top - under + 4, rad, door, h);
+        }
+        return null;
     }
 
     private Cairn makeCairn(int i, int j) {

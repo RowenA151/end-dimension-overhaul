@@ -38,7 +38,7 @@ final class SkyVolume {
 
     /** What is at (x, z) from the middle and height {@code h}; null for air. */
     Mat get(int x, int h, int z) {
-        int m = in(x, h, z) ? vol[at(x, h, z)] : 0;
+        int m = in(x, h, z) ? vol[at(x, h, z)] & 255 : 0;
         return m == 0 ? null : MATS[m - 1];
     }
 
@@ -54,7 +54,7 @@ final class SkyVolume {
 
     /** Whether it is something kept there for whoever comes: nothing may stand on it. */
     static boolean kept(Mat m) {
-        return m == Mat.URN || m == Mat.STAR_URN || m == Mat.WYRM_EGG || m != null && m.name().contains("VAULT");
+        return m == Mat.URN || m == Mat.STAR_URN || m == Mat.RUIN_URN || m != null && m.living() || m == Mat.WYRM_EGG || m != null && m.name().contains("VAULT");
     }
 
     /** How far a fight's floor should rise or sink at (x, z) from the middle. */
@@ -117,7 +117,7 @@ final class SkyVolume {
         for (int x = -r; x <= r; x++)
             for (int z = -r; z <= r; z++)
                 for (int h = low; h <= high; h++) {
-                    int m = vol[at(x, h, z)];
+                    int m = vol[at(x, h, z)] & 255;
                     if (m == 0) continue;
                     int wx = mx + x, wz = mz + z;
                     long k = key(wx >> 4, wz >> 4);

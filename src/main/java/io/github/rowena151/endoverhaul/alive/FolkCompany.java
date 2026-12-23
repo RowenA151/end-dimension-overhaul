@@ -183,6 +183,14 @@ public final class FolkCompany {
         greetAt = self.tickCount + MobLifeConfig.greetCooldown();
     }
 
+    /** It shows {@code mood} (perk, look_up or greet) to {@code to}, if it is free to. Returns whether it does. */
+    boolean show(String mood, LivingEntity to) {
+        if (!free() || folk.waiting() != null || !folk.isUnbound() && mood.equals("look_up")) return false;
+        show(folk.isUnbound() ? "free_" + mood : mood);
+        face(to, true);
+        return true;
+    }
+
     /** It greets the nearest of the dragons' people it can see, and is answered. Returns whether there was one. Public for tests and films. */
     public boolean greet(ServerLevel level) {
         if (!free() || folk.waiting() != null) return false;
