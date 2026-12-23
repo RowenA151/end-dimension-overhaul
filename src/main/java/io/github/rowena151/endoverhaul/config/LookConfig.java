@@ -216,6 +216,11 @@ public final class LookConfig {
     public static final Num SHADE_SLANT = d("dragonShade", "slant", 0.5, 0.0, 2.0, "How far to the side it falls, as a share of the End light's own slant (0: straight under the dragon).");
     public static final Num SHADE_SIGHT = d("dragonShade", "sight", 160.0, 16.0, 512.0, "It is seen from this far, blocks.");
 
+    // ---- light shafts in air, under a Void Froglight (client/WaterShafts) ----
+    public static final Num AIR_SHAFTS = d("airShafts", "strength", 0.2, 0.0, 1.0, "Strength of the shaft of light a Void Froglight casts down through open air, to the floor or as far as its length allows (0: none).");
+    public static final Num AIR_SHAFT_LEAST = t("airShafts", "leastDrop", 4, 1, 64, "It casts one only with this much air under it, blocks.");
+    public static final Num AIR_SHAFT_LENGTH = t("airShafts", "length", 18, 2, 64, "The longest it can be, blocks.");
+
     // ---- the light round End Crystals (client/CrystalHalo) ----
     public static final Num HALO = d("crystalHalo", "strength", 0.6, 0.0, 2.0, "Strength of the light in the air round an End Crystal (0: none).");
     public static final Num HALO_SIZE = d("crystalHalo", "size", 3.6, 0.5, 16.0, "How far out from it that reaches, blocks (from afar a little more).");
