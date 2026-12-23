@@ -7,6 +7,8 @@ import io.github.rowena151.endoverhaul.boneshoals.BoneShoals;
 import io.github.rowena151.endoverhaul.boneshoals.DragonMarrow;
 import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
 import io.github.rowena151.endoverhaul.boneshoals.KnuckleboneSpawner;
+import io.github.rowena151.endoverhaul.boneshoals.BreathBoneBlock;
+import io.github.rowena151.endoverhaul.boneshoals.BreathBones;
 import io.github.rowena151.endoverhaul.boneshoals.MarrowBoneBlock;
 import io.github.rowena151.endoverhaul.item.TooltipBlockItem;
 import io.github.rowena151.endoverhaul.item.TooltipItem;
@@ -44,6 +46,9 @@ public final class ModBoneShoals {
     public static final DeferredBlock<MarrowBoneBlock> MARROW_BONE = BLOCKS.register("marrow_bone",
             () -> new MarrowBoneBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BONE_BLOCK).lightLevel(MarrowBoneBlock::light).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK))); // moved while lit, it would stay lit
     public static final DeferredItem<BlockItem> MARROW_BONE_ITEM = ITEMS.register("marrow_bone", () -> new TooltipBlockItem(MARROW_BONE.get(), new Item.Properties()));
+    public static final DeferredBlock<BreathBoneBlock> BREATH_BONE = BLOCKS.register("breath_bone",
+            () -> new BreathBoneBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BONE_BLOCK).lightLevel(BreathBoneBlock::light).pushReaction(PushReaction.BLOCK)));
+    public static final DeferredItem<BlockItem> BREATH_BONE_ITEM = ITEMS.register("breath_bone", () -> new TooltipBlockItem(BREATH_BONE.get(), new Item.Properties()));
     public static final DeferredBlock<BonePlumeBlock> BONE_PLUME = BLOCKS.register("bone_plume",
             () -> new BonePlumeBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).noCollission().instabreak().noOcclusion()
                     .lightLevel(BonePlumeBlock::light).pushReaction(PushReaction.DESTROY)));
@@ -74,6 +79,8 @@ public final class ModBoneShoals {
         NeoForge.EVENT_BUS.addListener(BonePlumeBlock::onLevelTick);
         NeoForge.EVENT_BUS.addListener(BoneBreath::onLevelTick);
         NeoForge.EVENT_BUS.addListener(BoneBreath::onStopped);
+        NeoForge.EVENT_BUS.addListener(BreathBones::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(BreathBones::onStopped);
         NeoForge.EVENT_BUS.addListener(DragonMarrow::onUse);
     }
 }
