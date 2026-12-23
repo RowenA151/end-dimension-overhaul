@@ -79,6 +79,7 @@ const holes = X => { X.hole = 0; let skins = null, shown = 0; const load = K => 
 // a part where it stands about in its hall: none of the fight's chain, key or beams
 const quietKeeper = (X, K, kp, t) => { X.key.intensity = X.k3; X.sun.material.uniforms.o.value = .2; X.links.forEach(m => m.visible = false); X.au?.forEach(f => f(0)); [X.key2, X.gl, X.gl2, X.aw].forEach(m => m.visible = false); X.mend.intensity = X.dl3.intensity = 0; X.Pw.g.visible = X.Dw.g.visible = false; if (K.ready && K.bone('chain_1')) K.bone('chain_1').visible = true;
   const eye = K.ready ? K.bone('head').localToWorld(V3(0,2,-10)) : V3(0,3,-4), b = X.rim.position, h = Math.hypot(b.x, b.z) || 1; X.eyeM.color.set('#5fffc8').multiplyScalar(1.2); X.glow.position.copy(eye).add(V3(0,.1,.5)); X.glow.intensity = .32; X.lan.position.set(kp.x+b.x/h*2.3, 3.6, kp.z+b.z/h*2.3); X.lan.intensity = 1.25; X.torch.intensity = 1.5+Math.sin(t*11)*.1; };
+window.TR.HEAP = {rig, loose, HEAP, ASM, AT, FALL}; // the book's own film of the Keeper lies and falls the same way
 const DIE = 29.95, HIT = [18.35, 18.95, 19.55, 29.73]; // when it starts to come apart; when the sword lands
 trailer('threshold-keeper', {...DUSK, title:'Threshold Keeper', dur:37.5, still:10, slow:[[22.26,22.5,.35],[29.72,29.98,.35]],
   set(X){ vaultHall(X); const K = X.K = X.mob('threshold-keeper'); K.still = true; K.stiff = true; X.P = X.player(); X.sw = X.P.hold('sword', .05);

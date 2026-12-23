@@ -26,7 +26,7 @@ const marks = () => document.querySelectorAll('[data-act=sound]').forEach(b => {
 // (scripts/book-film-trailer.js). The packs may be shown in a film but not handed on, so the page gets the film and never their files:
 // uploaded beside the book (/_blob/<id>, a version of the book holds only 256 MiB), or films/<id>.mp4 where no address is given.
 // The film lies over the live scene and takes its clock, so the timeline, keys, sound and full screen work alike; if it can't load, the live scene plays.
-const FILMS = {peeled:'/_blob/52e7bdbf0c43314b3c7de9f0423e40d0', onlooker:'/_blob/eea14ded16d39cb700b42f8c3caf5348', custodian:'/_blob/d1afd7fa08f06d91a1438b9a6e23b525', lith:'/_blob/5d322fe1579c321cbc2b2aaf8fe69b7f', 'shellless-shulker':'/_blob/0a6148360c789000569b907a5035e658', 'wyrm-shadow':'/_blob/671ace242c21b193dcf9e67a5881f9f7', enderman:'/_blob/10743d60440fe2f69e4048cbfd719560', shulker:'/_blob/b7dccffd15eb67b8b3fae19d767c6b73', meetings:'/_blob/65ca8ad45d116654142824aa1a7f0c4a'}; // the ones with an Enderman, a shulker or a cat in them
+const FILMS = {peeled:'/_blob/52e7bdbf0c43314b3c7de9f0423e40d0', onlooker:'/_blob/eea14ded16d39cb700b42f8c3caf5348', custodian:'/_blob/d1afd7fa08f06d91a1438b9a6e23b525', lith:'/_blob/5d322fe1579c321cbc2b2aaf8fe69b7f', 'shellless-shulker':'/_blob/0a6148360c789000569b907a5035e658', 'wyrm-shadow':'/_blob/671ace242c21b193dcf9e67a5881f9f7', enderman:'/_blob/10743d60440fe2f69e4048cbfd719560', shulker:'/_blob/09a67fb7cbc9a11235c3eb25086da402', meetings:'/_blob/65ca8ad45d116654142824aa1a7f0c4a'}; // the ones with an Enderman, a shulker or a cat in them
 const REELS = new Map(); // whole films in memory, the last two: many hosts can't start a film from its middle, so the slider needs all of it
 async function reel(id, e){
   if (REELS.has(id)) return REELS.get(id); const ctl = new AbortController(), gone = setInterval(() => { if (!e.isConnected) ctl.abort(); }, 700);
@@ -177,13 +177,13 @@ W.dome = dome;
 // Blocks that glow light what stands round them, block by block and in their own colour, as the game's block light does: a
 // flood from each of them through the open cells of the set, kept in one small 3D picture that every solid material looks up.
 // [light level, colour]; a glowing block that isn't named here gets level 7 and the colour of its own bright pixels.
-const GLOW = {torch:[14,'#ffb870'], lantern:[15,'#ffc27c'], campfire:[15,'#ffb060'], soul_torch:[10,'#a9c8ff'], soul_lantern:[10,'#a9c8ff'], soul_campfire:[10,'#a9c8ff'], end_rod:[14,'#f4e9ff'], glowstone:[15,'#ffd89a'], sea_lantern:[15,'#d8f0ec'], shroomlight:[15,'#ffb274'], ochre_froglight:[15,'#ffe2a8'],
+const GLOW = {torch:[14,'#ffb870'], wall_torch:[14,'#ffb870'], soul_wall_torch:[10,'#a9c8ff'], lantern:[15,'#ffc27c'], campfire:[15,'#ffb060'], soul_torch:[10,'#a9c8ff'], soul_lantern:[10,'#a9c8ff'], soul_campfire:[10,'#a9c8ff'], end_rod:[14,'#f4e9ff'], glowstone:[15,'#ffd89a'], sea_lantern:[15,'#d8f0ec'], shroomlight:[15,'#ffb274'], ochre_froglight:[15,'#ffe2a8'],
   verdant_froglight:[15,'#d6f5cf'], pearlescent_froglight:[15,'#f3d9ee'], lava:[15,'#ff9a4a'], beacon:[15,'#d5f6f2'], redstone_lamp:[15,'#ffcb8c'], crying_obsidian:[8,'#9a5cff'], respawn_anchor:[10,'#b06cff'], amethyst_cluster:[5], large_amethyst_bud:[4], glow_lichen:[7], cave_vines_plant:[10,'#ffc070'], spore_blossom:[0], sculk_catalyst:[6],
   end_portal_frame:[1], drift_crystal:[8], shelf_crystal:[7], hoard_crystal:[7], fixed_star:[15,'#e6f3ff'], mote_light:[12], breath_moss:[2], breath_moss_carpet:[2], veined_end_stone:[2], steeped_end_stone:[3], breathing_slate:[3], domain_coral_block:[4], void_tendril:[4], duskcap:[11], breathbloom:[8], stormglass:[8], upfall_crystal:[10], upfall_cluster:[11], wyrm_egg:[3], suspended_end_stone:[2]};
-const toneOf = b => { const [, c] = GLOW[b] || []; if (c) return new TH.Color(c).lerp(new TH.Color('#ffffff'), .25); const cv = bgeo(b).mat.map.image, d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, L = []; for (let i=0;i<d.length;i+=4) if (d[i+3] > 100) L.push([d[i]*.3 + d[i+1]*.59 + d[i+2]*.11, d[i], d[i+1], d[i+2]]);
+const toneOf = b => { const [, c] = GLOW[b.split('#')[0]] || []; if (c) return new TH.Color(c).lerp(new TH.Color('#ffffff'), .25); const cv = bgeo(b).mat.map.image, d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, L = []; for (let i=0;i<d.length;i+=4) if (d[i+3] > 100) L.push([d[i]*.3 + d[i+1]*.59 + d[i+2]*.11, d[i], d[i+1], d[i+2]]);
   L.sort((p, q) => q[0] - p[0]); const n = Math.max(1, L.length*.25|0), q = [1,2,3].map(k => L.slice(0, n).reduce((a, p) => a + p[k], 0)/n), m = Math.max(...q, 1); return new TH.Color(...q.map(v => .25 + .75*Math.pow(v/m, 1.5))); }; // a quarter white: the game's own block light has hardly any colour
 function flood(cells, solid){
-  const src = []; for (const [x, y, z, b] of cells.values()) if (isBlk(b) && bgeo(b).mat.emissiveMap){ const l = (GLOW[b] || [7])[0]; if (l > 1) src.push([x, y, z, l, b]); } if (!src.length) return null;
+  const src = []; for (const [x, y, z, b] of cells.values()) if (isBlk(b) && bgeo(b).mat.emissiveMap){ const l = (GLOW[b.split('#')[0]] || [7])[0]; if (l > 1) src.push([x, y, z, l, b]); } if (!src.length) return null;
   // parts of a set stand far apart: only the stretches of x with light in them are kept, side by side
   const xs = src.map(q => [q[0] - q[3], q[0] + q[3]]).sort((a, b) => a[0] - b[0]), runs = []; for (const [a, b] of xs){ const r = runs[runs.length-1]; if (r && a <= r[1] + 2) r[1] = Math.max(r[1], b); else runs.push([a, b]); }
   while (runs.length > 8){ let k = 1; for (let i=2;i<runs.length;i++) if (runs[i][0] - runs[i-1][1] < runs[k][0] - runs[k-1][1]) k = i; runs[k-1][1] = runs[k][1]; runs.splice(k, 1); }
@@ -197,11 +197,11 @@ function flood(cells, solid){
   const t = new TH.DataTexture3D(out, w, h, d); t.format = TH.RGBAFormat; t.type = TH.UnsignedByteType; t.minFilter = t.magFilter = TH.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true;
   return {map:{value:t}, runs:{value:Array.from({length:8}, (_, i) => new TH.Vector3(...(runs[i] || [1e6, 1e6-1, 0])))}, lo:{value:new TH.Vector3(0, lo[0], lo[1])}, size:{value:new TH.Vector3(w, h, d)}, k:{value:1}};
 }
-// lets a solid material see that light. Materials the whole page shares get a copy of their own for this set.
+// lets a solid material see that light. Materials the whole page shares, or another set has lit, get a copy of their own for this set.
 function glowlit(root, G, mine){
   root.traverse(m => { let q = m.material; if (!m.isMesh || !q || !q.isMeshLambertMaterial || q.userData.lit === G) return;
-    if (q.userData.pool){ if (!mine.has(q)){ const c = q.clone(); c.onBeforeCompile = q.onBeforeCompile; c.userData = {...q.userData, pool:false}; mine.set(q, c); } q = m.material = mine.get(q); if (q.userData.lit === G) return; }
-    q.userData.lit = G; const was = q.onBeforeCompile; q.customProgramCacheKey = () => 'glowlit' + was; q.needsUpdate = true;
+    if (q.userData.pool || q.userData.lit){ if (!mine.has(q)){ const c = q.clone(); c.onBeforeCompile = q.userData.raw || q.onBeforeCompile; c.userData = {...q.userData, pool:false, lit:null, raw:null, lis:false}; mine.set(q, c); } q = m.material = mine.get(q); if (q.userData.lit === G) return; }
+    q.userData.lit = G; const was = q.userData.raw = q.onBeforeCompile; q.customProgramCacheKey = () => 'glowlit' + was; q.needsUpdate = true;
     q.onBeforeCompile = (s, r) => { was.call(q, s, r); Object.assign(s.uniforms, {gMap:G.map, gRuns:G.runs, gLo:G.lo, gSize:G.size, gK:G.k});
       s.vertexShader = 'uniform vec3 gRuns[8], gLo, gSize; varying vec4 vGlow;\n' + s.vertexShader.replace('#include <fog_vertex>', `#include <fog_vertex>
         { mat4 gm = modelMatrix;
@@ -346,7 +346,7 @@ function stage(id, o){
   Object.assign(key.shadow.camera, {left:-S0, right:S0, top:S0, bottom:-S0, near:1, far:o.far || 50}); key.shadow.mapSize.set(2048,2048); key.shadow.bias = -.0015; key.shadow.normalBias = .04; key.shadow.radius = (o.soft ?? .1)*1024/S0; s.add(key, key.target);
   const rim = new TH.DirectionalLight(o.rimCol || '#9d86ff', (o.rim ?? .5)*1.9); rim.position.set(-7,5,-9); s.add(rim); const fill = new TH.DirectionalLight(o.fillCol || '#c4b8ff', o.fill ?? .3); s.add(fill, fill.target); X.fill = fill; X.key = key; X.rim = rim; // it follows the camera: always from behind and to one side, so a dark creature keeps its outline
   // blocks: put(x,y,z,id) by cell; y 0 is the layer whose top is the floor. Buried ones are never drawn.
-  const cells = new Map(), K = (x,y,z) => x + ',' + y + ',' + z;
+  const cells = new Map(), K = (x,y,z) => ((x + 2048)*1024 + z + 512)*512 + y + 256;
   X.put = (x, y, z, b) => { x = Math.round(x); y = Math.round(y); z = Math.round(z); if (b) cells.set(K(x,y,z), [x,y,z,b]); else cells.delete(K(x,y,z)); };
   X.cell = (x, y, z) => (cells.get(K(x,y,z)) || [])[3];
   X.has = (x, y, z) => cells.has(K(x,y,z));
@@ -359,7 +359,7 @@ function stage(id, o){
   // and small plants that sway
   X.build = () => {
     const full = (x,y,z) => { const c = cells.get(K(x,y,z)); return !!c && solid(c[3]); }, by = new Map(), rest = new VB();
-    for (const c of cells.values()){ const b = c[3]; if (!W.isBlk(b)){ rest.add(c[0], c[1]-.5, c[2], b); continue; } if (!by.has(b)) by.set(b, []); by.get(b).push(c); }
+    for (const c of cells.values()){ const b = c[3]; if (b === '~') continue; /* solid, but nobody ever sees it (places.js) */ if (!W.isBlk(b)){ rest.add(c[0], c[1]-.5, c[2], b); continue; } if (!by.has(b)) by.set(b, []); by.get(b).push(c); }
     rest.build(s).forEach(m => { m.castShadow = m.receiveShadow = true; });
     for (const [b, list] of by){
       const {geo, mat} = bgeo(b), P = geo.attributes.position.array, N = geo.attributes.normal.array, U = geo.attributes.uv.array, q = P.length/12, pos = [], nor = [], uv = [], col = [], idx = [], lit = !!mat.emissiveMap, sway = SWAY.test(b);
@@ -468,6 +468,7 @@ function stage(id, o){
     const p = q.at ? q.at(X, t, u).clone() : V3(FO.x + d*c*Math.sin(az), FO.y + d*Math.sin(el), FO.z + d*c*Math.cos(az)), w = (q.at ? FO.distanceTo(p) : d)*.004*(q.hand ?? 1) + shk*.12;
     p.x += n(1)*w; p.y += n(1.31)*w; if (shk > .01){ p.x += (Math.random()-.5)*shk*.3; p.y += (Math.random()-.5)*shk*.3; }
     if (o.cave !== true){ const fy = X.floor(p.x, p.z); if (p.y > fy - 6 && p.y < fy + .35) p.y = fy + .35; } // never under the ground
+    if (o.dig) for (let k=0, b; k<8 && (b = X.cell(Math.round(p.x), Math.ceil(p.y - .2), Math.round(p.z))) && solid(b); k++) p.y = Math.ceil(p.y - .2) + .4; // on real, uneven ground: never inside a block
     const back = Math.atan2(p.x - FO.x, p.z - FO.z) + 2.25; X.rim.position.set(Math.sin(back)*10, 1.6, Math.cos(back)*10); fill.target.position.copy(FO); fill.position.copy(p); fill.position.y = FO.y + (p.y - FO.y)*.3; // a little light from the camera, flat along the ground: it finds faces, not floors
     S.shot = {dof:q.dof, focus:q.focus && q.focus(X, t, u)}; S.look = FO; EYE.copy(p);
     if (o.key !== 0 && !o.fixKey){ const k = o.keyAt || [7,15,9]; key.target.position.set(Math.round(FO.x), Math.round(FO.y), Math.round(FO.z)); key.position.set(k[0], k[1], k[2]).add(key.target.position); }

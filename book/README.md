@@ -21,6 +21,13 @@ Republish it with every file in this folder, `creatures/` included.
   files never go in here: trailers with vanilla mobs are filmed (`scripts/book-film-trailer.js`) and listed in `FILMS` in
   `more/trailers.js`; their mp4s go in `films/<id>.mp4` in the published book, not in git, and are kept in the project files
   (`book-films/trailers/`). A published version holds 256 MiB at most, so keep a trailer's film under about 5 MB.
+- Films in real places: `python3 scripts/book-places.py <world> <client> [name ...]` lifts boxes of a generated world (a smoke
+  world) into `places/<name>.json`, as listed in `scripts/book-places.json`. `more/places.js` puts one on the trailers' stage
+  (`TR.film(id, [places], {...})`, `TR.place` in `set()`) and holds `KIT`: people who walk the ground, chests that open, blocks
+  that change. `more/intro.scenes.js` (cover, layers, first session) is made this way. In the published book the places are
+  uploaded assets, not files: `window.PLACE_AT` in `more/places.js` maps a name to its `/_blob/<id>`; upload again after baking one anew.
+- `CK.show(id)` puts a film on a page; a page with `cls:'filmed'` opens on one, edge to edge. A chapter's first page (picture, line,
+  list of its pages) is made by itself from `OPEN` in `more/guide.pages.js`. `<end-map view="cluster|far">` draws the maps (`content.js`).
 - `sounds.json` holds the creatures' sounds (`scripts/book-sounds.py`), `shots/beasts.png` the portraits (`scripts/book-portraits.js`).
 - `creatures/`: the mod's GeckoLib creature models, animations and textures, converted for the viewer.
   Regenerate with `python3 scripts/book-creatures.py <src> book/creatures`, where `<src>` has one folder per

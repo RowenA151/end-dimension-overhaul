@@ -56,10 +56,16 @@ final class VariantSmoke {
             found++;
             StormShardmole m = SkySpawner.add(end, ModVariants.STORM_SHARDMOLE.get(), Vec3.atBottomCenterOf(at));
             require(m != null, "no Storm Shardmole came to " + at.toShortString());
-            if (m.down(end)) {
-                through++;
-                require(m.up(end) && m.getY() >= at.getY() - 1, "a Storm Shardmole could not come back up at " + at.toShortString());
+            boolean dug = false;
+            for (int i = 0; i < 40; i++) { // from many spots: plants stand on some
+                BlockPos from = i == 0 ? at : SkyCrabs.spot(end, new Vec3(rock.x(), 0, rock.z()), SkyConfig.biomeBottom(), q -> SkySpawner.skyBiome(end, q) != null);
+                if (from == null) continue;
+                m.moveTo(Vec3.atBottomCenterOf(from));
+                if (!m.down(end)) continue;
+                dug = true;
+                require(m.up(end) && m.getY() >= from.getY() - 1, "a Storm Shardmole could not come back up at " + from.toShortString());
             }
+            if (dug) through++;
             m.discard();
             GaleScutter s = SkySpawner.add(end, ModVariants.GALE_SCUTTER.get(), Vec3.atBottomCenterOf(at));
             require(s != null, "no Gale Scutter came to " + at.toShortString());
