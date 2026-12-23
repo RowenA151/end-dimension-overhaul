@@ -74,6 +74,9 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     { bossBar.setPlayBossMusic(true); } // its own piece (client/EndMusic)
     private boolean placedByHand;
     private int phase = DORMANT, shifting, pullCooldown = 40, sweepCooldown = 60, sweepWindup = -1, sweepsLeft, vulnerable;
+    /** Ticks till it is seen to sag open after a sweep: first its spin runs out (the clips sweep and sweep_again). */
+    private int opensIn;
+    private static final int THROUGH = 8;
     private int slamCooldown = 40, slamWindup = -1, glareCooldown = 40, glareWindup = -1, idle, slamsLanded;
     /** Ticks left of the chain pull's wind-up and of a drawn-back fist (-1: neither), and before any chain move may start. */
     private int pullWindup = -1, punchWindup = -1, rest;
@@ -339,7 +342,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         return entityData.get(DATA_PHASE);
     }
 
-    /** Plays a one-shot animation on every watching client (emerge, chain_pull, sweep, vulnerable, hurt). */
+    /** Plays a one-shot animation on every watching client (emerge, chain_pull, sweep, sweep_again, vulnerable, hurt). */
     private int actionLock;
 
     private void play(String anim) {
@@ -384,7 +387,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             return state.setAndContinue(fighting ? STANCE : IDLES.pick(this));
         }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.manners(this, MODEL, false, (k, clip) -> k.syncedPhase() != DORMANT && !k.isAggressive(), MOMENTS.keySet()));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "emerge", "chain_pull", "sweep", "vulnerable", "hurt",
+        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, MODEL, "emerge", "chain_pull", "sweep", "sweep_again", "vulnerable", "hurt",
                 "slam", "glare", "phase_shift", "punch"));
     }
 
@@ -601,7 +604,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         play("phase_shift");
         if (isWindingUp()) spent();
         pullWindup = punchWindup = sweepWindup = slamWindup = glareWindup = -1;
-        vulnerable = 0;
+        vulnerable = opensIn = 0;
         sweepsLeft = 0;
         getNavigation().stop();
         level().playSound(null, blockPosition(), io.github.rowena151.endoverhaul.registry.ModSounds.THRESHOLD_KEEPER_BREAK_CHAINS.get(), SoundSource.HOSTILE, 2.5F, 1.0F);
@@ -647,6 +650,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         if (glareCooldown > 0) glareCooldown--;
         if (vulnerable > 0) {
             vulnerable--;
+            if (opensIn > 0 && --opensIn == 0) play("vulnerable");
             getNavigation().stop(); // open, it stands where it is and does nothing: this is the time to strike
             if (tickCount % 5 == 0 && level() instanceof ServerLevel sl)
                 sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 2.2, getZ(), 6, 0.4, 0.3, 0.4, 0.1);
@@ -1014,7 +1018,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             if (sweepsLeft > 0) {
                 sweepsLeft--;
                 sweepWindup = Math.max(4, EndOverhaulConfig.keeperSweepWindup() / 2); // the second sweep comes quicker
-                play("sweep");
+                play("sweep_again");
                 gather(SWEEPS, sweepWindup, EndOverhaulConfig.keeperSweepRadius());
                 swingSound();
                 return;
@@ -1022,7 +1026,7 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
             sweepCooldown = EndOverhaulConfig.keeperSweepCooldown();
             int open = EndOverhaulConfig.keeperVulnerableTicks();
             vulnerable = phase >= BARED ? open * 3 / 2 : open;
-            play("vulnerable");
+            opensIn = THROUGH;
             rest();
         }
     }

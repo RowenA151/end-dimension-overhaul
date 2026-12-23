@@ -81,6 +81,7 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
     protected void customServerAiStep() {
         super.customServerAiStep();
         hurry();
+        gapes();
         // Whoever else is under its swoop is bitten in its target's stead, and the swoop is over.
         if (!isGuard() && flare == 0 && turnOn != null && getDeltaMovement().y < -0.1
                 && io.github.rowena151.endoverhaul.fray.Strays.touched(this, turnOn, getBoundingBox().inflate(0.2), getDeltaMovement(), false) instanceof net.minecraft.world.entity.LivingEntity other) {
@@ -151,7 +152,7 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
             state.setControllerSpeed(poseSpeed(pose));
             return state.setAndContinue(pose);
         }));
-        controllers.add(Anims.actions(this, MODEL, "spawn", "bite", "recoil", "hurt", "flare"));
+        controllers.add(Anims.fightActions(this, MODEL, "spawn", "gape", "bite", "bite_miss", "recoil", "hurt", "flare"));
     }
 
     /**
@@ -193,6 +194,7 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
             AttackTurns.release(this, turnOn);
             turnOn = null;
         }
+        if (target == null) swooping = false;
         super.setTarget(target);
     }
 
@@ -205,6 +207,48 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
         }
     }
 
+    /** Ticks its jaws have been open over whoever it dives at (0: shut; below it, ticks until they may open again), and whether it is on its way down in a swoop. */
+    private int gape;
+    private boolean swooping;
+
+    /** Its jaws open just before it is on its prey, so the bite shuts them. They clap on air if the prey is not there. */
+    private void gapes() {
+        net.minecraft.world.entity.LivingEntity t = getTarget();
+        net.minecraft.world.phys.Vec3 v = getDeltaMovement();
+        net.minecraft.world.phys.Vec3 to = t == null ? net.minecraft.world.phys.Vec3.ZERO : t.getBoundingBox().getCenter().subtract(getBoundingBox().getCenter());
+        boolean nearing = t != null && swooping && to.dot(v) > 0;
+        if (gape < 0) gape++;
+        else if (gape == 0) {
+            double gap = to.length() - (t == null ? 0 : (t.getBbWidth() + getBbWidth()) / 2);
+            if (nearing && gap < v.length() * FlyerCombatConfig.gapeLead()) {
+                gape = 1;
+                triggerAnim(Anims.ACTION, "gape");
+            }
+        } else if (++gape > FlyerCombatConfig.gapeMost() || !nearing) {
+            shut();
+            triggerAnim(Anims.ACTION, "bite_miss");
+            missed++;
+            playSound(ModSounds.WYRM_SHADOW_BITE.get(), 0.5F, 1.25F);
+        }
+    }
+
+    private void shut() {
+        gape = -FlyerCombatConfig.gapeRest();
+        swooping = false;
+    }
+
+    private int missed;
+
+    /** Tests: how often its jaws have clapped on nothing. */
+    public int missedForTests() {
+        return missed;
+    }
+
+    /** Are its jaws open over its prey? */
+    public boolean isGaping() {
+        return gape > 0;
+    }
+
     /** Is it hanging there, about to swoop? */
     public boolean isFlaring() {
         return flare > 0;
@@ -212,7 +256,8 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
 
     /** The swoop begins (vanilla calls out as it does): first it hangs there, wings spread, for all to see. */
     private void beginFlare() {
-        if (FlyerCombatConfig.flareTicks() <= 0) {
+        swooping = FlyerCombatConfig.flareTicks() <= 0;
+        if (swooping) {
             super.playSound(ModSounds.WYRM_SHADOW_SWOOP.get(), 10.0F, 1.0F);
             return;
         }
@@ -240,6 +285,7 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
                 if (mine) turnOn = t;
                 if (flare > 1 || mine || --wait <= 0) flare--;
                 if (flare == 0) stopTriggeredAnim(Anims.ACTION, "flare");
+                if (flare == 0) swooping = true;
                 if (flare == 0) super.playSound(ModSounds.WYRM_SHADOW_SWOOP.get(), 10.0F, 0.95F + random.nextFloat() * 0.1F);
             }
         }
@@ -299,7 +345,10 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
         }
         if (target instanceof Player p && bottle(p, InteractionHand.MAIN_HAND)) return false;
         boolean hit = super.doHurtTarget(target);
-        if (hit && !level().isClientSide) triggerAnim(Anims.ACTION, "bite");
+        if (hit && !level().isClientSide) {
+            shut();
+            triggerAnim(Anims.ACTION, "bite");
+        }
         return hit;
     }
 
@@ -308,6 +357,7 @@ public class WyrmShadow extends Phantom implements io.github.rowena151.endoverha
         boolean flared = flare > 0, hit = super.hurt(source, amount);
         if (hit && flared) flare = 0; // struck as it hangs there: vanilla breaks its swoop off
         // A hit while it swoops throws it back up; any other hit is a flinch.
+        if (hit) shut();
         if (hit && isAlive() && !level().isClientSide) triggerAnim(Anims.ACTION, getDeltaMovement().y < -0.15 ? "recoil" : "hurt");
         return hit;
     }

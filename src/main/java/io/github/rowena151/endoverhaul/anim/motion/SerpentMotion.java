@@ -135,6 +135,7 @@ public final class SerpentMotion implements BodyMotion<SerpentMotion.Now> {
             if (rolling <= 0 && follow > 0.6F) rolling = ROLL;
             return;
         }
+        if (name.equals("bite") || name.equals("reel")) overlays.cut("lunge"); // the dive ends in one or the other
         overlays.call(name);
     }
 
@@ -159,6 +160,7 @@ public final class SerpentMotion implements BodyMotion<SerpentMotion.Now> {
             habitAt = -1;
             if (stance == Stance.WAKE && !fresh) overlays.began("wake", 0);
             if (!first) overlays.dropHabits();
+            if (stance != Stance.HUNT && stance != Stance.REAR) overlays.drop("lunge"); // a dive broken off
             if (stance != Stance.CURL) for (String s : LYING) overlays.drop(s);
         }
         in += gap;
