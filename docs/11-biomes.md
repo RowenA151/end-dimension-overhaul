@@ -283,6 +283,13 @@ Thirteenth round (Dec 23): the Breath Fen, whose moss lay in single blocks like 
 - **Pools** come more often (`poolChance` 0.7, was 0.5), and an old willow trunk lies across some (`trunkChance` 0.35), from bank to bank, a dry way over.
 - All lie whole in their own chunk. Checks: game test `anOldTrunkBridgesAPool`, smoke "Breath Fen". Tour: `fen`, `grow-fen` (`-trunk-N`).
 
+Fourteenth round (Dec 23): the Chorus Grove, whose trees were all of one age over a floor of scattered single tiles.
+
+- **Moss beds**: each patch of Breath Moss, each group of Grove Sprouts (two to four together) and each patch of Breathblooms has one joined bed of moss, a little carpet off its rim (`GroveCoverFeature.bed`), not a block of moss under each plant.
+- **Young Parasols** (`chorus/GroveUndergrowth`, `chorusGrove.youngPerChunk` 1.6): three to six blocks to one small crown on a thin, bent stem.
+- **Fallen Parasols** (`fallenChance` 0.35 of the chunks deep in a grove, where the ground is level and clear): the torn stump with the geode open in it, the trunk with the geode's other half in its broken end, the crown stove in, and more young trees in the light it left.
+- All lie whole in their own chunk. Checks: game tests `aYoungParasolHoldsTogether` and `aFallenParasolShowsItsGeode`, smoke "Chorus Grove floor" (`gametest/GroveFloorSmoke`). Tour: `grow-grove` (`-fallen-N`, `-young-N`).
+
 ## The air comes from blocks (2026-12-23, Rowen: "making the effects less based on the biome and more based on the things in the biome")
 - `air/BlockSpots` looks through the 125 chunk sections round the camera, `blockAir.sectionsPerTick` 4 a tick, passing over those whose palette holds nothing of interest; `client/BlockAir` names the kinds (kelp, Duskcaps, Upfall Crystals, fen pools, fen ash, moth roosts, amethyst, Breathing Slate, Shelf Crystals). An effect asks how much of its kind is near (`blockAir.*`: the number for the whole effect, a block counting less with distance) and which block to come from.
 - Dust over the ground comes off loose ground only (tag `sheds_dust`; the dust up a wall shows where a glider is lifted, whatever the wall is made of), as dark ash where obsidian or scorched stone (tag `sheds_ash`) lies upwind (`gustAshReach` 24). Natural Drift Crystals show their field wherever they stand.

@@ -52,7 +52,6 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
         double[] grid = samples(l, x0, z0, 0);
         if (grid == null) return placed > 0;
         java.util.function.IntPredicate inside = i -> soilDepth(grid, 0, i & 15, i >> 4) > 0;
-        BlockState moss = ModBloom.BREATH_MOSS.get().defaultBlockState();
         // The chunk's open ground: patches start on it, so an island in a corner of the chunk is not missed.
         java.util.List<Integer> ground = new java.util.ArrayList<>();
         for (int i = 0; i < 256; i++)
@@ -62,32 +61,47 @@ public class GroveCoverFeature extends Feature<NoneFeatureConfiguration> {
         int patches = (int) Math.floor(EndOverhaulConfig.groveMossPatches() * lush * share + r.nextDouble());
         for (int p = 0; p < patches; p++) {
             int c = ground.get(r.nextInt(ground.size())), cx = x0 + (c & 15), cz = z0 + (c >> 4);
-            for (int i = 0; i < EndOverhaulConfig.groveMossPatchSize(); i++) {
-                int bx = Math.max(x0, Math.min(x0 + 15, cx + r.nextInt(5) - 2)), bz = Math.max(z0, Math.min(z0 + 15, cz + r.nextInt(5) - 2));
-                if (!inside.test((bx - x0) | (bz - z0) << 4)) continue;
-                BlockPos g = ground(level, bx, bz);
-                if (g == null) continue;
-                level.setBlock(g, moss, 2);
+            placed += bed(level, r, x0, z0, cx, cz, EndOverhaulConfig.groveMossPatchSize(), inside).size();
+        }
+        int sprouts = (int) Math.floor(EndOverhaulConfig.groveSprouts() * lush * share + r.nextDouble());
+        // Sprouts come up a few together on a bed of moss of their own.
+        while (sprouts > 0) {
+            int c = ground.get(r.nextInt(ground.size())), some = Math.min(sprouts, 2 + r.nextInt(3));
+            sprouts -= some;
+            java.util.List<BlockPos> bed = bed(level, r, x0, z0, x0 + (c & 15), z0 + (c >> 4), some + 2 + r.nextInt(3), inside);
+            for (; some > 0 && !bed.isEmpty(); some--) {
+                BlockPos g = bed.remove(r.nextInt(bed.size()));
+                // Mostly plain sprouts; unstable toward the edge, now and then a stable one (the trees' mix).
+                level.setBlock(g.above(), io.github.rowena151.endoverhaul.chorus.ChorusTreeFeature.typeAt(l, g.getX() + 0.5, g.getZ() + 0.5, r.nextDouble())
+                        .sprout().defaultBlockState(), 2);
                 placed++;
             }
         }
-        int sprouts = (int) Math.floor(EndOverhaulConfig.groveSprouts() * lush * share + r.nextDouble());
-        for (int i = 0; i < sprouts; i++) {
-            int c = ground.get(r.nextInt(ground.size()));
-            int x = x0 + (c & 15), z = z0 + (c >> 4);
-            BlockPos g = ground(level, x, z);
-            if (g == null) {
-                // Already moss? A sprout may still stand on it.
-                int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z);
-                g = new BlockPos(x, underCrown(level, x, y, z) - 1, z);
-                if (!level.getBlockState(g).is(ModBloom.BREATH_MOSS.get()) || !level.getBlockState(g.above()).isAir() || !io.github.rowena151.endoverhaul.worldgen.EyrieGen.clear(level.getSeed(), x, z)) continue;
-            } else level.setBlock(g, moss, 2);
-            // Mostly plain sprouts; unstable toward the edge, now and then a stable one (the trees' mix).
-            level.setBlock(g.above(), io.github.rowena151.endoverhaul.chorus.ChorusTreeFeature.typeAt(l, x + 0.5, z + 0.5, r.nextDouble())
-                    .sprout().defaultBlockState(), 2);
-            placed++;
-        }
         return placed > 0;
+    }
+
+    /**
+     * One joined bed of about {@code size} blocks of Breath Moss round column (cx, cz) of the chunk at (x0, z0), a little
+     * carpet creeping off its rim; returns its moss blocks. Whole beds read as moss, single blocks as noise (Dec 23).
+     */
+    static java.util.List<BlockPos> bed(WorldGenLevel level, RandomSource r, int x0, int z0, int cx, int cz, int size, java.util.function.IntPredicate inside) {
+        BlockState moss = ModBloom.BREATH_MOSS.get().defaultBlockState(), carpet = ModGround.BREATH_MOSS_CARPET.get().defaultBlockState();
+        java.util.List<BlockPos> bed = new java.util.ArrayList<>();
+        double rad = Math.sqrt(size / Math.PI), turn = r.nextDouble() * Math.PI, flat = 0.65 + 0.35 * r.nextDouble();
+        int reach = (int) Math.ceil(rad / Math.sqrt(flat) + 1);
+        for (int bx = Math.max(x0, cx - reach); bx <= Math.min(x0 + 15, cx + reach); bx++)
+            for (int bz = Math.max(z0, cz - reach); bz <= Math.min(z0 + 15, cz + reach); bz++) {
+                double u = (bx - cx) * Math.cos(turn) + (bz - cz) * Math.sin(turn), v = (bz - cz) * Math.cos(turn) - (bx - cx) * Math.sin(turn);
+                double d = Math.hypot(u * Math.sqrt(flat), v / Math.sqrt(flat));
+                if (d > rad + 1 || !inside.test((bx - x0) | (bz - z0) << 4)) continue;
+                BlockPos g = ground(level, bx, bz);
+                if (g == null) continue;
+                if (d <= rad) {
+                    level.setBlock(g, moss, 2);
+                    bed.add(g);
+                } else if (r.nextInt(4) == 0) level.setBlock(g.above(), carpet, 2);
+            }
+        return bed;
     }
 
     /** Surface height {@code y} of column (x, z), or the ground's under it where a pith tree's crown is what stands on top. */

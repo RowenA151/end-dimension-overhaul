@@ -86,6 +86,19 @@ final class GrowthTour {
                 EndOverhaul.LOGGER.info("TOUR {} life within 80: {}", name, n);
             }));
             if (zone == EndZones.Zone.MUSHROOM) sprouts(end, name, x, y, z, sink);
+            if (zone == EndZones.Zone.GROVE) {
+                var floor = io.github.rowena151.endoverhaul.gametest.GroveFloorSmoke.look(end, l, x, z);
+                for (int n = 0; n < Math.min(3, floor.fallen().size()); n++) {
+                    BlockPos t = floor.fallen().get(n);
+                    boolean alongX = end.getBlockState(t).getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS) == net.minecraft.core.Direction.Axis.X;
+                    sink.add(name + "fallen-" + (n + 1), List.of(tp(t.getX() + (alongX ? 2.5 : 9.5), t.getY() + 1.5, t.getZ() + (alongX ? 9.5 : 2.5), t.getX(), t.getY(), t.getZ())), 160, null);
+                    sink.add(name + "fallen-over-" + (n + 1), List.of(tp(t.getX() - 6.5, t.getY() + 6, t.getZ() - 6.5, t.getX(), t.getY(), t.getZ())), 40, null);
+                }
+                for (int n = 0; n < Math.min(3, floor.young().size()); n++) {
+                    BlockPos t = floor.young().get(n);
+                    sink.add(name + "young-" + (n + 1), List.of(tp(t.getX() + 6.5, t.getY() + 1, t.getZ() + 4.5, t.getX() + 0.5, t.getY() + 2, t.getZ() + 0.5)), 100, null);
+                }
+            }
             if (zone == EndZones.Zone.FEN) {
                 int n = 0;
                 for (BlockPos at2 : FenSmoke.trunks(end, x, z, 3)) {
