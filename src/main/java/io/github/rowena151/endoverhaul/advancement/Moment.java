@@ -37,8 +37,8 @@ public enum Moment implements StringRepresentable {
     ABERRANT_LAID_TO_REST("aberrant_laid_to_rest"),
     /** Sounded a goat horn a well heard. */
     WELL_HORN("well_horn"),
-    /** Drew XP back out of an Onlooker's ledger. */
-    ONLOOKER_LEDGER("onlooker_ledger"),
+    /** Broke a stone in which the Onlookers kept XP. */
+    ONLOOKER_STONE("onlooker_stone"),
     /** Fed a young dragon its food by hand. */
     YOUNG_DRAGON_FED("young_dragon_fed"),
     /** Fed Breath Gel to a tended Wyrm (one hatched from an egg a player set down) and it shed for it. */

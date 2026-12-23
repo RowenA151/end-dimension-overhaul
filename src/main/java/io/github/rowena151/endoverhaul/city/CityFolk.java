@@ -31,23 +31,26 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 /**
  * Who stands in an End City's rooms as it is placed: at most one to a room, one of the Stilled or a
  * Wick, held in a Domain City and already free in a Decaying one; and one of the Yoked at the city's foot. Its spot comes from the seed and the room's template alone, so every chunk of the
- * room agrees on it and only the one that holds it places it. World gen: thread safe, never touches the server level.
+ * room agrees on it and only the one that holds it places it. And by the treasure of some, a Shellward. World gen: thread safe, never touches the server level.
  */
 public final class CityFolk {
     private CityFolk() {}
 
     private static final Set<String> ROOMS = Set.of("base_floor", "second_floor_1", "second_floor_2", "third_floor_1", "third_floor_2");
     /** Salts of the seed's rolls for this (CityState.roll). */
-    private static final int CHANCE = 70, SPOT = 71, TURN = 72, LADEN = 73, WICK = 74, YOKED = 75, YOKED_SIDE = 76;
+    private static final int CHANCE = 70, SPOT = 71, TURN = 72, LADEN = 73, WICK = 74, YOKED = 75, YOKED_SIDE = 76, WARD = 77, WARD_CHEST = 78;
     /** Share of the held ones first met with a block already in their hands. */
     private static final double LADEN_SHARE = 0.4;
     /** Each room template's open floor, in its own coordinates; a template goes when its resources are reloaded. */
     private static final Map<StructureTemplate, List<BlockPos>> FLOORS = Collections.synchronizedMap(new WeakHashMap<>());
 
+    private static final Map<StructureTemplate, List<BlockPos>> CHESTS = Collections.synchronizedMap(new WeakHashMap<>());
+
     /** {@code cityAt}: where the whole city stands, which decides whose it is; its outer rooms can lie past the domain's edge. */
     public static void place(WorldGenLevel level, String name, StructureTemplate template, BlockPos at, BlockPos cityAt, StructurePlaceSettings settings, CityState state) {
         // A city's houses up on its bridges stand on a base floor too; only the first, in the chunk it starts from, is its foot.
         if (name.equals("base_floor") && at.getX() >> 4 == cityAt.getX() >> 4 && at.getZ() >> 4 == cityAt.getZ() >> 4) atItsFoot(level, template, at, cityAt, settings, state);
+        byTheTreasure(level, name, template, at, settings);
         if (!ROOMS.contains(name)) return;
         long seed = level.getSeed();
         int x = at.getX(), y = at.getY(), z = at.getZ();
@@ -111,6 +114,49 @@ public final class CityFolk {
             level.addFreshEntity(k);
             return;
         }
+    }
+
+    /**
+     * A Shellward, shut, beside the vault of a room built round one: the surveyors who boxed them left them by what they
+     * meant to come back for. It stands with its back to the wall if it can, and looks out over the room.
+     */
+    private static void byTheTreasure(WorldGenLevel level, String name, StructureTemplate template, BlockPos at, StructurePlaceSettings settings) {
+        double chance = io.github.rowena151.endoverhaul.config.EndFolkConfig.wardCity();
+        List<BlockPos> chests = CHESTS.computeIfAbsent(template, CityFolk::chests);
+        long seed = level.getSeed();
+        int x = at.getX(), y = at.getY(), z = at.getZ();
+        if (chests.isEmpty() || CityState.roll(seed, x, y, z, WARD) >= chance) return;
+        BlockPos chest = at.offset(StructureTemplate.calculateRelativePosition(settings, chests.get((int) (CityState.roll(seed, x, y, z, WARD_CHEST) * chests.size()))));
+        // Decided where the chest stands, from its own cell and the ones touching it: generation may read those from any chunk.
+        if (settings.getBoundingBox() != null && !settings.getBoundingBox().isInside(chest)) return;
+        if (!level.getBlockState(chest).is(io.github.rowena151.endoverhaul.endfolk.ShulkerKin.MINDS)) return; // a vault stands there now, or time took it
+        BlockPos best = null;
+        int most = -1;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockPos p = chest.relative(d);
+            if (!level.getBlockState(p).isAir() || !level.getBlockState(p.above()).isAir() || !level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)) continue;
+            int walls = 0;
+            for (Direction w : Direction.Plane.HORIZONTAL) if (level.getBlockState(p.relative(w)).isSolidRender(level, p.relative(w))) walls++;
+            if (walls > most) {
+                most = walls;
+                best = p;
+            }
+        }
+        if (best == null) return;
+        Direction out = Direction.SOUTH;
+        for (Direction d : Direction.Plane.HORIZONTAL)
+            if (level.getBlockState(best.relative(d)).isAir()) {
+                out = d;
+                if (level.getBlockState(best.relative(d.getOpposite())).isSolidRender(level, best.relative(d.getOpposite()))) break;
+            }
+        io.github.rowena151.endoverhaul.entity.Shellward.place(level, best, out);
+    }
+
+    /** Where a template's treasure chests stand, in its own coordinates. */
+    private static List<BlockPos> chests(StructureTemplate t) {
+        List<BlockPos> out = new ArrayList<>(blocks(t, Blocks.CHEST));
+        Collections.sort(out);
+        return List.copyOf(out);
     }
 
     /** The ground at {@code near}'s column if three blocks by three of it are level there and open for three above; null: not so. */

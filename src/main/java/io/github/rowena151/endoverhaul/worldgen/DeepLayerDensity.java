@@ -67,6 +67,11 @@ public final class DeepLayerDensity implements DensityFunction.SimpleFunction, C
             }
 
             @Override
+            public boolean breach(int x, int z, double r) {
+                return breachNear(l, x, z, r);
+            }
+
+            @Override
             public double underTop(int x, int z, double r, double fallback) {
                 // only the Inverted Shelf's hanging range reaches below the ordinary keels: look across the whole shoal for it
                 if (inverted(x, z)) return fallback;
@@ -97,6 +102,7 @@ public final class DeepLayerDensity implements DensityFunction.SimpleFunction, C
                 if (s == null || s.kind().breach() == null) continue;
                 double keep = r + s.kind().reach() + 4;
                 if ((double) (s.x() - x) * (s.x() - x) + (double) (s.z() - z) * (s.z() - z) < keep * keep) return true;
+                if (io.github.rowena151.endoverhaul.under.DrownedReliquary.outside(s, x, z) < r + 4) return true;
             }
         return false;
     }

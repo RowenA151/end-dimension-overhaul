@@ -2287,6 +2287,7 @@ public final class EndOverhaulConfig {
         TearCubeConfig.define(b);
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
         MobUsesConfig.define(b); // 2026-12-22: mobUses
+        EndFolkConfig.define(b); // 2026-12-23: endFolk
         CocoonConfig.define(b); // docs/12 (2026-12-22): cocoon
         MobLifeConfig.define(b); // docs/12 (2026-12-22): mobLife
         BiomeLifeConfig.define(b); // docs/11 (w3-biomes): biomeLife
@@ -2296,6 +2297,7 @@ public final class EndOverhaulConfig {
         FrayConfig.define(b); // 2026-12-22: fray
         FlyerCombatConfig.define(b); // 2026-12-22: wyrmDive, shadowFlare, tearCubeSlam
         GrazerPackConfig.define(b); // 2026-12-22: grazerPack
+        FightBackConfig.define(b); // 2026-12-23: fightBack
         OverfullConfig.define(b); // 2026-12-22: overfull
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
         DragonCollisionConfig.define(b); // change plan Dec 21 (dragon track): dragonCollision
@@ -2326,6 +2328,7 @@ public final class EndOverhaulConfig {
         DungeonConfig.define(b); // change plan Dec 21: dungeons
         SwinglineConfig.define(b); // change plan 2026-12-21: swingline
         GearConfig.define(b); // 2026-12-22: chained arrows, chain crossbow, rebound
+        ThrownConfig.define(b);
         SlingConfig.define(b); // 2026-12-22: slingshot
         UnderConfig.define(b); // plan Dec 21 (underground): deepLayer
         SkyConfig.define(b); // docs/22: skyLayer

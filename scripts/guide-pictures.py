@@ -27,7 +27,7 @@ PHOTOS = {
     'the_first': ('fight/36-mobs-first-roles.png', 0.525, 0.50, 0.62, 1.05),
     'dungeons': ('dungeons/02-chime-warren-run.png', 0.50, 0.52, 0.95, 1.4),
     'dungeon_themes': ('dungeons/05-lantern-crypt-run.png', 0.50, 0.55, 0.95, 1.2),
-    'drowned_reliquary': ('deep/12-reliquary-dais.png', 0.45, 0.58, 0.75, 1.5),
+    'drowned_reliquary': ('reliquary-hallhigh.png', 0.50, 0.42, 0.95, 1.35),
     'elder_aerie': ('hanging-ribcage-outside.png', 0.52, 0.50, 0.85, 1.45),
     'strayed_halls': ('crystal-doorway.png', 0.47, 0.46, 0.72, 1.2),
     'starward_observatory': ('observatory-outside.png', 0.47, 0.52, 0.72, 1.45),

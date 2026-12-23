@@ -52,6 +52,22 @@ final class FilmHerds {
         meet(end, onlys, "shell", "endoverhaul:shellless_shulker", "", "minecraft:shulker", "", 5, 300, sink);
         meet(end, onlys, "orbs", "endoverhaul:chorus_moth", "", "endoverhaul:breath_grazer", "", 7, 260, sink);
         meet(end, onlys, "prod", "endoverhaul:seam_crawler", "", "endoverhaul:knucklebone", "", 5, 260, sink);
+        meet(end, onlys, "snap", "endoverhaul:chorus_moth", "", "endoverhaul:tear_frog", "", 4, 420, sink);
+        meet(end, onlys, "settle", "endoverhaul:chorus_moth", "", "endoverhaul:stilled", ",Free:1b,Worn:0b", 6, 480, sink);
+        meet(end, onlys, "lamp", "endoverhaul:chorus_moth", "", "endoverhaul:wick", ",Open:1b", 5, 300, sink);
+        meet(end, onlys, "waltz", "minecraft:bee", "", "endoverhaul:chorus_moth", "", 5, 300, sink);
+        meet(end, onlys, "fetch", "minecraft:wolf", "", "endoverhaul:knucklebone", "", 5, 400, sink);
+        meet(end, onlys, "brood", "minecraft:chicken", "", "endoverhaul:scutter", "", 4, 480, sink);
+        meet(end, onlys, "mirror", "minecraft:armadillo", "", "endoverhaul:scutter", "", 4, 480, sink);
+        meet(end, onlys, "hearth", "minecraft:cat", "", "endoverhaul:wick", ",Open:1b", 5, 300, sink);
+        meet(end, onlys, "flower", "minecraft:iron_golem", "", "endoverhaul:stilled", ",Free:1b,Worn:0b", 7, 320, sink);
+        meet(end, onlys, "kin", "endoverhaul:the_first", "", "endoverhaul:stilled", ",Free:1b,Worn:0b", 7, 360, sink);
+        meet(end, onlys, "bob", "endoverhaul:scutter", "", "endoverhaul:puffwisp", "", 6, 360, sink);
+        meet(end, onlys, "lean", "endoverhaul:scutter", "", "endoverhaul:yoked", ",Open:1b,Loaded:0b,Kneeling:1b", 7, 360, sink);
+        meet(end, onlys, "whack", "endoverhaul:vaulter", ",Age:-24000", "endoverhaul:shardmole", "", 8, 420, sink);
+        meet(end, onlys, "duet", "endoverhaul:tear_frog", "", "minecraft:frog", "", 4, 420, sink);
+        meet(end, onlys, "house", "endoverhaul:shellless_shulker", "", "endoverhaul:knucklebone", "", 5, 300, sink);
+        meet(end, onlys, "brew", "endoverhaul:chorus_moth", "", "endoverhaul:end_brewer", ",BrewState:1,BrewTicks:2000,Potion:\"minecraft:swiftness\"", 5, 560, sink);
         meet(end, onlys, "nose", "minecraft:fox", "", "endoverhaul:scutter", "", 5, 330, sink);
         if (wanted(onlys, "film-uses-")) uses(end, sink);
         if (wanted(onlys, "film-led-")) led(end, sink);
@@ -544,7 +560,7 @@ final class FilmHerds {
         });
         sink.add(n + "roll", List.of("tick rate 10"), 10, () -> {
             FilmTour.fixed = new Vec3(x + 0.5, y + 1.6, z + 2);
-            m[0] = FilmTour.bring(end, "endoverhaul:stilled", ",Free:1b,Settled:1b", x - 3.5, z + 1, -60);
+            m[0] = FilmTour.bring(end, "endoverhaul:stilled", ",Free:1b,Worn:0b,Settled:1b", x - 3.5, z + 1, -60);
             m[1] = FilmTour.bring(end, "minecraft:creeper", ",NoAI:1b", x + 1, z + 1.8, 180);
         });
         sink.add(n + "fuse", List.of(), 50, () -> {
@@ -739,7 +755,7 @@ final class FilmHerds {
         });
     }
 
-    private static void say(String what, boolean worked) {
+    static void say(String what, boolean worked) {
         EndOverhaul.LOGGER.info("FILM {}: {}", what, worked ? "began" : "DID NOT BEGIN");
     }
 

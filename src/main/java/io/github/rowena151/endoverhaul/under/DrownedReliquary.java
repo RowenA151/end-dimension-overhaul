@@ -1,243 +1,181 @@
 package io.github.rowena151.endoverhaul.under;
 
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity;
+import io.github.rowena151.endoverhaul.config.ReliquaryConfig;
 import io.github.rowena151.endoverhaul.config.UnderConfig;
-import io.github.rowena151.endoverhaul.dungeon.TrialVaultBlock;
-import io.github.rowena151.endoverhaul.registry.ModCaves;
+import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.registry.ModDungeons;
-import io.github.rowena151.endoverhaul.registry.ModFluids;
-import io.github.rowena151.endoverhaul.registry.ModGround;
-import io.github.rowena151.endoverhaul.registry.ModTearPond;
-import io.github.rowena151.endoverhaul.registry.ModUnder;
+import io.github.rowena151.endoverhaul.registry.ModEnchanting;
+import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
+import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
+import io.github.rowena151.endoverhaul.worldgen.EndBiomes;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
- * The Drowned Reliquary (plan Dec 21: "the Drowned Reliquary sits at the breach's landing, so the breach is its front
- * door"): the deep layer's dungeon, a sunken First reliquary. A round hall of radius {@code deepBreach.reliquary.radius}
- * sunk {@code sink} blocks into the landing slab's rim on the side away from the Throat's phase, its ruined wall standing
- * up to {@code wallHeight} over the slab, its door facing the catch pool with steps down; inside, a ring channel of Void
- * Tears bridged four times, puddles and Abyss Moss on a tiled floor, a ring of pillars (lamps on their tops when the
- * dragons above live, Crawler Sacs when they are gone), a dais in the middle holding a Trial Core and a Trial Vault
- * across from the door, facing it. The core's run takes its theme from the biome under it (the deep layer's, or the
- * breach's slab): {@code dungeon_themes/drowned_reliquary}. A lens of Void Slate under the hall carries it.
+ * The Drowned Reliquary, the deep layer's dungeon at every Deep Breach's landing: where the First who stayed on a sinking
+ * island kept those of them that faded. Its history is in docs/23, its numbers in {@link ReliquaryPlan}, its rooms in
+ * {@link ReliquaryBuild}. The core's run takes its theme from the biome under it, {@code dungeon_themes/drowned_reliquary}.
  *
- * <p>All of it is pure from the site ({@link #centre}, hashes of each column) and each chunk writes only its own
- * columns, so it is safe on any world-gen thread and never reads a neighbour.
+ * <p>All of it is pure from the site, laid out once and kept a while; each chunk writes only its own columns, so it is safe
+ * on any world-gen thread and never reads a neighbour.
  */
 public final class DrownedReliquary {
     private DrownedReliquary() {}
 
-    private static long mix(long z) {
-        z = (z ^ (z >>> 33)) * 0xFF51AFD7ED558CCDL;
-        z = (z ^ (z >>> 33)) * 0xC4CEB9FE1A85EC53L;
-        return z ^ (z >>> 33);
+    private static final ResourceKey<LootTable> URNS = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("pots/drowned_reliquary"));
+    public static final ResourceKey<LootTable> VAULTS = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("vault/drowned_reliquary"));
+    /** Blocks from a breach's middle its reliquary may reach. */
+    public static int reach() {
+        return 104 + Math.max(0, UnderConfig.breachShape().slabRMax() - 20);
     }
 
-    /** A fresh roll in [0, 1) from column hash {@code h} and a salt (each salt an independent draw). */
-    private static double roll(long h, int salt) {
-        return frac(mix(h + salt * 0x9E3779B97F4A7C15L));
+    private static final ConcurrentHashMap<CaveSites.Site, ReliquaryBuild> BUILDS = new ConcurrentHashMap<>();
+
+    /** Forgets what is laid out ({@link io.github.rowena151.endoverhaul.worldgen.WorldGenCaches}). */
+    public static void clearCaches() {
+        BUILDS.clear();
     }
 
-    private static double frac(long h) {
-        return (h >>> 11) * 0x1.0p-53;
+    public static ReliquaryPlan plan(CaveSites.Site s) {
+        return ReliquaryPlan.of(s, ReliquaryConfig.sink(), ReliquaryConfig.baysMin(), ReliquaryConfig.baysMax(), ReliquaryConfig.hallRadius());
     }
 
-    /** The hall's door bearing: from its middle toward the slab's (and the catch pool). */
-    static double doorBearing(CaveSites.Site s) {
-        return s.ph();
+    private static ReliquaryBuild layout(CaveSites.Site s, double potential) {
+        ReliquaryBuild b = BUILDS.get(s);
+        if (b != null) return b;
+        if (BUILDS.size() >= 6) BUILDS.clear();
+        b = new ReliquaryBuild(s, plan(s), potential); // worked out outside the map's lock: the same whoever is first
+        BUILDS.put(s, b);
+        return b;
     }
 
-    /** The hall's middle {x, z} and its floor y: past the slab's middle opposite the door's bearing, sunk into the rim. */
-    public static int[] centre(CaveSites.Site s) {
-        double[] c = CaveSites.slabCentre(s);
-        double t = doorBearing(s) + Math.PI, d = CaveSites.slabRadius(s) + UnderConfig.reliquaryRadius() - 4;
-        return new int[] {(int) Math.floor(c[0] + Math.cos(t) * d), (int) Math.floor(c[1] + Math.sin(t) * d), CaveSites.slabTop(s) - UnderConfig.reliquarySink()};
+    /** A block of the plan's frame in the world. */
+    public static BlockPos at(ReliquaryPlan p, int u, int y, int v) {
+        return new BlockPos(p.wx(u, v), p.floor() + y, p.wz(u, v));
     }
 
-    /** The Trial Core's place: the dais, just over the floor in the hall's middle. */
+    /** The Trial Core's place: in the well, where its heart was. */
     public static BlockPos core(CaveSites.Site s) {
-        int[] c = centre(s);
-        return new BlockPos(c[0], c[2] + 1, c[1]);
+        ReliquaryPlan p = plan(s);
+        return at(p, 0, 1, p.hall());
     }
 
-    /** The Trial Vault's place: across the dais from the door. */
+    /** The Trial Vault's place: in the first niche of all, across the well from the gallery. */
     public static BlockPos vault(CaveSites.Site s) {
-        int[] c = centre(s);
-        double t = doorBearing(s) + Math.PI;
-        return new BlockPos(c[0] + (int) Math.round(Math.cos(t) * 4), c[2] + 1, c[1] + (int) Math.round(Math.sin(t) * 4));
+        ReliquaryPlan p = plan(s);
+        return at(p, 0, 2, p.hall() + p.r() + 3);
     }
 
-    /** How far past the hall's middle its pieces reach (wall and lens). */
-    public static int extent() {
-        return UnderConfig.reliquaryRadius() + 3;
+    /** The two Cracked Vaults: the last ones' and the carvers'. */
+    public static BlockPos[] lesserVaults(CaveSites.Site s) {
+        ReliquaryPlan p = plan(s);
+        return new BlockPos[] {at(p, p.last() - 5, -1, p.hall()), at(p, 9, 2, p.carvers() + 9)};
     }
 
-    private static double angleOff(double a, double b) {
-        return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+    /** How near (x, z) comes to the reliquary of {@code s} with the rock it stands on; 0 or less inside it. */
+    public static double outside(CaveSites.Site s, double x, double z) {
+        if (!ReliquaryConfig.on()) return Double.MAX_VALUE;
+        ReliquaryPlan p = plan(s);
+        int u = p.u((int) Math.floor(x), (int) Math.floor(z)), v = p.v((int) Math.floor(x), (int) Math.floor(z)), h = p.hall();
+        double gallery = Math.hypot(Math.max(0, Math.abs(u - 3) - 14), Math.max(0, Math.abs(v - h / 2.0) - h / 2.0));
+        double hall = Math.hypot(Math.max(0, Math.abs(u) - p.right()), Math.max(0, Math.abs(v - h) - p.r() - 9));
+        return Math.min(gallery, hall);
     }
 
-    /** Builds this chunk's share (x0, z0 its corner); {@code alive}: lit, else dark with Crawler Sacs. Returns whether it wrote anything. */
-    public static boolean build(WorldGenLevel level, CaveSites.Site s, int x0, int z0, boolean alive) {
-        if (!UnderConfig.reliquaryEnabled()) return false;
-        int[] c = centre(s);
-        int R = UnderConfig.reliquaryRadius(), ext = extent();
-        if (x0 + 16 <= c[0] - ext || x0 > c[0] + ext || z0 + 16 <= c[1] - ext || z0 > c[1] + ext) return false;
-        int F = c[2], top = CaveSites.slabTop(s), sink = top - F, wall = UnderConfig.reliquaryWallHeight(), channel = UnderConfig.reliquaryChannelRadius();
-        double door = doorBearing(s), moss = UnderConfig.reliquaryMossShare(), puddles = UnderConfig.reliquaryPuddleShare();
-        BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState(), cobbled = ModGround.COBBLED_VOID_SLATE.get().defaultBlockState(),
-                tiles = ModGround.VOID_SLATE_TILES.get().defaultBlockState(), polished = ModGround.POLISHED_VOID_SLATE.get().defaultBlockState(),
-                bricks = ModGround.VOID_SLATE_BRICKS.get().defaultBlockState(), tears = ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState(),
-                abyss = ModUnder.ABYSS_MOSS.get().defaultBlockState(), air = Blocks.AIR.defaultBlockState();
-        double[] sc = CaveSites.slabCentre(s);
-        double fall = s.rx() + 1.5; // under the Throat's lip a fall lands here: Abyss Moss there, never bare tile
+    /** Whether a reliquary comes within {@code wide} blocks of (x, z) across, and lies less than {@code deep} under y. */
+    public static boolean near(ClusterLattice l, int x, int y, int z, double wide, double deep) {
+        if (!ReliquaryConfig.on()) return false;
+        CaveSites sites = CaveBiomeDensity.sites(l);
+        int k = CaveBiomeDensity.kindIndex(sites, UnderBiomes.DEEP_BREACH);
+        if (k < 0) return false;
+        int cell = sites.kinds().get(k).cell(), far = reach() + (int) Math.ceil(wide);
+        for (int i = Math.floorDiv(x - far, cell); i <= Math.floorDiv(x + far, cell); i++)
+            for (int j = Math.floorDiv(z - far, cell); j <= Math.floorDiv(z + far, cell); j++) {
+                CaveSites.Site s = sites.site(k, i, j);
+                if (s == null || s.kind().breach() == null || Math.hypot(s.x() - x, s.z() - z) > far) continue;
+                int up = y - plan(s).floor();
+                if (up < deep && up > ReliquaryPlan.DOWN && outside(s, x, z) < wide) return true;
+            }
+        return false;
+    }
+
+    /** Circles {x, z, radius} that hold it and its rock, for what must keep off it. */
+    public static double[][] circles(CaveSites.Site s) {
+        if (!ReliquaryConfig.on()) return new double[0][];
+        ReliquaryPlan p = plan(s);
+        int h = p.hall(), m = h / 3;
+        return new double[][] {{p.wx(3, m) + 0.5, p.wz(3, m) + 0.5, m + 8}, {p.wx(0, h) + 0.5, p.wz(0, h) + 0.5, p.right() + 1}};
+    }
+
+    /** Whether a thing on the landing slab at (x, z), {@code wide} round its middle, would crowd its way in or its walls. */
+    static boolean crowds(CaveSites.Site s, int x, int z, double wide) {
+        if (!ReliquaryConfig.on()) return false;
+        ReliquaryPlan p = plan(s);
+        int u = Math.abs(p.u(x, z)), v = p.v(x, z);
+        return v > -wide && u < 7 + wide || v > ReliquaryPlan.BACK - 4 && u < 2.5 + wide;
+    }
+
+    /** This chunk's share of every reliquary that reaches into it (x0, z0 its corner), whichever cell its breach lies in. */
+    static boolean place(WorldGenLevel level, ClusterLattice l, int x0, int z0) {
+        if (!ReliquaryConfig.on()) return false;
+        CaveSites sites = CaveBiomeDensity.sites(l);
+        int k = CaveBiomeDensity.kindIndex(sites, UnderBiomes.DEEP_BREACH);
+        if (k < 0) return false;
+        int cell = sites.kinds().get(k).cell();
+        boolean any = false;
+        for (int i = Math.floorDiv(x0 - reach(), cell); i <= Math.floorDiv(x0 + 15 + reach(), cell); i++)
+            for (int j = Math.floorDiv(z0 - reach(), cell); j <= Math.floorDiv(z0 + 15 + reach(), cell); j++) {
+                CaveSites.Site s = sites.site(k, i, j);
+                if (s == null || s.kind().breach() == null || Math.hypot(s.x() - x0 - 8, s.z() - z0 - 8) > reach() + 12) continue;
+                any |= build(level, s, x0, z0, EndBiomes.potential(l, s.x(), s.z()));
+            }
+        return any;
+    }
+
+    private static boolean build(WorldGenLevel level, CaveSites.Site s, int x0, int z0, double potential) {
+        ReliquaryPlan p = plan(s);
+        int u0 = Math.min(p.u(x0, z0), p.u(x0 + 15, z0 + 15)), v0 = Math.min(p.v(x0, z0), p.v(x0 + 15, z0 + 15));
+        if (u0 > p.right() || u0 + 15 < -p.left() || v0 > p.front() || v0 + 15 < ReliquaryPlan.BACK) return false;
+        ReliquaryBuild b = layout(s, potential);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         boolean any = false;
-        java.util.Set<Long> lamps = panelLamps(door, R);
-        for (int x = Math.max(x0, c[0] - ext); x <= Math.min(x0 + 15, c[0] + ext); x++)
-            for (int z = Math.max(z0, c[1] - ext); z <= Math.min(z0 + 15, c[1] + ext); z++) {
-                double dx = x + 0.5 - (c[0] + 0.5), dz = z + 0.5 - (c[1] + 0.5), d = Math.hypot(dx, dz), t = Math.atan2(dz, dx);
-                long h = mix(s.seed() ^ 0x5E11C4L ^ ((long) x << 32) ^ (z & 0xFFFFFFFFL));
-                if (d > R + 2.5) continue;
-                // the lens under it all, thickest under the middle
-                int lens = 2 + (int) Math.round((1 - (d / (R + 2.5)) * (d / (R + 2.5))) * 6) + (int) (h & 1);
-                for (int y = F - 1; y >= F - lens; y--) {
-                    BlockState b = level.getBlockState(m.set(x, y, z));
-                    if (b.isAir() || b.is(Blocks.END_STONE) || b.getFluidState().isSource() && !b.is(ModFluids.VOID_TEARS_BLOCK.get()))
-                        level.setBlock(m, y < F - 2 && roll(h, 3) < 0.3 ? cobbled : slate, Block.UPDATE_CLIENTS);
+        for (int u = u0; u < u0 + 16; u++)
+            for (int v = v0; v < v0 + 16; v++)
+                for (int y = ReliquaryPlan.DOWN; y <= ReliquaryPlan.UP; y++) {
+                    BlockState st = b.get(u, y, v);
+                    if (st == null) continue;
+                    m.set(p.wx(u, v), p.floor() + y, p.wz(u, v));
+                    BlockState there = level.getBlockState(m);
+                    if (b.rock(u, y, v) ? !there.isAir() && !there.is(Blocks.END_STONE) && !there.is(Blocks.WATER) : st == there) continue;
+                    write(level, m.immutable(), st, s.seed());
+                    any = true;
                 }
-                boolean doorway = angleOff(t, door) * Math.max(1, d) <= 1.6;
-                if (d <= R + 0.5) {
-                    // the floor
-                    BlockState floor = d <= 1.6 ? polished : Math.abs(d - 3) < 0.5 ? polished : tiles;
-                    boolean bridge = false;
-                    for (int k = 0; k < 4; k++) if (angleOff(t, door + k * Math.PI / 2) * d <= 1.1) bridge = true;
-                    boolean wet = channel > 0 && Math.abs(d - channel) < 0.55 && !bridge;
-                    if (wet || d > 3.5 && roll(h, 9) < puddles && !doorway) {
-                        level.setBlock(m.set(x, F - 1, z), slate, Block.UPDATE_CLIENTS);
-                        floor = tears;
-                    } else if (d > 2.2 && (roll(h, 17) < moss || Math.hypot(x + 0.5 - sc[0], z + 0.5 - sc[1]) <= fall)) floor = abyss;
-                    level.setBlock(m.set(x, F, z), floor, Block.UPDATE_CLIENTS);
-                    for (int y = F + 1; y <= top + wall + 4; y++) level.setBlock(m.set(x, y, z), air, Block.UPDATE_CLIENTS);
-                    // the steps down from the door: each a block lower going in
-                    if (doorway && d > R - sink - 0.5) {
-                        int stepTop = Math.min(top, F + (int) Math.ceil(d - (R - sink + 0.5)));
-                        Direction out = Direction.getNearest(Math.cos(door), 0, Math.sin(door));
-                        for (int y = F; y < stepTop; y++) level.setBlock(m.set(x, y, z), slate, Block.UPDATE_CLIENTS);
-                        if (stepTop > F) level.setBlock(m.set(x, stepTop, z), ModGround.VOID_SLATE_BRICK_STAIRS.get().defaultBlockState()
-                                .setValue(StairBlock.FACING, out), Block.UPDATE_CLIENTS);
-                    }
-                } else if (d <= R + 1.6) {
-                    // the ruined wall: up to wallHeight over the slab, broken down in places; open at the door
-                    if (doorway) {
-                        for (int y = F; y <= top; y++) level.setBlock(m.set(x, y, z), slate, Block.UPDATE_CLIENTS);
-                        level.setBlock(m.set(x, top, z), polished, Block.UPDATE_CLIENTS);
-                        for (int y = top + 1; y <= top + wall + 4; y++) level.setBlock(m.set(x, y, z), air, Block.UPDATE_CLIENTS);
-                        // the gate: a lintel over the way in, so the hall has a front from the catch pool
-                        level.setBlock(m.set(x, top + 5, z), polished, Block.UPDATE_CLIENTS);
-                        level.setBlock(m.set(x, top + 6, z), roll(h, 33) < 0.35 ? ModGround.VOID_SLATE_BRICK_SLAB.get().defaultBlockState() : bricks, Block.UPDATE_CLIENTS);
-                    } else {
-                        int crown = top + wall - (int) Math.round(Math.max(0, Math.sin(3 * t + s.ph()) + 0.6 * Math.sin(7 * t)) * wall * 0.8) - (int) ((h >>> 21) & 1);
-                        for (int y = F; y <= crown; y++)
-                            level.setBlock(m.set(x, y, z), y > top && roll(h, 25 + (y & 7)) < 0.25 ? cobbled : y == top + 1 ? polished : bricks, Block.UPDATE_CLIENTS);
-                        // the gate's jambs stand whole whatever the wall has lost
-                        if (angleOff(t, door) * d <= 2.9) for (int y = top + 1; y <= top + 5; y++) level.setBlock(m.set(x, y, z), polished, Block.UPDATE_CLIENTS);
-                        else reliquaryPanel(level, m, x, z, d, t, door, F, alive, lamps.contains(BlockPos.asLong(x - c[0], 0, z - c[1])));
-                    }
-                } else if (d <= R + 2.5) {
-                    // a rubble apron round the wall's foot, flush with the slab where there is slab
-                    if (level.getBlockState(m.set(x, top, z)).isAir() && roll(h, 29) < 0.35) level.setBlock(m, cobbled, Block.UPDATE_CLIENTS);
-                }
-                any = true;
-            }
-        any |= pillars(level, s, c, x0, z0, alive);
-        BlockPos core = core(s), vault = vault(s);
-        // The dais and its lights reach past the core's own block, and may lie in the next chunk.
-        for (int dx = -1; dx <= 1; dx++)
-            for (int dz = -1; dz <= 1; dz++) {
-                BlockPos q = core.offset(dx, -1, dz);
-                if (in(q, x0, z0)) level.setBlock(q, alive && dx != 0 && dz != 0 ? ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState() : polished, Block.UPDATE_CLIENTS);
-            }
-        if (in(core, x0, z0)) {
-            level.setBlock(core, ModDungeons.TRIAL_CORE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+        BlockPos core = core(s);
+        if (core.getX() >> 4 == x0 >> 4 && core.getZ() >> 4 == z0 >> 4) {
             DeepBreachFeature.RELIQUARIES.addFirst(core);
             while (DeepBreachFeature.RELIQUARIES.size() > 16) DeepBreachFeature.RELIQUARIES.pollLast();
         }
-        if (in(vault, x0, z0)) {
-            Direction face = Direction.getNearest(core.getX() - vault.getX(), 0, core.getZ() - vault.getZ());
-            if (face.getAxis().isVertical()) face = Direction.NORTH;
-            level.setBlock(vault.below(), polished, Block.UPDATE_CLIENTS);
-            level.setBlock(vault, ModDungeons.TRIAL_VAULT.get().defaultBlockState().setValue(TrialVaultBlock.FACING, face), Block.UPDATE_CLIENTS);
-        }
         return any;
     }
 
-    /** The one wall column of each panel that holds its lamp (offsets from the hall's middle): nearest the panel's bearing, on the wall's inner side. */
-    private static java.util.Set<Long> panelLamps(double door, int R) {
-        java.util.Set<Long> out = new java.util.HashSet<>();
-        int n = UnderConfig.reliquaryPillars();
-        for (int i = 1; i < n; i++) {
-            double a = door + i * Math.PI * 2 / n, best = Double.MAX_VALUE;
-            int mx = (int) Math.round(Math.cos(a) * (R + 1)), mz = (int) Math.round(Math.sin(a) * (R + 1)), bx = 0, bz = 0;
-            for (int x = mx - 2; x <= mx + 2; x++)
-                for (int z = mz - 2; z <= mz + 2; z++) {
-                    double d = Math.hypot(x, z), cost = angleOff(Math.atan2(z, x), a) * d + (d - R) * 0.5;
-                    if (d <= R + 0.5 || d > R + 1.6 || cost >= best) continue;
-                    best = cost;
-                    bx = x;
-                    bz = z;
-                }
-            if (best < Double.MAX_VALUE) out.add(BlockPos.asLong(bx, 0, bz));
-        }
-        return out;
-    }
-
-    /** Between each pair of pillars, a panel in the wall where a relic was kept: polished slate round a lamp, out where the breach is quiet. */
-    private static void reliquaryPanel(WorldGenLevel level, BlockPos.MutableBlockPos m, int x, int z, double d, double t, double door, int F, boolean alive, boolean lampHere) {
-        int n = UnderConfig.reliquaryPillars();
-        if (n <= 0) return;
-        double step = Math.PI * 2 / n, off = Math.abs(t - door - Math.round((t - door) / step) * step) * d;
-        if (off > 1.5) return;
-        for (int y = F + 1; y <= F + 4; y++) {
-            boolean lamp = lampHere && y == F + 3;
-            BlockState b = lamp ? alive ? ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState() : ModGround.VOID_SLATE_TILES.get().defaultBlockState()
-                    : ModGround.POLISHED_VOID_SLATE.get().defaultBlockState();
-            if (!level.getBlockState(m.set(x, y, z)).isAir()) level.setBlock(m, b, Block.UPDATE_CLIENTS);
-        }
-    }
-
-    private static boolean in(BlockPos p, int x0, int z0) {
-        return p.getX() >= x0 && p.getX() < x0 + 16 && p.getZ() >= z0 && p.getZ() < z0 + 16;
-    }
-
-    /** The ring of pillars inside the wall (none in the doorway), some broken; lamps on top when alive, Crawler Sacs when quiet. */
-    private static boolean pillars(WorldGenLevel level, CaveSites.Site s, int[] c, int x0, int z0, boolean alive) {
-        int n = UnderConfig.reliquaryPillars(), R = UnderConfig.reliquaryRadius(), top = CaveSites.slabTop(s), sacs = UnderConfig.reliquaryQuietSacs();
-        if (n <= 0) return false;
-        BlockState bricks = ModGround.VOID_SLATE_BRICKS.get().defaultBlockState(), polished = ModGround.POLISHED_VOID_SLATE.get().defaultBlockState();
-        boolean any = false;
-        int placedSacs = 0;
-        for (int i = 0; i < n; i++) {
-            double t = doorBearing(s) + (i + 0.5) * Math.PI * 2 / n;
-            if (angleOff(t, doorBearing(s)) < 0.45) continue;
-            int x = c[0] + (int) Math.round(Math.cos(t) * (R - 1)), z = c[1] + (int) Math.round(Math.sin(t) * (R - 1));
-            long h = mix(s.seed() ^ 0x9111A7L ^ i);
-            boolean broken = frac(h) < 0.3;
-            int height = top + UnderConfig.reliquaryWallHeight() + 2 + (int) ((h >>> 12) % 3) - (broken ? 3 + (int) ((h >>> 16) % 2) : 0);
-            boolean sac = !alive && !broken && placedSacs < sacs;
-            if (sac) placedSacs++;
-            if (x < x0 || x >= x0 + 16 || z < z0 || z >= z0 + 16) continue;
-            BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-            for (int y = c[2] + 1; y <= height; y++) level.setBlock(m.set(x, y, z), y == height && !broken ? polished : bricks, Block.UPDATE_CLIENTS);
-            if (!broken) level.setBlock(m.set(x, height + 1, z), alive ? ModTearPond.TEAL_FROGLIGHT.get().defaultBlockState()
-                    : sac ? ModCaves.CRAWLER_SAC.get().defaultBlockState() : Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-            any = true;
-        }
-        return any;
+    private static void write(WorldGenLevel level, BlockPos at, BlockState st, long seed) {
+        boolean holds = st.hasBlockEntity();
+        if (holds) level.getChunk(at).removeBlockEntity(at); // a ProtoChunk keeps stale block entities
+        level.setBlock(at, st, Block.UPDATE_CLIENTS);
+        if (!holds) return;
+        if (st.is(ModEndStone.FIRST_URN.get())) RandomizableContainer.setBlockEntityLootTable(level, RandomSource.create(seed ^ at.asLong()), at, URNS);
+        else if (st.is(ModEnchanting.CRACKED_VAULT.get()) && level.getBlockEntity(at) instanceof CrackedVaultBlockEntity v) v.setLoot(VAULTS);
     }
 }

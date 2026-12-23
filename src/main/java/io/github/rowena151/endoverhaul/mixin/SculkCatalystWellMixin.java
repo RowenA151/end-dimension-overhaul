@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * A Sculk Catalyst by a First well (T19) does not take the dying's XP, as vanilla's would: those orbs are the
  * Gatherers' to carry and the players' to keep. It feeds on what the First pour into the well instead (VillageSculk).
+ * Nor does any catalyst take the XP of a player an Onlooker sees die: that is set into a stone (docs/19).
  */
 @Mixin(SculkCatalystBlockEntity.CatalystListener.class)
 public abstract class SculkCatalystWellMixin {
@@ -28,6 +29,10 @@ public abstract class SculkCatalystWellMixin {
     private void endoverhaul$wellCatalyst(ServerLevel level, Holder<GameEvent> event, GameEvent.Context context, Vec3 pos,
             CallbackInfoReturnable<Boolean> cir) {
         if (!event.is(GameEvent.ENTITY_DIE)) return;
+        if (context.sourceEntity() instanceof net.minecraft.server.level.ServerPlayer p && io.github.rowena151.endoverhaul.onlooker.KeptXp.witness(level, p) != null) {
+            cir.setReturnValue(false);
+            return;
+        }
         positionSource.getPosition(level).ifPresent(p -> {
             if (VillageSculk.byWell(level, net.minecraft.core.BlockPos.containing(p))) cir.setReturnValue(false);
         });

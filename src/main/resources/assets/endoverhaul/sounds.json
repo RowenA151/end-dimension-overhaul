@@ -12689,5 +12689,90 @@
       "endoverhaul:entity/chorus_moth/lead2",
       "endoverhaul:entity/chorus_moth/lead3"
     ]
+  },
+  "entity.skylance.poise": {
+    "subtitle": "subtitles.endoverhaul.entity.skylance.poise",
+    "sounds": [
+      "endoverhaul:entity/skylance/poise1",
+      "endoverhaul:entity/skylance/poise2",
+      "endoverhaul:entity/skylance/poise3"
+    ]
+  },
+  "entity.skylance.thrust": {
+    "subtitle": "subtitles.endoverhaul.entity.skylance.thrust",
+    "sounds": [
+      "endoverhaul:entity/skylance/thrust1",
+      "endoverhaul:entity/skylance/thrust2",
+      "endoverhaul:entity/skylance/thrust3"
+    ]
+  },
+  "entity.skylance.stick": {
+    "subtitle": "subtitles.endoverhaul.entity.skylance.stick",
+    "sounds": [
+      "endoverhaul:entity/skylance/stick1",
+      "endoverhaul:entity/skylance/stick2",
+      "endoverhaul:entity/skylance/stick3"
+    ]
+  },
+  "entity.tideray.raise": {
+    "subtitle": "subtitles.endoverhaul.entity.tideray.raise",
+    "sounds": [
+      "endoverhaul:entity/tideray/raise1",
+      "endoverhaul:entity/tideray/raise2",
+      "endoverhaul:entity/tideray/raise3"
+    ]
+  },
+  "entity.tideray.lash": {
+    "subtitle": "subtitles.endoverhaul.entity.tideray.lash",
+    "sounds": [
+      "endoverhaul:entity/tideray/lash1",
+      "endoverhaul:entity/tideray/lash2",
+      "endoverhaul:entity/tideray/lash3"
+    ]
+  },
+  "entity.reedlance.coil": {
+    "subtitle": "subtitles.endoverhaul.entity.reedlance.coil",
+    "sounds": [
+      "endoverhaul:entity/reedlance/coil1",
+      "endoverhaul:entity/reedlance/coil2",
+      "endoverhaul:entity/reedlance/coil3"
+    ]
+  },
+  "entity.vaulter.butt": {
+    "subtitle": "subtitles.endoverhaul.entity.vaulter.butt",
+    "sounds": [
+      "endoverhaul:entity/vaulter/butt1",
+      "endoverhaul:entity/vaulter/butt2",
+      "endoverhaul:entity/vaulter/butt3"
+    ]
+  },
+  "entity.shellless_shulker.shell_snap": {
+    "subtitle": "subtitles.endoverhaul.entity.shellless_shulker.shell_snap",
+    "sounds": [
+      "endoverhaul:entity/shellless_shulker/shell_snap1",
+      "endoverhaul:entity/shellless_shulker/shell_snap2",
+      "endoverhaul:entity/shellless_shulker/shell_snap3"
+    ]
+  },
+  "entity.stilled.hurl": {
+    "subtitle": "subtitles.endoverhaul.entity.stilled.hurl",
+    "sounds": [
+      "endoverhaul:entity/stilled/hurl1",
+      "endoverhaul:entity/stilled/hurl2",
+      "endoverhaul:entity/stilled/hurl3"
+    ]
+  },
+  "entity.onlooker.aim": {
+    "subtitle": "subtitles.endoverhaul.entity.onlooker.aim",
+    "sounds": [
+      "endoverhaul:entity/onlooker/aim1"
+    ]
+  },
+  "entity.onlooker.beam": {
+    "subtitle": "subtitles.endoverhaul.entity.onlooker.beam",
+    "sounds": [
+      "endoverhaul:entity/onlooker/beam1",
+      "endoverhaul:entity/onlooker/beam2"
+    ]
   }
 }

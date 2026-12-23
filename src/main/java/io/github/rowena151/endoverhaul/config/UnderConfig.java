@@ -70,7 +70,7 @@ public final class UnderConfig {
         MOSS_FALL_CUT = b.comment("Share of fall damage Abyss Moss takes away when you land on it.").defineInRange("abyssMossFallCut", 0.8, 0.0, 1.0);
         HOARD_TRIES = b.comment("Spots per chunk tried for a Hoard Crystal vein on a slab's rim.").defineInRange("hoardVeinTries", 6, 0, 64);
         HOARD_CHANCE = b.comment("Chance a tried rim spot gets a vein (3x the island cores' rate).").defineInRange("hoardVeinChance", 0.3, 0.0, 1.0);
-        POOL_CHANCE = b.comment("Chance a chunk with slab tops in it gets one small tear pool (one block deep, sealed slate floor).").defineInRange("poolChance", 0.1, 0.0, 1.0);
+        POOL_CHANCE = b.comment("Chance a chunk with slab tops in it gets one small tear pool (one block deep, sealed slate floor).").defineInRange("poolChance", 0.35, 0.0, 1.0);
         POOL_MIN = b.comment("Narrowest slab-top tear pool, blocks.").defineInRange("poolWidthMin", 3, 1, 8);
         POOL_MAX = b.comment("Widest slab-top tear pool, blocks.").defineInRange("poolWidthMax", 5, 1, 8);
         D_MOSS_COVER = b.comment("Share of shoal tops Abyss Moss covers, in patches (End Stone and Void Slate stay the ground).").defineInRange("abyssMossCover", 0.22, 0.0, 1.0);
@@ -695,10 +695,7 @@ public final class UnderConfig {
     static final Map<EndZones.Zone, Double> BREACH_CHANCE = Map.of(EndZones.Zone.WASTES, 0.35, EndZones.Zone.OBSIDIAN, 0.35, EndZones.Zone.MUSHROOM, 0.35, EndZones.Zone.FEN, 0.35, EndZones.Zone.SHELF, 0.35);
     private static ModConfigSpec.IntValue B_MOUTH_FROM, B_KEEL_UP, B_SLAB_TOP_MIN, B_SLAB_TOP_MAX, B_SLAB_R_MIN, B_SLAB_R_MAX, B_CLEAR, B_RIM, B_SHARDS,
             B_FANGS_MIN, B_FANGS_MAX, B_FANG_MIN, B_FANG_MAX, B_HOARD_TRIES, B_VINES, B_VINE_MIN, B_VINE_MAX, B_MOSS_BELOW, B_POOL_R, B_POOL_DEPTH,
-            B_SLATE_STRATA, B_SLATE_SOLID, B_QUIET_SACS, B_FROGS, B_VENT_REACH, B_PLACED_REACH,
-            R_RADIUS, R_SINK, R_WALL, R_PILLARS, R_CHANNEL, R_QUIET_SACS;
-    private static ModConfigSpec.BooleanValue R_ON;
-    private static ModConfigSpec.DoubleValue R_MOSS, R_PUDDLES;
+            B_SLATE_STRATA, B_SLATE_SOLID, B_QUIET_SACS, B_FROGS, B_VENT_REACH, B_PLACED_REACH;
     private static ModConfigSpec.DoubleValue B_FALLEN_W, B_WANDER, B_LEDGE_ARC, B_LEDGE_WIDTH, B_KEEL_WALL, B_KEEL_SLOPE, B_SLAB_THICK, B_HOARD_MULT, B_THROAT_MOSS,
             B_ALIVE, B_LIFT, B_LIFT_QUIET, B_SINK, B_DRIFT, B_ACCEL, B_RIB, B_RIB_MOSS, B_VENT_MOSS, BR_HEARD, BR_LIFT, BR_HARDER, BR_SPENT, BL_SPEED, BL_OVER;
     private static ModConfigSpec.IntValue BR_EVERY, BR_IN, BR_OUT, BR_FLECKS, BL_LEAST, BL_STRAIN, BL_TICKS, BL_SLOW, BL_REST;
@@ -777,21 +774,7 @@ public final class UnderConfig {
         BL_SLOW = b.comment("Ticks of Slow Falling a blow leaves you with (none if you glide).").defineInRange("blowSlowFall", 300, 0, 6000);
         BL_REST = b.comment("Ticks a breach is spent after a blow, before it can blow again.").defineInRange("blowRest", 24000, 0, 1000000);
         B_ACCEL = b.comment("How fast a draft brings you up to speed, blocks a tick per tick.").defineInRange("ventAcceleration", 0.08, 0.01, 1.0);
-        b.comment("The Drowned Reliquary at every breach's landing (plan Dec 21: the breach is its front door): a round hall sunk into the",
-                "landing slab's rim, its door facing the catch pool, a Trial Core on a dais in its middle (the drowned_reliquary dungeon theme)",
-                "and a Trial Vault across from the door, a ring channel of Void Tears in its floor and a ring of pillars, lit when the dragons",
-                "above live and dark with Crawler Sacs when they are gone.").push("reliquary");
-        R_ON = b.comment("Whether a Drowned Reliquary is built at each breach's landing.").define("enabled", true);
-        R_RADIUS = b.comment("The hall's inner radius, blocks (the waves come in 4-9 blocks from the core; kept small so it stays in its breach's cell).")
-                .defineInRange("radius", 9, 6, 11);
-        R_SINK = b.comment("Blocks the hall's floor lies under the landing slab's top (steps lead down from the door).").defineInRange("sink", 3, 1, 6);
-        R_WALL = b.comment("Blocks its ruined wall stands over the slab's top at most.").defineInRange("wallHeight", 3, 0, 8);
-        R_PILLARS = b.comment("Pillars round the inside of the wall.").defineInRange("pillars", 8, 0, 16);
-        R_CHANNEL = b.comment("Radius of the ring channel of Void Tears in the floor (0: none; sealed, one deep, bridged four times).").defineInRange("channelRadius", 6, 0, 10);
-        R_QUIET_SACS = b.comment("Crawler Sacs on the pillars' tops of a quiet reliquary (an alive one has lamps there).").defineInRange("quietSacs", 2, 0, 8);
-        R_MOSS = b.comment("Share of the hall's floor grown with Abyss Moss.").defineInRange("mossShare", 0.12, 0.0, 1.0);
-        R_PUDDLES = b.comment("Share of the hall's floor under a puddle of Void Tears (sealed).").defineInRange("puddleShare", 0.05, 0.0, 1.0);
-        b.pop();
+        ReliquaryConfig.define(b);
         b.pop();
     }
 
@@ -830,15 +813,6 @@ public final class UnderConfig {
     public static int breachQuietSacs() { return get(B_QUIET_SACS, 2); }
     public static int breachAliveFrogs() { return get(B_FROGS, 2); }
     public static double breachAlivePotential() { return get(B_ALIVE, 0.25); }
-    public static boolean reliquaryEnabled() { return get(R_ON, true); }
-    public static int reliquaryRadius() { return get(R_RADIUS, 9); }
-    public static int reliquarySink() { return get(R_SINK, 3); }
-    public static int reliquaryWallHeight() { return get(R_WALL, 3); }
-    public static int reliquaryPillars() { return get(R_PILLARS, 8); }
-    public static int reliquaryChannelRadius() { return get(R_CHANNEL, 6); }
-    public static int reliquaryQuietSacs() { return get(R_QUIET_SACS, 2); }
-    public static double reliquaryMossShare() { return get(R_MOSS, 0.12); }
-    public static double reliquaryPuddleShare() { return get(R_PUDDLES, 0.05); }
     public static int ventReach() { return get(B_VENT_REACH, 12); }
     public static int placedVentReach() { return get(B_PLACED_REACH, 10); }
     public static double ventLift() { return get(B_LIFT, 0.35); }
@@ -1072,7 +1046,7 @@ public final class UnderConfig {
     public static double abyssMossFallCut() { return get(MOSS_FALL_CUT, 0.8); }
     public static int hoardVeinTries() { return get(HOARD_TRIES, 6); }
     public static double hoardVeinChance() { return get(HOARD_CHANCE, 0.3); }
-    public static double poolChance() { return get(POOL_CHANCE, 0.1); }
+    public static double poolChance() { return get(POOL_CHANCE, 0.35); }
     public static int poolWidthMin() { return get(POOL_MIN, 3); }
     public static int poolWidthMax() { return Math.max(poolWidthMin(), get(POOL_MAX, 5)); }
     public static int biomeTop() { return get(BIOME_TOP, -8); }
