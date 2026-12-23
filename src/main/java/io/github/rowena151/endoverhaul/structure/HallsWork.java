@@ -271,7 +271,7 @@ final class HallsWork {
         switch (k % 3) {
             case 0 -> {
                 // a reading stand in stone: no wood grows in the End
-                set(0, 1, 0, b(Blocks.END_STONE_BRICK_WALL));
+                set(0, 1, 0, b(look.fence()));
                 set(0, 2, 0, bench(false));
                 for (int s = -1; s <= 1; s += 2) set(s, 1, 0, RuinBuild.slab(look.slab(), true));
                 candles(1, 2, 0);
