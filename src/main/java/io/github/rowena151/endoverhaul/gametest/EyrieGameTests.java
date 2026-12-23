@@ -109,6 +109,62 @@ public final class EyrieGameTests {
         h.succeed();
     }
 
+    /** The lower tower's stair can be climbed on foot, standing: from the lower room's floor to the mid floor, half a block a step. */
+    @GameTest(template = "empty5")
+    public static void theSpiresStairIsClimbedStanding(GameTestHelper h) {
+        for (int v = 0; v < SpireBlueprint.VARIANTS; v++) {
+            Climb climb = new Climb(SpireBlueprint.get(0, v));
+            double top = climb.highest(new Vec3(SpireBlueprint.OX + 0.5, 4, SpireBlueprint.OZ + 0.5), 10);
+            h.assertTrue(top >= 10, "variant " + v + ": from the lower room one gets no higher than " + top + ", the mid floor is at 10");
+        }
+        h.succeed();
+    }
+
+    /** A player's box (0.6 wide, 1.8 high) walked through a blueprint in quarter blocks, stepping up what a player steps up without a jump. */
+    private record Climb(Map<Long, BlockState> print) {
+        private static final double STEP = 0.25, UP = 0.6;
+
+        double highest(Vec3 from, double enough) {
+            java.util.Set<Vec3> seen = new java.util.HashSet<>();
+            java.util.ArrayDeque<Vec3> next = new java.util.ArrayDeque<>(java.util.List.of(from));
+            double best = from.y;
+            while (!next.isEmpty()) {
+                Vec3 at = next.poll();
+                if (!seen.add(at)) continue;
+                best = Math.max(best, at.y);
+                if (best >= enough) return best;
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    Vec3 to = stand(at.x + d.getStepX() * STEP, at.y + UP, at.z + d.getStepZ() * STEP);
+                    if (to == null || to.y < from.y || hits(to) || to.y > at.y && hits(new Vec3(at.x, to.y, at.z))) continue;
+                    if (to.y < at.y && hits(new Vec3(to.x, at.y, to.z))) continue;
+                    next.add(to);
+                }
+            }
+            return best;
+        }
+
+        /** Where the feet rest at (x, z), on the highest thing under them no higher than {@code max}; null over a drop. */
+        private Vec3 stand(double x, double max, double z) {
+            double top = Double.NEGATIVE_INFINITY;
+            for (var b : boxes(new net.minecraft.world.phys.AABB(x - 0.3, max - 2, z - 0.3, x + 0.3, max, z + 0.3))) if (b.maxY <= max) top = Math.max(top, b.maxY);
+            return top == Double.NEGATIVE_INFINITY ? null : new Vec3(x, top, z);
+        }
+
+        private boolean hits(Vec3 feet) {
+            return !boxes(new net.minecraft.world.phys.AABB(feet.x - 0.3, feet.y, feet.z - 0.3, feet.x + 0.3, feet.y + 1.8, feet.z + 0.3).deflate(1e-4)).isEmpty();
+        }
+
+        private java.util.List<net.minecraft.world.phys.AABB> boxes(net.minecraft.world.phys.AABB in) {
+            java.util.List<net.minecraft.world.phys.AABB> out = new java.util.ArrayList<>();
+            for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(in.minX, in.minY - 1, in.minZ), BlockPos.containing(in.maxX, in.maxY, in.maxZ))) {
+                BlockState s = print.get(p.asLong());
+                if (s == null) continue;
+                for (var b : s.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, p).toAabbs()) if (b.move(p).intersects(in)) out.add(b.move(p));
+            }
+            return out;
+        }
+    }
+
     /** Overworld furniture and wood, which no End structure holds (Rowen, Round 3); chorus wood and mod blocks are fine. */
     static boolean overworldFurniture(BlockState s) {
         if (s.is(Blocks.CHEST) || s.is(Blocks.TRAPPED_CHEST) || s.is(Blocks.BARREL) || s.is(Blocks.LECTERN) || s.is(Blocks.BOOKSHELF)
