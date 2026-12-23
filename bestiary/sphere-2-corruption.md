@@ -256,7 +256,7 @@ _Creature (Enderman-kin, bent to a beast of burden) · Passive · **Built** (202
 ## End Brewer
 _Creature (city-grown) · Passive · **Built** (moved from Sphere 1 on 2026-12-15)_ — A living brewing stand grown in the End Cities' brewing rooms from spilled potions and void tears.
 
-**Habitat.** End Cities. A Domain City keeps its Brewer caged where the ship's brewing stand stood (a Brewer's Cage: iron bars on purpur). A Decaying City's cage is broken open and its Brewer has gone feral. Never in the First's villages: their lands run on XP, not potions.
+**Habitat.** End Cities. A Domain City keeps its Brewer caged where the ship's brewing stand stood, and on the table of many a top room (a Brewer's Cage: iron bars on purpur). A Decaying City's cage is broken open and its Brewer has gone feral. Small groups live wild in the Chorus Grove, the Duskcap Forest and living Breath Fens. Never in the First's villages: their lands run on XP, not potions.
 
 **Field notes.** Transparent and liquid-filled; bubbles in the potion's colour while it works. It is the End's answer to the No-GUI rule: brewing is a creature, not a block with a screen. Breath in a living domain's air makes it brew twice as fast.
 
