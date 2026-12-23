@@ -153,7 +153,7 @@ trailer('skyray', {...SKY, title:'Skyray', dur:29.8, still:16.4, cave:true, haze
   more:[
   // ---- the flyway: a great skein goes over; the current it follows carries a glider with no ray near
   {dur:12.4, slow:[[3.05,3.4,.45]], uses:X => X.F,
-    set(X){ X.F2 = Array.from({length:6}, (_, i) => X.mob('skyray', {s:1.05+.3*hn(i,4,1)})); X.fw = X.F.concat(X.F2); X.N = X.player(); X.gl = X.N.hold('spyglass', .036);
+    set(X){ X.F2 = Array.from({length:6}, (_, i) => X.mob('skyray', {s:1.05+.3*hn(i,4,1)})); X.fw = X.F.concat(X.F2); X.N = X.player(); X.gl = X.N.spyglass();
       const K = X.FK = [[-6,-170,60,80],[0,-93,49.5,37],[3.5,-48.6,43,11.6],[7.3,1,49,-16],[9.7,32,57,-34],[14.3,92,60,-68],[20,168,62,-111]];
       X.str = new TH.Mesh(new TH.BufferGeometry(), new TH.ShaderMaterial({transparent:true, depthWrite:false, side:TH.DoubleSide, blending:TH.AdditiveBlending, uniforms:{t:X.wind, o:{value:0}}, vertexShader:'attribute vec2 al; varying vec2 v; varying float d; void main(){ v = al; vec4 p = modelViewMatrix*vec4(position, 1.); d = length(p.xyz); gl_Position = projectionMatrix*p; }',
         fragmentShader:'uniform float t, o; varying vec2 v; varying float d; void main(){ float q = mod(v.x - t*17. + v.y*37., 48.)/30.; float a = q > 1. ? 0. : q*q*(1. - smoothstep(.93, 1., q)); gl_FragColor = vec4(.78, .9, 1., a*o*smoothstep(1.5, 5., d)*(1. - smoothstep(70., 130., d))); }'}));
@@ -166,7 +166,7 @@ trailer('skyray', {...SKY, title:'Skyray', dur:29.8, still:16.4, cave:true, haze
       const y = X.top(-49,12), F = V3(.87,0,-.5), go = t > 7.6, out = t > 8.85; X.P.h.visible = out; N.g.visible = !out;
       const r = t < 7.6 ? V3(-49.4,0,12.2) : V3(-49.4,0,12.2).addScaledVector(F, Math.min(7.6, (t-7.6)*(t-7.6)*2.6 + (t-7.6)*2.6)), gy = X.top(r.x, r.z) || y; if (go) N.walk(t*1.25, .9); else N.walk(0, 0); N.g.position.set(r.x, t < 7.7 ? gy : lerp(X.ny ?? gy, gy, 1-Math.exp(-X.dt*14)), r.z); X.ny = N.g.position.y; if (t > 8.5) N.g.position.y += Math.sin((t-8.5)/.35*1.6)*1.1;
       const f = X.fw[0].g.position, a0 = Math.atan2(-.87,.5), a1 = Math.atan2(.87,-.5), turn = ss(cl((t-1)/.6))*(1-ss(cl((t-3.15)/.6))); N.g.rotation.y = a1 - 2.5*turn; N.look(t < .9 ? N.g.position.clone().add(V3(5,1.1,-1)) : f, go ? .3 : 1);
-      const up = ss(cl((t-5)/.45))*(1-ss(cl((t-7.35)/.3))), ra = N.parts.right_arm; X.gl.visible = t < 7.7; if (!go) ra.rotation.set(-.15-1.55*up, -.45*up, .06); X.gl.rotation.set(Math.PI/2+.35*up, Math.PI/2, -.75*up); if (!go && t < 5) N.parts.left_arm.rotation.x = -.12+Math.sin(t*1.5)*.05;
+      const up = ss(cl((t-5)/.45))*(1-ss(cl((t-7.35)/.3))), ra = N.parts.right_arm; if (!go) ra.rotation.set(-.15*.5 - Math.PI/10, 0, .06); X.gl.up(up, t < 7.7); if (!go && t < 5) N.parts.left_arm.rotation.x = -.12+Math.sin(t*1.5)*.05;
       X.str.visible = t > 5.5; X.str.material.uniforms.o.value = 1.2*ss(cl((t-5.6)/.6))*(1-ss(cl((t-7.4)/.35)));
       const Q = X.FQ = [[8.4,-49,40.4,12],[8.85,-43,38.8,8.6],[9.8,-31,37.2,1.6],[10.8,-15,41.4,-7.4],[11.9,4,48.6,-18],[13,24,55,-29],[15,62,58,-51]]; if (out) X.P.line(Q, t); X.p = out ? X.P.h.position.clone() : N.g.position.clone().add(V3(0,1.3,0)); X.R = rail(Q, t); X.n = N.g.position.clone().add(V3(0,1.55,0)); X.lead = f.clone();
       X.mid = X.fw.reduce((a, b) => a.add(b.g.position), V3()).divideScalar(X.fw.length); X.glow.position.copy(X.p).y += 1;

@@ -937,7 +937,7 @@ trailer('tear-frog', {more:frogMore, ...POOLSIDE, title:'Tear Frog', dur:29, sti
 
 // ---------- Tear Cube ----------
 trailer('tear-cube', {...POOLSIDE, title:'Tear Cube', dur:31, still:8.7, slow:[[5.45,5.8,.4],[20.1,20.5,.35]],
-  set(X){ pond(X); X.put(-4,1,5,'grove_sprout'); X.put(6,1,3,'grove_sprout'); X.A = X.mob('tear-cube'); X.B = X.mob('tear-cube'); X.C = X.mob('tear-cube'); X.M = X.mob('tear-cube'); X.D = X.mob('tear-cube'); X.P = X.player(); X.P.g.rotation.order = 'YXZ'; X.sw = X.P.hold('sword', .05); X.be = X.P.hold('glass-bottle', .04); X.bt = X.P.hold('void-tears', .04); X.bt.rotation.set(Math.PI*.9,0,0); X.bt.position.set(0,-.82,0); X.bg = X.lamp(V3(), '#b08aff', 0, 5); },
+  set(X){ pond(X); X.put(-4,1,5,'grove_sprout'); X.put(6,1,3,'grove_sprout'); X.A = X.mob('tear-cube'); X.B = X.mob('tear-cube'); X.C = X.mob('tear-cube'); X.M = X.mob('tear-cube'); X.D = X.mob('tear-cube'); X.P = X.player(); X.P.g.rotation.order = 'YXZ'; X.sw = X.P.hold('sword', .05); X.be = X.P.hold('glass-bottle', .04); X.bt = X.P.hold('void-tears', .04); X.bg = X.lamp(V3(), '#b08aff', 0, 5); },
   upd(t, X){
     const {A,B,C,M,D,P} = X, show = (m, on) => { m.g.visible = on; }, J = V3(0,0,4.6);
     // two find each other: a last hop, a lean, a touch, and then there is one

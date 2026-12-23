@@ -26,7 +26,7 @@ const marks = () => document.querySelectorAll('[data-act=sound]').forEach(b => {
 // (scripts/book-film-trailer.js). The packs may be shown in a film but not handed on, so the page gets the film and never their files:
 // uploaded beside the book (/_blob/<id>, a version of the book holds only 256 MiB), or films/<id>.mp4 where no address is given.
 // The film lies over the live scene and takes its clock, so the timeline, keys, sound and full screen work alike; if it can't load, the live scene plays.
-const FILMS = {peeled:'/_blob/0fe52d70abc43caf5cf211190da789e7', onlooker:'/_blob/4a91e2e3ddca35a1465561c7f63ec61d', custodian:'/_blob/c6dc2b28e5ea23a01b89b5015699af1e', lith:'/_blob/beb9145abdd94db431627d00d0953491', 'shellless-shulker':'/_blob/0a6148360c789000569b907a5035e658', 'wyrm-shadow':'/_blob/3f8994802bc0924a2383533c347d404c'}; // the ones with an Enderman, a shulker or a cat in them
+const FILMS = {peeled:'/_blob/52e7bdbf0c43314b3c7de9f0423e40d0', onlooker:'/_blob/4a91e2e3ddca35a1465561c7f63ec61d', custodian:'/_blob/d1afd7fa08f06d91a1438b9a6e23b525', lith:'/_blob/5d322fe1579c321cbc2b2aaf8fe69b7f', 'shellless-shulker':'/_blob/0a6148360c789000569b907a5035e658', 'wyrm-shadow':'/_blob/671ace242c21b193dcf9e67a5881f9f7'}; // the ones with an Enderman, a shulker or a cat in them
 const REELS = new Map(); // whole films in memory, the last two: many hosts can't start a film from its middle, so the slider needs all of it
 async function reel(id, e){
   if (REELS.has(id)) return REELS.get(id); const ctl = new AbortController(), gone = setInterval(() => { if (!e.isConnected) ctl.abort(); }, 700);
@@ -91,7 +91,7 @@ function breathe(S, n){
 }
 setInterval(() => { if (air.n && (!on || performance.now() - air.at > 450)) still(); }, 200); // paused, or the page was turned
 // what a creature sounds like when nothing happens: its ambient call, or for those without one the nearest thing
-const CALLS = {'enderman-aberrant':'aberrant/ambient', 'cluster-dragon':'cluster_dragon/murmur', 'wild-dragon':'wild_dragon/murmur', 'sky-dragon':'sky_dragon/murmur', lith:'lith/drift', 'tear-cube':'tear_cube/murmur'}, callOf = id => CALLS[id] || id.split('@')[0].replace(/-/g, '_') + '/ambient', VANILLA = /^(enderman|shulker|cat|fox|cod|creeper|armadillo|end-crystal)/;
+const CALLS = {'enderman@aberrant':'aberrant/ambient', 'cluster-dragon':'cluster_dragon/murmur', 'wild-dragon':'wild_dragon/murmur', 'sky-dragon':'sky_dragon/murmur', lith:'lith/drift', 'tear-cube':'tear_cube/murmur'}, callOf = id => CALLS[id] || CALLS[id.split('@')[0]] || id.split('@')[0].replace(/-/g, '_') + '/ambient', VANILLA = /^(enderman|endermite|shulker|cat|fox|cod|creeper|armadillo|end-crystal)$/;
 const NOW = new Map(), hush = S => NOW.forEach((of, s) => { if (of === S){ s.stop(); NOW.delete(s); } }); // what each trailer is sounding right now, so a jump along its timeline can cut it off
 
 // ---------- the sky: the mod's own dome (shaders/core/abyss_sky.fsh), so it has the same cloudy grain ----------
@@ -187,7 +187,7 @@ function flood(cells, solid){
   // parts of a set stand far apart: only the stretches of x with light in them are kept, side by side
   const xs = src.map(q => [q[0] - q[3], q[0] + q[3]]).sort((a, b) => a[0] - b[0]), runs = []; for (const [a, b] of xs){ const r = runs[runs.length-1]; if (r && a <= r[1] + 2) r[1] = Math.max(r[1], b); else runs.push([a, b]); }
   while (runs.length > 8){ let k = 1; for (let i=2;i<runs.length;i++) if (runs[i][0] - runs[i-1][1] < runs[k][0] - runs[k-1][1]) k = i; runs[k-1][1] = runs[k][1]; runs.splice(k, 1); }
-  let w = 0; for (const r of runs){ r[0]--; r[1]++; r[2] = w; w += r[1] - r[0] + 1; } const lo = [1,2].map(k => Math.min(...src.map(q => q[k] - q[3])) - 1), h = Math.max(...src.map(q => q[1] + q[3])) + 2 - lo[0], d = Math.max(...src.map(q => q[2] + q[3])) + 2 - lo[1]; if (w*h*d > 6e6) return null;
+  let w = 0; for (const r of runs){ r[0]--; r[1]++; r[2] = w; w += r[1] - r[0] + 1; } const lo = [1,2].map(k => Math.min(...src.map(q => q[k] - q[3])) - 1), h = Math.max(...src.map(q => q[1] + q[3])) + 2 - lo[0], d = Math.max(...src.map(q => q[2] + q[3])) + 2 - lo[1]; if (w*h*d > 6e6 || Math.max(w, h, d) > W.side3) return null;
   const at = (x, y, z) => { const r = runs.find(r => x >= r[0] && x <= r[1]); return r ? x - r[0] + r[2] + w*(y - lo[0] + h*(z - lo[1])) : -1; }, full = new Uint8Array(w*h*d), V = [0,1,2].map(() => new Float32Array(w*h*d));
   for (const [x, y, z] of cells.values()) if (y >= lo[0] && y < lo[0] + h && z >= lo[1] && z < lo[1] + d && solid(x, y, z)){ const i = at(x, y, z); if (i >= 0) full[i] = 1; }
   const step = [1, -1, w, -w, w*h, -w*h], tones = {}; for (let c=0;c<3;c++){ const v = V[c], Q = []; for (const [x, y, z, l, b] of src){ const i = at(x, y, z), k = l*(tones[b] = tones[b] || toneOf(b)).toArray()[c]; if (k > v[i]){ v[i] = k; Q.push(i); } }
@@ -389,7 +389,8 @@ function stage(id, o){
     A.hurt = k => { if (k > .5 && !A.sore) A.jolt(1); A.sore = k > .5; if (A.mats) A.mats.forEach(m => { m.color.setRGB(1, 1-.62*k, 1-.62*k); }); }; if (FILM()) window.FRESHRIG.mob(A, mid, q, X); return A; };
   // a player's own sounds, quieter with distance: a step for every block and a half on solid ground, the swing, the knock of a blow
   const foley = (n, P, v) => { if (!X.mute) X.play(n, v/(1 + EYE.distanceTo(P.g.position)/14), .94 + hn(X.t*20|0, 5, 2)*.12); };
-  const steps = (P, step) => { const p = P.g.position, was = P.was; P.was = p.clone(); if (!was || !step || !P.g.visible || P.g.userData.away) return; const d = Math.hypot(p.x - was.x, p.z - was.z), v = d/step; if (v < .4 || v > 9 || Math.abs(p.y - was.y) > .3) return;
+  const steps = (P, step) => { const p = P.g.position, was = P.was, sore = P.pain > .5; if (sore && !P.sore && step) foley('player/knock', P, .7); P.sore = sore; // once a frame, by the last word on it: some parts say 0 first and then 1
+    P.was = p.clone(); if (!was || !step || !P.g.visible || P.g.userData.away) return; const d = Math.hypot(p.x - was.x, p.z - was.z), v = d/step; if (v < .4 || v > 9 || Math.abs(p.y - was.y) > .3) return;
     const y = Math.round(p.y); if (Math.abs(p.y - y) > .2) return; const b = X.cell(Math.round(p.x), y, Math.round(p.z)); if (!b || !solid(b) || X.cell(Math.round(p.x), y+1, Math.round(p.z)) === 'water') return;
     P.trod = (P.trod || 0) + d; if (P.trod < 1.5) return; P.trod = 0; foley('player/step' + (/grass|moss|loam|leaves|fronds|dirt/.test(b) ? '_grass' : '') + (1 + (hn(X.t*30|0, 2, 8)*5|0)), P, .5); };
   // and when nothing has sounded for a while, the nearest creature in the picture gives one of its idle calls
@@ -398,7 +399,7 @@ function stage(id, o){
     const A = X.mobs.filter(A => A.g.visible && !A.g.userData.away && !VANILLA.test(A.kind) && !/death|die|dead|sleep|doze/.test(A.cur || '') && LOOK.containsPoint(A.g.position)).map(A => [EYE.distanceTo(A.g.position), A]).filter(q => q[0] < 40).sort((a, b) => a[0] - b[0])[0]; if (!A){ X.heard = t - 1.6; return; }
     const k = hn(t*10|0, 4, 7)*3|0; X.snd(callOf(A[1].kind) + (k ? k + 1 : ''), .6/(1 + A[0]/16), .95 + hn(t*10|0, 1, 6)*.1); };
   X.player = shirt => { const g = person(shirt), P = {g, parts:g.userData.parts}; X.people.push(P); s.add(g); g.traverse(m => { if (m.isMesh){ m.castShadow = true; } });
-    const mat = P.parts.body.material; P.hurt = k => { if (k > .5 && !P.sore) foley('player/knock', P, .7); P.sore = k > .5; mat.color.setRGB(1, 1-.62*k, 1-.62*k); };
+    const mat = P.parts.body.material; P.hurt = k => { P.pain = k; mat.color.setRGB(1, 1-.62*k, 1-.62*k); };
     P.at = (x, y, z, yaw) => { g.position.set(x, y, z); if (yaw !== undefined) g.rotation.y = yaw; };
     P.walk = (t, k=1) => { g.userData.walk(t, true); for (const n of ['right_leg','left_leg','right_arm','left_arm']) P.parts[n].rotation.x *= k; P.carry(); const b = .05 + Math.cos(t*1.8)*.05; P.parts.right_arm.rotation.z = b; P.parts.left_arm.rotation.z = -b; };
     P.path = (keys, t) => { const p = kf(keys, t), q = kf(keys, t+.12), b = kf(keys, t-.12), d = q.clone().sub(b); d.y = 0; g.position.copy(p); const sp = d.length()/.24; if (sp > .15) g.rotation.y = Math.atan2(d.x, d.z); P.walk(t, cl(sp/3)); return p; };
@@ -409,6 +410,9 @@ function stage(id, o){
     P.arm = (x, z=0) => { P.parts.right_arm.rotation.set(-x, 0, -z); };
     // hold(icon, size, left): the item in the hand, where the game puts it (ItemInHandLayer, with the model's own hand position; the size is the model's too). What comes back can be turned about the item's own middle
     P.hold = (n, sc, left) => { const i = grip(n, left); P.parts[left ? 'left_arm' : 'right_arm'].add(i.parent); (X.held = X.held || []).push(i); (P.held = P.held || [[],[]])[left ? 1 : 0].push(i); i.traverse(m => { if (m.isMesh) m.castShadow = true; }); return i; };
+    // spyglass(): the glass in the hand; .up(0..1) brings the arm up as the game does, and near the top the glass is at the eye, looking where he looks
+    P.spyglass = () => { const i = P.hold('spyglass'), g = new TH.Group(), m = W.itemModel('spyglass', .022); m.rotation.z = -Math.PI/4; g.rotation.y = -Math.PI/2; g.position.set(-.125, .25, .5); g.add(m); g.visible = false; P.parts.head.add(g); (X.held = X.held || []).push(g);
+      i.up = (k, on=true) => { g.visible = on && k > .8; i.visible = on && !g.visible; const h = P.parts.head.rotation, a = P.parts.right_arm.rotation; a.set(lerp(a.x, cl(h.x - 1.92, -2.4, 3.3), k), lerp(a.y, h.y - .26, k), lerp(a.z, 0, k)); }; return i; };
     // archer(left): a bow in the hand, the game's own; pull(0..1) draws it
     P.archer = left => { const b = new TH.Group(), f = ['bow','bow-0','bow-1','bow-2'].map(n => { const i = grip(n, left); b.add(i.parent); return i; }); b.pull = k => { const at = k < .03 ? 0 : k < .65 ? 1 : k < .9 ? 2 : 3; f.forEach((i, j) => { i.visible = j === at; }); }; b.pull(0);
       b.traverse(m => { if (m.isMesh) m.castShadow = true; }); P.parts[left ? 'left_arm' : 'right_arm'].add(b); (P.held = P.held || [[],[]])[left ? 1 : 0].push(b); return b; };
@@ -503,9 +507,10 @@ function stage(id, o){
       if (back) (X.held || []).forEach(i => { i.visible = X.hands.get(i) || false; }); // and with what they held then: a sword drawn in the last chapter isn't there in the first
       if (!X.cast) X.cast = X.mobs.concat(X.people).map(A => A.g.userData.away ? A.g.userData.was : A.g.visible); // who was on stage before the first frame: a loop or a jump back starts with the same cast, not with the last chapter's
       if (back){ X.mobs.concat(X.people).forEach((A, i) => { if (A.g.userData.away) A.g.userData.was = X.cast[i]; else A.g.visible = X.cast[i]; }); POOL.forEach(p => { p.on = false; p.m.visible = false; }); chips.splice(0).forEach(c => { c.m.visible = false; free[c.b].push(c.m); }); }
+      if (back) for (const P of X.people){ P.was = null; P.swung = undefined; P.sore = false; P.pain = P.trod = 0; }
       const t0 = back ? -1 : X.t; X.t = t; X.dt = step; X.wind.value = t; X.fresh.forEach(f => f.back()); o.upd(t, X, step); X.mobs.forEach((A, i) => { alive(A, X, i, step); weight(A, i, t, step, back); }); X.fresh.forEach(f => f.draw(t, step, back));
       (X.crystals || []).forEach(c => c.tick(t)); for (const [a, f] of cues) if (a > t0 && a <= t) f(X);
-      if (back) X.heard = t; idle(t); X.people.forEach(P => steps(P, step)); S.air = X.air || o.air || BEDS[o.biome] || 'wastes'; X.air = null; if (!X.mute) breathe(S, S.air);
+      if (back) X.heard = t; if (step) idle(t); X.people.forEach(P => steps(P, step)); S.air = X.air || o.air || BEDS[o.biome] || 'wastes'; X.air = null; if (!X.mute && this.playing) breathe(S, S.air);
       for (const p of POOL){ if (!p.on) continue; p.a += step; if (p.a >= p.life){ p.on = false; p.m.visible = false; continue; }
         const u = p.a/p.life, mt = p.m.material, k = btex(p.k[Math.min(p.k.length-1, u*p.k.length|0)]); if (mt.map !== k) mt.map = k;
         p.v.y -= p.g*step; p.v.multiplyScalar(Math.exp(-p.drag*step)); p.m.position.addScaledVector(p.v, step); mt.opacity = p.op*(p.fade ? Math.min(1, (1-u)*1.8) : 1)*cl((p.m.position.distanceTo(EYE) - .5)/1.6); /* nothing sticks to the lens */ p.m.scale.setScalar(p.s*(1 + p.grow*u)); }

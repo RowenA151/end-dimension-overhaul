@@ -17,7 +17,8 @@ bt = importlib.util.module_from_spec(spec); spec.loader.exec_module(bt)
 PACK = f'{ROOT}/packs/endoverhaul3d/pack/assets'
 ROOTS = [PACK, f'{ROOT}/src/main/resources/assets', f'{CLIENT}/assets']
 # held things that are no icon in the book
-MORE = {'bow': 'v:item/bow', 'bow-0': 'v:item/bow_pulling_0', 'bow-1': 'v:item/bow_pulling_1', 'bow-2': 'v:item/bow_pulling_2', 'yk-bone': 'v:item/bone', 'fishing-rod': 'v:item/fishing_rod'}
+MORE = {'bow': 'v:item/bow', 'bow-0': 'v:item/bow_pulling_0', 'bow-1': 'v:item/bow_pulling_1', 'bow-2': 'v:item/bow_pulling_2', 'yk-bone': 'v:item/bone', 'fishing-rod': 'v:item/fishing_rod',
+        **{f + '-bucket': bt.ICONS[f + '-bucket'] for f in ('bellfish', 'deepwisp', 'reedlance', 'tideray')}}  # trailers.water.js puts these names together
 DIRS = ['north', 'south', 'west', 'east', 'up', 'down']
 pictures = []  # each texture once, as a data address
 
@@ -75,7 +76,7 @@ def small(els, tx):
 
 src = ''.join(open(f).read() for f in sorted(glob.glob(f'{ROOT}/book/more/*.js')) + [f'{ROOT}/book/world.js'])
 ICONS = {**bt.ICONS, **MORE}
-used = sorted(set(re.findall(r"'([a-z0-9_-]+)'", src)) & set(ICONS))
+used = sorted(set(re.findall(r"'([a-z0-9_-]+)'", src)) & set(ICONS) | {i for i in MORE if i.endswith('-bucket')})
 items, ours = {}, 0
 for icon in used:
     spec = ICONS[icon]; name = re.split('[/:]', re.sub(r':\d+=[0-9a-f]+$', '', spec))[-1]
