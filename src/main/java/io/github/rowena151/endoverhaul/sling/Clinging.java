@@ -16,7 +16,8 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
  * An Endermite (or Silverfish) shot onto a mob holds on to its side and bites. Every Enderman about goes for an Endermite on
- * sight, and here its blows land on the one that wears it, with the Enderman as the attacker.
+ * sight, and here its blows land on the one that wears it, with the Enderman as the attacker. The host can't reach its own back:
+ * after {@code clingShakeOffTicks} it shakes the creature off, alive.
  */
 public final class Clinging {
     private Clinging() {}
@@ -25,9 +26,9 @@ public final class Clinging {
 
     /** {@code m} takes hold of {@code host}. Never of a player, or of a mob too big to notice. */
     static boolean hold(Mob m, LivingEntity host, @Nullable Entity thrower) {
-        if (SlingConfig.clingTicks() <= 0 || host instanceof Player || io.github.rowena151.endoverhaul.effect.Grounding.boss(host) || !host.getPassengers().isEmpty()) return false;
+        if (SlingConfig.clingShakeOffTicks() <= 0 || host instanceof Player || io.github.rowena151.endoverhaul.effect.Grounding.boss(host) || !host.getPassengers().isEmpty()) return false;
         if (!m.startRiding(host, true)) return false;
-        m.getPersistentData().putLong(UNTIL, m.level().getGameTime() + SlingConfig.clingTicks());
+        m.getPersistentData().putLong(UNTIL, m.level().getGameTime() + SlingConfig.clingShakeOffTicks());
         if (thrower instanceof Player p) m.getPersistentData().putUUID(THROWER, p.getUUID());
         return true;
     }
@@ -46,7 +47,12 @@ public final class Clinging {
 
     public static void onHurt(LivingIncomingDamageEvent e) {
         LivingEntity mite = e.getEntity();
-        if (!(e.getSource().getEntity() instanceof EnderMan man) || !clings(mite) || !(mite.getVehicle() instanceof LivingEntity host) || host == man) return;
+        if (!clings(mite) || !(mite.getVehicle() instanceof LivingEntity host)) return;
+        if (e.getSource().getEntity() == host) {
+            e.setCanceled(true); // out of its reach, whatever it swings or spits
+            return;
+        }
+        if (!(e.getSource().getEntity() instanceof EnderMan man)) return;
         e.setCanceled(true);
         if (mite.getPersistentData().hasUUID(THROWER)) {
             UUID by = mite.getPersistentData().getUUID(THROWER);
@@ -55,12 +61,20 @@ public final class Clinging {
         host.hurt(man.damageSources().mobAttack(man), (float) (e.getAmount() * SlingConfig.clingEndermanDamage()));
     }
 
-    /** Its hold gives out in the end. */
+    /** The host shakes it off in the end: it lands a step behind it, unhurt. */
     public static void onTick(EntityTickEvent.Post e) {
         if (e.getEntity().level().isClientSide || !e.getEntity().isVehicle() || !(e.getEntity().getFirstPassenger() instanceof Mob m) || !clings(m)) return;
         if (m.level().getGameTime() < m.getPersistentData().getLong(UNTIL)) return;
         m.getPersistentData().remove(UNTIL);
+        Entity host = e.getEntity();
+        Vec3 off = m.position().subtract(host.position()).multiply(1, 0, 1).normalize();
         m.stopRiding();
+        Vec3 back = place(host, m);
+        boolean room = back != null && m.level().noCollision(m, m.getDimensions(m.getPose()).makeBoundingBox(back));
+        m.setPos(room ? back : host.position()); // its back to a wall: down between its feet, where there is room for sure
+        m.setDeltaMovement(room ? new Vec3(off.x * 0.35, 0.3, off.z * 0.35) : Vec3.ZERO);
+        m.hasImpulse = true;
+        m.playAmbientSound();
     }
 
     /** Where it holds on: the host's back at half its height, in reach of whoever comes for it, not on top of its head ({@code ClingPlaceMixin}). */

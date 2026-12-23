@@ -192,6 +192,43 @@ public final class SlingGameTests {
         });
     }
 
+    /** An Enderman can't step aside from a shot that pins, a clump's any more than an arrow's. */
+    @GameTest(template = "empty27", batch = "slingPinning", timeoutTicks = 100)
+    public static void aClumpOfPinningPinsAnEnderman(GameTestHelper h) {
+        ServerPlayer p = shooter(h, ModSling.SLINGSHOT.get());
+        ItemStack clump = new ItemStack(ModBrewer.POTION_CLUMP.get());
+        clump.set(DataComponents.POTION_CONTENTS, new PotionContents(io.github.rowena151.endoverhaul.registry.ModPotions.PINNING));
+        p.setItemInHand(InteractionHand.OFF_HAND, clump);
+        EnderMan man = dummy(h, EntityType.ENDERMAN, 11.5);
+        Vec3 was = man.position();
+        aim(p, man.getBoundingBox().getCenter());
+        shoot(h, p);
+        h.runAfterDelay(12, () -> {
+            h.assertTrue(man.hasEffect(io.github.rowena151.endoverhaul.registry.ModOvercharge.PINNED) && man.position().distanceTo(was) < 2, "it stepped aside, " + man.position().distanceTo(was) + " blocks");
+            man.discard();
+            done(h, p);
+            h.succeed();
+        });
+    }
+
+    /** Slung, a Chorus Fruit settles an Overfull Brewer from afar, as one fed to it does; it isn't sent off to burst elsewhere. */
+    @GameTest(template = "empty27", batch = "slingSettles", timeoutTicks = 100)
+    public static void aSlungChorusFruitSettlesAnOverfullBrewer(GameTestHelper h) {
+        ServerPlayer p = shooter(h, ModSling.SLINGSHOT.get());
+        p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.CHORUS_FRUIT));
+        var b = dummy(h, ModBrewer.END_BREWER.get(), 11.5);
+        h.assertTrue(io.github.rowena151.endoverhaul.brewer.Overfull.wild(b, b.getRandom()), "it is not Overfull");
+        Vec3 was = b.position();
+        aim(p, b.getBoundingBox().getCenter());
+        shoot(h, p);
+        h.runAfterDelay(12, () -> {
+            h.assertTrue(!b.overfull() && !b.isRemoved() && b.position().distanceTo(was) < 2, "it did not settle");
+            b.discard();
+            done(h, p);
+            h.succeed();
+        });
+    }
+
     /** One creature, the whole potion; and a clump that hits nothing is not lost. */
     @GameTest(template = "empty27")
     public static void aPotionClumpWorksOnTheOneItHits(GameTestHelper h) {
@@ -366,6 +403,57 @@ public final class SlingGameTests {
             done(h, p);
             h.succeed();
         });
+    }
+
+    /** A Custodian killed the Endermite on its back with its first swing (playtest 2026-12-23): the host can't reach it, and shakes it off alive. */
+    @GameTest(template = "empty27", timeoutTicks = 300)
+    public static void theHostShakesItOffAlive(GameTestHelper h) {
+        ServerPlayer p = shooter(h, ModSling.PITH_SLINGSHOT.get());
+        Mob golem = dummy(h, EntityType.IRON_GOLEM, 11);
+        sling(h, p, beside(h, EntityType.ENDERMITE));
+        Endermite[] on = new Endermite[1];
+        h.startSequence().thenExecuteAfter(20, () -> {
+            h.assertTrue(golem.getFirstPassenger() instanceof Endermite, "no Endermite holds on to it: " + golem.getPassengers());
+            on[0] = (Endermite) golem.getFirstPassenger();
+            float full = on[0].getHealth();
+            golem.doHurtTarget(on[0]);
+            h.assertTrue(on[0].getHealth() == full && on[0].getVehicle() == golem, "the host struck what is on its back");
+            h.assertTrue(on[0].hurt(p.damageSources().playerAttack(p), 1), "nobody else can hurt it either");
+        }).thenExecuteAfter(SlingConfig.clingShakeOffTicks() - 40, () -> h.assertTrue(on[0].getVehicle() == golem, "it let go too soon"))
+        .thenExecuteAfter(40, () -> {
+            h.assertTrue(on[0].isAlive() && on[0].getVehicle() == null && !Clinging.clings(on[0]), "it was not shaken off alive");
+            h.assertTrue(on[0].distanceTo(golem) < 5, "it was thrown " + on[0].distanceTo(golem) + " blocks off");
+            on[0].invulnerableTime = 0;
+            float left = on[0].getHealth();
+            golem.doHurtTarget(on[0]);
+            h.assertTrue(on[0].getHealth() < left, "once off, it still can't be struck");
+            on[0].discard();
+            golem.discard();
+            done(h, p);
+        }).thenSucceed();
+    }
+
+    /** In a low, narrow place there is room only between the host's feet: not in the wall behind it, nor in the ceiling. */
+    @GameTest(template = "empty27", timeoutTicks = 300)
+    public static void itIsShakenOffUnhurtInATunnel(GameTestHelper h) {
+        ServerPlayer p = shooter(h, ModSling.PITH_SLINGSHOT.get());
+        Mob husk = dummy(h, EntityType.HUSK, 11.5);
+        sling(h, p, beside(h, EntityType.ENDERMITE));
+        Endermite[] on = new Endermite[1];
+        float[] full = {0};
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(husk.getFirstPassenger() instanceof Endermite, "no Endermite holds on to it")).thenExecute(() -> {
+            on[0] = (Endermite) husk.getFirstPassenger();
+            full[0] = on[0].getHealth();
+        }).thenExecuteAfter(SlingConfig.clingShakeOffTicks() - 10, () -> {
+            var at = husk.blockPosition();
+            for (var b : net.minecraft.core.BlockPos.betweenClosed(at.offset(-1, 0, -1), at.offset(1, 2, 1)))
+                if (b.getY() == at.getY() + 2 || b.getX() != at.getX() || b.getZ() != at.getZ()) h.getLevel().setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        }).thenWaitUntil(() -> h.assertTrue(on[0].getVehicle() == null, "it still holds on")).thenExecuteAfter(20, () -> {
+            h.assertTrue(on[0].getHealth() == full[0], "it lost " + (full[0] - on[0].getHealth()) + " in the wall");
+            on[0].discard();
+            husk.discard();
+            done(h, p);
+        }).thenSucceed();
     }
 
     @GameTest(template = "empty27")

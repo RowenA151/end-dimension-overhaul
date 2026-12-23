@@ -27,7 +27,7 @@ public final class SlingConfig {
         MOB_DAMAGE = b.comment("Damage a slung creature's landing does to what it hits; it isn't hurt itself.").defineInRange("mobDamage", 2.0, 0.0, 1000.0);
         BALL_KNOCK = b.comment("Push of a slung Scutter, rolled up, at full draw (Knockback II: about 1).").defineInRange("scutterKnockback", 2.0, 0.0, 20.0);
         BOUNCES = b.comment("Times a slung Scutter bounces off walls and floors before it stops.").defineInRange("scutterBounces", 2, 0, 20);
-        CLING = b.comment("Ticks an Endermite or Silverfish holds on to the mob it was shot at (0: it lets go at once).").defineInRange("clingTicks", 600, 0, 72000);
+        CLING = b.comment("Ticks an Endermite or Silverfish holds on to the mob it was shot at, out of its reach, before that shakes it off alive (0: it lets go at once).").defineInRange("clingShakeOffTicks", 160, 0, 72000);
         CLING_SHARE = b.comment("Share of an Enderman's blow at a clinging Endermite that its host takes instead.").defineInRange("clingEndermanDamage", 1.0, 0.0, 100.0);
         SOAK = b.comment("Blocks round it that a slung Tear Cube soaks as it bursts.").defineInRange("tearCubeSoak", 4.0, 0.0, 64.0);
         SOAK_DAMAGE = b.comment("Damage that does to mobs water hurts, such as Endermen (a splash of water: 1).").defineInRange("tearCubeSoakDamage", 4.0, 0.0, 1000.0);
@@ -70,7 +70,7 @@ public final class SlingConfig {
     public static double mobDamage() { return get(MOB_DAMAGE, 2.0); }
     public static double scutterKnockback() { return get(BALL_KNOCK, 2.0); }
     public static int scutterBounces() { return get(BOUNCES, 2); }
-    public static int clingTicks() { return get(CLING, 600); }
+    public static int clingShakeOffTicks() { return get(CLING, 160); }
     public static double clingEndermanDamage() { return get(CLING_SHARE, 1.0); }
     public static double tearCubeSoak() { return get(SOAK, 4.0); }
     public static double tearCubeSoakDamage() { return get(SOAK_DAMAGE, 4.0); }
