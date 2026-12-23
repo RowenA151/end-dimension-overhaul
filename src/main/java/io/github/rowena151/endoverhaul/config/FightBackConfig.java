@@ -7,7 +7,7 @@ public final class FightBackConfig {
     private FightBackConfig() {}
 
     private static ModConfigSpec.BooleanValue ENABLED;
-    private static ModConfigSpec.IntValue VAULTER_WINDUP, VAULTER_LOCK, VAULTER_WINDED, VAULTER_COOLDOWN, VAULTER_GUARD_COOLDOWN, VAULTER_ANGER_TICKS, VAULTER_PATIENCE, VAULTER_RUN_TICKS, SKYLANCE_COOLDOWN, SKYLANCE_FEWEST, SKYLANCE_POISE, SKYLANCE_LOCK, SKYLANCE_STUCK_TICKS, SKYLANCE_ANGER_TICKS, REEDLANCE_SLIP_TICKS, REEDLANCE_COIL, REEDLANCE_LOCK, REEDLANCE_COOLDOWN, TIDERAY_POISON_TICKS, TIDERAY_WINDUP, TIDERAY_LOCK, TIDERAY_COOLDOWN, ELDER_PATIENCE, ELDER_COOLDOWN, DRIFTER_PATIENCE, DRIFTER_COOLDOWN;
+    private static ModConfigSpec.IntValue VAULTER_WINDUP, VAULTER_LOCK, VAULTER_WINDED, VAULTER_COOLDOWN, VAULTER_GUARD_COOLDOWN, VAULTER_ANGER_TICKS, VAULTER_PATIENCE, VAULTER_RUN_TICKS, SKYLANCE_COOLDOWN, SKYLANCE_FEWEST, SKYLANCE_POISE, SKYLANCE_LOCK, SKYLANCE_STUCK_TICKS, SKYLANCE_ANGER_TICKS, REEDLANCE_SLIP_TICKS, REEDLANCE_COIL, REEDLANCE_LOCK, REEDLANCE_COOLDOWN, TIDERAY_POISON_TICKS, TIDERAY_WINDUP, TIDERAY_LOCK, TIDERAY_COOLDOWN, ELDER_PATIENCE, ELDER_LOCK, ELDER_COOLDOWN, DRIFTER_PATIENCE, DRIFTER_LOCK, DRIFTER_COOLDOWN;
     private static ModConfigSpec.DoubleValue VAULTER_DAMAGE, VAULTER_KNOCKBACK, VAULTER_RANGE, VAULTER_GUARD_RANGE, SKYLANCE_DAMAGE, SKYLANCE_RANGE, SKYLANCE_CIRCLE, SKYLANCE_SPEED, SKYLANCE_REACH, REEDLANCE_DAMAGE, REEDLANCE_RANGE, TIDERAY_DAMAGE, TIDERAY_RANGE, TIDERAY_REACH, TIDERAY_SURGE, ELDER_DAMAGE, ELDER_SHOVE, ELDER_RANGE, ELDER_REACH, ELDER_HURRY, DRIFTER_DAMAGE, DRIFTER_SHOVE, DRIFTER_LIFT, DRIFTER_RANGE, DRIFTER_REACH;
 
     /** Defines the section; called while the STARTUP spec is built. */
@@ -67,15 +67,17 @@ public final class FightBackConfig {
         ELDER_REACH = b.comment("Blocks its breath reaches.").defineInRange("reach", 10.0, 2.0, 32.0);
         ELDER_HURRY = b.comment("How fast it comes over, times its usual pace.").defineInRange("hurry", 1.6, 0.1, 4.0);
         ELDER_PATIENCE = b.comment("Ticks after which it gives up coming over.").defineInRange("patience", 240, 0, 72000);
+        ELDER_LOCK = b.comment("Ticks before the blow at which it stops turning to you.").defineInRange("lock", 8, 0, 20);
         ELDER_COOLDOWN = b.comment("Ticks before it does that again.").defineInRange("cooldown", 300, 0, 72000);
         b.pop();
         b.comment("A pod of wild Void Drifters one of which was struck: the nearest large one rears up out of the tears and slams down before you.").push("voidDrifter");
         DRIFTER_DAMAGE = b.comment("Damage of the wave.").defineInRange("damage", 4.0, 0.0, 1000.0);
-        DRIFTER_SHOVE = b.comment("How hard it throws you away (less where the ground ends behind you, and not at all over open tears).").defineInRange("shove", 0.6, 0.0, 8.0);
+        DRIFTER_SHOVE = b.comment("How hard it throws you away (less where the ground ends behind you, or open tears begin).").defineInRange("shove", 0.6, 0.0, 8.0);
         DRIFTER_LIFT = b.comment("How hard it throws you up, blocks a tick.").defineInRange("lift", 0.6, 0.0, 3.0);
         DRIFTER_RANGE = b.comment("Blocks from whoever struck one of its pod within which a large one stands up to them.").defineInRange("range", 20.0, 1.0, 64.0);
         DRIFTER_REACH = b.comment("Blocks from its side the wave runs.").defineInRange("reach", 5.0, 1.0, 16.0);
         DRIFTER_PATIENCE = b.comment("Ticks after which it gives up swimming at them.").defineInRange("patience", 160, 0, 72000);
+        DRIFTER_LOCK = b.comment("Ticks before the blow at which it stops turning to you.").defineInRange("lock", 8, 0, 20);
         DRIFTER_COOLDOWN = b.comment("Ticks before the same one does that again.").defineInRange("cooldown", 300, 0, 72000);
         b.pop();
         b.pop();
@@ -138,6 +140,7 @@ public final class FightBackConfig {
     public static double elderReach() { return get(ELDER_REACH, 10.0); }
     public static double elderHurry() { return get(ELDER_HURRY, 1.6); }
     public static int elderPatience() { return get(ELDER_PATIENCE, 240); }
+    public static int elderLock() { return get(ELDER_LOCK, 8); }
     public static int elderCooldown() { return get(ELDER_COOLDOWN, 300); }
 
     public static double drifterDamage() { return get(DRIFTER_DAMAGE, 4.0); }
@@ -146,5 +149,6 @@ public final class FightBackConfig {
     public static double drifterRange() { return get(DRIFTER_RANGE, 20.0); }
     public static double drifterReach() { return get(DRIFTER_REACH, 5.0); }
     public static int drifterPatience() { return get(DRIFTER_PATIENCE, 160); }
+    public static int drifterLock() { return get(DRIFTER_LOCK, 8); }
     public static int drifterCooldown() { return get(DRIFTER_COOLDOWN, 300); }
 }

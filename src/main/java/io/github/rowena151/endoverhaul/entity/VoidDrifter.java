@@ -747,8 +747,12 @@ public class VoidDrifter extends Animal implements io.github.rowena151.endoverha
                     io.github.rowena151.endoverhaul.fluid.VoidTearsBlock.carryHome(sl, p);
                     break; // the passenger list has changed
                 }
-        if (getControllingPassenger() instanceof Player) return;
+        if (getControllingPassenger() instanceof Player) {
+            pod.guard().cancel();
+            return;
+        }
         if (Double.isNaN(surface) && !wet) {
+            pod.guard().cancel();
             // Out of the tears with nobody steering: on blocks it creeps for the nearest edge; in the air it holds its heading.
             if (groundBelow(getX(), getZ()) && --driftTurn <= 0) {
                 driftTurn = 40;
@@ -761,7 +765,10 @@ public class VoidDrifter extends Animal implements io.github.rowena151.endoverha
         if (leaping) return; // up out of the tears: it keeps its heading till it is down
         float podHeading;
         // Find a partner in love, or drift: a new heading now and then, and away from shores and walls.
-        if (isInLove()) {
+        if (pod.guard().busy()) {
+            driftYaw = pod.heading();
+            driftTurn = 20;
+        } else if (isInLove()) {
             VoidDrifter mate = null;
             for (VoidDrifter d : sl.getEntitiesOfClass(VoidDrifter.class, getBoundingBox().inflate(8.0), d -> d != this && canMate(d)))
                 if (mate == null || d.distanceToSqr(this) < mate.distanceToSqr(this)) mate = d;
@@ -788,10 +795,13 @@ public class VoidDrifter extends Animal implements io.github.rowena151.endoverha
         if (pod.still()) {
             // where it is, facing whom it faces
         } else if (horizontalCollision || !(wet ? waterAt(aheadX, getY() + 0.3, aheadZ) : tearsAt(aheadX, aheadZ))) {
-            // One way round, kept to: a new one every tick would have it turn left and right by turns, its nose against the bank.
-            if (shoreBackoff == 0 || Math.abs(Mth.wrapDegrees(driftYaw - getYRot())) < 3.0F) driftYaw = getYRot() + 180.0F + (random.nextFloat() - 0.5F) * 60.0F;
-            driftTurn = 80;
-            shoreBackoff = isInLove() || pod.withFriend() ? 20 : 80; // no chasing a Lith over the island for a while; a mate or a friend is soon tried for again, before it is out of reach
+            if (pod.guard().busy()) pod.guard().hold();
+            else {
+                // One way round, kept to: a new one every tick would have it turn left and right by turns, its nose against the bank.
+                if (shoreBackoff == 0 || Math.abs(Mth.wrapDegrees(driftYaw - getYRot())) < 3.0F) driftYaw = getYRot() + 180.0F + (random.nextFloat() - 0.5F) * 60.0F;
+                driftTurn = 80;
+                shoreBackoff = isInLove() || pod.withFriend() ? 20 : 80; // no chasing a Lith over the island for a while; a mate or a friend is soon tried for again, before it is out of reach
+            }
         }
         if (shoreBackoff > 0) shoreBackoff--;
         turnToDriftYaw();

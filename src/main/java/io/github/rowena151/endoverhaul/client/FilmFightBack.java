@@ -44,7 +44,7 @@ final class FilmFightBack {
                 new Scene("elder", false, 15, 3.4, m -> m.add(at(end, "elder_wyrm", "", -7, 3, 1, -90)), new Vec3(3, 0, 0), false, 330),
                 new Scene("pod", false, 16, 4.5, m -> {
                     m.add(at(end, "void_drifter", "", 0, -0.6, 4, -90));
-                    m.add(at(end, "void_drifter", "", -9, -0.6, 1, -90));
+                    m.add(at(end, "void_drifter", ",PersistenceRequired:0b", -9, -0.6, 1, -90));
                     m.add(at(end, "void_drifter", ",Age:-24000", -3, -0.6, 7, -90));
                     ((io.github.rowena151.endoverhaul.entity.VoidDrifter) m.get(1)).setLarge(true);
                 }, new Vec3(4.5, 0, 0), false, 300));

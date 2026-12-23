@@ -23,8 +23,8 @@ import net.minecraft.world.phys.Vec3;
  * its breath's line (it stops turning before it blows), or behind something solid, nothing happens to you. Server only.
  */
 final class ElderRebuke {
-    /** Ticks into its `rebuke` clip at which the breath comes, those it lasts, those before it at which it stops turning, and those after it that it takes to get its breath back. */
-    private static final int BLOWS = 36, LASTS = 14, LOCK = 8, SPENT = 10;
+    /** Ticks into its `rebuke` clip at which the breath comes, those it lasts, and those after it that it takes to get its breath back. */
+    private static final int BLOWS = 36, LASTS = 14, SPENT = 10;
     /** From its middle to its mouth. */
     private static final double MOUTH = 1.7;
 
@@ -74,7 +74,7 @@ final class ElderRebuke {
         t++;
         w.getNavigation().stop();
         w.setDeltaMovement(w.getDeltaMovement().scale(0.8));
-        if (t <= BLOWS - LOCK) way = foe.getBoundingBox().getCenter().subtract(mouth(w.getLookAngle())).normalize();
+        if (t <= BLOWS - FightBackConfig.elderLock()) way = foe.getBoundingBox().getCenter().subtract(mouth(w.getLookAngle())).normalize();
         turn();
         Vec3 mouth = mouth(way);
         if (t < BLOWS) {
@@ -106,7 +106,15 @@ final class ElderRebuke {
         Vec3 off = w.position().subtract(foe.position()).multiply(1, 0, 1);
         off = off.lengthSqr() < 1 ? Vec3.directionFromRotation(0, w.getYRot() + 180) : off.normalize();
         Vec3 to = foe.position().add(off.scale(near * 0.85)).add(0, 2, 0);
+        if (!holds(to)) { // out of its breath: they are out of its reach there
+            leave();
+            return;
+        }
         w.getNavigation().moveTo(to.x, to.y, to.z, FightBackConfig.elderHurry());
+    }
+
+    private boolean holds(Vec3 at) {
+        return w.level() instanceof ServerLevel l && ElderWyrm.breathHolds(l, at);
     }
 
     private void turn() {
@@ -138,22 +146,20 @@ final class ElderRebuke {
         double d = to.length(), along = to.dot(way);
         if (d > far + 0.5 || along < 0 || to.subtract(way.scale(along)).length() > 0.7 + along * 0.32 || !w.hasLineOfSight(e)) return;
         blown.add(e);
-        Vec3 motion = e.getDeltaMovement();
-        if (!e.hurt(w.damageSources().mobAttack(w), (float) FightBackConfig.elderDamage())) return;
-        e.setDeltaMovement(motion);
+        if (!FightBack.sweeps(w, e, FightBackConfig.elderDamage())) return;
         Vec3 flat = way.multiply(1, 0, 1);
         flat = flat.lengthSqr() < 1.0E-4 ? Vec3.directionFromRotation(0, w.getYRot()) : flat.normalize();
-        GrazerPack.shove(e, flat, FightBackConfig.elderShove());
+        GrazerPack.shove(e, flat, FightBackConfig.elderShove(), 0);
     }
 
     /** It has said it, or can't: it goes its way. */
     private void leave() {
         if (foe != null) AttackTurns.release(w, foe);
-        if (t >= 0) readyAt = w.tickCount + FightBackConfig.elderCooldown();
+        readyAt = w.tickCount + FightBackConfig.elderCooldown();
         w.getNavigation().stop();
         if (t >= BLOWS && able()) { // that was that: it turns aside and goes
             Vec3 to = w.position().add(way.multiply(1, 0, 1).yRot(w.getRandom().nextBoolean() ? 1.7F : -1.7F).scale(12)).add(0, 3, 0);
-            w.getNavigation().moveTo(to.x, to.y, to.z, 1.2);
+            if (holds(to)) w.getNavigation().moveTo(to.x, to.y, to.z, 1.2);
         }
         foe = null;
         t = -1;

@@ -993,7 +993,7 @@ public class Vaulter extends TamableAnimal implements io.github.rowena151.endove
             Vec3 motion = t.getDeltaMovement();
             if (t.hurt(damageSources().mobAttack(Vaulter.this), (float) FightBackConfig.vaulterDamage())) {
                 t.setDeltaMovement(motion); // harm knocks back too, and knows nothing of edges: only the shove below moves anyone
-                GrazerPack.shove(t, way, FightBackConfig.vaulterKnockback());
+                GrazerPack.shove(t, way, FightBackConfig.vaulterKnockback(), 0);
             }
             playSound(ModSounds.VAULTER_BUTT.get(), 1.0F, 0.95F + random.nextFloat() * 0.1F);
             setDeltaMovement(way.x * -0.3, 0.34, way.z * -0.3);

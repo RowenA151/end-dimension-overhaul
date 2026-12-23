@@ -333,7 +333,10 @@ public final class FightBackGameTests {
     }
 
     private static VoidDrifter drifter(GameTestHelper h, boolean large, double x, double z) {
-        VoidDrifter d = put(h, ModDrifters.VOID_DRIFTER.get(), x, 1.6, z);
+        VoidDrifter d = ModDrifters.VOID_DRIFTER.get().create(h.getLevel()); // not persistent, which would make it somebody's
+        Vec3 at = h.absoluteVec(new Vec3(x, 1.6, z));
+        d.moveTo(at.x, at.y, at.z, 0, 0);
+        h.getLevel().addFreshEntity(d);
         d.setLarge(large);
         return d;
     }
@@ -360,7 +363,39 @@ public final class FightBackGameTests {
         }).thenSucceed();
     }
 
-    /** Alone, or kept by somebody, a Drifter only flees. */
+    /** No blow throws anybody into open tears: the shove counts them as no ground. */
+    @GameTest(template = "empty27", batch = "fightback_tears", timeoutTicks = 40)
+    public static void aShoveStopsShortOfOpenTears(GameTestHelper h) {
+        tears(h);
+        Vec3 on = h.absoluteVec(new Vec3(13.5, 3, 23.5));
+        double room = io.github.rowena151.endoverhaul.entity.GrazerPack.footing(h.getLevel(), on, new Vec3(0, 0, -1), 12);
+        h.assertTrue(room > 1 && room <= 3, "it counts " + room + " blocks of ground, there are 2.5");
+        h.succeed();
+    }
+
+    /** One somebody rode or fed is theirs: it never stands up to them. Mounted in the middle of it, it leaves off for good. */
+    @GameTest(template = "empty27", batch = "fightback_mine", timeoutTicks = 60)
+    public static void aKeptDrifterStandsUpToNobody(GameTestHelper h) {
+        tears(h);
+        VoidDrifter big = drifter(h, true, 13.5, 8.5), small = drifter(h, false, 13.5, 14.5);
+        Mob pig = you(h, EntityType.PIG, 13.5, 3, 21.8);
+        h.runAfterDelay(10, () -> {
+            strike(small, pig);
+            h.assertTrue(big.pod().guard().busy(), "a wild one doesn't");
+            big.pod().guard().cancel();
+            h.assertFalse(big.pod().guard().busy() || big.windingUp(), "it is still at it");
+            big.setPersistenceRequired();
+            big.tickCount += 1000; // rested
+            small.invulnerableTime = 0;
+            strike(small, pig);
+            h.assertFalse(big.pod().guard().busy(), "one somebody kept does");
+            big.discard();
+            small.discard();
+            h.succeed();
+        });
+    }
+
+    /** Alone, a Drifter only flees. */
     @GameTest(template = "empty27", batch = "fightback_lone", timeoutTicks = 60)
     public static void aLoneDrifterOnlyFlees(GameTestHelper h) {
         tears(h);

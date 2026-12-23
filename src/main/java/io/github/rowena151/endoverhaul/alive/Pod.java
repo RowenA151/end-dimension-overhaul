@@ -85,7 +85,7 @@ public final class Pod {
 
     /** It lies where it is: folded up under a dragon, or face to face with another. */
     public boolean still() {
-        return guard.windingUp() || low > 0 || friend != null && met > 0;
+        return guard.still() || low > 0 || friend != null && met > 0;
     }
 
     /** Lying low under a dragon. */
@@ -127,6 +127,12 @@ public final class Pod {
         if (low == GLIDE_OUT) self.mood("look_up"); // once it has lost its way
         if (low == FOLD) self.mood("cower");
         if (low < MobLifeConfig.dreadTicks() && dread != null && Minds.over(self, dread, MobLifeConfig.dreadRange() + 8.0) && !self.isVehicle() && self.hurtTime == 0) return;
+        rise();
+    }
+
+    /** No longer lying low. */
+    private void rise() {
+        if (low == 0) return;
         if (low >= FOLD) self.endMood("cower");
         low = 0;
         dread = null;
@@ -255,6 +261,7 @@ public final class Pod {
         VoidDrifter d = PodGuard.of(self, near, by);
         if (d == null) return;
         d.pod().drop();
+        d.pod().rise();
         d.pod().boltTicks = 0;
         d.pod().breachIn = 0;
         d.pod().guard.stand(by);

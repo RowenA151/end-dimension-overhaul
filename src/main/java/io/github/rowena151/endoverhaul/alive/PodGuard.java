@@ -34,7 +34,9 @@ public final class PodGuard {
     private LivingEntity foe;
     /** Ticks into the clip; -1 while it still swims at them. */
     private int t = -1;
-    private int giveUpAt, readyAt;
+    private int giveUpAt, readyAt, heldTill;
+    /** The way it comes down, once it has stopped turning. */
+    private float yaw;
     private final Set<LivingEntity> met = new HashSet<>();
 
     PodGuard(VoidDrifter self) {
@@ -54,13 +56,16 @@ public final class PodGuard {
         return foe == null && self.tickCount >= readyAt && able() && FightBack.may(self, by) && self.distanceTo(by) <= FightBackConfig.drifterRange();
     }
 
+    /** Wild, large and on the tears: one that somebody rode, fed or bred is theirs, and stands up to nobody. */
     private boolean able() {
-        return self.isAlive() && self.isLarge() && !self.isBaby() && !self.isVehicle() && !self.fromBucket() && !self.isChorusSaddled() && !self.leaping() && (self.inWater() || !Double.isNaN(self.tearsSurface()));
+        return self.isAlive() && self.isLarge() && !self.isBaby() && !self.isVehicle() && !self.fromBucket() && !self.isChorusSaddled() && !self.isPersistenceRequired() && !self.leaping() && (self.inWater() || !Double.isNaN(self.tearsSurface()));
     }
 
     void stand(LivingEntity by) {
         foe = by;
         t = -1;
+        heldTill = 0;
+        self.forgetShore();
         giveUpAt = self.tickCount + FightBackConfig.drifterPatience();
     }
 
@@ -76,7 +81,7 @@ public final class PodGuard {
 
     /** The way to whom it stands up to. */
     float heading() {
-        return Pod.toward(foe.position().subtract(self.position()));
+        return t >= LANDS - FightBackConfig.drifterLock() ? yaw : Pod.toward(foe.position().subtract(self.position()));
     }
 
     void tick() {
@@ -91,16 +96,15 @@ public final class PodGuard {
                 off();
                 return;
             }
-            self.forgetShore();
-            self.swimTo(heading(), 20);
             boolean faces = Math.abs(Mth.wrapDegrees(heading() - self.getYRot())) < 25;
-            if (!faces || gap(foe) > reach * 0.6 || Math.abs(foe.getY() - self.getY()) > 3 || !AttackTurns.claim(self, foe, LANDS)) return;
+            if (!faces || gap(foe) > reach * (self.tickCount < heldTill ? 0.9 : 0.6) || Math.abs(foe.getY() - self.getY()) > 3 || !AttackTurns.claim(self, foe, LANDS)) return;
             t = 0;
             self.triggerAnim(Anims.ACTION, "slam");
             self.playSound(ModSounds.VOID_DRIFTER_REAR.get(), 1.4F, 0.95F + self.getRandom().nextFloat() * 0.1F);
             return;
         }
         t++;
+        if (t == LANDS - FightBackConfig.drifterLock()) yaw = self.getYRot();
         double top = self.inWater() ? self.waterSurface() : self.tearsSurface();
         if (t < LANDS) { // tears run off it as it rises
             Vec3 f = Vec3.directionFromRotation(0, self.getYRot()).scale(self.getBbWidth() * 0.5);
@@ -113,7 +117,7 @@ public final class PodGuard {
         }
         double out = reach * (t - LANDS + 1) / RUNS;
         spray(level, top, out);
-        if (t < LANDS || t > LANDS + RUNS) {
+        if (t < LANDS || t >= LANDS + RUNS) {
             off();
             return;
         }
@@ -145,23 +149,35 @@ public final class PodGuard {
         Vec3 way = e.position().subtract(self.position()).multiply(1, 0, 1);
         if (way.dot(Vec3.directionFromRotation(0, self.getYRot())) < 0) return; // behind it there is no wave
         met.add(e);
-        Vec3 motion = e.getDeltaMovement();
-        if (!e.hurt(self.damageSources().mobAttack(self), (float) FightBackConfig.drifterDamage())) return;
-        e.setDeltaMovement(motion);
-        if (way.lengthSqr() > 1.0E-4) GrazerPack.shove(e, way.normalize(), FightBackConfig.drifterShove());
-        double up = FightBackConfig.drifterLift() * (1 - Mth.clamp(e.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE), 0, 1));
-        e.setDeltaMovement(e.getDeltaMovement().x, Math.max(e.getDeltaMovement().y, up), e.getDeltaMovement().z);
-        e.hurtMarked = true;
+        if (!FightBack.sweeps(self, e, FightBackConfig.drifterDamage())) return;
+        way = way.lengthSqr() < 1.0E-4 ? Vec3.directionFromRotation(0, self.getYRot()) : way.normalize();
+        GrazerPack.shove(e, way, FightBackConfig.drifterShove(), FightBackConfig.drifterLift());
     }
 
     /** Done, or it can't: after its pod. */
     private void off() {
-        AttackTurns.release(self, foe);
-        if (t >= 0) readyAt = self.tickCount + FightBackConfig.drifterCooldown();
         Vec3 from = foe.position();
+        cancel();
+        self.pod().flee(from);
+    }
+
+    /** Broken off: somebody steers it now, or it is out of the tears. */
+    public void cancel() {
+        if (foe == null) return;
+        AttackTurns.release(self, foe);
+        readyAt = self.tickCount + FightBackConfig.drifterCooldown();
         foe = null;
         t = -1;
         met.clear();
-        self.pod().flee(from);
+    }
+
+    /** The bank is before it: it holds there a moment, facing them. */
+    public void hold() {
+        heldTill = self.tickCount + 10;
+    }
+
+    /** Lying where it is: at the bank, or at it. */
+    boolean still() {
+        return foe != null && (t >= 0 || self.tickCount < heldTill);
     }
 }
