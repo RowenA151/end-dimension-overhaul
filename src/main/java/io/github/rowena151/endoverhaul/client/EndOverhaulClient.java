@@ -339,6 +339,8 @@ public final class EndOverhaulClient {
         DragonShade.register(); // Dec 23: a dragon's shadow, on the land: every sheet, veil and cloud below draws over it
         VoidSurface.register();
         TallCull.register();
+        LightShafts.register();
+        WaterShafts.register();
         WaterSheen.register(); // after VoidSurface: the water hangs over it
         DeepVeil.register(); // plan Dec 21: the veil over the deep layer
         Starveil.register(); // docs/22: the Starveil over the sky layer

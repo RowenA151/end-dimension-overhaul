@@ -2004,7 +2004,11 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
             }
         }
         if (DragonCollision.active(this)) delta = DragonCollision.collide(this, delta);
-        else if (!level().isClientSide) hullYaw = getYRot(); // a ghost for now (perch, switch off): its hull follows its heading
+        else if (!level().isClientSide) { // a ghost for now (perch, switch off): its hull follows its heading
+            hullYaw = getYRot();
+            trail.clear();
+            retraceLeft = 0;
+        }
         super.move(type, delta);
     }
 
@@ -2101,6 +2105,72 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         return backOffLeft > 0 ? backOff : null;
     }
 
+    /** Where its hull stood and faced, move by move, newest last: the one way out of a corner that is sure to be open. */
+    private record Pose(Vec3 at, float yaw) {}
+
+    /** Moves and turns it remembers (10 seconds): enough that turning on the spot in a corner does not push out the way in. */
+    private static final int TRAIL = 200;
+    /** Turns on the spot it takes back in one tick. */
+    private static final int TURNS_BACK = 8;
+    private final java.util.ArrayDeque<Pose> trail = new java.util.ArrayDeque<>();
+    private int retraceLeft;
+    private Vec3 retraceFrom = Vec3.ZERO;
+
+    /** Server: it is about to make a move from where it stands, its hull facing {@code yaw}. */
+    void leaves(float yaw) {
+        Pose last = trail.peekLast();
+        if (last != null && last.at.distanceToSqr(position()) > 16) trail.clear(); // it was put somewhere else
+        else if (last != null && last.yaw == yaw && last.at.distanceToSqr(position()) < 1.0E-4) return;
+        trail.addLast(new Pose(position(), yaw));
+        if (trail.size() > TRAIL) trail.removeFirst();
+    }
+
+    /** Server: its hull is inside blocks, so how it got here is no way out. */
+    void forgetTrail() {
+        trail.clear();
+    }
+
+    /** Shut in every way it could back off straight: it breaks off its attack and goes back the way it came, move by move, until it is {@code backOffReach} off. False if it remembers no way that leads {@code least} blocks off. */
+    public boolean retrace(double least) {
+        if (trail.stream().noneMatch(p -> p.at.distanceToSqr(position()) >= least * least)) return false;
+        attacks.giveUp();
+        backOff(Vec3.ZERO, 0);
+        backOffs = backOffsLately() + 1;
+        lastBackOff = tickCount;
+        retraceLeft = trail.size();
+        retraceFrom = position();
+        return true;
+    }
+
+    public boolean retracing() {
+        return retraceLeft > 0;
+    }
+
+    /** One move back along its trail, with the turns on the spot before it: turns its hull as it stood there and returns the way to it, or null when it is through (or something has got in the way). */
+    @org.jetbrains.annotations.Nullable
+    Vec3 retraceStep() {
+        lastBackOff = tickCount; // the tries in a row count from the end of this one
+        Pose p = trail.pollLast();
+        retraceLeft--;
+        for (int i = 1; i < TURNS_BACK && p != null && p.at.distanceToSqr(position()) < 1.0E-4 && !trail.isEmpty(); i++) {
+            p = trail.pollLast();
+            retraceLeft--;
+        }
+        Vec3 by = p == null ? null : p.at.subtract(position());
+        if (by == null || by.lengthSqr() > 16 || DragonCollision.embeddedAt(this, p.at, p.yaw)) {
+            retraceLeft = 0;
+            trail.clear();
+            return null;
+        }
+        setYRot(p.yaw);
+        yRotA = 0.0F;
+        hullYaw = p.yaw;
+        setDeltaMovement(Vec3.ZERO);
+        double reach = io.github.rowena151.endoverhaul.config.DragonCollisionConfig.backOffReach();
+        if (p.at.distanceToSqr(retraceFrom) >= reach * reach) retraceLeft = 0;
+        return by;
+    }
+
     /** Wedged too long: for {@code ticks} it slips through blocks, so it is never trapped for good. */
     public void slipThrough(int ticks) {
         slipLeft = Math.max(slipLeft, ticks);
@@ -2164,7 +2234,7 @@ public class ClusterDragon extends EnderDragon implements io.github.rowena151.en
         endWindup();
         attacks.abort();
         bindTicks = ticks;
-        backOffLeft = 0;
+        backOffLeft = retraceLeft = 0;
         Vec3 a = Vec3.atCenterOf(anchor);
         Vec3 out = new Vec3(getX() - a.x, 0, getZ() - a.z);
         double reach = 8.0 * renderScale();

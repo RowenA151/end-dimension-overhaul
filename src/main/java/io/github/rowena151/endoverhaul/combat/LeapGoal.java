@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.combat;
 
+import io.github.rowena151.endoverhaul.anim.Floored;
 import io.github.rowena151.endoverhaul.fray.Strays;
 import io.github.rowena151.endoverhaul.registry.ModPotions;
 import java.util.EnumSet;
@@ -92,7 +93,7 @@ public abstract class LeapGoal extends Goal implements WindUp {
     @Override
     public boolean canUse() {
         LivingEntity t = mob.getTarget();
-        return !mob.hasEffect(ModPotions.WEIGHT) && canLeap(t) && AttackTurns.claim(mob, t, windup() + flight());
+        return !mob.hasEffect(ModPotions.WEIGHT) && !Floored.helpless(mob) && canLeap(t) && AttackTurns.claim(mob, t, windup() + flight());
     }
 
     @Override
