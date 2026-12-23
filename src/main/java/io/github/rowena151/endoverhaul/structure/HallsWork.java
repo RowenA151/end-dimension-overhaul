@@ -374,8 +374,12 @@ final class HallsWork {
         switch (k % 3) {
             case 0 -> { for (int i = -1; i <= 1; i++) set(i, c - 1, 0, bench(true)); }
             case 1 -> {
+                for (int s = -1; s <= 1; s += 2) {
+                    set(s, c - 1, 0, b(look.fence()));
+                    set(s, c - 2, 0, RuinBuild.slab(look.slab(), true));
+                }
                 set(0, c - 1, 0, b(look.fence()));
-                for (int i = -1; i <= 1; i++) set(i, c - 2, 0, RuinBuild.slab(look.slab(), true));
+                set(0, c - 2, 0, look.accent()); // whole, for the bud to hang from
                 set(0, c - 3, 0, growing(ModShelf.SMALL_SHELF_CRYSTAL_BUD.get(), Direction.DOWN));
             }
             default -> {
@@ -395,8 +399,10 @@ final class HallsWork {
             for (int s = -1; s <= 1; s += 2) set(s, 1, 0, s < 0 ? growing(Blocks.LARGE_AMETHYST_BUD, Direction.UP) : RuinBuild.slab(look.slab(), false));
             return;
         }
-        int c = ceiling(), o = bay.deep() ? 1 : 0;
+        int o = bay.deep() ? 1 : 0;
         for (int i = -1; i <= 1; i++) {
+            int[] cell = bay.at(i, o);
+            int c = TrialHalls.ceiling(p.room, cell[0], cell[1]) - f; // a cavern's is uneven
             int low = Math.max(3, c - 2 - (k % 3 == 0 ? i + 1 : 1 - i));
             if (roll(i, 3, 136) < 0.12) { // one that fell
                 set(i, 1, o, growing(Blocks.MEDIUM_AMETHYST_BUD, Direction.UP));

@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.dungeon.HallsPurpose.Dweller;
 import io.github.rowena151.endoverhaul.dungeon.TrialHalls;
 import io.github.rowena151.endoverhaul.dungeon.TrialHalls.Kind;
+import io.github.rowena151.endoverhaul.pond.TearCube;
 import io.github.rowena151.endoverhaul.registry.ModCaves;
 import io.github.rowena151.endoverhaul.registry.ModCities;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
@@ -130,7 +131,7 @@ final class HallsDen {
             case TEAR_CUBES -> ModTearPond.TEAR_CUBE.get();
         };
         int half = p.room.half(), side = (i + p.room.salt() & 1) == 0 ? 1 : -1;
-        int u = who == Dweller.CITY ? (half + 1) * side : who == Dweller.KEEPERS_OWN ? half * side : 0, v = who == Dweller.CITY ? 3 : who == Dweller.KEEPERS_OWN ? 2 + 4 * (i & 1) : 4 + (i & 1);
+        int u = who == Dweller.CITY ? (half + 1) * side : who == Dweller.KEEPERS_OWN ? half * side : 0, v = who == Dweller.CITY ? 3 + 2 * (i >> 1) : who == Dweller.KEEPERS_OWN ? 2 + 4 * (i >> 1) : 3 + i;
         int y = who == Dweller.CITY ? 3 : 1;
         if (!p.inClip(u, y, v)) return;
         Mob m = type.create(p.level().getLevel());
@@ -138,6 +139,7 @@ final class HallsDen {
         BlockPos at = p.at(u, y, v);
         m.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, (float) (p.roll(u, y, v, 138) * 360), 0);
         m.setPersistenceRequired();
+        if (m instanceof TearCube cube) cube.setOfDungeon(); // it doesn't drink its own den dry
         m.finalizeSpawn(p.level(), p.level().getCurrentDifficultyAt(at), MobSpawnType.STRUCTURE, null);
         p.level().addFreshEntityWithPassengers(m);
     }

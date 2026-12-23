@@ -692,6 +692,7 @@ public class TrialHallsPiece extends RuinBuild {
         return switch (room.kind()) {
             case HALLWAY, STEPS -> v == 3;
             case GALLERY -> v == 5;
+            case WORK -> v == 2;
             default -> false;
         };
     }
@@ -725,7 +726,6 @@ public class TrialHallsPiece extends RuinBuild {
         int top = room.high();
         for (int s = -1; s <= 1; s += 2) for (int v : new int[] {0, 10}) pilaster(4 * s, v, 1, top, s < 0 ? Direction.EAST : Direction.WEST);
         for (int v = 2; v <= 8; v += 6) hangLamp(0, v, 2);
-        set(-5, 4, 5, lamp()); // one light always burns over it
         // the way through runs overhead, where it was practised
         if (purpose == HallsPurpose.INVERTED) for (int v = 0; v < room.len(); v++) set(0, top + 1, v, look.accent());
         HallsWork.stand(this);

@@ -88,6 +88,10 @@ class TrialHallsTest {
     /** What stands along the walls stands on level floor, against a wall, clear of the core, the vault and every way through. */
     @Test
     void theWorkIsInNobodysWay() {
+        // a bay gives way to a side door
+        Room door = new Room(Kind.WORK, null, 0, 0, 0, 0, 0, 5, new ArrayList<>(List.of(new TrialHalls.Exit(5, 5, 0, 3))));
+        assertEquals(5, TrialHalls.bays(door).size());
+        assertTrue(TrialHalls.bays(door).stream().noneMatch(b -> b.u() > 0 && b.v() == 5));
         List<Room> all = new ArrayList<>(List.of(new Room(Kind.WORK, null, 0, 0, 0, 0, 0, 5, new ArrayList<>())));
         for (Chamber c : Chamber.values()) for (int salt = 0; salt < 50; salt++) all.add(new Room(Kind.CHAMBER, c, 0, 0, 0, 0, 0, salt * 37, new ArrayList<>()));
         for (Room r : all) for (TrialHalls.Bay b : TrialHalls.bays(r)) for (int i = -1; i <= 1; i++) {
