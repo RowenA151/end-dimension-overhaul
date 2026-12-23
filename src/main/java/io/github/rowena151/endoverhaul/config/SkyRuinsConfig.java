@@ -14,7 +14,7 @@ final class SkyRuinsConfig {
     static void define(ModConfigSpec.Builder b) {
         b.comment("The ruins adrift in the Starward Shoals (docs/22).").push("ruins");
         CHANCE = b.comment("Chance a chain of islets has a ruin beside its largest one (where there is room).").defineInRange("ruinChance", D.chance(), 0.0, 1.0);
-        TOWER = b.comment("Weight of the Torn Tower: a piece of an End City tower with a chest.").defineInRange("tornTowerWeight", D.tornTower(), 0.0, 100.0);
+        TOWER = b.comment("Weight of the Torn Tower: a piece of an End City tower with its cracked vault.").defineInRange("tornTowerWeight", D.tornTower(), 0.0, 100.0);
         MOORING = b.comment("Weight of the Slipped Mooring: an islet with a great chain hanging through it (only where it hangs clear of the storms).").defineInRange("slippedMooringWeight", D.slippedMooring(), 0.0, 100.0);
         SHULKERS = b.comment("Shulkers in a Torn Tower.").defineInRange("tornTowerShulkers", D.shulkers(), 0, 4);
         URNS = b.comment("The First's Urns with loot at the end of a mooring's chain.").defineInRange("mooringUrns", D.urns(), 0, 4);

@@ -82,7 +82,8 @@ history. What each place below adds to it is Claude's choice (2026-12-23), made 
 | --- | --- | --- | --- | --- |
 | **Drowned Reliquary**, at every Deep Breach's landing | The First who stayed on one sinking island: a niche for each of them that faded, with a patch of their sculk and a light | There were fewer hands for each niche, until one was cut that nobody was left to be put in. Long after, the Breach broke in at that end | Alive: Endermen, who made it and drift back; they set End Stone down before the empty niches. Quiet: Crawlers have moved in too | You walk in at the last day and on to the first |
 | **Sunk rings**, Hushed Shoals | The First: a stone each, round the well that had sunk with them | They stood by it until they faded. One went away | Sculk, which still carries every sound to the well | Seven places, six filled |
-| **Drowned cairns**, Hanging Waters | The First, to mark a well | The well's island sank and the water closed over it | Fish. The light still burns | Marker stones far out in the water, round no well |
+| **Drowned cairns**, Hanging Waters | The First, to mark a well | The well's island sank and the water closed over it | Fish. The light still burns, and their urns still stand in the well's mouth | Marker stones far out in the water, round no well |
+| **The skull**, Bone Shoals | The First who had served this dragon, who kept what was left of it as they keep their own dead | It fell, and they came down after it. They stopped coming long ago | Knucklebones, and the last breath in the bones | Six urns stand close together in the brain case, the middle one with what they took from the marrow |
 
 **The Drowned Reliquary, room by room** (`under/ReliquaryPlan` where things are, `under/ReliquaryBuild` what they are made of, `under/DrownedReliquary`
 placement; config `deepBreach.reliquary`):
@@ -98,6 +99,7 @@ placement; config `deepBreach.reliquary`):
 - **The last ones' room**, off the hall: cut from bare rock, since by then nobody built. Seven seats in a ring. Sculk sits on six. A Cracked Vault holds what they had with them.
 - **The old front door**, across from it: a court with two pylons, and the stair down from the island's top. The island is gone and the stair ends in the air.
 - `sink` 3 blocks under the landing slab it lies on its own keel of rock, so it hangs in the void like the shoals do.
+- The fight is for iron gear: most squads that name one creature keep to one (`"fixed"`), and the pairs come late in a wave. The bot, which never dodges, died 12 times in iron before that and 6 and 7 times after.
 - Checks: smoke `Deep: Drowned Reliquary` (one with each floor, every room on foot from the catch pool), tour `deepx-rel`, bot `scripts/play.sh reliquary`.
 
 ## The sky

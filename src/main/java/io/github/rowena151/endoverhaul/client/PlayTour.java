@@ -1000,7 +1000,7 @@ final class PlayTour {
     /** Whether it is fighting something on its way. */
     private static volatile boolean busy;
 
-    /** On the islet the nearest ruin of this kind lies off, before its stepping stones, with its chest or urns to visit. */
+    /** On the islet the nearest ruin of this kind lies off, before its stepping stones, with its vault or urns to visit. */
     private static void ruin(io.github.rowena151.endoverhaul.skylayer.SkyRuins.Kind kind, Cluster c) {
         var lat = EndLattice.get(server);
         double e = lat.settings().endScale(), cx = c.centerX() * e, cz = c.centerZ() * e;
@@ -1017,7 +1017,7 @@ final class PlayTour {
         for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) end.getChunk((r.x() >> 4) + x, (r.z() >> 4) + z);
         for (BlockPos p : BlockPos.betweenClosed(r.x() - 14, r.ground() - 64, r.z() - 14, r.x() + 14, r.ground() + 26, r.z() + 14)) {
             var s = end.getBlockState(p);
-            if (s.is(net.minecraft.world.level.block.Blocks.CHEST) || s.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) sights.add(p.immutable());
+            if (s.is(io.github.rowena151.endoverhaul.registry.ModEnchanting.CRACKED_VAULT.get()) || s.is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get())) sights.add(p.immutable());
         }
         BlockPos from = TourRoute.footing(end, new BlockPos(r.x() + (int) Math.round(Math.cos(r.toward()) * 19), r.ground(), r.z() + (int) Math.round(Math.sin(r.toward()) * 19)), 5);
         EndOverhaul.LOGGER.info("PLAY {}: from {} to {}", r, from, sights);
@@ -1084,7 +1084,7 @@ final class PlayTour {
         route = way;
     }
 
-    /** TREK on the client: along the way found, shooting the Shulkers it can see, and at its end the chest is opened and emptied or the urn broken. */
+    /** TREK on the client: along the way found, shooting the Shulkers it can see, and at its end the Cracked Vault is opened or the urn broken. */
     private static void follow(Minecraft mc, LocalPlayer me) {
         Mob foe = null;
         for (Entity e : mc.level.entitiesForRendering())

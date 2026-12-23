@@ -240,7 +240,7 @@ public final class SkyRuins {
                     for (int y = h + 1; y <= h + 3; y++) if (y - f * STOREY >= 5 || k == 0) put(a, y, c, null);
                     put(a, h, c, k % 2 == 0 ? Mat.PURPUR_SLAB : purpur(a, h, c));
                 }
-            // what is left of the upper floors still joins one stair to the next, and the last to the chest
+            // what is left of the upper floors still joins one stair to the next, and the last to the vault
             for (int a = -2; a <= 0; a++) for (int c = 2; c <= 3; c++) floor(a, STOREY, c * side + slide);
             for (int a = -1; a <= 4; a++) for (int c = 0; c <= (a < 3 ? 2 : 0); c++) floor(a, 2 * STOREY, -c * side + slide);
             raked(side, slide);
@@ -320,9 +320,9 @@ public final class SkyRuins {
         }
 
         private void tornDressing(int side, int slide) {
-            // the chest stands on the highest floor against what wall is left, by the door's side
+            // the tower's own vault, its lock broken by the fall, stands on the highest floor against what wall is left, by the door's side
             int top = 2 * STOREY, o = 2 * slide;
-            Mat face = ax > 0 ? Mat.CITY_CHEST_WEST : ax < 0 ? Mat.CITY_CHEST_EAST : az > 0 ? Mat.CITY_CHEST_NORTH : Mat.CITY_CHEST_SOUTH;
+            Mat face = ax > 0 ? Mat.CITY_VAULT_WEST : ax < 0 ? Mat.CITY_VAULT_EAST : az > 0 ? Mat.CITY_VAULT_NORTH : Mat.CITY_VAULT_SOUTH;
             for (int h = 0; h <= 3; h++) for (int c = -1; c <= 1; c++) put(5, top + h, c + o, h == 0 ? brick(5, top, c) : purpur(5, top + h, c));
             for (int c = -1; c <= 1; c++) floor(4, top, c + o);
             put(4, top + 1, o, face);
