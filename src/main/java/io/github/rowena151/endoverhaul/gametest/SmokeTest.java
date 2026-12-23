@@ -948,7 +948,7 @@ public final class SmokeTest {
             require(a != null, "the target gate's waystone is missing at " + t.nearX() + "," + t.nearZ());
             // The Keeper's waystone reads apart (soul lanterns, no end rods) and says where it leads.
             int lanterns = 0, rods = 0;
-            for (BlockPos q : BlockPos.betweenClosed(a.offset(-2, -2, -2), a.offset(2, 1, 2))) {
+            for (BlockPos q : BlockPos.betweenClosed(a.offset(-4, -2, -4), a.offset(4, 7, 4))) {
                 if (end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.SOUL_LANTERN)) lanterns++;
                 if (end.getBlockState(q).is(net.minecraft.world.level.block.Blocks.END_ROD)) rods++;
             }
