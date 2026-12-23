@@ -29,6 +29,11 @@ public final class EyriePillars {
 
     private static final ConcurrentHashMap<Key, List<DragonArena.Pillar>> CACHE = new ConcurrentHashMap<>();
 
+    /** Forgets what is cached ({@link WorldGenCaches}). */
+    static void clearCaches() {
+        CACHE.clear();
+    }
+
     /** The pillars of cluster {@code c}, as offsets from its perch. */
     public static List<DragonArena.Pillar> of(long seed, Cluster c) {
         int count = EndOverhaulConfig.pillarCount(), min = EndOverhaulConfig.pillarRing(), max = EndOverhaulConfig.pillarRingMax(),

@@ -2281,6 +2281,7 @@ public final class EndOverhaulConfig {
         SkyLifeConfig.define(b); // docs/22: skyLife
         ShelfHomeConfig.define(b); // gameplay audit C: shelfHome
         WyrmConfig.define(b); // bestiary sphere 3: tendedWyrms
+        AlexsMobsConfig.define(b); // compat (2026-12-22): alexsMobs
         FirstConfig.define(b); // docs/07 (ticket A): firstTable, peeledDrops
         FirstDaysConfig.define(b); // docs/07 (2026-12-22): firstDays, firstRegard
         TearCubeConfig.define(b);
@@ -2292,6 +2293,7 @@ public final class EndOverhaulConfig {
         KeeperCombatConfig.define(b); // audit 2026-12-19: keeperCombat, keeperHunt
         CrawlerCombatConfig.define(b); // 2026-12-22: crawlerCombat
         MobCombatConfig.define(b); // 2026-12-22: mobCombat
+        FrayConfig.define(b); // 2026-12-22: fray
         FlyerCombatConfig.define(b); // 2026-12-22: wyrmDive, shadowFlare, tearCubeSlam
         GrazerPackConfig.define(b); // 2026-12-22: grazerPack
         OverfullConfig.define(b); // 2026-12-22: overfull
@@ -2322,6 +2324,8 @@ public final class EndOverhaulConfig {
         DragonPortalConfig.define(b); // change plan 2026-12-20 (dragon track): dragonPortal
         DungeonConfig.define(b); // change plan Dec 21: dungeons
         SwinglineConfig.define(b); // change plan 2026-12-21: swingline
+        GearConfig.define(b); // 2026-12-22: chained arrows, chain crossbow, rebound
+        SlingConfig.define(b); // 2026-12-22: slingshot
         UnderConfig.define(b); // plan Dec 21 (underground): deepLayer
         SkyConfig.define(b); // docs/22: skyLayer
         SkySpawnConfig.define(b);
@@ -2337,6 +2341,7 @@ public final class EndOverhaulConfig {
         LocateConfig.define(b); // admin command: locateCommand
         LifeCatchupConfig.define(b); // Dec 21 (life catch-up): lifeCatchup
         MapMarksConfig.define(b); // map mods: mapMarks
+        StarfallConfig.define(b); // docs/11: starfall
         STARTUP_SPEC = b.build();
     }
 

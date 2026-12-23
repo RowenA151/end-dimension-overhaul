@@ -120,10 +120,10 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   with C2ME (world gen thread safe, never touches a level; optional dependency); Distant Horizons renders
   the End.
 - **Committed compat:** Aileron, Quark, Curios/Accessories, Farmer's Delight, Create, ETF/EMF, Spyglass
-  Improvements, Iris shader packs, Enderman Overhaul, Field Guide, Spelunkery, Metal Bundles, Dungeons and Taverns
-  (its End structures stay out of our End), Map Atlases and Antique Atlas (each kind of portal has its own icon; a new
+  Improvements, Iris shader packs, Enderman Overhaul, Alex's Mobs, Field Guide, Spelunkery, Metal Bundles, Dungeons and Taverns
+  (its End structures stay out of our End), Sparse Structures, YUNG's Better Strongholds, Map Atlases and Antique Atlas (each kind of portal has its own icon; a new
   kind of portal or End biome needs its art in `scripts/map-icons.py`). Compat is optional at runtime; GeckoLib is the only required
-  library. End Remastered is not supported.
+  library. End Remastered and Nullscape are not supported.
 - Never touch the Ancient City's central frame (reserved for the Sift).
 - Names are final (docs/14); keep "Rift Gate". Don't use "First" as a modifier in compounds: name the
   First's things after what they are.

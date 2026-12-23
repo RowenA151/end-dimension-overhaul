@@ -116,7 +116,7 @@ Rowen's call on an End ore is a hard no: nothing that upgrades diamond or nether
 
 | Who or what | Inside the field |
 | --- | --- |
-| Endermen, Aberrants | Cannot teleport in, out or away. They still walk in |
+| Endermen, Aberrants | Cannot teleport in, out or away, nor dodge an arrow (docs/09, Potion of Pinning). They still walk in |
 | Shulkers | Cannot teleport when hurt, so they stay put (and do not duplicate) |
 | Tear Cubes | Their shove does nothing |
 | Chorus Crawlers | Walk instead of hopping; a hive works at half speed |

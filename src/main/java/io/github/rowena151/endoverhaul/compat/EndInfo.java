@@ -37,6 +37,11 @@ public final class EndInfo {
             "void_well",
             "amethyst_spyglass",
             "swingline",
+            "chained_arrow",
+            "chain_crossbow",
+            "shell_shield",
+            "slingshot",
+            "pith_slingshot",
             "void_enchantment",
             "void_altar",
             "golden_chorus_fruit",
@@ -328,7 +333,8 @@ public final class EndInfo {
             {"waypost", "end_respawn_anchor"},
             {"sky_layer", "stormglass"},
             {"the_moult", "dragon_slough"},
-            {"elder_perch", "dragon_scale"}
+            {"elder_perch", "dragon_scale"},
+            {"starfall", "minecraft:end_rod"}
     };
 
     /** The keys of the pages that sit on another item's stack (for tests). */
@@ -394,5 +400,5 @@ public final class EndInfo {
     }
 
     /** The Void enchantments with info pages (for tests). */
-    public static final List<String> ENCHANTMENTS = List.of("voidstep", "first_sight", "voidbane", "homing", "pinning");
+    public static final List<String> ENCHANTMENTS = List.of("voidstep", "first_sight", "voidbane", "homing", "pinning", "rebound");
 }

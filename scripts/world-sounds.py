@@ -463,6 +463,38 @@ def _(R, v):
     return space(R, hit("chime_run", 3 + 4 * v, 0.8, pick(v, 1.0, 1.12, 0.9, 1.25, 1.05, 0.95), (0.003, 0.5)), 1.2, 0.4, 6000)
 
 
+@sound("weather.starfall.fall", -17, 4, "A star falls")
+def _(R, v):  # glass singing lower and lower as it comes, and the air it tears
+    p = pick(v, 1.0, 1.1, 0.92, 1.05)
+    sing = shape(rec("sing_glass", 0.3 + 0.4 * v, 3.4, [(0, 1.7 * p), (1, 0.75 * p)], fade=(0.3, 0.6)), [(0, 0), (0.55, 0.8), (0.85, 1), (1, 0)])
+    wind = shape(unit(raw("air_window")[n_of(2 + 3 * v) :][: n_of(3.4)]), [(0, 0), (0.8, 1), (1, 0)])
+    return far(R, mix((sing, 0, 0.8), (highpass(wind, 300), 0, 0.35), (rec("tiny_chimes_a", 0.0, 2.5, 1.3 * p, fade=(0.4, 1.2)), 0.6, 0.25)), 2.4, 0.6, 3500, 6500)
+
+
+@sound("weather.starfall.land", -12, 3, "A star comes down")
+def _(R, v):  # a stone from a long way up, and the ring it was struck to
+    return mix((lowpass(rec("pipe_thump", 0, 0.45, 0.5 + 0.05 * v), 400), 0, 1), (knock("rocks", v, 0.35, 0.7), 0, 0.6), (scatter(R, "stones_a", 5, 0.09, 0.15, 0.9), 0.12, 0.35),
+               (ring(R, [("crystal_bell", 0.8 + 0.06 * v, 0, 0.7), ("glass_b", 1.2 + 0.09 * v, 0.03, 0.5)], 2.4, 0.7, 7000), 0.02, 0.7))
+
+
+@sound("weather.starfall.burn", -20, 5, "A fallen star rings")
+def _(R, v):
+    p = pick(v, 1.0, 1.125, 0.9, 1.25, 1.05)
+    return ring(R, [("crystal_bell", 1.3 * p, 0, 0.5), ("tiny_chimes_b", 1.1 * p, 0.12, 0.35)], 2.0, 0.7, 8000)
+
+
+@sound("weather.starfall.drown", -17, 2, "The tears swallow a star")
+def _(R, v):
+    return mix((hit(pick(v, "splash_a", "splash_b"), 0, 0.9, 0.7), 0, 0.8), (shape(highpass(rec("hiss", 0.1, 1.2, 0.8), 500), [(0, 0.3), (0.2, 1), (1, 0)]), 0.15, 0.35),
+               (ring(R, [("glass_b", 0.8, 0, 1)], 1.6, 0.6, 2500), 0.05, 0.4))
+
+
+@sound("weather.starfall.take", -17, 3, "A star is taken")
+def _(R, v):
+    p = pick(v, 1.0, 1.125, 1.25)
+    return ring(R, [("glass_a", 1.2 * p, 0, 0.6), ("glass_a", 1.5 * p, 0.09, 0.6), ("crystal_bell", 1.8 * p, 0.18, 0.7)], 1.8, 0.5, 9000)
+
+
 @sound("heart_hollow.beat", -22, 3, "The hollow's heart beats")
 def _(R, v):  # lub, dub
     skin = lambda p: lowpass(rec("pipe_thump", 0, 0.45, p), 220)
@@ -573,6 +605,31 @@ def _(R, v):
     return ring(R, [("cork", 1.1, 0, 0.9), ("tiny_chimes_a", 1.2 + 0.06 * v, 0.08, 0.5)], 1.0, 0.4)
 
 
+@sound("item.slingshot.draw", -25, 3, "Slingshot is drawn")
+def _(R, v):  # the band taking the strain, the wood giving a little
+    return mix((shape(rec("balloon", 0.2 + 0.3 * v, 0.45, 0.8, fade=(0.02, 0.1)), [(0, 0.2), (0.8, 1), (1, 0)]), 0, 0.5), (hit("creak_a", v, 0.35, 1.5), 0.06, 0.6), (hit("cloth_rip", v, 0.08, 0.6), 0, 0.2))
+
+
+@sound("item.slingshot.shoot", -17, 4, "Slingshot fires")
+def _(R, v):  # a slap of the band on the fork, and what was in it gone
+    return mix((hit("wood_tap", v, 0.12, 0.8), 0, 0.7), (hit("bedsheet", v, 0.16, 1.3), 0, 0.6), (hit("cork", 0, 0.12, 0.6 + 0.04 * v), 0.004, 0.5), (core("swish_a", 0.3, 1.1 + 0.07 * v), 0.02, 0.55))
+
+
+@sound("item.slingshot.hit", -17, 4, "Shot hits")
+def _(R, v):
+    return mix((knock("stone_taps", 2 * v, 0.14, 0.9), 0, 0.9), (hit("concrete_fist", v, 0.18, 1.1), 0, 0.5))
+
+
+@sound("item.slingshot.load", -20, 3, "Pouch closes")
+def _(R, v):  # something small, let into gel
+    return mix((hit("slime", v, 0.3, 1.1), 0, 0.8), (hit("balloon", v, 0.2, 1.2), 0.1, 0.25))
+
+
+@sound("item.void_mote.burst", -14, 3, "Void Mote flares")
+def _(R, v):  # the bottle goes, and all its light at once
+    return mix((hit("bottle_smash", v, 0.6, 1.15), 0, 0.7), (rec("crystal_bell", 0, 1.6, 1.3 + 0.06 * v, fade=(0.002, 1.0)), 0.01, 0.5), (rec("bowl_high", 0, 0.9, 1.3, back=True, fade=(0.02, 0.3)), 0.03, 0.4), (hit("tiny_chimes_a", v, 1.0, 1.1), 0.08, 0.4))
+
+
 @sound("item.second_skin.slip", -17, 3, "Skin slips off")
 def _(R, v):  # it parts down the back, and then you are out of it
     return mix((rec("cloth_rip", 0.6 + 0.6 * v, 0.35, 0.8 + 0.05 * v, fade=(0.005, 0.08)), 0, 0.7), (core("swish_b", 0.4, 0.75 + 0.05 * v), 0.22, 0.8), (hit("wet_cloth", v, 0.35, 0.8), 0.3, 0.4), (hit("gasp_a", 0, 0.5, 0.8), 0.3, 0.18))
@@ -596,6 +653,21 @@ def _(R, v):
 @sound("item.swingline.reel", -20, 3, "Swingline reels in")
 def _(R, v):
     return mix((hits(R, "chain_small", 7, 0.05, 0.1, 1.0), 0, 0.7), (core("swish_a", 0.4, 0.8, back=True), 0, 0.5))
+
+
+@sound("item.chain_crossbow.reel", -17, 3, "Chain reels in")
+def _(R, v):
+    return mix((hits(R, "chain_up", 6, 0.08, 0.16, 1.05 + 0.05 * v), 0, 0.8), (hits(R, "chain_small", 9, 0.05, 0.1, 1.1), 0.05, 0.4), (hit("creak_a", v, 0.35, 0.9), 0, 0.35))
+
+
+@sound("item.chained_arrow.hold", -17, 3, "Chain pulls tight")
+def _(R, v):
+    return mix((hit("chain_drop", v, 0.5, 0.95), 0, 0.8), (hit("anvil_b", 0, 0.3, 0.7 + 0.04 * v), 0.12, 0.35), (hit("chain_ground", v, 0.5, 1.0), 0.15, 0.6))
+
+
+@sound("item.shield.rebound", -14, 3, "Shot flies back")
+def _(R, v):
+    return mix((hit("ceramic_a", v, 0.3, 0.75), 0, 0.8), (hit("anvil_b", 0, 0.35, 1.25 + 0.05 * v), 0, 0.35), (core("swish_b", 0.4, 1.15), 0.05, 0.6))
 
 
 @sound("item.goat_horn.void_echo", -22, 3, "The void answers")

@@ -664,10 +664,16 @@ public class MobUsesGameTests {
         for (BlockPos p : copper) h.setBlock(p, Blocks.WEATHERED_COPPER);
         h.setBlock(new BlockPos(5, 0, 6), Blocks.WAXED_OXIDIZED_COPPER);
         var r = friendly(h, new Vec3(2.5, 1.5, 2.5));
+        // whoever fed it still holds the rest of its food: a wild one waits for that, a friend's works on
+        var feeder = h.makeMockServerPlayerInLevel();
+        feeder.setGameMode(GameType.CREATIVE);
+        feeder.moveTo(h.absoluteVec(new Vec3(1.5, 1, 7.5)));
+        feeder.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(io.github.rowena151.endoverhaul.registry.ModMoult.DRAGON_SLOUGH_ITEM.get()));
         h.succeedWhen(() -> {
             for (BlockPos p : copper) h.assertBlockPresent(Blocks.COPPER_BLOCK, p);
             h.assertBlockPresent(Blocks.WAXED_OXIDIZED_COPPER, new BlockPos(5, 0, 6));
             r.discard();
+            h.getLevel().getServer().getPlayerList().remove(feeder);
         });
     }
 

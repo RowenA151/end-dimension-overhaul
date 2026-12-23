@@ -297,7 +297,7 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
         if (random.nextDouble() < RaspConfig.dragonChance() && toDragon(server)) return;
         if (friend() == null && !hasCustomName() && random.nextDouble() < RaspConfig.rideChance() && toRay(server)) return; // one of yours stays about
         if (strayed() && leap(server, false)) return;
-        if (friend() != null && (toCopper(server) || toArmadillo(server))) return;
+        if (friend() != null && (toArmadillo(server) || toCopper(server))) return; // the Armadillo first: it is seldom due, and a big copper roof never done
         if (random.nextDouble() < RaspConfig.runShare()) {
             run(alongAny(face()), 2 + random.nextInt(5));
         } else leap(server, false);
@@ -418,9 +418,10 @@ public class Rasp extends PathfinderMob implements io.github.rowena151.endoverha
                 && !p.getUUID().equals(friend()) && !holdsFood(p));
     }
 
+    /** Who holds what it eats, near enough to wait for. Somebody's friend waits for nobody, or it would lie still from its first meal for as long as they keep the rest in hand. */
     @Nullable
     private Player tempter(ServerLevel server) {
-        return server.getNearestPlayer(getX(), getY(), getZ(), RaspConfig.tempt(), e -> e instanceof Player p && !p.isSpectator() && holdsFood(p));
+        return friend() != null ? null : server.getNearestPlayer(getX(), getY(), getZ(), RaspConfig.tempt(), e -> e instanceof Player p && !p.isSpectator() && holdsFood(p));
     }
 
     /** Off to a hold within reach of {@code p}, who holds what it eats, unless it or another is there already. Public for tests. */

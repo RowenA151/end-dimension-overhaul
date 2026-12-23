@@ -1,0 +1,88 @@
+{
+  "values": [
+    {
+      "id": "endoverhaul:first_margin",
+      "required": false
+    },
+    {
+      "id": "endoverhaul:end_wastes",
+      "required": false
+    },
+    {
+      "id": "endoverhaul:crystal_shelf",
+      "required": false
+    },
+    {
+      "id": "endoverhaul:void_kelp_forest",
+      "required": false
+    },
+    {
+      "id": "endoverhaul:ribbons",
+      "required": false
+    },
+    {
+      "id": "endoverhaul:obsidian_wastes",
+      "required": false
+    },
+    {
+      "id": "endoverhaul:inverted_shelf",
+      "required": false
+    },
+    {
+      "id": "endoverhaul:crystal_hollow",
+      "required": false
+    },
+    {
+      "id": "endoverhaul:deep_breach",
+      "required": false
+    },
+    {
+      "id": "endoverhaul:deep_shelf",
+      "required": false
+    },
+    {
+      "id": "endoverhaul:halo",
+      "required": false
+    },
+    {
+      "id": "endoverhaul:hanging_waters",
+      "required": false
+    },
+    {
+      "id": "endoverhaul:heart_hollow",
+      "required": false
+    },
+    {
+      "id": "endoverhaul:high_roost",
+      "required": false
+    },
+    {
+      "id": "endoverhaul:hushed_shoals",
+      "required": false
+    },
+    {
+      "id": "endoverhaul:lantern_hollow",
+      "required": false
+    },
+    {
+      "id": "endoverhaul:moult",
+      "required": false
+    },
+    {
+      "id": "endoverhaul:starward_shoals",
+      "required": false
+    },
+    {
+      "id": "endoverhaul:weeping_grotto",
+      "required": false
+    },
+    {
+      "id": "endoverhaul:wyrm_cradle",
+      "required": false
+    },
+    {
+      "id": "endoverhaul:bone_shoals",
+      "required": false
+    }
+  ]
+}

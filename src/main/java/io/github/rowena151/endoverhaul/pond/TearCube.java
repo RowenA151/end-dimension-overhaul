@@ -357,6 +357,13 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
         if (!slamming && (!onGround() || tickCount - landedAt <= FlyerCombatConfig.contactTicks())) super.dealDamage(target);
     }
 
+    /** Vanilla's slimes hurt only players and Iron Golems by touch; this one also the creature it fights. */
+    @Override
+    public void push(net.minecraft.world.entity.Entity other) {
+        super.push(other);
+        if (isDealsDamage() && other instanceof net.minecraft.world.entity.Mob m && io.github.rowena151.endoverhaul.fray.Frays.foe(this) == m) dealDamage(m);
+    }
+
     /**
      * A big one's slam: it sinks into a wide crouch, a ring closes on the spot, and it comes down there with all its
      * weight on everyone round it, then lies splatted, open, for a moment.
@@ -438,6 +445,13 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
         @Override
         protected void landed(LivingEntity t) {}
 
+        /** It drops flat without the slam. */
+        @Override
+        protected void struckDown() {
+            splat = FlyerCombatConfig.slamSplat();
+            playSound(ModSounds.TEAR_CUBE_JUMP.get(), 1.0F, 0.6F);
+        }
+
         /** Down it comes. */
         @Override
         protected void missed() {
@@ -451,7 +465,7 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
                 sl.sendParticles(ParticleTypes.GLOW, getX(), getY() + 0.2, getZ(), 6 * getSize(), r / 2, 0.1, r / 2, 0.2);
                 sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, getBlockStateOn()), getX(), getY() + 0.1, getZ(), 12 * getSize(), r / 2, 0.1, r / 2, 0.15);
                 for (LivingEntity t : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(FlyerCombatConfig.slamReach(), 0.5, FlyerCombatConfig.slamReach()),
-                        t -> t == getTarget() || t instanceof Player)) {
+                        t -> t == getTarget() || t instanceof Player || io.github.rowena151.endoverhaul.fray.Strays.fair(TearCube.this, t))) {
                     if (!canAttack(t) || SwingGoal.gap(TearCube.this, t) > FlyerCombatConfig.slamReach() || !hasLineOfSight(t)) continue;
                     if (t.hurt(damageSources().mobAttack(TearCube.this), (float) (getAttackDamage() * FlyerCombatConfig.slamDamage()))) {
                         Vec3 off = position().subtract(t.position());

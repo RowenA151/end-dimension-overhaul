@@ -11,6 +11,8 @@
     "minecraft:dragon_egg",
     "minecraft:echo_shard",
     "minecraft:amethyst_shard",
-    "minecraft:nether_star"
+    "minecraft:nether_star",
+    "minecraft:chain",
+    "minecraft:string"
   ]
 }

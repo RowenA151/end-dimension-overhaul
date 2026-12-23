@@ -30,6 +30,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModFluids.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModRift.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModItems.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModStarfall.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCreativeTab.register(modBus);
         io.github.rowena151.endoverhaul.guide.GuideGift.register(); // the guide book, once per player
         io.github.rowena151.endoverhaul.guide.RecipeUnlocks.register(); // the End's recipes in the recipe book, as their ingredients are found
@@ -86,6 +87,8 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModDragonwing.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModAnchored.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModSwingline.register(modBus); // change plan 2026-12-21: the Swingline grapple
+        io.github.rowena151.endoverhaul.registry.ModGear.register(modBus); // 2026-12-22: chained arrows, chain crossbow, shell shield, Rebound
+        io.github.rowena151.endoverhaul.registry.ModSling.register(modBus); // 2026-12-22: slingshots and thrown motes
         io.github.rowena151.endoverhaul.registry.ModWeather.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModGrowth.register(modBus);
         io.github.rowena151.endoverhaul.compat.ModdedCityLoot.register(modBus);
@@ -94,6 +97,7 @@ public final class EndOverhaul {
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(io.github.rowena151.endoverhaul.compat.Trinkets::register));
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(io.github.rowena151.endoverhaul.nest.Nests::setup));
         io.github.rowena151.endoverhaul.compat.EtfPack.register(modBus);
+        io.github.rowena151.endoverhaul.compat.BetterStrongholds.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModTear.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModBiomeLife.register(modBus); // docs/11 (w3-biomes): urns and biome spawns
         io.github.rowena151.endoverhaul.preset.PresetGuards.register();
@@ -122,6 +126,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.fluid.VoidTearsEvents.register();
         io.github.rowena151.endoverhaul.mite.Endermites.register();
         io.github.rowena151.endoverhaul.alive.Minds.register(modBus);
+        io.github.rowena151.endoverhaul.fray.Frays.register(modBus); // docs/12: creatures turned on each other
         io.github.rowena151.endoverhaul.structure.StrongholdCampPiece.register();
         io.github.rowena151.endoverhaul.shellless.ShulkerAim.register();
         io.github.rowena151.endoverhaul.sound.VoidEcho.register();
@@ -137,6 +142,8 @@ public final class EndOverhaul {
         NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.first.Gatherer::onDeath);
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> {
             EndLattice.setActiveSeed(e.getServer().getWorldData().worldGenOptions().seed());
+            // Where this world's structure sets put cities and relays, before the biomes and terrain ask (Sparse Structures moves them).
+            io.github.rowena151.endoverhaul.worldgen.StructureSpots.read(e.getServer().registryAccess());
             // The patch biomes' terrain (rough ground, spires) only where this world's End biome source has them.
             var end = e.getServer().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM)
                     .get(net.minecraft.world.level.dimension.LevelStem.END);
@@ -148,16 +155,15 @@ public final class EndOverhaul {
                     && end.generator().getBiomeSource() instanceof io.github.rowena151.endoverhaul.worldgen.ClusterBiomeSource c && c.hasFen());
             // Again at start, with this world's flags set: a C2ME worker still finishing the last world's chunk after its
             // stop could have cached a cell under the reset flags.
-            io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.clearCaches();
-            io.github.rowena151.endoverhaul.worldgen.BigSpireDensity.clearCaches();
+            io.github.rowena151.endoverhaul.worldgen.WorldGenCaches.clear();
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             EndLattice.clearActiveSeed();
+            io.github.rowena151.endoverhaul.worldgen.StructureSpots.reset();
             io.github.rowena151.endoverhaul.worldgen.EndBiomes.setPatchBiomes(true);
             io.github.rowena151.endoverhaul.worldgen.EndBiomes.setInvertedShelf(true);
             io.github.rowena151.endoverhaul.worldgen.EndBiomes.setFen(true);
-            io.github.rowena151.endoverhaul.worldgen.TallTerrainDensity.clearCaches();
-            io.github.rowena151.endoverhaul.worldgen.BigSpireDensity.clearCaches();
+            io.github.rowena151.endoverhaul.worldgen.WorldGenCaches.clear();
         });
         io.github.rowena151.endoverhaul.gametest.SmokeTest.registerIfEnabled();
         io.github.rowena151.endoverhaul.gametest.GameTestFilter.registerIfEnabled();

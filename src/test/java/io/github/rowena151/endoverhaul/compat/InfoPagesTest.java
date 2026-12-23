@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Test;
 class InfoPagesTest {
     /** Item models that are not items of their own (a model override of another item). */
     private static final List<String> NOT_ITEMS = List.of("broken_dragonwing_elytra");
-    /** The Draconic Compass's needle frames (its angle overrides, like vanilla's compass_00..31). */
-    private static final java.util.regex.Pattern FRAMES = java.util.regex.Pattern.compile("draconic_compass_\\d\\d");
+    /** Frames of one item: the Draconic Compass's needle (like vanilla's compass_00..31), the Chain Crossbow drawn and loaded. */
+    private static final java.util.regex.Pattern FRAMES = java.util.regex.Pattern.compile("draconic_compass_\\d\\d|chain_crossbow_(pulling_\\d|arrow|firework)|shell_shield_blocking");
 
     @Test
     void everyItemHasAnInfoPage() throws IOException {
@@ -27,7 +27,7 @@ class InfoPagesTest {
         JsonObject lang = JsonParser.parseString(Files.readString(assets.resolve("lang/en_us.json"))).getAsJsonObject();
         List<String> bad = new ArrayList<>();
         try (Stream<Path> models = Files.list(assets.resolve("models/item"))) {
-            for (Path m : models.toList()) {
+            for (Path m : models.filter(Files::isRegularFile).toList()) {
                 String id = m.getFileName().toString().replace(".json", "");
                 if (!NOT_ITEMS.contains(id) && !FRAMES.matcher(id).matches() && !EndInfo.ids().contains(id)) bad.add("no info page: " + id);
             }

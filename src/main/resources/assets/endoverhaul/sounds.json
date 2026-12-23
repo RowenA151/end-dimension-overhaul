@@ -12539,5 +12539,113 @@
       "endoverhaul:item/potion_clump/throw1",
       "endoverhaul:item/potion_clump/throw2"
     ]
+  },
+  "item.slingshot.draw": {
+    "subtitle": "subtitles.endoverhaul.item.slingshot.draw",
+    "sounds": [
+      "endoverhaul:item/slingshot/draw1",
+      "endoverhaul:item/slingshot/draw2",
+      "endoverhaul:item/slingshot/draw3"
+    ]
+  },
+  "item.slingshot.shoot": {
+    "subtitle": "subtitles.endoverhaul.item.slingshot.shoot",
+    "sounds": [
+      "endoverhaul:item/slingshot/shoot1",
+      "endoverhaul:item/slingshot/shoot2",
+      "endoverhaul:item/slingshot/shoot3",
+      "endoverhaul:item/slingshot/shoot4"
+    ]
+  },
+  "item.slingshot.hit": {
+    "subtitle": "subtitles.endoverhaul.item.slingshot.hit",
+    "sounds": [
+      "endoverhaul:item/slingshot/hit1",
+      "endoverhaul:item/slingshot/hit2",
+      "endoverhaul:item/slingshot/hit3",
+      "endoverhaul:item/slingshot/hit4"
+    ]
+  },
+  "item.slingshot.load": {
+    "subtitle": "subtitles.endoverhaul.item.slingshot.load",
+    "sounds": [
+      "endoverhaul:item/slingshot/load1",
+      "endoverhaul:item/slingshot/load2",
+      "endoverhaul:item/slingshot/load3"
+    ]
+  },
+  "item.void_mote.burst": {
+    "subtitle": "subtitles.endoverhaul.item.void_mote.burst",
+    "sounds": [
+      "endoverhaul:item/void_mote/burst1",
+      "endoverhaul:item/void_mote/burst2",
+      "endoverhaul:item/void_mote/burst3"
+    ]
+  },
+  "item.chain_crossbow.reel": {
+    "subtitle": "subtitles.endoverhaul.item.chain_crossbow.reel",
+    "sounds": [
+      "endoverhaul:item/chain_crossbow/reel1",
+      "endoverhaul:item/chain_crossbow/reel2",
+      "endoverhaul:item/chain_crossbow/reel3"
+    ]
+  },
+  "item.chained_arrow.hold": {
+    "subtitle": "subtitles.endoverhaul.item.chained_arrow.hold",
+    "sounds": [
+      "endoverhaul:item/chained_arrow/hold1",
+      "endoverhaul:item/chained_arrow/hold2",
+      "endoverhaul:item/chained_arrow/hold3"
+    ]
+  },
+  "item.shield.rebound": {
+    "subtitle": "subtitles.endoverhaul.item.shield.rebound",
+    "sounds": [
+      "endoverhaul:item/shield/rebound1",
+      "endoverhaul:item/shield/rebound2",
+      "endoverhaul:item/shield/rebound3"
+    ]
+  },
+  "weather.starfall.fall": {
+    "subtitle": "subtitles.endoverhaul.weather.starfall.fall",
+    "sounds": [
+      "endoverhaul:weather/starfall/fall1",
+      "endoverhaul:weather/starfall/fall2",
+      "endoverhaul:weather/starfall/fall3",
+      "endoverhaul:weather/starfall/fall4"
+    ]
+  },
+  "weather.starfall.land": {
+    "subtitle": "subtitles.endoverhaul.weather.starfall.land",
+    "sounds": [
+      "endoverhaul:weather/starfall/land1",
+      "endoverhaul:weather/starfall/land2",
+      "endoverhaul:weather/starfall/land3"
+    ]
+  },
+  "weather.starfall.burn": {
+    "subtitle": "subtitles.endoverhaul.weather.starfall.burn",
+    "sounds": [
+      "endoverhaul:weather/starfall/burn1",
+      "endoverhaul:weather/starfall/burn2",
+      "endoverhaul:weather/starfall/burn3",
+      "endoverhaul:weather/starfall/burn4",
+      "endoverhaul:weather/starfall/burn5"
+    ]
+  },
+  "weather.starfall.drown": {
+    "subtitle": "subtitles.endoverhaul.weather.starfall.drown",
+    "sounds": [
+      "endoverhaul:weather/starfall/drown1",
+      "endoverhaul:weather/starfall/drown2"
+    ]
+  },
+  "weather.starfall.take": {
+    "subtitle": "subtitles.endoverhaul.weather.starfall.take",
+    "sounds": [
+      "endoverhaul:weather/starfall/take1",
+      "endoverhaul:weather/starfall/take2",
+      "endoverhaul:weather/starfall/take3"
+    ]
   }
 }

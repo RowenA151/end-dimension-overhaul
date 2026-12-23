@@ -8,13 +8,13 @@
   "waves": [
     [
       {
-        "entity": "endoverhaul:peeled",
+        "entity": "endoverhaul:chainbound_crawler",
         "count": 2,
         "from": "back"
       },
       {
         "entity": "endoverhaul:chainbound_crawler",
-        "count": 2,
+        "count": 1,
         "from": "flanks",
         "after": 100
       }
@@ -22,7 +22,7 @@
     [
       {
         "entity": "endoverhaul:chainbound_crawler",
-        "count": 3,
+        "count": 2,
         "from": "ring"
       },
       {
@@ -47,7 +47,7 @@
       },
       {
         "entity": "endoverhaul:peeled",
-        "count": 2,
+        "count": 1,
         "from": "gate",
         "after": 200
       }

@@ -159,6 +159,15 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
     ordering="AFTER"
     side="BOTH"
 
+# Optional: Alex's Mobs (compat/AlexsMobsCompat), any of its three NeoForge ports: they share this mod id. Its End creatures
+# keep to a few of our biomes, its Void Worm leaves the dragon alone.
+[[dependencies.${mod_id}]]
+    modId="alexsmobs"
+    type="optional"
+    versionRange="[1.22,)"
+    ordering="AFTER"
+    side="BOTH"
+
 # Optional: Quark's purpur chests in End Cities still become vaults (smoke-tested with Quark loaded).
 [[dependencies.${mod_id}]]
     modId="quark"
@@ -171,6 +180,22 @@ Replaces the End with a dimension at 8x Overworld scale, organised into dragon d
 # and End Ship overrides win and stay out of our End; its Overworld and Nether content is untouched.
 [[dependencies.${mod_id}]]
     modId="mr_dungeons_andtaverns"
+    type="optional"
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+# Optional: Sparse Structures. The End's terrain and biomes follow the spacing and salt it gives the structure sets.
+[[dependencies.${mod_id}]]
+    modId="sparsestructures"
+    type="optional"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+# Optional: YUNG's Better Strongholds. Its stronghold stands at each cluster's centre in place of vanilla's (a bundled pack).
+[[dependencies.${mod_id}]]
+    modId="betterstrongholds"
     type="optional"
     versionRange="[0,)"
     ordering="AFTER"
