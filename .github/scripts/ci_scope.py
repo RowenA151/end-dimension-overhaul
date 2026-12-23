@@ -13,7 +13,7 @@ import subprocess
 import sys
 import urllib.request
 
-# Outside what build.yml checks out (src, gradle and the files at the top), so the build can't read it.
+# Nothing the compiler or the tests read. packs/ goes into the jar as it is; build.yml checks it on every push by itself.
 UNREAD = re.compile(r'(book|docs|research|bestiary|history|packs|scripts|film)/|[^/]+\.md$')
 # Drawn by the client only. The game tests do ask whether some of these files exist, so only edits count, not new,
 # moved or deleted files; the unit tests read them and still run.
