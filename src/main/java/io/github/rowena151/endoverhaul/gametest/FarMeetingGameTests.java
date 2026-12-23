@@ -301,14 +301,16 @@ public class FarMeetingGameTests {
     public static void itLooksUpAtTheRainAndFindsARoof(GameTestHelper h) {
         MobLifeWaterGameTests.field(h, 8);
         for (int x = -3; x <= 7; x++) for (int z = 5; z <= 9; z++) h.setBlock(new BlockPos(x, 4, z), Blocks.OAK_PLANKS);
-        var s = put(h, ModPrey.SCUTTER.get(), 2.5, 1, 1.5);
         h.getLevel().setWeatherParameters(0, 6000, true, false);
         h.getLevel().setRainLevel(1);
+        net.minecraft.world.entity.PathfinderMob[] s = new net.minecraft.world.entity.PathfinderMob[1];
         boolean[] looked = {false};
-        h.onEachTick(() -> looked[0] |= s.getPose() == Mind.ALERT && s.getXRot() < -30);
-        h.succeedWhen(() -> {
-            h.assertTrue(looked[0], "it never looked up: " + s.getXRot() + ", raining " + h.getLevel().isRainingAt(s.blockPosition().above()));
-            h.assertTrue(!h.getLevel().isRainingAt(s.blockPosition().above()), "it stands in the rain");
+        // rain falls where the sky's light reaches, and that light comes from another thread: late, it finds the Scutter under the roof already
+        CaveGameTests.stepped(h, () -> h.getLevel().isRainingAt(h.absolutePos(new BlockPos(2, 2, 1))), () -> s[0] = put(h, ModPrey.SCUTTER.get(), 2.5, 1, 1.5), t -> {
+            looked[0] |= s[0].getPose() == Mind.ALERT && s[0].getXRot() < -30;
+            boolean wet = h.getLevel().isRainingAt(s[0].blockPosition().above());
+            h.assertTrue(looked[0], "it never looked up: " + s[0].getXRot() + ", raining on it " + wet + " at " + s[0].position().subtract(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 1.5))));
+            h.assertTrue(!wet, "it stands in the rain");
             MobLifeWaterGameTests.clear(h);
         });
     }
