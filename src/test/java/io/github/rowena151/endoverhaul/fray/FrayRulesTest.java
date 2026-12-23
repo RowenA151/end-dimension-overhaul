@@ -25,6 +25,21 @@ class FrayRulesTest {
     }
 
     @Test
+    void nobodyDiesOfAQuarrel() {
+        assertEquals(4, FrayRules.spared(4, 20));
+        assertEquals(2, FrayRules.spared(500, 3));
+        assertEquals(0, FrayRules.spared(5, 1));
+        assertEquals(0, FrayRules.spared(5, 0.5F), "it is never healed by a blow");
+    }
+
+    @Test
+    void theLoserGivesWay() {
+        assertFalse(FrayRules.yields(17, 40, 0.4));
+        assertTrue(FrayRules.yields(16, 40, 0.4));
+        assertTrue(FrayRules.yields(2, 4, 0.4), "a small one at its last two points");
+    }
+
+    @Test
     void theLastHandInItCounts() {
         assertNull(FrayRules.hand(null, FrayRules.NEVER, null, FrayRules.NEVER, 5, 200));
         assertEquals(A, FrayRules.hand(A, 100, B, 90, 200, 200));
