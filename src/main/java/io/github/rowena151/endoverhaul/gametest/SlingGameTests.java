@@ -217,6 +217,25 @@ public final class SlingGameTests {
         });
     }
 
+    /** A clump brewed with gunpowder reaches everyone near where it lands, and is spent. */
+    @GameTest(template = "empty27")
+    public static void aSplashClumpBurstsOverAll(GameTestHelper h) {
+        ServerPlayer p = shooter(h, ModSling.SLINGSHOT.get());
+        ItemStack clump = new ItemStack(ModBrewer.POTION_CLUMP.get(), 2);
+        clump.set(DataComponents.POTION_CONTENTS, new PotionContents(Potions.LONG_SLOWNESS));
+        clump.set(ModBrewer.SPLASH.get(), net.minecraft.util.Unit.INSTANCE);
+        p.setItemInHand(InteractionHand.OFF_HAND, clump);
+        Mob hit = dummy(h, EntityType.HUSK, 10), by = h.spawn(EntityType.HUSK, new Vec3(10, FLOOR, 15));
+        by.setNoAi(true);
+        shoot(h, p);
+        h.assertTrue(p.getOffhandItem().getCount() == 1, "one shot spent " + (2 - p.getOffhandItem().getCount()));
+        h.succeedWhen(() -> {
+            h.assertTrue(hit.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && by.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "it did not splash both");
+            h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, arena(h), i -> i.getItem().is(ModBrewer.POTION_CLUMP.get())).isEmpty(), "the clump burst and is still there");
+            done(h, p);
+        });
+    }
+
     @GameTest(template = "empty27")
     public static void chorusFruitSendsWhatItHitsAway(GameTestHelper h) {
         ServerPlayer p = shooter(h, ModSling.SLINGSHOT.get());

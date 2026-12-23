@@ -274,7 +274,7 @@ Code in `sling/`, config `slingshot`, game tests `SlingGameTests`, art `scripts/
 | Snowball, Egg, Wind Charge, Fire Charge, Bottle o' Enchanting | As thrown or dispensed, further |
 | Ender Pearl | About twice the reach, with the pearl's own wait |
 | Splash and lingering potions | About twice the reach; a Bottled Void Mote too |
-| Potion Clump | The whole potion on the one creature it hits; a miss can be picked up |
+| Potion Clump | The whole potion on the one creature it hits; a miss can be picked up. A splash clump bursts as a splash potion |
 | Chorus Fruit, Unstable Chorus Fruit | Teleports what it hits, as if it had eaten it |
 | Moth Dust | Grows the chorus flower it hits, however high up |
 

@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.sling;
 
+import io.github.rowena151.endoverhaul.brewer.PotionClumpItem;
 import io.github.rowena151.endoverhaul.config.SlingConfig;
 import io.github.rowena151.endoverhaul.registry.ModBrewer;
 import io.github.rowena151.endoverhaul.registry.ModMotes;
@@ -12,6 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ThrownEnderpearl;
+import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.entity.projectile.windcharge.WindCharge;
 import net.minecraft.world.item.ExperienceBottleItem;
 import net.minecraft.world.item.ItemStack;
@@ -36,7 +38,7 @@ public final class SlingAmmo {
     /** Full-draw speed, blocks a tick: bottles are heavy. */
     public static double speed(ItemStack s) {
         return s.getItem() instanceof ThrowablePotionItem || s.getItem() instanceof ExperienceBottleItem || s.is(ModMotes.BOTTLED_VOID_MOTE.get())
-                ? SlingConfig.bottleSpeed() : SlingConfig.speed();
+                || PotionClumpItem.splash(s) ? SlingConfig.bottleSpeed() : SlingConfig.speed();
     }
 
     /** The shot for {@code one}, at the player's eye and theirs, not yet aimed. */
@@ -44,7 +46,11 @@ public final class SlingAmmo {
     static Projectile load(ServerLevel level, Player p, ItemStack one, float draw) {
         Vec3 at = new Vec3(p.getX(), p.getEyeY() - 0.1, p.getZ());
         Projectile shot;
-        if (one.is(ModSling.PELLETS)) shot = new SlingPellet(level, one, draw);
+        if (PotionClumpItem.splash(one)) { // bursts as it does thrown by hand
+            var potion = new ThrownPotion(level, p);
+            potion.setItem(one);
+            shot = potion;
+        } else if (one.is(ModSling.PELLETS)) shot = new SlingPellet(level, one, draw);
         else if (one.is(Items.ENDER_PEARL)) {
             var pearl = new ThrownEnderpearl(level, p);
             pearl.setItem(one);
