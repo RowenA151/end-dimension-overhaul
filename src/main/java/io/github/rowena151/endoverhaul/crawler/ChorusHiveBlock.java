@@ -2,6 +2,7 @@ package io.github.rowena151.endoverhaul.crawler;
 
 import com.mojang.serialization.MapCodec;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.nest.Nests;
 import io.github.rowena151.endoverhaul.registry.ModCrawlers;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.List;
@@ -107,7 +108,7 @@ public class ChorusHiveBlock extends BaseEntityBlock {
     public ChorusHiveBlock(boolean natural, Properties p) {
         super(p);
         this.natural = natural;
-        registerDefaultState(stateDefinition.any().setValue(FILL, 0).setValue(FULL, false).setValue(CRAWLERS, 0).setValue(STALK, Stalk.NONE));
+        registerDefaultState(stateDefinition.any().setValue(FILL, 0).setValue(FULL, false).setValue(CRAWLERS, 0).setValue(STALK, Stalk.NONE).setValue(Nests.KEPT, false));
     }
 
     public boolean natural() {
@@ -153,7 +154,7 @@ public class ChorusHiveBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(FILL, FULL, CRAWLERS, STALK);
+        b.add(FILL, FULL, CRAWLERS, STALK, Nests.KEPT);
     }
 
     /** The state showing {@code n} Crawlers inside (three or more look the same). */
@@ -168,9 +169,9 @@ public class ChorusHiveBlock extends BaseEntityBlock {
         if (face.getAxis().isHorizontal()) {
             Direction toStem = face.getOpposite();
             if (ctx.getLevel().getBlockState(ctx.getClickedPos().relative(toStem)).getBlock() instanceof ChorusPlantBlock)
-                return defaultBlockState().setValue(STALK, Stalk.of(toStem));
+                return defaultBlockState().setValue(Nests.KEPT, true).setValue(STALK, Stalk.of(toStem));
         }
-        return defaultBlockState();
+        return defaultBlockState().setValue(Nests.KEPT, true);
     }
 
     @Override

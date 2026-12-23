@@ -6,6 +6,7 @@ import io.github.rowena151.endoverhaul.chorus.ChorusType;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
 import io.github.rowena151.endoverhaul.config.MobUsesConfig;
 import io.github.rowena151.endoverhaul.domain.Breath;
+import io.github.rowena151.endoverhaul.nest.Nests;
 import io.github.rowena151.endoverhaul.registry.ModCrawlers;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import java.util.ArrayList;
@@ -84,6 +85,11 @@ public class ChorusHiveBlockEntity extends BlockEntity {
 
     public boolean natural() {
         return getBlockState().getBlock() instanceof ChorusHiveBlock b && b.natural();
+    }
+
+    /** Whether it is a nest of the wild: not crafted, and not one a player moved. */
+    public boolean wild() {
+        return natural() && !Nests.kept(getBlockState());
     }
 
     public int occupants() {
@@ -435,6 +441,7 @@ public class ChorusHiveBlockEntity extends BlockEntity {
             return null;
         }
         c.setHive(worldPosition, !natural());
+        if (!wild()) c.setPersistenceRequired(); // somebody's: kept while it is out, and if its hive is broken
         if (c.isBaby()) c.setAge(Math.min(0, c.getAge() + stay.ticks));
         c.moveTo(out.getX() + 0.5, out.getY(), out.getZ() + 0.5, sl.random.nextFloat() * 360F, 0F);
         sl.addFreshEntity(c);
@@ -476,7 +483,7 @@ public class ChorusHiveBlockEntity extends BlockEntity {
                 hive.releaseAll(true, true);
             }
         }
-        if (natural && hive.regrow(sl, now)) changed = true;
+        if (hive.wild() && hive.regrow(sl, now)) changed = true;
         // Also covers a nest from world gen or set down from an item, whose Crawlers arrived without a level to tell.
         hive.syncLook();
         if (changed) hive.setChanged();

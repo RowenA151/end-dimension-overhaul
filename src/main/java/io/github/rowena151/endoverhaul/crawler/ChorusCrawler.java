@@ -1123,6 +1123,13 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         return stack.is(ModCrawlers.CRAWLER_FOOD);
     }
 
+    /** Fed by a player, it is theirs and stays. */
+    @Override
+    public void setInLove(@Nullable net.minecraft.world.entity.player.Player player) {
+        super.setInLove(player);
+        if (player != null) setPersistenceRequired();
+    }
+
     @Nullable
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob other) {

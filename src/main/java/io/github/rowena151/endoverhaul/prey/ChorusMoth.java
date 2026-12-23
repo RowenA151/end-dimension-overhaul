@@ -629,6 +629,21 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         return true;
     }
 
+    /** Fed, named or led away, it is somebody's: its roost has lost it. */
+    @Override
+    public void setPersistenceRequired() {
+        if (!isPersistenceRequired() && level() instanceof ServerLevel sl) io.github.rowena151.endoverhaul.under.MothFlights.taken(sl, this);
+        super.setPersistenceRequired();
+    }
+
+    /** Killed by anything but another creature's hunting, its roost has lost it. */
+    @Override
+    public void die(net.minecraft.world.damagesource.DamageSource source) {
+        if (!dead && !isPersistenceRequired() && level() instanceof ServerLevel sl && (getKillCredit() instanceof net.minecraft.world.entity.player.Player || !(source.getEntity() instanceof net.minecraft.world.entity.Mob)))
+            io.github.rowena151.endoverhaul.under.MothFlights.taken(sl, this);
+        super.die(source);
+    }
+
     @Override
     public boolean removeWhenFarAway(double distance) {
         return !isPersistenceRequired() && !hasCustomName() && !isLeashed() && distance > 96 * 96;

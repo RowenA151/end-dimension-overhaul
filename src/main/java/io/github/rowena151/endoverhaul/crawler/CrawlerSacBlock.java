@@ -1,12 +1,14 @@
 package io.github.rowena151.endoverhaul.crawler;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.HomesConfig;
 import io.github.rowena151.endoverhaul.nest.Nests;
 import io.github.rowena151.endoverhaul.registry.ModCaves;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -30,12 +32,14 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.EventHooks;
 
 /**
  * A Crawler Sac: a cluster of pale eggs stuck in an End cave wall, a natural spawner. Now and then (a random tick,
  * {@code seamCrawler.hatchChance}) while a player is near, the face it opens onto is dark and few crawlers are about,
- * it hatches a Seam Crawler hatchling out of one of its eggs ({@link #EGGS}, shown on the block; they grow back). Like
+ * it hatches a Seam Crawler hatchling out of one of its eggs ({@link #EGGS}, shown on the block). In the wild they grow back,
+ * about one a day; a sac somebody set down lays more only when fed raw meat. Like
  * a beehive (Rowen 2026-12-22): shears cut {@code sacShearMin..Max} string from a full one, and its eggs hatch at whoever
  * did it unless smoke calms it or its faces are lit; fire drives hatchlings out burning, and it burns away. Breaking it gives {@code seamCrawler.sacStringMin..Max} string; Silk Touch moves it
  * (its loot table). Near a sealed seam cache, breaking the cache hatches every sac at once ({@link SeamCaches#alarm}).
@@ -50,12 +54,17 @@ public class CrawlerSacBlock extends Block implements Nests.Shearable {
 
     public CrawlerSacBlock(Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(EGGS, FULL));
+        registerDefaultState(stateDefinition.any().setValue(EGGS, FULL).setValue(Nests.KEPT, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(EGGS);
+        b.add(EGGS, Nests.KEPT);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext ctx) {
+        return defaultBlockState().setValue(Nests.KEPT, true);
     }
 
     /** A hair short of a full block, so faces of eggs that stick out are lit from here and not black from the wall beside it. */
@@ -92,7 +101,7 @@ public class CrawlerSacBlock extends Block implements Nests.Shearable {
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (Nests.burning(level, pos)) return;
-        if (state.getValue(EGGS) < FULL && random.nextDouble() < EndOverhaulConfig.crawlerSacRegrowChance()) {
+        if (!Nests.kept(state) && state.getValue(EGGS) < FULL && random.nextDouble() < HomesConfig.sacEggChance()) {
             level.setBlockAndUpdate(pos, state.setValue(EGGS, state.getValue(EGGS) + 1));
             return;
         }
@@ -101,9 +110,24 @@ public class CrawlerSacBlock extends Block implements Nests.Shearable {
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(Tags.Items.FOODS_RAW_MEAT) && state.getValue(EGGS) < FULL) {
+            if (level instanceof ServerLevel sl) {
+                feed(sl, pos, stack);
+                stack.consume(1, player);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!stack.is(Items.SHEARS) || state.getValue(EGGS) < FULL) return super.useItemOn(stack, state, level, pos, player, hand, hit);
         if (level instanceof ServerLevel sl && harvest(sl, pos, player)) stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Raw meat makes it lay one egg more: the only way a sac someone set down gets its eggs back. Public for tests. */
+    public static void feed(ServerLevel level, BlockPos pos, ItemStack meat) {
+        BlockState s = level.getBlockState(pos);
+        level.setBlockAndUpdate(pos, s.setValue(EGGS, Math.min(FULL, s.getValue(EGGS) + 1)));
+        level.playSound(null, pos, s.getSoundType(level, pos, null).getPlaceSound(), SoundSource.BLOCKS, 1.0F, 0.8F);
+        level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, meat.copyWithCount(1)), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 10, 0.4, 0.4, 0.4, 0.03);
     }
 
     /** Shears a full sac: string, and the eggs are gone; those that can ({@link #hatch}) hatch and go for whoever did it. */
@@ -216,6 +240,7 @@ public class CrawlerSacBlock extends Block implements Nests.Shearable {
         if (exit == null) return null;
         SeamCrawler c = emerge(level, exit, true);
         if (c == null) return null;
+        if (Nests.kept(s)) c.setPersistenceRequired(); // somebody fed it for this one
         level.setBlockAndUpdate(pos, s.setValue(EGGS, s.getValue(EGGS) - 1));
         return c;
     }
