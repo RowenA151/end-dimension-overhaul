@@ -110,8 +110,11 @@ final class PartyScenes {
         String key = at.getX() + "," + at.getY() + "," + at.getZ();
         tell(A, "click " + key.replace(',', ' '));
         if (!until("one player's click starts the run", 10, () -> core(at).run().phase() == TrialRun.Phase.ACTIVE, () -> core(at).run().phase())) return;
-        until("everybody sees the core lit", 5, () -> NAMES.stream().allMatch(n -> !"IDLE".equals(view(n).get("core@" + key))), () -> view(C).get("core@" + key));
+        until("everybody sees the core lit", 5, () -> NAMES.stream().allMatch(n -> "FIGHTING".equals(view(n).get("core@" + key))), () -> view(C).get("core@" + key));
         note("theme {}, first wave: {} creatures on their way", on(() -> core(at).theme()), on(() -> core(at).arrivals().size() + core(at).liveMobs().size()));
+        int alone = on(() -> io.github.rowena151.endoverhaul.dungeon.DungeonThemes.byId(core(at).theme()).orElseThrow().waves().getFirst().stream()
+                .mapToInt(s -> io.github.rowena151.endoverhaul.dungeon.ThemeTable.squadSize(s, io.github.rowena151.endoverhaul.config.DungeonConfig.mobFactor(), 1)).sum());
+        check("a wave for three is bigger than for one", on(() -> core(at).arrivals().size() + core(at).liveMobs().size()) > alone, alone + " for one");
         tellAll("fight");
         boolean[] did = new boolean[3];
         Set<String> dead = new HashSet<>();
@@ -155,7 +158,7 @@ final class PartyScenes {
                     tell(who, "fight");
                 }
         }
-        check("the group clears the trial", on(() -> core(at).run().phase() != TrialRun.Phase.ACTIVE && core(at).run().wave() + 1 >= core(at).run().waves()), on(() -> core(at).run().wave() + 1) + " of " + on(() -> core(at).run().waves()) + ", died: " + dead);
+        check("the group clears the trial", on(() -> core(at).run().phase() != TrialRun.Phase.ACTIVE && core(at).getBlockState().getValue(io.github.rowena151.endoverhaul.dungeon.TrialCoreBlock.STATE) == io.github.rowena151.endoverhaul.dungeon.TrialCoreBlock.CoreState.CLEARED), on(() -> core(at).run().wave() + 1) + " of " + on(() -> core(at).run().waves()) + ", died: " + dead);
         tellAll("idle");
         var vault = on(() -> core(at).nearestVault(end));
         if (vault == null) throw new IllegalStateException("no vault");
@@ -176,7 +179,7 @@ final class PartyScenes {
             check("with loot", loot > 0, loot);
             run(() -> check("and only once", !vault.open(p(n)), ""));
         }
-        for (String n : NAMES) check(n + " rests from this dungeon, others need not", on(() -> core(at).run().onCooldown(p(n).getUUID(), end.getGameTime())), "");
+        for (String n : NAMES) check(n + " rests from this dungeon now", on(() -> core(at).run().onCooldown(p(n).getUUID(), end.getGameTime())), "");
     }
 
     // ---------------------------------------------------------------- the Threshold Keeper
@@ -375,7 +378,7 @@ final class PartyScenes {
         until("all three are by the Eyrie", 90, PartyScenes::together, () -> view(C).get("me"));
         until("the dragon is there", 120, () -> ClusterFights.find(end, c.cell()) != null, () -> "");
         ClusterDragon d = on(() -> ClusterFights.find(end, c.cell()));
-        until("and everybody sees it", 60, () -> NAMES.stream().allMatch(n -> view(n).entrySet().stream().anyMatch(e -> e.getKey().startsWith("see@") && e.getValue().contains("dragon"))) || d.distanceTo(p(A)) > 64, () -> d.position());
+        until("and everybody sees it", 60, () -> NAMES.stream().allMatch(n -> seen(n, d) != null), () -> d.position());
         for (String n : NAMES) command("effect give " + n + " resistance 1000 4");
         float whole = on(d::getMaxHealth);
         tell(A, "shoot");

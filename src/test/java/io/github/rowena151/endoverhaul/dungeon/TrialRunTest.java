@@ -89,6 +89,16 @@ class TrialRunTest {
         assertEquals(6, ThemeTable.partySize(one, 3, 3, 0.5, 4));
         assertEquals(ThemeTable.partySize(one, 3, 4, 0.5, 4), ThemeTable.partySize(one, 3, 9, 0.5, 4), "a wave grows for four at most");
         assertEquals(1, ThemeTable.partySize(new ThemeTable.Spawn("a:b", 1, ThemeTable.From.BACK, 0, true), 1, 3, 0.5, 4), "a leader comes alone to a group too");
+        assertEquals(1, ThemeTable.partySize(one, 1, 2, 0.5, 4), "a fixed single stays one for two");
+        assertEquals(2, ThemeTable.partySize(one, 1, 3, 0.5, 4));
+        assertEquals(3, ThemeTable.partySize(new ThemeTable.Spawn("a:b", 2, ThemeTable.From.RING, 0, false), 2, 2, 0.5, 4));
+        int[] many = {9, 1, 8, 2}, few = {3, 4}, ones = {1, 1, 1};
+        ThemeTable.fit(many, 16);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[] {6, 1, 7, 2}, many, "the biggest squads give way, none is lost");
+        ThemeTable.fit(few, 16);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[] {3, 4}, few);
+        ThemeTable.fit(ones, 2);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[] {1, 1, 1}, ones);
     }
 
     @Test

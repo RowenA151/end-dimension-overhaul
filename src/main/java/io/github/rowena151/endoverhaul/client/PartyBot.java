@@ -217,7 +217,7 @@ final class PartyBot {
                     if (be instanceof TrialCoreBlockEntity c) out.add("core" + where + c.look(me.getUUID(), mc.level.getGameTime()));
                 }
         for (Entity e : mc.level.entitiesForRendering())
-            if (e != me && e.distanceTo(me) < 64) out.add("see@" + e.getId() + "=" + at(e) + "," + (e.getVehicle() == null ? "" : e.getVehicle().getId())
+            if (e != me && (e.distanceTo(me) < 64 || e instanceof ClusterDragon)) out.add("see@" + e.getId() + "=" + at(e) + "," + (e.getVehicle() == null ? "" : e.getVehicle().getId())
                     + "," + BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()) + "," + (e instanceof net.minecraft.world.entity.player.Player p ? p.getGameProfile().getName() : ""));
         try {
             Path half = view.resolveSibling(view.getFileName() + ".new");

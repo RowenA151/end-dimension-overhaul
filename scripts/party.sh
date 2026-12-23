@@ -11,7 +11,7 @@ scenes=${*:-join trial keeper dragon away mounts knock first relays gates}
 [ -d run-smoke/world ] || { echo "no smoke world: run ./gradlew runSmokeTest first" >&2; exit 1; }
 [ "${PARTY_KEEP_BUILD:-0}" = 1 ] || ./gradlew --no-daemon -q partyArgs
 mkdir -p "$root/views" "$root/server"
-rm -rf "$root/server/world" "$root/server/config" "$root"/views/*
+rm -rf "$root/server/world" "$root/server/config" "$root/server/logs" "$root/server/classes.log" "$root"/views/*
 cp -r run-smoke/world "$root/server/world"
 rm -rf "$root/server/world/playerdata" "$root/server/world/session.lock"
 echo eula=true > "$root/server/eula.txt"
@@ -21,7 +21,7 @@ started=()
 trap 'kill "${started[@]}" 2>/dev/null || true' EXIT
 cd "$root/server"
 PARTY_JVM="-Xlog:class+load:file=classes.log::filecount=0 -Dendoverhaul.party.views=$root/views -Dendoverhaul.party.scenes=${scenes// /,}" \
-  bash "$build/server.sh" > out.log 2>&1 &
+  timeout "${PARTY_SECONDS:-3600}" bash "$build/server.sh" > out.log 2>&1 &
 server=$!
 started+=("$server")
 export ALSOFT_DRIVERS=null
@@ -40,9 +40,13 @@ for name in Ash Birch Cedar; do
 done
 wait "$server" || true
 log=$root/server/logs/latest.log
-grep -h "PARTY" "$log" | sed 's/^.*PARTY/PARTY/'
+if ! grep -qs "PARTY DONE" "$log" || [ ! -s "$root/server/classes.log" ]; then
+  echo "PARTY FAIL the server never got to the end: see $root/server/out.log" >&2
+  tail -n 20 "$root/server/out.log" >&2
+fi
+grep -hs "PARTY" "$log" | sed 's/^.*PARTY/PARTY/' || true
 # a dedicated server has none of the game's client half: a class of it that gets loaded here crashes a real one
 clients=$(grep -oE '\] (io\.github\.rowena151\.endoverhaul|net\.minecraft)\.client\.[^ ]+' "$root/server/classes.log" | grep -v LanServerPinger | sort -u || true) # NeoForge itself announces a server on the LAN
 if [ -n "$clients" ]; then echo "PARTY FAIL client classes loaded on the server:"; echo "$clients"; else echo "PARTY PASS no client class loaded on the server"; fi
 grep -hE "/ERROR\]|Exception" "$root"/{server,Ash,Birch,Cedar}/logs/latest.log | grep -vE "mixin|\tat |Sound engine|refused|ConnectScreen|alexsmobs|PARTY" | cut -c1-240 | sort | uniq -c | sort -rn | head -20 || true
-[ -z "$clients" ] && grep -q "PARTY DONE.* 0 failed" "$log"
+[ -z "$clients" ] && [ -s "$root/server/classes.log" ] && grep -qs "PARTY DONE.* 0 failed" "$log"

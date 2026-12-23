@@ -241,7 +241,7 @@ final class PartyMeetings {
         until("the one who left is back", 60, () -> p(A) != null, () -> "");
         run(v::discard);
 
-        // hard blows from two sides: a walker goes down and up again, the same for everyone
+        // hard blows from two sides: it ends up in the same place for everyone
         for (String id : List.of("endoverhaul:peeled", "endoverhaul:chorus_crawler", "endoverhaul:scutter", "endoverhaul:skylance")) {
             EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(net.minecraft.resources.ResourceLocation.parse(id)).orElse(null);
             if (type == null) {
@@ -271,7 +271,7 @@ final class PartyMeetings {
                 went = Math.max(went, on(() -> m.position().distanceTo(at)));
                 sleep(100);
             }
-            check("two blows throw it", went > 1, f(went) + " blocks");
+            check("two blows move it", went > 1, f(went) + " blocks");
             until("it comes to rest in the same place for all three", 8, () -> agree(m, 1.5), () -> apart(m));
             run(m::discard);
         }
@@ -312,7 +312,8 @@ final class PartyMeetings {
             beside(n, k);
             tell(n, "use " + on(k::getId));
             until(n + " answers the ask alone", 5, () -> heart.askAnswered(p(n).getUUID()), () -> heart.askGiven(p(n).getUUID()) + " given");
-            check("only what was asked is taken, and there is a reward", count(n, ask.item()) >= 3 && on(() -> p(n).getInventory().items.stream().filter(i -> !i.isEmpty()).count()) > 1 || on(() -> p(n).getInventory().items.stream().mapToInt(ItemStack::getCount).sum()) > 3,
+            int had = Math.min(64, ask.count() + 3), kept = count(n, ask.item()), others = on(() -> p(n).getInventory().items.stream().filter(i -> !i.isEmpty() && !i.is(ask.item())).mapToInt(ItemStack::getCount).sum());
+            check("only what was asked is taken, and there is a reward", kept == had - ask.count() && others > 0 || others == 0 && kept > had - ask.count(), // or more of the same
                     on(() -> p(n).getInventory().items.stream().filter(i -> !i.isEmpty()).toList()));
         }
         run(() -> p(C).getInventory().setItem(0, new ItemStack(ask.item(), 64)));

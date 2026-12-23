@@ -47,14 +47,14 @@ public final class DungeonConfig {
         STUCK = b.comment("Seconds a wave's creature may go without a blow given or taken and without coming closer to a fighter, out of their sight, before it is brought back beside the core (0: never), so none holds a wave up from behind a wall. In sight it gets four times as long.")
                 .defineInRange("stuckSeconds", 15, 0, 600);
         ABANDON = b.comment("Seconds a run lasts with no living player in the arena before it fails. With nobody near enough to load the arena it waits, up to the run's own time limit.").defineInRange("abandonSeconds", 20, 1, 600);
-        WAVE_CAP = b.comment("Most creatures one wave sends, whatever the theme and a keyed run ask.").defineInRange("waveCap", 16, 1, 64);
+        WAVE_CAP = b.comment("Most creatures one wave sends, whatever the theme, a keyed run and a group ask; the biggest squads give way first.").defineInRange("waveCap", 16, 1, 64);
         MOB_FACTOR = b.comment("Every run sends this many times each squad the theme asks for (rounded up; a leader still comes alone, a squad marked fixed keeps its count).").defineInRange("mobFactor", 1.4, 1.0, 5.0);
         WAVE_HEALTH = b.comment("Extra max health of every wave creature (0.5: +50%), so a squad lives long enough to strike.").defineInRange("waveHealthBonus", 0.5, 0.0, 10.0);
         WAVE_DAMAGE = b.comment("How much harder wave creatures hit with each wave after the first (0.2: +20% in the second, +40% in the third).")
                 .defineInRange("waveDamageStep", 0.2, 0.0, 5.0);
         ARMOR_PIERCE = b.comment("Share of a player's armour a wave creature's blow goes through (0: none, 1: all of it). Without it a full set of enchanted",
                 "diamond turns every blow into a scratch; enchantments and shields still count in full.").defineInRange("armorPierce", 0.5, 0.0, 1.0);
-        PARTY_FACTOR = b.comment("Each player in the arena past the first, as a wave is called, brings this many times each squad more (0.5: half as many again; a leader still comes alone).")
+        PARTY_FACTOR = b.comment("Each player in the arena past the first, as a wave is called, brings this many times each squad more (0.5: half as many again; a leader still comes alone; rounded to the nearest, for a squad marked fixed down).")
                 .defineInRange("partyMobFactor", 0.5, 0.0, 5.0);
         PARTY_MOST = b.comment("Most players a wave grows for.").defineInRange("partyMost", 4, 1, 64);
         KEYED_FACTOR = b.comment("A keyed run sends this many times each wave's creatures again (rounded up).").defineInRange("keyedMobFactor", 1.5, 1.0, 5.0);
