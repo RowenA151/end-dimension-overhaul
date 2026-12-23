@@ -4,8 +4,10 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.HushedConfig;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.terrain.DeepLayer;
 import io.github.rowena151.endoverhaul.under.HushedShoals;
+import io.github.rowena151.endoverhaul.under.SunkRing;
 import io.github.rowena151.endoverhaul.under.UnderBiomes;
 import io.github.rowena151.endoverhaul.worldgen.DeepLayerDensity;
 import javax.annotation.Nullable;
@@ -41,6 +43,31 @@ public final class HushedShoalsSmoke {
         return null;
     }
 
+    /** The sunk ring nearest the spawn Eyrie, or null within {@code reach} blocks. */
+    @Nullable
+    public static SunkRing.Site nearestRing(ClusterLattice l, int reach) {
+        Cluster c0 = l.cluster(0, 0);
+        int e = l.settings().endScale();
+        return SunkRing.nearest(l, c0.centerX() * e, c0.centerZ() * e, reach);
+    }
+
+    /** A ring stands where the maths puts it, whole across its chunks: chest, catalyst, a level floor and fangs over it. */
+    private static void ring(ServerLevel end, ClusterLattice l) {
+        if (HushedConfig.ringChance() <= 0) return;
+        SunkRing.Site s = nearestRing(l, 1500);
+        require(s != null, "no sunk ring within 1500 blocks");
+        int r = SunkRing.REACH, bricks = 0;
+        for (int cx = (s.x() - r) >> 4; cx <= (s.x() + r) >> 4; cx++) for (int cz = (s.z() - r) >> 4; cz <= (s.z() + r) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+        String where = " in the sunk ring at " + s.heart().toShortString();
+        require(end.getBlockState(s.heart()).is(Blocks.SCULK_CATALYST), "no catalyst" + where);
+        require(end.getBlockEntity(s.heart().above()) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c && c.getLootTable() != null, "no chest with loot" + where);
+        for (BlockPos p : BlockPos.betweenClosed(s.heart().offset(-3, 0, -1), s.heart().offset(3, 0, 1)))
+            require(end.getBlockState(p).isSolidRender(end, p), "a hole at " + p.toShortString() + where);
+        for (BlockPos p : BlockPos.betweenClosed(s.heart().offset(-r, 3, -r), s.heart().offset(r, 14, r))) if (end.getBlockState(p).is(ModGround.VOID_SLATE_BRICKS.get())) bricks++;
+        require(bricks > 60, "only " + bricks + " bricks" + where);
+        EndOverhaul.LOGGER.info("SMOKE sunk ring at {} with {} bricks over its floor", s.heart().toShortString(), bricks);
+    }
+
     public static void check(ServerLevel end, ClusterLattice l) {
         if (HushedConfig.share() <= 0) return;
         DeepLayer.Slab s = nearest(l, 12);
@@ -50,6 +77,7 @@ public final class HushedShoalsSmoke {
         for (BlockPos p : BlockPos.betweenClosed(x - 10, (int) s.top() - 24, z - 10, x + 10, (int) s.top() + 6, z + 10)) if (end.getBlockState(p).is(Blocks.SCULK)) sculk++;
         require(sculk > 60, "only " + sculk + " sculk on the hushed shoal at " + x + " " + z);
         require(end.getBiome(new BlockPos(x, (int) s.top(), z)).is(UnderBiomes.HUSHED_KEY), "the hushed shoal's biome is wrong");
+        ring(end, l);
         EndOverhaul.LOGGER.info("SMOKE hushed shoal at {} {} with {} sculk", x, z, sculk);
     }
 }

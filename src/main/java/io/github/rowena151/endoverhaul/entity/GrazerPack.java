@@ -168,7 +168,7 @@ public final class GrazerPack {
         double pull = Math.min(GrazerPackConfig.pullMax(), GrazerPackConfig.pull() * mouths.size()) * Math.min(1, ticks / 8.0);
         lead.showDraw(middle, facing.scale(pull));
         AABB lane = new AABB(middle, middle.add(facing.scale(GrazerPackConfig.reach()))).inflate(GrazerPackConfig.width(), TALL, GrazerPackConfig.width());
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, lane, e -> (e == target || e instanceof Player) && fair(e))) {
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, lane, e -> (e == target || e instanceof Player || io.github.rowena151.endoverhaul.fray.Strays.fair(lead, e)) && fair(e))) {
             if (!drags(e, middle, facing)) continue;
             if (!(e instanceof Player)) drag(e, middle, facing.scale(pull));
             for (BreathGrazer g : mouths) if (g.mouth().distanceToSqr(e.position().add(0, Mth.clamp(g.mouth().y - e.getY(), 0, e.getBbHeight()), 0)) < Mth.square(GrazerPackConfig.gulpReach())) {
@@ -209,7 +209,7 @@ public final class GrazerPack {
     }
 
     /** How far from {@code from} along {@code way} (flat, unit) there is ground under every step, up to {@code far} blocks. */
-    private static double footing(net.minecraft.world.level.Level level, Vec3 from, Vec3 way, double far) {
+    public static double footing(net.minecraft.world.level.Level level, Vec3 from, Vec3 way, double far) {
         for (double d = 0; d < far; d += 0.5) if (!ground(level, from.x + way.x * d, from.y, from.z + way.z * d)) return Math.max(0, d - 0.5);
         return far;
     }

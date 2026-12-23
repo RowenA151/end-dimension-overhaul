@@ -149,6 +149,12 @@
           "picture": "swingline"
         },
         {
+          "page": "slingshot"
+        },
+        {
+          "page": "pith_slingshot"
+        },
+        {
           "page": "suspended_end_stone"
         },
         {
@@ -375,13 +381,15 @@
           "icon": "endoverhaul:chorus_saddle"
         },
         {
+          "page": "frays",
+          "icon": "minecraft:shulker_shell",
+          "title": "guide.endoverhaul.title.frays"
+        },
+        {
           "page": "chorus_fruit_on_a_stick"
         },
         {
           "page": "coral_dust"
-        },
-        {
-          "page": "brewer_residue"
         },
         {
           "page": "end_brewer_spawn_egg",

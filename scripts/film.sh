@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Films living mobs as a player sees them (client/FilmTour): real AI, walking, climbing, hunting, hurt and death.
-# Usage: scripts/film.sh <mob> ...   e.g. scripts/film.sh seam chorus   (names: the FILMS list in FilmTour, plus cubes, pour, skydragon, veilwing, skyvisit, dragonvisit, dragonbeats, eyasplays, wyrmswims, elderrides, eyasmourns, keeperfar, footing-small, footing-folk, footing-first, footing-beasts, footing-crawlers and the herds, meetings and moods in FilmHerds)
+# Usage: scripts/film.sh <mob> ...   e.g. scripts/film.sh seam chorus   (names: the FILMS list in FilmTour, plus cubes, pour, overfull, skydragon, veilwing, skyvisit, dragonvisit, dragonbeats, eyasplays, wyrmswims, elderrides, eyasmourns, keeperfar, footing-small, footing-folk, footing-first, footing-beasts, footing-crawlers and the herds, meetings and moods in FilmHerds)
+# Creatures fighting each other (FilmFrays): fray-bullet, fray-dodge, fray-bowl, fray-herd, fray-custodian.
 # Videos land in run-tour/film/<mob>.mp4 (30 fps, game speed), with a contact sheet <mob>.png (5 frames a second).
 # Needs a tour world: scripts/tour.sh makes one (or copy one to run-tour/saves/tour).
 # `scripts/film.sh change` films a Brewer growing into an Ingestor and shrinking back.

@@ -58,6 +58,7 @@ final class FilmHerds {
         if (wanted(onlys, "film-own-")) own(end, sink);
         if (wanted(onlys, "film-work-")) work(end, sink);
         if (wanted(onlys, "film-gather-")) gather(end, sink);
+        if (wanted(onlys, "film-wildbrewers-")) wildBrewers(end, sink);
         if (wanted(onlys, "film-crabs-")) crabs(end, sink);
         if (wanted(onlys, "film-rasps-")) rasps(end, sink);
         if (wanted(onlys, "film-raspride-")) raspRide(end, sink);
@@ -119,7 +120,7 @@ final class FilmHerds {
         });
     }
 
-    private static void end(String n, VisualPassTour.Sink sink) {
+    static void end(String n, VisualPassTour.Sink sink) {
         sink.add(n + "cut", List.of("tick rate 20"), 5, () -> {
             FilmTour.fixed = null;
             FilmTour.cut();
@@ -598,6 +599,27 @@ final class FilmHerds {
         end(n, sink);
     }
 
+    /** Wild End Brewers, each with a clump of its own colour, and what two of them leave when struck down. */
+    private static void wildBrewers(ServerLevel end, VisualPassTour.Sink sink) {
+        String n = "film-wildbrewers-";
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        Mob[] m = new Mob[4];
+        sink.add(n + "set", List.of("tick rate 20", "gamemode spectator @s", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 1.2) + " " + (z - 4) + " 0 12"), 30, () -> {
+            stage(end, 6);
+            FilmTour.fixed = new Vec3(x + 0.5, y + 0.6, z + 1.5);
+            String[] potions = {"minecraft:healing", "minecraft:slow_falling", "endoverhaul:drifting"};
+            for (int i = 0; i < m.length; i++)
+                m[i] = FilmTour.bring(end, "endoverhaul:end_brewer", ",Feral:1b" + (i < 3 ? ",BrewState:2,Clumps:1,Potion:\"" + potions[i] + "\"" : ""), x - 2 + i * 1.6, z + 1.5, 180);
+        });
+        sink.add(n + "wander", List.of("tick rate 10"), 160, () -> FilmTour.roll("wildbrewers"));
+        sink.add(n + "struck", List.of(), 160, () -> {
+            end.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT).set(true, end.getServer()); // films go without
+            for (int i : new int[] {1, 3}) m[i].hurt(end.damageSources().genericKill(), 100);
+        });
+        sink.add(n + "rule", List.of("gamerule doMobLoot false"), 5, () -> {});
+        end(n, sink);
+    }
+
     /** Two Knucklebones greet and trade houses; they knock as the breath goes by; and a dragon goes over. */
     private static void crabs(ServerLevel end, VisualPassTour.Sink sink) {
         String n = "film-crabs-";
@@ -722,7 +744,7 @@ final class FilmHerds {
     }
 
     /** The bare floor inside unseen walls {@code r} blocks out. */
-    private static void stage(ServerLevel end, int r) {
+    static void stage(ServerLevel end, int r) {
         FilmTour.cut();
         FilmTour.strike(end);
         FilmTour.build(end, FilmTour.Set.FLOOR);

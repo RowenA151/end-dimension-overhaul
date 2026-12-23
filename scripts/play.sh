@@ -5,7 +5,7 @@
 # _careful on the end it backs off from wind-ups, with _iron it wears plain iron), a structure's name (end_city, first_well ...), or any End biome's name (end_wastes, high_roost ...),
 # or mob_<creature> / herd_<creature>: half a minute beside one, or eight, to hear it (mob_wyrm, herd_scutter ...), moments_<creature>: its one-off clips in turn (a yawn, a greeting)
 # Also aerie and observatory: the sky's two dungeons, their Trial Cores started as the bot comes in.
-# halls_<arena> (a trial dungeon from its court on foot, past the side rooms and their Cracked Vaults, to the fight; _iron too),
+# halls_<arena> (a trial dungeon on foot from open ground outside, past the side rooms and their Cracked Vaults, through each trial, and out again; _iron too),
 # undercroft (under an End City), stray (a cave's stray doorway, its hall and fight; stray_grotto, _crystal, _lantern, _heart or _breach for one cave's), breakcore and breakvault (an arena's Core or Vault mined),
 # cocoon (a moth fed until it is an Elytra), skyglide (an elytra among the sky's packs and giants), shelfglide (in an Inverted Shelf's pull),
 # torntower and mooring (on foot from the islet to a Starward Shoals ruin's loot and back),
@@ -14,7 +14,7 @@
 # to its roof), journey (a new player's road: the arrival court, a dragon, the sky), eyriebow and eyriesword (up to a resting
 # dragon on foot, and what an arrow or a sword at it starts).
 # fightwhole (a whole dragon fight on foot: every tower climbed by its lift, its crystal broken, then the dragon killed).
-# uses_lith, uses_chime, uses_shadow, uses_mole and uses_moth (creatures put to use with real clicks, mostly in the Overworld).
+# uses_lith, uses_chime, uses_shadow, uses_mole, uses_moth, uses_stilled, uses_hive and uses_rasp (creatures put to use with real clicks, mostly in the Overworld).
 # Each scene lands in run-tour/play/<scene>/: log.tsv (game time, kind, what), five frames a second, and sheet.jpg (one frame
 # every 5 seconds). Needs a tour world: scripts/tour.sh makes one (or copy one to run-tour/saves/tour).
 # PLAY_AUDIO=1 also keeps what the game sounded like, as play/audio.wav for the whole run.

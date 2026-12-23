@@ -37,6 +37,8 @@ public class VoidMote extends AmbientCreature implements io.github.rowena151.end
     private int age;
     /** Set free from a bottle: it can't be caught again, so one bottle can't be reused to keep a well receptive. */
     private boolean released;
+    /** Out of a bottle just now, whether or not it can be caught again: it rises out of it (not saved). */
+    private boolean rises;
     /** Playing its last two seconds (not saved: worked out again from its age). */
     private boolean fading;
     /** The End Rod it perches on (2026-12-16): it drifts about the rod's tip and does not fade while the rod stands. */
@@ -59,6 +61,10 @@ public class VoidMote extends AmbientCreature implements io.github.rowena151.end
 
     public void markReleased() {
         released = true;
+    }
+
+    public void rise() {
+        rises = true;
     }
 
     /** A mote a Mote Swarm brought (T14): it drifts after the nearest player a little. */
@@ -257,7 +263,7 @@ public class VoidMote extends AmbientCreature implements io.github.rowena151.end
         }
         // A few ticks after it appears, so the players who can see it are already tracking it.
         // (By its saved age, so one that is unloaded and comes back doesn't rise out of its bottle again.)
-        if (released && age == RELEASE_ANIM_TICK) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "released");
+        if ((released || rises) && age == RELEASE_ANIM_TICK) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, "released");
         boolean going = !isPersistenceRequired() && perch == null && age >= EndOverhaulConfig.moteLifetime() - FADE_TICKS;
         if (going != fading) {
             // Also on the first tick of one loaded mid-fade; one made persistent while fading (a name tag) comes back.

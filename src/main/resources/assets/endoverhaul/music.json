@@ -420,8 +420,7 @@
         "endoverhaul:ingestor"
       ],
       "items": [
-        "endoverhaul:potion_clump",
-        "endoverhaul:brewer_residue"
+        "endoverhaul:potion_clump"
       ]
     },
     "rift": {

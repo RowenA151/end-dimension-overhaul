@@ -1193,7 +1193,7 @@ public class SkyDragon extends PathfinderMob implements FlyingAnimal, io.github.
         boolean hurt = super.hurt(source, amount);
         if (hurt && !level().isClientSide && isAlive()) {
             playAction("hurt");
-            if (source.getEntity() instanceof LivingEntity by) hunt(by);
+            if (source.getEntity() instanceof LivingEntity by && !(io.github.rowena151.endoverhaul.config.FrayConfig.enabled() && io.github.rowena151.endoverhaul.fray.Frays.known(by))) hunt(by); // a creature's stray shot is beneath it
             if (mode() == ASLEEP) setMode(PERCHED, 20); // nothing sleeps through that
         }
         return hurt;
