@@ -1405,7 +1405,7 @@ public final class EndOverhaulConfig {
         PEELED_SUPERCHARGE = b.comment("Ticks a well stays supercharged after a Peeled steps in.").defineInRange("superchargeTicks", 6000, 20, 240000);
         PEELED_OVERFLOW = b.comment("Bottles of First Liquid a supercharged well gives without emptying.").defineInRange("overflowBottles", 6, 1, 64);
         PEELED_VILLAGE_CAP = b.comment("A well's ceiling for First that step out of it after a Peeled steps in (docs/19). At this many First the well still supercharges but no First comes out. A restored Hollow is always taken in.").defineInRange("villageCap", 8, 0, 64);
-        PEELED_STEP_OUT = b.comment("Ticks between a Peeled stepping into the well and the full First stepping out of it.").defineInRange("stepOutTicks", 40, 0, 1200);
+        PEELED_STEP_OUT = b.comment("Ticks between a Peeled stepping into the well and the full First stepping out of it.").defineInRange("stepOutTicks", 60, 0, 1200);
         b.pop();
         b.comment("Pinstone (docs/19): rock mined under domain islands; nothing teleports near a block of it").push("pinstone");
         PIN_RADIUS = b.comment("Blocks round a Pinstone block within which nothing teleports, in or out (a redstone signal turns a block's field off).").defineInRange("radius", 6, 0, 32);
@@ -2296,6 +2296,7 @@ public final class EndOverhaulConfig {
         FrayConfig.define(b); // 2026-12-22: fray
         FlyerCombatConfig.define(b); // 2026-12-22: wyrmDive, shadowFlare, tearCubeSlam
         GrazerPackConfig.define(b); // 2026-12-22: grazerPack
+        FightBackConfig.define(b); // 2026-12-23: fightBack
         OverfullConfig.define(b); // 2026-12-22: overfull
         DragonCombatConfig.define(b); // audit 2b (ticket A): dragonCombat
         DragonCollisionConfig.define(b); // change plan Dec 21 (dragon track): dragonCollision
@@ -2327,6 +2328,7 @@ public final class EndOverhaulConfig {
         DungeonConfig.define(b); // change plan Dec 21: dungeons
         SwinglineConfig.define(b); // change plan 2026-12-21: swingline
         GearConfig.define(b); // 2026-12-22: chained arrows, chain crossbow, rebound
+        ThrownConfig.define(b);
         SlingConfig.define(b); // 2026-12-22: slingshot
         UnderConfig.define(b); // plan Dec 21 (underground): deepLayer
         SkyConfig.define(b); // docs/22: skyLayer
@@ -3038,7 +3040,7 @@ public final class EndOverhaulConfig {
     public static double visitPatchShare() { return safeD(VISITS_PATCH_SHARE, 0.5); }
     public static int visitDespawnDistance() { return safe(VISITS_DESPAWN, 96); }
     public static int peeledVillageCap() { return safe(PEELED_VILLAGE_CAP, 8); }
-    public static int peeledStepOutTicks() { return safe(PEELED_STEP_OUT, 40); }
+    public static int peeledStepOutTicks() { return safe(PEELED_STEP_OUT, 60); }
     public static int pinstoneRadius() { return safe(PIN_RADIUS, 6); }
     public static int pinstoneVeinTries() { return safe(PIN_TRIES, 4); }
     public static double pinstoneChanceCentre() { return safeD(PIN_CENTRE, 0.5); }

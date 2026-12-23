@@ -130,6 +130,7 @@ final class StrayHallBuilder {
             if (!lit && !arena) level.setBlock(m.setWithOffset(c, x - Integer.signum(x), lie + 1, z), ModEndStone.FIRST_URN.get().defaultBlockState(), QUIET);
         }
         if (kind == StrayLayout.Kind.STORE) store(level, c, middle, plan, room, skin, seed);
+        StrayRooms.furnish(level, middle, plan, room, skin, seed);
         StrayDressing.dress(level, middle, plan, room, skin, seed);
     }
 

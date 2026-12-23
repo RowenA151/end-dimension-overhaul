@@ -160,7 +160,11 @@ public final class LookConfig {
     public static final Num GLOW_PULSE = d("glow", "pulse", 0.18, 0.0, 1.0, "How much the glows breathe (0: steady).");
 
     // ---- shader packs that trace every glowing block (client/SharedLamps) ----
-    public static final Num LAMPS_SHARED = t("lamps", "shared", 1, 0, 1, "Under a shader pack that traces the light of every glowing block (Better Voxels, Rethinking Voxels): 1 lets the End's crying obsidian and this mod's glowing blocks share a lamp with their close neighbours, 0 gives each its own: a slightly stronger glow, and about a quarter slower where there are many. Reload the chunks (F3+A) after a change.");
+    public static final Num LAMPS_SHARED = t("lamps", "shared", 1, 0, 1, "Under a shader pack that traces the light of every glowing block (Better Voxels, Rethinking Voxels): 1 lets one lamp stand for several of the End's crying obsidian or of this mod's glowing blocks, 0 gives each its own: a slightly stronger glow, and as little as a third of the frames where there are many. Reload the chunks (F3+A) after a change.");
+    public static final Num LAMPS_MOST = t("lamps", "most", 4, 1, 64, "With shared: how many crying obsidian blocks shine among those of a section close together (near). The ones whose light falls on the most ground do. Reload the chunks after a change of this or the next three.");
+    public static final Num LAMPS_NEAR = d("lamps", "near", 3.2, 0.0, 8.0, "With shared: how far apart, in blocks, crying obsidian still counts as close together.");
+    public static final Num LAMPS_LEAST = d("lamps", "least", 0.02, 0.0, 1.0, "With shared: crying obsidian shines only if at least this share of its light falls on ground nearby.");
+    public static final Num LAMPS_DARK = d("lamps", "dark", 0.1, 0.0, 1.0, "With shared: how much light on obsidian, which is almost too dark to show it, counts next to light on other ground.");
 
     // ---- the small sounds between a creature's calls (client/SmallSounds) ----
     public static final Num SMALL_VOLUME = d("smallSounds", "volume", 1.0, 0.0, 1.0, "How loud creatures breathe, stir and murmur between their calls (0: not at all).");
@@ -209,6 +213,17 @@ public final class LookConfig {
     public static final Num WASH_HEIGHT = d("creatureAir", "wingDustHeight", 16.0, 0.0, 64.0, "It raises none from higher than this over the land, blocks.");
     public static final Num KEEPER_STONES = d("creatureAir", "keeperStones", 3.0, 0.0, 20.0, "Loose stones that fly to a Threshold Keeper each tick as it wakes (0: none).");
     public static final Num KEEPER_STONE_TICKS = t("creatureAir", "keeperStoneTicks", 45, 0, 400, "How long they do, ticks.");
+
+    // ---- a dragon's shadow on the land (client/DragonShade) ----
+    public static final Num SHADE = d("dragonShade", "strength", 0.42, 0.0, 1.0, "How dark a dragon's shadow on the land is (0: none). None under a shader pack.");
+    public static final Num SHADE_REACH = d("dragonShade", "height", 70.0, 1.0, 256.0, "A dragon this high over the land throws none; lower, it grows darker and sharper.");
+    public static final Num SHADE_SLANT = d("dragonShade", "slant", 0.5, 0.0, 2.0, "How far to the side it falls, as a share of the End light's own slant (0: straight under the dragon).");
+    public static final Num SHADE_SIGHT = d("dragonShade", "sight", 160.0, 16.0, 512.0, "It is seen from this far, blocks.");
+
+    // ---- the light round End Crystals (client/CrystalHalo) ----
+    public static final Num HALO = d("crystalHalo", "strength", 0.6, 0.0, 2.0, "Strength of the light in the air round an End Crystal (0: none).");
+    public static final Num HALO_SIZE = d("crystalHalo", "size", 3.6, 0.5, 16.0, "How far out from it that reaches, blocks (from afar a little more).");
+    public static final Num HALO_PACK = d("crystalHalo", "underPack", 0.6, 0.0, 2.0, "The strength times this under a shader pack, which has a glow of its own.");
 
     // ---- the crystals' chain to the dragon (client) ----
     public static final Num TETHER_WIDTH = d("tether", "width", 0.6, 0.1, 4.0, "Width of the void crystal chain that heals the dragon, blocks.");

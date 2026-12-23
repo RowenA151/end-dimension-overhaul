@@ -369,7 +369,7 @@ final class JadeLines {
         }
     }
 
-    /** The Onlooker (docs/19): how its shared ledger is used, and the stray XP this one eye holds (from the server). */
+    /** The Onlooker (docs/19): what it is about, and the XP this one eye carries (from the server). */
     enum OnlookerInfo implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
         INSTANCE;
 
@@ -669,6 +669,10 @@ final class JadeLines {
         public void appendTooltip(ITooltip t, BlockAccessor a, IPluginConfig config) {
             CompoundTag d = a.getServerData();
             if (!d.contains("Points")) return;
+            if (a.getBlockState().getValue(io.github.rowena151.endoverhaul.hoard.SteepedEndStoneBlock.STAGE) == io.github.rowena151.endoverhaul.hoard.SteepedEndStoneBlock.KEPT) {
+                grey(t, "steeped.kept", d.getInt("Points"));
+                return;
+            }
             grey(t, "steeped.xp", d.getInt("Points"), d.getInt("Need"));
             grey(t, "steeped.pour");
         }

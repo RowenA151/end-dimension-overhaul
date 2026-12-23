@@ -28,7 +28,8 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 - **Pale star-gold is the accent**, used sparingly. Jade verdigris was the runner-up, not in use.
 - **The game looks like its videos** (Rowen 2026-12-22: "look as good and can play as good as these do in the videos").
   Open land is pale and lit from one side, the south-east; the air thickens to teal with distance, and the sky stays dark
-  overhead. Caves and the deep layer keep their dark. It is all `client/EndLight` and `look.light`: no light levels change.
+  overhead. Caves and the deep layer keep their dark. It is all `client/EndLight` and `look.light`: no light levels change. A dragon's shadow falls
+  away from that light (`client/DragonShade`, `look.dragonShade`).
 - **Keep red and orange out of new art.** They are the Nether's colours (Rowen: "be very careful"); ask before
   using any warm red or orange. Existing warm touches (Ember Fall, crying obsidian, scorched ground) stay.
   Purples and End Stone tones stay as the base.
@@ -128,6 +129,7 @@ These aren't just boxes to kill creatures. Something at some point in time must 
   may keep a glow of its own on the block that makes it.
 - Ambient End life is computed from the world, appears when observed and is never saved. Only what players
   deliberately keep (leashed, tamed, the First) persists.
+- **Creatures do not eat a biome away** (Rowen, 2026-12-23, of the Onlookers and sculk): what one feeds on stays or grows back; feeding never thins the ground.
 - The First are neutral to players. All roles are still called "the First"; roles show in looks and builds.
 - All dungeons share one timed, repeatable system (key, timer, waves, per-player cooldown), themed per place.
 

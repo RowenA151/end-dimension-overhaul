@@ -2,6 +2,8 @@ package io.github.rowena151.endoverhaul.waterkin;
 
 import io.github.rowena151.endoverhaul.alive.FishCompany;
 import io.github.rowena151.endoverhaul.anim.Anims;
+import io.github.rowena151.endoverhaul.combat.FightBack;
+import io.github.rowena151.endoverhaul.combat.WindUp;
 import io.github.rowena151.endoverhaul.config.WaterKinConfig;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -14,6 +16,7 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MoverType;
@@ -34,7 +37,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * steer themselves a tick at a time, look ahead and never swim out of the water into the void, bolt when one of them is
  * hurt, and flop like any fish on dry land. What each does with its day is {@link #drive}.
  */
-public abstract class WaterKin extends WaterAnimal implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, FishCompany.Shoaler, Bucketable {
+public abstract class WaterKin extends WaterAnimal implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity, FishCompany.Shoaler, Bucketable, WindUp {
     /** Ways tried in turn when what lies ahead is no water: straight on, then turned and tilted, last of all back. */
     private static final double[][] TURNS = {{0, 0}, {0.7, 0}, {-0.7, 0}, {0, 0.8}, {0, -0.8}, {1.5, 0.2}, {-1.5, 0.2}, {1.5, -0.6}, {-1.5, -0.6}, {Math.PI, 0}, {0, 1.5}, {0, -1.5}};
 
@@ -261,12 +264,30 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
     public boolean hurt(DamageSource source, float amount) {
         boolean hit = super.hurt(source, amount);
         if (hit && !level().isClientSide) {
-            if (isAlive()) triggerAnim(Anims.ACTION, "hurt");
+            if (isAlive() && !windingUp()) triggerAnim(Anims.ACTION, "hurt");
             Entity by = source.getEntity();
             Vec3 from = by != null ? by.position() : position();
             for (WaterKin k : level().getEntitiesOfClass(WaterKin.class, getBoundingBox().inflate(10), k -> k.getType() == getType())) k.scare(from);
+            if (isAlive() && !fromBucket && !windingUp() && FightBack.culprit(this, source) instanceof LivingEntity who) provoked(who);
         }
         return hit;
+    }
+
+    /** {@code by} struck it, and it may strike back. */
+    protected void provoked(LivingEntity by) {}
+
+    /** Whether it is about to strike, or striking. */
+    @Override
+    public boolean windingUp() {
+        return false;
+    }
+
+    /** Nose at {@code at}, which its own way would not turn it to. */
+    protected void turnTo(Vec3 at) {
+        Vec3 d = at.subtract(position().add(0, getBbHeight() / 2, 0));
+        setYRot(Mth.approachDegrees(getYRot(), (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90F, 30));
+        setXRot(Mth.approach(getXRot(), Mth.clamp((float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG), -60, 60), 12));
+        yBodyRot = yHeadRot = getYRot();
     }
 
     // ---- body ----

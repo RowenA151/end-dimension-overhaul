@@ -341,8 +341,11 @@ public final class EndOverhaulClient {
         PackGlow.register();
         SharedLamps.register(); // the End's many glowing blocks, under packs that trace each one
         MawLight.register(); // a Wyrm's lit jaws, under a shader pack: after the pack's fog is closed in, before the clouds that may hide them
+        DragonShade.register(); // Dec 23: a dragon's shadow, on the land: every sheet, veil and cloud below draws over it
         VoidSurface.register();
         TallCull.register();
+        LightShafts.register();
+        WaterShafts.register();
         WaterSheen.register(); // after VoidSurface: the water hangs over it
         DeepVeil.register(); // plan Dec 21: the veil over the deep layer
         Starveil.register(); // docs/22: the Starveil over the sky layer
@@ -357,6 +360,8 @@ public final class EndOverhaulClient {
         CarryView.register(); // docs/22: what it looks like to be carried by skyfish
         MigrationView.register(); // docs/22: the migration routes' currents
         StarfallView.register(); // docs/11: Starfall
+        CrystalHalo.register(); // Dec 23: the light round End Crystals
+        PartingView.register(); // Dec 23: creatures seen to go
         DrifterTrail.register(); // a gliding Void Drifter's trails
         DomeEdge.register();
         io.github.rowena151.endoverhaul.compat.SpyglassImprovementsCompat.register();
