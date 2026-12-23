@@ -1,7 +1,6 @@
 package io.github.rowena151.endoverhaul.stray;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
-import io.github.rowena151.endoverhaul.config.DungeonConfig;
 import io.github.rowena151.endoverhaul.config.StrayHallConfig;
 import io.github.rowena151.endoverhaul.deadlattice.DeadLattice;
 import io.github.rowena151.endoverhaul.deadlattice.PocketEntry;
@@ -42,10 +41,14 @@ public final class StrayHalls {
     /** Floor level of a hall's first platform. */
     public static final int FLOOR = 128;
 
-    /** One hall: its doorway, the place in front of that, its look, seed and arena size (fixed when it was made). */
-    public record Hall(String dimension, BlockPos door, Vec3 back, StraySkin skin, long seed, int arena) {
+    /** One hall: its doorway, the place in front of that, its look, seed and shape (fixed when it was made), and whether it stands yet. */
+    public record Hall(String dimension, BlockPos door, Vec3 back, StraySkin skin, long seed, StrayLayout.Shape shape, boolean built) {
         public StrayLayout.Plan plan() {
-            return StrayLayout.plan(seed, arena);
+            return StrayLayout.plan(seed, shape);
+        }
+
+        Hall standing() {
+            return new Hall(dimension, door, back, skin, seed, shape, true);
         }
     }
 
@@ -62,7 +65,8 @@ public final class StrayHalls {
                 CompoundTag c = (CompoundTag) t;
                 StraySkin skin = StraySkin.of(c.getString("cave"));
                 h.list.add(new Hall(c.getString("dimension"), BlockPos.of(c.getLong("door")), new Vec3(c.getDouble("x"), c.getDouble("y"), c.getDouble("z")),
-                        skin == null ? StraySkin.GROTTO : skin, c.getLong("seed"), c.getInt("arena")));
+                        skin == null ? StraySkin.GROTTO : skin, c.getLong("seed"),
+                        new StrayLayout.Shape(c.getInt("arena"), c.getInt("ways"), c.getInt("sides"), c.getInt("arenas")), c.getBoolean("built")));
             }
             return h;
         }
@@ -80,7 +84,11 @@ public final class StrayHalls {
                 c.putDouble("z", h.back.z);
                 c.putString("cave", h.skin.biome);
                 c.putLong("seed", h.seed);
-                c.putInt("arena", h.arena);
+                c.putInt("arena", h.shape.arena());
+                c.putInt("ways", h.shape.ways());
+                c.putInt("sides", h.shape.sides());
+                c.putInt("arenas", h.shape.arenas());
+                c.putBoolean("built", h.built);
                 out.add(c);
             }
             tag.put("halls", out);
@@ -103,9 +111,15 @@ public final class StrayHalls {
             StraySkin skin = StrayDoors.skinAt(level, door);
             if (skin == null) skin = StraySkin.of(level.getBiome(door).unwrapKey().map(k -> k.location().toString()).orElse(""));
             if (skin == null) skin = StraySkin.values()[(int) Math.floorMod(seed >>> 17, (long) StraySkin.values().length)];
-            list.add(new Hall(dim, door, DeadLattice.besidePortal(level, door), skin, seed, DungeonConfig.islandRadius()));
+            list.add(new Hall(dim, door, DeadLattice.besidePortal(level, door), skin, seed, StrayHallConfig.shape(seed), false));
             setDirty();
             return list.size() - 1;
+        }
+
+        /** The hall behind doorway {@code i} stands: it is never built again, whatever is broken or looted in it. */
+        void standing(int i) {
+            list.set(i, list.get(i).standing());
+            setDirty();
         }
 
         public int count() {
@@ -173,14 +187,15 @@ public final class StrayHalls {
         int i = halls.indexOf(level, foot(level, portal));
         Hall hall = halls.hall(i);
         BlockPos middle = halls.middle(i);
-        if (!dl.getWorldBorder().isWithinBounds(middle.offset(40, 0, StrayLayout.LENGTH)) || !dl.getWorldBorder().isWithinBounds(middle.offset(-40, 0, -12))) {
+        if (!dl.getWorldBorder().isWithinBounds(middle.offset(StrayLayout.WIDTH, 0, StrayLayout.LENGTH)) || !dl.getWorldBorder().isWithinBounds(middle.offset(-StrayLayout.WIDTH, 0, -12))) {
             player.displayClientMessage(Component.translatable("message.endoverhaul.rift.refused.no_room"), true);
             return null;
         }
         StrayLayout.Plan plan = hall.plan();
-        if (!StrayHallBuilder.built(dl, middle, plan)) {
+        if (!hall.built) {
             long t = System.nanoTime();
             StrayHallBuilder.build(dl, middle, plan, hall.skin, hall.seed);
+            halls.standing(i);
             EndOverhaul.LOGGER.debug("Strayed Hall {} built in {} ms", i, (System.nanoTime() - t) / 1000000);
         }
         player.setData(ModDeadLattice.ENTRY, new PocketEntry(hall.dimension, hall.back.x, hall.back.y, hall.back.z));
