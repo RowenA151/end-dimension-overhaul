@@ -6,6 +6,7 @@ uniform mat4 InverseMat;       // screen to camera-relative world
 uniform vec4 Lost;             // the fog's start and end, 1 for a cylinder of it (0: a ball), and how thick it gets (0: hides nothing)
 uniform vec3 Shut;             // over Distant Horizons' land a fog of ours may close in as well (a storm's): its start, its end, 1 for a cylinder; end 0: none does
 uniform float AirCurve;        // over Distant Horizons' land the End's air stands in for the fog, and this is its curve (far_air); 0: plain fog
+uniform float AirMost;         // how much that air hides at the most
 uniform sampler2D FarSampler;  // that land's own depth: past the game's far plane the game's tells no distance
 uniform mat4 FarToWorld;
 
@@ -30,7 +31,7 @@ float lostAt(vec2 uv, float depth) {
             at = p.xyz / p.w;
             d = length(at);
         }
-        hidden = (1.0 - exp(-AirCurve * pow(clamp((d - Lost.x) / (Lost.y - Lost.x), 0.0, 1.0), 1.5))) / (1.0 - exp(-AirCurve));
+        hidden = AirMost * (1.0 - exp(-AirCurve * pow(clamp((d - Lost.x) / (Lost.y - Lost.x), 0.0, 1.0), 1.5))) / (1.0 - exp(-AirCurve));
         if (Shut.y > Shut.x) hidden = max(hidden, smoothstep(Shut.x, Shut.y, fogWay(at, Shut.z)));
     } else hidden = smoothstep(Lost.x, Lost.y, d);
     return smoothstep(0.55, 0.95, Lost.w * hidden);

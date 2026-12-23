@@ -206,9 +206,9 @@ public final class FarLand {
         s.safeGetUniform("NearToWorld").set(new Matrix4f(projection).mul(modelView).invert());
         s.safeGetUniform("Air").set(airStart(), airEnd(), LookConfig.FAR_AIR_CURVE.f());
         s.safeGetUniform("Strength").set(LookConfig.FAR_AIR.f());
-        // the deep layer and the Starveil hide the sky too, and keep their own colour on the land
-        float storm = close ? StormFog.drawn() * (1 - CloseFog.deep()) * (1 - Starveil.band(Minecraft.getInstance().gameRenderer.getMainCamera())) : 0;
-        s.safeGetUniform("Shut").set(closePlanes[0], closePlanes[1], RenderSystem.getShaderFogShape() == FogShape.CYLINDER ? 1F : 0F, closePlanes[1] > closePlanes[0] ? storm : 0);
+        // in the deep layer the sky has the fog's colour itself, and under Void Tears the fog is the water's: there the land keeps it
+        float shut = close && closePlanes[1] > closePlanes[0] && !TearsView.under(Minecraft.getInstance().gameRenderer.getMainCamera()) ? 1 - CloseFog.deep() : 0;
+        s.safeGetUniform("Shut").set(closePlanes[0], closePlanes[1], RenderSystem.getShaderFogShape() == FogShape.CYLINDER ? 1F : 0F, shut);
         AbyssSky.colours(s);
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
