@@ -2334,6 +2334,7 @@ public final class EndOverhaulConfig {
         UnderConfig.define(b); // plan Dec 21 (underground): deepLayer
         SkyConfig.define(b); // docs/22: skyLayer
         SkySpawnConfig.define(b);
+        IdleSpawnConfig.define(b); // 2026-12-23: idleSpawns
         SkyFlyersConfig.define(b); // docs/22: skySpawns
         MigrationConfig.define(b); // docs/22: migration
         StrayHallConfig.define(b); // docs/21: strayedHalls

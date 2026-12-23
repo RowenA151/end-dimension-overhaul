@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.PriorityQueue;
 import java.util.Set;
 
 /**
@@ -94,6 +95,14 @@ public final class LampPick {
         return kept;
     }
 
+    /** How many without a lamp one at {@code at} would serve; the most first. */
+    private record Reach(Spot at, int many) implements Comparable<Reach> {
+        @Override
+        public int compareTo(Reach o) {
+            return many != o.many ? o.many - many : at.compareTo(o.at);
+        }
+    }
+
     /**
      * Shares lamps among glowing blocks of one kind, {@code open} giving the open sides of each (a bit a side): every block to
      * the block whose lamp it uses, itself or one beside it (corners too, as far as Iris can tell a pack). Two share only when
@@ -111,13 +120,21 @@ public final class LampPick {
             }
             beside.put(p, with);
         }
-        List<Spot> order = new ArrayList<>(beside.keySet()); // the most surrounded first
-        order.sort((a, b) -> beside.get(a).size() != beside.get(b).size() ? beside.get(b).size() - beside.get(a).size() : a.compareTo(b));
+        // whoever reaches the most that still have none becomes the next lamp
         Map<Spot, Spot> lamp = new HashMap<>();
-        for (Spot p : order) {
-            if (lamp.containsKey(p)) continue;
-            lamp.put(p, p);
-            for (Spot q : beside.get(p)) lamp.putIfAbsent(q, p);
+        PriorityQueue<Reach> next = new PriorityQueue<>();
+        beside.forEach((p, with) -> next.add(new Reach(p, with.size() + 1)));
+        while (lamp.size() < beside.size()) {
+            Reach r = next.poll();
+            int now = lamp.containsKey(r.at) ? 0 : 1;
+            for (Spot q : beside.get(r.at)) if (!lamp.containsKey(q)) now++;
+            if (now == 0) continue;
+            if (now < r.many) { // others took some of them meanwhile
+                next.add(new Reach(r.at, now));
+                continue;
+            }
+            lamp.put(r.at, r.at); // it may have used another's until now; a lamp uses its own
+            for (Spot q : beside.get(r.at)) lamp.putIfAbsent(q, r.at);
         }
         return lamp;
     }
