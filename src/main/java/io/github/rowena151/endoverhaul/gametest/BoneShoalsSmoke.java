@@ -23,7 +23,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.Vec3;
@@ -106,7 +106,15 @@ public final class BoneShoalsSmoke {
         require(plumes > 40, "only " + plumes + " Bone Plumes at " + x0 + " " + z0);
         require(end.getBiome(new BlockPos(x0, (int) falls.settings().top(), z0)).is(UnderBiomes.BONE_KEY), "the fallen dragon's biome is wrong");
         int[] room = bones.room();
-        require(end.getBlockEntity(new BlockPos(room[0], room[1], room[2])) instanceof ChestBlockEntity, "no chest in the skull at " + java.util.Arrays.toString(room));
+        List<int[]> urns = bones.urns(BoneShoals.URNS);
+        require(urns.size() == BoneShoals.URNS, "room for only " + urns.size() + " urns in the skull at " + java.util.Arrays.toString(room));
+        for (int[] u : urns) {
+            BlockPos at = new BlockPos(u[0], u[1], u[2]);
+            var loot = EndOverhaul.id(u == urns.get(0) ? "pots/dragonfall_marrow" : "pots/dragonfall");
+            require(end.getBlockState(at).is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get()) && end.getBlockEntity(at) instanceof DecoratedPotBlockEntity pot && pot.getLootTable() != null && pot.getLootTable().location().equals(loot)
+                    && end.getServer().reloadableRegistries().getLootTable(pot.getLootTable()) != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "no urn in the skull at " + at + ": " + end.getBlockState(at));
+        }
+        SmokeTest.noOverworldFurniture(end, "the dragon's skull", new BlockPos(room[0] - 14, room[1] - 8, room[2] - 14), new BlockPos(room[0] + 14, room[1] + 10, room[2] + 14));
         double[] mouth = bones.mouth(), way = bones.facing();
         List<Vec3> in = null;
         BlockPos from = null;
@@ -116,7 +124,7 @@ public final class BoneShoalsSmoke {
             BlockPos p = TourRoute.footing(end, BlockPos.containing(mouth[0] + way[0] * out - way[1] * side, mouth[1] - 4, mouth[2] + way[1] * out + way[0] * side), 3);
             if (p != null) in = TourRoute.find(end, from = p, new BlockPos(room[0], room[1], room[2]), 3.2);
         }
-        require(in != null, "nobody can walk from " + from + " beside the jaws up to the chest in the skull at " + java.util.Arrays.toString(room));
+        require(in != null, "nobody can walk from " + from + " beside the jaws up to the urns in the skull at " + java.util.Arrays.toString(room));
 
         Knucklebone crab = null;
         for (int i = 0; i < 40 && crab == null; i++) crab = KnuckleboneSpawner.trySpawn(end, l, site, new BlockPos(x0, 0, z0));

@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Which glowing blocks of one section shine for the others ({@link SharedLamps}). Free of Minecraft types so it unit tests.
@@ -167,47 +168,57 @@ public final class LampPick {
         return met;
     }
 
-    /** How many without a lamp one at {@code at} would serve; the most first. */
-    private record Reach(Spot at, int many) implements Comparable<Reach> {
+    /** How many without a lamp one at {@code at} would serve; the most first, and of those a glowing block before empty air. */
+    private record Reach(Spot at, int many, boolean glows) implements Comparable<Reach> {
         @Override
         public int compareTo(Reach o) {
-            return many != o.many ? o.many - many : at.compareTo(o.at);
+            return many != o.many ? o.many - many : glows != o.glows ? glows ? -1 : 1 : at.compareTo(o.at);
         }
     }
 
     /**
-     * Shares lamps among glowing blocks of one kind, {@code open} giving the open sides of each (a bit a side): every block to
-     * the block whose lamp it uses, itself or one beside it (corners too, as far as Iris can tell a pack). Two share only when
-     * open to a common side or touching, else one could light a cave and the other the ground above it.
+     * Shares lamps among glowing blocks of one kind, {@code open} giving the open sides of each (a bit a side, down up north
+     * south west east): every block to the place whose lamp it uses, itself, another beside it or an open place between them
+     * ({@code air}); corners too, as far as Iris can tell a pack. Two share a block's only when open to a common side or
+     * touching, and that of an open place only with a side open towards it, else one could light a cave and the other
+     * the ground above it.
      */
-    public static Map<Spot, Spot> share(Map<Spot, Integer> open) {
-        Map<Spot, List<Spot>> beside = new HashMap<>();
+    public static Map<Spot, Spot> share(Map<Spot, Integer> open, Predicate<Spot> air) {
+        Map<Spot, List<Spot>> serves = new HashMap<>();
+        Map<Spot, Boolean> empty = new HashMap<>();
+        int blocks = 0;
         for (Spot p : open.keySet()) {
-            if (open.get(p) == 0) continue; // walled in, it would light nothing
-            List<Spot> with = new ArrayList<>();
+            int mine = open.get(p);
+            if (mine == 0) continue; // walled in, it would light nothing
+            blocks++;
             for (int i = 0; i < 27; i++) {
-                Spot q = new Spot(p.x + i % 3 - 1, p.y + i / 3 % 3 - 1, p.z + i / 9 - 1);
+                int dx = i % 3 - 1, dy = i / 3 % 3 - 1, dz = i / 9 - 1;
+                Spot q = new Spot(p.x + dx, p.y + dy, p.z + dz);
                 Integer its = open.get(q);
-                if (its != null && its != 0 && !q.equals(p) && ((its & open.get(p)) != 0 || p.steps(q) == 1)) with.add(q);
+                boolean may = its != null ? its != 0 && (q.equals(p) || (its & mine) != 0 || p.steps(q) == 1) : (mine & towards(dx, dy, dz)) != 0 && empty.computeIfAbsent(q, air::test);
+                if (may) serves.computeIfAbsent(q, k -> new ArrayList<>()).add(p);
             }
-            beside.put(p, with);
         }
-        // whoever reaches the most that still have none becomes the next lamp
+        // whichever reaches the most that still have none becomes the next lamp
         Map<Spot, Spot> lamp = new HashMap<>();
         PriorityQueue<Reach> next = new PriorityQueue<>();
-        beside.forEach((p, with) -> next.add(new Reach(p, with.size() + 1)));
-        while (lamp.size() < beside.size()) {
+        serves.forEach((q, its) -> next.add(new Reach(q, its.size(), open.containsKey(q))));
+        while (lamp.size() < blocks) {
             Reach r = next.poll();
-            int now = lamp.containsKey(r.at) ? 0 : 1;
-            for (Spot q : beside.get(r.at)) if (!lamp.containsKey(q)) now++;
+            int now = 0;
+            for (Spot p : serves.get(r.at)) if (!lamp.containsKey(p)) now++;
             if (now == 0) continue;
             if (now < r.many) { // others took some of them meanwhile
-                next.add(new Reach(r.at, now));
+                next.add(new Reach(r.at, now, r.glows));
                 continue;
             }
-            lamp.put(r.at, r.at); // it may have used another's until now; a lamp uses its own
-            for (Spot q : beside.get(r.at)) lamp.putIfAbsent(q, r.at);
+            if (r.glows) lamp.put(r.at, r.at); // it may have used another's until now; a lamp uses its own
+            for (Spot p : serves.get(r.at)) lamp.putIfAbsent(p, r.at);
         }
         return lamp;
+    }
+
+    private static int towards(int dx, int dy, int dz) {
+        return (dy < 0 ? 1 : dy > 0 ? 2 : 0) | (dz < 0 ? 4 : dz > 0 ? 8 : 0) | (dx < 0 ? 16 : dx > 0 ? 32 : 0);
     }
 }

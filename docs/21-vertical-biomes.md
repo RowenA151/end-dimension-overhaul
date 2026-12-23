@@ -243,7 +243,7 @@ down, and the deep has been living off it since. The design is Claude's (Rowen l
   patches; they settle after every other feature (`dragonfall_dust`), and `EyrieGen.clear` keeps the surface's plants off, so nothing of the islands grows there.
 - **The skeleton** (`terrain/DragonBones`, pure) is about 185 blocks from horns to tail, one of a kind each time: walk up the
   tail, through the ribs like a nave, along the neck to the skull. The ground under the head is pressed flat and whole, the chin has sprung open along its seam, and the tongue bone runs from the ground between the jaws up into the brain case, the way in on foot. One wing's fingers bridge the cracks; the other is broken. Some ribs are
-  snapped. In the brain case stands a chest (`chests/dragonfall`: Dragon Marrow, wing membrane, now and then a Dragon Scale).
+  snapped. In the brain case stand six First Urns: the First who had served this dragon came down after it and kept what was left of it as they keep their own (Claude, 2026-12-23). The middle one holds its Marrow (`pots/dragonfall_marrow`), the others a stack each (`pots/dragonfall`: wing membrane, now and then a Dragon Scale).
 - **The breath still in it** (`boneshoals/BoneBreath`). While someone is there, every `breathTicks` 3600 a pale star-gold light runs through the Marrow
   Bones from the tail to the skull in `travelTicks` 260, creaking as it goes. The eyes light; the jaws draw air in and breathe out, `blowReach` 18
   blocks, and push whoever stands before them. A little of the marrow swells full (`fullMost` 10), and pistons do not move it. The time comes from the game's clock and the seed, so nothing is saved.
@@ -290,7 +290,7 @@ is fed to it by `worldgen/HangingWatersSource`.
 - **Reefs** of Void Slate hang in the deep parts, with Abyss Moss, Teal Void Froglights, Void Tendrils (waterlogged; they rise from
   the tops and hang from the undersides, no vanilla kelp: Rowen 2026-12-22; kept thin, in small stands, `tendrilStands` 0.3 and `tendrilChance` 0.2, after Rowen asked for fewer the same day) and Hoard Crystal underneath (`under/HangingWatersDressing`). In a `cairnCell` 160 grid, a deep lake may hold a broad reef with a drowned
   cairn: the marker stones of a First well that sank with their island. Tall Void Slate stones round the well's low curb, some broken, one fallen in, and a gate of two that still carry their
-  lintel, where whoever of the First stayed keeps a Soul Lantern burning under water. The chest stands in the well's dry mouth (`chests/drowned_cairn`).
+  lintel, where whoever of the First stayed keeps a Soul Lantern burning under water. Their five or six urns stand together in the well's dry mouth, a stack in each (`pots/drowned_cairn`).
 - **Air bells** (`bellCell` 60, `bellChance` 0.8, `bellRadius` 8): hollow rocks in the deep lakes, their crowns out of the water, open below, with a door and a lamp over it. Air stands inside
   (`HangingWaters.Column.air`, not part of the held shape, so no water flows in): come up into one to breathe, climb out on its ledge, find Hoard Crystal overhead and, six times in ten, an urn
   (`pots/air_bell`).

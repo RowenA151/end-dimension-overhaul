@@ -16,8 +16,8 @@ function mobSample(k, t){
 // ---------- actors: one real model, placed in a scene and driven by a schedule of its animations ----------
 // id 'the-first@mender' wears the role's pieces and texture; o.lith names a Lith variant (its var_<v> bone; 'bare' shows none).
 // a variant wears a body and a skin of its own (creatures/variants.js) and plays its parent's clips
-const VARIANT = ['gale-scutter','hushed-scutter','storm-shardmole','eggshell-knucklebone','hushed-peeled'], VB = {};
-const bodyOf = (id, cb) => VARIANT.includes(id) ? VB[id] ? cb(VB[id]) : W.mobLoad('variants', V => { const v = V && V[id]; if (!v) return cb(null); W.mobLoad(v.parent, P => { if (!P) return cb(null); if (!VB[id]){ const tx = u => { const t = new TH.TextureLoader().load(u); t.magFilter = t.minFilter = TH.NearestFilter; t.generateMipmaps = false; return t; }; VB[id] = {...v.body, anims:P.anims, wears:{of:v.parent, map:tx(v.skin), glow:tx(v.glow)}}; } cb(VB[id]); }); }) : W.mobLoad(id, cb);
+const VARIANT = ['gale-scutter','hushed-scutter','storm-shardmole','eggshell-knucklebone','hushed-peeled','overfull'], VB = {};
+const bodyOf = (id, cb) => VARIANT.includes(id) ? VB[id] ? cb(VB[id]) : W.mobLoad('variants', V => { const v = V && V[id]; if (!v) return cb(null); W.mobLoad(v.parent, P => { if (!P) return cb(null); if (!VB[id]){ const tx = u => { const t = new TH.TextureLoader().load(u); t.magFilter = t.minFilter = TH.NearestFilter; t.generateMipmaps = false; return t; }; VB[id] = {...v.body, anims:v.body.anims || P.anims, wears:{of:v.parent, map:tx(v.skin), glow:tx(v.glow)}}; } cb(VB[id]); }); }) : W.mobLoad(id, cb);
 function actor(parent, id, o={}){
   const A = {g:new TH.Group(), M:null, an:{}, yaw:0, ready:false, op:1, h:1};
   const holder = new TH.Group(); holder.rotation.y = Math.PI;

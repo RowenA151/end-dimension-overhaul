@@ -20,6 +20,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -143,6 +144,30 @@ public final class AlexsMobsCompat {
 
     public static int ground(Level level, Heightmap.Types type, int x, int z) {
         return AlexsMobsConfig.groundBelowSky() ? SkyGround.height(level, type, x, z) : level.getHeight(type, x, z);
+    }
+
+    /**
+     * The ground a Void Worm flies over. It looks for the first solid block below it and, over a void with none, keeps to the
+     * islands' height; our End has a floor under the tear sea, so it stayed down there, under the islands, and never saw the
+     * player. The deep counts only when whom it hunts is in it; else its ground is the island over it, or the islands' height.
+     */
+    public static BlockPos wormGround(Mob worm, BlockPos found) {
+        int from = AlexsMobsConfig.voidWormGroundFrom();
+        if (found.getY() >= from || worm.level().dimension() != Level.END || huntsBelow(worm, from)) return found;
+        // never the raw heightmap: a sky island far over the sea is no ground to fly to
+        BlockPos island = SkyGround.heightmapPos(worm.level(), Heightmap.Types.MOTION_BLOCKING, found);
+        return island.getY() > from ? island.below() : found.atY(AlexsMobsConfig.voidWormOpenHeight());
+    }
+
+    /** Where a Void Worm's portal leads: over open sea it comes out as if there were nothing below, as in the void it was made for. */
+    public static BlockPos wormPortal(Mob worm, Heightmap.Types type, BlockPos pos) {
+        BlockPos ground = ground(worm.level(), type, pos);
+        int from = AlexsMobsConfig.voidWormGroundFrom();
+        return ground.getY() < from && !huntsBelow(worm, from) ? ground.atY(from) : ground;
+    }
+
+    private static boolean huntsBelow(Mob worm, int y) {
+        return worm.getTarget() != null && worm.getTarget().getY() < y;
     }
 
     /**

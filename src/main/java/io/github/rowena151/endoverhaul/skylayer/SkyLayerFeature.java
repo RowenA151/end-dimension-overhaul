@@ -31,7 +31,7 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private static final ResourceKey<LootTable> AERIE_URN = loot("pots/elder_aerie"), MOORING_URN = loot("pots/slipped_mooring"), STAR_URN = loot("pots/starward_observatory"),
-            TOWER_CHEST = loot("chests/torn_tower"), MOULT_URN = loot("pots/moult"), HOARD = loot("vault/trial_halls");
+            TOWER_VAULT = loot("chests/torn_tower"), MOULT_URN = loot("pots/moult"), HOARD = loot("vault/trial_halls");
 
     private static ResourceKey<LootTable> loot(String path) {
         return ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, io.github.rowena151.endoverhaul.EndOverhaul.id(path));
@@ -44,7 +44,6 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
             case RUIN_URN -> MOORING_URN;
             case MOULT_URN -> MOULT_URN;
             case STAR_URN -> STAR_URN;
-            case CITY_CHEST_NORTH, CITY_CHEST_EAST, CITY_CHEST_SOUTH, CITY_CHEST_WEST -> TOWER_CHEST;
             default -> null;
         };
     }
@@ -102,7 +101,7 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
                     core.setGround((m == SkyShapes.Mat.TRIAL_CORE ? SkyLayout.Biome.HIGH_ROOST : SkyLayout.Biome.HALO).id);
                     core.setWild(); // like the other dungeons with no gate home, it pays no Threshold Keys
                 }
-                if (level.getBlockEntity(p) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity hoard) hoard.setLoot(HOARD);
+                if (level.getBlockEntity(p) instanceof io.github.rowena151.endoverhaul.block.CrackedVaultBlockEntity hoard) hoard.setLoot(m.name().startsWith("CITY_VAULT") ? TOWER_VAULT : HOARD);
                 ResourceKey<LootTable> loot = loot(m);
                 if (loot != null) net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, ctx.random(), p.immutable(), loot);
                 any[0] = true;
@@ -167,10 +166,6 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
                 .setValue(io.github.rowena151.endoverhaul.block.CrackedVaultBlock.FACING, face);
     }
 
-    private static BlockState chest(Direction face) {
-        return Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, face);
-    }
-
     /** The block for each sky material. */
     public static BlockState state(SkyShapes.Mat m) {
         return switch (m) {
@@ -221,14 +216,10 @@ public class SkyLayerFeature extends Feature<NoneFeatureConfiguration> {
             case PURPUR_SLAB -> Blocks.PURPUR_SLAB.defaultBlockState();
             case MAGENTA_GLASS -> Blocks.MAGENTA_STAINED_GLASS.defaultBlockState();
             case CRACKED_BRICKS -> io.github.rowena151.endoverhaul.registry.ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState();
-            case CITY_CHEST_NORTH -> chest(Direction.NORTH);
-            case CITY_CHEST_EAST -> chest(Direction.EAST);
-            case CITY_CHEST_SOUTH -> chest(Direction.SOUTH);
-            case CITY_CHEST_WEST -> chest(Direction.WEST);
-            case CRACKED_VAULT_NORTH -> cracked(Direction.NORTH);
-            case CRACKED_VAULT_EAST -> cracked(Direction.EAST);
-            case CRACKED_VAULT_SOUTH -> cracked(Direction.SOUTH);
-            case CRACKED_VAULT_WEST -> cracked(Direction.WEST);
+            case CITY_VAULT_NORTH, CRACKED_VAULT_NORTH -> cracked(Direction.NORTH);
+            case CITY_VAULT_EAST, CRACKED_VAULT_EAST -> cracked(Direction.EAST);
+            case CITY_VAULT_SOUTH, CRACKED_VAULT_SOUTH -> cracked(Direction.SOUTH);
+            case CITY_VAULT_WEST, CRACKED_VAULT_WEST -> cracked(Direction.WEST);
             case END_COBBLE -> io.github.rowena151.endoverhaul.registry.ModEndStone.END_COBBLESTONE.get().defaultBlockState();
             case CHISELED_BRICKS -> io.github.rowena151.endoverhaul.registry.ModEndStone.CHISELED_END_STONE_BRICKS.get().defaultBlockState();
             case SCULK -> Blocks.SCULK.defaultBlockState();

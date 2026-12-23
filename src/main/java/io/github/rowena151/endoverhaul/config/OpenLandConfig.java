@@ -14,10 +14,11 @@ public final class OpenLandConfig {
 
     private static ModConfigSpec.DoubleValue RING_VOLUME, ISLET_MIN, ISLET_MAX, ISLET_SHARD, ISLET_ROOT, ISLET_ROOT_DEPTH, ISLET_TIP,
             FAN_LEAN, CRACK_COVER, CRACK_WIDTH, CRACK_GLOW, CLUSTER_LEAN, STACK_COVER, STACK_BEDS, STACK_SCOUR, RIDGE_COVER, RIDGE_CHANCE, RIDGE_MIN, RIDGE_MAX,
-            CURL_H, CURL_COVER, TRACK_W, TRACK_COVER, CAIRN, CAIRN_FALLEN, CAIRN_LIT, GUST_DUST, GUST_SPEED, GUST_VOLUME, GUST_WASTES, GUST_OBSIDIAN, GUST_MARGIN, GUST_FRONT, GUST_BED, STACK_FIELD, STACK_LONE,
+            FIN_EYES, DRIFT_LITTER, CHORUS_COVER, CHORUS_LONE, RIBBON_SCUTTERS, CURL_H, CURL_COVER, TRACK_W, TRACK_COVER, CAIRN, CAIRN_FALLEN, CAIRN_LIT, GUST_DUST, GUST_SPEED, GUST_VOLUME, GUST_WASTES, GUST_OBSIDIAN, GUST_MARGIN, GUST_FRONT, GUST_BED, STACK_FIELD, STACK_LONE,
             LIFT_PUSH, LIFT_CLIMB, LIFT_REACH, LIFT_CARRY, LIFT_CARRY_PUSH, FIN, SPLIT, SPLIT_MIN, SPLIT_MAX, SPLIT_GAP, SPLIT_GLOW, SPLIT_HOARD, TRAIL, CAIRN_GREAT, PULSE_SPEED, THICKET_COVER, THICKET_LONE, THICKET_DENSITY;
     private static ModConfigSpec.IntValue RING, RING_GAP, TRAIL_MOST, FAN_MIN_H, FAN_MAX_H, FAN_MIN, FAN_MAX, FAN_FLOW, CRACK_SCALE, CLUSTER_MIN_H, CLUSTER_MAX_H, CLUSTER_MIN, CLUSTER_MAX, WIND, STACK_SCALE, RIDGE_SCALE,
-            CURL_LEN, CAIRN_RANGE, CAIRN_H, GUST_RANGE, GLINTS, ASH_REACH, GUST_PERIOD, FIN_MIN_H, FIN_MAX_H, PULSE_RANGE, CAIRN_GREAT_H, PULSE_PERIOD, PULSE_MOTES, THICKET_SCALE;
+            CHORUS_STAND, CURL_LEN, CAIRN_RANGE, CAIRN_H, GUST_RANGE, GLINTS, ASH_REACH, GUST_PERIOD, FIN_MIN_H, FIN_MAX_H, PULSE_RANGE, CAIRN_GREAT_H, PULSE_PERIOD, PULSE_MOTES, THICKET_SCALE;
+    private static ModConfigSpec.BooleanValue FIN_DRIFTS;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The open biomes' land forms (Dec 22, docs/11).").push("openLand");
@@ -81,6 +82,13 @@ public final class OpenLandConfig {
         FIN = b.comment("Chance that a chunk tries a wind fin, a tall blade of rock edge-on to the wind (one stands only where its spot lies on a strip).").defineInRange("finChance", 0.17, 0.0, 1.0);
         FIN_MIN_H = b.comment("Shortest a fin stands on a wide strip, blocks.").defineInRange("finMinHeight", 9, 4, 18);
         FIN_MAX_H = b.comment("Tallest a fin stands, blocks.").defineInRange("finMaxHeight", 17, 4, 18);
+        FIN_EYES = b.comment("Share of the fins 10 blocks tall and over that the wind has bored an eye through.").defineInRange("finEyes", 0.65, 0.0, 1.0);
+        FIN_DRIFTS = b.comment("Whether a drift of dropped stone lies in the lee of each fin.").define("finDrifts", true);
+        DRIFT_LITTER = b.comment("Share of a drift's open ground that chorus litter has blown onto.").defineInRange("driftLitter", 0.3, 0.0, 1.0);
+        CHORUS_COVER = b.comment("Share of the Ribbons that lies in a stand of chorus, every plant of it combed over downwind.").defineInRange("chorusCover", 0.45, 0.0, 1.0);
+        CHORUS_STAND = b.comment("Chorus plants a chunk tries inside a stand (one stands only where its spot lies on a strip).").defineInRange("chorusStand", 3, 0, 32);
+        CHORUS_LONE = b.comment("Chance that a chunk between the stands tries one.").defineInRange("chorusLone", 0.25, 0.0, 1.0);
+        RIBBON_SCUTTERS = b.comment("How often Scutters turn up on the Ribbons, a share of the End Wastes' rate; they dig best in the worn track.").defineInRange("scutterShare", 0.5, 0.0, 1.0);
         CURL_H = b.comment("Tallest the windward edge curls up, blocks (0: none).").defineInRange("curlHeight", 8.0, 0.0, 14.0);
         CURL_LEN = b.comment("Rough length of a stretch of curled edge, blocks.").defineInRange("curlLength", 55, 8, 512);
         CURL_COVER = b.comment("Share of the windward edge that curls.").defineInRange("curlCover", 0.5, 0.0, 1.0);
@@ -195,6 +203,13 @@ public final class OpenLandConfig {
     public static double liftCarry() { return get(LIFT_CARRY, 0.7); }
     public static double liftCarryPush() { return get(LIFT_CARRY_PUSH, 0.03); }
     public static double liftReach() { return get(LIFT_REACH, 28.0); }
+    public static double finEyes() { return get(FIN_EYES, 0.65); }
+    public static boolean finDrifts() { return get(FIN_DRIFTS, true); }
+    public static double driftLitter() { return get(DRIFT_LITTER, 0.3); }
+    public static double chorusCover() { return get(CHORUS_COVER, 0.45); }
+    public static int chorusStand() { return get(CHORUS_STAND, 3); }
+    public static double chorusLone() { return get(CHORUS_LONE, 0.25); }
+    public static double ribbonScutters() { return get(RIBBON_SCUTTERS, 0.5); }
     public static double finChance() { return get(FIN, 0.17); }
     public static int finMinHeight() { return Math.min(get(FIN_MIN_H, 9), get(FIN_MAX_H, 17)); }
     public static int finMaxHeight() { return get(FIN_MAX_H, 17); }

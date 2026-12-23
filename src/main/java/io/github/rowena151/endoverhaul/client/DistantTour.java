@@ -3,8 +3,16 @@ package io.github.rowena151.endoverhaul.client;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.SkyConfig;
 import java.util.List;
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Dev-only stress flight for chunk mods ({@code scripts/dh-check.sh}): a creative-speed flight over End nobody has
@@ -66,6 +74,10 @@ final class DistantTour {
             sink.add("distant-spot-deep", List.of(at + "3850 20 3450 -45 30"), 120, null);
             return;
         }
+        if (only.startsWith("distant-lamps")) { // each biome and structure once: how many lamps a tracing pack has there (LampCount)
+            lamps(server, sink);
+            return;
+        }
         if (only.startsWith("distant-quit")) {
             quit(sink);
             return;
@@ -84,6 +96,61 @@ final class DistantTour {
             sink.add("distant-rest-" + i, List.of(), 700, null);
         }
         quit(sink);
+    }
+
+    private static void lamps(MinecraftServer server, VisualPassTour.Sink sink) {
+        var end = server.getLevel(Level.END);
+        sink.add("distant-lamps-go", List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "effect clear @s"), 20, null);
+        var biomes = end.getChunkSource().getGenerator().getBiomeSource().possibleBiomes();
+        for (var biome : biomes) {
+            var id = biome.unwrapKey().orElseThrow().location();
+            if (id.getNamespace().equals(EndOverhaul.MODID)) spot(server, sink, id.getPath(), () -> {
+                var at = end.findClosestBiome3d(b -> b.equals(biome), new BlockPos(3000, 60, 3000), 6400, 32, 32);
+                return at == null ? null : at.getFirst();
+            });
+        }
+        server.registryAccess().registryOrThrow(Registries.STRUCTURE).holders().forEach(s -> {
+            var id = s.key().location();
+            if (id.getNamespace().equals(EndOverhaul.MODID) || id.getPath().equals("end_city")) spot(server, sink, id.getPath(), () -> {
+                var at = end.getChunkSource().getGenerator().findNearestMapStructure(end, HolderSet.direct(s), new BlockPos(3000, 60, 3000), 60, false);
+                return at == null ? null : new BlockPos(at.getFirst().getX(), 90, at.getFirst().getZ());
+            });
+        });
+    }
+
+    private static void spot(MinecraftServer server, VisualPassTour.Sink sink, String name, Supplier<BlockPos> find) {
+        sink.add("distant-lamps-" + name, List.of(), 240, () -> {
+            BlockPos at = find.get();
+            if (at == null) {
+                EndOverhaul.LOGGER.info("TOUR LAMPS no {} near", name);
+                return;
+            }
+            server.getPlayerList().getPlayers().get(0).teleportTo(server.getLevel(Level.END), at.getX() + 0.5, at.getY() + 6, at.getZ() + 0.5, -45, 25);
+        });
+        sink.add("distant-lamps-" + name + "-most", List.of(), 160, () -> { // and a look at where most of them stand
+            BlockPos most = LampCount.thickest;
+            if (most != null) lookAt(server.getPlayerList().getPlayers().get(0), Vec3.atCenterOf(most));
+        });
+    }
+
+    /** Puts the player 26 blocks from a place, on the side with the most open air in between. */
+    private static void lookAt(ServerPlayer p, Vec3 to) {
+        Vec3 best = null;
+        double open = -1;
+        for (int i = 0; i < 48; i++) {
+            Vec3 way = Vec3.directionFromRotation((i / 16) * 25, i % 16 * 22.5F).scale(-26);
+            Vec3 from = to.add(way);
+            var hit = p.level().clip(new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p));
+            double free = p.level().getBlockState(BlockPos.containing(from)).isAir() ? hit.getLocation().distanceTo(from) : 0;
+            if (free > open) {
+                open = free;
+                best = from;
+            }
+        }
+        Vec3 d = to.subtract(best);
+        float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z)), pitch = (float) -Math.toDegrees(Math.atan2(d.y, d.horizontalDistance()));
+        EndOverhaul.LOGGER.info("TOUR LAMPS look: /execute in minecraft:the_end run tp @s {} {} {} {} {}", (int) best.x, (int) best.y, (int) best.z, (int) yaw, (int) pitch);
+        p.teleportTo((ServerLevel) p.level(), (int) best.x, (int) best.y, (int) best.z, (int) yaw, (int) pitch);
     }
 
     /** Leaves with the land round the player half made: the world must still save and close. Fails the run if it hasn't in 90 s. */
