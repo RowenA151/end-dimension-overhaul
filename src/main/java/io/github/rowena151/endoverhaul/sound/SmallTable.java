@@ -58,7 +58,7 @@ public final class SmallTable {
         }
     }
 
-    private static final java.util.Set<String> GREETS = java.util.Set.of("stilled", "wick", "yoked", "knucklebone", "rasp", "tideray", "bellfish", "deepwisp", "reedlance");
+    private static final java.util.Set<String> GREETS = java.util.Set.of("stilled", "wick", "yoked", "knucklebone", "eggshell_knucklebone", "rasp", "tideray", "bellfish", "deepwisp", "reedlance");
     private static final Map<String, Row> ROWS = new LinkedHashMap<>();
 
     /** Whether {@code creature} has a greeting of its own, heard with its clip. */
@@ -76,12 +76,14 @@ public final class SmallTable {
         row("the_first", 11, "head", 5.5, false, 6, 11, 10);
         row("hollow", 12, "head", 4.5, false, 7, 12, 0);
         row("peeled", 12, "jaw", 2.6, false, 4, 9, 8);
+        row("hushed_peeled", 12, "jaw", 2.9, false, 4, 9, 9);
         row("aberrant", 12, "head", 2.8, false, 5, 9, 8);
         row("stilled", 12, "jaw", 3.6, false, 5, 10, 11);
         row("yoked", 14, "jaw", 4, false, 5, 9, 11);
         row("wick", 10, "head", 3, false, 5, 10, 9);
         row("vaulter", 11, "head", 3.6, true, 4, 9, 7);
         row("shardmole", 9, "snout", 3, true, 3, 8, 6);
+        row("storm_shardmole", 9, "snout", 3, true, 3, 8, 6);
         row("shellless_shulker", 9, null, 3.2, true, 4, 8, 7);
         row("end_brewer", 10, "head", 3, true, 5, 10, 8);
         row("ingestor", 12, "mouth", 3.2, false, 5, 11, 8);
@@ -102,7 +104,10 @@ public final class SmallTable {
         row("chime_crawler", 10, "head", 2.4, true, 3, 8, 7);
         row("chainbound_crawler", 11, "head", 0, false, 3, 8, 8);
         row("knucklebone", 9, "head", 3.4, false, 3, 7, 7);
+        row("eggshell_knucklebone", 9, "head", 3.4, false, 3, 7, 7);
         row("scutter", 9, "head", 2.6, true, 3, 7, 6);
+        row("gale_scutter", 9, "head", 2.4, true, 3, 7, 6);
+        row("hushed_scutter", 9, "head", 3, true, 2.5, 8, 8);
         row("chorus_moth", 8, "head", 4, true, 3, 4, 0);
         // in the air
         row("skyray", 14, "head", 0, false, 4, 6, 8);

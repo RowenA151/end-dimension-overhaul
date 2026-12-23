@@ -167,6 +167,10 @@ public class OnlookerGameTests {
         for (int x = 0; x < sculk; x++) for (int z = 0; z < sculk; z++) h.setBlock(new BlockPos(1 + x, 0, 9 + z), Blocks.SCULK);
         h.assertTrue(CrystalBeds.found(h.getLevel(), well), "no bed was laid out on open End Stone");
         CrystalBeds.Bed bed = CrystalBeds.get(h.getLevel()).bedIfAny(well);
+        // They come in all round the bed, some of them past the barrier walls of the test's plot, where they see and reach nothing in it.
+        var in = h.getBounds().deflate(4, 0, 4);
+        for (Onlooker o : bed.live(h.getLevel()))
+            o.moveTo(Math.clamp(o.getX(), in.minX, in.maxX), o.getY(), Math.clamp(o.getZ(), in.minZ, in.maxZ), o.getYRot(), 0);
         return bed;
     }
 
@@ -193,7 +197,7 @@ public class OnlookerGameTests {
         h.assertTrue(h.getLevel().getBlockState(first).isAir() && bed.live(h.getLevel()).stream().noneMatch(Onlooker::angry), "eyes down at the sculk turned on a robber");
         bed.phase = CrystalBeds.Phase.WATCH;
         p.gameMode.destroyBlock(second);
-        h.assertTrue(bed.live(h.getLevel()).stream().anyMatch(Onlooker::angry), "nobody turned on whoever mined the bed");
+        h.assertTrue(bed.live(h.getLevel()).stream().allMatch(Onlooker::angry), "not every eye turned on whoever mined the bed");
         // It survives a save, eyes and stones and all.
         CrystalBeds.Bed back = CrystalBeds.load(CrystalBeds.get(h.getLevel()).save(new net.minecraft.nbt.CompoundTag(), h.getLevel().registryAccess()), h.getLevel().registryAccess()).bedIfAny(bed.well);
         h.assertTrue(back != null && back.stones.equals(bed.stones) && back.eyes.equals(bed.eyes) && bed.centre.equals(back.centre), "the bed was not saved as it was");

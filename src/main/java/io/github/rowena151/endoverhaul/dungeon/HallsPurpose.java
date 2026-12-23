@@ -56,6 +56,11 @@ public enum HallsPurpose {
     final List<Kind> vaults, sides;
     final List<Chamber> chambers;
 
+    /** Whether a Shellward was left to mind the store: the Overworld's builders made them, and left some in the cities. */
+    public boolean minded() {
+        return this == FORGE || this == SURVEY || this == YARDS;
+    }
+
     HallsPurpose(ArenaStyle style, Dweller alive, Dweller quiet, List<Kind> vaults, List<Kind> sides, List<Chamber> chambers) {
         this.style = style;
         this.alive = alive;

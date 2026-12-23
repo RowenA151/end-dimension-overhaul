@@ -257,6 +257,10 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_REFUSE = reg("entity.vaulter.refuse");
     public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_CHARGE = reg("entity.vaulter.charge");
     public static final DeferredHolder<SoundEvent, SoundEvent> VAULTER_BUTT = reg("entity.vaulter.butt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELDER_WYRM_INHALE = reg("entity.elder_wyrm.inhale");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELDER_WYRM_BLOW = reg("entity.elder_wyrm.blow");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOID_DRIFTER_REAR = reg("entity.void_drifter.rear");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VOID_DRIFTER_SLAM = reg("entity.void_drifter.slam");
     // The Elder Wyrm (docs/19): deeper, slower takes on the Wyrm's voice.
     public static final DeferredHolder<SoundEvent, SoundEvent> ELDER_WYRM_AMBIENT = reg("entity.elder_wyrm.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> ELDER_WYRM_HURT = reg("entity.elder_wyrm.hurt");
@@ -539,6 +543,51 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SCUTTER_STEP = reg("entity.scutter.step");
     public static final DeferredHolder<SoundEvent, SoundEvent> SCUTTER_DIG = reg("entity.scutter.dig");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHARDMOLE_STEP = reg("entity.shardmole.step");
+
+    // The variants (variant/Voice plays them wherever the parent's code asks for the parent's).
+    public static final DeferredHolder<SoundEvent, SoundEvent> GALE_SCUTTER_AMBIENT = reg("entity.gale_scutter.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GALE_SCUTTER_HURT = reg("entity.gale_scutter.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GALE_SCUTTER_DEATH = reg("entity.gale_scutter.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GALE_SCUTTER_CURL = reg("entity.gale_scutter.curl");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GALE_SCUTTER_STEP = reg("entity.gale_scutter.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GALE_SCUTTER_DIG = reg("entity.gale_scutter.dig");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GALE_SCUTTER_GUST = reg("entity.gale_scutter.gust");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HUSHED_SCUTTER_AMBIENT = reg("entity.hushed_scutter.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HUSHED_SCUTTER_HURT = reg("entity.hushed_scutter.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HUSHED_SCUTTER_DEATH = reg("entity.hushed_scutter.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HUSHED_SCUTTER_CURL = reg("entity.hushed_scutter.curl");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HUSHED_SCUTTER_STEP = reg("entity.hushed_scutter.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HUSHED_SCUTTER_DIG = reg("entity.hushed_scutter.dig");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HUSHED_SCUTTER_ALARM = reg("entity.hushed_scutter.alarm");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STORM_SHARDMOLE_AMBIENT = reg("entity.storm_shardmole.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STORM_SHARDMOLE_HURT = reg("entity.storm_shardmole.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STORM_SHARDMOLE_DEATH = reg("entity.storm_shardmole.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STORM_SHARDMOLE_BURROW = reg("entity.storm_shardmole.burrow");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STORM_SHARDMOLE_EMERGE = reg("entity.storm_shardmole.emerge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STORM_SHARDMOLE_STEP = reg("entity.storm_shardmole.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STORM_SHARDMOLE_CHARGE = reg("entity.storm_shardmole.charge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STORM_SHARDMOLE_SHOCK = reg("entity.storm_shardmole.shock");
+    public static final DeferredHolder<SoundEvent, SoundEvent> STORM_SHARDMOLE_SHED = reg("entity.storm_shardmole.shed");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EGGSHELL_KNUCKLEBONE_AMBIENT = reg("entity.eggshell_knucklebone.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EGGSHELL_KNUCKLEBONE_HURT = reg("entity.eggshell_knucklebone.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EGGSHELL_KNUCKLEBONE_DEATH = reg("entity.eggshell_knucklebone.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EGGSHELL_KNUCKLEBONE_STEP = reg("entity.eggshell_knucklebone.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EGGSHELL_KNUCKLEBONE_HIDE = reg("entity.eggshell_knucklebone.hide");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EGGSHELL_KNUCKLEBONE_OUT = reg("entity.eggshell_knucklebone.out");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EGGSHELL_KNUCKLEBONE_CLACK = reg("entity.eggshell_knucklebone.clack");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EGGSHELL_KNUCKLEBONE_WINDUP = reg("entity.eggshell_knucklebone.windup");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EGGSHELL_KNUCKLEBONE_PINCH = reg("entity.eggshell_knucklebone.pinch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EGGSHELL_KNUCKLEBONE_MOVE = reg("entity.eggshell_knucklebone.move");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HUSHED_PEELED_AMBIENT = reg("entity.hushed_peeled.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HUSHED_PEELED_SCREAM = reg("entity.hushed_peeled.scream");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HUSHED_PEELED_HURT = reg("entity.hushed_peeled.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HUSHED_PEELED_DEATH = reg("entity.hushed_peeled.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HUSHED_PEELED_STEP = reg("entity.hushed_peeled.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HUSHED_PEELED_WINDUP = reg("entity.hushed_peeled.windup");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HUSHED_PEELED_SWIPE = reg("entity.hushed_peeled.swipe");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HUSHED_PEELED_STRETCH = reg("entity.hushed_peeled.stretch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> HUSHED_PEELED_WHIP = reg("entity.hushed_peeled.whip");
+
 
     // What devices, gates, wells and items do (2026-12-22, scripts/world-sounds.py).
     public static final DeferredHolder<SoundEvent, SoundEvent> GRAVITY_CRYSTAL_TURN = reg("item.gravity_crystal.turn");
