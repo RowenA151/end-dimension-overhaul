@@ -305,6 +305,7 @@ public final class EndOverhaulClient {
     @SubscribeEvent
     static void setup(FMLClientSetupEvent e) {
         ClientTour.registerIfEnabled();
+        PartyBot.registerIfEnabled();
         LatticeClient.register();
         BlockAir.register(); // before everything that asks it which blocks are near
         GroveFog.register();
