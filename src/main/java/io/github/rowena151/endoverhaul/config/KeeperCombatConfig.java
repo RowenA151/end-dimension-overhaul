@@ -11,9 +11,9 @@ public final class KeeperCombatConfig {
     private KeeperCombatConfig() {}
 
     private static ModConfigSpec.DoubleValue SPREAD, LIFT, LAST_FLOOR, PULL, PULL_LIFT, SWEEP_KB, SWEEP_LIFT, SLAM_KB, SLAM_LIFT, PER_FIGHTER, COOP_RANGE,
-            KEY_RANGE, VAULT_REACH, SURVEY_CHANCE, PULL_WIDTH;
-    private static ModConfigSpec.IntValue XP, SHELLWARD_XP, CHAINBOUND_XP, MAX_FIGHTERS, MAX_KEYS, SURVEY_SEARCH, SURVEY_CHECKS, SURVEY_SCALE, SURVEY_SKIP, PULL_WINDUP, PULL_LOCK, PUNCH_WINDUP, PUNCH_REST, REST_GUARD, REST_UNBOUND, REST_BARED;
-    private static ModConfigSpec.BooleanValue SHELLWARD_PEACEFUL, KEY_PER_FIGHTER, GATE_NEEDS_FIGHT, SURVEY_PREVIEW, TAVERN_LIBRARY_KEY;
+            KEY_RANGE, VAULT_REACH, SURVEY_CHANCE, PULL_WIDTH, CREW_RANGE;
+    private static ModConfigSpec.IntValue XP, SHELLWARD_XP, CHAINBOUND_XP, MAX_FIGHTERS, MAX_KEYS, SURVEY_SEARCH, SURVEY_CHECKS, SURVEY_SCALE, SURVEY_SKIP, PULL_WINDUP, PULL_LOCK, PUNCH_WINDUP, PUNCH_REST, REST_GUARD, REST_UNBOUND, REST_BARED, CREW_OPENING, CREW_PER_BOX;
+    private static ModConfigSpec.BooleanValue SHELLWARD_PEACEFUL, KEY_PER_FIGHTER, GATE_NEEDS_FIGHT, SURVEY_PREVIEW, TAVERN_LIBRARY_KEY, CREW;
 
     /** Defines the sections; called while the STARTUP spec is built. */
     static void define(ModConfigSpec.Builder b) {
@@ -24,6 +24,11 @@ public final class KeeperCombatConfig {
         LIFT = b.comment("Upward push of the Keeper's melee blow (the iron golem's fling).").defineInRange("meleeLift", 0.4, 0.0, 4.0);
         LAST_FLOOR = b.comment("Share of its health the Keeper keeps at least when a blow ends the Unbound phase, so the Bared Eye is always",
                 "fought (never above keeper.phase3Health; a guard-phase blow likewise stops inside Unbound).").defineInRange("lastPhaseFloor", 0.15, 0.0, 1.0);
+        CREW = b.comment("Whether the Shellless Shulkers that work the Keeper get out: one at each new phase, the last two when it falls.",
+                "They fight nobody.").define("crewGetsOut", true);
+        CREW_OPENING = b.comment("Ticks its arm hangs slack after one got out: it stands still, open as after a sweep.").defineInRange("crewOpening", 34, 0, 400);
+        CREW_RANGE = b.comment("Blocks round it in which one that got out looks for a Shellward or a Shulker to squeeze in with.").defineInRange("crewRange", 24.0, 0.0, 64.0);
+        CREW_PER_BOX = b.comment("How many of them one Shellward has room for.").defineInRange("crewPerBox", 2, 0, 8);
         XP = b.comment("XP the Keeper drops.").defineInRange("xp", 120, 0, 100000);
         PULL = b.comment("Horizontal strength of the chain pull's yank.").defineInRange("pullStrength", 1.6, 0.0, 8.0);
         PULL_WINDUP = b.comment("Ticks from its arm going back to the chain's haul. Its clip throws at 11 and hauls at 20.").defineInRange("pullWindup", 20, 2, 200);
@@ -109,6 +114,10 @@ public final class KeeperCombatConfig {
     public static int punchRest() { return safe(PUNCH_REST, 6); }
     public static int restGuard() { return safe(REST_GUARD, 30); }
     public static int restUnbound() { return safe(REST_UNBOUND, 24); }
+    public static boolean crewGetsOut() { return safeB(CREW, true); }
+    public static int crewOpening() { return safe(CREW_OPENING, 34); }
+    public static int crewPerBox() { return safe(CREW_PER_BOX, 2); }
+    public static double crewRange() { return safeD(CREW_RANGE, 24.0); }
     public static int restBared() { return safe(REST_BARED, 16); }
     public static double pullLift() { return safeD(PULL_LIFT, 0.5); }
     public static double sweepKnockback() { return safeD(SWEEP_KB, 1.4); }

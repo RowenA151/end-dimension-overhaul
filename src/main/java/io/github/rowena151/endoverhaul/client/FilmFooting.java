@@ -34,6 +34,7 @@ final class FilmFooting {
 
     static void stops(ServerLevel end, List<String> onlys, VisualPassTour.Sink sink) {
         if (onlys.stream().anyMatch(o -> "film-throws-".startsWith(o))) throwsOf(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-tosses-".startsWith(o))) tossesOf(end, sink);
         for (Lot l : LOTS) if (onlys.stream().anyMatch(o -> ("film-" + l.name() + "-").startsWith(o))) film(end, l, sink);
     }
 
@@ -88,6 +89,64 @@ final class FilmFooting {
             }
         }
         sink.add("film-throws-cut", List.of("tick rate 20"), 5, () -> {
+            FilmTour.fixed = null;
+            FilmTour.cut();
+        });
+    }
+
+    /** As {@link #throwsOf}, for those that fly, swim or cling; the last four in water. */
+    private static final List<String> TOSSED = List.of("breath_grazer", "chorus_moth", "puffwisp", "onlooker", "void_drifter", "rasp", "skylance", "skyray", "moonfish", "gloamfish",
+            "bellfish", "reedlance", "tideray", "deepwisp");
+
+    private static void tossesOf(ServerLevel end, VisualPassTour.Sink sink) {
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        Mob[] it = new Mob[1];
+        sink.add("film-tosses-set", List.of("tick rate 20", "gamemode spectator @s"), 80, () -> {
+            FilmTour.cut();
+            FilmTour.strike(end);
+            FilmTour.build(end, FilmTour.Set.FLOOR);
+            FilmTour.roll("tosses");
+        });
+        for (String mob : TOSSED) {
+            boolean wet = TOSSED.indexOf(mob) >= TOSSED.indexOf("bellfish"), rasp = mob.equals("rasp");
+            if (mob.equals("bellfish")) sink.add("film-tosses-pool", List.of("effect give @s night_vision infinite 0 true"), 20, () -> {
+                if (it[0] != null) it[0].discard();
+                for (BlockPos p : BlockPos.betweenClosed(x - 10, y, z - 5, x + 10, y + 5, z + 7)) {
+                    boolean wall = p.getX() == x - 10 || p.getX() == x + 10 || p.getZ() == z - 5 || p.getZ() == z + 7;
+                    end.setBlock(p, (wall ? Blocks.BARRIER : Blocks.WATER).defaultBlockState(), 2);
+                }
+            });
+            double size = switch (mob) {
+                case "void_drifter" -> 7;
+                case "chorus_moth" -> 4;
+                case "onlooker", "breath_grazer", "tideray", "reedlance", "rasp" -> 5.5;
+                default -> 4.6;
+            }, high = y + (rasp ? 0 : 2);
+            for (String blow : List.of("a plain hit", "a hard hit", "from behind")) {
+                double start = x + 0.5 + size * (blow.equals("a hard hit") ? 0.6 : 0.35);
+                String n = "film-tosses-" + mob + "-" + blow.replace(' ', '_');
+                boolean behind = blow.equals("from behind"), hard = blow.equals("a hard hit");
+                sink.add(n, List.of("tick rate 10", FilmTour.END + "tp @s " + (x + 0.5) + " " + (high + 0.4) + " " + (z + 3 - size) + " 0 3"), 14, () -> {
+                    if (it[0] != null) it[0].discard();
+                    FilmTour.fixed = new Vec3(x + 0.5, high + 0.4, z + 3);
+                    it[0] = FilmTour.bring(end, "endoverhaul:" + mob, "", start, z + 3, behind ? 85 : -85);
+                    it[0].goalSelector.removeAllGoals(g -> true);
+                    if (!rasp) it[0].moveTo(start, high, z + 3, behind ? 85 : -85, 0);
+                    EndOverhaul.LOGGER.info("FILM LABEL {} {}: {}", FilmTour.frames, it[0].getType().getDescription().getString(), blow);
+                });
+                sink.add(n + "-hit", List.of(), hard ? 46 : 32, () -> {
+                    if (!rasp) it[0].moveTo(start, high, z + 3, behind ? 85 : -85, 0);
+                    it[0].yBodyRot = it[0].getYRot();
+                    Vec3 f = Vec3.directionFromRotation(0, it[0].yBodyRot).scale(behind ? -1 : 1);
+                    it[0].setDeltaMovement(Vec3.ZERO);
+                    it[0].hurt(end.damageSources().generic(), 1);
+                    it[0].knockback(0.4, f.x, f.z);
+                    if (hard) it[0].knockback(0.5, f.x, f.z);
+                    it[0].hurtMarked = true;
+                });
+            }
+        }
+        sink.add("film-tosses-cut", List.of("tick rate 20"), 5, () -> {
             FilmTour.fixed = null;
             FilmTour.cut();
         });

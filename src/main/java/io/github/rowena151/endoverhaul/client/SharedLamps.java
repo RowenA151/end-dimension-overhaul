@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.LookConfig;
 import io.github.rowena151.endoverhaul.under.TearspoutBlock;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
@@ -27,8 +28,8 @@ import net.neoforged.neoforge.common.NeoForge;
  * themselves look does not change.
  * <ul>
  * <li>Crying obsidian: the pack knows it by its number and draws the three numbers after it, which it gives to no block,
- * just the same but takes only the number itself for a lamp. So the blocks whose light is seen most keep theirs and the
- * others go by such a number ({@link LampPick#best}).
+ * just the same but takes only the number itself for a lamp. So a few keep theirs, chosen so that the ground
+ * keeps most of its light, and the others go by such a number ({@link LampPick#light}).
  * <li>This mod's glowing blocks look as bright as the light the pack is told, so they stay lamps. But it enters a lamp at
  * the middle of the block, which Iris tells it with every vertex: neighbours name the same middle and are one lamp
  * ({@link LampPick#share}).
@@ -115,20 +116,21 @@ public final class SharedLamps {
     }
 
     private static Set<LampPick.Spot> brightest(BlockGetter level, BlockPos in) {
-        int x0 = in.getX() & ~15, y0 = in.getY() & ~15, z0 = in.getZ() & ~15;
-        double dark = LookConfig.LAMPS_DARK.get();
+        int x0 = (in.getX() & ~15) - LampPick.REACH, y0 = (in.getY() & ~15) - LampPick.REACH, z0 = (in.getZ() & ~15) - LampPick.REACH;
         Level all = world;
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        LampPick.Around around = (x, y, z) -> {
+        byte[] box = new byte[LampPick.EDGE * LampPick.EDGE * LampPick.EDGE];
+        int near = LampPick.REACH - 2, far = LampPick.REACH + 18;
+        for (int x = 0; x < LampPick.EDGE; x++) for (int y = 0; y < LampPick.EDGE; y++) for (int z = 0; z < LampPick.EDGE; z++) {
+            at.set(x0 + x, y0 + y, z0 + z);
             // what Sodium hands a builder ends two blocks past its section, and light goes further
-            boolean near = x >= x0 - 2 && y >= y0 - 2 && z >= z0 - 2 && x < x0 + 18 && y < y0 + 18 && z < z0 + 18;
-            return way(near || all == null ? level.getBlockState(at.set(x, y, z)) : beyond(all, at.set(x, y, z)));
-        };
-        Map<LampPick.Spot, Double> seen = new HashMap<>();
-        glowing(level, in, Glow.of(Blocks.CRYING_OBSIDIAN.defaultBlockState())).forEach((spot, open) -> {
-            if (open != 0) seen.put(spot, LampPick.seen(spot, dark, around));
-        });
-        return LampPick.best(seen, LookConfig.LAMPS_LEAST.get(), (int) LookConfig.LAMPS_MOST.get(), LookConfig.LAMPS_NEAR.get());
+            boolean handed = x >= near && y >= near && z >= near && x < far && y < far && z < far;
+            box[LampPick.at(x, y, z)] = what(handed || all == null ? level.getBlockState(at) : beyond(all, at));
+        }
+        Set<LampPick.Spot> lit = new HashSet<>();
+        for (int i : LampPick.light(box, LookConfig.LAMPS_LEAST.get(), LookConfig.LAMPS_DARK.get()))
+            lit.add(new LampPick.Spot(x0 + i / LampPick.EDGE / LampPick.EDGE, y0 + i / LampPick.EDGE % LampPick.EDGE, z0 + i % LampPick.EDGE));
+        return lit;
     }
 
     /** Read from the world itself, off the game's thread: a block just changing may be missed, which costs at most a lamp too many or few. */
@@ -142,9 +144,10 @@ public final class SharedLamps {
         }
     }
 
-    private static LampPick.Way way(BlockState state) {
-        if (!state.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) return LampPick.Way.OPEN;
-        return state.is(Blocks.OBSIDIAN) || state.is(Blocks.CRYING_OBSIDIAN) ? LampPick.Way.DARK : LampPick.Way.GROUND;
+    private static byte what(BlockState state) {
+        if (state.is(Blocks.CRYING_OBSIDIAN)) return LampPick.LAMP;
+        if (state.isAir() || !state.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) return LampPick.OPEN;
+        return state.is(Blocks.OBSIDIAN) ? LampPick.DARK : LampPick.GROUND;
     }
 
     private static boolean ours(BlockState state) {

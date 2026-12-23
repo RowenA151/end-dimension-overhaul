@@ -127,6 +127,7 @@ beast('vaulter', 'The Vaulter', 'The outer Chorus Groves, in herds of two to fou
  ['Health','15 hearts'],
  ['Full leap','Five jumps high and about 20 blocks across'],
  ['Chain it','Land with jump held and the next charge starts half full.'],
+ ['Strike a wild one','It draws into its arch, lights up from tail to head, and butts you away once, then runs. With a calf near, it stays and butts again. Step aside when every nub is lit and it lies flat for a moment.'],
  ['Stay','Crouch and use it. Two breed on Driftberries.'],
  ['Drops','1 to 3 Husk Segments']]),
 beast('tear-frog', 'Tear Frog', 'The rims of tear pools, in twos and threes', ['Dark glass with the void inside, and a sac that glows. It eats small Tear Cubes and small Void Drifters, and leaves a Void Froglight in its own colour.', 'It eats Endermites and Crawler hatchlings too, so one by a Rift Gate keeps the mites down.'], [
@@ -140,6 +141,7 @@ beast('tear-cube', 'Tear Cube', 'Tear pools of the Wastes and the Kelp Forest', 
  ['Eaten by','Tear Frogs, who leave a froglight']]),
 beast('void-drifter', 'Void Drifter', 'The tear seas', ['A great glass-bodied fish that swims the void and carries two: two players, or you and an animal you are leading. It needs no saddle.', 'Hold jump for a leap from the sea up over the islands. Then it glides: look down to dive, sprint to fold its fins and plunge, and look up to turn that speed into a swoop. It swims in water too, and its riders keep their breath. On land it only creeps.'], [
  ['Health','6 hearts'],
+ ['Strike one of a pod','The rest make off, but a large one near you turns, rears up out of the tears and slams down. Be more than five blocks from its side by then. One on its own only flees, and so does any you ever rode or fed.'],
  ['Feed it','Driftberries or Tendril Pods, for up to three pips. A leap with a pip goes about 25 blocks higher.'],
  ['Chorus Saddle','Makes it quicker, and closer in its turns and braking.'],
  ['Small ones','Fit in a bucket. Frogs eat them unless they are named or leashed.'],
@@ -179,6 +181,7 @@ beast('wyrm', 'Wyrm', 'Living domains and the sky biomes', ['Wingless dragon-kin
  ['Drops','1 or 2 Wyrm Scales and up to 2 Bones']]),
 beast('elder-wyrm', 'Elder Wyrm', 'Old living domains, the High Roost and the Wyrm Cradle', ['Longer and paler than a Wyrm, with branching antlers, a mane, a beard and a sail along its back. The scales across its shoulders have grown into a saddle. It is the only one you can ride.', 'Climb on with an empty hand. Up in the breath, feed it Coral Dust from its back a few times to tame it. You steer it bare-handed: forward flies where you look, jump climbs. A Breathbloom on a Stick only gives it a short burst of speed.'], [
  ['Health','30 hearts'],
+ ['Strike a wild one in the air','It comes over, draws one long breath and throws you about ten blocks back. It stops turning just before, so get out of its line, or behind something.'],
  ['Where it flies','In breath, or anywhere up in the sky biomes. Elsewhere it settles and slithers.'],
  ['Rest','Crouch and use it. Neither of you takes fall damage.'],
  ['Drops','3 to 5 Wyrm Scales and 1 to 3 Bones']]),
@@ -210,6 +213,7 @@ beast('moonfish', 'Moonfish', 'The sky biomes, thickest at the Halos', ['Living 
  ['Drops','A Phantom Membrane about one time in three, which mends an Elytra. Bone Meal one in four.']]),
 beast('skylance', 'Skylance', 'High in the sky biomes, round the High Roosts and Wyrm Cradles', ['Long silver fish with a tall sail and a long bill. A school flies in ranks, every bill pointing the same way.', 'Glide up among three or more and the climb costs you no speed. They scatter from dragons and Wyrms.'], [
  ['Health','3 hearts'],
+ ['Strike a school','Three or more wheel round you, and one after another each stops, sets its bill on you and comes in a straight line. Step aside with a wall behind you and it sticks there by the bill. A shield bounces it. Then they scatter.'],
  ['Climbs','They swim loops that rise from an islet to a Skyray flyway. Join one there and you reach the flyway with no rockets.'],
  ['Company','It starts if you fly up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['On a lead','It swims beside you. Let three go in one place, in any dimension, and they school there: a drive upward for whoever glides by. While led they carry nobody.'],
@@ -232,6 +236,7 @@ beast('knucklebone', 'Knucklebone', 'The Bone Shoals', ['A small dark crab with 
 // ---- Of the Hanging Waters: the water sisters of the sky's four ----
 beast('tideray', 'Tideray', 'The Hanging Waters, low over the reefs', ['Cousin to the Skyray: one kind took to the air, the other to the water. It is a flat, dark disc, and a ripple running round its edge drives it on.', 'A few trail one another over the reefs, then lie down on the rock. Come close and one shakes off its silt and swims away. Crouch and it stays.'], [
  ['Health','4 hearts'],
+ ['Strike one','Its tail comes up over its back and lashes forward, once, with a little Poison. Back off, or get behind it.'],
  ['A tow','Swim in its wake and you get Dolphin’s Grace, and it swims faster for you.'],
  ['Company','It starts if you swim up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['In a bucket','A Water Bucket catches it, and it tows you in any water you let it go in. Dolphins race it.'],
@@ -248,8 +253,9 @@ beast('deepwisp', 'Deepwisp', 'The Hanging Waters', ['Cousin to the Puffwisp, wi
  ['Company','It starts if you swim up without crouching, greets another beside it, and now and then begins a game that the rest join.'],
  ['In a bucket','A Water Bucket catches a small one, but the big ones don’t fit. In a pool it throws you up and out. In a moat its threads sting whatever wades in.'],
  ['Drops','1 or 2 Breath Gel']]),
-beast('reedlance', 'Reedlance', 'The Hanging Waters, in stands of Void Tendrils', ['Cousin to the Skylance. There is no room to race down here, so it waits instead, upright and nose down, with leafy fins that pass for more tendrils.', 'When a small fish comes by it draws back into an S and strikes. It never goes for you, and slips away if you come close without crouching.'], [
+beast('reedlance', 'Reedlance', 'The Hanging Waters, in stands of Void Tendrils', ['Cousin to the Skylance. There is no room to race down here, so it waits instead, upright and nose down, with leafy fins that pass for more tendrils.', 'When a small fish comes by it draws back into an S and strikes. It leaves you alone unless you strike it, and slips away if you come close without crouching.'], [
  ['Health','6 hearts'],
+ ['Strike one','It draws into the same S and bites you, once. Leave its line, or the water.'],
  ['Company','It starts if you swim up without crouching. It lives alone, but it greets another if they meet.'],
  ['In a bucket','A Water Bucket catches it. One you keep leaves the wild fish it strikes for you, so it feeds you where fish come by themselves, such as a river mouth. It leaves your own bucketed fish alone.'],
  ['Drops','1 or 2 Raw Voidfish. Bone Meal one time in four.']]),
@@ -266,11 +272,14 @@ beast('chainbound-crawler', 'Chainbound Crawler', 'The Keeper’s dungeon, from 
 beast('shellward', 'Shellward', 'The Keeper’s hall', ['A Shellless Shulker housed in a chained stone box. Shut, it is hard to hurt, and up close it shoves.', 'It opens to charge a small Glare. Step behind a pillar, then strike while the lid is still up.'], [
  ['Health','12 hearts'],
  ['Left alone','Asleep it knocks about in its box, peeks out and turns over, and it stirs at a noise. Awake, it greets its Keeper.'],
+ ['Elsewhere','Some vaults in End Cities have one standing by.'],
+ ['Guests','A Shellless that got out of a broken Keeper squeezes in with it. Break the box and it comes out again.'],
  ['Drops','1 to 3 End Stone Bricks, up to 2 Chains, and rarely a Shulker Shell']]),
 beast('threshold-keeper', 'Threshold Keeper', 'A dungeon far out in the Wastes', ['End stone and chains, with one Eye for a head. It hauls you in, slams the floor, sweeps, and lights a Glare you have to break the line of.', 'After its sweep the Eye lies bare for a moment. That is when it can really be hurt.'], [
  ['Slam','It lifts its fists for a second and drags the dust in toward its feet. Be five blocks away when they come down.'],
  ['Glare','Put a pillar between you before it fires.'],
  ['Left alone','Awake with nobody to fight, it starts at a noise or a stranger, and looks up when a dragon goes over.'],
+ ['Who moves it','Four Shellless Shulkers. One gets out at each new phase, and that arm hangs slack for a moment.'],
  ['Helpers','Hurt the Keeper and every Chainbound Crawler near it attacks. When it dies the Shellwards break.'],
  ['Drops','2 to 6 Chains and 4 to 10 End Stone']]),
 beast('shellless-shulker', 'Shellless Shulker', 'Decaying Cities and the Crystal Shelf', ['When a domain dies its shulkers shed their shells. What gets out walks, runs, leaps and bites.', 'It has no bullet and no armour.'], [

@@ -13798,5 +13798,14 @@
       "endoverhaul:entity/hushed_scutter/alarm3",
       "endoverhaul:entity/hushed_scutter/alarm4"
     ]
+  },
+  "entity.threshold_keeper.knock": {
+    "subtitle": "subtitles.endoverhaul.entity.threshold_keeper.knock",
+    "sounds": [
+      "endoverhaul:entity/threshold_keeper/knock1",
+      "endoverhaul:entity/threshold_keeper/knock2",
+      "endoverhaul:entity/threshold_keeper/knock3",
+      "endoverhaul:entity/threshold_keeper/knock4"
+    ]
   }
 }
