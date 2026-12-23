@@ -71,6 +71,8 @@ public enum Moment implements StringRepresentable {
     WINGS_TAKEN("wings_taken"),
     /** Rang enough of a Crystal Hollow's giant crystals that its Choir Tree sang (under.CrystalChoir). */
     CHOIR_SUNG("choir_sung"),
+    /** Stopped every vent of a Deep Breach, and was near when it blew (under.BreachBreath). */
+    BREACH_BLOWN("breach_blown"),
     /** Shot an Endermite or Silverfish onto a mob, and it took hold (sling.SlungMob). */
     MITE_SLUNG("mite_slung");
 

@@ -133,6 +133,7 @@ public final class ModUnder {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.AmethystHush::onUse);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.AmethystHush::onHit);
         io.github.rowena151.endoverhaul.under.CrystalChoir.register(bus);
+        io.github.rowena151.endoverhaul.under.BreachBreath.register(bus);
         UnderBiomes.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.HangingWatersLife::onLevelTick);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(io.github.rowena151.endoverhaul.under.HangingWatersLife::onEntityTick);

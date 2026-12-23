@@ -1951,6 +1951,8 @@
   "advancements.endoverhaul.under_the_islands.description": "Find a way down to the deep layer",
   "advancements.endoverhaul.choir.title": "In Good Voice",
   "advancements.endoverhaul.choir.description": "Ring most of a Crystal Hollow's giant crystals within a minute and hear the Choir Tree sing",
+  "advancements.endoverhaul.breach_blown.title": "Better Out Than In",
+  "advancements.endoverhaul.breach_blown.description": "Set a block on every natural vent of a Deep Breach and be there when it blows",
   "advancements.endoverhaul.every_dark_room.title": "Every Dark Room",
   "advancements.endoverhaul.every_dark_room.description": "Stand in a Weeping Grotto, a Lantern Hollow, a Crystal Hollow, a Heart Hollow and a Deep Breach",
   "biome.endoverhaul.hushed_shoals": "Hushed Shoals",
@@ -1987,7 +1989,7 @@
   "info.endoverhaul.breathing_slate": "Cracked Void Slate that breathes a draft straight up. Hold jump to rise, crouch to sink; no fall damage. It carries mounts and items too. Taken with Silk Touch, it breathes only in a Deep Breach or the deep layer. Drafts are weaker where the dragons are gone.",
   "biome.endoverhaul.deep_breach": "Deep Breach",
   "guide.endoverhaul.title.deep_breach": "Deep Breaches",
-  "info.endoverhaul.deep_breach": "A big island of the End Wastes, Obsidian Wastes, Crystal Shelf, Duskcap Forest or Breath Fen, holed right through: the way down to the deep layer. Look for a ring of tall slate fangs.\n\nLedges spiral down the shaft, each with a Breathing Slate that lifts you back to the one above, so it is a way up too. Hoard Crystal sits in the walls, with a sealed cache halfway.\n\nAt the bottom, moss and a pool on the landing slab catch a fall. Steps lead on to the Drowned Reliquary.",
+  "info.endoverhaul.deep_breach": "A big island of the End Wastes, Obsidian Wastes, Crystal Shelf, Duskcap Forest or Breath Fen, holed right through: the way down to the deep layer. Look for a ring of tall slate fangs.\n\nLedges spiral down the shaft, each with a Breathing Slate that lifts you back to the one above, so it is a way up too. Glowing moss marks each ledge. Hoard Crystal sits in the walls, with a sealed cache halfway.\n\nAt the bottom, moss and a pool on the landing slab catch a fall. Steps lead on to the Drowned Reliquary.\n\nThe whole shaft breathes. When it breathes out, jump to ride up on it, or crouch to stay. Set a full block on one of its vents and it hisses. Stop every vent, on the ledges and round the rim, and it holds its breath, then blows: it throws you out of the top, lets you down softly, and rains what it had swallowed round the rim. It takes about a day to get its breath back.",
   "block.endoverhaul.heartvein": "Heartvein",
   "tooltip.endoverhaul.heartvein": "Lives near a Dragon Heart; a Dragon Scale wakes a spent vein, and a Heart on 9 living veins is cradled",
   "info.endoverhaul.heartvein": "The living wood of the Heart Tree. Within 8 blocks of a Dragon Heart it glows and beats; away from one it goes grey in about a day. A cut always drops it spent; a Dragon Scale near a Heart wakes it.\n\nSet a Dragon Heart on a 3x3 of living Heartvein and it keeps the land half alive for 24 blocks, with no dragon. Pulse Pods sprout on its sides.",
@@ -2483,5 +2485,10 @@
   "subtitles.endoverhaul.item.slingshot.shoot": "Slingshot fires",
   "subtitles.endoverhaul.item.slingshot.hit": "Shot hits",
   "subtitles.endoverhaul.item.slingshot.load": "Pouch closes",
-  "subtitles.endoverhaul.item.void_mote.burst": "Void Mote flares"
+  "subtitles.endoverhaul.item.void_mote.burst": "Void Mote flares",
+  "subtitles.endoverhaul.block.deep_breach.inhale": "Deep Breach draws breath",
+  "subtitles.endoverhaul.block.deep_breach.exhale": "Deep Breach breathes out",
+  "subtitles.endoverhaul.block.deep_breach.hiss": "Stopped vent hisses",
+  "subtitles.endoverhaul.block.deep_breach.strain": "Deep Breach holds its breath",
+  "subtitles.endoverhaul.block.deep_breach.blow": "Deep Breach blows"
 }

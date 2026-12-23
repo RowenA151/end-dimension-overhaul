@@ -11,6 +11,7 @@ import io.github.rowena151.endoverhaul.registry.ModDungeons;
 import io.github.rowena151.endoverhaul.terrain.CaveSites;
 import io.github.rowena151.endoverhaul.under.HeartHollows;
 import io.github.rowena151.endoverhaul.under.AmethystHush;
+import io.github.rowena151.endoverhaul.under.BreachBreath;
 import io.github.rowena151.endoverhaul.under.CrystalChoir;
 import io.github.rowena151.endoverhaul.under.UnderBiomes;
 import io.github.rowena151.endoverhaul.worldgen.CaveBiomeDensity;
@@ -456,6 +457,19 @@ final class CaveFixTour {
     }
 
     /** The way down a Deep Breach: its mouth, the shaft from the lip, a rest ledge, the Throat and the landing slab under it. */
+    /** Sets obsidian on every vent of the toured breach and looks up its shaft. */
+    private static void stopVents(String p) {
+        CaveSites.Site s = SITES.get("breach");
+        var b = s == null ? null : BreachBreath.at(end, new BlockPos(s.sx(), 40, s.sz()), 8);
+        if (b == null) return;
+        BreachBreath.close(end, b); // the tour world remembers the last tour's blow
+        b = BreachBreath.at(end, new BlockPos(s.sx(), 40, s.sz()), 8);
+        for (BlockPos v : b.ventSpots()) end.setBlockAndUpdate(v.above(), net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState());
+        EndOverhaul.LOGGER.info("TOUR {} stopped {} vents, mouth {}", p, b.vents(), b.shape().mouth());
+        double[] a = CaveSites.axis(s, s.top() + 8), t = CaveSites.axis(s, 60);
+        eye(a[0], s.top() + 8, a[1], t[0], 60, t[1]);
+    }
+
     private static void breach(VisualPassTour.Sink sink) {
         String p = "cvf-breach";
         sink.add(p + "-mouth", List.of(), 360, () -> {
@@ -481,6 +495,34 @@ final class CaveFixTour {
             double t = CaveSites.ledgeAngle(s, y), r = s.kind().shaftR();
             eye(a[0] - Math.cos(t) * r * 0.6, y + 4, a[1] - Math.sin(t) * r * 0.6, a[0] + Math.cos(t) * r, y + 1, a[1] + Math.sin(t) * r);
         });
+        // every vent stopped, seen from the ledge as it strains and blows, then a survival player thrown out of it
+        sink.add(p + "-blow", List.of(), 60, () -> stopVents(p));
+        for (int i = 0; i < 12; i++) sink.add(p + "-blow" + i, List.of(), 18, () -> {
+            CaveSites.Site s = SITES.get("breach");
+            var b = s == null ? null : BreachBreath.at(end, new BlockPos(s.sx(), 40, s.sz()), 8);
+            EndOverhaul.LOGGER.info("TOUR cvf breach {} player {} {}", b == null ? "?" : b.phase(), player().gameMode.getGameModeForPlayer(), player().position());
+            if (b != null && b.phase() == BreachBreath.Phase.STRAIN && player().isSpectator()) {
+                BlockPos v = null; // standing room on the lowest ledge, by its vent
+                for (BlockPos q : BlockPos.withinManhattan(b.ventSpots().get(0).above(), 4, 2, 4))
+                    if (end.getBlockState(q).isAir() && end.getBlockState(q.above()).isAir() && end.getBlockState(q.below()).isSolidRender(end, q.below())) {
+                        v = q.immutable();
+                        break;
+                    }
+                if (v == null) return;
+                double[] a = CaveSites.axis(s, 60);
+                player().setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                eye(v.getX() + 0.5, v.getY() + 1.62, v.getZ() + 0.5, a[0], 60, a[1]);
+            }
+        });
+        sink.add(p + "-after", List.of("gamemode spectator"), 40, () -> {});
+        // and once more with its breath back, from over the rim
+        sink.add(p + "-rim", List.of(), 60, () -> {
+            CaveSites.Site s = SITES.get("breach");
+            if (s == null) return;
+            stopVents(p);
+            mouth(UnderBiomes.DEEP_BREACH, 24, 10);
+        });
+        for (int i = 0; i < 12; i++) sink.add(p + "-rim" + i, List.of(), 18, () -> {});
         sink.add(p + "-slab", List.of(), 160, () -> {
             CaveSites.Site s = SITES.get("breach");
             if (s == null) return;

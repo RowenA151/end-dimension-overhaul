@@ -115,10 +115,18 @@ the site's seed; each chunk sets only its own columns.
 - **Lantern Hollow** (`under.lanternHollow`): great chorus roots arch from the roof to the foot of the walls (`rootsMin`-`rootsMax`),
   rootlets between them, never in a Moth Roost's column; the walls are calmer.
 - **Deep Breach** (`under.deepBreach`): the landing slab's moss is patches (`slabMossCover`), with fangs fallen from the lip
-  standing round the pool (`fallenFangs*`), clear of the Reliquary's door.
+  standing round the pool (`fallenFangs*`), clear of the Reliquary's door. Down the shaft a rib of Void Slate winds from ledge to
+  ledge (`ribWidth`, `ribMoss`) and Abyss Moss lights the wall round each vent (`ventMossRadius`), so the next ledge can be seen.
+  **It breathes** (2026-12-23, `under/BreachBreath`, `client/BreachAir`): every `breathEvery` ticks it draws breath, then lets it go
+  and carries up whoever is in the air in the shaft and doesn't crouch. A full block on a natural vent stops it: it hisses, higher
+  the more are stopped, and the breaths grow harder (`breathHarder`). With every vent stopped, on the ledges and the rim
+  (`blowLeastVents` at least), it holds its breath for `blowStrainTicks`, shaking, and **blows**: the stoppers fly off as drops,
+  everyone in the shaft is thrown out of the mouth and let down with Slow Falling, and what it had swallowed (loot table
+  `gameplay/breach_swallowed`) rains round the rim. Clearing a vent in time ends it in a sigh. Then it is spent for `blowRest`
+  (kept over a restart) and breathes faintly. Containers and more slate don't stop a vent.
 - **Air** (`client/CaveAir`, `under.caveAir`): motes lift in the Lantern Hollow and glints run over the Crystal Hollow, both by the
   live life value; the Breach's draft carries flecks up the shaft.
-- Tests: `CaveShapesTest`, `HeartHollowGameTests.theBeatRunsOutAlongLivingVeinsOnly`, the caves' smoke checks. Tour `cvf-<cave>`, `cvf-choir`.
+- Tests: `CaveShapesTest`, `HeartHollowGameTests.theBeatRunsOutAlongLivingVeinsOnly`, the caves' smoke checks. Tour `cvf-<cave>`, `cvf-choir`, `cvf-breach`.
 
 ## Strayed Halls (2026-12-22, Rowen: "some teleport dungeons in these cave biomes rarely as well")
 About one cave in ten holds a **stray doorway** (`strayedHalls.chance`, before the few caves with no level ground for it): a frame of
