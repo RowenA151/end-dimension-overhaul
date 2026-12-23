@@ -59,8 +59,8 @@ public final class SkyObservatory {
 
     /** Heights over the Halo's platform: the arena's floor and the bowl's rim. */
     private static final int FLOOR = -19, RIM = -12;
-    /** Distances from the middle: the floor's edge, the last tier's, the rim's, the stair's middle, the vault. */
-    private static final double INNER = 11, TIERS = 17, OUTER = 19.3, STAIR = 18.5, VAULT = 10;
+    /** Distances from the middle: the floor's edge, the last tier's, the rim's, the stair's middle, the vault, the sighting stones. */
+    private static final double INNER = 11, TIERS = 17, OUTER = 19.3, STAIR = 18.5, VAULT = 10, SIGHT = 6;
     /** The stair's turn for each block down: a stride and a half. */
     private static final double PACE = 1.5 / STAIR;
     /** The star over the platform; the volume's half width, lowest and highest. */
@@ -118,6 +118,7 @@ public final class SkyObservatory {
             greatGlass();
             for (int k = 0; k < o.cells(); k++) cell(k);
             things();
+            sights();
             for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) v.set(x, FLOOR, z, Mat.CRACKED_BRICKS);
             v.set(0, FLOOR, 0, Mat.END_STONE_BRICKS);
             v.set(0, FLOOR + 1, 0, Mat.OBSERVATORY_CORE);
@@ -411,6 +412,21 @@ public final class SkyObservatory {
             v.set(x, FLOOR, z, Mat.END_STONE_BRICKS);
             for (int h = 2; h <= 3; h++) v.set(x, FLOOR + h, z, null);
             v.set(x, FLOOR + 1, z, Math.abs(x) >= Math.abs(z) ? x > 0 ? Mat.TRIAL_VAULT_WEST : Mat.TRIAL_VAULT_EAST : z > 0 ? Mat.TRIAL_VAULT_NORTH : Mat.TRIAL_VAULT_SOUTH);
+        }
+
+        /**
+         * The sighting stones: four on the map's floor, each with a notch a star was lined up in from the middle, one of them
+         * snapped. In a fight they are what a player gets behind when a Shellward's Glare charges.
+         */
+        private void sights() {
+            int snapped = (int) (u(190) * 4);
+            for (int k = 0; k < 4; k++) {
+                double b = o.glass() + Math.PI / 4 + k * Math.PI / 2 + 0.3 * (u(191 + k) - 0.5);
+                for (int w = -1; w <= 1; w++) {
+                    int x = (int) Math.round(Math.cos(b) * SIGHT - Math.sin(b) * w), z = (int) Math.round(Math.sin(b) * SIGHT + Math.cos(b) * w), tall = w == 0 || k == snapped ? 2 : 3;
+                    for (int h = 0; h <= tall; h++) v.set(x, FLOOR + h, z, w == 0 && h == tall ? Mat.CHISELED_BRICKS : brick(x, h, z));
+                }
+            }
         }
 
         /** Light, the First's urns, and what has broken off. */

@@ -15,8 +15,8 @@
     ],
     [
       { "entity": "endoverhaul:shellward", "count": 1, "from": "back", "lead": true },
-      { "entity": "endoverhaul:shellless_shulker", "count": 2, "from": "flanks", "after": 60 },
-      { "entity": "endoverhaul:stilled", "count": 1, "from": "ring", "after": 200 }
+      { "entity": "endoverhaul:shellless_shulker", "count": 2, "from": "flanks", "after": 100, "fixed": true },
+      { "entity": "endoverhaul:stilled", "count": 1, "from": "ring", "after": 200, "fixed": true }
     ]
   ],
   "hazards": {
