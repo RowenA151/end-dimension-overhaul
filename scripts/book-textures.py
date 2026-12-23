@@ -25,7 +25,7 @@ VAN = os.path.join(sys.argv[1], 'assets/minecraft/textures')
 
 # icon name -> spec (see above)
 ICONS = {
- 'abyss-moss':'item:endoverhaul:abyss_moss', 'amethyst':'v:item/amethyst_shard', 'awkward':'potion:385dc6',
+ 'abyss-moss':'item:endoverhaul:abyss_moss', 'amethyst':'v:item/amethyst_shard', 'armadillo-scute':'v:item/armadillo_scute', 'awkward':'potion:385dc6',
  'bleached-fan':'m:block/bleached_domain_coral_fan', 'bone-meal':'v:item/bone_meal',
  'book-firstsight':'v:item/enchanted_book', 'book-homing':'v:item/enchanted_book', 'book-pinning':'v:item/enchanted_book',
  'book-voidbane':'v:item/enchanted_book', 'book-voidstep':'v:item/enchanted_book', 'breath':'v:item/dragon_breath',
@@ -44,7 +44,7 @@ ICONS = {
  'ct-clump':'item:endoverhaul:potion_clump:1=33ebff',
  'ct-crumbled':'item:endoverhaul:crumbled_purpur', 'ct-elytra':'m:item/dragonwing_elytra',
  'ct-fragment':'m:item/architectural_fragment', 'ct-glowstone':'v:item/glowstone_dust', 'ct-potion':'potion:33ebff',
- 'ct-redstone':'v:item/redstone', 'ct-residue':'m:item/brewer_residue', 'ct-rubble':'item:endoverhaul:fragment_rubble',
+ 'ct-redstone':'v:item/redstone', 'ct-sprouts':'item:endoverhaul:duskcap_sprouts', 'ct-rubble':'item:endoverhaul:fragment_rubble',
  'ct-shell':'v:item/shulker_shell', 'ct-sugar':'v:item/sugar', 'ct-xpbottle':'v:item/experience_bottle',
  'debris':'item:minecraft:ancient_debris', 'diamond':'v:item/diamond', 'draconic-compass':'m:item/draconic_compass_00',
  'dragon-egg':'item:minecraft:dragon_egg', 'dragon-head':'crop:v:entity/enderdragon/dragon:128,46,16,16',
@@ -87,7 +87,7 @@ ICONS = {
  'severed-tether':'m:item/severed_tether', 'shelf-bud':'m:block/large_shelf_crystal_bud',
  'shelf-crystal':'item:endoverhaul:shelf_crystal', 'smithing':'v:item/spire_armor_trim_smithing_template',
  'spore-puff':'item:endoverhaul:spore_puff', 'spyglass':'m:item/amethyst_spyglass',
- 'stabilised-chorus':'m:item/stabilised_chorus_fruit', 'string':'v:item/string', 'sugar':'v:item/sugar',
+ 'stabilised-chorus':'m:item/stabilised_chorus_fruit', 'string':'v:item/string', 'sugar':'v:item/sugar', 'sugar-cane':'v:item/sugar_cane',
  'suspended-stone':'item:endoverhaul:suspended_end_stone', 'sword':'v:item/netherite_sword',
  'tear-cube':'egg:2a104a:06020c', 'tearspout':'model:endoverhaul:block/tearspout',
  'tendril-mat':'item:endoverhaul:tendril_mat', 'tendril-pod':'m:item/tendril_pods', 'tether':'m:item/rift_tether',

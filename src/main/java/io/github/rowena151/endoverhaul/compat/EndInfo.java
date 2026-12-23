@@ -57,7 +57,6 @@ public final class EndInfo {
             "bleached_domain_coral_fan",
             "stabilised_chorus_fruit",
             "potion_clump",
-            "brewer_residue",
             "bottled_culture",
             "shelf_crystal",
             "drift_crystal",
@@ -351,6 +350,12 @@ public final class EndInfo {
                 for (ItemStack bottle : io.github.rowena151.endoverhaul.brewer.Cultures.examples())
                     out.add(new Page(bottle, Component.translatable("info.endoverhaul." + id),
                             id + "/" + bottle.get(io.github.rowena151.endoverhaul.registry.ModBrewer.CULTURE.get()).unwrapKey().orElseThrow().location().getPath()));
+                continue;
+            }
+            if (id.equals("potion_clump")) { // told apart by potion likewise
+                for (ItemStack clump : io.github.rowena151.endoverhaul.brewer.PotionClumpItem.examples())
+                    out.add(new Page(clump, Component.translatable("info.endoverhaul." + id), id + (io.github.rowena151.endoverhaul.brewer.PotionClumpItem.splash(clump) ? "/splash/" : "/") + clump.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS)
+                            .potion().orElseThrow().unwrapKey().orElseThrow().location().toString().replace(':', '/')));
                 continue;
             }
             out.add(new Page(new ItemStack(item), Component.translatable("info.endoverhaul." + id), id));

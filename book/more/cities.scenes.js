@@ -281,12 +281,12 @@ SC.cities_brewer = () => {
         const flee = t > 3 && t < 10.5, bz = flee ? lerp(-1, -4.6, cl((t-3)/4)) : t < 3 ? 0 : -4.6; this.b.position.set(Math.sin(T*4)*(flee ? .25 : 0), .1 + (t > 11 && t < 13 ? Math.abs(Math.sin(T*6))*.4 : 0), bz); this.b.userData.anim(T*(flee?3:1));
         this.r.position.set(pp.x, .55, pp.z); this.r.visible = t < 10.5; this.fr.visible = t < 10.6; showBurst(this.hb, V3(0,1,-4.6), (t-10.6)/.8);
         lab(L,0, t < 10.5 ? (flee ? 'Feral: it runs from you' : 'Feral End Brewer') : 'Calmed: it shows off its bulb', this.b.position.clone().add(V3(0,1.6,0))); lab(L,1,'8 blocks',pp.x + 5.6,.8,pp.z + 5.6); L[1].hide = t > 10.5; lab(L,2,'Broken cage',.4,1.4,.4); }},
-    bud:{name:'Budding', cam:{t:V3(0,1,0), d:9}, build(g){ deck(g); this.b = brewerModel(); this.b.scale.setScalar(.66); g.add(this.b); this.baby = brewerModel(); g.add(this.baby); this.res = itemModel('ct-residue',.04); g.add(this.res); this.pl = holder(); this.pl.position.set(2.3,.5,-.9); this.pl.rotation.y = -1.95; g.add(this.pl); },
-      film:{dur:18, steps:[[0,'Every brew leaves Brewer Residue. With a glass bottle it makes an Awkward Potion.'],[4,'Feed a Brewer its own residue and it brews itself: the brew ends in a bud, not clumps.'],[9,'A baby Brewer buds off beside it. It is too small to brew, and grows up in a day.'],[14,'A Brewer buds once a day at most, so a ship’s Brewer can become a whole cellar.']],
+    bud:{name:'Budding', cam:{t:V3(0,1,0), d:9}, build(g){ deck(g); this.b = brewerModel(); this.b.scale.setScalar(.66); g.add(this.b); this.baby = brewerModel(); g.add(this.baby); this.res = itemModel('ct-sprouts',.04); g.add(this.res); this.pl = holder(); this.pl.position.set(2.3,.5,-.9); this.pl.rotation.y = -1.95; g.add(this.pl); },
+      film:{dur:18, steps:[[0,'A Brewer breeds by budding, as yeast does. It wants a small mushroom: Duskcap Sprouts, or a Brown Mushroom.'],[4,'Fed one, it ferments and brews itself: the brew ends in a bud, not clumps.'],[9,'A baby Brewer buds off beside it. It is too small to brew, and grows up in a day.'],[14,'A Brewer buds once a day at most, so a ship’s Brewer can become a whole cellar.']],
         cam:t => ({p:kf([[0,3,3,5],[18,-3,3,5]],t), t:V3(0,.8,0)})},
       upd(t,T,L){ this.b.userData.anim(T*(t>5&&t<9?3:1)); this.pl.userData.walk(T,false); this.res.visible = t > 4 && t < 5.5; this.res.position.copy(vlerp(V3(1.9,1.5,-.6), V3(0,.8,0), cl((t-4)/1.4)));
         const g2 = cl((t-9)/1.5); this.baby.visible = t > 9; this.baby.scale.setScalar(.12 + g2*.12 + cl((t-14)/4)*.1); this.baby.position.set(.9*g2,.05,-.4*g2); this.baby.userData.anim(T*1.5);
-        lab(L,0, t < 9 ? (t < 5 ? 'Brewer Residue' : 'Brewing itself') : 'A bud: young, too small to brew', t < 9 ? V3(0,2,0) : V3(.9,1.2,-.4)); }}
+        lab(L,0, t < 9 ? (t < 5 ? 'Duskcap Sprouts' : 'Brewing itself') : 'A bud: young, too small to brew', t < 9 ? V3(0,2,0) : V3(.9,1.2,-.4)); }}
   };
   return picker(s, defs, 'caged', 4);
 };

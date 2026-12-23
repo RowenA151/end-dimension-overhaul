@@ -120,6 +120,7 @@ final class FilmTour {
         if (onlys.stream().anyMatch(o -> "film-blink-".startsWith(o))) blink(end, sink);
         if (onlys.stream().anyMatch(o -> "film-jaws-".startsWith(o))) jaws(end, sink);
         if (onlys.stream().anyMatch(o -> "film-pour-".startsWith(o))) pour(end, sink);
+        if (onlys.stream().anyMatch(o -> "film-overfull-".startsWith(o))) overfull(end, sink);
         if (onlys.stream().anyMatch(o -> "film-change-".startsWith(o))) change(end, sink);
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-edge-" + f.mob() + "-").startsWith(o))) edges(end, f, sink);
@@ -874,6 +875,43 @@ final class FilmTour {
             bring(end, "endoverhaul:end_brewer", ",BreathFed:8,Changing:1b", X - 0.5, Z + 1.5, 200);
         });
         sink.add("film-pour-cut", List.of("tick rate 20"), 5, () -> {
+            fixed = null;
+            cut();
+        });
+    }
+
+    /** A Brewer overfilled (scripts/film.sh overfull): a player puts in the last two gunpowder, it stands and strains, runs at a Spider and bursts; then a wild one is shot. */
+    private static void overfull(ServerLevel end, VisualPassTour.Sink sink) {
+        sink.add("film-overfull-set", List.of("tick rate 20", END + "tp @s " + (X + 0.5) + " " + (Y + 0.6) + " " + (Z - 5.0) + " 0 6"), 30, () -> {
+            cut();
+            strike(end);
+            build(end, Set.FLOOR);
+        });
+        sink.add("film-overfull-roll", List.of("tick rate 10"), 10, () -> {
+            fixed = new Vec3(X + 0.5, Y + 1.1, Z + 1.5);
+            actor = bring(end, "endoverhaul:end_brewer", ",BrewState:2,Clumps:3,Gunpowder:2,Potion:\"minecraft:slowness\"", X + 0.5, Z + 1.5, 190);
+        });
+        Runnable gunpowder = () -> {
+            var p = end.getServer().getPlayerList().getPlayers().getFirst();
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GUNPOWDER));
+            actor.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND); // not interactOn: whoever films may be a spectator
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+        };
+        sink.add("film-overfull-look", List.of(), 60, () -> roll("overfull"));
+        sink.add("film-overfull-third", List.of(), 60, gunpowder);
+        sink.add("film-overfull-fourth", List.of(), 220, gunpowder);
+        sink.add("film-overfull-chase", List.of(), 170, () -> {
+            fixed = new Vec3(X + 3, Y + 1.0, Z + 3);
+            bring(end, "minecraft:spider", ",NoAI:1b", X + 7, Z + 5, 90);
+        });
+        sink.add("film-overfull-wild", List.of(), 90, () -> {
+            strike(end);
+            fixed = new Vec3(X + 0.5, Y + 1.0, Z + 1.5);
+            actor = bring(end, "endoverhaul:end_brewer", ",BrewState:2,Clumps:3,Gunpowder:4,Overfull:1b,Feral:1b,Potion:\"minecraft:harming\"", X + 0.5, Z + 1.5, 170);
+            bring(end, "minecraft:pig", "", X + 2.4, Z + 2.0, 90);
+        });
+        sink.add("film-overfull-shot", List.of(), 60, () -> actor.hurt(end.damageSources().generic(), 40));
+        sink.add("film-overfull-cut", List.of("tick rate 20"), 5, () -> {
             fixed = null;
             cut();
         });

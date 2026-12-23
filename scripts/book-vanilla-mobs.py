@@ -2,12 +2,14 @@
 
 Usage: python3 scripts/book-vanilla-mobs.py <vanilla assets root, e.g. /tmp/mc/vt> book/creatures
 Vanilla entities are Java ModelPart models, not GeckoLib files, so their geometry (the classic layer definitions:
-HumanoidModel/PlayerModel, EndermanModel, EndermiteModel, ShulkerModel, OcelotModel, FoxModel, CodModel, ElytraModel) is written out here
+HumanoidModel/PlayerModel, EndermanModel, EndermiteModel, ShulkerModel, OcelotModel, FoxModel, CodModel, CreeperModel, ArmadilloModel,
+ElytraModel) is written out here
 and converted to the book's Blockbench space (Java to Blockbench: x and y negate about the feet at y 24, a half turn
 about z, so rotations negate x and y). Their walk and idle cycles are procedural in game; the clips here follow the
 same maths as keyframes. Writes creatures/vanilla.js (window.MOBD entries, loaded up front by index.html) and the
 textures: player-<skin>.png, enderman.png (+ enderman-aberrant.png, the mod's skin), endermite.png, shulker.png
-(+ shulker-cracked.png with the mod's crack layer), zombie.png, cat.png, fox.png, cod.png, elytra.png.
+(+ shulker-cracked.png with the mod's crack layer), zombie.png, cat.png, fox.png, cod.png, creeper.png,
+armadillo.png, elytra.png.
 """
 import json, math, os, sys
 from PIL import Image
@@ -232,6 +234,43 @@ OP = [['body', None, (0, 22, 0), (0, 0, 0), [(0, 0, -1, -2, 0, 2, 4, 7, 0, False
 ot = rgba(f'{TEX}/fish/cod.png'); D = model(OP, 32, 32, ot)
 D['anims'] = [clip('swim', .52, 'loop', lambda u: {'tail_fin': {'rotation': [0, S(u * 2 * PI) * 26, 0]}, 'body': {'rotation': [0, S(u * 2 * PI) * 3, 0]}})]
 OUT['cod'] = D; save(ot, 'cod')
+# --- a creeper (CreeperModel): it walks on four stumps, and stands with its head turning ---
+KP = [['head', None, (0, 6, 0), (0, 0, 0), [(0, 0, -4, -8, -4, 8, 8, 8, 0, False)]],
+      ['body', None, (0, 6, 0), (0, 0, 0), [(16, 16, -4, 0, -2, 8, 12, 4, 0, False)]],
+      ['right_hind_leg', None, (-2, 18, 4), (0, 0, 0), [(0, 16, -2, 0, -2, 4, 6, 4, 0, False)]],
+      ['left_hind_leg', None, (2, 18, 4), (0, 0, 0), [(0, 16, -2, 0, -2, 4, 6, 4, 0, False)]],
+      ['right_front_leg', None, (-2, 18, -4), (0, 0, 0), [(0, 16, -2, 0, -2, 4, 6, 4, 0, False)]],
+      ['left_front_leg', None, (2, 18, -4), (0, 0, 0), [(0, 16, -2, 0, -2, 4, 6, 4, 0, False)]]]
+kt = rgba(f'{TEX}/creeper/creeper.png'); D = model(KP, 64, 32, kt)
+def creeper_walk(u):
+    a = u * 2 * PI
+    return {'right_hind_leg': {'rotation': [jx(C(a) * .8), 0, 0]}, 'left_hind_leg': {'rotation': [jx(C(a + PI) * .8), 0, 0]},
+            'right_front_leg': {'rotation': [jx(C(a + PI) * .8), 0, 0]}, 'left_front_leg': {'rotation': [jx(C(a) * .8), 0, 0]}}
+D['anims'] = [clip('idle', 4, 'loop', lambda u: {'head': {'rotation': [0, S(u * 2 * PI) * 10, 0]}}), clip('walk', .6, 'loop', creeper_walk)]
+OUT['creeper'] = D; save(kt, 'creeper')
+# --- an armadillo (ArmadilloModel), unrolled: it trundles, stands, and noses at the ground ---
+RP = [['body', None, (0, 21, 4), (0, 0, 0), [(0, 20, -4, -7, -10, 8, 8, 12, .3, False), (0, 40, -4, -7, -10, 8, 8, 12, 0, False)]],
+      ['tail', 'body', (0, 18, 5), (.5061, 0, 0), [(44, 53, -.5, -.0865, .0933, 1, 6, 1, 0, False)]],
+      ['head', 'body', (0, 19, -7), (0, 0, 0), []],
+      ['head_cube', 'head', (0, 19, -7), (-.3927, 0, 0), [(43, 15, -1.5, -1, -1, 3, 5, 2, 0, False)]],
+      ['right_ear', 'head', (-1.5, 18, -7.6), (.1886, -.3864, -.0718), [(43, 10, -2, -3, 0, 2, 5, 0, 0, False)]],
+      ['left_ear', 'head', (1.5, 18, -7.6), (.1886, .3864, .0718), [(47, 10, 0, -3, 0, 2, 5, 0, 0, False)]],
+      ['right_hind_leg', None, (-2, 21, 4), (0, 0, 0), [(51, 31, -1, 0, -1, 2, 3, 2, 0, False)]],
+      ['left_hind_leg', None, (2, 21, 4), (0, 0, 0), [(42, 31, -1, 0, -1, 2, 3, 2, 0, False)]],
+      ['right_front_leg', None, (-2, 21, -4), (0, 0, 0), [(51, 43, -1, 0, -1, 2, 3, 2, 0, False)]],
+      ['left_front_leg', None, (2, 21, -4), (0, 0, 0), [(42, 43, -1, 0, -1, 2, 3, 2, 0, False)]]]
+rt = rgba(f'{TEX}/armadillo.png'); D = model(RP, 64, 64, rt)
+def armadillo_idle(u):
+    a = u * 2 * PI
+    return {'head': {'rotation': [S(a * 2) * 5, S(a) * 12, 0]}, 'tail': {'rotation': [0, S(a) * 8, 0]},
+            'right_ear': {'rotation': [max(0, S(a * 5)) * 10, 0, 0]}, 'left_ear': {'rotation': [max(0, S(a * 5 + 1)) * 10, 0, 0]}}
+def armadillo_walk(u):
+    a = u * 2 * PI; leg = 30
+    return {'right_hind_leg': {'rotation': [C(a) * leg, 0, 0]}, 'left_hind_leg': {'rotation': [-C(a) * leg, 0, 0]},
+            'right_front_leg': {'rotation': [-C(a) * leg, 0, 0]}, 'left_front_leg': {'rotation': [C(a) * leg, 0, 0]},
+            'body': {'rotation': [0, 0, S(a) * 4]}, 'head': {'rotation': [S(a * 2) * 4, 0, 0]}, 'tail': {'rotation': [0, S(a) * 10, 0]}}
+D['anims'] = [clip('idle', 4, 'loop', armadillo_idle, steps=30), clip('walk', .7, 'loop', armadillo_walk)]
+OUT['armadillo'] = D; save(rt, 'armadillo')
 # --- elytra (ElytraModel), spread as when gliding; pivots at the player's shoulders, 2 px behind the back ---
 EL = [['left_wing', None, (5, 0, 2), (.35, 0, -PI / 2 * .9), [(22, 0, -10, 0, 0, 10, 20, 2, 1, False)]],
       ['right_wing', None, (-5, 0, 2), (.35, 0, PI / 2 * .9), [(22, 0, 0, 0, 0, 10, 20, 2, 1, True)]]]
@@ -241,6 +280,6 @@ D['anims'] = [clip('glide', 3, 'loop', lambda u: {'left_wing': {'rotation': [S(u
 OUT['elytra'] = D; save(lt, 'elytra')
 
 with open(f'{dst}/vanilla.js', 'w') as fo:
-    fo.write('// Generated by scripts/book-vanilla-mobs.py: vanilla 1.21.1 mobs (player, zombie, enderman, endermite, shulker, cat, fox, cod, elytra).\n')
+    fo.write('// Generated by scripts/book-vanilla-mobs.py: vanilla 1.21.1 mobs (player, zombie, enderman, endermite, shulker, cat, fox, cod, creeper, armadillo, elytra).\n')
     fo.write('Object.assign(window.MOBD||(window.MOBD={}),' + json.dumps(OUT, separators=(',', ':')) + ');\n')
 print('wrote', ', '.join(OUT))
