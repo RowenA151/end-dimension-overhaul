@@ -2,11 +2,16 @@ package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.OnlookerConfig;
-import io.github.rowena151.endoverhaul.onlooker.LedgerMath;
+import io.github.rowena151.endoverhaul.onlooker.CrystalBeds;
+import io.github.rowena151.endoverhaul.onlooker.KeptXp;
 import io.github.rowena151.endoverhaul.onlooker.Onlooker;
-import io.github.rowena151.endoverhaul.onlooker.OnlookerLedger;
+import io.github.rowena151.endoverhaul.onlooker.XpMath;
+import io.github.rowena151.endoverhaul.registry.ModFirst;
+import io.github.rowena151.endoverhaul.registry.ModHoard;
 import io.github.rowena151.endoverhaul.registry.ModOnlookers;
-import net.minecraft.commands.arguments.EntityAnchorArgument;
+import io.github.rowena151.endoverhaul.hoard.SteepedEndStoneBlockEntity;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -22,9 +27,9 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The Onlooker (docs/19): its shared ledger takes and gives back exactly what moves (sneak-gaze to pay in, gaze to draw
- * out, one level per transferTicks however many eyes are held), a death in its sight banks the whole bar and the
- * ledger survives the respawn with nothing kept twice, and a hostile creature near its player draws its eye.
+ * The Onlooker (docs/19): it draws XP out of sculk without ever changing a block of it, fills a Hoard Crystal, guards
+ * its bed with a beam that pulls levels into a stone before it hurts, and sets a death in its sight into a stone that
+ * gives back every point; and a hostile creature near its player draws its eye.
  */
 @GameTestHolder(EndOverhaul.MODID)
 @PrefixGameTestTemplate(false)
@@ -35,7 +40,6 @@ public class OnlookerGameTests {
         p.setGameMode(GameType.SURVIVAL);
         Vec3 abs = h.absoluteVec(at);
         p.moveTo(abs.x, abs.y, abs.z);
-        OnlookerLedger.setBalance(p, 0);
         return p;
     }
 
@@ -46,125 +50,205 @@ public class OnlookerGameTests {
         return o;
     }
 
-    private static void lookAt(ServerPlayer p, Onlooker o) {
-        p.lookAt(EntityAnchorArgument.Anchor.EYES, o.getEyePosition());
-    }
-
     private static void done(GameTestHelper h, ServerPlayer... ps) {
         for (ServerPlayer p : ps) h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
     }
 
-    @GameTest(template = "empty5", batch = "onlooker", timeoutTicks = 700)
-    public static void aHeldGazePaysLevelsInSneakingAndDrawsThemOutStanding(GameTestHelper h) {
+    private static void floor(GameTestHelper h, int size, net.minecraft.world.level.block.Block b) {
+        for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) h.setBlock(new BlockPos(x, 0, z), b);
+    }
+
+    private static int points(GameTestHelper h, BlockPos abs) {
+        return h.getLevel().getBlockEntity(abs) instanceof SteepedEndStoneBlockEntity be ? be.points() : -1;
+    }
+
+    /** The stones brimming with XP within {@code r} of {@code at}. */
+    private static List<BlockPos> kept(GameTestHelper h, BlockPos at, int r) {
+        List<BlockPos> out = new ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-r, -r, -r), at.offset(r, r, r))) if (KeptXp.kept(h.getLevel(), p)) out.add(p.immutable());
+        return out;
+    }
+
+    private static int orbs(GameTestHelper h, BlockPos at) {
+        var all = h.getLevel().getEntitiesOfClass(ExperienceOrb.class, new AABB(at).inflate(3));
+        int n = all.stream().mapToInt(x -> x.getValue() * ((io.github.rowena151.endoverhaul.mixin.ExperienceOrbAccessor) x).endoverhaul$count()).sum();
+        all.forEach(ExperienceOrb::discard);
+        return n;
+    }
+
+    @GameTest(template = "empty5", batch = "onlooker_death", timeoutTicks = 100)
+    public static void aDeathInSightSetsTheWholeBarIntoAStone(GameTestHelper h) {
+        floor(h, 5, Blocks.END_STONE);
         Onlooker o = eye(h, new Vec3(2.5, 2.0, 4.5));
         ServerPlayer p = player(h, new Vec3(2.5, 1, 0.5));
-        long start = LedgerMath.total(10, 3);
-        OnlookerLedger.setPoints(p, start);
-        lookAt(p, o);
-        h.assertTrue(o.gazedBy(p), "the player is not looking the Onlooker in the eye");
-        p.setShiftKeyDown(true);
-        int gaze = OnlookerConfig.gazeTicks(), step = OnlookerConfig.transferTicks();
-        // A glance does nothing: short of the gaze time, not a point has moved.
-        h.runAfterDelay(gaze - 10, () -> {
-            h.assertTrue(OnlookerLedger.balance(p) == 0 && OnlookerLedger.points(p) == start, "XP moved before the gaze was held long enough");
-        });
-        h.runAfterDelay(gaze + 3 * step + 2, () -> {
-            long bal = OnlookerLedger.balance(p), have = OnlookerLedger.points(p);
-            h.assertTrue(bal > 0, "a sneaking gaze paid nothing in (gaze held " + o.gazeTicks(p, h.getLevel().getGameTime()) + " ticks)");
-            h.assertTrue(bal + have == start, "points were made or lost paying in: " + bal + " + " + have + " != " + start);
-            // The first step takes the bar's progress (3), then one whole level a step: 3 + need(9) + need(8) + need(7) at most.
-            h.assertTrue(bal <= 3 + LedgerMath.need(9) + LedgerMath.need(8) + LedgerMath.need(7), "it paid in faster than a level a step: " + bal);
-            h.assertTrue(o.lingerAt() != null, "a payment did not keep the Onlooker near");
-            p.setShiftKeyDown(false);
-        });
-        h.runAfterDelay(2 * gaze + 3 * step + 2 + 12 * step, () -> {
-            h.assertTrue(OnlookerLedger.balance(p) == 0, "drawing out left " + OnlookerLedger.balance(p) + " in the ledger");
-            h.assertTrue(OnlookerLedger.points(p) == start, "drawing out did not give back exactly what went in: " + OnlookerLedger.points(p));
+        long whole = XpMath.total(30, 50);
+        KeptXp.setPoints(p, whole);
+        h.assertTrue(KeptXp.witness(h.getLevel(), p) != null, "no Onlooker sees the player");
+        p.die(h.getLevel().damageSources().generic());
+        List<BlockPos> at = kept(h, p.blockPosition(), 4);
+        h.assertTrue(at.size() == 1 && points(h, at.get(0)) == whole, "the bar of " + whole + " was not set into one stone: " + at);
+        h.assertTrue(KeptXp.points(p) == 0, "the dead body still holds XP");
+        h.assertTrue(orbs(h, p.blockPosition()) == 0, "the death dropped XP as well as keeping it");
+        h.getLevel().destroyBlock(at.get(0), true);
+        int back = orbs(h, at.get(0));
+        h.assertTrue(back == whole, "the stone gave back " + back + " of " + whole);
+        o.discard();
+        done(h, p);
+    }
+
+    @GameTest(template = "empty5", batch = "onlooker_strike", timeoutTicks = 200)
+    public static void theBeamPullsLevelsIntoOneStoneAndHurtsOnlyWithNoneLeft(GameTestHelper h) {
+        floor(h, 5, Blocks.END_STONE);
+        Onlooker o = eye(h, new Vec3(2.5, 2.0, 4.5));
+        ServerPlayer p = player(h, new Vec3(2.5, 1, 0.5));
+        h.runAfterDelay(70, () -> { // past the mercy a fresh player gets
+            long start = XpMath.total(2, 4);
+            KeptXp.setPoints(p, start);
+            float health = p.getHealth();
+            for (int i = 0; i < 3; i++) o.strike(h.getLevel(), p);
+            List<BlockPos> at = kept(h, p.blockPosition(), 5);
+            h.assertTrue(KeptXp.points(p) == 0 && p.getHealth() == health, "three hits did not take two levels and a part, or hurt already: " + KeptXp.points(p) + ", " + p.getHealth());
+            h.assertTrue(at.size() == 1 && points(h, at.get(0)) == start, "what was pulled out is not in one stone: " + at);
+            o.strike(h.getLevel(), p);
+            h.assertTrue(p.getHealth() < health, "with no XP left the beam did not hurt");
+            h.getLevel().removeBlock(at.get(0), false);
+            orbs(h, at.get(0));
             o.discard();
             done(h, p);
         });
     }
 
-    @GameTest(template = "empty5", batch = "onlooker", timeoutTicks = 400)
-    public static void twoOnlookersMoveNoMoreThanOneAndNothingIsMade(GameTestHelper h) {
-        // Two eyes one behind the other: the player's gaze meets both every tick.
-        Onlooker a = eye(h, new Vec3(2.5, 2.0, 3.0));
-        Onlooker b = eye(h, new Vec3(2.5, 2.0, 4.6));
-        ServerPlayer p = player(h, new Vec3(2.5, 1, 0.5));
-        long start = LedgerMath.pointsAtLevel(30);
-        OnlookerLedger.setPoints(p, start);
-        // Near the cap: only the room left goes in.
-        long room = 40;
-        OnlookerLedger.setBalance(p, OnlookerLedger.cap() - room);
-        lookAt(p, a);
-        p.setShiftKeyDown(true);
-        h.assertTrue(a.gazedBy(p), "the near eye is not held");
-        int gaze = OnlookerConfig.gazeTicks(), step = OnlookerConfig.transferTicks();
-        h.runAfterDelay(gaze + 4 * step, () -> {
-            long bal = OnlookerLedger.balance(p);
-            h.assertTrue(bal == OnlookerLedger.cap(), "the ledger did not fill to its cap: " + bal);
-            h.assertTrue(OnlookerLedger.points(p) == start - room, "more went in than the room left: " + (start - OnlookerLedger.points(p)));
-            // A player who is gone pays nothing in, whatever is still looking at them.
-            h.getLevel().getServer().getPlayerList().remove(p);
-            OnlookerLedger.setBalance(p, 0);
-            h.assertTrue(OnlookerLedger.deposit(p, h.getLevel().getGameTime() + 1000) == OnlookerLedger.Step.NOTHING, "a removed player paid in");
-            h.assertTrue(b.isAlive(), "the far eye is gone");
-            a.discard();
-            b.discard();
-            done(h);
+    @GameTest(template = "empty27", batch = "onlooker_beam", timeoutTicks = 600)
+    public static void struckItAimsFiresAndRockStopsIt(GameTestHelper h) {
+        floor(h, 27, Blocks.END_STONE);
+        Onlooker o = h.spawn(ModOnlookers.ONLOOKER.get(), new Vec3(13.5, 6, 6.5));
+        ServerPlayer p = player(h, new Vec3(13.5, 1, 16.5));
+        long start = XpMath.pointsAtLevel(20);
+        KeptXp.setPoints(p, start);
+        h.assertTrue(o.provoke(p), "it did not turn on a survival player");
+        boolean[] seen = new boolean[2];
+        h.onEachTick(() -> {
+            seen[0] |= o.state() == Onlooker.AIM;
+            seen[1] |= o.beamEnd() != null;
+        });
+        h.runAfterDelay(OnlookerConfig.beamAimTicks() - 5, () -> h.assertTrue(KeptXp.points(p) == start, "it took XP before it had aimed"));
+        long[] then = new long[1];
+        h.runAfterDelay(160, () -> {
+            h.assertTrue(seen[0] && seen[1], "it never aimed (" + seen[0] + ") or never fired (" + seen[1] + ")");
+            h.assertTrue(KeptXp.points(p) < start, "its beam took nothing from someone standing still");
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int y = 0; y < 4; y++) // a hut of rock round them
+                if (x != 0 || z != 0 || y > 2) h.setBlock(new BlockPos(13 + x, 1 + y, 16 + z), Blocks.STONE);
+            then[0] = KeptXp.points(p);
+        });
+        h.runAfterDelay(160 + OnlookerConfig.angerTicks() + 60, () -> {
+            h.assertTrue(KeptXp.points(p) == then[0], "the beam went through rock");
+            h.assertTrue(!o.angry(), "it is still angry at someone it has not seen for long");
+            for (BlockPos at : kept(h, p.blockPosition(), 9)) h.getLevel().removeBlock(at, false);
+            h.getLevel().getEntitiesOfClass(ExperienceOrb.class, h.getBounds().inflate(8)).forEach(ExperienceOrb::discard);
+            o.discard();
+            done(h, p);
         });
     }
 
-    @GameTest(template = "empty5", batch = "onlooker", timeoutTicks = 100)
-    public static void oneLevelAStepAcrossTwoEyes(GameTestHelper h) {
-        Onlooker a = eye(h, new Vec3(2.5, 2.0, 3.0));
-        Onlooker b = eye(h, new Vec3(2.5, 2.0, 4.6));
-        ServerPlayer p = player(h, new Vec3(2.5, 1, 0.5));
-        OnlookerLedger.setPoints(p, LedgerMath.pointsAtLevel(20));
-        long now = h.getLevel().getGameTime() + 5000;
-        // Both eyes try in the same tick: only the first moves anything.
-        h.assertTrue(OnlookerLedger.deposit(p, now) == OnlookerLedger.Step.MOVED, "the first eye moved nothing");
-        long bal = OnlookerLedger.balance(p);
-        h.assertTrue(OnlookerLedger.deposit(p, now) == OnlookerLedger.Step.WAIT, "a second eye moved a level in the same tick");
-        h.assertTrue(OnlookerLedger.withdraw(p, now + 1) == OnlookerLedger.Step.WAIT, "a withdrawal skipped the step's wait");
-        h.assertTrue(bal == LedgerMath.need(19) && OnlookerLedger.balance(p) == bal, "a step moved " + bal + " points, not one level");
-        h.assertTrue(OnlookerLedger.withdraw(p, now + OnlookerConfig.transferTicks()) == OnlookerLedger.Step.MOVED, "no withdrawal after the wait");
-        h.assertTrue(OnlookerLedger.balance(p) == 0 && OnlookerLedger.points(p) == LedgerMath.pointsAtLevel(20), "a round trip was not exact");
-        h.assertTrue(a.isAlive() && b.isAlive(), "an eye died");
-        a.discard();
-        b.discard();
+    private static final BlockPos HEART = new BlockPos(5, 0, 5);
+
+    /** Open End Stone with a well in one corner, a bed founded by it, and a patch of sculk. */
+    private static CrystalBeds.Bed bed(GameTestHelper h, int sculk) {
+        for (int x = 0; x < 27; x++) for (int z = 0; z < 27; z++) {
+            h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
+            for (int y = 14; y < 48; y++) {
+                BlockPos p = h.absolutePos(new BlockPos(x, y, z));
+                if (!h.getLevel().getBlockState(p).isAir()) h.getLevel().setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+        h.setBlock(HEART, ModFirst.WELL_HEART.get());
+        BlockPos well = h.absolutePos(HEART);
+        for (int x = 0; x < sculk; x++) for (int z = 0; z < sculk; z++) h.setBlock(new BlockPos(1 + x, 0, 9 + z), Blocks.SCULK);
+        h.assertTrue(CrystalBeds.found(h.getLevel(), well), "no bed was laid out on open End Stone");
+        CrystalBeds.Bed bed = CrystalBeds.get(h.getLevel()).bedIfAny(well);
+        return bed;
+    }
+
+    private static long crystals(GameTestHelper h, CrystalBeds.Bed bed) {
+        return bed.stones.stream().filter(s -> h.getLevel().getBlockState(s).is(ModHoard.HOARD_CRYSTAL.get())).count();
+    }
+
+    private static void clear(GameTestHelper h, CrystalBeds.Bed bed) {
+        bed.live(h.getLevel()).forEach(Onlooker::discard);
+        for (BlockPos s : List.copyOf(bed.stones)) h.getLevel().setBlockAndUpdate(s, Blocks.END_STONE.defaultBlockState());
+        h.getLevel().getEntitiesOfClass(ExperienceOrb.class, h.getBounds().inflate(8)).forEach(ExperienceOrb::discard);
+    }
+
+    @GameTest(template = "empty27", batch = "onlooker_rob", timeoutTicks = 200)
+    public static void whoeverRobsABedInItsSightIsFiredOnButNotWhileItFeeds(GameTestHelper h) {
+        CrystalBeds.Bed bed = bed(h, 4);
+        h.assertTrue(crystals(h, bed) == OnlookerConfig.bedStart() && bed.live(h.getLevel()).size() == OnlookerConfig.makers(),
+                "a new bed has " + crystals(h, bed) + " crystals and " + bed.live(h.getLevel()).size() + " eyes");
+        ServerPlayer p = player(h, new Vec3(13.5, 1, 13.5));
+        CrystalBeds.feed(h.getLevel(), bed);
+        h.assertTrue(bed.phase == CrystalBeds.Phase.FEED, "with sculk beside it, it does not go down to feed");
+        BlockPos first = bed.stones.get(0), second = bed.stones.get(1);
+        p.gameMode.destroyBlock(first);
+        h.assertTrue(h.getLevel().getBlockState(first).isAir() && bed.live(h.getLevel()).stream().noneMatch(Onlooker::angry), "eyes down at the sculk turned on a robber");
+        bed.phase = CrystalBeds.Phase.WATCH;
+        p.gameMode.destroyBlock(second);
+        h.assertTrue(bed.live(h.getLevel()).stream().anyMatch(Onlooker::angry), "nobody turned on whoever mined the bed");
+        // It survives a save, eyes and stones and all.
+        CrystalBeds.Bed back = CrystalBeds.load(CrystalBeds.get(h.getLevel()).save(new net.minecraft.nbt.CompoundTag(), h.getLevel().registryAccess()), h.getLevel().registryAccess()).bedIfAny(bed.well);
+        h.assertTrue(back != null && back.stones.equals(bed.stones) && back.eyes.equals(bed.eyes) && bed.centre.equals(back.centre), "the bed was not saved as it was");
+        Onlooker one = bed.live(h.getLevel()).get(0), copy = ModOnlookers.ONLOOKER.get().create(h.getLevel());
+        copy.load(one.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+        h.assertTrue(one.shouldBeSaved() && bed.well.equals(copy.bed()), "an eye of a bed is not saved as one");
+        clear(h, bed);
         done(h, p);
     }
 
-    @GameTest(template = "empty5", batch = "onlooker", timeoutTicks = 100)
-    public static void aDeathInSightBanksTheWholeBarAndTheLedgerOutlivesTheBody(GameTestHelper h) {
-        Onlooker o = eye(h, new Vec3(2.5, 2.0, 4.5));
-        ServerPlayer p = player(h, new Vec3(2.5, 1, 0.5));
-        long whole = LedgerMath.total(30, 50);
-        OnlookerLedger.setPoints(p, whole);
-        OnlookerLedger.setBalance(p, 100);
-        h.assertTrue(OnlookerLedger.witness(h.getLevel(), p) != null, "no Onlooker sees the player");
-        p.die(h.getLevel().damageSources().generic());
-        h.assertTrue(OnlookerLedger.balance(p) == 100 + whole, "the whole bar was not banked: " + OnlookerLedger.balance(p));
-        h.assertTrue(OnlookerLedger.points(p) == 0, "the dead body still holds XP");
-        h.runAfterDelay(2, () -> {
-            int orbs = h.getLevel().getEntitiesOfClass(ExperienceOrb.class, new AABB(p.blockPosition()).inflate(4)).stream()
-                    .mapToInt(x -> x.getValue() * ((io.github.rowena151.endoverhaul.mixin.ExperienceOrbAccessor) x).endoverhaul$count()).sum();
-            h.assertTrue(orbs == 0, "the death dropped " + orbs + " XP as well as banking it");
-            // The respawned body (a new player object) inherits the ledger and none of the bar.
-            @SuppressWarnings("removal")
-            ServerPlayer reborn = h.makeMockServerPlayerInLevel();
-            reborn.restoreFrom(p, false);
-            h.assertTrue(OnlookerLedger.balance(reborn) == 100 + whole, "the ledger was lost on respawn: " + OnlookerLedger.balance(reborn));
-            h.assertTrue(OnlookerLedger.points(reborn) == 0, "the respawned player kept their XP as well");
-            // Death again with an empty bar banks nothing more.
-            reborn.moveTo(p.getX(), p.getY(), p.getZ());
-            reborn.die(h.getLevel().damageSources().generic());
-            h.assertTrue(OnlookerLedger.balance(reborn) == 100 + whole, "a second death changed the ledger");
-            h.assertTrue(o.isAlive(), "the Onlooker died");
-            o.discard();
-            done(h, p, reborn);
+    @GameTest(template = "empty27", batch = "onlooker_make", timeoutTicks = 4000)
+    public static void theyDrawOnSculkAndFillACrystal(GameTestHelper h) {
+        CrystalBeds.Bed bed = bed(h, 6);
+        long before = crystals(h, bed);
+        CrystalBeds.feed(h.getLevel(), bed);
+        h.onEachTick(() -> {
+            if (h.getTick() % 20 == 0) CrystalBeds.step(h.getLevel(), bed);
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(crystals(h, bed) > before, "no new crystal: " + bed.phase + ", carrying " + bed.live(h.getLevel()).stream().map(Onlooker::stray).toList());
+            h.assertTrue(sculk(h) == 36, "sculk was lost: " + sculk(h) + " of 36 left");
+            clear(h, bed);
+        });
+    }
+
+    private static int sculk(GameTestHelper h) {
+        int n = 0;
+        for (int x = 0; x < 27; x++) for (int z = 0; z < 27; z++) if (h.getBlockState(new BlockPos(x, 0, z)).is(Blocks.SCULK)) n++;
+        return n;
+    }
+
+    /** Rowen, 2026-12-23: they must not destroy the sculk. Twenty hungry eyes over one field for four days leave every block of it. */
+    @GameTest(template = "empty27", batch = "onlooker_sculk", timeoutTicks = 100000)
+    public static void manyOnlookersOverASculkFieldLeaveEveryBlockOfIt(GameTestHelper h) {
+        floor(h, 27, Blocks.SCULK);
+        List<Onlooker> eyes = new ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            Onlooker o = eye(h, new Vec3(3.5 + 5 * (i % 5), 5 + i % 3, 3.5 + 6 * (i / 5)));
+            o.setNoAi(false);
+            eyes.add(o);
+        }
+        int before = sculk(h);
+        long[] drawn = new long[1];
+        h.onEachTick(() -> {
+            for (Onlooker o : eyes) if (o.full()) { // always hungry
+                drawn[0] += o.stray();
+                o.setStray(0);
+            }
+        });
+        h.runAfterDelay(96000, () -> {
+            int spots = (int) (drawn[0] / Math.max(1, OnlookerConfig.sculkXp()));
+            h.assertTrue(before == 27 * 27 && sculk(h) == before, "the field lost sculk: " + sculk(h) + " of " + before);
+            h.assertTrue(spots > before, "they hardly fed, so this proves nothing: " + spots + " spots drawn on");
+            eyes.forEach(Onlooker::discard);
+            h.succeed();
         });
     }
 
@@ -175,7 +259,7 @@ public class OnlookerGameTests {
         // A wall between them: the eye cannot see the player.
         for (int x = 0; x < 5; x++) for (int y = 0; y < 5; y++) h.setBlock(new BlockPos(x, y, 2), Blocks.STONE);
         h.assertTrue(!o.sees(p), "the eye sees through stone");
-        h.assertTrue(OnlookerLedger.witness(h.getLevel(), p) != o, "the walled-off eye counts as a witness");
+        h.assertTrue(KeptXp.witness(h.getLevel(), p) != o, "the walled-off eye counts as a witness");
         o.discard();
         done(h, p);
     }

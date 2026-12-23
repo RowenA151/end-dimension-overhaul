@@ -12689,5 +12689,18 @@
       "endoverhaul:entity/chorus_moth/lead2",
       "endoverhaul:entity/chorus_moth/lead3"
     ]
+  },
+  "entity.onlooker.aim": {
+    "subtitle": "subtitles.endoverhaul.entity.onlooker.aim",
+    "sounds": [
+      "endoverhaul:entity/onlooker/aim1"
+    ]
+  },
+  "entity.onlooker.beam": {
+    "subtitle": "subtitles.endoverhaul.entity.onlooker.beam",
+    "sounds": [
+      "endoverhaul:entity/onlooker/beam1",
+      "endoverhaul:entity/onlooker/beam2"
+    ]
   }
 }

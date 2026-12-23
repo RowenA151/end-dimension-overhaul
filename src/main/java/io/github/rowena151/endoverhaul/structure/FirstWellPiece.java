@@ -953,7 +953,7 @@ public class FirstWellPiece extends BuildPiece {
 
     /**
      * Sculk where the First have stood: tongues of it creeping out of the well over the court, sculk along each one's
-     * middle and veins at its edges and tip. Never on a starter cairn (its top stays free to grow).
+     * middle, a small pool of it at its end, and veins at the edges. Never on a starter cairn (its top stays free to grow).
      */
     private void sculk(List<int[]> cairns) {
         BlockState vein = Blocks.SCULK_VEIN.defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true);
@@ -967,6 +967,14 @@ public class FirstWellPiece extends BuildPiece {
                 creep(mx, mz, cairns, d < reach - 1.5 ? Blocks.SCULK.defaultBlockState() : null, vein);
                 for (int side = -1; side <= 1; side += 2)
                     if (rand(740 + i * 61 + mx * 13 + mz * 7 + side) < 0.55) creep((int) Math.round(ux * d - uz * side), (int) Math.round(uz * d + ux * side), cairns, null, vein);
+            }
+            // each tongue ends in a pool, where the Onlookers come down to feed (docs/19)
+            double end = a + Math.sin(reach * 0.8 + i * 2) * 0.18, pool = 1.7 + rand(730 + i) * 0.8;
+            int px = (int) Math.round(Math.cos(end) * reach), pz = (int) Math.round(Math.sin(end) * reach);
+            for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) {
+                double d = Math.hypot(dx, dz) + rand(760 + i * 53 + dx * 7 + dz) * 0.5;
+                if (d <= pool) creep(px + dx, pz + dz, cairns, Blocks.SCULK.defaultBlockState(), vein);
+                else if (d <= pool + 0.7) creep(px + dx, pz + dz, cairns, null, vein);
             }
         }
     }
