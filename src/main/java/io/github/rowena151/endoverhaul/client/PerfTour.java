@@ -12,6 +12,7 @@ import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
@@ -77,6 +78,9 @@ final class PerfTour {
                 return new double[] {fx - 30, y + 14, fz - 30, fx, y, fz};
             });
         }
+        // solid ground of what gives the air its motes and flecks: the most the search for such blocks (BlockAir) can meet
+        spot(sink, "air", "over blocks that give off motes", List.of("endoverhaul weather " + cell + "clear 1"), () -> new double[] {cx + 2650, 110, cz - 1450, cx + 2600, 90, cz - 1400}, null,
+                List.of(end + "execute at @p run fill ~-16 ~-24 ~-16 ~15 ~-9 ~15 minecraft:amethyst_block", end + "execute at @p run fill ~-16 ~-40 ~-16 ~15 ~-25 ~15 endoverhaul:breathing_slate"));
         spot(sink, "waters", "at a Hanging Waters lake", List.of(), () -> {
             var k = HangingWatersSmoke.nearestCairn(l);
             return new double[] {k.x() + 30, k.floor() + 9, k.z() + 30, k.x(), k.floor() + 4, k.z()};
@@ -134,17 +138,21 @@ final class PerfTour {
 
     private static final List<String> CROWD = List.of("aberrant_enderman", "breath_grazer", "chainbound_crawler", "chime_crawler", "chorus_crawler", "chorus_moth",
             "gloamfish", "knucklebone", "lith", "moonfish", "onlooker", "peeled", "puffwisp", "rasp", "scutter", "seam_crawler", "shardmole", "shellless_shulker",
-            "shellward", "skylance", "skyray", "stilled", "tear_cube", "tear_frog", "the_first", "vaulter", "void_drifter", "young_dragon");
+            "shellward", "skylance", "skyray", "stilled", "tear_cube", "tear_frog", "the_first", "vaulter", "void_drifter", "young_dragon", "custodian", "wick", "yoked", "minecraft:enderman", "minecraft:shulker", "minecraft:endermite");
 
     /** Four of each on the ground within 32 blocks of (x, z), always at the same spots. */
     private static void crowd(int x, int z) {
         ServerLevel end = server.getLevel(Level.END);
+        // the tour's world is kept from run to run: without this each run adds its crowd to the last one's
+        List<net.minecraft.world.entity.Entity> old = new java.util.ArrayList<>();
+        for (var e : end.getAllEntities()) if (!(e instanceof net.minecraft.world.entity.player.Player)) old.add(e);
+        old.forEach(net.minecraft.world.entity.Entity::discard);
         var r = net.minecraft.util.RandomSource.create(4);
         for (String id : CROWD)
             for (int i = 0; i < 4; i++) {
                 int bx = x + r.nextInt(65) - 32, bz = z + r.nextInt(65) - 32;
                 int y = Math.max(40, SkyGround.height(end, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz));
-                var e = BuiltInRegistries.ENTITY_TYPE.get(EndOverhaul.id(id)).spawn(end, new BlockPos(bx, y, bz), MobSpawnType.COMMAND);
+                var e = BuiltInRegistries.ENTITY_TYPE.get(id.contains(":") ? ResourceLocation.parse(id) : EndOverhaul.id(id)).spawn(end, new BlockPos(bx, y, bz), MobSpawnType.COMMAND);
                 if (e instanceof Mob m) m.setPersistenceRequired();
             }
     }
@@ -171,10 +179,15 @@ final class PerfTour {
         long n = frames - frames0;
         ServerLevel end = server.getLevel(Level.END);
         int mobs = 0;
-        for (var ignored : end.getAllEntities()) mobs++;
+        var kinds = new java.util.TreeMap<String, Integer>();
+        for (var e : end.getAllEntities()) {
+            mobs++;
+            kinds.merge(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath(), 1, Integer::sum);
+        }
         EndOverhaul.LOGGER.info("TOUR PERF [{}]: server tick mean {} ms, worst {} ms (last {} ticks); client {} frames in {} s ({} ms a frame); {} entities, {} chunks, {} particles",
                 what, String.format("%.2f", sum / t.length), String.format("%.1f", max), t.length, n, String.format("%.1f", secs),
                 String.format("%.1f", secs * 1000 / Math.max(1, n)), mobs, end.getChunkSource().getLoadedChunksCount(), Minecraft.getInstance().particleEngine.countParticles());
+        EndOverhaul.LOGGER.info("TOUR PERF kinds: {}", kinds);
         what = null;
     }
 }
