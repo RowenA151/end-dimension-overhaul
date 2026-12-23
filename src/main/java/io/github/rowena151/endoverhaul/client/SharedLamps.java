@@ -3,23 +3,36 @@ package io.github.rowena151.endoverhaul.client;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.LookConfig;
 import io.github.rowena151.endoverhaul.under.TearspoutBlock;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * Neighbouring glowing blocks share a lamp under the shader packs that trace the light of every one (Rethinking Voxels and
- * its kin, Better Voxels). The End glows in sheets, not in torches: the crying obsidian of one view of the Obsidian Wastes
- * took such a pack from 40 frames a second to 15 (Rowen's laptop, 2026-12-23). Such a pack enters a block's light at the middle
- * of the block, which Iris tells it with every vertex; the glowing blocks of one kind in a cube of two by two by two all name
- * the same middle, so their light is one lamp, in the first of them. How the blocks themselves look does not change.
+ * Fewer lamps for the shader packs that trace the light of every glowing block (Rethinking Voxels and its kin, Better
+ * Voxels). The End glows in sheets, not in torches: the crying obsidian of one view of the Obsidian Wastes took such a pack
+ * from 50 frames a second to 15 (Rowen's desktop, 2026-12-23), a cluster of Upfall Crystals another. How the blocks
+ * themselves look does not change.
+ * <ul>
+ * <li>Crying obsidian: the pack knows it by its number and draws the three numbers after it, which it gives to no block,
+ * just the same but takes only the number itself for a lamp. So the blocks whose light is seen most keep theirs and the
+ * others go by such a number ({@link LampPick#best}).
+ * <li>This mod's glowing blocks look as bright as the light the pack is told, so they stay lamps. But it enters a lamp at
+ * the middle of the block, which Iris tells it with every vertex: neighbours name the same middle and are one lamp
+ * ({@link LampPick#share}).
+ * </ul>
  * Read while sections are built, on their threads ({@code mixin/SodiumSharedLampsMixin}).
  */
 public final class SharedLamps {
@@ -30,13 +43,20 @@ public final class SharedLamps {
     /** Light from which on such a pack takes a block for a lamp. */
     private static final int LAMP = 7;
 
+    /** Crying obsidian's number in these packs (one family, one table), and one drawn like it that is no lamp. */
+    private static final int CRYING = 10476, UNLIT = CRYING + 2;
+
     private static volatile boolean on;
+    private static volatile Level world;
 
     static void register() {
         // before any section of this frame is built; a change of pack builds them all anew
-        NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre e) -> on = LookConfig.LAMPS_SHARED.get() >= 1 && Minecraft.getInstance().level != null
+        NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre e) -> {
+            world = Minecraft.getInstance().level;
+            on = LookConfig.LAMPS_SHARED.get() >= 1 && Minecraft.getInstance().level != null
                 && Minecraft.getInstance().level.dimension() == Level.END && DeckMesh.shaderPackInUse()
-                && PackScale.packName().toLowerCase(java.util.Locale.ROOT).contains(TRACING));
+                && PackScale.packName().toLowerCase(java.util.Locale.ROOT).contains(TRACING);
+        });
     }
 
     private static volatile boolean told;
@@ -52,23 +72,72 @@ public final class SharedLamps {
         return on;
     }
 
-    /** The block whose lamp {@code state} at {@code pos} shares: {@code pos} itself for a lamp of its own, or no lamp at all. */
-    public static BlockPos lamp(BlockGetter level, BlockState state, BlockPos pos) {
-        if (state.getLightEmission() < LAMP || !ours(state)) return pos;
-        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        int open = -1;
-        for (int i = 0; i < 8; i++) { // the cube lies in one section, so what is in it is always built together
-            at.set((pos.getX() & ~1) + (i & 1), (pos.getY() & ~1) + (i >> 1 & 1), (pos.getZ() & ~1) + (i >> 2));
-            if (at.equals(pos)) return pos;
-            BlockState there = level.getBlockState(at);
-            if (!there.is(state.getBlock()) || there.getLightEmission() < LAMP) continue;
-            int its = open(level, at);
-            if (its == 0) continue; // walled in, it would light nothing
-            if (open < 0) open = open(level, pos);
-            // open to the same side, or touching: else one could light a cave and the other the ground above it
-            if ((its & open) != 0 || at.distManhattan(pos) == 1) return at;
+    /** The number under which crying obsidian told as {@code id} is no lamp, or -1 when it isn't told by the number we know. */
+    public static int unlit(int id) {
+        return id == CRYING ? UNLIT : -1;
+    }
+
+    /** The lamps of one section, worked out when its first glowing block is built. */
+    public static final class Section {
+        private Set<LampPick.Spot> kept;
+        private final Map<Block, Map<LampPick.Spot, LampPick.Spot>> shared = new HashMap<>();
+
+        /** The block whose lamp {@code state} at {@code pos} uses: {@code pos} itself for a lamp of its own, null for none at all. */
+        public BlockPos lamp(BlockGetter level, BlockState state, BlockPos pos, boolean canBeUnlit) {
+            if (state.getLightEmission() < LAMP || !ours(state)) return pos;
+            LampPick.Spot here = new LampPick.Spot(pos.getX(), pos.getY(), pos.getZ());
+            if (canBeUnlit && state.is(Blocks.CRYING_OBSIDIAN)) {
+                if (kept == null) kept = brightest(level, pos);
+                return kept.contains(here) ? pos : null;
+            }
+            LampPick.Spot lamp = shared.computeIfAbsent(state.getBlock(), kind -> LampPick.share(glowing(level, pos, kind))).getOrDefault(here, here);
+            return lamp.equals(here) ? pos : new BlockPos(lamp.x(), lamp.y(), lamp.z());
         }
-        return pos;
+    }
+
+    /** The glowing blocks of a kind in the section of {@code in}, each with its open sides. */
+    private static Map<LampPick.Spot, Integer> glowing(BlockGetter level, BlockPos in, Block kind) {
+        Map<LampPick.Spot, Integer> found = new HashMap<>();
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < 4096; i++) {
+            at.set((in.getX() & ~15) + (i & 15), (in.getY() & ~15) + (i >> 8), (in.getZ() & ~15) + (i >> 4 & 15));
+            BlockState there = level.getBlockState(at);
+            if (there.is(kind) && there.getLightEmission() >= LAMP) found.put(new LampPick.Spot(at.getX(), at.getY(), at.getZ()), open(level, at));
+        }
+        return found;
+    }
+
+    private static Set<LampPick.Spot> brightest(BlockGetter level, BlockPos in) {
+        int x0 = in.getX() & ~15, y0 = in.getY() & ~15, z0 = in.getZ() & ~15;
+        Level all = world;
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        LampPick.Around around = (x, y, z) -> {
+            // what Sodium hands a builder ends two blocks past its section, and light goes further
+            boolean near = x >= x0 - 2 && y >= y0 - 2 && z >= z0 - 2 && x < x0 + 18 && y < y0 + 18 && z < z0 + 18;
+            return way(near || all == null ? level.getBlockState(at.set(x, y, z)) : beyond(all, at.set(x, y, z)));
+        };
+        Map<LampPick.Spot, Double> seen = new HashMap<>();
+        glowing(level, in, Blocks.CRYING_OBSIDIAN).forEach((spot, open) -> {
+            if (open != 0) seen.put(spot, LampPick.seen(spot, around));
+        });
+        return LampPick.best(seen, LookConfig.LAMPS_LEAST.get(), (int) LookConfig.LAMPS_MOST.get(), LookConfig.LAMPS_NEAR.get());
+    }
+
+    /** Read from the world itself, off the game's thread: a block just changing may be missed, which costs at most a lamp too many or few. */
+    private static BlockState beyond(Level level, BlockPos at) {
+        if (level.isOutsideBuildHeight(at)) return Blocks.AIR.defaultBlockState();
+        try {
+            return level.getChunk(at.getX() >> 4, at.getZ() >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false) instanceof LevelChunk c
+                    ? c.getSection(c.getSectionIndex(at.getY())).getBlockState(at.getX() & 15, at.getY() & 15, at.getZ() & 15) : Blocks.AIR.defaultBlockState();
+        } catch (RuntimeException e) {
+            return Blocks.AIR.defaultBlockState();
+        }
+    }
+
+    private static LampPick.Way way(BlockState state) {
+        if (state.is(Blocks.CRYING_OBSIDIAN)) return LampPick.Way.LAMP;
+        if (!state.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) return LampPick.Way.OPEN;
+        return state.is(Blocks.OBSIDIAN) ? LampPick.Way.DARK : LampPick.Way.GROUND;
     }
 
     private static boolean ours(BlockState state) {

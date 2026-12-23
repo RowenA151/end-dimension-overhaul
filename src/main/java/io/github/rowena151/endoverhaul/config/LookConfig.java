@@ -160,7 +160,10 @@ public final class LookConfig {
     public static final Num GLOW_PULSE = d("glow", "pulse", 0.18, 0.0, 1.0, "How much the glows breathe (0: steady).");
 
     // ---- shader packs that trace every glowing block (client/SharedLamps) ----
-    public static final Num LAMPS_SHARED = t("lamps", "shared", 1, 0, 1, "Under a shader pack that traces the light of every glowing block (Better Voxels, Rethinking Voxels): 1 lets the End's crying obsidian and this mod's glowing blocks share a lamp with their close neighbours, 0 gives each its own: a slightly stronger glow, and about a quarter slower where there are many. Reload the chunks (F3+A) after a change.");
+    public static final Num LAMPS_SHARED = t("lamps", "shared", 1, 0, 1, "Under a shader pack that traces the light of every glowing block (Better Voxels, Rethinking Voxels): 1 lets one lamp stand for several of the End's crying obsidian or of this mod's glowing blocks, 0 gives each its own: a slightly stronger glow, and as little as a third of the frames where there are many. Reload the chunks (F3+A) after a change.");
+    public static final Num LAMPS_MOST = t("lamps", "most", 4, 1, 64, "With shared: how many crying obsidian blocks shine among those close together (near). The ones whose light falls on the most ground do.");
+    public static final Num LAMPS_NEAR = d("lamps", "near", 3.2, 0.0, 8.0, "With shared: how far apart, in blocks, crying obsidian still counts as close together.");
+    public static final Num LAMPS_LEAST = d("lamps", "least", 0.02, 0.0, 1.0, "With shared: crying obsidian shines only if at least this share of its light falls on ground nearby. Obsidian doesn't count, it is too dark to show it.");
 
     // ---- the small sounds between a creature's calls (client/SmallSounds) ----
     public static final Num SMALL_VOLUME = d("smallSounds", "volume", 1.0, 0.0, 1.0, "How loud creatures breathe, stir and murmur between their calls (0: not at all).");
