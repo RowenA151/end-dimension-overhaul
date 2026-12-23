@@ -89,8 +89,8 @@ public final class SkyCrabs {
         return open >= 3 ? p : null;
     }
 
-    /** Never waits for a chunk: {@link Integer#MIN_VALUE} where there is none. */
-    private static int top(ServerLevel level, int x, int z) {
+    /** The first air over column (x, z). Never waits for a chunk: {@link Integer#MIN_VALUE} where there is none. */
+    public static int top(ServerLevel level, int x, int z) {
         LevelChunk c = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
         return c == null ? Integer.MIN_VALUE : c.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15) + 1;
     }

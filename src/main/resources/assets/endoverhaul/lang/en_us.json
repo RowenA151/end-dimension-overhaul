@@ -2605,7 +2605,7 @@
   "entity.endoverhaul.eggshell_knucklebone": "Eggshell Knucklebone",
   "item.endoverhaul.eggshell_knucklebone_spawn_egg": "Eggshell Knucklebone Spawn Egg",
   "tooltip.endoverhaul.eggshell_knucklebone_spawn_egg": "A crab in half a Wyrm Egg; strike it and the Wyrms come",
-  "info.endoverhaul.eggshell_knucklebone_spawn_egg": "A Knucklebone of the Wyrm Cradle that has moved into half a Wyrm Egg. The Wyrms take it for one of theirs and circle it. Strike it in its egg and every Wyrm near comes for you.\n\nWalk up to it and it shuts itself in; sneak and it looks out. Give it a Bone Block or a Skeleton Skull and it leaves the egg, and the hoard in it, for the better house. Then no Wyrm minds it any more.\n\nKilled, it leaves Raw Shellmeat and often Bones.",
+  "info.endoverhaul.eggshell_knucklebone_spawn_egg": "A Knucklebone of the Wyrm Cradle that has moved into half a Wyrm Egg. The Wyrms take it for one of theirs and circle it. Strike it in its egg and the Wyrms near it come for you.\n\nWalk up to it and it shuts itself in; sneak and it looks out. Give it a Bone Block or a Skeleton Skull and it leaves the egg, and the hoard in it, for the better house. Then no Wyrm minds it any more.\n\nKilled, it leaves Raw Shellmeat and often Bones.",
   "jade.endoverhaul.eggshell_knucklebone.egg": "Strike it and the Wyrms come",
   "fieldguide.entity.endoverhaul.eggshell_knucklebone.description": "A Knucklebone of the Wyrm Cradle living in half a Wyrm Egg. Wyrms circle it, and come for whoever strikes it. For a Bone Block or a Skeleton Skull it leaves the egg.",
   "entity.endoverhaul.hushed_scutter": "Hushed Scutter",

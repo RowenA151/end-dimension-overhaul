@@ -26,7 +26,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -75,12 +74,18 @@ public class GaleScutter extends Scutter {
         }
     }
 
+    /** The food in a hand counts for more than its owner. */
+    @Override
+    protected boolean shies(Player p) {
+        return !p.isHolding(this::isFood);
+    }
+
     /** Who frightens it now: a player near it who doesn't sneak, unless it was fed; null for nobody. */
     @Nullable
     private LivingEntity scarer(ServerLevel sl) {
         float r = EndOverhaulConfig.scutterScareRange();
         if (r <= 0 || fedTicks() > 0) return null;
-        return sl.getNearestPlayer(getX(), getY(), getZ(), r, e -> e instanceof Player p && !p.isDiscrete() && !p.isHolding(this::isFood) && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(p));
+        return sl.getNearestPlayer(getX(), getY(), getZ(), r, e -> e instanceof Player p && !p.isDiscrete() && shies(p) && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(p));
     }
 
     @Override
@@ -148,8 +153,8 @@ public class GaleScutter extends Scutter {
         for (int dx = ox - reach; dx <= reach; dx += 3)
             for (int dz = oz - reach; dz <= reach; dz += 3) {
                 int d2 = dx * dx + dz * dz, x = getBlockX() + dx, z = getBlockZ() + dz;
-                if (d2 < lo * lo || d2 > hi * hi || !sl.hasChunk(x >> 4, z >> 4)) continue;
-                int y = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                if (d2 < lo * lo || d2 > hi * hi) continue;
+                int y = SkyCrabs.top(sl, x, z);
                 if (y > sl.getMinBuildHeight() && Math.abs(y - getY()) <= rise) grounds.add(new BlockPos(dx, y, dz));
             }
         // straight off first, with some chance in it
@@ -174,7 +179,8 @@ public class GaleScutter extends Scutter {
         int n = (int) Math.ceil(position().distanceTo(land));
         for (int i = 1; i < n; i++) {
             Vec3 p = position().lerp(land, i / (double) n);
-            if (sl.hasChunk(Mth.floor(p.x) >> 4, Mth.floor(p.z) >> 4) && sl.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(p.x), Mth.floor(p.z)) < low) return true;
+            int y = SkyCrabs.top(sl, Mth.floor(p.x), Mth.floor(p.z));
+            if (y != Integer.MIN_VALUE && y < low) return true;
         }
         return false;
     }
@@ -185,13 +191,14 @@ public class GaleScutter extends Scutter {
         int n = (int) Math.ceil(a.distanceTo(land) * 2);
         for (int i = 1; i <= n; i++) {
             Vec3 p = along(a, land, arc, i / (double) n);
-            if (!sl.hasChunk(Mth.floor(p.x) >> 4, Mth.floor(p.z) >> 4) || !sl.noBlockCollision(this, AABB.ofSize(p.add(0, 0.25, 0), 0.6, 0.4, 0.6))) return false;
+            if (SkyCrabs.top(sl, Mth.floor(p.x), Mth.floor(p.z)) == Integer.MIN_VALUE || !sl.noBlockCollision(this, AABB.ofSize(p.add(0, 0.25, 0), 0.6, 0.4, 0.6))) return false;
         }
         return true;
     }
 
     private boolean overNothing(ServerLevel sl) {
-        return sl.getHeight(Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ()) < getY() - 16;
+        int y = SkyCrabs.top(sl, getBlockX(), getBlockZ());
+        return y != Integer.MIN_VALUE && y < getY() - 16;
     }
 
     @Override

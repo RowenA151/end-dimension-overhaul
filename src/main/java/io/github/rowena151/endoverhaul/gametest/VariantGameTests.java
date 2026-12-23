@@ -68,7 +68,9 @@ public class VariantGameTests {
         boolean[] flew = {false, false};
         h.onEachTick(() -> flew[1] |= beside.flying());
         h.onEachTick(() -> flew[0] |= s.flying());
-        h.runAfterDelay(10, () -> h.assertTrue(s.hurt(h.getLevel().damageSources().generic(), 1), "it could not be hurt"));
+        Zombie by = h.spawn(EntityType.ZOMBIE, new BlockPos(1, 15, 3)); // on its other side, so that it goes to our island and not to a neighbouring test's
+        by.setNoAi(true);
+        h.runAfterDelay(10, () -> h.assertTrue(s.hurt(h.getLevel().damageSources().mobAttack(by), 1), "it could not be hurt"));
         h.succeedWhen(() -> {
             h.assertTrue(flew[0] && flew[1], "the wind never took " + (flew[0] ? "the one beside it" : "it"));
             h.assertTrue(!s.flying() && s.onGround() && s.position().distanceTo(from) > VariantConfig.GALE_NEAREST.get() - 2, "it has not come down on other ground: " + h.relativeVec(s.position()));
@@ -103,9 +105,10 @@ public class VariantGameTests {
 
     // ---- the Hushed Scutter
 
-    @GameTest(template = "empty5", batch = "variants_alarm", timeoutTicks = 120)
+    @GameTest(template = "empty5", batch = "variants_alarm", timeoutTicks = 200)
     public static void aHushedScuttersAlarmSetsOffASculkSensor(GameTestHelper h) {
-        h.setBlock(new BlockPos(0, 1, 0), Blocks.SCULK_SENSOR);
+        BlockPos ear = new BlockPos(2, 1, 1); // not in the corner: over the test's own structure block its signal would load the template again
+        h.setBlock(ear, Blocks.SCULK_SENSOR);
         HushedScutter s = h.spawn(ModVariants.HUSHED_SCUTTER.get(), new BlockPos(3, 1, 3));
         s.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 400, 100));
         Zombie z = h.spawn(EntityType.ZOMBIE, new BlockPos(4, 1, 4));
@@ -113,14 +116,18 @@ public class VariantGameTests {
         z.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 400, 100));
         z.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
         h.assertFalse(s.danger(h.getLevel()), "it heard a silent monster");
-        h.runAfterDelay(30, () -> {
+        boolean[] loud = {false};
+        h.runAfterDelay(80, () -> { // the sensor heard them land, and is quiet again by now
             h.assertFalse(s.curled(), "it rolled up for nothing");
+            h.assertTrue(SculkSensorBlock.getPhase(h.getBlockState(ear)) == SculkSensorPhase.INACTIVE, "the sensor still hears something else");
             z.setSilent(false);
+            loud[0] = true;
         });
-        h.runAfterDelay(31, () -> h.succeedWhen(() -> {
-            h.assertTrue(s.curled(), "it did not roll up");
-            h.assertTrue(SculkSensorBlock.getPhase(h.getBlockState(new BlockPos(0, 1, 0))) != SculkSensorPhase.INACTIVE, "the sensor heard nothing");
-        }));
+        h.succeedWhen(() -> {
+            h.assertTrue(loud[0] && s.curled(), "it did not roll up");
+            var sensor = h.getBlockState(ear);
+            h.assertTrue(sensor.is(Blocks.SCULK_SENSOR) && SculkSensorBlock.getPhase(sensor) != SculkSensorPhase.INACTIVE, "the sensor heard nothing");
+        });
     }
 
     @GameTest(template = "empty5", batch = "variants_calm")
@@ -181,6 +188,26 @@ public class VariantGameTests {
         h.assertTrue(p.getTarget() == pl, "it did not hear a step right beside it");
         p.discard();
         h.succeed();
+    }
+
+    @GameTest(template = "empty27", batch = "variants_lure", timeoutTicks = 100)
+    public static void aThrownThingSendsAHushedPeeledThereAndNotToTheThrower(GameTestHelper h) {
+        for (int x = 0; x < 27; x++) for (int z = 0; z < 27; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.SCULK);
+        HushedPeeled p = h.spawn(ModVariants.HUSHED_PEELED.get(), new BlockPos(13, 2, 5));
+        p.setNoAi(true);
+        ServerPlayer pl = player(h, new Vec3(13.5, 2, 15.5));
+        for (int i = 0; i < 2; i++)
+            h.runAfterDelay(1 + 45L * i, () -> {
+                var ball = new net.minecraft.world.entity.projectile.Snowball(h.getLevel(), pl);
+                ball.shoot(-1, 0.2, 0, 1.0F, 0);
+                h.getLevel().addFreshEntity(ball);
+            });
+        h.runAfterDelay(90, () -> {
+            h.assertTrue(p.getTarget() == null, "it went for the thrower");
+            h.assertTrue(p.heard() != null && p.heard().distanceTo(pl.position()) > 3, "it does not mind where the ball fell: " + p.heard());
+            p.discard();
+            h.succeed();
+        });
     }
 
     // ---- the Storm Shardmole
@@ -302,6 +329,11 @@ public class VariantGameTests {
         h.assertTrue(gale.getBreedOffspring(h.getLevel(), gale) instanceof GaleScutter, "a Gale Scutter's young is none");
         HushedScutter hushed = ModVariants.HUSHED_SCUTTER.get().create(h.getLevel());
         h.assertTrue(hushed.getBreedOffspring(h.getLevel(), hushed) instanceof HushedScutter, "a Hushed Scutter's young is none");
+        ServerPlayer pl = player(h, new Vec3(0.5, 1, 0.5));
+        pl.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CHORUS_FRUIT));
+        GaleScutter lured = h.spawn(ModVariants.GALE_SCUTTER.get(), new BlockPos(3, 1, 3));
+        for (int i = 0; i < 40; i++) lured.goalSelector.tick();
+        h.assertTrue(lured.goalSelector.getAvailableGoals().stream().noneMatch(g -> g.isRunning() && g.getGoal() instanceof net.minecraft.world.entity.ai.goal.AvoidEntityGoal), "it runs from the fruit it is offered");
         h.assertFalse(plain.canMate(gale), "a Scutter pairs with a Gale Scutter");
         h.succeed();
     }

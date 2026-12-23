@@ -68,7 +68,7 @@ public final class VariantSpawner {
 
     private static boolean stormglass(ServerLevel level, BlockPos p) {
         LevelChunk c = level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(p.getX()), SectionPos.blockToSectionCoord(p.getZ()));
-        return c != null && c.getSection(c.getSectionIndex(p.getY())).maybeHas(s -> s.is(ModSky.STORMGLASS.get()));
+        return c != null && c.getSection(c.getSectionIndex(p.getY() - 1)).maybeHas(s -> s.is(ModSky.STORMGLASS.get()));
     }
 
     // ---------------------------------------------------------------- the deep

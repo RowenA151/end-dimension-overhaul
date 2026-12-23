@@ -330,4 +330,4 @@ each (`kin` in `scripts/mob-sounds.py`; `variant/Voice` picks them). Config `var
 - **Hushed Scutter** (Hushed Shoals 4): blind. A monster within 14 blocks (one that bears a grudge, or a Hushed Peeled) has it roll up and rattle, at most every
   4 seconds; a Sculk Sensor hears it, so one led home is an alarm.
 - **Hushed Peeled** (Hushed Shoals 2): no eyes to meet, so no stare. It hears what a Sculk Sensor would within 20 blocks: the first noise turns its head and brings it, a
-  second after 30 ticks, or one within 3.5 blocks, sets it on you; 100 ticks without a sound and it has lost you. A thrown thing that lands calls it too.
+  second after 30 ticks, or one within 3.5 blocks, sets it on you; 100 ticks without a sound and it has lost you. A thrown thing that lands sends it there and gives nobody away. Wool dampens steps for it as for a sensor.

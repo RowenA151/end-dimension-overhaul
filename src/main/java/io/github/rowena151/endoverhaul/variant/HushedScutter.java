@@ -13,6 +13,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 
@@ -33,6 +34,12 @@ public class HushedScutter extends Scutter {
     protected void registerGoals() {
         super.registerGoals();
         goalSelector.removeAllGoals(g -> g instanceof LookAtPlayerGoal);
+    }
+
+    /** The food in a hand counts for more than its owner. */
+    @Override
+    protected boolean shies(Player p) {
+        return !p.isHolding(this::isFood);
     }
 
     @Override

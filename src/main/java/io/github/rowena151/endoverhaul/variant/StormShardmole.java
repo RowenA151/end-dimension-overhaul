@@ -196,7 +196,7 @@ public class StormShardmole extends Shardmole {
             struck(sl);
         }
         if (hanging()) hang(sl);
-        else if (burrowed() && ore() == null) {
+        else if (burrowed() && ore() == null && !isLeashed()) {
             if (++dug == DIGS_ON) down(sl);
         } else dug = 0;
     }
@@ -312,6 +312,12 @@ public class StormShardmole extends Shardmole {
     @Override
     public void knockback(double strength, double x, double z) {
         if (!hanging()) super.knockback(strength, x, z);
+    }
+
+    /** Nobody reaches it down there. */
+    @Override
+    public boolean huntable() {
+        return !hanging() && super.huntable();
     }
 
     @Override

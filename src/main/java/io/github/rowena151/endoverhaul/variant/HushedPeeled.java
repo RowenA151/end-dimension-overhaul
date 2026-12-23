@@ -6,6 +6,7 @@ import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.GameEventTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -14,6 +15,7 @@ import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.VanillaGameEvent;
@@ -27,7 +29,7 @@ public class HushedPeeled extends Peeled {
     /** The noise it is thinking of, when it came, and when its prey was last heard (game time, server). */
     @Nullable private Vec3 heard;
     private long heardAt, lastSound;
-    private boolean there;
+    private boolean walked, there;
 
     public HushedPeeled(EntityType<? extends HushedPeeled> type, Level level) {
         super(type, level);
@@ -60,11 +62,20 @@ public class HushedPeeled extends Peeled {
     public static void onGameEvent(VanillaGameEvent e) {
         double r = VariantConfig.HEARS.get();
         if (r <= 0 || !(e.getLevel() instanceof ServerLevel level) || !e.getVanillaEvent().is(GameEventTags.VIBRATIONS)) return;
+        if (e.getVanillaEvent().is(GameEvent.PROJECTILE_SHOOT) || e.getContext().affectedState() != null && e.getContext().affectedState().is(BlockTags.DAMPENS_VIBRATIONS)) return;
         Player who = e.getCause() instanceof Player p ? p : e.getCause() instanceof Projectile shot && shot.getOwner() instanceof Player p ? p : null;
         if (who == null || !who.canBeSeenAsEnemy()) return;
         if (who == e.getCause() && who.isSteppingCarefully() && e.getVanillaEvent().is(GameEventTags.IGNORE_VIBRATIONS_SNEAKING)) return;
         Vec3 at = e.getEventPosition();
-        for (HushedPeeled p : level.getEntitiesOfClass(HushedPeeled.class, AABB.ofSize(at, 2 * r, 2 * r, 2 * r), p -> p.isAlive() && p.distanceToSqr(at) <= r * r)) p.hear(level, who, at);
+        for (HushedPeeled p : level.getEntitiesOfClass(HushedPeeled.class, AABB.ofSize(at, 2 * r, 2 * r, 2 * r), p -> p.isAlive() && p.distanceToSqr(at) <= r * r)) {
+            if (who == e.getCause()) p.hear(level, who, at);
+            else p.lure(level, at);
+        }
+    }
+
+    /** Something thrown came down at {@code at}: it goes to look there, whatever it heard before, and learns nothing of who threw it. */
+    private void lure(ServerLevel level, Vec3 at) {
+        if (getTarget() == null && !isLeashed()) listen(level, at);
     }
 
     /** {@code who} made a noise at {@code at}. */
@@ -83,11 +94,14 @@ public class HushedPeeled extends Peeled {
             setTarget(who);
             return;
         }
-        if (heard != null) return;
+        if (heard == null) listen(level, at);
+    }
+
+    private void listen(ServerLevel level, Vec3 at) {
         manners().show("perk", at);
         heard = at;
-        heardAt = now;
-        there = false;
+        heardAt = level.getGameTime();
+        walked = there = false;
         getNavigation().stop();
         playAmbientSound();
     }
@@ -124,8 +138,6 @@ public class HushedPeeled extends Peeled {
 
     /** It turns its head to a noise, then goes there and stands listening. */
     private final class ListenGoal extends Goal {
-        private int since;
-
         ListenGoal() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
@@ -141,11 +153,6 @@ public class HushedPeeled extends Peeled {
         }
 
         @Override
-        public void start() {
-            since = 0;
-        }
-
-        @Override
         public void stop() {
             getNavigation().stop();
         }
@@ -154,11 +161,13 @@ public class HushedPeeled extends Peeled {
         public void tick() {
             if (heard == null) return;
             getLookControl().setLookAt(heard.x, there ? getEyeY() : heard.y + 1, heard.z, 20, 40);
-            if (++since < VariantConfig.GRACE.i() / 2 || there) return; // its head first
+            long since = level().getGameTime() - heardAt; // begins again with each new place
+            if (since < VariantConfig.GRACE.i() / 2 || there) return; // its head first
             if (distanceToSqr(heard) < 2.25 || since > 200) {
                 there = true;
                 getNavigation().stop();
-            } else if (since % 10 == 0 || getNavigation().isDone()) getNavigation().moveTo(heard.x, heard.y, heard.z, VariantConfig.COMES.get());
+            } else if (getNavigation().isDone() && (walked || !getNavigation().moveTo(heard.x, heard.y, heard.z, VariantConfig.COMES.get()))) there = true; // as near as it can get
+            else walked = true;
         }
     }
 }
