@@ -48,7 +48,7 @@ public final class DungeonConfig {
                 .defineInRange("stuckSeconds", 15, 0, 600);
         ABANDON = b.comment("Seconds a run lasts with no living fighter in the arena before it fails.").defineInRange("abandonSeconds", 20, 1, 600);
         WAVE_CAP = b.comment("Most creatures one wave sends, whatever the theme and a keyed run ask.").defineInRange("waveCap", 16, 1, 64);
-        MOB_FACTOR = b.comment("Every run sends this many times each squad the theme asks for (rounded up; a leader still comes alone).").defineInRange("mobFactor", 1.4, 1.0, 5.0);
+        MOB_FACTOR = b.comment("Every run sends this many times each squad the theme asks for (rounded up; a leader still comes alone, a squad marked fixed keeps its count).").defineInRange("mobFactor", 1.4, 1.0, 5.0);
         WAVE_HEALTH = b.comment("Extra max health of every wave creature (0.5: +50%), so a squad lives long enough to strike.").defineInRange("waveHealthBonus", 0.5, 0.0, 10.0);
         WAVE_DAMAGE = b.comment("How much harder wave creatures hit with each wave after the first (0.2: +20% in the second, +40% in the third).")
                 .defineInRange("waveDamageStep", 0.2, 0.0, 5.0);

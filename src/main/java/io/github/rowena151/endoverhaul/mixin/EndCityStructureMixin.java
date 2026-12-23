@@ -56,7 +56,8 @@ public abstract class EndCityStructureMixin {
         if (EndCities.LAYING_OUT.get() == io.github.rowena151.endoverhaul.city.CityState.DECAYING)
             io.github.rowena151.endoverhaul.city.CityLeanPiece.plan(new java.util.ArrayList<>(((StructurePiecesBuilderAccessor) builder).endoverhaul$pieces()), context, builder::addPiece);
         // Some cities have a small dungeon under them: after the city, so its stair is cut through the finished base floor.
-        io.github.rowena151.endoverhaul.structure.CityUndercroft.plan(start, rotation, EndCities.LAYING_OUT.get(), context, builder::addPiece);
+        var under = io.github.rowena151.endoverhaul.structure.CityUndercroft.plan(start, rotation, EndCities.LAYING_OUT.get(), context, builder::addPiece);
+        if (under != null && pieces.get(0) instanceof io.github.rowena151.endoverhaul.city.CityPiece first) first.endoverhaul$setStairHead(under.head());
         // Last, clear of everything that stands, leans or lies there.
         var state = EndCities.LAYING_OUT.get();
         if (state != null) io.github.rowena151.endoverhaul.city.CityLiftPiece.plan(new java.util.ArrayList<>(((StructurePiecesBuilderAccessor) builder).endoverhaul$pieces()), state, context, builder::addPiece);

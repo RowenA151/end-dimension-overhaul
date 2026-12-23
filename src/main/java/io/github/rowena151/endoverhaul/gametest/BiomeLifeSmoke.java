@@ -78,6 +78,9 @@ final class BiomeLifeSmoke {
         return null;
     }
 
+    /** Places of a biome an urn is tried at before the check gives up. */
+    private static final int URN_SPOTS = 4;
+
     static void check(ServerLevel end, ClusterLattice l) {
         var biomes = end.registryAccess().registryOrThrow(Registries.BIOME);
         var urnKey = ResourceKey.create(Registries.PLACED_FEATURE, EndOverhaul.id("wayfarer_urn"));
@@ -90,30 +93,37 @@ final class BiomeLifeSmoke {
             var holder = biomes.get(EndOverhaul.id(b));
             require(holder != null && holder.getGenerationSettings().features().stream().anyMatch(set -> set.stream().anyMatch(f -> f.is(urnKey))),
                     b + " has no wayfarer's urn feature");
-            int[] at = column(end, l, (EndZones.Zone) u[1], b, 31 + b.hashCode(), (Integer) u[2]);
-            require(at != null, "found no " + b + " ground to look for urns on");
-            // natural urns on the 3x3 chunks round the spot (logged: they are rare)
-            for (int cx = -1; cx <= 1; cx++)
-                for (int cz = -1; cz <= 1; cz++)
-                    for (var be : end.getChunk((at[0] >> 4) + cx, (at[1] >> 4) + cz).getBlockEntities().values())
-                        if (be instanceof DecoratedPotBlockEntity pot && pot.getLootTable() != null && pot.getLootTable().location().getPath().startsWith("pots/wayfarer_"))
-                            natural++;
-            BlockPos placed = null;
-            var rnd = net.minecraft.util.RandomSource.create(7);
             String id = "endoverhaul:" + b;
-            for (int dx = -12; dx <= 12 && placed == null; dx += 3)
-                for (int dz = -12; dz <= 12 && placed == null; dz += 3) {
-                    int x = at[0] + dx, z = at[1] + dz;
-                    if (!biome(end, new BlockPos(x, io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.WORLD_SURFACE, x, z), z)).equals(b)) continue;
-                    placed = WayfarerUrnFeature.placeAt(end, x, z, Heightmap.Types.WORLD_SURFACE, rnd, id);
-                }
-            require(placed != null, "no " + b + " ground near " + at[0] + ", " + at[1] + " took an urn");
+            // Several spots: caps close to each other in neighbouring chunks give way to whichever chunk is decorated first, so
+            // one spot's open ground can be roofed over in one run and free in the next.
+            BlockPos placed = null;
+            StringBuilder looked = new StringBuilder();
+            for (int spot = 0; spot < URN_SPOTS && placed == null; spot++) {
+                int[] at = column(end, l, (EndZones.Zone) u[1], b, 31 + b.hashCode() + spot, (Integer) u[2]);
+                if (at == null) break; // each vain search loads thousands of chunks
+                looked.append(' ').append(at[0]).append(',').append(at[1]);
+                // natural urns on the 3x3 chunks round the spot (logged: they are rare)
+                for (int cx = -1; cx <= 1; cx++)
+                    for (int cz = -1; cz <= 1; cz++)
+                        for (var be : end.getChunk((at[0] >> 4) + cx, (at[1] >> 4) + cz).getBlockEntities().values())
+                            if (be instanceof DecoratedPotBlockEntity pot && pot.getLootTable() != null && pot.getLootTable().location().getPath().startsWith("pots/wayfarer_"))
+                                natural++;
+                var rnd = net.minecraft.util.RandomSource.create(7);
+                for (int dx = -12; dx <= 12 && placed == null; dx += 3)
+                    for (int dz = -12; dz <= 12 && placed == null; dz += 3) {
+                        int x = at[0] + dx, z = at[1] + dz;
+                        if (!biome(end, new BlockPos(x, io.github.rowena151.endoverhaul.skylayer.SkyGround.height(end, Heightmap.Types.WORLD_SURFACE, x, z), z)).equals(b)) continue;
+                        placed = WayfarerUrnFeature.placeAt(end, x, z, Heightmap.Types.WORLD_SURFACE, rnd, id);
+                    }
+            }
+            require(!looked.isEmpty(), "found no " + b + " ground to look for urns on");
+            require(placed != null, "no " + b + " ground near any of" + looked + " took an urn");
             require(end.getBlockState(placed).is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get()), "the urn at " + placed + " is " + end.getBlockState(placed));
             require(end.getBlockEntity(placed) instanceof DecoratedPotBlockEntity pot && pot.getLootTable() != null
                     && pot.getLootTable().equals(WayfarerUrnFeature.lootTable(id)), "the urn at " + placed + " has no " + b + " loot table");
             require(end.getServer().reloadableRegistries().get().registryOrThrow(Registries.LOOT_TABLE).containsKey(WayfarerUrnFeature.lootTable(id).location()),
                     "no loot table " + WayfarerUrnFeature.lootTable(id).location());
-            log.append(b).append(" urn at ").append(placed.toShortString()).append("; ");
+            log.append(b).append(" urn at ").append(placed.toShortString()).append(" (spots tried:").append(looked).append("); ");
         }
         EndOverhaul.LOGGER.info("SMOKE wayfarers' urns: {}{} natural urns on the chunks looked at", log, natural);
 
