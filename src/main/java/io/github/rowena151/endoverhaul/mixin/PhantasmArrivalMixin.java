@@ -1,7 +1,6 @@
 package io.github.rowena151.endoverhaul.mixin;
 
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -18,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "net.lyof.phantasm.setup.ModGameEvents", remap = false)
 public abstract class PhantasmArrivalMixin {
     @Inject(method = "onPlayerChangedDimension", remap = false, require = 0, at = @At("HEAD"), cancellable = true)
-    private static void endoverhaul$stayWhereTheWayLed(PlayerEvent.PlayerChangedDimensionEvent e, CallbackInfo ci) {
+    private static void endoverhaul$stayWhereTheWayLed(CallbackInfo ci) {
         if (EndOverhaulConfig.keepArrivals()) ci.cancel();
     }
 }

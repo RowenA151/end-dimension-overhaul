@@ -575,7 +575,9 @@ public final class SmokeTest {
             // The platform an arrival without ground gets stands where it is asked for.
             BlockPos open = new BlockPos(spawn.centerX() * e + 60, 230, spawn.centerZ() * e + 60);
             io.github.rowena151.endoverhaul.travel.PositionalTravel.platform(end, open);
-            require(end.getBlockState(open.below()).is(net.minecraft.world.level.block.Blocks.OBSIDIAN) && end.isEmptyBlock(open), "no platform under " + open);
+            boolean built = end.getBlockState(open.below()).is(net.minecraft.world.level.block.Blocks.OBSIDIAN) && end.isEmptyBlock(open);
+            for (BlockPos q : BlockPos.betweenClosed(open.offset(-2, -1, -2), open.offset(2, -1, 2))) end.removeBlock(q, false); // no ground left up here for later checks
+            require(built, "no platform under " + open);
         }));
         add.accept(new Check("the Eyrie portal and the stronghold's portal room are a pair both ways", () -> {
             net.minecraft.world.level.levelgen.structure.BoundingBox room = io.github.rowena151.endoverhaul.structure.MainStronghold.portalRoom(ow, spawn);
