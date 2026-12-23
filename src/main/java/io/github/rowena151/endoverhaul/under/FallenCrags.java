@@ -108,6 +108,10 @@ public final class FallenCrags {
                 layer.column(px, pz, col);
                 if (Double.isNaN(ground(col, top, SLOPE)) || HangingWatersSource.wet(l, px, pz) || HushedShoals.in(l, px, pz)) return null;
             }
+        // no lake over the furrow either
+        for (double back = c.r(); back <= c.furrow() + 1; back += 2)
+            for (int side = -1; side <= 1; side++)
+                if (HangingWatersSource.wet(l, (int) Math.floor(x - c.dirX() * back - c.dirZ() * side * c.r()), (int) Math.floor(z - c.dirZ() * back + c.dirX() * side * c.r()))) return null;
         return new Site(c, (int) Math.ceil(top));
     }
 
@@ -158,12 +162,18 @@ public final class FallenCrags {
             for (int x = Math.max(x0, cx - reach); x <= Math.min(x0 + 15, cx + reach); x++)
                 for (int z = Math.max(z0, cz - reach); z <= Math.min(z0 + 15, cz + reach); z++) {
                     layer.column(x, z, col);
-                    if (!HushedShoals.in(l, x, z)) floor(level, s, ground(col, s.y, SLOPE + 2), x, z);
+                    if (!HushedShoals.in(l, x, z) && (c.shift(x, z) >= 0 || !byWater(l, x, z))) floor(level, s, ground(col, s.y, SLOPE + 2), x, z);
                     body(level, s, x, z);
                 }
             carried(level, s, x0, z0);
         }
         return !sites.isEmpty();
+    }
+
+    /** Whether a lake hangs over column (x, z) or beside it: its bed must stay whole. */
+    private static boolean byWater(ClusterLattice l, int x, int z) {
+        return HangingWatersSource.wet(l, x, z) || HangingWatersSource.wet(l, x + 1, z) || HangingWatersSource.wet(l, x - 1, z)
+                || HangingWatersSource.wet(l, x, z + 1) || HangingWatersSource.wet(l, x, z - 1);
     }
 
     /** Moves the ground of one column: the furrow behind the crag, the broken slate at its sides and in front, chips of it strewn about. */
@@ -177,8 +187,13 @@ public final class FallenCrags {
         BlockState rubble = (h & 3) == 0 ? ModGround.VOID_SLATE.get().defaultBlockState() : ModGround.COBBLED_VOID_SLATE.get().defaultBlockState();
         for (int y = top; y > top + shift; y--) level.setBlock(m.set(x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         for (int y = Math.min(top, top + shift); y <= top + shift; y++) if (y <= top || level.getBlockState(m.set(x, y, z)).isAir()) level.setBlock(m.set(x, y, z), rubble, Block.UPDATE_CLIENTS);
-        if ((h >>> 8 & 15) != 0 || !level.getBlockState(m.set(x, top + shift + 1, z)).isAir()) return;
+        if ((h >>> 8 & 15) != 0 || s.crag.at(x, top + shift + 1 - s.y, z) != Crag.Part.NONE || !level.getBlockState(m.set(x, top + shift + 1, z)).isAir()) return;
         level.setBlock(m, ((h & 16) == 0 ? ModEndStone.END_COBBLESTONE : ModEndStone.END_COBBLESTONE_SLAB).get().defaultBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    /** What a crag lands on and crushes: the sculk's small growth at the edge of the Hushed Shoals, chips of an overlapping crag. */
+    private static boolean loose(BlockState st) {
+        return st.is(Blocks.SCULK_VEIN) || st.is(Blocks.SCULK_SENSOR) || st.is(Blocks.SCULK_SHRIEKER) || st.is(ModEndStone.END_COBBLESTONE.get()) || st.is(ModEndStone.END_COBBLESTONE_SLAB.get());
     }
 
     private static void body(WorldGenLevel level, Site s, int x, int z) {
@@ -188,7 +203,7 @@ public final class FallenCrags {
             if (part == Crag.Part.NONE) continue;
             BlockState old = level.getBlockState(m.set(x, s.y + k, z));
             // into the air or the slate it broke, never down through the shoal
-            if (!DeepLayerFeature.slate(old) && !old.is(ModGround.COBBLED_VOID_SLATE.get()) && (k < 0 || !old.isAir() && !old.is(Blocks.SCULK_VEIN))) continue;
+            if (!DeepLayerFeature.slate(old) && !old.is(ModGround.COBBLED_VOID_SLATE.get()) && (k < 0 || !old.isAir() && !loose(old))) continue;
             level.setBlock(m, switch (part) {
                 case BRICK -> (s.crag.hash(x, k + 50, z) & 3) == 0 ? ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState() : Blocks.END_STONE_BRICKS.defaultBlockState();
                 case CRYSTAL -> ModHoard.HOARD_CRYSTAL.get().defaultBlockState();
