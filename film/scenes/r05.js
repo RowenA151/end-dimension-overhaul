@@ -69,5 +69,5 @@ scene('r05b', {dur:14, biome:'deep_shelf',
     [3.2, {eye:[X => X.P.pos.clone().add(V3(.4,1.15,-3)), X => X.P.pos.clone().add(V3(-.6,1.1,-2.8))], at:[X => X.P.pos.clone().add(V3(-.2,.95,0)), X => X.P.pos.clone().add(V3(-.2,.95,0))], fov:40, ap:.25, foc:X => X.P.chest()}],
     [5.8, {eye:[X => X.P.pos.clone().add(V3(-3.2,1.5,-2.4)), X => X.P.pos.clone().add(V3(-3.6,1.2,-1.8))], at:[X => X.P.chest(), X => X.P.chest()], fov:46, ap:.2, foc:X => X.P.chest()}],
     [10, {eye:[X => X.P.pos.clone().add(V3(3.4,2.1,-1.8)), X => X.P.pos.clone().add(V3(4.2,2.3,-2))], at:[X => X.P.pos.clone().add(V3(-2,1.1,.4)), X => X.P.pos.clone().add(V3(-2,1.2,.4))], fov:52, ap:.15, foc:X => X.P.chest()}]],
-  cues:[[7.28, X => X.snd('fx/swing',.7)],[8.8, X => X.snd('fx/swing',.7,1.1)]]});
+  cues:[[7.28, X => X.snd('fx/whoosh',.7)],[8.8, X => X.snd('fx/whoosh',.7,1.1)]]});
 }
