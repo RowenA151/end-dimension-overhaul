@@ -123,6 +123,18 @@ public final class EndCities {
         return c.distance(lx, lz) <= c.domainRadius() * EndOverhaulConfig.cityDomainEdge() ? c.cell().key() : NO_DOMAIN;
     }
 
+    /** Chunks from its start in which world gen builds a structure ({@code ChunkGenerator.createReferences}). */
+    private static final int REACH = 8;
+
+    /** Whether every one of {@code pieces}, of a structure that starts in {@code start}, will be built whole. */
+    public static boolean withinReach(net.minecraft.world.level.ChunkPos start, java.util.List<net.minecraft.world.level.levelgen.structure.StructurePiece> pieces) {
+        for (var p : pieces) {
+            var b = p.getBoundingBox();
+            if (b.minX() >> 4 < start.x - REACH || b.maxX() >> 4 > start.x + REACH || b.minZ() >> 4 < start.z - REACH || b.maxZ() >> 4 > start.z + REACH) return false;
+        }
+        return true;
+    }
+
     /** The registry key of the domain nearest End (x, z), however far: for a city already known to belong to one. Pure lattice maths. */
     public static long nearestKey(long seed, double x, double z) {
         ClusterLattice l = EndLattice.forSeed(seed);

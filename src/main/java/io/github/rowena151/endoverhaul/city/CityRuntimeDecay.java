@@ -116,13 +116,13 @@ public final class CityRuntimeDecay {
         var area = net.minecraft.world.phys.AABB.of(box).inflate(1);
         for (var frame : end.getEntitiesOfClass(net.minecraft.world.entity.decoration.HangingEntity.class, area)) out.add(frame.getPos().relative(frame.getDirection().getOpposite()));
         for (var shulker : end.getEntitiesOfClass(net.minecraft.world.entity.monster.Shulker.class, area)) out.add(shulker.blockPosition().relative(shulker.getAttachFace()));
-        // A ship's wings, and their wall, which may stand in the next chunk's slice.
+        // A ship's wings and the husks in its hold, and their walls, which may stand in the next chunk's slice.
         for (BlockPos q : BlockPos.betweenClosed(box.minX() - 1, box.minY(), box.minZ() - 1, box.maxX() + 1, box.maxY(), box.maxZ() + 1)) {
             if (!end.hasChunkAt(q)) continue;
             BlockState s = end.getBlockState(q);
-            if (!(s.getBlock() instanceof io.github.rowena151.endoverhaul.moth.MothCocoonBlock)) continue;
+            if (!(s.getBlock() instanceof io.github.rowena151.endoverhaul.moth.MothCocoonBlock) && !(s.getBlock() instanceof io.github.rowena151.endoverhaul.moth.MothHuskBlock)) continue;
             out.add(q.immutable());
-            out.add(q.relative(s.getValue(io.github.rowena151.endoverhaul.moth.MothCocoonBlock.FACING).getOpposite()));
+            out.add(q.relative(s.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING).getOpposite()));
         }
         return out;
     }
@@ -181,7 +181,8 @@ public final class CityRuntimeDecay {
             BlockState to = null;
             boolean stone = s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.PURPUR_PILLAR) || s.is(Blocks.AMETHYST_BLOCK), trimmed = s.is(Blocks.PURPUR_STAIRS) || s.is(Blocks.PURPUR_SLAB);
             boolean light = s.is(Blocks.END_ROD) || s.is(Blocks.MAGENTA_STAINED_GLASS) || s.is(Blocks.MAGENTA_STAINED_GLASS_PANE)
-                    || s.is(Blocks.PURPLE_STAINED_GLASS) || s.is(Blocks.PURPLE_STAINED_GLASS_PANE);
+                    || s.is(Blocks.PURPLE_STAINED_GLASS) || s.is(Blocks.PURPLE_STAINED_GLASS_PANE)
+                    || ship && (s.is(Blocks.PINK_STAINED_GLASS_PANE) || s.is(Blocks.WHITE_STAINED_GLASS_PANE)); // its sail
             // Above a tower's break everything went down together (furniture is spared above: a player may have used it).
             if (CitySettle.built(s) && CityRuin.collapsed(seed, baseY, x, y, z, collapse) && !CityTops.in(standing, q)) to = air;
             // First architecture grows over the same patches it would have at generation (not on a ship).

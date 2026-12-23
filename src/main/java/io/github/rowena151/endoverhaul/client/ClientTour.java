@@ -1366,6 +1366,7 @@ public final class ClientTour {
         if (has(onlys, "st-lean")) StructTourLean.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-under")) StructTourUndercroft.stops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-cityrooms")) StructTourCities.stops(server, l, c, true, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
+        if (has(onlys, "st-ship")) StructTourCities.ships(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-cities")) StructTourCities.stops(server, l, c, false, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-strong")) StructTourKeeper.strongholdStops(server, l, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));
         if (has(onlys, "st-main")) StructTourKeeper.mainStrongholdStops(server, c, (n, cmds, wait, action) -> STOPS.add(new Stop(n, cmds, wait, action)));

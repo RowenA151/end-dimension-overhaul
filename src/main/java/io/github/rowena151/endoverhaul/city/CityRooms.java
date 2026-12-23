@@ -2,10 +2,12 @@ package io.github.rowena151.endoverhaul.city;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.moth.MothHuskBlock;
 import io.github.rowena151.endoverhaul.registry.ModBloom;
 import io.github.rowena151.endoverhaul.registry.ModChorus;
 import io.github.rowena151.endoverhaul.registry.ModCities;
 import io.github.rowena151.endoverhaul.registry.ModEndStone;
+import io.github.rowena151.endoverhaul.registry.ModUnder;
 import io.github.rowena151.endoverhaul.registry.ModWorldgen;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -41,8 +43,8 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * edge comes out whole. World gen: thread safe.
  */
 public final class CityRooms {
-    /** Room templates with something in them. The two built round their treasure are full enough. */
-    public static final Set<String> ROOMS = Set.of("base_floor", "second_floor_1", "third_floor_1", "fat_tower_top");
+    /** Templates with something in them, an End Ship ({@link CityShip}) too. The two rooms built round their treasure are full enough. */
+    public static final Set<String> ROOMS = Set.of("base_floor", "second_floor_1", "third_floor_1", "fat_tower_top", "ship");
     private static final ResourceKey<LootTable> URN = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("pots/city_room"));
     /** Salts of the seed's rolls for this (CityState.roll); {@link #CELL} is rolled at each cell. */
     private static final int HAS = 120, KIND = 121, NICHE = 122, CELL = 127, FULL = 128;
@@ -53,7 +55,7 @@ public final class CityRooms {
     private final BlockPos corner;
     private final StructurePlaceSettings settings;
     private final CityState state;
-    private final boolean worn;
+    final boolean worn;
     @Nullable
     private final BlockPos kept;
 
@@ -77,6 +79,7 @@ public final class CityRooms {
             case "base_floor" -> r.groundFloor(stairHead == null || r.towardsTheDoor(stairHead));
             case "second_floor_1" -> r.standingPlaces();
             case "third_floor_1" -> r.loft();
+            case "ship" -> CityShip.fit(r);
             default -> r.riggingLoft();
         }
     }
@@ -195,27 +198,27 @@ public final class CityRooms {
 
     // ---- blocks ----
 
-    private static BlockState slab(boolean top) {
+    static BlockState slab(boolean top) {
         return Blocks.PURPUR_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, top ? SlabType.TOP : SlabType.BOTTOM);
     }
 
-    private static BlockState stairs(Direction high) {
+    static BlockState stairs(Direction high) {
         return Blocks.PURPUR_STAIRS.defaultBlockState().setValue(StairBlock.FACING, high);
     }
 
-    private static BlockState pillar(Direction.Axis along) {
+    static BlockState pillar(Direction.Axis along) {
         return PILLAR.defaultBlockState().setValue(RotatedPillarBlock.AXIS, along);
     }
 
-    private static BlockState chain(Direction.Axis along) {
+    static BlockState chain(Direction.Axis along) {
         return Blocks.CHAIN.defaultBlockState().setValue(ChainBlock.AXIS, along);
     }
 
-    private static BlockState rod() {
+    static BlockState rod() {
         return Blocks.END_ROD.defaultBlockState().setValue(EndRodBlock.FACING, Direction.UP);
     }
 
-    private static BlockState mat() {
+    static BlockState mat() {
         return ModWorldgen.TENDRIL_MAT.get().defaultBlockState();
     }
 
@@ -223,22 +226,28 @@ public final class CityRooms {
         return ModBloom.BREATH_MOSS.get().defaultBlockState();
     }
 
-    private static BlockState urnState() {
+    static BlockState urnState() {
         return ModEndStone.FIRST_URN.get().defaultBlockState();
     }
 
     // ---- setting them ----
 
-    private double room(int salt) {
+    double room(int salt) {
         return CityState.roll(level.getSeed(), corner.getX(), corner.getY(), corner.getZ(), salt);
     }
 
+    /** The seed's roll for one cell of the template. */
+    double cell(int x, int y, int z, int salt) {
+        BlockPos at = CityTops.at(corner, settings, new BlockPos(x, y, z));
+        return CityState.roll(level.getSeed(), at.getX(), at.getY(), at.getZ(), salt);
+    }
+
     /** Set one on the other from the floor up, as far as they hold: in a Decaying City the top of a stack may be gone. */
-    private void column(int x, int y, int z, BlockState... up) {
+    void column(int x, int y, int z, BlockState... up) {
         for (int i = 0; i < up.length; i++) if (!put(x, y + i, z, up[i], true)) return;
     }
 
-    private boolean put(int x, int y, int z, BlockState s, boolean stands) {
+    boolean put(int x, int y, int z, BlockState s, boolean stands) {
         if (kept != null && kept.getX() == x && kept.getZ() == z) return false;
         BlockPos at = CityTops.at(corner, settings, new BlockPos(x, y, z));
         if (settings.getBoundingBox() != null && !settings.getBoundingBox().isInside(at)) return false;
@@ -249,14 +258,18 @@ public final class CityRooms {
             BlockState old = roll < 0.22 + 0.78 * EndOverhaulConfig.cityCrumble() ? ModCities.crumbledShape(s) : null;
             if (old != null) s = old;
         }
-        if (!CityTops.set(level, at, settings, state, s.rotate(settings.getRotation()))) return false;
+        s = s.rotate(settings.getRotation());
+        // a husk needs its wall, unless that lies over the edge of what is being built and can't be asked about yet
+        if (s.is(ModUnder.MOTH_HUSK.get()) && !s.canSurvive(level, at)
+                && (settings.getBoundingBox() == null || settings.getBoundingBox().isInside(at.relative(s.getValue(MothHuskBlock.FACING).getOpposite())))) return false;
+        if (!CityTops.set(level, at, settings, state, s)) return false;
         if (s.is(ModEndStone.FIRST_URN.get()) && CityState.roll(level.getSeed(), at.getX(), at.getY(), at.getZ(), FULL) < EndOverhaulConfig.cityRoomUrnChance())
             RandomizableContainer.setBlockEntityLootTable(level, RandomSource.create(level.getSeed() ^ at.asLong()), at, URN);
         return true;
     }
 
     /** A mark let into the floor, where there still is one. */
-    private void floor(int x, int y, int z, BlockState s) {
+    void floor(int x, int y, int z, BlockState s) {
         BlockPos at = CityTops.at(corner, settings, new BlockPos(x, y, z));
         if (settings.getBoundingBox() != null && !settings.getBoundingBox().isInside(at) || !level.getBlockState(at).is(PURPUR)) return;
         CityTops.set(level, at, settings, state, s);

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"endoverhaul:block/moth_husk"},"facing=east":{"model":"endoverhaul:block/moth_husk","y":90},"facing=south":{"model":"endoverhaul:block/moth_husk","y":180},"facing=west":{"model":"endoverhaul:block/moth_husk","y":270}}}

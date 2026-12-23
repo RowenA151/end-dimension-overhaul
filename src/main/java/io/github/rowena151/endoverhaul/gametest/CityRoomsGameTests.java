@@ -85,6 +85,7 @@ public final class CityRoomsGameTests {
             case "base_floor" -> new BlockPos(4, 1, 6);
             case "second_floor_1" -> new BlockPos(4, 5, 7);
             case "third_floor_1" -> new BlockPos(5, 5, 9);
+            case "ship" -> new BlockPos(6, 3, 12);
             default -> new BlockPos(5, 1, 10);
         };
         BlockPos p = at.offset(StructureTemplate.calculateRelativePosition(new StructurePlaceSettings().setRotation(turn), from));
