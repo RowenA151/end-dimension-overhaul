@@ -1225,13 +1225,14 @@ public class ChorusCrawler extends Animal implements io.github.rowena151.endover
         if (Pinstone.pinned(e)) return false;
         net.minecraft.world.entity.Entity mount = e.getVehicle();
         int r = CrawlerCombatConfig.puffBlinkRange(), drop = CrawlerCombatConfig.puffBlinkDrop();
+        double near = CrawlerCombatConfig.puffRadius();
+        Vec3 stood = e.position();
         for (int i = 0; i < 24; i++) {
             BlockPos q = floorNear(level, e.blockPosition().offset(random.nextInt(2 * r + 1) - r, 0, random.nextInt(2 * r + 1) - r), drop);
             if (q == null) continue;
             Vec3 to = Vec3.atBottomCenterOf(q);
-            double near = CrawlerCombatConfig.puffRadius();
             // well away from where it stood too, not a step to the side; the last few tries take what there is
-            if (to.closerThan(position(), near) || i < 16 && to.closerThan(e.position(), near) || Pinstone.pinned(level, to)) continue;
+            if (to.closerThan(position(), near) || i < 16 && to.closerThan(stood, Math.min(near, r)) || Pinstone.pinned(level, to)) continue;
             var event = net.neoforged.neoforge.event.EventHooks.onChorusFruitTeleport(e, to.x, to.y, to.z);
             if (event.isCanceled()) return false;
             if (e.isPassenger()) e.stopRiding();
