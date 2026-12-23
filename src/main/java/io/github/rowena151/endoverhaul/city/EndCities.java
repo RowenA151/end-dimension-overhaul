@@ -304,14 +304,19 @@ public final class EndCities {
             boolean broken = state == CityState.DECAYING;
             level.setBlock(at, io.github.rowena151.endoverhaul.registry.ModBrewer.BREWER_CAGE.get().defaultBlockState()
                     .setValue(io.github.rowena151.endoverhaul.brewer.BrewerCageBlock.BROKEN, broken), 2);
-            var b = io.github.rowena151.endoverhaul.registry.ModBrewer.END_BREWER.get().create(level.getLevel());
-            if (b == null) continue;
-            b.moveTo(at.getX() + 0.5, at.getY() + 2 / 16.0, at.getZ() + 0.5, (float) (CityState.roll(level.getSeed(), at.getX(), at.getY(), at.getZ(), 4) * 360), 0);
-            if (broken) b.makeWild(net.minecraft.util.RandomSource.create(at.asLong() ^ level.getSeed()));
-            if (broken && CityState.roll(level.getSeed(), at.getX(), at.getY(), at.getZ(), 14) < io.github.rowena151.endoverhaul.config.OverfullConfig.wildChance()) b.overfillLater();
-            b.setPersistenceRequired();
-            level.addFreshEntity(b);
+            brewer(level, at, broken);
         }
+    }
+
+    /** The Brewer of the cage at {@code at}: in it, or of a {@code broken} one, feral. */
+    static void brewer(WorldGenLevel level, BlockPos at, boolean broken) {
+        var b = io.github.rowena151.endoverhaul.registry.ModBrewer.END_BREWER.get().create(level.getLevel());
+        if (b == null) return;
+        b.moveTo(at.getX() + 0.5, at.getY() + 2 / 16.0, at.getZ() + 0.5, (float) (CityState.roll(level.getSeed(), at.getX(), at.getY(), at.getZ(), 4) * 360), 0);
+        if (broken) b.makeWild(net.minecraft.util.RandomSource.create(at.asLong() ^ level.getSeed()));
+        if (broken && CityState.roll(level.getSeed(), at.getX(), at.getY(), at.getZ(), 14) < io.github.rowena151.endoverhaul.config.OverfullConfig.wildChance()) b.overfillLater();
+        b.setPersistenceRequired();
+        level.addFreshEntity(b);
     }
 
     /**

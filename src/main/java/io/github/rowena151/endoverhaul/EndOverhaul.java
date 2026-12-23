@@ -120,6 +120,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModVariants.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModMoult.register(modBus); // docs/22: the Moult
         io.github.rowena151.endoverhaul.registry.ModPinstone.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModHome.register(modBus); // docs/08: the Void Anchor, the Ward Lantern and Living Loam
         io.github.rowena151.endoverhaul.registry.ModCrawlers.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModBrewer.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModStructures.register(modBus);

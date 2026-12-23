@@ -592,8 +592,9 @@ public class Ingestor extends EndBrewer {
 
     @Override
     protected void changed(ServerLevel sl) {
+        boolean wild = looseWild();
         pourOut();
-        EndBrewer b = become(ModBrewer.END_BREWER.get());
+        EndBrewer b = become(ModBrewer.END_BREWER.get(), wild);
         if (b != null) {
             io.github.rowena151.endoverhaul.alive.Minds.watch(b);
             sl.sendParticles(ParticleTypes.DRAGON_BREATH, b.getX(), b.getY() + 0.5, b.getZ(), 24, 0.3, 0.3, 0.3, 0.05);

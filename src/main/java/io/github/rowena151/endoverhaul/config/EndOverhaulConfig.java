@@ -295,7 +295,7 @@ public final class EndOverhaulConfig {
     private static final ModConfigSpec.IntValue SHELLLESS_LITH_PITS, SHELLLESS_RELODGE;
     private static final ModConfigSpec.IntValue BUNDLE_COOLDOWN;
     private static final ModConfigSpec.IntValue CITY_LAYOUT_TRIES;
-    private static final ModConfigSpec.DoubleValue CITY_TOWER_LIFTS, CITY_SHIP_LIFTS, CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD, CITY_ROOMS, CITY_ROOFS, CITY_BRIDGES_DRESSED, CITY_ROOM_URN;
+    private static final ModConfigSpec.DoubleValue CITY_TOWER_LIFTS, CITY_SHIP_LIFTS, CITY_EDGE, CITY_TOPS, CITY_BRIDGES, CITY_CRUMBLE, CITY_HOLES, CITY_SHIP, CITY_ELYTRA, CITY_ELYTRA_LEFT, CITY_TRIM, CITY_LIGHTS, CITY_ELYTRA_SPREAD, CITY_ROOMS, CITY_STILLS, CITY_ROOFS, CITY_BRIDGES_DRESSED, CITY_ROOM_URN;
     private static final ModConfigSpec.DoubleValue STARE_HOLD_WIDTH, DRAGON_HEAD_VISIBILITY;
     private static final ModConfigSpec.IntValue ASCENT_DURATION, ASCENT_ABOVE, ASCENT_CLOUD, ASCENT_LIFT, ASCENT_MAX_LAUNCH, ASCENT_STALL, ASCENT_LANDING,
             ASCENT_GRACE;
@@ -997,6 +997,7 @@ public final class EndOverhaulConfig {
         CITY_ELYTRA = b.comment("Chance a Decaying City ship still holds its (damaged) elytra.").defineInRange("elytraChance", 0.5, 0.0, 1.0);
         CITY_LAYOUT_TRIES = b.comment("Layouts tried for an End City until one keeps within 8 chunks of its start: the game builds no structure further out, and cuts it off there.").defineInRange("layoutTries", 12, 1, 100);
         CITY_ROOMS = b.comment("Chance a room of an End City still shows what the First were doing in it: stock for walls, standing places, a chorus bed, a ship's rigging.").defineInRange("roomsFurnished", 0.9, 0.0, 1.0);
+        CITY_STILLS = b.comment("Chance a furnished top room of an End City has a Brewer's cage on its table instead of a model of the next tower (in a Decaying City some of those are gone).").defineInRange("stillRooms", 0.6, 0.0, 1.0);
         CITY_ROOFS = b.comment("Chance a house's roof in an End City shows what the First did up there: chorus beds, an unfinished storey under its crane, or a mooring mast.").defineInRange("roofsUsed", 0.85, 0.0, 1.0);
         CITY_BRIDGES_DRESSED = b.comment("Chance a level stretch of an End City's bridge carries an arch, whole or never closed.").defineInRange("bridgesDressed", 0.8, 0.0, 1.0);
         CITY_ROOM_URN = b.comment("Chance the urn in such a room holds something.").defineInRange("roomUrnChance", 0.5, 0.0, 1.0);
@@ -2110,13 +2111,19 @@ public final class EndOverhaulConfig {
         STIR_MAX = b.comment("Most ticks a stirring dragon stays up.").defineInRange("dragonStirMaxTicks", 700, 20, 12000);
         PERCH_ROAR = b.comment("Chance per second that a stirring dragon roars at the sky (no fight follows).").defineInRange("dragonPerchRoarChance", 0.02, 0.0, 1.0);
         b.pop();
-        b.comment("Wild End Brewers (T13a): a few live in the Chorus Grove, besides the cities' ones; an Ingestor very rarely.").push("groveBrewers");
-        GB_ON = b.comment("Whether End Brewers spawn wild in the Chorus Grove.").define("enabled", true);
-        GB_INTERVAL = b.comment("Ticks between tries at placing a wild Brewer near each player in the Chorus Grove.").defineInRange("interval", 1200, 20, 72000);
-        GB_CHANCE = b.comment("Chance each try places one.").defineInRange("chance", 0.25, 0.0, 1.0);
-        GB_CAP = b.comment("Most Brewers (wild or not) within range of the player before no more are placed.").defineInRange("cap", 2, 0, 32);
-        GB_RANGE = b.comment("Blocks round the player counted for the cap; a wild Brewer is placed between a third of this and all of it away.").defineInRange("range", 48, 8, 256);
-        GB_INGESTOR = b.comment("Chance a placed wild Brewer is an Ingestor instead (very rare).").defineInRange("ingestorChance", 0.02, 0.0, 1.0);
+        b.comment("Wild End Brewers (T13a): small groups in the Chorus Grove, the Duskcap Forest and an alive Breath Fen, besides the cities' ones; some have grown into Ingestors.").push("wildBrewers");
+        WB_ON = b.comment("Whether End Brewers live wild.").define("enabled", true);
+        WB_INTERVAL = b.comment("Ticks between tries at bringing a group near each player.").defineInRange("interval", 400, 20, 72000);
+        WB_CHANCE = b.comment("Chance each try brings one, in a Chorus Grove at full life (mobLife's firstComerBoost times that while no Brewer is near).").defineInRange("chance", 0.2, 0.0, 1.0);
+        WB_SPOTS = b.comment("Spots looked at each try: many lie over an island's edge or in another biome.").defineInRange("spots", 6, 1, 64);
+        WB_GROUP = b.comment("Most Brewers in a group.").defineInRange("group", 3, 1, 16);
+        WB_CAP = b.comment("Most Brewers (wild or not) within range of the player before no more come.").defineInRange("cap", 4, 0, 32);
+        WB_RANGE = b.comment("Blocks round the player counted for the cap; a group comes between half of this and all of it away.").defineInRange("range", 48, 8, 256);
+        WB_STAY = b.comment("Blocks from every player within which a wild Brewer never leaves of itself (past 128 it always does; less with a short simulation distance).").defineInRange("stayWithin", 96, 32, 128);
+        WB_DUSKCAP = b.comment("How often they come to the Duskcap Forest, as a share of the Chorus Grove's rate.").defineInRange("duskcapShare", 0.6, 0.0, 1.0);
+        WB_FEN = b.comment("How often they come to an alive Breath Fen, as a share of the Chorus Grove's rate (never to a dead one).").defineInRange("fenShare", 0.8, 0.0, 1.0);
+        WB_GROVE_INGESTOR = b.comment("Chance a group in the Chorus Grove has an Ingestor with it.").defineInRange("groveIngestorChance", 0.1, 0.0, 1.0);
+        WB_FEN_INGESTOR = b.comment("Chance a group in a Breath Fen has an Ingestor with it.").defineInRange("fenIngestorChance", 0.4, 0.0, 1.0);
         b.pop();
         b.comment("The Vaulter (T12, the Looper): a chorus-husk inchworm mount of the outer-island Chorus Grove; tamed with Driftberries while it is not stared at, charged with a held jump, leaps about five normal jumps high and glides down.").push("vaulter");
         VAULTER_HEALTH = b.comment("Its health points.").defineInRange("health", 30.0, 1.0, 1024.0);
@@ -2303,6 +2310,7 @@ public final class EndOverhaulConfig {
         YoungDragonConfig.define(b); // docs/20: youngDragons, dragonAge
         SkyLifeConfig.define(b); // docs/22: skyLife
         ShelfHomeConfig.define(b); // gameplay audit C: shelfHome
+        HomeConfig.define(b); // docs/08 (2026-12-23): home
         WyrmConfig.define(b); // bestiary sphere 3: tendedWyrms
         AlexsMobsConfig.define(b); // compat (2026-12-22): alexsMobs
         FirstConfig.define(b); // docs/07 (ticket A): firstTable, peeledDrops
@@ -3026,6 +3034,7 @@ public final class EndOverhaulConfig {
     public static double cityHoles() { return safeD(CITY_HOLES, 0.07); }
     public static double cityShipDecay() { return safeD(CITY_SHIP, 1.8); }
     public static double cityElytraChance() { return safeD(CITY_ELYTRA, 0.5); }
+    public static double cityStillRooms() { return safeD(CITY_STILLS, 0.6); }
     public static double cityRoomsFurnished() { return safeD(CITY_ROOMS, 0.9); }
     public static double cityRoofsUsed() { return safeD(CITY_ROOFS, 0.85); }
     public static double cityBridgesDressed() { return safeD(CITY_BRIDGES_DRESSED, 0.8); }
@@ -3956,10 +3965,10 @@ public final class EndOverhaulConfig {
     public static int dragonCalmAfter() { return safe(CALM_AFTER, 1200); }
     public static int dragonTrespassRadius() { return safe(TRESPASS, 7); }
 
-    // ---- animation, groveBrewers (T13a) ----
-    private static ModConfigSpec.IntValue ANIM_SLOT, STIR_MIN, STIR_MAX, GB_INTERVAL, GB_CAP, GB_RANGE;
-    private static ModConfigSpec.DoubleValue ANIM_MAIN, STIR_CHANCE, PERCH_ROAR, GB_CHANCE, GB_INGESTOR;
-    private static ModConfigSpec.BooleanValue GB_ON;
+    // ---- animation, wildBrewers (T13a) ----
+    private static ModConfigSpec.IntValue ANIM_SLOT, STIR_MIN, STIR_MAX, WB_INTERVAL, WB_SPOTS, WB_GROUP, WB_CAP, WB_RANGE, WB_STAY;
+    private static ModConfigSpec.DoubleValue ANIM_MAIN, STIR_CHANCE, PERCH_ROAR, WB_CHANCE, WB_DUSKCAP, WB_FEN, WB_GROVE_INGESTOR, WB_FEN_INGESTOR;
+    private static ModConfigSpec.BooleanValue WB_ON;
     public static int animIdleSlotTicks() { return safe(ANIM_SLOT, 200); }
     public static double animIdleMainShare() { return safeD(ANIM_MAIN, 0.4); }
     private static ModConfigSpec.BooleanValue ANIM_LIFE;
@@ -3973,12 +3982,18 @@ public final class EndOverhaulConfig {
     public static int dragonStirMin() { return safe(STIR_MIN, 300); }
     public static int dragonStirMax() { return Math.max(dragonStirMin(), safe(STIR_MAX, 700)); }
     public static double dragonPerchRoarChance() { return safeD(PERCH_ROAR, 0.02); }
-    public static boolean groveBrewers() { return safeB(GB_ON, true); }
-    public static int groveBrewerInterval() { return safe(GB_INTERVAL, 1200); }
-    public static double groveBrewerChance() { return safeD(GB_CHANCE, 0.25); }
-    public static int groveBrewerCap() { return safe(GB_CAP, 2); }
-    public static int groveBrewerRange() { return safe(GB_RANGE, 48); }
-    public static double groveIngestorChance() { return safeD(GB_INGESTOR, 0.02); }
+    public static boolean wildBrewers() { return safeB(WB_ON, true); }
+    public static int wildBrewerInterval() { return safe(WB_INTERVAL, 400); }
+    public static double wildBrewerChance() { return safeD(WB_CHANCE, 0.2); }
+    public static int wildBrewerSpots() { return safe(WB_SPOTS, 6); }
+    public static int wildBrewerGroup() { return safe(WB_GROUP, 3); }
+    public static int wildBrewerCap() { return safe(WB_CAP, 4); }
+    public static int wildBrewerRange() { return safe(WB_RANGE, 48); }
+    public static int wildBrewerStay() { return safe(WB_STAY, 96); }
+    public static double duskcapBrewerShare() { return safeD(WB_DUSKCAP, 0.6); }
+    public static double fenBrewerShare() { return safeD(WB_FEN, 0.8); }
+    public static double groveIngestorChance() { return safeD(WB_GROVE_INGESTOR, 0.1); }
+    public static double fenIngestorChance() { return safeD(WB_FEN_INGESTOR, 0.4); }
 
     private static final ModConfigSpec.DoubleValue VAULTER_HEALTH, VAULTER_SPEED, VAULTER_TAME, VAULTER_STARE_RANGE, VAULTER_STARE_CONE, VAULTER_FACE_CONE,
             VAULTER_LEAP_MULT, VAULTER_LEAP_FORWARD, VAULTER_AIR_DRAG, VAULTER_GLIDE, VAULTER_CHAIN, VAULTER_WILD_LEAP, VAULTER_DRIFT_FORWARD;
