@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.boneshoals.BonePlumeBlock;
 import io.github.rowena151.endoverhaul.boneshoals.DragonMarrow;
 import io.github.rowena151.endoverhaul.boneshoals.Knucklebone;
+import io.github.rowena151.endoverhaul.boneshoals.BreathBoneBlock;
 import io.github.rowena151.endoverhaul.boneshoals.MarrowBoneBlock;
 import io.github.rowena151.endoverhaul.config.BoneShoalsConfig;
 import io.github.rowena151.endoverhaul.entity.VoidDrifter;
@@ -67,6 +68,49 @@ public class BoneShoalsGameTests {
         h.assertItemEntityCountIs(ModBoneShoals.DRAGON_MARROW.get(), AT, 3, 1);
         p.discard();
         h.succeed();
+    }
+
+    /** On a signal a Breath Bone blows what stands before it away, lights the marrow that touches it, and both go out again; held by the signal it is still. */
+    @GameTest(template = "empty5", timeoutTicks = 400, batch = "breath_bone")
+    public static void aBreathBoneBlowsAndLightsItsMarrow(GameTestHelper h) {
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        BlockPos bone = new BlockPos(1, 1, 2), marrow = new BlockPos(1, 2, 2), lever = new BlockPos(1, 1, 3);
+        h.setBlock(bone, ModBoneShoals.BREATH_BONE.get().defaultBlockState().setValue(BreathBoneBlock.FACING, Direction.EAST));
+        h.setBlock(marrow, ModBoneShoals.MARROW_BONE.get());
+        ItemEntity thing = h.spawnItem(Items.STICK, new Vec3(2.4, 1.1, 2.5));
+        thing.setDeltaMovement(Vec3.ZERO);
+        double[] from = new double[1];
+        h.startSequence()
+                .thenExecuteAfter(5, () -> {
+                    from[0] = thing.getX();
+                    h.setBlock(lever, Blocks.REDSTONE_BLOCK);
+                    h.assertBlockProperty(bone, BreathBoneBlock.BREATHING, true);
+                    h.assertBlockProperty(marrow, MarrowBoneBlock.MARROW, MarrowBoneBlock.LIT);
+                })
+                .thenExecuteAfter(BoneShoalsConfig.boneInhale() + BoneShoalsConfig.boneBlow() + 4, () -> {
+                    h.assertTrue(thing.getX() > from[0] + 1, "it blew the stick only " + (thing.getX() - from[0]));
+                    h.assertBlockProperty(bone, BreathBoneBlock.BREATHING, false);
+                    h.assertBlockProperty(bone, BreathBoneBlock.POWERED, true);
+                })
+                .thenWaitUntil(() -> h.assertBlockProperty(marrow, MarrowBoneBlock.MARROW, MarrowBoneBlock.DIM))
+                .thenExecute(() -> thing.discard())
+                .thenSucceed();
+    }
+
+    /** A Breath Bone set down breathes by itself, again and again, with no signal. */
+    @GameTest(template = "empty5", batch = "breath_bone")
+    public static void aBreathBoneBreathesByItself(GameTestHelper h) {
+        BlockPos at = h.absolutePos(AT);
+        h.setBlock(AT, ModBoneShoals.BREATH_BONE.get().defaultBlockState().setValue(BreathBoneBlock.FACING, Direction.UP));
+        h.assertTrue(h.getLevel().getBlockTicks().hasScheduledTick(at, ModBoneShoals.BREATH_BONE.get()), "no first breath is due");
+        h.getLevel().getBlockTicks().clearArea(new net.minecraft.world.level.levelgen.structure.BoundingBox(at));
+        h.getBlockState(AT).tick(h.getLevel(), at, h.getLevel().random);
+        h.assertBlockProperty(AT, BreathBoneBlock.BREATHING, true);
+        h.assertTrue(h.getLevel().getBlockTicks().hasScheduledTick(at, ModBoneShoals.BREATH_BONE.get()), "no next breath is due");
+        h.runAfterDelay(BoneShoalsConfig.boneInhale() + BoneShoalsConfig.boneBlow() + 4, () -> {
+            h.assertBlockProperty(AT, BreathBoneBlock.BREATHING, false);
+            h.succeed();
+        });
     }
 
     /** A plume is out by itself, draws in when a player comes near, and looks out again once they have gone. */

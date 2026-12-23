@@ -49,6 +49,11 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 - **Biomes never give effects.** Effects come from items, blocks or a domain's live state (Destabilised,
   Chain Post grounding), never from which biome a spot is. Gravity changes are bounded fields round a block
   (Drift or Upfall crystals), never biome-wide.
+- **What a place does comes from the things in it** (Rowen 2026-12-23: "making the effects less based on the biome and more based on
+  the things in the biome results in the player having more active choice"). Breath, drafts, gravity, light, mist, drifting motes and the
+  like need a source a player can mine, move and use elsewhere; take the source away and the effect stops, set it down somewhere else
+  and it starts there. Say in the tooltip or guide what the source is. Left to the biome: fog and sky colour, music, background sound, a faint
+  fleck in the air, and which creatures spawn. A domain's effects are its dragon's, not its biome's. Sources must be cheap: a scheduled tick or a look at the blocks near the player, never a tick for every block.
 - **Biomes are fixed at world gen; life is live.** Biomes are placed by noise and placement rules
   (docs/11), and most can turn up inside or outside a domain. World gen reads only the seeded nests, never
   live domain state. How alive a place looks comes at runtime from the life value (`Domains.life`); after a
@@ -60,6 +65,15 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   2026-12-20). Void and emptiness are part of the look.
 - Sky layer biomes (where dragons come from) are built, at Rowen's ask (2026-12-20): see `docs/22-sky-layer.md`. Same palette, same rules; the sky stays shut until a player's first dragon kill,
   or until they wear a Dragonwing Elytra (Rowen 2026-12-22). Everyone still in the fight when it dies has the kill (built that way, not Rowen's ruling).
+
+## Everything built was built by someone
+Rowen, 2026-12-23: "these are dungeons for a player with vaults. But these are not dungeons for the things that made and or lived in them ...
+These aren't just boxes to kill creatures. Something at some point in time must have made these and or still inhabits these." This holds for every structure, not only dungeons.
+- **Settle four things first**, from docs/13: who made it, what for, what happened, who is there now. Write them down (dungeons: docs/23) before building.
+- **The plan follows the use.** Rooms are the rooms its makers needed, in the order they needed them. A room whose only reason is a fight or a chest gets a reason or goes.
+- **The fight happens in the place, not the other way round.** The chamber is where the work was done, its creatures are who lives there now, and cover is what the makers left standing.
+- **Wear has a cause** (a drained tank leaves a line, a nest leaves webs), and whoever lives there has changed the place to suit itself.
+- **Show it, never tell it.** No sign, tooltip or guide page explains it. This is no way round "no villages": nothing in the End is a house or a street, and work rooms, stores, tombs and dens do the telling.
 
 ## Scale and travel
 - **The End is 8x the Overworld** (1 Nether : 8 Overworld : 64 End). Crossing it on foot is slow on purpose.
@@ -81,6 +95,8 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   everthing taken"). Every block mines in survival. Special ones (vaults, Trial Cores, altars, frames, found Relays)
   take as long as vanilla's vault (`registry/Sturdy`) and drop nothing. Only portal films and tears, which are no blocks,
   stay out of reach.
+- **What a creature drops is its own** (Rowen 2026-12-23). One with real flesh drops an End meat, shared by its kin (Voidfish, Shellmeat, Grazer
+  Flank, Drifter Fillet), never a vanilla animal's; fish and many fliers sometimes drop Bone Meal; hollow or esoteric ones drop no meat.
 - **Every number is a config value.**
 - **Every creature has its own sounds** (Rowen 2026-12-22): idle, step, hurt, death and each special move, with
   subtitles, never a vanilla creature's sound however re-pitched. Recipes live in `scripts/mob-sounds.py`.
@@ -123,7 +139,8 @@ change plans. A rule changes only when Rowen changes it; update this file in the
 - **Committed compat:** Aileron, Quark, Curios/Accessories, Farmer's Delight, Create, ETF/EMF, Spyglass
   Improvements, Iris shader packs, Enderman Overhaul, Alex's Mobs, Field Guide, Spelunkery, Metal Bundles, Dungeons and Taverns
   (its End structures stay out of our End), Sparse Structures, YUNG's Better Strongholds, Map Atlases and Antique Atlas (each kind of portal has its own icon; a new
-  kind of portal or End biome needs its art in `scripts/map-icons.py`). Compat is optional at runtime; GeckoLib is the only required
+  kind of portal or End biome needs its art in `scripts/map-icons.py`), the better and extra crafting table, furnace and anvil
+  mods (Rowen 2026-12-23; which ones: docs/14, "Crafting tables, furnaces and anvils"). Compat is optional at runtime; GeckoLib is the only required
   library. End Remastered and Nullscape are not supported.
 - Never touch the Ancient City's central frame (reserved for the Sift).
 - Names are final (docs/14); keep "Rift Gate". Don't use "First" as a modifier in compounds: name the
@@ -145,6 +162,6 @@ general guideline when designing, polishing and reviewing. Don't build hard lock
   new and already-generated chunks.
 
 ## For reviewers
-Check each PR for: anything that reads as a village (houses, streets, lamps, plots) in the End; a new item or mob with no clear use; a biome that applies an effect; vanilla kelp or seagrass in an End biome; whole-biome ground
+Check each PR for: anything that reads as a village (houses, streets, lamps, plots) in the End; a structure or room nobody would have made (no maker, no use, no sign of who is there now); a new item or mob with no clear use; a biome that applies an effect, or an effect with no block, creature or dragon behind it; vanilla kelp or seagrass in an End biome; whole-biome ground
 cover; red/orange in new art; a creature borrowing a vanilla sound; an attack marked by a drawn shape instead of by what the creature does; a new screen; a hard-coded number; world gen touching a level or reading live domain state; code for old
 worlds; a recipe missing from JEI/REI/EMI or a block missing a Jade line where it shows state.
