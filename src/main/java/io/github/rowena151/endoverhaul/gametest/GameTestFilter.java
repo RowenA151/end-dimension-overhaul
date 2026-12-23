@@ -22,6 +22,9 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
  *   <li>{@code -Dendoverhaul.gameTestOnly=a,b} (Gradle: {@code -PgameTestOnly=a,b}): only the tests whose name or batch
  *   contains one of the texts (case ignored), e.g. {@code -PgameTestOnly=aborderwell}.</li>
  * </ul>
+ * {@code -Dendoverhaul.gameTestRepeat=N} (Gradle: {@code -PgameTestRepeat=N}) with either: those tests N times over,
+ * in the batches they are always in, to catch what fails by chance; at the end each test's failures are counted. A batch's
+ * own before and after methods do not run.
  * The server copies the registered tests at construction and batches them in {@code initServer} after
  * ServerAboutToStartEvent, so trimming its copy there is enough. Dev runs only (the game-test server never runs in
  * production), so reflection on the Mojang-named field is safe.
@@ -53,20 +56,33 @@ public final class GameTestFilter {
                 EndOverhaul.LOGGER.info("Game-test filter kept {} of {} tests", tests.size(), before);
                 // An empty run would pass without testing anything: a typo in -PgameTestOnly must fail.
                 if (tests.isEmpty()) throw new IllegalStateException("The game-test filter matched no tests");
+                int times = Integer.getInteger("endoverhaul.gameTestRepeat", 1);
+                if (times > 1) repeat(tests, times);
             } catch (ReflectiveOperationException ex) {
                 throw new IllegalStateException("Could not filter the game tests", ex);
             }
         });
     }
 
+    private static void repeat(List<TestFunction> tests, int times) {
+        List<TestFunction> once = List.copyOf(tests);
+        tests.clear();
+        for (int i = 1; i <= times; i++)
+            for (TestFunction t : once)
+                tests.add(new TestFunction(t.batchName() + "#" + i, t.testName() + "#" + i, t.structureName(), t.rotation(), t.maxTicks(), t.setupTicks(), t.required(), t.manualOnly(),
+                        t.maxAttempts(), t.requiredSuccesses(), t.skyAccess(), t.function()));
+    }
+
     /** The vanilla log reporter, and at the end the slowest tests: what to look at when one shard runs long. */
     private static final class TimingReporter implements TestReporter {
         private final LogTestReporter log = new LogTestReporter();
+        private final java.util.Map<String, Integer> failed = new java.util.concurrent.ConcurrentHashMap<>();
         private final List<String> times = new java.util.concurrent.CopyOnWriteArrayList<>();
 
         @Override
         public void onTestFailed(GameTestInfo info) {
             log.onTestFailed(info);
+            failed.merge(info.getTestName().replaceAll("#\\d+$", ""), 1, Integer::sum);
         }
 
         @Override
@@ -78,6 +94,7 @@ public final class GameTestFilter {
         @Override
         public void finish() {
             log.finish();
+            failed.forEach((name, n) -> EndOverhaul.LOGGER.info("Failed game test: {} {} times", name, n));
             times.stream().sorted(java.util.Comparator.reverseOrder()).limit(15).forEach(t -> EndOverhaul.LOGGER.info("Slow game test: {}", t));
         }
     }
