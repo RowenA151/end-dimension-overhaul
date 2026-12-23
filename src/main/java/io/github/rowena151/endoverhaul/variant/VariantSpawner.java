@@ -14,12 +14,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -27,8 +26,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -88,32 +87,41 @@ public final class VariantSpawner {
     public static Mob near(ServerLevel level, EntityType<? extends Mob> type, BlockPos near, int cap, boolean tickingOnly) {
         int far = VariantConfig.DEEP_FAR.i(), close = Math.min(far, VariantConfig.DEEP_NEAR.i());
         if (level.getEntities(type, new AABB(near).inflate(far + 16, 48, far + 16), Entity::isAlive).size() >= cap) return null;
-        for (int i = VariantConfig.DEEP_TRIES.i(); i > 0; i--) {
-            double a = level.random.nextDouble() * Math.PI * 2, d = close + level.random.nextDouble() * (far - close);
-            BlockPos from = BlockPos.containing(near.getX() + Math.cos(a) * d, near.getY() + level.random.nextInt(24) - 6, near.getZ() + Math.sin(a) * d);
-            if (tickingOnly ? !level.isPositionEntityTicking(from) : !level.hasChunkAt(from)) continue;
-            BlockPos feet = sculk(level, from, type.getHeight());
-            if (feet == null || level.getNearestPlayer(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, close * 0.7, false) != null) continue;
-            Mob m = SkySpawner.add(level, type, Vec3.atBottomCenterOf(feet));
+        // a small shoal has little sculk: the patches there are get looked for, spots at random would mostly miss them
+        List<SectionPos> patches = new ArrayList<>();
+        int low = near.getY() - 34, high = near.getY() + 18;
+        for (int cx = near.getX() - far >> 4; cx <= near.getX() + far >> 4; cx++)
+            for (int cz = near.getZ() - far >> 4; cz <= near.getZ() + far >> 4; cz++) {
+                LevelChunk c = level.getChunkSource().getChunkNow(cx, cz);
+                if (c == null || tickingOnly && !level.isPositionEntityTicking(new BlockPos(cx << 4, near.getY(), cz << 4))) continue;
+                for (int sy = Math.max(low >> 4, c.getMinSection()); sy <= Math.min(high >> 4, c.getMaxSection() - 1); sy++) {
+                    LevelChunkSection part = c.getSection(c.getSectionIndexFromSectionY(sy));
+                    if (!part.hasOnlyAir() && part.maybeHas(st -> st.is(Blocks.SCULK))) patches.add(SectionPos.of(cx, sy, cz));
+                }
+            }
+        Util.shuffle(patches, level.random);
+        for (SectionPos patch : patches.subList(0, Math.min(patches.size(), VariantConfig.DEEP_TRIES.i()))) {
+            BlockPos feet = sculk(level, patch, near, close, far, low, high, type.getHeight());
+            Mob m = feet == null ? null : SkySpawner.add(level, type, Vec3.atBottomCenterOf(feet));
             if (m != null) return m;
         }
         return null;
     }
 
-    /** The first ground under {@code from}, if that is sculk of the Hushed Shoals with room over it; else null. */
+    /** Over a sculk block of {@code patch}, any of them, {@code close} to {@code far} blocks from {@code near} and with room for something {@code tall}; null if there is none. */
     @Nullable
-    private static BlockPos sculk(ServerLevel level, BlockPos from, float tall) {
-        BlockPos.MutableBlockPos m = from.mutable();
-        if (!level.getBlockState(m).isAir()) return null;
-        for (int i = 0; i < 28 && m.getY() > level.getMinBuildHeight() + 1; i++, m.move(Direction.DOWN)) {
-            BlockState under = level.getBlockState(m.below());
-            if (under.isAir() || under.is(Blocks.SCULK_VEIN)) continue;
-            BlockPos feet = m.immutable();
-            if (!under.is(Blocks.SCULK) && !under.is(BlockTags.SCULK_REPLACEABLE) || !under.isFaceSturdy(level, feet.below(), Direction.UP) || !level.getBiome(feet).is(UnderBiomes.HUSHED_KEY)) return null;
-            boolean sculk = false;
-            for (BlockPos q : BlockPos.betweenClosed(feet.offset(-2, -2, -2), feet.offset(2, 0, 2))) if (level.getBlockState(q).is(Blocks.SCULK)) sculk = true;
-            for (int k = 0; sculk && k < Math.ceil(tall); k++) sculk = level.getBlockState(feet.above(k)).isAir() || level.getBlockState(feet.above(k)).is(Blocks.SCULK_VEIN);
-            return sculk ? feet : null;
+    private static BlockPos sculk(ServerLevel level, SectionPos patch, BlockPos near, int close, int far, int low, int high, float tall) {
+        int start = level.random.nextInt(4096), step = level.random.nextInt(2048) * 2 + 1; // odd: every block once, in no order
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int n = 0; n < 4096; n++) {
+            int k = start + n * step & 4095;
+            m.set(patch.minBlockX() + (k & 15), patch.minBlockY() + (k >> 8), patch.minBlockZ() + (k >> 4 & 15));
+            double dx = m.getX() - near.getX(), dz = m.getZ() - near.getZ(), d = dx * dx + dz * dz;
+            if (m.getY() < low || m.getY() > high || d < close * close || d > far * far || !level.getBlockState(m).is(Blocks.SCULK)) continue;
+            BlockPos feet = m.above();
+            boolean room = true;
+            for (int i = 0; room && i < Math.ceil(tall); i++) room = level.getBlockState(feet.above(i)).isAir() || level.getBlockState(feet.above(i)).is(Blocks.SCULK_VEIN);
+            if (room && level.getBiome(feet).is(UnderBiomes.HUSHED_KEY) && level.getNearestPlayer(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, close * 0.7, false) == null) return feet;
         }
         return null;
     }

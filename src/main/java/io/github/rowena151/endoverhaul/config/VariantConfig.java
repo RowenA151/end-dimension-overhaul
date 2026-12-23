@@ -41,7 +41,7 @@ public final class VariantConfig {
     public static final Num DEEP_CHANCE = d("deepSpawns", "spawnChance", 0.6, 0.0, 1.0, "Chance such a try has of doing so (0: none live down there).");
     public static final Num DEEP_NEAR = t("deepSpawns", "spawnNear", 18, 1, 128, "Nearest to a player one turns up, blocks.");
     public static final Num DEEP_FAR = t("deepSpawns", "spawnFar", 48, 1, 128, "Farthest.");
-    public static final Num DEEP_TRIES = t("deepSpawns", "groundTries", 24, 1, 256, "Spots of sculk it looks for at each try.");
+    public static final Num DEEP_TRIES = t("deepSpawns", "groundTries", 24, 1, 256, "Patches of sculk (16 blocks a side) it looks through at each try.");
     public static final Num HUSHED_SCUTTERS = t("deepSpawns", "hushedScutters", 4, 0, 64, "Most Hushed Scutters near one player.");
     public static final Num HUSHED_PEELED = t("deepSpawns", "hushedPeeled", 2, 0, 64, "Most Hushed Peeled near one player.");
 
