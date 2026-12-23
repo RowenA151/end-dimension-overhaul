@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Dev-only: the {@link PlayTour} scenes that try the combat gear on a platform over the End's void, case after case with the real
  * keys: {@code combat_bench} (damage against a target that stands still), {@code combat_sling}, {@code combat_gear},
- * {@code combat_brew}, {@code combat_fray}, {@code combat_struck} (peaceful creatures hit once, or fought to the end) and
+ * {@code combat_brew}, {@code combat_fray}, {@code combat_struck} and {@code combat_swim} (peaceful creatures hit once, or fought to the end) and
  * {@code combat_duels} (everything that attacks, one on one). Each case logs one CASE line: how long, what each creature lost, how far it was moved, what it had on it,
  * what the player lost and what lay about after.
  */
@@ -97,6 +97,7 @@ final class PlayCombat {
             case "combat_gear" -> PlayCombat::gear;
             case "combat_brew" -> PlayCombat::brew;
             case "combat_struck" -> PlayCombat::struck;
+            case "combat_swim" -> PlayCombat::swim;
             case "combat_duels" -> PlayCombat::duels;
             default -> PlayCombat::fray;
         };
@@ -214,17 +215,23 @@ final class PlayCombat {
             add(name + ", struck once", flies ? "minecraft:bow" : "minecraft:diamond_sword", flies ? "minecraft:arrow 16" : "", 700, () -> come(who), blow);
             add(name + ", fought", flies ? "minecraft:bow" : "minecraft:diamond_sword", flies ? "minecraft:arrow 64" : "", 900, () -> come(who), flies ? draw(20, 3.0, 0.05) : PlayCombat::strike);
         }
+    }
+
+    /** The swimmers that strike back, in a basin of their own water. */
+    private static void swim() {
         Object[][] swims = {{"endoverhaul:reedlance", 5, 0}, {"endoverhaul:tideray", 5, 0}, {"endoverhaul:void_drifter", 8, 0, "endoverhaul:void_drifter", 10, 5, "endoverhaul:void_drifter", 10, -5}};
         for (Object[] who : swims)
             for (boolean once : new boolean[] {true, false})
                 add(who.length / 3 + " " + ((String) who[0]).substring(12) + (once ? ", struck once" : ", fought"), "minecraft:diamond_sword", "", 600, () -> {
+                    run("item replace entity @s hotbar.0 with minecraft:" + (once ? "wooden" : "diamond") + "_sword"); // {@link #strike} uses this one; the smallest should outlive one blow
                     pool(who.length > 3 ? io.github.rowena151.endoverhaul.registry.ModFluids.VOID_TEARS_BLOCK.get().defaultBlockState() : Blocks.WATER.defaultBlockState());
                     come(who);
                 }, once ? hitOnce() : PlayCombat::strike);
     }
 
-    /** Fills a basin on the platform, five deep, with the player in it; {@link #stand} is on its floor. Air empties it. */
+    /** Fills a basin on the platform, five deep, with the player in it, who can breathe there; {@link #stand} is on its floor. Air empties it. */
     private static void pool(BlockState of) {
+        for (var p : level().players()) p.addEffect(new MobEffectInstance(effect("minecraft:water_breathing"), 1200, 0, false, false));
         for (BlockPos p : BlockPos.betweenClosed(MID.offset(-11, 0, -14), MID.offset(20, 5, 14))) {
             boolean wall = p.getX() == MID.getX() - 11 || p.getX() == MID.getX() + 20 || Math.abs(p.getZ()) == 14;
             level().setBlock(p, of.isAir() ? of : wall ? Blocks.END_STONE.defaultBlockState() : p.getY() < MID.getY() + 5 ? of : Blocks.AIR.defaultBlockState(), 2 | 16);
@@ -564,7 +571,8 @@ final class PlayCombat {
         return (me, m, t) -> {
             if (m instanceof LivingEntity l && l.hurtTime > 0) fired = true;
             if (!fired) strike(me, m, t);
-            else if (m != null) PlayTour.look(me, m.getBoundingBox().getCenter(), 0.3F);
+            else PlayTour.sneak = false;
+            if (fired && m != null) PlayTour.look(me, m.getBoundingBox().getCenter(), 0.3F);
         };
     }
 

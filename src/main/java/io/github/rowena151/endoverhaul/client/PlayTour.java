@@ -206,7 +206,7 @@ final class PlayTour {
                 case "moult", "boneshoals", "waters", "cliffglide", "cityaltar", "journey", "eyriebow", "eyriesword" -> PlayPlaces.scene(sink, scene, name, ax, az, perch, c);
                 // creatures put to use as a player would, mostly at home in the Overworld (PlayUses)
                 case "uses_lith", "uses_chime", "uses_shadow", "uses_mole", "uses_moth", "uses_stilled", "uses_hive", "uses_rasp" -> PlayUses.scene(sink, scene, name);
-                case "combat_bench", "combat_sling", "combat_gear", "combat_brew", "combat_fray", "combat_struck", "combat_duels" -> PlayCombat.scene(sink, scene, name);
+                case "combat_bench", "combat_sling", "combat_gear", "combat_brew", "combat_fray", "combat_struck", "combat_swim", "combat_duels" -> PlayCombat.scene(sink, scene, name);
                 case "relays", "kelpclimb", "cradleway", "mothlead", "quarrels", "wayposts", "wellbed", "waystones" -> PlayTreks.scene(sink, scene, name, perch);
                 case "voidworm" -> scene(sink, scene, () -> PlayWorm.place(perch[0] - 160.5, perch[1] - 160.5), 6000, Bot.USES); // Alex's Mobs' Void Worm (PlayWorm)
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
@@ -1078,6 +1078,7 @@ final class PlayTour {
             bot = Bot.HUNT;
             return;
         }
+        if (sight == null && PlayTreks.pitching()) return;
         if (sight == null && PlayPlaces.next()) return;
         if (sight != null && !end.isLoaded(sight)) return; // set down only just now: the land comes a moment later
         lost = 0;
@@ -1144,7 +1145,7 @@ final class PlayTour {
                     me.getInventory().selected = 3;
                     note("USE", mc.gameMode.useItemOn(me, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false)).toString());
                 }
-                if (there.is(ModRift.RIFT_GATE.get())) PlayTreks.pitch(at);
+                if (there.is(ModRift.RIFT_GATE.get())) PlayTreks.pitch(at); // before the sight goes: the server asks for the next one
                 sights.remove(0);
                 route = null;
                 return;
@@ -1477,6 +1478,10 @@ final class PlayTour {
         me.getInventory().selected = 0;
         look(me, foe.getBoundingBox().getCenter(), 0.5F);
         if (foe.distanceTo(me) > 2.5) walk(mc, me, me.getYRot());
+        if (me.isInFluidType()) { // under water it swims at the height of what it is after
+            jump = foe.getY() > me.getY() + 0.4;
+            sneak = foe.getY() < me.getY() - 0.4;
+        }
         if (foe.distanceTo(me) < 3 + foe.getBbWidth() / 2 && me.getAttackStrengthScale(0) >= 1) {
             mc.gameMode.attack(me, foe);
             me.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -1724,7 +1729,7 @@ final class PlayTour {
         back = Math.abs(off) > 113;
         right = off > 22 && off < 158;
         left = off < -22 && off > -158;
-        jump = me.horizontalCollision || me.isInWater();
+        jump = me.horizontalCollision || me.isInFluidType();
         stuck = me.position().distanceToSqr(lastPos) < 0.001 ? stuck + 1 : 0;
         lastPos = me.position();
         if (stuck > 25) {

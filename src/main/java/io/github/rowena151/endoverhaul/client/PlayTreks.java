@@ -212,13 +212,18 @@ final class PlayTreks {
     }
 
     /** The gate a pearl is being thrown into, for how many ticks, and where from. */
-    private static BlockPos gate;
+    private static volatile BlockPos gate;
     private static int thrown;
     private static Vec3 threwFrom;
 
     static void pitch(BlockPos at) {
         gate = at;
         thrown = 0;
+    }
+
+    /** Whether a pearl is still to land. */
+    static boolean pitching() {
+        return gate != null;
     }
 
     /** One client tick of it: takes aim, throws, waits, and says where it stands then. False when there is none to throw. */
