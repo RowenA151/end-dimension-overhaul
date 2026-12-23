@@ -24,6 +24,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Mth;
+import net.minecraft.util.TimeSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -136,8 +137,9 @@ public final class Director {
         if (held) {
             // the server keeps step with the picture: at most one tick behind
             MinecraftServer s = MC.getSingleplayerServer();
-            long until = System.nanoTime() + 5_000_000_000L;
+            long until = System.nanoTime() + 2_000_000_000L;
             while (s.getTickCount() < serverBase + clientTicks - 2 && System.nanoTime() < until) Thread.onSpinWait();
+            if (s.getTickCount() < serverBase + clientTicks - 2) LOG.warn("FILM the server fell behind: tick {} of {}", s.getTickCount() - serverBase, clientTicks);
         }
     }
 
@@ -160,6 +162,7 @@ public final class Director {
         MC.options.pauseOnLostFocus = false;
         MC.options.bobView().set(false);
         MC.options.enableVsync().set(false);
+        MC.options.gamma().set(num(scene, "gamma", 0.5));
         MC.options.framerateLimit().set(260);
         MC.options.setCameraType(CameraType.FIRST_PERSON);
         if (MC.screen != null) MC.setScreen(null);
@@ -203,13 +206,20 @@ public final class Director {
 
     private static int settled;
 
+    /** The game's own clock (the window's, on a client), and how far the film has moved it. */
+    private static TimeSource.NanoTimeSource real;
+    private static volatile long offset;
+
     private static void release() {
+        if (real == null) real = Util.timeSource;
+        // the clock goes on from where the film left it: a step back would leave the server waiting for its next tick
+        if (held) offset = clock - real.getAsLong();
         held = false;
-        Util.timeSource = System::nanoTime;
+        Util.timeSource = () -> real.getAsLong() + offset;
     }
 
     private static void hold() {
-        clock = System.nanoTime();
+        clock = Util.getNanos();
         held = true;
         Util.timeSource = () -> clock;
         serverBase = MC.getSingleplayerServer().getTickCount();

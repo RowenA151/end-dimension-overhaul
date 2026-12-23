@@ -10,6 +10,8 @@
     "endoverhaul:drifter_fillet",
     "minecraft:shulker_shell",
     "minecraft:phantom_membrane",
-    "minecraft:popped_chorus_fruit"
+    "minecraft:popped_chorus_fruit",
+    "endoverhaul:voidfish",
+    "endoverhaul:shellmeat"
   ]
 }
