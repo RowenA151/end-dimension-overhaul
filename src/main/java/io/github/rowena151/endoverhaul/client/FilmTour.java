@@ -93,7 +93,7 @@ final class FilmTour {
     private static volatile int star = -1;
     private static volatile Mob actor;
     private static double firstFrame = Double.NaN;
-    private static int frames;
+    static int frames;
     private static Vec3 aim;
     /** A spot the camera looks at instead of the mob (a film of several); null: it follows the mob. */
     static volatile Vec3 fixed;

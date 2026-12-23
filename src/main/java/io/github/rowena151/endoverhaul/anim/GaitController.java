@@ -1,5 +1,6 @@
 package io.github.rowena151.endoverhaul.anim;
 
+import io.github.rowena151.endoverhaul.config.ThrownConfig;
 import java.util.Set;
 import java.util.function.Function;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,12 +29,14 @@ public class GaitController<T extends GeoAnimatable> extends AnimationController
 
     /**
      * The walkers with a clip for each place their legs find no ground (scripts/models/edge_clips.py): {@code fall}, dropped, lifted or
-     * hung from a lead, and {@code paddle}, in water or void tears. {@code reel} throws it back
-     * when a blow lifts it off its feet, and {@code land} takes up a fall in its legs. GameTests check that each has them all.
+     * hung from a lead, and {@code paddle}, in water or void tears. {@code land} takes up a fall in
+     * its legs. How a blow throws each, and how it gets up, is in {@link Throws} (clips by scripts/models/thrown.py). GameTests check that each has them all.
      */
     public static final Set<String> EDGES = Set.of("stilled", "wick", "custodian", "peeled", "the_first", "yoked", "shellward", "end_brewer", "ingestor",
             "shardmole", "shellless_shulker", "scutter", "knucklebone", "seam_crawler", "chainbound_crawler", "chime_crawler", "chorus_crawler",
             "overfull", "vaulter", "tear_frog");
+    /** Too heavy to throw: a real blow ({@link ThrownConfig#rockFromHealth}) goes through them where they stand ({@code rock}), and what does lift them has one {@code reel}. */
+    public static final Set<String> HEAVY = Set.of("yoked", "custodian", "ingestor", "shellward");
     /** Swims already, by its own rule. */
     public static final Set<String> SWIMMERS = Set.of("tear_frog");
     /**
@@ -41,10 +44,16 @@ public class GaitController<T extends GeoAnimatable> extends AnimationController
      * paddling, and with its feet on the ground; ticks unseen after which what it knew is old.
      */
     private static final int FALLS_AFTER = 6, WET_FOR = 8, WET_ON_GROUND = 3, UNSEEN = 5;
-    /** Ticks a blow keeps it thrown back in the air, those of the {@code land} clip (0.45 s), and those of the blend into either, however slow its own is. */
-    private static final int REELS_FOR = 14, LANDS_FOR = 10, SUDDEN_BLEND = 1;
-    /** Blocks: it lands heavily from this far up, or from half as far when thrown there; a step down and a leap on the flat are less. */
-    private static final double LANDS_FROM = 1.35, THROWN_FROM = 0.6;
+    /** Ticks a blow keeps it thrown in the air, ticks a blow to a heavy one may take to show in its health, and those of the blend into these clips, however slow its own is. */
+    static final int REELS_FOR = 24;
+    private static final int BLOW_FOR = 4, SUDDEN_BLEND = 1;
+    /** What it was at besides its gait that a throw breaks off; it goes on with it once down, or up again. */
+    private static final Set<String> BROKEN_OFF = Set.of("dig_in", "burrowed", "curl_in", "curled", "curled_roll", "uncurl", "croak");
+    private static final Set<String> SUDDEN = Set.of("reel", "stagger", "pitch", "land", "regain", "recover", "rock");
+    /** Blocks: it lands heavily from this far up; a step down and a leap on the flat are less. */
+    private static final double LANDS_FROM = 1.35;
+    /** Blocks a tick at which one getting its balance back has it, and walks on. */
+    private static final double WALKS_ON = 0.03;
     /** Blocks of air below it that make a drop of it. Running down steps and hopping up them leave less, however long the feet are off the ground. */
     private static final double DEEP = 1.4;
     /** Blocks a tick: the client hears that it has landed before it has drawn it all the way down. */
@@ -53,7 +62,11 @@ public class GaitController<T extends GeoAnimatable> extends AnimationController
     /** There was a drop below it since it left the ground, or a blow sent it up: this is no step. */
     private boolean falling;
     private int lookedAt;
-    private int groundedAt, wetAt = -100, seenAt = -100, reelAt = -100, landAt = -100;
+    private int groundedAt, wetAt = -100, seenAt = -100, reelAt = -100, blowAt = -100, hurt;
+    private float health;
+    /** The clip it is thrown in, and the one that puts it back on its feet; null when neither. */
+    private String thrown, rise;
+    private int riseAt, downFor = 16;
     /** It went up or down since it left the ground. The client hears of a mob's ground only when it moves, so one just loaded, or drawn in a book, stands. */
     private boolean dropped;
     private Function<T, Double> pace;
@@ -68,7 +81,7 @@ public class GaitController<T extends GeoAnimatable> extends AnimationController
                 RawAnimation there = where(e, clip(wanted));
                 if (there != null) {
                     wanted = there;
-                    setAnimationSpeed(1);
+                    setAnimationSpeed(clip(there).endsWith(".recover") ? Math.max(0.1, length("recover") / downFor) : 1);
                 }
                 if (!hold.change(currentRawAnimation == null ? null : clip(currentRawAnimation), clip(wanted), e.tickCount)) {
                     if (pace != null) animationSpeedModifier = pace; // the handler set the speed of the clip it asked for, not of the one still playing
@@ -84,7 +97,7 @@ public class GaitController<T extends GeoAnimatable> extends AnimationController
     /** Lets a blow and a landing show at once. Some handlers set their blend every frame, some only when made. */
     private void blend() {
         String last = currentRawAnimation == null ? "" : clip(currentRawAnimation);
-        if (last.endsWith(".reel") || last.endsWith(".land")) {
+        if (SUDDEN.contains(last.substring(last.lastIndexOf('.') + 1))) {
             if (ownBlend < 0 || transitionLength != SUDDEN_BLEND) ownBlend = transitionLength;
             transitionLength = SUDDEN_BLEND;
         } else if (ownBlend >= 0) {
@@ -100,23 +113,41 @@ public class GaitController<T extends GeoAnimatable> extends AnimationController
         seenAt = now;
         if (fresh) {
             wetAt = now - WET_FOR;
-            reelAt = landAt = -100;
+            reelAt = blowAt = -100;
+            thrown = rise = null;
+            hurt = e.hurtTime;
+            health = e.getHealth();
         }
+        if (e.hurtTime > hurt) blowAt = now;
+        hurt = e.hurtTime;
+        if (now - blowAt > BLOW_FOR) health = e.getHealth();
         peak = Math.max(peak, e.getY());
         if (e.isInFluidType() && !e.onGround()) wetAt = now;
         boolean down = e.onGround() && !(dropped && e.yo - e.getY() > STILL_FALLING);
-        if (!fresh && dropped && down && (groundedAt <= reelAt ? peak - e.getY() > THROWN_FROM : falling && peak - e.getY() > LANDS_FROM)) landAt = now;
+        if (!fresh && dropped && down && (thrown != null || falling && peak - e.getY() > LANDS_FROM)) {
+            rise = thrown == null || now - reelAt >= REELS_FOR ? "land" : riseOf(thrown);
+            riseAt = now;
+        }
+        if (rise != null && now != riseAt && (!e.onGround() && !rise.equals("rock") || risen(e, now - riseAt))) rise = null;
         if (fresh || down || e.isPassenger() || e.onClimbable() || e.isNoGravity() || wetAt == now || e instanceof Mob m && m.isNoAi()) {
             groundedAt = now;
             peak = e.getY();
             dropped = falling = false;
+            thrown = null;
         } else if (Math.abs(e.getY() - e.yo) > 0.02) {
             dropped = true;
             if (!falling && lookedAt != now) {
                 lookedAt = now;
                 falling = e.hurtTime > 0 || airBelow(e);
             }
-            if (e.hurtTime > 0 && now - reelAt > REELS_FOR && flungBack(e)) reelAt = now;
+            Floored.Told told = Floored.told(e);
+            if (told != null) {
+                thrown = told.how().air;
+                downFor = told.down();
+                reelAt = now;
+                blowAt = -100;
+                rise = null;
+            }
         }
     }
 
@@ -125,23 +156,54 @@ public class GaitController<T extends GeoAnimatable> extends AnimationController
         return e.level().noCollision(e, new AABB(box.minX, box.minY - DEEP, box.minZ, box.maxX, box.minY - 0.01, box.maxZ));
     }
 
-    /** Moving, and not the way it faces: a blow did that, not its own leap. */
-    private static boolean flungBack(LivingEntity e) {
-        double dx = e.getX() - e.xo, dz = e.getZ() - e.zo, yaw = Math.toRadians(e.yBodyRot);
-        return -Math.sin(yaw) * dx + Math.cos(yaw) * dz < -0.03;
+    private static String riseOf(String air) {
+        for (Throws t : Throws.values()) if (air.equals(t.air)) return t.rise;
+        return "land";
+    }
+
+    /** It is on its feet again {@code ticks} after landing: the clip is over, or it has set off. */
+    private boolean risen(LivingEntity e, int ticks) {
+        double pace = Math.hypot(e.getX() - e.xo, e.getZ() - e.zo);
+        if (rise.equals("recover")) return ticks > downFor || ticks > 6 && pace > WALKS_ON;
+        return ticks > 5 && pace > WALKS_ON || ticks > 3 && ticks >= length(rise) + SUDDEN_BLEND;
+    }
+
+    /** Ticks the clip lasts, once it plays; until then a second. */
+    private double length(String last) {
+        return currentAnimation != null && currentAnimation.animation().name().endsWith("." + last) ? currentAnimation.animation().length() : 20;
     }
 
     /** What it does instead of the gait {@code clip} where it is: sits still in a boat, falls, paddles. Null: the gait is right. */
     private RawAnimation where(LivingEntity e, String clip) {
         int dot = clip.indexOf('.');
-        if (dot < 0 || clip.lastIndexOf('.') <= dot || !ClipHold.gait(clip)) return null;
+        if (dot < 0 || clip.lastIndexOf('.') <= dot ) return null;
+        boolean gait = ClipHold.gait(clip);
+        if (!gait && !BROKEN_OFF.contains(clip.substring(clip.lastIndexOf('.') + 1))) return null;
         String model = clip.substring(dot + 1, clip.lastIndexOf('.'));
         if (!EDGES.contains(model)) return null;
         if (e.isPassenger()) return ClipHold.moving(clip) ? Anims.loop(model, "idle") : null; // carried along, not walking
-        if (!SWIMMERS.contains(model) && e.tickCount - wetAt < (e.onGround() ? WET_ON_GROUND : WET_FOR)) return Anims.loop(model, "paddle");
-        if (dropped && e.tickCount - reelAt < REELS_FOR) return Anims.hold(model, "reel");
-        if (e.onGround() && e.tickCount - landAt < LANDS_FOR) return Anims.hold(model, "land");
-        return falling && e.tickCount - groundedAt >= FALLS_AFTER ? Anims.loop(model, "fall") : null;
+        if (gait && !SWIMMERS.contains(model) && e.tickCount - wetAt < (e.onGround() ? WET_ON_GROUND : WET_FOR)) return Anims.loop(model, "paddle");
+        boolean heavy = HEAVY.contains(model);
+        if (dropped && thrown != null && e.tickCount - reelAt < REELS_FOR) {
+            unflinch();
+            return Anims.hold(model, heavy ? "reel" : thrown);
+        }
+        if (heavy && (gait || clip.contains(".dormant")) && rise == null && !falling && e.tickCount - blowAt <= BLOW_FOR && health - e.getHealth() >= ThrownConfig.rockFromHealth() && !ClipHold.moving(clip)) {
+            blowAt = -100;
+            rise = "rock";
+            unflinch();
+            riseAt = e.tickCount;
+        }
+        if (rise != null && (rise.equals("rock") || e.onGround() && (gait || rise.equals("recover")))) return Anims.hold(model, heavy && !rise.equals("rock") ? "land" : rise);
+        return gait && falling && e.tickCount - groundedAt >= FALLS_AFTER ? Anims.loop(model, "fall") : null;
+    }
+
+    /** Its flinch moves the same bones, over these: away with it. */
+    private void unflinch() {
+        var manager = animatable.getAnimatableInstanceCache().getManagerForId(((LivingEntity) animatable).getId());
+        AnimationController<?> action = manager.getAnimationControllers().get(Anims.ACTION);
+        RawAnimation now = action == null ? null : action.getTriggeredAnimation();
+        if (now != null && clip(now).contains(".hurt")) manager.stopTriggeredAnimation(Anims.ACTION, null);
     }
 
     private static String clip(RawAnimation a) {

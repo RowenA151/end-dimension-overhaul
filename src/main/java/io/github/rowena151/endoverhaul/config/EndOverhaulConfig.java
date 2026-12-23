@@ -2326,6 +2326,7 @@ public final class EndOverhaulConfig {
         DungeonConfig.define(b); // change plan Dec 21: dungeons
         SwinglineConfig.define(b); // change plan 2026-12-21: swingline
         GearConfig.define(b); // 2026-12-22: chained arrows, chain crossbow, rebound
+        ThrownConfig.define(b);
         SlingConfig.define(b); // 2026-12-22: slingshot
         UnderConfig.define(b); // plan Dec 21 (underground): deepLayer
         SkyConfig.define(b); // docs/22: skyLayer

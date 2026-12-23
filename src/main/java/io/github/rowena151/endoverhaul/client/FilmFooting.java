@@ -2,6 +2,8 @@ package io.github.rowena151.endoverhaul.client;
 
 import java.util.ArrayList;
 import java.util.List;
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.anim.GaitController;
 import io.github.rowena151.endoverhaul.brewer.EndBrewer;
 import io.github.rowena151.endoverhaul.brewer.Overfull;
 import io.github.rowena151.endoverhaul.registry.ModSling;
@@ -31,7 +33,64 @@ final class FilmFooting {
             new Lot("footing-steps", 12, List.of("scutter", "wick", "stilled", "peeled")));
 
     static void stops(ServerLevel end, List<String> onlys, VisualPassTour.Sink sink) {
+        if (onlys.stream().anyMatch(o -> "film-throws-".startsWith(o))) throwsOf(end, sink);
         for (Lot l : LOTS) if (onlys.stream().anyMatch(o -> ("film-" + l.name() + "-").startsWith(o))) film(end, l, sink);
+    }
+
+    private static String hardSturdy(String blow, boolean sturdy) {
+        return sturdy && blow.equals("a hard hit") ? "a hard hit (Knockback II)" : blow;
+    }
+
+    private static final List<String> THROWN = List.of("peeled", "wick", "the_first", "stilled", "end_brewer", "overfull", "shellless_shulker", "shardmole", "scutter",
+            "knucklebone", "tear_frog", "vaulter", "seam_crawler", "chainbound_crawler", "chime_crawler", "chorus_crawler", "yoked", "custodian", "ingestor", "shellward");
+
+    /** Each walker alone, its name in the log by the frame ("FILM LABEL"): a plain hit, a sprinting one, one from behind; the heavy ones, a sprinting one with an axe. */
+    private static void throwsOf(ServerLevel end, VisualPassTour.Sink sink) {
+        int x = FilmTour.X, y = FilmTour.Y, z = FilmTour.Z;
+        Mob[] it = new Mob[1];
+        sink.add("film-throws-set", List.of("tick rate 20", "gamemode spectator @s"), 30, () -> {
+            FilmTour.cut();
+            FilmTour.strike(end);
+            FilmTour.build(end, FilmTour.Set.FLOOR);
+            FilmTour.roll("throws");
+        });
+        for (String mob : THROWN) {
+            boolean heavy = GaitController.HEAVY.contains(mob), sturdy = mob.equals("stilled") || mob.equals("vaulter");
+            double close = switch (mob) {
+                case "ingestor" -> 9;
+                case "yoked", "vaulter", "custodian", "the_first" -> 7;
+                case "peeled", "stilled" -> 6;
+                case "scutter", "chorus_crawler", "tear_frog", "shardmole", "knucklebone" -> 3;
+                case "shellless_shulker", "end_brewer" -> 3.6;
+                default -> 4.6;
+            };
+            for (String blow : heavy ? List.of("a hard hit") : List.of("a plain hit", "a hard hit", "from behind")) {
+                double size = !heavy && blow.equals("a hard hit") ? Math.max(close, 4.4) : close, start = x + 0.5 + size * (heavy ? 0 : blow.equals("a hard hit") ? 0.62 : 0.3);
+                String n = "film-throws-" + mob + "-" + blow.replace(' ', '_');
+                sink.add(n, List.of("tick rate 10", FilmTour.END + "tp @s " + (x + 0.5) + " " + (y + 0.3 + size * 0.25) + " " + (z + 3 - size) + " 0 6"), 14, () -> {
+                    if (it[0] != null) it[0].discard();
+                    FilmTour.fixed = new Vec3(x + 0.5, y + size * 0.3, z + 3);
+                    boolean behind = blow.equals("from behind");
+                    it[0] = FilmTour.bring(end, "endoverhaul:" + (mob.equals("overfull") ? "end_brewer" : mob), "", start, FilmTour.Z + 3, behind ? 85 : -85);
+                    if (it[0] instanceof EndBrewer b && mob.equals("overfull")) Overfull.wild(b, b.getRandom());
+                    EndOverhaul.LOGGER.info("FILM LABEL {} {}: {}", FilmTour.frames, mob.equals("overfull") ? "Overfull Brewer" : it[0].getType().getDescription().getString(), hardSturdy(blow, sturdy));
+                    it[0].goalSelector.removeAllGoals(g -> true);
+                });
+                sink.add(n + "-hit", List.of(), blow.equals("a hard hit") ? 46 : 30, () -> {
+                    if (Math.abs(it[0].getX() - start) > 0.5) it[0].moveTo(start, y, z + 3, it[0].yBodyRot, 0); // one that wandered off
+                    boolean hard = blow.equals("a hard hit"), behind = blow.equals("from behind");
+                    Vec3 f = Vec3.directionFromRotation(0, it[0].yBodyRot).scale(behind ? -1 : 1);
+                    it[0].hurt(end.damageSources().generic(), heavy ? 24 : hard ? 5 : 1);
+                    it[0].knockback(0.4, f.x, f.z);
+                    if (hard) it[0].knockback(sturdy ? 1.0 : 0.5, f.x, f.z);
+                    it[0].hurtMarked = true;
+                });
+            }
+        }
+        sink.add("film-throws-cut", List.of("tick rate 20"), 5, () -> {
+            FilmTour.fixed = null;
+            FilmTour.cut();
+        });
     }
 
     private static void film(ServerLevel end, Lot l, VisualPassTour.Sink sink) {
