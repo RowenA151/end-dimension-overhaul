@@ -312,6 +312,8 @@ public final class EndInfo {
             {"drowned_reliquary", "void_slate_tiles"},
             {"elder_aerie", "minecraft:bone_block"},
             {"strayed_halls", "minecraft:ender_pearl"},
+            {"end_endermen", "minecraft:ender_pearl"},
+            {"end_shulkers", "minecraft:shulker_shell"},
             {"starward_observatory", "minecraft:spyglass"},
             {"gravity_set", "drift_crystal"},
             {"crystal_towers", "minecraft:end_crystal"},

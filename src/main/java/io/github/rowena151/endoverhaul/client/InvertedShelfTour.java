@@ -42,16 +42,17 @@ final class InvertedShelfTour {
         EndOverhaul.LOGGER.info("TOUR Inverted Shelf: under an ordinary island {}", java.util.Arrays.toString(plain));
         if (plain != null) quiet = plain;
         EndOverhaul.LOGGER.info("TOUR Inverted Shelf: hanging spot {}, alive spot {}", java.util.Arrays.toString(quiet), java.util.Arrays.toString(alive));
-        if (quiet != null) {
-            views(sink, end, l, quiet, "inv-far-");
-            walk(sink, end, l, quiet);
-        }
+        // First: the walk below can end in a fall, and a dead player sees nothing more.
         if (alive != null) {
             var d = EndBiomes.domainNear(l, alive[0], alive[1]);
             views(sink, end, l, alive, "inv-alive-");
             sink.add("inv-quieting", List.of("endoverhaul domain set " + d.cell().i() + " " + d.cell().j() + " abandoned"), 60, null);
             views(sink, end, l, alive, "inv-quiet-");
             sink.add("inv-restore", List.of("endoverhaul domain set " + d.cell().i() + " " + d.cell().j() + " active"), 10, null);
+        }
+        if (quiet != null) {
+            views(sink, end, l, quiet, "inv-far-");
+            walk(sink, end, l, quiet);
         }
     }
 

@@ -124,7 +124,7 @@ the site's seed; each chunk sets only its own columns.
   **The niche** is planned in the wall itself (`nichePoint`), whichever chunk that is: until 2026-12-23 it was only looked for in
   the middle's own chunk, and most hollows had none. The Weeping Grotto's Cistern had the same fault (`cisternSpot`).
 - **Deep Breach** (`under.deepBreach`): the landing slab's moss is patches (`slabMossCover`), with fangs fallen from the lip
-  standing round the pool (`fallenFangs*`), clear of the Reliquary's door. Down the shaft a rib of Void Slate winds from ledge to
+  standing round the pool (`fallenFangs*`), clear of the way into the Drowned Reliquary (docs/23). Down the shaft a rib of Void Slate winds from ledge to
   ledge (`ribWidth`, `ribMoss`) and Abyss Moss lights the wall round each vent (`ventMossRadius`), so the next ledge can be seen.
   **It breathes** (2026-12-23, `under/BreachBreath`, `client/BreachAir`): every `breathEvery` ticks it draws breath, then lets it go
   and carries up whoever is in the air in the shaft and doesn't crouch. A full block on a natural vent stops it: it hisses, higher
@@ -134,8 +134,8 @@ the site's seed; each chunk sets only its own columns.
   `gameplay/breach_swallowed`) rains round the rim. Clearing a vent in time ends it in a sigh. Then it is spent for `blowRest`
   (kept over a restart) and breathes faintly. Containers and more slate don't stop a vent. A vent broken off is gone: the rest are enough
   while `blowLeastVents` are left. Whoever rides a breath or a blow lands softly (`Upfall.soften`), riders and mounts too.
-- **Air** (`client/CaveAir`, `under.caveAir`): motes lift in the Lantern Hollow and glints run over the Crystal Hollow, both by the
-  live life value; the Breach's draft carries flecks up the shaft.
+- **Air** (`client/CaveAir`, `under.caveAir`): motes lift round Moth Roosts with moths in them and glints run over amethyst, both by the
+  live life value; the draft of Breathing Slate carries flecks up. All come from those blocks (`client/BlockAir`), not the biome, so they do the same at home in the End.
 - Tests: `CaveShapesTest`, `HeartHollowGameTests.theBeatRunsOutAlongLivingVeinsOnly`, the caves' smoke checks. Tour `cvf-<cave>`, `cvf-choir`, `cvf-breach`.
 
 ## Strayed Halls (2026-12-22, Rowen: "some teleport dungeons in these cave biomes rarely as well")
@@ -146,6 +146,8 @@ the First with a lamp in its lintel, built of that cave's stone, whose air strea
   after the round one you arrive on each a ring round a hole, two lumps with a neck between them, a floor that climbs three steps, or a round one,
   and they hang left, right, high and low in no order. A platform has three doors. One draws the air in and leads on; the others are still and dim and
   lead back to the first platform, and so does a fall (`fallDepth`). A way out stands at both ends.
+- **It was one hall once** (Rowen 2026-12-23: somebody made every dungeon; docs/23, `stray/StrayRooms`): the round platform keeps the seats built round its pillars, the ring the broken kerb of the hall's well,
+  the neck the arches of the way between two rooms, the steps two tiers of seats down both sides. Nothing of it stands before a door.
 - **Side rooms**: `minSideRooms` 1 to `maxSideRooms` 2 of the still doors lead to a storeroom of the First instead: broken walls, urns and a cracked vault with the trial
   dungeons' modest loot (`vault/trial_halls`). Its one door leads back to where you left the way. So a wrong door is worth trying.
 - **A second arena** stands behind the first in one hall in five (`secondArenaChance`), with a core and a vault of its own.
@@ -218,13 +220,15 @@ the deep, in stretches about `scale` 190 across.
 - Sculk covers `sculkCover` 0.62 of the rock there on every side (shoals, keels, shards and sea stacks), with veins at the patches'
   edges and Sensors, Catalysts and Shriekers on the tops. The shriekers never call a Warden. It takes the place of the Abyss
   Moss, End Rods and Driftvine, so there is no moss light.
-- Life: Seam Crawlers spawn on the whole deep layer's rock and sculk where there is no block light at all (moss keeps them off); up to `deepLayer.life.drifterCap` 12 Void Drifters near a
-  player down there.
+- Life (all of the deep, config `deepLayer.life`): Seam Crawlers spawn on its rock and sculk where there is no block light at all (moss keeps them off); up to `drifterCap` 12 Void Drifters near a
+  player down there. **The Peeled** walk its shoals (Rowen, 2026-12-23: "some Peeled spawn down there, in higher numbers"), up to `peeledCap` 5 round a player and `peeledApart` 18 blocks from one
+  another, so they stand as single figures on far shoals; they still only turn on whoever stares. **Tear Frogs** (teal) come to the shoals' tear pools (`poolChance` 0.35, sunk into hollows of the tops; before 2026-12-23 they hardly ever found level ground), up to `frogCap` 3 (`under/DeepSpawner`, smoke `Deep: the Peeled`).
 - **Sunk rings** (`under/SunkRing`, `ringChance` 0.7 of its shoals at least `ringShoalMin` 11 in radius, level and without a Tearspout): where the First who sank
-  with the oldest islands last stood together. A stepped hollow, tall fangs of Void Slate Brick leaning in over it, some broken off, and a chest (`chests/sunk_ring`: Echo Shards six
-  times in ten) on a Sculk Catalyst. The fangs show against the haze from the next shoal.
+  with the oldest islands last stood together (docs/23). A stepped hollow round a dry well laid in pale End Stone Brick, a tall stone of Void Slate Brick leaning in for each of the
+  seven, some broken off, and before each the sculk that is left of whoever stood there. One place is bare, its stone fallen in. Urns stand by the places (`pots/sunk_ring`:
+  Echo Shards about one time in seven each) and one outside the gap (`pots/sunk_ring_went`: a fragment, a disc shard, rarely a Recovery Compass). The stones show against the haze from the next shoal.
 - **The sculk carries noise to it** (`under/HushCharge`): within `chargeReach` 72 blocks of a ring, a sound a player makes on sculk (what a Sculk Sensor would hear, so no sneaking step)
-  sends a charge running over the ground to the ring, and souls rise there. Follow it and you find the ring. It comes from the ring's catalyst, not from the biome: break that and it stops.
+  sends a charge running over the ground to the ring, and souls rise there. Follow it and you find the ring. It comes from the catalyst in the ring's well, not from the biome: break that and it stops.
 - Tests: `DeepLayerGameTests.theHushedShoalsTakeTheirOwnColumns`, `sculkCarriesNoiseToTheRing`, smoke `Deep: Hushed Shoals`, tour `hush`.
 
 ## The Bone Shoals (2026-12-22, Rowen: "maybe 1 more deep biome ... good distinct and feature filled")
@@ -284,7 +288,14 @@ is fed to it by `worldgen/HangingWatersSource`.
   pours out. Water a player pours anywhere else is vanilla's. `holdWater` false turns that off.
 - **Reefs** of Void Slate hang in the deep parts, with Abyss Moss, Teal Void Froglights, Void Tendrils (waterlogged; they rise from
   the tops and hang from the undersides, no vanilla kelp: Rowen 2026-12-22; kept thin, in small stands, `tendrilStands` 0.3 and `tendrilChance` 0.2, after Rowen asked for fewer the same day) and Hoard Crystal underneath (`under/HangingWatersDressing`). In a `cairnCell` 160 grid, a deep lake may hold a broad reef with a drowned
-  cairn of the First and a chest (`chests/drowned_cairn`).
+  cairn: the marker stones of a First well that sank with their island. Tall Void Slate stones round the well's low curb, some broken, one fallen in, and a gate of two that still carry their
+  lintel, where whoever of the First stayed keeps a Soul Lantern burning under water. The chest stands in the well's dry mouth (`chests/drowned_cairn`).
+- **Air bells** (`bellCell` 60, `bellChance` 0.8, `bellRadius` 8): hollow rocks in the deep lakes, their crowns out of the water, open below, with a door and a lamp over it. Air stands inside
+  (`HangingWaters.Column.air`, not part of the held shape, so no water flows in): come up into one to breathe, climb out on its ledge, find Hoard Crystal overhead and, six times in ten, an urn
+  (`pots/air_bell`).
+- **Light shafts** (Rowen, 2026-12-23: "god rays that are going into the deep end water", from a block where possible): a Void Froglight of any colour with at least 3 blocks of water under it, up to
+  6 blocks of air between, casts shafts down through it, in any world (`client/WaterShafts` finds them, `client/LightShafts` draws shafts for anyone; `lightShaftGlow`, `lightShaftLength`). Mine it
+  and they are gone. In a `driftLampChance` 0.3 of the chunks with deep water a few Teal Void Froglights lie adrift on the surface.
 - **Life** (`under/HangingWatersLife`): Tropical Fish in cyan, blue, purple and black, and Glow Squid, spawned near players. They
   turn back at the water's edge.
 - **Water kin** (`waterkin/`, Rowen 2026-12-22: "variants of the flying air mobs for the water ... like a species that evolved for two
@@ -302,7 +313,7 @@ is fed to it by `worldgen/HangingWatersSource`.
   - **Deepwisp** (the Puffwisp's): no gas to float on, so a bell that clenches to rise and sinks between strokes. It throws up what
     swims over it (sneak and it doesn't), and its long threads sting and slow what swims under it. Breath Gel.
   - **Reedlance** (the Skylance's): no room to race, so it waits upright and nose down among Void Tendrils, draws back into an S and
-    strikes at small fish (`#endoverhaul:reedlance_prey`; never a kept or named one). It never goes for a player. One or two Raw Voidfish; Bone Meal, sometimes.
+    strikes at small fish (`#endoverhaul:reedlance_prey`; never a kept or named one). It never goes for a player who hasn't struck it (docs/12). One or two Raw Voidfish; Bone Meal, sometimes.
 - **Look**: `client/WaterSheen` shades the open faces, runs slow light over them and bright streaks down the falls (`fallGlow`), with spray where they land; under water the fog is `waterFogColor`.
 - Tests: `HangingWatersTest`, `DeepLayerGameTests.hangingWaterNeverFlowsOutOfItsShape`, smoke `Deep: Hanging Waters`
-  (stirs every open face of a lake), tour `waters` (`waters-kin` for the water kin), `WaterKinGameTests`.
+  (stirs every open face of a lake), tour `waters` (`waters-kin` for the water kin, `waters-bell` for an air bell, `waters-lamp` for the light shafts), `WaterKinGameTests`.

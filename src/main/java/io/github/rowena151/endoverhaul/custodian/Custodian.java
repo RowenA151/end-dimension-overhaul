@@ -520,6 +520,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
                 sl.sendParticles(VIOLET, from.x, from.y + 1.5, from.z, 30, 0.3, 1.2, 0.3, 0.0);
                 sl.sendParticles(ModWeather.VOID_SPARK.get(), from.x, from.y + 1.5, from.z, 20, 0.3, 1.0, 0.3, 0.05);
                 sl.playSound(null, from.x, from.y, from.z, ModSounds.CUSTODIAN_BLINK.get(), getSoundSource(), 1.0F, 1.0F);
+                io.github.rowena151.endoverhaul.anim.Parting.leave(this, "blink_out", 9); // it folds up where it stood
                 teleportTo(to.x, to.y, to.z);
                 getNavigation().stop();
                 lookAt(t, 360F, 360F);
@@ -809,7 +810,7 @@ public class Custodian extends Monster implements io.github.rowena151.endoverhau
             return state.setAndContinue(pose);
         }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.manners(this, MODEL, false, (c, clip) -> c.phase() == Phase.STILL && !c.isWatched(), MOMENTS.keySet()));
-        controllers.add(Anims.actions(this, MODEL, "arrive", "attack", "hurt"));
+        controllers.add(Anims.actions(this, MODEL, "arrive", "blink_out", "attack", "hurt"));
     }
 
     private RawAnimation basePose(boolean moving) {

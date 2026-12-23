@@ -1,0 +1,15 @@
+{
+  "values": [
+    "#endoverhaul:end_ground",
+    "endoverhaul:worn_end_stone",
+    "endoverhaul:steeped_end_stone",
+    "endoverhaul:end_cobblestone",
+    "endoverhaul:fen_ash",
+    "#endoverhaul:sheds_ash",
+    "minecraft:gravel",
+    "#minecraft:sand",
+    "minecraft:dirt",
+    "minecraft:coarse_dirt",
+    "minecraft:rooted_dirt"
+  ]
+}

@@ -108,6 +108,11 @@ public final class DeepLayer {
         default boolean keepOut(int x, int z, double r) {
             return false;
         }
+
+        /** Whether a Deep Breach or its Reliquary comes within {@code r} of End block (x, z): no great spout rises there. */
+        default boolean breach(int x, int z, double r) {
+            return false;
+        }
     }
 
     /**
@@ -640,7 +645,7 @@ public final class DeepLayer {
                 double a = a0 + k * Math.PI * 2 / count;
                 int x = snap(cx + Math.cos(a) * ring * step), z = snap(cz + Math.sin(a) * ring * step);
                 if (Math.floorDiv(x, s.greatCell()) != gx || Math.floorDiv(z, s.greatCell()) != gz) continue;
-                if (probe.islandHeight(x, z) > 0) continue;
+                if (probe.islandHeight(x, z) > 0 || probe.breach(x, z, 12)) continue;
                 for (int d = 0; d < 8; d++) {
                     double b = d * Math.PI / 4;
                     if (probe.islandHeight((int) (x + Math.cos(b) * 10), (int) (z + Math.sin(b) * 10)) > s.islandF()) return new int[] {x, z};

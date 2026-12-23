@@ -93,7 +93,7 @@ final class FilmTour {
     private static volatile int star = -1;
     private static volatile Mob actor;
     private static double firstFrame = Double.NaN;
-    private static int frames;
+    static int frames;
     private static Vec3 aim;
     /** A spot the camera looks at instead of the mob (a film of several); null: it follows the mob. */
     static volatile Vec3 fixed;
@@ -127,6 +127,8 @@ final class FilmTour {
         FilmHerds.stops(end, onlys, sink);
         FilmFish.stops(end, onlys, sink);
         FilmFrays.stops(end, onlys, sink);
+        FilmEndFolk.stops(end, onlys, sink);
+        FilmFightBack.stops(end, onlys, sink);
         FilmFooting.stops(end, onlys, sink);
         FilmDragon.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-moonfish-".startsWith(o))) moonfish(end, sink);

@@ -57,7 +57,7 @@ public class MobLifeWaterGameTests {
         }
     }
 
-    private static <T extends Mob> T put(GameTestHelper h, EntityType<T> type, double x, double y, double z, float yaw) {
+    static <T extends Mob> T put(GameTestHelper h, EntityType<T> type, double x, double y, double z, float yaw) {
         T m = type.create(h.getLevel());
         Vec3 at = h.absoluteVec(new Vec3(x, y, z));
         m.moveTo(at.x, at.y, at.z, yaw, 0);
@@ -82,7 +82,7 @@ public class MobLifeWaterGameTests {
         b.setDeltaMovement(Vec3.ZERO);
     }
 
-    private static void clear(GameTestHelper h) {
+    static void clear(GameTestHelper h) {
         h.getLevel().getEntitiesOfClass(Mob.class, new AABB(h.absolutePos(new BlockPos(2, 2, 16))).inflate(24)).forEach(Entity::discard);
         force(h, false);
     }
@@ -194,7 +194,7 @@ public class MobLifeWaterGameTests {
         });
     }
 
-    private static void field(GameTestHelper h, int r) {
+    static void field(GameTestHelper h, int r) {
         force(h, true);
         for (int x = 2 - r; x <= 2 + r; x++) for (int z = 2 - r; z <= 2 + r; z++) {
             h.setBlock(new BlockPos(x, 0, z), Blocks.END_STONE);
@@ -210,7 +210,7 @@ public class MobLifeWaterGameTests {
                 + ", players near " + h.getLevel().players().stream().filter(p -> p.distanceToSqr(a) < 40 * 40).map(p -> p.getName().getString() + " " + (int) p.distanceTo(a) + " " + p.getMainHandItem()).toList() + "]";
     }
 
-    private static void meet(GameTestHelper h, String name, net.minecraft.world.entity.PathfinderMob a, net.minecraft.world.entity.LivingEntity b, java.util.function.BooleanSupplier done) {
+    static void meet(GameTestHelper h, String name, net.minecraft.world.entity.PathfinderMob a, net.minecraft.world.entity.LivingEntity b, java.util.function.BooleanSupplier done) {
         boolean[] began = {false};
         h.runAfterDelay(15, () -> h.assertTrue(Encounters.ask(a, name, b), "it has no such meeting"));
         h.onEachTick(() -> {

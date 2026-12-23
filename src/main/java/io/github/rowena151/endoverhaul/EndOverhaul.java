@@ -31,6 +31,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModRift.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModItems.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModStarfall.register(modBus);
+        io.github.rowena151.endoverhaul.anim.Parting.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCreativeTab.register(modBus);
         io.github.rowena151.endoverhaul.guide.GuideGift.register(); // the guide book, once per player
         io.github.rowena151.endoverhaul.guide.RecipeUnlocks.register(); // the End's recipes in the recipe book, as their ingredients are found
@@ -82,6 +83,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModSkyLife.register(modBus); // docs/22: the dragons' sky
         io.github.rowena151.endoverhaul.registry.ModAberrant.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModShellless.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModEndFolk.register(modBus); // 2026-12-23: vanilla Endermen and Shulkers in the End
         io.github.rowena151.endoverhaul.registry.ModTearPond.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCaves.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDragonwing.register(modBus);

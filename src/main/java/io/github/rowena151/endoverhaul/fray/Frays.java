@@ -86,6 +86,11 @@ public final class Frays {
     /** Two are crashing into each other now: the knocks of that send no one flying into a third. */
     private static boolean crashing;
 
+    /** Is the damage being dealt now that of one flung into another? */
+    public static boolean crashing() {
+        return crashing;
+    }
+
     private static TagKey<EntityType<?>> tag(String name) {
         return TagKey.create(Registries.ENTITY_TYPE, EndOverhaul.id("fray/" + name));
     }

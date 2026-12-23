@@ -62,3 +62,44 @@ come back to it without knowing why; they still carry things in and set them dow
 | **Threshold Stronghold** (Overworld) | The Overworld's builders: a survey station | They went through and did not come back; the deep ones were sealed first | Pillagers, who want what the charts show; silverfish in the deep ones | Survey rooms in the order the work was done (docs/03) |
 | **Strayed Halls** | The First, before the dragons: a hall in their own geometry, where a door led wherever they meant it to | When the ground set it tore loose, and its doors lead nowhere anyone means | Whatever the cave it hangs from let in | Rooms that were one hall, with a use each: the store, the way, the hall itself (docs/21) |
 | **Arrival rooms and courts** | The First, then the Overworld's builders over them | | Nobody. It should feel like that | docs/03, docs/07 |
+
+## The deep layer
+
+Islands that could not carry the second land sank with their wells still lit, and some of the First would not leave them (docs/13). That much is the
+history. What each place below adds to it is Claude's choice (2026-12-23), made to fit it.
+
+| Place | Made by, for | What happened | Now | So |
+| --- | --- | --- | --- | --- |
+| **Drowned Reliquary**, at every Deep Breach's landing | The First who stayed on one sinking island: a niche for each of them that faded, with a patch of their sculk and a light | There were fewer hands for each niche, until one was cut that nobody was left to be put in. Long after, the Breach broke in at that end | Alive: Endermen, who made it and drift back; they set End Stone down before the empty niches. Quiet: Crawlers have moved in too | You walk in at the last day and on to the first |
+| **Sunk rings**, Hushed Shoals | The First: a stone each, round the well that had sunk with them | They stood by it until they faded. One went away | Sculk, which still carries every sound to the well | Seven places, six filled |
+| **Drowned cairns**, Hanging Waters | The First, to mark a well | The well's island sank and the water closed over it | Fish. The light still burns | Marker stones far out in the water, round no well |
+
+**The Drowned Reliquary, room by room** (`under/ReliquaryPlan` where things are, `under/ReliquaryBuild` what they are made of, `under/DrownedReliquary`
+placement; config `deepBreach.reliquary`):
+
+- **The broken end.** The gallery's newest bays, open to the landing: a roof torn off, a fang from the Throat through the floor. The last niches
+  here are only marked out on the wall, the ones before them cut and empty, some with an End Stone block an Enderman set down.
+- **The gallery**, `galleryBaysMin` 5 to `galleryBaysMax` 7 bays of niches in two rows. The pale stone they had brought down from the island's top ran out: by the well all of it is
+  End Stone Brick and purpur, outward it goes over to Void Slate a few courses at a time, and the carving gets plainer. Candles grow fewer with it. One bay's roof has often come down (`roofFall`).
+- **The carvers' room**, off the gallery: the last pale stone in a stack, sills nobody set, a niche front half cut, a shelf of candles and urns meant for niches. A Cracked Vault stands among them.
+- **The well hall**, where they began (`hallRadius` 11): ribs and what is left of a dome (`domeLeft`) over the well, a taller niche for each of the first four, small ones all round.
+  The Trial Core stands where the well's heart was and the Trial Vault in the first niche of all. Its floor lies one of three ways: in steps they sat on, sunk on one
+  side, or with a channel of Void Tears let into it.
+- **The last ones' room**, off the hall: cut from bare rock, since by then nobody built. Seven seats in a ring. Sculk sits on six. A Cracked Vault holds what they had with them.
+- **The old front door**, across from it: a court with two pylons, and the stair down from the island's top. The island is gone and the stair ends in the air.
+- `sink` 3 blocks under the landing slab it lies on its own keel of rock, so it hangs in the void like the shoals do.
+- Checks: smoke `Deep: Drowned Reliquary` (one with each floor, every room on foot from the catch pool), tour `deepx-rel`, bot `scripts/play.sh reliquary`.
+
+## The sky
+
+Up there two hands show side by side and are never mixed. **The dragons' own work is round**: raked, worn and woven, with nothing square in it. **The
+First's is square** to the world, level and coursed, even where it was built for a dragon. How they are built: [docs/22](22-sky-layer.md). The
+Observatory's story and the mooring's are Claude's (2026-12-23), open to change.
+
+| Place | Made by, for | What happened | Now | So |
+| --- | --- | --- | --- | --- |
+| **Elder Aerie**, High Roost | An elder Wyrm, for its brood, by claw and weight. The stone it could not grow was hauled up by the First it held | The elder went on or died; its kin kept the nest. Most of the haulers faded where they stood | Alive: Wyrms. Quiet: Crawlers and Endermites. In the yard, sometimes, one of the Yoked nobody let go (its irons open when the domain's dragon dies, or to a pickaxe) | Nests with rims of woven bone, a midden, scorched floor, cots where Wyrms lie. Beside them the haulers' square yard: a gantry with the last load on its chain, stone stacked and never used, their urns |
+| its three shapes | **Hollow Crag**: where one lay so long that the rock is its shape. **Claw Crown**: claws the First built for it, course by course. **Hanging Ribcage**: where an elder died | In the Crown two claws broke and one was never finished | In the Ribs the living still lay their scales at the dead one's jaws | In the Hollow Crag the haulers cut a back door, one of them wide and three high, and stood in four stalls with a shackle in each; in one somebody faded |
+| **Starward Observatory**, Halo | The city builders, once the dragons' sky had come down: to count what came through the hole, and to find a way out past it | They fixed one star so that something up there would hold still to be measured by. It held them still too. They found the way; the ones who were watching could not take it | Their guard, and the Stilled who kept the watch. One may stand free in its niche | A chart room with the stars in one wall and the count in the other: a column of obsidian for each watch, 0, 1, 1, 2, 3, 4. A room of standing niches with no bed or bench, and a dry well. Sculk at the hours where a watcher faded; glass cut for the great glass and never set |
+| **Torn Tower**, Shoals | The city builders: one tower of a city. A masons' floor, a loft where skins dried for wings, or a lamp room | Dragons tore it out of its city | The Shulkers left to guard it; sometimes the Wick that lit its top, still chained to its lamp, that nobody came down for | Four claws drawn down through the wall by the tear, burned ground, the stub of a bridge to a tower that is not there |
+| **Slipped Mooring**, Shoals | The First who built the ships: a stone chained to the island under it, to mark the way up | The island let go and sank. The chain came up with a piece of it: a well's rim | Nobody | A landing stage out toward the nearest fixed star, with posts and one lamp still lit; at the chain's end the broken well, its bed dry, sculk where those who kept it stayed |
