@@ -47,8 +47,9 @@ public final class BoneShoals {
         return NOISE.computeIfAbsent(seed, k -> new Noise(new MossPatches(k ^ 0xD057L, BoneShoalsConfig.dustCover(), 11), new MossPatches(k ^ 0x9107EL, BoneShoalsConfig.plumeCover(), 7)));
     }
 
-    /** The block a bone of the skeleton is. */
+    /** The block a bone of the skeleton is. Breath Bones breathe upward. */
     public static BlockState block(byte what) {
+        if ((what & DragonBones.BREATH) != 0) return ModBoneShoals.BREATH_BONE.get().defaultBlockState();
         BlockState s = ((what & DragonBones.MARROW) != 0 ? ModBoneShoals.MARROW_BONE.get() : Blocks.BONE_BLOCK).defaultBlockState();
         return s.setValue(RotatedPillarBlock.AXIS, switch (what & 3) {
             case DragonBones.X -> Direction.Axis.X;

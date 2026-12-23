@@ -750,7 +750,7 @@ public final class UnderConfig {
         B_FROGS = b.comment("Most Tear Frogs at the catch pool of an alive breach.").defineInRange("aliveFrogs", 2, 0, 8);
         B_ALIVE = b.comment("The world-gen life potential at or above which a breach is dressed alive.").defineInRange("alivePotential", 0.25, 0.0, 1.0);
         B_VENT_REACH = b.comment("Breathing Slate: how high a natural vent's draft reaches, blocks (the next ledge up + 2).").defineInRange("ventReach", 12, 1, 32);
-        B_PLACED_REACH = b.comment("Breathing Slate: how high a placed vent's draft reaches (it works only in the Deep Breach and the deep layer;",
+        B_PLACED_REACH = b.comment("Breathing Slate: how high a placed vent's draft reaches (anywhere in the End;",
                 "slate stacked on slate adds nothing).").defineInRange("placedReach", 10, 1, 32);
         B_LIFT = b.comment("Breathing Slate: speed a draft lifts you while you hold jump, blocks a tick (players, mounts, items and Drifters).").defineInRange("ventLift", 0.35, 0.05, 2.0);
         B_LIFT_QUIET = b.comment("The lift where the dragons above are gone (the drafts never stop).").defineInRange("ventLiftQuiet", 0.25, 0.05, 2.0);

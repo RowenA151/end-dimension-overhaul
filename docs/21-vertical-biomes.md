@@ -240,6 +240,11 @@ down, and the deep has been living off it since. The design is Claude's (Rowen l
 - **The breath still in it** (`boneshoals/BoneBreath`). While someone is there, every `breathTicks` 3600 a pale star-gold light runs through the Marrow
   Bones from the tail to the skull in `travelTicks` 260, creaking as it goes. The eyes light; the jaws draw air in and breathe out, `blowReach` 18
   blocks, and push whoever stands before them. A little of the marrow swells full (`fullMost` 10), and pistons do not move it. The time comes from the game's clock and the seed, so nothing is saved.
+- **Breath Bones** (`boneshoals/BreathBoneBlock`, Rowen 2026-12-23: "breath bones that produce that you could mine"). The breath comes from six of them in
+  each dragon (`DragonBones.lungs`): four along the breastbone, two on the tongue bone, their open ends up. The share that is left sets how hard the dragon breathes; with none it never does, and
+  one put back starts it again. Any pickaxe takes one. Set down anywhere it breathes by itself about every `breathBone.every` 1200 ticks, or on a redstone signal (which holds
+  its breath while it stays on), pushing whatever is within `reach` 8 blocks of its open end. The breath runs through up to `marrow` 64 bones that touch it and
+  lights the Marrow Bones; a breath of its own now and then (`fullChance` 0.15) fills one. No block entity and no steady tick (`boneshoals/BreathBones`).
 - **Dragon Marrow** (`boneshoals/DragonMarrow`), scooped by hand out of full Marrow Bone: fed to a beast of your own it heals 20 and adds 4 health for good, five
   times. Pets with an owner, tamed horses and `#endoverhaul:takes_dragon_marrow` (Void Drifter, Yoked, Wick, young dragon) take it; whatever has eaten it no longer despawns, and a Drifter keeps it in its bucket. A Marrow Bone taken
   home with Silk Touch is filled again by a bottle of Dragon's Breath.
