@@ -5,11 +5,15 @@ import io.github.rowena151.endoverhaul.prey.Scutter;
 import io.github.rowena151.endoverhaul.prey.Shardmole;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /** What a creature does about the world: turns to a sound, bolts, goes still under a dragon, sleeps. */
@@ -224,7 +228,7 @@ final class Moods {
     static final class Doze extends Minded {
         private int ticks, walk;
         @Nullable private PathfinderMob beside;
-        @Nullable private net.minecraft.core.BlockPos nest;
+        @Nullable private BlockPos nest, fire;
 
         Doze(Mind mind) {
             super(mind, Flag.MOVE, Flag.LOOK, Flag.JUMP);
@@ -243,9 +247,9 @@ final class Moods {
                 var kin = mind.kin();
                 if (!kin.isEmpty() && kin.stream().noneMatch(Doze::watches)) return false;
             }
-            nest = null;
+            nest = fire = null;
             if (mind.nature.has(Nature.Trait.NESTS)) {
-                nest = net.minecraft.core.BlockPos.findClosestMatch(mob.blockPosition(), 10, 5,
+                nest = BlockPos.findClosestMatch(mob.blockPosition(), 10, 5,
                         p -> mob.level().getBlockState(p).is(io.github.rowena151.endoverhaul.registry.ModUnder.CHIME_NEST.get())).orElse(null);
                 return nest != null;
             }
@@ -273,7 +277,21 @@ final class Moods {
                 if (home()) lie();
                 else mob.getNavigation().moveTo(nest.getX() + 0.5, nest.getY(), nest.getZ() + 0.5, 0.8);
             } else if (beside != null) mob.getNavigation().moveTo(beside, 0.7);
-            else lie();
+            else if ((fire = campfire()) != null && !warm()) {
+                walk = 120;
+                mob.getNavigation().moveTo(mob.getNavigation().createPath(fire, 2), 0.7);
+            } else lie();
+        }
+
+        /** A fire somebody keeps burning near it, or null. */
+        @Nullable
+        private BlockPos campfire() {
+            int r = MobLifeConfig.campfireRange();
+            return r <= 0 ? null : BlockPos.findClosestMatch(mob.blockPosition(), r, 3, p -> CampfireBlock.isLitCampfire(mob.level().getBlockState(p))).orElse(null);
+        }
+
+        private boolean warm() {
+            return mob.position().subtract(Vec3.atBottomCenterOf(fire)).horizontalDistance() < 2.3 + mob.getBbWidth() / 2;
         }
 
         private void lie() {
@@ -287,6 +305,11 @@ final class Moods {
             if (walk > 0 && nest != null) {
                 if (home()) lie();
                 else if ((walk -= 2) <= 0 || mob.getNavigation().isDone()) ticks = 0; // no way to it
+                return;
+            }
+            if (walk > 0 && fire != null) {
+                mob.getLookControl().setLookAt(Vec3.atCenterOf(fire));
+                if (warm() || (walk -= 2) <= 0 || mob.getNavigation().isDone()) lie();
                 return;
             }
             if (walk > 0) {
@@ -316,7 +339,107 @@ final class Moods {
             mind.peace = 0;
             mind.bedward = false;
             beside = null;
-            nest = null;
+            nest = fire = null;
+        }
+    }
+
+    /** It has never seen water fall out of the air. It looks up at it, and then goes and finds a roof. */
+    static final class Rain extends Minded {
+        private boolean seen;
+        private int ticks;
+
+        Rain(Mind mind) {
+            super(mind, Flag.MOVE, Flag.LOOK);
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!mob.level().isRaining()) seen = false;
+            return !seen && MobLifeConfig.rainLookTicks() > 0 && chance(30) && mind.free() && mob.level().isRainingAt(mob.blockPosition().above());
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return mind.free() && (ticks <= MobLifeConfig.rainLookTicks() || ticks < 400 && !mob.getNavigation().isDone());
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            seen = true;
+            ticks = 0;
+            mob.getNavigation().stop();
+            mind.alert(MobLifeConfig.rainLookTicks());
+            mind.show("look_up");
+        }
+
+        @Override
+        public void tick() {
+            if (++ticks < MobLifeConfig.rainLookTicks()) {
+                Vec3 ahead = Vec3.directionFromRotation(0, mob.yBodyRot);
+                mob.getLookControl().setLookAt(mob.getX() + ahead.x * 2, mob.getEyeY() + 6, mob.getZ() + ahead.z * 2, 12, 70);
+            } else if (ticks == MobLifeConfig.rainLookTicks()) {
+                var level = mob.level();
+                BlockPos.findClosestMatch(mob.blockPosition(), 10, 3, p -> level.getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ()) > p.getY() && level.isEmptyBlock(p) && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP))
+                        .ifPresent(p -> mob.getNavigation().moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 1.15));
+            }
+        }
+
+        @Override
+        public void stop() {
+            mob.getNavigation().stop();
+        }
+    }
+
+    /** Where there is a day it stops for the beginning of it, turned to where the sun comes up. */
+    static final class Sunrise extends Minded {
+        private static final int FROM = 23000, UNTIL = 24500, DAY = 24000;
+        private long seen = -1;
+        private int ticks;
+
+        Sunrise(Mind mind) {
+            super(mind, Flag.MOVE, Flag.LOOK);
+        }
+
+        private long day() {
+            return (mob.level().getDayTime() + DAY - FROM) / DAY;
+        }
+
+        @Override
+        public boolean canUse() {
+            if (MobLifeConfig.sunriseTicks() <= 0 || !chance(60)) return false;
+            var level = mob.level();
+            return level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT) && level.dimensionType().hasSkyLight() && !level.dimensionType().hasFixedTime() && (level.getDayTime() + DAY - FROM) % DAY < UNTIL - FROM && day() != seen
+                    && !level.isRaining() && mind.free() && level.canSeeSky(mob.blockPosition().above());
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return ticks < MobLifeConfig.sunriseTicks() && mind.free() && mind.sound == null;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            seen = day();
+            ticks = 0;
+            mob.getNavigation().stop();
+            mind.perk(MobLifeConfig.sunriseTicks());
+        }
+
+        @Override
+        public void tick() {
+            ticks++;
+            mob.getLookControl().setLookAt(mob.getX() + 20, mob.getEyeY() + 5, mob.getZ(), 6, 40);
+            if (!mob.isNoGravity()) mob.setYRot(net.minecraft.util.Mth.approachDegrees(mob.getYRot(), -90, 5));
         }
     }
 }

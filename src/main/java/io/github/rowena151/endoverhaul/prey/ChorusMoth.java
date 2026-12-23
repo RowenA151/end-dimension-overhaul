@@ -137,6 +137,17 @@ public class ChorusMoth extends PathfinderMob implements FlyingAnimal, io.github
         return entityData.get(RESTING);
     }
 
+    /** It weighs nothing: at rest on somebody it doesn't push them along, nor they it. */
+    @Override
+    public boolean isPushable() {
+        return !resting() && super.isPushable();
+    }
+
+    @Override
+    protected void pushEntities() {
+        if (!resting()) super.pushEntities();
+    }
+
     public void setResting(boolean r) {
         entityData.set(RESTING, r);
         if (r) setDeltaMovement(Vec3.ZERO);

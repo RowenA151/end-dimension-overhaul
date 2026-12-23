@@ -72,6 +72,7 @@ public final class Minds {
         if (!(e.getLevel() instanceof ServerLevel level)) return;
         if (e.getEntity().getType().is(OVERHEAD_TERROR))
             TERRORS.computeIfAbsent(level, l -> java.util.Collections.newSetFromMap(new WeakHashMap<>())).add(e.getEntity());
+        Encounters.count(level, e.getEntity(), 1);
         if (!MobLifeConfig.enabled() || !(e.getEntity() instanceof PathfinderMob mob) || mob.hasData(MIND)) return;
         Encounters.give(mob);
         Nature n = Nature.of(mob.getType());
@@ -90,11 +91,16 @@ public final class Minds {
         if (n.has(Nature.Trait.GREETS)) mob.goalSelector.addGoal(4, new Company.Greet(mind));
         if (n.has(Nature.Trait.CURIOUS)) mob.goalSelector.addGoal(4, new Company.Inspect(mind));
         if (n.has(Nature.Trait.DOZES)) mob.goalSelector.addGoal(4, new Moods.Doze(mind));
+        if (n.has(Nature.Trait.DOZES) && !n.has(Nature.Trait.GUARDS)) {
+            mob.goalSelector.addGoal(4, new Moods.Rain(mind));
+            mob.goalSelector.addGoal(4, new Moods.Sunrise(mind));
+        }
         if (n.has(Nature.Trait.LIGHT)) mob.goalSelector.addGoal(2, new MothLight(mob));
         if (n.has(Nature.Trait.STALKS)) mob.targetSelector.addGoal(4, new Stalk(mind));
     }
 
     private static void onLeave(EntityLeaveLevelEvent e) {
+        if (!e.getLevel().isClientSide) Encounters.count(e.getLevel(), e.getEntity(), -1);
         if (e.getLevel() instanceof ServerLevel level && TERRORS.get(level) instanceof Set<Entity> s) s.remove(e.getEntity());
     }
 

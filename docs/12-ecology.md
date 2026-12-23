@@ -32,16 +32,42 @@ Different kinds that meet do something together (Rowen 2026-12-22; `alive/Encoun
 
 | Meeting | What happens | How rare |
 |---|---|---|
-| Scutter, Breath Grazer | the Scutter keeps under it as it goes | neighbours |
-| Fox, Scutter | the fox steals up, the Scutter rolls up; the fox noses the ball and trots off | Overworld, once somebody brings one |
-| Cat, Chorus Moth | the cat stalks a moth at rest, which is always gone in time | Overworld, once somebody brings one |
-| Chorus Moth, Breath Grazer or a brewing End Brewer | the moth circles it | neighbours |
-| Chorus Crawler, resting Chorus Moth | it steals up a step at a time; the moth is always gone in time | neighbours |
-| Vaulter, Breath Grazer | it squares up and leaps clean over | seldom |
-| young Vaulter, small Tear Cube | it crouches and pounces, the cube hops out from under it | seldom |
-| Peeled, Enderman | they stand face to face and look | hardly ever |
-| Custodian, Peeled | what it was and what it became, face to face | hardly ever |
-| Shellless Shulker, shulker | it presses up against the shell and stays | hardly ever |
+| Scutter, Breath Grazer (`wake`) | the Scutter keeps under it, picking over what it shakes off; the Grazer greets it at the end | neighbours |
+| Chorus Moth, Breath Grazer (`orbs`) | the moth circles it, and the Grazer looks up | neighbours |
+| Chorus Moth, brewing End Brewer (`brew`) | it circles, breathes too much of the brew and flies off anything but straight, in the potion's colour | neighbours |
+| Chorus Crawler, resting Chorus Moth (`creep`) | it steals up a step at a time; the moth is always gone in time, and it stares after it | neighbours |
+| Vaulter, Breath Grazer (`vault`) | it squares up and leaps clean over; the Grazer perks up, and greets it once it is down | seldom |
+| young Vaulter, small Tear Cube (`pounce`) | it pounces, the cube hops out from under it; the last time the cube springs and the Vaulter hops back | seldom |
+| Chorus Moth, Tear Frog (`snap`) | two snaps of the tongue, both a miss; then the moth sits down on the frog's own head, where no tongue reaches | where Grove and pools meet |
+| Scutter, Puffwisp (`bob`) | the Scutter hops under it, the Puffwisp puffs, and up it floats and comes down slowly | where Wastes and Shelf meet |
+| young Vaulter, Shardmole (`whack`) | it springs, the mole is in the ground and comes up somewhere else, three times over | seldom |
+| Seam Crawler, Knucklebone (`prod`) | it prods the bone; once it has gone the crab clacks after it | led somewhere |
+| Shellless Shulker, Shulker (`shell`) | it presses up against the shell; the lid lifts a crack | hardly ever |
+| Shellless Shulker, Knucklebone (`house`) | the same with a bone, but there is somebody in it already: the crab drums on its house | hardly ever |
+| Peeled, Enderman (`regard`) | face to face; the Enderman stops, looks back, and two times in three sets down what it carried and is gone, as the other can't be any more | hardly ever |
+| Custodian, Peeled (`remember`) | what it was and what it became, face to face, and the old salute | hardly ever |
+| Chorus Moth, the Wick (`lamp`) | round and round the lamp | once one was led there |
+| Chorus Moth, a freed Stilled (`settle`) | it settles on its bowed head, and the one that was kept still for so long keeps still for it | once one was led there |
+| Scutter, a kneeling Yoked (`lean`) | it lies down to sleep in the lee of it | once one was led there |
+| The First, a freed Stilled or an open Wick (`kin`, `kin_lamp`) | the First bows to what the dragons made of its own, and is answered | once one was led there |
+| Fox, Scutter (`nose`) | the fox steals up, the Scutter rolls up; the fox noses the ball, may bat it once, and trots off | Overworld |
+| Cat, Chorus Moth (`stalk`) | the cat stalks a moth at rest, always in vain, and chatters after it | Overworld |
+| Cat, an open Wick (`hearth`) | the cat lies down by the lamp and purrs | Overworld |
+| Wolf, Knucklebone (`fetch`) | a bone! It tilts its head, tugs three times, and the bone gets up and clacks; a yelp, and a lap round it | Overworld |
+| Chicken, Scutter (`brood`) | she sits on the ball until it unrolls | Overworld |
+| Armadillo, Scutter (`mirror`) | both roll up, both peep out, both roll up again | Overworld |
+| Bee, Chorus Moth (`waltz`) | the one of the day and the one of the night go up round each other | Overworld |
+| Iron Golem, a freed Stilled (`flower`) | one made to stand guard holds out a flower to one that was | Overworld |
+| Frog, Tear Frog (`duet`) | they croak turn and turn about | Overworld |
+| young Vaulter, small Slime (`slime`) | as with a Tear Cube | Overworld |
+| Dolphin, Tideray (`race`) | they race | Overworld |
+
+The other of the two stops for it as long as it has nothing better to do (`Meet.hold`), and answers with whatever moods it has (`Encounters.answer`). Vanilla's
+creatures look for nobody while none of the End's that they could meet are loaded in their level. A tame one told to sit, or whose owner has gone ten blocks off, does none
+of it. The acts of the rare pairs are in `alive/FarMeetings`, tests `FarMeetingGameTests`, films `scripts/film.sh meet-<name>`.
+
+**Weather and hours** (2026-12-23, `alive/Moods`). Taken where it rains, those that doze look up at the first drops (`rainLookTicks` 60), then go and stand under the nearest roof.
+At sunrise they stop and look at it for a while (`sunriseTicks` 160): where they come from there is none. One that wants to sleep lies down by a lit campfire within `campfireRange` 8.
 
 A creature's mood reaches clients as its pose (sitting: asleep, sniffing: alert), and the life layer shows it: eyes shut and slow breath, or head up and quick. The models' own mood clips (`doze`, `wake`, `perk`, `look_up`, `cower`, `greet`, `play`; `Anims.moods`) do the rest.
 

@@ -638,12 +638,22 @@ public class Stilled extends PathfinderMob implements SafeGeoEntity, FolkCompany
                     again(m); // it needs something under it first
                     continue;
                 }
+                if (covers(m)) { // the gap under it would be shut in, out of its reach for good
+                    mends.add(m);
+                    continue;
+                }
                 mends.addFirst(m);
                 mend = m;
                 place = m.at();
                 state = m.state();
                 return true;
             }
+            return false;
+        }
+
+        /** Whether a lower block beside or under {@code m} is still to be put back. */
+        private boolean covers(Mend m) {
+            for (Mend o : mends) if (o.at().getY() < m.at().getY() && Math.abs(o.at().getX() - m.at().getX()) <= 1 && Math.abs(o.at().getZ() - m.at().getZ()) <= 1) return true;
             return false;
         }
 

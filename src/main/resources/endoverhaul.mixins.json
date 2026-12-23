@@ -73,6 +73,7 @@
     "ClingPlaceMixin",
     "EnderManDodgeMixin",
     "EnderManTeleportInvoker",
+    "ShulkerPeekInvoker",
     "ArrowHitsPinnedMixin",
     "AxeShieldMixin",
     "CrossbowShotMixin",

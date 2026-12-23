@@ -1,0 +1,276 @@
+package io.github.rowena151.endoverhaul.gametest;
+
+import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.alive.Encounters;
+import io.github.rowena151.endoverhaul.alive.Mind;
+import io.github.rowena151.endoverhaul.alive.Minds;
+import io.github.rowena151.endoverhaul.registry.ModBoneShoals;
+import io.github.rowena151.endoverhaul.registry.ModCityFolk;
+import io.github.rowena151.endoverhaul.registry.ModFirst;
+import io.github.rowena151.endoverhaul.registry.ModPrey;
+import io.github.rowena151.endoverhaul.registry.ModPuffwisps;
+import io.github.rowena151.endoverhaul.registry.ModTearPond;
+import io.github.rowena151.endoverhaul.registry.ModVaulters;
+import io.github.rowena151.endoverhaul.stilled.Stilled;
+import io.github.rowena151.endoverhaul.wick.Wick;
+import java.util.function.BooleanSupplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** alive/FarMeetings: what those do that seldom meet, on the edge of a biome or where somebody has taken one of them. */
+@GameTestHolder(EndOverhaul.MODID)
+@PrefixGameTestTemplate(false)
+public class FarMeetingGameTests {
+    private static <T extends Mob> T put(GameTestHelper h, EntityType<T> type, double x, double y, double z) {
+        return MobLifeWaterGameTests.put(h, type, x, y, z, 0);
+    }
+
+    private static void meet(GameTestHelper h, String name, PathfinderMob a, LivingEntity b, BooleanSupplier done) {
+        MobLifeWaterGameTests.meet(h, name, a, b, done);
+    }
+
+    /** The two of them, five blocks apart on open ground. */
+    private static <A extends Mob, B extends Mob> void two(GameTestHelper h, EntityType<A> a, EntityType<B> b, java.util.function.BiConsumer<A, B> then) {
+        MobLifeWaterGameTests.field(h, 8);
+        then.accept(put(h, a, 2.5, 1, -0.5), put(h, b, 2.5, 1, 4.5));
+    }
+
+    /** Whether {@code seen} was ever so while the meeting ran. */
+    private static BooleanSupplier ever(GameTestHelper h, PathfinderMob a, String name, BooleanSupplier seen) {
+        boolean[] was = {false};
+        h.onEachTick(() -> was[0] |= Encounters.at(a, name) && seen.getAsBoolean());
+        return () -> was[0];
+    }
+
+    private static Stilled freed(Stilled s) {
+        s.setFree();
+        return s;
+    }
+
+    private static Wick opened(Wick w) {
+        w.setOpen();
+        return w;
+    }
+
+    @GameTest(template = "empty5", batch = "far_snap", timeoutTicks = 600)
+    public static void aMothSitsOnTheHeadOfTheFrogThatSnappedAtIt(GameTestHelper h) {
+        two(h, ModPrey.CHORUS_MOTH.get(), ModTearPond.TEAR_FROG.get(), (moth, frog) -> {
+            BooleanSupplier tongue = ever(h, moth, "snap", () -> frog.getPose() == Pose.USING_TONGUE);
+            BooleanSupplier sat = ever(h, moth, "snap", () -> moth.resting() && Math.abs(moth.getY() - frog.getBoundingBox().maxY) < 0.1);
+            meet(h, "snap", moth, frog, () -> tongue.getAsBoolean() && sat.getAsBoolean() && !moth.resting() && frog.getPose() != Pose.USING_TONGUE);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "far_settle", timeoutTicks = 900)
+    public static void aFreedStilledKeepsStillForAMoth(GameTestHelper h) {
+        two(h, ModPrey.CHORUS_MOTH.get(), ModCityFolk.STILLED.get(), (moth, stilled) -> {
+            freed(stilled);
+            BooleanSupplier sat = ever(h, moth, "settle", () -> moth.resting() && Math.abs(moth.getY() - stilled.getBoundingBox().maxY) < 0.5);
+            meet(h, "settle", moth, stilled, () -> sat.getAsBoolean() && !moth.resting() && "free_greet".equals(stilled.company().shown()));
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "far_lamp", timeoutTicks = 400)
+    public static void aMothGoesRoundAWicksLamp(GameTestHelper h) {
+        two(h, ModPrey.CHORUS_MOTH.get(), ModCityFolk.WICK.get(), (moth, wick) -> {
+            opened(wick);
+            meet(h, "lamp", moth, wick, ever(h, moth, "lamp", () -> moth.distanceToSqr(wick) < 9));
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "far_waltz", timeoutTicks = 400)
+    public static void aBeeAndAMothGoRoundEachOther(GameTestHelper h) {
+        two(h, EntityType.BEE, ModPrey.CHORUS_MOTH.get(), (bee, moth) -> {
+            int[] near = {0};
+            h.onEachTick(() -> {
+                if (Encounters.at(bee, "waltz") && bee.distanceToSqr(moth) < 9) near[0]++;
+            });
+            meet(h, "waltz", bee, moth, () -> near[0] > 100);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "far_fetch", timeoutTicks = 700)
+    public static void aWolfTugsAtAKnucklebone(GameTestHelper h) {
+        two(h, EntityType.WOLF, ModBoneShoals.KNUCKLEBONE.get(), (wolf, crab) -> {
+            boolean[] hid = {false};
+            double[] from = {Double.NaN};
+            BooleanSupplier tugged = ever(h, wolf, "fetch", () -> {
+                hid[0] |= crab.shut();
+                if (Double.isNaN(from[0]) && crab.shut()) from[0] = crab.getZ();
+                return Math.abs(crab.getZ() - from[0]) > 0.3;
+            });
+            meet(h, "fetch", wolf, crab, () -> hid[0] && tugged.getAsBoolean() && !crab.shut() && crab.getTarget() == null);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "far_brood", timeoutTicks = 800)
+    public static void aHenSitsOnARolledUpScutter(GameTestHelper h) {
+        two(h, EntityType.CHICKEN, ModPrey.SCUTTER.get(), (hen, ball) -> {
+            int[] sat = {0};
+            h.onEachTick(() -> {
+                if (Encounters.at(hen, "brood") && ball.curled() && hen.getY() > ball.getBoundingBox().maxY - 0.4 && Math.hypot(hen.getX() - ball.getX(), hen.getZ() - ball.getZ()) < 0.2) sat[0]++;
+            });
+            meet(h, "brood", hen, ball, () -> sat[0] > 200 && !ball.curled() && !hen.isPassenger());
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "far_mirror", timeoutTicks = 800)
+    public static void anArmadilloAndAScutterRollUpAtEachOther(GameTestHelper h) {
+        two(h, EntityType.ARMADILLO, ModPrey.SCUTTER.get(), (dillo, scutter) -> {
+            BooleanSupplier both = ever(h, dillo, "mirror", () -> dillo.isScared() && scutter.curled());
+            meet(h, "mirror", dillo, scutter, () -> both.getAsBoolean() && !dillo.isScared() && !scutter.curled());
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "far_hearth", timeoutTicks = 500)
+    public static void aCatLiesDownByAWick(GameTestHelper h) {
+        two(h, EntityType.CAT, ModCityFolk.WICK.get(), (cat, wick) -> {
+            opened(wick);
+            BooleanSupplier lay = ever(h, cat, "hearth", () -> cat.isLying() && cat.distanceToSqr(wick) < 9);
+            h.onEachTick(() -> {
+                if (lay.getAsBoolean()) wick.setPos(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 9.5))); // its light goes on
+            });
+            meet(h, "hearth", cat, wick, () -> lay.getAsBoolean() && !cat.isLying());
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "far_flower", timeoutTicks = 600)
+    public static void anIronGolemHoldsOutAFlowerToAFreedStilled(GameTestHelper h) {
+        two(h, EntityType.IRON_GOLEM, ModCityFolk.STILLED.get(), (golem, stilled) -> {
+            freed(stilled);
+            BooleanSupplier held = ever(h, golem, "flower", () -> golem.getOfferFlowerTick() > 0 && golem.distanceToSqr(stilled) < 16);
+            meet(h, "flower", golem, stilled, () -> held.getAsBoolean() && "free_greet".equals(stilled.company().shown()) && golem.getOfferFlowerTick() == 0);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "far_kin", timeoutTicks = 700)
+    public static void aFirstBowsToAFreedStilled(GameTestHelper h) {
+        two(h, ModFirst.THE_FIRST.get(), ModCityFolk.STILLED.get(), (first, stilled) -> {
+            freed(stilled);
+            meet(h, "kin", first, stilled, () -> "free_greet".equals(stilled.company().shown()) && first.distanceToSqr(stilled) < 16);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "far_kinlamp", timeoutTicks = 700)
+    public static void aFirstBowsToAnOpenedWick(GameTestHelper h) {
+        two(h, ModFirst.THE_FIRST.get(), ModCityFolk.WICK.get(), (first, wick) -> {
+            opened(wick);
+            meet(h, "kin_lamp", first, wick, () -> "free_greet".equals(wick.company().shown()) && first.distanceToSqr(wick) < 16);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "far_bob", timeoutTicks = 800)
+    public static void aScutterHopsUnderAPuffwisp(GameTestHelper h) {
+        MobLifeWaterGameTests.field(h, 8);
+        var s = put(h, ModPrey.SCUTTER.get(), 2.5, 1, -0.5);
+        var p = put(h, ModPuffwisps.PUFFWISP.get(), 2.5, 3, 4.5);
+        p.setNoAi(true);
+        BooleanSupplier up = ever(h, s, "bob", () -> s.getY() > h.absoluteVec(new net.minecraft.world.phys.Vec3(0, 1.6, 0)).y);
+        meet(h, "bob", s, p, () -> up.getAsBoolean() && s.onGround());
+    }
+
+    @GameTest(template = "empty5", batch = "far_lean", timeoutTicks = 700)
+    public static void aScutterSleepsInTheLeeOfAYoked(GameTestHelper h) {
+        two(h, ModPrey.SCUTTER.get(), ModCityFolk.YOKED.get(), (s, yoked) -> {
+            yoked.setOpen();
+            var tag = new net.minecraft.nbt.CompoundTag();
+            yoked.addAdditionalSaveData(tag);
+            tag.putBoolean("Kneeling", true);
+            yoked.readAdditionalSaveData(tag);
+            h.runAfterDelay(5, () -> h.assertTrue(yoked.isKneeling(), "it does not kneel: " + tag));
+            meet(h, "lean", s, yoked, () -> s.getPose() == Mind.DOZING && s.distanceToSqr(yoked) < 6);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "far_whack", timeoutTicks = 900)
+    public static void aYoungVaulterSpringsAtAShardmoleThatIsGone(GameTestHelper h) {
+        two(h, ModVaulters.VAULTER.get(), ModPrey.SHARDMOLE.get(), (v, mole) -> {
+            v.setBaby(true);
+            double z = mole.getZ(), x = mole.getX();
+            BooleanSupplier dig = ever(h, v, "whack", mole::burrowed);
+            meet(h, "whack", v, mole, () -> dig.getAsBoolean() && !mole.burrowed() && Math.hypot(mole.getX() - x, mole.getZ() - z) > 1);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "far_slime", timeoutTicks = 400)
+    public static void aYoungVaulterPouncesAtASmallSlime(GameTestHelper h) {
+        two(h, ModVaulters.VAULTER.get(), EntityType.SLIME, (v, slime) -> {
+            v.setBaby(true);
+            slime.setSize(1, true);
+            meet(h, "slime", v, slime, ever(h, v, "slime", () -> !v.onGround() && v.distanceToSqr(slime) < 16));
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "far_duet", timeoutTicks = 700)
+    public static void twoFrogsOfTwoWorldsCroakInTurn(GameTestHelper h) {
+        two(h, ModTearPond.TEAR_FROG.get(), EntityType.FROG, (tear, frog) -> {
+            BooleanSupplier one = ever(h, tear, "duet", () -> tear.getPose() == Pose.CROAKING);
+            BooleanSupplier other = ever(h, tear, "duet", () -> frog.getPose() == Pose.CROAKING);
+            meet(h, "duet", tear, frog, () -> one.getAsBoolean() && other.getAsBoolean() && !Encounters.at(tear, "duet") && frog.getPose() != Pose.CROAKING);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "far_fire", timeoutTicks = 500)
+    public static void itSleepsByACampfire(GameTestHelper h) {
+        MobLifeWaterGameTests.field(h, 8);
+        h.setBlock(new BlockPos(2, 1, 6), Blocks.CAMPFIRE);
+        var s = put(h, ModPrey.SCUTTER.get(), 2.5, 1, 0.5);
+        h.onEachTick(() -> {
+            if (h.getTick() % 40 == 10 && s.getPose() != Mind.DOZING) Minds.of(s).settle();
+        });
+        h.succeedWhen(() -> {
+            double off = s.position().subtract(h.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 6.5))).horizontalDistance();
+            h.assertTrue(s.getPose() == Mind.DOZING && off < 3.2, "in pose " + s.getPose() + ", " + off + " from the fire");
+            h.assertTrue(s.getHealth() == s.getMaxHealth() && off > 0.9, "it burnt itself");
+            MobLifeWaterGameTests.clear(h);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "far_rain", timeoutTicks = 600)
+    public static void itLooksUpAtTheRainAndFindsARoof(GameTestHelper h) {
+        MobLifeWaterGameTests.field(h, 8);
+        for (int x = -3; x <= 7; x++) for (int z = 5; z <= 9; z++) h.setBlock(new BlockPos(x, 4, z), Blocks.OAK_PLANKS);
+        var s = put(h, ModPrey.SCUTTER.get(), 2.5, 1, 1.5);
+        h.getLevel().setWeatherParameters(0, 6000, true, false);
+        h.getLevel().setRainLevel(1);
+        boolean[] looked = {false};
+        h.onEachTick(() -> looked[0] |= s.getPose() == Mind.ALERT && s.getXRot() < -30);
+        h.succeedWhen(() -> {
+            h.assertTrue(looked[0], "it never looked up: " + s.getXRot() + ", raining " + h.getLevel().isRainingAt(s.blockPosition().above()));
+            h.assertTrue(!h.getLevel().isRainingAt(s.blockPosition().above()), "it stands in the rain");
+            h.getLevel().setWeatherParameters(6000, 0, false, false);
+            h.getLevel().setRainLevel(0);
+            MobLifeWaterGameTests.clear(h);
+        });
+    }
+
+    @GameTest(template = "empty5", batch = "far_sun", timeoutTicks = 500)
+    public static void itWatchesTheSunComeUp(GameTestHelper h) {
+        MobLifeWaterGameTests.field(h, 8);
+        var s = put(h, ModPrey.SCUTTER.get(), 2.5, 1, 1.5);
+        long was = h.getLevel().getDayTime();
+        var rule = h.getLevel().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT);
+        boolean runs = rule.get();
+        rule.set(true, h.getLevel().getServer());
+        h.getLevel().setDayTime(23200);
+        int[] looked = {0};
+        h.onEachTick(() -> {
+            if (s.getLookAngle().x > 0.9 && s.getNavigation().isDone()) looked[0]++;
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(looked[0] > 60, "it looks " + s.getLookAngle());
+            h.getLevel().setDayTime(was);
+            rule.set(runs, h.getLevel().getServer());
+            MobLifeWaterGameTests.clear(h);
+        });
+    }
+}
