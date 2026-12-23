@@ -1977,6 +1977,7 @@ public final class SmokeTest {
             require(whole > 0, "no Domain City ship among " + seen.size() + " cities");
         }));
         add.accept(new Check("End Cities made all at once have whole lifts and altars, and a way up to them on foot", () -> CityLoadSmoke.check(end, l)));
+        add.accept(new Check("End Cities laid out side by side keep their own ships", () -> CityLoadSmoke.sideBySide(end, l)));
         add.accept(new Check("End Cities take their state from the domain registry when laid out: Domain in a living domain, Decaying in a long-dead one, kept after", () -> {
             var structures = end.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
             var city = structures.getHolderOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.END_CITY);
