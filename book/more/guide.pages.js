@@ -10,7 +10,7 @@ const OWN = {
   getting_there:`Eyes of Ender almost always lead to a Threshold Stronghold: small, held by pillagers, with a map of the whole ring in its storeroom. Fill its frame and you arrive on a satellite island, in a quiet room with a frame that takes you home.
 
 Every cluster also has one main stronghold. Its portal drops you right beside the dragon.`,
-  trial_key:`The Threshold Keeper leaves one for each player who fought it. The first dungeon you clear past a gate always pays one too, and so does the first in the deep layer.
+  trial_key:`The Threshold Keeper leaves one for each player who fought it. So does the first Trial Vault you open past a gate or in the deep layer. Those after it pay one now and then.
 
 It takes the chains off an arrival room’s Rift Gate to the Eyrie, for good. It also opens the vault in the Keeper’s reward room.`,
   biomes:`There are ten kinds of land, and each has a page of its own after this one. Most of it is End Wastes: scattered islands over a sea of Void Tears. The deep layer lies under all of it, and the sky over the clouds.
@@ -63,7 +63,7 @@ A Bottle of Void Tears: takes you to your spawn point.
 Close by: ride a Void Drifter or a Vaulter, use Lift Pads, or drink a Potion of Ascent.`,
   dungeons:`Look for a small ruined court with a stair going down behind it, or take one of the lit gates in an arrival room. Below lie a few halls, side rooms with Cracked Vaults you can open without a fight, and one chamber with a Trial Core.
 
-Right-click the core and three waves come, against a clock. Clear them and the Trial Vault opens once for each fighter. The dungeon then rests for you for half an hour. With friends beside you the waves grow: every squad gets half as many again for each one more, up to four of you.
+Right-click the core and three waves come, against a clock. Clear them and the Trial Vault opens once for each fighter. The dungeon then rests for you for half an hour. With friends beside you the waves grow: most squads get about half as many again for each one more, up to four of you.
 
 Dodge: part of every blow goes through armour.
 
@@ -231,7 +231,7 @@ const CH = [
     ['The Hunt, once the crystals are gone', [['Wind tears along a path','A charge. Bait it into a tower and it staggers.'],['Its head turns to one side','A breath sweep. Get under its chest.'],['Two furrows open','The rake. Stand between them.'],['Dust is sucked up under it','A downdraft. Crouch, then shoot while it hangs low.']]],
     ['Unbound, when it is badly hurt', [['The ground trembles','A dive. Get out, jump the shock, strike while it is down.'],['Breath falls in gobs','They land in the order it spits them.'],['Breath creeps out in a spiral','Walk with it, or stand under its belly.'],['It hangs high and chimes climb','Last Breath. Hide behind two blocks until it is over.']]]
   ].map(([n, L]) => `<h4 class="wh">${n}</h4>${tb(['You see','So'], L)}`).join('')}<p>In every phase it lands on its perch now and then. That is your turn. Once a tower’s crystal is broken its top is a Chain Anchor, which pulls the dragon down to you.</p>`}),
-  page('What the signs look like', `<div class="shots">${[['fight-breathe','It turns its head to one side and breathes in: get under its chest'],['fight-wind','Wind along its path: the rake comes next'],['fight-rake','The rake, two furrows wide: stand between them'],['fight-tremble','The ground trembles where it will dive'],['fight-starfall','…and it lands'],['fight-tower','Chips fly off the part of a tower it will sweep'],['fight-crystal','A crystal’s chain rears: land, or get behind something'],['fight-ground','On the ground: your turn']].map(([f, c]) => `<figure><img src="shots/g-${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div>`),
+  page('What the signs look like', `<div class="shots">${[['fight-breathe','It turns its head to one side and breathes in: get under its chest'],['fight-wind','Wind along its path: a charge comes next'],['fight-rake','The rake, two furrows wide: stand between them'],['fight-tremble','The ground trembles where it will dive'],['fight-starfall','…and it lands'],['fight-tower','Chips fly off the part of a tower it will sweep'],['fight-crystal','A crystal’s chain rears: land, or get behind something'],['fight-ground','On the ground: your turn']].map(([f, c]) => `<figure><img src="shots/g-${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div>`),
   one('crystal_towers', {shot:['tower-foot', 'The caged ladder, a gravity crystal at its foot'], more:`<div class="shots">${[['tower-stair','A ruined stair, seen from its foot'],['tower-top','A watchtower’s top, its crystal caged']].map(([f, c]) => `<figure><img src="shots/g-${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div>`}),
   one('chain_anchor'),
   filmed('dg-after', 'Ten days after', `<p>A domain does not die with its dragon. The Grazers go in minutes and the Wyrms in a day, then the coral whitens from the Eyrie outward. After ten days the cities come down.</p>`),

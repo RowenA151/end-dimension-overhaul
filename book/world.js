@@ -1134,7 +1134,8 @@ window.WORLD = {thumb,
       el.classList.remove('wait');
       const need = !scenes[el.dataset.scene] && window.WK.NEED[el.dataset.scene], wait = need && need(); // a film in a real place waits for that place
       if (wait){ el.classList.add('wait'); wait.then(() => { el.classList.remove('wait'); if (document.contains(el)) window.WORLD.mount(el.parentNode); }, e => { console.error(e); el.classList.add('fail'); }); continue; }
-      try { el._v = new View(el); views.push(el._v); } catch(e){ console.error(e); el.classList.add('fail'); }
+      // a film may lean on a script that boot.js has not fetched yet: then it waits for the next mount
+      try { el._v = new View(el); views.push(el._v); el.classList.remove('fail'); } catch(e){ if (window.BOOKALL){ console.error(e); el.classList.add('fail'); } else el.classList.add('wait'); }
     }
     for (const c of root.querySelectorAll('canvas[data-thumb]')){
       if (c._d) continue; c._d = 1;

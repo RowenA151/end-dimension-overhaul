@@ -115,7 +115,7 @@ ol.brew li+li::before{content:"›";margin-right:.1em;color:var(--pur);font-weig
 .tunes i{font-style:normal;opacity:.75}
 .toc{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(104px,30%),1fr));gap:6px;margin:.2em 0 .8em}
 .toc button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:flex-end;justify-content:space-between;gap:.4em;aspect-ratio:16/7.7;padding:.35em .55em;border-radius:6px;background:#1c1430 center/cover;color:#fff;font-weight:700;font-size:clamp(12px,2.7cqw,16px);line-height:1.1;text-shadow:0 1px 3px #000,0 0 8px #000}
-.toc button b{opacity:.85}.toc button,.pg>header,.pg>footer,#cnt{font-variant-ligatures:none}
+.toc button{position:relative}.toc button b{position:absolute;top:.35em;right:.5em;opacity:.85;font-size:.86em}.toc button,.pg>header,.pg>footer,#cnt{font-variant-ligatures:none}
 .filmed .ttl{display:none}
 .toc button:hover,.toc button:focus-visible{outline:3px solid var(--teal);outline-offset:1px}
 /* a page that opens on a film: the film runs to the paper's edges, the text stands under it */
@@ -256,8 +256,8 @@ ol.steps .ic svg{width:2.4em;height:2.4em}
 @media (max-width:600px){#bar{gap:6px;padding:6px 10px;flex-wrap:nowrap}#bar h1{display:none}#bar select{flex:1;max-width:none}#cnt{display:none}.ol,.ol.many,.ol.lots{columns:1;font-size:1em}.ol button,.ol.many button,.ol.lots button{padding:.62em 0}}
 /* a phone on its side: a page as wide as the screen, that scrolls */
 .low #bar{flex-wrap:nowrap;padding-top:3px;padding-bottom:3px}.low #bar h1,.low #cnt{display:none}.low #bar select{flex:1;max-width:none}.low #stage{padding:4px 12px}
-.low .pg>header{display:none}.low .pg>footer{padding:3px;position:absolute;right:56px;bottom:4px}.low .pc{padding:14px 6cqw 40px}.low .f3.trailer .v3d,.low .filmed .f3.trailer:first-child .v3d{aspect-ratio:auto;height:78cqh}
-.low .filmed .f3.trailer:first-child{margin-top:-14px}.low .toc{grid-template-columns:repeat(5,minmax(0,1fr))}.low .toc button{aspect-ratio:auto;height:58px}#book.one .low .op,.low #book.one .op{padding-top:34cqh}.low .opener .pc,.low .cover .pc{padding:0}.low .cvt{padding:18px 24px 50px}.low .cover h1{font-size:44px}.low .goon{left:24px;right:auto;bottom:24px}.low .ol{columns:3}.low .op{background-size:100% auto;background-position:center top}
+.low .pg>header{display:none}.low .pg>footer{padding:2px 9px;position:absolute;right:56px;bottom:4px;border-radius:9px;background:#e9e2b8e6}.low .opener>footer,.low .cover>footer{background:#120b1fd9}.low .pc{padding:14px 6cqw 40px}.low .f3.trailer .v3d,.low .filmed .f3.trailer:first-child .v3d{aspect-ratio:auto;height:78cqh}
+.low .filmed .f3.trailer:first-child{margin-top:-14px}.low .toc{grid-template-columns:repeat(5,minmax(0,1fr))}.low .toc button{aspect-ratio:auto;height:64px;font-size:13px}#book.one .low .op,.low #book.one .op{padding-top:34cqh}.low .opener .pc,.low .cover .pc{padding:0}.low .cvt{padding:18px 24px 50px}.low .cover h1{font-size:44px}.low .goon{left:24px;right:auto;bottom:24px}.low .ol{columns:3}.low .op{background-size:100% auto;background-position:center top}
 </style>
 </head>
 <body>

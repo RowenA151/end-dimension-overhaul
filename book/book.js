@@ -141,7 +141,7 @@ const shut = () => { fb.hidden = true; $('#bar').inert = stage.inert = false; $(
 $('#find').onclick = () => { fb.hidden = false; $('#bar').inert = stage.inert = true; fi.focus(); fi.select(); };
 fi.oninput = seek; fb.querySelector('.fr button').onclick = shut;
 fo.onclick = e => { const b = e.target.closest('[data-at]'); if (b){ shut(); jump(+b.dataset.at); } };
-fb.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') shut(); if (e.key === 'Enter' && e.target === fi){ const b = fo.querySelector('button'); if (b) b.click(); } });
+fb.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') shut(); if (e.key === 'Enter' && e.target === fi){ const b = fo.querySelector('button'); if (b){ e.preventDefault(); b.click(); } } });
 const init = d => { if (!fromHash() && d && KEY.includes(d.at)) p = KEY.indexOf(d.at); two = !(stage.clientWidth - 24 >= 760); layout(); if (!book.children.length || !(Ls.children.length + Rs.children.length + Ss.children.length)) draw(); };
 new ResizeObserver(layout).observe(stage);
 window.claude?.hot?.snapshot?.(() => ({at:KEY[p]}));

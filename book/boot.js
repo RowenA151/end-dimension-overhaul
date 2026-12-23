@@ -9,7 +9,8 @@ const mount = () => window.WORLD && window.WORLD.mount();
 // the trailers' players wear Fresh Moves; its skins are read first
 const dress = () => window.FRESHRIG ? window.FRESHRIG.load().catch(e => console.error(e)) : null;
 const get = (src, n=2) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = ok; s.onerror = () => { s.remove(); n ? setTimeout(() => get(src, n - 1).then(ok, no), 800) : no(Error(src)); }; document.body.append(s); });
-const all = L => Promise.all(L.map(u => get(u)));
+// one after the other, since each builds on those before it, also when one has to be fetched again; the browser fetches them all at once ahead of that
+const all = async L => { for (const u of L){ const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = u; document.head.append(l); } for (const u of L) await get(u); };
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !/staged/.test(location.search)){ // the scripts that film and check the book want all of it from the start
   window.BOOKALL = true; window.BOOTED = () => { const d = dress(); d ? d.then(mount) : mount(); };
   document.write([...STAGE, ...REST].map(u => `<script src="${u}"><\/script>`).join('') + '<script>BOOTED()<\/script>');
