@@ -914,7 +914,8 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
 
     @Override
     public boolean removeWhenFarAway(double distance) {
-        return looseWild(); // a wild Grove one nobody has dealt with wanders off; every other is kept
+        double stay = EndOverhaulConfig.wildBrewerStay(); // the distance comes squared
+        return distance > stay * stay && looseWild(); // a wild one nobody has dealt with wanders off; every other is kept
     }
 
     @Override
@@ -922,16 +923,16 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         return !looseWild(); // kept like a pet, and out of the spawn cap's count of wild creatures
     }
 
-    /** Placed wild in the Chorus Grove (T13a, GroveBrewerSpawner). */
-    private boolean groveWild;
+    /** Come by itself, out in the wild (T13a, {@link WildBrewerSpawner}). */
+    private boolean loose;
 
-    public void setGroveWild(boolean wild) {
-        groveWild = wild;
+    public void setLoose(boolean loose) {
+        this.loose = loose;
     }
 
-    /** A wild Grove one nobody has calmed, led, named or fed yet: it may despawn like any wild creature. */
+    /** A wild one nobody has calmed, led, named or fed yet: it may despawn like any wild creature. */
     public boolean looseWild() {
-        return groveWild && untouched() && !isLeashed() && !hasCustomName();
+        return loose && untouched() && !isLeashed() && !hasCustomName();
     }
 
     /** Not yet dealt with by a player (a Brewer: still feral). */
@@ -947,7 +948,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         tag.putInt("Clumps", clumps);
         tag.putBoolean("Budding", budding);
         tag.putBoolean("Feral", feral());
-        if (groveWild) tag.putBoolean("GroveWild", true);
+        if (loose) tag.putBoolean("Loose", true);
         tag.putLong("NextBud", nextBud);
         tag.putInt("BreathFed", breathFed());
         tag.putInt("Gunpowder", gunpowder());
@@ -967,7 +968,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         brewTicks = tag.getInt("BrewTicks");
         clumps = tag.getInt("Clumps");
         setFeral(tag.getBoolean("Feral"));
-        groveWild = tag.getBoolean("GroveWild");
+        loose = tag.getBoolean("Loose");
         nextBud = tag.getLong("NextBud");
         overfillSoon = tag.getBoolean("OverfillSoon");
         entityData.set(DATA_SWELL, Math.max(0, tag.getInt("BreathFed")));
