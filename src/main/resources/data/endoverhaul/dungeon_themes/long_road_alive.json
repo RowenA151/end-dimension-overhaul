@@ -7,15 +7,15 @@
   "loot": "endoverhaul:dungeon/long_road_alive",
   "waves": [
     [
-      { "entity": "minecraft:enderman", "count": 2, "from": "gate" }
+      { "entity": "minecraft:enderman", "count": 2, "from": "gate", "fixed": true }
     ],
     [
-      { "entity": "endoverhaul:aberrant_enderman", "count": 1, "from": "back" },
-      { "entity": "minecraft:enderman", "count": 1, "from": "gate", "after": 120 }
+      { "entity": "endoverhaul:aberrant_enderman", "count": 1, "from": "back", "fixed": true },
+      { "entity": "minecraft:enderman", "count": 1, "from": "gate", "after": 120, "fixed": true }
     ],
     [
       { "entity": "endoverhaul:aberrant_enderman", "count": 1, "from": "back", "lead": true },
-      { "entity": "minecraft:enderman", "count": 2, "from": "gate", "after": 80 }
+      { "entity": "minecraft:enderman", "count": 2, "from": "gate", "after": 120, "fixed": true }
     ]
   ],
   "hazards": {

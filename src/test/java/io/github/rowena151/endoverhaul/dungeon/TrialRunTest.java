@@ -80,8 +80,11 @@ class TrialRunTest {
         for (double u = 0; u < 1; u += 0.05) assertFalse(ThemeTable.pick(all, "x:wastes", false, u) == later, "a hook theme was picked");
         assertEquals(6, ThemeTable.grown(4, 1.5));
         assertEquals(3, ThemeTable.grown(3, 1.0));
-        assertEquals(3, ThemeTable.squadSize(new ThemeTable.Spawn("a:b", 2, ThemeTable.From.RING, 0, false), 1.4));
-        assertEquals(1, ThemeTable.squadSize(new ThemeTable.Spawn("a:b", 1, ThemeTable.From.BACK, 0, true), 2.1), "a leader comes alone");
+        assertEquals(3, ThemeTable.squadSize(new ThemeTable.Spawn("a:b", 2, ThemeTable.From.RING, 0, false), 1.4, 1.0));
+        assertEquals(1, ThemeTable.squadSize(new ThemeTable.Spawn("a:b", 1, ThemeTable.From.BACK, 0, true), 1.4, 1.5), "a leader comes alone");
+        var one = new ThemeTable.Spawn("a:b", 1, ThemeTable.From.BACK, 0, false, true);
+        assertEquals(1, ThemeTable.squadSize(one, 1.4, 1.0), "a fixed squad keeps its count");
+        assertEquals(2, ThemeTable.squadSize(one, 1.4, 1.5), "a key still adds to a fixed squad");
     }
 
     @Test
