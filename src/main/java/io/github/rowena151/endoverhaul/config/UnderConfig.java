@@ -155,6 +155,7 @@ public final class UnderConfig {
         HangingWatersConfig.define(b);
         WaterKinConfig.define(b);
         HushedConfig.define(b);
+        CragConfig.define(b);
         BoneShoalsConfig.define(b);
         b.pop();
         b.comment("The small cave biomes (plan Dec 21): chambers carved in big host islands, chosen by height as their own biome (docs/21),",

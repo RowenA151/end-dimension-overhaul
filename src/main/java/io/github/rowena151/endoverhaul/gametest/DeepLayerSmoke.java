@@ -1,14 +1,21 @@
 package io.github.rowena151.endoverhaul.gametest;
 
 import io.github.rowena151.endoverhaul.EndOverhaul;
+import io.github.rowena151.endoverhaul.config.CragConfig;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.registry.ModGround;
+import io.github.rowena151.endoverhaul.registry.ModHoard;
 import io.github.rowena151.endoverhaul.registry.ModUnder;
+import io.github.rowena151.endoverhaul.terrain.Crag;
 import io.github.rowena151.endoverhaul.terrain.DeepLayer;
+import io.github.rowena151.endoverhaul.under.FallenCrags;
 import io.github.rowena151.endoverhaul.worldgen.DeepLayerDensity;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 /** The smoke test's deep-layer check (plan Dec 21): a slab stands where the maths puts it, in a biome of the deep, with Void Slate and a spout through it. */
@@ -33,7 +40,7 @@ public final class DeepLayerSmoke {
                     DeepLayer.Slab sl = layer.slab(ox + dx, oz + dz);
                     if (sl == null || io.github.rowena151.endoverhaul.under.HushedShoals.in(l, (int) sl.x(), (int) sl.z())) continue; // sculk there: HushedShoalsSmoke
                     layer.column((int) sl.x(), (int) sl.z(), col);
-                    if (slab == null && !sl.spout() && col[1] - col[0] >= 2) slab = sl;
+                    if (slab == null && !sl.spout() && col[1] - col[0] >= 2 && FallenCrags.nearest(l, (int) sl.x(), (int) sl.z(), 24, null) == null) slab = sl; // plain rock in the middle
                     if (spout == null && sl.spout()) spout = sl;
                 }
         require(slab != null, "no deep slab within 40 cells of the spawn Eyrie");
@@ -85,5 +92,46 @@ public final class DeepLayerSmoke {
             tideMsg = mossy + "/" + stacks + " stacks";
         }
         EndOverhaul.LOGGER.info("SMOKE deep layer: slab at {} {} (y {}..{}), spout {}, tide line {}", x, z, col[0], col[1], spoutMsg, tideMsg);
+    }
+
+    /** The crag of one kind nearest the spawn Eyrie, or null within {@code reach} blocks. */
+    @Nullable
+    public static FallenCrags.Site nearestCrag(ClusterLattice l, Crag.Kind kind, int reach) {
+        Cluster c0 = l.cluster(0, 0);
+        int e = l.settings().endScale();
+        return FallenCrags.nearest(l, c0.centerX() * e, c0.centerZ() * e, reach, kind);
+    }
+
+    /** One crag of each kind lies where the maths puts it, whole across its chunks, with what it carries. */
+    public static void crags(ServerLevel end, ClusterLattice l) {
+        if (CragConfig.chance() <= 0) return;
+        for (Crag.Kind kind : Crag.Kind.values()) {
+            if (kind == Crag.Kind.RUIN && CragConfig.ruinShare() <= 0 || kind == Crag.Kind.SPLIT && CragConfig.splitShare() <= 0) continue;
+            FallenCrags.Site s = nearestCrag(l, kind, 1500);
+            require(s != null, "no fallen crag with " + kind + " within 1500 blocks");
+            Crag c = s.crag();
+            int x0 = (int) Math.floor(c.x()), z0 = (int) Math.floor(c.z()), reach = c.reach(), want = 0, there = 0, carried = 0, furrow = 0;
+            for (int cx = (x0 - reach) >> 4; cx <= (x0 + reach) >> 4; cx++) for (int cz = (z0 - reach) >> 4; cz <= (z0 + reach) >> 4; cz++) end.getChunk(cx, cz, ChunkStatus.FULL, true);
+            var other = new java.util.ArrayList<String>();
+            String where = " of the " + kind + " crag at " + x0 + " " + s.y() + " " + z0;
+            for (BlockPos p : BlockPos.betweenClosed(x0 - reach, s.y() - Crag.SUNK, z0 - reach, x0 + reach, s.y() + 20, z0 + reach)) {
+                var st = end.getBlockState(p);
+                if (p.getY() >= s.y() && c.at(p.getX(), p.getY() - s.y(), p.getZ()) != Crag.Part.NONE) {
+                    want++;
+                    if (st.isSolidRender(end, p)) there++;
+                    else other.add(st.getBlock().getDescriptionId() + " " + p.toShortString());
+                }
+                if (st.is(ModGround.COBBLED_VOID_SLATE.get())) furrow++;
+                if (switch (kind) {
+                    case WILD -> st.is(Blocks.CHORUS_PLANT) || st.is(Blocks.CHORUS_FLOWER);
+                    case RUIN -> end.getBlockEntity(p) instanceof DecoratedPotBlockEntity pot && pot.getLootTable() != null;
+                    case SPLIT -> st.is(ModHoard.HOARD_CRYSTAL.get());
+                }) carried++;
+            }
+            require(there > want * 0.97, "only " + there + " of " + want + " blocks" + where + ", instead " + other);
+            require(carried > 0, "nothing on top" + where);
+            require(furrow > 20, "only " + furrow + " blocks of broken slate round the foot" + where);
+            EndOverhaul.LOGGER.info("SMOKE fallen crag {} at {} {} {}: {} blocks, {} carried, {} broken slate", kind, x0, s.y(), z0, there, carried, furrow);
+        }
     }
 }

@@ -474,7 +474,8 @@ public final class DeepLayer {
         return new Stack(x, z, rad, top, tether, ph1, ph2);
     }
 
-    private boolean nearSpout(double x, double z, double keep) {
+    /** Whether a Tearspout or Great Spout rises within {@code keep} blocks of (x, z). */
+    public boolean nearSpout(double x, double z, double keep) {
         int c0x = (int) Math.floor((x - keep) / s.cell()), c1x = (int) Math.floor((x + keep) / s.cell());
         int c0z = (int) Math.floor((z - keep) / s.cell()), c1z = (int) Math.floor((z + keep) / s.cell());
         for (int cx = c0x; cx <= c1x; cx++)
