@@ -1032,6 +1032,10 @@ public final class SmokeTest {
                     Cluster c = l.cluster(i, j);
                     all++;
                     require(io.github.rowena151.endoverhaul.structure.MainStronghold.start(ow, c) != null, "no stronghold start at the center of cluster " + i + "," + j);
+                    // However big a mod makes it, it keeps off its satellites (a Threshold Stronghold reaches at most 46 blocks from its frame).
+                    var whole = io.github.rowena151.endoverhaul.structure.MainStronghold.start(ow, c).getBoundingBox();
+                    for (var s : c.satellites())
+                        require(!whole.intersects(s.x() - 46, s.z() - 46, s.x() + 46, s.z() + 46), "the main stronghold " + whole + " of cluster " + i + "," + j + " reaches its satellite at " + s.x() + "," + s.z());
                     if (io.github.rowena151.endoverhaul.structure.MainStronghold.portalRoom(ow, c) != null) continue;
                     without++;
                     where.append(' ').append(i).append(',').append(j);
@@ -1041,6 +1045,36 @@ public final class SmokeTest {
             require(ow.getChunkSource().getGeneratorState().getPlacementsForStructure(server.registryAccess()
                     .registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getHolderOrThrow(io.github.rowena151.endoverhaul.structure.MainStronghold.key())).size() == 1,
                     "strongholds are placed by more than one structure set");
+        }));
+
+        add.accept(new Check("a Dungeons and Taverns stronghold has one great library, with a Threshold Key only where the config asks for it", () -> {
+            int libraries = 0, reach = Integer.getInteger("endoverhaul.strongholds", 1);
+            for (int i = -reach; i <= reach; i++)
+                for (int j = -reach; j <= reach; j++) {
+                    var start = io.github.rowena151.endoverhaul.structure.MainStronghold.start(ow, l.cluster(i, j));
+                    require(start != null, "no stronghold start at the center of cluster " + i + "," + j);
+                    if (start.getPieces().stream().noneMatch(io.github.rowena151.endoverhaul.compat.TavernStrongholds::isPortalRoom)) continue;
+                    var rooms = start.getPieces().stream().filter(io.github.rowena151.endoverhaul.compat.TavernStrongholds::isLibrary).toList();
+                    require(rooms.size() == 1, rooms.size() + " great libraries in the stronghold of cluster " + i + "," + j);
+                    libraries++;
+                    if (Math.abs(i) + Math.abs(j) > 1) continue; // Built and looked into: the spawn cluster's and its four neighbours'.
+                    BlockPos p = io.github.rowena151.endoverhaul.compat.TavernStrongholds.keyChest((net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece) rooms.getFirst());
+                    ow.getChunk(p.getX() >> 4, p.getZ() >> 4, ChunkStatus.FULL, true);
+                    require(ow.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity c
+                            && io.github.rowena151.endoverhaul.config.KeeperCombatConfig.tavernLibraryKey() == io.github.rowena151.endoverhaul.compat.TavernStrongholds.KEY_LOOT.equals(c.getLootTable()),
+                            "the wrong chest for tavernLibraryKey at " + p + ": " + ow.getBlockState(p));
+                    var front = p.relative(ow.getBlockState(p).getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING));
+                    require(ow.getBlockState(p.above()).getCollisionShape(ow, p.above()).isEmpty() && ow.getBlockState(front).getCollisionShape(ow, front).isEmpty(),
+                            "the key chest at " + p + " is shut in: " + ow.getBlockState(p.above()) + ", " + ow.getBlockState(front));
+                    var loot = server.reloadableRegistries().getLootTable(io.github.rowena151.endoverhaul.compat.TavernStrongholds.KEY_LOOT)
+                            .getRandomItems(new net.minecraft.world.level.storage.loot.LootParams.Builder(ow)
+                                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, p.getCenter())
+                                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST));
+                    int keys = loot.stream().filter(s -> s.is(io.github.rowena151.endoverhaul.registry.ModItems.TRIAL_KEY.get())).mapToInt(net.minecraft.world.item.ItemStack::getCount).sum();
+                    require(keys == 1, keys + " Threshold Keys in the key chest's loot");
+                }
+            boolean overhaul = net.neoforged.fml.ModList.get().isLoaded("mr_dungeons_andtavernsstrongholdoverhaul") && !io.github.rowena151.endoverhaul.compat.BetterStrongholds.loaded();
+            require(overhaul == (libraries > 0), libraries + " Dungeons and Taverns strongholds stand" + (overhaul ? "" : " without the mod"));
         }));
 
         add.accept(new Check("no XP Altar generates in the Overworld (crafted only, Rowen 2026-12-18)", () -> {
@@ -3326,6 +3360,9 @@ public final class SmokeTest {
             require(portal != null, "no First frame in the Ancient City at " + start);
             require(ow.getBlockState(portal.above()).is(io.github.rowena151.endoverhaul.registry.ModDeadLattice.DEAD_PORTAL.get())
                     && ow.getBlockState(portal.below()).is(net.minecraft.world.level.block.Blocks.REINFORCED_DEEPSLATE), "the frame at " + portal + " is not whole");
+            if (net.neoforged.fml.ModList.get().isLoaded("mr_dungeons_andtavernsancientcityoverhaul"))
+                require(BlockPos.betweenClosedStream(portal.offset(-3, -1, -3), portal.offset(3, 2, 3)).anyMatch(q -> ow.getBlockState(q).is(net.minecraft.world.level.block.Blocks.CHEST)),
+                        "the frame at " + portal + " took the loot chest Dungeons and Taverns keeps in the bay");
             // The bay's lamp post and its target still stand beside it (vanilla's contraption is left alone).
             boolean lamp = false, target = false;
             for (BlockPos q : BlockPos.betweenClosed(portal.offset(-3, -2, -3), portal.offset(3, 3, 3))) {
