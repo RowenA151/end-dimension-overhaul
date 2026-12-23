@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * The paving of the First's causeways, span by span: no slab hangs alone in the air, and a sum of each span's own blocks goes to
- * the log. {@code -Dendoverhaul.backwards=true} makes the chunks in the opposite order: the sums of the two runs must agree.
+ * the log. {@code -Dendoverhaul.backwards=true} makes the chunks in the opposite order: the sums of the two runs must agree, but for a cairn or another thing in the same blocks that happens to stand by the road.
  */
 final class CausewaySmoke {
     private CausewaySmoke() {}
