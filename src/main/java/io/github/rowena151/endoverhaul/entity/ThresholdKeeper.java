@@ -254,6 +254,11 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         return entityData.get(DATA_CREW);
     }
 
+    /** For tests that want none running about. */
+    public void setCrew(int aboard) {
+        entityData.set(DATA_CREW, aboard);
+    }
+
     /** Which arm hangs slack now, or {@link KeeperCrew#NONE}. */
     public int slackArm() {
         return entityData.get(DATA_SLACK) & 3;
@@ -633,7 +638,8 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
         }
         // Reset: nobody to fight (or the target left the hall) for a while; walk home and heal to the phase's top.
         boolean away = t == null || (hasRestriction() && !isWithinRestriction(t.blockPosition()));
-        idle = phase != DORMANT && away ? idle + 1 : 0;
+        if (phase == DORMANT || !away) idle = 0;
+        else if (shifting <= 0 && vulnerable <= 0) idle++; // not while it can do nothing about it
         if (idle >= EndOverhaulConfig.keeperResetTicks()) {
             if (t != null) setTarget(null);
             if (getHealth() < phaseCap() && tickCount % 20 == 0) setHealth(Math.min(phaseCap(), getHealth() + getMaxHealth() * 0.05F));
@@ -688,6 +694,12 @@ public class ThresholdKeeper extends IronGolem implements net.minecraft.world.en
     @Override
     protected void doPush(net.minecraft.world.entity.Entity e) {
         e.push(this);
+    }
+
+    /** One of its crew springing out of its side doesn't shove it along. */
+    @Override
+    public void push(net.minecraft.world.entity.Entity e) {
+        if (!(e instanceof io.github.rowena151.endoverhaul.shellless.ShelllessShulker s && s.ofCrew())) super.push(e);
     }
 
     private boolean peaceful() {

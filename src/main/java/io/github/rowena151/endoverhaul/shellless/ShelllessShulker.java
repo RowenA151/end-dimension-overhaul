@@ -464,6 +464,11 @@ public class ShelllessShulker extends Monster implements io.github.rowena151.end
         return crew;
     }
 
+    @Override
+    public void push(net.minecraft.world.entity.Entity e) {
+        if (!(crew && e instanceof io.github.rowena151.endoverhaul.entity.ThresholdKeeper)) super.push(e);
+    }
+
     /** The same of one saved in {@code tag}. */
     public static boolean ofCrew(net.minecraft.nbt.CompoundTag tag) {
         return tag.getBoolean("KeeperCrew");

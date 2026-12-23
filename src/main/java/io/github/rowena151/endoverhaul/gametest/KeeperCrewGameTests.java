@@ -52,6 +52,7 @@ public final class KeeperCrewGameTests {
         ThresholdKeeper k = keeper(h);
         k.awaken();
         h.onEachTick(() -> out(h).forEach(ShelllessShulker::setPersistenceRequired)); // the only players may be far off, at other tests
+        var at = k.position();
         int risen = EndOverhaulConfig.keeperAwakenTicks() + 3;
         h.startSequence().thenIdle(risen).thenExecute(() -> {
             h.assertTrue(k.crew() == KeeperCrew.ABOARD && !k.isVulnerable() && out(h).isEmpty(), "rising, it lost one already");
@@ -63,6 +64,7 @@ public final class KeeperCrewGameTests {
             h.assertTrue(!k.isVulnerable() && k.slackArm() == KeeperCrew.NONE, "the others never took its arm over");
             wound(k, EndOverhaulConfig.keeperPhase3());
         }).thenIdle(shift()).thenExecute(() -> {
+            h.assertTrue(k.position().distanceTo(at) < 0.1, "they shoved it " + k.position().distanceTo(at) + " along");
             h.assertTrue(k.crew() == 2 && out(h).size() == 2 && k.slackArm() == KeeperCrew.CHAIN_ARM, "bared: aboard " + k.crew() + ", out " + out(h).size());
             k.kill();
         }).thenIdle(ThresholdKeeper.DEATH_TICKS + 5).thenExecute(() -> {
