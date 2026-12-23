@@ -146,6 +146,8 @@ the First with a lamp in its lintel, built of that cave's stone, whose air strea
   after the round one you arrive on each a ring round a hole, two lumps with a neck between them, a floor that climbs three steps, or a round one,
   and they hang left, right, high and low in no order. A platform has three doors. One draws the air in and leads on; the others are still and dim and
   lead back to the first platform, and so does a fall (`fallDepth`). A way out stands at both ends.
+- **It was one hall once** (Rowen 2026-12-23: somebody made every dungeon; docs/23, `stray/StrayRooms`): the round platform keeps the seats built round its pillars, the ring the broken kerb of the hall's well,
+  the neck the arches of the way between two rooms, the steps two tiers of seats down both sides. Nothing of it stands before a door.
 - **Side rooms**: `minSideRooms` 1 to `maxSideRooms` 2 of the still doors lead to a storeroom of the First instead: broken walls, urns and a cracked vault with the trial
   dungeons' modest loot (`vault/trial_halls`). Its one door leads back to where you left the way. So a wrong door is worth trying.
 - **A second arena** stands behind the first in one hall in five (`secondArenaChance`), with a core and a vault of its own.
