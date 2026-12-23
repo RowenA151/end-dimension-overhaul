@@ -1,0 +1,26 @@
+{
+  "parent": "endoverhaul:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:end_rod"
+    },
+    "title": {
+      "translate": "advancements.endoverhaul.before_it_lands.title"
+    },
+    "description": {
+      "translate": "advancements.endoverhaul.before_it_lands.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "star_caught": {
+      "trigger": "endoverhaul:end_moment",
+      "conditions": {
+        "moment": "star_caught"
+      }
+    }
+  }
+}
