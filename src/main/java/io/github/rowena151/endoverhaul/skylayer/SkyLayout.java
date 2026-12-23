@@ -30,9 +30,9 @@ public final class SkyLayout {
             int glassMin, int glassMax, int haloCell, double haloChance, double haloClear, int haloY, int haloRadius,
             int cradleBottom, int cradleCell, double cradleChance, int shoalCell, double shoalChance, double shoalCrystal, int shoalTopMin, int shoalTopMax,
             int thermalsMin, int thermalsMax, int cragGapMin, int cragGapMax, double cragStep, double cragLinks, int nestScalePiles,
-            int shoalChainMin, int shoalChainMax, int shoalGapMin, int shoalGapMax, SkyDressing.Params dressing, SkyAerie.Params aerie, SkyMoult.Params moult, SkyRuins.Params ruins, SkyObservatory.Params observatory) {
+            int shoalChainMin, int shoalChainMax, int shoalGapMin, int shoalGapMax, SkyDressing.Params dressing, SkyAerie.Params aerie, SkyMoult.Params moult, SkyRuins.Params ruins, SkyObservatory.Params observatory, SkyWays.Params ways) {
         public static final Params DEFAULT = new Params(304, 0.45, 320, 64, 6, 14, 352, 392, 4, 12, 1536, 0.35, 1.15, 364, 64,
-                392, 112, 0.45, 144, 0.6, 0.35, 324, 380, 3, 6, 10, 20, 0.6, 0.8, 4, 5, 9, 4, 9, SkyDressing.Params.DEFAULT, SkyAerie.Params.DEFAULT, SkyMoult.Params.DEFAULT, SkyRuins.Params.DEFAULT, SkyObservatory.Params.DEFAULT);
+                392, 112, 0.45, 144, 0.6, 0.35, 324, 380, 3, 6, 10, 20, 0.6, 0.8, 4, 5, 9, 4, 9, SkyDressing.Params.DEFAULT, SkyAerie.Params.DEFAULT, SkyMoult.Params.DEFAULT, SkyRuins.Params.DEFAULT, SkyObservatory.Params.DEFAULT, SkyWays.Params.DEFAULT);
     }
 
     /** What a sky column is, from above {@code biomeBottom}. */
@@ -566,6 +566,7 @@ public final class SkyLayout {
         int cc = p.cradleCell();
         for (int i = Math.floorDiv(x0 - 24, cc); i <= Math.floorDiv(x1 + 24, cc); i++)
             for (int j = Math.floorDiv(z0 - 24, cc); j <= Math.floorDiv(z1 + 24, cc); j++) addRock(out, cradleRock(lattice, p, i, j), p, x0, z0);
+        SkyWays.addNear(out, lattice, p, x0, z0);
         int sc = p.shoalCell();
         for (int i = Math.floorDiv(x0 - CHAIN_REACH, sc); i <= Math.floorDiv(x1 + CHAIN_REACH, sc); i++)
             for (int j = Math.floorDiv(z0 - CHAIN_REACH, sc); j <= Math.floorDiv(z1 + CHAIN_REACH, sc); j++) {

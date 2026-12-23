@@ -54,6 +54,11 @@ costs a few hash lookups (`SkyLayout.shapesNear`); an empty sky section stays a 
 - **Brood rocks** (Wyrm Cradle): small rocks shaped as a nest: a bowl lined with Breath Moss, a woven lip of End Stone
   Bricks with a course of obsidian along its foot and long bones laid askew through it, curved tusks closing over 3-5 natural Wyrm Eggs. The feature lays them `fresh`: an egg's first tick starts its clock (world gen skips
   `onPlace`). They hatch up there whatever the domain below does ("The dragons' sky").
+- **Ways** (`SkyWays`, Wyrm Cradle): two neighbouring brood rocks are joined (`wayChance` 0.9, where their sky is clear and the climb
+  gentle) by a ridge of End Stone over Void Slate that winds from rim to rim like a Wyrm swimming, up to 8 blocks wide, with pairs
+  of curved ribs along it (`wayRibSpacing` 8), Breath Moss with Breathblooms (`wayBreathbloomChance` 0.12), Driftvines under it, a cot for a
+  Wyrm half way and up to `wayBreaks` 3 breaks where it runs level, a leap each. It leaves a nest past the cots round it. So the Cradle is a net of nests you can walk, not lone rocks. A
+  wandering Lith's loop calls at nests in every other try only, and among the islets passes under them.
 - **Shoals chains** (`shoals`): at most one per `shoalCell` 144 square at `shoalChance` 0.6, each 5-9 islets
   (`shoalChainMin/Max`) a hop of `shoalGapMin`-`shoalGapMax` (4-9) blocks apart, winding, one or two large among stepping
   stones. Outside the dragon domains (where a Drift Crystal lies still) a chain's first and largest islet carry a natural
@@ -236,8 +241,10 @@ Rowen, 2026-12-22: the dragon domain's clouds in the sky biomes too, at random, 
   their feet at y 300-310 and their towers standing up to about 360 among the islands, with rents that show the veil. Its boxes grow
   coarser from `seaDetail` 0.35 of the drifting banks' distance on, at most `seaDrawMax` 28 banks are drawn, and `sea` turns it off.
 - A pure function of game time, the same for every player, nothing sent. The server can ask `SkyBanks.density(x, y, z, time, params)`.
-- They touch nothing (no effect, no damage); inside one the storm's violet fog closes to `bankFogDistance` 40. Seen only from
+- They touch nothing (no effect, no damage); inside one the storm's violet fog closes to `bankFogDistance` 88. Seen only from
   over the Starveil. Clouds: Off hides them, Fast thins them.
+- **They never wall off the islands**: boxes within `bankClearing` 64 blocks of the eye shrink away, so none stands as a flat face before
+  you, and islands and creatures up to half of `bankLandShows` 280 blocks off show through a bank with `bankLandLeft` 0.4 of it left.
 - Cost: a bank's boxes go to the graphics card once and are only moved; two banks a frame at most are made, or made again as the
   eye goes round them (`deckTimingLog` logs it). Under a shader pack they are built every frame, as the deck is. Config: `skyLayer.storms`. Tour: `scripts/tour.sh skyx-storms`; film: `scripts/tour.sh skyx-film` (frames in `run-tour/film/sky-*`).
 

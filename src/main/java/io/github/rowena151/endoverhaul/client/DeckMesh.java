@@ -276,16 +276,17 @@ public final class DeckMesh {
      * nothing uploaded to draw.
      */
     static boolean draw(float dx, float dy, float dz, float wx, float wy, float wz, float churn, float heavePhase, float swellPhase) {
-        return filled && buffer != null && draw(buffer, dx, dy, dz, wx, wy, wz, churn, heavePhase, swellPhase);
+        return filled && buffer != null && draw(buffer, dx, dy, dz, wx, wy, wz, churn, heavePhase, swellPhase, 0);
     }
 
-    /** {@link #draw} for a buffer made by {@link #fill}. */
-    static boolean draw(VertexBuffer buffer, float dx, float dy, float dz, float wx, float wy, float wz, float churn, float heavePhase, float swellPhase) {
+    /** {@link #draw} for a buffer made by {@link #fill}; {@code clearing}: boxes shrink away nearer to the eye than this many blocks (0: none). */
+    static boolean draw(VertexBuffer buffer, float dx, float dy, float dz, float wx, float wy, float wz, float churn, float heavePhase, float swellPhase, float clearing) {
         if (shader == null) return false;
         shader.safeGetUniform("DeckOffset").set(dx, dy, dz);
         shader.safeGetUniform("WallOffset").set(wx, wy, wz);
         shader.safeGetUniform("Churn").set(churn, heavePhase, swellPhase);
         shader.safeGetUniform("Foot").set(BreathSky.foot());
+        shader.safeGetUniform("Clearing").set(clearing);
         buffer.bind();
         buffer.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
         VertexBuffer.unbind();

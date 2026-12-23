@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.config;
 
 import io.github.rowena151.endoverhaul.skylayer.SkyLayout;
+import io.github.rowena151.endoverhaul.skylayer.SkyWays;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -16,11 +17,11 @@ public final class SkyConfig {
     private static ModConfigSpec.BooleanValue ISLANDS, VEIL, CULL, THERMALS, CATCH, CHAIN, NEST;
     private static ModConfigSpec.IntValue BIOME_BOTTOM, GROUND_CEILING, VEIL_BOTTOM, VEIL_Y, VEIL_TOP, BAND_FOG, VEIL_FALLBACK_FOG,
             ROOST_MAX, ROOST_CLEAR, CRAGS_MIN, CRAGS_MAX, CRAG_Y_MIN, CRAG_Y_MAX, GLASS_MIN, GLASS_MAX,
-            HALO_CELL, HALO_Y, HALO_RADIUS, CRADLE_BOTTOM, CRADLE_CELL, SHOAL_CELL, SHOAL_Y_MIN, SHOAL_Y_MAX,
+            HALO_CELL, HALO_Y, HALO_RADIUS, CRADLE_BOTTOM, CRADLE_CELL, WAY_BREAKS, WAY_RIBS, SHOAL_CELL, SHOAL_Y_MIN, SHOAL_Y_MAX,
             LIFT_REACH, THERMALS_MIN, THERMALS_MAX, THERMAL_BOTTOM, THERMAL_FIGHT, CATCH_TICKS, CHAIN_FLOOR,
             NEST_SCALES, NEST_RIDE, NEST_REACH, CRAG_GAP_MIN, CRAG_GAP_MAX, NEST_PILES, CHAIN_MIN, CHAIN_MAX, SHOAL_GAP_MIN, SHOAL_GAP_MAX,
             VEIL_REACH, VEIL_CLOUD_CLEAR, THERMAL_VIEW, THERMAL_PUFFS, THERMAL_PUFF_TICKS, THERMAL_SOFT;
-    private static ModConfigSpec.DoubleValue ROOST_SHARE, HALO_CHANCE, HALO_CLEAR, CRADLE_CHANCE, SHOAL_CHANCE, SHOAL_CRYSTAL,
+    private static ModConfigSpec.DoubleValue ROOST_SHARE, HALO_CHANCE, HALO_CLEAR, CRADLE_CHANCE, WAY_CHANCE, WAY_BLOOMS, SHOAL_CHANCE, SHOAL_CRYSTAL,
             GLASS_GROW, THERMAL_RISE, THERMAL_DOWN, CATCH_SPEED, CATCH_FALL, VEIL_ABOVE, VEIL_BELOW,
             CRAG_STEP, CRAG_LINKS, VEIL_SWELL, VEIL_AIR, VEIL_STORM, THERMAL_PUFF_SIZE;
 
@@ -83,6 +84,11 @@ public final class SkyConfig {
                 .defineInRange("cradleBottom", 392, 200, 440);
         CRADLE_CELL = b.comment("The Wyrm Cradle: at most one brood rock per square of this many End blocks.").defineInRange("cradleCell", 112, 32, 2048);
         CRADLE_CHANCE = b.comment("The Wyrm Cradle: chance a square holds a brood rock.").defineInRange("cradleChance", 0.45, 0.0, 1.0);
+        SkyWays.Params w = SkyWays.Params.DEFAULT;
+        WAY_CHANCE = b.comment("The Wyrm Cradle: chance that two neighbouring brood rocks are joined by a way, a ridge winding from nest to nest.").defineInRange("wayChance", w.chance(), 0.0, 1.0);
+        WAY_BREAKS = b.comment("Most breaks in a way, a leap of about three blocks each.").defineInRange("wayBreaks", w.breaks(), 0, 8);
+        WAY_RIBS = b.comment("Blocks between two pairs of ribs along a way (0: no ribs).").defineInRange("wayRibSpacing", w.ribs(), 0, 64);
+        WAY_BLOOMS = b.comment("Chance a Breathbloom stands on a block of a way's moss.").defineInRange("wayBreathbloomChance", w.blooms(), 0.0, 1.0);
 
         SHOAL_CELL = b.comment("The Starward Shoals: at most one chain of islets per square of this many End blocks.").defineInRange("shoalCell", 144, 32, 2048);
         SHOAL_CHANCE = b.comment("The Starward Shoals: chance a square holds a chain.").defineInRange("shoalChance", 0.6, 0.0, 1.0);
@@ -201,6 +207,7 @@ public final class SkyConfig {
     public static SkyLayout.Params layout() {
         SkyLayout.Params p = cache;
         if (p != null) return p;
+        SkyWays.Params w = SkyWays.Params.DEFAULT;
         int cMin = i(CRAGS_MIN, 6), gMin = i(GLASS_MIN, 4), tMin = i(THERMALS_MIN, 3);
         int cyMin = i(CRAG_Y_MIN, 352), syMin = i(SHOAL_Y_MIN, 324);
         int gapMin = i(CRAG_GAP_MIN, 10), chMin = i(CHAIN_MIN, 5), sgMin = i(SHOAL_GAP_MIN, 4);
@@ -210,7 +217,8 @@ public final class SkyConfig {
                 i(CRADLE_BOTTOM, 392), i(CRADLE_CELL, 112), d(CRADLE_CHANCE, 0.45),
                 i(SHOAL_CELL, 144), d(SHOAL_CHANCE, 0.6), d(SHOAL_CRYSTAL, 0.35), syMin, Math.max(syMin, i(SHOAL_Y_MAX, 380)),
                 tMin, Math.max(tMin, i(THERMALS_MAX, 6)), gapMin, Math.max(gapMin, i(CRAG_GAP_MAX, 20)), d(CRAG_STEP, 0.6), d(CRAG_LINKS, 0.8),
-                i(NEST_PILES, 4), chMin, Math.max(chMin, i(CHAIN_MAX, 9)), sgMin, Math.max(sgMin, i(SHOAL_GAP_MAX, 9)), SkyDressingConfig.params(biomeBottom()), SkyAerieConfig.params(), SkyMoultConfig.params(), SkyRuinsConfig.params(), SkyObservatoryConfig.params());
+                i(NEST_PILES, 4), chMin, Math.max(chMin, i(CHAIN_MAX, 9)), sgMin, Math.max(sgMin, i(SHOAL_GAP_MAX, 9)), SkyDressingConfig.params(biomeBottom()), SkyAerieConfig.params(), SkyMoultConfig.params(), SkyRuinsConfig.params(), SkyObservatoryConfig.params(),
+                new SkyWays.Params(d(WAY_CHANCE, w.chance()), i(WAY_BREAKS, w.breaks()), i(WAY_RIBS, w.ribs()), d(WAY_BLOOMS, w.blooms())));
         if (EndOverhaulConfig.STARTUP_SPEC.isLoaded()) cache = p;
         return p;
     }
