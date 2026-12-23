@@ -573,6 +573,31 @@ def _(R, v):
     return ring(R, [("cork", 1.1, 0, 0.9), ("tiny_chimes_a", 1.2 + 0.06 * v, 0.08, 0.5)], 1.0, 0.4)
 
 
+@sound("item.slingshot.draw", -25, 3, "Slingshot is drawn")
+def _(R, v):  # the band taking the strain, the wood giving a little
+    return mix((shape(rec("balloon", 0.2 + 0.3 * v, 0.45, 0.8, fade=(0.02, 0.1)), [(0, 0.2), (0.8, 1), (1, 0)]), 0, 0.5), (hit("creak_a", v, 0.35, 1.5), 0.06, 0.6), (hit("cloth_rip", v, 0.08, 0.6), 0, 0.2))
+
+
+@sound("item.slingshot.shoot", -17, 4, "Slingshot fires")
+def _(R, v):  # a slap of the band on the fork, and what was in it gone
+    return mix((hit("wood_tap", v, 0.12, 0.8), 0, 0.7), (hit("bedsheet", v, 0.16, 1.3), 0, 0.6), (hit("cork", 0, 0.12, 0.6 + 0.04 * v), 0.004, 0.5), (core("swish_a", 0.3, 1.1 + 0.07 * v), 0.02, 0.55))
+
+
+@sound("item.slingshot.hit", -17, 4, "Shot hits")
+def _(R, v):
+    return mix((knock("stone_taps", 2 * v, 0.14, 0.9), 0, 0.9), (hit("concrete_fist", v, 0.18, 1.1), 0, 0.5))
+
+
+@sound("item.slingshot.load", -20, 3, "Pouch closes")
+def _(R, v):  # something small, let into gel
+    return mix((hit("slime", v, 0.3, 1.1), 0, 0.8), (hit("balloon", v, 0.2, 1.2), 0.1, 0.25))
+
+
+@sound("item.void_mote.burst", -14, 3, "Void Mote flares")
+def _(R, v):  # the bottle goes, and all its light at once
+    return mix((hit("bottle_smash", v, 0.6, 1.15), 0, 0.7), (rec("crystal_bell", 0, 1.6, 1.3 + 0.06 * v, fade=(0.002, 1.0)), 0.01, 0.5), (rec("bowl_high", 0, 0.9, 1.3, back=True, fade=(0.02, 0.3)), 0.03, 0.4), (hit("tiny_chimes_a", v, 1.0, 1.1), 0.08, 0.4))
+
+
 @sound("item.second_skin.slip", -17, 3, "Skin slips off")
 def _(R, v):  # it parts down the back, and then you are out of it
     return mix((rec("cloth_rip", 0.6 + 0.6 * v, 0.35, 0.8 + 0.05 * v, fade=(0.005, 0.08)), 0, 0.7), (core("swish_b", 0.4, 0.75 + 0.05 * v), 0.22, 0.8), (hit("wet_cloth", v, 0.35, 0.8), 0.3, 0.4), (hit("gasp_a", 0, 0.5, 0.8), 0.3, 0.18))

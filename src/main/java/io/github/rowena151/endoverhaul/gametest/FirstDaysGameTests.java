@@ -120,7 +120,7 @@ public class FirstDaysGameTests {
         Vec3 at = h.absoluteVec(new Vec3(13.5, 2, 9.5));
         p.moveTo(at.x, at.y, at.z);
         h.runAfterDelay(5, () -> { // the well's place in the world's list is taken a tick late
-            var mote = io.github.rowena151.endoverhaul.mote.BottledVoidMoteItem.release(h.getLevel(), p);
+            var mote = io.github.rowena151.endoverhaul.mote.BottledVoidMoteItem.release(h.getLevel(), p, p.getEyePosition());
             h.assertTrue(f.attending(mote), "it took no notice of the mote");
             h.runAfterDelay(FirstDaysConfig.moteWatchTicks() + 5, () -> {
                 h.assertFalse(f.attending(), "it never turned away again");

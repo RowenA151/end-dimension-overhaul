@@ -37,6 +37,8 @@ public final class EndInfo {
             "void_well",
             "amethyst_spyglass",
             "swingline",
+            "slingshot",
+            "pith_slingshot",
             "void_enchantment",
             "void_altar",
             "golden_chorus_fruit",

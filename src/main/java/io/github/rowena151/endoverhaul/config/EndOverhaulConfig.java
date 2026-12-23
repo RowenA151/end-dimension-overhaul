@@ -2281,6 +2281,7 @@ public final class EndOverhaulConfig {
         SkyLifeConfig.define(b); // docs/22: skyLife
         ShelfHomeConfig.define(b); // gameplay audit C: shelfHome
         WyrmConfig.define(b); // bestiary sphere 3: tendedWyrms
+        AlexsMobsConfig.define(b); // compat (2026-12-22): alexsMobs
         FirstConfig.define(b); // docs/07 (ticket A): firstTable, peeledDrops
         FirstDaysConfig.define(b); // docs/07 (2026-12-22): firstDays, firstRegard
         TearCubeConfig.define(b);
@@ -2323,6 +2324,7 @@ public final class EndOverhaulConfig {
         DragonPortalConfig.define(b); // change plan 2026-12-20 (dragon track): dragonPortal
         DungeonConfig.define(b); // change plan Dec 21: dungeons
         SwinglineConfig.define(b); // change plan 2026-12-21: swingline
+        SlingConfig.define(b); // 2026-12-22: slingshot
         UnderConfig.define(b); // plan Dec 21 (underground): deepLayer
         SkyConfig.define(b); // docs/22: skyLayer
         SkySpawnConfig.define(b);

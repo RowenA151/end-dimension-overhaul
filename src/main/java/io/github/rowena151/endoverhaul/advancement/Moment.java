@@ -72,7 +72,9 @@ public enum Moment implements StringRepresentable {
     /** Rang enough of a Crystal Hollow's giant crystals that its Choir Tree sang (under.CrystalChoir). */
     CHOIR_SUNG("choir_sung"),
     /** Had one of the End's creatures kill another in a fight they brought about (fray.Frays). */
-    FRAY_WON("fray_won");
+    FRAY_WON("fray_won"),
+    /** Shot an Endermite or Silverfish onto a mob, and it took hold (sling.SlungMob). */
+    MITE_SLUNG("mite_slung");
 
     public static final Codec<Moment> CODEC = StringRepresentable.fromEnum(Moment::values);
 

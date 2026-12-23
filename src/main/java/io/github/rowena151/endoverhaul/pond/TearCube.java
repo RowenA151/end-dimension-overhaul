@@ -445,6 +445,13 @@ public class TearCube extends Slime implements io.github.rowena151.endoverhaul.a
         @Override
         protected void landed(LivingEntity t) {}
 
+        /** It drops flat without the slam. */
+        @Override
+        protected void struckDown() {
+            splat = FlyerCombatConfig.slamSplat();
+            playSound(ModSounds.TEAR_CUBE_JUMP.get(), 1.0F, 0.6F);
+        }
+
         /** Down it comes. */
         @Override
         protected void missed() {

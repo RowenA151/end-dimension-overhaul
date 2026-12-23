@@ -1,6 +1,7 @@
 package io.github.rowena151.endoverhaul.combat;
 
 import io.github.rowena151.endoverhaul.fray.Strays;
+import io.github.rowena151.endoverhaul.registry.ModPotions;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
@@ -13,6 +14,7 @@ import net.minecraft.world.phys.Vec3;
  * A leap you can sidestep: it crouches, stops following its target a few ticks before the end (its feet dig in and throw
  * the ground out behind it), and springs there. Touching the target in the air is {@link #landed}; coming down without it is
  * {@link #missed}. Another kind of creature it flies into is landed on instead. It takes its turn like any other attack.
+ * Weight keeps it on the ground.
  */
 public abstract class LeapGoal extends Goal implements WindUp {
     protected final Mob mob;
@@ -74,6 +76,11 @@ public abstract class LeapGoal extends Goal implements WindUp {
 
     protected abstract void missed();
 
+    /** Struck down in mid-leap: as one that missed, unless coming down is itself the blow. */
+    protected void struckDown() {
+        missed();
+    }
+
     /** Its prey got away before it sprang. */
     protected abstract void gaveUp();
 
@@ -85,7 +92,7 @@ public abstract class LeapGoal extends Goal implements WindUp {
     @Override
     public boolean canUse() {
         LivingEntity t = mob.getTarget();
-        return canLeap(t) && AttackTurns.claim(mob, t, windup() + flight());
+        return !mob.hasEffect(ModPotions.WEIGHT) && canLeap(t) && AttackTurns.claim(mob, t, windup() + flight());
     }
 
     @Override
@@ -155,6 +162,13 @@ public abstract class LeapGoal extends Goal implements WindUp {
             if (mob.onGround() && mob.level() instanceof ServerLevel sl) Effort.thump(sl, mob, 10);
             missed();
         }
+    }
+
+    /** Struck out of the air: the leap ends there, as one that missed. Nothing happens to one still crouching. */
+    public void knockedDown() {
+        if (over || time > 0) return;
+        over = true;
+        struckDown();
     }
 
     private Vec3 way() {

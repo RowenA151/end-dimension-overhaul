@@ -9,6 +9,7 @@ import io.github.rowena151.endoverhaul.crawler.SeamCrawler;
 import io.github.rowena151.endoverhaul.custodian.Custodian;
 import io.github.rowena151.endoverhaul.entity.Shellward;
 import io.github.rowena151.endoverhaul.entity.ThresholdKeeper;
+import io.github.rowena151.endoverhaul.effect.DazzledEffect;
 import io.github.rowena151.endoverhaul.entity.Wyrm;
 import io.github.rowena151.endoverhaul.fray.Frays;
 import io.github.rowena151.endoverhaul.fray.Strays;
@@ -670,6 +671,39 @@ public final class FrayGameTests {
             if (by.isAlive() && w.getTarget() == by) by.kill();
             h.assertTrue(!by.isAlive() && w.getTarget() == p, "it is after " + w.getTarget());
             gone(p);
+        });
+    }
+
+    /** A thrown mote's flash: they lose the player and go for each other. */
+    @GameTest(template = "empty27", batch = "frays15", timeoutTicks = 200)
+    public static void aMotesFlashSetsThemOnEachOther(GameTestHelper h) {
+        Mob[] m = new Mob[2];
+        dark(h, () -> {
+            ServerPlayer p = player(h, 2.5, 2.5);
+            m[0] = sturdy(put(h, ModShellless.SHELLLESS.get(), 8.5, 1, 8.5));
+            m[1] = sturdy(put(h, ModPeeled.PEELED.get(), 11.5, 1, 8.5));
+            for (Mob o : m) o.setTarget(p);
+            h.assertTrue(DazzledEffect.flash(h.getLevel(), h.absoluteVec(new Vec3(10, 2, 9.5)), p) == 2, "the flash missed them");
+            h.assertTrue(m[0].getTarget() == null && Frays.dazzled(m[0]), "it is still after " + m[0].getTarget());
+            gone(p);
+        }, t -> h.assertTrue(m[0].getHealth() < 1000 && m[1].getHealth() < 1000, "they never came to blows: after " + m[0].getTarget() + " and " + m[1].getTarget()));
+    }
+
+    /** What clings to its back is out of its reach: it doesn't gape at that while an Enderman beats it. */
+    @GameTest(template = "empty27", batch = "frays15", timeoutTicks = 200)
+    public static void itLetsWhatClingsToItBe(GameTestHelper h) {
+        Mob[] m = new Mob[2];
+        dark(h, () -> {
+            m[0] = post(h, ModShellless.SHELLLESS.get(), 8.5, 8.5);
+            m[1] = post(h, EntityType.ENDERMITE, 9.5, 8.5);
+            strike(m[1], m[0], 1);
+            h.assertTrue(Frays.foe(m[0]) == m[1], "it did not turn on what struck it");
+            m[1].startRiding(m[0], true);
+        }, t -> {
+            h.assertTrue(Frays.foe(m[0]) == null, "it is still after what clings to it");
+            Mob man = post(h, EntityType.ENDERMAN, 10.5, 8.5);
+            strike(man, m[0], 1);
+            h.assertTrue(Frays.foe(m[0]) == man, "it won't turn on the Enderman");
         });
     }
 

@@ -75,5 +75,6 @@ public final class ModDomain {
         io.github.rowena151.endoverhaul.domain.DomainSeeding.register();
         io.github.rowena151.endoverhaul.domain.EndermanCalm.register();
         io.github.rowena151.endoverhaul.compat.EndermanOverhaulCompat.register();
+        io.github.rowena151.endoverhaul.compat.AlexsMobsCompat.register();
     }
 }

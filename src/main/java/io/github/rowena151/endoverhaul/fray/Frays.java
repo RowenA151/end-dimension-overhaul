@@ -10,7 +10,7 @@ import io.github.rowena151.endoverhaul.custodian.Custodian;
 import io.github.rowena151.endoverhaul.entity.BreathGrazer;
 import io.github.rowena151.endoverhaul.entity.Wyrm;
 import io.github.rowena151.endoverhaul.entity.WyrmShadow;
-import io.github.rowena151.endoverhaul.mixin.HurtByPlayerAccessor;
+import io.github.rowena151.endoverhaul.mixin.LastHurtByPlayerAccessor;
 import io.github.rowena151.endoverhaul.pond.TearCube;
 import java.util.Collections;
 import java.util.Comparator;
@@ -320,7 +320,8 @@ public final class Frays {
                 return true;
             }
             if (m.hasEffect(MobEffects.LEVITATION) || foe.hasEffect(MobEffects.LEVITATION)) g.lastBlow++; // it can't help hanging there
-            if (foe.isRemoved() || foe.level() != level || level.getDifficulty() == Difficulty.PEACEFUL || !m.canAttack(foe)
+            if (m.hasPassenger(foe) // it clings to its back, out of reach
+                    || foe.isRemoved() || foe.level() != level || level.getDifficulty() == Difficulty.PEACEFUL || !m.canAttack(foe)
                     || m.distanceTo(foe) > Math.max(FrayConfig.range(), sight(m)) || FrayRules.tired(now, g.lastBlow, FrayConfig.patience())) end(m, g);
             else if (m.getTarget() != foe) {
                 if (++g.letGo > LET_GO) end(m, g);
@@ -414,9 +415,8 @@ public final class Frays {
         Mob a = by instanceof Mob m ? m : foe(v); // no one's blow (it fell, or drowned): whoever it was fighting
         UUID owed = a == null ? null : credit(v, a);
         if (owed == null || !(level.getPlayerByUUID(owed) instanceof ServerPlayer p) || p.isSpectator() || p.distanceToSqr(v) > FrayConfig.creditRange() * FrayConfig.creditRange()) return;
-        HurtByPlayerAccessor last = (HurtByPlayerAccessor) v;
-        last.endoverhaul$hurtBy(p);
-        last.endoverhaul$hurtByFor(100);
+        v.setLastHurtByPlayer(p);
+        ((LastHurtByPlayerAccessor) v).endoverhaul$setLastHurtByPlayerTime(100);
         if (by != null) ModAdvancements.moment(p, Moment.FRAY_WON);
     }
 }

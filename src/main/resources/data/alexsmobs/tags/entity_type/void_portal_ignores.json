@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "endoverhaul:cluster_dragon",
+    "endoverhaul:sky_dragon",
+    "endoverhaul:young_dragon",
+    "endoverhaul:wyrm",
+    "endoverhaul:elder_wyrm",
+    "endoverhaul:lith",
+    "endoverhaul:threshold_keeper",
+    "endoverhaul:custodian"
+  ]
+}

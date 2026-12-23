@@ -94,9 +94,10 @@ public class HollowGameTests {
         Hollow x = hollow(h, AT);
         x.setFade(0.5F);
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModMotes.BOTTLED_VOID_MOTE.get()));
+        p.setXRot(80); // thrown at the ground: it is free where the bottle breaks
         p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND);
-        h.assertTrue(x.steady(), "the mote did not steady the Hollow");
-        h.runAfterDelay(40, () -> {
+        h.runAfterDelay(20, () -> h.assertTrue(x.steady(), "the mote did not steady the Hollow"));
+        h.runAfterDelay(60, () -> {
             h.assertTrue(x.isAlive() && x.steady() && x.fade() < 0.5F, "a steadied Hollow kept fading: " + x.fade());
             h.getLevel().getEntitiesOfClass(io.github.rowena151.endoverhaul.mote.VoidMote.class, x.getBoundingBox().inflate(16)).forEach(m -> m.discard());
             h.succeed();

@@ -2,30 +2,31 @@ package io.github.rowena151.endoverhaul.mote;
 
 import io.github.rowena151.endoverhaul.block.WellHeartBlockEntity;
 import io.github.rowena151.endoverhaul.config.EndOverhaulConfig;
+import io.github.rowena151.endoverhaul.config.SlingConfig;
 import io.github.rowena151.endoverhaul.item.TooltipItem;
 import io.github.rowena151.endoverhaul.registry.ModMotes;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.sling.ThrownMote;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemUtils;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A Bottled Void Mote. Use: let it go (by a First well, the First there are more receptive for a while). Crouch + use:
+ * A Bottled Void Mote. Use: throw it. Where the bottle breaks the mote flares, dazzling monsters that see it, and goes free
+ * (by a First well, the First there are more receptive for a while). Crouch + use:
  * shake it, and its light leans toward the nearest Void Well. Use on the top of a block: set it down there as a small
  * light (T14: a caught mote becomes a light; breaking it gives the bottle back). It is also the low-efficiency End
  * Respawn Anchor fuel.
@@ -60,26 +61,38 @@ public class BottledVoidMoteItem extends TooltipItem {
             p.getCooldowns().addCooldown(this, EndOverhaulConfig.moteShakeCooldown());
             return InteractionResultHolder.consume(stack);
         }
-        release(sl, p);
-        return InteractionResultHolder.consume(ItemUtils.createFilledResult(stack, p, new ItemStack(Items.GLASS_BOTTLE)));
+        ThrownMote mote = new ThrownMote(sl, stack.copyWithCount(1));
+        mote.setOwner(p);
+        mote.setPos(p.getX(), p.getEyeY() - 0.1, p.getZ());
+        mote.shootFromRotation(p, p.getXRot(), p.getYRot(), -15.0F, (float) SlingConfig.moteThrowSpeed(), 1.0F);
+        sl.addFreshEntity(mote);
+        sl.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.VOID_MOTE_RELEASE.get(), SoundSource.PLAYERS, 0.6F, 0.7F);
+        p.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(this));
+        stack.consume(1, p);
+        return InteractionResultHolder.consume(stack);
     }
 
-    /** Frees the mote in front of {@code p}; a well within 16 blocks makes its First receptive. Returns the mote. */
-    public static VoidMote release(ServerLevel level, Player p) {
-        Vec3 at = p.getEyePosition().add(p.getLookAngle());
+    /**
+     * Frees the mote at {@code at}, where its bottle broke; a well within range makes its First receptive, and that one
+     * can't be caught again (one mote could keep a well so for ever). Returns the mote.
+     */
+    @javax.annotation.Nullable
+    public static VoidMote release(ServerLevel level, @javax.annotation.Nullable Entity by, Vec3 at) {
+        BlockPos pos = BlockPos.containing(at);
+        Optional<BlockPos> well = nearestWell(level, pos, EndOverhaulConfig.moteReleaseRange());
         VoidMote m = ModMotes.VOID_MOTE.get().create(level);
         if (m != null) {
             m.moveTo(at.x, at.y, at.z, 0, 0);
-            m.setHome(BlockPos.containing(at));
-            m.markReleased();
+            m.setHome(pos);
+            if (well.isPresent()) m.markReleased();
+            m.rise();
             net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(m, level, level.getCurrentDifficultyAt(m.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
             if (!m.isSpawnCancelled()) level.addFreshEntity(m);
         }
-        level.playSound(null, p.blockPosition(), SoundEvents.BOTTLE_EMPTY, SoundSource.PLAYERS, 0.6F, 1.6F);
-        // A Hollow nearby steadies and follows whoever freed the mote.
-        for (var h : level.getEntitiesOfClass(io.github.rowena151.endoverhaul.hollow.Hollow.class, p.getBoundingBox().inflate(EndOverhaulConfig.hollowSteadyRange())))
+        // A Hollow near whoever freed the mote steadies and follows them.
+        if (by instanceof Player p) for (var h : level.getEntitiesOfClass(io.github.rowena151.endoverhaul.hollow.Hollow.class, p.getBoundingBox().inflate(EndOverhaulConfig.hollowSteadyRange())))
             h.steady(p, level.getGameTime());
-        nearestWell(level, p.blockPosition(), EndOverhaulConfig.moteReleaseRange()).ifPresent(w -> {
+        well.ifPresent(w -> {
             WellHeartBlockEntity heart = WellHeartBlockEntity.near(level, w);
             if (heart != null) {
                 heart.moteReleased(level.getGameTime());
