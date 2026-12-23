@@ -2640,5 +2640,10 @@
   "info.endoverhaul.hushed_peeled_spawn_egg": "A Peeled of the Hushed Shoals, with sculk grown over its face. It has no eyes to meet: stare at it all you like. It hunts by sound.\n\nThe first noise you make turns its head, and it comes to look. Stand still or sneak, and in a while it forgets. Make another noise, or make one right beside it, and it attacks. Then five seconds without a sound and it has lost you.\n\nThrow something that lands far off to send it there. It can be leashed: led to a Void Well the First still live by, it supercharges it.\n\nKilled, it sometimes leaves a Sculk Sensor, rarely an Echo Shard.",
   "jade.endoverhaul.hushed_peeled.listens": "It hears you; it cannot see you",
   "fieldguide.entity.endoverhaul.hushed_peeled.description": "A Peeled of the Hushed Shoals with sculk over its face. Staring does nothing; it hunts by sound. Keep quiet after the first noise and it forgets, keep quiet in the chase and it loses you.",
-  "subtitles.endoverhaul.entity.threshold_keeper.knock": "Something knocks under the floor"
+  "subtitles.endoverhaul.entity.threshold_keeper.knock": "Something knocks under the floor",
+  "subtitles.endoverhaul.entity.cluster_dragon.slam": "Dragon's blow lands",
+  "subtitles.endoverhaul.entity.cluster_dragon.gouge": "Dragon's claws tear the ground",
+  "subtitles.endoverhaul.entity.wild_dragon.slam": "Ragwing's blow lands",
+  "subtitles.endoverhaul.entity.wild_dragon.gouge": "Ragwing's claws tear the ground",
+  "subtitles.endoverhaul.entity.sky_dragon.slam": "Veilwing's claws land"
 }

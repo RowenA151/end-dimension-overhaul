@@ -463,6 +463,12 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_SHOOT = reg("entity.cluster_dragon.shoot");
     // a call for each of its attacks; a wild dragon's own are picked by sound/DragonVoice
     public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_DIVE = reg("entity.cluster_dragon.dive");
+    /** Its tail, its feet or all of it comes down on the ground, and its claws go through it. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_SLAM = reg("entity.cluster_dragon.slam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_GOUGE = reg("entity.cluster_dragon.gouge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WILD_DRAGON_SLAM = reg("entity.wild_dragon.slam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WILD_DRAGON_GOUGE = reg("entity.wild_dragon.gouge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKY_DRAGON_SLAM = reg("entity.sky_dragon.slam");
     public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_RAKE = reg("entity.cluster_dragon.rake");
     public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_SWEEP = reg("entity.cluster_dragon.sweep");
     public static final DeferredHolder<SoundEvent, SoundEvent> CLUSTER_DRAGON_BARRAGE = reg("entity.cluster_dragon.barrage");

@@ -168,6 +168,11 @@ class Pose:
         self.feet[leg] = [x, y, z, pitch, yaw]
         return self
 
+    def step(self, leg, x=0.0, y=0.0, z=0.0, pitch=0.0, yaw=0.0):
+        """Moves a leg's foot from where the pose already holds it."""
+        self.feet[leg] = [a + b for a, b in zip(self.feet.get(leg, [0.0] * 5), (x, y, z, pitch, yaw))]
+        return self
+
     def mixed(self, other, k):
         """This pose k of the way to another."""
         out = Pose(self)
@@ -205,6 +210,15 @@ class Stage:
         for n in reversed(chain):
             m = m @ self.rig.local(n, pose.r.get(n, (0, 0, 0)), pose.p.get(n, (0, 0, 0)), pose.s.get(n, (1, 1, 1)))
         return m
+
+    def lowest(self, pose, bone):
+        """How high the lowest corner of `bone`'s own cubes is, pixels over the ground."""
+        m = self.world(pose, bone)
+        at = [math.inf]
+        for c in self.rig.bones[bone].get("cubes", []):
+            (x, y, z), (w, h, d) = c["origin"], c["size"]
+            at += [(m @ (-i, j, k, 1))[1] for i in (x, x + w) for j in (y, y + h) for k in (z, z + d)]
+        return min(at)
 
     def solve(self, pose, key):
         """Bends one leg so its ankle is where the pose plants it, and lays the foot flat (or pitched)."""

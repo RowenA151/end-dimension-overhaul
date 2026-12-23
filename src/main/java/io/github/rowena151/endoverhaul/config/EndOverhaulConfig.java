@@ -2342,6 +2342,7 @@ public final class EndOverhaulConfig {
         SkyConfig.define(b); // docs/22: skyLayer
         SkySpawnConfig.define(b);
         IdleSpawnConfig.define(b); // 2026-12-23: idleSpawns
+        DeadEndConfig.define(b); // 2026-12-23: deadEnds
         SkyFlyersConfig.define(b); // docs/22: skySpawns
         MigrationConfig.define(b); // docs/22: migration
         StrayHallConfig.define(b); // docs/21: strayedHalls
