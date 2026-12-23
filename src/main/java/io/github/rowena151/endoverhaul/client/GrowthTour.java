@@ -86,8 +86,31 @@ final class GrowthTour {
                 EndOverhaul.LOGGER.info("TOUR {} life within 80: {}", name, n);
             }));
             if (zone == EndZones.Zone.MUSHROOM) sprouts(end, name, x, y, z, sink);
+            if (zone == EndZones.Zone.DEEP) kelpGrove(end, name, x, y, z, sink);
             sink.add(name + "far", List.of(tp(x + 90.5, y + 12, z + 60.5, x, y, z)), 200, null);
         }
+    }
+
+    /** In the thick of the nearest grove of tall kelp: four ways round from its floor, up along a stalk, and from over it. */
+    private static void kelpGrove(ServerLevel end, String name, int x, int y, int z, VisualPassTour.Sink sink) {
+        int[] best = null;
+        int most = 0;
+        for (int dx = -48; dx <= 48; dx += 4)
+            for (int dz = -48; dz <= 48; dz += 4) {
+                int[] s = stand(end, x + dx, z + dz, y);
+                if (s == null) continue;
+                int n = 0;
+                for (BlockPos p : BlockPos.betweenClosed(s[0] - 14, s[1] + 10, s[2] - 14, s[0] + 14, s[1] + 10, s[2] + 14))
+                    if (end.getBlockState(p).is(io.github.rowena151.endoverhaul.registry.ModWorldgen.TENDRIL_MAT.get())) n++;
+                if (n <= most) continue;
+                most = n;
+                best = s;
+            }
+        if (best == null) return;
+        double bx = best[0] + 0.5, by = best[1] + 0.1, bz = best[2] + 0.5;
+        for (int k = 0; k < 4; k++) sink.add(name + "grove-" + (k + 1), List.of(tp(bx, by, bz, bx + (k == 0 ? 16 : k == 2 ? -16 : 3), by + 6, bz + (k == 1 ? 16 : k == 3 ? -16 : 3))), 60, null);
+        sink.add(name + "grove-up", List.of(tp(bx, by, bz, bx + 8, by + 16, bz + 4)), 40, null);
+        sink.add(name + "grove-over", List.of(tp(bx - 30, by + 26, bz - 26, bx, by + 6, bz)), 100, null);
     }
 
     /** The forest floor's thickest stands of Duskcap Sprouts, from eye height and from over them. */

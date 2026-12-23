@@ -107,6 +107,37 @@ public class KelpForestGameTests {
         h.succeed();
     }
 
+    /** Tall kelp (Dec 23): each stands whole, its tendrils all hang from something, and one of them runs from the ground to its crown. */
+    @GameTest(template = "empty27")
+    public static void tallKelpStandsAndCanBeClimbed(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos foot = h.absolutePos(new BlockPos(8, 0, 11));
+        int grown = 0;
+        for (int k = 0; k < 12; k++) {
+            for (int x = 0; x < 27; x++)
+                for (int z = 0; z < 27; z++) for (int y = 0; y < 27; y++) h.setBlock(new BlockPos(x, y, z), y == 0 ? Blocks.END_STONE : Blocks.AIR);
+            if (io.github.rowena151.endoverhaul.worldgen.KelpCrownFeature.tower(level, 70 + k, foot, p -> true) == 0) continue; // the plot has a ceiling
+            grown++;
+            int crown = 0, way = 0;
+            for (BlockPos p : BlockPos.betweenClosed(0, 1, 0, 26, 26, 26)) {
+                BlockState s = h.getBlockState(p);
+                if (s.is(ModWorldgen.TENDRIL_MAT.get())) crown = Math.max(crown, p.getY());
+                if (!s.is(ModWorldgen.VOID_TENDRIL.get())) continue;
+                h.assertTrue(s.canSurvive(level, h.absolutePos(p)), "a tendril hangs from nothing at " + p);
+                if (p.getY() > 1) continue;
+                int y = 1;
+                while (h.getBlockState(p.atY(y)).is(ModWorldgen.VOID_TENDRIL.get())) y++;
+                way = Math.max(way, y);
+            }
+            h.assertTrue(crown >= io.github.rowena151.endoverhaul.config.KelpBellConfig.towerMin(), "tall kelp " + k + " is " + crown + " high");
+            h.assertTrue(way >= crown - 2, "the way up kelp " + k + " ends at " + way + " under a crown at " + crown);
+            h.assertTrue(io.github.rowena151.endoverhaul.worldgen.KelpCrownFeature.tower(level, 70 + k, foot, p -> true) == 0, "tall kelp grew into itself");
+        }
+        h.assertTrue(grown > 6, "only " + grown + " tall kelp grew");
+        h.assertTrue(io.github.rowena151.endoverhaul.worldgen.KelpCrownFeature.tower(level, 7, foot, p -> false) == 0, "tall kelp grew by a structure");
+        h.succeed();
+    }
+
     /** In water a tendril also rises from the ground; cut at its foot the whole strand goes and leaves the water, and dry it can't stand. */
     @GameTest(template = "empty5")
     public static void tendrilsRiseUnderWater(GameTestHelper h) {

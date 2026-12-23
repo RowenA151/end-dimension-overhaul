@@ -9,8 +9,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class KelpBellConfig {
     private KelpBellConfig() {}
 
-    private static ModConfigSpec.IntValue CELL, MIN_R, LEN_MIN, LEN_MAX, INNER_MIN, INNER_MAX, DEEP_MIN, DEEP_MAX, CROWN_MIN, CROWN_MAX, FRINGE_MIN, FRINGE_MAX, FRINGE_DROP, FRINGE_SKIRT, STRAY_STRANDS, STRAY_MIN, STRAY_MAX;
-    private static ModConfigSpec.DoubleValue RING_IN, RING_OUT, SHARE, INNER_SHARE, POD, PULL, DEEP_COVER, DEEP_CHANCE, CROWNS, FRINGE, MAT, STRAY;
+    private static ModConfigSpec.IntValue CELL, MIN_R, LEN_MIN, LEN_MAX, INNER_MIN, INNER_MAX, DEEP_MIN, DEEP_MAX, CROWN_MIN, CROWN_MAX, FRINGE_MIN, FRINGE_MAX, FRINGE_DROP, FRINGE_SKIRT, STRAY_STRANDS, STRAY_MIN, STRAY_MAX, GROVE_SCALE, TOWER_MIN, TOWER_MAX;
+    private static ModConfigSpec.DoubleValue RING_IN, RING_OUT, SHARE, INNER_SHARE, POD, PULL, DEEP_COVER, DEEP_CHANCE, CROWNS, FRINGE, MAT, STRAY, GROVES, TOWERS, CLEARING;
 
     static void define(ModConfigSpec.Builder b) {
         b.comment("The Void Kelp Forest's Bell (Dec 21): on the biggest island of each square, a hollow ring of long tendrils hangs from",
@@ -36,6 +36,13 @@ public final class KelpBellConfig {
                 "Tendril Mat with a ragged crown, tendrils weeping off it.").defineInRange("crownsPerChunk", 1.3, 0.0, 4.0);
         CROWN_MIN = b.comment("Shortest Kelp Crown, ground to crown.").defineInRange("crownMin", 4, 3, 24);
         CROWN_MAX = b.comment("Tallest Kelp Crown.").defineInRange("crownMax", 9, 3, 24);
+        GROVES = b.comment("The forest grows in groves with open ground between them (Dec 23): the groves' share of it.").defineInRange("groveShare", 0.55, 0.0, 1.0);
+        GROVE_SCALE = b.comment("Size of a grove and of the clearings, blocks.").defineInRange("groveScale", 56, 8, 512);
+        TOWERS = b.comment("Tall kelp in a grove: the average in a chunk. Each is a stalk bent the way the wind blows (openLand.windDegrees), with blades",
+                "and a trailing crown, and a tendril to climb it by.").defineInRange("towersPerChunk", 2.0, 0.0, 8.0);
+        TOWER_MIN = b.comment("Shortest tall kelp, ground to crown.").defineInRange("towerMin", 12, 10, 48);
+        TOWER_MAX = b.comment("Tallest tall kelp.").defineInRange("towerMax", 26, 10, 48);
+        CLEARING = b.comment("How many of crownsPerChunk still stand between the groves, as a share.").defineInRange("clearingCrowns", 0.3, 0.0, 1.0);
         MAT = b.comment("Share of the ground within three blocks of a Crown that is Tendril Mat (plain End Stone stays the ground everywhere else).")
                 .defineInRange("crownMat", 0.45, 0.0, 1.0);
         FRINGE = b.comment("Share of an island's rim where kelp grows over the edge and hangs down its side, in runs.").defineInRange("fringeShare", 0.5, 0.0, 1.0);
@@ -77,6 +84,12 @@ public final class KelpBellConfig {
     public static double crownsPerChunk() { return get(CROWNS, 1.3); }
     public static int crownMin() { return Math.min(get(CROWN_MIN, 4), get(CROWN_MAX, 9)); }
     public static int crownMax() { return get(CROWN_MAX, 9); }
+    public static double groveShare() { return get(GROVES, 0.55); }
+    public static int groveScale() { return get(GROVE_SCALE, 56); }
+    public static double towersPerChunk() { return get(TOWERS, 2.0); }
+    public static int towerMin() { return Math.min(get(TOWER_MIN, 12), get(TOWER_MAX, 26)); }
+    public static int towerMax() { return get(TOWER_MAX, 26); }
+    public static double clearingCrowns() { return get(CLEARING, 0.3); }
     public static double crownMat() { return get(MAT, 0.45); }
     public static double fringeShare() { return get(FRINGE, 0.5); }
     public static int fringeMin() { return Math.min(get(FRINGE_MIN, 4), get(FRINGE_MAX, 15)); }
