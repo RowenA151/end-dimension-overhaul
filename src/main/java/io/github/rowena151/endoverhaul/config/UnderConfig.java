@@ -883,9 +883,9 @@ public final class UnderConfig {
 
     private static void air(ModConfigSpec.Builder b) {
         b.comment("The cave biomes' air: particles round the player, visual only.").push("caveAir");
-        AIR_MOTES = b.comment("Light motes tried a tick in a Lantern Hollow at full life.").defineInRange("lanternMotes", 1.2, 0.0, 32.0);
-        AIR_GLINTS = b.comment("Glints tried a tick on a Crystal Hollow's amethyst at full life.").defineInRange("crystalGlints", 3.0, 0.0, 64.0);
-        AIR_DRAFT = b.comment("Pale flecks a tick that a Deep Breach's draft carries up.").defineInRange("breachDraft", 1.5, 0.0, 32.0);
+        AIR_MOTES = b.comment("Light motes tried a tick round Moth Roosts with moths in them, at full life.").defineInRange("lanternMotes", 1.2, 0.0, 32.0);
+        AIR_GLINTS = b.comment("Glints tried a tick on Amethyst Blocks near you in the End, at full life.").defineInRange("crystalGlints", 3.0, 0.0, 64.0);
+        AIR_DRAFT = b.comment("Pale flecks a tick that the draft of Breathing Slate near you carries up.").defineInRange("breachDraft", 1.5, 0.0, 32.0);
         b.pop();
     }
 

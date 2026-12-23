@@ -53,7 +53,8 @@ change plans. A rule changes only when Rowen changes it; update this file in the
   the things in the biome results in the player having more active choice"). Breath, drafts, gravity, light, mist, drifting motes and the
   like need a source a player can mine, move and use elsewhere; take the source away and the effect stops, set it down somewhere else
   and it starts there. Say in the tooltip or guide what the source is. Left to the biome: fog and sky colour, music, background sound, a faint
-  fleck in the air, and which creatures spawn. A domain's effects are its dragon's, not its biome's. Sources must be cheap: a scheduled tick or a look at the blocks near the player, never a tick for every block.
+  fleck in the air, and which creatures spawn. A domain's effects are its dragon's, not its biome's. Sources must be cheap: a scheduled tick or a look at the blocks near the player
+  (`client/BlockAir`: add a kind there, don't write another search), never a tick for every block.
 - **Biomes are fixed at world gen; life is live.** Biomes are placed by noise and placement rules
   (docs/11), and most can turn up inside or outside a domain. World gen reads only the seeded nests, never
   live domain state. How alive a place looks comes at runtime from the life value (`Domains.life`); after a

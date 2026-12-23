@@ -171,14 +171,12 @@ public class DriftCrystalBlock extends TooltipBlock implements net.minecraft.wor
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource r) {
-        // Client side: show the field by the biome, not the lattice (a client on a dedicated server has none).
         if (state.getValue(POWERED)) return;
         double rad;
         if (!state.getValue(NATURAL)) { // a fed placed crystal shows its smaller field
             if (!works(state)) return;
             rad = Math.min(8, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.shelfRadius() * io.github.rowena151.endoverhaul.config.EndOverhaulConfig.heartFieldScale());
         } else {
-            if (!level.getBiome(pos).is(io.github.rowena151.endoverhaul.shelf.DriftFields.SHELF_BIOME)) return;
             rad = Math.min(8, io.github.rowena151.endoverhaul.config.EndOverhaulConfig.shelfRadius());
         }
         for (int i = 0; i < 2; i++) {
