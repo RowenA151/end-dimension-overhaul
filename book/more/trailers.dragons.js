@@ -180,7 +180,7 @@ const SV = {
   heads(X, D){ const W = D.way || SV.WAY; if (D.ready && W.mouth){ X.hd = D.bone('head').localToWorld(V3(...W.eye)); X.jw = D.bone('jaw').localToWorld(V3(...W.mouth[0])).lerp(D.bone('head').localToWorld(V3(...W.mouth[1])), .5); X.ct = D.wpos('chest').addScaledVector(fwd(D), .2); }
     else if (D.ready){ X.hd = D.bone('head').localToWorld(V3(0,-1,-14)); X.jw = D.bone('jaw').localToWorld(V3(0,1,-15)).lerp(D.bone('head').localToWorld(V3(0,-3,-29)), .5); X.ct = D.wpos(D.bone('heart') ? 'heart' : 'chest').addScaledVector(fwd(D), .2); } else X.hd = X.jw = X.ct = D.c.clone(); X.pc = X.P.on.clone().add(V3(0,1.25,0)); },
 };
-window.TR.SV = SV; // the Veilwing flies in other creatures' trailers too
+window.TR.SV = SV; window.TR.DR = DR; window.TR.DF = DF; // dragons fly in other creatures' trailers and in the book's films too
 // ---------- the Wyrms move here as they do in the game (anim/motion/SerpentMotion, Mover, Overlays): their spine is in no clip, it goes where the head went ----------
 // SM.go(A, t, part) places and poses one. A part is {id, K:the keys its shoulders swim along, s:its size, st:[[t, SWIM HUNT REAR SLITHER CURL WAKE FALL DEATH], ...],
 // calls:[[t, one-shot clip, strength, until], ...], face:[[t, yaw or null], ...], spins:[t, ...] (rolls about its own length), feet: 1 or t => 0..1 (its keys are where it

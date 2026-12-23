@@ -2,7 +2,7 @@
 // (shots/g-*.jpg) and the older films that still show the game as it is. This file decides every chapter and its order;
 // the bestiary (bestiary.pages.js) and the pages without guide text (tales.pages.js) are the only pages written elsewhere.
 {
-const {tb, fig, pfilm, pfig, film} = window.CK, {entries:E, icons} = window.GUIDE;
+const {tb, fig, pfilm, pfig, film, show} = window.CK, {entries:E, icons} = window.GUIDE;
 Object.keys(icons).forEach(k => { window.TEX.big['g:' + k] = icons[k]; });
 const seen = new Set(['chime_crawler_spawn_egg','abyss_moss','fixed_star','stormglass']), ic = k => window.ICON('g:' + E[k].i);
 // a guide text as HTML: blank lines part paragraphs; a run of "Name: what it is" lines becomes a table
@@ -27,6 +27,8 @@ const family = (title, sets) => { const out = []; for (let i=0;i<sets.length;i+=
 const shape = (b, L='stairs slab wall') => [b, ...L.split(' ').map(s => b.replace(/s$/, m => /bricks|tiles/.test(b) ? '' : m) + '_' + s)].filter(k => E[k]);
 // films: [scene, title, caption]; a scene with its own cases gets its buttons (pfilm, pfig)
 const reel = (scene, title, cap, kind) => ({title, html:(kind === 'pick' ? pfilm : kind === 'cases' ? pfig : kind === 'plain' ? (s, c) => fig(s, c, '', 'tall') : film)(scene, cap)});
+// a page that opens on a film
+const filmed = (id, title, html) => ({title, cls:'filmed', html:`${show(id)}<h2>${title}</h2>${html}`});
 const tile = window.BEASTTILE, who = L => `<h4 class="wh">Who you meet</h4><div class="wall five">${L.map(tile).join('')}</div>`;
 const page = (title, html) => ({title, html:`<h2>${title}</h2>${html}`});
 // a biome: its shot, what it is like, and the landmark's own guide entry
@@ -34,12 +36,34 @@ const land = (name, shot, cap, body, mark, facts, folk) => { if (mark) seen.add(
 
 seen.add('below').add('the_sky'); // told by 'Caves of the End' and 'Getting up there'
 
+// what a chapter opens on: a picture and a line
+const OPEN = {
+  start:['g-land-grove-high','A dimension eight times the size of the one you left, and somebody lives there.'],
+  'first-session':['g-arrival','What the first few nights look like, if you never open this book again.'],
+  strongholds:['g-keeper-hall','An Eye, a frame with holes in it, a room with a chained gate, and the thing that holds the key.'],
+  biomes:['g-land-shelf','Ten kinds of land, all of them alive or dying by the dragon that is near.'],
+  caves:['g-cave-crystal','Many islands are hollow, and each kind of cave has its own sign over the door.'],
+  void:['g-deep-shoal','Dark shoals, lakes that hang in the air, and the bones of what fell.'],
+  sky:['g-sky-shoals','The dragons’ own country, over the storm.'],
+  dragon:['g-fight-hover','One to every cluster. Alive it keeps a land, dead it leaves you its heart.'],
+  first:['g-well-near','The ones who were here before, and the wells they would not leave.'],
+  cities:['g-city-far','What the dragons had built, and what keeps it standing.'],
+  vaults:['g-dg-real','Whoever dug them is gone. What moved in is not.'],
+  travel:['g-ride-drifter','Gates, stars, wells, wings, and things that let you ride them.'],
+  ecosystem:['g-sprouts','Moss, coral, chorus and caps, and what each of them is good for.'],
+  potions:['g-cave-pods','What to eat out there, and what to put in the stand.'],
+  gear:['g-land-arch','Stone, slate, wood and lamps to build with.'],
+  bestiary:['g-sky-slip','Everything that walks, swims, hangs or flies out there, each in a film of its own.'],
+  stories:['g-fight-breath','Films from the End: a traveller, four friends, and what happened long before them.'],
+  lore:['g-deep-ring','Nobody tells you any of this. It is lying about for you to find.'],
+  sound:['g-choir-song','What the End sounds like, and how to listen.'],
+  naming:['g-sky-storm','What it does when you have more than one mod.'],
+  philosophy:['g-life-1','The rules it is built by.']};
 const CH = [
 ['start', 'Welcome to the End', () => [
-  one('welcome', {}),
-  one('the_road', {}),
-  {title:'A cluster', html:fig('domain','The Eyrie under its storm, ringed by satellite islands inside the dragon’s domain.','', 'tall')},
-  page('From the sea to the sky', `<p>The End is stacked in layers, and each is a different kind of place.</p>${tb(['Height','What is there'],[
+  one('welcome', {shot:['tower-far', 'An Eyrie inside its ring of towers']}),
+  one('the_road', {bare:1}),
+  filmed('layers', 'From the sky to the sea', `<p>The End is stacked in layers, and each is a different kind of place.</p>${tb(['Height','What is there'],[
     ['304 to 447','<b>The sky.</b> The dragons’ own islands above the Starveil: High Roosts, Halos, Wyrm Cradles, Starward Shoals.'],
     ['about 145 to 175','<b>The breath clouds</b> over a living domain. They rise and sink with the moon.'],
     ['20 to 130','<b>The islands.</b> Ten biomes, cities, wells, dungeons and dragons.'],
@@ -50,7 +74,7 @@ const CH = [
 ['first-session', 'A first session', () => window.SESSION],
 ['strongholds', 'Getting there', () => [
   one('getting_there', {shot:['arrival', 'An arrival room among the chorus']}),
-  reel('cluster', 'A stronghold cluster', 'The main stronghold in the middle, Threshold Strongholds round it. An Eye flies to the nearest.', 'plain'),
+  page('One place, two maps', `<end-map view="cluster"></end-map><p>A main stronghold (the red X) with Threshold Strongholds round it, 250 to 750 blocks away. An Eye of Ender nearly always flies to the nearest of the small ones.</p><p>In the End the same ring is eight times as wide. The Eyrie lies where the X is, each Threshold Stronghold opens on an arrival room of its own, and the dragon’s domain covers them all.</p>`),
   reel('entry_stronghold', 'Inside a Threshold Stronghold', 'From the pillagers’ camp at the stair down to the portal room.'),
   reel('entry_murals', 'The murals', 'The builders left pictures for whoever came next: the frame, the key, the wells.'),
   reel('entry_frame', 'Filling the frame', 'The 2x2 frame, with two, three or four sockets and always two Eyes missing, and the trip home.', 'pick'),
@@ -240,7 +264,8 @@ const CH = [
 ['philosophy', 'How it is designed', () => window.TALES.design],
 ];
 const cover = window.BOOK.pages.slice(0, 2), pages = [...cover], chapters = [['contents', 'Contents']];
-for (const [ch, name, make] of CH){ const L = make().filter(Boolean).map(p => ({...p, ch})); if (!L.length) continue; chapters.push([ch, name]); pages.push(...L); }
+for (const [ch, name, make] of CH){ const L = make().filter(Boolean).map(p => ({...p, ch})); if (!L.length) continue; const [shot, line] = OPEN[ch], T = [...new Set(L.map(p => p.title))].filter(Boolean);
+  chapters.push([ch, name, shot]); pages.push({ch, title:name, cls:'opener', html:`<div class="op" style="background-image:linear-gradient(180deg,transparent 18cqh,rgba(13,7,24,.5) 42cqh,#0d0718 61cqh),url(shots/${shot}.jpg)"><h2>${name}</h2><p>${line}</p><div class="ol${T.length > 12 ? ' many' : ''}">${T.map(t => `<button type="button" data-ch="${ch}" data-page="${t}">${t}</button>`).join('')}</div></div>`}, ...L); }
 // a guide entry nobody placed is a page someone forgot: say so, and give it one at the end of the items it belongs with
 const left = Object.keys(E).filter(k => !seen.has(k)); if (left.length) console.warn('guide.pages: not placed yet:', left.join(' '));
 window.BOOK.pages.splice(0, 1e9, ...pages); window.BOOK.chapters.splice(0, 1e9, ...chapters);

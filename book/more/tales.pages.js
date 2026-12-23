@@ -1,25 +1,22 @@
 // Pages the in-game guide has no text for: a first session as a story, the End's past, its sound, other mods, the design.
 // guide.pages.js puts them in their chapters.
 {
-const {tb, film, pfilm, fig} = window.CK;
+const {tb, film, pfilm, show} = window.CK;
 const page = (title, html) => ({title, html:`<h2>${title}</h2>${html}`});
 const reel = (scene, title, cap, pick) => ({title, html:(pick ? pfilm : film)(scene, cap)});
 const pic = (f, cap) => `<figure class="shot low"><img src="shots/${f}.jpg" alt="${cap}" loading="lazy"><figcaption>${cap}</figcaption></figure>`;
 const tunes = L => `<ul class="tunes">${L.map(([f, n, w]) => `<li><button type="button" data-tune="${f}" aria-pressed="false"><span><b>${n}</b> <i>${w}</i></span></button></li>`).join('')}</ul>`; // tunes.js plays them
 
+// a page that opens on a film
+const filmed = (id, title, html) => ({title, cls:'filmed', html:`${show(id)}<h2>${title}</h2>${html}`});
+
 window.SESSION = [
-  page('A first session', `<p class="lede">What the first few nights look like, if you do not read the rest of this book.</p>
-<p>You throw an Eye of Ender and follow it. It does not lead to a stronghold. It leads to something smaller, a few hundred blocks short of one: a half-buried stair with pillagers camped round it.</p>
-<p>In the storeroom below, a chest holds a map of islands with a dragon in the middle. The portal frame next door already has two Eyes in it. You add two more and step in.</p>
-<p>You come out in a quiet, roofless room on an island in the dark. One gate in the corner is wrapped in gold chain. The others are lit.</p>`),
-  reel('intro_fs_eye', 'Following the Eye', 'Not to a stronghold, but to something smaller in front of it.'),
-  reel('intro_fs_vault', 'The map and the frame', 'The storeroom’s two maps, and the last two Eyes.'),
-  reel('intro_fs_arrival', 'A quiet room', 'The arrival room, the chained gate, and the island outside.'),
-  page('The key', `<p>One of the lit gates throws you a very long way, to a shaft in an island far out in the Wastes. At the bottom is a tiled hall, and something standing in it that you took for a statue.</p><p>It gets up.</p><p>When it is over it has left a key on the floor. Back in the quiet room the key turns, the chains drop, and the gate in the corner opens on the dragon’s island.</p>`),
-  reel('intro_fs_keeper', 'The Keeper', 'Dormant, rising, and what it does once it has seen you.'),
-  page('The dragon’s island', `<p>The dragon is curled up asleep and lets you be, as long as you let it be. Nothing grows close to it. Past that, everything does: slow animals grazing the clouds with their mouths open, serpents turning in the breath, light on every surface.</p><p>You try to glide off the hill. A post with a chain on it explains why nobody does that.</p><p>You come back with friends, and one night you kill it.</p>`),
-  reel('intro_fs_kill', 'The kill', 'The storm falls out of the sky as fog, and the chains on the island snap one after another.'),
-  reel('intro_fs_home', 'From home', 'Back in the Overworld, people look up and see lights that were not there yesterday.'),
+  filmed('fs-eye', 'Following the Eye', `<p>You throw an Eye of Ender and follow it. It does not lead to a stronghold. It leads to something smaller, a few hundred blocks short of one: a half-buried stair with pillagers camped round it.</p>`),
+  filmed('fs-frame', 'The map and the frame', `<p>In the storeroom below, a chest holds a map: a ring of strongholds. On the other side of the one in the middle, in the End, sleeps a dragon.</p><p>The portal frame next door already has two Eyes in it. You add what is missing and step in.</p>`),
+  filmed('fs-arrival', 'A quiet room', `<p>You come out in a roofless room on an island in the dark. A gate in the corner is wrapped in chains. Throw a pearl at it and nothing happens.</p><p>Outside, past the wall, a second gate stands open.</p>`),
+  filmed('fs-keeper', 'The Keeper', `<p>The open gate throws you a very long way, to a shaft in an island far out in the Wastes. At the bottom is a tiled hall, and in it a heap of broken stone.</p><p>It gets up. When it is over, it has left a key on the floor.</p>`),
+  filmed('fs-kill', 'The kill', `<p>Back in the quiet room the key turns, the chains drop, and the gate opens on the dragon’s island. The dragon lets you be, as long as you let it be. Slow animals graze the clouds with their mouths open.</p><p>You try to glide off the hill, and a post with a chain on it explains why nobody does that. So you come back with friends, and one night you kill it.</p>`),
+  filmed('fs-home', 'From home', `<p>Back in the Overworld, people look up and see new lights among the stars. Every one of them is a Rift Gate, hanging where it stands in the End.</p>`),
   page('Or leave it alone', `<p>Nobody has to do the last part. Here is the same week with the dragon left alive.</p>${tb(['Day',''],[
     ['1','A Keeper’s key, a Rift Gate of your own, and one road to the Eyrie.'],
     ['2','An afternoon near the sleeping dragon. Experience falls out of the air, and now and then a scale.'],
@@ -102,8 +99,6 @@ design: [
 <p><b>Everything has a use.</b> If a block or a creature has no job, it is not here.</p>
 <p><b>Cold, vast and old.</b> Most of the End is empty on purpose, so that a light in it means something.</p>`),
   page('How big it is', `<p>One block in the Overworld is eight in the End, just as one block in the Nether is eight in the Overworld. Walking it is slow on purpose. Gates, wells and stars are how you cross it.</p>${tb(['One step','is worth'],[['In the Nether','8 blocks of Overworld, 64 of End'],['In the Overworld','8 blocks of End'],['In the End','An eighth of a block at home']])}<p>So the dragons’ islands, a short trip apart on a map of the Overworld, are tens of thousands of blocks apart out here. That distance is the point. It is what makes a road worth building.</p>`),
-  {title:'One spot, three worlds', html:fig('scale','A Nether block, an 8x8 patch of Overworld, a 64x64 plate of End.','', 'tall')},
-  reel('intro_sc_lattice', 'Where the dragons are', 'Every cluster is placed from the seed, so the Overworld and the End always agree.'),
-  {title:'Roll a seed', html:fig('intro_sc_seed', 'Seven by seven clusters from one seed.', '<button type="button" data-act="seed">New seed</button><button type="button" data-act="space">Spacing 4,000 / 6,000</button><button type="button" data-act="dim">Overworld / End</button>', 'tall')},
+  page('Where the dragons are', `<end-map view="far"></end-map><p>Every cluster is placed from the world’s seed, in both worlds at once, so the Overworld and the End always agree. A main stronghold (the red X) stands right under its Eyrie, and every Threshold Stronghold under its arrival room.</p><p>Neighbouring dragons live about 4,000 blocks of Overworld apart. In the End that is 32,000.</p>`),
   page('In layers', `${pic('g-sky-storm-over', 'The sky')}${pic('g-land-grove-high', 'The islands')}${pic('g-deep-shoal', 'The deep')}<p>First the islands. Then the dark under them, for anyone who looks for a way down. The sky last, once there is no chain to hold you.</p>`)]};
 }
