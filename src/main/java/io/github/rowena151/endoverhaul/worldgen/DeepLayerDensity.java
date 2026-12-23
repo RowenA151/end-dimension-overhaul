@@ -97,6 +97,7 @@ public final class DeepLayerDensity implements DensityFunction.SimpleFunction, C
                 if (s == null || s.kind().breach() == null) continue;
                 double keep = r + s.kind().reach() + 4;
                 if ((double) (s.x() - x) * (s.x() - x) + (double) (s.z() - z) * (s.z() - z) < keep * keep) return true;
+                if (io.github.rowena151.endoverhaul.under.DrownedReliquary.outside(s, x, z) < r + 4) return true;
             }
         return false;
     }

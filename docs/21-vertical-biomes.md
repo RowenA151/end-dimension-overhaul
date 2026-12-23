@@ -122,7 +122,7 @@ the site's seed; each chunk sets only its own columns.
   **The niche** is planned in the wall itself (`nichePoint`), whichever chunk that is: until 2026-12-23 it was only looked for in
   the middle's own chunk, and most hollows had none. The Weeping Grotto's Cistern had the same fault (`cisternSpot`).
 - **Deep Breach** (`under.deepBreach`): the landing slab's moss is patches (`slabMossCover`), with fangs fallen from the lip
-  standing round the pool (`fallenFangs*`), clear of the Reliquary's door. Down the shaft a rib of Void Slate winds from ledge to
+  standing round the pool (`fallenFangs*`), clear of the way into the Drowned Reliquary (docs/23). Down the shaft a rib of Void Slate winds from ledge to
   ledge (`ribWidth`, `ribMoss`) and Abyss Moss lights the wall round each vent (`ventMossRadius`), so the next ledge can be seen.
   **It breathes** (2026-12-23, `under/BreachBreath`, `client/BreachAir`): every `breathEvery` ticks it draws breath, then lets it go
   and carries up whoever is in the air in the shaft and doesn't crouch. A full block on a natural vent stops it: it hisses, higher
@@ -219,10 +219,11 @@ the deep, in stretches about `scale` 190 across.
 - Life: Seam Crawlers spawn on the whole deep layer's rock and sculk where there is no block light at all (moss keeps them off); up to `deepLayer.life.drifterCap` 12 Void Drifters near a
   player down there.
 - **Sunk rings** (`under/SunkRing`, `ringChance` 0.7 of its shoals at least `ringShoalMin` 11 in radius, level and without a Tearspout): where the First who sank
-  with the oldest islands last stood together. A stepped hollow, tall fangs of Void Slate Brick leaning in over it, some broken off, and a chest (`chests/sunk_ring`: Echo Shards six
-  times in ten) on a Sculk Catalyst. The fangs show against the haze from the next shoal.
+  with the oldest islands last stood together (docs/23). A stepped hollow round a dry well laid in pale End Stone Brick, a tall stone of Void Slate Brick leaning in for each of the
+  seven, some broken off, and before each the sculk that is left of whoever stood there. One place is bare, its stone fallen in. Urns stand by the places (`pots/sunk_ring`:
+  Echo Shards about one time in seven each) and one outside the gap (`pots/sunk_ring_went`: a fragment, a disc shard, rarely a Recovery Compass). The stones show against the haze from the next shoal.
 - **The sculk carries noise to it** (`under/HushCharge`): within `chargeReach` 72 blocks of a ring, a sound a player makes on sculk (what a Sculk Sensor would hear, so no sneaking step)
-  sends a charge running over the ground to the ring, and souls rise there. Follow it and you find the ring. It comes from the ring's catalyst, not from the biome: break that and it stops.
+  sends a charge running over the ground to the ring, and souls rise there. Follow it and you find the ring. It comes from the catalyst in the ring's well, not from the biome: break that and it stops.
 - Tests: `DeepLayerGameTests.theHushedShoalsTakeTheirOwnColumns`, `sculkCarriesNoiseToTheRing`, smoke `Deep: Hushed Shoals`, tour `hush`.
 
 ## The Bone Shoals (2026-12-22, Rowen: "maybe 1 more deep biome ... good distinct and feature filled")

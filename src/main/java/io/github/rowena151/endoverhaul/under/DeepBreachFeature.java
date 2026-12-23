@@ -90,6 +90,9 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
         for (CaveSites.Site s : here) {
             any |= io.github.rowena151.endoverhaul.stray.StrayDoors.passage(level, s, x0, z0);
             any |= dress(level, l, s, x0, z0, ctx.random());
+        }
+        any |= DrownedReliquary.place(level, l, x0, z0); // it reaches past the breach's own cell
+        for (CaveSites.Site s : here) {
             any |= io.github.rowena151.endoverhaul.stray.StrayDoors.place(level, s, x0, z0);
         }
         return any;
@@ -99,7 +102,7 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
         boolean alive = EndBiomes.potential(l, s.x(), s.z()) >= UnderConfig.breachAlivePotential();
         double reach = s.kind().reach();
         if (x0 + 16 < s.x() - reach || x0 > s.x() + reach || z0 + 16 < s.z() - reach || z0 > s.z() + reach)
-            return DrownedReliquary.build(level, s, x0, z0, alive); // the hall may reach a little past the breach's own chunks
+            return false;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         boolean any = walls(level, s, x0, z0, m);
         any |= rim(level, s, x0, z0, m);
@@ -107,7 +110,6 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
         any |= ledges(level, s, x0, z0, alive, r, m);
         any |= fangs(level, s, x0, z0, m);
         any |= slab(level, s, x0, z0, alive, r, m);
-        any |= DrownedReliquary.build(level, s, x0, z0, alive);
         hoard(level, s, x0, z0, r, m);
         return any;
     }
@@ -372,8 +374,7 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
     private static boolean fallen(WorldGenLevel level, CaveSites.Site s, int x0, int z0, int top, double[] c, BlockPos.MutableBlockPos m) {
         SplittableRandom r = new SplittableRandom(mix(s.seed() ^ 0xFA11E4L));
         int lo = UnderConfig.breachFallenMin(), n = lo + r.nextInt(UnderConfig.breachFallenMax() - lo + 1);
-        int[] hall = DrownedReliquary.centre(s);
-        double toHall = Math.atan2(hall[1] + 0.5 - c[1], hall[0] + 0.5 - c[0]), near = UnderConfig.breachPoolRadius() + 3.5, far = Math.max(near + 1, CaveSites.slabRadius(s) * 0.85);
+        double near = UnderConfig.breachPoolRadius() + 3.5, far = Math.max(near + 1, CaveSites.slabRadius(s) * 0.85);
         BlockState slate = ModGround.VOID_SLATE.get().defaultBlockState(), broken = ModGround.COBBLED_VOID_SLATE.get().defaultBlockState();
         BlockState moss = io.github.rowena151.endoverhaul.life.LifeRules.deepLook(ModUnder.ABYSS_MOSS.get().defaultBlockState(), potential(s));
         boolean any = false;
@@ -381,8 +382,7 @@ public class DeepBreachFeature extends Feature<NoneFeatureConfiguration> {
             double t = (i + 0.7 * r.nextDouble()) * Math.PI * 2 / n + s.ph(), d = near + (far - near) * r.nextDouble(), w = 1.1 + (UnderConfig.breachFallenWidth() - 1.1) * r.nextDouble();
             int tall = 2 + r.nextInt(UnderConfig.breachFallenHeight()), cx = (int) Math.floor(c[0] + Math.cos(t) * d), cz = (int) Math.floor(c[1] + Math.sin(t) * d);
             boolean snapped = r.nextInt(3) == 0, mossy = r.nextInt(3) != 0;
-            double off = Math.abs(Math.atan2(Math.sin(t - toHall), Math.cos(t - toHall)));
-            if (off * d < 4.5 && off < Math.PI / 2 || Math.hypot(cx - hall[0], cz - hall[1]) < UnderConfig.reliquaryRadius() + 4) continue;
+            if (DrownedReliquary.crowds(s, cx, cz, w)) continue;
             int k = (int) Math.ceil(w);
             for (int x = Math.max(x0, cx - k); x <= Math.min(x0 + 15, cx + k); x++)
                 for (int z = Math.max(z0, cz - k); z <= Math.min(z0 + 15, cz + k); z++) {

@@ -208,6 +208,8 @@ final class PlayTour {
                 case "domain" -> scene(sink, scene, () -> stand(perch[0] - 160.5, perch[1] - 160.5), 1200, Bot.WANDER);
                 // the sky's dungeons, their Trial Cores started as the bot comes in
                 case "aerie", "observatory" -> scene(sink, scene, () -> skyTrial(name.equals("aerie"), c), 4800, Bot.HUNT);
+                // the deep layer's: in the Drowned Reliquary's well hall
+                case "reliquary" -> scene(sink, scene, PlayTour::reliquary, 2400, Bot.HUNT);
                 default -> {
                     // beside one creature, or a herd of eight, for half a minute, to hear what it sounds like: mob_scutter, herd_scutter
                     if (scene.startsWith("mob_") || scene.startsWith("herd_") || scene.startsWith("moments_")) {
@@ -633,6 +635,19 @@ final class PlayTour {
         perched = player().position();
         home = perched.add(-14, 0, 0);
         EndOverhaul.LOGGER.info("PLAY gliding round {}", home);
+    }
+
+    /** In the well hall of the Drowned Reliquary nearest the spawn Eyrie, a few steps from its Trial Core. */
+    private static void reliquary() {
+        var s = io.github.rowena151.endoverhaul.gametest.DeepBreachSmoke.nearest(EndLattice.get(server), 24);
+        if (s == null) {
+            EndOverhaul.LOGGER.warn("PLAY no Deep Breach");
+            return;
+        }
+        BlockPos at = io.github.rowena151.endoverhaul.under.DrownedReliquary.core(s);
+        for (int cx = -3; cx <= 3; cx++) for (int cz = -3; cz <= 3; cz++) end.getChunk((at.getX() >> 4) + cx, (at.getZ() >> 4) + cz);
+        if (end.getBlockEntity(at) instanceof TrialCoreBlockEntity t) core = t;
+        beside(at, 5);
     }
 
     /** In the Elder Aerie over the spawn Eyrie, or in the nearest Starward Observatory, a few steps from its Trial Core. */

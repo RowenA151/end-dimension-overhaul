@@ -3,6 +3,7 @@ package io.github.rowena151.endoverhaul.under;
 import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.config.HushedConfig;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
+import io.github.rowena151.endoverhaul.registry.ModEndStone;
 import io.github.rowena151.endoverhaul.registry.ModGround;
 import io.github.rowena151.endoverhaul.terrain.DeepLayer;
 import io.github.rowena151.endoverhaul.terrain.Fang;
@@ -16,19 +17,22 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ChestBlock;
-import net.minecraft.world.level.block.SculkShriekerBlock;
-import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
- * The sunk rings of the Hushed Shoals: where the First who went down with the oldest islands last stood together. A stepped
- * hollow in a shoal's top, tall fangs of Void Slate Brick leaning in over it, some of them broken off, and in the middle a
- * chest on a Sculk Catalyst. The sculk round one carries noise to it ({@link HushCharge}).
+ * The sunk rings of the Hushed Shoals: where the First who went down with the oldest islands last stood together. They set
+ * a stone each round the well that had sunk with them, laid the last of the pale stone from above round its mouth, and stood
+ * there until they faded: before each stone the sculk is what is left of one of them, facing the well, with what they
+ * carried set down beside it. One went away. That place is bare, its stone has come down across the ring, and an urn stands
+ * outside, dropped on the way. In the dry well a Sculk Catalyst has grown; the sculk round carries noise to it
+ * ({@link HushCharge}).
  *
  * <p>Where they stand is pure (the seed and the config), so a chunk builds its own share without asking its neighbours, and
  * the running game finds them the same way. Thread safe.
@@ -36,28 +40,84 @@ import net.minecraft.world.level.storage.loot.LootTable;
 public final class SunkRing {
     private SunkRing() {}
 
-    static final ResourceKey<LootTable> LOOT = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("chests/sunk_ring"));
+    static final ResourceKey<LootTable> LOOT = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("pots/sunk_ring")), WENT = ResourceKey.create(Registries.LOOT_TABLE, EndOverhaul.id("pots/sunk_ring_went"));
     /** How far from its middle a ring's fangs stand, how far it changes the ground, how deep its floor lies under the shoal's top. */
     private static final double FANGS_AT = 6, WIDE = 6.6;
     public static final int REACH = 8;
     private static final int SUNK = 2;
     /** The most the ground may rise or fall from the ring's middle to its edge. */
     private static final double SLOPE = 3;
+    /** How many of them there were, and how far from the well they stood. */
+    private static final int STOOD = 7;
+    private static final double PLACE = 4.1;
 
     /** One ring: its middle, its floor's y and its own seed. */
     public record Site(int x, int floor, int z, long seed) {
-        /** Where a charge goes: the catalyst under the chest. */
+        /** Where a charge goes: the catalyst in the well. */
         public BlockPos heart() {
             return new BlockPos(x, floor, z);
         }
 
+        /** The bearing of the {@code k}th place from the well. */
+        private double bearing(int k) {
+            return (seed & 1023) / 1024.0 * Math.PI * 2 + k * Math.PI * 2 / STOOD + ((mix(seed + k * 31L) & 255) / 255.0 - 0.5) * 0.35;
+        }
+
+        /** The one of them that went away. */
+        private int went() {
+            return (int) (seed >>> 44 & 0xFFFF) % STOOD;
+        }
+
+        /** The bearing of the gap that one left, from the well. */
+        public double gap() {
+            return bearing(went());
+        }
+
+        private int x(int k, double out) {
+            return (int) Math.floor(x + 0.5 + Math.cos(bearing(k)) * out);
+        }
+
+        private int z(int k, double out) {
+            return (int) Math.floor(z + 0.5 + Math.sin(bearing(k)) * out);
+        }
+
+        /** The urns beside those who stayed, and last the one outside. */
+        public List<BlockPos> urns() {
+            List<BlockPos> all = new ArrayList<>();
+            for (int k = 0; k < STOOD; k++) {
+                if (k == went() || (mix(seed + k * 57L) & 7) == 0) continue;
+                // at their right hand, a step nearer the well
+                double a = bearing(k) + 0.42;
+                BlockPos at = on((int) Math.floor(x + 0.5 + Math.cos(a) * 3.1), (int) Math.floor(z + 0.5 + Math.sin(a) * 3.1));
+                if (!all.contains(at) && !fallen(at)) all.add(at);
+            }
+            all.add(on(x(went(), 7.4), z(went(), 7.4)));
+            return all;
+        }
+
+        /** The block over the ring's own floor at (bx, bz). */
+        private BlockPos on(int bx, int bz) {
+            return new BlockPos(bx, want(Math.hypot(bx - x, bz - z)) + 1, bz);
+        }
+
+        private int want(double d) {
+            return floor + (d < 3.4 ? 0 : d < 5 ? 1 : SUNK);
+        }
+
+        /** Whether the stone that came down lies at {@code at}: from the empty place's edge in toward the well, propped on the steps. */
+        private boolean fallen(BlockPos at) {
+            double a = bearing(went()), dx = at.getX() - x, dz = at.getZ() - z, s = dx * Math.cos(a) + dz * Math.sin(a), c = Math.abs(dx * Math.sin(a) - dz * Math.cos(a));
+            if (s < 1.9 || s > 6.9) return false;
+            double t = (s - 1.9) / 5;
+            return c < 0.6 + 0.55 * t && Math.abs(at.getY() - (floor + 1 + 2.4 * t)) <= 0.55 + 0.4 * t;
+        }
+
         List<Fang> fangs() {
             List<Fang> all = new ArrayList<>();
-            int n = 7;
-            double turn = (seed & 1023) / 1024.0 * Math.PI * 2;
-            for (int k = 0; k < n; k++) {
+            for (int k = 0; k < STOOD; k++) {
+                if (k == went()) continue;
                 long h = mix(seed + k * 31L);
-                double a = turn + k * Math.PI * 2 / n + ((h & 255) / 255.0 - 0.5) * 0.35, whole = 8 + (h >>> 8 & 3);
+                double a = bearing(k), whole = 8 + (h >>> 8 & 3);
                 // at most every other one is broken off short
                 boolean broken = (k & 1) == 1 && (h >>> 12 & 3) != 0;
                 double tall = broken ? 2 + (h >>> 16 & 3) : whole, lean = 3.2 * (tall / whole) * (tall / whole);
@@ -172,17 +232,20 @@ public final class SunkRing {
 
     private static void column(WorldGenLevel level, Site s, List<Fang> fangs, int x, int z) {
         BlockState brick = ModGround.VOID_SLATE_BRICKS.get().defaultBlockState(), cobble = ModGround.COBBLED_VOID_SLATE.get().defaultBlockState(),
-                tile = ModGround.VOID_SLATE_TILES.get().defaultBlockState(), sculk = Blocks.SCULK.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
+                tile = ModGround.VOID_SLATE_TILES.get().defaultBlockState(), pale = Blocks.END_STONE_BRICKS.defaultBlockState(),
+                cracked = ModEndStone.CRACKED_END_STONE_BRICKS.get().defaultBlockState(), sculk = Blocks.SCULK.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         int dx = x - s.x, dz = z - s.z;
         double d = Math.sqrt(dx * dx + dz * dz);
         long h = mix(s.seed ^ (long) x << 32 ^ z & 0xFFFFFFFFL);
         if (d < WIDE) {
-            // two worn steps down to the floor; sculk has crept over most of them
-            int want = s.floor + (d < 3.4 ? 0 : d < 5 ? 1 : SUNK);
+            // two worn steps down to the floor; the sculk has spread from where they stood, and left the way out alone
+            int want = s.want(d);
             for (int y = s.floor + SUNK + (int) SLOPE + 3; y > want; y--) if (!level.getBlockState(m.set(x, y, z)).isAir()) level.setBlock(m, air, Block.UPDATE_CLIENTS);
             int roll = (int) (h & 15);
-            BlockState top = d < 1.6 ? tile : d < 3.4 ? roll < 4 ? sculk : roll < 7 ? cobble : tile : roll < 8 ? sculk : roll < 11 ? cobble : brick;
+            double near = Double.MAX_VALUE;
+            for (int k = 0; k < STOOD; k++) if (k != s.went()) near = Math.min(near, Math.hypot(x - s.x(k, PLACE), z - s.z(k, PLACE)));
+            BlockState top = d < 2.4 ? roll < 4 ? cracked : pale : near < 0.7 + roll / 15.0 ? sculk : roll < 4 ? cobble : d < 3.4 ? tile : brick;
             level.setBlock(m.set(x, want, z), top, Block.UPDATE_CLIENTS);
             for (int y = want - 1; y > want - 6 && !DeepLayerFeature.slate(level.getBlockState(m.set(x, y, z))); y--) level.setBlock(m, ModGround.VOID_SLATE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
         }
@@ -192,15 +255,42 @@ public final class SunkRing {
                 int y = s.floor + SUNK + 1 + k;
                 if (!level.getBlockState(m.set(x, y, z)).isAir()) continue;
                 // the sculk climbs them from the ground, each side to its own height
-                level.setBlock(m, k < (h >>> 20 & 3) ? sculk : (mix(h + y) & 7) == 0 ? cobble : brick, Block.UPDATE_CLIENTS);
+                level.setBlock(m, k < (h >>> 20 & 1) ? sculk : (mix(h + y) & 7) == 0 ? cobble : brick, Block.UPDATE_CLIENTS);
             }
-        BlockPos on = new BlockPos(x, s.floor + 1, z);
-        if (dx == 0 && dz == 0) {
-            level.setBlock(on.below(), Blocks.SCULK_CATALYST.defaultBlockState(), Block.UPDATE_CLIENTS);
-            level.getChunk(on).removeBlockEntity(on); // a ProtoChunk keeps stale block entities
-            level.setBlock(on, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.from2DDataValue((int) (s.seed >>> 40 & 3))), Block.UPDATE_CLIENTS);
-            if (level.getBlockEntity(on) instanceof RandomizableContainerBlockEntity be) be.setLootTable(LOOT, h);
-        } else if (dx == 2 && dz == 1 || dx == -2 && dz == 1) level.setBlock(on, Blocks.SCULK_SENSOR.defaultBlockState(), Block.UPDATE_CLIENTS);
-        else if (dx == 0 && dz == -2) level.setBlock(on, Blocks.SCULK_SHRIEKER.defaultBlockState().setValue(SculkShriekerBlock.CAN_SUMMON, false), Block.UPDATE_CLIENTS);
+        for (int y = s.floor + 1; y <= s.floor + 5; y++)
+            if (s.fallen(m.set(x, y, z)) && level.getBlockState(m).isAir()) level.setBlock(m, (mix(h + y) & 3) == 0 ? cobble : brick, Block.UPDATE_CLIENTS);
+        // the well's mouth: a low rim, open toward whoever stood there last, and the catalyst grown where its heart was
+        if (dx == 0 && dz == 0) level.setBlock(m.set(x, s.floor, z), Blocks.SCULK_CATALYST.defaultBlockState(), Block.UPDATE_CLIENTS);
+        else if (Math.abs(dx) + Math.abs(dz) == 1) level.setBlock(m.set(x, s.floor, z), sculk, Block.UPDATE_CLIENTS);
+        else if (d > 1.9 && d < 2.4 && (h & 7) != 0 && level.getBlockState(m.set(x, s.floor + 1, z)).isAir()) level.setBlock(m, Blocks.END_STONE_BRICK_SLAB.defaultBlockState(), Block.UPDATE_CLIENTS);
+        for (int k = 0; k < STOOD; k++) {
+            if (k == s.went() || x != s.x(k, PLACE) || z != s.z(k, PLACE)) continue;
+            // what is left of one of them, some sunk lower than others
+            int feet = s.want(d) + 1, tall = (mix(s.seed + k * 91L) & 3) == 0 ? 1 : 2;
+            for (int y = 0; y < tall; y++) level.setBlock(m.set(x, feet + y, z), sculk, Block.UPDATE_CLIENTS);
+            if (level.getBlockState(m.set(x, feet + tall, z)).isAir()) level.setBlock(m, k % 3 == 1 ? Blocks.SCULK_SENSOR.defaultBlockState()
+                    : Blocks.SCULK_VEIN.defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true), Block.UPDATE_CLIENTS);
+        }
+        List<BlockPos> urns = s.urns();
+        for (int i = 0; i < urns.size(); i++) {
+            BlockPos at = urns.get(i);
+            if (at.getX() != x || at.getZ() != z) continue;
+            boolean went = i == urns.size() - 1;
+            // the one outside stands on the shoal as it lies
+            if (went) at = ground(level, s, x, z);
+            if (at == null || !level.getBlockState(at).canBeReplaced()) continue;
+            level.getChunk(at).removeBlockEntity(at); // a ProtoChunk keeps stale block entities
+            level.setBlock(at, ModEndStone.FIRST_URN.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+            RandomizableContainer.setBlockEntityLootTable(level, RandomSource.create(h), at, went ? WENT : LOOT);
+        }
+    }
+
+    /** The block over the shoal's own top outside the ring, or null if there is none near the floor's height. */
+    @Nullable
+    private static BlockPos ground(WorldGenLevel level, Site s, int x, int z) {
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int y = s.floor + SUNK + (int) SLOPE + 1; y >= s.floor - 1; y--)
+            if (level.getBlockState(m.set(x, y, z)).isSolidRender(level, m) && level.getBlockState(m.above()).canBeReplaced()) return new BlockPos(x, y + 1, z);
+        return null;
     }
 }
