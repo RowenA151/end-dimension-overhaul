@@ -1,0 +1,16 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "alexsmobs"
+    }
+  ],
+  "type": "neoforge:add_spawns",
+  "structures": "minecraft:end_city",
+  "spawners": {
+    "type": "minecraft:enderman",
+    "weight": 10,
+    "minCount": 4,
+    "maxCount": 4
+  }
+}

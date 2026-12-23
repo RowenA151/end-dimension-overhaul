@@ -46,8 +46,11 @@ import net.minecraft.world.level.Level;
  * feral (they flee, until a lead or a Chorus Fruit calms them). Inside a living domain it brews faster. Fed one ingredient it brews at once, with no awkward base (the ingredient is mixed into an Awkward
  * Potion, or a Water Bottle if Awkward takes nothing from it); it bubbles in the potion's colour while it works, then
  * holds a few sticky clumps of the potion that an empty hand takes one at a time. A lead keeps and moves it; it is
- * saved like a pet. Killing one leaves Brewer Residue. Sneaking with an empty hand empties it (the brew is lost, any
- * clumps drop); fed its own Residue it brews itself, and a baby Brewer buds off beside it, once a day.
+ * saved like a pet. A wild one mostly carries a clump of some spilled potion.
+ * Killed, it leaves the clump it was brewing (Rowen 2026-12-22), or an Awkward one if it was empty.
+ * Sneaking with an empty hand empties it (the brew is lost, any clumps drop). Gunpowder in its potion makes its clumps
+ * splash ones; too much makes it {@link Overfull}. Fed a small mushroom (item tag
+ * {@code brewer_bud_food}) it ferments: it brews itself, and a baby Brewer buds off beside it, once a day.
  */
 public class EndBrewer extends PathfinderMob implements io.github.rowena151.endoverhaul.anim.SafeGeoEntity {
     public static final int IDLE = 0, BREWING = 1, READY = 2;
@@ -60,6 +63,12 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
     private static final EntityDataAccessor<Boolean> DATA_FERAL = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.BOOLEAN);
     /** Turning into (or out of) an Ingestor: {@link #STEADY}, {@link #LEAVING} its old shape, {@link #ARRIVING} in its new one. */
     private static final EntityDataAccessor<Integer> DATA_CHANGE = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.INT);
+    /** Gunpowder in the potion it brews or holds: with any, its clumps are splash ones. */
+    private static final EntityDataAccessor<Integer> DATA_GUNPOWDER = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.INT);
+    /** Overfull: stretched to its limit, it runs up to someone and bursts. */
+    private static final EntityDataAccessor<Boolean> DATA_OVERFULL = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.BOOLEAN);
+    /** Overfull and swelling: the ticks it takes until it bursts (0: it isn't swelling). */
+    private static final EntityDataAccessor<Integer> DATA_FUSE = SynchedEntityData.defineId(EndBrewer.class, EntityDataSerializers.INT);
     public static final int STEADY = 0, LEAVING = 1, ARRIVING = 2;
     /** Ticks a one-shot takes to blend in before its clip starts (Anims.actions; the change's first clip uses the same). */
     protected static final int BLEND = 3;
@@ -69,7 +78,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
     @Nullable
     private Holder<Potion> potion;
     private int brewTicks, clumps;
-    /** Brewing itself (fed its own Residue): the brew ends in a bud, not clumps. */
+    /** Brewing itself (fed a mushroom): the brew ends in a bud, not clumps. */
     private boolean budding;
     /** Game time it may bud again; a baby's ticks until it grows up. */
     private long nextBud;
@@ -81,6 +90,11 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
     private int changeTicks, catchTicks;
     /** Client: its own tick when the change it is in began. */
     private int changeSeen;
+    /** Client: its own tick when it was seen to become Overfull, or to settle (never: long ago). */
+    private int overfullSeen = Integer.MIN_VALUE / 2;
+    /** Placed by world generation to be Overfull, once it can see whether it has the room. */
+    private boolean overfillSoon;
+    private final Overfull overfull = new Overfull(this);
 
     private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
             software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
@@ -148,7 +162,16 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         for (String p : basePoses()) poses.put(p, io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(model, p));
         var leave = io.github.rowena151.endoverhaul.anim.Anims.hold(model, leaveAnim());
         var arrive = io.github.rowena151.endoverhaul.anim.Anims.hold(model, arriveAnim());
+        java.util.Map<String, software.bernie.geckolib.animation.RawAnimation> full = new java.util.HashMap<>();
+        if (canOverfill()) for (String p : new String[] {"idle", "walk", "run", "swell"}) full.put(p, io.github.rowena151.endoverhaul.anim.Anims.loop(Overfull.MODEL, p));
         controllers.add(new io.github.rowena151.endoverhaul.anim.GaitController<>(this, "base", 5, state -> {
+            if (overfull()) {
+                String p = overfullPose(state.isMoving());
+                state.getController().transitionLength(4);
+                state.setControllerSpeed("run".equals(p) ? io.github.rowena151.endoverhaul.anim.Anims.gait(this, 3.4, 0.5F, 2.0F)
+                        : "walk".equals(p) ? io.github.rowena151.endoverhaul.anim.Anims.gait(this, 0.7, 0.5F, 2.0F) : 1F);
+                return state.setAndContinue(full.computeIfAbsent(p, k -> io.github.rowena151.endoverhaul.anim.Anims.loop(Overfull.MODEL, k)));
+            }
             int change = isDeadOrDying() ? STEADY : change();
             // Swapped in mid-change, it must stand in the new clip's first pose at once: no blend from its rest pose.
             state.getController().transitionLength(change == ARRIVING ? 0 : change == LEAVING ? BLEND : 5);
@@ -162,7 +185,18 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             return state.setAndContinue("idle".equals(p) ? idles.pick(this) : poses.computeIfAbsent(p, k -> io.github.rowena151.endoverhaul.anim.Anims.loopOrHold(model, k)));
         }));
         controllers.add(io.github.rowena151.endoverhaul.anim.Anims.moods(this, model, true));
-        controllers.add(io.github.rowena151.endoverhaul.anim.Anims.actions(this, model, actionAnims()));
+        var actions = io.github.rowena151.endoverhaul.anim.Anims.actions(this, model, actionAnims());
+        if (canOverfill()) for (String a : new String[] {Overfull.TIP, "jolt"}) actions.triggerableAnim(a, io.github.rowena151.endoverhaul.anim.Anims.once(Overfull.MODEL, a));
+        controllers.add(actions);
+    }
+
+    /** Overfull: swelling, running at someone, waddling about, or standing. */
+    private String overfullPose(boolean moving) {
+        String tour = io.github.rowena151.endoverhaul.anim.Anims.tourPose(this); // dev only: null outside the tour
+        if (tour != null) return tour;
+        if (fuse() > 0 || isDeadOrDying()) return "swell";
+        double dx = getX() - xo, dz = getZ() - zo;
+        return !moving ? "idle" : dx * dx + dz * dz > 0.0036 ? "run" : "walk";
     }
 
     /**
@@ -192,6 +226,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
     }
 
     protected void playAction(String anim) {
+        if (overfull() && !anim.equals(Overfull.TIP) && !anim.equals("jolt")) return; // the other clips are for its own body
         if (!level().isClientSide && !isDeadOrDying()) triggerAnim(io.github.rowena151.endoverhaul.anim.Anims.ACTION, anim);
     }
 
@@ -199,15 +234,133 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
     protected void actuallyHurt(DamageSource source, float amount) {
         float before = getHealth();
         super.actuallyHurt(source, amount);
-        if (getHealth() < before && getHealth() > 0.0F) playAction("hurt");
+        if (getHealth() < before && getHealth() > 0.0F) playAction(overfull() ? "jolt" : "hurt");
     }
 
     @Override
     protected void tickDeath() {
-        if (++deathTime >= deathTicks() && !level().isClientSide && !isRemoved()) {
+        if (++deathTime >= (overfull() ? 1 : deathTicks()) && !level().isClientSide && !isRemoved()) {
             level().broadcastEntityEvent(this, (byte) 60);
             remove(RemovalReason.KILLED);
         }
+    }
+
+    /** Killed while Overfull, it bursts; removed by a command or the void, it is only gone. */
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (dead && overfull() && level() instanceof ServerLevel sl && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY))
+            overfull.burst(sl, source.getEntity() instanceof net.minecraft.world.entity.LivingEntity by ? by : null);
+    }
+
+    /** Overfull, what it held went into the burst. */
+    @Override
+    protected boolean shouldDropLoot() {
+        return !overfull() && super.shouldDropLoot();
+    }
+
+    /** It has burst: nothing is left of it. */
+    void popped() {
+        dead = true;
+        dropLeash(true, true);
+        triggerOnDeathMobEffects(RemovalReason.KILLED);
+        discard();
+    }
+
+    // ---- gunpowder ----
+
+    /** Whether this kind can be overfilled: an Ingestor can't. */
+    protected boolean canOverfill() {
+        return true;
+    }
+
+    public int gunpowder() {
+        return entityData.get(DATA_GUNPOWDER);
+    }
+
+    public boolean overfull() {
+        return entityData.get(DATA_OVERFULL);
+    }
+
+    /** What it does while Overfull. */
+    public Overfull overfullness() {
+        return overfull;
+    }
+
+    int fuse() {
+        return entityData.get(DATA_FUSE);
+    }
+
+    void setFuse(int ticks) {
+        entityData.set(DATA_FUSE, ticks);
+    }
+
+    /** Overfull from now on, with a clump of {@code potion} in it. */
+    void holdOverfull(Holder<Potion> potion) {
+        this.potion = potion;
+        brewTicks = 0;
+        clumps = 1;
+        overfill();
+    }
+
+    /** Overfull with what it holds. A brew that isn't done waits: settled, it goes on with it. */
+    private void overfill() {
+        budding = false;
+        entityData.set(DATA_STATE, READY);
+        entityData.set(DATA_COLOR, new PotionContents(potion).getColor());
+        entityData.set(DATA_GUNPOWDER, io.github.rowena151.endoverhaul.config.OverfullConfig.gunpowder());
+        entityData.set(DATA_OVERFULL, true);
+        refreshDimensions();
+    }
+
+    /** For world generation, which may not look at the blocks round it: it becomes a wild Overfull one on its first tick. */
+    public void overfillLater() {
+        overfillSoon = true;
+    }
+
+    /** Back to its own size, calm, with its splash clumps and room for more gunpowder. */
+    private void settle() {
+        entityData.set(DATA_OVERFULL, false);
+        entityData.set(DATA_FUSE, 0);
+        entityData.set(DATA_GUNPOWDER, 1);
+        if (clumps <= 0) entityData.set(DATA_STATE, BREWING);
+        overfull.settled();
+        setTarget(null);
+        refreshDimensions();
+        calm();
+    }
+
+    /** One more gunpowder in the potion it brews or holds. */
+    private InteractionResult addGunpowder(ServerLevel sl, Player player, ItemStack held) {
+        boolean last = gunpowder() + 1 >= io.github.rowena151.endoverhaul.config.OverfullConfig.gunpowder();
+        if (potion == null || potion.value().getEffects().isEmpty() || last && !Overfull.fits(this)) {
+            sl.playSound(null, blockPosition(), ModSounds.END_BREWER_REFUSE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
+            return InteractionResult.CONSUME;
+        }
+        held.consume(1, player);
+        if (last) {
+            overfill();
+            overfull.tipOver(sl, player);
+            return InteractionResult.SUCCESS;
+        }
+        entityData.set(DATA_GUNPOWDER, gunpowder() + 1);
+        playAction("feed");
+        // it hisses higher and fizzes harder the fuller it is
+        sl.playSound(null, blockPosition(), ModSounds.END_BREWER_FILL.get(), SoundSource.NEUTRAL, 1.0F, 0.85F + 0.15F * gunpowder());
+        sl.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFF000000 | liquidColor()), getX(), getY() + getBbHeight(), getZ(), 5 * gunpowder(), 0.2, 0.1, 0.2, 1.0);
+        return InteractionResult.SUCCESS;
+    }
+
+    /** {@code n} clumps of what it holds: splash ones if there is gunpowder in it. */
+    private ItemStack clumpsOf(Holder<Potion> potion, int n) {
+        ItemStack clump = PotionClumpItem.of(potion, n);
+        if (gunpowder() > 0) clump.set(ModBrewer.SPLASH.get(), net.minecraft.util.Unit.INSTANCE);
+        return clump;
+    }
+
+    @Override
+    public net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
+        return overfull() ? Overfull.SIZE : super.getDefaultDimensions(pose);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -220,19 +373,23 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         goalSelector.addGoal(1, new PanicGoal(this, 1.4) {
             @Override
             public boolean canUse() {
-                return state() != BREWING && super.canUse(); // it keeps still while it brews
+                return state() != BREWING && !overfull() && super.canUse(); // it keeps still while it brews
             }
         });
+        if (canOverfill()) {
+            goalSelector.addGoal(1, new Overfull.RushGoal(this));
+            targetSelector.addGoal(1, new Overfull.SeekGoal(this));
+        }
         goalSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.AvoidEntityGoal<>(this, Player.class, (float) Math.max(1, EndOverhaulConfig.brewerFeralFlee()), 1.0, 1.4) {
             @Override
             public boolean canUse() {
-                return feral() && state() != BREWING && !isLeashed() && EndOverhaulConfig.brewerFeralFlee() > 0 && super.canUse();
+                return feral() && !overfull() && state() != BREWING && !isLeashed() && EndOverhaulConfig.brewerFeralFlee() > 0 && super.canUse();
             }
         });
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6, 0.0F) {
             @Override
             public boolean canUse() {
-                return state() == IDLE && super.canUse(); // it keeps still while it brews
+                return (state() == IDLE || feral() && state() == READY || overfull()) && super.canUse(); // it keeps still while it brews; a wild one wanders with what it holds
             }
         });
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0F));
@@ -248,6 +405,9 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         b.define(DATA_FERAL, false);
         b.define(DATA_SWELL, 0);
         b.define(DATA_CHANGE, STEADY);
+        b.define(DATA_GUNPOWDER, 0);
+        b.define(DATA_OVERFULL, false);
+        b.define(DATA_FUSE, 0);
     }
 
     @Override
@@ -266,14 +426,19 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         if (DATA_BABY.equals(key)) refreshDimensions();
         if (DATA_CHANGE.equals(key)) changeSeen = tickCount;
+        if (DATA_OVERFULL.equals(key)) {
+            refreshDimensions();
+            if (level().isClientSide && tickCount > 1) overfullSeen = tickCount; // not one that has only come into view
+        }
         super.onSyncedDataUpdated(key);
     }
 
     /** How big it is drawn: a Brewer swells with the breath it is fed. */
     public float renderScale() {
         if (change() == LEAVING) return 1.9F; // what swell_up ends at, and grow_out starts from
+        if (overfull()) return 0.8F; // its own model, made 38 pixels tall for a body of 1.9 blocks
         // Drawn on the client, so no config here: about 1.9x at the default 8 feeds, never past 2x.
-        return Math.min(2.0F, 1.0F + 0.1125F * entityData.get(DATA_SWELL));
+        return Math.min(2.0F, 1.0F + 0.1125F * entityData.get(DATA_SWELL) + 0.06F * Math.min(4, gunpowder()));
     }
 
     /** Whether it is changing shape: {@link #STEADY}, {@link #LEAVING} or {@link #ARRIVING}. */
@@ -300,7 +465,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         return switch (change()) {
             case LEAVING -> ChangeGlow.flashIn(changeTime(partialTick), leaveTicks() / 20F);
             case ARRIVING -> ChangeGlow.flashOut(changeTime(partialTick));
-            default -> 0;
+            default -> ChangeGlow.flashOut((tickCount - overfullSeen + partialTick) / 20F); // stretched into an Overfull one, or settled
         };
     }
 
@@ -312,7 +477,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
     /** It stands still while it changes shape, and while an Ingestor pours into it. */
     @Override
     protected boolean isImmobile() {
-        return super.isImmobile() || change() != STEADY || catchTicks > 0;
+        return super.isImmobile() || change() != STEADY || catchTicks > 0 || overfull.tipping();
     }
 
     /** Server, every tick of a change ({@code tick} from 1): its clip's breath and noise. */
@@ -415,6 +580,18 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         entityData.set(DATA_FERAL, feral);
     }
 
+    /** A wild one, as it is set down: feral, and most still hold some of the spilled potion they grew from ({@code r}: the place's own dice). */
+    public void makeWild(net.minecraft.util.RandomSource r) {
+        setFeral(true);
+        if (r.nextDouble() >= EndOverhaulConfig.brewerWildBrewChance()) return;
+        BuiltInRegistries.POTION.getRandomElementOf(ModBrewer.WILD_BREWS, r).ifPresent(p -> {
+            potion = p;
+            clumps = 1;
+            entityData.set(DATA_STATE, READY);
+            entityData.set(DATA_COLOR, new PotionContents(p).getColor());
+        });
+    }
+
     public boolean budding() {
         return budding;
     }
@@ -482,6 +659,14 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (change() != STEADY) return InteractionResult.PASS; // busy changing shape
         ItemStack held = player.getItemInHand(hand);
+        if (overfull()) {
+            // Too full for anything but a Chorus Fruit (and a lead or a name).
+            if (!held.is(Items.CHORUS_FRUIT)) return super.mobInteract(player, hand);
+            if (level().isClientSide) return InteractionResult.SUCCESS;
+            held.consume(1, player);
+            settle();
+            return InteractionResult.SUCCESS;
+        }
         if (held.is(ModBrewer.BREWER_CAGE_ITEM.get()) && !BrewerCageItem.filled(held) && !(this instanceof Ingestor)) {
             // Caught in a cage (T17), to be carried off and set down somewhere else. Only a calm one goes in quietly.
             if (feral() || isLeashed() || isPassenger() || isVehicle()) {
@@ -502,9 +687,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             if (state() == IDLE) return super.mobInteract(player, hand);
             if (level().isClientSide) return InteractionResult.SUCCESS;
             if (state() == READY && potion != null && clumps > 0) {
-                ItemStack drop = new ItemStack(ModBrewer.POTION_CLUMP.get(), clumps);
-                drop.set(DataComponents.POTION_CONTENTS, new PotionContents(potion));
-                spawnAtLocation(drop, getBbHeight() * 0.5F);
+                spawnAtLocation(clumpsOf(potion, clumps), getBbHeight() * 0.5F);
             }
             empty();
             level().playSound(null, blockPosition(), ModSounds.END_BREWER_GIVE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
@@ -523,14 +706,14 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             // The client knows only the state (clumps aren't synced): it predicts a take whenever the Brewer is ready.
             if (level().isClientSide) return state() == READY ? InteractionResult.SUCCESS : super.mobInteract(player, hand);
             if (state() != READY || clumps <= 0 || potion == null) return super.mobInteract(player, hand);
-            ItemStack clump = new ItemStack(ModBrewer.POTION_CLUMP.get());
-            clump.set(DataComponents.POTION_CONTENTS, new PotionContents(potion));
-            player.setItemInHand(hand, clump);
+            player.setItemInHand(hand, clumpsOf(potion, 1));
             playAction("take_clump");
             level().playSound(null, blockPosition(), ModSounds.END_BREWER_GIVE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
             if (--clumps <= 0) empty();
             return InteractionResult.SUCCESS;
         }
+        if (held.is(net.neoforged.neoforge.common.Tags.Items.GUNPOWDERS) && state() != IDLE && canOverfill() && !feral() && !isBaby())
+            return level() instanceof ServerLevel sl ? addGunpowder(sl, player, held) : InteractionResult.SUCCESS;
         if (state() != IDLE || feral() || isBaby() || held.is(Items.LEAD) || held.is(Items.NAME_TAG)) return super.mobInteract(player, hand);
         if (held.is(io.github.rowena151.endoverhaul.registry.ModMaterials.BREATH_GEL.get())) {
             // Breath Gel, where breath hangs (a living domain or a Heart's zone): it swells toward an Ingestor.
@@ -559,8 +742,8 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             }
             return InteractionResult.SUCCESS;
         }
-        if (held.is(ModBrewer.BREWER_RESIDUE.get())) {
-            // Its own residue: it brews itself, and buds. Once a day.
+        if (held.is(ModBrewer.BUD_FOOD)) {
+            // A mushroom ferments in it as yeast does: it brews itself, and buds. Once a day.
             if (level().isClientSide) return InteractionResult.SUCCESS;
             if (level().getGameTime() < nextBud) {
                 level().playSound(null, blockPosition(), ModSounds.END_BREWER_REFUSE.get(), SoundSource.NEUTRAL, 1.0F, 1.0F);
@@ -598,10 +781,27 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         level().playSound(null, blockPosition(), ModSounds.END_BREWER_DRINK.get(), SoundSource.NEUTRAL, 0.8F, 1.15F);
     }
 
+    /**
+     * What it leaves when killed: every clump it holds ready, or the brew it was at as one clump, or, with nothing in it, a
+     * clump of the Awkward base all its brews start from.
+     */
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel sl, DamageSource source, boolean byPlayer) {
+        super.dropCustomDeathLoot(sl, source, byPlayer);
+        if (this instanceof Ingestor) return; // spills its culture
+        boolean full = potion != null && state() != IDLE;
+        int n = !full ? EndOverhaulConfig.brewerEmptyDrop() : state() == READY ? clumps : EndOverhaulConfig.brewerBrewingDrop();
+        if (n > 0) spawnAtLocation(full ? clumpsOf(potion, n) : PotionClumpItem.of(Potions.AWKWARD, n), getBbHeight() * 0.5F);
+        empty(); // out of its bulb, as it falls
+    }
+
     private void empty() {
         potion = null;
         budding = false;
         clumps = 0;
+        entityData.set(DATA_GUNPOWDER, 0);
+        entityData.set(DATA_OVERFULL, false);
+        entityData.set(DATA_FUSE, 0);
         entityData.set(DATA_STATE, IDLE);
         entityData.set(DATA_COLOR, 0x7FB8FF);
     }
@@ -609,7 +809,13 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
     @Override
     public void aiStep() {
         super.aiStep();
+        if (isAlive()) overfull.tick();
+        if (isRemoved()) return; // it burst
         if (!(level() instanceof ServerLevel sl)) return;
+        if (overfillSoon && (tickCount < 2 || tickCount % 20 == 0)) {
+            // as soon as there is room for it: a broken cage has none
+            if (!feral() || Overfull.wildBeside(this, random)) overfillSoon = false;
+        }
         if (catchTicks > 0) catchTicks--;
         if (change() != STEADY && isAlive()) {
             changing(sl, ++changeTicks);
@@ -622,7 +828,10 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
                 io.github.rowena151.endoverhaul.alive.Minds.welcome(this); // small again: one of the others comes to see who it is
             }
         }
-        if (feral() && isLeashed()) calm(); // led home on a lead, it settles
+        if (feral() && isLeashed()) {
+            if (overfull() && getLeashHolder() instanceof Player p) overfull.ledBy(p); // as full as ever, but after someone else
+            calm();
+        } // led home on a lead, it settles
         if (isBaby() && --growTicks <= 0) setBaby(false);
         // Brewing runs on its own clock (a NoAI Brewer still brews).
         if (state() != BREWING) return;
@@ -733,6 +942,12 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         if (groveWild) tag.putBoolean("GroveWild", true);
         tag.putLong("NextBud", nextBud);
         tag.putInt("BreathFed", breathFed());
+        tag.putInt("Gunpowder", gunpowder());
+        if (overfillSoon) tag.putBoolean("OverfillSoon", true);
+        if (overfull()) {
+            tag.putBoolean("Overfull", true);
+            overfull.save(tag);
+        }
         if (change() == LEAVING) tag.putBoolean("Changing", true);
         if (isBaby()) tag.putInt("GrowTicks", growTicks);
         if (potion != null) potion.unwrapKey().ifPresent(k -> tag.putString("Potion", k.location().toString()));
@@ -746,6 +961,7 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
         setFeral(tag.getBoolean("Feral"));
         groveWild = tag.getBoolean("GroveWild");
         nextBud = tag.getLong("NextBud");
+        overfillSoon = tag.getBoolean("OverfillSoon");
         entityData.set(DATA_SWELL, Math.max(0, tag.getInt("BreathFed")));
         setChange(tag.getBoolean("Changing") ? LEAVING : STEADY); // caught mid-change: it starts over
         budding = false;
@@ -765,11 +981,15 @@ public class EndBrewer extends PathfinderMob implements io.github.rowena151.endo
             return;
         }
         // A state it could never leave (no potion, an unknown state, ready with nothing to take) is an empty Brewer.
-        if (potion == null || s <= IDLE || s > READY || (s == READY && clumps <= 0) || (s == BREWING && brewTicks <= 0 && clumps < 0)) empty();
+        if (potion == null || s <= IDLE || s > READY || (s == READY && clumps <= 0 && brewTicks <= 0) || (s == BREWING && brewTicks <= 0 && clumps < 0)) empty();
         else {
             entityData.set(DATA_STATE, s);
             entityData.set(DATA_COLOR, new PotionContents(potion).getColor());
+            entityData.set(DATA_GUNPOWDER, Math.max(0, tag.getInt("Gunpowder")));
+            entityData.set(DATA_OVERFULL, tag.getBoolean("Overfull") && s == READY && canOverfill());
+            overfull.load(tag);
         }
+        refreshDimensions();
     }
 
     @Override

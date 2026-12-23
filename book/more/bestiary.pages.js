@@ -83,13 +83,13 @@ beast('lith', 'The Lith', 'The Wastes, on a lane between two islands; wandering 
  ['Drops','24 to 40 End Stone, once it has crumbled']]),
 beast('end-brewer', 'End Brewer', 'Caged on Domain City ships, feral in Decaying Cities', ['A brewing stand that lives. Feed it one ingredient and it brews with no base. Take the clump by hand, or in a bottle for a longer potion.', 'Crouch with an empty hand to empty it.'], [
  ['Health','6 hearts'],
- ['Leavings','Feed it its own Brewer Residue and it buds a small one.'],
+ ['Budding','Feed it Duskcap Sprouts or a Brown Mushroom and it buds a small one, once a day.'],
  ['Grow it','Eight Breath Gel in a living domain make it an Ingestor.'],
- ['Drops','1 or 2 Brewer Residue']]),
+ ['Drops','The Potion Clump it was brewing. Most wild ones hold one already. An empty one leaves an Awkward Clump, which a glass bottle turns into an Awkward Potion.']]),
 beast('ingestor', 'The Ingestor', 'Wherever you grow one, in a living domain', ['A Brewer grown huge. It no longer brews. Give it one thing to grow, and it makes one more each day, up to eight.', 'Take them with an empty hand. Crouch to empty it.'], [
  ['Health','30 hearts'],
  ['It will grow','Phantom Membrane, Coral Dust, Chorus Fruit, Stabilised Chorus Fruit, Void Tears, Shelf Crystal, Moth Dust, Wyrm Scale, Breath Gel, Tendril Pods, Driftberries or Husk Segments'],
- ['Drops','3 to 6 Brewer Residue']]),
+ ['Drops','What it was growing, and 2 to 4 Breath Gel']]),
 beast('shardmole', 'Shardmole', 'The Crystal Shelf', ['A low digger with the Shelf growing out of its back. Walk up without crouching and it buries itself until only the crystals show.', 'Buried, it takes a quarter of the damage. Leave it six quiet seconds and up it comes.'], [
  ['Health','5 hearts'],
  ['Finds ore','Feed it an Amethyst Shard, in any dimension. It walks to the nearest buried ore within about ten blocks, points at the ground like a hunting dog, digs in, and throws up bits of that ore. Dig straight down there.'],

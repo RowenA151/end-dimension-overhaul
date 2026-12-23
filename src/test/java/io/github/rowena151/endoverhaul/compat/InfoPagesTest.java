@@ -27,7 +27,7 @@ class InfoPagesTest {
         JsonObject lang = JsonParser.parseString(Files.readString(assets.resolve("lang/en_us.json"))).getAsJsonObject();
         List<String> bad = new ArrayList<>();
         try (Stream<Path> models = Files.list(assets.resolve("models/item"))) {
-            for (Path m : models.toList()) {
+            for (Path m : models.filter(Files::isRegularFile).toList()) {
                 String id = m.getFileName().toString().replace(".json", "");
                 if (!NOT_ITEMS.contains(id) && !FRAMES.matcher(id).matches() && !EndInfo.ids().contains(id)) bad.add("no info page: " + id);
             }

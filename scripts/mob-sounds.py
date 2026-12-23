@@ -1358,6 +1358,33 @@ def _(R, v):
     return mix((churn, 0, 1), (rec("creak_b", 0.4, 1.0, [(0, 1.0), (1, 0.6)], fade=(0.3, 0.2)), 0.05, 0.4), (rec("bowed_glass", 0.1, 1.0, [(0, 1.1), (1, 0.55)], fade=(0.4, 0.3)), 0.1, 0.3), (rec("squelch", 0.1, 0.6, 0.5), 1.25, 1.1), (rec("wine_knock", 0, 0.35, 0.5), 1.3, 0.5))
 
 
+@sound("end_brewer.fill", -22, 3, "End Brewer fizzes")
+def _(R, v):  # gunpowder: a pour of grit, then the brew takes it with a hiss
+    p = [1, 0.95, 1.06][v]
+    return mix((rec("sandpaper", 0.2 + 0.3 * v, 0.3, 1.3 * p, fade=(0.03, 0.15)), 0, 0.5), (hit("plop", 0, 0.25, 0.95 * p), 0.1, 0.6), (rec("fizz", 0.1, 0.9, 1.05 * p, fade=(0.05, 0.6)), 0.16, 1), (rec("creak_b", 0.4, 0.4, 0.8 * p, fade=(0.1, 0.2)), 0.3, 0.3))
+
+
+@sound("end_brewer.overfill", -17, 1, "End Brewer strains to hold it all in")
+def _(R, v):  # it balloons (0 to 0.4 s), the cork leaps, and is slammed home (0.72 s, the clip's)
+    grow = shape(rec("balloon", 0.1, 0.55, [(0, 0.6), (1, 1.0)], fade=(0.02, 0.1)), [(0, 0.5), (1, 1)])
+    return mix((grow, 0, 0.8), (rec("gurgle", 0.5, 0.7, [(0, 0.7), (1, 1.2)], fade=(0.05, 0.2)), 0, 0.9), (rec("bowed_glass", 0.1, 0.6, [(0, 0.7), (1, 1.2)], fade=(0.1, 0.2)), 0.05, 0.3),
+               (rec("cork", 0.65, 0.2, 0.7), 0.34, 1.0), (rec("wine_knock", 0, 0.4, 0.6), 0.72, 1.1), (hit("bottles_b", 1, 0.5, 0.8), 0.74, 0.6), (rec("fizz", 0.2, 0.8, 0.9, fade=(0.2, 0.5)), 0.5, 0.35))
+
+
+@sound("end_brewer.fuse", -19, 2, "End Brewer is about to burst")
+def _(R, v):  # 1.5 s (ChargeSounds): fizz, creak and rattling cork, all climbing until it bursts
+    x = mix((rec("fizz", 0.1, 1.9, [(0, 0.8), (1, 1.5)], fade=(0.02, 0.03)), 0, 1), (rec("balloon", 0.05, 1.0, [(0, 0.6), (1, 1.2)], fade=(0.1, 0.03)), 0.35, 0.5),
+            (rec("straw", 0.4 + v, 1.75, [(0, 0.8), (1, 1.4)], fade=(0.05, 0.03)), 0, 0.6), (rec("bowed_glass", 0.1, 1.4, [(0, 0.8), (1, 1.6)], fade=(0.4, 0.03)), 0.08, 0.3),
+            *[(rec("cork", 0.65, 0.1, 1.2 + 0.1 * i), 1.5 - 0.3 * (5 - i) * 0.86 ** i, 0.25 + 0.08 * i) for i in range(5)])
+    return shape(x[:int(1.5 * SR)], [(0, 0.35), (0.7, 0.75), (1, 1)])
+
+
+@sound("end_brewer.burst", -12, 2, "End Brewer bursts")
+def _(R, v):  # cork and glass at 0, the brew slapping down round it
+    return space(R, mix((rec("bottle_smash", 0.12, 0.8, 0.8), 0, 1), (rec("blast", 0.0, 0.7, 0.8, fade=(0.002, 0.5)), 0, 0.6), (rec("window_break", 0.0, 0.9, [0.95, 1.05][v], fade=(0.002, 0.5)), 0.02, 0.6),
+                        (rec(["splash_a", "splash_b"][v], 0.0, 0.8, 0.8, fade=(0.002, 0.4)), 0.03, 0.9), (hits(R, "glass_a", 5, 0.09, 0.2, 1.1), 0.3, 0.3)), 0.3, 0.12, 6000)
+
+
 @sound("end_brewer.bud", -22, 2, "End Brewer buds")
 def _(R, v):
     return mix((rec("wet_shake_b", 0.1, 0.4, 0.95), 0, 0.8), (rec("cork", 0.65, 0.2, [1.1, 1.25][v]), 0.3, 0.9), (rec("teacup", 0, 0.3, 1.3), 0.38, 0.5))

@@ -1,0 +1,11 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "alexsmobs"
+    }
+  ],
+  "type": "neoforge:remove_spawns",
+  "biomes": "#endoverhaul:alexs_mobs/no_farseer",
+  "entity_types": "alexsmobs:farseer"
+}

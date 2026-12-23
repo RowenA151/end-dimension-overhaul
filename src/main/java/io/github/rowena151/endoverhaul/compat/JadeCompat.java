@@ -139,6 +139,7 @@ public class JadeCompat implements IWailaPlugin {
             if (b.potion() == null) return;
             data.putString("Potion", Potion.getName(Optional.of(b.potion()), "item.minecraft.potion.effect."));
             data.putInt("Clumps", b.clumps());
+            data.putInt("Fill", io.github.rowena151.endoverhaul.config.OverfullConfig.gunpowder());
         }
 
         @Override
@@ -157,6 +158,11 @@ public class JadeCompat implements IWailaPlugin {
             }
             if (b.breathFed() > 0 && d.contains("Breath"))
                 t.add(Component.translatable("jade.endoverhaul.brewer.swell", b.breathFed(), d.getInt("Breath")).withStyle(ChatFormatting.GRAY));
+            if (b.overfull()) {
+                if (d.contains("Potion")) t.add(Component.translatable(d.getString("Potion")));
+                t.add(Component.translatable("jade.endoverhaul.brewer.overfull").withStyle(ChatFormatting.GRAY));
+                return;
+            }
             if (d.getBoolean("Feral")) t.add(Component.translatable("jade.endoverhaul.brewer.feral").withStyle(ChatFormatting.GRAY));
             if (b.isBaby()) {
                 t.add(Component.translatable("jade.endoverhaul.brewer.young").withStyle(ChatFormatting.GRAY));
@@ -177,6 +183,8 @@ public class JadeCompat implements IWailaPlugin {
             } else if (b.state() == EndBrewer.READY) {
                 t.add(Component.translatable("jade.endoverhaul.brewer.clumps", d.getInt("Clumps")).withStyle(ChatFormatting.GRAY));
             }
+            if (b.gunpowder() > 0 && d.contains("Fill"))
+                t.add(Component.translatable("jade.endoverhaul.brewer.gunpowder", b.gunpowder(), d.getInt("Fill")).withStyle(ChatFormatting.GRAY));
         }
 
         @Override

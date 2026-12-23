@@ -1,0 +1,5 @@
+{
+  "sources": [
+    {"type": "endoverhaul:upfall_trims", "folder": "trims/models/armor"}
+  ]
+}
