@@ -542,6 +542,15 @@ public final class Cairns extends SavedData {
         return w == null ? List.of() : java.util.Collections.unmodifiableList(w.stacks);
     }
 
+    /** Whether {@code at} is in one of the well's stacks, or where one still has to grow. */
+    public boolean holds(BlockPos heart, BlockPos at) {
+        Well w = wellIfAny(heart);
+        if (w == null) return false;
+        for (Stack s : w.stacks)
+            if (s.base.getX() == at.getX() && s.base.getZ() == at.getZ() && at.getY() >= s.base.getY() && at.getY() <= s.base.getY() + s.target) return true;
+        return false;
+    }
+
     /** Takes on a stack someone else raised (a test's, or a command's), as this well's. */
     public Stack adopt(BlockPos heart, BlockPos base, int kind, int target, int built) {
         Stack s = new Stack(base, kind, target, built);

@@ -210,6 +210,27 @@ public final class FirstWellGameTests {
         });
     }
 
+    /** A First that walks over a cairn leaves no sculk on it: a block turned to sculk, or a vein over it, stopped the building (2026-12-23). */
+    @GameTest(template = "empty27", timeoutTicks = 100)
+    public static void aFirstLeavesNoSculkOnItsCairn(GameTestHelper h) {
+        ground(h);
+        WellHeartBlockEntity be = well(h);
+        var level = h.getLevel();
+        BlockPos heart = h.absolutePos(CENTRE), base = h.absolutePos(new BlockPos(19, 1, 13));
+        Cairns c = Cairns.get(level);
+        c.forget(heart);
+        var first = Cairns.blockFor(0, 0, Cairns.targetHeight(0), base.getX(), base.getZ());
+        level.setBlock(base, first, 3);
+        c.adopt(heart, base, FirstWellSites.CAIRN, Cairns.targetHeight(0), 1);
+        TheFirst f = h.spawn(ModFirst.THE_FIRST.get(), new BlockPos(19, 2, 13));
+        be.adopt(f);
+        for (int i = 0; i < 60; i++) f.trail();
+        h.assertTrue(level.getBlockState(base).equals(first), "the cairn turned to " + level.getBlockState(base));
+        h.assertTrue(level.getBlockState(base.above()).isAir(), "over the cairn lies " + level.getBlockState(base.above()));
+        c.forget(heart);
+        h.succeed();
+    }
+
     @GameTest(template = "empty27", timeoutTicks = 100)
     public static void aRiteAtAGrownTotemBringsSomething(GameTestHelper h) {
         ground(h);
