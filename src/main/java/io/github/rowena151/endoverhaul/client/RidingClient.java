@@ -138,6 +138,7 @@ public final class RidingClient {
     static void tick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
+        if (wind != null && (wind.isStopped() || wind.rider != p)) wind = null; // it holds the world it blew in
         if (p == null || mc.isPaused()) return;
         // After the player's own tick, which fills the bar at a horse's pace.
         if (p.getControlledVehicle() instanceof Vaulter v) ((LocalPlayerJumpBarAccessor) p).endoverhaul$setJumpRidingScale((float) v.riderCharge());

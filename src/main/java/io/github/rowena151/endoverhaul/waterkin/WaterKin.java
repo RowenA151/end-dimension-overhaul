@@ -119,11 +119,16 @@ public abstract class WaterKin extends WaterAnimal implements io.github.rowena15
         hasImpulse = true;
     }
 
+    /** How far off it sees what it would run into, going {@code fast} blocks a tick. */
+    protected double looksAhead(double fast) {
+        return 0.7 + getBbWidth() / 2 + fast * 7;
+    }
+
     /** {@code want}, turned aside where it would leave the water or run into rock. */
     private Vec3 keepIn(Vec3 want) {
         double fast = want.length();
         if (fast < 0.004) return want;
-        double look = 0.7 + getBbWidth() / 2 + fast * 7;
+        double look = looksAhead(fast);
         Vec3 mid = position().add(0, getBbHeight() / 2, 0), dir = want.scale(1 / fast);
         for (double[] t : TURNS) {
             Vec3 d = turned(dir, t[0] * side, t[1]);

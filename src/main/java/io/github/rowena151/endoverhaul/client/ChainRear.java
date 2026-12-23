@@ -13,6 +13,8 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.LevelEvent;
 
 /**
  * A tower crystal about to throw its chain: real links (the chain it throws, {@link ChainShotRenderer}) wind round the
@@ -23,6 +25,13 @@ final class ChainRear extends Particle {
     private static final int LOST = 3, SLACK = 6;
     /** The one chain of each crystal now winding up, by entity id (render thread only). */
     private static final java.util.Map<Integer, ChainRear> SHOWN = new java.util.HashMap<>();
+
+    static void register() {
+        // the engine drops its particles without a word to them when the world changes, and each holds the world it was in
+        NeoForge.EVENT_BUS.addListener((LevelEvent.Unload e) -> {
+            if (e.getLevel().isClientSide()) SHOWN.clear();
+        });
+    }
 
     private final int owner;
     private int target, since;

@@ -552,6 +552,33 @@ public final class SmokeTest {
             var pairFrame = io.github.rowena151.endoverhaul.travel.PortalFrame.at(ow, landed.below());
             require(pairFrame != null && pairFrame.lit(ow), "the ruin frame was not lit by the trip back");
         }));
+        add.accept(new Check("an arrival in the End stays where the portal or the command led", () -> {
+            // Real players and real trips: another mod may move whoever arrives (End's Phantasm does).
+            var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "arrival"), false);
+            var fp = new net.minecraft.server.level.ServerPlayer(server, ow, cookie.gameProfile(), cookie.clientInformation());
+            var conn = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+            new io.netty.channel.embedded.EmbeddedChannel(conn);
+            server.getPlayerList().placeNewPlayer(conn, fp, cookie);
+            try {
+                var room = io.github.rowena151.endoverhaul.structure.MainStronghold.portalRoom(ow, spawn).getCenter();
+                var in = io.github.rowena151.endoverhaul.travel.PositionalTravel.frame(ow, fp, room);
+                require(in != null && in.newLevel() == end, "the stronghold's portal leads nowhere");
+                fp.changeDimension(in);
+                require(fp.level() == end && fp.position().distanceTo(in.pos()) < 3, "the portal led to " + in.pos() + " but the player is at " + fp.position() + " in " + fp.level().dimension().location());
+                fp.teleportTo(ow, room.getX() + 0.5, room.getY(), room.getZ() + 0.5, 0, 0);
+                var to = new net.minecraft.world.phys.Vec3(spawn.centerX() * e + 60.5, 150, spawn.centerZ() * e + 60.5);
+                fp.teleportTo(end, to.x, to.y, to.z, 0, 0);
+                require(fp.level() == end && fp.position().distanceTo(to) < 3, "sent to " + to + " but the player is at " + fp.position());
+            } finally {
+                server.getPlayerList().remove(fp);
+            }
+            // The platform an arrival without ground gets stands where it is asked for.
+            BlockPos open = new BlockPos(spawn.centerX() * e + 60, 230, spawn.centerZ() * e + 60);
+            io.github.rowena151.endoverhaul.travel.PositionalTravel.platform(end, open);
+            boolean built = end.getBlockState(open.below()).is(net.minecraft.world.level.block.Blocks.OBSIDIAN) && end.isEmptyBlock(open);
+            for (BlockPos q : BlockPos.betweenClosed(open.offset(-2, -1, -2), open.offset(2, -1, 2))) end.removeBlock(q, false); // no ground left up here for later checks
+            require(built, "no platform under " + open);
+        }));
         add.accept(new Check("the Eyrie portal and the stronghold's portal room are a pair both ways", () -> {
             net.minecraft.world.level.levelgen.structure.BoundingBox room = io.github.rowena151.endoverhaul.structure.MainStronghold.portalRoom(ow, spawn);
             require(room != null, "no stronghold portal room");

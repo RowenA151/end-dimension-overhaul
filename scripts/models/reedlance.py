@@ -5,7 +5,7 @@ cyan line down each flank, cut into dashes that pass for lit tendril tips, and t
 
 Model and clips in one file. Run from the repo root:  python3 scripts/models/reedlance.py
 Clips: swim, glide, lurk (upright, nose down, swaying with the tendrils), coil (drawn into an S before it strikes, held), dart
-(the strike), gape (the tube snaps), hurt, death.
+(in a hurry), strike (at its prey), gape (the tube snaps shut on it), hurt, death.
 """
 import math, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
@@ -142,10 +142,23 @@ for b in LEAVES:
 a.rot('jaw', (0, (26, 0, 0)), (0.4, (26, 0, 0)))
 a.rot('lip', (0, (-20, 0, 0)), (0.4, (-20, 0, 0)))
 
+# its strike: straight as a spear behind a tube held wide open
+a = m.anim('strike', 0.4)
+snake(a, 6, 2)
+fins(a, 3, 1, swept=58)
+for b in LEAVES:
+    a.rot(b, (0, (46, 0, 0)), (0.4, (46, 0, 0)))
+a.rot('jaw', (0, (50, 0, 0)), (0.4, (50, 0, 0)))
+a.rot('lip', (0, (-40, 0, 0)), (0.4, (-40, 0, 0)))
+a.pos('snout', (0, (0, 0, -2.0)), (0.4, (0, 0, -2.0)))
+
+# and the snap at what it meets: shut at once, the shock running back through it
 a = m.anim('gape', 0.5, loop=False)
-a.rot('jaw', (0, (0, 0, 0)), (0.08, (48, 0, 0)), (0.2, (-6, 0, 0)), (0.5, (0, 0, 0)))
-a.rot('lip', (0, (0, 0, 0)), (0.08, (-38, 0, 0)), (0.2, (4, 0, 0)), (0.5, (0, 0, 0)))
-a.pos('snout', (0, (0, 0, 0)), (0.08, (0, 0, -2.4)), (0.25, (0, 0, 0.4)), (0.5, (0, 0, 0)))
+a.rot('jaw', (0, (50, 0, 0)), (0.05, (-8, 0, 0)), (0.16, (6, 0, 0)), (0.3, (0, 0, 0)), (0.5, (0, 0, 0)))
+a.rot('lip', (0, (-40, 0, 0)), (0.05, (6, 0, 0)), (0.16, (-4, 0, 0)), (0.3, (0, 0, 0)), (0.5, (0, 0, 0)))
+a.pos('snout', (0, (0, 0, -2.0)), (0.05, (0, 0, -2.6)), (0.2, (0, 0, 0.8)), (0.5, (0, 0, 0)))
+for i, b in enumerate(('head',) + CHAIN):
+    a.rot(b, (0, (0, 0, 0)), (0.08 + 0.03 * i, (0, 20 if i % 2 else -20, 0)), (0.24 + 0.03 * i, (0, -9 if i % 2 else 9, 0)), (0.5, (0, 0, 0)))
 
 a = m.anim('hurt', 0.4, loop=False)
 a.rot('root', (0, (0, 0, 0)), (0.08, (8, 18, 16)), (0.22, (-4, -10, -8)), (0.4, (0, 0, 0)))
