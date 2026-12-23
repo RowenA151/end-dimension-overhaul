@@ -4,6 +4,7 @@ import io.github.rowena151.endoverhaul.EndOverhaul;
 import io.github.rowena151.endoverhaul.lattice.Cluster;
 import io.github.rowena151.endoverhaul.lattice.ClusterLattice;
 import io.github.rowena151.endoverhaul.terrain.HangingWaters;
+import io.github.rowena151.endoverhaul.under.HangingWatersDressing;
 import io.github.rowena151.endoverhaul.under.HangingWatersLife;
 import io.github.rowena151.endoverhaul.under.UnderBiomes;
 import io.github.rowena151.endoverhaul.worldgen.DeepLayerDensity;
@@ -15,7 +16,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.material.Fluids;
 
@@ -105,9 +106,20 @@ public final class HangingWatersSmoke {
         HangingWaters.Cairn cairn = nearestCairn(l);
         require(cairn != null, "no cairn lake within 20 cells of the spawn Eyrie");
         load(end, cairn.x(), cairn.z(), 24);
-        BlockPos chest = new BlockPos(cairn.x(), cairn.floor() + 1, cairn.z());
-        require(end.getBlockState(chest).is(Blocks.CHEST) && end.getBlockEntity(chest) instanceof RandomizableContainerBlockEntity be && be.getLootTable() != null,
-                "no loot chest in the cairn at " + chest + ": " + end.getBlockState(chest));
+        BlockPos well = new BlockPos(cairn.x(), cairn.floor() + 1, cairn.z());
+        int urns = 0;
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++) {
+                BlockPos at = well.offset(dx, 0, dz);
+                boolean urn = end.getBlockState(at).is(io.github.rowena151.endoverhaul.registry.ModEndStone.FIRST_URN.get());
+                require(urn == HangingWatersDressing.urnAt(cairn, dx, dz), "the wrong thing in the cairn's well at " + at + ": " + end.getBlockState(at));
+                if (!urn) continue;
+                urns++;
+                require(end.getFluidState(at).is(FluidTags.WATER) && end.getBlockEntity(at) instanceof DecoratedPotBlockEntity pot && pot.getLootTable() != null
+                        && end.getServer().reloadableRegistries().getLootTable(pot.getLootTable()) != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "nothing in the cairn's urn at " + at);
+            }
+        require(urns == HangingWatersDressing.urns(cairn), urns + " urns in the cairn at " + well);
+        SmokeTest.noOverworldFurniture(end, "the drowned cairn", well.offset(-8, -2, -8), well.offset(8, 8, 8));
         HangingWaters.Column c = new HangingWaters.Column();
         w.column(cairn.x(), cairn.z(), c);
         BlockPos top = new BlockPos(cairn.x(), c.top - 1, cairn.z()), under = new BlockPos(cairn.x(), c.bottom, cairn.z());
@@ -185,7 +197,7 @@ public final class HangingWatersSmoke {
             }
             require(got > 0, "no " + kind.type() + " would spawn round the lake at " + top);
         }
-        EndOverhaul.LOGGER.info("SMOKE hanging waters: cairn lake at {} (chest {}), {} faces hold, fall {}", top, chest, stirred, fallMsg);
+        EndOverhaul.LOGGER.info("SMOKE hanging waters: cairn lake at {} (well {}, {} urns), {} faces hold, fall {}", top, well, urns, stirred, fallMsg);
     }
 
     private static void load(ServerLevel end, int x, int z, int r) {

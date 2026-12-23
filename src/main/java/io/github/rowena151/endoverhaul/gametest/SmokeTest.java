@@ -4574,6 +4574,15 @@ public final class SmokeTest {
      */
     private static final String[] END_STRUCTURES = {"minecraft:end_city", "endoverhaul:first_well", "endoverhaul:arrival_room",
             "endoverhaul:ender_relay", "endoverhaul:eyrie_landing", "endoverhaul:eyrie_arena", "endoverhaul:eyrie_spire", "endoverhaul:keeper_dungeon", "endoverhaul:rift_outpost", "endoverhaul:wild_dungeon"};
+    /** Fails if a chest, a barrel or any other furniture of the Overworld stands in the box (docs/10: nothing of the End's is kept in one). */
+    static void noOverworldFurniture(ServerLevel end, String what, BlockPos from, BlockPos to) {
+        for (BlockPos q : BlockPos.betweenClosed(from, to)) {
+            var st = end.getBlockState(q);
+            require(!st.is(OVERWORLD_FURNITURE) || EndOverhaul.MODID.equals(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(st.getBlock()).getNamespace()),
+                    "Overworld furniture in " + what + ": " + st + " at " + q.toShortString());
+        }
+    }
+
     private static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> OVERWORLD_FURNITURE =
             net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, EndOverhaul.id("overworld_furniture"));
 

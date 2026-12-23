@@ -320,9 +320,9 @@ public final class SkyRuins {
         }
 
         private void tornDressing(int side, int slide) {
-            // the chest stands on the highest floor against what wall is left, by the door's side
+            // the tower's own vault, its lock broken by the fall, stands on the highest floor against what wall is left, by the door's side
             int top = 2 * STOREY, o = 2 * slide;
-            Mat face = ax > 0 ? Mat.CITY_CHEST_WEST : ax < 0 ? Mat.CITY_CHEST_EAST : az > 0 ? Mat.CITY_CHEST_NORTH : Mat.CITY_CHEST_SOUTH;
+            Mat face = ax > 0 ? Mat.CITY_VAULT_WEST : ax < 0 ? Mat.CITY_VAULT_EAST : az > 0 ? Mat.CITY_VAULT_NORTH : Mat.CITY_VAULT_SOUTH;
             for (int h = 0; h <= 3; h++) for (int c = -1; c <= 1; c++) put(5, top + h, c + o, h == 0 ? brick(5, top, c) : purpur(5, top + h, c));
             for (int c = -1; c <= 1; c++) floor(4, top, c + o);
             put(4, top + 1, o, face);
