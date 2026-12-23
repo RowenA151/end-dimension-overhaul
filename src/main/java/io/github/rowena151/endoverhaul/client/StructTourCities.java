@@ -190,10 +190,9 @@ final class StructTourCities {
                 boolean bridge = template.equals("bridge_piece");
                 int n = p.getBoundingBox().getXSpan(), m = bridge ? 2 : n / 2;
                 BlockPos eye = local(t, bridge ? new BlockPos(9, 6, -5) : new BlockPos(n + 5, 9, n + 7)), at = local(t, new BlockPos(m, 3, m));
-                List<String> go = new ArrayList<>();
-                if (!there) go.addAll(List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "effect give @s minecraft:night_vision infinite 0 true"));
+                List<String> go = new ArrayList<>(List.of("gamerule sendCommandFeedback false", "gamemode spectator @s", "time set noon", "effect give @s minecraft:night_vision infinite 0 true"));
                 go.add(END + "tp @s " + (eye.getX() + 0.5) + " " + eye.getY() + " " + (eye.getZ() + 0.5) + " facing " + (at.getX() + 0.5) + " " + at.getY() + " " + (at.getZ() + 0.5));
-                sink.add(name, go, there ? 100 : 400, null);
+                sink.add(name, go, there ? 160 : 400, null);
                 there = true;
             }
         }

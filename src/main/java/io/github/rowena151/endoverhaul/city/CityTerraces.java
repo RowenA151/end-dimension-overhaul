@@ -266,7 +266,7 @@ public final class CityTerraces {
             if (i == 4) column(x, COURSE[i] + 1, z, CityRooms.slab(false));
         }
 
-        /** Where a ship was tied up: a mast with a small sail to be known by, and seats that look out from under it. */
+        /** Where a ship was tied up: a mast, its yard right at the top as a ship has it (lower down it makes a cross), a small sail to be known by, and seats that look out from under it. */
         void mast() {
             int m = n == 12 ? 5 : n == 14 ? 11 : 12, reach = n == 14 ? 2 : 3, high = worn ? 3 + (int) (rolls[0] * 3) : 8;
             for (int y = 1; y <= high; y++) column(m, y, m, CityRooms.pillar(Direction.Axis.Y));
@@ -274,15 +274,15 @@ public final class CityTerraces {
             if (worn) for (int i = -2; i <= 2; i++) column(m + i, 1, m + 2, CityRooms.pillar(Direction.Axis.X));
             else column(m, 9, m, CityRooms.rod());
             for (int s = -1; s <= 1; s += 2) {
-                for (int i = 1; i <= reach; i++) held(m + s * i, 7, m, CityRooms.pillar(Direction.Axis.X));
+                for (int i = 1; i <= reach; i++) held(m + s * i, 8, m, CityRooms.pillar(Direction.Axis.X));
                 for (int i = 1; i < reach; i++)
-                    for (int y = 6; y >= 3 + i; y--) {
+                    for (int y = 7; y >= 3 + i; y--) {
                         boolean edge = y == 3 + i;
                         held(m + s * i, y, m, (edge ? Blocks.WHITE_STAINED_GLASS_PANE : Blocks.PINK_STAINED_GLASS_PANE).defaultBlockState()
                                 .setValue(s > 0 ? IronBarsBlock.WEST : IronBarsBlock.EAST, true).setValue(s > 0 ? IronBarsBlock.EAST : IronBarsBlock.WEST, i < reach - 1 && y > 4));
                     }
-                held(m + s * reach, 6, m, CityRooms.chain(Direction.Axis.Y));
-                held(m + s * reach, 5, m, CityRooms.rod().setValue(EndRodBlock.FACING, Direction.DOWN));
+                held(m + s * reach, 7, m, CityRooms.chain(Direction.Axis.Y));
+                held(m + s * reach, 6, m, CityRooms.rod().setValue(EndRodBlock.FACING, Direction.DOWN));
             }
             if (n == 12) {
                 for (int x = 3; x <= 8; x++) if (x != 5) column(x, 1, 9, CityRooms.stairs(Direction.NORTH));
