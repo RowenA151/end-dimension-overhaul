@@ -3360,7 +3360,12 @@ public final class SmokeTest {
             require(clutch != null, "no Wyrm Clutch with brood eggs at the first " + looked + " clutch sites");
             double life = io.github.rowena151.endoverhaul.domain.Domains.life(end, clutch.x() + 10.5, clutch.z() + 0.5);
             require(life >= io.github.rowena151.endoverhaul.config.GroveConfig.clutchLife() - 1e-9, "a clutch's ground has life " + life);
-            EndOverhaul.LOGGER.info("SMOKE Wyrm Clutch with brood eggs at {}, {} ({} sites looked at)", clutch.x(), clutch.z(), looked);
+            BlockPos nest = io.github.rowena151.endoverhaul.chorus.WyrmClutches.find(end, clutch);
+            int bed = 0;
+            for (BlockPos q : BlockPos.betweenClosed(nest.offset(-11, -6, -11), nest.offset(11, 5, 11)))
+                if (end.getBlockState(q).is(io.github.rowena151.endoverhaul.registry.ModGround.CRUSTED_END_STONE.get()) && end.getBlockState(q.above()).isAir()) bed++;
+            require(bed >= 15, "the clutch at " + nest.toShortString() + " lies in no Wyrm's bed: " + bed + " blocks of it");
+            EndOverhaul.LOGGER.info("SMOKE Wyrm Clutch with brood eggs at {} in a bed of {} ({} sites looked at)", nest.toShortString(), bed, looked);
         }));
         add.accept(new Check("Chorus Nests with Crawlers inside hang on chorus in the living domain's Chorus Grove", () -> {
             var gc = l.cluster(0, 0);
