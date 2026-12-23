@@ -30,9 +30,10 @@ final class HushedShoalsTour {
             ring[0] = HushedShoalsSmoke.nearestRing(EndLattice.get(server), 1500);
             ring(server, end, ring[0], 26, 9, 5);
         });
-        sink.add("hush-ring", List.of(), 200, () -> ring(server, end, ring[0], 12, 3.6, 3));
-        sink.add("hush-ring-in", List.of(), 200, () -> ring(server, end, ring[0], 3, 2.7, 1.5));
-        sink.add("hush-ring-up", List.of(), 200, () -> ring(server, end, ring[0], 2, 2.2, 9));
+        sink.add("hush-ring", List.of(), 80, () -> ring(server, end, ring[0], 10, 7, 2));
+        sink.add("hush-ring-in", List.of(), 80, () -> ring(server, end, ring[0], 7.5, 5, 0.8));
+        sink.add("hush-ring-up", List.of(), 80, () -> ring(server, end, ring[0], 2, 2.2, 9));
+        sink.add("hush-ring-top", List.of(), 80, () -> ring(server, end, ring[0], 5, 15, 0));
         sink.add("hush-charge", List.of(), 12, () -> {
             ring(server, end, ring[0], 13, 6, 2);
             for (int k = 0; k < 3; k++) HushCharge.send(end, BlockPos.containing(ring[0].x() + 11 - k * 2, ring[0].floor() + 2, ring[0].z() + 4 - k * 5), ring[0].heart());
@@ -43,9 +44,9 @@ final class HushedShoalsTour {
         sink.add("hush-under", List.of(), 300, () -> eye(server, end, at[0], 1.4, -18, 0.5, 0, -5, 0));
     }
 
-    /** Looks at a ring from {@code out} blocks off and {@code up} over its floor, at {@code at} over it. */
+    /** Looks at a ring through the gap in it from {@code out} blocks off and {@code up} over its floor, at {@code at} over it. */
     private static void ring(MinecraftServer server, ServerLevel end, SunkRing.Site s, double out, double up, double at) {
-        double x = s.x() + 0.5 + out * 0.9, y = s.floor() + 1 + up, z = s.z() + 0.5 + out * 0.44, dx = s.x() + 0.5 - x, dy = s.floor() + 1 + at - y, dz = s.z() + 0.5 - z;
+        double x = s.x() + 0.5 + out * Math.cos(s.gap() + 0.3), y = s.floor() + 1 + up, z = s.z() + 0.5 + out * Math.sin(s.gap() + 0.3), dx = s.x() + 0.5 - x, dy = s.floor() + 1 + at - y, dz = s.z() + 0.5 - z;
         server.getPlayerList().getPlayers().get(0).teleportTo(end, x, y - 1.62, z, (float) Math.toDegrees(Math.atan2(-dx, dz)),
                 (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))));
     }

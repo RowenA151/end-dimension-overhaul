@@ -83,6 +83,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModSkyLife.register(modBus); // docs/22: the dragons' sky
         io.github.rowena151.endoverhaul.registry.ModAberrant.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModShellless.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModEndFolk.register(modBus); // 2026-12-23: vanilla Endermen and Shulkers in the End
         io.github.rowena151.endoverhaul.registry.ModTearPond.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCaves.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModDragonwing.register(modBus);
@@ -116,6 +117,7 @@ public final class EndOverhaul {
         io.github.rowena151.endoverhaul.registry.ModUnder.register(modBus); // plan Dec 21: the deep layer and cave biomes
         io.github.rowena151.endoverhaul.registry.ModSky.register(modBus); // docs/22: the sky layer
         io.github.rowena151.endoverhaul.registry.ModBoneShoals.register(modBus);
+        io.github.rowena151.endoverhaul.registry.ModVariants.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModMoult.register(modBus); // docs/22: the Moult
         io.github.rowena151.endoverhaul.registry.ModPinstone.register(modBus);
         io.github.rowena151.endoverhaul.registry.ModCrawlers.register(modBus);

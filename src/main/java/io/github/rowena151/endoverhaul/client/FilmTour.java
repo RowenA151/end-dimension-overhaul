@@ -73,6 +73,11 @@ final class FilmTour {
             new Film("hollow", "endoverhaul:hollow", Set.FLOOR, null, 8, 1.6, ""),
             new Film("peeled", "endoverhaul:peeled", Set.FLOOR, "minecraft:pig", 7, 1.6, ""),
             new Film("knucklebone", "endoverhaul:knucklebone", Set.FLOOR, "minecraft:pig", 4, 1.4, ""),
+            new Film("galescutter", "endoverhaul:gale_scutter", Set.FLOOR, null, 4, 1.6, ""),
+            new Film("hushedscutter", "endoverhaul:hushed_scutter", Set.FLOOR, null, 4, 1.6, ""),
+            new Film("stormmole", "endoverhaul:storm_shardmole", Set.FLOOR, null, 4, 1.6, ""),
+            new Film("eggcrab", "endoverhaul:eggshell_knucklebone", Set.FLOOR, "minecraft:pig", 4, 1.4, ""),
+            new Film("hushedpeeled", "endoverhaul:hushed_peeled", Set.FLOOR, "minecraft:pig", 7, 1.6, ""),
             new Film("wick", "endoverhaul:wick", Set.FLOOR, null, 5, 1.6, ""),
             new Film("aberrant", "endoverhaul:aberrant_enderman", Set.FLOOR, "minecraft:pig", 7, 1.6, ""),
             new Film("vaulter", "endoverhaul:vaulter", Set.FLOOR, null, 7, 1.6, ""),
@@ -115,6 +120,7 @@ final class FilmTour {
         for (Film f : FILMS)
             if (onlys.stream().anyMatch(o -> ("film-" + f.mob() + "-").startsWith(o))) shoot(server, end, f, sink);
         FilmCity.stops(end, onlys, sink);
+        FilmVariants.stops(end, onlys, sink);
         if (onlys.stream().anyMatch(o -> "film-cubes-".startsWith(o))) cubes(end, sink);
         if (onlys.stream().anyMatch(o -> "film-grazerpack-".startsWith(o))) grazerPack(end, sink);
         if (onlys.stream().anyMatch(o -> "film-blink-".startsWith(o))) blink(end, sink);
@@ -127,6 +133,7 @@ final class FilmTour {
         FilmHerds.stops(end, onlys, sink);
         FilmFish.stops(end, onlys, sink);
         FilmFrays.stops(end, onlys, sink);
+        FilmEndFolk.stops(end, onlys, sink);
         FilmFightBack.stops(end, onlys, sink);
         FilmFooting.stops(end, onlys, sink);
         FilmDragon.stops(end, onlys, sink);

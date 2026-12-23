@@ -30,11 +30,12 @@ public class WaypostStructure extends Structure {
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext ctx) {
         if (!WaypostConfig.enabled()) return Optional.empty();
         long seed = ctx.seed();
-        Optional<WaypostSites.Site> s = WaypostSites.inChunk(EndLattice.forSeed(seed), ctx.chunkPos().x, ctx.chunkPos().z);
+        var lattice = EndLattice.forSeed(seed);
+        Optional<WaypostSites.Site> s = WaypostSites.inChunk(lattice, ctx.chunkPos().x, ctx.chunkPos().z);
         if (s.isEmpty()) return Optional.empty();
         WaypostSites.Site site = s.get();
         int lift = WaypostConfig.lanternLift();
-        return Optional.of(new GenerationStub(new BlockPos(site.x(), site.floor(), site.z()), b -> b.addPiece(WaypostPiece.of(site, seed, lift))));
+        return Optional.of(new GenerationStub(new BlockPos(site.x(), site.floor(), site.z()), b -> b.addPiece(WaypostPiece.of(site, seed, lift, lattice))));
     }
 
     @Override

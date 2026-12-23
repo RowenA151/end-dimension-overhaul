@@ -40,5 +40,6 @@ public final class WorldGenCaches {
         KeeperSurvey.clearCaches();
         RiftExtraGates.clearCaches();
         SunkRing.clearCaches();
+        io.github.rowena151.endoverhaul.under.DrownedReliquary.clearCaches();
     }
 }

@@ -71,10 +71,13 @@
     "AncientCityFrameMixin",
     "LeapAtTargetGoalMixin",
     "LastHurtByPlayerAccessor",
+    "LightningBoltAccessor",
     "ClingPlaceMixin",
     "EnderManDodgeMixin",
+    "EnderManKeepsBlockMixin",
     "EnderManTeleportInvoker",
     "ShulkerPeekInvoker",
+    "ShulkerLidAccess",
     "ArrowHitsPinnedMixin",
     "AxeShieldMixin",
     "CrossbowShotMixin",
@@ -109,6 +112,8 @@
     "defaultRequire": 1
   },
   "client": [
+    "EndermanModelPoseMixin",
+    "CarriedBlockLayerMixin",
     "UpfallMouseMixin",
     "ChainCrossbowHandsMixin",
     "WorldOpenFlowsMixin",

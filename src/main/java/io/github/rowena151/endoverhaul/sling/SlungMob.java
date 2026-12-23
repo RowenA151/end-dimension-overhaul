@@ -3,12 +3,14 @@ package io.github.rowena151.endoverhaul.sling;
 import io.github.rowena151.endoverhaul.ModAdvancements;
 import io.github.rowena151.endoverhaul.advancement.Moment;
 import io.github.rowena151.endoverhaul.config.SlingConfig;
+import io.github.rowena151.endoverhaul.config.VariantConfig;
 import io.github.rowena151.endoverhaul.dungeon.TrialCoreBlockEntity;
 import io.github.rowena151.endoverhaul.effect.Grounding;
 import io.github.rowena151.endoverhaul.pond.TearCube;
 import io.github.rowena151.endoverhaul.prey.Scutter;
 import io.github.rowena151.endoverhaul.registry.ModSling;
 import io.github.rowena151.endoverhaul.registry.ModSounds;
+import io.github.rowena151.endoverhaul.variant.GaleScutter;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -124,7 +126,8 @@ public class SlungMob extends ThrowableProjectile {
 
     @Override
     protected double getDefaultGravity() {
-        return SlingConfig.mobGravity();
+        // a Gale Scutter's sails hold it straight on its way for a while
+        return tickCount < VariantConfig.GALE_SLING.i() && getFirstPassenger() instanceof GaleScutter ? 0 : SlingConfig.mobGravity();
     }
 
     @Override
@@ -156,7 +159,7 @@ public class SlungMob extends ThrowableProjectile {
             bounced = hit.getLocation().add(n.scale(0.3));
             setDeltaMovement(v.subtract(n.scale(2 * v.dot(n))).scale(SlingConfig.scutterBounceKept()));
             hasImpulse = true;
-            playSound(ModSounds.SCUTTER_CURL.get(), 0.9F, 1.1F);
+            m.playSound(ModSounds.SCUTTER_CURL.get(), 0.9F, 1.1F);
             return;
         }
         if (m == null) setPos(hit.getLocation().subtract(v.normalize().scale(0.3)));

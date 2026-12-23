@@ -2287,6 +2287,7 @@ public final class EndOverhaulConfig {
         TearCubeConfig.define(b);
         SmallLifeConfig.define(b); // docs/12 (ticket D): smallLife
         MobUsesConfig.define(b); // 2026-12-22: mobUses
+        EndFolkConfig.define(b); // 2026-12-23: endFolk
         CocoonConfig.define(b); // docs/12 (2026-12-22): cocoon
         MobLifeConfig.define(b); // docs/12 (2026-12-22): mobLife
         BiomeLifeConfig.define(b); // docs/11 (w3-biomes): biomeLife
@@ -2312,6 +2313,7 @@ public final class EndOverhaulConfig {
         RaspConfig.define(b);
         WickConfig.define(b); // 2026-12-22: wick
         KnuckleboneConfig.define(b); // 2026-12-22: knucklebone
+        VariantConfig.define(b); // 2026-12-23: variants
         YokedConfig.define(b); // 2026-12-22: yoked
         QuarryConfig.define(b); // w4 audit ticket C: quarry
         RelayShrineConfig.define(b); // structures round 4: relayShrine
