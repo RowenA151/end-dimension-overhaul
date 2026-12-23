@@ -288,7 +288,7 @@ Code in `sling/`, config `slingshot`, game tests `SlingGameTests`, art `scripts/
 | Ender Pearl | About twice the reach, with the pearl's own wait |
 | Splash and lingering potions | About twice the reach; a Bottled Void Mote too |
 | Potion Clump | The whole potion on the one creature it hits; a miss can be picked up. A splash clump bursts as a splash potion |
-| Chorus Fruit, Unstable Chorus Fruit | Teleports what it hits, as if it had eaten it; settles an Overfull End Brewer |
+| Chorus Fruit, Unstable Chorus Fruit | Teleports what it hits, as if it had eaten it. The plain one settles an Overfull End Brewer and calms a feral one, as from the hand |
 | Moth Dust | Grows the chorus flower it hits, however high up |
 
 **Pith Slingshot** (a smithing table: Breath Gel, Slingshot, Pith Limb): the same, a little further, and its pouch holds one small creature (`#endoverhaul:slingshot_mobs`, of the cubes only the smallest; never another player's pet or a trial's mob). Crouch-use loads it, crouch-use on a block sets it down unharmed.

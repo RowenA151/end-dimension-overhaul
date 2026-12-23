@@ -71,6 +71,8 @@ final class PlayCombat {
     private static final Map<LivingEntity, Tally> tallies = new LinkedHashMap<>();
     private static volatile Case now;
     private static volatile int mark, begun;
+    /** The Brewer the player filled, or -1: not to be struck. */
+    private static volatile int own = -1;
     private static int next, ticks, shots;
     private static float mine, spent;
     private static boolean was;
@@ -110,7 +112,7 @@ final class PlayCombat {
     /** A target that stands still, ten blocks off, for ten seconds each. */
     private static void bench() {
         Act bow = draw(20, 3.0, 0.05), sling = draw(12, 2.2, 0.03);
-        target("sword", "minecraft:diamond_sword", "", PlayCombat::strike);
+        target("sword, Sharpness IV", "", "", PlayCombat::strike);
         target("bow", "minecraft:bow", "minecraft:arrow 64", bow);
         target("bow Power IV", "minecraft:bow[enchantments={levels:{'minecraft:power':4}}]", "minecraft:arrow 64", bow);
         target("crossbow", "minecraft:crossbow", "minecraft:arrow 64", crossbow(3.15));
@@ -215,18 +217,19 @@ final class PlayCombat {
             five();
         }, flint);
         add("one's own with poison, against a Peeled and an Aberrant", "minecraft:diamond_sword", "", 500, () -> {
-            own(net.minecraft.world.item.Items.SPIDER_EYE);
+            fill(net.minecraft.world.item.Items.SPIDER_EYE);
             come("endoverhaul:peeled", 11, 2, "endoverhaul:aberrant_enderman", 11, -2);
         }, look);
         add("one's own with healing, against a Peeled", "minecraft:diamond_sword", "", 500, () -> {
-            own(net.minecraft.world.item.Items.GLISTERING_MELON_SLICE);
+            fill(net.minecraft.world.item.Items.GLISTERING_MELON_SLICE);
             come("endoverhaul:peeled", 10, 0);
         }, PlayCombat::strike);
     }
 
     /** A Brewer filled by the player: what it is to brew, then gunpowder until it is Overfull. */
-    private static void own(net.minecraft.world.item.Item brew) {
+    private static void fill(net.minecraft.world.item.Item brew) {
         Mob b = come("endoverhaul:end_brewer", 3, 0);
+        own = b.getId();
         ServerPlayer p = player();
         ItemStack had = p.getMainHandItem();
         for (var i : List.of(brew, net.minecraft.world.item.Items.GUNPOWDER, net.minecraft.world.item.Items.GUNPOWDER, net.minecraft.world.item.Items.GUNPOWDER, net.minecraft.world.item.Items.GUNPOWDER)) {
@@ -302,6 +305,8 @@ final class PlayCombat {
             if (ticks++ == 0) {
                 for (Entity e : level().getEntities((Entity) null, new AABB(MID).inflate(90), e -> !(e instanceof ServerPlayer))) e.discard();
                 tallies.clear();
+                own = -1;
+                run("gamerule doMobSpawning false"); // nobody else on the platform
                 stand();
                 p.setHealth(p.getMaxHealth());
                 p.removeAllEffects();
@@ -354,7 +359,10 @@ final class PlayCombat {
         now = null;
         ticks = 0;
         next++;
-        if (next >= cases.size()) PlayTour.note("CASE", "all done");
+        if (next >= cases.size()) {
+            PlayTour.note("CASE", "all done");
+            run("gamerule doMobSpawning true");
+        }
     }
 
     private static void run(String command) {
@@ -374,7 +382,7 @@ final class PlayCombat {
         if (seen != begun) {
             seen = begun;
             t = 0;
-            fired = false;
+            fired = was = false;
         }
         me.getInventory().selected = 2;
         Entity m = mc.level.getEntity(mark);
@@ -382,11 +390,11 @@ final class PlayCombat {
         c.act.tick(me, m, t++);
     }
 
-    /** The next one of those that came, once the first is dead: the nearest creature that isn't harmless litter. */
+    /** The next one of those that came, once the first is dead: the nearest creature but one's own Brewer. */
     private static Entity another(Minecraft mc, LocalPlayer me) {
         Entity best = null;
         for (Entity e : mc.level.entitiesForRendering())
-            if (e instanceof Mob && e.isAlive() && (best == null || e.distanceTo(me) < best.distanceTo(me))) best = e;
+            if (e instanceof Mob && e.isAlive() && e.getId() != own && (best == null || e.distanceTo(me) < best.distanceTo(me))) best = e;
         return best;
     }
 
@@ -497,14 +505,14 @@ final class PlayCombat {
         };
     }
 
-    /** The sword on whoever is nearest, walked up to. */
+    /** The kit's sword (hotbar slot 0) on whoever is nearest, walked up to. */
     private static void strike(LocalPlayer me, Entity m, int t) {
         Minecraft mc = Minecraft.getInstance();
         Entity near = another(mc, me);
         if (near != null) PlayTour.swing(mc, me, near);
     }
 
-    /** Strikes nobody after the first blow each: keeps one of the two between itself and the other, and out of reach. */
+    /** Strikes nobody while both live: keeps one of the two between itself and the other, and out of reach. */
     private static void bait(LocalPlayer me, Entity m, int t) {
         List<Mob> two = new ArrayList<>();
         for (Entity e : Minecraft.getInstance().level.entitiesForRendering()) if (e instanceof Mob b && b.isAlive() && b.distanceTo(me) < 40) two.add(b);

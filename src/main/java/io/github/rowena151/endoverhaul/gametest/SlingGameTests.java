@@ -192,7 +192,7 @@ public final class SlingGameTests {
         });
     }
 
-    /** An Enderman can't step aside from a shot that pins, a clump's any more than an arrow's; from any other clump it does. */
+    /** An Enderman can't step aside from a shot that pins, a clump's any more than an arrow's. */
     @GameTest(template = "empty27", batch = "slingPinning", timeoutTicks = 100)
     public static void aClumpOfPinningPinsAnEnderman(GameTestHelper h) {
         ServerPlayer p = shooter(h, ModSling.SLINGSHOT.get());
