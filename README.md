@@ -82,6 +82,7 @@ Each file is the full text of that section of the design doc. Prefer one file? R
 | 18 | [Resolved questions](docs/18-resolved-questions.md) | Every former open question and its final answer |
 | 19 | [The maybes, reworked](docs/19-maybes-reworked.md) | Rowen's 2026-12-15 verdicts: tempering cut, the Vaulter, Pinstone, the Custodian and the Onlooker redesigned, First-sight parked for more design |
 | 20 | [Open questions settled, Dec 18](docs/20-open-questions-dec18.md) | Young dragons with small domains, First-sight as the First's spyglass gift (Starsight folded in), End Crystal fuel, Ribbon edges, the Breath Fen, dragon age variants |
+| 23 | [Who made the dungeons](docs/23-dungeon-makers.md) | Who made each dungeon, what for, what happened to it and who lives there now, and how its rooms show it |
 
 ## Bestiary
 
