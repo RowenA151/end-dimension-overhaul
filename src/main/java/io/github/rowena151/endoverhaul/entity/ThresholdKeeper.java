@@ -52,6 +52,7 @@ import net.minecraft.world.phys.Vec3;
  * <li>Bared Eye (below phase3Health): faster, the opening lasts longer, and it gains the Eye's Glare, a charged beam that
  *     only lands if the target is still in sight when it fires: break line of sight behind the hall's pillars.
  * </ul>
+ * A crew of Shellless Shulkers works it ({@link KeeperCrew}); one gets out at each new phase, the last two when it falls.
  * Projectiles do reduced damage except while it is exposed, so the fight is fought in the hall. With no target for a
  * while it walks home and heals to the top of its current phase (phases never reset). Drops a Trial Key for each player who fought it.
  */
