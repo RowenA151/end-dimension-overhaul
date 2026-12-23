@@ -24,12 +24,12 @@ public final class PatchLand {
      * cover spills over (w4 audit B1); {@link Integer#MIN_VALUE} elsewhere. Formations never stand on these.
      */
     final int[] spill = new int[256];
-    /** Columns too near a structure for anything to root there ({@link #GROWTH_CLEAR}). */
+    /** Columns too near a structure or a Waymark Arch for anything to root there ({@link #GROWTH_CLEAR}). */
     private final boolean[] crowded = new boolean[256];
     final int x0, z0;
     int land, spilled;
 
-    /** Whether column (x, z) of the chunk is too near a structure for anything to grow there. */
+    /** Whether column (x, z) of the chunk is too near a structure or a Waymark Arch for anything to grow there. */
     boolean crowded(int x, int z) {
         return crowded[x + z * 16];
     }
@@ -67,6 +67,7 @@ public final class PatchLand {
             java.util.Arrays.fill(p.spill, Integer.MIN_VALUE);
             return p;
         }
+        var arches = io.github.rowena151.endoverhaul.worldgen.WaymarkArchWork.reaching(io.github.rowena151.endoverhaul.lattice.EndLattice.forSeed(level.getSeed()), cx, cz);
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         byte[] in = new byte[16]; // 0 not asked, 1 in the biome, 2 not, 3 in the spill biome
         int minY = level.getMinBuildHeight(), maxY = level.getMaxBuildHeight();
@@ -74,7 +75,7 @@ public final class PatchLand {
             p.tops[i] = Integer.MIN_VALUE;
             p.spill[i] = Integer.MIN_VALUE;
             int x = p.x0 + (i & 15), z = p.z0 + (i >> 4);
-            p.crowded[i] = near(built, x, z, GROWTH_CLEAR);
+            p.crowded[i] = near(built, x, z, GROWTH_CLEAR) || io.github.rowena151.endoverhaul.worldgen.WaymarkArchWork.near(arches, x, z);
             if (p.crowded[i] && near(built, x, z, GROUND_CLEAR)) continue;
             int y = io.github.rowena151.endoverhaul.skylayer.SkyGround.height(level, Heightmap.Types.WORLD_SURFACE, x, z) - 1;
             if (y <= minY + 1 || y + headroom > maxY) continue;

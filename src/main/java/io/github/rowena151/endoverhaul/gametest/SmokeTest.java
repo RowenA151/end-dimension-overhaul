@@ -2539,6 +2539,7 @@ public final class SmokeTest {
             }
             require(false, "no End Stone within " + islet + " +-12 at the biggest causeway stones of the well at " + site.x() + ", " + site.z() + ":" + seen);
         }));
+        add.accept(new Check("Waymark Arches: collars, a lamp hung clear in the opening, an arrow in the paving, a seat and its urn", () -> WaymarkArchSmoke.check(end, l)));
         add.accept(new Check("Crystal Cathedrals on their land: crown, urn, and a way on foot from the ground outside to both", () -> CathedralSmoke.check(end, l)));
         add.accept(new Check("the First's causeways: every span is laid and no block of one hangs alone", () -> CausewaySmoke.check(end, l)));
         add.accept(new Check("wells of three ages: the nearest old well to the origin has its Cracked Vault and columns, the nearest border well its full basin, tears and rubble", () -> {
