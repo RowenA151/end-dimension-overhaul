@@ -13,7 +13,16 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 /** The Knucklebone's model (GeckoLib, scripts/models/knucklebone.py), in the one of its three houses it wears. */
 public class KnuckleboneRenderer extends GeoEntityRenderer<Knucklebone> implements QuickCubes<Knucklebone> {
     public KnuckleboneRenderer(EntityRendererProvider.Context ctx) {
-        super(ctx, new NamedGeoModel<>(Knucklebone.MODEL));
+        this(ctx, Knucklebone.MODEL);
+    }
+
+    /** The Eggshell Knucklebone: the same bones, an egg in the place of the knuckle. */
+    public static KnuckleboneRenderer eggshell(EntityRendererProvider.Context ctx) {
+        return new KnuckleboneRenderer(ctx, "eggshell_knucklebone");
+    }
+
+    private KnuckleboneRenderer(EntityRendererProvider.Context ctx, String model) {
+        super(ctx, new NamedGeoModel<>(Knucklebone.MODEL, model, model, false));
         shadowRadius = 0.45F;
         addRenderLayer(new AutoGlowingGeoLayer<>(this)); // its eyes
     }
